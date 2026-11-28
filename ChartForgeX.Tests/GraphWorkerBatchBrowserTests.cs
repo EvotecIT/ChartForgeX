@@ -92,4 +92,39 @@ public sealed class GraphWorkerBatchBrowserTests {
         Assert.Equal("translate(6000.000 0.000)", facts.GetProperty("detailsTransform").GetString());
         InteractiveChartBrowser.AssertNoConsoleErrors(session);
     }
+
+    [BrowserFact]
+    public async Task StateAppliedDuringWorkerLayoutKeepsItsPositionsAndPhysicsResumesFromThem() {
+        if (!InteractiveChartBrowser.Enabled) return;
+        var scene = RandomTree(240);
+        scene.Options.Enable(GraphSceneFeatures.PerformanceTelemetry);
+        scene.Options.Physics.Stabilization.Iterations = 100_000;
+        scene.Options.Physics.MinVelocity = 0.000001;
+        await using var session = await OpenWorkerPageAsync(scene, HtmlGraphRenderBackend.Svg, Counter(0));
+        var facts = await session.Page.EvaluateAsync<JsonElement>("""
+            async () => {
+              const root = document.querySelector('.cfx-graph-explorer'), api = ChartForgeXGraphExplorer, frame = () => new Promise(done => requestAnimationFrame(done));
+              while (!(root.__cfxGraphWorker && root.dataset.cfxGraphPhysicsState === 'running' && window.__cfxPaintFrames.length > 2)) await frame();
+              // A bookmark far from the live layout, applied while worker batches keep arriving.
+              const bookmark = api.captureState(root, 'test');
+              bookmark.positions = bookmark.positions.map((position, index) => ({ ...position, x: 5000 + index, y: -3000 - index }));
+              api.applyState(root, bookmark);
+              const centroid = () => { const nodes = api.positions(root); return nodes.reduce((sum, node) => sum + node.x, 0) / nodes.length; };
+              for (let index = 0; index < 20; index++) await frame();
+              const kept = api.positions(root).every((node, index) => node.x === 5000 + index && node.y === -3000 - index);
+              const state = root.dataset.cfxGraphPhysicsState, worker = !!root.__cfxGraphWorker;
+              const painted = window.__cfxPaintFrames.length;
+              api.physics(root, {});
+              while (window.__cfxPaintFrames.length <= painted + 1) await frame();
+              return { kept, state, worker, resumed: root.dataset.cfxGraphPhysicsState, centroid: centroid() };
+            }
+            """);
+        Assert.True(facts.GetProperty("kept").GetBoolean(), facts.GetRawText());
+        Assert.Equal("paused", facts.GetProperty("state").GetString());
+        Assert.False(facts.GetProperty("worker").GetBoolean());
+        // Resumed physics starts from the restored layout rather than the one the stopped worker had reached.
+        Assert.Equal("running", facts.GetProperty("resumed").GetString());
+        Assert.True(facts.GetProperty("centroid").GetDouble() > 4000, facts.GetRawText());
+        InteractiveChartBrowser.AssertNoConsoleErrors(session);
+    }
 }

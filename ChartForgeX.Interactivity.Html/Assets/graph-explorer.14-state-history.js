@@ -78,6 +78,11 @@
     try {
       if (snapshot.document && options?.source !== 'storage' && hasFeature(root, 'IncrementalUpdates')) applyGraphRuntimePatch(root, graphSnapshotPatch(root, snapshot), { reheat: false, reason: 'state-restore' });
       const byId = new Map((root.__cfxGraphState || graphState(root)).nodes.map(node => [node.id, node]));
+      // Restored positions are a bookmark: a running layout stops, as it does for a restored document, so neither
+      // its next batch nor one already waiting for a frame can move them again. Resuming physics starts from them.
+      if (snapshot.positions?.length && root.dataset.cfxGraphPhysicsState === 'running' && hasFeature(root, 'RuntimePhysics')) {
+        root.dataset.cfxGraphPhysicsReason = 'state-restore'; pausePhysics(root);
+      }
       (snapshot.positions || []).forEach(position => {
         const node = byId.get(String(position.id));
         if (!node || !Number.isFinite(Number(position.x)) || !Number.isFinite(Number(position.y))) return;
