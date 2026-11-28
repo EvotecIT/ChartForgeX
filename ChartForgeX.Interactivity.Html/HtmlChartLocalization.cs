@@ -32,6 +32,8 @@ public sealed partial class HtmlChartLocalization {
         [HtmlChartText.BrushRegion] = "Brush select region",
         [HtmlChartText.DownloadSvg] = "Download SVG",
         [HtmlChartText.DownloadPng] = "Download PNG",
+        [HtmlChartText.DownloadXlsx] = "Download Excel (.xlsx)",
+        [HtmlChartText.DownloadPdf] = "Download PDF",
         [HtmlChartText.ResetView] = "Reset view",
         [HtmlChartText.ResetZoom] = "Reset zoom",
         [HtmlChartText.ZoomUnavailable] = "Zoom is not available for this chart type",

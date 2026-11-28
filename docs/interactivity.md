@@ -399,6 +399,36 @@ numeric measurements and JSON retain their original values. Rows include stable
 series and target IDs, observation/contributor IDs and available hierarchy or
 link identities so hosts can join them to the current selection.
 
+### Excel and PDF through OfficeIMO
+
+Load OfficeIMO's combined script and its ChartForgeX adapter from local files
+to enable offline downloads. The chart context menu adds **Download Excel
+(.xlsx)** for supported data and **Download PDF** for SVG charts.
+
+```html
+<script src="officeimo.min.js"></script>
+<script src="officeimo-chartforgex-adapter.min.js"></script>
+```
+
+The menu looks for `OfficeIMO.exportChartForgeX` when it opens, so the scripts
+can load before or after the chart. Excel exports typed dates, numeric
+coordinates and category labels alongside the series values and display
+captions. Grouped categories include their parent labels. Excel supports line,
+step, area, scatter, bar, lollipop, slope, trend, pie, donut, funnel and pyramid
+series with one numeric value per observation. Use CSV or JSON for financial
+series, ranges and other charts with additional measurements.
+
+PDF uses the same drawing as **Download SVG**, with paint resolved from the
+chart's current theme. The adapter places the chart's title, description and
+supported vector drawing in the PDF. Export failures raise `cfxexporterror`
+with the format and message.
+
+`controller.exportData('xlsx')` and `controller.exportData('pdf')` run the same
+exports. They resolve to `false` when the format is unavailable or requested
+with `{ copy: true }`. Set `HtmlChartText.DownloadXlsx` and
+`HtmlChartText.DownloadPdf` in the chart's localization options to translate
+the download labels.
+
 The menu follows the chart's host typography and chrome, including nested
 themes. It closes when those theme settings change; reopen it to use the updated
 appearance.

@@ -48,6 +48,8 @@
     ...drillFeatureKernel, hasFeature, emitHostEvent, downloadBlob, selectedTargets, uiText, listenChart, targetIdentity, seriesLabel,
     tooltipHierarchy, renderedTargetKind, isPassiveTarget, motionDuration, seriesKey, ownChartWork, clearHover, hideTip, hideCrosshair, setHover, showTip,
     toggleSelection, pinTip, refreshKeyboardNavigation, syncResetControl, clearKeyboardFocusPaint,
+    serializeSvg: root => serializeSvg(root)?.data ?? null,
+    hasCategoryBindings: root => root._cfxHasCategoryBindings === true,
     hierarchyConnected: root => !!nativePreparationBinding(root, 'hierarchy'),
     contextMenuItems: root => chartLifetimes.get(root)?.contextMenuItems || [],
     annotationsDisconnected: root => !!annotationEditorState(root)?.enabled && !nativePreparationBinding(root, 'annotation'),
@@ -63,8 +65,11 @@
       if (node) toggleSeriesFocus(root, node, true, true); else setSeriesIsolation(root, null, false);
     }
   });
-  const exportChartData = (root, format, copy) => loadChartFeature('data')
-    .then(feature => feature ? feature.exportData(root, chartFeatureKernel, format, copy === true) : false);
+  const exportChartData = (root, format, copy, lifetime) => {
+    const revision = format === 'xlsx' || format === 'pdf' ? lifetime.sceneRevision : null;
+    return loadChartFeature('data').then(feature => feature && !lifetime.disposed && (revision === null || revision === lifetime.sceneRevision)
+      ? feature.exportData(root, chartFeatureKernel, format, copy === true) : false);
+  };
   // Runs once per binding; a lazily fetched bundle binds when it arrives if the chart is still mounted.
   const bindChartFeature = (root, name) => {
     const lifetime = chartLifetimes.get(root), bind = feature => feature?.bind(root, chartFeatureKernel);
