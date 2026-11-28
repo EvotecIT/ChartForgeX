@@ -1,0 +1,264 @@
+using ChartForgeX.Interactivity;
+using ChartForgeX.Interactivity.Html;
+using Xunit;
+
+namespace ChartForgeX.Tests;
+
+public sealed class VisNetworkMigrationTests {
+    // Shaped like the HtmlForgeX 2.x physics and node styling examples: a forceAtlas2Based solver, stabilization,
+    // box and icon nodes, colour objects with highlight states, fixed positions and global edge defaults.
+    private const string StyledOptions = """
+        {"autoResize":true,"width":"100%","height":"400px",
+         "physics":{"enabled":true,"solver":"forceAtlas2Based","forceAtlas2Based":{"gravitationalConstant":-26,"centralGravity":0.005,"springLength":230,"springConstant":0.18,"avoidOverlap":0.5},
+           "maxVelocity":146,"timestep":0.35,"stabilization":{"enabled":true,"iterations":150,"updateInterval":25,"onlyDynamicEdges":false},"wind":{"x":0,"y":0}},
+         "layout":{"randomSeed":42,"improvedLayout":true},
+         "interaction":{"hover":true,"multiselect":true,"navigationButtons":true,"keyboard":{"enabled":true},"hideEdgesOnDrag":true,"selectConnectedEdges":true,"tooltipDelay":200},
+         "nodes":{"shape":"box","font":{"color":"#ffffff","size":14,"face":"Segoe UI"},"borderWidth":2},
+         "edges":{"arrows":{"to":{"enabled":true,"type":"vee","scaleFactor":1.2}},"color":{"color":"#64748b","highlight":"#2563eb","inherit":false},"smooth":{"enabled":true,"type":"cubicBezier","roundness":0.4}},
+         "groups":{"useDefaultGroups":false,"servers":{"color":{"background":"#1e40af","border":"#1e3a8a"},"shape":"database"}},
+         "configure":{"enabled":true,"filter":"physics","showButton":true},
+         "clickToUse":false,"someFutureOption":1}
+        """;
+
+    private const string StyledNodes = """
+        [{"id":"web","label":"Web","group":"servers","title":"Front end","x":0,"y":0,"fixed":{"x":true,"y":true}},
+         {"id":"db 1","label":"Database","group":"servers","color":{"background":"#16a34a","highlight":{"background":"#22c55e"}}},
+         {"id":7,"label":"Seven","shape":"hexagon","size":30,"icon":{"code":"","face":"FontAwesome"},"shadow":true,"ctxRenderer":"x"},
+         {"id":"cache","label":"Cache","shape":"custom","hidden":false,"physics":false,"value":10}]
+        """;
+
+    private const string StyledEdges = """
+        [{"id":"e1","from":"web","to":"db 1","label":"reads","title":"SQL","width":3,"dashes":[6,3],"length":180},
+         {"from":"web","to":7,"arrows":"to, middle","smooth":false,"color":"red","value":4},
+         {"from":7,"to":"cache","arrows":{"from":{"enabled":true,"type":"crow"}},"smooth":{"type":"continuous"},"color":{"inherit":"from"},"shadow":true},
+         {"from":"cache","to":"missing"}]
+        """;
+
+    [Fact]
+    public void StyledHtmlForgeXConfigurationMapsEveryOptionOrReportsIt() {
+        var result = VisNetworkMigration.Translate("styled", "Styled network", new VisNetworkMigrationInput { NodesJson = StyledNodes, EdgesJson = StyledEdges, OptionsJson = StyledOptions });
+        var scene = result.Scene;
+
+        Assert.Equal(GraphPhysicsSolver.ForceAtlas2, scene.Options.Physics.Solver);
+        Assert.True(scene.Options.HasFeature(GraphSceneFeatures.RuntimePhysics) && scene.Options.HasFeature(GraphSceneFeatures.Stabilization));
+        Assert.Equal(-26, scene.Options.Physics.ForceAtlas2.GravitationalConstant);
+        Assert.Equal(230, scene.Options.Physics.ForceAtlas2.SpringLength);
+        Assert.Equal(0.5, scene.Options.Physics.ForceAtlas2.AvoidOverlap);
+        Assert.Equal(150, scene.Options.Physics.Stabilization.Iterations);
+        Assert.Equal(25, scene.Options.Physics.Stabilization.UpdateInterval);
+        Assert.Equal(146, scene.Options.Physics.MaxVelocity);
+        // The compatibility envelope's own spring values must not leak into the vis-network defaults.
+        Assert.Equal(-2000, scene.Options.Physics.BarnesHut.GravitationalConstant);
+        Assert.Equal(95, scene.Options.Physics.BarnesHut.SpringLength);
+        Assert.True(scene.Options.HasFeature(GraphSceneFeatures.MultiSelection));
+        Assert.Equal("true", scene.Metadata["vis.configure"]);
+
+        var web = scene.Nodes.Single(node => node.Id == "web");
+        Assert.Equal(GraphNodeShape.Database, web.Shape);
+        Assert.Equal("#1e40af", web.Style.BackgroundColor);
+        Assert.Equal("#ffffff", web.Style.LabelColor);
+        Assert.Equal("Front end", web.Tooltip);
+        Assert.True(web.Fixed);
+        Assert.Equal("servers", web.GroupId);
+        Assert.Null(web.ClusterId);
+        Assert.Empty(scene.Clusters);
+        var db = scene.Nodes.Single(node => node.Metadata.TryGetValue("vis.id", out var id) && id == "db 1");
+        Assert.Equal("#16a34a", db.Style.BackgroundColor);
+        Assert.Equal("#1e3a8a", db.Style.BorderColor);
+        var seven = scene.Nodes.Single(node => node.Id == "7");
+        Assert.Equal(GraphNodeShape.Circle, seven.Shape);
+        Assert.Equal(30, seven.Size);
+        Assert.True(seven.Style.Shadow);
+
+        Assert.Equal(3, scene.Edges.Count);
+        var reads = scene.Edges.Single(edge => edge.Id == "e1");
+        Assert.True(reads.TargetArrow);
+        Assert.Equal(GraphEdgeArrowShape.Vee, reads.Style.TargetArrowShape);
+        Assert.Equal(1.2, reads.Style.ArrowScale);
+        Assert.Equal("6 3", reads.Style.DashPattern);
+        Assert.Equal(3, reads.Style.Width);
+        Assert.Equal(GraphEdgeShape.Curve, reads.Shape);
+        Assert.Equal("SQL", reads.Tooltip);
+        var toSeven = scene.Edges.Single(edge => edge.TargetNodeId == "7");
+        Assert.True(toSeven.TargetArrow && toSeven.MiddleArrow && !toSeven.SourceArrow);
+        Assert.Equal(GraphEdgeShape.Line, toSeven.Shape);
+        Assert.Equal("red", toSeven.Style.Color);
+        var toCache = scene.Edges.Single(edge => edge.TargetNodeId == "cache");
+        Assert.True(toCache.SourceArrow);
+        Assert.True(toCache.TargetArrow);
+        Assert.Equal(GraphEdgeShape.ContinuousCurve, toCache.Shape);
+
+        AssertOutcome(result, "options.autoResize", VisNetworkMigrationOutcome.NotNeeded);
+        AssertOutcome(result, "options.physics.solver", VisNetworkMigrationOutcome.Mapped);
+        AssertOutcome(result, "options.physics.forceAtlas2Based.gravitationalConstant", VisNetworkMigrationOutcome.Mapped);
+        AssertOutcome(result, "options.physics.stabilization.onlyDynamicEdges", VisNetworkMigrationOutcome.Unsupported);
+        AssertOutcome(result, "options.physics.wind", VisNetworkMigrationOutcome.Unsupported);
+        AssertOutcome(result, "options.layout.randomSeed", VisNetworkMigrationOutcome.Unsupported);
+        AssertOutcome(result, "options.layout.improvedLayout", VisNetworkMigrationOutcome.NotNeeded);
+        AssertOutcome(result, "options.interaction.multiselect", VisNetworkMigrationOutcome.Mapped);
+        AssertOutcome(result, "options.interaction.keyboard", VisNetworkMigrationOutcome.Approximated);
+        AssertOutcome(result, "options.interaction.selectConnectedEdges", VisNetworkMigrationOutcome.Unsupported);
+        AssertOutcome(result, "options.nodes.font.size", VisNetworkMigrationOutcome.Unsupported);
+        AssertOutcome(result, "options.nodes.borderWidth", VisNetworkMigrationOutcome.Unsupported);
+        AssertOutcome(result, "options.edges.color.highlight", VisNetworkMigrationOutcome.Unsupported);
+        AssertOutcome(result, "options.edges.color.inherit", VisNetworkMigrationOutcome.NotNeeded);
+        AssertOutcome(result, "options.edges.smooth.type", VisNetworkMigrationOutcome.Approximated);
+        AssertOutcome(result, "options.edges.smooth.roundness", VisNetworkMigrationOutcome.Unsupported);
+        AssertOutcome(result, "options.edges.arrows.to.scaleFactor", VisNetworkMigrationOutcome.Approximated);
+        AssertOutcome(result, "options.groups.useDefaultGroups", VisNetworkMigrationOutcome.NotNeeded);
+        AssertOutcome(result, "options.groups.servers", VisNetworkMigrationOutcome.Mapped);
+        AssertOutcome(result, "options.groups.servers.shape", VisNetworkMigrationOutcome.Mapped);
+        AssertOutcome(result, "options.configure", VisNetworkMigrationOutcome.Approximated);
+        AssertOutcome(result, "options.configure.filter", VisNetworkMigrationOutcome.Unsupported);
+        AssertOutcome(result, "options.clickToUse", VisNetworkMigrationOutcome.Unsupported);
+        AssertOutcome(result, "options.someFutureOption", VisNetworkMigrationOutcome.Unsupported);
+        AssertOutcome(result, "nodes[].fixed", VisNetworkMigrationOutcome.Approximated);
+        AssertOutcome(result, "nodes[].color.highlight", VisNetworkMigrationOutcome.Unsupported);
+        AssertOutcome(result, "nodes[].shape", VisNetworkMigrationOutcome.Approximated);
+        AssertOutcome(result, "nodes[].icon.face", VisNetworkMigrationOutcome.Unsupported);
+        AssertOutcome(result, "nodes[].ctxRenderer", VisNetworkMigrationOutcome.Unsupported);
+        AssertOutcome(result, "nodes[].physics", VisNetworkMigrationOutcome.Unsupported);
+        AssertOutcome(result, "nodes[].value", VisNetworkMigrationOutcome.Unsupported);
+        AssertOutcome(result, "edges[].dashes", VisNetworkMigrationOutcome.Mapped);
+        AssertOutcome(result, "edges[].arrows.from.type", VisNetworkMigrationOutcome.Approximated);
+        AssertOutcome(result, "edges[].color.inherit", VisNetworkMigrationOutcome.Unsupported);
+        AssertOutcome(result, "edges[].shadow", VisNetworkMigrationOutcome.Unsupported);
+        AssertOutcome(result, "edges[].from", VisNetworkMigrationOutcome.Unsupported);
+        Assert.Equal(4, result.Diagnostics.Single(item => item.Path == "nodes[].label").Count);
+
+        // A migrated scene renders and exports like any other.
+        Assert.Contains("data-node-id=\"web\"", scene.ToGraphExplorerHtmlFragment(), StringComparison.Ordinal);
+        Assert.Contains("<svg", scene.ToGraphSvg(), StringComparison.Ordinal);
+    }
+
+    // Shaped like the HtmlForgeX 2.x layout examples: a hierarchical tree with levels, no physics block.
+    [Fact]
+    public void HierarchicalConfigurationUsesTheLayeredSolverByDefault() {
+        var result = VisNetworkMigration.Translate("tree", "Tree", new VisNetworkMigrationInput {
+            NodesJson = """[{"id":"root","label":"Root","level":0},{"id":"a","label":"A","level":1},{"id":"b","label":"B","level":1}]""",
+            EdgesJson = """[{"from":"root","to":"a","arrows":"to"},{"from":"root","to":"b","arrows":"to"}]""",
+            OptionsJson = """{"layout":{"hierarchical":{"enabled":true,"direction":"LR","sortMethod":"directed","levelSeparation":150,"nodeSpacing":110,"treeSpacing":200,"blockShifting":true,"edgeMinimization":true,"parentCentralization":true,"shakeTowards":"leaves"}},"interaction":{"dragView":false,"zoomView":false},"manipulation":{"enabled":true,"deleteNode":false}}"""
+        });
+        var scene = result.Scene;
+
+        Assert.Equal(GraphLayoutMode.Hierarchical, scene.Options.Layout.Mode);
+        Assert.Equal(GraphLayoutDirection.LeftToRight, scene.Options.Layout.Direction);
+        Assert.Equal(150, scene.Options.Layout.LevelSeparation);
+        Assert.Equal(110, scene.Options.Layout.NodeSpacing);
+        Assert.Equal(200, scene.Options.Layout.ComponentSpacing);
+        Assert.Equal(GraphPhysicsSolver.HierarchicalRepulsion, scene.Options.Physics.Solver);
+        Assert.False(scene.Options.HasFeature(GraphSceneFeatures.Viewport));
+        Assert.True(scene.Options.HasFeature(GraphSceneFeatures.Manipulation));
+        Assert.True(scene.Options.Manipulation.CanAddNodes);
+        Assert.False(scene.Options.Manipulation.CanDeleteNodes);
+        Assert.Equal(1, scene.Nodes.Single(node => node.Id == "a").Level);
+        AssertOutcome(result, "options.physics", VisNetworkMigrationOutcome.Mapped);
+        AssertOutcome(result, "options.layout.hierarchical.shakeTowards", VisNetworkMigrationOutcome.Unsupported);
+        AssertOutcome(result, "options.layout.hierarchical.blockShifting", VisNetworkMigrationOutcome.Approximated);
+        AssertOutcome(result, "options.manipulation.deleteNode", VisNetworkMigrationOutcome.Mapped);
+    }
+
+    [Fact]
+    public void PhysicsOffKeepsThePreparedLayout() {
+        var result = VisNetworkMigration.Translate("static", "Static", new VisNetworkMigrationInput {
+            NodesJson = """[{"id":"a"},{"id":"b"}]""",
+            EdgesJson = """[{"from":"a","to":"b"}]""",
+            OptionsJson = """{"physics":false}"""
+        });
+
+        Assert.Equal(GraphPhysicsSolver.StaticPrepared, result.Scene.Options.Physics.Solver);
+        Assert.Equal("a", result.Scene.Nodes[0].Label);
+    }
+
+    // Shaped like the HtmlForgeX 2.x clustering demo: clusterByHubsize and clusterOutliers after the network is created.
+    [Fact]
+    public void ClusteringCallsBecomeOrderedRulesWithStableIds() {
+        // The hub has four leaves and a relay; the relay has two leaves of its own.
+        var nodes = new List<string> { """{"id":"hub","label":"Central Hub","group":"core"}""", """{"id":"relay","label":"Relay"}""" };
+        var edges = new List<string> { """{"from":"hub","to":"relay"}""" };
+        for (var i = 1; i <= 4; i++) {
+            nodes.Add($$"""{"id":"leaf{{i}}","label":"Leaf {{i}}"}""");
+            edges.Add($$"""{"from":"hub","to":"leaf{{i}}"}""");
+        }
+
+        for (var i = 1; i <= 2; i++) {
+            nodes.Add($$"""{"id":"sub{{i}}","label":"Sub {{i}}","group":"leaf"}""");
+            edges.Add($$"""{"from":"relay","to":"sub{{i}}"}""");
+        }
+
+        var input = new VisNetworkMigrationInput { NodesJson = "[" + string.Join(",", nodes) + "]", EdgesJson = "[" + string.Join(",", edges) + "]", OptionsJson = """{"physics":false}""" };
+        input.Clustering.Add(new VisNetworkClusterCommand { Method = VisNetworkClusterMethod.ClusterByHubsize, HubSize = 3, ClusterNodePropertiesJson = """{"label":"Hub cluster","shape":"square","color":"purple"}""", ProcessProperties = "function (o) { return o; }" });
+        input.Clustering.Add(new VisNetworkClusterCommand { Method = VisNetworkClusterMethod.ClusterOutliers });
+        input.Clustering.Add(new VisNetworkClusterCommand { Method = VisNetworkClusterMethod.Cluster, JoinCondition = "function (n) { return n.group === 'core'; }" });
+        input.Clustering.Add(new VisNetworkClusterCommand { Method = VisNetworkClusterMethod.OpenCluster, NodeId = "cluster:1" });
+
+        var result = VisNetworkMigration.Translate("clusters", "Clusters", input);
+        var clusters = result.Scene.GetEffectiveClusters();
+
+        Assert.Equal(new[] { "hub-hub", "outliers-relay" }, clusters.Select(cluster => cluster.Id).ToArray());
+        Assert.Equal(new[] { "hub", "leaf1", "leaf2", "leaf3", "leaf4", "relay" }, clusters[0].NodeIds);
+        Assert.Equal("Hub cluster", clusters[0].Label);
+        // The relay already sits in the hub cluster, so its leaves collapse on their own under the relay's id.
+        Assert.Equal(new[] { "sub1", "sub2" }, clusters[1].NodeIds);
+        Assert.Equal(clusters.Select(cluster => cluster.Id), VisNetworkMigration.Translate("clusters", "Clusters", input).Scene.GetEffectiveClusters().Select(cluster => cluster.Id));
+        Assert.All(clusters, cluster => Assert.True(cluster.Collapsed));
+        AssertOutcome(result, "clustering[0].hubsize", VisNetworkMigrationOutcome.Mapped);
+        AssertOutcome(result, "clustering[0].clusterNodeProperties.label", VisNetworkMigrationOutcome.Mapped);
+        AssertOutcome(result, "clustering[0].clusterNodeProperties.shape", VisNetworkMigrationOutcome.Unsupported);
+        AssertOutcome(result, "clustering[0].processProperties", VisNetworkMigrationOutcome.Unsupported);
+        AssertOutcome(result, "clustering[2].joinCondition", VisNetworkMigrationOutcome.Unsupported);
+        AssertOutcome(result, "clustering[3].openCluster", VisNetworkMigrationOutcome.Unsupported);
+    }
+
+    [Fact]
+    public void PredicateReplacesAJoinConditionAndGroupClustersUseTheVisGroup() {
+        var input = new VisNetworkMigrationInput {
+            NodesJson = """[{"id":"a b","group":"site one"},{"id":"c","group":"site one"},{"id":"d","group":"site two"},{"id":"e","group":"site two"}]""",
+            EdgesJson = """[{"from":"a b","to":"c"},{"from":"c","to":"d"},{"from":"d","to":"e"}]"""
+        };
+        input.Clustering.Add(new VisNetworkClusterCommand { Method = VisNetworkClusterMethod.ClusterByGroup, GroupName = "site one" });
+        input.Clustering.Add(new VisNetworkClusterCommand {
+            Method = VisNetworkClusterMethod.Cluster,
+            JoinCondition = "function (n) { return n.group === 'site two'; }",
+            Predicate = node => node.Metadata.TryGetValue("vis.group", out var group) && group == "site two",
+            ClusterNodePropertiesJson = """{"id":"cluster:two","label":"Site two"}"""
+        });
+        input.Clustering.Add(new VisNetworkClusterCommand { Method = VisNetworkClusterMethod.OpenCluster, NodeId = "cluster-two" });
+
+        var result = VisNetworkMigration.Translate("groups", "Groups", input);
+        var clusters = result.Scene.GetEffectiveClusters();
+
+        Assert.Equal(new[] { "group-site-one", "cluster-two" }, clusters.Select(cluster => cluster.Id).ToArray());
+        Assert.Equal(new[] { "a-b", "c" }, clusters[0].NodeIds);
+        Assert.Equal("Site two", clusters[1].Label);
+        Assert.True(clusters[0].Collapsed);
+        Assert.False(clusters[1].Collapsed);
+        AssertOutcome(result, "clustering[1].joinCondition", VisNetworkMigrationOutcome.Mapped);
+        AssertOutcome(result, "clustering[2].openCluster", VisNetworkMigrationOutcome.Mapped);
+    }
+
+    [Fact]
+    public void JavaScriptInTheOptionsDocumentIsAnExplicitError() {
+        var error = Assert.Throws<FormatException>(() => VisNetworkMigration.Translate("bad", "Bad", new VisNetworkMigrationInput {
+            OptionsJson = """{"manipulation":{"addNode":function (data, callback) { callback(data); }}}"""
+        }));
+
+        Assert.Contains("JavaScript functions", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void InvalidColoursAreReportedInsteadOfFailingValidation() {
+        var result = VisNetworkMigration.Translate("colours", "Colours", new VisNetworkMigrationInput {
+            NodesJson = """[{"id":"a","color":"url(javascript:alert(1));"}]"""
+        });
+
+        Assert.Null(result.Scene.Nodes[0].Style.BackgroundColor);
+        AssertOutcome(result, "nodes[].color", VisNetworkMigrationOutcome.Unsupported);
+    }
+
+    private static void AssertOutcome(VisNetworkMigrationResult result, string path, VisNetworkMigrationOutcome outcome) {
+        var matches = result.Diagnostics.Where(item => item.Path == path).ToArray();
+        Assert.True(matches.Length > 0, "No diagnostic for " + path + ". Paths: " + string.Join(", ", result.Diagnostics.Select(item => item.Path)));
+        Assert.Contains(matches, item => item.Outcome == outcome);
+    }
+}

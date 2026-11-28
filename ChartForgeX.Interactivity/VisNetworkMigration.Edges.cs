@@ -1,0 +1,240 @@
+using System.Globalization;
+using System.Linq;
+
+namespace ChartForgeX.Interactivity;
+
+internal static class VisNetworkMigrationEdges {
+    internal static void Apply(VisJsonObject source, VisNetworkEdge edge, VisNetworkMigrationEdgeExtras extras, VisNetworkMigrationReport? report, string path, bool global) {
+        var scope = new VisNetworkMigrationScope(report, path);
+        foreach (var entry in source.Entries) {
+            var name = entry.Key;
+            var value = entry.Value;
+            switch (name) {
+                case "id":
+                case "from":
+                case "to":
+                    if (global) { scope.Unsupported(name, "Shared edge options can't set " + name + "."); break; }
+                    var id = VisJsonValue.Id(value);
+                    if (id == null) { scope.Invalid(name, value, "a string or number"); break; }
+                    if (name == "id") edge.Id = id;
+                    else if (name == "from") edge.From = id;
+                    else edge.To = id;
+                    scope.Mapped(name, name == "id" ? "Edge id." : name == "from" ? "Edge SourceNodeId." : "Edge TargetNodeId.");
+                    break;
+                case "label":
+                    if (value is string label) { edge.Label = label; scope.Mapped(name, "Edge label."); }
+                    else scope.Invalid(name, value, "a string");
+                    break;
+                case "title":
+                    if (value is string title && title.Trim().Length > 0) { extras.Tooltip = title; scope.Mapped(name, "Edge tooltip, shown as plain text."); }
+                    else scope.Unsupported(name, "Only plain-text titles are kept; HTML element titles can't be serialized.");
+                    break;
+                case "value":
+                    if (VisJsonValue.Number(value) is { } weight) { edge.Style.Value = weight; scope.Mapped(name, "Edge Style.Value, scaled by GraphSceneOptions.EdgeWidthScale."); }
+                    else scope.Invalid(name, value, "a number");
+                    break;
+                case "length":
+                    if (VisJsonValue.Number(value) is { } length && length > 0) { edge.Length = length; scope.Mapped(name, "Edge spring length."); }
+                    else scope.Invalid(name, value, "a positive number");
+                    break;
+                case "width":
+                case "hoverWidth":
+                case "selectionWidth":
+                    if (VisJsonValue.Number(value) is not { } width || width <= 0) { scope.Unsupported(name, "Only a positive number is accepted; width callbacks can't run."); break; }
+                    if (name == "width") edge.Style.Width = width;
+                    else if (name == "hoverWidth") edge.Style.HoverWidth = width;
+                    else edge.Style.SelectionWidth = width;
+                    scope.Mapped(name, "Edge Style." + char.ToUpperInvariant(name[0]) + name.Substring(1) + ".");
+                    break;
+                case "arrows":
+                    ApplyArrows(edge, value, scope);
+                    break;
+                case "dashes":
+                    if (VisJsonValue.Bool(value) is { } dashed) { edge.Dashes = dashed; scope.Mapped(name, "Edge Dashed."); }
+                    else if (value is System.Collections.Generic.List<object?> pattern && pattern.All(part => part is double number && number >= 0)) {
+                        edge.Dashes = true;
+                        edge.Style.DashPattern = string.Join(" ", pattern.Select(part => ((double)part!).ToString("0.###", CultureInfo.InvariantCulture)));
+                        scope.Mapped(name, "Edge Style.DashPattern.");
+                    } else scope.Invalid(name, value, "a boolean or an array of numbers");
+                    break;
+                case "color":
+                    ApplyColor(edge, value, scope);
+                    break;
+                case "font":
+                    if (value is VisJsonObject font && font.TryGet("color", out var fontColor) && VisJsonValue.Color(fontColor) is { } labelColor) {
+                        edge.Style.LabelColor = labelColor;
+                        scope.Approximated(name, "The label colour is kept. " + VisNetworkMigrationText.ThemeTypography);
+                    } else scope.Unsupported(name, VisNetworkMigrationText.ThemeTypography);
+                    break;
+                case "hidden":
+                    if (VisJsonValue.Bool(value) is { } hidden) { edge.Style.Hidden = hidden; scope.Mapped(name, "Edge Style.Hidden."); }
+                    else scope.Invalid(name, value, "a boolean");
+                    break;
+                case "physics":
+                    if (VisJsonValue.Bool(value) is { } physics) { edge.Style.Physics = physics; scope.Mapped(name, "Edge Style.Physics."); }
+                    else scope.Invalid(name, value, "a boolean");
+                    break;
+                case "smooth":
+                    ApplySmooth(edge, extras, value, scope);
+                    break;
+                case "selfReference":
+                case "selfReferenceSize":
+                    scope.Approximated(name, "Self loops use the explorer's loop geometry.");
+                    break;
+                case "arrowStrikethrough":
+                case "chosen":
+                case "labelHighlightBold":
+                    scope.Unsupported(name, VisNetworkMigrationText.ThemeStates);
+                    break;
+                case "shadow":
+                case "scaling":
+                case "widthConstraint":
+                case "endPointOffset":
+                    scope.Unsupported(name, "Edge " + name + " isn't adjustable; edges end at the node outline.");
+                    break;
+                default:
+                    scope.Unknown(name, "edge");
+                    break;
+            }
+        }
+    }
+
+    private static void ApplyArrows(VisNetworkEdge edge, object? value, VisNetworkMigrationScope scope) {
+        if (value is string text) {
+            var ends = VisNetworkMigrationText.Words(text).ToArray();
+            edge.ArrowsTo = ends.Contains("to");
+            edge.ArrowsFrom = ends.Contains("from");
+            edge.ArrowsMiddle = ends.Contains("middle");
+            scope.Mapped("arrows", "Edge TargetArrow, SourceArrow and MiddleArrow.");
+            return;
+        }
+
+        if (value is not VisJsonObject arrows) {
+            scope.Invalid("arrows", value, "a string or object");
+            return;
+        }
+
+        var child = scope.Child("arrows");
+        foreach (var entry in arrows.Entries) {
+            if (entry.Key is not ("to" or "from" or "middle")) { child.Unknown(entry.Key, "arrow"); continue; }
+            var enabled = entry.Value is true;
+            var shape = GraphEdgeArrowShape.Arrow;
+            if (entry.Value is VisJsonObject end) {
+                enabled = !end.TryGet("enabled", out var flag) || flag is true;
+                var endScope = child.Child(entry.Key);
+                foreach (var option in end.Entries) {
+                    switch (option.Key) {
+                        case "enabled":
+                            endScope.Mapped("enabled", "Arrow on or off.");
+                            break;
+                        case "type":
+                            shape = ArrowShape(option.Value as string, out var exact);
+                            if (exact) endScope.Mapped("type", "Arrow mark " + shape + ".");
+                            else endScope.Approximated("type", "Arrow type " + (option.Value as string ?? "?") + " draws as an arrow.");
+                            break;
+                        case "scaleFactor":
+                            if (VisJsonValue.Number(option.Value) is { } scale && scale > 0) { edge.Style.ArrowScale = scale; endScope.Approximated("scaleFactor", "One scale applies to every arrow on the edge."); }
+                            else endScope.Invalid("scaleFactor", option.Value, "a positive number");
+                            break;
+                        default:
+                            endScope.Unsupported(option.Key, "Image arrows and arrow offsets aren't available.");
+                            break;
+                    }
+                }
+            } else if (entry.Value is not bool) {
+                child.Invalid(entry.Key, entry.Value, "a boolean or object");
+                continue;
+            } else child.Mapped(entry.Key, "Arrow on or off.");
+
+            if (entry.Key == "to") { edge.ArrowsTo = enabled; edge.Style.TargetArrowShape = shape; }
+            else if (entry.Key == "from") { edge.ArrowsFrom = enabled; edge.Style.SourceArrowShape = shape; }
+            else { edge.ArrowsMiddle = enabled; edge.Style.MiddleArrowShape = shape; }
+        }
+    }
+
+    private static GraphEdgeArrowShape ArrowShape(string? type, out bool exact) {
+        exact = true;
+        switch (type) {
+            case "arrow": return GraphEdgeArrowShape.Arrow;
+            case "vee": return GraphEdgeArrowShape.Vee;
+            case "triangle": return GraphEdgeArrowShape.Triangle;
+            case "bar": return GraphEdgeArrowShape.Bar;
+            case "circle": return GraphEdgeArrowShape.Circle;
+            case "diamond": return GraphEdgeArrowShape.Diamond;
+            default: exact = false; return GraphEdgeArrowShape.Arrow;
+        }
+    }
+
+    private static void ApplyColor(VisNetworkEdge edge, object? value, VisNetworkMigrationScope scope) {
+        if (value is string) {
+            if (VisJsonValue.Color(value) is { } color) { edge.Style.Color = color; scope.Mapped("color", "Edge Style.Color."); }
+            else scope.Unsupported("color", "Only plain CSS colours are accepted.");
+            return;
+        }
+
+        if (value is not VisJsonObject colors) {
+            scope.Invalid("color", value, "a colour string or object");
+            return;
+        }
+
+        var child = scope.Child("color");
+        foreach (var entry in colors.Entries) {
+            switch (entry.Key) {
+                case "color":
+                    if (VisJsonValue.Color(entry.Value) is { } color) { edge.Style.Color = color; child.Mapped("color", "Edge Style.Color."); }
+                    else child.Unsupported("color", "Only plain CSS colours are accepted.");
+                    break;
+                case "inherit":
+                    if (entry.Value is false) child.NotNeeded("inherit", "Edges use their own colour by default.");
+                    else child.Unsupported("inherit", "Edges don't take their colour from a node; set color instead.");
+                    break;
+                case "highlight":
+                case "hover":
+                    child.Unsupported(entry.Key, VisNetworkMigrationText.ThemeStates);
+                    break;
+                case "opacity":
+                    child.Unsupported("opacity", "Edge opacity isn't adjustable; focus and filters dim edges.");
+                    break;
+                default:
+                    child.Unknown(entry.Key, "edge colour");
+                    break;
+            }
+        }
+    }
+
+    private static void ApplySmooth(VisNetworkEdge edge, VisNetworkMigrationEdgeExtras extras, object? value, VisNetworkMigrationScope scope) {
+        // A later smooth value (item over global) replaces the earlier curve choice entirely.
+        extras.Shape = null;
+        if (VisJsonValue.Bool(value) is { } enabled) {
+            edge.Smooth = enabled ? VisNetworkSmoothType.Dynamic : VisNetworkSmoothType.Disabled;
+            scope.Mapped("smooth", enabled ? "Dynamic curved edge." : "Straight edge.");
+            return;
+        }
+
+        if (value is not VisJsonObject smooth) {
+            scope.Invalid("smooth", value, "a boolean or object");
+            return;
+        }
+
+        var child = scope.Child("smooth");
+        var isEnabled = !smooth.TryGet("enabled", out var flag) || flag is true;
+        edge.Smooth = isEnabled ? VisNetworkSmoothType.Dynamic : VisNetworkSmoothType.Disabled;
+        foreach (var entry in smooth.Entries) {
+            switch (entry.Key) {
+                case "enabled":
+                    child.Mapped("enabled", "Curved or straight edge.");
+                    break;
+                case "type":
+                    var type = entry.Value as string;
+                    if (!isEnabled) child.NotNeeded("type", "The edge is straight.");
+                    else if (type == "dynamic") child.Mapped("type", "Dynamic curved edge.");
+                    else if (type == "continuous") { edge.Smooth = VisNetworkSmoothType.Continuous; child.Mapped("type", "Continuous curved edge."); }
+                    else { extras.Shape = GraphEdgeShape.Curve; child.Approximated("type", "Curve type " + (type ?? "?") + " draws as a fixed curve."); }
+                    break;
+                default:
+                    child.Unsupported(entry.Key, "Curve roundness and direction are computed by the explorer.");
+                    break;
+            }
+        }
+    }
+}
