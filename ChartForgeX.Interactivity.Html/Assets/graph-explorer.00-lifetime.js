@@ -18,6 +18,7 @@
         runtime.gl.deleteProgram(runtime.program);
       }
       delete root.__cfxGraphWebGl; delete root.__cfxGraphEdgeMesh; delete root.__cfxGraphBadgeMeasurements;
+      delete root.__cfxGraphClusterSelection;
       delete root.__cfxGraphHoverKey; delete root.__cfxGraphHoverDetail;
       delete root.__cfxGraphSuppressClickId; delete root.__cfxGraphPointerSelectionId;
       delete root.__cfxGraphPointerSelectionTick; delete root.__cfxGraphLastPointerHitTick;

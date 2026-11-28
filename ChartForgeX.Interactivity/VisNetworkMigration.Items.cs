@@ -129,10 +129,26 @@ internal sealed class VisNetworkMigrationEdgeExtras {
 
     public GraphEdgeShape? Shape { get; set; }
 
+    public double? HoverWidthOffset { get; set; }
+
+    public double? SelectionWidthOffset { get; set; }
+
     public void ApplyTo(GraphSceneEdge edge) {
         edge.Tooltip = Tooltip;
+        if (HoverWidthOffset.HasValue || SelectionWidthOffset.HasValue) {
+            var width = edge.Style.Width ?? 1;
+            edge.Style.HoverWidth = InteractionWidth(width, HoverWidthOffset);
+            edge.Style.SelectionWidth = InteractionWidth(width, SelectionWidthOffset);
+            if (edge.Style.Value == null) edge.Style.Width = width;
+        }
         if (Shape.HasValue) edge.Shape = Shape.Value;
         if (edge.Shape == GraphEdgeShape.DynamicCurve && string.Equals(edge.SourceNodeId, edge.TargetNodeId, StringComparison.Ordinal)) edge.Shape = GraphEdgeShape.SelfReference;
+    }
+
+    private static double? InteractionWidth(double width, double? offset) {
+        if (!offset.HasValue) return null;
+        var adjusted = width + offset.Value;
+        return double.IsInfinity(adjusted) ? double.MaxValue : Math.Max(0.3, adjusted);
     }
 }
 

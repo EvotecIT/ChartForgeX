@@ -38,24 +38,34 @@ internal static class VisNetworkMigrationEdges {
                     else scope.Invalid(name, value, "a positive number");
                     break;
                 case "width":
+                    if (VisJsonValue.Number(value) is { } width && width > 0) { edge.Style.Width = width; scope.Mapped(name, "Edge Style.Width."); }
+                    else scope.Invalid(name, value, "a positive number");
+                    break;
                 case "hoverWidth":
                 case "selectionWidth":
-                    if (VisJsonValue.Number(value) is not { } width || width <= 0) { scope.Unsupported(name, "Only a positive number is accepted; width callbacks can't run."); break; }
-                    if (name == "width") edge.Style.Width = width;
-                    else if (name == "hoverWidth") edge.Style.HoverWidth = width;
-                    else edge.Style.SelectionWidth = width;
-                    scope.Mapped(name, "Edge Style." + char.ToUpperInvariant(name[0]) + name.Substring(1) + ".");
+                    if (VisJsonValue.Number(value) is not { } offset) { scope.Unsupported(name, "Expected a numeric width adjustment; width callbacks can't run."); break; }
+                    if (name == "hoverWidth") extras.HoverWidthOffset = offset;
+                    else extras.SelectionWidthOffset = offset;
+                    scope.Approximated(name, "The adjustment is added to the edge width before value-based scaling.");
                     break;
                 case "arrows":
                     ApplyArrows(edge, value, scope);
                     break;
                 case "dashes":
-                    if (VisJsonValue.Bool(value) is { } dashed) { edge.Dashes = dashed; scope.Mapped(name, "Edge Dashed."); }
-                    else if (value is System.Collections.Generic.List<object?> pattern && pattern.All(part => part is double number && number >= 0)) {
+                    if (VisJsonValue.Bool(value) is { } dashed) {
+                        edge.Dashes = dashed;
+                        edge.Style.DashPattern = null;
+                        scope.Mapped(name, "Edge Dashed.");
+                    } else if (value is System.Collections.Generic.List<object?> pattern && pattern.Count > 0 && pattern.All(part => part is double number && number >= 0)) {
+                        var dashPattern = string.Join(" ", pattern.Select(part => ((double)part!).ToString("0.###", CultureInfo.InvariantCulture)));
+                        if (dashPattern.Length > GraphEdgeStyle.MaximumDashPatternLength) {
+                            scope.Unsupported(name, "The dash pattern exceeds the graph edge style length limit.");
+                            break;
+                        }
                         edge.Dashes = true;
-                        edge.Style.DashPattern = string.Join(" ", pattern.Select(part => ((double)part!).ToString("0.###", CultureInfo.InvariantCulture)));
+                        edge.Style.DashPattern = dashPattern;
                         scope.Mapped(name, "Edge Style.DashPattern.");
-                    } else scope.Invalid(name, value, "a boolean or an array of numbers");
+                    } else scope.Invalid(name, value, "a boolean or a non-empty array of non-negative numbers");
                     break;
                 case "color":
                     ApplyColor(edge, value, scope);

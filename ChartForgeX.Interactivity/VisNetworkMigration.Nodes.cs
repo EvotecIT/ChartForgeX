@@ -36,7 +36,7 @@ internal static class VisNetworkMigrationNodes {
                     else scope.Invalid(name, value, "a number");
                     break;
                 case "level":
-                    if (VisJsonValue.Number(value) is { } level && level >= 0) { node.Level = (int)Math.Round(level); scope.Mapped(name, "Node hierarchy level."); }
+                    if (VisJsonValue.Number(value) is { } level && level >= 0 && level <= int.MaxValue) { node.Level = (int)Math.Round(level); scope.Mapped(name, "Node hierarchy level."); }
                     else scope.Invalid(name, value, "a non-negative number");
                     break;
                 case "hidden":
@@ -60,9 +60,11 @@ internal static class VisNetworkMigrationNodes {
                     ApplyFont(node, value, scope);
                     break;
                 case "image":
-                    if (value is string image) { node.Image = image; scope.Mapped(name, "Node image."); }
-                    else if (value is VisJsonObject images && images.TryGet("unselected", out var unselected) && unselected is string plain) { node.Image = plain; scope.Approximated(name, "The unselected image is used in every state."); }
-                    else scope.Invalid(name, value, "an image URL");
+                    if (value is string image && !string.IsNullOrWhiteSpace(image)) { node.Image = image; scope.Mapped(name, "Node image."); }
+                    else if (value is VisJsonObject images && images.TryGet("unselected", out var unselected) && unselected is string plain && !string.IsNullOrWhiteSpace(plain)) {
+                        node.Image = plain;
+                        scope.Approximated(name, "The unselected image is used in every state.");
+                    } else scope.Invalid(name, value, "a non-empty image URL");
                     break;
                 case "icon":
                     ApplyIcon(node, value, scope);
@@ -230,7 +232,7 @@ internal static class VisNetworkMigrationNodes {
 
         var child = scope.Child("icon");
         foreach (var entry in icon.Entries) {
-            if (entry.Key == "code" && entry.Value is string code) {
+            if (entry.Key == "code" && entry.Value is string code && !string.IsNullOrWhiteSpace(code)) {
                 node.Icon = code;
                 child.Mapped("code", "Node icon text.");
             } else child.Unsupported(entry.Key, "Icon fonts aren't loaded; the icon code is drawn as text in the theme font.");

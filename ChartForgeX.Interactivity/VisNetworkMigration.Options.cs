@@ -9,6 +9,7 @@ internal static class VisNetworkMigrationOptions {
         var layout = VisNetworkMigrationItems.Child(options, "layout", "options.layout", report);
         var hierarchical = ApplyLayout(scene, layout, root.Child("layout"));
         options ??= new VisJsonObject();
+        scene.Options.Disable(GraphSceneFeatures.MultiSelection | GraphSceneFeatures.BoxSelection);
         if (!options.TryGet("physics", out var physics)) {
             EnablePhysics(scene, hierarchical ? GraphPhysicsSolver.HierarchicalRepulsion : GraphPhysicsSolver.BarnesHut, stabilize: true);
             report.Add("options.physics", VisNetworkMigrationOutcome.Mapped, "Not set, so the vis-network default applies: live " + (hierarchical ? "hierarchicalRepulsion" : "barnesHut") + " physics with stabilization.");
@@ -157,6 +158,7 @@ internal static class VisNetworkMigrationOptions {
         var enabled = !options.TryGet("enabled", out var flag) || flag is true;
         var solver = defaultSolver;
         var stabilize = true;
+        double? minVelocity = null;
         foreach (var entry in options.Entries) {
             var number = VisJsonValue.Number(entry.Value);
             switch (entry.Key) {
@@ -171,7 +173,10 @@ internal static class VisNetworkMigrationOptions {
                         "hierarchicalRepulsion" => GraphPhysicsSolver.HierarchicalRepulsion,
                         _ => null
                     };
-                    if (mapped.HasValue) { solver = mapped.Value; scope.Mapped(entry.Key, "GraphPhysicsSolver." + mapped.Value + "."); }
+                    if (mapped.HasValue) {
+                        if (hierarchical && mapped.Value != defaultSolver) scope.NotNeeded(entry.Key, "vis-network uses hierarchical repulsion while hierarchical layout is enabled.");
+                        else { solver = mapped.Value; scope.Mapped(entry.Key, "GraphPhysicsSolver." + mapped.Value + "."); }
+                    }
                     else scope.Invalid(entry.Key, entry.Value, "barnesHut, forceAtlas2Based, repulsion or hierarchicalRepulsion");
                     break;
                 case "barnesHut":
@@ -191,7 +196,7 @@ internal static class VisNetworkMigrationOptions {
                 case "timestep":
                     if (number is not > 0) { scope.Invalid(entry.Key, entry.Value, "a positive number"); break; }
                     if (entry.Key == "maxVelocity") physics.MaxVelocity = number.Value;
-                    else if (entry.Key == "minVelocity") physics.MinVelocity = number.Value;
+                    else if (entry.Key == "minVelocity") { minVelocity = number.Value; break; }
                     else physics.Timestep = number.Value;
                     scope.Mapped(entry.Key, "Physics " + char.ToUpperInvariant(entry.Key[0]) + entry.Key.Substring(1) + ".");
                     break;
@@ -210,6 +215,11 @@ internal static class VisNetworkMigrationOptions {
                     break;
             }
         }
+
+        var minimum = minVelocity ?? physics.MinVelocity;
+        physics.MinVelocity = Math.Min(minimum, physics.MaxVelocity);
+        if (minimum > physics.MaxVelocity) scope.Approximated("minVelocity", "The minimum velocity was reduced to the configured maximum.");
+        else if (minVelocity.HasValue) scope.Mapped("minVelocity", "Physics MinVelocity.");
 
         if (enabled) EnablePhysics(scene, solver, stabilize);
         else physics.Solver = GraphPhysicsSolver.StaticPrepared;
@@ -266,7 +276,7 @@ internal static class VisNetworkMigrationOptions {
                     break;
                 case "iterations":
                 case "updateInterval":
-                    if (number is not >= 1) { child.Invalid(entry.Key, entry.Value, "a positive whole number"); break; }
+                    if (number is not (>= 1 and <= int.MaxValue)) { child.Invalid(entry.Key, entry.Value, "a positive number in the supported iteration range"); break; }
                     if (entry.Key == "iterations") stabilization.Iterations = (int)Math.Round(number.Value);
                     else stabilization.UpdateInterval = (int)Math.Round(number.Value);
                     child.Mapped(entry.Key, "Stabilization." + char.ToUpperInvariant(entry.Key[0]) + entry.Key.Substring(1) + ".");
@@ -289,7 +299,7 @@ internal static class VisNetworkMigrationOptions {
 
     private static void ApplyInteraction(GraphScene scene, VisJsonObject interaction, VisNetworkMigrationScope scope) {
         var options = scene.Options;
-        bool? dragView = null, zoomView = null;
+        bool? dragView = null, zoomView = null, selectable = null, multiselect = null;
         foreach (var entry in interaction.Entries) {
             var flag = VisJsonValue.Bool(entry.Value);
             switch (entry.Key) {
@@ -306,14 +316,12 @@ internal static class VisNetworkMigrationOptions {
                     break;
                 case "selectable":
                     if (flag == null) { scope.Invalid(entry.Key, entry.Value, "a boolean"); break; }
-                    if (!flag.Value) options.Disable(GraphSceneFeatures.Selection | GraphSceneFeatures.MultiSelection | GraphSceneFeatures.BoxSelection);
+                    selectable = flag;
                     scope.Mapped(entry.Key, "GraphSceneFeatures.Selection.");
                     break;
                 case "multiselect":
                     if (flag == null) { scope.Invalid(entry.Key, entry.Value, "a boolean"); break; }
-                    if (flag.Value) options.Enable(GraphSceneFeatures.MultiSelection | GraphSceneFeatures.BoxSelection);
-                    else options.Disable(GraphSceneFeatures.MultiSelection | GraphSceneFeatures.BoxSelection);
-                    scope.Mapped(entry.Key, "GraphSceneFeatures.MultiSelection and BoxSelection.");
+                    multiselect = flag;
                     break;
                 case "hover":
                     scope.Approximated(entry.Key, "Hover highlighting and tooltips are always on.");
@@ -344,6 +352,13 @@ internal static class VisNetworkMigrationOptions {
         }
 
         if (dragView == false && zoomView == false) options.Disable(GraphSceneFeatures.Viewport);
+        const GraphSceneFeatures multiple = GraphSceneFeatures.MultiSelection | GraphSceneFeatures.BoxSelection;
+        if (selectable == false) options.Disable(GraphSceneFeatures.Selection | multiple);
+        else if (multiselect == true) options.Enable(multiple);
+        if (multiselect.HasValue) {
+            if (selectable == false) scope.NotNeeded("multiselect", "Selection is disabled.");
+            else scope.Mapped("multiselect", "GraphSceneFeatures.MultiSelection and BoxSelection.");
+        }
     }
 
     private static void ApplyManipulation(GraphScene scene, object? value, VisNetworkMigrationScope root) {

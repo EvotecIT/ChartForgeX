@@ -202,7 +202,8 @@ public sealed class VisNetworkMigrationTests {
         Assert.Equal(new[] { "sub1", "sub2" }, clusters[1].NodeIds);
         Assert.Equal(clusters.Select(cluster => cluster.Id), VisNetworkMigration.Translate("clusters", "Clusters", input).Scene.GetEffectiveClusters().Select(cluster => cluster.Id));
         Assert.All(clusters, cluster => Assert.True(cluster.Collapsed));
-        AssertOutcome(result, "clustering[0].hubsize", VisNetworkMigrationOutcome.Mapped);
+        AssertOutcome(result, "clustering[0].hubsize", VisNetworkMigrationOutcome.Approximated);
+        AssertOutcome(result, "clustering[1].method", VisNetworkMigrationOutcome.Approximated);
         AssertOutcome(result, "clustering[0].clusterNodeProperties.label", VisNetworkMigrationOutcome.Mapped);
         AssertOutcome(result, "clustering[0].clusterNodeProperties.shape", VisNetworkMigrationOutcome.Unsupported);
         AssertOutcome(result, "clustering[0].processProperties", VisNetworkMigrationOutcome.Unsupported);
@@ -223,7 +224,7 @@ public sealed class VisNetworkMigrationTests {
             Predicate = node => node.Metadata.TryGetValue("vis.group", out var group) && group == "site two",
             ClusterNodePropertiesJson = """{"id":"cluster:two","label":"Site two"}"""
         });
-        input.Clustering.Add(new VisNetworkClusterCommand { Method = VisNetworkClusterMethod.OpenCluster, NodeId = "cluster-two" });
+        input.Clustering.Add(new VisNetworkClusterCommand { Method = VisNetworkClusterMethod.OpenCluster, NodeId = "cluster:two" });
 
         var result = VisNetworkMigration.Translate("groups", "Groups", input);
         var clusters = result.Scene.GetEffectiveClusters();
@@ -235,6 +236,116 @@ public sealed class VisNetworkMigrationTests {
         Assert.False(clusters[1].Collapsed);
         AssertOutcome(result, "clustering[1].joinCondition", VisNetworkMigrationOutcome.Mapped);
         AssertOutcome(result, "clustering[2].openCluster", VisNetworkMigrationOutcome.Mapped);
+    }
+
+    [Theory]
+    [InlineData("""{"selectable":false,"multiselect":true}""")]
+    [InlineData("""{"multiselect":true,"selectable":false}""")]
+    public void DisablingSelectionTakesPrecedenceOverMultiselect(string interaction) {
+        var result = VisNetworkMigration.Translate("selection", "Selection", new VisNetworkMigrationInput {
+            OptionsJson = $$"""{"interaction":{{interaction}}}"""
+        });
+
+        Assert.False(result.Scene.Options.HasFeature(GraphSceneFeatures.Selection));
+        Assert.False(result.Scene.Options.HasFeature(GraphSceneFeatures.MultiSelection));
+        Assert.False(result.Scene.Options.HasFeature(GraphSceneFeatures.BoxSelection));
+        AssertOutcome(result, "options.interaction.multiselect", VisNetworkMigrationOutcome.NotNeeded);
+    }
+
+    [Fact]
+    public void HierarchicalLayoutOverridesTheConfiguredSolver() {
+        var result = VisNetworkMigration.Translate("hierarchical", "Hierarchy", new VisNetworkMigrationInput {
+            OptionsJson = """{"layout":{"hierarchical":true},"physics":{"solver":"barnesHut"}}"""
+        });
+
+        Assert.Equal(GraphPhysicsSolver.HierarchicalRepulsion, result.Scene.Options.Physics.Solver);
+        AssertOutcome(result, "options.physics.solver", VisNetworkMigrationOutcome.NotNeeded);
+    }
+
+    [Fact]
+    public void UnsupportedPhysicsRangesReturnDiagnosticsAlongsideTheScene() {
+        var result = VisNetworkMigration.Translate("physics", "Physics", new VisNetworkMigrationInput {
+            OptionsJson = """{"physics":{"minVelocity":10,"maxVelocity":8,"stabilization":{"iterations":3000000000}}}"""
+        });
+
+        Assert.Equal(8, result.Scene.Options.Physics.MaxVelocity);
+        Assert.Equal(8, result.Scene.Options.Physics.MinVelocity);
+        AssertOutcome(result, "options.physics.minVelocity", VisNetworkMigrationOutcome.Approximated);
+        AssertOutcome(result, "options.physics.stabilization.iterations", VisNetworkMigrationOutcome.Unsupported);
+    }
+
+    [Fact]
+    public void EdgeStyleOverridesInheritedDashesAndAddsInteractionWidthsToTheFinalWidth() {
+        var result = VisNetworkMigration.Translate("styles", "Styles", new VisNetworkMigrationInput {
+            NodesJson = """[{"id":"a"},{"id":"b"}]""",
+            EdgesJson = """[{"from":"a","to":"b","dashes":false,"selectionWidth":1,"width":4}]""",
+            OptionsJson = """{"edges":{"dashes":[6,3],"width":2,"hoverWidth":0.5}}"""
+        });
+
+        var edge = Assert.Single(result.Scene.Edges);
+        Assert.False(edge.Dashed);
+        Assert.Null(edge.Style.DashPattern);
+        Assert.Equal(4.5, edge.Style.HoverWidth);
+        Assert.Equal(5, edge.Style.SelectionWidth);
+    }
+
+    [Fact]
+    public void UnsupportedNodeVisualsAndOversizedDashPatternsDoNotDiscardTheGraph() {
+        var result = VisNetworkMigration.Translate("styles", "Styles", new VisNetworkMigrationInput {
+            NodesJson = """[{"id":"a","image":""},{"id":"b","icon":{"code":""}}]""",
+            EdgesJson = """[{"from":"a","to":"b","dashes":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]}]"""
+        });
+
+        Assert.Equal(2, result.Scene.Nodes.Count);
+        Assert.Null(result.Scene.Nodes[0].ImageUrl);
+        Assert.Null(result.Scene.Nodes[1].IconText);
+        Assert.False(Assert.Single(result.Scene.Edges).Dashed);
+        AssertOutcome(result, "nodes[].image", VisNetworkMigrationOutcome.Unsupported);
+        AssertOutcome(result, "nodes[].icon.code", VisNetworkMigrationOutcome.Unsupported);
+        AssertOutcome(result, "edges[].dashes", VisNetworkMigrationOutcome.Unsupported);
+    }
+
+    [Fact]
+    public void OpeningANamedConnectionClusterUsesTheSourceIdAndReportsLaterMembershipLimits() {
+        var input = new VisNetworkMigrationInput {
+            NodesJson = """[{"id":"a"},{"id":"b"}]""",
+            EdgesJson = """[{"from":"a","to":"b"}]"""
+        };
+        input.Clustering.Add(new VisNetworkClusterCommand {
+            Method = VisNetworkClusterMethod.ClusterByConnection, NodeId = "a",
+            ClusterNodePropertiesJson = """{"id":"site:one"}"""
+        });
+        input.Clustering.Add(new VisNetworkClusterCommand { Method = VisNetworkClusterMethod.OpenCluster, NodeId = "site:one" });
+        input.Clustering.Add(new VisNetworkClusterCommand { Method = VisNetworkClusterMethod.Cluster, Predicate = _ => true });
+
+        var result = VisNetworkMigration.Translate("calls", "Clustering calls", input);
+
+        var cluster = Assert.Single(result.Scene.GetEffectiveClusters());
+        Assert.Equal("site-one", cluster.Id);
+        Assert.False(cluster.Collapsed);
+        AssertOutcome(result, "clustering[1].openCluster", VisNetworkMigrationOutcome.Approximated);
+    }
+
+    [Fact]
+    public void OpeningAClusterPrefersItsOriginalIdWhenNormalizedIdsCollide() {
+        var input = new VisNetworkMigrationInput {
+            NodesJson = """[{"id":"a"},{"id":"b"},{"id":"c"},{"id":"d"}]"""
+        };
+        input.Clustering.Add(new VisNetworkClusterCommand {
+            Method = VisNetworkClusterMethod.Cluster, Predicate = node => node.Id is "a" or "b",
+            ClusterNodePropertiesJson = """{"id":"site-one"}"""
+        });
+        input.Clustering.Add(new VisNetworkClusterCommand {
+            Method = VisNetworkClusterMethod.Cluster, Predicate = node => node.Id is "c" or "d",
+            ClusterNodePropertiesJson = """{"id":"site:one"}"""
+        });
+        input.Clustering.Add(new VisNetworkClusterCommand { Method = VisNetworkClusterMethod.OpenCluster, NodeId = "site-one" });
+
+        var result = VisNetworkMigration.Translate("collision", "Cluster ID collision", input);
+
+        Assert.Collection(result.Scene.GetEffectiveClusters(),
+            cluster => { Assert.Equal("site-one", cluster.Id); Assert.False(cluster.Collapsed); },
+            cluster => { Assert.Equal("site-one-2", cluster.Id); Assert.True(cluster.Collapsed); });
     }
 
     [Fact]

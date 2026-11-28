@@ -144,6 +144,21 @@ public sealed class GraphClusterRuleTests {
         Assert.Contains("data-node-cluster=\"hub-dc02\"", html, StringComparison.Ordinal);
         Assert.Contains("hub-dc01", svg, StringComparison.Ordinal);
         Assert.Contains("hub-dc02", svg, StringComparison.Ordinal);
+        Assert.Contains("data-cluster-id=\"hub-dc01\"", svg, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-cluster-collapsed=\"true\"", svg, StringComparison.Ordinal);
+        Assert.Contains("data-node-id=\"s1\"", svg, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void InteractiveRenderingEvaluatesAHostPredicateOncePerNode() {
+        var scene = GraphScene.Create("predicate", "Predicate").AddNode("a", "A").AddNode("b", "B");
+        var calls = 0;
+        scene.Options.Cluster.Rules.Add(GraphClusterRule.Where("members", "Members", _ => ++calls <= 2));
+
+        var html = scene.ToGraphExplorerHtmlFragment();
+
+        Assert.Contains("data-cluster-id=\"members\"", html, StringComparison.Ordinal);
+        Assert.Equal(2, calls);
     }
 
     private static string[] Ids(IEnumerable<GraphSceneCluster> clusters) => clusters.Select(cluster => cluster.Id).ToArray();

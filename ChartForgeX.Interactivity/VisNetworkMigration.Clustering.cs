@@ -15,14 +15,18 @@ internal static class VisNetworkMigrationClustering {
         var nodesByVisId = new Dictionary<string, GraphSceneNode>(StringComparer.Ordinal);
         foreach (var node in scene.Nodes) nodesByVisId[node.Metadata.TryGetValue("vis.id", out var visId) ? visId : node.Id] = node;
         var rules = scene.Options.Cluster.Rules;
+        var sourceClusterIds = new Dictionary<string, GraphClusterRule>(StringComparer.Ordinal);
+        var clusterIds = new Dictionary<string, GraphClusterRule>(StringComparer.Ordinal);
+        var opened = new List<KeyValuePair<int, VisNetworkMigrationScope>>();
         for (var index = 0; index < commands.Count; index++) {
             var command = commands[index];
             var scope = new VisNetworkMigrationScope(report, "clustering[" + index.ToString(CultureInfo.InvariantCulture) + "]");
-            var properties = ReadNodeProperties(command, scope);
             if (command.Method == VisNetworkClusterMethod.OpenCluster) {
-                Open(rules, command, scope);
+                if (Open(sourceClusterIds, clusterIds, command.NodeId, scope)) opened.Add(new KeyValuePair<int, VisNetworkMigrationScope>(rules.Count, scope));
                 continue;
             }
+
+            var properties = ReadNodeProperties(command, scope);
 
             if (!string.IsNullOrWhiteSpace(command.ClusterEdgePropertiesJson)) scope.Unsupported("clusterEdgeProperties", "Edges into a collapsed cluster are bundled and drawn with the theme.");
             if (!string.IsNullOrWhiteSpace(command.ProcessProperties)) scope.Unsupported("processProperties", "processProperties can't run; set the label through clusterNodeProperties or the rule's Label, and read member counts from cluster metadata.");
@@ -32,6 +36,16 @@ internal static class VisNetworkMigrationClustering {
             rule.Collapsed = true;
             if (properties.Label != null) rule.Label = properties.Label;
             rules.Add(rule);
+            if (rule.RuleKind == GraphClusterRuleKind.Predicate || rule.RuleKind == GraphClusterRuleKind.Connections) {
+                var clusterId = rule.ConnectionClusterId ?? (rule.NodeId == null ? rule.Id : rule.Id + "-" + rule.NodeId);
+                if (!clusterIds.ContainsKey(clusterId)) clusterIds.Add(clusterId, rule);
+                if (properties.SourceId != null) sourceClusterIds[properties.SourceId] = rule;
+            }
+        }
+
+        foreach (var entry in opened) {
+            if (entry.Key < rules.Count) entry.Value.Approximated("openCluster", "The cluster starts expanded. Its members remain assigned to it and cannot join later rules.");
+            else entry.Value.Mapped("openCluster", "The cluster starts expanded.");
         }
 
         scene.Options.Enable(GraphSceneFeatures.Clustering);
@@ -44,10 +58,10 @@ internal static class VisNetworkMigrationClustering {
                 if (hubSize < 2) {
                     scope.Approximated("hubsize", "No hub size of at least 2 was given; nodes with 3 or more connections become hubs.");
                     hubSize = 3;
-                } else scope.Mapped("hubsize", "GraphClusterRule.Hubs(" + hubSize.ToString(CultureInfo.InvariantCulture) + "); cluster ids are hub-<node id>.");
+                } else scope.Approximated("hubsize", "GraphClusterRule.Hubs(" + hubSize.ToString(CultureInfo.InvariantCulture) + ") counts distinct neighbours; cluster ids are hub-<node id>.");
                 return GraphClusterRule.Hubs(hubSize, filter);
             case VisNetworkClusterMethod.ClusterOutliers:
-                scope.Mapped("method", "GraphClusterRule.Outliers(); cluster ids are outliers-<neighbour id>.");
+                scope.Approximated("method", "GraphClusterRule.Outliers() counts distinct neighbours, so parallel edges count once; cluster ids are outliers-<neighbour id>.");
                 return GraphClusterRule.Outliers(filter);
             case VisNetworkClusterMethod.ClusterByConnection:
                 if (command.NodeId == null || !nodesByVisId.TryGetValue(command.NodeId, out var start)) {
@@ -55,8 +69,10 @@ internal static class VisNetworkMigrationClustering {
                     return null;
                 }
 
-                scope.Mapped("nodeId", "GraphClusterRule.Connections; the cluster id is connection-" + start.Id + ".");
-                return GraphClusterRule.Connections(start.Id, filter);
+                var connection = GraphClusterRule.Connections(start.Id, filter);
+                connection.ConnectionClusterId = properties.Id;
+                scope.Mapped("nodeId", "GraphClusterRule.Connections; the cluster id is " + (properties.Id ?? "connection-" + start.Id) + ".");
+                return connection;
             case VisNetworkClusterMethod.ClusterByGroup:
                 if (string.IsNullOrWhiteSpace(command.GroupName)) {
                     scope.Unsupported("groupName", "A group name is required; the call was skipped.");
@@ -90,16 +106,14 @@ internal static class VisNetworkMigrationClustering {
         return null;
     }
 
-    private static void Open(List<GraphClusterRule> rules, VisNetworkClusterCommand command, VisNetworkMigrationScope scope) {
-        var id = command.NodeId;
-        var rule = id == null ? null : rules.LastOrDefault(candidate => string.Equals(candidate.Id, id, StringComparison.Ordinal));
-        if (rule != null) {
+    private static bool Open(IReadOnlyDictionary<string, GraphClusterRule> sourceClusterIds, IReadOnlyDictionary<string, GraphClusterRule> clusterIds, string? id, VisNetworkMigrationScope scope) {
+        if (id != null && (sourceClusterIds.TryGetValue(id, out var rule) || clusterIds.TryGetValue(id, out rule))) {
             rule.Collapsed = false;
-            scope.Mapped("openCluster", "The cluster starts expanded.");
-            return;
+            return true;
         }
 
-        scope.Unsupported("openCluster", "vis-network generates cluster ids at run time, so the call can't be matched. Rule clusters have stable ids; expand one with ChartForgeXGraphExplorer.cluster(target, id, false).");
+        scope.Unsupported("openCluster", "No preceding single-cluster rule matched this id. Expand a generated cluster with ChartForgeXGraphExplorer.cluster(target, id, false).");
+        return false;
     }
 
     private static ClusterProperties ReadNodeProperties(VisNetworkClusterCommand command, VisNetworkMigrationScope scope) {
@@ -113,8 +127,13 @@ internal static class VisNetworkMigrationClustering {
         var child = scope.Child("clusterNodeProperties");
         foreach (var entry in properties.Entries) {
             if (entry.Key == "id" && VisJsonValue.Id(entry.Value) is { } id) {
-                result.Id = Token(id);
-                child.Mapped("id", "Cluster id " + result.Id + ".");
+                if (command.Method is VisNetworkClusterMethod.ClusterByHubsize or VisNetworkClusterMethod.ClusterOutliers) {
+                    child.Unsupported("id", "This call can produce multiple clusters, each with its own generated id.");
+                } else {
+                    result.SourceId = id;
+                    result.Id = Token(id);
+                    child.Mapped("id", "Requested cluster id " + result.Id + "; a suffix is added if the id is already used.");
+                }
             } else if (entry.Key == "label" && entry.Value is string label && label.Trim().Length > 0) {
                 result.Label = label;
                 child.Mapped("label", "Cluster label.");
@@ -131,6 +150,8 @@ internal static class VisNetworkMigrationClustering {
     }
 
     private sealed class ClusterProperties {
+        public string? SourceId { get; set; }
+
         public string? Id { get; set; }
 
         public string? Label { get; set; }

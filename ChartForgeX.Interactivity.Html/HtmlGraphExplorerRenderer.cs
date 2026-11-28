@@ -84,18 +84,18 @@ public sealed partial class HtmlGraphExplorerRenderer {
         return options;
     }
 
-    private static string ResolveDomId(GraphScene scene, string graphId, HtmlGraphExplorerOptions options) {
+    private static string ResolveDomId(GraphScene scene, string graphId, HtmlGraphExplorerOptions options, IReadOnlyList<GraphSceneCluster> clusters) {
         if (!string.IsNullOrWhiteSpace(options.IdScope)) return SafeId(options.IdScope!);
-        return graphId + "-" + StableSceneHash(scene);
+        return graphId + "-" + StableSceneHash(scene, clusters);
     }
 
     private static string RenderGraph(GraphScene scene, HtmlGraphExplorerOptions options) {
         scene.Validate();
         if (options.TooltipDelayMilliseconds < 0) throw new ArgumentOutOfRangeException(nameof(options), "Graph tooltip delay must not be negative.");
         var effectiveClusters = scene.GetEffectiveClusters();
-        var positions = ComputePositions(scene);
+        var positions = ComputePositions(scene, effectiveClusters);
         var graphId = SafeId(scene.Id);
-        var domId = ResolveDomId(scene, graphId, options);
+        var domId = ResolveDomId(scene, graphId, options, effectiveClusters);
         var acceleratedMarkup = ShouldUseAcceleratedMarkup(scene, options);
         var writer = new StringBuilder();
         writer.Append("<section class=\"cfx-graph-explorer");

@@ -17,6 +17,9 @@ public sealed class GraphClusterRule {
         Predicate = predicate;
     }
 
+    // A migrated connection call can supply the final ID for its single cluster.
+    internal string? ConnectionClusterId { get; set; }
+
     /// <summary>Gets what the rule groups.</summary>
     public GraphClusterRuleKind RuleKind { get; }
 

@@ -92,7 +92,7 @@ internal static class GraphSceneClusterRules {
         if (!nodes.ContainsKey(start) || clusteredNodeIds.Contains(start)) yield break;
         var members = new List<string> { start };
         members.AddRange(Neighbours(rule, start, nodes, adjacency, clusteredNodeIds));
-        yield return new RuleGroup(rule.Id + "-" + start, rule.Label ?? nodes[start].Label, start, members);
+        yield return new RuleGroup(rule.ConnectionClusterId ?? (rule.Id + "-" + start), rule.Label ?? nodes[start].Label, start, members);
     }
 
     private static IEnumerable<string> Neighbours(GraphClusterRule rule, string nodeId, IReadOnlyDictionary<string, GraphSceneNode> nodes, IReadOnlyDictionary<string, HashSet<string>> adjacency, ISet<string> clusteredNodeIds) =>

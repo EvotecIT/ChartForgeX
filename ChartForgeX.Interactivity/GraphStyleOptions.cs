@@ -36,6 +36,8 @@ public sealed class GraphNodeStyle {
 /// </summary>
 [Fluent]
 public sealed class GraphEdgeStyle {
+    internal const int MaximumDashPatternLength = 40;
+
     /// <summary>Gets or sets the edge stroke color.</summary>
     public string? Color { get; set; }
 
@@ -95,7 +97,7 @@ public sealed class GraphEdgeStyle {
 
     private static void ValidateDashPattern(string? value, string edgeId) {
         if (string.IsNullOrWhiteSpace(value)) return;
-        if (value!.Length > 40) throw new InvalidOperationException("Graph scene edge dash pattern is too long: " + edgeId);
+        if (value!.Length > MaximumDashPatternLength) throw new InvalidOperationException("Graph scene edge dash pattern is too long: " + edgeId);
         foreach (var ch in value) {
             if (char.IsDigit(ch) || ch is ' ' or '.' or ',') continue;
             throw new InvalidOperationException("Graph scene edge dash pattern contains unsupported characters: " + edgeId);

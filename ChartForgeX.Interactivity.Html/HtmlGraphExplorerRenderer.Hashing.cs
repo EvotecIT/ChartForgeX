@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using ChartForgeX.Interactivity;
@@ -6,7 +7,7 @@ using ChartForgeX.Interactivity;
 namespace ChartForgeX.Interactivity.Html;
 
 public sealed partial class HtmlGraphExplorerRenderer {
-    private static string StableSceneHash(GraphScene scene) {
+    private static string StableSceneHash(GraphScene scene, IReadOnlyList<GraphSceneCluster> clusters) {
         unchecked {
             var hash = 2166136261u;
             AddStableHash(ref hash, scene.Id);
@@ -43,7 +44,7 @@ public sealed partial class HtmlGraphExplorerRenderer {
                 AddStableHash(ref hash, edge.Curvature.ToString("R", CultureInfo.InvariantCulture));
             }
 
-            foreach (var cluster in scene.GetEffectiveClusters().OrderBy(cluster => cluster.Id, StringComparer.Ordinal)) {
+            foreach (var cluster in clusters.OrderBy(cluster => cluster.Id, StringComparer.Ordinal)) {
                 AddStableHash(ref hash, cluster.Id);
                 AddStableHash(ref hash, cluster.Label);
                 foreach (var nodeId in cluster.NodeIds.OrderBy(nodeId => nodeId, StringComparer.Ordinal)) AddStableHash(ref hash, nodeId);

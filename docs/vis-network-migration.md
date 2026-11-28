@@ -50,7 +50,7 @@ the same order.
 | --- | --- | --- |
 | `physics` not set | vis-network default: live `BarnesHut` (or `HierarchicalRepulsion` with a hierarchical layout) with stabilization | Mapped |
 | `physics: false`, `physics.enabled: false` | `GraphPhysicsSolver.StaticPrepared` | Mapped |
-| `physics.solver` | `GraphPhysicsSolver`: `barnesHut`, `forceAtlas2Based` → `ForceAtlas2`, `repulsion`, `hierarchicalRepulsion` | Mapped |
+| `physics.solver` | `GraphPhysicsSolver`. Hierarchical layouts always use `HierarchicalRepulsion`. | Mapped, or not needed when hierarchy overrides the solver |
 | `physics.<solver>.*` (`gravitationalConstant`, `centralGravity`, `springLength`, `springConstant`, `damping`, `avoidOverlap`, `theta`, `nodeDistance`) | Solver option of the same name; out-of-range values are reported | Mapped |
 | `physics.maxVelocity`, `minVelocity`, `timestep`, `adaptiveTimestep` | `GraphPhysicsOptions` | Mapped |
 | `physics.stabilization` (`enabled`, `iterations`, `updateInterval`, `fit`) | `GraphPhysicsOptions.Stabilization` | Mapped |
@@ -80,7 +80,8 @@ the same order.
 | nodes `font.size`, `font.face` and other font options | Theme typography | Unsupported |
 | nodes `icon.code` | `IconText` | Mapped |
 | nodes `value`, `scaling`, `mass`, `opacity`, `physics`, `margin`, `widthConstraint`, `shapeProperties`, `ctxRenderer` | | Unsupported |
-| edges `id`, `from`, `to`, `label`, `title` (text), `value`, `length`, `width`, `hoverWidth`, `selectionWidth`, `hidden`, `physics` | `GraphSceneEdge` and `GraphEdgeStyle` | Mapped |
+| edges `id`, `from`, `to`, `label`, `title` (text), `value`, `length`, `width`, `hidden`, `physics` | `GraphSceneEdge` and `GraphEdgeStyle` | Mapped |
+| edges `hoverWidth`, `selectionWidth` | Numeric adjustments added to the base stroke width | Approximated before value-based scaling |
 | edges `arrows` (string or `to`/`from`/`middle` objects), `arrows.*.type` (`arrow`, `vee`, `triangle`, `bar`, `circle`, `diamond`) | Arrow flags and `GraphEdgeArrowShape`; other types draw as arrows | Mapped |
 | edges `arrows.*.scaleFactor` | One `ArrowScale` per edge | Approximated |
 | edges `dashes` (boolean or array) | `Dashed` and `DashPattern` | Mapped |
@@ -100,11 +101,12 @@ start collapsed, as they do in vis-network.
 | --- | --- | --- |
 | `clusterByHubsize(n)` | `GraphClusterRule.Hubs(n)` | `hub-<node id>` |
 | `clusterOutliers()` | `GraphClusterRule.Outliers()` | `outliers-<neighbour id>` |
-| `clusterByConnection(id)` | `GraphClusterRule.Connections(id)` | `connection-<node id>` |
+| `clusterByConnection(id)` | `GraphClusterRule.Connections(id)` | `clusterNodeProperties.id`, otherwise `connection-<node id>` |
 | `cluster({ joinCondition })` | `GraphClusterRule.Where` with `Predicate`; skipped without one | `clusterNodeProperties.id`, otherwise `cluster-<call number>` |
 | `ClusterByGroup` (a `cluster` call matching one group) | `GraphClusterRule.Where` over `vis.group` | `clusterNodeProperties.id`, otherwise `group-<group>` |
-| `openCluster(id)` | The matching predicate rule starts expanded | |
+| `openCluster(id)` | The matching single-cluster rule starts expanded. Its members remain assigned to it and are unavailable to later rules. | |
 
-`clusterNodeProperties.id` and `label` name the cluster; its other properties, `clusterEdgeProperties` and
-`processProperties` are reported as unsupported. A `joinCondition` on a hub, outlier or connection call is reported, and
+`clusterNodeProperties.id` sets the ID for single-cluster calls. Hubs and outliers use generated IDs and count distinct
+neighbours, so parallel edges count once. `clusterNodeProperties.label` sets the label. Other node properties,
+`clusterEdgeProperties` and `processProperties` are reported as unsupported. A `joinCondition` on a hub, outlier or connection call is reported, and
 `Predicate` on those calls filters which neighbours join.
