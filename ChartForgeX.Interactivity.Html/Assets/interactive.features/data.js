@@ -4,8 +4,11 @@
   if (registry.data) return;
   const finite = value => value !== undefined && value !== null && String(value).trim() !== '' && Number.isFinite(Number(value));
   const targetNodes = (root, k) => Array.from(root.querySelectorAll('[data-cfx-target-kind][data-cfx-target-id]'))
-    .filter(node => !k.isPassiveTarget(node) && !node.closest('defs,[data-cfx-role="legend-item"]')
-      && k.renderedTargetKind(node) !== 'legend' && (k.renderedTargetKind(node) !== 'series' || node.dataset.cfxValue !== undefined));
+    .filter(node => {
+      const kind = k.renderedTargetKind(node);
+      return kind !== 'legend' && (kind !== 'series' || node.dataset.cfxValue !== undefined)
+        && !k.isPassiveTarget(node) && !node.closest('defs,[data-cfx-role="legend-item"]');
+    });
   const targetRows = (k, nodes) => {
     const seen = new Set();
     // Viewport visibility controls hit testing, not the saved report's data.
@@ -32,8 +35,8 @@
   const scalarKinds = new Set('line stepline area steparea stackedarea scatter bar horizontalbar lollipop slope trendline pie donut funnel pyramid'.split(' '));
   const officeNodes = (root, k) => {
     const nodes = targetNodes(root, k).filter(node => k.renderedTargetKind(node) !== 'annotation');
-    return nodes.length && nodes.every(({ dataset: data }) => scalarKinds.has((data.cfxKind || '').toLowerCase())
-      && !finite(data.cfxColorValue)) && nodes.some(({ dataset: data }) => finite(data.cfxValue ?? data.cfxY)) ? nodes : null;
+    return nodes.some(({ dataset: data }) => finite(data.cfxValue ?? data.cfxY))
+      && nodes.every(({ dataset: data }) => scalarKinds.has((data.cfxKind || '').toLowerCase()) && !finite(data.cfxColorValue)) ? nodes : null;
   };
   const chartCapture = (root, k, nodes, markup) => {
     const entries = nodes ? targetRows(k, nodes).filter(({ row }) => Number.isFinite(row.value)) : [];
@@ -45,7 +48,7 @@
       if (!series.has(id)) series.set(id, { id, name: row.series || id || 'Value', points: [] });
       const shownX = data.cfxXLabel ?? data.cfxFormattedX;
       const caption = data.cfxFormattedValue ?? data.cfxFullLabel;
-      const category = row.categoryPath?.join(' / ') ?? row.category ?? shownX;
+      const category = row.categoryPath?.join(' / ') ?? row.category;
       const point = { x: kind === 'category' ? category : row.x, y: row.value };
       if (kind !== 'category' && shownX !== undefined) point.xCaption = shownX;
       if (caption !== undefined) point.caption = caption;
@@ -54,17 +57,17 @@
     const svg = root.querySelector('.cfx-stage svg'), title = root.getAttribute('aria-label') || svg?.querySelector(':scope > title')?.textContent;
     const description = svg?.querySelector(':scope > desc')?.textContent?.trim();
     return { version: 1, title, description, x: { kind }, y: { title: root.dataset.cfxLabelValue },
-      series: Array.from(series.values()), ...(markup ? { svg: markup } : {}) };
+      series: [...series.values()], svg: markup || undefined };
   };
   const exportOffice = async (root, k, format) => {
     const write = officeWriter();
-    if (!write || !k.hasFeature(root, 'Export')) return false;
+    if (!write) return false;
     let active = true;
     const release = k.ownChartWork(root, () => { active = false; });
     try {
       if (!active || !root.isConnected) return false;
-      const nodes = format === 'xlsx' ? officeNodes(root, k) : null;
-      const markup = format === 'pdf' ? k.serializeSvg(root) : null;
+      const nodes = format === 'xlsx' && officeNodes(root, k);
+      const markup = format === 'pdf' && k.serializeSvg(root);
       if (!nodes && !markup) return false;
       const capture = chartCapture(root, k, nodes, markup);
       if (format === 'xlsx' && !capture.series.length) return false;
@@ -140,12 +143,13 @@
     if (!view || !stage) return false;
     const label = (key, fallback) => k.uiText(root, key, fallback);
     const actions = Array.from(root.querySelectorAll('[data-cfx-reset],.cfx-toolbar [data-cfx-export]'));
-    const extras = [...(k.hasFeature(root, 'Export') ? ['csv', 'json'].flatMap(format => [
+    const canExport = k.hasFeature(root, 'Export');
+    const extras = [...(canExport ? ['csv', 'json'].flatMap(format => [
       { id: format, label: label('Download' + format.toUpperCase(), 'Download ' + format.toUpperCase()), action: () => exportData(root, k, format, false) },
       { id: 'copy-' + format, label: label('Copy' + format.toUpperCase(), 'Copy ' + format.toUpperCase()), action: () => exportData(root, k, format, true) }
-    ]) : []), ...(k.hasFeature(root, 'Export') && officeWriter() ? [
-      ...(officeNodes(root, k) ? [{ id: 'xlsx', label: label('DownloadXlsx', 'Download Excel (.xlsx)'), action: () => exportOffice(root, k, 'xlsx') }] : []),
-      ...(stage.querySelector('svg') ? [{ id: 'pdf', label: label('DownloadPdf', 'Download PDF'), action: () => exportOffice(root, k, 'pdf') }] : [])
+    ]) : []), ...(canExport && officeWriter() ? [
+      ...(officeNodes(root, k) ? [{ id: 'xlsx', label: label('DownloadXlsx', 'Download Excel (.xlsx)'), action: () => exportData(root, k, 'xlsx') }] : []),
+      ...(stage.querySelector('svg') ? [{ id: 'pdf', label: label('DownloadPdf', 'Download PDF'), action: () => exportData(root, k, 'pdf') }] : [])
     ] : []), ...hostItems(root, k),
     ...(k.annotationsDisconnected(root) ? [{ id: 'annotations', label: label('AnnotationDisconnected', 'Annotations need a connected host'), disabled: true }] : [])];
     if (!actions.some(action => !action.disabled && !action.hidden) && !extras.some(item => !item.disabled)) return false;
