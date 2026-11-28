@@ -11,20 +11,22 @@ namespace ChartForgeX.Rendering;
 internal static partial class VisualAnnotationCompiler {
     private static string Number(double value) => value.ToString("G17", CultureInfo.InvariantCulture);
     // A caller that already describes its mark can reuse annotation painting without a nested interaction target.
-    internal static void Draw(IReadOnlyList<ChartAnnotation> annotations, VisualRenderContext context, VisualSceneBuilder builder, ChartRect plot, Func<double, double> mapX, Func<double, double> mapY, VisualThemeColors colors, bool bands, List<LabelObstacle> obstacles, Func<ChartAnnotation, bool>? include = null, string overflowCode = "cartesian.annotation-label-overflow", string idScope = "annotation-", bool describeAnnotations = true, SvgColorRole colorRole = SvgColorRole.Axis, Func<ChartAnnotation, ChartAnnotationKind>? kindSelector = null, Func<ChartAnnotation, bool>? isVisible = null, ChartRect? labelBounds = null, bool clipGeometry = false, CartesianXZoomLayers? zoom = null, ChartRect? outputPlot = null) {
+    internal static void Draw(IReadOnlyList<ChartAnnotation> annotations, VisualRenderContext context, VisualSceneBuilder builder, ChartRect plot, Func<double, double> mapX, Func<double, double> mapY, VisualThemeColors colors, bool bands, List<LabelObstacle> obstacles, Func<ChartAnnotation, bool>? include = null, string overflowCode = "cartesian.annotation-label-overflow", string idScope = "annotation-", bool describeAnnotations = true, SvgColorRole colorRole = SvgColorRole.Axis, Func<ChartAnnotation, ChartAnnotationKind>? kindSelector = null, Func<ChartAnnotation, bool>? isVisible = null, ChartRect? labelBounds = null, bool clipGeometry = false, CartesianXZoomLayers? zoom = null, ChartRect? outputPlot = null, Func<double, double>? secondaryMapY = null) {
         for (var index = 0; index < annotations.Count; index++) {
             var annotation = annotations[index];
             if (annotation.HasSourceGeometry || annotation.IsBand != bands || (include != null && !include(annotation))) continue;
             var kind = kindSelector != null ? kindSelector(annotation) : annotation.Kind;
             var horizontal = kind == ChartAnnotationKind.HorizontalLine || kind == ChartAnnotationKind.HorizontalBand;
             var visible = isVisible == null || isVisible(annotation);
-            var position = horizontal ? Math.Max(plot.Top, Math.Min(plot.Bottom, mapY(annotation.Value))) : Math.Max(plot.Left, Math.Min(plot.Right, mapX(annotation.Value)));
+            var secondary = annotation.ValueAxis == ChartAxisSide.Secondary && secondaryMapY != null;
+            var valueY = secondary ? secondaryMapY! : mapY;
+            var position = horizontal ? Math.Max(plot.Top, Math.Min(plot.Bottom, valueY(annotation.Value))) : Math.Max(plot.Left, Math.Min(plot.Right, mapX(annotation.Value)));
             var color = annotation.UsesThemeColor ? colors.MutedForeground : annotation.Color;
             var annotationColorRole = annotation.UsesThemeColor ? SvgColorRole.Text : colorRole;
             var bounds = horizontal ? new ChartRect(plot.Left, position, plot.Width, 0) : new ChartRect(position, plot.Top, 0, plot.Height);
             var id = annotation.Id is ChartAnnotationId authoredId && describeAnnotations
                 ? VisualAnnotationIdentity.SourceIdFor(authoredId) : idScope + Number(index);
-            var description = kind + ": " + Number(annotation.Value)
+            var description = kind + (secondary ? " (secondary axis)" : string.Empty) + ": " + Number(annotation.Value)
                 + (annotation.EndValue.HasValue ? " to " + Number(annotation.EndValue.Value) : string.Empty)
                 + (annotation.Label.Length > 0 ? ": " + annotation.Label : string.Empty);
             var metadata = new Dictionary<string, string> {
@@ -32,6 +34,7 @@ internal static partial class VisualAnnotationCompiler {
                 ["data-cfx-end-value"] = annotation.EndValue.HasValue ? Number(annotation.EndValue.Value) : string.Empty,
                 ["data-cfx-label"] = annotation.Label, ["data-cfx-show-label"] = annotation.ShowLabel ? "true" : "false", ["aria-label"] = description
             };
+            if (secondary) metadata["data-cfx-value-axis"] = "Secondary";
             if (annotation.Id is ChartAnnotationId sourceId && describeAnnotations) metadata[VisualAnnotationIdentity.Attribute] = sourceId.Value;
             CartesianXSourceAdmission? sourceX = zoom == null || horizontal ? null : bands
                 ? CartesianXSourceAdmission.Range(Math.Min(annotation.Value, annotation.EndValue!.Value), Math.Max(annotation.Value, annotation.EndValue.Value))
@@ -40,7 +43,7 @@ internal static partial class VisualAnnotationCompiler {
             using (clipGeometry ? builder.PushClip(plot) : null) {
             using var sourcePaint = sourceX.HasValue ? builder.PushSourceX(sourceX.Value) : null;
             if (annotation.EndValue.HasValue) {
-                var end = horizontal ? Math.Max(plot.Top, Math.Min(plot.Bottom, mapY(annotation.EndValue.Value))) : Math.Max(plot.Left, Math.Min(plot.Right, mapX(annotation.EndValue.Value)));
+                var end = horizontal ? Math.Max(plot.Top, Math.Min(plot.Bottom, valueY(annotation.EndValue.Value))) : Math.Max(plot.Left, Math.Min(plot.Right, mapX(annotation.EndValue.Value)));
                 bounds = horizontal ? new ChartRect(plot.Left, Math.Min(position, end), plot.Width, Math.Abs(end - position))
                     : new ChartRect(Math.Min(position, end), plot.Top, Math.Abs(end - position), plot.Height);
                 if (visible) builder.Rect(bounds, ChartColorMath.WithOpacity(color, annotation.Opacity), role: "annotation-band",
@@ -176,6 +179,12 @@ internal static partial class VisualAnnotationCompiler {
         var bottom = plot.Bottom - spacing - anchor.Y;
         candidates.Add(new LabelCandidate(spacing, bottom, 0, 1));
         candidates.Add(new LabelCandidate(-spacing, bottom, 1, 1));
+        // A full plot (stacked columns under a line) leaves no lane beside the guide. The
+        // strip above the plot keeps the caption at the same x, clear of the axis titles.
+        if (available.Top + height <= plot.Top) {
+            candidates.Add(new LabelCandidate(spacing, available.Top - anchor.Y));
+            candidates.Add(new LabelCandidate(-spacing, available.Top - anchor.Y, 1, 0));
+        }
         return candidates;
     }
 }

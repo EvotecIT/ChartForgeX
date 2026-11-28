@@ -1,0 +1,83 @@
+using ChartForgeX.Core;
+using ChartForgeX.Interactivity;
+using ChartForgeX.Interactivity.Html;
+using ChartForgeX.Themes;
+using Xunit;
+using static ChartForgeX.Tests.InteractiveChartBrowser;
+
+namespace ChartForgeX.Tests;
+
+/// <summary>Saved and connected latency/volume reports mount, read out both value axes and keep overlay captions readable.</summary>
+public sealed class MixedReportChartBrowserTests {
+    private const string Root = ".cfx-interactive-chart";
+
+    [BrowserTheory]
+    [InlineData("latency-volume", false, 980)]
+    [InlineData("secondary-thresholds", true, 980)]
+    [InlineData("secondary-thresholds", false, 380)]
+    public async Task SavedReportHoversBothAxesKeepsCaptionsApartAndAcceptsAConnectedWindow(string shape, bool dark, int width) {
+        if (!Enabled) return;
+        var mode = dark ? ThemeMode.Dark : ThemeMode.Light;
+        Chart Create() => MixedReportRecipe.Create(shape, mode).Size(900, 460).Theme(VisualTheme.Graphite()).ThemeMode(mode);
+        static void Configure(HtmlChartInteractionOptions options) {
+            options.Interaction.Enable(ChartInteractionFeatures.Tooltips | ChartInteractionFeatures.Zoom | ChartInteractionFeatures.Pan);
+            options.ResponsiveLayout = HtmlChartResponsiveLayout.Fit;
+        }
+        await using var session = await OpenAsync(Create().ToInteractiveHtmlPage(Configure), width, 700);
+        var page = session.Page;
+        Assert.Equal(1, await page.Locator(Root).CountAsync());
+        Assert.Equal(shape == "secondary-thresholds" ? 2 : 0, await page.Locator("[data-cfx-role=annotation][data-cfx-value-axis=Secondary]").CountAsync());
+
+        // One readout per value axis: the columns and the latency line.
+        await MoveToAsync(page, "g[data-cfx-role=point][data-cfx-series-key=requests] >> nth=20");
+        Assert.Contains("Requests", await TooltipTextAsync(page), StringComparison.Ordinal);
+        await MoveAwayAsync(page);
+        await MoveToAsync(page, "g[data-cfx-role=point][data-cfx-series-key=latency] >> nth=8");
+        Assert.Contains("Latency", await TooltipTextAsync(page), StringComparison.Ordinal);
+        await MoveAwayAsync(page);
+        await AssertReadableAsync(page);
+
+        // A connected host answers the zoom request with a native window of the same chart.
+        await page.EvaluateAsync("""
+            ()=>{window.chartController=ChartForgeXCharts.mount(document.querySelector('.cfx-interactive-chart'));
+                window.controlled=[];window.nativeChanges=[];
+                chartController.root.addEventListener('cfxviewportchange',event=>nativeChanges.push(event.detail));
+                chartController.connectXViewport((request,signal)=>new Promise((resolve,reject)=>controlled.push({request,signal,resolve,reject})));}
+            """);
+        await page.Locator(Root).HoverAsync();
+        await page.Locator("[data-cfx-zoom=in]").ClickAsync();
+        await page.WaitForFunctionAsync("()=>controlled.length===1");
+        var start = new DateTime(2026, 11, 2, 0, 0, 0, DateTimeKind.Utc);
+        var window = new HtmlInteractiveChartRenderer().PrepareSection(Create(),
+            new ChartCartesianViewport(x: new ChartAxisWindow(start.AddHours(8).ToOADate(), start.AddHours(36).ToOADate())), Configure);
+        await page.EvaluateAsync("html=>controlled[0].resolve(html)", window.Html);
+        await page.WaitForFunctionAsync("()=>nativeChanges.length===1");
+        await SettlePresentationAsync(page);
+        Assert.Equal(shape == "secondary-thresholds" ? 2 : 0, await page.Locator("[data-cfx-role=annotation][data-cfx-value-axis=Secondary]").CountAsync());
+        await MoveToAsync(page, "g[data-cfx-role=point][data-cfx-series-key=latency] >> nth=12");
+        Assert.Contains("Latency", await TooltipTextAsync(page), StringComparison.Ordinal);
+        await MoveAwayAsync(page);
+        await AssertReadableAsync(page);
+        AssertNoConsoleErrors(session);
+    }
+
+    // Overlay captions stay apart from each other and from every axis caption, and inside the stage.
+    private static async Task AssertReadableAsync(Microsoft.Playwright.IPage page) {
+        var overlaps = await page.EvaluateAsync<string[]>("""
+            ()=>{
+                const box=node=>node.getBoundingClientRect(),stage=box(document.querySelector('.cfx-stage svg'));
+                const plates=[...document.querySelectorAll('[data-cfx-role=annotation-label-backplate]')].filter(node=>getComputedStyle(node).visibility!=='hidden').map(box);
+                const axes=[...document.querySelectorAll('[data-cfx-role=axis-y-label],[data-cfx-role=axis-secondary-y-label],[data-cfx-role=axis-x-label]')].map(box);
+                const hit=(a,b)=>a.left<b.right-.5&&a.right>b.left+.5&&a.top<b.bottom-.5&&a.bottom>b.top+.5;
+                const problems=[];
+                plates.forEach((plate,index)=>{
+                    if(plate.left<stage.left-.5||plate.right>stage.right+.5)problems.push('caption '+index+' leaves the stage');
+                    plates.slice(index+1).forEach((other,offset)=>{if(hit(plate,other))problems.push('captions '+index+'/'+(index+offset+1)+' overlap');});
+                    axes.forEach((axis,axisIndex)=>{if(hit(plate,axis))problems.push('caption '+index+' covers axis caption '+axisIndex);});
+                });
+                return problems;
+            }
+            """);
+        Assert.Empty(overlaps);
+    }
+}

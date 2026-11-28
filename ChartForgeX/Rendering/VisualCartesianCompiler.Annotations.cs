@@ -49,9 +49,12 @@ internal static partial class VisualCartesianCompiler {
         var horizontalValues = ChartCartesianOrientation.IsHorizontal(chart);
         VisualAnnotationCompiler.Draw(chart.Annotations, context, builder, plot, map.X, map.Y, colors, bands, obstacles,
             kindSelector: annotation => ChartCartesianOrientation.AnnotationKind(annotation, horizontalValues),
-            isVisible: constrainXToPlot || yViewport != null ? annotation => IsAnnotationVisible(annotation, map, xViewport, yViewport,
-                ChartCartesianOrientation.AnnotationKind(annotation, horizontalValues)) : null,
-            labelBounds: labelBounds, clipGeometry: clipGeometry);
+            isVisible: constrainXToPlot || yViewport != null || secondaryYViewport != null ? annotation => {
+                var secondary = annotation.ValueAxis == ChartAxisSide.Secondary && secondaryMap != null;
+                return IsAnnotationVisible(annotation, secondary ? secondaryMap! : map, xViewport, secondary ? secondaryYViewport : yViewport,
+                    ChartCartesianOrientation.AnnotationKind(annotation, horizontalValues));
+            } : null,
+            labelBounds: labelBounds, clipGeometry: clipGeometry, secondaryMapY: secondaryMap == null ? null : secondaryMap.Y);
         VisualAnnotationCompiler.DrawSources(chart.Annotations, context, builder, plot, map.X,
             (annotation, value) => (annotation.SourceYAxis == ChartAxisSide.Secondary ? secondaryMap! : map).Y(value), colors, bands, obstacles,
             isVisible: annotation => {
