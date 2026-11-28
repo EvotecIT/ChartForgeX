@@ -92,7 +92,8 @@ internal static class ExternalCspBrowserHarness {
     /// <param name="shared">Shared runtime files the page references through its own asset references.</param>
     /// <param name="width">The viewport width.</param>
     /// <param name="height">The viewport height.</param>
-    internal static async Task<HtmlBrowserSession> OpenAsync(HtmlExternalPage page, IEnumerable<HtmlAssetFile>? shared = null, int width = 1100, int height = 760) {
+    /// <param name="assetOrigin">An optional CDN origin whose script and stylesheet files the policy also permits.</param>
+    internal static async Task<HtmlBrowserSession> OpenAsync(HtmlExternalPage page, IEnumerable<HtmlAssetFile>? shared = null, int width = 1100, int height = 760, string? assetOrigin = null) {
         var session = await HtmlBrowser.OpenSessionForNavigationAsync(new HtmlBrowserLaunchOptions {
             Browser = InteractiveChartBrowser.Engine, Headless = true, Timeout = 20000, ViewportWidth = width, ViewportHeight = height,
             BrowserExecutablePath = Environment.GetEnvironmentVariable("CFX_TEST_BROWSER_EXECUTABLE")
@@ -107,12 +108,15 @@ internal static class ExternalCspBrowserHarness {
                 File.WriteAllText(Path.Combine(folder, "page.html"), page.Html);
             }
             await session.Page.AddInitScriptAsync(Recorder);
-            await session.Page.Context.RouteAsync(Origin + "/**", route => {
+            var policy = assetOrigin == null ? Policy : Policy
+                .Replace("script-src 'self'", "script-src 'self' " + assetOrigin, StringComparison.Ordinal)
+                .Replace("style-src 'self'", "style-src 'self' " + assetOrigin, StringComparison.Ordinal);
+            Task Serve(IRoute route) {
                 var path = new Uri(route.Request.Url).AbsolutePath;
                 if (path == "/page.html")
                     return route.FulfillAsync(new() {
                         Body = page.Html,
-                        Headers = new Dictionary<string, string> { ["Content-Type"] = "text/html; charset=utf-8", ["Content-Security-Policy"] = Policy }
+                        Headers = new Dictionary<string, string> { ["Content-Type"] = "text/html; charset=utf-8", ["Content-Security-Policy"] = policy }
                     });
                 if (files.TryGetValue(path, out var file))
                     return route.FulfillAsync(new() {
@@ -120,7 +124,9 @@ internal static class ExternalCspBrowserHarness {
                         Headers = new Dictionary<string, string> { ["Content-Type"] = file.ContentType + "; charset=utf-8", ["Content-Security-Policy"] = Policy }
                     });
                 return route.FulfillAsync(new() { Status = 404, Body = "missing" });
-            });
+            }
+            await session.Page.Context.RouteAsync(Origin + "/**", Serve);
+            if (assetOrigin != null) await session.Page.Context.RouteAsync(assetOrigin + "/**", Serve);
             await session.Page.GotoAsync(Origin + "/page.html", new() { WaitUntil = WaitUntilState.Load, Timeout = 20000 });
             await InteractiveChartBrowser.SettlePresentationAsync(session.Page);
             return session;

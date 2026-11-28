@@ -13,6 +13,7 @@ namespace ChartForgeX.Tests;
 /// violation and without inline scripts or styles, before and after interaction. Add a surface to <see cref="Fixtures"/>.
 /// </summary>
 public sealed class ExternalCspBrowserTests {
+    private static readonly XNamespace SvgNamespace = "http://www.w3.org/2000/svg";
     private static readonly Dictionary<string, Func<string>> Pages = new() {
         ["chart"] = () => Line().ToInteractiveHtmlPage(options =>
             options.Interaction.Enable(ChartInteractionFeatures.Export | ChartInteractionFeatures.Zoom | ChartInteractionFeatures.Pan)),
@@ -52,11 +53,7 @@ public sealed class ExternalCspBrowserTests {
     public async Task SplitPagesRunUnderAFilesOnlyPolicy(string fixture) {
         if (!InteractiveChartBrowser.Enabled) return;
         var page = ExternalCspBrowserHarness.Split(Pages[fixture]());
-        if (fixture == "graph explorer") {
-            var earlier = ExternalCspBrowserHarness.Split("<style>.other-fragment{color:red}</style>");
-            page = new HtmlExternalPage(page.Html.Replace("<head>", "<head>" + earlier.Html, StringComparison.Ordinal),
-                earlier.Files.Concat(page.Files).ToArray());
-        }
+        if (fixture == "graph explorer") page = WithEarlierSplitStyle(page);
         var extra = fixture.EndsWith("with asset references", StringComparison.Ordinal) ? HtmlInteractiveAssetFiles.GraphExplorer() : null;
         await using var session = await ExternalCspBrowserHarness.OpenAsync(page, extra);
         var browser = session.Page;
@@ -68,8 +65,8 @@ public sealed class ExternalCspBrowserTests {
             Assert.Equal("worker", await browser.EvaluateAsync<string>("() => document.querySelector('.cfx-graph-explorer').dataset.cfxGraphPhysicsThread"));
         }
         if (fixture == "graph explorer") {
-            var styles = await DownloadedSvgStylesAsync(browser, "[data-cfx-graph-action='export-svg']");
-            Assert.Contains(styles, css => css.Contains(".cfx-graph-explorer", StringComparison.Ordinal));
+            var svg = await DownloadSvgAsync(browser, "[data-cfx-graph-action='export-svg']");
+            Assert.Contains(svg.Descendants(SvgNamespace + "style"), style => style.Value.Contains(".cfx-graph-explorer", StringComparison.Ordinal));
         }
         await ExternalCspBrowserHarness.InteractAsync(browser, Roots[fixture]);
         if (fixture == "topology report") {
@@ -89,18 +86,41 @@ public sealed class ExternalCspBrowserTests {
         });
         var split = ExternalCspBrowserHarness.Split(html);
         await using var session = await ExternalCspBrowserHarness.OpenAsync(split);
-        var styles = await DownloadedSvgStylesAsync(session.Page, "[data-cfx-export='svg']");
-        Assert.Contains(styles, css => css.Contains("@font-palette-values --cfx-font-palette-2", StringComparison.Ordinal)
-            && css.Contains("CFX Palette", StringComparison.Ordinal));
+        var svg = await DownloadSvgAsync(session.Page, "[data-cfx-export='svg']");
+        Assert.Contains(svg.Descendants(SvgNamespace + "style"), style => style.Value.Contains("@font-palette-values --cfx-font-palette-2", StringComparison.Ordinal)
+            && style.Value.Contains("CFX Palette", StringComparison.Ordinal));
         await ExternalCspBrowserHarness.AssertCleanAsync(session.Page);
     }
 
-    private static async Task<string[]> DownloadedSvgStylesAsync(IPage browser, string selector) {
+    [BrowserFact]
+    public async Task GraphDownloadRetainsStylesWhenOnlyTheSiblingSheetIsReadable() {
+        const string cdn = "https://assets.chartforgex.test";
+        var graph = GraphScene.Create("services", "Services").AddNode("a", "Service A");
+        graph.Options.Enable(GraphSceneFeatures.Export);
+        var split = HtmlExternalAssets.Split(graph.ToGraphExplorerHtmlPage(),
+            new HtmlAssetReferences(cdn + "/" + ExternalCspBrowserHarness.AssetPath));
+        await using var session = await ExternalCspBrowserHarness.OpenAsync(WithEarlierSplitStyle(split), assetOrigin: cdn);
+        var browser = session.Page;
+        var sheet = browser.Locator("link[data-cfx-external-styles]").Last;
+        Assert.True(await sheet.EvaluateAsync<bool>("link => { try { return !link.sheet.cssRules; } catch (error) { return error.name === 'SecurityError'; } }"));
+
+        var svg = await DownloadSvgAsync(browser, "[data-cfx-graph-action='export-svg']");
+        Assert.Contains(svg.Descendants(SvgNamespace + "style"), style => style.Value.Contains(".other-fragment", StringComparison.Ordinal));
+        Assert.Contains(svg.Descendants(SvgNamespace + "text"), label => label.Value == "Service A"
+            && ((string?)label.Attribute("style"))?.Contains("text-anchor: middle", StringComparison.Ordinal) == true);
+        await ExternalCspBrowserHarness.AssertCleanAsync(browser);
+    }
+
+    private static HtmlExternalPage WithEarlierSplitStyle(HtmlExternalPage page) {
+        var earlier = ExternalCspBrowserHarness.Split("<style>.other-fragment{color:red}</style>");
+        return new HtmlExternalPage(page.Html.Replace("<head>", "<head>" + earlier.Html, StringComparison.Ordinal),
+            earlier.Files.Concat(page.Files).ToArray());
+    }
+
+    private static async Task<XDocument> DownloadSvgAsync(IPage browser, string selector) {
         var button = browser.Locator(selector).First;
         var download = await browser.RunAndWaitForDownloadAsync(() => button.EvaluateAsync("button => button.click()"));
-        var svg = XDocument.Load(await download.PathAsync() ?? throw new InvalidOperationException("Missing SVG download."));
-        XNamespace svgNamespace = "http://www.w3.org/2000/svg";
-        return svg.Descendants(svgNamespace + "style").Select(style => style.Value).ToArray();
+        return XDocument.Load(await download.PathAsync() ?? throw new InvalidOperationException("Missing SVG download."));
     }
 
     [BrowserFact]
