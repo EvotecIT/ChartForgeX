@@ -39,16 +39,14 @@ internal static partial class InteractiveChartBrowser {
             IsMobile = touch
         });
         try {
-            if (origin != "about:blank") {
-                // Keep a secure, same-origin document without allocating a TCP connection
-                // for every test. Gallery assets still use the real shared HTTP server.
-                await session.Page.RouteAsync(origin, route => route.FulfillAsync(new() {
-                    ContentType = "text/html; charset=utf-8",
-                    Body = "<!doctype html><html><head><meta charset=\"utf-8\"></head><body></body></html>"
-                }));
-                await session.Page.GotoAsync(origin, new() { WaitUntil = WaitUntilState.DOMContentLoaded, Timeout = 15000 });
-                await session.Page.UnrouteAsync(origin);
-            }
+            // Keep a secure, same-origin document without allocating a TCP connection
+            // for every test. Gallery assets still use the real shared HTTP server.
+            await session.Page.RouteAsync(origin, route => route.FulfillAsync(new() {
+                ContentType = "text/html; charset=utf-8",
+                Body = "<!doctype html><html><head><meta charset=\"utf-8\"></head><body></body></html>"
+            }));
+            await session.Page.GotoAsync(origin, new() { WaitUntil = WaitUntilState.DOMContentLoaded, Timeout = 15000 });
+            await session.Page.UnrouteAsync(origin);
             configurePage?.Invoke(session.Page);
             if (configurePageAsync != null) await configurePageAsync(session.Page);
             await session.Page.SetContentAsync(html);
@@ -64,12 +62,13 @@ internal static partial class InteractiveChartBrowser {
         }
     }
 
-    // The maintained gallery supplies a real loopback origin for crypto-backed owned fonts.
-    // Fulfill a small same-origin document before installing the exact test HTML.
+    // Owned fonts validate their bytes with crypto.subtle, which only a secure context has; about:blank is not one.
+    // Fulfill a small loopback document before installing the exact test HTML: the gallery's origin when it runs,
+    // otherwise a routed loopback address that never opens a connection.
     // The gallery manifest can be large and is unrelated to these font-origin fixtures.
     private static string OriginPage() {
         var gallery = Environment.GetEnvironmentVariable("CFX_V2_GALLERY_URL");
-        if (string.IsNullOrWhiteSpace(gallery)) return "about:blank";
+        if (string.IsNullOrWhiteSpace(gallery)) return "http://127.0.0.1/__cfx_browser_origin.html";
         if (!Uri.TryCreate(gallery, UriKind.Absolute, out var address) || !address.IsLoopback
             || address.Scheme != Uri.UriSchemeHttp && address.Scheme != Uri.UriSchemeHttps)
             throw new InvalidOperationException("CFX_V2_GALLERY_URL must identify the owned loopback gallery.");

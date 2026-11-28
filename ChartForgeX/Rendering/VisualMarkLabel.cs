@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using ChartForgeX.Core;
+using ChartForgeX.Primitives;
 
 namespace ChartForgeX.Rendering;
 
@@ -13,4 +15,11 @@ internal static class VisualMarkLabel {
         }
         return facts;
     }
+
+    /// <summary>
+    /// Paints a transparent area over a caption's footprint, below its text. Native text ink takes the pointer only where a
+    /// glyph is painted, so the area lets a pointer between glyphs reach the caption and, through it, the mark it describes.
+    /// </summary>
+    internal static void HitArea(VisualSceneBuilder builder, ChartRect bounds, string role) =>
+        builder.Rect(bounds, ChartColor.Transparent, role: role + "-hit");
 }

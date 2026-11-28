@@ -40,7 +40,17 @@ public sealed class MultiRingCalloutBrowserTests {
         const string target = "[data-cfx-role=radial-point][data-cfx-series='0'][data-cfx-point='0']";
         var hit = await NativeInteriorPointAsync(page, target, "[data-cfx-role=donut-slice]", clearance: 2);
         await page.Mouse.MoveAsync((float)hit[0], (float)hit[1], new MouseMoveOptions { Steps = 4 });
-        Assert.Contains("Alpha", await TooltipTextAsync(page)); await MoveAwayAsync(page);
+        Assert.Contains("Alpha", await TooltipTextAsync(page));
+        var root = page.Locator(".cfx-interactive-chart");
+        var sliceHover = await root.GetAttributeAsync("data-cfx-hover-key");
+        Assert.False(string.IsNullOrEmpty(sliceHover));
+        await MoveAwayAsync(page);
+        const string callout = "[data-cfx-radial-callout=overlay][data-cfx-label-for='series-0-point-0']";
+        Assert.Null(await page.Locator(callout).GetAttributeAsync("data-cfx-target-kind"));
+        await MoveToAsync(page, callout + " > [data-cfx-role=data-label-hit]");
+        Assert.Equal(sliceHover, await root.GetAttributeAsync("data-cfx-hover-key"));
+        Assert.Contains("Alpha", await TooltipTextAsync(page));
+        await MoveAwayAsync(page);
         await FocusWithKeyboardAsync(page, page.Locator(target)); await page.Keyboard.PressAsync("Space");
         var selected = Assert.Single((await page.EvaluateAsync<JsonElement>("() => ringDepth.getSelection()")).EnumerateArray());
         Assert.Equal("ring-0", selected.GetProperty("seriesKey").GetString()); Assert.Equal("alpha", selected.GetProperty("observationId").GetString());
