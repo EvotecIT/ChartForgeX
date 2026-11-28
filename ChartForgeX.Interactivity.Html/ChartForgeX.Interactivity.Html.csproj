@@ -71,6 +71,7 @@
     <EmbeddedResource Include="Assets\interactive.feature.data.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.interactive.feature.data.js" />
     <EmbeddedResource Include="Assets\interactive.feature.isolate.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.interactive.feature.isolate.js" />
     <EmbeddedResource Include="Assets\interactive.feature.hierarchy.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.interactive.feature.hierarchy.js" />
+    <EmbeddedResource Include="Assets\interactive.feature.drilldown.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.interactive.feature.drilldown.js" />
     <EmbeddedResource Include="Assets\adapter-shared.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.adapter-shared.js" />
     <EmbeddedResource Include="Assets\adapter-lifetime.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.adapter-lifetime.js" />
     <EmbeddedResource Include="Assets\adapter-native-text-export.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.adapter-native-text-export.js" />
@@ -117,6 +118,7 @@
     <EmbeddedResource Include="Assets\graph-explorer.18-structural-physics.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.18-structural-physics.js" />
     <EmbeddedResource Include="Assets\graph-explorer.19-physics-telemetry.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.19-physics-telemetry.js" />
     <EmbeddedResource Include="Assets\graph-explorer.20-physics.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.20-physics.js" />
+    <EmbeddedResource Include="Assets\graph-explorer.21-physics-worker.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.21-physics-worker.js" />
     <EmbeddedResource Include="Assets\graph-explorer.21-physics-runtime.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.21-physics-runtime.js" />
     <EmbeddedResource Include="Assets\graph-explorer.22-layout-progress.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.22-layout-progress.js" />
     <EmbeddedResource Include="Assets\graph-explorer.25-layout-metrics.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.25-layout-metrics.js" />
