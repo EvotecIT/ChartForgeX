@@ -481,6 +481,29 @@ public sealed class VisNetworkMigrationTests {
         AssertOutcome(result, "nodes[].color", VisNetworkMigrationOutcome.Mapped);
     }
 
+    [Theory]
+    [InlineData("hwb(120 0% 0%)", "#00ff00")]
+    [InlineData("hwb(.5turn 20% 20% / 50%)", "#33cccc80")]
+    [InlineData("hwb(120 150% 50%)", "#bfbfbf")]
+    [InlineData("hwb(120 0 0 / none)", "#00ff0000")]
+    [InlineData("hsl(120 100 50 / .5)", "#00ff0080")]
+    [InlineData("hsl(30 200 25)", "#bf4000")]
+    [InlineData("hsl(30 200% 25%)", "#804000")]
+    [InlineData("rgb(255 0 0 / 50%)", "#ff000080")]
+    [InlineData("rgb(+2.55e+2 none 0 / 2)", "#ff0000")]
+    [InlineData("rgba(255,0,0,2)", "#ff0000")]
+    public void MigratedCssColorsPaintTheSameNativePngAsTheirRgbaEquivalents(string color, string referenceColor) {
+        byte[] Render(string value) {
+            var result = VisNetworkMigration.Translate("colors", "Colors", new VisNetworkMigrationInput {
+                NodesJson = $$"""[{"id":"a","color":"{{value}}"}]"""
+            });
+            AssertOutcome(result, "nodes[].color", VisNetworkMigrationOutcome.Mapped);
+            return result.Scene.ToGraphPng(configure: options => { options.Width = 320; options.Height = 180; });
+        }
+
+        Assert.Equal(Render(referenceColor), Render(color));
+    }
+
     private static void AssertOutcome(VisNetworkMigrationResult result, string path, VisNetworkMigrationOutcome outcome) {
         var matches = result.Diagnostics.Where(item => item.Path == path).ToArray();
         Assert.True(matches.Length > 0, "No diagnostic for " + path + ". Paths: " + string.Join(", ", result.Diagnostics.Select(item => item.Path)));
