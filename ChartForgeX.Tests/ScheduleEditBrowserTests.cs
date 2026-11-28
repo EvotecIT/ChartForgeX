@@ -311,6 +311,68 @@ public sealed class ScheduleEditBrowserTests {
         AssertNoConsoleErrors(session);
     }
 
+    [BrowserTheory]
+    [InlineData("compare")]
+    [InlineData("selection")]
+    [InlineData("tooltip")]
+    public async Task StandaloneReportEditorUsesHostValidationAndStopsWhenACallbackUpdatesTheChart(string callback) {
+        if (!Enabled) return;
+        var chart = ScheduleEditStateTests.Plan();
+        void Configure(HtmlChartInteractionOptions options) {
+            options.Runtime = HtmlChartRuntime.Standalone;
+            options.Interaction.Features = ChartInteractionFeatures.ReportReview;
+            options.ScheduleEditing.Enabled = true;
+            options.Tooltip.PinOnSelect = true;
+        }
+        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(Configure), 760, 420);
+        var page = session.Page;
+        await page.EvaluateAsync("""
+            () => {
+              window.editor = ChartForgeXCharts.get(document.querySelector('.cfx-interactive-chart'));
+              window.changes = 0;
+              window.rejection = null;
+              editor.root.addEventListener('cfxschedulechange', () => changes++);
+              editor.root.addEventListener('cfxscheduleeditrejected', event => { rejection = event.detail.reason; });
+              editor.setScheduleValidator(() => 'Host veto');
+            }
+            """);
+        var before = (await StateAsync(page)).GetRawText();
+        var mark = page.Locator(Item("dc1", 0));
+        await mark.FocusAsync();
+        await page.Keyboard.PressAsync("Alt+ArrowRight");
+        Assert.Equal("Host veto", await page.EvaluateAsync<string>("() => rejection"));
+        Assert.Equal(before, (await StateAsync(page)).GetRawText());
+
+        if (callback == "tooltip") {
+            await page.Keyboard.PressAsync("Enter");
+            Assert.Equal("true", await page.Locator(".cfx-interactive-chart").GetAttributeAsync("data-cfx-tooltip-pinned"));
+        }
+        chart.Title("Replacement");
+        await page.EvaluateAsync("""
+            ({ html, callback }) => {
+              editor.setScheduleValidator(null);
+              editor.select({seriesKeys: ['dc1']});
+              window.eventsAfterUpdate = [];
+              let updated = false;
+              editor.root.addEventListener('cfxupdated', () => { updated = true; });
+              for (const name of ['cfxselectionchange', 'cfxcompare'])
+                editor.root.addEventListener(name, () => { if (updated) eventsAfterUpdate.push(name); });
+              const replace = () => { if (!updated) editor.update(html); };
+              if (callback === 'tooltip') editor.setTooltipRenderer(() => { replace(); return 'Tooltip'; });
+              else editor.root.addEventListener(callback === 'selection' ? 'cfxselect' : 'cfxcompare', replace, { once: true });
+            }
+            """, new { html = chart.ToInteractiveHtmlFragmentWithoutAssets(Configure), callback });
+        await mark.FocusAsync();
+        await page.Keyboard.PressAsync(callback == "selection" ? "Delete" : "Alt+ArrowRight");
+        var root = page.Locator(".cfx-interactive-chart");
+        Assert.Equal("Replacement", await root.GetAttributeAsync("aria-label"));
+        Assert.Null(await root.GetAttributeAsync("data-cfx-tooltip-pinned"));
+        Assert.Equal(before, (await StateAsync(page)).GetRawText());
+        Assert.Equal(0, await page.EvaluateAsync<int>("() => changes"));
+        Assert.Empty(await page.EvaluateAsync<string[]>("() => eventsAfterUpdate"));
+        AssertNoConsoleErrors(session);
+    }
+
     [BrowserFact]
     public async Task MovingAnAuthoredBarKeepsTheClipFixedAndUpdatesItsTimeReadouts() {
         if (!Enabled) return;
@@ -337,6 +399,9 @@ public sealed class ScheduleEditBrowserTests {
         Assert.Contains("Patch", await item.GetAttributeAsync("aria-label"));
         Assert.Contains("01:00", await item.GetAttributeAsync("aria-label"));
         var box = await shape.BoundingBoxAsync();
+        var outline = await page.Locator("[data-cfx-focus-ink]").BoundingBoxAsync();
+        Assert.InRange(box!.X - outline!.X, 2f, 5f);
+        Assert.InRange(outline.X + outline.Width - box.X - box.Width, 2f, 5f);
         await page.Mouse.MoveAsync(box!.X + box.Width * .75f, box.Y + box.Height / 2);
         await page.WaitForFunctionAsync("() => document.querySelector('.cfx-tooltip')?.innerText.includes('10h')");
         var tooltip = await TooltipTextAsync(page);
@@ -374,6 +439,94 @@ public sealed class ScheduleEditBrowserTests {
         var added = page.Locator("[data-cfx-schedule-shape]");
         Assert.Equal("#a65016", (await added.GetAttributeAsync("fill"))?.ToLowerInvariant());
         Assert.Contains("Queued", await added.Locator("..").GetAttributeAsync("aria-label"));
+        AssertNoConsoleErrors(session);
+    }
+
+    [BrowserTheory]
+    [InlineData(ChartStatePattern.Outlined)]
+    [InlineData(ChartStatePattern.Hatched)]
+    [InlineData(ChartStatePattern.CrossHatched)]
+    public async Task AddedBarKeepsItsCategoryPatternWhenResized(ChartStatePattern pattern) {
+        if (!Enabled) return;
+        var chart = ScheduleEditStateTests.Plan().StateCategories(
+            new ChartStateCategory("planned", "Planned", ChartColor.FromHex("#2563eb")),
+            new ChartStateCategory("new", "New", ChartColor.FromHex("#a65016"), pattern),
+            new ChartStateCategory("risky", "Risky", ChartColor.FromHex("#d4302f")));
+        var html = chart.ToInteractiveHtmlPage(options => {
+            options.ScheduleEditing.Enabled = true;
+            options.ScheduleEditing.NewItemCategory = "new";
+        });
+        await using var session = await OpenAsync(html, 760, 420);
+        var page = session.Page;
+        await page.Locator(Item("dc1", 0)).FocusAsync();
+        await page.Keyboard.PressAsync("Insert");
+        var bar = page.Locator("[data-cfx-schedule-item]");
+        var shape = bar.Locator("[data-cfx-schedule-shape]");
+        if (pattern == ChartStatePattern.Outlined) {
+            Assert.Equal("#a65016", (await shape.GetAttributeAsync("stroke"))?.ToLowerInvariant());
+            Assert.Equal("3 2", await shape.GetAttributeAsync("stroke-dasharray"));
+        } else {
+            var hatch = bar.Locator("[data-cfx-schedule-hatch]");
+            var lines = await bar.Locator("pattern path").GetAttributeAsync("d");
+            Assert.Equal(pattern == ChartStatePattern.CrossHatched ? 4 : 3, lines!.Count(character => character == 'M'));
+            Assert.Equal("url(#" + await bar.Locator("pattern").GetAttributeAsync("id") + ")", await hatch.GetAttributeAsync("fill"));
+            await page.Keyboard.PressAsync("Alt+Shift+ArrowRight");
+            Assert.Equal(await shape.GetAttributeAsync("width"), await hatch.GetAttributeAsync("width"));
+        }
+        AssertNoConsoleErrors(session);
+    }
+
+    [BrowserTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task DelayedAssetBindsOneEditorAfterTheHostUpdatesTheChart(bool initiallyEditable) {
+        if (!Enabled) return;
+        var chart = ScheduleEditStateTests.Plan();
+        void Configure(HtmlChartInteractionOptions options) {
+            options.ExternalAssets = new HtmlAssetReferences("assets");
+            options.ScheduleEditing.Enabled = true;
+        }
+        var options = new HtmlChartInteractionOptions();
+        Configure(options);
+        var assets = HtmlInteractiveAssetFiles.Charts(chart, options).ToDictionary(file => file.FileName);
+        var html = chart.ToInteractiveHtmlPage(page => {
+            Configure(page);
+            page.ScheduleEditing.Enabled = initiallyEditable;
+        });
+        var replacement = chart.Title("Updated schedule").ToInteractiveHtmlFragmentWithoutAssets(Configure);
+        await using var session = await OpenAsync(html, 760, 420, configurePageAsync: page =>
+            page.RouteAsync("**/assets/*", async route => {
+                var file = assets[Path.GetFileName(new Uri(route.Request.Url).LocalPath)];
+                if (file.FileName.StartsWith("cfx-feature-schedule-edit.", StringComparison.Ordinal)) {
+                    await page.EvaluateAsync("""
+                        html => {
+                          window.editor = ChartForgeXCharts.get(document.querySelector('.cfx-interactive-chart'));
+                          editor.update(html);
+                          window.edits = 0;
+                          editor.root.addEventListener('cfxscheduleedit', () => edits++);
+                        }
+                        """, replacement);
+                }
+                await route.FulfillAsync(new() { ContentType = file.ContentType, Body = file.Content });
+            }));
+        var page = session.Page;
+        if (!initiallyEditable) {
+            Assert.Equal(0, await page.Locator("script[data-cfx-feature='schedule-edit']").CountAsync());
+            await page.EvaluateAsync("""
+                html => {
+                  const controller = ChartForgeXCharts.get(document.querySelector('.cfx-interactive-chart'));
+                  if (controller.getScheduleState() !== null) throw new Error('Editing is already enabled.');
+                  controller.update(html);
+                }
+                """, replacement);
+        }
+        await page.WaitForFunctionAsync("() => window.editor?.getScheduleState() !== null && !!window.editor");
+        Assert.Equal("Updated schedule", await page.Locator(".cfx-interactive-chart").GetAttributeAsync("aria-label"));
+        Assert.Equal(1, await page.Locator(".cfx-schedule-status").CountAsync());
+        await page.Locator(Item("dc1", 0)).FocusAsync();
+        await page.Keyboard.PressAsync("Alt+ArrowRight");
+        Assert.Equal(1, await page.EvaluateAsync<int>("() => edits"));
+        Assert.Equal(1.25, Hours(Lane(await StateAsync(page), "dc1").GetProperty("items")[0], "start"));
         AssertNoConsoleErrors(session);
     }
 
@@ -431,7 +584,7 @@ public sealed class ScheduleEditBrowserTests {
     }
 
     [BrowserFact]
-    public async Task DataDownloadsOmitADeletedObservationAndRetainCollapsedLaneData() {
+    public async Task DataDownloadsReflectAcceptedEditsAndRetainCollapsedLaneData() {
         if (!Enabled) return;
         var chart = LaneGroupTests.SiteServiceHosts();
         await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => {
@@ -450,11 +603,25 @@ public sealed class ScheduleEditBrowserTests {
         Assert.False(string.IsNullOrWhiteSpace(retainedId));
         await deleted.FocusAsync();
         await page.Keyboard.PressAsync("Delete");
+        var moved = page.Locator(Item("dc1", 0));
+        var movedId = await moved.GetAttributeAsync("data-cfx-target-id");
+        await moved.FocusAsync();
+        await page.Keyboard.PressAsync("Alt+ArrowDown");
         foreach (var format in new[] { "csv", "json" }) {
             var download = await page.RunAndWaitForDownloadAsync(() => page.EvaluateAsync("format => editor.exportData(format)", format));
             var content = await File.ReadAllTextAsync(await download.PathAsync() ?? throw new InvalidOperationException("No data download."));
             Assert.DoesNotContain(removedId!, content);
             Assert.Contains(retainedId!, content);
+            if (format == "json") {
+                using var document = JsonDocument.Parse(content);
+                var row = Assert.Single(document.RootElement.EnumerateArray(), item => item.GetProperty("targetId").GetString() == movedId);
+                Assert.Equal("dc1", row.GetProperty("seriesKey").GetString());
+                Assert.Equal("dc2", row.GetProperty("laneId").GetString());
+                Assert.Equal("DC2", row.GetProperty("lane").GetString());
+            } else {
+                Assert.Contains("\"laneId\"", content);
+                Assert.Contains("\"DC2\"", content);
+            }
         }
         AssertNoConsoleErrors(session);
     }

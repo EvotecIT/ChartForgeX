@@ -17,6 +17,7 @@
         return [{ ...target, seriesIndex: target.series, series: k.seriesLabel(node), category: target.category ?? target.label, x: target.x,
           nodeId: data.cfxNode, parentId: data.cfxParent, sourceId: data.cfxSource, destinationId: data.cfxTarget,
           hierarchyPath: k.tooltipHierarchy(node)?.path,
+          ...(data.cfxScheduleLaneLabel !== undefined ? { laneId: data.cfxLaneId, lane: data.cfxScheduleLaneLabel } : {}),
           value: target.numericValue ?? target.value, ...(target.sourcePoint !== undefined ? { sourcePoint: Number(target.sourcePoint) } : {}),
           ...Object.fromEntries(['open', 'high', 'low', 'close', 'size', 'colorValue'].filter(name => finite(measure(name)))
             .map(name => [name, Number(measure(name))])) }];

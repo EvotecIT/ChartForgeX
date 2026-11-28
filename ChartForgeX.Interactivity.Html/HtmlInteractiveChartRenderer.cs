@@ -41,10 +41,13 @@ public sealed partial class HtmlInteractiveChartRenderer {
         writer.StartElement("main").Attribute("class", "cfx-shell").Attribute("style", surfaceStyle).EndStartElement().Line()
             .RawTrusted(SectionWithStyles(section)).Line()
             .EndElement().Line();
-        HtmlInteractivePage.EndDocument(writer, options.Nonce, options.ExternalAssets,
-            section.DrilldownAssets.FullRuntime ? HtmlChartRuntime.Full : HtmlInteractiveAssets.RuntimeFor(options, chart), options.ReaderFeatures,
-            options.ResponsiveLayout == HtmlChartResponsiveLayout.Adaptive,
-            HtmlInteractiveAssets.FeatureBundlesFor(options, chart) | section.DrilldownAssets.Bundles);
+        var runtime = section.DrilldownAssets.FullRuntime ? HtmlChartRuntime.Full : HtmlInteractiveAssets.RuntimeFor(options, chart);
+        var adaptive = options.ResponsiveLayout == HtmlChartResponsiveLayout.Adaptive;
+        // A host update can opt a Gantt report into editing. Fetch the bundle only when an editable section mounts.
+        var deferred = options.ExternalAssets != null && (runtime == HtmlChartRuntime.Full || adaptive)
+            && chart.Series.Any(series => series.Kind == ChartSeriesKind.GanttLane) ? HtmlChartFeatureBundles.ScheduleEdit : HtmlChartFeatureBundles.None;
+        HtmlInteractivePage.EndDocument(writer, options.Nonce, options.ExternalAssets, runtime, options.ReaderFeatures, adaptive,
+            HtmlInteractiveAssets.FeatureBundlesFor(options, chart) | section.DrilldownAssets.Bundles, deferred);
         return HtmlStrictStyles.Apply(writer.Build(), options.Nonce);
     }
 

@@ -58,7 +58,7 @@ public sealed class HtmlScheduleEditState {
 
     /// <summary>
     /// Replaces the items of each listed Gantt lane with the accepted items. Items that keep their <c>sourceLane</c> and
-    /// <c>source</c> keep their original label, detail, label presentation and mark options unless the state names new values.
+    /// <c>source</c> keep their original label, detail, label presentation, fill pattern and mark options unless the state names new values.
     /// Explicit observation IDs stay with items that remain in their original series.
     /// Lanes the state does not list are unchanged.
     /// </summary>
@@ -72,11 +72,11 @@ public sealed class HtmlScheduleEditState {
         var referenced = new HashSet<(string Lane, int Source)>();
         foreach (var lane in Lanes) {
             if (!lanes.TryGetValue(lane.Id, out var series)) throw new ArgumentException("Schedule state names an unknown Gantt lane: " + lane.Id, nameof(chart));
-            var items = new List<(ChartGanttLaneItem Value, ChartObservationId? Id, string? Caption, TextStyleOverride? Style)>(lane.Items.Count);
+            var items = new List<(ChartGanttLaneItem Value, ChartObservationId? Id, string? Caption, TextStyleOverride? Style, ChartFillPattern? Pattern)>(lane.Items.Count);
             foreach (var item in lane.Items) {
                 if (!item.Source.HasValue) {
                     if (item.SourceLane != null) throw new ArgumentException("Schedule state names a source lane without an item index.", nameof(chart));
-                    items.Add((new ChartGanttLaneItem(item.Start, item.End, item.Category, item.Label, item.Detail), null, null, null));
+                    items.Add((new ChartGanttLaneItem(item.Start, item.End, item.Category, item.Label, item.Detail), null, null, null, null));
                     continue;
                 }
                 var sourceLane = item.SourceLane ?? lane.Id;
@@ -89,16 +89,21 @@ public sealed class HtmlScheduleEditState {
                 items.Add((accepted,
                     sourceSeries == series && sourceSeries.ObservationIds.TryGetValue(index, out var id) ? id : (ChartObservationId?)null,
                     index < sourceSeries.PointLabels.Count ? sourceSeries.PointLabels[index] : null,
-                    index < sourceSeries.PointDataLabelStyles.Count ? sourceSeries.PointDataLabelStyles[index]?.Clone() : null));
+                    index < sourceSeries.PointDataLabelStyles.Count ? sourceSeries.PointDataLabelStyles[index]?.Clone() : null,
+                    index < sourceSeries.PointFillPatterns.Count ? sourceSeries.PointFillPatterns[index] : null));
             }
             var ordered = items.OrderBy(item => item.Value.Start).ThenBy(item => item.Value.End ?? double.MaxValue).ToArray();
             replacements.Add(() => {
                 series.ReplaceGanttLaneItems(ordered.Select(item => item.Value));
                 var ids = new List<KeyValuePair<int, ChartObservationId>>();
                 for (var index = 0; index < ordered.Length; index++) {
-                    var (value, id, caption, style) = ordered[index];
+                    var (_, id, caption, style, pattern) = ordered[index];
                     if (id.HasValue) ids.Add(new KeyValuePair<int, ChartObservationId>(index, id.Value));
                     if (caption != null) series.PointLabel(index, caption);
+                    if (pattern.HasValue) {
+                        while (series.PointFillPatterns.Count <= index) series.PointFillPatterns.Add(null);
+                        series.PointFillPatterns[index] = pattern;
+                    }
                     if (style == null) continue;
                     while (series.PointDataLabelStyles.Count <= index) series.PointDataLabelStyles.Add(null);
                     series.PointDataLabelStyles[index] = style;

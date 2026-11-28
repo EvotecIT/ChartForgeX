@@ -71,10 +71,9 @@ internal static class HtmlInteractiveAssets {
             options.Motion.EffectiveDuration > 0, options.HasContextMenu, HasHierarchy(chart),
             options.Drilldown.Enabled, HasScheduleLanes(chart), options.ScheduleEditing.Supports(chart));
 
-    // The tooltip-only reader has no controller or feature hooks.
+    // Schedule editing needs the host controller, which is available only in the full runtime.
     internal static HtmlChartRuntime RuntimeFor(HtmlChartInteractionOptions options, ChartForgeX.Core.Chart chart) =>
-        options.Runtime == HtmlChartRuntime.Standalone && UsesCoreReader(options.ReaderFeatures) && options.ScheduleEditing.Supports(chart)
-            ? HtmlChartRuntime.Full : options.Runtime;
+        options.ScheduleEditing.Supports(chart) ? HtmlChartRuntime.Full : options.Runtime;
 
     /// <summary>Includes the schedule feature for lane charts that can gain nested groups in a host update.</summary>
     internal static bool HasScheduleLanes(ChartForgeX.Core.Chart chart) => ChartForgeX.Core.ChartSeriesKindTraits.IsMixedSchedule(chart)

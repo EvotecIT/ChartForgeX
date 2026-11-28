@@ -27,7 +27,7 @@
     return chartFeatureLoads.get(name);
   };
   const prefetchChartFeatures = () => {
-    const names = Object.keys(chartFeatureSources()).filter(name => !chartFeature(name));
+    const names = Object.entries(chartFeatureSources()).filter(([name, source]) => source?.src && !source.deferred && !chartFeature(name)).map(([name]) => name);
     if (!names.length) return;
     const load = () => names.forEach(loadChartFeature);
     if (typeof requestIdleCallback === 'function') requestIdleCallback(load, { timeout: 2000 }); else setTimeout(load, 200);

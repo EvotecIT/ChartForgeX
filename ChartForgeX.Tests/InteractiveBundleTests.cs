@@ -69,7 +69,7 @@ public sealed class InteractiveBundleTests {
     [InlineData("hierarchy", 8 * 1024, 3 * 1024)]
     [InlineData("drilldown", 6 * 1024, 3 * 1024)]
     [InlineData("schedule", 9 * 1024, 4 * 1024)]
-    [InlineData("schedule-edit", 15 * 1024, 6 * 1024)]
+    [InlineData("schedule-edit", 16 * 1024, 7 * 1024)]
     public void FeatureBundlesFitTheirOwnBudgetsAndShipOnlyWhenDeclared(string name, int rawBudget, int gzipBudget) {
         var asset = HtmlInteractiveAssetFiles.ChartFeatureScripts.Single(file => file.FileName.StartsWith("cfx-feature-" + name + ".", StringComparison.Ordinal));
         var bytes = Encoding.UTF8.GetBytes(asset.Content);
@@ -173,12 +173,14 @@ public sealed class InteractiveBundleTests {
             HtmlInteractiveAssetFiles.ChartScriptFor(HtmlChartRuntime.Standalone, ChartInteractionFeatures.Tooltips, adaptive: true).Content);
     }
 
-    [Fact]
-    public void SharedAssetsIncludeTheEffectiveRuntimeForAStandaloneScheduleEditor() {
+    [Theory]
+    [InlineData(ChartInteractionFeatures.Tooltips)]
+    [InlineData(ChartInteractionFeatures.ReportReview)]
+    public void SharedAssetsIncludeTheEffectiveRuntimeForAStandaloneScheduleEditor(ChartInteractionFeatures features) {
         var chart = ScheduleEditStateTests.Plan();
         void Configure(HtmlChartInteractionOptions options) {
             options.Runtime = HtmlChartRuntime.Standalone;
-            options.Interaction.Features = ChartInteractionFeatures.Tooltips;
+            options.Interaction.Features = features;
             options.ExternalAssets = new HtmlAssetReferences("assets");
             options.ScheduleEditing.Enabled = true;
         }
@@ -190,8 +192,11 @@ public sealed class InteractiveBundleTests {
         Assert.Contains("assets/" + HtmlInteractiveAssetFiles.ChartScript.FileName, page);
         Assert.Contains("assets/" + feature.FileName, page);
         Assert.Contains(HtmlInteractiveAssetFiles.ChartScript, assets);
+        var sharedWithoutChart = HtmlInteractiveAssetFiles.Charts(shared);
+        Assert.Contains(HtmlInteractiveAssetFiles.ChartScript, sharedWithoutChart);
+        Assert.Contains(feature, sharedWithoutChart);
         shared.ScheduleEditing.Enabled = false;
-        Assert.Equal(2, HtmlInteractiveAssetFiles.Charts(chart, shared).Count);
+        Assert.DoesNotContain(HtmlInteractiveAssetFiles.ChartScript, HtmlInteractiveAssetFiles.Charts(chart, shared));
     }
 
     [BrowserTheory]

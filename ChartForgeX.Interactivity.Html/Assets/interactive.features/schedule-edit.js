@@ -4,10 +4,16 @@
   const registry = window[Symbol.for('ChartForgeX.chartFeatures')] ||= {};
   if (registry['schedule-edit']) return;
   const editors = new WeakMap(), svgNs = 'http://www.w3.org/2000/svg';
+  let nextHatchId = 0;
+  const svgElement = (tag, attributes) => {
+    const element = document.createElementNS(svgNs, tag);
+    for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
+    return element;
+  };
   const itemSelector = '[data-cfx-role="gantt-lane-item"],[data-cfx-schedule-item]';
   const minute = 1 / 1440;
   const readoutFields = ['start', 'end', 'range-start', 'range-end', 'range-label', 'formatted-start', 'formatted-end',
-    'meta-start', 'meta-end', 'meta-duration', 'open'].map(key => 'data-cfx-' + key).concat('aria-label');
+    'meta-start', 'meta-end', 'meta-duration', 'schedule-lane-label', 'open'].map(key => 'data-cfx-' + key).concat('aria-label');
   const copyItem = item => ({ id: item.id, laneId: item.laneId, start: item.start, end: item.end, category: item.category,
       ...(item.sourceLane ? { sourceLane: item.sourceLane, source: item.source } : {}), ...(item.label ? { label: item.label } : {}) });
   const samePosition = (left, right) => left.start === right.start && left.end === right.end && left.laneId === right.laneId;
@@ -22,6 +28,7 @@
     return { lanes };
   };
   const bind = (root, k) => {
+    if (editors.has(root)) return;
     const svg = root.querySelector('.cfx-stage svg');
     let options, projection, source;
     try {
@@ -120,11 +127,16 @@
         const captions = Array.from(owner.childNodes).filter(child => child !== content && child.localName !== 'title');
         if (captions.length) layers.push(editLayer(owner, captions));
       }
-      const y = Number(shape.getAttribute('y')) + Number(shape.getAttribute('height')) / 2;
+      const height = Number(shape.getAttribute('height')), y = Number(shape.getAttribute('y')) + height / 2;
       const base = { layers, clipped: content !== node, x: Number(shape.getAttribute('x')), width: shape.getAttribute('width'),
-        y, laneId, laneOffset: y - (laneCenter(laneId, true) ?? y) };
+        y, height, laneId, laneOffset: y - (laneCenter(laneId, true) ?? y), region: node._cfxNativeRegion,
+        hatch: node.querySelector('[data-cfx-schedule-hatch]') };
       shapeBases.set(node, base);
       return base;
+    };
+    const resizeShape = (shape, base, width) => {
+      shape.setAttribute('width', width);
+      base.hatch?.setAttribute('width', width);
     };
     const paint = (item, draft, preview = false) => {
       const node = item.node, shape = shapeOf(node);
@@ -139,7 +151,8 @@
       // Scale authored ink together so outlined, hatched and open-end art tracks the accepted interval.
       if (base.clipped && Number(base.width) > 0) base.layers[0].setAttribute('transform',
         translation + ' translate(' + base.x + ' 0) scale(' + width / Number(base.width) + ' 1) translate(' + -base.x + ' 0)');
-      else shape.setAttribute('width', String(width));
+      else resizeShape(shape, base, width);
+      if (!preview) node._cfxNativeRegion = Object.freeze({ x, y: base.y - base.height / 2 + dy, width, height: base.height });
     };
     let timeFormat;
     try {
@@ -175,27 +188,53 @@
       const range = start + ' – ' + (item.end === null ? source.ongoing : end);
       const description = [laneLabels.get(item.laneId), node.dataset.cfxStateLabel || categories.get(item.category)?.label || item.category, item.label,
         range + ' (' + elapsed + (item.end === null ? ' ' + source.soFar : '') + ')', node.dataset.cfxMetaDetail].filter(Boolean).join(' · ');
-      Object.assign(node.dataset, { cfxStart: item.start, cfxEnd: stop, cfxRangeStart: item.start, cfxRangeEnd: stop, cfxRangeLabel: range,
+      Object.assign(node.dataset, { cfxScheduleLaneLabel: laneLabels.get(item.laneId), cfxStart: item.start, cfxEnd: stop, cfxRangeStart: item.start, cfxRangeEnd: stop, cfxRangeLabel: range,
         cfxFormattedStart: start, cfxFormattedEnd: end, cfxMetaStart: start, cfxMetaEnd: end, cfxMetaDuration: elapsed, cfxOpen: item.end === null });
       node.setAttribute('aria-label', description);
       if (title) title.textContent = description;
     };
+    const paintNewCategory = (node, shape, category) => {
+      if (category?.outline) {
+        shape.setAttribute('stroke', category.outline);
+        shape.setAttribute('stroke-width', source.outlineWidth);
+        shape.setAttribute('stroke-dasharray', source.outlineDash);
+      }
+      if (!category?.hatch) return;
+      const spacing = source.hatchSpacing, tree = root.getRootNode();
+      let id;
+      do { id = 'cfx-schedule-hatch-' + (++nextHatchId); } while (tree.getElementById?.(id));
+      const pattern = svgElement('pattern', { id, width: spacing, height: spacing, patternUnits: 'userSpaceOnUse' });
+      // Extend the diagonals across tile corners so the stroke joins its neighbours.
+      const forward = 'M -1 1 L 1 -1 M 0 ' + spacing + ' L ' + spacing + ' 0 M -1 ' + (2 * spacing + 1) + ' L ' + (2 * spacing + 1) + ' -1';
+      const backward = ' M -1 -1 L ' + (spacing + 1) + ' ' + (spacing + 1);
+      pattern.appendChild(svgElement('path', { d: forward + (category.crossHatch ? backward : ''),
+        fill: 'none', stroke: category.hatch, 'stroke-width': source.hatchWidth }));
+      const hatch = shape.cloneNode(false);
+      hatch.removeAttribute('data-cfx-schedule-shape');
+      hatch.setAttribute('data-cfx-schedule-hatch', '');
+      hatch.setAttribute('fill', 'url(#' + id + ')');
+      hatch.setAttribute('pointer-events', 'none');
+      node.append(pattern, hatch);
+    };
     const create = item => {
-      const node = document.createElementNS(svgNs, 'g'), shape = document.createElementNS(svgNs, 'rect');
+      const node = document.createElementNS(svgNs, 'g'), category = categories.get(item.category);
       const sample = layer.querySelector('[data-cfx-role="gantt-lane-item-shape"],[data-cfx-schedule-shape]');
       const height = Number(sample?.getAttribute('height')) || 12, center = laneCenter(item.laneId, true) ?? plot.y;
       const { x, width } = bar(item);
       const y = Math.max(plot.y, center - height / 2), bottom = Math.min(plot.y + plot.height, center + height / 2);
-      shape.setAttribute('x', String(x)); shape.setAttribute('y', String(y));
-      shape.setAttribute('width', String(width)); shape.setAttribute('height', String(Math.max(0, bottom - y)));
-      shape.setAttribute('rx', sample?.getAttribute('rx') || '0'); shape.setAttribute('fill', categories.get(item.category)?.fill || source.fallback); shape.setAttribute('data-cfx-schedule-shape', '');
+      const bounds = { x, y, width, height: Math.max(0, bottom - y) };
+      const shape = svgElement('rect', { ...bounds, rx: source.barRadius,
+        fill: category?.fill || source.fallback, 'data-cfx-schedule-shape': '' });
+      node._cfxNativeRegion = Object.freeze(bounds);
       node.setAttribute('data-cfx-schedule-item', item.id); node.setAttribute('data-cfx-lane-id', item.laneId);
       node.setAttribute('data-cfx-target-kind', 'point'); node.setAttribute('data-cfx-target-id', 'schedule-edit:' + item.id);
       node.setAttribute('data-cfx-series-key', item.laneId);
-      node.dataset.cfxMetaState = categories.get(item.category)?.label || item.category;
+      node.dataset.cfxMetaState = category?.label || item.category;
       node.setAttribute('tabindex', k.hasFeature(root, 'KeyboardNavigation') ? '-1' : '0');
       node.setAttribute('role', 'img'); node.setAttribute('aria-label', label(item));
-      node.appendChild(shape); layer.appendChild(node);
+      node.appendChild(shape);
+      paintNewCategory(node, shape, category);
+      layer.appendChild(node);
       k.listenChart(root, node, 'focus', () => k.refreshKeyboardNavigation(root, node));
       k.listenChart(root, node, 'click', event => {
         if (event.defaultPrevented || toolOwnsPointer()) return;
@@ -243,6 +282,7 @@
       k.refreshKeyboardNavigation(root);
     };
     const announce = text => { status.textContent = ''; status.textContent = text; };
+    const isCurrent = () => editors.get(root) === editor && svg.isConnected;
     // One gate for every gesture: the host may cancel the event or reject through its validator.
     const propose = (operation, item, draft) => {
       if (!options[operation] || editor.proposing) return false;
@@ -259,6 +299,7 @@
       let verdict;
       try {
         root.dispatchEvent(event);
+        if (!isCurrent()) return false;
         const validator = k.scheduleValidator(root);
         verdict = event.defaultPrevented ? false : validator?.(structuredClone({ chartId, ...detail }));
       } catch (_) {
@@ -266,7 +307,7 @@
       } finally {
         editor.proposing = false;
       }
-      if (editors.get(root) !== editor || !svg.isConnected) return false;
+      if (!isCurrent()) return false;
       if (verdict !== true && verdict !== undefined) {
         k.emitHostEvent(root, 'cfxscheduleeditrejected', { operation, item: detail.item, reason: typeof verdict === 'string' ? verdict : '' });
         announce(k.uiText(root, 'scheduleEditRejected', 'Edit rejected') + (typeof verdict === 'string' ? ': ' + verdict : ''));
@@ -277,26 +318,29 @@
         editor.items = editor.items.filter(other => other !== item);
         const target = k.targetIdentity(item.node);
         if (item.node.classList.contains('cfx-selected'))
-          k.runSelectionCommand(root, { targets: [target] }, { mode: 'remove', emit: true, sync: true });
-        if (editors.get(root) !== editor) return false;
+          k.runSelectionCommand(root, { targets: [target] }, { mode: 'remove', emit: true, sync: true }, isCurrent);
+        if (!isCurrent()) return false;
         if (root.dataset.cfxPinnedTarget === k.targetKey(target)) k.unpinTooltip(root);
-        if (editors.get(root) !== editor) return false;
+        if (!isCurrent()) return false;
         deleteMark(item.node);
       }
       else {
         const key = k.targetKey(k.targetIdentity(item.node));
         commitPosition(item, draft);
         const tip = root.querySelector('.cfx-tooltip');
-        if (root.dataset.cfxPinnedTarget === key) k.pinTip(root, tip, item.node, null, false);
+        if (root.dataset.cfxPinnedTarget === key) k.pinTip(root, tip, item.node, null, false, isCurrent);
         else if (root.dataset.cfxHoverKey === key) {
           k.setHover(root, item.node, false, false);
           k.showTip(root, tip, item.node);
         }
+        if (!isCurrent()) return false;
         if (item.node.classList.contains('cfx-selected')) k.publishCompare(root, false);
+        if (!isCurrent()) return false;
       }
       editor.changed = true;
       if (operation === 'regroup' || operation === 'add') registry.schedule?.refresh(root);
-      if (operation === 'delete' || operation === 'add') k.refreshKeyboardNavigation(root);
+      k.refreshKeyboardNavigation(root);
+      if (!isCurrent()) return false;
       announce(label(draft || item));
       k.emitHostEvent(root, 'cfxschedulechange', { operation, item: detail.item, state: detail.state });
       return true;
@@ -329,7 +373,7 @@
         const base = surface(item.node, shape, item.laneId);
         const transforms = base.layers.map(layer => layer.getAttribute('transform'));
         drag.restore = () => {
-          shape.setAttribute('width', width);
+          resizeShape(shape, base, width);
           base.layers.forEach((layer, index) => {
             if (transforms[index] === null) layer.removeAttribute('transform');
             else layer.setAttribute('transform', transforms[index]);
@@ -406,6 +450,8 @@
         if (base) {
           const shape = shapeOf(node);
           shape.setAttribute('width', base.width);
+          if (base.region === undefined) delete node._cfxNativeRegion;
+          else node._cfxNativeRegion = base.region;
           if (base.openArrow) base.openArrow.removeAttribute('display');
           if (base.openFill) shape.setAttribute('fill', base.openFill);
           node.setAttribute('data-cfx-lane-id', base.laneId);

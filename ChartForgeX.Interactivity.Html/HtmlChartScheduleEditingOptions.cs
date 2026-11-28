@@ -80,6 +80,11 @@ public sealed class HtmlChartScheduleEditingOptions {
             .Append(",\"soFar\":").Append(HtmlJsonString.Encode(chart.Options.Labels.SoFar))
             .Append(",\"now\":").Append(FormatNumber(chart.Options.Gantt.Today))
             .Append(",\"fallback\":").Append(HtmlJsonString.Encode(chart.Options.ResolvedTheme.MutedText.ToCss()))
+            .Append(",\"barRadius\":").Append(FormatNumber(ChartGanttLaneModel.BarRadius))
+            .Append(",\"outlineWidth\":").Append(FormatNumber(ChartStateMark.OutlineWidth))
+            .Append(",\"outlineDash\":").Append(HtmlJsonString.Encode(FormatNumber(ChartStateMark.OutlineDash) + " " + FormatNumber(ChartStateMark.OutlineGap)))
+            .Append(",\"hatchSpacing\":").Append(FormatNumber(ChartStateCategoryLegend.HatchSpacing))
+            .Append(",\"hatchWidth\":").Append(FormatNumber(ChartStateMark.PatternLineWidth))
             .Append(",\"categories\":[");
         var categories = chart.Options.StateTimeline.Categories;
         var backdrop = ChartStateMark.Backdrop(chart);
@@ -88,7 +93,14 @@ public sealed class HtmlChartScheduleEditingOptions {
             var state = categories[index];
             var mark = ChartStateMark.For(state, backdrop);
             json.Append("{\"key\":").Append(HtmlJsonString.Encode(state.Key)).Append(",\"label\":").Append(HtmlJsonString.Encode(state.Label))
-                .Append(",\"fill\":").Append(HtmlJsonString.Encode(ChartColorMath.WithOpacity(mark.Color, mark.FillOpacity).ToCss())).Append('}');
+                .Append(",\"fill\":").Append(HtmlJsonString.Encode(ChartColorMath.WithOpacity(mark.Color, mark.FillOpacity).ToCss()));
+            if (mark.Outlined)
+                json.Append(",\"outline\":").Append(HtmlJsonString.Encode(ChartColorMath.WithOpacity(mark.Color, mark.OutlineOpacity).ToCss()));
+            if (mark.Lines != ChartFillPattern.None) {
+                json.Append(",\"hatch\":").Append(HtmlJsonString.Encode(ChartColorMath.WithOpacity(mark.LineColor, ChartStateCategoryLegend.HatchOpacity).ToCss()));
+                if (mark.Lines == ChartFillPattern.Crosshatch) json.Append(",\"crossHatch\":true");
+            }
+            json.Append('}');
         }
         json.Append("],\"lanes\":[");
         for (var i = 0; i < lanes.Length; i++) {

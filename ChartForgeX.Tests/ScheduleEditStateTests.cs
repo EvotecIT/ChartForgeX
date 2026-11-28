@@ -28,10 +28,10 @@ public sealed class ScheduleEditStateTests {
         "{\"id\":\"dc3\",\"items\":[{\"start\":" + N(6) + ",\"end\":" + N(8) + ",\"category\":\"risky\",\"sourceLane\":\"dc1\",\"source\":1}]}]}";
 
     [Fact]
-    public void ApplyingTheAcceptedStateKeepsIdentityLabelsAndDetails() {
+    public void ApplyingTheAcceptedStateKeepsIdentityLabelsDetailsAndFillPatterns() {
         var original = Plan();
         var id = new ChartObservationId("patch");
-        original.Series[0].ObservationId(0, id).PointLabel(1, "Reboot caption");
+        original.Series[0].ObservationId(0, id).PointLabel(1, "Reboot caption").PointFillPattern(1, ChartFillPattern.Crosshatch);
         var chart = HtmlScheduleEditState.Parse(Accepted()).ApplyTo(original);
         var dc1 = Assert.Single(chart.Series[0].GanttLaneItems);
         Assert.Equal(Oa(Day.AddHours(2)), dc1.Start, 9); Assert.Equal(Oa(Day.AddHours(6)), dc1.End!.Value, 9);
@@ -42,6 +42,7 @@ public sealed class ScheduleEditStateTests {
         var regrouped = Assert.Single(chart.Series[2].GanttLaneItems);
         Assert.Equal("Reboot", regrouped.Label);
         Assert.Equal("Reboot caption", chart.Series[2].PointLabels[0]);
+        Assert.Equal(ChartFillPattern.Crosshatch, chart.Series[2].PointFillPatterns[0]);
     }
 
     [Fact]
