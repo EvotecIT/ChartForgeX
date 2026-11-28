@@ -66,7 +66,7 @@ public sealed class MixedReportChartBrowserTests {
         Assert.Equal(2d / 12, positions[1], 4);
         Assert.Equal(.75, positions[2], 4);
         await page.EmulateMediaAsync(new() { ReducedMotion = Microsoft.Playwright.ReducedMotion.Reduce });
-        await page.Locator("[data-cfx-zoom-reset]").ClickAsync();
+        await page.Locator("[data-cfx-reset],[data-cfx-zoom-reset]").ClickAsync();
         Assert.True(await eventLine.IsVisibleAsync());
         Assert.Equal(fullThreshold, await threshold.GetAttributeAsync("d"));
         Assert.Equal(fullBand, await eventBand.GetAttributeAsync("width"));
