@@ -92,14 +92,14 @@ internal static class VisNetworkMigrationOptions {
             return false;
         }
 
-        var enabled = !options.TryGet("enabled", out var flag) || flag is true;
-        if (enabled) layout.Mode = GraphLayoutMode.Hierarchical;
         var child = scope.Child("hierarchical");
+        var enabled = ReadEnabled(options, child, fallback: true);
+        if (enabled) layout.Mode = GraphLayoutMode.Hierarchical;
         foreach (var entry in options.Entries) {
             var number = VisJsonValue.Number(entry.Value);
             switch (entry.Key) {
                 case "enabled":
-                    child.Mapped(entry.Key, "GraphLayoutMode.Hierarchical.");
+                    if (entry.Value is bool) child.Mapped(entry.Key, "GraphLayoutMode.Hierarchical.");
                     break;
                 case "direction":
                     GraphLayoutDirection? direction = (entry.Value as string) switch {
@@ -155,7 +155,7 @@ internal static class VisNetworkMigrationOptions {
         }
 
         var scope = root.Child("physics");
-        var enabled = !options.TryGet("enabled", out var flag) || flag is true;
+        var enabled = ReadEnabled(options, scope, fallback: true);
         var solver = defaultSolver;
         var stabilize = true;
         double? minVelocity = null;
@@ -163,7 +163,7 @@ internal static class VisNetworkMigrationOptions {
             var number = VisJsonValue.Number(entry.Value);
             switch (entry.Key) {
                 case "enabled":
-                    scope.Mapped(entry.Key, enabled ? "Live physics." : "Static prepared layout.");
+                    if (entry.Value is bool) scope.Mapped(entry.Key, enabled ? "Live physics." : "Static prepared layout.");
                     break;
                 case "solver":
                     GraphPhysicsSolver? mapped = (entry.Value as string) switch {
@@ -267,18 +267,21 @@ internal static class VisNetworkMigrationOptions {
         }
 
         var child = scope.Child("stabilization");
-        stabilization.Enabled = !options.TryGet("enabled", out var flag) || flag is true;
+        stabilization.Enabled = ReadEnabled(options, child, fallback: true);
         foreach (var entry in options.Entries) {
             var number = VisJsonValue.Number(entry.Value);
             switch (entry.Key) {
                 case "enabled":
-                    child.Mapped(entry.Key, "Stabilization.Enabled.");
+                    if (entry.Value is bool) child.Mapped(entry.Key, "Stabilization.Enabled.");
                     break;
                 case "iterations":
                 case "updateInterval":
-                    if (number is not (>= 1 and <= int.MaxValue)) { child.Invalid(entry.Key, entry.Value, "a positive number in the supported iteration range"); break; }
-                    if (entry.Key == "iterations") stabilization.Iterations = (int)Math.Round(number.Value);
-                    else stabilization.UpdateInterval = (int)Math.Round(number.Value);
+                    if (number is not (>= 1 and <= int.MaxValue) || number != Math.Truncate(number.Value)) {
+                        child.Invalid(entry.Key, entry.Value, "a positive whole number in the supported iteration range");
+                        break;
+                    }
+                    if (entry.Key == "iterations") stabilization.Iterations = (int)number.Value;
+                    else stabilization.UpdateInterval = (int)number.Value;
                     child.Mapped(entry.Key, "Stabilization." + char.ToUpperInvariant(entry.Key[0]) + entry.Key.Substring(1) + ".");
                     break;
                 case "fit":
@@ -362,10 +365,17 @@ internal static class VisNetworkMigrationOptions {
     }
 
     private static void ApplyManipulation(GraphScene scene, object? value, VisNetworkMigrationScope root) {
-        var enabled = value is true || (value is VisJsonObject options && (!options.TryGet("enabled", out var flag) || flag is true));
         if (value is not (bool or VisJsonObject)) {
             root.Invalid("manipulation", value, "a boolean or object");
             return;
+        }
+
+        var scope = root.Child("manipulation");
+        var enabled = value is true;
+        if (value is VisJsonObject options) {
+            enabled = options.TryGet("enabled", out _)
+                ? ReadEnabled(options, scope, fallback: false)
+                : options.Entries.Count > 0;
         }
 
         var manipulation = scene.Options.Manipulation;
@@ -380,19 +390,20 @@ internal static class VisNetworkMigrationOptions {
             return;
         }
 
-        var scope = root.Child("manipulation");
         foreach (var entry in ((VisJsonObject)value!).Entries) {
-            var on = entry.Value is true || entry.Value is VisJsonObject;
             switch (entry.Key) {
                 case "enabled":
-                    scope.Mapped(entry.Key, "GraphSceneFeatures.Manipulation.");
+                    if (entry.Value is bool) scope.Mapped(entry.Key, "GraphSceneFeatures.Manipulation.");
                     break;
-                case "addNode": manipulation.CanAddNodes = on; scope.Mapped(entry.Key, "Manipulation.CanAddNodes."); break;
-                case "addEdge": manipulation.CanAddEdges = on; scope.Mapped(entry.Key, "Manipulation.CanAddEdges."); break;
-                case "editNode": manipulation.CanEditNodes = on; scope.Mapped(entry.Key, "Manipulation.CanEditNodes."); break;
-                case "editEdge": manipulation.CanEditEdges = on; scope.Mapped(entry.Key, "Manipulation.CanEditEdges."); break;
-                case "deleteNode": manipulation.CanDeleteNodes = on; scope.Mapped(entry.Key, "Manipulation.CanDeleteNodes."); break;
-                case "deleteEdge": manipulation.CanDeleteEdges = on; scope.Mapped(entry.Key, "Manipulation.CanDeleteEdges."); break;
+                case "addNode": manipulation.CanAddNodes = ReadTool(entry.Key, entry.Value, scope); break;
+                case "addEdge": manipulation.CanAddEdges = ReadTool(entry.Key, entry.Value, scope); break;
+                case "editEdge": manipulation.CanEditEdges = ReadTool(entry.Key, entry.Value, scope); break;
+                case "deleteNode": manipulation.CanDeleteNodes = ReadTool(entry.Key, entry.Value, scope); break;
+                case "deleteEdge": manipulation.CanDeleteEdges = ReadTool(entry.Key, entry.Value, scope); break;
+                case "editNode":
+                    manipulation.CanEditNodes = false;
+                    scope.Unsupported(entry.Key, "vis-network node editing requires a callback.");
+                    break;
                 case "initiallyActive":
                     scope.NotNeeded(entry.Key, "Edit tools are on the toolbar whenever editing is enabled.");
                     break;
@@ -406,14 +417,30 @@ internal static class VisNetworkMigrationOptions {
         }
     }
 
+    private static bool ReadTool(string name, object? value, VisNetworkMigrationScope scope) {
+        if (value is bool enabled) {
+            scope.Mapped(name, "Graph Explorer editing tool.");
+            return enabled;
+        }
+        scope.Unsupported(name, "Only a boolean can migrate this tool. The tool is disabled.");
+        return false;
+    }
+
+    private static bool ReadEnabled(VisJsonObject options, VisNetworkMigrationScope scope, bool fallback) {
+        if (!options.TryGet("enabled", out var value)) return fallback;
+        if (value is bool enabled) return enabled;
+        scope.Invalid("enabled", value, "a boolean");
+        return fallback;
+    }
+
     private static void ApplyConfigure(GraphScene scene, object? value, VisNetworkMigrationScope root) {
-        var enabled = value is true || (value is VisJsonObject options && (!options.TryGet("enabled", out var flag) || flag is true));
+        var scope = root.Child("configure");
+        var enabled = value is true || (value is VisJsonObject options && ReadEnabled(options, scope, fallback: true));
         if (enabled) scene.Metadata["vis.configure"] = "true";
         root.Approximated("configure", enabled
             ? "Set HtmlGraphExplorerOptions.IncludePhysicsConfigurator to show the physics configurator; it covers physics settings only."
             : "No configurator.");
         if (value is not VisJsonObject configure) return;
-        var scope = root.Child("configure");
         foreach (var entry in configure.Entries) {
             if (entry.Key != "enabled") scope.Unsupported(entry.Key, "The physics configurator has a fixed set of controls and lives in the explorer chrome.");
         }

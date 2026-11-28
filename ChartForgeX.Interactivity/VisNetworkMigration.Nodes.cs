@@ -1,5 +1,4 @@
 using System;
-using System.Linq;
 
 namespace ChartForgeX.Interactivity;
 
@@ -44,7 +43,7 @@ internal static class VisNetworkMigrationNodes {
                     else scope.Invalid(name, value, "a boolean");
                     break;
                 case "fixed":
-                    ApplyFixed(node, value, scope);
+                    ApplyFixed(extras, value, scope);
                     break;
                 case "shape":
                     ApplyShape(node, value, scope);
@@ -70,9 +69,7 @@ internal static class VisNetworkMigrationNodes {
                     ApplyIcon(node, value, scope);
                     break;
                 case "shadow":
-                    if (VisJsonValue.Bool(value) is { } shadow) { node.Style.Shadow = shadow; scope.Mapped(name, "Node shadow."); }
-                    else if (value is VisJsonObject shadowOptions) { node.Style.Shadow = !shadowOptions.TryGet("enabled", out var enabled) || enabled is true; scope.Approximated(name, "The shadow uses the theme's offset, blur and colour."); }
-                    else scope.Invalid(name, value, "a boolean or object");
+                    ApplyShadow(node, value, scope);
                     break;
                 case "physics":
                     scope.Unsupported(name, "Nodes can't leave the physics simulation one by one; set fixed to pin a node instead.");
@@ -111,20 +108,39 @@ internal static class VisNetworkMigrationNodes {
         }
     }
 
-    private static void ApplyFixed(VisNetworkNode node, object? value, VisNetworkMigrationScope scope) {
-        if (VisJsonValue.Bool(value) is { } fixedNode) {
-            node.Fixed = fixedNode;
+    private static void ApplyFixed(VisNetworkMigrationNodeExtras extras, object? value, VisNetworkMigrationScope scope) {
+        if (value is bool fixedNode) {
+            extras.FixedX = extras.FixedY = fixedNode;
             scope.Mapped("fixed", "Node Fixed.");
-            return;
-        }
-
-        if (value is VisJsonObject axes) {
-            node.Fixed = (axes.TryGet("x", out var x) && x is true) || (axes.TryGet("y", out var y) && y is true);
+        } else if (value is VisJsonObject axes) {
             scope.Approximated("fixed", "Fixing one axis pins both.");
-            return;
-        }
+            var child = scope.Child("fixed");
+            foreach (var axis in axes.Entries) {
+                if (axis.Key is not ("x" or "y")) child.Unknown(axis.Key, "fixed axis");
+                else if (axis.Value is not bool flag) child.Invalid(axis.Key, axis.Value, "a boolean");
+                else {
+                    if (axis.Key == "x") extras.FixedX = flag;
+                    else extras.FixedY = flag;
+                    child.Approximated(axis.Key, "A node with either axis fixed is pinned.");
+                }
+            }
+        } else scope.Invalid("fixed", value, "a boolean or object");
+    }
 
-        scope.Invalid("fixed", value, "a boolean or object");
+    private static void ApplyShadow(VisNetworkNode node, object? value, VisNetworkMigrationScope scope) {
+        if (value is bool shadow) {
+            node.Style.Shadow = shadow;
+            scope.Mapped("shadow", "Node shadow.");
+        } else if (value is VisJsonObject options) {
+            node.Style.Shadow = true;
+            var child = scope.Child("shadow");
+            foreach (var option in options.Entries) {
+                if (option.Key != "enabled") child.Unsupported(option.Key, "The shadow uses the theme's offset, blur and colour.");
+                else if (option.Value is bool enabled) { node.Style.Shadow = enabled; child.Mapped(option.Key, "Node shadow."); }
+                else child.Invalid(option.Key, option.Value, "a boolean");
+            }
+            scope.Approximated("shadow", "The shadow uses the theme's offset, blur and colour.");
+        } else scope.Invalid("shadow", value, "a boolean or object");
     }
 
     private static void ApplyShape(VisNetworkNode node, object? value, VisNetworkMigrationScope scope) {
@@ -201,7 +217,7 @@ internal static class VisNetworkMigrationNodes {
     private static void ApplyFont(VisNetworkNode node, object? value, VisNetworkMigrationScope scope) {
         if (value is string font) {
             // The vis-network shorthand is "size face color".
-            var color = VisJsonValue.Color(VisNetworkMigrationText.Words(font).Skip(2).FirstOrDefault());
+            var color = VisNetworkMigrationText.FontColor(font);
             if (color != null) node.Style.LabelColor = color;
             scope.Approximated("font", "Only the colour of a font shorthand is kept. " + VisNetworkMigrationText.ThemeTypography);
             return;

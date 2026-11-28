@@ -105,7 +105,7 @@ public sealed class VisNetworkMigrationTests {
         AssertOutcome(result, "options.edges.smooth.type", VisNetworkMigrationOutcome.Approximated);
         AssertOutcome(result, "options.edges.smooth.roundness", VisNetworkMigrationOutcome.Unsupported);
         AssertOutcome(result, "options.edges.arrows.to.scaleFactor", VisNetworkMigrationOutcome.Approximated);
-        AssertOutcome(result, "options.groups.useDefaultGroups", VisNetworkMigrationOutcome.NotNeeded);
+        AssertOutcome(result, "options.groups.useDefaultGroups", VisNetworkMigrationOutcome.Approximated);
         AssertOutcome(result, "options.groups.servers", VisNetworkMigrationOutcome.Mapped);
         AssertOutcome(result, "options.groups.servers.shape", VisNetworkMigrationOutcome.Mapped);
         AssertOutcome(result, "options.configure", VisNetworkMigrationOutcome.Approximated);
@@ -323,11 +323,13 @@ public sealed class VisNetworkMigrationTests {
         var cluster = Assert.Single(result.Scene.GetEffectiveClusters());
         Assert.Equal("site-one", cluster.Id);
         Assert.False(cluster.Collapsed);
-        AssertOutcome(result, "clustering[1].openCluster", VisNetworkMigrationOutcome.Approximated);
+        AssertOutcome(result, "clustering[1].openCluster", VisNetworkMigrationOutcome.Unsupported);
     }
 
-    [Fact]
-    public void OpeningAClusterPrefersItsOriginalIdWhenNormalizedIdsCollide() {
+    [Theory]
+    [InlineData("site-one", false, true)]
+    [InlineData("site-one-2", true, false)]
+    public void OpeningAClusterSupportsOriginalAndCollisionAdjustedIds(string id, bool firstCollapsed, bool secondCollapsed) {
         var input = new VisNetworkMigrationInput {
             NodesJson = """[{"id":"a"},{"id":"b"},{"id":"c"},{"id":"d"}]"""
         };
@@ -339,14 +341,87 @@ public sealed class VisNetworkMigrationTests {
             Method = VisNetworkClusterMethod.Cluster, Predicate = node => node.Id is "c" or "d",
             ClusterNodePropertiesJson = """{"id":"site:one"}"""
         });
-        input.Clustering.Add(new VisNetworkClusterCommand { Method = VisNetworkClusterMethod.OpenCluster, NodeId = "site-one" });
+        input.Clustering.Add(new VisNetworkClusterCommand { Method = VisNetworkClusterMethod.OpenCluster, NodeId = id });
 
         var result = VisNetworkMigration.Translate("collision", "Cluster ID collision", input);
 
         Assert.Collection(result.Scene.GetEffectiveClusters(),
-            cluster => { Assert.Equal("site-one", cluster.Id); Assert.False(cluster.Collapsed); },
-            cluster => { Assert.Equal("site-one-2", cluster.Id); Assert.True(cluster.Collapsed); });
+            cluster => { Assert.Equal("site-one", cluster.Id); Assert.Equal(firstCollapsed, cluster.Collapsed); },
+            cluster => { Assert.Equal("site-one-2", cluster.Id); Assert.Equal(secondCollapsed, cluster.Collapsed); });
     }
+
+    [Fact]
+    public void InheritedNodeGroupAndFixedAxisSurviveOverrides() {
+        var result = VisNetworkMigration.Translate("nodes", "Node options", new VisNetworkMigrationInput {
+            OptionsJson = """{"nodes":{"fixed":true,"group":"servers"},"groups":{"servers":{"color":"red"},"clients":{"color":"blue"}}}""",
+            NodesJson = """[{"id":"a","fixed":{"x":false},"shadow":{"enabled":true,"color":"red","size":20}},{"id":"b","group":"clients","fixed":false}]"""
+        });
+
+        Assert.Collection(result.Scene.Nodes, node => {
+            Assert.Equal("servers", node.GroupId);
+            Assert.Equal("red", node.Style.BackgroundColor);
+            Assert.True(node.Fixed);
+            Assert.True(node.Style.Shadow);
+        }, node => {
+            Assert.Equal("clients", node.GroupId);
+            Assert.Equal("blue", node.Style.BackgroundColor);
+            Assert.False(node.Fixed);
+        });
+        AssertOutcome(result, "nodes[].shadow.enabled", VisNetworkMigrationOutcome.Mapped);
+        AssertOutcome(result, "nodes[].shadow.color", VisNetworkMigrationOutcome.Unsupported);
+        AssertOutcome(result, "nodes[].shadow.size", VisNetworkMigrationOutcome.Unsupported);
+    }
+
+    [Fact]
+    public void EdgeOverridesPreserveInheritedCurveAndArrowTypes() {
+        var result = VisNetworkMigration.Translate("styles", "Edge styles", new VisNetworkMigrationInput {
+            NodesJson = """[{"id":"a"},{"id":"b"}]""",
+            OptionsJson = """{"edges":{"arrows":{"to":{"enabled":true,"type":"vee"}},"smooth":{"type":"continuous"}}}""",
+            EdgesJson = """
+                [{"from":"a","to":"b","arrows":{"to":{"enabled":true}},"smooth":true,"font":"14px arial red"},
+                 {"from":"b","to":"a","arrows":"FROM, TO","smooth":{"enabled":false}},
+                 {"from":"a","to":"b","arrows":{"to":{"type":"arrow"}},"smooth":{"type":"dynamic"}}]
+                """
+        });
+
+        Assert.Collection(result.Scene.Edges, edge => {
+            Assert.True(edge.TargetArrow);
+            Assert.Equal(GraphEdgeArrowShape.Vee, edge.Style.TargetArrowShape);
+            Assert.Equal(GraphEdgeShape.ContinuousCurve, edge.Shape);
+            Assert.Equal("red", edge.Style.LabelColor);
+        }, edge => {
+            Assert.True(edge.SourceArrow && edge.TargetArrow);
+            Assert.Equal(GraphEdgeShape.Line, edge.Shape);
+        }, edge => {
+            Assert.Equal(GraphEdgeArrowShape.Arrow, edge.Style.TargetArrowShape);
+            Assert.Equal(GraphEdgeShape.DynamicCurve, edge.Shape);
+        });
+    }
+
+    [Fact]
+    public void InvalidFlagsAndSectionsAreReportedWithoutEnablingUnsupportedTools() {
+        var result = VisNetworkMigration.Translate("options", "Options", new VisNetworkMigrationInput {
+            OptionsJson = """
+                {"nodes":null,"layout":{"hierarchical":{"enabled":"false"}},"physics":{"enabled":"false","stabilization":{"enabled":"false","iterations":1.5}},
+                 "manipulation":{"enabled":true,"deleteNode":{},"editNode":true,"editEdge":{"editWithoutDrag":true}}}
+                """
+        });
+
+        Assert.Equal(GraphLayoutMode.Hierarchical, result.Scene.Options.Layout.Mode);
+        Assert.True(result.Scene.Options.HasFeature(GraphSceneFeatures.RuntimePhysics | GraphSceneFeatures.Stabilization));
+        Assert.False(result.Scene.Options.Manipulation.CanDeleteNodes || result.Scene.Options.Manipulation.CanEditNodes || result.Scene.Options.Manipulation.CanEditEdges);
+        foreach (var path in new[] { "nodes", "layout.hierarchical.enabled", "physics.enabled", "physics.stabilization.enabled",
+            "physics.stabilization.iterations", "manipulation.deleteNode", "manipulation.editNode", "manipulation.editEdge" })
+            AssertOutcome(result, "options." + path, VisNetworkMigrationOutcome.Unsupported);
+    }
+
+    [Theory]
+    [InlineData("""{"physics":{"timestep":01}}""")]
+    [InlineData("""{"physics":{"timestep":1.}}""")]
+    [InlineData("""{"value":"\u 041"}""")]
+    [InlineData("\u00a0")]
+    public void InvalidJsonSyntaxThrows(string optionsJson) =>
+        Assert.Throws<FormatException>(() => VisNetworkMigration.Translate("json", "JSON", new VisNetworkMigrationInput { OptionsJson = optionsJson }));
 
     [Fact]
     public void JavaScriptInTheOptionsDocumentIsAnExplicitError() {
@@ -357,10 +432,14 @@ public sealed class VisNetworkMigrationTests {
         Assert.Contains("JavaScript functions", error.Message, StringComparison.Ordinal);
     }
 
-    [Fact]
-    public void InvalidColoursAreReportedInsteadOfFailingValidation() {
+    [Theory]
+    [InlineData("url(javascript:alert(1));")]
+    [InlineData("not-a-color")]
+    [InlineData("#zzzzzz")]
+    [InlineData("rgb(1,2,)")]
+    public void InvalidColoursAreReportedInsteadOfFailingValidation(string color) {
         var result = VisNetworkMigration.Translate("colours", "Colours", new VisNetworkMigrationInput {
-            NodesJson = """[{"id":"a","color":"url(javascript:alert(1));"}]"""
+            NodesJson = $$"""[{"id":"a","color":"{{color}}"}]"""
         });
 
         Assert.Null(result.Scene.Nodes[0].Style.BackgroundColor);

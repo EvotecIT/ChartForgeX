@@ -1,0 +1,66 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+
+namespace ChartForgeX.Interactivity;
+
+/// <summary>Recognizes literal CSS colours in vis-network input before recording a successful mapping.</summary>
+internal static class VisNetworkColor {
+    // CSS Color 4 named colours, with transparent and currentcolor.
+    private static readonly HashSet<string> Names = new("""
+        aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue blueviolet brown burlywood
+        cadetblue chartreuse chocolate coral cornflowerblue cornsilk crimson cyan darkblue darkcyan darkgoldenrod darkgray
+        darkgreen darkgrey darkkhaki darkmagenta darkolivegreen darkorange darkorchid darkred darksalmon darkseagreen
+        darkslateblue darkslategray darkslategrey darkturquoise darkviolet deeppink deepskyblue dimgray dimgrey dodgerblue
+        firebrick floralwhite forestgreen fuchsia gainsboro ghostwhite gold goldenrod gray green greenyellow grey honeydew
+        hotpink indianred indigo ivory khaki lavender lavenderblush lawngreen lemonchiffon lightblue lightcoral lightcyan
+        lightgoldenrodyellow lightgray lightgreen lightgrey lightpink lightsalmon lightseagreen lightskyblue lightslategray
+        lightslategrey lightsteelblue lightyellow lime limegreen linen magenta maroon mediumaquamarine mediumblue mediumorchid
+        mediumpurple mediumseagreen mediumslateblue mediumspringgreen mediumturquoise mediumvioletred midnightblue mintcream
+        mistyrose moccasin navajowhite navy oldlace olive olivedrab orange orangered orchid palegoldenrod palegreen paleturquoise
+        palevioletred papayawhip peachpuff peru pink plum powderblue purple rebeccapurple red rosybrown royalblue saddlebrown
+        salmon sandybrown seagreen seashell sienna silver skyblue slateblue slategray slategrey snow springgreen steelblue
+        tan teal thistle tomato turquoise violet wheat white whitesmoke yellow yellowgreen transparent currentcolor
+        """.Split(new[] { ' ', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries), StringComparer.OrdinalIgnoreCase);
+
+    internal static string? Parse(string text) {
+        var color = text.Trim().Replace('\t', ' ').Replace('\r', ' ').Replace('\n', ' ').Replace('\f', ' ');
+        if (color.Length == 0 || color.Length > 80) return null;
+        if (color[0] == '#') return color.Length is 4 or 5 or 7 or 9 && color.Skip(1).All(Uri.IsHexDigit) ? color : null;
+        if (Names.Contains(color)) return color;
+        return HasColorComponents(color) ? color : null;
+    }
+
+    private static bool HasColorComponents(string color) {
+        var opening = color.IndexOf('(');
+        if (opening < 0 || color[color.Length - 1] != ')') return false;
+        var function = color.Substring(0, opening).ToLowerInvariant();
+        if (function is not ("rgb" or "rgba" or "hsl" or "hsla")) return false;
+        var arguments = color.Substring(opening + 1, color.Length - opening - 2);
+        var commas = arguments.IndexOf(',') >= 0;
+        var components = commas ? arguments.Split(',') : arguments.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+        if (components.Length != 3 && !(commas && components.Length == 4)) return false;
+        var hsl = function.StartsWith("h", StringComparison.Ordinal);
+        var rgbPercent = components[0].Trim(' ').EndsWith("%", StringComparison.Ordinal);
+        for (var i = 0; i < components.Length; i++) {
+            var component = components[i].Trim(' ');
+            var percent = component.EndsWith("%", StringComparison.Ordinal);
+            if (hsl && (i is 1 or 2) && !percent) return false;
+            if (hsl && i == 0 && percent) return false;
+            if (!hsl && commas && i < 3 && percent != rgbPercent) return false;
+            if (percent) component = component.Substring(0, component.Length - 1);
+            else if (hsl && i == 0) component = StripAngleUnit(component);
+            if (component.Any(ch => !(ch is >= '0' and <= '9' or '.' or '-' or 'e' or 'E'))) return false;
+            if (!double.TryParse(component, NumberStyles.Float, CultureInfo.InvariantCulture, out var number) || double.IsNaN(number) || double.IsInfinity(number)) return false;
+        }
+        return true;
+    }
+
+    private static string StripAngleUnit(string component) {
+        foreach (var unit in new[] { "grad", "deg", "rad", "turn" }) {
+            if (component.EndsWith(unit, StringComparison.OrdinalIgnoreCase)) return component.Substring(0, component.Length - unit.Length);
+        }
+        return component;
+    }
+}

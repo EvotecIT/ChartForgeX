@@ -22,6 +22,14 @@ internal static class VisNetworkJson {
         return value;
     }
 
+    internal static bool IsEmpty(string? json) {
+        if (json == null) return true;
+        foreach (var ch in json) if (!IsWhitespace(ch)) return false;
+        return true;
+    }
+
+    private static bool IsWhitespace(char ch) => ch is ' ' or '\t' or '\r' or '\n';
+
     internal static string Describe(object? value) => value switch {
         null => "null",
         string => "string",
@@ -47,7 +55,7 @@ internal static class VisNetworkJson {
         public FormatException Error(string message) => new($"The vis-network {_documentName} JSON is invalid at character {_position.ToString(CultureInfo.InvariantCulture)}: {message}. JavaScript functions and expressions can't be migrated; pass them as typed cluster commands or C# predicates instead.");
 
         public void SkipWhitespace() {
-            while (!End && char.IsWhiteSpace(_text[_position])) _position++;
+            while (!End && IsWhitespace(_text[_position])) _position++;
         }
 
         public object? ReadValue(int depth) {
@@ -123,7 +131,7 @@ internal static class VisNetworkJson {
                     case 'r': builder.Append('\r'); break;
                     case 't': builder.Append('\t'); break;
                     case 'u':
-                        if (_position + 4 > _text.Length || !int.TryParse(_text.Substring(_position, 4), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var code)) throw Error("the unicode escape is not valid");
+                        if (_position + 4 > _text.Length || !int.TryParse(_text.Substring(_position, 4), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var code)) throw Error("the unicode escape is not valid");
                         builder.Append((char)code);
                         _position += 4;
                         break;
@@ -135,10 +143,26 @@ internal static class VisNetworkJson {
         private double ReadNumber() {
             var start = _position;
             if (_text[_position] == '-') _position++;
-            while (!End && (char.IsDigit(_text[_position]) || _text[_position] is '.' or 'e' or 'E' or '+' or '-')) _position++;
+            if (!End && _text[_position] == '0') _position++;
+            else ReadDigits();
+            if (!End && _text[_position] == '.') {
+                _position++;
+                ReadDigits();
+            }
+            if (!End && (_text[_position] is 'e' or 'E')) {
+                _position++;
+                if (!End && (_text[_position] is '+' or '-')) _position++;
+                ReadDigits();
+            }
             var token = _text.Substring(start, _position - start);
             if (!double.TryParse(token, NumberStyles.Float, CultureInfo.InvariantCulture, out var value) || double.IsNaN(value) || double.IsInfinity(value)) throw Error("the number is not valid");
             return value;
+        }
+
+        private void ReadDigits() {
+            var start = _position;
+            while (!End && _text[_position] is >= '0' and <= '9') _position++;
+            if (_position == start) throw Error("a digit was expected");
         }
 
         private bool Consume(string literal) {
@@ -190,16 +214,5 @@ internal static class VisJsonValue {
 
     internal static bool? Bool(object? value) => value is bool flag ? flag : null;
 
-    /// <summary>Accepts the plain CSS colours Graph Explorer styles allow, so a migrated scene never fails validation.</summary>
-    internal static string? Color(object? value) {
-        if (value is not string text) return null;
-        var trimmed = text.Trim();
-        if (trimmed.Length == 0 || trimmed.Length > 80) return null;
-        foreach (var ch in trimmed) {
-            if (char.IsLetterOrDigit(ch) || ch is '#' or '(' or ')' or ',' or '.' or '%' or '-' or '_' or ' ') continue;
-            return null;
-        }
-
-        return trimmed;
-    }
+    internal static string? Color(object? value) => value is string text ? VisNetworkColor.Parse(text) : null;
 }

@@ -31,7 +31,7 @@ internal sealed class VisNetworkMigrationItems {
             var node = new VisNetworkNode();
             var extras = new VisNetworkMigrationNodeExtras();
             if (globalNodes != null) VisNetworkMigrationNodes.Apply(globalNodes, node, extras, null, "options.nodes", global: true);
-            var groupName = item.TryGet("group", out var group) ? VisJsonValue.Id(group) : null;
+            var groupName = item.TryGet("group", out var group) ? VisJsonValue.Id(group) ?? node.Group : node.Group;
             if (groupName != null && groups.TryGetValue(groupName, out var groupOptions)) VisNetworkMigrationNodes.Apply(groupOptions, node, extras, null, "options.groups", global: true);
             VisNetworkMigrationNodes.Apply(item, node, extras, report, "nodes[]", global: false);
             if (string.IsNullOrWhiteSpace(node.Id)) {
@@ -88,7 +88,10 @@ internal sealed class VisNetworkMigrationItems {
         if (groups == null) return result;
         foreach (var entry in groups.Entries) {
             if (entry.Key == "useDefaultGroups") {
-                report.Add("options.groups.useDefaultGroups", VisNetworkMigrationOutcome.NotNeeded, "Groups without styling use the theme palette.");
+                var scope = new VisNetworkMigrationScope(report, "options.groups");
+                if (entry.Value is false) scope.Approximated(entry.Key, "Groups without styling use the Graph Explorer theme palette.");
+                else if (entry.Value is true) scope.NotNeeded(entry.Key, "Groups without styling use the Graph Explorer theme palette.");
+                else scope.Invalid(entry.Key, entry.Value, "a boolean");
                 continue;
             }
 
@@ -106,7 +109,7 @@ internal sealed class VisNetworkMigrationItems {
     }
 
     internal static VisJsonObject? Child(VisJsonObject? parent, string name, string path, VisNetworkMigrationReport report) {
-        if (parent == null || !parent.TryGet(name, out var value) || value == null) return null;
+        if (parent == null || !parent.TryGet(name, out var value)) return null;
         if (value is VisJsonObject child) return child;
         report.Add(path, VisNetworkMigrationOutcome.Unsupported, "Expected a JSON object but found " + VisNetworkJson.Describe(value) + ".");
         return null;
@@ -118,9 +121,14 @@ internal sealed class VisNetworkMigrationNodeExtras {
 
     public bool Hidden { get; set; }
 
+    public bool FixedX { get; set; }
+
+    public bool FixedY { get; set; }
+
     public void ApplyTo(GraphSceneNode node) {
         node.Tooltip = Tooltip;
         node.Hidden = Hidden;
+        node.Fixed = FixedX || FixedY;
     }
 }
 
@@ -128,6 +136,8 @@ internal sealed class VisNetworkMigrationEdgeExtras {
     public string? Tooltip { get; set; }
 
     public GraphEdgeShape? Shape { get; set; }
+
+    public bool SmoothEnabled { get; set; } = true;
 
     public double? HoverWidthOffset { get; set; }
 
@@ -141,7 +151,10 @@ internal sealed class VisNetworkMigrationEdgeExtras {
             edge.Style.SelectionWidth = InteractionWidth(width, SelectionWidthOffset);
             if (edge.Style.Value == null) edge.Style.Width = width;
         }
-        if (Shape.HasValue) edge.Shape = Shape.Value;
+        if (!SmoothEnabled) edge.Shape = GraphEdgeShape.Line;
+        else if (Shape.HasValue) edge.Shape = Shape.Value;
+        if (!SmoothEnabled) edge.Metadata["vis.smooth"] = nameof(VisNetworkSmoothType.Disabled);
+        else if (Shape == GraphEdgeShape.ContinuousCurve) edge.Metadata["vis.smooth"] = nameof(VisNetworkSmoothType.Continuous);
         if (edge.Shape == GraphEdgeShape.DynamicCurve && string.Equals(edge.SourceNodeId, edge.TargetNodeId, StringComparison.Ordinal)) edge.Shape = GraphEdgeShape.SelfReference;
     }
 
@@ -182,6 +195,8 @@ internal static class VisNetworkMigrationText {
     internal const string ThemeStates = "Selected and hover colours come from the theme and its forced-colors treatment.";
     internal const string ThemeTypography = "Font family and size come from the theme typography.";
     internal const string NoCanvasHooks = "Custom canvas drawing callbacks can't run in the strict-CSP runtime.";
+
+    internal static string? FontColor(string font) => VisJsonValue.Color(Words(font).Skip(2).FirstOrDefault());
 
     internal static IEnumerable<string> Words(string text) => text.Split(new[] { ',', ' ' }, StringSplitOptions.RemoveEmptyEntries).Select(word => word.Trim());
 }

@@ -1,3 +1,4 @@
+using System;
 using System.Globalization;
 using System.Linq;
 
@@ -71,10 +72,7 @@ internal static class VisNetworkMigrationEdges {
                     ApplyColor(edge, value, scope);
                     break;
                 case "font":
-                    if (value is VisJsonObject font && font.TryGet("color", out var fontColor) && VisJsonValue.Color(fontColor) is { } labelColor) {
-                        edge.Style.LabelColor = labelColor;
-                        scope.Approximated(name, "The label colour is kept. " + VisNetworkMigrationText.ThemeTypography);
-                    } else scope.Unsupported(name, VisNetworkMigrationText.ThemeTypography);
+                    ApplyFont(edge, value, scope);
                     break;
                 case "hidden":
                     if (VisJsonValue.Bool(value) is { } hidden) { edge.Style.Hidden = hidden; scope.Mapped(name, "Edge Style.Hidden."); }
@@ -85,7 +83,7 @@ internal static class VisNetworkMigrationEdges {
                     else scope.Invalid(name, value, "a boolean");
                     break;
                 case "smooth":
-                    ApplySmooth(edge, extras, value, scope);
+                    ApplySmooth(extras, value, scope);
                     break;
                 case "selfReference":
                 case "selfReferenceSize":
@@ -112,9 +110,9 @@ internal static class VisNetworkMigrationEdges {
     private static void ApplyArrows(VisNetworkEdge edge, object? value, VisNetworkMigrationScope scope) {
         if (value is string text) {
             var ends = VisNetworkMigrationText.Words(text).ToArray();
-            edge.ArrowsTo = ends.Contains("to");
-            edge.ArrowsFrom = ends.Contains("from");
-            edge.ArrowsMiddle = ends.Contains("middle");
+            edge.ArrowsTo = ends.Contains("to", StringComparer.OrdinalIgnoreCase);
+            edge.ArrowsFrom = ends.Contains("from", StringComparer.OrdinalIgnoreCase);
+            edge.ArrowsMiddle = ends.Contains("middle", StringComparer.OrdinalIgnoreCase);
             scope.Mapped("arrows", "Edge TargetArrow, SourceArrow and MiddleArrow.");
             return;
         }
@@ -128,7 +126,7 @@ internal static class VisNetworkMigrationEdges {
         foreach (var entry in arrows.Entries) {
             if (entry.Key is not ("to" or "from" or "middle")) { child.Unknown(entry.Key, "arrow"); continue; }
             var enabled = entry.Value is true;
-            var shape = GraphEdgeArrowShape.Arrow;
+            GraphEdgeArrowShape? shape = null;
             if (entry.Value is VisJsonObject end) {
                 enabled = !end.TryGet("enabled", out var flag) || flag is true;
                 var endScope = child.Child(entry.Key);
@@ -156,9 +154,9 @@ internal static class VisNetworkMigrationEdges {
                 continue;
             } else child.Mapped(entry.Key, "Arrow on or off.");
 
-            if (entry.Key == "to") { edge.ArrowsTo = enabled; edge.Style.TargetArrowShape = shape; }
-            else if (entry.Key == "from") { edge.ArrowsFrom = enabled; edge.Style.SourceArrowShape = shape; }
-            else { edge.ArrowsMiddle = enabled; edge.Style.MiddleArrowShape = shape; }
+            if (entry.Key == "to") { edge.ArrowsTo = enabled; if (shape.HasValue) edge.Style.TargetArrowShape = shape.Value; }
+            else if (entry.Key == "from") { edge.ArrowsFrom = enabled; if (shape.HasValue) edge.Style.SourceArrowShape = shape.Value; }
+            else { edge.ArrowsMiddle = enabled; if (shape.HasValue) edge.Style.MiddleArrowShape = shape.Value; }
         }
     }
 
@@ -212,12 +210,26 @@ internal static class VisNetworkMigrationEdges {
         }
     }
 
-    private static void ApplySmooth(VisNetworkEdge edge, VisNetworkMigrationEdgeExtras extras, object? value, VisNetworkMigrationScope scope) {
-        // A later smooth value (item over global) replaces the earlier curve choice entirely.
-        extras.Shape = null;
-        if (VisJsonValue.Bool(value) is { } enabled) {
-            edge.Smooth = enabled ? VisNetworkSmoothType.Dynamic : VisNetworkSmoothType.Disabled;
-            scope.Mapped("smooth", enabled ? "Dynamic curved edge." : "Straight edge.");
+    private static void ApplyFont(VisNetworkEdge edge, object? value, VisNetworkMigrationScope scope) {
+        if (value is string font && VisNetworkMigrationText.FontColor(font) is { } shorthandColor) {
+            edge.Style.LabelColor = shorthandColor;
+            scope.Approximated("font", "The label colour is kept. " + VisNetworkMigrationText.ThemeTypography);
+        } else if (value is VisJsonObject options) {
+            var child = scope.Child("font");
+            foreach (var option in options.Entries) {
+                if (option.Key != "color") child.Unsupported(option.Key, VisNetworkMigrationText.ThemeTypography);
+                else if (VisJsonValue.Color(option.Value) is { } color) {
+                    edge.Style.LabelColor = color;
+                    child.Mapped(option.Key, "Edge label colour.");
+                } else child.Unsupported(option.Key, "Only plain CSS colours are accepted.");
+            }
+        } else scope.Unsupported("font", VisNetworkMigrationText.ThemeTypography);
+    }
+
+    private static void ApplySmooth(VisNetworkMigrationEdgeExtras extras, object? value, VisNetworkMigrationScope scope) {
+        if (value is bool enabled) {
+            extras.SmoothEnabled = enabled;
+            scope.Mapped("smooth", enabled ? "Use the configured curve type." : "Straight edge.");
             return;
         }
 
@@ -227,19 +239,23 @@ internal static class VisNetworkMigrationEdges {
         }
 
         var child = scope.Child("smooth");
-        var isEnabled = !smooth.TryGet("enabled", out var flag) || flag is true;
-        edge.Smooth = isEnabled ? VisNetworkSmoothType.Dynamic : VisNetworkSmoothType.Disabled;
+        // An option object without an enabled flag turns on smoothing, as in vis-network.
+        extras.SmoothEnabled = !smooth.TryGet("enabled", out var flag) || flag is not false;
         foreach (var entry in smooth.Entries) {
             switch (entry.Key) {
                 case "enabled":
-                    child.Mapped("enabled", "Curved or straight edge.");
+                    if (entry.Value is bool) child.Mapped("enabled", "Curved or straight edge.");
+                    else child.Invalid("enabled", entry.Value, "a boolean");
                     break;
                 case "type":
-                    var type = entry.Value as string;
-                    if (!isEnabled) child.NotNeeded("type", "The edge is straight.");
-                    else if (type == "dynamic") child.Mapped("type", "Dynamic curved edge.");
-                    else if (type == "continuous") { edge.Smooth = VisNetworkSmoothType.Continuous; child.Mapped("type", "Continuous curved edge."); }
-                    else { extras.Shape = GraphEdgeShape.Curve; child.Approximated("type", "Curve type " + (type ?? "?") + " draws as a fixed curve."); }
+                    if (entry.Value is not string type) { child.Invalid("type", entry.Value, "a string"); break; }
+                    if (type is "dynamic" or "continuous") {
+                        extras.Shape = type == "continuous" ? GraphEdgeShape.ContinuousCurve : GraphEdgeShape.DynamicCurve;
+                        child.Mapped("type", type == "continuous" ? "Continuous curved edge." : "Dynamic curved edge.");
+                    } else {
+                        extras.Shape = GraphEdgeShape.Curve;
+                        child.Approximated("type", "Curve type " + type + " draws as a fixed curve.");
+                    }
                     break;
                 default:
                     child.Unsupported(entry.Key, "Curve roundness and direction are computed by the explorer.");

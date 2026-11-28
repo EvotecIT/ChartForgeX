@@ -16,7 +16,7 @@ public static class VisNetworkMigration {
     /// <param name="id">The scene id.</param>
     /// <param name="title">The scene title.</param>
     /// <param name="input">The vis-network JSON and clustering calls.</param>
-    /// <returns>The scene and one diagnostic per distinct option path.</returns>
+    /// <returns>The scene and diagnostics grouped by option path, outcome and message.</returns>
     /// <exception cref="FormatException">A JSON document is not valid JSON, for example because it holds a JavaScript function.</exception>
     public static VisNetworkMigrationResult Translate(string id, string title, VisNetworkMigrationInput input) {
         if (input == null) throw new ArgumentNullException(nameof(input));
@@ -35,7 +35,7 @@ public static class VisNetworkMigration {
     }
 
     private static VisJsonObject? ReadObject(string? json, string name, VisNetworkMigrationReport report) {
-        if (string.IsNullOrWhiteSpace(json)) return null;
+        if (VisNetworkJson.IsEmpty(json)) return null;
         var value = VisNetworkJson.Parse(json!, name);
         if (value is VisJsonObject result) return result;
         report.Add(name, VisNetworkMigrationOutcome.Unsupported, "Expected a JSON object but found " + VisNetworkJson.Describe(value) + ".");
@@ -43,7 +43,7 @@ public static class VisNetworkMigration {
     }
 
     private static List<object?> ReadArray(string? json, string name, VisNetworkMigrationReport report) {
-        if (string.IsNullOrWhiteSpace(json)) return new List<object?>();
+        if (VisNetworkJson.IsEmpty(json)) return new List<object?>();
         var value = VisNetworkJson.Parse(json!, name);
         if (value is List<object?> result) return result;
         report.Add(name, VisNetworkMigrationOutcome.Unsupported, "Expected a JSON array but found " + VisNetworkJson.Describe(value) + ".");
@@ -175,7 +175,7 @@ public sealed class VisNetworkMigrationResult {
     /// <summary>Gets the translated scene.</summary>
     public GraphScene Scene { get; }
 
-    /// <summary>Gets one diagnostic per distinct option path and outcome, in document order.</summary>
+    /// <summary>Gets diagnostics grouped by option path, outcome and message.</summary>
     public IReadOnlyList<VisNetworkMigrationDiagnostic> Diagnostics { get; }
 
     /// <summary>Gets the options that were dropped.</summary>

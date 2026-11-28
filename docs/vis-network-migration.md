@@ -23,8 +23,8 @@ foreach (var diagnostic in result.Unsupported) Console.WriteLine(diagnostic);
 var html = result.Scene.ToGraphExplorerHtmlPage();
 ```
 
-Every option the translator reads gets one diagnostic per distinct path, such as `options.physics.solver` or
-`nodes[].color.highlight`, with a use count for item options. The outcome is one of:
+The translator groups diagnostics by option path, outcome and message. Item paths such as
+`nodes[].color.highlight` include a use count. The outcome is one of:
 
 | Outcome | Meaning |
 | --- | --- |
@@ -66,27 +66,28 @@ the same order.
 | `interaction.hover`, `navigationButtons`, `keyboard` | Always on in the explorer | Approximated |
 | `interaction.hideEdgesOnDrag`, `hideEdgesOnZoom`, `hideNodesOnDrag` | Level of detail and the Canvas/WebGL renderers | NotNeeded |
 | `interaction.hoverConnectedEdges`, `selectConnectedEdges`, `tooltipDelay`, `zoomSpeed` | | Unsupported |
-| `manipulation` (`enabled`, `addNode`, `addEdge`, `editNode`, `editEdge`, `deleteNode`, `deleteEdge`) | `Manipulation`, `IncrementalUpdates` and `History` features with `GraphManipulationOptions` | Mapped |
+| `manipulation` (`enabled`, `addNode`, `addEdge`, `editEdge`, `deleteNode`, `deleteEdge`) | `Manipulation`, `IncrementalUpdates` and `History` features with `GraphManipulationOptions` | Mapped |
+| `manipulation.editNode` and editing callbacks | | Unsupported |
 | `manipulation.initiallyActive` | Edit tools are on the toolbar | NotNeeded |
 | `configure` | `vis.configure` scene metadata; set `HtmlGraphExplorerOptions.IncludePhysicsConfigurator` | Approximated |
 | `autoResize`, `width`, `height` | The explorer sizes to its container | NotNeeded |
 | `clickToUse`, `locale`, `locales` | | Unsupported |
 | `groups.<name>` | Node options for members; nodes keep the group as `GroupId` and don't collapse | Mapped |
 | nodes `id`, `label`, `title` (text), `group`, `x`, `y`, `level`, `hidden`, `size`, `image`, `shadow` | `GraphSceneNode` | Mapped |
-| nodes `shape` | `GraphNodeShape`; `hexagon` and other unknown shapes draw as circles, `custom` is unsupported | Mapped |
+| nodes `shape` | `GraphNodeShape` | Mapped for supported shapes. `hexagon` and other unknown shapes approximate a circle. `custom` is unsupported. |
 | nodes `fixed: { x, y }` | Fixing one axis pins both | Approximated |
-| nodes `color` (string, `background`, `border`) and `font.color`, `font.background` | `GraphNodeStyle` | Mapped |
+| nodes `color` (string, `background`, `border`) and `font.color`, `font.background` | `GraphNodeStyle` | Named colours, hex, and plain RGB/HSL colours map. |
 | nodes and edges `color.highlight`, `color.hover`, `chosen`, `borderWidthSelected`, `labelHighlightBold` | Theme state colours | Unsupported |
 | nodes `font.size`, `font.face` and other font options | Theme typography | Unsupported |
 | nodes `icon.code` | `IconText` | Mapped |
 | nodes `value`, `scaling`, `mass`, `opacity`, `physics`, `margin`, `widthConstraint`, `shapeProperties`, `ctxRenderer` | | Unsupported |
 | edges `id`, `from`, `to`, `label`, `title` (text), `value`, `length`, `width`, `hidden`, `physics` | `GraphSceneEdge` and `GraphEdgeStyle` | Mapped |
 | edges `hoverWidth`, `selectionWidth` | Numeric adjustments added to the base stroke width | Approximated before value-based scaling |
-| edges `arrows` (string or `to`/`from`/`middle` objects), `arrows.*.type` (`arrow`, `vee`, `triangle`, `bar`, `circle`, `diamond`) | Arrow flags and `GraphEdgeArrowShape`; other types draw as arrows | Mapped |
+| edges `arrows` (string or `to`/`from`/`middle` objects), `arrows.*.type` (`arrow`, `vee`, `triangle`, `bar`, `circle`, `diamond`) | Arrow flags and `GraphEdgeArrowShape` | Mapped for listed types. Other types approximate a standard arrow. |
 | edges `arrows.*.scaleFactor` | One `ArrowScale` per edge | Approximated |
 | edges `dashes` (boolean or array) | `Dashed` and `DashPattern` | Mapped |
 | edges `color` (string or `color`) | `GraphEdgeStyle.Color` | Mapped |
-| edges `color.inherit` | Edges keep their own colour | Unsupported |
+| edges `color.inherit` | Edges keep their own colour | Not needed for `false`. Other values are unsupported. |
 | edges `smooth` (boolean, `dynamic`, `continuous`) | `DynamicCurve`, `ContinuousCurve` or `Line` | Mapped |
 | edges `smooth.type` (`cubicBezier`, `curvedCW` and others) | A fixed `Curve` | Approximated |
 | edges `smooth.roundness`, `forceDirection`, `shadow`, `scaling`, `endPointOffset`, `arrowStrikethrough` | | Unsupported |
@@ -104,7 +105,7 @@ start collapsed, as they do in vis-network.
 | `clusterByConnection(id)` | `GraphClusterRule.Connections(id)` | `clusterNodeProperties.id`, otherwise `connection-<node id>` |
 | `cluster({ joinCondition })` | `GraphClusterRule.Where` with `Predicate`; skipped without one | `clusterNodeProperties.id`, otherwise `cluster-<call number>` |
 | `ClusterByGroup` (a `cluster` call matching one group) | `GraphClusterRule.Where` over `vis.group` | `clusterNodeProperties.id`, otherwise `group-<group>` |
-| `openCluster(id)` | The matching single-cluster rule starts expanded. Its members remain assigned to it and are unavailable to later rules. | |
+| `openCluster(id)` | The matching single-cluster rule starts expanded. Use the original ID or the allocated ID, including a collision suffix. Its members remain assigned to it and are unavailable to later rules. | |
 
 `clusterNodeProperties.id` sets the ID for single-cluster calls. Hubs and outliers use generated IDs and count distinct
 neighbours, so parallel edges count once. `clusterNodeProperties.label` sets the label. Other node properties,

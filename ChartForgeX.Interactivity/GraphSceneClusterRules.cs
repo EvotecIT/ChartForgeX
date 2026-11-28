@@ -30,11 +30,12 @@ internal static class GraphSceneClusterRules {
             foreach (var group in produced) {
                 var members = group.Members.Where(id => !clusteredNodeIds.Contains(id)).Distinct(StringComparer.Ordinal).OrderBy(id => id, StringComparer.Ordinal).ToArray();
                 if (members.Length < minimumSize) continue;
+                var id = uniqueId(group.Id, clusterIds);
                 var cluster = new GraphSceneCluster {
-                    Id = uniqueId(group.Id, clusterIds),
+                    Id = id,
                     Label = group.Label,
                     Kind = rule.Kind ?? DefaultKind(rule.RuleKind),
-                    Collapsed = rule.Collapsed || collapseOnLoad
+                    Collapsed = collapseOnLoad || (rule.Collapsed && rule.InitiallyExpandedClusterIds?.Contains(id) != true)
                 };
                 cluster.NodeIds.AddRange(members);
                 cluster.Metadata["cluster.source"] = "rule-" + rule.RuleKind.ToString().ToLowerInvariant();

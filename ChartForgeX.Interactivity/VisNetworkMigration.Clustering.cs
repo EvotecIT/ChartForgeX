@@ -22,7 +22,7 @@ internal static class VisNetworkMigrationClustering {
             var command = commands[index];
             var scope = new VisNetworkMigrationScope(report, "clustering[" + index.ToString(CultureInfo.InvariantCulture) + "]");
             if (command.Method == VisNetworkClusterMethod.OpenCluster) {
-                if (Open(sourceClusterIds, clusterIds, command.NodeId, scope)) opened.Add(new KeyValuePair<int, VisNetworkMigrationScope>(rules.Count, scope));
+                if (Open(sourceClusterIds, clusterIds, rules, command.NodeId, scope)) opened.Add(new KeyValuePair<int, VisNetworkMigrationScope>(rules.Count, scope));
                 continue;
             }
 
@@ -37,15 +37,14 @@ internal static class VisNetworkMigrationClustering {
             if (properties.Label != null) rule.Label = properties.Label;
             rules.Add(rule);
             if (rule.RuleKind == GraphClusterRuleKind.Predicate || rule.RuleKind == GraphClusterRuleKind.Connections) {
-                var clusterId = rule.ConnectionClusterId ?? (rule.NodeId == null ? rule.Id : rule.Id + "-" + rule.NodeId);
+                var clusterId = PreferredId(rule);
                 if (!clusterIds.ContainsKey(clusterId)) clusterIds.Add(clusterId, rule);
                 if (properties.SourceId != null) sourceClusterIds[properties.SourceId] = rule;
             }
         }
 
         foreach (var entry in opened) {
-            if (entry.Key < rules.Count) entry.Value.Approximated("openCluster", "The cluster starts expanded. Its members remain assigned to it and cannot join later rules.");
-            else entry.Value.Mapped("openCluster", "The cluster starts expanded.");
+            if (entry.Key < rules.Count) entry.Value.Unsupported("openCluster", "The cluster starts expanded. Later rules cannot reclaim its members.");
         }
 
         scene.Options.Enable(GraphSceneFeatures.Clustering);
@@ -106,9 +105,19 @@ internal static class VisNetworkMigrationClustering {
         return null;
     }
 
-    private static bool Open(IReadOnlyDictionary<string, GraphClusterRule> sourceClusterIds, IReadOnlyDictionary<string, GraphClusterRule> clusterIds, string? id, VisNetworkMigrationScope scope) {
+    private static string PreferredId(GraphClusterRule rule) =>
+        rule.ConnectionClusterId ?? (rule.NodeId == null ? rule.Id : rule.Id + "-" + rule.NodeId);
+
+    private static bool Open(IReadOnlyDictionary<string, GraphClusterRule> sourceClusterIds, IReadOnlyDictionary<string, GraphClusterRule> clusterIds,
+        IEnumerable<GraphClusterRule> rules, string? id, VisNetworkMigrationScope scope) {
         if (id != null && (sourceClusterIds.TryGetValue(id, out var rule) || clusterIds.TryGetValue(id, out rule))) {
             rule.Collapsed = false;
+            scope.Mapped("openCluster", "The cluster starts expanded.");
+            return true;
+        }
+
+        if (id != null && ExpandAllocatedId(rules, id)) {
+            scope.Approximated("openCluster", "A preceding single-cluster rule starts expanded if it produces the requested id.");
             return true;
         }
 
@@ -116,9 +125,24 @@ internal static class VisNetworkMigrationClustering {
         return false;
     }
 
+    // Rule membership decides which IDs are taken. Defer suffixed IDs to allocation without evaluating host predicates here.
+    private static bool ExpandAllocatedId(IEnumerable<GraphClusterRule> rules, string id) {
+        var separator = id.LastIndexOf('-');
+        if (separator <= 0 || !int.TryParse(id.Substring(separator + 1), NumberStyles.None, CultureInfo.InvariantCulture, out var suffix) || suffix < 2)
+            return false;
+        var preferred = id.Substring(0, separator);
+        var matched = false;
+        foreach (var rule in rules) {
+            if (rule.RuleKind is not (GraphClusterRuleKind.Predicate or GraphClusterRuleKind.Connections) || !string.Equals(PreferredId(rule), preferred, StringComparison.Ordinal)) continue;
+            (rule.InitiallyExpandedClusterIds ??= new HashSet<string>(StringComparer.Ordinal)).Add(id);
+            matched = true;
+        }
+        return matched;
+    }
+
     private static ClusterProperties ReadNodeProperties(VisNetworkClusterCommand command, VisNetworkMigrationScope scope) {
         var result = new ClusterProperties();
-        if (string.IsNullOrWhiteSpace(command.ClusterNodePropertiesJson)) return result;
+        if (VisNetworkJson.IsEmpty(command.ClusterNodePropertiesJson)) return result;
         if (VisNetworkJson.Parse(command.ClusterNodePropertiesJson!, "clusterNodeProperties") is not VisJsonObject properties) {
             scope.Unsupported("clusterNodeProperties", "Expected a JSON object.");
             return result;
