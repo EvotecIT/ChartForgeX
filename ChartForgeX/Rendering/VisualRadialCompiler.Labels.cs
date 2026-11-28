@@ -120,9 +120,11 @@ internal static partial class VisualRadialCompiler {
             displayed.Baseline = TextBaseline.Normal;
             displayed.TextCase = TextCaseTransform.None;
             displayed.Alignment = TextAlignment.Left;
-            using (builder.PushGroup(SliceId(label.Slice) + "-label-source", "radial-data-label-source", VisualMarkLabel.Metadata(label.Text, SliceId(label.Slice))))
+            using (builder.PushGroup(SliceId(label.Slice) + "-label-source", "radial-data-label-source", VisualMarkLabel.Metadata(label.Text, SliceId(label.Slice)))) {
+                VisualMarkLabel.HitArea(builder, result.Bounds, "data-label");
                 builder.Text(result.Text, result.Bounds.Left, result.Bounds.Top + builder.TextAscent(displayed), displayed,
                     "data-label", SliceId(label.Slice) + "-label", paint: VisualChartPaint.Text(displayed));
+            }
         }
         if (overflow)
             builder.AddDiagnostic(new VisualDiagnostic("radial.label-overflow", "Some radial labels were shortened or omitted to fit their measured text and external leaders within the fixed canvas."));
@@ -207,9 +209,12 @@ internal static partial class VisualRadialCompiler {
                 if (text.Length == 0) continue;
                 Connector(chart, builder, label.Slice, label.Angle, label.SliceX, label.SliceY, label.Radius, label.X, label.Y, true);
                 label.Style.Alignment = left ? TextAlignment.Right : TextAlignment.Left;
-                using (builder.PushGroup(SliceId(label.Slice) + "-label-source", "radial-data-label-source", VisualMarkLabel.Metadata(label.Text, SliceId(label.Slice))))
-                    builder.Text(text, label.X, label.Y - builder.MeasureText(text, label.Style).Height / 2 + builder.TextAscent(label.Style),
+                var measured = builder.MeasureText(text, label.Style);
+                using (builder.PushGroup(SliceId(label.Slice) + "-label-source", "radial-data-label-source", VisualMarkLabel.Metadata(label.Text, SliceId(label.Slice)))) {
+                    VisualMarkLabel.HitArea(builder, new ChartRect(left ? label.X - measured.Width : label.X, label.Y - measured.Height / 2, measured.Width, measured.Height), "data-label");
+                    builder.Text(text, label.X, label.Y - measured.Height / 2 + builder.TextAscent(label.Style),
                         label.Style, "data-label", paint: VisualChartPaint.Text(label.Style));
+                }
             }
         }
     }

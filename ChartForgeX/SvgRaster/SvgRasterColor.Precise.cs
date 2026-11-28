@@ -6,6 +6,7 @@ internal static partial class SvgRasterColor {
     /// <summary>Reads the same supported literal color grammar without quantizing intermediate derivation channels.</summary>
     internal static bool TryParsePrecise(string? value,out ChartColorMath.PreciseColor color) {
         color=default;if(string.IsNullOrWhiteSpace(value))return false;var text=value!.Trim();
+        if(TryParseModern(text,out color))return true;
         if(TryReadHsl(text,out var h,out var s,out var l,out var a)){color=ChartColorMath.PreciseColor.FromHsl(h,s,l,a);return true;}
         var open=text.IndexOf('(');if(open>0&&text[text.Length-1]==')') {
             var function=text.Substring(0,open).Trim();if(function.Equals("rgb",StringComparison.OrdinalIgnoreCase)||function.Equals("rgba",StringComparison.OrdinalIgnoreCase)) {

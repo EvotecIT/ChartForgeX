@@ -33,9 +33,10 @@
       const id=node.getAttribute('clip-path')?.match(/url\(#([^)]*)\)/)?.[1],clip=id&&svg.getElementById(id)?.querySelector('rect');
       const labels=[...node.querySelectorAll('[data-cfx-role=data-label]')].map(owner=>{
         const text=textOf(owner),source=owner.closest('[data-cfx-full-label]'),slice=r.slices.find(s=>s[0]===source?.dataset.cfxLabelFor);
+        const hit=source?.querySelector(':scope > [data-cfx-role=data-label-hit]');
         const previous=source?.previousElementSibling,connector=source?.querySelector('[data-cfx-role=data-label-connector]')||(previous?.matches('[data-cfx-role=data-label-connector]')?previous:null),halo=source?.querySelector('[data-cfx-role=data-label-connector-halo]');
         const leftOverlay=source?.dataset.cfxRadialCallout==='overlay'&&Number(source.dataset.cfxLabelLeft)+Number(source.dataset.cfxLabelWidth)<sourceX;
-        return {owner,text,slice,series:Number(source?.dataset.cfxSeries??slice?.[0]?.match(/series-(\d+)/)?.[1]),connector,halo,path:connector?.getAttribute('d'),x:number(text,'x')+(leftOverlay?Number(source.dataset.cfxLabelWidth):0),y:number(text,'y'),anchor:leftOverlay?'end':text.getAttribute('text-anchor'),font:number(text,'font-size'),full:source?.dataset.cfxFullLabel||text.textContent};
+        return {owner,text,hit,slice,series:Number(source?.dataset.cfxSeries??slice?.[0]?.match(/series-(\d+)/)?.[1]),connector,halo,path:connector?.getAttribute('d'),x:number(text,'x')+(leftOverlay?Number(source.dataset.cfxLabelWidth):0),y:number(text,'y'),anchor:leftOverlay?'end':text.getAttribute('text-anchor'),font:number(text,'font-size'),full:source?.dataset.cfxFullLabel||text.textContent};
       });
       for(const mark of node.querySelectorAll('[stroke]'))mark.setAttribute('vector-effect','non-scaling-stroke');
       const patterns=new Map();
@@ -154,6 +155,16 @@
             }else occupied.push(b);
           }
         }else layoutLabels(group,frame,scale,left,plotTop,plotWidth,plotHeight,cx,cy);
+        for(const label of group.labels){
+          if(!label.hit)continue;
+          if(label.owner.style.display==='none'){
+            label.hit.setAttribute('display','none');
+            continue;
+          }
+          label.hit.removeAttribute('display');
+          const box=label.text.getBBox();
+          for(const name of ['x','y','width','height'])label.hit.setAttribute(name,box[name]);
+        }
         if(group.center){
           const value=textOf(group.center.querySelector('[data-cfx-role=donut-total-label]')),caption=textOf(group.center.querySelector('[data-cfx-role=donut-title]'));
           const inner=radius*frame[4];

@@ -83,11 +83,15 @@ public sealed class RadialLabelTargetTests {
     [Fact]
     public void MissingRadarCaptionAndStackTotalDoNotAliasARealSourceObservation() {
         var radar = RadialLabelTargetBrowserTests.Create(ChartSeriesKind.Radar, true);
+        radar.Options.ShowAxes = true;
         radar.Series[0].Points.RemoveAt(1);
         radar.AddRadar("Complete", new[] { new ChartPoint(1, 400), new ChartPoint(2, 500), new ChartPoint(3, 600) });
         var svg = XDocument.Parse(radar.ToSvg());
         var missing = Assert.Single(svg.Descendants(), element => (string?)element.Attribute("data-cfx-source-id") == "series-0-missing-category-1-label-source");
         Assert.Null(missing.Attribute("data-cfx-label-for"));
+        Assert.Contains(svg.Descendants(), element => (string?)element.Attribute("data-cfx-role") == "radar-ring-label");
+        Assert.DoesNotContain(svg.Descendants(), element => (string?)element.Attribute("data-cfx-role") == "radar-ring-label-hit");
+        Assert.DoesNotContain(missing.Descendants(), element => (string?)element.Attribute("data-cfx-role") == "radar-data-label-hit");
 
         var numeric = RadialLabelTargetBrowserTests.Create(ChartSeriesKind.RadialColumn, true);
         numeric.AddRadialColumn("Additional", new[] { new ChartPoint(1, 100), new ChartPoint(2, 200), new ChartPoint(3, 300) });
@@ -96,5 +100,7 @@ public sealed class RadialLabelTargetTests {
         var totals = XDocument.Parse(numeric.ToSvg()).Descendants().Where(element => (string?)element.Attribute("data-cfx-role") == "stack-total-source").ToArray();
         Assert.NotEmpty(totals);
         Assert.All(totals, total => Assert.Null(total.Attribute("data-cfx-label-for")));
+        Assert.Contains(totals.SelectMany(total => total.Descendants()), element => (string?)element.Attribute("data-cfx-role") == "stack-total");
+        Assert.DoesNotContain(totals.SelectMany(total => total.Descendants()), element => (string?)element.Attribute("data-cfx-role") == "stack-total-hit");
     }
 }

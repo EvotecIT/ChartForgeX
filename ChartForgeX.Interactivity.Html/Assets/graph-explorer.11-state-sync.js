@@ -59,8 +59,8 @@
     if (focusableSvg && active) root.dataset.cfxGraphKeyboardItem = itemKey(active);
   };
   const syncSelectedEdgeLabels = (root) => { const labels = new Map(items(root, '[data-cfx-role="graph-edge-label"]').map(label => [attr(label, 'data-edge-label-for'), label])); labels.forEach(label => label.classList.remove('cfx-graph-label-selected')); items(root, '[data-cfx-role="graph-edge"].cfx-graph-selected').forEach(edge => labels.get(attr(edge, 'data-edge-id'))?.classList.add('cfx-graph-label-selected')); };
-  const clearHiddenSelections = (root) => {
-    let changed = false;
+  const clearHiddenSelections = (root, selectionChanged = false) => {
+    let changed = selectionChanged;
     let focusedSelectionHidden = false;
     const focusNode = root.dataset.cfxGraphFocusNode || '';
     items(root, '.cfx-graph-selected').forEach(item => {
