@@ -163,6 +163,27 @@ public sealed class InteractiveBundleTests {
             HtmlInteractiveAssetFiles.ChartScriptFor(HtmlChartRuntime.Standalone, ChartInteractionFeatures.Tooltips, adaptive: true).Content);
     }
 
+    [Fact]
+    public void SharedAssetsIncludeTheEffectiveRuntimeForAStandaloneScheduleEditor() {
+        var chart = ScheduleEditStateTests.Plan();
+        void Configure(HtmlChartInteractionOptions options) {
+            options.Runtime = HtmlChartRuntime.Standalone;
+            options.Interaction.Features = ChartInteractionFeatures.Tooltips;
+            options.ExternalAssets = new HtmlAssetReferences("assets");
+            options.ScheduleEditing.Enabled = true;
+        }
+        var shared = new HtmlChartInteractionOptions();
+        Configure(shared);
+        var assets = HtmlInteractiveAssetFiles.Charts(chart, shared);
+        var page = chart.ToInteractiveHtmlPage(Configure);
+        var feature = assets.Single(file => file.FileName.StartsWith("cfx-feature-schedule-edit.", StringComparison.Ordinal));
+        Assert.Contains("assets/" + HtmlInteractiveAssetFiles.ChartScript.FileName, page);
+        Assert.Contains("assets/" + feature.FileName, page);
+        Assert.Contains(HtmlInteractiveAssetFiles.ChartScript, assets);
+        shared.ScheduleEditing.Enabled = false;
+        Assert.Equal(2, HtmlInteractiveAssetFiles.Charts(chart, shared).Count);
+    }
+
     [BrowserTheory]
     [InlineData(false)]
     [InlineData(true)]

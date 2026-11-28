@@ -131,8 +131,9 @@
       const base = surface(node, shape, item.laneId);
       const { x, width } = bar(draft);
       const center = laneCenter(draft.laneId, !preview);
-      const dy = center === null || (!preview && draft.laneId === base.laneId) || (preview && draft.laneId === item.laneId && item.laneId === base.laneId)
-        ? 0 : center + base.laneOffset - base.y - (preview ? shiftOf(node) : 0);
+      const originalLane = draft.laneId === base.laneId;
+      const dy = center === null || (originalLane && (!preview || draft.laneId === item.laneId))
+        ? 0 : center - base.y + (originalLane ? base.laneOffset : 0) - (preview ? shiftOf(node) : 0);
       const translation = 'translate(' + (x - base.x) + ' ' + dy + ')';
       for (const layer of base.layers) layer.setAttribute('transform', translation);
       // Scale authored ink together so outlined, hatched and open-end art tracks the accepted interval.
@@ -167,6 +168,7 @@
     const label = item => laneLabels.get(item.laneId) + ' · ' + formatTime(item.start) + ' – ' + (item.end === null ? '…' : formatTime(item.end));
     const refreshReadout = item => {
       const node = item.node, title = node.querySelector('title');
+      if (addedMarks.has(node)) node.dataset.cfxSeriesName = laneLabels.get(item.laneId);
       if (!addedMarks.has(node) && !originalReadouts.has(node))
         originalReadouts.set(node, { fields: readoutFields.map(name => [name, node.getAttribute(name)]), title, text: title?.textContent });
       const stop = endOf(item), start = formatTime(item.start), end = formatTime(stop), elapsed = duration(stop - item.start);
@@ -190,6 +192,7 @@
       node.setAttribute('data-cfx-schedule-item', item.id); node.setAttribute('data-cfx-lane-id', item.laneId);
       node.setAttribute('data-cfx-target-kind', 'point'); node.setAttribute('data-cfx-target-id', 'schedule-edit:' + item.id);
       node.setAttribute('data-cfx-series-key', item.laneId);
+      node.dataset.cfxMetaState = categories.get(item.category)?.label || item.category;
       node.setAttribute('tabindex', k.hasFeature(root, 'KeyboardNavigation') ? '-1' : '0');
       node.setAttribute('role', 'img'); node.setAttribute('aria-label', label(item));
       node.appendChild(shape); layer.appendChild(node);
@@ -371,8 +374,11 @@
         if (!options.add) return;
         const start = snap(endOf(item)), draft = { id: 'new-' + (++editor.added), laneId: item.laneId, start, end: start + options.newItemMinutes * minute, category: options.category || source.category };
         if (propose('add', null, draft) && bar(draft).width > 0) draft.node.focus();
-      } else handled = !event.altKey && !event.ctrlKey && !event.metaKey && addedMarks.has(item.node) &&
-          k.hasFeature(root, 'KeyboardNavigation') && k.focusAdjacentTarget(root, item.node, event.key);
+      } else if (addedMarks.has(item.node) && k.hasFeature(root, 'KeyboardNavigation') && !event.altKey && !event.ctrlKey && !event.metaKey) {
+        if ((event.key === 'Enter' || event.key === ' ') && bar(item).width > 0)
+          k.activateDataMark(root, root.querySelector('.cfx-tooltip'), item.node, event);
+        else handled = k.focusAdjacentTarget(root, item.node, event.key);
+      } else handled = false;
       if (handled) { event.preventDefault(); event.stopPropagation(); }
     }, true);
     k.ownChartWork(root, () => {

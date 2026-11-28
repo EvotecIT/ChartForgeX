@@ -179,11 +179,7 @@
         if ((activated.dataset ? activated.dataset.cfxRole : '') === 'legend-item') {
           activateLegendItem(root, activated, event);
         }
-        else {
-          if (!(event instanceof KeyboardEvent && event.key === ' ') && activateHierarchyTarget(root, activated)) return;
-          toggleSelection(root, activated, event);
-          pinTip(root, tip, activated, event);
-        }
+        else activateDataMark(root, tip, activated, event);
       };
       listenChart(root, focusNode, 'click', activateTarget);
       if (renderedTargetKind(node) === 'legend') {

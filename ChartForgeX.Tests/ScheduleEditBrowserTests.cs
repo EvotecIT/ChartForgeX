@@ -211,6 +211,7 @@ public sealed class ScheduleEditBrowserTests {
             options.ScheduleEditing.Enabled = true;
             options.ScheduleEditing.NewItemMinutes = 240;
             options.ResponsiveLayout = HtmlChartResponsiveLayout.Adaptive;
+            options.Tooltip.PinOnSelect = true;
         });
         await using var session = await OpenAsync(html, 850, 480);
         var page = session.Page;
@@ -234,6 +235,11 @@ public sealed class ScheduleEditBrowserTests {
         Assert.False(await added.EvaluateAsync<bool>("node => node === document.activeElement"));
         await page.Keyboard.PressAsync("ArrowRight");
         Assert.True(await added.EvaluateAsync<bool>("node => node === document.activeElement"));
+        await page.Keyboard.PressAsync("Enter");
+        Assert.Single((await page.EvaluateAsync<JsonElement>("() => editor.getSelection()")).EnumerateArray());
+        Assert.Equal("true", await page.Locator(".cfx-interactive-chart").GetAttributeAsync("data-cfx-tooltip-pinned"));
+        await page.Keyboard.PressAsync("Space");
+        Assert.Empty((await page.EvaluateAsync<JsonElement>("() => editor.getSelection()")).EnumerateArray());
         await page.Locator(Item("dc1", 0)).FocusAsync();
         await page.Keyboard.PressAsync("Delete");
         await added.FocusAsync();
@@ -347,6 +353,26 @@ public sealed class ScheduleEditBrowserTests {
         var added = page.Locator("[data-cfx-schedule-shape]");
         Assert.Equal("#a65016", (await added.GetAttributeAsync("fill"))?.ToLowerInvariant());
         Assert.Contains("Queued", await added.Locator("..").GetAttributeAsync("aria-label"));
+        AssertNoConsoleErrors(session);
+    }
+
+    [BrowserFact]
+    public async Task RegroupingFromAPackedLaneCentersTheBarOnItsDestination() {
+        if (!Enabled) return;
+        var day = new DateTime(2026, 10, 27, 0, 0, 0, DateTimeKind.Utc);
+        var chart = Chart.Create().Size(720, 420)
+            .AddGanttLane("Packed", Enumerable.Repeat(new ChartGanttLaneItem(day.AddHours(1), day.AddHours(4), "planned"), 5),
+                id: new ChartSeriesId("packed"))
+            .AddGanttLane("Destination", new[] { new ChartGanttLaneItem(day.AddHours(5), day.AddHours(6), "planned") },
+                id: new ChartSeriesId("destination"));
+        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => options.ScheduleEditing.Enabled = true), 760, 540);
+        var page = session.Page;
+        var item = page.Locator(Item("packed", 0));
+        await item.FocusAsync();
+        await page.Keyboard.PressAsync("Alt+ArrowDown");
+        var moved = await BoxAsync(page, Item("destination", 0) + "[data-cfx-series-key=\"packed\"]");
+        var row = await page.Locator("[data-cfx-role=\"schedule-row\"][data-cfx-lane-id=\"destination\"]").BoundingBoxAsync();
+        Assert.Equal(row!.Y + row.Height / 2, moved.Y + moved.Height / 2, 1);
         AssertNoConsoleErrors(session);
     }
 }

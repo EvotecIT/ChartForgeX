@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using ChartForgeX.Core;
 using ChartForgeX.Html;
 using ChartForgeX.Topology;
 
@@ -77,6 +78,17 @@ public static class HtmlInteractiveAssetFiles {
         ChartForgeX.Interactivity.ChartInteractionFeatures features, bool adaptive = false) =>
         new[] { ChartStyle, ChartScriptFor(runtime, features, adaptive) }.Concat(HtmlInteractiveAssets.FeatureBundlesFor(runtime, features, adaptive, true, true) == HtmlChartFeatureBundles.None
             ? Array.Empty<HtmlAssetFile>() : ChartFeatureScripts).ToArray();
+
+    /// <summary>Returns the shared assets for a chart and its full HTML options, including opt-in schedule editing.</summary>
+    /// <param name="chart">The chart rendered by the page.</param>
+    /// <param name="options">The options used to render the page.</param>
+    /// <returns>The stylesheet, effective runtime and feature bundles.</returns>
+    public static IReadOnlyList<HtmlAssetFile> Charts(Chart chart, HtmlChartInteractionOptions options) {
+        if (chart == null) throw new ArgumentNullException(nameof(chart));
+        if (options == null) throw new ArgumentNullException(nameof(options));
+        return Charts(HtmlInteractiveAssets.RuntimeFor(options, chart), options.Interaction.Features,
+            options.ResponsiveLayout == HtmlChartResponsiveLayout.Adaptive);
+    }
 
     /// <summary>Returns the files referenced by graph explorer pages.</summary>
     public static IReadOnlyList<HtmlAssetFile> GraphExplorer() => new[] { GraphExplorerStyle, GraphExplorerScript };

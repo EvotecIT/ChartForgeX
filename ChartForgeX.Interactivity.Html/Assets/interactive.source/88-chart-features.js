@@ -47,7 +47,8 @@
   const chartFeatureKernel = Object.freeze({
     hasFeature, emitHostEvent, downloadBlob, selectedTargets, uiText, listenChart, targetIdentity, seriesLabel,
     tooltipHierarchy, renderedTargetKind, isPassiveTarget, motionDuration, seriesKey, ownChartWork, clearHover, hideTip, hideCrosshair, setHover, showTip,
-    toggleSelection, runSelectionCommand, publishCompare, targetKey, pinTip, unpinTooltip, refreshKeyboardNavigation, focusAdjacentTarget, syncResetControl, clearKeyboardFocusPaint,
+    toggleSelection, activateDataMark, runSelectionCommand, publishCompare, targetKey, pinTip, unpinTooltip,
+    refreshKeyboardNavigation, focusAdjacentTarget, syncResetControl, clearKeyboardFocusPaint,
     scheduleValidator: root => chartLifetimes.get(root)?.scheduleValidator,
     hierarchyConnected: root => !!nativePreparationBinding(root, 'hierarchy'),
     contextMenuItems: root => chartLifetimes.get(root)?.contextMenuItems || [],
