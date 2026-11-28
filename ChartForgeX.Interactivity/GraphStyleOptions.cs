@@ -112,6 +112,7 @@ internal static class GraphStyleGuards {
         if (cssValue.Length > 80) throw new InvalidOperationException("Graph scene " + name + " is too long: " + id);
         foreach (var ch in cssValue) {
             if (char.IsLetterOrDigit(ch) || ch is '#' or '(' or ')' or ',' or '.' or '%' or '-' or '_' or ' ') continue;
+            if (ch == '/' && GraphLiteralColor.Parse(cssValue) != null) continue; // Modern colour alpha separator.
             throw new InvalidOperationException("Graph scene " + name + " contains unsupported CSS color characters: " + id);
         }
     }

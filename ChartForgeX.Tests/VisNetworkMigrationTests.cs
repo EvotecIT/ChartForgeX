@@ -452,6 +452,9 @@ public sealed class VisNetworkMigrationTests {
     [InlineData("#zzzzzz")]
     [InlineData("rgb(1,2,)")]
     [InlineData("rgb(1.,2,3)")]
+    [InlineData("rgb(255,0,0 / 50%)")]
+    [InlineData("rgb(255 0 0 / 50% / 20%)")]
+    [InlineData("hsl(120,100,50)")]
     public void InvalidColoursAreReportedInsteadOfFailingValidation(string color) {
         var result = VisNetworkMigration.Translate("colours", "Colours", new VisNetworkMigrationInput {
             NodesJson = $$"""[{"id":"a","color":"{{color}}"}]"""
@@ -464,12 +467,17 @@ public sealed class VisNetworkMigrationTests {
     [Theory]
     [InlineData("hwb(120 0% 0%)")]
     [InlineData("rgb(1.0,2,3)")]
+    [InlineData("rgb(255 0 0 / 50%)")]
+    [InlineData("hsl(120 100 50)")]
+    [InlineData("hsl(120 100 50/.5)")]
+    [InlineData("hwb(120 0 0 / none)")]
     public void SupportedColorLiteralsArePreserved(string color) {
         var result = VisNetworkMigration.Translate("colors", "Colors", new VisNetworkMigrationInput {
             NodesJson = $$"""[{"id":"a","color":"{{color}}"}]"""
         });
 
         Assert.Equal(color, Assert.Single(result.Scene.Nodes).Style.BackgroundColor);
+        Assert.Contains("data-node-background-color=\"" + color + "\"", result.Scene.ToGraphExplorerHtmlFragment(), StringComparison.Ordinal);
         AssertOutcome(result, "nodes[].color", VisNetworkMigrationOutcome.Mapped);
     }
 

@@ -6,8 +6,8 @@ using System.Text.RegularExpressions;
 
 namespace ChartForgeX.Interactivity;
 
-/// <summary>Recognizes literal CSS colours in vis-network input before recording a successful mapping.</summary>
-internal static class VisNetworkColor {
+/// <summary>Recognizes the literal CSS colour forms supported by graph migration.</summary>
+internal static class GraphLiteralColor {
     // CSS Color 4 named colours, with transparent and currentcolor.
     private static readonly HashSet<string> Names = new("""
         aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue blueviolet brown burlywood
@@ -43,23 +43,37 @@ internal static class VisNetworkColor {
         var arguments = color.Substring(opening + 1, color.Length - opening - 2);
         var commas = arguments.IndexOf(',') >= 0;
         if (function == "hwb" && commas) return false;
+        var slash = arguments.IndexOf('/');
+        if (slash >= 0) {
+            if (commas || !IsAlpha(arguments.Substring(slash + 1).Trim(' '))) return false;
+            arguments = arguments.Substring(0, slash);
+        }
         var components = commas ? arguments.Split(',') : arguments.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
         if (components.Length != 3 && !(commas && components.Length == 4)) return false;
         var hasHue = function.StartsWith("h", StringComparison.Ordinal);
         var rgbPercent = components[0].Trim(' ').EndsWith("%", StringComparison.Ordinal);
         for (var i = 0; i < components.Length; i++) {
             var component = components[i].Trim(' ');
+            if (!commas && IsMissing(component)) continue;
             var percent = component.EndsWith("%", StringComparison.Ordinal);
-            if (hasHue && (i is 1 or 2) && !percent) return false;
+            if (hasHue && commas && (i is 1 or 2) && !percent) return false;
             if (hasHue && i == 0 && percent) return false;
             if (!hasHue && commas && i < 3 && percent != rgbPercent) return false;
             if (percent) component = component.Substring(0, component.Length - 1);
             else if (hasHue && i == 0) component = StripAngleUnit(component);
-            if (!CssNumber.IsMatch(component)) return false;
-            if (!double.TryParse(component, NumberStyles.Float, CultureInfo.InvariantCulture, out var number) || double.IsNaN(number) || double.IsInfinity(number)) return false;
+            if (!IsNumber(component)) return false;
         }
         return true;
     }
+
+    private static bool IsAlpha(string component) =>
+        IsMissing(component) || IsNumber(component.EndsWith("%", StringComparison.Ordinal) ? component.Substring(0, component.Length - 1) : component);
+
+    private static bool IsMissing(string component) => component.Equals("none", StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsNumber(string component) => CssNumber.IsMatch(component) &&
+        double.TryParse(component, NumberStyles.Float, CultureInfo.InvariantCulture, out var number) &&
+        !double.IsNaN(number) && !double.IsInfinity(number);
 
     private static string StripAngleUnit(string component) {
         foreach (var unit in new[] { "grad", "deg", "rad", "turn" }) {

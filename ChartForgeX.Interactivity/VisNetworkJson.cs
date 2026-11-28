@@ -214,5 +214,5 @@ internal static class VisJsonValue {
 
     internal static bool? Bool(object? value) => value is bool flag ? flag : null;
 
-    internal static string? Color(object? value) => value is string text ? VisNetworkColor.Parse(text) : null;
+    internal static string? Color(object? value) => value is string text ? GraphLiteralColor.Parse(text) : null;
 }
