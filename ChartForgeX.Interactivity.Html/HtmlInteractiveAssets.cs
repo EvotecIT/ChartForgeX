@@ -42,14 +42,15 @@ internal static class HtmlInteractiveAssets {
 
     internal static readonly (HtmlChartFeatureBundles Bundle, string Name)[] FeatureBundles = {
         (HtmlChartFeatureBundles.Motion, "motion"), (HtmlChartFeatureBundles.Data, "data"), (HtmlChartFeatureBundles.Isolate, "isolate"),
-        (HtmlChartFeatureBundles.Hierarchy, "hierarchy"), (HtmlChartFeatureBundles.Schedule, "schedule")
+        (HtmlChartFeatureBundles.Hierarchy, "hierarchy"), (HtmlChartFeatureBundles.Schedule, "schedule"),
+        (HtmlChartFeatureBundles.ScheduleEdit, "schedule-edit")
     };
 
     internal static string FeatureScript(string name) => ReadResource("ChartForgeX.Interactivity.Html.Assets.interactive.feature." + name + ".js");
 
     /// <summary>Selects the feature bundles a page needs. The core tooltip reader has no feature hooks.</summary>
     internal static HtmlChartFeatureBundles FeatureBundlesFor(HtmlChartRuntime runtime, ChartForgeX.Interactivity.ChartInteractionFeatures features,
-        bool adaptive, bool motion, bool contextMenu, bool hierarchy = true, bool schedule = true) {
+        bool adaptive, bool motion, bool contextMenu, bool hierarchy = true, bool schedule = true, bool scheduleEdit = true) {
         if (runtime == HtmlChartRuntime.Standalone && !adaptive && UsesCoreReader(features))
             return HtmlChartFeatureBundles.None;
         var bundles = HtmlChartFeatureBundles.None;
@@ -58,12 +59,13 @@ internal static class HtmlInteractiveAssets {
         if ((features & ChartForgeX.Interactivity.ChartInteractionFeatures.LegendToggles) != 0) bundles |= HtmlChartFeatureBundles.Isolate;
         if (hierarchy) bundles |= HtmlChartFeatureBundles.Hierarchy;
         if (schedule) bundles |= HtmlChartFeatureBundles.Schedule;
+        if (scheduleEdit) bundles |= HtmlChartFeatureBundles.ScheduleEdit;
         return bundles;
     }
 
     internal static HtmlChartFeatureBundles FeatureBundlesFor(HtmlChartInteractionOptions options, ChartForgeX.Core.Chart chart) =>
         FeatureBundlesFor(options.Runtime, options.Interaction.Features, options.ResponsiveLayout == HtmlChartResponsiveLayout.Adaptive,
-            options.Motion.EffectiveDuration > 0, options.HasContextMenu, HasHierarchy(chart), HasLaneGroups(chart));
+            options.Motion.EffectiveDuration > 0, options.HasContextMenu, HasHierarchy(chart), HasLaneGroups(chart), options.ScheduleEditing.Enabled);
 
     /// <summary>Nested lane groups collapse in the browser; single-level group text stays a static header.</summary>
     internal static bool HasLaneGroups(ChartForgeX.Core.Chart chart) => chart.Options.StateTimeline.Groups.Count > 0;

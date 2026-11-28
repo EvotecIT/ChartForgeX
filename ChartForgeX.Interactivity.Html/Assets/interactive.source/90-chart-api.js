@@ -114,6 +114,12 @@
         if (typeof expanded !== 'boolean' || !chartFeature('schedule')?.setExpanded(root, id, expanded)) throw new TypeError('Lane group: ID, boolean.');
         return controller;
       },
+      getScheduleState: () => { requireMounted(); return copyHostValue(chartFeature('schedule-edit')?.state(root) || null); },
+      setScheduleValidator: validator => {
+        requireMounted();
+        if (validator !== null && typeof validator !== 'function' || !chartFeature('schedule-edit')?.setValidator(root, validator)) throw new TypeError('Schedule validator: function or null.');
+        return controller;
+      },
       getHierarchyView: () => { requireMounted(); return copyHostValue(hierarchySnapshot(root)); },
       setHierarchyView: view => {
         requireMounted();

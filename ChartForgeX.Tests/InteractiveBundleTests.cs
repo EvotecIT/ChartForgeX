@@ -31,9 +31,11 @@ public sealed class InteractiveBundleTests {
     // each raw budget and the tooltip reader's gzip budget moved up 1 KiB. Restoring them in adaptive templates and element
     // updates added about 0.2 KiB more, so the report raw budgets moved up another 1 KiB. Keeping host inline values,
     // reading imported sheets and dropping the guide with a delayed tooltip moved the tooltip reader's raw budget up 1 KiB.
+    // Lane group and schedule editing controller methods, with their export hook, added about 0.5 KiB raw to the report runtimes;
+    // the behaviour itself ships in the schedule and schedule-edit bundles. The full raw budget moved up 1 KiB.
     [InlineData(HtmlChartRuntime.Standalone, ChartInteractionFeatures.Tooltips, 105 * 1024, 34 * 1024)]
     [InlineData(HtmlChartRuntime.Standalone, ChartInteractionFeatures.ReportReview, 301 * 1024, 93 * 1024)]
-    [InlineData(HtmlChartRuntime.Full, ChartInteractionFeatures.ReportReview, 369 * 1024, 112 * 1024)]
+    [InlineData(HtmlChartRuntime.Full, ChartInteractionFeatures.ReportReview, 370 * 1024, 112 * 1024)]
     public void EmittedRuntimeFitsRawAndGzipBudgets(HtmlChartRuntime runtime, ChartInteractionFeatures features, int rawBudget, int gzipBudget) {
         var asset = HtmlInteractiveAssetFiles.ChartScriptFor(runtime, features);
         var bytes = Encoding.UTF8.GetBytes(asset.Content);
@@ -63,6 +65,7 @@ public sealed class InteractiveBundleTests {
     [InlineData("isolate", 2 * 1024, 1024)]
     [InlineData("hierarchy", 8 * 1024, 3 * 1024)]
     [InlineData("schedule", 8 * 1024, 3 * 1024)]
+    [InlineData("schedule-edit", 12 * 1024, 5 * 1024)]
     public void FeatureBundlesFitTheirOwnBudgetsAndShipOnlyWhenDeclared(string name, int rawBudget, int gzipBudget) {
         var asset = HtmlInteractiveAssetFiles.ChartFeatureScripts.Single(file => file.FileName.StartsWith("cfx-feature-" + name + ".", StringComparison.Ordinal));
         var bytes = Encoding.UTF8.GetBytes(asset.Content);
@@ -79,11 +82,12 @@ public sealed class InteractiveBundleTests {
         });
         Assert.DoesNotContain("data-cfx-feature=", core);
         var declared = (name == "hierarchy" ? Chart.Create().AddTreemap("Spend", new[] { new ChartHierarchyItem("ops", "Ops", value: 3), new ChartHierarchyItem("dev", "Dev", value: 5) })
-                : name == "schedule" ? LaneGroupTests.SiteServiceHosts() : line)
+                : name == "schedule" ? LaneGroupTests.SiteServiceHosts() : name == "schedule-edit" ? ScheduleEditStateTests.Plan() : line)
             .ToInteractiveHtmlPage(options => {
                 options.Interaction.Enable(ChartInteractionFeatures.Export);
                 options.IncludeContextMenu = name == "data";
                 options.Motion.Enabled = name == "motion";
+                options.ScheduleEditing.Enabled = name == "schedule-edit";
             });
         Assert.Contains("data-cfx-feature=\"" + name + "\"", declared);
         Assert.Contains(asset.Content, declared);

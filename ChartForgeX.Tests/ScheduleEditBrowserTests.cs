@@ -1,0 +1,125 @@
+using System.Text.Json;
+using ChartForgeX.Interactivity.Html;
+using Microsoft.Playwright;
+using Xunit;
+using static ChartForgeX.Tests.InteractiveChartBrowser;
+
+namespace ChartForgeX.Tests;
+
+/// <summary>Pointer and keyboard Gantt lane editing with host validation, and the accepted state rendered back in C#.</summary>
+public sealed class ScheduleEditBrowserTests {
+    private static string Item(string lane, int point) => "[data-cfx-role=\"gantt-lane-item\"][data-cfx-lane-id=\"" + lane + "\"][data-cfx-point=\"" + point + "\"]";
+
+    private static async Task<(float X, float Y, float Width, float Height)> BoxAsync(IPage page, string selector) {
+        var box = await page.Locator(selector + " [data-cfx-role=\"gantt-lane-item-shape\"]").BoundingBoxAsync() ?? throw new InvalidOperationException("No item box.");
+        return (box.X, box.Y, box.Width, box.Height);
+    }
+
+    private static Task<JsonElement> StateAsync(IPage page) => page.EvaluateAsync<JsonElement>("() => editor.getScheduleState()");
+
+    private static double Hours(JsonElement item, string name) => Math.Round(DateTime.FromOADate(item.GetProperty(name).GetDouble()).Subtract(new DateTime(2026, 10, 27)).TotalHours, 2);
+
+    private static JsonElement Lane(JsonElement state, string id) => state.GetProperty("lanes").EnumerateArray().Single(lane => lane.GetProperty("id").GetString() == id);
+
+    [BrowserFact]
+    public async Task HostApprovedPointerAndKeyboardEditsExportAStateThatCSharpRendersBack() {
+        if (!Enabled) return;
+        var html = ScheduleEditStateTests.Plan().ToInteractiveHtmlPage(options => { options.ScheduleEditing.Enabled = true; options.ScheduleEditing.SnapMinutes = 60; });
+        await using var session = await OpenAsync(html, 760, 420);
+        var page = session.Page;
+        await page.EvaluateAsync("() => { window.editor = ChartForgeXCharts.get(document.querySelector('.cfx-interactive-chart')); window.edits = []; window.changes = []; window.rejected = [];"
+            + "document.body.addEventListener('cfxscheduleedit', event => { edits.push(event.detail); if (window.vetoNext) { window.vetoNext = false; event.preventDefault(); } });"
+            + "document.body.addEventListener('cfxschedulechange', event => changes.push(event.detail)); document.body.addEventListener('cfxscheduleeditrejected', event => rejected.push(event.detail)); }");
+        var state = await StateAsync(page);
+        Assert.Equal(new[] { "dc1", "dc2", "dc3" }, state.GetProperty("lanes").EnumerateArray().Select(lane => lane.GetProperty("id").GetString()));
+
+        // Pointer move: drag DC1's patch one hour (snap = 60 minutes) to the right.
+        var patch = await BoxAsync(page, Item("dc1", 0));
+        var hour = patch.Width / 3;
+        await page.Mouse.MoveAsync(patch.X + patch.Width / 2, patch.Y + patch.Height / 2);
+        await page.Mouse.DownAsync();
+        await page.Mouse.MoveAsync(patch.X + patch.Width / 2 + hour, patch.Y + patch.Height / 2, new MouseMoveOptions { Steps = 5 });
+        await page.Mouse.UpAsync();
+        var dc1 = Lane(await StateAsync(page), "dc1").GetProperty("items");
+        Assert.Equal(2, Hours(dc1[0], "start")); Assert.Equal(5, Hours(dc1[0], "end"));
+        Assert.Equal("move", (await page.EvaluateAsync<string>("() => changes.at(-1).operation")));
+
+        // Pointer resize: drag the right edge one hour further.
+        patch = await BoxAsync(page, Item("dc1", 0));
+        await page.Mouse.MoveAsync(patch.X + patch.Width - 2, patch.Y + patch.Height / 2);
+        await page.Mouse.DownAsync();
+        await page.Mouse.MoveAsync(patch.X + patch.Width - 2 + hour, patch.Y + patch.Height / 2, new MouseMoveOptions { Steps = 5 });
+        await page.Mouse.UpAsync();
+        dc1 = Lane(await StateAsync(page), "dc1").GetProperty("items");
+        Assert.Equal(2, Hours(dc1[0], "start")); Assert.Equal(6, Hours(dc1[0], "end"));
+
+        // A host veto through the cancelable event leaves the state as it was; Escape cancels a drag in progress.
+        await page.EvaluateAsync("() => { window.vetoNext = true; }");
+        patch = await BoxAsync(page, Item("dc1", 0));
+        await page.Mouse.MoveAsync(patch.X + patch.Width / 2, patch.Y + patch.Height / 2);
+        await page.Mouse.DownAsync();
+        await page.Mouse.MoveAsync(patch.X + patch.Width / 2 + hour, patch.Y + patch.Height / 2, new MouseMoveOptions { Steps = 5 });
+        await page.Mouse.UpAsync();
+        Assert.Equal(2, Hours(Lane(await StateAsync(page), "dc1").GetProperty("items")[0], "start"));
+        Assert.Equal(1, await page.EvaluateAsync<int>("() => rejected.length"));
+        var before = await BoxAsync(page, Item("dc1", 0));
+        await page.Mouse.MoveAsync(before.X + before.Width / 2, before.Y + before.Height / 2);
+        await page.Mouse.DownAsync();
+        await page.Mouse.MoveAsync(before.X + before.Width / 2 + hour * 2, before.Y + before.Height / 2, new MouseMoveOptions { Steps = 5 });
+        await page.Keyboard.PressAsync("Escape");
+        await page.Mouse.UpAsync();
+        Assert.Equal(before.X, (await BoxAsync(page, Item("dc1", 0))).X, 1);
+        Assert.Equal(2, Hours(Lane(await StateAsync(page), "dc1").GetProperty("items")[0], "start"));
+
+        // Pointer regroup: drag DC1's reboot down onto DC3.
+        var reboot = await BoxAsync(page, Item("dc1", 1));
+        var dc3Row = await page.Locator("[data-cfx-role=\"schedule-row\"][data-cfx-lane-id=\"dc3\"]").BoundingBoxAsync();
+        await page.Mouse.MoveAsync(reboot.X + reboot.Width / 2, reboot.Y + reboot.Height / 2);
+        await page.Mouse.DownAsync();
+        await page.Mouse.MoveAsync(reboot.X + reboot.Width / 2, dc3Row!.Y + dc3Row.Height / 2, new MouseMoveOptions { Steps = 6 });
+        await page.Mouse.UpAsync();
+        var dc3 = Lane(await StateAsync(page), "dc3").GetProperty("items");
+        Assert.Equal("dc1", dc3[0].GetProperty("sourceLane").GetString()); Assert.Equal(1, dc3[0].GetProperty("source").GetInt32());
+        Assert.Equal("regroup", (await page.EvaluateAsync<string>("() => changes.at(-1).operation")));
+
+        // Keyboard: a validator rejects edits past 22:00, Alt+arrows move and resize, Insert adds, Delete removes.
+        await page.EvaluateAsync("() => editor.setScheduleValidator(edit => edit.item.end === null || edit.item.end <= 46322 + 22 / 24 + 1e-6 || 'After the window')");
+        var backup = page.Locator(Item("dc2", 0));
+        await backup.FocusAsync();
+        await page.Keyboard.PressAsync("Alt+ArrowRight");
+        await page.Keyboard.PressAsync("Alt+Shift+ArrowRight");
+        var dc2 = Lane(await StateAsync(page), "dc2").GetProperty("items");
+        Assert.Equal(3, Hours(dc2[0], "start")); Assert.Equal(7, Hours(dc2[0], "end"));
+        await page.Keyboard.PressAsync("Insert");
+        Assert.Equal(2, Lane(await StateAsync(page), "dc2").GetProperty("items").GetArrayLength());
+        Assert.True(await page.EvaluateAsync<bool>("() => document.activeElement.hasAttribute('data-cfx-schedule-item')"));
+        await backup.FocusAsync();
+        for (var step = 0; step < 16; step++) await page.Keyboard.PressAsync("Alt+Shift+ArrowRight");
+        Assert.Equal(22, Hours(Lane(await StateAsync(page), "dc2").GetProperty("items").EnumerateArray().Single(item => item.TryGetProperty("source", out _)), "end"));
+        Assert.Equal("After the window", await page.EvaluateAsync<string>("() => rejected.at(-1).reason"));
+        await page.Keyboard.PressAsync("Delete");
+        dc2 = Lane(await StateAsync(page), "dc2").GetProperty("items");
+        Assert.Equal(1, dc2.GetArrayLength()); Assert.False(dc2[0].TryGetProperty("source", out _));
+        Assert.Equal("delete", await page.EvaluateAsync<string>("() => changes.at(-1).operation"));
+
+        // Pointer add: double-click an empty part of DC3.
+        var row = await page.Locator("[data-cfx-role=\"schedule-row\"][data-cfx-lane-id=\"dc3\"]").BoundingBoxAsync();
+        var plot = await page.Locator(Item("dc1", 0) + " [data-cfx-role=\"gantt-lane-item-shape\"]").BoundingBoxAsync();
+        await page.Mouse.DblClickAsync(plot!.X + 2, row!.Y + row.Height / 2);
+        Assert.Equal(2, Lane(await StateAsync(page), "dc3").GetProperty("items").GetArrayLength());
+
+        // The exported state renders back through C# with the same lanes and items.
+        var json = await page.EvaluateAsync<string>("() => JSON.stringify(editor.getScheduleState())");
+        var chart = HtmlScheduleEditState.Parse(json).ApplyTo(ScheduleEditStateTests.Plan());
+        Assert.Equal(new[] { 1, 1, 2 }, chart.Series.Select(series => series.GanttLaneItems.Count));
+        Assert.Equal("Reboot", chart.Series[2].GanttLaneItems.Single(item => item.Label != null).Label);
+        var rendered = chart.ToInteractiveHtmlFragmentWithoutAssets(options => options.ScheduleEditing.Enabled = true);
+        await page.EvaluateAsync("html => editor.update(html)", rendered);
+        var reloaded = await StateAsync(page);
+        Assert.Equal(new[] { 1, 1, 2 }, reloaded.GetProperty("lanes").EnumerateArray().Select(lane => lane.GetProperty("items").GetArrayLength()));
+        Assert.Equal(4, await page.Locator("[data-cfx-role=\"gantt-lane-item\"]").CountAsync());
+        Assert.Contains("gantt-lane-item", chart.ToSvg(), StringComparison.Ordinal);
+        Assert.True(chart.ToPng().Length > 1000);
+        AssertNoConsoleErrors(session);
+    }
+}

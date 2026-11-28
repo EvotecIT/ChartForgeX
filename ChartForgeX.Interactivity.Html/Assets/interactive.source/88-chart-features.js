@@ -75,6 +75,7 @@
   const bindChartFeatures = root => {
     if (hasFeature(root, 'LegendToggles') && !nativeLegendConnected(root)) bindChartFeature(root, 'isolate');
     if (root.querySelector('.cfx-stage svg [data-cfx-lane-group-level][data-cfx-row-top]')) bindChartFeature(root, 'schedule');
+    if (root.dataset.cfxScheduleEdit) bindChartFeature(root, 'schedule-edit');
   };
   // The entry animation only runs when its bundle is already present: a late bundle never replays a painted chart.
   const enterChart = root => chartFeature('motion')?.enter(root, chartFeatureKernel);

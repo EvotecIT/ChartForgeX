@@ -15,5 +15,7 @@ internal enum HtmlChartFeatureBundles {
     /// <summary>Saved-page Treemap and Sunburst drill views.</summary>
     Hierarchy = 8,
     /// <summary>Collapse and expand nested state timeline and Gantt lane groups.</summary>
-    Schedule = 16
+    Schedule = 16,
+    /// <summary>Opt-in Gantt lane editing.</summary>
+    ScheduleEdit = 32
 }

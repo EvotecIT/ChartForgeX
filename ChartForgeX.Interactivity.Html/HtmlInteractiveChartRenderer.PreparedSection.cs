@@ -64,6 +64,7 @@ public sealed partial class HtmlInteractiveChartRenderer {
             .Attribute("data-cfx-context-items", ContextMenuItemsJson(options))
             .Attribute("data-cfx-motion-duration", options.Motion.EffectiveDuration.ToString(CultureInfo.InvariantCulture))
             .Attribute("data-cfx-progress-editing", options.ProgressEditing.Enabled ? "true" : null)
+            .Attribute("data-cfx-schedule-edit", options.ScheduleEditing.ToJson())
             .Attribute("data-cfx-progress-step-ratio", options.ProgressEditing.Enabled ? options.ProgressEditing.StepRatio.ToString("R", CultureInfo.InvariantCulture) : null)
             .Attribute("data-cfx-selection-mode", options.Interaction.SelectionMode.ToString().ToLowerInvariant())
             .Attribute("data-cfx-brush-axis", options.Interaction.BrushAxis.ToString().ToLowerInvariant())
