@@ -183,6 +183,28 @@ public sealed class ChartOfficeExportBrowserTests {
         Assert.False(result.GetProperty("downloaded").GetBoolean());
     }
 
+    [BrowserFact]
+    public async Task UpdatingAChartCancelsOfficeExportsQueuedForItsPreviousScene() {
+        if (!Enabled) return;
+        var before = SeverityBars(false);
+        var after = SeverityBars(false).Title("Updated findings").ToInteractiveHtmlFragmentWithoutAssets(Options);
+        await using var session = await OpenAsync(before.ToInteractiveHtmlPage(Options), 900, 720);
+        await session.Page.EvaluateAsync(StubAdapter);
+        var result = await session.Page.EvaluateAsync<JsonElement>("""
+            async replacement => {
+                const chart = ChartForgeXCharts.get(document.querySelector('.cfx-interactive-chart'));
+                const previous = chart.exportData('xlsx');
+                chart.update(replacement);
+                const previousDownloaded = await previous;
+                const currentDownloaded = await chart.exportData('xlsx');
+                return { previousDownloaded, currentDownloaded, titles: window.officeCalls.map(call => call.capture.title) };
+            }
+            """, after);
+        Assert.False(result.GetProperty("previousDownloaded").GetBoolean());
+        Assert.True(result.GetProperty("currentDownloaded").GetBoolean());
+        Assert.Equal("Updated findings", Assert.Single(result.GetProperty("titles").EnumerateArray()).GetString());
+    }
+
     private static Task<JsonElement> ExcelCaptureAsync(IPage page) => page.EvaluateAsync<JsonElement>("""
         async () => {
             const chart = ChartForgeXCharts.get(document.querySelector('.cfx-interactive-chart'));

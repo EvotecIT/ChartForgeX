@@ -65,8 +65,11 @@
       if (node) toggleSeriesFocus(root, node, true, true); else setSeriesIsolation(root, null, false);
     }
   });
-  const exportChartData = (root, format, copy, lifetime) => loadChartFeature('data')
-    .then(feature => feature && !lifetime.disposed ? feature.exportData(root, chartFeatureKernel, format, copy === true) : false);
+  const exportChartData = (root, format, copy, lifetime) => {
+    const revision = format === 'xlsx' || format === 'pdf' ? lifetime.sceneRevision : null;
+    return loadChartFeature('data').then(feature => feature && !lifetime.disposed && (revision === null || revision === lifetime.sceneRevision)
+      ? feature.exportData(root, chartFeatureKernel, format, copy === true) : false);
+  };
   // Runs once per binding; a lazily fetched bundle binds when it arrives if the chart is still mounted.
   const bindChartFeature = (root, name) => {
     const lifetime = chartLifetimes.get(root), bind = feature => feature?.bind(root, chartFeatureKernel);
