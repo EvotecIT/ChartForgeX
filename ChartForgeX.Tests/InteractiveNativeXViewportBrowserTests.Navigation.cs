@@ -86,6 +86,7 @@ public sealed partial class InteractiveNativeXViewportBrowserTests {
         var peer = new NativeHost(kind: ChartSeriesKind.RangeArea, navigation: true, reversed: true, width: 560, id: "navigation-peer", group: "range-controls");
         await using var session = await OpenAsync(first.Page(peer), 1000, 1500);
         var page = session.Page; await ConnectAsync(page, first, peer);
+        await page.AddStyleTagAsync(new() { Content = ".cfx-x-navigation { transform: scaleX(.75); transform-origin: left center; }" });
         var overview = page.Locator(".cfx-x-navigation__overview").First;
         var bounds = await overview.BoundingBoxAsync() ?? throw new InvalidOperationException("No navigator bounds.");
         var left = (float)(bounds.X + bounds.Width * .2); var right = (float)(bounds.X + bounds.Width * .8); var y = (float)(bounds.Y + bounds.Height / 2);

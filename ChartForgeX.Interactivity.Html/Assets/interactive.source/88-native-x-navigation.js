@@ -100,28 +100,32 @@
     };
     const overview = panel.querySelector('.cfx-x-navigation__overview');
     if (overview) {
+      const selection = overview.querySelector('.cfx-x-navigation__selection');
       let drag = null;
-      const pointerRatio = event => {
-        const box = overview.getBoundingClientRect();
-        const ratio = clamp((event.clientX - box.left - overview.clientLeft) / overview.clientWidth, 0, 1);
-        return chartXProjection(root)?.reversed ? 1 - ratio : ratio;
+      const overviewPointer = event => {
+        const matrix = svgScreenMatrix(selection);
+        if (!matrix) return null;
+        // The overlay has a 0–100 viewBox, even when a host transforms the report.
+        const { x } = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
+        if (!Number.isFinite(x)) return null;
+        const ratio = clamp(x / 100, 0, 1);
+        return { ratio: chartXProjection(root)?.reversed ? 1 - ratio : ratio, width: Math.hypot(matrix.a, matrix.b) * 100 };
       };
       const cancel = () => { drag = null; delete overview.dataset.cfxXGrip; syncXNavigation(root); };
       // On a saved page the window's edges resize it and its interior moves it; elsewhere a drag selects a new window.
       // A connected host keeps whole-overview selection.
-      const grip = event => {
-        const committed = ratios();
+      const grip = ({ ratio, width }, committed) => {
         if (!committed || nativePreparationBinding(root, 'viewport')) return 'select';
-        const ratio = pointerRatio(event), [first, last] = committed, span = last - first;
-        const inside = first < ratio && ratio < last, slack = 8 / Math.max(1, overview.getBoundingClientRect().width);
+        const [first, last] = committed, span = last - first;
+        const inside = first < ratio && ratio < last, slack = 8 / Math.max(1, width);
         // Keep both grips and a move target reachable when the window is only a few pixels wide.
         const reach = inside ? Math.min(slack, span / 3) : slack;
         if (Math.min(Math.abs(ratio - first), Math.abs(ratio - last)) <= reach)
           return ratio <= first + span / 2 ? 'start' : 'end';
         return inside && span < 1 ? 'move' : 'select';
       };
-      const dragged = event => {
-        const ratio = pointerRatio(event), [first, last] = drag.committed || [0, 1];
+      const dragged = ratio => {
+        const [first, last] = drag.committed || [0, 1];
         if (drag.mode === 'start') return [Math.min(ratio, last - Number.EPSILON), last];
         if (drag.mode === 'end') return [first, Math.max(ratio, first + Number.EPSILON)];
         if (drag.mode === 'move') { const start = clamp(first + ratio - drag.first, 0, 1 - (last - first)); return [start, start + last - first]; }
@@ -129,19 +133,25 @@
       };
       listenChart(root, overview, 'pointerdown', event => {
         if (event.button !== 0 || !connectedXViewport(root)) return;
+        const pointer = overviewPointer(event), committed = ratios();
+        if (!pointer) return;
         event.preventDefault();
-        drag = { id: event.pointerId, first: pointerRatio(event), clientX: event.clientX, mode: grip(event), committed: ratios() };
+        drag = { id: event.pointerId, first: pointer.ratio, x: event.clientX, y: event.clientY, mode: grip(pointer, committed), committed };
         overview.setPointerCapture(event.pointerId);
       });
       listenChart(root, overview, 'pointermove', event => {
-        if (!drag) { if (connectedXViewport(root)) overview.dataset.cfxXGrip = grip(event); return; }
-        if (drag.id !== event.pointerId) return;
-        const draft = dragged(event) || drag.committed;
+        if (drag ? drag.id !== event.pointerId : !connectedXViewport(root)) return;
+        const pointer = overviewPointer(event);
+        if (!pointer) return;
+        if (!drag) { overview.dataset.cfxXGrip = grip(pointer, ratios()); return; }
+        const draft = dragged(pointer.ratio) || drag.committed;
         if (draft) paintXNavigationRange(root, draft[0], draft[1]);
       });
       listenChart(root, overview, 'pointerup', event => {
         if (!drag || drag.id !== event.pointerId) return;
-        const draft = Math.abs(event.clientX - drag.clientX) >= 4 ? dragged(event) : null;
+        const pointer = overviewPointer(event);
+        const moved = Math.hypot(event.clientX - drag.x, event.clientY - drag.y) >= 4;
+        const draft = pointer && moved && pointer.ratio !== drag.first ? dragged(pointer.ratio) : null;
         drag = null;
         if (overview.hasPointerCapture(event.pointerId)) overview.releasePointerCapture(event.pointerId);
         if (draft && draft[0] < draft[1]) commit(draft[0], draft[1]);
