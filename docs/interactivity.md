@@ -410,6 +410,52 @@ to enable offline downloads. The chart context menu adds **Download Excel
 <script src="officeimo-chartforgex-adapter.min.js"></script>
 ```
 
+`ChartForgeX.Interactivity.Html` ships both files from one OfficeIMO build as
+`HtmlOfficeImoAssets`. No page loads them unless the host adds them.
+`HtmlOfficeImoAssets.Files()` returns them in load order. Each `HtmlAssetFile`
+has a content-hashed `FileName`, the `Content` text, `GetBytes()` for serving
+and a `sha384` `Integrity` value. Keep `HtmlOfficeImoAssets.License`, OfficeIMO's
+MIT notice, beside the published files. The NuGet package also carries it as
+`licenses/OfficeIMO/LICENSE`.
+
+The example writes a report for opening directly from disk. For reports served
+over HTTP(S), set `IncludeIntegrity = true` to add integrity checks to the ChartForgeX
+and OfficeIMO references. Browsers block integrity-checked assets on `file://` pages.
+
+```csharp
+var assets = new HtmlAssetReferences("assets/") { IncludeIntegrity = false };
+var office = string.Concat(HtmlOfficeImoAssets.Files().Select(file => {
+    var integrity = assets.IncludeIntegrity
+        ? $" integrity=\"{file.Integrity}\" crossorigin=\"anonymous\""
+        : "";
+    return $"<script src=\"{assets.BasePath}{file.FileName}\"{integrity}></script>";
+}));
+var html = chart.ToInteractiveHtmlPage(options => {
+    options.IncludeContextMenu = true;
+    options.Interaction.Features |= ChartInteractionFeatures.Export;
+}).Replace("</body>", office + "</body>");
+var page = HtmlExternalAssets.Split(html, assets);
+File.WriteAllText("report.html", page.Html);
+HtmlInteractiveAssetFiles.WriteTo("assets", page.Files.Concat(HtmlOfficeImoAssets.Files()));
+File.WriteAllText("assets/OfficeIMO-LICENSE.txt", HtmlOfficeImoAssets.License);
+```
+
+Serve the hosted report and assets from the same origin with the files-only policy from
+[embedding](embedding.md#scripts-and-styles-from-files-only), with nothing added
+for the downloads:
+
+```text
+Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; worker-src 'self'; img-src 'self' data: blob:; font-src 'self' data:
+```
+
+The OfficeIMO files evaluate no strings as code and write no inline styles; the
+document is generated in memory and saved through a `blob:` link. A host that
+allows scripts by hash instead of by origin adds each file's `Integrity` value
+to `script-src` (as `'sha384-…'`) and keeps the matching `integrity` attribute.
+Load the supplied core first so the adapter can find the compatible modules it needs.
+The vendored files, their source commit and the refresh script are described in
+`ChartForgeX.Interactivity.Html/ThirdParty/OfficeIMO/README.md`.
+
 The menu looks for `OfficeIMO.exportChartForgeX` when it opens, so the scripts
 can load before or after the chart. Excel exports typed dates, numeric
 coordinates and category labels alongside the series values and display

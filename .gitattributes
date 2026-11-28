@@ -1,4 +1,6 @@
 WebsiteArtifacts/apidocs/dotnet/*.xml text eol=lf
 ChartForgeX.Interactivity.Html/Assets/*.js text eol=lf
 ChartForgeX.Interactivity.Html/Assets/*.css text eol=lf
+# Vendored byte for byte; their recorded hashes must hold on every checkout.
+ChartForgeX.Interactivity.Html/ThirdParty/OfficeIMO/* -text
 tests/mermaid-conformance/external-plugins/**/*.mmd text eol=lf
