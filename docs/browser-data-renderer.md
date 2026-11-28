@@ -67,7 +67,7 @@ The renderer measures its host and redraws through `ResizeObserver`. Category ba
 
 ## Live windows
 
-`append({ categories, values }, { maximum, span })` adds periods to the accepted chart, with one value per new category for each series named in `values` (other series get `null`). `maximum` keeps at most that many periods. `span` drops periods whose instant is more than `span` milliseconds older than the newest one. Using `span` requires strictly increasing instants across the existing window and the new periods. With both limits, the stricter one wins. The oldest periods leave first, so the window and its DOM stay bounded.
+`append({ categories, values }, { maximum, span })` adds periods to the accepted chart, with one value per new category for each series named in `values` (other series get `null`). `maximum` keeps at most that many periods. `span` drops periods whose instant is more than `span` milliseconds older than the newest one. Using `span` requires unique category IDs and strictly increasing instants across the existing window and the new periods. It validates incoming categories and readings before trimming. With both limits, the stricter one wins. The oldest periods leave first, so the window and its DOM stay bounded.
 
 ```javascript
 const chart = ChartForgeXRenderer.create(host, latency, { onSelect: showDetails });

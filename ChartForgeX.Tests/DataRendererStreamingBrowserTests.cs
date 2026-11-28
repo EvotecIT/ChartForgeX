@@ -124,11 +124,22 @@ public sealed class DataRendererStreamingBrowserTests {
                 try { chart.append({ categories: [oldest, newest], values: { a: [1, 2] } }, { span: 10000, maximum: 1 }); return false; }
                 catch (error) { return error instanceof TypeError && document.querySelector('#chart svg') === original; }
               });
-              return [ids.length, ids[0], ids.at(-1), rejected, rejectedDiscarded].join('|');
+              const incoming = [...tick(26).categories, ...tick(27).categories];
+              const rejectedSamples = [
+                { categories: incoming, values: { a: [NaN, 2] } },
+                { categories: [{ ...incoming[0], label: '' }, incoming[1]], values: { a: [1, 2] } },
+                { categories: [{ ...incoming[0], id: 't25' }, incoming[1]], values: { a: [1, 2] } }
+              ].every(change => {
+                try { chart.append(change, { span: 1 }); return false; }
+                catch (error) { return error instanceof TypeError && document.querySelector('#chart svg') === original; }
+              });
+              chart.append({ categories: incoming, values: { a: [1, 2] } }, { span: 1 });
+              const retained = [...document.querySelectorAll("[data-cfx-series='a']")].map(node => node.dataset.cfxCategory);
+              return [ids.length, ids[0], ids.at(-1), rejected, rejectedDiscarded, rejectedSamples, retained.join()].join('|');
             }
             """);
         // Periods t15..t19 lie within 10 s of t25; earlier ones are dropped.
-        Assert.Equal("6|t15|t25|true|true", result);
+        Assert.Equal("6|t15|t25|true|true|true|t27", result);
         var untimed = await page.EvaluateAsync<bool>("""
             () => {
               const host = document.createElement('div'); document.body.appendChild(host);

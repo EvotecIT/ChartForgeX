@@ -17,19 +17,33 @@
     if (!Number.isFinite(instant)) throw new TypeError("ChartForgeX: invalid category instant.");
     return instant;
   }
+  function captureCategory(category, ids) {
+    const id = text(category?.id, "category id"), label = text(category?.label, "category label");
+    if (ids.has(id)) throw new TypeError("ChartForgeX: category ids must be unique.");
+    ids.add(id);
+    const source = category.instant ?? null;
+    return Object.freeze({ id, label, instant: source === null ? null : categoryInstant(source), source });
+  }
+  function validateValues(values, count) {
+    if (!Array.isArray(values) || values.length !== count ||
+        Array.from(values).some(value => value !== null && (typeof value !== "number" || !Number.isFinite(value))))
+      throw new TypeError("ChartForgeX: each series requires one finite number or null per category.");
+  }
+  function validateValueKind(type, values, stateCount) {
+    if (type === "donut" && values.some(value => value < 0))
+      throw new TypeError("ChartForgeX: donut charts accept one series of nonnegative values, one per slice.");
+    if (type === "gauge" && values.includes(null))
+      throw new TypeError("ChartForgeX: gauges accept one category, a value series and an optional target series.");
+    if (type === "state-timeline" && values.some(value => value !== null && (!Number.isInteger(value) || value < 0 || value >= stateCount)))
+      throw new TypeError("ChartForgeX: state timeline values are state indexes or null.");
+  }
   function capture(input) {
     if (!input || !kinds.has(input.type) || !Array.isArray(input.categories) || !Array.isArray(input.series))
       throw new TypeError("ChartForgeX: a supported type, categories and numeric series are required.");
     if (input.categories.length > 10000 || !input.series.length || input.series.length > 32)
       throw new RangeError("ChartForgeX: at most 10000 categories and 1 to 32 series are supported.");
     const categoryIds = new Set(), seriesIds = new Set();
-    const categories = Array.from(input.categories, category => {
-      const id = text(category?.id, "category id"), label = text(category?.label, "category label");
-      if (categoryIds.has(id)) throw new TypeError("ChartForgeX: category ids must be unique.");
-      categoryIds.add(id);
-      const instant = category.instant == null ? null : categoryInstant(category.instant);
-      return Object.freeze({ id, label, instant, source: instant === null ? null : category.instant });
-    });
+    const categories = Array.from(input.categories, category => captureCategory(category, categoryIds));
     const temporal = categories.some(category => category.instant !== null);
     if (temporal && categories.some((category, index) => category.instant === null ||
         index > 0 && category.instant <= categories[index - 1].instant))
@@ -38,22 +52,23 @@
       const id = text(item?.id, "series id"), name = text(item?.name, "series name");
       if (seriesIds.has(id)) throw new TypeError("ChartForgeX: series ids must be unique.");
       seriesIds.add(id);
-      if (!Array.isArray(item.values) || item.values.length !== categories.length ||
-          Array.from(item.values).some(value => value !== null && (typeof value !== "number" || !Number.isFinite(value))))
-        throw new TypeError("ChartForgeX: each series requires one finite number or null per category.");
+      validateValues(item.values, categories.length);
       return Object.freeze({ id, name, values: Object.freeze(item.values.slice()) });
     });
     if (input.type === "bullet" && series.length > 2)
       throw new TypeError("ChartForgeX: bullet charts accept a measure series and an optional target series.");
     const captured = { type: input.type, label: text(input.label, "chart label"), temporal,
       categories: Object.freeze(categories), series: Object.freeze(series) };
-    if (input.type === "donut" && (series.length !== 1 || series[0].values.some(value => value !== null && value < 0)))
-      throw new TypeError("ChartForgeX: donut charts accept one series of nonnegative values, one per slice.");
-    if (input.type === "donut" && !Number.isFinite(series[0].values.reduce((sum, value) => sum + (value || 0), 0)))
-      throw new RangeError("ChartForgeX: the donut total exceeds the supported finite range.");
+    if (input.type === "donut") {
+      if (series.length !== 1) throw new TypeError("ChartForgeX: donut charts accept one series of nonnegative values, one per slice.");
+      validateValueKind(input.type, series[0].values);
+      if (!Number.isFinite(series[0].values.reduce((sum, value) => sum + (value || 0), 0)))
+        throw new RangeError("ChartForgeX: the donut total exceeds the supported finite range.");
+    }
     if (input.type === "gauge") {
-      if (categories.length !== 1 || series.length > 2 || series.some(item => item.values[0] === null))
+      if (categories.length !== 1 || series.length > 2)
         throw new TypeError("ChartForgeX: gauges accept one category, a value series and an optional target series.");
+      for (const item of series) validateValueKind(input.type, item.values);
       const minimum = input.minimum ?? 0, maximum = input.maximum ?? Math.max(1, ...series.map(item => item.values[0]));
       if (typeof minimum !== "number" || typeof maximum !== "number" || !Number.isFinite(minimum) || !Number.isFinite(maximum) || maximum <= minimum
           || !Number.isFinite(maximum - minimum))
@@ -73,8 +88,7 @@
           throw new TypeError("ChartForgeX: state colours must be hexadecimal.");
         return Object.freeze({ id, label, color: state.color ?? null });
       }));
-      if (series.some(item => item.values.some(value => value !== null && (!Number.isInteger(value) || value < 0 || value >= captured.states.length))))
-        throw new TypeError("ChartForgeX: state timeline values are state indexes or null.");
+      for (const item of series) validateValueKind(input.type, item.values, captured.states.length);
     }
     return Object.freeze(captured);
   }
@@ -464,7 +478,11 @@
         next.categories.push(...change.categories);
         for (const series of next.series) {
           const values = Object.prototype.hasOwnProperty.call(change.values, series.id) ? change.values[series.id] : Array(added).fill(null);
-          if (!Array.isArray(values) || values.length !== added) throw new TypeError("ChartForgeX: append requires one value per new category.");
+          if (span !== undefined) {
+            validateValues(values, added);
+            validateValueKind(current.type, values, current.states?.length);
+          } else if (!Array.isArray(values) || values.length !== added)
+            throw new TypeError("ChartForgeX: append requires one value per new category.");
           series.values.push(...values);
         }
         let drop = maximum === undefined ? 0 : Math.max(0, next.categories.length - maximum);
@@ -472,8 +490,10 @@
           const existing = current.categories.length;
           if (existing && !current.temporal) throw new TypeError("ChartForgeX: span requires temporal categories.");
           let newest = current.categories[existing - 1]?.instant ?? -Infinity;
+          const categoryIds = new Set(current.categories.map(category => category.id));
           const appended = Array.from(change.categories, category => {
-            const instant = categoryInstant(category?.instant);
+            const { instant } = captureCategory(category, categoryIds);
+            if (instant === null) throw new TypeError("ChartForgeX: span requires temporal categories.");
             if (instant <= newest) throw new TypeError("ChartForgeX: temporal categories require strictly increasing instants.");
             newest = instant;
             return instant;
