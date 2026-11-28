@@ -31,6 +31,10 @@ public sealed class HtmlAssetFile {
     /// <summary>Gets the Subresource Integrity value (<c>sha384-…</c>) of the UTF-8 content.</summary>
     public string Integrity { get; }
 
+    /// <summary>Returns the bytes a host writes or serves for this file: the UTF-8 content without a byte order mark.</summary>
+    /// <returns>A new array on each call.</returns>
+    public byte[] GetBytes() => Encode(Content);
+
     internal static byte[] Encode(string content) => Utf8NoBom.GetBytes(content);
 
     private static string Hex(byte[] bytes, int count) {
