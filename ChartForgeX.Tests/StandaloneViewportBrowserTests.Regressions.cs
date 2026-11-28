@@ -39,10 +39,13 @@ public sealed partial class StandaloneViewportBrowserTests {
         await page.EvaluateAsync("""
             () => {
                 [window.controller, window.peer] = [...document.querySelectorAll('.cfx-interactive-chart')].map(root => ChartForgeXCharts.get(root));
-                controller.setViewport({x:{minimum:2,maximum:10},y:{minimum:20,maximum:80}});
+                controller.setViewport({x:{minimum:0,maximum:12,maximumInclusive:false}});
+                window.exclusiveFull = controller.getViewport().x.maximumInclusive === false;
+                controller.setViewport({x:{minimum:2,maximum:10,maximumInclusive:false},y:{minimum:20,maximum:80}});
             }
             """);
         Assert.Equal(2, await page.EvaluateAsync<double>("()=>peer.getXWindow().minimum"));
+        Assert.True(await page.EvaluateAsync<bool>("()=>exclusiveFull && peer.getXWindow().maximumInclusive===false"));
         Assert.Equal(20, await page.EvaluateAsync<double>("()=>peer.getYWindow().minimum"));
         Assert.True(await page.EvaluateAsync<bool>("""
             visibleCategories=>{
@@ -61,6 +64,7 @@ public sealed partial class StandaloneViewportBrowserTests {
         await page.Locator(Root).First.Locator("[data-cfx-reset]").ClickAsync();
         Assert.Equal(0, await page.EvaluateAsync<double>("()=>peer.getXWindow().minimum"));
         Assert.Equal(12, await page.EvaluateAsync<double>("()=>peer.getXWindow().maximum"));
+        Assert.True(await page.EvaluateAsync<bool>("()=>peer.getXWindow().maximumInclusive!==false"));
         Assert.Equal(0, await page.EvaluateAsync<double>("()=>peer.getYWindow().minimum"));
         Assert.Equal(100, await page.EvaluateAsync<double>("()=>peer.getYWindow().maximum"));
         Assert.True(await page.Locator(Root).Nth(1).Locator("[data-cfx-reset]").IsHiddenAsync());
@@ -68,6 +72,7 @@ public sealed partial class StandaloneViewportBrowserTests {
         Assert.Equal(2, await page.EvaluateAsync<double>("()=>controller.getXWindow().minimum"));
         Assert.Equal(20, await page.EvaluateAsync<double>("()=>controller.getYWindow().minimum"));
         Assert.Equal(2, await page.EvaluateAsync<double>("()=>peer.getXWindow().minimum"));
+        Assert.True(await page.EvaluateAsync<bool>("()=>controller.getViewport().x.maximumInclusive===false&&peer.getXWindow().maximumInclusive===false"));
         Assert.Equal(20, await page.EvaluateAsync<double>("()=>peer.getYWindow().minimum"));
         AssertNoConsoleErrors(session);
     }

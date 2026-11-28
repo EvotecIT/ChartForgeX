@@ -96,6 +96,11 @@ public sealed partial class InteractiveNativeXViewportBrowserTests {
         await page.Mouse.MoveAsync(bounds.X - 8, y);
         await page.Mouse.UpAsync();
         Assert.Equal("true", await page.Locator("[data-cfx-x-full]").First.GetAttributeAsync("aria-pressed"));
+        await page.Mouse.MoveAsync(left, y);
+        await page.Mouse.DownAsync();
+        await page.Mouse.MoveAsync(left + 1, y + 18);
+        await page.Mouse.UpAsync();
+        Assert.Equal("true", await page.Locator("[data-cfx-x-full]").First.GetAttributeAsync("aria-pressed"));
         await page.Mouse.MoveAsync(left, y); await page.Mouse.DownAsync(); await page.Mouse.MoveAsync(right, y, new MouseMoveOptions { Steps = 5 });
         Assert.Empty(await page.EvaluateAsync<JsonElement[]>("()=>nativeRequests"));
         await page.Mouse.UpAsync(); await WaitForChangesAsync(page, 2);

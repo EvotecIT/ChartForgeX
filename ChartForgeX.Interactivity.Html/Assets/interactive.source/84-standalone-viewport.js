@@ -108,7 +108,7 @@
     const source = { ...scene, ...captured, fullMinimum: full.minimum, fullMaximum: full.maximum,
       transformedFullMinimum: full.transformedMinimum, transformedFullMaximum: full.transformedMaximum };
     const window = logical && view.motionTarget ? view.motionTarget[name] : view.windows[name];
-    return window ? { ...source, ...window, transformedMinimum: transformedAxisBound(source, window.minimum, false),
+    return window ? { ...source, ...window, maximumInclusive: window.maximumInclusive !== false, transformedMinimum: transformedAxisBound(source, window.minimum, false),
       transformedMaximum: transformedAxisBound(source, window.maximum, true, window.maximumInclusive !== false) } : source;
   };
   const standaloneCoordinate = (axis, value, plot, vertical) => vertical
@@ -407,9 +407,13 @@
     const previous = beginStandaloneChange(view);
     for (const name of names) {
       const axis = standaloneAxis(root, name), requested = windows[name];
-      view.windows[name] = { minimum: Math.max(axis.fullMinimum ?? axis.minimum, requested.minimum), maximum: Math.min(axis.fullMaximum ?? axis.maximum, requested.maximum) };
+      const window = { minimum: Math.max(axis.fullMinimum ?? axis.minimum, requested.minimum),
+        maximum: Math.min(axis.fullMaximum ?? axis.maximum, requested.maximum),
+        ...(requested.maximumInclusive === false ? { maximumInclusive: false } : {}) };
       const source = standaloneSourceAxis(view, name);
-      if (view.windows[name].minimum === source.minimum && view.windows[name].maximum === source.maximum) delete view.windows[name];
+      if (window.minimum === source.minimum && window.maximum === source.maximum
+        && (window.maximumInclusive !== false) === (source.maximumInclusive !== false)) delete view.windows[name];
+      else view.windows[name] = window;
     }
     presentStandaloneViewport(root, view, previous, animate); accepted?.();
     if (emit) emitHostEvent(root, 'cfxviewport', { viewport: nativeViewportWindows(root), standalone: true });

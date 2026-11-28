@@ -108,8 +108,8 @@
         // The overlay has a 0–100 viewBox, even when a host transforms the report.
         const { x } = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
         if (!Number.isFinite(x)) return null;
-        const ratio = clamp(x / 100, 0, 1);
-        return { ratio: chartXProjection(root)?.reversed ? 1 - ratio : ratio, width: Math.hypot(matrix.a, matrix.b) * 100 };
+        const ratio = clamp(x / 100, 0, 1), scale = Math.hypot(matrix.a, matrix.b);
+        return { ratio: chartXProjection(root)?.reversed ? 1 - ratio : ratio, screenX: x * scale, width: 100 * scale };
       };
       const cancel = () => { drag = null; delete overview.dataset.cfxXGrip; syncXNavigation(root); };
       // On a saved page the window's edges resize it and its interior moves it; elsewhere a drag selects a new window.
@@ -136,7 +136,7 @@
         const pointer = overviewPointer(event), committed = ratios();
         if (!pointer) return;
         event.preventDefault();
-        drag = { id: event.pointerId, first: pointer.ratio, x: event.clientX, y: event.clientY, mode: grip(pointer, committed), committed };
+        drag = { id: event.pointerId, first: pointer.ratio, screenX: pointer.screenX, mode: grip(pointer, committed), committed };
         overview.setPointerCapture(event.pointerId);
       });
       listenChart(root, overview, 'pointermove', event => {
@@ -150,8 +150,9 @@
       listenChart(root, overview, 'pointerup', event => {
         if (!drag || drag.id !== event.pointerId) return;
         const pointer = overviewPointer(event);
-        const moved = Math.hypot(event.clientX - drag.x, event.clientY - drag.y) >= 4;
-        const draft = pointer && moved && pointer.ratio !== drag.first ? dragged(pointer.ratio) : null;
+        // Allow for roundoff from the inverse matrix at the four-screen-pixel threshold.
+        const moved = pointer && Math.abs(pointer.screenX - drag.screenX) >= 4 - 1e-6;
+        const draft = moved && pointer.ratio !== drag.first ? dragged(pointer.ratio) : null;
         drag = null;
         if (overview.hasPointerCapture(event.pointerId)) overview.releasePointerCapture(event.pointerId);
         if (draft && draft[0] < draft[1]) commit(draft[0], draft[1]);

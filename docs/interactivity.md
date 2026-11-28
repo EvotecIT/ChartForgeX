@@ -70,8 +70,8 @@ bundle needs it. They exclude the drawing, font payloads and stylesheet:
 | Bundle | Raw budget | Gzip budget |
 | --- | ---: | ---: |
 | Core reader (tooltips, keyboard, crosshair) | 105 KiB | 34 KiB |
-| Standalone reader | 305 KiB | 94 KiB |
-| Full controller/native host | 373 KiB | 114 KiB |
+| Standalone reader | 306 KiB | 95 KiB |
+| Full controller/native host | 375 KiB | 114 KiB |
 
 Optional behaviour ships in separate feature bundles, so the runtimes above do
 not grow with it. A page carries only the bundles its options need, and the core

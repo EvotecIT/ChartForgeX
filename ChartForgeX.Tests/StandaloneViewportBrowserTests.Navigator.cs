@@ -1,7 +1,6 @@
 using System.Text.Json;
 using System.Xml.Linq;
 using ChartForgeX.Core;
-using ChartForgeX.Html;
 using ChartForgeX.Interactivity;
 using ChartForgeX.Interactivity.Html;
 using Microsoft.Playwright;
@@ -51,13 +50,11 @@ public sealed partial class StandaloneViewportBrowserTests {
                 ? HtmlInteractiveAssetFiles.Charts(options.Runtime, options.Interaction.Features)
                 : HtmlInteractiveAssetFiles.Charts(options);
         });
-        var extracted = HtmlStrictStyles.Extract(html);
-        var pageStyle = new HtmlAssetFile("page", "css", extracted.StyleSheet);
-        assets = assets.Append(pageStyle).ToArray();
-        html = extracted.Markup.Replace("<head>", $"""
+        var split = HtmlExternalAssets.Split(html, new HtmlAssetReferences(assetOrigin));
+        assets = assets.Concat(split.Files).ToArray();
+        html = split.Html.Replace("<head>", $"""
             <head>
             <meta http-equiv="Content-Security-Policy" content="script-src {assetOrigin}; style-src {assetOrigin}; img-src data:">
-            <link rel="stylesheet" href="{assetOrigin}{pageStyle.FileName}">
             """, StringComparison.Ordinal);
         await using var session = await OpenAsync(html, 980, 900, configurePageAsync: page =>
             page.RouteAsync(assetOrigin + "**", route => {
