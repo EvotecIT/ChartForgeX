@@ -138,10 +138,13 @@ internal static partial class VisualCartesianCompiler {
             state.Range.SetXBounds(range.MinX, range.MaxX);
             state.Map = new ChartMapper(plot, state.Range, chart.Options.XAxis, state.Axis);
         }
+        bool HasHorizontalAnnotation(ChartAxisSide side) => chart.Annotations.Any(annotation => annotation.ValueAxis == side
+            && ChartCartesianOrientation.AnnotationKind(annotation, horizontal) is ChartAnnotationKind.HorizontalLine or ChartAnnotationKind.HorizontalBand);
         var hasPrimaryDomain = chart.Series.Any(series => series.ValueAxis == ChartAxisSide.Primary && series.HasSourceData)
-            || chart.Annotations.Any(annotation => ChartCartesianOrientation.AnnotationKind(annotation, horizontal) is ChartAnnotationKind.HorizontalLine or ChartAnnotationKind.HorizontalBand)
+            || HasHorizontalAnnotation(ChartAxisSide.Primary)
             || chart.PlotRegions.Any(region => region.YAxis == ChartAxisSide.Primary && (region.YMinimum.HasValue || region.YMaximum.HasValue));
         var hasSecondaryDomain = chart.Series.Any(series => series.ValueAxis == ChartAxisSide.Secondary && series.HasSourceData)
+            || HasHorizontalAnnotation(ChartAxisSide.Secondary)
             || chart.PlotRegions.Any(region => region.YAxis == ChartAxisSide.Secondary && (region.YMinimum.HasValue || region.YMaximum.HasValue));
         var secondaryOnly = hasSecondaryDomain && !hasPrimaryDomain;
         // A screen coordinate has no single value-domain meaning when both Y axes contain observations.
@@ -152,6 +155,12 @@ internal static partial class VisualCartesianCompiler {
         var secondaryMap = secondaryRange == null ? null : horizontal
             ? ChartMapper.ForHorizontalBars(plot, secondaryRange, chart.Options.SecondaryXAxis, chart)
             : new ChartMapper(plot, secondaryRange, chart.Options.XAxis, chart.Options.SecondaryYAxis);
+        var secondaryAnnotationWindow = sourceViewport?.SecondaryY;
+        if (secondaryAnnotationWindow == null && secondaryRange != null && !horizontal
+            && sourceViewport?.X != null && sourceViewport.ValueDomain == ChartValueDomain.VisibleCategories
+            && chart.Annotations.Any(annotation => annotation.ValueAxis == ChartAxisSide.Secondary))
+            secondaryAnnotationWindow = new ChartAxisWindow(secondaryRange.MinY, secondaryRange.MaxY,
+                ChartScaleTransform.MaximumInclusive(chart.Options.SecondaryYAxis, secondaryRange.MaxY));
         if (sourceViewport != null) ValidateFiniteViewportProjection(chart, map, secondaryMap);
         var plotRegions = ResolvePlotRegions(chart, range, secondaryRange, map, secondaryMap);
         DrawPlotRegionFills(context, builder, plotRegions, colors);
@@ -179,7 +188,8 @@ internal static partial class VisualCartesianCompiler {
         {
             if (ReferenceEquals(seriesBuilder, builder)) {
                 DrawAnnotations(chart, context, builder, plot, map, colors, true, obstacles, constrainXToPlot: xViewport != null,
-                    xViewport: xViewport, yViewport: yViewport, secondaryYViewport: sourceViewport?.SecondaryY, labelBounds: annotationBounds, clipGeometry: clipMarks, secondaryMap: secondaryMap);
+                    xViewport: xViewport, yViewport: yViewport, secondaryYViewport: sourceViewport?.SecondaryY, secondaryThresholdWindow: secondaryAnnotationWindow,
+                    labelBounds: annotationBounds, clipGeometry: clipMarks, secondaryMap: secondaryMap);
             }
             var valueFirst = seriesBuilder.ValueBoundary();
             foreach (var index in ChartSeriesColours.DrawingOrder(chart)) {
@@ -205,11 +215,13 @@ internal static partial class VisualCartesianCompiler {
                     map, secondaryMap, coordinates, stacks, axisLabels, valueFirst, valueLast, sourceViewport);
             if (!ReferenceEquals(seriesBuilder, builder)) {
                 DrawAnnotations(chart, context, builder, plot, map, colors, true, obstacles, constrainXToPlot: xViewport != null,
-                    xViewport: xViewport, yViewport: yViewport, secondaryYViewport: sourceViewport?.SecondaryY, labelBounds: annotationBounds, clipGeometry: clipMarks, secondaryMap: secondaryMap);
+                    xViewport: xViewport, yViewport: yViewport, secondaryYViewport: sourceViewport?.SecondaryY, secondaryThresholdWindow: secondaryAnnotationWindow,
+                    labelBounds: annotationBounds, clipGeometry: clipMarks, secondaryMap: secondaryMap);
                 builder.Append(seriesBuilder);
             }
             DrawAnnotations(chart, context, builder, plot, map, colors, false, obstacles, constrainXToPlot: xViewport != null,
-                xViewport: xViewport, yViewport: yViewport, secondaryYViewport: sourceViewport?.SecondaryY, labelBounds: annotationBounds, clipGeometry: clipMarks, secondaryMap: secondaryMap);
+                xViewport: xViewport, yViewport: yViewport, secondaryYViewport: sourceViewport?.SecondaryY, secondaryThresholdWindow: secondaryAnnotationWindow,
+                labelBounds: annotationBounds, clipGeometry: clipMarks, secondaryMap: secondaryMap);
         }
         if (chart.Options.Bars.ShowTotals && stacks.HasBarStacks) {
             if (horizontal) AddHorizontalTotals(chart, horizontalTotals, context, builder, plot, map, secondaryMap, stacks, labels);

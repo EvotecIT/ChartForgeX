@@ -199,6 +199,7 @@ internal sealed partial class ChartRange {
 
         foreach (var annotation in chart.Annotations) {
             if (annotation.HasSourceGeometry) continue; // Drawings follow the data domain instead of changing it.
+            if (annotation.ValueAxis == ChartAxisSide.Secondary) continue; // Secondary thresholds widen their own axis below.
             range.Include(annotation, ChartCartesianOrientation.AnnotationKind(annotation, hasHorizontalSeries));
         }
         // An opted-in category catalog describes the automatic domain even where a leaf has
@@ -249,7 +250,7 @@ internal sealed partial class ChartRange {
     internal static ChartRange FromSecondaryValueAxis(Chart chart, ChartRange primaryRange, ChartStackLayout stacks, bool applyOptionBounds = true) {
         if (ChartCartesianOrientation.IsHorizontal(chart)) return FromSecondaryHorizontalAxis(chart, primaryRange, stacks, applyOptionBounds);
         return FromVerticalValueAxis(chart, primaryRange, stacks, applyOptionBounds, chart.Options.SecondaryYAxis,
-            series => series.ValueAxis == ChartAxisSide.Secondary);
+            series => series.ValueAxis == ChartAxisSide.Secondary, secondaryAnnotations: true);
     }
 
     /// <summary>Resolves the value domain of one additional axis from the series bound to it; X follows the primary range.</summary>
@@ -257,7 +258,7 @@ internal sealed partial class ChartRange {
         FromVerticalValueAxis(chart, primaryRange, stacks, true, axis.Axis, series => ReferenceEquals(series.AdditionalValueAxis, axis));
 
     private static ChartRange FromVerticalValueAxis(Chart chart, ChartRange primaryRange, ChartStackLayout stacks, bool applyOptionBounds,
-        ChartAxis axis, Func<ChartSeries, bool> owns) {
+        ChartAxis axis, Func<ChartSeries, bool> owns, bool secondaryAnnotations = false) {
         var range = new ChartRange();
         var hasObservations = chart.Series.Any(series => owns(series) && series.RenderPoints.Count > 0);
         var usesVerticalBaseline = false;
@@ -271,6 +272,10 @@ internal sealed partial class ChartRange {
             } else IncludeSeriesY(range, series, axis);
             if (ChartSeriesKindTraits.UsesVerticalBaseline(series.Kind)) usesVerticalBaseline = true;
         }
+        if (secondaryAnnotations)
+            foreach (var annotation in chart.Annotations)
+                if (!annotation.HasSourceGeometry && annotation.ValueAxis == ChartAxisSide.Secondary)
+                    range.Include(annotation, ChartAnnotationKind.HorizontalLine);
         range.MinX = primaryRange.MinX;
         range.MaxX = primaryRange.MaxX;
         ValidateLogarithmicObservations(range.MinY, range.MaxY, axis);

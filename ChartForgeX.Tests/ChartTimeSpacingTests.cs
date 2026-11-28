@@ -217,6 +217,20 @@ public sealed class ChartTimeSpacingTests {
     }
 
     [Fact]
+    public void SecondaryThresholdsDoNotContributeToTheOrdinalPrimaryValueDomain() {
+        var chart = Chart.Create().YAxis(axis => axis.TimeSpacing(ChartTimeSpacing.Ordinal))
+            .AddLine("Dates", new[] { new ChartPoint(1, Oa(January)), new ChartPoint(2, Oa(January.AddDays(11))) })
+            .AddLine("Latency", new[] { new ChartPoint(1, -10), new ChartPoint(2, 10) });
+        chart.Series[1].SecondaryAxis();
+        chart.AddHorizontalLine(-5, ChartAxisSide.Secondary, "Anomaly");
+
+        var prepared = chart.Prepare(Context());
+        var projection = Assert.IsType<ChartAxisProjection>(prepared.SecondaryYProjection);
+        var threshold = Assert.Single(prepared.Scene.Nodes.OfType<VisualScenePath>(), node => node.Role == "annotation-line");
+        Assert.Equal(projection.Project(-5), threshold.Commands[0].Y, 8);
+    }
+
+    [Fact]
     public void ContradictorySettingsAndUnboundedCalendarDomainsRejectBeforePaintWithoutMutatingPolicies() {
         var axis = new ChartAxis().TimeSpacing(ChartTimeSpacing.Ordinal);
         var sessions = new ChartTimeSessionDomain(new[] { new ChartTimeSession(January, January.AddDays(1)) });

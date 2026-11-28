@@ -266,12 +266,30 @@ public sealed partial class StandaloneViewportBrowserTests {
     [BrowserFact]
     public async Task SavedNavigatorDeclinesChartsWithSourceOverlays() {
         if (!Enabled) return;
-        var chart = TimeChart(ChartSeriesKind.Line, null, null).AddVerticalLine(ChartDateTime.ToOADate(new DateTime(2026, 2, 1)), "Deployment");
+        var chart = TimeChart(ChartSeriesKind.Line, null, null)
+            .AddNote(new ChartPoint(new DateTime(2026, 2, 1, 0, 0, 0, DateTimeKind.Utc), 40), "Deployment");
         Assert.Contains(HtmlChartXNavigationSupport.DiagnoseStandalone(chart), issue => issue.Issue == HtmlChartXNavigationIssue.UnsupportedSourceOverlays);
         await using var session = await OpenAsync(NavigatorPage(chart), 980, 800);
         var panel = session.Page.Locator("[data-cfx-x-navigation]");
         Assert.Equal("UnsupportedSourceOverlays", await panel.GetAttributeAsync("data-cfx-x-standalone-issues"));
         Assert.False(await panel.IsVisibleAsync());
+        AssertNoConsoleErrors(session);
+    }
+
+    [BrowserFact]
+    public async Task SavedNavigatorReprojectsAndRestoresReferenceGuides() {
+        if (!Enabled) return;
+        var chart = TimeChart(ChartSeriesKind.Line, null, null)
+            .AddVerticalLine(new DateTime(2026, 2, 1, 0, 0, 0, DateTimeKind.Utc), "Deployment");
+        Assert.Empty(HtmlChartXNavigationSupport.DiagnoseStandalone(chart));
+        await using var session = await OpenAsync(NavigatorPage(chart), 980, 800);
+        var page = session.Page;
+        var line = page.Locator("[data-cfx-kind=VerticalLine][data-cfx-role=annotation]");
+        Assert.True(await line.IsVisibleAsync());
+        await NextWindowAsync(page, () => page.GetByRole(AriaRole.Button, new() { Name = "1W" }).ClickAsync());
+        Assert.False(await line.IsVisibleAsync());
+        await NextWindowAsync(page, () => page.Locator("[data-cfx-x-full]").ClickAsync());
+        Assert.True(await line.IsVisibleAsync());
         AssertNoConsoleErrors(session);
     }
 }

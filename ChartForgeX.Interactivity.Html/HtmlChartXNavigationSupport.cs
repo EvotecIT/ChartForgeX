@@ -75,9 +75,10 @@ public static class HtmlChartXNavigationSupport {
         foreach (var series in chart.Series.Where(series => !Families.Contains(series.Kind)))
             issues.Add(new HtmlChartXNavigationDiagnostic(HtmlChartXNavigationIssue.UnsupportedSeriesKind,
                 series.Kind + " series need a connected host to prepare a window.", series.Name));
-        if (chart.Annotations.Count > 0 || chart.PlotRegions.Count > 0)
+        if (chart.PlotRegions.Count > 0 || chart.Annotations.Any(annotation =>
+            annotation.Kind is ChartAnnotationKind.Note or ChartAnnotationKind.LineSegment or ChartAnnotationKind.ParallelChannel))
             issues.Add(new HtmlChartXNavigationDiagnostic(HtmlChartXNavigationIssue.UnsupportedSourceOverlays,
-                "Source annotations and plot regions need a connected host to follow the window."));
+                "Source-coordinate drawings and plot regions need a connected host to follow the window."));
         var data = prepared.Scene.DataProjection;
         if (prepared.XProjection == null || data == null || !(data.Y != null || prepared.YProjection != null)) {
             if (issues.Count == 0)

@@ -22,7 +22,7 @@
     const horizontal = metadata.orientation === 'horizontal';
     // Horizontal charts keep categories on the vertical axis and values on X; physical paint maps stay x/y.
     const view = { svg, source: copyHostValue(metadata), windows: {}, geometry: [], labels: [], axes: [], points: [], frames: [],
-      horizontal, categoryAxis: horizontal ? 'y' : 'x' };
+      annotations: captureStandaloneAnnotations(svg), horizontal, categoryAxis: horizontal ? 'y' : 'x' };
     const valueAxis = secondary => horizontal ? secondary ? 'secondaryX' : 'x' : secondary ? 'secondaryY' : 'y';
     const seriesAxis = owner => valueAxis(owner?.querySelector('[data-cfx-point][data-cfx-axis]')?.dataset.cfxAxis === 'secondary');
     // Each painted node maps across by xAxis and down by axis.
@@ -243,6 +243,11 @@
       const clips = new Set(['clip-path']), captions = new Set([...standaloneMovedAttributes, 'style', 'clip-path', 'data-cfx-replaced-axis', 'data-cfx-window-label-hidden']), owners = new Map([
         ...view.geometry.map(entry => [entry.node, standaloneMovedAttributes]), ...view.frames.map(frame => [frame.owner, clips]),
         ...[...view.labels.map(entry => entry.node), ...view.axes.flatMap(axis => axis.nodes)].map(node => [node, captions])]);
+      for (const { owner, geometry, keys, leader, captions } of view.annotations) {
+        owners.set(owner, new Set(['display'])); owners.set(geometry, new Set(keys));
+        if (leader) owners.set(leader, new Set(['d']));
+        captions.forEach(({ node }) => owners.set(node, new Set(['transform'])));
+      }
       view.moves = record => record.type === 'attributes' && !!owners.get(record.target)?.has(record.attributeName);
     }
     return view.moves;
@@ -263,10 +268,11 @@
       return true;
     }
     setStandaloneClip(view, true); view.moved = true;
-    const plot = view.source.dataProjection.plotBounds, maps = {};
+    const plot = view.source.dataProjection.plotBounds, maps = {}, axes = {};
+    const axisOf = name => axes[name] ||= standaloneAxis(root, name);
     for (const name of standaloneAxisNames) {
       const source = standaloneSourceAxis(view, name);
-      if (source) maps[name] = standaloneMap(source, standaloneAxis(root, name), plot, standaloneVertical(name));
+      if (source) maps[name] = standaloneMap(source, axisOf(name), plot, standaloneVertical(name));
     }
     // A glide that nothing disturbed closes on the marks and observations its opening paint placed for these windows.
     if (!view.glideSettled) {
@@ -288,8 +294,6 @@
           entry.node.toggleAttribute('data-cfx-window-label-hidden', !!(outside || entry.hiddenTotal
             || excludedLabels?.has(entry.node.dataset.cfxLabelFor) || entry.node.matches('.cfx-series-muted,.cfx-series-isolated-out')));
         });
-        // Each axis is read once for the pass: reading it builds a fresh projection.
-        const axes = {}, axisOf = name => axes[name] ||= standaloneAxis(root, name);
         const region = (box, x, y) => box && Object.freeze({ x: x.at(box.x), y: y.at(box.y), width: box.width * Math.abs(x.scale), height: box.height * Math.abs(y.scale) });
         for (const point of view.points) {
           // A horizontal observation's category runs down the plot and its value across it.
@@ -313,6 +317,7 @@
         view.excludedCategoryEnd = exclusiveEnd;
       } finally { resume?.(); }
     }
+    paintStandaloneAnnotations(view, axisOf);
     // The published metadata depends only on the windows; a glide's closing paint republishes its opening one.
     const key = JSON.stringify(view.windows);
     if (view.published?.key !== key) {
@@ -393,6 +398,11 @@
     // Marks drawn for the full window carry no plot clip; a glide always eases inside it.
     view.glide = true; view.moved = true; setStandaloneClip(view, true);
     view.glideMarks.forEach(([node, own, x]) => node.setAttribute('transform', (typeof x !== 'number' ? 'matrix(' + map.scale + ' 0 0 1 ' + map.at(0) + ' 0)' : 'translate(' + (map.at(x) - x) + ' 0)') + (own ? ' ' + own : '')));
+    if (view.annotations.length) {
+      const axes = {}, resume = root._cfxPauseAvailability?.();
+      try { paintStandaloneAnnotations(view, name => axes[name] ||= standaloneAxis(root, name)); }
+      finally { resume?.(); }
+    }
     paintStandaloneAxes(root, view, view.glideMeasure ||= {});
   };
   const settleStandaloneGlide = view => {
@@ -473,6 +483,7 @@
   };
   const restoreStandaloneGeometry = view => {
     settleStandaloneGlide(view); view.glideTouched = true; view.moved = false;
+    view.annotations.forEach(restoreStandaloneAnnotation);
     for (const entry of view.geometry) {
       for (const name of standaloneGeometryAttributes)
         // Rewriting an unchanged value still restyles the mark, which costs a full pass on dense charts.
