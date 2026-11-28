@@ -78,8 +78,8 @@ public sealed class HtmlChartInteractionOptions {
     /// <summary>
     /// Gets or sets shared asset references. When set, <see cref="HtmlInteractiveChartRenderer.RenderPage(ChartForgeX.Core.Chart, System.Action{HtmlChartInteractionOptions})"/>
     /// links the runtime and stylesheet from <see cref="HtmlAssetReferences.BasePath"/> instead of inlining them; write the
-    /// files once per bundle with <see cref="HtmlInteractiveAssetFiles.Charts()"/>, or its runtime/features overload
-    /// when using <see cref="HtmlChartRuntime.Standalone"/>. Null (the default) keeps pages self-contained.
+    /// files once per bundle with <see cref="HtmlInteractiveAssetFiles.Charts(HtmlChartInteractionOptions)"/> using these
+    /// options. Null (the default) keeps pages self-contained.
     /// Fragments are unaffected.
     /// </summary>
     public HtmlAssetReferences? ExternalAssets { get; set; }
@@ -123,6 +123,9 @@ public sealed class HtmlChartInteractionOptions {
 
     /// <summary>Gets the child charts that bar and line categories open, embedded or supplied by the host on demand.</summary>
     public HtmlChartDrilldownOptions Drilldown { get; } = new HtmlChartDrilldownOptions();
+
+    // A saved navigator windows the drawing in the browser, so it selects the standalone reader as zoom does.
+    internal ChartInteractionFeatures ReaderFeatures => XNavigation.Enabled ? Interaction.Features | ChartInteractionFeatures.Zoom : Interaction.Features;
 
     /// <summary>Gets HTML control translations, language and direction independently from native data formatting.</summary>
     public HtmlChartLocalization Localization { get; } = new HtmlChartLocalization();

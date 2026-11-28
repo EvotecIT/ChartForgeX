@@ -32,13 +32,10 @@ public sealed class InteractiveBundleTests {
     // updates added about 0.2 KiB more, so the report raw budgets moved up another 1 KiB. Keeping host inline values,
     // reading imported sheets and dropping the guide with a delayed tooltip moved the tooltip reader's raw budget up 1 KiB.
     [InlineData(HtmlChartRuntime.Standalone, ChartInteractionFeatures.Tooltips, 105 * 1024, 34 * 1024)]
-    // Category drill-down keeps its behaviour in its own bundle; recognising a drillable point and the view capture, restore and
-    // child mount it hands over added about 1.4 KiB raw (0.1 KiB gzip) to the report runtimes, so their raw budgets moved up
-    // 2 KiB and their gzip budgets 1 KiB.
-    // Carrying split page styles into detached SVG exports adds about 0.9 KiB raw to those runtimes.
-    // Saved viewport guides add about 3 KiB raw (less than 1 KiB gzip).
-    [InlineData(HtmlChartRuntime.Standalone, ChartInteractionFeatures.ReportReview, 307 * 1024, 95 * 1024)]
-    [InlineData(HtmlChartRuntime.Full, ChartInteractionFeatures.ReportReview, 375 * 1024, 114 * 1024)]
+    // The report runtimes also include the saved navigator and viewport guides, drill-down hooks,
+    // and detached export styles.
+    [InlineData(HtmlChartRuntime.Standalone, ChartInteractionFeatures.ReportReview, 310 * 1024, 96 * 1024)]
+    [InlineData(HtmlChartRuntime.Full, ChartInteractionFeatures.ReportReview, 378 * 1024, 115 * 1024)]
     public void EmittedRuntimeFitsRawAndGzipBudgets(HtmlChartRuntime runtime, ChartInteractionFeatures features, int rawBudget, int gzipBudget) {
         var asset = HtmlInteractiveAssetFiles.ChartScriptFor(runtime, features);
         var bytes = Encoding.UTF8.GetBytes(asset.Content);
@@ -144,7 +141,9 @@ public sealed class InteractiveBundleTests {
         Assert.DoesNotContain(data.Content, page);
         Assert.Contains("assets/" + data.FileName, page);
         Assert.Contains(data, HtmlInteractiveAssetFiles.Charts());
-        Assert.DoesNotContain(data, HtmlInteractiveAssetFiles.Charts(HtmlChartRuntime.Standalone, ChartInteractionFeatures.Tooltips));
+        var reader = new HtmlChartInteractionOptions { Runtime = HtmlChartRuntime.Standalone };
+        reader.Interaction.Features = ChartInteractionFeatures.Tooltips;
+        Assert.DoesNotContain(data, HtmlInteractiveAssetFiles.Charts(reader));
     }
 
     [Fact]

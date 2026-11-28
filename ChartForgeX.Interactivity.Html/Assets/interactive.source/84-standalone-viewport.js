@@ -13,7 +13,8 @@
   const standaloneViewport = root => {
     const lifetime = chartLifetimes.get(root);
     if (!lifetime || lifetime.disposed || Object.values(lifetime.preparationConnections).some(Boolean)) return null;
-    if (!hasFeature(root, 'Zoom') && !hasFeature(root, 'LegendToggles')) return null;
+    // The navigator windows a saved drawing on its own, without the zoom toolbar.
+    if (!hasFeature(root, 'Zoom') && !hasFeature(root, 'LegendToggles') && !savedXNavigator(root)) return null;
     const svg = root.querySelector('.cfx-stage svg');
     if (root._cfxStandaloneViewport?.svg === svg) return root._cfxStandaloneViewport;
     const metadata = capturedCartesianMetadata(root);
@@ -107,7 +108,7 @@
     const source = { ...scene, ...captured, fullMinimum: full.minimum, fullMaximum: full.maximum,
       transformedFullMinimum: full.transformedMinimum, transformedFullMaximum: full.transformedMaximum };
     const window = logical && view.motionTarget ? view.motionTarget[name] : view.windows[name];
-    return window ? { ...source, ...window, transformedMinimum: transformedAxisBound(source, window.minimum, false),
+    return window ? { ...source, ...window, maximumInclusive: window.maximumInclusive !== false, transformedMinimum: transformedAxisBound(source, window.minimum, false),
       transformedMaximum: transformedAxisBound(source, window.maximum, true, window.maximumInclusive !== false) } : source;
   };
   const standaloneCoordinate = (axis, value, plot, vertical) => vertical
@@ -182,11 +183,11 @@
       const projection = standaloneAxis(root, axis.name);
       if (!projection || !axis.nodes.length) continue;
       if (!view.windows[axis.name] && !compact) {
-        axis.nodes.forEach(node => restoreStandaloneStyle(node, 'display', axis.display.get(node))); axis.layer?.remove(); axis.grid?.remove(); axis.layer = null; axis.grid = null; continue;
+        axis.nodes.forEach(node => node.removeAttribute('data-cfx-replaced-axis')); axis.layer?.remove(); axis.grid?.remove(); axis.layer = null; axis.grid = null; continue;
       }
       // Measured only when browser captions are drawn, so restoring native ones forces no layout.
       const scale = measure.scale ??= view.svg.getBoundingClientRect().width / view.svg.viewBox.baseVal.width || 1;
-      axis.nodes.forEach(node => node.style.display !== 'none' && (node.style.display = 'none'));
+      axis.nodes.forEach(node => node.toggleAttribute('data-cfx-replaced-axis', true));
       axis.layer?.remove();
       axis.grid?.remove();
       const layer = document.createElementNS(ns, 'g'); axis.layer = layer;
@@ -212,6 +213,7 @@
         projection.scale === 'linear' ? standaloneNativeTickCount(projection, vertical ? plot.height : plot.width, vertical, size)
           : axis.nodes.filter(node => node.dataset.cfxRole.endsWith('-label') && axis.display.get(node)?.value !== 'none').length || 5,
         axis.name === view.categoryAxis && view.source.categoryLabels?.length ? view.source.categoryLabels : null, standaloneWholeAxis(view, axis.name, projection));
+      axis.currentTicks = ticks;
       for (const tick of ticks) {
         const position = standaloneCoordinate(projection, tick.value, plot, vertical);
         const text = template ? template.cloneNode(false) : document.createElementNS(ns, 'text');
@@ -238,7 +240,7 @@
   const standaloneMoved = view => {
     if (!view.moves) {
       // Each moved node names the attributes the repaint writes on it.
-      const clips = new Set(['clip-path']), captions = new Set([...standaloneMovedAttributes, 'style', 'clip-path']), owners = new Map([
+      const clips = new Set(['clip-path']), captions = new Set([...standaloneMovedAttributes, 'style', 'clip-path', 'data-cfx-replaced-axis', 'data-cfx-window-label-hidden']), owners = new Map([
         ...view.geometry.map(entry => [entry.node, standaloneMovedAttributes]), ...view.frames.map(frame => [frame.owner, clips]),
         ...[...view.labels.map(entry => entry.node), ...view.axes.flatMap(axis => axis.nodes)].map(node => [node, captions])]);
       for (const { owner, geometry, keys, leader, captions } of view.annotations) {
@@ -279,13 +281,18 @@
       try {
         if (model?.data) { model.observer.disconnect(); model.data = null; }
         view.geometry.forEach(entry => paintStandaloneGeometry(entry, maps[entry.xAxis] || maps.x, maps[entry.axis] || maps.y));
+        const category = view.windows[view.categoryAxis];
+        const exclusiveEnd = category?.maximumInclusive === false ? category.maximum : undefined;
+        const excludedLabels = exclusiveEnd === undefined || !view.labels.length
+          ? null : new Set(view.points.filter(point => point.x === exclusiveEnd).map(point => point.node.id));
         view.labels.forEach(entry => {
           const x = maps[entry.xAxis] || maps.x, y = maps[entry.axis] || maps.y, at = entry.current || entry, px = x.at(at.x), py = y.at(at.y);
           entry.node.setAttribute('transform', 'translate(' + (px - entry.x) + ' ' + (py - entry.y) + ') ' + (entry.transform || ''));
           // The clip moves with a translated caption, so a caption whose anchor leaves the plot hides instead.
           // A restacked total keeps its captured caption, so it hides until its stack is whole again.
           const slack = entry.slack || .5, outside = px < plot.x - slack || px > plot.x + plot.width + slack || py < plot.y - slack || py > plot.y + plot.height + slack;
-          entry.node.style.visibility = outside || entry.hiddenTotal || entry.node.matches('.cfx-series-muted,.cfx-series-isolated-out') ? 'hidden' : '';
+          entry.node.toggleAttribute('data-cfx-window-label-hidden', !!(outside || entry.hiddenTotal
+            || excludedLabels?.has(entry.node.dataset.cfxLabelFor) || entry.node.matches('.cfx-series-muted,.cfx-series-isolated-out')));
         });
         const region = (box, x, y) => box && Object.freeze({ x: x.at(box.x), y: y.at(box.y), width: box.width * Math.abs(x.scale), height: box.height * Math.abs(y.scale) });
         for (const point of view.points) {
@@ -299,11 +306,15 @@
           if (point.midline !== undefined) point.node.dataset.cfxMidlineY = y.at(Number(point.midline));
           const { width = 0, height = 0 } = point.region || {}, bounds = point.anchored ? { x: px - width / 2, y: py - height / 2, width, height }
             : point.node._cfxNativeRegion || { x: px, y: py, width: 0, height: 0 };
-          point.node.dataset.cfxVisible = String(point.visible !== 'false' && bounds.x + bounds.width >= plot.x - .01 && bounds.x <= plot.x + plot.width + .01
+          const excluded = point.x === exclusiveEnd;
+          if (excluded || point.x === view.excludedCategoryEnd)
+            point.node.toggleAttribute('data-cfx-window-point-hidden', excluded);
+          point.node.dataset.cfxVisible = String(!excluded && point.visible !== 'false' && bounds.x + bounds.width >= plot.x - .01 && bounds.x <= plot.x + plot.width + .01
             && bounds.y + bounds.height >= plot.y - .01 && bounds.y <= plot.y + plot.height + .01);
           if (point.interiors) point.node._cfxFillInteriors = Object.freeze((point.stackInteriors || point.interiors).map(([px, py, radius]) =>
             Object.freeze([x.at(px), y.at(py), radius * Math.min(Math.abs(x.scale), Math.abs(y.scale))])));
         }
+        view.excludedCategoryEnd = exclusiveEnd;
       } finally { resume?.(); }
     }
     paintStandaloneAnnotations(view, axisOf);
@@ -415,9 +426,13 @@
     const previous = beginStandaloneChange(view);
     for (const name of names) {
       const axis = standaloneAxis(root, name), requested = windows[name];
-      view.windows[name] = { minimum: Math.max(axis.fullMinimum ?? axis.minimum, requested.minimum), maximum: Math.min(axis.fullMaximum ?? axis.maximum, requested.maximum) };
+      const window = { minimum: Math.max(axis.fullMinimum ?? axis.minimum, requested.minimum),
+        maximum: Math.min(axis.fullMaximum ?? axis.maximum, requested.maximum),
+        ...(requested.maximumInclusive === false ? { maximumInclusive: false } : {}) };
       const source = standaloneSourceAxis(view, name);
-      if (view.windows[name].minimum === source.minimum && view.windows[name].maximum === source.maximum) delete view.windows[name];
+      if (window.minimum === source.minimum && window.maximum === source.maximum
+        && (window.maximumInclusive !== false) === (source.maximumInclusive !== false)) delete view.windows[name];
+      else view.windows[name] = window;
     }
     presentStandaloneViewport(root, view, previous, animate); accepted?.();
     if (emit) emitHostEvent(root, 'cfxviewport', { viewport: nativeViewportWindows(root), standalone: true });
@@ -478,17 +493,20 @@
     }
     for (const entry of view.labels) {
       if (entry.transform === null) entry.node.removeAttribute('transform'); else entry.node.setAttribute('transform', entry.transform);
+      entry.node.removeAttribute('data-cfx-window-label-hidden');
       restoreStandaloneStyle(entry.node, 'visibility', entry.visibility);
     }
     for (const point of view.points) {
+      if (point.x === view.excludedCategoryEnd) point.node.removeAttribute('data-cfx-window-point-hidden');
       if (point.visible === null) point.node.removeAttribute('data-cfx-visible'); else point.node.setAttribute('data-cfx-visible', point.visible);
       point.node._cfxNativeRegion = point.region; point.node._cfxFillInteriors = point.interiors;
       if (point.paired) point.node._cfxPairedRegion = point.paired;
       if (point.midline !== undefined) point.node.dataset.cfxMidlineY = point.midline;
       restoreStandaloneStyle(point.node, 'visibility', point.visibility);
     }
+    view.excludedCategoryEnd = undefined;
     for (const axis of view.axes) {
-      axis.layer?.remove(); axis.grid?.remove(); axis.nodes.forEach(node => restoreStandaloneStyle(node, 'display', axis.display.get(node)));
+      axis.layer?.remove(); axis.grid?.remove(); axis.nodes.forEach(node => node.removeAttribute('data-cfx-replaced-axis'));
     }
   };
   const setStandaloneClip = (view, active) => {

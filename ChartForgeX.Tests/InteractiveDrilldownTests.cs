@@ -95,16 +95,20 @@ public sealed class InteractiveDrilldownTests {
     [InlineData(true)]
     public void ExternalAssetSetCoversTheRuntimeAndFeaturesRequestedByChildCharts(bool adaptiveChild) {
         const ChartInteractionFeatures features = ChartInteractionFeatures.Tooltips | ChartInteractionFeatures.KeyboardNavigation;
+        IReadOnlyList<HtmlAssetFile> files = Array.Empty<HtmlAssetFile>();
         var page = Quarters().ToInteractiveHtmlPage(options => {
             options.Runtime = HtmlChartRuntime.Standalone;
             options.Interaction.Features = features;
             options.ExternalAssets = new HtmlAssetReferences("assets");
+            options.XNavigation.Enabled = true;
             options.Drilldown.Add("Q1", Regions("Q1"), configure: child => {
                 if (adaptiveChild) child.ResponsiveLayout = HtmlChartResponsiveLayout.Adaptive;
                 child.Drilldown.Add("North", Regions("North"), configure: grandchild => grandchild.Interaction.Enable(ChartInteractionFeatures.Export));
             });
+            files = HtmlInteractiveAssetFiles.Charts(options);
         });
-        var files = HtmlInteractiveAssetFiles.Charts(HtmlChartRuntime.Standalone, features, adaptive: false, drilldown: true);
+        var legacy = HtmlInteractiveAssetFiles.Charts(HtmlChartRuntime.Standalone, features, adaptive: false, drilldown: true);
+        Assert.Equal(legacy.Select(file => file.FileName), files.Select(file => file.FileName));
         var runtime = adaptiveChild ? HtmlInteractiveAssetFiles.ChartScript : files[1];
         Assert.Contains("src=\"assets/" + runtime.FileName + "\"", page);
         foreach (var feature in new[] { "drilldown", "data" }) {

@@ -59,7 +59,10 @@
       const drawing = width < adaptive.breakpoint ? 'narrow' : 'wide';
       if (drawing === adaptive.current) return;
       const previousSceneRevision = lifetime.sceneRevision;
+      const navigator = savedXNavigator(root) && standaloneViewport(root);
+      const xWindow = (navigator?.motionTarget || navigator?.windows)?.x;
       replaceChartSection(root, lifetime, adaptive[drawing].cloneNode(true), '', drawing);
+      if (xWindow) requestStandaloneWindow(root, { x: xWindow }, false, undefined, false);
       emitHostEvent(root, 'cfxlayoutchange', { drawing, previousSceneRevision, sceneRevision: lifetime.sceneRevision });
     };
     const queue = () => { if (!frame) frame = requestAnimationFrame(refresh); };
