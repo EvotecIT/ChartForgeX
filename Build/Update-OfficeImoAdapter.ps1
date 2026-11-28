@@ -4,7 +4,7 @@
 
 .DESCRIPTION
     Takes the minified core writers (officeimo.min.js) and the ChartForgeX adapter
-    (officeimo-chartforgex-adapter.min.js) from an OfficeIMO checkout, copies them with OfficeIMO's
+    (officeimo-chartforgex-adapter.min.js) from the commit checked out in OfficeIMO, copies them with OfficeIMO's
     license into ChartForgeX.Interactivity.Html/ThirdParty/OfficeIMO, and records the source commit,
     package version and SHA-256 of each file in README.md there. The copied files are never edited.
 
@@ -31,18 +31,39 @@ $package = Join-Path $source 'OfficeIMO.JavaScript'
 $bundles = @('officeimo.min.js', 'officeimo-chartforgex-adapter.min.js')
 
 if (-not (Test-Path -LiteralPath (Join-Path $package 'package.json'))) { throw "No OfficeIMO.JavaScript package under $source." }
-$commit = (& git -C $source rev-parse HEAD).Trim()
+$commit = & git -C $source rev-parse --verify HEAD
 if ($LASTEXITCODE -ne 0) { throw "Cannot read the OfficeIMO commit in $source." }
-if (& git -C $source status --porcelain -- OfficeIMO.JavaScript/bundles LICENSE) { throw 'The OfficeIMO bundles or license have local changes; use a clean checkout of one commit.' }
-$version = (Get-Content -LiteralPath (Join-Path $package 'package.json') -Raw | ConvertFrom-Json).version
+$changes = & git -C $source status --porcelain --untracked-files=all -- OfficeIMO.JavaScript/bundles OfficeIMO.JavaScript/package.json LICENSE
+if ($LASTEXITCODE -ne 0) { throw "Cannot check the OfficeIMO source files in $source." }
+if ($changes) { throw 'The OfficeIMO bundles, package.json or license have local changes; use a clean checkout of one commit.' }
 
+function Read-OfficeImoBlob([string] $Path) {
+    $start = [Diagnostics.ProcessStartInfo]::new('git')
+    $start.WorkingDirectory = $source
+    $start.UseShellExecute = $false
+    $start.RedirectStandardOutput = $true
+    $start.ArgumentList.Add('cat-file')
+    $start.ArgumentList.Add('blob')
+    $start.ArgumentList.Add("${commit}:$Path")
+    $process = [Diagnostics.Process]::Start($start)
+    $bytes = [IO.MemoryStream]::new()
+    try {
+        $process.StandardOutput.BaseStream.CopyTo($bytes)
+        $process.WaitForExit()
+        if ($process.ExitCode -ne 0) { throw "Cannot read $Path from OfficeIMO commit $commit." }
+        return ,$bytes.ToArray()
+    } finally {
+        $bytes.Dispose()
+        $process.Dispose()
+    }
+}
+
+$version = ([Text.Encoding]::UTF8.GetString((Read-OfficeImoBlob 'OfficeIMO.JavaScript/package.json')) | ConvertFrom-Json).version
 $files = [ordered]@{}
 foreach ($name in $bundles) {
-    $path = Join-Path $package "bundles/$name"
-    if (-not (Test-Path -LiteralPath $path)) { throw "OfficeIMO bundle $name is missing; build OfficeIMO.JavaScript first (npm run build)." }
-    $files[$name] = [IO.File]::ReadAllBytes($path)
+    $files[$name] = Read-OfficeImoBlob "OfficeIMO.JavaScript/bundles/$name"
 }
-$files['LICENSE'] = [IO.File]::ReadAllBytes((Join-Path $source 'LICENSE'))
+$files['LICENSE'] = Read-OfficeImoBlob 'LICENSE'
 
 $rows = foreach ($name in $bundles) {
     $hash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($files[$name])).ToLowerInvariant()
@@ -64,7 +85,7 @@ These files are unmodified bundles from OfficeIMO.JavaScript (``@evotecit/office
 | --- | --- |
 $($rows -join "`n")
 
-``officeimo.min.js`` holds the document writers and ``officeimo-chartforgex-adapter.min.js`` adds ``OfficeIMO.exportChartForgeX``, which the chart menu uses for its Excel and PDF downloads. The adapter refuses a core from another OfficeIMO build, so both files always come from the same commit. ``HtmlOfficeImoAssets`` exposes them; no page loads them unless the host adds them.
+``officeimo.min.js`` holds the document writers and ``officeimo-chartforgex-adapter.min.js`` adds ``OfficeIMO.exportChartForgeX``, which the chart menu uses for its Excel and PDF downloads. Load the supplied core first so the adapter can find the compatible modules it needs. ``HtmlOfficeImoAssets`` exposes both files from the commit above. The host adds them where it offers downloads.
 
 Document-engine changes belong in OfficeIMO. To refresh, check out one OfficeIMO commit (its ``npm run check`` confirms the committed bundles match its sources) and run ``./Build/Update-OfficeImoAdapter.ps1 -OfficeImoPath <checkout>``. ``-Check`` compares only. ``ChartForgeX.Tests`` checks the hashes above. Do not patch the copied bundles.
 "@

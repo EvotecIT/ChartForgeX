@@ -26,7 +26,7 @@ public static class HtmlOfficeImoAssets {
     public static HtmlAssetFile Core => CoreFile.Value;
 
     /// <summary>Gets the ChartForgeX adapter (<c>officeimo-chartforgex-adapter.min.js</c>), which adds
-    /// <c>OfficeIMO.exportChartForgeX</c> and needs <see cref="Core"/> from the same build loaded first.</summary>
+    /// <c>OfficeIMO.exportChartForgeX</c>. Load <see cref="Core"/> first to provide the compatible modules it needs.</summary>
     public static HtmlAssetFile ChartForgeXAdapter => AdapterFile.Value;
 
     /// <summary>Gets OfficeIMO's MIT license notice, to keep beside the files wherever they are published.</summary>

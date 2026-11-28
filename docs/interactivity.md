@@ -418,10 +418,18 @@ and a `sha384` `Integrity` value. Keep `HtmlOfficeImoAssets.License`, OfficeIMO'
 MIT notice, beside the published files. The NuGet package also carries it as
 `licenses/OfficeIMO/LICENSE`.
 
+The example writes a report for opening directly from disk. For reports served
+over HTTP(S), set `IncludeIntegrity = true` to add integrity checks to the ChartForgeX
+and OfficeIMO references. Browsers block integrity-checked assets on `file://` pages.
+
 ```csharp
-var assets = new HtmlAssetReferences("assets/") { IncludeIntegrity = true };
-var office = string.Concat(HtmlOfficeImoAssets.Files().Select(file =>
-    $"<script src=\"{assets.BasePath}{file.FileName}\" integrity=\"{file.Integrity}\" crossorigin=\"anonymous\"></script>"));
+var assets = new HtmlAssetReferences("assets/") { IncludeIntegrity = false };
+var office = string.Concat(HtmlOfficeImoAssets.Files().Select(file => {
+    var integrity = assets.IncludeIntegrity
+        ? $" integrity=\"{file.Integrity}\" crossorigin=\"anonymous\""
+        : "";
+    return $"<script src=\"{assets.BasePath}{file.FileName}\"{integrity}></script>";
+}));
 var html = chart.ToInteractiveHtmlPage(options => {
     options.IncludeContextMenu = true;
     options.Interaction.Features |= ChartInteractionFeatures.Export;
@@ -432,7 +440,7 @@ HtmlInteractiveAssetFiles.WriteTo("assets", page.Files.Concat(HtmlOfficeImoAsset
 File.WriteAllText("assets/OfficeIMO-LICENSE.txt", HtmlOfficeImoAssets.License);
 ```
 
-The page then runs under the files-only policy from
+Serve the hosted report and assets from the same origin with the files-only policy from
 [embedding](embedding.md#scripts-and-styles-from-files-only), with nothing added
 for the downloads:
 
@@ -443,8 +451,8 @@ Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'
 The OfficeIMO files evaluate no strings as code and write no inline styles; the
 document is generated in memory and saved through a `blob:` link. A host that
 allows scripts by hash instead of by origin adds each file's `Integrity` value
-to `script-src` (as `'sha384-…'`) and keeps the matching `integrity` attribute. The adapter refuses a core from another OfficeIMO build, so load
-these two together rather than mixing them with other copies of `officeimo.min.js`.
+to `script-src` (as `'sha384-…'`) and keeps the matching `integrity` attribute.
+Load the supplied core first so the adapter can find the compatible modules it needs.
 The vendored files, their source commit and the refresh script are described in
 `ChartForgeX.Interactivity.Html/ThirdParty/OfficeIMO/README.md`.
 
