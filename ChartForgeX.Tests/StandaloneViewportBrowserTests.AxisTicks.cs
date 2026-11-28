@@ -21,7 +21,7 @@ public sealed partial class StandaloneViewportBrowserTests {
                 const svg = controller.root.querySelector('.cfx-stage svg');
                 const values = axis => [...svg.querySelectorAll('[data-cfx-browser-axis=' + axis + '] text[data-cfx-axis-value]')].map(node => Number(node.dataset.cfxAxisValue));
                 const minor = [...svg.querySelectorAll('[data-cfx-browser-grid=y] [data-cfx-role=grid-y-minor]')].map(node => Number(node.getAttribute('y1')));
-                const hidden = [...svg.querySelectorAll('[data-cfx-role=grid-y-minor]')].filter(node => !node.closest('[data-cfx-browser-grid]')).every(node => node.style.display === 'none');
+                const hidden = [...svg.querySelectorAll('[data-cfx-role=grid-y-minor]')].filter(node => !node.closest('[data-cfx-browser-grid]')).every(node => getComputedStyle(node).display === 'none');
                 const plot = JSON.parse(controller.root.dataset.cfxPreparedChart).dataProjection.plotBounds;
                 return { x: values('x'), y: values('y'), minor, hidden, plot };
             }

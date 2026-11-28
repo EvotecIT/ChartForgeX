@@ -89,6 +89,12 @@ public sealed partial class InteractiveNativeXViewportBrowserTests {
         var overview = page.Locator(".cfx-x-navigation__overview").First;
         var bounds = await overview.BoundingBoxAsync() ?? throw new InvalidOperationException("No navigator bounds.");
         var left = (float)(bounds.X + bounds.Width * .2); var right = (float)(bounds.X + bounds.Width * .8); var y = (float)(bounds.Y + bounds.Height / 2);
+        await page.Mouse.MoveAsync(bounds.X + .5f, y);
+        await page.Mouse.DownAsync();
+        await page.Mouse.MoveAsync(left, y);
+        await page.Mouse.MoveAsync(bounds.X - 8, y);
+        await page.Mouse.UpAsync();
+        Assert.Equal("true", await page.Locator("[data-cfx-x-full]").First.GetAttributeAsync("aria-pressed"));
         await page.Mouse.MoveAsync(left, y); await page.Mouse.DownAsync(); await page.Mouse.MoveAsync(right, y, new MouseMoveOptions { Steps = 5 });
         Assert.Empty(await page.EvaluateAsync<JsonElement[]>("()=>nativeRequests"));
         await page.Mouse.UpAsync(); await WaitForChangesAsync(page, 2);

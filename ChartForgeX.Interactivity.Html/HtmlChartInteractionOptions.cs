@@ -78,8 +78,8 @@ public sealed class HtmlChartInteractionOptions {
     /// <summary>
     /// Gets or sets shared asset references. When set, <see cref="HtmlInteractiveChartRenderer.RenderPage(ChartForgeX.Core.Chart, System.Action{HtmlChartInteractionOptions})"/>
     /// links the runtime and stylesheet from <see cref="HtmlAssetReferences.BasePath"/> instead of inlining them; write the
-    /// files once per bundle with <see cref="HtmlInteractiveAssetFiles.Charts()"/>, or its runtime/features overload
-    /// when using <see cref="HtmlChartRuntime.Standalone"/>. Null (the default) keeps pages self-contained.
+    /// files once per bundle with <see cref="HtmlInteractiveAssetFiles.Charts(HtmlChartInteractionOptions)"/> using these
+    /// options. Null (the default) keeps pages self-contained.
     /// Fragments are unaffected.
     /// </summary>
     public HtmlAssetReferences? ExternalAssets { get; set; }

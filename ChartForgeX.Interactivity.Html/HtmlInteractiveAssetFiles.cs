@@ -68,13 +68,32 @@ public static class HtmlInteractiveAssetFiles {
     /// <summary>Returns the files referenced by interactive chart and dashboard pages.</summary>
     public static IReadOnlyList<HtmlAssetFile> Charts() => new[] { ChartStyle, ChartScript }.Concat(ChartFeatureScripts).ToArray();
 
+    /// <summary>Returns the shared files for an interactive chart page, including the reader selected by its X navigator.</summary>
+    /// <param name="options">The same options used to render the page.</param>
+    /// <returns>The stylesheet, matching runtime and feature bundles to write to the shared asset directory.</returns>
+    public static IReadOnlyList<HtmlAssetFile> Charts(HtmlChartInteractionOptions options) {
+        if (options == null) throw new ArgumentNullException(nameof(options));
+        return ChartFilesFor(options.Runtime, options.ReaderFeatures, options.ResponsiveLayout == HtmlChartResponsiveLayout.Adaptive);
+    }
+
     /// <summary>Returns the shared files matching a page's declared runtime and chart features.</summary>
     /// <param name="runtime">The same runtime contract used to render the page.</param>
     /// <param name="features">The union of interaction features declared by its charts.</param>
     /// <param name="adaptive">Whether any chart uses separately prepared adaptive drawings.</param>
     /// <returns>The stylesheet, matching runtime and any feature bundles to write to the shared asset directory.</returns>
+    /// <remarks>For readout-only features the list includes both offline readers. Pages may enable X navigation separately
+    /// from their feature flags. Use <see cref="Charts(HtmlChartInteractionOptions)"/> to select assets for one page.</remarks>
     public static IReadOnlyList<HtmlAssetFile> Charts(HtmlChartRuntime runtime,
-        ChartForgeX.Interactivity.ChartInteractionFeatures features, bool adaptive = false) =>
+        ChartForgeX.Interactivity.ChartInteractionFeatures features, bool adaptive = false) {
+        if (runtime == HtmlChartRuntime.Standalone && !adaptive && HtmlInteractiveAssets.UsesCoreReader(features)) {
+            return new[] { ChartStyle, ChartScriptFor(runtime, features),
+                ChartScriptFor(runtime, features | ChartForgeX.Interactivity.ChartInteractionFeatures.Zoom) }.Concat(ChartFeatureScripts).ToArray();
+        }
+        return ChartFilesFor(runtime, features, adaptive);
+    }
+
+    private static IReadOnlyList<HtmlAssetFile> ChartFilesFor(HtmlChartRuntime runtime,
+        ChartForgeX.Interactivity.ChartInteractionFeatures features, bool adaptive) =>
         new[] { ChartStyle, ChartScriptFor(runtime, features, adaptive) }.Concat(HtmlInteractiveAssets.FeatureBundlesFor(runtime, features, adaptive, true, true) == HtmlChartFeatureBundles.None
             ? Array.Empty<HtmlAssetFile>() : ChartFeatureScripts).ToArray();
 

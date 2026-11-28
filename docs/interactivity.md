@@ -70,8 +70,8 @@ bundle needs it. They exclude the drawing, font payloads and stylesheet:
 | Bundle | Raw budget | Gzip budget |
 | --- | ---: | ---: |
 | Core reader (tooltips, keyboard, crosshair) | 105 KiB | 34 KiB |
-| Standalone reader | 302 KiB | 93 KiB |
-| Full controller/native host | 370 KiB | 112 KiB |
+| Standalone reader | 303 KiB | 94 KiB |
+| Full controller/native host | 371 KiB | 113 KiB |
 
 Optional behaviour ships in separate feature bundles, so the runtimes above do
 not grow with it. A page carries only the bundles its options need, and the core
@@ -100,9 +100,9 @@ runtime fetches it while the browser is idle after the first paint, or when a
 reader first opens the menu, double-clicks or drills. A bundle that arrives
 after the first paint skips the entry animation rather than replaying it.
 
-For shared external assets, pass the same runtime and feature union to
-`HtmlInteractiveAssetFiles.Charts(runtime, features)` as to the page options;
-the list includes the feature bundles. Hosts that register
+For a chart page with shared external assets, pass its configured options to
+`HtmlInteractiveAssetFiles.Charts(options)`. The list includes the selected
+reader and feature bundles. Hosts that register
 `Script` themselves add `FeatureScript` (or the
 `HtmlInteractiveAssetFiles.ChartFeatureScripts` files) beside it.
 
@@ -1353,13 +1353,13 @@ Range handles and the position scrollbar use a consistent keyboard step: arrows 
 
 #### Saved navigator
 
-A saved offline report runs the same overview, range handles, position scrollbar, presets and Full range (reset) button with no server and no `connectNative` callback. The navigator alone selects the standalone reader, so a page with only tooltips and keyboard navigation still gets it:
+A saved offline report runs the same overview, range handles, position scrollbar, presets and Full range (reset) button with no server and no `connectNative` callback. The navigator selects the standalone reader even when the other interactions are limited to tooltips and keyboard navigation.
 
 ```csharp
 chart.SaveInteractiveHtml("daily-readings.html", options => {
     options.Runtime = HtmlChartRuntime.Standalone;
     options.Interaction.Features = ChartInteractionFeatures.Tooltips
-        | ChartInteractionFeatures.KeyboardNavigation | ChartInteractionFeatures.Export;
+        | ChartInteractionFeatures.KeyboardNavigation;
     options.XNavigation.Enabled = true;
     options.XNavigation.RangePresets.Add(HtmlChartXRangePreset.FromDuration("1D", TimeSpan.FromDays(1)));
     options.XNavigation.RangePresets.Add(HtmlChartXRangePreset.FromDuration("1W", TimeSpan.FromDays(7)));
@@ -1367,9 +1367,11 @@ chart.SaveInteractiveHtml("daily-readings.html", options => {
 });
 ```
 
-Each change goes through the [standalone report viewport](#standalone-report-viewports): the page re-projects the captured data ink, repaints axis ticks with the native policy (an automatic calendar axis repeats the native calendar fit, so a window's dates read as a native preparation of that window would), and keeps tooltips, keyboard targets and SVG/PNG exports on the current window. The handles are range sliders with `aria-valuetext` captions and the keyboard steps above. On the overview, dragging the selected window's edge resizes it, dragging inside it moves it, and dragging elsewhere selects a new window. Escape cancels a drag. "Full range" restores the saved drawing. With shared external assets, pass a feature set beyond tooltips, keyboard and crosshair (for example `ChartInteractionFeatures.Zoom`) to `HtmlInteractiveAssetFiles.Charts(HtmlChartRuntime.Standalone, features)` so the files include the standalone reader.
+Each change goes through the [standalone report viewport](#standalone-report-viewports). The page re-projects the captured data ink, repaints axis ticks with the native policy and keeps tooltips, keyboard targets and enabled SVG/PNG exports on the current window. The handles are range sliders with `aria-valuetext` captions and the keyboard steps above. On the overview, dragging the selected window's edge resizes it, dragging inside it moves it, and dragging elsewhere selects a new window. Escape cancels a drag. "Full range" restores the saved drawing.
 
-The saved navigator supports the [standalone viewport families and axes](#standalone-report-viewports). `HtmlChartXNavigationSupport.DiagnoseStandalone(chart)` returns an empty list for a supported chart, or one `HtmlChartXNavigationDiagnostic` per reason it is declined: `UnsupportedSeriesKind` (with the series name), `NoCartesianProjection`, `AdditionalValueAxes`, `SecondaryCategoryAxis`, `StaticTicks` (calendar tick steps or grid bands), `UnsupportedTimeAxis` (a formatted, labelled, session, spaced or vertical time axis) and `UnalignedStackedArea`. The generated panel carries the same issue names in `data-cfx-x-standalone-issues` and stays hidden on a saved page until a host connects. Range presets are fixed durations, so "1M" is 30 days, not a calendar month.
+With shared external assets, configure `options.ExternalAssets` and pass the same configured `options` to `HtmlInteractiveAssetFiles.Charts(options)` when writing the bundle. The asset list and the page both use `XNavigation.Enabled` to select the standalone reader. The runtime-and-features overload includes both readers for a bundle of pages that share readout-only features and may use a navigator. Each page loads its selected reader.
+
+The saved navigator supports the [standalone viewport families and axes](#standalone-report-viewports). Charts with source annotations or plot regions need a connected host so those overlays follow each window. `HtmlChartXNavigationSupport.DiagnoseStandalone(chart)` lists why a chart cannot navigate offline. When a panel can be generated, it carries the issue names in `data-cfx-x-standalone-issues` and stays hidden until a host connects. Range presets use fixed durations, so "1M" means 30 days.
 
 For an explicit trading schedule, assign `XAxis.TimeSessions` or call `axis.Scale(ChartScaleKind.Time).TimeSessions(new ChartTimeSessionDomain(sessions))`. Each immutable `ChartTimeSession` contains increasing DateTime/DateTimeOffset instants or nonnegative OLE Automation coordinates. Local DateTime inputs convert to UTC; unspecified inputs are treated as UTC. The domain copies intervals in authored order and rejects overlaps or reversed order. Included time remains proportional; declared closures take no horizontal space. No market calendar is inferred. Source observation dates, prices and authored window bounds remain unchanged.
 

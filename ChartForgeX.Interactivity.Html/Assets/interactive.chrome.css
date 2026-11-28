@@ -299,18 +299,18 @@
   touch-action: none; cursor: crosshair;
 }
 .cfx-x-navigation__overview > svg { display: block; width: 100%; height: 100%; opacity: .72; pointer-events: none; }
+.cfx-x-navigation__overview > .cfx-x-navigation__selection { position: absolute; inset: 0; opacity: 1; }
 .cfx-x-navigation__window {
-  position: absolute; inset-block: 0; box-sizing: border-box; pointer-events: none;
-  border: 2px solid var(--cfx-host-accent, var(--cfx-default-host-accent));
-  background: color-mix(in srgb, var(--cfx-host-accent, var(--cfx-default-host-accent)) 12%, transparent);
+  stroke: var(--cfx-host-accent, var(--cfx-default-host-accent)); stroke-width: 3px; vector-effect: non-scaling-stroke;
+  fill: color-mix(in srgb, var(--cfx-host-accent, var(--cfx-default-host-accent)) 12%, transparent);
 }
-.cfx-x-navigation[data-cfx-x-standalone] .cfx-x-navigation__window::before,
-.cfx-x-navigation[data-cfx-x-standalone] .cfx-x-navigation__window::after {
-  content: ""; position: absolute; inset-block: 50% auto; width: 6px; height: 24px; margin-block-start: -12px; box-sizing: border-box;
-  border: 1px solid var(--cfx-host-accent, var(--cfx-default-host-accent)); border-radius: 3px; background: var(--cfx-tooltip-surface);
+.cfx-x-navigation [data-cfx-x-edge] { display: none; }
+.cfx-x-navigation[data-cfx-x-standalone] [data-cfx-x-edge] {
+  display: inline; stroke: var(--cfx-host-accent, var(--cfx-default-host-accent)); stroke-width: 6px;
+  stroke-linecap: round; vector-effect: non-scaling-stroke;
 }
-.cfx-x-navigation[data-cfx-x-standalone] .cfx-x-navigation__window::before { inset-inline-start: -4px; }
-.cfx-x-navigation[data-cfx-x-standalone] .cfx-x-navigation__window::after { inset-inline-end: -4px; }
+.cfx-stage [data-cfx-replaced-axis] { display: none !important; }
+.cfx-stage [data-cfx-window-label-hidden] { visibility: hidden !important; }
 .cfx-x-navigation__overview[data-cfx-x-grip="start"], .cfx-x-navigation__overview[data-cfx-x-grip="end"] { cursor: ew-resize; }
 .cfx-x-navigation__overview[data-cfx-x-grip="move"] { cursor: grab; }
 .cfx-x-navigation__limits { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
@@ -329,7 +329,7 @@
   .cfx-x-navigation__header { align-items: flex-start; }
 }
 @media (forced-colors: active) {
-  .cfx-x-navigation__window { border-color: Highlight; background: transparent; }
+  .cfx-x-navigation__window, .cfx-x-navigation [data-cfx-x-edge] { stroke: Highlight; fill: transparent; }
   .cfx-x-navigation__range input { accent-color: Highlight; }
 }
 @media print { .cfx-x-navigation { display: none !important; } }

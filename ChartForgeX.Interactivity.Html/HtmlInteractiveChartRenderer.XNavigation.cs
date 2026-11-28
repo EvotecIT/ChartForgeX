@@ -48,7 +48,14 @@ public sealed partial class HtmlInteractiveChartRenderer {
                 .Attribute("height", full.Scene.Size.Height.ToString("R", CultureInfo.InvariantCulture))
                 .Attribute("href", "data:image/svg+xml;base64," + Convert.ToBase64String(Encoding.UTF8.GetBytes(svg)))
                 .EndStartElement().EndElement().EndElement()
-                .StartElement("span").Attribute("class", "cfx-x-navigation__window").Attribute("data-cfx-x-window", "true").EndStartElement().EndElement()
+                .StartElement("svg").Attribute("class", "cfx-x-navigation__selection").Attribute("viewBox", "0 0 100 100")
+                .Attribute("preserveAspectRatio", "none").EndStartElement()
+                .StartElement("rect").Attribute("class", "cfx-x-navigation__window").Attribute("data-cfx-x-window", "true")
+                .Attribute("width", "100").Attribute("height", "100").EndStartElement().EndElement()
+                .StartElement("line").Attribute("data-cfx-x-edge", "left").Attribute("y1", "35").Attribute("y2", "65").EndStartElement().EndElement()
+                .StartElement("line").Attribute("data-cfx-x-edge", "right").Attribute("x1", "100").Attribute("x2", "100")
+                .Attribute("y1", "35").Attribute("y2", "65").EndStartElement().EndElement()
+                .EndElement()
                 .EndElement();
         }
         writer.StartElement("div").Attribute("class", "cfx-x-navigation__limits").EndStartElement();

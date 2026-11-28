@@ -22,7 +22,9 @@ public enum HtmlChartXNavigationIssue {
     /// explicit labels or tick count, sessions, discrete spacing, rotated captions, or an uncaptured culture or zone.</summary>
     UnsupportedTimeAxis,
     /// <summary>Stacked areas in one stack do not share the same X coordinates.</summary>
-    UnalignedStackedArea
+    UnalignedStackedArea,
+    /// <summary>Source annotations or plot regions need native preparation to follow the selected window.</summary>
+    UnsupportedSourceOverlays
 }
 
 /// <summary>One reason a saved page shows no X navigation without a connected host.</summary>
@@ -65,14 +67,17 @@ public static class HtmlChartXNavigationSupport {
 
     internal static IReadOnlyList<HtmlChartXNavigationDiagnostic> Diagnose(Chart chart, PreparedVisual prepared) {
         var issues = new List<HtmlChartXNavigationDiagnostic>();
-        if (chart.AdditionalValueAxes.Count > 0)
+        if (chart.UsesAdditionalValueAxes)
             issues.Add(new HtmlChartXNavigationDiagnostic(HtmlChartXNavigationIssue.AdditionalValueAxes,
                 "Additional value axes capture no single value domain for a saved window."));
         foreach (var series in chart.Series.Where(series => !Families.Contains(series.Kind)))
             issues.Add(new HtmlChartXNavigationDiagnostic(HtmlChartXNavigationIssue.UnsupportedSeriesKind,
                 series.Kind + " series need a connected host to prepare a window.", series.Name));
+        if (chart.Annotations.Count > 0 || chart.PlotRegions.Count > 0)
+            issues.Add(new HtmlChartXNavigationDiagnostic(HtmlChartXNavigationIssue.UnsupportedSourceOverlays,
+                "Source annotations and plot regions need a connected host to follow the window."));
         var data = prepared.Scene.DataProjection;
-        if (data == null || !(data.HasX || prepared.XProjection != null) || !(data.Y != null || prepared.YProjection != null)) {
+        if (prepared.XProjection == null || data == null || !(data.Y != null || prepared.YProjection != null)) {
             if (issues.Count == 0)
                 issues.Add(new HtmlChartXNavigationDiagnostic(HtmlChartXNavigationIssue.NoCartesianProjection,
                     "The chart has no Cartesian X and value projection to navigate."));
@@ -98,11 +103,11 @@ public static class HtmlChartXNavigationSupport {
                     "The " + name + " time axis is not an automatic calendar a saved page can re-tick."));
         }
         var stacks = chart.Series.Where(series => series.Kind == ChartSeriesKind.StackedArea)
-            .GroupBy(series => series.ValueAxis + "|" + series.StackGroup);
+            .GroupBy(series => (series.ValueAxis, series.StackGroup));
         foreach (var stack in stacks) {
-            var shapes = stack.Select(series => string.Join(",", series.Points.Where(point => !double.IsNaN(point.Y))
-                .Select(point => point.X).OrderBy(x => x))).Distinct(StringComparer.Ordinal).Count();
-            if (shapes > 1)
+            var shapes = stack.Select(series => series.Points.Where(point => !double.IsNaN(point.Y))
+                .Select(point => point.X).OrderBy(x => x).ToArray()).ToArray();
+            if (shapes.Skip(1).Any(shape => !shape.SequenceEqual(shapes[0])))
                 issues.Add(new HtmlChartXNavigationDiagnostic(HtmlChartXNavigationIssue.UnalignedStackedArea,
                     "Stacked areas in one stack must share their X coordinates.", stack.First().Name));
         }

@@ -35,7 +35,7 @@ internal static class HtmlInteractiveAssets {
     }
 
     // Read-only reader features: hover readouts, keyboard traversal and the crosshair guide.
-    private static bool UsesCoreReader(ChartForgeX.Interactivity.ChartInteractionFeatures features) =>
+    internal static bool UsesCoreReader(ChartForgeX.Interactivity.ChartInteractionFeatures features) =>
         (features & ~(ChartForgeX.Interactivity.ChartInteractionFeatures.Tooltips | ChartForgeX.Interactivity.ChartInteractionFeatures.KeyboardNavigation
             | ChartForgeX.Interactivity.ChartInteractionFeatures.Crosshair)) == 0;
 

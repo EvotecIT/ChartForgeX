@@ -78,8 +78,13 @@ public sealed class HtmlXNavigationTests {
         Assert.Contains(banded, issue => issue.Issue == HtmlChartXNavigationIssue.StaticTicks);
 
         var extra = DailyReadings();
-        extra.AddValueAxis(ChartAxisPlacement.End, "Pressure", axis => axis.Bounds(0, 100));
+        var extraAxis = extra.AddValueAxis(ChartAxisPlacement.End, "Pressure", axis => axis.Bounds(0, 100));
+        Assert.Empty(HtmlChartXNavigationSupport.DiagnoseStandalone(extra));
+        extra.Series[0].ValueAxis(extraAxis);
         Assert.Contains(HtmlChartXNavigationSupport.DiagnoseStandalone(extra), issue => issue.Issue == HtmlChartXNavigationIssue.AdditionalValueAxes);
+
+        var sparkline = DailyReadings().Sparkline();
+        Assert.Equal(HtmlChartXNavigationIssue.NoCartesianProjection, Assert.Single(HtmlChartXNavigationSupport.DiagnoseStandalone(sparkline)).Issue);
         Assert.Throws<ArgumentNullException>(() => HtmlChartXNavigationSupport.DiagnoseStandalone(null!));
     }
 
@@ -92,7 +97,7 @@ public sealed class HtmlXNavigationTests {
             Configure(options);
         });
         Assert.Contains(HtmlInteractiveAssetFiles.ChartScriptFor(HtmlChartRuntime.Standalone, ChartInteractionFeatures.ReportReview).Content, page);
-        Assert.DoesNotContain("data-cfx-x-standalone-issues", page);
+        Assert.DoesNotContain("data-cfx-x-standalone-issues=\"", page);
         // Without the navigator the same tooltip page keeps the smaller core reader.
         var reader = DailyReadings().ToInteractiveHtmlPage(options => {
             options.Runtime = HtmlChartRuntime.Standalone; options.Interaction.Features = ChartInteractionFeatures.Tooltips;
@@ -108,7 +113,7 @@ public sealed class HtmlXNavigationTests {
     public void SavedNavigatorExampleCarriesSupportedControlsAndPresets() {
         var page = HtmlSavedNavigatorExamples.CreatePage(dark: true);
         Assert.Contains("data-cfx-x-navigation=\"true\"", page);
-        Assert.DoesNotContain("data-cfx-x-standalone-issues", page);
+        Assert.DoesNotContain("data-cfx-x-standalone-issues=\"", page);
         Assert.Contains(">1D</button>", page); Assert.Contains(">1M</button>", page);
         Assert.Contains(HtmlInteractiveAssetFiles.ChartScriptFor(HtmlChartRuntime.Standalone, ChartInteractionFeatures.ReportReview).Content, page);
     }
