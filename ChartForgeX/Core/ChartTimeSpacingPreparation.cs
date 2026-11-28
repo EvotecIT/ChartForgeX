@@ -44,15 +44,13 @@ internal static class ChartTimeSpacingPreparation {
             }
             participating.Add(series);
         }
-        if (side == ChartAxisSide.Primary) {
-            foreach (var annotation in chart.Annotations) {
-                if (annotation.HasSourceGeometry) continue; // Drawings intentionally do not enlarge native domains.
-                var kind = ChartCartesianOrientation.AnnotationKind(annotation, horizontal);
-                var followsX = kind is ChartAnnotationKind.VerticalLine or ChartAnnotationKind.VerticalBand;
-                if (followsX != (dimension == ChartAxisDimension.X)) continue;
-                ValidateInstant(annotation.Value); envelope.Add(annotation.Value);
-                if (annotation.EndValue is { } end) { ValidateInstant(end); envelope.Add(end); }
-            }
+        foreach (var annotation in chart.Annotations) {
+            if (annotation.HasSourceGeometry) continue; // Drawings intentionally do not enlarge native domains.
+            var kind = ChartCartesianOrientation.AnnotationKind(annotation, horizontal);
+            var followsX = kind is ChartAnnotationKind.VerticalLine or ChartAnnotationKind.VerticalBand;
+            if (followsX != (dimension == ChartAxisDimension.X) || annotation.ValueAxis != side) continue;
+            ValidateInstant(annotation.Value); envelope.Add(annotation.Value);
+            if (annotation.EndValue is { } end) { ValidateInstant(end); envelope.Add(end); }
         }
         if (category) foreach (var label in ChartCartesianOrientation.CategoryLabels(chart).Where(label => label.Groups.Count > 0)) {
             ValidateInstant(label.Value); envelope.Add(label.Value);

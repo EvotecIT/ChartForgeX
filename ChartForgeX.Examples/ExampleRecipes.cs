@@ -66,6 +66,7 @@ public static partial class ExampleRecipes {
         ["usecase-advanced-actors"] = new(nameof(UseCaseAdvancedActorsRecipe), UseCaseAdvancedActorsRecipe.Create),
         ["quadrant-point-styles"] = new(nameof(QuadrantPointStylesRecipe), QuadrantPointStylesRecipe.Create),
         ["mixed-schedule"] = new(nameof(MixedScheduleRecipe), MixedScheduleRecipe.Create),
+        ["mixed-report"] = new(nameof(MixedReportRecipe), MixedReportRecipe.Create),
         ["multi-ring-callouts"] = new(nameof(MultiRingCalloutsRecipe), MultiRingCalloutsRecipe.Create),
         ["aligned-difference"] = new(nameof(AlignedDifferenceRecipe), AlignedDifferenceRecipe.Create),
         ["funnel-presentation"] = new(nameof(FunnelPresentationRecipe), FunnelPresentationRecipe.Create),
