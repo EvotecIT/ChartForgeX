@@ -1,9 +1,9 @@
-// ChartForgeX data feature: CSV/JSON download and copy, and the chart context menu.
+// ChartForgeX data feature: CSV/JSON download and copy, Excel/PDF through an optional OfficeIMO adapter, and the chart context menu.
 (() => {
   const registry = window[Symbol.for('ChartForgeX.chartFeatures')] ||= {};
   if (registry.data) return;
   const finite = value => value !== undefined && value !== null && String(value).trim() !== '' && Number.isFinite(Number(value));
-  const rows = (root, k) => {
+  const targetRows = (root, k) => {
     const seen = new Set();
     // Viewport visibility controls hit testing, not the saved report's data.
     return Array.from(root.querySelectorAll('[data-cfx-target-kind][data-cfx-target-id]'))
@@ -14,13 +14,56 @@
         if (seen.has(key)) return [];
         seen.add(key);
         const data = node.dataset, measure = name => data['cfx' + name[0].toUpperCase() + name.slice(1)];
-        return [{ ...target, seriesIndex: target.series, series: k.seriesLabel(node), category: target.category ?? target.label, x: target.x,
+        return [{ node, row: { ...target, seriesIndex: target.series, series: k.seriesLabel(node), category: target.category ?? target.label, x: target.x,
           nodeId: data.cfxNode, parentId: data.cfxParent, sourceId: data.cfxSource, destinationId: data.cfxTarget,
           hierarchyPath: k.tooltipHierarchy(node)?.path,
           value: target.numericValue ?? target.value, ...(target.sourcePoint !== undefined ? { sourcePoint: Number(target.sourcePoint) } : {}),
           ...Object.fromEntries(['open', 'high', 'low', 'close', 'size', 'colorValue'].filter(name => finite(measure(name)))
-            .map(name => [name, Number(measure(name))])) }];
+            .map(name => [name, Number(measure(name))])) } }];
       });
+  };
+  const rows = (root, k) => targetRows(root, k).map(entry => entry.row);
+  // Excel and PDF come from OfficeIMO's ChartForgeX adapter when the page loads it; nothing here writes either format.
+  const officeWriter = () => {
+    const office = globalThis.OfficeIMO;
+    return office && typeof office.exportChartForgeX === 'function' ? office.exportChartForgeX : null;
+  };
+  const instant = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(value);
+  // The adapter's input: numeric observations grouped by series, x typed as date, number or category, with the
+  // captions the chart shows beside the values it holds.
+  const chartCapture = (root, k, withSvg) => {
+    const entries = targetRows(root, k).filter(({ row }) => typeof row.value === 'number' && Number.isFinite(row.value));
+    // Category axes also carry numeric positions; their displayed x is a label, not a number.
+    const shownX = node => node.dataset.cfxFormattedX ?? node.dataset.cfxXLabel;
+    const numericText = text => text === undefined || /^[-+\u2212]?[\d\s.,\u00a0\u202f']+(?:e[-+]?\d+)?$/i.test(text.trim());
+    const kind = entries.length && entries.every(({ row }) => instant(row.x)) ? 'date'
+      : entries.length && entries.every(({ node, row }) => typeof row.x === 'number' && Number.isFinite(row.x) && numericText(shownX(node))) ? 'number' : 'category';
+    const series = new Map();
+    for (const { node, row } of entries) {
+      const id = String(row.seriesKey ?? row.series ?? ''), data = node.dataset;
+      if (!series.has(id)) series.set(id, { id, name: String(row.series || id || k.uiText(root, 'Value', 'Value')), points: [] });
+      const point = { x: kind === 'category' ? String(row.category ?? row.label ?? '') : row.x, y: row.value };
+      if (kind !== 'category' && shownX(node)) point.xCaption = shownX(node);
+      if (data.cfxFormattedValue !== undefined) point.caption = data.cfxFormattedValue;
+      series.get(id).points.push(point);
+    }
+    const svg = root.querySelector('.cfx-stage svg'), title = root.getAttribute('aria-label') || svg?.querySelector(':scope > title')?.textContent;
+    const description = svg?.querySelector(':scope > desc')?.textContent?.trim();
+    const capture = { version: 1, ...(title ? { title } : {}), ...(description ? { description } : {}),
+      x: { kind }, y: { title: root.dataset.cfxLabelValue || 'Value' }, series: Array.from(series.values()) };
+    if (withSvg) { const markup = k.serializeSvg(root); if (markup) capture.svg = markup; }
+    return capture;
+  };
+  const exportOffice = async (root, k, format) => {
+    const write = officeWriter();
+    if (!write || !k.hasFeature(root, 'Export')) return false;
+    try {
+      const blob = await write(chartCapture(root, k, format === 'pdf'), format);
+      if (!root.isConnected) return false;
+      k.downloadBlob(root, blob, format, format); return true;
+    } catch (error) {
+      k.emitHostEvent(root, 'cfxexporterror', { format, action: 'download', message: String(error?.message || error) }); return false;
+    }
   };
   const text = (root, k, format) => {
     const data = rows(root, k);
@@ -53,6 +96,7 @@
   };
   const exportData = (root, k, format, copied) => {
     if (!k.hasFeature(root, 'Export')) return Promise.resolve(false);
+    if (format === 'xlsx' || format === 'pdf') return copied ? Promise.resolve(false) : exportOffice(root, k, format);
     if (copied) return copy(root, k, format);
     k.downloadBlob(root, new Blob([text(root, k, format)], { type: format === 'json' ? 'application/json;charset=utf-8' : 'text/csv;charset=utf-8' }), format, format);
     return Promise.resolve(true);
@@ -87,7 +131,10 @@
     const extras = [...(k.hasFeature(root, 'Export') ? ['csv', 'json'].flatMap(format => [
       { id: format, label: label('Download' + format.toUpperCase(), 'Download ' + format.toUpperCase()), action: () => exportData(root, k, format, false) },
       { id: 'copy-' + format, label: label('Copy' + format.toUpperCase(), 'Copy ' + format.toUpperCase()), action: () => exportData(root, k, format, true) }
-    ]) : []), ...hostItems(root, k),
+    ]) : []), ...(k.hasFeature(root, 'Export') && officeWriter() ? [
+      { id: 'xlsx', label: label('DownloadXlsx', 'Download Excel (.xlsx)'), action: () => exportOffice(root, k, 'xlsx') },
+      ...(stage.querySelector('svg') ? [{ id: 'pdf', label: label('DownloadPdf', 'Download PDF'), action: () => exportOffice(root, k, 'pdf') }] : [])
+    ] : []), ...hostItems(root, k),
     ...(k.annotationsDisconnected(root) ? [{ id: 'annotations', label: label('AnnotationDisconnected', 'Annotations need a connected host'), disabled: true }] : [])];
     if (!actions.some(action => !action.disabled && !action.hidden) && !extras.some(item => !item.disabled)) return false;
     closeMenu(root);
@@ -161,5 +208,5 @@
     enabled[0]?.focus({ preventScroll: true });
     return true;
   };
-  registry.data = Object.freeze({ exportData, openMenu, closeMenu, rows });
+  registry.data = Object.freeze({ exportData, openMenu, closeMenu, rows, chartCapture });
 })();

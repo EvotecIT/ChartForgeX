@@ -395,6 +395,37 @@ numeric measurements and JSON retain their original values. Rows include stable
 series and target IDs, observation/contributor IDs and available hierarchy or
 link identities so hosts can join them to the current selection.
 
+### Excel and PDF through OfficeIMO
+
+ChartForgeX writes neither Excel nor PDF itself. When the page also loads
+OfficeIMO.JS's ChartForgeX adapter, the context menu adds **Download Excel
+(.xlsx)** and **Download PDF** after the CSV and JSON entries; without it those
+entries don't appear. Load the adapter after OfficeIMO's combined script, both as
+local files, so the page stays offline:
+
+```html
+<script src="officeimo.min.js"></script>
+<script src="officeimo-chartforgex-adapter.min.js"></script>
+```
+
+The menu looks for `OfficeIMO.exportChartForgeX` when it opens, so the scripts
+can load before or after the chart. It hands the adapter a plain capture built
+from the chart's embedded data: the chart title (its accessible name), the
+SVG description, the x kind (`date` when every observation has a time-axis
+instant, `number` for numeric x values, otherwise `category`), and the series in
+drawing order with their IDs, names, x values, numeric y values, and the x and
+value captions the chart displays. The PDF capture also carries the current SVG
+from the same serializer as **Download SVG**, with resolved paint inline. Excel
+gets a typed sheet with the underlying values beside their captions; the PDF
+places the title, the description and the chart as vector graphics. OfficeIMO
+documents both layouts. Failures are reported through `cfxexporterror` with the
+format and message.
+
+`controller.exportData('xlsx')` and `controller.exportData('pdf')` run the same
+exports and resolve to `false` when the adapter is absent. Copying either format
+is not supported. The menu labels use the `DownloadXlsx` and `DownloadPdf` text
+keys.
+
 The menu follows the chart's host typography and chrome, including nested
 themes. It closes when those theme settings change; reopen it to use the updated
 appearance.

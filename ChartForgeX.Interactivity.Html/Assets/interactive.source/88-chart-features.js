@@ -48,6 +48,7 @@
     hasFeature, emitHostEvent, downloadBlob, selectedTargets, uiText, listenChart, targetIdentity, seriesLabel,
     tooltipHierarchy, renderedTargetKind, isPassiveTarget, motionDuration, seriesKey, ownChartWork, clearHover, hideTip, hideCrosshair, setHover, showTip,
     toggleSelection, pinTip, refreshKeyboardNavigation, syncResetControl, clearKeyboardFocusPaint,
+    serializeSvg: root => serializeSvg(root)?.data ?? null,
     hierarchyConnected: root => !!nativePreparationBinding(root, 'hierarchy'),
     contextMenuItems: root => chartLifetimes.get(root)?.contextMenuItems || [],
     annotationsDisconnected: root => !!annotationEditorState(root)?.enabled && !nativePreparationBinding(root, 'annotation'),
