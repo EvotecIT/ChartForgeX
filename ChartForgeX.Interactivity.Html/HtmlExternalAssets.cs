@@ -30,9 +30,9 @@ public static class HtmlExternalAssets {
     public static HtmlExternalPage Split(string html, HtmlAssetReferences assets) {
         if (html == null) throw new ArgumentNullException(nameof(html));
         if (assets == null) throw new ArgumentNullException(nameof(assets));
-        var strict = HtmlStrictStyles.Extract(html);
         var files = new List<HtmlAssetFile>();
-        var markup = MoveScripts(strict.Markup, assets, files);
+        var strict = HtmlStrictStyles.Extract(MoveScripts(html, assets, files));
+        var markup = strict.Markup;
         if (strict.StyleSheet.Length == 0) return new HtmlExternalPage(markup, files);
         var sheet = new HtmlAssetFile("cfx-page", "css", strict.StyleSheet);
         files.Insert(0, sheet);
@@ -64,7 +64,7 @@ public static class HtmlExternalAssets {
                 markup.Append(html, open, end - open);
                 position = end;
                 // Raw text never holds markup of its own.
-                if (name is "textarea" or "title" && html[end - 2] != '/') position = CopyRawText(html, end, name, markup);
+                if (name is "style" or "textarea" or "title" && html[end - 2] != '/') position = CopyRawText(html, end, name, markup);
                 continue;
             }
 
@@ -73,18 +73,26 @@ public static class HtmlExternalAssets {
             var after = close < 0 ? html.Length : html.IndexOf('>', close) + 1;
             var tag = html.Substring(open, end - open);
             var content = html.Substring(end, contentEnd - end);
-            if (!IsExecutable(tag) || Attribute(tag, "src") != null) {
+            var src = Attribute(tag, "src");
+            if (src == null && Attribute(tag, TopologyReportHtmlExtensions.PageMarkupAttribute) != null
+                && string.Equals(Attribute(tag, "type"), "application/json", StringComparison.OrdinalIgnoreCase)
+                && Attribute(tag, "id") is { } pageId) {
+                // Templates let the same style pass see the report's deferred SVGs.
+                markup.Append("<template id=\"").Append(WebUtility.HtmlEncode(pageId)).Append("\">")
+                    .Append(HtmlJsonString.Decode(content)).Append("</template>");
+            } else if (src != null && src.EndsWith("/" + HtmlInteractiveAssetFiles.GraphExplorerScript.FileName, StringComparison.Ordinal)
+                && Attribute(tag, HtmlGraphExplorerRenderer.PhysicsWorkerAttribute) == null) {
+                markup.Append(tag, 0, tag.Length - 1);
+                AppendGraphWorker(markup, assets, files);
+                markup.Append(html, end - 1, after - end + 1);
+            } else if (!IsExecutable(tag) || src != null) {
                 markup.Append(html, open, after - open);
             } else if (content.Trim().Length > 0) {
                 var file = ScriptFile(content);
                 AddOnce(files, file);
                 markup.Append(tag, 0, tag.Length - 1).Append(" src=\"").Append(WebUtility.HtmlEncode(assets.Href(file))).Append('"');
                 if (assets.IncludeIntegrity) markup.Append(" integrity=\"").Append(file.Integrity).Append("\" crossorigin=\"anonymous\"");
-                if (ReferenceEquals(file, HtmlInteractiveAssetFiles.GraphExplorerScript)) {
-                    AddOnce(files, HtmlInteractiveAssetFiles.GraphExplorerPhysicsWorker);
-                    markup.Append(' ').Append(HtmlGraphExplorerRenderer.PhysicsWorkerAttribute).Append("=\"")
-                        .Append(WebUtility.HtmlEncode(assets.Href(HtmlInteractiveAssetFiles.GraphExplorerPhysicsWorker))).Append('"');
-                }
+                if (ReferenceEquals(file, HtmlInteractiveAssetFiles.GraphExplorerScript)) AppendGraphWorker(markup, assets, files);
                 markup.Append("></script>");
             }
             position = after;
@@ -92,12 +100,18 @@ public static class HtmlExternalAssets {
         return markup.ToString();
     }
 
+    private static void AppendGraphWorker(StringBuilder markup, HtmlAssetReferences assets, List<HtmlAssetFile> files) {
+        var worker = HtmlInteractiveAssetFiles.GraphExplorerPhysicsWorker;
+        AddOnce(files, worker);
+        markup.Append(' ').Append(HtmlGraphExplorerRenderer.PhysicsWorkerAttribute).Append("=\"")
+            .Append(WebUtility.HtmlEncode(assets.Href(worker))).Append('"');
+    }
+
     // The shared runtimes keep their usual file names, so a page split here and a page rendered with asset references
     // load the same files.
     private static HtmlAssetFile ScriptFile(string content) {
         if (content == HtmlInteractiveAssetFiles.GraphExplorerScript.Content) return HtmlInteractiveAssetFiles.GraphExplorerScript;
-        if (content == HtmlInteractiveAssetFiles.ChartScript.Content) return HtmlInteractiveAssetFiles.ChartScript;
-        return new HtmlAssetFile("cfx-script", "js", content);
+        return HtmlInteractiveAssetFiles.MatchChartScript(content) ?? new HtmlAssetFile("cfx-script", "js", content);
     }
 
     private static void AddOnce(List<HtmlAssetFile> files, HtmlAssetFile file) {

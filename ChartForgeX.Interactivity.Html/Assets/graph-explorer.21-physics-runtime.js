@@ -82,8 +82,11 @@ installGraphPhysicsWorker(self);`;
   const startWorkerPhysics = (root, state, settings) => {
     let url;
     try {
-      url = graphPhysicsWorkerFile ? '' : URL.createObjectURL(new Blob([workerPhysicsSource()], { type: 'application/javascript' }));
-      const worker = new Worker(url || graphPhysicsWorkerFile), active = { worker, url, state, settings, frame: 0, generation: 0, editedNodes: new Map() };
+      const file = graphPhysicsWorkerFile && new URL(graphPhysicsWorkerFile, document.baseURI);
+      const sameOrigin = file && file.origin !== 'null' && file.origin === document.location.origin;
+      // Offline reports and pages using a CDN still use the blob worker.
+      url = sameOrigin ? '' : URL.createObjectURL(new Blob([workerPhysicsSource()], { type: 'application/javascript' }));
+      const worker = new Worker(url || file.href), active = { worker, url, state, settings, frame: 0, generation: 0, editedNodes: new Map() };
       root.__cfxGraphPerformanceFrameTimestamp = undefined;
       root.__cfxGraphPerformanceFrameCount = 0;
       root.__cfxGraphWorker = active; root.dataset.cfxGraphPhysicsThread = 'worker'; root.dataset.cfxGraphPhysicsAcceleration = physicsAcceleration(state, settings);

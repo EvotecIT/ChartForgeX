@@ -23,9 +23,11 @@ internal static class ExternalCspBrowserHarness {
     // Recorded from document start, so transient elements (print surfaces, export probes) count too.
     private const string Recorder = """
         (() => {
-          const log = window.__cfxCsp = { violations: [], inline: [] };
+          const log = window.__cfxCsp = { violations: [], inline: [], errors: [] };
           document.addEventListener('securitypolicyviolation', e =>
             log.violations.push(`${e.effectiveDirective} ${e.blockedURI} ${(e.sample || '').slice(0, 80)} @${e.sourceFile}:${e.lineNumber}:${e.columnNumber}`));
+          window.addEventListener('error', e => log.errors.push(e.message));
+          window.addEventListener('unhandledrejection', e => log.errors.push(String(e.reason)));
           const executable = s => !s.hasAttribute('src') && (!s.type || /^(module|(text|application)\/(java|ecma)script)$/i.test(s.type.trim()));
           const inspect = node => {
             if (node.nodeType !== 1) return;
@@ -158,13 +160,14 @@ internal static class ExternalCspBrowserHarness {
         await page.WaitForTimeoutAsync(150);
     }
 
-    /// <summary>Fails on any policy violation, any inline script or style that appeared at any time, and any inline
+    /// <summary>Fails on any policy violation, uncaught runtime error, inline script or style that appeared at any time, and any inline
     /// element, handler or script URL in the current document.</summary>
     internal static async Task AssertCleanAsync(IPage page) {
         var violations = await page.EvaluateAsync<string[]>("() => window.__cfxCsp.violations");
         var inserted = await page.EvaluateAsync<string[]>("() => window.__cfxCsp.inline");
+        var errors = await page.EvaluateAsync<string[]>("() => window.__cfxCsp.errors");
         var present = await page.EvaluateAsync<string[]>(Scan);
-        var problems = violations.Concat(inserted).Concat(present).Distinct().ToArray();
+        var problems = violations.Concat(inserted).Concat(errors).Concat(present).Distinct().ToArray();
         Assert.True(problems.Length == 0, string.Join(" | ", problems));
     }
 }

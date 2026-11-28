@@ -1,6 +1,8 @@
 using System.Text.RegularExpressions;
+using ChartForgeX.Core;
 using ChartForgeX.Interactivity;
 using ChartForgeX.Interactivity.Html;
+using ChartForgeX.Topology;
 using Xunit;
 
 namespace ChartForgeX.Tests;
@@ -40,11 +42,48 @@ public sealed class HtmlExternalAssetsTests {
         Assert.Contains("integrity=\"" + page.Files[0].Integrity + "\"", page.Html, StringComparison.Ordinal);
         Assert.Contains("installGraphPhysicsWorker(self);", worker.Content, StringComparison.Ordinal);    }
 
-    [Fact]
-    public void GraphRuntimeReferencesNameThePhysicsWorker() {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SplittingSelectsTheSameOriginGraphWorkerEvenWithIntegrityEnabled(bool integrity) {
+        var assets = new HtmlAssetReferences("assets/") { IncludeIntegrity = integrity };
         var scene = GraphScene.Create("map", "Map").AddNode("a", "A");
-        var html = scene.ToGraphExplorerHtmlPage(options => options.ExternalAssets = Assets);
-        Assert.Contains("data-cfx-graph-physics-worker-src=\"assets/" + HtmlInteractiveAssetFiles.GraphExplorerPhysicsWorker.FileName + "\"", html, StringComparison.Ordinal);
-        Assert.Contains(HtmlInteractiveAssetFiles.GraphExplorerPhysicsWorker, HtmlInteractiveAssetFiles.GraphExplorer());
+        var html = scene.ToGraphExplorerHtmlPage(options => options.ExternalAssets = assets);
+        var worker = HtmlInteractiveAssetFiles.GraphExplorerPhysicsWorker;
+        var attribute = "data-cfx-graph-physics-worker-src=\"assets/" + worker.FileName + "\"";
+        Assert.DoesNotContain("data-cfx-graph-physics-worker-src=\"", html, StringComparison.Ordinal);
+        var split = HtmlExternalAssets.Split(html, assets);
+        Assert.Contains(attribute, split.Html, StringComparison.Ordinal);
+        Assert.Contains(worker, split.Files);
+    }
+
+    [Theory]
+    [InlineData(ChartInteractionFeatures.Tooltips)]
+    [InlineData(ChartInteractionFeatures.Export)]
+    public void SplitReusesTheStandaloneRuntimeAndItsFeatureFiles(ChartInteractionFeatures features) {
+        var chart = Chart.Create().AddLine("Checks", ChartPoints.FromValues(2, 3));
+        var html = chart.ToInteractiveHtmlPage(options => {
+            options.Runtime = HtmlChartRuntime.Standalone;
+            options.Interaction.Features = features;
+        });
+        var split = HtmlExternalAssets.Split(html, Assets);
+        var runtime = HtmlInteractiveAssetFiles.ChartScriptFor(HtmlChartRuntime.Standalone, features);
+        Assert.Contains("src=\"assets/" + runtime.FileName + "\"", split.Html, StringComparison.Ordinal);
+        if (features == ChartInteractionFeatures.Export) {
+            var data = HtmlInteractiveAssetFiles.ChartFeatureScripts.Single(file => file.FileName.StartsWith("cfx-feature-data.", StringComparison.Ordinal));
+            Assert.Contains(data, split.Files);
+        }
+    }
+
+    [Fact]
+    public void SplitKeepsTheRestOfThePageAfterAnEmptySvgStyle() {
+        var chart = TopologyChart.Create().AddAutoNode("node", "Node");
+        var html = new HtmlInteractiveTopologyRenderer().RenderPresentationPage(chart,
+            prepared => prepared.ToSvg().Replace("</svg>", "<style /></svg>", StringComparison.Ordinal));
+        var split = HtmlExternalAssets.Split(html, Assets);
+        Assert.Contains("</svg>", split.Html, StringComparison.Ordinal);
+        Assert.Contains("</body>", split.Html, StringComparison.Ordinal);
+        Assert.DoesNotContain("<style", split.Html, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(split.Files, file => file.ContentType == "text/javascript");
     }
 }

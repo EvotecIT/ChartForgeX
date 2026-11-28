@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using ChartForgeX.Html;
+using ChartForgeX.Interactivity;
 using ChartForgeX.Topology;
 
 namespace ChartForgeX.Interactivity.Html;
@@ -14,6 +15,10 @@ namespace ChartForgeX.Interactivity.Html;
 public static class HtmlInteractiveAssetFiles {
     private static readonly Lazy<HtmlAssetFile> ChartStyleFile = new(() => new HtmlAssetFile("cfx-interactive", "css", HtmlInteractiveAssets.Style));
     private static readonly Lazy<HtmlAssetFile> ChartScriptFile = new(() => new HtmlAssetFile("cfx-interactive", "js", HtmlInteractiveAssets.Script));
+    private static readonly Lazy<HtmlAssetFile[]> StandaloneChartScripts = new(() => new[] {
+        ChartScriptFor(HtmlChartRuntime.Standalone, ChartInteractionFeatures.Tooltips),
+        ChartScriptFor(HtmlChartRuntime.Standalone, ChartInteractionFeatures.Export)
+    });
     private static readonly Lazy<IReadOnlyList<HtmlAssetFile>> FeatureScriptFiles = new(() => Array.ConvertAll(HtmlInteractiveAssets.FeatureBundles,
         bundle => new HtmlAssetFile("cfx-feature-" + bundle.Name, "js", HtmlInteractiveAssets.FeatureScript(bundle.Name))));
     private static readonly Lazy<HtmlAssetFile> NativeTextScriptFile = new(() => new HtmlAssetFile("cfx-native-text", "js", HtmlInteractiveAssets.NativeTextScript));
@@ -38,6 +43,11 @@ public static class HtmlInteractiveAssetFiles {
         runtime == HtmlChartRuntime.Full ? ChartScript
             : new HtmlAssetFile("cfx-interactive", "js", HtmlInteractiveAssets.ScriptFor(runtime, features, adaptive));
 
+    internal static HtmlAssetFile? MatchChartScript(string content) {
+        if (ChartScript.Content == content) return ChartScript;
+        return ChartFeatureScripts.Concat(StandaloneChartScripts.Value).FirstOrDefault(file => file.Content == content);
+    }
+
     /// <summary>Gets the optional motion, data and isolation feature bundles. Pages fetch the bundles they declare
     /// on first use or while the browser is idle; hosts that register <see cref="ChartScript"/> themselves can add these files beside it.</summary>
     public static IReadOnlyList<HtmlAssetFile> ChartFeatureScripts => FeatureScriptFiles.Value;
@@ -51,8 +61,7 @@ public static class HtmlInteractiveAssetFiles {
     /// <summary>Gets the runtime used by graph explorer pages.</summary>
     public static HtmlAssetFile GraphExplorerScript => GraphScriptFile.Value;
 
-    /// <summary>Gets the graph explorer's physics worker. Pages that reference <see cref="GraphExplorerScript"/> start
-    /// their physics worker from this file beside it, so a policy with <c>worker-src 'self'</c> needs no <c>blob:</c> source.</summary>
+    /// <summary>Gets the graph explorer's same-origin physics worker file for policies with <c>worker-src 'self'</c>.</summary>
     public static HtmlAssetFile GraphExplorerPhysicsWorker => GraphPhysicsWorkerFile.Value;
 
     /// <summary>
@@ -123,7 +132,6 @@ public static class HtmlInteractiveAssetFiles {
         HtmlChartFeatureBundles features = HtmlChartFeatureBundles.None) {
         writer.StartElement("script").Attribute("src", assets.Href(file)).Attribute("nonce", nonce);
         WriteIntegrity(writer, assets, file);
-        if (ReferenceEquals(file, GraphExplorerScript)) writer.Attribute(HtmlGraphExplorerRenderer.PhysicsWorkerAttribute, assets.Href(GraphExplorerPhysicsWorker));
         writer.Attribute("data-cfx-features", FeatureSourcesJson(assets, features));
         writer.EndStartElement().EndElement();
     }

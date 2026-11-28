@@ -8,14 +8,17 @@
     const styleSource = root.ownerDocument.querySelector('style[data-cfx-graph-assets="true"]')
       || Array.from(root.ownerDocument.querySelectorAll('style')).find(style => (style.textContent || '').includes('.cfx-graph-explorer'));
     // A page split into files carries the graph rules in its own stylesheet.
-    const externalStyle = root.ownerDocument.querySelector('link[data-cfx-graph-assets="true"]')
-      || root.ownerDocument.querySelector('link[data-cfx-external-styles="true"]');
+    const dedicatedStyle = root.ownerDocument.querySelector('link[data-cfx-graph-assets="true"]');
+    const externalStyles = dedicatedStyle ? [dedicatedStyle]
+      : Array.from(root.ownerDocument.querySelectorAll('link[data-cfx-external-styles="true"]'));
     let exportCss = styleSource?.textContent || '';
-    if (!exportCss && externalStyle?.sheet) {
-      try {
-        exportCss = Array.from(externalStyle.sheet.cssRules, rule => rule.cssText).join('\n');
-      } catch (_) {
-        // A cross-origin stylesheet can render normally while its rules are inaccessible to script.
+    if (!exportCss) {
+      for (const link of externalStyles) {
+        try {
+          if (link.sheet) exportCss += Array.from(link.sheet.cssRules, rule => rule.cssText).join('\n') + '\n';
+        } catch {
+          // A cross-origin stylesheet can render normally while its rules are inaccessible to script.
+        }
       }
     }
     if (exportCss) {
@@ -27,7 +30,7 @@
       else clone.insertBefore(style, clone.firstChild);
       return;
     }
-    if (!externalStyle) return;
+    if (!externalStyles.length) return;
 
     // A cross-origin stylesheet can paint the page without granting CSSOM access. Materialize
     // the SVG's computed paints while the clone is briefly in the same styled graph stage.

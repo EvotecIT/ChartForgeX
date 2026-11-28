@@ -1,7 +1,9 @@
+using System.Xml.Linq;
 using ChartForgeX.Core;
 using ChartForgeX.Interactivity;
 using ChartForgeX.Interactivity.Html;
 using ChartForgeX.Topology;
+using Microsoft.Playwright;
 using Xunit;
 
 namespace ChartForgeX.Tests;
@@ -22,17 +24,19 @@ public sealed class ExternalCspBrowserTests {
             options => options.Interaction.Enable(ChartInteractionFeatures.Export | ChartInteractionFeatures.SynchronizedCharts)),
         ["topology"] = () => new HtmlInteractiveTopologyRenderer().RenderPage(Topology(),
             new TopologyRenderOptions { Html = { ExportControls = true, ViewportControls = true } }),
+        ["topology report"] = () => Topology().PrepareReport(new TopologyReportOptions { MaximumNodesPerPage = 1 }).ToInteractiveHtmlPage(),
         ["flow diagram"] = () => FlowRecipe.Create().ToInteractiveHtmlPage(),
         ["sequence diagram"] = () => SequenceRecipe.Create().ToInteractiveHtmlPage(),
         ["graph explorer"] = () => Graph().ToGraphExplorerHtmlPage(options => options.PersistThemePreference = false),
         ["graph explorer with asset references"] = () => Graph().ToGraphExplorerHtmlPage(options => {
-            options.PersistThemePreference = false; options.ExternalAssets = new HtmlAssetReferences(ExternalCspBrowserHarness.AssetPath);
+            options.PersistThemePreference = false;
+            options.ExternalAssets = new HtmlAssetReferences(ExternalCspBrowserHarness.AssetPath) { IncludeIntegrity = true };
         })
     };
 
     private static readonly Dictionary<string, string> Roots = new() {
         ["chart"] = ".cfx-interactive-chart", ["chart adaptive"] = ".cfx-interactive-chart", ["dashboard"] = ".cfx-interactive-chart",
-        ["topology"] = "[data-chart-id]", ["flow diagram"] = "svg", ["sequence diagram"] = "svg",
+        ["topology"] = "[data-chart-id]", ["topology report"] = "#content .diagram", ["flow diagram"] = "svg", ["sequence diagram"] = "svg",
         ["graph explorer"] = ".cfx-graph-explorer", ["graph explorer with asset references"] = ".cfx-graph-explorer"
     };
 
@@ -48,6 +52,11 @@ public sealed class ExternalCspBrowserTests {
     public async Task SplitPagesRunUnderAFilesOnlyPolicy(string fixture) {
         if (!InteractiveChartBrowser.Enabled) return;
         var page = ExternalCspBrowserHarness.Split(Pages[fixture]());
+        if (fixture == "graph explorer") {
+            var earlier = ExternalCspBrowserHarness.Split("<style>.other-fragment{color:red}</style>");
+            page = new HtmlExternalPage(page.Html.Replace("<head>", "<head>" + earlier.Html, StringComparison.Ordinal),
+                earlier.Files.Concat(page.Files).ToArray());
+        }
         var extra = fixture.EndsWith("with asset references", StringComparison.Ordinal) ? HtmlInteractiveAssetFiles.GraphExplorer() : null;
         await using var session = await ExternalCspBrowserHarness.OpenAsync(page, extra);
         var browser = session.Page;
@@ -58,20 +67,53 @@ public sealed class ExternalCspBrowserTests {
             await browser.WaitForFunctionAsync("() => document.querySelector('.cfx-graph-explorer').dataset.cfxGraphPhysicsState === 'stabilized'", null, new() { Timeout = 30000 });
             Assert.Equal("worker", await browser.EvaluateAsync<string>("() => document.querySelector('.cfx-graph-explorer').dataset.cfxGraphPhysicsThread"));
         }
+        if (fixture == "graph explorer") {
+            var styles = await DownloadedSvgStylesAsync(browser, "[data-cfx-graph-action='export-svg']");
+            Assert.Contains(styles, css => css.Contains(".cfx-graph-explorer", StringComparison.Ordinal));
+        }
         await ExternalCspBrowserHarness.InteractAsync(browser, Roots[fixture]);
+        if (fixture == "topology report") {
+            await browser.Locator("#page").SelectOptionAsync("1");
+            Assert.Contains("Page 1", await browser.Locator("#page-status").InnerTextAsync(), StringComparison.Ordinal);
+            Assert.Equal(1, await browser.Locator("#content svg").CountAsync());
+        }
         await ExternalCspBrowserHarness.AssertCleanAsync(browser);
     }
 
-    // The harness itself: a runtime style attribute write and an unsplit page both fail it.
     [BrowserFact]
-    public async Task HarnessReportsInlineScriptsStylesAndStyleAttributeWrites() {
+    public async Task SplitChartDownloadsSvgWithItsFontPaletteRule() {
+        var chart = Line().TitleStyle(style => style.FontFamily("CFX Palette").ColorPaletteIndex(2));
+        var html = chart.ToInteractiveHtmlPage(options => {
+            options.Interaction.Enable(ChartInteractionFeatures.Export);
+            options.TextPresentation = HtmlChartTextPresentation.Browser;
+        });
+        var split = ExternalCspBrowserHarness.Split(html);
+        await using var session = await ExternalCspBrowserHarness.OpenAsync(split);
+        var styles = await DownloadedSvgStylesAsync(session.Page, "[data-cfx-export='svg']");
+        Assert.Contains(styles, css => css.Contains("@font-palette-values --cfx-font-palette-2", StringComparison.Ordinal)
+            && css.Contains("CFX Palette", StringComparison.Ordinal));
+        await ExternalCspBrowserHarness.AssertCleanAsync(session.Page);
+    }
+
+    private static async Task<string[]> DownloadedSvgStylesAsync(IPage browser, string selector) {
+        var button = browser.Locator(selector).First;
+        var download = await browser.RunAndWaitForDownloadAsync(() => button.EvaluateAsync("button => button.click()"));
+        var svg = XDocument.Load(await download.PathAsync() ?? throw new InvalidOperationException("Missing SVG download."));
+        XNamespace svgNamespace = "http://www.w3.org/2000/svg";
+        return svg.Descendants(svgNamespace + "style").Select(style => style.Value).ToArray();
+    }
+
+    [BrowserFact]
+    public async Task HarnessReportsUnsplitMarkupBlockedWritesAndRuntimeErrors() {
         if (!InteractiveChartBrowser.Enabled) return;
         var inline = Pages["chart"]();
         var page = ExternalCspBrowserHarness.Split("<p>probe</p>");
         await using var session = await ExternalCspBrowserHarness.OpenAsync(page);
         await session.Page.EvaluateAsync("() => document.querySelector('p').setAttribute('style', 'color:red')");
+        await session.Page.EvaluateAsync("() => queueMicrotask(() => { throw new Error('runtime probe'); })");
         var error = await Assert.ThrowsAsync<Xunit.Sdk.TrueException>(() => ExternalCspBrowserHarness.AssertCleanAsync(session.Page));
         Assert.Contains("style-src-attr", error.Message, StringComparison.Ordinal);
+        Assert.Contains("runtime probe", error.Message, StringComparison.Ordinal);
         Assert.Throws<Xunit.Sdk.TrueException>(() => ExternalCspBrowserHarness.AssertSourceLoadsFilesOnly(new HtmlExternalPage(inline, Array.Empty<HtmlAssetFile>())));
     }
 
@@ -94,7 +136,7 @@ public sealed class ExternalCspBrowserTests {
         var scene = GraphScene.Create("services", "Services");
         for (var index = 0; index < 170; index++) scene.AddNode("n" + index, "Service " + index);
         for (var index = 1; index < 170; index++) scene.AddEdge("e" + index, "n" + (index - 1), "n" + index);
-        scene.Options.Enable(GraphSceneFeatures.RuntimePhysics | GraphSceneFeatures.Stabilization);
+        scene.Options.Enable(GraphSceneFeatures.RuntimePhysics | GraphSceneFeatures.Stabilization | GraphSceneFeatures.Export);
         scene.Options.Physics.Solver = GraphPhysicsSolver.BarnesHut;
         return scene;
     }

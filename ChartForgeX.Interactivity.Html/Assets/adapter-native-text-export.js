@@ -8,6 +8,25 @@
     'font-family', 'font-size', 'font-weight', 'font-style', 'font-stretch', 'font-variant', 'letter-spacing',
     'word-spacing', 'text-anchor', 'dominant-baseline', 'text-decoration-line', 'text-decoration-color',
     'text-decoration-style', 'text-decoration-thickness'];
+  const embedSplitStyles = (source, copy) => {
+    const links = new Set();
+    for (const owner of new Set([source.ownerDocument, source.getRootNode()]))
+      for (const link of owner.querySelectorAll('link[data-cfx-external-styles="true"]')) links.add(link);
+    const sheets = [];
+    for (const link of links) {
+      try {
+        if (link.sheet) sheets.push(Array.from(link.sheet.cssRules, rule => rule.cssText).join('\n'));
+      } catch {
+        // Cross-origin styles can paint the live SVG without exposing their rules.
+      }
+    }
+    const css = sheets.filter(Boolean).join('\n');
+    if (!css) return;
+    // The style belongs to the detached download and never enters the live document.
+    const style = copy.ownerDocument.createElementNS(copy.namespaceURI, 'style');
+    style.textContent = css;
+    copy.insertBefore(style, copy.firstChild);
+  };
   // Browser mode retains editable text; adapter-selected native ink stays authoritative in detached exports.
   const prepare = (source, copy, png) => {
     const sources = [source, ...source.querySelectorAll('*')], copies = [copy, ...copy.querySelectorAll('*')];
@@ -63,6 +82,7 @@
     for (const defs of copy.querySelectorAll('[data-cfx-png-text-resources]')) {
       if (png) defs.removeAttribute('data-cfx-png-text-resources'); else defs.remove();
     }
+    embedSplitStyles(source, copy);
   };
   const maximumRootBytes = 2 * 1024 * 1024, maximumDistinctBytes = 4 * 1024 * 1024, maximumRoots = 32;
   const registrations = new Map(), mounted = new WeakMap();
