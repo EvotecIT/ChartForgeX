@@ -197,6 +197,11 @@
       node.setAttribute('role', 'img'); node.setAttribute('aria-label', label(item));
       node.appendChild(shape); layer.appendChild(node);
       k.listenChart(root, node, 'focus', () => k.refreshKeyboardNavigation(root, node));
+      k.listenChart(root, node, 'click', event => {
+        if (event.defaultPrevented || toolOwnsPointer()) return;
+        event.stopPropagation();
+        k.activateDataMark(root, root.querySelector('.cfx-tooltip'), node, event);
+      });
       addedMarks.add(node);
       refreshReadout({ ...item, node });
       return node;
@@ -297,16 +302,16 @@
         : options.resize && shape.right - event.clientX <= edge ? 'end' : 'move';
       if (mode === 'move' && !options.move && !options.regroup) return;
       editor.drag = { item, mode, origin: pointer(event), moved: false, draft: null, pointerId: event.pointerId };
-      svg.setPointerCapture?.(event.pointerId);
       event.preventDefault();
     });
-    k.listenChart(root, svg, 'pointermove', event => {
+    k.listenChart(root, window, 'pointermove', event => {
       const drag = editor.drag;
       if (!drag || drag.pointerId !== event.pointerId) return;
       const at = pointer(event), delta = snap(valueAt(at.x) - valueAt(drag.origin.x)), item = drag.item;
       drag.moved ||= Math.hypot(at.x - drag.origin.x, at.y - drag.origin.y) > 3;
       if (!drag.moved) return;
       if (!drag.restore) {
+        svg.setPointerCapture?.(event.pointerId);
         const shape = shapeOf(item.node), width = shape.getAttribute('width');
         const base = surface(item.node, shape, item.laneId);
         const transforms = base.layers.map(layer => layer.getAttribute('transform'));
@@ -323,7 +328,7 @@
         : drag.mode === 'end' ? { start: item.start, end: Math.max(endOf(item) + delta, item.start + step), laneId: item.laneId }
         : { start: item.start + (options.move ? delta : 0), end: item.end === null ? null : item.end + (options.move ? delta : 0), laneId: lane };
       paint(item, drag.draft, true);
-    });
+    }, true);
     const finish = (commit) => {
       const drag = editor.drag; editor.drag = null;
       if (!drag) return;
@@ -336,8 +341,8 @@
       if (commit) propose(operation, item, draft);
     };
     const finishPointer = (event, commit) => { if (editor.drag?.pointerId === event.pointerId) finish(commit); };
-    k.listenChart(root, svg, 'pointerup', event => finishPointer(event, true));
-    k.listenChart(root, svg, 'pointercancel', event => finishPointer(event, false));
+    k.listenChart(root, window, 'pointerup', event => finishPointer(event, true), true);
+    k.listenChart(root, window, 'pointercancel', event => finishPointer(event, false), true);
     k.listenChart(root, svg, 'lostpointercapture', event => finishPointer(event, false));
     k.listenChart(root, svg, 'click', event => {
       if (editor.suppressClick) { editor.suppressClick = false; event.preventDefault(); event.stopPropagation(); }

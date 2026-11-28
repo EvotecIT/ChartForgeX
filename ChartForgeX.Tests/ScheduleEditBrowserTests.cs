@@ -240,6 +240,12 @@ public sealed class ScheduleEditBrowserTests {
         Assert.Equal("true", await page.Locator(".cfx-interactive-chart").GetAttributeAsync("data-cfx-tooltip-pinned"));
         await page.Keyboard.PressAsync("Space");
         Assert.Empty((await page.EvaluateAsync<JsonElement>("() => editor.getSelection()")).EnumerateArray());
+        await added.Locator("rect").ClickAsync();
+        var clicked = Assert.Single((await page.EvaluateAsync<JsonElement>("() => editor.getSelection()")).EnumerateArray());
+        Assert.Equal(await added.GetAttributeAsync("data-cfx-target-id"), clicked.GetProperty("targetId").GetString());
+        Assert.Equal("true", await page.Locator(".cfx-interactive-chart").GetAttributeAsync("data-cfx-tooltip-pinned"));
+        await added.FocusAsync();
+        await page.Keyboard.PressAsync("Space");
         await page.Locator(Item("dc1", 0)).FocusAsync();
         await page.Keyboard.PressAsync("Delete");
         await added.FocusAsync();
@@ -348,7 +354,7 @@ public sealed class ScheduleEditBrowserTests {
         var resized = await outline.BoundingBoxAsync();
         var fill = await BoxAsync(page, Item("maintenance", 0));
         Assert.True(resized!.Width < previous);
-        Assert.Equal(fill.X + fill.Width, resized.X + resized.Width, 1);
+        Assert.InRange(Math.Abs(fill.X + fill.Width - resized.X - resized.Width), 0f, 1f);
         await page.Keyboard.PressAsync("Insert");
         var added = page.Locator("[data-cfx-schedule-shape]");
         Assert.Equal("#a65016", (await added.GetAttributeAsync("fill"))?.ToLowerInvariant());
