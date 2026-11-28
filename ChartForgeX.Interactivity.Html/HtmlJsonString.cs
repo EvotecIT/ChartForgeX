@@ -1,3 +1,4 @@
+using System;
 using System.Globalization;
 using System.Text;
 
@@ -50,4 +51,25 @@ internal static class HtmlJsonString {
         return writer.ToString();
     }
 
+    internal static string Decode(string value) {
+        if (value.Length < 2 || value[0] != '"' || value[value.Length - 1] != '"')
+            throw new FormatException("Expected a JSON string for the report page.");
+        var result = new StringBuilder(value.Length - 2);
+        var end = value.Length - 1;
+        for (var i = 1; i < end; i++) {
+            var ch = value[i];
+            if (ch != '\\') { result.Append(ch); continue; }
+            if (++i == end) throw new FormatException("Incomplete report page JSON escape.");
+            if (value[i] == 'u' && end - i > 4) {
+                result.Append((char)ushort.Parse(value.Substring(i + 1, 4), NumberStyles.HexNumber, CultureInfo.InvariantCulture));
+                i += 4;
+                continue;
+            }
+            result.Append(value[i] switch {
+                '\\' => '\\', '"' => '"', '/' => '/', 'b' => '\b', 'f' => '\f', 'n' => '\n', 'r' => '\r', 't' => '\t',
+                _ => throw new FormatException("Invalid report page JSON escape.")
+            });
+        }
+        return result.ToString();
+    }
 }

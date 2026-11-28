@@ -35,9 +35,10 @@ public sealed class InteractiveBundleTests {
     // Category drill-down keeps its behaviour in its own bundle; recognising a drillable point and the view capture, restore and
     // child mount it hands over added about 1.4 KiB raw (0.1 KiB gzip) to the report runtimes, so their raw budgets moved up
     // 2 KiB and their gzip budgets 1 KiB.
-    // Saved viewport guides add about 3 KiB raw (less than 1 KiB gzip) to the report runtimes.
-    [InlineData(HtmlChartRuntime.Standalone, ChartInteractionFeatures.ReportReview, 306 * 1024, 95 * 1024)]
-    [InlineData(HtmlChartRuntime.Full, ChartInteractionFeatures.ReportReview, 374 * 1024, 114 * 1024)]
+    // Carrying split page styles into detached SVG exports adds about 0.9 KiB raw to those runtimes.
+    // Saved viewport guides add about 3 KiB raw (less than 1 KiB gzip).
+    [InlineData(HtmlChartRuntime.Standalone, ChartInteractionFeatures.ReportReview, 307 * 1024, 95 * 1024)]
+    [InlineData(HtmlChartRuntime.Full, ChartInteractionFeatures.ReportReview, 375 * 1024, 114 * 1024)]
     public void EmittedRuntimeFitsRawAndGzipBudgets(HtmlChartRuntime runtime, ChartInteractionFeatures features, int rawBudget, int gzipBudget) {
         var asset = HtmlInteractiveAssetFiles.ChartScriptFor(runtime, features);
         var bytes = Encoding.UTF8.GetBytes(asset.Content);
@@ -116,7 +117,8 @@ public sealed class InteractiveBundleTests {
     // topology runtime, 1.4 KiB raw in the explorer once imported sheets and host inline values are handled. Placement and
     // legacy scenario keys add about 0.6 KiB raw to the topology runtime, and following node links by keyboard and pointer hit areas about 2.6 KiB; keeping groups and edges out of the tab order
     // and cycling a node's related items about 2.6 KiB.
-    [InlineData("topology", 180 * 1024, 39 * 1024)]
+    // Preserving split page styles in detached topology exports adds about 0.9 KiB raw.
+    [InlineData("topology", 181 * 1024, 40 * 1024)]
     [InlineData("explorer", 439 * 1024, 99 * 1024)]
     public void TopologyAndExplorerRuntimesFitRawAndGzipBudgetsAsShipped(string runtime, int rawBudget, int gzipBudget) {
         var topology = TopologyChart.Create().Id("budget").AddAutoNode("a", "Edge").AddAutoNode("b", "Core").AddEdge("a-b", "a", "b");

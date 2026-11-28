@@ -361,7 +361,7 @@ public sealed class PreparedTopologyTests {
         Assert.Contains("page-1", html);
         Assert.DoesNotContain("<template", html);
         Assert.DoesNotContain("<svg", html);
-        string marker = "<script type=\"application/json\" id=\"page-1\">";
+        string marker = "<script type=\"application/json\" data-cfx-report-page-markup id=\"page-1\">";
         int start = html.IndexOf(marker, StringComparison.Ordinal) + marker.Length;
         int end = html.IndexOf("</script>", start, StringComparison.Ordinal);
         string page = System.Text.Json.JsonSerializer.Deserialize<string>(html.Substring(start, end - start))!;
