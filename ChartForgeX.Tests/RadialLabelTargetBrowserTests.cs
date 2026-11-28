@@ -132,7 +132,7 @@ public sealed class RadialLabelTargetBrowserTests {
         return chart.YAxis(y => y.Bounds(0, 1500));
     }
 
-    // Native glyph contours take the pointer only where they are painted.
+    // A fixed spot inside the first visible caption's box, which may fall between glyphs: the caption's hit area takes it.
     private static async Task<(double X, double Y, string MarkId)> PaintedPointAsync(ILocator root, string captions) {
         var hit = await root.EvaluateAsync<JsonElement>("""
             (root, captions) => {
@@ -140,13 +140,7 @@ public sealed class RadialLabelTargetBrowserTests {
                     for (const ink of caption.querySelectorAll('[data-cfx-native-text-ink], text')) {
                         const box = ink.getBoundingClientRect();
                         if (!box.width || !box.height) continue;
-                        for (let row = 1; row < 8; row++) {
-                            for (let column = 1; column < 16; column++) {
-                                const x = box.x + box.width * column / 16, y = box.y + box.height * row / 8;
-                                if (ink.contains(document.elementFromPoint(x, y)))
-                                    return { x, y, mark: caption.closest('[data-cfx-label-for]')?.dataset.cfxLabelFor || '' };
-                            }
-                        }
+                        return { x: box.x + box.width * .35, y: box.y + box.height * .45, mark: caption.closest('[data-cfx-label-for]')?.dataset.cfxLabelFor || '' };
                     }
                 }
                 return null;
@@ -154,6 +148,55 @@ public sealed class RadialLabelTargetBrowserTests {
             """, captions);
         if (hit.ValueKind != JsonValueKind.Object) throw new InvalidOperationException("Caption was not painted.");
         return (hit.GetProperty("x").GetDouble(), hit.GetProperty("y").GetDouble(), hit.GetProperty("mark").GetString() ?? string.Empty);
+    }
+
+    // Finds, inside one outside caption's box, a spot on a painted glyph and a spot between glyphs that only the caption's
+    // transparent hit area receives.
+    private static async Task<JsonElement> GlyphAndGapPointsAsync(IPage page) => await page.EvaluateAsync<JsonElement>(@"() => {
+        for (const area of document.querySelectorAll('.cfx-stage [data-cfx-label-for] > [data-cfx-role$=""data-label-hit""]')) {
+            const source = area.closest('[data-cfx-label-for]'), ink = source.querySelector('[data-cfx-native-text-ink]');
+            if (!ink) continue;
+            const box = ink.getBoundingClientRect(); let glyph = null, gap = null;
+            for (let row = 1; row < 8 && !(glyph && gap); row++) for (let column = 1; column < 24 && !(glyph && gap); column++) {
+                const x = box.x + box.width * column / 24, y = box.y + box.height * row / 8, hit = document.elementFromPoint(x, y);
+                if (!glyph && ink.contains(hit)) glyph = { x, y };
+                if (!gap && hit === area) gap = { x, y };
+            }
+            if (glyph && gap) return { glyph, gap, mark: source.dataset.cfxLabelFor };
+        }
+        return null;
+    }");
+
+    [BrowserTheory]
+    [InlineData(ChartSeriesKind.Pie)]
+    [InlineData(ChartSeriesKind.RadialBar)]
+    [InlineData(ChartSeriesKind.RadialColumn)]
+    [InlineData(ChartSeriesKind.Polar)]
+    [InlineData(ChartSeriesKind.Radar)]
+    public async Task PointerBetweenCaptionGlyphsShowsTheSameHoverAsAGlyph(ChartSeriesKind kind) {
+        if (!Enabled) return;
+        // Native contours keep the glyph ink on screen; an owned font would replace it with browser text.
+        var html = Create(kind, true).ToInteractiveHtmlPage(options => options.TextPresentation = HtmlChartTextPresentation.NativeContours);
+        await using var session = await OpenAsync(html, 720, 510);
+        var page = session.Page; var root = page.Locator(".cfx-interactive-chart");
+        var points = await GlyphAndGapPointsAsync(page);
+        Assert.Equal(JsonValueKind.Object, points.ValueKind);
+        async Task<(string? Hover, string Tooltip)> HoverAsync(string name) {
+            await MoveAwayAsync(page);
+            var point = points.GetProperty(name);
+            await page.Mouse.MoveAsync((float)point.GetProperty("x").GetDouble(), (float)point.GetProperty("y").GetDouble(), new MouseMoveOptions { Steps = 4 });
+            return (await root.GetAttributeAsync("data-cfx-hover-key"), await TooltipTextAsync(page));
+        }
+        var glyph = await HoverAsync("glyph");
+        var gap = await HoverAsync("gap");
+        Assert.False(string.IsNullOrEmpty(glyph.Hover));
+        Assert.False(string.IsNullOrEmpty(glyph.Tooltip));
+        Assert.Equal(glyph, gap);
+        var native = page.Locator($"[data-cfx-point='{points.GetProperty("mark").GetString()!["series-0-point-".Length..]}'][data-cfx-target-kind='point']");
+        Assert.Contains((await native.GetAttributeAsync("data-cfx-target-id"))!, gap.Hover!);
+        // The hit area takes the pointer only: it is neither a tab stop nor announced.
+        Assert.Equal(0, await page.Locator("[data-cfx-role$='data-label-hit'][tabindex],[data-cfx-role$='data-label-hit'][role],[data-cfx-role$='data-label-hit'][aria-label]").CountAsync());
+        AssertNoConsoleErrors(session);
     }
 
     private static async Task CaptureAsync(IPage page, Chart chart, ChartSeriesKind kind, bool outside, object state) {

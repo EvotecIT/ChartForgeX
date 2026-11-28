@@ -148,7 +148,7 @@ internal static partial class VisualPolarCompiler {
             using (builder.PushGroup(label.Id + "-source", label.Role + "-source", VisualMarkLabel.Metadata(label.Request.Text, label.MarkId))) {
                 if (result.IsDropped || result.IsEllipsized) builder.AddDiagnostic(new VisualDiagnostic("polar.label-overflow", "Polar text was shortened or omitted to fit the fixed viewport; complete text remains in descriptive regions."));
                 if (result.IsDropped) continue;
-                VisualAxisText.Draw(builder, result, label.Role, label.Id);
+                VisualAxisText.Draw(builder, result, label.Role, label.Id, hitArea: true);
             }
         }
     }
