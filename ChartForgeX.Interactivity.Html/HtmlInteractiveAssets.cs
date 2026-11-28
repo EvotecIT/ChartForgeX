@@ -37,7 +37,7 @@ internal static class HtmlInteractiveAssets {
     }
 
     // Read-only reader features: hover readouts, keyboard traversal and the crosshair guide.
-    private static bool UsesCoreReader(ChartForgeX.Interactivity.ChartInteractionFeatures features) =>
+    internal static bool UsesCoreReader(ChartForgeX.Interactivity.ChartInteractionFeatures features) =>
         (features & ~(ChartForgeX.Interactivity.ChartInteractionFeatures.Tooltips | ChartForgeX.Interactivity.ChartInteractionFeatures.KeyboardNavigation
             | ChartForgeX.Interactivity.ChartInteractionFeatures.Crosshair)) == 0;
 
@@ -65,7 +65,7 @@ internal static class HtmlInteractiveAssets {
     }
 
     internal static HtmlChartFeatureBundles FeatureBundlesFor(HtmlChartInteractionOptions options, ChartForgeX.Core.Chart chart, bool embedded = false) =>
-        FeatureBundlesFor(embedded ? HtmlChartRuntime.Full : options.Runtime, options.Interaction.Features, options.ResponsiveLayout == HtmlChartResponsiveLayout.Adaptive,
+        FeatureBundlesFor(embedded ? HtmlChartRuntime.Full : options.Runtime, options.ReaderFeatures, options.ResponsiveLayout == HtmlChartResponsiveLayout.Adaptive,
             options.Motion.EffectiveDuration > 0, options.HasContextMenu, HasHierarchy(chart),
             options.Drilldown.Enabled, HasScheduleLanes(chart));
 

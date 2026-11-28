@@ -42,7 +42,7 @@ public sealed partial class HtmlInteractiveChartRenderer {
             .RawTrusted(SectionWithStyles(section)).Line()
             .EndElement().Line();
         HtmlInteractivePage.EndDocument(writer, options.Nonce, options.ExternalAssets,
-            section.DrilldownAssets.FullRuntime ? HtmlChartRuntime.Full : options.Runtime, options.Interaction.Features,
+            section.DrilldownAssets.FullRuntime ? HtmlChartRuntime.Full : options.Runtime, options.ReaderFeatures,
             options.ResponsiveLayout == HtmlChartResponsiveLayout.Adaptive,
             HtmlInteractiveAssets.FeatureBundlesFor(options, chart) | section.DrilldownAssets.Bundles);
         return HtmlStrictStyles.Apply(writer.Build(), options.Nonce);
@@ -80,7 +80,7 @@ public sealed partial class HtmlInteractiveChartRenderer {
         HtmlInteractivePage.WriteInlineFeatures(writer, options.Nonce, HtmlInteractiveAssets.FeatureBundlesFor(options, chart) | section.DrilldownAssets.Bundles);
         writer.StartElement("script")
             .Attribute("nonce", options.Nonce)
-            .RawTrusted(HtmlInteractiveAssets.ScriptFor(section.DrilldownAssets.FullRuntime ? HtmlChartRuntime.Full : options.Runtime, options.Interaction.Features,
+            .RawTrusted(HtmlInteractiveAssets.ScriptFor(section.DrilldownAssets.FullRuntime ? HtmlChartRuntime.Full : options.Runtime, options.ReaderFeatures,
                 options.ResponsiveLayout == HtmlChartResponsiveLayout.Adaptive, options.Drilldown.Enabled))
             .EndElement();
         return HtmlStrictStyles.Apply(writer.Build(), options.Nonce);

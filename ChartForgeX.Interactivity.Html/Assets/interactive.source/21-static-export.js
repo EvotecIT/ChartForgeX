@@ -45,7 +45,7 @@
       copy.style.removeProperty('transform'); copy.style.removeProperty('transition');
       // Collapsed lane groups export expanded, so a saved drawing lists every lane.
       schedule?.expand(copy);
-      copy.querySelectorAll('[data-cfx-browser-hit-area],[data-cfx-highlight-outline],[data-cfx-keyboard-focus-outline],[data-cfx-annotation-editor]').forEach(node => node.remove());
+      copy.querySelectorAll('[data-cfx-browser-hit-area],[data-cfx-highlight-outline],[data-cfx-keyboard-focus-outline],[data-cfx-annotation-editor],[data-cfx-replaced-axis],[data-cfx-window-label-hidden],[data-cfx-window-point-hidden]').forEach(node => node.remove());
       return { svg: copy, data: new XMLSerializer().serializeToString(copy) };
     });
   };
