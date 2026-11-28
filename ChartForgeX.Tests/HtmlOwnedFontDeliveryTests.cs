@@ -128,6 +128,24 @@ public sealed partial class HtmlOwnedFontDeliveryTests : IDisposable {
         Assert.ThrowsAny<Xunit.Sdk.XunitException>(() => HtmlFontRootObservation.AssertDestination(section.Html, alteredWeight));
         Assert.ThrowsAny<Xunit.Sdk.XunitException>(() => HtmlFontRootObservation.AssertDestination(section.Html, destination.Replace("data-cfx-font-byte-length", "data-cfx-foreign-byte-length", StringComparison.Ordinal)));
     }
+
+    [Fact]
+    public void InitialFadeOmitsParentFontBytesWhenAnEmbeddedChildUsesTheSameRoot() {
+        const string rootRecord = "<template data-cfx-font-root=\"[^\"]+\" data-cfx-font-byte-length=\"[0-9]+\">([^<]*)</template>";
+        var renderer = new HtmlInteractiveChartRenderer();
+        var section = renderer.PrepareSection(Model(), configure: options => options.Drilldown.Add("H", Model()));
+        var records = Regex.Matches(section.Html, rootRecord);
+        Assert.Equal(2, records.Count);
+        Assert.NotEmpty(records[1].Groups[1].Value);
+        Assert.Equal(records[0].Value, records[1].Value);
+
+        using var json = JsonDocument.Parse(renderer.PrepareNativeTransitionJson(section, new HtmlNativeTransitionOptions(HtmlNativeTransitionEffect.InitialFade, 2)));
+        var observed = Regex.Matches(json.RootElement.GetProperty("destination").GetString()!, rootRecord);
+        Assert.Equal(2, observed.Count);
+        Assert.Equal(records[0].Value, observed[0].Value);
+        Assert.Equal(records[1].Value.Replace(records[1].Groups[1].Value, string.Empty, StringComparison.Ordinal), observed[1].Value);
+    }
+
     internal static Chart Model(string? family = null) => Chart.Create().Size(720,420).Title("Owned native text").XLabels("H", "O")
         .Theme(VisualTheme.Graphite().WithFontFamily(family ?? BrowserProofFonts.Family)).AddBar("Observed", new[] { new ChartPoint(1, 12), new ChartPoint(2, 18) });
     private static void Capture(string name, HtmlChartSection section) {

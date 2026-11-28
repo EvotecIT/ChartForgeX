@@ -32,16 +32,19 @@ public sealed partial class HtmlInteractiveChartRenderer {
         configure?.Invoke(options);
 
         var title = options.PageTitle ?? ChartTitle(chart, "ChartForgeX interactive chart");
+        var section = PrepareChartSection(chart, options, title, "document", null);
         var (surfaceStyle, surfaceTheme) = HtmlInteractivePage.ChartSurface(chart);
         var writer = HtmlInteractivePage.StartDocument(title, options.ExternalAssets, surfaceStyle,
             options.Localization.ResolveLanguage(chart.Accessibility.Language), options.Localization.DirectionAttribute,
-            options.TextPresentation == HtmlChartTextPresentation.NativeContours ? null : ChartForgeX.Typography.ChartFontAssets.StyleSheet, surfaceTheme);
+            options.TextPresentation == HtmlChartTextPresentation.NativeContours && !section.DrilldownAssets.BrowserFonts
+                ? null : ChartForgeX.Typography.ChartFontAssets.StyleSheet, surfaceTheme);
         writer.StartElement("main").Attribute("class", "cfx-shell").Attribute("style", surfaceStyle).EndStartElement().Line()
-            .RawTrusted(BuildChartSection(chart, options, title, "document")).Line()
+            .RawTrusted(SectionWithStyles(section)).Line()
             .EndElement().Line();
         HtmlInteractivePage.EndDocument(writer, options.Nonce, options.ExternalAssets,
-            options.Runtime, options.Interaction.Features, options.ResponsiveLayout == HtmlChartResponsiveLayout.Adaptive,
-            HtmlInteractiveAssets.FeatureBundlesFor(options, chart));
+            section.DrilldownAssets.FullRuntime ? HtmlChartRuntime.Full : options.Runtime, options.Interaction.Features,
+            options.ResponsiveLayout == HtmlChartResponsiveLayout.Adaptive,
+            HtmlInteractiveAssets.FeatureBundlesFor(options, chart) | section.DrilldownAssets.Bundles);
         return HtmlStrictStyles.Apply(writer.Build(), options.Nonce);
     }
 
@@ -63,6 +66,7 @@ public sealed partial class HtmlInteractiveChartRenderer {
         var options = new HtmlChartInteractionOptions();
         configure?.Invoke(options);
         var title = options.PageTitle ?? ChartTitle(chart, "ChartForgeX interactive chart");
+        var section = PrepareChartSection(chart, options, title, "inline", null);
         var writer = new HtmlMarkupWriter();
         // A fragment leaves product fonts to its host page, which registers ChartFontAssets.StyleSheet once;
         // embedding the data-URI faces here would break hosts that restrict font-src to their own origin.
@@ -71,13 +75,13 @@ public sealed partial class HtmlInteractiveChartRenderer {
             .RawTrusted(InteractiveFragmentStyle)
             .EndElement()
             .Line()
-            .RawTrusted(BuildChartSection(chart, options, title, "inline"))
+            .RawTrusted(SectionWithStyles(section))
             .Line();
-        HtmlInteractivePage.WriteInlineFeatures(writer, options.Nonce, HtmlInteractiveAssets.FeatureBundlesFor(options, chart));
+        HtmlInteractivePage.WriteInlineFeatures(writer, options.Nonce, HtmlInteractiveAssets.FeatureBundlesFor(options, chart) | section.DrilldownAssets.Bundles);
         writer.StartElement("script")
             .Attribute("nonce", options.Nonce)
-            .RawTrusted(HtmlInteractiveAssets.ScriptFor(options.Runtime, options.Interaction.Features,
-                options.ResponsiveLayout == HtmlChartResponsiveLayout.Adaptive))
+            .RawTrusted(HtmlInteractiveAssets.ScriptFor(section.DrilldownAssets.FullRuntime ? HtmlChartRuntime.Full : options.Runtime, options.Interaction.Features,
+                options.ResponsiveLayout == HtmlChartResponsiveLayout.Adaptive, options.Drilldown.Enabled))
             .EndElement();
         return HtmlStrictStyles.Apply(writer.Build(), options.Nonce);
     }
@@ -145,7 +149,7 @@ public sealed partial class HtmlInteractiveChartRenderer {
     public static string Script => InteractiveScript;
 
     /// <summary>
-    /// Builds the optional feature bundles (motion, data export and context menu, series isolation and hierarchy drill)
+    /// Builds the optional feature bundles (motion, data export and context menu, series isolation, hierarchy and category drill-down)
     /// for hosts that register <see cref="Script"/> themselves.
     /// </summary>
     /// <returns>JavaScript to register once, before or after the runtime.</returns>
@@ -162,11 +166,12 @@ public sealed partial class HtmlInteractiveChartRenderer {
     internal static string InteractiveScript => HtmlInteractiveAssets.Script;
 
     // Self-contained fragments and documents carry an Auto section's scoped stylesheet beside it.
-    internal static string BuildChartSection(Chart chart, HtmlChartInteractionOptions options, string titleFallback, string assetSource) {
-        var section = PrepareChartSection(chart, options, titleFallback, assetSource, null);
-        return section.AutoThemeStyleSheet == null ? section.Html
+    internal static string BuildChartSection(Chart chart, HtmlChartInteractionOptions options, string titleFallback, string assetSource) =>
+        SectionWithStyles(PrepareChartSection(chart, options, titleFallback, assetSource, null));
+
+    private static string SectionWithStyles(HtmlChartSection section) =>
+        section.AutoThemeStyleSheet == null ? section.Html
             : "<style data-cfx-auto-theme-style>" + section.AutoThemeStyleSheet + "</style>\n" + section.Html;
-    }
 
     /// <summary>
     /// Returns the scoped stylesheet that lets a <see cref="ThemeMode.Auto"/> chart's interactive section follow the viewer's
@@ -220,7 +225,9 @@ public sealed partial class HtmlInteractiveChartRenderer {
         if (!Enum.IsDefined(typeof(HtmlChartTooltipMode), options.Tooltip.Mode)) throw new ArgumentOutOfRangeException(nameof(options.Tooltip.Mode));
         if (options.Tooltip.DelayMilliseconds < 0) throw new ArgumentOutOfRangeException(nameof(options.Tooltip.DelayMilliseconds));
         var autoTheme = ChartAutoTheme(chart);
+        var drilldown = BuildDrilldown(chart, options, identityScope, chartId, titleFallback, narrow);
         return BuildPreparedSceneSection(new PreparedSceneSectionSource {
+            Drilldown = drilldown,
             Drawing = prepared, Title = ChartTitle(chart, titleFallback), Language = chart.Accessibility.Language,
             Metadata = PreparedChartMetadata(chart, prepared), AssetSource = assetSource, ChartId = chartId,
             Context = context, IntrinsicWidth = request.Context.Layout.Size.Width, Narrow = narrow,
