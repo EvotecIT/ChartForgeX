@@ -282,4 +282,38 @@ public sealed class ScheduleEditBrowserTests {
         Assert.False(await item.IsVisibleAsync());
         AssertNoConsoleErrors(session);
     }
+
+    [BrowserFact]
+    public async Task MovingAnAuthoredBarKeepsTheClipFixedAndUpdatesItsTimeReadouts() {
+        if (!Enabled) return;
+        var day = new DateTime(2026, 10, 27, 0, 0, 0, DateTimeKind.Utc);
+        var chart = Chart.Create().Size(720, 300).XAxis(axis => axis.Bounds(day.ToOADate(), day.AddHours(8).ToOADate()))
+            .AddGanttLane("Maintenance", new[] { new ChartGanttLaneItem(day.AddHours(2), day.AddHours(11), "planned", "Patch") },
+                id: new ChartSeriesId("maintenance"));
+        var html = chart.ToInteractiveHtmlPage(options => {
+            options.ScheduleEditing.Enabled = true;
+            options.ScheduleEditing.SnapMinutes = 60;
+        });
+        await using var session = await OpenAsync(html, 760, 420);
+        var page = session.Page;
+        var item = page.Locator(Item("maintenance", 0));
+        var shape = item.Locator("[data-cfx-role=\"gantt-lane-item-shape\"]");
+        var clipX = await shape.EvaluateAsync<double>("node => node.closest('[clip-path]').getScreenCTM().e");
+        await item.FocusAsync();
+        await page.Keyboard.PressAsync("Alt+ArrowLeft");
+        Assert.Equal(clipX, await shape.EvaluateAsync<double>("node => node.closest('[clip-path]').getScreenCTM().e"), 3);
+        await page.Keyboard.PressAsync("Alt+Shift+ArrowRight");
+        Assert.Contains("01:00", await item.GetAttributeAsync("data-cfx-meta-start"));
+        Assert.Contains("11:00", await item.GetAttributeAsync("data-cfx-meta-end"));
+        Assert.Equal("10h", await item.GetAttributeAsync("data-cfx-meta-duration"));
+        Assert.Contains("Patch", await item.GetAttributeAsync("aria-label"));
+        Assert.Contains("01:00", await item.GetAttributeAsync("aria-label"));
+        var box = await shape.BoundingBoxAsync();
+        await page.Mouse.MoveAsync(box!.X + box.Width * .75f, box.Y + box.Height / 2);
+        await page.WaitForFunctionAsync("() => document.querySelector('.cfx-tooltip')?.innerText.includes('10h')");
+        var tooltip = await TooltipTextAsync(page);
+        Assert.Contains("01:00", tooltip);
+        Assert.Contains("10h", tooltip);
+        AssertNoConsoleErrors(session);
+    }
 }

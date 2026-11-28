@@ -6,6 +6,8 @@
   const editors = new WeakMap(), svgNs = 'http://www.w3.org/2000/svg';
   const itemSelector = '[data-cfx-role="gantt-lane-item"],[data-cfx-schedule-item]';
   const minute = 1 / 1440;
+  const readoutFields = ['start', 'end', 'range-start', 'range-end', 'range-label', 'formatted-start', 'formatted-end',
+    'meta-start', 'meta-end', 'meta-duration', 'open'].map(key => 'data-cfx-' + key).concat('aria-label');
   const copyItem = item => ({ id: item.id, laneId: item.laneId, start: item.start, end: item.end, category: item.category,
       ...(item.sourceLane ? { sourceLane: item.sourceLane, source: item.source } : {}), ...(item.label ? { label: item.label } : {}) });
   const samePosition = (left, right) => left.start === right.start && left.end === right.end && left.laneId === right.laneId;
@@ -94,20 +96,32 @@
       return best;
     };
     const fillFor = category => layer.querySelector('[data-cfx-status="' + CSS.escape(category) + '"] [data-cfx-role="gantt-lane-item-shape"]')?.getAttribute('fill') || 'currentColor';
-    const shapeBases = new WeakMap(), addedMarks = new Set(), deletedMarks = new Map();
+    const shapeBases = new WeakMap(), addedMarks = new Set(), deletedMarks = new Map(), originalReadouts = new Map();
     const deleteMark = node => {
       if (!node) return;
       deletedMarks.set(node, node.getAttribute('data-cfx-visible'));
       node.classList.add('cfx-schedule-deleted');
       node.setAttribute('data-cfx-visible', 'false');
     };
-    // Keep the outer mark available to the lane layout. Its inner group owns the edit preview.
+    const editLayer = (container, children) => {
+      const layer = document.createElementNS(svgNs, 'g');
+      layer.setAttribute('data-cfx-edit-offset', '');
+      container.insertBefore(layer, children[0]);
+      layer.append(...children);
+      return layer;
+    };
+    // Move the ink inside the stationary plot clip. The separate caption layer has no plot clip.
     const surface = (node, shape, laneId) => {
       if (shapeBases.has(node)) return shapeBases.get(node);
-      const inner = document.createElementNS(svgNs, 'g'); inner.setAttribute('data-cfx-edit-offset', '');
-      inner.append(...Array.from(node.childNodes)); node.appendChild(inner);
+      const clip = shape.closest('[clip-path]'), content = clip && node.contains(clip) ? clip : node;
+      const layers = [editLayer(content, Array.from(content.childNodes))];
+      if (content !== node) {
+        const owner = content.parentNode;
+        const captions = Array.from(owner.childNodes).filter(child => child !== content && child.localName !== 'title');
+        if (captions.length) layers.push(editLayer(owner, captions));
+      }
       const y = Number(shape.getAttribute('y')) + Number(shape.getAttribute('height')) / 2;
-      const base = { inner, x: Number(shape.getAttribute('x')), width: shape.getAttribute('width'),
+      const base = { layers, x: Number(shape.getAttribute('x')), width: shape.getAttribute('width'),
         y, laneId, laneOffset: y - (laneCenter(laneId, true) ?? y) };
       shapeBases.set(node, base);
       return base;
@@ -119,14 +133,47 @@
       const center = laneCenter(draft.laneId, !preview);
       const dy = center === null || (!preview && draft.laneId === base.laneId) || (preview && draft.laneId === item.laneId && item.laneId === base.laneId)
         ? 0 : center + base.laneOffset - base.y - (preview ? shiftOf(node) : 0);
-      base.inner.setAttribute('transform', 'translate(' + (x - base.x) + ' ' + dy + ')');
+      for (const layer of base.layers) layer.setAttribute('transform', 'translate(' + (x - base.x) + ' ' + dy + ')');
       shape.setAttribute('width', String(width));
     };
+    let timeFormat;
+    try {
+      timeFormat = new Intl.DateTimeFormat('en-GB', { timeZone: source.zone, year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', second: '2-digit', fractionalSecondDigits: 3, timeZoneName: 'shortOffset', hourCycle: 'h23' });
+    } catch (_) { /* The UTC fallback also covers browsers that cannot identify the configured time zone. */ }
     const formatTime = value => {
       const date = new Date(Math.round((value - 25569) * 864e5));
-      return Number.isFinite(date.getTime()) ? date.toISOString().slice(0, 16).replace('T', ' ') : String(value);
+      if (value < 0 || !Number.isFinite(date.getTime())) return String(value);
+      if (!timeFormat) return date.toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
+      const parts = Object.fromEntries(timeFormat.formatToParts(date).map(part => [part.type, part.value]));
+      const seconds = parts.second !== '00' || parts.fractionalSecond !== '000' ? ':' + parts.second : '';
+      const fraction = parts.fractionalSecond !== '000' ? '.' + parts.fractionalSecond : '';
+      return parts.year + '-' + parts.month + '-' + parts.day + ' ' + parts.hour + ':' + parts.minute + seconds + fraction + ' '
+        + (source.zone === 'UTC' || parts.timeZoneName === 'GMT' ? 'UTC' : parts.timeZoneName);
+    };
+    const duration = days => {
+      const seconds = Math.max(0, days * 86400);
+      if (seconds < 1) return seconds ? Math.round(seconds * 1000) + 'ms' : '0s';
+      const minutes = Math.floor(Math.round(seconds) / 60), hours = Math.floor(minutes / 60);
+      if (minutes === 0) return Math.round(seconds) + 's';
+      if (hours === 0) return minutes + 'm';
+      const part = (count, unit) => count ? ' ' + count + unit : '';
+      return hours < 48 ? hours + 'h' + part(minutes % 60, 'm') : Math.floor(hours / 24) + 'd' + part(hours % 24, 'h');
     };
     const label = item => laneLabels.get(item.laneId) + ' · ' + formatTime(item.start) + ' – ' + (item.end === null ? '…' : formatTime(item.end));
+    const refreshReadout = item => {
+      const node = item.node, title = node.querySelector('title');
+      if (!addedMarks.has(node) && !originalReadouts.has(node))
+        originalReadouts.set(node, { fields: readoutFields.map(name => [name, node.getAttribute(name)]), title, text: title?.textContent });
+      const stop = endOf(item), start = formatTime(item.start), end = formatTime(stop), elapsed = duration(stop - item.start);
+      const range = start + ' – ' + (item.end === null ? source.ongoing : end);
+      const description = [laneLabels.get(item.laneId), node.dataset.cfxStateLabel || item.category, item.label,
+        range + ' (' + elapsed + (item.end === null ? ' ' + source.soFar : '') + ')', node.dataset.cfxMetaDetail].filter(Boolean).join(' · ');
+      Object.assign(node.dataset, { cfxStart: item.start, cfxEnd: stop, cfxRangeStart: item.start, cfxRangeEnd: stop, cfxRangeLabel: range,
+        cfxFormattedStart: start, cfxFormattedEnd: end, cfxMetaStart: start, cfxMetaEnd: end, cfxMetaDuration: elapsed, cfxOpen: item.end === null });
+      node.setAttribute('aria-label', description);
+      if (title) title.textContent = description;
+    };
     const create = item => {
       const node = document.createElementNS(svgNs, 'g'), shape = document.createElementNS(svgNs, 'rect');
       const sample = layer.querySelector('[data-cfx-role="gantt-lane-item-shape"],[data-cfx-schedule-shape]');
@@ -144,6 +191,7 @@
       node.appendChild(shape); layer.appendChild(node);
       k.listenChart(root, node, 'focus', () => k.refreshKeyboardNavigation(root, node));
       addedMarks.add(node);
+      refreshReadout({ ...item, node });
       return node;
     };
     const commitPosition = (item, draft) => {
@@ -151,10 +199,8 @@
       else item.node = create(draft);
       Object.assign(item, draft);
       item.node.setAttribute('data-cfx-lane-id', item.laneId);
-      if (addedMarks.has(item.node)) {
-        item.node.setAttribute('data-cfx-series-key', item.laneId);
-        item.node.setAttribute('aria-label', label(item));
-      }
+      if (addedMarks.has(item.node)) item.node.setAttribute('data-cfx-series-key', item.laneId);
+      refreshReadout(item);
     };
     editor.restore = saved => {
       editor.changed = true;
@@ -212,7 +258,17 @@
         if (editors.get(root) !== editor) return false;
         deleteMark(item.node);
       }
-      else commitPosition(item, draft);
+      else {
+        const key = k.targetKey(k.targetIdentity(item.node));
+        commitPosition(item, draft);
+        const tip = root.querySelector('.cfx-tooltip');
+        if (root.dataset.cfxPinnedTarget === key) k.pinTip(root, tip, item.node, null, false);
+        else if (root.dataset.cfxHoverKey === key) {
+          k.setHover(root, item.node, false, false);
+          k.showTip(root, tip, item.node);
+        }
+        if (item.node.classList.contains('cfx-selected')) k.publishCompare(root, false);
+      }
       editor.changed = true;
       if (operation === 'regroup' || operation === 'add') registry.schedule?.refresh(root);
       if (operation === 'delete' || operation === 'add') k.refreshKeyboardNavigation(root);
@@ -245,10 +301,14 @@
       if (!drag.moved) return;
       if (!drag.restore) {
         const shape = shapeOf(item.node), width = shape.getAttribute('width');
-        const base = surface(item.node, shape, item.laneId), transform = base.inner.getAttribute('transform');
+        const base = surface(item.node, shape, item.laneId);
+        const transforms = base.layers.map(layer => layer.getAttribute('transform'));
         drag.restore = () => {
           shape.setAttribute('width', width);
-          if (transform === null) base.inner.removeAttribute('transform'); else base.inner.setAttribute('transform', transform);
+          base.layers.forEach((layer, index) => {
+            if (transforms[index] === null) layer.removeAttribute('transform');
+            else layer.setAttribute('transform', transforms[index]);
+          });
         };
       }
       const lane = drag.mode === 'move' && options.regroup ? laneAt(at.y) || item.laneId : item.laneId;
@@ -318,13 +378,19 @@
         if (base) {
           shapeOf(node).setAttribute('width', base.width);
           node.setAttribute('data-cfx-lane-id', base.laneId);
-          base.inner.replaceWith(...base.inner.childNodes);
+          for (const layer of base.layers) layer.replaceWith(...layer.childNodes);
         }
       }
       for (const [node, visible] of deletedMarks) {
         node.classList.remove('cfx-schedule-deleted');
         if (visible === null) node.removeAttribute('data-cfx-visible');
         else node.setAttribute('data-cfx-visible', visible);
+      }
+      for (const [node, readout] of originalReadouts) {
+        for (const [name, value] of readout.fields) {
+          if (value === null) node.removeAttribute(name); else node.setAttribute(name, value);
+        }
+        if (readout.title) readout.title.textContent = readout.text;
       }
       for (const node of addedMarks) node.remove();
       status.remove();

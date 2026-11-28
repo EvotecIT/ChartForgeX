@@ -75,6 +75,9 @@ public sealed class HtmlChartScheduleEditingOptions {
         var category = chart.Options.StateTimeline.Categories.FirstOrDefault()?.Key
             ?? lanes.SelectMany(lane => lane.GanttLaneItems).Select(item => item.Category).FirstOrDefault() ?? "planned";
         var json = new StringBuilder("{\"category\":").Append(HtmlJsonString.Encode(category))
+            .Append(",\"zone\":").Append(HtmlJsonString.Encode(chart.Options.XAxis.TimeZone?.Id ?? "UTC"))
+            .Append(",\"ongoing\":").Append(HtmlJsonString.Encode(chart.Options.Labels.Ongoing))
+            .Append(",\"soFar\":").Append(HtmlJsonString.Encode(chart.Options.Labels.SoFar))
             .Append(",\"now\":").Append(FormatNumber(chart.Options.Gantt.Today)).Append(",\"lanes\":[");
         for (var i = 0; i < lanes.Length; i++) {
             if (i > 0) json.Append(',');
@@ -85,7 +88,9 @@ public sealed class HtmlChartScheduleEditingOptions {
                 if (j > 0) json.Append(',');
                 var item = lane.GanttLaneItems[j];
                 json.Append("{\"start\":").Append(FormatNumber(item.Start)).Append(",\"end\":").Append(FormatNumber(item.End))
-                    .Append(",\"category\":").Append(HtmlJsonString.Encode(item.Category)).Append('}');
+                    .Append(",\"category\":").Append(HtmlJsonString.Encode(item.Category));
+                if (item.Label != null) json.Append(",\"label\":").Append(HtmlJsonString.Encode(item.Label));
+                json.Append('}');
             }
             json.Append("]}");
         }
