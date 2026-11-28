@@ -62,6 +62,7 @@ public sealed class InteractiveBundleTests {
     [InlineData("data", 8 * 1024, 4 * 1024)]
     [InlineData("isolate", 2 * 1024, 1024)]
     [InlineData("hierarchy", 8 * 1024, 3 * 1024)]
+    [InlineData("schedule", 8 * 1024, 3 * 1024)]
     public void FeatureBundlesFitTheirOwnBudgetsAndShipOnlyWhenDeclared(string name, int rawBudget, int gzipBudget) {
         var asset = HtmlInteractiveAssetFiles.ChartFeatureScripts.Single(file => file.FileName.StartsWith("cfx-feature-" + name + ".", StringComparison.Ordinal));
         var bytes = Encoding.UTF8.GetBytes(asset.Content);
@@ -77,7 +78,8 @@ public sealed class InteractiveBundleTests {
             options.Interaction.Features = ChartInteractionFeatures.Tooltips;
         });
         Assert.DoesNotContain("data-cfx-feature=", core);
-        var declared = (name == "hierarchy" ? Chart.Create().AddTreemap("Spend", new[] { new ChartHierarchyItem("ops", "Ops", value: 3), new ChartHierarchyItem("dev", "Dev", value: 5) }) : line)
+        var declared = (name == "hierarchy" ? Chart.Create().AddTreemap("Spend", new[] { new ChartHierarchyItem("ops", "Ops", value: 3), new ChartHierarchyItem("dev", "Dev", value: 5) })
+                : name == "schedule" ? LaneGroupTests.SiteServiceHosts() : line)
             .ToInteractiveHtmlPage(options => {
                 options.Interaction.Enable(ChartInteractionFeatures.Export);
                 options.IncludeContextMenu = name == "data";

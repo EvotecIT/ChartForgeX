@@ -15,6 +15,10 @@ Select these names in host scripts and styles. Don't select other roles, element
 | `data-cfx-role` | Any rendered element with a role | One of the roles below, or an unsupported renderer role. |
 | `data-cfx-lane-id` | `schedule-row` groups, `state-timeline-segment` and `gantt-lane-item` marks | The lane's series identifier. Pass `id: new ChartSeriesId("dc/DC1")` to `AddStateTimelineLane` or `AddGanttLane` to use your own key, for example a drawer route. |
 | `data-cfx-lane-group` | `schedule-row` groups inside a group, and a `<g>` enclosing the group header | The group name passed as `group:`. |
+| `data-cfx-lane-group-id` | The `<g>` enclosing a registered group header, and `schedule-row` groups and lane marks whose innermost group is registered | The `ChartLaneGroup` ID registered with `AddLaneGroup`. It stays the same across renders, so browser collapse state follows it. |
+| `data-cfx-lane-group-parent` | The `<g>` enclosing a nested group header | The enclosing group's ID. |
+| `data-cfx-lane-group-level` | The `<g>` enclosing a registered group header | The one-based nesting level. |
+| `data-cfx-lane-group-collapsed` | The `<g>` enclosing a registered group header | `true` when the interactive adapter starts the group collapsed. Static output always lists every lane. |
 | Caller `data-*` attributes and `class` | Mark, series or row configured with `ChartMarkOptions` | Written verbatim after validation. `data-cfx` and `data-cfx-*` are reserved; values are escaped. |
 | `aria-current` | An authored current or selected mark or row | `true`. Current uses a dashed outline; selected uses a solid outline. |
 | `data-cfx-current`, `data-cfx-selected` | Authored current/selected mark or row | `true` for each enabled visual state. Navigation remains a link, without selection-widget roles or aria-selected. |

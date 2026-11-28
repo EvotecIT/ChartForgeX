@@ -54,7 +54,8 @@ internal static partial class VisualScheduleCompiler {
         var backdrop = ChartStateMark.Backdrop(chart.Options, colors, context.Frame);
         var model = ChartStateTimelineModel.Build(chart, colors.MutedForeground, frame == null ? null : (frame.Model.Min, frame.Model.Max));
         var layout = frame?.Layout ?? LaneLayout(chart, context, builder, viewport, model.Lanes.Select(lane => lane.Name), model.Lanes.Select(lane => lane.Summary),
-            model.HasSummary, false, model.Ticks, model.FormatTick, units: model.Units);
+            model.HasSummary, false, model.Ticks, model.FormatTick, units: model.Units,
+            leadingWidth: LaneIndent(Enumerable.Range(0, model.Lanes.Count).Select(model.LaneDepth).DefaultIfEmpty(0).Max()));
         var plot = layout.Plot;
         if (frame == null) {
             builder.DataProjection = ChartDataProjection.TryCreate(plot, model.Min, model.Max, chart.Options.XAxis, linearOnly: true);
@@ -64,8 +65,8 @@ internal static partial class VisualScheduleCompiler {
             if (frame == null) ScheduleBands(chart, context, builder, plot, value => model.X(value, plot));
             if (frame == null) Axis(chart, context, builder, viewport, layout, model.Ticks, value => model.X(value, plot), model.FormatTick);
             if (frame == null && chart.Options.ShowAxes && chart.Options.YAxis.Visible) foreach (var group in model.Groups)
-                using (builder.PushGroup(null, null, group.Name.Length == 0 ? null : new Dictionary<string, string> { [ChartDomRoles.LaneGroupAttribute] = group.Name }))
-                    GroupHeader(chart, context, builder, group.Name, viewport.Left, plot.Right - viewport.Left, model.GroupTop(plot, group), model.GroupHeight(plot, group),
+                using (builder.PushGroup(null, null, HeaderMetadata(chart, model.GroupPlan, group.Header, plot.Top + group.Offset * model.LaneSlot(plot))))
+                    GroupHeader(chart, context, builder, group.Header, viewport.Left, plot.Right - viewport.Left, model.GroupTop(plot, group), model.GroupHeight(plot, group),
                         ChartDomRoles.StateTimelineGroup, "state-group-" + VisualStateSceneTools.Number(group.Offset));
             for (var laneIndex = 0; laneIndex < model.Lanes.Count; laneIndex++) {
                 var lane = model.Lanes[laneIndex]; var series = chart.Series[lane.SeriesIndex];
@@ -74,7 +75,8 @@ internal static partial class VisualScheduleCompiler {
                     Math.Min(ChartStateTimelineModel.LaneBandMaximum, row.Value.Height * .72))) : Math.Max(0, model.LaneBand(plot));
                 var top = row.HasValue ? row.Value.Top + (row.Value.Height - band) / 2 : model.LaneTop(plot, laneIndex);
                 if (frame == null) builder.AddRegion(new VisualSemanticRegion("schedule-lane-" + lane.SeriesIndex, "schedule-lane", new ChartRect(plot.Left, top, plot.Width, band), lane.Name));
-                if (frame == null) LaneText(chart, context, builder, viewport, layout, lane.Name, lane.Summary, top, band, lane.SeriesIndex, lane.Group, model.LaneSlot(plot));
+                if (frame == null) LaneText(chart, context, builder, viewport, layout, lane.Name, lane.Summary, top, band, lane.SeriesIndex, lane.Group, model.LaneSlot(plot),
+                    LaneIndent(model.LaneDepth(laneIndex)), model.LaneSlotTop(plot, laneIndex));
                 foreach (var segment in lane.Segments) {
                     var visible = model.TrySegmentSpan(segment, frame?.Projection ?? plot, out var left, out var width);
                     var bounds = visible ? new ChartRect(left, top, Math.Max(0, Math.Min(width, plot.Right - left)), band) : new ChartRect(plot.Left, top, 0, band);
@@ -82,6 +84,7 @@ internal static partial class VisualScheduleCompiler {
                     var metadata = VisualStateSceneTools.StateMetadata(chart, segment.State);
                     metadata["data-cfx-series"] = lane.SeriesIndex.ToString(); metadata["data-cfx-point"] = segment.PointIndex.ToString();
                     metadata["data-cfx-series-key"] = series.InteractionIdentityKey; metadata[ChartDomRoles.LaneIdAttribute] = series.InteractionIdentityKey;
+                    model.GroupPlan.Describe(metadata, lane.Group);
                     metadata["data-cfx-start"] = VisualStateSceneTools.Number(segment.Start); metadata["data-cfx-end"] = VisualStateSceneTools.Number(segment.End);
                     metadata["data-cfx-label"] = lane.Name + " · " + segment.State.Label;
                     metadata["data-cfx-meta-start"] = model.FormatInstant(segment.Start); metadata["data-cfx-meta-end"] = model.FormatInstant(segment.End);
@@ -107,7 +110,8 @@ internal static partial class VisualScheduleCompiler {
         // Both builds happen during preparation. The supplied current-time value is read once and never consulted by exporters.
         var model = frame?.Model ?? ChartGanttLaneModel.Build(chart, viewport.Width, colors.MutedForeground);
         var layout = frame?.Layout ?? LaneLayout(chart, context, builder, viewport, model.Rows.Where(row => !row.IsGroup).Select(row => row.Name),
-            model.Rows.Where(row => !row.IsGroup).Select(row => row.Summary), model.HasSummary, model.NowVisible, model.Ticks, model.FormatTick, units: model.Units);
+            model.Rows.Where(row => !row.IsGroup).Select(row => row.Summary), model.HasSummary, model.NowVisible, model.Ticks, model.FormatTick, units: model.Units,
+            leadingWidth: LaneIndent(model.MaxLaneDepth));
         var outlined = model.Rows.SelectMany(row => row.Items).Any(item => item.Category.Pattern == ChartStatePattern.Outlined);
         var open = model.Rows.SelectMany(row => row.Items).Any(item => item.Item.IsOpen);
         var outlineExtent = outlined ? ChartStateMark.OutlineWidth / 2 : 0;
@@ -126,19 +130,17 @@ internal static partial class VisualScheduleCompiler {
         using (builder.PushGroup("gantt-lanes", "gantt-lanes", Window(model.Min, model.Max))) {
             if (frame == null) ScheduleBands(chart, context, builder, plot, value => model.X(value, projection));
             if (frame == null) Axis(chart, context, builder, viewport, layout, model.Ticks, value => model.X(value, projection), model.FormatTick);
-            string? currentGroup = null;
             for (var rowIndex = 0; rowIndex < model.Rows.Count; rowIndex++) {
                 var row = model.Rows[rowIndex]; var rowBounds = model.RowBounds(plot, rowIndex, tops);
                 if (row.IsGroup) {
-                    currentGroup = row.Name.Length == 0 ? null : row.Name;
                     if (frame == null && chart.Options.ShowAxes && chart.Options.YAxis.Visible)
-                        using (builder.PushGroup(null, null, currentGroup == null ? null : new Dictionary<string, string> { [ChartDomRoles.LaneGroupAttribute] = currentGroup }))
-                            GroupHeader(chart, context, builder, row.Name, viewport.Left, plot.Right - viewport.Left, rowBounds.Top, rowBounds.Height,
+                        using (builder.PushGroup(null, null, HeaderMetadata(chart, model.GroupPlan, row.Header, tops[rowIndex])))
+                            GroupHeader(chart, context, builder, row.Header, viewport.Left, plot.Right - viewport.Left, rowBounds.Top, rowBounds.Height,
                                 ChartDomRoles.GanttLaneGroup, "gantt-lane-group-" + rowIndex);
                     continue;
                 }
                 if (chart.Series[row.SeriesIndex].Kind != ChartSeriesKind.GanttLane) continue;
-                if (frame == null) LaneText(chart, context, builder, viewport, layout, row.Name, row.Summary, rowBounds.Top, rowBounds.Height, row.SeriesIndex, currentGroup, rowBounds.Height);
+                if (frame == null) LaneText(chart, context, builder, viewport, layout, row.Name, row.Summary, rowBounds.Top, rowBounds.Height, row.SeriesIndex, row.GroupKey, rowBounds.Height, LaneIndent(row.Depth), tops[rowIndex]);
                 var series = chart.Series[row.SeriesIndex];
                 foreach (var placed in row.Items) {
                     var id = VisualStateSceneTools.SourceId(row.SeriesIndex, placed.PointIndex);
@@ -147,6 +149,7 @@ internal static partial class VisualScheduleCompiler {
                     var metadata = VisualStateSceneTools.StateMetadata(chart, placed.Category);
                     metadata["data-cfx-series"] = row.SeriesIndex.ToString(); metadata["data-cfx-point"] = placed.PointIndex.ToString();
                     metadata["data-cfx-series-key"] = series.InteractionIdentityKey; metadata[ChartDomRoles.LaneIdAttribute] = series.InteractionIdentityKey;
+                    model.GroupPlan.Describe(metadata, row.GroupKey);
                     metadata["data-cfx-start"] = VisualStateSceneTools.Number(placed.Item.Start); metadata["data-cfx-end"] = VisualStateSceneTools.Number(placed.End);
                     metadata["data-cfx-meta-start"] = ChartTimeScale.FormatInstant(chart.Options.XAxis, placed.Item.Start);
                     metadata["data-cfx-meta-end"] = ChartTimeScale.FormatInstant(chart.Options.XAxis, placed.End);
@@ -177,12 +180,27 @@ internal static partial class VisualScheduleCompiler {
     }
 
     // The lane identity is the series identifier, so hosts that set ChartSeriesId can link lanes by their own keys.
-    internal static Dictionary<string, string> LaneMetadata(Chart chart, int seriesIndex, string? group) {
+    internal static Dictionary<string, string> LaneMetadata(Chart chart, int seriesIndex, string? group, double? rowTop = null) {
         var metadata = new Dictionary<string, string> {
             // No data-cfx-series here: the row is a label group, not an interaction target.
             [ChartDomRoles.LaneIdAttribute] = chart.Series[seriesIndex].InteractionIdentityKey
         };
-        if (!string.IsNullOrEmpty(group)) metadata[ChartDomRoles.LaneGroupAttribute] = group!;
+        if (rowTop.HasValue && chart.Options.StateTimeline.Groups.Count > 0) {
+            metadata[ChartLaneGroupPlan.RowTopAttribute] = rowTop.Value.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
+            if (chart.Options.YAxis.Reversed) metadata[ChartLaneGroupPlan.RowsReversedAttribute] = "true";
+        }
+        if (string.IsNullOrEmpty(group)) return metadata;
+        metadata[ChartDomRoles.LaneGroupAttribute] = group!;
+        if (chart.Options.StateTimeline.Groups.Any(registered => string.Equals(registered.Id, group, StringComparison.Ordinal)))
+            metadata[ChartDomRoles.LaneGroupIdAttribute] = group!;
+        return metadata;
+    }
+
+    private static double LaneIndent(int depth) => depth * ChartLaneGroupPlan.LevelIndent;
+
+    private static Dictionary<string, string>? HeaderMetadata(Chart chart, ChartLaneGroupPlan plan, ChartLaneGroupHeader header, double logicalTop) {
+        var metadata = header.Metadata();
+        if (header.Registered) plan.Geometry(metadata, chart, logicalTop);
         return metadata;
     }
 

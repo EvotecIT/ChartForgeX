@@ -39,7 +39,13 @@ internal sealed partial class ChartGanttLaneModel {
     internal bool HasFixedTicks { get; }
     public Chart Chart { get; }
 
+    /// <summary>Gets the resolved lane groups, for row and mark group attributes.</summary>
+    public ChartLaneGroupPlan GroupPlan { get; private set; } = null!;
+
     public IReadOnlyList<ChartGanttLaneRow> Rows { get; }
+
+    /// <summary>Gets the deepest lane label indent level, so the label column reserves the indent.</summary>
+    public int MaxLaneDepth => Rows.Where(row => !row.IsGroup).Select(row => row.Depth).DefaultIfEmpty(0).Max();
 
     public double Min { get; }
 
@@ -113,18 +119,18 @@ internal sealed partial class ChartGanttLaneModel {
         var summaryReserve = hasSummary ? Math.Max(8, contentWidth * 0.2 - ChartStateTimelineModel.ColumnGap) + ChartStateTimelineModel.ColumnGap : 0;
         var packingPlot = new ChartRect(0, 0, Math.Max(1, preparedPackingWidth ?? (contentWidth - labelReserve - summaryReserve)), 1);
         var rows = new List<ChartGanttLaneRow>();
-        string? currentGroup = null;
+        var plan = new ChartLaneGroupPlan(chart);
         for (var seriesIndex = 0; seriesIndex < chart.Series.Count; seriesIndex++) {
             var series = chart.Series[seriesIndex];
             if (series.Kind != ChartSeriesKind.GanttLane && (!mixed || !ChartSeriesKindTraits.IsSchedule(series.Kind))) continue;
             if (mixed && VisualScheduleCompiler.IsMarker(series)) continue;
-            if (series.LaneGroup != null && !string.Equals(series.LaneGroup, currentGroup, StringComparison.Ordinal)) rows.Add(ChartGanttLaneRow.Group(series.LaneGroup));
-            else if (series.LaneGroup == null && currentGroup != null) rows.Add(ChartGanttLaneRow.Group(string.Empty));
-            currentGroup = series.LaneGroup;
-            rows.Add(ChartGanttLaneRow.Lane(seriesIndex, series.Name, series.LaneSummary, series.Kind == ChartSeriesKind.GanttLane ? Pack(series, legend, today, min, max, packingPlot, axis) : new List<ChartGanttLanePlacedItem>()));
+            var headers = plan.Next(series.LaneGroup, out var depth);
+            foreach (var header in headers) rows.Add(ChartGanttLaneRow.Group(header));
+            rows.Add(ChartGanttLaneRow.Lane(seriesIndex, series.Name, series.LaneSummary, series.Kind == ChartSeriesKind.GanttLane ? Pack(series, legend, today, min, max, packingPlot, axis) : new List<ChartGanttLanePlacedItem>(),
+                series.LaneGroup, depth));
         }
 
-        return new ChartGanttLaneModel(chart, rows, min, max, today, ticks, legend, mixed, fixedTicks != null);
+        return new ChartGanttLaneModel(chart, rows, min, max, today, ticks, legend, mixed, fixedTicks != null) { GroupPlan = plan };
     }
 
     /// <summary>
@@ -168,8 +174,8 @@ internal sealed partial class ChartGanttLaneModel {
     internal ChartGanttLaneModel Repack(double width) {
         var plot = new ChartRect(0, 0, Math.Max(1, width), 1);
         var rows = Rows.Select(row => row.IsGroup || Chart.Series[row.SeriesIndex].Kind != ChartSeriesKind.GanttLane ? row : ChartGanttLaneRow.Lane(row.SeriesIndex, row.Name, row.Summary,
-            Pack(Chart.Series[row.SeriesIndex], Legend, Now, Min, Max, plot, Chart.Options.XAxis))).ToList();
-        return new ChartGanttLaneModel(Chart, rows, Min, Max, Now, Ticks, Legend, Mixed, HasFixedTicks);
+            Pack(Chart.Series[row.SeriesIndex], Legend, Now, Min, Max, plot, Chart.Options.XAxis), row.GroupKey, row.Depth)).ToList();
+        return new ChartGanttLaneModel(Chart, rows, Min, Max, Now, Ticks, Legend, Mixed, HasFixedTicks) { GroupPlan = GroupPlan };
     }
 
     /// <summary>Leaves separation within each allocated packed row, including measured caption-height requests.</summary>
@@ -239,8 +245,12 @@ internal sealed partial class ChartGanttLaneModel {
 
 /// <summary>A Gantt lane row: either a group header or a lane with packed items.</summary>
 internal sealed class ChartGanttLaneRow {
-    private ChartGanttLaneRow(bool isGroup, int seriesIndex, string name, string? summary, IReadOnlyList<ChartGanttLanePlacedItem> items) {
+    private ChartGanttLaneRow(bool isGroup, int seriesIndex, string name, string? summary, IReadOnlyList<ChartGanttLanePlacedItem> items,
+        ChartLaneGroupHeader header = default, string? groupKey = null, int depth = 0) {
         IsGroup = isGroup;
+        Header = header;
+        GroupKey = groupKey;
+        Depth = depth;
         SeriesIndex = seriesIndex;
         Name = name;
         Summary = summary;
@@ -252,6 +262,15 @@ internal sealed class ChartGanttLaneRow {
 
     public bool IsGroup { get; }
 
+    /// <summary>Gets the resolved header of a group row.</summary>
+    public ChartLaneGroupHeader Header { get; }
+
+    /// <summary>Gets the group text a lane row was authored with, or null when ungrouped.</summary>
+    public string? GroupKey { get; }
+
+    /// <summary>Gets the indent level of a lane row's label, or the header level of a group row.</summary>
+    public int Depth { get; }
+
     public int SeriesIndex { get; }
 
     public string Name { get; }
@@ -262,9 +281,10 @@ internal sealed class ChartGanttLaneRow {
 
     public int SubRows { get; }
 
-    public static ChartGanttLaneRow Group(string name) => new(true, -1, name, null, Array.Empty<ChartGanttLanePlacedItem>());
+    public static ChartGanttLaneRow Group(ChartLaneGroupHeader header) => new(true, -1, header.Label, null, Array.Empty<ChartGanttLanePlacedItem>(), header, header.IsSeparator ? null : header.Key, header.Depth);
 
-    public static ChartGanttLaneRow Lane(int seriesIndex, string name, string? summary, IReadOnlyList<ChartGanttLanePlacedItem> items) => new(false, seriesIndex, name, summary, items);
+    public static ChartGanttLaneRow Lane(int seriesIndex, string name, string? summary, IReadOnlyList<ChartGanttLanePlacedItem> items, string? groupKey = null, int depth = 0) =>
+        new(false, seriesIndex, name, summary, items, default, groupKey, depth);
 }
 
 /// <summary>A lane item with its resolved end, sub-row, and category.</summary>

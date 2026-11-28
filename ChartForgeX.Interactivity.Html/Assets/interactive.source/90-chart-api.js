@@ -108,6 +108,12 @@
       setProgressValue: (match, value) => {
         requireMounted(); requireNativePreparationIdle(root); requestProgressValue(root, match, value); return controller;
       },
+      getLaneGroups: () => { requireMounted(); return copyHostValue(chartFeature('schedule')?.groups(root) || []); },
+      setLaneGroupExpanded: (id, expanded) => {
+        requireMounted();
+        if (typeof expanded !== 'boolean' || !chartFeature('schedule')?.setExpanded(root, id, expanded)) throw new TypeError('Lane group: ID, boolean.');
+        return controller;
+      },
       getHierarchyView: () => { requireMounted(); return copyHostValue(hierarchySnapshot(root)); },
       setHierarchyView: view => {
         requireMounted();

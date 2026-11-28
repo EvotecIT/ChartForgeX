@@ -30,7 +30,7 @@ public sealed partial class HtmlChartRenderer {
     private static void WriteDataTable(HtmlMarkupWriter writer, Chart chart, ChartSeries series, string title) {
         var headers = DataTableHeaders(chart, series);
         var caption = title + " — " + series.Name;
-        if (!string.IsNullOrWhiteSpace(series.LaneGroup)) caption += " — " + series.LaneGroup;
+        if (!string.IsNullOrWhiteSpace(series.LaneGroup)) caption += " — " + new ChartLaneGroupPlan(chart).Path(series.LaneGroup!);
         if (!string.IsNullOrWhiteSpace(series.LaneSummary)) caption += " — " + series.LaneSummary;
         writer.StartElement("table").EndStartElement()
             .StartElement("caption").EndStartElement().Text(caption).EndElement()

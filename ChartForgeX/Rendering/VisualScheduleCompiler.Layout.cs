@@ -94,7 +94,7 @@ internal static partial class VisualScheduleCompiler {
     }
 
     private static void LaneText(Chart chart, VisualRenderContext context, VisualSceneBuilder builder, ChartRect viewport, ScheduleLayout layout,
-        string name, string? summary, double top, double height, int index, string? group = null, double pitch = 0, double leading = 0) {
+        string name, string? summary, double top, double height, int index, string? group = null, double pitch = 0, double leading = 0, double? rowTop = null) {
         var style = VisualStateSceneTools.TickStyle(chart, context); var plot = layout.Plot; var gap = context.Theme.Spacing;
         if (chart.Options.ShowGrid) {
             var grid = chart.Options.ResolvePreparedGridLineStyle();
@@ -116,7 +116,7 @@ internal static partial class VisualScheduleCompiler {
             ScheduleRowState(chart, context, builder, viewport, plot, top, height, pitch, index, state!);
             style = EmphasizedRowStyle(style);
         }
-        using var row = builder.PushGroup("schedule-lane-row-" + index, ChartDomRoles.ScheduleRow, LaneMetadata(chart, index, group));
+        using var row = builder.PushGroup("schedule-lane-row-" + index, ChartDomRoles.ScheduleRow, LaneMetadata(chart, index, group, rowTop));
         if (showName) {
             var inset = (emphasized ? 6 : 0) + leading;
             var labelWidth = Math.Max(0, plot.Left - viewport.Left - gap - inset);
@@ -152,6 +152,13 @@ internal static partial class VisualScheduleCompiler {
 
     private static bool WrapsWholeWords(string text, TextLayout layout) =>
         string.Join(" ", layout.Lines.Select(line => line.Text.Trim())) == string.Join(" ", text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+
+    private static void GroupHeader(Chart chart, VisualRenderContext context, VisualSceneBuilder builder, ChartLaneGroupHeader header, double left, double width, double top, double height,
+        string role, string id) {
+        // Nested levels step right so a site, its services and their hosts read as an outline.
+        var indent = Math.Min(header.Depth * ChartLaneGroupPlan.LevelIndent, Math.Max(0, width / 3));
+        GroupHeader(chart, context, builder, header.Label, left + indent, width - indent, top, height, role, id);
+    }
 
     private static void GroupHeader(Chart chart, VisualRenderContext context, VisualSceneBuilder builder, string name, double left, double width, double top, double height,
         string role, string id) {

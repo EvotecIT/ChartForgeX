@@ -1,0 +1,11 @@
+/* Nested lane groups: collapsed rows leave the drawing, headers act as tree items. */
+.cfx-interactive-chart .cfx-lane-collapsed { display: none; }
+.cfx-interactive-chart [data-cfx-lane-header] { cursor: pointer; outline: none; }
+.cfx-interactive-chart [data-cfx-lane-header]:focus-visible { outline: 2px solid var(--cfx-focus-ring); outline-offset: 2px; }
+.cfx-interactive-chart .cfx-lane-toggle { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; transform-box: fill-box; transform-origin: center; }
+.cfx-interactive-chart .cfx-lane-toggle[data-cfx-collapsed="true"] { transform: rotate(-90deg); }
+@media print { .cfx-interactive-chart .cfx-lane-collapsed { display: revert; } .cfx-interactive-chart .cfx-lane-toggle { display: none; } }
+@media (forced-colors: active) {
+  .cfx-interactive-chart [data-cfx-lane-header]:focus-visible { outline-color: Highlight; }
+  .cfx-interactive-chart .cfx-lane-toggle { stroke: CanvasText; }
+}
