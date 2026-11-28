@@ -117,7 +117,8 @@
       getScheduleState: () => { requireMounted(); return copyHostValue(chartFeature('schedule-edit')?.state(root) || null); },
       setScheduleValidator: validator => {
         requireMounted();
-        if (validator !== null && typeof validator !== 'function' || !chartFeature('schedule-edit')?.setValidator(root, validator)) throw new TypeError('Schedule validator: function or null.');
+        if ((validator !== null && typeof validator !== 'function') || (!lifetime.scheduleValidator && !root.dataset.cfxScheduleEdit)) throw new TypeError('Schedule validator: editable chart and function or null required.');
+        lifetime.scheduleValidator = validator;
         return controller;
       },
       getHierarchyView: () => { requireMounted(); return copyHostValue(hierarchySnapshot(root)); },

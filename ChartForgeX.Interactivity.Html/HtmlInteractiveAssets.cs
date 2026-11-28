@@ -64,8 +64,13 @@ internal static class HtmlInteractiveAssets {
     }
 
     internal static HtmlChartFeatureBundles FeatureBundlesFor(HtmlChartInteractionOptions options, ChartForgeX.Core.Chart chart) =>
-        FeatureBundlesFor(options.Runtime, options.Interaction.Features, options.ResponsiveLayout == HtmlChartResponsiveLayout.Adaptive,
-            options.Motion.EffectiveDuration > 0, options.HasContextMenu, HasHierarchy(chart), HasLaneGroups(chart), options.ScheduleEditing.Enabled);
+        FeatureBundlesFor(RuntimeFor(options, chart), options.Interaction.Features, options.ResponsiveLayout == HtmlChartResponsiveLayout.Adaptive,
+            options.Motion.EffectiveDuration > 0, options.HasContextMenu, HasHierarchy(chart), HasLaneGroups(chart), options.ScheduleEditing.Supports(chart));
+
+    // The tooltip-only reader has no controller or feature hooks.
+    internal static HtmlChartRuntime RuntimeFor(HtmlChartInteractionOptions options, ChartForgeX.Core.Chart chart) =>
+        options.Runtime == HtmlChartRuntime.Standalone && UsesCoreReader(options.Interaction.Features) && options.ScheduleEditing.Supports(chart)
+            ? HtmlChartRuntime.Full : options.Runtime;
 
     /// <summary>Nested lane groups collapse in the browser; single-level group text stays a static header.</summary>
     internal static bool HasLaneGroups(ChartForgeX.Core.Chart chart) => chart.Options.StateTimeline.Groups.Count > 0;

@@ -31,6 +31,9 @@
     const ancestors = id => { const chain = []; for (let group = groups.get(id); group && !chain.includes(group.id); group = groups.get(group.parent)) chain.push(group.id); return chain; };
     rows.forEach(row => { row.chain = row.group ? ancestors(row.group) : []; if (row.header) row.chain = row.chain.slice(1); });
     rows.filter(row => row.lane).forEach(row => row.chain.forEach(id => groups.get(id)?.lanes.add(row.lane)));
+    return { svg, groups, rows, marks: readMarks(svg), reversed: svg.querySelector('[data-cfx-rows-reversed="true"]') !== null, focus: null };
+  };
+  const readMarks = svg => {
     const marks = new Map();
     svg.querySelectorAll('[data-cfx-lane-id]').forEach(node => {
       if (node.dataset.cfxRole === 'schedule-row' || node.parentElement?.closest('[data-cfx-lane-id]')) return;
@@ -38,7 +41,7 @@
       if (!marks.has(lane)) marks.set(lane, []);
       marks.get(lane).push(node);
     });
-    return { svg, groups, rows, marks, reversed: svg.querySelector('[data-cfx-rows-reversed="true"]') !== null, focus: null };
+    return marks;
   };
   const collapsedSet = root => { if (!collapsedByRoot.has(root)) collapsedByRoot.set(root, new Map()); return collapsedByRoot.get(root); };
   const isCollapsed = (root, state, id) => { const set = collapsedSet(root); return set.has(id) ? set.get(id) : state.groups.get(id)?.initial === true; };
@@ -167,5 +170,9 @@
     copy.querySelectorAll('.cfx-lane-collapsed').forEach(node => hideNode(node, false));
     copy.querySelectorAll('[data-cfx-lane-tree],.cfx-lane-toggle').forEach(node => node.remove());
   };
-  registry.schedule = Object.freeze({ bind, groups, setExpanded, expand });
+  const refresh = root => {
+    const state = groupsByRoot.get(root);
+    if (state) { state.marks = readMarks(state.svg); layout(root, state); }
+  };
+  registry.schedule = Object.freeze({ bind, groups, setExpanded, expand, refresh });
 })();

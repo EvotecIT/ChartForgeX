@@ -29,14 +29,19 @@ public sealed class ScheduleEditStateTests {
 
     [Fact]
     public void ApplyingTheAcceptedStateKeepsIdentityLabelsAndDetails() {
-        var chart = HtmlScheduleEditState.Parse(Accepted()).ApplyTo(Plan());
+        var original = Plan();
+        var id = new ChartObservationId("patch");
+        original.Series[0].ObservationId(0, id).PointLabel(1, "Reboot caption");
+        var chart = HtmlScheduleEditState.Parse(Accepted()).ApplyTo(original);
         var dc1 = Assert.Single(chart.Series[0].GanttLaneItems);
         Assert.Equal(Oa(Day.AddHours(2)), dc1.Start, 9); Assert.Equal(Oa(Day.AddHours(6)), dc1.End!.Value, 9);
         Assert.Equal("Patch", dc1.Label); Assert.Equal("KB500", dc1.Detail);
+        Assert.Equal(id, chart.Series[0].ObservationIds[0]);
         var added = Assert.Single(chart.Series[1].GanttLaneItems);
         Assert.Equal("Added", added.Label); Assert.Equal("risky", added.Category);
         var regrouped = Assert.Single(chart.Series[2].GanttLaneItems);
         Assert.Equal("Reboot", regrouped.Label);
+        Assert.Equal("Reboot caption", chart.Series[2].PointLabels[0]);
     }
 
     [Fact]
@@ -53,6 +58,7 @@ public sealed class ScheduleEditStateTests {
     [InlineData("{\"lanes\":[{\"id\":\"dc1\",\"items\":[{\"start\":46322.5,\"end\":46322.1,\"category\":\"planned\"}]}]}", typeof(ArgumentOutOfRangeException))]
     [InlineData("{\"lanes\":[{\"id\":\"dc1\",\"items\":[{\"start\":46322.5,\"category\":\"\"}]}]}", typeof(FormatException))]
     [InlineData("{\"lanes\":[{\"id\":\"dc1\",\"items\":[]},{\"id\":\"dc1\",\"items\":[]}]}", typeof(FormatException))]
+    [InlineData("{\"lanes\":[{\"id\":\"dc1\",\"items\":[]},{\"id\":\"dc2\",\"items\":[{\"start\":46322.5,\"category\":\"planned\",\"sourceLane\":\"dc1\",\"source\":8}]}]}", typeof(ArgumentException))]
     [InlineData("not json", typeof(FormatException))]
     public void InvalidStatesAreRejectedWithoutChangingTheChart(string json, Type error) {
         var chart = Plan();
@@ -84,6 +90,9 @@ public sealed class ScheduleEditStateTests {
         Assert.False(options.ScheduleEditing.Enabled);
         var plain = Plan().ToInteractiveHtmlPage();
         Assert.DoesNotContain("data-cfx-feature=\"schedule-edit\"", plain, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-cfx-schedule-source=\"", plain, StringComparison.Ordinal);
+        Assert.Equal(Plan().ToInteractiveHtmlFragmentWithoutAssets(),
+            Plan().ToInteractiveHtmlFragmentWithoutAssets(page => page.ScheduleEditing.Enabled = false));
         var edit = Plan().ToInteractiveHtmlPage(page => {
             page.ScheduleEditing.Enabled = true; page.ScheduleEditing.SnapMinutes = 30; page.ScheduleEditing.AllowDelete = false; page.ScheduleEditing.NewItemCategory = "risky";
         });

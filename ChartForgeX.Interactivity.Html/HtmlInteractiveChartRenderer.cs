@@ -40,7 +40,7 @@ public sealed partial class HtmlInteractiveChartRenderer {
             .RawTrusted(BuildChartSection(chart, options, title, "document")).Line()
             .EndElement().Line();
         HtmlInteractivePage.EndDocument(writer, options.Nonce, options.ExternalAssets,
-            options.Runtime, options.Interaction.Features, options.ResponsiveLayout == HtmlChartResponsiveLayout.Adaptive,
+            HtmlInteractiveAssets.RuntimeFor(options, chart), options.Interaction.Features, options.ResponsiveLayout == HtmlChartResponsiveLayout.Adaptive,
             HtmlInteractiveAssets.FeatureBundlesFor(options, chart));
         return HtmlStrictStyles.Apply(writer.Build(), options.Nonce);
     }
@@ -76,7 +76,7 @@ public sealed partial class HtmlInteractiveChartRenderer {
         HtmlInteractivePage.WriteInlineFeatures(writer, options.Nonce, HtmlInteractiveAssets.FeatureBundlesFor(options, chart));
         writer.StartElement("script")
             .Attribute("nonce", options.Nonce)
-            .RawTrusted(HtmlInteractiveAssets.ScriptFor(options.Runtime, options.Interaction.Features,
+            .RawTrusted(HtmlInteractiveAssets.ScriptFor(HtmlInteractiveAssets.RuntimeFor(options, chart), options.Interaction.Features,
                 options.ResponsiveLayout == HtmlChartResponsiveLayout.Adaptive))
             .EndElement();
         return HtmlStrictStyles.Apply(writer.Build(), options.Nonce);
@@ -229,6 +229,8 @@ public sealed partial class HtmlInteractiveChartRenderer {
             SvgOptions = new VisualSvgOptions(VisualSvgOptions.NamespaceFromExternalId(scope), chart.Options.SvgColorVariables ?? autoTheme?.Variables),
             NativeNavigation = BuildXNavigation(chart, options, prepared, context, viewport, scope, fullDrawing),
             HierarchyNavigation = BuildHierarchyNavigation(options, prepared),
+            ScheduleSource = options.ScheduleEditing.Supports(chart) && prepared.Scene.DataProjection?.HasX == true
+                ? HtmlChartScheduleEditingOptions.SourceJson(chart) : null,
             PrepareNarrow = adaptive && !narrow ? () => PrepareChartSection(chart, options, titleFallback, assetSource, viewport,
                 AdaptiveDrawingContext(context, options.Adaptive), true, narrowDrawing, fullNarrowDrawing,
                 polarViewport: polarViewport, requirePolar: requirePolar, visibility: visibility) : null

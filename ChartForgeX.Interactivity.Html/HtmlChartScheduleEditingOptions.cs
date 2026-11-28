@@ -1,6 +1,8 @@
 using System;
 using System.Globalization;
+using System.Linq;
 using System.Text;
+using ChartForgeX.Core;
 using PowerForge.Fluent;
 
 namespace ChartForgeX.Interactivity.Html;
@@ -56,7 +58,38 @@ public sealed class HtmlChartScheduleEditingOptions {
         Flag("add", AllowAdd); Flag("move", AllowMove); Flag("resize", AllowResize); Flag("regroup", AllowRegroup); Flag("delete", AllowDelete);
         json.Append("\"snapMinutes\":").Append(SnapMinutes.ToString("R", CultureInfo.InvariantCulture))
             .Append(",\"newItemMinutes\":").Append(NewItemMinutes.ToString("R", CultureInfo.InvariantCulture));
-        if (!string.IsNullOrWhiteSpace(NewItemCategory)) json.Append(",\"category\":").Append(HtmlScheduleEditState.Quote(NewItemCategory!));
+        if (!string.IsNullOrWhiteSpace(NewItemCategory)) json.Append(",\"category\":").Append(HtmlJsonString.Encode(NewItemCategory!));
         return json.Append('}').ToString();
     }
+
+    internal bool Supports(Chart chart) {
+        var axis = chart.Options.XAxis;
+        return Enabled && !axis.Reversed && axis.Scale is ChartScaleKind.Linear or ChartScaleKind.Time &&
+            axis.TimeSessions == null && axis.TimeSpacing == null && chart.Series.Any(series => series.Kind == ChartSeriesKind.GanttLane);
+    }
+
+    // SVG describes the drawing. Preserve exact source values and lanes even when their marks or captions aren't painted.
+    internal static string SourceJson(Chart chart) {
+        var lanes = chart.Series.Where(series => series.Kind == ChartSeriesKind.GanttLane).ToArray();
+        var category = chart.Options.StateTimeline.Categories.FirstOrDefault()?.Key
+            ?? lanes.SelectMany(lane => lane.GanttLaneItems).Select(item => item.Category).FirstOrDefault() ?? "planned";
+        var json = new StringBuilder("{\"category\":").Append(HtmlJsonString.Encode(category))
+            .Append(",\"now\":").Append(ChartDate(chart.Options.Gantt.Today)).Append(",\"lanes\":[");
+        for (var i = 0; i < lanes.Length; i++) {
+            if (i > 0) json.Append(',');
+            var lane = lanes[i];
+            json.Append("{\"id\":").Append(HtmlJsonString.Encode(lane.Id.Value))
+                .Append(",\"label\":").Append(HtmlJsonString.Encode(lane.Name)).Append(",\"items\":[");
+            for (var j = 0; j < lane.GanttLaneItems.Count; j++) {
+                if (j > 0) json.Append(',');
+                var item = lane.GanttLaneItems[j];
+                json.Append("{\"start\":").Append(ChartDate(item.Start)).Append(",\"end\":").Append(ChartDate(item.End))
+                    .Append(",\"category\":").Append(HtmlJsonString.Encode(item.Category)).Append('}');
+            }
+            json.Append("]}");
+        }
+        return json.Append("]}").ToString();
+    }
+
+    private static string ChartDate(double? value) => value?.ToString("R", CultureInfo.InvariantCulture) ?? "null";
 }

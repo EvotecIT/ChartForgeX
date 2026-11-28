@@ -1,4 +1,5 @@
 using System.Text.Json;
+using ChartForgeX.Core;
 using ChartForgeX.Interactivity.Html;
 using Microsoft.Playwright;
 using Xunit;
@@ -118,8 +119,64 @@ public sealed class ScheduleEditBrowserTests {
         var reloaded = await StateAsync(page);
         Assert.Equal(new[] { 1, 1, 2 }, reloaded.GetProperty("lanes").EnumerateArray().Select(lane => lane.GetProperty("items").GetArrayLength()));
         Assert.Equal(4, await page.Locator("[data-cfx-role=\"gantt-lane-item\"]").CountAsync());
+        var rerendered = page.Locator(Item("dc2", 0));
+        await rerendered.FocusAsync();
+        await page.Keyboard.PressAsync("Alt+Shift+ArrowRight");
+        await page.EvaluateAsync("() => editor.setScheduleValidator(() => 'Host veto')");
+        await page.EvaluateAsync("html => editor.update(html)", rendered);
+        await rerendered.FocusAsync();
+        await page.Keyboard.PressAsync("Alt+ArrowRight");
+        Assert.Equal("Host veto", await page.EvaluateAsync<string>("() => rejected.at(-1).reason"));
+        Assert.Equal(reloaded.ToString(), (await StateAsync(page)).ToString());
         Assert.Contains("gantt-lane-item", chart.ToSvg(), StringComparison.Ordinal);
         Assert.True(chart.ToPng().Length > 1000);
+        AssertNoConsoleErrors(session);
+    }
+
+    [BrowserFact]
+    public async Task EditedChartWithHiddenLaneLabelsAndClippedItemsKeepsTheFullAuthoredSchedule() {
+        if (!Enabled) return;
+        var chart = ScheduleEditStateTests.Plan();
+        var day = new DateTime(2026, 10, 27, 0, 0, 0, DateTimeKind.Utc);
+        // Use fractional OLE dates directly to exercise more precision than the SVG's display attributes retain.
+        var precise = day.AddHours(1).ToOADate() + 1000d / TimeSpan.TicksPerDay;
+        chart.Series[0].UpdateGanttLaneItem(0, new ChartGanttLaneItem(precise, day.AddHours(4).ToOADate(), "planned", "Patch"));
+        chart.Options.YAxis.Visible = false;
+        chart.Options.XAxis.Max = day.AddHours(5.5).ToOADate();
+        var html = chart.ToInteractiveHtmlPage(options => options.ScheduleEditing.Enabled = true);
+        await using var session = await OpenAsync(html, 760, 420);
+        var page = session.Page;
+        await page.EvaluateAsync("() => { window.editor = ChartForgeXCharts.get(document.querySelector('.cfx-interactive-chart')); }");
+        var visible = page.Locator(Item("dc2", 0));
+        await visible.FocusAsync();
+        await page.Keyboard.PressAsync("Alt+ArrowRight");
+        var state = await StateAsync(page);
+        var applied = HtmlScheduleEditState.Parse(state.GetRawText()).ApplyTo(chart);
+        Assert.Equal(new[] { 2, 1, 0 }, applied.Series.Select(lane => lane.GanttLaneItems.Count));
+        Assert.Equal(precise, applied.Series[0].GanttLaneItems[0].Start);
+        Assert.Equal("Reboot", applied.Series[0].GanttLaneItems[1].Label);
+        Assert.Equal(2.25, Hours(Lane(state, "dc2").GetProperty("items")[0], "start"));
+        AssertNoConsoleErrors(session);
+    }
+
+    [BrowserFact]
+    public async Task RegroupedMarkFollowsTheDestinationGroupAndSkipsCollapsedLanes() {
+        if (!Enabled) return;
+        var html = LaneGroupTests.SiteServiceHosts().ToInteractiveHtmlPage(options => options.ScheduleEditing.Enabled = true);
+        await using var session = await OpenAsync(html, 760, 480);
+        var page = session.Page;
+        await page.EvaluateAsync("() => { window.editor = ChartForgeXCharts.get(document.querySelector('.cfx-interactive-chart')); }");
+        var moved = page.Locator("[data-cfx-role=\"gantt-lane-item\"][data-cfx-series-key=\"dc2\"]");
+        await moved.FocusAsync();
+        await page.Keyboard.PressAsync("Alt+ArrowDown");
+        Assert.Equal("dc3", await moved.GetAttributeAsync("data-cfx-lane-id"));
+        var state = await StateAsync(page);
+        Assert.Equal(2, Lane(state, "dc3").GetProperty("items").GetArrayLength());
+        Assert.Single(Lane(state, "ns1").GetProperty("items").EnumerateArray());
+        await page.EvaluateAsync("() => editor.setLaneGroupExpanded('site/waw', false)");
+        Assert.True(await moved.IsVisibleAsync());
+        await page.EvaluateAsync("() => editor.setLaneGroupExpanded('site/krk', false)");
+        Assert.False(await moved.IsVisibleAsync());
         AssertNoConsoleErrors(session);
     }
 }
