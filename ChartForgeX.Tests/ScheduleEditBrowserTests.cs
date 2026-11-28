@@ -108,8 +108,10 @@ public sealed class ScheduleEditBrowserTests {
         // Pointer add: double-click an empty part of DC3.
         var row = await page.Locator("[data-cfx-role=\"schedule-row\"][data-cfx-lane-id=\"dc3\"]").BoundingBoxAsync();
         var plot = await page.Locator(Item("dc1", 0) + " [data-cfx-role=\"gantt-lane-item-shape\"]").BoundingBoxAsync();
+        await page.EvaluateAsync("() => { window.stageDoubleClicks = 0; editor.root.querySelector('.cfx-stage').addEventListener('dblclick', () => stageDoubleClicks++); }");
         await page.Mouse.DblClickAsync(plot!.X + 2, row!.Y + row.Height / 2);
         Assert.Equal(2, Lane(await StateAsync(page), "dc3").GetProperty("items").GetArrayLength());
+        Assert.Equal(0, await page.EvaluateAsync<int>("() => stageDoubleClicks"));
 
         // The exported state renders back through C# with the same lanes and items.
         var json = await page.EvaluateAsync<string>("() => JSON.stringify(editor.getScheduleState())");
@@ -614,6 +616,45 @@ public sealed class ScheduleEditBrowserTests {
         Assert.Equal("false", await item.GetAttributeAsync("data-cfx-open"));
         if (style == ChartGanttOpenEndStyle.Arrow) Assert.False(await arrow.IsVisibleAsync());
         else Assert.Equal("#2563eb", (await shape.GetAttributeAsync("fill"))?.ToLowerInvariant());
+        AssertNoConsoleErrors(session);
+    }
+
+    [BrowserFact]
+    public async Task EditedTimeRangeReachesSelectionAndDownloadAtAxisPrecision() {
+        if (!Enabled) return;
+        var day = new DateTime(2026, 10, 27, 0, 0, 0, DateTimeKind.Utc);
+        var chart = ScheduleEditStateTests.Plan().XAxis(axis => axis.TimeScale());
+        chart.Series[0].UpdateGanttLaneItem(0, new ChartGanttLaneItem(day.AddHours(1).AddTicks(12000), day.AddHours(4), "planned"));
+        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => {
+            options.ScheduleEditing.Enabled = true;
+            options.Interaction.Enable(ChartInteractionFeatures.Export);
+        }), 760, 420);
+        var page = session.Page;
+        var mark = page.Locator(Item("dc1", 0));
+        var id = await mark.GetAttributeAsync("data-cfx-target-id");
+        const string original = "2026-10-27T01:00:00.0012000Z";
+        Assert.Equal(original, await mark.GetAttributeAsync("data-cfx-range-start-instant"));
+        await mark.FocusAsync();
+        await page.Keyboard.PressAsync("Alt+ArrowRight");
+        var range = new[] { "2026-10-27T01:15:00.0012000Z", "2026-10-27T04:15:00.0000000Z" };
+        var selected = await mark.EvaluateAsync<JsonElement>("""
+            node => {
+              window.editor = ChartForgeXCharts.get(node.closest('.cfx-interactive-chart'));
+              editor.select({seriesKeys: ['dc1']});
+              return editor.getSelection().find(target => target.targetId === node.dataset.cfxTargetId).range;
+            }
+            """);
+        Assert.Equal(range, selected.EnumerateArray().Select(value => value.GetString()));
+        var download = await page.RunAndWaitForDownloadAsync(() => page.EvaluateAsync("() => editor.exportData('json')"));
+        using var document = JsonDocument.Parse(await File.ReadAllTextAsync(await download.PathAsync() ?? throw new InvalidOperationException("No data download.")));
+        var row = Assert.Single(document.RootElement.EnumerateArray(), target => target.GetProperty("targetId").GetString() == id);
+        Assert.Equal(range, row.GetProperty("range").EnumerateArray().Select(value => value.GetString()));
+
+        await page.Keyboard.PressAsync("Insert");
+        var added = page.Locator("[data-cfx-schedule-item]");
+        Assert.Equal("2026-10-27T04:15:00.0000000Z", await added.GetAttributeAsync("data-cfx-range-start-instant"));
+        await page.EvaluateAsync("() => editor.dispose()");
+        Assert.Equal(original, await mark.GetAttributeAsync("data-cfx-range-start-instant"));
         AssertNoConsoleErrors(session);
     }
 

@@ -12,10 +12,19 @@
   };
   const itemSelector = '[data-cfx-role="gantt-lane-item"],[data-cfx-schedule-item]';
   const minute = 1 / 1440;
-  const readoutFields = ['start', 'end', 'range-start', 'range-end', 'range-label', 'formatted-start', 'formatted-end',
+  const readoutFields = ['start', 'end', 'range-start', 'range-end', 'range-start-instant', 'range-end-instant',
+    'range-inclusive-end-instant', 'range-label', 'formatted-start', 'formatted-end',
     'meta-start', 'meta-end', 'meta-duration', 'schedule-lane-label', 'open'].map(key => 'data-cfx-' + key).concat('aria-label');
   const copyItem = item => ({ id: item.id, laneId: item.laneId, start: item.start, end: item.end, category: item.category,
       ...(item.sourceLane ? { sourceLane: item.sourceLane, source: item.source } : {}), ...(item.label ? { label: item.label } : {}) });
+  // Match the time axis's 100-microsecond resolution without truncating to JavaScript Date's milliseconds.
+  const axisInstant = value => {
+    const end = 2958466; // First OLE day beyond DateTime.MaxValue.
+    if (!(value >= 0 && value < end)) return null;
+    const tenths = Math.min(Math.round((value - 25569) * 864e6), (end - 25569) * 864e6 - 1);
+    const milliseconds = Math.floor(tenths / 10);
+    return new Date(milliseconds).toISOString().slice(0, -1) + (tenths - milliseconds * 10) + '000Z';
+  };
   const samePosition = (left, right) => left.start === right.start && left.end === right.end && left.laneId === right.laneId;
   const snapshot = editor => {
     const lanes = editor.laneOrder.map(id => ({ id, items: [] }));
@@ -190,6 +199,14 @@
         range + ' (' + elapsed + (item.end === null ? ' ' + source.soFar : '') + ')', node.dataset.cfxMetaDetail].filter(Boolean).join(' · ');
       Object.assign(node.dataset, { cfxScheduleLaneLabel: laneLabels.get(item.laneId), cfxStart: item.start, cfxEnd: stop, cfxRangeStart: item.start, cfxRangeEnd: stop, cfxRangeLabel: range,
         cfxFormattedStart: start, cfxFormattedEnd: end, cfxMetaStart: start, cfxMetaEnd: end, cfxMetaDuration: elapsed, cfxOpen: item.end === null });
+      if (axis.scale === 'time') {
+        for (const [key, value] of [['cfxRangeStartInstant', item.start], ['cfxRangeEndInstant', stop]]) {
+          const instant = axis.minimum >= 0 && axisInstant(value);
+          if (instant) node.dataset[key] = instant;
+          else delete node.dataset[key];
+        }
+        delete node.dataset.cfxRangeInclusiveEndInstant;
+      }
       node.setAttribute('aria-label', description);
       if (title) title.textContent = description;
     };
@@ -230,6 +247,7 @@
       node.setAttribute('data-cfx-target-kind', 'point'); node.setAttribute('data-cfx-target-id', 'schedule-edit:' + item.id);
       node.setAttribute('data-cfx-series-key', item.laneId);
       node.dataset.cfxMetaState = category?.label || item.category;
+      if (axis.scale === 'time') node.dataset.cfxRangeScale = 'time';
       node.setAttribute('tabindex', k.hasFeature(root, 'KeyboardNavigation') ? '-1' : '0');
       node.setAttribute('role', 'img'); node.setAttribute('aria-label', label(item));
       node.appendChild(shape);
@@ -410,8 +428,12 @@
       if (!options.add || toolOwnsPointer() || itemOf(event.target)) return;
       const at = pointer(event);
       if (at.x < plot.x || at.x > plot.x + plot.width || at.y < plot.y || at.y > plot.y + plot.height) return;
-      const lane = laneAt(at.y), start = snap(valueAt(at.x));
-      if (lane) { event.preventDefault(); propose('add', null, { id: 'new-' + (++editor.added), laneId: lane, start, end: start + options.newItemMinutes * minute, category: options.category || source.category }); }
+      const laneId = laneAt(at.y);
+      if (!laneId) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const start = snap(valueAt(at.x));
+      propose('add', null, { id: 'new-' + (++editor.added), laneId, start, end: start + options.newItemMinutes * minute, category: options.category || source.category });
     });
     k.listenChart(root, window, 'keydown', event => { if (event.key === 'Escape' && editor.drag) { finish(false); event.preventDefault(); event.stopPropagation(); } }, true);
     // Alt+arrows move, Alt+Shift+arrows resize the end, Alt+Up/Down regroup, Delete removes, Insert adds; Escape cancels a drag.
