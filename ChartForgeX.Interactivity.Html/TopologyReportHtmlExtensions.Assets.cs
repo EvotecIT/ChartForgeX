@@ -81,7 +81,10 @@ public static partial class TopologyReportHtmlExtensions {
                 if (!Number.isInteger(page) || !pageData) return;
                 current = page;
                 picker.value = String(page);
-                content.innerHTML = JSON.parse(pageData.textContent);
+                if (pageData.content) {
+                    content.replaceChildren(pageData.content.cloneNode(true));
+                    window[Symbol.for('ChartForgeX.strictStyles')](content);
+                } else content.innerHTML = JSON.parse(pageData.textContent);
                 window[Symbol.for('ChartForgeX.nativeTextExport')].mount(content);
                 const links = content.querySelector('.links');
                 const linkItems = JSON.parse(document.getElementById('links-' + page).textContent);

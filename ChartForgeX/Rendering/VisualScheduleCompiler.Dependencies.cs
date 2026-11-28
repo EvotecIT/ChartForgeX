@@ -50,6 +50,10 @@ internal static partial class VisualScheduleCompiler {
             var id = "gantt-dependency-" + previous.Index + "-" + item.Index;
             var metadata = new Dictionary<string, string> { ["data-cfx-source"] = "series-" + previous.Index, ["data-cfx-target"] = "series-" + item.Index,
                 ["data-cfx-predecessor-id"] = chart.Series[previous.Index].Id.Value, ["data-cfx-successor-id"] = chart.Series[item.Index].Id.Value };
+            if (otherSurfaces != null && chart.Options.StateTimeline.Groups.Count > 0) {
+                // Browser collapse compresses the connector's original Y coordinates along with its endpoint rows.
+                metadata["data-cfx-schedule-link"] = VisualStateSceneTools.Number(plot.Top + plot.Bottom);
+            }
             if (commands == null) {
                 metadata["data-cfx-geometry-status"] = "insufficient-space";
                 builder.AddDiagnostic(new VisualDiagnostic("gantt.dependency-insufficient-space", "Dependency '" + id + "' ("

@@ -41,31 +41,38 @@ internal sealed class ChartStateTimelineModel {
         HasSummary |= !string.IsNullOrWhiteSpace(chart.Options.StateTimeline.SummaryHeader) && lanes.Count > 0;
 
         // A header row precedes the first lane of each group; a smaller gap closes a group when ungrouped lanes follow.
+        // Nested groups add one header per level that changes from the previous lane.
         var offsets = new double[lanes.Count];
+        var depths = new int[lanes.Count];
         var groups = new List<ChartStateTimelineGroup>();
         var units = 0.0;
-        string? current = null;
+        var plan = new ChartLaneGroupPlan(chart);
         for (var i = 0; i < lanes.Count; i++) {
-            var group = lanes[i].Group;
-            if (group != null && !string.Equals(group, current, StringComparison.Ordinal)) {
-                groups.Add(new ChartStateTimelineGroup(group, units, GroupRowUnits));
-                units += GroupRowUnits;
-            } else if (group == null && current != null) {
-                groups.Add(new ChartStateTimelineGroup(string.Empty, units, SeparatorRowUnits));
-                units += SeparatorRowUnits;
+            foreach (var header in plan.Next(lanes[i].Group, out depths[i])) {
+                var height = header.IsSeparator ? SeparatorRowUnits : GroupRowUnits;
+                groups.Add(new ChartStateTimelineGroup(header, units, height));
+                units += height;
             }
 
-            current = group;
             offsets[i] = units;
             units += 1;
         }
 
         _laneOffsets = offsets;
+        _laneDepths = depths;
+        GroupPlan = plan;
         Groups = groups;
         Units = Math.Max(1, units);
     }
 
     private readonly double[] _laneOffsets;
+    private readonly int[] _laneDepths;
+
+    /// <summary>Gets the resolved lane groups, for row and mark group attributes.</summary>
+    public ChartLaneGroupPlan GroupPlan { get; }
+
+    /// <summary>Returns the nesting depth of a lane's label below its innermost group header.</summary>
+    public int LaneDepth(int laneIndex) => _laneDepths[laneIndex];
 
     /// <summary>Gets the group header rows and separators, top to bottom.</summary>
     public IReadOnlyList<ChartStateTimelineGroup> Groups { get; }
@@ -161,6 +168,9 @@ internal sealed class ChartStateTimelineModel {
 
     public double LaneBand(ChartRect plot) => Math.Min(LaneSlot(plot) * 0.9, Math.Max(LaneBandMinimum, Math.Min(LaneBandMaximum, LaneSlot(plot) * 0.72)));
 
+    /// <summary>Returns the logical top of a lane's slot, before any y-axis reversal.</summary>
+    public double LaneSlotTop(ChartRect plot, int laneIndex) => plot.Top + _laneOffsets[laneIndex] * LaneSlot(plot);
+
     public double LaneTop(ChartRect plot, int laneIndex) => VisualScheduleCompiler.ScheduleRowTop(Chart, plot,
         plot.Top + _laneOffsets[laneIndex] * LaneSlot(plot) + (LaneSlot(plot) - LaneBand(plot)) / 2, LaneBand(plot));
 
@@ -248,13 +258,17 @@ internal sealed class ChartStateTimelineLane {
 
 /// <summary>A group header row above the lanes of a group, or a separator (empty name) that closes a group.</summary>
 internal readonly struct ChartStateTimelineGroup {
-    public ChartStateTimelineGroup(string name, double offset, double units) {
-        Name = name;
+    public ChartStateTimelineGroup(ChartLaneGroupHeader header, double offset, double units) {
+        Header = header;
         Offset = offset;
         Units = units;
     }
 
-    public string Name { get; }
+    /// <summary>Gets the resolved header, including its nesting level and registered identity.</summary>
+    public ChartLaneGroupHeader Header { get; }
+
+    /// <summary>Gets the header text, or an empty string for a separator.</summary>
+    public string Name => Header.Label;
 
     /// <summary>Gets the distance from the top of the plot, in lanes.</summary>
     public double Offset { get; }

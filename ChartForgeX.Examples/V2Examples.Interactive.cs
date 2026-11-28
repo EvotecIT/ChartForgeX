@@ -9,7 +9,8 @@ public static partial class V2Examples {
         HtmlInteractiveAssetFiles.ChartStyle, HtmlInteractiveAssetFiles.ChartScript, HtmlInteractiveAssetFiles.NativeTextScript
     }.Concat(HtmlInteractiveAssetFiles.ChartFeatureScripts).ToArray();
 
-    private static bool IsScenarioVariant(string variant) => variant is "latency-week" or "issuers" or "licence-waste" or "availability";
+    private static bool IsScenarioVariant(string variant) => variant is "latency-week" or "issuers" or "licence-waste" or "availability"
+        || Array.IndexOf(MixedReportRecipe.Shapes, variant) >= 0;
 
     /// <summary>Writes the gallery's live page: the same chart with tooltips, hover and legend toggles, sharing one runtime copy.</summary>
     private static void WriteInteractive(string output, Chart chart, string id, string title, string subtitle, ThemeMode mode, int width, int height, bool? legend) {

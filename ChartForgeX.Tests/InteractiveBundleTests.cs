@@ -32,11 +32,11 @@ public sealed class InteractiveBundleTests {
     // updates added about 0.2 KiB more, so the report raw budgets moved up another 1 KiB. Keeping host inline values,
     // reading imported sheets and dropping the guide with a delayed tooltip moved the tooltip reader's raw budget up 1 KiB.
     [InlineData(HtmlChartRuntime.Standalone, ChartInteractionFeatures.Tooltips, 105 * 1024, 34 * 1024)]
-    // Category drill-down keeps its behaviour in its own bundle; recognising a drillable point and the view capture, restore and
-    // child mount it hands over added about 1.4 KiB raw (0.1 KiB gzip) to the report runtimes, so their raw budgets moved up
-    // 2 KiB and their gzip budgets 1 KiB.
-    [InlineData(HtmlChartRuntime.Standalone, ChartInteractionFeatures.ReportReview, 303 * 1024, 94 * 1024)]
-    [InlineData(HtmlChartRuntime.Full, ChartInteractionFeatures.ReportReview, 371 * 1024, 113 * 1024)]
+    // The report runtimes also include the saved navigator and viewport guides, drill-down hooks,
+    // and detached export styles.
+    [InlineData(HtmlChartRuntime.Standalone, ChartInteractionFeatures.ReportReview, 310 * 1024, 96 * 1024)]
+    // Lane-group setup, focus and expanded downloads also add about 0.6 KiB to the full runtime.
+    [InlineData(HtmlChartRuntime.Full, ChartInteractionFeatures.ReportReview, 379 * 1024, 115 * 1024)]
     public void EmittedRuntimeFitsRawAndGzipBudgets(HtmlChartRuntime runtime, ChartInteractionFeatures features, int rawBudget, int gzipBudget) {
         var asset = HtmlInteractiveAssetFiles.ChartScriptFor(runtime, features);
         var bytes = Encoding.UTF8.GetBytes(asset.Content);
@@ -66,6 +66,7 @@ public sealed class InteractiveBundleTests {
     [InlineData("isolate", 2 * 1024, 1024)]
     [InlineData("hierarchy", 8 * 1024, 3 * 1024)]
     [InlineData("drilldown", 6 * 1024, 3 * 1024)]
+    [InlineData("schedule", 9 * 1024, 4 * 1024)]
     public void FeatureBundlesFitTheirOwnBudgetsAndShipOnlyWhenDeclared(string name, int rawBudget, int gzipBudget) {
         var asset = HtmlInteractiveAssetFiles.ChartFeatureScripts.Single(file => file.FileName.StartsWith("cfx-feature-" + name + ".", StringComparison.Ordinal));
         var bytes = Encoding.UTF8.GetBytes(asset.Content);
@@ -82,7 +83,8 @@ public sealed class InteractiveBundleTests {
         });
         Assert.DoesNotContain("data-cfx-feature=", core);
         var declared = (name == "hierarchy" ? Chart.Create().AddTreemap("Spend", new[] { new ChartHierarchyItem("ops", "Ops", value: 3), new ChartHierarchyItem("dev", "Dev", value: 5) })
-                : name == "drilldown" ? Chart.Create().XLabels("Mon", "Tue", "Wed").AddLine("Requests", ChartPoints.FromValues(2, 7, 4)) : line)
+                : name == "drilldown" ? Chart.Create().XLabels("Mon", "Tue", "Wed").AddLine("Requests", ChartPoints.FromValues(2, 7, 4))
+                : name == "schedule" ? LaneGroupTests.SiteServiceHosts() : line)
             .ToInteractiveHtmlPage(options => {
                 options.Interaction.Enable(ChartInteractionFeatures.Export);
                 options.IncludeContextMenu = name == "data";
@@ -114,9 +116,11 @@ public sealed class InteractiveBundleTests {
     // Strict-CSP style restoration, including adaptive templates: about 1.1 KiB raw and 0.3 KiB gzip in the unoptimized
     // topology runtime, 1.4 KiB raw in the explorer once imported sheets and host inline values are handled. Placement and
     // legacy scenario keys add about 0.6 KiB raw to the topology runtime, and following node links by keyboard and pointer hit areas about 2.6 KiB; keeping groups and edges out of the tab order
-    // and cycling a node's related items about 2.6 KiB.
-    [InlineData("topology", 180 * 1024, 39 * 1024)]
-    [InlineData("explorer", 439 * 1024, 99 * 1024)]
+    // and cycling a node's related items about 2.6 KiB. Carrying selection across cluster collapse and the host cluster
+    // command add about 2.6 KiB raw to the explorer.
+    // Preserving split page styles adds about 0.9 KiB raw to topology exports and 1.3 KiB to graph exports.
+    [InlineData("topology", 181 * 1024, 40 * 1024)]
+    [InlineData("explorer", 442 * 1024, 100 * 1024)]
     public void TopologyAndExplorerRuntimesFitRawAndGzipBudgetsAsShipped(string runtime, int rawBudget, int gzipBudget) {
         var topology = TopologyChart.Create().Id("budget").AddAutoNode("a", "Edge").AddAutoNode("b", "Core").AddEdge("a-b", "a", "b");
         var (script, page) = runtime == "topology"
@@ -140,7 +144,9 @@ public sealed class InteractiveBundleTests {
         Assert.DoesNotContain(data.Content, page);
         Assert.Contains("assets/" + data.FileName, page);
         Assert.Contains(data, HtmlInteractiveAssetFiles.Charts());
-        Assert.DoesNotContain(data, HtmlInteractiveAssetFiles.Charts(HtmlChartRuntime.Standalone, ChartInteractionFeatures.Tooltips));
+        var reader = new HtmlChartInteractionOptions { Runtime = HtmlChartRuntime.Standalone };
+        reader.Interaction.Features = ChartInteractionFeatures.Tooltips;
+        Assert.DoesNotContain(data, HtmlInteractiveAssetFiles.Charts(reader));
     }
 
     [Fact]

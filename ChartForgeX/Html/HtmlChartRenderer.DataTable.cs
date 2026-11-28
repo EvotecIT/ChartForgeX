@@ -22,15 +22,20 @@ public sealed partial class HtmlChartRenderer {
             .EndStartElement();
         if (mode == ChartDataTableMode.Details)
             writer.StartElement("summary").EndStartElement().Text("View chart data: " + title).EndElement();
-        foreach (var series in chart.Series) WriteDataTable(writer, chart, series, title);
+        var groups = chart.Options.StateTimeline.Groups.Count > 0 ? new ChartLaneGroupPlan(chart) : null;
+        var mixedSchedule = groups != null && ChartSeriesKindTraits.IsMixedSchedule(chart);
+        foreach (var series in chart.Series) {
+            var scheduleGroups = mixedSchedule || series.Kind is ChartSeriesKind.StateTimeline or ChartSeriesKind.GanttLane ? groups : null;
+            WriteDataTable(writer, chart, series, title, scheduleGroups);
+        }
         if (chart.Series.Count == 0) writer.StartElement("p").EndStartElement().Text(chart.Options.Labels.NoData).EndElement();
         return writer.EndElement().Build();
     }
 
-    private static void WriteDataTable(HtmlMarkupWriter writer, Chart chart, ChartSeries series, string title) {
+    private static void WriteDataTable(HtmlMarkupWriter writer, Chart chart, ChartSeries series, string title, ChartLaneGroupPlan? groups) {
         var headers = DataTableHeaders(chart, series);
         var caption = title + " — " + series.Name;
-        if (!string.IsNullOrWhiteSpace(series.LaneGroup)) caption += " — " + series.LaneGroup;
+        if (!string.IsNullOrWhiteSpace(series.LaneGroup)) caption += " — " + (groups?.Path(series.LaneGroup!) ?? series.LaneGroup);
         if (!string.IsNullOrWhiteSpace(series.LaneSummary)) caption += " — " + series.LaneSummary;
         writer.StartElement("table").EndStartElement()
             .StartElement("caption").EndStartElement().Text(caption).EndElement()

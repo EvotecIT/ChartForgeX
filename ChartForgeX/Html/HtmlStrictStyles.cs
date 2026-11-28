@@ -49,6 +49,10 @@ public static class HtmlStrictStyles {
             var tag = Tag.Read(html, open);
             if (tag == null) { markup.Append(html, open, html.Length - open); break; }
             if (tag.Name == "svg" && !tag.SelfClosing) svgDepth++;
+            if (tag.Name == "style" && svgDepth > 0 && tag.SelfClosing) {
+                position = tag.End;
+                continue;
+            }
             if (tag.Name == "style" && svgDepth > 0 && svgStyleNonce != null) {
                 var close = IndexOfClose(html, tag.End, "style");
                 var end = close < 0 ? html.Length : html.IndexOf('>', close) + 1;

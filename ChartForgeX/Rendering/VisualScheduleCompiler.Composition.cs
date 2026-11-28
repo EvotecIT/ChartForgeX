@@ -13,7 +13,7 @@ internal static partial class VisualScheduleCompiler {
         var model = ChartGanttLaneModel.Build(chart, viewport.Width, colors.MutedForeground, mixed: true);
         var layout = LaneLayout(chart, context, builder, viewport, model.Rows.Where(row => !row.IsGroup).Select(row => row.Name),
             model.Rows.Where(row => !row.IsGroup).Select(row => row.Summary), model.HasSummary, model.NowVisible, model.Ticks, model.FormatTick,
-            hasFixedTicks: model.HasFixedTicks);
+            hasFixedTicks: model.HasFixedTicks, leadingWidth: LaneIndent(model.MaxLaneDepth));
         var plot = layout.Plot; var height = Math.Min(30, model.UnitHeight(plot) * .65);
         var milestones = chart.Series.Any(series => series.GanttItems.Any(item => item.IsMilestone));
         var outline = model.Rows.SelectMany(row => row.Items).Any(item => item.Category.Pattern == ChartStatePattern.Outlined)
@@ -42,18 +42,17 @@ internal static partial class VisualScheduleCompiler {
             ScheduleBands(chart, context, builder, plot, value => model.X(value, projection));
             Axis(chart, context, builder, viewport, layout, model.Ticks, value => model.X(value, projection), model.FormatTick,
                 minimum: model.Min, maximum: model.Max);
-            var tops = model.RowTops(plot); string? currentGroup = null;
+            var tops = model.RowTops(plot);
             for (var index = 0; index < model.Rows.Count; index++) {
                 var row = model.Rows[index]; var bounds = model.RowBounds(plot, index, tops);
                 if (row.IsGroup) {
-                    currentGroup = row.Name.Length == 0 ? null : row.Name;
                     if (chart.Options.ShowAxes && chart.Options.YAxis.Visible)
-                        using (builder.PushGroup(null, null, currentGroup == null ? null : new Dictionary<string, string> { [ChartDomRoles.LaneGroupAttribute] = currentGroup }))
-                            GroupHeader(chart, context, builder, row.Name, viewport.Left, plot.Right - viewport.Left, bounds.Top, bounds.Height,
+                        using (builder.PushGroup(null, null, HeaderMetadata(chart, model.GroupPlan, row.Header, tops[index])))
+                            GroupHeader(chart, context, builder, row.Header, viewport.Left, plot.Right - viewport.Left, bounds.Top, bounds.Height,
                                 ChartDomRoles.ScheduleGroup, "schedule-group-" + index);
                     continue;
                 }
-                LaneText(chart, context, builder, viewport, layout, row.Name, row.Summary, bounds.Top, bounds.Height, row.SeriesIndex, currentGroup, bounds.Height);
+                LaneText(chart, context, builder, viewport, layout, row.Name, row.Summary, bounds.Top, bounds.Height, row.SeriesIndex, row.GroupKey, bounds.Height, rowTop: tops[index], depth: row.Depth);
                 builder.AddRegion(new VisualSemanticRegion("schedule-lane-" + row.SeriesIndex, "schedule-lane", bounds, row.Name));
             }
             if (chart.Series.Any(series => series.Kind == ChartSeriesKind.StateTimeline)) StateLanes(chart, context, builder, viewport, frame);

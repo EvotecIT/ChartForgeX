@@ -136,8 +136,11 @@ chart.AddHorizontalLine(80, "Latency objective")
 ```
 
 `AddHorizontalLine`, `AddVerticalLine`, `AddHorizontalBand` and `AddVerticalBand` follow the
-physical axes. Plot regions take any combination of X and Y ranges. Both have stable IDs for
-interactive scenarios.
+physical axes. Horizontal lines and bands use the primary Y axis unless an overload with
+`ChartAxisSide.Secondary` places them on the secondary one; vertical lines and bands also accept
+`DateTime` values on a time axis. Plot regions take any combination of X and Y ranges. Both have
+stable IDs for interactive scenarios. [Mixed report charts](mixed-charts.md) lists the threshold and
+event combinations for latency and volume reports.
 
 ## Saved interactive pages
 

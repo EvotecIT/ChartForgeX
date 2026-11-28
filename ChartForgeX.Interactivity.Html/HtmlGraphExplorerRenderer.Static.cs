@@ -40,9 +40,9 @@ public sealed partial class HtmlGraphExplorerRenderer {
 
     private static string RenderStaticSvgBody(GraphScene scene, GraphSceneStaticRenderOptions options, GraphSceneStage? stage, bool rasterTheme = false) {
         var writer = new StringBuilder();
-        var positions = ComputePositions(scene);
-        var labeledNodeIds = SelectStaticNodeLabels(scene, options.MaximumNodeLabels);
         var clusters = scene.GetEffectiveClusters();
+        var positions = ComputePositions(scene, clusters);
+        var labeledNodeIds = SelectStaticNodeLabels(scene, options.MaximumNodeLabels);
         var clusterMembership = BuildClusterMembership(scene, clusters);
         writer.Append("<style>");
         writer.Append(Text(HtmlGraphExplorerAssets.StaticStyle));

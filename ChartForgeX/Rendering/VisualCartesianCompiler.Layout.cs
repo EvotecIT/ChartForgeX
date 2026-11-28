@@ -96,7 +96,7 @@ internal static partial class VisualCartesianCompiler {
             }
         }
         // References and markers share one fit: extending one side must preserve the other's pixel gutter.
-        IncludeReferenceExtents(chart, context, x, primaryY, primaryAxis);
+        IncludeReferenceExtents(chart, context, x, primaryY, secondaryY, primaryAxis);
         var changed = ExpandMarkerAxis(chart.Options.XAxis, x, plot.Width, range.MinX, range.MaxX, out var minX, out var maxX);
         range.SetXBounds(minX, maxX);
         changed |= ExpandMarkerAxis(primaryAxis, primaryY, plot.Height, range.MinY, range.MaxY, out var minY, out var maxY);
