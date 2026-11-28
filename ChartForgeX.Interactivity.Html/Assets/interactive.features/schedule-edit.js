@@ -142,6 +142,12 @@
       const base = { layers, clipped: content !== node, x: Number(shape.getAttribute('x')), width: shape.getAttribute('width'),
         y, height, laneId, laneOffset: y - (laneCenter(laneId, true) ?? y), region: node._cfxNativeRegion,
         hatch: node.querySelector('[data-cfx-schedule-hatch]') };
+      const caption = layers[1];
+      if (caption) {
+        const box = caption.getBBox();
+        base.caption = { node: caption, box, inside: box.width > 0 && box.height > 0 && box.x >= base.x
+          && box.x + box.width <= base.x + Number(base.width) && box.y >= y - height / 2 && box.y + box.height <= y + height / 2 };
+      }
       shapeBases.set(node, base);
       return base;
     };
@@ -153,17 +159,48 @@
       const node = item.node, shape = shapeOf(node);
       const base = surface(node, shape, item.laneId);
       const { x, width } = bar(draft);
-      const center = laneCenter(draft.laneId, !preview);
-      const originalLane = draft.laneId === base.laneId;
-      const dy = center === null || (originalLane && (!preview || draft.laneId === item.laneId))
-        ? 0 : center - base.y + (originalLane ? base.laneOffset : 0) - (preview ? shiftOf(node) : 0);
-      const translation = 'translate(' + (x - base.x) + ' ' + dy + ')';
-      for (const layer of base.layers) layer.setAttribute('transform', translation);
-      // Scale authored ink together so outlined, hatched and open-end art tracks the accepted interval.
-      if (base.clipped && Number(base.width) > 0) base.layers[0].setAttribute('transform',
-        translation + ' translate(' + base.x + ' 0) scale(' + width / Number(base.width) + ' 1) translate(' + -base.x + ' 0)');
-      else resizeShape(shape, base, width);
-      if (!preview) node._cfxNativeRegion = Object.freeze({ x, y: base.y - base.height / 2 + dy, width, height: base.height });
+      const slot = draft.laneId === item.laneId ? item.slot : null;
+      const center = slot?.center ?? ((laneCenter(draft.laneId, true) ?? base.y)
+        + (draft.laneId === base.laneId ? base.laneOffset : 0));
+      const height = Math.min(base.height, slot?.height ?? base.height);
+      const dy = center - base.y + (preview ? shiftOf(rows.get(draft.laneId)) - shiftOf(node) : 0);
+      const dx = x - base.x, authoredWidth = Number(base.width);
+      const scaleX = base.clipped && authoredWidth > 0 ? width / authoredWidth : 1;
+      const scaleY = base.height > 0 ? height / base.height : 1;
+      // Keep the plot clip stationary and scale the bar, outline and hatch together.
+      base.layers[0].setAttribute('transform', 'translate(' + dx + ' ' + dy + ') translate(' + base.x + ' ' + base.y
+        + ') scale(' + scaleX + ' ' + scaleY + ') translate(' + -base.x + ' ' + -base.y + ')');
+      if (!base.clipped || !(authoredWidth > 0)) resizeShape(shape, base, width);
+      if (base.caption) {
+        const { node: caption, box, inside } = base.caption;
+        const fits = inside ? box.width <= width && box.height <= height
+          : Math.abs(width - authoredWidth) < .01 && Math.abs(height - base.height) < .01;
+        if (fits) caption.removeAttribute('display');
+        else caption.setAttribute('display', 'none');
+        const captionX = inside ? x + (width - box.width) / 2 - box.x : dx;
+        caption.setAttribute('transform', 'translate(' + captionX + ' ' + dy + ')');
+      }
+      if (!preview) node._cfxNativeRegion = Object.freeze({ x, y: center - height / 2, width, height });
+    };
+    const repackLane = laneId => {
+      const row = bounds.get(laneId);
+      if (!row) return;
+      const ordered = editor.items.filter(item => item.laneId === laneId && shapeOf(item.node))
+        .sort((a, b) => a.start - b.start || (a.end ?? Infinity) - (b.end ?? Infinity));
+      const ends = [], packed = [];
+      // Use the first available sub-row, as the static renderer does, within this lane's existing height.
+      for (const item of ordered) {
+        const { x, width } = bar(item);
+        if (!width) continue;
+        const available = ends.findIndex(end => end <= x), index = available < 0 ? ends.length : available;
+        ends[index] = x + width;
+        packed.push({ item, index });
+      }
+      const unit = (row.bottom - row.top) / Math.max(1, ends.length);
+      for (const { item, index } of packed) {
+        item.slot = { center: row.top + (index + .5) * unit, height: unit * .9 };
+        paint(item, item);
+      }
     };
     let timeFormat;
     try {
@@ -292,15 +329,26 @@
     editor.restore = saved => {
       editor.changed = true;
       editor.added = saved.added;
-      const original = new Map(editor.items.map(item => [item.id, item]));
+      const original = new Map(editor.items.map(item => [item.id, item])), lanes = new Set();
       editor.items = saved.items.map(draft => {
         const item = original.get(draft.id);
-        if (!item) return { ...draft, node: create(draft) };
+        if (!item) {
+          lanes.add(draft.laneId);
+          return { ...draft, node: create(draft) };
+        }
         original.delete(draft.id);
-        if (!samePosition(item, draft)) commitPosition(item, draft);
+        if (!samePosition(item, draft)) {
+          lanes.add(item.laneId);
+          lanes.add(draft.laneId);
+          commitPosition(item, draft);
+        }
         return item;
       });
-      for (const item of original.values()) deleteMark(item.node);
+      for (const item of original.values()) {
+        deleteMark(item.node);
+        lanes.add(item.laneId);
+      }
+      lanes.forEach(repackLane);
       registry.schedule?.refresh(root);
       k.refreshKeyboardNavigation(root);
     };
@@ -335,7 +383,11 @@
           announce(k.uiText(root, 'scheduleEditRejected', 'Edit rejected') + (typeof verdict === 'string' ? ': ' + verdict : ''));
           return false;
         }
-        if (operation === 'add') { draft.node = create(draft); editor.items.push(draft); }
+        if (operation === 'add') {
+          draft.node = create(draft);
+          editor.items.push(draft);
+          repackLane(draft.laneId);
+        }
         else if (operation === 'delete') {
           editor.items = editor.items.filter(other => other !== item);
           const target = k.targetIdentity(item.node);
@@ -345,10 +397,13 @@
           if (root.dataset.cfxPinnedTarget === k.targetKey(target)) k.unpinTooltip(root);
           if (!isCurrent()) return false;
           deleteMark(item.node);
+          repackLane(item.laneId);
         }
         else {
-          const key = k.targetKey(k.targetIdentity(item.node));
+          const key = k.targetKey(k.targetIdentity(item.node)), previousLane = item.laneId;
           commitPosition(item, draft);
+          repackLane(item.laneId);
+          if (previousLane !== item.laneId) repackLane(previousLane);
           const tip = root.querySelector('.cfx-tooltip');
           if (root.dataset.cfxPinnedTarget === key) k.pinTip(root, tip, item.node, null, false, isCurrent);
           else if (root.dataset.cfxHoverKey === key) {
@@ -397,8 +452,11 @@
         const shape = shapeOf(item.node), width = shape.getAttribute('width');
         const base = surface(item.node, shape, item.laneId);
         const transforms = base.layers.map(layer => layer.getAttribute('transform'));
+        const caption = base.caption?.node, captionDisplay = caption?.getAttribute('display');
         drag.restore = () => {
           resizeShape(shape, base, width);
+          if (captionDisplay === null) caption.removeAttribute('display');
+          else if (caption) caption.setAttribute('display', captionDisplay);
           base.layers.forEach((layer, index) => {
             if (transforms[index] === null) layer.removeAttribute('transform');
             else layer.setAttribute('transform', transforms[index]);

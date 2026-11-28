@@ -69,7 +69,7 @@ public sealed class InteractiveBundleTests {
     [InlineData("hierarchy", 8 * 1024, 3 * 1024)]
     [InlineData("drilldown", 6 * 1024, 3 * 1024)]
     [InlineData("schedule", 9 * 1024, 4 * 1024)]
-    [InlineData("schedule-edit", 17 * 1024, 7 * 1024)]
+    [InlineData("schedule-edit", 18 * 1024, 7 * 1024)]
     public void FeatureBundlesFitTheirOwnBudgetsAndShipOnlyWhenDeclared(string name, int rawBudget, int gzipBudget) {
         var asset = HtmlInteractiveAssetFiles.ChartFeatureScripts.Single(file => file.FileName.StartsWith("cfx-feature-" + name + ".", StringComparison.Ordinal));
         var bytes = Encoding.UTF8.GetBytes(asset.Content);

@@ -56,6 +56,13 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="ThirdParty\OfficeIMO\officeimo.min.js" LogicalName="ChartForgeX.Interactivity.Html.ThirdParty.OfficeIMO.officeimo.min.js" />
+    <EmbeddedResource Include="ThirdParty\OfficeIMO\officeimo-chartforgex-adapter.min.js" LogicalName="ChartForgeX.Interactivity.Html.ThirdParty.OfficeIMO.officeimo-chartforgex-adapter.min.js" />
+    <EmbeddedResource Include="ThirdParty\OfficeIMO\LICENSE" LogicalName="ChartForgeX.Interactivity.Html.ThirdParty.OfficeIMO.LICENSE" />
+    <None Include="ThirdParty\OfficeIMO\LICENSE" Pack="true" PackagePath="licenses/OfficeIMO/" />
+  </ItemGroup>
+
+  <ItemGroup>
     <None Include="..\README.nuget.md" Pack="true" PackagePath="README.md" />
     <None Include="..\assets\ChartForgeX.png" Pack="true" PackagePath="\" />
   </ItemGroup>
