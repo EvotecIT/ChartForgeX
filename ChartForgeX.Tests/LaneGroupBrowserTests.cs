@@ -187,15 +187,17 @@ public sealed class LaneGroupBrowserTests {
     [BrowserFact]
     public async Task CollapsedLaneGroupsUseOnlyFilesUnderStrictCsp() {
         if (!Enabled) return;
-        var html = LaneGroupTests.SiteServiceHosts().ToInteractiveHtmlPage(Options);
+        var html = LaneGroupTests.SiteServiceHosts().ToInteractiveHtmlPage(options => options.Interaction.Features = ChartInteractionFeatures.Export);
         var split = ExternalCspBrowserHarness.Split(html);
         ExternalCspBrowserHarness.AssertSourceLoadsFilesOnly(split);
         await using var session = await ExternalCspBrowserHarness.OpenAsync(split);
         var page = session.Page;
+        Assert.Equal("graphics-document", await page.Locator(Root + " .cfx-stage svg").GetAttributeAsync("role"));
         await page.Locator(Header("site/waw")).ClickAsync();
         Assert.True(await CollapsedAsync(page, Item("dc1")));
         var download = await page.RunAndWaitForDownloadAsync(() => page.Locator("[data-cfx-export=svg]").EvaluateAsync("button => button.click()"));
         var svg = XDocument.Load(await download.PathAsync() ?? throw new InvalidOperationException("No SVG download."));
+        Assert.Equal("img", (string?)svg.Root?.Attribute("role"));
         var mark = Assert.Single(svg.Descendants(), node => (string?)node.Attribute("data-cfx-role") == "gantt-lane-item"
             && (string?)node.Attribute("data-cfx-lane-id") == "dc1");
         Assert.DoesNotContain("display:none", ((string?)mark.Attribute("style") ?? "").Replace(" ", ""));

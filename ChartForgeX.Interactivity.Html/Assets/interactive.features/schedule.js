@@ -154,6 +154,12 @@
     svg.insertBefore(chrome, svg.firstChild);
     return chrome;
   };
+  const imageRole = 'data-cfx-lane-image-role';
+  const restoreImageRole = svg => {
+    if (!svg.hasAttribute(imageRole)) return;
+    svg.setAttribute('role', 'img');
+    svg.removeAttribute(imageRole);
+  };
   const bind = (root, k) => {
     if (groupsByRoot.has(root)) return;
     const svg = root.querySelector('.cfx-stage svg');
@@ -162,6 +168,10 @@
     groupsByRoot.set(root, state);
     const set = collapsedSet(root);
     for (const id of Array.from(set.keys())) if (!state.groups.has(id)) set.delete(id);
+    if (svg.getAttribute('role') === 'img') {
+      svg.setAttribute(imageRole, '');
+      svg.setAttribute('role', 'graphics-document');
+    }
     const tree = attachTree(root, svg, state, k.uiText(root, 'laneGroups', 'Lane groups'));
     const headers = () => visibleHeaders(state);
     layout(root, state);
@@ -210,6 +220,7 @@
     k.ownChartWork(root, () => {
       layout(root, state, true);
       tree.remove();
+      restoreImageRole(svg);
       for (const node of state.headers.keys()) clearHeader(node);
       if (groupsByRoot.get(root) === state) groupsByRoot.delete(root);
     });
@@ -245,6 +256,7 @@
     copy.querySelectorAll('.cfx-lane-collapsed').forEach(node => hideNode(node, false));
     copy.querySelectorAll('[data-cfx-lane-header]').forEach(clearHeader);
     copy.querySelector('[data-cfx-lane-tree]')?.remove();
+    restoreImageRole(copy);
   };
   const captureFocus = (root, node) => {
     const state = groupsByRoot.get(root);

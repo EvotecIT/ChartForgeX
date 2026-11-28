@@ -122,9 +122,14 @@ internal static partial class VisualScheduleCompiler {
         }
         using var row = builder.PushGroup("schedule-lane-row-" + index, ChartDomRoles.ScheduleRow, LaneMetadata(chart, index, group, rowTop));
         if (showName) {
-            var inset = (emphasized ? 6 : 0) + leading + LaneIndent(depth);
+            var inset = (emphasized ? 6 : 0) + leading;
+            var columnWidth = Math.Max(0, plot.Left - viewport.Left - gap - inset);
+            // Leave at least a third of the column for names and give short labels more room in narrow charts.
+            var reserved = Math.Max(columnWidth / 3, 2 * ChartRowText.MinimumFontSize);
+            var indent = Math.Min(LaneIndent(depth), Math.Max(0, columnWidth - reserved));
+            inset += indent;
             var alignment = depth > 0 ? TextAlignment.Left : TextAlignment.Right;
-            var labelWidth = Math.Max(0, plot.Left - viewport.Left - gap - inset);
+            var labelWidth = columnWidth - indent;
             var labelStyle = ChartRowText.Style(builder, style, name, height, labelWidth);
             var wrapped = TextLayoutEngine.Layout(name, Math.Max(1, labelWidth), labelStyle);
             var captionHeight = pitch > 0 ? Math.Max(height, pitch) : height;
