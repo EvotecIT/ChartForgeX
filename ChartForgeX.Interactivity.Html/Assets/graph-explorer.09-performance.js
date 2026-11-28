@@ -1,3 +1,8 @@
+  const recordWorkerTransfer = (root, bytes, stale) => {
+    if (!hasFeature(root, 'PerformanceTelemetry')) return;
+    root.__cfxGraphWorkerTransferBytes = (root.__cfxGraphWorkerTransferBytes || 0) + bytes;
+    if (stale) root.__cfxGraphStaleWorkerUpdates = (root.__cfxGraphStaleWorkerUpdates || 0) + 1;
+  };
   const publishPerformance = (root, detail) => {
     if (!hasFeature(root, 'PerformanceTelemetry')) return;
     const summary = root.__cfxGraphPerformanceSummary || {
@@ -35,8 +40,8 @@
     summary.frameSamples += frameSample ? 1 : 0;
     summary.warmupFrameSamples += warmupSample ? 1 : 0;
     summary.physicsSamples += physicsSample ? 1 : 0;
-    summary.workerTransferBytes += physicsSample ? Math.max(0, Number(detail.transferBytes) || 0) : 0;
-    summary.staleWorkerUpdates += physicsSample && detail.stale ? 1 : 0;
+    summary.workerTransferBytes = root.__cfxGraphWorkerTransferBytes || 0;
+    summary.staleWorkerUpdates = root.__cfxGraphStaleWorkerUpdates || 0;
     summary.lastTick = Number.isFinite(detail.tick) ? detail.tick : summary.lastTick;
     summary.maxVelocity = Math.max(summary.maxVelocity, Number.isFinite(detail.maxVelocity) ? detail.maxVelocity : 0);
     summary.overlapPressureEvents += Math.max(0, Number.isFinite(detail.overlaps) ? detail.overlaps : 0);
@@ -133,8 +138,8 @@
       edgeHitIndexBuilds: Number(root.dataset.cfxGraphEdgeHitBuilds || 0),
       edgeHitIndexRefits: Number(root.dataset.cfxGraphEdgeHitRefits || 0),
       edgeHitIndexLastMs: Number(root.dataset.cfxGraphEdgeHitIndexMs || 0),
-      workerTransferBytes: Number(root.dataset.cfxGraphPerformanceWorkerTransferBytes || 0),
-      staleWorkerUpdates: Number(root.dataset.cfxGraphPerformanceStaleWorkerUpdates || 0),
+      workerTransferBytes: root.__cfxGraphWorkerTransferBytes ?? Number(root.dataset.cfxGraphPerformanceWorkerTransferBytes || 0),
+      staleWorkerUpdates: root.__cfxGraphStaleWorkerUpdates ?? Number(root.dataset.cfxGraphPerformanceStaleWorkerUpdates || 0),
       frameSamples: Number(root.dataset.cfxGraphPerformanceFrameSamples || 0), maxFrameMs: Number(root.dataset.cfxGraphPerformanceMaxFrameMs || 0), maxRenderMs: Number(root.dataset.cfxGraphPerformanceMaxRenderMs || 0),
       warmupFrameSamples: Number(root.dataset.cfxGraphPerformanceWarmupFrameSamples || 0), maxWarmupFrameMs: Number(root.dataset.cfxGraphPerformanceMaxWarmupFrameMs || 0), maxWarmupRenderMs: Number(root.dataset.cfxGraphPerformanceMaxWarmupRenderMs || 0),
       physicsSamples: Number(root.dataset.cfxGraphPerformancePhysicsSamples || 0), physicsBudgetMisses: Number(root.dataset.cfxGraphPerformancePhysicsBudgetMisses || 0),

@@ -95,6 +95,25 @@ public sealed class GraphEdgeStyleBrowserTests {
         AssertNoConsoleErrors(session);
     }
 
+    [BrowserFact]
+    public async Task ARoutePatchKeepsRuntimeSvgEdgePaint() {
+        var graph = Scene();
+        graph.Options.Enable(GraphSceneFeatures.IncrementalUpdates);
+        await using var session = await OpenAsync(graph.ToGraphExplorerHtmlPage(options => options.RenderBackend = HtmlGraphRenderBackend.Svg));
+        Assert.True(await session.Page.EvaluateAsync<bool>("""
+            () => {
+              const root = document.querySelector('.cfx-graph-explorer'), api = ChartForgeXGraphExplorer;
+              const path = root.querySelector('[data-edge-id="route"]');
+              const edge = api.get(root).edges.find(item => item.id === 'route');
+              const paint = () => [getComputedStyle(path).stroke, getComputedStyle(path).strokeWidth, getComputedStyle(path).opacity].join('|');
+              const before = paint(), geometry = path.getAttribute('d');
+              api.update(root, { upsertEdges: [{ ...edge, routePoints: [{ x: 120, y: 330 }, { x: 300, y: 210 }, { x: 420, y: 380 }] }] });
+              return path.getAttribute('d') !== geometry && paint() === before;
+            }
+            """));
+        AssertNoConsoleErrors(session);
+    }
+
     private static GraphScene Scene() {
         var graph = GraphScene.Create("edge-style-proof", "Edge style proof");
         graph.Options.Features = GraphSceneFeatures.Selection;

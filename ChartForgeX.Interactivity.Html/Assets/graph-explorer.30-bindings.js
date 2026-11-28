@@ -300,7 +300,10 @@
         if (action.startsWith('export-')) button.closest('details')?.removeAttribute('open');
         if (action === 'physics') {
           const running = root.dataset.cfxGraphPhysicsState === 'running';
-          if (running) pausePhysics(root);
+          if (running) {
+            pausePhysics(root);
+            applyLayout(root, root.__cfxGraphState || graphState(root));
+          }
           if (!running) startPhysics(root);
           syncPhysicsControls(root);
         }

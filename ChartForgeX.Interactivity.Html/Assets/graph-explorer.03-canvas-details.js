@@ -1,5 +1,5 @@
   // Match the SVG's inherited family without changing the host's UI typography.
-  const graphNodeFontFamily = root => root?.ownerDocument?.defaultView?.getComputedStyle(root)?.fontFamily
+  const graphNodeFontFamily = root => root?.__cfxGraphFrameFont || root?.ownerDocument?.defaultView?.getComputedStyle(root)?.fontFamily
     || 'Archivo, "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif';
   const graphNodePrimaryRingPaint = node => ({ radius: node.size + 9, color: '#0f766e', width: 3 });
   const drawCanvasNodeDetails = (context, root, node, compact, moving, gpuNodes, fontFamily) => {
