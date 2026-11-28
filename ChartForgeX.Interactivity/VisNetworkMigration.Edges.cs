@@ -125,20 +125,22 @@ internal static class VisNetworkMigrationEdges {
         var child = scope.Child("arrows");
         foreach (var entry in arrows.Entries) {
             if (entry.Key is not ("to" or "from" or "middle")) { child.Unknown(entry.Key, "arrow"); continue; }
-            var enabled = entry.Value is true;
+            bool? enabled = entry.Value is true;
             GraphEdgeArrowShape? shape = null;
             if (entry.Value is VisJsonObject end) {
-                enabled = !end.TryGet("enabled", out var flag) || flag is true;
+                enabled = end.TryGet("enabled", out var flag) ? VisJsonValue.Bool(flag) : true;
                 var endScope = child.Child(entry.Key);
                 foreach (var option in end.Entries) {
                     switch (option.Key) {
                         case "enabled":
-                            endScope.Mapped("enabled", "Arrow on or off.");
+                            if (enabled.HasValue) endScope.Mapped("enabled", "Arrow on or off.");
+                            else endScope.Invalid("enabled", option.Value, "a boolean");
                             break;
                         case "type":
-                            shape = ArrowShape(option.Value as string, out var exact);
+                            if (option.Value is not string type) { endScope.Invalid("type", option.Value, "a string"); break; }
+                            shape = ArrowShape(type, out var exact);
                             if (exact) endScope.Mapped("type", "Arrow mark " + shape + ".");
-                            else endScope.Approximated("type", "Arrow type " + (option.Value as string ?? "?") + " draws as an arrow.");
+                            else endScope.Approximated("type", "Arrow type " + type + " draws as an arrow.");
                             break;
                         case "scaleFactor":
                             if (VisJsonValue.Number(option.Value) is { } scale && scale > 0) { edge.Style.ArrowScale = scale; endScope.Approximated("scaleFactor", "One scale applies to every arrow on the edge."); }
@@ -154,9 +156,9 @@ internal static class VisNetworkMigrationEdges {
                 continue;
             } else child.Mapped(entry.Key, "Arrow on or off.");
 
-            if (entry.Key == "to") { edge.ArrowsTo = enabled; if (shape.HasValue) edge.Style.TargetArrowShape = shape.Value; }
-            else if (entry.Key == "from") { edge.ArrowsFrom = enabled; if (shape.HasValue) edge.Style.SourceArrowShape = shape.Value; }
-            else { edge.ArrowsMiddle = enabled; if (shape.HasValue) edge.Style.MiddleArrowShape = shape.Value; }
+            if (entry.Key == "to") { edge.ArrowsTo = enabled ?? edge.ArrowsTo; if (shape.HasValue) edge.Style.TargetArrowShape = shape.Value; }
+            else if (entry.Key == "from") { edge.ArrowsFrom = enabled ?? edge.ArrowsFrom; if (shape.HasValue) edge.Style.SourceArrowShape = shape.Value; }
+            else { edge.ArrowsMiddle = enabled ?? edge.ArrowsMiddle; if (shape.HasValue) edge.Style.MiddleArrowShape = shape.Value; }
         }
     }
 
@@ -240,7 +242,8 @@ internal static class VisNetworkMigrationEdges {
 
         var child = scope.Child("smooth");
         // An option object without an enabled flag turns on smoothing, as in vis-network.
-        extras.SmoothEnabled = !smooth.TryGet("enabled", out var flag) || flag is not false;
+        if (!smooth.TryGet("enabled", out var flag)) extras.SmoothEnabled = true;
+        else if (flag is bool isEnabled) extras.SmoothEnabled = isEnabled;
         foreach (var entry in smooth.Entries) {
             switch (entry.Key) {
                 case "enabled":

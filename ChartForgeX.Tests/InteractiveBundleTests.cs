@@ -119,7 +119,7 @@ public sealed class InteractiveBundleTests {
     // command add about 2.6 KiB raw to the explorer.
     // Preserving split page styles adds about 0.9 KiB raw to topology exports and 1.3 KiB to graph exports.
     [InlineData("topology", 181 * 1024, 40 * 1024)]
-    [InlineData("explorer", 442 * 1024, 99 * 1024)]
+    [InlineData("explorer", 442 * 1024, 100 * 1024)]
     public void TopologyAndExplorerRuntimesFitRawAndGzipBudgetsAsShipped(string runtime, int rawBudget, int gzipBudget) {
         var topology = TopologyChart.Create().Id("budget").AddAutoNode("a", "Edge").AddAutoNode("b", "Core").AddEdge("a-b", "a", "b");
         var (script, page) = runtime == "topology"

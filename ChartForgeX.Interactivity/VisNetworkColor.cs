@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Text.RegularExpressions;
 
 namespace ChartForgeX.Interactivity;
 
@@ -24,6 +25,8 @@ internal static class VisNetworkColor {
         tan teal thistle tomato turquoise violet wheat white whitesmoke yellow yellowgreen transparent currentcolor
         """.Split(new[] { ' ', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries), StringComparer.OrdinalIgnoreCase);
 
+    private static readonly Regex CssNumber = new(@"\A-?(?:[0-9]+|[0-9]*\.[0-9]+)(?:[eE]-?[0-9]+)?\z", RegexOptions.CultureInvariant);
+
     internal static string? Parse(string text) {
         var color = text.Trim().Replace('\t', ' ').Replace('\r', ' ').Replace('\n', ' ').Replace('\f', ' ');
         if (color.Length == 0 || color.Length > 80) return null;
@@ -36,22 +39,23 @@ internal static class VisNetworkColor {
         var opening = color.IndexOf('(');
         if (opening < 0 || color[color.Length - 1] != ')') return false;
         var function = color.Substring(0, opening).ToLowerInvariant();
-        if (function is not ("rgb" or "rgba" or "hsl" or "hsla")) return false;
+        if (function is not ("rgb" or "rgba" or "hsl" or "hsla" or "hwb")) return false;
         var arguments = color.Substring(opening + 1, color.Length - opening - 2);
         var commas = arguments.IndexOf(',') >= 0;
+        if (function == "hwb" && commas) return false;
         var components = commas ? arguments.Split(',') : arguments.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
         if (components.Length != 3 && !(commas && components.Length == 4)) return false;
-        var hsl = function.StartsWith("h", StringComparison.Ordinal);
+        var hasHue = function.StartsWith("h", StringComparison.Ordinal);
         var rgbPercent = components[0].Trim(' ').EndsWith("%", StringComparison.Ordinal);
         for (var i = 0; i < components.Length; i++) {
             var component = components[i].Trim(' ');
             var percent = component.EndsWith("%", StringComparison.Ordinal);
-            if (hsl && (i is 1 or 2) && !percent) return false;
-            if (hsl && i == 0 && percent) return false;
-            if (!hsl && commas && i < 3 && percent != rgbPercent) return false;
+            if (hasHue && (i is 1 or 2) && !percent) return false;
+            if (hasHue && i == 0 && percent) return false;
+            if (!hasHue && commas && i < 3 && percent != rgbPercent) return false;
             if (percent) component = component.Substring(0, component.Length - 1);
-            else if (hsl && i == 0) component = StripAngleUnit(component);
-            if (component.Any(ch => !(ch is >= '0' and <= '9' or '.' or '-' or 'e' or 'E'))) return false;
+            else if (hasHue && i == 0) component = StripAngleUnit(component);
+            if (!CssNumber.IsMatch(component)) return false;
             if (!double.TryParse(component, NumberStyles.Float, CultureInfo.InvariantCulture, out var number) || double.IsNaN(number) || double.IsInfinity(number)) return false;
         }
         return true;

@@ -3,10 +3,12 @@ using System;
 namespace ChartForgeX.Interactivity;
 
 internal static class VisNetworkMigrationNodes {
-    internal static void Apply(VisJsonObject source, VisNetworkNode node, VisNetworkMigrationNodeExtras extras, VisNetworkMigrationReport? report, string path, bool global) {
+    internal static void Apply(VisJsonObject source, VisNetworkNode node, VisNetworkMigrationNodeExtras extras, VisNetworkMigrationReport? report, string path, bool global, VisJsonObject? nodeOverrides = null) {
         var scope = new VisNetworkMigrationScope(report, path);
         foreach (var entry in source.Entries) {
             var name = entry.Key;
+            // An item override replaces the group's whole property. Label font fields are merged separately in vis-network.
+            if (name != "font" && nodeOverrides != null && nodeOverrides.TryGet(name, out var nodeValue) && nodeValue != null) continue;
             var value = entry.Value;
             switch (name) {
                 case "id":
@@ -132,7 +134,7 @@ internal static class VisNetworkMigrationNodes {
             node.Style.Shadow = shadow;
             scope.Mapped("shadow", "Node shadow.");
         } else if (value is VisJsonObject options) {
-            node.Style.Shadow = true;
+            if (!options.TryGet("enabled", out _)) node.Style.Shadow = true;
             var child = scope.Child("shadow");
             foreach (var option in options.Entries) {
                 if (option.Key != "enabled") child.Unsupported(option.Key, "The shadow uses the theme's offset, blur and colour.");

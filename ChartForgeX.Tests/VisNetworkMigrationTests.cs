@@ -56,6 +56,7 @@ public sealed class VisNetworkMigrationTests {
         var web = scene.Nodes.Single(node => node.Id == "web");
         Assert.Equal(GraphNodeShape.Database, web.Shape);
         Assert.Equal("#1e40af", web.Style.BackgroundColor);
+        Assert.Equal("#1e3a8a", web.Style.BorderColor);
         Assert.Equal("#ffffff", web.Style.LabelColor);
         Assert.Equal("Front end", web.Tooltip);
         Assert.True(web.Fixed);
@@ -64,7 +65,7 @@ public sealed class VisNetworkMigrationTests {
         Assert.Empty(scene.Clusters);
         var db = scene.Nodes.Single(node => node.Metadata.TryGetValue("vis.id", out var id) && id == "db 1");
         Assert.Equal("#16a34a", db.Style.BackgroundColor);
-        Assert.Equal("#1e3a8a", db.Style.BorderColor);
+        Assert.Null(db.Style.BorderColor);
         var seven = scene.Nodes.Single(node => node.Id == "7");
         Assert.Equal(GraphNodeShape.Circle, seven.Shape);
         Assert.Equal(30, seven.Size);
@@ -378,9 +379,9 @@ public sealed class VisNetworkMigrationTests {
             NodesJson = """[{"id":"a"},{"id":"b"}]""",
             OptionsJson = """{"edges":{"arrows":{"to":{"enabled":true,"type":"vee"}},"smooth":{"type":"continuous"}}}""",
             EdgesJson = """
-                [{"from":"a","to":"b","arrows":{"to":{"enabled":true}},"smooth":true,"font":"14px arial red"},
+                [{"from":"a","to":"b","arrows":{"to":{"enabled":true}},"smooth":true,"font":"14px arial rgb(255,0,0)"},
                  {"from":"b","to":"a","arrows":"FROM, TO","smooth":{"enabled":false}},
-                 {"from":"a","to":"b","arrows":{"to":{"type":"arrow"}},"smooth":{"type":"dynamic"}}]
+                 {"from":"a","to":"b","arrows":{"to":{"enabled":"invalid","type":"arrow"}},"smooth":{"type":"dynamic"}}]
                 """
         });
 
@@ -388,14 +389,27 @@ public sealed class VisNetworkMigrationTests {
             Assert.True(edge.TargetArrow);
             Assert.Equal(GraphEdgeArrowShape.Vee, edge.Style.TargetArrowShape);
             Assert.Equal(GraphEdgeShape.ContinuousCurve, edge.Shape);
-            Assert.Equal("red", edge.Style.LabelColor);
+            Assert.Equal("rgb(255,0,0)", edge.Style.LabelColor);
         }, edge => {
             Assert.True(edge.SourceArrow && edge.TargetArrow);
             Assert.Equal(GraphEdgeShape.Line, edge.Shape);
         }, edge => {
+            Assert.True(edge.TargetArrow);
             Assert.Equal(GraphEdgeArrowShape.Arrow, edge.Style.TargetArrowShape);
             Assert.Equal(GraphEdgeShape.DynamicCurve, edge.Shape);
         });
+        AssertOutcome(result, "edges[].arrows.to.enabled", VisNetworkMigrationOutcome.Unsupported);
+    }
+
+    [Fact]
+    public void NodeFixedOverridesTheWholeGroupFixedOption() {
+        var result = VisNetworkMigration.Translate("fixed", "Fixed nodes", new VisNetworkMigrationInput {
+            OptionsJson = """{"nodes":{"fixed":false},"groups":{"servers":{"fixed":{"y":true}}}}""",
+            NodesJson = """[{"id":"a","group":"servers","fixed":{"x":false}},{"id":"b","group":"servers"}]"""
+        });
+
+        Assert.False(result.Scene.Nodes[0].Fixed);
+        Assert.True(result.Scene.Nodes[1].Fixed);
     }
 
     [Fact]
@@ -437,6 +451,7 @@ public sealed class VisNetworkMigrationTests {
     [InlineData("not-a-color")]
     [InlineData("#zzzzzz")]
     [InlineData("rgb(1,2,)")]
+    [InlineData("rgb(1.,2,3)")]
     public void InvalidColoursAreReportedInsteadOfFailingValidation(string color) {
         var result = VisNetworkMigration.Translate("colours", "Colours", new VisNetworkMigrationInput {
             NodesJson = $$"""[{"id":"a","color":"{{color}}"}]"""
@@ -444,6 +459,18 @@ public sealed class VisNetworkMigrationTests {
 
         Assert.Null(result.Scene.Nodes[0].Style.BackgroundColor);
         AssertOutcome(result, "nodes[].color", VisNetworkMigrationOutcome.Unsupported);
+    }
+
+    [Theory]
+    [InlineData("hwb(120 0% 0%)")]
+    [InlineData("rgb(1.0,2,3)")]
+    public void SupportedColorLiteralsArePreserved(string color) {
+        var result = VisNetworkMigration.Translate("colors", "Colors", new VisNetworkMigrationInput {
+            NodesJson = $$"""[{"id":"a","color":"{{color}}"}]"""
+        });
+
+        Assert.Equal(color, Assert.Single(result.Scene.Nodes).Style.BackgroundColor);
+        AssertOutcome(result, "nodes[].color", VisNetworkMigrationOutcome.Mapped);
     }
 
     private static void AssertOutcome(VisNetworkMigrationResult result, string path, VisNetworkMigrationOutcome outcome) {

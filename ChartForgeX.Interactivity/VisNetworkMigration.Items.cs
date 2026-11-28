@@ -32,7 +32,7 @@ internal sealed class VisNetworkMigrationItems {
             var extras = new VisNetworkMigrationNodeExtras();
             if (globalNodes != null) VisNetworkMigrationNodes.Apply(globalNodes, node, extras, null, "options.nodes", global: true);
             var groupName = item.TryGet("group", out var group) ? VisJsonValue.Id(group) ?? node.Group : node.Group;
-            if (groupName != null && groups.TryGetValue(groupName, out var groupOptions)) VisNetworkMigrationNodes.Apply(groupOptions, node, extras, null, "options.groups", global: true);
+            if (groupName != null && groups.TryGetValue(groupName, out var groupOptions)) VisNetworkMigrationNodes.Apply(groupOptions, node, extras, null, "options.groups", global: true, nodeOverrides: item);
             VisNetworkMigrationNodes.Apply(item, node, extras, report, "nodes[]", global: false);
             if (string.IsNullOrWhiteSpace(node.Id)) {
                 report.Add("nodes[].id", VisNetworkMigrationOutcome.Unsupported, "A node without an id can't be referenced; it was skipped.");
@@ -196,7 +196,7 @@ internal static class VisNetworkMigrationText {
     internal const string ThemeTypography = "Font family and size come from the theme typography.";
     internal const string NoCanvasHooks = "Custom canvas drawing callbacks can't run in the strict-CSP runtime.";
 
-    internal static string? FontColor(string font) => VisJsonValue.Color(Words(font).Skip(2).FirstOrDefault());
+    internal static string? FontColor(string font) => VisJsonValue.Color(font.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries).Skip(2).FirstOrDefault());
 
     internal static IEnumerable<string> Words(string text) => text.Split(new[] { ',', ' ' }, StringSplitOptions.RemoveEmptyEntries).Select(word => word.Trim());
 }

@@ -25,11 +25,14 @@ public sealed class GraphClusterRuleBrowserTests {
         graph.Options.Features = GraphSceneFeatures.Selection | GraphSceneFeatures.Clustering | GraphSceneFeatures.Export | GraphSceneFeatures.StateSnapshots;
         graph.Options.Cluster.Rules.Add(GraphClusterRule.Hubs(4));
         graph.Options.Cluster.Rules.Add(GraphClusterRule.Outliers());
-        await using var session = await OpenAsync(graph.ToGraphExplorerHtmlPage(options => {
+        var html = graph.ToGraphExplorerHtmlPage(options => {
             options.RenderBackend = backend;
             options.ThemeMode = dark ? ThemeMode.Dark : ThemeMode.Light;
             options.PersistThemePreference = false;
-        }), 1100, 640);
+        });
+        var externalPage = ExternalCspBrowserHarness.Split(html);
+        ExternalCspBrowserHarness.AssertSourceLoadsFilesOnly(externalPage);
+        await using var session = await ExternalCspBrowserHarness.OpenAsync(externalPage, width: 1100, height: 640);
         var page = session.Page;
         var pageErrors = new List<string>();
         page.PageError += (_, error) => pageErrors.Add(error);
@@ -86,6 +89,7 @@ public sealed class GraphClusterRuleBrowserTests {
         Assert.False(await page.EvaluateAsync<bool>("()=>ChartForgeXGraphExplorer.cluster('cluster-rules','missing',true)"));
         Assert.Empty(pageErrors);
         AssertNoConsoleErrors(session);
+        await ExternalCspBrowserHarness.AssertCleanAsync(page);
     }
 
     private static async Task AssertPrintAsync(IPage page, HtmlGraphRenderBackend backend, bool collapsed) {

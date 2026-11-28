@@ -44,7 +44,7 @@ node's `vis.id` metadata; the vis group is in `vis.group`.
 ## Option mapping
 
 vis-network merges `options.nodes` and `options.edges`, then the group, then the item. The translator applies them in
-the same order.
+the same order. A node option replaces the whole corresponding group option. Label font fields can inherit individually.
 
 | vis-network | Graph Explorer | Outcome |
 | --- | --- | --- |
@@ -76,7 +76,7 @@ the same order.
 | nodes `id`, `label`, `title` (text), `group`, `x`, `y`, `level`, `hidden`, `size`, `image`, `shadow` | `GraphSceneNode` | Mapped |
 | nodes `shape` | `GraphNodeShape` | Mapped for supported shapes. `hexagon` and other unknown shapes approximate a circle. `custom` is unsupported. |
 | nodes `fixed: { x, y }` | Fixing one axis pins both | Approximated |
-| nodes `color` (string, `background`, `border`) and `font.color`, `font.background` | `GraphNodeStyle` | Named colours, hex, and plain RGB/HSL colours map. |
+| nodes `color` (string, `background`, `border`) and `font.color`, `font.background` | `GraphNodeStyle` | Named colours, hex, and plain RGB, HSL and HWB colours map. |
 | nodes and edges `color.highlight`, `color.hover`, `chosen`, `borderWidthSelected`, `labelHighlightBold` | Theme state colours | Unsupported |
 | nodes `font.size`, `font.face` and other font options | Theme typography | Unsupported |
 | nodes `icon.code` | `IconText` | Mapped |
