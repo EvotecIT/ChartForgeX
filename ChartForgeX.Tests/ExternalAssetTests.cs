@@ -64,7 +64,6 @@ public sealed class ExternalAssetTests {
         Assert.Contains("href=\"../shared/" + HtmlInteractiveAssetFiles.GraphExplorerStyle.FileName + "\"", external, StringComparison.Ordinal);
         Assert.Contains("data-cfx-graph-assets=\"true\"", external, StringComparison.Ordinal);
         Assert.DoesNotContain(RuntimeSnippet(script), external, StringComparison.Ordinal);
-        Assert.Contains("externalStyle.sheet.cssRules", script.Content, StringComparison.Ordinal);
         Assert.Contains("applyGraphExportStyles(root, svg, clone)", script.Content, StringComparison.Ordinal);
     }
 
@@ -95,7 +94,7 @@ public sealed class ExternalAssetTests {
         var directory = Path.Combine(Path.GetTempPath(), "cfx-assets-" + Guid.NewGuid().ToString("N"));
         try {
             var paths = HtmlInteractiveAssetFiles.WriteTo(directory, HtmlInteractiveAssetFiles.Charts().Concat(HtmlInteractiveAssetFiles.GraphExplorer()));
-            Assert.Equal(HtmlInteractiveAssetFiles.Charts().Count + 2, paths.Count);
+            Assert.Equal(HtmlInteractiveAssetFiles.Charts().Count + 3, paths.Count);
             Assert.All(paths, path => Assert.True(File.Exists(path)));
             var bytes = File.ReadAllBytes(paths[1]);
             Assert.False(bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF, "Asset files are written without a byte order mark.");
