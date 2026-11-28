@@ -8,6 +8,7 @@
   const minute = 1 / 1440;
   const copyItem = item => ({ id: item.id, laneId: item.laneId, start: item.start, end: item.end, category: item.category,
       ...(item.sourceLane ? { sourceLane: item.sourceLane, source: item.source } : {}), ...(item.label ? { label: item.label } : {}) });
+  const samePosition = (left, right) => left.start === right.start && left.end === right.end && left.laneId === right.laneId;
   const snapshot = editor => {
     const lanes = editor.laneOrder.map(id => ({ id, items: [] }));
     const byId = new Map(lanes.map(lane => [lane.id, lane.items]));
@@ -53,13 +54,24 @@
     const valueAt = x => axis.minimum + (x - plot.x) / plot.width * span;
     const xAt = value => plot.x + (value - axis.minimum) / span * plot.width;
     const endOf = item => item.end ?? (source.now !== null && source.now >= item.start ? source.now : Math.max(axis.maximum, item.start));
+    const bar = item => {
+      const limit = plot.x + plot.width, start = xAt(item.start), end = xAt(endOf(item));
+      const x = Math.min(limit, Math.max(plot.x, start));
+      const width = start >= limit || end < plot.x ? 0 : Math.min(limit - x, Math.max(2, end - x));
+      return { x, width };
+    };
     const shiftOf = node => Number(node?.dataset.cfxLaneShift || 0);
     const shapeOf = node => node?.querySelector('[data-cfx-role="gantt-lane-item-shape"],[data-cfx-schedule-shape]');
     const laneCenter = (id, original = false) => {
       const row = rows.get(id);
-      if (row?.classList.contains('cfx-lane-collapsed')) return null;
+      const collapsed = row?.classList.contains('cfx-lane-collapsed');
+      if (collapsed && !original) return null;
       const area = bounds.get(id);
       if (area) return (area.top + area.bottom) / 2 + (original ? 0 : shiftOf(row));
+      if (collapsed) {
+        const box = row.getBBox();
+        return box.height > 0 ? box.y + box.height / 2 : null;
+      }
       const node = row || shapeOf(editor.items.find(item => item.laneId === id && shapeOf(item.node))?.node);
       if (!node) return null;
       const box = node.getBoundingClientRect();
@@ -97,12 +109,12 @@
     const paint = (item, draft, preview = false) => {
       const node = item.node, shape = shapeOf(node);
       const base = surface(node, shape, item.laneId);
-      const left = Math.max(plot.x, xAt(draft.start)), right = Math.min(plot.x + plot.width, xAt(endOf(draft)));
+      const { x, width } = bar(draft);
       const center = laneCenter(draft.laneId, !preview);
       const dy = center === null || (!preview && draft.laneId === base.laneId) || (preview && draft.laneId === item.laneId && item.laneId === base.laneId)
         ? 0 : center + base.laneOffset - base.y - (preview ? shiftOf(node) : 0);
-      base.inner.setAttribute('transform', 'translate(' + (left - base.x) + ' ' + dy + ')');
-      shape.setAttribute('width', String(Math.max(2, right - left)));
+      base.inner.setAttribute('transform', 'translate(' + (x - base.x) + ' ' + dy + ')');
+      shape.setAttribute('width', String(width));
     };
     const formatTime = value => {
       const date = new Date(Math.round((value - 25569) * 864e5));
@@ -113,14 +125,45 @@
       const node = document.createElementNS(svgNs, 'g'), shape = document.createElementNS(svgNs, 'rect');
       const sample = layer.querySelector('[data-cfx-role="gantt-lane-item-shape"],[data-cfx-schedule-shape]');
       const height = Number(sample?.getAttribute('height')) || 12, center = laneCenter(item.laneId, true) ?? plot.y;
-      shape.setAttribute('x', String(xAt(item.start))); shape.setAttribute('y', String(center - height / 2));
-      shape.setAttribute('width', String(Math.max(2, xAt(endOf(item)) - xAt(item.start)))); shape.setAttribute('height', String(height));
+      const { x, width } = bar(item);
+      const y = Math.max(plot.y, center - height / 2), bottom = Math.min(plot.y + plot.height, center + height / 2);
+      shape.setAttribute('x', String(x)); shape.setAttribute('y', String(y));
+      shape.setAttribute('width', String(width)); shape.setAttribute('height', String(Math.max(0, bottom - y)));
       shape.setAttribute('rx', sample?.getAttribute('rx') || '0'); shape.setAttribute('fill', fillFor(item.category)); shape.setAttribute('data-cfx-schedule-shape', '');
       node.setAttribute('data-cfx-schedule-item', item.id); node.setAttribute('data-cfx-lane-id', item.laneId);
-      node.setAttribute('tabindex', '0'); node.setAttribute('role', 'img'); node.setAttribute('aria-label', label(item));
+      node.setAttribute('data-cfx-target-kind', 'point'); node.setAttribute('data-cfx-target-id', 'schedule-edit:' + item.id);
+      node.setAttribute('data-cfx-series-key', item.laneId);
+      node.setAttribute('tabindex', k.hasFeature(root, 'KeyboardNavigation') ? '-1' : '0');
+      node.setAttribute('role', 'img'); node.setAttribute('aria-label', label(item));
       node.appendChild(shape); layer.appendChild(node);
+      k.listenChart(root, node, 'focus', () => k.refreshKeyboardNavigation(root, node));
       addedMarks.add(node);
       return node;
+    };
+    const commitPosition = (item, draft) => {
+      if (shapeOf(item.node)) paint(item, draft);
+      else item.node = create(draft);
+      Object.assign(item, draft);
+      item.node.setAttribute('data-cfx-lane-id', item.laneId);
+      if (addedMarks.has(item.node)) {
+        item.node.setAttribute('data-cfx-series-key', item.laneId);
+        item.node.setAttribute('aria-label', label(item));
+      }
+    };
+    editor.restore = saved => {
+      editor.changed = true;
+      editor.added = saved.added;
+      const original = new Map(editor.items.map(item => [item.id, item]));
+      editor.items = saved.items.map(draft => {
+        const item = original.get(draft.id);
+        if (!item) return { ...draft, node: create(draft) };
+        original.delete(draft.id);
+        if (!samePosition(item, draft)) commitPosition(item, draft);
+        return item;
+      });
+      for (const item of original.values()) item.node?.classList.add('cfx-schedule-deleted');
+      registry.schedule?.refresh(root);
+      k.refreshKeyboardNavigation(root);
     };
     const announce = text => { status.textContent = ''; status.textContent = text; };
     // One gate for every gesture: the host may cancel the event or reject through its validator.
@@ -128,7 +171,7 @@
       if (!options[operation] || editor.proposing) return false;
       if (draft && (!Number.isFinite(draft.start) || (draft.end !== null && (!Number.isFinite(draft.end) ||
           Math.round(draft.end * 864e6) <= Math.round(draft.start * 864e6))) || !laneLabels.has(draft.laneId))) return false;
-      if (draft && item && draft.start === item.start && draft.end === item.end && draft.laneId === item.laneId) return false;
+      if (draft && item && samePosition(item, draft)) return false;
       const accepted = draft ? { ...item, ...draft } : null;
       const next = { ...editor, items: editor.items.map(other => other === item ? accepted : other).filter(Boolean) };
       if (operation === 'add') next.items.push(accepted);
@@ -154,13 +197,10 @@
       }
       if (operation === 'add') { draft.node = create(draft); editor.items.push(draft); }
       else if (operation === 'delete') { item.node.classList.add('cfx-schedule-deleted'); editor.items = editor.items.filter(other => other !== item); }
-      else {
-        paint(item, accepted);
-        Object.assign(item, draft);
-        item.node.setAttribute('data-cfx-lane-id', item.laneId);
-      }
+      else commitPosition(item, draft);
+      editor.changed = true;
       if (operation === 'regroup' || operation === 'add') registry.schedule?.refresh(root);
-      if (operation === 'delete') k.refreshKeyboardNavigation(root);
+      if (operation === 'delete' || operation === 'add') k.refreshKeyboardNavigation(root);
       announce(label(draft || item));
       k.emitHostEvent(root, 'cfxschedulechange', { operation, item: detail.item, state: detail.state });
       return true;
@@ -249,8 +289,9 @@
       } else if (event.key === 'Insert') {
         if (!options.add) return;
         const start = snap(endOf(item)), draft = { id: 'new-' + (++editor.added), laneId: item.laneId, start, end: start + options.newItemMinutes * minute, category: options.category || source.category };
-        if (propose('add', null, draft)) draft.node.focus();
-      } else handled = false;
+        if (propose('add', null, draft) && bar(draft).width > 0) draft.node.focus();
+      } else handled = !event.altKey && !event.ctrlKey && !event.metaKey && addedMarks.has(item.node) &&
+          k.hasFeature(root, 'KeyboardNavigation') && k.focusAdjacentTarget(root, item.node, event.key);
       if (handled) { event.preventDefault(); event.stopPropagation(); }
     }, true);
     k.ownChartWork(root, () => {
@@ -270,5 +311,10 @@
     });
   };
   const state = root => { const editor = editors.get(root); return editor ? snapshot(editor) : null; };
-  registry['schedule-edit'] = Object.freeze({ bind, state });
+  const capture = root => {
+    const editor = editors.get(root);
+    return editor?.changed && { items: editor.items.map(copyItem), added: editor.added };
+  };
+  const restore = (root, saved) => editors.get(root)?.restore(saved);
+  registry['schedule-edit'] = Object.freeze({ bind, state, capture, restore });
 })();

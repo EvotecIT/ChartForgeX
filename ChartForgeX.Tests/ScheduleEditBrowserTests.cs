@@ -201,4 +201,48 @@ public sealed class ScheduleEditBrowserTests {
         Assert.Single(applied.Series[3].StateTimelineSegments);
         AssertNoConsoleErrors(session);
     }
+
+    [BrowserFact]
+    public async Task AddedBarStaysInThePlotAndNavigableWhileAdaptiveDrawingsKeepAcceptedState() {
+        if (!Enabled) return;
+        var html = ScheduleEditStateTests.Plan().ToInteractiveHtmlPage(options => {
+            options.ScheduleEditing.Enabled = true;
+            options.ScheduleEditing.NewItemMinutes = 240;
+            options.ResponsiveLayout = HtmlChartResponsiveLayout.Adaptive;
+        });
+        await using var session = await OpenAsync(html, 850, 480);
+        var page = session.Page;
+        await page.EvaluateAsync("() => { window.editor = ChartForgeXCharts.get(document.querySelector('.cfx-interactive-chart')); }");
+        var backup = page.Locator(Item("dc2", 0));
+        await backup.FocusAsync();
+        await page.Keyboard.PressAsync("Alt+ArrowRight");
+        await page.Keyboard.PressAsync("Insert");
+        var added = page.Locator("[data-cfx-schedule-item]");
+        Assert.True(await added.EvaluateAsync<bool>("node => node === document.activeElement"));
+        var before = await StateAsync(page);
+        Assert.True(Hours(Lane(before, "dc2").GetProperty("items")[1], "end") > 8);
+        Assert.True(await added.EvaluateAsync<bool>("""
+            node => {
+              const bounds = JSON.parse(editor.root.dataset.cfxPreparedChart).dataProjection.plotBounds;
+              const rect = node.querySelector('rect');
+              return rect.width.baseVal.value > 0 && rect.x.baseVal.value + rect.width.baseVal.value <= bounds.x + bounds.width + .001;
+            }
+            """));
+        await page.Keyboard.PressAsync("ArrowLeft");
+        Assert.False(await added.EvaluateAsync<bool>("node => node === document.activeElement"));
+        await page.Keyboard.PressAsync("ArrowRight");
+        Assert.True(await added.EvaluateAsync<bool>("node => node === document.activeElement"));
+        await page.Locator(Item("dc1", 0)).FocusAsync();
+        await page.Keyboard.PressAsync("Delete");
+        await added.FocusAsync();
+        var accepted = (await StateAsync(page)).GetRawText();
+        foreach (var (width, drawing) in new[] { (480, "narrow"), (850, "wide") }) {
+            await page.SetViewportSizeAsync(width, 480);
+            await page.WaitForFunctionAsync("drawing => editor.root.dataset.cfxAdaptiveDrawing === drawing", drawing);
+            Assert.Equal(accepted, (await StateAsync(page)).GetRawText());
+            Assert.True(await added.EvaluateAsync<bool>("node => node === document.activeElement"));
+            Assert.False(await page.Locator(Item("dc1", 0)).IsVisibleAsync());
+        }
+        AssertNoConsoleErrors(session);
+    }
 }
