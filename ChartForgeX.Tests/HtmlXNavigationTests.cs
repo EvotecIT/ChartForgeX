@@ -74,6 +74,13 @@ public sealed class HtmlXNavigationTests {
         Assert.Equal(HtmlChartXNavigationIssue.UnsupportedTimeAxis, Assert.Single(formatted).Issue);
         Assert.Contains("x time axis", formatted[0].Message);
 
+        var numeric = Chart.Create().XAxis(axis => axis.LabelBy(value => "USD " + value))
+            .AddLine("Prices", new[] { new ChartPoint(0, 2), new ChartPoint(10, 3) });
+        Assert.Equal(HtmlChartXNavigationIssue.UnsupportedNumericXFormatter,
+            Assert.Single(HtmlChartXNavigationSupport.DiagnoseStandalone(numeric)).Issue);
+        Assert.Contains("data-cfx-x-standalone-issues=\"UnsupportedNumericXFormatter\"",
+            new HtmlInteractiveChartRenderer().PrepareSection(numeric, configure: Configure).Html);
+
         var banded = HtmlChartXNavigationSupport.DiagnoseStandalone(DailyReadings(axis => axis.Grid(grid => grid.ShowBands = true)));
         Assert.Contains(banded, issue => issue.Issue == HtmlChartXNavigationIssue.StaticTicks);
 

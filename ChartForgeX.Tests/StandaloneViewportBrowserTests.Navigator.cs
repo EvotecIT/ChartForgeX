@@ -124,23 +124,27 @@ public sealed partial class StandaloneViewportBrowserTests {
     }
 
     [BrowserFact]
-    public async Task SavedNavigatorUsesClockCaptionsForAnIntradayWindow() {
+    public async Task SavedNavigatorUsesClockCaptionsAndDistinguishesSubsecondBounds() {
         if (!Enabled) return;
         var first = new DateTime(2026, 2, 1, 10, 0, 0, DateTimeKind.Utc);
         var chart = Chart.Create().Size(800, 440)
-            .XAxis(axis => axis.TimeScale().Bounds(ChartDateTime.ToOADate(first), ChartDateTime.ToOADate(first.AddHours(8.5))))
+            .XAxis(axis => axis.TimeScale().Bounds(ChartDateTime.ToOADate(first), ChartDateTime.ToOADate(first.AddHours(8.5).AddMilliseconds(300))))
             .AddLine("Readings", Enumerable.Range(0, 18).Select(index => new ChartPoint(first.AddMinutes(index * 30), index + 1)));
         var html = chart.ToInteractiveHtmlPage(options => {
             options.Runtime = HtmlChartRuntime.Standalone;
             options.Interaction.Features = ChartInteractionFeatures.Tooltips;
             options.XNavigation.Enabled = true;
             options.XNavigation.RangePresets.Add(HtmlChartXRangePreset.FromDuration("2H", TimeSpan.FromHours(2)));
+            options.XNavigation.RangePresets.Add(HtmlChartXRangePreset.FromDuration("200 ms", TimeSpan.FromMilliseconds(200)));
         });
         await using var session = await OpenAsync(html, 980, 900);
         var page = session.Page;
         await NextWindowAsync(page, () => page.GetByRole(AriaRole.Button, new() { Name = "2H" }).ClickAsync());
         Assert.Equal("16:30", await ValueTextAsync(page, "start"));
         Assert.Equal("18:30", await ValueTextAsync(page, "end"));
+        await NextWindowAsync(page, () => page.GetByRole(AriaRole.Button, new() { Name = "200 ms" }).ClickAsync());
+        Assert.Equal("2026-02-01T18:30:00.100Z", await ValueTextAsync(page, "start"));
+        Assert.Equal("2026-02-01T18:30:00.300Z", await ValueTextAsync(page, "end"));
         AssertNoConsoleErrors(session);
     }
 

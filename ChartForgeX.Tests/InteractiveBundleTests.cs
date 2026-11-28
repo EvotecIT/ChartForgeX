@@ -34,7 +34,7 @@ public sealed class InteractiveBundleTests {
     // The report runtimes include the saved navigator, drill-down hooks and detached export styles.
     // The core tooltip reader keeps its own budget.
     [InlineData(HtmlChartRuntime.Standalone, ChartInteractionFeatures.Tooltips, 105 * 1024, 34 * 1024)]
-    [InlineData(HtmlChartRuntime.Standalone, ChartInteractionFeatures.ReportReview, 306 * 1024, 95 * 1024)]
+    [InlineData(HtmlChartRuntime.Standalone, ChartInteractionFeatures.ReportReview, 307 * 1024, 95 * 1024)]
     [InlineData(HtmlChartRuntime.Full, ChartInteractionFeatures.ReportReview, 375 * 1024, 114 * 1024)]
     public void EmittedRuntimeFitsRawAndGzipBudgets(HtmlChartRuntime runtime, ChartInteractionFeatures features, int rawBudget, int gzipBudget) {
         var asset = HtmlInteractiveAssetFiles.ChartScriptFor(runtime, features);

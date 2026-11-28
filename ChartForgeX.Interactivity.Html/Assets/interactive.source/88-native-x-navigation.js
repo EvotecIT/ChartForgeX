@@ -12,10 +12,13 @@
       ? !validSourceAxisMaximum({ maximum, maximumInclusive: false }, axis) : chartXProjection(root)?.maximumInclusive !== false);
     return { minimum, maximum, ...(inclusive ? {} : { maximumInclusive: false }) };
   };
-  const xNavigationCaption = (root, value) => {
+  const xNavigationCaption = (root, value, span) => {
     const axis = root._cfxDataProjection?.x;
     const view = root._cfxStandaloneViewport;
     if (view && !nativePreparationBinding(root, 'viewport') && standaloneTimeCaptured(axis)) {
+      // Calendar ticks round to seconds. A subsecond range needs precise bounds even when both fall in one second.
+      if (span * 864e5 < 1e3)
+        return new Date(standaloneTimeMs(value)).toISOString();
       const ticks = view.windows.x && view.axes.find(axis => axis.name === 'x')?.currentTicks;
       if (ticks) {
         const calendar = view.calendar ||= standaloneCalendar(axis), day = 864e5;
@@ -39,7 +42,7 @@
     const start = panel.querySelector('[data-cfx-x-range="start"]'), end = panel.querySelector('[data-cfx-x-range="end"]');
     start.value = String(first); end.value = String(last);
     const lower = rawWindow?.minimum ?? projectedAxisValue(axis, first, false), upper = rawWindow?.maximum ?? projectedAxisValue(axis, last, true);
-    const captions = [xNavigationCaption(root, lower), xNavigationCaption(root, upper)];
+    const captions = [xNavigationCaption(root, lower, upper - lower), xNavigationCaption(root, upper, upper - lower)];
     [start, end].forEach((input, index) => { input.setAttribute('aria-valuetext', captions[index]); });
     panel.querySelector('[data-cfx-x-value="start"]').textContent = captions[0];
     panel.querySelector('[data-cfx-x-value="end"]').textContent = captions[1];

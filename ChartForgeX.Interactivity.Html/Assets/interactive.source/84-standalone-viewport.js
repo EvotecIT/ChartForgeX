@@ -275,13 +275,18 @@
       try {
         if (model?.data) { model.observer.disconnect(); model.data = null; }
         view.geometry.forEach(entry => paintStandaloneGeometry(entry, maps[entry.xAxis] || maps.x, maps[entry.axis] || maps.y));
+        const category = view.windows[view.categoryAxis];
+        const exclusiveEnd = category?.maximumInclusive === false ? category.maximum : undefined;
+        const excludedLabels = exclusiveEnd === undefined || !view.labels.length
+          ? null : new Set(view.points.filter(point => point.x === exclusiveEnd).map(point => point.node.id));
         view.labels.forEach(entry => {
           const x = maps[entry.xAxis] || maps.x, y = maps[entry.axis] || maps.y, at = entry.current || entry, px = x.at(at.x), py = y.at(at.y);
           entry.node.setAttribute('transform', 'translate(' + (px - entry.x) + ' ' + (py - entry.y) + ') ' + (entry.transform || ''));
           // The clip moves with a translated caption, so a caption whose anchor leaves the plot hides instead.
           // A restacked total keeps its captured caption, so it hides until its stack is whole again.
           const slack = entry.slack || .5, outside = px < plot.x - slack || px > plot.x + plot.width + slack || py < plot.y - slack || py > plot.y + plot.height + slack;
-          entry.node.toggleAttribute('data-cfx-window-label-hidden', !!(outside || entry.hiddenTotal || entry.node.matches('.cfx-series-muted,.cfx-series-isolated-out')));
+          entry.node.toggleAttribute('data-cfx-window-label-hidden', !!(outside || entry.hiddenTotal
+            || excludedLabels?.has(entry.node.dataset.cfxLabelFor) || entry.node.matches('.cfx-series-muted,.cfx-series-isolated-out')));
         });
         // Each axis is read once for the pass: reading it builds a fresh projection.
         const axes = {}, axisOf = name => axes[name] ||= standaloneAxis(root, name);
@@ -297,11 +302,15 @@
           if (point.midline !== undefined) point.node.dataset.cfxMidlineY = y.at(Number(point.midline));
           const { width = 0, height = 0 } = point.region || {}, bounds = point.anchored ? { x: px - width / 2, y: py - height / 2, width, height }
             : point.node._cfxNativeRegion || { x: px, y: py, width: 0, height: 0 };
-          point.node.dataset.cfxVisible = String(point.visible !== 'false' && bounds.x + bounds.width >= plot.x - .01 && bounds.x <= plot.x + plot.width + .01
+          const excluded = point.x === exclusiveEnd;
+          if (excluded || point.x === view.excludedCategoryEnd)
+            point.node.toggleAttribute('data-cfx-window-point-hidden', excluded);
+          point.node.dataset.cfxVisible = String(!excluded && point.visible !== 'false' && bounds.x + bounds.width >= plot.x - .01 && bounds.x <= plot.x + plot.width + .01
             && bounds.y + bounds.height >= plot.y - .01 && bounds.y <= plot.y + plot.height + .01);
           if (point.interiors) point.node._cfxFillInteriors = Object.freeze((point.stackInteriors || point.interiors).map(([px, py, radius]) =>
             Object.freeze([x.at(px), y.at(py), radius * Math.min(Math.abs(x.scale), Math.abs(y.scale))])));
         }
+        view.excludedCategoryEnd = exclusiveEnd;
       } finally { resume?.(); }
     }
     // The published metadata depends only on the windows; a glide's closing paint republishes its opening one.
@@ -477,12 +486,14 @@
       restoreStandaloneStyle(entry.node, 'visibility', entry.visibility);
     }
     for (const point of view.points) {
+      if (point.x === view.excludedCategoryEnd) point.node.removeAttribute('data-cfx-window-point-hidden');
       if (point.visible === null) point.node.removeAttribute('data-cfx-visible'); else point.node.setAttribute('data-cfx-visible', point.visible);
       point.node._cfxNativeRegion = point.region; point.node._cfxFillInteriors = point.interiors;
       if (point.paired) point.node._cfxPairedRegion = point.paired;
       if (point.midline !== undefined) point.node.dataset.cfxMidlineY = point.midline;
       restoreStandaloneStyle(point.node, 'visibility', point.visibility);
     }
+    view.excludedCategoryEnd = undefined;
     for (const axis of view.axes) {
       axis.layer?.remove(); axis.grid?.remove(); axis.nodes.forEach(node => node.removeAttribute('data-cfx-replaced-axis'));
     }

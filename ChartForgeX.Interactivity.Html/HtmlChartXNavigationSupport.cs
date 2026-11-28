@@ -24,7 +24,9 @@ public enum HtmlChartXNavigationIssue {
     /// <summary>Stacked areas in one stack do not share the same X coordinates.</summary>
     UnalignedStackedArea,
     /// <summary>Source annotations or plot regions need native preparation to follow the selected window.</summary>
-    UnsupportedSourceOverlays
+    UnsupportedSourceOverlays,
+    /// <summary>The numeric X axis uses a custom label formatter that runs in the native host.</summary>
+    UnsupportedNumericXFormatter
 }
 
 /// <summary>One reason a saved page shows no X navigation without a connected host.</summary>
@@ -84,6 +86,9 @@ public static class HtmlChartXNavigationSupport {
             return issues.AsReadOnly();
         }
         var horizontal = prepared.CartesianOrientation == ChartOrientation.Horizontal;
+        if (prepared.XProjection.Scale != ChartScaleKind.Time && chart.Options.XAxis.LabelFormatter != null)
+            issues.Add(new HtmlChartXNavigationDiagnostic(HtmlChartXNavigationIssue.UnsupportedNumericXFormatter,
+                "The numeric X axis has a custom label formatter that needs a connected host."));
         if (horizontal ? prepared.SecondaryYProjection != null : prepared.SecondaryXProjection != null)
             issues.Add(new HtmlChartXNavigationDiagnostic(HtmlChartXNavigationIssue.SecondaryCategoryAxis,
                 "A secondary category axis has no single window for the navigator."));

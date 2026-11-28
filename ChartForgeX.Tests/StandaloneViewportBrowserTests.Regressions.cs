@@ -8,6 +8,27 @@ using static ChartForgeX.Tests.InteractiveChartBrowser;
 namespace ChartForgeX.Tests;
 
 public sealed partial class StandaloneViewportBrowserTests {
+    [BrowserFact]
+    public async Task AnExclusiveCategoryEndpointHidesItsMarkerAndTargetUntilReset() {
+        if (!Enabled) return;
+        await using var session = await OpenAsync(Page(ChartSeriesKind.Line), 980, 900);
+        var page = session.Page;
+        await MountAsync(page);
+        const string target = "g[data-cfx-role=point][data-cfx-series-key=samples][data-cfx-observation-id=sample-12]";
+        var endpoint = page.Locator(target);
+        Assert.True(await endpoint.IsVisibleAsync());
+        await page.EvaluateAsync("()=>controller.setViewport({x:{minimum:2,maximum:12,maximumInclusive:false}})");
+        Assert.Equal("false", await endpoint.GetAttributeAsync("data-cfx-visible"));
+        Assert.Equal("none", await endpoint.EvaluateAsync<string>("node=>getComputedStyle(node).display"));
+        Assert.False(await page.EvaluateAsync<bool>("()=>controller.resolveTargets().some(target=>target.observationId==='sample-12')"));
+        var neighbor = page.Locator("g[data-cfx-role=point][data-cfx-series-key=samples][data-cfx-observation-id=sample-11]");
+        Assert.Equal("true", await neighbor.GetAttributeAsync("data-cfx-visible"));
+        await page.Locator("[data-cfx-x-full]").ClickAsync();
+        Assert.True(await endpoint.IsVisibleAsync());
+        Assert.True(await page.EvaluateAsync<bool>("()=>controller.resolveTargets().some(target=>target.observationId==='sample-12')"));
+        AssertNoConsoleErrors(session);
+    }
+
     [BrowserTheory]
     [InlineData(false)]
     [InlineData(true)]

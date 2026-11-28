@@ -309,7 +309,7 @@
   display: inline; stroke: var(--cfx-host-accent, var(--cfx-default-host-accent)); stroke-width: 6px;
   stroke-linecap: round; vector-effect: non-scaling-stroke;
 }
-.cfx-stage [data-cfx-replaced-axis] { display: none !important; }
+.cfx-stage :is([data-cfx-replaced-axis], [data-cfx-window-point-hidden]) { display: none !important; }
 .cfx-stage [data-cfx-window-label-hidden] { visibility: hidden !important; }
 .cfx-x-navigation__overview[data-cfx-x-grip="start"], .cfx-x-navigation__overview[data-cfx-x-grip="end"] { cursor: ew-resize; }
 .cfx-x-navigation__overview[data-cfx-x-grip="move"] { cursor: grab; }
