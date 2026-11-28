@@ -199,6 +199,47 @@ public sealed class RadialLabelTargetBrowserTests {
         AssertNoConsoleErrors(session);
     }
 
+    [BrowserFact]
+    public async Task RadarCaptionGapHoversAndSelectsItsOwnPointWhenAnotherSeriesIsCloser() {
+        if (!Enabled) return;
+        var chart = Create(ChartSeriesKind.Radar, true).DataLabels(labels => labels.Placement(ChartDataLabelPlacement.Auto));
+        chart.Options.ShowGrid = true;
+        chart.AddRadar("Nearby", new[] { new ChartPoint(1, 1140), new ChartPoint(2, 340), new ChartPoint(3, 710) });
+        chart.Series[1].ShowDataLabels(false);
+        var html = chart.ToInteractiveHtmlPage(options => options.TextPresentation = HtmlChartTextPresentation.NativeContours);
+        await using var session = await OpenAsync(html, 720, 510);
+        var page = session.Page;
+        var root = page.Locator(".cfx-interactive-chart");
+        var gap = await root.EvaluateAsync<JsonElement>("""
+            root => {
+                const area = root.querySelector('[data-cfx-label-for="series-0-point-0"] > [data-cfx-role="radar-data-label-hit"]');
+                if (!area) return null;
+                const point = series => {
+                    const box = root.querySelector(`[data-cfx-role="radar-point-source"][data-cfx-series="${series}"][data-cfx-point="0"]`).getBoundingClientRect();
+                    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+                };
+                const own = point(0), nearby = point(1), box = area.getBoundingClientRect();
+                for (let row = 1; row < 8; row++) for (let column = 1; column < 16; column++) {
+                    const x = box.x + box.width * column / 16, y = box.y + box.height * row / 8;
+                    if (document.elementFromPoint(x, y) === area && Math.hypot(x - nearby.x, y - nearby.y) + 1 < Math.hypot(x - own.x, y - own.y))
+                        return { x, y };
+                }
+                return null;
+            }
+            """);
+        Assert.Equal(JsonValueKind.Object, gap.ValueKind);
+        var x = gap.GetProperty("x").GetSingle(); var y = gap.GetProperty("y").GetSingle();
+        var own = root.Locator("[data-cfx-role=radar-point-source][data-cfx-series='0'][data-cfx-point='0']");
+        var nearby = root.Locator("[data-cfx-role=radar-point-source][data-cfx-series='1'][data-cfx-point='0']");
+        await page.Mouse.MoveAsync(x, y);
+        Assert.Contains("Requests", await TooltipTextAsync(page));
+        Assert.Contains((await own.GetAttributeAsync("data-cfx-target-id"))!, (await root.GetAttributeAsync("data-cfx-hover-key"))!);
+        await page.Mouse.ClickAsync(x, y);
+        Assert.Equal("true", await own.GetAttributeAsync("aria-selected"));
+        Assert.NotEqual("true", await nearby.GetAttributeAsync("aria-selected"));
+        AssertNoConsoleErrors(session);
+    }
+
     private static async Task CaptureAsync(IPage page, Chart chart, ChartSeriesKind kind, bool outside, object state) {
         var capture = Environment.GetEnvironmentVariable("CFX_BROWSER_CAPTURE_DIRECTORY");
         if (string.IsNullOrWhiteSpace(capture)) return;
