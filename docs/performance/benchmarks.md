@@ -118,6 +118,71 @@ already did. Its region stays in its own coordinates, which the translation
 carries to the screen. What remains at 50,000 points is restyling the moved
 observations (about 0.2 s), laying out and painting the drawing, and the
 keyboard and axis refresh.
+
+### Dense series scale
+
+`DenseSeriesScaleBrowserTests` measures raw and decimated line and scatter
+report charts at 1,000, 10,000 and 50,000 source points. Each chart is
+1200 × 600 with the default report-review features plus zoom and pan, saved
+with `ToInteractiveHtmlPage` and opened from disk in headless Chromium at
+1400 × 900. *Raw* is `AddLine` or `AddScatter`; *decimated* is
+`AddAdaptiveLine` or `AddAdaptiveScatter` for a 1,200-pixel width, which keeps up to
+2,400 points with the default trend policy. The signal carries a spike and a
+dip that decimation must keep. `DenseSeriesDecimationContractTests` checks
+the extrema, the source order and the exact retained points. It checks source
+indices and observation IDs in SVG and interactive HTML, and compares
+repeated SVG and PNG renders byte for byte.
+
+| Metric | How it is measured |
+| --- | --- |
+| HTML, gzip | The saved page, and the same bytes gzip-compressed |
+| Elements | Elements in the bound document |
+| Ready | Navigation to the first frame painted after the runtime marks the chart bound; median of three loads |
+| Hover p50, p95 | Pointer event to the second animation-frame callback, over 80 moves that alternate between a retained point and a position 160 px away |
+| Zoom | One toolbar zoom-in until the viewport changes and the drawing settles, with reduced motion |
+| JS heap | Used JavaScript heap after a forced collection |
+
+The run fails when the decimated 10,000-point line or scatter is not ready
+within 1 s or hovers above 50 ms at p95. It is `Category=Performance`, so CI
+leaves it out:
+
+```powershell
+$env:CFX_DENSE_SERIES_REPORT = '<scratch>/dense-series.md'   # optional: keep the table
+$env:CFX_DENSE_SERIES_SIZES = '1000'                         # optional: a quick smoke run
+./Build/Test-BrowserQuality.ps1 -Performance -OutputRoot <absolute scratch>
+```
+
+Measured on 28 November 2026 on a Mac Studio with an Apple M5 Max, macOS 27.2,
+.NET 8 and Playwright's headless Chromium. The machine was shared and heavily
+loaded: the one-minute load average was 420 at the start of the run and 465 at
+the end, so absolute times are pessimistic and single loads vary.
+
+| Series | Source | Rendered | HTML | Gzip | Elements | Ready | Hover p50 | Hover p95 | Zoom | JS heap |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| line, raw | 1,000 | 1,000 | 2.0 MB | 576 KB | 3,189 | 137 ms | 29 ms | 32 ms | 23 ms | 5.4 MiB |
+| line, decimated | 1,000 | 1,000 | 2.0 MB | 576 KB | 3,189 | 121 ms | 28 ms | 33 ms | 24 ms | 5.5 MiB |
+| line, raw | 10,000 | 10,000 | 9.5 MB | 1.4 MB | 30,181 | 997 ms | 44 ms | 52 ms | 140 ms | 31.2 MiB |
+| line, decimated | 10,000 | 2,400 | 3.1 MB | 727 KB | 7,381 | 238 ms | 28 ms | 32 ms | 45 ms | 9.5 MiB |
+| line, raw | 50,000 | 50,000 | 42.9 MB | 5.0 MB | 150,199 | 4,469 ms | 151 ms | 178 ms | 583 ms | 148.4 MiB |
+| line, decimated | 50,000 | 2,400 | 3.1 MB | 722 KB | 7,399 | 251 ms | 29 ms | 33 ms | 29 ms | 9.5 MiB |
+| scatter, raw | 1,000 | 1,000 | 2.3 MB | 583 KB | 3,206 | 114 ms | 28 ms | 33 ms | 24 ms | 5.7 MiB |
+| scatter, decimated | 1,000 | 1,000 | 2.3 MB | 583 KB | 3,206 | 142 ms | 28 ms | 33 ms | 24 ms | 5.6 MiB |
+| scatter, raw | 10,000 | 10,000 | 12.3 MB | 1.5 MB | 30,203 | 1,362 ms | 89 ms | 149 ms | 156 ms | 33.5 MiB |
+| scatter, decimated | 10,000 | 2,400 | 3.8 MB | 742 KB | 7,403 | 260 ms | 32 ms | 49 ms | 50 ms | 10.0 MiB |
+| scatter, raw | 50,000 | 50,000 | 57.0 MB | 5.2 MB | 150,213 | 6,550 ms | 438 ms | 656 ms | 2,046 ms | 158.6 MiB |
+| scatter, decimated | 50,000 | 2,400 | 3.8 MB | 735 KB | 7,413 | 296 ms | 32 ms | 50 ms | 71 ms | 10.2 MiB |
+
+Raw cost grows with every retained point. A 10,000-point line saves about 650
+bytes of SVG and 270 bytes of prepared layout per point, and binding checks
+each point's eligibility eight times and adds a hover marker, a hit area and
+four listeners to it. Hovering a scatter series dims every other point, so each
+crossing restyles all of them; that is why raw scatter hover reaches 149 ms at
+10,000 points while the line stays near 50 ms. The decimated path draws at most
+2,400 points whatever the source size, so it is ready in under 300 ms at 50,000
+points. Its line hover stays near 33 ms; its scatter hover sits at the 50 ms
+budget on this loaded host, because the restyle on each crossing still covers
+all 2,400 drawn points.
+
 ## Guards in the test suite
 
 | Guard | Test | Fails when |
