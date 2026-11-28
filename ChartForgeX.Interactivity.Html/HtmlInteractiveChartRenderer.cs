@@ -230,7 +230,7 @@ public sealed partial class HtmlInteractiveChartRenderer {
             NativeNavigation = BuildXNavigation(chart, options, prepared, context, viewport, scope, fullDrawing),
             HierarchyNavigation = BuildHierarchyNavigation(options, prepared),
             ScheduleSource = options.ScheduleEditing.Supports(chart) && prepared.Scene.DataProjection?.HasX == true
-                ? HtmlChartScheduleEditingOptions.SourceJson(chart) : null,
+                ? HtmlChartScheduleEditingOptions.SourceJson(chart, prepared) : null,
             PrepareNarrow = adaptive && !narrow ? () => PrepareChartSection(chart, options, titleFallback, assetSource, viewport,
                 AdaptiveDrawingContext(context, options.Adaptive), true, narrowDrawing, fullNarrowDrawing,
                 polarViewport: polarViewport, requirePolar: requirePolar, visibility: visibility) : null

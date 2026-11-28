@@ -179,4 +179,26 @@ public sealed class ScheduleEditBrowserTests {
         Assert.False(await moved.IsVisibleAsync());
         AssertNoConsoleErrors(session);
     }
+
+    [BrowserFact]
+    public async Task DoubleClickOnAStateTimelineRowDoesNotAddToTheAdjacentGanttLane() {
+        if (!Enabled) return;
+        var day = new DateTime(2026, 10, 27, 0, 0, 0, DateTimeKind.Utc);
+        var chart = ScheduleEditStateTests.Plan().AddStateTimelineLane("Service",
+            new[] { new ChartStateTimelineSegment(day, day.AddHours(1), "planned") }, id: new ChartSeriesId("service"));
+        var html = chart.ToInteractiveHtmlPage(options => options.ScheduleEditing.Enabled = true);
+        await using var session = await OpenAsync(html, 760, 420);
+        var page = session.Page;
+        await page.EvaluateAsync("() => { window.editor = ChartForgeXCharts.get(document.querySelector('.cfx-interactive-chart')); }");
+        var before = await StateAsync(page);
+        var row = await page.Locator("[data-cfx-role=\"schedule-row\"][data-cfx-lane-id=\"service\"]").BoundingBoxAsync();
+        var gantt = await BoxAsync(page, Item("dc1", 1));
+        await page.Mouse.DblClickAsync(gantt.X + gantt.Width / 2, row!.Y + row.Height / 2);
+        var after = await StateAsync(page);
+        Assert.Equal(new[] { "dc1", "dc2", "dc3" }, after.GetProperty("lanes").EnumerateArray().Select(lane => lane.GetProperty("id").GetString()));
+        Assert.Equal(before.GetRawText(), after.GetRawText());
+        var applied = HtmlScheduleEditState.Parse(after.GetRawText()).ApplyTo(chart);
+        Assert.Single(applied.Series[3].StateTimelineSegments);
+        AssertNoConsoleErrors(session);
+    }
 }

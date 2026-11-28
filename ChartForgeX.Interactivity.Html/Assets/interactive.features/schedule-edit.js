@@ -33,6 +33,7 @@
     if (!layer) return;
     const rows = new Map(Array.from(svg.querySelectorAll('[data-cfx-role="schedule-row"][data-cfx-lane-id]'),
       row => [row.dataset.cfxLaneId, row]));
+    const bounds = new Map(source.rows.map(row => [row.id, row]));
     const laneOrder = source.lanes.map(lane => lane.id);
     const laneLabels = new Map(source.lanes.map(lane => [lane.id, lane.label]));
     const marks = new Map(Array.from(layer.querySelectorAll('[data-cfx-role="gantt-lane-item"]'),
@@ -57,12 +58,22 @@
     const laneCenter = (id, original = false) => {
       const row = rows.get(id);
       if (row?.classList.contains('cfx-lane-collapsed')) return null;
+      const area = bounds.get(id);
+      if (area) return (area.top + area.bottom) / 2 + (original ? 0 : shiftOf(row));
       const node = row || shapeOf(editor.items.find(item => item.laneId === id && shapeOf(item.node))?.node);
       if (!node) return null;
       const box = node.getBoundingClientRect();
       return toSvg(box.left, box.top + box.height / 2).y - (original ? shiftOf(row) : 0);
     };
     const laneAt = y => {
+      if (bounds.size) {
+        for (const [id, area] of bounds) {
+          const row = rows.get(id), shift = shiftOf(row);
+          if (!row?.classList.contains('cfx-lane-collapsed') && y >= area.top + shift && y < area.bottom + shift)
+            return laneLabels.has(id) ? id : null;
+        }
+        return null;
+      }
       let best = null, distance = Infinity;
       for (const id of laneOrder) {
         const center = laneCenter(id);

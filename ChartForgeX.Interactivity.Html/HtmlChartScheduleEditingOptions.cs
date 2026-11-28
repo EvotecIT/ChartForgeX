@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Linq;
 using System.Text;
 using ChartForgeX.Core;
+using ChartForgeX.Rendering;
 using PowerForge.Fluent;
 
 namespace ChartForgeX.Interactivity.Html;
@@ -69,12 +70,12 @@ public sealed class HtmlChartScheduleEditingOptions {
     }
 
     // SVG describes the drawing. Preserve exact source values and lanes even when their marks or captions aren't painted.
-    internal static string SourceJson(Chart chart) {
+    internal static string SourceJson(Chart chart, PreparedVisual drawing) {
         var lanes = chart.Series.Where(series => series.Kind == ChartSeriesKind.GanttLane).ToArray();
         var category = chart.Options.StateTimeline.Categories.FirstOrDefault()?.Key
             ?? lanes.SelectMany(lane => lane.GanttLaneItems).Select(item => item.Category).FirstOrDefault() ?? "planned";
         var json = new StringBuilder("{\"category\":").Append(HtmlJsonString.Encode(category))
-            .Append(",\"now\":").Append(ChartDate(chart.Options.Gantt.Today)).Append(",\"lanes\":[");
+            .Append(",\"now\":").Append(FormatNumber(chart.Options.Gantt.Today)).Append(",\"lanes\":[");
         for (var i = 0; i < lanes.Length; i++) {
             if (i > 0) json.Append(',');
             var lane = lanes[i];
@@ -83,13 +84,25 @@ public sealed class HtmlChartScheduleEditingOptions {
             for (var j = 0; j < lane.GanttLaneItems.Count; j++) {
                 if (j > 0) json.Append(',');
                 var item = lane.GanttLaneItems[j];
-                json.Append("{\"start\":").Append(ChartDate(item.Start)).Append(",\"end\":").Append(ChartDate(item.End))
+                json.Append("{\"start\":").Append(FormatNumber(item.Start)).Append(",\"end\":").Append(FormatNumber(item.End))
                     .Append(",\"category\":").Append(HtmlJsonString.Encode(item.Category)).Append('}');
             }
             json.Append("]}");
         }
+        json.Append("],\"rows\":[");
+        // Mixed schedules retain native row bounds for every series, even when the row labels are hidden.
+        var rowBounds = drawing.Scene.Regions.Where(region => region.Role == "schedule-lane")
+            .ToDictionary(region => region.Id, region => region.Bounds);
+        var hasRow = false;
+        for (var index = 0; index < chart.Series.Count; index++) {
+            if (!rowBounds.TryGetValue("schedule-lane-" + index.ToString(CultureInfo.InvariantCulture), out var row)) continue;
+            if (hasRow) json.Append(',');
+            hasRow = true;
+            json.Append("{\"id\":").Append(HtmlJsonString.Encode(chart.Series[index].Id.Value))
+                .Append(",\"top\":").Append(FormatNumber(row.Top)).Append(",\"bottom\":").Append(FormatNumber(row.Bottom)).Append('}');
+        }
         return json.Append("]}").ToString();
     }
 
-    private static string ChartDate(double? value) => value?.ToString("R", CultureInfo.InvariantCulture) ?? "null";
+    private static string FormatNumber(double? value) => value?.ToString("R", CultureInfo.InvariantCulture) ?? "null";
 }
