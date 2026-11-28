@@ -31,12 +31,14 @@ public sealed class InteractiveBundleTests {
     // each raw budget and the tooltip reader's gzip budget moved up 1 KiB. Restoring them in adaptive templates and element
     // updates added about 0.2 KiB more, so the report raw budgets moved up another 1 KiB. Keeping host inline values,
     // reading imported sheets and dropping the guide with a delayed tooltip moved the tooltip reader's raw budget up 1 KiB.
-    [InlineData(HtmlChartRuntime.Standalone, ChartInteractionFeatures.Tooltips, 105 * 1024, 34 * 1024)]
+    // Dense drawings bind one delegated listener set, create hover markers on demand and key hover dimming on settled flags:
+    // about 1.7 KiB raw for the tooltip reader and 3.3 KiB raw (0.6 KiB gzip) for the report runtimes.
+    [InlineData(HtmlChartRuntime.Standalone, ChartInteractionFeatures.Tooltips, 107 * 1024, 34 * 1024)]
     // The report runtimes also include the saved navigator and viewport guides, drill-down hooks,
     // and detached export styles.
-    [InlineData(HtmlChartRuntime.Standalone, ChartInteractionFeatures.ReportReview, 310 * 1024, 96 * 1024)]
+    [InlineData(HtmlChartRuntime.Standalone, ChartInteractionFeatures.ReportReview, 313 * 1024, 97 * 1024)]
     // Lane-group setup, focus and expanded downloads also add about 0.6 KiB to the full runtime.
-    [InlineData(HtmlChartRuntime.Full, ChartInteractionFeatures.ReportReview, 379 * 1024, 115 * 1024)]
+    [InlineData(HtmlChartRuntime.Full, ChartInteractionFeatures.ReportReview, 382 * 1024, 117 * 1024)]
     public void EmittedRuntimeFitsRawAndGzipBudgets(HtmlChartRuntime runtime, ChartInteractionFeatures features, int rawBudget, int gzipBudget) {
         var asset = HtmlInteractiveAssetFiles.ChartScriptFor(runtime, features);
         var bytes = Encoding.UTF8.GetBytes(asset.Content);
