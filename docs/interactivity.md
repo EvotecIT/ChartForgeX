@@ -1451,8 +1451,10 @@ An embedded child starts from the parent's runtime, responsive layout,
 toolbar, text presentation, features, selection mode and translations, and gets
 the chart id `<parent id>-<target id>`; `configure` can change any of them.
 The target id is the category in lower-case slug form (`Q1` becomes `q1`).
-A self-contained page uses the full runtime when an embedded child requires
-it, including when the child has adaptive drawings.
+A page uses the full runtime when an embedded child requires it, including
+when the child has adaptive drawings. On-demand targets include the full
+runtime and feature bundles so the host can supply adaptive sections and
+enable their controls.
 
 The chart section dispatches these events from the top-level chart:
 
@@ -1480,9 +1482,9 @@ from `HtmlStrictStyles.Extract` with its stylesheet first, as for `update`.
 
 Static SVG and PNG output never includes drill-down: it is the parent chart.
 Printing an interactive page prints the parent chart without breadcrumbs, even
-while a child is open. Drill-down needs the full or standalone runtime; a page
-whose only features are tooltips, keyboard navigation and the crosshair uses the
-standalone reader. When writing shared files for a page rendered with
+while a child is open. A page configured for the standalone runtime with
+embedded drill-down uses the standalone reader when its charts can use it.
+When writing shared files for a page rendered with
 `ExternalAssets`, pass `drilldown: true` to
 `HtmlInteractiveAssetFiles.Charts(runtime, features, adaptive, drilldown)`.
 Hosts that register individual assets include the `drilldown` feature bundle

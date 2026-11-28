@@ -169,8 +169,10 @@ public sealed class InteractiveDrilldownBrowserTests {
         AssertNoConsoleErrors(session);
     }
 
-    [BrowserFact]
-    public async Task AdaptiveDrilledChildKeepsBreadcrumbsFocusAndPrintBehaviorAcrossDrawingReplacement() {
+    [BrowserTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AdaptiveDrilledChildKeepsBreadcrumbsFocusAndPrintBehaviorAcrossDrawingReplacement(bool onDemand) {
         if (!Enabled) return;
         static void ConfigureChild(HtmlChartInteractionOptions options) {
             options.ResponsiveLayout = HtmlChartResponsiveLayout.Adaptive;
@@ -179,13 +181,29 @@ public sealed class InteractiveDrilldownBrowserTests {
         }
         var html = Quarters().ToInteractiveHtmlPage(options => {
             options.Runtime = HtmlChartRuntime.Standalone;
-            options.Drilldown.Add("Q1", Regions("Q1"), configure: ConfigureChild);
+            options.Interaction.Features = ChartInteractionFeatures.Tooltips | ChartInteractionFeatures.KeyboardNavigation;
+            if (onDemand) options.Drilldown.AddOnDemand("Q1", "Q1 by region");
+            else options.Drilldown.Add("Q1", Regions("Q1"), configure: ConfigureChild);
         });
         await using var session = await OpenAsync(html, 820, 700);
         var page = session.Page;
+        var renderer = new HtmlInteractiveChartRenderer();
+        if (onDemand) {
+            var section = renderer.PrepareSection(Regions("Q1"), configure: options => {
+                ConfigureChild(options);
+                options.IncludeContextMenu = true;
+                options.Interaction.Enable(ChartInteractionFeatures.Export);
+            });
+            await page.Locator(Parent).EvaluateAsync("(root, html)=>root.addEventListener('cfxdrillrequest', event=>event.detail.respond(html))", section.Html);
+        }
         await page.Locator(PointIn(Parent, 1)).ClickAsync();
         var current = page.Locator(Child + Breadcrumbs + "[aria-current=page]");
         Assert.True(await current.EvaluateAsync<bool>("node=>document.activeElement===node"));
+        if (onDemand) {
+            await page.Locator(PointIn(Child, 1)).ClickAsync(new() { Button = MouseButton.Right });
+            await page.GetByRole(AriaRole.Menu).WaitForAsync();
+            await page.Keyboard.PressAsync("Escape");
+        }
 
         var back = page.Locator(Child + Breadcrumbs).First;
         await back.FocusAsync();
@@ -193,7 +211,7 @@ public sealed class InteractiveDrilldownBrowserTests {
         await page.Locator(Child + "[data-cfx-adaptive-drawing=narrow]").WaitForAsync();
         Assert.True(await back.EvaluateAsync<bool>("node=>document.activeElement===node"));
 
-        var replacement = new HtmlInteractiveChartRenderer().PrepareSection(Regions("Updated"), configure: options => {
+        var replacement = renderer.PrepareSection(Regions("Updated"), configure: options => {
             ConfigureChild(options);
             options.Interaction.ChartId = "updated";
         });

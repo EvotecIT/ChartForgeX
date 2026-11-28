@@ -129,6 +129,7 @@ public sealed partial class HtmlInteractiveChartRenderer {
                 .EndElement().Line();
         }
         if (source.Drilldown != null) writer.RawTrusted(source.Drilldown.Templates);
+        // Keep the root's records last so transition capture can distinguish identical child records.
         var fontPayloads = !source.Narrow ? HtmlCapturedFontAssets.Write(writer, emission.Fonts, narrowSection?.WideEmission?.Fonts) : null;
         writer.EndElement();
         return new HtmlChartSection(writer.Build(), prepared, narrowSection?.PreparedVisual, svgOptions, emission, narrowSection?.WideEmission, fontPayloads) {

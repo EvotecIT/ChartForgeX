@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Text;
 using ChartForgeX.Rendering;
 
 namespace ChartForgeX.Interactivity.Html;
@@ -20,17 +21,21 @@ public sealed class HtmlChartSection {
     }
 
     private readonly IReadOnlyList<HtmlCapturedFontAssets.Payload> _fontPayloads;
-    // The exact generated root observation retains SHA/length/view identities; only owned byte text is omitted.
+    // The generated root observation omits its own font bytes. Embedded drawings keep their independent records.
     internal string TransitionHtml {
         get {
-            var html = Html;
+            if (_fontPayloads.Count == 0) return Html;
+            var destination = new StringBuilder();
+            var cursor = 0;
             foreach (var payload in _fontPayloads) {
-                var at = html.IndexOf(payload.Full, StringComparison.Ordinal);
-                if (at < 0 || html.IndexOf(payload.Full, at + payload.Full.Length, StringComparison.Ordinal) >= 0)
-                    throw new InvalidOperationException("A native font transition requires its exact singular captured root payload.");
-                html = html.Remove(at, payload.Full.Length).Insert(at, payload.Observation);
+                // The renderer appends the root's font records after all embedded sections.
+                var offset = Html.LastIndexOf(payload.Full, StringComparison.Ordinal);
+                if (offset < cursor)
+                    throw new InvalidOperationException("A native font transition requires its exact captured root payload.");
+                destination.Append(Html, cursor, offset - cursor).Append(payload.Observation);
+                cursor = offset + payload.Full.Length;
             }
-            return html;
+            return destination.Append(Html, cursor, Html.Length - cursor).ToString();
         }
     }
     internal VisualSvgOptions SvgOptions { get; }

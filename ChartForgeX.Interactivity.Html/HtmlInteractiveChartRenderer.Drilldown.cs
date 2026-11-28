@@ -42,7 +42,13 @@ public sealed partial class HtmlInteractiveChartRenderer {
                 .Append(",\"x\":").Append(label.Value.ToString("R", CultureInfo.InvariantCulture))
                 .Append(",\"label\":").Append(HtmlJsonString.Encode(target.Label))
                 .Append(",\"embedded\":").Append(target.OnDemand ? "false" : "true").Append('}');
-            if (narrow || target.Child == null) continue;
+            if (target.Child == null) {
+                // The host may respond with adaptive drawings or enable features absent from the parent.
+                markup.Assets.FullRuntime = true;
+                foreach (var feature in HtmlInteractiveAssets.FeatureBundles) markup.Assets.Bundles |= feature.Bundle;
+                continue;
+            }
+            if (narrow) continue;
             var childOptions = DrilldownChildOptions(options, target, identityScope, chartId);
             var child = PrepareChartSection(target.Child, childOptions, target.Label, "host", null);
             markup.Assets.Bundles |= HtmlInteractiveAssets.FeatureBundlesFor(childOptions, target.Child, embedded: true) | child.DrilldownAssets.Bundles;

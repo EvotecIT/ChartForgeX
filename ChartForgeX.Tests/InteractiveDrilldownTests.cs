@@ -82,7 +82,7 @@ public sealed class InteractiveDrilldownTests {
         var html = Quarters().ToInteractiveHtmlPage(options => {
             options.Runtime = HtmlChartRuntime.Standalone;
             options.Interaction.Features = ChartInteractionFeatures.Tooltips | ChartInteractionFeatures.KeyboardNavigation;
-            options.Drilldown.AddOnDemand("Q4");
+            options.Drilldown.Add("Q4", Regions("Q4"));
         });
         Assert.Contains("data-cfx-feature=\"drilldown\"", html);
         Assert.Contains(HtmlInteractiveAssets.ScriptFor(HtmlChartRuntime.Standalone, ChartInteractionFeatures.Tooltips, drilldown: true), html);
