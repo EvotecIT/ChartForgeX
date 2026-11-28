@@ -125,19 +125,20 @@ report charts at 1,000, 10,000 and 50,000 source points. Each chart is
 1200 × 600 with the default report-review features plus zoom and pan, saved
 with `ToInteractiveHtmlPage` and opened from disk in headless Chromium at
 1400 × 900. *Raw* is `AddLine` or `AddScatter`; *decimated* is
-`AddAdaptiveLine` or `AddAdaptiveScatter` for a 1,200-pixel width, which keeps
+`AddAdaptiveLine` or `AddAdaptiveScatter` for a 1,200-pixel width, which keeps up to
 2,400 points with the default trend policy. The signal carries a spike and a
-dip that decimation must keep; `DenseSeriesDecimationContractTests` checks
-that, the source order, the exact retained points and their source indices and
-observation IDs in SVG, HTML and PNG.
+dip that decimation must keep. `DenseSeriesDecimationContractTests` checks
+the extrema, the source order and the exact retained points. It checks source
+indices and observation IDs in SVG and interactive HTML, and compares
+repeated SVG and PNG renders byte for byte.
 
 | Metric | How it is measured |
 | --- | --- |
 | HTML, gzip | The saved page, and the same bytes gzip-compressed |
 | Elements | Elements in the bound document |
 | Ready | Navigation to the first frame painted after the runtime marks the chart bound; median of three loads |
-| Hover p50, p95 | Pointer event to the second painted frame, over 80 moves that alternate between a retained point and empty plot 160 px away |
-| Zoom | One toolbar zoom-in until the drawing stops changing, with reduced motion so the figure is work rather than easing |
+| Hover p50, p95 | Pointer event to the second animation-frame callback, over 80 moves that alternate between a retained point and a position 160 px away |
+| Zoom | One toolbar zoom-in until the viewport changes and the drawing settles, with reduced motion |
 | JS heap | Used JavaScript heap after a forced collection |
 
 The run fails when the decimated 10,000-point line or scatter is not ready

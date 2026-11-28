@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using ChartForgeX.Core;
 using ChartForgeX.Interactivity.Html;
@@ -9,8 +8,8 @@ namespace ChartForgeX.Tests;
 
 /// <summary>
 /// What a dense report chart may drop and what it must keep: decimation is deterministic, retains exact source points
-/// in source order with their endpoints and extremes, and a retained point keeps its source index and observation ID
-/// through SVG, interactive HTML and PNG.
+/// in source order with their endpoints and fixture extremes. SVG and interactive HTML preserve source indices and
+/// observation IDs. Repeated SVG and PNG renders produce the same output.
 /// </summary>
 public sealed class DenseSeriesDecimationContractTests {
     private const int Source = 10_000;
@@ -84,23 +83,26 @@ public sealed class DenseSeriesDecimationContractTests {
 
         var svg = chart.ToSvg();
         Assert.Equal(svg, IdentifiedChart(family).ToSvg());
-        var retained = XDocument.Parse(svg).Descendants()
-            .Where(element => (string?)element.Attribute("data-cfx-role") == "point" && element.Attribute("data-cfx-source-point") != null)
-            .Select(element => ((int)element.Attribute("data-cfx-source-point")!, (string?)element.Attribute("data-cfx-observation-id")))
-            .ToArray();
-        Assert.Equal(series.SourcePointIndices, retained.Select(item => item.Item1));
-        Assert.All(retained, item => Assert.Equal("obs-" + item.Item1, item.Item2));
-        Assert.Contains(retained, item => item.Item1 == Source * 3 / 7);
-        Assert.Contains(retained, item => item.Item1 == Source * 5 / 7);
+        var retained = PointIdentities(svg);
+        Assert.Equal(series.SourcePointIndices, retained.Select(item => item.SourceIndex));
+        Assert.All(retained, item => Assert.Equal("obs-" + item.SourceIndex, item.ObservationId));
+        Assert.Contains(retained, item => item.SourceIndex == Source * 3 / 7);
+        Assert.Contains(retained, item => item.SourceIndex == Source * 5 / 7);
 
         var html = chart.ToInteractiveHtmlFragment();
-        var sourcePoints = Regex.Matches(html, "data-cfx-role=\"point\"[^>]*?data-cfx-source-point=\"(\\d+)\"").Select(match => int.Parse(match.Groups[1].Value)).ToArray();
-        Assert.Equal(series.SourcePointIndices, sourcePoints);
-        Assert.Contains("data-cfx-observation-id=\"obs-" + (Source * 3 / 7) + "\"", html, StringComparison.Ordinal);
+        var svgStart = html.IndexOf("<svg", StringComparison.Ordinal);
+        var svgEnd = html.IndexOf("</svg>", svgStart, StringComparison.Ordinal) + "</svg>".Length;
+        Assert.Equal(retained, PointIdentities(html[svgStart..svgEnd]));
 
         var png = chart.ToPng();
         Assert.Equal(png, IdentifiedChart(family).ToPng());
     }
+
+    private static (int SourceIndex, string? ObservationId)[] PointIdentities(string svg) =>
+        XDocument.Parse(svg).Descendants()
+            .Where(element => (string?)element.Attribute("data-cfx-role") == "point")
+            .Select(element => ((int)element.Attribute("data-cfx-source-point")!, (string?)element.Attribute("data-cfx-observation-id")))
+            .ToArray();
 
     private static Chart IdentifiedChart(DenseSeriesScaleFixtures.Family family) {
         var chart = DenseSeriesScaleFixtures.Create(family, DenseSeriesScaleFixtures.Path.Decimated, Source);

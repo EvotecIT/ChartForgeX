@@ -35,7 +35,7 @@ public sealed class DenseSeriesScaleBrowserTests {
         })();
         """;
 
-    // Hover is the time from the pointer event to the second painted frame after it.
+    // Hover is the time from the pointer event to the second animation-frame callback after it.
     private const string HoverProbe = """
         () => {
           window.cfxDenseHover = [];
@@ -106,6 +106,7 @@ public sealed class DenseSeriesScaleBrowserTests {
         }
         Trace($"{file}: ready {Median(ready):F0} ms");
         var retained = await page.Locator(PointTarget).CountAsync();
+        Assert.Equal(path == DenseSeriesScaleFixtures.Path.Raw ? count : Math.Min(count, Width * 2), retained);
         var elements = await page.EvaluateAsync<long>("() => document.getElementsByTagName('*').length");
 
         var cdp = await page.Context.NewCDPSessionAsync(page);
@@ -115,20 +116,21 @@ public sealed class DenseSeriesScaleBrowserTests {
             .ToDictionary(metric => metric.GetProperty("name").GetString()!, metric => metric.GetProperty("value").GetDouble());
         await cdp.DetachAsync();
 
-        var hover = await HoverAsync(page, retained);
+        var hover = await HoverAsync(page);
         Trace($"{file}: hover p95 {Percentile(hover, .95):F0} ms");
         var zoom = await page.EvaluateAsync<double>("""
             async () => {
               // Zoom has settled at the first painted frame after the drawing stops changing.
               const root = document.querySelector('.cfx-interactive-chart'), stage = root.querySelector('.cfx-stage');
-              let changes = 0, seen = 0, settled = 0;
+              let changes = 0, seen = 0, settled = 0, viewportChanged = false;
               const observer = new MutationObserver(records => { changes += records.length; });
               observer.observe(stage, { subtree: true, attributes: true, childList: true, characterData: true });
+              root.addEventListener('cfxviewport', () => { viewportChanged = true; }, { once: true });
               const start = performance.now();
               root.querySelector('[data-cfx-zoom=in]').click();
               await new Promise(done => {
                 const frame = now => {
-                  if (changes > 0 && changes === seen) { settled = now; done(); return; }
+                  if (viewportChanged && changes > 0 && changes === seen) { settled = now; done(); return; }
                   seen = changes;
                   if (now - start > 30000) { settled = start - 1; done(); return; }
                   requestAnimationFrame(frame);
@@ -143,8 +145,8 @@ public sealed class DenseSeriesScaleBrowserTests {
             Median(ready), Percentile(hover, .5), Percentile(hover, .95), zoom, metrics["JSHeapUsedSize"] / (1024 * 1024));
     }
 
-    // Alternates between a retained point and empty plot 160 px away, so every second move enters the series.
-    private static async Task<List<double>> HoverAsync(IPage page, int retained) {
+    // Alternates between a retained point and a position 160 px away.
+    private static async Task<List<double>> HoverAsync(IPage page) {
         var centres = await page.EvaluateAsync<double[][]>("""
             samples => {
               const targets = [...document.querySelectorAll('g[data-cfx-role="point"]')];
@@ -167,8 +169,9 @@ public sealed class DenseSeriesScaleBrowserTests {
         }
         await page.EvaluateAsync(Frames);
         var samples = await page.EvaluateAsync<double[]>("() => window.cfxDenseHover");
-        Assert.NotEmpty(samples);
+        Assert.Equal(HoverSamples * 2, samples.Length);
         await page.Mouse.MoveAsync(5, 5);
+        await page.EvaluateAsync(Frames);
         return samples.ToList();
     }
 
