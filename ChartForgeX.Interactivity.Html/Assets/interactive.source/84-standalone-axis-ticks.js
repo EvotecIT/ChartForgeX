@@ -90,6 +90,7 @@
   const standaloneGridLine = (template, position, plot, vertical) => {
     const line = template.cloneNode(false);
     line.style.removeProperty('display'); line.removeAttribute('id');
+    line.removeAttribute('data-cfx-replaced-axis');
     for (const [key, value] of Object.entries(vertical ? { x1: plot.x, x2: plot.x + plot.width, y1: position, y2: position }
       : { x1: position, x2: position, y1: plot.y, y2: plot.y + plot.height })) line.setAttribute(key, value);
     return line;

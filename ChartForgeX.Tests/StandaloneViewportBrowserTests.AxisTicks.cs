@@ -1,5 +1,8 @@
 using System.Text.Json;
+using System.Xml.Linq;
 using ChartForgeX.Core;
+using ChartForgeX.Interactivity;
+using ChartForgeX.Interactivity.Html;
 using ChartForgeX.Primitives;
 using Xunit;
 using static ChartForgeX.Tests.InteractiveChartBrowser;
@@ -10,7 +13,11 @@ public sealed partial class StandaloneViewportBrowserTests {
     [BrowserFact]
     public async Task ZoomedWindowsKeepTheAuthoredStepExplicitValuesAndMinorGrid() {
         if (!Enabled) return;
-        await using var session = await OpenAsync(FamilyPage(AxisPolicyChart(bands: false)), 980, 800);
+        var html = AxisPolicyChart(bands: false).ToInteractiveHtmlPage(options => {
+            options.ResponsiveLayout = HtmlChartResponsiveLayout.Fit;
+            options.Interaction.Enable(ChartInteractionFeatures.Zoom | ChartInteractionFeatures.Export);
+        });
+        await using var session = await OpenAsync(html, 980, 800);
         var page = session.Page;
         await MountAsync(page);
         Assert.Null(await page.Locator(Root).GetAttributeAsync("data-cfx-zoom-declined"));
@@ -20,7 +27,8 @@ public sealed partial class StandaloneViewportBrowserTests {
             () => {
                 const svg = controller.root.querySelector('.cfx-stage svg');
                 const values = axis => [...svg.querySelectorAll('[data-cfx-browser-axis=' + axis + '] text[data-cfx-axis-value]')].map(node => Number(node.dataset.cfxAxisValue));
-                const minor = [...svg.querySelectorAll('[data-cfx-browser-grid=y] [data-cfx-role=grid-y-minor]')].map(node => Number(node.getAttribute('y1')));
+                const minor = [...svg.querySelectorAll('[data-cfx-browser-grid=y] [data-cfx-role=grid-y-minor]')]
+                    .filter(node => getComputedStyle(node).display !== 'none').map(node => Number(node.getAttribute('y1')));
                 const hidden = [...svg.querySelectorAll('[data-cfx-role=grid-y-minor]')].filter(node => !node.closest('[data-cfx-browser-grid]')).every(node => getComputedStyle(node).display === 'none');
                 const plot = JSON.parse(controller.root.dataset.cfxPreparedChart).dataProjection.plotBounds;
                 return { x: values('x'), y: values('y'), minor, hidden, plot };
@@ -35,6 +43,12 @@ public sealed partial class StandaloneViewportBrowserTests {
         Assert.Equal(expected.OrderBy(value => value).Select(value => Math.Round(value, 2)),
             scene.GetProperty("minor").EnumerateArray().Select(value => Math.Round(value.GetDouble(), 2)).OrderBy(value => value));
         Assert.True(scene.GetProperty("hidden").GetBoolean(), "Static minor lines must not stay at their unzoomed positions.");
+        await page.Locator(Root).HoverAsync();
+        var download = await page.RunAndWaitForDownloadAsync(() => page.Locator("[data-cfx-export=svg]").ClickAsync());
+        var svg = XDocument.Load(await download.PathAsync() ?? throw new InvalidOperationException("No SVG export."));
+        var exported = svg.Descendants().Where(node => (string?)node.Attribute("data-cfx-role") == "grid-y-minor")
+            .Select(node => Math.Round((double)node.Attribute("y1")!, 2)).OrderBy(value => value);
+        Assert.Equal(expected.OrderBy(value => value).Select(value => Math.Round(value, 2)), exported);
         AssertNoConsoleErrors(session);
     }
 
