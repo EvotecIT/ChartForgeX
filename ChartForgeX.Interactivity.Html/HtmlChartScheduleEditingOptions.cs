@@ -78,7 +78,19 @@ public sealed class HtmlChartScheduleEditingOptions {
             .Append(",\"zone\":").Append(HtmlJsonString.Encode(chart.Options.XAxis.TimeZone?.Id ?? "UTC"))
             .Append(",\"ongoing\":").Append(HtmlJsonString.Encode(chart.Options.Labels.Ongoing))
             .Append(",\"soFar\":").Append(HtmlJsonString.Encode(chart.Options.Labels.SoFar))
-            .Append(",\"now\":").Append(FormatNumber(chart.Options.Gantt.Today)).Append(",\"lanes\":[");
+            .Append(",\"now\":").Append(FormatNumber(chart.Options.Gantt.Today))
+            .Append(",\"fallback\":").Append(HtmlJsonString.Encode(chart.Options.ResolvedTheme.MutedText.ToCss()))
+            .Append(",\"categories\":[");
+        var categories = chart.Options.StateTimeline.Categories;
+        var backdrop = ChartStateMark.Backdrop(chart);
+        for (var index = 0; index < categories.Count; index++) {
+            if (index > 0) json.Append(',');
+            var state = categories[index];
+            var mark = ChartStateMark.For(state, backdrop);
+            json.Append("{\"key\":").Append(HtmlJsonString.Encode(state.Key)).Append(",\"label\":").Append(HtmlJsonString.Encode(state.Label))
+                .Append(",\"fill\":").Append(HtmlJsonString.Encode(ChartColorMath.WithOpacity(mark.Color, mark.FillOpacity).ToCss())).Append('}');
+        }
+        json.Append("],\"lanes\":[");
         for (var i = 0; i < lanes.Length; i++) {
             if (i > 0) json.Append(',');
             var lane = lanes[i];

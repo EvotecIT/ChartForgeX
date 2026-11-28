@@ -39,6 +39,7 @@
     const bounds = new Map(source.rows.map(row => [row.id, row]));
     const laneOrder = source.lanes.map(lane => lane.id);
     const laneLabels = new Map(source.lanes.map(lane => [lane.id, lane.label]));
+    const categories = new Map(source.categories.map(category => [category.key, category]));
     const marks = new Map(Array.from(layer.querySelectorAll('[data-cfx-role="gantt-lane-item"]'),
       node => [node.dataset.cfxLaneId + ':' + node.dataset.cfxPoint, node]));
     const items = source.lanes.flatMap(lane => lane.items.map((item, index) => {
@@ -95,7 +96,6 @@
       }
       return best;
     };
-    const fillFor = category => layer.querySelector('[data-cfx-status="' + CSS.escape(category) + '"] [data-cfx-role="gantt-lane-item-shape"]')?.getAttribute('fill') || 'currentColor';
     const shapeBases = new WeakMap(), addedMarks = new Set(), deletedMarks = new Map(), originalReadouts = new Map();
     const deleteMark = node => {
       if (!node) return;
@@ -121,7 +121,7 @@
         if (captions.length) layers.push(editLayer(owner, captions));
       }
       const y = Number(shape.getAttribute('y')) + Number(shape.getAttribute('height')) / 2;
-      const base = { layers, x: Number(shape.getAttribute('x')), width: shape.getAttribute('width'),
+      const base = { layers, clipped: content !== node, x: Number(shape.getAttribute('x')), width: shape.getAttribute('width'),
         y, laneId, laneOffset: y - (laneCenter(laneId, true) ?? y) };
       shapeBases.set(node, base);
       return base;
@@ -133,8 +133,12 @@
       const center = laneCenter(draft.laneId, !preview);
       const dy = center === null || (!preview && draft.laneId === base.laneId) || (preview && draft.laneId === item.laneId && item.laneId === base.laneId)
         ? 0 : center + base.laneOffset - base.y - (preview ? shiftOf(node) : 0);
-      for (const layer of base.layers) layer.setAttribute('transform', 'translate(' + (x - base.x) + ' ' + dy + ')');
-      shape.setAttribute('width', String(width));
+      const translation = 'translate(' + (x - base.x) + ' ' + dy + ')';
+      for (const layer of base.layers) layer.setAttribute('transform', translation);
+      // Scale authored ink together so outlined, hatched and open-end art tracks the accepted interval.
+      if (base.clipped && Number(base.width) > 0) base.layers[0].setAttribute('transform',
+        translation + ' translate(' + base.x + ' 0) scale(' + width / Number(base.width) + ' 1) translate(' + -base.x + ' 0)');
+      else shape.setAttribute('width', String(width));
     };
     let timeFormat;
     try {
@@ -167,7 +171,7 @@
         originalReadouts.set(node, { fields: readoutFields.map(name => [name, node.getAttribute(name)]), title, text: title?.textContent });
       const stop = endOf(item), start = formatTime(item.start), end = formatTime(stop), elapsed = duration(stop - item.start);
       const range = start + ' – ' + (item.end === null ? source.ongoing : end);
-      const description = [laneLabels.get(item.laneId), node.dataset.cfxStateLabel || item.category, item.label,
+      const description = [laneLabels.get(item.laneId), node.dataset.cfxStateLabel || categories.get(item.category)?.label || item.category, item.label,
         range + ' (' + elapsed + (item.end === null ? ' ' + source.soFar : '') + ')', node.dataset.cfxMetaDetail].filter(Boolean).join(' · ');
       Object.assign(node.dataset, { cfxStart: item.start, cfxEnd: stop, cfxRangeStart: item.start, cfxRangeEnd: stop, cfxRangeLabel: range,
         cfxFormattedStart: start, cfxFormattedEnd: end, cfxMetaStart: start, cfxMetaEnd: end, cfxMetaDuration: elapsed, cfxOpen: item.end === null });
@@ -182,7 +186,7 @@
       const y = Math.max(plot.y, center - height / 2), bottom = Math.min(plot.y + plot.height, center + height / 2);
       shape.setAttribute('x', String(x)); shape.setAttribute('y', String(y));
       shape.setAttribute('width', String(width)); shape.setAttribute('height', String(Math.max(0, bottom - y)));
-      shape.setAttribute('rx', sample?.getAttribute('rx') || '0'); shape.setAttribute('fill', fillFor(item.category)); shape.setAttribute('data-cfx-schedule-shape', '');
+      shape.setAttribute('rx', sample?.getAttribute('rx') || '0'); shape.setAttribute('fill', categories.get(item.category)?.fill || source.fallback); shape.setAttribute('data-cfx-schedule-shape', '');
       node.setAttribute('data-cfx-schedule-item', item.id); node.setAttribute('data-cfx-lane-id', item.laneId);
       node.setAttribute('data-cfx-target-kind', 'point'); node.setAttribute('data-cfx-target-id', 'schedule-edit:' + item.id);
       node.setAttribute('data-cfx-series-key', item.laneId);

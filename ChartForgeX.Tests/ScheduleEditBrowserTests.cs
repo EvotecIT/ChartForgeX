@@ -2,6 +2,7 @@ using System.Text.Json;
 using ChartForgeX.Core;
 using ChartForgeX.Interactivity;
 using ChartForgeX.Interactivity.Html;
+using ChartForgeX.Primitives;
 using Microsoft.Playwright;
 using Xunit;
 using static ChartForgeX.Tests.InteractiveChartBrowser;
@@ -314,6 +315,38 @@ public sealed class ScheduleEditBrowserTests {
         var tooltip = await TooltipTextAsync(page);
         Assert.Contains("01:00", tooltip);
         Assert.Contains("10h", tooltip);
+        AssertNoConsoleErrors(session);
+    }
+
+    [BrowserFact]
+    public async Task ResizeKeepsAnAuthoredOutlineWithItsBarAndAddUsesAnUnusedRegisteredColor() {
+        if (!Enabled) return;
+        var day = new DateTime(2026, 10, 27, 0, 0, 0, DateTimeKind.Utc);
+        var chart = Chart.Create().Size(720, 300).XAxis(axis => axis.Bounds(day.ToOADate(), day.AddHours(8).ToOADate()))
+            .StateCategories(new ChartStateCategory("planned", "Planned", ChartColor.FromHex("#2563eb"), ChartStatePattern.Outlined),
+                new ChartStateCategory("queued", "Queued", ChartColor.FromHex("#a65016")))
+            .AddGanttLane("Maintenance", new[] { new ChartGanttLaneItem(day.AddHours(2), day.AddHours(6), "planned") },
+                id: new ChartSeriesId("maintenance"));
+        var html = chart.ToInteractiveHtmlPage(options => {
+            options.ScheduleEditing.Enabled = true;
+            options.ScheduleEditing.SnapMinutes = 60;
+            options.ScheduleEditing.NewItemCategory = "queued";
+        });
+        await using var session = await OpenAsync(html, 760, 420);
+        var page = session.Page;
+        var item = page.Locator(Item("maintenance", 0));
+        var outline = item.Locator("[data-cfx-role=\"gantt-lane-item-shape-outline\"]");
+        var previous = (await outline.BoundingBoxAsync())!.Width;
+        await item.FocusAsync();
+        await page.Keyboard.PressAsync("Alt+Shift+ArrowLeft");
+        var resized = await outline.BoundingBoxAsync();
+        var fill = await BoxAsync(page, Item("maintenance", 0));
+        Assert.True(resized!.Width < previous);
+        Assert.Equal(fill.X + fill.Width, resized.X + resized.Width, 1);
+        await page.Keyboard.PressAsync("Insert");
+        var added = page.Locator("[data-cfx-schedule-shape]");
+        Assert.Equal("#a65016", (await added.GetAttributeAsync("fill"))?.ToLowerInvariant());
+        Assert.Contains("Queued", await added.Locator("..").GetAttributeAsync("aria-label"));
         AssertNoConsoleErrors(session);
     }
 }
