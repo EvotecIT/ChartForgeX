@@ -138,11 +138,13 @@ internal static partial class VisualCartesianCompiler {
             state.Range.SetXBounds(range.MinX, range.MaxX);
             state.Map = new ChartMapper(plot, state.Range, chart.Options.XAxis, state.Axis);
         }
+        bool HasHorizontalAnnotation(ChartAxisSide side) => chart.Annotations.Any(annotation => annotation.ValueAxis == side
+            && ChartCartesianOrientation.AnnotationKind(annotation, horizontal) is ChartAnnotationKind.HorizontalLine or ChartAnnotationKind.HorizontalBand);
         var hasPrimaryDomain = chart.Series.Any(series => series.ValueAxis == ChartAxisSide.Primary && series.HasSourceData)
-            || chart.Annotations.Any(annotation => annotation.ValueAxis == ChartAxisSide.Primary
-                && ChartCartesianOrientation.AnnotationKind(annotation, horizontal) is ChartAnnotationKind.HorizontalLine or ChartAnnotationKind.HorizontalBand)
+            || HasHorizontalAnnotation(ChartAxisSide.Primary)
             || chart.PlotRegions.Any(region => region.YAxis == ChartAxisSide.Primary && (region.YMinimum.HasValue || region.YMaximum.HasValue));
         var hasSecondaryDomain = chart.Series.Any(series => series.ValueAxis == ChartAxisSide.Secondary && series.HasSourceData)
+            || HasHorizontalAnnotation(ChartAxisSide.Secondary)
             || chart.PlotRegions.Any(region => region.YAxis == ChartAxisSide.Secondary && (region.YMinimum.HasValue || region.YMaximum.HasValue));
         var secondaryOnly = hasSecondaryDomain && !hasPrimaryDomain;
         // A screen coordinate has no single value-domain meaning when both Y axes contain observations.
