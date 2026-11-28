@@ -39,12 +39,13 @@
   const bind = (root, k) => {
     if (editors.has(root)) return;
     const svg = root.querySelector('.cfx-stage svg');
-    let options, projection, source;
+    let options, prepared, source;
     try {
       options = JSON.parse(root.dataset.cfxScheduleEdit || 'null');
       source = JSON.parse(root.dataset.cfxScheduleSource);
-      projection = JSON.parse(root.dataset.cfxPreparedChart).dataProjection;
+      prepared = JSON.parse(root.dataset.cfxPreparedChart);
     } catch (_) { return; }
+    const projection = prepared?.dataProjection;
     if (!svg || !options || !projection?.plotBounds || !projection.x) return;
     const plot = projection.plotBounds, axis = projection.x, span = axis.maximum - axis.minimum;
     if (!(span > 0) || !Number.isFinite(span) || axis.reversed) return;
@@ -55,6 +56,7 @@
     const bounds = new Map(source.rows.map(row => [row.id, row]));
     const laneOrder = source.lanes.map(lane => lane.id);
     const laneLabels = new Map(source.lanes.map(lane => [lane.id, lane.label]));
+    const seriesIndices = new Map(prepared.series.map((series, index) => [series.key, index]));
     const categories = new Map(source.categories.map(category => [category.key, category]));
     const marks = new Map(Array.from(layer.querySelectorAll('[data-cfx-role="gantt-lane-item"]'),
       node => [node.dataset.cfxLaneId + ':' + node.dataset.cfxPoint, node]));
@@ -190,7 +192,12 @@
     const label = item => laneLabels.get(item.laneId) + ' · ' + formatTime(item.start) + ' – ' + (item.end === null ? '…' : formatTime(item.end));
     const refreshReadout = item => {
       const node = item.node, title = node.querySelector('title');
-      if (addedMarks.has(node)) node.dataset.cfxSeriesName = laneLabels.get(item.laneId);
+      if (addedMarks.has(node)) {
+        node.dataset.cfxSeries = seriesIndices.get(item.laneId);
+        node.dataset.cfxSeriesKey = item.laneId;
+        node.dataset.cfxSeriesName = laneLabels.get(item.laneId);
+        k.syncSeriesIsolation(root, node);
+      }
       if (!addedMarks.has(node) && !originalReadouts.has(node))
         originalReadouts.set(node, { fields: readoutFields.map(name => [name, node.getAttribute(name)]), title, text: title?.textContent });
       const stop = endOf(item), start = formatTime(item.start), end = formatTime(stop), elapsed = duration(stop - item.start);
@@ -245,7 +252,6 @@
       node._cfxNativeRegion = Object.freeze(bounds);
       node.setAttribute('data-cfx-schedule-item', item.id); node.setAttribute('data-cfx-lane-id', item.laneId);
       node.setAttribute('data-cfx-target-kind', 'point'); node.setAttribute('data-cfx-target-id', 'schedule-edit:' + item.id);
-      node.setAttribute('data-cfx-series-key', item.laneId);
       node.dataset.cfxMetaState = category?.label || item.category;
       if (axis.scale === 'time') node.dataset.cfxRangeScale = 'time';
       node.setAttribute('tabindex', k.hasFeature(root, 'KeyboardNavigation') ? '-1' : '0');
@@ -281,7 +287,6 @@
       else item.node = create(draft);
       Object.assign(item, draft);
       item.node.setAttribute('data-cfx-lane-id', item.laneId);
-      if (addedMarks.has(item.node)) item.node.setAttribute('data-cfx-series-key', item.laneId);
       refreshReadout(item);
     };
     editor.restore = saved => {

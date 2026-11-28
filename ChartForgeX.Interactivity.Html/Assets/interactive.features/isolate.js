@@ -6,7 +6,7 @@
   const bind = (root, k) => {
     const stage = root.querySelector('.cfx-stage');
     if (!stage || !k.hasFeature(root, 'LegendToggles')) return;
-    let lastTap = null, touchIsolated = 0;
+    let lastTap = null, touchIsolated = -Infinity;
     const isolate = event => {
       if (event.target instanceof Element && event.target.closest('[data-cfx-standalone-hierarchy],[data-cfx-role="legend-item"]')) return false;
       const series = k.seriesAt(root, event);

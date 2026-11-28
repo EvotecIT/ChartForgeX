@@ -1,27 +1,85 @@
-// ChartForgeX data feature: CSV/JSON download and copy, and the chart context menu.
+// ChartForgeX data feature: CSV/JSON download and copy, Excel/PDF through an optional OfficeIMO adapter, and the chart context menu.
 (() => {
   const registry = window[Symbol.for('ChartForgeX.chartFeatures')] ||= {};
   if (registry.data) return;
   const finite = value => value !== undefined && value !== null && String(value).trim() !== '' && Number.isFinite(Number(value));
-  const rows = (root, k) => {
+  const targetNodes = (root, k) => Array.from(root.querySelectorAll('[data-cfx-target-kind][data-cfx-target-id]'))
+    .filter(node => {
+      const kind = k.renderedTargetKind(node);
+      return kind !== 'legend' && (kind !== 'series' || node.dataset.cfxValue !== undefined)
+        && !k.isPassiveTarget(node) && !node.closest('defs,[data-cfx-role="legend-item"],.cfx-schedule-deleted');
+    });
+  const targetRows = (k, nodes) => {
     const seen = new Set();
-    // Viewport visibility controls hit testing. Accepted deletions also remove the observation from the export.
-    return Array.from(root.querySelectorAll('[data-cfx-target-kind][data-cfx-target-id]'))
-      .filter(node => !k.isPassiveTarget(node) && !node.closest('defs,[data-cfx-role="legend-item"],.cfx-schedule-deleted')
-        && k.renderedTargetKind(node) !== 'legend' && (k.renderedTargetKind(node) !== 'series' || node.dataset.cfxValue !== undefined))
-      .flatMap(node => {
-        const target = k.targetIdentity(node), key = JSON.stringify([target.targetKind, target.targetId, target.seriesKey]);
-        if (seen.has(key)) return [];
-        seen.add(key);
-        const data = node.dataset, measure = name => data['cfx' + name[0].toUpperCase() + name.slice(1)];
-        return [{ ...target, seriesIndex: target.series, series: k.seriesLabel(node), category: target.category ?? target.label, x: target.x,
-          nodeId: data.cfxNode, parentId: data.cfxParent, sourceId: data.cfxSource, destinationId: data.cfxTarget,
-          hierarchyPath: k.tooltipHierarchy(node)?.path,
-          ...(data.cfxScheduleLaneLabel !== undefined ? { laneId: data.cfxLaneId, lane: data.cfxScheduleLaneLabel } : {}),
-          value: target.numericValue ?? target.value, ...(target.sourcePoint !== undefined ? { sourcePoint: Number(target.sourcePoint) } : {}),
-          ...Object.fromEntries(['open', 'high', 'low', 'close', 'size', 'colorValue'].filter(name => finite(measure(name)))
-            .map(name => [name, Number(measure(name))])) }];
-      });
+    // Viewport visibility controls hit testing, not the saved report's data.
+    return nodes.flatMap(node => {
+      const target = k.targetIdentity(node), key = JSON.stringify([target.targetKind, target.targetId, target.seriesKey]);
+      if (seen.has(key)) return [];
+      seen.add(key);
+      const data = node.dataset, measure = name => data['cfx' + name[0].toUpperCase() + name.slice(1)];
+      return [{ node, row: { ...target, seriesIndex: target.series, series: k.seriesLabel(node), category: target.category ?? target.label, x: target.x,
+        nodeId: data.cfxNode, parentId: data.cfxParent, sourceId: data.cfxSource, destinationId: data.cfxTarget,
+        hierarchyPath: k.tooltipHierarchy(node)?.path,
+        ...(data.cfxScheduleLaneLabel !== undefined ? { laneId: data.cfxLaneId, lane: data.cfxScheduleLaneLabel } : {}),
+        value: target.numericValue ?? target.value, ...(target.sourcePoint !== undefined ? { sourcePoint: Number(target.sourcePoint) } : {}),
+        ...Object.fromEntries(['open', 'high', 'low', 'close', 'size', 'colorValue'].filter(name => finite(measure(name)))
+          .map(name => [name, Number(measure(name))])) } }];
+    });
+  };
+  const rows = (root, k) => targetRows(k, targetNodes(root, k)).map(entry => entry.row);
+  // Excel and PDF come from OfficeIMO's ChartForgeX adapter when the page loads it; nothing here writes either format.
+  const officeWriter = () => {
+    const office = globalThis.OfficeIMO;
+    return office && typeof office.exportChartForgeX === 'function' ? office.exportChartForgeX : null;
+  };
+  // A workbook row represents one numeric value per observation.
+  const scalarKinds = new Set('line stepline area steparea stackedarea scatter bar horizontalbar lollipop slope trendline pie donut funnel pyramid'.split(' '));
+  const officeNodes = (root, k) => {
+    const nodes = targetNodes(root, k).filter(node => k.renderedTargetKind(node) !== 'annotation');
+    return nodes.some(({ dataset: data }) => finite(data.cfxValue ?? data.cfxY))
+      && nodes.every(({ dataset: data }) => scalarKinds.has((data.cfxKind || '').toLowerCase()) && !finite(data.cfxColorValue)) ? nodes : null;
+  };
+  const chartCapture = (root, k, nodes, markup) => {
+    const entries = nodes ? targetRows(k, nodes).filter(({ row }) => Number.isFinite(row.value)) : [];
+    const kind = entries.length && entries.every(({ row }) => typeof row.x === 'string') ? 'date'
+      : !k.hasCategoryBindings(root) && entries.length && entries.every(({ row }) => Number.isFinite(row.x)) ? 'number' : 'category';
+    const series = new Map();
+    for (const { node, row } of entries) {
+      const id = row.seriesKey || row.seriesIndex || row.series || '', data = node.dataset;
+      if (!series.has(id)) series.set(id, { id, name: row.series || id || 'Value', points: [] });
+      const shownX = data.cfxXLabel ?? data.cfxFormattedX;
+      const caption = data.cfxFormattedValue ?? data.cfxFullLabel;
+      const category = row.categoryPath?.join(' / ') ?? row.category;
+      const point = { x: kind === 'category' ? category : row.x, y: row.value };
+      if (kind !== 'category' && shownX !== undefined) point.xCaption = shownX;
+      if (caption !== undefined) point.caption = caption;
+      series.get(id).points.push(point);
+    }
+    const svg = root.querySelector('.cfx-stage svg'), title = root.getAttribute('aria-label') || svg?.querySelector(':scope > title')?.textContent;
+    const description = svg?.querySelector(':scope > desc')?.textContent?.trim();
+    return { version: 1, title, description, x: { kind }, y: { title: root.dataset.cfxLabelValue },
+      series: [...series.values()], svg: markup || undefined };
+  };
+  const exportOffice = async (root, k, format) => {
+    const write = officeWriter();
+    if (!write) return false;
+    let active = true;
+    const release = k.ownChartWork(root, () => { active = false; });
+    try {
+      if (!active || !root.isConnected) return false;
+      const nodes = format === 'xlsx' && officeNodes(root, k);
+      const markup = format === 'pdf' && k.serializeSvg(root);
+      if (!nodes && !markup) return false;
+      const capture = chartCapture(root, k, nodes, markup);
+      if (format === 'xlsx' && !capture.series.length) return false;
+      const blob = await write(capture, format);
+      if (!active || !root.isConnected) return false;
+      k.downloadBlob(root, blob, format, format); return true;
+    } catch (error) {
+      if (active && root.isConnected)
+        k.emitHostEvent(root, 'cfxexporterror', { format, action: 'download', message: String(error?.message || error) });
+      return false;
+    } finally { release(); }
   };
   const text = (root, k, format) => {
     const data = rows(root, k);
@@ -54,6 +112,7 @@
   };
   const exportData = (root, k, format, copied) => {
     if (!k.hasFeature(root, 'Export')) return Promise.resolve(false);
+    if (format === 'xlsx' || format === 'pdf') return copied ? Promise.resolve(false) : exportOffice(root, k, format);
     if (copied) return copy(root, k, format);
     k.downloadBlob(root, new Blob([text(root, k, format)], { type: format === 'json' ? 'application/json;charset=utf-8' : 'text/csv;charset=utf-8' }), format, format);
     return Promise.resolve(true);
@@ -85,10 +144,14 @@
     if (!view || !stage) return false;
     const label = (key, fallback) => k.uiText(root, key, fallback);
     const actions = Array.from(root.querySelectorAll('[data-cfx-reset],.cfx-toolbar [data-cfx-export]'));
-    const extras = [...(k.hasFeature(root, 'Export') ? ['csv', 'json'].flatMap(format => [
+    const canExport = k.hasFeature(root, 'Export');
+    const extras = [...(canExport ? ['csv', 'json'].flatMap(format => [
       { id: format, label: label('Download' + format.toUpperCase(), 'Download ' + format.toUpperCase()), action: () => exportData(root, k, format, false) },
       { id: 'copy-' + format, label: label('Copy' + format.toUpperCase(), 'Copy ' + format.toUpperCase()), action: () => exportData(root, k, format, true) }
-    ]) : []), ...hostItems(root, k),
+    ]) : []), ...(canExport && officeWriter() ? [
+      ...(officeNodes(root, k) ? [{ id: 'xlsx', label: label('DownloadXlsx', 'Download Excel (.xlsx)'), action: () => exportData(root, k, 'xlsx') }] : []),
+      ...(stage.querySelector('svg') ? [{ id: 'pdf', label: label('DownloadPdf', 'Download PDF'), action: () => exportData(root, k, 'pdf') }] : [])
+    ] : []), ...hostItems(root, k),
     ...(k.annotationsDisconnected(root) ? [{ id: 'annotations', label: label('AnnotationDisconnected', 'Annotations need a connected host'), disabled: true }] : [])];
     if (!actions.some(action => !action.disabled && !action.hidden) && !extras.some(item => !item.disabled)) return false;
     closeMenu(root);

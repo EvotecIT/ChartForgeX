@@ -567,6 +567,37 @@ public sealed class ScheduleEditBrowserTests {
     }
 
     [BrowserFact]
+    public async Task AddedBarsFollowSeriesIsolationWhenCreatedAndRegrouped() {
+        if (!Enabled) return;
+        await using var session = await OpenAsync(
+            ScheduleEditStateTests.Plan().ToInteractiveHtmlPage(options => options.ScheduleEditing.Enabled = true), 760, 420);
+        var page = session.Page;
+        var root = page.Locator(".cfx-interactive-chart");
+        var backup = page.Locator(Item("dc2", 0));
+        await backup.FocusAsync();
+        await page.Keyboard.PressAsync("Insert");
+        var added = page.Locator("[data-cfx-schedule-item='new-1']");
+        var authored = await BoxAsync(page, Item("dc1", 0));
+        await page.Mouse.DblClickAsync(authored.X + authored.Width / 4, authored.Y + authored.Height / 2);
+        Assert.NotNull(await root.GetAttributeAsync("data-cfx-isolated-series"));
+        Assert.True(await added.EvaluateAsync<bool>("node => node.classList.contains('cfx-series-isolated-out')"));
+        await page.Mouse.DblClickAsync(authored.X + authored.Width / 4, authored.Y + authored.Height / 2);
+        Assert.Null(await root.GetAttributeAsync("data-cfx-isolated-series"));
+
+        await added.Locator("[data-cfx-schedule-shape]").DblClickAsync();
+        Assert.Equal("1:series:dc2", await root.GetAttributeAsync("data-cfx-isolated-series"));
+        await backup.FocusAsync();
+        await page.Keyboard.PressAsync("Insert");
+        var second = page.Locator("[data-cfx-schedule-item='new-2']");
+        Assert.True(await second.EvaluateAsync<bool>("node => node.classList.contains('cfx-series-isolated-in')"));
+        await page.Keyboard.PressAsync("Alt+ArrowDown");
+        Assert.Equal("dc3", await second.GetAttributeAsync("data-cfx-lane-id"));
+        Assert.Equal("2", await second.GetAttributeAsync("data-cfx-series"));
+        Assert.True(await second.EvaluateAsync<bool>("node => node.classList.contains('cfx-series-isolated-out')"));
+        AssertNoConsoleErrors(session);
+    }
+
+    [BrowserFact]
     public async Task RegroupingFromAPackedLaneCentersTheBarOnItsDestination() {
         if (!Enabled) return;
         var day = new DateTime(2026, 10, 27, 0, 0, 0, DateTimeKind.Utc);

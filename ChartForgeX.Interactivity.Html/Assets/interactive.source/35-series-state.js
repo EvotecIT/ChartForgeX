@@ -73,6 +73,14 @@
     syncLegendOverflow(root);
     syncResetControl(root);
   };
+  const paintSeriesIsolation = (node, inside, outside) => {
+    node.classList.toggle('cfx-series-isolated-in', inside);
+    node.classList.toggle('cfx-series-isolated-out', outside);
+  };
+  const syncSeriesIsolation = (root, node) => {
+    const target = root._cfxSeriesIsolationTarget, inside = matchesLocalSeriesTarget(node, target);
+    paintSeriesIsolation(node, inside, !!target && !inside);
+  };
   const setSeriesIsolation = (root, target, isolated) => {
     if (isolated && nativeLegendConnected(root)) return;
     clearLegendReadout(root);
@@ -106,19 +114,20 @@
         }
         return;
       }
-      node.classList.toggle('cfx-series-isolated-in', isolated && sameSeries);
-
       const context = item && (node.contains(item) || item.contains(node));
       const pointContainer = target && target.point !== undefined && data.cfxSeries === String(target.series)
         && role === 'series' && data.cfxPoint === undefined;
-      node.classList.toggle('cfx-series-isolated-out', isolated && !sameSeries && !context && !pointContainer);
-      pointLabelSurfaces(root, node).forEach(label => {
-        label.classList.toggle('cfx-series-isolated-in', isolated && sameSeries);
-        label.classList.toggle('cfx-series-isolated-out', isolated && !sameSeries && !context && !pointContainer);
-      });
+      const inside = isolated && sameSeries, outside = isolated && !sameSeries && !context && !pointContainer;
+      paintSeriesIsolation(node, inside, outside);
+      pointLabelSurfaces(root, node).forEach(label => paintSeriesIsolation(label, inside, outside));
     });
-    if (isolated) root.dataset.cfxIsolatedSeries = seriesTargetToken(target);
-    else root.removeAttribute('data-cfx-isolated-series');
+    if (isolated) {
+      root._cfxSeriesIsolationTarget = target;
+      root.dataset.cfxIsolatedSeries = seriesTargetToken(target);
+    } else {
+      delete root._cfxSeriesIsolationTarget;
+      root.removeAttribute('data-cfx-isolated-series');
+    }
     syncLegendButtons(root);
     refreshKeyboardNavigation(root);
     rescaleStandaloneSeries(root);

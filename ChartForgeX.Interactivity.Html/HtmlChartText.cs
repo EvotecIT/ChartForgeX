@@ -671,4 +671,8 @@ public enum HtmlChartText {
     DrilldownLoading,
     /// <summary>Announces a child chart the host could not supply. Template: {label}.</summary>
     DrilldownFailed,
+    /// <summary>Downloads the chart's observations as an Excel workbook.</summary>
+    DownloadXlsx,
+    /// <summary>Downloads the chart drawing as a PDF.</summary>
+    DownloadPdf,
 }
