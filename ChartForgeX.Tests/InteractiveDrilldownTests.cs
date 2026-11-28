@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using ChartForgeX.Core;
+using ChartForgeX.Html;
 using ChartForgeX.Interactivity;
 using ChartForgeX.Interactivity.Html;
 using ChartForgeX.Primitives;
@@ -87,6 +88,42 @@ public sealed class InteractiveDrilldownTests {
         Assert.Contains(HtmlInteractiveAssets.ScriptFor(HtmlChartRuntime.Standalone, ChartInteractionFeatures.Tooltips, drilldown: true), html);
         Assert.NotEqual(HtmlInteractiveAssets.ScriptFor(HtmlChartRuntime.Standalone, ChartInteractionFeatures.Tooltips),
             HtmlInteractiveAssets.ScriptFor(HtmlChartRuntime.Standalone, ChartInteractionFeatures.Tooltips, drilldown: true));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ExternalAssetSetCoversTheRuntimeAndFeaturesRequestedByChildCharts(bool adaptiveChild) {
+        const ChartInteractionFeatures features = ChartInteractionFeatures.Tooltips | ChartInteractionFeatures.KeyboardNavigation;
+        var page = Quarters().ToInteractiveHtmlPage(options => {
+            options.Runtime = HtmlChartRuntime.Standalone;
+            options.Interaction.Features = features;
+            options.ExternalAssets = new HtmlAssetReferences("assets");
+            options.Drilldown.Add("Q1", Regions("Q1"), configure: child => {
+                if (adaptiveChild) child.ResponsiveLayout = HtmlChartResponsiveLayout.Adaptive;
+                child.Drilldown.Add("North", Regions("North"), configure: grandchild => grandchild.Interaction.Enable(ChartInteractionFeatures.Export));
+            });
+        });
+        var files = HtmlInteractiveAssetFiles.Charts(HtmlChartRuntime.Standalone, features, adaptive: false, drilldown: true);
+        var runtime = adaptiveChild ? HtmlInteractiveAssetFiles.ChartScript : files[1];
+        Assert.Contains("src=\"assets/" + runtime.FileName + "\"", page);
+        foreach (var feature in new[] { "drilldown", "data" }) {
+            var file = Assert.Single(files, asset => asset.FileName.StartsWith("cfx-feature-" + feature + ".", StringComparison.Ordinal));
+            Assert.Contains("assets/" + file.FileName, page);
+        }
+    }
+
+    [Fact]
+    public void HorizontalDrilldownMatchesTheExactRenderedCategoryLabel() {
+        var chart = Chart.Create().XLabels("Value axis").AddHorizontalBar("Sales", new[] { new ChartPoint(1, 12) });
+        chart.Options.YAxis.Labels.Add(new ChartAxisLabel(1, " North "));
+        var page = chart.ToInteractiveHtmlPage(options => {
+            options.Interaction.ChartId = "horizontal";
+            options.Drilldown.AddOnDemand(" North ");
+        });
+        var target = DrillPayload(page, "horizontal").GetProperty("targets")[0];
+        Assert.Equal(1d, target.GetProperty("x").GetDouble());
+        Assert.Equal(" North ", target.GetProperty("category").GetString());
     }
 
     [Fact]

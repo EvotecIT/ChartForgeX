@@ -65,11 +65,12 @@
     for (const key of Object.keys(root)) if (key.startsWith('_cfx')) delete root[key];
     root.removeAttribute('data-cfx-runtime-bound');
   };
-  const releaseChartLifetime = (root, replacing = false) => {
+  const releaseChartLifetime = (root, replacing = false, adaptive = false) => {
     const lifetime = chartLifetimes.get(root);
     if (!lifetime || lifetime.disposed) return;
     cancelNativePreparation(lifetime);
     lifetime.disposed = true;
+    if (!adaptive) { lifetime.releaseDrillTrail?.(); delete lifetime.releaseDrillTrail; }
     for (const cleanup of Array.from(lifetime.cleanups)) cleanup();
     clearChartBrowserState(root);
     if (!replacing) { delete lifetime.contextMenuItems; delete root.cfxTooltipRenderer; }

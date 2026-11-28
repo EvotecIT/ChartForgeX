@@ -17,16 +17,24 @@
   const activateDrillTarget = (root, node) => {
     const target = drillTargetFor(root, node);
     if (!target) return false;
-    const lifetime = chartLifetimes.get(root), open = feature => feature?.open(root, chartFeatureKernel, node, target);
+    const lifetime = chartLifetimes.get(root), revision = lifetime?.sceneRevision;
     const ready = chartFeature('drilldown');
-    if (ready) open(ready);
-    else loadChartFeature('drilldown').then(feature => { if (chartLifetimes.get(root) === lifetime && !lifetime.disposed) open(feature); });
+    if (ready) ready.open(root, chartFeatureKernel, node, target);
+    else loadChartFeature('drilldown').then(feature => {
+      if (!root.isConnected || chartLifetimes.get(root) !== lifetime || lifetime?.sceneRevision !== revision || lifetime?.disposed) return;
+      if (feature) { feature.open(root, chartFeatureKernel, node, target); return; }
+      const config = drillConfig(root), live = root.querySelector('[data-cfx-live]');
+      if (live) live.textContent = (config.text?.DrilldownFailed || '{label} could not be loaded.').replace(/\{label\}/g, () => target.label);
+      emitHostEvent(root, 'cfxdrillerror', { targetId: target.id, category: target.category, label: target.label,
+        level: 0, path: [{ id: null, label: config.label }], reason: 'Drill-down feature could not be loaded.' });
+    });
     return true;
   };
   // The standalone reader replaces this with its own mount; the full runtime mounts a child with the host API.
   const mountDrillChild = section => mountChart(section);
   const drillFeatureKernel = {
     drillConfig, drillTargetFor,
+    ownDrillTrail: (root, release) => { chartLifetimes.get(root).releaseDrillTrail = release; },
     mountChart: section => mountDrillChild(section),
     releaseChart: root => chartLifetimes.get(root)?.controller.dispose(),
     readSection: value => readChartSection(value, true),
@@ -47,9 +55,9 @@
     },
     focusTarget: (root, target) => {
       const node = target && interactiveTargets(root).find(candidate => matchesTargetIdentity(candidate, target));
-      if (!node) return false;
+      if (!node || !keyboardTargetAvailable(node)) return false;
       refreshKeyboardNavigation(root, node);
-      targetFocusNode(node).focus({ preventScroll: true });
-      return true;
+      focusKeyboardTarget(root, node);
+      return root.getRootNode().activeElement === targetFocusNode(node);
     }
   };

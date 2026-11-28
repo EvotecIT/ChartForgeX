@@ -1418,8 +1418,8 @@ Native time windows retain source instants when the axis uses `ChartTimeSpacing.
 ## Category drill-down
 
 A bar, column, line or area category can open a child chart. Configure the
-targets on `HtmlChartInteractionOptions.Drilldown`, naming each category by its
-`XLabels` text:
+targets on `HtmlChartInteractionOptions.Drilldown` using the exact text on the
+category axis. Vertical charts take their labels from `XLabels`.
 
 ```csharp
 var html = sales.ToInteractiveHtmlPage(options => {
@@ -1451,6 +1451,8 @@ An embedded child starts from the parent's runtime, responsive layout,
 toolbar, text presentation, features, selection mode and translations, and gets
 the chart id `<parent id>-<target id>`; `configure` can change any of them.
 The target id is the category in lower-case slug form (`Q1` becomes `q1`).
+A self-contained page uses the full runtime when an embedded child requires
+it, including when the child has adaptive drawings.
 
 The chart section dispatches these events from the top-level chart:
 
@@ -1458,7 +1460,7 @@ The chart section dispatches these events from the top-level chart:
 | --- | --- |
 | `cfxdrillrequest` | `targetId`, `category`, `label`, `level`, `path`, `respond(section)` and `reject(reason)` for an on-demand target. |
 | `cfxdrill` | `action` (`open` or `return`), `targetId`, `category`, `level` and `path` after the visible level changes. |
-| `cfxdrillerror` | `targetId`, `category`, `label` and `reason` after the host rejects a request. |
+| `cfxdrillerror` | `targetId`, `category`, `label` and `reason` when a child fails to load or the host rejects a request. |
 
 A host answers an on-demand request with a section prepared by
 `PrepareSection`, as markup or as an element, and gives it its own `IdScope`
@@ -1480,9 +1482,11 @@ Static SVG and PNG output never includes drill-down: it is the parent chart.
 Printing an interactive page prints the parent chart without breadcrumbs, even
 while a child is open. Drill-down needs the full or standalone runtime; a page
 whose only features are tooltips, keyboard navigation and the crosshair uses the
-standalone reader instead of the smaller core reader. Hosts that register shared
-assets themselves add the `drilldown` feature bundle from
-`HtmlInteractiveAssetFiles.ChartFeatureScripts`.
+standalone reader. When writing shared files for a page rendered with
+`ExternalAssets`, pass `drilldown: true` to
+`HtmlInteractiveAssetFiles.Charts(runtime, features, adaptive, drilldown)`.
+Hosts that register individual assets include the `drilldown` feature bundle
+from `HtmlInteractiveAssetFiles.ChartFeatureScripts`.
 
 ## Native hierarchy views
 

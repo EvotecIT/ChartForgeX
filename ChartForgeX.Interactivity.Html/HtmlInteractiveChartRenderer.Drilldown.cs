@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text;
 using ChartForgeX.Core;
 using ChartForgeX.Html;
+using ChartForgeX.Rendering;
 
 namespace ChartForgeX.Interactivity.Html;
 
@@ -17,6 +18,7 @@ public sealed partial class HtmlInteractiveChartRenderer {
         internal string Attribute { get; set; } = string.Empty;
         internal string Templates { get; set; } = string.Empty;
         internal List<string> AutoThemeStyleSheets { get; } = new();
+        internal (HtmlChartFeatureBundles Bundles, bool FullRuntime, bool BrowserFonts) Assets;
     }
 
     // Embedded children are prepared once, beside the wide drawing; an adaptive narrow drawing names the same targets.
@@ -25,16 +27,15 @@ public sealed partial class HtmlInteractiveChartRenderer {
         if (!drilldown.Enabled) return null;
         if (chart.Series.Count == 0 || chart.Series.Any(series => Array.IndexOf(DrilldownKinds, series.Kind) < 0))
             throw new NotSupportedException("Drill-down targets need a bar, column, line or area chart.");
-        var labels = chart.Options.XAxis.Labels;
+        var labels = ChartCartesianOrientation.CategoryLabels(chart);
         var json = new StringBuilder("{\"label\":").Append(HtmlJsonString.Encode(drilldown.RootLabel ?? ChartTitle(chart, titleFallback)))
             .Append(",\"text\":").Append(options.Localization.ToDrilldownJson()).Append(",\"targets\":[");
         var markup = new DrilldownMarkup();
         var templates = new HtmlMarkupWriter();
         for (var index = 0; index < drilldown.Targets.Count; index++) {
             var target = drilldown.Targets[index];
-            var at = labels.FindIndex(item => string.Equals(item.Text, target.Category, StringComparison.Ordinal));
-            if (at < 0) throw new ArgumentException("Drill-down category '" + target.Category + "' is not one of the chart's category labels.", nameof(options));
-            var label = labels[at];
+            var label = labels.FirstOrDefault(item => string.Equals(item.Text, target.Category, StringComparison.Ordinal));
+            if (label.Text == null) throw new ArgumentException("Drill-down category '" + target.Category + "' is not one of the chart's category labels.", nameof(options));
             if (index > 0) json.Append(',');
             json.Append("{\"id\":").Append(HtmlJsonString.Encode(target.Id))
                 .Append(",\"category\":").Append(HtmlJsonString.Encode(target.Category))
@@ -44,6 +45,10 @@ public sealed partial class HtmlInteractiveChartRenderer {
             if (narrow || target.Child == null) continue;
             var childOptions = DrilldownChildOptions(options, target, identityScope, chartId);
             var child = PrepareChartSection(target.Child, childOptions, target.Label, "host", null);
+            markup.Assets.Bundles |= HtmlInteractiveAssets.FeatureBundlesFor(childOptions, target.Child, embedded: true) | child.DrilldownAssets.Bundles;
+            markup.Assets.FullRuntime |= childOptions.Runtime == HtmlChartRuntime.Full
+                || childOptions.ResponsiveLayout == HtmlChartResponsiveLayout.Adaptive || child.DrilldownAssets.FullRuntime;
+            markup.Assets.BrowserFonts |= childOptions.TextPresentation != HtmlChartTextPresentation.NativeContours || child.DrilldownAssets.BrowserFonts;
             if (child.AutoThemeStyleSheet != null) markup.AutoThemeStyleSheets.Add(child.AutoThemeStyleSheet);
             templates.StartElement("template").Attribute("data-cfx-drill-child", target.Id).EndStartElement()
                 .RawTrusted(child.Html).EndElement().Line();

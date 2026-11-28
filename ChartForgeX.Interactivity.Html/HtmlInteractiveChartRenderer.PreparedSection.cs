@@ -132,7 +132,8 @@ public sealed partial class HtmlInteractiveChartRenderer {
         var fontPayloads = !source.Narrow ? HtmlCapturedFontAssets.Write(writer, emission.Fonts, narrowSection?.WideEmission?.Fonts) : null;
         writer.EndElement();
         return new HtmlChartSection(writer.Build(), prepared, narrowSection?.PreparedVisual, svgOptions, emission, narrowSection?.WideEmission, fontPayloads) {
-            AutoThemeStyleSheet = CombineAutoThemeStyleSheets(source.AutoTheme?.StyleSheet, source.Drilldown)
+            AutoThemeStyleSheet = CombineAutoThemeStyleSheets(source.AutoTheme?.StyleSheet, source.Drilldown),
+            DrilldownAssets = source.Drilldown?.Assets ?? default
         };
     }
 

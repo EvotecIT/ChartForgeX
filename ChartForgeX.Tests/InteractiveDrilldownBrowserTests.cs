@@ -1,5 +1,6 @@
 using System.Text.Json;
 using ChartForgeX.Core;
+using ChartForgeX.Html;
 using ChartForgeX.Interactivity;
 using ChartForgeX.Interactivity.Html;
 using Microsoft.Playwright;
@@ -13,6 +14,7 @@ namespace ChartForgeX.Tests;
 public sealed class InteractiveDrilldownBrowserTests {
     private const string Parent = "section.cfx-interactive-chart:not([data-cfx-drill-level])";
     private const string Child = "section.cfx-interactive-chart[data-cfx-drill-level=\"1\"]";
+    private const string Breadcrumbs = " nav[data-cfx-drill-breadcrumbs] button";
     private static string PointIn(string section, int x) => section + " .cfx-stage g[data-cfx-role=\"point\"][data-cfx-x=\"" + x + "\"]";
 
     // The parent's reading state: selected categories, the standalone data window and the drawn zoom.
@@ -46,11 +48,12 @@ public sealed class InteractiveDrilldownBrowserTests {
 
         // A category without a target keeps selection; the zoomed window is part of the view to restore.
         await page.Locator(PointIn(Parent, 3)).ClickAsync();
+        var beforeZoom = await ViewAsync(page);
         await page.Locator(Parent + " [data-cfx-zoom=in]").ClickAsync();
         await SettlePresentationAsync(page);
         var before = await ViewAsync(page);
         Assert.Contains("\"selected\":[\"3\"]", before);
-        Assert.DoesNotContain("\"zoom\":\"1\",\"windows\":null", before);
+        Assert.NotEqual(beforeZoom, before);
 
         // Pointer drill: the child replaces the parent in place, with breadcrumbs and an announcement.
         await page.Locator(PointIn(Parent, 1)).ClickAsync();
@@ -148,7 +151,6 @@ public sealed class InteractiveDrilldownBrowserTests {
 
         // An embedded child asks the host for its own on-demand level; the breadcrumbs cover all three.
         await page.Locator(PointIn(Parent, 1)).ClickAsync();
-        await page.Locator(Child).WaitForAsync();
         await page.Locator(PointIn(Child, 1)).ClickAsync();
         const string grandchild = "section.cfx-interactive-chart[data-cfx-drill-level=\"2\"]";
         await page.Locator(grandchild).WaitForAsync();
@@ -165,5 +167,130 @@ public sealed class InteractiveDrilldownBrowserTests {
         Assert.Equal(new[] { "sales:q4:0", "sales:q3:0", "sales:north:1" }, requests.EnumerateArray()
             .Select(item => item.GetProperty("chartId").GetString() + ":" + item.GetProperty("targetId").GetString() + ":" + item.GetProperty("level").GetInt32()));
         AssertNoConsoleErrors(session);
+    }
+
+    [BrowserFact]
+    public async Task AdaptiveDrilledChildKeepsBreadcrumbsFocusAndPrintBehaviorAcrossDrawingReplacement() {
+        if (!Enabled) return;
+        static void ConfigureChild(HtmlChartInteractionOptions options) {
+            options.ResponsiveLayout = HtmlChartResponsiveLayout.Adaptive;
+            options.Adaptive.Breakpoint = 560;
+            options.Adaptive.NarrowWidth = 360;
+        }
+        var html = Quarters().ToInteractiveHtmlPage(options => {
+            options.Runtime = HtmlChartRuntime.Standalone;
+            options.Drilldown.Add("Q1", Regions("Q1"), configure: ConfigureChild);
+        });
+        await using var session = await OpenAsync(html, 820, 700);
+        var page = session.Page;
+        await page.Locator(PointIn(Parent, 1)).ClickAsync();
+        var current = page.Locator(Child + Breadcrumbs + "[aria-current=page]");
+        Assert.True(await current.EvaluateAsync<bool>("node=>document.activeElement===node"));
+
+        var back = page.Locator(Child + Breadcrumbs).First;
+        await back.FocusAsync();
+        await page.SetViewportSizeAsync(430, 700);
+        await page.Locator(Child + "[data-cfx-adaptive-drawing=narrow]").WaitForAsync();
+        Assert.True(await back.EvaluateAsync<bool>("node=>document.activeElement===node"));
+
+        var replacement = new HtmlInteractiveChartRenderer().PrepareSection(Regions("Updated"), configure: options => {
+            ConfigureChild(options);
+            options.Interaction.ChartId = "updated";
+        });
+        await page.Locator(Child).EvaluateAsync("(root, html)=>ChartForgeXCharts.get(root).update(html)", replacement.Html);
+        Assert.Equal("updated", await page.Locator(Child).GetAttributeAsync("data-cfx-chart-id"));
+        Assert.True(await back.EvaluateAsync<bool>("node=>document.activeElement===node"));
+        await page.EmulateMediaAsync(new() { Media = Media.Print });
+        Assert.True(await page.Locator(Parent).IsVisibleAsync());
+        Assert.True(await page.Locator(Child).IsHiddenAsync());
+        await page.EmulateMediaAsync(new() { Media = Media.Screen });
+        await back.ClickAsync();
+        Assert.True(await page.Locator(Parent).IsVisibleAsync());
+        AssertNoConsoleErrors(session);
+    }
+
+    [BrowserFact]
+    public async Task LateFeatureRegistrationDescribesTargetsAndDrilledChartsUseTheHostsNamedSlot() {
+        if (!Enabled) return;
+        var renderer = new HtmlInteractiveChartRenderer();
+        var section = renderer.PrepareSection(Quarters(), configure: options => options.Drilldown.Add("Q1", Regions("Q1")));
+        var html = "<style>" + HtmlInteractiveChartRenderer.StyleSheet + "</style><div id=\"chart-host\"></div><script>"
+            + HtmlInteractiveChartRenderer.Script + "</script>";
+        await using var session = await OpenAsync(html, 820, 700);
+        var page = session.Page;
+        await page.EvaluateAsync("""
+            html => {
+                const host = document.querySelector('#chart-host');
+                host.attachShadow({mode: 'open'}).innerHTML = '<slot name="chart"></slot>';
+                host.insertAdjacentHTML('beforeend', html);
+                host.firstElementChild.slot = 'chart';
+                ChartForgeXCharts.mount(host.firstElementChild);
+            }
+            """, section.Html);
+        await page.AddScriptTagAsync(new() { Content = HtmlInteractiveChartRenderer.FeatureScript });
+        var point = page.Locator(PointIn(Parent, 1));
+        Assert.Equal("Opens Q1 by region", await point.GetAttributeAsync("aria-description"));
+        await point.ClickAsync();
+        await page.Locator(Child).WaitForAsync();
+        Assert.Equal("chart", await page.Locator(Child).EvaluateAsync<string>("node=>node.assignedSlot?.name"));
+        Assert.Equal("chart", await page.Locator("[data-cfx-drill-status]").EvaluateAsync<string>("node=>node.assignedSlot?.name"));
+        await page.Locator(Child + Breadcrumbs).First.ClickAsync();
+        Assert.True(await point.IsVisibleAsync());
+        AssertNoConsoleErrors(session);
+    }
+
+    [BrowserTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ExternalDrilldownHandlesSceneReplacementAndRetryableLoadFailure(bool replaceScene) {
+        if (!Enabled) return;
+        var html = Quarters().ToInteractiveHtmlPage(options => {
+            options.ExternalAssets = new HtmlAssetReferences("https://chartforgex.test/assets");
+            options.Drilldown.Add("Q1", Regions("Q1"));
+        });
+        var files = HtmlInteractiveAssetFiles.Charts().ToDictionary(file => file.FileName);
+        var allowFeature = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var featureRequests = 0;
+        await using var session = await OpenAsync("<body></body>");
+        var page = session.Page;
+        await page.RouteAsync("https://chartforgex.test/assets/**", async route => {
+            var filename = new Uri(route.Request.Url).Segments.Last();
+            if (filename.StartsWith("cfx-feature-drilldown.", StringComparison.Ordinal)
+                && Interlocked.Increment(ref featureRequests) == 1 && !await allowFeature.Task) {
+                await route.AbortAsync();
+                return;
+            }
+            await route.FulfillAsync(new() {
+                Body = files[filename].Content,
+                ContentType = filename.EndsWith(".css", StringComparison.Ordinal) ? "text/css" : "application/javascript",
+                Headers = new Dictionary<string, string> { ["Access-Control-Allow-Origin"] = "*" }
+            });
+        });
+        try {
+            await page.SetContentAsync(html, new() { WaitUntil = WaitUntilState.DOMContentLoaded });
+            var parent = page.Locator(Parent);
+            var point = page.Locator(PointIn(Parent, 1));
+            await page.EvaluateAsync("()=>document.addEventListener('cfxdrillerror',e=>window.drillLoadError=e.detail.targetId)");
+            await point.ClickAsync();
+            if (!replaceScene) {
+                allowFeature.SetResult(false);
+                await page.WaitForFunctionAsync("()=>window.drillLoadError === 'q1'");
+                Assert.Equal("Q1 by region could not be loaded.", await parent.Locator("[data-cfx-live]").TextContentAsync());
+                Assert.True(await parent.IsVisibleAsync());
+                await point.ClickAsync();
+                await page.Locator(Child).WaitForAsync();
+                return;
+            }
+            var replacement = new HtmlInteractiveChartRenderer().PrepareSection(Quarters());
+            await parent.EvaluateAsync("(root, html)=>ChartForgeXCharts.get(root).update(html)", replacement.Html);
+            allowFeature.SetResult(true);
+            await page.WaitForFunctionAsync("()=>window[Symbol.for('ChartForgeX.chartFeatures')]?.drilldown?.open !== undefined");
+            await SettlePresentationAsync(page);
+            Assert.True(await page.Locator(Parent).IsVisibleAsync());
+            Assert.Equal(0, await page.Locator(Child + ", [data-cfx-drill-status]").CountAsync());
+            AssertNoConsoleErrors(session);
+        } finally {
+            allowFeature.TrySetResult(true);
+        }
     }
 }

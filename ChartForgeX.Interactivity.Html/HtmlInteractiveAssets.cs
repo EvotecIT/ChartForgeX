@@ -1,6 +1,5 @@
 using System;
 using System.IO;
-using System.Linq;
 
 namespace ChartForgeX.Interactivity.Html;
 
@@ -62,14 +61,10 @@ internal static class HtmlInteractiveAssets {
         return bundles;
     }
 
-    internal static HtmlChartFeatureBundles FeatureBundlesFor(HtmlChartInteractionOptions options, ChartForgeX.Core.Chart chart) =>
-        FeatureBundlesFor(options.Runtime, options.Interaction.Features, options.ResponsiveLayout == HtmlChartResponsiveLayout.Adaptive,
-            options.Motion.EffectiveDuration > 0, options.HasContextMenu, HasHierarchy(chart) || DrilldownCharts(options).Any(HasHierarchy),
+    internal static HtmlChartFeatureBundles FeatureBundlesFor(HtmlChartInteractionOptions options, ChartForgeX.Core.Chart chart, bool embedded = false) =>
+        FeatureBundlesFor(embedded ? HtmlChartRuntime.Full : options.Runtime, options.Interaction.Features, options.ResponsiveLayout == HtmlChartResponsiveLayout.Adaptive,
+            options.Motion.EffectiveDuration > 0, options.HasContextMenu, HasHierarchy(chart),
             options.Drilldown.Enabled);
-
-    // Embedded children load with their parent, so the page needs the bundles they use too.
-    private static System.Collections.Generic.IEnumerable<ChartForgeX.Core.Chart> DrilldownCharts(HtmlChartInteractionOptions options) =>
-        options.Drilldown.Targets.Where(target => target.Child != null).Select(target => target.Child!);
 
     internal static bool HasHierarchy(ChartForgeX.Core.Chart chart) => System.Linq.Enumerable.Any(chart.Series,
         series => series.Kind == ChartForgeX.Core.ChartSeriesKind.Treemap || series.Kind == ChartForgeX.Core.ChartSeriesKind.Sunburst);

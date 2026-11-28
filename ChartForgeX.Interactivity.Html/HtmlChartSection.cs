@@ -36,6 +36,7 @@ public sealed class HtmlChartSection {
     internal VisualSvgOptions SvgOptions { get; }
     internal VisualSvgEmission? WideEmission { get; }
     internal VisualSvgEmission? NarrowEmission { get; }
+    internal (HtmlChartFeatureBundles Bundles, bool FullRuntime, bool BrowserFonts) DrilldownAssets { get; set; }
 
     /// <summary>Gets the interactive section markup, without stylesheet or script assets.</summary>
     public string Html { get; }

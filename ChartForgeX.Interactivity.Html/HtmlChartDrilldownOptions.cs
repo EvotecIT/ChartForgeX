@@ -30,7 +30,7 @@ public sealed class HtmlChartDrilldownOptions {
     }
 
     /// <summary>Opens an embedded child chart from one category.</summary>
-    /// <param name="category">The category label, exactly as passed to <see cref="Chart.XLabels(string[])"/>.</param>
+    /// <param name="category">The exact text of a label on the chart's category axis.</param>
     /// <param name="child">The child chart, prepared with the parent's renderer when the parent section is prepared.</param>
     /// <param name="label">The breadcrumb label. Null uses the child chart's title, then the category.</param>
     /// <param name="configure">Optional interaction options for the child. The child starts from the parent's runtime,
@@ -38,16 +38,16 @@ public sealed class HtmlChartDrilldownOptions {
     /// <returns>The current options.</returns>
     public HtmlChartDrilldownOptions Add(string category, Chart child, string? label = null, Action<HtmlChartInteractionOptions>? configure = null) {
         if (child == null) throw new ArgumentNullException(nameof(child));
-        _targets.Add(new HtmlChartDrilldownTarget(NextId(category), category.Trim(), label ?? (string.IsNullOrWhiteSpace(child.Title) ? null : child.Title), child, configure));
+        _targets.Add(new HtmlChartDrilldownTarget(NextId(category), category, label ?? (string.IsNullOrWhiteSpace(child.Title) ? null : child.Title), child, configure));
         return this;
     }
 
     /// <summary>Opens a child chart that the host supplies when a reader opens the category.</summary>
-    /// <param name="category">The category label, exactly as passed to <see cref="Chart.XLabels(string[])"/>.</param>
+    /// <param name="category">The exact text of a label on the chart's category axis.</param>
     /// <param name="label">The breadcrumb label. Null uses the category.</param>
     /// <returns>The current options.</returns>
     public HtmlChartDrilldownOptions AddOnDemand(string category, string? label = null) {
-        _targets.Add(new HtmlChartDrilldownTarget(NextId(category), category.Trim(), label, null, null));
+        _targets.Add(new HtmlChartDrilldownTarget(NextId(category), category, label, null, null));
         return this;
     }
 
@@ -55,10 +55,9 @@ public sealed class HtmlChartDrilldownOptions {
 
     private string NextId(string category) {
         if (string.IsNullOrWhiteSpace(category)) throw new ArgumentException("A drill-down target requires a category.", nameof(category));
-        var trimmed = category.Trim();
-        if (_targets.Any(target => string.Equals(target.Category, trimmed, StringComparison.Ordinal)))
-            throw new ArgumentException("Category '" + trimmed + "' already opens a drill-down target.", nameof(category));
-        var slug = HtmlInteractiveChartRenderer.Slugify(trimmed);
+        if (_targets.Any(target => string.Equals(target.Category, category, StringComparison.Ordinal)))
+            throw new ArgumentException("Category '" + category + "' already opens a drill-down target.", nameof(category));
+        var slug = HtmlInteractiveChartRenderer.Slugify(category);
         if (slug.Length == 0) slug = "target";
         var id = slug;
         for (var suffix = 2; _targets.Any(target => target.Id == id); suffix++) id = slug + "-" + suffix.ToString(System.Globalization.CultureInfo.InvariantCulture);
@@ -70,7 +69,7 @@ public sealed class HtmlChartDrilldownOptions {
 public sealed class HtmlChartDrilldownTarget {
     internal HtmlChartDrilldownTarget(string id, string category, string? label, Chart? child, Action<HtmlChartInteractionOptions>? configure) {
         Id = id; Category = category; Child = child; Configure = configure;
-        Label = string.IsNullOrWhiteSpace(label) ? category : label!.Trim();
+        Label = string.IsNullOrWhiteSpace(label) ? category.Trim() : label!.Trim();
     }
 
     /// <summary>Gets the stable target identifier the browser events report, derived from the category.</summary>

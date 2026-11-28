@@ -76,5 +76,8 @@
     if (hasFeature(root, 'LegendToggles') && !nativeLegendConnected(root)) bindChartFeature(root, 'isolate');
     if (root.dataset.cfxDrill) bindChartFeature(root, 'drilldown');
   };
+  if (!chartFeature('drilldown')) document.addEventListener('cfxdrilldownready', () => {
+    for (const root of mountedCharts) if (root.dataset.cfxDrill) bindChartFeature(root, 'drilldown');
+  }, { once: true });
   // The entry animation only runs when its bundle is already present: a late bundle never replays a painted chart.
   const enterChart = root => chartFeature('motion')?.enter(root, chartFeatureKernel);
