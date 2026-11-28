@@ -10,6 +10,8 @@ namespace ChartForgeX.Interactivity.Html;
 
 /// <summary>Interactive navigation for bounded topology reports.</summary>
 public static partial class TopologyReportHtmlExtensions {
+    internal const string PageMarkupAttribute = "data-cfx-report-page-markup";
+
     /// <summary>Renders page navigation, bounded object search, and cross-page relationship links. Only the active SVG is mounted.</summary>
     public static string ToInteractiveHtmlPage(this TopologyReport report) => RenderReport(report, new HtmlChartLocalization());
 
@@ -59,7 +61,8 @@ public static partial class TopologyReportHtmlExtensions {
         string body = "<section aria-label=\"" + Text(text[HtmlChartText.ReportDiagram]) + "\" class=\"diagram\" tabindex=\"0\">" + HtmlInteractiveTopologyRenderer.AutomaticText(page) + "</section>"
             + "<section class=\"connections\"><h2>" + Text(text[number == 0 ? HtmlChartText.ReportDetailPages : HtmlChartText.ReportOtherRelationships])
             + "</h2><div class=\"links\"></div><div class=\"relationship-pages\"></div></section>";
-        html.Append("<script type=\"application/json\" id=\"page-").Append(number).Append("\">").Append(HtmlJsonString.Encode(body)).Append("</script>");
+        html.Append("<script type=\"application/json\" ").Append(PageMarkupAttribute).Append(" id=\"page-")
+            .Append(number).Append("\">").Append(HtmlJsonString.Encode(body)).Append("</script>");
         html.Append("<script type=\"application/json\" id=\"links-").Append(number).Append("\">[");
         var records = number == 0
             ? report.Pages.Select((detail, index) => new[] { Number(index + 1), text.Format(HtmlChartText.ReportDetailPageLink, ("page", Number(index + 1)), ("objects", Number(detail.NodeCount))), "", uiLanguage })

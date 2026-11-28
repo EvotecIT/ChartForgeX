@@ -214,6 +214,33 @@ The output then has no `style` attributes. Each inline style becomes a generated
 
 Hosts that deliver styles themselves call `HtmlStrictStyles.Extract(html)` on any ChartForgeX output, including `HtmlChartSection.Html`. It returns the `Markup` without inline styles and the `StyleSheet` to register once in their own nonce'd element or stylesheet file. Equal declarations get the same class name in every fragment, so the stylesheets of several fragments can be concatenated. `controller.update(html)` accepts a strict section that starts with its own `style` element.
 
+### Scripts and styles from files only
+
+For a policy that allows no inline script or style at all, not even with a nonce, split the page into markup and asset files:
+
+```csharp
+var assets = new HtmlAssetReferences("assets/");
+var page = HtmlExternalAssets.Split(chart.ToInteractiveHtmlPage(), assets);
+File.WriteAllText("report.html", page.Html);
+HtmlInteractiveAssetFiles.WriteTo("assets", page.Files);
+```
+
+`Split` takes the output of any renderer: static and interactive charts, dashboards, topology reports and diagrams, interactive flow and sequence diagrams, and the graph explorer. Style attributes and `style` elements become one stylesheet linked at the end of `head`, as `HtmlStrictStyles.Extract` describes. Each inline script becomes a script file loaded from the same place, so scripts still run in order. Data blocks stay inline. Topology report drawings become inert templates, so their styles also move into the stylesheet before the report mounts them. File names carry a content hash, so pages that share a runtime share one file. Pages rendered with `ExternalAssets` already reference the shared runtimes. Write those files too (for example `HtmlInteractiveAssetFiles.GraphExplorer()`) and split the page for its own styles. Chart, dashboard, topology and graph explorer SVG downloads carry rules from the split stylesheet when the browser exposes its rules, as it does for same-origin assets.
+
+The supported policy is:
+
+```text
+default-src 'none'; script-src 'self'; style-src 'self'; worker-src 'self'; img-src 'self' data: blob:; font-src 'self' data:
+```
+
+In a split page, the graph explorer loads its worker from the URL on the runtime script (`data-cfx-graph-physics-worker-src`). Serve the worker from the page's origin. `Split` selects this file even when `IncludeIntegrity` is enabled. Browsers apply subresource integrity to the script and stylesheet links, while the worker relies on the page's same-origin policy. Graph runtimes rendered without `Split` still use the blob worker. Under a nonce policy that disallows blob workers, set `PhysicsThread = HtmlGraphPhysicsThread.Main` for those pages. `img-src data: blob:` covers PNG export and embedded images. `font-src data:` covers embedded fonts. Add `connect-src` for any requests made by the host.
+
+If your policy allows a CDN for shared scripts and styles, set the CDN URL on the renderer's `ExternalAssets` and pass a same-origin asset folder to `Split`. Write the split page's files, including the graph worker, to that folder.
+
+The runtimes still set positions, sizes and colours through `element.style` while they run. The policy allows those CSS object model writes. For `controller.update`, split a fragment rendered without assets, load its stylesheet in the host document, and pass only the chart section from `page.Html` to the controller. The stylesheet link goes in the host document alongside its other assets.
+
+`ExternalCspBrowserTests` serve each surface with this policy as a real response header, record every violation, inline script and style element from the first byte, then hover, click, use the keyboard, zoom, export and print before scanning the document again.
+
 Test links and hooks against the [DOM contract](https://chartforgex.com/docs/dom-contract/), not child order or generated definition IDs. Check each link's URL, target, accessible label and tab stop; check host attributes verbatim; resize the HTML track column and measure text and marker dimensions. Inspect desktop and phone output in both page themes, and test the actual rendered page's keyboard navigation and data disclosure. Try the [linked columns, support schedule and shared strips](https://chartforgex.com/examples/generated/embedding/light.html), or open their companion source-and-output story.
 
 ## Optional enhancement

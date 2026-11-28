@@ -16,15 +16,16 @@ public sealed class ChartLinkedProjectionContractsTests {
     [InlineData("mixed")]
     [InlineData("empty-primary")]
     [InlineData("empty-secondary")]
+    [InlineData("empty-secondary-y-line")]
     [InlineData("secondary-primary-y-line")]
     [InlineData("secondary-primary-y-region")]
     [InlineData("secondary-x-only")]
-    public void PreparedBrushProjectionUsesOnlyObservedValueDomains(string domains) {
+    public void PreparedBrushProjectionUsesOnlyActiveValueDomains(string domains) {
         var chart = ValueDomainsChart(domains);
         var prepared = chart.Prepare(new VisualRenderContext());
         var projection = Assert.IsType<ChartDataProjection>(prepared.Scene.DataProjection);
         Assert.Equal(0, projection.X.Minimum); Assert.Equal(3, projection.X.Maximum);
-        if (domains == "mixed" || domains.StartsWith("secondary-primary-y", StringComparison.Ordinal)) Assert.Null(projection.Y);
+        if (domains is "mixed" or "empty-secondary-y-line" || domains.StartsWith("secondary-primary-y", StringComparison.Ordinal)) Assert.Null(projection.Y);
         else {
             var y = Assert.IsType<ChartDataAxisProjection>(projection.Y);
             var secondary = domains.StartsWith("secondary", StringComparison.Ordinal) || domains == "empty-primary";
@@ -104,7 +105,8 @@ public sealed class ChartLinkedProjectionContractsTests {
         if (!domains.StartsWith("secondary", StringComparison.Ordinal)) chart.AddSeries(ChartSeries.CreateLine(new ChartSeriesId("primary"), "Primary",
             domains == "empty-primary" ? Array.Empty<ChartPoint>() : new[] { new ChartPoint(1, 2), new ChartPoint(2, 8) }));
         if (domains != "primary") chart.AddSeries(ChartSeries.CreateLine(new ChartSeriesId("secondary"), "Secondary",
-            domains == "empty-secondary" ? Array.Empty<ChartPoint>() : new[] { new ChartPoint(1, 1200), new ChartPoint(2, 1800) }).SecondaryAxis());
+            domains.StartsWith("empty-secondary", StringComparison.Ordinal) ? Array.Empty<ChartPoint>() : new[] { new ChartPoint(1, 1200), new ChartPoint(2, 1800) }).SecondaryAxis());
+        if (domains == "empty-secondary-y-line") chart.AddHorizontalLine(1500, ChartAxisSide.Secondary, "Secondary threshold");
         if (domains == "secondary-primary-y-line") chart.AddHorizontalLine(5, "Primary threshold");
         if (domains == "secondary-primary-y-region") chart.AddPlotRegion(new ChartPlotRegion(0, yMinimum: 2, yMaximum: 8));
         if (domains == "secondary-x-only") chart.AddVerticalLine(1.5, "Shared X").AddPlotRegion(new ChartPlotRegion(0, xMinimum: 1, xMaximum: 2));

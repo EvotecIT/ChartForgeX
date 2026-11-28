@@ -88,6 +88,8 @@ RadialBar and RadialColumn support signed linear, explicit positive or negative 
 
 Category-axis reversal is supported for numeric radial charts, Radar and Polar, including mixed columns/radar. Numeric radius reversal uses the selected value axis. Polar-area radius reversal rejects. Schedule X reversal changes time direction; schedule Y reversal changes source lane order. Equivalent coordinates within one radar or mixed-radial series are ambiguous and reject before preparation or export; cross-series equivalents align through the shared category owner.
 
+[Mixed report charts](../mixed-charts.md) applies these layouts to monitoring reports: latency lines with volume columns on a secondary axis, thresholds on either value axis and event overlays on a time axis, with the combinations that are rejected.
+
 The compiled [mixed radial recipe](../../ChartForgeX.Examples/Recipes/MixedRadialRecipe.cs) demonstrates retained series handles, curved radar forms and category reversal. The [comparison recipe](../../ChartForgeX.Examples/Recipes/ComparisonRecipe.cs) demonstrates ordinary line/area/bar mixtures. Their gallery downloads include the selected factory and ordinary package imports.
 
 ## Constructing and updating supported combinations

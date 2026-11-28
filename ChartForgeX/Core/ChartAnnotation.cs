@@ -55,6 +55,26 @@ public sealed partial class ChartAnnotation {
     /// <remarks>This is mutable authoring state. Changing it does not alter previously prepared SVG, PNG or semantic output.</remarks>
     public ChartStrokeStyle? StrokeStyle { get; set; }
 
+    /// <summary>Gets or sets the value axis that positions a horizontal reference line or band.</summary>
+    /// <remarks>
+    /// <see cref="ChartAxisSide.Secondary"/> places a threshold in the units of a series on the secondary Y axis, for example
+    /// a latency limit drawn over request-volume columns. The annotation then widens the secondary domain instead of the
+    /// primary one. Vertical lines and bands always follow the X axis, so only horizontal kinds accept the secondary side.
+    /// Preparation rejects a secondary annotation on a horizontal-orientation or non-Cartesian chart and on a chart with
+    /// no series on the secondary axis.
+    /// </remarks>
+    public ChartAxisSide ValueAxis {
+        get => _valueAxis;
+        set {
+            if (!Enum.IsDefined(typeof(ChartAxisSide), value)) throw new ArgumentOutOfRangeException(nameof(value), value, "Unknown axis side.");
+            if (value == ChartAxisSide.Secondary && Kind is not (ChartAnnotationKind.HorizontalLine or ChartAnnotationKind.HorizontalBand))
+                throw new NotSupportedException("Only horizontal reference lines and bands can follow the secondary value axis; "
+                    + Kind + " annotations use the X axis or their own source Y axis.");
+            _valueAxis = value;
+        }
+    }
+    private ChartAxisSide _valueAxis;
+
     /// <summary>
     /// Initializes a new instance of the <see cref="ChartAnnotation"/> class.
     /// </summary>
