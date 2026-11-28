@@ -314,6 +314,37 @@ public sealed class ScheduleEditBrowserTests {
         AssertNoConsoleErrors(session);
     }
 
+    [BrowserFact]
+    public async Task ReentrantCallbacksCannotPublishAnEditAheadOfTheCurrentChange() {
+        if (!Enabled) return;
+        var html = ScheduleEditStateTests.Plan().ToInteractiveHtmlPage(options => options.ScheduleEditing.Enabled = true);
+        await using var session = await OpenAsync(html, 760, 420);
+        var page = session.Page;
+        var item = page.Locator(Item("dc1", 0));
+        await item.FocusAsync();
+        await item.EvaluateAsync("""
+            mark => {
+              window.editor = ChartForgeXCharts.get(mark.closest('.cfx-interactive-chart'));
+              editor.select({seriesKeys: ['dc1']});
+              window.changes = [];
+              const nestedEdit = () => mark.dispatchEvent(new KeyboardEvent('keydown', {
+                key: 'ArrowRight', altKey: true, bubbles: true, cancelable: true
+              }));
+              editor.root.addEventListener('cfxcompare', nestedEdit, { once: true });
+              editor.root.addEventListener('cfxschedulechange', nestedEdit, { once: true });
+              editor.root.addEventListener('cfxschedulechange', event => changes.push(event.detail.state.lanes[0].items[0]));
+            }
+            """);
+        await page.Keyboard.PressAsync("Alt+ArrowRight");
+        var first = Assert.Single((await page.EvaluateAsync<JsonElement>("() => changes")).EnumerateArray());
+        Assert.Equal(1.25, Hours(first, "start"));
+        await page.Keyboard.PressAsync("Alt+ArrowRight");
+        var starts = (await page.EvaluateAsync<JsonElement>("() => changes")).EnumerateArray().Select(change => Hours(change, "start"));
+        Assert.Equal(new[] { 1.25, 1.5 }, starts);
+        Assert.Equal(1.5, Hours(Lane(await StateAsync(page), "dc1").GetProperty("items")[0], "start"));
+        AssertNoConsoleErrors(session);
+    }
+
     [BrowserTheory]
     [InlineData("compare")]
     [InlineData("selection")]

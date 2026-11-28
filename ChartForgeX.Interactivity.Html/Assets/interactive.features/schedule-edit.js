@@ -296,54 +296,56 @@
       const chartId = root.dataset.cfxChartId || '';
       const event = new CustomEvent('cfxscheduleedit', { bubbles: true, composed: true, cancelable: true, detail: structuredClone({ chartId, ...detail }) });
       editor.proposing = true;
-      let verdict;
       try {
-        root.dispatchEvent(event);
+        let verdict;
+        try {
+          root.dispatchEvent(event);
+          if (!isCurrent()) return false;
+          const validator = k.scheduleValidator(root);
+          verdict = event.defaultPrevented ? false : validator?.(structuredClone({ chartId, ...detail }));
+        } catch (_) {
+          verdict = false;
+        }
         if (!isCurrent()) return false;
-        const validator = k.scheduleValidator(root);
-        verdict = event.defaultPrevented ? false : validator?.(structuredClone({ chartId, ...detail }));
-      } catch (_) {
-        verdict = false;
+        if (verdict !== true && verdict !== undefined) {
+          k.emitHostEvent(root, 'cfxscheduleeditrejected', { operation, item: detail.item, reason: typeof verdict === 'string' ? verdict : '' });
+          announce(k.uiText(root, 'scheduleEditRejected', 'Edit rejected') + (typeof verdict === 'string' ? ': ' + verdict : ''));
+          return false;
+        }
+        if (operation === 'add') { draft.node = create(draft); editor.items.push(draft); }
+        else if (operation === 'delete') {
+          editor.items = editor.items.filter(other => other !== item);
+          const target = k.targetIdentity(item.node);
+          if (item.node.classList.contains('cfx-selected'))
+            k.runSelectionCommand(root, { targets: [target] }, { mode: 'remove', emit: true, sync: true }, isCurrent);
+          if (!isCurrent()) return false;
+          if (root.dataset.cfxPinnedTarget === k.targetKey(target)) k.unpinTooltip(root);
+          if (!isCurrent()) return false;
+          deleteMark(item.node);
+        }
+        else {
+          const key = k.targetKey(k.targetIdentity(item.node));
+          commitPosition(item, draft);
+          const tip = root.querySelector('.cfx-tooltip');
+          if (root.dataset.cfxPinnedTarget === key) k.pinTip(root, tip, item.node, null, false, isCurrent);
+          else if (root.dataset.cfxHoverKey === key) {
+            k.setHover(root, item.node, false, false);
+            k.showTip(root, tip, item.node);
+          }
+          if (!isCurrent()) return false;
+          if (item.node.classList.contains('cfx-selected')) k.publishCompare(root, false);
+          if (!isCurrent()) return false;
+        }
+        editor.changed = true;
+        if (operation === 'regroup' || operation === 'add') registry.schedule?.refresh(root);
+        k.refreshKeyboardNavigation(root);
+        if (!isCurrent()) return false;
+        announce(label(draft || item));
+        k.emitHostEvent(root, 'cfxschedulechange', { operation, item: detail.item, state: detail.state });
+        return true;
       } finally {
         editor.proposing = false;
       }
-      if (!isCurrent()) return false;
-      if (verdict !== true && verdict !== undefined) {
-        k.emitHostEvent(root, 'cfxscheduleeditrejected', { operation, item: detail.item, reason: typeof verdict === 'string' ? verdict : '' });
-        announce(k.uiText(root, 'scheduleEditRejected', 'Edit rejected') + (typeof verdict === 'string' ? ': ' + verdict : ''));
-        return false;
-      }
-      if (operation === 'add') { draft.node = create(draft); editor.items.push(draft); }
-      else if (operation === 'delete') {
-        editor.items = editor.items.filter(other => other !== item);
-        const target = k.targetIdentity(item.node);
-        if (item.node.classList.contains('cfx-selected'))
-          k.runSelectionCommand(root, { targets: [target] }, { mode: 'remove', emit: true, sync: true }, isCurrent);
-        if (!isCurrent()) return false;
-        if (root.dataset.cfxPinnedTarget === k.targetKey(target)) k.unpinTooltip(root);
-        if (!isCurrent()) return false;
-        deleteMark(item.node);
-      }
-      else {
-        const key = k.targetKey(k.targetIdentity(item.node));
-        commitPosition(item, draft);
-        const tip = root.querySelector('.cfx-tooltip');
-        if (root.dataset.cfxPinnedTarget === key) k.pinTip(root, tip, item.node, null, false, isCurrent);
-        else if (root.dataset.cfxHoverKey === key) {
-          k.setHover(root, item.node, false, false);
-          k.showTip(root, tip, item.node);
-        }
-        if (!isCurrent()) return false;
-        if (item.node.classList.contains('cfx-selected')) k.publishCompare(root, false);
-        if (!isCurrent()) return false;
-      }
-      editor.changed = true;
-      if (operation === 'regroup' || operation === 'add') registry.schedule?.refresh(root);
-      k.refreshKeyboardNavigation(root);
-      if (!isCurrent()) return false;
-      announce(label(draft || item));
-      k.emitHostEvent(root, 'cfxschedulechange', { operation, item: detail.item, state: detail.state });
-      return true;
     };
     const itemOf = node => { const mark = node instanceof Element ? node.closest(itemSelector) : null; return mark ? editor.items.find(item => item.node === mark) : null; };
     const pointer = event => toSvg(event.clientX, event.clientY);
