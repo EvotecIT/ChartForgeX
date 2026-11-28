@@ -33,11 +33,14 @@ public static class HtmlInteractiveAssetFiles {
     /// <param name="adaptive">Whether any chart uses separately prepared adaptive drawings.</param>
     /// <returns>A content-addressed script file suitable for shared assets.</returns>
     public static HtmlAssetFile ChartScriptFor(HtmlChartRuntime runtime,
-        ChartForgeX.Interactivity.ChartInteractionFeatures features, bool adaptive = false) =>
-        runtime == HtmlChartRuntime.Full ? ChartScript
-            : new HtmlAssetFile("cfx-interactive", "js", HtmlInteractiveAssets.ScriptFor(runtime, features, adaptive));
+        ChartForgeX.Interactivity.ChartInteractionFeatures features, bool adaptive = false) => ChartScriptFor(runtime, features, adaptive, false);
 
-    /// <summary>Gets the optional motion, data and isolation feature bundles. Pages fetch the bundles they declare
+    internal static HtmlAssetFile ChartScriptFor(HtmlChartRuntime runtime,
+        ChartForgeX.Interactivity.ChartInteractionFeatures features, bool adaptive, bool drilldown) =>
+        runtime == HtmlChartRuntime.Full ? ChartScript
+            : new HtmlAssetFile("cfx-interactive", "js", HtmlInteractiveAssets.ScriptFor(runtime, features, adaptive, drilldown));
+
+    /// <summary>Gets the optional chart feature bundles. Pages fetch the bundles they declare
     /// on first use or while the browser is idle; hosts that register <see cref="ChartScript"/> themselves can add these files beside it.</summary>
     public static IReadOnlyList<HtmlAssetFile> ChartFeatureScripts => FeatureScriptFiles.Value;
 
@@ -73,7 +76,7 @@ public static class HtmlInteractiveAssetFiles {
     /// <returns>The stylesheet, matching runtime and feature bundles to write to the shared asset directory.</returns>
     public static IReadOnlyList<HtmlAssetFile> Charts(HtmlChartInteractionOptions options) {
         if (options == null) throw new ArgumentNullException(nameof(options));
-        return ChartFilesFor(options.Runtime, options.ReaderFeatures, options.ResponsiveLayout == HtmlChartResponsiveLayout.Adaptive);
+        return ChartFilesFor(options.Runtime, options.ReaderFeatures, options.ResponsiveLayout == HtmlChartResponsiveLayout.Adaptive, options.Drilldown.Enabled);
     }
 
     /// <summary>Returns the shared files matching a page's declared runtime and chart features.</summary>
@@ -84,18 +87,32 @@ public static class HtmlInteractiveAssetFiles {
     /// <remarks>For readout-only features the list includes both offline readers. Pages may enable X navigation separately
     /// from their feature flags. Use <see cref="Charts(HtmlChartInteractionOptions)"/> to select assets for one page.</remarks>
     public static IReadOnlyList<HtmlAssetFile> Charts(HtmlChartRuntime runtime,
-        ChartForgeX.Interactivity.ChartInteractionFeatures features, bool adaptive = false) {
-        if (runtime == HtmlChartRuntime.Standalone && !adaptive && HtmlInteractiveAssets.UsesCoreReader(features)) {
+        ChartForgeX.Interactivity.ChartInteractionFeatures features, bool adaptive = false) => Charts(runtime, features, adaptive, false);
+
+    /// <summary>Returns shared assets for pages that may open child charts.</summary>
+    /// <param name="runtime">The same runtime contract used to render the page.</param>
+    /// <param name="features">The union of interaction features declared by its charts.</param>
+    /// <param name="adaptive">Whether the parent chart uses separately prepared adaptive drawings.</param>
+    /// <param name="drilldown">Whether the page has category drill-down targets.</param>
+    /// <returns>The stylesheet, matching runtimes and feature bundles to write to the shared asset directory.</returns>
+    public static IReadOnlyList<HtmlAssetFile> Charts(HtmlChartRuntime runtime,
+        ChartForgeX.Interactivity.ChartInteractionFeatures features, bool adaptive, bool drilldown) {
+        if (runtime == HtmlChartRuntime.Standalone && !adaptive && !drilldown && HtmlInteractiveAssets.UsesCoreReader(features)) {
             return new[] { ChartStyle, ChartScriptFor(runtime, features),
                 ChartScriptFor(runtime, features | ChartForgeX.Interactivity.ChartInteractionFeatures.Zoom) }.Concat(ChartFeatureScripts).ToArray();
         }
-        return ChartFilesFor(runtime, features, adaptive);
+        return ChartFilesFor(runtime, features, adaptive, drilldown);
     }
 
     private static IReadOnlyList<HtmlAssetFile> ChartFilesFor(HtmlChartRuntime runtime,
-        ChartForgeX.Interactivity.ChartInteractionFeatures features, bool adaptive) =>
-        new[] { ChartStyle, ChartScriptFor(runtime, features, adaptive) }.Concat(HtmlInteractiveAssets.FeatureBundlesFor(runtime, features, adaptive, true, true) == HtmlChartFeatureBundles.None
-            ? Array.Empty<HtmlAssetFile>() : ChartFeatureScripts).ToArray();
+        ChartForgeX.Interactivity.ChartInteractionFeatures features, bool adaptive, bool drilldown) {
+        var files = new List<HtmlAssetFile> { ChartStyle, ChartScriptFor(runtime, features, adaptive, drilldown) };
+        if (drilldown && runtime == HtmlChartRuntime.Standalone && !adaptive)
+            files.Add(ChartScript); // A child can require the full runtime.
+        if (HtmlInteractiveAssets.FeatureBundlesFor(runtime, features, adaptive, true, true, drilldown: drilldown) != HtmlChartFeatureBundles.None)
+            files.AddRange(ChartFeatureScripts);
+        return files.ToArray();
+    }
 
     /// <summary>Returns the files referenced by graph explorer pages.</summary>
     public static IReadOnlyList<HtmlAssetFile> GraphExplorer() => new[] { GraphExplorerStyle, GraphExplorerScript };
