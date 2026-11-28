@@ -7,7 +7,7 @@ using ChartForgeX.Interactivity;
 namespace ChartForgeX.Interactivity.Html;
 
 public sealed partial class HtmlGraphExplorerRenderer {
-    private static IReadOnlyDictionary<string, Point> ComputePositions(GraphScene scene) {
+    private static IReadOnlyDictionary<string, Point> ComputePositions(GraphScene scene, IReadOnlyList<GraphSceneCluster> clusters) {
         var positions = new Dictionary<string, Point>(StringComparer.Ordinal);
         var nodes = scene.Nodes;
         for (var i = 0; i < nodes.Count; i++) {
@@ -24,7 +24,7 @@ public sealed partial class HtmlGraphExplorerRenderer {
         }
 
         var adjacency = BuildAdjacency(scene);
-        var clusterMembership = BuildClusterMembership(scene, scene.GetEffectiveClusters());
+        var clusterMembership = BuildClusterMembership(scene, clusters);
         var components = ConnectedComponents(nodes, adjacency);
         var centers = ComponentCenters(components);
         for (var i = 0; i < components.Count; i++) {

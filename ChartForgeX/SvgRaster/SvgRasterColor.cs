@@ -10,6 +10,10 @@ internal static partial class SvgRasterColor {
         if (ChartColor.TryParse(value, out color)) return true;
         if (string.IsNullOrWhiteSpace(value)) return false;
         var trimmed = value!.Trim();
+        if (TryParseModern(trimmed, out var modern)) {
+            color = modern.ToColor();
+            return true;
+        }
         return TryParseRgb(trimmed, out color) || TryParseHsl(trimmed, out color);
     }
 

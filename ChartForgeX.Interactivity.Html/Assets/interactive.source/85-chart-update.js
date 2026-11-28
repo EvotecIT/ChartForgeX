@@ -85,6 +85,7 @@
       muted: chartLegendStateTargets(root, false).filter(target => sameSource || durableChartTarget(target)),
       isolated: chartLegendStateTargets(root, true).filter(target => sameSource || durableChartTarget(target)),
       focused: focused && (sameSource || durableChartTarget(targetIdentity(focused))) ? targetIdentity(focused) : null,
+      laneFocus: chartFeature('schedule')?.captureFocus(root, active),
       highlight: captureHostHighlight(root, sameSource),
       ownedFocus: !!active && root.contains(active), comparePage: root._cfxComparePage,
       legendOverflow: captureLegendOverflow(root, sameSource), viewport: getState(root)
@@ -115,7 +116,9 @@
     renderCompare(root); refreshKeyboardNavigation(root); syncResetControl(root);
     const focused = state.focused && interactiveTargets(root).find(node => seriesKey(node) === state.focused.seriesKey && matchesTargetIdentity(node, state.focused));
     if (focused && keyboardTargetAvailable(focused)) focusKeyboardTarget(root, focused, pointerReadoutSuspended(root));
-    else if (state.ownedFocus) { root.setAttribute('tabindex', '-1'); root.focus({ preventScroll: true }); }
+    else if (state.ownedFocus && !chartFeature('schedule')?.restoreFocus(root, state.laneFocus)) {
+      root.setAttribute('tabindex', '-1'); root.focus({ preventScroll: true });
+    }
     restoreLegendOverflow(root, state.legendOverflow);
 
     hideTip(root, root.querySelector('.cfx-tooltip'), true); clearHover(root, false, false);

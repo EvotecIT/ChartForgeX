@@ -15,7 +15,7 @@
   const targetSelector = '.cfx-interactive-region,[data-cfx-target-kind],[data-cfx-label],[data-cfx-point],[data-cfx-series],[data-cfx-region],[data-cfx-node],[data-cfx-role="legend-item"]';
   const renderedTargetSelector = '.cfx-interactive-region,[data-cfx-label],[data-cfx-series],[data-cfx-point],[data-cfx-region],[data-cfx-node],[data-cfx-source][data-cfx-target],[data-cfx-role="legend-item"],[data-cfx-role^="annotation"]';
 
-  const passiveTargetSelector = '[data-cfx-passive="true"],[data-cfx-role="word-cloud-source"],[data-cfx-positioning="absolute"][data-cfx-stop-count]';
+  const passiveTargetSelector = '[data-cfx-passive="true"],[data-cfx-passive-overlay="true"],[data-cfx-role="word-cloud-source"],[data-cfx-positioning="absolute"][data-cfx-stop-count]';
   const isPassiveTarget = (node) => !!node.closest(passiveTargetSelector);
   const isInteractiveTarget = (node) => {
     // One ancestor search covers every excluding ancestor: passive, hidden, or a native or proxy legend copy.

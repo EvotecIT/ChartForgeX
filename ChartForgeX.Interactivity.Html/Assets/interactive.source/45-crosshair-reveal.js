@@ -164,7 +164,8 @@
     const stageRect = stage.getBoundingClientRect();
     if (event.clientX < stageRect.left || event.clientX > stageRect.right || event.clientY < stageRect.top || event.clientY > stageRect.bottom) return null;
     const styles = new Map();
-    let hit = pointLabelTarget(root, nativeTarget) || (nativeTarget instanceof Element ? nativeTarget.closest(targetSelector) : null);
+    const caption = pointLabelTarget(root, nativeTarget);
+    let hit = caption || (nativeTarget instanceof Element ? nativeTarget.closest(targetSelector) : null);
 
 
     while (hit && root.contains(hit) && !isInteractiveTarget(hit)) {
@@ -177,7 +178,7 @@
       && svg?.contains(nativeTarget) && !nativeTarget.closest('foreignObject')
       && (isPassiveTarget(nativeTarget) || inferredPlotSurfaceRoles.has(nativeTarget.dataset.cfxRole));
     const radar = chartNodes(root, '[data-cfx-role="radar-spoke"]')[0];
-    if (radar && (hit || plotSurface) && !hit?.closest('[data-cfx-role="legend-item"]') && nativeTarget instanceof SVGElement) {
+    if (radar && !caption && (hit || plotSurface) && !hit?.closest('[data-cfx-role="legend-item"]') && nativeTarget instanceof SVGElement) {
       const point = radarPointerPoint(root, event, styles);
       if (point) return { native: point, observation: point };
     }

@@ -368,6 +368,28 @@ Hosts can call `ChartForgeXGraphExplorer.focus(target, nodeId, { hops: 2, maximu
 
 Adaptive cluster ids and membership are stable for the same graph document. Clusters can collapse globally from the toolbar or individually by double-clicking a summary. Their current state is included in JSON export and host events.
 
+`GraphClusterOptions.Rules` adds hub, outlier, connection and host-predicate clusters in any mode:
+
+```csharp
+scene.Options.Cluster.Rules.Add(GraphClusterRule.Where("controllers", "Domain controllers", node => node.Kind == "domain-controller"));
+scene.Options.Cluster.Rules.Add(GraphClusterRule.Hubs(minimumConnections: 20));
+scene.Options.Cluster.Rules.Add(GraphClusterRule.Outliers());
+```
+
+Rules run in order after declared clusters and before group and adaptive clusters, and each takes only nodes that no
+earlier cluster holds. Predicates run in .NET while the page is built, so membership is part of the document. The same
+graph always gives the same ids: the predicate rule's id, `hub-<node id>` (hubs from the most connected down, ties by
+id), `outliers-<neighbour id>` (leaf nodes with their single neighbour) and `connection-<node id>`. Rule clusters are
+ordinary clusters for rendering, SVG/PNG export, state snapshots and host events; `Collapsed` sets their initial state.
+
+Hosts open and close a cluster with `ChartForgeXGraphExplorer.cluster(target, clusterId, collapsed)`, which returns
+`{ id, collapsed }`, or `false` for a missing root or cluster. Leave `collapsed` out to toggle. Node positions stay where
+they are. When a cluster closes over selected nodes the cluster takes the selection, and the nodes are selected again
+when it opens, unless the cluster was deselected in between.
+
+vis-network documents, including their clustering calls, translate with `VisNetworkMigration`; see
+[Migrating from vis-network](vis-network-migration.md).
+
 ## Incremental updates
 
 The C# document supports validated atomic patches:

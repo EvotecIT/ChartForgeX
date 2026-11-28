@@ -16,6 +16,19 @@ internal static partial class ChartColorMath {
             double r=0,g=0,b=0;if(hue<60){r=chroma;g=secondary;}else if(hue<120){r=secondary;g=chroma;}else if(hue<180){g=chroma;b=secondary;}else if(hue<240){g=secondary;b=chroma;}else if(hue<300){r=secondary;b=chroma;}else{r=chroma;b=secondary;}
             return new PreciseColor(r+offset,g+offset,b+offset,alpha);
         }
+        internal static PreciseColor FromNormalizedHwb(double hue, double whiteness, double blackness, double alpha) {
+            whiteness = Math.Max(0, whiteness);
+            blackness = Math.Max(0, blackness);
+            var sum = whiteness + blackness;
+            if (sum >= 1) {
+                var gray = whiteness / sum;
+                return new PreciseColor(gray, gray, gray, alpha);
+            }
+            var pure = FromNormalizedHsl(hue, 1, .5);
+            var chroma = 1 - sum;
+            return new PreciseColor(pure.R * chroma + whiteness, pure.G * chroma + whiteness, pure.B * chroma + whiteness, alpha);
+        }
+
         /// <summary>Adjusts HSL in degrees/percentage points, rounding retained expression channels to ten decimal places without byte quantization.</summary>
         internal PreciseColor AdjustHsl(double hue=0,double saturation=0,double lightness=0) {
             Hsl(out var h,out var s,out var l);h=(h+hue)%360;s=Math.Max(0,Math.Min(100,s*100+saturation));l=Math.Max(0,Math.Min(100,l*100+lightness));

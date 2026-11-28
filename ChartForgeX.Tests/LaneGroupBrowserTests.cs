@@ -148,6 +148,9 @@ public sealed class LaneGroupBrowserTests {
         Assert.True(await parents.Last.EvaluateAsync<bool>("node => node === document.activeElement"));
         await page.EvaluateAsync("() => lanes.setLaneGroupExpanded('c', true)");
         await children.Last.FocusAsync();
+        await page.EvaluateAsync("html => lanes.update(html)", chart.ToInteractiveHtmlFragmentWithoutAssets(Options));
+        Assert.True(await children.Last.EvaluateAsync<bool>("node => node === document.activeElement"));
+        Assert.Equal("0", await children.Last.GetAttributeAsync("tabindex"));
         const string legacyHeader = "[data-cfx-lane-group=legacy]:has([data-cfx-role=schedule-group])";
         const string lastTask = "[data-cfx-role=gantt-task][data-cfx-lane-id=last]";
         const string lastRow = "[data-cfx-role=schedule-row][data-cfx-lane-id=last]";

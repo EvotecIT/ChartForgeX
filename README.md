@@ -389,7 +389,7 @@ Contributions are welcome. [Contributing](CONTRIBUTING.md) explains how to build
 - [Typography and measured label placement](docs/label-placement.md)
 - [Mermaid language support](docs/mermaid.md) and [support matrix](docs/mermaid-support-matrix.md)
 - [Visual artifacts](docs/visual-artifacts.md), [visual blocks](docs/visual-blocks.md), [canvases](docs/visual-canvas.md), and [stories](docs/stories.md)
-- [Interaction adapters](docs/interactivity.md) and [graph explorer](docs/graph-explorer.md)
+- [Interaction adapters](docs/interactivity.md), [graph explorer](docs/graph-explorer.md) and [migrating from vis-network](docs/vis-network-migration.md)
 - [Architecture](docs/v2/architecture.md) and [migration](docs/v2/migration.md)
 - [Unified authoring convention](docs/design/unified-authoring.md) for ChartForgeX, ConsoleMonster, CanopyX and CodeGlyphX
 - [Next-major API proposal](docs/design/next-major-api.md) and [example migrations](docs/design/next-major-api-examples.md)

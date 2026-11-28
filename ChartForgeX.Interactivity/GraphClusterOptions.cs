@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using PowerForge.Fluent;
 
 namespace ChartForgeX.Interactivity;
@@ -23,10 +24,19 @@ public sealed class GraphClusterOptions {
     /// <summary>Gets or sets the preferred maximum number of visible members before adaptive clustering should summarize a community.</summary>
     public int TargetClusterSize { get; set; } = 120;
 
+    /// <summary>
+    /// Gets hub, outlier, connection and host-predicate rules. They run in order after declared clusters and before group
+    /// and adaptive clusters, in every <see cref="Mode"/>, and produce the same cluster ids for the same graph.
+    /// </summary>
+    public List<GraphClusterRule> Rules { get; } = new();
+
     internal void Validate() {
         if (!Enum.IsDefined(typeof(GraphClusterMode), Mode)) throw new InvalidOperationException("Graph scene cluster mode is unsupported: " + Mode);
         if (MinimumClusterSize < 1) throw new InvalidOperationException("Graph scene cluster minimum size must be at least one.");
         if (TargetClusterSize < MinimumClusterSize) throw new InvalidOperationException("Graph scene cluster target size must be greater than or equal to the minimum size.");
+        foreach (var rule in Rules) {
+            if (rule == null) throw new InvalidOperationException("Graph scene cluster rules must not contain null entries.");
+        }
     }
 }
 

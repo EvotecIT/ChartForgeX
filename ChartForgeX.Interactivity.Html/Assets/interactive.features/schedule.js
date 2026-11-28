@@ -246,6 +246,19 @@
     copy.querySelectorAll('[data-cfx-lane-header]').forEach(clearHeader);
     copy.querySelector('[data-cfx-lane-tree]')?.remove();
   };
-  registry.schedule = Object.freeze({ bind, groups, setExpanded, withVisibleRows, expand });
+  const captureFocus = (root, node) => {
+    const state = groupsByRoot.get(root);
+    if (!state?.headers.has(node)) return null;
+    const id = node.dataset.cfxLaneGroupId;
+    return { id, occurrence: state.groups.get(id).headers.indexOf(node) };
+  };
+  const restoreFocus = (root, focus) => {
+    if (!focus) return false;
+    const header = groupsByRoot.get(root)?.groups.get(focus.id)?.headers[focus.occurrence];
+    if (!header || hidden(header)) return false;
+    header.focus({ preventScroll: true });
+    return true;
+  };
+  registry.schedule = Object.freeze({ bind, groups, setExpanded, withVisibleRows, expand, captureFocus, restoreFocus });
   document.dispatchEvent(new Event('cfxscheduleready'));
 })();
