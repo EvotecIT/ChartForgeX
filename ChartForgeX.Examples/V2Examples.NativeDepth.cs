@@ -2,6 +2,13 @@
 public static partial class V2Examples {
     private static void WriteNativeDepth(string output, ICollection<ProofArtifact> artifacts) {
         foreach (var mode in new[] { ThemeMode.Light, ThemeMode.Dark }) {
+            foreach (var shape in MixedReportRecipe.Shapes) {
+                foreach (var compact in new[] { false, true }) {
+                    var (title, subtitle) = MixedReportTitle(shape);
+                    WriteNativeDepthModel(output, artifacts, "mixed-report", compact ? "compact-" + shape : shape, "line", title, subtitle, mode,
+                        compact ? 390 : 900, compact ? 520 : 460, "Line", compact);
+                }
+            }
             foreach (var variant in new[] { "wide", "compact", "plain", "compact-plain" }) {
                 var compact = variant.StartsWith("compact", StringComparison.Ordinal);
                 WriteNativeDepthModel(output, artifacts, "topology-path-decorations", variant, "topology", "Independent maintenance boundary",
@@ -102,6 +109,15 @@ public static partial class V2Examples {
             }
         }
     }
+
+    private static (string Title, string Subtitle) MixedReportTitle(string shape) => shape switch {
+        "latency-volume" => ("Latency and request volume", "Hourly, 2–3 November 2026 (UTC); latency thresholds with a deployment and an outage"),
+        "secondary-thresholds" => ("Request volume with latency limits", "The warning line and critical band follow the latency axis on the right"),
+        "stacked-volume" => ("Requests by site and latency", "Stacked site columns with latency on the secondary axis"),
+        "area-threshold" => ("Processor time against operating bands", "Warning and critical bands with a domain controller reboot"),
+        "dc-fleet" => ("Round-trip time for 150 domain controllers", "Hourly ping, 2–5 November 2026 (UTC), with a patch window"),
+        _ => throw new ArgumentOutOfRangeException(nameof(shape))
+    };
 
     private static void WriteNativeDepthModel(string output, ICollection<ProofArtifact> artifacts, string name, string variant, string family,
         string title, string subtitle, ThemeMode mode, int width, int height, string? kind, bool compact) {
