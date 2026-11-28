@@ -18,7 +18,10 @@
   const model = svg => {
     const rows = readRows(svg), groups = new Map(), headers = new Map(), parents = [];
     for (const row of rows) {
-      if (row.lane) continue;
+      if (row.lane) {
+        row.parent = parents[(groups.get(row.group)?.level || 0) - 1];
+        continue;
+      }
       if (!row.level) { parents.length = 0; continue; }
       const { node, group: id, level } = row;
       if (!groups.has(id)) groups.set(id, { id, parent: node.dataset.cfxLaneGroupParent || null, level,
@@ -26,7 +29,7 @@
         initial: node.dataset.cfxLaneGroupCollapsed === 'true', headers: [], lanes: new Set() });
       groups.get(id).headers.push(node);
       // One group ID may recur in source order. Tree navigation follows each occurrence.
-      const parent = parents[level - 2];
+      const parent = parents[level - 2] || null;
       headers.set(node, { parent, child: null });
       if (parent && !headers.get(parent).child) headers.get(parent).child = node;
       parents[level - 1] = node;
@@ -120,8 +123,36 @@
   };
   const clearHeader = node => {
     node.querySelector('.cfx-lane-toggle')?.remove();
-    ['role', 'aria-level', 'aria-label', 'aria-expanded', 'tabindex', 'data-cfx-lane-header'].forEach(name => node.removeAttribute(name));
+    ['role', 'aria-level', 'aria-label', 'aria-expanded', 'aria-owns', 'tabindex', 'data-cfx-lane-header'].forEach(name => node.removeAttribute(name));
     if (node.hasAttribute('data-cfx-lane-owned-id')) { node.removeAttribute('id'); node.removeAttribute('data-cfx-lane-owned-id'); }
+  };
+  const attachTree = (root, svg, state, label) => {
+    const chrome = document.createElementNS(svgNs, 'g'), tree = document.createElementNS(svgNs, 'g');
+    chrome.setAttribute('data-cfx-lane-tree', '');
+    tree.setAttribute('role', 'tree'); tree.setAttribute('aria-label', label);
+    chrome.appendChild(tree);
+    const children = new Map([[null, []]]);
+    let index = 0;
+    for (const [node, { parent }] of state.headers) {
+      const group = state.groups.get(node.dataset.cfxLaneGroupId);
+      if (!node.id) { node.id = (root.dataset.cfxChartId || 'chart') + '-lane-group-' + (index++); node.setAttribute('data-cfx-lane-owned-id', ''); }
+      if (!children.has(parent)) children.set(parent, []);
+      children.get(parent).push(node.id);
+      node.setAttribute('role', 'treeitem'); node.setAttribute('aria-level', String(group.level)); node.setAttribute('aria-label', group.label);
+      node.setAttribute('data-cfx-lane-header', '');
+      toggleIcon(node, 8);
+    }
+    // Keep paint in its native SVG rows while each header owns its own accessible subtree.
+    for (const [parent, ids] of children) {
+      if (!parent) { tree.setAttribute('aria-owns', ids.join(' ')); continue; }
+      const branch = document.createElementNS(svgNs, 'g');
+      branch.id = parent.id + '-children';
+      branch.setAttribute('role', 'group'); branch.setAttribute('aria-owns', ids.join(' '));
+      parent.setAttribute('aria-owns', branch.id);
+      chrome.appendChild(branch);
+    }
+    svg.insertBefore(chrome, svg.firstChild);
+    return chrome;
   };
   const bind = (root, k) => {
     if (groupsByRoot.has(root)) return;
@@ -131,35 +162,24 @@
     groupsByRoot.set(root, state);
     const set = collapsedSet(root);
     for (const id of Array.from(set.keys())) if (!state.groups.has(id)) set.delete(id);
-    const tree = document.createElementNS(svgNs, 'g');
-    tree.setAttribute('role', 'tree'); tree.setAttribute('aria-label', k.uiText(root, 'laneGroups', 'Lane groups'));
-    tree.setAttribute('data-cfx-lane-tree', '');
-    const owned = [];
-    let index = 0;
-    for (const node of state.headers.keys()) {
-      const group = state.groups.get(node.dataset.cfxLaneGroupId);
-      if (!node.id) { node.id = (root.dataset.cfxChartId || 'chart') + '-lane-group-' + (index++); node.setAttribute('data-cfx-lane-owned-id', ''); }
-      owned.push(node.id);
-      node.setAttribute('role', 'treeitem'); node.setAttribute('aria-level', String(group.level)); node.setAttribute('aria-label', group.label);
-      node.setAttribute('data-cfx-lane-header', '');
-      toggleIcon(node, 8);
-    }
-    tree.setAttribute('aria-owns', owned.join(' '));
-    svg.insertBefore(tree, svg.firstChild);
+    const tree = attachTree(root, svg, state, k.uiText(root, 'laneGroups', 'Lane groups'));
     const headers = () => visibleHeaders(state);
     layout(root, state);
     setStop(state, headers()[0] || null);
     const toggle = (id, expanded, source) => {
       const group = state.groups.get(id);
       if (!group || expanded === !isCollapsed(root, state, id)) return false;
-      const hadFocus = state.focus && state.focus.ownerDocument.activeElement === state.focus;
+      const active = svg.getRootNode().activeElement;
+      const row = svg.contains(active) ? active.closest('[data-cfx-role="schedule-row"]') : null;
+      const hadFocus = active === state.focus;
       set.set(id, !expanded);
       layout(root, state);
-      if (state.focus && hidden(state.focus)) {
-        let parent = state.headers.get(state.focus).parent;
+      const hiddenRow = row && hidden(row);
+      if (hiddenRow || (state.focus && hidden(state.focus))) {
+        let parent = hiddenRow ? state.rows.find(item => item.node === row)?.parent : state.headers.get(state.focus).parent;
         while (parent && hidden(parent)) parent = state.headers.get(parent).parent;
         setStop(state, parent || headers()[0]);
-        if (hadFocus) state.focus?.focus();
+        if (hadFocus || hiddenRow) state.focus?.focus();
       }
       k.refreshKeyboardNavigation(root);
       k.emitHostEvent(root, 'cfxlanegroup', { groupId: id, expanded, source, collapsed: Array.from(state.groups.keys()).filter(key => isCollapsed(root, state, key)) });

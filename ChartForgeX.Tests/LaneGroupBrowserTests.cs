@@ -28,6 +28,18 @@ public sealed class LaneGroupBrowserTests {
     private static Task<double> TopAsync(IPage page, string selector) =>
         page.Locator(selector).EvaluateAsync<double>("node => node.getBoundingClientRect().top");
 
+    private static Task<string[]> TreeOrderAsync(IPage page) => page.Locator("[data-cfx-lane-tree] [role=tree]").EvaluateAsync<string[]>("""
+        tree => {
+            const read = (owner, prefix) => owner.getAttribute('aria-owns').split(' ').flatMap(id => {
+                const header = document.getElementById(id);
+                const name = prefix + header.dataset.cfxLaneGroupId;
+                const group = document.getElementById(header.getAttribute('aria-owns'));
+                return group?.getAttribute('role') === 'group' ? [name, ...read(group, name + '>')] : [name];
+            });
+            return read(tree, '');
+        }
+        """);
+
     [BrowserFact]
     public async Task NestedGroupsCollapseWithPointerAndTreeKeysAndKeepStateAcrossUpdates() {
         if (!Enabled) return;
@@ -42,7 +54,11 @@ public sealed class LaneGroupBrowserTests {
         Assert.True(await CollapsedAsync(page, Item("ns1")));
         Assert.Equal("treeitem", await page.Locator(Header("site/waw/ad")).GetAttributeAsync("role"));
         Assert.Equal("2", await page.Locator(Header("site/waw/ad")).GetAttributeAsync("aria-level"));
-        Assert.Equal(4, await page.Locator("[data-cfx-lane-tree][role=tree]").EvaluateAsync<int>("tree => tree.getAttribute('aria-owns').split(' ').length"));
+        Assert.Equal(new[] { "site/waw", "site/waw>site/waw/ad", "site/waw>site/waw/dns", "site/krk" }, await TreeOrderAsync(page));
+        if (Environment.GetEnvironmentVariable("CFX_BROWSER_CAPTURE_DIRECTORY") is { Length: > 0 } captures) {
+            Directory.CreateDirectory(captures);
+            await page.ScreenshotAsync(new() { Path = Path.Combine(captures, "nested-schedule-lanes.png") });
+        }
         var groups = await page.EvaluateAsync<JsonElement>("() => lanes.getLaneGroups()");
         Assert.Equal(new[] { "site/waw", "site/waw/ad", "site/waw/dns", "site/krk" }, groups.EnumerateArray().Select(group => group.GetProperty("id").GetString()));
         Assert.Equal(new[] { "dc1", "dc2", "ns1" }, groups[0].GetProperty("lanes").EnumerateArray().Select(lane => lane.GetString()));
@@ -120,11 +136,11 @@ public sealed class LaneGroupBrowserTests {
             .AddGanttLane("Ungrouped", new[] { new ChartGanttLaneItem(2, 4, "up") })
             .AddGanttLane("Repeated", new[] { new ChartGanttLaneItem(2, 5, "up") }, group: "c", id: new ChartSeriesId("repeat"))
             .AddSeries(last).AddGanttDependency(first, last);
+        chart.Series.Single(series => series.Id.Value == "repeat").RowOptions(new ChartMarkOptions(href: "/repeated-lane"));
         await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(Options), 820, 640);
         var page = session.Page;
         await page.EvaluateAsync("() => { window.lanes = ChartForgeXCharts.get(document.querySelector('.cfx-interactive-chart')); }");
-        Assert.Equal(new[] { "a", "c", "a", "a", "c" }, await page.Locator("[data-cfx-lane-tree]").EvaluateAsync<string[]>(
-            "tree => tree.getAttribute('aria-owns').split(' ').map(id => document.getElementById(id).dataset.cfxLaneGroupId)"));
+        Assert.Equal(new[] { "a", "a>c", "a", "a", "a>c" }, await TreeOrderAsync(page));
         var parents = page.Locator(Header("a")); var children = page.Locator(Header("c"));
         await parents.Nth(1).FocusAsync(); await page.Keyboard.PressAsync("ArrowRight");
         Assert.True(await parents.Nth(1).EvaluateAsync<bool>("node => node === document.activeElement"));
@@ -157,6 +173,11 @@ public sealed class LaneGroupBrowserTests {
         Assert.InRange(endpointShift, lastShift - .01, lastShift + .01);
         await page.EvaluateAsync("() => { lanes.setLaneGroupExpanded('a', true); lanes.setLaneGroupExpanded('c', true); }");
         Assert.Equal(dependency, await page.Locator(link).GetAttributeAsync("d"));
+        var rowLink = page.Locator("a[data-cfx-role=schedule-row][data-cfx-lane-id=repeat]");
+        await rowLink.FocusAsync();
+        Assert.True(await rowLink.EvaluateAsync<bool>("node => node === document.activeElement"));
+        await page.EvaluateAsync("() => lanes.setLaneGroupExpanded('a', false)");
+        Assert.True(await parents.Last.EvaluateAsync<bool>("node => node === document.activeElement"));
         AssertNoConsoleErrors(session);
     }
 

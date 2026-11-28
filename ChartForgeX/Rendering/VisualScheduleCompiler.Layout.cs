@@ -94,7 +94,7 @@ internal static partial class VisualScheduleCompiler {
     }
 
     private static void LaneText(Chart chart, VisualRenderContext context, VisualSceneBuilder builder, ChartRect viewport, ScheduleLayout layout,
-        string name, string? summary, double top, double height, int index, string? group = null, double pitch = 0, double leading = 0, double? rowTop = null) {
+        string name, string? summary, double top, double height, int index, string? group = null, double pitch = 0, double leading = 0, double? rowTop = null, int depth = 0) {
         var style = VisualStateSceneTools.TickStyle(chart, context); var plot = layout.Plot; var gap = context.Theme.Spacing;
         var hasCollapseGeometry = rowTop.HasValue && chart.Options.StateTimeline.Groups.Count > 0;
         if (chart.Options.ShowGrid) {
@@ -122,7 +122,8 @@ internal static partial class VisualScheduleCompiler {
         }
         using var row = builder.PushGroup("schedule-lane-row-" + index, ChartDomRoles.ScheduleRow, LaneMetadata(chart, index, group, rowTop));
         if (showName) {
-            var inset = (emphasized ? 6 : 0) + leading;
+            var inset = (emphasized ? 6 : 0) + leading + LaneIndent(depth);
+            var alignment = depth > 0 ? TextAlignment.Left : TextAlignment.Right;
             var labelWidth = Math.Max(0, plot.Left - viewport.Left - gap - inset);
             var labelStyle = ChartRowText.Style(builder, style, name, height, labelWidth);
             var wrapped = TextLayoutEngine.Layout(name, Math.Max(1, labelWidth), labelStyle);
@@ -138,13 +139,13 @@ internal static partial class VisualScheduleCompiler {
             if (wrapped.Lines.Count > 1 && wrapped.Metrics.Height <= captionHeight) {
                 var displayed = string.Join("\n", wrapped.Lines.Select(line => line.Text));
                 VisualStateSceneTools.Text(builder, name, new ChartRect(viewport.Left + inset, top + (height - captionHeight) / 2, labelWidth, captionHeight), labelStyle,
-                    ChartDomRoles.ScheduleRowLabel, "schedule-row-" + index, TextAlignment.Right, displayedText: displayed);
+                    ChartDomRoles.ScheduleRowLabel, "schedule-row-" + index, alignment, displayedText: displayed);
             } else {
                 var fittedName = ChartTextFitting.TrimEnd(name, labelStyle.EffectiveFontSize, labelWidth,
                     (text, _) => builder.MeasureText(text, labelStyle).Width);
                 if (fittedName.Length == 0) fittedName = name;
                 VisualStateSceneTools.Text(builder, name, ChartRowText.Bounds(builder, labelStyle, fittedName, viewport.Left + inset, labelWidth, top, height, pitch), labelStyle,
-                    ChartDomRoles.ScheduleRowLabel, "schedule-row-" + index, TextAlignment.Right, displayedText: fittedName);
+                    ChartDomRoles.ScheduleRowLabel, "schedule-row-" + index, alignment, displayedText: fittedName);
             }
         }
         if (showSummary) {

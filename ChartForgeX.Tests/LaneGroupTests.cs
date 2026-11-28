@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Xml.Linq;
 using ChartForgeX.Core;
 using ChartForgeX.Html;
@@ -34,6 +35,13 @@ public sealed class LaneGroupTests {
     private static XElement[] Headers(XDocument svg) => svg.Descendants()
         .Where(element => element.Attribute(ChartDomRoles.LaneGroupLevelAttribute) != null).ToArray();
 
+    private static double PaintedLaneLabelX(XDocument svg, string id) {
+        var row = Assert.Single(svg.Descendants(), node => (string?)node.Attribute(ChartDomRoles.RoleAttribute) == ChartDomRoles.ScheduleRow
+            && (string?)node.Attribute(ChartDomRoles.LaneIdAttribute) == id);
+        var label = Assert.Single(row.Descendants(), node => node.Name.LocalName == "text");
+        return double.Parse((string)label.Attribute("x")!, CultureInfo.InvariantCulture);
+    }
+
     [Fact]
     public void GanttLanes_NestedHeadersFollowSourceOrderWithStableIdsParentsAndLevels() {
         var svg = XDocument.Parse(SiteServiceHosts().ToSvg());
@@ -59,6 +67,7 @@ public sealed class LaneGroupTests {
         Assert.Equal(new[] { "dc1", "dc2", "ns1", "dc3" }, items.Select(item => (string?)item.Attribute(ChartDomRoles.LaneIdAttribute)));
         Assert.All(items, item => Assert.Null(item.Attribute("data-cfx-visible")));
         Assert.Equal("site/waw/dns", (string?)items[2].Attribute(ChartDomRoles.LaneGroupIdAttribute));
+        Assert.Equal(12, PaintedLaneLabelX(svg, "dc1") - PaintedLaneLabelX(svg, "dc3"), 3);
     }
 
     [Fact]
@@ -68,6 +77,7 @@ public sealed class LaneGroupTests {
         Assert.All(Headers(svg), header => Assert.Contains(header.Descendants(), element => (string?)element.Attribute(ChartDomRoles.RoleAttribute) == ChartDomRoles.StateTimelineGroup));
         var segments = svg.Descendants().Where(element => (string?)element.Attribute(ChartDomRoles.RoleAttribute) == ChartDomRoles.StateTimelineSegment).ToArray();
         Assert.Equal(new[] { "site/waw/ad", "site/waw/dns", "site/krk" }, segments.Select(segment => (string?)segment.Attribute(ChartDomRoles.LaneGroupIdAttribute)));
+        Assert.Equal(12, PaintedLaneLabelX(svg, "dc1") - PaintedLaneLabelX(svg, "dc3"), 3);
     }
 
     [Fact]

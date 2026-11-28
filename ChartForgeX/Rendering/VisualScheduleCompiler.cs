@@ -76,7 +76,7 @@ internal static partial class VisualScheduleCompiler {
                 var top = row.HasValue ? row.Value.Top + (row.Value.Height - band) / 2 : model.LaneTop(plot, laneIndex);
                 if (frame == null) builder.AddRegion(new VisualSemanticRegion("schedule-lane-" + lane.SeriesIndex, "schedule-lane", new ChartRect(plot.Left, top, plot.Width, band), lane.Name));
                 if (frame == null) LaneText(chart, context, builder, viewport, layout, lane.Name, lane.Summary, top, band, lane.SeriesIndex, lane.Group, model.LaneSlot(plot),
-                    LaneIndent(model.LaneDepth(laneIndex)), model.LaneSlotTop(plot, laneIndex));
+                    rowTop: model.LaneSlotTop(plot, laneIndex), depth: model.LaneDepth(laneIndex));
                 foreach (var segment in lane.Segments) {
                     var visible = model.TrySegmentSpan(segment, frame?.Projection ?? plot, out var left, out var width);
                     var bounds = visible ? new ChartRect(left, top, Math.Max(0, Math.Min(width, plot.Right - left)), band) : new ChartRect(plot.Left, top, 0, band);
@@ -140,7 +140,7 @@ internal static partial class VisualScheduleCompiler {
                     continue;
                 }
                 if (chart.Series[row.SeriesIndex].Kind != ChartSeriesKind.GanttLane) continue;
-                if (frame == null) LaneText(chart, context, builder, viewport, layout, row.Name, row.Summary, rowBounds.Top, rowBounds.Height, row.SeriesIndex, row.GroupKey, rowBounds.Height, LaneIndent(row.Depth), tops[rowIndex]);
+                if (frame == null) LaneText(chart, context, builder, viewport, layout, row.Name, row.Summary, rowBounds.Top, rowBounds.Height, row.SeriesIndex, row.GroupKey, rowBounds.Height, rowTop: tops[rowIndex], depth: row.Depth);
                 var series = chart.Series[row.SeriesIndex];
                 foreach (var placed in row.Items) {
                     var id = VisualStateSceneTools.SourceId(row.SeriesIndex, placed.PointIndex);

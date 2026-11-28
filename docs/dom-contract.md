@@ -13,7 +13,7 @@ Select these names in host scripts and styles. Don't select other roles, element
 | Attribute | Where | Value |
 |---|---|---|
 | `data-cfx-role` | Any rendered element with a role | One of the roles below, or an unsupported renderer role. |
-| `data-cfx-lane-id` | `schedule-row` groups, `state-timeline-segment` and `gantt-lane-item` marks | The lane's series identifier. Pass `id: new ChartSeriesId("dc/DC1")` to `AddStateTimelineLane` or `AddGanttLane` to use your own key, for example a drawer route. |
+| `data-cfx-lane-id` | `schedule-row` groups, `state-timeline-segment` and `gantt-lane-item` marks, and mixed-schedule range marks when groups are registered | The lane's series identifier. Pass `id: new ChartSeriesId("dc/DC1")` to `AddStateTimelineLane` or `AddGanttLane` to use your own key, for example a drawer route. |
 | `data-cfx-lane-group` | `schedule-row` groups inside a group, and a `<g>` enclosing the group header | The row carries the value passed as `group:`. Each header carries its own group ID or its legacy group text. |
 | `data-cfx-lane-group-id` | The `<g>` enclosing a registered group header, and `schedule-row` groups and lane marks whose innermost group is registered | The `ChartLaneGroup` ID registered with `AddLaneGroup`. It stays the same across renders, so browser collapse state follows it. |
 | `data-cfx-lane-group-parent` | The `<g>` enclosing a nested group header | The enclosing group's ID. |

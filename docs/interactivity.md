@@ -84,7 +84,7 @@ tooltip reader never carries any:
 | `isolate` | `LegendToggles` | 2 KiB | 1 KiB |
 | `hierarchy` | A Treemap or Sunburst series | 8 KiB | 3 KiB |
 | `drilldown` | `Drilldown` targets | 6 KiB | 3 KiB |
-| `schedule` | State timelines, Gantt lanes or mixed schedules | 8 KiB | 3 KiB |
+| `schedule` | State timelines, Gantt lanes or mixed schedules | 9 KiB | 4 KiB |
 
 Topology and graph Explorer pages inline their own runtimes, measured from
 `HtmlInteractiveTopologyRenderer.Script()` and
