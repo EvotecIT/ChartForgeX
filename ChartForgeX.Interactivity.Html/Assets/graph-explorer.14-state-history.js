@@ -78,12 +78,20 @@
     try {
       if (snapshot.document && options?.source !== 'storage' && hasFeature(root, 'IncrementalUpdates')) applyGraphRuntimePatch(root, graphSnapshotPatch(root, snapshot), { reheat: false, reason: 'state-restore' });
       const byId = new Map((root.__cfxGraphState || graphState(root)).nodes.map(node => [node.id, node]));
+      // Restored positions are a bookmark: a running layout stops, as it does for a restored document, so neither
+      // its next batch nor one already waiting for a frame can move them again. Resuming physics starts from them.
+      let restoredPositions = false;
       (snapshot.positions || []).forEach(position => {
         const node = byId.get(String(position.id));
         if (!node || !Number.isFinite(Number(position.x)) || !Number.isFinite(Number(position.y))) return;
         node.x = Number(position.x); node.y = Number(position.y); node.vx = 0; node.vy = 0; node.fixed = !!position.fixed;
         node.el.setAttribute('data-node-x', node.x.toFixed(3)); node.el.setAttribute('data-node-y', node.y.toFixed(3)); node.el.setAttribute('data-node-fixed', node.fixed ? 'true' : 'false');
+        restoredPositions = true;
       });
+      // A progress listener can restart the solver synchronously when pause reports completion.
+      if (restoredPositions && root.dataset.cfxGraphPhysicsState === 'running' && hasFeature(root, 'RuntimePhysics')) {
+        root.dataset.cfxGraphPhysicsReason = 'state-restore'; pausePhysics(root);
+      }
       const state = root.__cfxGraphState || graphState(root); applyLayout(root, state);
       restoreGraphClusterStates(root, snapshot.clusters);
       if (snapshot.hierarchy && hasFeature(root, 'HierarchyNavigation')) applyHierarchyView(root, snapshot.hierarchy.rootNodeId || '', snapshot.hierarchy.depth, { fit: false, restartPhysics: false });

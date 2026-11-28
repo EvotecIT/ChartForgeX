@@ -266,7 +266,7 @@ graph.Options.Physics.ForceAtlas2.AvoidOverlap = 0.82;
 
 Scenes with at least 160 active nodes move physics to a browser worker automatically when the platform supports it. SVG, Canvas, and WebGL consume the same live coordinates, so changing rendering backends does not change drag semantics. Hierarchy navigation, cluster changes, and runtime graph patches rebuild and reheat the active simulation by default.
 
-Worker updates transfer a reusable position buffer and wait for the browser to present it before calculating the next batch. This bounds queued updates when a tab is throttled. During dragging, newer edits retain their coordinates while neighboring nodes continue receiving physics updates. Removing the graph stops its simulation at the next callback. WebGL retains upload storage and grows it only when a larger visible scene requires more capacity.
+The worker transfers reusable position buffers and can run up to four batches ahead of the page's acknowledgements. The page keeps the latest batch and paints at most once per animation frame. In a hidden tab the solver can reach convergence or its iteration limit in the background. The page presents the final positions and reports stabilization when animation frames resume. If a drag is still active at the iteration limit, the worker idles until the next drag update or release. Newer drag edits retain their coordinates while neighboring nodes receive physics updates. Removing the graph stops its simulation at the next callback. WebGL retains upload storage and grows it only when a larger visible scene requires more capacity.
 
 `ReleaseAndReheat` is the default drag policy. The held node is fixed only while the pointer is down, connected movable nodes keep responding, recent pointer momentum is transferred on release, and the node's original fixed state is restored. Use `PinOnDrop` when the dropped position should become a new fixed anchor:
 
@@ -459,6 +459,8 @@ const positions = graph.positions("service-estate");
 Enable editing with `SuperTopologyDefaults(enableManipulation: true)` or by enabling `Manipulation`, `IncrementalUpdates`, and `History`, then grant only the required `GraphManipulationOptions` capabilities. `change` validates references and permissions before dispatching the cancelable `cfxgraphbeforechange` event. Accepted changes dispatch `cfxgraphchange`; rejected or canceled changes do not enter history. Cluster structure remains a trusted-host `update` concern.
 
 Set `HtmlGraphExplorerOptions.PersistInteractionState = true` to restore positions, viewport, selection, focus, hierarchy, and cluster state from a scene-scoped browser key. Set `InteractionStateStorageKey` when a host needs its own namespace. Persistence is off by default. It never changes the host model or static SVG/PNG output.
+
+`applyState()` stops a running layout when it restores positions for existing nodes. Resuming physics starts from the restored positions.
 
 Captured selection uses `{ role, id }` entries, so a node and edge may share an id without changing each other's selection on replay. Older plain-id entries restore only when the id identifies one graph item; ambiguous entries are skipped. The generated `graph-state-replay-svg.html`, `graph-state-replay-canvas.html`, and `graph-state-replay-webgl.html` examples expose capture and restore controls over the same scene.
 

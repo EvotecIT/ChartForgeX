@@ -20,7 +20,9 @@
     const value = typeof getComputedStyle === 'function' ? getComputedStyle(root).getPropertyValue(name).trim() : '';
     return value || fallback;
   };
+  // A physics frame reads the palette once before it writes, so later reads in that frame cannot force a style recalculation.
   const graphThemePalette = (root) => {
+    if (root.__cfxGraphFramePalette) return root.__cfxGraphFramePalette;
     const dark = attr(root, 'data-cfx-graph-theme-active') === 'dark';
     return {
       dark,

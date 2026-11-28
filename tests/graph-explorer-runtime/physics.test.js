@@ -39,7 +39,7 @@ test('external worker files are used on the page origin and blob workers preserv
   }
 });
 
-function solver() {
+function solver(ahead, iterations = 100) {
   const host = runtime();
   const messages = [], timers = [];
   const self = { postMessage: (message, transfer) => {
@@ -48,9 +48,9 @@ function solver() {
     messages.push({ message: delivered });
   } };
   vm.runInNewContext(host.api.workerPhysicsSource(), { self, setTimeout: fn => { timers.push(fn); return timers.length; }, clearTimeout() {}, Float64Array, Date });
-  const settings = { ...host.api.profile(host.root), iterations: 100, minVelocity: -1 };
+  const settings = { ...host.api.profile(host.root), iterations, minVelocity: -1 };
   const state = host.api.serializePhysicsState({ nodes: [{ el: host.api.graphVirtualElement('node', {}, []), id: 'a', x: 1, y: 2, vx: 0, vy: 0, fixed: true, size: 10 }], edges: [] });
-  self.onmessage({ data: { type: 'start', interval: 1, settings, ...state } });
+  self.onmessage({ data: { type: 'start', interval: 1, ahead, settings, ...state } });
   return { self, timers, messages };
 }
 
@@ -69,6 +69,19 @@ test('worker transfers positions and waits for acknowledgement before producing 
   assert.equal(worker.messages.length, 2);
 });
 
+test('worker runs a bounded number of batches ahead of acknowledgement and reuses returned buffers', () => {
+  const worker = solver(3);
+  for (let index = 0; index < 3; index++) worker.timers.shift()();
+  assert.equal(worker.messages.length, 3);
+  assert.equal(worker.timers.length, 0);
+  const returned = worker.messages[0].message.positions;
+  worker.self.onmessage({ data: { type: 'continue', positions: returned } });
+  worker.timers.shift()();
+  assert.equal(worker.messages.length, 4);
+  assert.equal(worker.timers.length, 0);
+  assert.equal(returned.byteLength, 0);
+});
+
 test('drag updates received while a batch is outstanding survive acknowledgement', () => {
   const worker = solver();
   worker.timers.shift()();
@@ -78,6 +91,25 @@ test('drag updates received while a batch is outstanding survive acknowledgement
   worker.timers.shift()();
   assert.equal(worker.messages[1].message.generation, 1);
   assert.deepEqual([...worker.messages[1].message.positions].slice(0, 2), [90, 80]);
+});
+
+test('a held drag idles at its iteration limit until the worker receives release', () => {
+  const worker = solver(4, 2);
+  worker.self.onmessage({ data: { type: 'pin', nodeId: 'a', x: 90, y: 80, generation: 1 } });
+  const acknowledge = () => {
+    worker.timers.shift()();
+    worker.self.onmessage({ data: { type: 'continue', positions: worker.messages.at(-1).message.positions } });
+  };
+  acknowledge();
+  acknowledge();
+  assert.deepEqual(worker.messages.map(({ message }) => [message.type, message.tick]), [['progress', 1], ['progress', 2]]);
+  assert.equal(worker.timers.length, 0);
+  worker.self.onmessage({ data: { type: 'release', nodeId: 'a', x: 90, y: 80, generation: 2 } });
+  acknowledge();
+  acknowledge();
+  assert.equal(worker.messages.at(-1).message.type, 'done');
+  assert.equal(worker.messages.at(-1).message.generation, 2);
+  assert.equal(worker.timers.length, 0);
 });
 
 test('stale completion cannot overwrite a dragged node or stop the active simulation', () => {
@@ -110,6 +142,34 @@ test('stopping physics cancels a pending paint and detached roots stop their wor
   host.workers[1].onmessage({ data: { type: 'progress', generation: 0, positions: new Float64Array() } });
   assert.equal(host.workers[1].stopped, true);
   assert.equal(host.frames.size, 0);
+});
+
+test('worker batches coalesce to one paint per frame while the worker keeps simulating', () => {
+  const host = runtime();
+  host.root.setAttribute('data-cfx-graph-features', 'PerformanceTelemetry');
+  const node = { el: host.api.graphVirtualElement('graph-node', {}, []), id: 'a', x: 0, y: 0, vx: 0, vy: 0, fixed: false };
+  host.api.startWorkerPhysics(host.root, { nodes: [node], edges: [] }, host.api.profile(host.root));
+  const worker = host.workers[0], continues = () => worker.messages.filter(message => message.type === 'continue');
+  const batch = (x, generation) => ({ data: { type: 'progress', generation, positions: new Float64Array([x, x + 1, 0, 0, 0]) } });
+  worker.onmessage(batch(1, 0));
+  host.api.updateDraggedPhysicsNode(host.root, node);
+  worker.onmessage(batch(2, 1));
+  worker.onmessage(batch(3, 1));
+  // Every batch is acknowledged at once, so the solver never waits for a paint; only one frame is requested.
+  assert.equal(continues().length, 3);
+  assert.equal(host.frames.size, 1);
+  // A dropped batch's buffer goes back to the worker instead of a new allocation.
+  assert.equal(continues()[1].positions[0], 1);
+  host.flush();
+  assert.deepEqual([node.x, node.y], [3, 4]);
+  assert.equal(host.root.dataset.cfxGraphPerformanceWorkerTransferBytes, '120');
+  assert.equal(host.root.dataset.cfxGraphPerformanceStaleWorkerUpdates, '1');
+  // One more frame measures how long the painted one took; with nothing pending it paints nothing.
+  assert.equal(host.frames.size, 1);
+  host.flush();
+  assert.equal(host.frames.size, 0);
+  assert.deepEqual([node.x, node.y], [3, 4]);
+  host.api.stopWorkerPhysics(host.root);
 });
 
 test('restarting physics begins a fresh frame cadence window after idle', () => {

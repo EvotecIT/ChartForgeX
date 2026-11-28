@@ -42,7 +42,8 @@
       query.minX < obstacle.maxX && query.maxX > obstacle.minX && query.minY < obstacle.maxY && query.maxY > obstacle.minY);
   };
   const syncGraphEdgeGeometry = (path, label, rendered, control, obstacles) => {
-    path.setAttribute('d', edgePathData(rendered, control));
+    const data = edgePathData(rendered, control);
+    if (attr(path, 'd') !== data) path.setAttribute('d', data);
     if (!label) return;
     const point = edgeLabelPoint(rendered, control, obstacles);
     label.setAttribute('x', point.x.toFixed(3));
