@@ -94,7 +94,13 @@
       return best;
     };
     const fillFor = category => layer.querySelector('[data-cfx-status="' + CSS.escape(category) + '"] [data-cfx-role="gantt-lane-item-shape"]')?.getAttribute('fill') || 'currentColor';
-    const shapeBases = new WeakMap(), addedMarks = new Set();
+    const shapeBases = new WeakMap(), addedMarks = new Set(), deletedMarks = new Map();
+    const deleteMark = node => {
+      if (!node) return;
+      deletedMarks.set(node, node.getAttribute('data-cfx-visible'));
+      node.classList.add('cfx-schedule-deleted');
+      node.setAttribute('data-cfx-visible', 'false');
+    };
     // Keep the outer mark available to the lane layout. Its inner group owns the edit preview.
     const surface = (node, shape, laneId) => {
       if (shapeBases.has(node)) return shapeBases.get(node);
@@ -161,7 +167,7 @@
         if (!samePosition(item, draft)) commitPosition(item, draft);
         return item;
       });
-      for (const item of original.values()) item.node?.classList.add('cfx-schedule-deleted');
+      for (const item of original.values()) deleteMark(item.node);
       registry.schedule?.refresh(root);
       k.refreshKeyboardNavigation(root);
     };
@@ -196,7 +202,16 @@
         return false;
       }
       if (operation === 'add') { draft.node = create(draft); editor.items.push(draft); }
-      else if (operation === 'delete') { item.node.classList.add('cfx-schedule-deleted'); editor.items = editor.items.filter(other => other !== item); }
+      else if (operation === 'delete') {
+        editor.items = editor.items.filter(other => other !== item);
+        const target = k.targetIdentity(item.node);
+        if (item.node.classList.contains('cfx-selected'))
+          k.runSelectionCommand(root, { targets: [target] }, { mode: 'remove', emit: true, sync: true });
+        if (editors.get(root) !== editor) return false;
+        if (root.dataset.cfxPinnedTarget === k.targetKey(target)) k.unpinTooltip(root);
+        if (editors.get(root) !== editor) return false;
+        deleteMark(item.node);
+      }
       else commitPosition(item, draft);
       editor.changed = true;
       if (operation === 'regroup' || operation === 'add') registry.schedule?.refresh(root);
@@ -207,8 +222,10 @@
     };
     const itemOf = node => { const mark = node instanceof Element ? node.closest(itemSelector) : null; return mark ? editor.items.find(item => item.node === mark) : null; };
     const pointer = event => toSvg(event.clientX, event.clientY);
+    const toolOwnsPointer = () => ['pan', 'brush'].includes(root.dataset.cfxMode);
     k.listenChart(root, svg, 'pointerdown', event => {
       editor.suppressClick = false;
+      if (event.defaultPrevented || toolOwnsPointer()) return;
       const item = event.button === 0 && !editor.drag ? itemOf(event.target) : null;
       const node = shapeOf(item?.node);
       if (!node) return;
@@ -259,7 +276,7 @@
       if (editor.suppressClick) { editor.suppressClick = false; event.preventDefault(); event.stopPropagation(); }
     }, true);
     k.listenChart(root, svg, 'dblclick', event => {
-      if (!options.add || itemOf(event.target)) return;
+      if (!options.add || toolOwnsPointer() || itemOf(event.target)) return;
       const at = pointer(event);
       if (at.x < plot.x || at.x > plot.x + plot.width || at.y < plot.y || at.y > plot.y + plot.height) return;
       const lane = laneAt(at.y), start = snap(valueAt(at.x));
@@ -303,7 +320,11 @@
           node.setAttribute('data-cfx-lane-id', base.laneId);
           base.inner.replaceWith(...base.inner.childNodes);
         }
+      }
+      for (const [node, visible] of deletedMarks) {
         node.classList.remove('cfx-schedule-deleted');
+        if (visible === null) node.removeAttribute('data-cfx-visible');
+        else node.setAttribute('data-cfx-visible', visible);
       }
       for (const node of addedMarks) node.remove();
       status.remove();

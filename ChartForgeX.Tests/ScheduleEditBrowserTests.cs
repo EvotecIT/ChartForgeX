@@ -1,5 +1,6 @@
 using System.Text.Json;
 using ChartForgeX.Core;
+using ChartForgeX.Interactivity;
 using ChartForgeX.Interactivity.Html;
 using Microsoft.Playwright;
 using Xunit;
@@ -243,6 +244,42 @@ public sealed class ScheduleEditBrowserTests {
             Assert.True(await added.EvaluateAsync<bool>("node => node === document.activeElement"));
             Assert.False(await page.Locator(Item("dc1", 0)).IsVisibleAsync());
         }
+        AssertNoConsoleErrors(session);
+    }
+
+    [BrowserFact]
+    public async Task BrushOwnsItsDragAndDeletingAnItemUpdatesSelectionAndComparison() {
+        if (!Enabled) return;
+        var html = ScheduleEditStateTests.Plan().ToInteractiveHtmlPage(options => {
+            options.ScheduleEditing.Enabled = true;
+            options.Interaction.Enable(ChartInteractionFeatures.Brush);
+        });
+        await using var session = await OpenAsync(html, 760, 420);
+        var page = session.Page;
+        await page.EvaluateAsync("() => { const root = document.querySelector('.cfx-interactive-chart'); window.editor = ChartForgeXCharts.get(root);"
+            + "window.selectionCounts = []; window.comparisonCounts = []; root.addEventListener('cfxselectionchange', e => selectionCounts.push(e.detail.targets.length));"
+            + "root.addEventListener('cfxcompare', e => comparisonCounts.push(e.detail.count)); }");
+        var brush = page.Locator("[data-cfx-mode-button=\"brush\"]");
+        await brush.PressAsync("Enter");
+        var before = (await StateAsync(page)).GetRawText();
+        var bar = await BoxAsync(page, Item("dc1", 0));
+        await page.Mouse.MoveAsync(bar.X + bar.Width / 2, bar.Y + bar.Height / 2);
+        await page.Mouse.DownAsync();
+        await page.Mouse.MoveAsync(bar.X + bar.Width * .75f, bar.Y + bar.Height * .75f, new MouseMoveOptions { Steps = 5 });
+        await page.Mouse.UpAsync();
+        Assert.Equal(before, (await StateAsync(page)).GetRawText());
+        await brush.PressAsync("Enter");
+        var item = page.Locator(Item("dc1", 0));
+        await item.FocusAsync();
+        await page.Keyboard.PressAsync("Alt+ArrowRight");
+        Assert.Equal(1.25, Hours(Lane(await StateAsync(page), "dc1").GetProperty("items")[0], "start"));
+        await page.EvaluateAsync("() => editor.select({seriesKeys: ['dc1', 'dc2']}, {mode:'replace'})");
+        Assert.Equal(3, await page.EvaluateAsync<int>("() => editor.getSelection().length"));
+        await page.Keyboard.PressAsync("Delete");
+        Assert.Equal(2, await page.EvaluateAsync<int>("() => editor.getSelection().length"));
+        Assert.Equal(2, await page.EvaluateAsync<int>("() => selectionCounts.at(-1)"));
+        Assert.Equal(2, await page.EvaluateAsync<int>("() => comparisonCounts.at(-1)"));
+        Assert.False(await item.IsVisibleAsync());
         AssertNoConsoleErrors(session);
     }
 }
