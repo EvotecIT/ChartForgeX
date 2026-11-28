@@ -2,7 +2,9 @@
   const installGraphPhysicsWorker = (scope) => {
     let runtime = null;
     let timer = 0;
-    const schedule = () => { if (!timer && runtime?.running && !runtime.waiting) timer = setTimeout(runBatch, 0); };
+    // Up to `ahead` batches may wait for the page's acknowledgement, so the solver keeps going while a slow page paints
+    // and a hidden or throttled page still bounds what is queued for it.
+    const schedule = () => { if (!timer && runtime?.running && runtime.outstanding < runtime.ahead) timer = setTimeout(runBatch, 0); };
     const runBatch = () => {
       timer = 0;
       if (!runtime?.running) return;
@@ -15,25 +17,27 @@
         if (!runtime.dragging && (runtime.tick >= runtime.settings.iterations || result.maxVelocity <= runtime.settings.minVelocity)) break;
       }
       const done = !runtime.dragging && (runtime.tick >= runtime.settings.iterations || result.maxVelocity <= runtime.settings.minVelocity);
-      const positions = runtime.positions || new Float64Array(runtime.state.nodes.length * 5);
+      const positions = runtime.spares.pop() || new Float64Array(runtime.state.nodes.length * 5);
       runtime.state.nodes.forEach((node, index) => {
         const offset = index * 5;
         positions[offset] = node.x; positions[offset + 1] = node.y;
         positions[offset + 2] = node.vx; positions[offset + 3] = node.vy; positions[offset + 4] = node.fixed ? 1 : 0;
       });
-      runtime.waiting = true; runtime.positions = null; runtime.running = !done;
+      runtime.outstanding += 1; runtime.running = !done;
       scope.postMessage({ type: done ? 'done' : 'progress', generation: runtime.generation, tick: runtime.tick, maxVelocity: result.maxVelocity, acceleration: result.acceleration, overlaps: result.overlaps, communityPushes: result.communityPushes, sampleMs: Date.now() - started, sampleTicks, positions }, [positions.buffer]);
+      schedule();
     };
     scope.onmessage = event => {
       const data = event.data || {};
       if (data.type === 'start') {
         const nodes = data.nodes || [];
-        runtime = { state: { nodes, edges: (data.edges || []).map(edge => ({ ...edge, source: nodes[edge.sourceIndex], target: nodes[edge.targetIndex] })).filter(edge => edge.source && edge.target) }, settings: data.settings, interval: Math.max(1, data.interval || 12), tick: 0, dragging: '', running: true, waiting: false, generation: 0, positions: null };
+        runtime = { state: { nodes, edges: (data.edges || []).map(edge => ({ ...edge, source: nodes[edge.sourceIndex], target: nodes[edge.targetIndex] })).filter(edge => edge.source && edge.target) }, settings: data.settings, interval: Math.max(1, data.interval || 12), tick: 0, dragging: '', running: true, outstanding: 0, ahead: Math.max(1, data.ahead || 1), spares: [], generation: 0 };
         schedule(); return;
       }
       if (!runtime) return;
       if (data.type === 'continue') {
-        runtime.positions = data.positions; runtime.waiting = false; schedule(); return;
+        if (data.positions?.length === runtime.state.nodes.length * 5) runtime.spares.push(data.positions);
+        runtime.outstanding = Math.max(0, runtime.outstanding - 1); schedule(); return;
       }
       if (Number.isInteger(data.generation)) runtime.generation = data.generation;
       if (data.type === 'pin') {

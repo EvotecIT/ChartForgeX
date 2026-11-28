@@ -183,6 +183,53 @@ points. Its line hover stays near 33 ms; its scatter hover sits at the 50 ms
 budget on this loaded host, because the restyle on each crossing still covers
 all 2,400 drawn points.
 
+### Graph Explorer worker layout
+
+`GraphLayoutScaleBrowserTests` opens a seeded random tree with about 1.5 edges
+per node (every node joins an earlier one, plus half as many extra links) with
+the Barnes-Hut solver and stabilization on. The page and its runtime are split
+into asset files on one origin, so physics runs in the shipped worker file.
+From navigation to `cfxgraphstabilized` it records main-thread long tasks,
+animation-frame gaps, layout time, and the script, style and layout time
+Chromium reports. It is `Category=Performance`:
+
+```powershell
+$env:CFX_GRAPH_LAYOUT_SIZES = 'svg:1000,canvas:2500,webgl:5000'   # default; renderer:nodes pairs
+$env:CFX_GRAPH_LAYOUT_REPORT = '<scratch>/graph-layout.md'        # optional: keep the table
+$env:CFX_GRAPH_LAYOUT_HEADED = '1'                                # optional: a visible browser
+./Build/Test-BrowserQuality.ps1 -Performance -OutputRoot <absolute scratch>
+```
+
+Measured on 28 November 2026 on a Mac mini (Apple M4, macOS 27.0) with .NET 8 and
+Playwright's headless Chromium, one-minute load average 2 to 5. Main against
+this change, interleaved, two rounds; the ranges cover both rounds.
+
+| Renderer | Nodes | Layout | Long tasks | Long-task total | Frame gap max | Style |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| SVG, before | 1,000 | 71.9–74.0 s | 252 | 64.3–66.2 s | 700–733 ms | 59.1–60.9 s |
+| SVG, after | 1,000 | 10.6–11.2 s | 26–27 | 5.8–6.2 s | 550 ms | 5.3–5.7 s |
+| Canvas, before | 2,500 | 25.5 s | 2 | 0.3 s | 233 ms | 0.0 s |
+| Canvas, after | 2,500 | 20.6–20.7 s | 2 | 0.3 s | 233 ms | 0.0 s |
+| WebGL, before | 5,000 | 50.6–50.7 s | 252 | 15.8–15.9 s | 617–717 ms | 0.0 s |
+| WebGL, after | 5,000 | 45.1–46.0 s | 223–238 | 18.4–18.5 s | 683–967 ms | 0.0 s |
+
+The median frame gap is 16.7 ms in every row. The SVG cost was style
+recalculation: each batch moves every node, label group and edge, and Chromium
+restyles about 5,500 elements for it. The worker used to wait for the page to
+paint each four-tick batch before computing the next, so a 250 ms restyle per
+batch set the pace of the whole layout. The worker now runs up to four batches
+ahead, the page keeps only the latest batch and paints it at most once per
+frame, and a frame that took longer than 50 ms to render is followed by as long
+without a paint. A physics frame also rewrites only the nodes that moved and
+their edges, and reads theme colours once before it writes, instead of the
+whole scene and a forced style flush.
+
+Headless WebGL uses software rendering, which makes each drawn frame a long
+task. With a visible browser on a loaded Mac Studio (load average about 250, so
+an indication only), WebGL at 5,000 nodes went from 3 long tasks totalling 2.2 s
+and a 1.8 s worst frame gap to 2 long tasks totalling 0.6 s and a 466 ms worst
+gap, and laid out in 48.3 s instead of 69.0 s.
+
 ## Guards in the test suite
 
 | Guard | Test | Fails when |

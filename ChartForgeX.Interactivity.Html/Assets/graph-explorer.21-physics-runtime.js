@@ -79,6 +79,8 @@ installGraphPhysicsWorker(self);`;
     if (typeof syncPhysicsConfigurator === 'function') syncPhysicsConfigurator(root);
     emit(root, 'cfxgraphstabilized', { graphId: attr(root, 'data-cfx-graph-id'), ticks, maxVelocity: velocity, thread });
   };
+  // A missing buffer lets the worker allocate one; a returned buffer is transferred back, not copied.
+  const postWorkerContinue = (active, positions) => active.worker.postMessage({ type: 'continue', positions }, positions?.buffer ? [positions.buffer] : []);
   const startWorkerPhysics = (root, state, settings) => {
     let url;
     try {
@@ -86,36 +88,50 @@ installGraphPhysicsWorker(self);`;
       const sameOrigin = file && file.origin !== 'null' && file.origin === document.location.origin;
       // Offline reports and pages using a CDN still use the blob worker.
       url = sameOrigin ? '' : URL.createObjectURL(new Blob([workerPhysicsSource()], { type: 'application/javascript' }));
-      const worker = new Worker(url || file.href), active = { worker, url, state, settings, frame: 0, generation: 0, editedNodes: new Map() };
+      const worker = new Worker(url || file.href), active = { worker, url, state, settings, frame: 0, generation: 0, editedNodes: new Map(), pending: null, spare: null, paintedAt: 0, paintMs: 0, measuring: false };
       root.__cfxGraphPerformanceFrameTimestamp = undefined;
       root.__cfxGraphPerformanceFrameCount = 0;
       root.__cfxGraphWorker = active; root.dataset.cfxGraphPhysicsThread = 'worker'; root.dataset.cfxGraphPhysicsAcceleration = physicsAcceleration(state, settings);
+      // The worker keeps simulating and the page keeps only its latest batch, painted at most once per frame: layout
+      // time follows the solver rather than the paint, and nothing queues up in a slow or hidden tab. A painted frame
+      // that took longer than a long task (style and layout included) is followed by as long without a paint, so input
+      // and other work still get the main thread.
+      const paint = timestamp => {
+        active.frame = 0;
+        if (active.measuring) { active.paintMs = timestamp - active.paintedAt; active.measuring = false; }
+        const message = active.pending;
+        if (!message || root.__cfxGraphWorker !== active || root.dataset.cfxGraphPhysicsState !== 'running') return;
+        if (root.isConnected === false) { pausePhysics(root); return; }
+        if (message.type !== 'done' && active.paintMs > 50 && timestamp - active.paintedAt < active.paintMs * 2) { active.frame = requestAnimationFrame(paint); return; }
+        active.pending = null;
+        const current = message.generation === active.generation;
+        const present = (current && message.type === 'done') || !graphPrefersReducedMotion(root);
+        const renderStarted = performanceClock();
+        if (present) updatePhysicsNodes(root, state, message.positions, active.editedNodes, message.generation);
+        if (current) syncLayoutProgress(root, message.tick);
+        if (current && message.type === 'done') {
+          stopWorkerPhysics(root, true);
+          completePhysics(root, state, message.tick, message.maxVelocity, 'worker');
+        } else if (present) applyPhysicsFrame(root, state);
+        const renderedAt = performanceClock();
+        // The next frame's timestamp tells how long this one took to render.
+        if (present && root.__cfxGraphWorker === active) { active.paintedAt = timestamp; active.measuring = true; active.frame ||= requestAnimationFrame(paint); }
+        active.spare ||= message.positions;
+        recordFramePerformance(root, timestamp, renderedAt - renderStarted, 'worker');
+        publishPerformance(root, { graphId: attr(root, 'data-cfx-graph-id'), mode: 'physics', tick: message.tick, maxVelocity: message.maxVelocity, acceleration: message.acceleration, overlaps: message.overlaps, communityPushes: message.communityPushes, frameBudget: num(root, 'data-cfx-performance-frame-budget', 16), thread: 'worker', sampleMs: message.sampleMs, sampleTicks: message.sampleTicks, transferBytes: message.positions?.byteLength || 0, stale: !current });
+      };
       worker.onmessage = event => {
         if (root.__cfxGraphWorker !== active || root.dataset.cfxGraphPhysicsState !== 'running') return;
         if (root.isConnected === false) { pausePhysics(root); return; }
         const message = event.data || {};
-        // One outstanding batch bounds queue growth, even in a throttled/hidden tab.
-        active.frame = requestAnimationFrame(timestamp => {
-          active.frame = 0;
-          if (root.__cfxGraphWorker !== active || root.dataset.cfxGraphPhysicsState !== 'running') return;
-          if (root.isConnected === false) { pausePhysics(root); return; }
-          const current = message.generation === active.generation;
-          const present = (current && message.type === 'done') || !graphPrefersReducedMotion(root);
-          const renderStarted = performanceClock();
-          if (present) updatePhysicsNodes(root, state, message.positions, active.editedNodes, message.generation);
-          if (current) syncLayoutProgress(root, message.tick);
-          if (current && message.type === 'done') {
-            stopWorkerPhysics(root, true);
-            completePhysics(root, state, message.tick, message.maxVelocity, 'worker');
-          } else if (present) applyLayout(root, state);
-          const renderedAt = performanceClock();
-          recordFramePerformance(root, timestamp, renderedAt - renderStarted, 'worker');
-          publishPerformance(root, { graphId: attr(root, 'data-cfx-graph-id'), mode: 'physics', tick: message.tick, maxVelocity: message.maxVelocity, acceleration: message.acceleration, overlaps: message.overlaps, communityPushes: message.communityPushes, frameBudget: num(root, 'data-cfx-performance-frame-budget', 16), thread: 'worker', sampleMs: message.sampleMs, sampleTicks: message.sampleTicks, transferBytes: message.positions?.byteLength || 0, stale: !current });
-          if (root.__cfxGraphWorker === active) worker.postMessage({ type: 'continue', positions: message.positions }, [message.positions.buffer]);
-        });
+        if (active.pending) active.spare = active.pending.positions;
+        active.pending = message;
+        // Acknowledge every batch, a final one included: a stale completion must leave the worker able to resume.
+        postWorkerContinue(active, active.spare); active.spare = null;
+        if (!active.frame) active.frame = requestAnimationFrame(paint);
       };
       worker.onerror = () => { root.__cfxGraphWorkerFailed = true; stopWorkerPhysics(root); if (root.dataset.cfxGraphPhysicsState === 'running') startMainPhysics(root, state, settings); };
-      worker.postMessage({ type: 'start', ...serializePhysicsState(state), settings, interval: Math.max(settings.progressInterval, num(root, 'data-cfx-performance-worker-progress-interval', 4)) });
+      worker.postMessage({ type: 'start', ...serializePhysicsState(state), settings, ahead: 4, interval: Math.max(settings.progressInterval, num(root, 'data-cfx-performance-worker-progress-interval', 4)) });
       return true;
     } catch {
       if (!root.__cfxGraphWorker && url) URL.revokeObjectURL(url);

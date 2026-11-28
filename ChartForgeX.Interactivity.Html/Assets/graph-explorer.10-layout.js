@@ -4,6 +4,7 @@
     node.detailsEl?.setAttribute('transform', transform);
     node.el.setAttribute('data-node-x', node.x.toFixed(3));
     node.el.setAttribute('data-node-y', node.y.toFixed(3));
+    node.__cfxSvgX = node.x; node.__cfxSvgY = node.y;
   };
   const syncNodeDetailLayers = (state) => state.nodes.forEach(node => {
     if (!node.detailsEl) return;
