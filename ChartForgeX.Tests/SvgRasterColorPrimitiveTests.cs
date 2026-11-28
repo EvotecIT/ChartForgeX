@@ -11,6 +11,15 @@ namespace ChartForgeX.Tests;
 /// <summary>Independent straight-channel vectors and public import boundaries; browser surfaces are observed separately.</summary>
 public sealed class SvgRasterColorPrimitiveTests {
     [Theory]
+    [InlineData("rgba(255,0,0,128)")]
+    [InlineData("rgb(255 0 0 / 128)")]
+    public void NativeRgbPreservesByteAlpha(string color) {
+        var source = $"""<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><rect width="4" height="4" fill="{color}"/></svg>""";
+        var result = SvgRasterizer.Rasterize(source, strict: true);
+        Assert.Equal(new byte[] { 255, 0, 0, 128 }, ColorPrimitiveFixture.Pixel(result.Image, 2, 2));
+    }
+
+    [Theory]
     [InlineData("matrix", "0 0 1 0 0 0 1 0 0 0 1 0 0 0 0 0 0 0 .5 0", 192,128,64,128)]
     [InlineData("saturate", "0",119,119,119,255)]
     [InlineData("hueRotate", "180",174,110,46,255)]

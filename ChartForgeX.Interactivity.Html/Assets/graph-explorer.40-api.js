@@ -279,6 +279,7 @@
     undo: target => { const root = graphApiRoot(target); return root ? traverseGraphHistory(root, 'undo') : false; },
     redo: target => { const root = graphApiRoot(target); return root ? traverseGraphHistory(root, 'redo') : false; },
     positions: target => { const root = graphApiRoot(target); return root ? captureGraphInteractionState(root, 'positions').positions : []; },
+    cluster: (target, clusterId, collapsed) => { const root = graphApiRoot(target); return root ? setGraphCluster(root, clusterId, collapsed) : false; },
     navigate: (target, rootNodeId, depth) => { const root = graphApiRoot(target); return root ? applyHierarchyView(root, rootNodeId || '', depth) : false; },
     focus: (target, nodeId, options) => { const root = graphApiRoot(target); return root ? (nodeId ? applyNeighborhoodFocus(root, nodeId, options) : clearNeighborhoodFocus(root)) : false; },
     focusPage: (target, direction) => { const root = graphApiRoot(target); return root && (direction === -1 || direction === 1) ? pageGraphNeighborhood(root, direction) : false; },

@@ -107,7 +107,7 @@ public sealed class HtmlChartScheduleEditingOptions {
             json.Append("]}");
         }
         json.Append("],\"rows\":[");
-        // Mixed schedules retain native row bounds for every series, even when the row labels are hidden.
+        // Retain allocated rows even when the labels or marks are hidden.
         var rowBounds = drawing.Scene.Regions.Where(region => region.Role == "schedule-lane")
             .ToDictionary(region => region.Id, region => region.Bounds);
         var hasRow = false;

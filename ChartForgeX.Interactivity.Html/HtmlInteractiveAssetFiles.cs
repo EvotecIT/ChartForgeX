@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using ChartForgeX.Core;
 using ChartForgeX.Html;
+using ChartForgeX.Interactivity;
 using ChartForgeX.Topology;
 
 namespace ChartForgeX.Interactivity.Html;
@@ -15,12 +16,17 @@ namespace ChartForgeX.Interactivity.Html;
 public static class HtmlInteractiveAssetFiles {
     private static readonly Lazy<HtmlAssetFile> ChartStyleFile = new(() => new HtmlAssetFile("cfx-interactive", "css", HtmlInteractiveAssets.Style));
     private static readonly Lazy<HtmlAssetFile> ChartScriptFile = new(() => new HtmlAssetFile("cfx-interactive", "js", HtmlInteractiveAssets.Script));
+    private static readonly Lazy<HtmlAssetFile[]> StandaloneChartScripts = new(() => new[] {
+        ChartScriptFor(HtmlChartRuntime.Standalone, ChartInteractionFeatures.Tooltips),
+        ChartScriptFor(HtmlChartRuntime.Standalone, ChartInteractionFeatures.Export)
+    });
     private static readonly Lazy<IReadOnlyList<HtmlAssetFile>> FeatureScriptFiles = new(() => Array.ConvertAll(HtmlInteractiveAssets.FeatureBundles,
         bundle => new HtmlAssetFile("cfx-feature-" + bundle.Name, "js", HtmlInteractiveAssets.FeatureScript(bundle.Name))));
     private static readonly Lazy<HtmlAssetFile> NativeTextScriptFile = new(() => new HtmlAssetFile("cfx-native-text", "js", HtmlInteractiveAssets.NativeTextScript));
     private static readonly Lazy<HtmlAssetFile> GraphStyleFile = new(() => new HtmlAssetFile("cfx-graph-explorer", "css", HtmlGraphExplorerAssets.Style));
     private static readonly Lazy<HtmlAssetFile> DefaultTopologyScriptFile = new(() => CreateTopologyScript(null));
     private static readonly Lazy<HtmlAssetFile> GraphScriptFile = new(() => new HtmlAssetFile("cfx-graph-explorer", "js", HtmlGraphExplorerRenderer.WrappedInteractionScript()));
+    private static readonly Lazy<HtmlAssetFile> GraphPhysicsWorkerFile = new(() => new HtmlAssetFile("cfx-graph-physics-worker", "js", HtmlGraphExplorerAssets.PhysicsWorkerScript));
 
     /// <summary>Gets the stylesheet used by interactive chart and dashboard pages.</summary>
     public static HtmlAssetFile ChartStyle => ChartStyleFile.Value;
@@ -34,11 +40,19 @@ public static class HtmlInteractiveAssetFiles {
     /// <param name="adaptive">Whether any chart uses separately prepared adaptive drawings.</param>
     /// <returns>A content-addressed script file suitable for shared assets.</returns>
     public static HtmlAssetFile ChartScriptFor(HtmlChartRuntime runtime,
-        ChartForgeX.Interactivity.ChartInteractionFeatures features, bool adaptive = false) =>
-        runtime == HtmlChartRuntime.Full ? ChartScript
-            : new HtmlAssetFile("cfx-interactive", "js", HtmlInteractiveAssets.ScriptFor(runtime, features, adaptive));
+        ChartForgeX.Interactivity.ChartInteractionFeatures features, bool adaptive = false) => ChartScriptFor(runtime, features, adaptive, false);
 
-    /// <summary>Gets the optional motion, data and isolation feature bundles. Pages fetch the bundles they declare
+    internal static HtmlAssetFile ChartScriptFor(HtmlChartRuntime runtime,
+        ChartForgeX.Interactivity.ChartInteractionFeatures features, bool adaptive, bool drilldown) =>
+        runtime == HtmlChartRuntime.Full ? ChartScript
+            : new HtmlAssetFile("cfx-interactive", "js", HtmlInteractiveAssets.ScriptFor(runtime, features, adaptive, drilldown));
+
+    internal static HtmlAssetFile? MatchChartScript(string content) {
+        if (ChartScript.Content == content) return ChartScript;
+        return ChartFeatureScripts.Concat(StandaloneChartScripts.Value).FirstOrDefault(file => file.Content == content);
+    }
+
+    /// <summary>Gets the optional chart feature bundles. Pages fetch the bundles they declare
     /// on first use or while the browser is idle; hosts that register <see cref="ChartScript"/> themselves can add these files beside it.</summary>
     public static IReadOnlyList<HtmlAssetFile> ChartFeatureScripts => FeatureScriptFiles.Value;
 
@@ -50,6 +64,9 @@ public static class HtmlInteractiveAssetFiles {
 
     /// <summary>Gets the runtime used by graph explorer pages.</summary>
     public static HtmlAssetFile GraphExplorerScript => GraphScriptFile.Value;
+
+    /// <summary>Gets the graph explorer's same-origin physics worker file for policies with <c>worker-src 'self'</c>.</summary>
+    public static HtmlAssetFile GraphExplorerPhysicsWorker => GraphPhysicsWorkerFile.Value;
 
     /// <summary>
     /// Gets the topology interaction runtime for the given render options. The runtime is specialised to the CSS class
@@ -69,15 +86,48 @@ public static class HtmlInteractiveAssetFiles {
     /// <summary>Returns the files referenced by interactive chart and dashboard pages.</summary>
     public static IReadOnlyList<HtmlAssetFile> Charts() => new[] { ChartStyle, ChartScript }.Concat(ChartFeatureScripts).ToArray();
 
+    /// <summary>Returns the shared files for an interactive chart page, including the reader selected by its X navigator.</summary>
+    /// <param name="options">The same options used to render the page.</param>
+    /// <returns>The stylesheet, matching runtime and feature bundles to write to the shared asset directory.</returns>
+    public static IReadOnlyList<HtmlAssetFile> Charts(HtmlChartInteractionOptions options) {
+        if (options == null) throw new ArgumentNullException(nameof(options));
+        return ChartFilesFor(options.Runtime, options.ReaderFeatures, options.ResponsiveLayout == HtmlChartResponsiveLayout.Adaptive, options.Drilldown.Enabled);
+    }
+
     /// <summary>Returns the shared files matching a page's declared runtime and chart features.</summary>
     /// <param name="runtime">The same runtime contract used to render the page.</param>
     /// <param name="features">The union of interaction features declared by its charts.</param>
     /// <param name="adaptive">Whether any chart uses separately prepared adaptive drawings.</param>
     /// <returns>The stylesheet, matching runtime and any feature bundles to write to the shared asset directory.</returns>
+    /// <remarks>For readout-only features the list includes both offline readers. Pages may enable X navigation separately
+    /// from their feature flags. Use <see cref="Charts(HtmlChartInteractionOptions)"/> to select assets for one page.</remarks>
     public static IReadOnlyList<HtmlAssetFile> Charts(HtmlChartRuntime runtime,
-        ChartForgeX.Interactivity.ChartInteractionFeatures features, bool adaptive = false) =>
-        new[] { ChartStyle, ChartScriptFor(runtime, features, adaptive) }.Concat(HtmlInteractiveAssets.FeatureBundlesFor(runtime, features, adaptive, true, true) == HtmlChartFeatureBundles.None
-            ? Array.Empty<HtmlAssetFile>() : ChartFeatureScripts).ToArray();
+        ChartForgeX.Interactivity.ChartInteractionFeatures features, bool adaptive = false) => Charts(runtime, features, adaptive, false);
+
+    /// <summary>Returns shared assets for pages that may open child charts.</summary>
+    /// <param name="runtime">The same runtime contract used to render the page.</param>
+    /// <param name="features">The union of interaction features declared by its charts.</param>
+    /// <param name="adaptive">Whether the parent chart uses separately prepared adaptive drawings.</param>
+    /// <param name="drilldown">Whether the page has category drill-down targets.</param>
+    /// <returns>The stylesheet, matching runtimes and feature bundles to write to the shared asset directory.</returns>
+    public static IReadOnlyList<HtmlAssetFile> Charts(HtmlChartRuntime runtime,
+        ChartForgeX.Interactivity.ChartInteractionFeatures features, bool adaptive, bool drilldown) {
+        if (runtime == HtmlChartRuntime.Standalone && !adaptive && !drilldown && HtmlInteractiveAssets.UsesCoreReader(features)) {
+            return new[] { ChartStyle, ChartScriptFor(runtime, features),
+                ChartScriptFor(runtime, features | ChartForgeX.Interactivity.ChartInteractionFeatures.Zoom) }.Concat(ChartFeatureScripts).ToArray();
+        }
+        return ChartFilesFor(runtime, features, adaptive, drilldown);
+    }
+
+    private static IReadOnlyList<HtmlAssetFile> ChartFilesFor(HtmlChartRuntime runtime,
+        ChartForgeX.Interactivity.ChartInteractionFeatures features, bool adaptive, bool drilldown) {
+        var files = new List<HtmlAssetFile> { ChartStyle, ChartScriptFor(runtime, features, adaptive, drilldown) };
+        if (drilldown && runtime == HtmlChartRuntime.Standalone && !adaptive)
+            files.Add(ChartScript); // A child can require the full runtime.
+        if (HtmlInteractiveAssets.FeatureBundlesFor(runtime, features, adaptive, true, true, drilldown: drilldown) != HtmlChartFeatureBundles.None)
+            files.AddRange(ChartFeatureScripts);
+        return files.ToArray();
+    }
 
     /// <summary>Returns the shared assets for a chart and its full HTML options, including opt-in schedule editing.</summary>
     /// <param name="chart">The chart rendered by the page.</param>
@@ -86,12 +136,12 @@ public static class HtmlInteractiveAssetFiles {
     public static IReadOnlyList<HtmlAssetFile> Charts(Chart chart, HtmlChartInteractionOptions options) {
         if (chart == null) throw new ArgumentNullException(nameof(chart));
         if (options == null) throw new ArgumentNullException(nameof(options));
-        return Charts(HtmlInteractiveAssets.RuntimeFor(options, chart), options.Interaction.Features,
-            options.ResponsiveLayout == HtmlChartResponsiveLayout.Adaptive);
+        return ChartFilesFor(HtmlInteractiveAssets.RuntimeFor(options, chart), options.ReaderFeatures,
+            options.ResponsiveLayout == HtmlChartResponsiveLayout.Adaptive, options.Drilldown.Enabled);
     }
 
     /// <summary>Returns the files referenced by graph explorer pages.</summary>
-    public static IReadOnlyList<HtmlAssetFile> GraphExplorer() => new[] { GraphExplorerStyle, GraphExplorerScript };
+    public static IReadOnlyList<HtmlAssetFile> GraphExplorer() => new[] { GraphExplorerStyle, GraphExplorerScript, GraphExplorerPhysicsWorker };
 
     /// <summary>
     /// Writes asset files into <paramref name="directory"/> (created when missing). Files that already exist with the

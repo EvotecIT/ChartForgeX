@@ -11,6 +11,35 @@ namespace ChartForgeX.Tests;
 public sealed class StrictStyleTests {
     private const string Nonce = "n0nce";
 
+    [BrowserFact]
+    public async Task EmbeddedAndOnDemandDrilldownWorkUnderAnEnforcedNoncePolicy() {
+        if (!InteractiveChartBrowser.Enabled) return;
+        var html = InteractiveDrilldownTests.Quarters().ToInteractiveHtmlPage(options => {
+            options.Nonce = Nonce;
+            options.TextPresentation = HtmlChartTextPresentation.NativeContours;
+            options.Drilldown.Add("Q1", InteractiveDrilldownTests.Regions("Q1")).AddOnDemand("Q2");
+        });
+        var child = new HtmlInteractiveChartRenderer().PrepareSection(InteractiveDrilldownTests.Regions("Q2"), configure: options => {
+            options.TextPresentation = HtmlChartTextPresentation.NativeContours;
+            options.IdScope = "on-demand";
+        });
+        var strict = HtmlStrictStyles.Extract(child.Html);
+        var policy = "default-src 'none'; style-src 'nonce-" + Nonce + "'; script-src 'nonce-" + Nonce + "'";
+        await using var session = await OpenAsync(html, policy);
+        var page = session.Page;
+        await page.EvaluateAsync("html=>document.querySelector('section').addEventListener('cfxdrillrequest',e=>e.detail.respond(html))",
+            "<style data-cfx-strict-styles>" + strict.StyleSheet + "</style>" + strict.Markup);
+        var childSection = page.Locator("section[data-cfx-drill-level='1']");
+        for (var category = 1; category <= 2; category++) {
+            await page.Locator("section:not([data-cfx-drill-level]) .cfx-stage g[data-cfx-role=point][data-cfx-x='" + category + "']").ClickAsync();
+            await childSection.WaitForAsync();
+            Assert.Equal("Q" + category + " by region", await childSection.GetAttributeAsync("aria-label"));
+            await childSection.Locator("nav[data-cfx-drill-breadcrumbs] button").First.ClickAsync();
+            await childSection.WaitForAsync(new() { State = Microsoft.Playwright.WaitForSelectorState.Detached });
+        }
+        Assert.Empty(await page.EvaluateAsync<string[]>("()=>window.__cfxViolations || []"));
+    }
+
     [Fact]
     public void ExtractMovesStyleAttributesAndElementsIntoOneStylesheet() {
         var result = HtmlStrictStyles.Extract(

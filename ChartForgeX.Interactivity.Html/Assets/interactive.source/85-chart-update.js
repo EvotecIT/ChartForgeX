@@ -85,17 +85,19 @@
       muted: chartLegendStateTargets(root, false).filter(target => sameSource || durableChartTarget(target)),
       isolated: chartLegendStateTargets(root, true).filter(target => sameSource || durableChartTarget(target)),
       focused: focused && (sameSource || durableChartTarget(targetIdentity(focused))) ? targetIdentity(focused) : null,
+      laneFocus: chartFeature('schedule')?.captureFocus(root, active),
       highlight: captureHostHighlight(root, sameSource),
       ownedFocus: !!active && root.contains(active), comparePage: root._cfxComparePage,
       legendOverflow: captureLegendOverflow(root, sameSource), viewport: getState(root)
     };
   };
   const installChartSection = (root, next) => {
-
-    for (const attribute of Array.from(root.attributes)) if (attribute.name.startsWith('data-cfx-')) root.removeAttribute(attribute.name);
+    // The reading trail belongs to the mounted root, across drawing replacements.
+    const drawingAttribute = name => name.startsWith('data-cfx-') && name !== 'data-cfx-drill-level' && name !== 'data-cfx-drill-hidden';
+    for (const attribute of Array.from(root.attributes)) if (drawingAttribute(attribute.name)) root.removeAttribute(attribute.name);
     for (const property of Array.from(root.style)) if (property.startsWith('--cfx-') && property !== '--cfx-host-accent') root.style.removeProperty(property);
     for (const attribute of Array.from(next.attributes)) {
-      if (attribute.name.startsWith('data-cfx-') && attribute.name !== 'data-cfx-runtime-bound'
+      if (drawingAttribute(attribute.name) && attribute.name !== 'data-cfx-runtime-bound'
         || attribute.name === 'role' || attribute.name === 'aria-label' || attribute.name === 'lang' || attribute.name === 'dir') root.setAttribute(attribute.name, attribute.value);
     }
     for (const property of Array.from(next.style)) if (property.startsWith('--cfx-'))
@@ -114,7 +116,9 @@
     renderCompare(root); refreshKeyboardNavigation(root); syncResetControl(root);
     const focused = state.focused && interactiveTargets(root).find(node => seriesKey(node) === state.focused.seriesKey && matchesTargetIdentity(node, state.focused));
     if (focused && keyboardTargetAvailable(focused)) focusKeyboardTarget(root, focused, pointerReadoutSuspended(root));
-    else if (state.ownedFocus) { root.setAttribute('tabindex', '-1'); root.focus({ preventScroll: true }); }
+    else if (state.ownedFocus && !chartFeature('schedule')?.restoreFocus(root, state.laneFocus)) {
+      root.setAttribute('tabindex', '-1'); root.focus({ preventScroll: true });
+    }
     restoreLegendOverflow(root, state.legendOverflow);
 
     hideTip(root, root.querySelector('.cfx-tooltip'), true); clearHover(root, false, false);

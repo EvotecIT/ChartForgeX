@@ -45,7 +45,7 @@
   };
   // The narrow runtime surface a feature bundle may use. Bundles never reach into chart state directly.
   const chartFeatureKernel = Object.freeze({
-    hasFeature, emitHostEvent, downloadBlob, selectedTargets, uiText, listenChart, targetIdentity, seriesLabel,
+    ...drillFeatureKernel, hasFeature, emitHostEvent, downloadBlob, selectedTargets, uiText, listenChart, targetIdentity, seriesLabel,
     tooltipHierarchy, renderedTargetKind, isPassiveTarget, motionDuration, seriesKey, ownChartWork, clearHover, hideTip, hideCrosshair, setHover, showTip,
     toggleSelection, activateDataMark, runSelectionCommand, publishCompare, targetKey, pinTip, unpinTooltip,
     refreshKeyboardNavigation, focusAdjacentTarget, syncResetControl, clearKeyboardFocusPaint,
@@ -74,10 +74,18 @@
     if (ready) { bind(ready); return; }
     loadChartFeature(name).then(feature => { if (chartLifetimes.get(root) === lifetime && lifetime && !lifetime.disposed && root.isConnected) bind(feature); });
   };
+  const hasScheduleGroups = root => root.querySelector('.cfx-stage svg [data-cfx-lane-group-level][data-cfx-row-top]');
   const bindChartFeatures = root => {
     if (hasFeature(root, 'LegendToggles') && !nativeLegendConnected(root)) bindChartFeature(root, 'isolate');
-    if (root.querySelector('.cfx-stage svg [data-cfx-lane-group-level][data-cfx-row-top]')) bindChartFeature(root, 'schedule');
+    if (root.dataset.cfxDrill) bindChartFeature(root, 'drilldown');
+    if (hasScheduleGroups(root)) bindChartFeature(root, 'schedule');
     if (root.dataset.cfxScheduleEdit) bindChartFeature(root, 'schedule-edit');
   };
+  if (!chartFeature('drilldown')) document.addEventListener('cfxdrilldownready', () => {
+    for (const root of mountedCharts) if (root.dataset.cfxDrill) bindChartFeature(root, 'drilldown');
+  }, { once: true });
+  if (!chartFeature('schedule')) document.addEventListener('cfxscheduleready', () => {
+    for (const root of mountedCharts) if (hasScheduleGroups(root)) bindChartFeature(root, 'schedule');
+  }, { once: true });
   // The entry animation only runs when its bundle is already present: a late bundle never replays a painted chart.
   const enterChart = root => chartFeature('motion')?.enter(root, chartFeatureKernel);

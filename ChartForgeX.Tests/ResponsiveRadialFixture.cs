@@ -42,7 +42,10 @@ internal static class ResponsiveRadialFixture {
         } finally { chart.Size(size.Width, size.Height); }
     }
 
+    // The host registers the bundled faces, as the renderer's host contract asks, so browser layout measures the same
+    // Archivo the native layout did rather than whatever system font a missing family falls back to.
     internal static string Document(string fragment, bool dark) => "<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
+        + "<style>" + ChartForgeX.Typography.ChartFontAssets.StyleSheet + "</style>"
         + "<style>body{margin:0;background:" + (dark ? "#0c0d10" : "#f2f3f4") + "}#panel .cfx-interactive-chart{width:100%;margin:0;padding:0;border:0;box-shadow:none}.cfx-frame{margin:0;border:0;border-radius:0}.cfx-stage{min-width:0}</style></head><body>"
         + "<div id='panel' style='width:390px;max-width:100%'>" + fragment + "</div></body></html>";
 }

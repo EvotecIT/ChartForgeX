@@ -76,7 +76,7 @@ internal static partial class VisualScheduleCompiler {
                 var top = row.HasValue ? row.Value.Top + (row.Value.Height - band) / 2 : model.LaneTop(plot, laneIndex);
                 if (frame == null) builder.AddRegion(new VisualSemanticRegion("schedule-lane-" + lane.SeriesIndex, "schedule-lane", new ChartRect(plot.Left, top, plot.Width, band), lane.Name));
                 if (frame == null) LaneText(chart, context, builder, viewport, layout, lane.Name, lane.Summary, top, band, lane.SeriesIndex, lane.Group, model.LaneSlot(plot),
-                    LaneIndent(model.LaneDepth(laneIndex)), model.LaneSlotTop(plot, laneIndex));
+                    rowTop: model.LaneSlotTop(plot, laneIndex), depth: model.LaneDepth(laneIndex));
                 foreach (var segment in lane.Segments) {
                     var visible = model.TrySegmentSpan(segment, frame?.Projection ?? plot, out var left, out var width);
                     var bounds = visible ? new ChartRect(left, top, Math.Max(0, Math.Min(width, plot.Right - left)), band) : new ChartRect(plot.Left, top, 0, band);
@@ -84,7 +84,7 @@ internal static partial class VisualScheduleCompiler {
                     var metadata = VisualStateSceneTools.StateMetadata(chart, segment.State);
                     metadata["data-cfx-series"] = lane.SeriesIndex.ToString(); metadata["data-cfx-point"] = segment.PointIndex.ToString();
                     metadata["data-cfx-series-key"] = series.InteractionIdentityKey; metadata[ChartDomRoles.LaneIdAttribute] = series.InteractionIdentityKey;
-                    model.GroupPlan.Describe(metadata, lane.Group);
+                    model.GroupPlan.DescribeMark(metadata, lane.Group);
                     metadata["data-cfx-start"] = VisualStateSceneTools.Number(segment.Start); metadata["data-cfx-end"] = VisualStateSceneTools.Number(segment.End);
                     metadata["data-cfx-label"] = lane.Name + " · " + segment.State.Label;
                     metadata["data-cfx-meta-start"] = model.FormatInstant(segment.Start); metadata["data-cfx-meta-end"] = model.FormatInstant(segment.End);
@@ -140,7 +140,9 @@ internal static partial class VisualScheduleCompiler {
                     continue;
                 }
                 if (chart.Series[row.SeriesIndex].Kind != ChartSeriesKind.GanttLane) continue;
-                if (frame == null) LaneText(chart, context, builder, viewport, layout, row.Name, row.Summary, rowBounds.Top, rowBounds.Height, row.SeriesIndex, row.GroupKey, rowBounds.Height, LaneIndent(row.Depth), tops[rowIndex]);
+                if (frame == null && context.CaptureScheduleRows)
+                    builder.AddRegion(new VisualSemanticRegion("schedule-lane-" + row.SeriesIndex, "schedule-lane", rowBounds, row.Name));
+                if (frame == null) LaneText(chart, context, builder, viewport, layout, row.Name, row.Summary, rowBounds.Top, rowBounds.Height, row.SeriesIndex, row.GroupKey, rowBounds.Height, rowTop: tops[rowIndex], depth: row.Depth);
                 var series = chart.Series[row.SeriesIndex];
                 foreach (var placed in row.Items) {
                     var id = VisualStateSceneTools.SourceId(row.SeriesIndex, placed.PointIndex);
@@ -149,7 +151,7 @@ internal static partial class VisualScheduleCompiler {
                     var metadata = VisualStateSceneTools.StateMetadata(chart, placed.Category);
                     metadata["data-cfx-series"] = row.SeriesIndex.ToString(); metadata["data-cfx-point"] = placed.PointIndex.ToString();
                     metadata["data-cfx-series-key"] = series.InteractionIdentityKey; metadata[ChartDomRoles.LaneIdAttribute] = series.InteractionIdentityKey;
-                    model.GroupPlan.Describe(metadata, row.GroupKey);
+                    model.GroupPlan.DescribeMark(metadata, row.GroupKey);
                     metadata["data-cfx-start"] = VisualStateSceneTools.Number(placed.Item.Start); metadata["data-cfx-end"] = VisualStateSceneTools.Number(placed.End);
                     metadata["data-cfx-meta-start"] = ChartTimeScale.FormatInstant(chart.Options.XAxis, placed.Item.Start);
                     metadata["data-cfx-meta-end"] = ChartTimeScale.FormatInstant(chart.Options.XAxis, placed.End);
@@ -200,7 +202,10 @@ internal static partial class VisualScheduleCompiler {
 
     private static Dictionary<string, string>? HeaderMetadata(Chart chart, ChartLaneGroupPlan plan, ChartLaneGroupHeader header, double logicalTop) {
         var metadata = header.Metadata();
-        if (header.Registered) plan.Geometry(metadata, chart, logicalTop);
+        if (plan.HasRegistered) {
+            metadata ??= new Dictionary<string, string>();
+            plan.Geometry(metadata, chart, logicalTop);
+        }
         return metadata;
     }
 

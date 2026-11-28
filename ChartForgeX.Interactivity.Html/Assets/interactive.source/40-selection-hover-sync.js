@@ -25,7 +25,7 @@
     }
   };
   const activateDataMark = (root, tip, node, event) => {
-    if (!(event instanceof KeyboardEvent && event.key === ' ') && activateHierarchyTarget(root, node)) return;
+    if (!(event instanceof KeyboardEvent && event.key === ' ') && (activateHierarchyTarget(root, node) || activateDrillTarget(root, node))) return;
     toggleSelection(root, node, event);
     pinTip(root, tip, node, event);
   };

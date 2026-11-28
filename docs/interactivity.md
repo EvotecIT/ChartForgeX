@@ -57,7 +57,7 @@ chart.SaveInteractiveHtml("readings.html", options => {
 ```
 
 Tooltips, keyboard navigation and the crosshair select the core bundle.
-Adding selection, legend toggles, zoom or other features selects the standalone reader. Both are embedded
+Adding selection, legend toggles, zoom, the X navigator or other features selects the standalone reader. Both are embedded
 in the HTML and work with the network blocked; no module fetch is needed when
 opening a saved report. `HtmlChartRuntime.Full`, the default, includes
 `ChartForgeXCharts` for controller commands, updates and native connections.
@@ -69,9 +69,9 @@ bundle needs it. They exclude the drawing, font payloads and stylesheet:
 
 | Bundle | Raw budget | Gzip budget |
 | --- | ---: | ---: |
-| Core reader (tooltips, keyboard, crosshair) | 103 KiB | 33 KiB |
-| Standalone reader | 299 KiB | 93 KiB |
-| Full controller/native host | 367 KiB | 112 KiB |
+| Core reader (tooltips, keyboard, crosshair) | 105 KiB | 34 KiB |
+| Standalone reader | 310 KiB | 96 KiB |
+| Full controller/native host | 379 KiB | 115 KiB |
 
 Optional behaviour ships in separate feature bundles, so the runtimes above do
 not grow with it. A page carries only the bundles its options need, and the core
@@ -83,6 +83,8 @@ tooltip reader never carries any:
 | `data` | `IncludeContextMenu`, `ContextMenuItems` or `Export` | 8 KiB | 4 KiB |
 | `isolate` | `LegendToggles` | 2 KiB | 1 KiB |
 | `hierarchy` | A Treemap or Sunburst series | 8 KiB | 3 KiB |
+| `drilldown` | `Drilldown` targets | 6 KiB | 3 KiB |
+| `schedule` | State timelines, Gantt lanes or mixed schedules | 9 KiB | 4 KiB |
 
 Topology and graph Explorer pages inline their own runtimes, measured from
 `HtmlInteractiveTopologyRenderer.Script()` and
@@ -97,12 +99,14 @@ carry the owned font payloads, are not counted:
 Self-contained pages embed the declared bundles before the runtime. Pages with
 shared assets name each bundle's file on the runtime's script tag instead; the
 runtime fetches it while the browser is idle after the first paint, or when a
-reader first opens the menu, double-clicks or drills. A bundle that arrives
+reader first opens the menu, double-clicks or drills into a hierarchy or category. A bundle that arrives
 after the first paint skips the entry animation rather than replaying it.
+Schedule pages load their shared schedule script before the runtime, so the
+controller can read and expand groups as soon as it mounts.
 
-For shared external assets, pass the same runtime and feature union to
-`HtmlInteractiveAssetFiles.Charts(runtime, features)` as to the page options;
-the list includes the feature bundles. Hosts that register
+For a chart page with shared external assets, pass its configured options to
+`HtmlInteractiveAssetFiles.Charts(options)`. The list includes the selected
+reader and feature bundles. Hosts that register
 `Script` themselves add `FeatureScript` (or the
 `HtmlInteractiveAssetFiles.ChartFeatureScripts` files) beside it.
 
@@ -694,6 +698,22 @@ Linked highlights follow the same replacement boundary. Category and unscoped ra
 Synchronized host highlights and restored selection use the source chart's actual target ownership. Automatic series IDs and native annotation IDs stay local; shared observation references retain contributor intent within their explicit series. A named target in another series does not acquire hover, reveal or navigation state merely because its item ID matches. Unrelated peers keep their own focus, reveal and trail state.
 
 `resize()` refreshes browser hit geometry, navigation and active readout placement after host layout changes. The adapter also observes ordinary container resizing and hidden-host reveal. `Adaptive` layout switches between two native prepared drawings as described below. Other changes to the native design size use a fresh generated section passed to `update`; scaling a fixed SVG does not regenerate its ticks or typography.
+
+### Nested schedule lanes
+
+`Chart.AddLaneGroup(id, label, parentId, collapsed)` registers a group. Pass the
+ID as `group:` when adding a state timeline or Gantt lane. The browser keeps each
+group’s expansion state by ID across updates, including when a header repeats.
+With the full runtime, `controller.getLaneGroups()` returns the current state
+and `controller.setLaneGroupExpanded(id, expanded)` changes it. The
+`cfxlanegroup` event reports the group ID, expansion state and input source.
+Exports and print include all rows. The tooltip-only core reader displays the
+expanded drawing.
+
+Hosts that mount assetless sections or replace another chart family with a
+schedule can register `HtmlInteractiveChartRenderer.FeatureScript` alongside
+`Script`, or load the `cfx-feature-schedule` file from
+`HtmlInteractiveAssetFiles.ChartFeatureScripts` before mounting or updating.
 
 ### Offline responsive drawings
 
@@ -1347,9 +1367,31 @@ Adaptive drawings enclose every captured physical axis in one full-domain envelo
 
 ### Navigator, presets and trading sessions
 
-Set `options.XNavigation.Enabled = true` to include a native overview, two range handles and a position scrollbar below the plot. They use the connected source-domain callback and remain inactive without a supported connection. `XNavigation.RangePresets` accepts `new HtmlChartXRangePreset("Latest four", 4)` in source X units or `HtmlChartXRangePreset.FromDuration("Last day", TimeSpan.FromDays(1))` for elapsed time. A duration is fixed elapsed time, not a calendar month or an exchange schedule. The overview retains the full native scene; exports use the committed main drawing.
+Set `options.XNavigation.Enabled = true` to include a native overview, two range handles and a position scrollbar below the plot. A connected host prepares each range through its source-domain callback. A saved page without a host windows its embedded drawing in the browser instead (see [saved navigator](#saved-navigator)). `XNavigation.RangePresets` accepts `new HtmlChartXRangePreset("Latest four", 4)` in source X units or `HtmlChartXRangePreset.FromDuration("Last day", TimeSpan.FromDays(1))` for elapsed time. A duration is fixed elapsed time, not a calendar month or an exchange schedule. The overview retains the full native scene; exports use the committed main drawing.
 
 Range handles and the position scrollbar use a consistent keyboard step: arrows move 1% of the control's range, Page Up/Down move 10%, and Home/End select its minimum/maximum. Horizontal arrows follow the displayed axis direction; Up/Down always increase/decrease. A changed range commits through the connected native preparation callback and retains focus. Pointer movement remains continuous. For the position scrollbar, the percentage applies to the available travel while preserving the selected span.
+
+#### Saved navigator
+
+A saved offline report runs the same overview, range handles, position scrollbar, presets and Full range (reset) button with no server and no `connectNative` callback. The navigator selects the standalone reader even when the other interactions are limited to tooltips and keyboard navigation.
+
+```csharp
+chart.SaveInteractiveHtml("daily-readings.html", options => {
+    options.Runtime = HtmlChartRuntime.Standalone;
+    options.Interaction.Features = ChartInteractionFeatures.Tooltips
+        | ChartInteractionFeatures.KeyboardNavigation;
+    options.XNavigation.Enabled = true;
+    options.XNavigation.RangePresets.Add(HtmlChartXRangePreset.FromDuration("1D", TimeSpan.FromDays(1)));
+    options.XNavigation.RangePresets.Add(HtmlChartXRangePreset.FromDuration("1W", TimeSpan.FromDays(7)));
+    options.XNavigation.RangePresets.Add(HtmlChartXRangePreset.FromDuration("1M", TimeSpan.FromDays(30)));
+});
+```
+
+Each change goes through the [standalone report viewport](#standalone-report-viewports). The page re-projects the captured data ink, repaints axis ticks with the native policy and keeps tooltips, keyboard targets and enabled SVG/PNG exports on the current window. The handles are range sliders with `aria-valuetext` captions and the keyboard steps above. On the overview, dragging the selected window's edge resizes it, dragging inside it moves it, and dragging elsewhere selects a new window. Escape cancels a drag. "Full range" restores the saved drawing.
+
+With shared external assets, configure `options.ExternalAssets` and pass the same configured `options` to `HtmlInteractiveAssetFiles.Charts(options)` when writing the bundle. The asset list and the page both use `XNavigation.Enabled` to select the standalone reader. The runtime-and-features overload includes both readers for a bundle of pages that share readout-only features and may use a navigator. Each page loads its selected reader.
+
+The saved navigator supports the [standalone viewport families and axes](#standalone-report-viewports). Reference lines and bands follow the saved window. Source-coordinate notes, segments, channels, plot regions and custom numeric X-axis label formatters need a connected host. `HtmlChartXNavigationSupport.DiagnoseStandalone(chart)` lists why a chart cannot navigate offline. When a panel can be generated, it carries the issue names in `data-cfx-x-standalone-issues` and stays hidden until a host connects. Range presets use fixed durations, so "1M" means 30 days.
 
 For an explicit trading schedule, assign `XAxis.TimeSessions` or call `axis.Scale(ChartScaleKind.Time).TimeSessions(new ChartTimeSessionDomain(sessions))`. Each immutable `ChartTimeSession` contains increasing DateTime/DateTimeOffset instants or nonnegative OLE Automation coordinates. Local DateTime inputs convert to UTC; unspecified inputs are treated as UTC. The domain copies intervals in authored order and rejects overlaps or reversed order. Included time remains proportional; declared closures take no horizontal space. No market calendar is inferred. Source observation dates, prices and authored window bounds remain unchanged.
 
@@ -1413,6 +1455,81 @@ When synchronized charts are enabled, state payloads use the same `cfxsync` chan
 
 Native time windows retain source instants when the axis uses `ChartTimeSpacing.Ordinal` or explicit calendar units. Captured `timeSpacing` metadata accompanies each physical projection; the browser uses that detached map for readouts, source-window validation and inverse gestures. Ordinal values interpolate between the actual supplied instants. Unit-time values share their calendar band's center; inverse gestures select canonical calendar boundaries. No missing observation is synthesized and no data aggregation occurs. See [explicit time spacing](v2/api-conventions.md#explicit-time-spacing) for limits and discrete inverse semantics.
 
+
+## Category drill-down
+
+A bar, column, line or area category can open a child chart. Configure the
+targets on `HtmlChartInteractionOptions.Drilldown` using the exact text on the
+category axis. Vertical charts take their labels from `XLabels`.
+
+```csharp
+var html = sales.ToInteractiveHtmlPage(options => {
+    options.Drilldown.RootLabel = "All quarters";
+    // Local payload: prepared now with the same renderer and embedded in the page.
+    options.Drilldown.Add("Q1", q1ByRegion, "Q1 by region");
+    // A child may add its own targets, so a report can go several levels deep.
+    options.Drilldown.Add("Q2", q2ByRegion, configure: child => child.Drilldown.Add("North", northSites));
+    // Host callback: the browser asks the host when a reader opens Q3.
+    options.Drilldown.AddOnDemand("Q3", "Q3 by region");
+});
+```
+
+Clicking or tapping a drillable category, or pressing Enter on it, replaces the
+chart with its child in place. Space still selects the category, as it does for
+hierarchy branches. The parent stays mounted while hidden; returning restores
+its selection, zoom window and focus on the category that was opened. Each
+drillable point carries an `aria-description` naming where it leads.
+
+Breadcrumbs above the child list every level. They are ordinary buttons, so
+Tab and Shift+Tab reach them and Enter or Space activates one; the current
+level has `aria-current="page"`. Focus moves to the current breadcrumb when a
+child opens. A polite status region beside the chart announces the opened
+level ("Showing Q1 by region, level 2 of 2"), the return, a pending host
+request and a failure. The texts are `HtmlChartText.Drilldown*` entries in
+`options.Localization`.
+
+An embedded child starts from the parent's runtime, responsive layout,
+toolbar, text presentation, features, selection mode and translations, and gets
+the chart id `<parent id>-<target id>`; `configure` can change any of them.
+The target id is the category in lower-case slug form (`Q1` becomes `q1`).
+A page uses the full runtime when an embedded child requires it, including
+when the child has adaptive drawings. On-demand targets include the full
+runtime and feature bundles so the host can supply adaptive sections and
+enable their controls.
+
+The chart section dispatches these events from the top-level chart:
+
+| Event | Detail |
+| --- | --- |
+| `cfxdrillrequest` | `targetId`, `category`, `label`, `level`, `path`, `respond(section)` and `reject(reason)` for an on-demand target. |
+| `cfxdrill` | `action` (`open` or `return`), `targetId`, `category`, `level` and `path` after the visible level changes. |
+| `cfxdrillerror` | `targetId`, `category`, `label` and `reason` when a child fails to load or the host rejects a request. |
+
+A host answers an on-demand request with a section prepared by
+`PrepareSection`, as markup or as an element, and gives it its own `IdScope`
+and chart id:
+
+```javascript
+chart.addEventListener('cfxdrillrequest', async event => {
+  const { category, respond, reject } = event.detail;
+  try { respond(await fetch('/sales/' + encodeURIComponent(category)).then(r => r.text())); }
+  catch (error) { reject(error.message); }
+});
+```
+
+A later drill or return makes an unanswered request obsolete, and its `respond`
+then returns false. Under a strict content security policy, pass the section
+from `HtmlStrictStyles.Extract` with its stylesheet first, as for `update`.
+
+Static SVG and PNG output never includes drill-down: it is the parent chart.
+Printing an interactive page prints the parent chart without breadcrumbs, even
+while a child is open. A page configured for the standalone runtime with
+embedded drill-down uses the standalone reader when its charts can use it.
+When writing shared files for a page rendered with
+`ExternalAssets`, pass `drilldown: true` to
+`HtmlInteractiveAssetFiles.Charts(runtime, features, adaptive, drilldown)`.
+Hosts that register individual assets include the `drilldown` feature bundle
+from `HtmlInteractiveAssetFiles.ChartFeatureScripts`.
 
 ## Native hierarchy views
 

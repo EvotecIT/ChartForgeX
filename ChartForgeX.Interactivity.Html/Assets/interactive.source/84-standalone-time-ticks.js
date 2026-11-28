@@ -194,7 +194,7 @@
     };
     const fitted = standaloneTimeFitting(axis.minimum, axis.maximum, fits, observations, calendar);
     const ticks = observations ? fitted : standaloneTimeFinalDay(axis.minimum, axis.maximum, fits, fitted, calendar);
-    return ticks && ticks.map(value => ({ value, text: standaloneTimeCaption(value, ticks, calendar) }));
+    return ticks && standaloneTimeKeep(ticks, ticks.map(value => ({ value, text: standaloneTimeCaption(value, ticks, calendar) })));
   };
   // Native time bars use their source cadence when every series is a bar on one regular step.
   const standaloneTimeObservations = view => {

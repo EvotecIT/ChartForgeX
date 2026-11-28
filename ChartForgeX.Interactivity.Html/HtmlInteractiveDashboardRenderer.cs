@@ -55,7 +55,7 @@ public sealed class HtmlInteractiveDashboardRenderer {
             options.Runtime, options.Interaction.Features, options.ResponsiveLayout == HtmlChartResponsiveLayout.Adaptive,
             HtmlInteractiveAssets.FeatureBundlesFor(options.Runtime, options.Interaction.Features,
                 options.ResponsiveLayout == HtmlChartResponsiveLayout.Adaptive, options.Motion.EffectiveDuration > 0, false, chartArray.Any(HtmlInteractiveAssets.HasHierarchy),
-                chartArray.Any(HtmlInteractiveAssets.HasLaneGroups), false));
+                schedule: chartArray.Any(HtmlInteractiveAssets.HasScheduleLanes)));
         return HtmlStrictStyles.Apply(writer.Build(), options.Nonce);
     }
 

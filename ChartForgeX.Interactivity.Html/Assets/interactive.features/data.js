@@ -5,9 +5,9 @@
   const finite = value => value !== undefined && value !== null && String(value).trim() !== '' && Number.isFinite(Number(value));
   const rows = (root, k) => {
     const seen = new Set();
-    // Viewport visibility controls hit testing, not the saved report's data.
+    // Viewport visibility controls hit testing. Accepted deletions also remove the observation from the export.
     return Array.from(root.querySelectorAll('[data-cfx-target-kind][data-cfx-target-id]'))
-      .filter(node => !k.isPassiveTarget(node) && !node.closest('defs,[data-cfx-role="legend-item"]')
+      .filter(node => !k.isPassiveTarget(node) && !node.closest('defs,[data-cfx-role="legend-item"],.cfx-schedule-deleted')
         && k.renderedTargetKind(node) !== 'legend' && (k.renderedTargetKind(node) !== 'series' || node.dataset.cfxValue !== undefined))
       .flatMap(node => {
         const target = k.targetIdentity(node), key = JSON.stringify([target.targetKind, target.targetId, target.seriesKey]);

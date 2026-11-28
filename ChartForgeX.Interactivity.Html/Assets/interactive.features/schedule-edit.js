@@ -207,7 +207,20 @@
       return node;
     };
     const commitPosition = (item, draft) => {
-      if (shapeOf(item.node)) paint(item, draft);
+      const shape = shapeOf(item.node);
+      if (shape) {
+        paint(item, draft);
+        if (item.end === null && draft.end !== null) {
+          const base = shapeBases.get(item.node), arrow = item.node.querySelector('[data-cfx-role="gantt-lane-open-end"]');
+          if (arrow) {
+            base.openArrow = arrow;
+            arrow.setAttribute('display', 'none');
+          } else {
+            base.openFill = shape.getAttribute('fill');
+            shape.setAttribute('fill', categories.get(item.category)?.fill || source.fallback);
+          }
+        }
+      }
       else item.node = create(draft);
       Object.assign(item, draft);
       item.node.setAttribute('data-cfx-lane-id', item.laneId);
@@ -391,7 +404,10 @@
       for (const node of marks.values()) {
         const base = shapeBases.get(node);
         if (base) {
-          shapeOf(node).setAttribute('width', base.width);
+          const shape = shapeOf(node);
+          shape.setAttribute('width', base.width);
+          if (base.openArrow) base.openArrow.removeAttribute('display');
+          if (base.openFill) shape.setAttribute('fill', base.openFill);
           node.setAttribute('data-cfx-lane-id', base.laneId);
           for (const layer of base.layers) layer.replaceWith(...layer.childNodes);
         }

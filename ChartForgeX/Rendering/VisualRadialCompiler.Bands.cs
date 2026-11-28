@@ -98,6 +98,7 @@ internal static partial class VisualRadialCompiler {
                 }
                 var style = result.Request.Style.Clone(); style.FontSize = style.EffectiveFontSize;
                 style.Baseline = TextBaseline.Normal; style.Alignment = TextAlignment.Left; style.TextCase = TextCaseTransform.None;
+                VisualMarkLabel.HitArea(builder, result.Bounds, "data-label");
                 builder.Text(result.Text, result.Bounds.Left, result.Bounds.Top + builder.TextAscent(style), style,
                     "data-label", id + "-label", paint: VisualChartPaint.Text(style));
             }

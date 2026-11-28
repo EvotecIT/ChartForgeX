@@ -44,14 +44,17 @@ internal static partial class VisualCartesianCompiler {
     private static void DrawAnnotations(Chart chart, VisualRenderContext context, VisualSceneBuilder builder,
         ChartRect plot, ChartMapper map, VisualThemeColors colors, bool bands, List<LabelObstacle> obstacles,
         bool constrainXToPlot, ChartAxisWindow? xViewport = null, ChartRect? labelBounds = null, bool clipGeometry = false,
-        ChartAxisWindow? yViewport = null, ChartAxisWindow? secondaryYViewport = null,
+        ChartAxisWindow? yViewport = null, ChartAxisWindow? secondaryYViewport = null, ChartAxisWindow? secondaryThresholdWindow = null,
         ChartMapper? secondaryMap = null) {
         var horizontalValues = ChartCartesianOrientation.IsHorizontal(chart);
         VisualAnnotationCompiler.Draw(chart.Annotations, context, builder, plot, map.X, map.Y, colors, bands, obstacles,
             kindSelector: annotation => ChartCartesianOrientation.AnnotationKind(annotation, horizontalValues),
-            isVisible: constrainXToPlot || yViewport != null ? annotation => IsAnnotationVisible(annotation, map, xViewport, yViewport,
-                ChartCartesianOrientation.AnnotationKind(annotation, horizontalValues)) : null,
-            labelBounds: labelBounds, clipGeometry: clipGeometry);
+            isVisible: constrainXToPlot || yViewport != null || secondaryThresholdWindow != null ? annotation => {
+                var secondary = annotation.ValueAxis == ChartAxisSide.Secondary && secondaryMap != null;
+                return IsAnnotationVisible(annotation, secondary ? secondaryMap! : map, xViewport, secondary ? secondaryThresholdWindow : yViewport,
+                    ChartCartesianOrientation.AnnotationKind(annotation, horizontalValues));
+            } : null,
+            labelBounds: labelBounds, clipGeometry: clipGeometry, secondaryMapY: secondaryMap == null ? null : secondaryMap.Y);
         VisualAnnotationCompiler.DrawSources(chart.Annotations, context, builder, plot, map.X,
             (annotation, value) => (annotation.SourceYAxis == ChartAxisSide.Secondary ? secondaryMap! : map).Y(value), colors, bands, obstacles,
             isVisible: annotation => {

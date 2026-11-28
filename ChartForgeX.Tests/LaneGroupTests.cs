@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Xml.Linq;
 using ChartForgeX.Core;
 using ChartForgeX.Html;
@@ -34,6 +35,13 @@ public sealed class LaneGroupTests {
     private static XElement[] Headers(XDocument svg) => svg.Descendants()
         .Where(element => element.Attribute(ChartDomRoles.LaneGroupLevelAttribute) != null).ToArray();
 
+    private static double PaintedLaneLabelX(XDocument svg, string id) {
+        var row = Assert.Single(svg.Descendants(), node => (string?)node.Attribute(ChartDomRoles.RoleAttribute) == ChartDomRoles.ScheduleRow
+            && (string?)node.Attribute(ChartDomRoles.LaneIdAttribute) == id);
+        var label = Assert.Single(row.Descendants(), node => node.Name.LocalName == "text");
+        return double.Parse((string)label.Attribute("x")!, CultureInfo.InvariantCulture);
+    }
+
     [Fact]
     public void GanttLanes_NestedHeadersFollowSourceOrderWithStableIdsParentsAndLevels() {
         var svg = XDocument.Parse(SiteServiceHosts().ToSvg());
@@ -59,6 +67,7 @@ public sealed class LaneGroupTests {
         Assert.Equal(new[] { "dc1", "dc2", "ns1", "dc3" }, items.Select(item => (string?)item.Attribute(ChartDomRoles.LaneIdAttribute)));
         Assert.All(items, item => Assert.Null(item.Attribute("data-cfx-visible")));
         Assert.Equal("site/waw/dns", (string?)items[2].Attribute(ChartDomRoles.LaneGroupIdAttribute));
+        Assert.Equal(12, PaintedLaneLabelX(svg, "dc1") - PaintedLaneLabelX(svg, "dc3"), 3);
     }
 
     [Fact]
@@ -68,6 +77,26 @@ public sealed class LaneGroupTests {
         Assert.All(Headers(svg), header => Assert.Contains(header.Descendants(), element => (string?)element.Attribute(ChartDomRoles.RoleAttribute) == ChartDomRoles.StateTimelineGroup));
         var segments = svg.Descendants().Where(element => (string?)element.Attribute(ChartDomRoles.RoleAttribute) == ChartDomRoles.StateTimelineSegment).ToArray();
         Assert.Equal(new[] { "site/waw/ad", "site/waw/dns", "site/krk" }, segments.Select(segment => (string?)segment.Attribute(ChartDomRoles.LaneGroupIdAttribute)));
+        Assert.Equal(12, PaintedLaneLabelX(svg, "dc1") - PaintedLaneLabelX(svg, "dc3"), 3);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void DeepGroupsKeepLaneNamesVisibleInNarrowCharts(bool gantt) {
+        var chart = Chart.Create().Size(300, 600)
+            .StateCategories(new ChartStateCategory("up", "Up", ChartColor.FromHex("#218A63")));
+        string? parent = null;
+        for (var level = 1; level <= 8; level++) {
+            var id = "level-" + level;
+            chart.AddLaneGroup(id, "Group " + level, parent);
+            parent = id;
+        }
+        if (gantt) chart.AddGanttLane("DC1", new[] { new ChartGanttLaneItem(Day, Day.AddHours(4), "up") }, group: parent);
+        else chart.AddStateTimelineLane("DC1", new[] { new ChartStateTimelineSegment(Day, Day.AddHours(4), "up") }, group: parent);
+        var label = Assert.Single(XDocument.Parse(chart.ToSvg()).Descendants(), node =>
+            (string?)node.Attribute(ChartDomRoles.RoleAttribute) == ChartDomRoles.ScheduleRowLabel);
+        Assert.Equal("DC1", label.Descendants().Single(node => node.Name.LocalName == "text").Value);
     }
 
     [Fact]
@@ -78,7 +107,10 @@ public sealed class LaneGroupTests {
         var svg = chart.ToSvg();
         Assert.DoesNotContain(ChartDomRoles.LaneGroupIdAttribute, svg, StringComparison.Ordinal);
         Assert.DoesNotContain(ChartLaneGroupPlan.RowTopAttribute, svg, StringComparison.Ordinal);
-        Assert.DoesNotContain("data-cfx-feature=\"schedule\"", chart.ToInteractiveHtmlPage(), StringComparison.Ordinal);
+        var groupElements = XDocument.Parse(svg).Descendants().Where(element => element.Attribute(ChartDomRoles.LaneGroupAttribute) != null).ToArray();
+        Assert.Equal(2, groupElements.Length);
+        Assert.All(groupElements, element => Assert.DoesNotContain(element.Descendants(),
+            child => (string?)child.Attribute(ChartDomRoles.RoleAttribute) == ChartDomRoles.GanttLaneItem));
     }
 
     [Fact]

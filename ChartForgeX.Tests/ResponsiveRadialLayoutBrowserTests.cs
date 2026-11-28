@@ -163,6 +163,23 @@ public sealed class ResponsiveRadialLayoutBrowserTests {
         await page.WaitForFunctionAsync("()=>document.querySelector('[data-cfx-responsive-chart]').dataset.cfxLayoutVersion==='spec-4'");
         Assert.True(await page.Locator("[data-cfx-responsive-chart] [data-cfx-role=data-label]:visible").EvaluateAllAsync<bool>("nodes=>nodes.every(e=>{const b=e.getBoundingClientRect(),s=e.ownerSVGElement.getBoundingClientRect();return b.left>=s.left-1&&b.right<=s.right+1&&b.top>=s.top-1&&b.bottom<=s.bottom+1})"));
         Assert.Equal(await page.Locator("#reference [data-cfx-role=data-label]:visible").CountAsync(), await page.Locator("[data-cfx-responsive-chart] [data-cfx-role=data-label]:visible").CountAsync());
+        if (placement == ChartForgeX.Core.ChartDataLabelPlacement.Outside) {
+            var captions = page.Locator("[data-cfx-responsive-chart] [data-cfx-role=data-label]");
+            Assert.True(await captions.CountAsync() > 0);
+            foreach (var width in new[] { 390, 980, 390 }) {
+                await page.EvaluateAsync("w=>document.querySelector('#panel').style.width=w+'px'", width);
+                await page.WaitForFunctionAsync("w=>Number(document.querySelector('[data-cfx-responsive-chart]').dataset.cfxLayoutWidth)===w", width);
+                Assert.True(await captions.EvaluateAllAsync<bool>("""
+                    nodes => nodes.every(caption => {
+                        const area = caption.closest('[data-cfx-label-for]').querySelector('[data-cfx-role=data-label-hit]');
+                        if (!area) return false;
+                        if (getComputedStyle(caption).display === 'none') return getComputedStyle(area).display === 'none';
+                        const a = area.getBoundingClientRect(), b = caption.getBoundingClientRect();
+                        return ['x', 'y', 'width', 'height'].every(name => Math.abs(a[name] - b[name]) < 1);
+                    })
+                    """));
+            }
+        }
         InteractiveChartBrowser.AssertNoConsoleErrors(session);
     }
 

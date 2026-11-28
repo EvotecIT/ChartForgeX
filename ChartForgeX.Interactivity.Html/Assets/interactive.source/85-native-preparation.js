@@ -124,6 +124,7 @@
     const state = chartUpdateState(root, !!adaptiveDrawing);
     const schedule = adaptiveDrawing && chartFeature('schedule-edit');
     const edits = schedule && schedule.capture(root);
+    const drill = chartFeature('drilldown'), drillFocus = drill?.captureFocus(root);
     const active = root.getRootNode().activeElement;
     const heldFocus = nativeKind ? lifetime.preparationPending?.navigationFocus : null;
     const navigationFocus = heldFocus ? heldFocus.take() : nativeNavigationFocus(root);
@@ -132,7 +133,7 @@
     // Keep pending through validation.
     if (nativeKind) lifetime.preparationPending = null;
     if (nativeKind === 'reset') { state.selected = []; state.muted = []; state.isolated = []; state.focused = null; }
-    releaseChartLifetime(root, true);
+    releaseChartLifetime(root, true, !!adaptiveDrawing);
     installChartSection(root, next);
     // Retain root/connections.
     lifetime.disposed = false; lifetime.sceneRevision = nextChartSceneRevision();
@@ -155,6 +156,7 @@
     beginChartUpdateMotion(root, motion, capturedMotion);
     restoreProgressCadenceQueue(root, lifetime, queuedProgress);
     syncNativePreparationAdmission(root);
+    drill?.refresh(root, chartFeatureKernel, !!adaptiveDrawing, drillFocus);
   };
   const performNativePreparation = (root, channel, payload, hooks, preserveProgressQueue = false, navigationFocus = null) => {
     const lifetime = chartLifetimes.get(root), binding = nativePreparationBinding(root, channel);

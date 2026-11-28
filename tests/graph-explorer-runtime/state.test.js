@@ -24,7 +24,7 @@ function fixture() {
 test('snapshots preserve role-qualified selection and ignore selected decorative layers', () => {
   const {node,edge,root}=fixture(); node.classList.add('cfx-graph-selected');
   const decoration=element('graph-node-details',''); decoration.classList.add('cfx-graph-selected'); root.elements.push(decoration);
-  const runtime=new Function('items','attr','viewport','graphFocusSnapshot','hasFeature','graphState','syncSelectedEdgeLabels','emit','syncSelectionTooltip',source(['10-layout','14-state-history'])+'\nreturn {captureGraphInteractionState,restoreGraphSelection,selectedItems};')(
+  const runtime=new Function('items','attr','viewport','graphFocusSnapshot','hasFeature','graphState','syncSelectedEdgeLabels','emit','syncSelectionTooltip',source(['10-layout','10-cluster-selection','14-state-history'])+'\nreturn {captureGraphInteractionState,restoreGraphSelection,selectedItems};')(
     items,attr,()=>({x:0,y:0,scale:1}),()=>null,()=>false,root=>root.state,()=>{},()=>{},()=>{});
   assert.deepEqual(runtime.selectedItems(root).map(({role,id})=>({role,id})),[{role:'graph-node',id:'shared'}]);
   const snapshot=runtime.captureGraphInteractionState(root);

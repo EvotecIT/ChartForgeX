@@ -90,9 +90,9 @@ internal static partial class VisualCartesianCompiler {
                     .ToDictionary(point => PointId(seriesIndex, point), point => series.RenderPoints[point].X, StringComparer.Ordinal));
                 var scene = builder.Build(); seriesScenes.Add(scene); layers.RegisterMarks(scene, CartesianXMotion.XTrack, track);
             }
-            DrawXZoomAnnotations(chart, context, layers, plot, track, fixedMap, map, colors, true, fixedObstacles, movingObstacles, fullViewport);
+            DrawXZoomAnnotations(chart, context, layers, plot, track, fixedMap, map, fixedSecondary, colors, true, fixedObstacles, movingObstacles, fullViewport);
             foreach (var scene in seriesScenes) layers.Add(scene, CartesianXMotion.XTrack, plot);
-            DrawXZoomAnnotations(chart, context, layers, plot, track, fixedMap, map, colors, false, fixedObstacles, movingObstacles, fullViewport);
+            DrawXZoomAnnotations(chart, context, layers, plot, track, fixedMap, map, fixedSecondary, colors, false, fixedObstacles, movingObstacles, fullViewport);
             for (var regionIndex = 0; regionIndex < movingRegions.Count; regionIndex++) {
                 var moving = HasXTrack(movingRegions[regionIndex].Source);
                 var region = moving ? movingRegions[regionIndex] : fixedRegions[regionIndex];
@@ -122,7 +122,8 @@ internal static partial class VisualCartesianCompiler {
     }
 
     private static void DrawXZoomAnnotations(Chart chart, VisualRenderContext context, CartesianXZoomLayers layers, ChartRect plot, ChartRect track,
-        ChartMapper fixedMap, ChartMapper movingMap, VisualThemeColors colors, bool bands, List<LabelObstacle> fixedObstacles, List<LabelObstacle> movingObstacles,
+        ChartMapper fixedMap, ChartMapper movingMap, ChartMapper? fixedSecondary, VisualThemeColors colors, bool bands,
+        List<LabelObstacle> fixedObstacles, List<LabelObstacle> movingObstacles,
         ChartAxisWindow fullViewport) {
         for (var i = 0; i < chart.Annotations.Count; i++) {
             var index = i; var source = chart.Annotations[index];
@@ -133,7 +134,7 @@ internal static partial class VisualCartesianCompiler {
                     (moving ? movingMap : fixedMap).X, (moving ? movingMap : fixedMap).Y, colors, bands,
                     moving ? movingObstacles : fixedObstacles, include: annotation => ReferenceEquals(annotation, source),
                     isVisible: annotation => !moving || IsAnnotationVisible(annotation, movingMap, fullViewport, null, annotation.Kind),
-                    zoom: layers, outputPlot: plot), marks: !moving && !bands);
+                    zoom: layers, outputPlot: plot, secondaryMapY: fixedSecondary == null ? null : fixedSecondary.Y), marks: !moving && !bands);
         }
     }
 

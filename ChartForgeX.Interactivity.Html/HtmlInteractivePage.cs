@@ -56,10 +56,16 @@ internal static class HtmlInteractivePage {
             writer.StartElement("script")
                 .Attribute("nonce", scriptNonce)
                 .EndStartElement()
-                .RawTrusted(HtmlInteractiveAssets.ScriptFor(runtime, features, adaptive))
+                .RawTrusted(HtmlInteractiveAssets.ScriptFor(runtime, features, adaptive, (bundles & HtmlChartFeatureBundles.Drilldown) != 0))
                 .EndElement();
         } else {
-            HtmlInteractiveAssetFiles.WriteScript(writer, assets, HtmlInteractiveAssetFiles.ChartScriptFor(runtime, features, adaptive), scriptNonce, bundles);
+            // The synchronous controller needs lane groups before the chart runtime mounts.
+            if ((bundles & HtmlChartFeatureBundles.Schedule) != 0) {
+                var index = System.Array.FindIndex(HtmlInteractiveAssets.FeatureBundles, feature => feature.Bundle == HtmlChartFeatureBundles.Schedule);
+                HtmlInteractiveAssetFiles.WriteScript(writer, assets, HtmlInteractiveAssetFiles.ChartFeatureScripts[index], scriptNonce);
+                bundles &= ~HtmlChartFeatureBundles.Schedule;
+            }
+            HtmlInteractiveAssetFiles.WriteScript(writer, assets, HtmlInteractiveAssetFiles.ChartScriptFor(runtime, features, adaptive, (bundles & HtmlChartFeatureBundles.Drilldown) != 0), scriptNonce, bundles);
         }
 
         writer.Line()

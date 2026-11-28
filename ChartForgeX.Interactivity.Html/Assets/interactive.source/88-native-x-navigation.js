@@ -1,6 +1,6 @@
-
+  const savedXNavigator = root => root.querySelector('[data-cfx-x-navigation]:not([data-cfx-x-standalone-issues])');
   const fullXNavigationAxis = root => {
-    const projection = chartXProjection(root), axis = root._cfxDataProjection?.x;
+    const projection = chartXProjection(root), axis = root._cfxDataProjection?.x || root._cfxStandaloneViewport && projection;
     return projection && axis ? { ...axis, minimum: projection.fullMinimum, maximum: projection.fullMaximum,
       transformedMinimum: projection.transformedFullMinimum, transformedMaximum: projection.transformedFullMaximum,
       timeSessions: projection.timeSessions, maximumInclusive: true, reversed: false } : null;
@@ -12,8 +12,25 @@
       ? !validSourceAxisMaximum({ maximum, maximumInclusive: false }, axis) : chartXProjection(root)?.maximumInclusive !== false);
     return { minimum, maximum, ...(inclusive ? {} : { maximumInclusive: false }) };
   };
-  const xNavigationCaption = (root, value) => {
+  const xNavigationCaption = (root, value, span) => {
     const axis = root._cfxDataProjection?.x;
+    const view = root._cfxStandaloneViewport;
+    if (view && !nativePreparationBinding(root, 'viewport') && standaloneTimeCaptured(axis)) {
+      // Calendar ticks round to seconds. A subsecond range needs precise bounds even when both fall in one second.
+      if (span * 864e5 < 1e3)
+        return new Date(standaloneTimeMs(value)).toISOString();
+      const ticks = view.windows.x && view.axes.find(axis => axis.name === 'x')?.currentTicks;
+      if (ticks) {
+        const calendar = view.calendar ||= standaloneCalendar(axis), day = 864e5;
+        const shown = standaloneTimeDisplay(value, calendar).getTime();
+        const caption = standaloneTimeCaption(value, ticks, calendar);
+        const needsDate = !ticks.format && shown % day && ticks.some(tick => {
+          const time = standaloneTimeDisplay(tick.value, calendar).getTime();
+          return time % day === 0 || Math.floor(time / day) !== Math.floor(shown / day);
+        });
+        return needsDate ? standaloneTimeCaption(value, { format: 'year' }, calendar) + ' ' + caption : caption;
+      }
+    }
     const native = [...(axis?.displayBounds || []), ...(axis?.displayTicks || [])].find(tick => tick.value === value);
     const shown = dataValue(value, axis?.scale === 'time' && value >= 0);
     // Window arithmetic leaves binary residue (0.9999999999999998); captions show the represented value.
@@ -25,14 +42,17 @@
     const start = panel.querySelector('[data-cfx-x-range="start"]'), end = panel.querySelector('[data-cfx-x-range="end"]');
     start.value = String(first); end.value = String(last);
     const lower = rawWindow?.minimum ?? projectedAxisValue(axis, first, false), upper = rawWindow?.maximum ?? projectedAxisValue(axis, last, true);
-    const captions = [xNavigationCaption(root, lower), xNavigationCaption(root, upper)];
+    const captions = [xNavigationCaption(root, lower, upper - lower), xNavigationCaption(root, upper, upper - lower)];
     [start, end].forEach((input, index) => { input.setAttribute('aria-valuetext', captions[index]); });
     panel.querySelector('[data-cfx-x-value="start"]').textContent = captions[0];
     panel.querySelector('[data-cfx-x-value="end"]').textContent = captions[1];
     const selected = panel.querySelector('[data-cfx-x-window]');
     if (selected) {
-      selected.style.left = ((projection.reversed ? 1 - last : first) * 100) + '%';
-      selected.style.width = ((last - first) * 100) + '%';
+      const left = (projection.reversed ? 1 - last : first) * 100, width = (last - first) * 100;
+      selected.setAttribute('x', left);
+      selected.setAttribute('width', width);
+      panel.querySelector('[data-cfx-x-edge="left"]').setAttribute('transform', 'translate(' + left + ')');
+      panel.querySelector('[data-cfx-x-edge="right"]').setAttribute('transform', 'translate(' + (left + width - 100) + ')');
     }
     const position = panel.querySelector('[data-cfx-x-range="position"]');
     if (position) {
@@ -47,8 +67,12 @@
     const panel = root.querySelector('[data-cfx-x-navigation]');
     if (!panel) return;
     const projection = chartXProjection(root), axis = fullXNavigationAxis(root);
-    const enabled = connectedXViewport(root) && !!projection && !!axis;
+    const native = nativePreparationBinding(root, 'viewport');
+    const enabled = !!projection && !!axis && (!!native || !!savedXNavigator(root) && connectedXViewport(root));
     panel.hidden = !enabled;
+    // Saved pages window the embedded drawing themselves and show resize grips on the overview window.
+    if (enabled && !native) panel.dataset.cfxXStandalone = 'true';
+    else delete panel.dataset.cfxXStandalone;
     panel.querySelectorAll('button,input').forEach(control => { control.disabled = !enabled; });
     if (!enabled) return;
     const first = projectedAxisRatio(axis, projection.minimum, false), last = projectedAxisRatio(axis, projection.maximum, true, projection.maximumInclusive !== false);
@@ -79,32 +103,65 @@
     };
     const overview = panel.querySelector('.cfx-x-navigation__overview');
     if (overview) {
+      const selection = overview.querySelector('.cfx-x-navigation__selection');
       let drag = null;
-      const pointerRatio = event => {
-        const box = overview.getBoundingClientRect();
-        const ratio = clamp((event.clientX - box.left) / box.width, 0, 1);
-        return chartXProjection(root)?.reversed ? 1 - ratio : ratio;
+      const overviewPointer = event => {
+        const matrix = svgScreenMatrix(selection);
+        if (!matrix) return null;
+        // The overlay has a 0–100 viewBox, even when a host transforms the report.
+        const { x } = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
+        if (!Number.isFinite(x)) return null;
+        const ratio = clamp(x / 100, 0, 1), scale = Math.hypot(matrix.a, matrix.b);
+        return { ratio: chartXProjection(root)?.reversed ? 1 - ratio : ratio, screenX: x * scale, width: 100 * scale };
       };
-      const cancel = () => { drag = null; syncXNavigation(root); };
+      const cancel = () => { drag = null; delete overview.dataset.cfxXGrip; syncXNavigation(root); };
+      // On a saved page the window's edges resize it and its interior moves it; elsewhere a drag selects a new window.
+      // A connected host keeps whole-overview selection.
+      const grip = ({ ratio, width }, committed) => {
+        if (!committed || nativePreparationBinding(root, 'viewport')) return 'select';
+        const [first, last] = committed, span = last - first;
+        const inside = first < ratio && ratio < last, slack = 8 / Math.max(1, width);
+        // Keep both grips and a move target reachable when the window is only a few pixels wide.
+        const reach = inside ? Math.min(slack, span / 3) : slack;
+        if (Math.min(Math.abs(ratio - first), Math.abs(ratio - last)) <= reach)
+          return ratio <= first + span / 2 ? 'start' : 'end';
+        return inside && span < 1 ? 'move' : 'select';
+      };
+      const dragged = ratio => {
+        const [first, last] = drag.committed || [0, 1];
+        if (drag.mode === 'start') return [Math.min(ratio, last - Number.EPSILON), last];
+        if (drag.mode === 'end') return [first, Math.max(ratio, first + Number.EPSILON)];
+        if (drag.mode === 'move') { const start = clamp(first + ratio - drag.first, 0, 1 - (last - first)); return [start, start + last - first]; }
+        return ratio === drag.first ? null : [Math.min(drag.first, ratio), Math.max(drag.first, ratio)];
+      };
       listenChart(root, overview, 'pointerdown', event => {
         if (event.button !== 0 || !connectedXViewport(root)) return;
+        const pointer = overviewPointer(event), committed = ratios();
+        if (!pointer) return;
         event.preventDefault();
-        drag = { id: event.pointerId, first: pointerRatio(event), clientX: event.clientX };
+        drag = { id: event.pointerId, first: pointer.ratio, screenX: pointer.screenX, mode: grip(pointer, committed), committed };
         overview.setPointerCapture(event.pointerId);
       });
       listenChart(root, overview, 'pointermove', event => {
-        if (!drag || drag.id !== event.pointerId) return;
-        const last = pointerRatio(event);
-        if (last !== drag.first) paintXNavigationRange(root, Math.min(drag.first, last), Math.max(drag.first, last));
+        if (drag ? drag.id !== event.pointerId : !connectedXViewport(root)) return;
+        const pointer = overviewPointer(event);
+        if (!pointer) return;
+        if (!drag) { overview.dataset.cfxXGrip = grip(pointer, ratios()); return; }
+        const draft = dragged(pointer.ratio) || drag.committed;
+        if (draft) paintXNavigationRange(root, draft[0], draft[1]);
       });
       listenChart(root, overview, 'pointerup', event => {
         if (!drag || drag.id !== event.pointerId) return;
-        const first = drag.first, last = pointerRatio(event), moved = Math.abs(event.clientX - drag.clientX) >= 4;
+        const pointer = overviewPointer(event);
+        // Allow for roundoff from the inverse matrix at the four-screen-pixel threshold.
+        const moved = pointer && Math.abs(pointer.screenX - drag.screenX) >= 4 - 1e-6;
+        const draft = moved && pointer.ratio !== drag.first ? dragged(pointer.ratio) : null;
         drag = null;
         if (overview.hasPointerCapture(event.pointerId)) overview.releasePointerCapture(event.pointerId);
-        if (moved && first !== last) commit(Math.min(first, last), Math.max(first, last));
+        if (draft && draft[0] < draft[1]) commit(draft[0], draft[1]);
         else syncXNavigation(root);
       });
+      listenChart(root, overview, 'pointerleave', () => { if (!drag) delete overview.dataset.cfxXGrip; });
       listenChart(root, overview, 'pointercancel', cancel);
       listenChart(root, root, 'keydown', event => { if (event.key === 'Escape') cancel(); });
     }

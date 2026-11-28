@@ -158,6 +158,21 @@ public sealed class ScheduleEditBrowserTests {
         Assert.Equal(precise, applied.Series[0].GanttLaneItems[0].Start);
         Assert.Equal("Reboot", applied.Series[0].GanttLaneItems[1].Label);
         Assert.Equal(2.25, Hours(Lane(state, "dc2").GetProperty("items")[0], "start"));
+        await page.Keyboard.PressAsync("Alt+ArrowDown");
+        Assert.Empty(Lane(await StateAsync(page), "dc2").GetProperty("items").EnumerateArray());
+        Assert.Single(Lane(await StateAsync(page), "dc3").GetProperty("items").EnumerateArray());
+        var emptySpace = await page.EvaluateAsync<float[]>("""
+            () => {
+              const source = JSON.parse(editor.root.dataset.cfxScheduleSource);
+              const row = source.rows.find(row => row.id === 'dc3');
+              const plot = JSON.parse(editor.root.dataset.cfxPreparedChart).dataProjection.plotBounds;
+              const screen = editor.root.querySelector('.cfx-stage svg').getScreenCTM();
+              const point = new DOMPoint(plot.x + plot.width * .1, (row.top + row.bottom) / 2).matrixTransform(screen);
+              return [point.x, point.y];
+            }
+            """);
+        await page.Mouse.DblClickAsync(emptySpace[0], emptySpace[1]);
+        Assert.Equal(2, Lane(await StateAsync(page), "dc3").GetProperty("items").GetArrayLength());
         AssertNoConsoleErrors(session);
     }
 
@@ -377,8 +392,70 @@ public sealed class ScheduleEditBrowserTests {
         await item.FocusAsync();
         await page.Keyboard.PressAsync("Alt+ArrowDown");
         var moved = await BoxAsync(page, Item("destination", 0) + "[data-cfx-series-key=\"packed\"]");
-        var row = await page.Locator("[data-cfx-role=\"schedule-row\"][data-cfx-lane-id=\"destination\"]").BoundingBoxAsync();
-        Assert.Equal(row!.Y + row.Height / 2, moved.Y + moved.Height / 2, 1);
+        var destinationCenter = await page.EvaluateAsync<double>("""
+            () => {
+              const root = document.querySelector('.cfx-interactive-chart');
+              const row = JSON.parse(root.dataset.cfxScheduleSource).rows.find(row => row.id === 'destination');
+              const screen = root.querySelector('[data-cfx-role="gantt-lanes"]').getScreenCTM();
+              return new DOMPoint(0, (row.top + row.bottom) / 2).matrixTransform(screen).y;
+            }
+            """);
+        Assert.Equal(destinationCenter, moved.Y + moved.Height / 2, 1);
+        AssertNoConsoleErrors(session);
+    }
+
+    [BrowserTheory]
+    [InlineData(ChartGanttOpenEndStyle.Arrow)]
+    [InlineData(ChartGanttOpenEndStyle.Fade)]
+    public async Task ClosingAnOpenItemRemovesItsContinuationInk(ChartGanttOpenEndStyle style) {
+        if (!Enabled) return;
+        var day = new DateTime(2026, 10, 27, 0, 0, 0, DateTimeKind.Utc);
+        var chart = Chart.Create().Size(720, 300).XAxis(axis => axis.Bounds(day.ToOADate(), day.AddHours(8).ToOADate()))
+            .StateCategories(new ChartStateCategory("planned", "Planned", ChartColor.FromHex("#2563eb")))
+            .GanttLaneNow(day.AddHours(5))
+            .AddGanttLane("Window", new[] { new ChartGanttLaneItem(day.AddHours(1), null, "planned") }, id: new ChartSeriesId("window"));
+        chart.Options.Gantt.OpenEndStyle = style;
+        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => options.ScheduleEditing.Enabled = true), 760, 420);
+        var page = session.Page;
+        var item = page.Locator(Item("window", 0));
+        var arrow = item.Locator("[data-cfx-role=\"gantt-lane-open-end\"]");
+        var shape = item.Locator("[data-cfx-role=\"gantt-lane-item-shape\"]");
+        if (style == ChartGanttOpenEndStyle.Arrow) Assert.True(await arrow.IsVisibleAsync());
+        else Assert.StartsWith("url(", await shape.GetAttributeAsync("fill"));
+        await item.FocusAsync();
+        await page.Keyboard.PressAsync("Alt+Shift+ArrowLeft");
+        Assert.Equal("false", await item.GetAttributeAsync("data-cfx-open"));
+        if (style == ChartGanttOpenEndStyle.Arrow) Assert.False(await arrow.IsVisibleAsync());
+        else Assert.Equal("#2563eb", (await shape.GetAttributeAsync("fill"))?.ToLowerInvariant());
+        AssertNoConsoleErrors(session);
+    }
+
+    [BrowserFact]
+    public async Task DataDownloadsOmitADeletedObservationAndRetainCollapsedLaneData() {
+        if (!Enabled) return;
+        var chart = LaneGroupTests.SiteServiceHosts();
+        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => {
+            options.ScheduleEditing.Enabled = true;
+            options.Interaction.Enable(ChartInteractionFeatures.Export);
+        }), 760, 480);
+        var page = session.Page;
+        await page.EvaluateAsync("() => { window.editor = ChartForgeXCharts.get(document.querySelector('.cfx-interactive-chart')); }");
+        var deleted = page.Locator(Item("dc2", 0));
+        var removedId = await deleted.GetAttributeAsync("data-cfx-target-id");
+        await page.EvaluateAsync("() => editor.setLaneGroupExpanded('site/krk', false)");
+        var retained = page.Locator(Item("dc3", 0));
+        Assert.False(await retained.IsVisibleAsync());
+        var retainedId = await retained.GetAttributeAsync("data-cfx-target-id");
+        Assert.False(string.IsNullOrWhiteSpace(removedId));
+        Assert.False(string.IsNullOrWhiteSpace(retainedId));
+        await deleted.FocusAsync();
+        await page.Keyboard.PressAsync("Delete");
+        foreach (var format in new[] { "csv", "json" }) {
+            var download = await page.RunAndWaitForDownloadAsync(() => page.EvaluateAsync("format => editor.exportData(format)", format));
+            var content = await File.ReadAllTextAsync(await download.PathAsync() ?? throw new InvalidOperationException("No data download."));
+            Assert.DoesNotContain(removedId!, content);
+            Assert.Contains(retainedId!, content);
+        }
         AssertNoConsoleErrors(session);
     }
 }
