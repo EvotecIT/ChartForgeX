@@ -95,25 +95,21 @@ internal static class VisualAxisText {
         LabelPlacementService.Contains(new ChartRect(0, 0, width, measured.Height), new ChartRect(0, 0, measured.Width, measured.Height));
 
     /// <summary>Paints the displayed text within the same footprint used for full and shortened placement.</summary>
-    /// <remarks><paramref name="hitArea"/> paints a <see cref="VisualMarkLabel.HitArea"/> below a data caption.</remarks>
-    internal static void Draw(VisualSceneBuilder builder, PlacedLabel label, string role, string? id = null, SvgPaint? paint = null, bool hitArea = false) {
+    internal static void Draw(VisualSceneBuilder builder, PlacedLabel label, string role, string? id = null, SvgPaint? paint = null) {
         if (label.IsDropped) return;
         var style = label.Request.Style.Clone(); style.FontSize = style.EffectiveFontSize;
         style.Baseline = TextBaseline.Normal; style.TextCase = TextCaseTransform.None; style.Alignment = TextAlignment.Left;
         var angle = Angle(label.Request.RotationDegrees);
         paint ??= VisualChartPaint.Text(style);
         if (angle == 0) {
-            if (hitArea) VisualMarkLabel.HitArea(builder, label.Bounds, role);
             builder.Text(label.Text, label.Bounds.Left, label.Bounds.Top + builder.TextAscent(style), style, role, id, paint: paint);
             return;
         }
         var metrics = builder.MeasureText(label.Text, style);
         var cx = label.Bounds.Left + label.Bounds.Width / 2;
         var cy = label.Bounds.Top + label.Bounds.Height / 2;
-        using (builder.PushRotation(angle, cx, cy)) {
-            if (hitArea) VisualMarkLabel.HitArea(builder, new ChartRect(cx - metrics.Width / 2, cy - metrics.Height / 2, metrics.Width, metrics.Height), role);
+        using (builder.PushRotation(angle, cx, cy))
             builder.Text(label.Text, cx - metrics.Width / 2, cy - metrics.Height / 2 + builder.TextAscent(style), style, role, id, paint: paint);
-        }
     }
 
     /// <summary>Fits a title inside its reserved strip while retaining its complete descriptive text.</summary>

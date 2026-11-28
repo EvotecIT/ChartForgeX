@@ -89,7 +89,8 @@ internal static partial class VisualNumericRadialCompiler {
             using (builder.PushGroup(label.Id + "-source", label.Role + "-source", facts)) {
                 if (result.IsDropped || result.IsEllipsized) builder.AddDiagnostic(new VisualDiagnostic("numeric-radial.label-overflow", "Numeric radial text was shortened or omitted to fit its mark and avoid collisions within the viewport; complete source text remains available in descriptive regions."));
                 if (result.IsDropped) continue;
-                VisualAxisText.Draw(builder, result, label.Role, label.Id, result.Request.Paint, hitArea: true);
+                if (facts.ContainsKey("data-cfx-label-for")) VisualMarkLabel.HitArea(builder, result.Bounds, label.Role);
+                VisualAxisText.Draw(builder, result, label.Role, label.Id, result.Request.Paint);
             }
         }
     }

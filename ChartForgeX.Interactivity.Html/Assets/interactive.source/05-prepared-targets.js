@@ -198,5 +198,8 @@
       if (!point || point.closest('[data-cfx-role="legend-item"]') || !label.querySelector('text,[data-cfx-native-text-ink]')) return;
       label._cfxLabelTarget = point;
       (point._cfxPointLabels ||= []).push(label);
+      // Ring callout leaders stay passive even when their caption can hand the pointer to its slice.
+      if (label.dataset.cfxPassiveOverlay === 'true')
+        label.querySelector(':scope > [data-cfx-role="data-label-hit"]')?.setAttribute('pointer-events', 'visiblePainted');
     });
   };
