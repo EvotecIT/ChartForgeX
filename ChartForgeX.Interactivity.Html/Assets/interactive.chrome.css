@@ -210,7 +210,7 @@
 }
 
 /* Zero-specificity exclusions above preserve the default cascade. Opt-in paint leaves native ink and authored opacity intact. */
-.cfx-interactive-chart:not([data-cfx-highlight-probe]) [data-cfx-highlight-paint] {
+.cfx-interactive-chart:not([data-cfx-highlight-probe], [data-cfx-export-probe]) [data-cfx-highlight-paint] {
   opacity: var(--cfx-highlight-opacity, 1);
 }
 .cfx-interactive-chart [data-cfx-highlight-outline] {

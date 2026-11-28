@@ -6,24 +6,18 @@
     const attributes = ['data-cfx-hovering', 'data-cfx-hover-mode', 'data-cfx-hover-unit', 'data-cfx-hover-continuous', 'data-cfx-flow-hover', 'data-cfx-export-probe'];
     const rootState = attributes.map(name => [name, root.getAttribute(name)]);
     const probe = root.getAttribute('data-cfx-export-probe');
-    const branchPaint = Array.from(svg.querySelectorAll('[data-cfx-highlight-paint]'))
-      .map(node => [node, node.getAttribute('style')]);
     try {
       // A node left with no class exports without the attribute, so equal drawings export equal bytes; the restore below
       // puts every original class attribute back.
       for (const [node] of classes) { node.classList.remove(...transientClasses); if (!node.classList.length) node.removeAttribute('class'); }
       for (const name of attributes) root.removeAttribute(name);
       root.setAttribute('data-cfx-export-probe', '');
-      for (const [node] of branchPaint) node.style.removeProperty('--cfx-highlight-opacity');
       return read();
     } finally {
       for (const [node, value] of classes) node.setAttribute('class', value);
       for (const [name, value] of rootState) {
         if (name === 'data-cfx-export-probe') continue;
         if (value === null) root.removeAttribute(name); else root.setAttribute(name, value);
-      }
-      for (const [node, value] of branchPaint) {
-        if (value === null) node.removeAttribute('style'); else node.style.cssText = value;
       }
       svg.getBoundingClientRect();
       if (probe === null) root.removeAttribute('data-cfx-export-probe'); else root.setAttribute('data-cfx-export-probe', probe);
@@ -37,6 +31,7 @@
     return withPersistentExportPaint(root, svg, () => {
       const copy = svg.cloneNode(true);
       window[Symbol.for('ChartForgeX.nativeTextExport')].prepare(svg, copy, png);
+      copy.querySelectorAll('[data-cfx-highlight-paint]').forEach(node => node.style.removeProperty('--cfx-highlight-opacity'));
       for (const target of [copy, ...copy.querySelectorAll('*')])
         for (const attribute of ['tabindex', 'data-cfx-keyboard-component', 'data-cfx-trail-index', 'data-cfx-highlight-state'])
           target.removeAttribute(attribute);

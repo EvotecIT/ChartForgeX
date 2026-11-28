@@ -26,7 +26,11 @@ public sealed class ChartOfficeExportBrowserTests {
             .AddLine("Readings", new[] { new ChartPoint(start, 4), new ChartPoint(start + 1, 5.5), new ChartPoint(start + 2, 7) })
             .AddLine("Baseline", new[] { new ChartPoint(start, 3), new ChartPoint(start + 2, 6) });
         chart.Options.XAxis.Scale = ChartScaleKind.Time;
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(Options), 700, 480);
+        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => {
+            Options(options);
+            options.Localization[HtmlChartText.DownloadXlsx] = "Pobierz Excel";
+            options.Localization[HtmlChartText.DownloadPdf] = "Pobierz PDF";
+        }), 700, 480);
         var page = session.Page;
         var menu = page.Locator(".cfx-chart-context-menu");
 
@@ -37,8 +41,8 @@ public sealed class ChartOfficeExportBrowserTests {
         await page.EvaluateAsync(StubAdapter);
         await OpenMenuAsync(page);
         var labels = await menu.Locator("[role=menuitem]").AllTextContentsAsync();
-        Assert.Equal(new[] { "Download Excel (.xlsx)", "Download PDF" },
-            labels.SkipWhile(label => label != "Download Excel (.xlsx)").Take(2));
+        Assert.Equal(new[] { "Pobierz Excel", "Pobierz PDF" },
+            labels.SkipWhile(label => label != "Pobierz Excel").Take(2));
         var download = await page.RunAndWaitForDownloadAsync(() => menu.Locator("[data-cfx-context-action=xlsx]").ClickAsync());
         Assert.EndsWith(".xlsx", download.SuggestedFilename, StringComparison.Ordinal);
 
@@ -58,7 +62,7 @@ public sealed class ChartOfficeExportBrowserTests {
             readings.Select(point => DateTimeOffset.Parse(point.GetProperty("x").GetString()!, System.Globalization.CultureInfo.InvariantCulture).UtcDateTime));
         Assert.Equal(new[] { 4, 5.5, 7 }, readings.Select(point => point.GetProperty("y").GetDouble()));
         Assert.All(readings, point => Assert.Equal(JsonValueKind.Number, point.GetProperty("y").ValueKind));
-        Assert.All(readings.Where(point => point.TryGetProperty("caption", out _)), point => Assert.Equal(JsonValueKind.String, point.GetProperty("caption").ValueKind));
+        Assert.All(readings, point => Assert.Equal(JsonValueKind.String, point.GetProperty("caption").ValueKind));
         Assert.Equal(2, series[1].GetProperty("points").GetArrayLength());
 
         await OpenMenuAsync(page);
@@ -76,17 +80,21 @@ public sealed class ChartOfficeExportBrowserTests {
     [BrowserFact]
     public async Task CategoriesKeepTheirOrderAndAdapterFailuresBecomeExportErrors() {
         if (!Enabled) return;
-        await using var session = await OpenAsync(SeverityBars(false).ToInteractiveHtmlPage(Options), 900, 720);
+        var chart = SeverityBars(false).XLabels(new[] {
+            new ChartAxisLabel(1, "001", "North"),
+            new ChartAxisLabel(2, "001", "South"),
+            new ChartAxisLabel(3, "002"),
+            new ChartAxisLabel(4, "003"),
+            new ChartAxisLabel(5, "004")
+        });
+        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(Options), 900, 720);
         var page = session.Page;
         await page.EvaluateAsync(StubAdapter);
-        var capture = await page.EvaluateAsync<JsonElement>("""
-            async () => { const chart = ChartForgeXCharts.get(document.querySelector('.cfx-interactive-chart'));
-                await chart.exportData('xlsx'); return window.officeCalls[0].capture; }
-            """);
+        var capture = await ExcelCaptureAsync(page);
         Assert.Equal("category", capture.GetProperty("x").GetProperty("kind").GetString());
         var series = capture.GetProperty("series").EnumerateArray().ToArray();
         Assert.Equal(new[] { "Current", "Previous" }, series.Select(item => item.GetProperty("name").GetString()));
-        Assert.Equal(new[] { "Critical", "High", "Medium", "Low", "Info" },
+        Assert.Equal(new[] { "North / 001", "South / 001", "002", "003", "004" },
             series[0].GetProperty("points").EnumerateArray().Select(point => point.GetProperty("x").GetString()));
         Assert.Equal(new[] { 6d, 30, 82, 124, 208 }, series[0].GetProperty("points").EnumerateArray().Select(point => point.GetProperty("y").GetDouble()));
 
@@ -103,6 +111,85 @@ public sealed class ChartOfficeExportBrowserTests {
         Assert.Equal("writer refused", detail.GetProperty("message").GetString());
         AssertNoConsoleErrors(session);
     }
+
+    [BrowserFact]
+    public async Task NumericAxesKeepRawCoordinatesAndCaptionsWithoutReferenceLines() {
+        if (!Enabled) return;
+        var chart = Chart.Create().Size(640, 360)
+            .XAxis(axis => axis.LabelFormatter = x => x.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + " ms")
+            .AddSeries(new ChartSeries(new ChartSeriesId("observed"), "Latency", ChartSeriesKind.Scatter,
+                new[] { new ChartPoint(1.25, 4), new ChartPoint(2.5, 7) }))
+            .AddHorizontalLine(5, "Service target");
+        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(Options));
+        await session.Page.EvaluateAsync(StubAdapter);
+        var capture = await ExcelCaptureAsync(session.Page);
+        Assert.Equal("number", capture.GetProperty("x").GetProperty("kind").GetString());
+        var points = Assert.Single(capture.GetProperty("series").EnumerateArray()).GetProperty("points").EnumerateArray().ToArray();
+        Assert.Equal(new[] { 1.25, 2.5 }, points.Select(point => point.GetProperty("x").GetDouble()));
+        Assert.Equal(new[] { "1.25 ms", "2.50 ms" }, points.Select(point => point.GetProperty("xCaption").GetString()));
+        Assert.Equal(new[] { 4d, 7d }, points.Select(point => point.GetProperty("y").GetDouble()));
+    }
+
+    [BrowserFact]
+    public async Task FinancialChartsOfferPdfAndKeepAllFourPricesOutOfTheScalarWorkbook() {
+        if (!Enabled) return;
+        var chart = Chart.Create().Size(640, 360)
+            .AddCandlestick("Price", new[] { new ChartCandlestick(1, 3, 7, 2, 6), new ChartCandlestick(2, 6, 9, 3, 4) });
+        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(Options));
+        var page = session.Page;
+        await page.EvaluateAsync(StubAdapter);
+        await OpenMenuAsync(page);
+        var actions = await Actions(page.Locator(".cfx-chart-context-menu"));
+        Assert.DoesNotContain("xlsx", actions);
+        Assert.Contains("pdf", actions);
+        Assert.False(await page.EvaluateAsync<bool>("() => ChartForgeXCharts.get(document.querySelector('.cfx-interactive-chart')).exportData('xlsx')"));
+        Assert.Equal(0, await page.EvaluateAsync<int>("() => window.officeCalls.length"));
+    }
+
+    [BrowserFact]
+    public async Task PieSlicesKeepRenderedValueCaptionsBesideNumericValues() {
+        if (!Enabled) return;
+        var chart = Chart.Create().Size(640, 360).XLabels("North", "South").DataLabels()
+            .FormatValuesBy(value => value.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + " ms")
+            .Pie(options => options.SliceLabelContent(ChartPieSliceLabelContent.Value))
+            .AddPie("Latency", ChartPoints.FromValues(7, 3));
+        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(Options));
+        await session.Page.EvaluateAsync(StubAdapter);
+        var capture = await ExcelCaptureAsync(session.Page);
+        var points = Assert.Single(capture.GetProperty("series").EnumerateArray()).GetProperty("points").EnumerateArray().ToArray();
+        Assert.Equal(new[] { 7d, 3d }, points.Select(point => point.GetProperty("y").GetDouble()));
+        Assert.Equal(new[] { "7 ms", "3 ms" }, points.Select(point => point.GetProperty("caption").GetString()));
+    }
+
+    [BrowserFact]
+    public async Task DisposingAConnectedChartCancelsItsPendingOfficeDownload() {
+        if (!Enabled) return;
+        await using var session = await OpenAsync(SeverityBars(false).ToInteractiveHtmlPage(Options), 900, 720);
+        var result = await session.Page.EvaluateAsync<JsonElement>("""
+            async () => {
+                let started, finish;
+                const writing = new Promise(resolve => { started = resolve; });
+                window.OfficeIMO = { exportChartForgeX: () => new Promise(resolve => { finish = resolve; started(); }) };
+                const root = document.querySelector('.cfx-interactive-chart'), chart = ChartForgeXCharts.get(root);
+                const pending = chart.exportData('xlsx');
+                await Promise.race([writing, pending]);
+                if (!finish) throw Error("The adapter did not start");
+                chart.dispose();
+                finish(new Blob(['workbook']));
+                return { connected: root.isConnected, downloaded: await pending };
+            }
+            """);
+        Assert.True(result.GetProperty("connected").GetBoolean());
+        Assert.False(result.GetProperty("downloaded").GetBoolean());
+    }
+
+    private static Task<JsonElement> ExcelCaptureAsync(IPage page) => page.EvaluateAsync<JsonElement>("""
+        async () => {
+            const chart = ChartForgeXCharts.get(document.querySelector('.cfx-interactive-chart'));
+            await chart.exportData('xlsx');
+            return window.officeCalls[0]?.capture;
+        }
+        """);
 
     private static async Task OpenMenuAsync(IPage page) {
         await page.Locator(".cfx-stage").ClickAsync(new LocatorClickOptions { Button = MouseButton.Right, Position = new Position { X = 20, Y = 20 } });

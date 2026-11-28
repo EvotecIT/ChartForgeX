@@ -36,6 +36,7 @@
       node._cfxAnnotationId = annotations.get(node);
     });
     root._cfxDataProjection = metadata.dataProjection || null;
+    root._cfxHasCategoryBindings = !!metadata.categoryLabels?.length;
     root._cfxObservationIds = series.map(item => new Map((item.observationIds || []).map(value => [value.index, value.id])));
     const xLabels = new Map((metadata.categoryLabels || metadata.xLabels || []).map((item) => [item.value, item.text]));
     const grouped = (metadata.categoryLabels || []).filter(item => Array.isArray(item.groups) && item.groups.length);

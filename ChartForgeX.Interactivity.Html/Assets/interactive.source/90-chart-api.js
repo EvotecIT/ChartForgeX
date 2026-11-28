@@ -35,7 +35,7 @@
         requireMounted();
         // xlsx and pdf need OfficeIMO's ChartForgeX adapter on the page; without it they resolve to false.
         if (!['csv', 'json', 'xlsx', 'pdf'].includes(format)) throw new TypeError('Data export format: csv, json, xlsx or pdf required.');
-        return exportChartData(root, format, options.copy);
+        return exportChartData(root, format, options.copy, lifetime);
       },
       setContextMenuItems: items => { requireMounted(); lifetime.contextMenuItems = captureContextMenuItems(items); return controller; },
       update: (section, options = {}) => {

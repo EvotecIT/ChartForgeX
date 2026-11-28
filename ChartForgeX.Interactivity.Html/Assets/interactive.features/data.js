@@ -3,67 +3,79 @@
   const registry = window[Symbol.for('ChartForgeX.chartFeatures')] ||= {};
   if (registry.data) return;
   const finite = value => value !== undefined && value !== null && String(value).trim() !== '' && Number.isFinite(Number(value));
-  const targetRows = (root, k) => {
+  const targetNodes = (root, k) => Array.from(root.querySelectorAll('[data-cfx-target-kind][data-cfx-target-id]'))
+    .filter(node => !k.isPassiveTarget(node) && !node.closest('defs,[data-cfx-role="legend-item"]')
+      && k.renderedTargetKind(node) !== 'legend' && (k.renderedTargetKind(node) !== 'series' || node.dataset.cfxValue !== undefined));
+  const targetRows = (k, nodes) => {
     const seen = new Set();
     // Viewport visibility controls hit testing, not the saved report's data.
-    return Array.from(root.querySelectorAll('[data-cfx-target-kind][data-cfx-target-id]'))
-      .filter(node => !k.isPassiveTarget(node) && !node.closest('defs,[data-cfx-role="legend-item"]')
-        && k.renderedTargetKind(node) !== 'legend' && (k.renderedTargetKind(node) !== 'series' || node.dataset.cfxValue !== undefined))
-      .flatMap(node => {
-        const target = k.targetIdentity(node), key = JSON.stringify([target.targetKind, target.targetId, target.seriesKey]);
-        if (seen.has(key)) return [];
-        seen.add(key);
-        const data = node.dataset, measure = name => data['cfx' + name[0].toUpperCase() + name.slice(1)];
-        return [{ node, row: { ...target, seriesIndex: target.series, series: k.seriesLabel(node), category: target.category ?? target.label, x: target.x,
-          nodeId: data.cfxNode, parentId: data.cfxParent, sourceId: data.cfxSource, destinationId: data.cfxTarget,
-          hierarchyPath: k.tooltipHierarchy(node)?.path,
-          value: target.numericValue ?? target.value, ...(target.sourcePoint !== undefined ? { sourcePoint: Number(target.sourcePoint) } : {}),
-          ...Object.fromEntries(['open', 'high', 'low', 'close', 'size', 'colorValue'].filter(name => finite(measure(name)))
-            .map(name => [name, Number(measure(name))])) } }];
-      });
+    return nodes.flatMap(node => {
+      const target = k.targetIdentity(node), key = JSON.stringify([target.targetKind, target.targetId, target.seriesKey]);
+      if (seen.has(key)) return [];
+      seen.add(key);
+      const data = node.dataset, measure = name => data['cfx' + name[0].toUpperCase() + name.slice(1)];
+      return [{ node, row: { ...target, seriesIndex: target.series, series: k.seriesLabel(node), category: target.category ?? target.label, x: target.x,
+        nodeId: data.cfxNode, parentId: data.cfxParent, sourceId: data.cfxSource, destinationId: data.cfxTarget,
+        hierarchyPath: k.tooltipHierarchy(node)?.path,
+        value: target.numericValue ?? target.value, ...(target.sourcePoint !== undefined ? { sourcePoint: Number(target.sourcePoint) } : {}),
+        ...Object.fromEntries(['open', 'high', 'low', 'close', 'size', 'colorValue'].filter(name => finite(measure(name)))
+          .map(name => [name, Number(measure(name))])) } }];
+    });
   };
-  const rows = (root, k) => targetRows(root, k).map(entry => entry.row);
+  const rows = (root, k) => targetRows(k, targetNodes(root, k)).map(entry => entry.row);
   // Excel and PDF come from OfficeIMO's ChartForgeX adapter when the page loads it; nothing here writes either format.
   const officeWriter = () => {
     const office = globalThis.OfficeIMO;
     return office && typeof office.exportChartForgeX === 'function' ? office.exportChartForgeX : null;
   };
-  const instant = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(value);
-  // The adapter's input: numeric observations grouped by series, x typed as date, number or category, with the
-  // captions the chart shows beside the values it holds.
-  const chartCapture = (root, k, withSvg) => {
-    const entries = targetRows(root, k).filter(({ row }) => typeof row.value === 'number' && Number.isFinite(row.value));
-    // Category axes also carry numeric positions; their displayed x is a label, not a number.
-    const shownX = node => node.dataset.cfxFormattedX ?? node.dataset.cfxXLabel;
-    const numericText = text => text === undefined || /^[-+\u2212]?[\d\s.,\u00a0\u202f']+(?:e[-+]?\d+)?$/i.test(text.trim());
-    const kind = entries.length && entries.every(({ row }) => instant(row.x)) ? 'date'
-      : entries.length && entries.every(({ node, row }) => typeof row.x === 'number' && Number.isFinite(row.x) && numericText(shownX(node))) ? 'number' : 'category';
+  // A workbook row represents one numeric value per observation.
+  const scalarKinds = new Set('line stepline area steparea stackedarea scatter bar horizontalbar lollipop slope trendline pie donut funnel pyramid'.split(' '));
+  const officeNodes = (root, k) => {
+    const nodes = targetNodes(root, k).filter(node => k.renderedTargetKind(node) !== 'annotation');
+    return nodes.length && nodes.every(({ dataset: data }) => scalarKinds.has((data.cfxKind || '').toLowerCase())
+      && !finite(data.cfxColorValue)) && nodes.some(({ dataset: data }) => finite(data.cfxValue ?? data.cfxY)) ? nodes : null;
+  };
+  const chartCapture = (root, k, nodes, markup) => {
+    const entries = nodes ? targetRows(k, nodes).filter(({ row }) => Number.isFinite(row.value)) : [];
+    const kind = entries.length && entries.every(({ row }) => typeof row.x === 'string') ? 'date'
+      : !k.hasCategoryBindings(root) && entries.length && entries.every(({ row }) => Number.isFinite(row.x)) ? 'number' : 'category';
     const series = new Map();
     for (const { node, row } of entries) {
-      const id = String(row.seriesKey ?? row.series ?? ''), data = node.dataset;
-      if (!series.has(id)) series.set(id, { id, name: String(row.series || id || k.uiText(root, 'Value', 'Value')), points: [] });
-      const point = { x: kind === 'category' ? String(row.category ?? row.label ?? '') : row.x, y: row.value };
-      if (kind !== 'category' && shownX(node)) point.xCaption = shownX(node);
-      if (data.cfxFormattedValue !== undefined) point.caption = data.cfxFormattedValue;
+      const id = row.seriesKey || row.seriesIndex || row.series || '', data = node.dataset;
+      if (!series.has(id)) series.set(id, { id, name: row.series || id || 'Value', points: [] });
+      const shownX = data.cfxXLabel ?? data.cfxFormattedX;
+      const caption = data.cfxFormattedValue ?? data.cfxFullLabel;
+      const category = row.categoryPath?.join(' / ') ?? row.category ?? shownX;
+      const point = { x: kind === 'category' ? category : row.x, y: row.value };
+      if (kind !== 'category' && shownX !== undefined) point.xCaption = shownX;
+      if (caption !== undefined) point.caption = caption;
       series.get(id).points.push(point);
     }
     const svg = root.querySelector('.cfx-stage svg'), title = root.getAttribute('aria-label') || svg?.querySelector(':scope > title')?.textContent;
     const description = svg?.querySelector(':scope > desc')?.textContent?.trim();
-    const capture = { version: 1, ...(title ? { title } : {}), ...(description ? { description } : {}),
-      x: { kind }, y: { title: root.dataset.cfxLabelValue || 'Value' }, series: Array.from(series.values()) };
-    if (withSvg) { const markup = k.serializeSvg(root); if (markup) capture.svg = markup; }
-    return capture;
+    return { version: 1, title, description, x: { kind }, y: { title: root.dataset.cfxLabelValue },
+      series: Array.from(series.values()), ...(markup ? { svg: markup } : {}) };
   };
   const exportOffice = async (root, k, format) => {
     const write = officeWriter();
     if (!write || !k.hasFeature(root, 'Export')) return false;
+    let active = true;
+    const release = k.ownChartWork(root, () => { active = false; });
     try {
-      const blob = await write(chartCapture(root, k, format === 'pdf'), format);
-      if (!root.isConnected) return false;
+      if (!active || !root.isConnected) return false;
+      const nodes = format === 'xlsx' ? officeNodes(root, k) : null;
+      const markup = format === 'pdf' ? k.serializeSvg(root) : null;
+      if (!nodes && !markup) return false;
+      const capture = chartCapture(root, k, nodes, markup);
+      if (format === 'xlsx' && !capture.series.length) return false;
+      const blob = await write(capture, format);
+      if (!active || !root.isConnected) return false;
       k.downloadBlob(root, blob, format, format); return true;
     } catch (error) {
-      k.emitHostEvent(root, 'cfxexporterror', { format, action: 'download', message: String(error?.message || error) }); return false;
-    }
+      if (active && root.isConnected)
+        k.emitHostEvent(root, 'cfxexporterror', { format, action: 'download', message: String(error?.message || error) });
+      return false;
+    } finally { release(); }
   };
   const text = (root, k, format) => {
     const data = rows(root, k);
@@ -132,7 +144,7 @@
       { id: format, label: label('Download' + format.toUpperCase(), 'Download ' + format.toUpperCase()), action: () => exportData(root, k, format, false) },
       { id: 'copy-' + format, label: label('Copy' + format.toUpperCase(), 'Copy ' + format.toUpperCase()), action: () => exportData(root, k, format, true) }
     ]) : []), ...(k.hasFeature(root, 'Export') && officeWriter() ? [
-      { id: 'xlsx', label: label('DownloadXlsx', 'Download Excel (.xlsx)'), action: () => exportOffice(root, k, 'xlsx') },
+      ...(officeNodes(root, k) ? [{ id: 'xlsx', label: label('DownloadXlsx', 'Download Excel (.xlsx)'), action: () => exportOffice(root, k, 'xlsx') }] : []),
       ...(stage.querySelector('svg') ? [{ id: 'pdf', label: label('DownloadPdf', 'Download PDF'), action: () => exportOffice(root, k, 'pdf') }] : [])
     ] : []), ...hostItems(root, k),
     ...(k.annotationsDisconnected(root) ? [{ id: 'annotations', label: label('AnnotationDisconnected', 'Annotations need a connected host'), disabled: true }] : [])];
@@ -208,5 +220,5 @@
     enabled[0]?.focus({ preventScroll: true });
     return true;
   };
-  registry.data = Object.freeze({ exportData, openMenu, closeMenu, rows, chartCapture });
+  registry.data = Object.freeze({ exportData, openMenu, closeMenu, rows });
 })();

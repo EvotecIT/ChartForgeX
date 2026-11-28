@@ -659,4 +659,8 @@ public enum HtmlChartText {
     TopologyExpandGroup,
     /// <summary>UI text: Arranging graph</summary>
     GraphLayoutProgress,
+    /// <summary>Downloads the chart's observations as an Excel workbook.</summary>
+    DownloadXlsx,
+    /// <summary>Downloads the chart drawing as a PDF.</summary>
+    DownloadPdf,
 }

@@ -397,11 +397,9 @@ link identities so hosts can join them to the current selection.
 
 ### Excel and PDF through OfficeIMO
 
-ChartForgeX writes neither Excel nor PDF itself. When the page also loads
-OfficeIMO.JS's ChartForgeX adapter, the context menu adds **Download Excel
-(.xlsx)** and **Download PDF** after the CSV and JSON entries; without it those
-entries don't appear. Load the adapter after OfficeIMO's combined script, both as
-local files, so the page stays offline:
+Load OfficeIMO's combined script and its ChartForgeX adapter from local files
+to enable offline downloads. The chart context menu adds **Download Excel
+(.xlsx)** for supported data and **Download PDF** for SVG charts.
 
 ```html
 <script src="officeimo.min.js"></script>
@@ -409,22 +407,23 @@ local files, so the page stays offline:
 ```
 
 The menu looks for `OfficeIMO.exportChartForgeX` when it opens, so the scripts
-can load before or after the chart. It hands the adapter a plain capture built
-from the chart's embedded data: the chart title (its accessible name), the
-SVG description, the x kind (`date` when every observation has a time-axis
-instant, `number` for numeric x values, otherwise `category`), and the series in
-drawing order with their IDs, names, x values, numeric y values, and the x and
-value captions the chart displays. The PDF capture also carries the current SVG
-from the same serializer as **Download SVG**, with resolved paint inline. Excel
-gets a typed sheet with the underlying values beside their captions; the PDF
-places the title, the description and the chart as vector graphics. OfficeIMO
-documents both layouts. Failures are reported through `cfxexporterror` with the
-format and message.
+can load before or after the chart. Excel exports typed dates, numeric
+coordinates and category labels alongside the series values and display
+captions. Grouped categories include their parent labels. Excel supports line,
+step, area, scatter, bar, lollipop, slope, trend, pie, donut, funnel and pyramid
+series with one numeric value per observation. Use CSV or JSON for financial
+series, ranges and other charts with additional measurements.
+
+PDF uses the same drawing as **Download SVG**, with paint resolved from the
+chart's current theme. The adapter places the chart's title, description and
+supported vector drawing in the PDF. Export failures raise `cfxexporterror`
+with the format and message.
 
 `controller.exportData('xlsx')` and `controller.exportData('pdf')` run the same
-exports and resolve to `false` when the adapter is absent. Copying either format
-is not supported. The menu labels use the `DownloadXlsx` and `DownloadPdf` text
-keys.
+exports. They resolve to `false` when the format is unavailable or requested
+with `{ copy: true }`. Set `HtmlChartText.DownloadXlsx` and
+`HtmlChartText.DownloadPdf` in the chart's localization options to translate
+the download labels.
 
 The menu follows the chart's host typography and chrome, including nested
 themes. It closes when those theme settings change; reopen it to use the updated
