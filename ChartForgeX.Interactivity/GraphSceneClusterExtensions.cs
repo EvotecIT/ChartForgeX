@@ -30,6 +30,8 @@ public static class GraphSceneClusterExtensions {
             if (!string.IsNullOrWhiteSpace(node.ClusterId)) clusteredNodeIds.Add(node.Id);
         }
 
+        if (scene.Options.HasFeature(GraphSceneFeatures.Clustering)) GraphSceneClusterRules.Apply(scene, clusters, clusterIds, clusteredNodeIds, UniqueClusterId);
+
         if (ShouldDeriveGroupClusters(scene)) {
             foreach (var group in scene.Nodes
                 .Where(node => !string.IsNullOrWhiteSpace(node.GroupId) && !clusteredNodeIds.Contains(node.Id))
@@ -144,7 +146,10 @@ public static class GraphSceneClusterExtensions {
     private static string UniqueClusterId(string preferred, ISet<string> usedIds) {
         var id = preferred;
         var suffix = 2;
-        while (!usedIds.Add(id)) id = preferred + "-" + suffix.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        while (!usedIds.Add(id)) {
+            id = preferred + "-" + suffix.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            suffix++;
+        }
         return id;
     }
 
