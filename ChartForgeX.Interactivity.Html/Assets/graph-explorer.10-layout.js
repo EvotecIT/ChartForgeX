@@ -120,7 +120,8 @@
     items(root, '[data-cfx-role="graph-edge-label"]').forEach(label => label.classList.toggle('cfx-graph-cluster-collapsed-member', collapsedEdgeIds.has(attr(label, 'data-edge-label-for'))));
     root.dataset.cfxGraphClusters = hiddenNodeIds.size ? 'collapsed' : 'expanded';
     clearInvalidatedNeighborhoodFocus(root, state);
-    syncGraphItemTabStops(root); clearHiddenSelections(root); if (typeof syncClusterControls === 'function') syncClusterControls(root);
+    const selectionChanged = carryClusterSelection(root, state);
+    syncGraphItemTabStops(root); clearHiddenSelections(root, selectionChanged); if (typeof syncClusterControls === 'function') syncClusterControls(root);
     emit(root, 'cfxgraphcluster', { graphId: attr(root, 'data-cfx-graph-id'), clusterId: clusterId || '', collapsed: hiddenNodeIds.size > 0, hiddenNodeCount: hiddenNodeIds.size });
     applyFilters(root); syncBundledEdgePresentation(root, state); updateEdges(root, state.edges); indexHitTesting(root, state); drawCanvas(root, state); if (typeof updateOverview === 'function') updateOverview(root, state);
     if (options?.reheat !== false && attr(root, 'data-cfx-graph-reheat-cluster') !== 'false' && hasFeature(root, 'RuntimePhysics')) reheatPhysics(root, 'cluster-change', { rebuild: true, fit: false });
@@ -154,6 +155,7 @@
   const selectedItems = (root) => items(root, '[data-cfx-role="graph-node"].cfx-graph-selected,[data-cfx-role="graph-edge"].cfx-graph-selected,[data-cfx-role="graph-cluster"].cfx-graph-selected').map(node => selectionDetail(root, node));
   const updateSelectionState = (root, shouldEmit = true) => {
     syncSelectedEdgeLabels(root); const details = selectedItems(root);
+    forgetDeselectedClusterMembers(root, details);
     items(root, '[data-cfx-role="graph-node"],[data-cfx-role="graph-edge"],[data-cfx-role="graph-cluster"]').forEach(item => item.setAttribute('aria-pressed', item.classList.contains('cfx-graph-selected') ? 'true' : 'false'));
     const primaryNode = details.find(item => item.role === 'graph-node');
     root.dataset.cfxGraphSelectionCount = String(details.length);

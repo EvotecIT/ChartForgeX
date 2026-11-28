@@ -116,10 +116,11 @@ public sealed class InteractiveBundleTests {
     // Strict-CSP style restoration, including adaptive templates: about 1.1 KiB raw and 0.3 KiB gzip in the unoptimized
     // topology runtime, 1.4 KiB raw in the explorer once imported sheets and host inline values are handled. Placement and
     // legacy scenario keys add about 0.6 KiB raw to the topology runtime, and following node links by keyboard and pointer hit areas about 2.6 KiB; keeping groups and edges out of the tab order
-    // and cycling a node's related items about 2.6 KiB.
-    // Preserving split page styles in detached topology exports adds about 0.9 KiB raw.
+    // and cycling a node's related items about 2.6 KiB. Carrying selection across cluster collapse and the host cluster
+    // command add about 2.6 KiB raw to the explorer.
+    // Preserving split page styles adds about 0.9 KiB raw to topology exports and 1.3 KiB to graph exports.
     [InlineData("topology", 181 * 1024, 40 * 1024)]
-    [InlineData("explorer", 439 * 1024, 99 * 1024)]
+    [InlineData("explorer", 442 * 1024, 100 * 1024)]
     public void TopologyAndExplorerRuntimesFitRawAndGzipBudgetsAsShipped(string runtime, int rawBudget, int gzipBudget) {
         var topology = TopologyChart.Create().Id("budget").AddAutoNode("a", "Edge").AddAutoNode("b", "Core").AddEdge("a-b", "a", "b");
         var (script, page) = runtime == "topology"
