@@ -34,7 +34,9 @@
     nav.setAttribute('aria-label', text(trail.config, 'DrilldownNavigation', 'Drill-down path'));
     trail.levels.forEach((level, index) => {
       const item = document.createElement('li'), button = document.createElement('button');
-      button.type = 'button'; button.className = 'cfx-tool'; button.textContent = level.label; button.dataset.cfxDrillLevel = String(index);
+      // WebKit can skip native buttons unless their place in the tab order is explicit.
+      button.type = 'button'; button.tabIndex = 0; button.className = 'cfx-tool';
+      button.textContent = level.label; button.dataset.cfxDrillLevel = String(index);
       if (index === trail.levels.length - 1) button.setAttribute('aria-current', 'page');
       else button.addEventListener('click', () => back(trail, k, index));
       item.appendChild(button); list.appendChild(item);
