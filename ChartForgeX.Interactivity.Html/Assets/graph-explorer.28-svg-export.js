@@ -134,11 +134,11 @@
     path.style.strokeMiterlimit = '4';
     path.style.strokeDasharray = edge.dashed ? edge.dashPattern.join(' ') : 'none';
   };
-  const appendExportedEdgeArrows = (document, group, edge, paint, existing) => {
+  const appendExportedEdgeArrows = (document, group, edge, paint, existing, repaint = true) => {
     const marks = paint.arrows ? edgeArrowMarks(edge, paint) : [];
     if (!marks.length) { existing?.remove(); return; }
     const arrows = existing || svgNode(document, 'g');
-    Object.entries({
+    if (repaint || !existing) Object.entries({
       class: attr(edge.el, 'class'), 'data-cfx-role': 'graph-edge-arrows',
       'data-cfx-runtime-overlay': 'true', 'data-edge-arrows-for': edge.id,
       style: `opacity:${paint.arrowAlpha};pointer-events:none`
@@ -147,9 +147,10 @@
     const previous = [...arrows.children], used = {};
     const polygons = marks.map(mark => {
       const index = used[mark.side] = (used[mark.side] ?? -1) + 1;
-      const polygon = previous.filter(node => attr(node, 'data-arrow-side') === mark.side)[index] || svgNode(document, 'polygon', { 'data-arrow-side': mark.side });
+      const retained = previous.filter(node => attr(node, 'data-arrow-side') === mark.side)[index];
+      const polygon = retained || svgNode(document, 'polygon', { 'data-arrow-side': mark.side });
       polygon.setAttribute('points', mark.points.map(point => `${point.x},${point.y}`).join(' '));
-      polygon.style.cssText = `fill:${mark.paper ? paint.paper : paint.color};stroke:none`;
+      if (repaint || !retained) polygon.style.cssText = `fill:${mark.paper ? paint.paper : paint.color};stroke:none`;
       return polygon;
     });
     previous.forEach(node => { if (!polygons.includes(node)) node.remove(); });
@@ -184,21 +185,26 @@
     return label;
   };
   // Physical SVG and accelerated materialization consume the same stationary paint as Canvas/PNG.
-  // A moving physics frame passes only the edges that touch moved nodes and leaves node paint alone.
+  // Moving frames include incident edges and visible captions, whose obstacles can move independently.
   const syncPhysicalSvgEdgePaint = (root, state, scene = root.querySelector('[data-cfx-role="graph-scene"]'), moving) => {
     if (!scene || attr(root, 'data-cfx-graph-accelerated-markup') === 'true') return;
     const edgeElements = (role, key) => new Map(Array.from(scene.querySelectorAll(`[data-cfx-role="${role}"]`)).map(item => [attr(item, key), item]));
+    const labels = edgeElements('graph-edge-label', 'data-edge-label-for');
+    const edges = moving ? new Set(moving) : state.edges;
+    if (moving && labels.size) state.edges.forEach(edge => {
+      const label = labels.get(edge.id);
+      if (label && visible(label)) edges.add(edge);
+    });
     // Moving frames reach each path through its edge and its arrows through the next sibling.
-    const paths = moving ? new Map(moving.filter(edge => scene.contains(edge.el)).map(edge => [edge.id, edge.el])) : edgeElements('graph-edge', 'data-edge-id');
+    const paths = moving ? new Map([...edges].filter(edge => scene.contains(edge.el)).map(edge => [edge.id, edge.el])) : edgeElements('graph-edge', 'data-edge-id');
     const arrowGroups = moving ? new Map([...paths].map(([id, path]) => [id, attr(path.nextElementSibling, 'data-edge-arrows-for') === id ? path.nextElementSibling : undefined]))
       : edgeElements('graph-edge-arrows', 'data-edge-arrows-for');
-    const labels = moving && !moving.some(edge => edge.label) ? new Map() : edgeElements('graph-edge-label', 'data-edge-label-for');
     if (!moving) { const edgeIds = new Set(state.edges.map(edge => edge.id)); arrowGroups.forEach((group, id) => { if (!edgeIds.has(id)) group.remove(); }); }
     const palette = graphThemePalette(root), dense = root.classList.contains('cfx-graph-lod-compact') || root.classList.contains('cfx-graph-semantic-overview') || state.edges.length > 250;
     // Label placement avoids every node, so the obstacle index is built only when a synced edge has a label.
     let labelObstacles = null;
     const obstacles = () => labelObstacles || (labelObstacles = graphEdgeLabelObstacles(root, state));
-    (moving || state.edges).forEach(edge => {
+    edges.forEach(edge => {
       const path = paths.get(edge.id);
       if (!path) return;
       const label = labels.get(edge.id) || null;
@@ -210,7 +216,7 @@
       if (!painted) applySvgEdgePaint(path, edge, paint);
       // Arrow polygons follow the geometry, so they are rebuilt when the path moves as well as when paint changes.
       if (!painted || path.__cfxSvgPaintPath !== attr(path, 'd')) {
-        const arrows = appendExportedEdgeArrows(scene.ownerDocument, path.parentNode, edge, paint, arrowGroups.get(edge.id));
+        const arrows = appendExportedEdgeArrows(scene.ownerDocument, path.parentNode, edge, paint, arrowGroups.get(edge.id), !painted);
         if (arrows && path.nextElementSibling !== arrows) path.after(arrows);
       }
       if (!painted && label) applySvgEdgeLabelPaint(root, label, edge, paint, palette);

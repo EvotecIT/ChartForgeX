@@ -152,6 +152,10 @@ $env:CFX_DENSE_SERIES_SIZES = '1000'                         # optional: a quick
 ./Build/Test-BrowserQuality.ps1 -Performance -OutputRoot <absolute scratch>
 ```
 
+Each case must use at least 160 nodes and stay within the chosen renderer's
+interactive limit. The benchmark checks the active renderer before waiting for
+stabilization.
+
 Measured on 28 November 2026 on a Mac Studio with an Apple M5 Max, macOS 27.2,
 .NET 8 and Playwright's headless Chromium. The machine was shared and heavily
 loaded: the one-minute load average was 420 at the start of the run and 465 at

@@ -11,19 +11,22 @@
       const started = Date.now();
       let result = { maxVelocity: 0, acceleration: 'pairwise', overlaps: 0, communityPushes: 0 };
       let sampleTicks = 0;
+      let settled = false;
       for (let index = 0; index < runtime.interval; index++) {
         result = simulatePhysicsStep(runtime.state, runtime.settings);
         runtime.tick += 1; sampleTicks += 1;
-        if (!runtime.dragging && (runtime.tick >= runtime.settings.iterations || result.maxVelocity <= runtime.settings.minVelocity)) break;
+        settled = runtime.tick >= runtime.settings.iterations || (!runtime.dragging && result.maxVelocity <= runtime.settings.minVelocity);
+        if (settled) break;
       }
-      const done = !runtime.dragging && (runtime.tick >= runtime.settings.iterations || result.maxVelocity <= runtime.settings.minVelocity);
+      // A held pointer can outlive the visible tab. Idle at the iteration limit until another pin or release.
+      const done = settled && !runtime.dragging;
       const positions = runtime.spares.pop() || new Float64Array(runtime.state.nodes.length * 5);
       runtime.state.nodes.forEach((node, index) => {
         const offset = index * 5;
         positions[offset] = node.x; positions[offset + 1] = node.y;
         positions[offset + 2] = node.vx; positions[offset + 3] = node.vy; positions[offset + 4] = node.fixed ? 1 : 0;
       });
-      runtime.outstanding += 1; runtime.running = !done;
+      runtime.outstanding += 1; runtime.running = !settled;
       scope.postMessage({ type: done ? 'done' : 'progress', generation: runtime.generation, tick: runtime.tick, maxVelocity: result.maxVelocity, acceleration: result.acceleration, overlaps: result.overlaps, communityPushes: result.communityPushes, sampleMs: Date.now() - started, sampleTicks, positions }, [positions.buffer]);
       schedule();
     };

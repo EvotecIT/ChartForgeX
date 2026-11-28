@@ -171,6 +171,8 @@
       }
     }
     const style = edge.style || {};
+    // The patch replaces both the path and label declarations.
+    delete element.__cfxSvgPaintStamp;
     // A live patch replaces the canonical label and accessible name; old bundle
     // presentation state must not restore values from before this patch.
     if (attr(element, 'data-cfx-bundle-count')) {

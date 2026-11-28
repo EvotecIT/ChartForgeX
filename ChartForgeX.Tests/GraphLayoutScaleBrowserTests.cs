@@ -73,7 +73,11 @@ public sealed class GraphLayoutScaleBrowserTests {
 
     /// <summary>Opens the scene split into asset files on one origin, so physics runs in the shipped worker file.</summary>
     internal static async Task<HtmlBrowserSession> OpenWorkerPageAsync(GraphScene scene, HtmlGraphRenderBackend backend, string? initScript = null, bool headless = true, Func<IPage, Task>? beforeNavigation = null) {
-        var html = scene.ToGraphExplorerHtmlPage(options => { options.RenderBackend = backend; options.PersistThemePreference = false; });
+        var html = scene.ToGraphExplorerHtmlPage(options => {
+            options.RenderBackend = backend;
+            options.AllowCanvasFallback = backend != HtmlGraphRenderBackend.Svg;
+            options.PersistThemePreference = false;
+        });
         var page = HtmlExternalAssets.Split(html, new HtmlAssetReferences("assets/"));
         var files = page.Files.Concat(HtmlInteractiveAssetFiles.GraphExplorer()).GroupBy(file => file.FileName)
             .ToDictionary(group => "/assets/" + group.Key, group => group.First(), StringComparer.Ordinal);
@@ -100,6 +104,15 @@ public sealed class GraphLayoutScaleBrowserTests {
     }
 
     private static async Task<Measurement> MeasureAsync(HtmlGraphRenderBackend backend, int nodes) {
+        var limits = new GraphPerformanceOptions();
+        var maximum = backend switch {
+            HtmlGraphRenderBackend.Svg => limits.MaxInteractiveSvgNodes,
+            HtmlGraphRenderBackend.Canvas => limits.MaxInteractiveCanvasNodes,
+            HtmlGraphRenderBackend.WebGl => limits.MaxInteractiveWebGlNodes,
+            _ => throw new ArgumentOutOfRangeException(nameof(backend), backend, "Select SVG, Canvas or WebGL.")
+        };
+        if (nodes < 160 || nodes > maximum)
+            throw new ArgumentOutOfRangeException(nameof(nodes), nodes, $"The {backend} worker benchmark requires 160 to {maximum} nodes.");
         var scene = RandomTree(nodes);
         var headless = Environment.GetEnvironmentVariable("CFX_GRAPH_LAYOUT_HEADED") != "1";
         var profile = Environment.GetEnvironmentVariable("CFX_GRAPH_LAYOUT_PROFILE");
@@ -112,6 +125,8 @@ public sealed class GraphLayoutScaleBrowserTests {
             await cdp.SendAsync("Profiler.start");
         });
         var page = session.Page;
+        var renderer = await page.Locator(".cfx-graph-explorer").GetAttributeAsync("data-cfx-graph-renderer-active");
+        Assert.Equal(backend.ToString().ToLowerInvariant(), renderer);
         await page.WaitForFunctionAsync("() => window.__cfxLayout.stabilizedAt > 0", null, new() { Timeout = 1_200_000, PollingInterval = 500 });
         // Main-thread time split into script, style recalculation and layout, in seconds since navigation.
         var metrics = (await cdp!.SendAsync("Performance.getMetrics"))!.Value.GetProperty("metrics").EnumerateArray()

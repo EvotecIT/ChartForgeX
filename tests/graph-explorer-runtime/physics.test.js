@@ -39,7 +39,7 @@ test('external worker files are used on the page origin and blob workers preserv
   }
 });
 
-function solver(ahead) {
+function solver(ahead, iterations = 100) {
   const host = runtime();
   const messages = [], timers = [];
   const self = { postMessage: (message, transfer) => {
@@ -48,7 +48,7 @@ function solver(ahead) {
     messages.push({ message: delivered });
   } };
   vm.runInNewContext(host.api.workerPhysicsSource(), { self, setTimeout: fn => { timers.push(fn); return timers.length; }, clearTimeout() {}, Float64Array, Date });
-  const settings = { ...host.api.profile(host.root), iterations: 100, minVelocity: -1 };
+  const settings = { ...host.api.profile(host.root), iterations, minVelocity: -1 };
   const state = host.api.serializePhysicsState({ nodes: [{ el: host.api.graphVirtualElement('node', {}, []), id: 'a', x: 1, y: 2, vx: 0, vy: 0, fixed: true, size: 10 }], edges: [] });
   self.onmessage({ data: { type: 'start', interval: 1, ahead, settings, ...state } });
   return { self, timers, messages };
@@ -93,6 +93,25 @@ test('drag updates received while a batch is outstanding survive acknowledgement
   assert.deepEqual([...worker.messages[1].message.positions].slice(0, 2), [90, 80]);
 });
 
+test('a held drag idles at its iteration limit until the worker receives release', () => {
+  const worker = solver(4, 2);
+  worker.self.onmessage({ data: { type: 'pin', nodeId: 'a', x: 90, y: 80, generation: 1 } });
+  const acknowledge = () => {
+    worker.timers.shift()();
+    worker.self.onmessage({ data: { type: 'continue', positions: worker.messages.at(-1).message.positions } });
+  };
+  acknowledge();
+  acknowledge();
+  assert.deepEqual(worker.messages.map(({ message }) => [message.type, message.tick]), [['progress', 1], ['progress', 2]]);
+  assert.equal(worker.timers.length, 0);
+  worker.self.onmessage({ data: { type: 'release', nodeId: 'a', x: 90, y: 80, generation: 2 } });
+  acknowledge();
+  acknowledge();
+  assert.equal(worker.messages.at(-1).message.type, 'done');
+  assert.equal(worker.messages.at(-1).message.generation, 2);
+  assert.equal(worker.timers.length, 0);
+});
+
 test('stale completion cannot overwrite a dragged node or stop the active simulation', () => {
   const host = runtime();
   const node = { el: host.api.graphVirtualElement('graph-node', {}, []), id: 'a', x: 90, y: 80, vx: 0, vy: 0, fixed: true };
@@ -127,13 +146,15 @@ test('stopping physics cancels a pending paint and detached roots stop their wor
 
 test('worker batches coalesce to one paint per frame while the worker keeps simulating', () => {
   const host = runtime();
+  host.root.setAttribute('data-cfx-graph-features', 'PerformanceTelemetry');
   const node = { el: host.api.graphVirtualElement('graph-node', {}, []), id: 'a', x: 0, y: 0, vx: 0, vy: 0, fixed: false };
   host.api.startWorkerPhysics(host.root, { nodes: [node], edges: [] }, host.api.profile(host.root));
   const worker = host.workers[0], continues = () => worker.messages.filter(message => message.type === 'continue');
-  const batch = x => ({ data: { type: 'progress', generation: 0, positions: new Float64Array([x, x + 1, 0, 0, 0]) } });
-  worker.onmessage(batch(1));
-  worker.onmessage(batch(2));
-  worker.onmessage(batch(3));
+  const batch = (x, generation) => ({ data: { type: 'progress', generation, positions: new Float64Array([x, x + 1, 0, 0, 0]) } });
+  worker.onmessage(batch(1, 0));
+  host.api.updateDraggedPhysicsNode(host.root, node);
+  worker.onmessage(batch(2, 1));
+  worker.onmessage(batch(3, 1));
   // Every batch is acknowledged at once, so the solver never waits for a paint; only one frame is requested.
   assert.equal(continues().length, 3);
   assert.equal(host.frames.size, 1);
@@ -141,6 +162,8 @@ test('worker batches coalesce to one paint per frame while the worker keeps simu
   assert.equal(continues()[1].positions[0], 1);
   host.flush();
   assert.deepEqual([node.x, node.y], [3, 4]);
+  assert.equal(host.root.dataset.cfxGraphPerformanceWorkerTransferBytes, '120');
+  assert.equal(host.root.dataset.cfxGraphPerformanceStaleWorkerUpdates, '1');
   // One more frame measures how long the painted one took; with nothing pending it paints nothing.
   assert.equal(host.frames.size, 1);
   host.flush();

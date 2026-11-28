@@ -1,5 +1,4 @@
-  // Physics frames move nodes and nothing else: classes, paint and labels are settled by the
-  // full applyLayout when the layout stabilizes, pauses or is edited.
+  // Physics frames update moving geometry and refresh captions that avoid moving nodes.
   const graphEdgesByNodeCache = new WeakMap();
   const graphEdgesByNode = (edges) => {
     let index = graphEdgesByNodeCache.get(edges);
@@ -23,13 +22,14 @@
     const scene = root.querySelector('[data-cfx-role="graph-scene"]');
     if (!scene) return [];
     const moved = graphMovedSvgNodes(state);
+    if (!moved.length) return moved;
+    const fullState = state.fullState;
     moved.forEach(setNodePosition);
-    const edges = graphEdgesTouching(state, moved);
-    if (edges.length) syncPhysicalSvgEdgePaint(root, state, scene, edges);
-    const byId = state.byId || new Map(state.nodes.map(node => [node.id, node]));
+    const edges = graphEdgesTouching(fullState, moved).filter(edge => visible(edge.el));
+    syncPhysicalSvgEdgePaint(root, fullState, scene, edges);
     const movedIds = new Set(moved.map(node => node.id));
     const clusters = state.clusters.filter(cluster => cluster.nodeIds?.some(id => movedIds.has(id)));
-    if (clusters.length) updateClusters(clusters, byId);
+    if (clusters.length) updateClusters(clusters, fullState.byId);
     return moved;
   };
   const applyPhysicsFrame = (root, state) => {
