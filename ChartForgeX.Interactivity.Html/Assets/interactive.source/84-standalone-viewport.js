@@ -54,7 +54,8 @@
         const point = node.parentNode;
         if (anchored.has(point)) return;
         const region = point._cfxNativeRegion;
-        if (region && !point._cfxFillInteriors?.length && point.matches('[data-cfx-point]:not([transform],[data-cfx-stack-end]):has(> .cfx-prepared-point-marker)')
+        if (region && !point._cfxFillInteriors?.length && point.matches('[data-cfx-point]:not([transform],[data-cfx-stack-end])')
+          && (point._cfxLazyMarker || point.querySelector(':scope > .cfx-prepared-point-marker'))
           && [...point.children].every(child => child.matches('[data-cfx-browser-hit-area],.cfx-prepared-point-marker'))) {
           anchored.add(point); view.geometry.push({ node: point, attrs: {}, visibility: standaloneStyle(point, 'visibility'),
             anchor: { x: region.x + region.width / 2, y: region.y + region.height / 2 }, ...axes });

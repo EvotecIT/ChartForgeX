@@ -1,9 +1,11 @@
 
 
   const withPersistentExportPaint = (root, svg, read) => {
-    const transientClasses = ['cfx-hovered', 'cfx-hover-related', 'cfx-hover-column', 'cfx-hover-series', 'cfx-trail', 'cfx-crosshair-covered'];
+    const transientClasses = ['cfx-hovered', 'cfx-hover-related', 'cfx-hover-column', 'cfx-hover-series', 'cfx-hover-dim-unit', 'cfx-trail', 'cfx-crosshair-covered'];
     const classes = Array.from(svg.querySelectorAll('[class]')).map(node => [node, node.getAttribute('class')]);
-    const attributes = ['data-cfx-hovering', 'data-cfx-hover-mode', 'data-cfx-hover-unit', 'data-cfx-hover-continuous', 'data-cfx-flow-hover', 'data-cfx-export-probe'];
+    const attributes = ['data-cfx-hovering', 'data-cfx-hover-mode', 'data-cfx-hover-unit', 'data-cfx-hover-continuous', 'data-cfx-flow-hover',
+      'data-cfx-hover-point-dim', 'data-cfx-hover-series-dim', 'data-cfx-hover-root-branch', 'data-cfx-hover-fade',
+      'data-cfx-hover-series-unit', 'data-cfx-hover-point-unit', 'data-cfx-export-probe'];
     const rootState = attributes.map(name => [name, root.getAttribute(name)]);
     const probe = root.getAttribute('data-cfx-export-probe');
     try {

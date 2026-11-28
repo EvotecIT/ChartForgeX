@@ -51,6 +51,9 @@
     root.querySelectorAll('[data-cfx-muted]').forEach(node => node.removeAttribute('data-cfx-muted'));
     syncResetControl(root);
     root.querySelectorAll('.cfx-prepared-point-marker,[data-cfx-browser-hit-area],[data-cfx-highlight-outline],[data-cfx-state-outline]').forEach(node => node.remove());
+    root.querySelectorAll('svg').forEach(svg => { svg._cfxLazyMarkers?.disconnect(); delete svg._cfxLazyMarkers; });
+    root.querySelectorAll('[data-cfx-point]').forEach(node => { delete node._cfxLazyMarker; });
+    root.querySelectorAll('.cfx-hover-dim-unit').forEach(node => node.classList.remove('cfx-hover-dim-unit'));
     root.querySelectorAll('[data-cfx-highlight-paint]').forEach(paint => paint.replaceWith(...paint.childNodes));
     root.querySelectorAll('[data-cfx-highlight-managed]').forEach(node => {
       node.removeAttribute('data-cfx-highlight-managed'); node.removeAttribute('data-cfx-highlight-unavailable');
