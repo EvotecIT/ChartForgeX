@@ -19,6 +19,13 @@ public sealed class MixedReportChartTests {
                 foreach (var mode in new[] { ThemeMode.Light, ThemeMode.Dark }) yield return new object[] { shape, width, mode };
     }
 
+    [Fact]
+    public void CatalogDefaultCreatesTheLatencyAndVolumeReport() {
+        var chart = Assert.IsType<Chart>(ExampleRecipes.Named("mixed-report").Create());
+        Assert.Equal(new[] { "Requests", "Latency" }, chart.Series.Select(series => series.Name));
+        Assert.Equal(4, chart.Annotations.Count);
+    }
+
     [Theory]
     [MemberData(nameof(Shapes))]
     public void ReportShapeExportsMatchingSvgAndPngWithReadableOverlayLabels(string shape, int width, ThemeMode mode) {
@@ -66,24 +73,39 @@ public sealed class MixedReportChartTests {
 
     [Fact]
     public void SecondaryThresholdsWidenOnlyTheSecondaryDomain() {
-        string[] Labels(Chart chart, string role) => chart.Prepare(VisualExportRequest.ForChart(chart).Context).Scene.Nodes.OfType<VisualSceneText>()
-            .Where(node => node.Role == role).Select(node => string.Concat(node.Text.Lines.Select(line => line.Text))).ToArray();
         var plain = VolumeAndLatency();
-        var widened = VolumeAndLatency().AddHorizontalLine(400, ChartAxisSide.Secondary, "Timeout 400 ms");
-        Assert.Equal(Labels(plain, "axis-y-label"), Labels(widened, "axis-y-label"));
-        Assert.DoesNotContain("400", Labels(plain, "axis-secondary-y-label"));
-        Assert.Contains("400", Labels(widened, "axis-secondary-y-label"));
+        var before = plain.Prepare(VisualExportRequest.ForChart(plain).Context);
+        const double threshold = 4000; // Larger than observations on either axis.
+        plain.AddHorizontalLine(threshold, ChartAxisSide.Secondary, "Timeout");
+        var after = plain.Prepare(VisualExportRequest.ForChart(plain).Context);
+        Assert.Equal(before.YProjection!.Maximum, after.YProjection!.Maximum);
+        Assert.True(before.SecondaryYProjection!.Maximum < threshold);
+        Assert.True(after.SecondaryYProjection!.Maximum > threshold);
     }
 
     [Fact]
-    public void EventCaptionMovesAboveAFullPlotInsteadOfBeingDropped() {
+    public void ASecondaryThresholdPreservesTheOnlyValueAxisReadout() {
+        var chart = Chart.Create().SecondaryYAxis(y => y.Bounds(0, 200))
+            .AddLine("Latency", new[] { new ChartPoint(1, 20), new ChartPoint(2, 150) });
+        chart.Series[0].SecondaryAxis();
+        chart.AddHorizontalBand(100, 120, ChartAxisSide.Secondary, "Warning");
+
+        var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
+        var value = Assert.IsType<ChartDataAxisProjection>(prepared.Scene.DataProjection?.Y);
+        Assert.Equal(200, value.Maximum);
+    }
+
+    [Theory]
+    [InlineData("Deploy 2026.11.2", false)]
+    [InlineData("Deploy 2026.11.2\nUpdate 337\nFleet notice\nLong adoption window", true)]
+    public void EventCaptionMovesAboveAFullPlotInsteadOfBeingDropped(string caption, bool shortened) {
         var chart = Chart.Create().Size(800, 420).XAxis(x => x.TimeScale(timeZone: TimeZoneInfo.Utc))
             .YAxis(y => y.Title("Requests per hour").Bounds(0, 100)).SecondaryYAxis(y => y.Title("Latency (ms)"))
             .AddBar("Requests", Hourly(_ => 100)).AddLine("Latency", Hourly(i => 40 + i));
         chart.Series[1].SecondaryAxis();
-        chart.AddVerticalLine(Start.AddHours(20), "Deploy 2026.11.2");
+        chart.AddVerticalLine(Start.AddHours(20), caption);
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
-        Assert.DoesNotContain(prepared.Diagnostics, diagnostic => diagnostic.Code == "cartesian.annotation-label-overflow");
+        Assert.Equal(shortened, prepared.Diagnostics.Any(diagnostic => diagnostic.Code == "cartesian.annotation-label-overflow"));
         var plot = prepared.Regions.Single(region => region.Role == "cartesian-plot").Bounds;
         var plate = Assert.Single(prepared.Scene.Nodes.OfType<VisualSceneRectangle>(), node => node.Role == "annotation-label-backplate").Bounds;
         var guide = Assert.Single(prepared.Scene.Nodes.OfType<VisualScenePath>(), node => node.Role == "annotation-line").Commands[0].X;
@@ -91,6 +113,18 @@ public sealed class MixedReportChartTests {
         Assert.True(Math.Abs(plate.Left - guide) < 20 || Math.Abs(plate.Right - guide) < 20, "The caption should stay beside its guide.");
         Assert.All(prepared.Scene.Nodes.OfType<VisualSceneText>().Where(node => node.Role is "axis-y-title" or "axis-secondary-y-title"),
             title => Assert.False(Overlaps(plate, Bounds(title))));
+    }
+
+    [Fact]
+    public void VisibleCategoryFitOmitsSecondaryThresholdsOutsideTheFittedScale() {
+        var chart = VolumeAndLatency().AddHorizontalLine(100, ChartAxisSide.Secondary, "Warning")
+            .AddHorizontalBand(120, 150, ChartAxisSide.Secondary, "Critical");
+        var view = new ChartCartesianViewport(x: new ChartAxisWindow(Start.ToOADate(), Start.AddHours(10).ToOADate()),
+            valueDomain: ChartValueDomain.VisibleCategories);
+        var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context, view);
+
+        Assert.True(prepared.SecondaryYProjection!.Maximum < 100);
+        Assert.DoesNotContain(prepared.Scene.Nodes, node => node.Role is "annotation-line" or "annotation-band" or "annotation-label");
     }
 
     [Fact]

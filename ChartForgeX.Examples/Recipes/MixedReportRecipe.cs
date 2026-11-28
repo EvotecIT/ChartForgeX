@@ -9,7 +9,11 @@ public static class MixedReportRecipe {
 
     /// <summary>Creates one report shape.</summary>
     public static Chart Create(string variant = "latency-volume", ThemeMode mode = ThemeMode.Light) {
-        var shape = variant.StartsWith("compact-", StringComparison.Ordinal) ? variant.Substring(8) : variant;
+        var shape = variant switch {
+            "wide" or "compact" => "latency-volume",
+            _ when variant.StartsWith("compact-", StringComparison.Ordinal) => variant.Substring(8),
+            _ => variant
+        };
         var chart = Chart.Create().XAxis(x => x.TimeScale(timeZone: TimeZoneInfo.Utc))
             .ValueFormat(ChartValueFormat.Number("0.#", CultureInfo.InvariantCulture));
         switch (shape) {

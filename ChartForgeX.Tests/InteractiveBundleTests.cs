@@ -35,8 +35,9 @@ public sealed class InteractiveBundleTests {
     // Category drill-down keeps its behaviour in its own bundle; recognising a drillable point and the view capture, restore and
     // child mount it hands over added about 1.4 KiB raw (0.1 KiB gzip) to the report runtimes, so their raw budgets moved up
     // 2 KiB and their gzip budgets 1 KiB.
-    [InlineData(HtmlChartRuntime.Standalone, ChartInteractionFeatures.ReportReview, 303 * 1024, 94 * 1024)]
-    [InlineData(HtmlChartRuntime.Full, ChartInteractionFeatures.ReportReview, 371 * 1024, 113 * 1024)]
+    // Saved viewport guides add about 3 KiB raw (less than 1 KiB gzip) to the report runtimes.
+    [InlineData(HtmlChartRuntime.Standalone, ChartInteractionFeatures.ReportReview, 306 * 1024, 95 * 1024)]
+    [InlineData(HtmlChartRuntime.Full, ChartInteractionFeatures.ReportReview, 374 * 1024, 114 * 1024)]
     public void EmittedRuntimeFitsRawAndGzipBudgets(HtmlChartRuntime runtime, ChartInteractionFeatures features, int rawBudget, int gzipBudget) {
         var asset = HtmlInteractiveAssetFiles.ChartScriptFor(runtime, features);
         var bytes = Encoding.UTF8.GetBytes(asset.Content);

@@ -11,6 +11,68 @@ namespace ChartForgeX.Tests;
 public sealed class MixedReportChartBrowserTests {
     private const string Root = ".cfx-interactive-chart";
 
+    [BrowserFact]
+    public async Task SavedViewportKeepsALabelLeaderAttachedAtTheEdgeOfThePlot() {
+        var chart = Chart.Create().Size(800, 300).Padding(64, 14, 20, 50).ShowHeader(false).Legend().DataLabels(false)
+            .YAxis(y => y.Title("Y").Bounds(0, 10))
+            .AddBar("Observed", Enumerable.Range(0, 20).Select(index => new ChartPoint(index, 10)))
+            .AddHorizontalLine(5, "A detailed service level objective for every selected region and its monitored production services, "
+                + "including all regional availability targets, response-time budgets and error-rate requirements");
+        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options =>
+            options.Interaction.Enable(ChartInteractionFeatures.Zoom)), 980, 700);
+        var endpoints = await session.Page.EvaluateAsync<double[]>("""
+            () => {
+                const root = document.querySelector('.cfx-interactive-chart');
+                ChartForgeXCharts.mount(root).setViewport({y:{minimum:0,maximum:5.01}});
+                const line = root.querySelector('[data-cfx-role=annotation-line]');
+                const leader = root.querySelector('[data-cfx-role=annotation-label-leader]');
+                return [line.getPointAtLength(0).y, leader.getPointAtLength(0).y];
+            }
+            """);
+        Assert.Equal(endpoints[0], endpoints[1], 3);
+        AssertNoConsoleErrors(session);
+    }
+
+    [BrowserFact]
+    public async Task SavedViewportClipsEventRangesAndReprojectsSecondaryThresholds() {
+        var chart = MixedReportRecipe.Create("secondary-thresholds").Size(900, 460).SecondaryYAxis(y => y.Bounds(0, 300));
+        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options =>
+            options.Interaction.Enable(ChartInteractionFeatures.Zoom)), 980, 700);
+        var page = session.Page;
+        var start = new DateTime(2026, 11, 2, 0, 0, 0, DateTimeKind.Utc);
+        var eventLine = page.Locator("[data-cfx-kind=VerticalLine][data-cfx-role=annotation]");
+        var eventBand = page.Locator("[data-cfx-kind=VerticalBand] [data-cfx-role=annotation-band]");
+        var threshold = page.Locator("[data-cfx-value-axis=Secondary] [data-cfx-role=annotation-line]");
+        var fullThreshold = await threshold.GetAttributeAsync("d");
+        var fullBand = await eventBand.GetAttributeAsync("width");
+        Assert.True(await eventLine.IsVisibleAsync());
+        await page.EvaluateAsync("""
+            ([minimum, maximum]) => {
+                const chart = ChartForgeXCharts.mount(document.querySelector('.cfx-interactive-chart'));
+                chart.setViewport({ x: { minimum, maximum }, secondaryY: { minimum: 50, maximum: 250 } });
+            }
+            """, new[] { start.AddHours(32).ToOADate(), start.AddHours(44).ToOADate() });
+        Assert.False(await eventLine.IsVisibleAsync());
+        var positions = await page.EvaluateAsync<double[]>("""
+            () => {
+                const root = document.querySelector('.cfx-interactive-chart');
+                const plot = JSON.parse(root.dataset.cfxPreparedChart).dataProjection.plotBounds;
+                const band = root.querySelector('[data-cfx-kind=VerticalBand] [data-cfx-role=annotation-band]').getBBox();
+                const line = root.querySelector('[data-cfx-value-axis=Secondary] [data-cfx-role=annotation-line]').getBBox();
+                return [(band.x - plot.x) / plot.width, band.width / plot.width, (line.y - plot.y) / plot.height];
+            }
+            """);
+        Assert.Equal(0, positions[0], 4);
+        Assert.Equal(2d / 12, positions[1], 4);
+        Assert.Equal(.75, positions[2], 4);
+        await page.EmulateMediaAsync(new() { ReducedMotion = Microsoft.Playwright.ReducedMotion.Reduce });
+        await page.Locator("[data-cfx-zoom-reset]").ClickAsync();
+        Assert.True(await eventLine.IsVisibleAsync());
+        Assert.Equal(fullThreshold, await threshold.GetAttributeAsync("d"));
+        Assert.Equal(fullBand, await eventBand.GetAttributeAsync("width"));
+        AssertNoConsoleErrors(session);
+    }
+
     [BrowserTheory]
     [InlineData("latency-volume", false, 980)]
     [InlineData("secondary-thresholds", true, 980)]

@@ -181,7 +181,7 @@ internal static partial class VisualAnnotationCompiler {
         candidates.Add(new LabelCandidate(-spacing, bottom, 1, 1));
         // A full plot (stacked columns under a line) leaves no lane beside the guide. The
         // strip above the plot keeps the caption at the same x, clear of the axis titles.
-        if (available.Top + height <= plot.Top) {
+        if (available.Top < plot.Top) {
             candidates.Add(new LabelCandidate(spacing, available.Top - anchor.Y));
             candidates.Add(new LabelCandidate(-spacing, available.Top - anchor.Y, 1, 0));
         }

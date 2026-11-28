@@ -6,6 +6,27 @@ using Xunit;
 namespace ChartForgeX.Tests;
 
 public sealed partial class ChartXZoomTests {
+    [Fact]
+    public void PreparedXZoomKeepsSecondaryThresholdsOnTheirOwnScale() {
+        var chart = Bare().YAxis(y => y.Bounds(0, 20)).SecondaryYAxis(y => y.Bounds(0, 200))
+            .AddLine("Requests", new[] { new ChartPoint(0, 2), new ChartPoint(10, 8) })
+            .AddLine("Latency", new[] { new ChartPoint(0, 40), new ChartPoint(10, 60) })
+            .AddHorizontalLine(100, ChartAxisSide.Secondary, "Latency limit")
+            .AddHorizontalBand(120, 160, ChartAxisSide.Secondary, "Critical latency");
+        chart.Series[1].SecondaryAxis();
+
+        var view = chart.PrepareXZoom(Context(), new ChartXZoomLevels(1, 2)).At(1, .5);
+        var projection = Assert.IsType<ChartAxisProjection>(view.SecondaryYProjection);
+        var line = Assert.Single(view.Scene.Nodes.OfType<VisualScenePath>(), node => node.Role == "annotation-line");
+        var band = Assert.Single(view.Scene.Nodes.OfType<VisualSceneRectangle>(), node => node.Role == "annotation-band");
+        Assert.Equal(projection.Project(100), line.Commands[0].Y, 8);
+        Assert.Equal(projection.Project(160), band.Bounds.Top, 8);
+        Assert.Equal(projection.Project(120), band.Bounds.Bottom, 8);
+        var annotations = view.Scene.Nodes.OfType<VisualSceneGroup>().Where(node => node.Role == "annotation").ToArray();
+        Assert.Equal(2, annotations.Length);
+        Assert.All(annotations, node => Assert.Equal("Secondary", node.Metadata["data-cfx-value-axis"]));
+    }
+
     [Theory]
     [InlineData(false, 0)]
     [InlineData(false, 1)]

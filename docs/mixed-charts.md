@@ -85,7 +85,9 @@ Saved interactive pages keep the same thresholds and events. Secondary threshold
 `data-cfx-value-axis="Secondary"`, and their accessible description says "secondary axis". Hovering
 a column or the line reads out that series' own value. A connected host that prepares a native window
 (`HtmlInteractiveChartRenderer.PrepareSection(chart, viewport)`) keeps a secondary threshold on the
-secondary scale and clips event bands to the new window.
+secondary scale and clips event bands to the new window. Saved-page zoom also follows each overlay's
+axis, clipping bands and hiding guides outside the visible window. A connected window fitted to the
+visible categories hides secondary thresholds outside the fitted scale.
 
 ## Rejected combinations
 
