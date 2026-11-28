@@ -93,6 +93,24 @@ public sealed class ExternalCspBrowserTests {
     }
 
     [BrowserFact]
+    public async Task SplitChartOpensAnEmbeddedDrilldownUnderAFilesOnlyPolicy() {
+        var html = InteractiveDrilldownTests.Quarters().ToInteractiveHtmlPage(options => {
+            options.Runtime = HtmlChartRuntime.Standalone;
+            options.Drilldown.Add("Q1", InteractiveDrilldownTests.Regions("Q1"));
+        });
+        var split = ExternalCspBrowserHarness.Split(html);
+        ExternalCspBrowserHarness.AssertSourceLoadsFilesOnly(split);
+        await using var session = await ExternalCspBrowserHarness.OpenAsync(split);
+        var browser = session.Page;
+        await browser.Locator(".cfx-stage [data-cfx-drillable][data-cfx-x='1']").First.ClickAsync();
+        var child = browser.Locator("section[data-cfx-drill-level='1']");
+        Assert.Equal("Q1 by region", await child.GetAttributeAsync("aria-label"));
+        await child.Locator("[data-cfx-drill-breadcrumbs] button").First.ClickAsync();
+        await child.WaitForAsync(new() { State = WaitForSelectorState.Detached });
+        await ExternalCspBrowserHarness.AssertCleanAsync(browser);
+    }
+
+    [BrowserFact]
     public async Task GraphDownloadRetainsStylesWhenOnlyTheSiblingSheetIsReadable() {
         const string cdn = "https://assets.chartforgex.test";
         var graph = GraphScene.Create("services", "Services").AddNode("a", "Service A");

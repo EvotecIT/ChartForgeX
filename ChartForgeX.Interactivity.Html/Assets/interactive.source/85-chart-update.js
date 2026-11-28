@@ -91,11 +91,12 @@
     };
   };
   const installChartSection = (root, next) => {
-
-    for (const attribute of Array.from(root.attributes)) if (attribute.name.startsWith('data-cfx-')) root.removeAttribute(attribute.name);
+    // The reading trail belongs to the mounted root, across drawing replacements.
+    const drawingAttribute = name => name.startsWith('data-cfx-') && name !== 'data-cfx-drill-level' && name !== 'data-cfx-drill-hidden';
+    for (const attribute of Array.from(root.attributes)) if (drawingAttribute(attribute.name)) root.removeAttribute(attribute.name);
     for (const property of Array.from(root.style)) if (property.startsWith('--cfx-') && property !== '--cfx-host-accent') root.style.removeProperty(property);
     for (const attribute of Array.from(next.attributes)) {
-      if (attribute.name.startsWith('data-cfx-') && attribute.name !== 'data-cfx-runtime-bound'
+      if (drawingAttribute(attribute.name) && attribute.name !== 'data-cfx-runtime-bound'
         || attribute.name === 'role' || attribute.name === 'aria-label' || attribute.name === 'lang' || attribute.name === 'dir') root.setAttribute(attribute.name, attribute.value);
     }
     for (const property of Array.from(next.style)) if (property.startsWith('--cfx-'))
