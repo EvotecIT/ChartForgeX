@@ -70,8 +70,8 @@ bundle needs it. They exclude the drawing, font payloads and stylesheet:
 | Bundle | Raw budget | Gzip budget |
 | --- | ---: | ---: |
 | Core reader (tooltips, keyboard, crosshair) | 105 KiB | 34 KiB |
-| Standalone reader | 306 KiB | 95 KiB |
-| Full controller/native host | 375 KiB | 114 KiB |
+| Standalone reader | 310 KiB | 96 KiB |
+| Full controller/native host | 379 KiB | 115 KiB |
 
 Optional behaviour ships in separate feature bundles, so the runtimes above do
 not grow with it. A page carries only the bundles its options need, and the core
@@ -84,6 +84,7 @@ tooltip reader never carries any:
 | `isolate` | `LegendToggles` | 2 KiB | 1 KiB |
 | `hierarchy` | A Treemap or Sunburst series | 8 KiB | 3 KiB |
 | `drilldown` | `Drilldown` targets | 6 KiB | 3 KiB |
+| `schedule` | State timelines, Gantt lanes or mixed schedules | 9 KiB | 4 KiB |
 
 Topology and graph Explorer pages inline their own runtimes, measured from
 `HtmlInteractiveTopologyRenderer.Script()` and
@@ -100,6 +101,8 @@ shared assets name each bundle's file on the runtime's script tag instead; the
 runtime fetches it while the browser is idle after the first paint, or when a
 reader first opens the menu, double-clicks or drills into a hierarchy or category. A bundle that arrives
 after the first paint skips the entry animation rather than replaying it.
+Schedule pages load their shared schedule script before the runtime, so the
+controller can read and expand groups as soon as it mounts.
 
 For a chart page with shared external assets, pass its configured options to
 `HtmlInteractiveAssetFiles.Charts(options)`. The list includes the selected
@@ -695,6 +698,22 @@ Linked highlights follow the same replacement boundary. Category and unscoped ra
 Synchronized host highlights and restored selection use the source chart's actual target ownership. Automatic series IDs and native annotation IDs stay local; shared observation references retain contributor intent within their explicit series. A named target in another series does not acquire hover, reveal or navigation state merely because its item ID matches. Unrelated peers keep their own focus, reveal and trail state.
 
 `resize()` refreshes browser hit geometry, navigation and active readout placement after host layout changes. The adapter also observes ordinary container resizing and hidden-host reveal. `Adaptive` layout switches between two native prepared drawings as described below. Other changes to the native design size use a fresh generated section passed to `update`; scaling a fixed SVG does not regenerate its ticks or typography.
+
+### Nested schedule lanes
+
+`Chart.AddLaneGroup(id, label, parentId, collapsed)` registers a group. Pass the
+ID as `group:` when adding a state timeline or Gantt lane. The browser keeps each
+group’s expansion state by ID across updates, including when a header repeats.
+With the full runtime, `controller.getLaneGroups()` returns the current state
+and `controller.setLaneGroupExpanded(id, expanded)` changes it. The
+`cfxlanegroup` event reports the group ID, expansion state and input source.
+Exports and print include all rows. The tooltip-only core reader displays the
+expanded drawing.
+
+Hosts that mount assetless sections or replace another chart family with a
+schedule can register `HtmlInteractiveChartRenderer.FeatureScript` alongside
+`Script`, or load the `cfx-feature-schedule` file from
+`HtmlInteractiveAssetFiles.ChartFeatureScripts` before mounting or updating.
 
 ### Offline responsive drawings
 

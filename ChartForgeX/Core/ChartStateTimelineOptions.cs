@@ -11,6 +11,7 @@ public sealed class ChartStateTimelineOptions {
     internal ChartStateTimelineOptions Clone() {
         var copy = (ChartStateTimelineOptions)MemberwiseClone();
         copy.Categories = new List<ChartStateCategory>(Categories);
+        copy.Groups = new List<ChartLaneGroup>(Groups);
         return copy;
     }
     /// <summary>
@@ -31,6 +32,13 @@ public sealed class ChartStateTimelineOptions {
     /// <see cref="ChartLegendOptions.Position"/> does not apply to it.
     /// </summary>
     public List<ChartStateCategory> Categories { get; private set; } = new();
+
+    /// <summary>
+    /// Gets the nested lane groups shared by state timeline and Gantt lanes, in registration order. A lane whose group matches a
+    /// registered ID is listed under that group and every ancestor; any other group text keeps the single-level header.
+    /// Use <see cref="Chart.AddLaneGroup(string, string, string, bool)"/> so parents are validated.
+    /// </summary>
+    public List<ChartLaneGroup> Groups { get; private set; } = new();
 
 
     /// <summary>

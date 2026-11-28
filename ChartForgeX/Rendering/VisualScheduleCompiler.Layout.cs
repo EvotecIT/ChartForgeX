@@ -94,32 +94,42 @@ internal static partial class VisualScheduleCompiler {
     }
 
     private static void LaneText(Chart chart, VisualRenderContext context, VisualSceneBuilder builder, ChartRect viewport, ScheduleLayout layout,
-        string name, string? summary, double top, double height, int index, string? group = null, double pitch = 0, double leading = 0) {
+        string name, string? summary, double top, double height, int index, string? group = null, double pitch = 0, double leading = 0, double? rowTop = null, int depth = 0) {
         var style = VisualStateSceneTools.TickStyle(chart, context); var plot = layout.Plot; var gap = context.Theme.Spacing;
+        var hasCollapseGeometry = rowTop.HasValue && chart.Options.StateTimeline.Groups.Count > 0;
         if (chart.Options.ShowGrid) {
             var grid = chart.Options.ResolvePreparedGridLineStyle();
-            // Schedules draw no row rules by default (design rule 2); an explicitly authored grid style keeps them.
-            if (grid.ShowHorizontalLines && chart.Options.HasExplicitGridLineStyle) builder.Line(plot.Left, top + height / 2, plot.Right, top + height / 2,
-                context.Theme.Resolve(context.ThemeMode).Border.WithOpacity(grid.HorizontalOpacity), chart.Options.HasPreparedGridStrokeWidth ? grid.StrokeWidth : context.Theme.GridStrokeWidth,
-                "schedule-row-grid", dash: grid.Dash > 0 && grid.Gap > 0 ? new[] { grid.Dash, grid.Gap } : null,
-                paint: VisualChartPaint.Stroke(SvgPaint.Of(context.Theme.Resolve(context.ThemeMode).Border, SvgColorRole.Grid)
-                    .WithOpacity(context.Theme.Resolve(context.ThemeMode).Border.WithOpacity(grid.HorizontalOpacity), grid.HorizontalOpacity)));
+            // Schedules draw no row rules by default; an explicitly authored grid style keeps them.
+            if (grid.ShowHorizontalLines && chart.Options.HasExplicitGridLineStyle) {
+                using var gridRow = hasCollapseGeometry ? builder.PushGroup(null, null, LaneMetadata(chart, index, null)) : null;
+                builder.Line(plot.Left, top + height / 2, plot.Right, top + height / 2,
+                    context.Theme.Resolve(context.ThemeMode).Border.WithOpacity(grid.HorizontalOpacity), chart.Options.HasPreparedGridStrokeWidth ? grid.StrokeWidth : context.Theme.GridStrokeWidth,
+                    "schedule-row-grid", dash: grid.Dash > 0 && grid.Gap > 0 ? new[] { grid.Dash, grid.Gap } : null,
+                    paint: VisualChartPaint.Stroke(SvgPaint.Of(context.Theme.Resolve(context.ThemeMode).Border, SvgColorRole.Grid)
+                        .WithOpacity(context.Theme.Resolve(context.ThemeMode).Border.WithOpacity(grid.HorizontalOpacity), grid.HorizontalOpacity)));
+            }
         }
         // Hosts attach lane links and filters through this documented row group (ChartDomRoles).
         var showName = chart.Options.ShowAxes && chart.Options.YAxis.Visible && !string.IsNullOrWhiteSpace(name);
         var summaryText = summary ?? string.Empty;
         var showSummary = layout.HasSummary && !string.IsNullOrWhiteSpace(summaryText);
-        if (!showName && !showSummary) return;
+        if (!showName && !showSummary && !hasCollapseGeometry) return;
         var state = chart.Series[index].RowOptions;
-        var emphasized = HasRowState(state);
+        var emphasized = (showName || showSummary) && HasRowState(state);
         if (emphasized) {
             ScheduleRowState(chart, context, builder, viewport, plot, top, height, pitch, index, state!);
             style = EmphasizedRowStyle(style);
         }
-        using var row = builder.PushGroup("schedule-lane-row-" + index, ChartDomRoles.ScheduleRow, LaneMetadata(chart, index, group));
+        using var row = builder.PushGroup("schedule-lane-row-" + index, ChartDomRoles.ScheduleRow, LaneMetadata(chart, index, group, rowTop));
         if (showName) {
             var inset = (emphasized ? 6 : 0) + leading;
-            var labelWidth = Math.Max(0, plot.Left - viewport.Left - gap - inset);
+            var columnWidth = Math.Max(0, plot.Left - viewport.Left - gap - inset);
+            // Leave at least a third of the column for names and give short labels more room in narrow charts.
+            var reserved = Math.Max(columnWidth / 3, 2 * ChartRowText.MinimumFontSize);
+            var indent = Math.Min(LaneIndent(depth), Math.Max(0, columnWidth - reserved));
+            inset += indent;
+            var alignment = depth > 0 ? TextAlignment.Left : TextAlignment.Right;
+            var labelWidth = columnWidth - indent;
             var labelStyle = ChartRowText.Style(builder, style, name, height, labelWidth);
             var wrapped = TextLayoutEngine.Layout(name, Math.Max(1, labelWidth), labelStyle);
             var captionHeight = pitch > 0 ? Math.Max(height, pitch) : height;
@@ -134,13 +144,13 @@ internal static partial class VisualScheduleCompiler {
             if (wrapped.Lines.Count > 1 && wrapped.Metrics.Height <= captionHeight) {
                 var displayed = string.Join("\n", wrapped.Lines.Select(line => line.Text));
                 VisualStateSceneTools.Text(builder, name, new ChartRect(viewport.Left + inset, top + (height - captionHeight) / 2, labelWidth, captionHeight), labelStyle,
-                    ChartDomRoles.ScheduleRowLabel, "schedule-row-" + index, TextAlignment.Right, displayedText: displayed);
+                    ChartDomRoles.ScheduleRowLabel, "schedule-row-" + index, alignment, displayedText: displayed);
             } else {
                 var fittedName = ChartTextFitting.TrimEnd(name, labelStyle.EffectiveFontSize, labelWidth,
                     (text, _) => builder.MeasureText(text, labelStyle).Width);
                 if (fittedName.Length == 0) fittedName = name;
                 VisualStateSceneTools.Text(builder, name, ChartRowText.Bounds(builder, labelStyle, fittedName, viewport.Left + inset, labelWidth, top, height, pitch), labelStyle,
-                    ChartDomRoles.ScheduleRowLabel, "schedule-row-" + index, TextAlignment.Right, displayedText: fittedName);
+                    ChartDomRoles.ScheduleRowLabel, "schedule-row-" + index, alignment, displayedText: fittedName);
             }
         }
         if (showSummary) {
@@ -152,6 +162,13 @@ internal static partial class VisualScheduleCompiler {
 
     private static bool WrapsWholeWords(string text, TextLayout layout) =>
         string.Join(" ", layout.Lines.Select(line => line.Text.Trim())) == string.Join(" ", text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+
+    private static void GroupHeader(Chart chart, VisualRenderContext context, VisualSceneBuilder builder, ChartLaneGroupHeader header, double left, double width, double top, double height,
+        string role, string id) {
+        // Nested levels step right so a site, its services and their hosts read as an outline.
+        var indent = Math.Min(header.Depth * ChartLaneGroupPlan.LevelIndent, Math.Max(0, width / 3));
+        GroupHeader(chart, context, builder, header.Label, left + indent, width - indent, top, height, role, id);
+    }
 
     private static void GroupHeader(Chart chart, VisualRenderContext context, VisualSceneBuilder builder, string name, double left, double width, double top, double height,
         string role, string id) {

@@ -18,6 +18,18 @@ public static class ChartDomRoles {
     /// <summary>The attribute that carries a group name on schedule group headers and on the rows inside that group.</summary>
     public const string LaneGroupAttribute = "data-cfx-lane-group";
 
+    /// <summary>The stable identity of a registered <see cref="Core.ChartLaneGroup"/> on its header group, and of the innermost group on the rows and marks inside it.</summary>
+    public const string LaneGroupIdAttribute = "data-cfx-lane-group-id";
+
+    /// <summary>The enclosing group's identity on a nested group header.</summary>
+    public const string LaneGroupParentAttribute = "data-cfx-lane-group-parent";
+
+    /// <summary>The one-based nesting level on a registered group header.</summary>
+    public const string LaneGroupLevelAttribute = "data-cfx-lane-group-level";
+
+    /// <summary>Marks a registered group header that the interactive adapter starts collapsed.</summary>
+    public const string LaneGroupCollapsedAttribute = "data-cfx-lane-group-collapsed";
+
     /// <summary>The series ordinal on series groups, marks and their focus targets.</summary>
     public const string SeriesAttribute = "data-cfx-series";
 

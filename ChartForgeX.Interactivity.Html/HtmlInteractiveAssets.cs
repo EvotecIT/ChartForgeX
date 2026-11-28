@@ -10,7 +10,8 @@ internal static class HtmlInteractiveAssets {
 
     private static readonly Lazy<string> StyleResource = new Lazy<string>(() =>
         ReadResource(StyleResourceName) + ReadResource(ChromeStyleResourceName)
-            + ReadResource("ChartForgeX.Interactivity.Html.Assets.interactive.annotations.css"));
+            + ReadResource("ChartForgeX.Interactivity.Html.Assets.interactive.annotations.css")
+            + ReadResource("ChartForgeX.Interactivity.Html.Assets.interactive.schedule.css"));
     private static readonly Lazy<string> ScriptResource = new Lazy<string>(() =>
         ReadResource("ChartForgeX.Interactivity.Html.Assets.adapter-native-text-export.js") + "\n" + ReadResource(ScriptResourceName));
     private static readonly Lazy<string> CoreScriptResource = new Lazy<string>(() => ReadResource("ChartForgeX.Interactivity.Html.Assets.interactive.core.js"));
@@ -42,14 +43,15 @@ internal static class HtmlInteractiveAssets {
 
     internal static readonly (HtmlChartFeatureBundles Bundle, string Name)[] FeatureBundles = {
         (HtmlChartFeatureBundles.Motion, "motion"), (HtmlChartFeatureBundles.Data, "data"), (HtmlChartFeatureBundles.Isolate, "isolate"),
-        (HtmlChartFeatureBundles.Hierarchy, "hierarchy"), (HtmlChartFeatureBundles.Drilldown, "drilldown")
+        (HtmlChartFeatureBundles.Hierarchy, "hierarchy"), (HtmlChartFeatureBundles.Drilldown, "drilldown"),
+        (HtmlChartFeatureBundles.Schedule, "schedule")
     };
 
     internal static string FeatureScript(string name) => ReadResource("ChartForgeX.Interactivity.Html.Assets.interactive.feature." + name + ".js");
 
     /// <summary>Selects the feature bundles a page needs. The core tooltip reader has no feature hooks.</summary>
     internal static HtmlChartFeatureBundles FeatureBundlesFor(HtmlChartRuntime runtime, ChartForgeX.Interactivity.ChartInteractionFeatures features,
-        bool adaptive, bool motion, bool contextMenu, bool hierarchy = true, bool drilldown = false) {
+        bool adaptive, bool motion, bool contextMenu, bool hierarchy = true, bool drilldown = false, bool schedule = false) {
         if (runtime == HtmlChartRuntime.Standalone && !adaptive && UsesCoreReader(features) && !drilldown)
             return HtmlChartFeatureBundles.None;
         var bundles = HtmlChartFeatureBundles.None;
@@ -58,13 +60,19 @@ internal static class HtmlInteractiveAssets {
         if ((features & ChartForgeX.Interactivity.ChartInteractionFeatures.LegendToggles) != 0) bundles |= HtmlChartFeatureBundles.Isolate;
         if (hierarchy) bundles |= HtmlChartFeatureBundles.Hierarchy;
         if (drilldown) bundles |= HtmlChartFeatureBundles.Drilldown;
+        if (schedule) bundles |= HtmlChartFeatureBundles.Schedule;
         return bundles;
     }
 
     internal static HtmlChartFeatureBundles FeatureBundlesFor(HtmlChartInteractionOptions options, ChartForgeX.Core.Chart chart, bool embedded = false) =>
         FeatureBundlesFor(embedded ? HtmlChartRuntime.Full : options.Runtime, options.ReaderFeatures, options.ResponsiveLayout == HtmlChartResponsiveLayout.Adaptive,
             options.Motion.EffectiveDuration > 0, options.HasContextMenu, HasHierarchy(chart),
-            options.Drilldown.Enabled);
+            options.Drilldown.Enabled, HasScheduleLanes(chart));
+
+    /// <summary>Includes the schedule feature for lane charts that can gain nested groups in a host update.</summary>
+    internal static bool HasScheduleLanes(ChartForgeX.Core.Chart chart) => ChartForgeX.Core.ChartSeriesKindTraits.IsMixedSchedule(chart)
+        || System.Linq.Enumerable.Any(chart.Series, series => series.Kind == ChartForgeX.Core.ChartSeriesKind.StateTimeline
+            || series.Kind == ChartForgeX.Core.ChartSeriesKind.GanttLane);
 
     internal static bool HasHierarchy(ChartForgeX.Core.Chart chart) => System.Linq.Enumerable.Any(chart.Series,
         series => series.Kind == ChartForgeX.Core.ChartSeriesKind.Treemap || series.Kind == ChartForgeX.Core.ChartSeriesKind.Sunburst);
