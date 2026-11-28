@@ -108,8 +108,8 @@ public sealed class LaneGroupBrowserTests {
     public async Task MixedRowsAndRepeatedHeaderOccurrencesStayAligned(bool reversed) {
         if (!Enabled) return;
         var chart = Chart.Create().Size(780, 570).AddLaneGroup("a", "Site").AddLaneGroup("c", "Service", "a")
-            .GridLineStyle(grid => grid.ShowHorizontalLines = true)
             .StateCategories(new ChartStateCategory("up", "Up", ChartColor.FromHex("#218A63")));
+        chart.Options.GridLineStyle = new ChartGridLineStyle { ShowHorizontalLines = true };
         chart.Options.YAxis.Reversed = reversed;
         var first = ChartSeries.CreateGanttTask(new ChartSeriesId("first"), "Start", 1, 3);
         var last = ChartSeries.CreateGanttTask(new ChartSeriesId("last"), "Finish", 7, 9);
@@ -130,6 +130,7 @@ public sealed class LaneGroupBrowserTests {
         Assert.True(await parents.Nth(1).EvaluateAsync<bool>("node => node === document.activeElement"));
         await children.Last.FocusAsync(); await page.Keyboard.PressAsync("ArrowLeft"); await page.Keyboard.PressAsync("ArrowLeft");
         Assert.True(await parents.Last.EvaluateAsync<bool>("node => node === document.activeElement"));
+        await page.EvaluateAsync("() => lanes.setLaneGroupExpanded('c', true)");
         await children.Last.FocusAsync();
         const string legacyHeader = "[data-cfx-lane-group=legacy]:has([data-cfx-role=schedule-group])";
         const string lastTask = "[data-cfx-role=gantt-task][data-cfx-lane-id=last]";
@@ -157,6 +158,25 @@ public sealed class LaneGroupBrowserTests {
         await page.EvaluateAsync("() => { lanes.setLaneGroupExpanded('a', true); lanes.setLaneGroupExpanded('c', true); }");
         Assert.Equal(dependency, await page.Locator(link).GetAttributeAsync("d"));
         AssertNoConsoleErrors(session);
+    }
+
+    [BrowserFact]
+    public async Task CollapsedLaneGroupsUseOnlyFilesUnderStrictCsp() {
+        if (!Enabled) return;
+        var html = LaneGroupTests.SiteServiceHosts().ToInteractiveHtmlPage(Options);
+        var split = ExternalCspBrowserHarness.Split(html);
+        ExternalCspBrowserHarness.AssertSourceLoadsFilesOnly(split);
+        await using var session = await ExternalCspBrowserHarness.OpenAsync(split);
+        var page = session.Page;
+        await page.Locator(Header("site/waw")).ClickAsync();
+        Assert.True(await CollapsedAsync(page, Item("dc1")));
+        var download = await page.RunAndWaitForDownloadAsync(() => page.Locator("[data-cfx-export=svg]").EvaluateAsync("button => button.click()"));
+        var svg = XDocument.Load(await download.PathAsync() ?? throw new InvalidOperationException("No SVG download."));
+        var mark = Assert.Single(svg.Descendants(), node => (string?)node.Attribute("data-cfx-role") == "gantt-lane-item"
+            && (string?)node.Attribute("data-cfx-lane-id") == "dc1");
+        Assert.DoesNotContain("display:none", ((string?)mark.Attribute("style") ?? "").Replace(" ", ""));
+        Assert.True(await CollapsedAsync(page, Item("dc1")));
+        await ExternalCspBrowserHarness.AssertCleanAsync(page);
     }
 
     [BrowserFact]

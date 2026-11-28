@@ -5,14 +5,14 @@ const test = require('node:test');
 const { graphRuntimeSource } = require('../helpers/graph-runtime-source');
 const code = graphRuntimeSource('this.api = { workerPhysicsSource, serializePhysicsState, physicsNodeRadius, applyOverlapPressure, profile, startWorkerPhysics, stopWorkerPhysics, updatePhysicsNodes, updateDraggedPhysicsNode, releaseDraggedPhysicsNode, graphVirtualElement, webGlUpload };');
 
-function runtime() {
+function runtime(workerFile = '', page = 'https://report.test/report.html') {
   const frames = new Map();
   let sequence = 0;
   const workers = [];
   const context = vm.createContext({
-    document: { readyState: 'loading', addEventListener() {} }, window: {},
-    Worker: class { constructor() { this.messages = []; workers.push(this); } postMessage(message) { this.messages.push(message); } terminate() { this.stopped = true; } },
-    Blob: class {}, URL: { createObjectURL: () => 'blob:test', revokeObjectURL() {} },
+    document: { readyState: 'loading', addEventListener() {}, currentScript: { getAttribute: () => workerFile }, baseURI: page, location: new URL(page) }, window: {},
+    Worker: class { constructor(url) { this.url = url; this.messages = []; workers.push(this); } postMessage(message) { this.messages.push(message); } terminate() { this.stopped = true; } },
+    Blob: class {}, URL: class extends URL { static createObjectURL() { return 'blob:test'; } static revokeObjectURL() {} },
     requestAnimationFrame: callback => { frames.set(++sequence, callback); return sequence; },
     cancelAnimationFrame: id => frames.delete(id), performance: { now: () => 0 },
     CustomEvent: class { constructor(type, options) { this.type = type; this.detail = options.detail; } }
@@ -26,6 +26,18 @@ function runtime() {
   root.dispatchEvent = () => true;
   return { api: context.api, root, frames, workers, flush: () => { const work = [...frames.values()]; frames.clear(); work.forEach(callback => callback(16)); } };
 }
+
+test('external worker files are used on the page origin and blob workers preserve CDN and offline reports', () => {
+  for (const [page, file, expected] of [
+    ['https://report.test/report.html', 'assets/worker.js', 'https://report.test/assets/worker.js'],
+    ['https://report.test/report.html', 'https://assets.test/worker.js', 'blob:test'],
+    ['file:///reports/report.html', 'assets/worker.js', 'blob:test']
+  ]) {
+    const host = runtime(file, page);
+    assert.equal(host.api.startWorkerPhysics(host.root, { nodes: [], edges: [] }, host.api.profile(host.root)), true);
+    assert.equal(host.workers[0].url, expected);
+  }
+});
 
 function solver() {
   const host = runtime();
