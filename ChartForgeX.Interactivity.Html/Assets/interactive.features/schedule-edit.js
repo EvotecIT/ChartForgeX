@@ -235,7 +235,7 @@
       node.appendChild(shape);
       paintNewCategory(node, shape, category);
       layer.appendChild(node);
-      k.listenChart(root, node, 'focus', () => k.refreshKeyboardNavigation(root, node));
+      k.bindTargetFocus(root, node, root.querySelector('.cfx-tooltip'), root.querySelector('.cfx-crosshair'));
       k.listenChart(root, node, 'click', event => {
         if (event.defaultPrevented || toolOwnsPointer()) return;
         event.stopPropagation();

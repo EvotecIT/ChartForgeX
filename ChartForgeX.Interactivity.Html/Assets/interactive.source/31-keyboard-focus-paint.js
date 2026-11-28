@@ -29,3 +29,41 @@
     for (const shape of paint.children) if (shape.getAttribute('d') !== path) shape.setAttribute('d', path);
     root.setAttribute('data-cfx-keyboard-focus', 'true');
   };
+
+  const bindTargetFocus = (root, node, tip, crosshair) => {
+    const focusNode = targetFocusNode(node);
+    if (!hasFeature(root, 'KeyboardNavigation') && !focusNode.matches('a[href]')) return;
+    let pointerFocus = false;
+
+    ['pointerdown', 'mousedown'].forEach(type => listenChart(root, focusNode, type, (event) => { pointerFocus = event.button === 0; }));
+    ['pointerup', 'pointercancel', 'pointerleave', 'mouseup'].forEach(type => listenChart(root, focusNode, type, () => { pointerFocus = false; }));
+    listenChart(root, focusNode, 'focus', (event) => {
+      refreshKeyboardNavigation(root, node);
+
+      const keyboardFocus = focusNode.matches(':focus-visible');
+      if (keyboardFocus && !pointerFocus) delete root._cfxPointerFocus;
+      refreshKeyboardFocusPaint(root);
+      if (hasFeature(root, 'KeyboardNavigation') && !pointerFocus && keyboardFocus) scrollKeyboardTargetIntoView(root, focusNode);
+      pointerFocus = false;
+      if (!keyboardFocus || root._cfxRecoveringFocus) return;
+      resumePointerReadout(root);
+      root._cfxKeyboardReadout = node;
+      announceChartTarget(root, node);
+      if (renderedTargetKind(node) === 'legend' && !legendEntryShown(root, node)) {
+        clearLegendReadout(root); showTip(root, tip, node, event); return;
+      }
+      if (!tooltipReadoutAvailable(node, event)) { clearHover(root, true, true); hideTip(root, tip, false); return; }
+      setHover(root, node, true, true);
+      // The guide's value pills exist before the readout chooses a side clear of them.
+      showFocusCrosshair(root, crosshair, node);
+      showTip(root, tip, node, event);
+    });
+    listenChart(root, focusNode, 'blur', () => {
+      pointerFocus = false;
+      clearKeyboardFocusPaint(root);
+      if (root._cfxKeyboardReadout === node) delete root._cfxKeyboardReadout;
+      clearHover(root, true, true);
+      hideCrosshair(root, crosshair);
+      hideTip(root, tip, false);
+    });
+  };

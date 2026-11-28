@@ -250,6 +250,9 @@ public sealed class ScheduleEditBrowserTests {
         Assert.False(await added.EvaluateAsync<bool>("node => node === document.activeElement"));
         await page.Keyboard.PressAsync("ArrowRight");
         Assert.True(await added.EvaluateAsync<bool>("node => node === document.activeElement"));
+        var start = await added.GetAttributeAsync("data-cfx-meta-start");
+        Assert.Contains(start!, await TooltipTextAsync(page));
+        Assert.Equal(await added.GetAttributeAsync("aria-label"), await page.Locator("[data-cfx-live]").TextContentAsync());
         await page.Keyboard.PressAsync("Enter");
         Assert.Single((await page.EvaluateAsync<JsonElement>("() => editor.getSelection()")).EnumerateArray());
         Assert.Equal("true", await page.Locator(".cfx-interactive-chart").GetAttributeAsync("data-cfx-tooltip-pinned"));
