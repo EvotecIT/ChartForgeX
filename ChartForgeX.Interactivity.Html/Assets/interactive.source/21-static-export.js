@@ -36,13 +36,15 @@
     settleChartLoadMotion(root);
     return withPersistentExportPaint(root, svg, () => {
       const copy = svg.cloneNode(true);
-      window[Symbol.for('ChartForgeX.nativeTextExport')].prepare(svg, copy, png);
+      const schedule = chartFeature('schedule');
+      const prepare = () => window[Symbol.for('ChartForgeX.nativeTextExport')].prepare(svg, copy, png);
+      if (schedule) schedule.withVisibleRows(svg, prepare); else prepare();
       for (const target of [copy, ...copy.querySelectorAll('*')])
         for (const attribute of ['tabindex', 'data-cfx-keyboard-component', 'data-cfx-trail-index', 'data-cfx-highlight-state'])
           target.removeAttribute(attribute);
       copy.style.removeProperty('transform'); copy.style.removeProperty('transition');
       // Collapsed lane groups export expanded, so a saved drawing lists every lane.
-      chartFeature('schedule')?.expand(copy);
+      schedule?.expand(copy);
       copy.querySelectorAll('[data-cfx-browser-hit-area],[data-cfx-highlight-outline],[data-cfx-keyboard-focus-outline],[data-cfx-annotation-editor]').forEach(node => node.remove());
       return { svg: copy, data: new XMLSerializer().serializeToString(copy) };
     });

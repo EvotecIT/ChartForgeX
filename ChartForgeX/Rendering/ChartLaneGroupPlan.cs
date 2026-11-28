@@ -83,11 +83,9 @@ internal sealed class ChartLaneGroupPlan {
         return string.Join(" / ", labels);
     }
 
-    /// <summary>Adds the documented group attributes to a header, row or mark metadata dictionary.</summary>
-    public void Describe(IDictionary<string, string> metadata, string? group) {
-        if (group == null) return;
-        metadata[ChartDomRoles.LaneGroupAttribute] = group;
-        if (_groups.ContainsKey(group)) metadata[ChartDomRoles.LaneGroupIdAttribute] = group;
+    /// <summary>Adds the innermost registered group ID to a lane mark.</summary>
+    public void DescribeMark(IDictionary<string, string> metadata, string? group) {
+        if (group != null && _groups.ContainsKey(group)) metadata[ChartDomRoles.LaneGroupIdAttribute] = group;
     }
 }
 

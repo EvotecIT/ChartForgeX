@@ -138,6 +138,10 @@ internal static partial class VisualScheduleCompiler {
                     ["data-cfx-progress"] = VisualStateSceneTools.Number(item.Progress), ["data-cfx-milestone"] = item.Milestone ? "true" : "false",
                     ["data-cfx-series-key"] = series.InteractionIdentityKey
                 };
+                if (frame?.Model.GroupPlan.HasRegistered == true) {
+                    metadata[ChartDomRoles.LaneIdAttribute] = series.InteractionIdentityKey;
+                    frame.Model.GroupPlan.DescribeMark(metadata, series.LaneGroup);
+                }
                 if (openEnded) metadata["data-cfx-open"] = "true";
                 if (!visible) metadata["data-cfx-visible"] = "false";
                 DependencyMetadata(metadata, predecessors, item.Index);

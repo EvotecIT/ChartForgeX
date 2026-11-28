@@ -84,7 +84,7 @@ internal static partial class VisualScheduleCompiler {
                     var metadata = VisualStateSceneTools.StateMetadata(chart, segment.State);
                     metadata["data-cfx-series"] = lane.SeriesIndex.ToString(); metadata["data-cfx-point"] = segment.PointIndex.ToString();
                     metadata["data-cfx-series-key"] = series.InteractionIdentityKey; metadata[ChartDomRoles.LaneIdAttribute] = series.InteractionIdentityKey;
-                    model.GroupPlan.Describe(metadata, lane.Group);
+                    model.GroupPlan.DescribeMark(metadata, lane.Group);
                     metadata["data-cfx-start"] = VisualStateSceneTools.Number(segment.Start); metadata["data-cfx-end"] = VisualStateSceneTools.Number(segment.End);
                     metadata["data-cfx-label"] = lane.Name + " · " + segment.State.Label;
                     metadata["data-cfx-meta-start"] = model.FormatInstant(segment.Start); metadata["data-cfx-meta-end"] = model.FormatInstant(segment.End);
@@ -149,7 +149,7 @@ internal static partial class VisualScheduleCompiler {
                     var metadata = VisualStateSceneTools.StateMetadata(chart, placed.Category);
                     metadata["data-cfx-series"] = row.SeriesIndex.ToString(); metadata["data-cfx-point"] = placed.PointIndex.ToString();
                     metadata["data-cfx-series-key"] = series.InteractionIdentityKey; metadata[ChartDomRoles.LaneIdAttribute] = series.InteractionIdentityKey;
-                    model.GroupPlan.Describe(metadata, row.GroupKey);
+                    model.GroupPlan.DescribeMark(metadata, row.GroupKey);
                     metadata["data-cfx-start"] = VisualStateSceneTools.Number(placed.Item.Start); metadata["data-cfx-end"] = VisualStateSceneTools.Number(placed.End);
                     metadata["data-cfx-meta-start"] = ChartTimeScale.FormatInstant(chart.Options.XAxis, placed.Item.Start);
                     metadata["data-cfx-meta-end"] = ChartTimeScale.FormatInstant(chart.Options.XAxis, placed.End);
@@ -200,7 +200,10 @@ internal static partial class VisualScheduleCompiler {
 
     private static Dictionary<string, string>? HeaderMetadata(Chart chart, ChartLaneGroupPlan plan, ChartLaneGroupHeader header, double logicalTop) {
         var metadata = header.Metadata();
-        if (header.Registered) plan.Geometry(metadata, chart, logicalTop);
+        if (plan.HasRegistered) {
+            metadata ??= new Dictionary<string, string>();
+            plan.Geometry(metadata, chart, logicalTop);
+        }
         return metadata;
     }
 

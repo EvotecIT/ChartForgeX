@@ -78,7 +78,10 @@ public sealed class LaneGroupTests {
         var svg = chart.ToSvg();
         Assert.DoesNotContain(ChartDomRoles.LaneGroupIdAttribute, svg, StringComparison.Ordinal);
         Assert.DoesNotContain(ChartLaneGroupPlan.RowTopAttribute, svg, StringComparison.Ordinal);
-        Assert.DoesNotContain("data-cfx-feature=\"schedule\"", chart.ToInteractiveHtmlPage(), StringComparison.Ordinal);
+        var groupElements = XDocument.Parse(svg).Descendants().Where(element => element.Attribute(ChartDomRoles.LaneGroupAttribute) != null).ToArray();
+        Assert.Equal(2, groupElements.Length);
+        Assert.All(groupElements, element => Assert.DoesNotContain(element.Descendants(),
+            child => (string?)child.Attribute(ChartDomRoles.RoleAttribute) == ChartDomRoles.GanttLaneItem));
     }
 
     [Fact]

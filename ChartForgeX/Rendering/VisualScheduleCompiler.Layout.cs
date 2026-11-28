@@ -96,22 +96,26 @@ internal static partial class VisualScheduleCompiler {
     private static void LaneText(Chart chart, VisualRenderContext context, VisualSceneBuilder builder, ChartRect viewport, ScheduleLayout layout,
         string name, string? summary, double top, double height, int index, string? group = null, double pitch = 0, double leading = 0, double? rowTop = null) {
         var style = VisualStateSceneTools.TickStyle(chart, context); var plot = layout.Plot; var gap = context.Theme.Spacing;
+        var hasCollapseGeometry = rowTop.HasValue && chart.Options.StateTimeline.Groups.Count > 0;
         if (chart.Options.ShowGrid) {
             var grid = chart.Options.ResolvePreparedGridLineStyle();
-            // Schedules draw no row rules by default (design rule 2); an explicitly authored grid style keeps them.
-            if (grid.ShowHorizontalLines && chart.Options.HasExplicitGridLineStyle) builder.Line(plot.Left, top + height / 2, plot.Right, top + height / 2,
-                context.Theme.Resolve(context.ThemeMode).Border.WithOpacity(grid.HorizontalOpacity), chart.Options.HasPreparedGridStrokeWidth ? grid.StrokeWidth : context.Theme.GridStrokeWidth,
-                "schedule-row-grid", dash: grid.Dash > 0 && grid.Gap > 0 ? new[] { grid.Dash, grid.Gap } : null,
-                paint: VisualChartPaint.Stroke(SvgPaint.Of(context.Theme.Resolve(context.ThemeMode).Border, SvgColorRole.Grid)
-                    .WithOpacity(context.Theme.Resolve(context.ThemeMode).Border.WithOpacity(grid.HorizontalOpacity), grid.HorizontalOpacity)));
+            // Schedules draw no row rules by default; an explicitly authored grid style keeps them.
+            if (grid.ShowHorizontalLines && chart.Options.HasExplicitGridLineStyle) {
+                using var gridRow = hasCollapseGeometry ? builder.PushGroup(null, null, LaneMetadata(chart, index, null)) : null;
+                builder.Line(plot.Left, top + height / 2, plot.Right, top + height / 2,
+                    context.Theme.Resolve(context.ThemeMode).Border.WithOpacity(grid.HorizontalOpacity), chart.Options.HasPreparedGridStrokeWidth ? grid.StrokeWidth : context.Theme.GridStrokeWidth,
+                    "schedule-row-grid", dash: grid.Dash > 0 && grid.Gap > 0 ? new[] { grid.Dash, grid.Gap } : null,
+                    paint: VisualChartPaint.Stroke(SvgPaint.Of(context.Theme.Resolve(context.ThemeMode).Border, SvgColorRole.Grid)
+                        .WithOpacity(context.Theme.Resolve(context.ThemeMode).Border.WithOpacity(grid.HorizontalOpacity), grid.HorizontalOpacity)));
+            }
         }
         // Hosts attach lane links and filters through this documented row group (ChartDomRoles).
         var showName = chart.Options.ShowAxes && chart.Options.YAxis.Visible && !string.IsNullOrWhiteSpace(name);
         var summaryText = summary ?? string.Empty;
         var showSummary = layout.HasSummary && !string.IsNullOrWhiteSpace(summaryText);
-        if (!showName && !showSummary) return;
+        if (!showName && !showSummary && !hasCollapseGeometry) return;
         var state = chart.Series[index].RowOptions;
-        var emphasized = HasRowState(state);
+        var emphasized = (showName || showSummary) && HasRowState(state);
         if (emphasized) {
             ScheduleRowState(chart, context, builder, viewport, plot, top, height, pitch, index, state!);
             style = EmphasizedRowStyle(style);
