@@ -97,7 +97,7 @@
     emit(root, 'cfxgraphlod', { graphId: attr(root, 'data-cfx-graph-id'), mode: root.dataset.cfxGraphLod, renderer: root.dataset.cfxGraphRendererActive, nodes, edges, totalNodes, totalEdges });
   };
   const applyClusterState = (root, collapsed, clusterId, options) => {
-    const state = graphState(root);
+    const state = options?.state || graphState(root);
     const hiddenNodeIds = new Set();
     state.clusters.forEach(cluster => {
       const applies = !clusterId || cluster.id === clusterId;

@@ -68,7 +68,10 @@ installGraphPhysicsWorker(self);`;
     finishLayoutProgress(root);
     if (typeof syncPhysicsControls === 'function') syncPhysicsControls(root);
   };
-  const completePhysics = (root, state, ticks, velocity, thread) => {
+  const completePhysics = (root, state, ticks, velocity, thread, timestamp) => {
+    const measureFrame = timestamp !== undefined;
+    const lifetime = measureFrame ? graphLifetime(root) : null;
+    const started = measureFrame ? performanceClock() : 0;
     root.dataset.cfxGraphPhysicsState = 'stabilized';
     runLayoutQualityPass(root, state);
     const fullState = state.fullState || state;
@@ -76,6 +79,10 @@ installGraphPhysicsWorker(self);`;
     applyLayout(root, fullState);
     const fit = root.__cfxGraphAutoFitOnStabilize && root.__cfxGraphViewportTouched !== true;
     root.__cfxGraphAutoFitOnStabilize = false;
+    if (measureFrame) {
+      recordFramePerformance(root, timestamp, performanceClock() - started, thread, true);
+      if (!lifetime?.active || root.dataset.cfxGraphPhysicsState !== 'stabilized' || root.isConnected === false) return;
+    }
     if (fit) fitViewport(root);
     if (typeof syncPhysicsControls === 'function') syncPhysicsControls(root);
     if (typeof syncPhysicsConfigurator === 'function') syncPhysicsConfigurator(root);

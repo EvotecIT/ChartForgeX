@@ -92,12 +92,13 @@
     if (detail.publish !== false) emit(root, 'cfxgraphperformance', { ...detail, summary: { ...summary } });
   };
   const performanceClock = () => typeof performance !== 'undefined' && typeof performance.now === 'function' ? performance.now() : Date.now();
-  const recordFramePerformance = (root, timestamp, renderMs, thread) => {
+  const recordFramePerformance = (root, timestamp, renderMs, thread, terminal) => {
     if (!hasFeature(root, 'PerformanceTelemetry')) return;
     const previous = root.__cfxGraphPerformanceFrameTimestamp;
     root.__cfxGraphPerformanceFrameTimestamp = timestamp;
-    if (!Number.isFinite(previous)) return;
-    const frameMs = Math.max(0, timestamp - previous);
+    if (!Number.isFinite(previous) && !terminal) return;
+    // A layout that completes in one frame still has render work to report.
+    const frameMs = Number.isFinite(previous) ? Math.max(0, timestamp - previous) : 0;
     const count = (root.__cfxGraphPerformanceFrameCount || 0) + 1;
     root.__cfxGraphPerformanceFrameCount = count;
     const interval = Math.max(1, num(root, 'data-cfx-performance-telemetry-interval', 30));
