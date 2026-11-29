@@ -361,8 +361,7 @@ public sealed partial class Chart {
     public Chart AddDonut(string name, IEnumerable<ChartPoint> points) => Add(name, ChartSeriesKind.Donut, points, null);
 
     private Chart Add(string name, ChartSeriesKind kind, IEnumerable<ChartPoint> points, ChartColor? color, bool smooth = false, ChartSeriesId? id = null) {
-        var source = ChartGuards.Points(points, nameof(points));
-        var series = id.HasValue ? new ChartSeries(id.Value, name, kind, source) : new ChartSeries(name, kind, source);
+        var series = id.HasValue ? new ChartSeries(id.Value, name, kind, points) : new ChartSeries(name, kind, points);
         series.Color = color; series.Smooth = smooth;
         AppendSeries(series);
         return this;

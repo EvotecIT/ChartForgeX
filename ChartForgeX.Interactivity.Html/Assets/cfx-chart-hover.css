@@ -1,0 +1,28 @@
+/* Values at the pointer for chart width sets. The tooltip itself is in cfx-states.css; pages without theme tokens get system colours. */
+.cfx-h { position: relative; }
+.cfx-h-stop { position: absolute; inset: 0; max-width: 100%; pointer-events: none; outline: none; }
+.cfx-h-stop:focus-visible { outline: 2px solid var(--cfx-focus-ring, var(--hfx-color-focus-ring, Highlight)); outline-offset: 2px; }
+.cfx-h-line { stroke: var(--cfx-crosshair-axis, var(--cfx-e-muted, Gray)); stroke-width: 1px; stroke-dasharray: none; pointer-events: none; vector-effect: non-scaling-stroke; }
+.cfx-e-tip.cfx-h-tip {
+  inset: auto 8px 8px auto;
+  margin: 0;
+  --cfx-e-surface: var(--cfx-tooltip-surface, var(--hfx-color-surface-card, Canvas));
+  --cfx-e-ink: var(--cfx-tooltip-text, var(--hfx-color-text-primary, CanvasText));
+  --cfx-e-muted: var(--cfx-tooltip-muted, var(--hfx-color-text-secondary, CanvasText));
+  --cfx-e-line: var(--cfx-tooltip-line, var(--hfx-color-surface-line-strong, GrayText));
+  font: 400 12px/18px var(--cfx-tooltip-font, var(--hfx-font-sans, system-ui, sans-serif));
+  border-radius: var(--cfx-tooltip-radius, var(--hfx-radius-overlay, 6px));
+}
+.cfx-h-tip.cfx-h-tip-start { left: 8px; right: auto; }
+.cfx-h-tip.cfx-h-tip-top { top: 8px; bottom: auto; }
+@supports (left: attr(data-cfx-left px, 0px)) {
+  .cfx-e-tip.cfx-h-tip { inset: attr(data-cfx-top px, 0px) auto auto attr(data-cfx-left px, 0px); }
+}
+@media (forced-colors: active) {
+  .cfx-h-line { stroke: CanvasText; }
+  .cfx-h-stop:focus-visible { outline-color: Highlight; }
+}
+@media print {
+  .cfx-h-line { display: none; }
+  .cfx-h-stop:focus-visible { outline: none; }
+}

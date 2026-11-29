@@ -3,7 +3,8 @@
     family gestures are behaviours registered with CfxEnhance.behaviour (see cfx-enhance.behaviours.js). Needs cfx-shared.js. */
 (function (w, d) {
   "use strict";
-  if (w.CfxEnhance) return;
+  var E = w.CfxEnhance = w.CfxEnhance || {};
+  if (E.enhance) return;
   var S = w.CfxShared, make = S.make, set = S.set, fire = S.fire, parse = S.parse, format = S.format;
   var LEGEND = '[data-cfx-role="legend-entry"]', DATE = /^-?\d{4}-\d\d-\d\dT/, uid = 0, charts = [], behaviours = [], tooltips = [];
   var labels = {
@@ -190,9 +191,9 @@
       return o.tooltip ? o.tooltip(ms, c, kit) || c : c;
     }
     function tipFor(ms, x, y) {
-      if (!ms.length) { S.tip.hide(); return; }
+      if (!ms.length) { S.tip.hide(svg); return; }
       var c = content(ms);
-      if (c.head || c.hint || c.rows && c.rows.length) S.tip.show(c, x, y, template, svg); else S.tip.hide();
+      if (c.head || c.hint || c.rows && c.rows.length) S.tip.show(c, x, y, template, svg); else S.tip.hide(svg);
     }
     function labelFor(ms) {
       var parts = ms.slice(0, 3).map(function (m) { var name = series[m.s].name; return m.head && name && order.length > 1 ? m.head + " · " + name : m.head || name || m.value; });
@@ -291,7 +292,7 @@
       if (hover && hover !== m) hover.el.classList.remove("cfx-e-hover");
       var changed = hover !== m;
       hover = m;
-      if (!m) { S.tip.hide(); return; }
+      if (!m) { S.tip.hide(svg); return; }
       m.el.classList.add("cfx-e-hover");
       tipFor([m], x, y);
       if (changed) fire(svg, "cfx:hover", detail([m]));
@@ -312,7 +313,7 @@
       announce(selection.length ? format(L.selected, { label: result.label }) : L.cleared);
     }
     function clear() {
-      S.tip.hide(); setHover(null); ask("leave");
+      S.tip.hide(svg); setHover(null); ask("leave");
       if (selection.length) choose([]);
     }
     function seriesMarks(s) { return (bySeries[s] || []).filter(visible); }
@@ -523,7 +524,7 @@
     tooltips.push({ match: typeof match === "string" ? function (k, ms) { return ms[0].role === match; } : match, format: formatter });
   }
   function scan(root) { return all(root || d, "svg[data-cfx-enhance]").map(function (svg) { return enhance(svg); }); }
-  w.CfxEnhance = { enhance: enhance, scan: scan, get: get, behaviour: behaviour, tooltip: tooltip, labels: labels };
+  Object.assign(E, { enhance: enhance, scan: scan, get: get, behaviour: behaviour, tooltip: tooltip, labels: labels });
   var script = d.currentScript;
   if (!(script && script.hasAttribute("data-cfx-manual"))) {
     if (d.readyState === "loading") d.addEventListener("DOMContentLoaded", function () { scan(); }); else scan();

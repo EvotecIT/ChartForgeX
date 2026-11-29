@@ -52,6 +52,9 @@
     <EmbeddedResource Include="Assets\cfx-link.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.cfx-link.js" />
     <EmbeddedResource Include="Assets\cfx-states.css" LogicalName="ChartForgeX.Interactivity.Html.Assets.cfx-states.css" />
     <EmbeddedResource Include="Assets\cfx-enhance.css" LogicalName="ChartForgeX.Interactivity.Html.Assets.cfx-enhance.css" />
+    <EmbeddedResource Include="Assets\cfx-chart-data.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.cfx-chart-data.js" />
+    <EmbeddedResource Include="Assets\cfx-chart-hover.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.cfx-chart-hover.js" />
+    <EmbeddedResource Include="Assets\cfx-chart-hover.css" LogicalName="ChartForgeX.Interactivity.Html.Assets.cfx-chart-hover.css" />
     <EmbeddedResource Include="Assets\responsive-chart.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.responsive-chart.js" />
   </ItemGroup>
 

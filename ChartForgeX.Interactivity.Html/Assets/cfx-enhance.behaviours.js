@@ -93,7 +93,7 @@
             try { k.svg.setPointerCapture(brush.id); } catch (x) { }
           }
           if (!brush.on) return;
-          draw(brush.x0, e.clientX); S.tip.hide();
+          draw(brush.x0, e.clientX); S.tip.hide(k.svg);
           return true;
         },
         up: function (e, cancelled) {

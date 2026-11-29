@@ -69,7 +69,7 @@ public static class HtmlEnhanceAssets {
             + "<script defer src=\"" + WebUtility.HtmlEncode(assets.Href(ScriptFile)) + "\"" + Integrity(ScriptFile) + NonceAttribute(nonce) + "></script>\n";
     }
 
-    private static string NonceAttribute(string? nonce) {
+    internal static string NonceAttribute(string? nonce) {
         if (nonce == null) return string.Empty;
         foreach (var c in nonce) {
             if (!(c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == '+' || c == '/' || c == '=' || c == '-' || c == '_'))
@@ -78,13 +78,13 @@ public static class HtmlEnhanceAssets {
         return nonce.Length == 0 ? throw new ArgumentException("A CSP nonce must not be empty.", nameof(nonce)) : " nonce=\"" + nonce + "\"";
     }
 
-    private static string Join(IEnumerable<string> names) {
+    internal static string Join(IEnumerable<string> names) {
         var builder = new StringBuilder();
         foreach (var name in names) builder.Append(Read(name)).Append('\n');
         return builder.ToString();
     }
 
-    private static string Read(string name) {
+    internal static string Read(string name) {
         var resource = "ChartForgeX.Interactivity.Html.Assets." + name;
         using var stream = typeof(HtmlEnhanceAssets).Assembly.GetManifestResourceStream(resource)
             ?? throw new InvalidOperationException("Embedded enhance asset was not found: " + resource);

@@ -38,6 +38,7 @@ public sealed partial class ChartSeries {
     /// </summary>
     public IList<ChartPoint> Points => UsesTypedObservations || IsRelationshipKind(Kind) ? Array.Empty<ChartPoint>() : _numericPoints ??= new NumericPointList(this);
     private readonly List<ChartPoint> _points = new();
+    internal IReadOnlyList<double> DetachedSampleSlots { get; private set; }
     private IList<ChartPoint>? _numericPoints;
 
     /// <summary>Gets the authored source count, or the retained original-input count for explicit derivation APIs such as histogram, regression, raw-sample box plot and decimation.</summary>
@@ -353,6 +354,7 @@ public sealed partial class ChartSeries {
         Kind = kind;
         _interpolation = kind == ChartSeriesKind.StepLine || kind == ChartSeriesKind.StepArea ? ChartInterpolation.Step : ChartInterpolation.Linear;
         _points.AddRange(ChartGuards.Points(points, nameof(points)));
+        DetachedSampleSlots = ChartMissingSlots.EmptyPositions(points);
         if (UsesTypedObservations && _points.Count > 0) throw new ArgumentException("This series kind requires typed observations. Use its typed series factory or chart Add method.", nameof(points));
         if (IsRelationshipKind(kind) && _points.Count > 0) throw new ArgumentException("Relationship series use typed nodes, links or items. Use AddSankey, AddChord, AddTree, AddSunburst or AddTreemap.", nameof(points));
         SourcePointCount = _points.Count;
@@ -362,6 +364,7 @@ public sealed partial class ChartSeries {
         SourcePointCount = result.SourcePointCount;
         DecimationMode = result.Mode;
         SourcePointIndices = result.SourceIndices;
+        DetachedSampleSlots = result.DetachedSampleSlots;
     }
 
     private void ValidatePointIndex(int pointIndex) {

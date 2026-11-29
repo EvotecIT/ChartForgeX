@@ -204,6 +204,22 @@ The drawings are compact, because nothing on a static page reads interaction met
 
 **Migration:** the drawings of `RenderWidths` no longer contain `data-cfx-*` attributes, groups that only carry metadata, or IDs nothing refers to, and they use `cfx-` plus 12 hexadecimal digits as their ID scope. A mark is named by its `<title>` instead of an equal `aria-label`. Code that reads per-mark attributes should use `ToSvg()` or an interactive chart, whose output is unchanged. The `data-cfx-widths`, `data-cfx-width`, `data-cfx-from` and `data-cfx-until` attributes of the HTML wrapper stay. A drawing taken out of the page needs the fragment's stylesheet.
 
+### Data for tables and scripts
+
+`chart.ToDataTable(maxRows, includeState)` reads line, step, area, bar and column charts as rows with one cell per series, and state timelines and Gantt lanes as periods. It returns raw values together with the texts the chart's own formatters write, so a host can build a table in its own markup and language:
+
+```csharp
+var table = chart.ToDataTable(100);                                   // newest first on time axes
+foreach (var row in table.Rows)
+    Write(row.Text, row.Cells.Select(cell => cell.Text));             // Kind tells a gap from no sample
+var notUp = timeline.ToDataTable(100, state => !state.IsQuiet);       // periods that need attention
+WriteFooter(table.Rows.Count, table.TotalCount);                      // OmittedCount is the rest
+```
+
+The limit applies before anything is formatted. Positions authored as missing (`ChartPoints.FromXY` with `null`) are listed as gaps, and so are positions inside a line break. Other kinds are listed in `Unsupported` instead of throwing. Equal neighbouring state-timeline segments can form one period. Each Gantt item has its own period.
+
+`RenderWidths(chart, new HtmlWidthSetOptions { IncludeData = true }, scope)` adds the same data to the fragment as one inert JSON block for scripts, and `Hover = true` also lets readers see values at the pointer. See [values on script-free width sets](enhance.md#values-on-script-free-width-sets). The block works in templates and under any content security policy. `HtmlStrictStyles` and `HtmlExternalAssets` leave it in place. `MaxRows` limits what it carries; by default it carries everything. The `ChartDataTableMode` tables are unchanged.
+
 ## Compact SVG for print copies and email
 
 A drawing that no script reads, such as a hidden print copy of an interactive chart or an SVG attached to an email, can leave out everything that only scripts need:

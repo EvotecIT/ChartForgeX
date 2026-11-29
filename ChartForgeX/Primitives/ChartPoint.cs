@@ -66,7 +66,7 @@ public readonly struct ChartPoint {
     /// <summary>Returns an independent point with the same coordinates and segment boundary and a replacement color measurement.</summary>
     /// <param name="value">The finite numeric color measurement, or null to clear it.</param>
     /// <returns>A new point. The current point is unchanged.</returns>
-    public ChartPoint WithColorValue(double? value) => new ChartPoint(X, Y, BreakBefore, value).WithMarkOptions(MarkOptions);
+    public ChartPoint WithColorValue(double? value) => new ChartPoint(X, Y, BreakBefore, value).WithMarkOptions(MarkOptions).WithMissingSlots(MissingSlots);
 
     /// <summary>Gets optional immutable navigation, accessibility and host metadata.</summary>
     public ChartMarkOptions? MarkOptions { get; }
@@ -79,5 +79,23 @@ public readonly struct ChartPoint {
     private ChartPoint(ChartPoint source, ChartMarkOptions? options) {
         this = source;
         MarkOptions = options;
+    }
+
+    /// <inheritdoc/>
+    public override bool Equals(object? obj) => obj is ChartPoint other && X.Equals(other.X) && Y.Equals(other.Y)
+        && BreakBefore == other.BreakBefore && ColorValue.Equals(other.ColorValue) && ReferenceEquals(MarkOptions, other.MarkOptions);
+
+    /// <inheritdoc/>
+    public override int GetHashCode() => unchecked(((((X.GetHashCode() * 397) ^ Y.GetHashCode()) * 397 ^ BreakBefore.GetHashCode())
+        * 397 ^ ColorValue.GetHashCode()) * 397 ^ (MarkOptions?.GetHashCode() ?? 0));
+
+    // Missing observations are not points. Their positions stay with the neighbouring point, so data tables can list them.
+    internal ChartMissingSlots? MissingSlots { get; }
+
+    internal ChartPoint WithMissingSlots(ChartMissingSlots? slots) => new(this, slots);
+
+    private ChartPoint(ChartPoint source, ChartMissingSlots? slots) {
+        this = source;
+        MissingSlots = slots;
     }
 }
