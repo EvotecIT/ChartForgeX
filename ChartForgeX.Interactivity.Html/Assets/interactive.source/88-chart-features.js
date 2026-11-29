@@ -27,7 +27,7 @@
     return chartFeatureLoads.get(name);
   };
   const prefetchChartFeatures = () => {
-    const names = Object.keys(chartFeatureSources()).filter(name => !chartFeature(name));
+    const names = Object.keys(chartFeatureSources()).filter(name => name !== 'pdf' && !chartFeature(name));
     if (!names.length) return;
     const load = () => names.forEach(loadChartFeature);
     if (typeof requestIdleCallback === 'function') requestIdleCallback(load, { timeout: 2000 }); else setTimeout(load, 200);
@@ -48,7 +48,7 @@
     ...drillFeatureKernel, hasFeature, emitHostEvent, downloadBlob, selectedTargets, uiText, listenChart, targetIdentity, seriesLabel,
     tooltipHierarchy, renderedTargetKind, isPassiveTarget, motionDuration, seriesKey, ownChartWork, clearHover, hideTip, hideCrosshair, setHover, showTip,
     toggleSelection, pinTip, refreshKeyboardNavigation, syncResetControl, clearKeyboardFocusPaint,
-    serializeSvg: root => serializeSvg(root)?.data ?? null,
+    loadChartFeature, capturePdfSvg: (root, prepare) => serializeSvg(root, false, prepare),
     hasCategoryBindings: root => root._cfxHasCategoryBindings === true,
     hierarchyConnected: root => !!nativePreparationBinding(root, 'hierarchy'),
     contextMenuItems: root => chartLifetimes.get(root)?.contextMenuItems || [],

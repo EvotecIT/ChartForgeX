@@ -62,21 +62,29 @@
   const exportOffice = async (root, k, format) => {
     const write = officeWriter();
     if (!write) return false;
-    let active = true;
-    const release = k.ownChartWork(root, () => { active = false; });
+    let canceled = false;
+    const release = k.ownChartWork(root, () => { canceled = true; });
+    const active = () => !canceled && root.isConnected;
+    const diagnostics = [], onDiagnostic = diagnostic => { diagnostics.push({ ...diagnostic }); };
     try {
-      if (!active || !root.isConnected) return false;
+      if (!active()) return false;
       const nodes = format === 'xlsx' && officeNodes(root, k);
-      const markup = format === 'pdf' && k.serializeSvg(root);
-      if (!nodes && !markup) return false;
-      const capture = chartCapture(root, k, nodes, markup);
+      const pdf = format === 'pdf' && await k.loadChartFeature('pdf');
+      if (!active()) return false;
+      if (format === 'pdf' && !pdf) throw new Error('The chart PDF export script could not be loaded.');
+      const drawing = pdf && k.capturePdfSvg(root, pdf.prepare);
+      if (!nodes && !drawing) return false;
+      const capture = chartCapture(root, k, nodes, drawing?.data);
       if (format === 'xlsx' && !capture.series.length) return false;
-      const blob = await write(capture, format);
-      if (!active || !root.isConnected) return false;
-      k.downloadBlob(root, blob, format, format); return true;
+      const blob = pdf ? await pdf.writePdf(root, k, write, capture, drawing.svg, diagnostics, onDiagnostic, active)
+        : await write(capture, format, { onDiagnostic });
+      if (!blob || !active()) return false;
+      k.downloadBlob(root, blob, format, format);
+      if (diagnostics.length) k.emitHostEvent(root, 'cfxexportwarning', { format, action: 'download', diagnostics });
+      return true;
     } catch (error) {
-      if (active && root.isConnected)
-        k.emitHostEvent(root, 'cfxexporterror', { format, action: 'download', message: String(error?.message || error) });
+      if (active()) k.emitHostEvent(root, 'cfxexporterror', { format, action: 'download', message: String(error?.message || error), diagnostics,
+        ...(error?.code ? { code: error.code, characters: error.characters } : {}) });
       return false;
     } finally { release(); }
   };

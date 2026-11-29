@@ -17,5 +17,7 @@ internal enum HtmlChartFeatureBundles {
     /// <summary>Configured category drill-down into child charts.</summary>
     Drilldown = 16,
     /// <summary>Collapse and expand nested state timeline and Gantt lane groups.</summary>
-    Schedule = 32
+    Schedule = 32,
+    /// <summary>Font loading and text checks for PDF downloads.</summary>
+    Pdf = 64
 }

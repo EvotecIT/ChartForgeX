@@ -226,12 +226,12 @@ this change, interleaved, two rounds; the ranges cover both rounds.
 
 | Renderer | Nodes | Layout | Long tasks | Long-task total | Frame gap max | Style |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| SVG, before | 1,000 | 71.9–74.0 s | 252 | 64.3–66.2 s | 700–733 ms | 59.1–60.9 s |
-| SVG, after | 1,000 | 10.6–11.2 s | 26–27 | 5.8–6.2 s | 550 ms | 5.3–5.7 s |
-| Canvas, before | 2,500 | 25.5 s | 2 | 0.3 s | 233 ms | 0.0 s |
-| Canvas, after | 2,500 | 20.6–20.7 s | 2 | 0.3 s | 233 ms | 0.0 s |
-| WebGL, before | 5,000 | 50.6–50.7 s | 252 | 15.8–15.9 s | 617–717 ms | 0.0 s |
-| WebGL, after | 5,000 | 45.1–46.0 s | 223–238 | 18.4–18.5 s | 683–967 ms | 0.0 s |
+| SVG, before, SDK not recorded | 1,000 | 71.9–74.0 s | 252 | 64.3–66.2 s | 700–733 ms | 59.1–60.9 s |
+| SVG, after, SDK not recorded | 1,000 | 10.6–11.2 s | 26–27 | 5.8–6.2 s | 550 ms | 5.3–5.7 s |
+| Canvas, before, SDK not recorded | 2,500 | 25.5 s | 2 | 0.3 s | 233 ms | 0.0 s |
+| Canvas, after, SDK not recorded | 2,500 | 20.6–20.7 s | 2 | 0.3 s | 233 ms | 0.0 s |
+| WebGL, before, SDK not recorded | 5,000 | 50.6–50.7 s | 252 | 15.8–15.9 s | 617–717 ms | 0.0 s |
+| WebGL, after, SDK not recorded | 5,000 | 45.1–46.0 s | 223–238 | 18.4–18.5 s | 683–967 ms | 0.0 s |
 
 The median frame gap is 16.7 ms in every row. The SVG cost was style
 recalculation: each batch moves every node, label group and edge, and Chromium

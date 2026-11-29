@@ -47,7 +47,7 @@ internal static class HtmlInteractiveAssets {
     internal static readonly (HtmlChartFeatureBundles Bundle, string Name)[] FeatureBundles = {
         (HtmlChartFeatureBundles.Motion, "motion"), (HtmlChartFeatureBundles.Data, "data"), (HtmlChartFeatureBundles.Isolate, "isolate"),
         (HtmlChartFeatureBundles.Hierarchy, "hierarchy"), (HtmlChartFeatureBundles.Drilldown, "drilldown"),
-        (HtmlChartFeatureBundles.Schedule, "schedule")
+        (HtmlChartFeatureBundles.Schedule, "schedule"), (HtmlChartFeatureBundles.Pdf, "pdf")
     };
 
     internal static string FeatureScript(string name) => ReadResource("ChartForgeX.Interactivity.Html.Assets.interactive.feature." + name + ".js");
@@ -60,6 +60,7 @@ internal static class HtmlInteractiveAssets {
         var bundles = HtmlChartFeatureBundles.None;
         if (motion) bundles |= HtmlChartFeatureBundles.Motion;
         if (contextMenu || (features & ChartForgeX.Interactivity.ChartInteractionFeatures.Export) != 0) bundles |= HtmlChartFeatureBundles.Data;
+        if ((features & ChartForgeX.Interactivity.ChartInteractionFeatures.Export) != 0) bundles |= HtmlChartFeatureBundles.Pdf;
         if ((features & ChartForgeX.Interactivity.ChartInteractionFeatures.LegendToggles) != 0) bundles |= HtmlChartFeatureBundles.Isolate;
         if (hierarchy) bundles |= HtmlChartFeatureBundles.Hierarchy;
         if (drilldown) bundles |= HtmlChartFeatureBundles.Drilldown;

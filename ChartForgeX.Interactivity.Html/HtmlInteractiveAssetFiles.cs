@@ -52,6 +52,13 @@ public static class HtmlInteractiveAssetFiles {
         runtime == HtmlChartRuntime.Full ? ChartScript
             : new HtmlAssetFile("cfx-interactive", "js", HtmlInteractiveAssets.ScriptFor(runtime, features, adaptive, drilldown));
 
+    internal static bool IsChartRuntime(HtmlAssetFile file) => ReferenceEquals(ChartScript, file) || StandaloneChartScripts.Value.Contains(file);
+
+    internal static bool IsChartRuntimeSource(string source) {
+        bool Matches(HtmlAssetFile file) => source == file.FileName || source.EndsWith("/" + file.FileName, StringComparison.Ordinal);
+        return Matches(ChartScript) || StandaloneChartScripts.Value.Any(Matches);
+    }
+
     internal static HtmlAssetFile? MatchChartScript(string content) {
         if (ChartScript.Content == content) return ChartScript;
         return ChartFeatureScripts.Concat(StandaloneChartScripts.Value).FirstOrDefault(file => file.Content == content);
@@ -183,7 +190,7 @@ public static class HtmlInteractiveAssetFiles {
     }
 
     // The runtime fetches a named bundle lazily; integrity follows the page's asset policy.
-    private static string? FeatureSourcesJson(HtmlAssetReferences assets, HtmlChartFeatureBundles features) {
+    internal static string? FeatureSourcesJson(HtmlAssetReferences assets, HtmlChartFeatureBundles features) {
         if (features == HtmlChartFeatureBundles.None) return null;
         var json = new System.Text.StringBuilder("{");
         for (var index = 0; index < HtmlInteractiveAssets.FeatureBundles.Length; index++) {

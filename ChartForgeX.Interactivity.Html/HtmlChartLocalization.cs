@@ -34,6 +34,7 @@ public sealed partial class HtmlChartLocalization {
         [HtmlChartText.DownloadPng] = "Download PNG",
         [HtmlChartText.DownloadXlsx] = "Download Excel (.xlsx)",
         [HtmlChartText.DownloadPdf] = "Download PDF",
+        [HtmlChartText.PdfFontRequired] = "PDF export needs a font for {characters}. Add the PDF font to this page.",
         [HtmlChartText.ResetView] = "Reset view",
         [HtmlChartText.ResetZoom] = "Reset zoom",
         [HtmlChartText.ZoomUnavailable] = "Zoom is not available for this chart type",

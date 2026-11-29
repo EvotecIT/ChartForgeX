@@ -21,6 +21,11 @@
 }
 .cfx-chart-context-menu button:disabled { opacity: .5; cursor: default; }
 .cfx-chart-context-menu hr { height: 0; margin: 4px 6px; border: 0; border-block-start: 1px solid var(--cfx-tooltip-line); }
+.cfx-export-notice {
+  margin-block-start: 8px; padding: 6px 10px; border: 1px solid var(--cfx-tooltip-line, currentColor);
+  border-radius: var(--cfx-control-radius, 6px); background: var(--cfx-tooltip-surface, Canvas); color: var(--cfx-tooltip-text, CanvasText);
+  font: inherit; font-size: .875em;
+}
 
 .cfx-interactive-chart[data-cfx-look="graphite"] {
   background: var(--cfx-host-background, transparent); color: var(--cfx-tooltip-text);
