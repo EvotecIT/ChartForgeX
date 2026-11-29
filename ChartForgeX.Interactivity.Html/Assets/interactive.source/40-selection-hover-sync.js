@@ -57,15 +57,18 @@
   // in the same task. Crossing between a point and empty plot switches between series and shared hover and clears and
   // sets the hover state, so the rules that reach observations key on flags written once per task, from the settled
   // state: a dense scatter no longer restyles every point on each crossing.
+  // The graphite look fades no observation on series hover and needs no unit to restore. Its root keeps neither flag,
+  // so leaving the plot and coming back leaves every observation's style alone.
   const hoverFlags = root => {
     const data = root.dataset, prepared = root.hasAttribute('data-cfx-prepared-chart');
     const hovering = data.cfxHovering === 'true', discrete = !root.hasAttribute('data-cfx-hover-continuous'), mode = data.cfxHoverMode;
+    const fades = hovering && discrete && data.cfxLook !== 'graphite';
     return {
       'data-cfx-hover-point-dim': discrete && mode === 'series' && data.cfxHoverUnit === 'point',
       'data-cfx-hover-series-dim': discrete && mode === 'series' && !prepared,
       'data-cfx-hover-root-branch': mode === 'root-branch',
-      'data-cfx-hover-fade': hovering && discrete && mode !== 'root-branch',
-      'data-cfx-hover-series-unit': prepared && hovering && discrete && data.cfxHoverUnit !== 'point',
+      'data-cfx-hover-fade': fades && mode !== 'root-branch',
+      'data-cfx-hover-series-unit': prepared && fades && data.cfxHoverUnit !== 'point',
       'data-cfx-hover-point-unit': prepared && hovering && discrete && data.cfxHoverUnit === 'point'
     };
   };
@@ -215,14 +218,16 @@
     const itemUnit = hoverMode === 'series' && (legendItemUnit(root, localTarget)
       || pointUnits && referencedTargetNode(root, { ...localTarget, targetKind: 'point' }));
     let matched = false;
+    // The graphite look paints related series and legend items, but not the other observations of a hovered series.
+    const graphite = root.dataset.cfxLook === 'graphite', point = String(localTarget.point);
     const paint = (node) => {
-      const hovered = matchesTargetIdentity(node, localTarget);
+      const hovered = matchesTargetIdentity(node, localTarget), own = node.dataset.cfxPoint;
       const related = !hovered && targetRelated(node, localTarget);
       if (hovered || related) matched = true;
-      setNodeHovered(node, hovered, related);
+      setNodeHovered(node, hovered, related && !(graphite && own && own !== point && node.dataset.cfxRole !== 'legend-item'));
       node.classList.toggle('cfx-hover-series', hoverMode === 'series' && (pointUnits || itemUnit || node.dataset.cfxPoint === undefined)
         && inHoverUnit(node, localTarget, pointUnits, itemUnit));
-      if (root.dataset.cfxLook === 'graphite') node.classList.toggle('cfx-hover-column', localTarget.point !== undefined && node.dataset.cfxPoint === String(localTarget.point));
+      if (graphite) node.classList.toggle('cfx-hover-column', own === point);
     };
     const snapshot = groups && !hierarchyView && !pointUnits && !itemUnit && keyed(localTarget) && localTarget.seriesKey
       && { groups, mode: hoverMode, look: root.dataset.cfxLook, target: localTarget };
