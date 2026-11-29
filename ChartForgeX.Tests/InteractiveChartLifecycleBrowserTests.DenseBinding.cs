@@ -29,6 +29,10 @@ public sealed partial class InteractiveChartLifecycleBrowserTests {
         var page = session.Page;
         await BindDenseLineAsync(page);
 
+        // The load reveal removes its curtain from the frame when it ends, and that change drops the measured places.
+        // Settle it first, so both hovers read one measured drawing however slowly the host runs.
+        await page.WaitForFunctionAsync("() => !document.querySelector('[data-cfx-motion-curtain]') && document.getAnimations().every(motion => motion.playState !== 'running')");
+        await page.EvaluateAsync("() => document.fonts.ready.then(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))))");
         await page.EvaluateAsync("() => document.querySelector('[data-cfx-point=\"5000\"]').scrollIntoView({ block: 'center' })");
         await HoverPointAsync(page, 5000);
         // Hover used to measure every point and repaint every target on each move; moving to the neighbouring point

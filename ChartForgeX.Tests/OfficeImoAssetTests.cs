@@ -1,0 +1,101 @@
+using System.Security.Cryptography;
+using System.Text.RegularExpressions;
+using ChartForgeX.Core;
+using ChartForgeX.Interactivity;
+using ChartForgeX.Interactivity.Html;
+using Microsoft.Playwright;
+using Xunit;
+
+namespace ChartForgeX.Tests;
+
+/// <summary>The vendored OfficeIMO adapter is the recorded build, stays opt-in and runs under the files-only policy.</summary>
+public sealed class OfficeImoAssetTests {
+    private static readonly string Folder = Path.Combine(TestRepository.Root, "ChartForgeX.Interactivity.Html", "ThirdParty", "OfficeIMO");
+
+    [Fact]
+    public void EmbeddedFilesAreTheVendoredBundlesRecordedInTheReadme() {
+        var readme = File.ReadAllText(Path.Combine(Folder, "README.md"));
+        Assert.Matches(@"\| Commit \| `[0-9a-f]{40}` \|", readme);
+        Assert.Matches(@"\| Package version \| `\d+\.\d+\.\d+` \|", readme);
+        var recorded = Regex.Matches(readme, @"^\| `(?<file>[^`]+\.js)` \| `(?<hash>[0-9a-f]{64})` \|$", RegexOptions.Multiline)
+            .ToDictionary(match => match.Groups["file"].Value, match => match.Groups["hash"].Value);
+        Assert.Equal(new[] { "officeimo-chartforgex-adapter.min.js", "officeimo.min.js" },
+            Directory.GetFiles(Folder, "*.js").Select(Path.GetFileName).OrderBy(name => name, StringComparer.Ordinal));
+        Assert.Equal(recorded.Keys.OrderBy(name => name, StringComparer.Ordinal),
+            Directory.GetFiles(Folder, "*.js").Select(Path.GetFileName).OrderBy(name => name, StringComparer.Ordinal));
+        foreach (var (file, hash) in recorded)
+            Assert.True(hash == Sha256(File.ReadAllBytes(Path.Combine(Folder, file))), file + " differs from the build recorded in README.md.");
+
+        var embedded = new Dictionary<string, HtmlAssetFile> {
+            ["officeimo.min.js"] = HtmlOfficeImoAssets.Core,
+            ["officeimo-chartforgex-adapter.min.js"] = HtmlOfficeImoAssets.ChartForgeXAdapter
+        };
+        foreach (var (file, asset) in embedded) {
+            var bytes = asset.GetBytes();
+            Assert.Equal(recorded[file], Sha256(bytes));
+            Assert.Equal("text/javascript", asset.ContentType);
+            Assert.Equal(Path.GetFileNameWithoutExtension(Path.GetFileNameWithoutExtension(file)) + "." + recorded[file].Substring(0, 12) + ".js", asset.FileName);
+            Assert.Equal("sha384-" + Convert.ToBase64String(SHA384.HashData(bytes)), asset.Integrity);
+            Assert.DoesNotMatch(@"\beval\s*\(|\bnew\s+Function\s*\(|</script", asset.Content);
+        }
+        Assert.Equal(new[] { HtmlOfficeImoAssets.Core, HtmlOfficeImoAssets.ChartForgeXAdapter }, HtmlOfficeImoAssets.Files());
+        Assert.Contains("exportChartForgeX", HtmlOfficeImoAssets.ChartForgeXAdapter.Content, StringComparison.Ordinal);
+        Assert.Equal(File.ReadAllText(Path.Combine(Folder, "LICENSE")), HtmlOfficeImoAssets.License);
+        Assert.Contains("Permission is hereby granted, free of charge", HtmlOfficeImoAssets.License, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ChartPagesDoNotLoadTheAdapterByDefault() {
+        var html = SampleChart().ToInteractiveHtmlPage(Options);
+        // The runtime only looks for OfficeIMO.exportChartForgeX; the writers stay out of the page.
+        Assert.DoesNotContain("@evotecit/officeimo/modules", html, StringComparison.Ordinal);
+        Assert.DoesNotContain(HtmlOfficeImoAssets.Core.FileName, html, StringComparison.Ordinal);
+        Assert.DoesNotContain(HtmlOfficeImoAssets.Core, HtmlInteractiveAssetFiles.Charts());
+    }
+
+    [BrowserFact]
+    public async Task VendoredAdapterWritesExcelAndPdfUnderTheFilesOnlyPolicy() {
+        if (!InteractiveChartBrowser.Enabled) return;
+        // The host's own references, as docs/interactivity.md shows them.
+        var scripts = string.Concat(HtmlOfficeImoAssets.Files().Select(file =>
+            $"<script src=\"{ExternalCspBrowserHarness.AssetPath}{file.FileName}\" integrity=\"{file.Integrity}\" crossorigin=\"anonymous\"></script>"));
+        var html = SampleChart().ToInteractiveHtmlPage(Options);
+        Assert.Contains("</body>", html, StringComparison.Ordinal);
+        var page = ExternalCspBrowserHarness.Split(html.Replace("</body>", scripts + "</body>", StringComparison.Ordinal));
+        ExternalCspBrowserHarness.AssertSourceLoadsFilesOnly(page);
+        await using var session = await ExternalCspBrowserHarness.OpenAsync(page, HtmlOfficeImoAssets.Files());
+        var browser = session.Page;
+        Assert.True(await browser.EvaluateAsync<bool>("() => typeof window.OfficeIMO?.exportChartForgeX === 'function'"));
+
+        Assert.StartsWith("PK", await DownloadAsync(browser, "xlsx", ".xlsx"), StringComparison.Ordinal);
+        Assert.StartsWith("%PDF-", await DownloadAsync(browser, "pdf", ".pdf"), StringComparison.Ordinal);
+        await ExternalCspBrowserHarness.AssertCleanAsync(browser);
+    }
+
+    private static async Task<string> DownloadAsync(IPage page, string action, string extension) {
+        await page.Locator(".cfx-stage").ClickAsync(new LocatorClickOptions { Button = MouseButton.Right, Position = new Position { X = 20, Y = 20 } });
+        var menu = page.Locator(".cfx-chart-context-menu");
+        await menu.WaitForAsync();
+        var download = await page.RunAndWaitForDownloadAsync(() => menu.Locator($"[data-cfx-context-action={action}]").ClickAsync());
+        Assert.EndsWith(extension, download.SuggestedFilename, StringComparison.Ordinal);
+        await using var stream = await download.CreateReadStreamAsync();
+        var header = new byte[5];
+        var read = await stream.ReadAsync(header);
+        return System.Text.Encoding.ASCII.GetString(header, 0, read);
+    }
+
+    private static Chart SampleChart() {
+        var start = new DateTime(2026, 3, 1, 0, 0, 0, DateTimeKind.Utc).ToOADate();
+        var chart = Chart.Create().Size(640, 360).Title("Readings by day")
+            .AddLine("Readings", new[] { new ChartPoint(start, 4), new ChartPoint(start + 1, 5.5), new ChartPoint(start + 2, 7) });
+        chart.Options.XAxis.Scale = ChartScaleKind.Time;
+        return chart;
+    }
+
+    private static void Options(HtmlChartInteractionOptions options) {
+        options.IncludeContextMenu = true; options.ResponsiveLayout = HtmlChartResponsiveLayout.Fit;
+        options.Interaction.Features |= ChartInteractionFeatures.Export;
+    }
+
+    private static string Sha256(byte[] bytes) => Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
+}

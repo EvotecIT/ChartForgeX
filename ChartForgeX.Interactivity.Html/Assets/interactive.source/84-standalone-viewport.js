@@ -87,8 +87,9 @@
     });
     for (const name of standaloneAxisNames) {
       const role = name.replace('secondary', 'secondary-').toLowerCase();
-      const nodes = Array.from(svg.querySelectorAll('[data-cfx-role="axis-' + role + '-label"],[data-cfx-role="grid-' + role + '"],[data-cfx-role="grid-' + role + '-minor"]'));
-      view.axes.push({ name, nodes, display: new Map(nodes.map(node => [node, standaloneStyle(node, 'display')])), layer: null });
+      const captionRole = 'axis-' + role + '-label';
+      const nodes = Array.from(svg.querySelectorAll('[data-cfx-role="' + captionRole + '"],[data-cfx-role="grid-' + role + '"],[data-cfx-role="grid-' + role + '-minor"]'));
+      view.axes.push({ name, captionRole, nodes, display: new Map(nodes.map(node => [node, standaloneStyle(node, 'display')])), layer: null });
     }
     view.stacks = captureStandaloneStacks(view);
     root._cfxStandaloneViewport = view;
@@ -190,6 +191,8 @@
       axis.layer?.remove();
       axis.grid?.remove();
       const layer = document.createElementNS(ns, 'g'); axis.layer = layer;
+      // Native contours can supply a caption role without a text template.
+      layer.dataset.cfxCaptionRole = axis.captionRole;
       layer.dataset.cfxBrowserAxis = axis.name; layer.setAttribute('pointer-events', 'none'); view.svg.appendChild(layer);
       const grid = document.createElementNS(ns, 'g'); axis.grid = grid;
       grid.dataset.cfxBrowserGrid = axis.name; grid.setAttribute('pointer-events', 'none');

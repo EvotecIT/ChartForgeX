@@ -34,10 +34,10 @@ public sealed class InteractiveBundleTests {
     // Dense drawings share delegated binding and lazy marker cleanup across the tooltip and report runtimes.
     [InlineData(HtmlChartRuntime.Standalone, ChartInteractionFeatures.Tooltips, 108 * 1024, 35 * 1024)]
     // The report runtimes also include the saved navigator and viewport guides, drill-down hooks,
-    // and detached export styles.
-    [InlineData(HtmlChartRuntime.Standalone, ChartInteractionFeatures.ReportReview, 313 * 1024, 97 * 1024)]
+    // and detached export styles. Preserving axis caption roles in detached exports adds 364 raw bytes.
+    [InlineData(HtmlChartRuntime.Standalone, ChartInteractionFeatures.ReportReview, 314 * 1024, 97 * 1024)]
     // Lane-group setup, focus and expanded downloads also add about 0.6 KiB to the full runtime.
-    [InlineData(HtmlChartRuntime.Full, ChartInteractionFeatures.ReportReview, 382 * 1024, 117 * 1024)]
+    [InlineData(HtmlChartRuntime.Full, ChartInteractionFeatures.ReportReview, 383 * 1024, 117 * 1024)]
     public void EmittedRuntimeFitsRawAndGzipBudgets(HtmlChartRuntime runtime, ChartInteractionFeatures features, int rawBudget, int gzipBudget) {
         var asset = HtmlInteractiveAssetFiles.ChartScriptFor(runtime, features);
         var bytes = Encoding.UTF8.GetBytes(asset.Content);

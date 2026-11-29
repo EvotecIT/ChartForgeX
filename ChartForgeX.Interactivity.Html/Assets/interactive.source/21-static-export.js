@@ -50,6 +50,14 @@
       // Collapsed lane groups export expanded, so a saved drawing lists every lane.
       schedule?.expand(copy);
       copy.querySelectorAll('[data-cfx-browser-hit-area],[data-cfx-highlight-outline],[data-cfx-keyboard-focus-outline],[data-cfx-annotation-editor],[data-cfx-replaced-axis],[data-cfx-window-label-hidden],[data-cfx-window-point-hidden]').forEach(node => node.remove());
+      // Browser-drawn axis captions stand in for the removed native ones, so each keeps the native caption role.
+      copy.querySelectorAll('[data-cfx-browser-axis][data-cfx-caption-role]').forEach(layer => {
+        for (const text of [...layer.children]) {
+          const group = document.createElementNS(copy.namespaceURI, 'g');
+          group.setAttribute('data-cfx-role', layer.dataset.cfxCaptionRole); text.replaceWith(group); group.appendChild(text);
+        }
+        layer.removeAttribute('data-cfx-caption-role');
+      });
       return { svg: copy, data: new XMLSerializer().serializeToString(copy) };
     });
   };
