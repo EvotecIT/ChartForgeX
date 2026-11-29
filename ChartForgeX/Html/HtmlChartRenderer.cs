@@ -57,7 +57,8 @@ public sealed partial class HtmlChartRenderer {
         if (dataTable < ChartDataTableMode.None || dataTable > ChartDataTableMode.VisuallyHidden) throw new ArgumentOutOfRangeException(nameof(dataTable));
         var prepared = chart.PrepareFor(svgOptions);
         var auto = svgOptions.HasColorVariables ? null : AutoThemeStyle.ForHtml(chart.Options.Theme, chart.Options.ThemeMode, null);
-        var svg = prepared.ToSvg(auto == null ? svgOptions : svgOptions.WithColorScope(auto.Variables));
+        var policy = (auto == null ? svgOptions : svgOptions.WithColorScope(auto.Variables)).ForHtmlFragment();
+        var svg = prepared.ToSvg(policy);
         var style = (constrainMaxWidth ? "width:100%;max-width:" + chart.Options.Size.Width.ToString(CultureInfo.InvariantCulture) + "px;" : string.Empty) + "box-sizing:border-box;overflow:visible";
         return new HtmlMarkupWriter()
             .StartElement("div")

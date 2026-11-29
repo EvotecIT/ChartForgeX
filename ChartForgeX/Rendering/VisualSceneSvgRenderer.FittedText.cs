@@ -33,8 +33,13 @@ internal static partial class VisualSceneSvgRenderer {
 
     // A legend name ends before the value beside it or the next entry of its row; the last one ends with the legend.
     private static double? LegendLabelRight(VisualScene scene, int index) {
-        if (index + 1 < scene.Nodes.Count && scene.Nodes[index + 1] is VisualSceneText { Role: "legend-percentage" or "legend-value" } value && value.Text.Lines.Count > 0)
-            return value.LineLeft(value.Text.Lines[0]);
+        double? numberLeft = null;
+        for (var i = index + 1; i < scene.Nodes.Count && scene.Nodes[i] is VisualSceneText { Role: "legend-percentage" or "legend-value" } value; i++)
+            foreach (var line in value.Text.Lines) {
+                var left = value.LineLeft(line);
+                numberLeft = Math.Min(numberLeft ?? left, left);
+            }
+        if (numberLeft.HasValue) return numberLeft;
         var closed = 0; VisualSceneGroup? entry = null;
         for (var i = index - 1; i >= 0; i--) {
             if (scene.Nodes[i] is VisualSceneEndGroup) closed++;

@@ -195,7 +195,8 @@ internal static partial class VisualSceneSvgRenderer {
         pngText?.Write(writer);
         cancellation.ThrowIfCancellationRequested();
         writer.EndElement();
-        return compact ? CompactSvgDrawing.CreateStandalone(writer.Build(), VisualSvgOptions.ShortNamespace(prefix)) : writer.Build();
+        var svg = writer.Build();
+        return compact ? CompactSvgDrawing.CreateStandalone(svg, VisualSvgOptions.CompactNamespace(svg, options!.CompactFragment)) : svg;
     }
 
     private static Dictionary<int, int> WriteClips(SvgMarkupWriter writer, VisualScene scene, string prefix, VisualSvgOptions? options,

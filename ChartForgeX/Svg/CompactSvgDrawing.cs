@@ -18,10 +18,11 @@ internal sealed class CompactSvgDrawing {
     };
     private readonly string _prefix;
     private readonly bool _explorable;
+    private readonly bool _standalone;
     private readonly HashSet<string> _names = new(StringComparer.Ordinal);
 
-    private CompactSvgDrawing(CompactSvgNode root, string prefix) {
-        Root = root; _prefix = prefix;
+    private CompactSvgDrawing(CompactSvgNode root, string prefix, bool standalone = false) {
+        Root = root; _prefix = prefix; _standalone = standalone;
         _explorable = root["role"] == "graphics-document";
     }
 
@@ -37,7 +38,7 @@ internal sealed class CompactSvgDrawing {
 
     /// <summary>The drawing as one standalone SVG, with its fonts in place and its paints as attributes.</summary>
     internal static string CreateStandalone(string svg, string prefix) {
-        var drawing = new CompactSvgDrawing(CompactSvgNode.Read(SvgMarkupParser.Parse(svg).Root), prefix);
+        var drawing = new CompactSvgDrawing(CompactSvgNode.Read(SvgMarkupParser.Parse(svg).Root), prefix, standalone: true);
         drawing.Compact();
         CompactSvgLines.Merge(drawing.Root);
         CompactSvgInheritance.Apply(drawing.Root);
@@ -102,10 +103,13 @@ internal sealed class CompactSvgDrawing {
     // A pattern tile fills exactly the outline that clips it; clipping once more would thin its edges.
     private void DropRedundantPatternClips() {
         var outlines = Root.DescendantsAndSelf().Where(node => node.Is("clipPath") && node["id"] != null)
-            .ToDictionary(node => node["id"]!, node => node.OnlyContent is { } path && path.Is("path") ? path["d"] : null, StringComparer.Ordinal);
+            .ToDictionary(node => node["id"]!, node => node.OnlyContent, StringComparer.Ordinal);
         foreach (var group in Root.DescendantsAndSelf()) {
-            if (!group.Is("g") || UrlReference(group["clip-path"]) is not { } clip || !outlines.TryGetValue(clip, out var outline) || outline == null
-                || group.OnlyContent is not { } path || !path.Is("path") || path["d"] != outline || UrlReference(path["fill"]) == null || path["stroke"] != "none") continue;
+            if (!group.Is("g") || UrlReference(group["clip-path"]) is not { } clip || !outlines.TryGetValue(clip, out var outline)
+                || outline == null || !outline.Is("path") || outline["d"] == null
+                || group.OnlyContent is not { } path || !path.Is("path") || path["d"] != outline["d"] || UrlReference(path["fill"]) == null || path["stroke"] != "none") continue;
+            // Matching path data can enclose different areas when rings have the same winding.
+            if (_standalone && (path["fill-rule"] ?? "nonzero") != (outline["clip-rule"] ?? "nonzero")) continue;
             group["clip-path"] = null;
         }
     }

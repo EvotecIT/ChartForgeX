@@ -34,13 +34,16 @@ internal static class CompactSvgInheritance {
     }
 
     private static void Hoist(CompactSvgNode node, string property) {
-        if (!IsContainer(node)) return;
+        if (!IsContainer(node) || node["class"] != null) return;
         foreach (var child in node.Elements()) Hoist(child, property);
         if (!node.Is("g") || node[property] != null || property == "style" && node["style"] != null) return;
         var carriers = new List<(CompactSvgNode Node, bool Own)>(); var unstroked = false;
         if (!Collect(node, property, own: true, carriers, ref unstroked)) return;
         foreach (var candidate in carriers.Where(carrier => carrier.Own).GroupBy(carrier => carrier.Node[property]!, StringComparer.Ordinal).OrderByDescending(group => group.Count())) {
             if (candidate.Count() < 2) return;
+            // Custom properties resolve on the element that declares the paint. An inline host can
+            // supply a value on a descendant, for example on a focused link without an authored class.
+            if (candidate.Key.IndexOf("var(", StringComparison.Ordinal) >= 0) continue;
             if (unstroked && candidate.Key != "none" || property == "style" && !carriers.All(carrier => Declares(carrier.Node["style"]!, candidate.Key))) continue;
             foreach (var carrier in candidate) carrier.Node[property] = null;
             node[property] = candidate.Key;
@@ -51,6 +54,8 @@ internal static class CompactSvgInheritance {
     // False when something below takes the property from outside, so a value on the group would change it.
     private static bool Collect(CompactSvgNode node, string property, bool own, List<(CompactSvgNode, bool)> carriers, ref bool unstroked) {
         foreach (var child in node.Elements()) {
+            // Authored classes can set local custom properties or override presentation attributes.
+            if (child["class"] != null) return false;
             if (child[property] is { } value && (property != "style" || value.StartsWith(TextStyle, StringComparison.Ordinal))) {
                 if (value.IndexOf("inherit", StringComparison.Ordinal) >= 0) return false;
                 carriers.Add((child, own));

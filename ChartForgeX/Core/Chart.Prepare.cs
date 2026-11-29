@@ -28,13 +28,13 @@ public sealed partial class Chart : IVisualRenderable {
     /// <exception cref="InvalidOperationException">An explicit window is requested without observations or a usable plot rectangle.</exception>
     public PreparedVisual Prepare(VisualRenderContext context, ChartCartesianViewport? viewport) => PrepareCore(context, viewport);
 
-    private PreparedVisual PrepareCore(VisualRenderContext context, ChartCartesianViewport? viewport, ChartCartesianFullDomain? fullDomain = null, ChartHierarchyView? hierarchyView = null, bool requireHierarchy = false, ChartPolarViewport? polarViewport = null, bool requirePolar = false) {
+    private PreparedVisual PrepareCore(VisualRenderContext context, ChartCartesianViewport? viewport, ChartCartesianFullDomain? fullDomain = null, ChartHierarchyView? hierarchyView = null, bool requireHierarchy = false, ChartPolarViewport? polarViewport = null, bool requirePolar = false, bool captionNamesTimeZone = false) {
         if (context == null) throw new ArgumentNullException(nameof(context));
-        var view = PresentationView(context);
+        var view = PresentationView(context, captionNamesTimeZone);
         if (viewport == null && context.Layout.FitHeightToContent) {
             // Row families trim unused height before any preparation captures the presentation options.
             var fitted = ChartContentFit.Resolve(view, context);
-            if (!ReferenceEquals(fitted, context)) { context = fitted; view.Options = Options.PresentationView(context); }
+            if (!ReferenceEquals(fitted, context)) { context = fitted; view.Options = Options.PresentationView(context, captionNamesTimeZone); }
         }
         view.HierarchyPreparation = ChartHierarchyPreparation.Resolve(view, hierarchyView ?? view.NativeHierarchyVisibility?.HierarchyView, requireHierarchy, view.NativeHierarchyVisibility);
         foreach (var series in view.Series) series.ResolveFormatting(view);
@@ -57,7 +57,7 @@ public sealed partial class Chart : IVisualRenderable {
             var layout = new VisualLayoutOptions(new VisualSize(context.Layout.Size.Width, height), context.Layout.PaddingEdges);
             context = new VisualRenderContext(layout, context.Theme, context.ThemeMode, context.Frame, context.Font)
                 .WithNativeTextCapture(context.NativeTextCapture).WithNativeValueSource(context.CaptureNativeValueSource);
-            view.Options = Options.PresentationView(context);
+            view.Options = Options.PresentationView(context, captionNamesTimeZone);
         }
         throw new InvalidOperationException("Heatmap natural height preparation did not converge.");
     }

@@ -44,10 +44,30 @@ public sealed class CompactSvgExportTests {
         var html = Compact(chart, "first") + Compact(chart, "second") + new HtmlChartRenderer().RenderWidths(chart, "first");
         var ids = Regex.Matches(html, " id=\"([^\"]+)\"").Select(match => match.Groups[1].Value).ToArray();
         Assert.Equal(ids.Length, ids.Distinct().Count());
-        Assert.All(ids, id => Assert.Matches("^cfx-[0-9a-f]{12}-(title|description|[0-9]+)$", id));
+        Assert.All(ids, id => Assert.Matches("^_?cfx-[0-9a-f]{12}-(title|description|[0-9]+)$", id));
         var references = Regex.Matches(html, "url\\(#([^)]+)\\)|<use[^>]* href=\"#([^\"]+)\"").Select(match => match.Groups[1].Value + match.Groups[2].Value)
             .Concat(Regex.Matches(html, "aria-(?:labelledby|describedby)=\"([^\"]+)\"").SelectMany(match => match.Groups[1].Value.Split(' '))).ToHashSet();
         Assert.Equal(ids.Order(StringComparer.Ordinal), references.Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void DifferentDrawingsAndAnEquivalentFragmentCanShareAScope() {
+        var chart = CompactWidthSetTests.Heatmap(3, 6);
+        var other = CompactWidthSetTests.Timeline(2, 8);
+        const string scope = "shared";
+        var options = new VisualSvgOptions(scope).WithCompactMarkup();
+        var drawing = chart.ToSvg(options, scope);
+        var fragment = new HtmlChartRenderer().RenderFragment(chart, options);
+        var svg = Regex.Matches(drawing + other.ToSvg(options, scope) + fragment, "<svg.*?</svg>", RegexOptions.Singleline)
+            .Select(match => XElement.Parse(match.Value)).ToArray();
+        Assert.Equal(3, svg.Length);
+        var ids = svg.SelectMany(root => root.DescendantsAndSelf().Attributes("id").Select(attribute => attribute.Value)).ToArray();
+        Assert.Equal(ids.Length, ids.Distinct(StringComparer.Ordinal).Count());
+        foreach (var root in svg) {
+            var title = Assert.Single(root.Elements(Svg + "title"));
+            Assert.Equal((string?)title.Attribute("id"), (string?)root.Attribute("aria-labelledby"));
+        }
+        Assert.Equal(drawing, chart.ToSvg(options, scope));
     }
 
     [Theory]
@@ -81,8 +101,8 @@ public sealed class CompactSvgExportTests {
         chart.Options.ThemeMode = ThemeMode.Auto;
         var mapped = chart.ToSvg(new VisualSvgOptions(colorVariables: SvgColorVariables.SharedRoles()).WithCompactMarkup(), "paint");
         Assert.Contains("var(--hfx-color-text", mapped, StringComparison.Ordinal);
-        Assert.Equal(Resolved(XElement.Parse(chart.ToSvg(new VisualSvgOptions(colorVariables: SvgColorVariables.SharedRoles()), "paint"))).Count,
-            Resolved(XElement.Parse(mapped)).Count);
+        Assert.Equal(Resolved(XElement.Parse(chart.ToSvg(new VisualSvgOptions(colorVariables: SvgColorVariables.SharedRoles()), "paint"))),
+            Resolved(XElement.Parse(mapped)));
         // Under a strict policy the inline text style moves to classes, as it does for an ordinary drawing.
         Assert.DoesNotContain(" style=\"", HtmlStrictStyles.Extract(literal).Markup, StringComparison.Ordinal);
     }
@@ -101,6 +121,35 @@ public sealed class CompactSvgExportTests {
         var linked = Assert.Single(compact.Descendants(Svg + "a")).Element(Svg + "text")!;
         Assert.Equal("A, sans-serif", (string?)linked.Attribute("font-family"));
         Assert.Null(group.Elements(Svg + "text").First().Attribute("font-family"));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void LinksKeepTheirLocalPaintAndEscapedNavigationText(bool authoredClasses) {
+        const string caption = "A <B> & \"quotes\" 'apostrophe' 🙂";
+        const string href = "/view?q=a&value=b";
+        const string variable = "--mark-accent";
+        var paint = ChartColor.FromHex("#2468AC").WithCssVariable(variable);
+        var chart = Chart.Create().Title(caption).Size(600, 260).XLabels("a", "b", "c");
+        chart.AddBar("Values", Enumerable.Range(1, 3).Select(index => new ChartPoint(index, index + 1)
+            .WithMarkOptions(new ChartMarkOptions(href: href, tooltip: caption, accessibleLabel: caption,
+                cssClass: authoredClasses ? "mark-" + index : null, dataAttributes: new Dictionary<string, string> { ["data-host"] = caption }))), paint);
+        var full = XElement.Parse(chart.ToSvg("paint"));
+        var compact = XElement.Parse(Compact(chart, "paint"));
+
+        Assert.Equal(caption, (string?)compact.Attribute("aria-label"));
+        Assert.Equal(3, compact.Descendants(Svg + "a").Count());
+        Assert.All(compact.Descendants(Svg + "a"), link => {
+            Assert.Equal(href, (string?)link.Attribute("href"));
+            Assert.Equal("0", (string?)link.Attribute("tabindex"));
+            Assert.Equal(caption, Assert.Single(link.Elements(Svg + "title")).Value);
+            Assert.Equal(caption, (string?)link.Attribute("aria-label") ?? link.Element(Svg + "title")!.Value);
+            Assert.Contains(link.Descendants().Attributes("fill"), attribute => attribute.Value.Contains("var(" + variable, StringComparison.Ordinal));
+        });
+        Assert.Equal(CompactWidthSetTests.Links(full), CompactWidthSetTests.Links(compact));
+        Assert.DoesNotContain(compact.Descendants().Attributes(), attribute => attribute.Name.LocalName == "data-host");
+        Assert.DoesNotContain(compact.DescendantsAndSelf(), node => node.Name.LocalName is "B" or "script");
     }
 
     [Theory]
@@ -126,6 +175,25 @@ public sealed class CompactSvgExportTests {
     }
 
     [Fact]
+    public void TiledRegionHatchesKeepTheClipThatCutsOutHoles() {
+        var map = new ChartMapDefinition("holes", "Holes", 12, 10, new[] {
+            new ChartMapRegion("A", "Alpha", "M0,0 10,0 10,10 0,10Z M2,2 8,2 8,8 2,8Z"),
+            new ChartMapRegion("B", "Beta", "M11,0 12,0 12,1 11,1Z")
+        });
+        var chart = Chart.Create().Size(320, 240).AddRegionMap("Holes", map, new[] {
+            new ChartRegionMapItem("A", 100), new ChartRegionMapItem("B", 0)
+        });
+        chart.Series[0].PointFillPattern(0, ChartFillPattern.DiagonalForward);
+        var drawing = XElement.Parse(chart.ToSvg(new VisualSvgOptions().WithPatternTiles().WithCompactMarkup(), "holes"));
+        var patternIds = drawing.Descendants(Svg + "pattern").Attributes("id").Select(id => "url(#" + id.Value + ")").ToHashSet();
+        var hatch = Assert.Single(drawing.Descendants(Svg + "path"), path => patternIds.Contains((string?)path.Attribute("fill") ?? ""));
+        var clip = Assert.Single(hatch.AncestorsAndSelf().Attributes("clip-path"), attribute =>
+            drawing.Descendants(Svg + "clipPath").Any(definition => attribute.Value == "url(#" + (string?)definition.Attribute("id") + ")"
+                && definition.Element(Svg + "path")?.Attribute("clip-rule")?.Value == "evenodd"));
+        Assert.NotEmpty(clip.Value);
+    }
+
+    [Fact]
     public void PageFontsStayBesideTheirText() {
         var chart = CompactWidthSetTests.Line(12);
         var compact = XElement.Parse(chart.ToSvg(new VisualSvgOptions().WithFontVariables("--body-font", "--chart-size").WithCompactMarkup(), "fonts"));
@@ -142,11 +210,36 @@ public sealed class CompactSvgExportTests {
             chart.AddLine(name, chart.Series[0].Points.Select(point => new ChartPoint(point.X, point.Y + 1)).ToArray());
         var labels = XElement.Parse(Compact(chart, "legend")).Descendants(Svg + "text").Where(text => text.Value.StartsWith("corp-dc", StringComparison.Ordinal)).ToArray();
         Assert.Equal(2, labels.Length);
-        Assert.All(labels, label => Assert.True((double)label.Attribute("textLength")! > 0));
+        Assert.All(labels, AssertReadableFittedLabel);
         Assert.DoesNotContain("textLength", chart.ToSvg("legend"), StringComparison.Ordinal);
         Assert.DoesNotContain("textLength", chart.ToSvg(new VisualSvgOptions(), "legend"), StringComparison.Ordinal);
         Assert.All(XElement.Parse(Compact(CompactWidthSetTests.Timeline(2, 8), "lanes")).Descendants(Svg + "text").Where(text => text.Value.StartsWith("corp-dc", StringComparison.Ordinal)),
-            label => Assert.NotNull(label.Attribute("textLength")));
+            AssertReadableFittedLabel);
+
+        static void AssertReadableFittedLabel(XElement label) {
+            Assert.True((double)label.Attribute("textLength")! > 0);
+            var font = label.AncestorsAndSelf().Attributes("font-size").First();
+            Assert.True((double)font >= 10);
+        }
+    }
+
+    [Fact]
+    public void PieLegendFitsTheLabelBeforeTheRawValueAndPercentage() {
+        const string name = "WWWWWWWWWWWW";
+        var chart = Chart.Create().Size(600, 460).XLabels(name, "B", "C")
+            .AddPie("Counts", new[] { new ChartPoint(1, 70000), new ChartPoint(2, 20000), new ChartPoint(3, 10000) });
+        var ordinary = XElement.Parse(chart.ToSvg("pie"));
+        var ordinaryLabel = Assert.Single(ordinary.Descendants(Svg + "text"), node =>
+            node.Value == name && (string?)node.Parent?.Attribute("data-cfx-role") == "legend-label");
+        var entry = ordinaryLabel.Parent!.Parent!;
+        var value = Assert.Single(entry.Descendants(Svg + "text"), node => (string?)node.Parent?.Attribute("data-cfx-role") == "legend-value");
+        var percentage = Assert.Single(entry.Descendants(Svg + "text"), node => (string?)node.Parent?.Attribute("data-cfx-role") == "legend-percentage");
+        Assert.True((double)value.Attribute("x")! < (double)percentage.Attribute("x")!);
+
+        var compact = XElement.Parse(Compact(chart, "pie"));
+        var label = Assert.Single(compact.Descendants(Svg + "text"), node => node.Value == name);
+        var length = (double)label.Attribute("textLength")!;
+        Assert.InRange(length, 1, (double)value.Attribute("x")! - (double)label.Attribute("x")!);
     }
 
     [Fact]
@@ -167,8 +260,10 @@ public sealed class CompactSvgExportTests {
     [Fact]
     public void PoliciesThatNeedTheMetadataAreRejected() {
         var chart = CompactWidthSetTests.Line(12);
-        Assert.Throws<NotSupportedException>(() => chart.ToSvg(new VisualSvgOptions().WithFluidWidth().WithCompactMarkup(), "a"));
-        Assert.Throws<NotSupportedException>(() => chart.ToSvg(new VisualSvgOptions().WithEnhanceHooks().WithCompactMarkup(), "a"));
+        Assert.Contains("fluid width", Assert.Throws<NotSupportedException>(() =>
+            chart.ToSvg(new VisualSvgOptions().WithFluidWidth().WithCompactMarkup(), "a")).Message, StringComparison.Ordinal);
+        Assert.Contains("enhance hooks", Assert.Throws<NotSupportedException>(() =>
+            chart.ToSvg(new VisualSvgOptions().WithEnhanceHooks().WithCompactMarkup(), "a")).Message, StringComparison.Ordinal);
     }
 
     [Fact]
