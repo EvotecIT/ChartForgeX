@@ -156,10 +156,10 @@ Each case must use at least 160 nodes and stay within the chosen renderer's
 interactive limit. The benchmark checks the active renderer before waiting for
 stabilization.
 
-Measured on 28 November 2026 on a Mac Studio with an Apple M5 Max, macOS 27.2,
-.NET 8 and Playwright's headless Chromium. The machine was shared and heavily
-loaded: the one-minute load average was 420 at the start of the run and 465 at
-the end, so absolute times are pessimistic and single loads vary.
+**Mac Studio, indication only**. This baseline was measured before delegated
+binding on 28 November 2026 with an Apple M5 Max, macOS 27.2, .NET 8 and
+Playwright's headless Chromium. The one-minute load average was 420 at the
+start and 465 at the end.
 
 | Series | Source | Rendered | HTML | Gzip | Elements | Ready | Hover p50 | Hover p95 | Zoom | JS heap |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -177,10 +177,10 @@ the end, so absolute times are pessimistic and single loads vary.
 | scatter, decimated | 50,000 | 2,400 | 3.8 MB | 735 KB | 7,413 | 296 ms | 32 ms | 50 ms | 71 ms | 10.2 MiB |
 
 Raw cost grows with every retained point. A 10,000-point line saves about 650
-bytes of SVG and 270 bytes of prepared layout per point, and binding checks
-each point's eligibility eight times and adds a hover marker, a hit area and
-about a dozen listeners to it. The decimated path draws at most 2,400 points
-whatever the source size, so it is ready in under 300 ms at 50,000 points.
+bytes of SVG and 270 bytes of prepared layout per point. In this baseline,
+binding checked each point's eligibility repeatedly and added a hover marker,
+a hit area and listeners to each observation. With the default trend policy,
+decimation draws at most 2,400 points for these fixtures.
 
 #### Binding and hover on dense drawings
 
@@ -201,27 +201,7 @@ plot; they now key on flags written once per task from the settled state, and
 the series and legend dimming keys on a class instead of `data-cfx-role`, which
 every mark carries.
 
-Measured on 29 November 2026 on a Mac mini (Apple M4, macOS 27.0), .NET 8 and
-Playwright's headless Chromium, holding the benchmark lock: the same matrix on
-the runtime before this change and after it, run back to back twice and
-averaged. The one-minute load average was 2.3 before the builds and 3.6–14
-during the runs. Saved bytes are unchanged apart from the larger runtime; the
-line element counts fall by the hover markers no longer created up front.
-
-| Series | Source | Elements | Ready | Hover p95 | Zoom | JS heap |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| line, raw | 1,000 | 3,189 → 2,189 | 105 → 94 ms | 38 → 36 ms | 26 → 25 ms | 5.4 → 5.0 MiB |
-| line, decimated | 1,000 | 3,189 → 2,189 | 116 → 94 ms | 36 → 38 ms | 24 → 24 ms | 5.5 → 5.0 MiB |
-| line, raw | 10,000 | 30,181 → 20,181 | 805 → 680 ms | 54 → 35 ms | 94 → 78 ms | 31.1 → 26.5 MiB |
-| line, decimated | 10,000 | 7,381 → 4,981 | 214 → 184 ms | 35 → 35 ms | 26 → 26 ms | 9.5 → 8.4 MiB |
-| line, raw | 50,000 | 150,199 → 100,199 | 4,118 → 3,430 ms | 152 → 66 ms | 473 → 426 ms | 148.4 → 121.8 MiB |
-| line, decimated | 50,000 | 7,399 → 4,999 | 228 → 190 ms | 38 → 36 ms | 26 → 26 ms | 9.6 → 8.4 MiB |
-| scatter, raw | 1,000 | 3,206 → 3,206 | 119 → 116 ms | 38 → 36 ms | 26 → 33 ms | 5.7 → 5.2 MiB |
-| scatter, decimated | 1,000 | 3,206 → 3,206 | 112 → 116 ms | 38 → 36 ms | 24 → 28 ms | 5.7 → 5.5 MiB |
-| scatter, raw | 10,000 | 30,203 → 30,203 | 906 → 881 ms | 132 → 86 ms | 158 → 137 ms | 33.5 → 28.9 MiB |
-| scatter, decimated | 10,000 | 7,403 → 7,403 | 232 → 227 ms | 46 → 40 ms | 28 → 36 ms | 10.1 → 8.9 MiB |
-| scatter, raw | 50,000 | 150,213 → 150,213 | 5,044 → 4,950 ms | 484 → 148 ms | 864 → 864 ms | 159.3 → 132.1 MiB |
-| scatter, decimated | 50,000 | 7,413 → 7,413 | 222 → 234 ms | 42 → 36 ms | 43 → 40 ms | 10.2 → 9.0 MiB |
+A quiet-host A/B is pending for the raw and decimated line and scatter cases.
 
 ### Graph Explorer worker layout
 
