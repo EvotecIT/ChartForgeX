@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.Globalization;
 using System.IO.Compression;
 using System.Security.Cryptography;
@@ -37,10 +38,11 @@ public sealed class OfficeImoPdfFontTests {
         foreach (var (file, asset) in fonts) {
             var bytes = asset.GetBytes();
             var record = recorded[file];
-            Assert.Equal(record.Groups["hash"].Value, Sha256(bytes));
-            Assert.Equal(record.Groups["hash"].Value, Sha256(File.ReadAllBytes(Path.Combine(Folder, file))));
-            Assert.Equal(int.Parse(record.Groups["bytes"].Value, System.Globalization.CultureInfo.InvariantCulture), asset.Length);
-            Assert.Equal(file.Replace(".ttf", "", StringComparison.Ordinal).ToLowerInvariant() + "." + record.Groups["hash"].Value.Substring(0, 12) + ".ttf", asset.FileName);
+            var expectedHash = record.Groups["hash"].Value;
+            Assert.Equal(expectedHash, Sha256(bytes));
+            Assert.Equal(expectedHash, Sha256(File.ReadAllBytes(Path.Combine(Folder, file))));
+            Assert.Equal(int.Parse(record.Groups["bytes"].Value, CultureInfo.InvariantCulture), asset.Length);
+            Assert.Equal(file.Replace(".ttf", "", StringComparison.Ordinal).ToLowerInvariant() + "." + expectedHash.Substring(0, 12) + ".ttf", asset.FileName);
             Assert.Equal("font/ttf", asset.ContentType);
             Assert.Equal("sha384-" + Convert.ToBase64String(SHA384.HashData(bytes)), asset.Integrity);
             var tables = Tables(bytes);
@@ -48,7 +50,11 @@ public sealed class OfficeImoPdfFontTests {
             Assert.DoesNotContain("fvar", tables.Keys);
             Assert.Contains("glyf", tables.Keys);
             var os2 = tables["OS/2"];
-            Assert.Equal(int.Parse(record.Groups["weight"].Value, System.Globalization.CultureInfo.InvariantCulture), (bytes[os2 + 4] << 8) | bytes[os2 + 5]);
+            var bold = file == "Archivo-Bold.ttf";
+            Assert.Equal(int.Parse(record.Groups["weight"].Value, CultureInfo.InvariantCulture),
+                BinaryPrimitives.ReadUInt16BigEndian(bytes.AsSpan(os2 + 4)));
+            Assert.Equal(bold ? 0xA0 : 0xC0, BinaryPrimitives.ReadUInt16BigEndian(bytes.AsSpan(os2 + 62)));
+            Assert.Equal(bold ? 1 : 0, BinaryPrimitives.ReadUInt16BigEndian(bytes.AsSpan(tables["head"] + 44)));
             bytes[0] ^= 1;
             Assert.NotEqual(bytes, asset.GetBytes());
         }
