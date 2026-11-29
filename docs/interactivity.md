@@ -511,10 +511,11 @@ File.WriteAllText("assets/OfficeIMO-LICENSE.txt", HtmlOfficeImoAssets.License);
 File.WriteAllText("assets/Archivo-OFL.txt", HtmlOfficeImoAssets.PdfFontLicense);
 ```
 
-Pages that use `ExternalAssets` or are split by `HtmlExternalAssets.Split`
-fetch the PDF feature script on the first PDF download. Self-contained pages
-and hosts that register the scripts themselves carry it alongside the chart
-runtime so it is available offline.
+Pages that use `ExternalAssets` fetch the PDF feature script on the first PDF
+download. `HtmlExternalAssets.Split` can also defer the PDF script when the
+first runtime declares it. Self-contained pages, later chart fragments and
+hosts that register scripts themselves can carry the feature with the chart
+runtime.
 The chart fetches each configured font on the first PDF download and keeps it
 for the page's lifetime. OfficeIMO embeds only the glyphs the chart uses. Fetching
 needs `connect-src 'self'` added to the files-only policy, and the fonts must

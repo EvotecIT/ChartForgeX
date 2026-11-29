@@ -54,6 +54,11 @@ public static class HtmlInteractiveAssetFiles {
 
     internal static bool IsChartRuntime(HtmlAssetFile file) => ReferenceEquals(ChartScript, file) || StandaloneChartScripts.Value.Contains(file);
 
+    internal static bool IsChartRuntimeSource(string source) {
+        bool Matches(HtmlAssetFile file) => source == file.FileName || source.EndsWith("/" + file.FileName, StringComparison.Ordinal);
+        return Matches(ChartScript) || StandaloneChartScripts.Value.Any(Matches);
+    }
+
     internal static HtmlAssetFile? MatchChartScript(string content) {
         if (ChartScript.Content == content) return ChartScript;
         return ChartFeatureScripts.Concat(StandaloneChartScripts.Value).FirstOrDefault(file => file.Content == content);

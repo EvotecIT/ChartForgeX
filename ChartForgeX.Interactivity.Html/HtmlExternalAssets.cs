@@ -49,6 +49,7 @@ public static class HtmlExternalAssets {
         var markup = new StringBuilder(html.Length);
         var position = 0;
         (int Start, int Length)? pdfScript = null;
+        var chartRuntimeSeen = false;
         while (position < html.Length) {
             var open = html.IndexOf('<', position);
             if (open < 0) { markup.Append(html, position, html.Length - position); break; }
@@ -87,15 +88,22 @@ public static class HtmlExternalAssets {
                 AppendGraphWorker(markup, assets, files);
                 markup.Append(html, end - 1, after - end + 1);
             } else if (!IsExecutable(tag) || src != null) {
+                if (src != null && IsExecutable(tag) && HtmlInteractiveAssetFiles.IsChartRuntimeSource(src)) {
+                    chartRuntimeSeen = true;
+                    pdfScript = null;
+                }
                 markup.Append(html, open, after - open);
             } else if (content.Trim().Length > 0) {
                 var file = ScriptFile(content);
                 AddOnce(files, file);
                 var start = markup.Length;
                 var isPdf = Attribute(tag, "data-cfx-feature") == "pdf" && file.FileName.StartsWith("cfx-feature-pdf.", StringComparison.Ordinal);
-                var deferred = pdfScript.HasValue && HtmlInteractiveAssetFiles.IsChartRuntime(file) && Attribute(tag, "data-cfx-features") == null;
-                if (deferred && pdfScript is { } script) {
-                    markup.Remove(script.Start, script.Length);
+                var isChartRuntime = HtmlInteractiveAssetFiles.IsChartRuntime(file);
+                // Later fragment runtimes keep the first controller, so they must leave their own feature registration in place.
+                var deferred = !chartRuntimeSeen && isChartRuntime && pdfScript.HasValue && Attribute(tag, "data-cfx-features") == null;
+                if (deferred && pdfScript is { } script) markup.Remove(script.Start, script.Length);
+                if (isChartRuntime) {
+                    chartRuntimeSeen = true;
                     pdfScript = null;
                 }
                 markup.Append(tag, 0, tag.Length - 1).Append(" src=\"").Append(WebUtility.HtmlEncode(assets.Href(file))).Append('"');

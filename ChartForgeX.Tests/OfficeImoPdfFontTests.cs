@@ -246,13 +246,27 @@ public sealed class OfficeImoPdfFontTests {
         } finally { FontRegistry.Clear(); }
     }
 
+    [BrowserFact]
+    public async Task SplitFragmentsKeepPdfAvailableWhenOnlyTheSecondChartCanExport() {
+        if (!InteractiveChartBrowser.Enabled) return;
+        var first = SampleChart("First chart").ToInteractiveHtmlFragment(options => {
+            Options(options);
+            options.Interaction.Features &= ~ChartInteractionFeatures.Export;
+        });
+        var second = SampleChart("Second chart").ToInteractiveHtmlFragment(options => Options(options));
+        await using var session = await OpenOfficePageAsync("<!doctype html><html><head></head><body>" + first + second + "</body></html>");
+        var page = session.Page;
+        var chart = page.Locator(".cfx-interactive-chart").Last;
+        var pdf = await DownloadPdfAsync(page, () => chart.EvaluateAsync("root => ChartForgeXCharts.get(root).exportData('pdf')"));
+        Assert.StartsWith("%PDF-", pdf, StringComparison.Ordinal);
+        await ExternalCspBrowserHarness.AssertCleanAsync(page);
+    }
+
     private static bool IsPdfFeature(string url) => url.Contains("/cfx-feature-pdf.", StringComparison.Ordinal);
 
     private static async Task<HtmlBrowserSession> OpenAsync(string? regular, string? bold, string title = Title, string? fontRequired = null,
         Chart? chart = null, int width = 1100, bool externalAssets = false, bool regularOnBody = false, string? extraCss = null,
         HtmlChartTextPresentation? textPresentation = null) {
-        var scripts = string.Concat(HtmlOfficeImoAssets.Files().Select(file =>
-            $"<script src=\"{ExternalCspBrowserHarness.AssetPath}{file.FileName}\" integrity=\"{file.Integrity}\" crossorigin=\"anonymous\"></script>"));
         var html = (chart ?? SampleChart(title)).ToInteractiveHtmlPage(options => {
             Options(options, regularOnBody ? null : regular, bold);
             if (externalAssets) options.ExternalAssets = new HtmlAssetReferences(ExternalCspBrowserHarness.AssetPath);
@@ -260,10 +274,7 @@ public sealed class OfficeImoPdfFontTests {
             if (fontRequired != null) options.Localization[HtmlChartText.PdfFontRequired] = fontRequired;
         });
         if (extraCss != null) html = html.Replace("</head>", "<style>" + extraCss + "</style></head>", StringComparison.Ordinal);
-        var page = ExternalCspBrowserHarness.Split(html.Replace("</body>", scripts + "</body>", StringComparison.Ordinal));
-        ExternalCspBrowserHarness.AssertSourceLoadsFilesOnly(page);
-        var files = HtmlInteractiveAssetFiles.Charts().Concat(HtmlOfficeImoAssets.Files());
-        var session = await ExternalCspBrowserHarness.OpenAsync(page, files, width: width, binary: regular == null ? null : HtmlOfficeImoAssets.PdfFonts());
+        var session = await OpenOfficePageAsync(html, width, fetchFonts: regular != null);
         if (regularOnBody) await session.Page.Locator("body").EvaluateAsync("(body, url) => { body.dataset.cfxPdfFont = url; }", regular);
         await session.Page.EvaluateAsync("""
             () => { window.cfxWarnings = []; window.cfxErrors = [];
@@ -272,6 +283,15 @@ public sealed class OfficeImoPdfFontTests {
                 root.addEventListener('cfxexporterror', event => window.cfxErrors.push(event.detail)); }
             """);
         return session;
+    }
+
+    private static async Task<HtmlBrowserSession> OpenOfficePageAsync(string html, int width = 1100, bool fetchFonts = false) {
+        var scripts = string.Concat(HtmlOfficeImoAssets.Files().Select(file =>
+            $"<script src=\"{ExternalCspBrowserHarness.AssetPath}{file.FileName}\" integrity=\"{file.Integrity}\" crossorigin=\"anonymous\"></script>"));
+        var page = ExternalCspBrowserHarness.Split(html.Replace("</body>", scripts + "</body>", StringComparison.Ordinal));
+        ExternalCspBrowserHarness.AssertSourceLoadsFilesOnly(page);
+        var files = HtmlInteractiveAssetFiles.Charts().Concat(HtmlOfficeImoAssets.Files());
+        return await ExternalCspBrowserHarness.OpenAsync(page, files, width: width, binary: fetchFonts ? HtmlOfficeImoAssets.PdfFonts() : null);
     }
 
     private static Task<bool> ExportPdfAsync(IPage page) =>
