@@ -3,6 +3,7 @@ using ChartForgeX.Core;
 using ChartForgeX.Interactivity;
 using ChartForgeX.Interactivity.Html;
 using ChartForgeX.Primitives;
+using HtmlTinkerX;
 using Microsoft.Playwright;
 using Xunit;
 using static ChartForgeX.Tests.InteractiveChartBrowser;
@@ -138,6 +139,8 @@ public sealed class DenseSeriesDelegatedTargetBrowserTests {
         if (!Enabled) return;
         await using var session = await OpenAsync(LineChart(500).ToInteractiveHtmlPage(Configure), 1400, 900);
         var page = session.Page;
+        // The graphite look fades no observation, so it never sets this flag.
+        await page.EvaluateAsync("() => document.querySelector('.cfx-interactive-chart').removeAttribute('data-cfx-look')");
         await MoveToAsync(page, Point(0, 250));
         await page.WaitForFunctionAsync("() => document.querySelector('.cfx-interactive-chart').hasAttribute('data-cfx-hover-fade')");
         Assert.False(await page.EvaluateAsync<bool>("""
@@ -214,6 +217,48 @@ public sealed class DenseSeriesDelegatedTargetBrowserTests {
         Assert.Equal(0, await page.EvaluateAsync<int>("() => window.denseFlags.flags"));
         AssertNoConsoleErrors(session);
     }
+
+    // Leaving the plot clears the hover and coming back sets it again. Neither may restyle the whole series.
+    [BrowserFact]
+    public async Task LeavingAndReenteringADenseScatterRestylesOnlyTheObservationsItReads() {
+        if (!Enabled || Engine != HtmlBrowserEngine.Chromium) return; // Restyle counts come from the Chromium trace.
+        const int points = 2_000;
+        await using var session = await OpenAsync(Chart.Create().Size(1200, 600).Legend(false)
+            .AddScatter("Signal", DenseSeriesScaleFixtures.Signal(points))
+            .ToInteractiveHtmlPage(options => options.Interaction.Features = ChartInteractionFeatures.ReportReview), 1400, 900);
+        var page = session.Page;
+        var box = await BoxAsync(page, Point(0, 650));
+        await page.Mouse.MoveAsync(5, 5);
+        await FramesAsync(page);
+
+        var cdp = await page.Context.NewCDPSessionAsync(page);
+        var restyled = new List<int>();
+        var complete = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        cdp.Event("Tracing.dataCollected").OnEvent += (_, data) => {
+            foreach (var entry in data!.Value.GetProperty("value").EnumerateArray())
+                if (entry.GetProperty("name").GetString() == "UpdateLayoutTree" && entry.GetProperty("args").TryGetProperty("elementCount", out var count))
+                    lock (restyled) restyled.Add(count.GetInt32());
+        };
+        cdp.Event("Tracing.tracingComplete").OnEvent += (_, _) => complete.TrySetResult();
+        await cdp.SendAsync("Tracing.start", new Dictionary<string, object> { ["transferMode"] = "ReportEvents", ["categories"] = "devtools.timeline" });
+        for (var crossing = 0; crossing < 2; crossing++) {
+            await page.Mouse.MoveAsync((float)(box.X + box.Width / 2), (float)(box.Y + box.Height / 2));
+            await page.WaitForFunctionAsync("() => document.querySelector('.cfx-interactive-chart').dataset.cfxHovering === 'true' && !!document.querySelector('[data-cfx-point].cfx-hovered')");
+            await FramesAsync(page);
+            await page.Mouse.MoveAsync(5, 5);
+            await page.WaitForFunctionAsync("() => !document.querySelector('.cfx-interactive-chart').hasAttribute('data-cfx-hovering') && !document.querySelector('.cfx-hovered')");
+            await FramesAsync(page);
+        }
+        await cdp.SendAsync("Tracing.end");
+        await complete.Task.WaitAsync(TimeSpan.FromSeconds(30));
+
+        Assert.NotEmpty(restyled);
+        Assert.True(restyled.Max() < points / 4, $"One style update restyled {restyled.Max()} elements of a {points}-point scatter.");
+        AssertNoConsoleErrors(session);
+    }
+
+    private static Task FramesAsync(IPage page) =>
+        page.EvaluateAsync("() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))");
 
     private static async Task AssertActivePointAsync(IPage page, int series, int point) {
         var actual = await page.EvaluateAsync<string[]>("() => { const node = document.activeElement.closest('[data-cfx-point]'); return node ? [node.dataset.cfxSeries, node.dataset.cfxPoint] : []; }");
