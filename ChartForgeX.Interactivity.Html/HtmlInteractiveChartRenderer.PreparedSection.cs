@@ -28,6 +28,14 @@ public sealed partial class HtmlInteractiveChartRenderer {
         internal DrilldownMarkup? Drilldown { get; set; }
     }
 
+    // Center is the stylesheet default and emits nothing, so existing sections keep their exact markup.
+    private static string? FrameAlignmentAttribute(HtmlChartFrameAlignment alignment) => alignment switch {
+        HtmlChartFrameAlignment.Center => null,
+        HtmlChartFrameAlignment.Start => "start",
+        HtmlChartFrameAlignment.End => "end",
+        _ => throw new ArgumentOutOfRangeException(nameof(alignment))
+    };
+
     internal static HtmlChartSection BuildPreparedSceneSection(PreparedSceneSectionSource source, HtmlChartInteractionOptions options) {
         var prepared = source.Drawing;
         var svgOptions = source.SvgOptions.WithTextPresentation(HtmlCapturedFontAssets.Resolve(options.TextPresentation))
@@ -61,6 +69,7 @@ public sealed partial class HtmlInteractiveChartRenderer {
             .Attribute("data-cfx-adaptive-breakpoint", adaptive ? options.Adaptive.Breakpoint.ToString(CultureInfo.InvariantCulture) : null)
             .Attribute("data-cfx-adaptive-drawing", adaptive ? source.Narrow ? "narrow" : "wide" : null)
             .Attribute("data-cfx-toolbar", options.Toolbar.ToString().ToLowerInvariant())
+            .Attribute("data-cfx-frame-align", FrameAlignmentAttribute(options.FrameAlignment))
             .Attribute("data-cfx-context-menu", options.HasContextMenu ? "true" : null)
             .Attribute("data-cfx-context-items", ContextMenuItemsJson(options))
             .Attribute("data-cfx-motion-duration", options.Motion.EffectiveDuration.ToString(CultureInfo.InvariantCulture))
@@ -134,7 +143,8 @@ public sealed partial class HtmlInteractiveChartRenderer {
         writer.EndElement();
         return new HtmlChartSection(writer.Build(), prepared, narrowSection?.PreparedVisual, svgOptions, emission, narrowSection?.WideEmission, fontPayloads) {
             AutoThemeStyleSheet = CombineAutoThemeStyleSheets(source.AutoTheme?.StyleSheet, source.Drilldown),
-            DrilldownAssets = source.Drilldown?.Assets ?? default
+            DrilldownAssets = source.Drilldown?.Assets ?? default,
+            UsesFrameAlignment = options.FrameAlignment != HtmlChartFrameAlignment.Center || source.Drilldown?.UsesFrameAlignment == true
         };
     }
 

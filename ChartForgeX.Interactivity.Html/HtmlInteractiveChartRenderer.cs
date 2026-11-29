@@ -37,7 +37,7 @@ public sealed partial class HtmlInteractiveChartRenderer {
         var writer = HtmlInteractivePage.StartDocument(title, options.ExternalAssets, surfaceStyle,
             options.Localization.ResolveLanguage(chart.Accessibility.Language), options.Localization.DirectionAttribute,
             options.TextPresentation == HtmlChartTextPresentation.NativeContours && !section.DrilldownAssets.BrowserFonts
-                ? null : ChartForgeX.Typography.ChartFontAssets.StyleSheet, surfaceTheme);
+                ? null : ChartForgeX.Typography.ChartFontAssets.StyleSheet, surfaceTheme, section.UsesFrameAlignment);
         writer.StartElement("main").Attribute("class", "cfx-shell").Attribute("style", surfaceStyle).EndStartElement().Line()
             .RawTrusted(SectionWithStyles(section)).Line()
             .EndElement().Line();
@@ -73,6 +73,7 @@ public sealed partial class HtmlInteractiveChartRenderer {
         writer.StartElement("style")
             .Attribute("data-cfx-interactive-assets", "true")
             .RawTrusted(InteractiveFragmentStyle)
+            .RawTrusted(section.UsesFrameAlignment ? HtmlInteractiveAssets.AlignmentStyle : string.Empty)
             .EndElement()
             .Line()
             .RawTrusted(SectionWithStyles(section))
@@ -134,7 +135,9 @@ public sealed partial class HtmlInteractiveChartRenderer {
     /// <returns>CSS ready to register once in a host document.</returns>
     /// <remarks>This is style-only CSS. For bundled browser text, also register
     /// <see cref="ChartForgeX.Typography.ChartFontAssets.StyleSheet"/> once, unless the host already supplies matching fonts.
-    /// NativeContours needs no font stylesheet. Explicitly registered families require matching host-provided browser CSS.</remarks>
+    /// NativeContours needs no font stylesheet. Explicitly registered families require matching host-provided browser CSS.
+    /// Register <see cref="HtmlInteractiveAssetFiles.ChartFrameAlignmentStyle"/> after this stylesheet for asset-free sections
+    /// that use <see cref="HtmlChartInteractionOptions.FrameAlignment"/>.</remarks>
     /// <example><code>
     /// var css = ChartFontAssets.StyleSheet + HtmlInteractiveChartRenderer.StyleSheet;
     /// var fragment = renderer.RenderFragmentWithoutAssets(chart, options =&gt; options.TextPresentation = HtmlChartTextPresentation.Browser);

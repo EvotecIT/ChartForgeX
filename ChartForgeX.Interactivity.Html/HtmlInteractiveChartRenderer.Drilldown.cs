@@ -19,6 +19,7 @@ public sealed partial class HtmlInteractiveChartRenderer {
         internal string Templates { get; set; } = string.Empty;
         internal List<string> AutoThemeStyleSheets { get; } = new();
         internal (HtmlChartFeatureBundles Bundles, bool FullRuntime, bool BrowserFonts) Assets;
+        internal bool UsesFrameAlignment { get; set; }
     }
 
     // Embedded children are prepared once, beside the wide drawing; an adaptive narrow drawing names the same targets.
@@ -51,6 +52,7 @@ public sealed partial class HtmlInteractiveChartRenderer {
             if (narrow) continue;
             var childOptions = DrilldownChildOptions(options, target, identityScope, chartId);
             var child = PrepareChartSection(target.Child, childOptions, target.Label, "host", null);
+            markup.UsesFrameAlignment |= child.UsesFrameAlignment;
             markup.Assets.Bundles |= HtmlInteractiveAssets.FeatureBundlesFor(childOptions, target.Child, embedded: true) | child.DrilldownAssets.Bundles;
             markup.Assets.FullRuntime |= childOptions.Runtime == HtmlChartRuntime.Full
                 || childOptions.ResponsiveLayout == HtmlChartResponsiveLayout.Adaptive || child.DrilldownAssets.FullRuntime;
@@ -67,7 +69,7 @@ public sealed partial class HtmlInteractiveChartRenderer {
     // A child starts from the parent's presentation so the drilled view reads as the same report.
     private static HtmlChartInteractionOptions DrilldownChildOptions(HtmlChartInteractionOptions parent, HtmlChartDrilldownTarget target, string identityScope, string chartId) {
         var child = new HtmlChartInteractionOptions {
-            Runtime = parent.Runtime, ResponsiveLayout = parent.ResponsiveLayout, Toolbar = parent.Toolbar,
+            Runtime = parent.Runtime, ResponsiveLayout = parent.ResponsiveLayout, Toolbar = parent.Toolbar, FrameAlignment = parent.FrameAlignment,
             TextPresentation = parent.TextPresentation, IncludeResetButton = parent.IncludeResetButton, Nonce = parent.Nonce,
             IdScope = identityScope + "-" + target.Id
         };

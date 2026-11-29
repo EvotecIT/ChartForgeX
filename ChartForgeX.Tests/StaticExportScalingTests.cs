@@ -8,7 +8,8 @@ namespace ChartForgeX.Tests;
 
 /// <summary>
 /// Catches superlinear static export. Four times the points may cost at most about twice the linear expectation,
-/// so machine speed and ordinary noise cancel out while a quadratic step (about 16x) fails.
+/// so machine speed and ordinary noise cancel out while a quadratic step (about 16x) fails. Allocation is checked in every run;
+/// time only under Category=Performance.
 /// </summary>
 [Collection(nameof(RenderingBudgetCollection))]
 public sealed class StaticExportScalingTests {
@@ -20,18 +21,35 @@ public sealed class StaticExportScalingTests {
 
     public StaticExportScalingTests(ITestOutputHelper output) => _output = output;
 
+    // Allocation growth is deterministic, so it runs with the ordinary suite.
     [Theory]
     [InlineData("svg")]
     [InlineData("png")]
+    public void RawLineExportAllocationGrowsLinearlyWithPointCount(string format) {
+        var (small, large) = MeasurePair(format);
+        var allocationRatio = (double)large.Allocated / small.Allocated;
+        Assert.True(allocationRatio <= AllocationRatioLimit, $"{format}: {Scale}x points allocated {allocationRatio:F2}x (limit {AllocationRatioLimit}x).");
+    }
+
+    // Wall-clock ratios depend on host load, so the time check is Category=Performance and stays out of CI.
+    [Theory]
+    [Trait("Category", "Performance")]
+    [InlineData("svg")]
+    [InlineData("png")]
     public void RawLineExportCostGrowsLinearlyWithPointCount(string format) {
+        var (small, large) = MeasurePair(format);
+        var timeRatio = large.Milliseconds / Math.Max(small.Milliseconds, 1);
+        Assert.True(timeRatio <= TimeRatioLimit, $"{format}: {Scale}x points took {timeRatio:F2}x as long (limit {TimeRatioLimit}x).");
+    }
+
+    private ((double Milliseconds, long Allocated) Small, (double Milliseconds, long Allocated) Large) MeasurePair(string format) {
         Func<Chart, int> export = format == "svg" ? chart => chart.ToSvg().Length : chart => chart.ToPng().Length;
         var small = Measure(SmallPoints, export);
         var large = Measure(SmallPoints * Scale, export);
-        double timeRatio = large.Milliseconds / Math.Max(small.Milliseconds, 1), allocationRatio = (double)large.Allocated / small.Allocated;
         _output.WriteLine($"{format}: {SmallPoints} points {small.Milliseconds:F1} ms / {small.Allocated} bytes; "
-            + $"{SmallPoints * Scale} points {large.Milliseconds:F1} ms / {large.Allocated} bytes; ratios {timeRatio:F2}x time, {allocationRatio:F2}x allocation.");
-        Assert.True(allocationRatio <= AllocationRatioLimit, $"{format}: {Scale}x points allocated {allocationRatio:F2}x (limit {AllocationRatioLimit}x).");
-        Assert.True(timeRatio <= TimeRatioLimit, $"{format}: {Scale}x points took {timeRatio:F2}x as long (limit {TimeRatioLimit}x).");
+            + $"{SmallPoints * Scale} points {large.Milliseconds:F1} ms / {large.Allocated} bytes; "
+            + $"ratios {large.Milliseconds / Math.Max(small.Milliseconds, 1):F2}x time, {(double)large.Allocated / small.Allocated:F2}x allocation.");
+        return (small, large);
     }
 
     // The best of three runs removes scheduling noise; allocation on this thread is deterministic for one model.

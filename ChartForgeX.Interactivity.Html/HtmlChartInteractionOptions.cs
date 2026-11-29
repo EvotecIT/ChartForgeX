@@ -104,6 +104,10 @@ public sealed class HtmlChartInteractionOptions {
     /// <summary>Gets or sets the toolbar presentation. The default is the floating <see cref="HtmlChartToolbarLayout.Compact"/>.</summary>
     public HtmlChartToolbarLayout Toolbar { get; set; } = HtmlChartToolbarLayout.Compact;
 
+    /// <summary>Gets or sets where the chart frame sits when its container is wider than the chart. The default is <see cref="HtmlChartFrameAlignment.Center"/>.</summary>
+    /// <remarks>Static SVG and PNG output has no frame and sits at the inline start of its container; use <see cref="HtmlChartFrameAlignment.Start"/> to match it. The value is a stylesheet hook, so it works under a strict CSP and with split external assets.</remarks>
+    public HtmlChartFrameAlignment FrameAlignment { get; set; } = HtmlChartFrameAlignment.Center;
+
     /// <summary>
     /// Gets the tooltip content, acquisition, timing and position options.
     /// </summary>
@@ -146,6 +150,16 @@ public enum HtmlChartResponsiveLayout {
     Readable,
     /// <summary>Uses a separately prepared native drawing in narrow containers, retaining interaction state.</summary>
     Adaptive
+}
+
+/// <summary>Controls where an interactive chart frame sits inside a wider container.</summary>
+public enum HtmlChartFrameAlignment {
+    /// <summary>Centers the frame inside the chart section.</summary>
+    Center,
+    /// <summary>Places the frame at the inline start of its container, like static SVG output.</summary>
+    Start,
+    /// <summary>Places the frame at the inline end of its container.</summary>
+    End
 }
 
 /// <summary>Controls the chart toolbar's frame and button density.</summary>
