@@ -259,7 +259,7 @@
     if (hasFeature(root, 'LevelOfDetail')) applyLod(root);
     performanceGate(root);
     const clustered = hasFeature(root, 'Clustering');
-    if (clustered) applyClusterState(root, undefined, undefined, { reheat: false, state: graphChanged ? undefined : state });
+    if (clustered) applyClusterState(root, undefined, undefined, { reheat: false });
     if (hasFeature(root, 'HierarchyNavigation')) applyHierarchyView(root, root.dataset.cfxGraphHierarchyRoot || '', Number(root.dataset.cfxGraphHierarchyDepth || num(root, 'data-cfx-graph-hierarchy-depth', 2)), { fit: patch.fit === true, restartPhysics: false });
     else if (!clustered) { applyFilters(root); applyLayout(root, state); if (patch.fit === true && hasFeature(root, 'Viewport')) fitViewport(root); }
     else if (patch.fit === true && hasFeature(root, 'Viewport')) fitViewport(root);

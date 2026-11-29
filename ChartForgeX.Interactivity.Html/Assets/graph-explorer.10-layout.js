@@ -97,11 +97,11 @@
     emit(root, 'cfxgraphlod', { graphId: attr(root, 'data-cfx-graph-id'), mode: root.dataset.cfxGraphLod, renderer: root.dataset.cfxGraphRendererActive, nodes, edges, totalNodes, totalEdges });
   };
   const applyClusterState = (root, collapsed, clusterId, options) => {
-    const state = options?.state || graphState(root);
+    const state = root.__cfxGraphState || graphState(root);
     const hiddenNodeIds = new Set();
     state.clusters.forEach(cluster => {
       const applies = !clusterId || cluster.id === clusterId;
-      const isCollapsed = applies && collapsed !== undefined ? collapsed : cluster.collapsed;
+      const isCollapsed = applies && collapsed !== undefined ? collapsed : attr(cluster.el, 'data-cluster-collapsed') === 'true';
       cluster.collapsed = isCollapsed;
       cluster.el.classList.toggle('cfx-graph-cluster-expanded', !isCollapsed);
       cluster.el.setAttribute('data-cluster-collapsed', isCollapsed ? 'true' : 'false');

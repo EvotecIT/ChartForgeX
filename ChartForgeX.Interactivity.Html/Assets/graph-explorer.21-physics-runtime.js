@@ -77,13 +77,13 @@ installGraphPhysicsWorker(self);`;
     const fullState = state.fullState || state;
     if (root.dataset.cfxGraphRendererActive !== 'svg') syncSvgLayout(root, fullState);
     applyLayout(root, fullState);
-    const fit = root.__cfxGraphAutoFitOnStabilize && root.__cfxGraphViewportTouched !== true;
+    const fit = root.__cfxGraphAutoFitOnStabilize;
     root.__cfxGraphAutoFitOnStabilize = false;
     if (measureFrame) {
       recordFramePerformance(root, timestamp, performanceClock() - started, thread, true);
       if (!lifetime?.active || root.dataset.cfxGraphPhysicsState !== 'stabilized' || root.isConnected === false) return;
     }
-    if (fit) fitViewport(root);
+    if (fit && root.__cfxGraphViewportTouched !== true) fitViewport(root);
     if (typeof syncPhysicsControls === 'function') syncPhysicsControls(root);
     if (typeof syncPhysicsConfigurator === 'function') syncPhysicsConfigurator(root);
     finishLayoutProgress(root);

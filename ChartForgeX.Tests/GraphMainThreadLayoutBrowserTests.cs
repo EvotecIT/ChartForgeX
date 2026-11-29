@@ -100,11 +100,12 @@ public sealed class GraphMainThreadLayoutBrowserTests {
     }
 
     [BrowserFact]
-    public async Task PatchingFromProgressKeepsPositionsReachedBeforeThePaint() {
+    public async Task ClusteringAndPatchingFromProgressKeepPositionsReachedBeforeThePaint() {
         if (!InteractiveChartBrowser.Enabled) return;
         var scene = RandomTree(240);
         scene.Options.Enable(GraphSceneFeatures.IncrementalUpdates | GraphSceneFeatures.Viewport);
         scene.Options.Physics.Stabilization.Iterations = 40;
+        scene.AddCluster("host-cluster", "Host cluster", new[] { "n1", "n2" });
         await using var session = await OpenWorkerPageAsync(scene, HtmlGraphRenderBackend.Svg, """
             document.addEventListener('cfxgraphready', event => {
               const root = event.target, api = ChartForgeXGraphExplorer;
@@ -115,16 +116,28 @@ public sealed class GraphMainThreadLayoutBrowserTests {
               if (event.detail.done || event.detail.progress <= 0 || window.cfxPatchedPositions) return;
               const root = event.target, api = ChartForgeXGraphExplorer;
               const before = JSON.stringify(api.positions(root));
+              const collapsed = api.cluster(root, 'host-cluster', true).collapsed;
+              const keptAfterCollapse = JSON.stringify(api.positions(root)) === before;
               const patch = api.update(root, { upsertEdges: [{ id: 'host-edge', sourceNodeId: 'n0', targetNodeId: 'n239' }] });
               window.cfxPatchedPositions = { moved: before !== window.cfxInitialPositions,
-                kept: JSON.stringify(api.positions(root)) === before, edges: patch.edgeCount };
+                collapsed, keptAfterCollapse, kept: JSON.stringify(api.positions(root)) === before, edges: patch.edgeCount };
             });
             """, thread: HtmlGraphPhysicsThread.Main);
         await session.Page.WaitForFunctionAsync("() => !!window.cfxPatchedPositions", null, new() { Timeout = 15_000 });
         var facts = await session.Page.EvaluateAsync<JsonElement>("() => window.cfxPatchedPositions");
         Assert.True(facts.GetProperty("moved").GetBoolean(), facts.GetRawText());
+        Assert.True(facts.GetProperty("collapsed").GetBoolean(), facts.GetRawText());
+        Assert.True(facts.GetProperty("keptAfterCollapse").GetBoolean(), facts.GetRawText());
         Assert.True(facts.GetProperty("kept").GetBoolean(), facts.GetRawText());
         Assert.Equal(scene.Edges.Count + 1, facts.GetProperty("edges").GetInt32());
+        Assert.True(await session.Page.EvaluateAsync<bool>("""
+            async () => {
+              const root = document.querySelector('.cfx-graph-explorer');
+              await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+              ChartForgeXGraphExplorer.update(root, {});
+              return root.querySelector('[data-cluster-id="host-cluster"]').getAttribute('data-cluster-collapsed') === 'true';
+            }
+            """));
         InteractiveChartBrowser.AssertNoConsoleErrors(session);
     }
 
@@ -140,6 +153,29 @@ public sealed class GraphMainThreadLayoutBrowserTests {
             """, thread: HtmlGraphPhysicsThread.Main);
         await session.Page.WaitForFunctionAsync("() => window.cfxDisposed === true", null, new() { Timeout = 15_000 });
         Assert.False(await session.Page.EvaluateAsync<bool>("() => !!window.cfxTickResult"));
+        InteractiveChartBrowser.AssertNoConsoleErrors(session);
+    }
+
+    [BrowserFact]
+    public async Task RestoringAViewportFromTerminalFrameTelemetryKeepsItsCamera() {
+        if (!InteractiveChartBrowser.Enabled) return;
+        await using var session = await OpenWorkerPageAsync(TickScene(16, 2), HtmlGraphRenderBackend.Svg, TickProbe + """
+            document.addEventListener('cfxgraphperformance', event => {
+              if (event.detail.mode === 'frame' && event.detail.summary.lastTick === 2) {
+                window.cfxRestoredCamera = ChartForgeXGraphExplorer.applyState(event.target, {
+                  version: 1, viewport: { x: 123, y: -456, scale: 2 }
+                });
+              }
+            });
+            """, thread: HtmlGraphPhysicsThread.Main);
+        await session.Page.WaitForFunctionAsync("() => !!window.cfxTickResult", null, new() { Timeout = 15_000 });
+        Assert.True(await session.Page.EvaluateAsync<bool>("""
+            () => {
+              const root = document.querySelector('.cfx-graph-explorer');
+              const { x, y, scale } = ChartForgeXGraphExplorer.captureState(root).viewport;
+              return window.cfxRestoredCamera && x === 123 && y === -456 && scale === 2;
+            }
+            """));
         InteractiveChartBrowser.AssertNoConsoleErrors(session);
     }
 
