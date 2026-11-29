@@ -11,7 +11,8 @@ using Xunit.Abstractions;
 namespace ChartForgeX.Tests;
 
 /// <summary>
-/// Measures the first stabilization of large Graph Explorer scenes while physics runs in the same-origin worker file:
+/// Measures the first stabilization of large Graph Explorer scenes while physics runs in the same-origin worker file, or
+/// on the main thread with <c>CFX_GRAPH_LAYOUT_THREAD=main</c> (as on pages that can't use the worker):
 /// main-thread long tasks, animation-frame gaps, layout time and the main thread's script, style and layout time for each renderer. The fixture is a seeded random tree
 /// with about 1.5 edges per node and the Barnes-Hut solver. Category=Performance keeps it out of CI; the numbers are
 /// local evidence on a named host. <c>CFX_GRAPH_LAYOUT_SIZES</c> picks renderers and sizes (default
@@ -39,11 +40,12 @@ public sealed class GraphLayoutScaleBrowserTests {
 
     [BrowserFact]
     [Trait("Category", "Performance")]
-    public async Task WorkerLayoutReportsLongTasksFrameGapsAndLayoutTimePerRenderer() {
+    public async Task LayoutReportsLongTasksFrameGapsAndLayoutTimePerRenderer() {
         if (!InteractiveChartBrowser.Enabled) return;
+        var main = Environment.GetEnvironmentVariable("CFX_GRAPH_LAYOUT_THREAD") == "main";
         var rows = new List<Measurement>();
         foreach (var (backend, nodes) in SelectedCases()) {
-            var row = await MeasureAsync(backend, nodes);
+            var row = await MeasureAsync(backend, nodes, main ? HtmlGraphPhysicsThread.Main : HtmlGraphPhysicsThread.Automatic);
             rows.Add(row);
             _output.WriteLine(row.ToString());
         }
@@ -51,7 +53,7 @@ public sealed class GraphLayoutScaleBrowserTests {
         _output.WriteLine(table);
         var report = Environment.GetEnvironmentVariable("CFX_GRAPH_LAYOUT_REPORT");
         if (!string.IsNullOrWhiteSpace(report)) File.WriteAllText(report, table);
-        Assert.All(rows, row => Assert.Equal("worker", row.Thread));
+        Assert.All(rows, row => Assert.Equal(main ? "main" : "worker", row.Thread));
     }
 
     /// <summary>A seeded random tree: every node after the first joins an earlier one, plus half as many extra links.</summary>
@@ -72,9 +74,11 @@ public sealed class GraphLayoutScaleBrowserTests {
     }
 
     /// <summary>Opens the scene split into asset files on one origin, so physics runs in the shipped worker file.</summary>
-    internal static async Task<HtmlBrowserSession> OpenWorkerPageAsync(GraphScene scene, HtmlGraphRenderBackend backend, string? initScript = null, bool headless = true, Func<IPage, Task>? beforeNavigation = null) {
+    internal static async Task<HtmlBrowserSession> OpenWorkerPageAsync(GraphScene scene, HtmlGraphRenderBackend backend, string? initScript = null, bool headless = true, Func<IPage, Task>? beforeNavigation = null,
+        HtmlGraphPhysicsThread thread = HtmlGraphPhysicsThread.Automatic) {
         var html = scene.ToGraphExplorerHtmlPage(options => {
             options.RenderBackend = backend;
+            options.PhysicsThread = thread;
             options.AllowCanvasFallback = backend != HtmlGraphRenderBackend.Svg;
             options.PersistThemePreference = false;
         });
@@ -103,7 +107,7 @@ public sealed class GraphLayoutScaleBrowserTests {
         }
     }
 
-    private static async Task<Measurement> MeasureAsync(HtmlGraphRenderBackend backend, int nodes) {
+    private static async Task<Measurement> MeasureAsync(HtmlGraphRenderBackend backend, int nodes, HtmlGraphPhysicsThread thread) {
         var limits = new GraphPerformanceOptions();
         var maximum = backend switch {
             HtmlGraphRenderBackend.Svg => limits.MaxInteractiveSvgNodes,
@@ -112,7 +116,7 @@ public sealed class GraphLayoutScaleBrowserTests {
             _ => throw new ArgumentOutOfRangeException(nameof(backend), backend, "Select SVG, Canvas or WebGL.")
         };
         if (nodes < 160 || nodes > maximum)
-            throw new ArgumentOutOfRangeException(nameof(nodes), nodes, $"The {backend} worker benchmark requires 160 to {maximum} nodes.");
+            throw new ArgumentOutOfRangeException(nameof(nodes), nodes, $"The {backend} layout benchmark requires 160 to {maximum} nodes.");
         var scene = RandomTree(nodes);
         var headless = Environment.GetEnvironmentVariable("CFX_GRAPH_LAYOUT_HEADED") != "1";
         var profile = Environment.GetEnvironmentVariable("CFX_GRAPH_LAYOUT_PROFILE");
@@ -123,7 +127,7 @@ public sealed class GraphLayoutScaleBrowserTests {
             if (string.IsNullOrWhiteSpace(profile)) return;
             await cdp.SendAsync("Profiler.enable");
             await cdp.SendAsync("Profiler.start");
-        });
+        }, thread);
         var page = session.Page;
         var renderer = await page.Locator(".cfx-graph-explorer").GetAttributeAsync("data-cfx-graph-renderer-active");
         Assert.Equal(backend.ToString().ToLowerInvariant(), renderer);
@@ -138,14 +142,18 @@ public sealed class GraphLayoutScaleBrowserTests {
               const gaps = log.frames.slice(1).map((time, index) => time - log.frames[index]).sort((a, b) => a - b);
               return { longTasks: log.longTasks.length, longTaskMs: log.longTasks.reduce((sum, value) => sum + value, 0),
                 gapMedian: gaps.length ? gaps[Math.floor(gaps.length / 2)] : 0, gapMax: gaps.length ? gaps[gaps.length - 1] : 0, frames: log.frames.length,
-                layoutMs: log.stabilizedAt, ticks: log.ticks, renderer: root.dataset.cfxGraphRendererActive, thread: root.dataset.cfxGraphPhysicsThread };
+                layoutMs: log.stabilizedAt, ticks: log.ticks, renderer: root.dataset.cfxGraphRendererActive, thread: root.dataset.cfxGraphPhysicsThread,
+                // A short fingerprint of the final positions, so runs of one seed can show they end in the same layout.
+                positions: ChartForgeXGraphExplorer.positions(root).reduce((hash, node) => [...`${node.id}:${Math.round(node.x * 1000)}:${Math.round(node.y * 1000)};`]
+                  .reduce((value, character) => Math.imul(value ^ character.charCodeAt(0), 16777619) >>> 0, hash), 2166136261).toString(16).padStart(8, '0') };
             }
             """);
         InteractiveChartBrowser.AssertNoConsoleErrors(session);
         return new Measurement(backend, nodes, scene.Edges.Count, facts.GetProperty("renderer").GetString()!, facts.GetProperty("thread").GetString()!,
             facts.GetProperty("ticks").GetInt32(), facts.GetProperty("layoutMs").GetDouble(), facts.GetProperty("longTasks").GetInt32(),
             facts.GetProperty("longTaskMs").GetDouble(), facts.GetProperty("frames").GetInt32(), facts.GetProperty("gapMedian").GetDouble(),
-            facts.GetProperty("gapMax").GetDouble(), metrics["ScriptDuration"] * 1000, metrics["RecalcStyleDuration"] * 1000, metrics["LayoutDuration"] * 1000);
+            facts.GetProperty("gapMax").GetDouble(), metrics["ScriptDuration"] * 1000, metrics["RecalcStyleDuration"] * 1000, metrics["LayoutDuration"] * 1000,
+            facts.GetProperty("positions").GetString()!);
     }
 
     // Main-thread self time by function, so a run can name what the frames spend their time on.
@@ -176,17 +184,17 @@ public sealed class GraphLayoutScaleBrowserTests {
 
     private static string Table(IEnumerable<Measurement> rows) {
         var builder = new StringBuilder();
-        builder.AppendLine("| Renderer | Nodes | Edges | Ticks | Layout | Long tasks | Long-task total | Frames | Frame gap median | Frame gap max | Script | Style | Layout work |");
-        builder.AppendLine("| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |");
+        builder.AppendLine("| Renderer | Thread | Nodes | Edges | Ticks | Layout | Long tasks | Long-task total | Frames | Frame gap median | Frame gap max | Script | Style | Layout work | Positions |");
+        builder.AppendLine("| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |");
         foreach (var row in rows)
             builder.AppendLine(string.Create(CultureInfo.InvariantCulture,
-                $"| {row.Renderer} | {row.Nodes:N0} | {row.Edges:N0} | {row.Ticks:N0} | {row.LayoutMs / 1000:F1} s | {row.LongTasks:N0} | {row.LongTaskMs / 1000:F1} s | {row.Frames:N0} | {row.GapMedianMs:F1} ms | {row.GapMaxMs:F0} ms | {row.ScriptMs / 1000:F1} s | {row.StyleMs / 1000:F1} s | {row.LayoutWorkMs / 1000:F1} s |"));
+                $"| {row.Renderer} | {row.Thread} | {row.Nodes:N0} | {row.Edges:N0} | {row.Ticks:N0} | {row.LayoutMs / 1000:F1} s | {row.LongTasks:N0} | {row.LongTaskMs / 1000:F1} s | {row.Frames:N0} | {row.GapMedianMs:F1} ms | {row.GapMaxMs:F0} ms | {row.ScriptMs / 1000:F1} s | {row.StyleMs / 1000:F1} s | {row.LayoutWorkMs / 1000:F1} s | `{row.Positions}` |"));
         return builder.ToString();
     }
 
     private sealed record Measurement(HtmlGraphRenderBackend Backend, int Nodes, int Edges, string Renderer, string Thread, int Ticks, double LayoutMs,
-        int LongTasks, double LongTaskMs, int Frames, double GapMedianMs, double GapMaxMs, double ScriptMs, double StyleMs, double LayoutWorkMs) {
+        int LongTasks, double LongTaskMs, int Frames, double GapMedianMs, double GapMaxMs, double ScriptMs, double StyleMs, double LayoutWorkMs, string Positions) {
         public override string ToString() => string.Create(CultureInfo.InvariantCulture,
-            $"{Backend} {Nodes} nodes on {Renderer}/{Thread}: layout {LayoutMs:F0} ms over {Ticks} ticks, {LongTasks} long tasks ({LongTaskMs:F0} ms), {Frames} frames, gap median {GapMedianMs:F1} ms, max {GapMaxMs:F0} ms, script {ScriptMs:F0} ms, style {StyleMs:F0} ms, layout work {LayoutWorkMs:F0} ms");
+            $"{Backend} {Nodes} nodes on {Renderer}/{Thread}: layout {LayoutMs:F0} ms over {Ticks} ticks, {LongTasks} long tasks ({LongTaskMs:F0} ms), {Frames} frames, gap median {GapMedianMs:F1} ms, max {GapMaxMs:F0} ms, script {ScriptMs:F0} ms, style {StyleMs:F0} ms, layout work {LayoutWorkMs:F0} ms, positions {Positions}");
     }
 }

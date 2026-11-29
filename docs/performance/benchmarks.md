@@ -250,6 +250,40 @@ an indication only), WebGL at 5,000 nodes went from 3 long tasks totalling 2.2 s
 and a 1.8 s worst frame gap to 2 long tasks totalling 0.6 s and a 466 ms worst
 gap, and laid out in 48.3 s instead of 69.0 s.
 
+### Graph Explorer main-thread layout
+
+The same harness measures main-thread physics, as on pages that can't use the
+worker, with `CFX_GRAPH_LAYOUT_THREAD=main`. The table then also has a
+`Positions` column: a fingerprint of the final layout, so two runs of one seed
+show whether they end in the same place.
+
+```powershell
+$env:CFX_GRAPH_LAYOUT_THREAD = 'main'
+$env:CFX_GRAPH_LAYOUT_SIZES = 'svg:1000,webgl:5000'
+./Build/Test-BrowserQuality.ps1 -Performance -OutputRoot <absolute scratch>
+```
+
+Measured on 29 November 2026 on a Mac Studio (Apple M5 Max, macOS 27.2) with
+.NET SDK 10.0.404 (tests on .NET 8) and Playwright's headless Chromium, one run
+each, comparing the original loop and the initial batching implementation. The machine was heavily loaded (one-minute
+load average 78 to 98 before, 100 to 149 after), so treat the numbers as an
+indication. They were not repeated on the Mac mini because its benchmark
+account has no .NET SDK of its own.
+
+| Renderer | Nodes | Layout | Long tasks | Long-task total | Frames | Frame gap median | Style | Positions |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| SVG, before | 1,000 | 409.9 s | 1,002 | 408.6 s | 1,004 | 283.3 ms | 386.2 s | `39a2d3c0` |
+| SVG, initial batching | 1,000 | 16.8 s | 30 | 8.7 s | 509 | 16.7 ms | 7.7 s | `39a2d3c0` |
+| WebGL, before | 5,000 | 167.3 s | 1,001 | 166.7 s | 1,003 | 100.1 ms | 0.0 s | `92bbec65` |
+| WebGL, initial batching | 5,000 | 77.2 s | 82 | 40.9 s | 1,003 | 33.4 ms | 0.0 s | `92bbec65` |
+| WebGL, with displayed positions retained | 5,000 | 73.9 s | 105 | 39.3 s | 1,002 | 33.4 ms | 0.0 s | `92bbec65` |
+
+The final WebGL run used the same Studio on macOS 27.2.1. The one-minute load
+average was 116 at the start and 147 at the end. The worst frame gap was 3.7 s.
+The solver continues between slow paints, while pointer picking follows the
+displayed geometry. Both sizes reached the same final positions in the runs
+shown.
+
 ## Guards in the test suite
 
 | Guard | Test | Fails when |
