@@ -63,7 +63,7 @@ public sealed class InteractiveBundleTests {
     // Optional behaviour ships beside the runtimes; each bundle has its own budget so the runtimes do not absorb it.
     [Theory]
     [InlineData("motion", 4 * 1024, 2 * 1024)]
-    [InlineData("data", 10 * 1024, 4160)] // CSV/JSON, dialog menus and the Excel/PDF capture for the OfficeIMO adapter
+    [InlineData("data", 10 * 1024, 4224)] // CSV/JSON, dialog menus and the Excel/PDF capture for the OfficeIMO adapter
     [InlineData("isolate", 2 * 1024, 1024)]
     [InlineData("hierarchy", 8 * 1024, 3 * 1024)]
     [InlineData("drilldown", 6 * 1024, 3 * 1024)]

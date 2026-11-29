@@ -1,5 +1,6 @@
 
   // The menu itself lives in the data feature bundle; the runtime only routes the gesture.
+  const closedMenuDialog = record => record.oldValue === null || !record.target.open;
   const bindChartContextMenu = root => {
     if (root.dataset.cfxContextMenu !== 'true') return;
     const stage = root.querySelector('.cfx-stage');
@@ -9,15 +10,16 @@
       if (feature) { if (feature.openMenu(root, chartFeatureKernel, x, y)) event.preventDefault(); return; }
       if (!chartFeatureSource('data')) return;
       event.preventDefault();
-      const lifetime = chartLifetimes.get(root), dialog = event.composedPath().find(node => node.localName === 'dialog' && node.open);
+      const lifetime = chartLifetimes.get(root);
       let closed = false;
-      // The open attribute changes before the queued close event, even if the host immediately reopens the dialog.
-      const observer = dialog && new MutationObserver(() => { closed = true; });
-      observer?.observe(dialog, { attributeFilter: ['open'] });
-      const disconnect = observer && ownChartWork(root, () => observer.disconnect());
+      // A reopened dialog has an open-attribute record with no previous value.
+      const observer = new MutationObserver(records => { closed ||= records.some(closedMenuDialog); });
+      for (const node of event.composedPath())
+        if (node.localName === 'dialog' && node.open) observer.observe(node, { attributeFilter: ['open'], attributeOldValue: true });
+      const disconnect = ownChartWork(root, () => observer.disconnect());
       loadChartFeature('data').then(loaded => {
-        const changed = closed || observer?.takeRecords().length;
-        disconnect?.();
+        const changed = closed || observer.takeRecords().some(closedMenuDialog);
+        disconnect();
         if (loaded && !changed && !lifetime?.disposed && stage.isConnected && stage.getClientRects().length)
           loaded.openMenu(root, chartFeatureKernel, x, y);
       });

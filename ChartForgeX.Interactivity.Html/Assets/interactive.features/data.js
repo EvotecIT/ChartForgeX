@@ -225,10 +225,15 @@
     menu.style.top = (top - bounds.top) / (clip ? bounds.height / menu.offsetHeight || 1 : 1) + 'px';
     menu.style.visibility = '';
     // A portal snapshots its island's roles. Dismiss it when that island changes.
-    const theme = new view.MutationObserver(() => closeMenu(root, !dialog || dialog.open));
+    const theme = new view.MutationObserver(records => {
+      const closed = records.some(record => record.attributeName === 'open' && (record.oldValue === null || !record.target.open));
+      if (closed || records.some(record => record.attributeName !== 'open')) closeMenu(root, !closed);
+    });
     const attributes = ['class', 'style', 'data-theme', 'data-hfx-theme', 'data-hfx-style'];
-    for (let owner = root; owner; owner = owner.assignedSlot || owner.parentElement || owner.getRootNode().host)
-      theme.observe(owner, { attributeFilter: owner === dialog ? [...attributes, 'open'] : attributes });
+    for (let owner = root; owner; owner = owner.assignedSlot || owner.parentElement || owner.getRootNode().host) {
+      const modalAncestor = owner.localName === 'dialog' && owner.open;
+      theme.observe(owner, { attributeFilter: modalAncestor ? [...attributes, 'open'] : attributes, attributeOldValue: modalAncestor });
+    }
     state.cleanups.push(() => theme.disconnect());
     state.cleanups.push(k.listenChart(root, view.matchMedia('(prefers-color-scheme: dark)'), 'change', () => closeMenu(root, true)));
     const enabled = items.filter(item => !item.disabled);
