@@ -79,14 +79,18 @@ installGraphPhysicsWorker(self);`;
     applyLayout(root, fullState);
     const fit = root.__cfxGraphAutoFitOnStabilize;
     root.__cfxGraphAutoFitOnStabilize = false;
+    const isCurrent = () => !measureFrame || (lifetime?.active && root.isConnected !== false &&
+      root.__cfxGraphState === fullState && root.dataset.cfxGraphPhysicsState === 'stabilized');
     if (measureFrame) {
       recordFramePerformance(root, timestamp, performanceClock() - started, thread, true);
-      if (!lifetime?.active || root.dataset.cfxGraphPhysicsState !== 'stabilized' || root.isConnected === false) return;
+      if (!isCurrent()) return;
     }
     if (fit && root.__cfxGraphViewportTouched !== true) fitViewport(root);
+    if (!isCurrent()) return;
     if (typeof syncPhysicsControls === 'function') syncPhysicsControls(root);
     if (typeof syncPhysicsConfigurator === 'function') syncPhysicsConfigurator(root);
     finishLayoutProgress(root);
+    if (!isCurrent()) return;
     emit(root, 'cfxgraphstabilized', { graphId: attr(root, 'data-cfx-graph-id'), ticks, maxVelocity: velocity, thread });
   };
   // A missing buffer lets the worker allocate one; a returned buffer is transferred back, not copied.

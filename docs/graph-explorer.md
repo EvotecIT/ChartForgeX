@@ -270,6 +270,8 @@ The worker transfers reusable position buffers and can run up to four batches ah
 
 Smaller scenes, `HtmlGraphPhysicsThread.Main`, and pages that cannot start the worker run physics on the main thread. Each animation frame runs at least one solver tick and uses half of `FrameBudgetMilliseconds` (at least 1 ms) to decide whether to start another. The runtime paints at most once per frame, rewriting only the nodes that moved and their edges in SVG. If the next frame after a paint arrives more than 50 ms later, the solver keeps running while the runtime waits that long again before painting. Pointer picking stays on the displayed positions until the next paint. The ticks run in the same order whatever the frame rate, so the same seed and iteration count produce the same layout. In a hidden tab the main-thread solver waits for animation frames to resume.
 
+A host patch between animation frames starts from the displayed node positions. A patch made from a solver progress handler starts from the positions that `positions()` returns inside that handler.
+
 `ReleaseAndReheat` is the default drag policy. The held node is fixed only while the pointer is down, connected movable nodes keep responding, recent pointer momentum is transferred on release, and the node's original fixed state is restored. Use `PinOnDrop` when the dropped position should become a new fixed anchor:
 
 ```csharp

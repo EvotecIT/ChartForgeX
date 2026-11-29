@@ -100,11 +100,12 @@ public sealed class GraphMainThreadLayoutBrowserTests {
     }
 
     [BrowserFact]
-    public async Task AHostPaintDuringASkippedFrameKeepsItsDisplayedPositions() {
+    public async Task APatchBetweenPaintsStartsFromTheDisplayedPositions() {
         if (!InteractiveChartBrowser.Enabled) return;
         var scene = TickScene(16, 17);
         scene.Options.Enable(GraphSceneFeatures.IncrementalUpdates);
         scene.Options.Features &= ~GraphSceneFeatures.Clustering;
+        scene.Options.Interaction.ReheatAfterGraphChange = false;
         await using var session = await OpenWorkerPageAsync(scene, HtmlGraphRenderBackend.Svg, TickProbe + """
             let hostPaint;
             document.addEventListener('cfxgraphperformance', event => {
@@ -119,12 +120,40 @@ public sealed class GraphMainThreadLayoutBrowserTests {
                   const node = byId.get(element.getAttribute('data-node-id'));
                   return Number(element.getAttribute('data-node-x')) === node.x && Number(element.getAttribute('data-node-y')) === node.y;
                 });
-                window.cfxKeptHostPaint = displayed && JSON.stringify(positions) === JSON.stringify(hostPaint);
+                const before = JSON.stringify(positions);
+                api.update(root, { upsertEdges: [{ id: 'host-edge', sourceNodeId: 'n0', targetNodeId: 'n239' }] });
+                window.cfxKeptHostPaint = displayed && before === JSON.stringify(hostPaint) && before === JSON.stringify(api.positions(root));
+              }
+            });
+            """, thread: HtmlGraphPhysicsThread.Main);
+        await session.Page.WaitForFunctionAsync("() => typeof window.cfxKeptHostPaint === 'boolean'", null, new() { Timeout = 15_000 });
+        Assert.True(await session.Page.EvaluateAsync<bool>("() => window.cfxKeptHostPaint === true"));
+        InteractiveChartBrowser.AssertNoConsoleErrors(session);
+    }
+
+    [BrowserFact]
+    public async Task SelectionPaintDuringASkippedCanvasFrameRefreshesPicking() {
+        if (!InteractiveChartBrowser.Enabled) return;
+        await using var session = await OpenWorkerPageAsync(TickScene(16, 17), HtmlGraphRenderBackend.Canvas, TickProbe + """
+            let buildsBeforeSelection;
+            const pickOutside = root => root.querySelector('.cfx-graph-stage').dispatchEvent(
+              new PointerEvent('pointermove', { bubbles: true, clientX: -10000, clientY: -10000 }));
+            document.addEventListener('cfxgraphperformance', event => {
+              const { mode, tick, summary } = event.detail, root = event.target;
+              if (mode === 'physics' && tick === 9) {
+                pickOutside(root);
+                buildsBeforeSelection = Number(root.dataset.cfxGraphEdgeHitBuilds);
+                ChartForgeXGraphExplorer.select(root, [{ id: 'n0', role: 'graph-node' }]);
+              }
+              if (mode === 'frame' && summary.lastTick === 16) {
+                pickOutside(root);
+                window.cfxRefreshedPicking = buildsBeforeSelection > 0 &&
+                  Number(root.dataset.cfxGraphEdgeHitBuilds) > buildsBeforeSelection;
               }
             });
             """, thread: HtmlGraphPhysicsThread.Main);
         await session.Page.WaitForFunctionAsync("() => !!window.cfxTickResult", null, new() { Timeout = 15_000 });
-        Assert.True(await session.Page.EvaluateAsync<bool>("() => window.cfxKeptHostPaint === true"));
+        Assert.True(await session.Page.EvaluateAsync<bool>("() => window.cfxRefreshedPicking === true"));
         InteractiveChartBrowser.AssertNoConsoleErrors(session);
     }
 
@@ -181,6 +210,27 @@ public sealed class GraphMainThreadLayoutBrowserTests {
             });
             """, thread: HtmlGraphPhysicsThread.Main);
         await session.Page.WaitForFunctionAsync("() => window.cfxDisposed === true", null, new() { Timeout = 15_000 });
+        Assert.False(await session.Page.EvaluateAsync<bool>("() => !!window.cfxTickResult"));
+        InteractiveChartBrowser.AssertNoConsoleErrors(session);
+    }
+
+    [BrowserFact]
+    public async Task ReplacingTheGraphFromTerminalFrameTelemetrySuppressesStabilization() {
+        if (!InteractiveChartBrowser.Enabled) return;
+        var scene = TickScene(16, 2);
+        scene.Options.Enable(GraphSceneFeatures.IncrementalUpdates);
+        scene.Options.Interaction.ReheatAfterGraphChange = false;
+        await using var session = await OpenWorkerPageAsync(scene, HtmlGraphRenderBackend.Svg, TickProbe + """
+            document.addEventListener('cfxgraphperformance', event => {
+              if (event.detail.mode === 'frame' && event.detail.summary.lastTick === 2) {
+                window.cfxReplacement = ChartForgeXGraphExplorer.update(event.target, {
+                  upsertEdges: [{ id: 'host-edge', sourceNodeId: 'n0', targetNodeId: 'n239' }]
+                });
+              }
+            });
+            """, thread: HtmlGraphPhysicsThread.Main);
+        await session.Page.WaitForFunctionAsync("() => !!window.cfxReplacement", null, new() { Timeout = 15_000 });
+        Assert.Equal(scene.Edges.Count + 1, await session.Page.EvaluateAsync<int>("() => window.cfxReplacement.edgeCount"));
         Assert.False(await session.Page.EvaluateAsync<bool>("() => !!window.cfxTickResult"));
         InteractiveChartBrowser.AssertNoConsoleErrors(session);
     }

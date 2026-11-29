@@ -29,10 +29,15 @@
     node.vx = positions[offset + 2]; node.vy = positions[offset + 3];
   };
   const rememberMainPhysicsPaint = (active, state) => {
+    let moved = false;
     active.state.nodes.forEach((node, index) => {
       const painted = state.byId?.get(node.id);
-      if (painted?.el === node.el) rememberMainPhysicsNode(active.positions, index * 8, painted);
+      if (!painted || painted.el !== node.el) return;
+      const offset = index * 8;
+      moved ||= painted.x !== active.positions[offset] || painted.y !== active.positions[offset + 1];
+      rememberMainPhysicsNode(active.positions, offset, painted);
     });
+    return moved;
   };
   const beginMainPhysicsFrame = (active, paint) => {
     const nodes = active.state.nodes;
