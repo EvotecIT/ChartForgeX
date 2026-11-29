@@ -63,6 +63,23 @@ These attributes identify data marks in every family and carry the display text 
 | `data-cfx-legend-for` | Legend entries | The series ordinal the entry controls. Entries that also carry `data-cfx-point` control one slice. |
 | `data-cfx-enhance-data` | `<metadata>` element (with `WithEnhanceHooks(includeData: true)`) | `true`; its text is JSON: `{ v, series: [{ i, key, name, color }], points: [{ s, p, x, xi, l, v, k }] }`, points sorted by X. |
 
+### Chart data block
+
+`HtmlWidthSetOptions` adds one `<script type="application/json" data-cfx-chart-data>` as the last child of `.chartforgex-widths`. Select it by that attribute, and read it with `CfxEnhance.data` (see [enhancing static charts](enhance.md#values-on-script-free-width-sets)) rather than directly: the fields are compact and change with the version. Every `<` in it is escaped. Version 1 holds:
+
+| Field | Value |
+|---|---|
+| `v`, `k`, `n`, `total`, `omitted`, `gap` | Version, kind, chart name, row count, rows left out, and the text for gaps |
+| `x` | `kind` (`time` or `category`), `title`, `zone`, date patterns `p` and zone offsets `o` (Unix milliseconds, minutes) |
+| `t`, `f` | The shared text dictionary, and number rules: prefix, suffix, decimals, power of ten, trim, decimal and group mark |
+| `xs` | Sample positions shared by series: a start `s` and steps `d` in units of `u`, or plain numbers `a` |
+| `s` | Series: `key`, `name`, `kind`, `axis`, position list `x`, values `y` (`null` is a gap) divided by 10 to the power `e`, breaks `b`, texts `t`, paint `c` |
+| `states`, `lanes` | Period tables: state key, text and quiet flag; lanes with starts, lengths (`null` while open), states, texts, labels `l`, details `i` and links `h` |
+| `u` | Series without tabular data: key, name, kind |
+| `h` | With hover, per drawing: width, plot rectangle, and the sample positions in the drawing |
+
+A list of whole numbers has one `[value, count]` pair for repeated entries, or is a packed text of differences, whichever is shorter. A series without `kind` is a line. A text reference of zero or more is a dictionary entry; `-1` is the first number rule, the time pattern or no text.
+
 ## Roles
 
 | Role | Element | Notes |
