@@ -260,12 +260,13 @@ account has no .NET SDK of its own.
 | SVG, initial batching | 1,000 | 16.8 s | 30 | 8.7 s | 509 | 16.7 ms | 7.7 s | `39a2d3c0` |
 | WebGL, before | 5,000 | 167.3 s | 1,001 | 166.7 s | 1,003 | 100.1 ms | 0.0 s | `92bbec65` |
 | WebGL, initial batching | 5,000 | 77.2 s | 82 | 40.9 s | 1,003 | 33.4 ms | 0.0 s | `92bbec65` |
+| WebGL, with displayed positions retained | 5,000 | 73.9 s | 105 | 39.3 s | 1,002 | 33.4 ms | 0.0 s | `92bbec65` |
 
-Both sizes reached the same final positions. The initial batching implementation
-continued to run solver ticks between slow paints. The main-thread loop now
-pauses both during a cooldown so picking follows the displayed graph. Use the
-harness above to measure the current loop under the load and renderer that matter
-for a given page.
+The final WebGL run used the same Studio on macOS 27.2.1. The one-minute load
+average was 116 at the start and 147 at the end. The worst frame gap was 3.7 s.
+The solver continues between slow paints, while pointer picking follows the
+displayed geometry. Both sizes reached the same final positions in the runs
+shown.
 
 ## Guards in the test suite
 

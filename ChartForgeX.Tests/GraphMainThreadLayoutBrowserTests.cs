@@ -14,22 +14,32 @@ public sealed class GraphMainThreadLayoutBrowserTests {
           Object.defineProperty(performance, 'now', { value: () => now });
           const schedule = window.requestAnimationFrame.bind(window);
           let frame, timestamp = 0;
-          // Each paint sees an 80 ms frame gap, which forces a cooldown before the next batch.
+          // Each paint sees an 80 ms frame gap, which skips the next paint.
           window.requestAnimationFrame = callback => schedule(value => {
             if (value !== frame) { frame = value; timestamp += 80; }
             callback(timestamp);
           });
           const perFrame = new Map(), frameSamples = [];
+          let firstPaint, pending, keptDisplayedPositions;
+          const positions = root => JSON.stringify(ChartForgeXGraphExplorer.positions(root));
           document.addEventListener('cfxgraphperformance', event => {
-            if (event.detail.mode === 'frame') frameSamples.push(event.detail.summary.lastTick);
+            if (event.detail.mode === 'frame') {
+              frameSamples.push(event.detail.summary.lastTick);
+              if (event.detail.summary.lastTick === 16) {
+                const displayed = positions(event.target);
+                keptDisplayedPositions = displayed === firstPaint && displayed !== pending;
+              }
+            }
             if (event.detail.mode !== 'physics') return;
             // Charge one millisecond per solver tick and group ticks by the browser's animation frame.
             now++;
             perFrame.set(frame, (perFrame.get(frame) || 0) + 1);
+            if (event.detail.tick === 8) firstPaint = positions(event.target);
+            if (event.detail.tick === 16) pending = positions(event.target);
           });
           document.addEventListener('cfxgraphstabilized', event => {
             window.cfxTickResult = {
-              thread: event.detail.thread, ticks: event.detail.ticks, perFrame: [...perFrame.values()], frameSamples,
+              thread: event.detail.thread, ticks: event.detail.ticks, perFrame: [...perFrame.values()], frameSamples, keptDisplayedPositions,
               positions: ChartForgeXGraphExplorer.positions(event.target)
             };
           });
@@ -83,7 +93,8 @@ public sealed class GraphMainThreadLayoutBrowserTests {
         Assert.Equal(17, stepped.GetProperty("ticks").GetInt32());
         Assert.Equal(new[] { 8, 8, 1 }, batched.GetProperty("perFrame").Deserialize<int[]>());
         Assert.Equal(Enumerable.Repeat(1, 17), stepped.GetProperty("perFrame").Deserialize<int[]>());
-        Assert.Equal(new[] { 8, 16, 16, 17 }, batched.GetProperty("frameSamples").Deserialize<int[]>());
+        Assert.Equal(new[] { 16, 17 }, batched.GetProperty("frameSamples").Deserialize<int[]>());
+        Assert.True(batched.GetProperty("keptDisplayedPositions").GetBoolean(), batched.GetRawText());
         Assert.Equal(new[] { 2 }, firstFrame.GetProperty("frameSamples").Deserialize<int[]>());
         Assert.Equal(stepped.GetProperty("positions").GetRawText(), batched.GetProperty("positions").GetRawText());
     }
