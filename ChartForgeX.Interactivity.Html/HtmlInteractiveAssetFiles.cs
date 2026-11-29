@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using ChartForgeX.Core;
 using ChartForgeX.Html;
 using ChartForgeX.Interactivity;
 using ChartForgeX.Topology;
@@ -104,8 +105,12 @@ public static class HtmlInteractiveAssetFiles {
     /// <returns>The stylesheet, matching runtime and feature bundles to write to the shared asset directory.</returns>
     public static IReadOnlyList<HtmlAssetFile> Charts(HtmlChartInteractionOptions options) {
         if (options == null) throw new ArgumentNullException(nameof(options));
-        return ChartFilesFor(options.Runtime, options.ReaderFeatures, options.ResponsiveLayout == HtmlChartResponsiveLayout.Adaptive,
-            options.Drilldown.Enabled, options.FrameAlignment != HtmlChartFrameAlignment.Center || options.Drilldown.Enabled);
+        var files = ChartFilesFor(options.Runtime, options.ReaderFeatures, options.ResponsiveLayout == HtmlChartResponsiveLayout.Adaptive, options.Drilldown.Enabled,
+            options.FrameAlignment != HtmlChartFrameAlignment.Center || options.Drilldown.Enabled);
+        // With no chart to check, include assets for both supported and unsupported editing targets.
+        return options.ScheduleEditing.Enabled
+            ? files.Concat(new[] { ChartScript }).Concat(ChartFeatureScripts).Distinct().ToArray()
+            : files;
     }
 
     /// <summary>Returns the shared files matching a page's declared runtime and chart features.</summary>
@@ -143,6 +148,18 @@ public static class HtmlInteractiveAssetFiles {
             files.AddRange(ChartFeatureScripts);
         if (includeAlignment) files.Add(ChartFrameAlignmentStyle);
         return files.ToArray();
+    }
+
+    /// <summary>Returns the shared assets for a chart and its full HTML options, including opt-in schedule editing.</summary>
+    /// <param name="chart">The chart rendered by the page.</param>
+    /// <param name="options">The options used to render the page.</param>
+    /// <returns>The stylesheet, effective runtime and feature bundles.</returns>
+    public static IReadOnlyList<HtmlAssetFile> Charts(Chart chart, HtmlChartInteractionOptions options) {
+        if (chart == null) throw new ArgumentNullException(nameof(chart));
+        if (options == null) throw new ArgumentNullException(nameof(options));
+        return ChartFilesFor(HtmlInteractiveAssets.RuntimeFor(options, chart), options.ReaderFeatures,
+            options.ResponsiveLayout == HtmlChartResponsiveLayout.Adaptive, options.Drilldown.Enabled,
+            options.FrameAlignment != HtmlChartFrameAlignment.Center || options.Drilldown.Enabled);
     }
 
     /// <summary>Returns the files referenced by graph explorer pages.</summary>
@@ -188,24 +205,25 @@ public static class HtmlInteractiveAssetFiles {
     }
 
     internal static void WriteScript(HtmlMarkupWriter writer, HtmlAssetReferences assets, HtmlAssetFile file, string? nonce,
-        HtmlChartFeatureBundles features = HtmlChartFeatureBundles.None) {
+        HtmlChartFeatureBundles features = HtmlChartFeatureBundles.None, HtmlChartFeatureBundles deferred = HtmlChartFeatureBundles.None) {
         writer.StartElement("script").Attribute("src", assets.Href(file)).Attribute("nonce", nonce);
         WriteIntegrity(writer, assets, file);
-        writer.Attribute("data-cfx-features", FeatureSourcesJson(assets, features));
+        writer.Attribute("data-cfx-features", FeatureSourcesJson(assets, features, deferred));
         writer.EndStartElement().EndElement();
     }
 
     // The runtime fetches a named bundle lazily; integrity follows the page's asset policy.
-    internal static string? FeatureSourcesJson(HtmlAssetReferences assets, HtmlChartFeatureBundles features) {
-        if (features == HtmlChartFeatureBundles.None) return null;
+    internal static string? FeatureSourcesJson(HtmlAssetReferences assets, HtmlChartFeatureBundles features, HtmlChartFeatureBundles deferred = HtmlChartFeatureBundles.None) {
+        if ((features | deferred) == HtmlChartFeatureBundles.None) return null;
         var json = new System.Text.StringBuilder("{");
         for (var index = 0; index < HtmlInteractiveAssets.FeatureBundles.Length; index++) {
             var bundle = HtmlInteractiveAssets.FeatureBundles[index];
-            if ((features & bundle.Bundle) == 0) continue;
+            if (((features | deferred) & bundle.Bundle) == 0) continue;
             var file = ChartFeatureScripts[index];
             if (json.Length > 1) json.Append(',');
             json.Append(HtmlJsonString.Encode(bundle.Name)).Append(":{\"src\":").Append(HtmlJsonString.Encode(assets.Href(file)));
             if (assets.IncludeIntegrity) json.Append(",\"integrity\":").Append(HtmlJsonString.Encode(file.Integrity));
+            if ((features & bundle.Bundle) == 0) json.Append(",\"deferred\":true");
             json.Append('}');
         }
         return json.Append('}').ToString();

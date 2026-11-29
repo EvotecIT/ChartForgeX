@@ -132,6 +132,11 @@ public sealed class HtmlChartInteractionOptions {
     /// <summary>Gets opt-in progress editing through the existing native host-preparation connection.</summary>
     public HtmlChartProgressEditingOptions ProgressEditing { get; } = new HtmlChartProgressEditingOptions();
 
+    /// <summary>Gets opt-in Gantt lane editing: add, move, resize, regroup and delete with host validation. Off by default.</summary>
+    /// <remarks>Use <see cref="HtmlInteractiveAssetFiles.Charts(ChartForgeX.Core.Chart, HtmlChartInteractionOptions)"/>
+    /// when writing shared assets for a page with schedule editing.</remarks>
+    public HtmlChartScheduleEditingOptions ScheduleEditing { get; } = new HtmlChartScheduleEditingOptions();
+
     /// <summary>Gets optional source-domain navigator, range preset and position scrollbar controls.</summary>
     public HtmlChartXNavigationOptions XNavigation { get; } = new HtmlChartXNavigationOptions();
 

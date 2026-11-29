@@ -24,6 +24,11 @@
       source.classList.toggle('cfx-selected', selected); source.setAttribute('aria-selected', value);
     }
   };
+  const activateDataMark = (root, tip, node, event) => {
+    if (!(event instanceof KeyboardEvent && event.key === ' ') && (activateHierarchyTarget(root, node) || activateDrillTarget(root, node))) return;
+    toggleSelection(root, node, event);
+    pinTip(root, tip, node, event);
+  };
   const setNodeHovered = (node, hovered, related) => {
     node.classList.toggle('cfx-hovered', hovered);
     node.classList.toggle('cfx-hover-related', related && !hovered);

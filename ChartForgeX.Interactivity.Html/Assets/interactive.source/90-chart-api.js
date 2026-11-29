@@ -115,6 +115,13 @@
         if (typeof expanded !== 'boolean' || !chartFeature('schedule')?.setExpanded(root, id, expanded)) throw new TypeError('Lane group: ID, boolean.');
         return controller;
       },
+      getScheduleState: () => { requireMounted(); return copyHostValue(chartFeature('schedule-edit')?.state(root) || null); },
+      setScheduleValidator: validator => {
+        requireMounted();
+        if ((validator !== null && typeof validator !== 'function') || (!lifetime.scheduleValidator && !root.dataset.cfxScheduleEdit)) throw new TypeError('Schedule validator: editable chart and function or null required.');
+        lifetime.scheduleValidator = validator;
+        return controller;
+      },
       getHierarchyView: () => { requireMounted(); return copyHostValue(hierarchySnapshot(root)); },
       setHierarchyView: view => {
         requireMounted();

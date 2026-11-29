@@ -41,10 +41,13 @@ public sealed partial class HtmlInteractiveChartRenderer {
         writer.StartElement("main").Attribute("class", "cfx-shell").Attribute("style", surfaceStyle).EndStartElement().Line()
             .RawTrusted(SectionWithStyles(section)).Line()
             .EndElement().Line();
-        HtmlInteractivePage.EndDocument(writer, options.Nonce, options.ExternalAssets,
-            section.DrilldownAssets.FullRuntime ? HtmlChartRuntime.Full : options.Runtime, options.ReaderFeatures,
-            options.ResponsiveLayout == HtmlChartResponsiveLayout.Adaptive,
-            HtmlInteractiveAssets.FeatureBundlesFor(options, chart) | section.DrilldownAssets.Bundles);
+        var runtime = section.DrilldownAssets.FullRuntime ? HtmlChartRuntime.Full : HtmlInteractiveAssets.RuntimeFor(options, chart);
+        var adaptive = options.ResponsiveLayout == HtmlChartResponsiveLayout.Adaptive;
+        // A host update can opt a Gantt report into editing. Fetch the bundle only when an editable section mounts.
+        var deferred = options.ExternalAssets != null && (runtime == HtmlChartRuntime.Full || adaptive)
+            && chart.Series.Any(series => series.Kind == ChartSeriesKind.GanttLane) ? HtmlChartFeatureBundles.ScheduleEdit : HtmlChartFeatureBundles.None;
+        HtmlInteractivePage.EndDocument(writer, options.Nonce, options.ExternalAssets, runtime, options.ReaderFeatures, adaptive,
+            HtmlInteractiveAssets.FeatureBundlesFor(options, chart) | section.DrilldownAssets.Bundles, deferred);
         return HtmlStrictStyles.Apply(writer.Build(), options.Nonce);
     }
 
@@ -81,7 +84,7 @@ public sealed partial class HtmlInteractiveChartRenderer {
         HtmlInteractivePage.WriteInlineFeatures(writer, options.Nonce, HtmlInteractiveAssets.FeatureBundlesFor(options, chart) | section.DrilldownAssets.Bundles);
         writer.StartElement("script")
             .Attribute("nonce", options.Nonce)
-            .RawTrusted(HtmlInteractiveAssets.ScriptFor(section.DrilldownAssets.FullRuntime ? HtmlChartRuntime.Full : options.Runtime, options.ReaderFeatures,
+            .RawTrusted(HtmlInteractiveAssets.ScriptFor(section.DrilldownAssets.FullRuntime ? HtmlChartRuntime.Full : HtmlInteractiveAssets.RuntimeFor(options, chart), options.ReaderFeatures,
                 options.ResponsiveLayout == HtmlChartResponsiveLayout.Adaptive, options.Drilldown.Enabled))
             .EndElement();
         return HtmlStrictStyles.Apply(writer.Build(), options.Nonce);
@@ -203,7 +206,8 @@ public sealed partial class HtmlInteractiveChartRenderer {
         var request = VisualExportRequest.ForChart(chart);
         // The authored request remains the intrinsic host basis when a narrow drawing becomes active.
         var context = (drawingContext ?? request.Context).WithNativeValueSource(options.CaptureNativeValueSource)
-            .WithEditableProgress(options.ProgressEditing.Enabled);
+            .WithEditableProgress(options.ProgressEditing.Enabled)
+            .WithScheduleRows(options.ScheduleEditing.Supports(chart));
         var adaptive = options.ResponsiveLayout == HtmlChartResponsiveLayout.Adaptive;
         if (adaptive) ValidateAdaptiveOptions(options.Adaptive);
         if (adaptive && !narrow && preparedDrawing == null) {
@@ -239,6 +243,8 @@ public sealed partial class HtmlInteractiveChartRenderer {
             SvgOptions = new VisualSvgOptions(VisualSvgOptions.NamespaceFromExternalId(scope), chart.Options.SvgColorVariables ?? autoTheme?.Variables),
             NativeNavigation = BuildXNavigation(chart, options, prepared, context, viewport, scope, fullDrawing),
             HierarchyNavigation = BuildHierarchyNavigation(options, prepared),
+            ScheduleSource = options.ScheduleEditing.Supports(chart) && prepared.Scene.DataProjection?.HasX == true
+                ? HtmlChartScheduleEditingOptions.SourceJson(chart, prepared) : null,
             PrepareNarrow = adaptive && !narrow ? () => PrepareChartSection(chart, options, titleFallback, assetSource, viewport,
                 AdaptiveDrawingContext(context, options.Adaptive), true, narrowDrawing, fullNarrowDrawing,
                 polarViewport: polarViewport, requirePolar: requirePolar, visibility: visibility) : null

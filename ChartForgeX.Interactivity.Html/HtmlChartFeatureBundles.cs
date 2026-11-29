@@ -19,5 +19,7 @@ internal enum HtmlChartFeatureBundles {
     /// <summary>Collapse and expand nested state timeline and Gantt lane groups.</summary>
     Schedule = 32,
     /// <summary>Font loading and text checks for PDF downloads.</summary>
-    Pdf = 64
+    Pdf = 64,
+    /// <summary>Opt-in Gantt lane editing.</summary>
+    ScheduleEdit = 128
 }

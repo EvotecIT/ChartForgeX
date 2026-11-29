@@ -27,7 +27,7 @@
     return chartFeatureLoads.get(name);
   };
   const prefetchChartFeatures = () => {
-    const names = Object.keys(chartFeatureSources()).filter(name => name !== 'pdf' && !chartFeature(name));
+    const names = Object.entries(chartFeatureSources()).filter(([name, source]) => name !== 'pdf' && source?.src && !source.deferred && !chartFeature(name)).map(([name]) => name);
     if (!names.length) return;
     const load = () => names.forEach(loadChartFeature);
     if (typeof requestIdleCallback === 'function') requestIdleCallback(load, { timeout: 2000 }); else setTimeout(load, 200);
@@ -47,7 +47,9 @@
   const chartFeatureKernel = Object.freeze({
     ...drillFeatureKernel, hasFeature, emitHostEvent, downloadBlob, selectedTargets, uiText, listenChart, targetIdentity, seriesLabel,
     tooltipHierarchy, renderedTargetKind, isPassiveTarget, motionDuration, seriesKey, ownChartWork, clearHover, hideTip, hideCrosshair, setHover, showTip,
-    toggleSelection, pinTip, refreshKeyboardNavigation, syncResetControl, clearKeyboardFocusPaint,
+    toggleSelection, activateDataMark, runSelectionCommand, publishCompare, targetKey, pinTip, unpinTooltip,
+    refreshKeyboardNavigation, focusAdjacentTarget, bindTargetFocus, syncResetControl, clearKeyboardFocusPaint, syncSeriesIsolation,
+    scheduleValidator: root => chartLifetimes.get(root)?.scheduleValidator,
     loadChartFeature, capturePdfSvg: (root, prepare) => serializeSvg(root, false, prepare),
     hasCategoryBindings: root => root._cfxHasCategoryBindings === true,
     hierarchyConnected: root => !!nativePreparationBinding(root, 'hierarchy'),
@@ -82,6 +84,7 @@
     if (hasFeature(root, 'LegendToggles') && !nativeLegendConnected(root)) bindChartFeature(root, 'isolate');
     if (root.dataset.cfxDrill) bindChartFeature(root, 'drilldown');
     if (hasScheduleGroups(root)) bindChartFeature(root, 'schedule');
+    if (root.dataset.cfxScheduleEdit) bindChartFeature(root, 'schedule-edit');
   };
   if (!chartFeature('drilldown')) document.addEventListener('cfxdrilldownready', () => {
     for (const root of mountedCharts) if (root.dataset.cfxDrill) bindChartFeature(root, 'drilldown');

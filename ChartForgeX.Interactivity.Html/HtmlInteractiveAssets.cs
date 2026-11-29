@@ -47,7 +47,8 @@ internal static class HtmlInteractiveAssets {
     internal static readonly (HtmlChartFeatureBundles Bundle, string Name)[] FeatureBundles = {
         (HtmlChartFeatureBundles.Motion, "motion"), (HtmlChartFeatureBundles.Data, "data"), (HtmlChartFeatureBundles.Isolate, "isolate"),
         (HtmlChartFeatureBundles.Hierarchy, "hierarchy"), (HtmlChartFeatureBundles.Drilldown, "drilldown"),
-        (HtmlChartFeatureBundles.Schedule, "schedule"), (HtmlChartFeatureBundles.Pdf, "pdf")
+        (HtmlChartFeatureBundles.Schedule, "schedule"), (HtmlChartFeatureBundles.Pdf, "pdf"),
+        (HtmlChartFeatureBundles.ScheduleEdit, "schedule-edit")
     };
 
     internal static string FeatureScript(string name) {
@@ -59,7 +60,7 @@ internal static class HtmlInteractiveAssets {
 
     /// <summary>Selects the feature bundles a page needs. The core tooltip reader has no feature hooks.</summary>
     internal static HtmlChartFeatureBundles FeatureBundlesFor(HtmlChartRuntime runtime, ChartForgeX.Interactivity.ChartInteractionFeatures features,
-        bool adaptive, bool motion, bool contextMenu, bool hierarchy = true, bool drilldown = false, bool schedule = false) {
+        bool adaptive, bool motion, bool contextMenu, bool hierarchy = true, bool drilldown = false, bool schedule = false, bool scheduleEdit = false) {
         if (runtime == HtmlChartRuntime.Standalone && !adaptive && UsesCoreReader(features) && !drilldown)
             return HtmlChartFeatureBundles.None;
         var bundles = HtmlChartFeatureBundles.None;
@@ -70,13 +71,18 @@ internal static class HtmlInteractiveAssets {
         if (hierarchy) bundles |= HtmlChartFeatureBundles.Hierarchy;
         if (drilldown) bundles |= HtmlChartFeatureBundles.Drilldown;
         if (schedule) bundles |= HtmlChartFeatureBundles.Schedule;
+        if (scheduleEdit) bundles |= HtmlChartFeatureBundles.ScheduleEdit;
         return bundles;
     }
 
     internal static HtmlChartFeatureBundles FeatureBundlesFor(HtmlChartInteractionOptions options, ChartForgeX.Core.Chart chart, bool embedded = false) =>
-        FeatureBundlesFor(embedded ? HtmlChartRuntime.Full : options.Runtime, options.ReaderFeatures, options.ResponsiveLayout == HtmlChartResponsiveLayout.Adaptive,
+        FeatureBundlesFor(embedded ? HtmlChartRuntime.Full : RuntimeFor(options, chart), options.ReaderFeatures, options.ResponsiveLayout == HtmlChartResponsiveLayout.Adaptive,
             options.Motion.EffectiveDuration > 0, options.HasContextMenu, HasHierarchy(chart),
-            options.Drilldown.Enabled, HasScheduleLanes(chart));
+            options.Drilldown.Enabled, HasScheduleLanes(chart), options.ScheduleEditing.Supports(chart));
+
+    // Schedule editing needs the host controller, which is available only in the full runtime.
+    internal static HtmlChartRuntime RuntimeFor(HtmlChartInteractionOptions options, ChartForgeX.Core.Chart chart) =>
+        options.ScheduleEditing.Supports(chart) ? HtmlChartRuntime.Full : options.Runtime;
 
     /// <summary>Includes the schedule feature for lane charts that can gain nested groups in a host update.</summary>
     internal static bool HasScheduleLanes(ChartForgeX.Core.Chart chart) => ChartForgeX.Core.ChartSeriesKindTraits.IsMixedSchedule(chart)

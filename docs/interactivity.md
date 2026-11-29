@@ -80,7 +80,7 @@ tooltip reader never carries any:
 | Feature bundle | Included when | Raw budget | Gzip budget |
 | --- | --- | ---: | ---: |
 | `motion` | `Motion.Enabled` (the default) | 4 KiB | 2 KiB |
-| `data` | `IncludeContextMenu`, `ContextMenuItems` or `Export` | 10.25 KiB | 4,416 bytes |
+| `data` | `IncludeContextMenu`, `ContextMenuItems` or `Export` | 10.5 KiB | 4,544 bytes |
 | `pdf` | `Export` (fetched on first PDF download on shared-asset pages) | 4,416 bytes | 2,176 bytes |
 | `isolate` | `LegendToggles` | 2 KiB | 1 KiB |
 | `hierarchy` | A Treemap or Sunburst series | 8 KiB | 3 KiB |

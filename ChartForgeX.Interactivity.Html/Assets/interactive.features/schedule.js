@@ -38,6 +38,14 @@
     const ancestors = id => { const chain = []; for (let group = groups.get(id); group && !chain.includes(group.id); group = groups.get(group.parent)) chain.push(group.id); return chain; };
     rows.forEach(row => { row.chain = ancestors(row.group); if (row.level) row.chain.shift(); });
     rows.filter(row => row.lane).forEach(row => row.chain.forEach(id => groups.get(id)?.lanes.add(row.lane)));
+    const links = Array.from(svg.querySelectorAll('[data-cfx-schedule-link]'), node => ({
+      node, mirror: Number(node.dataset.cfxScheduleLink), line: node.querySelector('[data-cfx-role="gantt-dependency-line"]'),
+      arrow: node.querySelector('[data-cfx-role="gantt-dependency-arrow"]')
+    })).filter(link => link.line && link.arrow);
+    return { svg, groups, headers, rows, marks: readMarks(svg), links,
+      reversed: svg.querySelector('[data-cfx-rows-reversed="true"]') !== null, focus: null };
+  };
+  const readMarks = svg => {
     const marks = new Map();
     svg.querySelectorAll('[data-cfx-lane-id]').forEach(node => {
       if (node.dataset.cfxRole === 'schedule-row' || node.parentElement?.closest('[data-cfx-lane-id]')) return;
@@ -45,11 +53,7 @@
       if (!marks.has(lane)) marks.set(lane, []);
       marks.get(lane).push(node);
     });
-    const links = Array.from(svg.querySelectorAll('[data-cfx-schedule-link]'), node => ({
-      node, mirror: Number(node.dataset.cfxScheduleLink), line: node.querySelector('[data-cfx-role="gantt-dependency-line"]'),
-      arrow: node.querySelector('[data-cfx-role="gantt-dependency-arrow"]')
-    })).filter(link => link.line && link.arrow);
-    return { groups, headers, rows, marks, links, reversed: svg.querySelector('[data-cfx-rows-reversed="true"]') !== null, focus: null };
+    return marks;
   };
   const collapsedSet = root => { if (!collapsedByRoot.has(root)) collapsedByRoot.set(root, new Map()); return collapsedByRoot.get(root); };
   const isCollapsed = (root, state, id) => { const set = collapsedSet(root); return set.has(id) ? set.get(id) : state.groups.get(id)?.initial === true; };
@@ -258,6 +262,10 @@
     copy.querySelector('[data-cfx-lane-tree]')?.remove();
     restoreImageRole(copy);
   };
+  const refresh = root => {
+    const state = groupsByRoot.get(root);
+    if (state) { state.marks = readMarks(state.svg); layout(root, state); }
+  };
   const captureFocus = (root, node) => {
     const state = groupsByRoot.get(root);
     if (!state?.headers.has(node)) return null;
@@ -271,6 +279,6 @@
     header.focus({ preventScroll: true });
     return true;
   };
-  registry.schedule = Object.freeze({ bind, groups, setExpanded, withVisibleRows, expand, captureFocus, restoreFocus });
+  registry.schedule = Object.freeze({ bind, groups, setExpanded, withVisibleRows, expand, captureFocus, restoreFocus, refresh });
   document.dispatchEvent(new Event('cfxscheduleready'));
 })();
