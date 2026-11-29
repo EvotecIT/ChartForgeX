@@ -204,6 +204,18 @@ The drawings are compact, because nothing on a static page reads interaction met
 
 **Migration:** the drawings of `RenderWidths` no longer contain `data-cfx-*` attributes, groups that only carry metadata, or IDs nothing refers to, and they use `cfx-` plus 12 hexadecimal digits as their ID scope. A mark is named by its `<title>` instead of an equal `aria-label`. Code that reads per-mark attributes should use `ToSvg()` or an interactive chart, whose output is unchanged. The `data-cfx-widths`, `data-cfx-width`, `data-cfx-from` and `data-cfx-until` attributes of the HTML wrapper stay. A drawing taken out of the page needs the fragment's stylesheet.
 
+## Compact SVG for print copies and email
+
+A drawing that no script reads, such as a hidden print copy of an interactive chart or an SVG attached to an email, can leave out everything that only scripts need:
+
+```csharp
+var svg = chart.ToSvg(new VisualSvgOptions(colorVariables: chart.Options.SvgColorVariables).WithCompactMarkup(), "latency-print");
+```
+
+It is one complete SVG, valid in an `<img>`, inline or as a file. It is reduced like the drawings of `RenderWidths`, but needs no stylesheet: repeated paints and text styles are attributes of a group that the marks inherit from. Fonts, themes, colour variables, links, focus, roles, tooltips and accessible names are those of `ToSvg`. A hatch is one vector path per mark, because browsers print pattern tiles as low-resolution images; add `WithPatternTiles()` where size matters more than print. One thing looks different: row labels, lane summaries, captions and legend names keep their prepared width where a wider browser font would be cut off or run into the next name. When the axis caption shows the time zone in full, the instants in tooltips don't repeat it.
+
+Use ordinary `ToSvg()` where anything reads marks: `data-*` attributes, including those authored with `ChartMarkOptions`, and IDs nothing refers to are gone, and the remaining IDs start with `cfx-` and 12 hexadecimal digits derived from the scope. Fluid width and enhance hooks can't be combined with it and throw `NotSupportedException`. `PreparedVisual.ToSvg` and `HtmlChartRenderer.RenderFragment` accept the same policy.
+
 ## ID scopes, CSP and testing
 
 Pass a unique, stable `idScope` for every occurrence on a page, including repeated equal charts. An automatic content namespace is deterministic, so two identical occurrences otherwise reuse definition IDs. Use a route-safe prefix such as `release-4-track`; keep source record identifiers in validated host data attributes.

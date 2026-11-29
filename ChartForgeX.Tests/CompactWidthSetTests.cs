@@ -15,7 +15,7 @@ namespace ChartForgeX.Tests;
 
 /// <summary>The width set's drawings carry what a static page needs and nothing that only scripts read.</summary>
 public sealed class CompactWidthSetTests {
-    private const string ZoneName = "(UTC+01:00) Central European Time (Warsaw)";
+    internal const string ZoneName = "(UTC+01:00) Central European Time (Warsaw)";
     private static readonly XNamespace Svg = "http://www.w3.org/2000/svg";
     private static readonly DateTime Start = new(2026, 11, 27, 0, 0, 0, DateTimeKind.Utc);
 
@@ -220,7 +220,7 @@ public sealed class CompactWidthSetTests {
 
     private static TimeZoneInfo Warsaw() => TimeZoneInfo.FindSystemTimeZoneById("Europe/Warsaw");
 
-    private static Chart Timeline(int lanes, int segments) {
+    internal static Chart Timeline(int lanes, int segments) {
         var chart = Chart.Create().Title("Targets").Size(800, 384).StateCategories(
             new ChartStateCategory("up", "Up", VisualTheme.Graphite().Resolve(ThemeMode.Light).Status.Pass.Fill, emphasis: ChartStateEmphasis.Quiet),
             new ChartStateCategory("down", "Down", VisualTheme.Graphite().Resolve(ThemeMode.Light).Status.Critical.Fill),
@@ -233,14 +233,14 @@ public sealed class CompactWidthSetTests {
         return chart;
     }
 
-    private static Chart Line(int points) {
+    internal static Chart Line(int points) {
         var chart = Chart.Create().Title("Response").Size(800, 320);
         chart.Options.Theme = VisualTheme.Graphite().WithFontFamily("Segoe UI, system-ui, sans-serif");
         chart.Options.XAxis.TimeScale(Warsaw(), true, ZoneName);
         return chart.AddLine("Median", Enumerable.Range(0, points).Select(index => new ChartPoint(Start.AddDays(index * 2d / points).ToOADate(), 8 + index * 7919 % 13 / 10d)).ToArray());
     }
 
-    private static Chart Heatmap(int rows, int columns) {
+    internal static Chart Heatmap(int rows, int columns) {
         var chart = Chart.Create().Title("Days").Size(800, 520).StateCategories(
             new ChartStateCategory("up", "Up", VisualTheme.Graphite().Resolve(ThemeMode.Light).Status.Pass.Fill, emphasis: ChartStateEmphasis.Quiet),
             new ChartStateCategory("unobserved", "Not observable", VisualTheme.Graphite().Resolve(ThemeMode.Light).Status.Neutral.Fill, ChartStatePattern.Hatched))
@@ -267,13 +267,13 @@ public sealed class CompactWidthSetTests {
     private static IReadOnlyList<XElement> Drawings(string html) =>
         Regex.Matches(html, "<svg.*?</svg>", RegexOptions.Singleline).Select(match => XElement.Parse(match.Value)).ToArray();
 
-    private static string[] Titles(XElement drawing) => drawing.Descendants(Svg + "title").Where(title => title.Attribute("id") == null).Select(title => title.Value).Order(StringComparer.Ordinal).ToArray();
+    internal static string[] Titles(XElement drawing) => drawing.Descendants(Svg + "title").Where(title => title.Attribute("id") == null).Select(title => title.Value).Order(StringComparer.Ordinal).ToArray();
 
-    private static string[] Names(XElement drawing) => drawing.Descendants().Attributes("aria-label").Select(label => label.Value).Concat(Titles(drawing)).Distinct().ToArray();
+    internal static string[] Names(XElement drawing) => drawing.Descendants().Attributes("aria-label").Select(label => label.Value).Concat(Titles(drawing)).Distinct().ToArray();
 
-    private static string[] Links(XElement drawing) => drawing.Descendants(Svg + "a").Select(link => string.Join("|", new[] { "href", "tabindex", "target", "rel" }.Select(name => (string?)link.Attribute(name)))).ToArray();
+    internal static string[] Links(XElement drawing) => drawing.Descendants(Svg + "a").Select(link => string.Join("|", new[] { "href", "tabindex", "target", "rel" }.Select(name => (string?)link.Attribute(name)))).ToArray();
 
-    private static XElement Painted(XElement drawing) {
+    internal static XElement Painted(XElement drawing) {
         var copy = new XElement(drawing);
         while (copy.Descendants(Svg + "g").FirstOrDefault(group => group.Elements().All(child => child.Name == Svg + "title")) is { } empty) empty.Remove();
         return copy;

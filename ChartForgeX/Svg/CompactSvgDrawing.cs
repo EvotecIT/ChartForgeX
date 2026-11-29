@@ -35,9 +35,22 @@ internal sealed class CompactSvgDrawing {
         return drawing;
     }
 
+    /// <summary>The drawing as one standalone SVG, with its fonts in place and its paints as attributes.</summary>
+    internal static string CreateStandalone(string svg, string prefix) {
+        var drawing = new CompactSvgDrawing(CompactSvgNode.Read(SvgMarkupParser.Parse(svg).Root), prefix);
+        drawing.Compact();
+        CompactSvgLines.Merge(drawing.Root);
+        CompactSvgInheritance.Apply(drawing.Root);
+        return Markup(drawing.Root);
+    }
+
     private void Run() {
         StyleSheets = Root.Elements().Where(IsSharedStyle).Select(node => node.Text).ToArray();
         Root.Children.RemoveAll(child => child is CompactSvgNode node && IsSharedStyle(node));
+        Compact();
+    }
+
+    private void Compact() {
         ShareDefinitions();
         var references = References();
         foreach (var node in Root.DescendantsAndSelf()) {
