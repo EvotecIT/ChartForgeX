@@ -46,6 +46,10 @@
       label: modelGroups(nodes, node => [node.dataset.cfxLabel, node.dataset.cfxText, node.getAttribute('aria-label')].filter(Boolean))
     };
   });
+  const clearChartPlaces = root => {
+    const data = chartModels.get(root)?.data;
+    if (data) delete data.places;
+  };
   // Cartesian observations measured once per drawing size, relative to the drawing so that scrolling keeps them,
   // and sorted along the axis that ranks them (y on horizontal charts).
   const chartPlaces = (root, svg, axis) => {

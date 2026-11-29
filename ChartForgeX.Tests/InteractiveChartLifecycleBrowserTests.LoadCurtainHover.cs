@@ -38,4 +38,64 @@ public sealed partial class InteractiveChartLifecycleBrowserTests {
         // The hover reads the point under the pointer, not a place measured before the curtain left.
         Assert.Equal(1, await page.Locator(PointTarget + "[data-cfx-point=\"1001\"].cfx-hovered").CountAsync());
     }
+
+    [BrowserFact]
+    public async Task NearestHoverUsesSettledBarPositionsWhileTheLoadCurtainIsStillPresent() {
+        if (!Enabled) return;
+        var chart = Chart.Create().Size(800, 500).ShowHeader(false).Legend(false).DataLabels(false)
+            .XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 100))
+            .AddBar("Capacity", Enumerable.Range(1, 9).Select(x => new ChartPoint(x, 90)))
+            .AddScatter("Comparison", new[] { new ChartPoint(5, 35) });
+        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => {
+            options.Interaction.Features = ChartInteractionFeatures.Tooltips;
+            options.Tooltip.Range = HtmlChartTooltipRange.Nearest;
+            options.Tooltip.Mode = HtmlChartTooltipMode.Single;
+        }), 1000, 720, configurePageAsync: page => page.EvaluateAsync("""
+            () => {
+                const animate = Element.prototype.animate;
+                window.barGrowth = [];
+                Element.prototype.animate = function (frames, options) {
+                    const animation = animate.call(this, frames, options);
+                    if (options?.id === 'cfx-enter' && this.matches('[data-cfx-point],[data-cfx-motion-curtain]')) {
+                        animation.pause();
+                        animation.currentTime = 0;
+                        if (this.hasAttribute('data-cfx-point')) window.barGrowth.push(animation);
+                    }
+                    return animation;
+                };
+            }
+            """));
+        var page = session.Page;
+        var curtain = page.Locator("[data-cfx-motion-curtain]");
+        Assert.Equal(9, await page.EvaluateAsync<int>("() => window.barGrowth.length"));
+        var bar = Point(0, 4);
+        var growingHeight = (await BoxAsync(page, bar)).Height;
+        await HoverBesideBarAsync(Point(0, 3));
+
+        await page.EvaluateAsync("""
+            async () => {
+                window.barGrowth.forEach(animation => animation.finish());
+                await Promise.all(window.barGrowth.map(animation => animation.finished));
+            }
+            """);
+        Assert.Equal(1, await curtain.CountAsync());
+        Assert.True((await BoxAsync(page, bar)).Height > growingHeight);
+        await HoverBesideBarAsync(bar);
+        AssertNoConsoleErrors(session);
+
+        async Task HoverBesideBarAsync(string point) {
+            var box = await BoxAsync(page, point + " [data-cfx-role='bar']");
+            var position = new[] { (double)box.X + box.Width + 3, box.Y + box.Height / 2d };
+            Assert.True(await page.EvaluateAsync<bool>("""
+                ([x, y]) => {
+                    const hit = document.elementFromPoint(x, y);
+                    return !!hit?.closest('.cfx-stage') && !hit.closest('[data-cfx-target-kind]');
+                }
+                """, position));
+            await page.Mouse.MoveAsync((float)position[0], (float)position[1]);
+            await page.WaitForFunctionAsync("() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done(true))))");
+            Assert.Contains("Capacity", await TooltipTextAsync(page), StringComparison.Ordinal);
+            Assert.Equal(1, await page.Locator(point + ".cfx-hovered").CountAsync());
+        }
+    }
 }

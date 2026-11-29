@@ -28,7 +28,7 @@
   // Bars grow from their baseline; everything else is revealed from the left by a card-coloured
   // curtain over the plot. Effects never hide or clip a mark, so readouts and hit testing work
   // from the first frame, and the drawing's attributes never change.
-  const enter = (root, k) => {
+  const enter = (root, k, onGrowthEnd) => {
     const duration = k.motionDuration(root), stage = root.querySelector('.cfx-stage'), svg = stage?.querySelector('svg');
     if (!duration || !svg || typeof svg.animate !== 'function') return;
     // Replaces the stylesheet's plain stage fade for this chart.
@@ -39,15 +39,19 @@
     const y = projection.y, zero = y && y.minimum <= 0 && y.maximum >= 0 ? 0 : y?.minimum;
     const baseline = y && Number.isFinite(zero) ? plot.y + (1 - (zero - y.minimum) / (y.maximum - y.minimum || 1)) * plot.height : plot.y + plot.height;
     let reveal = false;
+    const growth = [];
     svg.querySelectorAll('[data-cfx-role="series"]').forEach(series => {
       const kind = String(prepared.series?.[Number(series.dataset.cfxSeries)]?.kind || '').toLowerCase();
       if (!['bar', 'stackedbar', 'histogram', 'waterfall'].includes(kind)) { reveal = true; return; }
       series.querySelectorAll('[data-cfx-point]').forEach(point => {
         const box = point.getBBox?.(), at = box ? Math.max(0, Math.min(1, (box.x + box.width / 2 - plot.x) / plot.width)) : 0;
         const origin = { transformBox: 'view-box', transformOrigin: '0 ' + baseline + 'px' };
-        point.animate([{ ...origin, transform: 'scaleY(.04)' }, { ...origin, transform: 'none' }], { ...options, delay: at * duration * .25 });
+        const animation = point.animate([{ ...origin, transform: 'scaleY(.04)' }, { ...origin, transform: 'none' }], { ...options, delay: at * duration * .25 });
+        growth.push(animation.finished);
       });
     });
+    // Hover can measure scaled bars. Drop those positions once the last transform settles.
+    if (growth.length) Promise.allSettled(growth).then(() => onGrowthEnd?.());
     const card = svg.querySelector('[data-cfx-role="frame-card"]'), fill = card && getComputedStyle(card).fill;
     const matrix = svg.getScreenCTM?.();
     // A horizontally scrolling stage keeps its own extent; it skips the curtain rather than growing.
