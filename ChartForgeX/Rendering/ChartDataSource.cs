@@ -85,8 +85,8 @@ internal sealed class ChartDataSource {
     }
 
     internal string DurationText(ChartDataPeriodSource period) {
-        if (period.Days is not { } days) return string.Empty;
-        var text = ChartStateTimelineModel.FormatDuration(days);
+        if (period.Duration is not { } duration) return string.Empty;
+        var text = ChartStateTimelineModel.FormatDuration(duration.TotalDays);
         return period.End.HasValue ? text : text + " " + _chart.Options.Labels.SoFar;
     }
 
@@ -128,8 +128,7 @@ internal sealed class ChartDataSource {
             Start = ChartDateTime.FromOrderedOaDate(entry.Period.Start), StartText = InstantText(entry.Period.Start),
             End = entry.Period.End.HasValue ? ChartDateTime.FromOrderedOaDate(entry.Period.End.Value) : null,
             EndText = entry.Period.End.HasValue ? InstantText(entry.Period.End.Value) : OpenText, IsOpen = !entry.Period.End.HasValue,
-            Duration = entry.Period.End.HasValue ? ChartDateTime.FromOrderedOaDate(entry.Period.End.Value) - ChartDateTime.FromOrderedOaDate(entry.Period.Start)
-                : entry.Period.Days.HasValue ? new TimeSpan((long)Math.Round(entry.Period.Days.Value * 864000000) * 1000) : null,
+            Duration = entry.Period.Duration,
             DurationText = DurationText(entry.Period), Label = entry.Period.Label, Detail = entry.Period.Detail, Href = entry.Period.Href
         }).ToArray();
         table.TotalCount = total;
@@ -138,12 +137,11 @@ internal sealed class ChartDataSource {
     private ChartDataLaneSource? Lane(ChartSeries series, ChartStateCategoryLegend legend, ChartLaneGroupPlan plan) {
         List<ChartDataPeriodSource> periods;
         if (series.Kind == ChartSeriesKind.StateTimeline) {
-            periods = ChartStateTimelineModel.Runs(series, legend).Select(run => new ChartDataPeriodSource(run.Start, run.End, run.End - run.Start,
-                State(run.State), null, run.Detail, series.StateTimelineSegments[run.PointIndex].MarkOptions?.Href)).ToList();
+            periods = ChartStateTimelineModel.Runs(series, legend).Select(run => new ChartDataPeriodSource(run.Start, run.End, null,
+                State(run.State), null, run.Detail, (series.ObservationMarkOptions(run.PointIndex) ?? series.MarkOptions)?.Href)).ToList();
         } else if (series.Kind == ChartSeriesKind.GanttLane) {
             periods = series.GanttLaneItems.OrderBy(item => item.Start).ThenBy(item => item.End ?? double.MaxValue).Select(item => new ChartDataPeriodSource(item.Start, item.End,
-                item.End.HasValue ? item.End.Value - item.Start : _chart.Options.Gantt.Today is { } now && now >= item.Start ? now - item.Start : null,
-                State(legend.Resolve(item.Category)), item.Label, item.Detail, item.MarkOptions?.Href)).ToList();
+                _chart.Options.Gantt.Today, State(legend.Resolve(item.Category)), item.Label, item.Detail, (item.MarkOptions ?? series.MarkOptions)?.Href)).ToList();
         } else return null;
         // Lanes may hold plain numbers; only instants have dates to list.
         if (periods.Any(period => !ChartDateTime.TryFromOrderedOaDate(period.Start, out _) || period.End.HasValue && !ChartDateTime.TryFromOrderedOaDate(period.End.Value, out _))) return null;
@@ -180,6 +178,7 @@ internal sealed class ChartDataSeriesSource {
             samples.Add((point.X, point.Y, point.BreakBefore && !gap && samples.Count > 0));
             foreach (var missing in point.MissingSlots?.After ?? Array.Empty<double>()) samples.Add((missing, null, false));
         }
+        foreach (var missing in source.DetachedSampleSlots) samples.Add((missing, null, false));
         var ordered = samples.OrderBy(sample => sample.X).ToArray();
         X = ordered.Select(sample => sample.X).ToArray();
         Y = ordered.Select(sample => sample.Y).ToArray();
@@ -200,7 +199,7 @@ internal sealed class ChartDataSeriesSource {
     internal IEnumerable<ChartDataKey> Keys() => Enumerable.Range(0, X.Length).Select(KeyAt);
 
     /// <summary>Returns whether a position directly before the sample falls into a gap of the series.</summary>
-    internal bool BreaksAt(int next) => next > 0 && next < X.Length && (Breaks[next] || !Y[next].HasValue || !Y[next - 1].HasValue);
+    internal bool BreaksAt(int next) => next > 0 && next < X.Length && Breaks[next];
 
     internal int LowerBound(ChartDataKey key) {
         var low = 0; var high = X.Length;
@@ -226,12 +225,15 @@ internal sealed class ChartDataLaneSource {
 
 /// <summary>One unformatted period; the end is null while it is open.</summary>
 internal sealed class ChartDataPeriodSource {
-    internal ChartDataPeriodSource(double start, double? end, double? days, ChartDataState state, string? label, string? detail, string? href) {
-        Start = start; End = end; Days = days; State = state; Label = label; Detail = detail; Href = href;
+    internal ChartDataPeriodSource(double start, double? end, double? today, ChartDataState state, string? label, string? detail, string? href) {
+        Start = start; End = end; _today = today; State = state; Label = label; Detail = detail; Href = href;
     }
     internal double Start { get; }
     internal double? End { get; }
-    internal double? Days { get; }
+    private readonly double? _today;
+    internal TimeSpan? Duration => (End ?? _today) is { } through && through >= Start
+        && ChartDateTime.TryFromOrderedOaDate(through, out var end) && ChartDateTime.TryFromOrderedOaDate(Start, out var start)
+        ? end - start : null;
     internal ChartDataState State { get; }
     internal string? Label { get; }
     internal string? Detail { get; }

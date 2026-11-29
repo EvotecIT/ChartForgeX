@@ -66,7 +66,7 @@
     });
     var columns = b.s.map(function (s) {
       var y = expand(s.y), refs = s.t && expand(s.t), scale = s.e ? power(s.e) : 1, seen = 0, breaks = {}, vector = vectors[s.x || 0];
-      (s.b || []).forEach(function (i) { breaks[i] = true; });
+      expand(s.b).forEach(function (i) { breaks[i] = true; });
       return {
         vector: vector, at: vector.at, y: y, breaks: breaks,
         refs: y.map(function (v) { return v === null ? 0 : refs ? refs[seen++] : -1; }),
@@ -76,7 +76,7 @@
           return { value: v, text: write(this.refs[i], v) };
         },
         // A position directly before sample i falls into a gap when the line is broken there.
-        broken: function (i) { return i > 0 && i < y.length && !!(breaks[i] || y[i] === null || y[i - 1] === null); }
+        broken: function (i) { return !!breaks[i]; }
       };
     });
     // Every position once, or as often as one series repeats it, with the sample of each series there.
@@ -98,8 +98,8 @@
       return { x: r.x, instant: time ? r.x : null, text: text, cells: cells };
     }
     return {
-      series: b.s.map(function (s) {
-        return { key: s.key, name: s.name, kind: s.kind || "Line", axis: s.axis == null ? "" : t[s.axis], points: expand(s.y).filter(function (v) { return v !== null; }).length,
+      series: b.s.map(function (s, i) {
+        return { key: s.key, name: s.name, kind: s.kind || "Line", axis: s.axis == null ? "" : t[s.axis], points: s.count == null ? columns[i].y.filter(function (v) { return v !== null; }).length : s.count,
           sourcePoints: s.source || null, paint: s.c || null };
       }),
       positions: rows, row: row,
@@ -115,19 +115,20 @@
     var t = b.t || [], list = [];
     var states = b.states.map(function (s) { return { key: s[0], text: s[1], quiet: !!s[2] }; });
     b.lanes.forEach(function (lane, order) {
-      var gaps = expand(lane.g), end = lane.s, refs = {};
+      var gaps = expand(lane.g), elapsed = expand(lane.elapsed), openIndex = 0, end = lane.s, refs = {};
       ["st", "et", "dt", "l", "i", "h"].forEach(function (name) { refs[name] = lane[name] && expand(lane[name]); });
       function text(name, i, ms) { var ref = refs[name] ? refs[name][i] : -1; return ref >= 0 ? t[ref] : ms == null ? null : instant(ms, b.x); }
       var states_ = expand(lane.k);
       expand(lane.d).forEach(function (length, i) {
         var start = Math.round((i ? end + gaps[i - 1] * lane.u : end) * 10) / 10, open = length === null;
         end = Math.round((start + (open ? 0 : length * lane.u)) * 10) / 10;
+        var duration = open ? elapsed[openIndex++] : length * lane.u * 10;
         list.push({ n: i, order: order, start: start, read: function () {
           return {
             laneKey: lane.key, lane: lane.name, groupKey: lane.group == null ? null : t[lane.group], group: lane.path == null ? null : t[lane.path],
             stateKey: states[states_[i]].key, stateText: states[states_[i]].text, quiet: states[states_[i]].quiet,
             start: start, startText: text("st", i, start), end: open ? null : this.end, endText: text("et", i, this.end), open: open,
-            duration: open ? null : length * lane.u, durationText: text("dt", i) || "", label: text("l", i), detail: text("i", i), href: text("h", i)
+            duration: duration == null ? null : Math.round(duration) / 10, durationText: text("dt", i) || "", label: text("l", i), detail: text("i", i), href: text("h", i)
           };
         }, end: end });
       });
@@ -146,9 +147,9 @@
     };
   }
 
-  function parse(script) {
+  function parse(text) {
     var b;
-    try { b = JSON.parse(script.textContent); } catch (x) { return null; }
+    try { b = JSON.parse(text); } catch (x) { return null; }
     if (!b || b.v !== 1) {
       if (w.console) console.warn("ChartForgeX chart data version " + (b && b.v) + " is not supported.");
       return null;
@@ -164,9 +165,21 @@
 
   // The data of the width set that is, holds or is held by the element; null without a block this reader knows.
   E.data = function (element) {
-    var set = element && (element.closest && element.closest(SET) || element.querySelector(SET)), script = set && set.querySelector(BLOCK);
+    var set = element && (element.closest && element.closest(SET) || element.querySelector && element.querySelector(SET));
+    var script = set && set.querySelector(":scope > " + BLOCK);
     if (!script) return null;
-    if (!read.has(script)) read.set(script, parse(script));
-    return read.get(script);
+    var text = script.textContent, entry = read.get(script);
+    if (!entry || entry.text !== text) {
+      var data = null;
+      try { data = parse(text); } catch (x) { /* An incomplete block has no readable data. */ }
+      read.set(script, entry = { text: text, data: data });
+    }
+    return entry.data;
   };
+  var ready = Symbol.for("ChartForgeX.chartDataReady");
+  if (E[ready]) {
+    var mount = E[ready];
+    delete E[ready];
+    mount();
+  }
 })(window);

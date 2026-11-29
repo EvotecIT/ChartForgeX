@@ -17,8 +17,8 @@ public sealed class HtmlWidthSetOptions {
     /// Charts without vertical lines or areas only get the data.</summary>
     public bool Hover { get; set; }
 
-    /// <summary>Gets or sets the most rows or periods the block carries, newest first, or null (the default) for all. Readers report the
-    /// number left out, and hover reaches only the carried samples.</summary>
+    /// <summary>Gets or sets the most rows or periods the block carries, or null (the default) for all. Time rows and periods keep the newest. Category rows keep the first.
+    /// Readers report the number left out. Hover reaches the carried samples visible in the plot.</summary>
     public int? MaxRows {
         get => _maxRows;
         set => _maxRows = value is null or >= 0 ? value : throw new ArgumentOutOfRangeException(nameof(value), value, "The row limit must be zero or greater.");

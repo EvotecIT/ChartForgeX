@@ -34,9 +34,22 @@ public sealed class ChartDataReaderBrowserTests {
             .AddLine("Break", new[] { new ChartPoint(x[0], 1), new ChartPoint(x[3], 2, breakBefore: true), new ChartPoint(x[6], 1e21), new ChartPoint(x[6], -0.04) });
         gaps.Options.XAxis.TimeScale();
         yield return ("gaps", gaps);
+        var breaks = Chart.Create().AddLine("Breaks", Enumerable.Range(0, 50).Select(index => new ChartPoint(index * 2, index, index % 3 == 2)))
+            .AddLine("Other times", Enumerable.Range(0, 50).Select(index => new ChartPoint(index * 2 + 1, index)));
+        yield return ("packed-breaks", breaks);
+        var sparse = Chart.Create()
+            .AddLine("Break spanning the window", new[] { new ChartPoint(Start, 4), new ChartPoint(Start.AddHours(10), 5, breakBefore: true) })
+            .AddLine("Other times", Enumerable.Range(1, 9).Select(index => new ChartPoint(Start.AddHours(index), index)));
+        sparse.Options.XAxis.TimeScale();
+        yield return ("sliced-breaks", sparse);
+        var unavailable = Chart.Create().AddLine("Unavailable", ChartPoints.FromXY(new[] { 2d, 4 }, new double?[] { null, null }))
+            .AddLine("Observed", new[] { new ChartPoint(1, 3), new ChartPoint(2, 4), new ChartPoint(3, 5) });
+        yield return ("unavailable", unavailable);
         var rounding = Chart.Create().AddLine("Half", Enumerable.Range(0, 60).Select(index => new ChartPoint(index / 3d, (index - 30) * .05)));
         rounding.Options.ValueFormat = ChartValueFormat.Number("0.0");
         yield return ("rounding", rounding);
+        var mixedPrecision = Chart.Create().AddLine("Wide range", new[] { new ChartPoint(1, 1e10), new ChartPoint(2, 1e-9) });
+        yield return ("mixed-precision", mixedPrecision);
         yield return ("empty", Chart.Create().AddLine("None", Array.Empty<ChartPoint>()));
     }
 
@@ -46,7 +59,8 @@ public sealed class ChartDataReaderBrowserTests {
         if (!InteractiveChartBrowser.Enabled) return;
         var charts = Charts().ToArray();
         var body = new StringBuilder();
-        foreach (var (name, chart) in charts) body.Append("<section id=\"c-" + name + "\">").Append(ChartDataBlockTests.Render(chart)).Append("</section>");
+        int? Limit(string name) => name == "sliced-breaks" ? 5 : null;
+        foreach (var (name, chart) in charts) body.Append("<section id=\"c-" + name + "\">").Append(ChartDataBlockTests.Render(chart, maxRows: Limit(name))).Append("</section>");
         await using var session = await InteractiveChartBrowser.OpenAsync("<!doctype html><html><head><meta charset=\"utf-8\"></head><body>" + body
             + HtmlChartDataAssets.InlineMarkup(hover: false) + "</body></html>", 900, 700);
         Assert.Null(await session.Page.EvaluateAsync<string?>("() => CfxEnhance.data(document.body) && CfxEnhance.data(document.body.appendChild(document.createElement('p')))"));
@@ -56,9 +70,9 @@ public sealed class ChartDataReaderBrowserTests {
                   return JSON.stringify([d.kind, d.name, d.total, d.omitted, d.zone, d.categoryTitle, d.unsupported.map(u => [u.key, u.name, u.kind]),
                     d.series.map(s => [s.key, s.name, s.kind, s.axis, s.points]),
                     d.rows().map(r => [r.instant == null ? r.x : Math.round(r.instant * 10), r.text, r.cells.map(c => c === undefined ? 'none' : c && [c.value, c.text])]),
-                    d.periods().map(p => [p.laneKey, p.lane, p.groupKey, p.group, p.stateKey, p.stateText, p.quiet, Math.round(p.start * 10), p.startText, p.end == null ? null : Math.round(p.end * 10), p.endText, p.open, p.durationText, p.label, p.detail, p.href])]); }
+                    d.periods().map(p => [p.laneKey, p.lane, p.groupKey, p.group, p.stateKey, p.stateText, p.quiet, Math.round(p.start * 10), p.startText, p.end == null ? null : Math.round(p.end * 10), p.endText, p.open, p.duration == null ? null : Math.round(p.duration * 10), p.durationText, p.label, p.detail, p.href])]); }
                 """, name);
-            var table = chart.ToDataTable();
+            var table = chart.ToDataTable(Limit(name));
             object? Number(double value) => Math.Abs(value) < 1e15 && value == Math.Floor(value) ? (long)value : value;
             long Tenths(DateTime instant) => (instant.Ticks - DateTime.UnixEpoch.Ticks) / 1000;
             var expected = JsonSerializer.Serialize(new object?[] { table.Kind.ToString().ToLowerInvariant(), table.Name, table.TotalCount, table.OmittedCount, table.TimeZoneLabel, table.CategoryTitle,
@@ -67,7 +81,7 @@ public sealed class ChartDataReaderBrowserTests {
                 table.Rows.Select(row => new object?[] { row.Instant.HasValue ? Tenths(row.Instant.Value) : Number(row.X), row.Text, row.Cells.Select(cell => cell.Kind switch {
                     ChartDataCellKind.None => "none", ChartDataCellKind.Gap => null, _ => (object?)new[] { Number(cell.Value!.Value), cell.Text } }) }),
                 table.Periods.Select(period => new object?[] { period.LaneKey, period.Lane, period.GroupKey, period.Group, period.State.Key, period.State.Text, period.State.IsQuiet, Tenths(period.Start), period.StartText,
-                    period.End.HasValue ? Tenths(period.End.Value) : null, period.EndText, period.IsOpen, period.DurationText, period.Label, period.Detail, period.Href }) });
+                    period.End.HasValue ? Tenths(period.End.Value) : null, period.EndText, period.IsOpen, period.Duration?.Ticks / 1000, period.DurationText, period.Label, period.Detail, period.Href }) });
             AssertSame(name, JsonDocument.Parse(expected).RootElement, JsonDocument.Parse(actual).RootElement);
         }
     }

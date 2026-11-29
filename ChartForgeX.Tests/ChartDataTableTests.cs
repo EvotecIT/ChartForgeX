@@ -61,7 +61,31 @@ public sealed class ChartDataTableTests {
         Assert.All(table.Rows.SelectMany(row => row.Cells).Where(cell => cell.Kind != ChartDataCellKind.Value), cell => Assert.True(cell.Value == null && cell.Text == null));
         // Missing slots change neither the drawing nor the points.
         Assert.Equal(3, chart.Series[0].Points.Count);
-        Assert.Equal(ChartPoints.FromXY(x, new double?[] { 1, null, 3, 4, null }), ChartPoints.FromXY(x, new double?[] { 1, null, 3, 4, null }));
+        var original = new ChartPoint(x[2], 3, breakBefore: true);
+        Assert.Equal(original, chart.Series[0].Points[1]);
+        Assert.Equal(original.GetHashCode(), chart.Series[0].Points[1].GetHashCode());
+    }
+
+    [Fact]
+    public void ASeriesWithNoFiniteObservationsRetainsItsExplicitSlots() {
+        var values = ChartPoints.FromXY(new[] { 2d, 4 }, new double?[] { null, null });
+        var chart = Chart.Create().AddLine("Unavailable", values).AddLine("Observed", new[] { new ChartPoint(1, 3), new ChartPoint(2, 4), new ChartPoint(3, 5) });
+        Assert.Empty(chart.Series[0].Points);
+        Assert.Equal(new[] { 1d, 2, 3, 4 }, chart.ToDataTable().Rows.Select(row => row.X));
+        Assert.Equal(new[] { ChartDataCellKind.None, ChartDataCellKind.Gap, ChartDataCellKind.None, ChartDataCellKind.Gap },
+            chart.ToDataTable().Rows.Select(row => row.Cells[0].Kind));
+        chart.Series[0].Points.Clear();
+        Assert.Equal(new[] { 1d, 2, 3 }, chart.ToDataTable().Rows.Select(row => row.X));
+    }
+
+    [Fact]
+    public void DecimationRetainsMissingSlotsEvenWhenTheirNeighboursAreDropped() {
+        var points = ChartPoints.FromXY(Enumerable.Range(0, 8).Select(index => (double)index),
+            new double?[] { 1, 50, 1, null, 1, 1, 1, 1 }, ChartMissingDataPolicy.Connect);
+        var chart = Chart.Create().AddDecimatedLine("Samples", points, 3, ChartDecimationMode.MinMax);
+        Assert.Equal(new[] { 0d, 1, 7 }, chart.Series[0].Points.Select(point => point.X));
+        var gap = Assert.Single(chart.ToDataTable().Rows, row => row.X == 3);
+        Assert.Equal(ChartDataCellKind.Gap, gap.Cells[0].Kind);
     }
 
     [Fact]

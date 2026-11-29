@@ -7,7 +7,7 @@
   function near(value, low, high) { return Math.max(low, Math.min(high, value)); }
 
   function Chart(set, data) {
-    var stops = [], index, stop, line, title, colors, byKey = false, last = null, width = 0, watch, abort = new AbortController(), live;
+    var stops = [], index, stop, line, title, colors, byKey = false, width = 0, watch, abort = new AbortController(), live;
     data.positions.forEach(function (row) {
       var same = stops[stops.length - 1];
       if (same && same.x === row.x) same.rows.push(row); else stops.push({ x: row.x, rows: [row] });
@@ -28,17 +28,21 @@
       var list = h[5], first = stops[0].x;
       return list.length === stops.length ? list[i] : list[0] + (list[1] - list[0]) * (stops[i].x - first) / (stops[stops.length - 1].x - first);
     }
-    function inside(h, i) { var x = px(h, i); return x >= h[1] - .5 && x <= h[1] + h[3] + .5; }
+    function inside(h, i) { var x = px(h, i); return Number.isFinite(x) && x >= h[1] - .5 && x <= h[1] + h[3] + .5; }
+    function visible(h) {
+      var result = [];
+      for (var i = 0; i < stops.length; i++) if (!h || inside(h, i)) result.push(i);
+      return result;
+    }
 
-    function paint(n) {
+    function paint(n, svg) {
       var color = data.series[n].paint;
       if (!color) return "";
       if (colors[n] == null) {
         // The paint may name a custom property of the chart, so it is resolved inside it.
-        stop.style.color = "";
-        stop.style.color = color;
-        colors[n] = stop.style.color ? w.getComputedStyle(stop).color : "";
-        stop.style.color = "";
+        var probe = S.set(S.make("rect", null, svg), { fill: color, visibility: "hidden", "aria-hidden": "true" });
+        colors[n] = w.getComputedStyle(probe).fill;
+        probe.remove();
       }
       return colors[n];
     }
@@ -56,9 +60,8 @@
     function describe(c) {
       return [c.head].concat(c.rows.map(function (r) { return (r.name + " " + (r.gap ? data.gapText : r.value)).trim(); })).join(", ");
     }
-    function announce() {
-      stop.setAttribute("aria-valuenow", index + 1);
-      stop.setAttribute("aria-valuetext", describe(content(index)));
+    function announce(samples) {
+      S.set(stop, { "aria-valuemax": samples.length, "aria-valuenow": samples.indexOf(index) + 1, "aria-valuetext": describe(content(index)) });
     }
 
     function show(i, x, y) {
@@ -70,13 +73,10 @@
       if (!line || !line.parentNode) line = S.set(S.make("line", "cfx-h-line", at.svg), { "aria-hidden": "true" });
       var h = at.h, X = px(h, i);
       S.set(line, { x1: X, x2: X, y1: h[2], y2: h[2] + h[4] });
-      // The focus ring surrounds the drawing, not the rest of a wider card.
-      stop.style.width = at.box.width + "px";
       if (!byKey) quiet(at.svg);
-      last = i;
       var c = content(i);
-      c.rows.forEach(function (r) { r.color = paint(r.n); });
-      S.tip.show(c, x == null ? at.box.left + X * at.sx : x, y == null ? at.box.top + (h[2] + h[4] / 4) * at.sy : y, null, set);
+      c.rows.forEach(function (r) { r.color = paint(r.n, at.svg); });
+      S.tip.show(c, x == null ? at.box.left + X * at.sx : x, y == null ? at.box.top + (h[2] + h[4] / 4) * at.sy : y, null, set, true);
     }
     // The drawing's own name would open as a second, native tooltip; aria-label keeps it meanwhile.
     function quiet(svg) {
@@ -84,12 +84,15 @@
       restore();
       for (var node = svg.firstElementChild; node; node = node.nextElementSibling) if (node.localName === "title" && svg.hasAttribute("aria-label")) {
         title = { svg: svg, node: node, next: node.nextSibling };
+        svg.setAttribute("data-cfx-h-title", node.textContent);
         node.remove();
         return;
       }
     }
     function restore() {
-      if (title) title.svg.insertBefore(title.node, title.next && title.next.parentNode === title.svg ? title.next : title.svg.firstChild);
+      if (!title) return;
+      title.svg.insertBefore(title.node, title.next && title.next.parentNode === title.svg ? title.next : title.svg.firstChild);
+      title.svg.removeAttribute("data-cfx-h-title");
       title = null;
     }
     // Page-wide listeners exist only while values are shown, so a removed chart leaves nothing behind.
@@ -98,7 +101,7 @@
       live = new AbortController();
       var on = { capture: true, passive: true, signal: live.signal };
       d.addEventListener("pointerdown", function (e) { if (!set.contains(e.target)) hide(); }, on);
-      d.addEventListener("scroll", function () { if (byKey) show(last); else hide(); }, on);
+      d.addEventListener("scroll", function () { if (byKey) keyboard(); else hide(); }, on);
       w.addEventListener("beforeprint", hide, { signal: live.signal });
       d.addEventListener("keydown", function (e) {
         if (e.key !== "Escape") return;
@@ -108,17 +111,17 @@
       }, { capture: true, signal: live.signal });
       watch = new ResizeObserver(function () {
         if (!set.isConnected || !set.clientWidth) hide();
-        else if (set.clientWidth !== width) { width = set.clientWidth; if (byKey) show(last); else hide(); }
+        else if (set.clientWidth !== width) { width = set.clientWidth; if (byKey) keyboard(); else hide(); }
       });
       watch.observe(set);
     }
     function hide() {
       if (active !== api) return;
-      active = null; last = null;
+      active = null;
       live.abort(); watch.disconnect();
       restore();
       if (line) line.remove();
-      S.tip.hide();
+      S.tip.hide(set);
     }
 
     function point(e) {
@@ -133,37 +136,50 @@
       byKey = false;
       if (best < 0) hide(); else show(best, e.clientX, e.clientY);
     }
-    function key(e) {
-      var at = drawing(), forward = at && px(at.h, stops.length - 1) < px(at.h, 0) ? -1 : 1, step;
-      if (!at || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (e.key === "ArrowRight" || e.key === "ArrowUp") step = forward;
-      else if (e.key === "ArrowLeft" || e.key === "ArrowDown") step = -forward;
-      else if (e.key === "Home") step = -stops.length;
-      else if (e.key === "End") step = stops.length;
-      else return;
-      e.preventDefault();
-      index = near(index + step, 0, stops.length - 1);
+    function keyboard(e) {
+      var at = drawing(), samples = at ? visible(at.h) : [];
+      if (!samples.length) { hide(); return; }
+      var first = samples[0], last = samples[samples.length - 1], step = 0;
+      if (e) {
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        var forward = px(at.h, last) < px(at.h, first) ? -1 : 1;
+        if (e.key === "ArrowRight" || e.key === "ArrowUp") step = forward;
+        else if (e.key === "ArrowLeft" || e.key === "ArrowDown") step = -forward;
+        else if (e.key === "Home") step = -samples.length;
+        else if (e.key === "End") step = samples.length;
+        else return;
+        e.preventDefault();
+      }
+      var current = samples.findIndex(function (sample) { return sample >= index; });
+      if (current < 0) current = samples.length - 1;
+      index = samples[near(current + step, 0, samples.length - 1)];
       byKey = true;
-      announce(); show(index);
+      announce(samples); show(index);
     }
 
     function attach() {
-      var copy = set.querySelector(".cfx-h-stop");
-      if (copy) copy.remove();
+      set.querySelectorAll(":scope > .cfx-h-stop, :scope > [data-cfx-width] svg > .cfx-h-line").forEach(function (copy) { copy.remove(); });
+      set.querySelectorAll(":scope > [data-cfx-width] svg[data-cfx-h-title]").forEach(function (svg) {
+        var copiedTitle = S.make("title");
+        copiedTitle.textContent = svg.getAttribute("data-cfx-h-title");
+        svg.insertBefore(copiedTitle, svg.firstChild);
+        svg.removeAttribute("data-cfx-h-title");
+      });
       set.classList.add("cfx-h");
       stop = S.set(S.make("div", "cfx-h-stop", set, 1), { role: "slider", tabindex: "0", "aria-label": data.name, "aria-valuemin": 1, "aria-valuemax": stops.length });
-      announce();
+      var at = drawing(), samples = visible(at && at.h);
+      if (samples.length) { index = samples[samples.length - 1]; announce(samples); }
       function on(target, type, handler) { target.addEventListener(type, handler, { passive: type.indexOf("pointer") === 0, signal: abort.signal }); }
       on(set, "pointermove", function (e) { if (e.pointerType !== "touch") point(e); });
       on(set, "pointerdown", function (e) { if (e.pointerType === "touch") point(e); });
       // A tap keeps its values until the next tap or scroll; the page scrolls as usual.
       on(set, "pointerleave", function (e) { if (e.pointerType !== "touch" && !byKey) hide(); });
       on(set, "pointercancel", hide);
-      on(stop, "keydown", key);
+      on(stop, "keydown", keyboard);
       on(stop, "focus", function () {
         var shown = true;
         try { shown = stop.matches(":focus-visible"); } catch (x) { }
-        if (shown) { byKey = true; show(index); }
+        if (shown) keyboard();
       });
       on(stop, "blur", function () { if (byKey) hide(); });
     }
@@ -182,10 +198,11 @@
   E.mount = function (scope) {
     if (active && !active.set.isConnected) active.hide();
     return sets(scope).filter(function (set) {
-      var data = set.isConnected && E.data ? E.data(set) : null, current = charts.get(set);
-      if (!data || current && current.data === data) return false;
+      if (!set.isConnected) return false;
+      var data = E.data ? E.data(set) : null, current = charts.get(set);
+      if (current && current.data === data) return false;
       if (current) { current.remove(); charts.delete(set); }
-      if (!data.drawings || !data.drawings.length || !data.positions.length) return false;
+      if (!data || !data.drawings || !data.drawings.length || !data.positions.length) return false;
       charts.set(set, Chart(set, data));
       return true;
     }).length;
@@ -200,7 +217,9 @@
   };
   var script = d.currentScript;
   if (script && script.hasAttribute("data-cfx-manual")) return;
-  function all() { E.mount(d); }
-  if (d.readyState !== "loading") all();
-  d.addEventListener("DOMContentLoaded", all);
+  function all() {
+    if (E.data) E.mount(d);
+    else E[Symbol.for("ChartForgeX.chartDataReady")] = all;
+  }
+  if (d.readyState === "loading") d.addEventListener("DOMContentLoaded", all, { once: true }); else all();
 })(window, document);

@@ -53,7 +53,7 @@ public sealed class ChartHoverBrowserTests {
         var line = await page.Locator("#a .cfx-h-line").EvaluateAsync<double[]>("node => { const b = node.getBoundingClientRect(); return [b.left + b.width / 2, b.height]; }");
         Assert.Equal(at[0], line[0], 0.6);
         Assert.True(line[1] > 50);
-        Assert.Equal(3, await page.EvaluateAsync<int>("() => new Set([...document.querySelectorAll('.cfx-e-tip-key')].map(k => getComputedStyle(k).backgroundColor)).size"));
+        Assert.Equal(3, await page.EvaluateAsync<int>("() => new Set([...document.querySelectorAll('.cfx-e-tip-key rect')].map(k => getComputedStyle(k).fill)).size"));
         _output.WriteLine($"elements: {before} at rest, {await page.EvaluateAsync<int>("() => document.querySelectorAll('*').length")} while hovering");
         await page.Mouse.MoveAsync(5, 690);
         Assert.Equal(string.Empty, await TipAsync(page));
@@ -155,6 +155,31 @@ public sealed class ChartHoverBrowserTests {
     }
 
     [BrowserFact]
+    public async Task KeyboardUsesOnlyVisibleSamplesAndTheReaderKeepsTheRest() {
+        if (!Enabled) return;
+        var chart = Chart.Create().AddLine("Log", ChartPoints.FromXY(new[] { 0d, 1, 10, 100, 1000, 10000 }, new double?[] { null, 1, 2, 3, 4, 5 }));
+        chart.Options.XAxis.Scale = ChartScaleKind.Logarithmic;
+        chart.Options.XAxis.Min = 10;
+        chart.Options.XAxis.Max = 1000;
+        chart.Options.XAxis.LabelFormatter = value => value.ToString("0", System.Globalization.CultureInfo.InvariantCulture);
+        await using var session = await OpenAsync(Page(Section(chart)), 1000, 700);
+        var page = session.Page;
+        Assert.Equal(new[] { 0d, 1, 10, 100, 1000, 10000 }, await page.EvaluateAsync<double[]>("() => CfxEnhance.data(document.querySelector('#a')).rows().map(row => row.x)"));
+        var stop = page.Locator(".cfx-h-stop");
+        await stop.FocusAsync();
+        Assert.Equal("3", await stop.GetAttributeAsync("aria-valuemax"));
+        Assert.StartsWith("1000 ", await TipAsync(page), StringComparison.Ordinal);
+        await page.Keyboard.PressAsync("Home");
+        Assert.StartsWith("10 ", await TipAsync(page), StringComparison.Ordinal);
+        await page.Keyboard.PressAsync("ArrowLeft");
+        Assert.StartsWith("10 ", await TipAsync(page), StringComparison.Ordinal);
+        await page.Keyboard.PressAsync("ArrowRight");
+        Assert.StartsWith("100 ", await TipAsync(page), StringComparison.Ordinal);
+        await page.Keyboard.PressAsync("End");
+        Assert.StartsWith("1000 ", await TipAsync(page), StringComparison.Ordinal);
+    }
+
+    [BrowserFact]
     public async Task MountIsIdempotentSkipsTemplatesAndDetachedNodesAndReadsLateContent() {
         if (!Enabled) return;
         var chart = ChartDataBlockTests.Render(Lines(1, 5));
@@ -175,10 +200,19 @@ public sealed class ChartHoverBrowserTests {
         Assert.StartsWith("2026-11-27 01:00", await TipAsync(page), StringComparison.Ordinal);
         Assert.Equal(1, await page.EvaluateAsync<int>("() => { const late = document.getElementById('late'); late.innerHTML = document.getElementById('t').innerHTML; return CfxEnhance.mount(late); }"));
         Assert.Equal(string.Empty, await TipAsync(page));
-        // A clone of a mounted chart gets its own stop, and replacing the block mounts the chart again.
-        Assert.Equal(new[] { 1, 1 }, await page.EvaluateAsync<int[]>("() => { const late = document.getElementById('late'); late.append(document.querySelector('#a .chartforgex-widths').cloneNode(true)); return [CfxEnhance.mount(late), late.lastChild.querySelectorAll('.cfx-h-stop').length]; }"));
+        // An active clone gets a fresh stop and no copy of the hover line.
+        var at = await page.EvaluateAsync<double[]>(SamplePoint, new object[] { "a", .5 });
+        await page.Mouse.MoveAsync((float)at[0], (float)at[1]);
+        Assert.Equal(new[] { 1, 1, 0, 1, 1 }, await page.EvaluateAsync<int[]>("""
+            () => { const late = document.getElementById('late'), original = document.querySelector('#a .chartforgex-widths');
+              const copy = original.cloneNode(true); late.append(copy);
+              return [CfxEnhance.mount(late), copy.querySelectorAll('.cfx-h-stop').length, copy.querySelectorAll('.cfx-h-line').length,
+                original.querySelectorAll('.cfx-h-line').length, copy.querySelectorAll('[data-cfx-width="800"] svg > title').length]; }
+            """));
         Assert.Equal(new[] { 1, 1 }, await page.EvaluateAsync<int[]>("() => { const a = document.querySelector('#a .chartforgex-widths'), old = a.querySelector('script'), next = old.cloneNode(true); old.replaceWith(next); return [CfxEnhance.mount(a), a.querySelectorAll('.cfx-h-stop').length]; }"));
         Assert.Equal(new[] { 1, 0, 1 }, await page.EvaluateAsync<int[]>("() => { const a = document.getElementById('a'); return [CfxEnhance.unmount(a), a.querySelectorAll('.cfx-h-stop, .cfx-h').length, CfxEnhance.mount(a)]; }"));
+        Assert.Equal(new[] { 1, 1 }, await page.EvaluateAsync<int[]>("() => { const a = document.querySelector('#a .chartforgex-widths'), script = a.querySelector('[data-cfx-chart-data]'), block = JSON.parse(script.textContent); block.n = 'New title'; script.textContent = JSON.stringify(block); return [CfxEnhance.mount(a), a.querySelectorAll('.cfx-h-stop[aria-label=\"New title\"]').length]; }"));
+        Assert.Equal(new[] { 0, 0 }, await page.EvaluateAsync<int[]>("() => { const a = document.querySelector('#a .chartforgex-widths'); a.querySelector('[data-cfx-chart-data]').remove(); return [CfxEnhance.mount(a), a.querySelectorAll('.cfx-h-stop').length]; }"));
         AssertNoConsoleErrors(session);
     }
 
@@ -204,7 +238,7 @@ public sealed class ChartHoverBrowserTests {
         await page.Mouse.MoveAsync(2, 690);
         string? permanent = null;
         Assert.Equal(0, await page.EvaluateAsync<int>("() => held"));
-        for (var round = 0; round < 3; round++) {
+        for (var round = 0; round < 24; round++) {
             var at = await page.EvaluateAsync<double[]>(SamplePoint, new object[] { "a", .5 });
             await page.Mouse.MoveAsync((float)at[0] + round, (float)at[1]);
             Assert.True(await page.EvaluateAsync<int>("() => held") > 0);
@@ -255,7 +289,7 @@ public sealed class ChartHoverBrowserTests {
         await page.Keyboard.PressAsync("Home");
         var look = await page.EvaluateAsync<string[]>("""
             () => { const tip = document.getElementById('cfx-e-tip'), style = getComputedStyle(tip);
-              return [style.backgroundColor, style.color, style.transitionDuration, getComputedStyle(tip.querySelector('.cfx-e-tip-key')).backgroundColor, document.querySelector('.cfx-h-stop').style.color]; }
+              return [style.backgroundColor, style.color, style.transitionDuration, getComputedStyle(tip.querySelector('.cfx-e-tip-key rect')).fill, document.querySelector('.cfx-h-stop').style.color]; }
             """);
         double Light(string color) { var parts = System.Text.RegularExpressions.Regex.Matches(color, "[\\d.]+").Select(match => double.Parse(match.Value, System.Globalization.CultureInfo.InvariantCulture)).ToArray(); return parts.Take(3).Average(); }
         Assert.Equal(scheme == ColorScheme.Light, Light(look[0]) > Light(look[1]));
@@ -286,6 +320,20 @@ public sealed class ChartHoverBrowserTests {
         Assert.StartsWith("2026-11-27 01:00", await TipAsync(session.Page), StringComparison.Ordinal);
         Assert.Equal(48, await session.Page.EvaluateAsync<int>("() => CfxEnhance.data(document.querySelectorAll('.chartforgex-widths')[1]).periods().length"));
         Assert.Equal("[] [] []", await session.Page.EvaluateAsync<string>("() => [__cfxCsp.violations, __cfxCsp.inline, __cfxCsp.errors].map(list => JSON.stringify(list)).join(' ')"));
+        Assert.Equal(0, await session.Page.Locator("[style]").CountAsync());
+    }
+
+    [BrowserFact]
+    public async Task AReaderLoadedAfterHoverStillMountsThePage() {
+        if (!Enabled) return;
+        var html = "<!doctype html><html><head><meta charset=\"utf-8\"></head><body>" + Section(Lines(1, 4)) + "</body></html>";
+        await using var session = await OpenAsync(html, 1000, 700);
+        var page = session.Page;
+        await page.AddScriptTagAsync(new() { Content = HtmlChartDataAssets.HoverScript });
+        Assert.Equal(0, await page.Locator(".cfx-h-stop").CountAsync());
+        await page.AddScriptTagAsync(new() { Content = HtmlChartDataAssets.ReaderScript });
+        Assert.Equal(1, await page.Locator(".cfx-h-stop").CountAsync());
+        AssertNoConsoleErrors(session);
     }
 
     [BrowserFact]
@@ -327,6 +375,9 @@ public sealed class ChartHoverBrowserTests {
         await page.Keyboard.PressAsync("ArrowRight");
         Assert.Contains("corp-dc002", await TipAsync(page), StringComparison.Ordinal);
         Assert.Equal(0, await page.Locator(".cfx-h-line").CountAsync());
+        await page.Locator("#a .cfx-h-stop").FocusAsync();
+        await page.EvaluateAsync("() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))");
+        Assert.StartsWith("2026-11-27 01:00", await TipAsync(page), StringComparison.Ordinal);
         AssertNoConsoleErrors(session);
     }
 

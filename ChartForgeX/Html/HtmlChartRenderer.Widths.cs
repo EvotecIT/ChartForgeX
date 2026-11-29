@@ -24,18 +24,18 @@ public sealed partial class HtmlChartRenderer {
     /// <remarks>The container query needs a browser from 2023 or later; older browsers show the narrowest drawing.
     /// Print shows the widest drawing. The drawings are compact: they keep links, tooltips and accessible names, but no
     /// interaction metadata. Use <c>ToSvg</c> or an interactive chart where scripts read the marks.</remarks>
-    public string RenderWidths(Chart chart, string idScope, params int[] widths) => RenderWidths(chart, idScope, new HtmlWidthSetOptions(), widths);
+    public string RenderWidths(Chart chart, string idScope, params int[] widths) => RenderWidths(chart, new HtmlWidthSetOptions(), idScope, widths);
 
     /// <summary>Renders one native drawing per width, as <see cref="RenderWidths(Chart, string, int[])"/> does, and optionally the
     /// chart's data for scripts.</summary>
     /// <param name="chart">The chart; its authored size is restored afterwards.</param>
+    /// <param name="options">Whether the fragment carries the data block and hover positions.</param>
     /// <param name="idScope">A stable scope; each drawing gets its own ID scope inside it.</param>
-    /// <param name="options">Whether the fragment carries the data block and hover positions. The drawings do not change.</param>
     /// <param name="widths">Drawing widths in CSS pixels, at least two, each from 160 to 8192.
     /// Defaults to <see cref="StandardWidths"/>.</param>
     /// <returns>The fragment. The data block is one <c>script</c> element of type <c>application/json</c> inside it: browsers never run it, so
     /// content security policies do not apply to it.</returns>
-    public string RenderWidths(Chart chart, string idScope, HtmlWidthSetOptions options, params int[] widths) {
+    public string RenderWidths(Chart chart, HtmlWidthSetOptions options, string idScope, params int[] widths) {
         if (options == null) throw new ArgumentNullException(nameof(options));
         if (chart == null) throw new ArgumentNullException(nameof(chart));
         if (idScope == null) throw new ArgumentNullException(nameof(idScope));

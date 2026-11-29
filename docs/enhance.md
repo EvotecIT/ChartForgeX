@@ -140,8 +140,9 @@ The [linked-views example](https://chartforgex.com/examples/generated/enhance/in
 `RenderWidths` drawings carry no marks, so the enhance runtime doesn't apply to them. They can carry the chart's data once instead, as an inert JSON block that all the drawings share:
 
 ```csharp
-var html = new HtmlChartRenderer().RenderWidths(chart, "latency", new HtmlWidthSetOptions { Hover = true });  // IncludeData = true: data only
-var assets = HtmlChartDataAssets.InlineMarkup(cspNonce);                    // once per page; hover: false for the reader alone
+var renderer = new HtmlChartRenderer { Nonce = cspNonce };
+var html = renderer.RenderWidths(chart, new HtmlWidthSetOptions { Hover = true }, "latency");
+var assets = HtmlChartDataAssets.InlineMarkup(cspNonce); // once per page
 ```
 
 Nothing is written unless it is asked for, and the drawings stay the same. The scripts are fixed texts: `HtmlChartDataAssets.ReferenceMarkup` and `Files` serve them as shared files. They share `CfxEnhance` with the enhance runtime, need no part of it, and load in any order.
@@ -153,7 +154,7 @@ Nothing is written unless it is asked for, and the drawings stay the same. The s
 | `kind` | `series`, `periods` or `unsupported` |
 | `name`, `categoryTitle`, `zone`, `time` | The chart's accessible name, the axis title, the time zone's label, and whether rows are instants |
 | `total`, `omitted` | Rows or periods in the chart, and those left out by `MaxRows` |
-| `series` | `{ key, name, kind, axis, points, sourcePoints }` per column; `sourcePoints` is set for a decimated series |
+| `series` | `{ key, name, kind, axis, points, sourcePoints }` per column. `points` counts finite values before the row limit. `sourcePoints` is set for a decimated series |
 | `rows(limit)` | Newest first on time axes: `{ x, instant, text, cells }`. A cell is `{ value, text }`, `null` for a gap, or `undefined` where the series has no sample |
 | `periods(limit, filter)` | Newest first: `{ laneKey, lane, groupKey, group, stateKey, stateText, quiet, start, startText, end, endText, open, duration, durationText, label, detail, href }` |
 | `states` | `{ key, text, quiet }` of the periods |
@@ -161,7 +162,7 @@ Nothing is written unless it is asked for, and the drawings stay the same. The s
 
 Instants and durations are Unix milliseconds and milliseconds; the texts are the ones the chart's formatters write. `href` is untrusted text like any other value: check it before building a link. `gapText` is the chart's `Labels.NoData`.
 
-**Hover** (`cfx-chart-hover.js`): `CfxEnhance.mount(scope)` adds values to line, step and area charts in `scope` that ask for them, and returns how many it added. It runs once for the document when the script loads; add `data-cfx-manual` to the script element to call it yourself. Call it again after inserting content. It skips charts already mounted and detached nodes, watches nothing, and keeps page listeners only while values are shown, so replaced charts need no cleanup. `CfxEnhance.unmount(scope)` removes it. A line marks the sample nearest to the pointer, and the shared tooltip lists every series there with the axis texts; a gap is listed without a value. Each chart is one keyboard stop (a slider): arrows step through the samples, Home and End jump, Escape dismisses, and the value text names the time and every series. A tap shows values and never holds the page's scrolling.
+**Hover** (`cfx-chart-hover.js`): `CfxEnhance.mount(scope)` adds values to line, step and area charts in `scope` that ask for them, and returns how many it added. It runs once for the document when the script loads; add `data-cfx-manual` to the script element to call it yourself. Call it again after inserting content. It skips unchanged mounts and detached nodes. It observes the size of the active chart and keeps page listeners only while values are shown, so replaced charts need no cleanup. `CfxEnhance.unmount(scope)` removes it. A line marks the sample nearest to the pointer, and the shared tooltip lists every series there with the axis texts; a gap is listed without a value. Each chart is one keyboard stop (a slider): arrows step through the samples, Home and End jump, Escape dismisses, and the value text names the time and every series. A tap shows values and never holds the page's scrolling.
 
 ## Shared parts
 

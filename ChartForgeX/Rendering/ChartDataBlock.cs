@@ -113,10 +113,13 @@ internal sealed class ChartDataBlock {
             if (paints != null && paints.TryGetValue(series.Ordinal, out var paint)) columns.Name("c").Text(paint);
             if (vector > 0) columns.Name("x").Number(vector);
             WriteValues(columns, y);
-            var breaks = Enumerable.Range(first, end - first).Where(index => series.Breaks[index]).Select(index => (long?)(index - first)).ToArray();
+            // A retained row can lie inside a break even when a bounding sample was omitted.
+            var breaks = Enumerable.Range(first, window.Count == 0 ? 0 : end - first + 1)
+                .Where(series.BreaksAt).Select(index => (long?)(index - first)).ToArray();
             if (breaks.Length > 0) columns.Name("b").Run(breaks);
             var format = _source.ValueText(series.Source);
             var values = y.Where(value => value.HasValue).Select(value => value!.Value).ToArray();
+            if (values.Length != series.Count) columns.Name("count").Number(series.Count);
             WriteReferences(columns, "t", _texts.Numbers(values, values.Select(format).ToArray()));
             columns.Close('}');
         }
@@ -142,18 +145,29 @@ internal sealed class ChartDataBlock {
         foreach (var (width, prepared) in drawings) {
             if (prepared.XProjection is not { } axis) continue;
             var plot = axis.PlotBounds;
+            var pixels = positions.Select(value => HoverPosition(axis, value)).ToArray();
+            if (pixels.All(pixel => !pixel.HasValue)) continue;
             body.Open('[').Number(width).Number(Pixel(plot.X)).Number(Pixel(plot.Y)).Number(Pixel(plot.Width)).Number(Pixel(plot.Height)).Open('[');
-            var pixels = positions.Select(axis.Project).ToArray();
             var first = positions[0];
             var span = positions[positions.Length - 1] - first;
-            var last = pixels[pixels.Length - 1];
+            var left = pixels[0];
+            var right = pixels[pixels.Length - 1];
             // A linear axis needs its two ends; logarithmic and session axes list every sample.
-            var linear = pixels.Length > 2 && Enumerable.Range(0, pixels.Length).All(index =>
-                Math.Abs(pixels[0] + (last - pixels[0]) * ((positions[index] - first) / span) - pixels[index]) < .25);
-            foreach (var pixel in linear ? new[] { pixels[0], last } : pixels) body.Number(Pixel(pixel));
+            var linear = pixels.Length > 2 && left.HasValue && right.HasValue && Enumerable.Range(0, pixels.Length).All(index =>
+                pixels[index] is { } pixel && Math.Abs(left.Value + (right.Value - left.Value) * ((positions[index] - first) / span) - pixel) < .25);
+            foreach (var pixel in linear ? new[] { left, right } : pixels)
+                if (pixel.HasValue) body.Number(Pixel(pixel.Value)); else body.Null();
             body.Close(']').Close(']');
         }
         body.Close(']');
+    }
+
+    private static double? HoverPosition(ChartAxisProjection axis, double value) {
+        if (value < axis.Minimum || value > axis.Maximum || value == axis.Maximum && !axis.MaximumInclusive
+            || axis.TimeSessions?.Includes(value) == false) return null;
+        var projected = axis.Project(value);
+        var plot = axis.PlotBounds;
+        return projected >= plot.Left - .25 && projected <= plot.Right + .25 ? projected : null;
     }
 
     private static double Pixel(double value) => Math.Round(value, 1);
@@ -175,6 +189,10 @@ internal sealed class ChartDataBlock {
             var unit = Unit(gaps.Concat(lengths.Where(length => length.HasValue).Select(length => length!.Value)));
             if (periods.Length > 0) lanes.Name("s").Number(starts[0] / 10d).Name("u").Number(unit / 10d);
             lanes.Name("g").Run(gaps.Skip(1).Select(gap => (long?)(gap / unit))).Name("d").Run(lengths.Select(length => length / unit));
+            if (periods.Any(period => !period.End.HasValue && period.Duration.HasValue)) {
+                var elapsed = periods.Where(period => !period.End.HasValue).Select(period => period.Duration?.Ticks / 1000);
+                lanes.Name("elapsed").Run(elapsed);
+            }
             lanes.Name("k").Run(periods.Select(period => (long?)StateIndex(states, period.State)));
             WriteReferences(lanes, "st", periods.Select(period => InstantReference(period.Start)).ToArray());
             WriteReferences(lanes, "et", periods.Select(period => period.End.HasValue ? InstantReference(period.End.Value) : _texts.Entry(_source.OpenText)).ToArray());
@@ -239,7 +257,7 @@ internal sealed class ChartDataBlock {
             while (decimals <= 9 && !IsWhole(value.Value, decimals)) decimals++;
             if (decimals > 9) break;
         }
-        if (decimals > 9) {
+        if (decimals > 9 || values.Any(value => value.HasValue && !IsWhole(value.Value, decimals))) {
             json.Name("y").Run(values.Select(value => value.HasValue ? Json.Format(value.Value) : "null"));
             return;
         }
@@ -269,6 +287,7 @@ internal sealed class ChartDataBlock {
         internal Json Close(char bracket) { _text.Append(bracket); _comma = true; return this; }
         internal Json Name(string name) { Separate(); _text.Append('"').Append(name).Append("\":"); _comma = false; return this; }
         internal Json Number(double value) => Raw(Format(value));
+        internal Json Null() => Raw("null");
         internal Json Append(Json other) => other._text.Length == 0 ? this : Raw(other._text.ToString());
 
         /// <summary>Writes whole numbers as the shorter of a list with repetitions and a packed text of their differences.</summary>

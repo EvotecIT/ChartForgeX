@@ -216,9 +216,9 @@ var notUp = timeline.ToDataTable(100, state => !state.IsQuiet);       // periods
 WriteFooter(table.Rows.Count, table.TotalCount);                      // OmittedCount is the rest
 ```
 
-The limit applies before anything is formatted. Positions authored as missing (`ChartPoints.FromXY` with `null`) are listed as gaps, and so are positions inside a line break. Other kinds are listed in `Unsupported` instead of throwing. Periods are the ones that are drawn: equal neighbours form one. Histograms aren't tabular data yet.
+The limit applies before anything is formatted. Positions authored as missing (`ChartPoints.FromXY` with `null`) are listed as gaps, and so are positions inside a line break. Other kinds are listed in `Unsupported` instead of throwing. Equal neighbouring state-timeline segments can form one period. Each Gantt item has its own period.
 
-`RenderWidths(chart, scope, new HtmlWidthSetOptions { IncludeData = true })` adds the same data to the fragment as one inert JSON block for scripts, and `Hover = true` also lets readers see values at the pointer. See [values on script-free width sets](enhance.md#values-on-script-free-width-sets). The block works in templates and under any content security policy. `HtmlStrictStyles` and `HtmlExternalAssets` leave it in place. `MaxRows` limits what it carries; by default it carries everything. The `ChartDataTableMode` tables are unchanged.
+`RenderWidths(chart, new HtmlWidthSetOptions { IncludeData = true }, scope)` adds the same data to the fragment as one inert JSON block for scripts, and `Hover = true` also lets readers see values at the pointer. See [values on script-free width sets](enhance.md#values-on-script-free-width-sets). The block works in templates and under any content security policy. `HtmlStrictStyles` and `HtmlExternalAssets` leave it in place. `MaxRows` limits what it carries; by default it carries everything. The `ChartDataTableMode` tables are unchanged.
 
 ## Compact SVG for print copies and email
 

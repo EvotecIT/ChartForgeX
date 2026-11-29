@@ -81,6 +81,14 @@ public readonly struct ChartPoint {
         MarkOptions = options;
     }
 
+    /// <inheritdoc/>
+    public override bool Equals(object? obj) => obj is ChartPoint other && X.Equals(other.X) && Y.Equals(other.Y)
+        && BreakBefore == other.BreakBefore && ColorValue.Equals(other.ColorValue) && ReferenceEquals(MarkOptions, other.MarkOptions);
+
+    /// <inheritdoc/>
+    public override int GetHashCode() => unchecked(((((X.GetHashCode() * 397) ^ Y.GetHashCode()) * 397 ^ BreakBefore.GetHashCode())
+        * 397 ^ ColorValue.GetHashCode()) * 397 ^ (MarkOptions?.GetHashCode() ?? 0));
+
     // Missing observations are not points. Their positions stay with the neighbouring point, so data tables can list them.
     internal ChartMissingSlots? MissingSlots { get; }
 

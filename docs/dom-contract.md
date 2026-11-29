@@ -73,10 +73,10 @@ These attributes identify data marks in every family and carry the display text 
 | `x` | `kind` (`time` or `category`), `title`, `zone`, date patterns `p` and zone offsets `o` (Unix milliseconds, minutes) |
 | `t`, `f` | The shared text dictionary, and number rules: prefix, suffix, decimals, power of ten, trim, decimal and group mark |
 | `xs` | Sample positions shared by series: a start `s` and steps `d` in units of `u`, or plain numbers `a` |
-| `s` | Series: `key`, `name`, `kind`, `axis`, position list `x`, values `y` (`null` is a gap) divided by 10 to the power `e`, breaks `b`, texts `t`, paint `c` |
-| `states`, `lanes` | Period tables: state key, text and quiet flag; lanes with starts, lengths (`null` while open), states, texts, labels `l`, details `i` and links `h` |
+| `s` | Series: `key`, `name`, `kind`, `axis`, position list `x`, values `y` (`null` is a gap) divided by 10 to the power `e`, total finite `count` if truncated, breaks `b`, texts `t`, paint `c`. A break at a sliced vector's edge preserves gaps inside the kept window. |
+| `states`, `lanes` | Period tables: state key, text and quiet flag; lanes with starts, lengths (`null` while open), optional elapsed durations for open periods (tenths of a millisecond), states, texts, labels `l`, details `i` and links `h` |
 | `u` | Series without tabular data: key, name, kind |
-| `h` | With hover, per drawing: width, plot rectangle, and the sample positions in the drawing |
+| `h` | With hover, per drawing: width, plot rectangle, and the sample positions in the drawing (`null` outside its plot) |
 
 A list of whole numbers has one `[value, count]` pair for repeated entries, or is a packed text of differences, whichever is shorter. A series without `kind` is a line. A text reference of zero or more is a dictionary entry; `-1` is the first number rule, the time pattern or no text.
 

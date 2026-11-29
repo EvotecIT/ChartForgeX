@@ -20,7 +20,7 @@ public sealed class ChartDataBlockTests {
     public ChartDataBlockTests(ITestOutputHelper output) => _output = output;
 
     internal static string Render(Chart chart, bool hover = true, int? maxRows = null, string? nonce = null) =>
-        new HtmlChartRenderer { Nonce = nonce }.RenderWidths(chart, "chart", new HtmlWidthSetOptions { IncludeData = true, Hover = hover, MaxRows = maxRows });
+        new HtmlChartRenderer { Nonce = nonce }.RenderWidths(chart, new HtmlWidthSetOptions { IncludeData = true, Hover = hover, MaxRows = maxRows }, "chart");
 
     internal static string Block(string html) {
         var match = Assert.Single(Regex.Matches(html, Regex.Escape(Open) + "(.*?)</script>", RegexOptions.Singleline));
@@ -40,7 +40,8 @@ public sealed class ChartDataBlockTests {
         foreach (var chart in new[] { Lines(3, 40), Timeline(2, 24), Incidents(), Chart.Create().AddPie("Share", Points(1, 2)) }) {
             var plain = new HtmlChartRenderer().RenderWidths(chart, "chart");
             Assert.DoesNotContain("data-cfx-chart-data", plain, StringComparison.Ordinal);
-            Assert.Equal(plain, new HtmlChartRenderer().RenderWidths(chart, "chart", new HtmlWidthSetOptions()));
+            Assert.Equal(plain, new HtmlChartRenderer().RenderWidths(chart, "chart", null!));
+            Assert.Equal(plain, new HtmlChartRenderer().RenderWidths(chart, new HtmlWidthSetOptions(), "chart"));
             var html = Render(chart, hover);
             Assert.Equal(plain, html.Replace(Open + Block(html) + "</script>", string.Empty));
             // One copy of the data, last in the fragment's own element, and no enhance island beside it.
@@ -48,7 +49,7 @@ public sealed class ChartDataBlockTests {
             Assert.DoesNotContain("data-cfx-enhance", html, StringComparison.Ordinal);
             Assert.DoesNotContain("<metadata", html, StringComparison.Ordinal);
         }
-        Assert.Throws<ArgumentNullException>(() => new HtmlChartRenderer().RenderWidths(Lines(1, 2), "chart", (HtmlWidthSetOptions)null!));
+        Assert.Throws<ArgumentNullException>(() => new HtmlChartRenderer().RenderWidths(Lines(1, 2), null!, "chart"));
         Assert.Throws<ArgumentOutOfRangeException>(() => new HtmlWidthSetOptions { MaxRows = -1 });
     }
 

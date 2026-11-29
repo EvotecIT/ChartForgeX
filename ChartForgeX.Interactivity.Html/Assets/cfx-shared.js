@@ -3,7 +3,7 @@
 (function (w, d) {
   "use strict";
   if (w.CfxShared) return;
-  var NS = "http://www.w3.org/2000/svg", tip, tipDialog, live = new WeakMap();
+  var NS = "http://www.w3.org/2000/svg", tip, tipDialog, tipOwner, live = new WeakMap();
   function make(name, cls, parent, html) {
     var el = html ? d.createElement(name) : d.createElementNS(NS, name);
     if (cls) el.setAttribute("class", cls);
@@ -68,8 +68,11 @@
   }
   // content: { head, rows: [{ color, value, name }], hint }. Host templates are cloned and filled with text only.
   // anchor: the chart element the tip describes, so it follows that chart into an open dialog.
-  function show(content, x, y, template, anchor) {
+  // Width sets position the tip and paint its keys with attributes, so hovering adds no style attributes.
+  function show(content, x, y, template, anchor, attributes) {
     if (!tip) tip = set(make("div", "cfx-e-tip", d.body, 1), { role: "tooltip", id: "cfx-e-tip" });
+    if (attributes && tip.hasAttribute("style")) tip.removeAttribute("style");
+    tip.classList.toggle("cfx-h-tip", !!attributes);
     tip.textContent = "";
     var rows = content.rows || [];
     if (template) {
@@ -87,15 +90,28 @@
     } else {
       if (content.head) make("div", "cfx-e-tip-head", tip, 1).textContent = content.head;
       rows.forEach(function (r) {
-        var line = make("div", "cfx-e-tip-row", tip, 1), key = make("span", "cfx-e-tip-key", line, 1);
-        if (r.color) key.style.background = r.color;
+        var line = make("div", "cfx-e-tip-row", tip, 1);
+        if (attributes) {
+          var swatch = set(make("svg", "cfx-e-tip-key", line), { "aria-hidden": "true" });
+          if (r.color) set(make("rect", null, swatch), { width: 8, height: 8, fill: r.color });
+        } else {
+          var key = make("span", "cfx-e-tip-key", line, 1);
+          if (r.color) key.style.background = r.color;
+        }
         make("strong", "cfx-e-tip-value", line, 1).textContent = r.value;
         make("span", "cfx-e-tip-name", line, 1).textContent = r.name || "";
       });
       if (content.hint) make("div", "cfx-e-tip-hint", tip, 1).textContent = content.hint;
     }
     tip.hidden = false;
+    tipOwner = anchor;
     var dialog = layer(anchor);
+    if (attributes) {
+      // Older browsers dock the tip away from the pointer using the same stylesheet.
+      tip.classList.toggle("cfx-h-tip-start", x > d.documentElement.clientWidth / 2);
+      tip.classList.toggle("cfx-h-tip-top", y > d.documentElement.clientHeight / 2);
+      if (!w.CSS.supports("left", "attr(data-cfx-left px, 0px)")) return;
+    }
     // Prefer above-right of the pointer, flip to the left or below, and always clamp to the viewport.
     var box = tip.getBoundingClientRect(), vw = d.documentElement.clientWidth, vh = d.documentElement.clientHeight;
     var minX = 8, minY = 8, maxX = vw - 8, maxY = vh - 8, fallback = dialog && !layered();
@@ -110,13 +126,22 @@
     left = Math.max(minX, Math.min(left, maxX - box.width));
     top = Math.max(minY, Math.min(top, maxY - box.height));
     if (fallback) {
-      left = (parseFloat(tip.style.left) || 0) + (left - box.left) / (box.width / tip.offsetWidth || 1);
-      top = (parseFloat(tip.style.top) || 0) + (top - box.top) / (box.height / tip.offsetHeight || 1);
+      left = (parseFloat(attributes ? tip.getAttribute("data-cfx-left") : tip.style.left) || 0) + (left - box.left) / (box.width / tip.offsetWidth || 1);
+      top = (parseFloat(attributes ? tip.getAttribute("data-cfx-top") : tip.style.top) || 0) + (top - box.top) / (box.height / tip.offsetHeight || 1);
     }
-    tip.style.left = left + "px";
-    tip.style.top = top + "px";
+    if (attributes) set(tip, { "data-cfx-left": left, "data-cfx-top": top });
+    else {
+      tip.style.left = left + "px";
+      tip.style.top = top + "px";
+    }
   }
-  function hide() { if (!tip) return; tip.hidden = true; if (layered()) tip.hidePopover(); }
+  function hide(anchor) {
+    if (!tip || anchor && anchor !== tipOwner) return;
+    tip.hidden = true;
+    tipOwner = null;
+    if (layered()) tip.hidePopover();
+    if (tipDialog) layer(null);
+  }
   d.addEventListener("keydown", function (e) { if (e.key === "Escape") hide(); });
   w.CfxShared = { make: make, set: set, fire: fire, parse: parse, format: format, announce: announce, tip: { id: "cfx-e-tip", show: show, hide: hide } };
 })(window, document);

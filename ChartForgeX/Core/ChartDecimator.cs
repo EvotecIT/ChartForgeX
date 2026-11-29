@@ -16,12 +16,16 @@ public enum ChartDecimationMode {
 
 /// <summary>Describes an explicit point-reduction result, including its source-index mapping.</summary>
 public sealed class ChartDecimationResult {
-    internal ChartDecimationResult(ChartPoint[] points, int[] sourceIndices, int sourcePointCount, ChartDecimationMode mode) {
+    internal ChartDecimationResult(ChartPoint[] points, int[] sourceIndices, int sourcePointCount, ChartDecimationMode mode,
+        IReadOnlyList<double>? detachedSampleSlots = null) {
         Points = points;
         SourceIndices = sourceIndices;
         SourcePointCount = sourcePointCount;
         Mode = mode;
+        DetachedSampleSlots = detachedSampleSlots ?? Array.Empty<double>();
     }
+
+    internal IReadOnlyList<double> DetachedSampleSlots { get; }
 
     /// <summary>Gets the points retained for rendering.</summary>
     public IReadOnlyList<ChartPoint> Points { get; }
@@ -51,6 +55,7 @@ public static partial class ChartDecimator {
         if (maximumPoints < 3) throw new ArgumentOutOfRangeException(nameof(maximumPoints), maximumPoints, "Maximum points must be at least three.");
         if (!Enum.IsDefined(typeof(ChartDecimationMode), mode)) throw new ArgumentOutOfRangeException(nameof(mode), mode, "Unknown chart decimation mode.");
         var source = ChartGuards.Points(points, nameof(points)).ToArray();
+        if (source.Length == 0) return new ChartDecimationResult(source, Array.Empty<int>(), 0, mode, ChartMissingSlots.EmptyPositions(points));
         if (source.Length <= maximumPoints) return Identity(source, mode);
         if (source.Skip(1).Any(point => point.BreakBefore)) return Segmented(source, maximumPoints, mode);
         return mode == ChartDecimationMode.MinMax
@@ -140,7 +145,15 @@ public static partial class ChartDecimator {
     private static ChartDecimationResult Result(ChartPoint[] source, List<int> selected, ChartDecimationMode mode) {
         var indices = selected.Distinct().OrderBy(index => index).ToArray();
         var points = new ChartPoint[indices.Length];
-        for (var index = 0; index < indices.Length; index++) points[index] = source[indices[index]];
-        return new ChartDecimationResult(points, indices, source.Length, mode);
+        var detached = new List<double>();
+        var retained = 0;
+        for (var index = 0; index < source.Length; index++) {
+            if (retained < indices.Length && indices[retained] == index) points[retained++] = source[index];
+            else if (source[index].MissingSlots is { } slots) {
+                detached.AddRange(slots.Before);
+                detached.AddRange(slots.After);
+            }
+        }
+        return new ChartDecimationResult(points, indices, source.Length, mode, detached);
     }
 }

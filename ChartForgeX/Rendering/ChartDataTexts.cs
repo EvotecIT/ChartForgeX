@@ -196,7 +196,9 @@ internal sealed class ChartDataTimeRule {
             var span = index == 0 ? 0 : (Offsets[index - 1].Minutes - Offsets[index].Minutes) * 60000;
             repeated |= span > 0 && milliseconds >= Offsets[index].From - span && milliseconds < Offsets[index].From + span;
         }
-        var local = new DateTime(UnixEpochTicks + tenths * 1000 + (long)(offset * TimeSpan.TicksPerMinute));
+        var ticks = UnixEpochTicks + tenths * 1000 + (long)(offset * TimeSpan.TicksPerMinute);
+        if (ticks < DateTime.MinValue.Ticks || ticks > DateTime.MaxValue.Ticks) return string.Empty;
+        var local = new DateTime(ticks);
         seconds = local.Second != 0;
         var text = new StringBuilder();
         foreach (var character in seconds ? _seconds! : _minutes!) {

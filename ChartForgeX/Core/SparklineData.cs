@@ -154,7 +154,8 @@ internal static class ChartSamplePoints {
             }
         }
         if (count == 0) throw new ArgumentException("At least one sample slot is required.", nameof(y));
-        if (missing.Count > 0 && points.Count > 0) {
+        if (points.Count == 0) return ChartMissingSlots.EmptySequence(missing);
+        if (missing.Count > 0) {
             var last = points[points.Count - 1];
             points[points.Count - 1] = last.WithMissingSlots(new ChartMissingSlots(last.MissingSlots?.Before, missing));
         }

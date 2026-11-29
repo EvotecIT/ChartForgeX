@@ -68,7 +68,7 @@ public sealed partial class ChartSeries {
         }
         public void Clear() {
             Writable();
-            _owner._points.Clear(); _owner.ClearObservationMetadata();
+            _owner._points.Clear(); _owner.DetachedSampleSlots = Array.Empty<double>(); _owner.ClearObservationMetadata();
         }
         public bool Contains(ChartPoint point) => _owner._points.Contains(point);
         public int IndexOf(ChartPoint point) => _owner._points.IndexOf(point);
