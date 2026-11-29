@@ -18,7 +18,7 @@ public sealed class ChartWidthSetTests {
             Assert.Contains("data-cfx-width=\"" + width + "\"", html, StringComparison.Ordinal);
         // Native preparation at each width, not one scaled drawing: three distinct view boxes and ID scopes.
         Assert.Equal(new[] { "800", "600", "390" }, System.Text.RegularExpressions.Regex.Matches(html, "viewBox=\"0 0 (\\d+)").Select(match => match.Groups[1].Value));
-        Assert.Equal(3, System.Text.RegularExpressions.Regex.Matches(html, "id=\"(cfx-scope-[0-9a-f]{64})-title\"").Select(match => match.Groups[1].Value).Distinct().Count());
+        Assert.Equal(3, System.Text.RegularExpressions.Regex.Matches(html, "id=\"(cfx-[0-9a-f]{12})-title\"").Select(match => match.Groups[1].Value).Distinct().Count());
         Assert.Throws<ArgumentOutOfRangeException>(() => new HtmlChartRenderer().RenderWidths(chart, "checks", 800));
         // A default (Auto) chart follows the viewer in every drawing; an explicit Light chart keeps literal colours.
         Assert.Contains("var(--cfx-auto-", html, StringComparison.Ordinal);
@@ -30,8 +30,13 @@ public sealed class ChartWidthSetTests {
     [Trait("Category", "Browser")]
     [Theory]
     [InlineData(1000, 800)]
+    [InlineData(900, 800)]
+    [InlineData(800, 800)]
+    [InlineData(799, 600)]
     [InlineData(700, 600)]
     [InlineData(600, 600)]
+    [InlineData(599, 390)]
+    [InlineData(534, 390)]
     [InlineData(420, 390)]
     [InlineData(320, 390)]
     public async Task TheContainerShowsTheWidestDrawingThatFits(int container, int expected) {
@@ -42,7 +47,8 @@ public sealed class ChartWidthSetTests {
         var visible = await session.Page.EvaluateAsync<string[]>("()=>[...document.querySelectorAll('[data-cfx-width]')].filter(node=>getComputedStyle(node).display!=='none').map(node=>node.dataset.cfxWidth)");
         Assert.Equal(new[] { expected.ToString(System.Globalization.CultureInfo.InvariantCulture) }, visible);
         var drawn = await session.Page.Locator("[data-cfx-width='" + expected + "'] svg").EvaluateAsync<double>("node=>node.getBoundingClientRect().width");
-        Assert.Equal(Math.Min(container, expected), drawn, 1);
+        // A drawing grows until the next one takes over; only the widest keeps its native width.
+        Assert.Equal(Math.Min(container, 800), drawn, 1);
     }
 
     [Trait("Category", "Browser")]

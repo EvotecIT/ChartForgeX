@@ -126,7 +126,8 @@ internal static partial class ChartTimeScale {
         var fraction = fractionalTicks % TimeSpan.TicksPerMillisecond == 0 ? "fff" : "ffff";
         var format = fractionalTicks == 0 ? DateTimePattern(axis, local.Value.Second != 0)
             : axis.Culture == null ? "yyyy-MM-dd HH:mm:ss." + fraction : FractionalDateTimePattern(axis, fraction);
-        var text = local.Value.ToString(format, LabelCulture(axis)) + " " + ZoneDesignator(axis);
+        var text = local.Value.ToString(format, LabelCulture(axis));
+        if (!axis.CaptionNamesTimeZone) text += " " + ZoneDesignator(axis);
         var zone = axis.TimeZone ?? TimeZoneInfo.Utc;
         if (zone.IsAmbiguousTime(local.Value)) {
             var utc = ChartDateTime.FromOrderedOaDate(value);

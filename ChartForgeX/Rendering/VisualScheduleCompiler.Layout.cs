@@ -9,6 +9,9 @@ using ChartForgeX.Typography;
 namespace ChartForgeX.Rendering;
 
 internal static partial class VisualScheduleCompiler {
+    // Room for a browser font that runs wider than the measured one.
+    private const double CaptionSlack = 1.5;
+
     private static ScheduleLayout LaneLayout(Chart chart, VisualRenderContext context, VisualSceneBuilder builder, ChartRect viewport,
         IEnumerable<string> names, IEnumerable<string?> summaries, bool hasSummary, bool now, IReadOnlyList<double> ticks, Func<double, string> format, bool hasFixedTicks = false,
         double units = 0, double leadingWidth = 0) {
@@ -81,7 +84,13 @@ internal static partial class VisualScheduleCompiler {
             if (chart.Options.XAxis.ShowLine) builder.Line(plot.Left, plot.Bottom, plot.Right, plot.Bottom, colors.Border, context.Theme.AxisStrokeWidth, "schedule-axis", paint: VisualChartPaint.Stroke(colors.Border, SvgColorRole.Axis));
             var title = ChartTimeScale.DecorateTitle(chart.Options.XAxis, chart.Options.XAxis.Title);
             var titleStyle = chart.Options.AxisTitleStyle.Resolve(new TextStyle { Font = context.FontWithWeight(context.Theme.Typography.AxisTitleWeight), FontSize = context.Theme.Typography.AxisTitleSize, Color = colors.MutedForeground });
-            VisualStateSceneTools.Text(builder, title, new ChartRect(plot.Left, plot.Bottom + layout.AxisReserve, plot.Width, Math.Max(0, viewport.Bottom - plot.Bottom - layout.AxisReserve)),
+            var (titleLeft, titleWidth) = (plot.Left, plot.Width);
+            if (chart.Options.XAxis.CaptionNamesTimeZone && title.Length > 0 && builder.MeasureText(title, titleStyle).Width * CaptionSlack > plot.Width) {
+                // The only place that names the zone: let it run beside the plot, centred on it as far as the chart allows.
+                titleWidth = Math.Min(viewport.Width, builder.MeasureText(title, titleStyle).Width * CaptionSlack);
+                titleLeft = Math.Max(viewport.Left, Math.Min(viewport.Right - titleWidth, plot.Left + plot.Width / 2 - titleWidth / 2));
+            }
+            VisualStateSceneTools.Text(builder, title, new ChartRect(titleLeft, plot.Bottom + layout.AxisReserve, titleWidth, Math.Max(0, viewport.Bottom - plot.Bottom - layout.AxisReserve)),
                 titleStyle, "schedule-x-axis-title", "schedule-x-title", TextAlignment.Center);
         }
         if (chart.Options.ShowAxes && chart.Options.YAxis.Visible && chart.Options.YAxis.Title.Length > 0)
