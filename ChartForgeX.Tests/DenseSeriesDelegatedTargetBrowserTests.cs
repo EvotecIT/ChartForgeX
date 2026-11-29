@@ -3,6 +3,7 @@ using ChartForgeX.Core;
 using ChartForgeX.Interactivity;
 using ChartForgeX.Interactivity.Html;
 using ChartForgeX.Primitives;
+using HtmlTinkerX;
 using Microsoft.Playwright;
 using Xunit;
 using static ChartForgeX.Tests.InteractiveChartBrowser;
@@ -220,7 +221,7 @@ public sealed class DenseSeriesDelegatedTargetBrowserTests {
     // Leaving the plot clears the hover and coming back sets it again. Neither may restyle the whole series.
     [BrowserFact]
     public async Task LeavingAndReenteringADenseScatterRestylesOnlyTheObservationsItReads() {
-        if (!Enabled) return;
+        if (!Enabled || Engine != HtmlBrowserEngine.Chromium) return; // Restyle counts come from the Chromium trace.
         const int points = 2_000;
         await using var session = await OpenAsync(Chart.Create().Size(1200, 600).Legend(false)
             .AddScatter("Signal", DenseSeriesScaleFixtures.Signal(points))

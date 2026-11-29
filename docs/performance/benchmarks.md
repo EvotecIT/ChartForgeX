@@ -230,7 +230,7 @@ from 483–494 ms to 100–107 ms for scatter.
 
 The leave and re-entry change was measured on the same Mac mini the same day, with
 the same SDK and setup. *Before* is `main` with #512 and *after* adds this change,
-run before, after, after, before. Builds by other users ran during the middle
+run before, after, after, before. Other builds ran during the middle
 passes, and the one-minute load average was 3.5 to 10.8, so the busier passes are
 both *after* ones.
 
