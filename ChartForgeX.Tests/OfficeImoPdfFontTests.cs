@@ -23,7 +23,7 @@ public sealed class OfficeImoPdfFontTests {
     [Fact]
     public void PdfFontsAreTheRecordedStaticArchivoBuilds() {
         var readme = File.ReadAllText(Path.Combine(Folder, "README.md"));
-        var recorded = Regex.Matches(readme, @"^\| `(?<file>Archivo-\w+\.ttf)` \| (?<weight>\d+) \| (?<bytes>\d+) \| `(?<hash>[0-9a-f]{64})` \|$", RegexOptions.Multiline)
+        var recorded = Regex.Matches(readme, @"^\| `(?<file>Archivo-\w+\.ttf)` \| (?<weight>\d+) \| (?<bytes>\d+) \| `(?<hash>[0-9a-f]{64})` \|\r?$", RegexOptions.Multiline)
             .ToDictionary(match => match.Groups["file"].Value);
         Assert.Equal(new[] { "Archivo-Bold.ttf", "Archivo-Regular.ttf" },
             Directory.GetFiles(Folder, "*.ttf").Select(Path.GetFileName).OrderBy(name => name, StringComparer.Ordinal));
