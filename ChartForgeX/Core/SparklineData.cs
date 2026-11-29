@@ -137,7 +137,7 @@ internal static class ChartSamplePoints {
         if (x == null) throw new ArgumentNullException(nameof(x));
         if (y == null) throw new ArgumentNullException(nameof(y));
         ValidatePolicy(policy);
-        var points = new List<ChartPoint>(); var missing = false; var count = 0;
+        var points = new List<ChartPoint>(); var missing = new List<double>(); var count = 0;
         using (var horizontal = x.GetEnumerator())
         using (var vertical = y.GetEnumerator()) {
             while (true) {
@@ -147,12 +147,17 @@ internal static class ChartSamplePoints {
                 count++;
                 if (double.IsNaN(horizontal.Current) || double.IsInfinity(horizontal.Current))
                     throw new ArgumentOutOfRangeException(nameof(x), "Horizontal positions must be finite, including missing sample slots.");
-                if (!vertical.Current.HasValue) { missing = true; continue; }
-                points.Add(new ChartPoint(horizontal.Current, vertical.Current.Value, missing && policy == ChartMissingDataPolicy.Gap && points.Count > 0));
-                missing = false;
+                if (!vertical.Current.HasValue) { missing.Add(horizontal.Current); continue; }
+                var point = new ChartPoint(horizontal.Current, vertical.Current.Value, missing.Count > 0 && policy == ChartMissingDataPolicy.Gap && points.Count > 0);
+                points.Add(missing.Count == 0 ? point : point.WithMissingSlots(new ChartMissingSlots(missing, null)));
+                missing.Clear();
             }
         }
         if (count == 0) throw new ArgumentException("At least one sample slot is required.", nameof(y));
+        if (missing.Count > 0 && points.Count > 0) {
+            var last = points[points.Count - 1];
+            points[points.Count - 1] = last.WithMissingSlots(new ChartMissingSlots(last.MissingSlots?.Before, missing));
+        }
         return points.ToArray();
     }
 

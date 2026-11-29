@@ -104,25 +104,8 @@ internal sealed class ChartStateTimelineModel {
         for (var seriesIndex = 0; seriesIndex < chart.Series.Count; seriesIndex++) {
             var series = chart.Series[seriesIndex];
             if (series.Kind != ChartSeriesKind.StateTimeline) continue;
-            var segments = new List<ChartStateTimelineResolvedSegment>(series.StateTimelineSegments.Count);
-            List<int>? runSources = null;
-            foreach (var entry in series.StateTimelineSegments.Select((segment, index) => (Segment: segment, Index: index))
-                .OrderBy(entry => entry.Segment.Start).ThenBy(entry => entry.Segment.End).ThenBy(entry => entry.Index)) {
-                var i = entry.Index;
-                var source = entry.Segment;
-                var state = legend.Resolve(source.State);
-                var detail = source.Detail;
-                var last = segments.Count - 1;
-                // Contiguous rollup buckets in the same state draw as one run so bucket seams do not read as state changes.
-                if (last >= 0 && source.MarkOptions == null && series.StateTimelineSegments[segments[last].PointIndex].MarkOptions == null
-                    && ReferenceEquals(segments[last].State, state) && segments[last].End == source.Start && string.Equals(segments[last].Detail, detail, StringComparison.Ordinal)) {
-                    runSources!.Add(i);
-                    segments[last] = new ChartStateTimelineResolvedSegment(segments[last].PointIndex, segments[last].Start, source.End, state, detail, runSources);
-                } else {
-                    runSources = new List<int> { i };
-                    segments.Add(new ChartStateTimelineResolvedSegment(i, source.Start, source.End, state, detail, runSources));
-                }
-
+            var segments = Runs(series, legend);
+            foreach (var source in series.StateTimelineSegments) {
                 min = Math.Min(min, source.Start);
                 max = Math.Max(max, source.End);
             }
@@ -140,6 +123,31 @@ internal sealed class ChartStateTimelineModel {
             ? axis.Labels.Where(label => label.Value >= min && label.Value <= max).Select(label => label.Value).Distinct().OrderBy(value => value).ToArray()
             : ChartTicks.GenerateTimeInside(axis, min, max);
         return new ChartStateTimelineModel(chart, lanes, min, max, ticks, legend);
+    }
+
+    /// <summary>Returns a lane's periods in time order, as drawn and as data tables list them.</summary>
+    internal static List<ChartStateTimelineResolvedSegment> Runs(ChartSeries series, ChartStateCategoryLegend legend) {
+        var segments = new List<ChartStateTimelineResolvedSegment>(series.StateTimelineSegments.Count);
+        List<int>? runSources = null;
+        foreach (var entry in series.StateTimelineSegments.Select((segment, index) => (Segment: segment, Index: index))
+            .OrderBy(entry => entry.Segment.Start).ThenBy(entry => entry.Segment.End).ThenBy(entry => entry.Index)) {
+            var i = entry.Index;
+            var source = entry.Segment;
+            var state = legend.Resolve(source.State);
+            var detail = source.Detail;
+            var last = segments.Count - 1;
+            // Contiguous rollup buckets in the same state draw as one run so bucket seams do not read as state changes.
+            if (last >= 0 && source.MarkOptions == null && series.StateTimelineSegments[segments[last].PointIndex].MarkOptions == null
+                && ReferenceEquals(segments[last].State, state) && segments[last].End == source.Start && string.Equals(segments[last].Detail, detail, StringComparison.Ordinal)) {
+                runSources!.Add(i);
+                segments[last] = new ChartStateTimelineResolvedSegment(segments[last].PointIndex, segments[last].Start, source.End, state, detail, runSources);
+            } else {
+                runSources = new List<int> { i };
+                segments.Add(new ChartStateTimelineResolvedSegment(i, source.Start, source.End, state, detail, runSources));
+            }
+        }
+
+        return segments;
     }
 
     /// <summary>Returns the lane plot area after reserving the label column, summary column, axis, and legend.</summary>
