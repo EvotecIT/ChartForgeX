@@ -123,7 +123,8 @@ public sealed class EnhanceHookTests {
     [Fact]
     public void ContractAttributes_AreAllEmittedWithHooks() {
         var charts = new IVisualRenderable[] { Activity(), Trend(), ExampleRecipes.ForKind(ChartSeriesKind.HorizontalBar).Create("wide", ThemeMode.Light),
-            ExampleRecipes.ForKind(ChartSeriesKind.Gantt).Create("wide", ThemeMode.Light), ExampleRecipes.ForKind(ChartSeriesKind.StateTimeline).Create("wide", ThemeMode.Light) };
+            ExampleRecipes.ForKind(ChartSeriesKind.Gantt).Create("wide", ThemeMode.Light), ExampleRecipes.ForKind(ChartSeriesKind.StateTimeline).Create("wide", ThemeMode.Light),
+            LaneGroupTests.SiteServiceHosts() };
         var emitted = charts.Select((chart, i) => chart.Prepare(Context()).ToSvg(new VisualSvgOptions("c" + i).WithEnhanceHooks(includeData: true)))
             .SelectMany(svg => XDocument.Parse(svg).Descendants()).SelectMany(e => e.Attributes()).Select(a => a.Name.LocalName).ToHashSet(StringComparer.Ordinal);
         var attributes = typeof(ChartDomRoles).GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)

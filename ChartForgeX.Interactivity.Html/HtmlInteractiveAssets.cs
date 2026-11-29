@@ -12,6 +12,8 @@ internal static class HtmlInteractiveAssets {
         ReadResource(StyleResourceName) + ReadResource(ChromeStyleResourceName)
             + ReadResource("ChartForgeX.Interactivity.Html.Assets.interactive.annotations.css")
             + ReadResource("ChartForgeX.Interactivity.Html.Assets.interactive.schedule.css"));
+    private static readonly Lazy<string> AlignmentStyleResource = new(() =>
+        ReadResource("ChartForgeX.Interactivity.Html.Assets.interactive.alignment.css"));
     private static readonly Lazy<string> ScriptResource = new Lazy<string>(() =>
         ReadResource("ChartForgeX.Interactivity.Html.Assets.adapter-native-text-export.js") + "\n" + ReadResource(ScriptResourceName));
     private static readonly Lazy<string> CoreScriptResource = new Lazy<string>(() => ReadResource("ChartForgeX.Interactivity.Html.Assets.interactive.core.js"));
@@ -24,6 +26,7 @@ internal static class HtmlInteractiveAssets {
     internal static string LocalizationScript => ReadResource("ChartForgeX.Interactivity.Html.Assets.adapter-shared.js");
 
     internal static string Style => StyleResource.Value;
+    internal static string AlignmentStyle => AlignmentStyleResource.Value;
 
     internal static string Script => ScriptResource.Value;
 

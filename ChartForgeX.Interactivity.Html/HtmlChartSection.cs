@@ -38,6 +38,7 @@ public sealed class HtmlChartSection {
             return destination.Append(Html, cursor, Html.Length - cursor).ToString();
         }
     }
+    internal bool UsesFrameAlignment { get; set; }
     internal VisualSvgOptions SvgOptions { get; }
     internal VisualSvgEmission? WideEmission { get; }
     internal VisualSvgEmission? NarrowEmission { get; }
