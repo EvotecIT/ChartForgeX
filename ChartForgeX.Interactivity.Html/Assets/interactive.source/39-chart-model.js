@@ -46,14 +46,12 @@
       label: modelGroups(nodes, node => [node.dataset.cfxLabel, node.dataset.cfxText, node.getAttribute('aria-label')].filter(Boolean))
     };
   });
-  const clearChartPlaces = root => {
-    const data = chartModels.get(root)?.data;
-    if (data) delete data.places;
-  };
   // Cartesian observations measured once per drawing size, relative to the drawing so that scrolling keeps them,
   // and sorted along the axis that ranks them (y on horizontal charts).
   const chartPlaces = (root, svg, axis) => {
-    const frame = svg?.getBoundingClientRect() || { left: 0, top: 0 }, model = chartModel(root), last = model?.places;
+    const frame = svg?.getBoundingClientRect() || { left: 0, top: 0 };
+    // Bar growth changes the marks' measured boxes without changing their SVG attributes.
+    const model = chartLifetimes.get(root)?.growingBars ? null : chartModel(root), last = model?.places;
     if (last?.axis === axis && last.width === frame.width && last.height === frame.height) return { ...last, left: frame.left, top: frame.top };
     const places = { axis, width: frame.width, height: frame.height, left: frame.left, top: frame.top, list: [], reach: 0 };
     const local = box => ({ left: box.left - frame.left, right: box.right - frame.left, top: box.top - frame.top, bottom: box.bottom - frame.top });

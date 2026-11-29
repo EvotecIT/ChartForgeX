@@ -40,12 +40,12 @@ public sealed partial class InteractiveChartLifecycleBrowserTests {
     }
 
     [BrowserFact]
-    public async Task NearestHoverUsesSettledBarPositionsWhileTheLoadCurtainIsStillPresent() {
+    public async Task NearestHoverFollowsBarGrowthWhileTheLoadCurtainIsStillPresent() {
         if (!Enabled) return;
         var chart = Chart.Create().Size(800, 500).ShowHeader(false).Legend(false).DataLabels(false)
             .XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 100))
             .AddBar("Capacity", Enumerable.Range(1, 9).Select(x => new ChartPoint(x, 90)))
-            .AddScatter("Comparison", new[] { new ChartPoint(5, 35) });
+            .AddScatter("Comparison", new[] { new ChartPoint(5, 35), new ChartPoint(6, 35) });
         await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => {
             options.Interaction.Features = ChartInteractionFeatures.Tooltips;
             options.Tooltip.Range = HtmlChartTooltipRange.Nearest;
@@ -71,6 +71,15 @@ public sealed partial class InteractiveChartLifecycleBrowserTests {
         var bar = Point(0, 4);
         var growingHeight = (await BoxAsync(page, bar)).Height;
         await HoverBesideBarAsync(Point(0, 3));
+
+        await page.EvaluateAsync("""
+            () => window.barGrowth.forEach(animation => {
+                const { delay, duration } = animation.effect.getTiming();
+                animation.currentTime = delay + duration / 4;
+            })
+            """);
+        Assert.True((await BoxAsync(page, bar)).Height > growingHeight);
+        await HoverBesideBarAsync(Point(0, 5));
 
         await page.EvaluateAsync("""
             async () => {

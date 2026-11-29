@@ -28,7 +28,7 @@
   // Bars grow from their baseline; everything else is revealed from the left by a card-coloured
   // curtain over the plot. Effects never hide or clip a mark, so readouts and hit testing work
   // from the first frame, and the drawing's attributes never change.
-  const enter = (root, k, onGrowthEnd) => {
+  const enter = (root, k) => {
     const duration = k.motionDuration(root), stage = root.querySelector('.cfx-stage'), svg = stage?.querySelector('svg');
     if (!duration || !svg || typeof svg.animate !== 'function') return;
     // Replaces the stylesheet's plain stage fade for this chart.
@@ -50,12 +50,11 @@
         growth.push(animation.finished);
       });
     });
-    // Hover can measure scaled bars. Drop those positions once the last transform settles.
-    if (growth.length) Promise.allSettled(growth).then(() => onGrowthEnd?.());
+    const growthFinished = growth.length ? Promise.allSettled(growth) : null;
     const card = svg.querySelector('[data-cfx-role="frame-card"]'), fill = card && getComputedStyle(card).fill;
     const matrix = svg.getScreenCTM?.();
     // A horizontally scrolling stage keeps its own extent; it skips the curtain rather than growing.
-    if (!reveal || !matrix || !fill || fill === 'none' || /rgba\(.*,\s*0\)$/.test(fill) || stage.scrollWidth > stage.clientWidth + 1) return;
+    if (!reveal || !matrix || !fill || fill === 'none' || /rgba\(.*,\s*0\)$/.test(fill) || stage.scrollWidth > stage.clientWidth + 1) return growthFinished;
     // The curtain sits in the frame, beside the stage, so the stage's own content and extent never change.
     const host = stage.parentElement, corner = (x, y) => new DOMPoint(x, y).matrixTransform(matrix), box = host.getBoundingClientRect();
     const start = corner(plot.x, plot.y), end = corner(plot.x + plot.width, plot.y + plot.height);
@@ -68,5 +67,6 @@
     host.appendChild(curtain);
     curtain.animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], { ...options, fill: 'forwards' }).finished
       .catch(() => {}).then(() => curtain.remove());
+    return growthFinished;
   };  registry.motion = Object.freeze({ tween, enter });
 })();
