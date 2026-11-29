@@ -470,7 +470,8 @@ series, ranges and other charts with additional measurements.
 
 PDF starts with the same drawing as **Download SVG**, with paint resolved from
 the chart's current theme. The adapter places the chart's title, description and
-supported vector drawing in the PDF. Export failures raise `cfxexporterror`
+supported vector drawing in the PDF, including embedded PNG and JPEG pictures.
+Export failures raise `cfxexporterror`
 with the format, message and any diagnostics reported before the failure.
 
 #### Fonts for PDF text

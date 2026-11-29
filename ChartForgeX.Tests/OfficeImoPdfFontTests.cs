@@ -344,6 +344,20 @@ public sealed class OfficeImoPdfFontTests {
         await ExternalCspBrowserHarness.AssertCleanAsync(page);
     }
 
+    [BrowserFact]
+    public async Task ChartPicturesAppearInThePdf() {
+        if (!InteractiveChartBrowser.Enabled) return;
+        var chart = PictorialArtworkTests.Model(.5).Pictorial(p => p.Artwork(ChartPictorialArtwork.FromImage(PictorialArtworkTests.Image())));
+        await using var session = await OpenAsync(chart: chart);
+        var page = session.Page;
+        Assert.True(await page.Locator(".cfx-stage image").CountAsync() > 0);
+        var pdf = await DownloadPdfAsync(page);
+        Assert.Contains(PdfObjects(pdf).Values, value => value.Contains("/Subtype /Image", StringComparison.Ordinal)
+            && value.Contains("/Width 8", StringComparison.Ordinal) && value.Contains("/Height 4", StringComparison.Ordinal));
+        Assert.DoesNotContain("IMAGE_SKIPPED", (await Warnings(page)).SelectMany(Codes));
+        await ExternalCspBrowserHarness.AssertCleanAsync(page);
+    }
+
     private static async Task<HtmlBrowserSession> OpenTwoChartsAsync() {
         var charts = new[] { "First chart", "Second chart" }.Select(title => SampleChart(title).ToInteractiveHtmlFragment(options => Options(options)));
         var session = await OpenOfficePageAsync("<!doctype html><html><head></head><body>" + string.Concat(charts) + "</body></html>");
