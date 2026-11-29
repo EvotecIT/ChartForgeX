@@ -1,3 +1,4 @@
+using System.Xml.Linq;
 using ChartForgeX.Core;
 using ChartForgeX.Interactivity;
 using ChartForgeX.Interactivity.Html;
@@ -16,12 +17,25 @@ public sealed class DenseSeriesDelegatedTargetBrowserTests {
     private const string DataStop = "[data-cfx-keyboard-component='data'][tabindex='0']";
 
     [BrowserTheory]
-    [InlineData(400, false)]
-    [InlineData(600, true)]
+    [InlineData(498, false)]
+    [InlineData(500, true)]
     public async Task HoverSelectionAndKeyboardMatchOnBothBindingPaths(int pointsPerSeries, bool delegated) {
         if (!Enabled) return;
-        await using var session = await OpenAsync(Page(pointsPerSeries), 1400, 900);
+        await using var session = await OpenAsync(LineChart(pointsPerSeries).ToInteractiveHtmlPage(Configure), 1400, 900);
         var page = session.Page;
+        await AssertInteractionsAsync(page, pointsPerSeries, delegated);
+
+        await page.Keyboard.PressAsync("Escape");
+        await page.EvaluateAsync("() => document.activeElement.blur()");
+        await MoveAwayAsync(page);
+        var updatedPoints = delegated ? 498 : 500;
+        var section = LineChart(updatedPoints).ToInteractiveHtmlFragmentWithoutAssets(Configure);
+        await page.EvaluateAsync("html => ChartForgeXCharts.mount('.cfx-interactive-chart').update(html)", section);
+        await AssertInteractionsAsync(page, updatedPoints, !delegated);
+        AssertNoConsoleErrors(session);
+    }
+
+    private static async Task AssertInteractionsAsync(IPage page, int pointsPerSeries, bool delegated) {
         Assert.Equal(delegated, await page.EvaluateAsync<bool>("() => document.querySelector('.cfx-interactive-chart')._cfxDelegatedTargets === true"));
         // On demand, a dense line holds no markers until an observation needs one.
         Assert.Equal(delegated ? 0 : pointsPerSeries * 2, await page.Locator(".cfx-prepared-point-marker").CountAsync());
@@ -56,6 +70,116 @@ public sealed class DenseSeriesDelegatedTargetBrowserTests {
         await page.Keyboard.PressAsync("Enter");
         Assert.Equal("true", await page.Locator(next).GetAttributeAsync("aria-selected"));
         Assert.Equal(1, await page.Locator(next + " > .cfx-prepared-point-marker").CountAsync());
+    }
+
+    [BrowserFact]
+    public async Task FirstSelectionOnDenseStackedAreaUsesTheZoomedMarkerPosition() {
+        if (!Enabled) return;
+        var chart = Chart.Create().Size(1200, 600).Legend(false).YAxis(axis => axis.Bounds(0, 40))
+            .AddStackedArea("North", Enumerable.Range(0, 500).Select(index => new ChartPoint(index, 10)))
+            .AddStackedArea("South", Enumerable.Range(0, 500).Select(index => new ChartPoint(index, 20)));
+        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => {
+            Configure(options);
+            options.Motion.Enabled = false;
+        }), 1400, 900);
+        var page = session.Page;
+        var target = Point(1, 220);
+        var hit = target + " > [data-cfx-browser-hit-area]";
+        var before = await BoxAsync(page, hit);
+        await page.Locator(target).EvaluateAsync("""
+            point => {
+              const controller = ChartForgeXCharts.mount(point.closest('.cfx-interactive-chart'));
+              controller.setXWindow(200, 240);
+              controller.select({ sourcePoints: [{ seriesKey: point.dataset.cfxSeriesKey, index: 220 }] });
+            }
+            """);
+        var projected = await BoxAsync(page, hit);
+        var projectedX = projected.X + projected.Width / 2;
+        Assert.True(Math.Abs(projectedX - (before.X + before.Width / 2)) > 10, "The viewport moved the observation.");
+        var marker = page.Locator(target + " > .cfx-prepared-point-marker");
+        await Assertions.Expect(marker).ToBeVisibleAsync();
+        var box = await marker.BoundingBoxAsync();
+        Assert.NotNull(box);
+        Assert.InRange(Math.Abs((box.X + box.Width / 2) - projectedX), 0, 1);
+        Assert.InRange(Math.Abs((box.Y + box.Height / 2) - (projected.Y + projected.Height / 2)), 0, 1);
+        AssertNoConsoleErrors(session);
+    }
+
+    [BrowserFact]
+    public async Task ImmediateExportIncludesNewSelectionAndOmitsPreviouslyHoveredMarkers() {
+        if (!Enabled) return;
+        await using var session = await OpenAsync(LineChart(500).ToInteractiveHtmlPage(options => {
+            Configure(options);
+            options.Interaction.Enable(ChartInteractionFeatures.Export);
+        }), 1400, 900);
+        var page = session.Page;
+        var hovered = Point(0, 150);
+        await MoveToAsync(page, hovered);
+        await Assertions.Expect(page.Locator(hovered + " > .cfx-prepared-point-marker")).ToBeVisibleAsync();
+        await MoveAwayAsync(page);
+
+        var download = await page.RunAndWaitForDownloadAsync(() => page.Locator(Point(0, 250)).EvaluateAsync("""
+            point => {
+              const root = point.closest('.cfx-interactive-chart');
+              const sourcePoint = { seriesKey: point.dataset.cfxSeriesKey, index: 250 };
+              ChartForgeXCharts.mount(root).select({ sourcePoints: [sourcePoint] });
+              root.querySelector('[data-cfx-export=svg]').click();
+            }
+            """));
+        var svg = XDocument.Load(await download.PathAsync() ?? throw new InvalidOperationException("No exported SVG."));
+        var markerPoints = svg.Descendants().Where(node => (string?)node.Attribute("class") == "cfx-prepared-point-marker")
+            .Select(node => (string?)node.Parent?.Attribute("data-cfx-point"));
+        Assert.Equal(new[] { "250" }, markerPoints);
+        AssertNoConsoleErrors(session);
+    }
+
+    [BrowserFact]
+    public async Task DisposeClearsObservationDimmingDuringTheCall() {
+        if (!Enabled) return;
+        await using var session = await OpenAsync(LineChart(500).ToInteractiveHtmlPage(Configure), 1400, 900);
+        var page = session.Page;
+        await MoveToAsync(page, Point(0, 250));
+        await page.WaitForFunctionAsync("() => document.querySelector('.cfx-interactive-chart').hasAttribute('data-cfx-hover-fade')");
+        Assert.False(await page.EvaluateAsync<bool>("""
+            () => {
+              const root = document.querySelector('.cfx-interactive-chart');
+              ChartForgeXCharts.mount(root).dispose();
+              return root.hasAttribute('data-cfx-hover-fade');
+            }
+            """));
+        AssertNoConsoleErrors(session);
+    }
+
+    [BrowserFact]
+    public async Task DenseTooltipReaderDelegatesAndReleasesPaintWhenDetached() {
+        if (!Enabled) return;
+        await using var session = await OpenAsync(LineChart(500).ToInteractiveHtmlPage(options => {
+            options.Runtime = HtmlChartRuntime.Standalone;
+            options.Interaction.Features = ChartInteractionFeatures.Tooltips | ChartInteractionFeatures.KeyboardNavigation;
+            options.TextPresentation = HtmlChartTextPresentation.Browser;
+        }), 1400, 900);
+        var page = session.Page;
+        Assert.True(await page.EvaluateAsync<bool>("() => document.querySelector('.cfx-interactive-chart')._cfxDelegatedTargets === true"));
+        var point = Point(0, 250);
+        await MoveToAsync(page, point);
+        await Assertions.Expect(page.Locator(point + " > .cfx-prepared-point-marker")).ToBeVisibleAsync();
+        var stop = page.Locator(DataStop);
+        var series = int.Parse(await stop.GetAttributeAsync("data-cfx-series") ?? "-1");
+        var index = int.Parse(await stop.GetAttributeAsync("data-cfx-point") ?? "-1");
+        await stop.FocusAsync();
+        await page.Keyboard.PressAsync("ArrowRight");
+        await AssertActivePointAsync(page, series, index + 1);
+        await page.Keyboard.PressAsync("Escape");
+        await Assertions.Expect(page.Locator(".cfx-tooltip")).ToBeHiddenAsync();
+
+        await page.EvaluateAsync("""
+            () => {
+              window.detachedChart = document.querySelector('.cfx-interactive-chart');
+              window.detachedChart.remove();
+            }
+            """);
+        await page.WaitForFunctionAsync("() => !window.detachedChart.hasAttribute('data-cfx-runtime-bound')");
+        Assert.False(await page.EvaluateAsync<bool>("() => !!window.detachedChart.querySelector('.cfx-prepared-point-marker')"));
         AssertNoConsoleErrors(session);
     }
 
@@ -96,9 +220,10 @@ public sealed class DenseSeriesDelegatedTargetBrowserTests {
         Assert.Equal(new[] { series.ToString(), point.ToString() }, actual);
     }
 
-    private static string Page(int points) => Chart.Create().Size(1200, 600).Legend(false)
+    private static Chart LineChart(int points) => Chart.Create().Size(1200, 600).Legend(false)
         .AddLine("North", Enumerable.Range(0, points).Select(index => new ChartPoint(index, Math.Sin(index * .02) * 30 + 60)))
-        .AddLine("South", Enumerable.Range(0, points).Select(index => new ChartPoint(index, Math.Cos(index * .02) * 30 + 20)))
-        .ToInteractiveHtmlPage(options => options.Interaction.Features =
-            ChartInteractionFeatures.ReportReview | ChartInteractionFeatures.Zoom | ChartInteractionFeatures.Pan);
+        .AddLine("South", Enumerable.Range(0, points).Select(index => new ChartPoint(index, Math.Cos(index * .02) * 30 + 20)));
+
+    private static void Configure(HtmlChartInteractionOptions options) => options.Interaction.Features =
+        ChartInteractionFeatures.ReportReview | ChartInteractionFeatures.Zoom | ChartInteractionFeatures.Pan;
 }

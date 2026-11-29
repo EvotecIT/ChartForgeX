@@ -25,14 +25,15 @@
     listen.bind = () => {
       if (!handlers) return;
       root._cfxDelegatedTargets = true;
-      delegatedBubbling.forEach(type => listenChart(root, svg, type, (event) => {
+      const bubble = (event) => {
         for (let node = event.target; node && node !== svg; node = node.parentNode) {
-          run(node, type, event);
+          run(node, event.type, event);
           if (event.cancelBubble) return;
         }
-      }));
-      listenChart(root, svg, 'focusin', event => run(event.target, 'focus', event));
-      listenChart(root, svg, 'focusout', event => run(event.target, 'blur', event));
+      };
+      delegatedBubbling.forEach(type => listenChart(root, svg, type, bubble));
+      listenChart(root, svg, 'focusin', event => { run(event.target, 'focus', event); bubble(event); });
+      listenChart(root, svg, 'focusout', event => { run(event.target, 'blur', event); bubble(event); });
       listenChart(root, svg, 'pointerover', (event) => {
         const left = new Set(boundaries(event.relatedTarget));
         boundaries(event.target).filter(node => !left.has(node)).reverse().forEach(node => run(node, 'pointerenter', event));

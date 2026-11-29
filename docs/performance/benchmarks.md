@@ -186,9 +186,11 @@ whatever the source size, so it is ready in under 300 ms at 50,000 points.
 
 A drawing with 1,000 or more targets now binds one listener per event type on
 its SVG instead of listeners on every target, and runs each target's handlers
-in the order the event would have reached them. Its line hover markers are
-created when an observation is first hovered, selected or highlighted instead
-of thousands of hidden circles up front. Smaller drawings bind as before.
+in the order the event would have reached them. Dense line observations whose
+point group moves as a unit create a marker when first hovered, selected or
+highlighted. Markers on individually projected observations, such as stacked
+areas, are captured with the rest of the geometry. Smaller drawings bind as
+before.
 
 Hover restyled every observation on each crossing for two reasons. A hovered
 series group set the inherited hover stroke width, so every mark inside it was

@@ -64,17 +64,24 @@
       'data-cfx-hover-point-unit': prepared && hovering && discrete && data.cfxHoverUnit === 'point'
     };
   };
-  const hoverFlagsPending = new WeakSet();
+  const hoverFlagsPending = new WeakMap();
+  const clearHoverFlags = root => {
+    hoverFlagsPending.delete(root);
+    Object.keys(hoverFlags(root)).forEach(name => root.removeAttribute(name));
+    root.querySelectorAll('.cfx-hover-dim-unit').forEach(node => node.classList.remove('cfx-hover-dim-unit'));
+  };
   const syncHoverFlags = (root) => {
     if (hoverFlagsPending.has(root)) return;
-    hoverFlagsPending.add(root);
-    queueMicrotask(() => {
+    const apply = () => {
+      if (hoverFlagsPending.get(root) !== apply) return;
       hoverFlagsPending.delete(root);
       if (root.dataset.cfxHoverMode === 'series')
         root.querySelectorAll('[data-cfx-role="series"]:not(.cfx-hover-dim-unit),[data-cfx-role="legend-item"]:not(.cfx-hover-dim-unit)')
           .forEach(node => node.classList.add('cfx-hover-dim-unit'));
       Object.entries(hoverFlags(root)).forEach(([name, on]) => root.toggleAttribute(name, on));
-    });
+    };
+    hoverFlagsPending.set(root, apply);
+    queueMicrotask(apply);
   };
   const settleHover = (root, names, all) => {
     if (all || root._cfxHoverPending) names.forEach(name => root.removeAttribute('data-cfx-' + name));

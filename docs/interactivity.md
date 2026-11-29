@@ -69,7 +69,7 @@ bundle needs it. They exclude the drawing, font payloads and stylesheet:
 
 | Bundle | Raw budget | Gzip budget |
 | --- | ---: | ---: |
-| Core reader (tooltips, keyboard, crosshair) | 107 KiB | 34 KiB |
+| Core reader (tooltips, keyboard, crosshair) | 108 KiB | 35 KiB |
 | Standalone reader | 313 KiB | 97 KiB |
 | Full controller/native host | 382 KiB | 117 KiB |
 

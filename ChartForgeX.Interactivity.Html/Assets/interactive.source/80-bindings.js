@@ -1,3 +1,5 @@
+  const bindChart = (root) => {
+    root.dataset.cfxRuntimeBound = 'true';
     const tip = root.querySelector('.cfx-tooltip');
     const stage = root.querySelector('.cfx-stage');
     const brush = root.querySelector('.cfx-brush-box');

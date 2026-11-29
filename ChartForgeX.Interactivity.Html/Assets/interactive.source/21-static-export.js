@@ -30,11 +30,18 @@
     const svg = root._cfxStandaloneHierarchy?.overlay || root.querySelector('.cfx-stage svg');
     if (!svg) return null;
     settleChartLoadMotion(root);
+    // A host can select and export before the marker observer runs.
+    svg.querySelectorAll('.cfx-selected,.cfx-highlighted').forEach(materializePointMarker);
     return withPersistentExportPaint(root, svg, () => {
       const copy = svg.cloneNode(true);
       const schedule = chartFeature('schedule');
       const prepare = () => window[Symbol.for('ChartForgeX.nativeTextExport')].prepare(svg, copy, png);
       if (schedule) schedule.withVisibleRows(svg, prepare); else prepare();
+      // Downloaded geometry depends on persistent state, without circles left by previous hovers.
+      copy.querySelectorAll('.cfx-lazy-marker').forEach(node => {
+        if (node.parentElement.matches('.cfx-selected,.cfx-highlighted')) node.classList.remove('cfx-lazy-marker');
+        else node.remove();
+      });
       copy.querySelectorAll('[data-cfx-highlight-paint]').forEach(node => node.style.removeProperty('--cfx-highlight-opacity'));
       for (const target of [copy, ...copy.querySelectorAll('*')])
         for (const attribute of ['tabindex', 'data-cfx-keyboard-component', 'data-cfx-trail-index', 'data-cfx-highlight-state'])

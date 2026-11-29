@@ -23,6 +23,9 @@
   };
 
   const lazyPointMarkerCount = 1000;
+  const canTranslatePreparedPoint = point => point._cfxNativeRegion && !point._cfxFillInteriors?.length
+    && point.matches('[data-cfx-point]:not([transform],[data-cfx-stack-end])')
+    && [...point.children].every(child => child.matches('[data-cfx-browser-hit-area],.cfx-prepared-point-marker'));
   const preparedPointMarker = ({ x, y, fill }) => {
     const marker = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
     marker.setAttribute('cx', x); marker.setAttribute('cy', y);
@@ -35,13 +38,19 @@
     const spec = node._cfxLazyMarker;
     if (!spec || !lazyPointMarkerState.test(node.getAttribute('class') || '')) return;
     delete node._cfxLazyMarker;
-    node.appendChild(preparedPointMarker(spec));
+    const marker = preparedPointMarker(spec);
+    marker.classList.add('cfx-lazy-marker');
+    node.appendChild(marker);
   };
   // Class records arrive before the next frame, so the marker is painted with the state that shows it.
-  const watchLazyPointMarkers = (svg) => {
-    svg._cfxLazyMarkers?.disconnect();
-    svg._cfxLazyMarkers = new MutationObserver(records => records.forEach(record => materializePointMarker(record.target)));
-    svg._cfxLazyMarkers.observe(svg, { subtree: true, attributes: true, attributeFilter: ['class'] });
+  const watchLazyPointMarkers = (root, svg) => {
+    const observer = new MutationObserver(records => records.forEach(record => materializePointMarker(record.target)));
+    observer.observe(svg, { subtree: true, attributes: true, attributeFilter: ['class'] });
+    ownChartWork(root, () => {
+      observer.disconnect();
+      svg.querySelectorAll('[data-cfx-point]').forEach(node => { delete node._cfxLazyMarker; });
+      svg.querySelectorAll('.cfx-lazy-marker').forEach(node => node.remove());
+    });
     svg.querySelectorAll('.cfx-hovered,.cfx-hover-column,.cfx-selected,.cfx-highlighted').forEach(materializePointMarker);
   };
 
@@ -210,13 +219,17 @@
     });
     measures.forEach(measure => measure());
     appends.forEach(append => append());
-    // A marker shows only while its observation is hovered, selected or highlighted. A dense line creates each one when
-    // it is first needed instead of thousands of hidden circles up front.
-    if (markers.length < lazyPointMarkerCount) markers.forEach(spec => spec.node.appendChild(preparedPointMarker(spec)));
-    else {
-      markers.forEach(spec => { spec.node._cfxLazyMarker = spec; });
-      watchLazyPointMarkers(svg);
-    }
+    // A deferred marker follows the point's translation. Stacks and other individually projected marks must be in
+    // the drawing when the viewport captures their geometry.
+    let hasLazyMarkers = false;
+    markers.forEach(spec => {
+      const node = spec.node;
+      if (markers.length >= lazyPointMarkerCount && node.firstElementChild && canTranslatePreparedPoint(node)) {
+        node._cfxLazyMarker = spec;
+        hasLazyMarkers = true;
+      } else node.appendChild(preparedPointMarker(spec));
+    });
+    if (hasLazyMarkers) watchLazyPointMarkers(root, svg);
     const marks = new Map(Array.from(svg.querySelectorAll('[data-cfx-source-id]')).map(node => [node.dataset.cfxSourceId, node]));
     svg.querySelectorAll('[data-cfx-label-for]').forEach(label => {
       const mark = marks.get(label.dataset.cfxLabelFor);
