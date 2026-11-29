@@ -14,18 +14,20 @@ public sealed class InteractiveFrameAlignmentBrowserTests {
     [InlineData(HtmlChartFrameAlignment.End, HtmlChartResponsiveLayout.Adaptive, HtmlChartToolbarLayout.Compact, false)]
     public async Task SplitFragmentAlignsItsFrameOnAWideHost(HtmlChartFrameAlignment alignment, HtmlChartResponsiveLayout layout,
         HtmlChartToolbarLayout toolbar, bool rightToLeft) {
-        var fragment = new HtmlInteractiveChartRenderer().RenderFragment(InteractiveFrameAlignmentTests.Chart(), options => {
+        var renderer = new HtmlInteractiveChartRenderer();
+        var fragment = renderer.RenderFragment(InteractiveFrameAlignmentTests.Chart(), options => {
             options.FrameAlignment = alignment;
             options.ResponsiveLayout = layout;
             options.Toolbar = toolbar;
             options.Localization.Direction = rightToLeft ? HtmlChartTextDirection.RightToLeft : HtmlChartTextDirection.LeftToRight;
         });
-        // The host stays LTR, even when the chart explicitly sets RTL.
+        var following = renderer.RenderFragment(InteractiveFrameAlignmentTests.Chart(), options => options.IdScope = "following-chart");
+        // A later self-contained fragment repeats the base stylesheet. The host stays LTR for all charts.
         var html = """
             <!doctype html><html dir="ltr"><head><meta charset="utf-8">
             <style>@layer host { body { margin: 0; } #host { width: 1400px; } .cfx-frame { margin-inline: 0; } }</style></head>
             <body><div id="host">
-            """ + fragment + "</div></body></html>";
+            """ + fragment + following + "</div></body></html>";
         var split = ExternalCspBrowserHarness.Split(html);
         ExternalCspBrowserHarness.AssertSourceLoadsFilesOnly(split);
         await using var session = await ExternalCspBrowserHarness.OpenAsync(split, width: 1500, height: 600);
