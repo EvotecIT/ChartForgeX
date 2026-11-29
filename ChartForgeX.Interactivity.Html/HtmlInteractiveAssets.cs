@@ -51,7 +51,12 @@ internal static class HtmlInteractiveAssets {
         (HtmlChartFeatureBundles.ScheduleEdit, "schedule-edit")
     };
 
-    internal static string FeatureScript(string name) => ReadResource("ChartForgeX.Interactivity.Html.Assets.interactive.feature." + name + ".js");
+    internal static string FeatureScript(string name) {
+        var script = ReadResource("ChartForgeX.Interactivity.Html.Assets.interactive.feature." + name + ".js");
+        return name == "pdf" ? script
+            .Replace("cfx-default-regular.ttf", HtmlOfficeImoAssets.PdfFontRegular.FileName)
+            .Replace("cfx-default-bold.ttf", HtmlOfficeImoAssets.PdfFontBold.FileName) : script;
+    }
 
     /// <summary>Selects the feature bundles a page needs. The core tooltip reader has no feature hooks.</summary>
     internal static HtmlChartFeatureBundles FeatureBundlesFor(HtmlChartRuntime runtime, ChartForgeX.Interactivity.ChartInteractionFeatures features,

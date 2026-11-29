@@ -173,22 +173,28 @@ public static class HtmlInteractiveAssetFiles {
     /// </summary>
     /// <param name="directory">The bundle's asset folder, matching <see cref="HtmlAssetReferences.BasePath"/>.</param>
     /// <param name="files">The files to write.</param>
-    /// <returns>The full paths of the asset files.</returns>
+    /// <returns>The full paths of the asset files, including the default fonts when publishing the OfficeIMO adapter.</returns>
     public static IReadOnlyList<string> WriteTo(string directory, IEnumerable<HtmlAssetFile> files) {
         if (string.IsNullOrWhiteSpace(directory)) throw new ArgumentException("Asset directory must not be empty.", nameof(directory));
         if (files == null) throw new ArgumentNullException(nameof(files));
         directory = Path.GetFullPath(directory);
         Directory.CreateDirectory(directory);
         var paths = new List<string>();
+        var companions = new HashSet<string>(StringComparer.Ordinal);
         foreach (var file in files) {
             if (file == null) throw new ArgumentException("Asset files must not contain null entries.", nameof(files));
-            var path = Path.Combine(directory, file.FileName);
-            var bytes = HtmlAssetFile.Encode(file.Content);
-            if (!HasContent(path, bytes)) WriteAtomically(path, bytes);
-            paths.Add(path);
+            foreach (var companion in file.CompanionFiles)
+                if (companions.Add(companion.FileName)) Write(companion.FileName, companion.GetBytes());
+            Write(file.FileName, file.GetBytes());
         }
 
         return paths;
+
+        void Write(string name, byte[] bytes) {
+            var path = Path.Combine(directory, name);
+            if (!HasContent(path, bytes)) WriteAtomically(path, bytes);
+            paths.Add(path);
+        }
     }
 
     internal static void WriteStylesheet(HtmlMarkupWriter writer, HtmlAssetReferences assets, HtmlAssetFile file, bool graphExplorer = false) {

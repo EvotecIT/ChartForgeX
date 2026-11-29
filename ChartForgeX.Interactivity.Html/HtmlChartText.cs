@@ -677,4 +677,6 @@ public enum HtmlChartText {
     DownloadPdf,
     /// <summary>Explains a PDF download stopped because no font covers some of its text. Template: {characters}.</summary>
     PdfFontRequired,
+    /// <summary>Explains a PDF download stopped because its font files could not be loaded.</summary>
+    PdfFontUnavailable,
 }

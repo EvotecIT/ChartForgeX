@@ -53,6 +53,23 @@ public sealed class OfficeImoAssetTests {
         Assert.DoesNotContain(HtmlOfficeImoAssets.Core, HtmlInteractiveAssetFiles.Charts());
     }
 
+    [Fact]
+    public void PublishingTheOfficeScriptsAlsoWritesTheDefaultPdfFonts() {
+        var directory = Path.Combine(Path.GetTempPath(), "cfx-office-assets-" + Guid.NewGuid().ToString("N"));
+        try {
+            var paths = HtmlInteractiveAssetFiles.WriteTo(directory, HtmlOfficeImoAssets.Files());
+            foreach (var font in HtmlOfficeImoAssets.PdfFonts()) {
+                var path = Path.Combine(directory, font.FileName);
+                Assert.Contains(path, paths);
+                Assert.Equal(font.GetBytes(), File.ReadAllBytes(path));
+            }
+            var license = Assert.Single(paths, path => Path.GetFileName(path).StartsWith("archivo-ofl.", StringComparison.Ordinal));
+            Assert.Equal(HtmlOfficeImoAssets.PdfFontLicense, File.ReadAllText(license));
+        } finally {
+            if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true);
+        }
+    }
+
     [BrowserFact]
     public async Task VendoredAdapterWritesExcelAndPdfUnderTheFilesOnlyPolicy() {
         if (!InteractiveChartBrowser.Enabled) return;

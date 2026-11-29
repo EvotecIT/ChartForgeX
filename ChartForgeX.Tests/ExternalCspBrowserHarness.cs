@@ -93,7 +93,7 @@ internal static class ExternalCspBrowserHarness {
     /// <param name="width">The viewport width.</param>
     /// <param name="height">The viewport height.</param>
     /// <param name="assetOrigin">An optional CDN origin whose script and stylesheet files the policy also permits.</param>
-    /// <param name="binary">Binary files (fonts) the page fetches; the policy then also allows <c>connect-src 'self'</c>.</param>
+    /// <param name="binary">Additional binary files served alongside the default asset companions.</param>
     internal static async Task<HtmlBrowserSession> OpenAsync(HtmlExternalPage page, IEnumerable<HtmlAssetFile>? shared = null, int width = 1100, int height = 760, string? assetOrigin = null,
         IEnumerable<HtmlBinaryAssetFile>? binary = null) {
         var session = await HtmlBrowser.OpenSessionForNavigationAsync(new HtmlBrowserLaunchOptions {
@@ -110,8 +110,9 @@ internal static class ExternalCspBrowserHarness {
                 File.WriteAllText(Path.Combine(folder, "page.html"), page.Html);
             }
             await session.Page.AddInitScriptAsync(Recorder);
-            var binaryFiles = (binary ?? Array.Empty<HtmlBinaryAssetFile>()).ToDictionary(file => "/" + AssetPath + file.FileName, StringComparer.Ordinal);
-            var basePolicy = binary == null ? Policy : Policy + "; connect-src 'self'";
+            var binaryFiles = files.Values.SelectMany(file => file.CompanionFiles).Concat(binary ?? Array.Empty<HtmlBinaryAssetFile>())
+                .ToDictionary(file => "/" + AssetPath + file.FileName, StringComparer.Ordinal);
+            var basePolicy = binaryFiles.Count == 0 ? Policy : Policy + "; connect-src 'self'";
             var policy = assetOrigin == null ? basePolicy : basePolicy
                 .Replace("script-src 'self'", "script-src 'self' " + assetOrigin, StringComparison.Ordinal)
                 .Replace("style-src 'self'", "style-src 'self' " + assetOrigin, StringComparison.Ordinal);

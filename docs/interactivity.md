@@ -80,8 +80,8 @@ tooltip reader never carries any:
 | Feature bundle | Included when | Raw budget | Gzip budget |
 | --- | --- | ---: | ---: |
 | `motion` | `Motion.Enabled` (the default) | 4 KiB | 2 KiB |
-| `data` | `IncludeContextMenu`, `ContextMenuItems` or `Export` | 10.25 KiB | 4,416 bytes |
-| `pdf` | `Export` (fetched on first PDF download on shared-asset pages) | 3.25 KiB | 1.75 KiB |
+| `data` | `IncludeContextMenu`, `ContextMenuItems` or `Export` | 10.5 KiB | 4,544 bytes |
+| `pdf` | `Export` (fetched on first PDF download on shared-asset pages) | 4,416 bytes | 2,176 bytes |
 | `isolate` | `LegendToggles` | 2 KiB | 1 KiB |
 | `hierarchy` | A Treemap or Sunburst series | 8 KiB | 3 KiB |
 | `drilldown` | `Drilldown` targets | 6 KiB | 3 KiB |
@@ -407,7 +407,7 @@ link identities so hosts can join them to the current selection.
 ### Excel and PDF through OfficeIMO
 
 Load OfficeIMO's combined script and its ChartForgeX adapter from local files
-to enable offline downloads. The chart context menu adds **Download Excel
+to enable the chart downloads. The context menu adds **Download Excel
 (.xlsx)** for supported data and **Download PDF** for SVG charts.
 
 ```html
@@ -423,12 +423,11 @@ and a `sha384` `Integrity` value. Keep `HtmlOfficeImoAssets.License`, OfficeIMO'
 MIT notice, beside the published files. The NuGet package also carries it as
 `licenses/OfficeIMO/LICENSE`.
 
-The example writes a report for opening directly from disk. For reports served
-over HTTP(S), set `IncludeIntegrity = true` to add integrity checks to the ChartForgeX
-and OfficeIMO references. Browsers block integrity-checked assets on `file://` pages.
+Serve the report and its assets over HTTP(S) so the PDF export can fetch its
+fonts. The example includes integrity checks on the shared scripts and styles.
 
 ```csharp
-var assets = new HtmlAssetReferences("assets/") { IncludeIntegrity = false };
+var assets = new HtmlAssetReferences("assets/") { IncludeIntegrity = true };
 var office = string.Concat(HtmlOfficeImoAssets.Files().Select(file => {
     var integrity = assets.IncludeIntegrity
         ? $" integrity=\"{file.Integrity}\" crossorigin=\"anonymous\""
@@ -445,12 +444,12 @@ HtmlInteractiveAssetFiles.WriteTo("assets", page.Files.Concat(HtmlInteractiveAss
 File.WriteAllText("assets/OfficeIMO-LICENSE.txt", HtmlOfficeImoAssets.License);
 ```
 
-Serve the hosted report and assets from the same origin with the files-only policy from
-[embedding](embedding.md#scripts-and-styles-from-files-only), with nothing added
-for the downloads:
+Serve the report and assets from the same origin. The
+[files-only embedding policy](embedding.md#scripts-and-styles-from-files-only)
+below allows same-origin PDF font requests.
 
 ```text
-Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; worker-src 'self'; img-src 'self' data: blob:; font-src 'self' data:
+Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; worker-src 'self'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'
 ```
 
 The OfficeIMO files evaluate no strings as code and write no inline styles; the
@@ -476,67 +475,43 @@ with the format, message and any diagnostics reported before the failure.
 
 #### Fonts for PDF text
 
-Without an embedded font, OfficeIMO writes PDF text in its built-in font, which
-covers Windows-1252 only. A chart never saves a PDF with altered text: before
-writing, it checks the title, description and visible labels from the exported
-drawing with OfficeIMO's `preflightPdfText`. If the selected font cannot
-preserve a character ("Ł" in "Łódź", for example), the chart stops the
-download and shows
-`HtmlChartText.PdfFontRequired` ("PDF export needs a font for “Ł”. Add the PDF
-font to this page.", template `{characters}`) as an alert below the chart and
-raises `cfxexporterror` with `code: 'PDF_FONT_REQUIRED'` and the missing
-`characters`. The built-in font exports ordinary Windows-1252 text. A
-soft hyphen needs a font because the writer otherwise drops it. This check
-applies to PDF exports. `HtmlOfficeImoAssets.PdfFontRegular`
-and `HtmlOfficeImoAssets.PdfFontBold` are static Archivo Regular and Bold faces
-(the family the SVG uses) covering Latin, Latin-1, Latin Extended-A, B and
-Additional, punctuation and currency signs. They are opt-in: no chart fetches
-them unless the host serves them and names them. Set `PdfFontUrl` and
-`PdfBoldFontUrl` on the chart options, or put `data-cfx-pdf-font` and
-`data-cfx-pdf-font-bold` on the chart or any ancestor, such as `<body>`, to cover
-every chart on the page. Each `HtmlBinaryAssetFile` has a content-hashed
-`FileName`, `ContentType` (`font/ttf`), `GetBytes()` and `Integrity`. Keep
-`HtmlOfficeImoAssets.PdfFontLicense`, the SIL Open Font License, beside them.
+PDF exports use the static Archivo Regular and Bold subsets by default.
+`HtmlInteractiveAssetFiles.WriteTo` publishes both font files and their OFL notice
+alongside the OfficeIMO adapter script. If you publish assets yourself, serve
+`HtmlOfficeImoAssets.PdfFonts()` beside that script as `font/ttf` and include
+`HtmlOfficeImoAssets.PdfFontLicense`.
+The chart fetches the fonts on the first PDF download and reuses them for later
+downloads. OfficeIMO embeds the glyphs used in the PDF.
 
-```csharp
-var fonts = HtmlOfficeImoAssets.PdfFonts();
-var html = chart.ToInteractiveHtmlPage(options => {
-    options.IncludeContextMenu = true;
-    options.ExternalAssets = assets;
-    options.Interaction.Features |= ChartInteractionFeatures.Export;
-    options.PdfFontUrl = assets.BasePath + HtmlOfficeImoAssets.PdfFontRegular.FileName;
-    options.PdfBoldFontUrl = assets.BasePath + HtmlOfficeImoAssets.PdfFontBold.FileName;
-}).Replace("</body>", office + "</body>");
-var page = HtmlExternalAssets.Split(html, assets);
-File.WriteAllText("report.html", page.Html);
-HtmlInteractiveAssetFiles.WriteTo("assets", page.Files.Concat(HtmlInteractiveAssetFiles.Charts()).Concat(HtmlOfficeImoAssets.Files()));
-foreach (var font in fonts) File.WriteAllBytes(Path.Combine("assets", font.FileName), font.GetBytes());
-File.WriteAllText("assets/OfficeIMO-LICENSE.txt", HtmlOfficeImoAssets.License);
-File.WriteAllText("assets/Archivo-OFL.txt", HtmlOfficeImoAssets.PdfFontLicense);
-```
+Set `PdfFontUrl` to replace the Archivo family with a static TrueType font that
+covers your text. Set `PdfBoldFontUrl` to use a distinct bold face. Without a
+bold override, OfficeIMO uses the replacement regular face for bold text.
+The chart also accepts `data-cfx-pdf-font` and `data-cfx-pdf-font-bold` on
+the chart or an ancestor such as `<body>`. A nearer regular override starts a
+new family. A chart can add a bold face to a family set on an ancestor. The
+selected family supplies all PDF text, including the title and labels.
+
+Before writing, the chart checks the title, description, and visible labels
+against the selected family. If it cannot preserve a character, the download
+stops. The chart shows the localized `HtmlChartText.PdfFontRequired` alert
+with `{characters}` and raises `cfxexporterror` with
+`code: 'PDF_FONT_REQUIRED'` and the uncovered characters. The supplied Archivo
+faces cover Latin scripts, punctuation, currency, and selected symbols. For
+Greek or Cyrillic text, provide a face that covers the characters in the chart.
+
+If the selected files cannot be loaded, the chart shows
+`HtmlChartText.PdfFontUnavailable` and raises `cfxexporterror` with
+`code: 'PDF_FONT_UNAVAILABLE'`. This also applies to a single-file page with
+inline OfficeIMO scripts and no reachable font override. The next download
+can retry the fetch.
 
 Pages that use `ExternalAssets` fetch the PDF feature script on the first PDF
 download. `HtmlExternalAssets.Split` can also defer the PDF script when the
 first runtime declares it. Self-contained pages, later chart fragments and
 hosts that register scripts themselves can carry the feature with the chart
-runtime.
-The chart fetches each configured font on the first PDF download and keeps it
-for the page's lifetime. OfficeIMO embeds only the glyphs the chart uses. Fetching
-needs `connect-src 'self'` added to the files-only policy, and the fonts must
-be served over HTTP(S) from the page's origin with `Content-Type: font/ttf`:
-
-```text
-Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; worker-src 'self'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'
-```
-
-Bold chart text, such as the title, uses the bold face when it is named and the
-regular face otherwise. If a font cannot be fetched or read, the export
-continues with the built-in font when the text allows it and stops as above
-when it does not; the diagnostics name the font, and the next download tries
-again. The faces cover Latin scripts only, so Cyrillic or Greek text also stops
-the export until a host supplies a font that covers it. The faces' source,
-build script and hashes are in
-`ChartForgeX.Interactivity.Html/Fonts/README.md`.
+runtime. The font bytes remain separate assets. See the
+[Archivo font record](../ChartForgeX.Interactivity.Html/Fonts/README.md) for the
+source, license and hashes.
 
 #### Export warnings
 
@@ -550,13 +525,13 @@ chart.addEventListener('cfxexportwarning', event => {
 });
 ```
 
-`PDF_FONT_UNAVAILABLE` (with `url` and `message`) means a named
-font could not be fetched or read, and `PDF_FONT_UNSUPPORTED` means the loaded
-OfficeIMO build has no `PdfFont`. The PDF capture keeps plot `clipPath`
+A failed font request adds a `PDF_FONT_UNAVAILABLE` diagnostic with its URL
+and error message. An OfficeIMO build without font loading or text preflight
+adds `PDF_FONT_UNSUPPORTED`. The PDF capture keeps plot `clipPath`
 references and their rectangular definitions. It omits the redundant outer
 `inset(0px)` because the PDF writer already clips to the drawing bounds, and
 skips the stylesheet copy used by detached SVG and PNG exports because the
-PDF capture carries computed paint and clip rectangle geometry. A
+PDF capture carries computed paint, clip rectangle geometry and clip transforms. A
 `CLIP_IGNORED` warning still identifies
 clipping the PDF writer cannot reproduce, such as a curved plot clip.
 `STYLESHEET_IGNORED` can still occur for a stylesheet embedded in the source SVG.

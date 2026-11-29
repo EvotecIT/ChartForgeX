@@ -130,7 +130,14 @@ public static class HtmlExternalAssets {
     // load the same files.
     private static HtmlAssetFile ScriptFile(string content) {
         if (content == HtmlInteractiveAssetFiles.GraphExplorerScript.Content) return HtmlInteractiveAssetFiles.GraphExplorerScript;
-        return HtmlInteractiveAssetFiles.MatchChartScript(content) ?? new HtmlAssetFile("cfx-script", "js", content);
+        var chartScript = HtmlInteractiveAssetFiles.MatchChartScript(content);
+        if (chartScript != null) return chartScript;
+        if (content.IndexOf("@evotecit/officeimo/modules", StringComparison.Ordinal) >= 0) {
+            var script = content.Trim();
+            foreach (var office in HtmlOfficeImoAssets.Files())
+                if (script == office.Content.Trim()) return office;
+        }
+        return new HtmlAssetFile("cfx-script", "js", content);
     }
 
     private static void AddOnce(List<HtmlAssetFile> files, HtmlAssetFile file) {
