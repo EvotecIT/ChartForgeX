@@ -6,9 +6,9 @@ namespace ChartForgeX.Core;
 
 public sealed partial class Chart {
     /// <summary>Detaches preparation-time callback results before geometry or retained-source capture reads them.</summary>
-    private Chart PresentationView(VisualRenderContext context) {
+    private Chart PresentationView(VisualRenderContext context, bool captionNamesTimeZone = false) {
         var view = (Chart)MemberwiseClone();
-        view.Options = Options.PresentationView(context);
+        view.Options = Options.PresentationView(context, captionNamesTimeZone);
         // Theme defaults per series kind resolve here, once, so every renderer reads ordinary series settings.
         var theme = context.Theme;
         if (Series.Any(series => series.HasPresentationCallbacks || theme.HasSeriesDefaults(series.Kind)))

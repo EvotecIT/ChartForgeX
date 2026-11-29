@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
-using System.Security.Cryptography;
 using ChartForgeX.Core;
 using ChartForgeX.Rendering;
 using ChartForgeX.Svg;
@@ -40,9 +39,9 @@ public sealed partial class HtmlChartRenderer {
         try {
             foreach (var width in ordered) {
                 chart.Size(width, size.Height);
-                var scope = ShortScope(idScope + "|w" + N(width));
+                var scope = VisualSvgOptions.ShortNamespace(idScope + "|w" + N(width));
                 var options = new VisualSvgOptions(scope, chart.Options.SvgColorVariables, responsive: true).WithPatternTiles().WithFittedRowText();
-                var svg = PrepareWidth(chart).ToSvg(auto == null ? options : options.WithColorScope(auto.Variables));
+                var svg = chart.PrepareNamingTimeZoneOnce().ToSvg(auto == null ? options : options.WithColorScope(auto.Variables));
                 var drawing = CompactSvgDrawing.Create(svg, scope);
                 paints.Collect(drawing.Root);
                 drawings.Add(drawing);
@@ -65,31 +64,6 @@ public sealed partial class HtmlChartRenderer {
         }
         writer.EndElement();
         return HtmlStrictStyles.Apply(writer.Build(), _nonce);
-    }
-
-    // The zone is named once, by the axis caption, when the caption is drawn whole; otherwise each instant keeps it.
-    private static PreparedVisual PrepareWidth(Chart chart) {
-        var axis = chart.Options.XAxis;
-        if (axis.Scale != ChartScaleKind.Time || !axis.ShowTimeZone) return Prepare();
-        var caption = ChartTimeScale.DecorateTitle(chart);
-        axis.CaptionNamesTimeZone = true;
-        try {
-            var prepared = Prepare();
-            foreach (var node in prepared.Scene.Nodes)
-                if (node is VisualSceneText { Role: "schedule-x-axis-title" or "axis-x-title" } text
-                    && string.Join(" ", text.Text.Lines.Select(line => line.Text)) == caption) return prepared;
-        } finally {
-            axis.CaptionNamesTimeZone = false;
-        }
-        return Prepare();
-        PreparedVisual Prepare() => chart.Prepare(VisualExportRequest.ForChart(chart).Context);
-    }
-
-    private static string ShortScope(string externalId) {
-        using var hash = SHA256.Create();
-        var scope = new System.Text.StringBuilder("cfx-");
-        foreach (var value in hash.ComputeHash(System.Text.Encoding.UTF8.GetBytes(externalId)).Take(6)) scope.Append(value.ToString("x2", CultureInfo.InvariantCulture));
-        return scope.ToString();
     }
 
     // The switching rules name their complete width set, so different sets on one page cannot select each other's

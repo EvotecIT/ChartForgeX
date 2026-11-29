@@ -36,6 +36,8 @@ internal sealed class CompactSvgNode {
         return node;
     }
 
+    internal static CompactSvgNode Group(List<object> children) => new("g") { Children = children };
+
     internal static CompactSvgNode Definitions(List<object> children) => new("defs") { Children = children };
 
     internal string? this[string name] {

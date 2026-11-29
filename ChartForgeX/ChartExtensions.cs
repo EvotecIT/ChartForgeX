@@ -79,9 +79,9 @@ public static partial class ChartExtensions {
     /// matching <see cref="ChartForgeX.Typography.ChartFontAssets.StyleSheet"/> once in the host document.</remarks>
     public static string ToSvg(this Chart chart, VisualSvgOptions options, string? idScope) {
         if (options == null) throw new ArgumentNullException(nameof(options));
-        var request = VisualExportRequest.ForChart(chart);
+        if (chart == null) throw new ArgumentNullException(nameof(chart));
         var scoped = idScope == null ? options : options.WithIdPrefix(VisualSvgOptions.NamespaceFromExternalId(idScope));
-        return chart.Prepare(request.Context).ToSvg(scoped);
+        return chart.PrepareFor(scoped).ToSvg(scoped);
     }
 
     /// <summary>

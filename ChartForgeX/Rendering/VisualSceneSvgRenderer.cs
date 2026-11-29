@@ -36,6 +36,10 @@ internal static partial class VisualSceneSvgRenderer {
         System.Threading.CancellationToken cancellation, out string resolvedPrefix, out VisualSvgFontResources? fonts, int? maximumCharacters = null) {
         if (scene == null) throw new ArgumentNullException(nameof(scene));
         cancellation.ThrowIfCancellationRequested();
+        // A PDF capture reads the metadata again.
+        var compact = options?.CompactMarkup == true && !capturePngText;
+        if (compact) options = options!.ForCompactEmission();
+        var fittedLegend = compact && HasTightLegend(scene);
         var fluid = PrepareFluidLayout(scene, options);
         var imageCharacters = maximumCharacters.HasValue ? AdmitSvgImageUris(scene, maximumCharacters.Value) : 0;
         var effects = EffectPlans(scene, options, cancellation);
@@ -186,11 +190,13 @@ internal static partial class VisualSceneSvgRenderer {
                 if (image.Opacity != 1) writer.Attribute("opacity", image.Opacity);
                 Semantics(writer, image, prefix, i); writer.EndEmptyElement();
             } else if (node is VisualSceneGradient gradient) WriteGradientShape(writer, gradient, prefix, i, paintOptions);
-            else if (node is VisualSceneText text) WriteText(writer, text, prefix, i, paintOptions, pngText, capturePngText, fonts, textImages, explorable, FittedTextClip(scene, i, options));
+            else if (node is VisualSceneText text) WriteText(writer, text, prefix, i, paintOptions, pngText, capturePngText, fonts, textImages, explorable, FittedTextRight(scene, i, options, fittedLegend));
         }
         pngText?.Write(writer);
         cancellation.ThrowIfCancellationRequested();
-        writer.EndElement(); return writer.Build();
+        writer.EndElement();
+        var svg = writer.Build();
+        return compact ? CompactSvgDrawing.CreateStandalone(svg, VisualSvgOptions.CompactNamespace(svg, options!.CompactFragment)) : svg;
     }
 
     private static Dictionary<int, int> WriteClips(SvgMarkupWriter writer, VisualScene scene, string prefix, VisualSvgOptions? options,
@@ -259,7 +265,7 @@ internal static partial class VisualSceneSvgRenderer {
         writer.Attribute("data-cfx-role", node.Role);
     }
 
-    private static void WriteText(SvgMarkupWriter writer, VisualSceneText node, string prefix, int index, VisualSvgOptions? options, PngTextResources? pngText, bool capturePngText, VisualSvgFontResources? fonts, NativeLineInkResources? textImages, bool explorable, ChartRect? fittedClip = null) {
+    private static void WriteText(SvgMarkupWriter writer, VisualSceneText node, string prefix, int index, VisualSvgOptions? options, PngTextResources? pngText, bool capturePngText, VisualSvgFontResources? fonts, NativeLineInkResources? textImages, bool explorable, double? fittedRight = null) {
         var prepared = node.Text; var style = prepared.Style;
         writer.StartElement("g"); Semantics(writer, node, prefix, index);
         WritePageFontAttributes(writer, options);
@@ -312,7 +318,7 @@ internal static partial class VisualSceneSvgRenderer {
             writer.Attribute("font-weight", style.Font.Weight)
                 .Attribute("font-style", style.Font.Italic ? "italic" : "normal").Attribute("fill", ResolvePaint(node.Color, node.Paint, options))
                 .Attribute("xml:space", "preserve");
-            WriteFittedTextLength(writer, node.LineLeft(line), line.Width, fittedClip);
+            WriteFittedTextLength(writer, node.LineLeft(line), line.Width, fittedRight);
             if (delivered != null) {
                 writer.Attribute("data-cfx-owned-font-text", delivered.Alias);
                 if (capturedInk) writer.Attribute("display", "none");
