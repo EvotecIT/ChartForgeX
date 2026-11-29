@@ -68,11 +68,9 @@
   }
   // content: { head, rows: [{ color, value, name }], hint }. Host templates are cloned and filled with text only.
   // anchor: the chart element the tip describes, so it follows that chart into an open dialog.
-  // Width sets position the tip and paint its keys with attributes, so hovering adds no style attributes.
-  function show(content, x, y, template, anchor, attributes) {
+  function show(content, x, y, template, anchor, presentation) {
     if (!tip) tip = set(make("div", "cfx-e-tip", d.body, 1), { role: "tooltip", id: "cfx-e-tip" });
-    if (attributes && tip.hasAttribute("style")) tip.removeAttribute("style");
-    tip.classList.toggle("cfx-h-tip", !!attributes);
+    tip.classList.toggle("cfx-h-tip", !!presentation);
     tip.textContent = "";
     var rows = content.rows || [];
     if (template) {
@@ -91,10 +89,8 @@
       if (content.head) make("div", "cfx-e-tip-head", tip, 1).textContent = content.head;
       rows.forEach(function (r) {
         var line = make("div", "cfx-e-tip-row", tip, 1);
-        if (attributes) {
-          var swatch = set(make("svg", "cfx-e-tip-key", line), { "aria-hidden": "true" });
-          if (r.color) set(make("rect", null, swatch), { width: 8, height: 8, fill: r.color });
-        } else {
+        if (presentation) presentation.key(line, r.color);
+        else {
           var key = make("span", "cfx-e-tip-key", line, 1);
           if (r.color) key.style.background = r.color;
         }
@@ -106,13 +102,9 @@
     tip.hidden = false;
     tipOwner = anchor;
     var dialog = layer(anchor);
-    if (attributes) {
-      // Older browsers dock the tip away from the pointer using the same stylesheet.
-      tip.classList.toggle("cfx-h-tip-start", x > d.documentElement.clientWidth / 2);
-      tip.classList.toggle("cfx-h-tip-top", y > d.documentElement.clientHeight / 2);
-      if (!w.CSS.supports("left", "attr(data-cfx-left px, 0px)")) return;
-    }
-    // Prefer above-right of the pointer, flip to the left or below, and always clamp to the viewport.
+    var position = presentation ? presentation.position(tip, x, y) : tip.style;
+    if (!position) return;
+    // Flip and clamp near viewport edges.
     var box = tip.getBoundingClientRect(), vw = d.documentElement.clientWidth, vh = d.documentElement.clientHeight;
     var minX = 8, minY = 8, maxX = vw - 8, maxY = vh - 8, fallback = dialog && !layered();
     if (fallback) {
@@ -126,14 +118,11 @@
     left = Math.max(minX, Math.min(left, maxX - box.width));
     top = Math.max(minY, Math.min(top, maxY - box.height));
     if (fallback) {
-      left = (parseFloat(attributes ? tip.getAttribute("data-cfx-left") : tip.style.left) || 0) + (left - box.left) / (box.width / tip.offsetWidth || 1);
-      top = (parseFloat(attributes ? tip.getAttribute("data-cfx-top") : tip.style.top) || 0) + (top - box.top) / (box.height / tip.offsetHeight || 1);
+      left = (parseFloat(position.left) || 0) + (left - box.left) / (box.width / tip.offsetWidth || 1);
+      top = (parseFloat(position.top) || 0) + (top - box.top) / (box.height / tip.offsetHeight || 1);
     }
-    if (attributes) set(tip, { "data-cfx-left": left, "data-cfx-top": top });
-    else {
-      tip.style.left = left + "px";
-      tip.style.top = top + "px";
-    }
+    position.left = left + "px";
+    position.top = top + "px";
   }
   function hide(anchor) {
     if (!tip || anchor && anchor !== tipOwner) return;

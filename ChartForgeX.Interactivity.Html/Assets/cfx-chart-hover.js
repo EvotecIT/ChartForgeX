@@ -6,6 +6,27 @@
   if (E.mount || !S) return;
   function near(value, low, high) { return Math.max(low, Math.min(high, value)); }
 
+  // Use SVG paint and CSS attribute values to keep hover free of inline styles.
+  var presentation = {
+    key: function (line, color) {
+      var swatch = S.set(S.make("svg", "cfx-e-tip-key", line), { "aria-hidden": "true" });
+      if (color) S.set(S.make("rect", null, swatch), { width: 8, height: 8, fill: color });
+    },
+    position: function (tip, x, y) {
+      if (tip.hasAttribute("style")) tip.removeAttribute("style");
+      // Older browsers dock the tip away from the pointer using the same stylesheet.
+      tip.classList.toggle("cfx-h-tip-start", x > d.documentElement.clientWidth / 2);
+      tip.classList.toggle("cfx-h-tip-top", y > d.documentElement.clientHeight / 2);
+      if (!w.CSS.supports("left", "attr(data-cfx-left px, 0px)")) return null;
+      return {
+        get left() { return tip.getAttribute("data-cfx-left"); },
+        set left(value) { tip.setAttribute("data-cfx-left", parseFloat(value)); },
+        get top() { return tip.getAttribute("data-cfx-top"); },
+        set top(value) { tip.setAttribute("data-cfx-top", parseFloat(value)); }
+      };
+    }
+  };
+
   function Chart(set, data) {
     var stops = [], index, stop, line, title, colors, byKey = false, width = 0, watch, abort = new AbortController(), live;
     data.positions.forEach(function (row) {
@@ -76,7 +97,7 @@
       if (!byKey) quiet(at.svg);
       var c = content(i);
       c.rows.forEach(function (r) { r.color = paint(r.n, at.svg); });
-      S.tip.show(c, x == null ? at.box.left + X * at.sx : x, y == null ? at.box.top + (h[2] + h[4] / 4) * at.sy : y, null, set, true);
+      S.tip.show(c, x == null ? at.box.left + X * at.sx : x, y == null ? at.box.top + (h[2] + h[4] / 4) * at.sy : y, null, set, presentation);
     }
     // The drawing's own name would open as a second, native tooltip; aria-label keeps it meanwhile.
     function quiet(svg) {

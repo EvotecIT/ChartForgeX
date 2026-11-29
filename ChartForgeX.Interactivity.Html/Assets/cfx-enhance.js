@@ -3,7 +3,8 @@
     family gestures are behaviours registered with CfxEnhance.behaviour (see cfx-enhance.behaviours.js). Needs cfx-shared.js. */
 (function (w, d) {
   "use strict";
-  if (w.CfxEnhance && w.CfxEnhance.enhance) return;
+  var E = w.CfxEnhance = w.CfxEnhance || {};
+  if (E.enhance) return;
   var S = w.CfxShared, make = S.make, set = S.set, fire = S.fire, parse = S.parse, format = S.format;
   var LEGEND = '[data-cfx-role="legend-entry"]', DATE = /^-?\d{4}-\d\d-\d\dT/, uid = 0, charts = [], behaviours = [], tooltips = [];
   var labels = {
@@ -523,8 +524,7 @@
     tooltips.push({ match: typeof match === "string" ? function (k, ms) { return ms[0].role === match; } : match, format: formatter });
   }
   function scan(root) { return all(root || d, "svg[data-cfx-enhance]").map(function (svg) { return enhance(svg); }); }
-  // The chart data reader and the hover runtime add to the same object, whichever loads first.
-  w.CfxEnhance = Object.assign(w.CfxEnhance || {}, { enhance: enhance, scan: scan, get: get, behaviour: behaviour, tooltip: tooltip, labels: labels });
+  Object.assign(E, { enhance: enhance, scan: scan, get: get, behaviour: behaviour, tooltip: tooltip, labels: labels });
   var script = d.currentScript;
   if (!(script && script.hasAttribute("data-cfx-manual"))) {
     if (d.readyState === "loading") d.addEventListener("DOMContentLoaded", function () { scan(); }); else scan();

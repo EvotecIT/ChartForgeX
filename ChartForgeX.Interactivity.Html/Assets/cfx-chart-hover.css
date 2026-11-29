@@ -13,8 +13,8 @@
   font: 400 12px/18px var(--cfx-tooltip-font, var(--hfx-font-sans, system-ui, sans-serif));
   border-radius: var(--cfx-tooltip-radius, var(--hfx-radius-overlay, 6px));
 }
-.cfx-e-tip.cfx-h-tip-start { left: 8px; right: auto; }
-.cfx-e-tip.cfx-h-tip-top { top: 8px; bottom: auto; }
+.cfx-h-tip.cfx-h-tip-start { left: 8px; right: auto; }
+.cfx-h-tip.cfx-h-tip-top { top: 8px; bottom: auto; }
 @supports (left: attr(data-cfx-left px, 0px)) {
   .cfx-e-tip.cfx-h-tip { inset: attr(data-cfx-top px, 0px) auto auto attr(data-cfx-left px, 0px); }
 }
