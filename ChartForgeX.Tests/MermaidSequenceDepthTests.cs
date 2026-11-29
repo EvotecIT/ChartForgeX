@@ -79,8 +79,12 @@ public sealed partial class MermaidSequenceDepthTests {
         }
         Assert.True(SvgRasterColor.TryParse("hsla(-240deg,100%,50%,25%)", out var alpha));
         Assert.Equal(ChartColor.FromRgba(0, 255, 0, 64), alpha);
-        foreach (var value in new[] { "hsl(NaN 10% 20%)", "hsl(Infinity 10% 20%)", "hsl(120 1 50%)", "hsla(0 100% 50% NaN)", "hsl(0 100%)" })
+        foreach (var value in new[] { "hsl(NaN 10% 20%)", "hsl(Infinity 10% 20%)", "hsl(120,1,50%)", "hsla(0 100% 50% NaN)", "hsl(0 100%)" })
             Assert.False(SvgRasterColor.TryParse(value, out _), value);
+        // CSS Color 4 space-separated HSL takes a plain number for saturation; the legacy comma form above still needs percentages.
+        Assert.True(SvgRasterColor.TryParse("hsl(120 1 50%)", out var numeric));
+        Assert.True(SvgRasterColor.TryParse("hsl(120 1% 50%)", out var percent));
+        Assert.Equal(percent, numeric);
     }
 
     [Fact]
