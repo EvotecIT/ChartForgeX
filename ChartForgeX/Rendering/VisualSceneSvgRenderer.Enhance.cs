@@ -87,54 +87,70 @@ internal static partial class VisualSceneSvgRenderer {
     /// <summary>Writes inert JSON describing series and X-sorted points. Metadata text never executes and needs no CSP allowance.</summary>
     private static void WriteEnhanceData(SvgMarkupWriter writer, VisualScene scene, VisualSvgOptions? options) {
         if (options?.EnhanceData != true) return;
-        var names = new SortedDictionary<int, string>();
-        var keys = new Dictionary<int, string>();
-        var colors = new Dictionary<int, string>();
-        var legendColors = new Dictionary<string, string>(StringComparer.Ordinal);
         var points = new List<(double X, int Series, int Point, string Json)>();
-        var stack = new Stack<int>();
-        string? legendKey = null;
-        foreach (var node in scene.Nodes) {
-            if (node is VisualSceneGroup group) {
-                var ordinal = group.Metadata.TryGetValue(ChartDomRoles.SeriesAttribute, out var text)
-                    && int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var parsed) ? parsed : -1;
-                if (ordinal < 0 && stack.Count > 0) ordinal = stack.Peek();
-                stack.Push(ordinal);
-                legendKey = group.Role == ChartDomRoles.LegendEntry && group.Metadata.TryGetValue(ChartDomRoles.SeriesKeyAttribute, out var legend) ? legend : legendKey;
-                if (ordinal < 0) continue;
-                if (group.Metadata.TryGetValue(ChartDomRoles.SeriesKeyAttribute, out var key) && !keys.ContainsKey(ordinal)) keys[ordinal] = key;
-                if (group.Metadata.TryGetValue(ChartDomRoles.SeriesNameAttribute, out var name)) names[ordinal] = name;
-                else if (!names.ContainsKey(ordinal)) names[ordinal] = string.Empty;
-                if (group.Metadata.ContainsKey(ChartDomRoles.PointAttribute)) points.Add(EnhancePoint(group.Metadata, ordinal));
-            } else if (node is VisualSceneEndGroup) {
-                if (stack.Count > 0) stack.Pop();
-                if (stack.Count == 0) legendKey = null;
-            } else if (node is VisualSceneMark mark) {
-                var paint = mark.Fill.HasValue && mark.Fill.Value.A > 0 ? ResolvePaint(mark.Fill, mark.Paint?.Fill, options)
-                    : mark.Stroke.HasValue ? ResolvePaint(mark.Stroke, mark.Paint?.Stroke, options) : null;
-                if (paint == null) continue;
-                if (legendKey != null && mark.Role == "legend-swatch" && !legendColors.ContainsKey(legendKey)) legendColors[legendKey] = paint;
-                var owner = stack.Count > 0 ? stack.Peek() : -1;
-                if (owner >= 0 && !colors.ContainsKey(owner)) colors[owner] = paint;
-            }
-        }
+        var facts = new SeriesFacts(scene, options, (metadata, ordinal) => points.Add(EnhancePoint(metadata, ordinal)));
         var json = new StringBuilder("{\"v\":1,\"series\":[");
         var first = true;
-        foreach (var entry in names) {
+        foreach (var entry in facts.Names) {
             if (!first) json.Append(',');
             first = false;
             json.Append("{\"i\":").Append(entry.Key.ToString(CultureInfo.InvariantCulture));
-            keys.TryGetValue(entry.Key, out var key);
+            facts.Keys.TryGetValue(entry.Key, out var key);
             if (key != null) { json.Append(",\"key\":"); ChartLinkRecord.AppendString(json, key); }
             json.Append(",\"name\":"); ChartLinkRecord.AppendString(json, entry.Value);
-            var color = key != null && legendColors.TryGetValue(key, out var swatch) ? swatch : colors.TryGetValue(entry.Key, out var painted) ? painted : null;
-            if (color != null) { json.Append(",\"color\":"); ChartLinkRecord.AppendString(json, color); }
+            if (facts.Paint(entry.Key) is { } color) { json.Append(",\"color\":"); ChartLinkRecord.AppendString(json, color); }
             json.Append('}');
         }
         json.Append("],\"points\":[");
         json.Append(string.Join(",", points.OrderBy(point => point.X).ThenBy(point => point.Series).ThenBy(point => point.Point).Select(point => point.Json)));
         json.Append("]}");
         writer.StartElement("metadata").Attribute(ChartDomRoles.EnhanceDataAttribute, "true").EndStartElement().Text(json.ToString()).EndElement();
+    }
+
+    /// <summary>Returns the CSS paint that identifies each series, by its ordinal: the legend swatch or the first painted mark.</summary>
+    internal static IReadOnlyDictionary<int, string> SeriesPaints(VisualScene scene, VisualSvgOptions? options) {
+        var facts = new SeriesFacts(scene, options, null);
+        return facts.Names.Keys.Where(ordinal => facts.Paint(ordinal) != null).ToDictionary(ordinal => ordinal, ordinal => facts.Paint(ordinal)!);
+    }
+
+    /// <summary>The name, key and paint of each series a scene draws.</summary>
+    private sealed class SeriesFacts {
+        private readonly Dictionary<int, string> _colors = new();
+        private readonly Dictionary<string, string> _legendColors = new(StringComparer.Ordinal);
+
+        internal SeriesFacts(VisualScene scene, VisualSvgOptions? options, Action<IReadOnlyDictionary<string, string>, int>? point) {
+            var stack = new Stack<int>();
+            string? legendKey = null;
+            foreach (var node in scene.Nodes) {
+                if (node is VisualSceneGroup group) {
+                    var ordinal = group.Metadata.TryGetValue(ChartDomRoles.SeriesAttribute, out var text)
+                        && int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var parsed) ? parsed : -1;
+                    if (ordinal < 0 && stack.Count > 0) ordinal = stack.Peek();
+                    stack.Push(ordinal);
+                    legendKey = group.Role == ChartDomRoles.LegendEntry && group.Metadata.TryGetValue(ChartDomRoles.SeriesKeyAttribute, out var legend) ? legend : legendKey;
+                    if (ordinal < 0) continue;
+                    if (group.Metadata.TryGetValue(ChartDomRoles.SeriesKeyAttribute, out var key) && !Keys.ContainsKey(ordinal)) Keys[ordinal] = key;
+                    if (group.Metadata.TryGetValue(ChartDomRoles.SeriesNameAttribute, out var name)) Names[ordinal] = name;
+                    else if (!Names.ContainsKey(ordinal)) Names[ordinal] = string.Empty;
+                    if (point != null && group.Metadata.ContainsKey(ChartDomRoles.PointAttribute)) point(group.Metadata, ordinal);
+                } else if (node is VisualSceneEndGroup) {
+                    if (stack.Count > 0) stack.Pop();
+                    if (stack.Count == 0) legendKey = null;
+                } else if (node is VisualSceneMark mark) {
+                    var paint = mark.Fill.HasValue && mark.Fill.Value.A > 0 ? ResolvePaint(mark.Fill, mark.Paint?.Fill, options)
+                        : mark.Stroke.HasValue ? ResolvePaint(mark.Stroke, mark.Paint?.Stroke, options) : null;
+                    if (paint == null) continue;
+                    if (legendKey != null && mark.Role == "legend-swatch" && !_legendColors.ContainsKey(legendKey)) _legendColors[legendKey] = paint;
+                    var owner = stack.Count > 0 ? stack.Peek() : -1;
+                    if (owner >= 0 && !_colors.ContainsKey(owner)) _colors[owner] = paint;
+                }
+            }
+        }
+
+        internal SortedDictionary<int, string> Names { get; } = new();
+        internal Dictionary<int, string> Keys { get; } = new();
+        internal string? Paint(int ordinal) => Keys.TryGetValue(ordinal, out var key) && _legendColors.TryGetValue(key, out var swatch) ? swatch
+            : _colors.TryGetValue(ordinal, out var painted) ? painted : null;
     }
 
     private static (double X, int Series, int Point, string Json) EnhancePoint(IReadOnlyDictionary<string, string> metadata, int series) {

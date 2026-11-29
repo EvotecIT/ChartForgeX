@@ -24,7 +24,19 @@ public sealed partial class HtmlChartRenderer {
     /// <remarks>The container query needs a browser from 2023 or later; older browsers show the narrowest drawing.
     /// Print shows the widest drawing. The drawings are compact: they keep links, tooltips and accessible names, but no
     /// interaction metadata. Use <c>ToSvg</c> or an interactive chart where scripts read the marks.</remarks>
-    public string RenderWidths(Chart chart, string idScope, params int[] widths) {
+    public string RenderWidths(Chart chart, string idScope, params int[] widths) => RenderWidths(chart, idScope, new HtmlWidthSetOptions(), widths);
+
+    /// <summary>Renders one native drawing per width, as <see cref="RenderWidths(Chart, string, int[])"/> does, and optionally the
+    /// chart's data for scripts.</summary>
+    /// <param name="chart">The chart; its authored size is restored afterwards.</param>
+    /// <param name="idScope">A stable scope; each drawing gets its own ID scope inside it.</param>
+    /// <param name="options">Whether the fragment carries the data block and hover positions. The drawings do not change.</param>
+    /// <param name="widths">Drawing widths in CSS pixels, at least two, each from 160 to 8192.
+    /// Defaults to <see cref="StandardWidths"/>.</param>
+    /// <returns>The fragment. The data block is one <c>script</c> element of type <c>application/json</c> inside it: browsers never run it, so
+    /// content security policies do not apply to it.</returns>
+    public string RenderWidths(Chart chart, string idScope, HtmlWidthSetOptions options, params int[] widths) {
+        if (options == null) throw new ArgumentNullException(nameof(options));
         if (chart == null) throw new ArgumentNullException(nameof(chart));
         if (idScope == null) throw new ArgumentNullException(nameof(idScope));
         var ordered = (widths == null || widths.Length == 0 ? StandardWidths.ToArray() : widths).Distinct().OrderByDescending(width => width).ToArray();
@@ -36,12 +48,22 @@ public sealed partial class HtmlChartRenderer {
         var auto = AutoThemeStyle.ForHtml(chart.Options.Theme, chart.Options.ThemeMode, chart.Options.SvgColorVariables);
         var paints = new CompactSvgPaints();
         var drawings = new List<CompactSvgDrawing>(ordered.Length);
+        var block = options.IncludeData || options.Hover ? new ChartDataBlock(chart, options.MaxRows) : null;
+        var hover = block != null && options.Hover && block.SupportsHover;
+        var prepared = new List<(int Width, PreparedVisual Prepared)>();
+        IReadOnlyDictionary<int, string>? seriesPaints = null;
         try {
             foreach (var width in ordered) {
                 chart.Size(width, size.Height);
                 var scope = VisualSvgOptions.ShortNamespace(idScope + "|w" + N(width));
-                var options = new VisualSvgOptions(scope, chart.Options.SvgColorVariables, responsive: true).WithPatternTiles().WithFittedRowText();
-                var svg = chart.PrepareNamingTimeZoneOnce().ToSvg(auto == null ? options : options.WithColorScope(auto.Variables));
+                var svgOptions = new VisualSvgOptions(scope, chart.Options.SvgColorVariables, responsive: true).WithPatternTiles().WithFittedRowText();
+                if (auto != null) svgOptions = svgOptions.WithColorScope(auto.Variables);
+                var visual = chart.PrepareNamingTimeZoneOnce();
+                if (hover) {
+                    prepared.Add((width, visual));
+                    seriesPaints ??= VisualSceneSvgRenderer.SeriesPaints(visual.Scene, svgOptions);
+                }
+                var svg = visual.ToSvg(svgOptions);
                 var drawing = CompactSvgDrawing.Create(svg, scope);
                 paints.Collect(drawing.Root);
                 drawings.Add(drawing);
@@ -62,6 +84,8 @@ public sealed partial class HtmlChartRenderer {
                 .Attribute("data-cfx-until", i == 0 ? null : N(ordered[i - 1]))
                 .EndStartElement().RawTrusted(markup.Build()).EndElement();
         }
+        if (block != null) writer.StartElement("script").Attribute("type", "application/json").BooleanAttribute(HtmlWidthSetOptions.DataAttribute).EndStartElement()
+            .RawTrusted(block.ToJson(prepared, seriesPaints)).EndElement();
         writer.EndElement();
         return HtmlStrictStyles.Apply(writer.Build(), _nonce);
     }
