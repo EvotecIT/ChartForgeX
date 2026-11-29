@@ -21,7 +21,7 @@ internal sealed class CompactSvgNode {
         var node = new CompactSvgNode(element.Name);
         for (var i = 0; i < element.AttributeCount; i++) {
             var name = element.AttributeName(i);
-            if (name.StartsWith("data-", StringComparison.Ordinal) || name == "focusable" || name == "xml:lang") continue;
+            if (name.StartsWith("data-", StringComparison.Ordinal)) continue;
             node._attributes.Add(new KeyValuePair<string, string>(name, element.AttributeValue(i)));
         }
         foreach (var child in element.Nodes) {

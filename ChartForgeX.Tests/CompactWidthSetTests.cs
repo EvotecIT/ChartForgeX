@@ -128,6 +128,26 @@ public sealed class CompactWidthSetTests {
     }
 
     [Fact]
+    public void CompactDrawingKeepsAuthoredLinksAndLabelsThatLookLikeResourceReferences() {
+        var source = Full(Heatmap(3, 6), 800);
+        var original = XElement.Parse(source);
+        var clip = original.Descendants(Svg + "clipPath").First().Attribute("id")!.Value;
+        var target = "#" + clip;
+        var label = "Notes about url(" + target + ")";
+        original.SetAttributeValue("aria-label", label);
+        original.Descendants(Svg + "a").First().SetAttributeValue("href", target);
+
+        var drawing = CompactSvgDrawing.Create(original.ToString(SaveOptions.DisableFormatting), "compact");
+        var writer = new SvgMarkupWriter(4096);
+        drawing.Root.Write(writer);
+        var compact = XElement.Parse(writer.Build());
+
+        Assert.Equal(label, (string?)compact.Attribute("aria-label"));
+        Assert.Equal(target, (string?)compact.Descendants(Svg + "a").First().Attribute("href"));
+        Assert.DoesNotContain(compact.Descendants(Svg + "clipPath"), node => (string?)node.Attribute("id") == clip);
+    }
+
+    [Fact]
     public void SizeFollowsTheMarksAndNotTheirMetadata() {
         var timeline = Measure(Timeline(5, 192));
         var larger = Measure(Timeline(5, 384));

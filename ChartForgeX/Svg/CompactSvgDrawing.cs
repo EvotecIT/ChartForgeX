@@ -44,7 +44,7 @@ internal sealed class CompactSvgDrawing {
             if (node["id"] is { } id && !references.Contains(id)) node["id"] = null;
             if (node != Root && Name(node) is { } name && HasInk(node)) _names.Add(name);
             if (node["transform"] is { } transform && transform.StartsWith("rotate(0 ", StringComparison.Ordinal) && transform.IndexOf(')') == transform.Length - 1) node["transform"] = null;
-            if (node["rx"] == "0") node["rx"] = null;
+            if (node.Is("rect") && node["rx"] == "0" && node["ry"] == null) node["rx"] = null;
             if (node["clipPathUnits"] == "userSpaceOnUse") node["clipPathUnits"] = null;
             if (node["d"] is { } data) node["d"] = CompactPathData(data);
             if (node.Is("text") && node["xml:space"] == "preserve" && CollapsesUnchanged(node.Text)) node["xml:space"] = null;
@@ -214,28 +214,29 @@ internal sealed class CompactSvgDrawing {
     private HashSet<string> References() {
         var references = new HashSet<string>(StringComparer.Ordinal);
         foreach (var node in Root.DescendantsAndSelf())
-            foreach (var attribute in node.Attributes) ForReferences(attribute.Key, attribute.Value, id => { references.Add(id); return id; });
+            foreach (var attribute in node.Attributes) ForReferences(node, attribute.Key, attribute.Value, id => { references.Add(id); return id; });
         return references;
     }
 
     private void Rewrite(Func<string, string> map) {
         foreach (var node in Root.DescendantsAndSelf())
             foreach (var attribute in node.Attributes.ToArray()) {
-                var value = ForReferences(attribute.Key, attribute.Value, map);
+                var value = ForReferences(node, attribute.Key, attribute.Value, map);
                 if (value != attribute.Value) node[attribute.Key] = value;
             }
     }
 
-    // Every way the drawings refer to an id: paint servers, clips, masks and filters by url(#id), glyphs by href, names by aria-*.
-    private static string ForReferences(string name, string value, Func<string, string> map) {
+    // Only the SVG resource attributes and ARIA ID lists contain generated references.
+    // Anchor destinations and labels belong to the caller and may contain the same text.
+    private static string ForReferences(CompactSvgNode node, string name, string value, Func<string, string> map) {
         if (name is "aria-labelledby" or "aria-describedby") return string.Join(" ", value.Split(' ').Select(map));
-        if (name is "href" or "xlink:href") return value.Length > 1 && value[0] == '#' ? "#" + map(value.Substring(1)) : value;
-        var start = value.IndexOf("url(#", StringComparison.Ordinal);
-        if (start < 0) return value;
-        var end = value.IndexOf(')', start);
-        if (end < 0) return value;
-        start += 5;
-        return value.Substring(0, start) + map(value.Substring(start, end - start)) + ForReferences(string.Empty, value.Substring(end), map);
+        if (name is "href" or "xlink:href")
+            return !node.Is("a") && value.Length > 1 && value[0] == '#' ? "#" + map(value.Substring(1)) : value;
+        if (name is "fill" or "stroke" or "clip-path" or "filter" or "mask" && UrlReference(value) is { } id) {
+            var replacement = map(id);
+            if (replacement != id) return "url(#" + replacement + ")";
+        }
+        return value;
     }
 
     private static string? UrlReference(string? value) =>
