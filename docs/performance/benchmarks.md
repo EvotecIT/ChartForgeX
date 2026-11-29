@@ -156,10 +156,10 @@ Each case must use at least 160 nodes and stay within the chosen renderer's
 interactive limit. The benchmark checks the active renderer before waiting for
 stabilization.
 
-Measured on 28 November 2026 on a Mac Studio with an Apple M5 Max, macOS 27.2,
-.NET 8 and Playwright's headless Chromium. The machine was shared and heavily
-loaded: the one-minute load average was 420 at the start of the run and 465 at
-the end, so absolute times are pessimistic and single loads vary.
+**Mac Studio, indication only**. This baseline was measured before delegated
+binding on 28 November 2026 with an Apple M5 Max, macOS 27.2, .NET 8 and
+Playwright's headless Chromium. The one-minute load average was 420 at the
+start and 465 at the end.
 
 | Series | Source | Rendered | HTML | Gzip | Elements | Ready | Hover p50 | Hover p95 | Zoom | JS heap |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -177,15 +177,31 @@ the end, so absolute times are pessimistic and single loads vary.
 | scatter, decimated | 50,000 | 2,400 | 3.8 MB | 735 KB | 7,413 | 296 ms | 32 ms | 50 ms | 71 ms | 10.2 MiB |
 
 Raw cost grows with every retained point. A 10,000-point line saves about 650
-bytes of SVG and 270 bytes of prepared layout per point, and binding checks
-each point's eligibility eight times and adds a hover marker, a hit area and
-four listeners to it. Hovering a scatter series dims every other point, so each
-crossing restyles all of them; that is why raw scatter hover reaches 149 ms at
-10,000 points while the line stays near 50 ms. The decimated path draws at most
-2,400 points whatever the source size, so it is ready in under 300 ms at 50,000
-points. Its line hover stays near 33 ms; its scatter hover sits at the 50 ms
-budget on this loaded host, because the restyle on each crossing still covers
-all 2,400 drawn points.
+bytes of SVG and 270 bytes of prepared layout per point. In this baseline,
+binding checked each point's eligibility repeatedly and added a hover marker,
+a hit area and listeners to each observation. With the default trend policy,
+decimation draws at most 2,400 points for these fixtures.
+
+#### Binding and hover on dense drawings
+
+A drawing with 1,000 or more targets now binds one listener per event type on
+its SVG instead of listeners on every target, and runs each target's handlers
+in the order the event would have reached them. Dense line observations whose
+point group moves as a unit create a marker when first hovered, selected or
+highlighted. Markers on individually projected observations, such as stacked
+areas, are captured with the rest of the geometry. Smaller drawings bind as
+before.
+
+Hover restyled every observation on each crossing for two reasons. A hovered
+series group set the inherited hover stroke width, so every mark inside it was
+restyled; the width now applies to the hovered marks only, whose own stroke
+widths were already set. And the rules that dim observations were keyed on the
+hover mode and state, which change on each crossing between a point and empty
+plot; they now key on flags written once per task from the settled state, and
+the series and legend dimming keys on a class instead of `data-cfx-role`, which
+every mark carries.
+
+A quiet-host A/B is pending for the raw and decimated line and scatter cases.
 
 ### Graph Explorer worker layout
 
@@ -210,12 +226,12 @@ this change, interleaved, two rounds; the ranges cover both rounds.
 
 | Renderer | Nodes | Layout | Long tasks | Long-task total | Frame gap max | Style |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| SVG, before | 1,000 | 71.9–74.0 s | 252 | 64.3–66.2 s | 700–733 ms | 59.1–60.9 s |
-| SVG, after | 1,000 | 10.6–11.2 s | 26–27 | 5.8–6.2 s | 550 ms | 5.3–5.7 s |
-| Canvas, before | 2,500 | 25.5 s | 2 | 0.3 s | 233 ms | 0.0 s |
-| Canvas, after | 2,500 | 20.6–20.7 s | 2 | 0.3 s | 233 ms | 0.0 s |
-| WebGL, before | 5,000 | 50.6–50.7 s | 252 | 15.8–15.9 s | 617–717 ms | 0.0 s |
-| WebGL, after | 5,000 | 45.1–46.0 s | 223–238 | 18.4–18.5 s | 683–967 ms | 0.0 s |
+| SVG, before, SDK not recorded | 1,000 | 71.9–74.0 s | 252 | 64.3–66.2 s | 700–733 ms | 59.1–60.9 s |
+| SVG, after, SDK not recorded | 1,000 | 10.6–11.2 s | 26–27 | 5.8–6.2 s | 550 ms | 5.3–5.7 s |
+| Canvas, before, SDK not recorded | 2,500 | 25.5 s | 2 | 0.3 s | 233 ms | 0.0 s |
+| Canvas, after, SDK not recorded | 2,500 | 20.6–20.7 s | 2 | 0.3 s | 233 ms | 0.0 s |
+| WebGL, before, SDK not recorded | 5,000 | 50.6–50.7 s | 252 | 15.8–15.9 s | 617–717 ms | 0.0 s |
+| WebGL, after, SDK not recorded | 5,000 | 45.1–46.0 s | 223–238 | 18.4–18.5 s | 683–967 ms | 0.0 s |
 
 The median frame gap is 16.7 ms in every row. The SVG cost was style
 recalculation: each batch moves every node, label group and edge, and Chromium
@@ -234,6 +250,40 @@ an indication only), WebGL at 5,000 nodes went from 3 long tasks totalling 2.2 s
 and a 1.8 s worst frame gap to 2 long tasks totalling 0.6 s and a 466 ms worst
 gap, and laid out in 48.3 s instead of 69.0 s.
 
+### Graph Explorer main-thread layout
+
+The same harness measures main-thread physics, as on pages that can't use the
+worker, with `CFX_GRAPH_LAYOUT_THREAD=main`. The table then also has a
+`Positions` column: a fingerprint of the final layout, so two runs of one seed
+show whether they end in the same place.
+
+```powershell
+$env:CFX_GRAPH_LAYOUT_THREAD = 'main'
+$env:CFX_GRAPH_LAYOUT_SIZES = 'svg:1000,webgl:5000'
+./Build/Test-BrowserQuality.ps1 -Performance -OutputRoot <absolute scratch>
+```
+
+Measured on 29 November 2026 on a Mac Studio (Apple M5 Max, macOS 27.2) with
+.NET SDK 10.0.404 (tests on .NET 8) and Playwright's headless Chromium, one run
+each, comparing the original loop and the initial batching implementation. The machine was heavily loaded (one-minute
+load average 78 to 98 before, 100 to 149 after), so treat the numbers as an
+indication. They were not repeated on the Mac mini because its benchmark
+account has no .NET SDK of its own.
+
+| Renderer | Nodes | Layout | Long tasks | Long-task total | Frames | Frame gap median | Style | Positions |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| SVG, before | 1,000 | 409.9 s | 1,002 | 408.6 s | 1,004 | 283.3 ms | 386.2 s | `39a2d3c0` |
+| SVG, initial batching | 1,000 | 16.8 s | 30 | 8.7 s | 509 | 16.7 ms | 7.7 s | `39a2d3c0` |
+| WebGL, before | 5,000 | 167.3 s | 1,001 | 166.7 s | 1,003 | 100.1 ms | 0.0 s | `92bbec65` |
+| WebGL, initial batching | 5,000 | 77.2 s | 82 | 40.9 s | 1,003 | 33.4 ms | 0.0 s | `92bbec65` |
+| WebGL, with displayed positions retained | 5,000 | 73.9 s | 105 | 39.3 s | 1,002 | 33.4 ms | 0.0 s | `92bbec65` |
+
+The final WebGL run used the same Studio on macOS 27.2.1. The one-minute load
+average was 116 at the start and 147 at the end. The worst frame gap was 3.7 s.
+The solver continues between slow paints, while pointer picking follows the
+displayed geometry. Both sizes reached the same final positions in the runs
+shown.
+
 ## Guards in the test suite
 
 | Guard | Test | Fails when |
@@ -241,6 +291,7 @@ gap, and laid out in 48.3 s instead of 69.0 s.
 | Runtime size | `InteractiveBundleTests` | A chart, feature, diagram, topology or graph Explorer runtime exceeds its raw or gzip budget (see [interactivity](../interactivity.md#selecting-an-offline-runtime)) |
 | Static export scaling | `StaticExportScalingTests` | Four times the points of a raw line chart costs more than eight times the SVG or PNG time, or more than six times the allocation |
 | Interactive binding scaling | `InteractiveBindingScalingBrowserTests` | Four times the points of an interactive line chart takes more than eight times as long to bind in Chromium |
+| Dense binding paths | `DenseSeriesDelegatedTargetBrowserTests` | Hover, selection or keyboard navigation differs between a delegated drawing and a directly bound one, or crossing a dense scatter rewrites the dimming flags |
 | Dense line locality | `DenseLineInteractionBrowserTests` | Crossing a 2,000-point line hovers the whole series or repaints more than a few observations, or a zoom rewrites the observations' hit areas and hover markers |
 | Release budgets | The release-budget smoke test, `GraphiteRenderingBudgetTests`, `TopologyReplicationBudgetTests` | Representative renders exceed generous time or allocation ceilings |
 

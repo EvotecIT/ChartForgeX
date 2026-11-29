@@ -93,7 +93,9 @@ internal static class ExternalCspBrowserHarness {
     /// <param name="width">The viewport width.</param>
     /// <param name="height">The viewport height.</param>
     /// <param name="assetOrigin">An optional CDN origin whose script and stylesheet files the policy also permits.</param>
-    internal static async Task<HtmlBrowserSession> OpenAsync(HtmlExternalPage page, IEnumerable<HtmlAssetFile>? shared = null, int width = 1100, int height = 760, string? assetOrigin = null) {
+    /// <param name="binary">Binary files (fonts) the page fetches; the policy then also allows <c>connect-src 'self'</c>.</param>
+    internal static async Task<HtmlBrowserSession> OpenAsync(HtmlExternalPage page, IEnumerable<HtmlAssetFile>? shared = null, int width = 1100, int height = 760, string? assetOrigin = null,
+        IEnumerable<HtmlBinaryAssetFile>? binary = null) {
         var session = await HtmlBrowser.OpenSessionForNavigationAsync(new HtmlBrowserLaunchOptions {
             Browser = InteractiveChartBrowser.Engine, Headless = true, Timeout = 20000, ViewportWidth = width, ViewportHeight = height,
             BrowserExecutablePath = Environment.GetEnvironmentVariable("CFX_TEST_BROWSER_EXECUTABLE")
@@ -108,7 +110,9 @@ internal static class ExternalCspBrowserHarness {
                 File.WriteAllText(Path.Combine(folder, "page.html"), page.Html);
             }
             await session.Page.AddInitScriptAsync(Recorder);
-            var policy = assetOrigin == null ? Policy : Policy
+            var binaryFiles = (binary ?? Array.Empty<HtmlBinaryAssetFile>()).ToDictionary(file => "/" + AssetPath + file.FileName, StringComparer.Ordinal);
+            var basePolicy = binary == null ? Policy : Policy + "; connect-src 'self'";
+            var policy = assetOrigin == null ? basePolicy : basePolicy
                 .Replace("script-src 'self'", "script-src 'self' " + assetOrigin, StringComparison.Ordinal)
                 .Replace("style-src 'self'", "style-src 'self' " + assetOrigin, StringComparison.Ordinal);
             Task Serve(IRoute route) {
@@ -123,6 +127,8 @@ internal static class ExternalCspBrowserHarness {
                         Body = file.Content,
                         Headers = new Dictionary<string, string> { ["Content-Type"] = file.ContentType + "; charset=utf-8", ["Content-Security-Policy"] = Policy }
                     });
+                if (binaryFiles.TryGetValue(path, out var binaryFile))
+                    return route.FulfillAsync(new() { BodyBytes = binaryFile.GetBytes(), Headers = new Dictionary<string, string> { ["Content-Type"] = binaryFile.ContentType } });
                 return route.FulfillAsync(new() { Status = 404, Body = "missing" });
             }
             await session.Page.Context.RouteAsync(Origin + "/**", Serve);

@@ -49,6 +49,7 @@ internal static class HtmlGraphExplorerAssets {
         "ChartForgeX.Interactivity.Html.Assets.graph-explorer.20-physics.js",
         "ChartForgeX.Interactivity.Html.Assets.graph-explorer.21-physics-worker.js",
         "ChartForgeX.Interactivity.Html.Assets.graph-explorer.21-physics-runtime.js",
+        "ChartForgeX.Interactivity.Html.Assets.graph-explorer.21-physics-main.js",
         "ChartForgeX.Interactivity.Html.Assets.graph-explorer.22-layout-progress.js",
         "ChartForgeX.Interactivity.Html.Assets.graph-explorer.25-layout-metrics.js",
         "ChartForgeX.Interactivity.Html.Assets.graph-explorer.25-layout-quality.js",

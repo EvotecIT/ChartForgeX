@@ -27,7 +27,7 @@
     return chartFeatureLoads.get(name);
   };
   const prefetchChartFeatures = () => {
-    const names = Object.entries(chartFeatureSources()).filter(([name, source]) => source?.src && !source.deferred && !chartFeature(name)).map(([name]) => name);
+    const names = Object.entries(chartFeatureSources()).filter(([name, source]) => name !== 'pdf' && source?.src && !source.deferred && !chartFeature(name)).map(([name]) => name);
     if (!names.length) return;
     const load = () => names.forEach(loadChartFeature);
     if (typeof requestIdleCallback === 'function') requestIdleCallback(load, { timeout: 2000 }); else setTimeout(load, 200);
@@ -50,7 +50,7 @@
     toggleSelection, activateDataMark, runSelectionCommand, publishCompare, targetKey, pinTip, unpinTooltip,
     refreshKeyboardNavigation, focusAdjacentTarget, bindTargetFocus, syncResetControl, clearKeyboardFocusPaint, syncSeriesIsolation,
     scheduleValidator: root => chartLifetimes.get(root)?.scheduleValidator,
-    serializeSvg: root => serializeSvg(root)?.data ?? null,
+    loadChartFeature, capturePdfSvg: (root, prepare) => serializeSvg(root, false, prepare),
     hasCategoryBindings: root => root._cfxHasCategoryBindings === true,
     hierarchyConnected: root => !!nativePreparationBinding(root, 'hierarchy'),
     contextMenuItems: root => chartLifetimes.get(root)?.contextMenuItems || [],
@@ -93,4 +93,9 @@
     for (const root of mountedCharts) if (hasScheduleGroups(root)) bindChartFeature(root, 'schedule');
   }, { once: true });
   // The entry animation only runs when its bundle is already present: a late bundle never replays a painted chart.
-  const enterChart = root => chartFeature('motion')?.enter(root, chartFeatureKernel);
+  const enterChart = root => {
+    const lifetime = chartLifetimes.get(root), growthFinished = chartFeature('motion')?.enter(root, chartFeatureKernel);
+    if (!lifetime || !growthFinished) return;
+    lifetime.growingBars = true;
+    growthFinished.then(() => { delete lifetime.growingBars; });
+  };

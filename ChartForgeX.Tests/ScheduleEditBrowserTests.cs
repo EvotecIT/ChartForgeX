@@ -523,7 +523,7 @@ public sealed class ScheduleEditBrowserTests {
         await page.Keyboard.PressAsync("Insert");
         var added = page.Locator("[data-cfx-schedule-shape]");
         Assert.Equal("#a65016", (await added.GetAttributeAsync("fill"))?.ToLowerInvariant());
-        Assert.Contains("Queued", await added.Locator("..").GetAttributeAsync("aria-label"));
+        Assert.Contains("Queued", await page.Locator("[data-cfx-schedule-item]").GetAttributeAsync("aria-label"));
         AssertNoConsoleErrors(session);
     }
 

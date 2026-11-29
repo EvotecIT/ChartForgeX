@@ -30,14 +30,14 @@
     root.setAttribute('data-cfx-keyboard-focus', 'true');
   };
 
-  const bindTargetFocus = (root, node, tip, crosshair) => {
+  const bindTargetFocus = (root, node, tip, crosshair, listen = (node, type, listener) => listenChart(root, node, type, listener)) => {
     const focusNode = targetFocusNode(node);
     if (!hasFeature(root, 'KeyboardNavigation') && !focusNode.matches('a[href]')) return;
     let pointerFocus = false;
 
-    ['pointerdown', 'mousedown'].forEach(type => listenChart(root, focusNode, type, (event) => { pointerFocus = event.button === 0; }));
-    ['pointerup', 'pointercancel', 'pointerleave', 'mouseup'].forEach(type => listenChart(root, focusNode, type, () => { pointerFocus = false; }));
-    listenChart(root, focusNode, 'focus', (event) => {
+    ['pointerdown', 'mousedown'].forEach(type => listen(focusNode, type, (event) => { pointerFocus = event.button === 0; }));
+    ['pointerup', 'pointercancel', 'pointerleave', 'mouseup'].forEach(type => listen(focusNode, type, () => { pointerFocus = false; }));
+    listen(focusNode, 'focus', (event) => {
       refreshKeyboardNavigation(root, node);
 
       const keyboardFocus = focusNode.matches(':focus-visible');
@@ -58,7 +58,7 @@
       showFocusCrosshair(root, crosshair, node);
       showTip(root, tip, node, event);
     });
-    listenChart(root, focusNode, 'blur', () => {
+    listen(focusNode, 'blur', () => {
       pointerFocus = false;
       clearKeyboardFocusPaint(root);
       if (root._cfxKeyboardReadout === node) delete root._cfxKeyboardReadout;

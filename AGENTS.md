@@ -73,8 +73,10 @@ Release-only: `Build/Build-Project.ps1` (packages via `Build/project.build.json`
 - Keep SVG and PNG output in parity for visual changes.
 - Add smoke tests for new renderer behaviour and update generated examples
   when visible output changes.
-- Source files stay under 800 lines (`RepositoryQualityTests`); graph explorer
-  runtime fragments (`graph-explorer*.js`) under 350 (`Build.ps1`).
+- Hand-written source files stay under 800 lines
+  (`ChartForgeX.Tests.RepositoryQualityTests`, which lists the existing
+  exceptions); graph explorer runtime fragments (`graph-explorer*.js`) under
+  350 (`Build.ps1`).
 - No `NoWarn` suppressions.
 - Breaking changes are fine when they give a cleaner architecture or simpler
   API. Write a migration note instead of a compatibility layer.

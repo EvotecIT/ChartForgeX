@@ -39,19 +39,22 @@
     const y = projection.y, zero = y && y.minimum <= 0 && y.maximum >= 0 ? 0 : y?.minimum;
     const baseline = y && Number.isFinite(zero) ? plot.y + (1 - (zero - y.minimum) / (y.maximum - y.minimum || 1)) * plot.height : plot.y + plot.height;
     let reveal = false;
+    const growth = [];
     svg.querySelectorAll('[data-cfx-role="series"]').forEach(series => {
       const kind = String(prepared.series?.[Number(series.dataset.cfxSeries)]?.kind || '').toLowerCase();
       if (!['bar', 'stackedbar', 'histogram', 'waterfall'].includes(kind)) { reveal = true; return; }
       series.querySelectorAll('[data-cfx-point]').forEach(point => {
         const box = point.getBBox?.(), at = box ? Math.max(0, Math.min(1, (box.x + box.width / 2 - plot.x) / plot.width)) : 0;
         const origin = { transformBox: 'view-box', transformOrigin: '0 ' + baseline + 'px' };
-        point.animate([{ ...origin, transform: 'scaleY(.04)' }, { ...origin, transform: 'none' }], { ...options, delay: at * duration * .25 });
+        const animation = point.animate([{ ...origin, transform: 'scaleY(.04)' }, { ...origin, transform: 'none' }], { ...options, delay: at * duration * .25 });
+        growth.push(animation.finished);
       });
     });
+    const growthFinished = growth.length ? Promise.allSettled(growth) : null;
     const card = svg.querySelector('[data-cfx-role="frame-card"]'), fill = card && getComputedStyle(card).fill;
     const matrix = svg.getScreenCTM?.();
     // A horizontally scrolling stage keeps its own extent; it skips the curtain rather than growing.
-    if (!reveal || !matrix || !fill || fill === 'none' || /rgba\(.*,\s*0\)$/.test(fill) || stage.scrollWidth > stage.clientWidth + 1) return;
+    if (!reveal || !matrix || !fill || fill === 'none' || /rgba\(.*,\s*0\)$/.test(fill) || stage.scrollWidth > stage.clientWidth + 1) return growthFinished;
     // The curtain sits in the frame, beside the stage, so the stage's own content and extent never change.
     const host = stage.parentElement, corner = (x, y) => new DOMPoint(x, y).matrixTransform(matrix), box = host.getBoundingClientRect();
     const start = corner(plot.x, plot.y), end = corner(plot.x + plot.width, plot.y + plot.height);
@@ -64,5 +67,6 @@
     host.appendChild(curtain);
     curtain.animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], { ...options, fill: 'forwards' }).finished
       .catch(() => {}).then(() => curtain.remove());
+    return growthFinished;
   };  registry.motion = Object.freeze({ tween, enter });
 })();

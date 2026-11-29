@@ -3,9 +3,15 @@
   // A mutation observer drops it after changes that can alter those facts; hover paint and chrome do not.
   const chartModels = new WeakMap();
   const chartModelIgnored = new Set(['class', 'tabindex', 'aria-selected', 'data-cfx-keyboard-component']);
+  // A hover marker created on demand moves no target and changes no fact.
+  const chartModelMarker = node => node.nodeType === 1 && node.classList.contains('cfx-prepared-point-marker');
+  // The load reveal's curtain sits beside the stage with no pointer events, so adding or removing it moves no mark.
+  const chartModelChrome = '.cfx-tooltip,.cfx-crosshair,[data-cfx-reveal-layer],[data-cfx-motion-curtain]';
   const chartModelChange = (root, record) => record.target !== root
     && !(record.type === 'attributes' && chartModelIgnored.has(record.attributeName))
-    && !record.target.closest?.('.cfx-tooltip,.cfx-crosshair,[data-cfx-reveal-layer]');
+    && !(record.type === 'childList' && !record.removedNodes.length && [...record.addedNodes].every(chartModelMarker))
+    && !record.target.closest?.(chartModelChrome)
+    && !(record.type === 'childList' && [...record.addedNodes, ...record.removedNodes].every(node => node.matches?.('[data-cfx-motion-curtain]')));
   const chartModel = root => {
     if (chartLifetimes.get(root)?.disposed !== false) return null;
     let model = chartModels.get(root);
@@ -46,7 +52,9 @@
   // Cartesian observations measured once per drawing size, relative to the drawing so that scrolling keeps them,
   // and sorted along the axis that ranks them (y on horizontal charts).
   const chartPlaces = (root, svg, axis) => {
-    const frame = svg?.getBoundingClientRect() || { left: 0, top: 0 }, model = chartModel(root), last = model?.places;
+    const frame = svg?.getBoundingClientRect() || { left: 0, top: 0 };
+    // Bar growth changes the marks' measured boxes without changing their SVG attributes.
+    const model = chartLifetimes.get(root)?.growingBars ? null : chartModel(root), last = model?.places;
     if (last?.axis === axis && last.width === frame.width && last.height === frame.height) return { ...last, left: frame.left, top: frame.top };
     const places = { axis, width: frame.width, height: frame.height, left: frame.left, top: frame.top, list: [], reach: 0 };
     const local = box => ({ left: box.left - frame.left, right: box.right - frame.left, top: box.top - frame.top, bottom: box.bottom - frame.top });

@@ -232,7 +232,12 @@
     validateGraphPatch(root, patch);
     const resetHistory = graphChanged && options?.hostUpdate === true;
     if (resetHistory) clearGraphHostHistory(root);
-    if (graphChanged) { stopWorkerPhysics(root, true); stopMainPhysics(root, true); }
+    if (graphChanged) {
+      // A structural patch rebuilds from node attributes, including positions waiting to be painted.
+      const main = root.__cfxGraphMainPhysics;
+      if (main?.unpainted && main.state.fullState === root.__cfxGraphState) graphMovedSvgNodes(main.state).forEach(setNodePosition);
+      stopWorkerPhysics(root, true); stopMainPhysics(root, true);
+    }
     const removeNodes = graphPatchIds(patch.removeNodeIds), removeEdges = graphPatchIds(patch.removeEdgeIds), removeClusters = graphPatchIds(patch.removeClusterIds);
     if (patch.removeIncidentReferences !== false && removeNodes.size) items(root, '[data-cfx-role="graph-edge"]').forEach(edge => { if (removeNodes.has(attr(edge, 'data-source-node-id')) || removeNodes.has(attr(edge, 'data-target-node-id'))) removeEdges.add(attr(edge, 'data-edge-id')); });
     items(root, '[data-cfx-role="graph-edge-label"]').forEach(label => { if (removeEdges.has(attr(label, 'data-edge-label-for'))) label.remove(); });
@@ -249,7 +254,8 @@
     syncGraphPatchClusterMembership(root, patch.upsertNodes);
     syncSvgThemeColors(root);
     root.setAttribute('data-cfx-graph-node-count', String(items(root, '[data-cfx-role="graph-node"]').length)); root.setAttribute('data-cfx-graph-edge-count', String(items(root, '[data-cfx-role="graph-edge"]').length)); root.setAttribute('data-cfx-graph-cluster-count', String(items(root, '[data-cfx-role="graph-cluster"]').length));
-    const state = graphState(root); root.__cfxGraphState = state;
+    const state = (!graphChanged && root.__cfxGraphState) || graphState(root);
+    root.__cfxGraphState = state;
     if (hasFeature(root, 'LevelOfDetail')) applyLod(root);
     performanceGate(root);
     const clustered = hasFeature(root, 'Clustering');

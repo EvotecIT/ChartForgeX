@@ -715,20 +715,25 @@ body {
 }
 
 .cfx-interactive-chart .cfx-hovered:not(:where([data-cfx-highlight-managed])),
-.cfx-interactive-chart:not([data-cfx-highlight-probe]):not(:where([data-cfx-hover-mode="root-branch"])) .cfx-hovered[data-cfx-highlight-managed] > [data-cfx-highlight-paint] {
+.cfx-interactive-chart:not([data-cfx-highlight-probe]):not(:where([data-cfx-hover-root-branch])) .cfx-hovered[data-cfx-highlight-managed] > [data-cfx-highlight-paint] {
   opacity: 1;
   filter: none;
+}
+/* Stroke width inherits: set on a hovered series group it restyled every observation inside it. The group's own marks
+   carry their stroke widths, so the hover width applies to the hovered marks rather than to the whole series. */
+.cfx-interactive-chart .cfx-hovered:not(:where([data-cfx-highlight-managed], [data-cfx-role="series"])),
+.cfx-interactive-chart:not([data-cfx-highlight-probe]):not(:where([data-cfx-hover-root-branch])) .cfx-hovered[data-cfx-highlight-managed] > [data-cfx-highlight-paint] {
   stroke-width: var(--cfx-interactive-hover-stroke-width, 1.5) !important;
 }
 
 .cfx-interactive-chart:not([data-cfx-look="graphite"]) .cfx-hover-related:not(:where([data-cfx-highlight-managed],.cfx-selected,.cfx-highlighted)),
-.cfx-interactive-chart:not([data-cfx-highlight-probe]):not(:where([data-cfx-hover-mode="root-branch"])):not([data-cfx-look="graphite"]) .cfx-hover-related:not(:where(.cfx-selected,.cfx-highlighted))[data-cfx-highlight-managed] > [data-cfx-highlight-paint] {
+.cfx-interactive-chart:not([data-cfx-highlight-probe]):not(:where([data-cfx-hover-root-branch])):not([data-cfx-look="graphite"]) .cfx-hover-related:not(:where(.cfx-selected,.cfx-highlighted))[data-cfx-highlight-managed] > [data-cfx-highlight-paint] {
   opacity: .82 !important;
   filter: none;
 }
 
-.cfx-interactive-chart:not([data-cfx-hover-continuous]):not([data-cfx-look="graphite"]):not(:where([data-cfx-hover-mode="root-branch"]))[data-cfx-hovering="true"] [data-cfx-series]:not(.cfx-hovered):not(.cfx-hover-related):not(.cfx-selected):not(:where([data-cfx-highlight-managed],.cfx-highlighted)),
-.cfx-interactive-chart:not([data-cfx-hover-continuous]):not([data-cfx-highlight-probe]):not(:where([data-cfx-hover-mode="root-branch"])):not([data-cfx-look="graphite"])[data-cfx-hovering="true"] [data-cfx-series]:not(.cfx-hovered):not(.cfx-hover-related):not(.cfx-selected):not(:where(.cfx-highlighted))[data-cfx-highlight-managed] > [data-cfx-highlight-paint] {
+.cfx-interactive-chart[data-cfx-hover-fade][data-cfx-hover-fade]:not([data-cfx-look="graphite"]) [data-cfx-series]:not(.cfx-hovered):not(.cfx-hover-related):not(.cfx-selected):not(:where([data-cfx-highlight-managed],.cfx-highlighted)),
+.cfx-interactive-chart:not([data-cfx-hover-continuous]):not([data-cfx-highlight-probe]):not(:where([data-cfx-hover-root-branch])):not([data-cfx-look="graphite"])[data-cfx-hovering="true"] [data-cfx-series]:not(.cfx-hovered):not(.cfx-hover-related):not(.cfx-selected):not(:where(.cfx-highlighted))[data-cfx-highlight-managed] > [data-cfx-highlight-paint] {
   opacity: .4;
 }
 

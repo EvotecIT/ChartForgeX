@@ -31,14 +31,13 @@ public sealed class InteractiveBundleTests {
     // each raw budget and the tooltip reader's gzip budget moved up 1 KiB. Restoring them in adaptive templates and element
     // updates added about 0.2 KiB more, so the report raw budgets moved up another 1 KiB. Keeping host inline values,
     // reading imported sheets and dropping the guide with a delayed tooltip moved the tooltip reader's raw budget up 1 KiB.
-    // Lane group and schedule editing controller methods, with their export hook, added about 0.5 KiB raw to the report runtimes;
-    // the behaviour itself ships in the schedule and schedule-edit bundles. The full raw budget moved up 1 KiB.
-    [InlineData(HtmlChartRuntime.Standalone, ChartInteractionFeatures.Tooltips, 105 * 1024, 34 * 1024)]
+    // Dense drawings share delegated binding and lazy marker cleanup across the tooltip and report runtimes.
+    [InlineData(HtmlChartRuntime.Standalone, ChartInteractionFeatures.Tooltips, 108 * 1024, 35 * 1024)]
     // The report runtimes also include the saved navigator and viewport guides, drill-down hooks,
-    // and detached export styles.
-    [InlineData(HtmlChartRuntime.Standalone, ChartInteractionFeatures.ReportReview, 310 * 1024, 96 * 1024)]
-    // Lane groups and schedule editing add shared controller and drawing-update hooks to the full runtime.
-    [InlineData(HtmlChartRuntime.Full, ChartInteractionFeatures.ReportReview, 380 * 1024, 116 * 1024)]
+    // and detached export styles. PDF capture, dialog support and schedule editing share these readers.
+    [InlineData(HtmlChartRuntime.Standalone, ChartInteractionFeatures.ReportReview, 315 * 1024 + 128, 97 * 1024 + 704)]
+    // Lane-group setup, focus and expanded downloads also add about 0.6 KiB to the full runtime.
+    [InlineData(HtmlChartRuntime.Full, ChartInteractionFeatures.ReportReview, 384 * 1024 + 128, 117 * 1024 + 512)]
     public void EmittedRuntimeFitsRawAndGzipBudgets(HtmlChartRuntime runtime, ChartInteractionFeatures features, int rawBudget, int gzipBudget) {
         var asset = HtmlInteractiveAssetFiles.ChartScriptFor(runtime, features);
         var bytes = Encoding.UTF8.GetBytes(asset.Content);
@@ -64,7 +63,8 @@ public sealed class InteractiveBundleTests {
     // Optional behaviour ships beside the runtimes; each bundle has its own budget so the runtimes do not absorb it.
     [Theory]
     [InlineData("motion", 4 * 1024, 2 * 1024)]
-    [InlineData("data", 10 * 1024, 4 * 1024)] // CSV/JSON, the menu and the Excel/PDF capture for the OfficeIMO adapter
+    [InlineData("data", 10752, 4544)] // CSV/JSON, edited lane metadata, dialog menus and OfficeIMO export dispatch
+    [InlineData("pdf", 3328, 1792)] // PDF fonts and text preflight, fetched on demand by shared-asset pages
     [InlineData("isolate", 2 * 1024, 1024)]
     [InlineData("hierarchy", 8 * 1024, 3 * 1024)]
     [InlineData("drilldown", 6 * 1024, 3 * 1024)]
@@ -124,9 +124,10 @@ public sealed class InteractiveBundleTests {
     // command add about 2.6 KiB raw to the explorer.
     // Preserving split page styles adds about 0.9 KiB raw to topology exports and 1.3 KiB to graph exports.
     // Letting the physics worker run ahead, painting its batches once per frame, pacing slow paints and moving only the changed
-    // SVG nodes and their edges add about 5.5 KiB raw and 1.1 KiB gzip to the explorer.
+    // SVG nodes and their edges add about 5.5 KiB raw and 1.1 KiB gzip to the explorer. Running main-thread solver ticks
+    // in a per-frame budget with one paced paint per frame adds about 6 KiB raw.
     [InlineData("topology", 181 * 1024, 40 * 1024)]
-    [InlineData("explorer", 450 * 1024, 102 * 1024)]
+    [InlineData("explorer", 456 * 1024, 103 * 1024)]
     public void TopologyAndExplorerRuntimesFitRawAndGzipBudgetsAsShipped(string runtime, int rawBudget, int gzipBudget) {
         var topology = TopologyChart.Create().Id("budget").AddAutoNode("a", "Edge").AddAutoNode("b", "Core").AddEdge("a-b", "a", "b");
         var (script, page) = runtime == "topology"

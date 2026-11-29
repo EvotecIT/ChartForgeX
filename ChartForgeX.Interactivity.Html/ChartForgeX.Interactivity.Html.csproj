@@ -59,7 +59,11 @@
     <EmbeddedResource Include="ThirdParty\OfficeIMO\officeimo.min.js" LogicalName="ChartForgeX.Interactivity.Html.ThirdParty.OfficeIMO.officeimo.min.js" />
     <EmbeddedResource Include="ThirdParty\OfficeIMO\officeimo-chartforgex-adapter.min.js" LogicalName="ChartForgeX.Interactivity.Html.ThirdParty.OfficeIMO.officeimo-chartforgex-adapter.min.js" />
     <EmbeddedResource Include="ThirdParty\OfficeIMO\LICENSE" LogicalName="ChartForgeX.Interactivity.Html.ThirdParty.OfficeIMO.LICENSE" />
+    <EmbeddedResource Include="Fonts\Archivo-Regular.ttf" LogicalName="ChartForgeX.Interactivity.Html.Fonts.Archivo-Regular.ttf" />
+    <EmbeddedResource Include="Fonts\Archivo-Bold.ttf" LogicalName="ChartForgeX.Interactivity.Html.Fonts.Archivo-Bold.ttf" />
+    <EmbeddedResource Include="Fonts\OFL-Archivo.txt" LogicalName="ChartForgeX.Interactivity.Html.Fonts.OFL-Archivo.txt" />
     <None Include="ThirdParty\OfficeIMO\LICENSE" Pack="true" PackagePath="licenses/OfficeIMO/" />
+    <None Include="Fonts\OFL-Archivo.txt" Pack="true" PackagePath="licenses/Archivo/" />
   </ItemGroup>
 
   <ItemGroup>
@@ -68,6 +72,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Assets\interactive.alignment.css" LogicalName="ChartForgeX.Interactivity.Html.Assets.interactive.alignment.css" />
     <EmbeddedResource Include="Assets\interactive.annotations.css" LogicalName="ChartForgeX.Interactivity.Html.Assets.interactive.annotations.css" />
     <EmbeddedResource Include="Assets\interactive.css" LogicalName="ChartForgeX.Interactivity.Html.Assets.interactive.css" />
     <EmbeddedResource Include="Assets\interactive.chrome.css" LogicalName="ChartForgeX.Interactivity.Html.Assets.interactive.chrome.css" />
@@ -76,6 +81,7 @@
     <EmbeddedResource Include="Assets\interactive.standalone.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.interactive.standalone.js" />
     <EmbeddedResource Include="Assets\interactive.feature.motion.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.interactive.feature.motion.js" />
     <EmbeddedResource Include="Assets\interactive.feature.data.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.interactive.feature.data.js" />
+    <EmbeddedResource Include="Assets\interactive.feature.pdf.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.interactive.feature.pdf.js" />
     <EmbeddedResource Include="Assets\interactive.feature.isolate.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.interactive.feature.isolate.js" />
     <EmbeddedResource Include="Assets\interactive.feature.hierarchy.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.interactive.feature.hierarchy.js" />
     <EmbeddedResource Include="Assets\interactive.feature.drilldown.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.interactive.feature.drilldown.js" />
@@ -131,6 +137,7 @@
     <EmbeddedResource Include="Assets\graph-explorer.20-physics.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.20-physics.js" />
     <EmbeddedResource Include="Assets\graph-explorer.21-physics-worker.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.21-physics-worker.js" />
     <EmbeddedResource Include="Assets\graph-explorer.21-physics-runtime.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.21-physics-runtime.js" />
+    <EmbeddedResource Include="Assets\graph-explorer.21-physics-main.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.21-physics-main.js" />
     <EmbeddedResource Include="Assets\graph-explorer.22-layout-progress.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.22-layout-progress.js" />
     <EmbeddedResource Include="Assets\graph-explorer.25-layout-metrics.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.25-layout-metrics.js" />
     <EmbeddedResource Include="Assets\graph-explorer.25-layout-quality.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.25-layout-quality.js" />

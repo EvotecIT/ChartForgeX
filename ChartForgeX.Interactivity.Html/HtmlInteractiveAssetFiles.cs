@@ -15,6 +15,8 @@ namespace ChartForgeX.Interactivity.Html;
 /// </summary>
 public static class HtmlInteractiveAssetFiles {
     private static readonly Lazy<HtmlAssetFile> ChartStyleFile = new(() => new HtmlAssetFile("cfx-interactive", "css", HtmlInteractiveAssets.Style));
+    private static readonly Lazy<HtmlAssetFile> ChartFrameAlignmentStyleFile = new(() =>
+        new HtmlAssetFile("cfx-frame-alignment", "css", HtmlInteractiveAssets.AlignmentStyle));
     private static readonly Lazy<HtmlAssetFile> ChartScriptFile = new(() => new HtmlAssetFile("cfx-interactive", "js", HtmlInteractiveAssets.Script));
     private static readonly Lazy<HtmlAssetFile[]> StandaloneChartScripts = new(() => new[] {
         ChartScriptFor(HtmlChartRuntime.Standalone, ChartInteractionFeatures.Tooltips),
@@ -31,6 +33,10 @@ public static class HtmlInteractiveAssetFiles {
     /// <summary>Gets the stylesheet used by interactive chart and dashboard pages.</summary>
     public static HtmlAssetFile ChartStyle => ChartStyleFile.Value;
 
+    /// <summary>Gets the stylesheet for hosts that render asset-free chart sections with frame alignment.</summary>
+    /// <remarks>Register after the chart stylesheet when the host can supply aligned sections, including on-demand drill-down.</remarks>
+    public static HtmlAssetFile ChartFrameAlignmentStyle => ChartFrameAlignmentStyleFile.Value;
+
     /// <summary>Gets the runtime used by interactive chart and dashboard pages.</summary>
     public static HtmlAssetFile ChartScript => ChartScriptFile.Value;
 
@@ -46,6 +52,13 @@ public static class HtmlInteractiveAssetFiles {
         ChartForgeX.Interactivity.ChartInteractionFeatures features, bool adaptive, bool drilldown) =>
         runtime == HtmlChartRuntime.Full ? ChartScript
             : new HtmlAssetFile("cfx-interactive", "js", HtmlInteractiveAssets.ScriptFor(runtime, features, adaptive, drilldown));
+
+    internal static bool IsChartRuntime(HtmlAssetFile file) => ReferenceEquals(ChartScript, file) || StandaloneChartScripts.Value.Contains(file);
+
+    internal static bool IsChartRuntimeSource(string source) {
+        bool Matches(HtmlAssetFile file) => source == file.FileName || source.EndsWith("/" + file.FileName, StringComparison.Ordinal);
+        return Matches(ChartScript) || StandaloneChartScripts.Value.Any(Matches);
+    }
 
     internal static HtmlAssetFile? MatchChartScript(string content) {
         if (ChartScript.Content == content) return ChartScript;
@@ -84,14 +97,16 @@ public static class HtmlInteractiveAssetFiles {
     }
 
     /// <summary>Returns the files referenced by interactive chart and dashboard pages.</summary>
-    public static IReadOnlyList<HtmlAssetFile> Charts() => new[] { ChartStyle, ChartScript }.Concat(ChartFeatureScripts).ToArray();
+    public static IReadOnlyList<HtmlAssetFile> Charts() => new[] { ChartStyle, ChartScript }
+        .Concat(ChartFeatureScripts).Append(ChartFrameAlignmentStyle).ToArray();
 
     /// <summary>Returns the shared files for an interactive chart page, including the reader selected by its X navigator.</summary>
     /// <param name="options">The same options used to render the page.</param>
     /// <returns>The stylesheet, matching runtime and feature bundles to write to the shared asset directory.</returns>
     public static IReadOnlyList<HtmlAssetFile> Charts(HtmlChartInteractionOptions options) {
         if (options == null) throw new ArgumentNullException(nameof(options));
-        var files = ChartFilesFor(options.Runtime, options.ReaderFeatures, options.ResponsiveLayout == HtmlChartResponsiveLayout.Adaptive, options.Drilldown.Enabled);
+        var files = ChartFilesFor(options.Runtime, options.ReaderFeatures, options.ResponsiveLayout == HtmlChartResponsiveLayout.Adaptive, options.Drilldown.Enabled,
+            options.FrameAlignment != HtmlChartFrameAlignment.Center || options.Drilldown.Enabled);
         // With no chart to check, include assets for both supported and unsupported editing targets.
         return options.ScheduleEditing.Enabled
             ? files.Concat(new[] { ChartScript }).Concat(ChartFeatureScripts).Distinct().ToArray()
@@ -118,18 +133,20 @@ public static class HtmlInteractiveAssetFiles {
         ChartForgeX.Interactivity.ChartInteractionFeatures features, bool adaptive, bool drilldown) {
         if (runtime == HtmlChartRuntime.Standalone && !adaptive && !drilldown && HtmlInteractiveAssets.UsesCoreReader(features)) {
             return new[] { ChartStyle, ChartScriptFor(runtime, features),
-                ChartScriptFor(runtime, features | ChartForgeX.Interactivity.ChartInteractionFeatures.Zoom) }.Concat(ChartFeatureScripts).ToArray();
+                ChartScriptFor(runtime, features | ChartForgeX.Interactivity.ChartInteractionFeatures.Zoom) }
+                .Concat(ChartFeatureScripts).Append(ChartFrameAlignmentStyle).ToArray();
         }
-        return ChartFilesFor(runtime, features, adaptive, drilldown);
+        return ChartFilesFor(runtime, features, adaptive, drilldown, includeAlignment: true);
     }
 
     private static IReadOnlyList<HtmlAssetFile> ChartFilesFor(HtmlChartRuntime runtime,
-        ChartForgeX.Interactivity.ChartInteractionFeatures features, bool adaptive, bool drilldown) {
+        ChartForgeX.Interactivity.ChartInteractionFeatures features, bool adaptive, bool drilldown, bool includeAlignment) {
         var files = new List<HtmlAssetFile> { ChartStyle, ChartScriptFor(runtime, features, adaptive, drilldown) };
         if (drilldown && runtime == HtmlChartRuntime.Standalone && !adaptive)
             files.Add(ChartScript); // A child can require the full runtime.
         if (HtmlInteractiveAssets.FeatureBundlesFor(runtime, features, adaptive, true, true, drilldown: drilldown) != HtmlChartFeatureBundles.None)
             files.AddRange(ChartFeatureScripts);
+        if (includeAlignment) files.Add(ChartFrameAlignmentStyle);
         return files.ToArray();
     }
 
@@ -141,7 +158,8 @@ public static class HtmlInteractiveAssetFiles {
         if (chart == null) throw new ArgumentNullException(nameof(chart));
         if (options == null) throw new ArgumentNullException(nameof(options));
         return ChartFilesFor(HtmlInteractiveAssets.RuntimeFor(options, chart), options.ReaderFeatures,
-            options.ResponsiveLayout == HtmlChartResponsiveLayout.Adaptive, options.Drilldown.Enabled);
+            options.ResponsiveLayout == HtmlChartResponsiveLayout.Adaptive, options.Drilldown.Enabled,
+            options.FrameAlignment != HtmlChartFrameAlignment.Center || options.Drilldown.Enabled);
     }
 
     /// <summary>Returns the files referenced by graph explorer pages.</summary>
@@ -189,7 +207,7 @@ public static class HtmlInteractiveAssetFiles {
     }
 
     // The runtime fetches a named bundle lazily; integrity follows the page's asset policy.
-    private static string? FeatureSourcesJson(HtmlAssetReferences assets, HtmlChartFeatureBundles features, HtmlChartFeatureBundles deferred) {
+    internal static string? FeatureSourcesJson(HtmlAssetReferences assets, HtmlChartFeatureBundles features, HtmlChartFeatureBundles deferred = HtmlChartFeatureBundles.None) {
         if ((features | deferred) == HtmlChartFeatureBundles.None) return null;
         var json = new System.Text.StringBuilder("{");
         for (var index = 0; index < HtmlInteractiveAssets.FeatureBundles.Length; index++) {

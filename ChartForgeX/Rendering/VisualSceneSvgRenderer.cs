@@ -265,7 +265,8 @@ internal static partial class VisualSceneSvgRenderer {
         WritePageFontAttributes(writer, options);
         // Wrapped lines are one phrase; the accessible name keeps the word break as a space.
         var spoken = string.Join(" ", prepared.Lines.Select(line => line.Text));
-        if (textImages?.ForNode(node) is {} capturedImage) {
+        var capturedImage = textImages?.ForNode(node);
+        if (capturedImage != null) {
             var caption = string.Join("\n", prepared.Lines.Select(line => line.Text));
             if (explorable) writer.Attribute("role", "graphics-symbol").Attribute("aria-label", spoken);
             writer.Attribute("data-cfx-caption", caption).EndStartElement();
@@ -277,14 +278,16 @@ internal static partial class VisualSceneSvgRenderer {
             WriteImageAlphaBounds(writer, capturedImage.Data.AlphaBounds, capturedImage.Data.Image.Width, capturedImage.Data.Image.Height);
             writer.EndEmptyElement();
             writer.EndElement();
-            writer.EndElement(); return;
+            if (!capturePngText) { writer.EndElement(); return; }
+        } else {
+            if (explorable && prepared.Lines.Count > 1) writer.Attribute("aria-label", spoken);
+            writer.EndStartElement();
         }
-        if (explorable && prepared.Lines.Count > 1) writer.Attribute("aria-label", spoken);
-        writer.EndStartElement();
         for (var i = 0; i < prepared.Lines.Count; i++) {
             var line = prepared.Lines[i];
             var delivered = fonts?.ForLine(node, i);
-            var nativeInk = prepared.NativeGlyphInk || options?.TextPresentation is VisualSvgTextPresentation.Automatic or VisualSvgTextPresentation.NativeContours;
+            var nativeInk = capturedImage == null
+                && (prepared.NativeGlyphInk || options?.TextPresentation is VisualSvgTextPresentation.Automatic or VisualSvgTextPresentation.NativeContours);
             var capturedInk = false;
             if (nativeInk && pngText != null && pngText.TryCapture(node, line, i, true, out var glyphs)) {
                 capturedInk = true;
@@ -311,7 +314,8 @@ internal static partial class VisualSceneSvgRenderer {
                 if (capturedInk) writer.Attribute("display", "none");
             }
             if (nativeInk && !capturedInk) writer.Attribute("data-cfx-native-text-fallback", "browser-text");
-            if (capturePngText && pngText != null) {
+            if (capturedImage != null) writer.Attribute("display", "none").Attribute("data-cfx-pdf-raster-text", "true");
+            else if (capturePngText && pngText != null) {
                 if (pngText.TryCapture(node, line, i, out var references)) writer.Attribute("data-cfx-png-glyphs", references);
                 else writer.Attribute("data-cfx-png-font-fallback", "browser-text");
             }

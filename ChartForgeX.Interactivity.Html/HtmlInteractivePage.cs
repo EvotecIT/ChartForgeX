@@ -23,16 +23,20 @@ internal static class HtmlInteractivePage {
     }
 
     internal static HtmlMarkupWriter StartDocument(string title, HtmlAssetReferences? assets = null, string? bodyStyle = null,
-        string language = "en", string? direction = null, string? productFontStyle = null, AutoThemeStyle? autoTheme = null) {
+        string language = "en", string? direction = null, string? productFontStyle = null, AutoThemeStyle? autoTheme = null, bool useFrameAlignment = false) {
         var writer = new HtmlMarkupWriter();
         writer.Doctype().Line()
             .StartElement("html").Attribute("lang", language).Attribute("dir", direction).EndStartElement().Line()
             .StartElement("head").EndStartElement().Line();
         var pageStyle = "body{" + HtmlSurfacePolish.BrowserTextPolishCss + "}"
             + HtmlSurfacePolish.PrintBodyCss("0", "body{background:transparent!important}.cfx-shell{min-height:auto;padding:0;background:transparent!important}");
-        HtmlChartRenderer.WriteDocumentHead(writer, title, assets == null ? HtmlInteractiveAssets.Style : null);
+        var chartStyle = assets == null
+            ? HtmlInteractiveAssets.Style + (useFrameAlignment ? HtmlInteractiveAssets.AlignmentStyle : string.Empty)
+            : null;
+        HtmlChartRenderer.WriteDocumentHead(writer, title, chartStyle);
         if (assets != null) {
             HtmlInteractiveAssetFiles.WriteStylesheet(writer, assets, HtmlInteractiveAssetFiles.ChartStyle);
+            if (useFrameAlignment) HtmlInteractiveAssetFiles.WriteStylesheet(writer, assets, HtmlInteractiveAssetFiles.ChartFrameAlignmentStyle);
         }
         writer.StartElement("style").EndStartElement().RawTrusted(pageStyle).EndElement().Line();
         if (productFontStyle != null)

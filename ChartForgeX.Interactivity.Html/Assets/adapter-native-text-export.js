@@ -28,7 +28,7 @@
     copy.insertBefore(style, copy.firstChild);
   };
   // Browser mode retains editable text; adapter-selected native ink stays authoritative in detached exports.
-  const prepare = (source, copy, png) => {
+  const prepare = (source, copy, png, pdf = false) => {
     const sources = [source, ...source.querySelectorAll('*')], copies = [copy, ...copy.querySelectorAll('*')];
     const ids = new Set(Array.from(source.querySelectorAll('[id]'), node => node.id));
     const resources = new Set(Array.from(copy.querySelectorAll('[data-cfx-png-text-resources] path[id], [data-cfx-native-text-resources] path[id]'), node => node.id));
@@ -82,7 +82,8 @@
     for (const defs of copy.querySelectorAll('[data-cfx-png-text-resources]')) {
       if (png) defs.removeAttribute('data-cfx-png-text-resources'); else defs.remove();
     }
-    embedSplitStyles(source, copy);
+    // PDF uses the computed paint above. The extra stylesheet is for detached SVG and PNG readers.
+    if (!pdf) embedSplitStyles(source, copy);
   };
   const maximumRootBytes = 2 * 1024 * 1024, maximumDistinctBytes = 4 * 1024 * 1024, maximumRoots = 32;
   const registrations = new Map(), mounted = new WeakMap();

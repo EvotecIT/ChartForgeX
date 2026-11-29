@@ -1,9 +1,11 @@
 
 
   const withPersistentExportPaint = (root, svg, read) => {
-    const transientClasses = ['cfx-hovered', 'cfx-hover-related', 'cfx-hover-column', 'cfx-hover-series', 'cfx-trail', 'cfx-crosshair-covered'];
+    const transientClasses = ['cfx-hovered', 'cfx-hover-related', 'cfx-hover-column', 'cfx-hover-series', 'cfx-hover-dim-unit', 'cfx-trail', 'cfx-crosshair-covered'];
     const classes = Array.from(svg.querySelectorAll('[class]')).map(node => [node, node.getAttribute('class')]);
-    const attributes = ['data-cfx-hovering', 'data-cfx-hover-mode', 'data-cfx-hover-unit', 'data-cfx-hover-continuous', 'data-cfx-flow-hover', 'data-cfx-export-probe'];
+    const attributes = ['data-cfx-hovering', 'data-cfx-hover-mode', 'data-cfx-hover-unit', 'data-cfx-hover-continuous', 'data-cfx-flow-hover',
+      'data-cfx-hover-point-dim', 'data-cfx-hover-series-dim', 'data-cfx-hover-root-branch', 'data-cfx-hover-fade',
+      'data-cfx-hover-series-unit', 'data-cfx-hover-point-unit', 'data-cfx-export-probe'];
     const rootState = attributes.map(name => [name, root.getAttribute(name)]);
     const probe = root.getAttribute('data-cfx-export-probe');
     try {
@@ -23,16 +25,26 @@
       if (probe === null) root.removeAttribute('data-cfx-export-probe'); else root.setAttribute('data-cfx-export-probe', probe);
     }
   };
-  const serializeSvg = (root, png = false) => {
+  const serializeSvg = (root, png = false, preparePdf) => {
     settleChartUpdateMotion(root);
     const svg = root._cfxStandaloneHierarchy?.overlay || root.querySelector('.cfx-stage svg');
     if (!svg) return null;
     settleChartLoadMotion(root);
+    // A host can select and export before the marker observer runs.
+    svg.querySelectorAll('.cfx-selected,.cfx-highlighted').forEach(materializePointMarker);
     return withPersistentExportPaint(root, svg, () => {
       const copy = svg.cloneNode(true);
       const schedule = chartFeature('schedule');
-      const prepare = () => window[Symbol.for('ChartForgeX.nativeTextExport')].prepare(svg, copy, png);
+      const prepare = () => {
+        window[Symbol.for('ChartForgeX.nativeTextExport')].prepare(svg, copy, png, !!preparePdf);
+        preparePdf?.(svg, copy);
+      };
       if (schedule) schedule.withVisibleRows(svg, prepare); else prepare();
+      // Downloaded geometry depends on persistent state, without circles left by previous hovers.
+      copy.querySelectorAll('.cfx-lazy-marker').forEach(node => {
+        if (node.parentElement.matches('.cfx-selected,.cfx-highlighted')) node.classList.remove('cfx-lazy-marker');
+        else node.remove();
+      });
       copy.querySelectorAll('[data-cfx-highlight-paint]').forEach(node => node.style.removeProperty('--cfx-highlight-opacity'));
       for (const target of [copy, ...copy.querySelectorAll('*')])
         for (const attribute of ['tabindex', 'data-cfx-keyboard-component', 'data-cfx-trail-index', 'data-cfx-highlight-state'])
@@ -41,6 +53,14 @@
       // Collapsed lane groups export expanded, so a saved drawing lists every lane.
       schedule?.expand(copy);
       copy.querySelectorAll('[data-cfx-browser-hit-area],[data-cfx-highlight-outline],[data-cfx-keyboard-focus-outline],[data-cfx-annotation-editor],[data-cfx-replaced-axis],[data-cfx-window-label-hidden],[data-cfx-window-point-hidden]').forEach(node => node.remove());
+      // Browser-drawn axis captions stand in for the removed native ones, so each keeps the native caption role.
+      copy.querySelectorAll('[data-cfx-browser-axis][data-cfx-caption-role]').forEach(layer => {
+        for (const text of [...layer.children]) {
+          const group = document.createElementNS(copy.namespaceURI, 'g');
+          group.setAttribute('data-cfx-role', layer.dataset.cfxCaptionRole); text.replaceWith(group); group.appendChild(text);
+        }
+        layer.removeAttribute('data-cfx-caption-role');
+      });
       return { svg: copy, data: new XMLSerializer().serializeToString(copy) };
     });
   };

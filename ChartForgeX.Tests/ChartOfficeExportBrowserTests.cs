@@ -99,7 +99,7 @@ public sealed class ChartOfficeExportBrowserTests {
         Assert.Equal(new[] { 6d, 30, 82, 124, 208 }, series[0].GetProperty("points").EnumerateArray().Select(point => point.GetProperty("y").GetDouble()));
 
         var error = await page.EvaluateAsync<JsonElement>("""
-            async () => { window.OfficeIMO.exportChartForgeX = async () => { throw new Error('writer refused'); };
+            async () => { window.OfficeIMO.exportChartForgeX = async (capture, format, options) => { options.onDiagnostic({ code: 'TEXT_SUBSTITUTED', element: 'text' }); throw new Error('writer refused'); };
                 const root = document.querySelector('.cfx-interactive-chart'), events = [];
                 root.addEventListener('cfxexporterror', event => events.push(event.detail));
                 const result = await ChartForgeXCharts.get(root).exportData('pdf');
@@ -109,6 +109,7 @@ public sealed class ChartOfficeExportBrowserTests {
         var detail = error.GetProperty("events").EnumerateArray().Single();
         Assert.Equal("pdf", detail.GetProperty("format").GetString());
         Assert.Equal("writer refused", detail.GetProperty("message").GetString());
+        Assert.Equal("TEXT_SUBSTITUTED", Assert.Single(detail.GetProperty("diagnostics").EnumerateArray()).GetProperty("code").GetString());
         AssertNoConsoleErrors(session);
     }
 

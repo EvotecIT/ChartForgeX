@@ -1,13 +1,16 @@
 
 /* Graphite keeps host controls separate from the chart's single frame. */
 .cfx-chart-context-menu {
-  position: fixed; z-index: 1000; box-sizing: border-box;
+  position: fixed; left: 0; top: 0; z-index: 1000; box-sizing: border-box;
   width: 220px; max-width: calc(100vw - 16px); max-height: calc(100vh - 16px); overflow: auto;
   padding: 6px; border: 1px solid var(--cfx-tooltip-line); border-radius: var(--cfx-tooltip-radius, var(--hfx-radius-overlay, 10px));
   background: var(--cfx-tooltip-surface); color: var(--cfx-tooltip-text);
   font: var(--hfx-type-body-size, 14px)/var(--hfx-type-body-line-height, 1.5) var(--cfx-tooltip-font, var(--hfx-font-sans, Archivo, "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif));
   box-shadow: var(--cfx-tooltip-shadow, var(--hfx-elevation-2, none));
 }
+.cfx-chart-context-menu[popover] { right: auto; bottom: auto; margin: 0; height: auto; }
+.cfx-chart-context-menu:not([popover]) { max-width: calc(100% - 16px); max-height: calc(100% - 16px); }
+.cfx-chart-clipboard { position: fixed; left: -10000px; top: 0; }
 .cfx-chart-context-menu button {
   display: block; box-sizing: border-box; width: 100%; padding: 8px 10px;
   border: 0; border-radius: var(--cfx-control-radius, var(--hfx-radius-control, 6px)); background: transparent; color: inherit;
@@ -18,6 +21,11 @@
 }
 .cfx-chart-context-menu button:disabled { opacity: .5; cursor: default; }
 .cfx-chart-context-menu hr { height: 0; margin: 4px 6px; border: 0; border-block-start: 1px solid var(--cfx-tooltip-line); }
+.cfx-export-notice {
+  margin-block-start: 8px; padding: 6px 10px; border: 1px solid var(--cfx-tooltip-line, currentColor);
+  border-radius: var(--cfx-control-radius, 6px); background: var(--cfx-tooltip-surface, Canvas); color: var(--cfx-tooltip-text, CanvasText);
+  font: inherit; font-size: .875em;
+}
 
 .cfx-interactive-chart[data-cfx-look="graphite"] {
   background: var(--cfx-host-background, transparent); color: var(--cfx-tooltip-text);
@@ -187,8 +195,8 @@
 .cfx-interactive-chart [data-cfx-focus-halo] { stroke: var(--cfx-tooltip-surface); stroke-width: 5px; }
 .cfx-interactive-chart [data-cfx-focus-ink] { stroke: var(--cfx-focus-ring, var(--hfx-color-focus-ring, currentColor)); stroke-width: 2px; }
 /* Prepared source groups nest observations inside series. Dim a unit once, rather than multiplying opacity. */
-.cfx-interactive-chart:not([data-cfx-hover-continuous])[data-cfx-prepared-chart][data-cfx-hovering="true"]:not([data-cfx-hover-unit="point"]) [data-cfx-role="series"] [data-cfx-series]:not(:where([data-cfx-highlight-managed],.cfx-linked-dim,.cfx-selection-dim)),
-.cfx-interactive-chart:not([data-cfx-hover-continuous])[data-cfx-prepared-chart][data-cfx-hovering="true"][data-cfx-hover-unit="point"] [data-cfx-role="series"] [data-cfx-point] [data-cfx-series]:not(:where([data-cfx-highlight-managed],.cfx-linked-dim,.cfx-selection-dim)) { opacity: 1; }
+.cfx-interactive-chart[data-cfx-prepared-chart][data-cfx-hover-series-unit][data-cfx-hover-series-unit][data-cfx-hover-series-unit] [data-cfx-role="series"] [data-cfx-series]:not(:where([data-cfx-highlight-managed],.cfx-linked-dim,.cfx-selection-dim)),
+.cfx-interactive-chart[data-cfx-prepared-chart][data-cfx-hover-point-unit][data-cfx-hover-point-unit][data-cfx-hover-point-unit] [data-cfx-role="series"] [data-cfx-point] [data-cfx-series]:not(:where([data-cfx-highlight-managed],.cfx-linked-dim,.cfx-selection-dim)) { opacity: 1; }
 .cfx-interactive-chart[data-cfx-prepared-chart] .cfx-series-muted .cfx-series-muted:not(:where([data-cfx-highlight-managed])),
 .cfx-interactive-chart[data-cfx-prepared-chart] .cfx-series-isolated-out .cfx-series-isolated-out:not(:where([data-cfx-highlight-managed])),
 .cfx-interactive-chart:not([data-cfx-highlight-probe])[data-cfx-prepared-chart] .cfx-series-muted .cfx-series-muted[data-cfx-highlight-managed] > [data-cfx-highlight-paint],
@@ -355,8 +363,10 @@
 .cfx-interactive-chart [data-cfx-glide]:is(path, line, polyline, polygon) { vector-effect: non-scaling-stroke; }
 .cfx-interactive-chart :is(.cfx-prepared-point-marker, .cfx-responsive-legend__label) { transition: opacity 250ms ease-out, visibility 250ms ease-out; }
 .cfx-interactive-chart[data-cfx-hovering="true"] :is(.cfx-prepared-point-marker, .cfx-responsive-legend__label) { transition-duration: 150ms; }
-.cfx-interactive-chart:not([data-cfx-hover-continuous])[data-cfx-hover-mode="series"] :is([data-cfx-role="series"],[data-cfx-role="legend-item"]):not(.cfx-hover-series):not(.cfx-hovered):not(.cfx-hover-related):not(.cfx-linked-series-active):not(.cfx-series-isolated-in):not(.cfx-selected):not(.cfx-highlighted) { opacity: .4; }
-.cfx-interactive-chart:not([data-cfx-hover-continuous])[data-cfx-hover-mode="series"][data-cfx-hover-unit="point"] [data-cfx-point]:not(.cfx-hover-series):not(.cfx-linked-series-active):not(.cfx-series-isolated-in):not(.cfx-selected):not(.cfx-highlighted) { opacity: .4; }
+.cfx-interactive-chart:not([data-cfx-hover-continuous])[data-cfx-hover-mode="series"] .cfx-hover-dim-unit:not(.cfx-hover-series):not(.cfx-hovered):not(.cfx-hover-related):not(.cfx-linked-series-active):not(.cfx-series-isolated-in):not(.cfx-selected):not(.cfx-highlighted) { opacity: .4; }
+/* Observation dimming keys on runtime flags that change only with their own condition, so moving between series and
+   shared hover does not restyle every point. Each flag repeats to keep the specificity of the attributes it replaces. */
+.cfx-interactive-chart[data-cfx-hover-point-dim][data-cfx-hover-point-dim][data-cfx-hover-point-dim] [data-cfx-point]:not(.cfx-hover-series):not(.cfx-linked-series-active):not(.cfx-series-isolated-in):not(.cfx-selected):not(.cfx-highlighted) { opacity: .4; }
 .cfx-interactive-chart [data-cfx-role="legend-item"] { border-radius: var(--cfx-control-radius, var(--hfx-radius-control, 6px)); }
 .cfx-interactive-chart [data-cfx-role="legend-item"]:hover { transition-duration: 100ms; }
 .cfx-interactive-chart :is(button, summary, [role="button"]):focus-visible,
@@ -411,7 +421,7 @@
 
 /* The axis readouts replace the old pointer pill. */
 .cfx-crosshair__label { display: none; }
-.cfx-interactive-chart:not([data-cfx-hover-continuous]):not([data-cfx-prepared-chart])[data-cfx-hover-mode="series"] [data-cfx-series]:not(.cfx-hover-series):not(.cfx-hovered):not(.cfx-hover-related):not(.cfx-point-interaction-target):not(.cfx-selected):not(.cfx-highlighted) { opacity: .4; }
+.cfx-interactive-chart[data-cfx-hover-series-dim][data-cfx-hover-series-dim][data-cfx-hover-series-dim] [data-cfx-series]:not(.cfx-hover-series):not(.cfx-hovered):not(.cfx-hover-related):not(.cfx-point-interaction-target):not(.cfx-selected):not(.cfx-highlighted) { opacity: .4; }
 
 /* HTML chrome above the plot moves below the floating toolbar so the two never overlap.
    The shown heading and legend carry data-cfx-shown: a style attribute inside :has() would make every inline
@@ -422,10 +432,10 @@
 }
 
 /* Flow exploration retains its connected neighbourhood and suppresses other ribbons. */
-.cfx-interactive-chart[data-cfx-flow-hover="true"][data-cfx-hover-mode="flow"] [data-cfx-role="sankey-link"]:not(.cfx-series-muted):not(.cfx-series-isolated-out) { opacity: .15 !important; filter: none; }
-.cfx-interactive-chart[data-cfx-flow-hover="true"][data-cfx-hover-mode="flow"] [data-cfx-role="sankey-link"]:not(.cfx-series-muted):not(.cfx-series-isolated-out):is(.cfx-hovered, .cfx-hover-related) { opacity: .9 !important; }
-.cfx-interactive-chart[data-cfx-flow-hover="true"][data-cfx-hover-mode="flow"] [data-cfx-role="sankey-node"]:not(.cfx-series-muted):not(.cfx-series-isolated-out) { opacity: 1; filter: none; }
-.cfx-interactive-chart[data-cfx-flow-hover="true"][data-cfx-hover-mode="flow"] :is(.cfx-hovered, .cfx-hover-related) { filter: none; }
+.cfx-interactive-chart[data-cfx-flow-hover="true"][data-cfx-flow-hover="true"] [data-cfx-role="sankey-link"]:not(.cfx-series-muted):not(.cfx-series-isolated-out) { opacity: .15 !important; filter: none; }
+.cfx-interactive-chart[data-cfx-flow-hover="true"][data-cfx-flow-hover="true"] [data-cfx-role="sankey-link"]:not(.cfx-series-muted):not(.cfx-series-isolated-out):is(.cfx-hovered, .cfx-hover-related) { opacity: .9 !important; }
+.cfx-interactive-chart[data-cfx-flow-hover="true"][data-cfx-flow-hover="true"] [data-cfx-role="sankey-node"]:not(.cfx-series-muted):not(.cfx-series-isolated-out) { opacity: 1; filter: none; }
+.cfx-interactive-chart[data-cfx-flow-hover="true"][data-cfx-flow-hover="true"] :is(.cfx-hovered, .cfx-hover-related) { filter: none; }
 /* Root-branch hierarchies share the categorical dim value; continuous treemaps stay undimmed above. */
 .cfx-interactive-chart:not([data-cfx-highlight-probe]):not([data-cfx-highlight-other-branch-opacity])[data-cfx-hover-mode="root-branch"] [data-cfx-kind="sunburst" i][data-cfx-highlight-state="other-branch"] > [data-cfx-highlight-paint] { opacity: .4; }
 
