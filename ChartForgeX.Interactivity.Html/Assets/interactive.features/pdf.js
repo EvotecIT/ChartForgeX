@@ -2,57 +2,54 @@
 (() => {
   const registry = window[Symbol.for('ChartForgeX.chartFeatures')] ||= {};
   if (registry.pdf) return;
-  // Download the active family on demand. Failed fetches can be retried on the next export.
-  let pdfFontCache;
-  const loadPdfFont = (office, url, root, diagnostics) => {
-    const unavailable = error => {
-      diagnostics.push({ code: 'PDF_FONT_UNAVAILABLE', url, message: String(error?.message || error) });
-      return null;
-    };
-    let href;
-    try { href = new URL(url, root.ownerDocument.baseURI).href; } catch (error) { return unavailable(error); }
-    pdfFontCache ||= new Map();
-    let pending = pdfFontCache.get(href);
-    if (!pending) {
-      pending = fetch(href, { credentials: 'same-origin' }).then(response => {
-        if (!response.ok) throw new Error('HTTP ' + response.status);
-        return response.arrayBuffer();
-      }).then(buffer => new office.PdfFont(new Uint8Array(buffer)));
-      pdfFontCache.set(href, pending);
-      pending.catch(() => pdfFontCache.delete(href));
-    }
-    return pending.catch(unavailable);
-  };
-  // Host faces are prepared once per source object and shared by every chart on the page.
+  const urlFaces = new Map();
   const hostFaces = new WeakMap();
   const sameBytes = (a, b) => a.length === b.length && a.every((value, index) => value === b[index]);
-  const view = data => data instanceof ArrayBuffer ? new Uint8Array(data) : data;
-  const forgetFace = (source, face) => { if (hostFaces.get(source) === face) hostFaces.delete(source); };
-  const hostPdfFont = async (office, source, signal) => {
-    if (source instanceof office.PdfFont) return source;
-    const load = typeof source === 'function';
-    let face = hostFaces.get(source);
-    if (!face || (!load && !sameBytes(face.bytes, view(source)))) {
-      const created = face = { bytes: load ? null : view(source).slice(), work: new AbortController(), waiting: 0, ready: false };
-      hostFaces.set(source, face);
-      face.font = (async () => {
-        const data = view(load ? await source({ signal: created.work.signal }) : created.bytes);
-        const font = await office.PdfFont.create(data, { signal: created.work.signal });
+  // Each export can stop waiting independently. A canceled or failed load can be retried.
+  const loadFace = async (cache, key, bytes, prepare, signal) => {
+    signal.throwIfAborted();
+    const forget = face => { if (cache.get(key) === face) cache.delete(key); };
+    let face = cache.get(key);
+    if (!face || (bytes && !sameBytes(face.bytes, bytes))) {
+      const created = face = { bytes: bytes?.slice(), work: new AbortController(), waiting: 0, ready: false };
+      cache.set(key, face);
+      face.font = Promise.resolve().then(async () => {
+        const signal = created.work.signal;
+        signal.throwIfAborted();
+        const font = await prepare(created.bytes, signal);
         created.ready = true;
         return font;
-      })();
-      face.font.catch(() => forgetFace(source, created));
+      });
+      face.font.catch(() => forget(created));
     }
     face.waiting++;
+    let abort;
     try {
       return await new Promise((resolve, reject) => {
-        signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+        abort = () => reject(signal.reason);
+        signal.addEventListener('abort', abort, { once: true });
         face.font.then(resolve, reject);
       });
     } finally {
-      // The last canceled export stops the load, so the next export starts it again.
-      if (!--face.waiting && !face.ready) { forgetFace(source, face); face.work.abort(); }
+      signal.removeEventListener('abort', abort);
+      if (!--face.waiting && !face.ready) { forget(face); face.work.abort(); }
     }
+  };
+  const loadPdfFont = (office, url, root, signal) => {
+    const href = new URL(url, root.ownerDocument.baseURI).href;
+    return loadFace(urlFaces, href, null, async (_, signal) => {
+      const response = await fetch(href, { credentials: 'same-origin', signal });
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      return new office.PdfFont(new Uint8Array(await response.arrayBuffer()));
+    }, signal);
+  };
+  const hostPdfFont = (office, source, view, signal) => {
+    if (source instanceof office.PdfFont) return source;
+    const loader = typeof source === 'function' ? source : null;
+    const bytes = loader ? null : view(typeof source.toBytes === 'function' ? source.toBytes() : source);
+    if (!loader && !bytes) throw new TypeError('A PDF font face must provide TrueType bytes.');
+    return loadFace(hostFaces, source, bytes, async (bytes, signal) =>
+      office.PdfFont.create(loader ? view(await loader({ signal })) : bytes, { signal }), signal);
   };
   const pdfFontUrls = root => {
     const family = root.closest('[data-cfx-pdf-font]');
@@ -77,13 +74,29 @@
       diagnostics.push({ code: 'PDF_FONT_UNSUPPORTED', ...(host ? {} : { url: source.regular }) });
       return null;
     }
-    const load = face => !host ? loadPdfFont(office, source[face], root, diagnostics)
-      : hostPdfFont(office, source[face], signal).catch(error => {
-        diagnostics.push({ code: 'PDF_FONT_UNAVAILABLE', face, message: String(error?.message || error) });
-        return null;
-      });
-    const [regular, bold] = await Promise.all([load('regular'), source.bold ? load('bold') : null]);
-    return regular && (!source.bold || bold) ? { regular, ...(bold ? { bold } : {}) } : null;
+    if (signal.aborted) return null;
+    const family = new AbortController();
+    const cancel = () => family.abort();
+    signal.addEventListener('abort', cancel, { once: true });
+    const load = async face => {
+      try {
+        return await (host ? hostPdfFont(office, source[face], k.pdfFontByteView, family.signal)
+          : loadPdfFont(office, source[face], root, family.signal));
+      } catch (error) {
+        if (!family.signal.aborted) diagnostics.push({ code: 'PDF_FONT_UNAVAILABLE',
+          ...(host ? { face } : { url: source[face] }), message: String(error?.message || error) });
+        throw error;
+      }
+    };
+    try {
+      const [regular, bold] = await Promise.all([load('regular'), source.bold ? load('bold') : null]);
+      return { regular, ...(bold ? { bold } : {}) };
+    } catch {
+      return null;
+    } finally {
+      cancel();
+      signal.removeEventListener('abort', cancel);
+    }
   };
   const pdfFontUnavailable = (root, k) => {
     const error = new Error(k.uiText(root, 'PdfFontUnavailable',

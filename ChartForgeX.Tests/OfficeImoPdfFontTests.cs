@@ -189,7 +189,17 @@ public sealed class OfficeImoPdfFontTests {
         await LoadHostFacesAsync(page);
         // The page keeps the faces until the PDF script arrives with the first download.
         if (externalAssets) Assert.Equal(0, await page.Locator("script[data-cfx-feature=pdf]").CountAsync());
-        await page.EvaluateAsync("() => ChartForgeXCharts.setPdfFonts({ regular: hostFaces.regular, bold: hostFaces.bold.buffer })");
+        await page.EvaluateAsync("""
+            () => {
+                const frame = document.body.appendChild(document.createElement('iframe'));
+                const foreign = frame.contentWindow;
+                const regular = new foreign.Uint8Array(hostFaces.regular.length + 2).subarray(1, -1);
+                regular.set(hostFaces.regular);
+                const bold = new foreign.Uint8Array(hostFaces.bold).buffer;
+                ChartForgeXCharts.setPdfFonts({ regular, bold });
+                frame.remove();
+            }
+            """);
         for (var round = 0; round < 2; round++) {
             var pdf = await DownloadPdfAsync(page);
             Assert.Equal(new[] { "Archivo-Bold", "Archivo-Regular" }, EmbeddedFontNames(pdf).OrderBy(name => name, StringComparer.Ordinal));
@@ -267,14 +277,19 @@ public sealed class OfficeImoPdfFontTests {
                 const before = preparedFaces.length;
                 charts.forEach(chart => chart.setPdfFonts({ regular: window.sharedFace }));
                 saved.push(await both());
-                return { loads, counts, saved: saved.map(pair => pair.join()), shared: preparedFaces.length - before };
+                const shared = preparedFaces.length - before;
+                const provider = { toBytes: () => bytes.slice() };
+                charts.forEach(chart => chart.setPdfFonts({ regular: provider }));
+                saved.push(await both(), await both());
+                return { loads, counts, saved: saved.map(pair => pair.join()), shared, provider: preparedFaces.length - before };
             }
             """);
         Assert.Equal(1, result.GetProperty("loads").GetInt32());
         Assert.Equal(new[] { 1, 2, 3 }, result.GetProperty("counts").EnumerateArray().Select(item => item.GetInt32()));
-        Assert.Equal(new[] { "true,true", "true,true", "true,true", "true,true", "true,true", "false,false", "true,true", "true,true" },
+        Assert.Equal(new[] { "true,true", "true,true", "true,true", "true,true", "true,true", "false,false", "true,true", "true,true", "true,true", "true,true" },
             result.GetProperty("saved").EnumerateArray().Select(item => item.GetString()));
         Assert.Equal(0, result.GetProperty("shared").GetInt32());
+        Assert.Equal(1, result.GetProperty("provider").GetInt32());
         await ExternalCspBrowserHarness.AssertCleanAsync(page);
     }
 
@@ -324,6 +339,56 @@ public sealed class OfficeImoPdfFontTests {
             """);
         Assert.Equal("[false,false,false,true,true,2]", JsonSerializer.Serialize(canceled.GetProperty("outcome")));
         Assert.Equal(0, canceled.GetProperty("errors").GetInt32());
+
+        await page.EvaluateAsync("""
+            () => {
+                const chart = ChartForgeXCharts.mount(document.querySelector('.cfx-interactive-chart'));
+                chart.setPdfFonts({ regular: ({ signal }) => {
+                    window.disposeSignal = signal;
+                    chart.dispose();
+                    return new Promise(() => {});
+                } });
+                void chart.exportData('pdf').then(result => { window.disposedExport = result; });
+            }
+            """);
+        await page.WaitForFunctionAsync("() => window.disposedExport === false && window.disposeSignal?.aborted");
+        Assert.Equal(0, await page.EvaluateAsync<int>("() => window.cfxErrors.length"));
+        await ExternalCspBrowserHarness.AssertCleanAsync(page);
+    }
+
+    [BrowserFact]
+    public async Task AFaultedFaceStopsTheExportWhileTheOtherFaceIsStillPending() {
+        if (!InteractiveChartBrowser.Enabled) return;
+        await using var session = await OpenAsync(externalAssets: true);
+        var page = session.Page;
+        await LoadHostFacesAsync(page);
+        await page.EvaluateAsync("""
+            () => {
+                let regularAttempts = 0, boldAttempts = 0;
+                const chart = ChartForgeXCharts.get(document.querySelector('.cfx-interactive-chart'));
+                chart.setPdfFonts({
+                    regular: ({ signal }) => {
+                        if (regularAttempts++) return hostFaces.regular;
+                        window.pendingRegular = signal;
+                        return new Promise(() => {});
+                    },
+                    bold: async () => {
+                        if (!boldAttempts++) throw new Error('Bold font unavailable');
+                        return hostFaces.bold;
+                    }
+                });
+                void chart.exportData('pdf');
+            }
+            """);
+
+        await AssertFontUnavailableAsync(page);
+        var error = Assert.Single((await page.EvaluateAsync<JsonElement>("() => window.cfxErrors")).EnumerateArray());
+        var diagnostic = Assert.Single(error.GetProperty("diagnostics").EnumerateArray());
+        Assert.Equal("bold", diagnostic.GetProperty("face").GetString());
+        Assert.Equal("Bold font unavailable", diagnostic.GetProperty("message").GetString());
+        Assert.True(await page.EvaluateAsync<bool>("() => pendingRegular.aborted"));
+        Assert.Equal(new[] { "Archivo-Bold", "Archivo-Regular" },
+            EmbeddedFontNames(await DownloadPdfAsync(page)).OrderBy(name => name, StringComparer.Ordinal));
         await ExternalCspBrowserHarness.AssertCleanAsync(page);
     }
 
@@ -456,10 +521,10 @@ public sealed class OfficeImoPdfFontTests {
     }
 
     private static async Task AssertFontUnavailableAsync(IPage page) {
-        var error = Assert.Single((await page.EvaluateAsync<JsonElement>("() => window.cfxErrors")).EnumerateArray());
-        Assert.Equal("PDF_FONT_UNAVAILABLE", error.GetProperty("code").GetString());
         await Assertions.Expect(page.Locator(".cfx-export-notice[role=alert]"))
             .ToHaveTextAsync("PDF export could not load its font. Serve the PDF font files over HTTP or specify another font.");
+        var error = Assert.Single((await page.EvaluateAsync<JsonElement>("() => window.cfxErrors")).EnumerateArray());
+        Assert.Equal("PDF_FONT_UNAVAILABLE", error.GetProperty("code").GetString());
     }
 
     [BrowserFact]

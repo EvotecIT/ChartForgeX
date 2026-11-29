@@ -45,10 +45,17 @@
   };
   // PDF faces from the host. They can be set before the PDF feature script or OfficeIMO loads.
   let pagePdfFonts = null;
+  const pdfFontByteView = value => {
+    if (value instanceof Uint8Array) return value;
+    const type = Object.prototype.toString.call(value);
+    if (type === '[object Uint8Array]' && ArrayBuffer.isView(value))
+      return new Uint8Array(value.buffer, value.byteOffset, value.byteLength);
+    return type === '[object ArrayBuffer]' ? new Uint8Array(value) : null;
+  };
   const capturePdfFonts = fonts => {
     if (fonts === null) return null;
     const { regular, bold = null, ...other } = fonts || {};
-    const valid = face => face instanceof Uint8Array || face instanceof ArrayBuffer || typeof (face?.toBytes || face) === 'function';
+    const valid = face => typeof face === 'function' || typeof face?.toBytes === 'function' || pdfFontByteView(face);
     if (!valid(regular) || (bold !== null && !valid(bold)) || Object.keys(other).length)
       throw new TypeError('PDF fonts: { regular, bold? } of bytes, PdfFont or functions, or null required.');
     return { regular, bold };
@@ -59,7 +66,7 @@
     tooltipHierarchy, renderedTargetKind, isPassiveTarget, motionDuration, seriesKey, ownChartWork, clearHover, hideTip, hideCrosshair, setHover, showTip,
     toggleSelection, activateDataMark, runSelectionCommand, publishCompare, targetKey, pinTip, unpinTooltip,
     refreshKeyboardNavigation, focusAdjacentTarget, bindTargetFocus, syncResetControl, clearKeyboardFocusPaint, syncSeriesIsolation,
-    pdfFonts: root => chartLifetimes.get(root)?.pdfFonts || pagePdfFonts,
+    pdfFonts: root => chartLifetimes.get(root)?.pdfFonts || pagePdfFonts, pdfFontByteView,
     scheduleValidator: root => chartLifetimes.get(root)?.scheduleValidator,
     loadChartFeature, capturePdfSvg: (root, prepare) => serializeSvg(root, false, prepare),
     hasCategoryBindings: root => root._cfxHasCategoryBindings === true,
