@@ -159,7 +159,8 @@ public sealed class ChartDialogTopLayerBrowserTests {
         }
         await page.WaitForFunctionAsync("() => window[Symbol.for('ChartForgeX.chartFeatures')]?.data");
         await page.EvaluateAsync("() => new Promise(requestAnimationFrame)");
-        Assert.Equal(change != "close", await page.EvaluateAsync<bool>("() => !!window.dialogChangeApplied && document.getElementById('drawer').open"));
+        Assert.Equal(change != "close", await page.Locator("#drawer").EvaluateAsync<bool>("dialog => dialog.open"));
+        Assert.Equal(change != "close", await page.EvaluateAsync<bool>("() => !!window.dialogChangeApplied"));
         if (change == "reopen-outer") Assert.True(await page.EvaluateAsync<bool>("() => document.getElementById('inner-drawer').open"));
         Assert.Equal(change == "repeat-open", await page.EvaluateAsync<bool>("() => !!window.menuWasMounted"));
         AssertNoConsoleErrors(session);
