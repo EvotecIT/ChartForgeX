@@ -63,6 +63,8 @@ public sealed partial class HtmlInteractiveChartRenderer {
             .Attribute("data-cfx-toolbar", options.Toolbar.ToString().ToLowerInvariant())
             .Attribute("data-cfx-context-menu", options.HasContextMenu ? "true" : null)
             .Attribute("data-cfx-context-items", ContextMenuItemsJson(options))
+            .Attribute("data-cfx-pdf-font", string.IsNullOrWhiteSpace(options.PdfFontUrl) ? null : options.PdfFontUrl)
+            .Attribute("data-cfx-pdf-font-bold", string.IsNullOrWhiteSpace(options.PdfBoldFontUrl) ? null : options.PdfBoldFontUrl)
             .Attribute("data-cfx-motion-duration", options.Motion.EffectiveDuration.ToString(CultureInfo.InvariantCulture))
             .Attribute("data-cfx-progress-editing", options.ProgressEditing.Enabled ? "true" : null)
             .Attribute("data-cfx-progress-step-ratio", options.ProgressEditing.Enabled ? options.ProgressEditing.StepRatio.ToString("R", CultureInfo.InvariantCulture) : null)

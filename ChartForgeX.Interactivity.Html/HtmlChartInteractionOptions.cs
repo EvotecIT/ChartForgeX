@@ -70,6 +70,17 @@ public sealed class HtmlChartInteractionOptions {
     /// the selection and the exported data rows. Identifiers must be unique.</remarks>
     public IList<HtmlChartContextMenuItem> ContextMenuItems { get; } = new List<HtmlChartContextMenuItem>();
 
+    /// <summary>Gets or sets the URL of a TrueType font that the chart menu's PDF download embeds for its text.</summary>
+    /// <remarks>Without it, PDF text must fit OfficeIMO's built-in Windows-1252 font; other characters stop the export.
+    /// Serve <see cref="HtmlOfficeImoAssets.PdfFontRegular"/> on the page's origin and set this to its address; the chart fetches
+    /// it on the first PDF download, so policies need <c>connect-src 'self'</c>. Emitted as <c>data-cfx-pdf-font</c>.</remarks>
+    public string? PdfFontUrl { get; set; }
+
+    /// <summary>Gets or sets the URL of the bold TrueType font for bold PDF text, used together with <see cref="PdfFontUrl"/>.</summary>
+    /// <remarks>Serve <see cref="HtmlOfficeImoAssets.PdfFontBold"/> for it. Without it, bold text uses the regular font.
+    /// Emitted as <c>data-cfx-pdf-font-bold</c>.</remarks>
+    public string? PdfBoldFontUrl { get; set; }
+
     /// <summary>Gets load and transition motion options. Motion is on by default and honours reduced-motion preferences.</summary>
     public HtmlChartMotionOptions Motion { get; } = new HtmlChartMotionOptions();
 

@@ -3,4 +3,6 @@ ChartForgeX.Interactivity.Html/Assets/*.js text eol=lf
 ChartForgeX.Interactivity.Html/Assets/*.css text eol=lf
 # Vendored byte for byte; their recorded hashes must hold on every checkout.
 ChartForgeX.Interactivity.Html/ThirdParty/OfficeIMO/* -text
+ChartForgeX.Interactivity.Html/Fonts/*.ttf binary
+Build/*.sh text eol=lf
 tests/mermaid-conformance/external-plugins/**/*.mmd text eol=lf

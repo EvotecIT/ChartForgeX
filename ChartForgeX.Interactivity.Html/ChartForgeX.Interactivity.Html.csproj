@@ -59,7 +59,11 @@
     <EmbeddedResource Include="ThirdParty\OfficeIMO\officeimo.min.js" LogicalName="ChartForgeX.Interactivity.Html.ThirdParty.OfficeIMO.officeimo.min.js" />
     <EmbeddedResource Include="ThirdParty\OfficeIMO\officeimo-chartforgex-adapter.min.js" LogicalName="ChartForgeX.Interactivity.Html.ThirdParty.OfficeIMO.officeimo-chartforgex-adapter.min.js" />
     <EmbeddedResource Include="ThirdParty\OfficeIMO\LICENSE" LogicalName="ChartForgeX.Interactivity.Html.ThirdParty.OfficeIMO.LICENSE" />
+    <EmbeddedResource Include="Fonts\Archivo-Regular.ttf" LogicalName="ChartForgeX.Interactivity.Html.Fonts.Archivo-Regular.ttf" />
+    <EmbeddedResource Include="Fonts\Archivo-Bold.ttf" LogicalName="ChartForgeX.Interactivity.Html.Fonts.Archivo-Bold.ttf" />
+    <EmbeddedResource Include="Fonts\OFL-Archivo.txt" LogicalName="ChartForgeX.Interactivity.Html.Fonts.OFL-Archivo.txt" />
     <None Include="ThirdParty\OfficeIMO\LICENSE" Pack="true" PackagePath="licenses/OfficeIMO/" />
+    <None Include="Fonts\OFL-Archivo.txt" Pack="true" PackagePath="licenses/Archivo/" />
   </ItemGroup>
 
   <ItemGroup>
