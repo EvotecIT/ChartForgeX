@@ -18,7 +18,7 @@
 .cfx-e-dot { stroke: var(--cfx-e-surface); stroke-width: 2px; }
 .cfx-e-brush { fill: var(--cfx-e-info); fill-opacity: .12; stroke: var(--cfx-e-info); stroke-opacity: .5; }
 .cfx-e-tip {
-  position: fixed; z-index: 2147483000; box-sizing: border-box; pointer-events: none;
+  position: fixed; left: 0; top: 0; z-index: 2147483000; box-sizing: border-box; pointer-events: none;
   min-width: min(160px, calc(100vw - 16px)); max-width: min(320px, calc(100vw - 16px));
   padding: 10px 12px; border-radius: var(--cfx-tooltip-radius, var(--hfx-radius-overlay));
   background: var(--cfx-e-surface); color: var(--cfx-e-ink); border: 1px solid var(--cfx-e-line);
@@ -26,6 +26,10 @@
   font: 400 12px/18px var(--cfx-tooltip-font, var(--hfx-font-sans)); overflow-wrap: anywhere;
   opacity: 1; translate: 0 0;
   transition: opacity 120ms ease-out, translate 120ms ease-out, display 80ms allow-discrete;
+}
+.cfx-e-tip[popover] { right: auto; bottom: auto; margin: 0; }
+.cfx-e-tip:not([popover]) {
+  min-width: min(160px, calc(100% - 16px)); max-width: min(320px, calc(100% - 16px));
 }
 .cfx-e-tip[hidden] { display: none; opacity: 0; translate: 0 2px; transition-duration: 80ms; }
 .cfx-e-tip-head { color: var(--cfx-e-muted); font-size: 12px; line-height: 16px; font-weight: 600; margin-bottom: 6px; }

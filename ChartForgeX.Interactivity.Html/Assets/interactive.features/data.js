@@ -93,15 +93,35 @@
     };
     return [fields.map(cell).join(','), ...data.map(row => fields.map(field => cell(row[field])).join(','))].join('\r\n');
   };
+  // A modal dialog makes the rest of the page inert and paints over it, so chart-owned floating UI joins the
+  // chart's open dialog and, where the Popover API exists, the top layer above it.
+  const openDialog = root => {
+    for (let node = root; node; node = node.assignedSlot || node.parentElement || node.getRootNode().host)
+      if (node.localName === 'dialog' && node.open) return node;
+  };
+  const mountFloating = (root, node, dialog = openDialog(root)) => {
+    const tree = root.getRootNode();
+    if (dialog?.getRootNode() === tree) { dialog.appendChild(node); return; }
+    // Keep the chart's styles and focus scope when its light DOM is slotted into a shadow dialog.
+    if (dialog) for (let child = root; child; child = child.parentElement) {
+      if (!child.assignedSlot) continue;
+      node.slot = child.slot;
+      child.parentNode.appendChild(node);
+      return;
+    }
+    (tree.host ? tree : root.ownerDocument.body).appendChild(node);
+  };
   const copy = async (root, k, format) => {
     const value = text(root, k, format);
     try {
       if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(value);
       else {
-        const active = root.getRootNode().activeElement, input = document.createElement('textarea');
-        input.value = value; input.style.cssText = 'position:fixed;left:-10000px;top:0';
-        document.body.appendChild(input);
-        try { input.select(); if (!document.execCommand('copy')) throw new Error('Clipboard copy is unavailable.'); }
+        const doc = root.ownerDocument, input = doc.createElement('textarea');
+        let active = root.getRootNode().activeElement || doc.activeElement;
+        while (active?.shadowRoot?.activeElement) active = active.shadowRoot.activeElement;
+        input.className = 'cfx-chart-clipboard'; input.value = value;
+        mountFloating(root, input);
+        try { input.focus({ preventScroll: true }); input.select(); if (!doc.execCommand('copy')) throw new Error('Clipboard copy is unavailable.'); }
         finally { input.remove(); active?.focus?.({ preventScroll: true }); }
       }
       k.emitHostEvent(root, 'cfxexport', { format, action: 'copy' }); return true;
@@ -192,15 +212,28 @@
         action.action({ root, chartId: root.dataset.cfxChartId, selection: k.selectedTargets(root), data: rows(root, k) });
       }));
     });
-    (tree instanceof ShadowRoot ? tree : root.ownerDocument.body).appendChild(menu);
+    const dialog = openDialog(root), layered = dialog && menu.showPopover;
+    if (layered) menu.popover = 'manual';
+    mountFloating(root, menu, dialog);
+    if (layered) menu.showPopover();
     const bounds = menu.getBoundingClientRect(), gap = 8;
-    menu.style.left = Math.max(gap, Math.min(x, view.innerWidth - bounds.width - gap)) + 'px';
-    menu.style.top = Math.max(gap, Math.min(y, view.innerHeight - bounds.height - gap)) + 'px';
+    const clip = dialog && !layered ? dialog.getBoundingClientRect() : null;
+    const left = Math.max(gap, (clip?.left ?? 0) + gap, Math.min(x, Math.min(clip?.right ?? Infinity, view.innerWidth) - bounds.width - gap));
+    const top = Math.max(gap, (clip?.top ?? 0) + gap, Math.min(y, Math.min(clip?.bottom ?? Infinity, view.innerHeight) - bounds.height - gap));
+    // The first measurement starts at the fixed containing block's origin.
+    menu.style.left = (left - bounds.left) / (clip ? bounds.width / menu.offsetWidth || 1 : 1) + 'px';
+    menu.style.top = (top - bounds.top) / (clip ? bounds.height / menu.offsetHeight || 1 : 1) + 'px';
     menu.style.visibility = '';
     // A portal snapshots its island's roles. Dismiss it when that island changes.
-    const theme = new view.MutationObserver(() => closeMenu(root, true));
-    for (let owner = root; owner; owner = owner.assignedSlot || owner.parentElement || owner.getRootNode().host)
-      theme.observe(owner, { attributes: true, attributeFilter: ['class', 'style', 'data-theme', 'data-hfx-theme', 'data-hfx-style'] });
+    const theme = new view.MutationObserver(records => {
+      const closed = records.some(record => record.attributeName === 'open' && (record.oldValue === null || !record.target.open));
+      if (closed || records.some(record => record.attributeName !== 'open')) closeMenu(root, !closed);
+    });
+    const attributes = ['class', 'style', 'data-theme', 'data-hfx-theme', 'data-hfx-style'];
+    for (let owner = root; owner; owner = owner.assignedSlot || owner.parentElement || owner.getRootNode().host) {
+      const modalAncestor = owner.localName === 'dialog' && owner.open;
+      theme.observe(owner, { attributeFilter: modalAncestor ? [...attributes, 'open'] : attributes, attributeOldValue: modalAncestor });
+    }
     state.cleanups.push(() => theme.disconnect());
     state.cleanups.push(k.listenChart(root, view.matchMedia('(prefers-color-scheme: dark)'), 'change', () => closeMenu(root, true)));
     const enabled = items.filter(item => !item.disabled);
