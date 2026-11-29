@@ -70,8 +70,8 @@ bundle needs it. They exclude the drawing, font payloads and stylesheet:
 | Bundle | Raw budget | Gzip budget |
 | --- | ---: | ---: |
 | Core reader (tooltips, keyboard, crosshair) | 108 KiB | 35 KiB |
-| Standalone reader | 314 KiB | 97 KiB |
-| Full controller/native host | 383 KiB | 117 KiB |
+| Standalone reader | 314 KiB + 128 bytes | 97 KiB + 192 bytes |
+| Full controller/native host | 383 KiB + 128 bytes | 117 KiB |
 
 Optional behaviour ships in separate feature bundles, so the runtimes above do
 not grow with it. A page carries only the bundles its options need, and the core
@@ -80,7 +80,7 @@ tooltip reader never carries any:
 | Feature bundle | Included when | Raw budget | Gzip budget |
 | --- | --- | ---: | ---: |
 | `motion` | `Motion.Enabled` (the default) | 4 KiB | 2 KiB |
-| `data` | `IncludeContextMenu`, `ContextMenuItems` or `Export` | 9,600 bytes | 4 KiB |
+| `data` | `IncludeContextMenu`, `ContextMenuItems` or `Export` | 10.25 KiB | 4,416 bytes |
 | `pdf` | `Export` (fetched on first PDF download on shared-asset pages) | 3.25 KiB | 1.75 KiB |
 | `isolate` | `LegendToggles` | 2 KiB | 1 KiB |
 | `hierarchy` | A Treemap or Sunburst series | 8 KiB | 3 KiB |
@@ -390,7 +390,11 @@ root.cfxTooltipRenderer = context => {
 
 Enable `ChartInteractionFeatures.Export` and `IncludeContextMenu` to download
 CSV or JSON or copy either format from the chart context menu. Long-press opens
-the same menu on touch devices. The exported rows
+the same menu on touch devices. In an open `<dialog>`, such as a modal drawer,
+the menu opens inside that dialog and, where the Popover API is available, in
+the top layer above it, so its items stay clickable. Charts slotted into a
+shadow-DOM dialog need an open shadow root for the chart to find its slot.
+The exported rows
 contain retained observation identities, raw numeric values, category labels and
 available financial or size/color dimensions, including observations outside the
 current zoom window. Browser clipboard restrictions are

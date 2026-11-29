@@ -34,10 +34,10 @@ public sealed class InteractiveBundleTests {
     // Dense drawings share delegated binding and lazy marker cleanup across the tooltip and report runtimes.
     [InlineData(HtmlChartRuntime.Standalone, ChartInteractionFeatures.Tooltips, 108 * 1024, 35 * 1024)]
     // The report runtimes also include the saved navigator and viewport guides, drill-down hooks,
-    // and detached export styles. Preserving axis caption roles in detached exports adds 364 raw bytes.
-    [InlineData(HtmlChartRuntime.Standalone, ChartInteractionFeatures.ReportReview, 314 * 1024, 97 * 1024)]
+    // and detached export styles. The PDF capture hook and dialog support share these readers.
+    [InlineData(HtmlChartRuntime.Standalone, ChartInteractionFeatures.ReportReview, 314 * 1024 + 128, 97 * 1024 + 192)]
     // Lane-group setup, focus and expanded downloads also add about 0.6 KiB to the full runtime.
-    [InlineData(HtmlChartRuntime.Full, ChartInteractionFeatures.ReportReview, 383 * 1024, 117 * 1024)]
+    [InlineData(HtmlChartRuntime.Full, ChartInteractionFeatures.ReportReview, 383 * 1024 + 128, 117 * 1024)]
     public void EmittedRuntimeFitsRawAndGzipBudgets(HtmlChartRuntime runtime, ChartInteractionFeatures features, int rawBudget, int gzipBudget) {
         var asset = HtmlInteractiveAssetFiles.ChartScriptFor(runtime, features);
         var bytes = Encoding.UTF8.GetBytes(asset.Content);
@@ -63,7 +63,7 @@ public sealed class InteractiveBundleTests {
     // Optional behaviour ships beside the runtimes; each bundle has its own budget so the runtimes do not absorb it.
     [Theory]
     [InlineData("motion", 4 * 1024, 2 * 1024)]
-    [InlineData("data", 9600, 4 * 1024)] // CSV/JSON, the menu and OfficeIMO export dispatch
+    [InlineData("data", 10496, 4416)] // CSV/JSON, dialog menus and OfficeIMO export dispatch
     [InlineData("pdf", 3328, 1792)] // PDF fonts and text preflight, fetched on demand by shared-asset pages
     [InlineData("isolate", 2 * 1024, 1024)]
     [InlineData("hierarchy", 8 * 1024, 3 * 1024)]

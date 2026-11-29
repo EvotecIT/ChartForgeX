@@ -4,7 +4,7 @@
 (function (w, d) {
   "use strict";
   if (w.CfxEnhance) return;
-  var S = w.CfxShared, make = S.make, set = S.set, fire = S.fire, parse = S.parse, format = S.format, announce = S.announce;
+  var S = w.CfxShared, make = S.make, set = S.set, fire = S.fire, parse = S.parse, format = S.format;
   var LEGEND = '[data-cfx-role="legend-entry"]', DATE = /^-?\d{4}-\d\d-\d\dT/, uid = 0, charts = [], behaviours = [], tooltips = [];
   var labels = {
     hint: "Click to select", hidden: "{name} hidden", shown: "{name} shown", selected: "{label} selected", cleared: "Selection cleared",
@@ -17,6 +17,9 @@
 
   function enhance(svg, options) {
     if (svg.cfx) return svg.cfx;
+    // Give assistive technology an empty status region before the first update, including in closed dialogs.
+    S.announce("", svg, true);
+    function announce(text) { S.announce(text, svg); }
     var o = options || {}, L = {}, key, hooks = [];
     for (key in labels) L[key] = (o.labels && o.labels[key]) || labels[key];
     var data = parse((svg.querySelector("metadata[data-cfx-enhance-data]") || {}).textContent, {});
@@ -189,7 +192,7 @@
     function tipFor(ms, x, y) {
       if (!ms.length) { S.tip.hide(); return; }
       var c = content(ms);
-      if (c.head || c.hint || c.rows && c.rows.length) S.tip.show(c, x, y, template); else S.tip.hide();
+      if (c.head || c.hint || c.rows && c.rows.length) S.tip.show(c, x, y, template, svg); else S.tip.hide();
     }
     function labelFor(ms) {
       var parts = ms.slice(0, 3).map(function (m) { var name = series[m.s].name; return m.head && name && order.length > 1 ? m.head + " · " + name : m.head || name || m.value; });

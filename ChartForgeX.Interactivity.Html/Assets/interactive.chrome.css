@@ -1,13 +1,16 @@
 
 /* Graphite keeps host controls separate from the chart's single frame. */
 .cfx-chart-context-menu {
-  position: fixed; z-index: 1000; box-sizing: border-box;
+  position: fixed; left: 0; top: 0; z-index: 1000; box-sizing: border-box;
   width: 220px; max-width: calc(100vw - 16px); max-height: calc(100vh - 16px); overflow: auto;
   padding: 6px; border: 1px solid var(--cfx-tooltip-line); border-radius: var(--cfx-tooltip-radius, var(--hfx-radius-overlay, 10px));
   background: var(--cfx-tooltip-surface); color: var(--cfx-tooltip-text);
   font: var(--hfx-type-body-size, 14px)/var(--hfx-type-body-line-height, 1.5) var(--cfx-tooltip-font, var(--hfx-font-sans, Archivo, "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif));
   box-shadow: var(--cfx-tooltip-shadow, var(--hfx-elevation-2, none));
 }
+.cfx-chart-context-menu[popover] { right: auto; bottom: auto; margin: 0; height: auto; }
+.cfx-chart-context-menu:not([popover]) { max-width: calc(100% - 16px); max-height: calc(100% - 16px); }
+.cfx-chart-clipboard { position: fixed; left: -10000px; top: 0; }
 .cfx-chart-context-menu button {
   display: block; box-sizing: border-box; width: 100%; padding: 8px 10px;
   border: 0; border-radius: var(--cfx-control-radius, var(--hfx-radius-control, 6px)); background: transparent; color: inherit;
