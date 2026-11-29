@@ -120,9 +120,10 @@ public sealed class InteractiveBundleTests {
     // command add about 2.6 KiB raw to the explorer.
     // Preserving split page styles adds about 0.9 KiB raw to topology exports and 1.3 KiB to graph exports.
     // Letting the physics worker run ahead, painting its batches once per frame, pacing slow paints and moving only the changed
-    // SVG nodes and their edges add about 5.5 KiB raw and 1.1 KiB gzip to the explorer.
+    // SVG nodes and their edges add about 5.5 KiB raw and 1.1 KiB gzip to the explorer. Running main-thread solver ticks
+    // in a per-frame budget with one paced paint per frame adds about 2.4 KiB raw.
     [InlineData("topology", 181 * 1024, 40 * 1024)]
-    [InlineData("explorer", 450 * 1024, 102 * 1024)]
+    [InlineData("explorer", 452 * 1024, 102 * 1024)]
     public void TopologyAndExplorerRuntimesFitRawAndGzipBudgetsAsShipped(string runtime, int rawBudget, int gzipBudget) {
         var topology = TopologyChart.Create().Id("budget").AddAutoNode("a", "Edge").AddAutoNode("b", "Core").AddEdge("a-b", "a", "b");
         var (script, page) = runtime == "topology"

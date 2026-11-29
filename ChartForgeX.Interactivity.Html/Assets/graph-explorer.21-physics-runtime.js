@@ -60,16 +60,10 @@ installGraphPhysicsWorker(self);`;
     active.worker.terminate(); if (active.url) URL.revokeObjectURL(active.url); root.__cfxGraphWorker = null;
     if (!preserveThread) root.dataset.cfxGraphPhysicsThread = 'stopped';
   };
-  const stopMainPhysics = (root, preserveThread) => {
-    const active = root.__cfxGraphMainPhysics;
-    if (!active) return;
-    if (active.frame) cancelAnimationFrame(active.frame);
-    root.__cfxGraphMainPhysics = null;
-    if (!preserveThread) root.dataset.cfxGraphPhysicsThread = 'stopped';
-  };
   const pausePhysics = (root) => {
     root.dataset.cfxGraphPhysicsState = 'paused';
     root.__cfxGraphWorker?.worker.postMessage({ type: 'pause' });
+    paintPausedMainPhysics(root);
     stopWorkerPhysics(root, true); stopMainPhysics(root, true);
     finishLayoutProgress(root);
     if (typeof syncPhysicsControls === 'function') syncPhysicsControls(root);
@@ -158,29 +152,6 @@ installGraphPhysicsWorker(self);`;
       if (!root.__cfxGraphWorker && url) URL.revokeObjectURL(url);
       root.__cfxGraphWorkerFailed = true; stopWorkerPhysics(root); return false;
     }
-  };
-  const startMainPhysics = (root, state, settings) => {
-    stopMainPhysics(root, true);
-    root.__cfxGraphPerformanceFrameTimestamp = undefined;
-    root.__cfxGraphPerformanceFrameCount = 0;
-    const active = { tick: 0, frame: 0, state, settings };
-    root.__cfxGraphMainPhysics = active; root.dataset.cfxGraphPhysicsThread = 'main'; root.dataset.cfxGraphPhysicsAcceleration = physicsAcceleration(state, settings);
-    const isRunning = () => root.__cfxGraphMainPhysics === active && root.dataset.cfxGraphPhysicsState === 'running';
-    const step = (timestamp) => {
-      if (!isRunning()) return;
-      if (root.isConnected === false) { pausePhysics(root); return; }
-      active.tick += 1;
-      const frame = physicsTick(root, state, settings, active.tick);
-      if (!isRunning()) return;
-      syncLayoutProgress(root, active.tick);
-      if (!isRunning()) return;
-      const renderedAt = performanceClock(); recordFramePerformance(root, Number.isFinite(timestamp) ? timestamp : renderedAt, frame.renderMs, 'main');
-      if (!isRunning()) return;
-      const canFinish = !root.__cfxGraphDragNodeId && (active.tick >= settings.iterations || frame.maxVelocity <= settings.minVelocity);
-      if (canFinish) { root.__cfxGraphMainPhysics = null; completePhysics(root, state, active.tick, frame.maxVelocity, 'main'); return; }
-      active.frame = requestAnimationFrame(step);
-    };
-    active.frame = requestAnimationFrame(step);
   };
   const activePhysicsState = (root) => {
     const fullState = root.__cfxGraphState || graphState(root);

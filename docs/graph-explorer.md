@@ -268,6 +268,8 @@ Scenes with at least 160 active nodes move physics to a browser worker automatic
 
 The worker transfers reusable position buffers and can run up to four batches ahead of the page's acknowledgements. The page keeps the latest batch and paints at most once per animation frame. In a hidden tab the solver can reach convergence or its iteration limit in the background. The page presents the final positions and reports stabilization when animation frames resume. If a drag is still active at the iteration limit, the worker idles until the next drag update or release. Newer drag edits retain their coordinates while neighboring nodes receive physics updates. Removing the graph stops its simulation at the next callback. WebGL retains upload storage and grows it only when a larger visible scene requires more capacity.
 
+Smaller scenes, `HtmlGraphPhysicsThread.Main`, and pages that cannot start the worker run physics on the main thread. Each animation frame runs solver ticks for half of `FrameBudgetMilliseconds` and then paints once, rewriting only the nodes that moved and their edges. A painted frame that took longer than 50 ms is followed by as long without a paint, so the page keeps answering input while a large SVG layout settles. The ticks run in the same order whatever the frame rate, so a seed and iteration count always end in the same layout. In a hidden tab the main-thread solver waits for animation frames to resume.
+
 `ReleaseAndReheat` is the default drag policy. The held node is fixed only while the pointer is down, connected movable nodes keep responding, recent pointer momentum is transferred on release, and the node's original fixed state is restored. Use `PinOnDrop` when the dropped position should become a new fixed anchor:
 
 ```csharp
