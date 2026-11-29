@@ -23,29 +23,67 @@
     }
     return pending.catch(unavailable);
   };
-  const pdfFonts = async (root, diagnostics) => {
-    const office = globalThis.OfficeIMO;
+  // Host faces are prepared once per source object and shared by every chart on the page.
+  const hostFaces = new WeakMap();
+  const sameBytes = (a, b) => a.length === b.length && a.every((value, index) => value === b[index]);
+  const view = data => data instanceof ArrayBuffer ? new Uint8Array(data) : data;
+  const forgetFace = (source, face) => { if (hostFaces.get(source) === face) hostFaces.delete(source); };
+  const hostPdfFont = async (office, source, signal) => {
+    if (source instanceof office.PdfFont) return source;
+    const load = typeof source === 'function';
+    let face = hostFaces.get(source);
+    if (!face || (!load && !sameBytes(face.bytes, view(source)))) {
+      const created = face = { bytes: load ? null : view(source).slice(), work: new AbortController(), waiting: 0, ready: false };
+      hostFaces.set(source, face);
+      face.font = (async () => {
+        const data = view(load ? await source({ signal: created.work.signal }) : created.bytes);
+        const font = await office.PdfFont.create(data, { signal: created.work.signal });
+        created.ready = true;
+        return font;
+      })();
+      face.font.catch(() => forgetFace(source, created));
+    }
+    face.waiting++;
+    try {
+      return await new Promise((resolve, reject) => {
+        signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+        face.font.then(resolve, reject);
+      });
+    } finally {
+      // The last canceled export stops the load, so the next export starts it again.
+      if (!--face.waiting && !face.ready) { forgetFace(source, face); face.work.abort(); }
+    }
+  };
+  const pdfFontUrls = root => {
     const family = root.closest('[data-cfx-pdf-font]');
     const boldOwner = root.closest('[data-cfx-pdf-font-bold]');
-    let regularUrl = family?.dataset.cfxPdfFont?.trim();
+    let regular = family?.dataset.cfxPdfFont?.trim();
     // A nearer regular override starts its own family. A chart can still add bold to an enclosing family.
-    let boldUrl = family?.contains(boldOwner) ? boldOwner.dataset.cfxPdfFontBold?.trim() : null;
+    let bold = family?.contains(boldOwner) ? boldOwner.dataset.cfxPdfFontBold?.trim() : null;
     if (!family && !boldOwner) {
       const adapter = Array.from(root.ownerDocument.scripts).find(({ src }) =>
         /^(?:https?|file):[^?#]*\/officeimo-chartforgex-adapter\.[^/?#]+\.js(?:[?#]|$)/.test(src));
       if (adapter) {
-        regularUrl = new URL('cfx-default-regular.ttf', adapter.src).href;
-        boldUrl = new URL('cfx-default-bold.ttf', adapter.src).href;
+        regular = new URL('cfx-default-regular.ttf', adapter.src).href;
+        bold = new URL('cfx-default-bold.ttf', adapter.src).href;
       }
     }
-    if (!regularUrl) return null;
+    return regular ? { regular, bold } : null;
+  };
+  const pdfFonts = async (root, k, diagnostics, signal) => {
+    const office = globalThis.OfficeIMO, host = k.pdfFonts(root), source = host || pdfFontUrls(root);
+    if (!source) return null;
     if (typeof office?.PdfFont !== 'function' || typeof office.preflightPdfText !== 'function') {
-      diagnostics.push({ code: 'PDF_FONT_UNSUPPORTED', url: regularUrl });
+      diagnostics.push({ code: 'PDF_FONT_UNSUPPORTED', ...(host ? {} : { url: source.regular }) });
       return null;
     }
-    const [regular, bold] = await Promise.all([loadPdfFont(office, regularUrl, root, diagnostics),
-      boldUrl ? loadPdfFont(office, boldUrl, root, diagnostics) : null]);
-    return regular && (!boldUrl || bold) ? { regular, ...(bold ? { bold } : {}) } : null;
+    const load = face => !host ? loadPdfFont(office, source[face], root, diagnostics)
+      : hostPdfFont(office, source[face], signal).catch(error => {
+        diagnostics.push({ code: 'PDF_FONT_UNAVAILABLE', face, message: String(error?.message || error) });
+        return null;
+      });
+    const [regular, bold] = await Promise.all([load('regular'), source.bold ? load('bold') : null]);
+    return regular && (!source.bold || bold) ? { regular, ...(bold ? { bold } : {}) } : null;
   };
   const pdfFontUnavailable = (root, k) => {
     const error = new Error(k.uiText(root, 'PdfFontUnavailable',
@@ -125,12 +163,12 @@
     }
     return [...missing];
   };
-  const writePdf = async (root, k, write, capture, svg, diagnostics, onDiagnostic, active) => {
+  const writePdf = async (root, k, write, capture, svg, diagnostics, onDiagnostic, active, signal) => {
     showExportNotice(root, null);
     try {
       const subtitle = root.querySelector('.cfx-responsive-heading[data-cfx-shown] .cfx-responsive-heading__subtitle')?.textContent;
       if (subtitle) capture.description = [subtitle, capture.description].filter(Boolean).join('\n');
-      const fonts = await pdfFonts(root, diagnostics);
+      const fonts = await pdfFonts(root, k, diagnostics, signal);
       if (!active()) return null;
       if (!fonts) throw pdfFontUnavailable(root, k);
       const missing = missingPdfGlyphs(capture, svg, fonts);

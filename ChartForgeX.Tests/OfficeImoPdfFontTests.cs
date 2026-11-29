@@ -182,6 +182,192 @@ public sealed class OfficeImoPdfFontTests {
     [BrowserTheory]
     [InlineData(false)]
     [InlineData(true)]
+    public async Task HostFontBytesExportWithoutFetchingAnyFont(bool externalAssets) {
+        if (!InteractiveChartBrowser.Enabled) return;
+        await using var session = await OpenAsync(regular: ExternalCspBrowserHarness.AssetPath + "missing.ttf", externalAssets: externalAssets);
+        var page = session.Page;
+        await LoadHostFacesAsync(page);
+        // The page keeps the faces until the PDF script arrives with the first download.
+        if (externalAssets) Assert.Equal(0, await page.Locator("script[data-cfx-feature=pdf]").CountAsync());
+        await page.EvaluateAsync("() => ChartForgeXCharts.setPdfFonts({ regular: hostFaces.regular, bold: hostFaces.bold.buffer })");
+        for (var round = 0; round < 2; round++) {
+            var pdf = await DownloadPdfAsync(page);
+            Assert.Equal(new[] { "Archivo-Bold", "Archivo-Regular" }, EmbeddedFontNames(pdf).OrderBy(name => name, StringComparer.Ordinal));
+            Assert.Contains(Title, ShownText(pdf));
+        }
+        Assert.Empty(await page.EvaluateAsync<string[]>("() => hostFetches"));
+        // Both faces are prepared for the first download and reused by the second.
+        Assert.Equal(2, await page.EvaluateAsync<int>("() => preparedFaces.length"));
+        Assert.Empty(await Warnings(page));
+        Assert.Equal(0, await page.EvaluateAsync<int>("() => window.cfxErrors.length"));
+        await ExternalCspBrowserHarness.AssertCleanAsync(page);
+    }
+
+    [BrowserFact]
+    public async Task ChartFacesReplacePageFacesWhichReplaceFontUrls() {
+        if (!InteractiveChartBrowser.Enabled) return;
+        await using var session = await OpenAsync(regular: ExternalCspBrowserHarness.AssetPath + "missing.ttf", bold: ExternalCspBrowserHarness.AssetPath + "missing-bold.ttf");
+        var page = session.Page;
+        await LoadHostFacesAsync(page);
+        async Task<string> ExportedFaceAsync(string set) {
+            await page.EvaluateAsync("set => { const chart = ChartForgeXCharts.get(document.querySelector('.cfx-interactive-chart')); new Map([ "
+                + "['page', () => ChartForgeXCharts.setPdfFonts({ regular: hostFaces.bold })], ['chart', () => chart.setPdfFonts({ regular: hostFaces.regular })], "
+                + "['clear', () => chart.setPdfFonts(null)] ]).get(set)(); }", set);
+            return Assert.Single(EmbeddedFontNames(await DownloadPdfAsync(page)));
+        }
+        // Each override supplies the whole family, so no bold face joins it from a lower level.
+        Assert.Equal("Archivo-Bold", await ExportedFaceAsync("page"));
+        Assert.Equal("Archivo-Regular", await ExportedFaceAsync("chart"));
+        // Chart faces outlive a content update.
+        await page.EvaluateAsync("html => ChartForgeXCharts.get(document.querySelector('.cfx-interactive-chart')).update(new DOMParser().parseFromString(html, 'text/html').querySelector('.cfx-interactive-chart'))",
+            ExternalCspBrowserHarness.Split(SampleChart().ToInteractiveHtmlFragmentWithoutAssets(options =>
+                Options(options, ExternalCspBrowserHarness.AssetPath + "missing.ttf"))).Html);
+        Assert.Equal("Archivo-Regular", Assert.Single(EmbeddedFontNames(await DownloadPdfAsync(page))));
+        Assert.Equal("Archivo-Bold", await ExportedFaceAsync("clear"));
+        Assert.Empty(await page.EvaluateAsync<string[]>("() => hostFetches"));
+
+        await page.EvaluateAsync("() => ChartForgeXCharts.setPdfFonts(null)");
+        Assert.False(await ExportPdfAsync(page));
+        await AssertFontUnavailableAsync(page);
+
+        var refused = await page.EvaluateAsync<int>("""
+            () => [undefined, {}, { regular: 'a.ttf' }, { bold: hostFaces.bold }, { regular: hostFaces.regular, bold: 1 }, { regular: hostFaces.regular, italic: hostFaces.bold }]
+                .filter(fonts => { try { ChartForgeXCharts.setPdfFonts(fonts); return false; } catch (error) { return error instanceof TypeError; } }).length
+            """);
+        Assert.Equal(6, refused);
+        await ExternalCspBrowserHarness.AssertCleanAsync(page);
+    }
+
+    [BrowserFact]
+    public async Task OnePreparedFaceServesEveryChartAndChangedBytesPrepareANewOne() {
+        if (!InteractiveChartBrowser.Enabled) return;
+        await using var session = await OpenTwoChartsAsync();
+        var page = session.Page;
+        var result = await page.EvaluateAsync<JsonElement>("""
+            async () => {
+                const charts = [...document.querySelectorAll('.cfx-interactive-chart')].map(root => ChartForgeXCharts.get(root));
+                const both = () => Promise.all(charts.map(chart => chart.exportData('pdf')));
+                const counts = [], saved = [];
+                let loads = 0;
+                ChartForgeXCharts.setPdfFonts({ regular: async () => { loads++; await Promise.resolve(); return hostFaces.regular.slice().buffer; } });
+                saved.push(await both(), await both());
+                counts.push(preparedFaces.length);
+                const bytes = hostFaces.regular.slice();
+                charts.forEach(chart => chart.setPdfFonts({ regular: bytes }));
+                saved.push(await both(), await both());
+                counts.push(preparedFaces.length);
+                // A new version copied over the same array is a new face.
+                bytes.set(hostFaces.regular); bytes[bytes.length - 1] ^= 1;
+                saved.push(await both());
+                counts.push(preparedFaces.length);
+                bytes.fill(0);
+                saved.push(await both());
+                bytes.set(hostFaces.regular);
+                saved.push(await both());
+                const before = preparedFaces.length;
+                charts.forEach(chart => chart.setPdfFonts({ regular: window.sharedFace }));
+                saved.push(await both());
+                return { loads, counts, saved: saved.map(pair => pair.join()), shared: preparedFaces.length - before };
+            }
+            """);
+        Assert.Equal(1, result.GetProperty("loads").GetInt32());
+        Assert.Equal(new[] { 1, 2, 3 }, result.GetProperty("counts").EnumerateArray().Select(item => item.GetInt32()));
+        Assert.Equal(new[] { "true,true", "true,true", "true,true", "true,true", "true,true", "false,false", "true,true", "true,true" },
+            result.GetProperty("saved").EnumerateArray().Select(item => item.GetString()));
+        Assert.Equal(0, result.GetProperty("shared").GetInt32());
+        await ExternalCspBrowserHarness.AssertCleanAsync(page);
+    }
+
+    [BrowserFact]
+    public async Task FailedAndCanceledFaceLoadsRunAgainOnTheNextExport() {
+        if (!InteractiveChartBrowser.Enabled) return;
+        await using var session = await OpenTwoChartsAsync();
+        var page = session.Page;
+        await page.EvaluateAsync("""
+            () => { const attempts = [() => { throw new Error('offline'); }, () => Promise.reject(new Error('refused')), () => 'not a font', () => new Uint8Array(64)];
+                ChartForgeXCharts.setPdfFonts({ regular: () => attempts.length ? attempts.shift()() : hostFaces.regular }); }
+            """);
+        for (var attempt = 0; attempt < 4; attempt++) {
+            Assert.False(await ExportPdfAsync(page));
+            await AssertFontUnavailableAsync(page);
+            var error = (await page.EvaluateAsync<JsonElement>("() => window.cfxErrors.splice(0)"))[0];
+            var diagnostic = Assert.Single(error.GetProperty("diagnostics").EnumerateArray());
+            Assert.Equal("regular", diagnostic.GetProperty("face").GetString());
+            if (attempt < 2) Assert.Equal(attempt == 0 ? "offline" : "refused", diagnostic.GetProperty("message").GetString());
+        }
+        Assert.Equal("Archivo-Regular", Assert.Single(EmbeddedFontNames(await DownloadPdfAsync(page))));
+        Assert.Equal(0, await page.Locator(".cfx-export-notice").CountAsync());
+
+        var canceled = await page.EvaluateAsync<JsonElement>("""
+            async () => {
+                const roots = [...document.querySelectorAll('.cfx-interactive-chart')], signals = [];
+                let started, finish;
+                const next = () => new Promise(resolve => { started = resolve; });
+                const face = ({ signal }) => { signals.push(signal); started(); return new Promise(resolve => { finish = resolve; }); };
+                ChartForgeXCharts.setPdfFonts({ regular: face });
+                // The other chart keeps a shared load alive.
+                let loading = next();
+                const first = ChartForgeXCharts.get(roots[0]).exportData('pdf'), second = ChartForgeXCharts.get(roots[1]).exportData('pdf');
+                await loading;
+                ChartForgeXCharts.get(roots[0]).dispose();
+                const outcome = [await first, signals[0].aborted];
+                // Canceling the last export stops it, even though the function never settles.
+                ChartForgeXCharts.get(roots[1]).dispose();
+                outcome.push(await second, signals[0].aborted);
+                loading = next();
+                const third = ChartForgeXCharts.mount(roots[1]).exportData('pdf');
+                await loading;
+                finish(hostFaces.regular);
+                outcome.push(await third, signals.length);
+                return { outcome, errors: window.cfxErrors.length };
+            }
+            """);
+        Assert.Equal("[false,false,false,true,true,2]", JsonSerializer.Serialize(canceled.GetProperty("outcome")));
+        Assert.Equal(0, canceled.GetProperty("errors").GetInt32());
+        await ExternalCspBrowserHarness.AssertCleanAsync(page);
+    }
+
+    [BrowserTheory]
+    [InlineData("Ж")]
+    [InlineData("Ǹ")] // A Latin letter must not lose its accent either.
+    public async Task AGlyphMissingFromAHostFaceStopsThePdf(string character) {
+        if (!InteractiveChartBrowser.Enabled) return;
+        await using var session = await OpenAsync(title: "North " + character);
+        var page = session.Page;
+        await LoadHostFacesAsync(page);
+        await page.EvaluateAsync("() => ChartForgeXCharts.setPdfFonts({ regular: hostFaces.regular })");
+        Assert.False(await ExportPdfAsync(page));
+        var error = Assert.Single((await page.EvaluateAsync<JsonElement>("() => window.cfxErrors")).EnumerateArray());
+        Assert.Equal("PDF_FONT_REQUIRED", error.GetProperty("code").GetString());
+        Assert.Equal(character, Assert.Single(error.GetProperty("characters").EnumerateArray()).GetString());
+        await Assertions.Expect(page.Locator(".cfx-export-notice[role=alert]")).ToContainTextAsync("“" + character + "”");
+        await ExternalCspBrowserHarness.AssertCleanAsync(page);
+    }
+
+    private static async Task<HtmlBrowserSession> OpenTwoChartsAsync() {
+        var charts = new[] { "First chart", "Second chart" }.Select(title => SampleChart(title).ToInteractiveHtmlFragment(options => Options(options)));
+        var session = await OpenOfficePageAsync("<!doctype html><html><head></head><body>" + string.Concat(charts) + "</body></html>");
+        await ObserveExportAsync(session.Page);
+        await LoadHostFacesAsync(session.Page);
+        return session;
+    }
+
+    // Hands the page the bytes it would already hold, then records every later fetch and prepared face.
+    private static Task LoadHostFacesAsync(IPage page) => page.EvaluateAsync("""
+        fonts => {
+            const bytes = text => Uint8Array.from(atob(text), character => character.charCodeAt(0));
+            window.hostFaces = { regular: bytes(fonts[0]), bold: bytes(fonts[1]) };
+            window.sharedFace = new OfficeIMO.PdfFont(hostFaces.regular);
+            window.hostFetches = []; window.preparedFaces = [];
+            const load = window.fetch, create = OfficeIMO.PdfFont.create;
+            window.fetch = (...args) => { hostFetches.push(String(args[0]?.url ?? args[0])); return load(...args); };
+            OfficeIMO.PdfFont.create = async (...args) => { const font = await create.apply(OfficeIMO.PdfFont, args); preparedFaces.push(font); return font; };
+        }
+        """, HtmlOfficeImoAssets.PdfFonts().Select(font => Convert.ToBase64String(font.GetBytes())).ToArray());
+
+    [BrowserTheory]
+    [InlineData(false)]
+    [InlineData(true)]
     public async Task OfficeMenuLoadsThePdfScriptAndDefaultFontsOnlyWhenRequested(bool externalAssets) {
         if (!InteractiveChartBrowser.Enabled) return;
         const string title = "Readings by day — café";

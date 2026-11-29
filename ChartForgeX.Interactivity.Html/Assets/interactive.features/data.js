@@ -63,9 +63,9 @@
   const exportOffice = async (root, k, format) => {
     const write = officeWriter();
     if (!write) return false;
-    let canceled = false;
-    const release = k.ownChartWork(root, () => { canceled = true; });
-    const active = () => !canceled && root.isConnected;
+    const work = new AbortController();
+    const release = k.ownChartWork(root, () => work.abort());
+    const active = () => !work.signal.aborted && root.isConnected;
     const diagnostics = [], onDiagnostic = diagnostic => { diagnostics.push({ ...diagnostic }); };
     try {
       if (!active()) return false;
@@ -77,7 +77,7 @@
       if (!nodes && !drawing) return false;
       const capture = chartCapture(root, k, nodes, drawing?.data);
       if (format === 'xlsx' && !capture.series.length) return false;
-      const blob = pdf ? await pdf.writePdf(root, k, write, capture, drawing.svg, diagnostics, onDiagnostic, active)
+      const blob = pdf ? await pdf.writePdf(root, k, write, capture, drawing.svg, diagnostics, onDiagnostic, active, work.signal)
         : await write(capture, format, { onDiagnostic });
       if (!blob || !active()) return false;
       k.downloadBlob(root, blob, format, format);

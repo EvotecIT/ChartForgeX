@@ -43,12 +43,23 @@
       || new Set(items.map(item => item.id)).size !== items.length) throw new TypeError('Context menu: unique id, label and action callback required.');
     return items.map(item => Object.freeze({ id: item.id, label: item.label, action: item.action, disabled: item.disabled === true }));
   };
+  // PDF faces from the host. They can be set before the PDF feature script or OfficeIMO loads.
+  let pagePdfFonts = null;
+  const capturePdfFonts = fonts => {
+    if (fonts === null) return null;
+    const { regular, bold = null, ...other } = fonts || {};
+    const valid = face => face instanceof Uint8Array || face instanceof ArrayBuffer || typeof (face?.toBytes || face) === 'function';
+    if (!valid(regular) || (bold !== null && !valid(bold)) || Object.keys(other).length)
+      throw new TypeError('PDF fonts: { regular, bold? } of bytes, PdfFont or functions, or null required.');
+    return { regular, bold };
+  };
   // The narrow runtime surface a feature bundle may use. Bundles never reach into chart state directly.
   const chartFeatureKernel = Object.freeze({
     ...drillFeatureKernel, hasFeature, emitHostEvent, downloadBlob, selectedTargets, uiText, listenChart, targetIdentity, seriesLabel,
     tooltipHierarchy, renderedTargetKind, isPassiveTarget, motionDuration, seriesKey, ownChartWork, clearHover, hideTip, hideCrosshair, setHover, showTip,
     toggleSelection, activateDataMark, runSelectionCommand, publishCompare, targetKey, pinTip, unpinTooltip,
     refreshKeyboardNavigation, focusAdjacentTarget, bindTargetFocus, syncResetControl, clearKeyboardFocusPaint, syncSeriesIsolation,
+    pdfFonts: root => chartLifetimes.get(root)?.pdfFonts || pagePdfFonts,
     scheduleValidator: root => chartLifetimes.get(root)?.scheduleValidator,
     loadChartFeature, capturePdfSvg: (root, prepare) => serializeSvg(root, false, prepare),
     hasCategoryBindings: root => root._cfxHasCategoryBindings === true,
