@@ -1268,6 +1268,18 @@ Graphite timeline panels use the chart surface and text colours. Route accents i
 
 A single interactive chart uses `HtmlChartResponsiveLayout.Readable` by default. In narrow hosts it keeps the fixed-design SVG legible inside a contained horizontal viewport. Set `ResponsiveLayout = HtmlChartResponsiveLayout.Fit` when seeing the entire chart at once is more important than minimum label size. Interactive dashboards default to `Fit`, so every chart fits its column. A fitted column never narrows below five sixths of the widest chart's design width, which keeps 12px chart text at the 10px floor; a narrower page uses fewer columns instead. Set the dashboard's `ResponsiveLayout` to `Readable` to keep full-size drawings that scroll inside their columns.
 
+### Frame alignment
+
+Static SVG, PNG and `HtmlChartRenderer` output has no frame: the drawing sits at the inline start of its container. An interactive chart section is at most 1200 px wide (with the compact toolbar and `Readable` layout, as wide as the chart) and starts at its container's inline start, and its frame is centered inside the section. With a band toolbar or `Adaptive` layout the section is wider than the chart, so on a wide page the interactive chart sits further in than the static one.
+
+`FrameAlignment` chooses the placement. `Center` is the default and keeps the existing markup. `Start` places the frame at the container's inline start, matching static output. `End` places the section and its frame at the inline end. Both follow the chart's text direction, so `Start` is the right edge for a right-to-left chart.
+
+```csharp
+var html = chart.ToInteractiveHtmlFragment(options => options.FrameAlignment = HtmlChartFrameAlignment.Start);
+```
+
+The option emits `data-cfx-frame-align` on the chart section and the shipped chart stylesheet positions the frame. It adds no inline style, so it works under a strict CSP and with `HtmlExternalAssets.Split`. ChartForgeX's stylesheet is not in a CSS cascade layer, so a host rule inside `@layer` cannot override the frame margin; set `FrameAlignment` rather than overriding `.cfx-frame` from a layered stylesheet. An unlayered host rule with higher specificity still works for placements the option does not cover.
+
 ## Scenario Events
 
 Scenario controls dispatch browser events from the chart root:

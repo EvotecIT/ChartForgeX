@@ -67,7 +67,7 @@ public sealed partial class HtmlInteractiveChartRenderer {
     // A child starts from the parent's presentation so the drilled view reads as the same report.
     private static HtmlChartInteractionOptions DrilldownChildOptions(HtmlChartInteractionOptions parent, HtmlChartDrilldownTarget target, string identityScope, string chartId) {
         var child = new HtmlChartInteractionOptions {
-            Runtime = parent.Runtime, ResponsiveLayout = parent.ResponsiveLayout, Toolbar = parent.Toolbar,
+            Runtime = parent.Runtime, ResponsiveLayout = parent.ResponsiveLayout, Toolbar = parent.Toolbar, FrameAlignment = parent.FrameAlignment,
             TextPresentation = parent.TextPresentation, IncludeResetButton = parent.IncludeResetButton, Nonce = parent.Nonce,
             IdScope = identityScope + "-" + target.Id
         };

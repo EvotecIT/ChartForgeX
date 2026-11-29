@@ -70,6 +70,10 @@
 /* The frame hugs the chart card and aligns its contextual control with the card edge. */
 .cfx-interactive-chart[data-cfx-look="graphite"]:not([data-cfx-responsive-layout="fit"]) .cfx-frame { width: fit-content; max-width: 100%; margin-inline: auto; }
 .cfx-interactive-chart[data-cfx-responsive-layout="adaptive"] .cfx-frame { width: 100%; max-width: var(--cfx-native-width); }
+/* Frame alignment: no attribute keeps the centered frame; start matches static SVG placement. */
+.cfx-interactive-chart[data-cfx-look="graphite"][data-cfx-frame-align="start"] > .cfx-frame { margin-inline: 0 auto; }
+.cfx-interactive-chart[data-cfx-look="graphite"][data-cfx-frame-align="end"] > .cfx-frame { margin-inline: auto 0; }
+.cfx-interactive-chart[data-cfx-frame-align="end"] { margin-inline-start: auto; }
 .cfx-interactive-chart[data-cfx-look="graphite"] .cfx-reset {
   border-color: var(--cfx-tooltip-line); background: var(--cfx-tooltip-surface); color: var(--cfx-tooltip-muted);
   font: 600 var(--hfx-type-caption-size, 12px)/1 var(--cfx-tooltip-font, var(--hfx-font-sans, Archivo, "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif));
