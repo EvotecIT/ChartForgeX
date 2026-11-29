@@ -391,7 +391,9 @@ Enable `ChartInteractionFeatures.Export` and `IncludeContextMenu` to download
 CSV or JSON or copy either format from the chart context menu. Long-press opens
 the same menu on touch devices. In an open `<dialog>`, such as a modal drawer,
 the menu opens inside that dialog and, where the Popover API is available, in
-the top layer above it, so its items stay clickable. The exported rows
+the top layer above it, so its items stay clickable. Charts slotted into a
+shadow-DOM dialog need an open shadow root for the chart to find its slot.
+The exported rows
 contain retained observation identities, raw numeric values, category labels and
 available financial or size/color dimensions, including observations outside the
 current zoom window. Browser clipboard restrictions are

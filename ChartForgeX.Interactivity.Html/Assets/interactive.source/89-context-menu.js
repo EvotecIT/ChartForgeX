@@ -9,7 +9,14 @@
       if (feature) { if (feature.openMenu(root, chartFeatureKernel, x, y)) event.preventDefault(); return; }
       if (!chartFeatureSource('data')) return;
       event.preventDefault();
-      loadChartFeature('data').then(loaded => { if (loaded && root.isConnected) loaded.openMenu(root, chartFeatureKernel, x, y); });
+      const lifetime = chartLifetimes.get(root), dialog = event.composedPath().find(node => node.localName === 'dialog' && node.open);
+      let closed = false;
+      const unlisten = dialog && listenChart(root, dialog, 'close', () => { closed = true; }, { once: true });
+      loadChartFeature('data').then(loaded => {
+        unlisten?.();
+        if (loaded && !closed && (!dialog || dialog.open) && !lifetime?.disposed && stage.isConnected && stage.getClientRects().length)
+          loaded.openMenu(root, chartFeatureKernel, x, y);
+      });
     };
     listenChart(root, stage, 'contextmenu', event => open(event.clientX, event.clientY, event));
     listenChart(root, root, 'keydown', event => {

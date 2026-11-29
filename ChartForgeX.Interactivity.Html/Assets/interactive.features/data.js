@@ -99,19 +99,29 @@
     for (let node = root; node; node = node.assignedSlot || node.parentElement || node.getRootNode().host)
       if (node.localName === 'dialog' && node.open) return node;
   };
-  const floatingParent = (root, dialog = openDialog(root)) => {
+  const mountFloating = (root, node, dialog = openDialog(root)) => {
     const tree = root.getRootNode();
-    return dialog?.getRootNode() === tree ? dialog : tree.host ? tree : root.ownerDocument.body;
+    if (dialog?.getRootNode() === tree) { dialog.appendChild(node); return; }
+    // Keep the chart's styles and focus scope when its light DOM is slotted into a shadow dialog.
+    if (dialog) for (let child = root; child; child = child.parentElement) {
+      if (!child.assignedSlot) continue;
+      node.slot = child.slot;
+      child.parentNode.appendChild(node);
+      return;
+    }
+    (tree.host ? tree : root.ownerDocument.body).appendChild(node);
   };
   const copy = async (root, k, format) => {
     const value = text(root, k, format);
     try {
       if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(value);
       else {
-        const active = root.getRootNode().activeElement, input = document.createElement('textarea');
-        input.value = value; input.style.cssText = 'position:fixed;left:-10000px;top:0';
-        floatingParent(root).appendChild(input);
-        try { input.select(); if (!document.execCommand('copy')) throw new Error('Clipboard copy is unavailable.'); }
+        const doc = root.ownerDocument, input = doc.createElement('textarea');
+        let active = root.getRootNode().activeElement || doc.activeElement;
+        while (active?.shadowRoot?.activeElement) active = active.shadowRoot.activeElement;
+        input.className = 'cfx-chart-clipboard'; input.value = value;
+        mountFloating(root, input);
+        try { input.focus({ preventScroll: true }); input.select(); if (!doc.execCommand('copy')) throw new Error('Clipboard copy is unavailable.'); }
         finally { input.remove(); active?.focus?.({ preventScroll: true }); }
       }
       k.emitHostEvent(root, 'cfxexport', { format, action: 'copy' }); return true;
@@ -204,20 +214,22 @@
     });
     const dialog = openDialog(root), layered = dialog && menu.showPopover;
     if (layered) menu.popover = 'manual';
-    floatingParent(root, dialog).appendChild(menu);
+    mountFloating(root, menu, dialog);
     if (layered) menu.showPopover();
     const bounds = menu.getBoundingClientRect(), gap = 8;
-    const left = Math.max(gap, Math.min(x, view.innerWidth - bounds.width - gap)), top = Math.max(gap, Math.min(y, view.innerHeight - bounds.height - gap));
-    menu.style.left = left + 'px'; menu.style.top = top + 'px';
-    // Without the top layer, a transformed dialog becomes the fixed menu's containing block; offset by the difference.
-    const placed = menu.getBoundingClientRect();
-    menu.style.left = 2 * left - placed.left + 'px'; menu.style.top = 2 * top - placed.top + 'px';
+    const clip = dialog && !layered ? dialog.getBoundingClientRect() : null;
+    const left = Math.max(gap, (clip?.left ?? 0) + gap, Math.min(x, Math.min(clip?.right ?? Infinity, view.innerWidth) - bounds.width - gap));
+    const top = Math.max(gap, (clip?.top ?? 0) + gap, Math.min(y, Math.min(clip?.bottom ?? Infinity, view.innerHeight) - bounds.height - gap));
+    // The first measurement starts at the fixed containing block's origin.
+    menu.style.left = (left - bounds.left) / (clip ? bounds.width / menu.offsetWidth || 1 : 1) + 'px';
+    menu.style.top = (top - bounds.top) / (clip ? bounds.height / menu.offsetHeight || 1 : 1) + 'px';
     menu.style.visibility = '';
     // A portal snapshots its island's roles. Dismiss it when that island changes.
     const theme = new view.MutationObserver(() => closeMenu(root, true));
     for (let owner = root; owner; owner = owner.assignedSlot || owner.parentElement || owner.getRootNode().host)
       theme.observe(owner, { attributes: true, attributeFilter: ['class', 'style', 'data-theme', 'data-hfx-theme', 'data-hfx-style'] });
     state.cleanups.push(() => theme.disconnect());
+    if (dialog) state.cleanups.push(k.listenChart(root, dialog, 'close', () => closeMenu(root)));
     state.cleanups.push(k.listenChart(root, view.matchMedia('(prefers-color-scheme: dark)'), 'change', () => closeMenu(root, true)));
     const enabled = items.filter(item => !item.disabled);
     state.cleanups.push(k.listenChart(root, menu, 'keydown', event => {
