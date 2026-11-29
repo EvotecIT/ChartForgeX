@@ -122,6 +122,8 @@
     }
     const queuedProgress = nativeKind && lifetime.preparationPending?.channel === 'progress' ? takeProgressCadenceQueue(lifetime) : null;
     const state = chartUpdateState(root, !!adaptiveDrawing);
+    const schedule = adaptiveDrawing && chartFeature('schedule-edit');
+    const edits = schedule && schedule.capture(root);
     const drill = chartFeature('drilldown'), drillFocus = drill?.captureFocus(root);
     const active = root.getRootNode().activeElement;
     const heldFocus = nativeKind ? lifetime.preparationPending?.navigationFocus : null;
@@ -145,6 +147,7 @@
     if (suspended) suspendPointerReadout(root);
     prepareAdaptiveRoot(root, lifetime);
     bindChart(root); window[Symbol.for('ChartForgeX.nativeTextExport')].mount(root, release => ownChartWork(root, release));
+    if (edits) schedule.restore(root, edits);
     watchChartLifetimes(); restoreChartUpdateState(root, state, !!nativeKind && !preserveViewport);
     bindAdaptiveLayout(root);
     syncXViewportControls(root);

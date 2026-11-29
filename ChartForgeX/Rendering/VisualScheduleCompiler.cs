@@ -140,6 +140,8 @@ internal static partial class VisualScheduleCompiler {
                     continue;
                 }
                 if (chart.Series[row.SeriesIndex].Kind != ChartSeriesKind.GanttLane) continue;
+                if (frame == null && context.CaptureScheduleRows)
+                    builder.AddRegion(new VisualSemanticRegion("schedule-lane-" + row.SeriesIndex, "schedule-lane", rowBounds, row.Name));
                 if (frame == null) LaneText(chart, context, builder, viewport, layout, row.Name, row.Summary, rowBounds.Top, rowBounds.Height, row.SeriesIndex, row.GroupKey, rowBounds.Height, rowTop: tops[rowIndex], depth: row.Depth);
                 var series = chart.Series[row.SeriesIndex];
                 foreach (var placed in row.Items) {

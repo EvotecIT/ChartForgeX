@@ -335,10 +335,11 @@
     root.removeAttribute('data-cfx-tooltip-pinned');
     root.removeAttribute('data-cfx-pinned-target');
   };
-  const pinTip = (root, tip, node, event, toggle = true) => {
+  const pinTip = (root, tip, node, event, toggle = true, isCurrent) => {
     cancelTooltipRequest(root);
     if (root.dataset.cfxPinOnSelect === 'false') return;
     if (!hasFeature(root, 'Tooltips') || !tooltipReadoutAvailable(node, event) || !renderTip(tip, node)) return;
+    if (isCurrent && !isCurrent()) return;
     const target = targetIdentity(node);
     const key = targetKey(target);
     const pinned = root.dataset.cfxTooltipPinned === 'true' && root.dataset.cfxPinnedTarget === key;

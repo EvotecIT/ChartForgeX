@@ -144,16 +144,22 @@ public sealed class VisualRenderContext {
         if (editable == EditableProgress) return this;
         var copy = Copy(); copy.EditableProgress = editable; return copy;
     }
+    internal bool CaptureScheduleRows { get; private set; }
+    internal VisualRenderContext WithScheduleRows(bool capture) {
+        if (capture == CaptureScheduleRows) return this;
+        var copy = Copy(); copy.CaptureScheduleRows = capture; return copy;
+    }
     /// <summary>Carries the host's preparation requests onto a context rebuilt with another layout or frame.</summary>
     internal VisualRenderContext WithRequestsOf(VisualRenderContext source) =>
-        WithNativeValueSource(source.CaptureNativeValueSource).WithEditableProgress(source.EditableProgress);
+        WithNativeValueSource(source.CaptureNativeValueSource).WithEditableProgress(source.EditableProgress).WithScheduleRows(source.CaptureScheduleRows);
     internal VisualSceneTextCapture? NativeTextCapture { get; private set; }
     internal VisualRenderContext WithNativeTextCapture(VisualSceneTextCapture? capture) {
         if (ReferenceEquals(capture, NativeTextCapture)) return this;
         var copy = Copy(); copy.NativeTextCapture = capture; return copy;
     }
     private VisualRenderContext Copy() => new(Layout, Theme, ThemeMode, Frame, _font) {
-        NativeTextCapture = NativeTextCapture, CaptureNativeValueSource = CaptureNativeValueSource, EditableProgress = EditableProgress
+        NativeTextCapture = NativeTextCapture, CaptureNativeValueSource = CaptureNativeValueSource, EditableProgress = EditableProgress,
+        CaptureScheduleRows = CaptureScheduleRows
     };
     /// <summary>Gets the resolved layout.</summary>
     public VisualLayoutOptions Layout { get; }

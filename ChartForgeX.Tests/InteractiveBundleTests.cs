@@ -34,10 +34,10 @@ public sealed class InteractiveBundleTests {
     // Dense drawings share delegated binding and lazy marker cleanup across the tooltip and report runtimes.
     [InlineData(HtmlChartRuntime.Standalone, ChartInteractionFeatures.Tooltips, 108 * 1024, 35 * 1024)]
     // The report runtimes also include the saved navigator and viewport guides, drill-down hooks,
-    // and detached export styles. The PDF capture hook and dialog support share these readers.
-    [InlineData(HtmlChartRuntime.Standalone, ChartInteractionFeatures.ReportReview, 314 * 1024 + 128, 97 * 1024 + 192)]
+    // and detached export styles. PDF capture, dialog support and schedule editing share these readers.
+    [InlineData(HtmlChartRuntime.Standalone, ChartInteractionFeatures.ReportReview, 315 * 1024 + 128, 97 * 1024 + 704)]
     // Lane-group setup, focus and expanded downloads also add about 0.6 KiB to the full runtime.
-    [InlineData(HtmlChartRuntime.Full, ChartInteractionFeatures.ReportReview, 383 * 1024 + 128, 117 * 1024)]
+    [InlineData(HtmlChartRuntime.Full, ChartInteractionFeatures.ReportReview, 384 * 1024 + 128, 117 * 1024 + 512)]
     public void EmittedRuntimeFitsRawAndGzipBudgets(HtmlChartRuntime runtime, ChartInteractionFeatures features, int rawBudget, int gzipBudget) {
         var asset = HtmlInteractiveAssetFiles.ChartScriptFor(runtime, features);
         var bytes = Encoding.UTF8.GetBytes(asset.Content);
@@ -63,12 +63,13 @@ public sealed class InteractiveBundleTests {
     // Optional behaviour ships beside the runtimes; each bundle has its own budget so the runtimes do not absorb it.
     [Theory]
     [InlineData("motion", 4 * 1024, 2 * 1024)]
-    [InlineData("data", 10496, 4416)] // CSV/JSON, dialog menus and OfficeIMO export dispatch
+    [InlineData("data", 10752, 4544)] // CSV/JSON, edited lane metadata, dialog menus and OfficeIMO export dispatch
     [InlineData("pdf", 3328, 1792)] // PDF fonts and text preflight, fetched on demand by shared-asset pages
     [InlineData("isolate", 2 * 1024, 1024)]
     [InlineData("hierarchy", 8 * 1024, 3 * 1024)]
     [InlineData("drilldown", 6 * 1024, 3 * 1024)]
     [InlineData("schedule", 9 * 1024, 4 * 1024)]
+    [InlineData("schedule-edit", 18 * 1024 + 256, 7 * 1024)]
     public void FeatureBundlesFitTheirOwnBudgetsAndShipOnlyWhenDeclared(string name, int rawBudget, int gzipBudget) {
         var asset = HtmlInteractiveAssetFiles.ChartFeatureScripts.Single(file => file.FileName.StartsWith("cfx-feature-" + name + ".", StringComparison.Ordinal));
         var bytes = Encoding.UTF8.GetBytes(asset.Content);
@@ -86,11 +87,12 @@ public sealed class InteractiveBundleTests {
         Assert.DoesNotContain("data-cfx-feature=", core);
         var declared = (name == "hierarchy" ? Chart.Create().AddTreemap("Spend", new[] { new ChartHierarchyItem("ops", "Ops", value: 3), new ChartHierarchyItem("dev", "Dev", value: 5) })
                 : name == "drilldown" ? Chart.Create().XLabels("Mon", "Tue", "Wed").AddLine("Requests", ChartPoints.FromValues(2, 7, 4))
-                : name == "schedule" ? LaneGroupTests.SiteServiceHosts() : line)
+                : name == "schedule" ? LaneGroupTests.SiteServiceHosts() : name == "schedule-edit" ? ScheduleEditStateTests.Plan() : line)
             .ToInteractiveHtmlPage(options => {
                 options.Interaction.Enable(ChartInteractionFeatures.Export);
                 options.IncludeContextMenu = name == "data";
                 options.Motion.Enabled = name == "motion";
+                options.ScheduleEditing.Enabled = name == "schedule-edit";
                 if (name == "drilldown") options.Drilldown.AddOnDemand("Tue");
             });
         Assert.Contains("data-cfx-feature=\"" + name + "\"", declared);
@@ -172,6 +174,32 @@ public sealed class InteractiveBundleTests {
         }));
         Assert.Equal(HtmlInteractiveAssetFiles.ChartScript.Content,
             HtmlInteractiveAssetFiles.ChartScriptFor(HtmlChartRuntime.Standalone, ChartInteractionFeatures.Tooltips, adaptive: true).Content);
+    }
+
+    [Theory]
+    [InlineData(ChartInteractionFeatures.Tooltips)]
+    [InlineData(ChartInteractionFeatures.ReportReview)]
+    public void SharedAssetsIncludeTheEffectiveRuntimeForAStandaloneScheduleEditor(ChartInteractionFeatures features) {
+        var chart = ScheduleEditStateTests.Plan();
+        void Configure(HtmlChartInteractionOptions options) {
+            options.Runtime = HtmlChartRuntime.Standalone;
+            options.Interaction.Features = features;
+            options.ExternalAssets = new HtmlAssetReferences("assets");
+            options.ScheduleEditing.Enabled = true;
+        }
+        var shared = new HtmlChartInteractionOptions();
+        Configure(shared);
+        var assets = HtmlInteractiveAssetFiles.Charts(chart, shared);
+        var page = chart.ToInteractiveHtmlPage(Configure);
+        var feature = assets.Single(file => file.FileName.StartsWith("cfx-feature-schedule-edit.", StringComparison.Ordinal));
+        Assert.Contains("assets/" + HtmlInteractiveAssetFiles.ChartScript.FileName, page);
+        Assert.Contains("assets/" + feature.FileName, page);
+        Assert.Contains(HtmlInteractiveAssetFiles.ChartScript, assets);
+        var sharedWithoutChart = HtmlInteractiveAssetFiles.Charts(shared);
+        Assert.Contains(HtmlInteractiveAssetFiles.ChartScript, sharedWithoutChart);
+        Assert.Contains(feature, sharedWithoutChart);
+        shared.ScheduleEditing.Enabled = false;
+        Assert.DoesNotContain(HtmlInteractiveAssetFiles.ChartScript, HtmlInteractiveAssetFiles.Charts(chart, shared));
     }
 
     [BrowserTheory]

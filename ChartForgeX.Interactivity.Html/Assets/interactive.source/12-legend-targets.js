@@ -55,7 +55,7 @@
     if (!live) return;
     const data = node.dataset, label = data.cfxLabel || seriesLabel(node);
     const value = data.cfxFormattedValue ?? data.cfxValue ?? data.cfxY;
-    const message = [seriesLabel(node), data.cfxXLabel || data.cfxCategoryLabel || label,
+    const message = data.cfxScheduleItem ? node.getAttribute('aria-label') || '' : [seriesLabel(node), data.cfxXLabel || data.cfxCategoryLabel || label,
       renderedTargetKind(node) === 'legend' ? '' : value, suffix].filter(value => value !== undefined && value !== '')
       .filter((value, index, values) => !index || value !== values[index - 1]).join(', ');
     live.setAttribute('aria-atomic', 'true');

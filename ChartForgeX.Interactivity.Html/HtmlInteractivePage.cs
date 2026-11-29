@@ -54,7 +54,8 @@ internal static class HtmlInteractivePage {
     internal static void EndDocument(HtmlMarkupWriter writer, string? scriptNonce, HtmlAssetReferences? assets = null,
         HtmlChartRuntime runtime = HtmlChartRuntime.Full,
         ChartForgeX.Interactivity.ChartInteractionFeatures features = ChartForgeX.Interactivity.ChartInteractionFeatures.ReportReview,
-        bool adaptive = false, HtmlChartFeatureBundles bundles = HtmlChartFeatureBundles.None) {
+        bool adaptive = false, HtmlChartFeatureBundles bundles = HtmlChartFeatureBundles.None,
+        HtmlChartFeatureBundles deferred = HtmlChartFeatureBundles.None) {
         if (assets == null) {
             WriteInlineFeatures(writer, scriptNonce, bundles);
             writer.StartElement("script")
@@ -69,7 +70,7 @@ internal static class HtmlInteractivePage {
                 HtmlInteractiveAssetFiles.WriteScript(writer, assets, HtmlInteractiveAssetFiles.ChartFeatureScripts[index], scriptNonce);
                 bundles &= ~HtmlChartFeatureBundles.Schedule;
             }
-            HtmlInteractiveAssetFiles.WriteScript(writer, assets, HtmlInteractiveAssetFiles.ChartScriptFor(runtime, features, adaptive, (bundles & HtmlChartFeatureBundles.Drilldown) != 0), scriptNonce, bundles);
+            HtmlInteractiveAssetFiles.WriteScript(writer, assets, HtmlInteractiveAssetFiles.ChartScriptFor(runtime, features, adaptive, (bundles & HtmlChartFeatureBundles.Drilldown) != 0), scriptNonce, bundles, deferred);
         }
 
         writer.Line()

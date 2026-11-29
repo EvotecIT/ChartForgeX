@@ -118,7 +118,7 @@
       });
     return copyHostValue(targets);
   };
-  const runSelectionCommand = (root, match, options = {}) => {
+  const runSelectionCommand = (root, match, options = {}, isCurrent) => {
     if (!hasFeature(root, 'Selection')) return [];
     const normalized = hostMatch(match), mode = options.mode || 'replace';
     if (!['replace', 'add', 'remove'].includes(mode)) throw new TypeError('Selection mode must be replace, add or remove.');
@@ -136,8 +136,14 @@
     });
     syncSelectionAppearance(root); renderCompare(root); syncResetControl(root);
     if (changed.length && options.emit === true) {
-      changed.forEach(({ node, selected }) => emitHostEvent(root, 'cfxselect', { label: text(node), selected, target: targetIdentity(node) }));
-      publishSelectionChange(root, 'command'); publishCompare(root, false);
+      for (const { node, selected } of changed) {
+        emitHostEvent(root, 'cfxselect', { label: text(node), selected, target: targetIdentity(node) });
+        if (isCurrent && !isCurrent()) return [];
+      }
+      publishSelectionChange(root, 'command');
+      if (isCurrent && !isCurrent()) return [];
+      publishCompare(root, false);
+      if (isCurrent && !isCurrent()) return [];
     }
     const targets = selectedTargets(root);
     if (changed.length && options.sync === true) emitSync(root, { action: 'compare', count: targets.length, targets,
