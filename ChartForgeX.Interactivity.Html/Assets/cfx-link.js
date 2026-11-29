@@ -18,14 +18,14 @@
   function iso(ms) { return new Date(ms).toISOString(); }
   function crosshair(api) { return api.timeX && api.svg.hasAttribute("data-cfx-crosshair"); }
   function resolve(view, host) {
-    if (view && !view.setHighlight && w.CfxEnhance) view = w.CfxEnhance.get(view) || view;
+    if (view && !view.setHighlight && w.CfxEnhance && w.CfxEnhance.get) view = w.CfxEnhance.get(view) || view;
     var api = view && view.canopyx || view, el = host || (view && view.nodeType === 1 ? view : api.svg || api.host || api.element);
     var chart = !!api.svg;
     return { api: api, el: el, id: api.view || el && el.id || "view", label: api.label || el && el.id || "view",
       change: chart ? "cfx:linkchange" : "canopyx:linkchange", filter: chart ? "cfx:externalfilter" : "canopyx:externalfilter" };
   }
   // A CanopyX host that has not mounted yet is linked on its canopyx:ready.
-  function unmounted(view) { return view && view.nodeType === 1 && !view.canopyx && !view.cfx && !(w.CfxEnhance && w.CfxEnhance.get(view)); }
+  function unmounted(view) { return view && view.nodeType === 1 && !view.canopyx && !view.cfx && !(w.CfxEnhance && w.CfxEnhance.get && w.CfxEnhance.get(view)); }
   function canopy(view) { var inner = unmounted(view) && !view.hasAttribute("data-canopyx-host") && view.querySelector("[data-canopyx-host]"); return inner || view; }
   function connect(from, to, options) {
     var o = options || {};
