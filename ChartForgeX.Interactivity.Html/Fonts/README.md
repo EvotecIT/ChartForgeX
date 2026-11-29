@@ -2,8 +2,10 @@
 
 Static Archivo Regular and Bold subsets for the chart menu's PDF download. OfficeIMO embeds static TrueType fonts
 only, so these are built from the variable `ChartForgeX/Typography/Fonts/Archivo.ttf` rather than shipping it twice.
-`HtmlOfficeImoAssets.PdfFontRegular` and `HtmlOfficeImoAssets.PdfFontBold` expose them. No page loads them unless the
-host serves them and points the chart at them.
+They are the default PDF family. `HtmlInteractiveAssetFiles.WriteTo` publishes both and their OFL notice beside the OfficeIMO adapter,
+and the chart fetches them on the first PDF download. Hosts can replace the family with `PdfFontUrl` and an optional
+`PdfBoldFontUrl`. The [interactivity guide](../../docs/interactivity.md#fonts-for-pdf-text) describes overrides and
+the hosted page policy.
 
 | Source | Value |
 | --- | --- |

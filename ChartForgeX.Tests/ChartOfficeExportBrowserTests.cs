@@ -13,7 +13,8 @@ public sealed class ChartOfficeExportBrowserTests {
     // Records each capture and returns a small Blob, exactly like the adapter's exportChartForgeX(capture, format).
     private const string StubAdapter = """
         () => { window.officeCalls = [];
-            window.OfficeIMO = { exportChartForgeX: async (capture, format) => {
+            document.querySelector('.cfx-interactive-chart').dataset.cfxPdfFont = 'data:font/ttf;base64,AA==';
+            window.OfficeIMO = { PdfFont: class {}, preflightPdfText: () => ({ supported: true }), exportChartForgeX: async (capture, format) => {
                 window.officeCalls.push({ format, capture: JSON.parse(JSON.stringify(capture)) });
                 return new Blob([format], { type: format === 'pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }); } }; }
         """;

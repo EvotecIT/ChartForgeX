@@ -2,9 +2,7 @@
 (() => {
   const registry = window[Symbol.for('ChartForgeX.chartFeatures')] ||= {};
   if (registry.pdf) return;
-  // PDF text outside Windows-1252 needs embedded TrueType fonts. A host names them with data-cfx-pdf-font (and
-  // optionally data-cfx-pdf-font-bold) on the chart or an ancestor. Each URL is fetched once per page; a failed fetch
-  // is reported and retried on the next download, which falls back to OfficeIMO's built-in font meanwhile.
+  // Download the active family on demand. Failed fetches can be retried on the next export.
   let pdfFontCache;
   const loadPdfFont = (office, url, root, diagnostics) => {
     const unavailable = error => {
@@ -27,18 +25,38 @@
   };
   const pdfFonts = async (root, diagnostics) => {
     const office = globalThis.OfficeIMO;
-    const regularUrl = root.closest('[data-cfx-pdf-font]')?.dataset.cfxPdfFont?.trim();
-    const boldUrl = root.closest('[data-cfx-pdf-font-bold]')?.dataset.cfxPdfFontBold?.trim();
+    const family = root.closest('[data-cfx-pdf-font]');
+    const boldOwner = root.closest('[data-cfx-pdf-font-bold]');
+    let regularUrl = family?.dataset.cfxPdfFont?.trim();
+    // A nearer regular override starts its own family. A chart can still add bold to an enclosing family.
+    let boldUrl = family?.contains(boldOwner) ? boldOwner.dataset.cfxPdfFontBold?.trim() : null;
+    if (!family && !boldOwner) {
+      const adapter = Array.from(root.ownerDocument.scripts).find(({ src }) =>
+        /^(?:https?|file):[^?#]*\/officeimo-chartforgex-adapter\.[^/?#]+\.js(?:[?#]|$)/.test(src));
+      if (adapter) {
+        regularUrl = new URL('cfx-default-regular.ttf', adapter.src).href;
+        boldUrl = new URL('cfx-default-bold.ttf', adapter.src).href;
+      }
+    }
     if (!regularUrl) return null;
-    if (typeof office?.PdfFont !== 'function') { diagnostics.push({ code: 'PDF_FONT_UNSUPPORTED', url: regularUrl }); return null; }
+    if (typeof office?.PdfFont !== 'function' || typeof office.preflightPdfText !== 'function') {
+      diagnostics.push({ code: 'PDF_FONT_UNSUPPORTED', url: regularUrl });
+      return null;
+    }
     const [regular, bold] = await Promise.all([loadPdfFont(office, regularUrl, root, diagnostics),
       boldUrl ? loadPdfFont(office, boldUrl, root, diagnostics) : null]);
-    return regular ? { regular, ...(bold ? { bold } : {}) } : null;
+    return regular && (!boldUrl || bold) ? { regular, ...(bold ? { bold } : {}) } : null;
+  };
+  const pdfFontUnavailable = (root, k) => {
+    const error = new Error(k.uiText(root, 'PdfFontUnavailable',
+      'PDF export could not load its font. Serve the PDF font files over HTTP or specify another font.'));
+    error.code = 'PDF_FONT_UNAVAILABLE';
+    return error;
   };
   const pdfFontRequired = (root, k, characters) => {
     // A writer that only reported a substitution does not say which characters; the message then shows an ellipsis.
     const shown = !characters.length ? '…' : characters.slice(0, 8).map(character => '\u201c' + character + '\u201d').join(', ') + (characters.length > 8 ? ', \u2026' : '');
-    const message = k.uiText(root, 'PdfFontRequired', 'PDF export needs a font for {characters}. Add the PDF font to this page.', { characters: shown });
+    const message = k.uiText(root, 'PdfFontRequired', 'PDF export needs a font for {characters}. Choose a PDF font that covers this text.', { characters: shown });
     const error = new Error(message);
     error.code = 'PDF_FONT_REQUIRED'; error.characters = characters;
     return error;
@@ -55,12 +73,24 @@
   const prepare = (source, copy) => {
     // OfficeIMO's drawing already clips to the outer SVG viewport. Keep any real crop or plot clip.
     if (copy.style.clipPath === 'inset(0px)') copy.style.setProperty('clip-path', 'none');
-    const clipRects = copy.querySelectorAll('clipPath > rect');
-    source.querySelectorAll('clipPath > rect').forEach((rect, index) => {
-      const style = rect.ownerDocument.defaultView.getComputedStyle(rect);
-      for (const property of ['x', 'y', 'width', 'height', 'rx', 'ry'])
-        clipRects[index].style.setProperty(property, style.getPropertyValue(property));
+    const clips = copy.querySelectorAll('clipPath, clipPath > rect');
+    source.querySelectorAll('clipPath, clipPath > rect').forEach((node, index) => {
+      const style = node.ownerDocument.defaultView.getComputedStyle(node);
+      for (const property of ['transform', 'transform-origin', 'transform-box'])
+        clips[index].style.setProperty(property, style.getPropertyValue(property));
+      if (node.localName === 'rect') for (const property of ['x', 'y', 'width', 'height', 'rx', 'ry'])
+        clips[index].style.setProperty(property, style.getPropertyValue(property));
     });
+    // Contours carry the original text and baseline so the selected PDF family can draw them as text.
+    for (const ink of copy.querySelectorAll('[data-cfx-ink-line][data-cfx-pdf-x]')) {
+      const text = copy.ownerDocument.createElementNS(copy.namespaceURI, 'text');
+      text.setAttribute('x', ink.dataset.cfxPdfX);
+      text.setAttribute('y', ink.dataset.cfxPdfY);
+      text.setAttributeNS('http://www.w3.org/XML/1998/namespace', 'xml:space', 'preserve');
+      text.style.cssText = ink.style.cssText;
+      text.textContent = ink.dataset.cfxInkLine;
+      ink.replaceWith(text);
+    }
     // Raster-backed text has a hidden copy with the original content and baselines.
     copy.querySelectorAll('[data-cfx-pdf-raster-text]').forEach(text => {
       text.parentElement.querySelector('[data-cfx-native-raster-text-ink]')?.remove();
@@ -73,9 +103,8 @@
     const missing = new Set();
     const check = (text, bold = false) => {
       if (!text) return;
-      // The standard-font SVG adapter silently drops soft hyphens even though preflight accepts them.
-      const supported = value => (fonts || value !== '\u00ad') && (!preflight || preflight(value, { fonts, bold }).supported);
-      if ((!fonts && text.includes('\u00ad')) || !supported(text))
+      const supported = value => preflight(value, { fonts, bold }).supported;
+      if (!supported(text))
         for (const character of new Set(text)) if (!supported(character)) missing.add(character);
     };
     check(capture.title, true);
@@ -103,13 +132,14 @@
       if (subtitle) capture.description = [subtitle, capture.description].filter(Boolean).join('\n');
       const fonts = await pdfFonts(root, diagnostics);
       if (!active()) return null;
+      if (!fonts) throw pdfFontUnavailable(root, k);
       const missing = missingPdfGlyphs(capture, svg, fonts);
       if (missing.length) throw pdfFontRequired(root, k, missing);
-      const blob = await write(capture, 'pdf', { onDiagnostic, ...(fonts ? { pdf: { fonts } } : {}) });
+      const blob = await write(capture, 'pdf', { onDiagnostic, pdf: { fonts } });
       if (diagnostics.some(item => item.code === 'TEXT_SUBSTITUTED')) throw pdfFontRequired(root, k, []);
       return blob;
     } catch (error) {
-      if (active() && error?.code === 'PDF_FONT_REQUIRED') showExportNotice(root, error.message);
+      if (active() && (error?.code === 'PDF_FONT_REQUIRED' || error?.code === 'PDF_FONT_UNAVAILABLE')) showExportNotice(root, error.message);
       throw error;
     }
   };

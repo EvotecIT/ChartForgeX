@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -11,7 +12,8 @@ namespace ChartForgeX.Interactivity.Html;
 public sealed class HtmlAssetFile {
     private static readonly UTF8Encoding Utf8NoBom = new(encoderShouldEmitUTF8Identifier: false);
 
-    internal HtmlAssetFile(string name, string extension, string content) {
+    internal HtmlAssetFile(string name, string extension, string content, IReadOnlyList<HtmlBinaryAssetFile>? companions = null) {
+        CompanionFiles = companions ?? Array.Empty<HtmlBinaryAssetFile>();
         Content = content ?? throw new ArgumentNullException(nameof(content));
         var bytes = Utf8NoBom.GetBytes(content);
         using (var sha256 = SHA256.Create()) FileName = name + "." + Hex(sha256.ComputeHash(bytes), 6) + "." + extension;
@@ -34,6 +36,8 @@ public sealed class HtmlAssetFile {
     /// <summary>Returns the bytes a host writes or serves for this file: the UTF-8 content without a byte order mark.</summary>
     /// <returns>A new array on each call.</returns>
     public byte[] GetBytes() => Encode(Content);
+
+    internal IReadOnlyList<HtmlBinaryAssetFile> CompanionFiles { get; }
 
     internal static byte[] Encode(string content) => Utf8NoBom.GetBytes(content);
 

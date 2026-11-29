@@ -294,6 +294,9 @@ internal static partial class VisualSceneSvgRenderer {
                 writer.StartElement("g").Attribute("aria-hidden", "true").Attribute("data-cfx-native-text-ink", "true")
                     .Attribute("data-cfx-ink-line", line.Text).Attribute("font-size", prepared.Size)
                     .Attribute("fill", ResolvePaint(node.Color, node.Paint, options)).Attribute("fill-rule", "nonzero");
+                if (capturePngText) writer.Attribute("data-cfx-pdf-x", node.LineLeft(line))
+                    .Attribute("data-cfx-pdf-y", node.Baseline + i * prepared.Metrics.LineHeight)
+                    .Attribute("font-weight", style.Font.Weight).Attribute("font-style", style.Font.Italic ? "italic" : "normal");
                 if (delivered != null) writer.Attribute("data-cfx-owned-font-native", delivered.Alias);
                 if (node.Stroke.HasValue && node.StrokeWidth > 0) writer.Attribute("stroke", ResolvePaint(node.Stroke, node.StrokePaint, options))
                     .Attribute("stroke-width", node.StrokeWidth).Attribute("stroke-linejoin", "round").Attribute("paint-order", "stroke");

@@ -64,7 +64,7 @@ public sealed class InteractiveBundleTests {
     [Theory]
     [InlineData("motion", 4 * 1024, 2 * 1024)]
     [InlineData("data", 10496, 4416)] // CSV/JSON, dialog menus and OfficeIMO export dispatch
-    [InlineData("pdf", 3328, 1792)] // PDF fonts and text preflight, fetched on demand by shared-asset pages
+    [InlineData("pdf", 4416, 2176)] // PDF fonts and text preflight, fetched on demand by shared-asset pages
     [InlineData("isolate", 2 * 1024, 1024)]
     [InlineData("hierarchy", 8 * 1024, 3 * 1024)]
     [InlineData("drilldown", 6 * 1024, 3 * 1024)]

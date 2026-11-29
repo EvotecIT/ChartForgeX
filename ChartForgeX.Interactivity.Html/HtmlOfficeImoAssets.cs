@@ -7,8 +7,9 @@ namespace ChartForgeX.Interactivity.Html;
 
 /// <summary>
 /// OfficeIMO.JavaScript's document writers and ChartForgeX adapter, shipped with this package so hosts can offer the
-/// chart menu's Excel and PDF downloads offline. Nothing loads them by default: a host that wants the downloads
-/// writes <see cref="Files"/> beside its pages and references them with script elements, in that order.
+/// chart menu's Excel and PDF downloads. To enable them, publish <see cref="Files"/> with
+/// <see cref="HtmlInteractiveAssetFiles.WriteTo"/> and reference the scripts in that order. Publishing the adapter
+/// also writes the default Archivo PDF fonts and their license beside it.
 /// </summary>
 /// <remarks>
 /// The files are unmodified OfficeIMO bundles under the MIT license (see <see cref="License"/>). Their names carry a
@@ -19,12 +20,15 @@ namespace ChartForgeX.Interactivity.Html;
 public static class HtmlOfficeImoAssets {
     private const string ResourcePrefix = "ChartForgeX.Interactivity.Html.ThirdParty.OfficeIMO.";
     private static readonly Lazy<HtmlAssetFile> CoreFile = new(() => new HtmlAssetFile("officeimo", "js", Read("officeimo.min.js")));
-    private static readonly Lazy<HtmlAssetFile> AdapterFile = new(() => new HtmlAssetFile("officeimo-chartforgex-adapter", "js", Read("officeimo-chartforgex-adapter.min.js")));
+    private static readonly Lazy<HtmlAssetFile> AdapterFile = new(() => new HtmlAssetFile(
+        "officeimo-chartforgex-adapter", "js", Read("officeimo-chartforgex-adapter.min.js"),
+        new[] { new HtmlBinaryAssetFile("archivo-ofl", "txt", "text/plain", ReadBytes(PdfFontLicenseResource)), PdfFontRegular, PdfFontBold }));
     private static readonly Lazy<string> LicenseText = new(() => Read("LICENSE"));
     private const string FontPrefix = "ChartForgeX.Interactivity.Html.Fonts.";
     private static readonly Lazy<HtmlBinaryAssetFile> RegularFontFile = new(() => new HtmlBinaryAssetFile("archivo-regular", "ttf", "font/ttf", ReadBytes(FontPrefix + "Archivo-Regular.ttf")));
     private static readonly Lazy<HtmlBinaryAssetFile> BoldFontFile = new(() => new HtmlBinaryAssetFile("archivo-bold", "ttf", "font/ttf", ReadBytes(FontPrefix + "Archivo-Bold.ttf")));
-    private static readonly Lazy<string> PdfFontLicenseText = new(() => new UTF8Encoding(false, true).GetString(ReadBytes(FontPrefix + "OFL-Archivo.txt")));
+    private const string PdfFontLicenseResource = FontPrefix + "OFL-Archivo.txt";
+    private static readonly Lazy<string> PdfFontLicenseText = new(() => new UTF8Encoding(false, true).GetString(ReadBytes(PdfFontLicenseResource)));
 
     /// <summary>Gets OfficeIMO's document writers (<c>officeimo.min.js</c>). Load it before <see cref="ChartForgeXAdapter"/>.</summary>
     public static HtmlAssetFile Core => CoreFile.Value;
@@ -37,10 +41,8 @@ public static class HtmlOfficeImoAssets {
     public static string License => LicenseText.Value;
 
     /// <summary>
-    /// Gets the static Archivo Regular face for PDF text outside Windows-1252, such as Polish, Czech or Romanian labels.
-    /// It is opt-in: serve it on the page's origin and point the chart at it with
-    /// <see cref="HtmlChartInteractionOptions.PdfFontUrl"/> (or a <c>data-cfx-pdf-font</c> attribute on the chart or any
-    /// ancestor). The chart fetches it once, on the first PDF download, and OfficeIMO embeds only the glyphs it uses.
+    /// Gets the default static Archivo Regular face. The chart fetches it beside the adapter on the first PDF download
+    /// and OfficeIMO embeds the glyphs it uses. Set <see cref="HtmlChartInteractionOptions.PdfFontUrl"/> to replace it.
     /// </summary>
     /// <remarks>
     /// A Latin subset (Basic Latin through Latin Extended Additional, punctuation and currency) of the Archivo face the
@@ -49,19 +51,19 @@ public static class HtmlOfficeImoAssets {
     /// </remarks>
     public static HtmlBinaryAssetFile PdfFontRegular => RegularFontFile.Value;
 
-    /// <summary>Gets the static Archivo Bold face that PDF exports use for bold chart text, such as titles. Serve it beside
-    /// <see cref="PdfFontRegular"/> and set <see cref="HtmlChartInteractionOptions.PdfBoldFontUrl"/>
-    /// (<c>data-cfx-pdf-font-bold</c>). Without it, bold text uses the regular face.</summary>
+    /// <summary>Gets the default static Archivo Bold face for bold PDF text, such as titles. A replacement family
+    /// uses its own <see cref="HtmlChartInteractionOptions.PdfBoldFontUrl"/> or its regular face.</summary>
     public static HtmlBinaryAssetFile PdfFontBold => BoldFontFile.Value;
 
-    /// <summary>Returns both PDF fonts: <see cref="PdfFontRegular"/> followed by <see cref="PdfFontBold"/>.</summary>
-    /// <returns>The font files to serve beside the page.</returns>
+    /// <summary>Returns the default PDF fonts for hosts that serve the adapter with their own asset publisher.</summary>
+    /// <returns><see cref="PdfFontRegular"/> followed by <see cref="PdfFontBold"/>. Serve both beside the adapter script.</returns>
     public static IReadOnlyList<HtmlBinaryAssetFile> PdfFonts() => new[] { PdfFontRegular, PdfFontBold };
 
     /// <summary>Gets the SIL Open Font License notice for the PDF fonts, to keep beside them wherever they are published.</summary>
     public static string PdfFontLicense => PdfFontLicenseText.Value;
 
-    /// <summary>Returns both files in load order, for <see cref="HtmlInteractiveAssetFiles.WriteTo"/>.</summary>
+    /// <summary>Returns both scripts in load order. <see cref="HtmlInteractiveAssetFiles.WriteTo"/> also publishes the
+    /// adapter's default font files and their license.</summary>
     /// <returns><see cref="Core"/> followed by <see cref="ChartForgeXAdapter"/>.</returns>
     public static IReadOnlyList<HtmlAssetFile> Files() => new[] { Core, ChartForgeXAdapter };
 
