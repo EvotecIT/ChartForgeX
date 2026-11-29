@@ -100,6 +100,35 @@ public sealed class GraphMainThreadLayoutBrowserTests {
     }
 
     [BrowserFact]
+    public async Task AHostPaintDuringASkippedFrameKeepsItsDisplayedPositions() {
+        if (!InteractiveChartBrowser.Enabled) return;
+        var scene = TickScene(16, 17);
+        scene.Options.Enable(GraphSceneFeatures.IncrementalUpdates);
+        scene.Options.Features &= ~GraphSceneFeatures.Clustering;
+        await using var session = await OpenWorkerPageAsync(scene, HtmlGraphRenderBackend.Svg, TickProbe + """
+            let hostPaint;
+            document.addEventListener('cfxgraphperformance', event => {
+              const { mode, tick, summary } = event.detail, root = event.target, api = ChartForgeXGraphExplorer;
+              if (mode === 'physics' && tick === 9) {
+                api.update(root, { fit: true });
+                hostPaint = api.positions(root);
+              }
+              if (mode === 'frame' && summary.lastTick === 16) {
+                const positions = api.positions(root), byId = new Map(positions.map(node => [node.id, node]));
+                const displayed = [...root.querySelectorAll('[data-cfx-role="graph-node"]')].every(element => {
+                  const node = byId.get(element.getAttribute('data-node-id'));
+                  return Number(element.getAttribute('data-node-x')) === node.x && Number(element.getAttribute('data-node-y')) === node.y;
+                });
+                window.cfxKeptHostPaint = displayed && JSON.stringify(positions) === JSON.stringify(hostPaint);
+              }
+            });
+            """, thread: HtmlGraphPhysicsThread.Main);
+        await session.Page.WaitForFunctionAsync("() => !!window.cfxTickResult", null, new() { Timeout = 15_000 });
+        Assert.True(await session.Page.EvaluateAsync<bool>("() => window.cfxKeptHostPaint === true"));
+        InteractiveChartBrowser.AssertNoConsoleErrors(session);
+    }
+
+    [BrowserFact]
     public async Task ClusteringAndPatchingFromProgressKeepPositionsReachedBeforeThePaint() {
         if (!InteractiveChartBrowser.Enabled) return;
         var scene = RandomTree(240);

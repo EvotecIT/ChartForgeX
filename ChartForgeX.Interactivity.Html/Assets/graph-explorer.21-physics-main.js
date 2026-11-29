@@ -20,6 +20,20 @@
   };
   // Keep solver coordinates and velocity across skipped paints. Restore the displayed
   // geometry between callbacks so picking, drag, and other redraws use the visible scene.
+  const rememberMainPhysicsNode = (positions, offset, node) => {
+    positions[offset] = node.x; positions[offset + 1] = node.y;
+    positions[offset + 2] = node.vx; positions[offset + 3] = node.vy;
+  };
+  const restoreMainPhysicsNode = (positions, offset, node) => {
+    node.x = positions[offset]; node.y = positions[offset + 1];
+    node.vx = positions[offset + 2]; node.vy = positions[offset + 3];
+  };
+  const rememberMainPhysicsPaint = (active, state) => {
+    active.state.nodes.forEach((node, index) => {
+      const painted = state.byId?.get(node.id);
+      if (painted?.el === node.el) rememberMainPhysicsNode(active.positions, index * 8, painted);
+    });
+  };
   const beginMainPhysicsFrame = (active, paint) => {
     const nodes = active.state.nodes;
     if (!paint) active.positions ||= new Float64Array(nodes.length * 8);
@@ -27,17 +41,11 @@
     const positions = active.positions;
     for (let index = 0; index < nodes.length; index++) {
       const node = nodes[index], offset = index * 8;
-      const { x, y, vx, vy } = node;
       // A pointer move can replace the displayed position or velocity between frames.
-      if (active.pending && !node.fixed && x === positions[offset] && y === positions[offset + 1] &&
-          vx === positions[offset + 2] && vy === positions[offset + 3]) {
-        node.x = positions[offset + 4]; node.y = positions[offset + 5];
-        node.vx = positions[offset + 6]; node.vy = positions[offset + 7];
-      }
-      if (!paint) {
-        positions[offset] = x; positions[offset + 1] = y;
-        positions[offset + 2] = vx; positions[offset + 3] = vy;
-      }
+      const resume = active.pending && !node.fixed && node.x === positions[offset] && node.y === positions[offset + 1] &&
+        node.vx === positions[offset + 2] && node.vy === positions[offset + 3];
+      if (!paint) rememberMainPhysicsNode(positions, offset, node);
+      if (resume) restoreMainPhysicsNode(positions, offset + 4, node);
     }
     active.pending = false;
   };
@@ -45,10 +53,8 @@
     const nodes = active.state.nodes, positions = active.positions;
     for (let index = 0; index < nodes.length; index++) {
       const node = nodes[index], offset = index * 8;
-      positions[offset + 4] = node.x; positions[offset + 5] = node.y;
-      positions[offset + 6] = node.vx; positions[offset + 7] = node.vy;
-      node.x = positions[offset]; node.y = positions[offset + 1];
-      node.vx = positions[offset + 2]; node.vy = positions[offset + 3];
+      rememberMainPhysicsNode(positions, offset + 4, node);
+      restoreMainPhysicsNode(positions, offset, node);
     }
     active.pending = true;
     active.unpainted = false;
@@ -57,7 +63,7 @@
     stopMainPhysics(root, true);
     root.__cfxGraphPerformanceFrameTimestamp = undefined;
     root.__cfxGraphPerformanceFrameCount = 0;
-    const active = { tick: 0, frame: 0, state, unpainted: false, paintedAt: 0, paintMs: 0, measuring: false, positions: null, pending: false };
+    const active = { tick: 0, frame: 0, state, unpainted: false, paintedAt: 0, paintMs: 0, measuring: false, positions: null, pending: false, capturePaint: false };
     root.__cfxGraphMainPhysics = active; root.dataset.cfxGraphPhysicsThread = 'main'; root.dataset.cfxGraphPhysicsAcceleration = physicsAcceleration(state, settings);
     // A hidden tab has no frames; the first one back measures the time away, not a paint.
     active.unlistenVisibility = listenGraph(root, root.ownerDocument, 'visibilitychange', () => { active.measuring = false; active.paintMs = 0; });
@@ -77,6 +83,7 @@
       const throttled = active.paintMs > 50 && now - active.paintedAt < active.paintMs * 2;
       const paint = !throttled && !graphPrefersReducedMotion(root);
       beginMainPhysicsFrame(active, paint);
+      active.capturePaint = !paint;
       const started = performanceClock();
       do {
         active.tick += 1;
@@ -93,6 +100,7 @@
           return;
         }
       } while (performanceClock() - started < budget);
+      active.capturePaint = false;
       let renderMs = 0;
       if (paint) {
         const renderStarted = performanceClock();

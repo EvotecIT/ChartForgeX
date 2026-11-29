@@ -233,6 +233,9 @@ if (window[Symbol.for('ChartForgeX.graphRuntime')]) {
     if ((root.dataset.cfxGraphRendererActive || attr(root, 'data-cfx-graph-renderer')) === 'svg' && !options?.force &&
       typeof syncPhysicalSvgEdgePaint === 'function') syncPhysicalSvgEdgePaint(root, state);
     if (!options?.force && !graphStageHasLayout(root)) return;
+    // A synchronous host update can paint during a solver frame that would otherwise skip presentation.
+    const physics = root.__cfxGraphMainPhysics;
+    if (physics?.capturePaint && !options?.force) rememberMainPhysicsPaint(physics, state);
     if ((root.dataset.cfxGraphRendererActive || attr(root, 'data-cfx-graph-renderer')) === 'svg' && attr(root, 'data-cfx-graph-accelerated-markup') === 'true' && !options?.force) {
       if (typeof drawAcceleratedSvgRuntime === 'function' && drawAcceleratedSvgRuntime(root, state)) return;
     }
