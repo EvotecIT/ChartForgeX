@@ -90,4 +90,9 @@
     for (const root of mountedCharts) if (hasScheduleGroups(root)) bindChartFeature(root, 'schedule');
   }, { once: true });
   // The entry animation only runs when its bundle is already present: a late bundle never replays a painted chart.
-  const enterChart = root => chartFeature('motion')?.enter(root, chartFeatureKernel);
+  const enterChart = root => {
+    const lifetime = chartLifetimes.get(root), growthFinished = chartFeature('motion')?.enter(root, chartFeatureKernel);
+    if (!lifetime || !growthFinished) return;
+    lifetime.growingBars = true;
+    growthFinished.then(() => { delete lifetime.growingBars; });
+  };
