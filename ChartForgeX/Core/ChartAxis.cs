@@ -306,6 +306,10 @@ public Func<double, string>? LabelFormatter {
     /// </summary>
     public bool ShowTimeZone { get; set; }
 
+    /// <summary>Whether the axis caption alone names the time zone, so each instant is written without it.
+    /// Repeated local hours keep their offset. The caption may then use the space beside the plot.</summary>
+    internal bool CaptionNamesTimeZone { get; set; }
+
     /// <summary>Gets explicit value-to-label mappings.</summary>
     /// <remarks>For grouped rectangular Heatmap labels, X values are actual column coordinates and Y values
     /// are one-based source row slots in series order. Series identities remain independent of axis labels.</remarks>

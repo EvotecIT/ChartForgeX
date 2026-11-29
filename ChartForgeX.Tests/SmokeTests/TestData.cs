@@ -299,7 +299,8 @@ internal static partial class SmokeTests {
                 token => token.Value.StartsWith("/*", StringComparison.Ordinal) ? string.Empty : token.Value,
                 RegexOptions.CultureInvariant, TimeSpan.FromSeconds(2)) + style.Groups[3].Value,
             RegexOptions.CultureInvariant | RegexOptions.IgnoreCase, TimeSpan.FromSeconds(2));
-        return observed.Replace("http://www.w3.org/2000/svg", string.Empty);
+        // Namespace identifiers are names, not addresses the page loads.
+        return observed.Replace("http://www.w3.org/2000/svg", string.Empty).Replace("http://www.w3.org/XML/1998/namespace", string.Empty);
     }
 
     private static void AssertSelfContainedMarkup(string markup, string name) {

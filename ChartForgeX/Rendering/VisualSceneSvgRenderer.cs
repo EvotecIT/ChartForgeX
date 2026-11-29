@@ -186,7 +186,7 @@ internal static partial class VisualSceneSvgRenderer {
                 if (image.Opacity != 1) writer.Attribute("opacity", image.Opacity);
                 Semantics(writer, image, prefix, i); writer.EndEmptyElement();
             } else if (node is VisualSceneGradient gradient) WriteGradientShape(writer, gradient, prefix, i, paintOptions);
-            else if (node is VisualSceneText text) WriteText(writer, text, prefix, i, paintOptions, pngText, capturePngText, fonts, textImages, explorable);
+            else if (node is VisualSceneText text) WriteText(writer, text, prefix, i, paintOptions, pngText, capturePngText, fonts, textImages, explorable, FittedTextClip(scene, i, options));
         }
         pngText?.Write(writer);
         cancellation.ThrowIfCancellationRequested();
@@ -259,7 +259,7 @@ internal static partial class VisualSceneSvgRenderer {
         writer.Attribute("data-cfx-role", node.Role);
     }
 
-    private static void WriteText(SvgMarkupWriter writer, VisualSceneText node, string prefix, int index, VisualSvgOptions? options, PngTextResources? pngText, bool capturePngText, VisualSvgFontResources? fonts, NativeLineInkResources? textImages, bool explorable) {
+    private static void WriteText(SvgMarkupWriter writer, VisualSceneText node, string prefix, int index, VisualSvgOptions? options, PngTextResources? pngText, bool capturePngText, VisualSvgFontResources? fonts, NativeLineInkResources? textImages, bool explorable, ChartRect? fittedClip = null) {
         var prepared = node.Text; var style = prepared.Style;
         writer.StartElement("g"); Semantics(writer, node, prefix, index);
         WritePageFontAttributes(writer, options);
@@ -312,6 +312,7 @@ internal static partial class VisualSceneSvgRenderer {
             writer.Attribute("font-weight", style.Font.Weight)
                 .Attribute("font-style", style.Font.Italic ? "italic" : "normal").Attribute("fill", ResolvePaint(node.Color, node.Paint, options))
                 .Attribute("xml:space", "preserve");
+            WriteFittedTextLength(writer, node.LineLeft(line), line.Width, fittedClip);
             if (delivered != null) {
                 writer.Attribute("data-cfx-owned-font-text", delivered.Alias);
                 if (capturedInk) writer.Attribute("display", "none");
