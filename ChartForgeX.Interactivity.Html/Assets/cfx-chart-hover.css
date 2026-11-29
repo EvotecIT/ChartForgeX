@@ -1,0 +1,21 @@
+/* Values at the pointer for chart width sets. The tooltip itself is in cfx-states.css; pages without theme tokens get system colours. */
+.cfx-h { position: relative; }
+.cfx-h-stop { position: absolute; inset: 0; max-width: 100%; pointer-events: none; outline: none; }
+.cfx-h-stop:focus-visible { outline: 2px solid var(--cfx-focus-ring, var(--hfx-color-focus-ring, Highlight)); outline-offset: 2px; }
+.cfx-h-line { stroke: var(--cfx-crosshair-axis, var(--cfx-e-muted, Gray)); stroke-width: 1px; stroke-dasharray: none; pointer-events: none; vector-effect: non-scaling-stroke; }
+.cfx-e-tip {
+  --cfx-e-surface: var(--cfx-tooltip-surface, var(--hfx-color-surface-card, Canvas));
+  --cfx-e-ink: var(--cfx-tooltip-text, var(--hfx-color-text-primary, CanvasText));
+  --cfx-e-muted: var(--cfx-tooltip-muted, var(--hfx-color-text-secondary, CanvasText));
+  --cfx-e-line: var(--cfx-tooltip-line, var(--hfx-color-surface-line-strong, GrayText));
+  font: 400 12px/18px var(--cfx-tooltip-font, var(--hfx-font-sans, system-ui, sans-serif));
+  border-radius: var(--cfx-tooltip-radius, var(--hfx-radius-overlay, 6px));
+}
+@media (forced-colors: active) {
+  .cfx-h-line { stroke: CanvasText; }
+  .cfx-h-stop:focus-visible { outline-color: Highlight; }
+}
+@media print {
+  .cfx-h-line { display: none; }
+  .cfx-h-stop:focus-visible { outline: none; }
+}
