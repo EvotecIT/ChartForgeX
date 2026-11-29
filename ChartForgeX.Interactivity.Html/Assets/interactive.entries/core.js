@@ -20,6 +20,8 @@
       cancelTooltipRequest(root);
       hideTip(root, tip, true);
       clearHover(root, false, false);
+      clearHoverFlags(root);
+      delete root._cfxDelegatedTargets;
       root.querySelectorAll('[data-cfx-highlight-paint]').forEach(paint => paint.replaceWith(...paint.childNodes));
       root.querySelectorAll('[data-cfx-highlight-managed]').forEach(node => {
         node.removeAttribute('data-cfx-highlight-managed'); node.removeAttribute('data-cfx-highlight-unavailable');
@@ -44,20 +46,21 @@
     // The tooltip is the polite status region, so moving focus announces the same readout.
     const keyboard = hasFeature(root, 'KeyboardNavigation') && { owned: new Set() };
     const stops = focused => assignKeyboardStops(root, keyboard, keyboardTargets(root), focused);
-    interactiveTargets(root).forEach(node => {
+    const targets = interactiveTargets(root), listenTarget = targetListeners(root, targets);
+    targets.forEach(node => {
       // Every target leaves the Tab order except the active stop of each component.
       if (keyboard) keyboard.owned.add(targetFocusNode(node));
       [node, ...pointLabelSurfaces(root, node)].forEach(surface => {
-        listenChart(root, surface, 'pointerenter', event => { if (pointerTargetPaint(node)) show(node, event); });
-        listenChart(root, surface, 'pointermove', event => { if (ownsTooltipPointer(root, event)) moveTip(tip, event, node); });
-        listenChart(root, surface, 'pointerleave', event => {
+        listenTarget(surface, 'pointerenter', event => { if (pointerTargetPaint(node)) show(node, event); });
+        listenTarget(surface, 'pointermove', event => { if (ownsTooltipPointer(root, event)) moveTip(tip, event, node); });
+        listenTarget(surface, 'pointerleave', event => {
           if (!ownsTooltipPointer(root, event)) return;
           clearHover(root, true, false);
           if (!retainPointerTip(root, event)) hideTip(root, tip, false);
         });
       });
       const focus = targetFocusNode(node);
-      listenChart(root, focus, 'focusin', event => {
+      listenTarget(focus, 'focusin', event => {
         // A focused point's focusin also bubbles through its series target; only the focused target reads out.
         if (event.target !== focus) return;
         if (keyboard) stops(node);
@@ -66,14 +69,15 @@
         if (focus.matches(':focus-visible')) showFocusCrosshair(root, crosshair, node);
         show(node, event);
       });
-      listenChart(root, focus, 'focusout', () => clear(false));
-      if (keyboard) listenChart(root, focus, 'keydown', event => {
+      listenTarget(focus, 'focusout', () => clear(false));
+      if (keyboard) listenTarget(focus, 'keydown', event => {
         if (event.target !== focus || !keyboardNavigationKeys.includes(event.key)) return;
         event.preventDefault();
         const next = adjacentKeyboardTarget(root, stops(node), node, event.key);
         if (next && next !== node) { stops(next); targetFocusNode(next).focus(); }
       });
     });
+    listenTarget.bind();
     if (keyboard) {
       stops();
       lifetime.cleanups.add(() => keyboard.owned.forEach(node => node.removeAttribute('tabindex')));

@@ -179,13 +179,49 @@ the end, so absolute times are pessimistic and single loads vary.
 Raw cost grows with every retained point. A 10,000-point line saves about 650
 bytes of SVG and 270 bytes of prepared layout per point, and binding checks
 each point's eligibility eight times and adds a hover marker, a hit area and
-four listeners to it. Hovering a scatter series dims every other point, so each
-crossing restyles all of them; that is why raw scatter hover reaches 149 ms at
-10,000 points while the line stays near 50 ms. The decimated path draws at most
-2,400 points whatever the source size, so it is ready in under 300 ms at 50,000
-points. Its line hover stays near 33 ms; its scatter hover sits at the 50 ms
-budget on this loaded host, because the restyle on each crossing still covers
-all 2,400 drawn points.
+about a dozen listeners to it. The decimated path draws at most 2,400 points
+whatever the source size, so it is ready in under 300 ms at 50,000 points.
+
+#### Binding and hover on dense drawings
+
+A drawing with 1,000 or more targets now binds one listener per event type on
+its SVG instead of listeners on every target, and runs each target's handlers
+in the order the event would have reached them. Dense line observations whose
+point group moves as a unit create a marker when first hovered, selected or
+highlighted. Markers on individually projected observations, such as stacked
+areas, are captured with the rest of the geometry. Smaller drawings bind as
+before.
+
+Hover restyled every observation on each crossing for two reasons. A hovered
+series group set the inherited hover stroke width, so every mark inside it was
+restyled; the width now applies to the hovered marks only, whose own stroke
+widths were already set. And the rules that dim observations were keyed on the
+hover mode and state, which change on each crossing between a point and empty
+plot; they now key on flags written once per task from the settled state, and
+the series and legend dimming keys on a class instead of `data-cfx-role`, which
+every mark carries.
+
+Measured on 29 November 2026 on a Mac mini (Apple M4, macOS 27.0), .NET 8 and
+Playwright's headless Chromium, holding the benchmark lock: the same matrix on
+the runtime before this change and after it, run back to back twice and
+averaged. The one-minute load average was 2.3 before the builds and 3.6–14
+during the runs. Saved bytes are unchanged apart from the larger runtime; the
+line element counts fall by the hover markers no longer created up front.
+
+| Series | Source | Elements | Ready | Hover p95 | Zoom | JS heap |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| line, raw | 1,000 | 3,189 → 2,189 | 105 → 94 ms | 38 → 36 ms | 26 → 25 ms | 5.4 → 5.0 MiB |
+| line, decimated | 1,000 | 3,189 → 2,189 | 116 → 94 ms | 36 → 38 ms | 24 → 24 ms | 5.5 → 5.0 MiB |
+| line, raw | 10,000 | 30,181 → 20,181 | 805 → 680 ms | 54 → 35 ms | 94 → 78 ms | 31.1 → 26.5 MiB |
+| line, decimated | 10,000 | 7,381 → 4,981 | 214 → 184 ms | 35 → 35 ms | 26 → 26 ms | 9.5 → 8.4 MiB |
+| line, raw | 50,000 | 150,199 → 100,199 | 4,118 → 3,430 ms | 152 → 66 ms | 473 → 426 ms | 148.4 → 121.8 MiB |
+| line, decimated | 50,000 | 7,399 → 4,999 | 228 → 190 ms | 38 → 36 ms | 26 → 26 ms | 9.6 → 8.4 MiB |
+| scatter, raw | 1,000 | 3,206 → 3,206 | 119 → 116 ms | 38 → 36 ms | 26 → 33 ms | 5.7 → 5.2 MiB |
+| scatter, decimated | 1,000 | 3,206 → 3,206 | 112 → 116 ms | 38 → 36 ms | 24 → 28 ms | 5.7 → 5.5 MiB |
+| scatter, raw | 10,000 | 30,203 → 30,203 | 906 → 881 ms | 132 → 86 ms | 158 → 137 ms | 33.5 → 28.9 MiB |
+| scatter, decimated | 10,000 | 7,403 → 7,403 | 232 → 227 ms | 46 → 40 ms | 28 → 36 ms | 10.1 → 8.9 MiB |
+| scatter, raw | 50,000 | 150,213 → 150,213 | 5,044 → 4,950 ms | 484 → 148 ms | 864 → 864 ms | 159.3 → 132.1 MiB |
+| scatter, decimated | 50,000 | 7,413 → 7,413 | 222 → 234 ms | 42 → 36 ms | 43 → 40 ms | 10.2 → 9.0 MiB |
 
 ### Graph Explorer worker layout
 
@@ -241,6 +277,7 @@ gap, and laid out in 48.3 s instead of 69.0 s.
 | Runtime size | `InteractiveBundleTests` | A chart, feature, diagram, topology or graph Explorer runtime exceeds its raw or gzip budget (see [interactivity](../interactivity.md#selecting-an-offline-runtime)) |
 | Static export scaling | `StaticExportScalingTests` | Four times the points of a raw line chart costs more than eight times the SVG or PNG time, or more than six times the allocation |
 | Interactive binding scaling | `InteractiveBindingScalingBrowserTests` | Four times the points of an interactive line chart takes more than eight times as long to bind in Chromium |
+| Dense binding paths | `DenseSeriesDelegatedTargetBrowserTests` | Hover, selection or keyboard navigation differs between a delegated drawing and a directly bound one, or crossing a dense scatter rewrites the dimming flags |
 | Dense line locality | `DenseLineInteractionBrowserTests` | Crossing a 2,000-point line hovers the whole series or repaints more than a few observations, or a zoom rewrites the observations' hit areas and hover markers |
 | Release budgets | The release-budget smoke test, `GraphiteRenderingBudgetTests`, `TopologyReplicationBudgetTests` | Representative renders exceed generous time or allocation ceilings |
 
