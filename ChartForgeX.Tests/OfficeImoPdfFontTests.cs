@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text;
@@ -72,7 +73,8 @@ public sealed class OfficeImoPdfFontTests {
     public async Task PdfDownloadsEmbedTheFontsAndMapTextBackToUnicodeUnderTheStrictPolicy() {
         if (!InteractiveChartBrowser.Enabled) return;
         var path = ExternalCspBrowserHarness.AssetPath;
-        await using var session = await OpenAsync(path + HtmlOfficeImoAssets.PdfFontRegular.FileName, path + HtmlOfficeImoAssets.PdfFontBold.FileName, regularOnBody: true);
+        await using var session = await OpenAsync(path + HtmlOfficeImoAssets.PdfFontRegular.FileName, path + HtmlOfficeImoAssets.PdfFontBold.FileName, regularOnBody: true,
+            textPresentation: HtmlChartTextPresentation.Browser);
         var page = session.Page;
         var fontRequests = new List<string>();
         page.Request += (_, request) => { if (request.Url.EndsWith(".ttf", StringComparison.Ordinal)) fontRequests.Add(request.Url); };
@@ -92,7 +94,10 @@ public sealed class OfficeImoPdfFontTests {
             var pdf = await DownloadPdfAsync(page);
             // The bold title and the regular labels each embed their own subset.
             Assert.Equal(2, Regex.Matches(pdf, "/FontFile2").Count);
-            Assert.Contains(Title, ShownText(pdf));
+            var shown = ShownText(pdf);
+            Assert.Contains(Title, shown);
+            Assert.Contains("Kraków", shown);
+            Assert.Contains("Gdańsk", shown);
         }
         Assert.Empty(await Warnings(page));
         // Each font is fetched once per page and reused by later downloads.
@@ -286,34 +291,60 @@ public sealed class OfficeImoPdfFontTests {
         return Encoding.Latin1.GetString(memory.ToArray());
     }
 
-    private static IEnumerable<string> PdfStreams(string pdf) =>
-        Regex.Matches(pdf, @"<<(?<dictionary>(?:(?!>>\s*stream).)*?)>>\s*stream\r?\n", RegexOptions.Singleline).Select(match => {
-            var start = match.Index + match.Length;
-            var bytes = Encoding.Latin1.GetBytes(pdf.Substring(start, pdf.IndexOf("endstream", start, StringComparison.Ordinal) - start));
-            if (!match.Groups["dictionary"].Value.Contains("/FlateDecode", StringComparison.Ordinal)) return Encoding.Latin1.GetString(bytes);
-            using var input = new ZLibStream(new MemoryStream(bytes), CompressionMode.Decompress);
-            using var output = new MemoryStream();
-            try { input.CopyTo(output); } catch (InvalidDataException) { }
-            return Encoding.Latin1.GetString(output.ToArray());
-        });
+    // The fixture PDFs use generation zero.
+    private static Dictionary<string, string> PdfObjects(string pdf) =>
+        Regex.Matches(pdf, @"^(?<id>\d+) 0 obj\r?\n(?<body>.*?)\r?\nendobj", RegexOptions.Multiline | RegexOptions.Singleline)
+            .ToDictionary(match => match.Groups["id"].Value, match => match.Groups["body"].Value);
 
-    // Every hex string shown with Tj, decoded through each ToUnicode map in the file.
+    private static string? PdfStream(string value, IReadOnlyDictionary<string, string> objects) {
+        var header = Regex.Match(value, @"^<<(?<dictionary>.*?)>>\s*stream\r?\n", RegexOptions.Singleline);
+        if (!header.Success) return null;
+        var dictionary = header.Groups["dictionary"].Value;
+        var lengthEntry = Regex.Match(dictionary, @"/Length\s+(\d+)( 0 R)?");
+        var lengthValue = lengthEntry.Groups[1].Value;
+        if (lengthEntry.Groups[2].Success) lengthValue = objects[lengthValue];
+        var length = int.Parse(lengthValue, CultureInfo.InvariantCulture);
+        if (!dictionary.Contains("/FlateDecode", StringComparison.Ordinal)) return value.Substring(header.Length, length);
+        var bytes = Encoding.Latin1.GetBytes(value.Substring(header.Length, length));
+        using var input = new ZLibStream(new MemoryStream(bytes), CompressionMode.Decompress);
+        using var output = new MemoryStream();
+        input.CopyTo(output);
+        return Encoding.Latin1.GetString(output.ToArray());
+    }
+
+    private static IEnumerable<string> PdfStreams(string pdf) => PdfStreams(PdfObjects(pdf));
+
+    private static IEnumerable<string> PdfStreams(IReadOnlyDictionary<string, string> objects) =>
+        objects.Values.Select(value => PdfStream(value, objects)).OfType<string>();
+
+    // Resolve each Tf resource to its own ToUnicode stream before decoding the Tj run.
     private static HashSet<string> ShownText(string pdf) {
-        var streams = PdfStreams(pdf).ToArray();
-        var maps = streams.Where(text => text.Contains("beginbfchar", StringComparison.Ordinal)).Select(text =>
-            Regex.Matches(text, @"<(?<code>[0-9a-fA-F]{4})>\s*<(?<unicode>[0-9a-fA-F]+)>").ToDictionary(
-                match => match.Groups["code"].Value.ToUpperInvariant(),
-                match => Encoding.BigEndianUnicode.GetString(Convert.FromHexString(match.Groups["unicode"].Value)))).ToArray();
+        var objects = PdfObjects(pdf);
+        var fontResources = Assert.Single(objects.Values, value => value.Contains("/Font <<", StringComparison.Ordinal));
+        var maps = Regex.Matches(fontResources, @"/(?<name>F\d+)\s+(?<font>\d+) 0 R").ToDictionary(
+            match => match.Groups["name"].Value, match => {
+                var font = objects[match.Groups["font"].Value];
+                var reference = Regex.Match(font, @"/ToUnicode\s+(\d+) 0 R");
+                var cmap = PdfStream(objects[reference.Groups[1].Value], objects)!;
+                return Regex.Matches(cmap, @"<(?<code>[0-9a-fA-F]{4})>\s*<(?<unicode>[0-9a-fA-F]+)>").ToDictionary(
+                    entry => entry.Groups["code"].Value, entry => Encoding.BigEndianUnicode.GetString(Convert.FromHexString(entry.Groups["unicode"].Value)),
+                    StringComparer.OrdinalIgnoreCase);
+            });
         Assert.NotEmpty(maps);
         var shown = new HashSet<string>(StringComparer.Ordinal);
-        foreach (Match run in Regex.Matches(string.Concat(streams), @"<(?<hex>(?:[0-9a-fA-F]{4})+)>\s*Tj"))
-            foreach (var map in maps) {
-                var hex = run.Groups["hex"].Value.ToUpperInvariant();
-                var text = new StringBuilder();
-                for (var i = 0; i < hex.Length && text is not null; i += 4)
-                    if (map.TryGetValue(hex.Substring(i, 4), out var unicode)) text.Append(unicode); else text = null;
-                if (text is not null) shown.Add(text.ToString());
+        foreach (var stream in PdfStreams(objects)) {
+            Dictionary<string, string>? currentMap = null;
+            foreach (Match item in Regex.Matches(stream, @"/(?<name>F\d+)\s+[\d.]+\s+Tf|<(?<hex>(?:[0-9a-fA-F]{4})+)>\s*Tj")) {
+                if (item.Groups["name"].Success) {
+                    currentMap = maps.GetValueOrDefault(item.Groups["name"].Value);
+                } else if (currentMap != null) {
+                    var hex = item.Groups["hex"].Value;
+                    var text = new StringBuilder();
+                    for (var i = 0; i < hex.Length; i += 4) text.Append(currentMap[hex.Substring(i, 4)]);
+                    shown.Add(text.ToString());
+                }
             }
+        }
         return shown;
     }
 
