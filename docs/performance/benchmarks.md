@@ -224,11 +224,25 @@ the floor at 60 Hz.
 | scatter, raw | 874, 894 ms | 869, 864 ms | 128, 130 ms | 81, 82 ms |
 | scatter, decimated | 224, 226 ms | 222, 221 ms | 48, 50 ms | 44, 43 ms |
 
-Raw scatter's median hover fell from 91 ms to 31–32 ms, which left the 81–82 ms
-p95 in the moves that leave and re-enter the plot. At 50,000 raw points, hover p95
-fell from 152–153 ms to 63–67 ms for lines and from 483–494 ms to 100–107 ms for
-scatter. `AddAdaptiveScatter` decimates a dense scatter and hovers within the
-50 ms limit at both sizes.
+Raw scatter's median hover fell from 91 ms to 31–32 ms, which left an 81–82 ms
+p95. At 50,000 raw points, hover p95 fell from 152–153 ms to 63–67 ms for lines and
+from 483–494 ms to 100–107 ms for scatter.
+
+The leave and re-entry change was measured on the same Mac mini the same day, with
+the same SDK and setup. *Before* is `main` with #512 and *after* adds this change,
+run before, after, after, before. Builds by other users ran during the middle
+passes, and the one-minute load average was 3.5 to 10.8, so the busier passes are
+both *after* ones.
+
+| 10,000 points, raw scatter | Ready | Hover p50 | Hover p95 |
+| --- | ---: | ---: | ---: |
+| before | 946, 852 ms | 32, 34 ms | 88, 82 ms |
+| after | 942, 893 ms | 33, 32 ms | 50, 41 ms |
+
+The other 10,000-point charts hovered at 35–41 ms p95 in both runs. Raw scatter at
+50,000 points still hovers at 103–123 ms p95 and 10,000 points sits at the 50 ms
+limit on a busy host. `AddAdaptiveScatter` decimates a dense scatter and hovers
+within the limit at both sizes.
 
 ### Graph Explorer worker layout
 
