@@ -48,9 +48,45 @@
     ownChartWork(root, () => root.removeAttribute('data-cfx-legend-hover'));
   };
   const hoverStateNames = ['hovering', 'hover-label', 'hover-mode', 'hover-unit', 'flow-hover'];
+  // Changing a root attribute restyles every mark that a rule keyed on it can match, even when the change is undone
+  // in the same task. Crossing between a point and empty plot switches between series and shared hover and clears and
+  // sets the hover state, so the rules that reach observations key on flags written once per task, from the settled
+  // state: a dense scatter no longer restyles every point on each crossing.
+  const hoverFlags = root => {
+    const data = root.dataset, prepared = root.hasAttribute('data-cfx-prepared-chart');
+    const hovering = data.cfxHovering === 'true', discrete = !root.hasAttribute('data-cfx-hover-continuous'), mode = data.cfxHoverMode;
+    return {
+      'data-cfx-hover-point-dim': discrete && mode === 'series' && data.cfxHoverUnit === 'point',
+      'data-cfx-hover-series-dim': discrete && mode === 'series' && !prepared,
+      'data-cfx-hover-root-branch': mode === 'root-branch',
+      'data-cfx-hover-fade': hovering && discrete && mode !== 'root-branch',
+      'data-cfx-hover-series-unit': prepared && hovering && discrete && data.cfxHoverUnit !== 'point',
+      'data-cfx-hover-point-unit': prepared && hovering && discrete && data.cfxHoverUnit === 'point'
+    };
+  };
+  const hoverFlagsPending = new WeakMap();
+  const clearHoverFlags = root => {
+    hoverFlagsPending.delete(root);
+    Object.keys(hoverFlags(root)).forEach(name => root.removeAttribute(name));
+    root.querySelectorAll('.cfx-hover-dim-unit').forEach(node => node.classList.remove('cfx-hover-dim-unit'));
+  };
+  const syncHoverFlags = (root) => {
+    if (hoverFlagsPending.has(root)) return;
+    const apply = () => {
+      if (hoverFlagsPending.get(root) !== apply) return;
+      hoverFlagsPending.delete(root);
+      if (root.dataset.cfxHoverMode === 'series')
+        root.querySelectorAll('[data-cfx-role="series"]:not(.cfx-hover-dim-unit),[data-cfx-role="legend-item"]:not(.cfx-hover-dim-unit)')
+          .forEach(node => node.classList.add('cfx-hover-dim-unit'));
+      Object.entries(hoverFlags(root)).forEach(([name, on]) => root.toggleAttribute(name, on));
+    };
+    hoverFlagsPending.set(root, apply);
+    queueMicrotask(apply);
+  };
   const settleHover = (root, names, all) => {
     if (all || root._cfxHoverPending) names.forEach(name => root.removeAttribute('data-cfx-' + name));
     delete root._cfxHoverPending;
+    syncHoverFlags(root);
   };
   const clearHover = (root, emit, sync, preservePaint = false) => {
     delete root._cfxPeerHoverSource;
@@ -59,7 +95,7 @@
     root.removeAttribute('data-cfx-hover-continuous');
     // Hover handed to another target keeps the shared root state until applyHoverByTarget settles it:
     // removing and re-adding the same attributes restyles every mark of a dense chart.
-    if (preservePaint) root._cfxHoverPending = true;
+    if (preservePaint) { root._cfxHoverPending = true; syncHoverFlags(root); }
     else settleHover(root, hoverStateNames, true);
     clearReveals(root, 'hover');
     clearReveals(root, 'crosshair');

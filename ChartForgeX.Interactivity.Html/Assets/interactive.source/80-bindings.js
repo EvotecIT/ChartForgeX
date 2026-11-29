@@ -1,3 +1,5 @@
+  const bindChart = (root) => {
+    root.dataset.cfxRuntimeBound = 'true';
     const tip = root.querySelector('.cfx-tooltip');
     const stage = root.querySelector('.cfx-stage');
     const brush = root.querySelector('.cfx-brush-box');
@@ -84,6 +86,7 @@
         if (hoverSurfaces.has(node) && !node.contains(from)) return true;
       return false;
     };
+    const listenTarget = targetListeners(root, targets);
     targets.forEach((node) => {
       const focusNode = targetFocusNode(node);
       const labels = pointLabelSurfaces(root, node);
@@ -103,12 +106,12 @@
         // observation in its next frame. Hovering the whole series first restyled every mark of a dense series twice.
         const staged = stage?.contains(surface) && renderedTargetKind(node) === 'series' && categoricalPointerKind(node) && !node.matches('[data-cfx-point],[data-cfx-value]')
           && root.dataset.cfxTooltipRange !== 'exact' && (hasFeature(root, 'Tooltips') || hasFeature(root, 'Crosshair'));
-        listenChart(root, surface, 'pointerenter', (event) => {
+        listenTarget(surface, 'pointerenter', (event) => {
           if (staged && event instanceof PointerEvent) return;
           enter(event);
           if (root._cfxHoverPending) clearHover(root, false, false);
         });
-        listenChart(root, surface, 'pointermove', (event) => {
+        listenTarget(surface, 'pointermove', (event) => {
           if (renderedTargetKind(node) === 'legend' && !node.closest('svg') && ownsTooltipPointer(root, event)) {
             resumePointerHover(root);
             if (legendEntryShown(root, node)) setHover(root, node, true, true);
@@ -118,7 +121,7 @@
           }
           if (ownsTooltipPointer(root, event)) moveTip(tip, event, node);
         });
-        listenChart(root, surface, 'pointerleave', (event) => {
+        listenTarget(surface, 'pointerleave', (event) => {
           if (!ownsTooltipPointer(root, event)) return;
           // A mark hidden under a still pointer sends no stage move to settle the guide, so it goes with the mark.
           if (!pointerTargetPaint(node)) hideCrosshair(root, crosshair);
@@ -134,9 +137,9 @@
       if (hasFeature(root, 'KeyboardNavigation') || focusNode.matches('a[href]')) {
         let pointerFocus = false;
 
-        ['pointerdown', 'mousedown'].forEach(type => listenChart(root, focusNode, type, (event) => { pointerFocus = event.button === 0; }));
-        ['pointerup', 'pointercancel', 'pointerleave', 'mouseup'].forEach(type => listenChart(root, focusNode, type, () => { pointerFocus = false; }));
-        listenChart(root, focusNode, 'focus', (event) => {
+        ['pointerdown', 'mousedown'].forEach(type => listenTarget(focusNode, type, (event) => { pointerFocus = event.button === 0; }));
+        ['pointerup', 'pointercancel', 'pointerleave', 'mouseup'].forEach(type => listenTarget(focusNode, type, () => { pointerFocus = false; }));
+        listenTarget(focusNode, 'focus', (event) => {
           refreshKeyboardNavigation(root, node);
 
           const keyboardFocus = focusNode.matches(':focus-visible');
@@ -157,7 +160,7 @@
           showFocusCrosshair(root, crosshair, node);
           showTip(root, tip, node, event);
         });
-        listenChart(root, focusNode, 'blur', () => {
+        listenTarget(focusNode, 'blur', () => {
           pointerFocus = false;
           clearKeyboardFocusPaint(root);
           if (root._cfxKeyboardReadout === node) delete root._cfxKeyboardReadout;
@@ -185,13 +188,13 @@
           pinTip(root, tip, activated, event);
         }
       };
-      listenChart(root, focusNode, 'click', activateTarget);
+      listenTarget(focusNode, 'click', activateTarget);
       if (renderedTargetKind(node) === 'legend') {
-        listenChart(root, focusNode, 'pointerdown', event => { root._cfxLegendTouch = event.pointerType === 'touch'; });
-        listenChart(root, focusNode, 'dblclick', event => { event.preventDefault(); event.stopPropagation(); });
+        listenTarget(focusNode, 'pointerdown', event => { root._cfxLegendTouch = event.pointerType === 'touch'; });
+        listenTarget(focusNode, 'dblclick', event => { event.preventDefault(); event.stopPropagation(); });
       }
-      labels.forEach(label => listenChart(root, label, 'click', activateTarget));
-      if (hasFeature(root, 'KeyboardNavigation')) listenChart(root, focusNode, 'keydown', (event) => {
+      labels.forEach(label => listenTarget(label, 'click', activateTarget));
+      if (hasFeature(root, 'KeyboardNavigation')) listenTarget(focusNode, 'keydown', (event) => {
         if (!hasFeature(root, 'KeyboardNavigation') || event.defaultPrevented || event.target !== focusNode) return;
         delete root._cfxPointerFocus;
         refreshKeyboardFocusPaint(root);
@@ -216,6 +219,7 @@
         activateTarget(event);
       });
     });
+    listenTarget.bind();
     root.querySelectorAll('[data-cfx-zoom]').forEach((button) => {
       listenChart(root, button, 'click', () => zoomBy(root, button.dataset.cfxZoom === 'in' ? 1.25 : 0.8, undefined, undefined, true));
     });

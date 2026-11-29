@@ -43,6 +43,7 @@
     hideTip(root, root.querySelector('.cfx-tooltip'), true);
     stopScenarioPlayback(root, 'paused', false);
     clearHover(root, false, false);
+    clearHoverFlags(root);
     hideCrosshair(root, root.querySelector('.cfx-crosshair'));
     clearFocusTrail(root); clearReveals(root);
     applyHostHighlight(root, null);

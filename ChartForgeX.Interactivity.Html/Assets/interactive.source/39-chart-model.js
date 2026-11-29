@@ -3,10 +3,13 @@
   // A mutation observer drops it after changes that can alter those facts; hover paint and chrome do not.
   const chartModels = new WeakMap();
   const chartModelIgnored = new Set(['class', 'tabindex', 'aria-selected', 'data-cfx-keyboard-component']);
+  // A hover marker created on demand moves no target and changes no fact.
+  const chartModelMarker = node => node.nodeType === 1 && node.classList.contains('cfx-prepared-point-marker');
   // The load reveal's curtain sits beside the stage with no pointer events, so adding or removing it moves no mark.
   const chartModelChrome = '.cfx-tooltip,.cfx-crosshair,[data-cfx-reveal-layer],[data-cfx-motion-curtain]';
   const chartModelChange = (root, record) => record.target !== root
     && !(record.type === 'attributes' && chartModelIgnored.has(record.attributeName))
+    && !(record.type === 'childList' && !record.removedNodes.length && [...record.addedNodes].every(chartModelMarker))
     && !record.target.closest?.(chartModelChrome)
     && !(record.type === 'childList' && [...record.addedNodes, ...record.removedNodes].every(node => node.matches?.('[data-cfx-motion-curtain]')));
   const chartModel = root => {

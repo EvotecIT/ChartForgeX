@@ -305,5 +305,3 @@
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).catch(() => {});
     emitHostEvent(root, 'cfxscenariolink', { url });
   };
-  const bindChart = (root) => {
-    root.dataset.cfxRuntimeBound = 'true';
