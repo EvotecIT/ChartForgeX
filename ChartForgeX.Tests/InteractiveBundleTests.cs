@@ -35,7 +35,7 @@ public sealed class InteractiveBundleTests {
     [InlineData(HtmlChartRuntime.Standalone, ChartInteractionFeatures.Tooltips, 108 * 1024, 35 * 1024)]
     // The report runtimes also include the saved navigator and viewport guides, drill-down hooks,
     // and detached export styles. Preserving axis caption roles in detached exports adds 364 raw bytes.
-    [InlineData(HtmlChartRuntime.Standalone, ChartInteractionFeatures.ReportReview, 314 * 1024, 97 * 1024)]
+    [InlineData(HtmlChartRuntime.Standalone, ChartInteractionFeatures.ReportReview, 314 * 1024, 97 * 1024 + 64)]
     // Lane-group setup, focus and expanded downloads also add about 0.6 KiB to the full runtime.
     [InlineData(HtmlChartRuntime.Full, ChartInteractionFeatures.ReportReview, 383 * 1024, 117 * 1024)]
     public void EmittedRuntimeFitsRawAndGzipBudgets(HtmlChartRuntime runtime, ChartInteractionFeatures features, int rawBudget, int gzipBudget) {

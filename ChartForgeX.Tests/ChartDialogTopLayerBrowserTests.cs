@@ -102,8 +102,10 @@ public sealed class ChartDialogTopLayerBrowserTests {
         Assert.Empty(errors); AssertNoConsoleErrors(session);
     }
 
-    [BrowserFact]
-    public async Task DeferredMenuDoesNotOpenAfterTheModalCloses() {
+    [BrowserTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task DeferredMenuDoesNotOpenAfterTheModalCloses(bool reopen) {
         if (!Enabled) return;
         const string assetsPath = "http://127.0.0.1/late-menu-assets/";
         var html = InDialog(SeverityBars(false).ToInteractiveHtmlPage(options => {
@@ -125,16 +127,31 @@ public sealed class ChartDialogTopLayerBrowserTests {
         });
         try {
             await page.SetContentAsync(html, new() { WaitUntil = WaitUntilState.DOMContentLoaded });
-            await page.EvaluateAsync("() => { const dialog = document.getElementById('drawer'); dialog.close(); dialog.showModal(); }");
+            await page.EvaluateAsync("""
+                reopen => {
+                    const dialog = document.getElementById('drawer');
+                    dialog.removeAttribute('open'); dialog.showModal();
+                    new MutationObserver(records => {
+                        if (records.some(record => Array.from(record.addedNodes).some(node => node.matches?.('.cfx-chart-context-menu'))))
+                            window.menuWasMounted = true;
+                    }).observe(document.body, { childList: true, subtree: true });
+                    if (reopen) document.addEventListener('load', event => {
+                        if (event.target.dataset?.cfxFeature !== 'data') return;
+                        dialog.close(); dialog.showModal();
+                        window.drawerReopened = true;
+                    }, true);
+                }
+                """, reopen);
             await page.Locator(".cfx-stage").ClickAsync(new() { Button = MouseButton.Right });
             await dataRequested.Task.WaitAsync(TimeSpan.FromSeconds(10));
-            await page.EvaluateAsync("() => document.getElementById('drawer').close()");
+            if (!reopen) await page.EvaluateAsync("() => document.getElementById('drawer').close()");
         } finally {
             releaseData.TrySetResult();
         }
         await page.WaitForFunctionAsync("() => window[Symbol.for('ChartForgeX.chartFeatures')]?.data");
         await page.EvaluateAsync("() => new Promise(requestAnimationFrame)");
-        Assert.Equal(0, await page.Locator(".cfx-chart-context-menu").CountAsync());
+        Assert.Equal(reopen, await page.EvaluateAsync<bool>("() => !!window.drawerReopened && document.getElementById('drawer').open"));
+        Assert.False(await page.EvaluateAsync<bool>("() => !!window.menuWasMounted"));
         AssertNoConsoleErrors(session);
     }
 
@@ -232,6 +249,19 @@ public sealed class ChartDialogTopLayerBrowserTests {
             var status = page.Locator("#drawer-host > .cfx-e-live[slot='chart']");
             await Assertions.Expect(status).ToHaveTextAsync(new Regex(@".+ selected$"));
             Assert.True(await status.EvaluateAsync<bool>("node => node.assignedSlot?.parentElement === window.testDrawer && getComputedStyle(node).clipPath !== 'none'"));
+        }
+        if (popover && !slotted) {
+            await page.EvaluateAsync("""
+                () => {
+                    const dialog = window.testDrawer;
+                    const closed = new Promise(resolve => dialog.addEventListener('close', resolve, { once: true }));
+                    dialog.close(); dialog.showModal();
+                    CfxShared.tip.show({head:'Reopened drawer'}, 250, 200, null, dialog.querySelector('svg'));
+                    return closed;
+                }
+                """);
+            Assert.True(await tip.IsVisibleAsync());
+            Assert.Contains("Reopened drawer", await tip.InnerTextAsync());
         }
         await page.EvaluateAsync("() => window.testDrawer.close()");
         await Assertions.Expect(tip).ToHaveAttributeAsync("hidden", "");

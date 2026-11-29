@@ -46,14 +46,15 @@
     return null;
   }
   function layered() { return !!tip.popover && tip.matches(":popover-open"); }
+  function dialogClosed(event) { if (!event.currentTarget.open) hide(); }
   // A modal dialog paints over the rest of the page, so the tip joins the anchor's open dialog and, where the
   // Popover API exists, the top layer above it.
   function layer(anchor) {
     var dialog = dialogOf(anchor), slotted = dialogSlot(anchor, dialog);
     var parent = slotted ? slotted.parentNode : dialog || d.body, slotName = slotted ? slotted.slot : "";
     if (tipDialog !== dialog) {
-      if (tipDialog) tipDialog.removeEventListener("close", hide);
-      if (dialog) dialog.addEventListener("close", hide);
+      if (tipDialog) tipDialog.removeEventListener("close", dialogClosed);
+      if (dialog) dialog.addEventListener("close", dialogClosed);
       tipDialog = dialog;
     }
     if (tip.parentNode !== parent || tip.slot !== slotName) {

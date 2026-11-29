@@ -11,10 +11,14 @@
       event.preventDefault();
       const lifetime = chartLifetimes.get(root), dialog = event.composedPath().find(node => node.localName === 'dialog' && node.open);
       let closed = false;
-      const unlisten = dialog && listenChart(root, dialog, 'close', () => { closed = true; }, { once: true });
+      // The open attribute changes before the queued close event, even if the host immediately reopens the dialog.
+      const observer = dialog && new MutationObserver(() => { closed = true; });
+      observer?.observe(dialog, { attributeFilter: ['open'] });
+      const disconnect = observer && ownChartWork(root, () => observer.disconnect());
       loadChartFeature('data').then(loaded => {
-        unlisten?.();
-        if (loaded && !closed && (!dialog || dialog.open) && !lifetime?.disposed && stage.isConnected && stage.getClientRects().length)
+        const changed = closed || observer?.takeRecords().length;
+        disconnect?.();
+        if (loaded && !changed && !lifetime?.disposed && stage.isConnected && stage.getClientRects().length)
           loaded.openMenu(root, chartFeatureKernel, x, y);
       });
     };

@@ -225,11 +225,11 @@
     menu.style.top = (top - bounds.top) / (clip ? bounds.height / menu.offsetHeight || 1 : 1) + 'px';
     menu.style.visibility = '';
     // A portal snapshots its island's roles. Dismiss it when that island changes.
-    const theme = new view.MutationObserver(() => closeMenu(root, true));
+    const theme = new view.MutationObserver(() => closeMenu(root, !dialog || dialog.open));
+    const attributes = ['class', 'style', 'data-theme', 'data-hfx-theme', 'data-hfx-style'];
     for (let owner = root; owner; owner = owner.assignedSlot || owner.parentElement || owner.getRootNode().host)
-      theme.observe(owner, { attributes: true, attributeFilter: ['class', 'style', 'data-theme', 'data-hfx-theme', 'data-hfx-style'] });
+      theme.observe(owner, { attributeFilter: owner === dialog ? [...attributes, 'open'] : attributes });
     state.cleanups.push(() => theme.disconnect());
-    if (dialog) state.cleanups.push(k.listenChart(root, dialog, 'close', () => closeMenu(root)));
     state.cleanups.push(k.listenChart(root, view.matchMedia('(prefers-color-scheme: dark)'), 'change', () => closeMenu(root, true)));
     const enabled = items.filter(item => !item.disabled);
     state.cleanups.push(k.listenChart(root, menu, 'keydown', event => {
