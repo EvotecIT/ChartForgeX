@@ -171,6 +171,7 @@
       base.layers[0].setAttribute('transform', 'translate(' + dx + ' ' + dy + ') translate(' + base.x + ' ' + base.y
         + ') scale(' + scaleX + ' ' + scaleY + ') translate(' + -base.x + ' ' + -base.y + ')');
       if (!base.clipped || !(authoredWidth > 0)) resizeShape(shape, base, width);
+      let outsideCaption;
       if (base.caption) {
         const { node: caption, box, inside } = base.caption;
         const fits = inside ? box.width <= width && box.height <= height
@@ -179,8 +180,11 @@
         else caption.setAttribute('display', 'none');
         const captionX = inside ? x + (width - box.width) / 2 - box.x : dx;
         caption.setAttribute('transform', 'translate(' + captionX + ' ' + dy + ')');
+        if (fits && !inside) outsideCaption = { node: caption, left: box.x + captionX, top: box.y + dy,
+          right: box.x + captionX + box.width, bottom: box.y + dy + box.height };
       }
       if (!preview) node._cfxNativeRegion = Object.freeze({ x, y: center - height / 2, width, height });
+      return outsideCaption;
     };
     const repackLane = laneId => {
       const row = bounds.get(laneId);
@@ -197,9 +201,20 @@
         packed.push({ item, index });
       }
       const unit = (row.bottom - row.top) / Math.max(1, ends.length);
+      const captions = [];
       for (const { item, index } of packed) {
         item.slot = { center: row.top + (index + .5) * unit, height: unit * .9 };
-        paint(item, item);
+        const caption = paint(item, item);
+        if (caption) captions.push({ item, caption });
+      }
+      // Outside captions need a clear space after all bars have their new positions.
+      for (const { item, caption } of captions) {
+        const covered = packed.some(({ item: other }) => {
+          if (item === other) return false;
+          const { x, y, width, height } = other.node._cfxNativeRegion;
+          return caption.left < x + width && caption.right > x && caption.top < y + height && caption.bottom > y;
+        });
+        if (covered) caption.node.setAttribute('display', 'none');
       }
     };
     let timeFormat;
