@@ -6,6 +6,7 @@ using System.Text.RegularExpressions;
 using ChartForgeX.Core;
 using ChartForgeX.Interactivity;
 using ChartForgeX.Interactivity.Html;
+using ChartForgeX.Typography;
 using HtmlTinkerX;
 using Microsoft.Playwright;
 using Xunit;
@@ -13,6 +14,7 @@ using Xunit;
 namespace ChartForgeX.Tests;
 
 /// <summary>The opt-in Archivo PDF fonts are the recorded static builds, and the chart menu embeds them in PDF downloads.</summary>
+[Collection(nameof(FontRegistryCollection))]
 public sealed class OfficeImoPdfFontTests {
     private const string Title = "Łódź — Zażółć gęślą jaźń";
     private static readonly string Folder = Path.Combine(TestRepository.Root, "ChartForgeX.Interactivity.Html", "Fonts");
@@ -70,7 +72,7 @@ public sealed class OfficeImoPdfFontTests {
     public async Task PdfDownloadsEmbedTheFontsAndMapTextBackToUnicodeUnderTheStrictPolicy() {
         if (!InteractiveChartBrowser.Enabled) return;
         var path = ExternalCspBrowserHarness.AssetPath;
-        await using var session = await OpenAsync(path + HtmlOfficeImoAssets.PdfFontRegular.FileName, path + HtmlOfficeImoAssets.PdfFontBold.FileName);
+        await using var session = await OpenAsync(path + HtmlOfficeImoAssets.PdfFontRegular.FileName, path + HtmlOfficeImoAssets.PdfFontBold.FileName, regularOnBody: true);
         var page = session.Page;
         var fontRequests = new List<string>();
         page.Request += (_, request) => { if (request.Url.EndsWith(".ttf", StringComparison.Ordinal)) fontRequests.Add(request.Url); };
@@ -92,8 +94,7 @@ public sealed class OfficeImoPdfFontTests {
             Assert.Equal(2, Regex.Matches(pdf, "/FontFile2").Count);
             Assert.Contains(Title, ShownText(pdf));
         }
-        // OfficeIMO still reports the SVG features it skips (clip paths, style elements), but no text is replaced.
-        Assert.DoesNotContain("TEXT_SUBSTITUTED", (await Warnings(page)).SelectMany(Codes));
+        Assert.Empty(await Warnings(page));
         // Each font is fetched once per page and reused by later downloads.
         Assert.Equal(2, fontRequests.Count);
         Assert.Equal(2, fontRequests.Distinct().Count());
@@ -136,33 +137,129 @@ public sealed class OfficeImoPdfFontTests {
         }
     }
 
-    [BrowserFact]
-    public async Task WindowsLatinTextNeedsNoFontAndDownloadsAsBefore() {
+    [BrowserTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task WindowsLatinTextNeedsNoFontAndDownloadsAsBefore(bool externalAssets) {
         if (!InteractiveChartBrowser.Enabled) return;
         const string title = "Readings by day — café";
-        await using var session = await OpenAsync(null, null, title);
+        await using var session = await OpenAsync(null, null, title, externalAssets: externalAssets);
         var page = session.Page;
         var requests = new List<string>();
         page.Request += (_, request) => requests.Add(request.Url);
 
-        var pdf = await DownloadPdfAsync(page);
+        // The menu and CSV can run without downloading the PDF feature.
+        await page.Locator(".cfx-stage").ClickAsync(new() { Button = MouseButton.Right, Position = new() { X = 20, Y = 20 } });
+        var menu = page.Locator(".cfx-chart-context-menu");
+        await page.RunAndWaitForDownloadAsync(() => menu.Locator("[data-cfx-context-action=csv]").ClickAsync());
+        Assert.DoesNotContain(requests, IsPdfFeature);
+        await page.Locator(".cfx-stage").ClickAsync(new() { Button = MouseButton.Right, Position = new() { X = 20, Y = 20 } });
+        Assert.DoesNotContain(requests, IsPdfFeature);
+
+        var pdf = await DownloadPdfAsync(page, () => menu.Locator("[data-cfx-context-action=pdf]").ClickAsync());
+        Assert.Single(requests, IsPdfFeature);
+        Assert.True(PdfStreams(pdf).Sum(stream => Regex.Matches(stream, @" re W n").Count) > 1,
+            "The chart's own rectangular clips must be written alongside the PDF drawing's outer clip.");
         Assert.DoesNotContain("/FontFile2", pdf, StringComparison.Ordinal);
         Assert.DoesNotContain(requests, url => url.EndsWith(".ttf", StringComparison.Ordinal));
-        Assert.DoesNotContain("TEXT_SUBSTITUTED", (await Warnings(page)).SelectMany(Codes));
+        Assert.Empty(await Warnings(page));
         Assert.Equal(0, await page.EvaluateAsync<int>("() => window.cfxErrors.length"));
         await ExternalCspBrowserHarness.AssertCleanAsync(page);
     }
 
-    private static async Task<HtmlBrowserSession> OpenAsync(string? regular, string? bold, string title = Title, string? fontRequired = null) {
+    [BrowserFact]
+    public async Task DrawingPreflightSkipsRemovedLabelsButReportsUnsupportedClipShapes() {
+        if (!InteractiveChartBrowser.Enabled) return;
+        await using var session = await OpenAsync(null, null, "Readings by day",
+            extraCss: ".cfx-stage svg clipPath > rect { rx: 12px; ry: 12px; }");
+        var page = session.Page;
+        await page.Locator(".cfx-stage svg").EvaluateAsync("""
+            svg => {
+                // The viewport painter marks excluded captions this way before serialization removes them.
+                const label = svg.querySelector('text');
+                label.dataset.cfxWindowLabelHidden = '';
+                label.textContent = 'Ł';
+            }
+            """);
+        await DownloadPdfAsync(page);
+        var warning = Assert.Single(await Warnings(page));
+        Assert.Equal(new[] { "CLIP_IGNORED" }, Codes(warning));
+        await ExternalCspBrowserHarness.AssertCleanAsync(page);
+    }
+
+    [BrowserFact]
+    public async Task DefaultFontRejectsCharactersTheWriterWouldSilentlyChange() {
+        if (!InteractiveChartBrowser.Enabled) return;
+        await using var session = await OpenAsync(null, null, "North\u2009and soft\u00adhyphen");
+        Assert.False(await ExportPdfAsync(session.Page));
+        var error = Assert.Single((await session.Page.EvaluateAsync<JsonElement>("() => window.cfxErrors")).EnumerateArray());
+        Assert.Equal("PDF_FONT_REQUIRED", error.GetProperty("code").GetString());
+        Assert.Equal(new[] { "\u2009", "\u00ad" }, error.GetProperty("characters").EnumerateArray().Select(item => item.GetString()));
+        await ExternalCspBrowserHarness.AssertCleanAsync(session.Page);
+    }
+
+    [BrowserFact]
+    public async Task CompactSubtitleKeepsItsUnicodeTextInThePdf() {
+        if (!InteractiveChartBrowser.Enabled) return;
+        var path = ExternalCspBrowserHarness.AssetPath;
+        var chart = SampleChart("Readings by day").Subtitle(Title);
+        await using var session = await OpenAsync(path + HtmlOfficeImoAssets.PdfFontRegular.FileName,
+            null, chart: chart, width: 480);
+        var page = session.Page;
+        await page.Locator(".cfx-responsive-heading[data-cfx-shown] .cfx-responsive-heading__subtitle").WaitForAsync();
+
+        Assert.Contains(Title, ShownText(await DownloadPdfAsync(page)));
+        await page.Locator(".cfx-interactive-chart").EvaluateAsync("root => root.removeAttribute('data-cfx-pdf-font')");
+        Assert.False(await ExportPdfAsync(page));
+        var error = Assert.Single((await page.EvaluateAsync<JsonElement>("() => window.cfxErrors")).EnumerateArray());
+        Assert.Equal("PDF_FONT_REQUIRED", error.GetProperty("code").GetString());
+        Assert.Contains("Ł", error.GetProperty("characters").EnumerateArray().Select(item => item.GetString()));
+        await ExternalCspBrowserHarness.AssertCleanAsync(page);
+    }
+
+    [BrowserTheory]
+    [InlineData("color-cbdt1", false)]
+    [InlineData("bitmap-1-1-1", true)]
+    public async Task RasterBackedTextNeedsCoverageAndUsesTheOriginalCaption(string fixture, bool supported) {
+        if (!InteractiveChartBrowser.Enabled) return;
+        try {
+            await using var session = await OpenAsync(null, null, chart: HtmlNativeLineInkTests.Model(fixture),
+                textPresentation: HtmlChartTextPresentation.Automatic);
+            var page = session.Page;
+            Assert.True(await page.Locator(".cfx-stage [data-cfx-native-raster-text-ink] image").CountAsync() > 0);
+            if (supported) {
+                var pdf = await DownloadPdfAsync(page);
+                Assert.Contains(PdfStreams(pdf), stream => Regex.IsMatch(stream, @"(?:<41>|\(A\))\s*Tj", RegexOptions.IgnoreCase));
+                Assert.Empty(await Warnings(page));
+            } else {
+                Assert.False(await ExportPdfAsync(page));
+                var error = Assert.Single((await page.EvaluateAsync<JsonElement>("() => window.cfxErrors")).EnumerateArray());
+                Assert.Equal("PDF_FONT_REQUIRED", error.GetProperty("code").GetString());
+                Assert.Equal("😀", Assert.Single(error.GetProperty("characters").EnumerateArray()).GetString());
+            }
+            await ExternalCspBrowserHarness.AssertCleanAsync(page);
+        } finally { FontRegistry.Clear(); }
+    }
+
+    private static bool IsPdfFeature(string url) => url.Contains("/cfx-feature-pdf.", StringComparison.Ordinal);
+
+    private static async Task<HtmlBrowserSession> OpenAsync(string? regular, string? bold, string title = Title, string? fontRequired = null,
+        Chart? chart = null, int width = 1100, bool externalAssets = false, bool regularOnBody = false, string? extraCss = null,
+        HtmlChartTextPresentation? textPresentation = null) {
         var scripts = string.Concat(HtmlOfficeImoAssets.Files().Select(file =>
             $"<script src=\"{ExternalCspBrowserHarness.AssetPath}{file.FileName}\" integrity=\"{file.Integrity}\" crossorigin=\"anonymous\"></script>"));
-        var html = SampleChart(title).ToInteractiveHtmlPage(options => {
-            Options(options, regular, bold);
+        var html = (chart ?? SampleChart(title)).ToInteractiveHtmlPage(options => {
+            Options(options, regularOnBody ? null : regular, bold);
+            if (externalAssets) options.ExternalAssets = new HtmlAssetReferences(ExternalCspBrowserHarness.AssetPath);
+            if (textPresentation.HasValue) options.TextPresentation = textPresentation.Value;
             if (fontRequired != null) options.Localization[HtmlChartText.PdfFontRequired] = fontRequired;
         });
+        if (extraCss != null) html = html.Replace("</head>", "<style>" + extraCss + "</style></head>", StringComparison.Ordinal);
         var page = ExternalCspBrowserHarness.Split(html.Replace("</body>", scripts + "</body>", StringComparison.Ordinal));
         ExternalCspBrowserHarness.AssertSourceLoadsFilesOnly(page);
-        var session = await ExternalCspBrowserHarness.OpenAsync(page, HtmlOfficeImoAssets.Files(), binary: HtmlOfficeImoAssets.PdfFonts());
+        var files = HtmlInteractiveAssetFiles.Charts().Concat(HtmlOfficeImoAssets.Files());
+        var session = await ExternalCspBrowserHarness.OpenAsync(page, files, width: width, binary: regular == null ? null : HtmlOfficeImoAssets.PdfFonts());
+        if (regularOnBody) await session.Page.Locator("body").EvaluateAsync("(body, url) => { body.dataset.cfxPdfFont = url; }", regular);
         await session.Page.EvaluateAsync("""
             () => { window.cfxWarnings = []; window.cfxErrors = [];
                 const root = document.querySelector('.cfx-interactive-chart');
@@ -181,18 +278,16 @@ public sealed class OfficeImoPdfFontTests {
     private static async Task<JsonElement[]> Warnings(IPage page) =>
         (await page.EvaluateAsync<JsonElement>("() => window.cfxWarnings")).EnumerateArray().ToArray();
 
-    private static async Task<string> DownloadPdfAsync(IPage page) {
-        var download = await page.RunAndWaitForDownloadAsync(() =>
-            page.EvaluateAsync("() => ChartForgeXCharts.get(document.querySelector('.cfx-interactive-chart')).exportData('pdf')"));
+    private static async Task<string> DownloadPdfAsync(IPage page, Func<Task>? export = null) {
+        var download = await page.RunAndWaitForDownloadAsync(export ?? (() => ExportPdfAsync(page)));
         await using var stream = await download.CreateReadStreamAsync();
         using var memory = new MemoryStream();
         await stream.CopyToAsync(memory);
         return Encoding.Latin1.GetString(memory.ToArray());
     }
 
-    // Every hex string shown with Tj, decoded through each ToUnicode map in the file.
-    private static HashSet<string> ShownText(string pdf) {
-        var streams = Regex.Matches(pdf, @"<<(?<dictionary>(?:(?!>>\s*stream).)*?)>>\s*stream\r?\n", RegexOptions.Singleline).Select(match => {
+    private static IEnumerable<string> PdfStreams(string pdf) =>
+        Regex.Matches(pdf, @"<<(?<dictionary>(?:(?!>>\s*stream).)*?)>>\s*stream\r?\n", RegexOptions.Singleline).Select(match => {
             var start = match.Index + match.Length;
             var bytes = Encoding.Latin1.GetBytes(pdf.Substring(start, pdf.IndexOf("endstream", start, StringComparison.Ordinal) - start));
             if (!match.Groups["dictionary"].Value.Contains("/FlateDecode", StringComparison.Ordinal)) return Encoding.Latin1.GetString(bytes);
@@ -200,7 +295,11 @@ public sealed class OfficeImoPdfFontTests {
             using var output = new MemoryStream();
             try { input.CopyTo(output); } catch (InvalidDataException) { }
             return Encoding.Latin1.GetString(output.ToArray());
-        }).ToArray();
+        });
+
+    // Every hex string shown with Tj, decoded through each ToUnicode map in the file.
+    private static HashSet<string> ShownText(string pdf) {
+        var streams = PdfStreams(pdf).ToArray();
         var maps = streams.Where(text => text.Contains("beginbfchar", StringComparison.Ordinal)).Select(text =>
             Regex.Matches(text, @"<(?<code>[0-9a-fA-F]{4})>\s*<(?<unicode>[0-9a-fA-F]+)>").ToDictionary(
                 match => match.Groups["code"].Value.ToUpperInvariant(),

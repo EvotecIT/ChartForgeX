@@ -25,7 +25,7 @@
       if (probe === null) root.removeAttribute('data-cfx-export-probe'); else root.setAttribute('data-cfx-export-probe', probe);
     }
   };
-  const serializeSvg = (root, png = false) => {
+  const serializeSvg = (root, png = false, preparePdf) => {
     settleChartUpdateMotion(root);
     const svg = root._cfxStandaloneHierarchy?.overlay || root.querySelector('.cfx-stage svg');
     if (!svg) return null;
@@ -35,7 +35,10 @@
     return withPersistentExportPaint(root, svg, () => {
       const copy = svg.cloneNode(true);
       const schedule = chartFeature('schedule');
-      const prepare = () => window[Symbol.for('ChartForgeX.nativeTextExport')].prepare(svg, copy, png);
+      const prepare = () => {
+        window[Symbol.for('ChartForgeX.nativeTextExport')].prepare(svg, copy, png, !!preparePdf);
+        preparePdf?.(svg, copy);
+      };
       if (schedule) schedule.withVisibleRows(svg, prepare); else prepare();
       // Downloaded geometry depends on persistent state, without circles left by previous hovers.
       copy.querySelectorAll('.cfx-lazy-marker').forEach(node => {

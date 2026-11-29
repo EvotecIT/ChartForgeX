@@ -48,6 +48,7 @@ public static class HtmlExternalAssets {
     private static string MoveScripts(string html, HtmlAssetReferences assets, List<HtmlAssetFile> files) {
         var markup = new StringBuilder(html.Length);
         var position = 0;
+        (int Start, int Length)? pdfScript = null;
         while (position < html.Length) {
             var open = html.IndexOf('<', position);
             if (open < 0) { markup.Append(html, position, html.Length - position); break; }
@@ -90,10 +91,20 @@ public static class HtmlExternalAssets {
             } else if (content.Trim().Length > 0) {
                 var file = ScriptFile(content);
                 AddOnce(files, file);
+                var start = markup.Length;
+                var isPdf = Attribute(tag, "data-cfx-feature") == "pdf" && file.FileName.StartsWith("cfx-feature-pdf.", StringComparison.Ordinal);
+                var deferred = pdfScript.HasValue && HtmlInteractiveAssetFiles.IsChartRuntime(file) && Attribute(tag, "data-cfx-features") == null;
+                if (deferred && pdfScript is { } script) {
+                    markup.Remove(script.Start, script.Length);
+                    pdfScript = null;
+                }
                 markup.Append(tag, 0, tag.Length - 1).Append(" src=\"").Append(WebUtility.HtmlEncode(assets.Href(file))).Append('"');
+                if (deferred) markup.Append(" data-cfx-features=\"").Append(WebUtility.HtmlEncode(
+                    HtmlInteractiveAssetFiles.FeatureSourcesJson(assets, HtmlChartFeatureBundles.Pdf))).Append('"');
                 if (assets.IncludeIntegrity) markup.Append(" integrity=\"").Append(file.Integrity).Append("\" crossorigin=\"anonymous\"");
                 if (ReferenceEquals(file, HtmlInteractiveAssetFiles.GraphExplorerScript)) AppendGraphWorker(markup, assets, files);
                 markup.Append("></script>");
+                if (isPdf) pdfScript = (start, markup.Length - start);
             }
             position = after;
         }
