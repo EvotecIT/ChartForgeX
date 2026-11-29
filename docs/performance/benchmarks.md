@@ -201,7 +201,48 @@ plot; they now key on flags written once per task from the settled state, and
 the series and legend dimming keys on a class instead of `data-cfx-role`, which
 every mark carries.
 
-A quiet-host A/B is pending for the raw and decimated line and scatter cases.
+Leaving the plot clears the hover, and coming back sets it again. Each of those
+still restyled every observation of a dense scatter, because the chart kept two
+series-fade flags and marked every other observation of the series as related.
+The default graphite look paints neither, so it no longer sets them.
+`LeavingAndReenteringADenseScatterRestylesOnlyTheObservationsItReads` counts the
+restyled elements.
+
+**Mac mini**. Measured on 29 November 2026 on an Apple M4 with macOS 27.0.1, .NET
+SDK 10.0.404 and headless Chromium, with the test project on .NET 10. *Before*
+is `main` just before delegated binding (#500). *After* is `main` with #511, so
+it also has the later changes merged in between, but not the leave and re-entry
+change above. Each cell gives both passes, run before, after, after, before. The
+one-minute load average was 2.5 to 3.5 on 10 cores, with an unrelated process
+using about one core. Hover is measured to the second frame, so about 33 ms is
+the floor at 60 Hz.
+
+| 10,000 points | Ready before | Ready after | Hover p95 before | Hover p95 after |
+| --- | ---: | ---: | ---: | ---: |
+| line, raw | 783, 815 ms | 692, 691 ms | 53, 52 ms | 38, 35 ms |
+| line, decimated | 207, 223 ms | 188, 186 ms | 39, 37 ms | 38, 34 ms |
+| scatter, raw | 874, 894 ms | 869, 864 ms | 128, 130 ms | 81, 82 ms |
+| scatter, decimated | 224, 226 ms | 222, 221 ms | 48, 50 ms | 44, 43 ms |
+
+Raw scatter's median hover fell from 91 ms to 31–32 ms, which left an 81–82 ms
+p95. At 50,000 raw points, hover p95 fell from 152–153 ms to 63–67 ms for lines and
+from 483–494 ms to 100–107 ms for scatter.
+
+The leave and re-entry change was measured on the same Mac mini the same day, with
+the same SDK and setup. *Before* is `main` with #512 and *after* adds this change,
+run before, after, after, before. Other builds ran during the middle
+passes, and the one-minute load average was 3.5 to 10.8, so the busier passes are
+both *after* ones.
+
+| 10,000 points, raw scatter | Ready | Hover p50 | Hover p95 |
+| --- | ---: | ---: | ---: |
+| before | 946, 852 ms | 32, 34 ms | 88, 82 ms |
+| after | 942, 893 ms | 33, 32 ms | 50, 41 ms |
+
+The other 10,000-point charts hovered at 35–41 ms p95 in both runs. Raw scatter at
+50,000 points still hovers at 103–123 ms p95 and 10,000 points sits at the 50 ms
+limit on a busy host. `AddAdaptiveScatter` decimates a dense scatter and hovers
+within the limit at both sizes.
 
 ### Graph Explorer worker layout
 
