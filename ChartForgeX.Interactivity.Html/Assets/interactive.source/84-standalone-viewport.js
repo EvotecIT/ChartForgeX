@@ -88,8 +88,9 @@
     });
     for (const name of standaloneAxisNames) {
       const role = name.replace('secondary', 'secondary-').toLowerCase();
-      const nodes = Array.from(svg.querySelectorAll('[data-cfx-role="axis-' + role + '-label"],[data-cfx-role="grid-' + role + '"],[data-cfx-role="grid-' + role + '-minor"]'));
-      view.axes.push({ name, nodes, display: new Map(nodes.map(node => [node, standaloneStyle(node, 'display')])), layer: null });
+      const captionRole = 'axis-' + role + '-label';
+      const nodes = Array.from(svg.querySelectorAll('[data-cfx-role="' + captionRole + '"],[data-cfx-role="grid-' + role + '"],[data-cfx-role="grid-' + role + '-minor"]'));
+      view.axes.push({ name, captionRole, nodes, display: new Map(nodes.map(node => [node, standaloneStyle(node, 'display')])), layer: null });
     }
     view.stacks = captureStandaloneStacks(view);
     root._cfxStandaloneViewport = view;
@@ -191,6 +192,8 @@
       axis.layer?.remove();
       axis.grid?.remove();
       const layer = document.createElementNS(ns, 'g'); axis.layer = layer;
+      // Native contours can supply a caption role without a text template.
+      layer.dataset.cfxCaptionRole = axis.captionRole;
       layer.dataset.cfxBrowserAxis = axis.name; layer.setAttribute('pointer-events', 'none'); view.svg.appendChild(layer);
       const grid = document.createElementNS(ns, 'g'); axis.grid = grid;
       grid.dataset.cfxBrowserGrid = axis.name; grid.setAttribute('pointer-events', 'none');
@@ -198,9 +201,7 @@
       while (plotLayer?.parentNode && plotLayer.parentNode !== view.svg) plotLayer = plotLayer.parentNode;
       view.svg.insertBefore(grid, plotLayer || null);
       const vertical = standaloneVertical(axis.name), secondary = axis.name.startsWith('secondary');
-      const caption = axis.nodes.find(node => node.querySelector('text')), template = caption?.querySelector('text');
-      // A detached export removes the replaced captions, so it gives the browser ones their role.
-      if (caption) layer.dataset.cfxCaptionRole = caption.dataset.cfxRole;
+      const template = axis.nodes.find(node => node.querySelector('text'))?.querySelector('text');
       const templates = measure.templates ||= new Map(), style = templates.get(axis) || templates.set(axis, template && (({ fill, fontFamily }) => ({ fill, fontFamily }))(getComputedStyle(template))).get(axis);
       const box = (measure.boxes ||= new Map()).get(axis) || measure.boxes.set(axis, template?.getBBox()).get(axis);
       const size = Math.max(Number(template?.getAttribute('font-size')) || 12, compact ? 12 / scale : 0);
