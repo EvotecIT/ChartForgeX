@@ -189,7 +189,7 @@
     function tipFor(ms, x, y) {
       if (!ms.length) { S.tip.hide(); return; }
       var c = content(ms);
-      if (c.head || c.hint || c.rows && c.rows.length) S.tip.show(c, x, y, template); else S.tip.hide();
+      if (c.head || c.hint || c.rows && c.rows.length) S.tip.show(c, x, y, template, svg); else S.tip.hide();
     }
     function labelFor(ms) {
       var parts = ms.slice(0, 3).map(function (m) { var name = series[m.s].name; return m.head && name && order.length > 1 ? m.head + " · " + name : m.head || name || m.value; });

@@ -8,6 +8,7 @@
   font: var(--hfx-type-body-size, 14px)/var(--hfx-type-body-line-height, 1.5) var(--cfx-tooltip-font, var(--hfx-font-sans, Archivo, "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif));
   box-shadow: var(--cfx-tooltip-shadow, var(--hfx-elevation-2, none));
 }
+.cfx-chart-context-menu[popover] { inset: auto; margin: 0; height: auto; }
 .cfx-chart-context-menu button {
   display: block; box-sizing: border-box; width: 100%; padding: 8px 10px;
   border: 0; border-radius: var(--cfx-control-radius, var(--hfx-radius-control, 6px)); background: transparent; color: inherit;

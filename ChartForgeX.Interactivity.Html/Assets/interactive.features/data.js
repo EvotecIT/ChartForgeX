@@ -93,6 +93,16 @@
     };
     return [fields.map(cell).join(','), ...data.map(row => fields.map(field => cell(row[field])).join(','))].join('\r\n');
   };
+  // A modal dialog makes the rest of the page inert and paints over it, so chart-owned floating UI joins the
+  // chart's open dialog and, where the Popover API exists, the top layer above it.
+  const openDialog = root => {
+    for (let node = root; node; node = node.assignedSlot || node.parentElement || node.getRootNode().host)
+      if (node.localName === 'dialog' && node.open) return node;
+  };
+  const floatingParent = (root, dialog = openDialog(root)) => {
+    const tree = root.getRootNode();
+    return dialog?.getRootNode() === tree ? dialog : tree.host ? tree : root.ownerDocument.body;
+  };
   const copy = async (root, k, format) => {
     const value = text(root, k, format);
     try {
@@ -100,7 +110,7 @@
       else {
         const active = root.getRootNode().activeElement, input = document.createElement('textarea');
         input.value = value; input.style.cssText = 'position:fixed;left:-10000px;top:0';
-        document.body.appendChild(input);
+        floatingParent(root).appendChild(input);
         try { input.select(); if (!document.execCommand('copy')) throw new Error('Clipboard copy is unavailable.'); }
         finally { input.remove(); active?.focus?.({ preventScroll: true }); }
       }
@@ -192,10 +202,16 @@
         action.action({ root, chartId: root.dataset.cfxChartId, selection: k.selectedTargets(root), data: rows(root, k) });
       }));
     });
-    (tree instanceof ShadowRoot ? tree : root.ownerDocument.body).appendChild(menu);
+    const dialog = openDialog(root), layered = dialog && menu.showPopover;
+    if (layered) menu.popover = 'manual';
+    floatingParent(root, dialog).appendChild(menu);
+    if (layered) menu.showPopover();
     const bounds = menu.getBoundingClientRect(), gap = 8;
-    menu.style.left = Math.max(gap, Math.min(x, view.innerWidth - bounds.width - gap)) + 'px';
-    menu.style.top = Math.max(gap, Math.min(y, view.innerHeight - bounds.height - gap)) + 'px';
+    const left = Math.max(gap, Math.min(x, view.innerWidth - bounds.width - gap)), top = Math.max(gap, Math.min(y, view.innerHeight - bounds.height - gap));
+    menu.style.left = left + 'px'; menu.style.top = top + 'px';
+    // Without the top layer, a transformed dialog becomes the fixed menu's containing block; offset by the difference.
+    const placed = menu.getBoundingClientRect();
+    menu.style.left = 2 * left - placed.left + 'px'; menu.style.top = 2 * top - placed.top + 'px';
     menu.style.visibility = '';
     // A portal snapshots its island's roles. Dismiss it when that island changes.
     const theme = new view.MutationObserver(() => closeMenu(root, true));
