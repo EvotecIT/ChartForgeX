@@ -143,7 +143,8 @@ public sealed partial class HtmlInteractiveChartRenderer {
         writer.EndElement();
         return new HtmlChartSection(writer.Build(), prepared, narrowSection?.PreparedVisual, svgOptions, emission, narrowSection?.WideEmission, fontPayloads) {
             AutoThemeStyleSheet = CombineAutoThemeStyleSheets(source.AutoTheme?.StyleSheet, source.Drilldown),
-            DrilldownAssets = source.Drilldown?.Assets ?? default
+            DrilldownAssets = source.Drilldown?.Assets ?? default,
+            UsesFrameAlignment = options.FrameAlignment != HtmlChartFrameAlignment.Center || source.Drilldown?.UsesFrameAlignment == true
         };
     }
 

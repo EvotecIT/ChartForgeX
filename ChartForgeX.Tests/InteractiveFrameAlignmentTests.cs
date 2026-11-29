@@ -6,14 +6,20 @@ namespace ChartForgeX.Tests;
 
 public sealed class InteractiveFrameAlignmentTests {
     [Fact]
-    public void CenterIsTheDefaultAndKeepsTheExistingMarkup() {
+    public void DefaultCenterEmitsNoAlignmentStylesOrAttribute() {
         Assert.Equal(HtmlChartFrameAlignment.Center, new HtmlChartInteractionOptions().FrameAlignment);
 
         var renderer = new HtmlInteractiveChartRenderer();
         var unset = renderer.RenderPage(Chart());
         var center = renderer.RenderPage(Chart(), options => options.FrameAlignment = HtmlChartFrameAlignment.Center);
         Assert.Equal(unset, center);
-        Assert.DoesNotMatch("<section[^>]*data-cfx-frame-align", unset);
+        Assert.DoesNotContain("data-cfx-frame-align", unset, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-cfx-frame-align", HtmlInteractiveChartRenderer.StyleSheet, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-cfx-frame-align", renderer.RenderFragment(Chart()), StringComparison.Ordinal);
+
+        var shared = renderer.RenderPage(Chart(), options => options.ExternalAssets = new HtmlAssetReferences("assets/"));
+        Assert.Contains(HtmlInteractiveAssetFiles.ChartStyle.FileName, shared, StringComparison.Ordinal);
+        Assert.DoesNotContain("cfx-frame-alignment", shared, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -21,17 +27,10 @@ public sealed class InteractiveFrameAlignmentTests {
     [InlineData(HtmlChartFrameAlignment.End, "end")]
     public void StartAndEndAddOnlyTheRootAttribute(HtmlChartFrameAlignment alignment, string value) {
         var renderer = new HtmlInteractiveChartRenderer();
-        var aligned = renderer.RenderFragment(Chart(), options => options.FrameAlignment = alignment);
+        var aligned = renderer.RenderFragmentWithoutAssets(Chart(), options => options.FrameAlignment = alignment);
         var attribute = " data-cfx-frame-align=\"" + value + "\"";
         Assert.Contains("data-cfx-toolbar=\"compact\"" + attribute, aligned, StringComparison.Ordinal);
-        Assert.Equal(renderer.RenderFragment(Chart()), aligned.Replace(attribute, string.Empty));
-    }
-
-    [Fact]
-    public void AlignmentRulesShipInTheSharedChartStylesheet() {
-        var style = HtmlInteractiveAssetFiles.ChartStyle.Content;
-        Assert.Contains("[data-cfx-frame-align=\"start\"] > .cfx-frame", style, StringComparison.Ordinal);
-        Assert.Contains("[data-cfx-frame-align=\"end\"] > .cfx-frame", style, StringComparison.Ordinal);
+        Assert.Equal(renderer.RenderFragmentWithoutAssets(Chart()), aligned.Replace(attribute, string.Empty));
     }
 
     [Fact]

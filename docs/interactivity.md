@@ -1278,7 +1278,7 @@ Static SVG, PNG and `HtmlChartRenderer` output has no frame: the drawing sits at
 var html = chart.ToInteractiveHtmlFragment(options => options.FrameAlignment = HtmlChartFrameAlignment.Start);
 ```
 
-The option emits `data-cfx-frame-align` on the chart section and the shipped chart stylesheet positions the frame. It adds no inline style, so it works under a strict CSP and with `HtmlExternalAssets.Split`. ChartForgeX's stylesheet is not in a CSS cascade layer, so a host rule inside `@layer` cannot override the frame margin; set `FrameAlignment` rather than overriding `.cfx-frame` from a layered stylesheet. An unlayered host rule with higher specificity still works for placements the option does not cover.
+The option emits `data-cfx-frame-align` on the chart section. Stylesheet rules position the section and frame, including when the chart and host have different text directions. `HtmlExternalAssets.Split` serves those rules from a stylesheet file under a strict CSP. For pages using shared asset references, publish the files from `HtmlInteractiveAssetFiles.Charts(options)`. For asset-free sections, register `HtmlInteractiveAssetFiles.ChartFrameAlignmentStyle` after the chart stylesheet. ChartForgeX uses unlayered rules, which take precedence over frame margins declared inside a host's `@layer`.
 
 ## Scenario Events
 
@@ -1608,6 +1608,9 @@ chart.addEventListener('cfxdrillrequest', async event => {
 A later drill or return makes an unanswered request obsolete, and its `respond`
 then returns false. Under a strict content security policy, pass the section
 from `HtmlStrictStyles.Extract` with its stylesheet first, as for `update`.
+If an on-demand section may set `FrameAlignment`, register
+`HtmlInteractiveAssetFiles.ChartFrameAlignmentStyle` after the chart stylesheet
+in the host document.
 
 Static SVG and PNG output never includes drill-down: it is the parent chart.
 Printing an interactive page prints the parent chart without breadcrumbs, even

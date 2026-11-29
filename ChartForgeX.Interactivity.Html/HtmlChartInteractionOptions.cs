@@ -154,7 +154,7 @@ public enum HtmlChartResponsiveLayout {
 
 /// <summary>Controls where an interactive chart frame sits inside a wider container.</summary>
 public enum HtmlChartFrameAlignment {
-    /// <summary>Centers the frame in its container.</summary>
+    /// <summary>Centers the frame inside the chart section.</summary>
     Center,
     /// <summary>Places the frame at the inline start of its container, like static SVG output.</summary>
     Start,

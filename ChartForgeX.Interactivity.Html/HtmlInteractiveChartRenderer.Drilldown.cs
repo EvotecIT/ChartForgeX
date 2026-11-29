@@ -19,6 +19,7 @@ public sealed partial class HtmlInteractiveChartRenderer {
         internal string Templates { get; set; } = string.Empty;
         internal List<string> AutoThemeStyleSheets { get; } = new();
         internal (HtmlChartFeatureBundles Bundles, bool FullRuntime, bool BrowserFonts) Assets;
+        internal bool UsesFrameAlignment { get; set; }
     }
 
     // Embedded children are prepared once, beside the wide drawing; an adaptive narrow drawing names the same targets.
@@ -51,6 +52,7 @@ public sealed partial class HtmlInteractiveChartRenderer {
             if (narrow) continue;
             var childOptions = DrilldownChildOptions(options, target, identityScope, chartId);
             var child = PrepareChartSection(target.Child, childOptions, target.Label, "host", null);
+            markup.UsesFrameAlignment |= child.UsesFrameAlignment;
             markup.Assets.Bundles |= HtmlInteractiveAssets.FeatureBundlesFor(childOptions, target.Child, embedded: true) | child.DrilldownAssets.Bundles;
             markup.Assets.FullRuntime |= childOptions.Runtime == HtmlChartRuntime.Full
                 || childOptions.ResponsiveLayout == HtmlChartResponsiveLayout.Adaptive || child.DrilldownAssets.FullRuntime;

@@ -1,0 +1,6 @@
+
+/* Place the section and its frame using the chart section's text direction. */
+.cfx-interactive-chart[data-cfx-frame-align="start"],
+.cfx-interactive-chart[data-cfx-look="graphite"][data-cfx-frame-align="start"] > .cfx-frame { margin-inline: 0 auto; }
+.cfx-interactive-chart[data-cfx-frame-align="end"],
+.cfx-interactive-chart[data-cfx-look="graphite"][data-cfx-frame-align="end"] > .cfx-frame { margin-inline: auto 0; }
