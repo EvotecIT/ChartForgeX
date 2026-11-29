@@ -5,14 +5,14 @@ These files are unmodified bundles from OfficeIMO.JavaScript (`@evotecit/officei
 | Source | Value |
 | --- | --- |
 | Repository | [EvotecIT/OfficeIMO](https://github.com/EvotecIT/OfficeIMO) |
-| Commit | `7b175aa120fff3d16c71016ea8c55ea646454f0c` |
+| Commit | `f8d34246eeeac16d084a2e11ca4bfd0249c28c78` |
 | Package version | `0.1.0` |
 | Folder | `OfficeIMO.JavaScript/bundles` |
 
 | File | SHA-256 |
 | --- | --- |
-| `officeimo.min.js` | `0d5c02c279b45df96aae8b3d644a08c4106fb29939582d3c8432b1a191b78d1d` |
-| `officeimo-chartforgex-adapter.min.js` | `110ab79e97296e602bc1724ff1d48125ff30bf79c0dbbff2847a6bcada71f170` |
+| `officeimo.min.js` | `08ed5d1a89970e694e96db6c1bbe296f5eb923c4da3d14f7c5b1416f62490dfe` |
+| `officeimo-chartforgex-adapter.min.js` | `d25636948cbd129ca6b2b5fcf9828a66cac6b71871c45439af4363315c0842cc` |
 
 `officeimo.min.js` holds the document writers and `officeimo-chartforgex-adapter.min.js` adds `OfficeIMO.exportChartForgeX`, which the chart menu uses for its Excel and PDF downloads. Load the supplied core first so the adapter can find the compatible modules it needs. `HtmlOfficeImoAssets` exposes both files from the commit above. The host adds them where it offers downloads.
 

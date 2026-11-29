@@ -38,6 +38,7 @@
         return exportChartData(root, format, options.copy, lifetime);
       },
       setContextMenuItems: items => { requireMounted(); lifetime.contextMenuItems = captureContextMenuItems(items); return controller; },
+      setPdfFonts: fonts => { requireMounted(); lifetime.pdfFonts = capturePdfFonts(fonts); return controller; },
       update: (section, options = {}) => {
         requireMounted();
         const motion = captureChartUpdateMotion(options.motion);
@@ -160,7 +161,7 @@
     return controller;
   };
 
-  window.ChartForgeXCharts = Object.freeze({ mount: mountChart,
+  window.ChartForgeXCharts = Object.freeze({ mount: mountChart, setPdfFonts: fonts => { pagePdfFonts = capturePdfFonts(fonts); },
     get: target => { const root = chartRoot(target), lifetime = root?.isConnected && chartLifetimes.get(root); return lifetime && !lifetime.disposed ? lifetime.controller : null; } });
   document.querySelectorAll('.cfx-interactive-chart').forEach(root => mountChart(root));
   prefetchChartFeatures();

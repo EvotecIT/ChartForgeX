@@ -70,8 +70,8 @@ bundle needs it. They exclude the drawing, font payloads and stylesheet:
 | Bundle | Raw budget | Gzip budget |
 | --- | ---: | ---: |
 | Core reader (tooltips, keyboard, crosshair) | 108 KiB | 35 KiB |
-| Standalone reader | 314 KiB + 128 bytes | 97 KiB + 192 bytes |
-| Full controller/native host | 383 KiB + 128 bytes | 117 KiB |
+| Standalone reader | 315 KiB + 128 bytes | 97 KiB + 704 bytes |
+| Full controller/native host | 385 KiB | 117 KiB + 512 bytes |
 
 Optional behaviour ships in separate feature bundles, so the runtimes above do
 not grow with it. A page carries only the bundles its options need, and the core
@@ -81,7 +81,7 @@ tooltip reader never carries any:
 | --- | --- | ---: | ---: |
 | `motion` | `Motion.Enabled` (the default) | 4 KiB | 2 KiB |
 | `data` | `IncludeContextMenu`, `ContextMenuItems` or `Export` | 10.5 KiB | 4,544 bytes |
-| `pdf` | `Export` (fetched on first PDF download on shared-asset pages) | 4,416 bytes | 2,176 bytes |
+| `pdf` | `Export` (fetched on first PDF download on shared-asset pages) | 5,760 bytes | 2,688 bytes |
 | `isolate` | `LegendToggles` | 2 KiB | 1 KiB |
 | `hierarchy` | A Treemap or Sunburst series | 8 KiB | 3 KiB |
 | `drilldown` | `Drilldown` targets | 6 KiB | 3 KiB |
@@ -470,7 +470,8 @@ series, ranges and other charts with additional measurements.
 
 PDF starts with the same drawing as **Download SVG**, with paint resolved from
 the chart's current theme. The adapter places the chart's title, description and
-supported vector drawing in the PDF. Export failures raise `cfxexporterror`
+supported vector drawing in the PDF, including embedded PNG and JPEG pictures.
+Export failures raise `cfxexporterror`
 with the format, message and any diagnostics reported before the failure.
 
 #### Fonts for PDF text
@@ -490,6 +491,28 @@ The chart also accepts `data-cfx-pdf-font` and `data-cfx-pdf-font-bold` on
 the chart or an ancestor such as `<body>`. A nearer regular override starts a
 new family. A chart can add a bold face to a family set on an ancestor. The
 selected family supplies all PDF text, including the title and labels.
+
+A page using the full chart runtime can pass font bytes it already holds.
+No font is fetched, so the page can keep `connect-src 'self'`.
+
+```js
+ChartForgeXCharts.setPdfFonts({ regular: regularBytes, bold: boldBytes });   // every chart on the page
+ChartForgeXCharts.get(root).setPdfFonts({ regular: ({ signal }) => loadFace(signal) });   // one chart
+```
+
+Each face is a `Uint8Array`, an `ArrayBuffer`, an `OfficeIMO.PdfFont`, an object
+whose `toBytes()` returns the bytes, or a function that returns the bytes or a
+promise of them and runs on the first PDF export. `bold` is optional. You can set
+faces before the PDF feature or OfficeIMO scripts load. A chart's faces replace
+the page's faces, which replace the font URLs and then Archivo. Each level
+replaces the whole family, and `null` clears its level. Charts given the same
+object share one prepared face. Changed bytes
+prepare a new face. A loaded function result is kept. If either face fails, the
+export stops and releases its interest in the other face. Failed or canceled
+loads run again on the next export. Pass the same `OfficeIMO.PdfFont` to share a
+face with other exporters on the page. When also exporting a CanopyX grid, keep
+both OfficeIMO cores if the builds have different SHA-256 hashes. Each adapter
+needs the modules from its matching build.
 
 Before writing, the chart checks the title, description, and visible labels
 against the selected family. If it cannot preserve a character, the download
@@ -526,7 +549,8 @@ chart.addEventListener('cfxexportwarning', event => {
 ```
 
 A failed font request adds a `PDF_FONT_UNAVAILABLE` diagnostic with its URL
-and error message. An OfficeIMO build without font loading or text preflight
+and error message. A host face that fails adds its `face` (`regular` or `bold`)
+instead of a URL. An OfficeIMO build without font loading or text preflight
 adds `PDF_FONT_UNSUPPORTED`. The PDF capture keeps plot `clipPath`
 references and their rectangular definitions. It omits the redundant outer
 `inset(0px)` because the PDF writer already clips to the drawing bounds, and

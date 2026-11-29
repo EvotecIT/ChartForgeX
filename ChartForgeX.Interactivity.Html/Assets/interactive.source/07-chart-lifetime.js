@@ -74,7 +74,7 @@
     if (!adaptive) { lifetime.releaseDrillTrail?.(); delete lifetime.releaseDrillTrail; }
     for (const cleanup of Array.from(lifetime.cleanups)) cleanup();
     clearChartBrowserState(root);
-    if (!replacing) { delete lifetime.contextMenuItems; delete root.cfxTooltipRenderer; }
+    if (!replacing) { delete lifetime.contextMenuItems; delete lifetime.pdfFonts; delete root.cfxTooltipRenderer; }
     mountedCharts.delete(root); chartLifetimes.delete(root); watchChartLifetimes();
     syncXNavigation(root);
     syncResetControl(root);
