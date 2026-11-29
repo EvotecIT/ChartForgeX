@@ -198,7 +198,9 @@
       while (plotLayer?.parentNode && plotLayer.parentNode !== view.svg) plotLayer = plotLayer.parentNode;
       view.svg.insertBefore(grid, plotLayer || null);
       const vertical = standaloneVertical(axis.name), secondary = axis.name.startsWith('secondary');
-      const template = axis.nodes.find(node => node.querySelector('text'))?.querySelector('text');
+      const caption = axis.nodes.find(node => node.querySelector('text')), template = caption?.querySelector('text');
+      // A detached export removes the replaced captions, so it gives the browser ones their role.
+      if (caption) layer.dataset.cfxCaptionRole = caption.dataset.cfxRole;
       const templates = measure.templates ||= new Map(), style = templates.get(axis) || templates.set(axis, template && (({ fill, fontFamily }) => ({ fill, fontFamily }))(getComputedStyle(template))).get(axis);
       const box = (measure.boxes ||= new Map()).get(axis) || measure.boxes.set(axis, template?.getBBox()).get(axis);
       const size = Math.max(Number(template?.getAttribute('font-size')) || 12, compact ? 12 / scale : 0);

@@ -33,6 +33,13 @@ public sealed class CartesianInteriorAxesBrowserTests {
         Assert.Equal(2, document.Descendants().Count(node => (string?)node.Attribute("data-cfx-role") == "axis-crossing"));
         Assert.Contains(document.Descendants(), node => (string?)node.Attribute("data-cfx-role") == "axis-x-label");
         Assert.Contains(document.Descendants(), node => (string?)node.Attribute("data-cfx-role") == "axis-y-label");
+        // The compact drawing replaces its native captions, so the export's captions are the browser ones the page shows.
+        if (!narrow) foreach (var axis in new[] { "x", "y" }) {
+            var shown = await page.Locator($".cfx-stage [data-cfx-browser-axis={axis}] > text").CountAsync();
+            Assert.True(shown > 0);
+            Assert.Equal(shown, document.Descendants().Count(node => (string?)node.Attribute("data-cfx-role") == "axis-" + axis + "-label"
+                && (string?)node.Parent?.Attribute("data-cfx-browser-axis") == axis));
+        }
         var capture = Environment.GetEnvironmentVariable("CFX_BROWSER_CAPTURE_DIRECTORY");
         if (!string.IsNullOrWhiteSpace(capture)) { Directory.CreateDirectory(capture); var name = "quadrant-whole-axis-" + dark + "-initial-narrow-" + narrow;
             await page.ScreenshotAsync(new PageScreenshotOptions { Path = Path.Combine(capture, name + ".png"), FullPage = true });
