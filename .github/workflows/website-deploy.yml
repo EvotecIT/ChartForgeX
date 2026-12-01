@@ -47,7 +47,7 @@ jobs:
       runner_labels_json: '["ubuntu-latest"]'
       build_timeout_minutes: 60
       powerforge_repository: EvotecIT/PSPublishModule
-      powerforge_ref: 7cbb9594e6590b41f0d20f528550848c519855e8
+      powerforge_ref: 0eaf5f9723c430d7f1315646eb9f7b762af14716
       report_artifact_name: chartforgex-website-deploy-reports
       deployment_target: github-pages
     secrets:
