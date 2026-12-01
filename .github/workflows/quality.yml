@@ -205,12 +205,6 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
-      - name: Setup .NET 8 for Windows packed consumers
-        if: runner.os == 'Windows'
-        uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: 8.0.x
-
       - name: Install packed-consumer qualification tooling
         if: runner.os == 'Windows' && matrix.lane != 'tests'
         shell: pwsh
@@ -383,7 +377,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: chartforgex-example-gallery-${{ matrix.runner }}
-          path: ChartForgeX.Examples/bin/Release/net8.0/output
+          path: ChartForgeX.Examples/bin/Release/net10.0/output
           if-no-files-found: error
           retention-days: 1
 
@@ -412,9 +406,7 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: |
-            10.0.x
-            8.0.x
+          dotnet-version: 10.0.x
 
       - name: Generate gallery and execute required browser proof
         shell: pwsh
@@ -467,9 +459,7 @@ jobs:
         if: github.event_name == 'pull_request'
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: |
-            10.0.x
-            8.0.x
+          dotnet-version: 10.0.x
       - name: Size shards to the selected classes
         id: plan
         shell: pwsh
@@ -521,9 +511,7 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: |
-            10.0.x
-            8.0.x
+          dotnet-version: 10.0.x
       - name: Execute ${{ matrix.name }} contracts
         shell: pwsh
         env:

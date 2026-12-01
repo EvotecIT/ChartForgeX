@@ -1,3 +1,4 @@
+#Requires -Version 7.6
 [CmdletBinding()]
 param(
     [ValidateSet('Rendering', 'Decimation', 'Topology', 'Charts', 'Scenes', 'XZoom')]
@@ -43,7 +44,7 @@ if ($BaselineRendering -eq 'Direct' -and $BaselineApiProfile -eq 'Legacy') { thr
 
 $repositoryRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 $projectPath = Join-Path $repositoryRoot 'ChartForgeX\ChartForgeX.csproj'
-$assemblyPath = Join-Path $repositoryRoot 'ChartForgeX\bin\Release\net8.0\ChartForgeX.dll'
+$assemblyPath = Join-Path $repositoryRoot 'ChartForgeX\bin\Release\net10.0\ChartForgeX.dll'
 if (-not [string]::IsNullOrWhiteSpace($ProductAssemblyPath)) { $assemblyPath = (Resolve-Path -LiteralPath $ProductAssemblyPath).Path }
 $specPath = Join-Path $PSScriptRoot ($Suite.ToLowerInvariant() + '.benchmark.ps1')
 if ([string]::IsNullOrWhiteSpace($OutputRoot)) {
@@ -86,10 +87,10 @@ if ($Suite -eq 'XZoom') {
         # The responsive HTML operation needs the adapter built beside each product binary.
         $adapterProject = Join-Path $repositoryRoot 'ChartForgeX.Interactivity.Html/ChartForgeX.Interactivity.Html.csproj'
         if (-not $SkipBuild.IsPresent) {
-            & dotnet build $adapterProject -c Release --nologo -f net8.0
+            & dotnet build $adapterProject -c Release --nologo -f net10.0
             if ($LASTEXITCODE -ne 0) { throw 'The responsive HTML adapter build failed.' }
         }
-        $candidateAdapter = Join-Path $repositoryRoot 'ChartForgeX.Interactivity.Html/bin/Release/net8.0/ChartForgeX.Interactivity.Html.dll'
+        $candidateAdapter = Join-Path $repositoryRoot 'ChartForgeX.Interactivity.Html/bin/Release/net10.0/ChartForgeX.Interactivity.Html.dll'
         $baselineAdapter = Join-Path (Split-Path -Parent $variables.BaselineAssemblyPath) 'ChartForgeX.Interactivity.Html.dll'
         if ((Test-Path -LiteralPath $candidateAdapter) -and (Test-Path -LiteralPath $baselineAdapter)) {
             $variables.ResponsiveAssemblyPath = $candidateAdapter

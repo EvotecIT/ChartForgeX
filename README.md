@@ -34,9 +34,13 @@ Charts use a shared Graphite appearance with light and dark themes, measured lab
 dotnet add package ChartForgeX
 ```
 
+<<<<<<< HEAD
 The current release is ChartForgeX 5.0.0. It renames most of the fluent API, so projects coming from 4.x should read the [5.0 upgrade guide](docs/v5/migration.md) first.
 
-Supported targets are .NET Framework 4.7.2, .NET Standard 2.0, .NET 8, and .NET 10. Modern targets enable trimming and Native AOT analysis; the repository includes an executable AOT smoke check.
+Supported targets are .NET Framework 4.7.2, .NET Standard 2.0, and .NET 10. The .NET 10 target enables trimming and Native AOT analysis; the repository includes an executable AOT smoke check.
+=======
+Supported targets are .NET Framework 4.7.2, .NET Standard 2.0, and .NET 10. The .NET 10 target enables trimming and Native AOT analysis; the repository includes an executable AOT smoke check.
+>>>>>>> origin/main
 
 ## Animate existing pixels
 

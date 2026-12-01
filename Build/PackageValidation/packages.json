@@ -18,8 +18,6 @@
           "lib/net472/ChartForgeX.xml",
           "lib/netstandard2.0/ChartForgeX.dll",
           "lib/netstandard2.0/ChartForgeX.xml",
-          "lib/net8.0/ChartForgeX.dll",
-          "lib/net8.0/ChartForgeX.xml",
           "lib/net10.0/ChartForgeX.dll",
           "lib/net10.0/ChartForgeX.xml"
         ],
@@ -30,13 +28,11 @@
         "SymbolEntries": [
           "lib/net472/ChartForgeX.pdb",
           "lib/netstandard2.0/ChartForgeX.pdb",
-          "lib/net8.0/ChartForgeX.pdb",
           "lib/net10.0/ChartForgeX.pdb"
         ],
         "DependencyFrameworks": [
           "net472",
           "netstandard2.0",
-          "net8.0",
           "net10.0"
         ],
         "RequiredDependencies": [],
@@ -66,8 +62,6 @@
           "lib/net472/ChartForgeX.Visuals.xml",
           "lib/netstandard2.0/ChartForgeX.Visuals.dll",
           "lib/netstandard2.0/ChartForgeX.Visuals.xml",
-          "lib/net8.0/ChartForgeX.Visuals.dll",
-          "lib/net8.0/ChartForgeX.Visuals.xml",
           "lib/net10.0/ChartForgeX.Visuals.dll",
           "lib/net10.0/ChartForgeX.Visuals.xml"
         ],
@@ -78,13 +72,11 @@
         "SymbolEntries": [
           "lib/net472/ChartForgeX.Visuals.pdb",
           "lib/netstandard2.0/ChartForgeX.Visuals.pdb",
-          "lib/net8.0/ChartForgeX.Visuals.pdb",
           "lib/net10.0/ChartForgeX.Visuals.pdb"
         ],
         "DependencyFrameworks": [
           "net472",
           "netstandard2.0",
-          "net8.0",
           "net10.0"
         ],
         "RequiredDependencies": [
@@ -115,8 +107,6 @@
           "lib/net472/ChartForgeX.Stories.xml",
           "lib/netstandard2.0/ChartForgeX.Stories.dll",
           "lib/netstandard2.0/ChartForgeX.Stories.xml",
-          "lib/net8.0/ChartForgeX.Stories.dll",
-          "lib/net8.0/ChartForgeX.Stories.xml",
           "lib/net10.0/ChartForgeX.Stories.dll",
           "lib/net10.0/ChartForgeX.Stories.xml"
         ],
@@ -127,13 +117,11 @@
         "SymbolEntries": [
           "lib/net472/ChartForgeX.Stories.pdb",
           "lib/netstandard2.0/ChartForgeX.Stories.pdb",
-          "lib/net8.0/ChartForgeX.Stories.pdb",
           "lib/net10.0/ChartForgeX.Stories.pdb"
         ],
         "DependencyFrameworks": [
           "net472",
           "netstandard2.0",
-          "net8.0",
           "net10.0"
         ],
         "RequiredDependencies": [
@@ -163,8 +151,6 @@
           "lib/net472/ChartForgeX.Interactivity.xml",
           "lib/netstandard2.0/ChartForgeX.Interactivity.dll",
           "lib/netstandard2.0/ChartForgeX.Interactivity.xml",
-          "lib/net8.0/ChartForgeX.Interactivity.dll",
-          "lib/net8.0/ChartForgeX.Interactivity.xml",
           "lib/net10.0/ChartForgeX.Interactivity.dll",
           "lib/net10.0/ChartForgeX.Interactivity.xml"
         ],
@@ -175,13 +161,11 @@
         "SymbolEntries": [
           "lib/net472/ChartForgeX.Interactivity.pdb",
           "lib/netstandard2.0/ChartForgeX.Interactivity.pdb",
-          "lib/net8.0/ChartForgeX.Interactivity.pdb",
           "lib/net10.0/ChartForgeX.Interactivity.pdb"
         ],
         "DependencyFrameworks": [
           "net472",
           "netstandard2.0",
-          "net8.0",
           "net10.0"
         ],
         "RequiredDependencies": [],
@@ -210,8 +194,6 @@
           "lib/net472/ChartForgeX.Interactivity.Html.xml",
           "lib/netstandard2.0/ChartForgeX.Interactivity.Html.dll",
           "lib/netstandard2.0/ChartForgeX.Interactivity.Html.xml",
-          "lib/net8.0/ChartForgeX.Interactivity.Html.dll",
-          "lib/net8.0/ChartForgeX.Interactivity.Html.xml",
           "lib/net10.0/ChartForgeX.Interactivity.Html.dll",
           "lib/net10.0/ChartForgeX.Interactivity.Html.xml"
         ],
@@ -222,13 +204,11 @@
         "SymbolEntries": [
           "lib/net472/ChartForgeX.Interactivity.Html.pdb",
           "lib/netstandard2.0/ChartForgeX.Interactivity.Html.pdb",
-          "lib/net8.0/ChartForgeX.Interactivity.Html.pdb",
           "lib/net10.0/ChartForgeX.Interactivity.Html.pdb"
         ],
         "DependencyFrameworks": [
           "net472",
           "netstandard2.0",
-          "net8.0",
           "net10.0"
         ],
         "RequiredDependencies": [
@@ -258,8 +238,6 @@
           "lib/net472/ChartForgeX.Markup.xml",
           "lib/netstandard2.0/ChartForgeX.Markup.dll",
           "lib/netstandard2.0/ChartForgeX.Markup.xml",
-          "lib/net8.0/ChartForgeX.Markup.dll",
-          "lib/net8.0/ChartForgeX.Markup.xml",
           "lib/net10.0/ChartForgeX.Markup.dll",
           "lib/net10.0/ChartForgeX.Markup.xml"
         ],
@@ -270,13 +248,11 @@
         "SymbolEntries": [
           "lib/net472/ChartForgeX.Markup.pdb",
           "lib/netstandard2.0/ChartForgeX.Markup.pdb",
-          "lib/net8.0/ChartForgeX.Markup.pdb",
           "lib/net10.0/ChartForgeX.Markup.pdb"
         ],
         "DependencyFrameworks": [
           "net472",
           "netstandard2.0",
-          "net8.0",
           "net10.0"
         ],
         "RequiredDependencies": [
@@ -306,8 +282,6 @@
           "lib/net472/ChartForgeX.Mermaid.xml",
           "lib/netstandard2.0/ChartForgeX.Mermaid.dll",
           "lib/netstandard2.0/ChartForgeX.Mermaid.xml",
-          "lib/net8.0/ChartForgeX.Mermaid.dll",
-          "lib/net8.0/ChartForgeX.Mermaid.xml",
           "lib/net10.0/ChartForgeX.Mermaid.dll",
           "lib/net10.0/ChartForgeX.Mermaid.xml"
         ],
@@ -318,13 +292,11 @@
         "SymbolEntries": [
           "lib/net472/ChartForgeX.Mermaid.pdb",
           "lib/netstandard2.0/ChartForgeX.Mermaid.pdb",
-          "lib/net8.0/ChartForgeX.Mermaid.pdb",
           "lib/net10.0/ChartForgeX.Mermaid.pdb"
         ],
         "DependencyFrameworks": [
           "net472",
           "netstandard2.0",
-          "net8.0",
           "net10.0"
         ],
         "RequiredDependencies": [
@@ -353,8 +325,6 @@
           "lib/net472/ChartForgeX.Markup.Mermaid.xml",
           "lib/netstandard2.0/ChartForgeX.Markup.Mermaid.dll",
           "lib/netstandard2.0/ChartForgeX.Markup.Mermaid.xml",
-          "lib/net8.0/ChartForgeX.Markup.Mermaid.dll",
-          "lib/net8.0/ChartForgeX.Markup.Mermaid.xml",
           "lib/net10.0/ChartForgeX.Markup.Mermaid.dll",
           "lib/net10.0/ChartForgeX.Markup.Mermaid.xml"
         ],
@@ -365,13 +335,11 @@
         "SymbolEntries": [
           "lib/net472/ChartForgeX.Markup.Mermaid.pdb",
           "lib/netstandard2.0/ChartForgeX.Markup.Mermaid.pdb",
-          "lib/net8.0/ChartForgeX.Markup.Mermaid.pdb",
           "lib/net10.0/ChartForgeX.Markup.Mermaid.pdb"
         ],
         "DependencyFrameworks": [
           "net472",
           "netstandard2.0",
-          "net8.0",
           "net10.0"
         ],
         "RequiredDependencies": [
@@ -397,15 +365,15 @@
         "RequiredEntries": [
           "README.md",
           "licenses/Unicode-LICENSE.txt",
-          "tools/net8.0/any/DotnetToolSettings.xml",
-          "tools/net8.0/any/ChartForgeX.Markup.Cli.dll",
-          "tools/net8.0/any/ChartForgeX.Markup.Cli.deps.json",
-          "tools/net8.0/any/ChartForgeX.Markup.Cli.runtimeconfig.json",
-          "tools/net8.0/any/ChartForgeX.dll",
-          "tools/net8.0/any/ChartForgeX.Visuals.dll",
-          "tools/net8.0/any/ChartForgeX.Markup.dll",
-          "tools/net8.0/any/ChartForgeX.Mermaid.dll",
-          "tools/net8.0/any/ChartForgeX.Markup.Mermaid.dll"
+          "tools/net10.0/any/DotnetToolSettings.xml",
+          "tools/net10.0/any/ChartForgeX.Markup.Cli.dll",
+          "tools/net10.0/any/ChartForgeX.Markup.Cli.deps.json",
+          "tools/net10.0/any/ChartForgeX.Markup.Cli.runtimeconfig.json",
+          "tools/net10.0/any/ChartForgeX.dll",
+          "tools/net10.0/any/ChartForgeX.Visuals.dll",
+          "tools/net10.0/any/ChartForgeX.Markup.dll",
+          "tools/net10.0/any/ChartForgeX.Mermaid.dll",
+          "tools/net10.0/any/ChartForgeX.Markup.Mermaid.dll"
         ]
       }
     ]

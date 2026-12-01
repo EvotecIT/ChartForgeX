@@ -58,7 +58,7 @@
       },
       "build": {
         "command": "dotnet run --project .\\ChartForgeX.Examples\\ChartForgeX.Examples.csproj -c Release",
-        "outputPath": "ChartForgeX.Examples\\bin\\Release\\net8.0\\output\\dashboard-restaurant-overview-grid.html"
+        "outputPath": "ChartForgeX.Examples\\bin\\Release\\net10.0\\output\\dashboard-restaurant-overview-grid.html"
       },
       "artifacts": {
         "preview": "/examples/generated/dashboard-restaurant-overview-grid.png",
@@ -85,7 +85,7 @@
       },
       "build": {
         "command": "dotnet run --project .\\ChartForgeX.Examples\\ChartForgeX.Examples.csproj -c Release",
-        "outputPath": "ChartForgeX.Examples\\bin\\Release\\net8.0\\output\\dashboard-saas-mrr-grid.html"
+        "outputPath": "ChartForgeX.Examples\\bin\\Release\\net10.0\\output\\dashboard-saas-mrr-grid.html"
       },
       "artifacts": {
         "preview": "/examples/generated/dashboard-saas-mrr-grid.png",
@@ -112,7 +112,7 @@
       },
       "build": {
         "command": "dotnet run --project .\\ChartForgeX.Examples\\ChartForgeX.Examples.csproj -c Release",
-        "outputPath": "ChartForgeX.Examples\\bin\\Release\\net8.0\\output\\control-coverage-heatmap-dark.html"
+        "outputPath": "ChartForgeX.Examples\\bin\\Release\\net10.0\\output\\control-coverage-heatmap-dark.html"
       },
       "artifacts": {
         "preview": "/examples/generated/control-coverage-heatmap-dark.png",
@@ -139,7 +139,7 @@
       },
       "build": {
         "command": "dotnet run --project .\\ChartForgeX.Examples\\ChartForgeX.Examples.csproj -c Release",
-        "outputPath": "ChartForgeX.Examples\\bin\\Release\\net8.0\\output\\security-posture-radar-dark.html"
+        "outputPath": "ChartForgeX.Examples\\bin\\Release\\net10.0\\output\\security-posture-radar-dark.html"
       },
       "artifacts": {
         "preview": "/examples/generated/security-posture-radar-dark.png",
@@ -165,7 +165,7 @@
       },
       "build": {
         "command": "dotnet run --project .\\ChartForgeX.Examples\\ChartForgeX.Examples.csproj -c Release",
-        "outputPath": "ChartForgeX.Examples\\bin\\Release\\net8.0\\output\\finding-flow-sankey-light.html"
+        "outputPath": "ChartForgeX.Examples\\bin\\Release\\net10.0\\output\\finding-flow-sankey-light.html"
       },
       "artifacts": {
         "preview": "/examples/generated/finding-flow-sankey-light.png",
@@ -191,7 +191,7 @@
       },
       "build": {
         "command": "dotnet run --project .\\ChartForgeX.Examples\\ChartForgeX.Examples.csproj -c Release",
-        "outputPath": "ChartForgeX.Examples\\bin\\Release\\net8.0\\output\\policy-readiness-circle-light.html"
+        "outputPath": "ChartForgeX.Examples\\bin\\Release\\net10.0\\output\\policy-readiness-circle-light.html"
       },
       "artifacts": {
         "preview": "/examples/generated/policy-readiness-circle-light.png",
@@ -218,7 +218,7 @@
       },
       "build": {
         "command": "dotnet run --project .\\ChartForgeX.Examples\\ChartForgeX.Examples.csproj -c Release",
-        "outputPath": "ChartForgeX.Examples\\bin\\Release\\net8.0\\output\\revenue-europe-country-map-light.html"
+        "outputPath": "ChartForgeX.Examples\\bin\\Release\\net10.0\\output\\revenue-europe-country-map-light.html"
       },
       "artifacts": {
         "preview": "/examples/generated/revenue-europe-country-map-light.png",
@@ -245,7 +245,7 @@
       },
       "build": {
         "command": "dotnet run --project .\\ChartForgeX.Examples\\ChartForgeX.Examples.csproj -c Release -- --topology-only",
-        "outputPath": "ChartForgeX.Examples\\bin\\Release\\net8.0\\output\\topology-demo\\visual-geographic-topology-map.html"
+        "outputPath": "ChartForgeX.Examples\\bin\\Release\\net10.0\\output\\topology-demo\\visual-geographic-topology-map.html"
       },
       "artifacts": {
         "preview": "/examples/generated/visual-geographic-topology-map.png",
@@ -272,7 +272,7 @@
       },
       "build": {
         "command": "dotnet run --project .\\ChartForgeX.Examples\\ChartForgeX.Examples.csproj -c Release -- --topology-only",
-        "outputPath": "ChartForgeX.Examples\\bin\\Release\\net8.0\\output\\topology-demo\\visual-team-hierarchy-builder.html"
+        "outputPath": "ChartForgeX.Examples\\bin\\Release\\net10.0\\output\\topology-demo\\visual-team-hierarchy-builder.html"
       },
       "artifacts": {
         "preview": "/examples/generated/visual-team-hierarchy-builder.png",
@@ -299,7 +299,7 @@
       },
       "build": {
         "command": "dotnet run --project .\\ChartForgeX.Examples\\ChartForgeX.Examples.csproj -c Release -- --topology-only",
-        "outputPath": "ChartForgeX.Examples\\bin\\Release\\net8.0\\output\\topology-demo\\visual-replication-mesh-explorer.html"
+        "outputPath": "ChartForgeX.Examples\\bin\\Release\\net10.0\\output\\topology-demo\\visual-replication-mesh-explorer.html"
       },
       "artifacts": {
         "preview": "/examples/generated/visual-replication-mesh-explorer.png",
@@ -331,7 +331,7 @@
       },
       "build": {
         "command": "dotnet run --project ./ChartForgeX.Examples -c Release -- --mermaid-only",
-        "outputPath": "ChartForgeX.Examples/bin/Release/net8.0/output/mermaid-flowchart-shape-captions.html"
+        "outputPath": "ChartForgeX.Examples/bin/Release/net10.0/output/mermaid-flowchart-shape-captions.html"
       },
       "artifacts": {
         "preview": "/examples/generated/mermaid-flowchart-shape-captions.png",
@@ -357,7 +357,7 @@
       },
       "build": {
         "command": "dotnet run --project ./ChartForgeX.Examples -c Release -- --graphite-only",
-        "outputPath": "ChartForgeX.Examples/bin/Release/net8.0/output/graphite-light-chart-lifecycle.html"
+        "outputPath": "ChartForgeX.Examples/bin/Release/net10.0/output/graphite-light-chart-lifecycle.html"
       },
       "artifacts": {
         "preview": "/examples/generated/graphite-light-chart-lifecycle.png",
@@ -383,7 +383,7 @@
       },
       "build": {
         "command": "dotnet run --project ./ChartForgeX.Examples -c Release -- --graphite-only",
-        "outputPath": "ChartForgeX.Examples/bin/Release/net8.0/output/graphite-dark-chart-lifecycle.html"
+        "outputPath": "ChartForgeX.Examples/bin/Release/net10.0/output/graphite-dark-chart-lifecycle.html"
       },
       "artifacts": {
         "preview": "/examples/generated/graphite-dark-chart-lifecycle.png",
@@ -409,7 +409,7 @@
       },
       "build": {
         "command": "dotnet run --project ./ChartForgeX.Examples -c Release -- --graphite-only",
-        "outputPath": "ChartForgeX.Examples/bin/Release/net8.0/output/graphite-light-line-interactive.html"
+        "outputPath": "ChartForgeX.Examples/bin/Release/net10.0/output/graphite-light-line-interactive.html"
       },
       "artifacts": {
         "preview": "/examples/generated/graphite-light-line.png",
@@ -435,7 +435,7 @@
       },
       "build": {
         "command": "dotnet run --project ./ChartForgeX.Examples -c Release -- --graphite-only",
-        "outputPath": "ChartForgeX.Examples/bin/Release/net8.0/output/graphite-dark-line-interactive.html"
+        "outputPath": "ChartForgeX.Examples/bin/Release/net10.0/output/graphite-dark-line-interactive.html"
       },
       "artifacts": {
         "preview": "/examples/generated/graphite-dark-line.png",
@@ -461,7 +461,7 @@
       },
       "build": {
         "command": "dotnet run --project .\\ChartForgeX.Examples\\ChartForgeX.Examples.csproj -c Release",
-        "outputPath": "ChartForgeX.Examples\\bin\\Release\\net8.0\\output\\theme-font-showcase-grid.html"
+        "outputPath": "ChartForgeX.Examples\\bin\\Release\\net10.0\\output\\theme-font-showcase-grid.html"
       },
       "artifacts": {
         "preview": "/examples/generated/theme-font-showcase-grid.png",
@@ -488,7 +488,7 @@
       },
       "build": {
         "command": "dotnet run --project .\\ChartForgeX.Examples\\ChartForgeX.Examples.csproj -c Release",
-        "outputPath": "ChartForgeX.Examples\\bin\\Release\\net8.0\\output\\powerbginfo-endpoint-snapshot.html"
+        "outputPath": "ChartForgeX.Examples\\bin\\Release\\net10.0\\output\\powerbginfo-endpoint-snapshot.html"
       },
       "artifacts": {
         "preview": "/examples/generated/powerbginfo-endpoint-snapshot.png",
@@ -514,7 +514,7 @@
       },
       "build": {
         "command": "dotnet run --project ./ChartForgeX.Examples -c Release -- --story-playback-only",
-        "outputPath": "ChartForgeX.Examples/bin/Release/net8.0/output/write-fix-reveal-widescreen.html"
+        "outputPath": "ChartForgeX.Examples/bin/Release/net10.0/output/write-fix-reveal-widescreen.html"
       },
       "artifacts": {
         "preview": "/examples/generated/write-fix-reveal-widescreen.png",
@@ -540,7 +540,7 @@
       },
       "build": {
         "command": "dotnet run --project ./ChartForgeX.Examples -c Release -- --story-replay-only",
-        "outputPath": "ChartForgeX.Examples/bin/Release/net8.0/output/session-replay-portrait.html"
+        "outputPath": "ChartForgeX.Examples/bin/Release/net10.0/output/session-replay-portrait.html"
       },
       "artifacts": {
         "preview": "/examples/generated/session-replay-portrait.png",

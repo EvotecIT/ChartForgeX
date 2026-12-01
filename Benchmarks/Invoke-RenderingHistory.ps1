@@ -1,3 +1,4 @@
+#Requires -Version 7.6
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string] $ModulePath,
@@ -11,14 +12,14 @@ $ErrorActionPreference = 'Stop'
 Import-Module $ModulePath -Force
 $root = Split-Path $PSScriptRoot
 if ($Mode -eq 'FunctionalProof' -and $HistoryPath) { throw 'Functional proof uses its own synthetic history, not an accepted reference path.' }
-$product = Join-Path $root 'ChartForgeX/bin/Release/net8.0/ChartForgeX.dll'
-$visuals = Join-Path $root 'ChartForgeX.Visuals/bin/Release/net8.0/ChartForgeX.Visuals.dll'
-$fixture = Join-Path $PSScriptRoot 'Rendering/bin/Release/net8.0/RenderingHistoryFixtures.dll'
+$product = Join-Path $root 'ChartForgeX/bin/Release/net10.0/ChartForgeX.dll'
+$visuals = Join-Path $root 'ChartForgeX.Visuals/bin/Release/net10.0/ChartForgeX.Visuals.dll'
+$fixture = Join-Path $PSScriptRoot 'Rendering/bin/Release/net10.0/RenderingHistoryFixtures.dll'
 $font = Join-Path $root 'ChartForgeX.Tests/Fixtures/OpenType/stem-true-type.ttf'
 if (!$SkipBuild) {
     Push-Location $root
     try {
-        & dotnet build (Join-Path $root 'ChartForgeX.Visuals/ChartForgeX.Visuals.csproj') -c Release -f net8.0 --nologo
+        & dotnet build (Join-Path $root 'ChartForgeX.Visuals/ChartForgeX.Visuals.csproj') -c Release -f net10.0 --nologo
         if ($LASTEXITCODE) { throw 'Product build failed.' }
         & dotnet build (Join-Path $PSScriptRoot 'Rendering/RenderingHistoryFixtures.csproj') -c Release --nologo "-p:ProductDll=$product" "-p:VisualsDll=$visuals"
         if ($LASTEXITCODE) { throw 'Benchmark fixture build failed.' }

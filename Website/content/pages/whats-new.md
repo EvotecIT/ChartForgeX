@@ -7,7 +7,7 @@ layout: page
 
 <!-- RELEASE-TODO(release-date): on release day, add the release date to the "ChartForgeX 5.0.0" heading and link its GitHub release. -->
 
-ChartForgeX 5.0.0 ships together in all nine ChartForgeX packages. It is a breaking release: before you move a project from 4.x, read the [5.0 upgrade guide](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/v5/migration.md), which puts the common changes first and shows 4.x and 5.0 code side by side. Code on this page uses the 5.0 API. Earlier versions are listed on [GitHub Releases](https://github.com/EvotecIT/ChartForgeX/releases).
+ChartForgeX 5.0.0 ships together in all nine ChartForgeX packages. It is a breaking release: before you move a project from 4.x, read the [5.0 upgrade guide](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/v5/migration.md), which puts the common changes first and shows 4.x and 5.0 code side by side. The libraries now target .NET Framework 4.7.2, .NET Standard 2.0 and .NET 10, without the separate .NET 8 build ([#522](https://github.com/EvotecIT/ChartForgeX/pull/522)). Code on this page uses the 5.0 API. Earlier versions are listed on [GitHub Releases](https://github.com/EvotecIT/ChartForgeX/releases).
 
 ## ChartForgeX 5.0.0
 
