@@ -4,7 +4,7 @@ description: "Upgrade from ChartForgeX 4.x to 5.0: the renamed and removed APIs,
 
 # Upgrading to ChartForgeX 5.0
 
-ChartForgeX 5.0 is a breaking release. The fluent methods are now generated from the model properties, related settings moved into settings objects, and each concept has one name across charts, topology, visual blocks and stories. There are no forwarding aliases or `[Obsolete]` members, so the compiler finds every call that needs to change.
+ChartForgeX 5.0 is a breaking release. The fluent methods are now generated from the model properties, related settings moved into settings objects, and each concept has one name across charts, topology, visual blocks and stories. There are no forwarding aliases or `[Obsolete]` members, so the compiler finds every removed or renamed member. A few calls still compile but need a change, such as positional `AddStateTimelineLane` arguments; [changes the compiler does not catch](#changes-the-compiler-does-not-catch) lists them.
 
 This guide covers the changes most projects hit, in the order you are likely to meet them. Two reference pages hold the rest:
 

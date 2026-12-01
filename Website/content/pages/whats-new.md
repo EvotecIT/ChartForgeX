@@ -13,7 +13,7 @@ ChartForgeX 5.0.0 ships together in all nine ChartForgeX packages. It is a break
 
 ### One way to write each thing
 
-Fluent methods are now generated from the model properties and named after them: `chart.Title("Orders")`, `chart.XAxis(x => x.Title("Day"))`, `series.Color(color)`. Settings that belong together live in one settings object that you configure through a callback, such as `chart.Legend(l => l.Position(ChartLegendPosition.Bottom))` or `chart.Bars(b => b.Stacked())`, and an object initializer or a plain assignment sets the same property. The `With*`, `Use*` and `Configure*` setters are gone.
+Fluent methods are now generated from the model properties and named after them: `chart.Title("Orders")`, `chart.XAxis(x => x.Title("Day"))`, `series.Color(color)`. Settings that belong together live in one settings object that you configure through a callback, such as `chart.Legend(l => l.Position(ChartLegendPosition.Bottom))` or `chart.Bars(b => b.Stacked())`, and an object initializer or a plain assignment sets the same property. The `With*`, `Use*` and `Configure*` setters are gone; `With*` stays only on immutable values that return a new copy, such as `ChartColor.WithAlpha` and `VisualSvgOptions.WithCompactMarkup`.
 
 Duplicate names went with them. Every HTML renderer takes one `Nonce`, asset text is `StyleSheet` and `Script`, visual blocks use `Tone` where they had `Status`, and topology and flow diagrams take `ChartColor` values instead of colour strings. The [upgrade guide](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/v5/migration.md) and the [fluent API map](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/v2/fluent-api-map.md) list every rename.
 
