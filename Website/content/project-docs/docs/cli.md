@@ -9,7 +9,7 @@ The ChartForgeX Markup CLI reads Markdown containing native `chartforgex <kind> 
 
 ## Install
 
-Install the .NET 8 SDK, which includes the runtime used by the tool, then install the global tool:
+Install the .NET 10 SDK, which includes the runtime used by the tool, then install the global tool:
 
 ```powershell
 dotnet tool install --global ChartForgeX.Markup.Cli

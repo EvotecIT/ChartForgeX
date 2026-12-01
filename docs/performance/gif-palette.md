@@ -5,7 +5,7 @@ without changing the palette, nearest-colour result, tie order or encoded bytes.
 
 ## Reproduction
 
-Build core `ChartForgeX` in Release for net8.0 and use `ChartForgeX.dll`.
+Build core `ChartForgeX` in Release for net10.0 and use `ChartForgeX.dll`.
 For historical revisions before the 3.1 move, use that revision's benchmark recipe.
 Use PowerForge's benchmark runner from PSPublishModule 3.0.168:
 

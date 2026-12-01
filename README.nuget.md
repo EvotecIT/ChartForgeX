@@ -32,7 +32,7 @@ Charts use a shared Graphite appearance with light and dark themes, measured lab
 dotnet add package ChartForgeX
 ```
 
-Supported targets are .NET Framework 4.7.2, .NET Standard 2.0, .NET 8, and .NET 10. Modern targets enable trimming and Native AOT analysis; the repository includes an executable AOT smoke check.
+Supported targets are .NET Framework 4.7.2, .NET Standard 2.0, and .NET 10. The .NET 10 target enables trimming and Native AOT analysis; the repository includes an executable AOT smoke check.
 
 ## Animate existing pixels
 

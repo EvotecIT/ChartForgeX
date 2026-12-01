@@ -18,7 +18,6 @@
       "SourceDirectory": "{CompileRoot}",
       "ProjectFile": "Core/CorePackageProbe.csproj",
       "Frameworks": [
-        "net8.0",
         "net10.0"
       ],
       "WindowsFrameworks": [
@@ -55,7 +54,7 @@
         "build",
         "{CompileRoot}/Core/CorePackageProbe.csproj",
         "--framework",
-        "net8.0",
+        "net10.0",
         "--configuration",
         "Release",
         "--nologo",
@@ -71,7 +70,7 @@
       "Name": "Run complete ordered filters package example",
       "FileName": "dotnet",
       "Arguments": [
-        "{CompileRoot}/Core/bin/Release/net8.0/CorePackageProbe.dll"
+        "{CompileRoot}/Core/bin/Release/net10.0/CorePackageProbe.dll"
       ],
       "WorkingDirectory": "{CompileRoot}",
       "TimeoutSeconds": 600
@@ -83,7 +82,7 @@
         "build",
         "{CompileRoot}/Core/CorePackageProbe.csproj",
         "--framework",
-        "net8.0",
+        "net10.0",
         "--configuration",
         "Release",
         "--nologo",
@@ -99,7 +98,7 @@
       "Name": "Run complete color source package example",
       "FileName": "dotnet",
       "Arguments": [
-        "{CompileRoot}/Core/bin/Release/net8.0/CorePackageProbe.dll"
+        "{CompileRoot}/Core/bin/Release/net10.0/CorePackageProbe.dll"
       ],
       "WorkingDirectory": "{CompileRoot}",
       "TimeoutSeconds": 600

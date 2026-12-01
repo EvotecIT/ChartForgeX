@@ -701,7 +701,7 @@ try {
         Invoke-DotNetCommand -Arguments $testArguments -Description 'Test run' -TimeoutSeconds $DotNetCommandTimeoutSeconds
 
         Write-Host 'Running required raster-stress contracts.'
-        $rasterContractRoot = if ($TestDiagnosticsDirectory) { Join-Path $TestDiagnosticsDirectory 'raster-stress' } else { Join-Path $root "ChartForgeX.Tests/bin/$Configuration/net8.0/raster-stress-contracts" }
+        $rasterContractRoot = if ($TestDiagnosticsDirectory) { Join-Path $TestDiagnosticsDirectory 'raster-stress' } else { Join-Path $root "ChartForgeX.Tests/bin/$Configuration/net10.0/raster-stress-contracts" }
         Invoke-RequiredTestContract -Name 'raster-stress' -Project $tests -Configuration $Configuration `
             -Filter 'Category=RasterStress' -RequiredTestName 'ChartForgeX.Tests.SvgRasterStrokePaintTests.TiledSvgStrokeRetainsItsTransformedGradientFrame' `
             -RequiredCaseCount 2 -ReportRoot $rasterContractRoot -TimeoutSeconds $DotNetCommandTimeoutSeconds -DiagnosticsSettingsPath $contractSettings
@@ -720,7 +720,7 @@ try {
     }
 
     if (-not $SkipExamples) {
-        $exampleOutput = if ($ExamplesOutput) { [System.IO.Path]::GetFullPath($ExamplesOutput) } else { Join-Path $root "ChartForgeX.Examples/bin/$Configuration/net8.0/output" }
+        $exampleOutput = if ($ExamplesOutput) { [System.IO.Path]::GetFullPath($ExamplesOutput) } else { Join-Path $root "ChartForgeX.Examples/bin/$Configuration/net10.0/output" }
         Invoke-DotNetCommand -Arguments @('run', '--project', $examples, '-c', $Configuration, '--no-build', '--', '--output', $exampleOutput) -Description 'Example generation' -TimeoutSeconds $DotNetCommandTimeoutSeconds
         $comparisonManifest = Join-Path $exampleOutput 'svg-png-comparison.json'
         if (-not (Test-Path $comparisonManifest)) {
@@ -771,7 +771,7 @@ try {
             Invoke-DotNetCommand -Arguments @('pack', $packageProject.Project, '-c', $Configuration, '--no-build', '--output', $packageRoot) -Description "$($packageProject.Id) package creation" -TimeoutSeconds $DotNetCommandTimeoutSeconds
         }
 
-        # The CLI uses a .NET tool payload instead of the four-framework library and symbol contract below.
+        # The CLI uses a .NET tool payload instead of the three-framework library and symbol contract below.
         $markupCliProject = Join-Path $root 'ChartForgeX.Markup.Cli/ChartForgeX.Markup.Cli.csproj'
         $markupCliVersion = Invoke-DotNetCommand -Arguments @('msbuild', $markupCliProject, '-nologo', '-getProperty:PackageVersion', "-p:Configuration=$Configuration") -Description 'ChartForgeX.Markup.Cli package-version evaluation' -TimeoutSeconds $DotNetCommandTimeoutSeconds -Quiet -PassThruOutput
         if ([string]::IsNullOrWhiteSpace($markupCliVersion)) {
@@ -816,7 +816,7 @@ try {
                         throw "$($packageProject.Id) package is missing $requiredEntry."
                     }
                 }
-                foreach ($framework in @('net472', 'netstandard2.0', 'net8.0', 'net10.0')) {
+                foreach ($framework in @('net472', 'netstandard2.0', 'net10.0')) {
                     foreach ($extension in @('dll', 'xml')) {
                         $requiredEntry = "lib/$framework/$($packageProject.Assembly).$extension"
                         if (-not ($archive.Entries | Where-Object { $_.FullName -eq $requiredEntry } | Select-Object -First 1)) {
@@ -880,7 +880,7 @@ try {
     <Project Sdk="Microsoft.NET.Sdk">
       <PropertyGroup>
         <OutputType>Exe</OutputType>
-        <TargetFramework>net8.0</TargetFramework>
+        <TargetFramework>net10.0</TargetFramework>
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
         <TreatWarningsAsErrors>true</TreatWarningsAsErrors>

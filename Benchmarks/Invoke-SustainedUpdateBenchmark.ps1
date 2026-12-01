@@ -1,4 +1,4 @@
-#Requires -Version 7.4
+#Requires -Version 7.6
 <#
 .SYNOPSIS
 Measures the complete public rolling-source to native preparation to browser commit path through PowerForge.
@@ -7,7 +7,7 @@ Uses the existing isolated benchmark fixture project and HtmlTinkerX Chromium se
 warmups, iteration order and outputs. Builds fixtures only from frozen product binaries; does not build or alter
 the product, install browsers, accept performance history, or update README results. Requires existing PSPublishModule.
 .PARAMETER ProductBinaryRoot
-Frozen net8 product/test output containing the product and existing HtmlTinkerX/Playwright runtime assemblies.
+Frozen .NET 10 product/test output containing the product and existing HtmlTinkerX/Playwright runtime assemblies.
 .PARAMETER OutputRoot
 Task-owned output for isolated fixture compilation, PowerForge raw samples and first/final receipts.
 .PARAMETER Matrix
@@ -32,7 +32,7 @@ Shows the PowerForge matrix without launching browsers. Fixture compilation stil
 .PARAMETER SkipFixtureBuild
 Reuses already built isolated fixtures in this exact OutputRoot. Does not bypass source/binary metadata binding.
 .EXAMPLE
-./Benchmarks/Invoke-SustainedUpdateBenchmark.ps1 -ProductBinaryRoot /frozen/net8 -OutputRoot /task/update-smoke -Case points-32-primary -UpdatesPerOperation 1 -WarmupCount 0 -IterationCount 1
+./Benchmarks/Invoke-SustainedUpdateBenchmark.ps1 -ProductBinaryRoot /frozen/net10.0 -OutputRoot /task/update-smoke -Case points-32-primary -UpdatesPerOperation 1 -WarmupCount 0 -IterationCount 1
 .EXAMPLE
 ./Benchmarks/Invoke-SustainedUpdateBenchmark.ps1 -ProductBinaryRoot /frozen/current -BaselineBinaryRoot /frozen/compatible -Matrix Shared -OutputRoot /task/update-pair
 #>

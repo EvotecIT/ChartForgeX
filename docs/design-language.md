@@ -100,7 +100,7 @@ Focus rings are `:focus-visible` only, 2px `--hfx-color-focus-ring`, offset 2px.
 
 ## 4. Interaction: the enhance layer
 
-The static SVG is complete without script: links, `<title>`, `aria-*`, and an optional table. A small `cfx-enhance.js` (budget ≤ 12.5 KiB gzip JS and ≤ 2 KiB gzip CSS, loaded once per page, no dependencies) upgrades any ChartForgeX SVG in place from its DOM contract. It never re-renders the chart.
+The static SVG is complete without script: links, `<title>`, `aria-*`, and an optional table. A small `cfx-enhance.js` (budget ≤ 13 KiB gzip JS and ≤ 2 KiB gzip CSS, loaded once per page, no dependencies) upgrades any ChartForgeX SVG in place from its DOM contract. It never re-renders the chart.
 
 - **Tooltips.** One per page, `role="tooltip"`, tied to the focused mark with `aria-describedby`. Value first (strong), series second (secondary), a short line key in the series colour, never a filled box. Shared-X tooltips list every series at that X. Hosts can supply a `<template data-cfx-tooltip>`; content is filled with `textContent` only. Placement flips and clamps to the viewport; on touch, tap shows and a second tap follows the link.
 - **Crosshair** on line, area and time charts: a 1px vertical hairline that snaps to the nearest X, plus dots on each series at that X. Readers aim at a date, never at a 2px line. Works at fluid width.

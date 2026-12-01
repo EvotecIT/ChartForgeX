@@ -21,7 +21,6 @@
       "SourceDirectory": "Build/PackageConsumers",
       "ProjectFile": "Stories/StoriesPackageProbe.csproj",
       "Frameworks": [
-        "net8.0",
         "net10.0"
       ],
       "WindowsFrameworks": [
