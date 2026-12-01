@@ -273,7 +273,7 @@ public sealed class MarkupArchitectureParserTests {
         var routed = typeof(TestRepository).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>().SingleOrDefault(attribute => attribute.Key == "MarkupCliPath")?.Value;
         if (routed != null && File.Exists(routed)) return routed;
         foreach (var configuration in new[] { "Release", "Debug" }) {
-            var candidate = Path.Combine(TestRepository.Root, "ChartForgeX.Markup.Cli", "bin", configuration, "net8.0", "ChartForgeX.Markup.Cli.dll");
+            var candidate = Path.Combine(TestRepository.Root, "ChartForgeX.Markup.Cli", "bin", configuration, "net10.0", "ChartForgeX.Markup.Cli.dll");
             if (File.Exists(candidate)) return candidate;
         }
 

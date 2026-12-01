@@ -14,10 +14,18 @@ static class Runner {
         "ChartForgeX.Markup", "ChartForgeX.Mermaid", "ChartForgeX.Markup.Mermaid"
     };
 
+    internal static bool IsLibrary(Project project) => Libraries.Contains(Path.GetFileNameWithoutExtension(project.FilePath));
+
+    internal static IEnumerable<Project> PreferredProjects(Solution solution) =>
+        solution.Projects.GroupBy(project => project.FilePath, StringComparer.OrdinalIgnoreCase)
+            .Select(variants => variants.FirstOrDefault(project =>
+                project.ParseOptions is CSharpParseOptions options && options.PreprocessorSymbolNames.Contains("NET10_0"))
+                ?? variants.First());
+
     internal static async Task<int> Run(string[] args) {
         string command = args[0];
         string solutionPath = args[1];
-        var properties = new Dictionary<string, string> { ["TargetFramework"] = "net8.0", ["Configuration"] = "Debug" };
+        var properties = new Dictionary<string, string> { ["Configuration"] = "Debug" };
         // Extra MSBuild properties, e.g. the product DLL paths the benchmark fixtures compile against.
         foreach (string pair in (Environment.GetEnvironmentVariable("FLUENT_PROPS") ?? string.Empty).Split(';', StringSplitOptions.RemoveEmptyEntries)) {
             int eq = pair.IndexOf('=');
@@ -50,7 +58,7 @@ static class Runner {
 static class Inventory {
     internal static async Task Run(Solution solution, string output) {
         var types = new List<object>();
-        foreach (Project project in solution.Projects.Where(p => Runner.Libraries.Contains(p.Name))) {
+        foreach (Project project in Runner.PreferredProjects(solution).Where(Runner.IsLibrary)) {
             Compilation? compilation = await project.GetCompilationAsync();
             if (compilation == null) continue;
             foreach (var tree in compilation.SyntaxTrees) {
