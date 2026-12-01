@@ -246,7 +246,7 @@ var options = new TopologyRenderOptions()
 | `WithNodeColor(id, color)`, `WithNodeBadge(id, badge)` and the other `WithNode*` methods | `UpdateNode(id, n => n.Color(color))`, `UpdateNode(id, n => n.Badge(badge))` |
 | `WithEdgeLineStyle(id, style)`, `WithEdgeEvidence(...)` and the other `WithEdge*` methods | `UpdateEdge(id, e => e.LineStyle(style))`, `UpdateEdge(id, e => e.Evidence(...).EvidenceText(...))` |
 | `TopologyEdge.LabelAnchorX`, `LabelAnchorY`, `HasLabelAnchorOverride`; `WithEdgeLabelAnchor`, `ClearEdgeLabelAnchor` | `TopologyEdge.LabelAnchor`, a `ChartPoint?`; null clears it |
-| `WithEdgeLabelAnchorNode(id, nodeId)` | `UpdateEdge(id, e => e.LabelAnchorNodeId(nodeId))` |
+| `WithEdgeLabelAnchorNode(id, nodeId)` | `UpdateEdge(id, e => e.LabelAnchor(null).LabelAnchorNodeId(nodeId))` (4.x also cleared a point anchor) |
 | `WithEdgeRouteLane(id, lane)` | `UpdateEdge(id, e => e.RouteLane(lane))` |
 | `WithLayout(mode, direction)` | `LayoutMode(mode).LayoutDirection(direction)` |
 | `WithViewport(width, height, padding)` | `Viewport(new TopologyViewport(width, height, padding))` |

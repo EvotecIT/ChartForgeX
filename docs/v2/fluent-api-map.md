@@ -862,7 +862,7 @@ ChartForgeX 5.0 generates fluent methods named after the model properties. This 
 | `WithEdgeEndpointLabels` | `.UpdateEdge(edgeId, e => e.SourceLabel(sourceLabel).TargetLabel(targetLabel))` |
 | `WithEdgeEvidence` | `.UpdateEdge(edgeId, e => e.Evidence(evidence).EvidenceText(text))` |
 | `WithEdgeLabelAnchor` | `.UpdateEdge(id, e => e.LabelAnchor(point))` |
-| `WithEdgeLabelAnchorNode` | `.UpdateEdge(id, e => e.LabelAnchorNodeId(nodeId))` |
+| `WithEdgeLabelAnchorNode` | `.UpdateEdge(id, e => e.LabelAnchor(null).LabelAnchorNodeId(nodeId))` |
 | `WithEdgeLabelAnnotationOffset` | `.UpdateEdge(id, e => e.LabelOffsetX(x).LabelOffsetY(y).LabelAnchor(null))` |
 | `WithEdgeLabelOffset` | `.UpdateEdge(edgeId, e => e.LabelOffsetX(x).LabelOffsetY(y))` |
 | `WithEdgeLayoutHints` | `.UpdateEdge(edgeId, e => e.PreferredLength(preferredLength).MinimumRankSpan(minimumRankSpan).RoutingPriority(routingPriority))` |
