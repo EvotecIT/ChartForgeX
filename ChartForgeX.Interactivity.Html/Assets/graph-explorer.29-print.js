@@ -1,4 +1,4 @@
-  // The live graph keeps its camera and selection; print uses the existing SVG export materialization.
+  // Print from the SVG export without changing the live view.
   let graphPrintSequence = 0;
   const scopeGraphPrintIds = (svg, prefix) => {
     const nodes = [svg, ...svg.querySelectorAll('*')], ids = new Map();
@@ -24,8 +24,7 @@
   // Existing scene bounds retain the renderer's mark/curve/shadow clearance.
   const graphPrintBounds = (root, svg) => {
     let bounds = contentBounds(root, root.__cfxGraphState || graphState(root));
-    // A nested graphics group consistently includes the viewBox mapping; the
-    // outer SVG's getCTM can instead describe its CSS viewport coordinate frame.
+    // Use the nested group matrix to include the viewBox mapping.
     const reference = svg.querySelector('[data-cfx-role="graph-viewport"]');
     const matrix = reference?.getCTM();
     if (!matrix) return bounds;
@@ -129,8 +128,7 @@
       const camera = svg.querySelector('[data-cfx-role="graph-viewport"]');
       camera?.removeAttribute('transform'); camera?.style.removeProperty('transform');
       svg.setAttribute('role', 'img'); svg.setAttribute('aria-hidden', 'false'); svg.setAttribute('focusable', 'false');
-      // Print prepares a full scene at its design aspect, independently of a
-      // portrait screen snapshot's physical dimensions and current camera.
+      // Print the full design aspect independently of screen size and camera.
       const design = sceneSize(root);
       svg.setAttribute('width', String(design.width)); svg.setAttribute('height', String(design.height));
       ['width', 'height', 'aspect-ratio'].forEach(name => svg.style.removeProperty(name));
@@ -143,8 +141,7 @@
       root.__cfxGraphScreenPaintPending = true;
       const heading = root.querySelector('.cfx-graph-header');
       surface.style.setProperty('--cfx-graph-print-reserved-height', `${Math.ceil(heading?.getBoundingClientRect().height || 0) + 16}px`);
-      // beforeprint may precede the print media change. A synchronous visible measurement
-      // also covers that path without keeping an extra on-screen surface afterward.
+      // Measure synchronously if beforeprint fires ahead of the media change.
       surface.style.display = 'block';
       // Font raster bounds can change with scale; remeasure once after fitting.
       for (let pass = 0; pass < 2; pass++) {
