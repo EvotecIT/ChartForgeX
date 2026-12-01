@@ -1,9 +1,8 @@
-  // The physics worker. Pages with asset files load it from its own file; others start it from this source in a blob.
+  // Load this worker from an asset file or an inline blob.
   const installGraphPhysicsWorker = (scope) => {
     let runtime = null;
     let timer = 0;
-    // Up to `ahead` batches may wait for the page's acknowledgement, so the solver keeps going while a slow page paints
-    // and a hidden or throttled page still bounds what is queued for it.
+    // At most `ahead` unacknowledged batches can queue while the page paints or is hidden.
     const schedule = () => { if (!timer && runtime?.running && runtime.outstanding < runtime.ahead) timer = setTimeout(runBatch, 0); };
     const runBatch = () => {
       timer = 0;
