@@ -207,19 +207,18 @@
     return { width: frame.width, height: Math.max(1, frame.height - (top + bottom) / frame.scale),
       centerY: sceneSize(root).centerY + (top - bottom) / (2 * frame.scale) };
   };
-  const fitViewport = (root) => {
+  const fitViewport = (root, options) => {
     const bounds = contentBounds(root, root.__cfxGraphState || graphState(root), true);
     const size = sceneSize(root);
     if (!bounds) {
-      setViewport(root, { x: 0, y: 0, scale: 1 });
+      setViewport(root, { x: 0, y: 0, scale: 1 }, options);
       return;
     }
     const padding = Math.max(34, Math.min(84, Math.min(size.width, size.height) * 0.08));
     const width = Math.max(1, bounds.maxX - bounds.minX);
     const height = Math.max(1, bounds.maxY - bounds.minY);
     const frame = graphSurfaceFrame(root), area = graphFitArea(root, frame);
-    // Small hosts must not inherit a wide scene's logical zoom ceiling. Keep
-    // the existing camera range and fit all content without changing positions.
+    // Fit small hosts without clamping them to a wide scene's zoom ceiling.
     const maximumScale = Math.min(4, 1.35 / Math.min(1, frame.scale));
     const scale = Math.min(maximumScale, Math.max(0.2, Math.min((area.width - padding * 2) / width, (area.height - padding * 2) / height)));
     const centerX = (bounds.minX + bounds.maxX) / 2;
@@ -231,11 +230,10 @@
       scale,
       x: size.centerX - centerX * scale,
       y: area.centerY - centerY * scale
-    });
+    }, options);
   };
 
-  // Print can hide the live surface while its committed paint continues to change.
-  // Consume that invalidation on screen reveal without treating it as a camera resize.
+  // Repaint on screen reveal without refitting the camera.
   const paintPendingGraphScreen = root => {
     if (!root.__cfxGraphScreenPaintPending || !graphLifetime(root)?.active || !root.isConnected ||
       root.ownerDocument.defaultView.matchMedia('print').matches || !graphStageHasLayout(root)) return false;
@@ -247,22 +245,19 @@
   const bindGraphSurfaceResize = root => {
     const stage = root.querySelector('.cfx-graph-stage');
     if (!stage || typeof ResizeObserver === 'undefined') return;
-    // Mount has already fitted this size. The observer's initial delivery is
-    // not a resize and must not refit a search entered before that delivery.
+    // Keep searches entered before the observer's initial delivery.
     const initialSize = stage.getBoundingClientRect();
     const printing = root.ownerDocument.defaultView.matchMedia('print');
     let width = initialSize.width, height = initialSize.height;
     let frame = 0;
     const observer = new ResizeObserver(() => {
-      // Print owns a separate SVG surface. Its temporary stage dimensions
-      // must not replace the last screen frame or trigger a refit on return.
+      // Ignore the temporary stage dimensions while printing.
       if (printing.matches) return;
       const size = stage.getBoundingClientRect();
       if (size.width === width && size.height === height) { paintPendingGraphScreen(root); return; }
       if (frame) graphLifetime(root)?.cancelFrame(frame);
       frame = 0;
-      // Remember ordinary layout loss even if hide/reveal coalesces before
-      // the next frame: accelerated surfaces still need a redraw on reveal.
+      // Remember layout loss so a same-size reveal redraws accelerated surfaces.
       if (size.width <= 0 || size.height <= 0) { width = size.width; height = size.height; return; }
       frame = graphLifetime(root)?.frame(() => {
         frame = 0;
@@ -272,7 +267,8 @@
         if (current.width === width && current.height === height) { paintPendingGraphScreen(root); return; }
         width = current.width; height = current.height;
         if (!graphStageHasLayout(root)) return;
-        if (hasFeature(root, 'Viewport') && !root.__cfxGraphViewportTouched) fitViewport(root);
+        if (hasFeature(root, 'Viewport') && !root.__cfxGraphViewportTouched)
+          fitViewport(root, { notifyUnchanged: false });
         else drawCanvas(root, root.__cfxGraphState || graphState(root));
         delete root.__cfxGraphScreenPaintPending;
       });
