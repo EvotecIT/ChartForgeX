@@ -21,11 +21,18 @@ internal static class Program {
             .XLabels(names).AddPyramid("Allocation", Enumerable.Range(1, 16).Select(index => new ChartPoint(index, 17 - index)));
         var artifact = chart.ToVisualArtifact("allocation");
         artifact.Accessibility.TextAlternative("Service allocation", "Sixteen service allocations with complete source facts.");
-        var visual = artifact.ToOfficeVisual(new OfficeVisualConversionOptions {
+        // The released bridge targets an earlier ChartForgeX model. SVG is its portable input.
+        var source = new OfficeVisualSource(artifact.ToSvg()) {
+            Id = artifact.Id,
+            Title = artifact.Title,
+            AlternativeText = artifact.Accessibility.Description ?? string.Empty,
+            IsDecorative = artifact.Accessibility.IsDecorative
+        };
+        var visual = source.ToOfficeVisual(new OfficeVisualConversionOptions {
             WidthPoints = 390, SvgPolicy = OfficeVisualSvgPolicy.RasterizeWhenNeeded
         });
         PackageAssertions.Require(visual.WidthPoints == 390 && visual.HeightPoints == 280 && visual.GetPlacementBytes().Length > 100,
-            "The public OfficeIMO adapter lost candidate viewport dimensions or placement bytes.");
+            "The portable OfficeIMO conversion lost candidate viewport dimensions or placement bytes.");
         PackageAssertions.Require(visual.AlternativeText == "Sixteen service allocations with complete source facts.",
             "The public OfficeIMO adapter lost the authored text alternative.");
         using (var document = WordDocument.Create(Path.Combine(output, "allocation.docx"))) {
@@ -53,6 +60,6 @@ internal static class Program {
         var pdf = File.ReadAllBytes(Path.Combine(output, "allocation.pdf"));
         PackageAssertions.Require(pdf.Length > 100 && System.Text.Encoding.ASCII.GetString(pdf, 0, 5) == "%PDF-",
             "The public OfficeIMO adapter did not save a PDF document.");
-        Console.WriteLine("Public OfficeIMO.ChartForgeX 3.5.1 consumed the staged ChartForgeX package; DOCX/XLSX/PPTX/PDF saved.");
+        Console.WriteLine("Public OfficeIMO.ChartForgeX consumed SVG from the staged ChartForgeX package; DOCX/XLSX/PPTX/PDF saved.");
     }
 }
