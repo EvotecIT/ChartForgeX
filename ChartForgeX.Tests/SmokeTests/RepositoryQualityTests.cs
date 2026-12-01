@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using ChartForgeX.Core;
 
 namespace ChartForgeX.Tests;
@@ -363,6 +364,11 @@ internal static partial class SmokeTests {
             var workflowName = Path.GetFileName(workflow);
             var text = File.ReadAllText(workflow);
             Assert(!text.Contains("self-hosted", StringComparison.OrdinalIgnoreCase), "GitHub Actions workflows should use public hosted runners now that the repository is public: " + workflowName);
+            if (string.Equals(workflowName, "github-housekeeping.yml", StringComparison.OrdinalIgnoreCase)) {
+                Assert(Regex.IsMatch(text, @"(?m)^    uses: EvotecIT/PSPublishModule/\.github/workflows/powerforge-github-housekeeping\.yml@[0-9a-fA-F]{40}[ \t]*(?:#[^\r\n]*)?\r?$"),
+                    "GitHub housekeeping must use the shared PowerForge workflow pinned to a full commit SHA.");
+                continue;
+            }
             // Website workflows build and publish the site through the shared PowerForge workflows, not the library matrix.
             if (string.Equals(workflowName, "vscode-extension.yml", StringComparison.OrdinalIgnoreCase) ||
                 workflowName.StartsWith("website-", StringComparison.OrdinalIgnoreCase)) continue;
