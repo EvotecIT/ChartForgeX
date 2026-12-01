@@ -147,13 +147,13 @@ ChartForgeX 5.0 generates fluent methods named after the model properties. This 
 | `WithPictorialValues` | `.Pictorial(p => p.ShowValues(visible))` |
 | `WithPieOutsideLabelDistance` | `.Pie(p => p.OutsideLabelDistanceRatio(ratio))` |
 | `WithPieSliceLabelContent(ChartPieSliceLabelContent)` | `.Pie(p => p.SliceLabelContent(content))` |
-| `WithPieSliceLabelFormatter(String})` | `.Pie(p => p.SliceLabelBy(formatter))` |
+| `WithPieSliceLabelFormatter(Func<ChartPieSliceLabelContext, String>)` | `.Pie(p => p.SliceLabelBy(formatter))` |
 | `WithPlainLineStyle` | `.Lines(l => l.PlainStyle())` |
 | `WithPlotBackground` | `.ShowPlotBackground(visible)` |
 | `WithPlotClipping` | `.ClipMarksToPlot(enabled)` |
 | `WithPngFont(string?,int?,string?)` | `.Raster(p => p.FontPath(fontPath)).Raster(p => p.FontCollectionIndex(collectionIndex)).Raster(p => p.FontFaceName(faceName))` |
 | `WithPngFont(string?,string?)` | `.Raster(p => p.FontPath(fontPath)).Raster(p => p.FontFaceName(faceName))` |
-| `WithPngOutputScale(ChartRasterScale)` | `.Raster(p => p.OutputScale((int)scale))` |
+| `WithPngOutputScale(ChartPngOutputScale)` | `.Raster(p => p.OutputScale((int)scale))` |
 | `WithPngOutputScale(Int32)` | `.Raster(p => p.OutputScale(scale))` |
 | `WithPngSupersampling(Int32)` | `.Raster(p => p.SupersamplingScale(scale))` |
 | `WithPointLegend` | `.Legend(l => l.ShowPoints(visible))` |
@@ -187,7 +187,7 @@ ChartForgeX 5.0 generates fluent methods named after the model properties. This 
 | `WithSubtitle` | `.Subtitle(subtitle)` |
 | `WithSvgColorVariables` | `.SvgColorVariables(variables)` |
 | `WithTheme` | `.Theme(theme).ThemeMode(mode)` |
-| `WithThemeMode(ThemeMode)` | `.ThemeMode(mode)` |
+| `WithThemeMode(VisualThemeMode)` | `.ThemeMode(mode)` |
 | `WithTickCount` | `.TickCount(count)` |
 | `WithTitle` | `.Title(title)` |
 | `WithTransparentBackground` | `.TransparentBackground(transparent)` |
@@ -240,7 +240,7 @@ ChartForgeX 5.0 generates fluent methods named after the model properties. This 
 | `WithCrossAt(Double?)` | `.CrossAt(value)` |
 | `WithGrid(ChartAxisGridStyle)` | `.Grid(style)` |
 | `WithIntegerTicks(Boolean)` | `.IntegerTicks(enabled)` |
-| `WithLabelFormatter(String})` | `.LabelBy(formatter)` |
+| `WithLabelFormatter(Func<Double, String>)` | `.LabelBy(formatter)` |
 | `WithLogarithmicScale` | `.LogarithmicScale(...)` |
 | `WithMinorTicks(Int32)` | `.MinorTickCount(count)` |
 | `WithReversal(Boolean)` | `.Reversed(reversed)` |
@@ -296,14 +296,14 @@ ChartForgeX 5.0 generates fluent methods named after the model properties. This 
 | --- | --- |
 | `ConfigureTheme` | `.Theme(...)` |
 | `WithPalette` | `.Palette(...)` |
-| `WithPngOutputScale(ChartRasterScale)` | `.RasterScale((int)scale)` |
+| `WithPngOutputScale(ChartPngOutputScale)` | `.RasterScale((int)scale)` |
 
 ## ChartGrid
 
 | 4.x | 5.0 |
 | --- | --- |
-| `ConfigureSubtitleStyle(TextStyleOverride})` | `.SubtitleStyle(configure)` |
-| `ConfigureTitleStyle(TextStyleOverride})` | `.TitleStyle(configure)` |
+| `ConfigureSubtitleStyle(Action<TextStyleOverride>)` | `.SubtitleStyle(configure)` |
+| `ConfigureTitleStyle(Action<TextStyleOverride>)` | `.TitleStyle(configure)` |
 | `WithAutomaticPanelSize()` | `.PanelSize(null)` |
 | `WithColumns(Int32)` | `.Columns(columns)` |
 | `WithGap(Int32)` | `.Gap(gap)` |
@@ -312,7 +312,7 @@ ChartForgeX 5.0 generates fluent methods named after the model properties. This 
 | `WithPanelSize` | `.PanelSize(...)` |
 | `WithPanelSpan` | `.PanelSpan(...)` |
 | `WithPanelThemes(Boolean)` | `.UsePanelThemes(enabled)` |
-| `WithPngOutputScale(ChartRasterScale)` | `.RasterScale((int)scale)` |
+| `WithPngOutputScale(ChartPngOutputScale)` | `.RasterScale((int)scale)` |
 | `WithPngOutputScale(Int32)` | `.RasterScale(scale)` |
 | `WithSharedAxes` | `.ShareAxes(...)` |
 | `WithSharedXAxis` | `.ShareXAxis(...)` |
@@ -320,7 +320,7 @@ ChartForgeX 5.0 generates fluent methods named after the model properties. This 
 | `WithSubtitle(String)` | `.Subtitle(subtitle)` |
 | `WithSvgColorVariables(SvgColorVariables)` | `.SvgColorVariables(variables)` |
 | `WithTheme` | `.Theme(theme).ThemeMode(mode)` |
-| `WithThemeMode(ThemeMode)` | `.ThemeMode(mode)` |
+| `WithThemeMode(VisualThemeMode)` | `.ThemeMode(mode)` |
 | `WithTitle(String)` | `.Title(title)` |
 
 ## ChartGridLineStyle
@@ -385,16 +385,11 @@ ChartForgeX 5.0 generates fluent methods named after the model properties. This 
 | `BarVisualStyle (property)` | `Bars.VisualStyle` |
 | `CircleRadiusScale (property)` | `Circle.RadiusScale` |
 | `CircleStrokeScale (property)` | `Circle.StrokeScale` |
-| `ClearSecondaryYAxisBounds (property)` | `SecondaryYAxis.AutomaticBounds` |
-| `ClearXAxisBounds (property)` | `XAxis.AutomaticBounds` |
-| `ClearYAxisBounds (property)` | `YAxis.AutomaticBounds` |
-| `ConfigureBarVisualStyle (property)` | `Bars.ConfigureVisualStyle` |
 | `DataLabelConnectorColor (property)` | `DataLabels.ConnectorColor` |
 | `DataLabelConnectorOpacity (property)` | `DataLabels.ConnectorOpacity` |
 | `DataLabelConnectorStrokeWidth (property)` | `DataLabels.ConnectorStrokeWidth` |
 | `DataLabelConnectorStyle (property)` | `DataLabels.ConnectorStyle` |
 | `DataLabelPlacement (property)` | `DataLabels.Placement` |
-| `DataLabelVisibility (property)` | `DataLabels.Visibility` |
 | `DonutCenterLabel (property)` | `Pie.CenterLabel` |
 | `DonutCenterValue (property)` | `Pie.CenterValue` |
 | `DonutInnerRadiusRatio (property)` | `Pie.InnerRadiusRatio` |
@@ -402,13 +397,6 @@ ChartForgeX 5.0 generates fluent methods named after the model properties. This 
 | `GanttTickInterval (property)` | `Gantt.TickInterval` |
 | `GanttToday (property)` | `Gantt.Today` |
 | `GanttTodayStyle (property)` | `Gantt.TodayStyle` |
-| `HasDataLabelConnectorStyle (property)` | `DataLabels.HasConnectorStyle` |
-| `HasExplicitLegend (property)` | `Legend.HasExplicitVisibility` |
-| `HasExplicitLegendBudget (property)` | `Legend.HasExplicitBudget` |
-| `HasExplicitLegendPosition (property)` | `Legend.HasExplicitPosition` |
-| `HasExplicitMapScaleLegendPosition (property)` | `Map.HasExplicitScaleLegendPosition` |
-| `HasExplicitMapViewport (property)` | `Map.HasExplicitViewport` |
-| `HasPreparedBarCornerRadius (property)` | `Bars.HasPreparedCornerRadius` |
 | `HeatmapCellGap (property)` | `Heatmap.CellGap` |
 | `HeatmapCellRadius (property)` | `Heatmap.CellRadius` |
 | `HeatmapColorDimension (property)` | `Heatmap.ColorDimension` |
@@ -458,12 +446,12 @@ ChartForgeX 5.0 generates fluent methods named after the model properties. This 
 | `PieSliceOpacity (property)` | `Pie.SliceOpacity` |
 | `PieSliceOutline (property)` | `Pie.SliceOutline` |
 | `PinStateColorsInForcedColors (property)` | `StateTimeline.PinColorsInForcedColors` |
-| `PngFontCollectionIndex (property)` | `Png.FontCollectionIndex` |
-| `PngFontFaceName (property)` | `Png.FontFaceName` |
-| `PngFontPath (property)` | `Png.FontPath` |
-| `RasterScale (property)` | `Png.OutputScale` |
-| `RasterSupersampling (property)` | `Png.SupersamplingScale` |
-| `RasterTextHinting (property)` | `Png.TextHinting` |
+| `PngFontCollectionIndex (property)` | `Raster.FontCollectionIndex` |
+| `PngFontFaceName (property)` | `Raster.FontFaceName` |
+| `PngFontPath (property)` | `Raster.FontPath` |
+| `PngOutputScale (property)` | `Raster.OutputScale` |
+| `PngSupersamplingScale (property)` | `Raster.SupersamplingScale` |
+| `PngTextHinting (property)` | `Raster.TextHinting` |
 | `PolarAxisLabelFactor (property)` | `Polar.AxisLabelFactor` |
 | `PolarAxisScaleFactor (property)` | `Polar.AxisScaleFactor` |
 | `PolarAxisStroke (property)` | `Polar.AxisStroke` |
@@ -479,17 +467,9 @@ ChartForgeX 5.0 generates fluent methods named after the model properties. This 
 | `RadialProgressRadiusScale (property)` | `Progress.RadialRadiusScale` |
 | `RadialProgressStrokeScale (property)` | `Progress.RadialStrokeScale` |
 | `RegionMapBounds (property)` | `Map.RegionBounds` |
-| `ResolvePreparedBarVisualStyle (property)` | `Bars.ResolvePreparedVisualStyle` |
-| `ResolvePreparedLineVisualStyle (property)` | `Lines.ResolvePreparedVisualStyle` |
 | `SecondaryYAxisMaximum (property)` | `SecondaryYAxis.Max` |
 | `SecondaryYAxisMinimum (property)` | `SecondaryYAxis.Min` |
 | `SecondaryYAxisValueFormatter (property)` | `SecondaryYAxis.LabelFormatter` |
-| `SetDefaultLegendPosition (property)` | `Legend.SetDefaultPosition` |
-| `SetPictorialSvgPath (property)` | `Pictorial.SvgPath` |
-| `SetSecondaryYAxisBounds (property)` | `SecondaryYAxis.Bounds` |
-| `SetWordCloudFontRange (property)` | `WordCloud.FontRange` |
-| `SetXAxisBounds (property)` | `XAxis.Bounds` |
-| `SetYAxisBounds (property)` | `YAxis.Bounds` |
 | `ShowCircleStatusLabel (property)` | `Circle.ShowStatusLabel` |
 | `ShowDataLabels (property)` | `DataLabels.Visible` |
 | `ShowDonutCenterLabel (property)` | `Pie.ShowCenterLabel` |
@@ -545,18 +525,18 @@ ChartForgeX 5.0 generates fluent methods named after the model properties. This 
 | `ConfigureBoxPlotStatistics` | `.BoxPlotStatistics(...)` |
 | `ConfigureBulletAxis` | `.BulletAxis(...)` |
 | `ConfigureColorDimension` | `.ColorDimension(...)` |
-| `ConfigureDataLabelStyle(TextStyleOverride})` | `.DataLabelStyle(configure)` |
-| `ConfigureDifferenceArea(ChartDifferenceAreaOptions})` | `.DifferenceArea(configure)` |
+| `ConfigureDataLabelStyle(Action<TextStyleOverride>)` | `.DataLabelStyle(configure)` |
+| `ConfigureDifferenceArea(Action<ChartDifferenceAreaOptions>)` | `.DifferenceArea(configure)` |
 | `ConfigureDumbbell` | `.Dumbbell(...)` |
-| `ConfigureFinancial(ChartFinancialOptions})` | `.Financial(configure)` |
+| `ConfigureFinancial(Action<ChartFinancialOptions>)` | `.Financial(configure)` |
 | `ConfigureFinancialValue` | `.FinancialValue(...)` |
 | `ConfigureFinancialValues` | `.FinancialValues(...)` |
 | `ConfigureMapPointSize` | `.MapPointSize(...)` |
-| `ConfigureMarkers(ChartMarkerOptions})` | `.Markers(configure)` |
+| `ConfigureMarkers(Action<ChartMarkerOptions>)` | `.Markers(configure)` |
 | `ConfigurePointDataLabelStyle` | `.PointDataLabelStyle(...)` |
 | `ConfigurePointMarkers` | `.PointMarkers(...)` |
-| `ConfigurePolar(ChartPolarOptions})` | `.Polar(configure)` |
-| `ConfigureRadar(ChartRadarOptions})` | `.Radar(configure)` |
+| `ConfigurePolar(Action<ChartPolarOptions>)` | `.Polar(configure)` |
+| `ConfigureRadar(Action<ChartRadarOptions>)` | `.Radar(configure)` |
 | `ConfigureTrendLine` | `.TrendLine(...)` |
 | `UseChartDataLabelPlacement()` | `.DataLabelPlacement(null)` |
 | `UseChartDataLabels()` | `.ShowDataLabels(null)` |
@@ -700,7 +680,7 @@ ChartForgeX 5.0 generates fluent methods named after the model properties. This 
 | --- | --- |
 | `WithBadgePlacement(MetricCardBadgePlacement)` | `.BadgePlacement(placement)` |
 | `WithCaption(String)` | `.Caption(caption)` |
-| `WithIcon(Icon)` | `.Icon(icon)` |
+| `WithIcon(VisualIcon)` | `.Icon(icon)` |
 | `WithMetric` | `.Metric(...)` |
 | `WithMicroVisualPlacement(MetricCardMicroVisualPlacement)` | `.MicroVisualPlacement(placement)` |
 | `WithMicroVisualSurface(MetricCardMicroVisualSurface)` | `.MicroVisualSurface(surface)` |
@@ -710,7 +690,7 @@ ChartForgeX 5.0 generates fluent methods named after the model properties. This 
 | `WithSecondaryMiniSparkline` | `.SecondaryMiniSparkline(...)` |
 | `WithSecondarySparkline` | `.SecondarySparkline(...)` |
 | `WithSparkline` | `.Sparkline(...)` |
-| `WithStatus(Tone)` | `.Status(status)` |
+| `WithStatus(VisualStatus)` | `.Tone(tone)` |
 | `WithSymbol(String)` | `.Symbol(symbol)` |
 | `WithTrend(String)` | `.Trend(trend)` |
 | `WithUnit(String)` | `.Unit(unit)` |
@@ -733,7 +713,7 @@ ChartForgeX 5.0 generates fluent methods named after the model properties. This 
 
 | 4.x | 5.0 |
 | --- | --- |
-| `WithIcon(Icon)` | `.Icon(icon)` |
+| `WithIcon(VisualIcon)` | `.Icon(icon)` |
 | `WithLayers` | `.Layers(...)` |
 | `WithMetric` | `.Metric(...)` |
 
@@ -769,7 +749,7 @@ ChartForgeX 5.0 generates fluent methods named after the model properties. This 
 | `WithDisplayValue` | `.DisplayValue(...)` |
 | `WithPattern(ChartFillPattern)` | `.Pattern(pattern)` |
 | `WithProgress(Double, Int32)` | `.Maximum(maximum).Segments(segments)` |
-| `WithStatus(Tone)` | `.Status(status)` |
+| `WithStatus(VisualStatus)` | `.Tone(tone)` |
 | `WithSymbol(String)` | `.Symbol(symbol)` |
 
 ## SequenceArtifact
@@ -815,7 +795,7 @@ ChartForgeX 5.0 generates fluent methods named after the model properties. This 
 | `WithStyle(TerminalStyleOptions)` | `.Style(style)` |
 | `WithTabHold(Double)` | `.TabHoldSeconds(seconds)` |
 | `WithTheme` | `.Theme(theme).ThemeMode(mode)` |
-| `WithThemeMode(ThemeMode)` | `.ThemeMode(mode)` |
+| `WithThemeMode(VisualThemeMode)` | `.ThemeMode(mode)` |
 | `WithTiming` | `.InitialDelaySeconds(initialDelaySeconds).CharactersPerSecond(charactersPerSecond).LineDelaySeconds(lineDelaySeconds)` |
 | `WithTitle(String)` | `.Title(title)` |
 | `WithTypography` | `.Typography(...)` |
@@ -866,8 +846,8 @@ ChartForgeX 5.0 generates fluent methods named after the model properties. This 
 | 4.x | 5.0 |
 | --- | --- |
 | `AsDecorative(Boolean)` | `.Accessibility(a => a.Decorative(decorative))` |
-| `ConfigureAccessibility(VisualAccessibility})` | `.Accessibility(configure)` |
-| `ConfigureLabels(TopologyLabels})` | `.Labels(configure)` |
+| `ConfigureAccessibility(Action<VisualAccessibility>)` | `.Accessibility(configure)` |
+| `ConfigureLabels(Action<TopologyLabels>)` | `.Labels(configure)` |
 
 ## TopologyChartExtensions
 
@@ -930,7 +910,7 @@ ChartForgeX 5.0 generates fluent methods named after the model properties. This 
 | `WithSpotlight(TopologyScenario, Boolean)` | `.Spotlight(enabled)` |
 | `WithSubtitle(TopologyChart, String)` | `.Subtitle(subtitle)` |
 | `WithTheme` | `.Theme(...)` |
-| `WithThemeMode(TopologyChart, ThemeMode)` | `.ThemeMode(mode)` |
+| `WithThemeMode(TopologyChart, VisualThemeMode)` | `.ThemeMode(mode)` |
 | `WithTitle(TopologyChart, String)` | `.Title(title)` |
 | `WithViewport` | `.Viewport(new TopologyViewport(width, height, padding))` |
 | `WithoutNodeArtwork` | `.ClearNodeArtwork(...)` |
@@ -996,7 +976,6 @@ ChartForgeX 5.0 generates fluent methods named after the model properties. This 
 | `GeographicRegionHullPadding (property)` | `Geography.RegionHullPadding` |
 | `HtmlControlPlacement (property)` | `Html.ControlPlacement` |
 | `HtmlNarrowMinimumHeight (property)` | `Html.NarrowMinimumHeight` |
-| `HtmlNonce (property)` | `Html.Nonce` |
 | `HtmlOpeningView (property)` | `Html.OpeningView` |
 | `HtmlScenarioControlMode (property)` | `Html.ScenarioControlMode` |
 | `HtmlSyncGroupName (property)` | `Html.SyncGroupName` |
@@ -1075,7 +1054,7 @@ ChartForgeX 5.0 generates fluent methods named after the model properties. This 
 | `WithPngOutputScale(Int32)` | `.RasterScale(scale)` |
 | `WithSubtitle(String)` | `.Subtitle(subtitle)` |
 | `WithSvgColorVariables(SvgColorVariables)` | `.SvgColorVariables(variables)` |
-| `WithThemeMode(ThemeMode)` | `.ThemeMode(mode)` |
+| `WithThemeMode(VisualThemeMode)` | `.ThemeMode(mode)` |
 | `WithTitle(String)` | `.Title(title)` |
 | `WithTransparentBackground(Boolean)` | `.TransparentBackground(enabled)` |
 
@@ -1084,8 +1063,8 @@ ChartForgeX 5.0 generates fluent methods named after the model properties. This 
 | 4.x | 5.0 |
 | --- | --- |
 | `AsDecorative(Boolean)` | `.Accessibility(a => a.Decorative(decorative))` |
-| `ConfigureAccessibility(VisualAccessibility})` | `.Accessibility(configure)` |
-| `ConfigureStyle(VisualCanvasStyleOptions})` | `.Style(configure)` |
+| `ConfigureAccessibility(Action<VisualAccessibility>)` | `.Accessibility(configure)` |
+| `ConfigureStyle(Action<VisualCanvasStyleOptions>)` | `.Style(configure)` |
 | `WithBackdrop(VisualCanvasBackdropStyle)` | `.BackdropStyle(style)` |
 | `WithBackground(ChartColor)` | `.BackgroundTop(color).BackgroundBottom(color)` |
 | `WithBackground(ChartColor, ChartColor)` | `.BackgroundTop(top).BackgroundBottom(bottom)` |
@@ -1095,7 +1074,7 @@ ChartForgeX 5.0 generates fluent methods named after the model properties. This 
 | `WithResponsiveLayout` | `.ResponsiveLayout(...)` |
 | `WithStyle(VisualCanvasStyleOptions)` | `.Style(style)` |
 | `WithTheme` | `.Theme(theme).ThemeMode(mode)` |
-| `WithThemeMode(ThemeMode)` | `.ThemeMode(mode)` |
+| `WithThemeMode(VisualThemeMode)` | `.ThemeMode(mode)` |
 | `WithTitle(String)` | `.Title(title)` |
 
 ## VisualCanvasInfoTileLayer
@@ -1120,7 +1099,7 @@ ChartForgeX 5.0 generates fluent methods named after the model properties. This 
 | `WithPngOutputScale(Int32)` | `.RasterScale(scale)` |
 | `WithSubtitle(String)` | `.Subtitle(subtitle)` |
 | `WithTheme` | `.Theme(theme).ThemeMode(mode)` |
-| `WithThemeMode(ThemeMode)` | `.ThemeMode(mode)` |
+| `WithThemeMode(VisualThemeMode)` | `.ThemeMode(mode)` |
 | `WithTitle(String)` | `.Title(title)` |
 
 ## VisualMotionCue
@@ -1135,8 +1114,8 @@ ChartForgeX 5.0 generates fluent methods named after the model properties. This 
 
 | 4.x | 5.0 |
 | --- | --- |
-| `ConfigureDataLabelStyle(TextStyleOverride})` | `.DataLabelStyle(configure)` |
-| `ConfigureMarkers(ChartMarkerOptions})` | `.Markers(configure)` |
+| `ConfigureDataLabelStyle(Action<TextStyleOverride>)` | `.DataLabelStyle(configure)` |
+| `ConfigureMarkers(Action<ChartMarkerOptions>)` | `.Markers(configure)` |
 
 ## VisualStory
 
@@ -1148,7 +1127,7 @@ ChartForgeX 5.0 generates fluent methods named after the model properties. This 
 | `WithSize` | `.Size(...)` |
 | `WithStyle(VisualStoryStyleOptions)` | `.Style(style)` |
 | `WithTheme` | `.Theme(theme).ThemeMode(mode)` |
-| `WithThemeMode(ThemeMode)` | `.ThemeMode(mode)` |
+| `WithThemeMode(VisualThemeMode)` | `.ThemeMode(mode)` |
 
 ## VisualStoryAnimationOptions
 
