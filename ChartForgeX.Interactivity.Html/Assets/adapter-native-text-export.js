@@ -17,17 +17,17 @@
       try {
         if (link.sheet) sheets.push(Array.from(link.sheet.cssRules, rule => rule.cssText).join('\n'));
       } catch {
-        // Cross-origin styles can paint the live SVG without exposing their rules.
+        // Cross-origin CSS rules can be unreadable.
       }
     }
     const css = sheets.filter(Boolean).join('\n');
     if (!css) return;
-    // The style belongs to the detached download and never enters the live document.
+    // Keep the stylesheet in the detached export.
     const style = copy.ownerDocument.createElementNS(copy.namespaceURI, 'style');
     style.textContent = css;
     copy.insertBefore(style, copy.firstChild);
   };
-  // Browser mode retains editable text; adapter-selected native ink stays authoritative in detached exports.
+  // Keep browser text editable and preserve native ink in exports.
   const prepare = (source, copy, png, pdf = false) => {
     const sources = [source, ...source.querySelectorAll('*')], copies = [copy, ...copy.querySelectorAll('*')];
     const ids = new Set(Array.from(source.querySelectorAll('[id]'), node => node.id));
@@ -36,7 +36,7 @@
     sources.forEach((node, index) => {
       let target = copies[index];
       let decorated = decorations.get(node.parentElement) === true;
-      // Resource paths intentionally inherit the accepted text paint from their eventual <use>.
+      // Exported <use> supplies the paint.
       if (!node.closest('[data-cfx-png-text-resources], [data-cfx-native-text-resources]')) {
         const style = node.ownerDocument.defaultView.getComputedStyle(node);
         for (const property of properties) {
@@ -49,7 +49,7 @@
       // SVG decorations propagate from ancestors even when the text's computed line is none.
       decorations.set(node, decorated);
       const captured = target.getAttribute('data-cfx-png-glyphs');
-      // Detached SVG images may use a fallback face. Keep the accepted live advance for plain decorated text.
+      // Preserve text advance when detached SVGs use a fallback face.
       if (png && target.localName === 'text' && decorated && !node.firstElementChild
         && !node.hasAttribute('textLength') && !node.hasAttribute('lengthAdjust')) {
         const advance = node.getComputedTextLength?.();
@@ -62,7 +62,7 @@
         if (glyphs.every(([id, transform, extra]) => resources.has(id) && !extra
           && /^matrix\([-+0-9.eE ]+\)$/.test(transform))) {
           const group = target.ownerDocument.createElementNS('http://www.w3.org/2000/svg', 'g');
-          // Inline styles go through the CSS object model, which a files-only policy allows.
+          // Apply inline styles through CSSOM for CSP.
           for (const attribute of target.attributes) if (attribute.name !== 'style') group.setAttributeNS(attribute.namespaceURI, attribute.name, attribute.value);
           if (target.style?.cssText) group.style.cssText = target.style.cssText;
           for (const name of ['x', 'y', 'dx', 'dy', 'textLength', 'lengthAdjust']) group.removeAttribute(name);
@@ -202,7 +202,7 @@
         const known = registrations.get(identity);
         if (known && known.rootId === resource.id && known.bytes.length === resource.length
           && (!resource.payload || resource.payload === known.payload)) {
-          // Acquire the exact current owned view before its predecessor releases it. No registry/path lookup occurs.
+          // Acquire the current view before releasing its predecessor.
           pending.push(accept(binding, registerBinary(alias, known.bytes, { weight, style })).catch(() => {}));
         } else if (resource.payload) pending.push(rootBytes(resource).then(bytes => {
           if (!current()) return;

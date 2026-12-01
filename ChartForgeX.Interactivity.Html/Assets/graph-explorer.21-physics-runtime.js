@@ -1,4 +1,4 @@
-  // Pages with asset files name the physics worker file on this script, so a policy without blob: workers allows it.
+  // External asset pages can name the worker to avoid blob: under CSP.
   const graphPhysicsWorkerFile = document.currentScript?.getAttribute('data-cfx-graph-physics-worker-src') || '';
   const canUseWorkerPhysics = (root, state) => attr(root, 'data-cfx-graph-physics-worker') !== 'false' && typeof Worker !== 'undefined' && typeof Blob !== 'undefined' && typeof URL !== 'undefined' && state.nodes.length >= 160 && root.__cfxGraphWorkerFailed !== true;
   const serializePhysicsState = (state) => {
@@ -110,10 +110,7 @@ installGraphPhysicsWorker(self);`;
         active.measuring = false; active.paintMs = 0;
       });
       const isRunning = () => root.__cfxGraphWorker === active && root.dataset.cfxGraphPhysicsState === 'running';
-      // The worker keeps simulating and the page keeps only its latest batch, painted at most once per frame: layout
-      // time follows the solver rather than the paint, and nothing queues up in a slow or hidden tab. A painted frame
-      // that took longer than a long task (style and layout included) is followed by as long without a paint, so input
-      // and other work still get the main thread.
+      // Keep only the latest worker batch and paint once per frame. After a long paint, yield the main thread for as long.
       const paint = timestamp => {
         active.frame = 0;
         if (active.measuring) { active.paintMs = timestamp - active.paintedAt; active.measuring = false; }
@@ -152,7 +149,7 @@ installGraphPhysicsWorker(self);`;
           active.spare = active.pending.positions;
         }
         active.pending = message;
-        // Acknowledge every batch, a final one included: a stale completion must leave the worker able to resume.
+        // Acknowledge even a stale final batch so the worker can resume.
         postWorkerContinue(active, active.spare); active.spare = null;
         if (!active.frame) active.frame = requestAnimationFrame(paint);
       };
@@ -195,7 +192,7 @@ installGraphPhysicsWorker(self);`;
     if (!hasFeature(root, 'RuntimePhysics')) return false;
     root.dataset.cfxGraphPhysicsReason = reason || 'reheat';
     if (options?.rebuild) return startPhysics(root, { reason, fit: options.fit });
-    // A drag during the first layout ends its progress report before the tick counter restarts.
+    // End first-layout reporting before a drag restarts its ticks.
     finishLayoutProgress(root);
     if (root.__cfxGraphWorker) {
       root.dataset.cfxGraphPhysicsState = 'running'; root.__cfxGraphWorker.worker.postMessage({ type: 'reheat', generation: ++root.__cfxGraphWorker.generation });
