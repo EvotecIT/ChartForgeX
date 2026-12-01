@@ -6,7 +6,7 @@ description: "Upgrade to the current ChartForgeX packages: what changed in prepa
 
 Upgrading an existing project? Move every ChartForgeX package to the same version, build, and then work through the changes below. Each one names what changed and what to write instead. The newest changes come first.
 
-Coming from 4.x? Start with the [5.0 upgrade guide](../v5/migration.md). It puts the changes most projects hit first, with 4.x and 5.0 code side by side, and lists the behaviour changes the compiler does not catch.
+Coming from 4.x? Start with the [5.0 upgrade guide](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/v5/migration.md). It puts the changes most projects hit first, with 4.x and 5.0 code side by side, and lists the behaviour changes the compiler does not catch.
 
 ## Fluent methods named after properties
 
