@@ -128,8 +128,7 @@ public sealed class InteractiveBundleTests {
     // SVG nodes and their edges add about 5.5 KiB raw and 1.1 KiB gzip to the explorer. Running main-thread solver ticks
     // in a per-frame budget with one paced paint per frame adds about 6 KiB raw.
     [InlineData("topology", 181 * 1024, 40 * 1024)]
-    // The .NET 10 gzip encoder produced 105,787 bytes for the same explorer script.
-    [InlineData("explorer", 456 * 1024, 104 * 1024)]
+    [InlineData("explorer", 456 * 1024, 103 * 1024)]
     public void TopologyAndExplorerRuntimesFitRawAndGzipBudgetsAsShipped(string runtime, int rawBudget, int gzipBudget) {
         var topology = TopologyChart.Create().Id("budget").AddAutoNode("a", "Edge").AddAutoNode("b", "Core").AddEdge("a-b", "a", "b");
         var (script, page) = runtime == "topology"

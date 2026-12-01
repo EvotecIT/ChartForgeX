@@ -26,7 +26,7 @@ var html = "<section id=\"activity\">" + svg + "</section>" + document.Assets();
 
 `HtmlEnhanceAssets.InlineMarkup(nonce)` returns the `<style>` and `<script>` pair, and `HtmlEnhanceAssets.ReferenceMarkup(assets)` links the shared files that `HtmlInteractiveAssetFiles.WriteTo(folder, HtmlEnhanceAssets.Files())` writes. On a hand-written page, one `<script src="cfx-enhance.….js" defer>` and its stylesheet are enough: every `svg[data-cfx-enhance]` is enhanced when the document loads. Add `data-cfx-manual` to the script element to call `CfxEnhance.scan(root)` or `CfxEnhance.enhance(svg, options)` yourself.
 
-The runtime has no dependencies, uses no `eval` or HTML parsing, fills every text with `textContent`, and sets styles only through the CSS object model, so it runs under a strict CSP with a script nonce. `EnhanceAssetTests` caps the compressed core (`cfx-shared.js` and `cfx-enhance.js`) at 13 KiB, the built-in behaviours at 4 KiB, the link helper at 2 KiB, and the stylesheet at 2 KiB.
+The runtime has no dependencies, uses no `eval` or HTML parsing, fills every text with `textContent`, and sets styles only through the CSS object model, so it runs under a strict CSP with a script nonce. `EnhanceAssetTests` caps the compressed core (`cfx-shared.js` and `cfx-enhance.js`) at 12.5 KiB, the built-in behaviours at 4 KiB, the link helper at 2 KiB, and the stylesheet at 2 KiB.
 
 ## What every chart gets
 
