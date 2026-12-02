@@ -1,9 +1,13 @@
 using System.Collections.Generic;
 using ChartForgeX.Primitives;
+using ChartForgeX.VisualArtifacts;
 
 namespace ChartForgeX.Topology;
 
 public sealed partial class TopologyChart {
+    /// <summary>Retains the originating format when topology is captured or restored.</summary>
+    internal VisualArtifactSourceLanguage SourceLanguage { get; set; } = VisualArtifactSourceLanguage.Native;
+
     internal IReadOnlyDictionary<string, IReadOnlyList<ChartPoint>>? PreparedRegionRoutes { get; set; }
     internal TopologyRegionPaintPlan? PreparedRegionPaintPlan { get; set; }
     /// <summary>Fewer grid columns a readable dense layout gives its panels so one row of them fits the viewport.</summary>

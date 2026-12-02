@@ -11,7 +11,8 @@ internal static class Program {
 #if NET8_0
         string? adapterTarget = typeof(DrawioDocument).Assembly.GetCustomAttribute<TargetFrameworkAttribute>()?.FrameworkName;
         string? coreTarget = typeof(TopologyChart).Assembly.GetCustomAttribute<TargetFrameworkAttribute>()?.FrameworkName;
-        if (Environment.Version.Major != 8 || adapterTarget != ".NETCoreApp,Version=v8.0" || coreTarget != ".NETStandard,Version=v2.0")
+        const string expectedTarget = ".NETStandard,Version=v2.0";
+        if (Environment.Version.Major != 8 || adapterTarget != expectedTarget || coreTarget != expectedTarget)
             throw new InvalidOperationException($"Unexpected draw.io consumer runtime or assets: runtime {Environment.Version}, adapter {adapterTarget}, core {coreTarget}.");
 #endif
         DrawioPackageSmoke.Run();

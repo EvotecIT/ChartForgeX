@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Xml.Linq;
 using ChartForgeX.Drawio;
+using ChartForgeX.Topology;
 using ChartForgeX.VisualArtifacts;
 
 internal static class DrawioPackageSmoke {
@@ -19,6 +20,17 @@ internal static class DrawioPackageSmoke {
         if (!semantic.Nodes.Any(node => node.Id == "stage" && node.Label == "Scope + 100% Ω") ||
             !semantic.Edges.Any(edge => edge.Id == "connector" && edge.SourceId == "stage" && edge.TargetId == "destination"))
             throw new InvalidOperationException("The selected draw.io page lost the decoded label or the connected edge.");
+
+        var wire = VisualArtifactInterchangeEnvelope.FromJson(rendered.Topology.ToInterchangeEnvelope().ToJson());
+        var restored = wire.ToTopologyChart();
+        var replay = restored.Prepare().ToArtifact();
+        if (rendered.Artifact.SourceLanguage != VisualArtifactSourceLanguage.Drawio ||
+            semantic.SourceLanguage != VisualArtifactSourceLanguage.Drawio ||
+            wire.SourceLanguage != VisualArtifactSourceLanguage.Drawio ||
+            replay.SourceLanguage != VisualArtifactSourceLanguage.Drawio ||
+            restored.ToVisualArtifact().ToInterchangeEnvelope().SourceLanguage != VisualArtifactSourceLanguage.Drawio ||
+            restored.ToVisualArtifact(VisualArtifactSourceLanguage.Native).SourceLanguage != VisualArtifactSourceLanguage.Native)
+            throw new InvalidOperationException("The selected page lost its typed draw.io source language during rendering or interchange.");
 
         string svgText = rendered.ToEditableSvg();
         var svg = XDocument.Parse(svgText);

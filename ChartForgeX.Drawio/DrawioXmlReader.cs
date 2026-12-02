@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Xml;
 using System.Xml.Linq;
+using ChartForgeX.Diagnostics;
 
 namespace ChartForgeX.Drawio;
 
@@ -164,6 +165,6 @@ internal sealed partial class DrawioXmlReader
         string? cellId = null,
         Exception? innerException = null) =>
         new DrawioImportException(
-            new DrawioDiagnostic(code, message, DrawioDiagnosticSeverity.Error, pageId, cellId),
+            new DrawioDiagnostic(code, message, VisualDiagnosticSeverity.Error, pageId, cellId),
             innerException);
 }

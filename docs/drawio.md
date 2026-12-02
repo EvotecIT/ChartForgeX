@@ -16,7 +16,7 @@ using ChartForgeX.VisualArtifacts;
 
 using var input = File.OpenRead("workflow.drawio");
 var diagram = DrawioDocument.Load(input);
-var page = diagram.Pages.Single(page => page.Name == "Overview");
+var page = diagram.Pages.Single(page => page.Id == "overview");
 var rendered = page.Render();
 
 foreach (var diagnostic in rendered.Diagnostics)
@@ -27,7 +27,7 @@ rendered.Artifact.SavePng("workflow.png");
 rendered.Artifact.SaveHtml("workflow.html");
 ```
 
-Call `DrawioDocument.Parse(xml)` when the source is already text. Use `DrawioImportException.Diagnostic` to handle unreadable or invalid documents. Use `page.Render(new DrawioRenderOptions { RequireLossless = true })` or `rendered.ThrowIfLoss()` to reject a preview with omissions or approximations. `DrawioFidelityException` carries the finding and the page's full diagnostic list. Informational diagnostics also describe ordinary projections, such as a hidden layer excluded from the visible diagram.
+Call `DrawioDocument.Parse(xml)` when the source is already text. Use `DrawioImportException.Diagnostic` to handle unreadable or invalid documents. Use `page.Render(new DrawioRenderOptions { RequireLossless = true })` or `rendered.ThrowIfLoss()` to reject a preview with omissions or approximations. `DrawioFidelityException` carries the finding and the page's full diagnostic list. Draw.io uses the shared `VisualDiagnosticSeverity` type. Informational diagnostics describe ordinary projections, such as a hidden layer excluded from the visible diagram.
 
 ## Editable images and native source
 
@@ -51,7 +51,7 @@ File.WriteAllBytes("workflow-preview.drawio.png", preview.ToEditablePng());
 
 An ordinary SVG or PNG without embedded source produces a draw.io import diagnostic. The loader extracts the diagram metadata without rendering the image or following external references. The ordinary artifact SVG, PNG, and HTML methods produce static output.
 
-The document is a read-only import. `ToXml` and `Save` retain the original native source, including unsupported features. `Save` writes UTF-8 and updates an explicit encoding declaration when needed. This round trip recovers the source diagram independently of rendering or Visio projection. The preview can contain approximations while the embedded draw.io source retains the original authoring data.
+The document is a read-only import. `ToXml` and `Save` retain the original native source, including features the preview approximates. `Save` writes UTF-8 and updates an explicit encoding declaration when needed. Editable SVG and PNG use the captured page independently of host artifact edits. The editable writers honor the XML character and carrier byte limits in `DrawioImportOptions`. Page, cell, depth and decompression limits apply when reading the source.
 
 ## Stencils
 
@@ -97,7 +97,7 @@ The importer runs offline. Native and embedded draw.io XML prohibit DTDs. The SV
 
 ## OfficeIMO placement
 
-Pass `rendered.Artifact` to the optional `OfficeIMO.ChartForgeX` bridge for container fitting, accessibility and SVG or PNG placement. The bridge has a separate conversion report for the target document. `rendered.Topology.ToInterchangeEnvelope()` preserves supported topology semantics for editable projections. Visio reports when it substitutes standard shapes for custom contours or omits authored swimlane header styling. The OfficeIMO Markdown adapter also renders selected draw.io pages in Markdown and Office Markup PowerPoint slides. [OfficeIMO ChartForgeX bridge](https://github.com/EvotecIT/OfficeIMO/tree/master/OfficeIMO.ChartForgeX) · [Draw.io files and fences](https://github.com/EvotecIT/OfficeIMO/tree/master/OfficeIMO.ChartForgeX.Markdown#drawio-files-and-fences)
+Pass `rendered.Artifact` to the optional `OfficeIMO.ChartForgeX` bridge for container fitting, accessibility and SVG or PNG placement. The bridge has a separate conversion report for the target document. `rendered.Topology.ToInterchangeEnvelope()` preserves supported topology semantics for editable projections. The artifact and its version 2 topology envelope identify the source as `VisualArtifactSourceLanguage.Drawio`. Visio reports when it substitutes standard shapes for custom contours or omits authored swimlane header styling. The OfficeIMO Markdown adapter also renders selected draw.io pages in Markdown and Office Markup PowerPoint slides. [OfficeIMO ChartForgeX bridge](https://github.com/EvotecIT/OfficeIMO/tree/master/OfficeIMO.ChartForgeX) · [Draw.io files and fences](https://github.com/EvotecIT/OfficeIMO/tree/master/OfficeIMO.ChartForgeX.Markdown#drawio-files-and-fences)
 
 ## Reference checks
 

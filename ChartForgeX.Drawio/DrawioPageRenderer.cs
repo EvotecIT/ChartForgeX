@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using ChartForgeX.Diagnostics;
 using ChartForgeX.Primitives;
 using ChartForgeX.Rendering;
 using ChartForgeX.Themes;
 using ChartForgeX.Topology;
+using ChartForgeX.VisualArtifacts;
 
 namespace ChartForgeX.Drawio;
 
@@ -37,7 +39,8 @@ internal sealed partial class DrawioPageRenderer {
         _diagnostics = new List<DrawioDiagnostic>(page.ImportDiagnostics);
         _chart = new TopologyChart {
             Id = page.Id, Title = page.Name, LayoutMode = TopologyLayoutMode.Manual,
-            PreserveManualGeometry = true, ThemeMode = ThemeMode.Light, Theme = CreateTheme()
+            PreserveManualGeometry = true, SourceLanguage = VisualArtifactSourceLanguage.Drawio,
+            ThemeMode = ThemeMode.Light, Theme = CreateTheme()
         };
         _chart.Accessibility.Name = page.Name;
     }
@@ -52,7 +55,7 @@ internal sealed partial class DrawioPageRenderer {
                 continue;
             }
             if (!layer.IsVisible) {
-                Report("HiddenLayer", "A hidden draw.io layer was excluded from the visible diagram.", layer.Id, DrawioDiagnosticSeverity.Information);
+                Report("HiddenLayer", "A hidden draw.io layer was excluded from the visible diagram.", layer.Id, VisualDiagnosticSeverity.Information);
                 continue;
             }
             foreach (var cell in _children[layer.Id]) Place(cell, null, null, layer);
@@ -95,7 +98,7 @@ internal sealed partial class DrawioPageRenderer {
             || !(topology.Height > 0) || topology.Height > MaximumOutputDimension)
             throw RenderLimit("The projected draw.io page exceeds the static output size limit.");
         if (nativeOptions.FitContentToViewport) Report("OutputFitted", "The page was uniformly fitted to the static output size limit.",
-            severity: DrawioDiagnosticSeverity.Information);
+            severity: VisualDiagnosticSeverity.Information);
 
         ReportRoundedConnectors(topology);
         var artifact = topology.ToArtifact();
@@ -182,10 +185,10 @@ internal sealed partial class DrawioPageRenderer {
     }
 
     private DrawioImportException RenderLimit(string message, string? cell = null) =>
-        new(new DrawioDiagnostic("RenderLimitExceeded", message, DrawioDiagnosticSeverity.Error, _page.Id, cell));
+        new(new DrawioDiagnostic("RenderLimitExceeded", message, VisualDiagnosticSeverity.Error, _page.Id, cell));
 
     private void Report(string code, string message, string? cell = null,
-        DrawioDiagnosticSeverity severity = DrawioDiagnosticSeverity.Warning) =>
+        VisualDiagnosticSeverity severity = VisualDiagnosticSeverity.Warning) =>
         _diagnostics.Add(new DrawioDiagnostic(code, message, severity, _page.Id, cell));
 
     private void Include(double x, double y) {

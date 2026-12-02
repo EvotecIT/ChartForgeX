@@ -10,8 +10,14 @@ namespace ChartForgeX.VisualArtifacts;
 
 /// <summary>Provides product-neutral visual artifact wrappers for topology diagrams.</summary>
 public static class TopologyArtifactRendering {
-    /// <summary>Wraps a topology diagram in a host-inspectable visual artifact envelope.</summary>
-    public static VisualArtifact ToVisualArtifact(this TopologyChart topology, VisualArtifactSourceLanguage sourceLanguage = VisualArtifactSourceLanguage.Native) {
+    /// <summary>Wraps a topology diagram in a host-inspectable artifact using its retained source language.</summary>
+    public static VisualArtifact ToVisualArtifact(this TopologyChart topology) {
+        if (topology == null) throw new ArgumentNullException(nameof(topology));
+        return topology.ToVisualArtifact(topology.SourceLanguage);
+    }
+
+    /// <summary>Wraps a topology diagram in a host-inspectable artifact with the supplied source language.</summary>
+    public static VisualArtifact ToVisualArtifact(this TopologyChart topology, VisualArtifactSourceLanguage sourceLanguage) {
         if (topology == null) throw new ArgumentNullException(nameof(topology));
         var id = string.IsNullOrWhiteSpace(topology.Id) ? "topology" : topology.Id!.Trim();
         var artifact = VisualArtifact.Create(id, VisualArtifactKind.Topology, topology);

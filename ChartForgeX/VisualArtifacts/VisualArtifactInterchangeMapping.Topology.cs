@@ -28,9 +28,11 @@ public static partial class VisualArtifactInterchangeMapping {
         if (envelope.Family != VisualArtifactInterchangeFamily.Topology || envelope.Topology == null)
             throw new NotSupportedException("Only a typed Topology-family envelope can restore an editable topology.");
         var chart = TopologyChart.Create();
+        chart.SourceLanguage = envelope.SourceLanguage;
         chart.Id = envelope.Id; chart.Title = envelope.Title; chart.Subtitle = envelope.Subtitle;
         chart.LayoutMode = TopologyLayoutMode.Manual; chart.LayoutDirection = envelope.Topology.LayoutDirection;
         chart.UsesPreparedSceneCoordinates = true;
+        chart.PreserveManualGeometry = envelope.Topology.PreserveManualGeometry;
         if (envelope.Width.HasValue) chart.Viewport.Width = envelope.Width.Value;
         if (envelope.Height.HasValue) chart.Viewport.Height = envelope.Height.Value;
         if (envelope.Topology.ViewportPadding.HasValue) {

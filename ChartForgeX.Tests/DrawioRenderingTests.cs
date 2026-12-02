@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Xml.Linq;
+using ChartForgeX.Diagnostics;
 using ChartForgeX.Drawio;
 using ChartForgeX.Raster;
 using ChartForgeX.Topology;
@@ -99,7 +100,7 @@ public sealed class DrawioRenderingTests
             page.Render(new DrawioRenderOptions { RequireLossless = true }));
 
         Assert.Contains(loss.Diagnostics, diagnostic => diagnostic.PageId == "page-1" &&
-            diagnostic.CellId == "custom" && diagnostic.Severity == DrawioDiagnosticSeverity.Warning);
+            diagnostic.CellId == "custom" && diagnostic.Severity == VisualDiagnosticSeverity.Warning);
     }
 
     [Fact]
@@ -120,7 +121,7 @@ public sealed class DrawioRenderingTests
             page.Render(new DrawioRenderOptions { RequireLossless = true }));
 
         Assert.Contains(loss.Diagnostics, diagnostic => diagnostic.Code == "CaptionOverflow" &&
-            diagnostic.PageId == "page-1" && diagnostic.Severity == DrawioDiagnosticSeverity.Warning);
+            diagnostic.PageId == "page-1" && diagnostic.Severity == VisualDiagnosticSeverity.Warning);
     }
 
     [Fact]

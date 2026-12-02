@@ -1,24 +1,12 @@
 using System;
+using ChartForgeX.Diagnostics;
 
 namespace ChartForgeX.Drawio;
-
-/// <summary>Whether a draw.io document could be read or rendered faithfully.</summary>
-public enum DrawioDiagnosticSeverity
-{
-    /// <summary>Describes a source feature handled according to the static rendering policy.</summary>
-    Information,
-
-    /// <summary>A supported preview can be produced with an omission or approximation.</summary>
-    Warning,
-
-    /// <summary>The document, page, or requested rendering cannot be processed.</summary>
-    Error
-}
 
 /// <summary>Identifies a draw.io import or rendering issue at the document, page, or cell level.</summary>
 public sealed class DrawioDiagnostic
 {
-    internal DrawioDiagnostic(string code, string message, DrawioDiagnosticSeverity severity, string? pageId, string? cellId)
+    internal DrawioDiagnostic(string code, string message, VisualDiagnosticSeverity severity, string? pageId, string? cellId)
     {
         Code = code;
         Message = message;
@@ -34,7 +22,7 @@ public sealed class DrawioDiagnostic
     public string Message { get; }
 
     /// <summary>The impact on the requested operation.</summary>
-    public DrawioDiagnosticSeverity Severity { get; }
+    public VisualDiagnosticSeverity Severity { get; }
 
     /// <summary>The ID of the affected page, when known.</summary>
     public string? PageId { get; }

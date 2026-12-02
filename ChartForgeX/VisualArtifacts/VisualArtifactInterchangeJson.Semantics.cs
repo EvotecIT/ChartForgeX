@@ -15,6 +15,7 @@ internal static partial class VisualArtifactInterchangeJson {
             writer.StartObject();
             String(writer, "layoutMode", envelope.Topology.LayoutMode.ToString());
             String(writer, "layoutDirection", envelope.Topology.LayoutDirection.ToString());
+            if (envelope.Topology.PreserveManualGeometry) Boolean(writer, "preserveManualGeometry", true);
             ViewportPadding(writer, envelope.Topology.ViewportPadding);
             ContentClip(writer, envelope.Topology.ContentClip);
             TopologyHierarchy(writer, envelope.Topology.Hierarchy);
@@ -317,6 +318,7 @@ internal static partial class VisualArtifactInterchangeJson {
         if (item == null) return null;
         var result = new VisualArtifactInterchangeTopologyArtifact {
             LayoutMode = RequiredEnum<ChartForgeX.Topology.TopologyLayoutMode>(item, "layoutMode"),
+            PreserveManualGeometry = OptionalBool(item, "preserveManualGeometry") ?? false,
             LayoutDirection = RequiredEnum<ChartForgeX.Topology.TopologyLayoutDirection>(item, "layoutDirection"),
             ViewportPadding = ReadViewportPadding(item),
             ContentClip = ReadContentClip(item),

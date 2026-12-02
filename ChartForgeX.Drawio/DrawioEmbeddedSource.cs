@@ -1,5 +1,6 @@
 using System;
 using System.Text;
+using ChartForgeX.Diagnostics;
 
 namespace ChartForgeX.Drawio;
 
@@ -80,7 +81,7 @@ internal static class DrawioEmbeddedSource
     }
 
     internal static DrawioImportException Error(string code, string message, Exception? inner = null) =>
-        new DrawioImportException(new DrawioDiagnostic(code, message, DrawioDiagnosticSeverity.Error, null, null), inner);
+        new DrawioImportException(new DrawioDiagnostic(code, message, VisualDiagnosticSeverity.Error, null, null), inner);
 
     private static DrawioImportException InputLimit() =>
         Error("InputLimitExceeded", "The embedded draw.io XML exceeds the input character limit.");

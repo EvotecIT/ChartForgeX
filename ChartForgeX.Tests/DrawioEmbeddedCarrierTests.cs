@@ -54,13 +54,14 @@ public sealed class DrawioEmbeddedCarrierTests {
     public void EditableSvgRetainsTheSelectedPictureAndEscapesTheFullSourceAttribute() {
         string xml = File.ReadAllText(Fixture("review-workflow.drawio"));
         var page = DrawioDocument.Parse(xml).Pages[1].Render();
+        var preview = XElement.Parse(page.Artifact.ToSvg(new VisualArtifactRenderOptions { EmbedProductFonts = true }));
+        page.Artifact.NaturalSize = null;
         string carrier = page.ToEditableSvg();
 
         var root = XElement.Parse(carrier);
         Assert.Equal(xml, (string?)root.Attribute("content"));
         Assert.Equal(xml, LoadSvg(carrier).ToXml());
         root.Attribute("content")!.Remove();
-        var preview = XElement.Parse(page.Artifact.ToSvg(new VisualArtifactRenderOptions { EmbedProductFonts = true }));
         Assert.True(XNode.DeepEquals(preview, root));
     }
 
@@ -68,6 +69,8 @@ public sealed class DrawioEmbeddedCarrierTests {
     public void EditablePngUsesStandardTextMetadataAndKeepsTheOriginalImageChunks() {
         string xml = File.ReadAllText(Fixture("review-workflow.drawio"));
         var page = DrawioDocument.Parse(xml).Pages[1].Render();
+        byte[] preview = page.Artifact.ToPng();
+        page.Artifact.NaturalSize = null;
         byte[] carrier = page.ToEditablePng();
 
         var chunks = ReadChunks(carrier);
@@ -81,7 +84,7 @@ public sealed class DrawioEmbeddedCarrierTests {
         Assert.Equal(xml, Uri.UnescapeDataString(payload.Substring("mxfile\0".Length)));
 
         byte[] preserved = carrier.Take(text.Offset).Concat(carrier.Skip(text.Offset + text.Length)).ToArray();
-        Assert.Equal(page.Artifact.ToPng(), preserved);
+        Assert.Equal(preview, preserved);
         Assert.Equal(xml, LoadCarrier(carrier).ToXml());
     }
 

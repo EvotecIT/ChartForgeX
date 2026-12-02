@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Xml;
+using ChartForgeX.Diagnostics;
 using ChartForgeX.Primitives;
 using ChartForgeX.Raster;
 using ChartForgeX.Rendering;
@@ -31,7 +32,7 @@ internal static class DrawioCustomLibraryImage
         int height = Math.Max(1, (int)Math.Round(entry.Height * scale));
         if (scale < 1)
             diagnostics.Add(new DrawioDiagnostic("LibraryPreviewFitted", "The palette image was fitted to the preview size limit.",
-                DrawioDiagnosticSeverity.Information, null, null));
+                VisualDiagnosticSeverity.Information, null, null));
 
         string media = source.Substring(5, comma - 5);
         bool base64 = media.EndsWith(";base64", StringComparison.OrdinalIgnoreCase);
@@ -100,6 +101,7 @@ internal static class DrawioCustomLibraryImage
         var scene = new VisualScene(size, new VisualSceneNode[] { new VisualSceneImage(image, bounds, "drawio-library-image", null) },
             Array.Empty<VisualDiagnostic>(), Array.Empty<VisualSemanticRegion>());
         var artifact = VisualArtifact.Create("drawio-library-image-" + ordinal, VisualArtifactKind.VisualCanvas, new PreparedVisual(scene));
+        artifact.SourceLanguage = VisualArtifactSourceLanguage.Drawio;
         artifact.Title = title;
         artifact.Accessibility.Name = title;
         artifact.NaturalSize = size;
@@ -119,7 +121,7 @@ internal static class DrawioCustomLibraryImage
             {
                 foreach (var diagnostic in report)
                 {
-                    if (diagnostic.Severity != DrawioDiagnosticSeverity.Information)
+                    if (diagnostic.Severity != VisualDiagnosticSeverity.Information)
                         throw new DrawioFidelityException(diagnostic, report);
                 }
             }
@@ -135,5 +137,5 @@ internal static class DrawioCustomLibraryImage
     }
 
     private static DrawioDiagnostic Warning(string code, string message) =>
-        new DrawioDiagnostic(code, message, DrawioDiagnosticSeverity.Warning, null, null);
+        new DrawioDiagnostic(code, message, VisualDiagnosticSeverity.Warning, null, null);
 }

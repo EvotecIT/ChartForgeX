@@ -225,6 +225,7 @@ internal static partial class VisualArtifactInterchangeSnapshot {
         var copy = new VisualArtifactInterchangeTopologyArtifact {
             LayoutMode = source.LayoutMode,
             LayoutDirection = source.LayoutDirection,
+            PreserveManualGeometry = source.PreserveManualGeometry,
             ViewportPadding = source.ViewportPadding,
             ContentClip = source.ContentClip,
             CrossingPaint = source.CrossingPaint,

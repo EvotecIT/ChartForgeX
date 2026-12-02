@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Xml.Linq;
+using ChartForgeX.Diagnostics;
 
 namespace ChartForgeX.Drawio;
 
@@ -31,7 +32,7 @@ internal sealed partial class DrawioXmlReader
         {
             diagnostics.Add(new DrawioDiagnostic("UnsupportedStyleDefinitions",
                 "Some cell styles use shared draw.io definitions that could not be applied.",
-                DrawioDiagnosticSeverity.Warning, pageId, null));
+                VisualDiagnosticSeverity.Warning, pageId, null));
         }
 
         if ((string?)model.Attribute("shadow") is "1" or "true" ||
@@ -40,7 +41,7 @@ internal sealed partial class DrawioXmlReader
         {
             diagnostics.Add(new DrawioDiagnostic("UnsupportedPageEffects",
                 "The authored page uses a background image, shadows or math markup that could not be applied.",
-                DrawioDiagnosticSeverity.Warning, pageId, null));
+                VisualDiagnosticSeverity.Warning, pageId, null));
         }
 
         var cells = new List<DrawioCell>();
@@ -113,7 +114,7 @@ internal sealed partial class DrawioXmlReader
         {
             diagnostics.Add(new DrawioDiagnostic("UnsupportedObjectMetadata",
                 "The draw.io object has a link or placeholders that could not be projected.",
-                DrawioDiagnosticSeverity.Warning, pageId, id));
+                VisualDiagnosticSeverity.Warning, pageId, id));
         }
 
         var result = new DrawioCell(id)

@@ -9,7 +9,7 @@ namespace ChartForgeX.Tests;
 
 public sealed class TopologyAuthoredGeometryTests {
     [Fact]
-    public void CoincidentConnectorsAndNamedWaypointKeepTheirAuthoredPositions() {
+    public void CoincidentConnectorsAndNamedWaypointKeepTheirAuthoredPositionsThroughJsonReplay() {
         var chart = new TopologyChart { PreserveManualGeometry = true };
         chart.AddNode("left", "Left", 30, 40, width: 100, height: 80);
         chart.AddNode("right", "Right", 300, 40, width: 100, height: 80);
@@ -29,6 +29,15 @@ public sealed class TopologyAuthoredGeometryTests {
         Assert.Equal(left.Y!.Value + 20, waypoint[0].Y, 6);
         Assert.Equal(left.X!.Value + 170, waypoint[1].X, 6);
         Assert.Equal(left.Y.Value + 40, waypoint[1].Y, 6);
+
+        var restored = VisualArtifactInterchangeEnvelope.FromJson(envelope.ToJson()).ToTopologyChart();
+        var replay = restored.Prepare().ToInterchangeEnvelope();
+        Assert.Equal(first.Select(point => (point.X, point.Y)),
+            replay.Edges.Single(edge => edge.Id == "first").ResolvedRoute.Select(point => (point.X, point.Y)));
+        Assert.Equal(second.Select(point => (point.X, point.Y)),
+            replay.Edges.Single(edge => edge.Id == "second").ResolvedRoute.Select(point => (point.X, point.Y)));
+        Assert.Equal(waypoint.Select(point => (point.X, point.Y)),
+            replay.Edges.Single(edge => edge.Id == "waypoint").ResolvedRoute.Select(point => (point.X, point.Y)));
 
         chart.PreserveManualGeometry = false;
         var ordinary = chart.Prepare().ToInterchangeEnvelope();

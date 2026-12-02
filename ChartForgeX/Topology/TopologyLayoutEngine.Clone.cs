@@ -5,6 +5,7 @@ internal static partial class TopologyLayoutEngine {
     internal static TopologyChart Clone(TopologyChart chart) {
         var copy = new TopologyChart {
             Id = chart.Id,
+            SourceLanguage = chart.SourceLanguage,
             Title = chart.Title,
             Subtitle = chart.Subtitle,
             LayoutMode = chart.LayoutMode,

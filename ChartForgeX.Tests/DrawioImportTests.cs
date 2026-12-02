@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Xml.Linq;
+using ChartForgeX.Diagnostics;
 using ChartForgeX.Drawio;
 using Xunit;
 
@@ -119,7 +120,7 @@ public sealed class DrawioImportTests
         Assert.Equal(code, diagnostic.Code);
         Assert.Equal(page, diagnostic.PageId);
         Assert.Equal(cell, diagnostic.CellId);
-        Assert.Equal(DrawioDiagnosticSeverity.Error, diagnostic.Severity);
+        Assert.Equal(VisualDiagnosticSeverity.Error, diagnostic.Severity);
     }
 
     [Theory]

@@ -270,6 +270,8 @@ internal static partial class VisualArtifactInterchangeValidation {
             case VisualArtifactInterchangeFamily.Topology:
                 if (roots != 1 || envelope.Topology == null) throw new ArgumentException("A topology family requires only topology artifact semantics.", nameof(envelope));
                 Defined(envelope.Topology.LayoutMode, "topology layout mode", envelope);
+                if (envelope.Topology.PreserveManualGeometry && envelope.Topology.LayoutMode != TopologyLayoutMode.Manual)
+                    throw new ArgumentException("Only a Manual topology can preserve authored geometry.", nameof(envelope));
                 Defined(envelope.Topology.LayoutDirection, "topology layout direction", envelope);
                 ValidateViewportPadding(envelope.Topology.ViewportPadding);
                 envelope.Topology.ContentClip?.Validate(envelope.Width ?? 0, envelope.Height ?? 0);

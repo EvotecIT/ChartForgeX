@@ -2,7 +2,7 @@ using System;
 
 namespace ChartForgeX.Drawio;
 
-/// <summary>Resource limits applied before a draw.io page is projected or rendered.</summary>
+/// <summary>Limits for reading draw.io source and for the size of editable image carriers.</summary>
 public sealed class DrawioImportOptions
 {
     /// <summary>Maximum UTF-16 characters in native or SVG XML, including compressed page text.</summary>
@@ -28,13 +28,18 @@ public sealed class DrawioImportOptions
 
     internal void Validate()
     {
-        ValidatePositive(MaximumInputCharacters, nameof(MaximumInputCharacters));
-        ValidatePositive(MaximumCarrierBytes, nameof(MaximumCarrierBytes));
+        ValidateCarrierLimits();
         ValidatePositive(MaximumExpandedPageBytes, nameof(MaximumExpandedPageBytes));
         ValidatePositive(MaximumExpandedBytes, nameof(MaximumExpandedBytes));
         ValidatePositive(MaximumPages, nameof(MaximumPages));
         ValidatePositive(MaximumCells, nameof(MaximumCells));
         ValidatePositive(MaximumDepth, nameof(MaximumDepth));
+    }
+
+    internal void ValidateCarrierLimits()
+    {
+        ValidatePositive(MaximumInputCharacters, nameof(MaximumInputCharacters));
+        ValidatePositive(MaximumCarrierBytes, nameof(MaximumCarrierBytes));
     }
 
     private static void ValidatePositive(int value, string name)

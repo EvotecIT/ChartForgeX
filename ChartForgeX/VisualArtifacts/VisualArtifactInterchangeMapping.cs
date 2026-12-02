@@ -89,6 +89,7 @@ public static partial class VisualArtifactInterchangeMapping {
 
     internal static VisualArtifactInterchangeEnvelope FromPreparedTopology(TopologyChart prepared, TopologyRenderOptions options) {
         var artifact = VisualArtifact.Create(string.IsNullOrWhiteSpace(prepared.Id) ? "topology" : prepared.Id!, VisualArtifactKind.Topology, prepared);
+        artifact.SourceLanguage = prepared.SourceLanguage;
         artifact.Accessibility.Name = prepared.Accessibility.Name;
         artifact.Accessibility.Description = prepared.Accessibility.Description;
         artifact.Accessibility.Language = prepared.Accessibility.Language;
@@ -115,6 +116,7 @@ public static partial class VisualArtifactInterchangeMapping {
         envelope.Subtitle = prepared.Subtitle ?? string.Empty;
         envelope.Topology = new VisualArtifactInterchangeTopologyArtifact {
             LayoutMode = prepared.LayoutMode,
+            PreserveManualGeometry = prepared.PreservesAuthoredGeometry,
             LayoutDirection = prepared.LayoutDirection,
             ViewportPadding = TopologyPreparedFramePadding.WirePadding(prepared),
             ContentClip = TopologyPreparedFramePadding.WireContentClip(prepared),
