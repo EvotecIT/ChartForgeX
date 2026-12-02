@@ -1,0 +1,66 @@
+using System;
+using System.Globalization;
+using ChartForgeX.Core;
+using ChartForgeX.Rendering;
+using ChartForgeX.Svg;
+
+namespace ChartForgeX.Html;
+
+public sealed partial class HtmlChartRenderer {
+    /// <summary>The class of the element a data chart fragment (<see cref="TryRenderData"/>) draws into.</summary>
+    public const string DataChartClass = "chartforgex-data";
+
+    /// <summary>
+    /// Returns whether the browser renderer can draw the chart from its data, as <see cref="TryRenderData"/> writes it: categorical
+    /// heatmaps, and line, area, column, stacked column and bar charts whose series share one kind and one value axis.
+    /// </summary>
+    /// <param name="chart">The chart.</param>
+    /// <returns>False for every other chart, and for charts with annotations, plot regions, additional value axes, uneven category
+    /// positions, more than 32 series or 10,000 categories, or a heatmap of more than 5,000 rows or 1,000 columns.</returns>
+    public static bool CanRenderData(Chart chart) {
+        if (chart == null) throw new ArgumentNullException(nameof(chart));
+        return ChartDataBlock.DrawingType(chart) != null;
+    }
+
+    /// <summary>
+    /// Writes the chart as its data, which the browser draws at the width of its container, in place of the drawings of
+    /// <see cref="RenderWidths(Chart, HtmlWidthSetOptions, string, int[])"/>. The fragment is one element of class
+    /// <see cref="DataChartClass"/> that holds the inert data block; the page loads the data reader and the browser renderer
+    /// (<c>HtmlChartDataAssets.ReaderScriptFile</c> and <c>HtmlDataChartAssets.ScriptFile</c> in ChartForgeX.Interactivity.Html),
+    /// which draw every such element when the page loads and when one is added later.
+    /// </summary>
+    /// <param name="chart">The chart.</param>
+    /// <param name="options">The row limit for tables; the block always carries the data, and every row of it is drawn.</param>
+    /// <param name="idScope">A stable scope for the drawing's identifiers.</param>
+    /// <param name="html">The fragment, or an empty string when the chart can't be drawn from its data.</param>
+    /// <returns>True when <paramref name="html"/> holds the fragment; false when <see cref="CanRenderData"/> is false, so the caller
+    /// writes <see cref="RenderWidths(Chart, HtmlWidthSetOptions, string, int[])"/> instead.</returns>
+    /// <remarks>The browser draws the chart's marks, names, legend and axis captions from the data, with its tooltips and links;
+    /// it doesn't repeat the native typography or every layout rule. The block is a <c>script</c> element of type
+    /// <c>application/json</c>, which browsers never run, so content security policies don't apply to it. Without scripts the
+    /// element stays empty, so pages that must read without scripts use the width set.</remarks>
+    public bool TryRenderData(Chart chart, HtmlWidthSetOptions options, string idScope, out string html) {
+        if (chart == null) throw new ArgumentNullException(nameof(chart));
+        if (options == null) throw new ArgumentNullException(nameof(options));
+        if (idScope == null) throw new ArgumentNullException(nameof(idScope));
+        html = string.Empty;
+        var type = ChartDataBlock.DrawingType(chart);
+        if (type == null) return false;
+        var name = chart.Accessibility.Name ?? (!string.IsNullOrWhiteSpace(chart.Title) ? chart.Title : chart.Options.Labels.UntitledChart);
+        var description = chart.Accessibility.Description ?? chart.Options.Labels.Describe(ChartAccessibleDescription.Facts(chart));
+        var height = chart.Options.Size.Height;
+        var block = new ChartDataBlock(chart, options.MaxRows) {
+            Drawing = new ChartDataDrawing(type, height, string.IsNullOrWhiteSpace(chart.Title) ? null : chart.Title, description)
+        };
+        var writer = new HtmlMarkupWriter();
+        // The height is reserved before the browser draws, so the page doesn't move when the chart appears.
+        writer.StartElement("div").Attribute("class", DataChartClass).Attribute("data-cfx-data-chart", type)
+            .Attribute("data-cfx-scope", VisualSvgOptions.ShortNamespace(idScope)).Attribute("role", "figure").Attribute("aria-label", name)
+            .Attribute("style", "min-height:" + Math.Round((double)height).ToString(CultureInfo.InvariantCulture) + "px").EndStartElement();
+        writer.StartElement("script").Attribute("type", "application/json").BooleanAttribute(HtmlWidthSetOptions.DataAttribute).EndStartElement()
+            .RawTrusted(block.ToJson(Array.Empty<(int, PreparedVisual)>(), null)).EndElement();
+        writer.EndElement();
+        html = HtmlStrictStyles.Apply(writer.Build(), _nonce);
+        return true;
+    }
+}

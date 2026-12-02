@@ -1,0 +1,140 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using ChartForgeX.Core;
+using ChartForgeX.Primitives;
+
+namespace ChartForgeX.Rendering;
+
+/// <summary>What the browser renderer needs to draw a chart from its data block: its type, size and names.</summary>
+internal sealed class ChartDataDrawing {
+    internal ChartDataDrawing(string type, double height, string? title, string? description) {
+        Type = type;
+        Height = height;
+        Title = title;
+        Description = description;
+    }
+
+    internal string Type { get; }
+    internal double Height { get; }
+    internal string? Title { get; }
+    internal string? Description { get; }
+}
+
+internal sealed partial class ChartDataBlock {
+    /// <summary>The most rows and columns of a categorical heatmap the browser renderer draws.</summary>
+    internal const int MaximumHeatmapRows = 5000, MaximumHeatmapColumns = 1000;
+
+    /// <summary>The most series and categories of a series chart the browser renderer draws.</summary>
+    internal const int MaximumSeries = 32, MaximumCategories = 10000;
+
+    /// <summary>Gets or sets the drawing the block also describes, written as its <c>d</c> member.</summary>
+    internal ChartDataDrawing? Drawing { get; set; }
+
+    /// <summary>
+    /// Returns the browser renderer's type for the chart, or null when the renderer can't draw it as the native renderer does:
+    /// mixed or unsupported series kinds, annotations, plot regions, additional value axes, uneven category positions, or more
+    /// rows, columns or series than the renderer takes.
+    /// </summary>
+    internal static string? DrawingType(Chart chart) {
+        var all = chart.Series;
+        if (all.Count == 0 || chart.Annotations.Count > 0 || chart.PlotRegions.Count > 0) return null;
+        if (all.All(series => series.Kind == ChartSeriesKind.Heatmap && series.IsCategoricalHeatmapRow))
+            return HeatmapDrawable(chart) ? "heatmap" : null;
+        var source = new ChartDataSource(chart);
+        if (source.Kind != ChartDataTableKind.Series || source.Unsupported.Count > 0 || source.Series.Count is 0 or > MaximumSeries) return null;
+        var series = source.Series.Select(item => item.Source).ToArray();
+        if (series.Length != all.Count) return null;
+        var first = series[0];
+        if (series.Any(item => item.Kind != first.Kind || item.ValueAxis != first.ValueAxis || item.AdditionalValueAxis != null || item.HistogramBinLayout != null))
+            return null;
+        var horizontal = ChartCartesianOrientation.IsHorizontal(chart);
+        string? type = first.Kind switch {
+            ChartSeriesKind.Line when !horizontal => "line",
+            ChartSeriesKind.Area when !horizontal => "area",
+            ChartSeriesKind.Bar or ChartSeriesKind.HorizontalBar when horizontal => series.All(item => item.StackGroup == null) ? "bar" : null,
+            ChartSeriesKind.Bar when series.All(item => item.StackGroup == null) => "column",
+            ChartSeriesKind.Bar when series.All(item => item.StackGroup != null && item.StackGroup == first.StackGroup) => "stacked",
+            _ => null
+        };
+        if (type == null) return null;
+        var keys = source.Keys();
+        if (keys.Length == 0 || keys.Length > MaximumCategories || keys.Any(key => key.Occurrence > 0)) return null;
+        // Lines and areas over time are placed by instant; everything else takes one equal band per category.
+        if (source.IsTime) return type is "line" or "area" ? type : null;
+        for (var index = 1; index < keys.Length; index++) if (keys[index].X - keys[index - 1].X != 1) return null;
+        return type;
+    }
+
+    private static bool HeatmapDrawable(Chart chart) {
+        var rows = chart.Series;
+        var columns = Columns(chart);
+        if (rows.Count > MaximumHeatmapRows || columns.Length is 0 or > MaximumHeatmapColumns) return false;
+        if (rows.Any(row => row.PointColors.Any(color => color.HasValue) || row.RenderPoints.Any(point => point.X != Math.Floor(point.X) || point.X < 1))) return false;
+        return ChartCategoryGroupPlan.TryCreateMatrix(chart.Options.XAxis, columns, horizontal: false) == null
+            && ChartCategoryGroupPlan.TryCreateMatrix(chart.Options.YAxis, Enumerable.Range(1, rows.Count).Select(index => (double)index), horizontal: true) == null;
+    }
+
+    private static double[] Columns(Chart chart) {
+        var count = chart.Series.Select(row => Math.Max(row.HeatmapCells.Count, row.HeatmapColumnCount ?? 0)).DefaultIfEmpty(0).Max();
+        return Enumerable.Range(1, count).Select(index => (double)index).ToArray();
+    }
+
+    private Json WriteDrawing(ChartDataDrawing drawing) {
+        var json = new Json().Name("d").Open('{').Name("type").Text(drawing.Type).Name("h").Number(Math.Round(drawing.Height, 1));
+        if (!string.IsNullOrWhiteSpace(drawing.Title)) json.Name("title").Text(drawing.Title!);
+        if (!string.IsNullOrWhiteSpace(drawing.Description)) json.Name("desc").Text(drawing.Description!);
+        if (drawing.Type == "heatmap") WriteHeatmap(json);
+        return json.Close('}');
+    }
+
+    // Cells as state indexes, one row each; tooltips, links and cell text as dictionary references. The states carry how the
+    // native renderer paints them (ChartStateMark), so both drawings show the same colours, patterns and outlines.
+    private void WriteHeatmap(Json json) {
+        var options = _chart.Options;
+        var columns = Columns(_chart);
+        var format = ChartAxisValueFormatter.Create(options.XAxis, columns);
+        json.Name("cols").Run(columns.Select(column => (long?)_texts.Entry(format(column))));
+        json.Name("gap").Number(Math.Max(0, options.Heatmap.CellGap ?? 2)).Name("r").Number(options.Heatmap.CellRadius ?? options.Theme.BarRadius);
+        if (options.Heatmap.CellRadius.HasValue) json.Name("rr").Number(1);
+        if (options.Heatmap.ColumnWindow == ChartHeatmapColumnWindow.Latest) json.Name("latest").Number(1);
+        if (!options.ShowAxes || !options.XAxis.Visible || !options.Heatmap.ShowColumnLabels) json.Name("nocols").Number(1);
+        if (!options.ShowAxes || !options.YAxis.Visible) json.Name("norows").Number(1);
+        var legend = new ChartStateCategoryLegend(_chart);
+        var states = new List<ChartStateCategory>(legend.Categories);
+        var index = new Dictionary<string, int>(StringComparer.Ordinal);
+        for (var i = 0; i < states.Count; i++) if (!index.ContainsKey(states[i].Key)) index[states[i].Key] = i;
+        int StateOf(ChartHeatmapCell cell) {
+            var state = legend.Resolve(cell.State);
+            if (index.TryGetValue(state.Key, out var found)) return found;
+            states.Add(state);
+            return index[state.Key] = states.Count - 1;
+        }
+        var rows = new Json().Name("rows").Open('[');
+        foreach (var row in _chart.Series) {
+            var cells = Enumerable.Range(0, columns.Length).Select(column => column < row.HeatmapCells.Count ? row.HeatmapCells[column] : null).ToArray();
+            rows.Open('{').Name("n").Text(row.Name);
+            if (row.LaneGroup != null) rows.Name("g").Number(_texts.Entry(row.LaneGroup));
+            rows.Name("k").Run(cells.Select(cell => cell.HasValue ? (long?)StateOf(cell.Value) : null));
+            WriteReferences(rows, "tt", cells.Select(cell => cell?.Tooltip is { Length: > 0 } text ? _texts.Entry(text) : -1).ToArray());
+            WriteReferences(rows, "hr", cells.Select(cell => cell?.Href is { Length: > 0 } href ? _texts.Entry(href) : -1).ToArray());
+            WriteReferences(rows, "x", cells.Select(cell => cell?.Text is { Length: > 0 } text ? _texts.Entry(text) : -1).ToArray());
+            rows.Close('}');
+        }
+        rows.Close(']');
+        var backdrop = ChartStateMark.Backdrop(_chart);
+        json.Name("states").Open('[');
+        foreach (var state in states) {
+            var mark = ChartStateMark.For(state, backdrop);
+            var pattern = state.Pattern switch {
+                ChartStatePattern.Hatched => 1, ChartStatePattern.CrossHatched => 2, ChartStatePattern.Outlined => 3, _ => 0
+            };
+            json.Open('[').Text(state.Key).Text(state.Label).Text(state.Color.ToHex()).Number(Math.Round(mark.FillOpacity, 3)).Number(pattern)
+                .Number(Math.Round(mark.OutlineOpacity, 3)).Text(mark.LineColor.ToHex()).Close(']');
+        }
+        json.Close(']');
+        // The legend lists the registered categories, as the native legend does.
+        json.Name("legend").Number(ChartLegendVisibility.ForEntries(_chart, legend.Categories.Count) ? legend.Categories.Count : 0);
+        json.Append(rows);
+    }
+}

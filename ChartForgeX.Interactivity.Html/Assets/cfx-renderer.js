@@ -4,7 +4,8 @@
   if (global.ChartForgeXRenderer) return;
   const namespace = "http://www.w3.org/2000/svg";
   const kinds = new Set(["line", "area", "bar", "column", "stacked", "win-loss", "bullet", "donut", "gauge", "state-timeline"]);
-  const owners = new WeakMap();
+  const owners = new WeakMap(), mounted = new WeakMap(), hex = /^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
+  let sequence = 0;
   const surface = __CFX_NATIVE_SURFACE__;
 
   function text(value, field) {
@@ -37,7 +38,75 @@
     if (type === "state-timeline" && values.some(value => value !== null && (!Number.isInteger(value) || value < 0 || value >= stateCount)))
       throw new TypeError("ChartForgeX: state timeline values are state indexes or null.");
   }
+  // Sizes and names every type accepts: the drawing height, whether the label is drawn as a title, and a description.
+  function frame(input, captured) {
+    if (input.height !== undefined && (typeof input.height !== "number" || !(input.height >= 80 && input.height <= 20000)))
+      throw new RangeError("ChartForgeX: height must be a number from 80 to 20000.");
+    if (input.description !== undefined && input.description !== null && (typeof input.description !== "string" || input.description.length > 10000))
+      throw new TypeError("ChartForgeX: description must be a string of at most 10000 characters.");
+    captured.height = input.height ?? null;
+    captured.showTitle = input.showTitle !== false;
+    captured.description = input.description || null;
+    return captured;
+  }
+  function optionalTexts(values, count, field) {
+    if (values === undefined || values === null) return Object.freeze(Array(count).fill(null));
+    if (!Array.isArray(values) || values.length !== count || values.some(value => value !== null && (typeof value !== "string" || value.length > 2000)))
+      throw new TypeError("ChartForgeX: heatmap " + field + " need one string or null per column.");
+    return Object.freeze(values.slice());
+  }
+  // Links open from the cell: relative, fragment, http, https and mailto links only, as in native drawings.
+  function link(value) {
+    if (value === null) return null;
+    const scheme = /^\s*([a-z][a-z0-9+.-]*):/i.exec(value);
+    if (scheme && !/^(?:https?|mailto)$/i.test(scheme[1])) throw new TypeError("ChartForgeX: heatmap links must be relative, fragment, http, https or mailto links.");
+    return value;
+  }
+  function captureHeatmap(input) {
+    const columns = input.columns, rows = input.rows;
+    if (!Array.isArray(columns) || !columns.length || columns.length > 1000 || !Array.isArray(rows) || !rows.length || rows.length > 5000)
+      throw new RangeError("ChartForgeX: heatmaps take 1 to 5000 rows and 1 to 1000 columns.");
+    if (columns.some(label => typeof label !== "string" || label.length > 2000))
+      throw new TypeError("ChartForgeX: heatmap columns are labels of at most 2000 characters.");
+    if (!Array.isArray(input.states) || !input.states.length || input.states.length > 64)
+      throw new TypeError("ChartForgeX: heatmaps require 1 to 64 states.");
+    const stateIds = new Set();
+    const states = Object.freeze(input.states.map(state => {
+      const id = text(state?.id, "state id"), label = text(state?.label, "state label");
+      if (stateIds.has(id)) throw new TypeError("ChartForgeX: state ids must be unique.");
+      stateIds.add(id);
+      // Colours are data, never markup: only hexadecimal colours are accepted.
+      if (!hex.test(state.color) || state.line !== undefined && !hex.test(state.line))
+        throw new TypeError("ChartForgeX: state colours must be hexadecimal.");
+      const fill = state.fill ?? 1, outline = state.outline ?? 0, pattern = state.pattern || "";
+      if (typeof fill !== "number" || !(fill >= 0 && fill <= 1) || typeof outline !== "number" || !(outline >= 0 && outline <= 1)
+          || !["", "hatched", "cross-hatched", "outlined"].includes(pattern))
+        throw new TypeError("ChartForgeX: state fills and outlines are opacities, and patterns are hatched, cross-hatched or outlined.");
+      return Object.freeze({ id, label, color: state.color, fill, outline, pattern, line: state.line || "#ffffff" });
+    }));
+    const rowIds = new Set();
+    const captured = rows.map(row => {
+      const id = text(row?.id, "row id"), name = text(row?.name, "row name");
+      if (rowIds.has(id)) throw new TypeError("ChartForgeX: row ids must be unique.");
+      rowIds.add(id);
+      if (row.group !== undefined && row.group !== null && (typeof row.group !== "string" || row.group.length > 2000))
+        throw new TypeError("ChartForgeX: a row group is a string of at most 2000 characters.");
+      if (!Array.isArray(row.cells) || row.cells.length !== columns.length
+          || row.cells.some(value => value !== null && (!Number.isInteger(value) || value < 0 || value >= states.length)))
+        throw new TypeError("ChartForgeX: heatmap cells are state indexes or null, one per column.");
+      return Object.freeze({ id, name, group: row.group || null, cells: Object.freeze(row.cells.slice()),
+        tooltips: optionalTexts(row.tooltips, columns.length, "tooltips"),
+        links: Object.freeze(optionalTexts(row.links, columns.length, "links").map(link)),
+        texts: optionalTexts(row.texts, columns.length, "texts") });
+    });
+    const number = (value, fallback) => typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : fallback;
+    return Object.freeze(frame(input, { type: "heatmap", label: text(input.label, "chart label"), columns: Object.freeze(columns.slice()),
+      states, rows: Object.freeze(captured), gap: number(input.gap, 2), radius: number(input.radius, 2), authoredRadius: input.authoredRadius === true,
+      latest: input.latest === true, columnLabels: input.columnLabels !== false, rowLabels: input.rowLabels !== false,
+      legend: Math.min(states.length, Math.max(0, Math.floor(number(input.legend, states.length)))) }));
+  }
   function capture(input) {
+    if (input?.type === "heatmap") return captureHeatmap(input);
     if (!input || !kinds.has(input.type) || !Array.isArray(input.categories) || !Array.isArray(input.series))
       throw new TypeError("ChartForgeX: a supported type, categories and numeric series are required.");
     if (input.categories.length > 10000 || !input.series.length || input.series.length > 32)
@@ -90,7 +159,7 @@
       }));
       for (const item of series) validateValueKind(input.type, item.values, captured.states.length);
     }
-    return Object.freeze(captured);
+    return Object.freeze(frame(input, captured));
   }
   // The descriptor a captured chart was created from, so live changes can be validated as a complete chart again.
   function descriptor(data) {
@@ -100,6 +169,9 @@
       series: data.series.map(series => ({ id: series.id, name: series.name, values: series.values.slice() })) };
     if (data.range) { result.minimum = data.range[0]; result.maximum = data.range[1]; }
     if (data.states) result.states = data.states.map(state => state.color === null ? { id: state.id, label: state.label } : { ...state });
+    if (data.height !== null) result.height = data.height;
+    if (!data.showTitle) result.showTitle = false;
+    if (data.description) result.description = data.description;
     return result;
   }
   function element(document, name, attributes, parent, content) {
@@ -147,12 +219,15 @@
       + "L" + point(inner, finish) + "A" + inner + " " + inner + " 0 " + large + " 0 " + point(inner, start) + "Z";
   }
   function drawing(document, data, width, onSelect, selected, compact) {
+    if (data.type === "heatmap") return heatmap(document, data, width);
     const lanes = data.type === "state-timeline", radial = data.type === "donut" || data.type === "gauge";
     const horizontal = data.type === "bar" || data.type === "bullet";
-    const height = compact ? 64 : horizontal ? Math.max(300, Math.min(640, data.categories.length * 32 + 100))
+    const height = compact ? 64 : data.height ? data.height : horizontal ? Math.max(300, Math.min(640, data.categories.length * 32 + 100))
       : lanes ? Math.min(640, data.series.length * 28 + 120) : 360;
+    // Without a drawn title the legend moves up into its place.
+    const head = data.showTitle ? 0 : 26;
     const inset = compact ? { left: 4, top: 4, right: 4, bottom: 4 } :
-      { left: horizontal || lanes ? Math.min(150, width * .3) : radial ? 24 : 66, top: 68, right: 24, bottom: lanes ? 40 : radial ? 24 : 58 };
+      { left: horizontal || lanes ? Math.min(150, width * .3) : radial ? 24 : 66, top: 68 - head, right: 24, bottom: lanes ? 40 : radial ? 24 : 58 };
     const plot = { x: inset.left, y: inset.top, width: Math.max(1, width - inset.left - inset.right),
       height: height - inset.top - inset.bottom };
     const [low, high] = domain(data), count = data.categories.length, seriesCount = data.series.length;
@@ -163,6 +238,7 @@
       width: "100%", height, role: "group", "aria-label": data.label, "data-cfx-renderer": data.type,
       display: "block", "font-family": "inherit", color: "var(--cfx-color-text,#334155)" });
     element(document, "title", {}, svg, data.label);
+    if (data.description) element(document, "desc", {}, svg, data.description);
     const valueCoordinate = value => horizontal ? plot.x + (value - low) / (high - low) * plot.width :
       plot.y + plot.height - (value - low) / (high - low) * plot.height;
     const band = (horizontal ? plot.height : plot.width) / Math.max(1, count);
@@ -183,7 +259,7 @@
       { x, y, fill: "currentColor", "font-size": 12, "text-anchor": anchor, ...extra }, svg, value);
     if (!compact) {
       const titleLength = Math.max(1, Math.floor(plot.width / 9));
-      label(plot.x, 23, data.label.length > titleLength ? data.label.slice(0, titleLength) + "…" : data.label,
+      if (data.showTitle) label(plot.x, 23, data.label.length > titleLength ? data.label.slice(0, titleLength) + "…" : data.label,
         "start", { "font-size": 16, "font-weight": 600 });
       const entries = data.type === "donut" ? data.categories.map((category, index) => [category.label, color(index)])
         : lanes ? data.states.map((state, index) => [state.label, stateColor(data, index)])
@@ -191,9 +267,9 @@
       const legendWidth = plot.width / Math.max(1, entries.length);
       entries.forEach(([name, fill], index) => {
         const x = (radial ? 24 : plot.x) + index * (radial ? (width - 48) / entries.length : legendWidth);
-        element(document, "rect", { x, y: 39, width: 10, height: 10, rx: 2, fill }, svg);
+        element(document, "rect", { x, y: 39 - head, width: 10, height: 10, rx: 2, fill }, svg);
         const shown = Math.max(1, Math.floor(((radial ? (width - 48) / entries.length : legendWidth) - 22) / 7));
-        const legend = label(x + 16, 49, name.length > shown ? name.slice(0, shown) + "…" : name);
+        const legend = label(x + 16, 49 - head, name.length > shown ? name.slice(0, shown) + "…" : name);
         element(document, "title", {}, legend, name);
       });
     }
@@ -381,6 +457,115 @@
     });
     return { svg, marks };
   }
+  // A categorical heatmap: one row of state cells per entity, laid out as the native matrix lays it out (ChartForgeX
+  // VisualMatrixCompiler): a cell gap of at most half a cell, rounding of at most a fifth of the smaller side unless authored,
+  // group headers above their rows, the newest columns kept at 14 pixels or more, and the state legend below.
+  function heatmap(document, data, width) {
+    const height = data.height || Math.max(160, Math.min(2400, data.rows.length * 18 + 120));
+    const svg = element(document, "svg", { xmlns: namespace, viewBox: "0 0 " + width + " " + height, width: "100%", height,
+      role: "group", "aria-label": data.label, "data-cfx-renderer": "heatmap", display: "block", "font-family": "inherit",
+      color: "var(--cfx-color-text,#334155)" });
+    element(document, "title", {}, svg, data.label);
+    if (data.description) element(document, "desc", {}, svg, data.description);
+    const label = (x, y, value, anchor, extra = {}) => element(document, "text",
+      { x, y, fill: "currentColor", "font-size": 12, "text-anchor": anchor, ...extra }, svg, value);
+    const clip = (value, room) => {
+      const length = Math.max(1, Math.floor(room / 7));
+      return value.length > length ? value.slice(0, length) + "…" : value;
+    };
+    const legend = data.states.slice(0, data.legend);
+    const top = data.showTitle ? 36 : 6, legendHeight = legend.length ? 24 : 0, columnHeight = data.columnLabels ? 22 : 0;
+    const longest = data.rowLabels ? data.rows.reduce((most, row) => Math.max(most, row.name.length), 0) : 0;
+    const left = data.rowLabels ? Math.min(width * .35, 240, Math.max(40, longest * 7 + 12)) : 0;
+    const plot = { x: left, y: top, width: Math.max(1, width - left - 8), height: Math.max(1, height - top - columnHeight - legendHeight - 6) };
+    if (data.showTitle) label(0, 22, clip(data.label, width), "start", { "font-size": 16, "font-weight": 600 });
+    const count = data.columns.length;
+    let first = 0;
+    if (data.latest) {
+      const capacity = Math.max(1, Math.floor((plot.width + data.gap) / (14 + data.gap)));
+      if (capacity < count) first = count - capacity;
+    }
+    const visible = count - first, rows = data.rows.length;
+    // Group headers come before the first row of each group, and take at most 40% of the plot.
+    const headed = data.rows.map((row, index) => !!row.group && (index === 0 || row.group !== data.rows[index - 1].group));
+    const headers = headed.filter(Boolean).length;
+    const header = headers ? Math.min(18, plot.height * .4 / headers) : 0;
+    const gap = Math.max(0, Math.min(data.gap, plot.width / visible * .5, rows > 1 ? Math.max(0, plot.height - headers * header) / rows * .5 : Infinity));
+    const cellWidth = Math.max(0, (plot.width - gap * (visible - 1)) / visible);
+    const cellHeight = Math.max(0, (plot.height - headers * header - gap * (rows - 1)) / rows);
+    const radius = Math.min(data.radius, Math.min(cellWidth, cellHeight) * (data.authoredRadius ? .5 : .2));
+    const stride = Math.max(1, Math.ceil(12 * 1.2 / Math.max(.01, cellHeight + gap)));
+    const prefix = "cfx-r" + (++sequence) + "-";
+    const defs = element(document, "defs", {}, svg);
+    data.states.forEach((state, index) => {
+      if (state.pattern !== "hatched" && state.pattern !== "cross-hatched") return;
+      const pattern = element(document, "pattern", { id: prefix + index, patternUnits: "userSpaceOnUse", width: 6, height: 6 }, defs);
+      const lines = state.pattern === "hatched" ? "M-1 1L1 -1M0 6L6 0M5 7L7 5" : "M-1 1L1 -1M0 6L6 0M5 7L7 5M-1 5L1 7M0 0L6 6M5 -1L7 1";
+      element(document, "path", { d: lines, stroke: state.line, "stroke-opacity": .45, "stroke-width": 1.5, fill: "none" }, pattern);
+    });
+    function paint(parent, state, x, y, w, h, r) {
+      element(document, "rect", { x, y, width: w, height: h, rx: r, fill: state.color, "fill-opacity": state.fill }, parent);
+      if (state.pattern === "outlined")
+        element(document, "rect", { x, y, width: w, height: h, rx: r, fill: "none", stroke: state.color, "stroke-opacity": state.outline,
+          "stroke-width": 1.5, "stroke-dasharray": "3 2" }, parent);
+      else if (state.pattern) element(document, "rect", { x, y, width: w, height: h, rx: r, fill: "url(#" + prefix + data.states.indexOf(state) + ")" }, parent);
+    }
+    const marks = [];
+    let y = plot.y;
+    data.rows.forEach((row, rowIndex) => {
+      if (headed[rowIndex]) {
+        if (header >= 8) label(0, y + header * .75, clip(row.group, width), "start", { "font-weight": 600, "font-size": Math.min(12, header * .75) });
+        y += header;
+      }
+      if (data.rowLabels && rowIndex % stride === 0) {
+        const node = label(plot.x - 8, y + cellHeight / 2 + 4, clip(row.name, plot.x - 12), "end", { "font-size": Math.min(12, Math.max(8, (cellHeight + gap) * stride * .8)) });
+        element(document, "title", {}, node, row.name);
+      }
+      for (let column = first; column < count; column++) {
+        const index = row.cells[column];
+        if (index === null) continue;
+        const state = data.states[index], x = plot.x + (column - first) * (cellWidth + gap);
+        const href = row.links[column], tooltip = row.tooltips[column];
+        const caption = row.name + ", " + data.columns[column] + ": " + state.label + (tooltip ? ". " + tooltip : "");
+        const node = href ? element(document, "a", { href, "aria-label": caption, tabindex: marks.length ? "-1" : "0" }, svg)
+          : element(document, "g", {}, svg);
+        node.setAttribute("data-cfx-series", row.id);
+        node.setAttribute("data-cfx-category", String(column));
+        node.setAttribute("data-cfx-state", state.id);
+        paint(node, state, x, y, cellWidth, cellHeight, radius);
+        element(document, "title", {}, node, caption);
+        const shown = row.texts[column];
+        if (shown && cellWidth >= 12 && cellHeight >= 9)
+          element(document, "text", { x: x + cellWidth / 2, y: y + cellHeight / 2 + Math.min(11, cellHeight * .7) * .35, "text-anchor": "middle",
+            "font-size": Math.min(11, cellHeight * .7), fill: "currentColor", "pointer-events": "none" }, node, clip(shown, cellWidth));
+        if (href) marks.push({ node, row: rowIndex, column, detail: Object.freeze({ seriesId: row.id, categoryId: String(column), value: state.id }) });
+      }
+      y += cellHeight + gap;
+    });
+    if (data.columnLabels) {
+      const widest = data.columns.slice(first).reduce((most, value) => Math.max(most, value.length), 1);
+      const every = Math.max(1, Math.ceil((widest * 7 + 8) / Math.max(1, cellWidth + gap)));
+      for (let column = first; column < count; column += every) {
+        const node = label(plot.x + (column - first) * (cellWidth + gap) + cellWidth / 2, plot.y + plot.height + 16,
+          clip(data.columns[column], (cellWidth + gap) * every - 4), "middle");
+        element(document, "title", {}, node, data.columns[column]);
+      }
+    }
+    if (legend.length) {
+      const widths = legend.map(state => 16 + Math.min(width / legend.length - 18, state.label.length * 7));
+      const total = widths.reduce((sum, value) => sum + value, 0) + 18 * (legend.length - 1);
+      let x = Math.max(0, (width - total) / 2);
+      const base = height - legendHeight + 6;
+      legend.forEach((state, index) => {
+        const item = element(document, "g", { "data-cfx-legend": state.id }, svg);
+        paint(item, state, x, base, 10, 10, 1.5);
+        element(document, "text", { x: x + 16, y: base + 9, fill: "currentColor", "font-size": 12 }, item, clip(state.label, widths[index] - 16));
+        element(document, "title", {}, item, state.label);
+        x += widths[index] + 18;
+      });
+    }
+    return { svg, marks };
+  }
   function create(host, input, options = {}) {
     if (!(host instanceof global.Element)) throw new TypeError("ChartForgeX: a host element is required.");
     if (options.onSelect !== undefined && typeof options.onSelect !== "function")
@@ -433,6 +618,7 @@
       return controller;
     }
     function select(event) {
+      if (!options.onSelect || data.type === "heatmap") return;
       const item = marks.find(mark => mark.node === event.target.closest?.("[data-cfx-category]"));
       if (!item) return;
       selected = item.detail;
@@ -443,9 +629,24 @@
     function keyboard(event) {
       const index = marks.findIndex(mark => mark.node === event.target);
       if (index < 0) return;
-      if (event.key === "Enter" || event.key === " ") { event.preventDefault(); select(event); return; }
+      // A heatmap cell is a link, which Enter follows.
+      if (data.type !== "heatmap" && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); select(event); return; }
       if (event.altKey || event.ctrlKey || event.metaKey) return;
       let next = index;
+      // In a heatmap the arrows move through the grid: up and down to the nearest cell of the neighbouring rows.
+      if (data.type === "heatmap" && (event.key === "ArrowUp" || event.key === "ArrowDown")) {
+        const from = marks[index], step = event.key === "ArrowUp" ? -1 : 1;
+        let best = -1;
+        for (let row = from.row + step; row >= 0 && row < data.rows.length && best < 0; row += step) {
+          let distance = Infinity;
+          marks.forEach((mark, at) => {
+            if (mark.row === row && Math.abs(mark.column - from.column) < distance) { distance = Math.abs(mark.column - from.column); best = at; }
+          });
+        }
+        event.preventDefault();
+        if (best >= 0) { setStop(marks[best]); marks[best].node.focus(); }
+        return;
+      }
       if (event.key === "Home") next = 0;
       else if (event.key === "End") next = marks.length - 1;
       else if (event.key === "ArrowRight" || event.key === "ArrowDown") next = Math.min(index + 1, marks.length - 1);
@@ -465,6 +666,7 @@
       // periods and `span` drops periods older than the newest instant minus that many milliseconds.
       append(change, settings = {}) {
         requireActive();
+        if (data.type === "heatmap") throw new TypeError("ChartForgeX: heatmaps are replaced with update.");
         if (!change || !Array.isArray(change.categories) || !change.values || typeof change.values !== "object")
           throw new TypeError("ChartForgeX: append requires categories and values by series id.");
         const { maximum, span } = settings ?? {};
@@ -510,6 +712,7 @@
       // Replaces one series' name or values, or adds it when the id is new.
       replaceSeries(series) {
         requireActive();
+        if (data.type === "heatmap") throw new TypeError("ChartForgeX: heatmaps are replaced with update.");
         const next = descriptor(pending || data), index = next.series.findIndex(item => item.id === series?.id);
         if (index < 0) next.series.push(series); else next.series[index] = series;
         return commit(capture(next));
@@ -549,5 +752,84 @@
     observer.observe(host);
     return controller;
   }
-  global.ChartForgeXRenderer = Object.freeze({ create });
+  // Charts written as their data (HtmlChartRenderer.TryRenderData) are hosts of this class with an inert data block, which
+  // the data reader (cfx-chart-data.js, CfxEnhance.data) decodes. The renderer draws each host once per block.
+  const DATA_HOST = ".chartforgex-data";
+  // The block's drawing member (ChartDataBlock.Drawing): texts are dictionary references, cell lists are packed by the writer.
+  function fromBlock(data) {
+    const draw = data.draw, dictionary = data.texts, list = data.list;
+    const named = { label: data.name, showTitle: !!draw.title, description: draw.desc || null, height: draw.h ? Math.min(20000, Math.max(80, draw.h)) : undefined };
+    if (draw.type === "heatmap") {
+      const columns = list(draw.cols).map(reference => dictionary[reference]), count = columns.length;
+      const texts = packed => {
+        const references = packed ? list(packed) : [];
+        return columns.map((_, index) => references[index] != null && references[index] >= 0 ? dictionary[references[index]] : null);
+      };
+      return { type: "heatmap", ...named, columns, gap: draw.gap, radius: draw.r, authoredRadius: !!draw.rr, latest: !!draw.latest,
+        columnLabels: !draw.nocols, rowLabels: !draw.norows, legend: draw.legend || 0,
+        states: draw.states.map(state => ({ id: state[0], label: state[1], color: state[2], fill: state[3],
+          pattern: ["", "hatched", "cross-hatched", "outlined"][state[4]] || "", outline: state[5], line: state[6] })),
+        rows: draw.rows.map((row, index) => {
+          const cells = list(row.k);
+          while (cells.length < count) cells.push(null);
+          return { id: String(index), name: row.n, group: row.g == null ? null : dictionary[row.g], cells,
+            tooltips: texts(row.tt), links: texts(row.hr), texts: texts(row.x) };
+        }) };
+    }
+    const rows = (data.positions || []).map(data.row);
+    return { type: draw.type, ...named,
+      categories: rows.map((row, index) => data.time ? { id: String(index), label: row.text || new Date(row.x).toISOString(), instant: new Date(row.x).toISOString() }
+        : { id: String(index), label: row.text || String(row.x) }),
+      series: data.series.map((series, index) => ({ id: series.key || String(index), name: series.name || series.key || String(index + 1),
+        values: rows.map(row => row.cells[index] ? row.cells[index].value : null) })) };
+  }
+  function hosts(scope) {
+    const found = scope?.querySelectorAll ? Array.from(scope.querySelectorAll(DATA_HOST)) : [];
+    return scope?.matches?.(DATA_HOST) ? [scope].concat(found) : found;
+  }
+  // Draws every data chart in scope that isn't drawn yet, or whose block changed, and returns how many it drew. Detached hosts
+  // are left alone. Needs the data reader on the page.
+  function mount(scope) {
+    const read = global.CfxEnhance?.data;
+    if (!read) return 0;
+    let drawn = 0;
+    for (const host of hosts(scope || global.document)) {
+      if (!host.isConnected) continue;
+      const data = read(host), current = mounted.get(host);
+      if (!data?.draw || current?.data === data) continue;
+      try {
+        const chart = create(host, fromBlock(data));
+        mounted.set(host, { data, chart });
+        drawn++;
+      } catch (error) {
+        global.console?.warn("ChartForgeX: a data chart could not be drawn. " + error.message);
+      }
+    }
+    return drawn;
+  }
+  // Releases the data charts in scope, which a page removes or replaces.
+  function unmount(scope) {
+    let released = 0;
+    for (const host of hosts(scope)) {
+      const current = mounted.get(host);
+      if (!current) continue;
+      current.chart.destroy();
+      mounted.delete(host);
+      released++;
+    }
+    return released;
+  }
+  global.ChartForgeXRenderer = Object.freeze({ create, mount, unmount });
+  function start() {
+    mount(global.document);
+    // Deferred sections and refreshed regions add data charts after the page loads, and remove them.
+    new MutationObserver(records => {
+      for (const record of records) {
+        for (const node of record.removedNodes) if (node.nodeType === 1 && !node.isConnected) unmount(node);
+        for (const node of record.addedNodes) if (node.nodeType === 1 && node.isConnected) mount(node);
+      }
+    }).observe(global.document.documentElement, { childList: true, subtree: true });
+  }
+  if (global.document.readyState === "loading") global.document.addEventListener("DOMContentLoaded", start, { once: true });
+  else start();
 })(window);

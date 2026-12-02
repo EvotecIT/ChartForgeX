@@ -65,7 +65,7 @@ These attributes identify data marks in every family and carry the display text 
 
 ### Chart data block
 
-`HtmlWidthSetOptions` adds one `<script type="application/json" data-cfx-chart-data>` as the last child of `.chartforgex-widths`. Select it by that attribute, and read it with `CfxEnhance.data` (see [enhancing static charts](enhance.md#values-on-script-free-width-sets)) rather than directly: the fields are compact and change with the version. Every `<` in it is escaped. Version 1 holds:
+`HtmlWidthSetOptions` adds one `<script type="application/json" data-cfx-chart-data>` as the last child of `.chartforgex-widths`. Select it by that attribute, and read it with `CfxEnhance.data` (see [enhancing static charts](enhance.md#values-on-script-free-width-sets)) rather than directly: the fields are compact and change with the version. Every `<` in it is escaped. `HtmlChartRenderer.TryRenderData` writes the same block as the only child of a `.chartforgex-data` element (see [charts written as their data](browser-data-renderer.md#charts-written-as-their-data)). Version 1 holds:
 
 | Field | Value |
 |---|---|
@@ -77,6 +77,7 @@ These attributes identify data marks in every family and carry the display text 
 | `states`, `lanes` | Period tables: state key, text and quiet flag; lanes with starts, lengths (`null` while open), optional elapsed durations for open periods (tenths of a millisecond), states, texts, labels `l`, details `i` and links `h` |
 | `u` | Series without tabular data: key, name, kind |
 | `h` | With hover, per drawing: width, plot rectangle, and the sample positions in the drawing (`null` outside its plot) |
+| `d` | In a data chart: `type`, height `h`, `title`, `desc`; for a heatmap also column labels `cols`, `gap`, radius `r` (`rr` when authored), `latest`, `nocols`, `norows`, `states` as `[key, label, colour, fill opacity, pattern, outline opacity, line colour]`, `legend`, and `rows` with name `n`, group `g`, state indexes `k` and text references for tooltips `tt`, links `hr` and cell text `x` |
 
 A list of whole numbers has one `[value, count]` pair for repeated entries, or is a packed text of differences, whichever is shorter. A series without `kind` is a line. A text reference of zero or more is a dictionary entry; `-1` is the first number rule, the time pattern or no text.
 

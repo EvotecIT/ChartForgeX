@@ -30,8 +30,10 @@ public static class HtmlDataChartAssets {
     private static readonly Lazy<HtmlAssetFile> ScriptAsset = new(() => new HtmlAssetFile("cfx-renderer", "js", Script));
 
     /// <summary>
-    /// Gets the standalone script for line, area, bar, column, stacked, win/loss, bullet, donut, gauge and state-timeline charts.
-    /// The renderer accepts data descriptors and supports updates, selection and explicit disposal.
+    /// Gets the standalone script for line, area, bar, column, stacked, win/loss, bullet, donut, gauge, state-timeline and
+    /// categorical heatmap charts. The renderer accepts data descriptors and supports updates, selection and explicit disposal.
+    /// It also draws the charts <c>HtmlChartRenderer.TryRenderData</c> writes as their data, through the data reader
+    /// (<see cref="HtmlChartDataAssets.ReaderScript"/>, loaded before it), when the page loads and whenever one is added.
     /// </summary>
     public static string Script => ScriptResource.Value;
 

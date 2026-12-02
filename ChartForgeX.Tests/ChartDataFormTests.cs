@@ -1,0 +1,173 @@
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using ChartForgeX.Core;
+using ChartForgeX.Html;
+using ChartForgeX.Primitives;
+using Xunit;
+using Xunit.Abstractions;
+using static ChartForgeX.Tests.ChartDataFixtures;
+
+namespace ChartForgeX.Tests;
+
+/// <summary>Charts written as their data for the browser renderer: which charts qualify, and what the block tells the renderer.</summary>
+public sealed class ChartDataFormTests {
+    private readonly ITestOutputHelper _output;
+    public ChartDataFormTests(ITestOutputHelper output) => _output = output;
+
+    internal static readonly ChartStateCategory[] States = {
+        new("up", "Up", ChartColor.FromHex("#2f9e44")),
+        new("degraded", "Degraded", ChartColor.FromHex("#f08c00"), ChartStatePattern.Hatched),
+        new("down", "Down", ChartColor.FromHex("#e03131"), ChartStatePattern.CrossHatched),
+        new("maintenance", "Maintenance", ChartColor.FromHex("#868e96"), ChartStatePattern.Outlined, ChartStateEmphasis.Quiet)
+    };
+
+    /// <summary>A service heatmap shaped like a monitoring report's: rows of targets in sites, one cell a day, each with a tooltip and a link.</summary>
+    internal static Chart Heatmap(int rows, int days, string? name = null) {
+        var chart = Chart.Create().Size(1100, Math.Min(2400, rows * 12 + 120)).StateCategories(States)
+            .XLabels(Enumerable.Range(0, days).Select(day => Start.AddDays(day - days).ToString("MMM d", System.Globalization.CultureInfo.InvariantCulture)).ToArray());
+        for (var row = 0; row < rows; row++) {
+            var cells = Enumerable.Range(0, days).Select(day => (row * 7 + day * 3) % 41 == 0 ? (ChartHeatmapCell?)null
+                : new ChartHeatmapCell(States[(row + day) % 13 == 0 ? 2 : (row + day) % 7 == 0 ? 1 : day % 17 == 0 ? 3 : 0].Key,
+                    tooltip: "Availability " + (100 - (row + day) % 5) + "%", href: "#target-" + row));
+            chart.AddHeatmapCategoryRow(name ?? "dc" + row.ToString("000", System.Globalization.CultureInfo.InvariantCulture), cells, "Site " + row / 50);
+        }
+        return chart;
+    }
+
+    private static JsonElement Block(string html) => JsonDocument.Parse(ChartDataBlockTests.Block(html)).RootElement;
+
+    private static string Data(Chart chart, string? nonce = null) {
+        Assert.True(new HtmlChartRenderer { Nonce = nonce }.TryRenderData(chart, new HtmlWidthSetOptions(), "chart", out var html));
+        return html;
+    }
+
+    [Fact]
+    public void AHeatmapCarriesItsColumnsStatesAndEveryCellWithItsTooltipAndLink() {
+        var chart = Heatmap(60, 30);
+        var html = Data(chart);
+        Assert.Matches("^<div class=\"" + HtmlChartRenderer.DataChartClass + "\" data-cfx-data-chart=\"heatmap\"", html);
+        Assert.DoesNotContain("<svg", html, StringComparison.Ordinal);
+        var root = Block(html);
+        var texts = root.GetProperty("t").EnumerateArray().Select(text => text.GetString()).ToArray();
+        var drawing = root.GetProperty("d");
+        Assert.Equal(("heatmap", (double)chart.Options.Size.Height), (drawing.GetProperty("type").GetString(), drawing.GetProperty("h").GetDouble()));
+        Assert.False(root.TryGetProperty("u", out _), "Heatmap rows aren't listed again as series without a table.");
+        var states = drawing.GetProperty("states").EnumerateArray().Select(state => (state[0].GetString()!, state[2].GetString()!.ToLowerInvariant(), state[4].GetInt32())).ToArray();
+        Assert.Equal(new[] { ("up", "#2f9e44", 0), ("degraded", "#f08c00", 1), ("down", "#e03131", 2), ("maintenance", "#868e96", 3) }, states);
+        Assert.Equal(4, drawing.GetProperty("legend").GetInt32());
+        var columns = Expand(drawing.GetProperty("cols")).Select(reference => texts[(int)reference!]).ToArray();
+        Assert.Equal(30, columns.Length);
+        Assert.Equal(Start.AddDays(-30).ToString("MMM d", System.Globalization.CultureInfo.InvariantCulture), columns[0]);
+        var rows = drawing.GetProperty("rows").EnumerateArray().ToArray();
+        Assert.Equal(60, rows.Length);
+        for (var row = 0; row < rows.Length; row++) {
+            var series = chart.Series[row];
+            Assert.Equal(series.Name, rows[row].GetProperty("n").GetString());
+            Assert.Equal(series.LaneGroup, texts[rows[row].GetProperty("g").GetInt32()]);
+            var states_ = Expand(rows[row].GetProperty("k"));
+            var tooltips = Expand(rows[row].GetProperty("tt"));
+            var links = Expand(rows[row].GetProperty("hr"));
+            for (var day = 0; day < 30; day++) {
+                var cell = series.HeatmapCells[day];
+                Assert.Equal(cell.HasValue ? Array.FindIndex(States, state => state.Key == cell.Value.State) : null, states_[day]);
+                Assert.Equal(cell?.Tooltip, tooltips[day] is >= 0 ? texts[(int)tooltips[day]!] : null);
+                Assert.Equal(cell?.Href, links[day] is >= 0 ? texts[(int)links[day]!] : null);
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData("line")]
+    [InlineData("area")]
+    [InlineData("column")]
+    [InlineData("stacked")]
+    [InlineData("bar")]
+    public void SeriesChartsOfOneKindAreDrawnFromTheirRows(string type) {
+        var values = new double?[] { 4, null, 7 };
+        var chart = Chart.Create().Title("Orders").XLabels("North", "South", "West");
+        foreach (var name in new[] { "Open", "Closed" }) {
+            var points = ChartPoints.FromXY(new[] { 1d, 2, 3 }, values);
+            _ = type switch {
+                "line" => chart.AddLine(name, points),
+                "area" => chart.AddArea(name, points),
+                "bar" => chart.AddHorizontalBar(name, points),
+                _ => chart.AddBar(name, points)
+            };
+            if (type == "stacked") chart.Series[chart.Series.Count - 1].StackGroup = "orders";
+        }
+        Assert.True(HtmlChartRenderer.CanRenderData(chart));
+        var root = Block(Data(chart));
+        var drawing = root.GetProperty("d");
+        Assert.Equal((type, "Orders"), (drawing.GetProperty("type").GetString(), drawing.GetProperty("title").GetString()));
+        Assert.Equal("series", root.GetProperty("k").GetString());
+        Assert.Equal(new[] { "Open", "Closed" }, root.GetProperty("s").EnumerateArray().Select(series => series.GetProperty("name").GetString()));
+    }
+
+    [Fact]
+    public void ChartsTheRendererCannotDrawStayWithTheWidthSet() {
+        var uneven = Chart.Create().AddLine("Uneven", ChartPoints.FromXY(new[] { 1d, 2, 5 }, new double?[] { 1, 2, 3 }));
+        var mixed = Chart.Create().XLabels("A", "B").AddLine("Line", ChartPoints.FromValues(1, 2)).AddBar("Bar", ChartPoints.FromValues(2, 3));
+        var columnsOverTime = Chart.Create().AddBar("Hourly", new[] { new ChartPoint(Start, 1), new ChartPoint(Start.AddHours(1), 2) });
+        columnsOverTime.Options.XAxis.TimeScale();
+        foreach (var chart in new[] { Chart.Create().AddPie("Share", ChartPoints.FromValues(1, 2)), uneven, mixed, columnsOverTime, Timeline(2, 4),
+                     Chart.Create().AddHeatmapRow("Numeric", new double[] { 1, 2, 3 }) }) {
+            Assert.False(HtmlChartRenderer.CanRenderData(chart));
+            Assert.False(new HtmlChartRenderer().TryRenderData(chart, new HtmlWidthSetOptions(), "chart", out var html));
+            Assert.Equal(string.Empty, html);
+        }
+        Assert.True(HtmlChartRenderer.CanRenderData(Lines(2, 30)));
+    }
+
+    [Fact]
+    public void TextThatLooksLikeMarkupStaysInertAndReadsBackExactly() {
+        const string name = "</script><b>dc</b>";
+        var chart = Heatmap(2, 3, name);
+        chart.Series[0].ReplaceHeatmapCells(new ChartHeatmapCell?[] { new("up", tooltip: "<!-- & \"quoted\" -->", href: "?a=1&b=</script>"), null, null });
+        var html = Data(chart, nonce: "abc");
+        var block = ChartDataBlockTests.Block(html);
+        Assert.DoesNotContain("<", block, StringComparison.Ordinal);
+        var root = JsonDocument.Parse(block).RootElement;
+        var texts = root.GetProperty("t").EnumerateArray().Select(text => text.GetString()).ToArray();
+        var row = root.GetProperty("d").GetProperty("rows")[0];
+        Assert.Equal(name, row.GetProperty("n").GetString());
+        Assert.Equal("<!-- & \"quoted\" -->", texts[(int)Expand(row.GetProperty("tt"))[0]!]);
+        Assert.Equal("?a=1&b=</script>", texts[(int)Expand(row.GetProperty("hr"))[0]!]);
+        // The reserved height moves to the page's stylesheet under a strict policy.
+        Assert.DoesNotContain(" style=", html, StringComparison.Ordinal);
+        Assert.StartsWith("<style nonce=\"abc\"", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AMonitoringHeatmapIsAFractionOfItsWidthSet() {
+        var chart = Heatmap(200, 30);
+        var data = Data(chart);
+        var widths = new HtmlChartRenderer().RenderWidths(chart, "chart");
+        _output.WriteLine("200 x 30 heatmap: data form " + data.Length + " characters (" + ChartDataBlockTests.Gzip(data) + " gzip), width set "
+            + widths.Length + " (" + ChartDataBlockTests.Gzip(widths) + " gzip)");
+        Assert.True(data.Length * 20 < widths.Length, data.Length + " against " + widths.Length);
+    }
+
+    // The block's integer lists: a list with [value, count] pairs, or a packed text of differences (ChartDataBlock.Json.Run).
+    internal static long?[] Expand(JsonElement list) {
+        var result = new List<long?>();
+        if (list.ValueKind == JsonValueKind.String) {
+            var text = list.GetString()!;
+            long last = 0, value = 0, place = 1;
+            foreach (var code in text) {
+                if (code == '!') { result.Add(null); continue; }
+                var digit = code - 35 - (code > 60 ? 1 : 0) - (code > 92 ? 1 : 0);
+                value += digit % 45 * place; place *= 45;
+                if (digit >= 45) continue;
+                last += value % 2 == 1 ? -(value + 1) / 2 : value / 2;
+                result.Add(last);
+                value = 0; place = 1;
+            }
+            return result.ToArray();
+        }
+        foreach (var item in list.EnumerateArray()) {
+            if (item.ValueKind == JsonValueKind.Array) for (var i = 0; i < item[1].GetInt32(); i++) result.Add(item[0].ValueKind == JsonValueKind.Null ? null : item[0].GetInt64());
+            else result.Add(item.ValueKind == JsonValueKind.Null ? null : item.GetInt64());
+        }
+        return result.ToArray();
+    }
+}
