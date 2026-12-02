@@ -84,6 +84,9 @@ internal sealed partial class ChartDataBlock {
         var axis = ChartCartesianOrientation.ValueAxis(chart, first.ValueAxis);
         if (axis.Scale != ChartScaleKind.Linear || axis.Max.HasValue || axis.Min is double min && (min != 0 || series.Any(item => item.RenderPoints.Any(point => point.Y < 0))))
             return null;
+        // Categories take their positions from the data: a logarithmic category axis or one with set bounds keeps its drawings.
+        var categoryAxis = ChartCartesianOrientation.CategoryAxis(chart);
+        if (categoryAxis.Scale is not (ChartScaleKind.Linear or ChartScaleKind.Time) || categoryAxis.Min.HasValue || categoryAxis.Max.HasValue) return null;
         var keys = source.Keys();
         if (keys.Length == 0 || keys.Length > MaximumCategories || keys.Any(key => key.Occurrence > 0)) return null;
         // The browser breaks a line at every row a series has no value in. A missing value is such a row, so the break is drawn;

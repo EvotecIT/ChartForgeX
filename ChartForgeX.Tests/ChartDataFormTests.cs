@@ -160,10 +160,14 @@ public sealed class ChartDataFormTests {
         var longTitle = Chart.Create().Title(new string('t', 2001)).XLabels("A", "B").AddLine("Count", ChartPoints.FromValues(1, 2));
         longTitle.Accessibility.Name = "Summary";
         var longLabel = Chart.Create().XLabels(new string('x', 2001), "B").AddLine("Count", ChartPoints.FromValues(1, 2));
+        var logCategories = Chart.Create().AddLine("Count", ChartPoints.FromXY(new[] { 1d, 2, 3 }, new double?[] { 1, 2, 3 }));
+        logCategories.Options.XAxis.Scale = ChartScaleKind.Logarithmic;
+        var boundedCategories = Chart.Create().XLabels("A", "B", "C").AddLine("Count", ChartPoints.FromValues(1, 2, 3));
+        boundedCategories.Options.XAxis.Max = 5;
         var controlLink = Heatmap(2, 3);
         controlLink.Series[0].UpdateHeatmapCell(0, new ChartHeatmapCell(States[0].Key, href: "\n/details"));
         foreach (var chart in new[] { logarithmic, bounded, broken, manyStates, Heatmap(251, 1000), skipped, belowZero, coloured, empty, linked,
-                     normalized, reversed, stepped, smooth, stackedAcross, longTooltip, longName, ordinal, dashed, longTitle, longLabel, controlLink })
+                     normalized, reversed, stepped, smooth, stackedAcross, longTooltip, longName, ordinal, dashed, longTitle, longLabel, controlLink, logCategories, boundedCategories })
             Assert.False(HtmlChartRenderer.CanRenderData(chart));
         // A missing value is a gap the data marks, and a zero minimum is fine while nothing is below it.
         var gap = Chart.Create().XLabels("A", "B", "C").AddLine("Gap", ChartPoints.FromXY(new[] { 1d, 2, 3 }, new double?[] { 1, null, 3 }));
