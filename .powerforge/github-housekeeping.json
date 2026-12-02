@@ -1,0 +1,26 @@
+{
+  "$schema": "https://raw.githubusercontent.com/EvotecIT/PSPublishModule/e0b71b8e78171d3fb21a7e2aae08265ff6790c27/Schemas/github.housekeeping.schema.json",
+  "Repository": "EvotecIT/ChartForgeX",
+  "TokenEnvName": "GITHUB_TOKEN",
+  "Artifacts": {
+    "Enabled": true,
+    "IncludeNames": [
+      "*"
+    ],
+    "KeepLatestPerName": 3,
+    "MaxAgeDays": 3,
+    "MaxDelete": 800,
+    "ExcludeNames": [
+      "rendering-history-reference-*"
+    ]
+  },
+  "Caches": {
+    "Enabled": true,
+    "KeepLatestPerKey": 3,
+    "MaxAgeDays": 14,
+    "MaxDelete": 200
+  },
+  "Runner": {
+    "Enabled": false
+  }
+}
