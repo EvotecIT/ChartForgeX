@@ -141,5 +141,46 @@ public sealed class DrawioRenderingTests
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "CaptionOverflow");
     }
 
+    [Fact]
+    public void RendersACompactDiagramFarAboveAndLeftOfThePageOrigin()
+    {
+        string xml = """
+            <mxGraphModel><root>
+              <mxCell id="0"/><mxCell id="1" parent="0"/>
+              <mxCell id="label" parent="1" vertex="1" value="Ready">
+                <mxGeometry x="-100000" y="-200000" width="100" height="50" as="geometry"/>
+              </mxCell>
+            </root></mxGraphModel>
+            """;
+        var result = Assert.Single(DrawioDocument.Parse(xml).Pages).Render();
+
+        var authored = Assert.Single(result.Topology.ToInterchangeEnvelope().Nodes);
+        Assert.Equal(100, authored.Width);
+        Assert.Equal(50, authored.Height);
+        Assert.InRange(result.Topology.Width, 100, 150);
+        Assert.InRange(result.Topology.Height, 50, 100);
+        Assert.DoesNotContain(result.Diagnostics, finding => finding.Code == "OutputFitted");
+    }
+
+    [Theory]
+    [InlineData("&lt;div&gt;Ready&lt;/div&gt;", "Ready")]
+    [InlineData("&lt;div&gt;Ready&lt;/div&gt;&lt;div&gt;Ship&lt;/div&gt;", "Ready\nShip")]
+    [InlineData("&lt;div&gt;Ready&lt;br&gt;&lt;/div&gt;", "Ready\n")]
+    public void KeepsOnlyAuthoredCaptionRowsAtBlockBoundaries(string label, string expected)
+    {
+        string xml = $"""
+            <mxGraphModel><root>
+              <mxCell id="0"/><mxCell id="1" parent="0"/>
+              <mxCell id="label" parent="1" vertex="1" value="{label}" style="html=1;whiteSpace=wrap;">
+                <mxGeometry width="150" height="100" as="geometry"/>
+              </mxCell>
+            </root></mxGraphModel>
+            """;
+        var page = Assert.Single(DrawioDocument.Parse(xml).Pages);
+        var result = page.Render(new DrawioRenderOptions { RequireLossless = true });
+
+        Assert.Equal(expected, Assert.Single(result.Topology.ToInterchangeEnvelope().Nodes).Label);
+    }
+
     private static bool Near(double actual, double expected) => Math.Abs(actual - expected) < 0.001;
 }

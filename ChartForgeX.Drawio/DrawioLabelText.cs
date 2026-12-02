@@ -16,15 +16,16 @@ internal static class DrawioLabelText {
         var bold = 0;
         var italic = 0;
         var unsupported = false;
+        var pendingBlockBreak = false;
 
         for (int position = 0; position < text.Length;) {
             var opening = text.IndexOf('<', position);
             if (opening < 0) opening = text.Length;
-            buffer.Append(Normalize(WebUtility.HtmlDecode(text.Substring(position, opening - position))));
+            AppendText(Normalize(WebUtility.HtmlDecode(text.Substring(position, opening - position))));
             if (opening == text.Length) break;
             var closing = FindTagEnd(text, opening + 1);
             if (closing < 0) {
-                buffer.Append(Normalize(text.Substring(opening)));
+                AppendText(Normalize(text.Substring(opening)));
                 unsupported = true;
                 break;
             }
@@ -34,9 +35,14 @@ internal static class DrawioLabelText {
             if (tag.EndsWith("/", StringComparison.Ordinal)) tag = tag.Substring(0, tag.Length - 1).TrimEnd();
             position = closing + 1;
             switch (tag.ToLowerInvariant()) {
-                case "br": NewLine(always: true); break;
+                case "br":
+                    FlushBlockBreak();
+                    NewLine(always: true);
+                    break;
                 case "div":
-                case "p": NewLine(always: false); break;
+                case "p":
+                    pendingBlockBreak = true;
+                    break;
                 case "b":
                 case "strong": Flush(); bold = Depth(bold, closes); break;
                 case "i":
@@ -52,6 +58,19 @@ internal static class DrawioLabelText {
         int Depth(int count, bool closes) {
             if (closes && count == 0) unsupported = true;
             return closes ? Math.Max(0, count - 1) : count + 1;
+        }
+
+        void AppendText(string literal) {
+            if (literal.Length == 0 || (pendingBlockBreak && string.IsNullOrWhiteSpace(literal))) return;
+            FlushBlockBreak();
+            buffer.Append(literal);
+        }
+
+        // A block boundary separates visible rows but does not add a trailing empty row.
+        void FlushBlockBreak() {
+            if (!pendingBlockBreak) return;
+            pendingBlockBreak = false;
+            NewLine(always: false);
         }
 
         void NewLine(bool always) {

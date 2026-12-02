@@ -26,7 +26,8 @@ internal sealed partial class DrawioPageRenderer {
     private readonly Dictionary<string, PlacedVertex> _vertices = new(StringComparer.Ordinal);
     private readonly List<PlacedEdge> _edges = new();
     private readonly List<(PlacedEdge Source, TopologyEdge Edge, IReadOnlyList<ChartPoint> Route)> _mappedEdges = new();
-    private double _left = double.PositiveInfinity, _top = double.PositiveInfinity, _right, _bottom;
+    private double _left = double.PositiveInfinity, _top = double.PositiveInfinity;
+    private double _right = double.NegativeInfinity, _bottom = double.NegativeInfinity;
     private int _order;
     private int _captionCharacters;
     private int _waypointCount;
