@@ -41,12 +41,16 @@ internal sealed partial class ChartDataBlock {
 
     /// <summary>
     /// Returns the browser renderer's type for the chart, or null when the renderer can't draw it as the native renderer does:
-    /// mixed or unsupported series kinds, annotations, plot regions, additional value axes, a value axis that isn't linear or has
-    /// set bounds, breaks in a line, uneven category positions, or more rows, columns, cells, states or series than the renderer takes.
+    /// mixed or unsupported series kinds, mark options, item styles or point colours, annotations, plot regions, additional value
+    /// axes, a value axis that isn't linear or has set bounds, line breaks the data doesn't mark, uneven category positions, or more
+    /// rows, columns, cells, states or series than the renderer takes.
     /// </summary>
     internal static string? DrawingType(Chart chart) {
         var all = chart.Series;
         if (all.Count == 0 || chart.Annotations.Count > 0 || chart.PlotRegions.Count > 0) return null;
+        // Mark options, item styles and point colours change single marks, which the data form draws alike.
+        if (all.Any(item => item.MarkOptions != null || item.HasItemStyler || item.PointColors.Any(color => color.HasValue)
+            || item.RenderPoints.Any(point => point.MarkOptions != null))) return null;
         if (all.All(series => series.Kind == ChartSeriesKind.Heatmap && series.IsCategoricalHeatmapRow))
             return HeatmapDrawable(chart) ? "heatmap" : null;
         var source = new ChartDataSource(chart);
@@ -68,17 +72,23 @@ internal sealed partial class ChartDataBlock {
         if (type == null) return null;
         // The browser places values on a linear axis from zero over the data, and draws a line through every sample.
         var axis = ChartCartesianOrientation.ValueAxis(chart, first.ValueAxis);
-        if (axis.Scale != ChartScaleKind.Linear || axis.Max.HasValue || axis.Min is double min && min != 0) return null;
+        if (axis.Scale != ChartScaleKind.Linear || axis.Max.HasValue || axis.Min is double min && (min != 0 || series.Any(item => item.RenderPoints.Any(point => point.Y < 0))))
+            return null;
         var keys = source.Keys();
         if (keys.Length == 0 || keys.Length > MaximumCategories || keys.Any(key => key.Occurrence > 0)) return null;
-        // A missing value leaves an empty cell the browser breaks the line at; a break between neighbouring rows has none.
-        var position = new Dictionary<double, int>();
-        for (var index = 0; index < keys.Length; index++) position[keys[index].X] = index;
-        foreach (var item in series) {
-            var points = item.RenderPoints;
-            for (var index = 1; index < points.Count; index++)
-                if (points[index].BreakBefore && position.TryGetValue(points[index].X, out var at) && position.TryGetValue(points[index - 1].X, out var before) && at - before <= 1)
-                    return null;
+        // The browser breaks a line at every row a series has no value in. A missing value is such a row, so the break is drawn;
+        // a break between neighbouring rows, or rows that only another series has between two joined samples, would be drawn
+        // differently, so those charts keep their drawings.
+        if (type is "line" or "area") {
+            var position = new Dictionary<double, int>();
+            for (var index = 0; index < keys.Length; index++) position[keys[index].X] = index;
+            foreach (var item in series) {
+                var points = item.RenderPoints;
+                for (var index = 1; index < points.Count; index++) {
+                    if (!position.TryGetValue(points[index].X, out var at) || !position.TryGetValue(points[index - 1].X, out var before)) return null;
+                    if (points[index].BreakBefore != at - before > 1) return null;
+                }
+            }
         }
         // Lines and areas over time are placed by instant; everything else takes one equal band per category.
         if (source.IsTime) return type is "line" or "area" ? type : null;
@@ -94,8 +104,8 @@ internal sealed partial class ChartDataBlock {
         var legend = new ChartStateCategoryLegend(chart);
         var states = new HashSet<string>(legend.Categories.Select(state => state.Key), StringComparer.Ordinal);
         foreach (var row in rows) foreach (var cell in row.HeatmapCells) if (cell.HasValue) states.Add(legend.Resolve(cell.Value.State).Key);
-        if (states.Count > MaximumHeatmapStates) return false;
-        if (rows.Any(row => row.PointColors.Any(color => color.HasValue) || row.RenderPoints.Any(point => point.X != Math.Floor(point.X) || point.X < 1))) return false;
+        if (states.Count is 0 or > MaximumHeatmapStates) return false;
+        if (rows.Any(row => row.RenderPoints.Any(point => point.X != Math.Floor(point.X) || point.X < 1) || row.HeatmapCells.Any(cell => cell?.MarkOptions != null))) return false;
         return ChartCategoryGroupPlan.TryCreateMatrix(chart.Options.XAxis, columns, horizontal: false) == null
             && ChartCategoryGroupPlan.TryCreateMatrix(chart.Options.YAxis, Enumerable.Range(1, rows.Count).Select(index => (double)index), horizontal: true) == null;
     }

@@ -65,7 +65,7 @@ These attributes identify data marks in every family and carry the display text 
 
 ### Chart data block
 
-`HtmlWidthSetOptions` adds one `<script type="application/json" data-cfx-chart-data>` as the last child of `.chartforgex-widths`. Select it by that attribute, and read it with `CfxEnhance.data` (see [enhancing static charts](enhance.md#values-on-script-free-width-sets)) rather than directly: the fields are compact and change with the version. Every `<` in it is escaped. `HtmlChartRenderer.TryRenderData` writes the same block as the only child of a `.chartforgex-data` element (see [charts written as their data](browser-data-renderer.md#charts-written-as-their-data)). Version 1 holds:
+`HtmlWidthSetOptions` adds one `<script type="application/json" data-cfx-chart-data>` as the last child of `.chartforgex-widths`. Select it by that attribute, and read it with `CfxEnhance.data` (see [enhancing static charts](enhance.md#values-on-script-free-width-sets)) rather than directly: the fields are compact and change with the version. Every `<` in it is escaped. `HtmlChartRenderer.TryRenderData` writes the same block as the only child of a `.chartforgex-data` element (see [charts written as their data](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/browser-data-renderer.md#charts-written-as-their-data)). Version 1 holds:
 
 | Field | Value |
 |---|---|

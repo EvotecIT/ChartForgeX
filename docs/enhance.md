@@ -158,9 +158,9 @@ Nothing is written unless it is asked for, and the drawings stay the same. The s
 | `rows(limit)` | Newest first on time axes: `{ x, instant, text, cells }`. A cell is `{ value, text }`, `null` for a gap, or `undefined` where the series has no sample |
 | `periods(limit, filter)` | Newest first: `{ laneKey, lane, groupKey, group, stateKey, stateText, quiet, start, startText, end, endText, open, duration, durationText, label, detail, href }` |
 | `states` | `{ key, text, quiet }` of the periods |
+| `unsupported` | `{ key, name, kind }` of series without tabular data |
 
 A `heatmap` reads like `series`: one column per period, named by its label, and one row per heatmap row, `text` being its name and each cell `{ value, text }` with the state index and the state's label, followed by the cell's own text in brackets when it shows one. `categoryTitle` is the row axis title.
-| `unsupported` | `{ key, name, kind }` of series without tabular data |
 
 Instants and durations are Unix milliseconds and milliseconds; the texts are the ones the chart's formatters write. `href` is untrusted text like any other value: check it before building a link. `gapText` is the chart's `Labels.NoData`.
 

@@ -130,7 +130,23 @@ public sealed class ChartDataFormTests {
         var manyStates = Chart.Create().XLabels(Enumerable.Range(0, 65).Select(day => "D" + day).ToArray())
             .StateCategories(Enumerable.Range(0, 65).Select(state => new ChartStateCategory("s" + state, "State " + state, ChartColor.FromHex("#2f9e44"))).ToArray());
         manyStates.AddHeatmapCategoryRow("dc0", Enumerable.Range(0, 65).Select(state => (ChartHeatmapCell?)new ChartHeatmapCell("s" + state)));
-        foreach (var chart in new[] { logarithmic, bounded, broken, manyStates, Heatmap(251, 1000) }) Assert.False(HtmlChartRenderer.CanRenderData(chart));
+        var skipped = Chart.Create().XLabels("A", "B", "C").AddLine("Every row", ChartPoints.FromValues(1, 2, 3))
+            .AddLine("Skips B", ChartPoints.FromXY(new[] { 1d, 3 }, new double?[] { 1, 3 }));
+        var belowZero = Chart.Create().XLabels("A", "B").AddLine("Offset", ChartPoints.FromValues(-10, 10));
+        belowZero.Options.YAxis.Min = 0;
+        var coloured = Chart.Create().XLabels("A", "B").AddBar("Orders", ChartPoints.FromValues(1, 2));
+        coloured.Series[0].PointColor(1, ChartColor.FromHex("#e03131"));
+        var empty = Chart.Create().XLabels("Mon", "Tue").AddHeatmapCategoryRow("dc0", new ChartHeatmapCell?[] { null, null });
+        var linked = Heatmap(2, 3);
+        linked.Series[0].UpdateHeatmapCell(0, new ChartHeatmapCell(States[0].Key).WithMarkOptions(new ChartMarkOptions(href: "/details")));
+        foreach (var chart in new[] { logarithmic, bounded, broken, manyStates, Heatmap(251, 1000), skipped, belowZero, coloured, empty, linked })
+            Assert.False(HtmlChartRenderer.CanRenderData(chart));
+        // A missing value is a gap the data marks, and a zero minimum is fine while nothing is below it.
+        var gap = Chart.Create().XLabels("A", "B", "C").AddLine("Gap", ChartPoints.FromXY(new[] { 1d, 2, 3 }, new double?[] { 1, null, 3 }));
+        var fromZero = Chart.Create().XLabels("A", "B").AddLine("Count", ChartPoints.FromValues(1, 10));
+        fromZero.Options.YAxis.Min = 0;
+        Assert.True(HtmlChartRenderer.CanRenderData(gap));
+        Assert.True(HtmlChartRenderer.CanRenderData(fromZero));
 
         var lines = Lines(1, 30);
         Assert.False(new HtmlChartRenderer().TryRenderData(lines, new HtmlWidthSetOptions { MaxRows = 29 }, "chart", out _));
