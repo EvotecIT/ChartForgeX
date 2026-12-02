@@ -139,7 +139,22 @@ public sealed class ChartDataFormTests {
         var empty = Chart.Create().XLabels("Mon", "Tue").AddHeatmapCategoryRow("dc0", new ChartHeatmapCell?[] { null, null });
         var linked = Heatmap(2, 3);
         linked.Series[0].UpdateHeatmapCell(0, new ChartHeatmapCell(States[0].Key).WithMarkOptions(new ChartMarkOptions(href: "/details")));
-        foreach (var chart in new[] { logarithmic, bounded, broken, manyStates, Heatmap(251, 1000), skipped, belowZero, coloured, empty, linked })
+        var normalized = Chart.Create().XLabels("A", "B").AddBar("Share", ChartPoints.FromValues(1, 2));
+        normalized.Series[0].StackGroup = "share";
+        normalized.Series[0].NormalizedTo = 100;
+        var reversed = Chart.Create().XLabels("A", "B").AddLine("Count", ChartPoints.FromValues(1, 2));
+        reversed.Options.YAxis.Reversed = true;
+        var stepped = Chart.Create().XLabels("A", "B").AddLine("Count", ChartPoints.FromValues(1, 2));
+        stepped.Series[0].Interpolation = ChartInterpolation.Step;
+        var smooth = Chart.Create().XLabels("A", "B").AddArea("Count", ChartPoints.FromValues(1, 2));
+        smooth.Series[0].Interpolation = ChartInterpolation.Smooth;
+        var stackedAcross = Chart.Create().XLabels("A", "B").AddHorizontalBar("Up", ChartPoints.FromValues(1, 2)).AddHorizontalBar("Down", ChartPoints.FromValues(2, 1));
+        stackedAcross.Options.Bars.Mode = ChartBarMode.Stacked;
+        var longTooltip = Heatmap(2, 3);
+        longTooltip.Series[0].UpdateHeatmapCell(0, new ChartHeatmapCell(States[0].Key, tooltip: new string('x', 2001)));
+        var longName = Heatmap(2, 3, new string('n', 2001));
+        foreach (var chart in new[] { logarithmic, bounded, broken, manyStates, Heatmap(251, 1000), skipped, belowZero, coloured, empty, linked,
+                     normalized, reversed, stepped, smooth, stackedAcross, longTooltip, longName })
             Assert.False(HtmlChartRenderer.CanRenderData(chart));
         // A missing value is a gap the data marks, and a zero minimum is fine while nothing is below it.
         var gap = Chart.Create().XLabels("A", "B", "C").AddLine("Gap", ChartPoints.FromXY(new[] { 1d, 2, 3 }, new double?[] { 1, null, 3 }));
@@ -152,6 +167,10 @@ public sealed class ChartDataFormTests {
         Assert.False(new HtmlChartRenderer().TryRenderData(lines, new HtmlWidthSetOptions { MaxRows = 29 }, "chart", out _));
         Assert.True(new HtmlChartRenderer().TryRenderData(lines, new HtmlWidthSetOptions { MaxRows = 30 }, "chart", out _));
         Assert.True(HtmlChartRenderer.CanRenderData(Heatmap(250, 1000)));
+        // Columns stacked by the chart-wide bar mode are drawn stacked, as the width set draws them.
+        var stackedColumns = Chart.Create().XLabels("A", "B").AddBar("Up", ChartPoints.FromValues(1, 2)).AddBar("Down", ChartPoints.FromValues(2, 1));
+        stackedColumns.Options.Bars.Mode = ChartBarMode.Stacked;
+        Assert.Equal("stacked", Block(Data(stackedColumns)).GetProperty("d").GetProperty("type").GetString());
     }
 
     [Fact]

@@ -142,11 +142,16 @@ public sealed class DataFormBrowserTests {
     [BrowserFact]
     public async Task DataChartsDrawOnceAndAChartAddedOrRemovedLaterIsDrawnOrReleased() {
         var later = ChartDataFormTests.Heatmap(4, 7);
-        await using var session = await OpenAsync(Page("<div id=\"line\">" + Data(Orders(), "line") + "</div>"
+        var orders = Orders();
+        orders.Accessibility.Name = "Open and closed orders by region";
+        await using var session = await OpenAsync(Page("<div id=\"line\">" + Data(orders, "line") + "</div>"
             + "<template id=\"later\">" + Data(later, "later") + "</template><div id=\"slot\"></div>"), 700, 900);
         var page = session.Page;
         await page.WaitForSelectorAsync("#line svg[data-cfx-renderer=line]");
+        // The figure keeps the accessible name and the drawing shows the chart's visible title.
+        Assert.Equal("Open and closed orders by region", await page.Locator("#line .chartforgex-data").GetAttributeAsync("aria-label"));
         Assert.Equal("Orders", await page.Locator("#line svg").GetAttributeAsync("aria-label"));
+        Assert.Equal("Orders", await page.Locator("#line svg > text").First.TextContentAsync());
         Assert.Equal(5, await page.Locator("#line svg [data-cfx-series]").CountAsync());
         // The table reader reads the same block.
         Assert.Equal(3, await page.EvaluateAsync<int>("() => CfxEnhance.data(document.querySelector('#line .chartforgex-data')).rows().length"));

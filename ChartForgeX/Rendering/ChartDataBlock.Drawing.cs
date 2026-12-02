@@ -51,6 +51,10 @@ internal sealed partial class ChartDataBlock {
         // Mark options, item styles and point colours change single marks, which the data form draws alike.
         if (all.Any(item => item.MarkOptions != null || item.HasItemStyler || item.PointColors.Any(color => color.HasValue)
             || item.RenderPoints.Any(point => point.MarkOptions != null))) return null;
+        // The browser takes names and cell texts of at most 2,000 characters, and draws axes in their usual direction.
+        var name = chart.Accessibility.Name ?? (!string.IsNullOrWhiteSpace(chart.Title) ? chart.Title : chart.Options.Labels.UntitledChart);
+        if (!Fits(name, true) || all.Any(item => !Fits(item.Name)) || chart.Options.XAxis.Reversed || chart.Options.YAxis.Reversed
+            || chart.Options.SecondaryXAxis.Reversed || chart.Options.SecondaryYAxis.Reversed) return null;
         if (all.All(series => series.Kind == ChartSeriesKind.Heatmap && series.IsCategoricalHeatmapRow))
             return HeatmapDrawable(chart) ? "heatmap" : null;
         var source = new ChartDataSource(chart);
@@ -58,14 +62,18 @@ internal sealed partial class ChartDataBlock {
         var series = source.Series.Select(item => item.Source).ToArray();
         if (series.Length != all.Count) return null;
         var first = series[0];
-        if (series.Any(item => item.Kind != first.Kind || item.ValueAxis != first.ValueAxis || item.AdditionalValueAxis != null || item.HistogramBinLayout != null))
+        // The browser draws straight segments and stacks values as they are.
+        if (series.Any(item => item.Kind != first.Kind || item.ValueAxis != first.ValueAxis || item.AdditionalValueAxis != null || item.HistogramBinLayout != null
+                || item.Interpolation != ChartInterpolation.Linear || item.NormalizedTo != null))
             return null;
         var horizontal = ChartCartesianOrientation.IsHorizontal(chart);
+        var stacked = chart.Options.Bars.Mode == ChartBarMode.Stacked;
         string? type = first.Kind switch {
             ChartSeriesKind.Line when !horizontal => "line",
             ChartSeriesKind.Area when !horizontal => "area",
-            ChartSeriesKind.Bar or ChartSeriesKind.HorizontalBar when horizontal => series.All(item => item.StackGroup == null) ? "bar" : null,
-            ChartSeriesKind.Bar when series.All(item => item.StackGroup == null) => "column",
+            // A chart-wide stacked mode stacks bars without a named group, which the browser draws only for columns in one group.
+            ChartSeriesKind.Bar or ChartSeriesKind.HorizontalBar when horizontal => series.All(item => item.StackGroup == null) && !stacked ? "bar" : null,
+            ChartSeriesKind.Bar when series.All(item => item.StackGroup == null) => stacked ? "stacked" : "column",
             ChartSeriesKind.Bar when series.All(item => item.StackGroup != null && item.StackGroup == first.StackGroup) => "stacked",
             _ => null
         };
@@ -105,10 +113,19 @@ internal sealed partial class ChartDataBlock {
         var states = new HashSet<string>(legend.Categories.Select(state => state.Key), StringComparer.Ordinal);
         foreach (var row in rows) foreach (var cell in row.HeatmapCells) if (cell.HasValue) states.Add(legend.Resolve(cell.Value.State).Key);
         if (states.Count is 0 or > MaximumHeatmapStates) return false;
+        var format = ChartAxisValueFormatter.Create(chart.Options.XAxis, columns);
+        if (columns.Any(column => !Fits(format(column))) || rows.Any(row => !Fits(row.Name, true) || !Fits(row.LaneGroup))) return false;
+        if (legend.Categories.Concat(rows.SelectMany(row => row.HeatmapCells).Where(cell => cell.HasValue).Select(cell => legend.Resolve(cell!.Value.State)))
+                .Any(state => !Fits(state.Key, true) || !Fits(state.Label, true))) return false;
+        if (rows.Any(row => row.HeatmapCells.Any(cell => cell.HasValue && (!Fits(cell.Value.Tooltip) || !Fits(cell.Value.Href) || !Fits(cell.Value.Text))))) return false;
         if (rows.Any(row => row.RenderPoints.Any(point => point.X != Math.Floor(point.X) || point.X < 1) || row.HeatmapCells.Any(cell => cell?.MarkOptions != null))) return false;
         return ChartCategoryGroupPlan.TryCreateMatrix(chart.Options.XAxis, columns, horizontal: false) == null
             && ChartCategoryGroupPlan.TryCreateMatrix(chart.Options.YAxis, Enumerable.Range(1, rows.Count).Select(index => (double)index), horizontal: true) == null;
     }
+
+    // Texts the browser renderer takes: at most 2,000 characters, and not blank where it needs one.
+    private static bool Fits(string? text, bool required = false) =>
+        text == null ? !required : text.Length <= 2000 && (!required || !string.IsNullOrWhiteSpace(text));
 
     private static double[] Columns(Chart chart) {
         var count = chart.Series.Select(row => Math.Max(row.HeatmapCells.Count, row.HeatmapColumnCount ?? 0)).DefaultIfEmpty(0).Max();

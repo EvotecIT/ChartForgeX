@@ -191,7 +191,8 @@
   function fromBlock(data) {
     const draw = data.draw, dictionary = data.texts, list = data.list;
     const ink = draw.ink || [];
-    const named = { label: data.name, showTitle: !!draw.title, description: draw.desc || null, height: draw.h ? Math.min(20000, Math.max(80, draw.h)) : undefined,
+    // The drawing shows the chart's own title; its accessible name stays on the figure the fragment writes.
+    const named = { label: draw.title || data.name, showTitle: !!draw.title, description: draw.desc || null, height: draw.h ? Math.min(20000, Math.max(80, draw.h)) : undefined,
       paint: { text: ink[0], muted: ink[1], grid: ink[2], series: (data.series || []).map(series => series.paint) } };
     if (draw.type === "heatmap") {
       const columns = list(draw.cols).map(reference => dictionary[reference]), count = columns.length;
