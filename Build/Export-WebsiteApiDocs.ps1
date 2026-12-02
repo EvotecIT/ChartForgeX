@@ -10,7 +10,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $sourceRootResolved = (Resolve-Path -LiteralPath $SourceRoot).Path
 $buildConfig = Get-Content -LiteralPath (Join-Path $sourceRootResolved 'Build/project.build.json') -Raw | ConvertFrom-Json
-# The release family includes the net8.0 command-line tool; reflection API docs use the libraries.
+# The release family includes the net10.0 command-line tool; reflection API docs use the libraries.
 $projects = @($buildConfig.ExpectedVersionMap.PSObject.Properties.Name |
     Where-Object { $_ -ne 'ChartForgeX.Markup.Cli' })
 if ($ReleaseArchivesRoot -or $ListProjects) {

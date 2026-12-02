@@ -75,6 +75,9 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: Ignore/PowerForgeSource/global.json
+      - name: Verify the benchmark host
+        run: |
+          if ([Environment]::Version.Major -lt 10) { throw 'Rendering history requires PowerShell 7.6 or later on .NET 10.' }
       - name: Build shared benchmark module without publication
         run: |
           & ./Ignore/PowerForgeSource/Build/Build-Project.ps1 -ModuleOnly -RunMode Build -ModuleVersion 3.0.169 -ModuleFramework net8.0 -ModuleNoSign -ModuleSkipInstall -SourceRepositoryRoot (Resolve-Path ./Ignore/PowerForgeSource).Path -ExpectedSourceRevision 77bb1364bd4e21a23200189504c6805f8c13c8dc

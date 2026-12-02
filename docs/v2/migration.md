@@ -6,6 +6,8 @@ description: "Upgrade to the current ChartForgeX packages: what changed in prepa
 
 Upgrading an existing project? Move every ChartForgeX package to the same version, build, and then work through the changes below. Each one names what changed and what to write instead. The newest changes come first.
 
+Coming from 4.x? Start with the [5.0 upgrade guide](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/v5/migration.md). It puts the changes most projects hit first, with 4.x and 5.0 code side by side, and lists the behaviour changes the compiler does not catch.
+
 ## Fluent methods named after properties
 
 ChartForgeX 5.0 generates its fluent methods from the model properties, the way CanopyX, ConsoleMonster and HtmlForgeX do. A method has the property's name and no `With` prefix, settings that belong together live in one settings object you configure through a callback, and an object initializer or a plain assignment sets the same property. `Configure*` methods are gone: the callback method is named after the settings object.
@@ -57,12 +59,12 @@ The [fluent API map](fluent-api-map.md) lists every renamed method and moved pro
 
 | Old | New |
 | --- | --- |
-| `ScriptNonce`, `StyleNonce` on `HtmlChartInteractionOptions`, `HtmlInteractiveDashboardOptions`, `HtmlGraphExplorerOptions`, `HtmlResponsiveChartRenderer` and `HtmlChartRenderer` | `Nonce`, which marks script elements and moves inline styles into one nonce'd stylesheet |
+| `ScriptNonce` on `HtmlChartInteractionOptions`, `HtmlInteractiveDashboardOptions` and `HtmlGraphExplorerOptions` | `Nonce`, which marks script elements and moves inline styles into one nonce'd stylesheet. `HtmlChartRenderer` and `HtmlResponsiveChartRenderer` have the same `Nonce` |
 | `HtmlInteractiveChartRenderer.BuildFragmentStyle()`, `BuildInteractionScript()`, `BuildFeatureScript()` | `HtmlInteractiveChartRenderer.StyleSheet`, `Script`, `FeatureScript` |
 | `HtmlGraphExplorerRenderer.BuildFragmentStyle()`, `BuildInteractionScript()` | `HtmlGraphExplorerRenderer.StyleSheet`, `Script` |
 | `HtmlInteractiveTopologyRenderer.BuildInteractionScript(options)` | `HtmlInteractiveTopologyRenderer.Script(options)` |
-| `TopologyHtmlRenderer.BuildFragmentStyle(...)`, `BuildAutoThemeStyle(...)` | `TopologyHtmlRenderer.StyleSheet(...)`, `AutoThemeStyleSheet(...)` |
-| `HtmlResponsiveChartRenderer.InitializationScript`, `Stylesheet`, `AutoThemeStylesheet(chart)` | `HtmlResponsiveChartRenderer.Script`, `StyleSheet`, `AutoThemeStyleSheet(chart)` |
+| `TopologyHtmlRenderer.BuildFragmentStyle(...)` | `TopologyHtmlRenderer.StyleSheet(...)`; the stylesheet for `ThemeMode.Auto` is `AutoThemeStyleSheet(...)` |
+| `HtmlResponsiveChartRenderer.InitializationScript`, `Stylesheet` | `HtmlResponsiveChartRenderer.Script`, `StyleSheet`; the stylesheet for `ThemeMode.Auto` is `AutoThemeStyleSheet(chart)` |
 | `HtmlEnhanceAssets.Style`, `StyleFile` | `HtmlEnhanceAssets.StyleSheet`, `StyleSheetFile` |
 | `flow.ToInteractiveHtmlPage(context, configureLocalization)` (and fragments, and sequences) | `flow.ToInteractiveHtmlPage(context, o => o.Localization...)` with `HtmlInteractiveDiagramOptions`, which also has `Nonce` |
 | `HtmlGraphExplorerTheme` and `options.Theme` on `HtmlGraphExplorerOptions` and `GraphSceneStaticRenderOptions` | `ThemeMode` and `options.ThemeMode`; `System` is `ThemeMode.Auto` |
@@ -72,33 +74,34 @@ The [fluent API map](fluent-api-map.md) lists every renamed method and moved pro
 | `AddInfoTileWithTextOptions(...)` | `AddInfoTile(..., textOptions: ...)` |
 | `Accent` with `AccentOverride` on info tiles and hero badges | one nullable `Accent`; null uses the theme accent |
 | `TreeViewIcon` | `Icon?` on `TreeViewItem.Icon`: null follows the item kind, `Icon.None` paints nothing, `TreeViewIcons.File` and `TreeViewIcons.Folder` draw the outlines, other keys draw a question mark |
-| `ChartForgeX.VisualBlocks.Icons` | `MetricCardIcons` |
 | `Status` (a `Tone`) on metric cards, card details, list items, table cells, strip items, timeline events, workload rows, segmented items, flow steps, lanes and connectors and table rows and cells; `ChartTableCell.BadgeStatus` | `Tone`, `BadgeTone`; the `status` parameters are now `tone` |
-| `TopologyEdge.LabelAnchorX`, `LabelAnchorY`, `HasLabelAnchorOverride`; `EdgeLabelAnchor`, `EdgeLabelAnchorNode`, `ClearEdgeLabelAnchor`, `EdgeLabelAnnotationOffset` | `TopologyEdge.LabelAnchor` (a `ChartPoint?`) and `LabelAnchorNodeId`, set through `UpdateEdge(id, e => e.LabelAnchor(point))` |
-| `EdgeRouteLane(id, lane)` | `UpdateEdge(id, e => e.RouteLane(lane))`; setting `RouteLane` now always fixes the lane, including zero |
-| `HtmlScenarioControls`, `HtmlScenarioControlMode`, `HtmlScenarioPanel`, `HtmlScenarioSequence`, `HtmlSelectionPanel`, `HtmlFullscreenControl`, `HtmlScenarioUrlState`, `HtmlForceGraphControls`, `HtmlFindControls` on `TopologyRenderOptions` | `.Html(h => h.ScenarioPanel())` and so on; turning a panel or control on also turns on the interactions it needs |
-| `SelectNode`, `SelectEdge`, `SelectGroup` | `SelectedNodeId`, `SelectedEdgeId`, `SelectedGroupId` |
-| `topology.Theme(theme, mode)` | `topology.Theme(theme).ThemeMode(mode)` |
+| `TopologyEdge.LabelAnchorX`, `LabelAnchorY`, `HasLabelAnchorOverride`; `WithEdgeLabelAnchor`, `ClearEdgeLabelAnchor` | `TopologyEdge.LabelAnchor` (a `ChartPoint?`), set through `UpdateEdge(id, e => e.LabelAnchor(point))`; `null` clears it |
+| `WithEdgeLabelAnchorNode(id, nodeId)` | `TopologyEdge.LabelAnchorNodeId`, set through `UpdateEdge(id, e => e.LabelAnchor(null).LabelAnchorNodeId(nodeId))`. 4.x cleared a point anchor; setting `LabelAnchorNodeId` alone keeps it, so clear `LabelAnchor` as shown when the point should not come back after the node anchor is removed |
+| `WithEdgeLabelAnnotationOffset(id, x, y)` | `UpdateEdge(id, e => e.LabelOffsetX(x).LabelOffsetY(y).LabelAnchor(null))` |
+| `WithEdgeRouteLane(id, lane)` | `UpdateEdge(id, e => e.RouteLane(lane))`; setting `RouteLane` now always fixes the lane, including zero |
+| `EnableHtmlScenarioControls`, `EnableHtmlScenarioPanel`, `EnableHtmlSelectionPanel`, `EnableHtmlFindControls` and the other `EnableHtml*` and `Html*` properties on `TopologyRenderOptions`, and the matching `WithHtml*` methods | `.Html(h => h.ScenarioPanel())` and so on; turning a panel or control on also turns on the interactions it needs |
+| `WithSelectedNode`, `WithSelectedEdge`, `WithSelectedGroup` | `SelectedNodeId`, `SelectedEdgeId`, `SelectedGroupId` |
+| `topology.WithTheme(theme, mode)` | `topology.Theme(theme).ThemeMode(mode)` |
 | `AddMapRoute`, `AddMapRouteBetweenPoints` | `AddMapConnector`, `AddMapConnectorBetweenPoints` |
 | `AddRadarArea` | `AddRadar` |
 | `AddColumnLineCombo`, `AddColumnAreaCombo` | `AddBarLineCombo`, `AddBarAreaCombo` |
 | `AddTimelineRange(name, start, end)` | `AddTimelineItem(name, start, end)` |
-| `Palette(params string[])`, `PointColor(index, "#hex")`, `PointColorRange(start, count, "#hex")` | the `ChartColor` overloads, with `ChartColor.FromHex("#hex")` |
-| `ChartPictorialOptions.PngFallbackShape` and the shape argument of `SvgPath` | removed; SVG and native PNG both draw the custom path |
+| `WithPalette(params string[])`, `WithPointColor(index, "#hex")`, `WithPointColorRange(start, count, "#hex")` | the `ChartColor` overloads, with `ChartColor.FromHex("#hex")` |
+| `ChartOptions.PictorialPngFallbackShape` and the shape argument of `WithPictorialSvgPath` | removed; SVG and native PNG both draw the custom path |
 | `TextStyleOverride.FontWeight` as a string (`"700"`, `"bold"`) | an `int?` from 1 to 1000 (`700`) |
 | `VisualArtifactSize` | `VisualSize` |
 | `PreparedVisual.ToRgba`, `SvgRasterizer.ToImage`, `CapturedVisualLayer.ToImage`, `VisualMask.ToImage`, `ImageComposition.ToImage` | `ToRgbaImage` |
 | `PreparedVisual.ToSvg(idPrefix)`, `VisualSvgOptions.IdPrefix` | `ToSvg(idScope)`, `VisualSvgOptions.IdScope` |
 | `string` colours on topology nodes, groups, edges, details, stripes, legend items, hierarchy items and icons (`Color`, `BackgroundColor`, `BorderColor`, `LabelColor`, `LabelBackgroundColor`), on flow steps, lanes and connectors and artifact legend items, `TopologyIconSvgPackImportOptions.DefaultColor`, and the `color`/`backgroundColor` parameters of `AddNode`, `AddGroup`, `AddEdge`, `AddEdgeStripe`, `AddNodeDetail`, `AddLane`, `AddConnector`, `TopologyLegend.Add*` and `TopologyIconPack.AddIcon` | `ChartColor?` (`ChartColor` for stripes): `ChartColor.FromHex("#2563EB")`, `ChartColor.Transparent` for `none`, and `ChartColor.FromHex("#2563EB").WithCssVariable("--brand")` for `var(--brand, #2563EB)`. A CSS variable now always carries its fallback colour |
 | `ChartColor` equality through `ValueType.Equals` | `ChartColor` implements `IEquatable<ChartColor>`, `==`, `!=` and `ToString()` (its CSS form) |
-| `ChartPngOptions`, `chart.Png(p => ...)`, `ChartOptions.Png`, `ChartPngOutputScale` | `ChartRasterOptions`, `chart.Raster(p => ...)`, `ChartOptions.Raster`, `ChartRasterScale`; the settings apply to every raster format |
+| `chart.WithPngOutputScale(...)`, `WithPngFont(...)`, `ChartOptions.PngOutputScale`, `PngSupersamplingScale`, `PngTextHinting`, `PngFont*`, `ChartPngOutputScale` | `ChartRasterOptions`, `chart.Raster(p => ...)`, `ChartOptions.Raster`, `ChartRasterScale`; the settings apply to every raster format |
 | `PngOutputScale`, `PngSupersamplingScale`, `PngTextHinting` on grids, blocks, canvases, stories and topology options | `RasterScale`, `RasterSupersampling`, `RasterTextHinting` |
 | `GetPngFontInfo`, `PngFontInfo`, `PngFontSource` | `GetRasterFontInfo`, `RasterFontInfo`, `RasterFontSource` |
 | `AddStateTimelineLane(name, segments, summary, group)`, `ChartSeries.CreateStateTimelineLane(id, name, segments, summary, group)` | `(…, group, summary)`, the same order as the Gantt lane methods |
 | `WardleyMapBlock.SetStages(...)` | `Stages(...)` |
 | `VisualStoryStyleOptions.MacOS(bool light)`, `Windows(bool light)`, `Linux(bool light)` | `MacOS(ThemeMode mode)` and so on |
 | `ChartForgeXMarkdown.ExtractTopologyBlocks(...)` | `VisualMarkupScanner.ExtractBlocks(...)` filtered to `VisualMarkupKind.Topology` |
-| `ChartAxis.Culture(Action<CultureInfo>)`, `ChartSeries.TrendLineConfiguration(Action)`, `HighlightStatuse(...)`, `HealthStatuse(...)` | `ChartAxis.Culture(culture)`, `ChartSeries.TrendLine(...)`, `HighlightStatus(...)`, `HealthStatus(...)` |
+| `ChartSeries.ConfigureTrendLine(...)` | `ChartSeries.TrendLine(...)` |
 | `SvgVisualBlockRenderer`, `PngVisualBlockRenderer`, `HtmlVisualBlockRenderer` and the grid, canvas, story, terminal and fact-block renderer classes | the `ToSvg`, `ToPng`, `ToRgbaImage`, `ToHtmlFragment` and `ToHtmlPage` extensions |
 
 ## Shared theme mode, tone and icon types

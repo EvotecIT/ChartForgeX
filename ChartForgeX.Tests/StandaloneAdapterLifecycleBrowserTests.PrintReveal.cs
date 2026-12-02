@@ -143,12 +143,19 @@ public sealed partial class StandaloneAdapterLifecycleBrowserTests {
                 ChartForgeXGraphExplorer.select(retainedGraph,[{role:'graph-node',id:'n0'}]);
                 if(touched)ChartForgeXGraphExplorer.applyState(retainedGraph,{version:1,viewport:{x:55,y:40,scale:1.8},selection:[{role:'graph-node',id:'n0'}]});
                 ChartForgeXGraphExplorer.highlight(retainedGraph,[{role:'graph-node',id:'n2'}],{dim:true});
-                window.graphPrintChangedViewportEvents=[];
-                retainedGraph.addEventListener('cfxgraphviewport',event=>graphPrintChangedViewportEvents.push(event.detail));
                 lifetimeProbe.recordGlobals=false;lifetimeProbe.recordObservers=false;
             }
             """, touchedCamera);
-        await page.EvaluateAsync("()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))");
+        await page.EvaluateAsync("""
+            async ()=>{
+                await document.fonts.ready;
+                await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+                window.graphPrintChangedViewportEvents=[];
+                retainedGraph.addEventListener('cfxgraphviewport',event=>graphPrintChangedViewportEvents.push(event.detail));
+                document.fonts.dispatchEvent(new Event('loadingdone'));
+            }
+            """);
+        Assert.Equal(0, await page.EvaluateAsync<int>("()=>graphPrintChangedViewportEvents.length"));
         Assert.Equal(touchedCamera, await page.EvaluateAsync<bool>("()=>retainedGraph.__cfxGraphViewportTouched===true"));
         var before = JsonSerializer.Deserialize<JsonElement>(await GraphCommittedStateAsync(page));
         var beforeSize = JsonSerializer.Deserialize<JsonElement>(await GraphPrintRevealStageSizeAsync(page));

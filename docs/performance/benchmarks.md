@@ -10,14 +10,14 @@ fixtures, validation and paired-comparison rules.
 ## Running the runners
 
 Build the solution in Release first. The rendering wrappers read
-`ChartForgeX/bin/Release/net8.0`; the browser runners read the test output,
+`ChartForgeX/bin/Release/net10.0`; the browser runners read the test output,
 which carries HtmlTinkerX and Playwright. Point `-OutputRoot` at a scratch
 directory outside the repository and delete it when you have kept what you need.
 
 ```powershell
 dotnet build .\ChartForgeX.sln -c Release
 $out = 'D:\Scratch\cfx-bench'          # any task-owned scratch directory
-$bin = '.\ChartForgeX.Tests\bin\Release\net8.0'
+$bin = '.\ChartForgeX.Tests\bin\Release\net10.0'
 
 ./Benchmarks/Invoke-RenderingBenchmark.ps1 -Suite Rendering  -SkipBuild -OutputRoot "$out\rendering"
 ./Benchmarks/Invoke-RenderingBenchmark.ps1 -Suite Decimation -SkipBuild -OutputRoot "$out\decimation"

@@ -38,7 +38,8 @@
           return;
         }
         applyLayout(root, root.__cfxGraphState || graphState(root));
-        if (hasFeature(root, 'Viewport') && !root.__cfxGraphViewportTouched && graphStageHasLayout(root)) fitViewport(root);
+        if (hasFeature(root, 'Viewport') && !root.__cfxGraphViewportTouched && graphStageHasLayout(root))
+          fitViewport(root, { notifyUnchanged: false });
       }
     };
     listenGraph(root, root.ownerDocument.fonts, 'loadingdone', invalidateText);

@@ -7,11 +7,11 @@ static class Migration {
         var map = MigrationMap.Load(Directory.GetFiles(mapDirectory, "*.map").OrderBy(f => f, StringComparer.Ordinal));
         var libraries = new List<Compilation>();
         var compilations = new Dictionary<ProjectId, Compilation>();
-        foreach (var project in solution.Projects) {
+        foreach (var project in Runner.PreferredProjects(solution)) {
             var compilation = await project.GetCompilationAsync();
             if (compilation == null) continue;
             compilations[project.Id] = compilation;
-            if (Runner.Libraries.Contains(project.Name)) libraries.Add(compilation);
+            if (Runner.IsLibrary(project)) libraries.Add(compilation);
         }
         var plan = Plan.Build(map, libraries);
         string outDir = Path.Combine(mapDirectory, "..", "out");
@@ -41,9 +41,9 @@ static class Migration {
         var forwarders = new List<Rewriter.ForwarderInfo>();
         var results = new Dictionary<string, SyntaxNode>(StringComparer.Ordinal);
         int changed = 0;
-        foreach (var project in solution.Projects) {
+        foreach (var project in Runner.PreferredProjects(solution)) {
             if (!compilations.TryGetValue(project.Id, out var compilation)) continue;
-            bool isLibrary = Runner.Libraries.Contains(project.Name);
+            bool isLibrary = Runner.IsLibrary(project);
             foreach (var tree in compilation.SyntaxTrees) {
                 string path = tree.FilePath;
                 if (string.IsNullOrEmpty(path) || path.Contains("/obj/") || path.Contains("/bin/") || results.ContainsKey(path) || !File.Exists(path)) continue;

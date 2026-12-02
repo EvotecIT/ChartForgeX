@@ -32,6 +32,8 @@ dotnet run --project tools/fluent-migration -c Release -- plan ChartForgeX.sln t
 dotnet run --project tools/fluent-migration -c Release -- apply ChartForgeX.sln tools/fluent-migration/maps <extra.csproj ...>
 ```
 
+The tool uses each project's declared targets and prefers .NET 10 for multi-target projects that include it.
+
 `plan` writes `out/` next to the maps: unmapped methods, derived templates, kept methods with their reasons, and setters
 that are not public. `apply` rewrites the files in place. Set `FLUENT_DOCS` to a file listing Markdown paths to rewrite
 their C# code blocks instead, and `FLUENT_PROPS` (`Name=Value;...`) for MSBuild properties such as the `ProductDll` the
