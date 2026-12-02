@@ -72,6 +72,19 @@ public sealed class DataFormBrowserTests {
     }
 
     [BrowserFact]
+    public async Task AMonitoringSizedHeatmapDrawsEveryCell() {
+        var chart = ChartDataFormTests.Heatmap(200, 30);
+        // A monitoring report's description names every target and its availability.
+        chart.Accessibility.Description = string.Join(" ", Enumerable.Range(0, 200).Select(row => "dc" + row + " was available 99.5% of the last 30 days, with 2 degraded days."));
+        await using var session = await OpenAsync(Page("<div id=\"chart\">" + Data(chart, "large") + "</div>"), 960, 900);
+        var page = session.Page;
+        await page.WaitForSelectorAsync("svg[data-cfx-renderer=heatmap]");
+        Assert.Equal(chart.Series.Sum(row => row.HeatmapCells.Count(cell => cell.HasValue)), await page.Locator("svg a[data-cfx-state]").CountAsync());
+        Assert.Equal(chart.Accessibility.Description, await page.Locator("svg desc").TextContentAsync());
+        AssertNoConsoleErrors(session);
+    }
+
+    [BrowserFact]
     public async Task AnAutoHeatmapFollowsThePagesColourScheme() {
         await using var session = await OpenAsync(Page("<div id=\"chart\">" + Data(ChartDataFormTests.ThemedHeatmap(ThemeMode.Auto), "auto") + "</div>"), 960, 600);
         var page = session.Page;

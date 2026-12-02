@@ -70,7 +70,7 @@ Each cell is named by its row, column, state and tooltip, as its `<title>` and a
 
 Any chart takes an optional `paint` of `{ text, muted, grid, series }`: colours or colour expressions for titles and legends, axis labels, grid lines and each series. Expressions may use `var()`, `color-mix()`, `rgb()`, `hsl()`, `oklch()` and `oklab()`; they are written as presentation attributes, so no style attribute is needed.
 
-Each category has a unique nonempty `id` and a visible `label`. Each series has a unique nonempty `id`, a visible `name` and exactly one finite number or `null` per category. Null observations leave gaps in lines and areas. Zero observations retain zero ink and have a separate pointer target when selection is enabled. Strings are limited to 2,000 characters, categories to 10,000 and series to 32. Sparse arrays and numeric domains whose span overflows are rejected.
+Each category has a unique nonempty `id` and a visible `label`. Each series has a unique nonempty `id`, a visible `name` and exactly one finite number or `null` per category. Null observations leave gaps in lines and areas. Zero observations retain zero ink and have a separate pointer target when selection is enabled. Strings are limited to 2,000 characters (a `description` to 1,000,000, since a generated one names every row), categories to 10,000 and series to 32. Sparse arrays and numeric domains whose span overflows are rejected.
 
 For line and area charts, optional ISO date strings in category `instant` fields give proportional time spacing. Every category must then have a valid instant, strictly increasing in the supplied order. Other chart types use category bands. `compact: true` omits headings, legends and axes for chart cells.
 

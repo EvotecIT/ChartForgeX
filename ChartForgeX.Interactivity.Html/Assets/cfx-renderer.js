@@ -38,12 +38,13 @@
     if (type === "state-timeline" && values.some(value => value !== null && (!Number.isInteger(value) || value < 0 || value >= stateCount)))
       throw new TypeError("ChartForgeX: state timeline values are state indexes or null.");
   }
-  // Sizes and names every type accepts: the drawing height, whether the label is drawn as a title, and a description.
+  // Sizes and names every type accepts: the drawing height, whether the label is drawn as a title, and a description. A chart's
+  // generated description names its rows, so a large heatmap's runs past the limit for other text.
   function frame(input, captured) {
     if (input.height !== undefined && (typeof input.height !== "number" || !(input.height >= 80 && input.height <= 20000)))
       throw new RangeError("ChartForgeX: height must be a number from 80 to 20000.");
-    if (input.description !== undefined && input.description !== null && (typeof input.description !== "string" || input.description.length > 10000))
-      throw new TypeError("ChartForgeX: description must be a string of at most 10000 characters.");
+    if (input.description !== undefined && input.description !== null && (typeof input.description !== "string" || input.description.length > 1000000))
+      throw new TypeError("ChartForgeX: description must be a string of at most 1000000 characters.");
     captured.height = input.height ?? null;
     captured.showTitle = input.showTitle !== false;
     captured.description = input.description || null;
