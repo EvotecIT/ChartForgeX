@@ -24,6 +24,7 @@ internal static partial class SvgRasterRenderer {
     }
 
     private static bool CollectObjectPoints(SvgRasterElement element, SvgRasterStyle parentStyle, List<SvgRasterElement> ancestors, SvgRasterMatrix parentMatrix, SvgRasterDefinitions definitions, SvgRasterViewport viewport, int referenceDepth, bool applyElementTransform, bool resolveStyle, List<ChartPoint> points) {
+        using var visit = definitions.Resources?.VisitElement();
         if (IsDefinitionElement(element.Name) && !IsSymbolElement(element)) return true;
         var style = resolveStyle ? SvgRasterStyle.Resolve(parentStyle, element, definitions.StyleSheet, ancestors) : parentStyle;
         if (!style.Displayed) return true;
@@ -86,6 +87,7 @@ internal static partial class SvgRasterRenderer {
     }
 
     private static SvgRasterElement ResolveObjectBoundingBoxContent(SvgRasterElement element, SvgRasterDefinitions definitions, int referenceDepth, bool normalizePercentages = true) {
+        using var visit = definitions.Resources?.VisitElement();
         var attributes = element.CopyAttributes();
         if (normalizePercentages) {
             foreach (var name in new List<string>(attributes.Keys)) {

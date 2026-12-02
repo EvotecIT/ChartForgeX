@@ -218,6 +218,7 @@ public static partial class GalleryWriter {
         new(
             "Relationship Diagrams",
             "Topology-rendered relationship maps that stay in SVG/PNG comparison baselines for release visual review.",
+            "drawio-review-steps",
             "visual-entity-relationship-overview",
             "visual-evidence-timeline-relationship",
             "visual-impact-dependency-overview",

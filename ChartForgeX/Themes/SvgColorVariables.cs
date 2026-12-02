@@ -272,6 +272,15 @@ public sealed partial class SvgColorVariables {
         return TryVariable(color, role, out var variable) && TryWrite(variable, color.A / 255.0, out paint);
     }
 
+    /// <summary>
+    /// Returns the CSS paint for a colour drawn at <paramref name="alpha"/>, as a renderer that writes the opacity into the
+    /// paint does: the variable of the colour, mixed with transparent below its own alpha.
+    /// </summary>
+    internal bool TryPaint(ChartColor color, double alpha, SvgColorRole role, out string paint) {
+        paint = string.Empty;
+        return alpha > 0 && TryVariable(color, role, out var variable) && TryWrite(variable, alpha, out paint);
+    }
+
     /// <summary>Maps the RGB operand of an opaque derived tint without adopting the source variable's alpha.</summary>
     internal bool TryOpaquePaint(ChartColor color, SvgColorRole role, out string paint) {
         paint = string.Empty;

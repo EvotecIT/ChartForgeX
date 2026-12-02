@@ -10,10 +10,13 @@ namespace ChartForgeX.SvgRaster;
 /// <summary>One compilation's exact immutable artwork captures and declared pixel-array/sample debit; never enables filters.</summary>
 internal sealed class SvgRasterResourceContext {
     private const int MaximumSvgCacheEntries = 1024;
+    private const int MaximumElementVisits = 100_000;
     private readonly Dictionary<string, VisualSceneImageData> _rasters = new(StringComparer.Ordinal);
     private readonly HashSet<string> _invalidRasters = new(StringComparer.Ordinal);
     private readonly Dictionary<SvgRasterCaptureKey, SvgRasterCapturedImage> _svg = new();
     private readonly CancellationToken _cancellation;
+    private int _elementVisits;
+    private int _elementDepth;
 
     internal SvgRasterResourceContext(SvgRasterFilterContext? filters = null) {
         Budget = filters?.Budget ?? new RasterCumulativeDebit(RasterEffectPreflight.MaximumLiveBytes, RasterEffectPreflight.MaximumWorkSamples);
@@ -23,6 +26,16 @@ internal sealed class SvgRasterResourceContext {
     internal CancellationToken Cancellation => _cancellation;
     internal string? ItemId { get; set; }
     internal void CheckCancellation() => _cancellation.ThrowIfCancellationRequested();
+    internal ElementVisit VisitElement() {
+        CheckCancellation();
+        if (_elementVisits == MaximumElementVisits)
+            throw new VisualResourceLimitException("NativeSvgElementVisits", MaximumElementVisits, _elementVisits + 1L, ItemId);
+        if (_elementDepth == SvgRasterParser.MaximumElementDepth)
+            throw new VisualResourceLimitException("NativeSvgElementDepth", SvgRasterParser.MaximumElementDepth, _elementDepth + 1L, ItemId);
+        _elementVisits++;
+        _elementDepth++;
+        return new ElementVisit(this);
+    }
 
     internal void ReserveCanvas(int width, int height) => ReservePixelArray(RasterAllocationGuard.Calculate(width, height, 1, 1).ByteCount);
     internal void ReservePixelArray(long bytes) => Reserve(bytes, bytes);
@@ -77,6 +90,12 @@ internal sealed class SvgRasterResourceContext {
         // An exhausted cache keeps rendering/admission exact; uncached captures still pay every real allocation.
         if (_svg.Count < MaximumSvgCacheEntries) _svg.Add(key, captured);
         return captured;
+    }
+
+    internal readonly struct ElementVisit : IDisposable {
+        private readonly SvgRasterResourceContext _context;
+        internal ElementVisit(SvgRasterResourceContext context) => _context = context;
+        public void Dispose() => _context._elementDepth--;
     }
 }
 

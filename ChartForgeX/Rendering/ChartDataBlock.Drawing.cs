@@ -1,0 +1,236 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using ChartForgeX.Core;
+using ChartForgeX.Primitives;
+using ChartForgeX.Themes;
+
+namespace ChartForgeX.Rendering;
+
+/// <summary>What the browser renderer needs to draw a chart from its data block: its type, size and names.</summary>
+internal sealed class ChartDataDrawing {
+    internal ChartDataDrawing(string type, double height, string? title, string? description) {
+        Type = type;
+        Height = height;
+        Title = title;
+        Description = description;
+    }
+
+    internal string Type { get; }
+    internal double Height { get; }
+    internal string? Title { get; }
+    internal string? Description { get; }
+
+    /// <summary>Gets or sets the colour variables the native drawing paints with, for a chart that follows the page's theme.
+    /// Paints are then written as the same custom property expressions; without them they are literal colours.</summary>
+    internal SvgColorVariables? Variables { get; set; }
+}
+
+internal sealed partial class ChartDataBlock {
+    /// <summary>The most rows, columns, cells and states of a categorical heatmap the browser renderer draws.</summary>
+    internal const int MaximumHeatmapRows = 5000, MaximumHeatmapColumns = 1000, MaximumHeatmapCells = 250_000, MaximumHeatmapStates = 64;
+
+    /// <summary>The most series and categories of a series chart the browser renderer draws.</summary>
+    internal const int MaximumSeries = 32, MaximumCategories = 10000;
+
+    // Hatch lines are drawn in the backdrop colour at this opacity, as the native pattern tiles draw them.
+    private const double HatchOpacity = .45;
+
+    /// <summary>Gets or sets the drawing the block also describes, written as its <c>d</c> member.</summary>
+    internal ChartDataDrawing? Drawing { get; set; }
+
+    /// <summary>
+    /// Returns the browser renderer's type for the chart, or null when the renderer can't draw it as the native renderer does:
+    /// mixed or unsupported series kinds, mark options, item styles or point colours, annotations, plot regions, additional value
+    /// axes, a value axis that isn't linear or has set bounds, line breaks the data doesn't mark, uneven category positions, or more
+    /// rows, columns, cells, states or series than the renderer takes.
+    /// </summary>
+    internal static string? DrawingType(Chart chart) {
+        var all = chart.Series;
+        if (all.Count == 0 || chart.Annotations.Count > 0 || chart.PlotRegions.Count > 0) return null;
+        // Mark options, item styles and point colours change single marks, which the data form draws alike.
+        if (all.Any(item => item.MarkOptions != null || item.HasItemStyler || item.PointColors.Any(color => color.HasValue)
+            || item.RenderPoints.Any(point => point.MarkOptions != null))) return null;
+        // The browser takes names and cell texts of at most 2,000 characters, and draws axes in their usual direction.
+        var name = chart.Accessibility.Name ?? (!string.IsNullOrWhiteSpace(chart.Title) ? chart.Title : chart.Options.Labels.UntitledChart);
+        if (!Fits(name, true) || !Fits(chart.Title) || all.Any(item => !Fits(item.Name)) || chart.Options.XAxis.Reversed || chart.Options.YAxis.Reversed
+            || chart.Options.SecondaryXAxis.Reversed || chart.Options.SecondaryYAxis.Reversed) return null;
+        if (all.All(series => series.Kind == ChartSeriesKind.Heatmap && series.IsCategoricalHeatmapRow))
+            return HeatmapDrawable(chart) ? "heatmap" : null;
+        var source = new ChartDataSource(chart);
+        if (source.Kind != ChartDataTableKind.Series || source.Unsupported.Count > 0 || source.Series.Count is 0 or > MaximumSeries) return null;
+        var series = source.Series.Select(item => item.Source).ToArray();
+        if (series.Length != all.Count) return null;
+        var first = series[0];
+        // The browser draws straight, solid segments, stacks values as they are and spaces time by elapsed time.
+        if (series.Any(item => item.Kind != first.Kind || item.ValueAxis != first.ValueAxis || item.AdditionalValueAxis != null || item.HistogramBinLayout != null
+                || item.Interpolation != ChartInterpolation.Linear || item.NormalizedTo != null || item.StrokeStyle != null || item.StrokeSegments.Count > 0)
+            || chart.Options.XAxis.TimeSpacing != null || chart.Options.XAxis.TimeSessions != null
+            || chart.Options.YAxis.TimeSpacing != null || chart.Options.YAxis.TimeSessions != null)
+            return null;
+        var horizontal = ChartCartesianOrientation.IsHorizontal(chart);
+        var stacked = chart.Options.Bars.Mode == ChartBarMode.Stacked;
+        string? type = first.Kind switch {
+            ChartSeriesKind.Line when !horizontal => "line",
+            ChartSeriesKind.Area when !horizontal => "area",
+            // A chart-wide stacked mode stacks bars without a named group, which the browser draws only for columns in one group.
+            ChartSeriesKind.Bar or ChartSeriesKind.HorizontalBar when horizontal => series.All(item => item.StackGroup == null) && !stacked ? "bar" : null,
+            ChartSeriesKind.Bar when series.All(item => item.StackGroup == null) => stacked ? "stacked" : "column",
+            ChartSeriesKind.Bar when series.All(item => item.StackGroup != null && item.StackGroup == first.StackGroup) => "stacked",
+            _ => null
+        };
+        if (type == null) return null;
+        // The browser places values on a linear axis from zero over the data, and draws a line through every sample.
+        var axis = ChartCartesianOrientation.ValueAxis(chart, first.ValueAxis);
+        if (axis.Scale != ChartScaleKind.Linear || axis.Max.HasValue || axis.Min is double min && (min != 0 || series.Any(item => item.RenderPoints.Any(point => point.Y < 0))))
+            return null;
+        // Categories take their positions from the data: a logarithmic category axis or one with set bounds keeps its drawings.
+        var categoryAxis = ChartCartesianOrientation.CategoryAxis(chart);
+        if (categoryAxis.Scale is not (ChartScaleKind.Linear or ChartScaleKind.Time) || categoryAxis.Min.HasValue || categoryAxis.Max.HasValue) return null;
+        var keys = source.Keys();
+        if (keys.Length == 0 || keys.Length > MaximumCategories || keys.Any(key => key.Occurrence > 0)) return null;
+        // The browser breaks a line at every row a series has no value in. A missing value is such a row, so the break is drawn;
+        // a break between neighbouring rows, or rows that only another series has between two joined samples, would be drawn
+        // differently, so those charts keep their drawings.
+        if (type is "line" or "area") {
+            var position = new Dictionary<double, int>();
+            for (var index = 0; index < keys.Length; index++) position[keys[index].X] = index;
+            foreach (var item in series) {
+                var points = item.RenderPoints;
+                for (var index = 1; index < points.Count; index++) {
+                    if (!position.TryGetValue(points[index].X, out var at) || !position.TryGetValue(points[index - 1].X, out var before)) return null;
+                    if (points[index].BreakBefore != at - before > 1) return null;
+                }
+            }
+        }
+        // Lines and areas over time are placed by instant; everything else takes one equal band per category.
+        if (source.IsTime) return type is "line" or "area" ? type : null;
+        for (var index = 1; index < keys.Length; index++) if (keys[index].X - keys[index - 1].X != 1) return null;
+        if (keys.Any(key => !Fits(source.CategoryText(key.X)))) return null;
+        return type;
+    }
+
+    private static bool HeatmapDrawable(Chart chart) {
+        var rows = chart.Series;
+        var columns = Columns(chart);
+        if (rows.Count > MaximumHeatmapRows || columns.Length is 0 or > MaximumHeatmapColumns || (long)rows.Count * columns.Length > MaximumHeatmapCells) return false;
+        // Every state a cell resolves to is listed, registered or not.
+        var legend = new ChartStateCategoryLegend(chart);
+        var states = new HashSet<string>(legend.Categories.Select(state => state.Key), StringComparer.Ordinal);
+        foreach (var row in rows) foreach (var cell in row.HeatmapCells) if (cell.HasValue) states.Add(legend.Resolve(cell.Value.State).Key);
+        if (states.Count is 0 or > MaximumHeatmapStates) return false;
+        var format = ChartAxisValueFormatter.Create(chart.Options.XAxis, columns);
+        if (columns.Any(column => !Fits(format(column))) || rows.Any(row => !Fits(row.Name, true) || !Fits(row.LaneGroup))) return false;
+        if (legend.Categories.Concat(rows.SelectMany(row => row.HeatmapCells).Where(cell => cell.HasValue).Select(cell => legend.Resolve(cell!.Value.State)))
+                .Any(state => !Fits(state.Key, true) || !Fits(state.Label, true))) return false;
+        // A link keeps its text as written, and the browser takes no control characters in it.
+        if (rows.Any(row => row.HeatmapCells.Any(cell => cell.HasValue && (!Fits(cell.Value.Tooltip) || !Fits(cell.Value.Text)
+                || !Fits(cell.Value.Href) || cell.Value.Href?.Any(char.IsControl) == true)))) return false;
+        if (rows.Any(row => row.RenderPoints.Any(point => point.X != Math.Floor(point.X) || point.X < 1) || row.HeatmapCells.Any(cell => cell?.MarkOptions != null))) return false;
+        return ChartCategoryGroupPlan.TryCreateMatrix(chart.Options.XAxis, columns, horizontal: false) == null
+            && ChartCategoryGroupPlan.TryCreateMatrix(chart.Options.YAxis, Enumerable.Range(1, rows.Count).Select(index => (double)index), horizontal: true) == null;
+    }
+
+    // Texts the browser renderer takes: at most 2,000 characters, and not blank where it needs one.
+    private static bool Fits(string? text, bool required = false) =>
+        text == null ? !required : text.Length <= 2000 && (!required || !string.IsNullOrWhiteSpace(text));
+
+    private static double[] Columns(Chart chart) {
+        var count = chart.Series.Select(row => Math.Max(row.HeatmapCells.Count, row.HeatmapColumnCount ?? 0)).DefaultIfEmpty(0).Max();
+        return Enumerable.Range(1, count).Select(index => (double)index).ToArray();
+    }
+
+    private Json WriteDrawing(ChartDataDrawing drawing) {
+        var json = new Json().Name("d").Open('{').Name("type").Text(drawing.Type).Name("h").Number(Math.Round(drawing.Height, 1));
+        if (!string.IsNullOrWhiteSpace(drawing.Title)) json.Name("title").Text(drawing.Title!);
+        if (!string.IsNullOrWhiteSpace(drawing.Description)) json.Name("desc").Text(drawing.Description!);
+        // Text, axis text and grid lines, painted as the native drawing paints them.
+        var theme = _chart.Options.ThemeMode == ThemeMode.Auto ? _chart.Options.Theme.ResolvePresentation(ThemeMode.Light) : _chart.Options.ResolvedTheme;
+        json.Name("ink").Open('[').Text(Paint(drawing, theme.Text, 1, SvgColorRole.Text)).Text(Paint(drawing, theme.Text2, 1, SvgColorRole.Text))
+            .Text(Paint(drawing, theme.Grid, 1, SvgColorRole.Grid)).Close(']');
+        if (drawing.Type == "heatmap") WriteHeatmap(json, drawing);
+        else WriteValueTicks(json, drawing);
+        return json.Close('}');
+    }
+
+    // The browser draws five value ticks evenly over the data from zero (cfx-renderer domain()). Their labels are written here
+    // with the value axis's own format, so units, percentages and durations read as in the native drawing.
+    private void WriteValueTicks(Json json, ChartDataDrawing drawing) {
+        double low = 0, high = 0;
+        if (drawing.Type == "stacked") {
+            foreach (var group in _chart.Series.SelectMany(series => series.RenderPoints).GroupBy(point => point.X)) {
+                low = Math.Min(low, group.Where(point => point.Y < 0).Sum(point => point.Y));
+                high = Math.Max(high, group.Where(point => point.Y > 0).Sum(point => point.Y));
+            }
+        } else {
+            foreach (var point in _chart.Series.SelectMany(series => series.RenderPoints)) { low = Math.Min(low, point.Y); high = Math.Max(high, point.Y); }
+        }
+        if (low == high) { low = 0; high = 1; }
+        var format = _source.ValueText(_chart.Series[0]);
+        json.Name("vt").Run(Enumerable.Range(0, 5).Select(tick => (long?)_texts.Entry(format(low + (high - low) * (tick / 4.0)))));
+    }
+
+    // The colour at an opacity, as the native drawing writes it: the custom property expression of a themed colour, else the colour.
+    private static string Paint(ChartDataDrawing drawing, ChartColor color, double opacity, SvgColorRole role) {
+        var alpha = color.A / 255.0 * opacity;
+        if (drawing.Variables != null && drawing.Variables.TryPaint(color, alpha, role, out var paint)) return paint;
+        return alpha >= 0.9995 ? color.WithAlpha(255).ToCss() : color.WithOpacity(Math.Max(0, Math.Min(1, alpha))).ToCss();
+    }
+
+    // Cells as state indexes, one row each; tooltips, links and cell text as dictionary references. The states carry how the
+    // native renderer paints them (ChartStateMark), so both drawings show the same colours, patterns and outlines.
+    private void WriteHeatmap(Json json, ChartDataDrawing drawing) {
+        var options = _chart.Options;
+        var columns = Columns(_chart);
+        var format = ChartAxisValueFormatter.Create(options.XAxis, columns);
+        json.Name("cols").Run(columns.Select(column => (long?)_texts.Entry(format(column))));
+        json.Name("gap").Number(Math.Max(0, options.Heatmap.CellGap ?? 2)).Name("r").Number(options.Heatmap.CellRadius ?? options.Theme.BarRadius);
+        if (options.Heatmap.CellRadius.HasValue) json.Name("rr").Number(1);
+        if (options.Heatmap.ColumnWindow == ChartHeatmapColumnWindow.Latest) json.Name("latest").Number(1);
+        if (!options.ShowAxes || !options.XAxis.Visible || !options.Heatmap.ShowColumnLabels) json.Name("nocols").Number(1);
+        if (!options.ShowAxes || !options.YAxis.Visible) json.Name("norows").Number(1);
+        // The row axis title heads the row names in the chart's data table.
+        if (!string.IsNullOrWhiteSpace(options.YAxis.Title)) json.Name("rt").Text(options.YAxis.Title);
+        var legend = new ChartStateCategoryLegend(_chart);
+        var states = new List<ChartStateCategory>(legend.Categories);
+        var index = new Dictionary<string, int>(StringComparer.Ordinal);
+        for (var i = 0; i < states.Count; i++) if (!index.ContainsKey(states[i].Key)) index[states[i].Key] = i;
+        int StateOf(ChartHeatmapCell cell) {
+            var state = legend.Resolve(cell.State);
+            if (index.TryGetValue(state.Key, out var found)) return found;
+            states.Add(state);
+            return index[state.Key] = states.Count - 1;
+        }
+        var rows = new Json().Name("rows").Open('[');
+        foreach (var row in _chart.Series) {
+            var cells = Enumerable.Range(0, columns.Length).Select(column => column < row.HeatmapCells.Count ? row.HeatmapCells[column] : null).ToArray();
+            rows.Open('{').Name("n").Text(row.Name);
+            if (row.LaneGroup != null) rows.Name("g").Number(_texts.Entry(row.LaneGroup));
+            rows.Name("k").Run(cells.Select(cell => cell.HasValue ? (long?)StateOf(cell.Value) : null));
+            WriteReferences(rows, "tt", cells.Select(cell => cell?.Tooltip is { Length: > 0 } text ? _texts.Entry(text) : -1).ToArray());
+            WriteReferences(rows, "hr", cells.Select(cell => cell?.Href is { Length: > 0 } href ? _texts.Entry(href) : -1).ToArray());
+            WriteReferences(rows, "x", cells.Select(cell => cell?.Text is { Length: > 0 } text ? _texts.Entry(text) : -1).ToArray());
+            rows.Close('}');
+        }
+        rows.Close(']');
+        var backdrop = ChartStateMark.Backdrop(_chart);
+        json.Name("states").Open('[');
+        foreach (var state in states) {
+            var mark = ChartStateMark.For(state, backdrop);
+            var pattern = state.Pattern switch {
+                ChartStatePattern.Hatched => 1, ChartStatePattern.CrossHatched => 2, ChartStatePattern.Outlined => 3, _ => 0
+            };
+            json.Open('[').Text(state.Key).Text(state.Label).Text(state.Color.ToHex()).Number(Math.Round(mark.FillOpacity, 3)).Number(pattern)
+                .Number(Math.Round(mark.OutlineOpacity, 3)).Text(mark.LineColor.ToHex());
+            // A chart that follows the page's theme also carries the fill, outline and hatch paints of its native drawing.
+            if (drawing.Variables != null)
+                json.Text(Paint(drawing, state.Color, mark.FillOpacity, SvgColorRole.Status)).Text(Paint(drawing, state.Color, mark.OutlineOpacity, SvgColorRole.Status))
+                    .Text(Paint(drawing, mark.LineColor, HatchOpacity, SvgColorRole.Surface));
+            json.Close(']');
+        }
+        json.Close(']');
+        // The legend lists the registered categories, as the native legend does.
+        json.Name("legend").Number(ChartLegendVisibility.ForEntries(_chart, legend.Categories.Count) ? legend.Categories.Count : 0);
+        json.Append(rows);
+    }
+}

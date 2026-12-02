@@ -38,7 +38,7 @@ document.getElementById("close-chart").addEventListener("click", () => {
 
 ## Data contract
 
-The supported types are `line`, `area`, `bar` (horizontal), `column`, `stacked` (vertical), `win-loss`, `bullet`, `donut`, `gauge` and `state-timeline`. Bullet accepts a measure series and an optional target series. Win/loss draws the sign and returns the original numeric value when selected.
+The supported types are `line`, `area`, `bar` (horizontal), `column`, `stacked` (vertical), `win-loss`, `bullet`, `donut`, `gauge`, `state-timeline` and `heatmap`. Bullet accepts a measure series and an optional target series. Win/loss draws the sign and returns the original numeric value when selected.
 
 A donut takes one series of nonnegative values, one per category; each category is a slice and a legend entry, and the total sits in the centre. A gauge takes one category, a value series and an optional target series, plus optional `minimum` (default 0) and `maximum` (default the larger of 1 and the values). Its arc and hole follow the native gauge and donut defaults.
 
@@ -53,11 +53,45 @@ const chart = ChartForgeXRenderer.create(host, {
 });
 ```
 
-Each category has a unique nonempty `id` and a visible `label`. Each series has a unique nonempty `id`, a visible `name` and exactly one finite number or `null` per category. Null observations leave gaps in lines and areas. Zero observations retain zero ink and have a separate pointer target when selection is enabled. Strings are limited to 2,000 characters, categories to 10,000 and series to 32. Sparse arrays and numeric domains whose span overflows are rejected.
+A heatmap draws rows of cells over labelled columns, one state per cell, with a tooltip and a link each. It's the shape of a monitoring report: hundreds of targets, a cell a day.
+
+```javascript
+const chart = ChartForgeXRenderer.create(host, {
+  type: "heatmap", label: "Availability",
+  columns: ["Nov 1", "Nov 2", "Nov 3"],
+  states: [{ id: "up", label: "Up", color: "#2f9e44" }, { id: "down", label: "Down", color: "#e03131", pattern: "cross-hatched" }],
+  rows: [{ id: "dc1", name: "DC1", group: "Site 0", cells: [0, 1, null], tooltips: ["99%", "12%", null], links: ["/dc1", "/dc1", null] }]
+});
+```
+
+A heatmap takes up to 1,000 `columns` (labels), up to 5,000 `rows` with unique ids, at most 250,000 cells in all, and 1 to 64 `states`. Links can't contain control characters. A state has a hexadecimal `color` and optional `line` colour, `fill` and `outline` opacities, and a `pattern` of `hatched`, `cross-hatched` or `outlined`, painted as the native state marks are. Each cell is a state index or `null`. Optional per-cell `tooltips`, `links` and `texts` are strings or `null`; links must be `http`, `https`, `mailto` or relative. Rows with a `group` get a group heading. A state's optional `paint` of `{ fill, outline, line }` replaces its colour and opacities with colour expressions, such as `color-mix(in srgb, var(--cfx-auto-color-outcome-pass-fill, #1D8A52) 38%, transparent)`. `gap`, `radius`, `latest` (keep the newest columns when the host is narrow), `columnLabels`, `rowLabels` and `legend` (how many states the legend lists) follow the native heatmap options.
+
+Each cell is named by its row, column, state and tooltip, as its `<title>` and accessible name. Linked cells are links in one keyboard stop: arrow keys move through the grid, and Enter follows the link. Heatmaps have no `onSelect`, `append` or `replaceSeries`.
+
+Any chart takes an optional `paint` of `{ text, muted, grid, series }`: colours or colour expressions for titles and legends, axis labels, grid lines and each series. Expressions may use `var()`, `color-mix()`, `rgb()`, `hsl()`, `oklch()` and `oklab()`; they are written as presentation attributes, so no style attribute is needed.
+
+Each category has a unique nonempty `id` and a visible `label`. Each series has a unique nonempty `id`, a visible `name` and exactly one finite number or `null` per category. A series may add `texts`, one string or `null` per category, which its mark titles show in place of the plain number, and a chart may add `valueLabels`, five strings for its five value ticks from the lowest to the highest. Both describe the values as given, so a later `update` or `append` draws plain numbers again. Null observations leave gaps in lines and areas. Zero observations retain zero ink and have a separate pointer target when selection is enabled. Strings are limited to 2,000 characters (a `description` to 1,000,000, since a generated one names every row), categories to 10,000 and series to 32. Sparse arrays and numeric domains whose span overflows are rejected.
 
 For line and area charts, optional ISO date strings in category `instant` fields give proportional time spacing. Every category must then have a valid instant, strictly increasing in the supplied order. Other chart types use category bands. `compact: true` omits headings, legends and axes for chart cells.
 
 Selection supports click, Enter and Space. Arrow keys, Home and End move between marks. Stable category and series IDs preserve focus across updates. If a focused mark disappears, focus moves to the first remaining mark of its series, then the first mark, or the empty drawing. The selected mark keeps an outline across redraws. `onSelect` receives an immutable `{ categoryId, seriesId, value }` record.
+
+## Charts written as their data
+
+`HtmlChartRenderer.TryRenderData(chart, options, scope, out html)` writes a .NET chart as its data instead of as drawings. The fragment is one `<div class="chartforgex-data" role="figure">` with the chart's accessible name, a reserved height and the inert `<script type="application/json" data-cfx-chart-data>` block that `RenderWidths` writes for tables, with a `d` member that says how to draw it. The browser draws it at the width of its host, so one page carries the data once instead of three drawings. A 200-row, 30-column heatmap with a tooltip and a link in every cell is about 43 KB (8 KB gzipped) as data, against about 4.7 MB (330 KB gzipped) as a width set.
+
+```csharp
+var renderer = new HtmlChartRenderer { Nonce = nonce };
+var html = renderer.TryRenderData(chart, new HtmlWidthSetOptions(), "availability", out var data)
+    ? data
+    : renderer.RenderWidths(chart, new HtmlWidthSetOptions { IncludeData = true }, "availability");
+```
+
+It covers categorical heatmaps (`AddHeatmapCategoryRow`) and line, area, column, stacked column and horizontal bar charts whose series share one kind and one value axis. Lines and areas may use a time axis; the others need one category per position. Columns stacked by `Bars.Mode` draw stacked. `CanRenderData(chart)` returns false, and `TryRenderData` writes nothing, for every other chart, and for charts with mark options, item styles or point colours, annotations, plot regions, additional value axes, a reversed axis, a logarithmic category axis or one with set bounds, a logarithmic value axis or one with set bounds (a zero minimum is fine while no value is negative), stepped or smooth lines, dashed or restyled strokes, ordinal or session time spacing, normalized stacks, horizontal bars stacked by `Bars.Mode`, a name, title, series, row, state, category label, tooltip or link longer than 2,000 characters, links with control characters, line breaks the data doesn't mark, samples one line skips between rows another line has, more than 32 series or 10,000 categories, heatmaps with point colours, grouped axes, more than 5,000 rows, 1,000 columns, 250,000 cells, no state or more than 64 states, and numeric heatmaps. `TryRenderData` also writes nothing for a series chart with more rows than `MaxRows`, so the browser never draws part of a chart. Those pages use `RenderWidths`.
+
+The page loads `HtmlChartDataAssets.ReaderScriptFile` and then `HtmlDataChartAssets.ScriptFile`, as files or with the page's nonce; neither needs inline styles, `eval` or a request to the server, so pages opened from `file://` draw too. When the document is ready the renderer draws every `.chartforgex-data` element, and it watches the document, so a chart added later (a template, a deferred region) is drawn and one removed is released. `ChartForgeXRenderer.mount(scope)` draws the data charts in a scope that aren't drawn yet and returns how many it drew; it skips elements outside the document. `unmount(scope)` releases them. Calling either again changes nothing.
+
+The drawing comes from the data, so it follows the chart's palette, state colours and patterns, heatmap gap, radius and column window, and titles, but not every native layout rule or font measurement. Value ticks and mark titles use the chart's value format, so units, percentages and durations read as in the width set. Its paints are those of the width set: with `ThemeMode.Auto` the fragment carries the same scoped theme properties, and cells, series, text and grid lines are painted with the same `var(--cfx-auto-…)` and `color-mix()` expressions, so the drawing follows `prefers-color-scheme` and the page's shared `--hfx-*` colour roles. Light and Dark charts carry literal colours. `CfxEnhance.data(element)` reads the block of a data chart as it reads a width set's, so tables built from it keep working; a heatmap reads as a table of its rows, with one column per period and the state of each cell. Pointer hover needs the width set's drawings and doesn't apply; the drawn marks have their own titles. Without scripts the element stays empty.
 
 ## Layout and lifetime
 
@@ -117,4 +151,4 @@ Every retained-state check passed in both runs: 2,000 marks, the newest period l
 
 Set `--cfx-color-text`, `--cfx-color-border` and `--cfx-series-1` through `--cfx-series-32` on the host to inherit a page's theme. Labels are inserted as text. Titles expose complete labels when the axis or legend shortens them.
 
-The resource under `Assets/cfx-renderer.js` is a template. Distribute the resolved `Script` or `ScriptFile` output so the browser receives the native policy from the same package version.
+The resources under `Assets/cfx-renderer.*.js` are the parts of one template. Distribute the resolved `Script` or `ScriptFile` output so the browser receives the native policy from the same package version.

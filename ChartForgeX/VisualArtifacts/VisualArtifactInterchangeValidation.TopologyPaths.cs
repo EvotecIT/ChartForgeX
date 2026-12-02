@@ -9,9 +9,10 @@ internal static partial class VisualArtifactInterchangeValidation {
     private static void ValidateTopologyPaths(VisualArtifactInterchangeEnvelope envelope, ISet<string> entityIds) {
         var paths = envelope.Topology?.PathDecorations;
         var edgePaths = envelope.Edges.Where(edge => edge.Topology?.PathGeometry != null).ToArray();
-        if ((paths == null || paths.Count == 0) && edgePaths.Length == 0 && !envelope.Edges.Any(edge => edge.Topology?.PreparedEdgePlan?.Geometry != null)) return;
-        Count((paths?.Count ?? 0) + edgePaths.Length, TopologyPathDecoration.MaximumPaths, "topology path decorations");
-        var pathCount = (paths?.Count ?? 0) + edgePaths.Length;
+        var surfaceNodes = envelope.Nodes.Where(node => node.Topology?.SurfacePaths.Count > 0).ToArray();
+        var pathCount = (paths?.Count ?? 0) + edgePaths.Length + surfaceNodes.Sum(node => node.Topology!.SurfacePaths.Count);
+        if (pathCount == 0 && !envelope.Edges.Any(edge => edge.Topology?.PreparedEdgePlan?.Geometry != null)) return;
+        Count(pathCount, TopologyPathDecoration.MaximumPaths, "topology path decorations");
         var total = 0;
         foreach (var path in paths ?? new System.Collections.Generic.List<TopologyPathDecoration>()) {
             if (path == null) throw new ArgumentException("Topology path decorations cannot be null.", nameof(envelope));
@@ -21,6 +22,16 @@ internal static partial class VisualArtifactInterchangeValidation {
             total += path.Commands.Count;
             if (total > TopologyPathDecoration.MaximumTotalCommands) throw new ArgumentException("Topology path decorations exceed 65536 commands.", nameof(envelope));
             // The immutable wrapper has already checked finite bounded coordinates, exact arity, subpaths and paint lengths.
+        }
+        foreach (var node in surfaceNodes) {
+            var ids = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var path in node.Topology!.SurfacePaths) {
+                if (path == null || !ids.Add(path.Id))
+                    throw new ArgumentException("Native node surface paths require distinct local IDs and cannot be null.", nameof(envelope));
+                total += path.Commands.Count;
+                if (total > TopologyPathDecoration.MaximumTotalCommands)
+                    throw new ArgumentException("Topology paths exceed 65536 commands.", nameof(envelope));
+            }
         }
         var routePoints = 0;
         foreach (var edge in edgePaths) {

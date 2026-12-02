@@ -323,6 +323,7 @@ internal static partial class TopologyRenderPrimitives {
     }
 
     public static double EdgeRouteOffset(TopologyChart chart, TopologyEdge edge) {
+        if (chart.PreservesAuthoredGeometry) return 0;
         var related = chart.Edges
             .Where(candidate => SameEdgePair(candidate, edge))
             .OrderBy(candidate => candidate.Id, StringComparer.Ordinal)

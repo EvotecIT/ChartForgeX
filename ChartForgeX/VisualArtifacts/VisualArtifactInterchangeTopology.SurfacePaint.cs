@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using ChartForgeX.Topology;
 
 namespace ChartForgeX.VisualArtifacts;
 
@@ -16,6 +17,8 @@ public sealed partial class VisualArtifactInterchangeTopologyNode {
 }
 
 public sealed partial class VisualArtifactInterchangeTopologyGroup {
+    /// <summary>Gets or sets the authored manual container header in captured coordinates. Non-null requires version2.</summary>
+    public TopologyGroupHeaderBand? HeaderBand { get; set; }
     /// <summary>Gets or sets the captured boundary width. Non-null requires version2.</summary>
     public double? StrokeWidth { get;set; }
     /// <summary>Gets or sets completed own-object ink opacity, excluding descendants. Non-null requires version2.</summary>

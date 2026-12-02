@@ -18,7 +18,7 @@
 
   function enhance(svg, options) {
     if (svg.cfx) return svg.cfx;
-    // Give assistive technology an empty status region before the first update, including in closed dialogs.
+    // Prepare the status region even in closed dialogs.
     S.announce("", svg, true);
     function announce(text) { S.announce(text, svg); }
     var o = options || {}, L = {}, key, hooks = [];
@@ -43,7 +43,7 @@
       var s = +attr(el, "data-cfx-series"), p = +(attr(el, "data-cfx-point") || attr(el, "data-cfx-source-point") || n), point = island[s + ":" + p] || {};
       var instant = attr(el, "data-cfx-x-instant") || point.xi, raw = attr(el, "data-cfx-x"), note = el.querySelector("title"), aria = attr(el, "aria-label");
       if (note && note.parentNode === el) {
-        // One tooltip: the authored title becomes the tooltip hint and, without another name, the accessible name.
+        // Reuse the authored title as tooltip hint and fallback accessible name.
         if (!aria) el.setAttribute("aria-label", aria = note.textContent);
         el.removeChild(note);
       } else note = null;
@@ -61,8 +61,7 @@
       m.xv = instant ? iso(m.x) : raw == null ? null : m.raw;
       if (!series[s]) series[s] = { key: attr(el, "data-cfx-series-key") };
       (bySeries[s] = bySeries[s] || []).push(m);
-      // A point mark (a lone marker, or a line point without one) takes a ring, like its static selected look.
-      // An empty calendar day, a missing radar spoke or a retained off-window fact is not a mark a reader can reach.
+      // Use rings on points. Exclude missing and off-window marks from interaction.
       m.absent = attr(el, "data-cfx-empty") === "true" || attr(el, "data-cfx-missing") === "true" || attr(el, "data-cfx-visible") === "false";
       // A bare mark paints nothing of its own (a line or band vertex): it is there at its logical anchor.
       m.bare = !el.querySelector("rect:not([data-cfx-role$=hit-area]),path,circle,ellipse,polygon,polyline,line,text");
@@ -123,7 +122,7 @@
       return ctm ? pt.matrixTransform(ctm.inverse()) : pt;
     }
     function box(r) { var a = user(r.l, r.t), b = user(r.r, r.b); return { x: a.x, y: a.y, w: b.x - a.x, h: b.y - a.y }; }
-    // Logical scene coordinates to client pixels: fluid roots stretch X only; viewBox roots use the screen matrix.
+    // Fluid roots stretch X only; viewBox roots use the screen matrix.
     function client(x, y) {
       var r = svg.getBoundingClientRect(), pt;
       if (!svg.hasAttribute("viewBox")) return { x: r.left + x * r.width / (size[0] || r.width), y: r.top + y * r.height / (size[1] || r.height) };
@@ -199,8 +198,7 @@
       var parts = ms.slice(0, 3).map(function (m) { var name = series[m.s].name; return m.head && name && order.length > 1 ? m.head + " · " + name : m.head || name || m.value; });
       return parts.join(", ") + (ms.length > 3 ? " +" + (ms.length - 3) : "");
     }
-    // What a reader calls a field value: a date reads as the mark's own label, a value shared by the whole series as the
-    // series name, anything else as itself. Link targets use it for chips; the raw values stay the filter.
+    // Use mark labels for dates and series names for series-wide values. Filter on raw values.
     function said(m, name, v) {
       var own = bySeries[m.s], info = series[m.s];
       if (DATE.test(v)) return m.head || String(v);
@@ -334,8 +332,7 @@
       var own = seriesMarks(m.s), i = own.indexOf(m) + step;
       return own[Math.max(0, Math.min(own.length - 1, i))];
     }
-    // Up and Down move between series at the same category (a stack, a group, a heatmap column, lines sharing X),
-    // skipping series with nothing there. Series sampled at other X positions take the nearest mark.
+    // Up and Down move to the next nonempty series at the same or nearest category.
     function switchSeries(m, step) {
       function key(x) { return isNaN(m.x) ? x.p : x.x; }
       var own = seriesMarks(m.s);
@@ -512,8 +509,7 @@
     var svg = el.querySelector && el.querySelector("svg[data-cfx-enhance]");
     return svg ? svg.cfx || enhance(svg) : null;
   }
-  // Registers a family gesture or keyboard model: { match(kit) -> boolean, attach(kit) -> hooks }. Charts already
-  // enhanced receive it too. Hooks: pointer, down, drag, up, leave, click, targets, key, focus, group, describe, tooltip, select, outline, paint.
+  // Register matching gestures for both existing and future charts. See docs/dom-contract.md.
   function behaviour(name, definition) {
     var b = { name: name, match: definition.match, attach: definition.attach };
     behaviours = behaviours.filter(function (x) { return x.name !== name; }).concat(b);

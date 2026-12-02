@@ -120,7 +120,8 @@ internal sealed partial class VisualTopologyCompiler {
             && node.DisplayMode is not (TopologyNodeDisplayMode.Tile or TopologyNodeDisplayMode.CompactCard or TopologyNodeDisplayMode.Dot)
             && !HasExplicitIconShape(node.IconShape) && string.IsNullOrWhiteSpace(node.IconId) && string.IsNullOrWhiteSpace(node.Symbol));
         var fitResolvedLayout = _options.FitContentToViewport
-            && (_chart.UsesPreparedSceneCoordinates || _chart.LayoutMode != TopologyLayoutMode.Manual || canFitManualCards || _pathDecorations.Count > 0);
+            && (_chart.UsesPreparedSceneCoordinates || _chart.PreservesAuthoredGeometry
+                || _chart.LayoutMode != TopologyLayoutMode.Manual || canFitManualCards || _pathDecorations.Count > 0);
         var naturalContent = _naturalSize && !_resolvedLayout && !_options.FitContentToViewport;
         var content = _chart.PreparedRegionPaintPlan != null ? new ChartRect(0, 0, _chart.PreparedRegionPaintPlan.Size.Width, _chart.PreparedRegionPaintPlan.Size.Height)
             : IncludeAnnotationBounds(fitResolvedLayout || naturalContent

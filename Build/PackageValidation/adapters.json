@@ -36,7 +36,6 @@
       "SourceDirectory": "{CompileRoot}",
       "ProjectFile": "Adapters/AdaptersPackageProbe.csproj",
       "Frameworks": [
-        "net8.0",
         "net10.0"
       ],
       "DependencySources": [

@@ -1,0 +1,98 @@
+{
+  "cases": [
+    {
+      "name": "office-flow",
+      "source": "../../tests/drawio-conformance/fixtures/office-flow.drawio",
+      "expectedPages": [{"id": "review-steps", "name": "Review steps", "cells": 7}],
+      "pages": [
+        {
+          "number": 1,
+          "labels": ["Draft", "Review", "Publish"],
+          "swatches": [
+            {"color": "#DBEAFE"},
+            {"color": "#FEF3C7"},
+            {"color": "#DCFCE7"},
+            {"color": "#172554", "disconnected": true, "colorTolerance": 14, "tolerance": 6, "positionTolerance": 4}
+          ],
+          "routes": [{"color": "#475569", "count": 2}]
+        }
+      ]
+    },
+    {
+      "name": "review-workflow",
+      "source": "../../tests/drawio-conformance/fixtures/review-workflow.drawio",
+      "expectedPages": [
+        {"id": "overview", "name": "Overview", "cells": 10},
+        {"id": "details", "name": "Details", "cells": 5}
+      ],
+      "inputs": [
+        "../../tests/drawio-conformance/fixtures/review-workflow-compressed.drawio",
+        "../../tests/drawio-conformance/fixtures/review-workflow-editable.drawio.svg",
+        "../../tests/drawio-conformance/fixtures/review-workflow-editable.drawio.png"
+      ],
+      "pages": [
+        {
+          "number": 1,
+          "labels": ["Plan + 25% — Łódź", "Queued", "Review notes", "Prepare the second release", "handoff"],
+          "absentLabels": ["Internal-only note"],
+          "swatches": [
+            {"color": "#F1F5F9"},
+            {"color": "#DBEAFE"},
+            {"color": "#FEF3C7"},
+            {"color": "#DCFCE7"}
+          ],
+          "routes": [{"color": "#475569"}]
+        },
+        {
+          "number": 2,
+          "labels": ["Scope + 100% Ω", "Schedule", "if ready"],
+          "swatches": [
+            {"color": "#E0E7FF", "tolerance": 4},
+            {"color": "#DCFCE7"}
+          ],
+          "routes": [{"color": "#475569"}]
+        }
+      ]
+    },
+    {
+      "name": "workflow-shapes",
+      "source": "../../tests/drawio-conformance/fixtures/workflow-shapes.drawio",
+      "expectedPages": [
+        {"id": "fulfillment", "name": "Fulfillment", "cells": 11},
+        {"id": "primitives", "name": "Common shapes", "cells": 5}
+      ],
+      "pages": [
+        {
+          "number": 1,
+          "labels": ["Service desk", "Log request", "Check details", "Dispatch", "Assign courier", "Close request"],
+          "swatches": [
+            {"color": "#F2AE38"},
+            {"color": "#FAEDD7"},
+            {"color": "#71B490"},
+            {"color": "#E9F5ED"},
+            {"color": "#99CBE4"},
+            {"color": "#E0ABE4"},
+            {"color": "#9FB8ED"},
+            {"color": "#DEC3A8"}
+          ],
+          "routes": [{"color": "#2D597E"}, {"color": "#755C3C"}, {"color": "#AD223E"}]
+        },
+        {
+          "number": 2,
+          "labels": ["Triage", "Verify", "Record"],
+          "swatches": [
+            {"color": "#CF3563", "samples": [
+              {"x": 6, "y": 12}, {"x": 72, "y": 34}, {"x": 80, "y": 8, "present": false}
+            ]},
+            {"color": "#408BB9", "samples": [
+              {"x": 160, "y": 33}, {"x": 160, "y": 3, "present": false}
+            ]},
+            {"color": "#628E39", "samples": [
+              {"x": 360, "y": 32}, {"x": 315, "y": 0, "present": false}
+            ]}
+          ]
+        }
+      ]
+    }
+  ]
+}

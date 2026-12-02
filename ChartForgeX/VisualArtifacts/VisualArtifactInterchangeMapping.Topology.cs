@@ -28,9 +28,11 @@ public static partial class VisualArtifactInterchangeMapping {
         if (envelope.Family != VisualArtifactInterchangeFamily.Topology || envelope.Topology == null)
             throw new NotSupportedException("Only a typed Topology-family envelope can restore an editable topology.");
         var chart = TopologyChart.Create();
+        chart.SourceLanguage = envelope.SourceLanguage;
         chart.Id = envelope.Id; chart.Title = envelope.Title; chart.Subtitle = envelope.Subtitle;
         chart.LayoutMode = TopologyLayoutMode.Manual; chart.LayoutDirection = envelope.Topology.LayoutDirection;
         chart.UsesPreparedSceneCoordinates = true;
+        chart.PreserveManualGeometry = envelope.Topology.PreserveManualGeometry;
         if (envelope.Width.HasValue) chart.Viewport.Width = envelope.Width.Value;
         if (envelope.Height.HasValue) chart.Viewport.Height = envelope.Height.Value;
         if (envelope.Topology.ViewportPadding.HasValue) {
@@ -69,7 +71,7 @@ public static partial class VisualArtifactInterchangeMapping {
         RequireTopologyToken(source.Kind, "TopologyGroup", "group kind");
         RequireTopologyToken(source.Status, native.Status.ToString(), "group status");
         var group = new TopologyGroup {
-            StrokeWidth=native.StrokeWidth,Opacity=native.Opacity,SurfaceOpacity=native.SurfaceOpacity,
+            StrokeWidth=native.StrokeWidth,Opacity=native.Opacity,SurfaceOpacity=native.SurfaceOpacity,HeaderBand=native.HeaderBand,
             TextStyle = native.TextStyle?.Clone(),
             Id = source.Id, LabelContent = native.LabelContent ?? ChartForgeX.Typography.TextContent.Plain(source.Label), Subtitle = source.Subtitle,
             X = TopologyBound(source.X, "group x"), Y = TopologyBound(source.Y, "group y"),
@@ -99,6 +101,7 @@ public static partial class VisualArtifactInterchangeMapping {
             StrokeWidth=native.StrokeWidth,Opacity=native.Opacity,SurfaceOpacity=native.SurfaceOpacity,
             SubtitleTextStyle = native.SubtitleTextStyle?.Clone(),
             TextStyle = native.TextStyle?.Clone(), MaximumTextWidth = native.MaximumTextWidth, ContentPadding = native.ContentPadding,
+            WrapPrimaryLabel = native.WrapPrimaryLabel,
             TableContent = RestoreTableContent(native.TableContent),
             Id = source.Id, LabelContent = native.LabelContent ?? ChartForgeX.Typography.TextContent.Plain(source.Label), Subtitle = source.Subtitle, GroupId = source.GroupId,
             X = TopologyBound(source.X, "node x"), Y = TopologyBound(source.Y, "node y"),
@@ -115,6 +118,7 @@ public static partial class VisualArtifactInterchangeMapping {
         };
         node.SurfaceElementAppearance = native.SurfaceElementAppearance;
         node.DashPattern.AddRange(native.DashPattern);
+        node.SurfacePaths.AddRange(native.SurfacePaths);
         RestoreTopologyMetadata(source.Extensions, node.Metadata);
         TopologySiblingCardInterchange.Read(node);
         foreach (var metric in source.Metrics) node.Metrics.Add(metric.Name, metric.Value);

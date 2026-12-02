@@ -7,8 +7,8 @@ using ChartForgeX.Svg;
 
 namespace ChartForgeX.Topology;
 
-/// <summary>A detached path painted behind topology relationships and nodes without introducing graph facts.</summary>
-/// <remarks>Coordinates use the chart's authored coordinate domain and participate in native fitting and clipping.
+/// <summary>An immutable topology path with its native paint.</summary>
+/// <remarks>Chart decorations use authored chart coordinates and node surfaces use node-local coordinates.
 /// Only absolute M, L and C commands are accepted; use <see cref="Close"/> to close every subpath.
 /// Paths are bounded to 4096 commands, 262144 source characters and coordinates within one billion units.
 /// Native SVG, HTML, PNG and version-2 portable interchange share the same immutable numeric capture.</remarks>

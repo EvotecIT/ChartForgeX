@@ -784,7 +784,7 @@ flowchart LR
         if (routed != null && File.Exists(routed)) return routed;
         var root = FindRepositoryRoot();
         foreach (var configuration in new[] { "Release", "Debug" }) {
-            var candidate = Path.Combine(root, "ChartForgeX.Markup.Cli", "bin", configuration, "net8.0", "ChartForgeX.Markup.Cli.dll");
+            var candidate = Path.Combine(root, "ChartForgeX.Markup.Cli", "bin", configuration, "net10.0", "ChartForgeX.Markup.Cli.dll");
             if (File.Exists(candidate)) return candidate;
         }
 

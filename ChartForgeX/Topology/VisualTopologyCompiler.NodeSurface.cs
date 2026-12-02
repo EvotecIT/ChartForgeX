@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using ChartForgeX.Primitives;
 using ChartForgeX.Rendering;
 using ChartForgeX.Themes;
@@ -15,10 +16,22 @@ internal sealed partial class VisualTopologyCompiler {
     }
 
     private static bool HasArtworkSurfacePolicy(TopologyNode node) => node.BackgroundColor != null
-        || node.BorderColor != null || node.StrokeWidth.HasValue || node.SurfaceOpacity.HasValue || node.DashPattern.Count > 0 || node.CornerRadius.HasValue;
+        || node.BorderColor != null || node.StrokeWidth.HasValue || node.SurfaceOpacity.HasValue || node.DashPattern.Count > 0
+        || node.CornerRadius.HasValue || node.SurfacePaths.Count > 0;
 
     private void BuildNodeSurface(TopologyNode node, TopologyNodeDisplayMode mode, ChartRect bounds, ChartColor fill, ChartColor accent,
         double strokeWidth, double[]? surfaceDash, VisualScenePaintBinding surfacePaint, SvgPaint accentPaint) {
+        if (node.SurfacePaths.Count > 0) {
+            var active = _highlight.IsNodeHighlighted(node);
+            foreach (var part in node.SurfacePaths) {
+                var path = Transform(part.Capture(), point => Point(new ChartPoint(node.X + point.X, node.Y + point.Y)));
+                _builder.Path(path, part.Fill is ChartColor partFill ? Highlight(partFill, active) : null,
+                    part.Stroke is ChartColor partStroke ? Highlight(partStroke, active) : null, part.StrokeWidth * _scale,
+                    "topology-node-surface", close: part.Close, dash: part.DashPattern?.Select(length => length * _scale).ToArray(),
+                    cap: VisualStrokeCap.Butt, join: VisualStrokeJoin.Miter, opacity: node.SurfaceOpacity ?? 1);
+            }
+            return;
+        }
         var contour = NodeContourStroke(node, accent, accentPaint);
         surfacePaint = new VisualScenePaintBinding(surfacePaint.Fill, contour.Paint);
         if (mode == TopologyNodeDisplayMode.Dot) {

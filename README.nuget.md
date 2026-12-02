@@ -7,7 +7,7 @@
 
 ChartForgeX turns .NET data into charts, diagrams, and report visuals. Create a chart in C#, then save it as SVG, a PNG image, or a self-contained HTML page. The core has no runtime package dependencies, and static output needs no JavaScript chart engine or browser installation.
 
-Use it for generated reports, dashboards, documentation, email, static websites, desktop applications, and document exports. Optional packages add Mermaid input, interactive HTML, tables and metric cards, image composition, and animated visual stories.
+Use it for generated reports, dashboards, documentation, email, static websites, desktop applications, and document exports. Optional packages add Mermaid and draw.io input, interactive HTML, tables and metric cards, image composition, and animated visual stories.
 
 The [chartforgex.com](https://chartforgex.com) website has the full gallery, Mermaid support, a live playground, PowerShell examples and the .NET API reference.
 
@@ -32,7 +32,9 @@ Charts use a shared Graphite appearance with light and dark themes, measured lab
 dotnet add package ChartForgeX
 ```
 
-Supported targets are .NET Framework 4.7.2, .NET Standard 2.0, .NET 8, and .NET 10. Modern targets enable trimming and Native AOT analysis; the repository includes an executable AOT smoke check.
+The current release is ChartForgeX 5.0.0. It renames most of the fluent API, so projects coming from 4.x should read the [5.0 upgrade guide](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/v5/migration.md) first.
+
+Supported targets are .NET Framework 4.7.2, .NET Standard 2.0, and .NET 10. The .NET 10 target enables trimming and Native AOT analysis; the repository includes an executable AOT smoke check.
 
 ## Animate existing pixels
 
@@ -175,8 +177,7 @@ var readings = new[] {
 var chart = Chart.Create()
     .Title("CPU usage")
     .XAxis(x => x.Title("Minutes"))
-    .YAxis(y => y.Title("CPU (%)"))
-    .YAxis(axis => axis.Bounds(0, 100))
+    .YAxis(y => y.Title("CPU (%)").Bounds(0, 100))
     .AddLine("CPU", readings, row => row.Minute, row => row.Cpu);
 
 chart.SavePng("cpu.png");
@@ -195,7 +196,7 @@ using ChartForgeX.Themes;
 
 var orders = ChartSeries.CreateLine(new ChartSeriesId("completed-orders"), "Completed",
     ChartPoints.FromValues(28, 34, 41, 48, 32));
-orders.Markers(markers => markers.Radius = 4);
+orders.Markers(markers => markers.Radius(4));
 
 var chart = Chart.Create()
     .Title("Weekly orders")
@@ -215,6 +216,7 @@ Specialized series retain typed observations such as `Bubbles` and `FinancialVal
 Use the `Save*` helpers for everyday exports. When you need several outputs with the same layout, prepare the visual once:
 
 ```csharp
+using ChartForgeX;
 using ChartForgeX.Core;
 using ChartForgeX.Rendering;
 using ChartForgeX.Themes;
@@ -345,12 +347,13 @@ The adapter also offers legend controls, crosshairs, brushing, synchronized char
 | `ChartForgeX.Visuals` | Tables, lists, metric cards, canvases, image composition, and watermarks |
 | `ChartForgeX.Stories` | Visual and terminal stories, playback, motion, transcripts, and story animation export |
 | `ChartForgeX.Mermaid` | Mermaid parsing, source spans, diagnostics, semantic documents, and native conversion |
+| `ChartForgeX.Drawio` | Native draw.io XML import with page selection, fidelity diagnostics, and SVG, PNG and HTML output |
 | `ChartForgeX.Markup` | Markdown-friendly ChartForgeX visual fences |
 | `ChartForgeX.Markup.Mermaid` | Optional Mermaid-fence bridge for the markup package |
 | `ChartForgeX.Interactivity` | Host-neutral interaction contracts |
 | `ChartForgeX.Interactivity.Html` | Self-contained browser adapters for charts, stories, and topology exploration |
 
-Keep the ChartForgeX packages on the same coordinated version. Existing users can follow the [v2 migration guide](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/v2/migration.md). Releases and downloadable artifacts are listed in [GitHub Releases](https://github.com/EvotecIT/ChartForgeX/releases).
+Keep the ChartForgeX packages on the same coordinated version. Projects upgrading from 4.x can follow the [5.0 upgrade guide](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/v5/migration.md); the [consumer migration notes](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/v2/migration.md) cover earlier upgrades in more detail. Releases and downloadable artifacts are listed in [GitHub Releases](https://github.com/EvotecIT/ChartForgeX/releases).
 
 ## Development and quality checks
 
@@ -386,8 +389,9 @@ Inspect the generated gallery before intentionally changing visual baselines. [C
 - [Topology](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/topology.md) and [icon packs](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/topology-icon-packs.md)
 - [Typography and measured label placement](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/label-placement.md)
 - [Mermaid language support](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/mermaid.md) and [support matrix](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/mermaid-support-matrix.md)
+- [Import draw.io diagrams](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/drawio.md)
 - [Visual artifacts](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/visual-artifacts.md), [visual blocks](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/visual-blocks.md), [canvases](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/visual-canvas.md), and [stories](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/stories.md)
 - [Interaction adapters](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/interactivity.md) and [graph explorer](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/graph-explorer.md)
-- [Architecture](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/v2/architecture.md) and [migration](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/v2/migration.md)
+- [Architecture](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/v2/architecture.md), the [5.0 upgrade guide](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/v5/migration.md), the [fluent API map](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/v2/fluent-api-map.md) and the [consumer migration notes](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/v2/migration.md)
 
 ChartForgeX is maintained by [EvotecIT](https://github.com/EvotecIT). Ask questions in [Discord](https://evo.yt/discord) or report reproducible problems in [GitHub Issues](https://github.com/EvotecIT/ChartForgeX/issues). If the library helps your work, you can support its development through [GitHub Sponsors](https://github.com/sponsors/PrzemyslawKlys).

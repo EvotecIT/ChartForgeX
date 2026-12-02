@@ -1,0 +1,60 @@
+<mxfile compressed="false" host="Electron" pages="2">
+  <diagram id="overview" name="Overview">
+    <mxGraphModel grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="0" page="0" pageScale="1" pageWidth="850" pageHeight="1100" background="#ffffff" math="0" shadow="0" adaptiveColors="none">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" value="Workflow" />
+        <mxCell id="work-group" connectable="0" parent="1" style="group;" vertex="1">
+          <mxGeometry height="150" width="190" x="35" y="24" as="geometry" />
+        </mxCell>
+        <mxCell id="backdrop" parent="work-group" style="rounded=1;fillColor=#f1f5f9;strokeColor=#94a3b8;" vertex="1">
+          <mxGeometry height="150" width="190" as="geometry" />
+        </mxCell>
+        <object label="Plan + 25% — Łódź" area="Editorial" id="stage">
+          <mxCell parent="work-group" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#dbeafe;strokeColor=#1d4ed8;fontColor=#172554;fontSize=15;" vertex="1">
+            <mxGeometry height="66" width="148" x="17" y="21" as="geometry" />
+          </mxCell>
+        </object>
+        <mxCell id="overlay" parent="work-group" style="ellipse;whiteSpace=wrap;html=0;fillColor=#fef3c7;strokeColor=#b45309;fontColor=#451a03;fontSize=13;" value="Queued" vertex="1">
+          <mxGeometry height="35" width="71" x="100" y="65" as="geometry" />
+        </mxCell>
+        <UserObject label="&lt;b&gt;Review notes&lt;/b&gt;&lt;br&gt;Prepare the second release" status="pending" id="destination">
+          <mxCell parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dcfce7;strokeColor=#15803d;fontColor=#14532d;fontSize=15;align=center;verticalAlign=middle;" vertex="1">
+            <mxGeometry height="70" width="145" x="290" y="100" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <mxCell id="connector" edge="1" parent="1" source="stage" style="edgeStyle=none;rounded=0;html=0;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#475569;fontColor=#334155;fontSize=13;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="destination" value="handoff">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="253" y="78" />
+              <mxPoint x="253" y="135" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="hidden-layer" parent="0" value="Notes" visible="0" />
+        <mxCell id="internal-note" parent="hidden-layer" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#fce7f3;strokeColor=#be185d;" value="Internal-only note" vertex="1">
+          <mxGeometry height="45" width="170" x="250" y="210" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="details" name="Details">
+    <mxGraphModel dx="0" dy="0" page="0" adaptiveColors="none" background="#ffffff">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" value="Details" parent="0" />
+        <mxCell id="stage" value="Scope + 100% Ω" style="shape=rhombus;perimeter=rhombusPerimeter;whiteSpace=wrap;html=0;fillColor=#e0e7ff;strokeColor=#4338ca;fontColor=#312e81;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="118" y="18" width="150" height="95" as="geometry" />
+        </mxCell>
+        <mxCell id="destination" value="Schedule" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#dcfce7;strokeColor=#15803d;fontColor=#14532d;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="120" y="165" width="146" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="connector" value="if ready" style="edgeStyle=none;rounded=0;html=0;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#475569;fontColor=#334155;fontSize=13;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="stage" target="destination">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="39" y="0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

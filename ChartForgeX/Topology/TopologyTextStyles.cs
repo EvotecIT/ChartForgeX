@@ -12,6 +12,8 @@ public sealed partial class TopologyNode {
     /// <summary>Gets or sets typography for the node subtitle, overriding the base caption style only for that role.</summary>
     /// <remarks>Null preserves ordinary sizing and paint. Preparation and interchange detach this mutable override.</remarks>
     public TextStyleOverride? SubtitleTextStyle { get; set; }
+    /// <summary>Overrides word wrapping for an authored primary caption. Null inherits the chart's presentation.</summary>
+    internal bool? WrapPrimaryLabel { get; set; }
     /// <summary>Gets or sets additional authored padding inside the shared native shape-content allocation; null retains incumbent geometry.</summary>
     public double? ContentPadding {
         get => _contentPadding;

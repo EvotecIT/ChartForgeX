@@ -2,6 +2,8 @@
 
 The [performance page](../docs/performance/benchmarks.md) lists every runner's command, reference measurements and the size and scaling guards in the test suite.
 
+Run the benchmark wrappers with PowerShell 7.6 or later. They load the .NET 10 assemblies in the PowerShell process.
+
 The rendering suite measures representative ChartForgeX SVG, direct RGBA, and encoded PNG work through PowerForge's reusable benchmark runner. It covers a three-series, 72-point, 1,200 x 675 report chart and a deterministic 128-node, 230-edge force topology. The RGBA cases isolate rendering from image encoding for composition-heavy hosts such as wallpaper and report generators.
 
 ```powershell
@@ -35,7 +37,7 @@ The charts suite measures the report charts of that large monitoring report: a 6
 ```
 
 Every lane validates byte-identical SVG and PNG outside timing, and both suites record `ThreadAllocatedBytes`, the managed allocation of the rendering thread inside the measured operation.
-Pass `-BaselineAssemblyPath` with a saved `net8.0/ChartForgeX.dll` to compare a change against that binary. Both binaries run in the same process with rotated ordering and identical fixtures; a geometry or SVG difference fails the comparison. Without a saved baseline, both lanes use the current binary as a repeatability check. Keep raw samples, binary hashes, source commits and processor/power settings with qualified comparisons. These machine-specific measurements run separately from ordinary correctness CI.
+Pass `-BaselineAssemblyPath` with a saved `net10.0/ChartForgeX.dll` to compare a change against that binary. Both binaries run in the same process with rotated ordering and identical fixtures; a geometry or SVG difference fails the comparison. Without a saved baseline, both lanes use the current binary as a repeatability check. Keep raw samples, binary hashes, source commits and processor/power settings with qualified comparisons. These machine-specific measurements run separately from ordinary correctness CI.
 
 ## Direct-scene proof
 
@@ -88,7 +90,7 @@ After building the Release test dependencies, supply their binary directory and 
 
 ```powershell
 ./Benchmarks/Invoke-InteractivityBenchmark.ps1 `
-    -ProductBinaryRoot ./ChartForgeX.Tests/bin/Release/net8.0 `
+    -ProductBinaryRoot ./ChartForgeX.Tests/bin/Release/net10.0 `
     -OutputRoot /path/to/results `
     -WarmupCount 2 -IterationCount 9
 ```
@@ -104,9 +106,9 @@ Keep both source and adapter hashes, fixture hash, actual browser versions, poli
 `Invoke-SectionPreparationBenchmark.ps1` measures one public `PrepareSection` call, including the native scenes and wide/narrow SVG/HTML it creates. The `Shared` matrix compares full-domain and X-window preparation through the canonical Cartesian viewport API. Both binary bundles must expose `ChartCartesianViewport` and the corresponding public preparation overload; a retired X-only baseline is incompatible. Full-domain lanes use the ordinary no-viewport call, and X lanes supply an explicit Cartesian input. `Cartesian` measures current-only Y/XY windows separately. Both use 3-point edge-padding and 1,000-point scatter fixtures with explicit or automatic full domains, an 800 × 440 drawing and a 390 × 440 alternate.
 
 ```powershell
-./Benchmarks/Invoke-SectionPreparationBenchmark.ps1 -ProductBinaryRoot /path/to/current/net8.0 -BaselineBinaryRoot /path/to/baseline/net8.0 -OutputRoot /path/to/results/shared -Matrix Shared -Plan
-./Benchmarks/Invoke-SectionPreparationBenchmark.ps1 -ProductBinaryRoot /path/to/current/net8.0 -BaselineBinaryRoot /path/to/baseline/net8.0 -OutputRoot /path/to/results/shared -Matrix Shared -SkipFixtureBuild
-./Benchmarks/Invoke-SectionPreparationBenchmark.ps1 -ProductBinaryRoot /path/to/current/net8.0 -OutputRoot /path/to/results/cartesian -Matrix Cartesian
+./Benchmarks/Invoke-SectionPreparationBenchmark.ps1 -ProductBinaryRoot /path/to/current/net10.0 -BaselineBinaryRoot /path/to/baseline/net10.0 -OutputRoot /path/to/results/shared -Matrix Shared -Plan
+./Benchmarks/Invoke-SectionPreparationBenchmark.ps1 -ProductBinaryRoot /path/to/current/net10.0 -BaselineBinaryRoot /path/to/baseline/net10.0 -OutputRoot /path/to/results/shared -Matrix Shared -SkipFixtureBuild
+./Benchmarks/Invoke-SectionPreparationBenchmark.ps1 -ProductBinaryRoot /path/to/current/net10.0 -OutputRoot /path/to/results/cartesian -Matrix Cartesian
 ```
 
 `-Plan` builds the isolated fixtures unless `-SkipFixtureBuild` is supplied; it does not prepare scenes or start a browser. `-Case small-auto-x` selects a focused smoke case. Every lane validates complete source identities/coordinates, native dimensions, requested windows, unchanged authored axes and deterministic HTML outside timing. Current drawings additionally require aligned full X/Y domains and inverse projections. Historical automatic envelopes may differ between widths and are recorded in receipts. First/final HTML and native SVG/PNG receipts are written after measurements; identical outputs share stored artifacts. PNG encoding, file IO, model construction, font setup and validation are outside the measured call.
@@ -141,7 +143,7 @@ The workflow builds pinned [PowerForge source](https://github.com/EvotecIT/PSPub
 `Invoke-SustainedUpdateBenchmark.ps1` adds a separate full-path workload: keyed remove/replace/append transactions, actual adaptive native `PrepareSection`, and the public browser `controller.update` commit. PowerForge times the declared batch including each Playwright round-trip and one animation-frame callback after the DOM commit. Input planning, browser/font startup, full source/native/browser verification, actual SVG/PNG downloads and captures remain outside timing. This is ordinary host-pushed delivery; managed request supersession remains a correctness contract, and the acquisition/preparation suites retain their narrower scope.
 
 ```powershell
-./Benchmarks/Invoke-SustainedUpdateBenchmark.ps1 -ProductBinaryRoot /path/to/frozen/net8 -OutputRoot /path/to/task/update-smoke -Case points-32-primary -UpdatesPerOperation 1 -WarmupCount 0 -IterationCount 1
+./Benchmarks/Invoke-SustainedUpdateBenchmark.ps1 -ProductBinaryRoot /path/to/frozen/net10.0 -OutputRoot /path/to/task/update-smoke -Case points-32-primary -UpdatesPerOperation 1 -WarmupCount 0 -IterationCount 1
 ```
 
 The current-only matrix has 32 primary observations, 1,000 observations per series with a secondary-value companion, and a dense 5,000-per-series case. A declared `Shared` matrix compares only the 32/1,000 cases against compatible baseline binaries using the same fixture sources compiled independently and an exact input/policy digest. Missing or incompatible historical APIs produce no surrogate comparison. Default measurements use two warmups, nine samples, rotated ordering and no removed outliers. Keep two independent-launch results and observed host activity together; no performance result, frame-p95, total-memory claim or historical ranking is established merely by adding this runner.

@@ -20,8 +20,8 @@ internal static class TopologyLayoutNormalizer {
         ExpandGroupsForNodes(chart);
     }
 
-    /// <summary>Only translates/fits a solved layout; packing would invalidate its authored equalities.</summary>
-    internal static void NormalizeAligned(TopologyChart chart, TopologyRenderOptions? options) =>
+    /// <summary>Expands the viewport and translates the diagram as a unit while retaining the resolved geometry.</summary>
+    internal static void FitViewport(TopologyChart chart, TopologyRenderOptions? options) =>
         FitViewportForRenderedContent(chart, options ?? new TopologyRenderOptions());
 
     public static void Normalize(TopologyChart chart, TopologyRenderOptions? options = null) {
@@ -189,7 +189,14 @@ internal static class TopologyLayoutNormalizer {
     private static ContentBounds MeasureContent(TopologyChart chart, TopologyRenderOptions options, out ContentBounds translationBounds) {
         var bounds = ContentBounds.Empty;
         foreach (var group in chart.Groups) bounds = bounds.Include(group.X, group.Y, group.X + group.Width, group.Y + group.Height);
-        foreach (var node in chart.Nodes) bounds = IncludeNodeVisualBounds(bounds, node, options);
+        foreach (var node in chart.Nodes) {
+            bounds = IncludeNodeVisualBounds(bounds, node, options);
+            if (node.SurfacePaths.Count == 0 || EffectiveNodeDisplayMode(node, options) == TopologyNodeDisplayMode.Hidden) continue;
+            foreach (var path in node.SurfacePaths) {
+                var ink = node.SurfacePathInkBounds(path);
+                bounds = bounds.Include(ink.Left, ink.Top, ink.Right, ink.Bottom);
+            }
+        }
         foreach (var point in chart.Edges.SelectMany(edge => edge.Waypoints)) bounds = bounds.Include(point.X, point.Y, point.X, point.Y);
         foreach (var edge in chart.Edges) if (edge.PathGeometry != null) {
             var path = edge.PathGeometry.Capture().Bounds(); var half = (edge.StrokeWidth ?? chart.Theme.SeriesStrokeWidth) / 2;

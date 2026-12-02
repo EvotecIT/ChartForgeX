@@ -5,9 +5,11 @@ internal static partial class TopologyLayoutEngine {
     internal static TopologyChart Clone(TopologyChart chart) {
         var copy = new TopologyChart {
             Id = chart.Id,
+            SourceLanguage = chart.SourceLanguage,
             Title = chart.Title,
             Subtitle = chart.Subtitle,
             LayoutMode = chart.LayoutMode,
+            PreserveManualGeometry = chart.PreserveManualGeometry,
             CrossingPaint = chart.CrossingPaint,
             LayoutDirection = chart.LayoutDirection,
             GridLayout = chart.GridLayout,
@@ -73,7 +75,7 @@ internal static partial class TopologyLayoutEngine {
             BackgroundColor = group.BackgroundColor,
             BorderColor = group.BorderColor,
             LabelColor = group.LabelColor,
-            StrokeWidth=group.StrokeWidth,Opacity=group.Opacity,SurfaceOpacity=group.SurfaceOpacity,
+            StrokeWidth=group.StrokeWidth,Opacity=group.Opacity,SurfaceOpacity=group.SurfaceOpacity,HeaderBand=group.HeaderBand,
             LayoutPolicy = group.LayoutPolicy,
             AppliedLayoutPolicy = group.AppliedLayoutPolicy,
             HasPositionOverride = group.HasPositionOverride
@@ -91,6 +93,7 @@ internal static partial class TopologyLayoutEngine {
             TextStyle = node.TextStyle?.Clone(),
             SubtitleTextStyle = node.SubtitleTextStyle?.Clone(),
             MaximumTextWidth = node.MaximumTextWidth,
+            WrapPrimaryLabel = node.WrapPrimaryLabel,
             ContentPadding = node.ContentPadding,
             Subtitle = node.Subtitle,
             Kind = node.Kind,
@@ -132,6 +135,7 @@ internal static partial class TopologyLayoutEngine {
         };
         copy.SurfaceElementAppearance = TopologySurfaceElementAppearance.Resolve(node);
         copy.DashPattern.AddRange(node.DashPattern);
+        copy.SurfacePaths.AddRange(node.SurfacePaths);
         foreach (var item in node.Metrics) copy.Metrics[item.Key] = item.Value;
         foreach (var item in node.Metadata) copy.Metadata[item.Key] = item.Value;
         foreach (var port in node.Ports) {

@@ -1,16 +1,16 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFrameworks>net472;netstandard2.0;net8.0;net10.0</TargetFrameworks>
+    <TargetFrameworks>net472;netstandard2.0;net10.0</TargetFrameworks>
     <Nullable>enable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <IsAotCompatible Condition="'$(TargetFramework)' == 'net8.0' Or '$(TargetFramework)' == 'net10.0'">true</IsAotCompatible>
+    <IsAotCompatible Condition="'$(TargetFramework)' == 'net10.0'">true</IsAotCompatible>
     <PublishAot Condition="'$(TargetFramework)' == 'net472' Or '$(TargetFramework)' == 'netstandard2.0'">false</PublishAot>
-    <EnableTrimAnalyzer Condition="'$(TargetFramework)' == 'net8.0' Or '$(TargetFramework)' == 'net10.0'">true</EnableTrimAnalyzer>
-    <EnableSingleFileAnalyzer Condition="'$(TargetFramework)' == 'net8.0' Or '$(TargetFramework)' == 'net10.0'">true</EnableSingleFileAnalyzer>
-    <EnableAotAnalyzer Condition="'$(TargetFramework)' == 'net8.0' Or '$(TargetFramework)' == 'net10.0'">true</EnableAotAnalyzer>
+    <EnableTrimAnalyzer Condition="'$(TargetFramework)' == 'net10.0'">true</EnableTrimAnalyzer>
+    <EnableSingleFileAnalyzer Condition="'$(TargetFramework)' == 'net10.0'">true</EnableSingleFileAnalyzer>
+    <EnableAotAnalyzer Condition="'$(TargetFramework)' == 'net10.0'">true</EnableAotAnalyzer>
     <Deterministic>true</Deterministic>
     <ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
@@ -19,7 +19,7 @@
     <PackageId>ChartForgeX.Interactivity.Html</PackageId>
     <Version>$(ChartForgeXProductVersion)</Version>
     <Authors>Evotec</Authors>
-    <Description>Self-contained HTML, SVG, and graph explorer interaction adapter for ChartForgeX charts and graph scenes.</Description>
+    <Description>Self-contained HTML, SVG, and graph explorer interaction adapter for ChartForgeX charts and graph scenes. Targets .NET 10, .NET Framework 4.7.2 and .NET Standard 2.0.</Description>
     <PackageReleaseNotes>Coordinated ChartForgeX 5.0.0 release: fluent methods generated from model properties replace the With*, Use* and Configure* setters, and chart options are grouped into settings objects (breaking; see docs/v2/migration.md), the shared ThemeMode, Tone and Icon replace the per-area enums and the public API is frozen with one name for each thing (breaking), strict-CSP output with live widths, built-in region maps, graph explorer cards, faster responsive rendering and value lookups, and crosshair tick caption fixes.</PackageReleaseNotes>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
@@ -41,7 +41,9 @@
     <ProjectReference Include="..\ChartForgeX.Interactivity\ChartForgeX.Interactivity.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <EmbeddedResource Include="Assets\cfx-renderer.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.cfx-renderer.js" />
+    <EmbeddedResource Include="Assets\cfx-renderer.00-core.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.cfx-renderer.00-core.js" />
+    <EmbeddedResource Include="Assets\cfx-renderer.01-heatmap.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.cfx-renderer.01-heatmap.js" />
+    <EmbeddedResource Include="Assets\cfx-renderer.02-create.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.cfx-renderer.02-create.js" />
     <EmbeddedResource Include="Assets\chart-layout-geometry.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.chart-layout-geometry.js" />
     <EmbeddedResource Include="Assets\chart-layout-radial.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.chart-layout-radial.js" />
     <EmbeddedResource Include="Assets\chart-layout-legend.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.chart-layout-legend.js" />

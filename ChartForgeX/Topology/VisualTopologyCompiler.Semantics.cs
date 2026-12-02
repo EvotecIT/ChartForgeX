@@ -29,6 +29,7 @@ internal sealed partial class VisualTopologyCompiler {
             PreserveCssClass(group.Metadata, group.CssClass);
             ScaleCapturedFontSize(group.TextStyle);
             if(group.StrokeWidth.HasValue)group.StrokeWidth*=_scale;
+            group.HeaderBand = group.HeaderBand?.Scale(_scale);
             for(var i=0;i<group.DashPattern.Count;i++)group.DashPattern[i]*=_scale;
         }
         foreach (var node in snapshot.Nodes) {
@@ -63,6 +64,10 @@ internal sealed partial class VisualTopologyCompiler {
             if (node.CornerRadius.HasValue) node.CornerRadius *= _scale;
             if(node.StrokeWidth.HasValue)node.StrokeWidth*=_scale;
             for(var i=0;i<node.DashPattern.Count;i++)node.DashPattern[i]*=_scale;
+            if (_scale != 1) {
+                for (var index = 0; index < node.SurfacePaths.Count; index++)
+                    node.SurfacePaths[index] = node.SurfacePaths[index].Transform(point => new ChartPoint(point.X * _scale, point.Y * _scale), _scale);
+            }
             node.SurfaceElementAppearance = surfaceElements?.RebindAfterCapture(node, mode);
             foreach (var detail in node.Details) {
                 ScaleCapturedFontSize(detail.TextStyle);

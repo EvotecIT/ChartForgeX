@@ -104,6 +104,9 @@ public sealed class PreparedTopology {
     /// <summary>Returns a detached semantic envelope with the positions used by the renderers.</summary>
     public VisualArtifactInterchangeEnvelope ToInterchangeEnvelope() => _visual.SemanticInterchange!;
 
+    /// <summary>Wraps the prepared scene and its captured topology for static exports and document hosts without laying it out again.</summary>
+    public VisualArtifact ToArtifact() => _visual.ToArtifact();
+
     /// <summary>Measures the prepared geometry in output coordinates without running layout again. The returned report is detached.</summary>
     public TopologyLayoutDiagnosticReport Analyze() => _diagnostics();
 

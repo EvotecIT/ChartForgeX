@@ -22,7 +22,7 @@
       "apiMaxTypes": 2000,
       "discovery": "./config/llms-discovery.md",
       "license": "MIT",
-      "targets": ".NET Framework 4.7.2, .NET Standard 2.0, .NET 8, .NET 10"
+      "targets": ".NET Framework 4.7.2, .NET Standard 2.0, .NET 10"
     },
     {
       "task": "agent-ready",

@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
@@ -11,6 +11,7 @@
     <ProjectReference Include="..\ChartForgeX.Visuals\ChartForgeX.Visuals.csproj" />
     <ProjectReference Include="..\ChartForgeX.Stories\ChartForgeX.Stories.csproj" />
     <ProjectReference Include="..\ChartForgeX.Mermaid\ChartForgeX.Mermaid.csproj" />
+    <ProjectReference Include="..\ChartForgeX.Drawio\ChartForgeX.Drawio.csproj" />
     <ProjectReference Include="..\ChartForgeX\ChartForgeX.csproj" />
     <ProjectReference Include="..\ChartForgeX.Examples.Snippets\ChartForgeX.Examples.Snippets.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
     <ProjectReference Include="..\ChartForgeX.Interactivity.Html\ChartForgeX.Interactivity.Html.csproj" />
@@ -19,7 +20,7 @@
   </ItemGroup>
   <ItemGroup>
     <!-- The linked-views example pairs enhanced charts with a real CanopyX grid; CanopyX stays out of every ChartForgeX package. -->
-    <PackageReference Include="CanopyX.Html" Version="0.4.5" PrivateAssets="all" />
+    <PackageReference Include="CanopyX.Html" Version="0.4.7" PrivateAssets="all" />
     <!-- Reads the compiled recipes to write the per-variant snippets the website shows. -->
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" PrivateAssets="all" />
   </ItemGroup>
@@ -29,6 +30,7 @@
     <None Update="Fixtures\Fonts\IBMPlexSans\*" CopyToOutputDirectory="PreserveNewest" />
     <EmbeddedResource Include="Recipes\*Recipe.cs" LogicalName="ChartForgeX.Examples.Recipes.%(Filename)%(Extension)" WithCulture="false" />
     <EmbeddedResource Include="Assets\Embedding\*" LogicalName="ChartForgeX.Examples.Embedding.%(Filename)%(Extension)" WithCulture="false" />
+    <EmbeddedResource Include="..\tests\drawio-conformance\fixtures\office-flow.drawio" LogicalName="ChartForgeX.Examples.DrawioFixtures.office-flow.drawio" WithCulture="false" />
     <EmbeddedResource Include="Assets\Enhance\*" LogicalName="ChartForgeX.Examples.Enhance.%(Filename)%(Extension)" WithCulture="false" />
     <EmbeddedResource Include="Snippets\ServerRenderedStripProgram.cs.txt" LogicalName="ChartForgeX.Examples.ServerRenderedStripProgram.cs" WithCulture="false" />
     <EmbeddedResource Include="NativeMaskExample.cs" LogicalName="ChartForgeX.Examples.NativeMaskExample.cs" WithCulture="false" />

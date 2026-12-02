@@ -6,6 +6,7 @@ internal static partial class VisualArtifactInterchangeValidation {
         RequiresVersion2Data(envelope) || (envelope.Topology?.Hierarchy != null && RequiresVersion2Data(envelope.Topology.Hierarchy.Source)) ? 2 : 1;
 
     private static bool RequiresVersion2Data(VisualArtifactInterchangeEnvelope envelope) {
+        if (envelope.SourceLanguage == VisualArtifactSourceLanguage.Drawio) return true;
         if (envelope.Presentation?.CapturedEffects.Count > 0 || envelope.Presentation?.Frame != null || envelope.Presentation?.ContextFont != null || envelope.Presentation?.TurbulenceSource != null) return true;
         if(envelope.Flow?.ViewportPadding!=null||envelope.Flow?.ExportFormats!=null)return true;
         foreach(var node in envelope.Nodes)if(node?.Flow?.AuthoredWidth!=null||node?.Flow?.AuthoredHeight!=null)return true;
@@ -24,9 +25,11 @@ internal static partial class VisualArtifactInterchangeValidation {
         if (envelope.Presentation?.Theme?.Definition != null || envelope.Presentation?.Theme?.Mode != null) return true;
         if (envelope.Presentation?.Theme?.TitleSize != null || envelope.Presentation?.Theme?.DataLabelSize != null
             || envelope.Presentation?.Theme?.SubtitleSize != null || envelope.Presentation?.Theme?.LegendSize != null) return true;
-        foreach (var node in envelope.Nodes) if (node?.Topology?.PreparedNodeBasis != null || node?.Topology?.SurfaceElementAppearance != null) return true;
-        if (envelope.Topology?.PathDecorations.Count > 0 || envelope.Topology?.ViewportPadding != null || envelope.Topology?.ContentClip != null || envelope.Topology?.CrossingPaint != null) return true;
-        foreach(var group in envelope.Groups)if(group?.Topology is {} gp&&(gp.StrokeWidth.HasValue||gp.Opacity.HasValue||gp.SurfaceOpacity.HasValue||gp.DashPattern.Count>0))return true;
+        foreach (var node in envelope.Nodes) if (node?.Topology?.PreparedNodeBasis != null || node?.Topology?.SurfaceElementAppearance != null
+            || node?.Topology?.SurfacePaths.Count > 0 || node?.Topology?.WrapPrimaryLabel.HasValue == true) return true;
+        if (envelope.Topology?.PathDecorations.Count > 0 || envelope.Topology?.ViewportPadding != null || envelope.Topology?.ContentClip != null
+            || envelope.Topology?.CrossingPaint != null || envelope.Topology?.PreserveManualGeometry == true) return true;
+        foreach(var group in envelope.Groups)if(group?.Topology is {} gp&&(gp.HeaderBand!=null||gp.StrokeWidth.HasValue||gp.Opacity.HasValue||gp.SurfaceOpacity.HasValue||gp.DashPattern.Count>0))return true;
         foreach(var node in envelope.Nodes)if(node?.Topology is {} np&&(np.StrokeWidth.HasValue||np.Opacity.HasValue||np.SurfaceOpacity.HasValue||np.DashPattern.Count>0))return true;
         foreach (var node in envelope.Nodes) if (node?.Topology is {} external && (external.BorderColor != null || external.CaptionPlacement.HasValue
             || external.CaptionSurface.HasValue || external.CaptionGap.HasValue || external.GlyphScale.HasValue || external.CornerRadius.HasValue || external.CaptionTextStyle != null)) return true;

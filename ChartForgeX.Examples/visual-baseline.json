@@ -2552,6 +2552,31 @@
       }
     },
     {
+      "name": "drawio-review-steps",
+      "layout": {
+        "heightMode": "natural",
+        "widthMode": "natural",
+        "frameFontRequest": "Archivo, \"Segoe UI Variable Text\", \"Segoe UI\", system-ui, -apple-system, sans-serif|400|normal|",
+        "frameFontFingerprint": "E32F2EE18BBF2CEC2FD15E75345136BCA6D2E5F01F2395437AEB5CA17FA74604"
+      },
+      "width": 527,
+      "height": 93,
+      "logicalWidth": 527.0,
+      "logicalHeight": 93.0,
+      "svg": {
+        "minVisualNodes": 9,
+        "maxClippedTextNodes": 0,
+        "maxNearEdgeTextNodes": 0
+      },
+      "png": {
+        "outputScale": 1,
+        "minVisiblePixels": 24505,
+        "minTransparentPixels": 0,
+        "minDistinctColors": 293,
+        "maxEdgeInkPixels": 0
+      }
+    },
+    {
       "name": "endpoint-latency-boxplot-dark",
       "layout": {
         "heightMode": "fixed",

@@ -59,7 +59,7 @@ internal sealed partial class VisualTopologyCompiler {
         && string.IsNullOrWhiteSpace(node.Symbol) && ResolveRenderableNodeArtwork(node, _options) == null
         && string.IsNullOrWhiteSpace(node.Subtitle) && node.Details.Count == 0 && string.IsNullOrWhiteSpace(node.Badge);
 
-    private double FitMeasuredNodeLabelSize(string label, double preferred, Func<double, ChartRect> contentBounds) =>
+    private double FitMeasuredNodeLabelSize(string label, double preferred, Func<double, ChartRect> contentBounds, bool? wrapLabel) =>
         ChartTextFitting.FitFontSize(Math.Min(CaptionFitFloor(11), preferred), preferred, candidate => {
             // Pixel-size corrections and synthetic emphasis need not scale proportionally.
             // Recheck the final font against its output cell, including prepared-layout resizing.
@@ -68,7 +68,7 @@ internal sealed partial class VisualTopologyCompiler {
             var lineHeight = MeasurePolicyText("Ag", size, 600).LineHeight;
             var maximum = Math.Min(Math.Max(1, _options.MaxNodeLabelLines), (int)Math.Floor(bounds.Height / lineHeight));
             if (bounds.Width <= 0 || maximum < 1) return false;
-            FitTextLines(label, bounds.Width, size, 600, maximum, false, false, out var overflow);
+            FitTextLines(label, bounds.Width, size, 600, maximum, false, false, out var overflow, wrapLabel: wrapLabel);
             return !overflow;
         });
 }

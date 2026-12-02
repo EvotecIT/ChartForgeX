@@ -1,0 +1,104 @@
+# Import draw.io diagrams
+
+Use the optional `ChartForgeX.Drawio` package to read, render, and recover native draw.io source.
+
+```sh
+dotnet add package ChartForgeX.Drawio
+```
+
+Open the file once and choose the page by ID or by position. The page order and names come from the source.
+
+```csharp
+using System.IO;
+using System.Linq;
+using ChartForgeX.Drawio;
+using ChartForgeX.VisualArtifacts;
+
+using var input = File.OpenRead("workflow.drawio");
+var diagram = DrawioDocument.Load(input);
+var page = diagram.Pages.Single(page => page.Id == "overview");
+var rendered = page.Render();
+
+foreach (var diagnostic in rendered.Diagnostics)
+    System.Console.WriteLine($"{diagnostic.PageId}/{diagnostic.CellId} {diagnostic.Code} {diagnostic.Message}");
+
+rendered.Artifact.SaveSvg("workflow.svg");
+rendered.Artifact.SavePng("workflow.png");
+rendered.Artifact.SaveHtml("workflow.html");
+```
+
+Call `DrawioDocument.Parse(xml)` when the source is already text. Use `DrawioImportException.Diagnostic` to handle unreadable or invalid documents. Use `page.Render(new DrawioRenderOptions { RequireLossless = true })` or `rendered.ThrowIfLoss()` to reject a preview with omissions or approximations. `DrawioFidelityException` carries the finding and the page's full diagnostic list. Draw.io uses the shared `VisualDiagnosticSeverity` type. Informational diagnostics describe ordinary projections, such as a hidden layer excluded from the visible diagram.
+
+## Editable images and native source
+
+Open a native drawing or an editable image through the same stream API. The page selection controls the preview. The editable SVG and PNG retain the entire input document, including its other pages, hidden layers, and editor metadata.
+
+~~~csharp
+using var input = File.OpenRead("workflow.drawio.png");
+var diagram = DrawioDocument.Load(input);
+var preview = diagram.Pages[0].Render();
+
+diagram.Save("workflow.drawio");
+File.WriteAllText("workflow.drawio.svg", preview.ToEditableSvg());
+File.WriteAllBytes("workflow-preview.drawio.png", preview.ToEditablePng());
+~~~
+
+| Input | Source location |
+| --- | --- |
+| Native XML | Plain or compressed pages in an `mxfile`, or a standalone `mxGraphModel` |
+| Editable SVG | The root SVG content attribute, including older URI-encoded values |
+| Editable PNG | The draw.io `mxfile` or `mxGraphModel` metadata in `tEXt` or `zTXt` chunks before or after image data. The reader also accepts raw-DEFLATE chunks from older Desktop exports |
+
+An ordinary SVG or PNG without embedded source produces a draw.io import diagnostic. The loader extracts the diagram metadata without rendering the image or following external references. The ordinary artifact SVG, PNG, and HTML methods produce static output.
+
+The document is a read-only import. `ToXml` and `Save` retain the original native source, including features the preview approximates. `Save` writes UTF-8 and updates an explicit encoding declaration when needed. Editable SVG and PNG use the captured page independently of host artifact edits. The editable writers honor the XML character and carrier byte limits in `DrawioImportOptions`. Page, cell, depth and decompression limits apply when reading the source.
+
+## Stencils
+
+Inline draw.io stencils are decoded from native cell styles. Register a local stencil definition or set to resolve named stencils. Supply the registry prefix from the diagram's style when it differs from the name in the stencil file.
+
+~~~csharp
+var options = new DrawioRenderOptions();
+options.StencilLibraries.Add(DrawioStencilLibrary.Parse(
+    File.ReadAllText("network-stencils.xml"), "mxgraph.network"));
+
+var preview = diagram.Pages[0].Render(options);
+~~~
+
+Line, Bézier, and elliptical arc paths, rectangles, rounded rectangles, and ellipses render through the same scene in SVG, PNG, and static HTML. Supported paint state includes fill, stroke, opacity, and dash settings. Stencil text, external images, and nested shape includes can produce partial output. Missing libraries, unsupported instructions, and incomplete projections produce cell-scoped diagnostics. The library lookup uses the definitions supplied by the caller and runs offline.
+
+## Custom shape palettes
+
+Use `DrawioCustomLibrary.Load` for an editor-exported `<mxlibrary>` file. It keeps up to 4,096 entries in editor order and retains the original palette XML. Diagram entries can contain plain or compressed XML and inline stencils. Open a diagram entry with `LoadDiagram()` to choose a page or save its editable source. `RenderPreview()` can rasterize supported embedded SVG and raster images and reports when an image can't be rendered offline. Remote image references remain in the palette source.
+
+~~~csharp
+using var input = File.OpenRead("review-palette.xml");
+var palette = DrawioCustomLibrary.Load(input);
+var entry = palette.Entries.First(item => item.Kind == DrawioCustomLibraryEntryKind.Diagram);
+var preview = entry.RenderPreview();
+if (preview.Artifact is { } artifact)
+    artifact.SaveSvg("review-palette-preview.svg");
+entry.LoadDiagram().Save("review-palette-entry.drawio");
+~~~
+
+## Supported input and projection
+
+| Source feature | Static output |
+| --- | --- |
+| Pages | Read in source order. A cell ID is local to its page. |
+| Common shapes and groups | Rectangles, rounded rectangles, ellipses, diamonds, unrounded triangles, hexagons, parallelograms and document contours, line separators, and text. Swimlane groups retain top or left header bands and child positions. |
+| Layers and order | Hidden layers stay hidden. Visible cells carry source layer and order metadata. ChartForgeX paints group surfaces, connectors and shapes in separate passes. Overlap that can change appearance is reported. |
+| Connectors | Connected shapes, common straight and orthogonal routes, and explicit waypoints. Unsupported anchors, routing or decorative styles produce diagnostics. |
+| Text and styling | Common label, fill and stroke properties, with vector glyphs for supported formatted labels. Each node caption uses its authored wrapping setting. The render uses ChartForgeX font metrics, so line breaks can differ from draw.io. Caption overflow or unsupported styling is reported. |
+
+Some editor shape libraries rely on assets or JavaScript drawing routines, including AWS resource icons. The renderer reports missing shapes and unsupported styles. Custom perimeter anchors, complex route styles, specialized UML shapes, arbitrary HTML, and editor actions have limited or no static projection. Native and image-carrier saves preserve the source XML for those features. Embedded diagram data in PDF files is a separate carrier format.
+
+The importer runs offline. Native and embedded draw.io XML prohibit DTDs. The SVG wrapper ignores its doctype without retrieving it. Default limits include 8 Mi XML characters, 64 MiB per editable image, 8 MiB of inflated content per compressed page, 32 MiB of aggregate inflated content, 64 pages, 20,000 cells, and a depth of 64 for XML and cell parents. Set `DrawioImportOptions` when a caller needs a different budget. Rendering bounds the static output size and scales an oversized page as a unit.
+
+## OfficeIMO placement
+
+Pass `rendered.Artifact` to the optional `OfficeIMO.ChartForgeX` bridge for container fitting, accessibility and SVG or PNG placement. The bridge has a separate conversion report for the target document. `rendered.Topology.ToInterchangeEnvelope()` preserves supported topology semantics for editable projections. The artifact and its version 2 topology envelope identify the source as `VisualArtifactSourceLanguage.Drawio`. Visio reports when it substitutes standard shapes for custom contours or omits authored swimlane header styling. The OfficeIMO Markdown adapter also renders selected draw.io pages in Markdown and Office Markup PowerPoint slides. [OfficeIMO ChartForgeX bridge](https://github.com/EvotecIT/OfficeIMO/tree/master/OfficeIMO.ChartForgeX) · [Draw.io files and fences](https://github.com/EvotecIT/OfficeIMO/tree/master/OfficeIMO.ChartForgeX.Markdown#drawio-files-and-fences)
+
+## Reference checks
+
+The [Desktop conformance runner](../tests/drawio-conformance/) checks source recovery with a pinned draw.io Desktop version. Controlled diagrams also compare authored bounds, connector paths, captions, and selected preview regions. A separate set of upstream examples covers cloud and network diagrams, UML, swimlanes, and dense graphs. Findings for those examples identify the shapes and styles that still need approximations.

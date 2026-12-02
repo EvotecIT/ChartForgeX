@@ -225,6 +225,7 @@ internal static partial class VisualArtifactInterchangeSnapshot {
         var copy = new VisualArtifactInterchangeTopologyArtifact {
             LayoutMode = source.LayoutMode,
             LayoutDirection = source.LayoutDirection,
+            PreserveManualGeometry = source.PreserveManualGeometry,
             ViewportPadding = source.ViewportPadding,
             ContentClip = source.ContentClip,
             CrossingPaint = source.CrossingPaint,
@@ -332,7 +333,7 @@ internal static partial class VisualArtifactInterchangeSnapshot {
     private static VisualArtifactInterchangeTopologyGroup? Copy(VisualArtifactInterchangeTopologyGroup? source) {
         if (source == null) return null;
         var copy = new VisualArtifactInterchangeTopologyGroup {
-            StrokeWidth=source.StrokeWidth,Opacity=source.Opacity,SurfaceOpacity=source.SurfaceOpacity,
+            StrokeWidth=source.StrokeWidth,Opacity=source.Opacity,SurfaceOpacity=source.SurfaceOpacity,HeaderBand=source.HeaderBand,
             LabelContent = source.LabelContent,
             TextStyle = source.TextStyle?.Clone(),
             ParentGroupId = source.ParentGroupId,
@@ -372,6 +373,7 @@ internal static partial class VisualArtifactInterchangeSnapshot {
             Shape = source.Shape, IconShape = source.IconShape,
             FitLabelToContent = source.FitLabelToContent,
             MaximumTextWidth = source.MaximumTextWidth,
+            WrapPrimaryLabel = source.WrapPrimaryLabel,
             ContentPadding = source.ContentPadding,
             Longitude = source.Longitude,
             Latitude = source.Latitude,
@@ -383,6 +385,7 @@ internal static partial class VisualArtifactInterchangeSnapshot {
             Artwork = Copy(source.Artwork),
         };
         copy.DashPattern.AddRange(source.DashPattern);
+        copy.SurfacePaths.AddRange(source.SurfacePaths);
         return copy;
     }
 

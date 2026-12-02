@@ -67,7 +67,8 @@ internal sealed partial class VisualTopologyCompiler {
             if (showText) {
                 var titleKey = (width, titleRows);
                 if (!titleFits.TryGetValue(titleKey, out var titleFit)) {
-                    var lines = CaptionLines(node.LabelContent.IsStructured ? NodeCaptionContent(node) : ChartForgeX.Typography.TextContent.Plain(title), width * _scale, size * _scale, 600, titleRows, out var overflow);
+                    var content = node.LabelContent.IsStructured ? NodeCaptionContent(node) : ChartForgeX.Typography.TextContent.Plain(title);
+                    var lines = CaptionLines(content, width * _scale, size * _scale, 600, titleRows, out var overflow, wrapLabel: node.WrapPrimaryLabel);
                     titleFit = (lines.Sum(line => line.Length), overflow);
                     titleFits.Add(titleKey, titleFit);
                 }
@@ -126,7 +127,7 @@ internal sealed partial class VisualTopologyCompiler {
                 + (!string.IsNullOrWhiteSpace(detail.IconId) || detail.Status.HasValue ? 14 : 0));
         if (!string.IsNullOrWhiteSpace(node.Badge)) width = Math.Max(width, (NodeBadgeWidth(node, _options)
             + (_options.IncludeStatusBadges && node.ShowStatusBadge ? 10 : 0)) * spacing);
-        if (node.MaximumTextWidth.HasValue && _options.WrapNodeLabels) {
+        if (node.MaximumTextWidth.HasValue && (node.WrapPrimaryLabel ?? _options.WrapNodeLabels)) {
             // Text is measured by the same fitter the painter will use. The configured width
             // is a line-allocation limit, not a new font floor or an arbitrary caption margin.
             // Short content keeps its natural width; only longer rows wrap at the limit.
@@ -194,7 +195,7 @@ internal sealed partial class VisualTopologyCompiler {
             Text(node.LabelContent.IsStructured ? NodeCaptionContent(node) : ChartForgeX.Typography.TextContent.Plain(ShapeTitle(node)), Project(title), size, Highlight(labelColor, active), 600, "topology-node-label", layout.TitleRows,
                 centered: true, id: node.Id + "-label", opacity: HighlightFactor(active),
                 paint: node.LabelColor == null ? null : SourcePaint(node.LabelColor,
-                    Highlight(labelColor, active), SvgColorRole.Any, HighlightFactor(active), _colors.Foreground));
+                    Highlight(labelColor, active), SvgColorRole.Any, HighlightFactor(active), _colors.Foreground), wrapLabel: node.WrapPrimaryLabel);
             if (!string.IsNullOrWhiteSpace(node.Subtitle)) {
                 var subtitle = Row(layout.SubtitleHeight);
                 var chip = _options.CardSubtitleMode == TopologyCardSubtitleMode.Chip;

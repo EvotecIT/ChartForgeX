@@ -1,8 +1,8 @@
 param(
     [string] $DestinationRoot = (Join-Path $PSScriptRoot '..\static\examples\generated'),
     [string] $GalleryPath = (Join-Path $PSScriptRoot '..\data\gallery.json'),
-    [string] $SourceRoot = (Join-Path $PSScriptRoot '..\..\ChartForgeX.Examples\bin\Release\net8.0\output-v2'),
-    [string] $ScenarioSourceRoot = (Join-Path $PSScriptRoot '..\..\ChartForgeX.Examples\bin\Release\net8.0\output'),
+    [string] $SourceRoot = (Join-Path $PSScriptRoot '..\..\ChartForgeX.Examples\bin\Release\net10.0\output-v2'),
+    [string] $ScenarioSourceRoot = (Join-Path $PSScriptRoot '..\..\ChartForgeX.Examples\bin\Release\net10.0\output'),
     [string] $PromotedCasesPath = (Join-Path $PSScriptRoot '..\static\examples\promoted-cases.json'),
     [string] $FamilyPagesPath = (Join-Path $PSScriptRoot '..\content\pages\gallery')
 )

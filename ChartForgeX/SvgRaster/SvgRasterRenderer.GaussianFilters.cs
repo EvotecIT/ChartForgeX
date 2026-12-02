@@ -105,6 +105,7 @@ internal static partial class SvgRasterRenderer {
 
     private static bool CanCaptureNativeFilterSource(SvgRasterElement element, SvgRasterStyle style, SvgRasterDefinitions definitions,
         List<SvgRasterElement> ancestors, SvgRasterViewport viewport, HashSet<SvgRasterElement> references, int depth, bool root, out string reason) {
+        using var visit = definitions.Resources?.VisitElement();
         reason = "Only solid native shape/text SourceGraphic, including its existing isolated opacity, without nested filters, transforms, viewports, images or paint servers is supported.";
         if (!style.Displayed) return true;
         // An empty container contributes no SourceGraphic. Its inert clip or transform

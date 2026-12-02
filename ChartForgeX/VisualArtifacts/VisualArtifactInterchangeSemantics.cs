@@ -93,6 +93,9 @@ public sealed class VisualArtifactInterchangeTopologyArtifact {
     public VisualArtifactInterchangeTopologyHierarchy? Hierarchy { get; set; }
     /// <summary>Gets or sets the exact topology layout mode.</summary>
     public TopologyLayoutMode LayoutMode { get; set; }
+    /// <summary>Gets or sets whether Manual replay preserves authored bounds and connector placement.</summary>
+    /// <remarks>True requires version 2. Omitted values retain the default native layout behavior.</remarks>
+    public bool PreserveManualGeometry { get; set; }
     /// <summary>Gets or sets the exact topology layout direction.</summary>
     public TopologyLayoutDirection LayoutDirection { get; set; }
 }
@@ -279,6 +282,7 @@ public sealed partial class VisualArtifactInterchangeTopologyNode {
     public ChartForgeX.Typography.TextContent? LabelContent { get; set; }
     /// <summary>Gets or sets the measured text-line width, independent of a fixed prepared node frame.</summary>
     public double? MaximumTextWidth { get; set; }
+    internal bool? WrapPrimaryLabel { get; set; }
     /// <summary>Gets or sets authored additional native content padding.</summary>
     public double? ContentPadding { get; set; }
     /// <summary>Gets or sets this native item's captured base caption typography.</summary>

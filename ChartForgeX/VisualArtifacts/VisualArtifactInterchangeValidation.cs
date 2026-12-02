@@ -270,6 +270,8 @@ internal static partial class VisualArtifactInterchangeValidation {
             case VisualArtifactInterchangeFamily.Topology:
                 if (roots != 1 || envelope.Topology == null) throw new ArgumentException("A topology family requires only topology artifact semantics.", nameof(envelope));
                 Defined(envelope.Topology.LayoutMode, "topology layout mode", envelope);
+                if (envelope.Topology.PreserveManualGeometry && envelope.Topology.LayoutMode != TopologyLayoutMode.Manual)
+                    throw new ArgumentException("Only a Manual topology can preserve authored geometry.", nameof(envelope));
                 Defined(envelope.Topology.LayoutDirection, "topology layout direction", envelope);
                 ValidateViewportPadding(envelope.Topology.ViewportPadding);
                 envelope.Topology.ContentClip?.Validate(envelope.Width ?? 0, envelope.Height ?? 0);
@@ -446,6 +448,9 @@ internal static partial class VisualArtifactInterchangeValidation {
         bool topologyRole = group.Role == VisualArtifactInterchangeGroupRole.TopologyGroup;
         if (topologyRole != (group.Topology != null)) throw new ArgumentException("Topology groups must carry exactly one typed topology semantic record.", nameof(envelope));
         if (group.Topology == null) return;
+        if (group.Topology.HeaderBand != null && (envelope.Topology?.LayoutMode != TopologyLayoutMode.Manual
+            || group.Topology.Presentation != TopologyGroupPresentation.Container))
+            throw new NotSupportedException("An authored group header band requires a standard container in Manual layout.");
         ValidateSurfacePaint(group.Topology.StrokeWidth,group.Topology.Opacity,group.Topology.SurfaceOpacity,group.Topology.DashPattern);
         if(TopologySurfacePaintRules.HasOverrides(group.Topology.StrokeWidth,group.Topology.Opacity,group.Topology.SurfaceOpacity,group.Topology.DashPattern)
             &&(group.Topology.Presentation==TopologyGroupPresentation.Compartment||envelope.Topology?.LayoutMode==TopologyLayoutMode.Geographic))

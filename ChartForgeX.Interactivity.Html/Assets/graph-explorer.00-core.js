@@ -156,23 +156,26 @@ if (window[Symbol.for('ChartForgeX.graphRuntime')]) {
     y: num(root, 'data-cfx-viewport-y', 0),
     scale: Math.min(4, Math.max(0.2, num(root, 'data-cfx-viewport-scale', 1)))
   });
-  const setViewport = (root, next) => {
+  const setViewport = (root, next, { notifyUnchanged = true } = {}) => {
     const state = {
       x: Number.isFinite(next.x) ? next.x : 0,
       y: Number.isFinite(next.y) ? next.y : 0,
       scale: Math.min(4, Math.max(0.2, Number.isFinite(next.scale) ? next.scale : 1))
     };
-    root.setAttribute('data-cfx-viewport-x', state.x.toFixed(3));
-    root.setAttribute('data-cfx-viewport-y', state.y.toFixed(3));
-    root.setAttribute('data-cfx-viewport-scale', state.scale.toFixed(3));
+    const x = state.x.toFixed(3), y = state.y.toFixed(3), scale = state.scale.toFixed(3);
+    const notify = notifyUnchanged || attr(root, 'data-cfx-viewport-x') !== x ||
+      attr(root, 'data-cfx-viewport-y') !== y || attr(root, 'data-cfx-viewport-scale') !== scale;
+    root.setAttribute('data-cfx-viewport-x', x);
+    root.setAttribute('data-cfx-viewport-y', y);
+    root.setAttribute('data-cfx-viewport-scale', scale);
     const group = root.querySelector('[data-cfx-role="graph-viewport"]');
-    if (group) group.setAttribute('transform', `translate(${state.x.toFixed(3)} ${state.y.toFixed(3)}) scale(${state.scale.toFixed(3)})`);
+    if (group) group.setAttribute('transform', `translate(${x} ${y}) scale(${scale})`);
     const renderer = root.dataset.cfxGraphRendererActive || attr(root, 'data-cfx-graph-renderer');
     const currentState = root.__cfxGraphState || (renderer === 'canvas' || renderer === 'webgl' || typeof updateOverview === 'function' ? graphState(root) : null);
     if (typeof applySemanticZoom === 'function') applySemanticZoom(root, state.scale);
     if ((renderer === 'canvas' || renderer === 'webgl') && currentState) drawCanvas(root, currentState);
     if (typeof updateOverview === 'function') updateOverview(root, currentState);
-    emit(root, 'cfxgraphviewport', { graphId: attr(root, 'data-cfx-graph-id'), ...state });
+    if (notify) emit(root, 'cfxgraphviewport', { graphId: attr(root, 'data-cfx-graph-id'), ...state });
   };
   const zoomViewport = (root, factor, anchor) => {
     const current = viewport(root);

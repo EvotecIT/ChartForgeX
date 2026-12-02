@@ -127,6 +127,7 @@ foreach (var source in mermaidSources) {
 }
 
 PreparedPipelineSmoke.Run(portableFontFamily);
+DrawioPackageSmoke.Run();
 EmbeddingSmoke.Run(portableFontFamily);
 var coreAnimationFrame = new ChartForgeX.Raster.RasterAnimationFrame(
     new ChartForgeX.Raster.RgbaImage(1, 1, new byte[] { 255, 0, 0, 255 }), TimeSpan.FromSeconds(1));

@@ -8,9 +8,10 @@ using ChartForgeX.Topology;
 namespace ChartForgeX.VisualArtifacts;
 
 internal static partial class VisualArtifactInterchangeJson {
-    private static void TopologyPaths(VisualArtifactInterchangeJsonWriter writer, IReadOnlyList<TopologyPathDecoration> paths) {
+    private static void TopologyPaths(VisualArtifactInterchangeJsonWriter writer, IReadOnlyList<TopologyPathDecoration> paths,
+        string property = "pathDecorations") {
         if (paths.Count == 0) return;
-        writer.Property("pathDecorations"); writer.StartArray();
+        writer.Property(property); writer.StartArray();
         foreach (var path in paths) {
             writer.StartObject(); String(writer, "id", path.Id);
             PathCommands(writer, path.Commands);
@@ -26,8 +27,9 @@ internal static partial class VisualArtifactInterchangeJson {
         writer.EndArray();
     }
 
-    private static void ReadTopologyPaths(Dictionary<string, GeoJsonValue> root, ICollection<TopologyPathDecoration> target) {
-        var paths = OptionalArray(root, "pathDecorations");
+    private static void ReadTopologyPaths(Dictionary<string, GeoJsonValue> root, ICollection<TopologyPathDecoration> target,
+        string property = "pathDecorations") {
+        var paths = OptionalArray(root, property);
         if (paths.Count > TopologyPathDecoration.MaximumPaths) throw new ArgumentException("Topology path decorations exceed 1024 paths.");
         var total = 0;
         foreach (var entry in paths) {

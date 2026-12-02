@@ -36,6 +36,7 @@ internal static class TopologyGroupHeader {
     public static ChartRect ReservedBounds(TopologyChart chart, TopologyGroup group, TopologyRenderOptions options) {
         if (group.Presentation == TopologyGroupPresentation.Compartment) return new ChartRect(group.X, group.Y, 0, 0);
         var painted = Bounds(group, LayoutParts(chart, group, options));
+        if (group.HeaderBand != null) return painted;
         if (!group.ShowLabel) {
             var bottomWithoutCaptions = painted.Height > 0 ? painted.Bottom + 12 : group.Y;
             return new ChartRect(painted.Left, painted.Top, painted.Width, Math.Max(0, bottomWithoutCaptions - painted.Top));
@@ -60,6 +61,8 @@ internal static class TopologyGroupHeader {
         if (!IsDrawn(options) || group.Presentation == TopologyGroupPresentation.Compartment) return Array.Empty<ChartRect>();
         if (chart.PreparedGroupHeaderLayoutParts != null)
             return chart.PreparedGroupHeaderLayoutParts.TryGetValue(group.Id, out var captured) ? captured : Array.Empty<ChartRect>();
+        if (group.HeaderBand is {} band)
+            return group.ShowLabel && band.Thickness > 0 ? new[] { band.Bounds(group) } : Array.Empty<ChartRect>();
         return (chart.GroupHeaderLayout ??= new TopologyGroupHeaderLayout()).Parts(chart, group, options);
     }
 

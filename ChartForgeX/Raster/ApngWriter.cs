@@ -2,14 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
-using System.Text;
 using System.Threading;
 
 namespace ChartForgeX.Raster;
 
 internal static class ApngWriter {
-    private static readonly byte[] Signature = { 137, 80, 78, 71, 13, 10, 26, 10 };
-
     public static byte[] WriteRgba(IReadOnlyList<RgbaImage> frames, int delayCentiseconds, bool loop) {
         using var stream = new MemoryStream();
         WriteRgba(stream, frames, delayCentiseconds, loop);
@@ -70,7 +67,7 @@ internal static class ApngWriter {
         CancellationToken cancellationToken,
         bool borrowedFrames = false) {
         cancellationToken.ThrowIfCancellationRequested();
-        stream.Write(Signature, 0, Signature.Length);
+        PngBinary.WriteSignature(stream);
         WriteIhdr(stream, width, height);
         WriteActl(stream, frameCount, playCount);
         var sequence = 0u;
@@ -93,7 +90,7 @@ internal static class ApngWriter {
                 delay.Numerator,
                 delay.Denominator);
             var compressed = ZlibDeflate(RawFrame(frame), pngCompressionLevel);
-            if (i == 0) WriteChunk(stream, "IDAT", compressed);
+            if (i == 0) PngBinary.WriteChunk(stream, "IDAT", compressed);
             else WriteFdat(stream, sequence++, compressed);
             if (!borrowedFrames) previous = current;
             else if (i + 1 < frameCount) {
@@ -103,7 +100,7 @@ internal static class ApngWriter {
             }
         }
 
-        WriteChunk(stream, "IEND", Array.Empty<byte>());
+        PngBinary.WriteChunk(stream, "IEND", Array.Empty<byte>());
     }
 
     private static void WriteIhdr(Stream stream, int width, int height) {
@@ -115,14 +112,14 @@ internal static class ApngWriter {
         data.Add(0);
         data.Add(0);
         data.Add(0);
-        WriteChunk(stream, "IHDR", data.ToArray());
+        PngBinary.WriteChunk(stream, "IHDR", data.ToArray());
     }
 
     private static void WriteActl(Stream stream, int frameCount, int plays) {
         var data = new List<byte>(8);
         WriteUInt(data, (uint)frameCount);
         WriteUInt(data, (uint)plays);
-        WriteChunk(stream, "acTL", data.ToArray());
+        PngBinary.WriteChunk(stream, "acTL", data.ToArray());
     }
 
     private static void WriteFctl(Stream stream, uint sequence, int width, int height, int x, int y, int delayNumerator, int delayDenominator) {
@@ -136,7 +133,7 @@ internal static class ApngWriter {
         WriteUInt16(data, delayDenominator);
         data.Add(0);
         data.Add(0);
-        WriteChunk(stream, "fcTL", data.ToArray());
+        PngBinary.WriteChunk(stream, "fcTL", data.ToArray());
     }
 
     private static void WriteFdat(Stream stream, uint sequence, byte[] compressed) {
@@ -146,7 +143,7 @@ internal static class ApngWriter {
         data[2] = (byte)((sequence >> 8) & 255);
         data[3] = (byte)(sequence & 255);
         Buffer.BlockCopy(compressed, 0, data, 4, compressed.Length);
-        WriteChunk(stream, "fdAT", data);
+        PngBinary.WriteChunk(stream, "fdAT", data);
     }
 
     private static byte[] RawFrame(RgbaFrameRect frame) {
@@ -170,48 +167,8 @@ internal static class ApngWriter {
             deflate.Write(data, 0, data.Length);
         }
 
-        WriteUInt(stream, Adler32(data));
+        PngBinary.WriteUInt32(stream, PngBinary.Adler32(data, 0, data.Length));
         return stream.ToArray();
-    }
-
-    private static uint Adler32(byte[] data) {
-        const uint mod = 65521;
-        uint a = 1;
-        uint b = 0;
-        foreach (var value in data) {
-            a = (a + value) % mod;
-            b = (b + a) % mod;
-        }
-
-        return (b << 16) | a;
-    }
-
-    private static void WriteChunk(Stream stream, string type, byte[] data) {
-        WriteUInt(stream, (uint)data.Length);
-        var typeBytes = Encoding.ASCII.GetBytes(type);
-        stream.Write(typeBytes, 0, typeBytes.Length);
-        stream.Write(data, 0, data.Length);
-        var crcInput = new byte[typeBytes.Length + data.Length];
-        Buffer.BlockCopy(typeBytes, 0, crcInput, 0, typeBytes.Length);
-        Buffer.BlockCopy(data, 0, crcInput, typeBytes.Length, data.Length);
-        WriteUInt(stream, Crc32(crcInput));
-    }
-
-    private static uint Crc32(byte[] data) {
-        uint crc = 0xffffffff;
-        foreach (var b in data) {
-            crc ^= b;
-            for (var i = 0; i < 8; i++) crc = (crc & 1) == 1 ? 0xedb88320 ^ (crc >> 1) : crc >> 1;
-        }
-
-        return ~crc;
-    }
-
-    private static void WriteUInt(Stream stream, uint value) {
-        stream.WriteByte((byte)((value >> 24) & 255));
-        stream.WriteByte((byte)((value >> 16) & 255));
-        stream.WriteByte((byte)((value >> 8) & 255));
-        stream.WriteByte((byte)(value & 255));
     }
 
     private static void WriteUInt(List<byte> bytes, uint value) {

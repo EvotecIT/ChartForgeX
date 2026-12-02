@@ -44,6 +44,7 @@ internal static partial class VisualArtifactInterchangeJson {
         .LimitArray("inputScalars", ChartForgeX.Typography.TextShaper.CapturedClusters.MaximumScalars)
         .LimitArray("outputScalars", ChartForgeX.Typography.TextShaper.CapturedClusters.MaximumScalars)
         .LimitArray("pathDecorations", ChartForgeX.Topology.TopologyPathDecoration.MaximumPaths)
+        .LimitArray("surfacePaths", ChartForgeX.Topology.TopologyPathDecoration.MaximumPaths)
         .LimitArray("commands", ChartForgeX.Topology.TopologyPathDecoration.MaximumCommands)
         .LimitArray("portIds", VisualArtifactInterchangeValidation.MaximumPortsPerNode)
         .LimitArray("groups", VisualArtifactInterchangeValidation.MaximumGroups)
