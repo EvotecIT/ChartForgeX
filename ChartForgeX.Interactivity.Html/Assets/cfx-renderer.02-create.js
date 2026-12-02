@@ -193,7 +193,7 @@
     const ink = draw.ink || [];
     // The drawing shows the chart's own title; its accessible name stays on the figure the fragment writes.
     const named = { label: draw.title || data.name, showTitle: !!draw.title, description: draw.desc || null, height: draw.h ? Math.min(20000, Math.max(80, draw.h)) : undefined,
-      paint: { text: ink[0], muted: ink[1], grid: ink[2], series: (data.series || []).map(series => series.paint) } };
+      paint: { text: ink[0], muted: ink[1], grid: ink[2], series: draw.type === "heatmap" ? [] : (data.series || []).map(series => series.paint) } };
     if (draw.type === "heatmap") {
       const columns = list(draw.cols).map(reference => dictionary[reference]), count = columns.length;
       const texts = packed => {
@@ -213,11 +213,12 @@
         }) };
     }
     const rows = (data.positions || []).map(data.row);
-    return { type: draw.type, ...named,
+    return { type: draw.type, ...named, valueLabels: draw.vt ? list(draw.vt).map(reference => dictionary[reference]) : null,
       categories: rows.map((row, index) => data.time ? { id: String(index), label: row.text || new Date(row.x).toISOString(), instant: new Date(row.x).toISOString() }
         : { id: String(index), label: row.text || String(row.x) }),
       series: data.series.map((series, index) => ({ id: series.key || String(index), name: series.name || series.key || String(index + 1),
-        values: rows.map(row => row.cells[index] ? row.cells[index].value : null) })) };
+        values: rows.map(row => row.cells[index] ? row.cells[index].value : null),
+        texts: rows.map(row => row.cells[index] ? row.cells[index].text : null) })) };
   }
   function hosts(scope) {
     const found = scope?.querySelectorAll ? Array.from(scope.querySelectorAll(DATA_HOST)) : [];

@@ -18,8 +18,8 @@ public sealed partial class HtmlChartRenderer {
     /// </summary>
     /// <param name="chart">The chart.</param>
     /// <returns>False for every other chart, and for charts with mark options, item styles or point colours, annotations, plot regions, additional value axes, uneven category
-    /// positions, a reversed axis, a value axis that isn't linear or has set bounds, stepped or smooth lines, normalized stacks, horizontal bars stacked by the bar mode,
-    /// text longer than 2,000 characters, line breaks or skipped samples the data doesn't mark, more than 32 series or 10,000 categories, or a
+    /// positions, a reversed axis, a value axis that isn't linear or has set bounds, stepped, smooth, dashed or restyled lines, ordinal or session time spacing, normalized stacks, horizontal bars stacked by the bar mode,
+    /// text longer than 2,000 characters, links with control characters, line breaks or skipped samples the data doesn't mark, more than 32 series or 10,000 categories, or a
     /// heatmap of more than 5,000 rows, 1,000 columns, 250,000 cells, or no state or more than 64.</returns>
     public static bool CanRenderData(Chart chart) {
         if (chart == null) throw new ArgumentNullException(nameof(chart));

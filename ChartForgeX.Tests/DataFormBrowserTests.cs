@@ -141,9 +141,11 @@ public sealed class DataFormBrowserTests {
 
     [BrowserFact]
     public async Task DataChartsDrawOnceAndAChartAddedOrRemovedLaterIsDrawnOrReleased() {
-        var later = ChartDataFormTests.Heatmap(4, 7);
+        // More columns than a chart takes series: a heatmap's columns aren't series paints.
+        var later = ChartDataFormTests.Heatmap(4, 40);
         var orders = Orders();
         orders.Accessibility.Name = "Open and closed orders by region";
+        orders.Options.YAxis.LabelFormatter = value => value.ToString(System.Globalization.CultureInfo.InvariantCulture) + " ms";
         await using var session = await OpenAsync(Page("<div id=\"line\">" + Data(orders, "line") + "</div>"
             + "<template id=\"later\">" + Data(later, "later") + "</template><div id=\"slot\"></div>"), 700, 900);
         var page = session.Page;
@@ -152,6 +154,9 @@ public sealed class DataFormBrowserTests {
         Assert.Equal("Open and closed orders by region", await page.Locator("#line .chartforgex-data").GetAttributeAsync("aria-label"));
         Assert.Equal("Orders", await page.Locator("#line svg").GetAttributeAsync("aria-label"));
         Assert.Equal("Orders", await page.Locator("#line svg > text").First.TextContentAsync());
+        // Value ticks and mark titles read as the chart formats its values.
+        Assert.Contains("7 ms", await page.Locator("#line svg > text").AllTextContentsAsync());
+        Assert.Equal("Closed, North: 2 ms", await page.Locator("#line svg [data-cfx-series] > title").Nth(2).TextContentAsync());
         Assert.Equal(5, await page.Locator("#line svg [data-cfx-series]").CountAsync());
         // The table reader reads the same block.
         Assert.Equal(3, await page.EvaluateAsync<int>("() => CfxEnhance.data(document.querySelector('#line .chartforgex-data')).rows().length"));
@@ -159,7 +164,8 @@ public sealed class DataFormBrowserTests {
 
         await page.EvaluateAsync("() => document.getElementById('slot').append(document.getElementById('later').content.cloneNode(true))");
         await page.WaitForSelectorAsync("#slot svg[data-cfx-renderer=heatmap]");
-        Assert.Equal(later.Series.Sum(row => row.HeatmapCells.Count(cell => cell.HasValue)), await page.Locator("#slot svg a[data-cfx-state]").CountAsync());
+        // The column window shows the latest columns that fit the width.
+        Assert.InRange(await page.Locator("#slot svg a[data-cfx-state]").CountAsync(), 4, later.Series.Sum(row => row.HeatmapCells.Count(cell => cell.HasValue)));
         await page.EvaluateAsync("() => { window.removed = document.querySelector('#slot .chartforgex-data'); window.removed.remove(); }");
         await page.WaitForFunctionAsync("() => !window.removed.querySelector('svg')");
         Assert.Equal(0, await page.EvaluateAsync<int>("() => ChartForgeXRenderer.unmount(window.removed)"));

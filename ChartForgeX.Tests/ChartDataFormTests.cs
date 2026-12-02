@@ -153,8 +153,17 @@ public sealed class ChartDataFormTests {
         var longTooltip = Heatmap(2, 3);
         longTooltip.Series[0].UpdateHeatmapCell(0, new ChartHeatmapCell(States[0].Key, tooltip: new string('x', 2001)));
         var longName = Heatmap(2, 3, new string('n', 2001));
+        var ordinal = Lines(1, 30);
+        ordinal.Options.XAxis.TimeSpacing = ChartTimeSpacing.Ordinal;
+        var dashed = Chart.Create().XLabels("A", "B", "C").AddLine("Count", ChartPoints.FromValues(1, 2, 3));
+        dashed.Series[0].StrokeStyleFrom(2.5, new ChartStrokeStyle(dash: new[] { 6d, 5d }));
+        var longTitle = Chart.Create().Title(new string('t', 2001)).XLabels("A", "B").AddLine("Count", ChartPoints.FromValues(1, 2));
+        longTitle.Accessibility.Name = "Summary";
+        var longLabel = Chart.Create().XLabels(new string('x', 2001), "B").AddLine("Count", ChartPoints.FromValues(1, 2));
+        var controlLink = Heatmap(2, 3);
+        controlLink.Series[0].UpdateHeatmapCell(0, new ChartHeatmapCell(States[0].Key, href: "\n/details"));
         foreach (var chart in new[] { logarithmic, bounded, broken, manyStates, Heatmap(251, 1000), skipped, belowZero, coloured, empty, linked,
-                     normalized, reversed, stepped, smooth, stackedAcross, longTooltip, longName })
+                     normalized, reversed, stepped, smooth, stackedAcross, longTooltip, longName, ordinal, dashed, longTitle, longLabel, controlLink })
             Assert.False(HtmlChartRenderer.CanRenderData(chart));
         // A missing value is a gap the data marks, and a zero minimum is fine while nothing is below it.
         var gap = Chart.Create().XLabels("A", "B", "C").AddLine("Gap", ChartPoints.FromXY(new[] { 1d, 2, 3 }, new double?[] { 1, null, 3 }));
@@ -171,6 +180,23 @@ public sealed class ChartDataFormTests {
         var stackedColumns = Chart.Create().XLabels("A", "B").AddBar("Up", ChartPoints.FromValues(1, 2)).AddBar("Down", ChartPoints.FromValues(2, 1));
         stackedColumns.Options.Bars.Mode = ChartBarMode.Stacked;
         Assert.Equal("stacked", Block(Data(stackedColumns)).GetProperty("d").GetProperty("type").GetString());
+        var linkedHeatmap = Heatmap(2, 3);
+        linkedHeatmap.Series[0].UpdateHeatmapCell(0, new ChartHeatmapCell(States[0].Key, href: "/details"));
+        var label2000 = Chart.Create().XLabels(new string('x', 2000), "B").AddLine("Count", ChartPoints.FromValues(1, 2));
+        Assert.True(HtmlChartRenderer.CanRenderData(linkedHeatmap));
+        Assert.True(HtmlChartRenderer.CanRenderData(label2000));
+    }
+
+    // The browser draws five value ticks over the data from zero; their labels come formatted from the value axis.
+    [Fact]
+    public void ValueTickLabelsAreWrittenWithTheValueAxisFormat() {
+        var chart = Chart.Create().XLabels("A", "B").AddBar("Up", ChartPoints.FromValues(2, 3)).AddBar("Down", ChartPoints.FromValues(5, -4));
+        chart.Options.Bars.Mode = ChartBarMode.Stacked;
+        chart.Options.YAxis.LabelFormatter = value => value.ToString(System.Globalization.CultureInfo.InvariantCulture) + " ms";
+        var root = Block(Data(chart));
+        var texts = root.GetProperty("t").EnumerateArray().Select(text => text.GetString()).ToArray();
+        var ticks = Expand(root.GetProperty("d").GetProperty("vt")).Select(reference => texts[(int)reference!]).ToArray();
+        Assert.Equal(new[] { "-4 ms", "-1.25 ms", "1.5 ms", "4.25 ms", "7 ms" }, ticks);
     }
 
     [Fact]

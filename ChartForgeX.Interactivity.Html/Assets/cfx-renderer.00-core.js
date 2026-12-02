@@ -147,12 +147,20 @@
       if (seriesIds.has(id)) throw new TypeError("ChartForgeX: series ids must be unique.");
       seriesIds.add(id);
       validateValues(item.values, categories.length);
-      return Object.freeze({ id, name, values: Object.freeze(item.values.slice()) });
+      // Optional readouts of the values as their chart formats them; a live update draws plain numbers again.
+      if (item.texts != null && (!Array.isArray(item.texts) || item.texts.length !== categories.length
+          || item.texts.some(value => value !== null && (typeof value !== "string" || value.length > 2000))))
+        throw new TypeError("ChartForgeX: series texts need one string or null per category.");
+      return Object.freeze({ id, name, values: Object.freeze(item.values.slice()), texts: item.texts == null ? null : Object.freeze(item.texts.slice()) });
     });
     if (input.type === "bullet" && series.length > 2)
       throw new TypeError("ChartForgeX: bullet charts accept a measure series and an optional target series.");
     const captured = { type: input.type, label: text(input.label, "chart label"), temporal,
       categories: Object.freeze(categories), series: Object.freeze(series) };
+    if (input.valueLabels != null && (!Array.isArray(input.valueLabels) || input.valueLabels.length !== 5
+        || input.valueLabels.some(value => typeof value !== "string" || value.length > 2000)))
+      throw new TypeError("ChartForgeX: value labels need five strings, one per value tick.");
+    captured.valueLabels = input.valueLabels == null ? null : Object.freeze(input.valueLabels.slice());
     if (input.type === "donut") {
       if (series.length !== 1) throw new TypeError("ChartForgeX: donut charts accept one series of nonnegative values, one per slice.");
       validateValueKind(input.type, series[0].values);
@@ -306,8 +314,9 @@
         const value = low + (high - low) * (tick / 4), position = valueCoordinate(value);
         element(document, "line", horizontal ? { x1: position, x2: position, y1: plot.y, y2: plot.y + plot.height,
           stroke: grid } : { x1: plot.x, x2: plot.x + plot.width, y1: position, y2: position, stroke: grid }, svg);
-        if (horizontal) label(position, plot.y + plot.height + 23, number.format(value), "middle", axis);
-        else label(plot.x - 10, position + 4, number.format(value), "end", axis);
+        const text = data.valueLabels ? data.valueLabels[tick] : number.format(value);
+        if (horizontal) label(position, plot.y + plot.height + 23, text, "middle", axis);
+        else label(plot.x - 10, position + 4, text, "end", axis);
       }
     }
     if (!compact && !radial) {
@@ -336,7 +345,7 @@
         "data-cfx-category": category.id }, svg);
       const { target, ...paint } = attributes;
       const ink = element(document, name, { ...paint, "data-cfx-ink": "" }, node);
-      const caption = series.name + ", " + category.label + ": " + number.format(value);
+      const caption = series.name + ", " + category.label + ": " + ((series.texts && series.texts[categoryIndex]) ?? number.format(value));
       element(document, "title", {}, node, caption);
       if (onSelect) {
         node.setAttribute("role", "button"); node.setAttribute("aria-label", caption);

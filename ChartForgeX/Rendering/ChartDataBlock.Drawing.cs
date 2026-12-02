@@ -53,7 +53,7 @@ internal sealed partial class ChartDataBlock {
             || item.RenderPoints.Any(point => point.MarkOptions != null))) return null;
         // The browser takes names and cell texts of at most 2,000 characters, and draws axes in their usual direction.
         var name = chart.Accessibility.Name ?? (!string.IsNullOrWhiteSpace(chart.Title) ? chart.Title : chart.Options.Labels.UntitledChart);
-        if (!Fits(name, true) || all.Any(item => !Fits(item.Name)) || chart.Options.XAxis.Reversed || chart.Options.YAxis.Reversed
+        if (!Fits(name, true) || !Fits(chart.Title) || all.Any(item => !Fits(item.Name)) || chart.Options.XAxis.Reversed || chart.Options.YAxis.Reversed
             || chart.Options.SecondaryXAxis.Reversed || chart.Options.SecondaryYAxis.Reversed) return null;
         if (all.All(series => series.Kind == ChartSeriesKind.Heatmap && series.IsCategoricalHeatmapRow))
             return HeatmapDrawable(chart) ? "heatmap" : null;
@@ -62,9 +62,11 @@ internal sealed partial class ChartDataBlock {
         var series = source.Series.Select(item => item.Source).ToArray();
         if (series.Length != all.Count) return null;
         var first = series[0];
-        // The browser draws straight segments and stacks values as they are.
+        // The browser draws straight, solid segments, stacks values as they are and spaces time by elapsed time.
         if (series.Any(item => item.Kind != first.Kind || item.ValueAxis != first.ValueAxis || item.AdditionalValueAxis != null || item.HistogramBinLayout != null
-                || item.Interpolation != ChartInterpolation.Linear || item.NormalizedTo != null))
+                || item.Interpolation != ChartInterpolation.Linear || item.NormalizedTo != null || item.StrokeStyle != null || item.StrokeSegments.Count > 0)
+            || chart.Options.XAxis.TimeSpacing != null || chart.Options.XAxis.TimeSessions != null
+            || chart.Options.YAxis.TimeSpacing != null || chart.Options.YAxis.TimeSessions != null)
             return null;
         var horizontal = ChartCartesianOrientation.IsHorizontal(chart);
         var stacked = chart.Options.Bars.Mode == ChartBarMode.Stacked;
@@ -101,6 +103,7 @@ internal sealed partial class ChartDataBlock {
         // Lines and areas over time are placed by instant; everything else takes one equal band per category.
         if (source.IsTime) return type is "line" or "area" ? type : null;
         for (var index = 1; index < keys.Length; index++) if (keys[index].X - keys[index - 1].X != 1) return null;
+        if (keys.Any(key => !Fits(source.CategoryText(key.X)))) return null;
         return type;
     }
 
@@ -117,7 +120,9 @@ internal sealed partial class ChartDataBlock {
         if (columns.Any(column => !Fits(format(column))) || rows.Any(row => !Fits(row.Name, true) || !Fits(row.LaneGroup))) return false;
         if (legend.Categories.Concat(rows.SelectMany(row => row.HeatmapCells).Where(cell => cell.HasValue).Select(cell => legend.Resolve(cell!.Value.State)))
                 .Any(state => !Fits(state.Key, true) || !Fits(state.Label, true))) return false;
-        if (rows.Any(row => row.HeatmapCells.Any(cell => cell.HasValue && (!Fits(cell.Value.Tooltip) || !Fits(cell.Value.Href) || !Fits(cell.Value.Text))))) return false;
+        // A link keeps its text as written, and the browser takes no control characters in it.
+        if (rows.Any(row => row.HeatmapCells.Any(cell => cell.HasValue && (!Fits(cell.Value.Tooltip) || !Fits(cell.Value.Text)
+                || !Fits(cell.Value.Href) || cell.Value.Href?.Any(char.IsControl) == true)))) return false;
         if (rows.Any(row => row.RenderPoints.Any(point => point.X != Math.Floor(point.X) || point.X < 1) || row.HeatmapCells.Any(cell => cell?.MarkOptions != null))) return false;
         return ChartCategoryGroupPlan.TryCreateMatrix(chart.Options.XAxis, columns, horizontal: false) == null
             && ChartCategoryGroupPlan.TryCreateMatrix(chart.Options.YAxis, Enumerable.Range(1, rows.Count).Select(index => (double)index), horizontal: true) == null;
@@ -141,7 +146,25 @@ internal sealed partial class ChartDataBlock {
         json.Name("ink").Open('[').Text(Paint(drawing, theme.Text, 1, SvgColorRole.Text)).Text(Paint(drawing, theme.Text2, 1, SvgColorRole.Text))
             .Text(Paint(drawing, theme.Grid, 1, SvgColorRole.Grid)).Close(']');
         if (drawing.Type == "heatmap") WriteHeatmap(json, drawing);
+        else WriteValueTicks(json, drawing);
         return json.Close('}');
+    }
+
+    // The browser draws five value ticks evenly over the data from zero (cfx-renderer domain()). Their labels are written here
+    // with the value axis's own format, so units, percentages and durations read as in the native drawing.
+    private void WriteValueTicks(Json json, ChartDataDrawing drawing) {
+        double low = 0, high = 0;
+        if (drawing.Type == "stacked") {
+            foreach (var group in _chart.Series.SelectMany(series => series.RenderPoints).GroupBy(point => point.X)) {
+                low = Math.Min(low, group.Where(point => point.Y < 0).Sum(point => point.Y));
+                high = Math.Max(high, group.Where(point => point.Y > 0).Sum(point => point.Y));
+            }
+        } else {
+            foreach (var point in _chart.Series.SelectMany(series => series.RenderPoints)) { low = Math.Min(low, point.Y); high = Math.Max(high, point.Y); }
+        }
+        if (low == high) { low = 0; high = 1; }
+        var format = _source.ValueText(_chart.Series[0]);
+        json.Name("vt").Run(Enumerable.Range(0, 5).Select(tick => (long?)_texts.Entry(format(low + (high - low) * (tick / 4.0)))));
     }
 
     // The colour at an opacity, as the native drawing writes it: the custom property expression of a themed colour, else the colour.
