@@ -27,8 +27,8 @@ internal sealed class ChartDataDrawing {
 }
 
 internal sealed partial class ChartDataBlock {
-    /// <summary>The most rows and columns of a categorical heatmap the browser renderer draws.</summary>
-    internal const int MaximumHeatmapRows = 5000, MaximumHeatmapColumns = 1000;
+    /// <summary>The most rows, columns, cells and states of a categorical heatmap the browser renderer draws.</summary>
+    internal const int MaximumHeatmapRows = 5000, MaximumHeatmapColumns = 1000, MaximumHeatmapCells = 250_000, MaximumHeatmapStates = 64;
 
     /// <summary>The most series and categories of a series chart the browser renderer draws.</summary>
     internal const int MaximumSeries = 32, MaximumCategories = 10000;
@@ -41,8 +41,8 @@ internal sealed partial class ChartDataBlock {
 
     /// <summary>
     /// Returns the browser renderer's type for the chart, or null when the renderer can't draw it as the native renderer does:
-    /// mixed or unsupported series kinds, annotations, plot regions, additional value axes, uneven category positions, or more
-    /// rows, columns or series than the renderer takes.
+    /// mixed or unsupported series kinds, annotations, plot regions, additional value axes, a value axis that isn't linear or has
+    /// set bounds, breaks in a line, uneven category positions, or more rows, columns, cells, states or series than the renderer takes.
     /// </summary>
     internal static string? DrawingType(Chart chart) {
         var all = chart.Series;
@@ -66,8 +66,20 @@ internal sealed partial class ChartDataBlock {
             _ => null
         };
         if (type == null) return null;
+        // The browser places values on a linear axis from zero over the data, and draws a line through every sample.
+        var axis = ChartCartesianOrientation.ValueAxis(chart, first.ValueAxis);
+        if (axis.Scale != ChartScaleKind.Linear || axis.Max.HasValue || axis.Min is double min && min != 0) return null;
         var keys = source.Keys();
         if (keys.Length == 0 || keys.Length > MaximumCategories || keys.Any(key => key.Occurrence > 0)) return null;
+        // A missing value leaves an empty cell the browser breaks the line at; a break between neighbouring rows has none.
+        var position = new Dictionary<double, int>();
+        for (var index = 0; index < keys.Length; index++) position[keys[index].X] = index;
+        foreach (var item in series) {
+            var points = item.RenderPoints;
+            for (var index = 1; index < points.Count; index++)
+                if (points[index].BreakBefore && position.TryGetValue(points[index].X, out var at) && position.TryGetValue(points[index - 1].X, out var before) && at - before <= 1)
+                    return null;
+        }
         // Lines and areas over time are placed by instant; everything else takes one equal band per category.
         if (source.IsTime) return type is "line" or "area" ? type : null;
         for (var index = 1; index < keys.Length; index++) if (keys[index].X - keys[index - 1].X != 1) return null;
@@ -77,7 +89,12 @@ internal sealed partial class ChartDataBlock {
     private static bool HeatmapDrawable(Chart chart) {
         var rows = chart.Series;
         var columns = Columns(chart);
-        if (rows.Count > MaximumHeatmapRows || columns.Length is 0 or > MaximumHeatmapColumns) return false;
+        if (rows.Count > MaximumHeatmapRows || columns.Length is 0 or > MaximumHeatmapColumns || (long)rows.Count * columns.Length > MaximumHeatmapCells) return false;
+        // Every state a cell resolves to is listed, registered or not.
+        var legend = new ChartStateCategoryLegend(chart);
+        var states = new HashSet<string>(legend.Categories.Select(state => state.Key), StringComparer.Ordinal);
+        foreach (var row in rows) foreach (var cell in row.HeatmapCells) if (cell.HasValue) states.Add(legend.Resolve(cell.Value.State).Key);
+        if (states.Count > MaximumHeatmapStates) return false;
         if (rows.Any(row => row.PointColors.Any(color => color.HasValue) || row.RenderPoints.Any(point => point.X != Math.Floor(point.X) || point.X < 1))) return false;
         return ChartCategoryGroupPlan.TryCreateMatrix(chart.Options.XAxis, columns, horizontal: false) == null
             && ChartCategoryGroupPlan.TryCreateMatrix(chart.Options.YAxis, Enumerable.Range(1, rows.Count).Select(index => (double)index), horizontal: true) == null;
@@ -119,6 +136,8 @@ internal sealed partial class ChartDataBlock {
         if (options.Heatmap.ColumnWindow == ChartHeatmapColumnWindow.Latest) json.Name("latest").Number(1);
         if (!options.ShowAxes || !options.XAxis.Visible || !options.Heatmap.ShowColumnLabels) json.Name("nocols").Number(1);
         if (!options.ShowAxes || !options.YAxis.Visible) json.Name("norows").Number(1);
+        // The row axis title heads the row names in the chart's data table.
+        if (!string.IsNullOrWhiteSpace(options.YAxis.Title)) json.Name("rt").Text(options.YAxis.Title);
         var legend = new ChartStateCategoryLegend(_chart);
         var states = new List<ChartStateCategory>(legend.Categories);
         var index = new Dictionary<string, int>(StringComparer.Ordinal);

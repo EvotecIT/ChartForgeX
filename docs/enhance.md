@@ -151,13 +151,15 @@ Nothing is written unless it is asked for, and the drawings stay the same. The s
 
 | Member | Value |
 |---|---|
-| `kind` | `series`, `periods` or `unsupported` |
+| `kind` | `series`, `periods`, `heatmap` (a heatmap written as its data) or `unsupported` |
 | `name`, `categoryTitle`, `zone`, `time` | The chart's accessible name, the axis title, the time zone's label, and whether rows are instants |
 | `total`, `omitted` | Rows or periods in the chart, and those left out by `MaxRows` |
 | `series` | `{ key, name, kind, axis, points, sourcePoints }` per column. `points` counts finite values before the row limit. `sourcePoints` is set for a decimated series |
 | `rows(limit)` | Newest first on time axes: `{ x, instant, text, cells }`. A cell is `{ value, text }`, `null` for a gap, or `undefined` where the series has no sample |
 | `periods(limit, filter)` | Newest first: `{ laneKey, lane, groupKey, group, stateKey, stateText, quiet, start, startText, end, endText, open, duration, durationText, label, detail, href }` |
 | `states` | `{ key, text, quiet }` of the periods |
+
+A `heatmap` reads like `series`: one column per period, named by its label, and one row per heatmap row, `text` being its name and each cell `{ value, text }` with the state index and the state's label, followed by the cell's own text in brackets when it shows one. `categoryTitle` is the row axis title.
 | `unsupported` | `{ key, name, kind }` of series without tabular data |
 
 Instants and durations are Unix milliseconds and milliseconds; the texts are the ones the chart's formatters write. `href` is untrusted text like any other value: check it before building a link. `gapText` is the chart's `Labels.NoData`.

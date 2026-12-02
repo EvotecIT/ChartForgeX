@@ -119,6 +119,25 @@ public sealed class ChartDataFormTests {
         Assert.True(HtmlChartRenderer.CanRenderData(Lines(2, 30)));
     }
 
+    // The browser places values on a linear axis from zero and draws through every sample, and takes a bounded heatmap.
+    [Fact]
+    public void ChartsTheBrowserWouldDrawDifferentlyStayWithTheWidthSet() {
+        var logarithmic = Lines(1, 30);
+        logarithmic.Options.YAxis.LogarithmicScale();
+        var bounded = Lines(1, 30);
+        bounded.Options.YAxis.Max = 1000;
+        var broken = Chart.Create().XLabels("A", "B", "C").AddLine("Broken", new[] { new ChartPoint(1, 1), new ChartPoint(2, 2, true), new ChartPoint(3, 3) });
+        var manyStates = Chart.Create().XLabels(Enumerable.Range(0, 65).Select(day => "D" + day).ToArray())
+            .StateCategories(Enumerable.Range(0, 65).Select(state => new ChartStateCategory("s" + state, "State " + state, ChartColor.FromHex("#2f9e44"))).ToArray());
+        manyStates.AddHeatmapCategoryRow("dc0", Enumerable.Range(0, 65).Select(state => (ChartHeatmapCell?)new ChartHeatmapCell("s" + state)));
+        foreach (var chart in new[] { logarithmic, bounded, broken, manyStates, Heatmap(251, 1000) }) Assert.False(HtmlChartRenderer.CanRenderData(chart));
+
+        var lines = Lines(1, 30);
+        Assert.False(new HtmlChartRenderer().TryRenderData(lines, new HtmlWidthSetOptions { MaxRows = 29 }, "chart", out _));
+        Assert.True(new HtmlChartRenderer().TryRenderData(lines, new HtmlWidthSetOptions { MaxRows = 30 }, "chart", out _));
+        Assert.True(HtmlChartRenderer.CanRenderData(Heatmap(250, 1000)));
+    }
+
     [Fact]
     public void TextThatLooksLikeMarkupStaysInertAndReadsBackExactly() {
         const string name = "</script><b>dc</b>";

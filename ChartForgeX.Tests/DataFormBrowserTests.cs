@@ -85,6 +85,41 @@ public sealed class DataFormBrowserTests {
     }
 
     [BrowserFact]
+    public async Task AHeatmapsDataReadsAsATableOfItsRowsAndItsDescriptorsAreChecked() {
+        var chart = ChartDataFormTests.Heatmap(3, 4);
+        chart.Options.YAxis.Title = "Target";
+        await using var session = await OpenAsync(Page("<div id=\"chart\">" + Data(chart, "table") + "</div><div id=\"slot\"></div>"), 960, 900);
+        var page = session.Page;
+        await page.WaitForSelectorAsync("svg[data-cfx-renderer=heatmap]");
+        var columns = Enumerable.Range(0, 4).Select(day => ChartDataFixtures.Start.AddDays(day - 4).ToString("MMM d", System.Globalization.CultureInfo.InvariantCulture));
+        var expected = new[] { "heatmap", "Target" }.Concat(columns).Concat(chart.Series.SelectMany(row => new[] { row.Name }
+            .Concat(row.HeatmapCells.Select(cell => cell.HasValue ? ChartDataFormTests.States.Single(state => state.Key == cell.Value.State).Label : null))));
+        var table = await page.EvaluateAsync<string?[]>("""
+            () => {
+              const data = CfxEnhance.data(document.querySelector('#chart .chartforgex-data'));
+              if (data.unsupported.length) return [];
+              return [data.kind, data.categoryTitle, ...data.series.map(series => series.name), ...data.rows().flatMap(row => [row.text, ...row.cells.map(cell => cell && cell.text)])];
+            }
+            """);
+        Assert.Equal(expected, table);
+
+        // A link whose scheme hides behind a tab is refused, and a heatmap can change inside a batch.
+        var checks = await page.EvaluateAsync<string?[]>("""
+            () => {
+              const host = document.getElementById('slot');
+              const chart = { type: 'heatmap', label: 'Checks', columns: ['Mon'], states: [{ id: 'up', label: 'Up', color: '#2f9e44' }], rows: [{ id: 'r', name: 'dc0', cells: [0] }] };
+              let refused = null, batched = null;
+              try { ChartForgeXRenderer.create(host, { ...chart, rows: [{ ...chart.rows[0], links: ['java	script:alert(1)'] }] }); } catch (error) { refused = error.message; }
+              const drawn = ChartForgeXRenderer.create(host, chart);
+              try { drawn.batch(live => live.update({ ...chart, columns: ['Tue'] })); } catch (error) { batched = error.message; }
+              return [refused, batched, [...host.querySelectorAll('svg text')].some(text => text.textContent.includes('Tue')) ? 'Tue' : null];
+            }
+            """);
+        Assert.Equal(new string?[] { "ChartForgeX: heatmap links can't contain control characters.", null, "Tue" }, checks);
+        AssertNoConsoleErrors(session);
+    }
+
+    [BrowserFact]
     public async Task AnAutoHeatmapFollowsThePagesColourScheme() {
         await using var session = await OpenAsync(Page("<div id=\"chart\">" + Data(ChartDataFormTests.ThemedHeatmap(ThemeMode.Auto), "auto") + "</div>"), 960, 600);
         var page = session.Page;

@@ -147,6 +147,24 @@
     };
   }
 
+  // A heatmap's rows as a table: a column per period, each cell its state's label and any text of its own.
+  function heatmap(b) {
+    var d = b.d, t = b.t || [], cols = expand(d.cols);
+    return {
+      kind: "heatmap", categoryTitle: d.rt || "", unsupported: [],
+      series: cols.map(function (r, i) { return { key: String(i), name: t[r], kind: "Heatmap" }; }),
+      rows: function (limit) {
+        return d.rows.slice(0, limit == null ? d.rows.length : limit).map(function (row, x) {
+          var k = expand(row.k), own = row.x ? expand(row.x) : [];
+          return { x: x, text: row.n, cells: cols.map(function (_, i) {
+            var s = d.states[k[i]];
+            return k[i] == null ? null : { value: k[i], text: (s[1] || s[0]) + (own[i] >= 0 ? " (" + t[own[i]] + ")" : "") };
+          }) };
+        });
+      }
+    };
+  }
+
   function parse(text) {
     var b;
     try { b = JSON.parse(text); } catch (x) { return null; }
@@ -158,7 +176,7 @@
       version: b.v, kind: b.k, name: b.n, total: b.total, gapText: b.gap || "", omitted: b.omitted || 0, time: b.x.kind === "time", zone: b.x.zone || null, categoryTitle: b.x.title || "",
       series: [], states: [], rows: none, periods: none, drawings: b.h || null, draw: b.d || null, texts: b.t || [], list: expand,
       unsupported: (b.u || []).map(function (u) { return { key: u[0], name: u[1], kind: u[2] }; })
-    }, own = b.k === "series" ? series(b) : b.k === "periods" ? periods(b) : {};
+    }, own = b.k === "series" ? series(b) : b.k === "periods" ? periods(b) : b.d && b.d.type === "heatmap" ? heatmap(b) : {};
     for (var key in own) data[key] = own[key];
     return data;
   }

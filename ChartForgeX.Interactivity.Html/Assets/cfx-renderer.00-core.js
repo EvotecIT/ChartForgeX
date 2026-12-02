@@ -57,9 +57,11 @@
       throw new TypeError("ChartForgeX: heatmap " + field + " need one string or null per column.");
     return Object.freeze(values.slice());
   }
-  // Links open from the cell: relative, fragment, http, https and mailto links only, as in native drawings.
+  // Links open from the cell: relative, fragment, http, https and mailto links only, as in native drawings. Browsers drop tabs,
+  // line breaks and leading control characters from a URL, so a link with any of them could hide its scheme and is refused.
   function link(value) {
     if (value === null) return null;
+    if (/[\u0000-\u001f\u007f]/.test(value)) throw new TypeError("ChartForgeX: heatmap links can't contain control characters.");
     const scheme = /^\s*([a-z][a-z0-9+.-]*):/i.exec(value);
     if (scheme && !/^(?:https?|mailto)$/i.test(scheme[1])) throw new TypeError("ChartForgeX: heatmap links must be relative, fragment, http, https or mailto links.");
     return value;
@@ -84,8 +86,9 @@
   }
   function captureHeatmap(input) {
     const columns = input.columns, rows = input.rows;
-    if (!Array.isArray(columns) || !columns.length || columns.length > 1000 || !Array.isArray(rows) || !rows.length || rows.length > 5000)
-      throw new RangeError("ChartForgeX: heatmaps take 1 to 5000 rows and 1 to 1000 columns.");
+    if (!Array.isArray(columns) || !columns.length || columns.length > 1000 || !Array.isArray(rows) || !rows.length || rows.length > 5000 ||
+        rows.length * columns.length > 250000)
+      throw new RangeError("ChartForgeX: heatmaps take 1 to 5000 rows, 1 to 1000 columns and at most 250000 cells.");
     if (columns.some(label => typeof label !== "string" || label.length > 2000))
       throw new TypeError("ChartForgeX: heatmap columns are labels of at most 2000 characters.");
     if (!Array.isArray(input.states) || !input.states.length || input.states.length > 64)
@@ -207,7 +210,7 @@
   function domain(data) {
     if (data.type === "win-loss") return [-1, 1];
     if (data.type === "gauge") return data.range;
-    if (data.type === "donut" || data.type === "state-timeline") return [0, 1];
+    if (data.type === "donut" || data.type === "state-timeline" || data.type === "heatmap") return [0, 1];
     let low = 0, high = 0;
     if (data.type === "stacked") {
       for (let category = 0; category < data.categories.length; category++) {
@@ -252,7 +255,7 @@
     const inset = compact ? { left: 4, top: 4, right: 4, bottom: 4 } :
       { left: horizontal || lanes ? Math.min(150, width * .3) : radial ? 24 : 66, top: 68 - head, right: 24, bottom: lanes ? 40 : radial ? 24 : 58 };
     const plot = { x: inset.left, y: inset.top, width: Math.max(1, width - inset.left - inset.right),
-      height: height - inset.top - inset.bottom };
+      height: Math.max(1, height - inset.top - inset.bottom) };
     const [low, high] = domain(data), count = data.categories.length, seriesCount = data.series.length;
     let number;
     try { number = new Intl.NumberFormat(document.documentElement.lang || undefined, { maximumSignificantDigits: 6 }); }

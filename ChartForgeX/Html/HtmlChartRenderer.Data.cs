@@ -18,7 +18,8 @@ public sealed partial class HtmlChartRenderer {
     /// </summary>
     /// <param name="chart">The chart.</param>
     /// <returns>False for every other chart, and for charts with annotations, plot regions, additional value axes, uneven category
-    /// positions, more than 32 series or 10,000 categories, or a heatmap of more than 5,000 rows or 1,000 columns.</returns>
+    /// positions, a value axis that isn't linear or has set bounds, breaks in a line, more than 32 series or 10,000 categories, or a
+    /// heatmap of more than 5,000 rows, 1,000 columns, 250,000 cells or 64 states.</returns>
     public static bool CanRenderData(Chart chart) {
         if (chart == null) throw new ArgumentNullException(nameof(chart));
         return ChartDataBlock.DrawingType(chart) != null;
@@ -32,7 +33,8 @@ public sealed partial class HtmlChartRenderer {
     /// which draw every such element when the page loads and when one is added later.
     /// </summary>
     /// <param name="chart">The chart.</param>
-    /// <param name="options">The row limit for tables; the block always carries the data, and every row of it is drawn.</param>
+    /// <param name="options">The row limit for tables. A series chart with more rows than <see cref="HtmlWidthSetOptions.MaxRows"/>
+    /// isn't written as data, so the browser never draws part of a chart; the caller writes its width set instead.</param>
     /// <param name="idScope">A stable scope for the drawing's identifiers.</param>
     /// <param name="html">The fragment, or an empty string when the chart can't be drawn from its data.</param>
     /// <returns>True when <paramref name="html"/> holds the fragment; false when <see cref="CanRenderData"/> is false, so the caller
@@ -47,7 +49,7 @@ public sealed partial class HtmlChartRenderer {
         if (idScope == null) throw new ArgumentNullException(nameof(idScope));
         html = string.Empty;
         var type = ChartDataBlock.DrawingType(chart);
-        if (type == null) return false;
+        if (type == null || type != "heatmap" && options.MaxRows is int limit && new ChartDataSource(chart).Keys().Length > limit) return false;
         var name = chart.Accessibility.Name ?? (!string.IsNullOrWhiteSpace(chart.Title) ? chart.Title : chart.Options.Labels.UntitledChart);
         var description = chart.Accessibility.Description ?? chart.Options.Labels.Describe(ChartAccessibleDescription.Facts(chart));
         var height = chart.Options.Size.Height;
