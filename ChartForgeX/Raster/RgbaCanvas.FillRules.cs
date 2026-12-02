@@ -21,6 +21,9 @@ internal sealed partial class RgbaCanvas {
     // One row of coverage, reused by every fill on this canvas and left zeroed between them.
     private double[]? _fillCoverage;
 
+    /// <summary>Optionally charges device-pixel coverage visits to the canvas owner's shared work budget.</summary>
+    internal Action<long>? ReserveFillSamples { get; set; }
+
     /// <summary>Receives one pixel row of accumulated coverage for the pixels from <paramref name="xStart"/> through <paramref name="xEnd"/>.</summary>
     private delegate void FillCoverageRow(int y, int xStart, int xEnd, double[] coverage);
 
@@ -36,6 +39,7 @@ internal sealed partial class RgbaCanvas {
         if (yStart > yEnd) return;
 
         var samples = subScanlines > 0 ? subScanlines : _scale == 1 ? UnscaledFillSubScanlines : 1;
+        var reserveSamples = ReserveFillSamples;
         var coverage = _fillCoverage ??= new double[_pixelWidth];
         var spans = new FillSpans();
         var rowBoundaries = new List<double>();
@@ -46,7 +50,7 @@ internal sealed partial class RgbaCanvas {
         var nextBand = 0;
         for (var y = yStart; y <= yEnd; y++) {
             while (nextBand < bands.Count && bands[nextBand].Edges[0].Top < y + 1) live.Add(bands[nextBand++]);
-            foreach (var band in live) ScanBandRow(band, y, samples, fillRule, coverage, spans, rowBoundaries);
+            foreach (var band in live) ScanBandRow(band, y, samples, fillRule, coverage, spans, rowBoundaries, reserveSamples);
             live.RemoveAll(band => band.Count == 0 && band.Next >= band.Edges.Length);
             FlushRowSpans(y, spans, coverage, row);
         }
@@ -56,7 +60,8 @@ internal sealed partial class RgbaCanvas {
     /// Adds one pixel row of one band's coverage. The sub-scanlines are the fixed samples plus every
     /// edge end inside the row, so each slab between them is crossed by straight, unbroken edges.
     /// </summary>
-    private static void ScanBandRow(FillBand band, int y, int samples, RasterFillRule fillRule, double[] coverage, FillSpans spans, List<double> rowBoundaries) {
+    private static void ScanBandRow(FillBand band, int y, int samples, RasterFillRule fillRule, double[] coverage,
+        FillSpans spans, List<double> rowBoundaries, Action<long>? reserveSamples) {
         var edges = band.Edges;
         var active = band.Active;
         // Nothing crosses the row and nothing starts in it, so every sub-scanline would find no crossings.
@@ -82,7 +87,8 @@ internal sealed partial class RgbaCanvas {
             if (count < 2) continue;
             var intersections = band.Crossings;
             if (fillRule == RasterFillRule.EvenOdd) {
-                for (var i = 0; i + 1 < count; i += 2) AddSpanCoverage(coverage, intersections[i].X, intersections[i + 1].X, weight, spans, band.Left, band.Right);
+                for (var i = 0; i + 1 < count; i += 2)
+                    AddSpanCoverage(coverage, intersections[i].X, intersections[i + 1].X, weight, spans, band.Left, band.Right, reserveSamples);
             } else {
                 var winding = 0;
                 var secondWinding = 0;
@@ -93,7 +99,8 @@ internal sealed partial class RgbaCanvas {
                     else winding += intersections[i].Winding;
                     bool inside = winding != 0 || secondWinding != 0;
                     if (!previous && inside) left = intersections[i].X;
-                    else if (previous && !inside) AddSpanCoverage(coverage, left, intersections[i].X, weight, spans, band.Left, band.Right);
+                    else if (previous && !inside)
+                        AddSpanCoverage(coverage, left, intersections[i].X, weight, spans, band.Left, band.Right, reserveSamples);
                 }
             }
         }
@@ -208,12 +215,14 @@ internal sealed partial class RgbaCanvas {
     }
 
     /// <summary>Adds a covered span, clipped to the pixels from <paramref name="minX"/> up to <paramref name="maxX"/>.</summary>
-    private static void AddSpanCoverage(double[] coverage, double left, double right, double weight, FillSpans spans, int minX, int maxX) {
+    private static void AddSpanCoverage(double[] coverage, double left, double right, double weight,
+        FillSpans spans, int minX, int maxX, Action<long>? reserveSamples) {
         if (left < minX) left = minX;
         if (right > maxX) right = maxX;
         if (right <= left) return;
         var first = (int)left;
         var last = Math.Min(maxX - 1, (int)Math.Ceiling(right) - 1);
+        reserveSamples?.Invoke(Math.Max(1, last - first + 1));
         if (first >= last) {
             coverage[first] += (right - left) * weight;
             last = first;

@@ -7,15 +7,21 @@ namespace ChartForgeX.SvgRaster;
 internal static partial class SvgRasterRenderer {
     /// <summary>Uses one attached context before each ordinary compositor canvas allocation.</summary>
     private static RgbaCanvas AllocateCanvas(int width, int height, SvgRasterDefinitions definitions) {
-        if (definitions.Resources != null) definitions.Resources.ReserveCanvas(width, height);
+        var resources = definitions.Resources;
+        if (resources != null) resources.ReserveCanvas(width, height);
         else definitions.Filters?.ReserveCanvas(width, height);
-        return new RgbaCanvas(width, height, 1);
+        return new RgbaCanvas(width, height, 1) {
+            ReserveFillSamples = resources == null ? null : resources.ReserveWorkSamples
+        };
     }
 
     /// <summary>Accounts for existing text intermediates when a compilation capture scope is attached.</summary>
     private static RgbaCanvas AllocateTextCanvas(int width, int height, SvgRasterDefinitions definitions, TrueTypeFont? font = null) {
-        definitions.Resources?.ReserveCanvas(width, height);
-        return new RgbaCanvas(width, height, 1, font);
+        var resources = definitions.Resources;
+        resources?.ReserveCanvas(width, height);
+        return new RgbaCanvas(width, height, 1, font) {
+            ReserveFillSamples = resources == null ? null : resources.ReserveWorkSamples
+        };
     }
 
     private static void ReservePixelArray(SvgRasterDefinitions definitions, long bytes) {
