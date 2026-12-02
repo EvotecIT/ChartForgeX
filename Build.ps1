@@ -760,7 +760,7 @@ try {
             [ordered]@{ Id = 'ChartForgeX.Interactivity.Html'; Project = $htmlInteractivityLibrary; Assembly = 'ChartForgeX.Interactivity.Html'; Nuspec = 'ChartForgeX.Interactivity.Html.nuspec'; DependencyIds = @('ChartForgeX', 'ChartForgeX.Interactivity'); RequiresDependencyFreeNuspec = $false },
             [ordered]@{ Id = 'ChartForgeX.Markup'; Project = $markupLibrary; Assembly = 'ChartForgeX.Markup'; Nuspec = 'ChartForgeX.Markup.nuspec'; DependencyIds = @('ChartForgeX', 'ChartForgeX.Visuals'); RequiresDependencyFreeNuspec = $false },
             [ordered]@{ Id = 'ChartForgeX.Mermaid'; Project = $mermaidLibrary; Assembly = 'ChartForgeX.Mermaid'; Nuspec = 'ChartForgeX.Mermaid.nuspec'; DependencyIds = @('ChartForgeX'); RequiresDependencyFreeNuspec = $false },
-            [ordered]@{ Id = 'ChartForgeX.Drawio'; Project = $drawioLibrary; Assembly = 'ChartForgeX.Drawio'; Nuspec = 'ChartForgeX.Drawio.nuspec'; DependencyIds = @('ChartForgeX'); RequiresDependencyFreeNuspec = $false; Frameworks = @('net472', 'netstandard2.0', 'net10.0') },
+            [ordered]@{ Id = 'ChartForgeX.Drawio'; Project = $drawioLibrary; Assembly = 'ChartForgeX.Drawio'; Nuspec = 'ChartForgeX.Drawio.nuspec'; DependencyIds = @('ChartForgeX'); RequiresDependencyFreeNuspec = $false },
             [ordered]@{ Id = 'ChartForgeX.Markup.Mermaid'; Project = $markupMermaidLibrary; Assembly = 'ChartForgeX.Markup.Mermaid'; Nuspec = 'ChartForgeX.Markup.Mermaid.nuspec'; DependencyIds = @('ChartForgeX.Markup', 'ChartForgeX.Mermaid'); RequiresDependencyFreeNuspec = $false }
         )
 

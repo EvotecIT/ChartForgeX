@@ -313,7 +313,7 @@ The same numeric path supplies SVG/PNG paint, endpoint tangents, route observati
 
 `TopologyEdge.LabelPosition` captures an immutable `TopologyLabelPosition`: finite coordinates and a `Center` or `TextBaseline` vertical anchor. A pinned position bypasses automatic label relocation; `LabelAnchorX/Y` still identify the independent leader attachment. TextBaseline uses the actual resolved first text row and ascent, including its final fitted font size. Explicit positions cannot be combined with label offsets.
 
-Optional `SourceMarkerStyle` and `TargetMarkerStyle` reuse the native marker kind and edge paint. `Scale` multiplies nominal marker geometry, `Offset` moves it along the outward endpoint tangent in topology units, and optional `StrokeWidth` supplies topology units independently of Scale. Fitting captures geometry, offset and stroke once. Null keeps ordinary output. These typed layout values select the same version-2 envelope owner and survive clone/save/restore. Live force graph rewriting remains unsupported for authored geometry and these explicit layouts.
+Optional `SourceMarkerStyle` and `TargetMarkerStyle` reuse the native marker kind and edge paint. `Scale` multiplies nominal marker geometry, `Width` further multiplies its extent across the connector (one keeps the canonical proportions), `Offset` moves it along the outward endpoint tangent in topology units, and optional `StrokeWidth` supplies topology units independently of Scale. Fitting captures geometry, offset and stroke once. Null keeps ordinary output. These typed layout values select the same version-2 envelope owner and survive clone/save/restore. Live force graph rewriting remains unsupported for authored geometry and these explicit layouts.
 
 
 ## Editable categorical diagrams

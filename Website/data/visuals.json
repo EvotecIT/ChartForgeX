@@ -85,8 +85,8 @@
         "base": "/site/docs/install",
         "ext": "svg",
         "w": 760,
-        "h": 300,
-        "kb": 6.4
+        "h": 340,
+        "kb": 7.3
       },
       "interactivity": {
         "base": "/site/examples/interactive-topology",
@@ -161,6 +161,13 @@
         "h": 300,
         "kb": 140.6
       },
+      "drawio": {
+        "base": "/site/docs/surface-drawio",
+        "ext": "svg",
+        "w": 792,
+        "h": 243,
+        "kb": 56.3
+      },
       "graph": {
         "base": "/site/examples/interactive-topology",
         "ext": "svg",
@@ -207,6 +214,16 @@
         "kb": 31.6
       }
     }
+  },
+  "drawio": {
+    "base": "/site/pages/drawio-release-review",
+    "ext": "svg",
+    "w": 792,
+    "h": 243,
+    "kb": 56.3,
+    "source": "\u003Cmxfile host=\u0022Electron\u0022\u003E\n  \u003Cdiagram id=\u0022release-review\u0022 name=\u0022Release review\u0022\u003E\n    \u003CmxGraphModel grid=\u00221\u0022 gridSize=\u002210\u0022 guides=\u00221\u0022 tooltips=\u00221\u0022 connect=\u00221\u0022 arrows=\u00221\u0022 fold=\u00221\u0022 page=\u00220\u0022 pageScale=\u00221\u0022 pageWidth=\u0022850\u0022 pageHeight=\u00221100\u0022 background=\u0022#ffffff\u0022 math=\u00220\u0022 shadow=\u00220\u0022\u003E\n      \u003Croot\u003E\n        \u003CmxCell id=\u00220\u0022 /\u003E\n        \u003CmxCell id=\u00221\u0022 parent=\u00220\u0022 /\u003E\n        \u003CmxCell id=\u0022lane\u0022 value=\u0022Release review\u0022 style=\u0022swimlane;startSize=30;html=1;fillColor=#f1f5f9;strokeColor=#475569;fontColor=#0f172a;fontSize=14;fontStyle=1;\u0022 parent=\u00221\u0022 vertex=\u00221\u0022\u003E\n          \u003CmxGeometry x=\u002220\u0022 y=\u002220\u0022 width=\u0022760\u0022 height=\u0022210\u0022 as=\u0022geometry\u0022 /\u003E\n        \u003C/mxCell\u003E\n        \u003CmxCell id=\u0022start\u0022 value=\u0022Pull request\u0022 style=\u0022ellipse;whiteSpace=wrap;html=1;fillColor=#dbeafe;strokeColor=#1d4ed8;fontColor=#172554;\u0022 parent=\u0022lane\u0022 vertex=\u00221\u0022\u003E\n          \u003CmxGeometry x=\u002220\u0022 y=\u002260\u0022 width=\u0022100\u0022 height=\u002260\u0022 as=\u0022geometry\u0022 /\u003E\n        \u003C/mxCell\u003E\n        \u003CmxCell id=\u0022build\u0022 value=\u0022Build and test\u0022 style=\u0022rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#334155;fontColor=#0f172a;\u0022 parent=\u0022lane\u0022 vertex=\u00221\u0022\u003E\n          \u003CmxGeometry x=\u0022170\u0022 y=\u002260\u0022 width=\u0022120\u0022 height=\u002260\u0022 as=\u0022geometry\u0022 /\u003E\n        \u003C/mxCell\u003E\n        \u003CmxCell id=\u0022check\u0022 value=\u0022Checks pass?\u0022 style=\u0022rhombus;whiteSpace=wrap;html=1;fillColor=#fef3c7;strokeColor=#b45309;fontColor=#451a03;\u0022 parent=\u0022lane\u0022 vertex=\u00221\u0022\u003E\n          \u003CmxGeometry x=\u0022340\u0022 y=\u002250\u0022 width=\u0022130\u0022 height=\u002280\u0022 as=\u0022geometry\u0022 /\u003E\n        \u003C/mxCell\u003E\n        \u003CmxCell id=\u0022publish\u0022 value=\u0022\u0026lt;b\u0026gt;Publish\u0026lt;/b\u0026gt;\u0026lt;br\u0026gt;packages\u0022 style=\u0022rounded=1;whiteSpace=wrap;html=1;fillColor=#dcfce7;strokeColor=#15803d;fontColor=#14532d;\u0022 parent=\u0022lane\u0022 vertex=\u00221\u0022\u003E\n          \u003CmxGeometry x=\u0022580\u0022 y=\u002260\u0022 width=\u0022140\u0022 height=\u002260\u0022 as=\u0022geometry\u0022 /\u003E\n        \u003C/mxCell\u003E\n        \u003CmxCell id=\u0022e1\u0022 style=\u0022edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;strokeColor=#334155;exitX=1;exitY=0.5;entryX=0;entryY=0.5;\u0022 parent=\u0022lane\u0022 source=\u0022start\u0022 target=\u0022build\u0022 edge=\u00221\u0022\u003E\n          \u003CmxGeometry relative=\u00221\u0022 as=\u0022geometry\u0022 /\u003E\n        \u003C/mxCell\u003E\n        \u003CmxCell id=\u0022e2\u0022 style=\u0022edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;strokeColor=#334155;exitX=1;exitY=0.5;entryX=0;entryY=0.5;\u0022 parent=\u0022lane\u0022 source=\u0022build\u0022 target=\u0022check\u0022 edge=\u00221\u0022\u003E\n          \u003CmxGeometry relative=\u00221\u0022 as=\u0022geometry\u0022 /\u003E\n        \u003C/mxCell\u003E\n        \u003CmxCell id=\u0022e3\u0022 value=\u0022Yes\u0022 style=\u0022edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;strokeColor=#15803d;fontColor=#14532d;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.5;\u0022 parent=\u0022lane\u0022 source=\u0022check\u0022 target=\u0022publish\u0022 edge=\u00221\u0022\u003E\n          \u003CmxGeometry relative=\u00221\u0022 as=\u0022geometry\u0022 /\u003E\n        \u003C/mxCell\u003E\n        \u003CmxCell id=\u0022e4\u0022 value=\u0022No\u0022 style=\u0022edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classicThin;strokeColor=#b91c1c;fontColor=#7f1d1d;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=1;\u0022 parent=\u0022lane\u0022 source=\u0022check\u0022 target=\u0022build\u0022 edge=\u00221\u0022\u003E\n          \u003CmxGeometry relative=\u00221\u0022 as=\u0022geometry\u0022\u003E\n            \u003CArray as=\u0022points\u0022\u003E\n              \u003CmxPoint x=\u0022405\u0022 y=\u0022170\u0022 /\u003E\n              \u003CmxPoint x=\u0022230\u0022 y=\u0022170\u0022 /\u003E\n            \u003C/Array\u003E\n          \u003C/mxGeometry\u003E\n        \u003C/mxCell\u003E\n      \u003C/root\u003E\n    \u003C/mxGraphModel\u003E\n  \u003C/diagram\u003E\n\u003C/mxfile\u003E\n",
+    "file": "release-review.drawio",
+    "download": "/site/pages/drawio-release-review.drawio"
   },
   "examples": {
     "interactive-topology": {
@@ -647,6 +664,13 @@
         "w": 1200,
         "h": 700,
         "kb": 31.6
+      },
+      "drawio": {
+        "base": "/site/nav/drawio",
+        "ext": "svg",
+        "w": 792,
+        "h": 243,
+        "kb": 56.3
       },
       "examples": {
         "base": "/site/nav/examples",

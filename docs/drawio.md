@@ -27,7 +27,7 @@ rendered.Artifact.SavePng("workflow.png");
 rendered.Artifact.SaveHtml("workflow.html");
 ```
 
-Call `DrawioDocument.Parse(xml)` when the source is already text. Use `DrawioImportException.Diagnostic` to handle unreadable or invalid documents. Use `page.Render(new DrawioRenderOptions { RequireLossless = true })` or `rendered.ThrowIfLoss()` to reject a preview with omissions or approximations. `DrawioFidelityException` carries the finding and the page's full diagnostic list. Draw.io uses the shared `VisualDiagnosticSeverity` type. Informational diagnostics describe ordinary projections, such as a hidden layer excluded from the visible diagram.
+Call `DrawioDocument.Parse(xml)` when the source is already text. Use `DrawioImportException.Diagnostic` to handle unreadable or invalid documents. Use `page.Render(new DrawioRenderOptions { RequireLossless = true })` or `rendered.ThrowIfLoss()` to reject a preview with omissions or approximations. Strict mode rejects any warning: a shape, style value, connector route or label feature from the tables below that is approximated or not drawn. A diagram made from the editor's default shapes and connectors passes. `DrawioFidelityException` carries the finding and the page's full diagnostic list. `Render` throws `DrawioImportException` with the `RenderLimitExceeded` code when a page exceeds a rendering limit. Draw.io uses the shared `VisualDiagnosticSeverity` type. Informational diagnostics describe ordinary projections, such as a hidden layer excluded from the visible diagram.
 
 ## Editable images and native source
 
@@ -88,16 +88,30 @@ entry.LoadDiagram().Save("review-palette-entry.drawio");
 | Pages | Read in source order. A cell ID is local to its page. |
 | Common shapes and groups | Rectangles, rounded rectangles, ellipses, diamonds, unrounded triangles, hexagons, parallelograms and document contours, line separators, and text. Swimlane groups retain top or left header bands and child positions. |
 | Layers and order | Hidden layers stay hidden. Visible cells carry source layer and order metadata. ChartForgeX paints group surfaces, connectors and shapes in separate passes. Overlap that can change appearance is reported. |
-| Connectors | Connected shapes, common straight and orthogonal routes, and explicit waypoints. Unsupported anchors, routing or decorative styles produce diagnostics. |
+| Connectors | Connected shapes, straight and orthogonal routes, explicit waypoints and fixed connection points. The editor's default `classic` and `classicThin` arrowheads keep their notched outline, size and fill. `block`, `diamond` and filled `oval` markers are also drawn. Elbow, curved and rounded-corner routes are approximated and reported. Floating and edge-to-edge connectors are reported and omitted. |
 | Text and styling | Common label, fill and stroke properties, with vector glyphs for supported formatted labels. Each node caption uses its authored wrapping setting. The render uses ChartForgeX font metrics, so line breaks can differ from draw.io. Caption overflow or unsupported styling is reported. |
 
 Some editor shape libraries rely on assets or JavaScript drawing routines, including AWS resource icons. The renderer reports missing shapes and unsupported styles. Custom perimeter anchors, complex route styles, specialized UML shapes, arbitrary HTML, and editor actions have limited or no static projection. Native and image-carrier saves preserve the source XML for those features. Embedded diagram data in PDF files is a separate carrier format.
 
-The importer runs offline. Native and embedded draw.io XML prohibit DTDs. The SVG wrapper ignores its doctype without retrieving it. Default limits include 8 Mi XML characters, 64 MiB per editable image, 8 MiB of inflated content per compressed page, 32 MiB of aggregate inflated content, 64 pages, 20,000 cells, and a depth of 64 for XML and cell parents. Set `DrawioImportOptions` when a caller needs a different budget. Rendering bounds the static output size and scales an oversized page as a unit.
+The importer runs offline. Native and embedded draw.io XML prohibit DTDs. The SVG wrapper ignores its doctype without retrieving it. Set `DrawioImportOptions` when a caller needs a different budget. The defaults are:
+
+| Limit | Default | Applies to |
+| --- | --- | --- |
+| `MaximumInputCharacters` | 8 Mi characters | Native XML, a whole editable SVG, and the draw.io XML embedded in an SVG or PNG |
+| `MaximumCarrierBytes` | 64 MiB | A whole editable PNG. An editable SVG is also held to its character limit, so in practice it stays under 8 Mi characters |
+| `MaximumExpandedPageBytes` | 8 MiB | Inflated content of one compressed page |
+| `MaximumExpandedBytes` | 32 MiB | Inflated content across all compressed pages, and the inflated `zTXt` metadata of an editable PNG |
+| `MaximumPages` | 64 | Pages in one document |
+| `MaximumCells` | 20,000 | Cells across the document, including the root and layer cells |
+| `MaximumDepth` | 64 | XML nesting and the cell parent chain |
+
+Each connector can have up to 4,096 waypoints. An inline stencil is limited to 64 Ki encoded characters and 512 KiB once inflated; a larger one is reported and drawn as a rectangle. Rendering bounds the static output at 4,096 pixels per side and scales an oversized page as a unit, which is reported as information.
 
 ## OfficeIMO placement
 
-Pass `rendered.Artifact` to the optional `OfficeIMO.ChartForgeX` bridge for container fitting, accessibility and SVG or PNG placement. The bridge has a separate conversion report for the target document. `rendered.Topology.ToInterchangeEnvelope()` preserves supported topology semantics for editable projections. The artifact and its version 2 topology envelope identify the source as `VisualArtifactSourceLanguage.Drawio`. Visio reports when it substitutes standard shapes for custom contours or omits authored swimlane header styling. The OfficeIMO Markdown adapter also renders selected draw.io pages in Markdown and Office Markup PowerPoint slides. [OfficeIMO ChartForgeX bridge](https://github.com/EvotecIT/OfficeIMO/tree/master/OfficeIMO.ChartForgeX) · [Draw.io files and fences](https://github.com/EvotecIT/OfficeIMO/tree/master/OfficeIMO.ChartForgeX.Markdown#drawio-files-and-fences)
+Pass `rendered.Artifact` to the optional `OfficeIMO.ChartForgeX` bridge for container fitting, accessibility and SVG or PNG placement. The bridge has a separate conversion report for the target document. `rendered.Topology.ToInterchangeEnvelope()` preserves supported topology semantics for editable projections. The artifact and its version 2 topology envelope identify the source as `VisualArtifactSourceLanguage.Drawio`.
+
+OfficeIMO places draw.io pages in Word documents and vector PDF, renders `drawio` fences and files in Markdown, places selected pages on PowerPoint slides, and projects them to Visio as editable shapes, groups and connectors. Visio reports when it substitutes standard shapes for custom contours or omits authored swimlane header styling. [OfficeIMO ChartForgeX bridge](https://github.com/EvotecIT/OfficeIMO/tree/master/OfficeIMO.ChartForgeX#readme)
 
 ## Reference checks
 

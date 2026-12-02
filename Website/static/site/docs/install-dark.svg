@@ -1,12 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" id="cfx-visual-9a39a920" width="760" height="300" viewBox="0 0 760 300" role="img" aria-labelledby="cfx-visual-9a39a920-title cfx-visual-9a39a920-desc" preserveAspectRatio="xMidYMid meet" shape-rendering="geometricPrecision" text-rendering="geometricPrecision" data-cfx-look="graphite" style="max-width:100%;height:auto;display:block">
-<title id="cfx-visual-9a39a920-title">Packages</title>
-<desc id="cfx-visual-9a39a920-desc">Static ChartForgeX visual block.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" id="cfx-visual-ccd146be" width="760" height="340" viewBox="0 0 760 340" role="img" aria-labelledby="cfx-visual-ccd146be-title cfx-visual-ccd146be-desc" preserveAspectRatio="xMidYMid meet" shape-rendering="geometricPrecision" text-rendering="geometricPrecision" data-cfx-look="graphite" style="max-width:100%;height:auto;display:block">
+<title id="cfx-visual-ccd146be-title">Packages</title>
+<desc id="cfx-visual-ccd146be-desc">Static ChartForgeX visual block.</desc>
 <defs>
-<style>#cfx-visual-9a39a920 .cfx-guide-stroke,#cfx-visual-9a39a920 .cfx-premium-stroke{vector-effect:non-scaling-stroke;shape-rendering:geometricPrecision}#cfx-visual-9a39a920 text{text-rendering:geometricPrecision;-webkit-font-smoothing:antialiased}</style>
-<clipPath id="cfx-visual-9a39a920-visualCardClip"><rect x="0" y="0" width="760" height="300" rx="10"/></clipPath>
+<style>#cfx-visual-ccd146be .cfx-guide-stroke,#cfx-visual-ccd146be .cfx-premium-stroke{vector-effect:non-scaling-stroke;shape-rendering:geometricPrecision}#cfx-visual-ccd146be text{text-rendering:geometricPrecision;-webkit-font-smoothing:antialiased}</style>
+<clipPath id="cfx-visual-ccd146be-visualCardClip"><rect x="0" y="0" width="760" height="340" rx="10"/></clipPath>
 </defs>
 <rect data-cfx-role="visual-background" width="100%" height="100%" fill="#0C0D10"/>
-<rect data-cfx-role="visual-card" class="cfx-guide-stroke" x="0.5" y="0.5" width="759" height="299" rx="10" fill="#16181C" stroke="#272A30"/>
+<rect data-cfx-role="visual-card" class="cfx-guide-stroke" x="0.5" y="0.5" width="759" height="339" rx="10" fill="#16181C" stroke="#272A30"/>
 <text data-cfx-role="visual-title" x="18" y="30.926" fill="#F2F3F5" font-family="Archivo, &quot;Segoe UI Variable Text&quot;, &quot;Segoe UI&quot;, system-ui, -apple-system, sans-serif" font-size="17" font-weight="700">Packages</text>
 <rect data-cfx-role="table-header" class="cfx-guide-stroke" x="18" y="49.496" width="724" height="32" rx="6" fill="#111317" stroke="#272A30"/>
 <text data-cfx-role="visual-text" x="27" y="70.616" text-anchor="start" fill="#F2F3F5" font-family="Archivo, &quot;Segoe UI Variable Text&quot;, &quot;Segoe UI&quot;, system-ui, -apple-system, sans-serif" font-size="13" font-weight="700">Package</text>
@@ -29,4 +29,8 @@
 <text data-cfx-role="visual-text" x="27" y="229.956" text-anchor="start" fill="#F2F3F5" font-family="Archivo, &quot;Segoe UI Variable Text&quot;, &quot;Segoe UI&quot;, system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="400">ChartForgeX.Mermaid</text>
 <text data-cfx-role="visual-text" x="268.333" y="229.956" text-anchor="start" fill="#F2F3F5" font-family="Archivo, &quot;Segoe UI Variable Text&quot;, &quot;Segoe UI&quot;, system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="400">Native Mermaid diagrams</text>
 <text data-cfx-role="visual-text" x="509.667" y="229.956" text-anchor="start" fill="#F2F3F5" font-family="Archivo, &quot;Segoe UI Variable Text&quot;, &quot;Segoe UI&quot;, system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="400">Optional</text>
+<rect data-cfx-role="table-row" x="18" y="240.496" width="724" height="31" rx="4" fill="rgba(17,19,23,0.431)"/>
+<text data-cfx-role="visual-text" x="27" y="260.956" text-anchor="start" fill="#F2F3F5" font-family="Archivo, &quot;Segoe UI Variable Text&quot;, &quot;Segoe UI&quot;, system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="400">ChartForgeX.Drawio</text>
+<text data-cfx-role="visual-text" x="268.333" y="260.956" text-anchor="start" fill="#F2F3F5" font-family="Archivo, &quot;Segoe UI Variable Text&quot;, &quot;Segoe UI&quot;, system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="400">draw.io import and editable exports</text>
+<text data-cfx-role="visual-text" x="509.667" y="260.956" text-anchor="start" fill="#F2F3F5" font-family="Archivo, &quot;Segoe UI Variable Text&quot;, &quot;Segoe UI&quot;, system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="400">Optional</text>
 </svg>

@@ -22,9 +22,10 @@ dotnet add package ChartForgeX.Interactivity.Html
 dotnet add package ChartForgeX.Markup
 dotnet add package ChartForgeX.Mermaid
 dotnet add package ChartForgeX.Markup.Mermaid
+dotnet add package ChartForgeX.Drawio
 ```
 
-`ChartForgeX.Mermaid` renders supported Mermaid source directly. `ChartForgeX.Markup.Mermaid` adds Mermaid fences to the Markdown artifact pipeline; the [markup guide](../markup/) explains the host integration. Use `ChartForgeX.Visuals` for [visual blocks](../visual-blocks/) and [canvases](../visual-canvas/).
+`ChartForgeX.Mermaid` renders supported Mermaid source directly. `ChartForgeX.Markup.Mermaid` adds Mermaid fences to the Markdown artifact pipeline; the [markup guide](../markup/) explains the host integration. `ChartForgeX.Drawio` reads native draw.io files and editable SVG or PNG exports and renders their pages; see [draw.io diagrams](https://chartforgex.com/drawio/). Use `ChartForgeX.Visuals` for [visual blocks](../visual-blocks/) and [canvases](../visual-canvas/).
 
 The core package targets .NET Framework 4.7.2, .NET Standard 2.0, and .NET 10. It has no runtime package dependencies. The browser adapter generates self-contained HTML and does not turn the static renderer into a JavaScript-first dependency.
 

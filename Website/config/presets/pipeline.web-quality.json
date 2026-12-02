@@ -66,6 +66,14 @@
       "framework": "net10.0"
     },
     {
+      "task": "dotnet-build",
+      "id": "api-build-chartforgex-drawio",
+      "dependsOn": "api-build-chartforgex-markup-mermaid",
+      "project": "../ChartForgeX.Drawio/ChartForgeX.Drawio.csproj",
+      "configuration": "Release",
+      "framework": "net10.0"
+    },
+    {
       "task": "apidocs",
       "id": "build-apidocs",
       "dependsOn": [
@@ -74,7 +82,8 @@
         "api-build-chartforgex-visuals",
         "api-build-chartforgex-stories",
         "api-build-chartforgex-interactivity-html",
-        "api-build-chartforgex-markup-mermaid"
+        "api-build-chartforgex-markup-mermaid",
+        "api-build-chartforgex-drawio"
       ],
       "config": "./site.json",
       "assemblies": [
@@ -85,7 +94,8 @@
         "../ChartForgeX.Interactivity.Html/bin/Release/net10.0/ChartForgeX.Interactivity.Html.dll",
         "../ChartForgeX.Markup/bin/Release/net10.0/ChartForgeX.Markup.dll",
         "../ChartForgeX.Mermaid/bin/Release/net10.0/ChartForgeX.Mermaid.dll",
-        "../ChartForgeX.Markup.Mermaid/bin/Release/net10.0/ChartForgeX.Markup.Mermaid.dll"
+        "../ChartForgeX.Markup.Mermaid/bin/Release/net10.0/ChartForgeX.Markup.Mermaid.dll",
+        "../ChartForgeX.Drawio/bin/Release/net10.0/ChartForgeX.Drawio.dll"
       ],
       "xmls": [
         "../ChartForgeX/bin/Release/net10.0/ChartForgeX.xml",
@@ -95,7 +105,8 @@
         "../ChartForgeX.Interactivity.Html/bin/Release/net10.0/ChartForgeX.Interactivity.Html.xml",
         "../ChartForgeX.Markup/bin/Release/net10.0/ChartForgeX.Markup.xml",
         "../ChartForgeX.Mermaid/bin/Release/net10.0/ChartForgeX.Mermaid.xml",
-        "../ChartForgeX.Markup.Mermaid/bin/Release/net10.0/ChartForgeX.Markup.Mermaid.xml"
+        "../ChartForgeX.Markup.Mermaid/bin/Release/net10.0/ChartForgeX.Markup.Mermaid.xml",
+        "../ChartForgeX.Drawio/bin/Release/net10.0/ChartForgeX.Drawio.xml"
       ],
       "out": "./_site/api",
       "title": "ChartForgeX API reference",

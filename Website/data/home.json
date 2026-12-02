@@ -187,6 +187,10 @@
       "use": "Parse Mermaid source and render it through the native engine."
     },
     {
+      "id": "ChartForgeX.Drawio",
+      "use": "Read draw.io files and editable SVG or PNG exports, and render their pages natively."
+    },
+    {
       "id": "ChartForgeX.Markup",
       "use": "Markdown fences for charts, timelines, topology, flows, sequences and tables."
     },

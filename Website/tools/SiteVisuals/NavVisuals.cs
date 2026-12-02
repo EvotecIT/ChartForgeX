@@ -25,6 +25,7 @@ internal static class NavVisuals {
                   parse --> svg[SVG]
                   parse --> png[PNG]
                 """, dark, new List<string>()), 1.6)),
+            ["drawio"] = DrawioVisuals.Card(output, "nav/drawio"),
             ["playground"] = output.Pair("nav/playground", (_, dark) => VisualOutput.Playground("chartforgex", """
                 ```chartforgex chart v1 {#nav title="Live preview" type="donut"}
                 series "Checks"

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+{{ include "head" }}
+  {{ assets.preloads_html }}
+  {{ assets.critical_css_html }}
+  {{ include "theme-tokens" }}
+  {{ extra_css_html }}
+  {{ assets.css_html }}
+  {{ opengraph_html }}
+  {{ structured_data_html }}
+  {{ head_html }}</head>
+<body class="cfx-body cfx-body--page cfx-body--drawio{{ if body_class != "" }} {{ body_class }}{{ end }}">
+{{ include "site-header" }}
+{{~ d = data.visuals.drawio ~}}
+<main id="main" class="cfx-main">
+  {{~ capture stage_side ~}}
+  <div class="cfx-stage__actions">
+    <a class="cfx-btn cfx-btn--glow" href="#what-renders">See what renders</a>
+    <a class="cfx-btn cfx-btn--ghost" href="{{ d.download }}" download="{{ d.file }}">Download the .drawio file</a>
+  </div>
+  {{~ end ~}}
+  {{~ capture stage_art ~}}
+  <div class="cfx-pair">
+    <figure class="cfx-codeblock cfx-pair__source" data-lang="csharp">
+      <figcaption class="cfx-codeblock__bar"><span class="cfx-codeblock__lang">C#</span><span class="cfx-codeblock__file">Program.cs</span><span class="cfx-codeblock__actions"></span></figcaption>
+      <pre><code class="language-csharp">using ChartForgeX.Drawio;
+
+using var input = File.OpenRead("{{ d.file }}");
+var diagram = DrawioDocument.Load(input);
+var rendered = diagram.Pages[0].Render(
+    new DrawioRenderOptions { RequireLossless = true });
+
+rendered.Artifact.SaveSvg("release-review.svg");
+rendered.Artifact.SavePng("release-review.png");</code></pre>
+    </figure>
+    <figure class="cfx-output cfx-pair__output">
+      <figcaption><span class="cfx-output__file">release-review.svg</span><span>{{ d.kb }} KB, rendered by ChartForgeX</span></figcaption>
+      <img src="{{ d.base }}-light.svg" width="{{ d.w }}" height="{{ d.h }}" fetchpriority="high" decoding="async" alt="A draw.io swimlane rendered by ChartForgeX: a pull request goes to build and test, then a decision; Yes leads to publishing packages and No loops back to build and test." />
+    </figure>
+  </div>
+  {{~ end ~}}
+  {{~ stage_title = page.title; stage_lede = page.description; stage_wide = true ~}}
+  {{ include "stage" }}
+  <div class="cfx-page">
+    <div class="cfx-prose">
+{{ content }}
+    </div>
+  </div>
+</main>
+{{ include "site-footer" }}
+{{ assets.js_html }}
+{{ extra_scripts_html }}
+</body>
+</html>

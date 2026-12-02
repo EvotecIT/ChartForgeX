@@ -314,6 +314,13 @@
         ]
       },
       {
+        "Match": "/drawio/**",
+        "Bundles": [
+          "docs",
+          "pages"
+        ]
+      },
+      {
         "Match": "/docs/**",
         "Bundles": [
           "docs",
@@ -443,6 +450,13 @@
                 "Description": "Native Mermaid diagrams with documented syntax and layout limits."
               },
               {
+                "Id": "drawio",
+                "Title": "draw.io",
+                "Url": "/drawio/",
+                "Meta": { "key": 6 },
+                "Description": "Render draw.io diagrams and keep them editable."
+              },
+              {
                 "Id": "playground",
                 "Title": "Playground",
                 "Url": "/playground/",
@@ -498,6 +512,10 @@
           {
             "Title": "Mermaid support",
             "Url": "/mermaid/"
+          },
+          {
+            "Title": "draw.io diagrams",
+            "Url": "/drawio/"
           },
           {
             "Title": "Playground",

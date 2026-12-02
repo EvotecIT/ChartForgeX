@@ -18,6 +18,7 @@ internal static class PageVisuals {
         var manifest = new SortedDictionary<string, object?>(StringComparer.Ordinal) {
             ["generatedBy"] = "Website/tools/SiteVisuals",
             ["mermaid"] = MermaidAtlas.Write(output),
+            ["drawio"] = DrawioVisuals.Write(output),
             ["examples"] = examples,
             ["docs"] = docs,
             ["nav"] = NavVisuals.Write(output, docs),

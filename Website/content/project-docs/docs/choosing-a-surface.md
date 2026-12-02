@@ -16,5 +16,6 @@ ChartForgeX separates visual forms so exact facts, trends, relationships, and co
 | Services, ownership, routes, maps, and compact hierarchies | `TopologyChart` |
 | Large editable or navigable relationship scenes | `GraphScene` plus `ChartForgeX.Interactivity.Html` |
 | Markdown or Mermaid-authored visuals | `ChartForgeX.Markup` and `ChartForgeX.Mermaid` |
+| Diagrams drawn in draw.io | [`ChartForgeX.Drawio`](https://chartforgex.com/drawio/) |
 
 Static output is the default. Add interaction only when the reader benefits from search, selection, zoom, hierarchy navigation, scenarios, or export controls.
