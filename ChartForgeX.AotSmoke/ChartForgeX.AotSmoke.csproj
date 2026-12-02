@@ -21,12 +21,15 @@
     <None Include="..\ChartForgeX.Examples\Fixtures\Fonts\Carlito\Carlito-Regular.ttf" Link="Fonts\Carlito-Regular.ttf" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <None Include="..\ChartForgeX.Examples\Fixtures\Fonts\Carlito\Carlito-Bold.ttf" Link="Fonts\Carlito-Bold.ttf" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <None Include="..\ChartForgeX.Examples\Fixtures\Fonts\Carlito\OFL.txt" Link="Fonts\OFL.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Compile Include="..\Build\PackageConsumers\Drawio\DrawioPackageSmoke.cs" Link="DrawioPackageSmoke.cs" />
+    <EmbeddedResource Include="..\tests\drawio-conformance\fixtures\review-workflow-compressed.drawio" LogicalName="DrawioProbe.review-workflow-compressed.drawio" WithCulture="false" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\ChartForgeX.Visuals\ChartForgeX.Visuals.csproj" Properties="TargetFramework=net10.0" />
     <ProjectReference Include="..\ChartForgeX.Stories\ChartForgeX.Stories.csproj" Properties="TargetFramework=net10.0" />
     <ProjectReference Include="..\ChartForgeX.Mermaid\ChartForgeX.Mermaid.csproj" Properties="TargetFramework=net10.0" />
+    <ProjectReference Include="..\ChartForgeX.Drawio\ChartForgeX.Drawio.csproj" Properties="TargetFramework=net10.0" />
     <ProjectReference Include="..\ChartForgeX.Markup.Mermaid\ChartForgeX.Markup.Mermaid.csproj" Properties="TargetFramework=net10.0" />
     <ProjectReference Include="..\ChartForgeX\ChartForgeX.csproj" Properties="TargetFramework=net10.0" />
     <ProjectReference Include="..\ChartForgeX.Interactivity\ChartForgeX.Interactivity.csproj" Properties="TargetFramework=net10.0" />

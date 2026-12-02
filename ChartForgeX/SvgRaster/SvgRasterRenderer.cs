@@ -97,7 +97,7 @@ internal static partial class SvgRasterRenderer {
 
     private static void RenderElement(RgbaCanvas canvas, SvgRasterElement element, SvgRasterStyle parentStyle, SvgRasterMatrix parentMatrix, SvgRasterDefinitions definitions, int width, int height, int referenceDepth, List<SvgRasterElement> ancestors, SvgRasterViewport viewport) {
         definitions.Filters?.Cancellation.ThrowIfCancellationRequested();
-        definitions.Resources?.CheckCancellation();
+        using var visit = definitions.Resources?.VisitElement();
         var style = SvgRasterStyle.Resolve(parentStyle, element, definitions.StyleSheet, ancestors);
         if (!style.Displayed) return;
 
@@ -563,6 +563,7 @@ internal static partial class SvgRasterRenderer {
     }
 
     private static void RenderClipElement(RgbaCanvas mask, SvgRasterElement element, SvgRasterStyle parentStyle, SvgRasterMatrix parentMatrix, SvgRasterDefinitions definitions, List<SvgRasterElement> ancestors, SvgRasterViewport viewport, int referenceDepth) {
+        using var visit = definitions.Resources?.VisitElement();
         if (IsDefinitionElement(element.Name)) return;
         var style = SvgRasterStyle.Resolve(parentStyle, element, definitions.StyleSheet, ancestors);
         if (!style.Displayed) return;

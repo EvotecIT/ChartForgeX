@@ -7,7 +7,7 @@
 
 ChartForgeX turns .NET data into charts, diagrams, and report visuals. Create a chart in C#, then save it as SVG, a PNG image, or a self-contained HTML page. The core has no runtime package dependencies, and static output needs no JavaScript chart engine or browser installation.
 
-Use it for generated reports, dashboards, documentation, email, static websites, desktop applications, and document exports. Optional packages add Mermaid input, interactive HTML, tables and metric cards, image composition, and animated visual stories.
+Use it for generated reports, dashboards, documentation, email, static websites, desktop applications, and document exports. Optional packages add Mermaid and draw.io input, interactive HTML, tables and metric cards, image composition, and animated visual stories.
 
 The [chartforgex.com](https://chartforgex.com) website has the full gallery, Mermaid support, a live playground, PowerShell examples and the .NET API reference.
 
@@ -347,6 +347,7 @@ The adapter also offers legend controls, crosshairs, brushing, synchronized char
 | `ChartForgeX.Visuals` | Tables, lists, metric cards, canvases, image composition, and watermarks |
 | `ChartForgeX.Stories` | Visual and terminal stories, playback, motion, transcripts, and story animation export |
 | `ChartForgeX.Mermaid` | Mermaid parsing, source spans, diagnostics, semantic documents, and native conversion |
+| `ChartForgeX.Drawio` | Native draw.io XML import with page selection, fidelity diagnostics, and SVG, PNG and HTML output |
 | `ChartForgeX.Markup` | Markdown-friendly ChartForgeX visual fences |
 | `ChartForgeX.Markup.Mermaid` | Optional Mermaid-fence bridge for the markup package |
 | `ChartForgeX.Interactivity` | Host-neutral interaction contracts |
@@ -388,6 +389,7 @@ Inspect the generated gallery before intentionally changing visual baselines. [C
 - [Topology](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/topology.md) and [icon packs](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/topology-icon-packs.md)
 - [Typography and measured label placement](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/label-placement.md)
 - [Mermaid language support](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/mermaid.md) and [support matrix](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/mermaid-support-matrix.md)
+- [Import draw.io diagrams](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/drawio.md)
 - [Visual artifacts](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/visual-artifacts.md), [visual blocks](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/visual-blocks.md), [canvases](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/visual-canvas.md), and [stories](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/stories.md)
 - [Interaction adapters](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/interactivity.md) and [graph explorer](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/graph-explorer.md)
 - [Architecture](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/v2/architecture.md), the [5.0 upgrade guide](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/v5/migration.md), the [fluent API map](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/v2/fluent-api-map.md) and the [consumer migration notes](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/v2/migration.md)

@@ -12,8 +12,8 @@ internal sealed class TopologyCaptionPresentation {
     }
     internal TopologyRoutePresentation? Routes { get; }
     internal bool? FitSingleLine { get; }
-    internal static bool ResolveSingleLineFitting(TopologyRenderOptions options) =>
-        !options.WrapNodeLabels && (options.CapturedSingleLineFitting ?? options.FitContentToViewport);
+    internal static bool ResolveSingleLineFitting(TopologyRenderOptions options, bool? wrap = null) =>
+        !(wrap ?? options.WrapNodeLabels) && (options.CapturedSingleLineFitting ?? options.FitContentToViewport);
     internal bool IncludeNodeLabels { get; }
     internal bool IncludeIconLabels { get; }
     internal bool IncludeTileSubtitles { get; }
@@ -23,11 +23,16 @@ internal sealed class TopologyCaptionPresentation {
     internal int MaxNodeLabelLines { get; }
     internal int MaxNodeSubtitleLines { get; }
 
-    internal static TopologyCaptionPresentation? Capture(TopologyRenderOptions options, IEnumerable<TopologyNode> nodes, IEnumerable<TopologyEdge>? edges = null) {
+    internal static TopologyCaptionPresentation? Capture(TopologyRenderOptions options, IEnumerable<TopologyNode> nodes,
+        IEnumerable<TopologyEdge>? edges = null, IEnumerable<TopologyGroup>? groups = null) {
         var qualified = false;
         foreach (var node in nodes) {
             var mode = TopologyRenderPrimitives.EffectiveNodeDisplayMode(node, options);
-            if (TopologyPreparedNodeBasis.Resolve(node) != null || TopologyPreparedNodeBasis.IsActor(node.Shape) || mode is TopologyNodeDisplayMode.Icon or TopologyNodeDisplayMode.Tile) { qualified = true; break; }
+            if (node.WrapPrimaryLabel.HasValue || TopologyPreparedNodeBasis.Resolve(node) != null || TopologyPreparedNodeBasis.IsActor(node.Shape)
+                || mode is TopologyNodeDisplayMode.Icon or TopologyNodeDisplayMode.Tile) { qualified = true; break; }
+        }
+        if (!qualified && groups != null) foreach (var group in groups) {
+            if (group.ShowLabel && group.HeaderBand != null) { qualified = true; break; }
         }
         var qualifiedEdges = false;
         var hasEdges = false;

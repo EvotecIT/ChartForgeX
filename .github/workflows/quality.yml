@@ -214,6 +214,12 @@ jobs:
             Select-Object Version, Release | ConvertTo-Json |
             Set-Content -LiteralPath (Join-Path $env:RUNNER_TEMP 'chartforgex-framework-runtime.json') -Encoding utf8
 
+      - name: Setup .NET 8 for draw.io package consumers
+        if: runner.os == 'Windows' && matrix.lane != 'tests'
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 8.0.x
+
       - name: Setup Node.js for Mermaid conformance
         uses: actions/setup-node@v7
         with:

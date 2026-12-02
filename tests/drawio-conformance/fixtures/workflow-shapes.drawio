@@ -1,0 +1,59 @@
+<mxfile host="Electron" compressed="false" pages="2">
+  <diagram id="fulfillment" name="Fulfillment">
+    <mxGraphModel grid="0" page="0" background="#ffffff" adaptiveColors="none">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="lane-intake" parent="1" vertex="1" value="Service desk" style="swimlane;horizontal=1;startSize=33;rounded=0;html=0;whiteSpace=wrap;fillColor=#F2AE38;swimlaneFillColor=#FAEDD7;strokeColor=#573914;fontColor=#32271A;fontSize=14;">
+          <mxGeometry x="40" y="35" width="448" height="125" as="geometry" />
+        </mxCell>
+        <mxCell id="log" parent="lane-intake" vertex="1" value="Log request" style="rounded=0;html=0;whiteSpace=wrap;fillColor=#99CBE4;strokeColor=#275D7F;fontColor=#122838;fontSize=14;">
+          <mxGeometry x="45" y="59" width="110" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="check" parent="lane-intake" vertex="1" value="Check details" style="rounded=0;html=0;whiteSpace=wrap;fillColor=#E0ABE4;strokeColor=#79518D;fontColor=#33193B;fontSize=14;">
+          <mxGeometry x="255" y="59" width="120" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="review-path" parent="lane-intake" edge="1" source="log" target="check" style="edgeStyle=none;rounded=0;endArrow=block;endFill=1;strokeColor=#2D597E;strokeWidth=3;exitX=1;exitY=0.5;entryX=0;entryY=0.5;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="lane-dispatch" parent="1" vertex="1" value="Dispatch" style="swimlane;horizontal=0;startSize=35;rounded=0;html=0;whiteSpace=wrap;fillColor=#71B490;swimlaneFillColor=#E9F5ED;strokeColor=#295C45;fontColor=#162D25;fontSize=14;">
+          <mxGeometry x="40" y="215" width="448" height="144" as="geometry" />
+        </mxCell>
+        <mxCell id="dispatch" parent="lane-dispatch" vertex="1" value="Assign courier" style="rounded=0;html=0;whiteSpace=wrap;fillColor=#9FB8ED;strokeColor=#4A5388;fontColor=#192449;fontSize=14;">
+          <mxGeometry x="75" y="57" width="130" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="archive" parent="lane-dispatch" vertex="1" value="Close request" style="rounded=0;html=0;whiteSpace=wrap;fillColor=#DEC3A8;strokeColor=#79614B;fontColor=#382516;fontSize=14;">
+          <mxGeometry x="280" y="57" width="110" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="archive-path" parent="lane-dispatch" edge="1" source="dispatch" target="archive" style="edgeStyle=none;rounded=0;endArrow=block;endFill=1;strokeColor=#755C3C;strokeWidth=3;exitX=1;exitY=0.5;entryX=0;entryY=0.5;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="dispatch-path" parent="1" edge="1" source="check" target="dispatch" style="edgeStyle=none;rounded=0;endArrow=block;endFill=1;strokeColor=#AD223E;strokeWidth=3;exitX=0.5;exitY=1;entryX=0.5;entryY=0;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="355" y="187" />
+              <mxPoint x="180" y="187" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="primitives" name="Common shapes">
+    <mxGraphModel grid="0" page="0" background="#ffffff" adaptiveColors="none">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="triangle" parent="1" vertex="1" value="Triage" style="shape=triangle;perimeter=trianglePerimeter;direction=east;rounded=0;html=0;whiteSpace=wrap;fillColor=#CF3563;strokeColor=#57253F;fontColor=#1C1618;fontSize=14;">
+          <mxGeometry x="25" y="35" width="106" height="86" as="geometry" />
+        </mxCell>
+        <mxCell id="hexagon" parent="1" vertex="1" value="Verify" style="shape=hexagon;perimeter=hexagonPerimeter2;rounded=0;html=0;whiteSpace=wrap;fillColor=#408BB9;strokeColor=#345775;fontColor=#132236;fontSize=14;">
+          <mxGeometry x="180" y="35" width="110" height="86" as="geometry" />
+        </mxCell>
+        <mxCell id="parallelogram" parent="1" vertex="1" value="Record" style="shape=parallelogram;perimeter=parallelogramPerimeter;rounded=0;html=0;whiteSpace=wrap;fillColor=#628E39;strokeColor=#465B2A;fontColor=#1E2A11;fontSize=14;">
+          <mxGeometry x="340" y="35" width="115" height="86" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -186,6 +186,7 @@ internal static partial class TopologyRenderPrimitives {
             _ => original
         };
         points[endpointIndex] = point;
-        PreserveOrthogonalEndpointLeg(edge, points, adjacentIndex, port.Side, original, point);
+        if (!chart.PreservesAuthoredGeometry || edge.Waypoints.Count == 0)
+            PreserveOrthogonalEndpointLeg(edge, points, adjacentIndex, port.Side, original, point);
     }
 }

@@ -1,0 +1,54 @@
+{
+  "repository": "https://github.com/jgraph/drawio-diagrams",
+  "revision": "844e04e13de45dec8e5c57b503b66ef859517bca",
+  "license": "Apache-2.0",
+  "licenseSource": "https://raw.githubusercontent.com/jgraph/drawio-diagrams/844e04e13de45dec8e5c57b503b66ef859517bca/LICENSE",
+  "licenseSha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+  "sources": [
+    {
+      "file": "aws-simple-architecture.drawio",
+      "source": "https://raw.githubusercontent.com/jgraph/drawio-diagrams/844e04e13de45dec8e5c57b503b66ef859517bca/examples/aws-simple-architecture.drawio",
+      "sha256": "e0af709a6390873df50265231f3f075493285152fae55f6b852458a3c1e6298d",
+      "profile": "AWS cloud groups and vendor stencils",
+      "pages": [{ "name": "Page-1", "cells": 25, "vertices": 23, "connectors": 0 }]
+    },
+    {
+      "file": "NetworkDiagram.xml",
+      "source": "https://raw.githubusercontent.com/jgraph/drawio-diagrams/844e04e13de45dec8e5c57b503b66ef859517bca/examples/NetworkDiagram.xml",
+      "sha256": "03a095b1839d9646a802fbee1266cfb70acdfe10f6344cf9fa609656e8a07476",
+      "profile": "Enterprise network with endpoint and infrastructure stencils",
+      "pages": [{ "name": "Page-1", "cells": 62, "vertices": 35, "connectors": 25 }]
+    },
+    {
+      "file": "class-diagram-example.drawio",
+      "source": "https://raw.githubusercontent.com/jgraph/drawio-diagrams/844e04e13de45dec8e5c57b503b66ef859517bca/examples/class-diagram-example.drawio",
+      "sha256": "6dc7f92ad38e1061c8d021b799275ffdc9dd74c43277546ebcaef20b7b6ca3e5",
+      "profile": "UML class compartments, inline labels and line shapes",
+      "pages": [{ "name": "Page-1", "cells": 38, "vertices": 32, "connectors": 4 }]
+    },
+    {
+      "file": "WorkflowFlowchart.xml",
+      "source": "https://raw.githubusercontent.com/jgraph/drawio-diagrams/844e04e13de45dec8e5c57b503b66ef859517bca/examples/WorkflowFlowchart.xml",
+      "sha256": "5f31ca858441f3001e2b828d138808cd339ccbabf1b60c744d6cad17b3d08166",
+      "profile": "Cross-functional workflow with nested swimlanes and document shapes",
+      "pages": [{ "name": "Page-1", "cells": 50, "vertices": 26, "connectors": 22 }]
+    },
+    {
+      "file": "gemfile-dependency-graph.drawio",
+      "source": "https://raw.githubusercontent.com/jgraph/drawio-diagrams/844e04e13de45dec8e5c57b503b66ef859517bca/examples/gemfile-dependency-graph.drawio",
+      "sha256": "502981a5864864a5e58ec5a2bb8447a690bedb3ad38519d416ba050c90a698e3",
+      "profile": "Dense dependency graph with overlapping connector corridors",
+      "pages": [{ "name": "Page-1", "cells": 83, "vertices": 33, "connectors": 48 }]
+    },
+    {
+      "file": "sequence-diagram-examples.drawio",
+      "source": "https://raw.githubusercontent.com/jgraph/drawio-diagrams/844e04e13de45dec8e5c57b503b66ef859517bca/examples/sequence-diagram-examples.drawio",
+      "sha256": "6b62a3dc9b3044c9ad819906cbc9de00afde631dfd0e0b2e4258c0fd96bde59b",
+      "profile": "Ordered two-page UML sequence diagram with lifelines, frames and a loop",
+      "pages": [
+        { "name": "Sequence diagram", "cells": 27, "vertices": 17, "connectors": 8 },
+        { "name": "With loop", "cells": 22, "vertices": 13, "connectors": 7 }
+      ]
+    }
+  ]
+}

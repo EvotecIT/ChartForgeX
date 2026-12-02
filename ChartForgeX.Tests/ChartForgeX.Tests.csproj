@@ -27,6 +27,7 @@
     <ProjectReference Include="..\ChartForgeX.Markup\ChartForgeX.Markup.csproj" />
     <ProjectReference Include="..\ChartForgeX.Markup.Mermaid\ChartForgeX.Markup.Mermaid.csproj" />
     <ProjectReference Include="..\ChartForgeX.Mermaid\ChartForgeX.Mermaid.csproj" />
+    <ProjectReference Include="..\ChartForgeX.Drawio\ChartForgeX.Drawio.csproj" />
     <ProjectReference Include="..\ChartForgeX.Markup.Cli\ChartForgeX.Markup.Cli.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
   </ItemGroup>
   <ItemGroup>

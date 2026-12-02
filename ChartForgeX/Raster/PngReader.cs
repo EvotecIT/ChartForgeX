@@ -7,26 +7,17 @@ using System.Text;
 namespace ChartForgeX.Raster;
 
 internal static class PngReader {
-    private static readonly byte[] Signature = { 137, 80, 78, 71, 13, 10, 26, 10 };
-
-    public static bool IsPng(byte[] data) {
-        if (data == null || data.Length < Signature.Length) return false;
-        for (var i = 0; i < Signature.Length; i++) {
-            if (data[i] != Signature[i]) return false;
-        }
-
-        return true;
-    }
+    public static bool IsPng(byte[] data) => PngBinary.HasSignature(data);
 
     // Called after decoding validates the chunks. Canvas embedding must retain
     // the decoded static image instead of letting the SVG resource animate.
     internal static bool IsAnimatedPng(byte[] data) {
         if (!IsPng(data)) return false;
-        for (var offset = Signature.Length; (long)offset + 12 <= data.Length;) {
-            var length = ReadUInt32(data, offset);
+        for (var offset = PngBinary.SignatureLength; (long)offset + 12 <= data.Length;) {
+            var length = PngBinary.ReadUInt32(data, offset);
             var next = (long)offset + 12 + length;
             if (next > data.Length) return false;
-            var type = ReadUInt32(data, offset + 4);
+            var type = PngBinary.ReadUInt32(data, offset + 4);
             if (type == 0x6163544C) return true; // acTL
             if (type == 0x49454E44) return false; // IEND
             offset = (int)next;
@@ -38,7 +29,7 @@ internal static class PngReader {
         var decodeLimits = limits ?? RasterDecodeLimits.Default;
         decodeLimits.ValidateInput(data);
         if (!IsPng(data)) throw new NotSupportedException("Input is not a PNG image.");
-        var offset = Signature.Length;
+        var offset = PngBinary.SignatureLength;
         var width = 0;
         var height = 0;
         var bitDepth = 0;
@@ -51,20 +42,20 @@ internal static class PngReader {
         using var idat = new MemoryStream();
 
         while (offset + 12 <= data.Length) {
-            var length = checked((int)ReadUInt32(data, offset));
+            var length = checked((int)PngBinary.ReadUInt32(data, offset));
             offset += 4;
             var type = Encoding.ASCII.GetString(data, offset, 4);
             var typeOffset = offset;
             offset += 4;
             if (length < 0 || (long)offset + length + 4 > data.Length) throw new InvalidDataException("PNG chunk length exceeds the input size.");
-            var expectedCrc = ReadUInt32(data, offset + length);
-            var actualCrc = Crc32(data, typeOffset, checked(4 + length));
+            var expectedCrc = PngBinary.ReadUInt32(data, offset + length);
+            var actualCrc = PngBinary.Crc32(data, typeOffset, checked(4 + length));
             if (expectedCrc != actualCrc) throw new InvalidDataException("PNG chunk CRC does not match.");
             if (type == "IHDR") {
-                if (headerSeen || typeOffset != Signature.Length + 4 || length != 13) throw new InvalidDataException("PNG must begin with one 13-byte IHDR chunk.");
+                if (headerSeen || typeOffset != PngBinary.SignatureLength + 4 || length != 13) throw new InvalidDataException("PNG must begin with one 13-byte IHDR chunk.");
                 headerSeen = true;
-                width = checked((int)ReadUInt32(data, offset));
-                height = checked((int)ReadUInt32(data, offset + 4));
+                width = checked((int)PngBinary.ReadUInt32(data, offset));
+                height = checked((int)PngBinary.ReadUInt32(data, offset + 4));
                 bitDepth = data[offset + 8];
                 colorType = data[offset + 9];
                 decodeLimits.ValidateDimensions(width, height);
@@ -132,7 +123,7 @@ internal static class PngReader {
             offset += count;
         }
         if (deflate.ReadByte() != -1) throw new InvalidDataException("PNG image data exceeds the declared scanline size.");
-        if (ReadUInt32(data, data.Length - 4) != Adler32(inflated)) throw new InvalidDataException("PNG zlib Adler-32 checksum does not match.");
+        if (PngBinary.ReadUInt32(data, data.Length - 4) != PngBinary.Adler32(inflated, 0, inflated.Length)) throw new InvalidDataException("PNG zlib Adler-32 checksum does not match.");
         return inflated;
     }
 
@@ -227,9 +218,6 @@ internal static class PngReader {
         return new RgbaImage(width, height, rgba);
     }
 
-    private static uint ReadUInt32(byte[] data, int offset) =>
-        ((uint)data[offset] << 24) | ((uint)data[offset + 1] << 16) | ((uint)data[offset + 2] << 8) | data[offset + 3];
-
     private static byte ReadUInt16LowByte(byte[] data, int offset) => data[offset + 1];
 
     private static byte GrayscaleTransparency(byte[] data, int bitDepth) {
@@ -237,28 +225,6 @@ internal static class PngReader {
         if (bitDepth == 8) return sample;
         var mask = (1 << bitDepth) - 1;
         return (byte)((sample * 255 + mask / 2) / mask);
-    }
-
-    private static uint Adler32(byte[] data) {
-        const uint mod = 65521;
-        uint a = 1;
-        uint b = 0;
-        foreach (var value in data) {
-            a = (a + value) % mod;
-            b = (b + a) % mod;
-        }
-
-        return (b << 16) | a;
-    }
-
-    private static uint Crc32(byte[] data, int offset, int length) {
-        uint crc = 0xffffffff;
-        for (var i = 0; i < length; i++) {
-            crc ^= data[offset + i];
-            for (var bit = 0; bit < 8; bit++) crc = (crc & 1) == 1 ? 0xedb88320 ^ (crc >> 1) : crc >> 1;
-        }
-
-        return ~crc;
     }
 
     private static byte[] Slice(byte[] data, int offset, int length) {

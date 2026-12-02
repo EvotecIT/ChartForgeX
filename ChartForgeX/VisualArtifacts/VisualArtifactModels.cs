@@ -49,7 +49,9 @@ public enum VisualArtifactSourceLanguage {
     /// <summary>The artifact came from Mermaid markup.</summary>
     Mermaid,
     /// <summary>The artifact came from Markdown.</summary>
-    Markdown
+    Markdown,
+    /// <summary>The artifact came from a draw.io document or library.</summary>
+    Drawio
 }
 
 /// <summary>

@@ -665,6 +665,7 @@ try {
     $htmlInteractivityLibrary = Join-Path $root 'ChartForgeX.Interactivity.Html/ChartForgeX.Interactivity.Html.csproj'
     $markupLibrary = Join-Path $root 'ChartForgeX.Markup/ChartForgeX.Markup.csproj'
     $mermaidLibrary = Join-Path $root 'ChartForgeX.Mermaid/ChartForgeX.Mermaid.csproj'
+    $drawioLibrary = Join-Path $root 'ChartForgeX.Drawio/ChartForgeX.Drawio.csproj'
     $markupMermaidLibrary = Join-Path $root 'ChartForgeX.Markup.Mermaid/ChartForgeX.Markup.Mermaid.csproj'
     if ($SkipExamples -and $UpdateVisualBaseline) {
         throw 'Visual baseline updates require examples to run. Remove -SkipExamples.'
@@ -759,6 +760,7 @@ try {
             [ordered]@{ Id = 'ChartForgeX.Interactivity.Html'; Project = $htmlInteractivityLibrary; Assembly = 'ChartForgeX.Interactivity.Html'; Nuspec = 'ChartForgeX.Interactivity.Html.nuspec'; DependencyIds = @('ChartForgeX', 'ChartForgeX.Interactivity'); RequiresDependencyFreeNuspec = $false },
             [ordered]@{ Id = 'ChartForgeX.Markup'; Project = $markupLibrary; Assembly = 'ChartForgeX.Markup'; Nuspec = 'ChartForgeX.Markup.nuspec'; DependencyIds = @('ChartForgeX', 'ChartForgeX.Visuals'); RequiresDependencyFreeNuspec = $false },
             [ordered]@{ Id = 'ChartForgeX.Mermaid'; Project = $mermaidLibrary; Assembly = 'ChartForgeX.Mermaid'; Nuspec = 'ChartForgeX.Mermaid.nuspec'; DependencyIds = @('ChartForgeX'); RequiresDependencyFreeNuspec = $false },
+            [ordered]@{ Id = 'ChartForgeX.Drawio'; Project = $drawioLibrary; Assembly = 'ChartForgeX.Drawio'; Nuspec = 'ChartForgeX.Drawio.nuspec'; DependencyIds = @('ChartForgeX'); RequiresDependencyFreeNuspec = $false; Frameworks = @('net472', 'netstandard2.0', 'net10.0') },
             [ordered]@{ Id = 'ChartForgeX.Markup.Mermaid'; Project = $markupMermaidLibrary; Assembly = 'ChartForgeX.Markup.Mermaid'; Nuspec = 'ChartForgeX.Markup.Mermaid.nuspec'; DependencyIds = @('ChartForgeX.Markup', 'ChartForgeX.Mermaid'); RequiresDependencyFreeNuspec = $false }
         )
 
@@ -771,7 +773,7 @@ try {
             Invoke-DotNetCommand -Arguments @('pack', $packageProject.Project, '-c', $Configuration, '--no-build', '--output', $packageRoot) -Description "$($packageProject.Id) package creation" -TimeoutSeconds $DotNetCommandTimeoutSeconds
         }
 
-        # The CLI uses a .NET tool payload instead of the three-framework library and symbol contract below.
+        # The CLI uses a .NET tool payload instead of the library and symbol contract below.
         $markupCliProject = Join-Path $root 'ChartForgeX.Markup.Cli/ChartForgeX.Markup.Cli.csproj'
         $markupCliVersion = Invoke-DotNetCommand -Arguments @('msbuild', $markupCliProject, '-nologo', '-getProperty:PackageVersion', "-p:Configuration=$Configuration") -Description 'ChartForgeX.Markup.Cli package-version evaluation' -TimeoutSeconds $DotNetCommandTimeoutSeconds -Quiet -PassThruOutput
         if ([string]::IsNullOrWhiteSpace($markupCliVersion)) {
@@ -816,7 +818,8 @@ try {
                         throw "$($packageProject.Id) package is missing $requiredEntry."
                     }
                 }
-                foreach ($framework in @('net472', 'netstandard2.0', 'net10.0')) {
+                $frameworks = if ($packageProject.Contains('Frameworks')) { $packageProject.Frameworks } else { @('net472', 'netstandard2.0', 'net10.0') }
+                foreach ($framework in $frameworks) {
                     foreach ($extension in @('dll', 'xml')) {
                         $requiredEntry = "lib/$framework/$($packageProject.Assembly).$extension"
                         if (-not ($archive.Entries | Where-Object { $_.FullName -eq $requiredEntry } | Select-Object -First 1)) {

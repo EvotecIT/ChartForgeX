@@ -10,6 +10,7 @@
     "ChartForgeX.Interactivity.Html": "5.0.X",
     "ChartForgeX.Markup": "5.0.X",
     "ChartForgeX.Mermaid": "5.0.X",
+    "ChartForgeX.Drawio": "5.0.X",
     "ChartForgeX.Markup.Mermaid": "5.0.X",
     "ChartForgeX.Markup.Cli": "5.0.X"
   },

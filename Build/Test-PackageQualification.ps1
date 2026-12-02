@@ -33,7 +33,7 @@ $compileRoot = Join-Path ([IO.Path]::GetTempPath()) ('ChartForgeX-package-compil
 New-Item -ItemType Directory -Path $compileRoot | Out-Null
 $compilationSucceeded = $false
 try {
-    foreach ($lane in @('Core', 'Visuals', 'Stories', 'Adapters', 'Downstream')) {
+    foreach ($lane in @('Core', 'Visuals', 'Stories', 'Adapters', 'Drawio', 'Downstream')) {
         $contractPath = Join-Path $PSScriptRoot "PackageValidation/$($lane.ToLowerInvariant()).json"
         $laneRoot = Join-Path $compileRoot $lane
         $destination = Join-Path $laneRoot $lane
@@ -43,6 +43,9 @@ try {
         Copy-Item -LiteralPath (Join-Path $sourceRoot "$lane/${lane}PackageProbe.csproj") -Destination $destination
         Get-ChildItem -LiteralPath (Join-Path $sourceRoot $lane) -Filter '*.cs' -File | Copy-Item -Destination $destination
         Get-ChildItem -LiteralPath (Join-Path $sourceRoot $lane) -Filter '*.mmd' -File | Copy-Item -Destination $destination
+        if ($lane -eq 'Drawio') {
+            Copy-Item -LiteralPath (Join-Path $repositoryRoot 'tests/drawio-conformance/fixtures/review-workflow-compressed.drawio') -Destination $destination
+        }
         if ($lane -in @('Core', 'Adapters')) {
             # Native contour/portable probes declare their existing redistributable font inputs.
             $fonts = Join-Path $laneRoot 'Fonts'

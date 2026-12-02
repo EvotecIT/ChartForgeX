@@ -78,10 +78,15 @@ internal sealed partial class VisualTopologyCompiler {
                 var captionSurface=parentSurface.Over(captionFill,captionFactor==1?fillPaint:fillPaint.WithOpacity(captionFill,captionFactor),group.BackgroundColor != null);
                 groupSurfaces[group.Id] = captionSurface;
                 var stroke = group.BorderColor == null ? ChartColorMath.WithOpacity(accent, .5) : Highlight(Color(group.BorderColor, _colors.Border), active);
-                SurfaceRectangle(bounds,fill,stroke,SurfaceStrokeWidth(group.StrokeWidth,_options.SelectedGroupIds.Contains(group.Id)?2.4:0)*_scale,_context.Theme.BarRadius*_scale,"topology-group-surface",
-                    SurfaceDash(group.DashPattern),new VisualScenePaintBinding(fillPaint,GroupBorderPaint(group,stroke,active)),group.SurfaceOpacity??1);
+                var strokeWidth = SurfaceStrokeWidth(group.StrokeWidth, _options.SelectedGroupIds.Contains(group.Id) ? 2.4 : 0) * _scale;
+                var strokePaint = GroupBorderPaint(group, stroke, active);
+                if (group.HeaderBand is {} band)
+                    BuildGroupHeaderBand(group, band, bounds, fill, fillPaint, stroke, strokePaint, strokeWidth, parentSurface, active, headerParts);
+                else
+                    SurfaceRectangle(bounds,fill,stroke,strokeWidth,_context.Theme.BarRadius*_scale,"topology-group-surface",
+                        SurfaceDash(group.DashPattern),new VisualScenePaintBinding(fillPaint,strokePaint),group.SurfaceOpacity??1);
                 BuildCompartmentSeparators(group);
-                if (_options.IncludeGroupLabels) {
+                if (_options.IncludeGroupLabels && group.HeaderBand == null) {
                     var icon = ResolveGroupIcon(group, _options);
                     if (_options.RequireResolvedIcons && !string.IsNullOrWhiteSpace(group.IconId) && icon == null) throw new InvalidOperationException("Unresolved topology group icon: " + group.IconId);
                     var symbol = group.Symbol ?? icon?.Symbol;

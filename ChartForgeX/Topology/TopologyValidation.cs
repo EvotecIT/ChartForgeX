@@ -112,7 +112,8 @@ public sealed partial class TopologyChartValidator {
         result.Errors.AddRange(TopologyGroupHierarchy.Validate(chart.Groups.Select(group => (group.Id, group.ParentGroupId))).Errors);
         foreach (var group in chart.Groups) {
             if (string.IsNullOrWhiteSpace(group.Id)) Add(result, "group-id-empty", "Group id is required.", null);
-            if (string.IsNullOrWhiteSpace(group.Label)) Add(result, "group-label-empty", "Group label is required.", group.Id);
+            if (group.ShowLabel && string.IsNullOrWhiteSpace(group.Label))
+                Add(result, "group-label-empty", "A visible group label is required; hidden labels may be empty.", group.Id);
             if (group.Presentation == TopologyGroupPresentation.Compartment && group.ParentGroupId == null)
                 Add(result, "compartment-parent", "A compartment requires a containing group.", group.Id);
             if (!IsPositive(group.Width) && !(allowAutomaticGroupDimensions && group.Width == 0)) Add(result, "group-width", "Group '" + group.Id + "' width must be positive.", group.Id);
@@ -175,6 +176,11 @@ public sealed partial class TopologyChartValidator {
         var groupIds = new HashSet<string>(chart.Groups.Select(group => group.Id), StringComparer.Ordinal);
         var pathCount = chart.PathDecorations.Count;
         var pathCommands = chart.PathDecorations.Sum(path => path?.Commands.Count ?? 0); var pathPoints = 0;
+        foreach (var node in chart.Nodes) {
+            if (node.SurfacePaths.Count == 0) continue;
+            pathCount += node.SurfacePaths.Count;
+            pathCommands += node.SurfacePaths.Sum(path => path?.Commands.Count ?? 0);
+        }
         foreach (var edge in chart.Edges) {
             ValidateInterpolationPolicy(edge, result);
             if (string.IsNullOrWhiteSpace(edge.Id)) Add(result, "edge-id-empty", "Edge id is required.", null);

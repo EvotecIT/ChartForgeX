@@ -59,7 +59,13 @@ internal sealed partial class VisualTopologyCompiler {
     }
 
     internal PreparedVisual Compile(FlowArtifact? flow = null) {
-        if (_source.LayoutMode == TopologyLayoutMode.Regions) return CompileRegions(flow);
+        if (_source.LayoutMode == TopologyLayoutMode.Regions) {
+            if (_source.Nodes.Any(node => node.SurfacePaths.Count > 0))
+                throw new NotSupportedException("Native surface paths require Manual layout.");
+            if (_source.Groups.Any(group => group.HeaderBand != null))
+                throw new NotSupportedException("Authored group header bands require Manual layout.");
+            return CompileRegions(flow);
+        }
         var validator = new TopologyChartValidator();
         var interpolation = validator.ValidateInterpolationInputs(_source);
         if (!interpolation.IsValid) throw new TopologyValidationException(interpolation);
@@ -97,7 +103,8 @@ internal sealed partial class VisualTopologyCompiler {
         input.Theme = _context.Theme; input.ThemeMode = _context.ThemeMode;
         // Typed scene imports already carry fitted node bounds. Manual output may
         // transform that scene uniformly, but must not rerun authoring-time sizing.
-        if (!_resolvedLayout && (!input.UsesPreparedSceneCoordinates || input.LayoutMode != TopologyLayoutMode.Manual))
+        if (!_resolvedLayout && !input.PreservesAuthoredGeometry
+            && (!input.UsesPreparedSceneCoordinates || input.LayoutMode != TopologyLayoutMode.Manual))
             FitNodeLabels(input);
         var layoutOptions = _options.CloneForRendering();
         layoutOptions.IncludeTitle = false; layoutOptions.IncludeLegend = false;

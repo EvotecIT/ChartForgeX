@@ -5,7 +5,7 @@
     <PowerForgeGeneratorsVersion>3.0.196</PowerForgeGeneratorsVersion>
   </PropertyGroup>
 
-  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'ChartForgeX' Or '$(MSBuildProjectName)' == 'ChartForgeX.Visuals' Or '$(MSBuildProjectName)' == 'ChartForgeX.Stories' Or '$(MSBuildProjectName)' == 'ChartForgeX.Interactivity' Or '$(MSBuildProjectName)' == 'ChartForgeX.Interactivity.Html' Or '$(MSBuildProjectName)' == 'ChartForgeX.Markup' Or '$(MSBuildProjectName)' == 'ChartForgeX.Mermaid' Or '$(MSBuildProjectName)' == 'ChartForgeX.Markup.Mermaid' Or '$(MSBuildProjectName)' == 'ChartForgeX.Markup.Cli'">
+  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'ChartForgeX' Or '$(MSBuildProjectName)' == 'ChartForgeX.Visuals' Or '$(MSBuildProjectName)' == 'ChartForgeX.Stories' Or '$(MSBuildProjectName)' == 'ChartForgeX.Interactivity' Or '$(MSBuildProjectName)' == 'ChartForgeX.Interactivity.Html' Or '$(MSBuildProjectName)' == 'ChartForgeX.Markup' Or '$(MSBuildProjectName)' == 'ChartForgeX.Mermaid' Or '$(MSBuildProjectName)' == 'ChartForgeX.Drawio' Or '$(MSBuildProjectName)' == 'ChartForgeX.Markup.Mermaid' Or '$(MSBuildProjectName)' == 'ChartForgeX.Markup.Cli'">
     <AssemblyVersion>$(ChartForgeXProductVersion).0</AssemblyVersion>
     <FileVersion>$(ChartForgeXProductVersion).0</FileVersion>
     <InformationalVersion>$(ChartForgeXProductVersion)</InformationalVersion>
