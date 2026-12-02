@@ -7,7 +7,7 @@ namespace ChartForgeX.VisualArtifacts;
 public static partial class VisualArtifactInterchangeMapping {
     private static VisualArtifactInterchangeTopologyGroup MapGroupPresentation(TopologyGroup group) {
         var mapped=new VisualArtifactInterchangeTopologyGroup {
-            StrokeWidth=group.StrokeWidth,Opacity=group.Opacity,SurfaceOpacity=group.SurfaceOpacity,
+            StrokeWidth=group.StrokeWidth,Opacity=group.Opacity,SurfaceOpacity=group.SurfaceOpacity,HeaderBand=group.HeaderBand,
             LabelContent = group.LabelContent.IsStructured ? group.LabelContent : null,
             Status = group.Status,
             TextStyle = group.TextStyle?.Clone(),
@@ -37,6 +37,7 @@ public static partial class VisualArtifactInterchangeMapping {
             SubtitleTextStyle = node.SubtitleTextStyle?.Clone(),
             LabelContent = node.LabelContent.IsStructured ? node.LabelContent : null,
             MaximumTextWidth = node.MaximumTextWidth,
+            WrapPrimaryLabel = node.WrapPrimaryLabel,
             ContentPadding = node.ContentPadding,
             PaletteIndex = node.PaletteIndex,
             Status = node.Status,

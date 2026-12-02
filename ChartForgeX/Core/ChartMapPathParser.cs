@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using ChartForgeX.Primitives;
+using ChartForgeX.Rendering;
 
 namespace ChartForgeX.Core;
 
@@ -302,64 +303,18 @@ internal static class ChartMapPathParser {
             return;
         }
 
-        var phi = rotation * Math.PI / 180.0;
-        var cosPhi = Math.Cos(phi);
-        var sinPhi = Math.Sin(phi);
-        var dx = (start.X - end.X) / 2.0;
-        var dy = (start.Y - end.Y) / 2.0;
-        var x1Prime = cosPhi * dx + sinPhi * dy;
-        var y1Prime = -sinPhi * dx + cosPhi * dy;
-        var rx2 = radiusX * radiusX;
-        var ry2 = radiusY * radiusY;
-        var x1p2 = x1Prime * x1Prime;
-        var y1p2 = y1Prime * y1Prime;
-        var radiiScale = x1p2 / rx2 + y1p2 / ry2;
-        if (radiiScale > 1) {
-            var scale = Math.Sqrt(radiiScale);
-            radiusX *= scale;
-            radiusY *= scale;
-            rx2 = radiusX * radiusX;
-            ry2 = radiusY * radiusY;
-        }
-
-        var denominator = rx2 * y1p2 + ry2 * x1p2;
-        if (denominator <= 0) {
+        if (!ChartEllipticalArc.TryCreate(start, end, radiusX, radiusY, rotation, largeArc, sweep, out var arc)) {
             ring.Add(end);
             return;
         }
 
-        var sign = largeArc == sweep ? -1.0 : 1.0;
-        var factor = sign * Math.Sqrt(Math.Max(0, (rx2 * ry2 - denominator) / denominator));
-        var cxPrime = factor * radiusX * y1Prime / radiusY;
-        var cyPrime = -factor * radiusY * x1Prime / radiusX;
-        var centerX = cosPhi * cxPrime - sinPhi * cyPrime + (start.X + end.X) / 2.0;
-        var centerY = sinPhi * cxPrime + cosPhi * cyPrime + (start.Y + end.Y) / 2.0;
-        var ux = (x1Prime - cxPrime) / radiusX;
-        var uy = (y1Prime - cyPrime) / radiusY;
-        var vx = (-x1Prime - cxPrime) / radiusX;
-        var vy = (-y1Prime - cyPrime) / radiusY;
-        var startAngle = Angle(1, 0, ux, uy);
-        var delta = Angle(ux, uy, vx, vy);
-        if (!sweep && delta > 0) delta -= Math.PI * 2;
-        if (sweep && delta < 0) delta += Math.PI * 2;
-
         var segments = pixelsPerUnit > 0
-            ? Math.Max(4, ChartCurveFlattening.ArcSegments(Math.Max(radiusX, radiusY) * pixelsPerUnit, delta))
-            : Math.Max(4, (int)Math.Ceiling(Math.Abs(delta) / (Math.PI / 8.0)));
+            ? Math.Max(4, ChartCurveFlattening.ArcSegments(Math.Max(arc.RadiusX, arc.RadiusY) * pixelsPerUnit, arc.SweepAngle))
+            : Math.Max(4, (int)Math.Ceiling(Math.Abs(arc.SweepAngle) / (Math.PI / 8.0)));
         for (var i = 1; i <= segments; i++) {
-            var theta = startAngle + delta * i / segments;
-            var x = centerX + cosPhi * radiusX * Math.Cos(theta) - sinPhi * radiusY * Math.Sin(theta);
-            var y = centerY + sinPhi * radiusX * Math.Cos(theta) + cosPhi * radiusY * Math.Sin(theta);
-            ring.Add(new ChartPoint(x, y));
+            var theta = arc.StartAngle + arc.SweepAngle * i / segments;
+            ring.Add(arc.PointAt(theta));
         }
-    }
-
-    private static double Angle(double ux, double uy, double vx, double vy) {
-        var length = Math.Sqrt((ux * ux + uy * uy) * (vx * vx + vy * vy));
-        if (length <= 0) return 0;
-        var value = Math.Max(-1, Math.Min(1, (ux * vx + uy * vy) / length));
-        var angle = Math.Acos(value);
-        return ux * vy - uy * vx < 0 ? -angle : angle;
     }
 }
 

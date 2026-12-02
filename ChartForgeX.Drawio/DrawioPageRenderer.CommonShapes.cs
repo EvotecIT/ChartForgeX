@@ -1,0 +1,112 @@
+using System;
+using System.Linq;
+using ChartForgeX.Primitives;
+using ChartForgeX.Rendering;
+using ChartForgeX.Svg;
+using ChartForgeX.Topology;
+
+namespace ChartForgeX.Drawio;
+
+internal sealed partial class DrawioPageRenderer {
+    private static bool IsCommonPathShape(string? shape) => shape is "triangle" or "hexagon" or "parallelogram" or "document" or "line";
+
+    private static void ApplySwimlaneStyle(TopologyGroup group, DrawioStyle style) {
+        var thickness = style.Number("startSize", 0, MaximumResolvedCoordinate) ?? 23;
+        var onLeft = !style.Flag("horizontal", true);
+        var fillOpacity = (style.Number("fillOpacity", 0, 100) ?? 100) / 100;
+        var fill = style.Color("fillColor", ChartColor.White);
+        var body = style.Color("swimlaneFillColor", ChartColor.Transparent);
+        group.BackgroundColor = body.WithOpacity(body.A / 255d * fillOpacity);
+        var whiteSpace = style.Get("whiteSpace");
+        if (whiteSpace is not (null or "wrap" or "nowrap")) style.UnsupportedValue("whiteSpace");
+        group.HeaderBand = new TopologyGroupHeaderBand(thickness, onLeft, fill.WithOpacity(fill.A / 255d * fillOpacity),
+            style.Flag("swimlaneLine", true), whiteSpace == "wrap", style.Number("spacing", 0, 256) ?? 2);
+        style.Default("direction", "east");
+        style.Default("perimeter", "rectanglePerimeter");
+        style.Default("align", "center");
+        style.Default("verticalAlign", "middle");
+        style.Default("swimlaneHead", "1");
+        style.Default("swimlaneBody", "1");
+        // These declarations control editor operations, while the imported child geometry is already authored.
+        style.Get("container");
+        style.Get("collapsible");
+        style.Get("childLayout");
+        style.Get("recursiveResize");
+    }
+
+    private bool PaintCommonPathShape(TopologyNode node, string shape, DrawioStyle style, ChartColor fill, ChartColor stroke, double strokeWidth) {
+        var direction = style.Get("direction") ?? "east";
+        if (direction is not ("east" or "south" or "west" or "north")) {
+            style.UnsupportedValue("direction");
+            direction = "east";
+        }
+        ChartPoint Project(ChartPoint point) => OrientPoint(point, direction, node.Width, node.Height);
+        var logicalWidth = direction is "north" or "south" ? node.Height : node.Width;
+        var path = shape switch {
+            "line" => ChartPathBuilder.FromPoints(new[] { Project(new ChartPoint(0, .5)), Project(new ChartPoint(1, .5)) }),
+            "document" => DocumentContour(style, Project),
+            _ => ChartPathBuilder.FromPoints(PolygonContour(shape, style, logicalWidth).Select(Project).ToArray())
+        };
+        if (node.DashPattern.Any(length => length > 4096)) {
+            style.UnsupportedValue("dashPattern");
+            node.DashPattern.Clear();
+        }
+        var closed = shape != "line";
+        var geometry = new SvgPathData(TopologyPathGeometry.FromNativePath(path).Commands);
+        var part = new TopologyPathDecoration("body", geometry, closed ? fill : null, stroke, strokeWidth, close: closed,
+            dashPattern: node.DashPattern.Count == 0 ? null : node.DashPattern);
+        if (TryAddSurfacePaths(node, new[] { part })) return true;
+        Report("UnsupportedFeature", "The page exceeds its native shape geometry budget. The cell uses a rectangle.", node.Id);
+        return false;
+    }
+
+    private static ChartPoint OrientPoint(ChartPoint point, string direction, double width, double height) {
+        var oriented = direction switch {
+            "south" => new ChartPoint(1 - point.Y, point.X),
+            "west" => new ChartPoint(1 - point.X, 1 - point.Y),
+            "north" => new ChartPoint(point.Y, 1 - point.X),
+            _ => point
+        };
+        return new ChartPoint(oriented.X * width, oriented.Y * height);
+    }
+
+    private static ChartPoint[] PolygonContour(string shape, DrawioStyle style, double logicalWidth) {
+        var inset = shape == "triangle" ? 0 : PolygonInset(shape, style, logicalWidth);
+        return shape switch {
+            "triangle" => new[] { new ChartPoint(0, 0), new ChartPoint(1, .5), new ChartPoint(0, 1) },
+            "hexagon" => new[] { new ChartPoint(inset, 0), new ChartPoint(1 - inset, 0), new ChartPoint(1, .5),
+                new ChartPoint(1 - inset, 1), new ChartPoint(inset, 1), new ChartPoint(0, .5) },
+            _ => new[] { new ChartPoint(0, 1), new ChartPoint(inset, 0), new ChartPoint(1, 0), new ChartPoint(1 - inset, 1) }
+        };
+    }
+
+    private static ChartPath DocumentContour(DrawioStyle style, Func<ChartPoint, ChartPoint> project) {
+        const double waveControl = 1.4;
+        var depth = style.Number("size", 0, 1) ?? .3;
+        style.Default("boundedLbl", "0");
+        var y = 1 - depth / 2;
+        var right = project(new ChartPoint(1, y));
+        var middle = project(new ChartPoint(.5, y));
+        var left = project(new ChartPoint(0, y));
+        var highControl = project(new ChartPoint(.75, 1 - depth * waveControl));
+        var lowControl = project(new ChartPoint(.25, 1 + depth * (waveControl - 1)));
+        var start = project(new ChartPoint(0, 0));
+        var topRight = project(new ChartPoint(1, 0));
+        return new ChartPath(new[] { ChartPathCommand.MoveTo(start.X, start.Y), ChartPathCommand.LineTo(topRight.X, topRight.Y),
+            ChartPathCommand.LineTo(right.X, right.Y), Quadratic(right, highControl, middle), Quadratic(middle, lowControl, left) });
+
+        static ChartPathCommand Quadratic(ChartPoint from, ChartPoint control, ChartPoint to) {
+            const double share = 2d / 3;
+            return ChartPathCommand.CubicTo(from.X + (control.X - from.X) * share, from.Y + (control.Y - from.Y) * share,
+                to.X + (control.X - to.X) * share, to.Y + (control.Y - to.Y) * share, to.X, to.Y);
+        }
+    }
+
+    private static double PolygonInset(string shape, DrawioStyle style, double width) {
+        if (style.Flag("fixedSize")) {
+            var size = style.Number("size", 0, 4096) ?? 20;
+            return Math.Min(shape == "hexagon" ? .5 : 1, size / width);
+        }
+        return style.Number("size", 0, 1) ?? (shape == "hexagon" ? .25 : .2);
+    }
+}

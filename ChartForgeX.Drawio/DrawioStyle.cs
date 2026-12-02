@@ -21,7 +21,7 @@ internal sealed class DrawioStyle {
             if (item.Length == 0) continue;
             var separator = item.IndexOf('=');
             if (separator <= 0) {
-                if (item is "group" or "text" or "ellipse" or "rhombus" or "rectangle") _values["shape"] = item;
+                if (IsNamedShape(item)) _values["shape"] = item;
                 else if (item is not ("defaultVertex" or "defaultEdge")) _unsupported.Add(item);
                 continue;
             }
@@ -38,6 +38,12 @@ internal sealed class DrawioStyle {
     }
 
     internal string? Peek(string key) => _values.TryGetValue(key, out var value) ? value : null;
+
+    private static bool IsNamedShape(string name) =>
+        name is "group" or "swimlane" or "text" or "rectangle" or "ellipse" or "rhombus" or "line";
+
+    internal static bool IsBuiltInShape(string name) =>
+        IsNamedShape(name) || name is "triangle" or "hexagon" or "parallelogram" or "document";
 
     internal bool Flag(string key, bool fallback = false) {
         var value = Get(key);

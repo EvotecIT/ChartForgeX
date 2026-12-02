@@ -136,8 +136,10 @@ internal sealed partial class DrawioPageRenderer {
         var x = style.Number(prefix + "X", 0, 1);
         var y = style.Number(prefix + "Y", 0, 1);
         bool perimeter = style.Flag(prefix + "Perimeter", true);
-        if (vertex.HasStencilSurface && perimeter)
-            Report("RouteApproximated", "A stencil attachment uses the cell's rectangular perimeter.", edgeId);
+        if (vertex.ApproximatesPerimeter && perimeter)
+            Report("RouteApproximated", "A draw.io shape with custom geometry uses the cell's rectangular perimeter.", edgeId);
+        else if (vertex.HasTurnedAnchors && x.HasValue && y.HasValue)
+            Report("RouteApproximated", "An oriented draw.io shape uses the cell's unrotated explicit connector anchor.", edgeId);
         var dx = style.Number(prefix + "Dx", -4096, 4096) ?? 0;
         var dy = style.Number(prefix + "Dy", -4096, 4096) ?? 0;
         if (!x.HasValue || !y.HasValue) {

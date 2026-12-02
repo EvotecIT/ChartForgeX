@@ -69,7 +69,7 @@ public static partial class VisualArtifactInterchangeMapping {
         RequireTopologyToken(source.Kind, "TopologyGroup", "group kind");
         RequireTopologyToken(source.Status, native.Status.ToString(), "group status");
         var group = new TopologyGroup {
-            StrokeWidth=native.StrokeWidth,Opacity=native.Opacity,SurfaceOpacity=native.SurfaceOpacity,
+            StrokeWidth=native.StrokeWidth,Opacity=native.Opacity,SurfaceOpacity=native.SurfaceOpacity,HeaderBand=native.HeaderBand,
             TextStyle = native.TextStyle?.Clone(),
             Id = source.Id, LabelContent = native.LabelContent ?? ChartForgeX.Typography.TextContent.Plain(source.Label), Subtitle = source.Subtitle,
             X = TopologyBound(source.X, "group x"), Y = TopologyBound(source.Y, "group y"),
@@ -99,6 +99,7 @@ public static partial class VisualArtifactInterchangeMapping {
             StrokeWidth=native.StrokeWidth,Opacity=native.Opacity,SurfaceOpacity=native.SurfaceOpacity,
             SubtitleTextStyle = native.SubtitleTextStyle?.Clone(),
             TextStyle = native.TextStyle?.Clone(), MaximumTextWidth = native.MaximumTextWidth, ContentPadding = native.ContentPadding,
+            WrapPrimaryLabel = native.WrapPrimaryLabel,
             TableContent = RestoreTableContent(native.TableContent),
             Id = source.Id, LabelContent = native.LabelContent ?? ChartForgeX.Typography.TextContent.Plain(source.Label), Subtitle = source.Subtitle, GroupId = source.GroupId,
             X = TopologyBound(source.X, "node x"), Y = TopologyBound(source.Y, "node y"),

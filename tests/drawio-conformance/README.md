@@ -1,5 +1,8 @@
 # draw.io reference fixtures
 
+Run the [draw.io Desktop conformance checks](../../Build/Drawio/) to compare the
+original fixtures and optional upstream documents at a specific ChartForgeX revision.
+
 The diagrams in `fixtures` are original. They use basic draw.io shapes and contain
 no external images, libraries, or templates.
 
@@ -15,6 +18,10 @@ no external images, libraries, or templates.
 - `review-workflow-editable.drawio.svg` and `review-workflow-editable.drawio.png`
   are draw.io Desktop exports of the same original document. The previews show
   Overview and the embedded source contains both pages.
+- `workflow-shapes.drawio` contains a cross-functional workflow with top and left
+  lane headers, authored child coordinates, and a cross-lane route with fixed
+  waypoints. The second page has distinct solid fills for a triangle, hexagon
+  and parallelogram so geometry can be measured in both renderers.
 
 ## Independent exports
 
@@ -61,3 +68,20 @@ XML matches the page XML from Desktop's uncompressed export of the original.
 The [Windows ZIP](https://github.com/jgraph/drawio-desktop/releases/download/v32.7.4/draw.io-32.7.4-windows.zip)
 used for the reference run has SHA-256
 `0d29e3481bfcf933ed6d297e561b32b427bf6c91aaf3ab3fdfc2929e50f0a318`.
+
+## Upstream comparison corpus
+
+[upstream.json](upstream.json) lists six Apache-2.0 examples from the
+[jgraph/drawio-diagrams repository](https://github.com/jgraph/drawio-diagrams).
+It records revision-pinned sources, SHA-256 checksums, and page inventory. Fetch
+the files into a task-owned directory for an optional comparison run, verify the
+checksums, and keep the diagrams and rendered exports outside the repository.
+The license entry refers to the same revision as the diagrams. [Draw.io example file licensing](https://www.drawio.com/docs/reference/file-format/#7-example-files)
+
+The corpus covers AWS architecture, an enterprise network, UML classes, a
+cross-functional workflow, a dense dependency graph, and a two-page sequence
+diagram. The inventory counts source cells, including structural cells, and
+records the number tagged as vertices or connectors. Use the independent
+Desktop exports to examine unsupported or approximated features, including
+vendor stencil shapes, and compare the original controlled fixtures when checking
+exact geometry.

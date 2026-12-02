@@ -74,7 +74,7 @@ internal static partial class TopologyLayoutEngine {
             BackgroundColor = group.BackgroundColor,
             BorderColor = group.BorderColor,
             LabelColor = group.LabelColor,
-            StrokeWidth=group.StrokeWidth,Opacity=group.Opacity,SurfaceOpacity=group.SurfaceOpacity,
+            StrokeWidth=group.StrokeWidth,Opacity=group.Opacity,SurfaceOpacity=group.SurfaceOpacity,HeaderBand=group.HeaderBand,
             LayoutPolicy = group.LayoutPolicy,
             AppliedLayoutPolicy = group.AppliedLayoutPolicy,
             HasPositionOverride = group.HasPositionOverride
@@ -92,6 +92,7 @@ internal static partial class TopologyLayoutEngine {
             TextStyle = node.TextStyle?.Clone(),
             SubtitleTextStyle = node.SubtitleTextStyle?.Clone(),
             MaximumTextWidth = node.MaximumTextWidth,
+            WrapPrimaryLabel = node.WrapPrimaryLabel,
             ContentPadding = node.ContentPadding,
             Subtitle = node.Subtitle,
             Kind = node.Kind,

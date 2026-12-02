@@ -9,7 +9,7 @@ internal sealed partial class DrawioXmlReader
 {
     private static readonly UTF8Encoding StrictUtf8 = new UTF8Encoding(false, true);
 
-    private string ExpandPage(string data, string pageId)
+    private string ExpandPage(string data, string? pageId)
     {
         try
         {

@@ -9,6 +9,19 @@ internal sealed partial class DrawioXmlReader
     internal DrawioDocument Read(Stream source)
     {
         var bytes = new byte[4096];
+        int prefixLength = ReadPrefix(source, bytes);
+
+        if (DrawioEmbeddedPng.HasSignature(bytes, prefixLength))
+        {
+            return ReadPng(source, bytes, prefixLength);
+        }
+
+        var (xml, streamByteLength) = ReadXmlText(source, bytes, prefixLength);
+        return ReadXml(xml, streamByteLength);
+    }
+
+    private static int ReadPrefix(Stream source, byte[] bytes)
+    {
         int prefixLength = 0;
         const int signatureLength = 8;
         while (prefixLength < signatureLength)
@@ -17,12 +30,11 @@ internal sealed partial class DrawioXmlReader
             if (read == 0) break;
             prefixLength += read;
         }
+        return prefixLength;
+    }
 
-        if (DrawioEmbeddedPng.HasSignature(bytes, prefixLength))
-        {
-            return ReadPng(source, bytes, prefixLength);
-        }
-
+    private (string Xml, long ByteLength) ReadXmlText(Stream source, byte[] bytes, int prefixLength)
+    {
         // StreamReader's BOM detection replaces a strict decoder with replacement fallback.
         var (encoding, skip) = DetectEncoding(bytes, prefixLength);
         var decoder = encoding.GetDecoder();
@@ -55,7 +67,7 @@ internal sealed partial class DrawioXmlReader
         {
             throw Error("InvalidXmlEncoding", "The draw.io stream contains invalid encoded text.", innerException: e);
         }
-        return ReadXml(xml.ToString(), streamByteLength);
+        return (xml.ToString(), streamByteLength);
     }
 
     private DrawioDocument ReadPng(Stream source, byte[] buffer, int prefixLength)

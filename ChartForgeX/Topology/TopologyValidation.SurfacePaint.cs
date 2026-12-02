@@ -14,6 +14,8 @@ public sealed partial class TopologyChartValidator {
         foreach(var node in chart.Nodes) if (TopologySurfacePaintRules.BorderColorError(node.BorderColor) is {} colorError)
             Add(result,"node-border-color","Node '"+node.Id+"' "+colorError+".",node.Id);
         foreach(var group in chart.Groups) {
+            if (group.HeaderBand != null && (chart.LayoutMode != TopologyLayoutMode.Manual || group.Presentation != TopologyGroupPresentation.Container))
+                Add(result,"group-header-band","An authored group header band requires a standard container in Manual layout.",group.Id);
             if(TopologySurfacePaintRules.Error(group.StrokeWidth,group.Opacity,group.SurfaceOpacity,group.DashPattern) is {} error)
                 Add(result,"group-surface-paint","Group '"+group.Id+"' "+error+".",group.Id);
             if(TopologySurfacePaintRules.HasOverrides(group.StrokeWidth,group.Opacity,group.SurfaceOpacity,group.DashPattern)

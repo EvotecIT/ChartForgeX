@@ -29,6 +29,7 @@ internal sealed partial class VisualTopologyCompiler {
             PreserveCssClass(group.Metadata, group.CssClass);
             ScaleCapturedFontSize(group.TextStyle);
             if(group.StrokeWidth.HasValue)group.StrokeWidth*=_scale;
+            group.HeaderBand = group.HeaderBand?.Scale(_scale);
             for(var i=0;i<group.DashPattern.Count;i++)group.DashPattern[i]*=_scale;
         }
         foreach (var node in snapshot.Nodes) {

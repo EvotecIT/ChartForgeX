@@ -15,12 +15,13 @@ internal sealed partial class VisualTopologyCompiler {
         if (CanFitNodeLabelToContent(node) || size > VisualTextFitting.MaximumOrdinaryFontSize) size = FitMeasuredNodeLabelSize(label, size, candidate => {
             var bounds = ShapeCaptionBounds(node, label, candidate);
             return Bounds(bounds.X, bounds.Y, bounds.Width, bounds.Height);
-        });
+        }, node.WrapPrimaryLabel);
         var content = ShapeCaptionBounds(node, label, size);
         var labelColor = node.LabelColor == null ? _colors.Foreground : Color(node.LabelColor, _colors.Foreground);
         Text(label, Bounds(content.X, content.Y, content.Width, content.Height), size, Highlight(labelColor, active), 600,
             "topology-node-label", _options.MaxNodeLabelLines, centered: true, id: node.Id + "-label", opacity: HighlightFactor(active),
-            paint: node.LabelColor == null ? null : SourcePaint(node.LabelColor, Highlight(labelColor, active), SvgColorRole.Any, HighlightFactor(active), _colors.Foreground), verticallyCentered: true);
+            paint: node.LabelColor == null ? null : SourcePaint(node.LabelColor, Highlight(labelColor, active), SvgColorRole.Any, HighlightFactor(active), _colors.Foreground),
+            verticallyCentered: true, wrapLabel: node.WrapPrimaryLabel);
     }
 
     private ChartRect ShapeCaptionBounds(TopologyNode node, string label, double size) {
@@ -33,7 +34,7 @@ internal sealed partial class VisualTopologyCompiler {
         for (var rows = 1; rows <= maximum; rows++) {
             var bounds = TopologyNodeShapeGeometry.CaptionBounds(node, rows * lineHeight + 1e-8);
             if (bounds.Width <= 0 || bounds.Height + 1e-8 < rows * lineHeight) break;
-            var lines = FitTextLines(label, bounds.Width * _scale, size * _scale, 600, rows, false, false, out var overflow);
+            var lines = FitTextLines(label, bounds.Width * _scale, size * _scale, 600, rows, false, false, out var overflow, wrapLabel: node.WrapPrimaryLabel);
             if (!overflow) return bounds;
             var characters = 0;
             foreach (var line in lines) characters += line.Length;

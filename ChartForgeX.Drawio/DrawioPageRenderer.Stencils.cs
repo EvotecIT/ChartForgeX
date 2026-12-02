@@ -28,7 +28,7 @@ internal sealed partial class DrawioPageRenderer {
 
     private bool FindStencil(string? name, string cellId, out XElement? definition) {
         definition = null;
-        if (name is null or "rectangle" or "ellipse" or "rhombus" or "text" or "group") return false;
+        if (name == null || DrawioStyle.IsBuiltInShape(name)) return false;
         if (name.StartsWith("stencil(", StringComparison.Ordinal)) {
             if (!_inlineStencils.TryGetValue(name, out definition)) {
                 if (_inlineStencils.Count >= MaximumInlineDefinitionsPerPage) {
@@ -80,12 +80,17 @@ internal sealed partial class DrawioPageRenderer {
             Report("InvalidStencil", "The stencil produced no supported drawable geometry. The cell uses a rectangle.", node.Id);
             return false;
         }
-        var commands = parts.Sum(part => part.Commands.Count);
-        if (parts.Count > TopologyPathDecoration.MaximumPaths - _authoredPaths
-            || commands > TopologyPathDecoration.MaximumTotalCommands - _authoredPathCommands) {
+        if (!TryAddSurfacePaths(node, parts)) {
             Report("StencilLimitExceeded", "The page exceeds its stencil geometry budget. The cell uses a rectangle.", node.Id);
             return false;
         }
+        return true;
+    }
+
+    private bool TryAddSurfacePaths(TopologyNode node, IReadOnlyList<TopologyPathDecoration> parts) {
+        var commands = parts.Sum(part => part.Commands.Count);
+        if (parts.Count > TopologyPathDecoration.MaximumPaths - _authoredPaths
+            || commands > TopologyPathDecoration.MaximumTotalCommands - _authoredPathCommands) return false;
         _authoredPaths += parts.Count;
         _authoredPathCommands += commands;
         node.SurfacePaths.AddRange(parts);

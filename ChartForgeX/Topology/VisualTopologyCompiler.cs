@@ -62,6 +62,8 @@ internal sealed partial class VisualTopologyCompiler {
         if (_source.LayoutMode == TopologyLayoutMode.Regions) {
             if (_source.Nodes.Any(node => node.SurfacePaths.Count > 0))
                 throw new NotSupportedException("Native surface paths require Manual layout.");
+            if (_source.Groups.Any(group => group.HeaderBand != null))
+                throw new NotSupportedException("Authored group header bands require Manual layout.");
             return CompileRegions(flow);
         }
         var validator = new TopologyChartValidator();

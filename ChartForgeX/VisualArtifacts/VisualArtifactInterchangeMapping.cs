@@ -133,7 +133,7 @@ public static partial class VisualArtifactInterchangeMapping {
         envelope.Height = artifact.PreserveNaturalSize ? artifact.NaturalSize!.Value.Height : prepared.Viewport.Height;
         envelope.Presentation = new VisualArtifactInterchangePresentation {
             Theme = MapTopologyTheme(prepared), Frame = prepared.PreparedFrame?.RequestValues(retainOwnedFonts: true), ContextFont = PreparedDiagramFont.ForRequest(prepared),
-            Legend = MapLegend(prepared), TopologyCaptions = TopologyCaptionPresentation.Capture(options, prepared.Nodes, prepared.Edges)
+            Legend = MapLegend(prepared), TopologyCaptions = TopologyCaptionPresentation.Capture(options, prepared.Nodes, prepared.Edges, prepared.Groups)
         };
         if (prepared.LayoutMode == TopologyLayoutMode.Geographic) {
             envelope.Presentation.MapViewport = new VisualArtifactInterchangeMapViewport {

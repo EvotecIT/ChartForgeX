@@ -56,7 +56,7 @@ internal sealed partial class TopologyTextLayout {
 
     internal static TopologyTextLayout? Prepare(string value, double width, double height, double size, int weight,
         int maxLines, bool fitSingleLine, double minimumSize, TopologyRenderOptions options,
-        Func<string, double, int, TextMetrics> measure, Action<string, string>? report = null) {
+        Func<string, double, int, TextMetrics> measure, Action<string, string>? report = null, bool? wrap = null) {
         if (string.IsNullOrEmpty(value)) return null;
         if (width <= 0 || height <= 0) return NoCompleteLine();
         if (fitSingleLine) {
@@ -76,7 +76,7 @@ internal sealed partial class TopologyTextLayout {
         var lineHeight = measure("Ag", size, weight).LineHeight;
         maxLines = Math.Min(Math.Max(1, maxLines), (int)Math.Floor(height / lineHeight));
         if (maxLines < 1) return NoCompleteLine();
-        var lines = FitLines(value, width, size, weight, maxLines, fitSingleLine, options, measure, report, out _);
+        var lines = FitLines(value, width, size, weight, maxLines, fitSingleLine, options, measure, report, out _, wrap);
         return new TopologyTextLayout(size, lineHeight, lines, lines.Count == 0 ? 0 : lines.Max(line => measure(line, size, weight).Width));
 
         TopologyTextLayout? NoCompleteLine() {
@@ -87,7 +87,7 @@ internal sealed partial class TopologyTextLayout {
 
     internal static List<string> FitLines(string value, double width, double size, int weight, int maxLines,
         bool fitSingleLine, TopologyRenderOptions options, Func<string, double, int, TextMetrics> measure,
-        Action<string, string>? report, out bool overflow) {
+        Action<string, string>? report, out bool overflow, bool? wrap = null) {
         overflow = false;
         var queue = new Queue<string>(AuthoredRows(value, options.AllowMultilineNodeLabels));
         var lines = new List<string>();
@@ -101,7 +101,7 @@ internal sealed partial class TopologyTextLayout {
                 report?.Invoke("topology.label-truncated", "A topology label exceeds its measured bounds; complete source text remains in semantic interchange.");
                 continue;
             }
-            var wrappingRow = options.WrapNodeLabels && lines.Count + 1 < maxLines;
+            var wrappingRow = (wrap ?? options.WrapNodeLabels) && lines.Count + 1 < maxLines;
             var suffix = wrappingRow ? string.Empty : "…";
             var length = ChartTextFitting.PrefixLength(text, width, prefix => measure(prefix + suffix, size, weight).Width);
             if (length > 0 && length < text.Length) {

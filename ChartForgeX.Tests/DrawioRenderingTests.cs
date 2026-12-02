@@ -4,6 +4,7 @@ using System.Linq;
 using System.Xml.Linq;
 using ChartForgeX.Drawio;
 using ChartForgeX.Raster;
+using ChartForgeX.Topology;
 using ChartForgeX.VisualArtifacts;
 using Xunit;
 
@@ -139,6 +140,43 @@ public sealed class DrawioRenderingTests
         var label = Assert.Single(svg.Descendants(), element => element.Name.LocalName == "text");
         Assert.StartsWith("No wrap", label.Value);
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "CaptionOverflow");
+    }
+
+    [Theory]
+    [InlineData("One two three four five", "")]
+    [InlineData("&lt;b&gt;One two three four five&lt;/b&gt;", "html=1;")]
+    public void MixedCaptionWrappingFollowsEachCellAndSurvivesInterchange(string caption, string htmlStyle)
+    {
+        string xml = $"""
+            <mxGraphModel><root>
+              <mxCell id="0"/><mxCell id="1" parent="0"/>
+              <mxCell id="unwrapped" parent="1" vertex="1" value="{caption}" style="{htmlStyle}whiteSpace=nowrap;">
+                <mxGeometry x="10" y="10" width="80" height="160" as="geometry"/>
+              </mxCell>
+              <mxCell id="wrapped" parent="1" vertex="1" value="{caption}" style="{htmlStyle}whiteSpace=wrap;">
+                <mxGeometry x="110" y="10" width="80" height="160" as="geometry"/>
+              </mxCell>
+            </root></mxGraphModel>
+            """;
+        var result = Assert.Single(DrawioDocument.Parse(xml).Pages).Render();
+        var chart = VisualArtifactInterchangeEnvelope.FromJson(result.Topology.ToInterchangeEnvelope().ToJson()).ToTopologyChart();
+        foreach (var svg in new[] { result.Artifact.ToSvg(), chart.Prepare().ToSvg() })
+        {
+            string[] unwrapped = Lines(svg, "unwrapped");
+            Assert.StartsWith("One", Assert.Single(unwrapped));
+            string[] wrapped = Lines(svg, "wrapped");
+            Assert.True(wrapped.Length > 1);
+            Assert.Equal("One two three four five", string.Join(" ", wrapped));
+        }
+
+        string[] Lines(string svg, string id)
+        {
+            var group = Assert.Single(XDocument.Parse(svg).Descendants(), element =>
+                element.Name.LocalName == "g" && (string?)element.Attribute("data-node-id") == id);
+            return htmlStyle.Length == 0
+                ? group.Descendants().Where(element => element.Name.LocalName == "text").Select(element => element.Value).ToArray()
+                : group.Descendants().Select(element => (string?)element.Attribute("data-cfx-ink-line")).OfType<string>().ToArray();
+        }
     }
 
     [Fact]

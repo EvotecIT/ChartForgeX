@@ -111,9 +111,10 @@ internal sealed partial class VisualTopologyCompiler {
         var label = node.MaximumLabelCharacters.HasValue ? TrimTo(node.Label, node.MaximumLabelCharacters.Value) : node.Label;
         if (node.Details.Count > 0 || !string.IsNullOrWhiteSpace(node.Subtitle) && (!caption || _options.IncludeTileSubtitles))
             size = FitNodeTextSize(node, label, bounds, size, caption);
-        else if (CanFitNodeLabelToContent(node)) size = FitMeasuredNodeLabelSize(label, size, _ => bounds);
-        var titleLines = node.LabelContent.IsStructured ? CaptionRowCount(NodeCaptionContent(node), bounds.Width, size * _scale, _options.MaxNodeLabelLines)
-            : TextLineCount(label, bounds.Width, size, 600, _options.MaxNodeLabelLines);
+        else if (CanFitNodeLabelToContent(node)) size = FitMeasuredNodeLabelSize(label, size, _ => bounds, node.WrapPrimaryLabel);
+        var titleLines = node.LabelContent.IsStructured
+            ? CaptionRowCount(NodeCaptionContent(node), bounds.Width, size * _scale, _options.MaxNodeLabelLines, node.WrapPrimaryLabel)
+            : TextLineCount(label, bounds.Width, size, 600, _options.MaxNodeLabelLines, wrapLabel: node.WrapPrimaryLabel);
         var height = Math.Min(bounds.Height, CaptionLineHeight(NodeCaptionContent(node), size * _scale) * titleLines);
         if (centerVertically) {
             var content = height + (string.IsNullOrWhiteSpace(node.Subtitle) ? 0
@@ -122,10 +123,14 @@ internal sealed partial class VisualTopologyCompiler {
             var shift = (bounds.Height - content) / 2;
             if (shift > 0) bounds = new ChartRect(bounds.X, bounds.Y + shift, bounds.Width, bounds.Height - shift);
         }
-        var fitSingleLine = TopologyCaptionPresentation.ResolveSingleLineFitting(_options)
+        var fitSingleLine = TopologyCaptionPresentation.ResolveSingleLineFitting(_options, node.WrapPrimaryLabel)
             || MeasurePolicyText("Ag", size * _scale, 600).LineHeight > height;
         var labelColor = node.LabelColor == null ? _colors.Foreground : Color(node.LabelColor, _colors.Foreground);
-        Text(node.LabelContent.IsStructured ? NodeCaptionContent(node) : TextContent.Plain(label), new ChartRect(bounds.X, bounds.Y, bounds.Width, height), size, Highlight(labelColor, active), 600, "topology-node-label", titleLines, caption || node.Shape.HasValue, node.Id + "-label", opacity: HighlightFactor(active), paint: node.LabelColor == null ? null : SourcePaint(node.LabelColor, Highlight(labelColor, active), SvgColorRole.Any, HighlightFactor(active), _colors.Foreground), fitSingleLine: fitSingleLine);
+        Text(node.LabelContent.IsStructured ? NodeCaptionContent(node) : TextContent.Plain(label),
+            new ChartRect(bounds.X, bounds.Y, bounds.Width, height), size, Highlight(labelColor, active), 600,
+            "topology-node-label", titleLines, caption || node.Shape.HasValue, node.Id + "-label", opacity: HighlightFactor(active),
+            paint: node.LabelColor == null ? null : SourcePaint(node.LabelColor, Highlight(labelColor, active), SvgColorRole.Any, HighlightFactor(active), _colors.Foreground),
+            fitSingleLine: fitSingleLine, wrapLabel: node.WrapPrimaryLabel);
         var y = bounds.Y + height;
         if (!string.IsNullOrWhiteSpace(node.Subtitle) && (!caption || _options.IncludeTileSubtitles)) {
             var subtitleHeight = MeasureRoleText("Ag", RoleTextSize(size * .85, node.SubtitleTextStyle) * _scale, 400, node.SubtitleTextStyle).LineHeight * TextLineCount(node.Subtitle!, bounds.Width, size * .85, 400, _options.MaxNodeSubtitleLines, node.SubtitleTextStyle);
@@ -178,7 +183,7 @@ internal sealed partial class VisualTopologyCompiler {
             return FitInlineNodeTextSize(node, bounds, preferred, caption);
         return ChartTextFitting.FitFontSize(Math.Min(8, preferred), preferred, size => {
             var height = MeasurePolicyText("Ag", size * _scale, 600).LineHeight
-                * TextLineCount(label, bounds.Width, size, 600, _options.MaxNodeLabelLines);
+                * TextLineCount(label, bounds.Width, size, 600, _options.MaxNodeLabelLines, wrapLabel: node.WrapPrimaryLabel);
             if (!string.IsNullOrWhiteSpace(node.Subtitle) && (!caption || _options.IncludeTileSubtitles))
                 height += MeasurePolicyText("Ag", size * .85 * _scale, 400).LineHeight
                     * TextLineCount(node.Subtitle!, bounds.Width, size * .85, 400, _options.MaxNodeSubtitleLines);
@@ -191,19 +196,19 @@ internal sealed partial class VisualTopologyCompiler {
         });
     }
 
-    private int TextLineCount(string value, double width, double size, int weight, int maximum, TextStyleOverride? textStyle = null) {
+    private int TextLineCount(string value, double width, double size, int weight, int maximum, TextStyleOverride? textStyle = null, bool? wrapLabel = null) {
         size = RoleTextSize(size, textStyle);
         var paragraphs = _options.AllowMultilineNodeLabels ? value.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n') : new[] { value.Replace('\n', ' ') };
         var count = 0;
         foreach (var paragraph in paragraphs) {
             var measured = MeasureRoleText(paragraph, size * _scale, weight, textStyle).Width;
-            count += _options.WrapNodeLabels && width > 0 ? Math.Max(1, (int)Math.Ceiling(measured / width)) : 1;
+            count += (wrapLabel ?? _options.WrapNodeLabels) && width > 0 ? Math.Max(1, (int)Math.Ceiling(measured / width)) : 1;
         }
         return Math.Min(Math.Max(1, maximum), count);
     }
 
-    private ChartRect? Text(string value, ChartRect bounds, double size, ChartColor color, int weight, string role, int maxLines = 1, bool centered = false, string? id = null, SvgPaint? paint = null, double opacity = 1, bool fitSingleLine = false, bool verticallyCentered = false, TextStyleOverride? textStyle = null, double defaultUnits = 1) {
-        var minimumFontSize = role == "topology-node-label" && TopologyCaptionPresentation.ResolveSingleLineFitting(_options)
+    private ChartRect? Text(string value, ChartRect bounds, double size, ChartColor color, int weight, string role, int maxLines = 1, bool centered = false, string? id = null, SvgPaint? paint = null, double opacity = 1, bool fitSingleLine = false, bool verticallyCentered = false, TextStyleOverride? textStyle = null, double defaultUnits = 1, bool? wrapLabel = null) {
+        var minimumFontSize = role == "topology-node-label" && TopologyCaptionPresentation.ResolveSingleLineFitting(_options, wrapLabel)
             ? DotNodeSymbolFontSize * .9 * defaultUnits * _scale
             : DotNodeSymbolFontSize * defaultUnits * _scale;
         size = RoleTextSize(size, textStyle);
@@ -211,7 +216,7 @@ internal sealed partial class VisualTopologyCompiler {
         var resolvedWeight = textStyle?.HasOverrides == true ? RoleTextStyle(size, weight, textStyle).Font.Weight : weight;
         var layout = TopologyTextLayout.Prepare(value, bounds.Width, bounds.Height, size * _scale, resolvedWeight, maxLines,
             fitSingleLine, minimumFontSize, _options, Measure,
-            (code, message) => _builder.AddDiagnostic(new VisualDiagnostic(code, message)));
+            (code, message) => _builder.AddDiagnostic(new VisualDiagnostic(code, message)), wrapLabel);
         if (layout == null) return null;
         size = layout.Size;
         var lineHeight = layout.LineHeight;
@@ -240,11 +245,11 @@ internal sealed partial class VisualTopologyCompiler {
         return new ChartRect(centered ? bounds.X + (bounds.Width - layout.Width) / 2 : bounds.X, textTop, layout.Width, layout.Height);
     }
 
-    private List<string> FitTextLines(string value, double width, double size, int weight, int maxLines, bool fitSingleLine, bool report, out bool overflow, TextStyleOverride? textStyle = null) {
+    private List<string> FitTextLines(string value, double width, double size, int weight, int maxLines, bool fitSingleLine, bool report, out bool overflow, TextStyleOverride? textStyle = null, bool? wrapLabel = null) {
         if (textStyle?.FontSize is double authored) size = authored * _scale;
         TextMetrics Measure(string text, double candidate, int candidateWeight) => MeasureRoleText(text, candidate, candidateWeight, textStyle);
         Action<string, string>? diagnostic = report ? (code, message) => _builder.AddDiagnostic(new VisualDiagnostic(code, message)) : null;
-        return TopologyTextLayout.FitLines(value, width, size, weight, maxLines, fitSingleLine, _options, Measure, diagnostic, out overflow);
+        return TopologyTextLayout.FitLines(value, width, size, weight, maxLines, fitSingleLine, _options, Measure, diagnostic, out overflow, wrapLabel);
     }
 
     private ChartPath Transform(ChartPath path, Func<ChartPoint, ChartPoint>? projection = null) => path.Transform(projection ?? Point);

@@ -21,8 +21,6 @@ internal sealed partial class DrawioPageRenderer {
     private readonly TopologyChart _chart;
     private readonly ILookup<string, DrawioCell> _children;
     private readonly List<DrawioDiagnostic> _diagnostics;
-    private readonly List<string> _noWrapLabels = new();
-    private bool _hasWrappedLabels;
     private readonly Dictionary<string, PlacedVertex> _vertices = new(StringComparer.Ordinal);
     private readonly List<PlacedEdge> _edges = new();
     private readonly List<(PlacedEdge Source, TopologyEdge Edge, IReadOnlyList<ChartPoint> Route)> _mappedEdges = new();
@@ -67,15 +65,9 @@ internal sealed partial class DrawioPageRenderer {
         _chart.Accessibility.Description = _page.Name.Length + summary.Length + 2 <= 65_536
             ? _page.Name + ". " + summary : _page.Name;
 
-        if (_hasWrappedLabels) {
-            foreach (var id in _noWrapLabels) {
-                Report("WrapApproximated", "This unwrapped caption shares a page with wrapped captions and may wrap in the native rendering.", id);
-            }
-        }
-
         var nativeOptions = new TopologyRenderOptions {
             IncludeTitle = false, IncludeLegend = false, IncludeStatusBadges = false,
-            IncludeTooltips = false, IncludeCss = false, WrapNodeLabels = _hasWrappedLabels, MaxNodeLabelLines = 6
+            IncludeTooltips = false, IncludeCss = false, MaxNodeLabelLines = 6
         };
         var width = Math.Max(2 * Padding + 1, _right + Padding + Math.Max(0, Padding - _left));
         var height = Math.Max(2 * Padding + 1, _bottom + Padding + Math.Max(0, Padding - _top));
@@ -166,7 +158,7 @@ internal sealed partial class DrawioPageRenderer {
             throw RenderLimit("The resolved draw.io vertex lies outside the supported coordinate range.", cell.Id);
         Include(bounds.Left, bounds.Top);
         Include(bounds.Right, bounds.Bottom);
-        var isGroup = style.Peek("shape") == "group" || _children[cell.Id].Any();
+        var isGroup = style.Peek("shape") is "group" or "swimlane" || _children[cell.Id].Any();
         var vertex = new PlacedVertex(cell.Id, bounds, order, depth, isGroup);
         _vertices.Add(cell.Id, vertex);
 
@@ -220,9 +212,10 @@ internal sealed partial class DrawioPageRenderer {
         internal int Depth { get; }
         internal bool IsGroup { get; }
         internal bool HasVisibleInk { get; set; }
-        internal bool HasStencilSurface { get; set; }
-        internal ChartRect? StencilInkBounds { get; set; }
-        internal ChartRect StackingBounds => StencilInkBounds ?? Bounds;
+        internal bool ApproximatesPerimeter { get; set; }
+        internal bool HasTurnedAnchors { get; set; }
+        internal ChartRect? CustomInkBounds { get; set; }
+        internal ChartRect StackingBounds => CustomInkBounds ?? Bounds;
         internal ChartPoint Center => new(Bounds.X + Bounds.Width / 2, Bounds.Y + Bounds.Height / 2);
     }
 

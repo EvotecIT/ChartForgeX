@@ -9,7 +9,10 @@ namespace ChartForgeX.Drawio;
 
 internal sealed partial class DrawioPageRenderer {
     private void AddNode(PlacedVertex vertex, DrawioCell cell, DrawioStyle style, string? parentGroup, DrawioCell? layer) {
-        var isStencil = FindStencil(style.Peek("shape"), cell.Id, out var stencil);
+        var sourceShape = style.Peek("shape");
+        var sourcePerimeter = style.Peek("perimeter");
+        var sourceDirection = style.Peek("direction");
+        var isStencil = FindStencil(sourceShape, cell.Id, out var stencil);
         if (isStencil) style.Get("shape");
         var shape = NodeShape(style);
         bool textBox = shape == TopologyNodeShape.TextBlock;
@@ -35,22 +38,27 @@ internal sealed partial class DrawioPageRenderer {
         } else if (arc.HasValue || rounded) style.UnsupportedValue("rounded");
         node.ContentPadding = style.Number("spacing", 0, 256);
         AddDashPattern(style, node.DashPattern, strokeWidth);
+        bool hasCustomSurface = false;
         if (stencil != null) {
             if (rounded || absoluteArc || arc.HasValue) style.UnsupportedValue("rounded");
-            vertex.HasStencilSurface = PaintStencil(node, stencil, fill, stroke, strokeWidth);
+            hasCustomSurface = PaintStencil(node, stencil, fill, stroke, strokeWidth);
+        } else if (IsCommonPathShape(sourceShape)) {
+            if (rounded || absoluteArc || arc.HasValue) style.UnsupportedValue("rounded");
+            node.CornerRadius = 0;
+            hasCustomSurface = PaintCommonPathShape(node, sourceShape!, style, fill, stroke, strokeWidth);
         }
+        vertex.ApproximatesPerimeter = hasCustomSurface && (isStencil || sourcePerimeter is not (null or "rectanglePerimeter"));
+        vertex.HasTurnedAnchors = hasCustomSurface && sourceDirection is "north" or "west" or "south";
+        style.Default("shadow", "0");
         if ((style.Get("align") ?? (textBox ? "left" : "center")) != "center") style.UnsupportedValue("align");
         if ((style.Get("verticalAlign") ?? (textBox ? "top" : "middle")) != "middle") style.UnsupportedValue("verticalAlign");
         var whiteSpace = style.Get("whiteSpace");
         if (whiteSpace is not (null or "wrap" or "nowrap")) style.UnsupportedValue("whiteSpace");
-        if (node.ShowLabel) {
-            if (whiteSpace == "wrap") _hasWrappedLabels = true;
-            else _noWrapLabels.Add(cell.Id);
-        }
+        if (node.ShowLabel) node.WrapPrimaryLabel = whiteSpace == "wrap";
         if (node.Opacity != 0) {
-            if (vertex.HasStencilSurface) {
-                vertex.StencilInkBounds = CaptureStencilInkBounds(node, bounds);
-                vertex.HasVisibleInk = vertex.StencilInkBounds.HasValue;
+            if (hasCustomSurface) {
+                vertex.CustomInkBounds = CaptureSurfaceInkBounds(node, bounds);
+                vertex.HasVisibleInk = vertex.CustomInkBounds.HasValue;
             } else {
                 vertex.HasVisibleInk = fill.A != 0 || stroke.A != 0 || node.ShowLabel;
             }
@@ -59,7 +67,7 @@ internal sealed partial class DrawioPageRenderer {
         _chart.Nodes.Add(node);
     }
 
-    private static ChartRect? CaptureStencilInkBounds(TopologyNode node, ChartRect cellBounds) {
+    private static ChartRect? CaptureSurfaceInkBounds(TopologyNode node, ChartRect cellBounds) {
         ChartRect? ink = node.ShowLabel ? cellBounds : null;
         foreach (var part in node.SurfacePaths) {
             if (!(part.Fill?.A > 0 || part.Stroke?.A > 0 && part.StrokeWidth > 0)) continue;
@@ -78,7 +86,8 @@ internal sealed partial class DrawioPageRenderer {
     private void AddGroup(PlacedVertex vertex, DrawioCell cell, DrawioStyle style, string? parentGroup, DrawioCell? layer) {
         var sourceShape = style.Get("shape");
         var plainGroup = sourceShape == "group";
-        if (!plainGroup && sourceShape is not (null or "rectangle"))
+        var swimlane = sourceShape == "swimlane";
+        if (!plainGroup && !swimlane && sourceShape is not (null or "rectangle"))
             Report("UnsupportedFeature", "The compound shape was approximated as a rectangular group.", cell.Id);
         if (style.Flag("rounded")) style.UnsupportedValue("rounded");
         var bounds = vertex.Bounds;
@@ -87,26 +96,44 @@ internal sealed partial class DrawioPageRenderer {
         var group = new TopologyGroup {
             Id = cell.Id, ParentGroupId = parentGroup, X = bounds.X, Y = bounds.Y, Width = bounds.Width, Height = bounds.Height,
             LabelContent = text, ShowLabel = !string.IsNullOrWhiteSpace(text.PlainText),
-            BackgroundColor = style.Color("fillColor", plainGroup ? ChartColor.Transparent : ChartColor.White, "fillOpacity"),
+            BackgroundColor = swimlane ? null : style.Color("fillColor", plainGroup ? ChartColor.Transparent : ChartColor.White, "fillOpacity"),
             BorderColor = style.Color("strokeColor", plainGroup ? ChartColor.Transparent : ChartColor.Black, "strokeOpacity"),
             TextStyle = TextStyle(style), StrokeWidth = strokeWidth,
             Opacity = style.Number("opacity", 0, 100) / 100
         };
-        if (group.ShowLabel) Report("UnsupportedFeature", "A compound caption uses the native group headline position.", cell.Id);
+        if (swimlane) ApplySwimlaneStyle(group, style);
+        else if (group.ShowLabel) Report("UnsupportedFeature", "A compound caption uses the native group headline position.", cell.Id);
         AddDashPattern(style, group.DashPattern, strokeWidth);
+        if (swimlane && group.DashPattern.Count > 0 && group.Opacity != 0 && group.BorderColor.GetValueOrDefault().A > 0)
+            Report("UnsupportedFeature", "A dashed swimlane uses a continuous outer-border dash phase.", cell.Id);
         vertex.HasVisibleInk = group.Opacity != 0 && (group.BackgroundColor.GetValueOrDefault().A != 0
-            || group.BorderColor.GetValueOrDefault().A != 0 || group.ShowLabel);
+            || group.BorderColor.GetValueOrDefault().A != 0 || group.HeaderBand?.Fill.A > 0 || group.ShowLabel);
         PreserveSource(group.Metadata, layer, vertex.Order);
         _chart.Groups.Add(group);
     }
 
     private static TopologyNodeShape NodeShape(DrawioStyle style) {
         var name = style.Get("shape");
-        string expectedPerimeter = name switch { "ellipse" => "ellipsePerimeter", "rhombus" => "rhombusPerimeter", _ => "rectanglePerimeter" };
-        style.Default("perimeter", expectedPerimeter);
+        var perimeter = style.Get("perimeter");
+        var expectedPerimeter = name switch {
+            "ellipse" => "ellipsePerimeter",
+            "rhombus" => "rhombusPerimeter",
+            "triangle" => "trianglePerimeter",
+            "hexagon" => "hexagonPerimeter2",
+            "parallelogram" => "parallelogramPerimeter",
+            _ => "rectanglePerimeter"
+        };
+        if (perimeter != null && perimeter != expectedPerimeter && !(name == "hexagon" && perimeter == "hexagonPerimeter")
+            && !(perimeter == "rectanglePerimeter" && IsCommonPathShape(name)))
+            style.UnsupportedValue("perimeter");
         switch (name) {
             case null:
             case "rectangle":
+            case "triangle":
+            case "hexagon":
+            case "parallelogram":
+            case "document":
+            case "line":
                 return TopologyNodeShape.Rectangle;
             case "ellipse":
                 return TopologyNodeShape.Ellipse;

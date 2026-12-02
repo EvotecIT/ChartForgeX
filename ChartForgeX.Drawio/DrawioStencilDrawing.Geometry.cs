@@ -46,6 +46,8 @@ internal sealed partial class DrawioStencilDrawing {
             } else if (instruction.Name == "curve") {
                 CheckLeaf(instruction, "x1", "y1", "x2", "y2", "x3", "y3");
                 path.Cubic(Point(instruction, "x1", "y1"), Point(instruction, "x2", "y2"), Point(instruction, "x3", "y3"));
+            } else if (instruction.Name == "arc") {
+                ReadArc(path, instruction);
             } else if (instruction.Name == "close") {
                 CheckLeaf(instruction);
                 path.Close();
@@ -56,6 +58,22 @@ internal sealed partial class DrawioStencilDrawing {
         }
         path.EnsureComplete();
         return path;
+    }
+
+    private void ReadArc(StencilPath path, XElement instruction) {
+        CheckLeaf(instruction, "rx", "ry", "x-axis-rotation", "large-arc-flag", "sweep-flag", "x", "y");
+        // The draw.io canvas scales the radii separately before applying the axis rotation.
+        var radiusX = Math.Abs(Number(instruction, "rx", -MaximumCoordinate, MaximumCoordinate, 0) * _scaleX);
+        var radiusY = Math.Abs(Number(instruction, "ry", -MaximumCoordinate, MaximumCoordinate, 0) * _scaleY);
+        var rotation = Number(instruction, "x-axis-rotation", -MaximumCoordinate, MaximumCoordinate, 0);
+        path.Arc(Point(instruction), radiusX, radiusY, rotation,
+            ArcFlag(instruction, "large-arc-flag"), ArcFlag(instruction, "sweep-flag"));
+    }
+
+    private static bool ArcFlag(XElement element, string attribute) {
+        var value = Number(element, attribute, 0, 1, 0);
+        if (value is 0 or 1) return value == 1;
+        throw new FormatException("The stencil was omitted because its '" + attribute + "' arc flag must be 0 or 1.");
     }
 
     private static ChartPoint TwoThirds(ChartPoint end, ChartPoint control) =>
@@ -115,6 +133,39 @@ internal sealed partial class DrawioStencilDrawing {
             Append('C', first, second, end);
             Current = end;
             _hasSegment = true;
+        }
+
+        internal void Arc(ChartPoint end, double radiusX, double radiusY, double rotation, bool largeArc, bool sweep) {
+            if (!_canExtend) throw InvalidPath();
+            if (Current.X == end.X && Current.Y == end.Y) return;
+            if (radiusX == 0 || radiusY == 0) {
+                // draw.io represents its straight-line fallback as a cubic with controls at the endpoints.
+                Cubic(Current, end, end);
+                return;
+            }
+            if (!ChartEllipticalArc.TryCreate(Current, end, radiusX, radiusY, rotation, largeArc, sweep, out var arc)
+                || !(Math.Abs(arc.SweepAngle) <= 2 * Math.PI)) {
+                throw new FormatException("The stencil was omitted because its arc exceeds the supported geometry range.");
+            }
+            if (arc.SweepAngle == 0) {
+                Line(end);
+                return;
+            }
+
+            var segments = (int)Math.Ceiling(Math.Abs(arc.SweepAngle) / (Math.PI / 2));
+            var angleStep = arc.SweepAngle / segments;
+            var tangentScale = (4d / 3) * Math.Tan(angleStep / 4);
+            for (var index = 0; index < segments; index++) {
+                var startAngle = arc.StartAngle + index * angleStep;
+                var endAngle = arc.StartAngle + (index + 1) * angleStep;
+                var startTangent = arc.TangentAt(startAngle);
+                var endTangent = arc.TangentAt(endAngle);
+                var target = index + 1 == segments ? end : arc.PointAt(endAngle);
+                Cubic(
+                    new ChartPoint(Current.X + tangentScale * startTangent.X, Current.Y + tangentScale * startTangent.Y),
+                    new ChartPoint(target.X - tangentScale * endTangent.X, target.Y - tangentScale * endTangent.Y),
+                    target);
+            }
         }
 
         internal void Close() {

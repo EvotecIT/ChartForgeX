@@ -122,6 +122,7 @@ internal static partial class VisualArtifactInterchangeJson {
         writer.Property("topology");
         writer.StartObject();
         SurfacePaint(writer,topology.StrokeWidth,topology.Opacity,topology.SurfaceOpacity,topology.DashPattern);
+        GroupHeaderBand(writer, topology.HeaderBand);
         CaptionRuns(writer, "labelRuns", topology.LabelContent);
         DetailTextStyle(writer, topology.TextStyle);
         OptionalString(writer, "parentGroupId", topology.ParentGroupId);
@@ -172,6 +173,7 @@ internal static partial class VisualArtifactInterchangeJson {
         if (!topology.ShowLabel) Boolean(writer, "showLabel", false);
         OptionalNumber(writer, "maximumLabelCharacters", topology.MaximumLabelCharacters);
         OptionalNumber(writer, "maximumTextWidth", topology.MaximumTextWidth);
+        if (topology.WrapPrimaryLabel is bool wrap) Boolean(writer, "wrapPrimaryLabel", wrap);
         OptionalNumber(writer, "contentPadding", topology.ContentPadding);
         Artwork(writer, topology.Artwork);
         TableContent(writer, topology.TableContent);
@@ -411,6 +413,7 @@ internal static partial class VisualArtifactInterchangeJson {
         if (item == null) return null;
         var result=new VisualArtifactInterchangeTopologyGroup {
             StrokeWidth=OptionalNumber(item,"strokeWidth"),Opacity=OptionalNumber(item,"opacity"),SurfaceOpacity=OptionalNumber(item,"surfaceOpacity"),
+            HeaderBand = ReadGroupHeaderBand(item),
             LabelContent = ReadCaptionRuns(item, "labelRuns"),
             TextStyle = ReadDetailTextStyle(item),
             ParentGroupId = OptionalString(item, "parentGroupId"),
@@ -454,7 +457,8 @@ internal static partial class VisualArtifactInterchangeJson {
             ShowHealthRing = OptionalBool(item, "showHealthRing") ?? false,
             AccessibleName = OptionalString(item, "accessibleName"),
             ShowLabel = OptionalBool(item, "showLabel") ?? true,
-            MaximumLabelCharacters = OptionalInt(item, "maximumLabelCharacters"), MaximumTextWidth = OptionalNumber(item, "maximumTextWidth"), ContentPadding = OptionalNumber(item, "contentPadding"), Artwork = ReadArtwork(item)
+            MaximumLabelCharacters = OptionalInt(item, "maximumLabelCharacters"), MaximumTextWidth = OptionalNumber(item, "maximumTextWidth"), ContentPadding = OptionalNumber(item, "contentPadding"), Artwork = ReadArtwork(item),
+            WrapPrimaryLabel = OptionalBool(item, "wrapPrimaryLabel")
         };
         ReadTopologyPaths(item, result.SurfacePaths, "surfacePaths");
         ReadSurfaceDash(item,result.DashPattern);return result;

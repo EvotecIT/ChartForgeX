@@ -62,5 +62,15 @@ internal static class DrawioPackageSmoke {
         var model = DrawioDocument.Parse(diagram).Pages.Single().Render(options).Artifact.ToInterchangeEnvelope();
         if (!model.Nodes.Any(node => node.Id == "flag" && node.Topology?.SurfacePaths.Count > 0))
             throw new InvalidOperationException("The packed draw.io adapter did not project native stencil geometry.");
+
+        string xml = new XElement("mxlibrary",
+            $"[{{\"xml\":\"{diagram}\",\"w\":100,\"h\":100,\"title\":\"Approval flag\"}}]").ToString();
+        using var stream = new MemoryStream(Encoding.UTF8.GetBytes(xml), writable: false);
+        var entry = DrawioCustomLibrary.Load(stream).Entries.Single();
+        var preview = entry.RenderPreview(options);
+        var nodes = preview.Artifact?.ToInterchangeEnvelope().Nodes;
+        if (entry.Title != "Approval flag" || entry.Kind != DrawioCustomLibraryEntryKind.Diagram || nodes == null ||
+            !nodes.Any(node => node.Id == "flag" && node.Topology?.SurfacePaths.Count > 0))
+            throw new InvalidOperationException("The packed draw.io adapter did not render the custom library entry through its supplied stencil.");
     }
 }
