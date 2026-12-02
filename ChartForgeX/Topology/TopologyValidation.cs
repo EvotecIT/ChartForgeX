@@ -112,7 +112,8 @@ public sealed partial class TopologyChartValidator {
         result.Errors.AddRange(TopologyGroupHierarchy.Validate(chart.Groups.Select(group => (group.Id, group.ParentGroupId))).Errors);
         foreach (var group in chart.Groups) {
             if (string.IsNullOrWhiteSpace(group.Id)) Add(result, "group-id-empty", "Group id is required.", null);
-            if (string.IsNullOrWhiteSpace(group.Label)) Add(result, "group-label-empty", "Group label is required.", group.Id);
+            if (group.ShowLabel && string.IsNullOrWhiteSpace(group.Label))
+                Add(result, "group-label-empty", "A visible group label is required; hidden labels may be empty.", group.Id);
             if (group.Presentation == TopologyGroupPresentation.Compartment && group.ParentGroupId == null)
                 Add(result, "compartment-parent", "A compartment requires a containing group.", group.Id);
             if (!IsPositive(group.Width) && !(allowAutomaticGroupDimensions && group.Width == 0)) Add(result, "group-width", "Group '" + group.Id + "' width must be positive.", group.Id);

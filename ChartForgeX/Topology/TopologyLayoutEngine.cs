@@ -51,7 +51,7 @@ internal static partial class TopologyLayoutEngine {
         ApplyNamedPortSides(copy);
         TopologyRenderPrimitives.ApplyUplinkMarkers(copy);
         TopologySiblingGroupingLayout.Apply(copy, view, options);
-        if (options != null) {
+        if (options != null && !copy.PreservesAuthoredGeometry) {
             ApplyNodeDisplayMode(copy, options, copy.LayoutMode == TopologyLayoutMode.MindMap);
         }
 
@@ -106,7 +106,7 @@ internal static partial class TopologyLayoutEngine {
         if (constrained) {
             TopologyAlignmentLayout.Apply(copy, options);
             if (compoundLayout) InferCompoundRoutes(copy, copy.Groups.ToDictionary(group => group.Id, StringComparer.Ordinal), preserveRouting: true);
-            TopologyLayoutNormalizer.NormalizeAligned(copy, options);
+            TopologyLayoutNormalizer.FitViewport(copy, options);
         } else {
             if (copy.LayoutMode == TopologyLayoutMode.Layered && !compoundLayout) PlaceAutomaticLayeredGroups(copy, chart, options, authoredEdges);
             if (copy.Alignments.Count > 0) TopologyAlignmentLayout.ValidateManual(copy, options);
@@ -114,7 +114,8 @@ internal static partial class TopologyLayoutEngine {
             // Authoring normalization would repack it or reapply an absent/default padding policy.
             // Explicit output fitting remains in the compiler; selecting a fresh layout resumes normalization.
             if (!copy.UsesPreparedSceneCoordinates || copy.LayoutMode != TopologyLayoutMode.Manual) {
-                if (copy.Alignments.Count > 0 && copy.LayoutMode == TopologyLayoutMode.Manual) TopologyLayoutNormalizer.NormalizeAligned(copy, options);
+                if (copy.PreservesAuthoredGeometry || (copy.Alignments.Count > 0 && copy.LayoutMode == TopologyLayoutMode.Manual))
+                    TopologyLayoutNormalizer.FitViewport(copy, options);
                 else TopologyLayoutNormalizer.Normalize(copy, options);
             }
         }

@@ -8,6 +8,7 @@ internal static partial class TopologyLayoutEngine {
             Title = chart.Title,
             Subtitle = chart.Subtitle,
             LayoutMode = chart.LayoutMode,
+            PreserveManualGeometry = chart.PreserveManualGeometry,
             CrossingPaint = chart.CrossingPaint,
             LayoutDirection = chart.LayoutDirection,
             GridLayout = chart.GridLayout,

@@ -35,7 +35,8 @@ internal sealed partial class VisualTopologyCompiler {
     private ChartRect? InlineText(TextContent content, ChartRect bounds, double size, ChartColor color, string role,
         int maxLines, bool centered = false, string? id = null, SvgPaint? paint = null, bool verticallyCentered = false,
         bool fitSingleLine = false, TextStyleOverride? detailPolicy = null, double defaultUnits = 1) {
-        if (bounds.Width <= 0 || bounds.Height <= 0 || content.PlainText.Length == 0) return null;
+        if (content.PlainText.Length == 0) return null;
+        if (bounds.Width <= 0 || bounds.Height <= 0) return NoCompleteLine();
         content = DisplayRows(content); var style = InlineStyle(size, color, centered, detailPolicy);
         var wrap = !fitSingleLine && _options.WrapNodeLabels ? TextWrapMode.Word : TextWrapMode.NoWrap;
         if (fitSingleLine) {
@@ -47,11 +48,16 @@ internal sealed partial class VisualTopologyCompiler {
         }
         var metrics = TextLayoutEngine.Measure(content, style);
         var rows = Math.Min(Math.Max(1, maxLines), (int)Math.Floor(bounds.Height / metrics.LineHeight));
-        if (rows < 1) { _builder.AddDiagnostic(new VisualDiagnostic("topology.label-height", "A structured caption has no complete native line in its allocation; full content remains semantic data.")); return null; }
+        if (rows < 1) return NoCompleteLine();
         var layout = TextLayoutEngine.Layout(content, bounds.Width, style, wrap, rows);
         _builder.InlineText(content, bounds, style, wrap, rows, role, id, paint ?? ForegroundPaint(color), verticallyCentered);
         return new ChartRect(bounds.X + (centered ? (bounds.Width - layout.Metrics.Width) / 2 : 0),
             bounds.Y + (verticallyCentered ? Math.Max(0, bounds.Height - layout.Metrics.Height) / 2 : 0), layout.Metrics.Width, layout.Metrics.Height);
+
+        ChartRect? NoCompleteLine() {
+            _builder.AddDiagnostic(new VisualDiagnostic("topology.label-height", "A structured caption has no complete native line in its allocation; full content remains semantic data."));
+            return null;
+        }
     }
     private double CaptionLineHeight(TextContent content, double size, TextStyleOverride? detailPolicy = null) => content.IsStructured
         ? TextLayoutEngine.Measure(content, InlineStyle(size, _colors.Foreground, detailPolicy: detailPolicy)).LineHeight

@@ -97,7 +97,8 @@ internal sealed partial class VisualTopologyCompiler {
         input.Theme = _context.Theme; input.ThemeMode = _context.ThemeMode;
         // Typed scene imports already carry fitted node bounds. Manual output may
         // transform that scene uniformly, but must not rerun authoring-time sizing.
-        if (!_resolvedLayout && (!input.UsesPreparedSceneCoordinates || input.LayoutMode != TopologyLayoutMode.Manual))
+        if (!_resolvedLayout && !input.PreservesAuthoredGeometry
+            && (!input.UsesPreparedSceneCoordinates || input.LayoutMode != TopologyLayoutMode.Manual))
             FitNodeLabels(input);
         var layoutOptions = _options.CloneForRendering();
         layoutOptions.IncludeTitle = false; layoutOptions.IncludeLegend = false;

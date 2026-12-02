@@ -318,6 +318,51 @@
         ]
       },
       {
+        "Id": "ChartForgeX.Drawio",
+        "RequiredEntries": [
+          "README.md",
+          "ChartForgeX.png",
+          "lib/net472/ChartForgeX.Drawio.dll",
+          "lib/net472/ChartForgeX.Drawio.xml",
+          "lib/netstandard2.0/ChartForgeX.Drawio.dll",
+          "lib/netstandard2.0/ChartForgeX.Drawio.xml",
+          "lib/net8.0/ChartForgeX.Drawio.dll",
+          "lib/net8.0/ChartForgeX.Drawio.xml",
+          "lib/net10.0/ChartForgeX.Drawio.dll",
+          "lib/net10.0/ChartForgeX.Drawio.xml"
+        ],
+        "ForbiddenEntries": [
+          "tools/**",
+          "runtimes/**"
+        ],
+        "SymbolEntries": [
+          "lib/net472/ChartForgeX.Drawio.pdb",
+          "lib/netstandard2.0/ChartForgeX.Drawio.pdb",
+          "lib/net8.0/ChartForgeX.Drawio.pdb",
+          "lib/net10.0/ChartForgeX.Drawio.pdb"
+        ],
+        "DependencyFrameworks": [
+          "net472",
+          "netstandard2.0",
+          "net8.0",
+          "net10.0"
+        ],
+        "RequiredDependencies": [
+          "ChartForgeX"
+        ],
+        "ForbiddenDependencies": [
+          "ChartForgeX.Visuals",
+          "ChartForgeX.Stories",
+          "ChartForgeX.Interactivity",
+          "ChartForgeX.Interactivity.Html",
+          "ChartForgeX.Markup",
+          "ChartForgeX.Mermaid",
+          "ChartForgeX.Markup.Mermaid",
+          "Microsoft.NETFramework.ReferenceAssemblies.net472",
+          "HtmlTinkerX"
+        ]
+      },
+      {
         "Id": "ChartForgeX.Markup.Mermaid",
         "RequiredEntries": [
           "README.md",

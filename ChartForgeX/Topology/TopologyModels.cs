@@ -49,6 +49,14 @@ public sealed partial class TopologyChart {
         }
     }
 
+    /// <summary>Keeps authored node and group bounds in Manual layout, including intentional overlaps.</summary>
+    /// <remarks>Rendering may translate the entire diagram for padding or fit it uniformly to an output size.
+    /// Node and group bounds and authored connector coordinates move together. Parallel connectors keep their
+    /// placement without automatic separation. Automatic layout modes ignore this setting.</remarks>
+    public bool PreserveManualGeometry { get; set; }
+
+    internal bool PreservesAuthoredGeometry => LayoutMode == TopologyLayoutMode.Manual && PreserveManualGeometry;
+
     /// <summary>Gets or sets the deterministic layout flow direction.</summary>
     public TopologyLayoutDirection LayoutDirection {
         get => _layoutDirection;

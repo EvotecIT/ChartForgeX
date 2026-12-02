@@ -11,7 +11,7 @@ internal static partial class TopologyRenderPrimitives {
         var readableObstacleRoute = edge.Routing == TopologyEdgeRouting.ObstacleAvoidingOrthogonal &&
             edge.Waypoints.Count == 0 && TopologyLayoutEngine.UsesReadableDenseLayout(chart);
         if (!readableObstacleRoute) {
-            ApplyEndpointPortSpreading(chart, edge, nodes, source, target, points);
+            ApplyEndpointPortSpreading(chart, edge, nodes, source, target, points, namedOnly: chart.PreservesAuthoredGeometry);
             if (UsesOrthogonalRoute(edge)) {
                 TopologyNodeShapeGeometry.AttachRoute(source, points, 0, 1, EdgeEndpointGap);
                 TopologyNodeShapeGeometry.AttachRoute(target, points, points.Count - 1, points.Count - 2, EdgeEndpointGap);

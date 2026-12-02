@@ -20,8 +20,8 @@ internal static class TopologyLayoutNormalizer {
         ExpandGroupsForNodes(chart);
     }
 
-    /// <summary>Only translates/fits a solved layout; packing would invalidate its authored equalities.</summary>
-    internal static void NormalizeAligned(TopologyChart chart, TopologyRenderOptions? options) =>
+    /// <summary>Expands the viewport and translates the diagram as a unit while retaining the resolved geometry.</summary>
+    internal static void FitViewport(TopologyChart chart, TopologyRenderOptions? options) =>
         FitViewportForRenderedContent(chart, options ?? new TopologyRenderOptions());
 
     public static void Normalize(TopologyChart chart, TopologyRenderOptions? options = null) {

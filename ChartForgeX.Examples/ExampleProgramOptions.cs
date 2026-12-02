@@ -132,6 +132,11 @@ internal static class ExampleProgramOptions {
             Console.WriteLine("Generated direct-scene proof in: " + output);
             return true;
         }
+        if (HasArg(args, "--drawio-only")) {
+            DrawioExamples.Write(output);
+            GalleryWriter.Write(output);
+            return true;
+        }
         if (HasArg(args, "--mermaid-only")) {
             MermaidExamples.Write(output);
             GalleryWriter.Write(output);

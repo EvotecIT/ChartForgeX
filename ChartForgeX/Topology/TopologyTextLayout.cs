@@ -57,7 +57,8 @@ internal sealed partial class TopologyTextLayout {
     internal static TopologyTextLayout? Prepare(string value, double width, double height, double size, int weight,
         int maxLines, bool fitSingleLine, double minimumSize, TopologyRenderOptions options,
         Func<string, double, int, TextMetrics> measure, Action<string, string>? report = null) {
-        if (string.IsNullOrEmpty(value) || width <= 0 || height <= 0) return null;
+        if (string.IsNullOrEmpty(value)) return null;
+        if (width <= 0 || height <= 0) return NoCompleteLine();
         if (fitSingleLine) {
             var preferred = measure(value, size, weight);
             if (preferred.Width > width || preferred.LineHeight > height) {
@@ -74,12 +75,14 @@ internal sealed partial class TopologyTextLayout {
         }
         var lineHeight = measure("Ag", size, weight).LineHeight;
         maxLines = Math.Min(Math.Max(1, maxLines), (int)Math.Floor(height / lineHeight));
-        if (maxLines < 1) {
+        if (maxLines < 1) return NoCompleteLine();
+        var lines = FitLines(value, width, size, weight, maxLines, fitSingleLine, options, measure, report, out _);
+        return new TopologyTextLayout(size, lineHeight, lines, lines.Count == 0 ? 0 : lines.Max(line => measure(line, size, weight).Width));
+
+        TopologyTextLayout? NoCompleteLine() {
             report?.Invoke("topology.label-height", "A topology label has no complete text line in its allocated bounds; full source text remains in semantic interchange.");
             return null;
         }
-        var lines = FitLines(value, width, size, weight, maxLines, fitSingleLine, options, measure, report, out _);
-        return new TopologyTextLayout(size, lineHeight, lines, lines.Count == 0 ? 0 : lines.Max(line => measure(line, size, weight).Width));
     }
 
     internal static List<string> FitLines(string value, double width, double size, int weight, int maxLines,
@@ -100,9 +103,13 @@ internal sealed partial class TopologyTextLayout {
             }
             var wrappingRow = options.WrapNodeLabels && lines.Count + 1 < maxLines;
             var suffix = wrappingRow ? string.Empty : "…";
-            var elements = StringInfo.ParseCombiningCharacters(text); var count = elements.Length;
-            while (count > 0 && measure(text.Substring(0, count == elements.Length ? text.Length : elements[count]) + suffix, size, weight).Width > width) count--;
-            var length = count == 0 ? 0 : count == elements.Length ? text.Length : elements[count];
+            var length = ChartTextFitting.PrefixLength(text, width, prefix => measure(prefix + suffix, size, weight).Width);
+            if (length > 0 && length < text.Length) {
+                // Retain topology's full Unicode grapheme boundaries even if the shaping search can stop inside one.
+                var elements = StringInfo.ParseCombiningCharacters(text);
+                var boundary = Array.BinarySearch(elements, length);
+                if (boundary < 0) length = elements[~boundary - 1];
+            }
             if (wrappingRow && length > 0) {
                 // A complete fitting word before whitespace belongs on this row. An
                 // intermediate row paints no ellipsis, so neither should its fit probe.
