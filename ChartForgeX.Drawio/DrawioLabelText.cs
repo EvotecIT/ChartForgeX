@@ -21,11 +21,11 @@ internal static class DrawioLabelText {
         for (int position = 0; position < text.Length;) {
             var opening = text.IndexOf('<', position);
             if (opening < 0) opening = text.Length;
-            AppendText(Normalize(WebUtility.HtmlDecode(text.Substring(position, opening - position))));
+            AppendText(text.Substring(position, opening - position));
             if (opening == text.Length) break;
             var closing = FindTagEnd(text, opening + 1);
             if (closing < 0) {
-                AppendText(Normalize(text.Substring(opening)));
+                AppendText(text.Substring(opening), decodeEntities: false);
                 unsupported = true;
                 break;
             }
@@ -60,10 +60,13 @@ internal static class DrawioLabelText {
             return closes ? Math.Max(0, count - 1) : count + 1;
         }
 
-        void AppendText(string literal) {
-            if (literal.Length == 0 || (pendingBlockBreak && string.IsNullOrWhiteSpace(literal))) return;
+        void AppendText(string literal, bool decodeEntities = true) {
+            // Indentation between blocks is insignificant. A non-breaking space, including an
+            // entity that has not been decoded yet, can be the authored content of a blank row.
+            if (literal.Length == 0 || (pendingBlockBreak && string.IsNullOrWhiteSpace(literal) &&
+                literal.IndexOf('\u00a0') < 0)) return;
             FlushBlockBreak();
-            buffer.Append(literal);
+            buffer.Append(Normalize(decodeEntities ? WebUtility.HtmlDecode(literal) : literal));
         }
 
         // A block boundary separates visible rows but does not add a trailing empty row.

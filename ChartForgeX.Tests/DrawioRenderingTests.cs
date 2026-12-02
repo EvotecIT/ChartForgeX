@@ -166,6 +166,8 @@ public sealed class DrawioRenderingTests
     [InlineData("&lt;div&gt;Ready&lt;/div&gt;", "Ready")]
     [InlineData("&lt;div&gt;Ready&lt;/div&gt;&lt;div&gt;Ship&lt;/div&gt;", "Ready\nShip")]
     [InlineData("&lt;div&gt;Ready&lt;br&gt;&lt;/div&gt;", "Ready\n")]
+    [InlineData("&lt;div&gt;Ready&lt;/div&gt;&lt;div&gt;&amp;nbsp;&lt;/div&gt;&lt;div&gt;Ship&lt;/div&gt;", "Ready\n \nShip")]
+    [InlineData("&lt;div&gt;Ready&lt;/div&gt;   &lt;div&gt;Ship&lt;/div&gt;", "Ready\nShip")]
     public void KeepsOnlyAuthoredCaptionRowsAtBlockBoundaries(string label, string expected)
     {
         string xml = $"""
