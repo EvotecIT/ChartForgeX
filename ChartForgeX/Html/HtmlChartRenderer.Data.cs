@@ -1,0 +1,83 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using ChartForgeX.Core;
+using ChartForgeX.Rendering;
+using ChartForgeX.Svg;
+using ChartForgeX.Themes;
+
+namespace ChartForgeX.Html;
+
+public sealed partial class HtmlChartRenderer {
+    /// <summary>The class of the element a data chart fragment (<see cref="TryRenderData"/>) draws into.</summary>
+    public const string DataChartClass = "chartforgex-data";
+
+    /// <summary>
+    /// Returns whether the browser renderer can draw the chart from its data, as <see cref="TryRenderData"/> writes it: categorical
+    /// heatmaps, and line, area, column, stacked column and bar charts whose series share one kind and one value axis.
+    /// </summary>
+    /// <param name="chart">The chart.</param>
+    /// <returns>False for every other chart, and for charts with mark options, item styles or point colours, annotations, plot regions, additional value axes, uneven category
+    /// positions, a logarithmic or bounded category axis, a reversed axis, a value axis that isn't linear or has set bounds, stepped, smooth, dashed or restyled lines, ordinal or session time spacing, normalized stacks, horizontal bars stacked by the bar mode,
+    /// text longer than 2,000 characters, links with control characters, line breaks or skipped samples the data doesn't mark, more than 32 series or 10,000 categories, or a
+    /// heatmap of more than 5,000 rows, 1,000 columns, 250,000 cells, or no state or more than 64.</returns>
+    public static bool CanRenderData(Chart chart) {
+        if (chart == null) throw new ArgumentNullException(nameof(chart));
+        return ChartDataBlock.DrawingType(chart) != null;
+    }
+
+    /// <summary>
+    /// Writes the chart as its data, which the browser draws at the width of its container, in place of the drawings of
+    /// <see cref="RenderWidths(Chart, HtmlWidthSetOptions, string, int[])"/>. The fragment is one element of class
+    /// <see cref="DataChartClass"/> that holds the inert data block; the page loads the data reader and the browser renderer
+    /// (<c>HtmlChartDataAssets.ReaderScriptFile</c> and <c>HtmlDataChartAssets.ScriptFile</c> in ChartForgeX.Interactivity.Html),
+    /// which draw every such element when the page loads and when one is added later.
+    /// </summary>
+    /// <param name="chart">The chart.</param>
+    /// <param name="options">The row limit for tables. A series chart with more rows than <see cref="HtmlWidthSetOptions.MaxRows"/>
+    /// isn't written as data, so the browser never draws part of a chart; the caller writes its width set instead.</param>
+    /// <param name="idScope">A stable scope for the drawing's identifiers.</param>
+    /// <param name="html">The fragment, or an empty string when the chart can't be drawn from its data.</param>
+    /// <returns>True when <paramref name="html"/> holds the fragment; false when <see cref="CanRenderData"/> is false, so the caller
+    /// writes <see cref="RenderWidths(Chart, HtmlWidthSetOptions, string, int[])"/> instead.</returns>
+    /// <remarks>The browser draws the chart's marks, names, legend and axis captions from the data, with its tooltips and links;
+    /// it doesn't repeat the native typography or every layout rule. The block is a <c>script</c> element of type
+    /// <c>application/json</c>, which browsers never run, so content security policies don't apply to it. Without scripts the
+    /// element stays empty, so pages that must read without scripts use the width set.</remarks>
+    public bool TryRenderData(Chart chart, HtmlWidthSetOptions options, string idScope, out string html) {
+        if (chart == null) throw new ArgumentNullException(nameof(chart));
+        if (options == null) throw new ArgumentNullException(nameof(options));
+        if (idScope == null) throw new ArgumentNullException(nameof(idScope));
+        html = string.Empty;
+        var type = ChartDataBlock.DrawingType(chart);
+        if (type == null || type != "heatmap" && options.MaxRows is int limit && new ChartDataSource(chart).Keys().Length > limit) return false;
+        var name = chart.Accessibility.Name ?? (!string.IsNullOrWhiteSpace(chart.Title) ? chart.Title : chart.Options.Labels.UntitledChart);
+        var description = chart.Accessibility.Description ?? chart.Options.Labels.Describe(ChartAccessibleDescription.Facts(chart));
+        var height = chart.Options.Size.Height;
+        // An Auto chart paints with the same custom properties as its width set, so it follows the page's colour scheme and
+        // the shared colour roles; host colour variables are used as given.
+        var auto = AutoThemeStyle.ForHtml(chart.Options.Theme, chart.Options.ThemeMode, chart.Options.SvgColorVariables);
+        var variables = auto?.Variables ?? chart.Options.SvgColorVariables;
+        var drawing = new ChartDataDrawing(type, height, string.IsNullOrWhiteSpace(chart.Title) ? null : chart.Title, description) { Variables = variables };
+        var block = new ChartDataBlock(chart, options.MaxRows) { Drawing = drawing };
+        // Series take the paint their native legend shows.
+        IReadOnlyDictionary<int, string>? seriesPaints = null;
+        if (type != "heatmap") {
+            var svgOptions = new VisualSvgOptions(VisualSvgOptions.ShortNamespace(idScope), chart.Options.SvgColorVariables, responsive: true);
+            if (auto != null) svgOptions = svgOptions.WithColorScope(auto.Variables);
+            seriesPaints = VisualSceneSvgRenderer.SeriesPaints(chart.PrepareNamingTimeZoneOnce().Scene, svgOptions);
+        }
+        var writer = new HtmlMarkupWriter();
+        if (auto != null) writer.RawTrusted(auto.StyleElement);
+        // The height is reserved before the browser draws, so the page doesn't move when the chart appears.
+        writer.StartElement("div").Attribute("class", DataChartClass).Attribute("data-cfx-data-chart", type)
+            .Attribute("data-cfx-scope", VisualSvgOptions.ShortNamespace(idScope)).Attribute("role", "figure").Attribute("aria-label", name)
+            .Attribute(AutoThemeStyle.ScopeAttribute, auto?.Id).Attribute(AutoThemeStyle.Attribute, auto == null ? null : AutoThemeStyle.AttributeValue)
+            .Attribute("style", "min-height:" + Math.Round((double)height).ToString(CultureInfo.InvariantCulture) + "px").EndStartElement();
+        writer.StartElement("script").Attribute("type", "application/json").BooleanAttribute(HtmlWidthSetOptions.DataAttribute).EndStartElement()
+            .RawTrusted(block.ToJson(Array.Empty<(int, PreparedVisual)>(), seriesPaints)).EndElement();
+        writer.EndElement();
+        html = HtmlStrictStyles.Apply(writer.Build(), _nonce);
+        return true;
+    }
+}

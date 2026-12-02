@@ -111,7 +111,7 @@ internal static partial class VisualSceneSvgRenderer {
                     var clipIndex = clipAliases.TryGetValue(i, out var canonicalIndex) ? canonicalIndex : i;
                     writer.Attribute("clip-path", "url(#" + prefix + "-clip-" + clipIndex.ToString(CultureInfo.InvariantCulture) + ")");
                 }
-                if (group.PathClip != null) {
+                if (group.PathClip != null && TiledCell(scene, i, options) == null) {
                     var clipIndex = fluid != null && clipAliases.TryGetValue(i, out var canonicalIndex) ? canonicalIndex : i;
                     writer.Attribute("clip-path", "url(#" + prefix + "-clip-" + clipIndex.ToString(CultureInfo.InvariantCulture) + ")");
                 }
@@ -212,6 +212,7 @@ internal static partial class VisualSceneSvgRenderer {
                 continue;
             }
             if (!(node is VisualSceneGroup group) || !group.Clip.HasValue && group.PathClip == null) continue;
+            if (TiledCell(scene, i, options) != null) continue;
             if (group.PathClip == null && group.Clip.HasValue) {
                 var bounds = group.Clip.Value;
                 var key = (bounds.X, bounds.Y, bounds.Width, bounds.Height);

@@ -1,7 +1,7 @@
 /*! ChartForgeX chart data reader: CfxEnhance.data(element) reads the inert JSON block of a chart width set. It adds nothing to the page. */
 (function (w) {
   "use strict";
-  var E = w.CfxEnhance = w.CfxEnhance || {}, SET = ".chartforgex-widths", BLOCK = "script[data-cfx-chart-data]", read = new WeakMap();
+  var E = w.CfxEnhance = w.CfxEnhance || {}, SET = ".chartforgex-widths, .chartforgex-data", BLOCK = "script[data-cfx-chart-data]", read = new WeakMap();
   if (E.data) return;
 
   // A list with [value, count] pairs for repetitions, or a packed text of differences: base 45 digits, low digit first, where the
@@ -147,6 +147,24 @@
     };
   }
 
+  // A heatmap's rows as a table: a column per period, each cell its state's label and any text of its own.
+  function heatmap(b) {
+    var d = b.d, t = b.t || [], cols = expand(d.cols);
+    return {
+      kind: "heatmap", categoryTitle: d.rt || "", unsupported: [],
+      series: cols.map(function (r, i) { return { key: String(i), name: t[r], kind: "Heatmap" }; }),
+      rows: function (limit) {
+        return d.rows.slice(0, limit == null ? d.rows.length : limit).map(function (row, x) {
+          var k = expand(row.k), own = row.x ? expand(row.x) : [];
+          return { x: x, text: row.n, cells: cols.map(function (_, i) {
+            var s = d.states[k[i]];
+            return k[i] == null ? null : { value: k[i], text: (s[1] || s[0]) + (own[i] >= 0 ? " (" + t[own[i]] + ")" : "") };
+          }) };
+        });
+      }
+    };
+  }
+
   function parse(text) {
     var b;
     try { b = JSON.parse(text); } catch (x) { return null; }
@@ -156,14 +174,14 @@
     }
     var none = function () { return []; }, data = {
       version: b.v, kind: b.k, name: b.n, total: b.total, gapText: b.gap || "", omitted: b.omitted || 0, time: b.x.kind === "time", zone: b.x.zone || null, categoryTitle: b.x.title || "",
-      series: [], states: [], rows: none, periods: none, drawings: b.h || null,
+      series: [], states: [], rows: none, periods: none, drawings: b.h || null, draw: b.d || null, texts: b.t || [], list: expand,
       unsupported: (b.u || []).map(function (u) { return { key: u[0], name: u[1], kind: u[2] }; })
-    }, own = b.k === "series" ? series(b) : b.k === "periods" ? periods(b) : {};
+    }, own = b.k === "series" ? series(b) : b.k === "periods" ? periods(b) : b.d && b.d.type === "heatmap" ? heatmap(b) : {};
     for (var key in own) data[key] = own[key];
     return data;
   }
 
-  // The data of the width set that is, holds or is held by the element; null without a block this reader knows.
+  // The data of the width set or data chart that is, holds or is held by the element; null without a block this reader knows.
   E.data = function (element) {
     var set = element && (element.closest && element.closest(SET) || element.querySelector && element.querySelector(SET));
     var script = set && set.querySelector(":scope > " + BLOCK);

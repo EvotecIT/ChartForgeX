@@ -128,6 +128,21 @@ public sealed class CompactWidthSetTests {
     }
 
     [Fact]
+    public void AHatchedCellLaysItsTileOnTheCellsOwnRectangle() {
+        static string Box(XElement shape) => string.Join(" ", new[] { "x", "y", "width", "height", "rx" }.Select(name => (string?)shape.Attribute(name)));
+        var html = new HtmlChartRenderer().RenderWidths(Heatmap(3, 6), "heatmap");
+        foreach (var drawing in Drawings(html)) {
+            var tiled = drawing.Descendants().Where(shape => ((string?)shape.Attribute("fill"))?.StartsWith("url(#", StringComparison.Ordinal) == true).ToArray();
+            Assert.NotEmpty(tiled);
+            var cells = drawing.Descendants(Svg + "rect").Except(tiled).Select(Box).ToHashSet(StringComparer.Ordinal);
+            Assert.All(tiled, shape => {
+                Assert.Equal(Svg + "rect", shape.Name);
+                Assert.Contains(Box(shape), cells);
+            });
+        }
+    }
+
+    [Fact]
     public void CompactDrawingKeepsAuthoredLinksAndLabelsThatLookLikeResourceReferences() {
         var source = Full(Heatmap(3, 6), 800);
         var original = XElement.Parse(source);

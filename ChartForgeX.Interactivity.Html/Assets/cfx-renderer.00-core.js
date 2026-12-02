@@ -4,7 +4,8 @@
   if (global.ChartForgeXRenderer) return;
   const namespace = "http://www.w3.org/2000/svg";
   const kinds = new Set(["line", "area", "bar", "column", "stacked", "win-loss", "bullet", "donut", "gauge", "state-timeline"]);
-  const owners = new WeakMap();
+  const owners = new WeakMap(), mounted = new WeakMap(), hex = /^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
+  let sequence = 0;
   const surface = __CFX_NATIVE_SURFACE__;
 
   function text(value, field) {
@@ -37,7 +38,100 @@
     if (type === "state-timeline" && values.some(value => value !== null && (!Number.isInteger(value) || value < 0 || value >= stateCount)))
       throw new TypeError("ChartForgeX: state timeline values are state indexes or null.");
   }
+  // Sizes and names every type accepts: the drawing height, whether the label is drawn as a title, and a description. A chart's
+  // generated description names its rows, so a large heatmap's runs past the limit for other text.
+  function frame(input, captured) {
+    if (input.height !== undefined && (typeof input.height !== "number" || !(input.height >= 80 && input.height <= 20000)))
+      throw new RangeError("ChartForgeX: height must be a number from 80 to 20000.");
+    if (input.description !== undefined && input.description !== null && (typeof input.description !== "string" || input.description.length > 1000000))
+      throw new TypeError("ChartForgeX: description must be a string of at most 1000000 characters.");
+    captured.height = input.height ?? null;
+    captured.showTitle = input.showTitle !== false;
+    captured.description = input.description || null;
+    captured.paint = capturePaint(input.paint);
+    return captured;
+  }
+  function optionalTexts(values, count, field) {
+    if (values === undefined || values === null) return Object.freeze(Array(count).fill(null));
+    if (!Array.isArray(values) || values.length !== count || values.some(value => value !== null && (typeof value !== "string" || value.length > 2000)))
+      throw new TypeError("ChartForgeX: heatmap " + field + " need one string or null per column.");
+    return Object.freeze(values.slice());
+  }
+  // Links open from the cell: relative, fragment, http, https and mailto links only, as in native drawings. Browsers drop tabs,
+  // line breaks and leading control characters from a URL, so a link with any of them could hide its scheme and is refused.
+  function link(value) {
+    if (value === null) return null;
+    if (/[\u0000-\u001f\u007f]/.test(value)) throw new TypeError("ChartForgeX: heatmap links can't contain control characters.");
+    const scheme = /^\s*([a-z][a-z0-9+.-]*):/i.exec(value);
+    if (scheme && !/^(?:https?|mailto)$/i.test(scheme[1])) throw new TypeError("ChartForgeX: heatmap links must be relative, fragment, http, https or mailto links.");
+    return value;
+  }
+  // Paints are colours a page's theme may change: a hexadecimal colour, or an expression of colour functions and custom
+  // properties such as var(--cfx-auto-color-text-primary, #16181C). They are written as presentation attributes, which
+  // resolve custom properties like any other paint and need no style attribute, so strict content security policies allow them.
+  const paintFunctions = /^(?:var|color-mix|rgba?|hsla?|okl(?:ch|ab))$/i;
+  function paintValue(value, field) {
+    if (value === undefined || value === null) return null;
+    if (typeof value !== "string" || value.length > 600 || !/^[-\w\s#.,%()/]+$/.test(value)
+        || Array.from(value.matchAll(/([a-z-]+)\s*\(/gi)).some(match => !paintFunctions.test(match[1])))
+      throw new TypeError("ChartForgeX: " + field + " must be a colour or a colour expression.");
+    return value;
+  }
+  function capturePaint(paint) {
+    if (paint === undefined || paint === null) return null;
+    if (typeof paint !== "object" || paint.series !== undefined && paint.series !== null && (!Array.isArray(paint.series) || paint.series.length > 32))
+      throw new TypeError("ChartForgeX: paint holds text, muted and grid colours and up to 32 series colours.");
+    return Object.freeze({ text: paintValue(paint.text, "the text paint"), muted: paintValue(paint.muted, "the muted text paint"),
+      grid: paintValue(paint.grid, "the grid paint"), series: Object.freeze((paint.series || []).map(value => paintValue(value, "a series paint"))) });
+  }
+  function captureHeatmap(input) {
+    const columns = input.columns, rows = input.rows;
+    if (!Array.isArray(columns) || !columns.length || columns.length > 1000 || !Array.isArray(rows) || !rows.length || rows.length > 5000 ||
+        rows.length * columns.length > 250000)
+      throw new RangeError("ChartForgeX: heatmaps take 1 to 5000 rows, 1 to 1000 columns and at most 250000 cells.");
+    if (columns.some(label => typeof label !== "string" || label.length > 2000))
+      throw new TypeError("ChartForgeX: heatmap columns are labels of at most 2000 characters.");
+    if (!Array.isArray(input.states) || !input.states.length || input.states.length > 64)
+      throw new TypeError("ChartForgeX: heatmaps require 1 to 64 states.");
+    const stateIds = new Set();
+    const states = Object.freeze(input.states.map(state => {
+      const id = text(state?.id, "state id"), label = text(state?.label, "state label");
+      if (stateIds.has(id)) throw new TypeError("ChartForgeX: state ids must be unique.");
+      stateIds.add(id);
+      // Colours are data, never markup: only hexadecimal colours are accepted.
+      if (!hex.test(state.color) || state.line !== undefined && !hex.test(state.line))
+        throw new TypeError("ChartForgeX: state colours must be hexadecimal.");
+      const fill = state.fill ?? 1, outline = state.outline ?? 0, pattern = state.pattern || "";
+      if (typeof fill !== "number" || !(fill >= 0 && fill <= 1) || typeof outline !== "number" || !(outline >= 0 && outline <= 1)
+          || !["", "hatched", "cross-hatched", "outlined"].includes(pattern))
+        throw new TypeError("ChartForgeX: state fills and outlines are opacities, and patterns are hatched, cross-hatched or outlined.");
+      const paints = state.paint === undefined || state.paint === null ? null : Object.freeze({ fill: paintValue(state.paint.fill, "a state fill"),
+        outline: paintValue(state.paint.outline, "a state outline"), line: paintValue(state.paint.line, "a state line") });
+      return Object.freeze({ id, label, color: state.color, fill, outline, pattern, line: state.line || "#ffffff", paint: paints });
+    }));
+    const rowIds = new Set();
+    const captured = rows.map(row => {
+      const id = text(row?.id, "row id"), name = text(row?.name, "row name");
+      if (rowIds.has(id)) throw new TypeError("ChartForgeX: row ids must be unique.");
+      rowIds.add(id);
+      if (row.group !== undefined && row.group !== null && (typeof row.group !== "string" || row.group.length > 2000))
+        throw new TypeError("ChartForgeX: a row group is a string of at most 2000 characters.");
+      if (!Array.isArray(row.cells) || row.cells.length !== columns.length
+          || row.cells.some(value => value !== null && (!Number.isInteger(value) || value < 0 || value >= states.length)))
+        throw new TypeError("ChartForgeX: heatmap cells are state indexes or null, one per column.");
+      return Object.freeze({ id, name, group: row.group || null, cells: Object.freeze(row.cells.slice()),
+        tooltips: optionalTexts(row.tooltips, columns.length, "tooltips"),
+        links: Object.freeze(optionalTexts(row.links, columns.length, "links").map(link)),
+        texts: optionalTexts(row.texts, columns.length, "texts") });
+    });
+    const number = (value, fallback) => typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : fallback;
+    return Object.freeze(frame(input, { type: "heatmap", label: text(input.label, "chart label"), columns: Object.freeze(columns.slice()),
+      states, rows: Object.freeze(captured), gap: number(input.gap, 2), radius: number(input.radius, 2), authoredRadius: input.authoredRadius === true,
+      latest: input.latest === true, columnLabels: input.columnLabels !== false, rowLabels: input.rowLabels !== false,
+      legend: Math.min(states.length, Math.max(0, Math.floor(number(input.legend, states.length)))) }));
+  }
   function capture(input) {
+    if (input?.type === "heatmap") return captureHeatmap(input);
     if (!input || !kinds.has(input.type) || !Array.isArray(input.categories) || !Array.isArray(input.series))
       throw new TypeError("ChartForgeX: a supported type, categories and numeric series are required.");
     if (input.categories.length > 10000 || !input.series.length || input.series.length > 32)
@@ -53,12 +147,20 @@
       if (seriesIds.has(id)) throw new TypeError("ChartForgeX: series ids must be unique.");
       seriesIds.add(id);
       validateValues(item.values, categories.length);
-      return Object.freeze({ id, name, values: Object.freeze(item.values.slice()) });
+      // Optional readouts of the values as their chart formats them; a live update draws plain numbers again.
+      if (item.texts != null && (!Array.isArray(item.texts) || item.texts.length !== categories.length
+          || item.texts.some(value => value !== null && (typeof value !== "string" || value.length > 2000))))
+        throw new TypeError("ChartForgeX: series texts need one string or null per category.");
+      return Object.freeze({ id, name, values: Object.freeze(item.values.slice()), texts: item.texts == null ? null : Object.freeze(item.texts.slice()) });
     });
     if (input.type === "bullet" && series.length > 2)
       throw new TypeError("ChartForgeX: bullet charts accept a measure series and an optional target series.");
     const captured = { type: input.type, label: text(input.label, "chart label"), temporal,
       categories: Object.freeze(categories), series: Object.freeze(series) };
+    if (input.valueLabels != null && (!Array.isArray(input.valueLabels) || input.valueLabels.length !== 5
+        || input.valueLabels.some(value => typeof value !== "string" || value.length > 2000)))
+      throw new TypeError("ChartForgeX: value labels need five strings, one per value tick.");
+    captured.valueLabels = input.valueLabels == null ? null : Object.freeze(input.valueLabels.slice());
     if (input.type === "donut") {
       if (series.length !== 1) throw new TypeError("ChartForgeX: donut charts accept one series of nonnegative values, one per slice.");
       validateValueKind(input.type, series[0].values);
@@ -90,7 +192,7 @@
       }));
       for (const item of series) validateValueKind(input.type, item.values, captured.states.length);
     }
-    return Object.freeze(captured);
+    return Object.freeze(frame(input, captured));
   }
   // The descriptor a captured chart was created from, so live changes can be validated as a complete chart again.
   function descriptor(data) {
@@ -100,6 +202,10 @@
       series: data.series.map(series => ({ id: series.id, name: series.name, values: series.values.slice() })) };
     if (data.range) { result.minimum = data.range[0]; result.maximum = data.range[1]; }
     if (data.states) result.states = data.states.map(state => state.color === null ? { id: state.id, label: state.label } : { ...state });
+    if (data.height !== null) result.height = data.height;
+    if (!data.showTitle) result.showTitle = false;
+    if (data.description) result.description = data.description;
+    if (data.paint) result.paint = data.paint;
     return result;
   }
   function element(document, name, attributes, parent, content) {
@@ -112,7 +218,7 @@
   function domain(data) {
     if (data.type === "win-loss") return [-1, 1];
     if (data.type === "gauge") return data.range;
-    if (data.type === "donut" || data.type === "state-timeline") return [0, 1];
+    if (data.type === "donut" || data.type === "state-timeline" || data.type === "heatmap") return [0, 1];
     let low = 0, high = 0;
     if (data.type === "stacked") {
       for (let category = 0; category < data.categories.length; category++) {
@@ -147,22 +253,28 @@
       + "L" + point(inner, finish) + "A" + inner + " " + inner + " 0 " + large + " 0 " + point(inner, start) + "Z";
   }
   function drawing(document, data, width, onSelect, selected, compact) {
+    if (data.type === "heatmap") return heatmap(document, data, width);
     const lanes = data.type === "state-timeline", radial = data.type === "donut" || data.type === "gauge";
     const horizontal = data.type === "bar" || data.type === "bullet";
-    const height = compact ? 64 : horizontal ? Math.max(300, Math.min(640, data.categories.length * 32 + 100))
+    const height = compact ? 64 : data.height ? data.height : horizontal ? Math.max(300, Math.min(640, data.categories.length * 32 + 100))
       : lanes ? Math.min(640, data.series.length * 28 + 120) : 360;
+    // Without a drawn title the legend moves up into its place.
+    const head = data.showTitle ? 0 : 26;
     const inset = compact ? { left: 4, top: 4, right: 4, bottom: 4 } :
-      { left: horizontal || lanes ? Math.min(150, width * .3) : radial ? 24 : 66, top: 68, right: 24, bottom: lanes ? 40 : radial ? 24 : 58 };
+      { left: horizontal || lanes ? Math.min(150, width * .3) : radial ? 24 : 66, top: 68 - head, right: 24, bottom: lanes ? 40 : radial ? 24 : 58 };
     const plot = { x: inset.left, y: inset.top, width: Math.max(1, width - inset.left - inset.right),
-      height: height - inset.top - inset.bottom };
+      height: Math.max(1, height - inset.top - inset.bottom) };
     const [low, high] = domain(data), count = data.categories.length, seriesCount = data.series.length;
     let number;
     try { number = new Intl.NumberFormat(document.documentElement.lang || undefined, { maximumSignificantDigits: 6 }); }
     catch { number = new Intl.NumberFormat(undefined, { maximumSignificantDigits: 6 }); }
     const svg = element(document, "svg", { xmlns: namespace, viewBox: "0 0 " + width + " " + height,
       width: "100%", height, role: "group", "aria-label": data.label, "data-cfx-renderer": data.type,
-      display: "block", "font-family": "inherit", color: "var(--cfx-color-text,#334155)" });
+      display: "block", "font-family": "inherit", color: data.paint?.text || "var(--cfx-color-text,#334155)" });
     element(document, "title", {}, svg, data.label);
+    if (data.description) element(document, "desc", {}, svg, data.description);
+    const ink = index => data.paint?.series[index] || color(index);
+    const grid = data.paint?.grid || "var(--cfx-color-border,#e2e8f0)", axis = data.paint?.muted ? { fill: data.paint.muted } : {};
     const valueCoordinate = value => horizontal ? plot.x + (value - low) / (high - low) * plot.width :
       plot.y + plot.height - (value - low) / (high - low) * plot.height;
     const band = (horizontal ? plot.height : plot.width) / Math.max(1, count);
@@ -183,17 +295,17 @@
       { x, y, fill: "currentColor", "font-size": 12, "text-anchor": anchor, ...extra }, svg, value);
     if (!compact) {
       const titleLength = Math.max(1, Math.floor(plot.width / 9));
-      label(plot.x, 23, data.label.length > titleLength ? data.label.slice(0, titleLength) + "…" : data.label,
+      if (data.showTitle) label(plot.x, 23, data.label.length > titleLength ? data.label.slice(0, titleLength) + "…" : data.label,
         "start", { "font-size": 16, "font-weight": 600 });
       const entries = data.type === "donut" ? data.categories.map((category, index) => [category.label, color(index)])
         : lanes ? data.states.map((state, index) => [state.label, stateColor(data, index)])
-        : data.type === "gauge" ? [] : data.series.map((series, index) => [series.name, color(index)]);
+        : data.type === "gauge" ? [] : data.series.map((series, index) => [series.name, ink(index)]);
       const legendWidth = plot.width / Math.max(1, entries.length);
       entries.forEach(([name, fill], index) => {
         const x = (radial ? 24 : plot.x) + index * (radial ? (width - 48) / entries.length : legendWidth);
-        element(document, "rect", { x, y: 39, width: 10, height: 10, rx: 2, fill }, svg);
+        element(document, "rect", { x, y: 39 - head, width: 10, height: 10, rx: 2, fill }, svg);
         const shown = Math.max(1, Math.floor(((radial ? (width - 48) / entries.length : legendWidth) - 22) / 7));
-        const legend = label(x + 16, 49, name.length > shown ? name.slice(0, shown) + "…" : name);
+        const legend = label(x + 16, 49 - head, name.length > shown ? name.slice(0, shown) + "…" : name);
         element(document, "title", {}, legend, name);
       });
     }
@@ -201,10 +313,10 @@
       for (let tick = 0; tick <= 4; tick++) {
         const value = low + (high - low) * (tick / 4), position = valueCoordinate(value);
         element(document, "line", horizontal ? { x1: position, x2: position, y1: plot.y, y2: plot.y + plot.height,
-          stroke: "var(--cfx-color-border,#e2e8f0)" } : { x1: plot.x, x2: plot.x + plot.width,
-          y1: position, y2: position, stroke: "var(--cfx-color-border,#e2e8f0)" }, svg);
-        if (horizontal) label(position, plot.y + plot.height + 23, number.format(value), "middle");
-        else label(plot.x - 10, position + 4, number.format(value), "end");
+          stroke: grid } : { x1: plot.x, x2: plot.x + plot.width, y1: position, y2: position, stroke: grid }, svg);
+        const text = data.valueLabels ? data.valueLabels[tick] : number.format(value);
+        if (horizontal) label(position, plot.y + plot.height + 23, text, "middle", axis);
+        else label(plot.x - 10, position + 4, text, "end", axis);
       }
     }
     if (!compact && !radial) {
@@ -220,8 +332,8 @@
         const position = categoryCoordinate(index), room = horizontal ? inset.left - 15 : plot.width / Math.ceil(count / stride);
         const length = Math.max(1, Math.floor(room / 7));
         const shown = category.label.length > length ? category.label.slice(0, length) + "…" : category.label;
-        const node = horizontal ? label(plot.x - 10, position + 4, shown, "end") :
-          label(lanes ? laneStart(index) : position, plot.y + plot.height + 25, shown, lanes ? "start" : "middle");
+        const node = horizontal ? label(plot.x - 10, position + 4, shown, "end", axis) :
+          label(lanes ? laneStart(index) : position, plot.y + plot.height + 25, shown, lanes ? "start" : "middle", axis);
         element(document, "title", {}, node, category.label);
       });
     }
@@ -233,7 +345,7 @@
         "data-cfx-category": category.id }, svg);
       const { target, ...paint } = attributes;
       const ink = element(document, name, { ...paint, "data-cfx-ink": "" }, node);
-      const caption = series.name + ", " + category.label + ": " + number.format(value);
+      const caption = series.name + ", " + category.label + ": " + ((series.texts && series.texts[categoryIndex]) ?? number.format(value));
       element(document, "title", {}, node, caption);
       if (onSelect) {
         node.setAttribute("role", "button"); node.setAttribute("aria-label", caption);
@@ -330,8 +442,8 @@
           const path = "M" + points.map(point => point.join(" ")).join("L");
           if (data.type === "area") element(document, "path", {
             d: path + "L" + points[points.length - 1][0] + " " + zero + "L" + points[0][0] + " " + zero + "Z",
-            fill: color(seriesIndex), "fill-opacity": surface.areaOpacity, stroke: "none" }, svg);
-          element(document, "path", { d: path, fill: "none", stroke: color(seriesIndex), "stroke-width": surface.lineWidth }, svg);
+            fill: ink(seriesIndex), "fill-opacity": surface.areaOpacity, stroke: "none" }, svg);
+          element(document, "path", { d: path, fill: "none", stroke: ink(seriesIndex), "stroke-width": surface.lineWidth }, svg);
           points = [];
         };
         series.values.forEach((value, categoryIndex) => {
@@ -345,7 +457,7 @@
         const value = data.type === "win-loss" ? Math.sign(raw) : raw;
         const middle = categoryCoordinate(categoryIndex), position = valueCoordinate(value);
         if (data.type === "line" || data.type === "area") {
-          mark("circle", { cx: middle, cy: position, r: surface.markerRadius, fill: color(seriesIndex) }, seriesIndex, categoryIndex);
+          mark("circle", { cx: middle, cy: position, r: surface.markerRadius, fill: ink(seriesIndex) }, seriesIndex, categoryIndex);
         } else if (data.type === "bullet" && seriesIndex === 1) {
           mark("line", { x1: position, x2: position, y1: middle - band * .28, y2: middle + band * .28,
             stroke: "var(--cfx-color-text,#334155)", "stroke-width": 3 }, seriesIndex, categoryIndex);
@@ -373,181 +485,11 @@
             }
           }
           mark("rect", horizontal ? { x: Math.min(a, b), y: middle + offset - thickness / 2,
-            width: Math.abs(b - a), height: thickness, fill: color(seriesIndex) } :
+            width: Math.abs(b - a), height: thickness, fill: ink(seriesIndex) } :
             { x: middle + offset - thickness / 2, y: top, width: thickness,
-              height: bottom - top, fill: color(seriesIndex) }, seriesIndex, categoryIndex);
+              height: bottom - top, fill: ink(seriesIndex) }, seriesIndex, categoryIndex);
         }
       });
     });
     return { svg, marks };
   }
-  function create(host, input, options = {}) {
-    if (!(host instanceof global.Element)) throw new TypeError("ChartForgeX: a host element is required.");
-    if (options.onSelect !== undefined && typeof options.onSelect !== "function")
-      throw new TypeError("ChartForgeX: onSelect must be a function.");
-    if (options.compact !== undefined && typeof options.compact !== "boolean")
-      throw new TypeError("ChartForgeX: compact must be a boolean.");
-    if (options.signal !== undefined && !(options.signal instanceof global.AbortSignal))
-      throw new TypeError("ChartForgeX: signal must be an AbortSignal.");
-    if (options.signal?.aborted) throw new DOMException("Chart rendering cancelled.", "AbortError");
-    // `stop` is the mark holding the roving tab stop; `pending` is the chart staged by `batch`, drawn once at its end.
-    let data = capture(input), selected = null, stop = null, pending = null, batching = false, disposed = false, frame = 0, svg, marks = [];
-    const document = host.ownerDocument, listeners = new AbortController();
-    const same = (detail, other) => !!other && detail.seriesId === other.seriesId && detail.categoryId === other.categoryId;
-    function requireActive() { if (disposed) throw new Error("ChartForgeX: renderer is destroyed."); }
-    function setStop(target) {
-      if (stop === target) return;
-      stop?.node.setAttribute("tabindex", "-1");
-      target.node.setAttribute("tabindex", "0");
-      stop = target;
-    }
-    function render(next) {
-      const width = Math.max(120, host.clientWidth || 640);
-      const result = drawing(document, next, width, options.onSelect, selected, options.compact === true);
-      const active = host.getRootNode().activeElement;
-      const focused = marks.find(mark => mark.node === active)?.detail;
-      const emptyFocused = !!svg && active === svg;
-      const hadTabStop = stop !== null || svg?.hasAttribute("tabindex");
-      if (svg) svg.replaceWith(result.svg); else host.appendChild(result.svg);
-      svg = result.svg; marks = result.marks; data = next;
-      // A selection that left the chart, such as an old period of a sliding window, is released.
-      if (selected && !marks.some(mark => same(mark.detail, selected))) selected = null;
-      // A removed mark hands its tab stop to the first remaining mark of its series, then to the first mark.
-      const remembered = focused || stop?.detail;
-      const target = remembered && (marks.find(mark => same(mark.detail, remembered))
-        || marks.find(mark => mark.detail.seriesId === remembered.seriesId)) || marks[0];
-      stop = marks[0] || null;
-      if (target) setStop(target);
-      else if (hadTabStop) svg.setAttribute("tabindex", "0");
-      if (focused || emptyFocused) {
-        if (target) target.node.focus({ preventScroll: true });
-        else svg.focus({ preventScroll: true });
-      }
-    }
-    // Validated changes draw immediately, or once when the enclosing `batch` finishes.
-    function commit(next) {
-      if (batching) {
-        domain(next);
-        pending = next;
-      } else render(next);
-      return controller;
-    }
-    function select(event) {
-      const item = marks.find(mark => mark.node === event.target.closest?.("[data-cfx-category]"));
-      if (!item) return;
-      selected = item.detail;
-      setStop(item);
-      render(data);
-      options.onSelect(item.detail);
-    }
-    function keyboard(event) {
-      const index = marks.findIndex(mark => mark.node === event.target);
-      if (index < 0) return;
-      if (event.key === "Enter" || event.key === " ") { event.preventDefault(); select(event); return; }
-      if (event.altKey || event.ctrlKey || event.metaKey) return;
-      let next = index;
-      if (event.key === "Home") next = 0;
-      else if (event.key === "End") next = marks.length - 1;
-      else if (event.key === "ArrowRight" || event.key === "ArrowDown") next = Math.min(index + 1, marks.length - 1);
-      else if (event.key === "ArrowLeft" || event.key === "ArrowUp") next = Math.max(index - 1, 0);
-      else return;
-      event.preventDefault();
-      setStop(marks[next]);
-      marks[next].node.focus();
-    }
-    const observer = new ResizeObserver(() => {
-      if (frame || disposed) return;
-      frame = global.requestAnimationFrame(() => { frame = 0; if (!disposed) render(data); });
-    });
-    const controller = Object.freeze({
-      update(next) { requireActive(); return commit(capture(next)); },
-      // Live data: append periods to every series (missing series get null). `maximum` keeps at most that many
-      // periods and `span` drops periods older than the newest instant minus that many milliseconds.
-      append(change, settings = {}) {
-        requireActive();
-        if (!change || !Array.isArray(change.categories) || !change.values || typeof change.values !== "object")
-          throw new TypeError("ChartForgeX: append requires categories and values by series id.");
-        const { maximum, span } = settings ?? {};
-        if (maximum !== undefined && (!Number.isInteger(maximum) || maximum < 1)) throw new RangeError("ChartForgeX: maximum must be a positive integer.");
-        if (span !== undefined && (typeof span !== "number" || !Number.isFinite(span) || span <= 0))
-          throw new RangeError("ChartForgeX: span must be a positive number of milliseconds.");
-        const current = pending || data;
-        const next = descriptor(current), added = change.categories.length;
-        for (const key of Object.keys(change.values))
-          if (!next.series.some(series => series.id === key)) throw new TypeError("ChartForgeX: unknown series id " + key + ".");
-        next.categories.push(...change.categories);
-        for (const series of next.series) {
-          const values = Object.prototype.hasOwnProperty.call(change.values, series.id) ? change.values[series.id] : Array(added).fill(null);
-          if (span !== undefined) {
-            validateValues(values, added);
-            validateValueKind(current.type, values, current.states?.length);
-          } else if (!Array.isArray(values) || values.length !== added)
-            throw new TypeError("ChartForgeX: append requires one value per new category.");
-          series.values.push(...values);
-        }
-        let drop = maximum === undefined ? 0 : Math.max(0, next.categories.length - maximum);
-        if (span !== undefined && next.categories.length) {
-          const existing = current.categories.length;
-          if (existing && !current.temporal) throw new TypeError("ChartForgeX: span requires temporal categories.");
-          let newest = current.categories[existing - 1]?.instant ?? -Infinity;
-          const categoryIds = new Set(current.categories.map(category => category.id));
-          const appended = Array.from(change.categories, category => {
-            const { instant } = captureCategory(category, categoryIds);
-            if (instant === null) throw new TypeError("ChartForgeX: span requires temporal categories.");
-            if (instant <= newest) throw new TypeError("ChartForgeX: temporal categories require strictly increasing instants.");
-            newest = instant;
-            return instant;
-          });
-          while (drop < next.categories.length) {
-            const instant = drop < existing ? current.categories[drop].instant : appended[drop - existing];
-            if (instant >= newest - span) break;
-            drop++;
-          }
-        }
-        if (drop) { next.categories.splice(0, drop); for (const series of next.series) series.values.splice(0, drop); }
-        return commit(capture(next));
-      },
-      // Replaces one series' name or values, or adds it when the id is new.
-      replaceSeries(series) {
-        requireActive();
-        const next = descriptor(pending || data), index = next.series.findIndex(item => item.id === series?.id);
-        if (index < 0) next.series.push(series); else next.series[index] = series;
-        return commit(capture(next));
-      },
-      // Runs several changes and draws the result once. A change that throws is not staged; when the callback
-      // throws, nothing it staged is drawn.
-      batch(callback) {
-        requireActive();
-        if (typeof callback !== "function") throw new TypeError("ChartForgeX: batch requires a function.");
-        if (batching) { callback(controller); return controller; }
-        batching = true; pending = null;
-        try { callback(controller); }
-        catch (error) { pending = null; throw error; }
-        finally { batching = false; }
-        const next = pending; pending = null;
-        if (next && !disposed) render(next);
-        return controller;
-      },
-      // The selected mark with its current value, or null when nothing is selected.
-      selection() {
-        requireActive();
-        return selected && marks.find(mark => same(mark.detail, selected))?.detail || null;
-      },
-      destroy() {
-        if (disposed) return;
-        disposed = true; observer.disconnect(); listeners.abort(); global.cancelAnimationFrame(frame);
-        options.signal?.removeEventListener("abort", controller.destroy);
-        svg?.remove(); marks = []; stop = null;
-        if (owners.get(host) === controller) owners.delete(host);
-      }
-    });
-    render(data);
-    owners.get(host)?.destroy(); owners.set(host, controller);
-    host.addEventListener("click", select, { signal: listeners.signal });
-    host.addEventListener("keydown", keyboard, { signal: listeners.signal });
-    options.signal?.addEventListener("abort", controller.destroy, { once: true });
-    observer.observe(host);
-    return controller;
-  }
-  global.ChartForgeXRenderer = Object.freeze({ create });
-})(window);

@@ -220,6 +220,8 @@ The limit applies before anything is formatted. Positions authored as missing (`
 
 `RenderWidths(chart, new HtmlWidthSetOptions { IncludeData = true }, scope)` adds the same data to the fragment as one inert JSON block for scripts, and `Hover = true` also lets readers see values at the pointer. See [values on script-free width sets](enhance.md#values-on-script-free-width-sets). The block works in templates and under any content security policy. `HtmlStrictStyles` and `HtmlExternalAssets` leave it in place. `MaxRows` limits what it carries; by default it carries everything. The `ChartDataTableMode` tables are unchanged.
 
+`TryRenderData(chart, options, scope, out html)` writes only that block, and the browser renderer draws the chart from it at the host's width. It covers categorical heatmaps and single-kind line, area, column, stacked and bar charts, and returns false for the rest, so the page falls back to `RenderWidths`. See [charts written as their data](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/browser-data-renderer.md#charts-written-as-their-data).
+
 ## Compact SVG for print copies and email
 
 A drawing that no script reads, such as a hidden print copy of an interactive chart or an SVG attached to an email, can leave out everything that only scripts need:

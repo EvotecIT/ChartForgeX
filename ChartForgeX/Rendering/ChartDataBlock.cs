@@ -12,7 +12,7 @@ namespace ChartForgeX.Rendering;
 /// Writes a chart's data as one compact, inert JSON text for the block reader (<c>cfx-chart-data.js</c>). The format is an
 /// internal contract between the two; its version changes when the reader must change. <c>docs/dom-contract.md</c> lists the fields.
 /// </summary>
-internal sealed class ChartDataBlock {
+internal sealed partial class ChartDataBlock {
     internal const int Version = 1;
     private readonly Chart _chart;
     private readonly ChartDataSource _source;
@@ -52,6 +52,8 @@ internal sealed class ChartDataBlock {
             total = all; kept = periods.Count;
             WritePeriods(body, periods);
         }
+        // The drawing adds its texts to the dictionary, which is written before it.
+        var drawing = Drawing == null ? null : WriteDrawing(Drawing);
         var json = new Json().Open('{').Name("v").Number(Version).Name("k").Text(_source.Kind.ToString().ToLowerInvariant()).Name("n").Text(_source.Name).Name("total").Number(total);
         if (total > kept) json.Name("omitted").Number(total - kept);
         json.Name("x").Open('{').Name("kind").Text(_source.IsTime ? "time" : "category");
@@ -86,7 +88,9 @@ internal sealed class ChartDataBlock {
             json.Close(']');
         }
         json.Append(body);
-        if (_source.Unsupported.Count > 0) {
+        if (drawing != null) json.Append(drawing);
+        // A heatmap's rows are its drawing, so they aren't listed again as series without a table.
+        if (_source.Unsupported.Count > 0 && Drawing?.Type != "heatmap") {
             json.Name("u").Open('[');
             foreach (var series in _source.Unsupported) json.Open('[').Text(series.Key).Text(series.Name).Text(series.Kind.ToString()).Close(']');
             json.Close(']');
