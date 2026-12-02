@@ -151,4 +151,4 @@ Every retained-state check passed in both runs: 2,000 marks, the newest period l
 
 Set `--cfx-color-text`, `--cfx-color-border` and `--cfx-series-1` through `--cfx-series-32` on the host to inherit a page's theme. Labels are inserted as text. Titles expose complete labels when the axis or legend shortens them.
 
-The resource under `Assets/cfx-renderer.js` is a template. Distribute the resolved `Script` or `ScriptFile` output so the browser receives the native policy from the same package version.
+The resources under `Assets/cfx-renderer.*.js` are the parts of one template. Distribute the resolved `Script` or `ScriptFile` output so the browser receives the native policy from the same package version.
