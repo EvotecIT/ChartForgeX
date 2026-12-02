@@ -78,6 +78,36 @@ public sealed class DrawioStencilTests {
         Assert.Throws<DrawioFidelityException>(() => page.Render(new DrawioRenderOptions { RequireLossless = true }));
     }
 
+    [Theory]
+    [InlineData(20, true)]
+    [InlineData(0, false)]
+    public void StrictStackingChecksStencilInkThatExtendsOutsideItsCell(int groupX, bool overlapsInk) {
+        const string offsetStencil = """
+            <shape name="Offset" w="10" h="10">
+              <foreground><rect x="20" y="0" w="10" h="10"/><fill/></foreground>
+            </shape>
+            """;
+        var page = Assert.Single(DrawioDocument.Parse($"""
+            <mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/>
+              <mxCell id="stencil" parent="1" vertex="1" style="shape=probe.offset;fillColor=#FF0000">
+                <mxGeometry width="10" height="10" as="geometry"/>
+              </mxCell>
+              <mxCell id="later" parent="1" vertex="1" style="group;fillColor=#0000FF;strokeColor=none">
+                <mxGeometry x="{groupX}" width="10" height="10" as="geometry"/>
+              </mxCell>
+            </root></mxGraphModel>
+            """).Pages);
+        var options = new DrawioRenderOptions { RequireLossless = true };
+        options.StencilLibraries.Add(DrawioStencilLibrary.Parse(offsetStencil, "probe"));
+
+        if (overlapsInk) {
+            var failure = Assert.Throws<DrawioFidelityException>(() => page.Render(options));
+            Assert.Contains(failure.Diagnostics, diagnostic => diagnostic.Code == "StackingApproximated" && diagnostic.CellId == "later");
+        } else {
+            Assert.Empty(page.Render(options).Diagnostics);
+        }
+    }
+
     private static DrawioPage ParsePage(string firstShape, string secondShape) =>
         Assert.Single(DrawioDocument.Parse($"""
             <mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/>

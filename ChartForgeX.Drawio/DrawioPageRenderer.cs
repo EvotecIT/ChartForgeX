@@ -221,6 +221,8 @@ internal sealed partial class DrawioPageRenderer {
         internal bool IsGroup { get; }
         internal bool HasVisibleInk { get; set; }
         internal bool HasStencilSurface { get; set; }
+        internal ChartRect? StencilInkBounds { get; set; }
+        internal ChartRect StackingBounds => StencilInkBounds ?? Bounds;
         internal ChartPoint Center => new(Bounds.X + Bounds.Width / 2, Bounds.Y + Bounds.Height / 2);
     }
 

@@ -19,7 +19,7 @@ internal sealed partial class DrawioPageRenderer {
                 if (node.Order >= connector.Source.Order) break;
                 if (!WithinBudget()) return;
                 if (node.Id == connector.Edge.SourceNodeId || node.Id == connector.Edge.TargetNodeId) continue;
-                if (!RouteIntersects(connector.Route, node.Bounds)) {
+                if (!RouteIntersects(connector.Route, node.StackingBounds)) {
                     if (checks > MaximumStackingChecks) return;
                     continue;
                 }
@@ -29,7 +29,7 @@ internal sealed partial class DrawioPageRenderer {
             foreach (var group in groups) {
                 if (!WithinBudget()) return;
                 if (group.Order <= connector.Source.Order) continue;
-                if (!RouteIntersects(connector.Route, group.Bounds)) {
+                if (!RouteIntersects(connector.Route, group.StackingBounds)) {
                     if (checks > MaximumStackingChecks) return;
                     continue;
                 }
@@ -42,7 +42,7 @@ internal sealed partial class DrawioPageRenderer {
                 if (earlier.Order >= group.Order) break;
                 if (!WithinBudget()) return;
                 if (earlier.IsGroup && earlier.Depth <= group.Depth) continue;
-                if (!Overlaps(earlier.Bounds, group.Bounds)) continue;
+                if (!Overlaps(earlier.StackingBounds, group.StackingBounds)) continue;
                 Report("StackingApproximated", "A container may paint behind an earlier shape or nested container in the native topology drawing order.", group.Id);
                 break;
             }

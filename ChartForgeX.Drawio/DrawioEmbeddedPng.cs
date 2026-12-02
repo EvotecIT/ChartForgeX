@@ -41,7 +41,9 @@ internal static class DrawioEmbeddedPng
     {
         DrawioEmbeddedSource.RequireXmlLength(sourceXml, options);
         var diagram = Inspect(png, options, out int firstImageData);
-        int start = diagram?.Start ?? firstImageData;
+        int previousStart = diagram?.Start ?? firstImageData;
+        // The draw.io editor stops scanning for diagram metadata at the first IDAT.
+        int start = Math.Min(previousStart, firstImageData);
         int previousLength = diagram?.Length ?? 0;
         int room = options.MaximumCarrierBytes - (png.Length - previousLength) - ChunkOverhead;
         byte[] text = MakeTextChunk(sourceXml, room);
@@ -50,7 +52,8 @@ internal static class DrawioEmbeddedPng
         using var output = new MemoryStream(editable, writable: true);
         output.Write(png, 0, start);
         PngBinary.WriteChunk(output, "tEXt", text);
-        int tail = start + previousLength;
+        output.Write(png, start, previousStart - start);
+        int tail = previousStart + previousLength;
         output.Write(png, tail, png.Length - tail);
         return editable;
     }
@@ -105,7 +108,6 @@ internal static class DrawioEmbeddedPng
                     if (keywordLength != 0)
                     {
                         if (diagram.HasValue) throw Invalid("The PNG contains multiple draw.io source chunks.");
-                        if (afterImageData) throw Invalid("The draw.io source chunk must precede PNG image data.");
                         int payload = body + keywordLength + 1;
                         int payloadLength = body + length - payload;
                         bool compressed = type == CompressedText;

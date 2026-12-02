@@ -40,14 +40,14 @@ var preview = diagram.Pages[0].Render();
 
 diagram.Save("workflow.drawio");
 File.WriteAllText("workflow.drawio.svg", preview.ToEditableSvg());
-File.WriteAllBytes("workflow.drawio.png", preview.ToEditablePng());
+File.WriteAllBytes("workflow-preview.drawio.png", preview.ToEditablePng());
 ~~~
 
 | Input | Source location |
 | --- | --- |
 | Native XML | Plain or compressed pages in an `mxfile`, or a standalone `mxGraphModel` |
 | Editable SVG | The root SVG content attribute, including older URI-encoded values |
-| Editable PNG | The draw.io `mxfile` or `mxGraphModel` metadata in `tEXt` or `zTXt` chunks before image data. The reader also accepts raw-DEFLATE chunks from older Desktop exports |
+| Editable PNG | The draw.io `mxfile` or `mxGraphModel` metadata in `tEXt` or `zTXt` chunks before or after image data. The reader also accepts raw-DEFLATE chunks from older Desktop exports |
 
 An ordinary SVG or PNG without embedded source produces a draw.io import diagnostic. The loader extracts the diagram metadata without rendering the image or following external references. The ordinary artifact SVG, PNG, and HTML methods produce static output.
 

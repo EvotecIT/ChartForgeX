@@ -47,12 +47,32 @@ internal sealed partial class DrawioPageRenderer {
             if (whiteSpace == "wrap") _hasWrappedLabels = true;
             else _noWrapLabels.Add(cell.Id);
         }
-        bool surfaceInk = vertex.HasStencilSurface
-            ? node.SurfacePaths.Any(part => part.Fill?.A > 0 || part.Stroke?.A > 0 && part.StrokeWidth > 0)
-            : fill.A != 0 || stroke.A != 0;
-        vertex.HasVisibleInk = node.Opacity != 0 && (surfaceInk || node.ShowLabel);
+        if (node.Opacity != 0) {
+            if (vertex.HasStencilSurface) {
+                vertex.StencilInkBounds = CaptureStencilInkBounds(node, bounds);
+                vertex.HasVisibleInk = vertex.StencilInkBounds.HasValue;
+            } else {
+                vertex.HasVisibleInk = fill.A != 0 || stroke.A != 0 || node.ShowLabel;
+            }
+        }
         PreserveSource(node.Metadata, layer, vertex.Order);
         _chart.Nodes.Add(node);
+    }
+
+    private static ChartRect? CaptureStencilInkBounds(TopologyNode node, ChartRect cellBounds) {
+        ChartRect? ink = node.ShowLabel ? cellBounds : null;
+        foreach (var part in node.SurfacePaths) {
+            if (!(part.Fill?.A > 0 || part.Stroke?.A > 0 && part.StrokeWidth > 0)) continue;
+            var path = node.SurfacePathInkBounds(part);
+            if (ink is not ChartRect previous) {
+                ink = path;
+                continue;
+            }
+            var left = Math.Min(previous.Left, path.Left);
+            var top = Math.Min(previous.Top, path.Top);
+            ink = new ChartRect(left, top, Math.Max(previous.Right, path.Right) - left, Math.Max(previous.Bottom, path.Bottom) - top);
+        }
+        return ink;
     }
 
     private void AddGroup(PlacedVertex vertex, DrawioCell cell, DrawioStyle style, string? parentGroup, DrawioCell? layer) {

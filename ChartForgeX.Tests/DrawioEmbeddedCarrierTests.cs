@@ -86,6 +86,19 @@ public sealed class DrawioEmbeddedCarrierTests {
     }
 
     [Theory]
+    [InlineData("tEXt")]
+    [InlineData("zTXt")]
+    public void PngLoadsDiagramMetadataAfterTheFinalImageDataChunk(string chunkType) {
+        string xml = File.ReadAllText(Fixture("review-workflow.drawio"));
+        var page = DrawioDocument.Parse(xml).Pages[1].Render();
+        byte[] carrier = chunkType == "tEXt"
+            ? page.ToEditablePng()
+            : WriteCompressedMetadata(page.Artifact.ToPng(), Encoding.UTF8.GetBytes(Uri.EscapeDataString(xml)), rawDeflate: false);
+
+        Assert.Equal(xml, LoadCarrier(MoveMetadataBeforeImageEnd(carrier, chunkType)).ToXml());
+    }
+
+    [Theory]
     [InlineData("svg")]
     [InlineData("png")]
     public void OrdinaryImagesReportMissingEmbeddedDiagram(string extension) {
@@ -124,14 +137,32 @@ public sealed class DrawioEmbeddedCarrierTests {
     [Fact]
     public void PngWithTwoDiagramChunksRejectsAmbiguousSource() {
         byte[] carrier = File.ReadAllBytes(Fixture("review-workflow-editable.drawio.png"));
-        var metadata = Assert.Single(ReadChunks(carrier), chunk => chunk.Type == "zTXt");
-        byte[] ambiguous = carrier.Take(metadata.Offset)
+        var chunks = ReadChunks(carrier);
+        var metadata = Assert.Single(chunks, chunk => chunk.Type == "zTXt");
+        int imageEnd = Assert.Single(chunks, chunk => chunk.Type == "IEND").Offset;
+        byte[] ambiguous = carrier.Take(imageEnd)
             .Concat(carrier.Skip(metadata.Offset).Take(metadata.Length))
-            .Concat(carrier.Skip(metadata.Offset)).ToArray();
+            .Concat(carrier.Skip(imageEnd)).ToArray();
 
         var error = Assert.Throws<DrawioImportException>(() => LoadCarrier(ambiguous));
         Assert.Equal("InvalidPngCarrier", error.Diagnostic.Code);
         Assert.Contains("multiple draw.io source chunks", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void PngRejectsMetadataBetweenImageDataChunks() {
+        byte[] carrier = File.ReadAllBytes(Fixture("review-workflow-editable.drawio.png"));
+        byte[] relocated = MoveMetadataBeforeImageEnd(carrier, "zTXt");
+        int imageEnd = Assert.Single(ReadChunks(relocated), chunk => chunk.Type == "IEND").Offset;
+        // A zero-length IDAT changes no pixels but still must be in the consecutive run.
+        var emptyImageData = new byte[12];
+        Encoding.ASCII.GetBytes("IDAT").CopyTo(emptyImageData, 4);
+        RewriteCrc(emptyImageData, 0, emptyImageData.Length);
+        byte[] interrupted = relocated.Take(imageEnd).Concat(emptyImageData).Concat(relocated.Skip(imageEnd)).ToArray();
+
+        var error = Assert.Throws<DrawioImportException>(() => LoadCarrier(interrupted));
+        Assert.Equal("InvalidPngCarrier", error.Diagnostic.Code);
+        Assert.Contains("image data chunks must be consecutive", error.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -210,6 +241,18 @@ public sealed class DrawioEmbeddedCarrierTests {
             offset += length;
         }
         return chunks;
+    }
+
+    private static byte[] MoveMetadataBeforeImageEnd(byte[] carrier, string chunkType) {
+        var chunks = ReadChunks(carrier);
+        var metadata = Assert.Single(chunks, chunk => chunk.Type == chunkType);
+        int endOfMetadata = metadata.Offset + metadata.Length;
+        int imageEnd = Assert.Single(chunks, chunk => chunk.Type == "IEND").Offset;
+        Assert.True(metadata.Offset < chunks.First(chunk => chunk.Type == "IDAT").Offset);
+        return carrier.Take(metadata.Offset)
+            .Concat(carrier.Skip(endOfMetadata).Take(imageEnd - endOfMetadata))
+            .Concat(carrier.Skip(metadata.Offset).Take(metadata.Length))
+            .Concat(carrier.Skip(imageEnd)).ToArray();
     }
 
     private static byte[] WriteCompressedMetadata(byte[] png, byte[] text, bool rawDeflate) {
