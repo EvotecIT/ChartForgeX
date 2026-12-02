@@ -97,6 +97,7 @@ internal sealed partial class DrawioPageRenderer {
         if (nativeOptions.FitContentToViewport) Report("OutputFitted", "The page was uniformly fitted to the static output size limit.",
             severity: DrawioDiagnosticSeverity.Information);
 
+        ReportRoundedConnectors(topology);
         var artifact = topology.ToArtifact();
         artifact.Metadata["drawio.pageId"] = _page.Id;
         artifact.Metadata["drawio.pageName"] = _page.Name;
@@ -211,11 +212,11 @@ internal sealed partial class DrawioPageRenderer {
         internal int Order { get; }
         internal int Depth { get; }
         internal bool IsGroup { get; }
-        internal bool HasVisibleInk { get; set; }
+        internal bool HasVisibleInk => InkBounds.HasValue;
         internal bool ApproximatesPerimeter { get; set; }
         internal bool HasTurnedAnchors { get; set; }
-        internal ChartRect? CustomInkBounds { get; set; }
-        internal ChartRect StackingBounds => CustomInkBounds ?? Bounds;
+        internal ChartRect? InkBounds { get; set; }
+        internal ChartRect StackingBounds => InkBounds ?? Bounds;
         internal ChartPoint Center => new(Bounds.X + Bounds.Width / 2, Bounds.Y + Bounds.Height / 2);
     }
 

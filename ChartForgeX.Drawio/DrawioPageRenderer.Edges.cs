@@ -11,6 +11,7 @@ namespace ChartForgeX.Drawio;
 internal sealed partial class DrawioPageRenderer {
     private int _authoredPaths;
     private int _authoredPathCommands;
+    private readonly HashSet<string> _roundedConnectors = new(StringComparer.Ordinal);
 
     private void AddEdge(PlacedEdge source) {
         var cell = source.Cell;
@@ -49,10 +50,14 @@ internal sealed partial class DrawioPageRenderer {
         var bends = geometry?.Points.Select(point => new ChartPoint(source.Origin.X + point.X, source.Origin.Y + point.Y)).ToArray()
             ?? Array.Empty<ChartPoint>();
         foreach (var point in bends) Include(point.X, point.Y);
+        // The raw draw.io stylesheet uses rounded=1 for imported edges.
         var rounded = style.Flag("rounded", true);
-        if (rounded && (bends.Length > 0 || routing == TopologyEdgeRouting.Orthogonal))
-            Report("RouteApproximated", "Rounded connector corners are rendered as sharp bends.", cell.Id);
-        if (style.Flag("curved")) Report("RouteApproximated", "A curved connector is rendered as a polyline.", cell.Id);
+        var arcSize = style.Number("arcSize", 0, MaximumResolvedCoordinate);
+        var curved = style.Flag("curved");
+        if (rounded && arcSize != 0 && !curved && edge.Opacity != 0 && edge.Color?.A > 0
+            && (bends.Length > 0 || routing == TopologyEdgeRouting.Orthogonal))
+            _roundedConnectors.Add(cell.Id);
+        if (curved) Report("RouteApproximated", "A curved connector is rendered as a polyline.", cell.Id);
         style.Default("jettySize", "auto");
         style.Default("orthogonalLoop", "1");
         AddDashPattern(style, edge.DashPattern, strokeWidth);
@@ -103,6 +108,30 @@ internal sealed partial class DrawioPageRenderer {
         PreserveSource(edge.Metadata, source.Layer, source.Order);
         _mappedEdges.Add((source, edge, route));
         _chart.Edges.Add(edge);
+    }
+
+    private void ReportRoundedConnectors(PreparedTopology topology) {
+        if (_roundedConnectors.Count == 0) return;
+        foreach (var route in topology.Geometry.Routes) {
+            if (_roundedConnectors.Contains(route.Key.Id) && ChangesDirection(route.Value))
+                Report("RouteApproximated", "Rounded connector corners are rendered as sharp bends.", route.Key.Id);
+        }
+    }
+
+    private static bool ChangesDirection(IReadOnlyList<ChartPoint> route) {
+        double previousX = 0, previousY = 0;
+        for (var index = 1; index < route.Count; index++) {
+            var x = route[index].X - route[index - 1].X;
+            var y = route[index].Y - route[index - 1].Y;
+            if (x == 0 && y == 0) continue;
+            var dot = previousX * x + previousY * y;
+            var cross = previousX * y - previousY * x;
+            // Ignore tiny angular noise from projected points along the same straight run.
+            if (dot < 0 || Math.Abs(cross) > dot * 1e-9) return true;
+            previousX = x;
+            previousY = y;
+        }
+        return false;
     }
 
     private static TopologyEdgeRouting Routing(DrawioStyle style) {

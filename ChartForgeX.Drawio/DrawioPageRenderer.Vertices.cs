@@ -56,15 +56,18 @@ internal sealed partial class DrawioPageRenderer {
         if (whiteSpace is not (null or "wrap" or "nowrap")) style.UnsupportedValue("whiteSpace");
         if (node.ShowLabel) node.WrapPrimaryLabel = whiteSpace == "wrap";
         if (node.Opacity != 0) {
-            if (hasCustomSurface) {
-                vertex.CustomInkBounds = CaptureSurfaceInkBounds(node, bounds);
-                vertex.HasVisibleInk = vertex.CustomInkBounds.HasValue;
-            } else {
-                vertex.HasVisibleInk = fill.A != 0 || stroke.A != 0 || node.ShowLabel;
-            }
+            vertex.InkBounds = hasCustomSurface
+                ? CaptureSurfaceInkBounds(node, bounds)
+                : CaptureOrdinaryInkBounds(bounds, fill.A > 0 || node.ShowLabel, stroke, strokeWidth);
         }
         PreserveSource(node.Metadata, layer, vertex.Order);
         _chart.Nodes.Add(node);
+    }
+
+    private static ChartRect? CaptureOrdinaryInkBounds(ChartRect bounds, bool hasInteriorInk, ChartColor stroke, double strokeWidth) {
+        if (stroke.A == 0) return hasInteriorInk ? bounds : null;
+        var half = strokeWidth / 2;
+        return new ChartRect(bounds.X - half, bounds.Y - half, bounds.Width + strokeWidth, bounds.Height + strokeWidth);
     }
 
     private static ChartRect? CaptureSurfaceInkBounds(TopologyNode node, ChartRect cellBounds) {
@@ -106,8 +109,10 @@ internal sealed partial class DrawioPageRenderer {
         AddDashPattern(style, group.DashPattern, strokeWidth);
         if (swimlane && group.DashPattern.Count > 0 && group.Opacity != 0 && group.BorderColor.GetValueOrDefault().A > 0)
             Report("UnsupportedFeature", "A dashed swimlane uses a continuous outer-border dash phase.", cell.Id);
-        vertex.HasVisibleInk = group.Opacity != 0 && (group.BackgroundColor.GetValueOrDefault().A != 0
-            || group.BorderColor.GetValueOrDefault().A != 0 || group.HeaderBand?.Fill.A > 0 || group.ShowLabel);
+        if (group.Opacity != 0) {
+            bool hasInteriorInk = group.BackgroundColor.GetValueOrDefault().A > 0 || group.HeaderBand?.Fill.A > 0 || group.ShowLabel;
+            vertex.InkBounds = CaptureOrdinaryInkBounds(bounds, hasInteriorInk, group.BorderColor.GetValueOrDefault(), strokeWidth);
+        }
         PreserveSource(group.Metadata, layer, vertex.Order);
         _chart.Groups.Add(group);
     }
