@@ -13,7 +13,7 @@ internal sealed partial class DrawioXmlReader
     private const int MaximumWaypointsPerEdge = 4096;
     private const double MaximumCoordinate = 1_000_000;
 
-    private DrawioPage ReadPage(XElement model, string pageId, string name)
+    private DrawioPage ReadPage(XElement model, string pageId, string name, string sourceXml)
     {
         if (pageId.Length > MaximumIdentifierLength || name.Length > MaximumLabelLength)
         {
@@ -79,7 +79,7 @@ internal sealed partial class DrawioXmlReader
         }
 
         ValidateReferences(cells, byId, graphRoot.Id, pageId);
-        return new DrawioPage(pageId, name, graphRoot.Id, (string?)model.Attribute("background"), cells, diagnostics);
+        return new DrawioPage(pageId, name, graphRoot.Id, (string?)model.Attribute("background"), cells, diagnostics, sourceXml);
     }
 
     private DrawioCell ReadCell(XElement element, string pageId, List<DrawioDiagnostic> diagnostics)

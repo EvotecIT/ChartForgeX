@@ -59,7 +59,11 @@ internal sealed partial class VisualTopologyCompiler {
     }
 
     internal PreparedVisual Compile(FlowArtifact? flow = null) {
-        if (_source.LayoutMode == TopologyLayoutMode.Regions) return CompileRegions(flow);
+        if (_source.LayoutMode == TopologyLayoutMode.Regions) {
+            if (_source.Nodes.Any(node => node.SurfacePaths.Count > 0))
+                throw new NotSupportedException("Native surface paths require Manual layout.");
+            return CompileRegions(flow);
+        }
         var validator = new TopologyChartValidator();
         var interpolation = validator.ValidateInterpolationInputs(_source);
         if (!interpolation.IsValid) throw new TopologyValidationException(interpolation);

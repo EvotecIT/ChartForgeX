@@ -115,6 +115,7 @@ public static partial class VisualArtifactInterchangeMapping {
         };
         node.SurfaceElementAppearance = native.SurfaceElementAppearance;
         node.DashPattern.AddRange(native.DashPattern);
+        node.SurfacePaths.AddRange(native.SurfacePaths);
         RestoreTopologyMetadata(source.Extensions, node.Metadata);
         TopologySiblingCardInterchange.Read(node);
         foreach (var metric in source.Metrics) node.Metrics.Add(metric.Name, metric.Value);

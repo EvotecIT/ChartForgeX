@@ -133,6 +133,7 @@ internal static partial class TopologyLayoutEngine {
         };
         copy.SurfaceElementAppearance = TopologySurfaceElementAppearance.Resolve(node);
         copy.DashPattern.AddRange(node.DashPattern);
+        copy.SurfacePaths.AddRange(node.SurfacePaths);
         foreach (var item in node.Metrics) copy.Metrics[item.Key] = item.Value;
         foreach (var item in node.Metadata) copy.Metadata[item.Key] = item.Value;
         foreach (var port in node.Ports) {

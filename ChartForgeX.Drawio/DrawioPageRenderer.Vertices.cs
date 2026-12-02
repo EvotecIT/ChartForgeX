@@ -9,6 +9,8 @@ namespace ChartForgeX.Drawio;
 
 internal sealed partial class DrawioPageRenderer {
     private void AddNode(PlacedVertex vertex, DrawioCell cell, DrawioStyle style, string? parentGroup, DrawioCell? layer) {
+        var isStencil = FindStencil(style.Peek("shape"), cell.Id, out var stencil);
+        if (isStencil) style.Get("shape");
         var shape = NodeShape(style);
         bool textBox = shape == TopologyNodeShape.TextBlock;
         var bounds = vertex.Bounds;
@@ -33,6 +35,10 @@ internal sealed partial class DrawioPageRenderer {
         } else if (arc.HasValue || rounded) style.UnsupportedValue("rounded");
         node.ContentPadding = style.Number("spacing", 0, 256);
         AddDashPattern(style, node.DashPattern, strokeWidth);
+        if (stencil != null) {
+            if (rounded || absoluteArc || arc.HasValue) style.UnsupportedValue("rounded");
+            vertex.HasStencilSurface = PaintStencil(node, stencil, fill, stroke, strokeWidth);
+        }
         if ((style.Get("align") ?? (textBox ? "left" : "center")) != "center") style.UnsupportedValue("align");
         if ((style.Get("verticalAlign") ?? (textBox ? "top" : "middle")) != "middle") style.UnsupportedValue("verticalAlign");
         var whiteSpace = style.Get("whiteSpace");
@@ -41,7 +47,10 @@ internal sealed partial class DrawioPageRenderer {
             if (whiteSpace == "wrap") _hasWrappedLabels = true;
             else _noWrapLabels.Add(cell.Id);
         }
-        vertex.HasVisibleInk = node.Opacity != 0 && (fill.A != 0 || stroke.A != 0 || node.ShowLabel);
+        bool surfaceInk = vertex.HasStencilSurface
+            ? node.SurfacePaths.Any(part => part.Fill?.A > 0 || part.Stroke?.A > 0 && part.StrokeWidth > 0)
+            : fill.A != 0 || stroke.A != 0;
+        vertex.HasVisibleInk = node.Opacity != 0 && (surfaceInk || node.ShowLabel);
         PreserveSource(node.Metadata, layer, vertex.Order);
         _chart.Nodes.Add(node);
     }

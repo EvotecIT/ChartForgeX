@@ -1,19 +1,64 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Text;
 
 namespace ChartForgeX.Drawio;
 
 /// <summary>A draw.io source document with pages in authored order.</summary>
 public sealed class DrawioDocument
 {
-    internal DrawioDocument(List<DrawioPage> pages)
+    private static readonly UTF8Encoding Utf8 = new UTF8Encoding(false, true);
+    private readonly string _sourceXml;
+
+    internal DrawioDocument(List<DrawioPage> pages, string sourceXml)
     {
         Pages = pages.AsReadOnly();
+        _sourceXml = sourceXml;
     }
 
     /// <summary>The pages in source order. Cell IDs are scoped to a page.</summary>
     public IReadOnlyList<DrawioPage> Pages { get; }
+
+    /// <summary>Returns the original draw.io XML, with any encoding declaration normalized for UTF-8 output.</summary>
+    /// <remarks>The source retains every page and its native metadata, including features that the renderer cannot project.</remarks>
+    public string ToXml() => _sourceXml;
+
+    /// <summary>Writes the native draw.io source as UTF-8. The caller retains ownership of the stream.</summary>
+    /// <param name="stream">A writable stream.</param>
+    public void Save(Stream stream)
+    {
+        if (stream == null) throw new ArgumentNullException(nameof(stream));
+        using var writer = new StreamWriter(stream, Utf8, 4096, leaveOpen: true);
+        writer.Write(_sourceXml);
+    }
+
+    /// <summary>Saves the native draw.io source as a UTF-8 file using a same-directory replacement.</summary>
+    /// <param name="path">The destination file path.</param>
+    public void Save(string path)
+    {
+        if (path == null) throw new ArgumentNullException(nameof(path));
+        var target = Path.GetFullPath(path);
+        if (Path.GetFileName(target).Length == 0) throw new ArgumentException("Expected a file path.", nameof(path));
+
+        var temporary = Path.Combine(Path.GetDirectoryName(target)!, "." + Guid.NewGuid().ToString("N") + ".drawio.tmp");
+        bool ownsTemporary = false;
+        try
+        {
+            using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                ownsTemporary = true;
+                Save(stream);
+            }
+
+            if (File.Exists(target)) File.Replace(temporary, target, null);
+            else File.Move(temporary, target);
+        }
+        finally
+        {
+            if (ownsTemporary && File.Exists(temporary)) File.Delete(temporary);
+        }
+    }
 
     /// <summary>Reads draw.io XML, including plain and compressed pages.</summary>
     /// <param name="xml">An mxfile document or a standalone mxGraphModel.</param>
@@ -25,7 +70,8 @@ public sealed class DrawioDocument
         return new DrawioXmlReader(options ?? new DrawioImportOptions()).Read(xml);
     }
 
-    /// <summary>Reads a UTF-8 draw.io source or an XML stream with a supported byte-order mark.</summary>
+    /// <summary>Reads native draw.io XML or an SVG or PNG export carrying draw.io source.</summary>
+    /// <remarks>Formats are detected by content. XML is read as UTF-8 unless a supported byte-order mark is present.</remarks>
     /// <param name="stream">A readable stream. The caller retains ownership.</param>
     /// <param name="options">Optional input and decompression limits.</param>
     /// <exception cref="DrawioImportException">The input was malformed or exceeded a resource limit.</exception>
@@ -46,8 +92,10 @@ public sealed class DrawioPage
         string rootId,
         string? background,
         List<DrawioCell> cells,
-        List<DrawioDiagnostic> importDiagnostics)
+        List<DrawioDiagnostic> importDiagnostics,
+        string sourceXml)
     {
+        SourceXml = sourceXml;
         Id = id;
         Name = name;
         RootId = rootId;
@@ -62,6 +110,7 @@ public sealed class DrawioPage
     /// <summary>The source page name, or a generated name if absent.</summary>
     public string Name { get; }
 
+    internal string SourceXml { get; }
     internal string RootId { get; }
     internal string? Background { get; }
     internal IReadOnlyList<DrawioCell> Cells { get; }

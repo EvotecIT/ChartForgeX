@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Xml.Linq;
 using ChartForgeX.Drawio;
 using ChartForgeX.VisualArtifacts;
@@ -9,8 +10,7 @@ internal static class DrawioPackageSmoke {
     internal static void Run() {
         using var source = typeof(DrawioPackageSmoke).Assembly.GetManifestResourceStream("DrawioProbe.review-workflow-compressed.drawio")
             ?? throw new InvalidOperationException("The draw.io fixture is missing.");
-        using var reader = new StreamReader(source);
-        var diagram = DrawioDocument.Parse(reader.ReadToEnd());
+        var diagram = DrawioDocument.Load(source);
         if (diagram.Pages.Count != 2 || diagram.Pages[0].Name != "Overview" || diagram.Pages[1].Name != "Details")
             throw new InvalidOperationException("The compressed diagram lost its original page order or names.");
 
@@ -20,11 +20,47 @@ internal static class DrawioPackageSmoke {
             !semantic.Edges.Any(edge => edge.Id == "connector" && edge.SourceId == "stage" && edge.TargetId == "destination"))
             throw new InvalidOperationException("The selected draw.io page lost the decoded label or the connected edge.");
 
-        var svg = XDocument.Parse(rendered.Artifact.ToSvg());
+        string svgText = rendered.ToEditableSvg();
+        var svg = XDocument.Parse(svgText);
         if (!svg.Descendants().Any(element => element.Name.LocalName == "text" && element.Value == "Schedule"))
             throw new InvalidOperationException("The selected draw.io page did not render its label in SVG.");
-        var png = rendered.Artifact.ToPng();
-        if (png.Length <= 64 || png[0] != 137 || png[1] != 80 || png[2] != 78 || png[3] != 71)
-            throw new InvalidOperationException("The selected draw.io page did not render PNG output.");
+        AssertRestoredSource(Encoding.UTF8.GetBytes(svgText), diagram.ToXml());
+        AssertRestoredSource(rendered.ToEditablePng(), diagram.ToXml());
+
+        AssertNativeFile(diagram);
+        AssertStencil();
+    }
+
+    private static void AssertNativeFile(DrawioDocument diagram) {
+        string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".drawio");
+        try {
+            diagram.Save(path);
+            diagram.Save(path);
+            var native = XDocument.Load(path);
+            if (native.Root?.Name != "mxfile" || native.Root.Elements("diagram").FirstOrDefault()?.Attribute("id")?.Value != "overview")
+                throw new InvalidOperationException("Saving native source lost its document envelope.");
+        }
+        finally {
+            File.Delete(path);
+        }
+    }
+
+    private static void AssertRestoredSource(byte[] carrier, string expected) {
+        using var input = new MemoryStream(carrier, writable: false);
+        if (DrawioDocument.Load(input).ToXml() != expected)
+            throw new InvalidOperationException("The editable carrier did not restore the full source diagram.");
+    }
+
+    private static void AssertStencil() {
+        const string definition = "<shape name='flag' w='100' h='100'>" +
+            "<foreground><path><move x='0' y='0'/><line x='100' y='35'/><line x='0' y='70'/><close/></path><fillstroke/></foreground></shape>";
+        const string diagram = "<mxGraphModel><root><mxCell id='0'/><mxCell id='1' parent='0'/>" +
+            "<mxCell id='flag' parent='1' vertex='1' style='shape=demo.flag;'>" +
+            "<mxGeometry as='geometry' width='100' height='100'/></mxCell></root></mxGraphModel>";
+        var options = new DrawioRenderOptions();
+        options.StencilLibraries.Add(DrawioStencilLibrary.Parse(definition, "demo"));
+        var model = DrawioDocument.Parse(diagram).Pages.Single().Render(options).Artifact.ToInterchangeEnvelope();
+        if (!model.Nodes.Any(node => node.Id == "flag" && node.Topology?.SurfacePaths.Count > 0))
+            throw new InvalidOperationException("The packed draw.io adapter did not project native stencil geometry.");
     }
 }

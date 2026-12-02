@@ -20,16 +20,24 @@ internal sealed partial class DrawioXmlReader
         _options = options;
     }
 
-    internal DrawioDocument Read(string xml)
+    internal DrawioDocument Read(string xml) => ReadXml(xml, null);
+
+    private DrawioDocument ReadXml(string xml, long? streamByteLength)
     {
         if (xml.Length > _options.MaximumInputCharacters)
         {
             throw Error("InputLimitExceeded", "The draw.io XML exceeds the input character limit.");
         }
+        if (streamByteLength is long byteLength && ReadSvgSourceIfPresent(xml, byteLength) is string embedded)
+        {
+            return Read(embedded);
+        }
+
         var root = ReadRoot(xml, _options.MaximumInputCharacters, null);
+        string sourceXml = DrawioSourceEncoding.NormalizeUtf8Declaration(xml);
         if (root.Name == "mxGraphModel")
         {
-            return new DrawioDocument(new List<DrawioPage> { ReadPage(root, "page-1", "Page 1") });
+            return new DrawioDocument(new List<DrawioPage> { ReadPage(root, "page-1", "Page 1", sourceXml) }, sourceXml);
         }
         if (root.Name != "mxfile")
         {
@@ -63,9 +71,9 @@ internal sealed partial class DrawioXmlReader
             string ordinal = (i + 1).ToString(CultureInfo.InvariantCulture);
             string id = ReadIdentifier(element, "id") ?? GeneratePageId(ids, ordinal);
             string name = ReadIdentifier(element, "name") ?? "Page " + ordinal;
-            pages.Add(ReadPage(ReadModel(element, id), id, name));
+            pages.Add(ReadPage(ReadModel(element, id), id, name, sourceXml));
         }
-        return new DrawioDocument(pages);
+        return new DrawioDocument(pages, sourceXml);
     }
 
     private XElement ReadModel(XElement diagram, string pageId)
@@ -100,12 +108,7 @@ internal sealed partial class DrawioXmlReader
 
     private XElement ReadRoot(string xml, int maxCharacters, string? pageId)
     {
-        var settings = new XmlReaderSettings
-        {
-            DtdProcessing = DtdProcessing.Prohibit,
-            XmlResolver = null,
-            MaxCharactersInDocument = maxCharacters
-        };
+        var settings = CreateXmlSettings(maxCharacters);
 
         try
         {
@@ -129,6 +132,14 @@ internal sealed partial class DrawioXmlReader
             throw Error("InvalidXml", "Invalid draw.io XML. " + e.Message, pageId, innerException: e);
         }
     }
+
+    private static XmlReaderSettings CreateXmlSettings(int maxCharacters, DtdProcessing dtdProcessing = DtdProcessing.Prohibit) =>
+        new XmlReaderSettings
+        {
+            DtdProcessing = dtdProcessing,
+            XmlResolver = null,
+            MaxCharactersInDocument = maxCharacters
+        };
 
     private static string GeneratePageId(HashSet<string> ids, string ordinal)
     {

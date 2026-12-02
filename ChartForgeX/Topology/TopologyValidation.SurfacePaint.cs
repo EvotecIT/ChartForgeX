@@ -1,3 +1,6 @@
+using System;
+using System.Collections.Generic;
+
 namespace ChartForgeX.Topology;
 
 public sealed partial class TopologyChartValidator {
@@ -5,6 +8,7 @@ public sealed partial class TopologyChartValidator {
         var result=new TopologyValidationResult();ValidateSurfacePaints(chart,result);return result;
     }
     private static void ValidateSurfacePaints(TopologyChart chart,TopologyValidationResult result) {
+        ValidateSurfacePaths(chart, result);
         foreach(var node in chart.Nodes)if(TopologySurfacePaintRules.Error(node.StrokeWidth,node.Opacity,node.SurfaceOpacity,node.DashPattern) is {} error)
             Add(result,"node-surface-paint","Node '"+node.Id+"' "+error+".",node.Id);
         foreach(var node in chart.Nodes) if (TopologySurfacePaintRules.BorderColorError(node.BorderColor) is {} colorError)
@@ -18,5 +22,34 @@ public sealed partial class TopologyChartValidator {
         }
         foreach(var edge in chart.Edges)if(TopologySurfacePaintRules.DashError(edge.DashPattern) is {} error)
             Add(result,"edge-"+TopologySurfacePaintRules.DashCode(edge.DashPattern),"Edge '"+edge.Id+"' "+error+".",edge.Id);
+    }
+
+    private static void ValidateSurfacePaths(TopologyChart chart, TopologyValidationResult result) {
+        var pathCount = 0;
+        var commandCount = 0;
+        foreach (var node in chart.Nodes) {
+            if (node.SurfacePaths.Count == 0) continue;
+            if (chart.LayoutMode != TopologyLayoutMode.Manual) {
+                Add(result, "node-surface-path-layout", "Native surface paths require Manual layout.", node.Id);
+                return;
+            }
+            if (node.SurfacePaths.Count > TopologyPathDecoration.MaximumPaths - pathCount) {
+                Add(result, "node-surface-path-budget", "Native node surfaces exceed the topology path limit.", node.Id);
+                return;
+            }
+            pathCount += node.SurfacePaths.Count;
+            var ids = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var path in node.SurfacePaths) {
+                if (path == null || !ids.Add(path.Id)) {
+                    Add(result, "node-surface-path", "Native surface paths require distinct local IDs and cannot be null.", node.Id);
+                    return;
+                }
+                commandCount += path.Commands.Count;
+                if (commandCount > TopologyPathDecoration.MaximumTotalCommands) {
+                    Add(result, "node-surface-path-budget", "Native node surfaces exceed the topology path command limit.", node.Id);
+                    return;
+                }
+            }
+        }
     }
 }

@@ -12,6 +12,9 @@ no external images, libraries, or templates.
   encoded with URI-component escaping, raw DEFLATE, and Base64 using the Python
   standard library. Draw.io Desktop read it back, reproduced the plain models,
   and exported byte-identical PNG pairs for both page representations.
+- `review-workflow-editable.drawio.svg` and `review-workflow-editable.drawio.png`
+  are draw.io Desktop exports of the same original document. The previews show
+  Overview and the embedded source contains both pages.
 
 ## Independent exports
 
@@ -38,3 +41,23 @@ as the group origin. The overlay paints above the stage, the connector paints
 above the backdrop, and the hidden Notes layer contributes no pixels. Allow for
 differences in output margins, font metrics, and anti-aliasing when comparing the
 native renderer with the Desktop output.
+
+## Editable image fixtures
+
+The SVG stores the native XML in its root `content` attribute. The PNG stores
+the URI-encoded XML in a zlib-compressed `zTXt` chunk named `mxGraphModel` before
+the first image data chunk. Use the same Desktop version and diagram settings
+for both exports.
+
+```powershell
+drawio --disable-update -x -f svg --embed-diagram --embed-svg-fonts false --theme light -s 1 -b 0 --size diagram -o review-workflow-editable.drawio.svg fixtures/review-workflow.drawio
+drawio --disable-update -x -f png --embed-diagram --theme light -s 1 -b 0 --size diagram -o review-workflow-editable.drawio.png fixtures/review-workflow.drawio
+drawio --disable-update -x -f xml -u -o from-svg.xml review-workflow-editable.drawio.svg
+drawio --disable-update -x -f xml -u -o from-png.xml review-workflow-editable.drawio.png
+```
+
+Desktop recovered both complete page models from each image. The recovered page
+XML matches the page XML from Desktop's uncompressed export of the original.
+The [Windows ZIP](https://github.com/jgraph/drawio-desktop/releases/download/v32.7.4/draw.io-32.7.4-windows.zip)
+used for the reference run has SHA-256
+`0d29e3481bfcf933ed6d297e561b32b427bf6c91aaf3ab3fdfc2929e50f0a318`.

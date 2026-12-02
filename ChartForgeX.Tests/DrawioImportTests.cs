@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -12,7 +13,7 @@ public sealed class DrawioImportTests
     [Theory]
     [InlineData("review-workflow.drawio")]
     [InlineData("review-workflow-compressed.drawio")]
-    public void ReadsEditorPagesInOrderFromAnOpenStream(string name)
+    public void ReadsAndSavesNativePagesInOrderWithoutChangingTheSource(string name)
     {
         using var stream = File.OpenRead(Fixture(name));
         var document = DrawioDocument.Load(stream);
@@ -29,6 +30,61 @@ public sealed class DrawioImportTests
                 Assert.Equal("Details", page.Name);
             });
         Assert.True(stream.CanRead);
+        string source = File.ReadAllText(Fixture(name));
+        Assert.Equal(source, document.ToXml());
+
+        using var output = new MemoryStream();
+        document.Save(output);
+        Assert.True(output.CanWrite);
+        Assert.Equal(source, Encoding.UTF8.GetString(output.ToArray()));
+    }
+
+    [Fact]
+    public void SavesUtf16InputAsReadableUtf8WithoutDroppingEditorMetadata()
+    {
+        const string model = "<mxfile generation='preserve-me'><!-- authored -->" +
+            "<diagram id='p' name='Łódź'><mxGraphModel><root>" +
+            "<mxCell id='0'/><mxCell id='1' parent='0'/>" +
+            "<object id='n' link='https://example.test/work' custom='α'>" +
+            "<mxCell parent='1' vertex='1'/></object></root></mxGraphModel></diagram></mxfile>";
+        const string declaration = "<?xml version='1.0' encoding='utf-16' standalone='yes'?>";
+        var encoding = new UnicodeEncoding(false, true, true);
+        using var source = new MemoryStream(encoding.GetPreamble().Concat(encoding.GetBytes(declaration + model)).ToArray());
+        var document = DrawioDocument.Load(source);
+        using var output = new MemoryStream();
+        document.Save(output);
+        output.Position = 0;
+
+        var xml = XDocument.Load(output);
+        Assert.Equal("utf-8", xml.Declaration!.Encoding);
+        Assert.Equal("yes", xml.Declaration.Standalone);
+        Assert.Equal("preserve-me", (string?)xml.Root!.Attribute("generation"));
+        Assert.Equal("Łódź", (string?)xml.Root.Element("diagram")!.Attribute("name"));
+        Assert.Equal("α", (string?)xml.Descendants("object").Single().Attribute("custom"));
+        Assert.EndsWith(model, document.ToXml());
+    }
+
+    [Fact]
+    public void SavedReplacementKeepsAnExistingReaderOnTheOriginalDiagram()
+    {
+        string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".drawio");
+        try
+        {
+            using var original = File.OpenRead(Fixture("office-flow.drawio"));
+            DrawioDocument.Load(original).Save(path);
+            using var reader = File.Open(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
+
+            using var replacement = File.OpenRead(Fixture("review-workflow-compressed.drawio"));
+            DrawioDocument.Load(replacement).Save(path);
+
+            Assert.Single(DrawioDocument.Load(reader).Pages);
+            using var updated = File.OpenRead(path);
+            Assert.Equal(new[] { "Overview", "Details" }, DrawioDocument.Load(updated).Pages.Select(page => page.Name));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
     }
 
     [Fact]

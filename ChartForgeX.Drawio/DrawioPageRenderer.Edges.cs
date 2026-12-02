@@ -10,7 +10,7 @@ namespace ChartForgeX.Drawio;
 
 internal sealed partial class DrawioPageRenderer {
     private int _authoredPaths;
-    private int _authoredPathPoints;
+    private int _authoredPathCommands;
 
     private void AddEdge(PlacedEdge source) {
         var cell = source.Cell;
@@ -57,8 +57,8 @@ internal sealed partial class DrawioPageRenderer {
         style.Default("orthogonalLoop", "1");
         AddDashPattern(style, edge.DashPattern, strokeWidth);
 
-        var start = Terminal(style, "exit", from);
-        var end = Terminal(style, "entry", to);
+        var start = Terminal(style, "exit", from, cell.Id);
+        var end = Terminal(style, "entry", to, cell.Id);
         var route = new List<ChartPoint>(bends.Length + 2) { start.Point ?? from.Center };
         route.AddRange(bends);
         route.Add(end.Point ?? to.Center);
@@ -68,10 +68,11 @@ internal sealed partial class DrawioPageRenderer {
         var requiresPath = start.Point.HasValue && start.Side == TopologyEdgePort.Auto || end.Point.HasValue && end.Side == TopologyEdgePort.Auto;
         var exactRoute = start.Point.HasValue && end.Point.HasValue
             && (routing == TopologyEdgeRouting.Straight || bends.Length > 0 || SameAxis(route[0], route[route.Count - 1]));
-        if (requiresPath && exactRoute && _authoredPaths < 1024 && route.Count <= 4096 && route.Count <= 65536 - _authoredPathPoints) {
+        if (requiresPath && exactRoute && _authoredPaths < TopologyPathDecoration.MaximumPaths
+            && route.Count <= TopologyPathDecoration.MaximumCommands && route.Count <= TopologyPathDecoration.MaximumTotalCommands - _authoredPathCommands) {
             edge.PathGeometry = LinearPath(route);
             _authoredPaths++;
-            _authoredPathPoints += route.Count;
+            _authoredPathCommands += route.Count;
         } else {
             if (requiresPath) {
                 Report("RouteApproximated", "The connector's fractional port could not be represented in the native route.", cell.Id);
@@ -131,10 +132,12 @@ internal sealed partial class DrawioPageRenderer {
         }
     }
 
-    private (TopologyEdgePort Side, ChartPoint? Point) Terminal(DrawioStyle style, string prefix, PlacedVertex vertex) {
+    private (TopologyEdgePort Side, ChartPoint? Point) Terminal(DrawioStyle style, string prefix, PlacedVertex vertex, string edgeId) {
         var x = style.Number(prefix + "X", 0, 1);
         var y = style.Number(prefix + "Y", 0, 1);
         bool perimeter = style.Flag(prefix + "Perimeter", true);
+        if (vertex.HasStencilSurface && perimeter)
+            Report("RouteApproximated", "A stencil attachment uses the cell's rectangular perimeter.", edgeId);
         var dx = style.Number(prefix + "Dx", -4096, 4096) ?? 0;
         var dy = style.Number(prefix + "Dy", -4096, 4096) ?? 0;
         if (!x.HasValue || !y.HasValue) {

@@ -5,8 +5,11 @@ namespace ChartForgeX.Drawio;
 /// <summary>Resource limits applied before a draw.io page is projected or rendered.</summary>
 public sealed class DrawioImportOptions
 {
-    /// <summary>Maximum UTF-16 characters in the input XML, including compressed page text.</summary>
+    /// <summary>Maximum UTF-16 characters in native or SVG XML, including compressed page text.</summary>
     public int MaximumInputCharacters { get; set; } = 8 * 1024 * 1024;
+
+    /// <summary>Maximum total bytes in an editable SVG or PNG carrier.</summary>
+    public int MaximumCarrierBytes { get; set; } = 64 * 1024 * 1024;
 
     /// <summary>Maximum inflated bytes for one compressed page before URI decoding.</summary>
     public int MaximumExpandedPageBytes { get; set; } = 8 * 1024 * 1024;
@@ -26,6 +29,7 @@ public sealed class DrawioImportOptions
     internal void Validate()
     {
         ValidatePositive(MaximumInputCharacters, nameof(MaximumInputCharacters));
+        ValidatePositive(MaximumCarrierBytes, nameof(MaximumCarrierBytes));
         ValidatePositive(MaximumExpandedPageBytes, nameof(MaximumExpandedPageBytes));
         ValidatePositive(MaximumExpandedBytes, nameof(MaximumExpandedBytes));
         ValidatePositive(MaximumPages, nameof(MaximumPages));

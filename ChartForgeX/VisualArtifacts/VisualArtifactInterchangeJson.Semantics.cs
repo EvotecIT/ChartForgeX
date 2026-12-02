@@ -152,6 +152,7 @@ internal static partial class VisualArtifactInterchangeJson {
         OptionalString(writer, "borderColor", topology.BorderColor);
         PreparedNodeBasis(writer, topology.PreparedNodeBasis);
         SurfaceElements(writer, topology.SurfaceElementAppearance);
+        TopologyPaths(writer, topology.SurfacePaths, "surfacePaths");
         SurfacePaint(writer,topology.StrokeWidth,topology.Opacity,topology.SurfaceOpacity,topology.DashPattern);
         CaptionRuns(writer, "labelRuns", topology.LabelContent);
         DetailTextStyle(writer, topology.SubtitleTextStyle, "subtitleTextStyle");
@@ -455,6 +456,7 @@ internal static partial class VisualArtifactInterchangeJson {
             ShowLabel = OptionalBool(item, "showLabel") ?? true,
             MaximumLabelCharacters = OptionalInt(item, "maximumLabelCharacters"), MaximumTextWidth = OptionalNumber(item, "maximumTextWidth"), ContentPadding = OptionalNumber(item, "contentPadding"), Artwork = ReadArtwork(item)
         };
+        ReadTopologyPaths(item, result.SurfacePaths, "surfacePaths");
         ReadSurfaceDash(item,result.DashPattern);return result;
     }
 

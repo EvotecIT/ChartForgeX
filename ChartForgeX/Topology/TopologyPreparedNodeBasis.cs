@@ -72,6 +72,10 @@ internal sealed partial class TopologyPreparedNodeBasis {
         if (raw.CaptionGap.HasValue) raw.CaptionGap /= Factor;
         if (raw.StrokeWidth.HasValue) raw.StrokeWidth /= Factor;
         for (var index = 0; index < raw.DashPattern.Count; index++) raw.DashPattern[index] /= Factor;
+        if (Factor != 1) {
+            for (var index = 0; index < raw.SurfacePaths.Count; index++)
+                raw.SurfacePaths[index] = raw.SurfacePaths[index].Transform(point => new ChartPoint(point.X / Factor, point.Y / Factor), 1 / Factor);
+        }
         foreach (var detail in raw.Details) {
             UnprojectStyle(detail.TextStyle);
             if (detail.BadgeStyle != null) detail.BadgeStyle = detail.BadgeStyle.Scale(1 / Factor);

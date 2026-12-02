@@ -9,7 +9,7 @@ namespace ChartForgeX.Topology;
 internal sealed partial class VisualTopologyCompiler {
     private void ValidateSurfacePaintHost() {
         if(!_options.Html.Interactions||!_options.Html.ForceGraphControls)return;
-        if(_source.Nodes.Any(node=>node.SurfaceElementAppearance!=null||TopologySurfacePaintRules.HasOverrides(node.StrokeWidth,node.Opacity,node.SurfaceOpacity,node.DashPattern))
+        if(_source.Nodes.Any(node=>node.SurfacePaths.Count>0||node.SurfaceElementAppearance!=null||TopologySurfacePaintRules.HasOverrides(node.StrokeWidth,node.Opacity,node.SurfaceOpacity,node.DashPattern))
             ||_source.Groups.Any(group=>TopologySurfacePaintRules.HasOverrides(group.StrokeWidth,group.Opacity,group.SurfaceOpacity,group.DashPattern)))
             throw new NotSupportedException("Typed native surface paints cannot be rewritten by live force graph controls.");
     }
@@ -30,9 +30,14 @@ internal sealed partial class VisualTopologyCompiler {
     private ChartRect IncludeSurfaceStrokeBounds(ChartRect content) {
         if(_options.IncludeGroups)foreach(var group in _chart.Groups)if(group.StrokeWidth.HasValue)Include(new ChartRect(group.X,group.Y,group.Width,group.Height),
             SurfaceStrokeWidth(group.StrokeWidth,_options.SelectedGroupIds.Contains(group.Id)?2.4:0)/2);
-        foreach(var node in _chart.Nodes)if(node.StrokeWidth.HasValue) {
+        foreach(var node in _chart.Nodes)if(node.StrokeWidth.HasValue || node.SurfacePaths.Count > 0) {
             var mode=TopologyRenderPrimitives.EffectiveNodeDisplayMode(node,_options);
-            if(mode==TopologyNodeDisplayMode.Hidden||mode==TopologyNodeDisplayMode.Artwork&&TopologyRenderPrimitives.ResolveRenderableNodeArtwork(node,_options)!=null&&!HasArtworkSurfacePolicy(node)
+            if(mode==TopologyNodeDisplayMode.Hidden)continue;
+            if (node.SurfacePaths.Count > 0) {
+                foreach (var path in node.SurfacePaths) Include(node.SurfacePathInkBounds(path), 0);
+                continue;
+            }
+            if(mode==TopologyNodeDisplayMode.Artwork&&TopologyRenderPrimitives.ResolveRenderableNodeArtwork(node,_options)!=null&&!HasArtworkSurfacePolicy(node)
                 ||mode==TopologyNodeDisplayMode.Dot&&node.Shape!=TopologyNodeShape.DoubleCircle)continue;
             if(node.Shape.HasValue)foreach(var part in TopologyNodeShapeGeometry.SceneParts(node)) {if(part.Ink)Include(part.Path.Bounds(),NodeSurfaceStrokeWidth(node,part.ContourPaint)/2);}
             else Include(new ChartRect(node.X,node.Y,node.Width,node.Height),NodeSurfaceStrokeWidth(node)/2);

@@ -19,8 +19,8 @@
     <PackageId>ChartForgeX.Drawio</PackageId>
     <Version>$(ChartForgeXProductVersion)</Version>
     <Authors>Evotec</Authors>
-    <Description>Native draw.io XML import and deterministic SVG, PNG and static HTML rendering through ChartForgeX.</Description>
-    <PackageReleaseNotes>Import plain and compressed draw.io pages, render them with ChartForgeX, and inspect diagram fidelity diagnostics.</PackageReleaseNotes>
+    <Description>Native draw.io import, editable SVG and PNG carriers, stencil rendering, and lossless source recovery through ChartForgeX.</Description>
+    <PackageReleaseNotes>Import native draw.io XML or editable SVG and PNG, render stencils, inspect diagnostics, and save the original source.</PackageReleaseNotes>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageIcon>ChartForgeX.png</PackageIcon>

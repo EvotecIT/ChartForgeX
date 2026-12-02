@@ -32,8 +32,9 @@ internal sealed partial class DrawioPageRenderer {
     private int _captionCharacters;
     private int _waypointCount;
 
-    private DrawioPageRenderer(DrawioPage page) {
+    private DrawioPageRenderer(DrawioPage page, DrawioRenderOptions? options) {
         _page = page;
+        _stencilLibraries = CaptureStencilLibraries(options);
         _children = page.Cells.Where(cell => cell.ParentId != null).ToLookup(cell => cell.ParentId!, StringComparer.Ordinal);
         _diagnostics = new List<DrawioDiagnostic>(page.ImportDiagnostics);
         _chart = new TopologyChart {
@@ -44,7 +45,7 @@ internal sealed partial class DrawioPageRenderer {
     }
 
     internal static DrawioPageRenderResult Render(DrawioPage page, DrawioRenderOptions? options) =>
-        new DrawioPageRenderer(page).Render(options?.RequireLossless == true);
+        new DrawioPageRenderer(page, options).Render(options?.RequireLossless == true);
 
     private DrawioPageRenderResult Render(bool requireLossless) {
         foreach (var layer in _children[_page.RootId]) {
@@ -112,7 +113,7 @@ internal sealed partial class DrawioPageRenderer {
                 "topology.label-truncated" or "topology.label-lines" or "text.inline-truncated")) {
             Report("CaptionOverflow", "One or more captions did not fit their authored bounds. Their complete labels remain in the diagram semantics.");
         }
-        var result = new DrawioPageRenderResult(topology, artifact, _diagnostics.ToArray());
+        var result = new DrawioPageRenderResult(topology, artifact, _diagnostics.ToArray(), _page.SourceXml);
         if (requireLossless) result.ThrowIfLoss();
         return result;
     }
@@ -219,6 +220,7 @@ internal sealed partial class DrawioPageRenderer {
         internal int Depth { get; }
         internal bool IsGroup { get; }
         internal bool HasVisibleInk { get; set; }
+        internal bool HasStencilSurface { get; set; }
         internal ChartPoint Center => new(Bounds.X + Bounds.Width / 2, Bounds.Y + Bounds.Height / 2);
     }
 

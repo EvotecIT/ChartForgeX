@@ -176,6 +176,11 @@ public sealed partial class TopologyChartValidator {
         var groupIds = new HashSet<string>(chart.Groups.Select(group => group.Id), StringComparer.Ordinal);
         var pathCount = chart.PathDecorations.Count;
         var pathCommands = chart.PathDecorations.Sum(path => path?.Commands.Count ?? 0); var pathPoints = 0;
+        foreach (var node in chart.Nodes) {
+            if (node.SurfacePaths.Count == 0) continue;
+            pathCount += node.SurfacePaths.Count;
+            pathCommands += node.SurfacePaths.Sum(path => path?.Commands.Count ?? 0);
+        }
         foreach (var edge in chart.Edges) {
             ValidateInterpolationPolicy(edge, result);
             if (string.IsNullOrWhiteSpace(edge.Id)) Add(result, "edge-id-empty", "Edge id is required.", null);

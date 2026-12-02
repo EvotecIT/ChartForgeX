@@ -13,7 +13,8 @@ internal sealed partial class DrawioXmlReader
     {
         try
         {
-            using var input = new CompressedPageStream(Convert.FromBase64String(data));
+            byte[] compressed = Convert.FromBase64String(data);
+            using var input = new DrawioDeflatePayloadStream(compressed, 0, compressed.Length);
             using var inflater = new DeflateStream(input, CompressionMode.Decompress);
             using var output = new MemoryStream();
             var buffer = new byte[8192];
@@ -42,7 +43,7 @@ internal sealed partial class DrawioXmlReader
         }
     }
 
-    private static string DecodeUriComponent(byte[] buffer, int count)
+    internal static string DecodeUriComponent(byte[] buffer, int count)
     {
         // Decode one percent-encoding layer in place. A literal plus remains a plus.
         int write = 0;
@@ -75,21 +76,5 @@ internal sealed partial class DrawioXmlReader
         if (value >= 'A' && value <= 'F') return value - 'A' + 10;
         if (value >= 'a' && value <= 'f') return value - 'a' + 10;
         return -1;
-    }
-    // DeflateStream can otherwise return EOF before seeing the end of a raw DEFLATE block.
-    // The inflater asks the underlying stream for more data only while decoding is unfinished.
-    private sealed class CompressedPageStream : MemoryStream
-    {
-        internal CompressedPageStream(byte[] bytes) : base(bytes, writable: false) { }
-
-        public override int Read(byte[] buffer, int offset, int count)
-        {
-            int read = base.Read(buffer, offset, count);
-            if (read == 0 && count != 0)
-            {
-                throw new InvalidDataException("A compressed draw.io page ended before its final DEFLATE block.");
-            }
-            return read;
-        }
     }
 }

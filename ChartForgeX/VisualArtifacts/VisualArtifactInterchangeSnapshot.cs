@@ -383,6 +383,7 @@ internal static partial class VisualArtifactInterchangeSnapshot {
             Artwork = Copy(source.Artwork),
         };
         copy.DashPattern.AddRange(source.DashPattern);
+        copy.SurfacePaths.AddRange(source.SurfacePaths);
         return copy;
     }
 

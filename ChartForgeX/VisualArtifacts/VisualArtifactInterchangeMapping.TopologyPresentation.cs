@@ -52,7 +52,9 @@ public static partial class VisualArtifactInterchangeMapping {
             ShowLabel = node.ShowLabel,
             MaximumLabelCharacters = node.MaximumLabelCharacters
         };
-        mapped.DashPattern.AddRange(node.DashPattern);return mapped;
+        mapped.DashPattern.AddRange(node.DashPattern);
+        mapped.SurfacePaths.AddRange(node.SurfacePaths);
+        return mapped;
     }
 
     private static VisualArtifactInterchangeTopologyEdge MapEdgePresentation(TopologyEdge edge, InterchangeIdScope ids) {
