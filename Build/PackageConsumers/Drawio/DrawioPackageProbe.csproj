@@ -9,8 +9,20 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
+  <!-- Repository-wide project discovery can restore the probe before its package exists.
+       The qualification copy lives outside the repository and uses the staged package. -->
+  <PropertyGroup>
+    <DrawioSourceProject>../../../ChartForgeX.Drawio/ChartForgeX.Drawio.csproj</DrawioSourceProject>
+    <DrawioProbeFixture>review-workflow-compressed.drawio</DrawioProbeFixture>
+    <DrawioProbeFixture Condition="Exists('$(DrawioSourceProject)')">../../../tests/drawio-conformance/fixtures/review-workflow-compressed.drawio</DrawioProbeFixture>
+  </PropertyGroup>
   <ItemGroup>
-    <EmbeddedResource Include="review-workflow-compressed.drawio" LogicalName="DrawioProbe.review-workflow-compressed.drawio" WithCulture="false" />
+    <EmbeddedResource Include="$(DrawioProbeFixture)" LogicalName="DrawioProbe.review-workflow-compressed.drawio" WithCulture="false" />
+  </ItemGroup>
+  <ItemGroup Condition="Exists('$(DrawioSourceProject)')">
+    <ProjectReference Include="$(DrawioSourceProject)" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup Condition="!Exists('$(DrawioSourceProject)')">
     <PackageReference Include="ChartForgeX.Drawio" Version="$(PackageVersion)" PrivateAssets="all" />
   </ItemGroup>
   <ItemGroup Condition="'$(TargetFramework)' == 'net472'">
