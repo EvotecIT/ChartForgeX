@@ -36,8 +36,10 @@ Pages keep their source order, names and IDs, and cell IDs are local to a page. 
 The same `Load` call reads native `.drawio` files and the editable SVG and PNG files draw.io exports. The preview comes from the page you choose, and the complete source travels with it, including other pages, hidden layers and editor metadata.
 
 ```csharp
-using var input = File.OpenRead("workflow.drawio.png");
-var diagram = DrawioDocument.Load(input);
+DrawioDocument diagram;
+using (var input = File.OpenRead("workflow.drawio.png"))
+    diagram = DrawioDocument.Load(input);
+
 var preview = diagram.Pages[0].Render();
 
 diagram.Save("workflow.drawio");

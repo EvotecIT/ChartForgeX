@@ -98,7 +98,7 @@ The importer runs offline. Native and embedded draw.io XML prohibit DTDs. The SV
 | Limit | Default | Applies to |
 | --- | --- | --- |
 | `MaximumInputCharacters` | 8 Mi characters | Native XML, a whole editable SVG, and the draw.io XML embedded in an SVG or PNG |
-| `MaximumCarrierBytes` | 64 MiB | A whole editable PNG. An editable SVG is also held to its character limit, so in practice it stays under 8 Mi characters |
+| `MaximumCarrierBytes` | 64 MiB | A whole editable SVG or PNG. An editable SVG must also stay within `MaximumInputCharacters`, so in practice it stays under 8 Mi characters |
 | `MaximumExpandedPageBytes` | 8 MiB | Inflated content of one compressed page |
 | `MaximumExpandedBytes` | 32 MiB | Inflated content across all compressed pages, and the inflated `zTXt` metadata of an editable PNG |
 | `MaximumPages` | 64 | Pages in one document |
