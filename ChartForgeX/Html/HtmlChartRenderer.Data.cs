@@ -1,8 +1,10 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using ChartForgeX.Core;
 using ChartForgeX.Rendering;
 using ChartForgeX.Svg;
+using ChartForgeX.Themes;
 
 namespace ChartForgeX.Html;
 
@@ -49,16 +51,28 @@ public sealed partial class HtmlChartRenderer {
         var name = chart.Accessibility.Name ?? (!string.IsNullOrWhiteSpace(chart.Title) ? chart.Title : chart.Options.Labels.UntitledChart);
         var description = chart.Accessibility.Description ?? chart.Options.Labels.Describe(ChartAccessibleDescription.Facts(chart));
         var height = chart.Options.Size.Height;
-        var block = new ChartDataBlock(chart, options.MaxRows) {
-            Drawing = new ChartDataDrawing(type, height, string.IsNullOrWhiteSpace(chart.Title) ? null : chart.Title, description)
-        };
+        // An Auto chart paints with the same custom properties as its width set, so it follows the page's colour scheme and
+        // the shared colour roles; host colour variables are used as given.
+        var auto = AutoThemeStyle.ForHtml(chart.Options.Theme, chart.Options.ThemeMode, chart.Options.SvgColorVariables);
+        var variables = auto?.Variables ?? chart.Options.SvgColorVariables;
+        var drawing = new ChartDataDrawing(type, height, string.IsNullOrWhiteSpace(chart.Title) ? null : chart.Title, description) { Variables = variables };
+        var block = new ChartDataBlock(chart, options.MaxRows) { Drawing = drawing };
+        // Series take the paint their native legend shows.
+        IReadOnlyDictionary<int, string>? seriesPaints = null;
+        if (type != "heatmap") {
+            var svgOptions = new VisualSvgOptions(VisualSvgOptions.ShortNamespace(idScope), chart.Options.SvgColorVariables, responsive: true);
+            if (auto != null) svgOptions = svgOptions.WithColorScope(auto.Variables);
+            seriesPaints = VisualSceneSvgRenderer.SeriesPaints(chart.PrepareNamingTimeZoneOnce().Scene, svgOptions);
+        }
         var writer = new HtmlMarkupWriter();
+        if (auto != null) writer.RawTrusted(auto.StyleElement);
         // The height is reserved before the browser draws, so the page doesn't move when the chart appears.
         writer.StartElement("div").Attribute("class", DataChartClass).Attribute("data-cfx-data-chart", type)
             .Attribute("data-cfx-scope", VisualSvgOptions.ShortNamespace(idScope)).Attribute("role", "figure").Attribute("aria-label", name)
+            .Attribute(AutoThemeStyle.ScopeAttribute, auto?.Id).Attribute(AutoThemeStyle.Attribute, auto == null ? null : AutoThemeStyle.AttributeValue)
             .Attribute("style", "min-height:" + Math.Round((double)height).ToString(CultureInfo.InvariantCulture) + "px").EndStartElement();
         writer.StartElement("script").Attribute("type", "application/json").BooleanAttribute(HtmlWidthSetOptions.DataAttribute).EndStartElement()
-            .RawTrusted(block.ToJson(Array.Empty<(int, PreparedVisual)>(), null)).EndElement();
+            .RawTrusted(block.ToJson(Array.Empty<(int, PreparedVisual)>(), seriesPaints)).EndElement();
         writer.EndElement();
         html = HtmlStrictStyles.Apply(writer.Build(), _nonce);
         return true;

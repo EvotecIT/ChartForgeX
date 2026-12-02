@@ -77,7 +77,7 @@ These attributes identify data marks in every family and carry the display text 
 | `states`, `lanes` | Period tables: state key, text and quiet flag; lanes with starts, lengths (`null` while open), optional elapsed durations for open periods (tenths of a millisecond), states, texts, labels `l`, details `i` and links `h` |
 | `u` | Series without tabular data: key, name, kind |
 | `h` | With hover, per drawing: width, plot rectangle, and the sample positions in the drawing (`null` outside its plot) |
-| `d` | In a data chart: `type`, height `h`, `title`, `desc`; for a heatmap also column labels `cols`, `gap`, radius `r` (`rr` when authored), `latest`, `nocols`, `norows`, `states` as `[key, label, colour, fill opacity, pattern, outline opacity, line colour]`, `legend`, and `rows` with name `n`, group `g`, state indexes `k` and text references for tooltips `tt`, links `hr` and cell text `x` |
+| `d` | In a data chart: `type`, height `h`, `title`, `desc`, and the paints of text, axis text and grid lines `ink`; for a heatmap also column labels `cols`, `gap`, radius `r` (`rr` when authored), `latest`, `nocols`, `norows`, `states` as `[key, label, colour, fill opacity, pattern, outline opacity, line colour]`, followed in an Auto chart by its fill, outline and hatch line paints, `legend`, and `rows` with name `n`, group `g`, state indexes `k` and text references for tooltips `tt`, links `hr` and cell text `x` |
 
 A list of whole numbers has one `[value, count]` pair for repeated entries, or is a packed text of differences, whichever is shorter. A series without `kind` is a line. A text reference of zero or more is a dictionary entry; `-1` is the first number rule, the time pattern or no text.
 

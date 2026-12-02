@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using ChartForgeX.Core;
 using ChartForgeX.Primitives;
+using ChartForgeX.Themes;
 
 namespace ChartForgeX.Rendering;
 
@@ -19,6 +20,10 @@ internal sealed class ChartDataDrawing {
     internal double Height { get; }
     internal string? Title { get; }
     internal string? Description { get; }
+
+    /// <summary>Gets or sets the colour variables the native drawing paints with, for a chart that follows the page's theme.
+    /// Paints are then written as the same custom property expressions; without them they are literal colours.</summary>
+    internal SvgColorVariables? Variables { get; set; }
 }
 
 internal sealed partial class ChartDataBlock {
@@ -27,6 +32,9 @@ internal sealed partial class ChartDataBlock {
 
     /// <summary>The most series and categories of a series chart the browser renderer draws.</summary>
     internal const int MaximumSeries = 32, MaximumCategories = 10000;
+
+    // Hatch lines are drawn in the backdrop colour at this opacity, as the native pattern tiles draw them.
+    private const double HatchOpacity = .45;
 
     /// <summary>Gets or sets the drawing the block also describes, written as its <c>d</c> member.</summary>
     internal ChartDataDrawing? Drawing { get; set; }
@@ -84,13 +92,24 @@ internal sealed partial class ChartDataBlock {
         var json = new Json().Name("d").Open('{').Name("type").Text(drawing.Type).Name("h").Number(Math.Round(drawing.Height, 1));
         if (!string.IsNullOrWhiteSpace(drawing.Title)) json.Name("title").Text(drawing.Title!);
         if (!string.IsNullOrWhiteSpace(drawing.Description)) json.Name("desc").Text(drawing.Description!);
-        if (drawing.Type == "heatmap") WriteHeatmap(json);
+        // Text, axis text and grid lines, painted as the native drawing paints them.
+        var theme = _chart.Options.ThemeMode == ThemeMode.Auto ? _chart.Options.Theme.ResolvePresentation(ThemeMode.Light) : _chart.Options.ResolvedTheme;
+        json.Name("ink").Open('[').Text(Paint(drawing, theme.Text, 1, SvgColorRole.Text)).Text(Paint(drawing, theme.Text2, 1, SvgColorRole.Text))
+            .Text(Paint(drawing, theme.Grid, 1, SvgColorRole.Grid)).Close(']');
+        if (drawing.Type == "heatmap") WriteHeatmap(json, drawing);
         return json.Close('}');
+    }
+
+    // The colour at an opacity, as the native drawing writes it: the custom property expression of a themed colour, else the colour.
+    private static string Paint(ChartDataDrawing drawing, ChartColor color, double opacity, SvgColorRole role) {
+        var alpha = color.A / 255.0 * opacity;
+        if (drawing.Variables != null && drawing.Variables.TryPaint(color, alpha, role, out var paint)) return paint;
+        return alpha >= 0.9995 ? color.WithAlpha(255).ToCss() : color.WithOpacity(Math.Max(0, Math.Min(1, alpha))).ToCss();
     }
 
     // Cells as state indexes, one row each; tooltips, links and cell text as dictionary references. The states carry how the
     // native renderer paints them (ChartStateMark), so both drawings show the same colours, patterns and outlines.
-    private void WriteHeatmap(Json json) {
+    private void WriteHeatmap(Json json, ChartDataDrawing drawing) {
         var options = _chart.Options;
         var columns = Columns(_chart);
         var format = ChartAxisValueFormatter.Create(options.XAxis, columns);
@@ -130,7 +149,12 @@ internal sealed partial class ChartDataBlock {
                 ChartStatePattern.Hatched => 1, ChartStatePattern.CrossHatched => 2, ChartStatePattern.Outlined => 3, _ => 0
             };
             json.Open('[').Text(state.Key).Text(state.Label).Text(state.Color.ToHex()).Number(Math.Round(mark.FillOpacity, 3)).Number(pattern)
-                .Number(Math.Round(mark.OutlineOpacity, 3)).Text(mark.LineColor.ToHex()).Close(']');
+                .Number(Math.Round(mark.OutlineOpacity, 3)).Text(mark.LineColor.ToHex());
+            // A chart that follows the page's theme also carries the fill, outline and hatch paints of its native drawing.
+            if (drawing.Variables != null)
+                json.Text(Paint(drawing, state.Color, mark.FillOpacity, SvgColorRole.Status)).Text(Paint(drawing, state.Color, mark.OutlineOpacity, SvgColorRole.Status))
+                    .Text(Paint(drawing, mark.LineColor, HatchOpacity, SvgColorRole.Surface));
+            json.Close(']');
         }
         json.Close(']');
         // The legend lists the registered categories, as the native legend does.

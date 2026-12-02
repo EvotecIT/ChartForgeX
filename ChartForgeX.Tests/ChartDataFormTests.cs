@@ -45,7 +45,7 @@ public sealed class ChartDataFormTests {
     public void AHeatmapCarriesItsColumnsStatesAndEveryCellWithItsTooltipAndLink() {
         var chart = Heatmap(60, 30);
         var html = Data(chart);
-        Assert.Matches("^<div class=\"" + HtmlChartRenderer.DataChartClass + "\" data-cfx-data-chart=\"heatmap\"", html);
+        Assert.Single(Regex.Matches(html, "<div class=\"" + HtmlChartRenderer.DataChartClass + "\" data-cfx-data-chart=\"heatmap\""));
         Assert.DoesNotContain("<svg", html, StringComparison.Ordinal);
         var root = Block(html);
         var texts = root.GetProperty("t").EnumerateArray().Select(text => text.GetString()).ToArray();
@@ -83,7 +83,8 @@ public sealed class ChartDataFormTests {
     [InlineData("stacked")]
     [InlineData("bar")]
     public void SeriesChartsOfOneKindAreDrawnFromTheirRows(string type) {
-        var values = new double?[] { 4, null, 7 };
+        // Lines and areas may have gaps; bars can't.
+        var values = type is "line" or "area" ? new double?[] { 4, null, 7 } : new double?[] { 4, 1, 7 };
         var chart = Chart.Create().Title("Orders").XLabels("North", "South", "West");
         foreach (var name in new[] { "Open", "Closed" }) {
             var points = ChartPoints.FromXY(new[] { 1d, 2, 3 }, values);
@@ -135,6 +136,64 @@ public sealed class ChartDataFormTests {
         // The reserved height moves to the page's stylesheet under a strict policy.
         Assert.DoesNotContain(" style=", html, StringComparison.Ordinal);
         Assert.StartsWith("<style nonce=\"abc\"", html, StringComparison.Ordinal);
+    }
+
+    /// <summary>An Auto heatmap whose states are the theme's operational states, so the native drawing paints them with theme properties.</summary>
+    internal static Chart ThemedHeatmap(ThemeMode mode) {
+        var chart = Chart.Create().Size(800, 260).ThemeMode(mode);
+        var states = chart.Options.Theme.Resolve(ThemeMode.Light).ToTokens().Status.OperationalStateCategories()
+            .Select(state => state.Key == "up" ? new ChartStateCategory(state.Key, state.Label, state.Color, state.Pattern, ChartStateEmphasis.Quiet) : state).ToArray();
+        chart.StateCategories(states).XLabels(states.Select(state => state.Key).ToArray());
+        for (var row = 0; row < 3; row++)
+            chart.AddHeatmapCategoryRow("Site " + row, states.Select(state => (ChartHeatmapCell?)new ChartHeatmapCell(state.Key, tooltip: state.Label, href: "#" + state.Key)).ToArray());
+        return chart;
+    }
+
+    [Fact]
+    public void AnAutoHeatmapPaintsItsCellsWithTheExpressionsOfItsWidthSet() {
+        var chart = ThemedHeatmap(ThemeMode.Auto);
+        var html = Data(chart);
+        var widths = new HtmlChartRenderer().RenderWidths(chart, "chart");
+        // Both forms define the theme's properties on their own element, so the page's colour scheme and shared roles apply.
+        Assert.Contains("data-cfx-theme-mode=\"auto\"", html, StringComparison.Ordinal);
+        Assert.Contains("@media (prefers-color-scheme:dark)", html, StringComparison.Ordinal);
+        var drawing = Block(html).GetProperty("d");
+        var states = drawing.GetProperty("states").EnumerateArray().ToArray();
+        Assert.Equal(chart.Series[0].HeatmapCells.Count, states.Length);
+        foreach (var state in states) {
+            var fill = state[7].GetString()!;
+            Assert.StartsWith(fill.StartsWith("color-mix(", StringComparison.Ordinal) ? "color-mix(in srgb, var(--cfx-auto-" : "var(--cfx-auto-", fill, StringComparison.Ordinal);
+            Assert.Contains("{fill:" + fill + ";", widths, StringComparison.Ordinal);
+            if (state[4].GetInt32() == 3) Assert.Contains("stroke:" + state[8].GetString() + ";", widths, StringComparison.Ordinal);
+            if (state[4].GetInt32() is 1 or 2) Assert.Contains("stroke:" + state[9].GetString() + ";", widths, StringComparison.Ordinal);
+        }
+        var ink = drawing.GetProperty("ink").EnumerateArray().Select(paint => paint.GetString()!).ToArray();
+        Assert.All(ink, paint => Assert.StartsWith("var(--cfx-auto-", paint, StringComparison.Ordinal));
+        Assert.Contains("fill:" + ink[1] + ";", widths, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(ThemeMode.Light)]
+    [InlineData(ThemeMode.Dark)]
+    public void ChartsInAFixedModeKeepLiteralColours(ThemeMode mode) {
+        var chart = ThemedHeatmap(mode);
+        var html = Data(chart);
+        Assert.DoesNotContain("var(", html, StringComparison.Ordinal);
+        var drawing = Block(html).GetProperty("d");
+        Assert.All(drawing.GetProperty("states").EnumerateArray(), state => Assert.Equal(7, state.GetArrayLength()));
+        var text = chart.Options.Theme.ResolvePresentation(mode).Text.ToHex();
+        Assert.Equal(text, drawing.GetProperty("ink")[0].GetString(), ignoreCase: true);
+    }
+
+    [Fact]
+    public void AnAutoSeriesChartPaintsItsSeriesAsItsLegendDoes() {
+        var chart = Chart.Create().ThemeMode(ThemeMode.Auto).XLabels("North", "South").AddLine("Open", ChartPoints.FromValues(1, 2)).AddLine("Closed", ChartPoints.FromValues(2, 1));
+        var widths = new HtmlChartRenderer().RenderWidths(chart, "chart");
+        foreach (var series in Block(Data(chart)).GetProperty("s").EnumerateArray()) {
+            var paint = series.GetProperty("c").GetString()!;
+            Assert.StartsWith("var(--cfx-auto-", paint, StringComparison.Ordinal);
+            Assert.Contains(paint, widths, StringComparison.Ordinal);
+        }
     }
 
     [Fact]

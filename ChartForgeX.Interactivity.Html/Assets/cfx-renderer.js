@@ -47,6 +47,7 @@
     captured.height = input.height ?? null;
     captured.showTitle = input.showTitle !== false;
     captured.description = input.description || null;
+    captured.paint = capturePaint(input.paint);
     return captured;
   }
   function optionalTexts(values, count, field) {
@@ -61,6 +62,24 @@
     const scheme = /^\s*([a-z][a-z0-9+.-]*):/i.exec(value);
     if (scheme && !/^(?:https?|mailto)$/i.test(scheme[1])) throw new TypeError("ChartForgeX: heatmap links must be relative, fragment, http, https or mailto links.");
     return value;
+  }
+  // Paints are colours a page's theme may change: a hexadecimal colour, or an expression of colour functions and custom
+  // properties such as var(--cfx-auto-color-text-primary, #16181C). They are written as presentation attributes, which
+  // resolve custom properties like any other paint and need no style attribute, so strict content security policies allow them.
+  const paintFunctions = /^(?:var|color-mix|rgba?|hsla?|okl(?:ch|ab))$/i;
+  function paintValue(value, field) {
+    if (value === undefined || value === null) return null;
+    if (typeof value !== "string" || value.length > 600 || !/^[-\w\s#.,%()/]+$/.test(value)
+        || Array.from(value.matchAll(/([a-z-]+)\s*\(/gi)).some(match => !paintFunctions.test(match[1])))
+      throw new TypeError("ChartForgeX: " + field + " must be a colour or a colour expression.");
+    return value;
+  }
+  function capturePaint(paint) {
+    if (paint === undefined || paint === null) return null;
+    if (typeof paint !== "object" || paint.series !== undefined && paint.series !== null && (!Array.isArray(paint.series) || paint.series.length > 32))
+      throw new TypeError("ChartForgeX: paint holds text, muted and grid colours and up to 32 series colours.");
+    return Object.freeze({ text: paintValue(paint.text, "the text paint"), muted: paintValue(paint.muted, "the muted text paint"),
+      grid: paintValue(paint.grid, "the grid paint"), series: Object.freeze((paint.series || []).map(value => paintValue(value, "a series paint"))) });
   }
   function captureHeatmap(input) {
     const columns = input.columns, rows = input.rows;
@@ -82,7 +101,9 @@
       if (typeof fill !== "number" || !(fill >= 0 && fill <= 1) || typeof outline !== "number" || !(outline >= 0 && outline <= 1)
           || !["", "hatched", "cross-hatched", "outlined"].includes(pattern))
         throw new TypeError("ChartForgeX: state fills and outlines are opacities, and patterns are hatched, cross-hatched or outlined.");
-      return Object.freeze({ id, label, color: state.color, fill, outline, pattern, line: state.line || "#ffffff" });
+      const paints = state.paint === undefined || state.paint === null ? null : Object.freeze({ fill: paintValue(state.paint.fill, "a state fill"),
+        outline: paintValue(state.paint.outline, "a state outline"), line: paintValue(state.paint.line, "a state line") });
+      return Object.freeze({ id, label, color: state.color, fill, outline, pattern, line: state.line || "#ffffff", paint: paints });
     }));
     const rowIds = new Set();
     const captured = rows.map(row => {
@@ -172,6 +193,7 @@
     if (data.height !== null) result.height = data.height;
     if (!data.showTitle) result.showTitle = false;
     if (data.description) result.description = data.description;
+    if (data.paint) result.paint = data.paint;
     return result;
   }
   function element(document, name, attributes, parent, content) {
@@ -236,9 +258,11 @@
     catch { number = new Intl.NumberFormat(undefined, { maximumSignificantDigits: 6 }); }
     const svg = element(document, "svg", { xmlns: namespace, viewBox: "0 0 " + width + " " + height,
       width: "100%", height, role: "group", "aria-label": data.label, "data-cfx-renderer": data.type,
-      display: "block", "font-family": "inherit", color: "var(--cfx-color-text,#334155)" });
+      display: "block", "font-family": "inherit", color: data.paint?.text || "var(--cfx-color-text,#334155)" });
     element(document, "title", {}, svg, data.label);
     if (data.description) element(document, "desc", {}, svg, data.description);
+    const ink = index => data.paint?.series[index] || color(index);
+    const grid = data.paint?.grid || "var(--cfx-color-border,#e2e8f0)", axis = data.paint?.muted ? { fill: data.paint.muted } : {};
     const valueCoordinate = value => horizontal ? plot.x + (value - low) / (high - low) * plot.width :
       plot.y + plot.height - (value - low) / (high - low) * plot.height;
     const band = (horizontal ? plot.height : plot.width) / Math.max(1, count);
@@ -263,7 +287,7 @@
         "start", { "font-size": 16, "font-weight": 600 });
       const entries = data.type === "donut" ? data.categories.map((category, index) => [category.label, color(index)])
         : lanes ? data.states.map((state, index) => [state.label, stateColor(data, index)])
-        : data.type === "gauge" ? [] : data.series.map((series, index) => [series.name, color(index)]);
+        : data.type === "gauge" ? [] : data.series.map((series, index) => [series.name, ink(index)]);
       const legendWidth = plot.width / Math.max(1, entries.length);
       entries.forEach(([name, fill], index) => {
         const x = (radial ? 24 : plot.x) + index * (radial ? (width - 48) / entries.length : legendWidth);
@@ -277,10 +301,9 @@
       for (let tick = 0; tick <= 4; tick++) {
         const value = low + (high - low) * (tick / 4), position = valueCoordinate(value);
         element(document, "line", horizontal ? { x1: position, x2: position, y1: plot.y, y2: plot.y + plot.height,
-          stroke: "var(--cfx-color-border,#e2e8f0)" } : { x1: plot.x, x2: plot.x + plot.width,
-          y1: position, y2: position, stroke: "var(--cfx-color-border,#e2e8f0)" }, svg);
-        if (horizontal) label(position, plot.y + plot.height + 23, number.format(value), "middle");
-        else label(plot.x - 10, position + 4, number.format(value), "end");
+          stroke: grid } : { x1: plot.x, x2: plot.x + plot.width, y1: position, y2: position, stroke: grid }, svg);
+        if (horizontal) label(position, plot.y + plot.height + 23, number.format(value), "middle", axis);
+        else label(plot.x - 10, position + 4, number.format(value), "end", axis);
       }
     }
     if (!compact && !radial) {
@@ -296,8 +319,8 @@
         const position = categoryCoordinate(index), room = horizontal ? inset.left - 15 : plot.width / Math.ceil(count / stride);
         const length = Math.max(1, Math.floor(room / 7));
         const shown = category.label.length > length ? category.label.slice(0, length) + "…" : category.label;
-        const node = horizontal ? label(plot.x - 10, position + 4, shown, "end") :
-          label(lanes ? laneStart(index) : position, plot.y + plot.height + 25, shown, lanes ? "start" : "middle");
+        const node = horizontal ? label(plot.x - 10, position + 4, shown, "end", axis) :
+          label(lanes ? laneStart(index) : position, plot.y + plot.height + 25, shown, lanes ? "start" : "middle", axis);
         element(document, "title", {}, node, category.label);
       });
     }
@@ -406,8 +429,8 @@
           const path = "M" + points.map(point => point.join(" ")).join("L");
           if (data.type === "area") element(document, "path", {
             d: path + "L" + points[points.length - 1][0] + " " + zero + "L" + points[0][0] + " " + zero + "Z",
-            fill: color(seriesIndex), "fill-opacity": surface.areaOpacity, stroke: "none" }, svg);
-          element(document, "path", { d: path, fill: "none", stroke: color(seriesIndex), "stroke-width": surface.lineWidth }, svg);
+            fill: ink(seriesIndex), "fill-opacity": surface.areaOpacity, stroke: "none" }, svg);
+          element(document, "path", { d: path, fill: "none", stroke: ink(seriesIndex), "stroke-width": surface.lineWidth }, svg);
           points = [];
         };
         series.values.forEach((value, categoryIndex) => {
@@ -421,7 +444,7 @@
         const value = data.type === "win-loss" ? Math.sign(raw) : raw;
         const middle = categoryCoordinate(categoryIndex), position = valueCoordinate(value);
         if (data.type === "line" || data.type === "area") {
-          mark("circle", { cx: middle, cy: position, r: surface.markerRadius, fill: color(seriesIndex) }, seriesIndex, categoryIndex);
+          mark("circle", { cx: middle, cy: position, r: surface.markerRadius, fill: ink(seriesIndex) }, seriesIndex, categoryIndex);
         } else if (data.type === "bullet" && seriesIndex === 1) {
           mark("line", { x1: position, x2: position, y1: middle - band * .28, y2: middle + band * .28,
             stroke: "var(--cfx-color-text,#334155)", "stroke-width": 3 }, seriesIndex, categoryIndex);
@@ -449,9 +472,9 @@
             }
           }
           mark("rect", horizontal ? { x: Math.min(a, b), y: middle + offset - thickness / 2,
-            width: Math.abs(b - a), height: thickness, fill: color(seriesIndex) } :
+            width: Math.abs(b - a), height: thickness, fill: ink(seriesIndex) } :
             { x: middle + offset - thickness / 2, y: top, width: thickness,
-              height: bottom - top, fill: color(seriesIndex) }, seriesIndex, categoryIndex);
+              height: bottom - top, fill: ink(seriesIndex) }, seriesIndex, categoryIndex);
         }
       });
     });
@@ -464,7 +487,8 @@
     const height = data.height || Math.max(160, Math.min(2400, data.rows.length * 18 + 120));
     const svg = element(document, "svg", { xmlns: namespace, viewBox: "0 0 " + width + " " + height, width: "100%", height,
       role: "group", "aria-label": data.label, "data-cfx-renderer": "heatmap", display: "block", "font-family": "inherit",
-      color: "var(--cfx-color-text,#334155)" });
+      color: data.paint?.text || "var(--cfx-color-text,#334155)" });
+    const axis = data.paint?.muted ? { fill: data.paint.muted } : {};
     element(document, "title", {}, svg, data.label);
     if (data.description) element(document, "desc", {}, svg, data.description);
     const label = (x, y, value, anchor, extra = {}) => element(document, "text",
@@ -501,12 +525,16 @@
       if (state.pattern !== "hatched" && state.pattern !== "cross-hatched") return;
       const pattern = element(document, "pattern", { id: prefix + index, patternUnits: "userSpaceOnUse", width: 6, height: 6 }, defs);
       const lines = state.pattern === "hatched" ? "M-1 1L1 -1M0 6L6 0M5 7L7 5" : "M-1 1L1 -1M0 6L6 0M5 7L7 5M-1 5L1 7M0 0L6 6M5 -1L7 1";
-      element(document, "path", { d: lines, stroke: state.line, "stroke-opacity": .45, "stroke-width": 1.5, fill: "none" }, pattern);
+      element(document, "path", { d: lines, ...(state.paint?.line ? { stroke: state.paint.line } : { stroke: state.line, "stroke-opacity": .45 }),
+        "stroke-width": 1.5, fill: "none" }, pattern);
     });
     function paint(parent, state, x, y, w, h, r) {
-      element(document, "rect", { x, y, width: w, height: h, rx: r, fill: state.color, "fill-opacity": state.fill }, parent);
+      // Themed paints carry their opacity; literal colours take it as an attribute.
+      element(document, "rect", { x, y, width: w, height: h, rx: r,
+        ...(state.paint?.fill ? { fill: state.paint.fill } : { fill: state.color, "fill-opacity": state.fill }) }, parent);
       if (state.pattern === "outlined")
-        element(document, "rect", { x, y, width: w, height: h, rx: r, fill: "none", stroke: state.color, "stroke-opacity": state.outline,
+        element(document, "rect", { x, y, width: w, height: h, rx: r, fill: "none",
+          ...(state.paint?.outline ? { stroke: state.paint.outline } : { stroke: state.color, "stroke-opacity": state.outline }),
           "stroke-width": 1.5, "stroke-dasharray": "3 2" }, parent);
       else if (state.pattern) element(document, "rect", { x, y, width: w, height: h, rx: r, fill: "url(#" + prefix + data.states.indexOf(state) + ")" }, parent);
     }
@@ -518,7 +546,8 @@
         y += header;
       }
       if (data.rowLabels && rowIndex % stride === 0) {
-        const node = label(plot.x - 8, y + cellHeight / 2 + 4, clip(row.name, plot.x - 12), "end", { "font-size": Math.min(12, Math.max(8, (cellHeight + gap) * stride * .8)) });
+        const node = label(plot.x - 8, y + cellHeight / 2 + 4, clip(row.name, plot.x - 12), "end",
+          { ...axis, "font-size": Math.min(12, Math.max(8, (cellHeight + gap) * stride * .8)) });
         element(document, "title", {}, node, row.name);
       }
       for (let column = first; column < count; column++) {
@@ -547,7 +576,7 @@
       const every = Math.max(1, Math.ceil((widest * 7 + 8) / Math.max(1, cellWidth + gap)));
       for (let column = first; column < count; column += every) {
         const node = label(plot.x + (column - first) * (cellWidth + gap) + cellWidth / 2, plot.y + plot.height + 16,
-          clip(data.columns[column], (cellWidth + gap) * every - 4), "middle");
+          clip(data.columns[column], (cellWidth + gap) * every - 4), "middle", axis);
         element(document, "title", {}, node, data.columns[column]);
       }
     }
@@ -758,7 +787,9 @@
   // The block's drawing member (ChartDataBlock.Drawing): texts are dictionary references, cell lists are packed by the writer.
   function fromBlock(data) {
     const draw = data.draw, dictionary = data.texts, list = data.list;
-    const named = { label: data.name, showTitle: !!draw.title, description: draw.desc || null, height: draw.h ? Math.min(20000, Math.max(80, draw.h)) : undefined };
+    const ink = draw.ink || [];
+    const named = { label: data.name, showTitle: !!draw.title, description: draw.desc || null, height: draw.h ? Math.min(20000, Math.max(80, draw.h)) : undefined,
+      paint: { text: ink[0], muted: ink[1], grid: ink[2], series: (data.series || []).map(series => series.paint) } };
     if (draw.type === "heatmap") {
       const columns = list(draw.cols).map(reference => dictionary[reference]), count = columns.length;
       const texts = packed => {
@@ -768,7 +799,8 @@
       return { type: "heatmap", ...named, columns, gap: draw.gap, radius: draw.r, authoredRadius: !!draw.rr, latest: !!draw.latest,
         columnLabels: !draw.nocols, rowLabels: !draw.norows, legend: draw.legend || 0,
         states: draw.states.map(state => ({ id: state[0], label: state[1], color: state[2], fill: state[3],
-          pattern: ["", "hatched", "cross-hatched", "outlined"][state[4]] || "", outline: state[5], line: state[6] })),
+          pattern: ["", "hatched", "cross-hatched", "outlined"][state[4]] || "", outline: state[5], line: state[6],
+          paint: state.length > 7 ? { fill: state[7], outline: state[8], line: state[9] } : null })),
         rows: draw.rows.map((row, index) => {
           const cells = list(row.k);
           while (cells.length < count) cells.push(null);

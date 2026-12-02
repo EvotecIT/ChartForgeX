@@ -72,6 +72,26 @@ public sealed class DataFormBrowserTests {
     }
 
     [BrowserFact]
+    public async Task AnAutoHeatmapFollowsThePagesColourScheme() {
+        await using var session = await OpenAsync(Page("<div id=\"chart\">" + Data(ChartDataFormTests.ThemedHeatmap(ThemeMode.Auto), "auto") + "</div>"), 960, 600);
+        var page = session.Page;
+        await page.WaitForSelectorAsync("svg[data-cfx-renderer=heatmap]");
+        const string fill = "() => getComputedStyle(document.querySelector('svg a[data-cfx-state=degraded] rect')).fill";
+        Assert.Equal("rgb(199, 132, 4)", await page.EvaluateAsync<string>(fill));
+        // The quiet state's paint mixes its colour with transparent, as the native drawing does.
+        Assert.Matches(@"^(rgba\(29, 138, 82, 0\.38\)|color\(srgb 0\.11\d* 0\.54\d* 0\.32\d* / 0\.38\))$",
+            await page.EvaluateAsync<string>("() => getComputedStyle(document.querySelector('svg a[data-cfx-state=up] rect')).fill"));
+        Assert.Equal(0, await page.Locator("#chart [style]").CountAsync());
+        await page.EmulateMediaAsync(new() { ColorScheme = Microsoft.Playwright.ColorScheme.Dark });
+        Assert.NotEqual("rgb(199, 132, 4)", await page.EvaluateAsync<string>(fill));
+        // A page that defines the shared colour role paints the cells with it.
+        await page.EvaluateAsync("() => document.documentElement.style.setProperty('--hfx-color-severity-medium-fill', '#123456')");
+        Assert.Equal("rgb(18, 52, 86)", await page.EvaluateAsync<string>(fill));
+        Assert.Equal("[]", await page.EvaluateAsync<string>("() => JSON.stringify(violations)"));
+        AssertNoConsoleErrors(session);
+    }
+
+    [BrowserFact]
     public async Task DataChartsDrawOnceAndAChartAddedOrRemovedLaterIsDrawnOrReleased() {
         var later = ChartDataFormTests.Heatmap(4, 7);
         await using var session = await OpenAsync(Page("<div id=\"line\">" + Data(Orders(), "line") + "</div>"
