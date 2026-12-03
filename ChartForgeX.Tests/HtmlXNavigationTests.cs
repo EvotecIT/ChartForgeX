@@ -30,8 +30,9 @@ public sealed class HtmlXNavigationTests {
         Assert.Contains("data-cfx-x-range=\"position\"", detail.Html);
         Assert.Equal(Image(full.Html), Image(detail.Html));
         var native = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(Image(detail.Html)));
-        Assert.Contains("data-cfx-x=\"0\"", native); Assert.Contains("data-cfx-x=\"10\"", native);
-        Assert.DoesNotContain("data-cfx-visible=\"false\"", native);
+        // The zoomed chart's overview is the full-domain drawing, written compact because nothing reads its marks.
+        Assert.StartsWith("<svg", native.TrimStart());
+        Assert.DoesNotContain("data-cfx-", native);
         Assert.Equal(4, detail.PreparedVisual.XProjection!.Minimum); Assert.Equal(6, detail.PreparedVisual.XProjection.Maximum);
         var controlsOnly = renderer.PrepareSection(chart, new ChartCartesianViewport(x: new ChartAxisWindow(4, 6)), options => {
             Configure(options); options.XNavigation.IncludeNavigator = false; options.XNavigation.IncludeScrollbar = false;

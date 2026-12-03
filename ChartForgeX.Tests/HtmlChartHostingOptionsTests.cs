@@ -38,15 +38,33 @@ public sealed class HtmlChartHostingOptionsTests {
         Assert.True(defaults.Tooltip.PinOnSelect);
         Assert.Equal(HtmlChartToolbarLayout.Compact, defaults.Toolbar);
         Assert.Equal(HtmlChartResponsiveLayout.Readable, defaults.ResponsiveLayout);
+        Assert.Equal(HtmlChartWheelZoom.Always, defaults.WheelZoom);
         var chart = Chart.Create().AddLine("Measurements", new[] { new ChartPoint(0, 1), new ChartPoint(1, 2) });
         var renderer = new HtmlInteractiveChartRenderer();
         Assert.Null(renderer.PrepareSection(chart).NarrowPreparedVisual);
+        Assert.DoesNotContain("data-cfx-wheel-zoom", renderer.PrepareSection(chart).Html, StringComparison.Ordinal);
         var html = renderer.PrepareSection(chart, configure: options => {
             options.Tooltip.PinOnSelect = false;
             options.Toolbar = HtmlChartToolbarLayout.Compact;
         }).Html;
         Assert.Contains("data-cfx-pin-on-select=\"false\"", html, StringComparison.Ordinal);
         Assert.Contains("data-cfx-toolbar=\"compact\"", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    // A drill-down child opens with its parent's wheel policy, so the wheel behaves the same at every level.
+    public void ModifierWheelZoomIsWrittenForTheChartAndItsDrilldownChildren() {
+        var child = Chart.Create().XLabels("SRV1", "SRV2").AddBar("Updates", new[] { new ChartPoint(0, 3), new ChartPoint(1, 5) });
+        var chart = Chart.Create().XLabels("Warsaw", "Berlin").AddBar("Servers", new[] { new ChartPoint(0, 6), new ChartPoint(1, 4) });
+        var html = new HtmlInteractiveChartRenderer().PrepareSection(chart, configure: options => {
+            options.WheelZoom = HtmlChartWheelZoom.WithModifier;
+            options.Drilldown.Add("Warsaw", child);
+        }).Html;
+        var sections = System.Text.RegularExpressions.Regex.Matches(html, "<section[^>]+class=\"cfx-interactive-chart\"[^>]*>");
+        Assert.Equal(2, sections.Count);
+        foreach (System.Text.RegularExpressions.Match section in sections)
+            Assert.Contains("data-cfx-wheel-zoom=\"modifier\"", section.Value, StringComparison.Ordinal);
+        Assert.Contains("Use Ctrl + scroll to zoom", html, StringComparison.Ordinal);
     }
 
     [Fact]

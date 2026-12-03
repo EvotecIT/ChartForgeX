@@ -85,7 +85,8 @@ public sealed partial class HtmlChartRenderer {
             && ChartCartesianOrientation.ValueAxis(chart, series.ValueAxis).LabelFormatter is { } formatter ? formatter(value)
             : ChartNumericFormatter.FormatTableValue(chart.Options, value));
         string? Label(int index) => index < series.PointLabels.Count ? series.PointLabels[index] : null;
-        string State(string key) => chart.Options.StateTimeline.Categories.FirstOrDefault(category => category.Key == key)?.Label ?? key;
+        var states = ChartStateCategories.Effective(chart, chart.Options.ResolvedTheme.Colors);
+        string State(string key) => states.FirstOrDefault(category => category.Key == key)?.Label ?? key;
 
         switch (series.Kind) {
             case ChartSeriesKind.Gantt:

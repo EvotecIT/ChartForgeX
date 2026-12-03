@@ -111,6 +111,11 @@ public sealed class HtmlChartInteractionOptions {
     /// <summary>Gets the native narrow drawing and container breakpoint used by <see cref="HtmlChartResponsiveLayout.Adaptive"/>.</summary>
     public HtmlChartAdaptiveLayoutOptions Adaptive { get; } = new HtmlChartAdaptiveLayoutOptions();
 
+    /// <summary>Gets or sets when the mouse wheel zooms a chart with the Zoom feature. The default is <see cref="HtmlChartWheelZoom.Always"/>.</summary>
+    /// <remarks>Use <see cref="HtmlChartWheelZoom.WithModifier"/> for charts inside a scrolling page, so the wheel scrolls the page past them.
+    /// A pinch on a touchpad or touch screen, the toolbar and the brush still zoom.</remarks>
+    public HtmlChartWheelZoom WheelZoom { get; set; } = HtmlChartWheelZoom.Always;
+
     /// <summary>Gets or sets the toolbar presentation. The default is the floating <see cref="HtmlChartToolbarLayout.Compact"/>.</summary>
     public HtmlChartToolbarLayout Toolbar { get; set; } = HtmlChartToolbarLayout.Compact;
 
@@ -175,6 +180,14 @@ public enum HtmlChartFrameAlignment {
     Start,
     /// <summary>Places the frame at the inline end of its container.</summary>
     End
+}
+
+/// <summary>Controls when the mouse wheel zooms a chart.</summary>
+public enum HtmlChartWheelZoom {
+    /// <summary>The wheel zooms whenever the pointer is over the plot, as in a full-page chart.</summary>
+    Always,
+    /// <summary>The wheel zooms only with Ctrl or ⌘ held. A plain wheel scrolls the page and briefly shows how to zoom.</summary>
+    WithModifier
 }
 
 /// <summary>Controls the chart toolbar's frame and button density.</summary>

@@ -39,6 +39,8 @@ public sealed partial class HtmlChartLocalization {
         [HtmlChartText.ResetView] = "Reset view",
         [HtmlChartText.ResetZoom] = "Reset zoom",
         [HtmlChartText.ZoomUnavailable] = "Zoom is not available for this chart type",
+        [HtmlChartText.WheelZoomHint] = "Use Ctrl + scroll to zoom",
+        [HtmlChartText.WheelZoomHintApple] = "Use ⌘ + scroll to zoom",
         [HtmlChartText.XNavigation] = "Data range",
         [HtmlChartText.XFullRange] = "Full range",
         [HtmlChartText.XRangeStart] = "Start",

@@ -36,9 +36,9 @@ public sealed class InteractiveBundleTests {
     // The report runtimes also include the saved navigator and viewport guides, drill-down hooks,
     // and detached export styles. PDF capture, dialog support and schedule editing share these readers.
     // Leave room for gzip encoder differences across .NET runtimes and runner platforms.
-    [InlineData(HtmlChartRuntime.Standalone, ChartInteractionFeatures.ReportReview, 315 * 1024 + 128, 98 * 1024 + 192)]
+    [InlineData(HtmlChartRuntime.Standalone, ChartInteractionFeatures.ReportReview, 315 * 1024 + 512, 98 * 1024 + 192)]
     // Lane-group setup, focus and expanded downloads also add about 0.6 KiB to the full runtime, and host PDF faces add 0.5 KiB raw.
-    [InlineData(HtmlChartRuntime.Full, ChartInteractionFeatures.ReportReview, 385 * 1024, 117 * 1024 + 512)]
+    [InlineData(HtmlChartRuntime.Full, ChartInteractionFeatures.ReportReview, 385 * 1024 + 256, 117 * 1024 + 512)]
     public void EmittedRuntimeFitsRawAndGzipBudgets(HtmlChartRuntime runtime, ChartInteractionFeatures features, int rawBudget, int gzipBudget) {
         var asset = HtmlInteractiveAssetFiles.ChartScriptFor(runtime, features);
         var bytes = Encoding.UTF8.GetBytes(asset.Content);

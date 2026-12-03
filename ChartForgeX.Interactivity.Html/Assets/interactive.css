@@ -371,6 +371,28 @@ body {
   opacity: .45;
 }
 
+/* Shown over the plot when a plain wheel scrolls past a chart that zooms only with Ctrl or ⌘. */
+.cfx-wheel-hint {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  z-index: 3;
+  translate: -50% -50%;
+  border: 1px solid var(--cfx-tooltip-line);
+  border-radius: var(--cfx-tooltip-radius, var(--hfx-radius-overlay, 10px));
+  background: var(--cfx-tooltip-surface);
+  box-shadow: var(--cfx-tooltip-shadow, var(--hfx-elevation-2, none));
+  color: var(--cfx-tooltip-text);
+  font: 500 var(--hfx-type-small-size, 13px)/var(--hfx-type-small-line-height, 1.4) var(--cfx-tooltip-font, var(--hfx-font-sans, Archivo, "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif));
+  padding: 8px 14px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.cfx-wheel-hint[hidden] {
+  display: none;
+}
+
 .cfx-tooltip {
   position: fixed;
   z-index: 20;

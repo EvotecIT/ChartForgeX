@@ -16,7 +16,7 @@ internal static partial class VisualMatrixCompiler {
     internal static IReadOnlyList<VisualLegendEntry> LegendEntries(Chart chart, VisualThemeColors colors) {
         var categorical = chart.Series.Any(series => series.IsCategoricalHeatmapRow);
         if (categorical && !chart.Options.Heatmap.ShowCategoryLegend) return Array.Empty<VisualLegendEntry>();
-        var entries = categorical ? chart.Options.StateTimeline.Categories.Select((state, i) => new VisualLegendEntry(state.Label, state.Color, "state-" + i,
+        var entries = categorical ? ChartStateCategories.Effective(chart, colors).Select((state, i) => new VisualLegendEntry(state.Label, state.Color, "state-" + i,
             state: state, pinStateColors: chart.Options.StateTimeline.PinColorsInForcedColors)).ToList() : new List<VisualLegendEntry>();
         var columns = chart.Series.SelectMany(row => row.RenderPoints.Select(point => point.X)
             .Concat(Enumerable.Range(1, row.HeatmapColumnCount ?? 0).Select(index => (double)index))).Distinct().Count();

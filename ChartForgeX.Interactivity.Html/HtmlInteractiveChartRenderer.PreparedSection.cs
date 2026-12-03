@@ -70,6 +70,7 @@ public sealed partial class HtmlInteractiveChartRenderer {
             .Attribute("data-cfx-adaptive-breakpoint", adaptive ? options.Adaptive.Breakpoint.ToString(CultureInfo.InvariantCulture) : null)
             .Attribute("data-cfx-adaptive-drawing", adaptive ? source.Narrow ? "narrow" : "wide" : null)
             .Attribute("data-cfx-toolbar", options.Toolbar.ToString().ToLowerInvariant())
+            .Attribute("data-cfx-wheel-zoom", options.WheelZoom == HtmlChartWheelZoom.WithModifier ? "modifier" : null)
             .Attribute("data-cfx-frame-align", FrameAlignmentAttribute(options.FrameAlignment))
             .Attribute("data-cfx-context-menu", options.HasContextMenu ? "true" : null)
             .Attribute("data-cfx-context-items", ContextMenuItemsJson(options))

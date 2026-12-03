@@ -167,8 +167,9 @@ public sealed class HtmlAlignedViewportTests {
         Assert.Equal(NavigatorImages(initial.Html), images);
         foreach (var image in images) {
             var native = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(image));
-            Assert.Contains("data-cfx-x=\"0\"", native); Assert.Contains("data-cfx-x=\"12\"", native);
-            Assert.DoesNotContain("data-cfx-visible=\"false\"", native);
+            // Compact: the overview is a picture, so it carries no mark metadata.
+            Assert.StartsWith("<svg", native.TrimStart());
+            Assert.DoesNotContain("data-cfx-", native);
         }
         var omitted = renderer.PrepareSection(chart, new ChartCartesianViewport(x: new ChartAxisWindow(2, 10)), options => {
             WithNavigator(options); options.XNavigation.IncludeNavigator = false;

@@ -679,4 +679,8 @@ public enum HtmlChartText {
     PdfFontRequired,
     /// <summary>Explains a PDF download stopped because its font files could not be loaded.</summary>
     PdfFontUnavailable,
+    /// <summary>Tells a reader who scrolled over a chart with modifier wheel zoom how to zoom, with the Ctrl key.</summary>
+    WheelZoomHint,
+    /// <summary>Tells a reader on an Apple device who scrolled over a chart with modifier wheel zoom how to zoom, with ⌘.</summary>
+    WheelZoomHintApple,
 }

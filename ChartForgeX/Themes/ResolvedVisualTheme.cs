@@ -16,6 +16,7 @@ internal sealed class ResolvedVisualTheme {
         _theme = theme; _colors = theme.Resolve(mode); _palette = _colors.Palette.ToArray();
         _sequentialRamp = _colors.SequentialRamp.Count == 0 ? null : _colors.SequentialRamp.ToArray();
     }
+    internal VisualThemeColors Colors => _colors;
     internal ChartColor Background => _colors.Background;
     internal ChartColor CardBackground => _colors.ElevatedSurface;
     internal ChartColor PlotBackground => _colors.Surface;

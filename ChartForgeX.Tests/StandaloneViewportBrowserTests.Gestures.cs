@@ -1,4 +1,5 @@
 using ChartForgeX.Core;
+using ChartForgeX.Interactivity.Html;
 using Microsoft.Playwright;
 using Xunit;
 using static ChartForgeX.Tests.InteractiveChartBrowser;
@@ -116,6 +117,32 @@ public sealed partial class StandaloneViewportBrowserTests {
         AssertWindow((await ViewportAsync(page)).GetProperty("x"), 0, 12);
         AssertWindow((await ViewportAsync(page)).GetProperty("y"), 0, 100);
         Assert.True(await page.Locator("[data-cfx-reset]").IsHiddenAsync());
+        AssertNoConsoleErrors(session);
+    }
+
+    [BrowserFact]
+    // On a page of charts the wheel scrolls the page; zooming takes Ctrl or Command, and a plain wheel says so.
+    public async Task ModifierWheelZoomLeavesThePlainWheelToThePage() {
+        if (!Enabled) return;
+        await using var session = await OpenAsync(Page(ChartSeriesKind.Line, wheelZoom: HtmlChartWheelZoom.WithModifier), 980, 360);
+        var page = session.Page;
+        await MountAsync(page);
+        Assert.Equal("modifier", await page.Locator(".cfx-interactive-chart").First.GetAttributeAsync("data-cfx-wheel-zoom"));
+        var pointer = await PlotPointerAsync(page, .5, .5);
+        await page.Mouse.MoveAsync(pointer.X, pointer.Y);
+        await page.Mouse.WheelAsync(0, 120);
+        await page.WaitForFunctionAsync("()=>scrollY>0");
+        AssertWindow((await ViewportAsync(page)).GetProperty("x"), 0, 12);
+        Assert.True(await page.Locator(".cfx-wheel-hint").IsVisibleAsync());
+        Assert.Equal("true", await page.Locator(".cfx-wheel-hint").GetAttributeAsync("aria-hidden"));
+
+        await page.EvaluateAsync("()=>scrollTo(0,0)");
+        pointer = await PlotPointerAsync(page, .5, .5);
+        await page.Mouse.MoveAsync(pointer.X, pointer.Y);
+        await page.Keyboard.DownAsync("Control");
+        try { await page.Mouse.WheelAsync(0, -100); } finally { await page.Keyboard.UpAsync("Control"); }
+        await page.WaitForFunctionAsync("()=>controller.getXWindow().maximum-controller.getXWindow().minimum<12");
+        Assert.Equal(0, await page.EvaluateAsync<double>("()=>scrollY"));
         AssertNoConsoleErrors(session);
     }
 

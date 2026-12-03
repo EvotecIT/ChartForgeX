@@ -177,6 +177,14 @@ Reset restores the captured full domain. Legend toggles rescale the value axis
 to the remaining visible series, including range, box and error-bar extents;
 bar and area views retain zero in their value domain.
 
+On a page that holds several charts, set `WheelZoom = HtmlChartWheelZoom.WithModifier`
+so the wheel scrolls the page over a chart and zooms only with Ctrl (Command on
+Apple devices) held. A plain wheel over the plot then shows a short hint,
+`HtmlChartText.WheelZoomHint` or `WheelZoomHintApple`, and leaves the scroll to
+the page. Zoom buttons, pinch, pan and brush are unchanged, and drill-down
+children follow their parent's setting. The default, `Always`, keeps the wheel
+for zooming.
+
 A secondary Y axis keeps its own window. Vertical zoom, pan, pinch and brush
 give each value axis the window under the same screen span, and each axis
 repaints its own ticks; `setViewport` accepts `secondaryY` separately. Bubble
