@@ -184,7 +184,7 @@ var fragment = new HtmlChartRenderer().RenderFragment(chart,
 // Use VisuallyHidden for a screen-reader table that becomes visible in print.
 ```
 
-The table uses captions, column headers and row headers, with escaped labels and values. The default `None` mode preserves the ordinary chart fragment. Tables describe the authored display observations; explicit decimation or aggregation still determines which observations the chart retains.
+The table uses captions, column headers and row headers, with escaped labels and values. The first column is headed by the category axis title, or `ChartLabels.Category` (`chart.Labels(labels => labels.Category = "Browser")`) when the axis has none. Values use the chart's value format and unit; with the automatic format, a table writes large values in full with grouping (15,618) where the chart's own captions shorten them (15.6k). Fractions keep up to three decimals, as smaller values do, and from 10^15, where a double no longer holds every whole digit, a cell writes 15 significant digits (1E+18). The default `None` mode preserves the ordinary chart fragment. Tables describe the authored display observations; explicit decimation or aggregation still determines which observations the chart retains.
 
 The fallback covers numeric point series, sparklines, schedules, comparison ranges, calendar heatmaps and numeric/categorical matrix rows. Requesting a fallback for another typed family throws `NotSupportedException` rather than silently omitting its observations.
 
@@ -206,7 +206,7 @@ The drawings are compact, because nothing on a static page reads interaction met
 
 ### Data for tables and scripts
 
-`chart.ToDataTable(maxRows, includeState)` reads line, step, area, bar and column charts as rows with one cell per series, and state timelines and Gantt lanes as periods. It returns raw values together with the texts the chart's own formatters write, so a host can build a table in its own markup and language:
+`chart.ToDataTable(maxRows, includeState)` reads line, step, area, bar and column charts as rows with one cell per series, and state timelines and Gantt lanes as periods. It returns raw values together with the texts the chart's own formatters write, so a host can build a table in its own markup and language. As in the `ChartDataTableMode` tables, the automatic value format writes large values in full (15,618 rather than 15.6k):
 
 ```csharp
 var table = chart.ToDataTable(100);                                   // newest first on time axes

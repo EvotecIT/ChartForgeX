@@ -53,11 +53,17 @@ internal sealed class ChartDataSource {
         : ChartCartesianOrientation.ValueAxis(_chart, series.ValueAxis).Title) ?? string.Empty;
 
     /// <summary>Returns the readout text of a value, as marks carry it: the axis formatter or the chart's value format, with the unit.</summary>
-    internal Func<double, string> ValueText(ChartSeries series) {
+    internal Func<double, string> ValueText(ChartSeries series) => ValueText(series, ChartNumericFormatter.FormatValue);
+
+    /// <summary>Returns the text of a value in a data cell: as <see cref="ValueText(ChartSeries)"/>, but the automatic format
+    /// writes every digit with grouping (15,618) where a mark caption would shorten it (15.6k).</summary>
+    internal Func<double, string> CellText(ChartSeries series) => ValueText(series, ChartNumericFormatter.FormatTableValue);
+
+    private Func<double, string> ValueText(ChartSeries series, Func<ChartOptions, double, string> format) {
         var axis = series.AdditionalValueAxis?.Axis ?? ChartCartesianOrientation.ValueAxis(_chart, series.ValueAxis);
         var authored = axis.LabelFormatter != null || axis.Scale == ChartScaleKind.Time;
         return value => _chart.Options.WithUnit(authored || ChartAxisValueFormatter.FindExplicitLabel(axis.Labels, value) != null
-            ? ChartAxisValueFormatter.Format(axis, value) : ChartNumericFormatter.FormatValue(_chart.Options, value));
+            ? ChartAxisValueFormatter.Format(axis, value) : format(_chart.Options, value));
     }
 
     internal string CategoryText(double value) {
@@ -102,7 +108,7 @@ internal sealed class ChartDataSource {
             AxisTitle(series.Source), series.Count, Math.Max(series.Count, series.Source.SourcePointCount))).ToArray();
         var keys = Keys();
         var (start, count) = Window(keys.Length, maxRows);
-        var texts = Series.Select(series => ValueText(series.Source)).ToArray();
+        var texts = Series.Select(series => CellText(series.Source)).ToArray();
         var cursors = Series.Select(series => count == 0 ? 0 : series.LowerBound(keys[start])).ToArray();
         var rows = new List<ChartDataRow>(count);
         for (var row = start; row < start + count; row++) {

@@ -37,7 +37,9 @@ public readonly struct ChartDataCell {
     /// <summary>Gets the raw value, or null for a gap and for no sample.</summary>
     public double? Value { get; }
 
-    /// <summary>Gets the value as the chart's axis formats it, with its unit, or null for a gap and for no sample.</summary>
+    /// <summary>Gets the value as the chart's axis formats it, with its unit, or null for a gap and for no sample. The automatic
+    /// value format writes every whole digit with grouping (15,618) where the chart's own captions shorten it (15.6k), with up
+    /// to three decimals; from 10^15 it writes 15 significant digits (1E+18).</summary>
     public string? Text { get; }
 }
 

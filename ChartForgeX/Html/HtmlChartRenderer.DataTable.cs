@@ -83,7 +83,7 @@ public sealed partial class HtmlChartRenderer {
         string Value(double value) => chart.Options.WithUnit(series.AdditionalValueAxis?.Axis.LabelFormatter is { } additional ? additional(value)
             : series.ValueAxis == ChartAxisSide.Secondary
             && ChartCartesianOrientation.ValueAxis(chart, series.ValueAxis).LabelFormatter is { } formatter ? formatter(value)
-            : ChartNumericFormatter.FormatValue(chart.Options, value));
+            : ChartNumericFormatter.FormatTableValue(chart.Options, value));
         string? Label(int index) => index < series.PointLabels.Count ? series.PointLabels[index] : null;
         string State(string key) => chart.Options.StateTimeline.Categories.FirstOrDefault(category => category.Key == key)?.Label ?? key;
 

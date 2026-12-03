@@ -121,7 +121,7 @@ internal sealed partial class ChartDataBlock {
             var breaks = Enumerable.Range(first, window.Count == 0 ? 0 : end - first + 1)
                 .Where(series.BreaksAt).Select(index => (long?)(index - first)).ToArray();
             if (breaks.Length > 0) columns.Name("b").Run(breaks);
-            var format = _source.ValueText(series.Source);
+            var format = _source.CellText(series.Source);
             var values = y.Where(value => value.HasValue).Select(value => value!.Value).ToArray();
             if (values.Length != series.Count) columns.Name("count").Number(series.Count);
             WriteReferences(columns, "t", _texts.Numbers(values, values.Select(format).ToArray()));

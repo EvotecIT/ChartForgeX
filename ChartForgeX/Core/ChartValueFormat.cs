@@ -53,6 +53,18 @@ public sealed partial class ChartValueFormat {
         return _notation == Notation.ExistingValue && compact.Length > 24 ? FormatSignificant(value) : compact;
     }
 
+    /// <summary>Formats a value for a data table. The automatic policy writes large values in full with grouping (15,618)
+    /// rather than compacting them (15.6k), with up to three decimals like smaller values. From 10^15, where a double no
+    /// longer holds every whole digit, it writes 15 significant digits (1E+18). Explicit Number, Compact and callback
+    /// policies format as <see cref="Format"/>.</summary>
+    internal string FormatInFull(double value) {
+        if (_notation != Notation.ExistingValue || !(Math.Abs(value) >= 10000) || double.IsInfinity(value)) return Format(value);
+        return Math.Abs(value) >= WholeDigitsLimit ? value.ToString("G15", Culture) : value.ToString("#,0.###", Culture);
+    }
+
+    // Every whole number below 10^15 is exact in a double, so the table can write all of its digits.
+    private const double WholeDigitsLimit = 1e15;
+
     /// <summary>Captures only built-in numeric policies and unmodified named cultures, without invoking custom callbacks.</summary>
     internal (string Notation, string Format, string Culture) PortablePolicy() {
         if (_formatter != null) throw new NotSupportedException("Custom numeric callbacks cannot be serialized as editable waterfall data.");
