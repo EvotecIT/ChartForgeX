@@ -201,6 +201,17 @@ public sealed class HtmlDataTableTests {
         Assert.Equal(expected, chart.ToDataTable().Rows[0].Cells[0].Text);
     }
 
+    [Theory]
+    [InlineData(999999999999999d, "999,999,999,999,999")]
+    [InlineData(-123456789012.5, "-123,456,789,012.5")]
+    [InlineData(10000.1234, "10,000.123")]
+    [InlineData(1e18, "1E+18")]
+    [InlineData(1234567890123456789d, "1.23456789012346E+18")]
+    public void AutomaticTableValuesWriteEveryWholeDigitBelowTenToTheFifteenth(double value, string expected) {
+        var chart = Chart.Create().XLabels("Total").AddBar("Bytes", new[] { new ChartPoint(1, value) });
+        Assert.Equal(expected, chart.ToDataTable().Rows[0].Cells[0].Text);
+    }
+
     internal static Chart LargeCategoryBars(string family) {
         var points = new[] { new ChartPoint(1, 15618), new ChartPoint(2, 512), new ChartPoint(3, 1234567) };
         var chart = Chart.Create().Title("Visits").XLabels("Chrome", "Edge", "Firefox").Labels(labels => labels.Category = "Browser");
