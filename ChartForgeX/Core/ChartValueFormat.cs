@@ -53,6 +53,14 @@ public sealed partial class ChartValueFormat {
         return _notation == Notation.ExistingValue && compact.Length > 24 ? FormatSignificant(value) : compact;
     }
 
+    /// <summary>Formats a value for a data table. The automatic policy writes large values in full with grouping (15,618)
+    /// rather than compacting them (15.6k); explicit Number, Compact and callback policies format as <see cref="Format"/>.</summary>
+    internal string FormatInFull(double value) {
+        if (_notation != Notation.ExistingValue || !(Math.Abs(value) >= 10000) || double.IsInfinity(value)) return Format(value);
+        var caption = value.ToString("#,0.###", Culture);
+        return caption.Length > 24 ? FormatSignificant(value) : caption;
+    }
+
     /// <summary>Captures only built-in numeric policies and unmodified named cultures, without invoking custom callbacks.</summary>
     internal (string Notation, string Format, string Culture) PortablePolicy() {
         if (_formatter != null) throw new NotSupportedException("Custom numeric callbacks cannot be serialized as editable waterfall data.");

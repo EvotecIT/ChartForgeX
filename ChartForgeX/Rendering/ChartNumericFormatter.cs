@@ -10,6 +10,10 @@ internal static class ChartNumericFormatter {
     public static string FormatValue(ChartOptions options, double value) =>
         (options ?? throw new ArgumentNullException(nameof(options))).ValueFormat.Format(value);
 
+    /// <summary>Formats a data table value: the automatic format groups every digit instead of shortening large values to k, M or B.</summary>
+    internal static string FormatTableValue(ChartOptions options, double value) =>
+        (options ?? throw new ArgumentNullException(nameof(options))).ValueFormat.FormatInFull(value);
+
     /// <summary>
     /// Picks one compact unit for automatic captions, with optional shared precision for count-like stages.
     /// Returns null when an authored format owns the captions or no refinement is needed.

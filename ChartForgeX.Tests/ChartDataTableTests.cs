@@ -26,14 +26,15 @@ public sealed class ChartDataTableTests {
     }
 
     [Fact]
-    public void TextsMatchTheReadoutsMarksCarry() {
+    public void TextsMatchTheReadoutsMarksCarryButWriteLargeAutomaticValuesInFull() {
         var currency = Chart.Create().XLabels("A", "B", "C").AddBar("Cost", Values(12.5, 1250000, -3)).AddLine("Rate", Values(.25, .5, .75));
         currency.Options.ValueFormat = ChartValueFormat.Number("#,0.00", CultureInfo.GetCultureInfo("pl-PL"));
         currency.Options.ValueUnit = "zł";
         var plain = Chart.Create().AddArea("Plain", Values(1, 20000, .0001));
         var horizontal = Chart.Create().AddHorizontalBar("Rows", Values(3, 4));
         horizontal.Options.XAxis.LabelFormatter = value => value.ToString("0.0", CultureInfo.InvariantCulture) + " GB";
-        foreach (var chart in new[] { Lines(2, 12), currency, plain, horizontal }) {
+        // The automatic format shortens a large readout (20k); the table writes it in full.
+        foreach (var (chart, full) in new (Chart Chart, Dictionary<string, string>? Full)[] { (Lines(2, 12), null), (currency, null), (plain, new Dictionary<string, string> { ["20k"] = "20,000" }), (horizontal, null) }) {
             var svg = System.Xml.Linq.XElement.Parse(chart.ToSvg("marks"));
             var marks = svg.Descendants().Where(node => (string?)node.Attribute("data-cfx-role") == "point")
                 .ToDictionary(node => ((string)node.Attribute("data-cfx-series")!, (string)node.Attribute("data-cfx-x")!), node => (string)node.Attribute("data-cfx-formatted-value")!);
@@ -41,7 +42,7 @@ public sealed class ChartDataTableTests {
             foreach (var row in chart.ToDataTable().Rows)
                 for (var column = 0; column < row.Cells.Count; column++) {
                     var key = (column.ToString(CultureInfo.InvariantCulture), row.X.ToString("G17", CultureInfo.InvariantCulture));
-                    Assert.Equal(marks[key], row.Cells[column].Text);
+                    Assert.Equal(full != null && full.TryGetValue(marks[key], out var text) ? text : marks[key], row.Cells[column].Text);
                 }
         }
     }

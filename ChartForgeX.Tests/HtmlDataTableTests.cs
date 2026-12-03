@@ -169,6 +169,49 @@ public sealed class HtmlDataTableTests {
         Assert.Throws<ArgumentOutOfRangeException>(() => renderer.RenderFragment(empty, new VisualSvgOptions(), (ChartDataTableMode)42));
     }
 
+    [Theory]
+    [InlineData("bar")]
+    [InlineData("horizontal-bar")]
+    [InlineData("stacked")]
+    [InlineData("grouped")]
+    public void CategoryBarTablesWriteLargeValuesInFullUnderTheAuthoredCategoryHeading(string family) {
+        var chart = LargeCategoryBars(family);
+        // The chart's own captions stay compact; only the table writes every digit.
+        Assert.Contains("data-cfx-formatted-value=\"15.6k\"", new HtmlChartRenderer().RenderFragment(chart, new VisualSvgOptions("bars")), StringComparison.Ordinal);
+        foreach (var table in Tables(chart)) {
+            Assert.Equal("Browser", table.Element("thead")!.Descendants("th").First().Value);
+            Assert.Equal(new[] { new[] { "Chrome", "15,618", "" }, new[] { "Edge", "512", "" }, new[] { "Firefox", "1,234,567", "" } },
+                table.Element("tbody")!.Elements("tr").Select(Cells).ToArray());
+        }
+        var data = chart.ToDataTable();
+        Assert.All(data.Rows.Zip(new[] { "15,618", "512", "1,234,567" }), row => Assert.All(row.First.Cells, cell => Assert.Equal(row.Second, cell.Text)));
+    }
+
+    [Theory]
+    [InlineData("automatic", "15,618")]
+    [InlineData("number", "15.618")]
+    [InlineData("compact", "15.6k")]
+    [InlineData("callback", "15618 hits")]
+    public void TableValuesKeepAnAuthoredValueFormat(string format, string expected) {
+        var chart = LargeCategoryBars("bar");
+        if (format == "number") chart.ValueFormat(ChartValueFormat.Number("N0", CultureInfo.GetCultureInfo("de-DE")));
+        if (format == "compact") chart.ValueFormat(ChartValueFormat.Compact());
+        if (format == "callback") chart.ValueFormat(ChartValueFormat.Custom(value => value.ToString("R", CultureInfo.InvariantCulture) + " hits"));
+        Assert.Equal(expected, Cells(Assert.Single(Tables(chart)).Element("tbody")!.Elements("tr").First())[1]);
+        Assert.Equal(expected, chart.ToDataTable().Rows[0].Cells[0].Text);
+    }
+
+    internal static Chart LargeCategoryBars(string family) {
+        var points = new[] { new ChartPoint(1, 15618), new ChartPoint(2, 512), new ChartPoint(3, 1234567) };
+        var chart = Chart.Create().Title("Visits").XLabels("Chrome", "Edge", "Firefox").Labels(labels => labels.Category = "Browser");
+        if (family == "horizontal-bar") return chart.AddHorizontalBar("Visits", points);
+        chart.AddBar("Visits", points);
+        if (family == "bar") return chart;
+        chart.AddBar("Returning", points);
+        if (family == "stacked") chart.Options.Bars.Mode = ChartBarMode.Stacked;
+        return chart;
+    }
+
     private static XElement[] Tables(Chart chart) => XDocument.Parse(new HtmlChartRenderer().RenderFragment(chart,
         new VisualSvgOptions("table-test"), ChartDataTableMode.Details)).Descendants("table").ToArray();
 
