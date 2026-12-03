@@ -118,6 +118,10 @@ public sealed class DrawioPage
 
     /// <summary>Projects this page to a prepared topology and static visual artifact.</summary>
     /// <param name="options">Optional rendering and fidelity policy.</param>
+    /// <exception cref="DrawioImportException">The page exceeds a rendering limit. The diagnostic code is <c>RenderLimitExceeded</c>.</exception>
+    /// <exception cref="DrawioFidelityException"><see cref="DrawioRenderOptions.RequireLossless"/> is set and the projection omits or approximates visible content.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">More than 32 stencil libraries were supplied.</exception>
+    /// <exception cref="ArgumentException">The stencil library list contains null.</exception>
     public DrawioPageRenderResult Render(DrawioRenderOptions? options = null) =>
         DrawioPageRenderer.Render(this, options);
 }

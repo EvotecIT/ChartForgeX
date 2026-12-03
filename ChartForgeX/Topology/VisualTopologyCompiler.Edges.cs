@@ -263,8 +263,8 @@ internal sealed partial class VisualTopologyCompiler {
         var angle = Math.Atan2(to.Y - from.Y, to.X - from.X);
         ChartPoint P(double x, double y) => layout == null
             ? new ChartPoint(to.X + (Math.Cos(angle) * x - Math.Sin(angle) * y) * defaultUnits * _scale, to.Y + (Math.Sin(angle) * x + Math.Cos(angle) * y) * defaultUnits * _scale)
-            : new ChartPoint(to.X + (Math.Cos(angle) * (x * layout.Scale + layout.Offset) - Math.Sin(angle) * y * layout.Scale) * _scale,
-                to.Y + (Math.Sin(angle) * (x * layout.Scale + layout.Offset) + Math.Cos(angle) * y * layout.Scale) * _scale);
+            : new ChartPoint(to.X + (Math.Cos(angle) * (x * layout.Scale + layout.Offset) - Math.Sin(angle) * y * layout.Scale * layout.Width) * _scale,
+                to.Y + (Math.Sin(angle) * (x * layout.Scale + layout.Offset) + Math.Cos(angle) * y * layout.Scale * layout.Width) * _scale);
         var strokeWidth = (layout?.StrokeWidth ?? _context.Theme.AxisStrokeWidth * defaultUnits) * _scale;
         void Stroke(params double[] xy) {
             var commands = new List<ChartPathCommand>();
@@ -297,6 +297,8 @@ internal sealed partial class VisualTopologyCompiler {
             case TopologyMarkerKind.ZeroOrOne: Stroke(-3, -5, -3, 5); Circle(-10, false); break;
             case TopologyMarkerKind.OneOrMany: Stroke(0, -5, -8, 0, 0, 5); Stroke(-11, -5, -11, 5); break;
             case TopologyMarkerKind.ZeroOrMany: Stroke(0, -5, -8, 0, 0, 5); Circle(-12, false); break;
+            case TopologyMarkerKind.NotchedArrow: Polygon(true, 0, 0, -10, -5, -7.5, 0, -10, 5); break;
+            case TopologyMarkerKind.OpenNotchedArrow: Polygon(false, 0, 0, -10, -5, -7.5, 0, -10, 5); break;
         }
     }
 

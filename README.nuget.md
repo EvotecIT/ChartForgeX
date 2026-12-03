@@ -347,7 +347,7 @@ The adapter also offers legend controls, crosshairs, brushing, synchronized char
 | `ChartForgeX.Visuals` | Tables, lists, metric cards, canvases, image composition, and watermarks |
 | `ChartForgeX.Stories` | Visual and terminal stories, playback, motion, transcripts, and story animation export |
 | `ChartForgeX.Mermaid` | Mermaid parsing, source spans, diagnostics, semantic documents, and native conversion |
-| `ChartForgeX.Drawio` | Native draw.io XML import with page selection, fidelity diagnostics, and SVG, PNG and HTML output |
+| `ChartForgeX.Drawio` | Native draw.io XML and editable image import, stencil rendering, source recovery, and SVG, PNG and HTML output |
 | `ChartForgeX.Markup` | Markdown-friendly ChartForgeX visual fences |
 | `ChartForgeX.Markup.Mermaid` | Optional Mermaid-fence bridge for the markup package |
 | `ChartForgeX.Interactivity` | Host-neutral interaction contracts |

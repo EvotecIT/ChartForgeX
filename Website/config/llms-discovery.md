@@ -17,5 +17,6 @@ ChartForgeX renders charts, dashboards, maps, topology and supported Mermaid dia
 - [Static chart example](https://chartforgex.com/examples/static-chart/index.md)
 - [PowerShell integration](https://chartforgex.com/powershell/index.md)
 - [Mermaid support](https://chartforgex.com/mermaid/index.md)
+- [draw.io diagrams](https://chartforgex.com/drawio/index.md)
 - [.NET API](https://chartforgex.com/api/index.md)
 - [ImagePlayground commands](https://chartforgex.com/powershell/commands/index.md)

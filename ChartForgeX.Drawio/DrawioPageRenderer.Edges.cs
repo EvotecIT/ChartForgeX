@@ -23,8 +23,8 @@ internal sealed partial class DrawioPageRenderer {
         var style = Style(cell);
         style.Default("shape", "connector");
         var strokeWidth = style.Number("strokeWidth", .01, 1024) ?? 1;
-        var startMarker = Marker(style, "start", "none");
-        var endMarker = Marker(style, "end", "classic");
+        var startMarker = Marker(style, "start", "none", strokeWidth, out var startLayout);
+        var endMarker = Marker(style, "end", "classic", strokeWidth, out var endLayout);
         var routing = Routing(style);
         style.Default("align", "center");
         style.Default("verticalAlign", "middle");
@@ -32,7 +32,7 @@ internal sealed partial class DrawioPageRenderer {
         var textStyle = TextStyle(style, defaultSize: 11);
         var edge = new TopologyEdge {
             Id = cell.Id, SourceNodeId = from.Id, TargetNodeId = to.Id, Routing = routing,
-            SourceMarker = startMarker, TargetMarker = endMarker,
+            SourceMarker = startMarker, TargetMarker = endMarker, SourceMarkerStyle = startLayout, TargetMarkerStyle = endLayout,
             Direction = startMarker == TopologyMarkerKind.None
                 ? endMarker == TopologyMarkerKind.None ? VisualLinkDirection.None : VisualLinkDirection.Forward
                 : endMarker == TopologyMarkerKind.None ? VisualLinkDirection.Backward : VisualLinkDirection.Bidirectional,
@@ -144,7 +144,8 @@ internal sealed partial class DrawioPageRenderer {
         return TopologyEdgeRouting.Straight;
     }
 
-    private static TopologyMarkerKind Marker(DrawioStyle style, string prefix, string fallback) {
+    private static TopologyMarkerKind Marker(DrawioStyle style, string prefix, string fallback, double strokeWidth, out TopologyMarkerStyle? layout) {
+        layout = null;
         var shape = style.Get(prefix + "Arrow") ?? fallback;
         var fill = style.Flag(prefix + "Fill", true);
         switch (shape) {
@@ -152,14 +153,24 @@ internal sealed partial class DrawioPageRenderer {
             case "block": return fill ? TopologyMarkerKind.Arrow : TopologyMarkerKind.OpenTriangle;
             case "diamond": return fill ? TopologyMarkerKind.Diamond : TopologyMarkerKind.OpenDiamond;
             case "oval" when fill: return TopologyMarkerKind.Circle;
-            case "classic":
-                style.UnsupportedValue(prefix + "Arrow");
-                return fill ? TopologyMarkerKind.Arrow : TopologyMarkerKind.OpenTriangle;
+            case "classic" or "classicThin":
+                // Draw.io's default marker size is six units, measured along the connector before the stroke is added.
+                var size = style.Number(prefix + "Size", 0, 1024) ?? 6;
+                layout = NotchedArrowLayout(size, strokeWidth, shape == "classicThin");
+                return fill ? TopologyMarkerKind.NotchedArrow : TopologyMarkerKind.OpenNotchedArrow;
             default:
                 style.UnsupportedValue(prefix + "Arrow");
                 return TopologyMarkerKind.None;
         }
     }
+
+    /// <summary>Sizes the native ten-unit notched arrow to the draw.io classic arrowhead.</summary>
+    /// <remarks>The classic head is as long as the marker size plus the stroke width. Its back corners sit half that
+    /// length either side of the connector (a third for the thin variant) and the notch reaches a quarter of the way
+    /// toward the tip. The tip is pulled back by half the stroke so its rounded outline ends on the terminal.</remarks>
+    private static TopologyMarkerStyle NotchedArrowLayout(double size, double strokeWidth, bool thin) => new() {
+        Scale = (size + strokeWidth) / 10, Width = thin ? 2d / 3 : 1, Offset = -strokeWidth / 2, StrokeWidth = strokeWidth
+    };
 
     private (TopologyEdgePort Side, ChartPoint? Point) Terminal(DrawioStyle style, string prefix, PlacedVertex vertex, string edgeId) {
         var x = style.Number(prefix + "X", 0, 1);

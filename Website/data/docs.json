@@ -215,6 +215,7 @@
     { "need": "Fixed-size layered artwork such as wallpapers or social cards", "key": "canvas" },
     { "need": "Services, ownership, routes, maps, and compact hierarchies", "key": "topology" },
     { "need": "Large editable or navigable relationship scenes", "key": "graph" },
-    { "need": "Markdown or Mermaid-authored visuals", "key": "markup" }
+    { "need": "Markdown or Mermaid-authored visuals", "key": "markup" },
+    { "need": "Diagrams drawn in draw.io", "key": "drawio" }
   ]
 }

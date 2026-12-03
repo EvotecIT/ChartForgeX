@@ -10,13 +10,13 @@ package source.
 
 ```powershell
 ./Build/Drawio/Test-DesktopConformance.ps1 `
-    -DesktopArchive 'D:/Dev/Scratch/draw.io-32.7.4-windows.zip' `
-    -OutputRoot 'D:/Dev/Scratch/drawio-reference/run-1'
+    -DesktopArchive '<downloads>/draw.io-32.7.4-windows.zip' `
+    -OutputRoot '<scratch>/drawio-reference/run-1'
 ```
 
 The output directory must be new and outside the checkout. Use a separate
 task-owned `-BuildRoot` to reuse incremental build outputs across runs. Keep the
-receipt and the reference and native exports for review. The extracted editor,
+results file and the reference and native exports for review. The extracted editor,
 temporary profile and build intermediates can be removed after the run.
 
 The three original cases check visible captions, the bounds of filled shapes
@@ -42,7 +42,7 @@ Use `-CorpusManifest` to append cases described by a JSON object with a
 case requires a unique `name` and `source`. It can specify a source `sha256`,
 ordered `expectedPages`, a one-based `previewPage` and local
 `stencilLibraries`. Each library gives its `source` XML path, a `prefix`,
-and its `sha256`. Optional `provenance` is carried into the receipt.
+and its `sha256`. Optional `provenance` is carried into `desktop-conformance.json`.
 The following case attaches a local Citrix stencil library.
 
 ```json

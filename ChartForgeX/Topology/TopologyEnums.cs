@@ -588,5 +588,9 @@ public enum TopologyMarkerKind {
     /// <summary>A zero-or-many cardinality endpoint.</summary>
     ZeroOrMany,
     /// <summary>A cross endpoint marker.</summary>
-    Cross
+    Cross,
+    /// <summary>A filled arrow whose back edge is notched toward the tip.</summary>
+    NotchedArrow,
+    /// <summary>An unfilled arrow whose back edge is notched toward the tip.</summary>
+    OpenNotchedArrow
 }

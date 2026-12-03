@@ -72,7 +72,8 @@ internal static partial class DocVisuals {
                   md[Markdown fence] --> parse{Parse}
                   parse --> chart[Chart]
                   parse --> diagram[Diagram]
-                """, dark, new List<string>()), 1.6))
+                """, dark, new List<string>()), 1.6)),
+            ["drawio"] = DrawioVisuals.Card(output, "docs/surface-drawio")
         };
 
         return new Dictionary<string, object> { ["figures"] = figures, ["surfaces"] = surfaces };
@@ -108,7 +109,8 @@ internal static partial class DocVisuals {
             .AddRow("ChartForgeX.Interactivity.Html", "Self-contained interactive pages", "Optional")
             .AddRow("ChartForgeX.Markup", "Charts and diagrams from Markdown fences", "Optional")
             .AddRow("ChartForgeX.Mermaid", "Native Mermaid diagrams", "Optional")
-            .Size(760, 300);
+            .AddRow("ChartForgeX.Drawio", "draw.io import and editable exports", "Optional")
+            .Size(760, 340);
         table.Options.ThemeMode = mode;
         return table;
     }
