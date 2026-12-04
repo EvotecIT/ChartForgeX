@@ -10,6 +10,7 @@ using Xunit;
 namespace ChartForgeX.Tests;
 
 /// <summary>Public compact numeric keys retain visible color paint as well as captions and missing-data facts.</summary>
+[Collection(nameof(FontRegistryCollection))]
 public sealed class LegacyColorScaleMissingLayoutTests {
     [Theory]
     [InlineData("compact-color-dimension", false)]

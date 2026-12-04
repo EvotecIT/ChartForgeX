@@ -11,6 +11,7 @@ using static ChartForgeX.Tests.InteractiveChartBrowser;
 namespace ChartForgeX.Tests;
 
 /// <summary>Actual hosts preserve readable axis text and source readouts after measured title/rotation layout.</summary>
+[Collection(nameof(FontRegistryCollection))]
 public sealed class NumericRadialAxisTextBrowserTests {
     private const string ProofFont = "CFX Radial Axis Carlito";
     private static readonly Lazy<string> ProofFontCss = new(CreateProofFontCss);

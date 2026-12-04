@@ -11,6 +11,7 @@ using Xunit;
 namespace ChartForgeX.Tests;
 
 /// <summary>Checks measured keys, exact numeric intervals, native paint and calendar missing-day separation.</summary>
+[Collection(nameof(FontRegistryCollection))]
 public sealed class HeatmapColorScaleLegendTests {
     [Theory]
     [InlineData(true, "5", "10", "15")]

@@ -10,6 +10,7 @@ using Xunit;
 
 namespace ChartForgeX.Tests;
 
+[Collection(nameof(FontRegistryCollection))]
 public sealed class RangeBarSegmentedLayoutTests {
     [Theory]
     [InlineData(800, 440, ThemeMode.Light, ChartBarStyle.SegmentedCapsule)]

@@ -9,6 +9,7 @@ using Xunit;
 namespace ChartForgeX.Tests;
 
 /// <summary>Native marks, keys and raw observations use the same independently resolved continuous endpoints.</summary>
+[Collection(nameof(FontRegistryCollection))]
 public sealed partial class ColorScalePartialDomainNativeTests {
     [Theory]
     [InlineData("tile-map", true, false, 360)]

@@ -9,6 +9,7 @@ using Xunit;
 
 namespace ChartForgeX.Tests;
 
+[Collection(nameof(FontRegistryCollection))]
 public sealed class BulletNumericCaptionTests {
     private const string ProofFont = "CFX Bullet Numeric Captions Carlito";
     private static readonly double[] Values = { 0, 2611.111, 3722.222, 4833.333, 5944.444, 7055.555, 8166.666, 12345.6789 };

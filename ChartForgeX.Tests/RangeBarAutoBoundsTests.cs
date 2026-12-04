@@ -10,6 +10,7 @@ using Xunit;
 
 namespace ChartForgeX.Tests;
 
+[Collection(nameof(FontRegistryCollection))]
 public sealed class RangeBarAutoBoundsTests {
     [Theory]
     [InlineData("wide", ThemeMode.Light)]

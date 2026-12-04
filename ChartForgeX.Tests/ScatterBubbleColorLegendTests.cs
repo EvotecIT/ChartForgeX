@@ -10,6 +10,7 @@ using static ChartForgeX.Tests.ScatterBubbleColorRenderingTests;
 namespace ChartForgeX.Tests;
 
 /// <summary>Per-series keys reuse the matrix scene while preserving independent color formatting and bounded layout.</summary>
+[Collection(nameof(FontRegistryCollection))]
 public sealed class ScatterBubbleColorLegendTests {
     [Theory]
     [InlineData(false)]

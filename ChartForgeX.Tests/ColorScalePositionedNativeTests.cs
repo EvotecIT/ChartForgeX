@@ -9,6 +9,7 @@ using Xunit;
 namespace ChartForgeX.Tests;
 
 /// <summary>Absolute color anchors remain complete semantic facts while native keys sample their numeric domain.</summary>
+[Collection(nameof(FontRegistryCollection))]
 public sealed partial class ColorScalePositionedNativeTests {
     [Theory]
     [InlineData("region-map")]

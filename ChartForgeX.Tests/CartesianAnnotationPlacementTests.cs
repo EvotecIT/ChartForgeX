@@ -8,6 +8,7 @@ using Xunit;
 
 namespace ChartForgeX.Tests;
 
+[Collection(nameof(FontRegistryCollection))]
 public sealed class CartesianAnnotationPlacementTests {
     [Fact]
     public void BlockedThresholdUsesTheMeasuredRightMarginWithoutClippingItsCompleteCaption() {
