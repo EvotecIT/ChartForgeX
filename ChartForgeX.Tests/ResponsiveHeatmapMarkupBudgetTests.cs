@@ -259,7 +259,8 @@ public sealed partial class ResponsiveHeatmapMarkupBudgetTests {
         chart.Options.XAxis = chart.Options.XAxis.Clone(); chart.Options.XAxis.LabelDensity = ChartLabelDensity.All;
         chart.Options.YAxis = chart.Options.YAxis.Clone(); chart.Options.YAxis.LabelDensity = ChartLabelDensity.All;
         chart.Size(1600, chart.Options.Size.Height);
-        var raw = chart.Prepare(VisualExportRequest.ForChart(chart).Context).ToSvg(new VisualSvgOptions(null, chart.Options.SvgColorVariables).WithPatternTiles());
+        // The responsive page fits its row labels in the browser, so the base drawing leaves them to the browser too.
+        var raw = chart.Prepare(VisualExportRequest.ForChart(chart).Context).ToSvg(new VisualSvgOptions(null, chart.Options.SvgColorVariables).WithPatternTiles().WithBrowserRowText());
         var compact = System.Text.RegularExpressions.Regex.Match(fragment, "<svg.*?</svg>", System.Text.RegularExpressions.RegexOptions.Singleline).Value;
         // The fragment leaves the product faces to its host page, so the page supplies them for both drawings.
         var style = "<style>" + ChartForgeX.Typography.ChartFontAssets.StyleSheet + "body{margin:0}svg{display:block;width:1100px;height:auto}</style>";

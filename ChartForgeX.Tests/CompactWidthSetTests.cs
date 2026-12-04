@@ -85,14 +85,13 @@ public sealed class CompactWidthSetTests {
     }
 
     [Fact]
-    public void RowLabelsKeepTheirPreparedWidthOnlyInTheWidthSet() {
+    public void RowLabelsKeepTheirPreparedWidthInTheWidthSet() {
         var chart = Timeline(2, 8);
         Assert.All(Drawings(new HtmlChartRenderer().RenderWidths(chart, "labels")), drawing => {
             var labels = drawing.Descendants(Svg + "text").Where(text => text.Value.StartsWith("corp-dc", StringComparison.Ordinal)).ToArray();
             Assert.Equal(2, labels.Length);
             Assert.All(labels, label => Assert.True((double)label.Attribute("textLength")! > 0));
         });
-        Assert.DoesNotContain("textLength", chart.ToSvg("labels"), StringComparison.Ordinal);
     }
 
     [Fact]

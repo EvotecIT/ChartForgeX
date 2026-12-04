@@ -21,8 +21,7 @@ public sealed partial class VisualSvgOptions {
     /// For drawings no script reads, such as print copies and email attachments. The SVG paints the same and keeps its name and
     /// description, one tooltip and accessible name per mark, links and their focus, host classes and bundled fonts. It has no
     /// <c>data-*</c> attributes, host ones included, groups without ink or IDs nothing refers to; a hatch is one
-    /// path and repeated paints are inherited from a group. The IDs use a short namespace derived from the drawing and scope. Row and legend labels
-    /// keep their prepared width where a wider browser font would be cut off or reach the next label.
+    /// path and repeated paints are inherited from a group. The IDs use a short namespace derived from the drawing and scope.
     /// <see cref="ChartExtensions.ToSvg(ChartForgeX.Core.Chart, VisualSvgOptions, string?)"/> also names the time zone once when
     /// the axis caption shows it in full. Fluid width and enhance hooks throw <see cref="NotSupportedException"/> at export.
     /// </remarks>
@@ -30,11 +29,10 @@ public sealed partial class VisualSvgOptions {
         var copy = Copy(); copy._compactMarkup = enabled; return copy;
     }
 
-    /// <summary>What a compact drawing is emitted with before its markup is reduced.</summary>
-    internal VisualSvgOptions ForCompactEmission() {
+    /// <summary>Rejects the settings a compact drawing cannot keep.</summary>
+    internal void ValidateCompactEmission() {
         if (FluidWidth) throw new NotSupportedException("Compact markup does not support a fluid width; export one or the other.");
         if (EnhanceHooks) throw new NotSupportedException("Compact markup has no enhance hooks; export one or the other.");
-        return WithFittedRowText();
     }
 
     internal VisualSvgOptions ForHtmlFragment() {

@@ -56,7 +56,7 @@ public sealed partial class HtmlChartRenderer {
             foreach (var width in ordered) {
                 chart.Size(width, size.Height);
                 var scope = VisualSvgOptions.ShortNamespace(idScope + "|w" + N(width));
-                var svgOptions = new VisualSvgOptions(scope, chart.Options.SvgColorVariables, responsive: true).WithPatternTiles().WithFittedRowText();
+                var svgOptions = new VisualSvgOptions(scope, chart.Options.SvgColorVariables, responsive: true).WithPatternTiles();
                 if (auto != null) svgOptions = svgOptions.WithColorScope(auto.Variables);
                 var visual = chart.PrepareNamingTimeZoneOnce();
                 if (hover) {

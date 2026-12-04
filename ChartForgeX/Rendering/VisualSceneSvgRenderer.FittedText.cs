@@ -13,8 +13,8 @@ internal static partial class VisualSceneSvgRenderer {
     };
 
     /// <summary>Where a row or legend label must end, or null when nothing limits it.</summary>
-    private static double? FittedTextRight(VisualScene scene, int index, VisualSvgOptions? options, bool fittedLegend) {
-        if (options?.FittedRowText != true || index == 0 || scene.Nodes[index].Role is not { } role) return null;
+    private static double? FittedTextRight(VisualScene scene, int index, bool fittedText, bool fittedLegend) {
+        if (!fittedText || index == 0 || scene.Nodes[index].Role is not { } role) return null;
         if (FittedTextRoles.Contains(role)) return (scene.Nodes[index - 1] as VisualSceneGroup)?.Clip?.Right;
         return fittedLegend && role == "legend-label" ? double.NegativeInfinity : null;
     }

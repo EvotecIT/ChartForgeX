@@ -38,9 +38,11 @@ internal static partial class VisualSceneSvgRenderer {
         cancellation.ThrowIfCancellationRequested();
         // A PDF capture reads the metadata again.
         var compact = options?.CompactMarkup == true && !capturePngText;
-        if (compact) options = options!.ForCompactEmission();
-        var fittedLegend = compact && HasTightLegend(scene);
+        if (compact) options!.ValidateCompactEmission();
         var fluid = PrepareFluidLayout(scene, options);
+        // A capture for PNG or PDF text reads the measured advances, and a fluid drawing moves its labels.
+        var fittedText = options?.FittedRowText != false && !capturePngText && fluid == null;
+        var fittedLegend = fittedText && HasTightLegend(scene);
         var imageCharacters = maximumCharacters.HasValue ? AdmitSvgImageUris(scene, maximumCharacters.Value) : 0;
         var effects = EffectPlans(scene, options, cancellation);
         var textImages = options != null && options.TextPresentation == VisualSvgTextPresentation.Automatic
@@ -190,7 +192,7 @@ internal static partial class VisualSceneSvgRenderer {
                 if (image.Opacity != 1) writer.Attribute("opacity", image.Opacity);
                 Semantics(writer, image, prefix, i); writer.EndEmptyElement();
             } else if (node is VisualSceneGradient gradient) WriteGradientShape(writer, gradient, prefix, i, paintOptions);
-            else if (node is VisualSceneText text) WriteText(writer, text, prefix, i, paintOptions, pngText, capturePngText, fonts, textImages, explorable, FittedTextRight(scene, i, options, fittedLegend));
+            else if (node is VisualSceneText text) WriteText(writer, text, prefix, i, paintOptions, pngText, capturePngText, fonts, textImages, explorable, FittedTextRight(scene, i, fittedText, fittedLegend));
         }
         pngText?.Write(writer);
         cancellation.ThrowIfCancellationRequested();

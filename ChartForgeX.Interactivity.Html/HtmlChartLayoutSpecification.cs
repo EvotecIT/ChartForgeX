@@ -23,7 +23,7 @@ internal static class HtmlChartLayoutSpecification {
         if (HtmlRadialLayoutSpecification.Supports(chart)) context = HtmlRadialLayoutSpecification.SourceContext(chart, context);
         var prepared = chart.Prepare(context);
         height = (int)Math.Ceiling(prepared.Size.Height);
-        var options = new VisualSvgOptions(HtmlCompactSvg.ShortNamespace(VisualSvgOptions.NamespaceFromExternalId(scope == null ? null : scope + "|spec")), chart.Options.SvgColorVariables).WithPatternTiles().WithoutProductFonts();
+        var options = new VisualSvgOptions(HtmlCompactSvg.ShortNamespace(VisualSvgOptions.NamespaceFromExternalId(scope == null ? null : scope + "|spec")), chart.Options.SvgColorVariables).WithPatternTiles().WithoutProductFonts().WithBrowserRowText();
         var root = HtmlCompactSvg.Compact(prepared.ToSvg(options), printWidth);
         svg = root.ToString(SaveOptions.DisableFormatting);
         // A declared plot band stretches with the container while gutters before it stay fixed and gutters after it move
