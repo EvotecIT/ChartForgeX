@@ -1,6 +1,6 @@
 <Project>
   <PropertyGroup>
-    <ChartForgeXProductVersion>5.0.0</ChartForgeXProductVersion>
+    <ChartForgeXProductVersion>5.1.0</ChartForgeXProductVersion>
     <!-- Build-time generator for the fluent methods and the shared ThemeMode, Tone and Icon vocabulary; never shipped. -->
     <PowerForgeGeneratorsVersion>3.0.196</PowerForgeGeneratorsVersion>
   </PropertyGroup>
