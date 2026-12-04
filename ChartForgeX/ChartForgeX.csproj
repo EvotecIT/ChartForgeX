@@ -22,7 +22,7 @@
     <Authors>Evotec</Authors>
     <Description>Dependency-free charts and diagrams with shared SVG, HTML, native raster rendering and GIF/APNG animation, typography, theme/frame contracts and semantic artifact handoff. Targets .NET 10, .NET Framework 4.7.2 and .NET Standard 2.0.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <PackageReleaseNotes>Coordinated ChartForgeX 5.0.0 release: fluent methods generated from model properties replace the With*, Use* and Configure* setters, and chart options are grouped into settings objects (breaking; see docs/v2/migration.md), the shared ThemeMode, Tone and Icon replace the per-area enums and the public API is frozen with one name for each thing (breaking), strict-CSP output with live widths, built-in region maps, graph explorer cards, faster responsive rendering and value lookups, and crosshair tick caption fixes.</PackageReleaseNotes>
+    <PackageReleaseNotes>ChartForgeX 5.1.0 adds a collapsible compare tray, modifier-key wheel zoom including polar charts, standalone chart data blocks, and default state colours for charts and schedule editors. Static SVG keeps long row labels and tight legend names within their measured width. Chart data tables display large values in full, and draw.io imports preserve default arrowheads.</PackageReleaseNotes>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageIcon>ChartForgeX.png</PackageIcon>
     <PackageIconUrl>https://raw.githubusercontent.com/EvotecIT/ChartForgeX/main/assets/ChartForgeX.png</PackageIconUrl>
