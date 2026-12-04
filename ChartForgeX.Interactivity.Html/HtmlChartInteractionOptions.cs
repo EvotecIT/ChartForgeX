@@ -116,6 +116,11 @@ public sealed class HtmlChartInteractionOptions {
     /// A pinch on a touchpad or touch screen, the toolbar and the brush still zoom.</remarks>
     public HtmlChartWheelZoom WheelZoom { get; set; } = HtmlChartWheelZoom.Always;
 
+    /// <summary>Gets or sets whether the compare tray keeps its space while it's empty. The default is <see cref="HtmlChartCompareTray.ReserveSpace"/>.</summary>
+    /// <remarks>Use <see cref="HtmlChartCompareTray.Collapse"/> for charts in cards and report sections, where the empty space reads as a gap.
+    /// The content below then moves down when a reader selects the first mark, as a result of their own action.</remarks>
+    public HtmlChartCompareTray CompareTray { get; set; } = HtmlChartCompareTray.ReserveSpace;
+
     /// <summary>Gets or sets the toolbar presentation. The default is the floating <see cref="HtmlChartToolbarLayout.Compact"/>.</summary>
     public HtmlChartToolbarLayout Toolbar { get; set; } = HtmlChartToolbarLayout.Compact;
 
@@ -188,6 +193,14 @@ public enum HtmlChartWheelZoom {
     Always,
     /// <summary>The wheel zooms only with Ctrl or ⌘ held. A plain wheel scrolls the page and briefly shows how to zoom.</summary>
     WithModifier
+}
+
+/// <summary>Controls whether an empty compare tray keeps its space below the chart.</summary>
+public enum HtmlChartCompareTray {
+    /// <summary>The empty tray keeps its space, so selecting a mark moves nothing on the page.</summary>
+    ReserveSpace,
+    /// <summary>The empty tray takes no space and opens below the chart when a mark is selected.</summary>
+    Collapse
 }
 
 /// <summary>Controls the chart toolbar's frame and button density.</summary>
