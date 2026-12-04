@@ -53,6 +53,15 @@ public sealed class StateCategoryDefaultTests {
         Assert.DoesNotContain("{\"key\":\"custom\",", json);
     }
 
+    [Fact]
+    // The category new items take is styled even when the data doesn't use it yet.
+    public void TheEditorStylesTheNewItemCategory() {
+        string json = System.Net.WebUtility.HtmlDecode(Chart("gantt").ToInteractiveHtmlFragmentWithoutAssets(page => {
+            page.ScheduleEditing.Enabled = true; page.ScheduleEditing.NewItemCategory = "high";
+        }));
+        Assert.Contains("{\"key\":\"high\",\"label\":\"High\"", json);
+    }
+
     private static Chart Chart(string family) {
         var chart = Core.Chart.Create().Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Light).Size(760, 320);
         string[] keys = { "up", "down", "critical", "custom" };

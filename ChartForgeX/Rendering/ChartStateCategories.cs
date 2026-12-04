@@ -12,10 +12,12 @@ namespace ChartForgeX.Rendering;
 /// <c>up</c>, <c>down</c> or <c>critical</c> are coloured and listed without the author repeating the vocabulary.
 /// </summary>
 internal static class ChartStateCategories {
-    public static IReadOnlyList<ChartStateCategory> Effective(Chart chart, VisualThemeColors colors) {
+    // alsoKey: a key the data may not use yet, such as the category an editor gives new items.
+    public static IReadOnlyList<ChartStateCategory> Effective(Chart chart, VisualThemeColors colors, string? alsoKey = null) {
         var registered = chart.Options.StateTimeline.Categories;
         if (registered.Count > 0) return registered;
         var used = new HashSet<string>(StringComparer.Ordinal);
+        if (!string.IsNullOrWhiteSpace(alsoKey)) used.Add(alsoKey!);
         foreach (var series in chart.Series) {
             switch (series.Kind) {
                 case ChartSeriesKind.StateTimeline:

@@ -70,10 +70,10 @@ public sealed class HtmlChartScheduleEditingOptions {
     }
 
     // SVG describes the drawing. Preserve exact source values and lanes even when their marks or captions aren't painted.
-    internal static string SourceJson(Chart chart, PreparedVisual drawing) {
+    internal static string SourceJson(Chart chart, PreparedVisual drawing, string? newItemCategory = null) {
         var lanes = chart.Series.Where(series => series.Kind == ChartSeriesKind.GanttLane).ToArray();
-        // The categories the drawing uses, so an item added in the editor looks like the existing items of its category.
-        var categories = ChartStateCategories.Effective(chart, chart.Options.ResolvedTheme.Colors);
+        // The categories the drawing uses, and the one new items take, so an item added in the editor looks like the drawn ones.
+        var categories = ChartStateCategories.Effective(chart, chart.Options.ResolvedTheme.Colors, newItemCategory);
         var category = chart.Options.StateTimeline.Categories.FirstOrDefault()?.Key
             ?? lanes.SelectMany(lane => lane.GanttLaneItems).Select(item => item.Category).FirstOrDefault() ?? "planned";
         var json = new StringBuilder("{\"category\":").Append(HtmlJsonString.Encode(category))
