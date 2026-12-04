@@ -32,13 +32,15 @@ public sealed class InteractiveBundleTests {
     // updates added about 0.2 KiB more, so the report raw budgets moved up another 1 KiB. Keeping host inline values,
     // reading imported sheets and dropping the guide with a delayed tooltip moved the tooltip reader's raw budget up 1 KiB.
     // Dense drawings share delegated binding and lazy marker cleanup across the tooltip and report runtimes.
-    [InlineData(HtmlChartRuntime.Standalone, ChartInteractionFeatures.Tooltips, 108 * 1024, 35 * 1024)]
+    // The crosshair watching its own mark, so it goes with a mark hidden under a still pointer without a shown tooltip,
+    // added about 0.6 KiB raw (0.2 KiB gzip) to every runtime; each had under 0.1 KiB raw left, so the three raw budgets and the full gzip budget moved up 1 KiB.
+    [InlineData(HtmlChartRuntime.Standalone, ChartInteractionFeatures.Tooltips, 109 * 1024, 35 * 1024)]
     // The report runtimes also include the saved navigator and viewport guides, drill-down hooks,
     // and detached export styles. PDF capture, dialog support and schedule editing share these readers.
     // Leave room for gzip encoder differences across .NET runtimes and runner platforms.
-    [InlineData(HtmlChartRuntime.Standalone, ChartInteractionFeatures.ReportReview, 315 * 1024 + 512, 98 * 1024 + 192)]
+    [InlineData(HtmlChartRuntime.Standalone, ChartInteractionFeatures.ReportReview, 316 * 1024 + 512, 98 * 1024 + 192)]
     // Lane-group setup, focus and expanded downloads also add about 0.6 KiB to the full runtime, and host PDF faces add 0.5 KiB raw.
-    [InlineData(HtmlChartRuntime.Full, ChartInteractionFeatures.ReportReview, 385 * 1024 + 256, 117 * 1024 + 512)]
+    [InlineData(HtmlChartRuntime.Full, ChartInteractionFeatures.ReportReview, 386 * 1024 + 256, 118 * 1024 + 512)]
     public void EmittedRuntimeFitsRawAndGzipBudgets(HtmlChartRuntime runtime, ChartInteractionFeatures features, int rawBudget, int gzipBudget) {
         var asset = HtmlInteractiveAssetFiles.ChartScriptFor(runtime, features);
         var bytes = Encoding.UTF8.GetBytes(asset.Content);

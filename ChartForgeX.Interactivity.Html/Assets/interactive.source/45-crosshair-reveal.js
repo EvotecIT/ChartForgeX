@@ -126,7 +126,28 @@
     if (emit !== false) emitHostEvent(root, 'cfxhover', { label: text(node), target });
     if (sync !== false) emitSync(root, { action: 'hover', label: text(node), target });
   };
+  // A host may stop painting the guide's mark under a still pointer, and the browser recomputes hover only after a
+  // layout, so no boundary event may come to settle the guide. The guide watches its own mark rather than relying on a
+  // shown tooltip to notice, and goes with the mark in the same task as the change.
+  const watchCrosshairMark = (root, node, event) => {
+    if (typeof MutationObserver === 'undefined') return;
+    let watch = root._cfxCrosshairWatch;
+    if (!watch) {
+      watch = root._cfxCrosshairWatch = { node: null, event: null, observer: new MutationObserver(records => {
+        const { node } = watch;
+        if (!node || !records.some(record => !node.isConnected || record.target.contains(node) || node.contains(record.target))) return;
+        if (node.isConnected && root.contains(node) && tooltipReadoutAvailable(node, watch.event)) return;
+        clearUnavailableHover(root, node);
+        hideCrosshair(root, root.querySelector('.cfx-crosshair'));
+      }) };
+      ownChartWork(root, () => { watch.observer.disconnect(); delete root._cfxCrosshairWatch; });
+    }
+    if (!watch.node) watch.observer.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: paintAvailabilityAttributes });
+    watch.node = node; watch.event = event;
+  };
   const hideCrosshair = (root, crosshair) => {
+    const watch = root._cfxCrosshairWatch;
+    if (watch?.node) { watch.observer.disconnect(); watch.node = watch.event = null; }
     if (crosshair) crosshair.hidden = true;
     uncoverCrosshairTicks(root);
     root.removeAttribute('data-cfx-crosshair');
@@ -254,6 +275,7 @@
     crosshair.style.setProperty('--cfx-crosshair-y', y + 'px');
     delete crosshair.dataset.cfxCrosshairShape;
     crosshair.hidden = false;
+    watchCrosshairMark(root, point.node, event);
     const label = crosshair.querySelector('[data-cfx-crosshair-label]');
     if (label) label.hidden = true;
     paintCrosshairAxisLabels(root, crosshair, point.node, x, y, bounds, bounds.left - stage.scrollLeft);
