@@ -147,7 +147,9 @@ var assets = HtmlChartDataAssets.InlineMarkup(cspNonce); // once per page
 
 Nothing is written unless it is asked for, and the drawings stay the same. The scripts are fixed texts: `HtmlChartDataAssets.ReferenceMarkup` and `Files` serve them as shared files. They share `CfxEnhance` with the enhance runtime, need no part of it, and load in any order.
 
-**Reader** (`cfx-chart-data.js`): `CfxEnhance.data(element)` takes a width set, an element inside it or one that holds it, and returns `null` when there is no block or its version is unknown. It adds nothing to the page, never parses markup, and also reads blocks in templates.
+A host that draws the chart another way, as an interactive chart, can still offer its values: `renderer.RenderDataBlock(chart, maxRows)` writes the same block on its own, in a hidden `.chartforgex-data-block` element.
+
+**Reader** (`cfx-chart-data.js`): `CfxEnhance.data(element)` takes a width set or a data block, an element inside it or one that holds it, and returns `null` when there is no block or its version is unknown. It adds nothing to the page, never parses markup, and also reads blocks in templates.
 
 | Member | Value |
 |---|---|

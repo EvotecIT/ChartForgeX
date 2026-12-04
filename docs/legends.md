@@ -57,6 +57,13 @@ and grows to show a dash, its gap and a second dash. Rows grow to fit a larger k
 centred on their label line. Categorical state keys (state timelines and heatmap states) keep their
 state swatches.
 
+State timelines, Gantt lanes and categorical heatmaps list their `StateCategories`. A chart that
+registers none still colours and lists the well-known keys its data uses (the operational states
+`up`, `degraded`, `down`, `recovering`, `maintenance`, `notObservable` and `unknown`, the severities
+`critical` to `info`, and the outcomes `pass`, `notEvaluated` and `couldNotEvaluate`) from the theme's
+status colours, in that order. Other keys keep the muted colour and stay out of the legend. Registering
+any category replaces these defaults.
+
 ## Entry text
 
 ```csharp

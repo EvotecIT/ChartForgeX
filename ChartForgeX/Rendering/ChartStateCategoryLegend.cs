@@ -22,9 +22,10 @@ internal sealed class ChartStateCategoryLegend {
 
     public ChartStateCategoryLegend(Chart chart, ChartColor? fallback = null) {
         _chart = chart;
-        foreach (var category in chart.Options.StateTimeline.Categories) _categories[category.Key] = category;
+        var categories = ChartStateCategories.Effective(chart, chart.Options.ResolvedTheme.Colors);
+        foreach (var category in categories) _categories[category.Key] = category;
         _fallback = fallback ?? chart.Options.ResolvedTheme.MutedText;
-        Categories = new List<ChartStateCategory>(chart.Options.StateTimeline.Categories);
+        Categories = new List<ChartStateCategory>(categories);
     }
 
     /// <summary>Gets the registered categories in legend order.</summary>

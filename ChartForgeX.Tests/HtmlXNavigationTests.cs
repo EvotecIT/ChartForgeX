@@ -30,8 +30,13 @@ public sealed class HtmlXNavigationTests {
         Assert.Contains("data-cfx-x-range=\"position\"", detail.Html);
         Assert.Equal(Image(full.Html), Image(detail.Html));
         var native = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(Image(detail.Html)));
-        Assert.Contains("data-cfx-x=\"0\"", native); Assert.Contains("data-cfx-x=\"10\"", native);
-        Assert.DoesNotContain("data-cfx-visible=\"false\"", native);
+        // The zoomed chart's overview is the full-domain drawing, written compact because nothing reads its marks.
+        Assert.StartsWith("<svg", native.TrimStart());
+        Assert.DoesNotContain("data-cfx-", native);
+        // It draws the same geometry as the full-domain chart.
+        var expected = full.PreparedVisual.ToSvg(new ChartForgeX.Rendering.VisualSvgOptions(ChartForgeX.Rendering.VisualSvgOptions.NamespaceFromExternalId("expected")).WithCompactMarkup());
+        Assert.NotEmpty(Geometry(native));
+        Assert.Equal(Geometry(expected), Geometry(native));
         Assert.Equal(4, detail.PreparedVisual.XProjection!.Minimum); Assert.Equal(6, detail.PreparedVisual.XProjection.Maximum);
         var controlsOnly = renderer.PrepareSection(chart, new ChartCartesianViewport(x: new ChartAxisWindow(4, 6)), options => {
             Configure(options); options.XNavigation.IncludeNavigator = false; options.XNavigation.IncludeScrollbar = false;
@@ -129,5 +134,7 @@ public sealed class HtmlXNavigationTests {
         options.XNavigation.Enabled = true;
         options.XNavigation.RangePresets.Add(new HtmlChartXRangePreset("Latest four", 4));
     }
+    internal static string[] Geometry(string svg) => System.Text.RegularExpressions.Regex.Matches(svg, " (?:d|points)=\"([^\"]+)\"").Select(match => match.Groups[1].Value).ToArray();
+
     private static string Image(string html) => html.Split("data:image/svg+xml;base64,", StringSplitOptions.None)[1].Split('"')[0];
 }

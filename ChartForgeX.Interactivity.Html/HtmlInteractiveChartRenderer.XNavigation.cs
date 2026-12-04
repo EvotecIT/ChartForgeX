@@ -35,11 +35,11 @@ public sealed partial class HtmlInteractiveChartRenderer {
             .Attribute("aria-pressed", "true").EndStartElement().Text(options.Localization[HtmlChartText.XFullRange]).EndElement()
             .EndElement().EndElement();
         if (options.XNavigation.IncludeNavigator) {
-            // Reuse the real full-domain scene and native mark owners. A data image keeps its
-            // semantic catalog and IDs outside the main chart's interaction/query surface.
+            // Reuse the real full-domain scene, drawn as a data image so its IDs stay outside the main chart's
+            // interaction/query surface. The image is decorative, so it is written compact: no semantic catalog.
             var full = fullDrawing ?? (viewport == null ? prepared : chart.Prepare(context));
             var plot = full.XProjection!.PlotBounds;
-            var svg = full.ToSvg(new VisualSvgOptions(VisualSvgOptions.NamespaceFromExternalId(scope + "-navigator")));
+            var svg = full.ToSvg(new VisualSvgOptions(VisualSvgOptions.NamespaceFromExternalId(scope + "-navigator")).WithCompactMarkup());
             writer.StartElement("div").Attribute("class", "cfx-x-navigation__overview").Attribute("aria-hidden", "true").EndStartElement()
                 .StartElement("svg").Attribute("xmlns", "http://www.w3.org/2000/svg")
                 .Attribute("viewBox", string.Join(" ", new[] { plot.X, plot.Y, plot.Width, plot.Height }.Select(value => value.ToString("R", CultureInfo.InvariantCulture))))

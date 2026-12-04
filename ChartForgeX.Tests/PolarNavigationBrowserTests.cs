@@ -239,6 +239,22 @@ public sealed class PolarNavigationBrowserTests {
         AssertNoConsoleErrors(session);
     }
 
+    [BrowserFact]
+    // With the modifier policy a plain wheel over a polar plot scrolls the page, and Ctrl zooms it.
+    public async Task ModifierWheelZoomAppliesToPolarPlots() {
+        if (!Enabled) return;
+        var host = new Host(false); await using var session = await BrowserProofFonts.OpenAsync(host.Page, 900, 800);
+        var page = session.Page; await Connect(page, host);
+        await page.EvaluateAsync("()=>{polar.root.dataset.cfxWheelZoom='modifier';}");
+        var hit = await Point(page, 6.1, .8);
+        Assert.False(await WheelEvent(page, hit));
+        Assert.Equal(0, await page.EvaluateAsync<int>("()=>requests.length"));
+        Assert.True(await page.Locator(".cfx-wheel-hint").IsVisibleAsync());
+        Assert.True(await WheelEvent(page, hit, ctrl: true));
+        await Pending(page, 1);
+        AssertNoConsoleErrors(session);
+    }
+
     private static Task RevealToolbar(IPage page) => page.Locator(".cfx-interactive-chart").HoverAsync(new() { Position = new() { X = 1, Y = 1 } });
 
     private static async Task Connect(IPage page, Host host, string axes = "['angle','radius','secondaryRadius']", bool gestures = true) {

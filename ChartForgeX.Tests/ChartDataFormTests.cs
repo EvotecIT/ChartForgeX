@@ -105,6 +105,18 @@ public sealed class ChartDataFormTests {
     }
 
     [Fact]
+    // A host that draws the chart another way still offers its table: the block on its own is the width set's block.
+    public void TheDataBlockOnItsOwnIsTheWidthSetsBlock() {
+        static string Block(string html) => Regex.Match(html, "<script type=\"application/json\" data-cfx-chart-data>(.*?)</script>", RegexOptions.Singleline).Groups[1].Value;
+        var chart = Lines(2, 30);
+        var alone = new HtmlChartRenderer().RenderDataBlock(chart, 10);
+        Assert.StartsWith("<div class=\"" + HtmlChartRenderer.DataBlockClass + "\" hidden>", alone);
+        Assert.Equal(Block(new HtmlChartRenderer().RenderWidths(chart, new HtmlWidthSetOptions { IncludeData = true, MaxRows = 10 }, "chart")), Block(alone));
+        Assert.NotEmpty(Block(alone));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new HtmlChartRenderer().RenderDataBlock(chart, -1));
+    }
+
+    [Fact]
     public void ChartsTheRendererCannotDrawStayWithTheWidthSet() {
         var uneven = Chart.Create().AddLine("Uneven", ChartPoints.FromXY(new[] { 1d, 2, 5 }, new double?[] { 1, 2, 3 }));
         var mixed = Chart.Create().XLabels("A", "B").AddLine("Line", ChartPoints.FromValues(1, 2)).AddBar("Bar", ChartPoints.FromValues(2, 3));

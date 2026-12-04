@@ -24,15 +24,18 @@ public sealed partial class HtmlChartRenderer {
             writer.StartElement("summary").EndStartElement().Text("View chart data: " + title).EndElement();
         var groups = chart.Options.StateTimeline.Groups.Count > 0 ? new ChartLaneGroupPlan(chart) : null;
         var mixedSchedule = groups != null && ChartSeriesKindTraits.IsMixedSchedule(chart);
+        // Resolved once per render: with no registered categories this reads every state the chart holds.
+        var stateLabels = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var state in ChartStateCategories.Effective(chart, chart.Options.ResolvedTheme.Colors)) stateLabels[state.Key] = state.Label;
         foreach (var series in chart.Series) {
             var scheduleGroups = mixedSchedule || series.Kind is ChartSeriesKind.StateTimeline or ChartSeriesKind.GanttLane ? groups : null;
-            WriteDataTable(writer, chart, series, title, scheduleGroups);
+            WriteDataTable(writer, chart, series, title, scheduleGroups, stateLabels);
         }
         if (chart.Series.Count == 0) writer.StartElement("p").EndStartElement().Text(chart.Options.Labels.NoData).EndElement();
         return writer.EndElement().Build();
     }
 
-    private static void WriteDataTable(HtmlMarkupWriter writer, Chart chart, ChartSeries series, string title, ChartLaneGroupPlan? groups) {
+    private static void WriteDataTable(HtmlMarkupWriter writer, Chart chart, ChartSeries series, string title, ChartLaneGroupPlan? groups, IReadOnlyDictionary<string, string> stateLabels) {
         var headers = DataTableHeaders(chart, series);
         var caption = title + " — " + series.Name;
         if (!string.IsNullOrWhiteSpace(series.LaneGroup)) caption += " — " + (groups?.Path(series.LaneGroup!) ?? series.LaneGroup);
@@ -43,7 +46,7 @@ public sealed partial class HtmlChartRenderer {
         foreach (var header in headers) writer.StartElement("th").Attribute("scope", "col").EndStartElement().Text(header).EndElement();
         writer.EndElement().EndElement().StartElement("tbody").EndStartElement();
         var hasRows = false;
-        foreach (var row in DataTableRows(chart, series)) {
+        foreach (var row in DataTableRows(chart, series, stateLabels)) {
             hasRows = true;
             writer.StartElement("tr").EndStartElement();
             for (var index = 0; index < row.Length; index++) {
@@ -77,7 +80,7 @@ public sealed partial class HtmlChartRenderer {
         return new[] { CoordinateHeader(chart, series), ValueHeader(chart, series), "Label" };
     }
 
-    private static IEnumerable<string?[]> DataTableRows(Chart chart, ChartSeries series) {
+    private static IEnumerable<string?[]> DataTableRows(Chart chart, ChartSeries series, IReadOnlyDictionary<string, string> stateLabels) {
         string Coordinate(double value) => ChartAxisValueFormatter.FindExplicitLabel(ChartCartesianOrientation.CategoryLabels(chart), value)
             ?? ChartAxisValueFormatter.Format(ChartCartesianOrientation.CategoryAxis(chart), value);
         string Value(double value) => chart.Options.WithUnit(series.AdditionalValueAxis?.Axis.LabelFormatter is { } additional ? additional(value)
@@ -85,7 +88,7 @@ public sealed partial class HtmlChartRenderer {
             && ChartCartesianOrientation.ValueAxis(chart, series.ValueAxis).LabelFormatter is { } formatter ? formatter(value)
             : ChartNumericFormatter.FormatTableValue(chart.Options, value));
         string? Label(int index) => index < series.PointLabels.Count ? series.PointLabels[index] : null;
-        string State(string key) => chart.Options.StateTimeline.Categories.FirstOrDefault(category => category.Key == key)?.Label ?? key;
+        string State(string key) => stateLabels.TryGetValue(key, out var label) ? label : key;
 
         switch (series.Kind) {
             case ChartSeriesKind.Gantt:

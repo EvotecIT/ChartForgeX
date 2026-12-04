@@ -147,7 +147,8 @@ public sealed class DataFormBrowserTests {
         orders.Accessibility.Name = "Open and closed orders by region";
         orders.Options.YAxis.LabelFormatter = value => value.ToString(System.Globalization.CultureInfo.InvariantCulture) + " ms";
         await using var session = await OpenAsync(Page("<div id=\"line\">" + Data(orders, "line") + "</div>"
-            + "<template id=\"later\">" + Data(later, "later") + "</template><div id=\"slot\"></div>"), 700, 900);
+            + "<template id=\"later\">" + Data(later, "later") + "</template><div id=\"slot\"></div>"
+            + "<div id=\"block\"><p>Drawn elsewhere</p>" + new HtmlChartRenderer().RenderDataBlock(orders) + "</div>"), 700, 900);
         var page = session.Page;
         await page.WaitForSelectorAsync("#line svg[data-cfx-renderer=line]");
         // The figure keeps the accessible name and the drawing shows the chart's visible title.
@@ -158,8 +159,10 @@ public sealed class DataFormBrowserTests {
         Assert.Contains("7 ms", await page.Locator("#line svg > text").AllTextContentsAsync());
         Assert.Equal("Closed, North: 2 ms", await page.Locator("#line svg [data-cfx-series] > title").Nth(2).TextContentAsync());
         Assert.Equal(5, await page.Locator("#line svg [data-cfx-series]").CountAsync());
-        // The table reader reads the same block.
+        // The table reader reads the same block, and a block written on its own for a chart drawn another way; the renderer leaves that one alone.
         Assert.Equal(3, await page.EvaluateAsync<int>("() => CfxEnhance.data(document.querySelector('#line .chartforgex-data')).rows().length"));
+        Assert.Equal(3, await page.EvaluateAsync<int>("() => CfxEnhance.data(document.getElementById('block')).rows().length"));
+        Assert.Equal(0, await page.Locator("#block svg").CountAsync());
         Assert.Equal(0, await page.EvaluateAsync<int>("() => ChartForgeXRenderer.mount(document)"));
 
         await page.EvaluateAsync("() => document.getElementById('slot').append(document.getElementById('later').content.cloneNode(true))");

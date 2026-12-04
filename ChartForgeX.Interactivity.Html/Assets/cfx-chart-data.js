@@ -1,7 +1,7 @@
 /*! ChartForgeX chart data reader: CfxEnhance.data(element) reads the inert JSON block of a chart width set. It adds nothing to the page. */
 (function (w) {
   "use strict";
-  var E = w.CfxEnhance = w.CfxEnhance || {}, SET = ".chartforgex-widths, .chartforgex-data", BLOCK = "script[data-cfx-chart-data]", read = new WeakMap();
+  var E = w.CfxEnhance = w.CfxEnhance || {}, SET = ".chartforgex-widths, .chartforgex-data, .chartforgex-data-block", BLOCK = "script[data-cfx-chart-data]", read = new WeakMap();
   if (E.data) return;
 
   // A list with [value, count] pairs for repetitions, or a packed text of differences: base 45 digits, low digit first, where the
@@ -181,7 +181,7 @@
     return data;
   }
 
-  // The data of the width set or data chart that is, holds or is held by the element; null without a block this reader knows.
+  // The data of the width set, data chart or data block that is, holds or is held by the element; null without a block this reader knows.
   E.data = function (element) {
     var set = element && (element.closest && element.closest(SET) || element.querySelector && element.querySelector(SET));
     var script = set && set.querySelector(":scope > " + BLOCK);

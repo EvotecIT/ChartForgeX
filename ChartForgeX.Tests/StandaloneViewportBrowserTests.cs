@@ -131,7 +131,8 @@ public sealed partial class StandaloneViewportBrowserTests {
         AssertNoConsoleErrors(session);
     }
 
-    private static string Page(ChartSeriesKind kind, bool reference = false, bool dark = false, HtmlChartRuntime runtime = HtmlChartRuntime.Full) {
+    private static string Page(ChartSeriesKind kind, bool reference = false, bool dark = false, HtmlChartRuntime runtime = HtmlChartRuntime.Full,
+        HtmlChartWheelZoom wheelZoom = HtmlChartWheelZoom.Always) {
         var points = Enumerable.Range(0, 13).Select(index => new ChartPoint(index, 10 + index * 6)).ToArray();
         var id = new ChartSeriesId("samples");
         var series = kind == ChartSeriesKind.Candlestick
@@ -151,6 +152,7 @@ public sealed partial class StandaloneViewportBrowserTests {
             options.Interaction.Enable(ChartInteractionFeatures.Zoom | ChartInteractionFeatures.Pan | ChartInteractionFeatures.Brush | ChartInteractionFeatures.LegendToggles);
             options.ResponsiveLayout = HtmlChartResponsiveLayout.Fit;
             options.XNavigation.Enabled = true;
+            options.WheelZoom = wheelZoom;
         });
     }
 

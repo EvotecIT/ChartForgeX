@@ -184,7 +184,8 @@ public sealed class CategoricalHeatmapTests {
         var ids = cells.Select(cell => (string?)cell.Attribute("data-cfx-source-id")).ToArray();
         Assert.All(ids, id => Assert.False(string.IsNullOrEmpty(id)));
         Assert.Equal(4, ids.Distinct().Count());
-        Assert.All(cells, cell => Assert.EndsWith(": pass. Open evidence", Title(cell), StringComparison.Ordinal));
+        // "pass" is a well-known outcome, so it reads with its label without registered categories.
+        Assert.All(cells, cell => Assert.EndsWith(": Passed. Open evidence", Title(cell), StringComparison.Ordinal));
         Assert.Equal(ids, ByRole(XDocument.Parse(chart.ToSvg()), "heatmap-cell").Select(cell => (string?)cell.Attribute("data-cfx-source-id")).ToArray());
     }
 
