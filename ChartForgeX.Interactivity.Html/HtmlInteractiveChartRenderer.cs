@@ -240,7 +240,7 @@ public sealed partial class HtmlInteractiveChartRenderer {
             Context = context, IntrinsicWidth = request.Context.Layout.Size.Width, Narrow = narrow,
             ThemeTokens = autoTheme == null ? GraphiteInteractionTokens(chart, chart.Options.ThemeMode) : string.Empty,
             AutoTheme = autoTheme,
-            SvgOptions = new VisualSvgOptions(VisualSvgOptions.NamespaceFromExternalId(scope), chart.Options.SvgColorVariables ?? autoTheme?.Variables),
+            SvgOptions = new VisualSvgOptions(VisualSvgOptions.NamespaceFromExternalId(scope), chart.Options.SvgColorVariables ?? autoTheme?.Variables).WithBrowserRowText(),
             NativeNavigation = BuildXNavigation(chart, options, prepared, context, viewport, scope, fullDrawing),
             HierarchyNavigation = BuildHierarchyNavigation(options, prepared),
             ScheduleSource = options.ScheduleEditing.Supports(chart) && prepared.Scene.DataProjection?.HasX == true

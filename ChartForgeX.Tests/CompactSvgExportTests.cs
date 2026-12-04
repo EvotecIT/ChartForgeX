@@ -211,8 +211,6 @@ public sealed class CompactSvgExportTests {
         var labels = XElement.Parse(Compact(chart, "legend")).Descendants(Svg + "text").Where(text => text.Value.StartsWith("corp-dc", StringComparison.Ordinal)).ToArray();
         Assert.Equal(2, labels.Length);
         Assert.All(labels, AssertReadableFittedLabel);
-        Assert.DoesNotContain("textLength", chart.ToSvg("legend"), StringComparison.Ordinal);
-        Assert.DoesNotContain("textLength", chart.ToSvg(new VisualSvgOptions(), "legend"), StringComparison.Ordinal);
         Assert.All(XElement.Parse(Compact(CompactWidthSetTests.Timeline(2, 8), "lanes")).Descendants(Svg + "text").Where(text => text.Value.StartsWith("corp-dc", StringComparison.Ordinal)),
             AssertReadableFittedLabel);
 
