@@ -375,7 +375,8 @@ body {
 .cfx-wheel-hint {
   position: absolute;
   inset-block-start: 50%;
-  inset-inline-start: 50%;
+  /* Physical, so the centring translate matches it in right-to-left sections too. */
+  left: 50%;
   z-index: 3;
   translate: -50% -50%;
   border: 1px solid var(--cfx-tooltip-line);

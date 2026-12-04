@@ -348,8 +348,8 @@
           zoomStandaloneViewport(root, event.deltaY < 0 ? 1.08 : 1 / 1.08, point.x, point.y, event.shiftKey ? ['y'] : ['x']);
           return;
         }
-        if (polarViewportConnected(root) ? !event.deltaY || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || !polarPointer(root, point) : connectedXViewport(root) && !chartXProjection(root)) return;
-        if (!polarViewportConnected(root) && wheelZoomNeedsModifier(root, event)) return;
+        // A polar plot leaves Ctrl and ⌘ to the browser, unless the page asked for them to zoom.
+        if (polarViewportConnected(root) ? !event.deltaY || event.altKey || event.shiftKey || !polarPointer(root, point) || (root.dataset.cfxWheelZoom === 'modifier' ? wheelZoomNeedsModifier(root, event) : event.ctrlKey || event.metaKey) : connectedXViewport(root) && !chartXProjection(root) || wheelZoomNeedsModifier(root, event)) return;
         event.preventDefault();
         zoomBy(root, event.deltaY < 0 ? 1.08 : 0.92, point?.x, point?.y);
       }, { passive: false });

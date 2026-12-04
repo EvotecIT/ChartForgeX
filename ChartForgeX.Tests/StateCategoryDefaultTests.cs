@@ -1,5 +1,6 @@
 using System.Xml.Linq;
 using ChartForgeX.Core;
+using ChartForgeX.Interactivity.Html;
 using ChartForgeX.Primitives;
 using ChartForgeX.Themes;
 using Xunit;
@@ -40,6 +41,16 @@ public sealed class StateCategoryDefaultTests {
         Assert.Equal(new[] { "up", "down" }, ByRole(svg, "state-legend-swatch").Select(Key).ToArray());
         Assert.Equal(down.ToCss(), Fill(ByRole(svg, "state-timeline-segment").First(mark => Key(mark) == "down")).ToCss());
         Assert.NotEqual(Status.Critical.Fill.ToCss(), Fill(ByRole(svg, "state-timeline-segment").First(mark => Key(mark) == "critical")).ToCss());
+    }
+
+    [Fact]
+    // An item added in the editor takes the same colour and label as the existing items of its category.
+    public void TheScheduleEditorGetsTheDefaultCategories() {
+        string html = Chart("gantt").ToInteractiveHtmlFragmentWithoutAssets(page => page.ScheduleEditing.Enabled = true);
+        string json = System.Net.WebUtility.HtmlDecode(html);
+        Assert.Contains("{\"key\":\"up\",\"label\":\"Up\"", json);
+        Assert.Contains("{\"key\":\"critical\",", json);
+        Assert.DoesNotContain("{\"key\":\"custom\",", json);
     }
 
     private static Chart Chart(string family) {
