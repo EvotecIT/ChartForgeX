@@ -310,6 +310,8 @@ public sealed class StrictStyleTests {
             if (policy != null) headers["Content-Security-Policy"] = policy;
             await session.Page.RouteAsync(Url, route => route.FulfillAsync(new() { Body = html, Headers = headers }));
             await session.Page.GotoAsync(Url, new() { WaitUntil = Microsoft.Playwright.WaitUntilState.Load, Timeout = 15000 });
+            // The page font swaps in when it has loaded; a snapshot taken before that measures the fallback font's layout.
+            await session.Page.EvaluateAsync("async()=>{await document.fonts.ready;await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));}");
             await InteractiveChartBrowser.SettlePresentationAsync(session.Page);
             return session;
         } catch {
