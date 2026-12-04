@@ -17,18 +17,21 @@ public sealed class InteractiveCrosshairTickCaptionBrowserTests {
 
     // The value pills sit on the axes they read, where the tick captions are drawn. A caption the pill
     // touches must not show around it on screen, and every caption returns once the guide leaves or loses its mark.
+    // Without tooltips no shown readout watches the hovered mark's paint, so the guide must still go with the mark.
     [BrowserTheory]
     [InlineData("daily-bars", 0, false, 950, HtmlChartRuntime.Full)]
     [InlineData("daily-bars", 0, false, 950, HtmlChartRuntime.Standalone)]
+    [InlineData("daily-bars", 0, false, 950, HtmlChartRuntime.Standalone, false)]
     [InlineData("daily-bars", -45, true, 420, HtmlChartRuntime.Full)]
     [InlineData("time-line", 0, true, 950, HtmlChartRuntime.Full)]
     [InlineData("time-line", 0, false, 420, HtmlChartRuntime.Full)]
-    public async Task ValuePillsHideOnlyTheTickCaptionsTheyCoverUntilTheGuideLeaves(string shape, double labelAngle, bool dark, int width, HtmlChartRuntime runtime) {
+    [InlineData("time-line", 0, true, 950, HtmlChartRuntime.Full, false)]
+    public async Task ValuePillsHideOnlyTheTickCaptionsTheyCoverUntilTheGuideLeaves(string shape, double labelAngle, bool dark, int width, HtmlChartRuntime runtime, bool tooltips = true) {
         if (!Enabled) return;
         var chart = shape == "daily-bars" ? DailyBars(labelAngle, dark) : TimeLine(dark);
         await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => {
             options.Runtime = runtime;
-            options.Interaction.Features = ChartInteractionFeatures.Tooltips | ChartInteractionFeatures.Crosshair;
+            options.Interaction.Features = tooltips ? ChartInteractionFeatures.Tooltips | ChartInteractionFeatures.Crosshair : ChartInteractionFeatures.Crosshair;
             // The saved core reader has no native text export, so it keeps browser text.
             if (runtime == HtmlChartRuntime.Standalone) options.TextPresentation = HtmlChartTextPresentation.Browser;
         }), width, 560);
@@ -54,7 +57,7 @@ public sealed class InteractiveCrosshairTickCaptionBrowserTests {
         Assert.Empty(hovered.GetProperty("collisions").EnumerateArray());
         Assert.Contains(aligned.GetProperty("caption").GetString(), hovered.GetProperty("hidden").EnumerateArray().Select(caption => caption.GetString()));
         Assert.True(hovered.GetProperty("visible").GetInt32() > hovered.GetProperty("hidden").GetArrayLength());
-        await CaptureAsync(session, "crosshair-ticks-" + shape + (dark ? "-dark-" : "-light-") + width + "-" + runtime, hovered);
+        await CaptureAsync(session, "crosshair-ticks-" + shape + (dark ? "-dark-" : "-light-") + width + "-" + runtime + (tooltips ? "" : "-guide-only"), hovered);
 
         // Print drops the pills, so it keeps every caption.
         await page.EmulateMediaAsync(new PageEmulateMediaOptions { Media = Media.Print });
