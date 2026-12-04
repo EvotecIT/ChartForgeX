@@ -8,6 +8,7 @@ using Xunit;
 
 namespace ChartForgeX.Tests;
 
+[Collection(nameof(FontRegistryCollection))]
 public sealed class CaptionLayoutRegressionTests {
     private const string ProofFont = "CFX Visual Brief Captions Carlito";
 

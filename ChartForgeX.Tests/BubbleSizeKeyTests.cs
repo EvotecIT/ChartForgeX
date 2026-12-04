@@ -10,6 +10,7 @@ using Xunit;
 namespace ChartForgeX.Tests;
 
 /// <summary>Numeric size keys describe the final shared Bubble geometry without becoming selectable observations.</summary>
+[Collection(nameof(FontRegistryCollection))]
 public sealed class BubbleSizeKeyTests {
     [Fact]
     public void SizeKeyVisibilityIsIndependentOfCategoricalEntriesAndEmptySourcesHaveNoInventedDomain() {

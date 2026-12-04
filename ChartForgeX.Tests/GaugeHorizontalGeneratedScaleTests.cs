@@ -8,6 +8,7 @@ using Xunit;
 
 namespace ChartForgeX.Tests;
 
+[Collection(nameof(FontRegistryCollection))]
 public sealed class GaugeHorizontalGeneratedScaleTests {
     [Theory]
     [InlineData(390, ThemeMode.Light)]

@@ -10,6 +10,7 @@ using Xunit;
 namespace ChartForgeX.Tests;
 
 /// <summary>Map colour scales with more than three stops keep every step on the map and in the legend.</summary>
+[Collection(nameof(FontRegistryCollection))]
 public sealed class MapColorScaleStopsTests {
     private static readonly ChartColor[] Low = { ChartColor.FromHex("#7F1D1D"), ChartColor.FromHex("#DC2626"), ChartColor.FromHex("#FCA5A5") };
     private static readonly ChartColor Neutral = ChartColor.FromHex("#F1F5F9");
