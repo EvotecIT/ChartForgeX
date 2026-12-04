@@ -84,4 +84,4 @@ whenever the legend is measured or painted, so it must be a pure function of its
 Native visibility reflow keeps custom items and keys, but it rejects a legend formatter, like the
 other formatting callbacks it cannot capture.
 
-In static SVG, a name that a wider browser font could push into the next entry or its value keeps the width it was measured at, and so do the other names of that legend. Row labels, lane summaries and the schedule caption keep theirs where the font would reach their clip. Interactive pages fit their legends in the browser instead.
+In static SVG, a name that a browser font up to about a quarter wider could push into the next entry or its value keeps the width it was measured at, and so do the other names of that legend. Row labels, lane summaries and the schedule caption keep theirs where such a font would reach their clip. A font wider still can run past them. Interactive pages fit their legends in the browser instead.

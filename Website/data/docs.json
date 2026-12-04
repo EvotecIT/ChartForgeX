@@ -198,6 +198,7 @@
     {"from": "enhance.md", "to": "/docs/enhance/"},
     {"from": "enhance.md#values-on-script-free-width-sets", "to": "/docs/enhance/#values-on-script-free-width-sets"},
     {"from": "interactivity.md", "to": "/docs/interactivity/"},
+    {"from": "legends.md#entry-text", "to": "https://github.com/EvotecIT/ChartForgeX/blob/main/docs/legends.md#entry-text"},
     {"from": "migration.md", "to": "/docs/migration/"},
     {"from": "migration.md#gauge-readings-and-presentation", "to": "/docs/migration/#gauge-readings-and-presentation"},
     {"from": "migration.md#html-sunburst-branch-emphasis", "to": "/docs/migration/#html-sunburst-branch-emphasis"},
