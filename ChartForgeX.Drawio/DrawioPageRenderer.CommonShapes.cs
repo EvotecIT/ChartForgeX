@@ -2,13 +2,13 @@ using System;
 using System.Linq;
 using ChartForgeX.Primitives;
 using ChartForgeX.Rendering;
-using ChartForgeX.Svg;
 using ChartForgeX.Topology;
 
 namespace ChartForgeX.Drawio;
 
 internal sealed partial class DrawioPageRenderer {
-    private static bool IsCommonPathShape(string? shape) => shape is "triangle" or "hexagon" or "parallelogram" or "document" or "line";
+    private static bool IsCommonPathShape(string? shape) => shape is "triangle" or "hexagon" or "parallelogram" or "document" or "line"
+        or "umlDestroy" or "cloud" or "cylinder" or "cylinder3" or "process" or "process2";
 
     private static void ApplySwimlaneStyle(TopologyGroup group, DrawioStyle style) {
         var thickness = style.Number("startSize", 0, MaximumResolvedCoordinate) ?? 23;
@@ -42,7 +42,13 @@ internal sealed partial class DrawioPageRenderer {
         }
         ChartPoint Project(ChartPoint point) => OrientPoint(point, direction, node.Width, node.Height);
         var logicalWidth = direction is "north" or "south" ? node.Height : node.Width;
+        var logicalHeight = direction is "north" or "south" ? node.Width : node.Height;
+        ChartPath? detail = null;
         var path = shape switch {
+            "umlDestroy" => DestroyContour(Project),
+            "cloud" => CloudContour(Project),
+            "process" or "process2" => ProcessContour(style, logicalWidth, Project, out detail),
+            "cylinder" or "cylinder3" => CylinderContour(shape, style, logicalHeight, Project, out detail),
             "line" => ChartPathBuilder.FromPoints(new[] { Project(new ChartPoint(0, .5)), Project(new ChartPoint(1, .5)) }),
             "document" => DocumentContour(style, Project),
             _ => ChartPathBuilder.FromPoints(PolygonContour(shape, style, logicalWidth).Select(Project).ToArray())
@@ -51,11 +57,13 @@ internal sealed partial class DrawioPageRenderer {
             style.UnsupportedValue("dashPattern");
             node.DashPattern.Clear();
         }
-        var closed = shape != "line";
-        var geometry = new SvgPathData(TopologyPathGeometry.FromNativePath(path).Commands);
-        var part = new TopologyPathDecoration("body", geometry, closed ? fill : null, stroke, strokeWidth, close: closed,
-            dashPattern: node.DashPattern.Count == 0 ? null : node.DashPattern);
-        if (TryAddSurfacePaths(node, new[] { part })) return true;
+        var closed = shape is not ("line" or "umlDestroy");
+        TopologyPathDecoration Part(string id, ChartPath contour, bool close) =>
+            new(id, Geometry(contour),
+                close ? fill : null, stroke, strokeWidth, close, node.DashPattern.Count == 0 ? null : node.DashPattern);
+        var body = Part("body", path, closed);
+        var parts = detail == null ? new[] { body } : new[] { body, Part("detail", detail, false) };
+        if (TryAddSurfacePaths(node, parts)) return true;
         Report("UnsupportedFeature", "The page exceeds its native shape geometry budget. The cell uses a rectangle.", node.Id);
         return false;
     }
@@ -94,12 +102,12 @@ internal sealed partial class DrawioPageRenderer {
         var topRight = project(new ChartPoint(1, 0));
         return new ChartPath(new[] { ChartPathCommand.MoveTo(start.X, start.Y), ChartPathCommand.LineTo(topRight.X, topRight.Y),
             ChartPathCommand.LineTo(right.X, right.Y), Quadratic(right, highControl, middle), Quadratic(middle, lowControl, left) });
+    }
 
-        static ChartPathCommand Quadratic(ChartPoint from, ChartPoint control, ChartPoint to) {
-            const double share = 2d / 3;
-            return ChartPathCommand.CubicTo(from.X + (control.X - from.X) * share, from.Y + (control.Y - from.Y) * share,
-                to.X + (control.X - to.X) * share, to.Y + (control.Y - to.Y) * share, to.X, to.Y);
-        }
+    private static ChartPathCommand Quadratic(ChartPoint from, ChartPoint control, ChartPoint to) {
+        const double share = 2d / 3;
+        return ChartPathCommand.CubicTo(from.X + (control.X - from.X) * share, from.Y + (control.Y - from.Y) * share,
+            to.X + (control.X - to.X) * share, to.Y + (control.Y - to.Y) * share, to.X, to.Y);
     }
 
     private static double PolygonInset(string shape, DrawioStyle style, double width) {

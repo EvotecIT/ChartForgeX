@@ -11,6 +11,21 @@ using Xunit;
 namespace ChartForgeX.Tests;
 
 public sealed class MermaidFlowchartLengthTests {
+    [Fact]
+    public void InvisibleLinksReserveRanksWithoutPaintingAConnection() {
+        var result = new MermaidParser().ParseFlowchart("flowchart LR\nstart-here~~~~middle.node-->finish");
+        Assert.Empty(result.Diagnostics);
+        var chart = result.Document!.ToTopologyChart();
+        var envelope = chart.Prepare().ToInterchangeEnvelope();
+        var hidden = Assert.Single(envelope.Edges, item => item.SourceId == "start-here");
+        Assert.Equal("middle.node", hidden.TargetId);
+        Assert.Equal(0d, hidden.Topology!.Opacity);
+        Assert.Equal(2, chart.Edges[0].MinimumRankSpan);
+        var visible = Assert.Single(chart.Edges, item => item.SourceNodeId == "middle.node");
+        Assert.Equal(TopologyMarkerKind.Arrow, visible.TargetMarker);
+        Assert.NotEqual(0d, visible.Opacity);
+    }
+
     [Theory]
     [InlineData("---", 1)]
     [InlineData("----", 2)]

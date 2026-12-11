@@ -86,10 +86,14 @@ entry.LoadDiagram().Save("review-palette-entry.drawio");
 | Source feature | Static output |
 | --- | --- |
 | Pages | Read in source order. A cell ID is local to its page. |
-| Common shapes and groups | Rectangles, rounded rectangles, ellipses, diamonds, unrounded triangles, hexagons, parallelograms and document contours, line separators, and text. Swimlane groups retain top or left header bands and child positions. |
+| Common shapes and groups | Rectangles, rounded rectangles, ellipses, diamonds, unrounded triangles, hexagons, parallelograms document, cloud, predefined process and cylinder contours, line separators, and text. Swimlane groups retain top or left header bands and child positions. |
+| UML sequences | Frames with title tabs, dashed lifelines, activation bars, destruction marks and messages. Actor and entity participants use approximate proportions. |
 | Layers and order | Hidden layers stay hidden. Visible cells carry source layer and order metadata. ChartForgeX paints group surfaces, connectors and shapes in separate passes. Overlap that can change appearance is reported. |
-| Connectors | Connected shapes, straight and orthogonal routes, explicit waypoints and fixed connection points. The editor's default `classic` and `classicThin` arrowheads keep their notched outline, size and fill. `block`, `diamond` and filled `oval` markers are also drawn. Elbow, curved and rounded-corner routes are approximated and reported. Floating and edge-to-edge connectors are reported and omitted. |
+| Connectors | Attached and floating ends, straight and orthogonal routes, fractional connection points, explicit waypoints, rounded turns and curves through waypoint controls. Automatic routing can differ from the editor. Edge-to-edge connections are reported and omitted. |
+| Markers and captions | Classic and thin classic notches, open arrows, blocks, diamonds and filled or hollow ovals. Endpoint captions use the native topology label positions. |
 | Text and styling | Common label, fill and stroke properties, with vector glyphs for supported formatted labels. Each node caption uses its authored wrapping setting. The render uses ChartForgeX font metrics, so line breaks can differ from draw.io. Caption overflow or unsupported styling is reported. |
+
+In an editable topology, each floating end has its own invisible anchor. Its metadata gives the original edge ID in `drawio.edgeId` and the end in `drawio.freeEndpoint` (`source` or `target`). Lifeline and frame headers carry `drawio.headerOf`. Use the source XML when you need the original cell list.
 
 Some editor shape libraries rely on assets or JavaScript drawing routines, including AWS resource icons. The renderer reports missing shapes and unsupported styles. Custom perimeter anchors, complex route styles, specialized UML shapes, arbitrary HTML, and editor actions have limited or no static projection. Native and image-carrier saves preserve the source XML for those features. Embedded diagram data in PDF files is a separate carrier format.
 

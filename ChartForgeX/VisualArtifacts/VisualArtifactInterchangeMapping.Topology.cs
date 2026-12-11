@@ -29,6 +29,10 @@ public static partial class VisualArtifactInterchangeMapping {
             throw new NotSupportedException("Only a typed Topology-family envelope can restore an editable topology.");
         var chart = TopologyChart.Create();
         chart.SourceLanguage = envelope.SourceLanguage;
+        // The page name describes the document. Painting it as a title clips
+        // the first row of the already prepared drawing.
+        if (envelope.SourceLanguage == VisualArtifactSourceLanguage.Drawio)
+            chart.DefaultRenderOptions = TopologyRenderOptions.ForDrawio();
         chart.Id = envelope.Id; chart.Title = envelope.Title; chart.Subtitle = envelope.Subtitle;
         chart.LayoutMode = TopologyLayoutMode.Manual; chart.LayoutDirection = envelope.Topology.LayoutDirection;
         chart.UsesPreparedSceneCoordinates = true;

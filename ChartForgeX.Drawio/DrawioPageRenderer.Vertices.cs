@@ -11,6 +11,11 @@ internal sealed partial class DrawioPageRenderer {
     private void AddNode(PlacedVertex vertex, DrawioCell cell, DrawioStyle style, string? parentGroup, DrawioCell? layer) {
         var sourceShape = style.Peek("shape");
         var sourcePerimeter = style.Peek("perimeter");
+        if (sourcePerimeter == "orthogonalPerimeter" && sourceShape is null or "rectangle") {
+            vertex.OrthogonalPerimeter = true;
+            style.Get("perimeter");
+            style.Get("points");
+        }
         var sourceDirection = style.Peek("direction");
         var isStencil = FindStencil(sourceShape, cell.Id, out var stencil);
         if (isStencil) style.Get("shape");
@@ -61,6 +66,7 @@ internal sealed partial class DrawioPageRenderer {
                 : CaptureOrdinaryInkBounds(bounds, fill.A > 0 || node.ShowLabel, stroke, strokeWidth);
         }
         PreserveSource(node.Metadata, layer, vertex.Order);
+        vertex.Node = node;
         _chart.Nodes.Add(node);
     }
 
@@ -88,6 +94,10 @@ internal sealed partial class DrawioPageRenderer {
 
     private void AddGroup(PlacedVertex vertex, DrawioCell cell, DrawioStyle style, string? parentGroup, DrawioCell? layer) {
         var sourceShape = style.Get("shape");
+        if (sourceShape is "umlFrame" or "umlLifeline") {
+            AddSequenceGroup(vertex, cell, style, parentGroup, layer, sourceShape == "umlFrame");
+            return;
+        }
         var plainGroup = sourceShape == "group";
         var swimlane = sourceShape == "swimlane";
         if (!plainGroup && !swimlane && sourceShape is not (null or "rectangle"))
@@ -137,6 +147,12 @@ internal sealed partial class DrawioPageRenderer {
             case "triangle":
             case "hexagon":
             case "parallelogram":
+            case "umlDestroy":
+            case "cloud":
+            case "cylinder":
+            case "cylinder3":
+            case "process":
+            case "process2":
             case "document":
             case "line":
                 return TopologyNodeShape.Rectangle;

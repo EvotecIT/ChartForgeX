@@ -592,5 +592,9 @@ public enum TopologyMarkerKind {
     /// <summary>A filled arrow whose back edge is notched toward the tip.</summary>
     NotchedArrow,
     /// <summary>An unfilled arrow whose back edge is notched toward the tip.</summary>
-    OpenNotchedArrow
+    OpenNotchedArrow,
+    /// <summary>Two strokes meeting at the arrow tip, with no back edge.</summary>
+    OpenArrow,
+    /// <summary>A circular endpoint with an unfilled center.</summary>
+    OpenCircle
 }

@@ -156,6 +156,65 @@ public sealed class DrawioCommonShapesTests {
         Assert.Equal(new byte[] { 255, 255, 255, 255 }, Pixel(png, separator.X + 60, separator.Y + 1));
     }
 
+    [Fact]
+    public void ProcessLanesAndDatabaseRimRemainSeparateFromFilledBodies() {
+        var result = DrawioDocument.Parse("""
+            <mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/>
+              <mxCell id="store" parent="1" vertex="1" style="shape=cylinder3;size=12;fillColor=#FF9900;strokeWidth=3;">
+                <mxGeometry x="20" y="20" width="100" height="80"/></mxCell>
+              <mxCell id="process" parent="1" vertex="1" style="shape=process;direction=south;size=0.2;fillColor=#FF9900;strokeWidth=3;">
+                <mxGeometry x="150" y="20" width="100" height="80"/></mxCell>
+              <mxCell id="cloud" parent="1" vertex="1" style="ellipse;shape=cloud;fillColor=#FF9900;">
+                <mxGeometry x="280" y="20" width="100" height="80"/></mxCell>
+            </root></mxGraphModel>
+            """).Pages[0].Render(new DrawioRenderOptions { RequireLossless = true });
+        var envelope = VisualArtifactInterchangeEnvelope.FromJson(result.Artifact.ToInterchangeJson());
+        var png = RasterImageDecoder.Decode(envelope.ToTopologyChart().Prepare().ToArtifact().ToPng());
+        var orange = new byte[] { 255, 153, 0, 255 };
+        var black = new byte[] { 0, 0, 0, 255 };
+        var white = new byte[] { 255, 255, 255, 255 };
+        var store = Assert.Single(envelope.Nodes, n => n.Id == "store");
+        Assert.Equal(black, Pixel(png, store.X + 50, store.Y + 24));
+        Assert.Equal(orange, Pixel(png, store.X + 50, store.Y + 12));
+        Assert.Equal(white, Pixel(png, store.X + 2, store.Y + 1));
+        var process = Assert.Single(envelope.Nodes, n => n.Id == "process");
+        Assert.Equal(black, Pixel(png, process.X + 50, process.Y + 16));
+        Assert.Equal(black, Pixel(png, process.X + 50, process.Y + 64));
+        var cloud = Assert.Single(envelope.Nodes, n => n.Id == "cloud");
+        Assert.Equal(white, Pixel(png, cloud.X + 50, cloud.Y + 2));
+        Assert.Equal(orange, Pixel(png, cloud.X + 50, cloud.Y + 40));
+    }
+
+    [Fact]
+    public void SequenceFrameLeavesActivationBarsAndHorizontalMessagesVisible() {
+        var result = DrawioDocument.Parse("""
+            <mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/>
+              <mxCell id="client" parent="1" vertex="1" value="Client" style="shape=umlLifeline;participant=umlActor;">
+                <mxGeometry x="80" y="60" width="20" height="210"/></mxCell>
+              <mxCell id="request" parent="client" vertex="1" style="perimeter=orthogonalPerimeter;fillColor=#FF9900;">
+                <mxGeometry x="5" y="80" width="10" height="100"/></mxCell>
+              <mxCell id="server" parent="1" vertex="1" value="Server" style="shape=umlLifeline;">
+                <mxGeometry x="250" y="60" width="100" height="210"/></mxCell>
+              <mxCell id="reply" parent="server" vertex="1" style="perimeter=orthogonalPerimeter;">
+                <mxGeometry x="45" y="100" width="10" height="30"/></mxCell>
+              <mxCell id="send" edge="1" parent="1" source="request" target="reply" style="entryX=0;entryY=0;strokeWidth=3;"/>
+              <mxCell id="frame" parent="1" vertex="1" value="sd" style="shape=umlFrame;fillColor=#CCAA00;">
+                <mxGeometry x="20" y="20" width="380" height="290"/></mxCell>
+            </root></mxGraphModel>
+            """).Pages[0].Render();
+        var envelope = result.Topology.ToInterchangeEnvelope();
+        var route = Assert.Single(envelope.Edges).ResolvedRoute;
+        Assert.All(route, p => Assert.Equal(160, p.Y, 5));
+        var png = RasterImageDecoder.Decode(result.Artifact.ToPng());
+        Assert.Equal(new byte[] { 255, 153, 0, 255 }, Pixel(png, 90, 180));
+        var ink = Pixel(png, 196, 160);
+        Assert.All(ink.Take(3), channel => Assert.InRange(channel, (byte)0, (byte)16));
+        Assert.Equal(255, ink[3]);
+        var text = XDocument.Parse(result.Artifact.ToSvg()).Root!.Value;
+        Assert.Contains("Client", text);
+        Assert.Contains("Server", text);
+    }
+
     private static DrawioDocument Workflow() {
         using var source = File.OpenRead(DrawioImportTests.Fixture("workflow-shapes.drawio"));
         return DrawioDocument.Load(source);

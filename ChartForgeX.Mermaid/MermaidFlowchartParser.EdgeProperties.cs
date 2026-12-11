@@ -7,7 +7,7 @@ internal static partial class MermaidFlowchartParser {
     private static bool TryParseEdgeProperties(MermaidFlowchartDocument document, string text, MermaidSourceSpan span, MermaidParseResult<MermaidDocument> result) {
         if (!MermaidFlowchartCurves.Applies(document.Kind)) return false;
         var position = 0; SkipWhitespace(text, ref position); var start = position;
-        while (position < text.Length && IsNodeIdCharacter(text[position])) position++;
+        ReadNodeId(text, ref position);
         if (position == start) return false;
         var id = text.Substring(start, position - start); SkipWhitespace(text, ref position);
         if (!StartsWith(text, position, "@{")) return false;

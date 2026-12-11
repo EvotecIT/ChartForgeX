@@ -298,6 +298,8 @@ internal sealed partial class VisualTopologyCompiler {
             case TopologyMarkerKind.OneOrMany: Stroke(0, -5, -8, 0, 0, 5); Stroke(-11, -5, -11, 5); break;
             case TopologyMarkerKind.ZeroOrMany: Stroke(0, -5, -8, 0, 0, 5); Circle(-12, false); break;
             case TopologyMarkerKind.NotchedArrow: Polygon(true, 0, 0, -10, -5, -7.5, 0, -10, 5); break;
+            case TopologyMarkerKind.OpenArrow: Stroke(-10, -5, 0, 0, -10, 5); break;
+            case TopologyMarkerKind.OpenCircle: Circle(-3, false); break;
             case TopologyMarkerKind.OpenNotchedArrow: Polygon(false, 0, 0, -10, -5, -7.5, 0, -10, 5); break;
         }
     }

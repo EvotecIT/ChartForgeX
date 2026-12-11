@@ -61,17 +61,15 @@ internal sealed partial class DrawioPageRenderer {
             foreach (var cell in _children[layer.Id]) Place(cell, null, null, layer);
         }
 
+        var shapeCount = _vertices.Values.Count(vertex => !vertex.IsGroup);
         foreach (var edge in _edges) AddEdge(edge);
         ReportStacking();
         var summary = FormattableString.Invariant(
-            $"Draw.io diagram with {_chart.Nodes.Count} shapes, {_chart.Groups.Count} groups and {_chart.Edges.Count} connectors.");
+            $"Draw.io diagram with {shapeCount} shapes, {_chart.Groups.Count} groups and {_chart.Edges.Count} connectors.");
         _chart.Accessibility.Description = _page.Name.Length + summary.Length + 2 <= 65_536
             ? _page.Name + ". " + summary : _page.Name;
 
-        var nativeOptions = new TopologyRenderOptions {
-            IncludeTitle = false, IncludeLegend = false, IncludeStatusBadges = false,
-            IncludeTooltips = false, IncludeCss = false, MaxNodeLabelLines = 6
-        };
+        var nativeOptions = TopologyRenderOptions.ForDrawio();
         var width = Math.Max(2 * Padding + 1, _right + Padding + Math.Max(0, Padding - _left));
         var height = Math.Max(2 * Padding + 1, _bottom + Padding + Math.Max(0, Padding - _top));
         nativeOptions.FitContentToViewport = width > MaximumOutputDimension || height > MaximumOutputDimension;
@@ -162,7 +160,7 @@ internal sealed partial class DrawioPageRenderer {
             throw RenderLimit("The resolved draw.io vertex lies outside the supported coordinate range.", cell.Id);
         Include(bounds.Left, bounds.Top);
         Include(bounds.Right, bounds.Bottom);
-        var isGroup = style.Peek("shape") is "group" or "swimlane" || _children[cell.Id].Any();
+        var isGroup = style.Peek("shape") is "group" or "swimlane" or "umlFrame" or "umlLifeline" || _children[cell.Id].Any();
         var vertex = new PlacedVertex(cell.Id, bounds, order, depth, isGroup);
         _vertices.Add(cell.Id, vertex);
 
@@ -215,8 +213,10 @@ internal sealed partial class DrawioPageRenderer {
         internal int Order { get; }
         internal int Depth { get; }
         internal bool IsGroup { get; }
+        internal TopologyNode? Node { get; set; }
         internal bool HasVisibleInk => InkBounds.HasValue;
         internal bool ApproximatesPerimeter { get; set; }
+        internal bool OrthogonalPerimeter { get; set; }
         internal bool HasTurnedAnchors { get; set; }
         internal ChartRect? InkBounds { get; set; }
         internal ChartRect StackingBounds => InkBounds ?? Bounds;

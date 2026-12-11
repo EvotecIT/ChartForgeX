@@ -11,6 +11,11 @@ namespace ChartForgeX.Topology;
 /// </summary>
 [Fluent(Copy = nameof(Clone))]
 public sealed class TopologyRenderOptions {
+    internal static TopologyRenderOptions ForDrawio() => new() {
+        IncludeTitle = false, IncludeLegend = false, IncludeStatusBadges = false,
+        IncludeTooltips = false, IncludeCss = false, MaxNodeLabelLines = 6
+    };
+
     // Retains prepared caption fitting without requesting a second viewport transform.
     internal bool? CapturedSingleLineFitting { get; set; }
     /// <summary>Uses light tokens and status dash patterns for a region diagram's static print output.</summary>

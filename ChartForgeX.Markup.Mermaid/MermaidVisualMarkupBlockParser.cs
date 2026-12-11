@@ -128,7 +128,8 @@ public sealed partial class MermaidVisualMarkupBlockParser : IVisualMarkupBlockP
             options.Presentation = _defaults.Presentation;
             options.WarningPolicy = _defaults.WarningPolicy;
             rendered = MermaidRenderer.RenderParsed(parsed, options);
-        } catch (Exception exception) when (exception is ArgumentException || exception is InvalidOperationException || exception is OverflowException) {
+        } catch (Exception exception) when (exception is ArgumentException || exception is InvalidOperationException || exception is OverflowException
+            || exception is TopologyValidationException) {
             result.Diagnostics.Add(new MarkupDiagnostic { Line = block.FenceLine, Severity = MarkupDiagnosticSeverity.Error,
                 Code = MermaidDiagnosticCodes.ConversionFailed, Message = exception.Message });
             return;
