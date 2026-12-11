@@ -18,6 +18,7 @@ internal static class MermaidStyleParser {
     }
     private static bool LinkBoundary(string text,int position) {
         var ch=text[position];if(ch=='<'||ch=='>')return true;
+        if(ch=='~')return position+2<text.Length&&text[position+1]=='~'&&text[position+2]=='~';
         if(ch!='-'&&ch!='.'&&ch!='=')return false;
         return position+1<text.Length&&(text[position+1]=='-'||text[position+1]=='.'||text[position+1]=='=');
     }

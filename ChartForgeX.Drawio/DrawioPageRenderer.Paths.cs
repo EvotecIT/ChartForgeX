@@ -67,6 +67,23 @@ internal sealed partial class DrawioPageRenderer {
         return TopologyNodeShapeGeometry.BoundaryPoint(node, toward.X, toward.Y, TopologyEdgePort.Auto, 0);
     }
 
+    private static List<ChartPoint> OrthogonalLegs(List<ChartPoint> route, TopologyEdgePort exit, TopologyEdgePort entry) {
+        var result = new List<ChartPoint> { route[0] };
+        var horizontal = exit is not (TopologyEdgePort.Top or TopologyEdgePort.Bottom);
+        for (int i = 1; i < route.Count; i++) {
+            var a = route[i - 1];
+            var b = route[i];
+            if (!SameAxis(a, b)) {
+                if (i == route.Count - 1 && entry != TopologyEdgePort.Auto)
+                    horizontal = entry is TopologyEdgePort.Top or TopologyEdgePort.Bottom;
+                result.Add(horizontal ? new ChartPoint(b.X, a.Y) : new ChartPoint(a.X, b.Y));
+            }
+            if (Distance(a, b) > 0) horizontal = result[result.Count - 1].X == b.X;
+            result.Add(b);
+        }
+        return result;
+    }
+
     private bool TrySetPath(TopologyEdge edge, List<ChartPoint> route, bool curved, double radius) {
         if (_authoredPaths >= TopologyPathDecoration.MaximumPaths) return false;
         var points = new List<ChartPoint> { route[0] };

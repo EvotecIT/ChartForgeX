@@ -71,6 +71,18 @@ internal sealed partial class VisualTopologyCompiler {
                 var logical = OrdinaryLogicalPath(edge, trunkTail);
                 var ordinary = logical == null ? new ChartPath(route.Select((point, index) => index == 0 ? ChartPathCommand.MoveTo(point.X, point.Y) : ChartPathCommand.LineTo(point.X, point.Y)).ToArray()) : Transform(logical);
                 var path = CrossingPaintPath(edge, trunkTail, ordinary);
+                var trimStart = !trunkTail && RenderedSourceMarker(edge, _options.IncludeDirectionMarkers) == TopologyMarkerKind.OpenCircle;
+                var trimEnd = (!hasTrunk || trunkTail) && RenderedTargetMarker(edge, _options.IncludeDirectionMarkers) == TopologyMarkerKind.OpenCircle;
+                if (trimStart || trimEnd) {
+                    // Stop the painted line at the ring. Preserve the full logical
+                    // route for attachment, labels, interaction and interchange.
+                    double Diameter(TopologyMarkerStyle? marker) => Math.Max(0, 6 * (marker?.Scale ?? units) - (marker?.Offset ?? 0)) * _scale;
+                    var empty = Array.Empty<(ChartPoint, double)>();
+                    if (!path.Commands.Skip(1).Any(command => command.Kind == ChartPathCommandKind.MoveTo))
+                        path = path.TrimEndpointDisks(trimStart ? new[] { (route[0], Diameter(edge.SourceMarkerStyle)) } : empty,
+                            trimEnd ? new[] { (route[route.Length - 1], Diameter(edge.TargetMarkerStyle)) } : empty);
+                    if (path.Commands.Count == 0) return;
+                }
                 if (ShouldRenderMonitoringRouteHalo(_chart, edge, _nodesById, _options)) {
                     var geographic = ShouldRenderGeographicRouteHalo(_chart, edge, _nodesById, _options);
                     var halo = Highlight(ChartColorMath.WithOpacity(_colors.Background, RouteHaloOpacity(geographic)), _highlight.IsEdgeHighlighted(edge));
@@ -299,7 +311,12 @@ internal sealed partial class VisualTopologyCompiler {
             case TopologyMarkerKind.ZeroOrMany: Stroke(0, -5, -8, 0, 0, 5); Circle(-12, false); break;
             case TopologyMarkerKind.NotchedArrow: Polygon(true, 0, 0, -10, -5, -7.5, 0, -10, 5); break;
             case TopologyMarkerKind.OpenArrow: Stroke(-10, -5, 0, 0, -10, 5); break;
-            case TopologyMarkerKind.OpenCircle: Circle(-3, false); break;
+            case TopologyMarkerKind.OpenCircle:
+                var center = P(-3, 0);
+                var radius = 3 * _scale * (layout?.Scale ?? defaultUnits);
+                _builder.Ellipse(center.X, center.Y, radius, radius, null, color, strokeWidth, "topology-marker",
+                    paint: new VisualScenePaintBinding(stroke: sourcePaint ?? SvgPaint.Of(color, colorRole)));
+                break;
             case TopologyMarkerKind.OpenNotchedArrow: Polygon(false, 0, 0, -10, -5, -7.5, 0, -10, 5); break;
         }
     }

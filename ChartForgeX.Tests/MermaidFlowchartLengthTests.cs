@@ -13,10 +13,12 @@ namespace ChartForgeX.Tests;
 public sealed class MermaidFlowchartLengthTests {
     [Fact]
     public void InvisibleLinksReserveRanksWithoutPaintingAConnection() {
-        var result = new MermaidParser().ParseFlowchart("flowchart LR\nstart-here~~~~middle.node-->finish");
+        var result = new MermaidParser().ParseFlowchart("flowchart LR\nclassDef hot fill:#ffeeee\nstart-here:::hot~~~~middle.node-->finish");
         Assert.Empty(result.Diagnostics);
         var chart = result.Document!.ToTopologyChart();
         var envelope = chart.Prepare().ToInterchangeEnvelope();
+        Assert.Equal(3, chart.Nodes.Count);
+        Assert.Equal("hot", chart.Nodes[0].Metadata["mermaid.classes"]);
         var hidden = Assert.Single(envelope.Edges, item => item.SourceId == "start-here");
         Assert.Equal("middle.node", hidden.TargetId);
         Assert.Equal(0d, hidden.Topology!.Opacity);

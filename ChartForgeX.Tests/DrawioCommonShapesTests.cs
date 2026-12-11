@@ -215,6 +215,41 @@ public sealed class DrawioCommonShapesTests {
         Assert.Contains("Server", text);
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(100)]
+    public void HollowTerminalsLeaveTheUnderlyingGroupVisible(int opacity) {
+        var result = DrawioDocument.Parse($"""
+            <mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/>
+              <mxCell id="g" parent="1" vertex="1" style="swimlane;swimlaneFillColor=#FF9900;">
+                <mxGeometry x="20" y="20" width="260" height="140"/></mxCell>
+              <mxCell id="link" parent="g" edge="1" style="startArrow=oval;startFill=0;endArrow=none;opacity={opacity};">
+                <mxGeometry relative="1"><mxPoint x="30" y="80" as="sourcePoint"/>
+                  <mxPoint x="230" y="80" as="targetPoint"/></mxGeometry></mxCell>
+            </root></mxGraphModel>
+            """).Pages[0].Render();
+        var replay = VisualArtifactInterchangeEnvelope.FromJson(result.Artifact.ToInterchangeJson()).ToTopologyChart().Prepare().ToArtifact();
+        foreach (var artifact in new[] { result.Artifact, replay }) {
+            var svg = XDocument.Parse(artifact.ToSvg());
+            Assert.DoesNotContain(svg.Descendants(), el => Role(el) == "topology-marker" && (string?)el.Attribute("fill") is not (null or "none"));
+            var png = RasterImageDecoder.Decode(artifact.ToPng());
+            Assert.Equal(new byte[] { 255, 153, 0, 255 }, Pixel(png, 53, 100));
+            Assert.Equal(opacity == 0, Pixel(png, 100, 100)[1] == 153);
+        }
+    }
+
+    [Fact]
+    public void LifelineStemBehindAnEarlierShapeReportsStackingLoss() {
+        var page = DrawioDocument.Parse("""
+            <mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/>
+              <mxCell id="box" parent="1" vertex="1"><mxGeometry x="20" y="120" width="120" height="60"/></mxCell>
+              <mxCell id="line" parent="1" vertex="1" style="shape=umlLifeline;">
+                <mxGeometry x="20" y="40" width="100" height="200"/></mxCell>
+            </root></mxGraphModel>
+            """).Pages[0];
+        Assert.Contains(page.Render().Diagnostics, d => d.Code == "StackingApproximated" && d.CellId == "line");
+    }
+
     private static DrawioDocument Workflow() {
         using var source = File.OpenRead(DrawioImportTests.Fixture("workflow-shapes.drawio"));
         return DrawioDocument.Load(source);

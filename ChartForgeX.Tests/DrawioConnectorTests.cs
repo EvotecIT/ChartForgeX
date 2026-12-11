@@ -17,10 +17,12 @@ public sealed class DrawioConnectorTests {
     [InlineData("rounded=0;", "bent", false)]
     [InlineData("rounded=1;arcSize=0;", "bent", false)]
     [InlineData("", "routed", false)]
+    [InlineData("", "hint", true)]
     public void ProjectsAuthoredCornersAndReportsInferredRoutes(string style, string route, bool expectCurve) {
-        var targetY = route is "bent" or "routed" ? 65 : 20;
+        var targetY = route is "bent" or "routed" or "hint" ? 65 : 20;
         var waypoints = route switch {
             "collinear" => "<Array as='points'><mxPoint x='110' y='40'/><mxPoint x='110' y='40'/></Array>",
+            "hint" => "<Array as='points'><mxPoint x='110' y='40'/></Array>",
             "bent" => "<Array as='points'><mxPoint x='110' y='40'/><mxPoint x='110' y='85'/></Array>",
             _ => ""
         };
@@ -40,7 +42,13 @@ public sealed class DrawioConnectorTests {
             """).Pages);
 
         var options = new DrawioRenderOptions { RequireLossless = true };
-        if (route == "routed") {
+        if (route == "hint") {
+            var result = page.Render();
+            Assert.Contains(result.Diagnostics, d => d.Code == "RouteApproximated");
+            Assert.Throws<DrawioFidelityException>(() => page.Render(options));
+            var path = Assert.Single(result.Topology.ToInterchangeEnvelope().Edges).Topology!.PathGeometry;
+            Assert.Contains("L 110 75 C", path!.PathData);
+        } else if (route == "routed") {
             var error = Assert.Throws<DrawioFidelityException>(() => page.Render(options));
             Assert.Contains(error.Diagnostics, finding => finding.Code == "RouteApproximated" && finding.CellId == "connector"
                 && finding.Message.StartsWith("Rounded connector", StringComparison.Ordinal));

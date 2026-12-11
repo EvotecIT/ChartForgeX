@@ -66,13 +66,21 @@ internal sealed partial class DrawioPageRenderer {
         var radius = rounded && !curved ? (arcSize ?? 20) / 2 : 0;
         var smooth = bends.Length > 0 && (curved || radius > 0);
         var explicitRoute = routing == TopologyEdgeRouting.Straight || bends.Length > 0;
-        if ((requiresPath || smooth) && explicitRoute && from != to) {
+        if ((requiresPath || smooth || routing == TopologyEdgeRouting.Orthogonal) && explicitRoute && from != to) {
             start.Point ??= Attach(from, bends.Length > 0 ? bends[0] : end.Point ?? to.Center);
             end.Point ??= Attach(to, bends.Length > 0 ? bends[bends.Length - 1] : start.Point ?? from.Center);
         }
         var route = new List<ChartPoint>(bends.Length + 2) { start.Point ?? from.Center };
         route.AddRange(bends);
         route.Add(end.Point ?? to.Center);
+        if (routing == TopologyEdgeRouting.Orthogonal && bends.Length > 0 && !curved) {
+            var axisRoute = OrthogonalLegs(route, start.Side, end.Side);
+            if (axisRoute.Count != route.Count) {
+                Report("RouteApproximated", "Missing orthogonal legs were inferred from the waypoint hints.", cell.Id);
+                route = axisRoute;
+                requiresPath = true;
+            }
+        }
         var exactRoute = start.Point.HasValue && end.Point.HasValue && (explicitRoute || SameAxis(route[0], route[route.Count - 1]));
         if (!explicitRoute && !SameAxis(route[0], route[route.Count - 1]))
             Report("RouteApproximated", "The orthogonal connector route was calculated from the available terminals.", cell.Id);
