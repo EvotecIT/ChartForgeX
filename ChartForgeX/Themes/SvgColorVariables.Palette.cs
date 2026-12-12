@@ -55,6 +55,21 @@ public sealed partial class SvgColorVariables {
         return true;
     }
 
+    /// <summary>Finds the property behind a palette fill for text on it, with the tint an extended slot mixes into its basis (share 0 for a plain slot).</summary>
+    /// <remarks>With <paramref name="cycle"/> the ordinal wraps around the palette, as a series slot does.</remarks>
+    internal bool TryPaletteFill(ChartColor color, int index, bool cycle, out SvgColorVariable variable, out ChartColor target, out double share) {
+        target = default; share = 0;
+        if (_paletteSlots != null && _categoricalColors != null && index <= 4096) {
+            var entry = _categoricalColors.Describe(index);
+            if (entry.Share > 0 && entry.Color.Equals(color) && entry.Basis >= 0 && _paletteSlots[entry.Basis].HasValue) {
+                variable = _paletteSlots[entry.Basis]!.Value; target = entry.Target; share = entry.Share;
+                return true;
+            }
+        }
+        if (cycle && _paletteSlots != null && _paletteSlots.Length > 0) index %= _paletteSlots.Length;
+        return TryPaletteVariable(color, index, out variable) || cycle && TryVariable(color, SvgColorRole.Series, out variable);
+    }
+
     internal bool TryPaletteVariable(ChartColor color, int index, out SvgColorVariable variable) {
         variable = default;
         if (_paletteSlots == null) {

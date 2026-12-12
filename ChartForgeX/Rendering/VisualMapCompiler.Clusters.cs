@@ -41,7 +41,8 @@ internal static partial class VisualMapCompiler {
                 builder.Ellipse(cluster.Center.X, cluster.Center.Y, radius, radius, color, colors.Surface, Math.Max(1, dot * .55),
                     "dotted-map-cluster", paint: new VisualScenePaintBinding(paint, SvgPaint.Of(colors.Surface, SvgColorRole.Surface)));
                 var style = MapDataStyle(chart, context, -1, ChartColorMath.AccessibleTextOnBackground(color), data.Series);
-                VisualRadialPrimitives.Text(builder, text, bounds, style, "dotted-map-cluster-count", id + "-count", SvgPaint.Literal(style.Color));
+                VisualRadialPrimitives.Text(builder, text, bounds, style, "dotted-map-cluster-count", id + "-count",
+                    data.Series.DataLabelStyle.Color.HasValue || chart.Options.DataLabelStyle.Color.HasValue ? VisualChartPaint.Text(style) : SvgPaint.Contrast(color, paint));
             }
             obstacles.Add(new LabelObstacle(id, bounds));
         }

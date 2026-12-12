@@ -149,6 +149,7 @@ internal static partial class VisualScheduleCompiler {
                     if (!visible) continue;
                     var fill = ChartSeriesColours.Point(series, item.Index, 0, colors);
                     var fillRole = VisualChartPaint.SeriesRole(series, 0); var fillPaint = SvgPaint.Of(fill, fillRole);
+                    var ink = ChartColorBlend.Contrast(fill, fillRole);
                     using (builder.PushClip(plot)) {
                         ChartPath shape;
                         if (item.Milestone) {
@@ -174,10 +175,12 @@ internal static partial class VisualScheduleCompiler {
                                 var progressEnd = ChartHeatmapSurface.InterpolateObservedRange(item.Start, item.End, item.Progress);
                                 var progressLeft = axis.Reversed ? Project(progressEnd) : bounds.Left;
                                 var progressWidth = axis.Reversed ? Math.Max(0, Project(item.Start) - progressLeft) : Math.Max(0, Project(progressEnd) - bounds.Left);
-                                var progressColor = DiagramTheme.GanttProgressFill(colors, fill);
-                                var progressPaint = SvgPaint.Mix(progressColor, fill, fillRole, colors.Foreground, SvgColorRole.Text, DiagramTheme.GanttProgressTint);
-                                using (builder.PushClip(shape)) builder.Rect(new ChartRect(progressLeft, bounds.Top, progressWidth, bounds.Height), progressColor,
-                                    role: "gantt-progress", paint: VisualChartPaint.Fill(progressPaint));
+                                var progress = new ChartColorBlend(fill, fillRole, colors.Foreground, SvgColorRole.Text, DiagramTheme.GanttProgressTint);
+                                // The label is centred on the bar, so the part under the centre carries most of it.
+                                var middle = bounds.Left + bounds.Width / 2;
+                                if (middle >= progressLeft && middle <= progressLeft + progressWidth) ink = ChartColorBlend.Contrast(progress);
+                                using (builder.PushClip(shape)) builder.Rect(new ChartRect(progressLeft, bounds.Top, progressWidth, bounds.Height), progress.Color,
+                                    role: "gantt-progress", paint: VisualChartPaint.Fill(progress.Paint));
                             }
                         }
                         var pattern = series.PointFillPatterns.Count > 0 ? series.PointFillPatterns[0] ?? series.FillPattern : series.FillPattern;
@@ -185,7 +188,7 @@ internal static partial class VisualScheduleCompiler {
                             paint: SvgPaint.Of(colors.Surface, SvgColorRole.Surface).WithOpacity(colors.Surface.WithOpacity(.45), .45));
                     }
                     var label = series.PreparedLabels.Count > 0 && series.PreparedLabels[0] != null ? series.PreparedLabels[0]! : item.Gantt ? completion : duration;
-                    DataLabel(chart, context, builder, series, 0, label, bounds, viewport, colors, fill);
+                    DataLabel(chart, context, builder, series, 0, label, bounds, viewport, colors, ink);
                 }
             }
             Markers(chart, context, builder, plot, items, Project, Format, min, max, colors, obstacles, predecessors);

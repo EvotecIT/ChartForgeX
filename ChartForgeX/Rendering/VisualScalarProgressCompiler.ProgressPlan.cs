@@ -25,6 +25,7 @@ internal static partial class VisualScalarProgressCompiler {
         private readonly ChartRect _plot;
         private readonly VisualThemeColors _colors;
         private readonly string _seriesKey;
+        private readonly string? _unit;
         private readonly bool _local, _showValues, _showHandles, _typed;
         private readonly double _maximum, _thicknessRatio, _trackOpacity;
         private readonly ChartValueFormat? _format;
@@ -56,7 +57,7 @@ internal static partial class VisualScalarProgressCompiler {
                 : series.RenderPoints.Select(point => Category(chart, point.X)).ToArray();
             var displays = series.RenderPoints.Select((point, index) => Value(chart, series, index, point.Y)).ToArray();
             _context = context; _plot = plot; _colors = colors;
-            _seriesKey = series.Id.Value; _local = series.Id.IsAutomatic; _typed = series.IsTypedProgress;
+            _seriesKey = series.Id.Value; _unit = chart.Options.ValueUnit; _local = series.Id.IsAutomatic; _typed = series.IsTypedProgress;
             _maximum = chart.Options.Progress.Max; _thicknessRatio = chart.Options.Progress.BarThicknessRatio;
             _trackOpacity = chart.Options.Progress.TrackOpacity; _showHandles = chart.Options.Progress.ShowHandles || context.EditableProgress;
             _showValues = series.ResolveDataLabels(chart.Options, defaultVisible: true) && chart.Options.Progress.ShowValues;
@@ -98,8 +99,8 @@ internal static partial class VisualScalarProgressCompiler {
         }
 
         internal double[] Values() => Rows.Select(row => row.Value).ToArray();
-        internal string Display(int index, double value) => Rows[index].FixedDisplay ?? _format!.Format(value);
-        internal bool SamePolicy(ProgressPlan other) => CanTransition && other.CanTransition && _seriesKey == other._seriesKey
+        internal string Display(int index, double value) => Rows[index].FixedDisplay ?? ChartOptions.AppendUnit(_format!.Format(value), _unit);
+        internal bool SamePolicy(ProgressPlan other) => CanTransition && other.CanTransition && _seriesKey == other._seriesKey && _unit == other._unit
             && _formatKey.Equals(other._formatKey) && Rows.Length == other.Rows.Length
             && Rows.Select((row, index) => row.ObservationId == other.Rows[index].ObservationId
                 && row.Label == other.Rows[index].Label && row.Minimum == other.Rows[index].Minimum

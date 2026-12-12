@@ -61,7 +61,7 @@ internal sealed partial class TrueTypeFont {
     private System.Runtime.CompilerServices.StrongBox<double>? _xHeight;
     private System.Runtime.CompilerServices.StrongBox<double>? _capHeight;
 
-    private TrueTypeFont(byte[] data, Dictionary<string, int> tables, IReadOnlyDictionary<string, int> lengths, int? collectionIndex, CompactFontOutlines? compact, TrueTypeFont? root, string[] fallbackFamilies, int? fallbackWeight = null, bool? fallbackItalic = null, string? languageTag = null, FontVariationSettings? variations = null, int colorPaletteIndex = 0, FontPaletteContext? paletteContext = null, string? selectedFamily = null, bool tabularNumerals = false) {
+    private TrueTypeFont(byte[] data, Dictionary<string, int> tables, IReadOnlyDictionary<string, int> lengths, int? collectionIndex, CompactFontOutlines? compact, TrueTypeFont? root, string[] fallbackFamilies, int? fallbackWeight = null, bool? fallbackItalic = null, string? languageTag = null, FontVariationSettings? variations = null, int colorPaletteIndex = 0, FontPaletteContext? paletteContext = null, string? selectedFamily = null, bool tabularNumerals = false, double opticalSize = 0) {
         _data = data;
         _tables = tables;
         _tableLengths = lengths;
@@ -92,11 +92,13 @@ internal sealed partial class TrueTypeFont {
         _numHMetrics = ReadUInt16(_data, hhea + 34);
         _numGlyphs = ReadUInt16(_data, tables["maxp"] + 4);
         _variationSettings = variations ?? FontVariationSettings.Default;
-        _variation = FontVariationContext.Create(data, tables, lengths, _variationSettings);
+        _opticalSize = opticalSize;
+        _variation = FontVariationContext.Create(data, tables, lengths, SizedVariations(_variationSettings, opticalSize));
         if (_variation?.HasNonzeroCoordinates == true && compact != null) _compact = compact.WithVariation(_variation);
         _glyphVariations = _variation?.HasNonzeroCoordinates != true ? null : GlyphVariationData.Create(data, tables, lengths, _numGlyphs, _indexToLocFormat != 0, _variation.Coordinates);
         _hvarTable = _variation == null ? null : VariationTable("HVAR"); _mvarTable = _variation == null ? null : VariationTable("MVAR");
         _horizontalVariations = VariationStore(_hvarTable, 4, true); _metricVariations = VariationStore(_mvarTable, 10, false);
+        _tracking = ReadTracking(opticalSize);
         var layout = root?._layout ?? new OpenTypeLayout(data, tables, lengths, _numGlyphs);
         _layout = languageTag == null && _variation == null ? layout : layout.WithContext(languageTag, _variation);
         _colors = root?._colors ?? ColorFontData.Create(data, tables, lengths, _numGlyphs, _unitsPerEm);
@@ -343,9 +345,9 @@ internal sealed partial class TrueTypeFont {
     private double MeasureShaped(string text, double fontSize) => MeasureGlyphs(TextShaper.Shape(this, text, fontSize), fontSize);
 
     // True when every character is drawn by this face exactly as written: no fallback, reordering,
-    // joining, composition, or OpenType layout.
+    // joining, composition, OpenType layout, or size-specific design.
     private bool IsSimpleRun(string text) {
-        if (_layout.HasLayout("latn")) return false;
+        if (DependsOnSize || _layout.HasLayout("latn")) return false;
         for (var index = 0; index < text.Length;) {
             var codePoint = ReadCodePoint(text, ref index);
             if (!TextShaper.IsSimple(codePoint) || MapGlyph(codePoint) == 0) return false;
@@ -394,7 +396,10 @@ internal sealed partial class TrueTypeFont {
         return char.ConvertToUtf32(first, value[index++]);
     }
 
-    internal double AdvanceWidth(ushort glyph) => AdvanceWidth(glyph, 0);
+    internal double AdvanceWidth(ushort glyph) {
+        var advance = AdvanceWidth(glyph, 0);
+        return advance == 0 ? 0 : advance + _tracking;
+    }
     private double AdvanceWidth(ushort glyph, int depth) {
         if (_numHMetrics == 0) return 0;
         if (depth < 8 && _horizontalVariations == null && _glyphVariations != null && TryMetricComponent(glyph, out var component))

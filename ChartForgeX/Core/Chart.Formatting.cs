@@ -30,7 +30,7 @@ public sealed partial class ChartOptions {
         set => _valueFormat = value ?? throw new ArgumentNullException(nameof(value));
     }
 
-    /// <summary>Gets or sets the unit appended to values in tooltips, readouts and accessible names, or null for none.</summary>
+    /// <summary>Gets or sets the unit appended to values in tooltips, readouts and accessible names and to the single reading of a gauge, progress or bullet chart, or null for none.</summary>
     public string? ValueUnit { get; set; }
 
     /// <summary>Appends <see cref="ValueUnit"/> to a formatted value: "%" and other symbols attach directly, words follow a space; a value that already ends with the unit is unchanged.</summary>

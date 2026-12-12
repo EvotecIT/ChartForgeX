@@ -47,11 +47,20 @@ internal static partial class VisualPolarCompiler {
                 }
                 if (!zero && (series.ShowDataLabels ?? (chart.Options.DataLabels.Visible ?? false))) {
                     var angle = start + sweep / 2; var position = new ChartPoint(cx + Math.Cos(angle) * r * .65, cy + Math.Sin(angle) * r * .65);
-                    AddDataLabel(chart, context, builder, plot, labels, series, index, Id(0, index), value, position, angle, false, 0, 1);
+                    var ink = ChartColorBlend.Contrast(color, VisualChartPaint.SeriesRole(series, index));
+                    AddDataLabel(chart, context, builder, plot, labels, series, index, Id(0, index), value, position, angle, false, 0, 1,
+                        area => InsideSector(area, cx, cy, r, start, sweep) ? ink : null);
                 }
             }
             DrawLabels(builder, plot, labels, context.Theme.Spacing);
         }
         if (max == 0) builder.AddDiagnostic(new VisualDiagnostic("polar-area.all-zero", "All polar area values are zero; their category slots remain visible."));
     }
+
+    private static bool InsideSector(ChartRect bounds, double cx, double cy, double radius, double start, double sweep) =>
+        new[] { (bounds.Left, bounds.Top), (bounds.Right, bounds.Top), (bounds.Right, bounds.Bottom), (bounds.Left, bounds.Bottom) }.All(corner => {
+            var dx = corner.Item1 - cx; var dy = corner.Item2 - cy;
+            var turn = (Math.Atan2(dy, dx) - start) % (Math.PI * 2);
+            return dx * dx + dy * dy <= radius * radius && (turn < 0 ? turn + Math.PI * 2 : turn) <= sweep;
+        });
 }

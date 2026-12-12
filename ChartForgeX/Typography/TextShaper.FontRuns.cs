@@ -80,7 +80,7 @@ internal static partial class TextShaper {
         return output.ToArray();
     }
     private static void FinishRun(FontRun run, List<ShapedGlyph> output) {
-        var face = run.Face; var glyphs = run.Glyphs; var layout = face.Layout;
+        var face = run.Face.AtSize(run.PixelSize); var glyphs = run.Glyphs; var layout = face.Layout;
         var budget = new OpenTypeLayout.LayoutExecution(glyphs.Count, (run.Level & 1) != 0, run.PixelSize, face.UnitsPerEm);
         var tag = ScriptShaper.SelectTag(layout, run.Script);
         var positioningTag = ScriptShaper.SelectTag(layout, run.Script, positioning: true);

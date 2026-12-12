@@ -23,8 +23,13 @@ internal readonly partial struct SvgPaint {
         if (variables != null && source.StartsWith("A|", StringComparison.Ordinal)
             && TrySurfaceContrastDescriptor(source, variables, out var adaptive)) return variables.DerivedInk(adaptive, ink);
         if (variables != null && source.Length > 2 && TokenLength(source, 0) == source.Length) {
-            if (source[1] == 'P' && variables.TryInk(fill, Role(source[2])!.Value, out var direct)) return direct;
+            if (source[1] == 'P' && !variables.SwitchesMode && variables.TryInk(fill, Role(source[2])!.Value, out var direct)) return direct;
             if (TryContrastDescriptor(source, variables, out var descriptor)) return variables.DerivedInk(descriptor, ink);
+            // Any other fill, such as a tint of a tint, is evaluated in both modes as one surface. The description carries this
+            // mode's colours, so it cannot name an ink that drawings of other themes share.
+            var budget = 128; var mapped = false;
+            if (variables.SwitchesMode && fill.A == 255 && SurfaceOperand(source, variables, 0, ref budget, ref mapped, out var operand) && mapped && operand.Length <= 1000)
+                return variables.DerivedInk("A|L" + Hex(ink) + "|1|" + operand, ink);
         }
         return keepLiterals ? Literal(ink).Value! : ink.ToCss();
     }
@@ -48,6 +53,14 @@ internal readonly partial struct SvgPaint {
             if (!TryContrastOperand(a, variables, out var fromOperand, out var fromMapped) ||
                 !TryContrastOperand(b, variables, out var toOperand, out var toMapped) || !fromMapped && !toMapped) return false;
             descriptor = "M|" + fromOperand + "|" + toOperand + "|" + Clamp(blendAmount).ToString("R", CultureInfo.InvariantCulture);
+            return true;
+        }
+        if (token[1] == 'S') {
+            var color = Color(body, 0);
+            var ordinal = uint.Parse(body.Substring(8, 8), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+            if (color.A != 255 || ordinal > int.MaxValue
+                || !variables.TryPaletteFill(color, (int)ordinal, body[16] == '2', out var slot, out var target, out var share)) return false;
+            descriptor = share == 0 ? "S|V" + slot.Name : "M|O" + slot.Name + "|L" + Hex(target) + "|" + share.ToString("R", CultureInfo.InvariantCulture);
             return true;
         }
         if (token[1] != 'M') return false;

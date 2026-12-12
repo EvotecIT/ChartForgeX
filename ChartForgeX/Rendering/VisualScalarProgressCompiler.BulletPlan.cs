@@ -19,6 +19,7 @@ internal static partial class VisualScalarProgressCompiler {
         internal readonly bool Independent, ShowAxes;
         internal readonly ChartOrientation Orientation;
         internal readonly string LabelTarget;
+        internal readonly string? Unit;
         private ChartValueFormat? _ordinaryFormat;
         private readonly ChartValueFormat? _format, _axisFormat;
         private readonly (string Notation, string Format, string Culture)? _formatKey, _axisFormatKey;
@@ -26,7 +27,7 @@ internal static partial class VisualScalarProgressCompiler {
         private readonly IReadOnlyList<VisualValueReading> _readings;
         internal BulletPlan(Chart chart, VisualRenderContext context, ChartRect plot, VisualThemeColors colors) {
             Context = context; Plot = plot; Colors = colors; XAxis = chart.Options.XAxis.Clone(); Independent = chart.Options.Bullet.IndependentAxes;
-            Orientation = chart.Options.Bullet.Orientation; ShowAxes = chart.Options.ShowAxes; LabelTarget = chart.Options.Labels.Target;
+            Orientation = chart.Options.Bullet.Orientation; ShowAxes = chart.Options.ShowAxes; LabelTarget = chart.Options.Labels.Target; Unit = chart.Options.ValueUnit;
             _ordinaryFormat = chart.Options.ValueFormat; _format = _ordinaryFormat.CapturedValuePolicy;
             _formatKey = FormatKey(_format); _hasAxisFormat = XAxis.ValueFormat != null; _axisFormat = XAxis.ValueFormat?.CapturedValuePolicy;
             _axisFormatKey = FormatKey(_axisFormat);
@@ -45,7 +46,7 @@ internal static partial class VisualScalarProgressCompiler {
             && _formatKey.HasValue && _formatKey.Equals(bullet._formatKey) && _hasAxisFormat == bullet._hasAxisFormat
             && (!_hasAxisFormat || _axisFormatKey.HasValue && _axisFormatKey.Equals(bullet._axisFormatKey))
             && Independent == bullet.Independent && Orientation == bullet.Orientation && ShowAxes == bullet.ShowAxes
-            && LabelTarget == bullet.LabelTarget && Plot.Equals(bullet.Plot) && SameAxis(XAxis, bullet.XAxis)
+            && LabelTarget == bullet.LabelTarget && Unit == bullet.Unit && Plot.Equals(bullet.Plot) && SameAxis(XAxis, bullet.XAxis)
             && Rows.Select((row, index) => row.SamePolicy(bullet.Rows[index])).All(same => same)
             && VisualValuePolicy.SameNativeTheme(Context, bullet.Context);
         void IVisualValuePlan.Paint(VisualSceneBuilder builder, double[]? readings, bool captured) {
@@ -108,6 +109,7 @@ internal static partial class VisualScalarProgressCompiler {
         internal ChartOrientation Orientation => _plan.Orientation;
         internal bool ShowAxes => _plan.ShowAxes;
         internal string LabelTarget => _plan.LabelTarget;
+        internal string? Unit => _plan.Unit;
         internal Func<double, string>? ValueFormatter => ReferenceEquals(Format, ChartValueFormat.ExistingValue) ? null : Format.Callback;
         internal TextMetrics Measure(VisualSceneBuilder builder, string text, TextStyle style) {
             if (!Captured) return builder.MeasureText(text, style);

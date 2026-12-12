@@ -40,7 +40,8 @@ internal static class VisualRadialPrimitives {
 
     /// <summary>Keeps the complete descriptive fact; Drop omits numeric captions that cannot fit at their resolved size.</summary>
     internal static void Text(VisualSceneBuilder builder, string full, ChartRect area, TextStyle style, string role, string id, SvgPaint? paint = null,
-        TextAlignment alignment = TextAlignment.Center, LabelFallbackRule fallback = LabelFallbackRule.EllipsisThenDrop, VisualSceneTextFace? capturedFace = null) {
+        TextAlignment alignment = TextAlignment.Center, LabelFallbackRule fallback = LabelFallbackRule.EllipsisThenDrop, VisualSceneTextFace? capturedFace = null,
+        ChartColorBlend? halo = null) {
         builder.AddRegion(new VisualSemanticRegion(id, role, area, full));
         using (builder.PushGroup(id + "-source", role + "-source", new Dictionary<string, string> { ["aria-label"] = full, ["data-cfx-label"] = full })) {
             TextMetrics Measure(string text) => capturedFace == null ? builder.MeasureText(text, style)
@@ -60,7 +61,8 @@ internal static class VisualRadialPrimitives {
             var baseline = area.Top + (area.Height - metrics.Height) / 2
                 + (capturedFace == null ? builder.TextAscent(style) : capturedFace.Ascent(style.EffectiveFontSize));
             var anchor = alignment == TextAlignment.Left ? area.Left : alignment == TextAlignment.Right ? area.Right : area.Left + area.Width / 2;
-            if (capturedFace == null) builder.Text(fitted, anchor, baseline - shift, style, role, id, paint: paint ?? VisualChartPaint.Text(style));
+            if (capturedFace == null) builder.Text(fitted, anchor, baseline - shift, style, role, id, paint: paint ?? VisualChartPaint.Text(style),
+                stroke: halo?.Color, strokeWidth: halo.HasValue ? ChartTextHalo.SvgStrokeWidth(style.EffectiveFontSize, style.Font.Weight >= 700) : 0, strokePaint: halo?.Paint);
             else {
                 var adjusted = baseline - shift + (style.Baseline == TextBaseline.Superscript ? -style.EffectiveFontSize * .35
                     : style.Baseline == TextBaseline.Subscript ? style.EffectiveFontSize * .22 : 0);

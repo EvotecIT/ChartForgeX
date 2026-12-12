@@ -71,7 +71,9 @@ internal static partial class VisualRadialCompiler {
         using (builder.PushGroup(SliceId(slice) + "-label-source", "radial-data-label-source", VisualMarkLabel.Metadata(text, SliceId(slice))))
             builder.Text(fitted, x, y - builder.MeasureText(fitted, style).Height / 2 + builder.TextAscent(style), style, "data-label",
                 paint: VisualChartPaint.ExplicitDataLabelColor(chart, slice.PointIndex, seriesIndex: slice.SeriesIndex) ? VisualChartPaint.Text(style)
-                    : paintedColor.A == 255 ? SvgPaint.Contrast(paintedColor, VisualChartPaint.SeriesRole(chart.Series[slice.SeriesIndex], slice.PointIndex)) : SvgPaint.Literal(style.Color));
+                    : paintedColor.A == 255 ? SvgPaint.Contrast(paintedColor, VisualChartPaint.SeriesRole(chart.Series[slice.SeriesIndex], slice.PointIndex))
+                    : SvgPaint.ContrastOver(style.Color, SvgPaint.Literal(style.Color), new[] { SvgPaint.Of(backdrop, SvgColorRole.Surface),
+                        chart.Options.Pie.SliceOpacity.HasValue ? SlicePaint(chart, slice).WithOpacity(paintedColor, chart.Options.Pie.SliceOpacity.Value) : SlicePaint(chart, slice) }));
     }
 
     private static void DrawVerticalLabels(Chart chart, VisualRenderContext context, VisualSceneBuilder builder,
@@ -254,7 +256,7 @@ internal static partial class VisualRadialCompiler {
 
     private static void DrawCenter(Chart chart, VisualRenderContext context, VisualSceneBuilder builder, double cx, double cy, double inner, double outerRadius, double? total, int seriesIndex) {
         var colors = context.Theme.Resolve(context.ThemeMode);
-        var value = chart.Options.Pie.CenterValue ?? (total.HasValue ? ChartNumericFormatter.FormatValue(chart.Options, total.Value) : OverflowValueText);
+        var value = chart.Options.Pie.CenterValue ?? (total.HasValue ? ChartNumericFormatter.FormatReading(chart.Options, total.Value) : OverflowValueText);
         var overflowCaption = chart.Options.Pie.CenterValue == null && !total.HasValue;
         var displayValue = overflowCaption ? FormatOverflowCenter(false) : value;
         var label = chart.Options.Pie.CenterLabel ?? chart.Series[seriesIndex].Name;

@@ -10,6 +10,9 @@ internal static class ChartNumericFormatter {
     public static string FormatValue(ChartOptions options, double value) =>
         (options ?? throw new ArgumentNullException(nameof(options))).ValueFormat.Format(value);
 
+    /// <summary>Formats a value that is read on its own, such as a gauge centre, with the chart's unit.</summary>
+    internal static string FormatReading(ChartOptions options, double value) => options.WithUnit(FormatValue(options, value));
+
     /// <summary>Formats a data table value: the automatic format groups every digit instead of shortening large values to k, M or B.</summary>
     internal static string FormatTableValue(ChartOptions options, double value) =>
         (options ?? throw new ArgumentNullException(nameof(options))).ValueFormat.FormatInFull(value);

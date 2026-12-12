@@ -22,7 +22,7 @@ internal static class ChartMarkText {
         if (fill.A == 255) return ChartColorBlend.Contrast(fill, fillRole);
         // An alpha fill is already a resolved colour: preserve its actual straight-alpha composition.
         // Do not infer a token from a matching opaque RGB value.
-        var composed = new ChartColorBlend(backdrop, null, ChartColor.FromRgb(fill.R, fill.G, fill.B), null, fill.A / 255d);
+        var composed = new ChartColorBlend(backdrop, SvgColorRole.Surface, ChartColor.FromRgb(fill.R, fill.G, fill.B), null, fill.A / 255d);
         return ChartColorBlend.Contrast(composed);
     }
 

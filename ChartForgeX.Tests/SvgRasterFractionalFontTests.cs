@@ -11,10 +11,11 @@ public sealed class SvgRasterFractionalFontTests {
     [InlineData(6d / 7)]
     [InlineData(1)]
     public void FractionalFontAtHigherOutputDensityMatchesItsExplicitPixelSize(double size) {
+        // Archivo draws the same outlines at every size; a system font with optical sizes follows the authored one.
         var logicalSize = size.ToString("R", CultureInfo.InvariantCulture);
         var pixelSize = (size * 16).ToString("R", CultureInfo.InvariantCulture);
-        var actual = SvgRasterizer.ToRgbaImage("<svg xmlns='http://www.w3.org/2000/svg' width='32' height='12'><rect width='32' height='12' fill='white'/><text x='4' y='4' font-size='" + logicalSize + "'>HHH</text></svg>", 512, 192);
-        var expected = SvgRasterizer.ToRgbaImage("<svg xmlns='http://www.w3.org/2000/svg' width='512' height='192'><rect width='512' height='192' fill='white'/><text x='64' y='64' font-size='" + pixelSize + "'>HHH</text></svg>");
+        var actual = SvgRasterizer.ToRgbaImage("<svg xmlns='http://www.w3.org/2000/svg' width='32' height='12'><rect width='32' height='12' fill='white'/><text x='4' y='4' font-family='Archivo' font-size='" + logicalSize + "'>HHH</text></svg>", 512, 192);
+        var expected = SvgRasterizer.ToRgbaImage("<svg xmlns='http://www.w3.org/2000/svg' width='512' height='192'><rect width='512' height='192' fill='white'/><text x='64' y='64' font-family='Archivo' font-size='" + pixelSize + "'>HHH</text></svg>");
         var capture = Environment.GetEnvironmentVariable("CFX_BROWSER_CAPTURE_DIRECTORY");
         if (!string.IsNullOrEmpty(capture)) {
             Directory.CreateDirectory(capture);

@@ -144,7 +144,7 @@ internal static partial class VisualScheduleCompiler {
             : SvgPaint.Mix(mark.Surface, markPaint, SvgPaint.Of(ChartStateMark.Backdrop(chart.Options, colors, context.Frame), SvgColorRole.Surface), 1 - mark.FillOpacity);
         builder.Text(label.Text, label.Bounds.Left + label.Request.Padding,
             label.Bounds.Top + label.Request.Padding + builder.TextAscent(style), style, role: "data-label", id: id,
-            paint: VisualStateSceneTools.DataPaint(chart, series, index, style, contained ? ink.Paint : null),
+            paint: VisualStateSceneTools.DataPaint(chart, series, index, style, contained ? ink.Paint : SvgPaint.Contrast(colors.Surface, SvgColorRole.Surface)),
             stroke: halo, strokeWidth: halo.HasValue ? style.EffectiveFontSize * HatchedCaptionHalo : 0,
             strokePaint: haloPaint);
     }

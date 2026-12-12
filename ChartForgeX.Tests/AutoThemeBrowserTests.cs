@@ -66,6 +66,28 @@ public sealed class AutoThemeBrowserTests {
         Assert.Equal("rgb(18, 52, 86)", paints[2]);
     }
 
+    // A host page with a theme switch of its own decides the mode, whatever scheme the viewer's system prefers.
+    [BrowserTheory]
+    [InlineData(false, "rgb(0, 0, 0)")]
+    [InlineData(true, "rgb(255, 255, 255)")]
+    public async Task MarkTextFollowsTheModeTheHostPageShows(bool dark, string expected) {
+        if (!Enabled) return;
+        var chart = Chart.Create().Size(480, 300).ThemeMode(ThemeMode.Auto).DataLabels()
+            .AddTileMap("Users", ChartTileMapCatalog.Get("us-states"), new[] { new ChartRegionMapItem("CA", 5) });
+        chart.Options.Map.ShowLabels = true;
+        var host = dark ? "#0B0D10" : "#FFFFFF";
+        await using var session = await OpenAsync("<!doctype html><html><head><style>:root{--hfx-color-surface-page:" + host + "}</style></head><body>"
+            + new HtmlChartRenderer().RenderFragment(chart) + "</body></html>", 760, 600);
+        await session.Page.EmulateMediaAsync(new PageEmulateMediaOptions { ColorScheme = dark ? ColorScheme.Light : ColorScheme.Dark });
+        // Texas has no data, so its tile is a tint of the surface.
+        var ink = await session.Page.EvaluateAsync<string>(@"() => {
+            const text = [...document.querySelectorAll('svg text')].find(node => node.textContent === 'TX');
+            const probe = document.createElement('canvas').getContext('2d'); probe.fillStyle = getComputedStyle(text).fill; probe.fillRect(0, 0, 1, 1);
+            return 'rgb(' + [...probe.getImageData(0, 0, 1, 1).data].slice(0, 3).join(', ') + ')';
+        }");
+        Assert.Equal(expected, ink);
+    }
+
     [BrowserFact]
     public async Task ExportedSvgOfAnAutoChartKeepsTheColoursTheViewerSees() {
         if (!Enabled) return;

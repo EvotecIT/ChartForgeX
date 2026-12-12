@@ -116,6 +116,9 @@ public sealed partial class SvgColorVariables {
         copy._paletteSlots = _paletteSlots == null ? null : (SvgColorVariable?[])_paletteSlots.Clone();
         // The sequence owns immutable basis colours; its derived cache is synchronized and safe to share.
         copy._categoricalColors = _categoricalColors;
+        // Both maps are complete once set and never change afterwards.
+        copy._lightColors = _lightColors;
+        copy._darkColors = _darkColors;
         return copy;
     }
 

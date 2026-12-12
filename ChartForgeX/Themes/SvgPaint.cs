@@ -232,7 +232,10 @@ internal readonly partial struct SvgPaint {
                 var fill = Color(body, 1);
                 var ink = Color(body, 9);
                 var role = Role(body[0])!.Value;
-                if (variables != null && variables.TryInk(fill, role, out var paint)) return paint;
+                if (variables != null && variables.SwitchesMode) {
+                    if (fill.A == 255 && variables.TryVariable(fill, role, out var variable))
+                        return variables.DerivedInk("S|V" + variable.Name, ink);
+                } else if (variables != null && variables.TryInk(fill, role, out var paint)) return paint;
                 return keepLiterals ? Literal(ink).Value! : ink.ToCss();
             }
             case 'C': return ResolveContrastSource(body, variables, keepLiterals);

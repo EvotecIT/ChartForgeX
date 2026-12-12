@@ -73,7 +73,9 @@ internal static partial class VisualMapCompiler {
                         var area = Intersect(new ChartRect(anchor.X - bounds.Width / 2, anchor.Y - bounds.Height / 2, bounds.Width, bounds.Height), bounds);
                         var style = TickStyle(chart, context, ChartColorMath.AccessibleTextOnBackground(fill));
                         VisualRadialPrimitives.Text(builder, index.HasValue ? data.Series.PreparedLabel(index.Value) ?? region.Code : region.Code, area, style, "region-map-label", id + "-label",
-                            chart.Options.TickLabelStyle.Color.HasValue ? VisualChartPaint.Text(style) : SvgPaint.Literal(style.Color));
+                            chart.Options.TickLabelStyle.Color.HasValue ? VisualChartPaint.Text(style) : ChartColorBlend.Contrast(blend).Paint,
+                            // The label of a narrow or concave region can reach past its outline; a halo in the region's fill keeps it readable there.
+                            halo: chart.Options.TickLabelStyle.Color.HasValue ? null : blend);
                     }
                 }
             }
@@ -156,7 +158,7 @@ internal static partial class VisualMapCompiler {
                     if (chart.Options.Map.ShowLabels) {
                         var style = TickStyle(chart, context, ChartColorMath.AccessibleTextOnBackground(fill));
                         TileLabel(builder, index.HasValue ? series.PreparedLabel(index.Value) ?? region.Code : region.Code, bounds, contour, width / 2, style, id + "-label",
-                            chart.Options.TickLabelStyle.Color.HasValue ? VisualChartPaint.Text(style) : SvgPaint.Literal(style.Color));
+                            chart.Options.TickLabelStyle.Color.HasValue ? VisualChartPaint.Text(style) : ChartColorBlend.Contrast(blend).Paint);
                     }
                 }
             }

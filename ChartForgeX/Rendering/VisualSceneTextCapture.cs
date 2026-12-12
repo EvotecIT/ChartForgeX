@@ -61,7 +61,7 @@ internal sealed partial class VisualSceneTextCapture {
                 if (strict.Count != line.Glyphs.Count) { _strict = false; continue; }
                 for (var index = 0; index < strict.Count; index++) {
                     var a = strict[index]; var b = line.Glyphs[index];
-                    if (!ReferenceEquals(a.Face, b.Face) || a.Glyph != b.Glyph || a.SourceIndex != b.SourceIndex
+                    if (!a.Face.SameCapturedFace(b.Face) || a.Glyph != b.Glyph || a.SourceIndex != b.SourceIndex
                         || a.Advance != b.Advance || a.OffsetX != b.OffsetX || a.OffsetY != b.OffsetY || a.TrailingAdvance != b.TrailingAdvance) _strict = false;
                 }
             } catch (NotSupportedException) { _strict = false; }

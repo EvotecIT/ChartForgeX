@@ -15,7 +15,7 @@ internal static partial class VisualGaugeCompiler {
         internal readonly ChartRect Plot;
         internal readonly ChartGaugeOptions Options;
         internal readonly string SeriesKey, Name, Caption, LabelTarget;
-        internal readonly string? ObservationId, AuthoredValue;
+        internal readonly string? ObservationId, AuthoredValue, Unit;
         internal readonly bool Local, ShowValue, ShowAxes, PinStateColors;
         internal readonly VisualValueTextPolicy TextPolicy;
         private readonly ChartColor? _pointColor, _seriesColor;
@@ -30,7 +30,7 @@ internal static partial class VisualGaugeCompiler {
             SeriesKey = series.Id.Value; Local = series.Id.IsAutomatic; Name = series.Name; Caption = Options.Caption ?? Name;
             ObservationId = series.ObservationIds.TryGetValue(0, out var id) ? id.Value : null;
             AuthoredValue = series.PreparedLabels.Count > 0 ? series.PreparedLabels[0] : null;
-            LabelTarget = chart.Options.Labels.Target; PinStateColors = chart.Options.StateTimeline.PinColorsInForcedColors;
+            LabelTarget = chart.Options.Labels.Target; Unit = chart.Options.ValueUnit; PinStateColors = chart.Options.StateTimeline.PinColorsInForcedColors;
             ShowValue = series.ResolveDataLabels(chart.Options, defaultVisible: true); ShowAxes = chart.Options.ShowAxes;
             _pointColor = series.PointColors.Count > 0 ? series.PointColors[0] : null; _seriesColor = series.Color; _state = series.StateRole;
             _data = Read(chart, context.Theme.Resolve(context.ThemeMode)); TextPolicy = new VisualValueTextPolicy(chart, series, context);
@@ -49,7 +49,7 @@ internal static partial class VisualGaugeCompiler {
         bool IVisualValuePlan.AllowsOutOfDomainReadings => true;
         bool IVisualValuePlan.SamePolicy(IVisualValuePlan other) => other is GaugePlan gauge && !Local && !gauge.Local
             && ObservationId != null && ObservationId == gauge.ObservationId && SeriesKey == gauge.SeriesKey && Name == gauge.Name
-            && Caption == gauge.Caption && AuthoredValue == gauge.AuthoredValue && LabelTarget == gauge.LabelTarget
+            && Caption == gauge.Caption && AuthoredValue == gauge.AuthoredValue && Unit == gauge.Unit && LabelTarget == gauge.LabelTarget
             && ShowValue == gauge.ShowValue && ShowAxes == gauge.ShowAxes && PinStateColors == gauge.PinStateColors
             && _state == gauge._state && Nullable.Equals(_pointColor, gauge._pointColor) && Nullable.Equals(_seriesColor, gauge._seriesColor)
             && _data.Min == gauge._data.Min && _data.Max == gauge._data.Max && Plot.Equals(gauge.Plot)
@@ -88,6 +88,7 @@ internal static partial class VisualGaugeCompiler {
         internal string LabelTarget => _plan.LabelTarget;
         internal string? ObservationId => _plan.ObservationId;
         internal string? AuthoredValue => _plan.AuthoredValue;
+        internal string? Unit => _plan.Unit;
         internal TextStyle Style(ChartColor color, double size, int weight = 400, int point = -1, bool ticks = false) => _plan.TextPolicy.Style(color, size, weight, point, ticks);
         internal TextMetrics Measure(VisualSceneBuilder builder, string text, TextStyle style) => _plan.TextPolicy.Measure(builder, text, style, Captured);
         internal double Ascent(VisualSceneBuilder builder, TextStyle style) => Captured ? _plan.TextPolicy.Face(style).Ascent(style.EffectiveFontSize) : builder.TextAscent(style);
@@ -117,7 +118,7 @@ internal static partial class VisualGaugeCompiler {
         for (var index = 0; index < distinctValues.Length; index++) captions[distinctValues[index]] = formatted[index];
         var scaleCaptions = scaleValues.Select(number => ExplicitScaleLabel(options, number) ?? captions[number]).ToArray();
         FitGeneratedScale(chart, context, builder, plot, data, format, retainedValues, captions, ref scaleValues, ref scaleCaptions);
-        var value = authoredValue ?? (showValue ? captions[data.Raw] : N(data.Raw));
+        var value = authoredValue ?? ChartOptions.AppendUnit(showValue ? captions[data.Raw] : N(data.Raw), chart.Unit);
         var targetCaptions = data.Targets.Select(target => target.Label ?? captions[target.Value]).ToArray();
         return new GaugePresentation { Value = value, ScaleValues = scaleValues, ScaleCaptions = scaleCaptions, TargetCaptions = targetCaptions, Captions = captions };
     }
