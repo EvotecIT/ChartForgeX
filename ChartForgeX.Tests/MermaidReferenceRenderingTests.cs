@@ -10,14 +10,17 @@ namespace ChartForgeX.Tests;
 public sealed class MermaidReferenceRenderingTests {
     [MermaidReferenceTheory]
     [Trait("Category", "MermaidReference")]
-    [InlineData("10", "mermaid-10", "10.9.8", 640, false)]
-    [InlineData("11", "mermaid-11", "11.17.2", 1100, false)]
-    [InlineData("12", "mermaid", "12.2.0", 640, false)]
-    [InlineData("12", "mermaid", "12.2.0", 1100, true)]
-    public async Task PinnedEnginesAndNativeOutputPreserveLabelsAndCompoundRelationships(string id, string package,
-        string version, int width, bool dark) {
+    [InlineData("10", 640, false)]
+    [InlineData("11", 1100, false)]
+    [InlineData("12", 640, false)]
+    [InlineData("12", 1100, true)]
+    public async Task PinnedEnginesAndNativeOutputPreserveLabelsAndCompoundRelationships(string id, int width, bool dark) {
         Assert.True(InteractiveChartBrowser.Enabled);
-        var referenceRoot = Path.Combine(TestRepository.Root, "tests", "mermaid-conformance", "node_modules", package);
+        var corpus = Path.Combine(TestRepository.Root, "tests", "mermaid-conformance");
+        using var manifest = JsonDocument.Parse(File.ReadAllText(Path.Combine(corpus, "compatibility.json")));
+        var reference = manifest.RootElement.GetProperty("references").GetProperty(id);
+        var version = reference.GetProperty("version").GetString()!;
+        var referenceRoot = Path.Combine(corpus, "node_modules", reference.GetProperty("package").GetString()!);
         using var installed = JsonDocument.Parse(File.ReadAllText(Path.Combine(referenceRoot, "package.json")));
         Assert.Equal(version, installed.RootElement.GetProperty("version").GetString());
         foreach (var fixture in new[] { "flowchart-multiline-markdown", "flowchart-compound-long-edge", "flowchart-link-style-replacement" }) {

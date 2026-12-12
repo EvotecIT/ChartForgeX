@@ -6,7 +6,7 @@ description: "Check which Mermaid diagram types ChartForgeX renders, what syntax
 
 Use this page to check whether ChartForgeX can render your Mermaid diagram. Each family lists the syntax ChartForgeX draws, what it keeps without drawing, and what is not supported yet. ChartForgeX renders Mermaid natively, without a browser, so layouts differ from Mermaid.js even when the content matches.
 
-I test against **Mermaid.js 12.2.0** and also check the same examples against Mermaid 10.9.8 and 11.17.2, so older spellings such as `graph`, `stateDiagram-v2` and `xychart-beta` keep working. That covers the tested examples, not every syntax form in those releases. Mermaid 12.2.0's mindmap branch and depth colours are supported; its other new syntax and layout changes are not covered yet.
+I test against **Mermaid.js 12.3.0** and also check the same examples against Mermaid 10.9.8 and 11.17.2, so older spellings such as `graph`, `stateDiagram-v2` and `xychart-beta` keep working. That covers the tested examples, not every syntax form in those releases. Mermaid 12.2.0's mindmap branch and depth colours are supported; its other new syntax and layout changes are not covered yet.
 
 ## What support means
 
@@ -63,7 +63,7 @@ Agentflow instructions, models and connector data never run. ZenUML has its own 
 | Area | What works | Not supported yet |
 | --- | --- | --- |
 | Titles | An explicit title wins, then the diagram's `title` statement, then the front-matter title. Subtitles are opt-in. | Some additional title syntax. |
-| Versions | Examples are checked against Mermaid 10.9.8, 11.17.2 and 12.2.0, including older Gantt calendars and Mermaid 10's ER directions. | Complete compatibility with every release. |
+| Versions | Examples are checked against Mermaid 10.9.8, 11.17.2 and 12.3.0, including older Gantt calendars and Mermaid 10's ER directions. | Complete compatibility with every release. |
 | Configuration and themes | Front matter and `%%{init}%%` directives, with directives winning. `dark` and `default` select the native light and dark themes. Font stacks, `themeVariables.fontFamily` and `fontSize` apply to charts, topology, sequence and blocks. See [theme mapping](#theme-mapping) for the presets and colour variables. | Broader YAML, more theme variables and family options. |
 | Mermaid 12 appearance | ChartForgeX draws its own layout. It doesn't run ELK or copy Mermaid's default browser look. | Mapping `layout`, `look` and `defaultRenderer`. |
 | Labels and styles | Flowchart, Class, State, ER and Requirement share `fill`, `stroke` and `color` styles and classes, and draw **bold**, *italic* and line breaks. Repeated `linkStyle` replaces the earlier one, as in Mermaid. | Rich text in the other families. HTML, math and unsupported CSS stay literal or are ignored with a warning. |

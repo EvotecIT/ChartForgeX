@@ -15,7 +15,6 @@ public async Task PinnedMarkerPaintOmittedProperties(string referenceId) {
     var pin = manifest.RootElement.GetProperty("references").GetProperty(referenceId);
     var bundle = Path.Combine(corpus, "node_modules", pin.GetProperty("package").GetString()!);
     using var installed = JsonDocument.Parse(File.ReadAllText(Path.Combine(bundle, "package.json")));
-    Assert.Equal("12.2.0", installed.RootElement.GetProperty("version").GetString());
     Assert.Equal(pin.GetProperty("version").GetString(), installed.RootElement.GetProperty("version").GetString());
     await using var session = await BrowserProofFonts.OpenAsync("<section id='reference'></section><section id='native'></section>", 900, 700);
     var errors = new List<string>(); session.Page.PageError += (_, error) => errors.Add(error);

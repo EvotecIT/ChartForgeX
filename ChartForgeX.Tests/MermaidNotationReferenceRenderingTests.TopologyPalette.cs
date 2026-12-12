@@ -1,6 +1,7 @@
 using System.Text.Json;
 using ChartForgeX.Mermaid;
 using ChartForgeX.VisualArtifacts;
+using ChartForgeX.Themes;
 using Microsoft.Playwright;
 using Xunit;
 
@@ -54,8 +55,9 @@ public sealed partial class MermaidNotationReferenceRenderingTests {
         Assert.Equal("rect", observed.GetProperty("nodeTag").GetString()); Assert.Equal("rect", observed.GetProperty("groupTag").GetString()); Assert.Equal("rect", observed.GetProperty("edgeLabelTag").GetString());
         Paint("node", explicitRoles ? "rgb(238,238,255)" : "rgb(236,236,255)", explicitRoles ? "rgb(18,52,86)" : "rgb(147,112,219)", 1);
         Assert.Equal("rgb(51,51,51)", observed.GetProperty("label").GetProperty("fill").GetString());
+        var expectedText = explicitRoles ? "#234567" : VisualTheme.Graphite().Resolve(ThemeMode.Light).Foreground.ToCss();
         var nativeLabel = System.Xml.Linq.XDocument.Parse(svg).Descendants().Single(e => e.Name.LocalName == "text" && e.Value == "Work");
-        Assert.Equal(explicitRoles ? "#234567" : "#333333", (string?)nativeLabel.Attribute("fill"), ignoreCase: true);
+        Assert.Equal(expectedText, (string?)nativeLabel.Attribute("fill"), ignoreCase: true);
         Paint("group", family == "agentflow" ? "none" : explicitRoles ? "rgb(255,237,221)" : "rgb(255,255,222)", explicitRoles ? "rgb(135,101,67)" : "rgb(170,170,51)", 1);
         Assert.Equal(family == "agentflow" ? .75 : 1, observed.GetProperty("group").GetProperty("strokeWidth").GetDouble());
         Assert.Equal(explicitRoles ? "rgb(86,120,144)" : "rgb(51,51,51)", observed.GetProperty("groupLabel").GetProperty("fill").GetString());
@@ -64,7 +66,7 @@ public sealed partial class MermaidNotationReferenceRenderingTests {
         Assert.Equal("rgb(51,51,51)", observed.GetProperty("edgeText").GetProperty("fill").GetString());
         var nativePaint = System.Xml.Linq.XDocument.Parse(svg).Descendants().Where(e => (string?)e.Attribute("data-cfx-role") == "topology-edge-label").SelectMany(e => e.Descendants()).Where(e => e.Name.LocalName == "text").Select(e => (string?)e.Attribute("fill")).ToArray();
         Assert.NotEmpty(nativePaint);
-        Assert.All(nativePaint, fill => Assert.Equal(explicitRoles ? "#234567" : "#333333", fill, ignoreCase: true));
+        Assert.All(nativePaint, fill => Assert.Equal(expectedText, fill, ignoreCase: true));
         Assert.Equal("rgb(51,51,51)", observed.GetProperty("heading").GetProperty("fill").GetString());
         Assert.Equal(0, observed.GetProperty("nativeActive").GetInt32()); Assert.Empty(errors); InteractiveChartBrowser.AssertNoConsoleErrors(session);
         void Paint(string role, string fill, string? stroke, double opacity) {
