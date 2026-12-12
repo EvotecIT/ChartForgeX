@@ -32,7 +32,7 @@
       for(const node of entry.querySelectorAll('[clip-path]')){const id=node.getAttribute('clip-path').match(/url\(#([^)]*)\)/)?.[1],clip=id&&svg.getElementById(id);if(clip)for(const child of clip.querySelectorAll('*'))excluded.add(child);}
     }
     const plot=spec.plot, slots=new Map(spec.bars.map(slot=>[slot.series+':'+slot.point,slot]));
-    const points=[...svg.querySelectorAll('[data-cfx-role="point"]')];
+    const points=slots.size ? svg.querySelectorAll('[data-cfx-role="point"]') : [];
     for(const point of points){
       const kind=point.closest('[data-cfx-role="series"]')?.dataset.cfxKind;
       if(kind!=='Bar')continue;
