@@ -112,8 +112,10 @@ internal static partial class TopologyNodeShapeGeometry {
         });
     }
 
-    internal static ChartPoint ClosedContourPoint(IReadOnlyList<ChartPoint> points, ChartPoint origin, ChartPoint toward) =>
-        SurfacePoint(origin, new ChartPoint(toward.X - origin.X, toward.Y - origin.Y), 0, contour => contour(points, true));
+    internal static bool TryClosedContourPoint(IReadOnlyList<ChartPoint> points, ChartPoint origin, ChartPoint toward, out ChartPoint hit) {
+        hit = SurfacePoint(origin, new ChartPoint(toward.X - origin.X, toward.Y - origin.Y), 0, contour => contour(points, true), out var forward);
+        return forward;
+    }
 
     internal static ChartPoint PathBoundaryPoint(string path, ChartPoint origin, ChartPoint toward) =>
         SurfacePoint(origin, new ChartPoint(toward.X - origin.X, toward.Y - origin.Y), 0, contour => {
@@ -134,12 +136,19 @@ internal static partial class TopologyNodeShapeGeometry {
         });
     }
 
-    private static ChartPoint SurfacePoint(ChartPoint origin, ChartPoint direction, double gap, Action<Action<IReadOnlyList<ChartPoint>, bool>> contours) {
+    private static ChartPoint SurfacePoint(ChartPoint origin, ChartPoint direction, double gap, Action<Action<IReadOnlyList<ChartPoint>, bool>> contours) =>
+        SurfacePoint(origin, direction, gap, contours, out _);
+
+    private static ChartPoint SurfacePoint(ChartPoint origin, ChartPoint direction, double gap,
+        Action<Action<IReadOnlyList<ChartPoint>, bool>> contours, out bool forward) {
+        forward = false;
         var length = Math.Sqrt(direction.X * direction.X + direction.Y * direction.Y);
         if (length < 0.000001) return origin;
         var unit = new ChartPoint(direction.X / length, direction.Y / length);
         var furthest = double.NegativeInfinity;
         contours(Contour);
+        // A contour can pass exactly through the ray origin, for example a document wave.
+        forward = furthest >= -0.000001;
         return double.IsNegativeInfinity(furthest) ? origin : new ChartPoint(origin.X + unit.X * (furthest + gap), origin.Y + unit.Y * (furthest + gap));
 
         void Contour(IReadOnlyList<ChartPoint> points, bool closed) {

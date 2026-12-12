@@ -41,6 +41,12 @@ internal sealed partial class DrawioPageRenderer {
         }
         var sourceDirection = style.Peek("direction");
         var isStencil = FindStencil(sourceShape, cell.Id, out var stencil);
+        // The offline flowchart definitions draw one closed outline first, then
+        // interior rules. Supplied definitions may have unrelated subpaths.
+        var localSymbol = stencil != null && ReferenceEquals(stencil, DrawioFlowchartStencils.Library.Find(sourceShape!));
+        if (localSymbol && sourcePerimeter == "ellipsePerimeter" &&
+            sourceShape is "mxgraph.flowchart.on-page_reference" or "mxgraph.flowchart.or_2" or "mxgraph.flowchart.summing_junction")
+            style.Get("perimeter");
         if (isStencil) style.Get("shape");
         var shape = NodeShape(style);
         bool textBox = shape == TopologyNodeShape.TextBlock;
@@ -80,7 +86,7 @@ internal sealed partial class DrawioPageRenderer {
         if (hasCustomSurface && sourcePerimeter != "rectanglePerimeter" && node.SurfacePaths.Count > 0) {
             var body = node.SurfacePaths[0];
             // A compound or open stencil has no unambiguous outer contour.
-            if (body.Close && (!isStencil || node.SurfacePaths.Count == 1) &&
+            if (body.Close && (!isStencil || localSymbol || node.SurfacePaths.Count == 1) &&
                 !body.Commands.Skip(1).Any(command => command.Command == 'M')) {
                 try { vertex.Contour = body.Capture().Flatten(1, 4096); }
                 catch (ArgumentException) { /* Oversized curves retain the rectangular fallback below. */ }
@@ -89,6 +95,11 @@ internal sealed partial class DrawioPageRenderer {
         }
         vertex.HasTurnedAnchors = hasCustomSurface && sourceDirection is "north" or "west" or "south";
         style.Default("shadow", "0");
+        if (localSymbol && !node.ShowLabel) {
+            // The palette places some optional captions below the shape.
+            if (style.Peek("verticalLabelPosition") is "top" or "bottom" or "middle") style.Get("verticalLabelPosition");
+            if (style.Peek("verticalAlign") is "top" or "bottom") style.Get("verticalAlign");
+        }
         ApplyCaptionAlignment(node, style, style.Get("align") ?? (textBox ? "left" : "center"),
             style.Get("verticalAlign") ?? (textBox ? "top" : "middle"), sourceShape is null or "text" or "rectangle");
         var whiteSpace = style.Get("whiteSpace");
@@ -188,6 +199,7 @@ internal sealed partial class DrawioPageRenderer {
             case "process":
             case "process2":
             case "document":
+            case FlowchartDocument:
             case "line":
                 return TopologyNodeShape.Rectangle;
             case "ellipse":

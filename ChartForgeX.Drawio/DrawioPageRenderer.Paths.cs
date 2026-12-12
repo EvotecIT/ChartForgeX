@@ -70,8 +70,7 @@ internal sealed partial class DrawioPageRenderer {
             ChargeRoute(contour, vertex.Id);
             var origin = new ChartPoint(box.Width / 2, box.Height / 2);
             var local = new ChartPoint(toward.X - box.X, toward.Y - box.Y);
-            var hit = TopologyNodeShapeGeometry.ClosedContourPoint(contour, origin, local);
-            if ((hit.X - origin.X) * (local.X - origin.X) + (hit.Y - origin.Y) * (local.Y - origin.Y) > 0)
+            if (TopologyNodeShapeGeometry.TryClosedContourPoint(contour, origin, local, out var hit))
                 return new ChartPoint(box.X + hit.X, box.Y + hit.Y);
             Report("RouteApproximated", "The attachment ray missed the custom contour. The cell perimeter was used.", vertex.Id);
         }

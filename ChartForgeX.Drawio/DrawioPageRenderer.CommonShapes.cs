@@ -7,7 +7,9 @@ using ChartForgeX.Topology;
 namespace ChartForgeX.Drawio;
 
 internal sealed partial class DrawioPageRenderer {
-    private static bool IsCommonPathShape(string? shape) => shape is "triangle" or "hexagon" or "parallelogram" or "document" or "line"
+    private const string FlowchartDocument = "mxgraph.flowchart.document2";
+
+    private static bool IsCommonPathShape(string? shape) => shape is "triangle" or "hexagon" or "parallelogram" or "document" or FlowchartDocument or "line"
         or "umlDestroy" or "cloud" or "cylinder" or "cylinder3" or "process" or "process2";
 
     private static void ApplySwimlaneStyle(TopologyGroup group, DrawioStyle style) {
@@ -51,6 +53,7 @@ internal sealed partial class DrawioPageRenderer {
             "cylinder" or "cylinder3" => CylinderContour(shape, style, logicalHeight, Project, out detail),
             "line" => ChartPathBuilder.FromPoints(new[] { Project(new ChartPoint(0, .5)), Project(new ChartPoint(1, .5)) }),
             "document" => DocumentContour(style, Project),
+            FlowchartDocument => DocumentContour(style, Project, logicalWidth, logicalHeight),
             _ => ChartPathBuilder.FromPoints(PolygonContour(shape, style, logicalWidth).Select(Project).ToArray())
         };
         if (node.DashPattern.Any(length => length > 4096)) {
@@ -88,9 +91,9 @@ internal sealed partial class DrawioPageRenderer {
         };
     }
 
-    private static ChartPath DocumentContour(DrawioStyle style, Func<ChartPoint, ChartPoint> project) {
+    private static ChartPath DocumentContour(DrawioStyle style, Func<ChartPoint, ChartPoint> project, double width = 0, double height = 0) {
         const double waveControl = 1.4;
-        var depth = style.Number("size", 0, 1) ?? .3;
+        var depth = style.Number("size", 0, 1) ?? (width > 0 ? .5 : .3);
         style.Default("boundedLbl", "0");
         var y = 1 - depth / 2;
         var right = project(new ChartPoint(1, y));
@@ -98,6 +101,26 @@ internal sealed partial class DrawioPageRenderer {
         var left = project(new ChartPoint(0, y));
         var highControl = project(new ChartPoint(.75, 1 - depth * waveControl));
         var lowControl = project(new ChartPoint(.25, 1 + depth * (waveControl - 1)));
+        if (width > 0 && height > 0) {
+            // The palette document has two fixed-radius top corners.
+            var radius = Math.Min(5, Math.Min(width, height) / 2);
+            var rx = radius / width;
+            var ry = radius / height;
+            const double tangent = 1 - .5522847498307936;
+            var first = project(new ChartPoint(rx, 0));
+            var last = project(new ChartPoint(1 - rx, 0));
+            var shoulder = project(new ChartPoint(0, ry));
+            ChartPathCommand Corner(double ax, double ay, double bx, double by, double x, double y) {
+                var a = project(new ChartPoint(ax, ay));
+                var b = project(new ChartPoint(bx, by));
+                var end = project(new ChartPoint(x, y));
+                return ChartPathCommand.CubicTo(a.X, a.Y, b.X, b.Y, end.X, end.Y);
+            }
+            return new ChartPath(new[] { ChartPathCommand.MoveTo(first.X, first.Y), ChartPathCommand.LineTo(last.X, last.Y),
+                Corner(1 - rx * tangent, 0, 1, ry * tangent, 1, ry), ChartPathCommand.LineTo(right.X, right.Y),
+                Quadratic(right, highControl, middle), Quadratic(middle, lowControl, left),
+                ChartPathCommand.LineTo(shoulder.X, shoulder.Y), Corner(0, ry * tangent, rx * tangent, 0, rx, 0) });
+        }
         var start = project(new ChartPoint(0, 0));
         var topRight = project(new ChartPoint(1, 0));
         return new ChartPath(new[] { ChartPathCommand.MoveTo(start.X, start.Y), ChartPathCommand.LineTo(topRight.X, topRight.Y),

@@ -117,6 +117,16 @@ public static partial class MermaidFlowchartRendering {
             WriteStyleMetadata(target.Metadata, node.Styles, "mermaid.style.");
             WriteStyleMetadata(target.Metadata, node.Properties, "mermaid.property.");
             MermaidNativeStyles.Node(target,node.Classes,node.Styles);
+            if (document.Kind is MermaidDiagramKind.Flowchart or MermaidDiagramKind.Swimlane
+                && MermaidFlowchartParser.SupportsAlignment(node) && node.Styles.TryGetValue("text-align", out var alignment)) {
+                target.PrimaryLabelAlignment = alignment switch {
+                    "left" => ChartForgeX.Typography.TextAlignment.Left,
+                    "center" => ChartForgeX.Typography.TextAlignment.Center,
+                    "right" => ChartForgeX.Typography.TextAlignment.Right,
+                    _ => null
+                };
+                if (target.PrimaryLabelAlignment.HasValue) target.Metadata["mermaid.captionAlignment"] = alignment;
+            }
             ApplyCatalogShapePresentation(document, node, target);
         }
 

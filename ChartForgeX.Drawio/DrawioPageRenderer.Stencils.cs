@@ -49,6 +49,8 @@ internal sealed partial class DrawioPageRenderer {
             definition = library.Find(name);
             if (definition != null) return true;
         }
+        // This palette entry has an adjustable wave and uses the path renderer.
+        if (name == FlowchartDocument) return false;
         definition = DrawioFlowchartStencils.Library.Find(name);
         if (definition != null) return true;
         if (!name.StartsWith("mxgraph.", StringComparison.Ordinal)) return false;
