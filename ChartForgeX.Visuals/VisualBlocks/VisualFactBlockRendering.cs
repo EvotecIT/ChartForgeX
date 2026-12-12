@@ -126,6 +126,7 @@ internal static partial class VisualFactBlockRendering {
             return;
         }
 
+        if (block is WeekCalendarBlock) return;
         if (block is ScheduleTimelineBlock scheduleBlock) {
             if (!IsFinite(scheduleBlock.Start) || !IsFinite(scheduleBlock.End) || scheduleBlock.End <= scheduleBlock.Start) throw new InvalidOperationException("Schedule timeline time range must be finite and increasing.");
             if (!IsFinite(scheduleBlock.TickInterval) || scheduleBlock.TickInterval <= 0) throw new InvalidOperationException("Schedule timeline tick interval must be finite and greater than zero.");
