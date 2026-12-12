@@ -284,6 +284,10 @@ public sealed partial class VisualArtifactInterchangeTopologyNode {
     public double? MaximumTextWidth { get; set; }
     /// <summary>Gets or sets the captured primary-caption wrapping override. Non-null requires interchange version 2.</summary>
     public bool? WrapPrimaryLabel { get; set; }
+    /// <summary>Gets or sets horizontal alignment of primary caption lines inside enclosed shapes. Null preserves the default layout.</summary>
+    public ChartForgeX.Typography.TextAlignment? PrimaryLabelAlignment { get; set; }
+    /// <summary>Gets or sets vertical positioning of the content block inside rectangular and text shapes. Null preserves the default layout.</summary>
+    public ChartForgeX.Topology.TopologyLabelVerticalAlignment? ContentVerticalAlignment { get; set; }
     /// <summary>Gets or sets authored additional native content padding.</summary>
     public double? ContentPadding { get; set; }
     /// <summary>Gets or sets this native item's captured base caption typography.</summary>

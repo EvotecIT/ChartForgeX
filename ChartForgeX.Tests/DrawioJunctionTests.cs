@@ -6,6 +6,45 @@ using Xunit;
 namespace ChartForgeX.Tests;
 
 public sealed class DrawioJunctionTests {
+    [Theory]
+    [InlineData("Label")]
+    [InlineData("&lt;b&gt;Label&lt;/b&gt;")]
+    public void TextBoxesKeepTheirAuthoredCornersAfterReplay(string label) {
+        var page = DrawioDocument.Parse($"""
+            <mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/>
+            <mxCell id="a" vertex="1" parent="1" style="text;html=1;align=left;verticalAlign=top;" value="{label}">
+              <mxGeometry width="200" height="90"/></mxCell>
+            <mxCell id="b" vertex="1" parent="1" style="text;html=1;align=right;verticalAlign=bottom;" value="{label}">
+              <mxGeometry x="240" width="200" height="90"/></mxCell>
+            </root></mxGraphModel>
+            """).Pages[0].Render(new DrawioRenderOptions { RequireLossless = true });
+        var artifact = page.Artifact;
+        var replay = VisualArtifactInterchangeEnvelope.FromJson(artifact.ToInterchangeJson()).ToTopologyChart().ToVisualArtifact();
+        Assert.Equal(artifact.ToPng(), replay.ToPng());
+        var png = Raster.PngReader.Decode(replay.ToPng());
+        var ink = Enumerable.Range(0, png.Width * png.Height)
+            .Where(i => png.Pixels[i * 4 + 3] > 128 && png.Pixels[i * 4] < 100)
+            .Select(i => (X: i % png.Width, Y: i / png.Width)).ToList();
+        Assert.Contains(ink, p => p.X < 60 && p.Y < 35);
+        Assert.Contains(ink, p => p.X > png.Width - 60 && p.Y > png.Height - 35);
+        Assert.DoesNotContain(ink, p => p.X > 60 && p.X < png.Width - 60);
+    }
+
+    [Fact]
+    public void PathShapesDoNotAdvertiseRectangularCaptionPlacement() {
+        var result = DrawioDocument.Parse("""
+            <mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/>
+            <mxCell id="a" vertex="1" parent="1" style="shape=triangle;align=right;verticalAlign=top;" value="X">
+              <mxGeometry width="200" height="100"/></mxCell>
+            </root></mxGraphModel>
+            """).Pages[0].Render();
+        Assert.Throws<DrawioFidelityException>(() => result.ThrowIfLoss());
+        var node = Assert.Single(result.Topology.ToInterchangeEnvelope().Nodes);
+        Assert.Null(node.Topology!.PrimaryLabelAlignment);
+        Assert.Null(node.Topology.ContentVerticalAlignment);
+        Assert.DoesNotContain("drawio.align", node.Extensions.Keys);
+    }
+
     [Fact]
     public void RelativeCaptionUsesTheExteriorBendsOfAnOrthogonalLoop() {
         var result = DrawioDocument.Parse("""
@@ -45,10 +84,11 @@ public sealed class DrawioJunctionTests {
     }
 
     [Theory]
-    [InlineData("left", "top", true)]
-    [InlineData("right", "bottom", true)]
+    [InlineData("left", "top", false)]
+    [InlineData("right", "bottom", false)]
     [InlineData("center", "middle", false)]
-    public void SizedCaptionReportsUnsupportedContentAlignment(string align, string vertical, bool loss) {
+    [InlineData("unknown", "unknown", true)]
+    public void SizedCaptionValidatesContentAlignment(string align, string vertical, bool loss) {
         var result = DrawioDocument.Parse($"""
             <mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/>
             <mxCell id="bus" edge="1" parent="1" value="Bus"><mxGeometry relative="1">
@@ -152,9 +192,9 @@ public sealed class DrawioJunctionTests {
             envelope.Nodes.Where(n => n.Id is "early" or "late" or "s" or "t").Select(n => n.Id));
         var origin = envelope.Nodes.Single(n => n.Id == "s");
         Assert.All(captions, n => { Assert.Equal(origin.X + 50, n.X); Assert.Equal(origin.Y + 30, n.Y); });
-        Assert.Contains(result.Diagnostics, d => d.CellId == "early" && d.Message.Contains("align"));
-        Assert.Contains(result.Diagnostics, d => d.CellId == "early" && d.Message.Contains("verticalAlign"));
-        Assert.Contains(result.Diagnostics, d => d.CellId == "late" && d.Message.Contains("align"));
+        Assert.Equal(Typography.TextAlignment.Right, captions[0].Topology!.PrimaryLabelAlignment);
+        Assert.Equal(Topology.TopologyLabelVerticalAlignment.Bottom, captions[0].Topology!.ContentVerticalAlignment);
+        Assert.Equal(Typography.TextAlignment.Left, captions[1].Topology!.PrimaryLabelAlignment);
         var route = envelope.Edges.Single(e => e.Id == "bus").ResolvedRoute;
         var tip = envelope.Edges.Single(e => e.Id == "branch").ResolvedRoute.Last();
         Assert.Contains(Enumerable.Range(1, route.Count - 1), i =>

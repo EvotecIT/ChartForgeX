@@ -61,6 +61,16 @@ internal sealed partial class VisualTopologyCompiler {
             var bounds = _options.UseFullTextBlockBounds && node.Shape == TopologyNodeShape.TextBlock
                 ? new ChartRect(node.X, node.Y + Math.Max(0, node.Height - requiredHeight) / 2, node.Width, Math.Min(node.Height, requiredHeight))
                 : TopologyNodeShapeGeometry.CaptionBounds(node, requiredHeight, spacing);
+            if (node.ContentVerticalAlignment is TopologyLabelVerticalAlignment.Top or TopologyLabelVerticalAlignment.Bottom
+                && node.Shape is TopologyNodeShape.TextBlock or TopologyNodeShape.Rectangle or TopologyNodeShape.Rounded) {
+                var area = _options.UseFullTextBlockBounds && node.Shape == TopologyNodeShape.TextBlock
+                    ? new ChartRect(node.X, node.Y, node.Width, node.Height)
+                    : TopologyNodeShapeGeometry.CaptionBounds(node, node.Height, spacing);
+                var y = node.ContentVerticalAlignment == TopologyLabelVerticalAlignment.Top
+                    ? area.Y : area.Y + area.Height - bounds.Height;
+                // Use the full-height inset to keep end-aligned rows clear of rounded corners.
+                bounds = new ChartRect(area.X, y, area.Width, bounds.Height);
+            }
             if (node.MaximumTextWidth.HasValue && bounds.Width > node.MaximumTextWidth.Value * spacing + glyph + 2 * padding)
                 bounds = new ChartRect(bounds.X + (bounds.Width - node.MaximumTextWidth.Value * spacing - glyph - 2 * padding) / 2,
                     bounds.Y, node.MaximumTextWidth.Value * spacing + glyph + 2 * padding, bounds.Height);
@@ -200,7 +210,7 @@ internal sealed partial class VisualTopologyCompiler {
             Text(node.LabelContent.IsStructured ? NodeCaptionContent(node) : ChartForgeX.Typography.TextContent.Plain(ShapeTitle(node)), Project(title), size, Highlight(labelColor, active), 600, "topology-node-label", layout.TitleRows,
                 centered: true, id: node.Id + "-label", opacity: HighlightFactor(active),
                 paint: node.LabelColor == null ? null : SourcePaint(node.LabelColor,
-                    Highlight(labelColor, active), SvgColorRole.Any, HighlightFactor(active), _colors.Foreground), wrapLabel: node.WrapPrimaryLabel);
+                    Highlight(labelColor, active), SvgColorRole.Any, HighlightFactor(active), _colors.Foreground), wrapLabel: node.WrapPrimaryLabel, labelAlignment: node.PrimaryLabelAlignment);
             if (!string.IsNullOrWhiteSpace(node.Subtitle)) {
                 var subtitle = Row(layout.SubtitleHeight);
                 var chip = _options.CardSubtitleMode == TopologyCardSubtitleMode.Chip;

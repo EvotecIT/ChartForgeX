@@ -38,6 +38,8 @@ public static partial class VisualArtifactInterchangeMapping {
             LabelContent = node.LabelContent.IsStructured ? node.LabelContent : null,
             MaximumTextWidth = node.MaximumTextWidth,
             WrapPrimaryLabel = node.WrapPrimaryLabel,
+            PrimaryLabelAlignment = node.PrimaryLabelAlignment,
+            ContentVerticalAlignment = node.ContentVerticalAlignment,
             ContentPadding = node.ContentPadding,
             PaletteIndex = node.PaletteIndex,
             Status = node.Status,

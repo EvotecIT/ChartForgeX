@@ -207,7 +207,13 @@ internal sealed partial class VisualTopologyCompiler {
         return Math.Min(Math.Max(1, maximum), count);
     }
 
-    private ChartRect? Text(string value, ChartRect bounds, double size, ChartColor color, int weight, string role, int maxLines = 1, bool centered = false, string? id = null, SvgPaint? paint = null, double opacity = 1, bool fitSingleLine = false, bool verticallyCentered = false, TextStyleOverride? textStyle = null, double defaultUnits = 1, bool? wrapLabel = null) {
+    private static double AlignedX(ChartRect bounds, double width, TextAlignment alignment) => bounds.X + (alignment switch {
+        TextAlignment.Center => (bounds.Width - width) / 2,
+        TextAlignment.Right => bounds.Width - width,
+        _ => 0
+    });
+
+    private ChartRect? Text(string value, ChartRect bounds, double size, ChartColor color, int weight, string role, int maxLines = 1, bool centered = false, string? id = null, SvgPaint? paint = null, double opacity = 1, bool fitSingleLine = false, bool verticallyCentered = false, TextStyleOverride? textStyle = null, double defaultUnits = 1, bool? wrapLabel = null, TextAlignment? labelAlignment = null) {
         var minimumFontSize = role == "topology-node-label" && TopologyCaptionPresentation.ResolveSingleLineFitting(_options, wrapLabel)
             ? DotNodeSymbolFontSize * .9 * defaultUnits * _scale
             : DotNodeSymbolFontSize * defaultUnits * _scale;
@@ -225,24 +231,25 @@ internal sealed partial class VisualTopologyCompiler {
         var baseline = textTop + RoleTextAscent(size, weight, textStyle);
         var halo = !_options.IncludeEdgeLabelBackplates && (role == "topology-endpoint-label" || role == "topology-edge-label-text" && IsMonitoringDashboardStyle(_options));
         var haloColor = ChartColorMath.WithOpacity(_colors.Background, opacity);
+        var alignment = labelAlignment ?? (centered ? TextAlignment.Center : TextAlignment.Left);
+        var anchor = AlignedX(bounds, 0, alignment);
         foreach (var line in lines) {
             if (line.Length == 0) { baseline += lineHeight; continue; }
-            var alignment = centered ? TextAlignment.Center : TextAlignment.Left;
             var strokeWidth = halo ? (role == "topology-endpoint-label" ? 3 * defaultUnits * _scale : ChartTextHalo.SvgStrokeWidth(size / (_scale * defaultUnits), weight >= 600) * defaultUnits * _scale) : 0;
             if ((_textPolicy == null || !_textPolicy.HasOverrides) && textStyle?.HasOverrides != true)
-                _builder.Text(line, centered ? bounds.X + bounds.Width / 2 : bounds.X, baseline, size, color, weight, role, id,
+                _builder.Text(line, anchor, baseline, size, color, weight, role, id,
                     alignment, paint ?? ForegroundPaint(color, opacity), stroke: halo ? haloColor : null,
                     strokeWidth: strokeWidth, strokePaint: halo ? BackgroundPaint(haloColor, opacity) : null);
             else {
                 var style = textStyle?.HasOverrides == true ? RoleTextStyle(size, weight, textStyle) : TextPolicyStyle(size, weight); style.Color = color; style.Alignment = alignment;
-                _builder.Text(line, centered ? bounds.X + bounds.Width / 2 : bounds.X, baseline, style, role, id,
+                _builder.Text(line, anchor, baseline, style, role, id,
                     paint: paint ?? ForegroundPaint(color, opacity), stroke: halo ? haloColor : null,
                     strokeWidth: strokeWidth, strokePaint: halo ? BackgroundPaint(haloColor, opacity) : null);
             }
             baseline += lineHeight;
         }
         if (lines.Count == 0) return null;
-        return new ChartRect(centered ? bounds.X + (bounds.Width - layout.Width) / 2 : bounds.X, textTop, layout.Width, layout.Height);
+        return new ChartRect(AlignedX(bounds, layout.Width, alignment), textTop, layout.Width, layout.Height);
     }
 
     private List<string> FitTextLines(string value, double width, double size, int weight, int maxLines, bool fitSingleLine, bool report, out bool overflow, TextStyleOverride? textStyle = null, bool? wrapLabel = null) {

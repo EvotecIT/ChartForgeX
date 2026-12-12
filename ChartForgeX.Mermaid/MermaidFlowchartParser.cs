@@ -36,7 +36,6 @@ internal static partial class MermaidFlowchartParser {
         RemoveSubgraphEndpointNodes(document);
         if (document is not MermaidUseCaseDocument) {
             ApplyClassDefinitions(document,result);
-            ApplyLinkStyles(document);
         }
         MermaidFlowchartIdentities.Validate(document, (span, message) => MermaidParserUtilities.Add(result, span,
             MermaidDiagnosticSeverity.Error, message, MermaidDiagnosticCodes.InvalidStatement));

@@ -106,6 +106,8 @@ public static partial class VisualArtifactInterchangeMapping {
             SubtitleTextStyle = native.SubtitleTextStyle?.Clone(),
             TextStyle = native.TextStyle?.Clone(), MaximumTextWidth = native.MaximumTextWidth, ContentPadding = native.ContentPadding,
             WrapPrimaryLabel = native.WrapPrimaryLabel,
+            PrimaryLabelAlignment = native.PrimaryLabelAlignment,
+            ContentVerticalAlignment = native.ContentVerticalAlignment,
             TableContent = RestoreTableContent(native.TableContent),
             Id = source.Id, LabelContent = native.LabelContent ?? ChartForgeX.Typography.TextContent.Plain(source.Label), Subtitle = source.Subtitle, GroupId = source.GroupId,
             X = TopologyBound(source.X, "node x"), Y = TopologyBound(source.Y, "node y"),

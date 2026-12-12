@@ -41,9 +41,9 @@ internal static partial class MermaidFlowchartParser {
         var split = body.IndexOfAny(new[] { ' ', '\t' });
         if (split <= 0) return false;
         var nodeId = body.Substring(0, split);
-        if(document.Edges.Exists(edge=>edge.Id==nodeId)) {
-            MermaidParserUtilities.Add(result,span,MermaidDiagnosticSeverity.Warning,
-                "Flowchart named-edge style is retained without application; use class or linkStyle for edge paints.",MermaidDiagnosticCodes.UnsupportedStatement);
+        var edge = document.Edges.Find(candidate => candidate.Id == nodeId);
+        if (edge != null) {
+            MermaidStyleParser.ReadNamedEdge(edge.Styles, body.Substring(split + 1), span, result, "Flowchart");
             return true;
         }
         var styles = new Dictionary<string, string>();
@@ -92,13 +92,10 @@ internal static partial class MermaidFlowchartParser {
             group.Styles.Clear();CopyStyles(group.Styles,resolved);
             MermaidTopologySurfaceElements.Diagnose(group, group.Styles, MermaidTopologySurfaceElements.SupportsGroups(document), "Flowchart", result);
         }
-        foreach(var edge in document.Edges) {
-            var resolved=MermaidStyleParser.Resolve(definitions,edge.Classes,edge.Styles,edge.Span,includeDefault:false);
-            edge.Styles.Clear();CopyStyles(edge.Styles,resolved);
-        }
+        ApplyLinkStyles(document, definitions);
     }
 
-    private static void ApplyLinkStyles(MermaidFlowchartDocument document) {
+    private static void ApplyLinkStyles(MermaidFlowchartDocument document, Dictionary<string, Dictionary<string, string>> definitions) {
         MermaidFlowchartLinkStyle? defaults = null;
         var selected = new Dictionary<int, MermaidFlowchartLinkStyle>();
         foreach (var style in document.LinkStyles) {
@@ -110,9 +107,9 @@ internal static partial class MermaidFlowchartParser {
             }
         }
         for (var index = 0; index < document.Edges.Count; index++) {
-            var styles = document.Edges[index].Styles;
-            if (defaults != null) CopyStyles(styles, defaults.Styles, document.Edges[index].Span);
-            if (selected.TryGetValue(index, out var explicitStyle)) CopyStyles(styles, explicitStyle.Styles, document.Edges[index].Span);
+            var edge = document.Edges[index];
+            selected.TryGetValue(index, out var explicitStyle);
+            MermaidStyleParser.ResolveEdge(definitions, edge.Classes, edge.Styles, edge.Span, defaults, explicitStyle);
         }
     }
 

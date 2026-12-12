@@ -174,6 +174,8 @@ internal static partial class VisualArtifactInterchangeJson {
         if (!topology.ShowLabel) Boolean(writer, "showLabel", false);
         OptionalNumber(writer, "maximumLabelCharacters", topology.MaximumLabelCharacters);
         OptionalNumber(writer, "maximumTextWidth", topology.MaximumTextWidth);
+        OptionalString(writer, "contentVerticalAlignment", topology.ContentVerticalAlignment?.ToString());
+        OptionalString(writer, "primaryLabelAlignment", topology.PrimaryLabelAlignment?.ToString());
         if (topology.WrapPrimaryLabel is bool wrap) Boolean(writer, "wrapPrimaryLabel", wrap);
         OptionalNumber(writer, "contentPadding", topology.ContentPadding);
         Artwork(writer, topology.Artwork);
@@ -460,6 +462,8 @@ internal static partial class VisualArtifactInterchangeJson {
             AccessibleName = OptionalString(item, "accessibleName"),
             ShowLabel = OptionalBool(item, "showLabel") ?? true,
             MaximumLabelCharacters = OptionalInt(item, "maximumLabelCharacters"), MaximumTextWidth = OptionalNumber(item, "maximumTextWidth"), ContentPadding = OptionalNumber(item, "contentPadding"), Artwork = ReadArtwork(item),
+            ContentVerticalAlignment = OptionalEnum<ChartForgeX.Topology.TopologyLabelVerticalAlignment>(item, "contentVerticalAlignment"),
+            PrimaryLabelAlignment = OptionalEnum<ChartForgeX.Typography.TextAlignment>(item, "primaryLabelAlignment"),
             WrapPrimaryLabel = OptionalBool(item, "wrapPrimaryLabel")
         };
         ReadTopologyPaths(item, result.SurfacePaths, "surfacePaths");

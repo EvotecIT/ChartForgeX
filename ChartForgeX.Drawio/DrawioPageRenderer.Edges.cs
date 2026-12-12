@@ -217,12 +217,6 @@ internal sealed partial class DrawioPageRenderer {
                 var textHeight = 4 + Math.Max(metrics.Height, metrics.LineHeight * (1 + label.PlainText.Count(c => c == '\n')));
                 var width = Math.Max(position?.Width ?? 0, textWidth);
                 var height = Math.Max(position?.Height ?? 0, textHeight);
-                if (align is not ("left" or "center" or "right") ||
-                    align != "center" && (absolute || width > textWidth || label.PlainText.IndexOf('\n') >= 0))
-                    style.UnsupportedValue("align");
-                if (vertical is not ("top" or "middle" or "bottom") ||
-                    vertical != "middle" && (absolute || height > textHeight))
-                    style.UnsupportedValue("verticalAlign");
                 double x = center.X - (align == "left" ? 0 : align == "right" ? width : width / 2);
                 double y = center.Y - (vertical == "top" ? 0 : vertical == "bottom" ? height : height / 2);
                 if (absolute) { x = center.X; y = center.Y; }
@@ -238,6 +232,7 @@ internal sealed partial class DrawioPageRenderer {
                     if (!TryAddSurfacePaths(caption, new[] { new TopologyPathDecoration("background", path, background, close: true) }))
                         Report("UnsupportedFeature", "The page path limit prevented painting a caption background.", child.Id);
                 }
+                ApplyCaptionAlignment(caption, style, align, vertical);
                 caption.Metadata["drawio.captionEdge"] = cell.Id;
                 PreserveSource(caption.Metadata, source.Layer, source.Order);
                 _captions.Add((source.Order, caption));

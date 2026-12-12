@@ -28,7 +28,8 @@ internal sealed class TopologyCaptionPresentation {
         var qualified = false;
         foreach (var node in nodes) {
             var mode = TopologyRenderPrimitives.EffectiveNodeDisplayMode(node, options);
-            if (node.WrapPrimaryLabel.HasValue || TopologyPreparedNodeBasis.Resolve(node) != null || TopologyPreparedNodeBasis.IsActor(node.Shape)
+            if (node.WrapPrimaryLabel.HasValue || node.PrimaryLabelAlignment.HasValue || node.ContentVerticalAlignment.HasValue
+                || TopologyPreparedNodeBasis.Resolve(node) != null || TopologyPreparedNodeBasis.IsActor(node.Shape)
                 || mode is TopologyNodeDisplayMode.Icon or TopologyNodeDisplayMode.Tile) { qualified = true; break; }
         }
         if (!qualified && groups != null) foreach (var group in groups) {

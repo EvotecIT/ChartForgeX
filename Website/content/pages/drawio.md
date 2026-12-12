@@ -94,7 +94,8 @@ Supported features render without a warning. Approximated features render close 
 | Multiple connector captions | Positioned text shapes retain individual offsets and styles |
 | Other shapes, drawn as rectangles | Not drawn (reported) |
 | Edge-to-edge connectors | Branches attach at fixed junctions on the parent route. Cyclic references are reported and omitted. |
-| Label alignment other than centred, rotation, gradients and shadows | Not drawn (reported) |
+| Horizontal and vertical alignment | Text boxes, rectangles, rounded rectangles and independent connector captions |
+| Noncentral alignment on other shapes, rotation, gradients and shadows | Reported when unsupported |
 | Links, placeholders, background images and math | Not drawn (reported) |
 | Stencil text and images | Not drawn (reported) |
 | Other HTML in labels, reduced to plain text | Not drawn (reported) |

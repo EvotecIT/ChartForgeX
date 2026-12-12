@@ -506,6 +506,8 @@ internal static partial class VisualArtifactInterchangeValidation {
             if (node.Topology.PaletteIndex is < 0) throw new ArgumentOutOfRangeException(nameof(envelope), node.Topology.PaletteIndex, "Topology node palette index must not be negative.");
             Defined(node.Topology.Status, "topology node status", envelope);
             Defined(node.Topology.DisplayMode, "topology node display mode", envelope);
+            if (node.Topology.ContentVerticalAlignment.HasValue) Defined(node.Topology.ContentVerticalAlignment.Value, "contentVerticalAlignment", envelope);
+            if (node.Topology.PrimaryLabelAlignment.HasValue) Defined(node.Topology.PrimaryLabelAlignment.Value, "primaryLabelAlignment", envelope);
             if (node.Topology.Shape.HasValue) Defined(node.Topology.Shape.Value, "topology node shape", envelope);
             if (node.Topology.IconShape.HasValue) Defined(node.Topology.IconShape.Value, "topology node icon shape", envelope);
             GeographicCoordinates(node.Topology.Longitude, node.Topology.Latitude, "topology node", envelope);
