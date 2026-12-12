@@ -168,7 +168,7 @@ internal sealed class AutoThemeStyle {
 
     // A theme whose pages are equally light in both modes does not tell them apart by its surface, so the viewer's scheme decides.
     private static bool CanBe(ChartForgeX.Primitives.ChartColor page, bool light) =>
-        page.A == 0 || ChartForgeX.Rendering.ChartColorMath.RelativeLuminance(page) > .1791 == light;
+        page.A == 0 || ChartForgeX.Rendering.ChartColorMath.AccessibleTextOnBackground(page).Equals(ChartForgeX.Primitives.ChartColor.Black) == light;
 
     // 1 in the light scheme and 0 in the dark one.
     private const string LightMode = AutoPrefix + "light-mode";

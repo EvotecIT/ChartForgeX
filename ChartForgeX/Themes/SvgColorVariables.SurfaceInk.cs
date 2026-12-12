@@ -50,9 +50,9 @@ public sealed partial class SvgColorVariables {
                 if (position >= parts.Length || !FiniteShare(parts[position++], out var opacity) || !Operand(depth + 1, out color)) return false;
                 color = color.WithOpacity(color.A / 255.0 * opacity); return true;
             }
-            if (item != "B" || position >= parts.Length || !FiniteShare(parts[position++], out var amount)
+            if (item is not ("B" or "P") || position >= parts.Length || !FiniteShare(parts[position++], out var amount)
                 || !Operand(depth + 1, out var from) || !Operand(depth + 1, out var to)) return false;
-            color = ChartColorMath.Blend(from, to, amount); return true;
+            color = item == "B" ? ChartColorMath.Blend(from, to, amount) : ChartColorMath.BlendPremultiplied(from, to, amount); return true;
         }
     }
 

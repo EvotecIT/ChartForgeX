@@ -33,9 +33,9 @@ internal sealed partial class VisualSceneBuilder {
                     && !double.IsNaN(number) && !double.IsInfinity(number);
             }
             // Readouts carry the chart's value unit; axis tick captions stay unit-free.
-            var format = (series.AdditionalValueAxis?.Axis ?? ChartCartesianOrientation.ValueAxis(chart, series.ValueAxis)).ValueFormat ?? chart.Options.ValueFormat;
+            var valueAxis = series.AdditionalValueAxis?.Axis ?? ChartCartesianOrientation.ValueAxis(chart, series.ValueAxis);
             string Value(string key, double number) => chart.Options.WithUnit(value(series, number,
-                metadata.TryGetValue(key.Replace("data-cfx-", "data-cfx-formatted-"), out var captured) ? captured : null), format);
+                metadata.TryGetValue(key.Replace("data-cfx-", "data-cfx-formatted-"), out var captured) ? captured : null), ChartAxisValueFormatter.WrittenBy(valueAxis, number, chart.Options.ValueFormat));
             if (Number("data-cfx-x", out var x)) {
                 var formatted = category(series, x);
                 // Time readouts announce the complete instant even where the axis caption shows only the time of day.

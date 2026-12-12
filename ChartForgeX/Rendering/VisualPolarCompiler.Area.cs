@@ -47,7 +47,7 @@ internal static partial class VisualPolarCompiler {
                 }
                 if (!zero && (series.ShowDataLabels ?? (chart.Options.DataLabels.Visible ?? false))) {
                     var angle = start + sweep / 2; var position = new ChartPoint(cx + Math.Cos(angle) * r * .65, cy + Math.Sin(angle) * r * .65);
-                    var ink = ChartMarkText.OnPaintedMark(color, VisualChartPaint.SeriesRole(series, index), VisualChartPaint.Series(series, color, index),
+                    var ink = ChartMarkText.OnPaintedMark(color, VisualChartPaint.Series(series, color, index),
                         ChartStateMark.Backdrop(chart.Options, colors, context.Frame));
                     AddDataLabel(chart, context, builder, plot, labels, series, index, Id(0, index), value, position, angle, false, 0, 1,
                         area => InsideSector(area, cx, cy, r, start, sweep) ? ink : null);

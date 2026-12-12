@@ -63,7 +63,7 @@ internal sealed class ChartDataSource {
         var axis = series.AdditionalValueAxis?.Axis ?? ChartCartesianOrientation.ValueAxis(_chart, series.ValueAxis);
         var authored = axis.LabelFormatter != null || axis.Scale == ChartScaleKind.Time;
         return value => _chart.Options.WithUnit(authored || ChartAxisValueFormatter.FindExplicitLabel(axis.Labels, value) != null
-            ? ChartAxisValueFormatter.Format(axis, value) : format(_chart.Options, value), authored ? null : _chart.Options.ValueFormat);
+            ? ChartAxisValueFormatter.Format(axis, value) : format(_chart.Options, value), ChartAxisValueFormatter.WrittenBy(axis, value, _chart.Options.ValueFormat));
     }
 
     internal string CategoryText(double value) {

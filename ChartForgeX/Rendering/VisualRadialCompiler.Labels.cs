@@ -71,7 +71,7 @@ internal static partial class VisualRadialCompiler {
         using (builder.PushGroup(SliceId(slice) + "-label-source", "radial-data-label-source", VisualMarkLabel.Metadata(text, SliceId(slice))))
             builder.Text(fitted, x, y - builder.MeasureText(fitted, style).Height / 2 + builder.TextAscent(style), style, "data-label",
                 paint: VisualChartPaint.ExplicitDataLabelColor(chart, slice.PointIndex, seriesIndex: slice.SeriesIndex) ? VisualChartPaint.Text(style)
-                    : ChartMarkText.OnPaintedMark(paintedColor, VisualChartPaint.SeriesRole(chart.Series[slice.SeriesIndex], slice.PointIndex),
+                    : ChartMarkText.OnPaintedMark(paintedColor,
                         chart.Options.Pie.SliceOpacity.HasValue ? SlicePaint(chart, slice).WithOpacity(paintedColor, chart.Options.Pie.SliceOpacity.Value) : SlicePaint(chart, slice), backdrop).Paint);
     }
 

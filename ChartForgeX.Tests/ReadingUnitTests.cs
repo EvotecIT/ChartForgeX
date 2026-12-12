@@ -1,5 +1,7 @@
 using System.Xml.Linq;
 using ChartForgeX.Core;
+using ChartForgeX.Interactivity.Html;
+using ChartForgeX.Rendering;
 using Xunit;
 
 namespace ChartForgeX.Tests;
@@ -54,6 +56,28 @@ public sealed class ReadingUnitTests {
         Assert.Contains(expected, Texts(gauge));
         var readout = XDocument.Parse(bar.ToSvg()).Descendants().Select(element => (string?)element.Attribute("data-cfx-formatted-value")).First(value => value != null);
         Assert.Equal(expected, readout!.Replace('\u00A0', ' '));
+    }
+
+    // The caller's own axis label already reads as it should; a shortened axis format does not write the unit.
+    [Theory]
+    [InlineData(false, 1, "1B")]
+    [InlineData(true, 1e9, "1B B")]
+    public void AxisTextNamesTheUnitOnce(bool shortened, double value, string expected) {
+        var chart = Chart.Create().Size(640, 360).ValueUnit("B").AddBar("Memory", new[] { new ChartPoint(0, value) });
+        if (shortened) chart.Options.YAxis.ValueFormat = ChartValueFormat.Compact(); else chart.Options.YAxis.Labels.Add(new ChartAxisLabel(1, "1B"));
+        var readout = XDocument.Parse(chart.ToSvg()).Descendants().Select(element => (string?)element.Attribute("data-cfx-formatted-value")).First(text => text != null);
+        Assert.Equal(expected, readout!.Replace('\u00A0', ' '));
+        Assert.Contains(expected, chart.ToDataTable().Rows.SelectMany(row => row.Cells).Select(cell => (cell.Text ?? string.Empty).Replace('\u00A0', ' ')));
+    }
+
+    [Fact]
+    public void ATransitionFrameKeepsTheAxisLabelOfAValue() {
+        var chart = NativeCartesianValueBeforeControls.Model(true, "linear", 40).ValueUnit("B");
+        chart.Options.YAxis.Labels.Add(new ChartAxisLabel(40, "40B"));
+        var prepared = new HtmlInteractiveChartRenderer().PrepareSection(chart).PreparedVisual;
+        var frame = prepared.Scene.ValueCapture!.Frame(prepared, new[] { 30d, 40, 60 });
+        Assert.Equal(new[] { "30 B", "40B", "60 B" }, XDocument.Parse(frame.ToSvg()).Descendants()
+            .Select(element => (string?)element.Attribute("data-cfx-formatted-value")).Where(text => text != null).Select(text => text!.Replace('\u00A0', ' ')));
     }
 
     // A label the caller wrote and a format that already writes the unit keep a single copy.

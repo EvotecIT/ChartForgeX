@@ -58,7 +58,7 @@ internal static partial class VisualCartesianCompiler {
         internal double Direction(double value, double endpoint) => MappedBarDirection(_axis, value, Baseline, endpoint);
         // Frames carry the same value unit as the prepared readouts they interpolate between.
         internal string Readout(double value, string? numericCaption) => ChartOptions.AppendUnit(numericCaption != null && _axis.ValueFormat == null
-            && ChartAxisValueFormatter.FindExplicitLabel(_axis.Labels, value) == null ? numericCaption : _readout(value), _unit, _format);
+            && ChartAxisValueFormatter.FindExplicitLabel(_axis.Labels, value) == null ? numericCaption : _readout(value), _unit, ChartAxisValueFormatter.WrittenBy(_axis, value, _format));
         internal bool Same(CartesianValueSeries other) => Key == other.Key && Name == other.Name && Kind == other.Kind && _unit == other._unit
             && Side == other.Side && Interpolation == other.Interpolation && Step == other.Step && Baseline == other.Baseline && _axisKey == other._axisKey
             && _ticks.SequenceEqual(other._ticks) && _readoutFacts.Count == other._readoutFacts.Count

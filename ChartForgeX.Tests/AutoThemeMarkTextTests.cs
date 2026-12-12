@@ -12,8 +12,9 @@ public sealed class AutoThemeMarkTextTests {
     private static readonly ChartRegionMapItem[] States = { new("WA", 10), new("TX", 60), new("CA", 100), new("CO", 35) };
     private static readonly ChartPoint[] Parts = Enumerable.Range(0, 6).Select(index => new ChartPoint(index, 10)).ToArray();
 
-    // A palette of one translucent colour, so later slices take tints of it.
-    private static VisualTheme Theme(string family) => family.StartsWith("tinted-", StringComparison.Ordinal)
+    // A palette of one colour, so later slices take tints of it: pale in the light colours and deep in the dark ones, or translucent.
+    private static VisualTheme Theme(string family) => family.StartsWith("repeated-", StringComparison.Ordinal)
+        ? VisualTheme.Graphite().WithPalette(ThemeMode.Light, ChartColor.FromHex("#DCE8FF")).WithPalette(ThemeMode.Dark, ChartColor.FromHex("#101C3C")) : family.StartsWith("tinted-", StringComparison.Ordinal)
         ? VisualTheme.Graphite().WithPalette(ThemeMode.Light, ChartColor.FromRgba(0, 0, 0, 40)).WithPalette(ThemeMode.Dark, ChartColor.FromRgba(255, 255, 255, 40)) : VisualTheme.Graphite();
 
     private static Chart Draw(string family, ThemeMode mode) {
@@ -24,8 +25,8 @@ public sealed class AutoThemeMarkTextTests {
             case "sunburst": return chart.AddSunburst("Shares", nodes.Prepend(new ChartHierarchyItem("root", "Root")));
             case "tile-map": chart.AddTileMap("Users", ChartTileMapCatalog.Get("us-states"), States); break;
             case "region-map": chart.AddRegionMap("Users", ChartMapCatalog.Get("us-states"), States); break;
-            case "polar-area" or "tinted-polar-area": return chart.AddPolarArea("Load", Parts);
-            case "pie" or "tinted-pie": return chart.AddPie("Load", Parts);
+            case "polar-area" or "tinted-polar-area" or "repeated-polar-area": return chart.AddPolarArea("Load", Parts);
+            case "pie" or "tinted-pie" or "repeated-pie": return chart.AddPie("Load", Parts);
             case "translucent-pie": return chart.Pie(pie => pie.SliceOpacity = .35).AddPie("Load", Parts);
             case "gantt": return chart.AddGanttTask("Design", 1, 5, 1).AddGanttTask("Build", 2, 6, .9);
             default: throw new ArgumentOutOfRangeException(nameof(family));
@@ -41,6 +42,8 @@ public sealed class AutoThemeMarkTextTests {
     [InlineData("tile-map", "tile-map-region", "tile-map-label", 51)]
     [InlineData("region-map", "region-map-region", "region-map-label", 48)]
     [InlineData("polar-area", "polar-area-segment", "polar-data-label", 6)]
+    [InlineData("repeated-polar-area", "polar-area-segment", "polar-data-label", 6)]
+    [InlineData("repeated-pie", "pie-slice", "data-label", 6)]
     [InlineData("tinted-polar-area", "polar-area-segment", "polar-data-label", 6)]
     [InlineData("pie", "pie-slice", "data-label", 6)]
     [InlineData("tinted-pie", "pie-slice", "data-label", 6)]

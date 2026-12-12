@@ -31,11 +31,12 @@ public sealed partial class SvgColorVariables {
     internal bool SwitchesMode => _darkColors != null;
 
     /// <summary>Writes the ink of a derived-ink <paramref name="descriptor"/>, readable on its fill in both modes.</summary>
-    /// <returns>False when one ink serves both modes, so the caller writes it literally.</returns>
+    /// <returns>False when the fill cannot be evaluated, so the caller writes the ink it chose.</returns>
     private bool TryModeInk(string descriptor, out string paint) {
         paint = string.Empty;
         if (_lightColors == null || _darkColors == null || !TryReadableInk(descriptor, _lightColors, out var light)
-            || !TryReadableInk(descriptor, _darkColors, out var dark) || light.Equals(dark)) return false;
+            || !TryReadableInk(descriptor, _darkColors, out var dark)) return false;
+        if (light.Equals(dark)) { paint = light.ToCss(); return true; }
         // Preferred text that is readable in both modes keeps its own property.
         var parts = descriptor.Split('|');
         if (parts[0] == "A" && parts[1].Length > 1 && parts[1][0] == 'O' && _lightColors.TryGetValue(parts[1].Substring(1), out var preferred)
