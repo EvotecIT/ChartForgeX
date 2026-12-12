@@ -77,7 +77,7 @@
       if (!nodes && !drawing) return false;
       const capture = chartCapture(root, k, nodes, drawing?.data);
       if (format === 'xlsx' && !capture.series.length) return false;
-      const write = ready || await registry.office();
+      const write = ready || await registry.office(work.signal);
       if (!active()) return false;
       const blob = pdf ? await pdf.writePdf(root, k, write, capture, drawing.svg, diagnostics, onDiagnostic, active, work.signal)
         : await write(capture, format, { onDiagnostic });

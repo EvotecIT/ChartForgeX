@@ -106,6 +106,35 @@ public sealed class OfficeImoAssetTests {
     }
 
     [BrowserFact]
+    public async Task DisposalSettlesTheExportWhileAnotherCallerStillNeedsTheLoader() {
+        if (!InteractiveChartBrowser.Enabled) return;
+        var page = OfficePage(HtmlOfficeImoAssets.Core, HtmlOfficeImoAssets.Loader);
+        await using var session = await ExternalCspBrowserHarness.OpenAsync(page, HtmlOfficeImoAssets.OnDemandFiles());
+        var browser = session.Page;
+        await browser.EvaluateAsync("""
+            async () => {
+                let started;
+                const loading = new Promise(resolve => started = resolve);
+                window.ChartForgeXOfficeLoader = () => new Promise(resolve => {
+                    window.finishAdapter = () => {
+                        window.OfficeIMO.exportChartForgeX = () => {};
+                        resolve();
+                    };
+                    started();
+                });
+                const chart = ChartForgeXCharts.get(document.querySelector('.cfx-interactive-chart'));
+                window.result = chart.exportData('xlsx').then(value => window.disposedResult = value);
+                await loading;
+                window.other = window[Symbol.for('ChartForgeX.chartFeatures')].office(new AbortController().signal);
+                chart.dispose();
+            }
+            """);
+        await browser.WaitForFunctionAsync("() => window.disposedResult === false");
+        Assert.True(await browser.EvaluateAsync<bool>("async () => { finishAdapter(); return await other === OfficeIMO.exportChartForgeX; }"));
+        await ExternalCspBrowserHarness.AssertCleanAsync(browser);
+    }
+
+    [BrowserFact]
     public async Task HostReusesCompatibleCoreAndRetriesOneSharedAdapterRequest() {
         if (!InteractiveChartBrowser.Enabled) return;
         var page = OfficePage(HtmlOfficeImoAssets.Core, HtmlOfficeImoAssets.Loader);

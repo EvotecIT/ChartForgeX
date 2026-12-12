@@ -34,5 +34,14 @@
   };
   // Each caller retains its own capture and cancellation. A failed delivery can be retried.
   let pending;
-  registry.office = () => pending ||= Promise.resolve().then(load).finally(() => { pending = null; });
+  registry.office = signal => {
+    if (signal.aborted) return Promise.resolve(null);
+    const shared = pending ||= Promise.resolve().then(load).finally(() => { pending = null; });
+    let cancel;
+    const canceled = new Promise(resolve => {
+      cancel = () => resolve(null);
+      signal.addEventListener('abort', cancel, { once: true });
+    });
+    return Promise.race([shared, canceled]).finally(() => signal.removeEventListener('abort', cancel));
+  };
 })();

@@ -483,7 +483,7 @@ var loader = HtmlOfficeImoAssets.Loader;
 var office = $"<script src=\"{assets.BasePath}{loader.FileName}\" integrity=\"{loader.Integrity}\" crossorigin=\"anonymous\"></script>";
 ```
 
-Keep all three scripts together. The loader propagates the script nonce and
+Keep all three scripts together. When creating script tags, the loader propagates the nonce and
 checks the writers' integrity when the loader tag uses integrity. If CanopyX
 has already loaded the modules the chart adapter needs, only the adapter
 loads. Concurrent exports share the pending load. A failed request raises
@@ -492,7 +492,9 @@ loads. Concurrent exports share the pending load. A failed request raises
 A single-file report can set `window.ChartForgeXOfficeLoader` to an async
 function receiving `{ name, version, fileName, integrity }`. Look up the
 script by name and full SHA-256 hex version in the report's local store.
-Resolve after the script has registered its modules, or reject on failure.
+The callback is responsible for checking the bytes against the digest and
+applying any required nonce. Resolve after the script has registered its
+modules, or reject on failure.
 An inline loader requires this callback. Supply PDF fonts separately as
 described below when the adapter has no script URL.
 
