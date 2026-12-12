@@ -98,8 +98,8 @@ internal sealed partial class VisualTopologyCompiler {
                 }
                 if (dash is { Length: > 0 }) {
                     var layers = ChartLineVisualLayers.Build(color, width, style, units * _scale);
-                    DrawEndpointConnector(route[0], logical != null ? Point(logical.AdjacentToEndpoint(true)) : route[1]);
-                    DrawEndpointConnector(route[route.Length - 1], logical != null ? Point(logical.AdjacentToEndpoint(false)) : route[route.Length - 2]);
+                    if (!trimStart) DrawEndpointConnector(route[0], logical != null ? Point(logical.AdjacentToEndpoint(true)) : route[1]);
+                    if (!trimEnd) DrawEndpointConnector(route[route.Length - 1], logical != null ? Point(logical.AdjacentToEndpoint(false)) : route[route.Length - 2]);
 
                     void DrawEndpointConnector(ChartPoint endpoint, ChartPoint adjacent) {
                         var dx = adjacent.X - endpoint.X;

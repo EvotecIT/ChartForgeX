@@ -216,14 +216,15 @@ public sealed class DrawioCommonShapesTests {
     }
 
     [Theory]
-    [InlineData(0)]
-    [InlineData(100)]
-    public void HollowTerminalsLeaveTheUnderlyingGroupVisible(int opacity) {
+    [InlineData(0, 0)]
+    [InlineData(100, 0)]
+    [InlineData(100, 1)]
+    public void HollowTerminalsLeaveTheUnderlyingGroupVisible(int opacity, int dashed) {
         var result = DrawioDocument.Parse($"""
             <mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/>
               <mxCell id="g" parent="1" vertex="1" style="swimlane;swimlaneFillColor=#FF9900;">
                 <mxGeometry x="20" y="20" width="260" height="140"/></mxCell>
-              <mxCell id="link" parent="g" edge="1" style="startArrow=oval;startFill=0;endArrow=none;opacity={opacity};">
+              <mxCell id="link" parent="g" edge="1" style="startArrow=oval;startFill=0;endArrow=oval;endFill=0;opacity={opacity};dashed={dashed};">
                 <mxGeometry relative="1"><mxPoint x="30" y="80" as="sourcePoint"/>
                   <mxPoint x="230" y="80" as="targetPoint"/></mxGeometry></mxCell>
             </root></mxGraphModel>
@@ -234,7 +235,8 @@ public sealed class DrawioCommonShapesTests {
             Assert.DoesNotContain(svg.Descendants(), el => Role(el) == "topology-marker" && (string?)el.Attribute("fill") is not (null or "none"));
             var png = RasterImageDecoder.Decode(artifact.ToPng());
             Assert.Equal(new byte[] { 255, 153, 0, 255 }, Pixel(png, 53, 100));
-            Assert.Equal(opacity == 0, Pixel(png, 100, 100)[1] == 153);
+            Assert.Equal(new byte[] { 255, 153, 0, 255 }, Pixel(png, 247, 100));
+            Assert.Equal(opacity != 0, Enumerable.Range(90, 20).Any(x => Pixel(png, x, 100)[1] < 153));
         }
     }
 
