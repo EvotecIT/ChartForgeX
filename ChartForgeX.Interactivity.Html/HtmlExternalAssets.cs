@@ -134,7 +134,7 @@ public static class HtmlExternalAssets {
         if (chartScript != null) return chartScript;
         if (content.IndexOf("@evotecit/officeimo/modules", StringComparison.Ordinal) >= 0) {
             var script = content.Trim();
-            foreach (var office in HtmlOfficeImoAssets.Files())
+            foreach (var office in HtmlOfficeImoAssets.OnDemandFiles())
                 if (script == office.Content.Trim()) return office;
         }
         return new HtmlAssetFile("cfx-script", "js", content);

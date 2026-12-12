@@ -70,16 +70,107 @@ public sealed class OfficeImoAssetTests {
         }
     }
 
+    [Fact]
+    public void LoaderDescribesThePublishedScriptsAndStaysOptional() {
+        var loader = HtmlOfficeImoAssets.Loader;
+        Assert.DoesNotContain(loader, HtmlInteractiveAssetFiles.Charts());
+        Assert.Equal(new[] { loader, HtmlOfficeImoAssets.Core, HtmlOfficeImoAssets.ChartForgeXAdapter }, HtmlOfficeImoAssets.OnDemandFiles());
+        Assert.DoesNotContain("__CFX_", loader.Content, StringComparison.Ordinal);
+        foreach (var file in HtmlOfficeImoAssets.Files()) {
+            Assert.Contains(Sha256(file.GetBytes()), loader.Content, StringComparison.Ordinal);
+            Assert.Contains(file.Integrity, loader.Content, StringComparison.Ordinal);
+        }
+    }
+
+    private static HtmlExternalPage OfficePage(params HtmlAssetFile[] scripts) {
+        var tags = string.Concat(scripts.Select(file =>
+            $"<script src=\"{ExternalCspBrowserHarness.AssetPath}{file.FileName}\" integrity=\"{file.Integrity}\" crossorigin=\"anonymous\"></script>"));
+        var html = SampleChart().ToInteractiveHtmlPage(Options);
+        var page = ExternalCspBrowserHarness.Split(html.Replace("</body>", tags + "</body>", StringComparison.Ordinal));
+        ExternalCspBrowserHarness.AssertSourceLoadsFilesOnly(page);
+        return page;
+    }
+
+    [BrowserFact]
+    public async Task FirstDownloadLoadsOfficeOnceUnderTheFilesOnlyPolicy() {
+        if (!InteractiveChartBrowser.Enabled) return;
+        var page = OfficePage(HtmlOfficeImoAssets.Loader);
+        await using var session = await ExternalCspBrowserHarness.OpenAsync(page, HtmlOfficeImoAssets.OnDemandFiles());
+        var browser = session.Page;
+        Assert.False(await browser.EvaluateAsync<bool>("() => !!window.OfficeIMO"));
+        Assert.StartsWith("PK", await DownloadAsync(browser, "xlsx", ".xlsx"), StringComparison.Ordinal);
+        Assert.StartsWith("%PDF-", await DownloadAsync(browser, "pdf", ".pdf"), StringComparison.Ordinal);
+        foreach (var file in HtmlOfficeImoAssets.Files())
+            Assert.Equal(1, await browser.Locator($"script[src$='{file.FileName}']").CountAsync());
+        await ExternalCspBrowserHarness.AssertCleanAsync(browser);
+    }
+
+    [BrowserFact]
+    public async Task DisposalSettlesTheExportWhileAnotherCallerStillNeedsTheLoader() {
+        if (!InteractiveChartBrowser.Enabled) return;
+        var page = OfficePage(HtmlOfficeImoAssets.Core, HtmlOfficeImoAssets.Loader);
+        await using var session = await ExternalCspBrowserHarness.OpenAsync(page, HtmlOfficeImoAssets.OnDemandFiles());
+        var browser = session.Page;
+        await browser.EvaluateAsync("""
+            async () => {
+                let started;
+                const loading = new Promise(resolve => started = resolve);
+                window.ChartForgeXOfficeLoader = () => new Promise(resolve => {
+                    window.finishAdapter = () => {
+                        window.OfficeIMO.exportChartForgeX = () => {};
+                        resolve();
+                    };
+                    started();
+                });
+                const chart = ChartForgeXCharts.get(document.querySelector('.cfx-interactive-chart'));
+                window.result = chart.exportData('xlsx').then(value => window.disposedResult = value);
+                await loading;
+                window.other = window[Symbol.for('ChartForgeX.chartFeatures')].office(new AbortController().signal);
+                chart.dispose();
+            }
+            """);
+        await browser.WaitForFunctionAsync("() => window.disposedResult === false");
+        Assert.True(await browser.EvaluateAsync<bool>("async () => { finishAdapter(); return await other === OfficeIMO.exportChartForgeX; }"));
+        await ExternalCspBrowserHarness.AssertCleanAsync(browser);
+    }
+
+    [BrowserFact]
+    public async Task HostReusesCompatibleCoreAndRetriesOneSharedAdapterRequest() {
+        if (!InteractiveChartBrowser.Enabled) return;
+        var page = OfficePage(HtmlOfficeImoAssets.Core, HtmlOfficeImoAssets.Loader);
+        await using var session = await ExternalCspBrowserHarness.OpenAsync(page, HtmlOfficeImoAssets.OnDemandFiles());
+        var browser = session.Page;
+        var requests = await browser.EvaluateAsync<string[]>("""
+            async path => {
+                const seen = [];
+                window.ChartForgeXOfficeLoader = part => {
+                    seen.push(part.name);
+                    if (seen.length === 1) throw Error('retry');
+                    return new Promise((resolve, reject) => {
+                        const script = document.createElement('script');
+                        script.src = path + part.fileName;
+                        script.onload = resolve;
+                        script.onerror = reject;
+                        document.head.appendChild(script);
+                    });
+                };
+                const root = document.querySelector('.cfx-interactive-chart');
+                root.addEventListener('cfxexporterror', e => seen.push(e.detail.message));
+                const chart = ChartForgeXCharts.get(root);
+                const run = () => chart.exportData('xlsx');
+                if (await run()) throw Error('unexpected download');
+                if (!(await Promise.all([run(), run()])).every(Boolean)) throw Error('retry failed');
+                return seen;
+            }
+            """, ExternalCspBrowserHarness.AssetPath);
+        Assert.Equal(new[] { "officeimo-chartforgex-adapter", "retry", "officeimo-chartforgex-adapter" }, requests);
+        await ExternalCspBrowserHarness.AssertCleanAsync(browser);
+    }
+
     [BrowserFact]
     public async Task VendoredAdapterWritesExcelAndPdfUnderTheFilesOnlyPolicy() {
         if (!InteractiveChartBrowser.Enabled) return;
-        // The host's own references, as docs/interactivity.md shows them.
-        var scripts = string.Concat(HtmlOfficeImoAssets.Files().Select(file =>
-            $"<script src=\"{ExternalCspBrowserHarness.AssetPath}{file.FileName}\" integrity=\"{file.Integrity}\" crossorigin=\"anonymous\"></script>"));
-        var html = SampleChart().ToInteractiveHtmlPage(Options);
-        Assert.Contains("</body>", html, StringComparison.Ordinal);
-        var page = ExternalCspBrowserHarness.Split(html.Replace("</body>", scripts + "</body>", StringComparison.Ordinal));
-        ExternalCspBrowserHarness.AssertSourceLoadsFilesOnly(page);
+        var page = OfficePage(HtmlOfficeImoAssets.Files().ToArray());
         await using var session = await ExternalCspBrowserHarness.OpenAsync(page, HtmlOfficeImoAssets.Files());
         var browser = session.Page;
         Assert.True(await browser.EvaluateAsync<bool>("() => typeof window.OfficeIMO?.exportChartForgeX === 'function'"));

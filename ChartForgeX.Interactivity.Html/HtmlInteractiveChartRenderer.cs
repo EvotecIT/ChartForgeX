@@ -37,7 +37,7 @@ public sealed partial class HtmlInteractiveChartRenderer {
         var writer = HtmlInteractivePage.StartDocument(title, options.ExternalAssets, surfaceStyle,
             options.Localization.ResolveLanguage(chart.Accessibility.Language), options.Localization.DirectionAttribute,
             options.TextPresentation == HtmlChartTextPresentation.NativeContours && !section.DrilldownAssets.BrowserFonts
-                ? null : ChartForgeX.Typography.ChartFontAssets.StyleSheet, surfaceTheme, section.UsesFrameAlignment);
+                ? null : ChartForgeX.Typography.ChartFontAssets.StyleSheetForHost(options.HostFontHashes), surfaceTheme, section.UsesFrameAlignment);
         writer.StartElement("main").Attribute("class", "cfx-shell").Attribute("style", surfaceStyle).EndStartElement().Line()
             .RawTrusted(SectionWithStyles(section)).Line()
             .EndElement().Line();

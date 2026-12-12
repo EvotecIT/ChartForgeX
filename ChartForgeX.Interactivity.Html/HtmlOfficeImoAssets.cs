@@ -30,6 +30,15 @@ public static class HtmlOfficeImoAssets {
     private const string PdfFontLicenseResource = FontPrefix + "OFL-Archivo.txt";
     private static readonly Lazy<string> PdfFontLicenseText = new(() => new UTF8Encoding(false, true).GetString(ReadBytes(PdfFontLicenseResource)));
 
+    private static readonly Lazy<HtmlAssetFile> LoaderFile = new(() =>
+        new HtmlAssetFile("cfx-office-loader", "js", HtmlInteractiveAssets.FeatureScript("office-loader")));
+
+    /// <summary>Gets the optional first-export loader. Reference only this script and publish it beside the two writers.</summary>
+    public static HtmlAssetFile Loader => LoaderFile.Value;
+
+    /// <summary>Returns the loader and the files it requests. Reference only the loader in the document.</summary>
+    public static IReadOnlyList<HtmlAssetFile> OnDemandFiles() => new[] { Loader, Core, ChartForgeXAdapter };
+
     /// <summary>Gets OfficeIMO's document writers (<c>officeimo.min.js</c>). Load it before <see cref="ChartForgeXAdapter"/>.</summary>
     public static HtmlAssetFile Core => CoreFile.Value;
 

@@ -99,6 +99,25 @@ Fluid output does not select fewer ticks, wrap labels again or change the number
 
 ## Page colours and fonts
 
+Interactive chart and dashboard pages embed Archivo and JetBrains Mono by
+default. If your host already registers either face, set `HostFontHashes`
+on the page options. Key the dictionary by `Archivo.woff2` and
+`JetBrainsMono.woff2` and supply the SHA-256 hex digest of each hosted file.
+ChartForgeX still embeds missing or different files. The host supplies the
+matching font rules and license notices.
+
+```csharp
+var fonts = new Dictionary<string, string> {
+    ["Archivo.woff2"] = Convert.ToHexString(SHA256.HashData(archivoBytes))
+};
+var html = chart.ToInteractiveHtmlPage(options => options.HostFontHashes = fonts);
+```
+
+If the host already includes `ChartFontAssets.StyleSheet`, pass
+`ChartFontAssets.WebFontHashes` for both faces. Hosts assembling their own
+stylesheet can call `ChartFontAssets.StyleSheetForHost(fonts)` directly.
+PDF exports still use their own TrueType files.
+
 Name a custom property on the colour itself, with its channels as the fallback:
 
 ```csharp

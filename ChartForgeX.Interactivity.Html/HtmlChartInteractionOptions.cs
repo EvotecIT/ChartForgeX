@@ -94,6 +94,10 @@ public sealed class HtmlChartInteractionOptions {
     /// </summary>
     public HtmlAssetReferences? ExternalAssets { get; set; }
 
+    /// <summary>Gets or sets the WOFF2 file names and SHA-256 hex digests already supplied by the page host.</summary>
+    /// <remarks>Only matching faces are omitted. See <see cref="ChartForgeX.Typography.ChartFontAssets.WebFontHashes"/>.</remarks>
+    public IReadOnlyDictionary<string, string>? HostFontHashes { get; set; }
+
     /// <summary>Gets or sets whether output includes native host APIs or a feature-selected offline reader runtime.</summary>
     public HtmlChartRuntime Runtime { get; set; } = HtmlChartRuntime.Full;
 
