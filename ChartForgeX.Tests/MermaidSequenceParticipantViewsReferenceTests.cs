@@ -31,7 +31,8 @@ public sealed partial class MermaidNotationReferenceRenderingTests {
             """);
         var occurrences=await session.Page.EvaluateReferenceJsonAsync("""
             () => ({reference:{top:document.querySelectorAll('#reference .actor-top').length,bottom:document.querySelectorAll('#reference .actor-bottom').length},
-              native:{top:document.querySelectorAll('#native [data-cfx-role="sequence-participant"]').length,bottom:document.querySelectorAll('#native [data-cfx-role="sequence-participant-footer"]').length}})
+              native:{captions:[...document.querySelectorAll('#native [data-cfx-role="sequence-participant"]')].map(group=>
+                [...group.querySelectorAll('text')].map(row=>row.textContent).join('')),top:document.querySelectorAll('#native [data-cfx-role="sequence-participant"]').length,bottom:document.querySelectorAll('#native [data-cfx-role="sequence-participant-footer"]').length}})
             """);
         await CaptureAsync(session.Page,"sequence-participant-views-reference12-"+width+(dark?"-dark":"-light"),svg,png,artifact.ToInterchangeJson(),observed);
         if(Environment.GetEnvironmentVariable("CFX_BROWSER_CAPTURE_DIRECTORY") is {Length:>0} output)
@@ -39,9 +40,14 @@ public sealed partial class MermaidNotationReferenceRenderingTests {
              File.WriteAllText(Path.Combine(output,"sequence-participant-views-reference12-"+width+(dark?"-dark":"-light")+".occurrences.json"),occurrences.GetRawText());}
         Assert.True(observed.GetProperty("referencePaintElements").GetInt32()>0);Assert.Empty(observed.GetProperty("clip").EnumerateArray());Assert.False(observed.GetProperty("horizontalOverflow").GetBoolean());
         Assert.Equal(0,observed.GetProperty("nativeScripts").GetInt32());
+        // The narrow actor boxes wrap individual words. Check each whole header
+        // inside its own group so a split caption cannot borrow a neighbour's text.
+        var headers = occurrences.GetProperty("native").GetProperty("captions").EnumerateArray().Select(item => item.GetString());
+        Assert.Equal(new[] { "Review", "Archive", "Audit" }, headers);
+        foreach (var caption in new[] { "Review", "Archive", "Audit" }) Assert.Contains(caption, observed.GetProperty("referenceText").GetString());
         foreach(var surface in new[]{"reference","native"}) {
-            foreach(var caption in new[]{"Review","Archive","Audit","Store","Saved","Close","Retained note"})Assert.Contains(caption,observed.GetProperty(surface+"Text").GetString());
-            AssertFont(surface,"Review",14,"400");AssertFont(surface,"Store",12,"400");
+            foreach(var caption in new[]{"Store","Saved","Close","Retained note"})Assert.Contains(caption,observed.GetProperty(surface+"Text").GetString());
+            AssertFont(surface,"Audit",14,"400");AssertFont(surface,"Store",12,"400");
             Assert.DoesNotContain("Retained unused",observed.GetProperty(surface+"Text").GetString());Assert.DoesNotContain("empty-group",observed.GetProperty(surface+"Text").GetString());
             Assert.Equal(3,occurrences.GetProperty(surface).GetProperty("top").GetInt32());Assert.Equal(3,occurrences.GetProperty(surface).GetProperty("bottom").GetInt32());
         }

@@ -58,7 +58,7 @@ internal static partial class TopologyRenderPrimitives {
     }
 
     public static bool ShouldRenderMonitoringRouteHalo(TopologyChart chart, TopologyEdge edge, IReadOnlyDictionary<string, TopologyNode> nodes, TopologyRenderOptions options) {
-        if (!IsMonitoringDashboardStyle(options)) return false;
+        if (!IsMonitoringDashboardStyle(options) || edge.Opacity == 0) return false;
         if (ShouldRenderGeographicRouteHalo(chart, edge, nodes, options)) return true;
         if (edge.IsMuted || edge.Emphasis == TopologyEdgeEmphasis.Subtle) return false;
         return edge.Kind is TopologyEdgeKind.Link or TopologyEdgeKind.Connectivity or TopologyEdgeKind.Replication or TopologyEdgeKind.Mapping;

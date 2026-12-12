@@ -1,8 +1,6 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
-using System.Text;
 using ChartForgeX.Primitives;
 using ChartForgeX.Topology;
 
@@ -15,19 +13,22 @@ internal sealed partial class DrawioPageRenderer {
 
     private void AddEdge(PlacedEdge source) {
         var cell = source.Cell;
-        if (cell.SourceId == null || cell.TargetId == null
-            || !_vertices.TryGetValue(cell.SourceId, out var from) || !_vertices.TryGetValue(cell.TargetId, out var to)) {
-            Report("UnsupportedFeature", "A connector with a free, hidden or omitted endpoint could not be projected.", cell.Id);
+        var geometry = cell.Geometry;
+        if (!HasEndpoint(cell.SourceId, geometry?.SourcePoint) || !HasEndpoint(cell.TargetId, geometry?.TargetPoint)) {
+            Report("UnsupportedFeature", "A connector with a missing, hidden or omitted endpoint could not be projected.", cell.Id);
             return;
         }
+        var from = Endpoint(cell.SourceId, geometry?.SourcePoint, source, "source");
+        var to = Endpoint(cell.TargetId, geometry?.TargetPoint, source, "target");
         var style = Style(cell);
         style.Default("shape", "connector");
         var strokeWidth = style.Number("strokeWidth", .01, 1024) ?? 1;
         var startMarker = Marker(style, "start", "none", strokeWidth, out var startLayout);
         var endMarker = Marker(style, "end", "classic", strokeWidth, out var endLayout);
         var routing = Routing(style);
-        style.Default("align", "center");
-        style.Default("verticalAlign", "middle");
+        var align = style.Get("align") ?? "center";
+        var vertical = style.Get("verticalAlign") ?? "middle";
+        var leftPadding = style.Number("spacingLeft", 0, 4096) ?? 0;
         var label = Label(cell, style);
         var textStyle = TextStyle(style, defaultSize: 11);
         var edge = new TopologyEdge {
@@ -42,7 +43,6 @@ internal sealed partial class DrawioPageRenderer {
             LabelBackgroundColor = style.Color("labelBackgroundColor", ChartColor.Transparent),
             LabelColor = textStyle.Color, LabelContent = label.PlainText.Length == 0 ? null : label, TextStyle = textStyle
         };
-        var geometry = cell.Geometry;
         var waypointCount = geometry?.Points.Count ?? 0;
         if (waypointCount > MaximumPageWaypoints - _waypointCount)
             throw RenderLimit("The draw.io page exceeds the connector waypoint rendering limit.", cell.Id);
@@ -54,60 +54,111 @@ internal sealed partial class DrawioPageRenderer {
         var rounded = style.Flag("rounded", true);
         var arcSize = style.Number("arcSize", 0, MaximumResolvedCoordinate);
         var curved = style.Flag("curved");
-        if (rounded && arcSize != 0 && !curved && edge.Opacity != 0 && edge.Color?.A > 0
-            && (bends.Length > 0 || routing == TopologyEdgeRouting.Orthogonal))
-            _roundedConnectors.Add(cell.Id);
-        if (curved) Report("RouteApproximated", "A curved connector is rendered as a polyline.", cell.Id);
         style.Default("jettySize", "auto");
         style.Default("orthogonalLoop", "1");
         AddDashPattern(style, edge.DashPattern, strokeWidth);
 
-        var start = Terminal(style, "exit", from, cell.Id);
-        var end = Terminal(style, "entry", to, cell.Id);
+        var start = cell.SourceId == null ? FreePoint(from) : Terminal(style, "exit", from, cell.Id);
+        var end = cell.TargetId == null ? FreePoint(to) : Terminal(style, "entry", to, cell.Id);
+        var requiresPath = from.OrthogonalPerimeter || to.OrthogonalPerimeter
+            || start.Point.HasValue && start.Side == TopologyEdgePort.Auto
+            || end.Point.HasValue && end.Side == TopologyEdgePort.Auto;
+        var radius = rounded && !curved ? (arcSize ?? 20) / 2 : 0;
+        var smooth = bends.Length > 0 && (curved || radius > 0);
+        var explicitRoute = routing == TopologyEdgeRouting.Straight || bends.Length > 0;
+        if ((requiresPath || smooth || routing == TopologyEdgeRouting.Orthogonal) && explicitRoute && from != to) {
+            start.Point ??= Attach(from, bends.Length > 0 ? bends[0] : end.Point ?? to.Center);
+            end.Point ??= Attach(to, bends.Length > 0 ? bends[bends.Length - 1] : start.Point ?? from.Center);
+        }
         var route = new List<ChartPoint>(bends.Length + 2) { start.Point ?? from.Center };
         route.AddRange(bends);
         route.Add(end.Point ?? to.Center);
-        if (routing == TopologyEdgeRouting.Orthogonal && bends.Length == 0 && !SameAxis(route[0], route[route.Count - 1]))
+        if (routing == TopologyEdgeRouting.Orthogonal && bends.Length > 0 && !curved) {
+            var axisRoute = OrthogonalLegs(route, start.Side, end.Side);
+            if (axisRoute.Count != route.Count) {
+                Report("RouteApproximated", "Missing orthogonal legs were inferred from the waypoint hints.", cell.Id);
+                route = axisRoute;
+                requiresPath = true;
+            }
+        }
+        var exactRoute = start.Point.HasValue && end.Point.HasValue && (explicitRoute || SameAxis(route[0], route[route.Count - 1]));
+        if (!explicitRoute && !SameAxis(route[0], route[route.Count - 1]))
             Report("RouteApproximated", "The orthogonal connector route was calculated from the available terminals.", cell.Id);
 
-        var requiresPath = start.Point.HasValue && start.Side == TopologyEdgePort.Auto || end.Point.HasValue && end.Side == TopologyEdgePort.Auto;
-        var exactRoute = start.Point.HasValue && end.Point.HasValue
-            && (routing == TopologyEdgeRouting.Straight || bends.Length > 0 || SameAxis(route[0], route[route.Count - 1]));
-        if (requiresPath && exactRoute && _authoredPaths < TopologyPathDecoration.MaximumPaths
-            && route.Count <= TopologyPathDecoration.MaximumCommands && route.Count <= TopologyPathDecoration.MaximumTotalCommands - _authoredPathCommands) {
-            edge.PathGeometry = LinearPath(route);
-            _authoredPaths++;
-            _authoredPathCommands += route.Count;
-        } else {
+        var usePath = requiresPath || (smooth && ChangesDirection(route));
+        if (!usePath || !exactRoute || !TrySetPath(edge, route, curved, radius)) {
             if (requiresPath) {
-                Report("RouteApproximated", "The connector's fractional port could not be represented in the native route.", cell.Id);
+                Report("RouteApproximated", "The connector's exact endpoints could not be represented in the native route.", cell.Id);
                 exactRoute = false;
             }
+            if (curved && (bends.Length > 0 || !explicitRoute))
+                Report("RouteApproximated", "The curved connector uses the native route.", cell.Id);
+            if (radius > 0 && edge.Opacity != 0 && edge.Color?.A > 0 && (bends.Length > 0 || !explicitRoute))
+                _roundedConnectors.Add(cell.Id);
             edge.SourcePort = start.Side;
             edge.TargetPort = end.Side;
             edge.Waypoints.AddRange(bends);
         }
 
-        var labelGeometry = geometry;
-        if (_children[cell.Id].Any(child => child.IsVisible)) {
-            var labels = _children[cell.Id].Where(child => child.IsVisible).ToArray();
-            if (edge.LabelContent == null && labels[0].IsVertex && !string.IsNullOrEmpty(labels[0].Label)) {
-                var labelCell = labels[0];
-                var labelStyle = Style(labelCell);
-                labelStyle.Default("shape", "text");
-                edge.LabelContent = Label(labelCell, labelStyle);
-                edge.TextStyle = TextStyle(labelStyle, defaultSize: 11);
-                edge.LabelColor = edge.TextStyle.Color;
-                labelStyle.ReportUnused();
-                labelGeometry = labelCell.Geometry;
-                if (labels.Length > 1) Report("UnsupportedFeature", "Additional connector label cells were omitted.", cell.Id);
-            } else Report("UnsupportedFeature", "Additional connector label cells were omitted.", cell.Id);
+        var labelGeometry = AddConnectorLabels(edge, cell);
+        if (edge.LabelContent != null) {
+            ApplyLabelGeometry(edge, labelGeometry, exactRoute ? route : null, source);
+            if (align != "center" || vertical != "middle" || leftPadding != 0) {
+                var size = edge.TextStyle?.FontSize ?? 11;
+                var half = ChartForgeX.Raster.RgbaCanvas.MeasureTextWidth(edge.LabelContent.PlainText, size, null) / 2;
+                var dx = (align == "left" ? half : align == "right" ? -half : 0) + leftPadding;
+                var dy = vertical == "bottom" ? -size * .7 : vertical == "top" ? size * .7 : 0;
+                if (edge.LabelPosition is { } position) {
+                    var center = new ChartPoint(position.Point.X + dx, position.Point.Y + dy);
+                    edge.LabelPosition = new TopologyLabelPosition(center);
+                    Include(center.X, center.Y);
+                } else {
+                    edge.LabelOffsetX += dx;
+                    edge.LabelOffsetY += dy;
+                }
+                Report("RouteApproximated", "The connector caption alignment uses native text metrics.", cell.Id);
+            }
         }
-        if (edge.LabelContent != null) ApplyLabelGeometry(edge, labelGeometry, exactRoute ? route : null, source);
         style.ReportUnused();
         PreserveSource(edge.Metadata, source.Layer, source.Order);
-        _mappedEdges.Add((source, edge, route));
+        // Labels use the original control polygon. Check stacking on the painted curve.
+        _mappedEdges.Add((source, edge, edge.PathGeometry?.RoutePoints() ?? route));
         _chart.Edges.Add(edge);
+    }
+
+    private DrawioGeometry? AddConnectorLabels(TopologyEdge edge, DrawioCell cell) {
+        var main = cell.Geometry;
+        var labels = _children[cell.Id].Where(child => child.IsVisible).ToArray();
+        foreach (var child in labels) {
+            if (!child.IsVertex || string.IsNullOrEmpty(child.Label)) {
+                Report("UnsupportedFeature", "A non-label connector child was omitted.", child.Id);
+                continue;
+            }
+            var style = Style(child);
+            if (style.Peek("shape") == "edgeLabel") style.Get("shape");
+            else style.Default("shape", "text");
+            style.Default("align", "center");
+            style.Default("verticalAlign", "middle");
+            style.Get("resizable");
+            style.Get("points");
+            var label = Label(child, style);
+            var position = child.Geometry;
+            if ((labels.Length > 1 || edge.LabelContent != null) && position is { Relative: true } && position.X != 0
+                && (position.X < 0 ? edge.SourceLabel : edge.TargetLabel) == null) {
+                if (position.X < 0) edge.SourceLabel = label.PlainText;
+                else edge.TargetLabel = label.PlainText;
+                Report("RouteApproximated", "The endpoint caption uses native placement and text styling.", child.Id);
+            } else if (edge.LabelContent == null) {
+                edge.LabelContent = label;
+                edge.TextStyle = TextStyle(style, defaultSize: 11);
+                edge.LabelColor = edge.TextStyle.Color;
+                main = position;
+            } else {
+                Report("UnsupportedFeature", "An additional connector caption was omitted.", child.Id);
+            }
+            style.ReportUnused();
+        }
+        return main;
     }
 
     private void ReportRoundedConnectors(PreparedTopology topology) {
@@ -152,11 +203,13 @@ internal sealed partial class DrawioPageRenderer {
             case "none": return TopologyMarkerKind.None;
             case "block": return fill ? TopologyMarkerKind.Arrow : TopologyMarkerKind.OpenTriangle;
             case "diamond": return fill ? TopologyMarkerKind.Diamond : TopologyMarkerKind.OpenDiamond;
-            case "oval" when fill: return TopologyMarkerKind.Circle;
+            case "oval": return fill ? TopologyMarkerKind.Circle : TopologyMarkerKind.OpenCircle;
+            case "open" or "openThin":
             case "classic" or "classicThin":
                 // Draw.io's default marker size is six units, measured along the connector before the stroke is added.
                 var size = style.Number(prefix + "Size", 0, 1024) ?? 6;
-                layout = NotchedArrowLayout(size, strokeWidth, shape == "classicThin");
+                layout = ArrowLayout(size, strokeWidth, shape is "classicThin" or "openThin");
+                if (shape is "open" or "openThin") return TopologyMarkerKind.OpenArrow;
                 return fill ? TopologyMarkerKind.NotchedArrow : TopologyMarkerKind.OpenNotchedArrow;
             default:
                 style.UnsupportedValue(prefix + "Arrow");
@@ -164,11 +217,11 @@ internal sealed partial class DrawioPageRenderer {
         }
     }
 
-    /// <summary>Sizes the native ten-unit notched arrow to the draw.io classic arrowhead.</summary>
+    /// <summary>Sizes the native ten-unit arrow to a draw.io classic or open arrowhead.</summary>
     /// <remarks>The classic head is as long as the marker size plus the stroke width. Its back corners sit half that
     /// length either side of the connector (a third for the thin variant) and the notch reaches a quarter of the way
     /// toward the tip. The tip is pulled back by half the stroke so its rounded outline ends on the terminal.</remarks>
-    private static TopologyMarkerStyle NotchedArrowLayout(double size, double strokeWidth, bool thin) => new() {
+    private static TopologyMarkerStyle ArrowLayout(double size, double strokeWidth, bool thin) => new() {
         Scale = (size + strokeWidth) / 10, Width = thin ? 2d / 3 : 1, Offset = -strokeWidth / 2, StrokeWidth = strokeWidth
     };
 
@@ -194,7 +247,9 @@ internal sealed partial class DrawioPageRenderer {
             (.5, 1) => TopologyEdgePort.Bottom,
             _ => TopologyEdgePort.Auto
         };
-        if (perimeter && (side == TopologyEdgePort.Auto || dx != 0 || dy != 0)) {
+        var onRectangle = (x is 0 or 1 || y is 0 or 1) && (vertex.IsGroup ||
+            vertex.Node is { Shape: TopologyNodeShape.Rectangle, CornerRadius: 0 } && !vertex.ApproximatesPerimeter);
+        if (perimeter && (side == TopologyEdgePort.Auto && !onRectangle || dx != 0 || dy != 0)) {
             style.UnsupportedValue(prefix + "Perimeter");
             return (side, null);
         }
@@ -247,12 +302,4 @@ internal sealed partial class DrawioPageRenderer {
 
     private static bool SameAxis(ChartPoint a, ChartPoint b) => a.X == b.X || a.Y == b.Y;
 
-    private static TopologyPathGeometry LinearPath(IReadOnlyList<ChartPoint> points) {
-        var commands = new StringBuilder();
-        for (var index = 0; index < points.Count; index++) {
-            commands.Append(index == 0 ? "M " : " L ").Append(points[index].X.ToString("R", CultureInfo.InvariantCulture))
-                .Append(' ').Append(points[index].Y.ToString("R", CultureInfo.InvariantCulture));
-        }
-        return new TopologyPathGeometry(commands.ToString());
-    }
 }

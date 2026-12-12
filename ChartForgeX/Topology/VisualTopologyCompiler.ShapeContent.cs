@@ -55,7 +55,12 @@ internal sealed partial class VisualTopologyCompiler {
             var subtitleHeight = subtitle ? subtitleRows * subtitleLine + (chip ? 4 * spacing : 0) : 0;
             var bodyHeight = Math.Max(titleHeight + subtitleHeight + detailHeight, glyph > 0 ? 26 : 0);
             var totalHeight = bodyHeight + footer + (footer > 0 ? 4 * spacing : 0);
-            var bounds = TopologyNodeShapeGeometry.CaptionBounds(node, totalHeight + 2 * padding + 1e-8, spacing);
+            // Imported text cells already describe the caption area. Insetting
+            // them like painted symbols can remove the condition from a message.
+            var requiredHeight = totalHeight + 2 * padding + 1e-8;
+            var bounds = _options.UseFullTextBlockBounds && node.Shape == TopologyNodeShape.TextBlock
+                ? new ChartRect(node.X, node.Y + Math.Max(0, node.Height - requiredHeight) / 2, node.Width, Math.Min(node.Height, requiredHeight))
+                : TopologyNodeShapeGeometry.CaptionBounds(node, requiredHeight, spacing);
             if (node.MaximumTextWidth.HasValue && bounds.Width > node.MaximumTextWidth.Value * spacing + glyph + 2 * padding)
                 bounds = new ChartRect(bounds.X + (bounds.Width - node.MaximumTextWidth.Value * spacing - glyph - 2 * padding) / 2,
                     bounds.Y, node.MaximumTextWidth.Value * spacing + glyph + 2 * padding, bounds.Height);

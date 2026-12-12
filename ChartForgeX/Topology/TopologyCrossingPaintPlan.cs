@@ -41,6 +41,8 @@ internal sealed partial class TopologyCrossingPaintPlan {
             if (plan._generatedCommands > TopologyPathDecoration.MaximumTotalCommands)
                 throw new NotSupportedException("Crossing paint exceeds the native total-command limit.");
             for (var point = 0; point < stroke.Points.Count; point++) Validate(stroke.Points[point]);
+            // Layout-only links still consume the native path budget but cannot cause a visible hop.
+            if (stroke.Edge.Opacity == 0) continue;
             for (var point = 1; point < stroke.Points.Count; point++) {
                 var segment = new Segment(stroke, row, point - 1, stroke.Points[point - 1], stroke.Points[point]);
                 if (segment.Length == 0) continue;

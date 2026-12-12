@@ -6,7 +6,7 @@ using ChartForgeX.Primitives;
 namespace ChartForgeX.Rendering;
 
 internal sealed partial class ChartPath {
-    /// <summary>Crops a connected open path's leading/trailing endpoint-disk interiors, retaining its exact line/cubic interiors.</summary>
+    /// <summary>Crops both ends across any number of gaps, retaining exact line and cubic interiors.</summary>
     /// <remarks>Boundary parameters use bounded polynomial root isolation in normalized coordinates and double precision.
     /// This is endpoint clearance, not subtraction of disk intersections later inside the retained route.</remarks>
     internal ChartPath TrimEndpointDisks(IReadOnlyList<(ChartPoint Center, double Radius)> startDisks,
@@ -38,7 +38,10 @@ internal sealed partial class ChartPath {
             var low = Math.Max(0, first - index); var high = Math.Min(1, last - index);
             if (high <= low) continue;
             var segment = EndpointSlice(segments[index], low, high);
-            if (commands.Count == 0) commands.Add(ChartPathCommand.MoveTo(segment.Start.X, segment.Start.Y));
+            // A crossing gap has no length. If an entire stroke was inside a disk,
+            // continue the same trim into its neighbor without ever painting the gap.
+            if (commands.Count == 0 || segments[index].StartsSubpath)
+                commands.Add(ChartPathCommand.MoveTo(segment.Start.X, segment.Start.Y));
             commands.Add(segment.Cubic ? ChartPathCommand.CubicTo(segment.First.X, segment.First.Y, segment.Second.X, segment.Second.Y, segment.End.X, segment.End.Y)
                 : ChartPathCommand.LineTo(segment.End.X, segment.End.Y));
         }
@@ -46,24 +49,26 @@ internal sealed partial class ChartPath {
     }
 
     private readonly struct EndpointSegment {
-        internal EndpointSegment(ChartPoint start, ChartPoint first, ChartPoint second, ChartPoint end, bool cubic) {
-            Start = start; First = first; Second = second; End = end; Cubic = cubic;
+        internal EndpointSegment(ChartPoint start, ChartPoint first, ChartPoint second, ChartPoint end, bool cubic, bool startsSubpath = false) {
+            Start = start; First = first; Second = second; End = end; Cubic = cubic; StartsSubpath = startsSubpath;
         }
         internal ChartPoint Start { get; } internal ChartPoint First { get; } internal ChartPoint Second { get; } internal ChartPoint End { get; }
         internal bool Cubic { get; }
+        internal bool StartsSubpath { get; }
     }
     private List<EndpointSegment> EndpointSegments() {
-        var result = new List<EndpointSegment>(); var current = default(ChartPoint); var hasStart = false;
+        var result = new List<EndpointSegment>(); var current = default(ChartPoint); var hasStart = false; var startsSubpath = false;
         foreach (var command in Commands) {
             var end = new ChartPoint(command.X, command.Y);
             if (command.Kind == ChartPathCommandKind.MoveTo) {
-                if (hasStart) throw new InvalidOperationException("Endpoint clearance requires one connected open path.");
                 hasStart = true;
+                startsSubpath = true;
             } else {
                 if (!hasStart) throw new InvalidOperationException("Endpoint clearance requires a starting point.");
                 var cubic = command.Kind == ChartPathCommandKind.CubicTo;
                 result.Add(new EndpointSegment(current, cubic ? new ChartPoint(command.Control1X, command.Control1Y) : current,
-                    cubic ? new ChartPoint(command.Control2X, command.Control2Y) : end, end, cubic));
+                    cubic ? new ChartPoint(command.Control2X, command.Control2Y) : end, end, cubic, startsSubpath));
+                startsSubpath = false;
             }
             current = end;
         }

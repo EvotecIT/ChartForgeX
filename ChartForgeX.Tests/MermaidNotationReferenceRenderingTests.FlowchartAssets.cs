@@ -3,6 +3,7 @@ using ChartForgeX.Mermaid;
 using ChartForgeX.Raster;
 using ChartForgeX.Rendering;
 using ChartForgeX.Topology;
+using ChartForgeX.Themes;
 using ChartForgeX.VisualArtifacts;
 using Microsoft.Playwright;
 using Xunit;
@@ -48,7 +49,8 @@ public sealed partial class MermaidNotationReferenceRenderingTests {
         var name="asset-reference-12-"+(top?"top":"bottom");await CaptureAsync(session.Page,name,svg,png,artifact.ToInterchangeJson(),observed);
         if(Environment.GetEnvironmentVariable("CFX_BROWSER_CAPTURE_DIRECTORY") is {Length:>0} output)File.WriteAllText(Path.Combine(output,name+".mmd"),source);
         Assert.Empty(result.Diagnostics);Assert.Equal(80,image.Bounds.Width,6);Assert.Equal(40,image.Bounds.Height,6);Assert.NotEmpty(captions);
-        Assert.All(captions,mark=>Assert.Equal(16,mark.Text.Size,6));
+        var captionSize = DiagramTheme.Apply(VisualTheme.Graphite()).Typography.DataLabelSize;
+        Assert.All(captions, mark => Assert.Equal(captionSize, mark.Text.Size, 6));
         if(top)Assert.All(captions,mark=>Assert.True(mark.Baseline<=image.Bounds.Top-7.5));else Assert.All(captions,mark=>Assert.True(mark.Baseline-mark.Text.Ascent>=image.Bounds.Bottom+7.5));
         Assert.Equal(80,observed.GetProperty("width").GetDouble());Assert.Equal(40,observed.GetProperty("height").GetDouble());Assert.Contains("Proof image",observed.GetProperty("caption").GetString()!,StringComparison.Ordinal);
         Assert.True(observed.GetProperty(top?"top":"bottom").GetBoolean());Assert.False(observed.GetProperty("clips").GetBoolean());Assert.Equal(1,observed.GetProperty("nativeImages").GetInt32());

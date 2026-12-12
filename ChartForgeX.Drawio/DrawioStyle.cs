@@ -40,10 +40,10 @@ internal sealed class DrawioStyle {
     internal string? Peek(string key) => _values.TryGetValue(key, out var value) ? value : null;
 
     private static bool IsNamedShape(string name) =>
-        name is "group" or "swimlane" or "text" or "rectangle" or "ellipse" or "rhombus" or "line";
+        name is "group" or "swimlane" or "text" or "rectangle" or "ellipse" or "rhombus" or "line" or "cloud" or "cylinder" or "edgeLabel";
 
     internal static bool IsBuiltInShape(string name) =>
-        IsNamedShape(name) || name is "triangle" or "hexagon" or "parallelogram" or "document";
+        IsNamedShape(name) || name is "triangle" or "hexagon" or "parallelogram" or "document" or "cylinder3" or "process" or "process2" or "umlDestroy";
 
     internal bool Flag(string key, bool fallback = false) {
         var value = Get(key);

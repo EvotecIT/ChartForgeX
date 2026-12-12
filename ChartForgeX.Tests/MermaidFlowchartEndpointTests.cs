@@ -10,6 +10,22 @@ using Xunit;
 namespace ChartForgeX.Tests;
 
 public sealed class MermaidFlowchartEndpointTests {
+    [Fact]
+    public void NodeSeparatorsDoNotCreatePhantomLinksOrSplitStyleTargets() {
+        var result = new MermaidParser().ParseFlowchart("""
+            flowchart LR
+            api-v2[API]-->db.primary-.->audit-log.v1
+            db.primary -->|read| api-v2
+            style db.primary fill:#ffeecc
+            """);
+        Assert.Empty(result.Diagnostics);
+        var chart = result.Document!.ToTopologyChart();
+        Assert.Equal(new[] { "api-v2", "db.primary", "audit-log.v1" }, chart.Nodes.Select(node => node.Id));
+        Assert.Equal(new[] { ("api-v2", "db.primary"), ("db.primary", "audit-log.v1"), ("db.primary", "api-v2") },
+            chart.Edges.Select(edge => (edge.SourceNodeId, edge.TargetNodeId)));
+        Assert.Equal("read", chart.Edges[2].Label);
+    }
+
     [Theory]
     [InlineData("o---", "None", VisualLinkDirection.None)]
     [InlineData("x---", "None", VisualLinkDirection.None)]

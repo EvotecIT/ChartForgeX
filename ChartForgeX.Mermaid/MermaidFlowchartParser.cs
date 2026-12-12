@@ -100,7 +100,7 @@ internal static partial class MermaidFlowchartParser {
         node = null!;
         SkipWhitespace(text, ref position);
         var start = position;
-        while (position < text.Length && IsNodeIdCharacter(text[position])) position++;
+        ReadNodeId(text, ref position);
         if (position == start) return false;
 
         var id = text.Substring(start, position - start);
@@ -319,6 +319,7 @@ internal static partial class MermaidFlowchartParser {
     }
 
     private static bool LooksLikeOperator(string text) {
+        if (text.StartsWith("~~~", StringComparison.Ordinal)) return true;
         for (var index = 0; index < text.Length; index++) {
             if (!IsOperatorCharacter(text[index])) return false;
         }
@@ -328,6 +329,18 @@ internal static partial class MermaidFlowchartParser {
                text.IndexOf('.') >= 0;
     }
 
+    private static void ReadNodeId(string text, ref int position) {
+        var start = position;
+        while (position < text.Length) {
+            var ch = text[position];
+            // A single interior separator belongs to the id. Leave --, -. and
+            // other link prefixes for the operator and inline caption readers.
+            if (!IsNodeIdCharacter(ch) && !(position > start && ch is '-' or '.'
+                && position + 1 < text.Length && IsNodeIdCharacter(text[position + 1]))) break;
+            position++;
+        }
+    }
+
     private static bool IsNodeIdCharacter(char ch) =>
         !char.IsWhiteSpace(ch) &&
         ch != '[' &&
@@ -335,6 +348,8 @@ internal static partial class MermaidFlowchartParser {
         ch != '{' &&
         ch != '>' &&
         ch != '<' &&
+        ch != '|' &&
+        ch != '~' &&
         ch != '-' &&
         ch != '=' &&
         ch != '.' &&

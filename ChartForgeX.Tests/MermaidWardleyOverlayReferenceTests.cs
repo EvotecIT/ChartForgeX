@@ -15,12 +15,14 @@ public sealed partial class MermaidNotationReferenceRenderingTests {
         var corpus = Path.Combine(TestRepository.Root, "tests", "mermaid-conformance");
         using var manifest = JsonDocument.Parse(File.ReadAllText(Path.Combine(corpus, "compatibility.json")));
         var reference = manifest.RootElement.GetProperty("references").GetProperty("12"); var bundle = Path.Combine(corpus, "node_modules", reference.GetProperty("package").GetString()!);
-        using var installed = JsonDocument.Parse(File.ReadAllText(Path.Combine(bundle, "package.json"))); Assert.Equal("12.2.0", installed.RootElement.GetProperty("version").GetString());
+        var version = reference.GetProperty("version").GetString()!;
+        using var installed = JsonDocument.Parse(File.ReadAllText(Path.Combine(bundle, "package.json")));
+        Assert.Equal(version, installed.RootElement.GetProperty("version").GetString());
         var source = MermaidWardleyOverlayTests.Fixture(dark); var rendered = MermaidRenderer.Render(source, MermaidWardleyOverlayTests.Options(width, BrowserProofFonts.Family)); Assert.Empty(rendered.Diagnostics);
         var artifact = rendered.Artifact!; var svg = artifact.ToSvg(); var png = artifact.ToPng();
         var html = "<style>body{margin:0;padding:16px;box-sizing:border-box;background:" + (dark ? "#171b23;color:#edf2f7" : "#fff;color:#172033")
             + "}h2{font-size:18px}section{max-width:100%;overflow:auto;margin-bottom:24px}svg,img{display:block;max-width:none}</style>"
-            + "<h2>Pinned Mermaid 12.2.0 / Wardley source overlays</h2><section id='reference'></section><h2>Native SVG</h2><section id='native'>" + svg
+            + "<h2>Pinned Mermaid " + version + " / Wardley source overlays</h2><section id='reference'></section><h2>Native SVG</h2><section id='native'>" + svg
             + "</section><h2>Native PNG</h2><section><img id='png' src='data:image/png;base64," + Convert.ToBase64String(png) + "'></section>";
         await using var session = await BrowserProofFonts.OpenAsync(html, width + 32, 1100);
         await session.Page.AddScriptTagAsync(new PageAddScriptTagOptions { Path = Path.Combine(bundle, "dist", "mermaid.min.js") });

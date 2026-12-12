@@ -12,6 +12,42 @@ namespace ChartForgeX.Tests;
 
 public sealed class MermaidFlowchartLengthTests {
     [Theory]
+    [InlineData("A~~~|gap|B", "gap", 1)]
+    [InlineData("A~~~~ |long| B", "long", 2)]
+    public void InvisibleLinkLabelsPreserveTheTargetAndRank(string link, string label, int span) {
+        var result = new MermaidParser().ParseFlowchart("flowchart LR\n" + link);
+        Assert.Empty(result.Diagnostics);
+        var edge = Assert.Single(result.Document!.ToTopologyChart().Edges);
+        Assert.Equal("B", edge.TargetNodeId);
+        Assert.Equal(label, edge.Metadata["mermaid.label"]);
+        Assert.Equal(span, edge.MinimumRankSpan);
+        Assert.Equal(0d, edge.Opacity);
+    }
+
+    [Fact]
+    public void UnclosedInvisibleLinkLabelReportsAnError() {
+        var result = new MermaidParser().ParseFlowchart("flowchart LR\nA~~~|unfinished");
+        Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Severity == MermaidDiagnosticSeverity.Error);
+    }
+
+    [Fact]
+    public void InvisibleLinksReserveRanksWithoutPaintingAConnection() {
+        var result = new MermaidParser().ParseFlowchart("flowchart LR\nclassDef hot fill:#ffeeee\nstart-here:::hot~~~~middle.node-->finish");
+        Assert.Empty(result.Diagnostics);
+        var chart = result.Document!.ToTopologyChart();
+        var envelope = chart.Prepare().ToInterchangeEnvelope();
+        Assert.Equal(3, chart.Nodes.Count);
+        Assert.Equal("hot", chart.Nodes[0].Metadata["mermaid.classes"]);
+        var hidden = Assert.Single(envelope.Edges, item => item.SourceId == "start-here");
+        Assert.Equal("middle.node", hidden.TargetId);
+        Assert.Equal(0d, hidden.Topology!.Opacity);
+        Assert.Equal(2, chart.Edges[0].MinimumRankSpan);
+        var visible = Assert.Single(chart.Edges, item => item.SourceNodeId == "middle.node");
+        Assert.Equal(TopologyMarkerKind.Arrow, visible.TargetMarker);
+        Assert.NotEqual(0d, visible.Opacity);
+    }
+
+    [Theory]
     [InlineData("---", 1)]
     [InlineData("----", 2)]
     [InlineData("-----", 3)]

@@ -16,11 +16,13 @@ public sealed class DrawioConnectorTests {
     [InlineData("rounded=1;", "bent", true)]
     [InlineData("rounded=0;", "bent", false)]
     [InlineData("rounded=1;arcSize=0;", "bent", false)]
-    [InlineData("", "routed", true)]
-    public void ReportsRoundedLossOnlyWhenTheResolvedCornerChanges(string style, string route, bool expectLoss) {
-        var targetY = route is "bent" or "routed" ? 65 : 20;
+    [InlineData("", "routed", false)]
+    [InlineData("", "hint", true)]
+    public void ProjectsAuthoredCornersAndReportsInferredRoutes(string style, string route, bool expectCurve) {
+        var targetY = route is "bent" or "routed" or "hint" ? 65 : 20;
         var waypoints = route switch {
             "collinear" => "<Array as='points'><mxPoint x='110' y='40'/><mxPoint x='110' y='40'/></Array>",
+            "hint" => "<Array as='points'><mxPoint x='110' y='40'/></Array>",
             "bent" => "<Array as='points'><mxPoint x='110' y='40'/><mxPoint x='110' y='85'/></Array>",
             _ => ""
         };
@@ -40,15 +42,66 @@ public sealed class DrawioConnectorTests {
             """).Pages);
 
         var options = new DrawioRenderOptions { RequireLossless = true };
-        if (expectLoss) {
+        if (route == "hint") {
+            var result = page.Render();
+            Assert.Contains(result.Diagnostics, d => d.Code == "RouteApproximated");
+            Assert.Throws<DrawioFidelityException>(() => page.Render(options));
+            var path = Assert.Single(result.Topology.ToInterchangeEnvelope().Edges).Topology!.PathGeometry;
+            Assert.Contains("L 110 75 C", path!.PathData);
+        } else if (route == "routed") {
             var error = Assert.Throws<DrawioFidelityException>(() => page.Render(options));
             Assert.Contains(error.Diagnostics, finding => finding.Code == "RouteApproximated" && finding.CellId == "connector"
                 && finding.Message.StartsWith("Rounded connector", StringComparison.Ordinal));
         } else {
             var result = page.Render(options);
             Assert.Empty(result.Diagnostics);
-            Assert.Single(result.Topology.ToInterchangeEnvelope().Edges);
+            var path = Assert.Single(result.Topology.ToInterchangeEnvelope().Edges).Topology!.PathGeometry;
+            Assert.Equal(expectCurve, path?.PathData.Contains(" C ", StringComparison.Ordinal) == true);
         }
+    }
+
+    [Fact]
+    public void FreeAndAttachedEndsKeepGroupCoordinatesAndCurvesAcrossReplay() {
+        var page = DrawioDocument.Parse("""
+            <mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/>
+              <mxCell id="g" vertex="1" parent="1" style="group"><mxGeometry x="40" y="30" width="300" height="160"/></mxCell>
+              <mxCell id="drawio-anchor-1" vertex="1" parent="g"><mxGeometry x="220" y="30" width="60" height="60"/></mxCell>
+              <mxCell id="curve" edge="1" parent="g" target="drawio-anchor-1" style="curved=1;endArrow=open;entryX=0;entryY=0.25;">
+                <mxGeometry relative="1"><mxPoint x="10" y="45" as="sourcePoint"/>
+                  <Array as="points"><mxPoint x="115" y="135"/></Array></mxGeometry></mxCell>
+              <mxCell id="free" edge="1" parent="g" style="startArrow=oval;startFill=0;endArrow=openThin;">
+                <mxGeometry relative="1"><mxPoint x="10" y="140" as="sourcePoint"/><mxPoint x="270" y="140" as="targetPoint"/></mxGeometry></mxCell>
+            </root></mxGraphModel>
+            """).Pages[0];
+        var result = page.Render(new DrawioRenderOptions { RequireLossless = true });
+        var chart = VisualArtifactInterchangeEnvelope.FromJson(result.Artifact.ToInterchangeJson()).ToTopologyChart();
+        var curve = Assert.Single(chart.Edges, edge => edge.Id == "curve");
+        Assert.Equal("drawio-anchor-1", curve.TargetNodeId);
+        Assert.Equal(TopologyMarkerKind.OpenArrow, curve.TargetMarker);
+        Assert.Equal("M 50 75 C 120 135 190 135 260 75", curve.PathGeometry!.PathData);
+        var free = Assert.Single(chart.Edges, edge => edge.Id == "free");
+        Assert.Equal(TopologyMarkerKind.OpenCircle, free.SourceMarker);
+        Assert.Equal("M 50 170 L 310 170", free.PathGeometry!.PathData);
+        Assert.Contains("topology-marker", chart.Prepare().ToSvg());
+        Assert.Contains("1 shapes", result.Artifact.Accessibility.Description);
+    }
+
+    [Fact]
+    public void CardinalitiesSurviveAlongsideTheRelationshipName() {
+        var result = DrawioDocument.Parse("""
+            <mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/>
+            <mxCell id="e" edge="1" parent="1" value="owns"><mxGeometry relative="1">
+              <mxPoint x="40" y="60" as="sourcePoint"/><mxPoint x="280" y="60" as="targetPoint"/></mxGeometry></mxCell>
+            <mxCell id="end" vertex="1" parent="e" style="edgeLabel;html=1;" value="0..*"><mxGeometry relative="1" x="0.9"/></mxCell>
+            <mxCell id="start" vertex="1" parent="e" style="edgeLabel;" value="1..1"><mxGeometry relative="1" x="-0.8"/></mxCell>
+            </root></mxGraphModel>
+            """).Pages[0].Render();
+        var svg = System.Xml.Linq.XDocument.Parse(result.Artifact.ToSvg()).Root!.Value;
+        Assert.Contains("owns", svg);
+        Assert.Contains("1..1", svg);
+        Assert.Contains("0..*", svg);
+        Assert.All(result.Diagnostics, item => Assert.Equal("RouteApproximated", item.Code));
+        Assert.Throws<DrawioFidelityException>(() => result.ThrowIfLoss());
     }
 
     [Theory]

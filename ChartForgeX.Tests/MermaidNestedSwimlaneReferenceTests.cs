@@ -50,8 +50,7 @@ public sealed partial class MermaidNotationReferenceRenderingTests {
                 && child.GetProperty("y").GetDouble() >= parent.GetProperty("y").GetDouble() - 2
                 && child.GetProperty("right").GetDouble() <= parent.GetProperty("right").GetDouble() + 2
                 && child.GetProperty("bottom").GetDouble() <= parent.GetProperty("bottom").GetDouble() + 2;
-            // Pinned vertical swimlanes retain parent facts but paint the nested Storage lane outside API.
-            Assert.Equal(!(pair.Item1 == "Storage" && direction is "TB" or "BT"), contained);
+            Assert.True(contained, $"Expected {pair.Item1} inside {pair.Item2} for {direction}.");
         }
         MermaidNestedSwimlaneTests.AssertContainment(artifact.ToInterchangeEnvelope());
         foreach (var caption in new[] { "Product delivery", "API", "Storage", "Operations", "Partner", "Plan", "Accept", "Build", "Persist", "Check", "Deliver", "Observe", "External" })
