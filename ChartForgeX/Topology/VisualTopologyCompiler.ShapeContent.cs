@@ -19,6 +19,27 @@ internal sealed partial class VisualTopologyCompiler {
 
     private string ShapeTitle(TopologyNode node) => node.MaximumLabelCharacters.HasValue ? TrimTo(node.Label, node.MaximumLabelCharacters.Value) : node.Label;
 
+    private static bool UsesEndAlignedContent(TopologyNode node) =>
+        node.ContentVerticalAlignment is TopologyLabelVerticalAlignment.Top or TopologyLabelVerticalAlignment.Bottom
+        && node.Shape is TopologyNodeShape.TextBlock or TopologyNodeShape.Rectangle or TopologyNodeShape.Rounded;
+
+    private ChartRect ShapeContentBounds(TopologyNode node, double requiredHeight, double spacing) {
+        // Imported text cells already describe the caption area.
+        var full = _options.UseFullTextBlockBounds && node.Shape == TopologyNodeShape.TextBlock;
+        if (UsesEndAlignedContent(node)) {
+            // Use the full-height inset to keep end-aligned rows clear of rounded corners.
+            var area = full ? new ChartRect(node.X, node.Y, node.Width, node.Height)
+                : TopologyNodeShapeGeometry.CaptionBounds(node, node.Height, spacing);
+            var height = Math.Min(requiredHeight, area.Height);
+            var y = node.ContentVerticalAlignment == TopologyLabelVerticalAlignment.Top
+                ? area.Y : area.Y + area.Height - height;
+            return new ChartRect(area.X, y, area.Width, height);
+        }
+        return full
+            ? new ChartRect(node.X, node.Y + Math.Max(0, node.Height - requiredHeight) / 2, node.Width, Math.Min(node.Height, requiredHeight))
+            : TopologyNodeShapeGeometry.CaptionBounds(node, requiredHeight, spacing);
+    }
+
     private ShapeContentLayout ShapeContent(TopologyNode node, double size) {
         var title = ShapeTitle(node);
         var spacing = ShapeContentSpacingScale(node);
@@ -55,22 +76,7 @@ internal sealed partial class VisualTopologyCompiler {
             var subtitleHeight = subtitle ? subtitleRows * subtitleLine + (chip ? 4 * spacing : 0) : 0;
             var bodyHeight = Math.Max(titleHeight + subtitleHeight + detailHeight, glyph > 0 ? 26 : 0);
             var totalHeight = bodyHeight + footer + (footer > 0 ? 4 * spacing : 0);
-            // Imported text cells already describe the caption area. Insetting
-            // them like painted symbols can remove the condition from a message.
-            var requiredHeight = totalHeight + 2 * padding + 1e-8;
-            var bounds = _options.UseFullTextBlockBounds && node.Shape == TopologyNodeShape.TextBlock
-                ? new ChartRect(node.X, node.Y + Math.Max(0, node.Height - requiredHeight) / 2, node.Width, Math.Min(node.Height, requiredHeight))
-                : TopologyNodeShapeGeometry.CaptionBounds(node, requiredHeight, spacing);
-            if (node.ContentVerticalAlignment is TopologyLabelVerticalAlignment.Top or TopologyLabelVerticalAlignment.Bottom
-                && node.Shape is TopologyNodeShape.TextBlock or TopologyNodeShape.Rectangle or TopologyNodeShape.Rounded) {
-                var area = _options.UseFullTextBlockBounds && node.Shape == TopologyNodeShape.TextBlock
-                    ? new ChartRect(node.X, node.Y, node.Width, node.Height)
-                    : TopologyNodeShapeGeometry.CaptionBounds(node, node.Height, spacing);
-                var y = node.ContentVerticalAlignment == TopologyLabelVerticalAlignment.Top
-                    ? area.Y : area.Y + area.Height - bounds.Height;
-                // Use the full-height inset to keep end-aligned rows clear of rounded corners.
-                bounds = new ChartRect(area.X, y, area.Width, bounds.Height);
-            }
+            var bounds = ShapeContentBounds(node, totalHeight + 2 * padding + 1e-8, spacing);
             if (node.MaximumTextWidth.HasValue && bounds.Width > node.MaximumTextWidth.Value * spacing + glyph + 2 * padding)
                 bounds = new ChartRect(bounds.X + (bounds.Width - node.MaximumTextWidth.Value * spacing - glyph - 2 * padding) / 2,
                     bounds.Y, node.MaximumTextWidth.Value * spacing + glyph + 2 * padding, bounds.Height);
@@ -151,6 +157,16 @@ internal sealed partial class VisualTopologyCompiler {
             for (var attempt = 0; attempt < 128; attempt++) {
                 if (node.Shape is TopologyNodeShape.Circle or TopologyNodeShape.DoubleCircle) node.Width = node.Height = Math.Max(node.Width, node.Height);
                 if (ShapeContent(node, size).Complete) return;
+                if (UsesEndAlignedContent(node)) {
+                    // The wrap cap constrains text, not the extra inset at rounded corners.
+                    // Recompute after growth because the radius can depend on both dimensions.
+                    var available = ShapeContentBounds(node, node.Height, spacing).Width;
+                    var shortage = Math.Min(width, node.MaximumTextWidth.Value * spacing + glyph) + 2 * padding - available;
+                    if (shortage > 1e-6) {
+                        node.Width += shortage;
+                        continue;
+                    }
+                }
                 // Widen toward the wrapping limit before adding rows, so a caption that
                 // nearly fits does not wrap inside a card that could still grow.
                 if (node.Width < cap - 1e-6) node.Width = Math.Min(cap, node.Width + 4 * spacing);
@@ -181,7 +197,7 @@ internal sealed partial class VisualTopologyCompiler {
                 + content.TableHeight;
             var footerHeight = (!string.IsNullOrWhiteSpace(node.Badge) ? 18 : _options.IncludeStatusBadges && node.ShowStatusBadge ? 6 : 0) * spacing;
             intendedHeight = Math.Max(intendedHeight, glyph > 0 ? 26 : 0) + footerHeight + (footerHeight > 0 ? 4 * spacing : 0);
-            var intended = TopologyNodeShapeGeometry.CaptionBounds(node, intendedHeight + 2 * padding, spacing);
+            var intended = ShapeContentBounds(node, intendedHeight + 2 * padding, spacing);
             if (intended.Width + 1e-8 >= width + 2 * padding && intended.Height + 1e-8 >= intendedHeight + 2 * padding) return;
             // Growing both axes retains a useful aspect ratio for diamonds and curved surfaces.
             node.Width *= 1.1; node.Height *= 1.1;

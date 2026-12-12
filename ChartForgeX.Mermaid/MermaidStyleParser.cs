@@ -123,12 +123,12 @@ internal static class MermaidStyleParser {
         Copy(direct, resolved);
     }
 
-    internal static void ReadNamedEdge(Dictionary<string, string> target, string declarations, MermaidSourceSpan span,
+    internal static Dictionary<string, string> ReadNamedEdge(string declarations, MermaidSourceSpan span,
         MermaidParseResult<MermaidDocument> result, string family) {
         var styles = new Dictionary<string, string>();
         Read(styles, declarations, span, result, family, edge: true, nativeProperty: MermaidNativeStyles.SupportsEdge,
             requireNativeProperty: true);
-        Copy(target, styles, span);
+        return styles;
     }
 
     internal static void Read(Dictionary<string, string> styles, string text, MermaidSourceSpan span,

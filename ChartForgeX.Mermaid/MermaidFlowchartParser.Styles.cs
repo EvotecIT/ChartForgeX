@@ -43,7 +43,7 @@ internal static partial class MermaidFlowchartParser {
         var nodeId = body.Substring(0, split);
         var edge = document.Edges.Find(candidate => candidate.Id == nodeId);
         if (edge != null) {
-            MermaidStyleParser.ReadNamedEdge(edge.Styles, body.Substring(split + 1), span, result, "Flowchart");
+            CopyStyles(edge.Styles, MermaidStyleParser.ReadNamedEdge(body.Substring(split + 1), span, result, "Flowchart"), span);
             return true;
         }
         var styles = new Dictionary<string, string>();

@@ -9,6 +9,21 @@ namespace ChartForgeX.Tests;
 
 public sealed class MermaidGraphStyleSettingsCausalTests {
     [Fact]
+    public void RepeatedAgentflowSelectorsReportEachInvalidDeclarationOnce() {
+        const string source = """
+            agentflow-beta LR
+            A reads@--> B
+            B writes@--> C
+            style reads,writes,reads stroke:#123456,opacity:bogus,color:bogus
+            """;
+        var rendered = MermaidRenderer.Render(source);
+        Assert.Equal(2, rendered.Diagnostics.Count);
+        Assert.All(rendered.Diagnostics, warning => Assert.Equal(4, warning.Span.Line));
+        var chart = Assert.IsType<TopologyChart>(rendered.Artifact!.Model);
+        Assert.All(chart.Edges, edge => Assert.Equal(ChartColor.FromHex("#123456"), edge.Color));
+    }
+
+    [Fact]
     public void ExistingNamedEdgeClassesReachTheirNativeAssociationWithoutCreatingNodes() {
         const string source="flowchart LR\nclassDef marked stroke:#123456,color:#654321\nA reads@-->|Reads| B\nclass reads marked";
         var rendered=MermaidRenderer.Render(source);Capture(rendered,"flowchart-named-edge-class");

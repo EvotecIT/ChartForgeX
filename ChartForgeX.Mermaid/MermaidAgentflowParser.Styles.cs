@@ -25,7 +25,11 @@ internal static partial class MermaidAgentflowParser {
             Read(link.Styles,body,true);links.Add(link);return true;
         }
         var names=MermaidStyleParser.Names(head);
+        Dictionary<string, string>? edgeStyles = null;
+        var seen = isStyle ? new HashSet<string>(StringComparer.Ordinal) : null;
         foreach(var id in names) {
+            MermaidResourceGuard.Checkpoint();
+            if (seen != null && !seen.Add(id)) continue;
             var flow=document.Flows.Find(item=>item.Id==id);var edge=document.Edges.Find(item=>item.Id==id);nodes.TryGetValue(id,out var node);
             if(isClass) {
                 var classes=MermaidStyleParser.Names(body);
@@ -35,7 +39,8 @@ internal static partial class MermaidAgentflowParser {
                 continue;
             }
             if(edge!=null) {
-                MermaidStyleParser.ReadNamedEdge(edge.Styles, body, span, result, "Agentflow");
+                edgeStyles ??= MermaidStyleParser.ReadNamedEdge(body, span, result, "Agentflow");
+                MermaidStyleParser.Copy(edge.Styles, edgeStyles, span);
                 continue;
             }
             if(flow!=null){Read(flow.Styles,body,false,flow);continue;}

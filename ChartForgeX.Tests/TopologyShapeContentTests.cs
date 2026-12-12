@@ -12,6 +12,24 @@ namespace ChartForgeX.Tests;
 
 public sealed class TopologyShapeContentTests {
     [Theory]
+    [InlineData(false, TopologyLabelVerticalAlignment.Top)]
+    [InlineData(true, TopologyLabelVerticalAlignment.Bottom)]
+    public void GrowthAccountsForRoundedCornersAtEitherEnd(bool wrap, TopologyLabelVerticalAlignment alignment) {
+        var chart = TopologyChart.Create().Viewport(new TopologyViewport(800, 500, 20));
+        chart.Nodes.Add(new TopologyNode {
+            Id = "title", Label = "Approval requested", Shape = TopologyNodeShape.Rounded,
+            X = 40, Y = 40, Width = 160, Height = 100, CornerRadius = 50, ShowStatusBadge = false,
+            ContentVerticalAlignment = alignment, WrapPrimaryLabel = wrap, MaximumTextWidth = wrap ? 140 : null,
+            FitLabelToContent = true, PreserveDisplayModeSize = true, TextStyle = new TextStyleOverride { FontSize = 14 }
+        });
+        var prepared = chart.Prepare(Context(), new TopologyRenderOptions { IncludeLegend = false, MaxNodeLabelLines = 1 });
+        var bounds = prepared.Regions.Single(region => region.Role == "topology-node").Bounds;
+        Assert.True(bounds.Width > 160);
+        Assert.InRange(bounds.Height, 100, 150);
+        Assert.Equal("Approval requested", Assert.Single(Text(prepared, "topology-node-label")));
+    }
+
+    [Theory]
     [InlineData(TopologyNodeShape.Diamond)]
     [InlineData(TopologyNodeShape.Ellipse)]
     [InlineData(TopologyNodeShape.DoubleCircle)]
