@@ -28,7 +28,12 @@ internal sealed partial class DrawioPageRenderer {
                 if (ready) {
                     var count = _mappedEdges.Count;
                     AddEdge(item);
-                    if (count != _mappedEdges.Count) _routes.Add(item.Cell.Id, _mappedEdges[count].Route);
+                    if (count == _mappedEdges.Count || !_trunks.Contains(item.Cell.Id)) continue;
+                    var mapped = _mappedEdges[count];
+                    // Native fallback routing can change terminal clipping or the entire
+                    // route. Never attach a branch to an unpainted control polygon.
+                    if (mapped.Edge.PathGeometry != null) _routes.Add(item.Cell.Id, mapped.Route);
+                    else Report("RouteApproximated", "Branch attachment requires a resolved parent path.", item.Cell.Id);
                     continue;
                 }
                 if (!visited.Add(item.Cell.Id)) continue;

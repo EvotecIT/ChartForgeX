@@ -6,6 +6,45 @@ using Xunit;
 namespace ChartForgeX.Tests;
 
 public sealed class DrawioJunctionTests {
+    [Fact]
+    public void BranchOnAWaypointLoopClipsToThePaintedSegment() {
+        var result = DrawioDocument.Parse("""
+            <mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/>
+            <mxCell id="branch" edge="1" parent="1" target="loop" style="rounded=0;"><mxGeometry relative="1">
+              <mxPoint x="85" y="130" as="sourcePoint"/></mxGeometry></mxCell>
+            <mxCell id="box" vertex="1" parent="1"><mxGeometry x="40" y="40" width="80" height="80"/></mxCell>
+            <mxCell id="loop" edge="1" parent="1" source="box" target="box" style="rounded=0;"><mxGeometry relative="1">
+              <Array as="points"><mxPoint x="200" y="80"/><mxPoint x="200" y="10"/><mxPoint x="80" y="10"/></Array>
+            </mxGeometry></mxCell></root></mxGraphModel>
+            """).Pages[0].Render(new DrawioRenderOptions { RequireLossless = true });
+        var graph = result.Topology.ToInterchangeEnvelope();
+        var box = graph.Nodes.Single(n => n.Id == "box");
+        var tip = graph.Edges.Single(e => e.Id == "branch").ResolvedRoute.Last();
+        Assert.Equal(box.X + box.Width, tip.X);
+        Assert.Equal(box.Y + box.Height / 2, tip.Y);
+    }
+
+    [Theory]
+    [InlineData("left", "top", true)]
+    [InlineData("right", "bottom", true)]
+    [InlineData("center", "middle", false)]
+    public void SizedCaptionReportsUnsupportedContentAlignment(string align, string vertical, bool loss) {
+        var result = DrawioDocument.Parse($"""
+            <mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/>
+            <mxCell id="bus" edge="1" parent="1" value="Bus"><mxGeometry relative="1">
+              <mxPoint x="40" y="160" as="sourcePoint"/><mxPoint x="440" y="160" as="targetPoint"/></mxGeometry></mxCell>
+            <mxCell id="label" vertex="1" parent="bus" style="edgeLabel;align={align};verticalAlign={vertical};" value="X">
+              <mxGeometry relative="1" width="200" height="60" y="80"/></mxCell>
+            </root></mxGraphModel>
+            """).Pages[0].Render();
+        if (!loss) result.ThrowIfLoss();
+        else {
+            Assert.Contains(result.Diagnostics, d => d.CellId == "label" && d.Message.Contains("'align'"));
+            Assert.Contains(result.Diagnostics, d => d.CellId == "label" && d.Message.Contains("'verticalAlign'"));
+            Assert.Throws<DrawioFidelityException>(() => result.ThrowIfLoss());
+        }
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(100)]

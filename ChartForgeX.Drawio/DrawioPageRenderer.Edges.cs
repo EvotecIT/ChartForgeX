@@ -67,7 +67,7 @@ internal sealed partial class DrawioPageRenderer {
         var radius = rounded && !curved ? (arcSize ?? 20) / 2 : 0;
         var smooth = bends.Length > 0 && (curved || radius > 0);
         var explicitRoute = routing == TopologyEdgeRouting.Straight || bends.Length > 0;
-        if (explicitRoute && from != to) {
+        if (explicitRoute && (from != to || bends.Length > 0)) {
             start.Point ??= Attach(from, bends.Length > 0 ? bends[0] : end.Point ?? to.Center);
             end.Point ??= Attach(to, bends.Length > 0 ? bends[bends.Length - 1] : start.Point ?? from.Center);
         }
@@ -201,11 +201,16 @@ internal sealed partial class DrawioPageRenderer {
                         position?.Y ?? 0, position?.Offset?.X ?? 0, position?.Offset?.Y ?? 0);
                 var size = textStyle.FontSize ?? 11;
                 var metrics = CaptionMetrics(label, textStyle, size);
-                if (align is not ("left" or "center" or "right") || align != "center" && (absolute || label.PlainText.IndexOf('\n') >= 0))
+                var textWidth = 6 + metrics.Width;
+                var textHeight = 4 + Math.Max(metrics.Height, metrics.LineHeight * (1 + label.PlainText.Count(c => c == '\n')));
+                var width = Math.Max(position?.Width ?? 0, textWidth);
+                var height = Math.Max(position?.Height ?? 0, textHeight);
+                if (align is not ("left" or "center" or "right") ||
+                    align != "center" && (absolute || width > textWidth || label.PlainText.IndexOf('\n') >= 0))
                     style.UnsupportedValue("align");
-                if (vertical is not ("top" or "middle" or "bottom") || absolute && vertical != "middle") style.UnsupportedValue("verticalAlign");
-                var width = Math.Max(position?.Width ?? 0, 6 + metrics.Width);
-                var height = Math.Max(position?.Height ?? 0, 4 + Math.Max(metrics.Height, metrics.LineHeight * (1 + label.PlainText.Count(c => c == '\n'))));
+                if (vertical is not ("top" or "middle" or "bottom") ||
+                    vertical != "middle" && (absolute || height > textHeight))
+                    style.UnsupportedValue("verticalAlign");
                 double x = center.X - (align == "left" ? 0 : align == "right" ? width : width / 2);
                 double y = center.Y - (vertical == "top" ? 0 : vertical == "bottom" ? height : height / 2);
                 if (absolute) { x = center.X; y = center.Y; }
