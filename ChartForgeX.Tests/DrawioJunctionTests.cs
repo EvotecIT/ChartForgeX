@@ -7,6 +7,26 @@ namespace ChartForgeX.Tests;
 
 public sealed class DrawioJunctionTests {
     [Fact]
+    public void RelativeCaptionUsesTheExteriorBendsOfAnOrthogonalLoop() {
+        var result = DrawioDocument.Parse("""
+            <mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/>
+            <mxCell id="box" vertex="1" parent="1"><mxGeometry x="40" y="40" width="80" height="80"/></mxCell>
+            <mxCell id="loop" edge="1" parent="1" source="box" target="box" value="Loop"
+              style="edgeStyle=orthogonalEdgeStyle;rounded=0;exitX=0.5;exitY=0;entryX=1;entryY=0.5;"><mxGeometry relative="1"/></mxCell>
+            <mxCell id="extra" vertex="1" parent="loop" style="edgeLabel;" value="Extra"><mxGeometry relative="1" x="-0.5"/></mxCell>
+            </root></mxGraphModel>
+            """).Pages[0].Render();
+        var graph = result.Topology.ToInterchangeEnvelope();
+        var box = graph.Nodes.Single(n => n.Id == "box");
+        var extra = graph.Nodes.Single(n => n.Id == "extra");
+        var route = Assert.Single(graph.Edges).ResolvedRoute;
+        Assert.True(extra.Y + extra.Height / 2 < box.Y);
+        Assert.Equal(route[1].Y, extra.Y + extra.Height / 2);
+        Assert.Contains(result.Diagnostics, d => d.Code == "RouteApproximated");
+        Assert.Throws<DrawioFidelityException>(() => result.ThrowIfLoss());
+    }
+
+    [Fact]
     public void BranchOnAWaypointLoopClipsToThePaintedSegment() {
         var result = DrawioDocument.Parse("""
             <mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/>

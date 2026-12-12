@@ -111,13 +111,13 @@ internal sealed partial class DrawioPageRenderer {
         var exactRoute = start.Point.HasValue && end.Point.HasValue && (explicitRoute || SameAxis(route[0], route[route.Count - 1]));
 
         // A mixed or outward-facing pair must retain both endpoint axes.
-        if (!explicitRoute && from != to && start.Side != TopologyEdgePort.Auto && end.Side != TopologyEdgePort.Auto &&
+        if (!explicitRoute && start.Side != TopologyEdgePort.Auto && end.Side != TopologyEdgePort.Auto &&
             start.Point is { } first && end.Point is { } last && !FacingAlongAxis(first, last, start.Side, end.Side)) {
             Report("RouteApproximated", "The orthogonal connector route was calculated from the available terminals.", cell.Id);
             route = PortRoute(first, last, from.Bounds, to.Bounds, start.Side, end.Side);
             requiresPath = exactRoute = true;
         }
-        var usePath = requiresPath || _trunks.Contains(cell.Id) || (smooth && (curved || ChangesDirection(route)));
+        var usePath = requiresPath || _trunks.Contains(cell.Id) || _children[cell.Id].Any(child => child.IsVisible && child.IsVertex) || (smooth && (curved || ChangesDirection(route)));
         if (!usePath || !exactRoute || !TrySetPath(edge, route, curved, radius)) {
             if (requiresPath) {
                 Report("RouteApproximated", "The connector's exact endpoints could not be represented in the native route.", cell.Id);
@@ -130,9 +130,19 @@ internal sealed partial class DrawioPageRenderer {
             edge.SourcePort = start.Side;
             edge.TargetPort = end.Side;
             edge.Waypoints.AddRange(bends);
+            if (usePath) {
+                // A fallback can change clipping and bends. Never place child
+                // labels along the unpainted line between terminal centers.
+                var sourceNode = RoutingNode(from);
+                var targetNode = RoutingNode(to);
+                route = bends.Length == 0
+                    ? TopologyRenderPrimitives.EdgePoints(sourceNode, targetNode, routing, start.Side, end.Side, 0)
+                    : TopologyRenderPrimitives.EdgePoints(sourceNode, targetNode, bends, start.Side, end.Side);
+                exactRoute = false;
+            }
         }
 
-        var labelGeometry = AddConnectorLabels(edge, cell, route, source);
+        var labelGeometry = AddConnectorLabels(edge, cell, route, source, exactRoute);
         if (edge.LabelContent != null) {
             ApplyLabelGeometry(edge, labelGeometry, exactRoute ? route : null, source);
             if (align != "center" || vertical != "middle" || leftPadding != 0) {
@@ -165,7 +175,7 @@ internal sealed partial class DrawioPageRenderer {
         return TextLayoutEngine.Measure(content, style);
     }
 
-    private DrawioGeometry? AddConnectorLabels(TopologyEdge edge, DrawioCell cell, List<ChartPoint> route, PlacedEdge source) {
+    private DrawioGeometry? AddConnectorLabels(TopologyEdge edge, DrawioCell cell, List<ChartPoint> route, PlacedEdge source, bool exactRoute) {
         var main = cell.Geometry;
         var labels = _children[cell.Id].Where(child => child.IsVisible).ToArray();
         foreach (var child in labels) {
@@ -194,6 +204,8 @@ internal sealed partial class DrawioPageRenderer {
             } else if (label.PlainText.Length > 0) {
                 ChargeRoute(route, child.Id);
                 var absolute = position is { Relative: false };
+                if (!absolute && !exactRoute)
+                    Report("RouteApproximated", "The additional caption uses the fallback connector route.", child.Id);
                 var center = absolute
                     ? new ChartPoint(source.Origin.X + position!.X + (position.Offset?.X ?? 0),
                         source.Origin.Y + position.Y + (position.Offset?.Y ?? 0))
