@@ -11,6 +11,22 @@ using Xunit;
 namespace ChartForgeX.Tests;
 
 public sealed class TopologyShapeContentTests {
+    [Fact]
+    public void GrowthAccountsForProportionalTextBlockMarginsWhenWrapping() {
+        var chart = TopologyChart.Create().Viewport(new TopologyViewport(800, 500, 20));
+        var word = new string('W', 22);
+        chart.Nodes.Add(new TopologyNode {
+            Id = "title", Label = word + " " + word, Shape = TopologyNodeShape.TextBlock,
+            X = 40, Y = 40, Width = 320, Height = 100, ShowStatusBadge = false,
+            ContentVerticalAlignment = TopologyLabelVerticalAlignment.Bottom, WrapPrimaryLabel = true, MaximumTextWidth = 300,
+            FitLabelToContent = true, PreserveDisplayModeSize = true, TextStyle = new TextStyleOverride { FontSize = 14 }
+        });
+        var prepared = chart.Prepare(Context(), new TopologyRenderOptions { IncludeLegend = false, MaxNodeLabelLines = 2 });
+        var lines = prepared.Scene.Nodes.OfType<VisualSceneText>().Where(item => item.Role == "topology-node-label").ToList();
+        Assert.Equal(new[] { word, word }, Text(prepared, "topology-node-label"));
+        Assert.All(lines, line => Assert.Equal(14, line.Text.Style.FontSize, 4));
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

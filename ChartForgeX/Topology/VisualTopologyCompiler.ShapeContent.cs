@@ -129,16 +129,25 @@ internal sealed partial class VisualTopologyCompiler {
     private void GrowAlignedWidth(TopologyNode node, double required, double spacing) {
         if (!UsesEndAlignedContent(node) || ShapeContentBounds(node, node.Height, spacing).Width >= required) return;
 
-        // A radius clamped to half the width can consume most of each increment.
-        // Bracket the first fit using the largest possible pair of corner insets.
+        // A rounded corner can grow with the width, and text blocks can have
+        // proportional margins. Only bisect after observing a fit in the painter.
         var lower = node.Width;
-        var upper = required + 20 * spacing + Math.Min(node.Height, 2 * node.CornerRadius.GetValueOrDefault());
-        for (var attempt = 0; attempt < 48 && upper - lower > 1e-6; attempt++) {
-            node.Width = lower + (upper - lower) / 2;
-            if (ShapeContentBounds(node, node.Height, spacing).Width >= required) upper = node.Width;
-            else lower = node.Width;
+        var upper = Math.Max(lower, required + 20 * spacing);
+        for (var attempt = 0; attempt < 48; attempt++) {
+            if (upper <= lower) upper = lower * 2;
+            if (double.IsInfinity(upper)) break;
+            node.Width = upper;
+            if (ShapeContentBounds(node, node.Height, spacing).Width >= required) {
+                for (var step = 0; step < 48 && upper - lower > 1e-6; step++) {
+                    node.Width = lower + (upper - lower) / 2;
+                    if (ShapeContentBounds(node, node.Height, spacing).Width >= required) upper = node.Width;
+                    else lower = node.Width;
+                }
+                node.Width = upper;
+                return;
+            }
+            lower = upper;
         }
-        node.Width = Math.Max(node.Width, upper);
     }
 
     /// <summary>Grows minimum dimensions before layout and routing, using the painter's complete content contract.</summary>
