@@ -173,3 +173,9 @@ Specialized endpoint/statistic captions retain their distinct measured fields.
 Run the examples with `--configurability-only` to write compact/wide, light/dark
 SVG, PNG and HTML companions. The complete example is
 [`ConfigurabilityExamples.cs`](../ChartForgeX.Examples/ConfigurabilityExamples.cs).
+
+## Hosted and portable typography
+
+Use `chart.Theme(VisualTheme.HtmlForgeX())` to match the system font stack in the embedded HtmlForgeX token export. The exact font depends on the platform. This preset needs no HtmlForgeX runtime. Host CSS can supply the interactive roles.
+
+Use `VisualTheme.Graphite()` for portable files. It shares the same colours, sizes, weights and spacing and keeps the bundled Archivo family for reproducible text measurement. Both presets honour explicit font overrides. The updated export changes page backgrounds, borders and dark tooltip outlines.
