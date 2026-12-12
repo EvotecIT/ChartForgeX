@@ -59,8 +59,8 @@ internal sealed class AutoThemeStyle {
         // Text on filled marks is black or white, whichever reads better on the fill of each mode. The surface decides the mode
         // where the browser can measure it, so a host page with a theme switch of its own gets the ink of the colours it shows.
         Variables.WithDarkColors(dark);
-        light.Append(SvgColorVariables.LightWhiteInk).Append(":#FFFFFF;").Append(SvgColorVariables.LightBlackInk).Append(":#000000;");
-        darkText.Append(SvgColorVariables.LightWhiteInk).Append(":#000000;").Append(SvgColorVariables.LightBlackInk).Append(":#FFFFFF;");
+        light.Append(SvgColorVariables.LightWhiteInk).Append(":#FFFFFF;").Append(SvgColorVariables.LightBlackInk).Append(":#000000;").Append(LightMode).Append(":1;");
+        darkText.Append(SvgColorVariables.LightWhiteInk).Append(":#000000;").Append(SvgColorVariables.LightBlackInk).Append(":#FFFFFF;").Append(LightMode).Append(":0;");
         _lightVariables = light.ToString();
         _darkVariables = darkText.ToString();
     }
@@ -150,18 +150,22 @@ internal sealed class AutoThemeStyle {
         foreach (var rule in _rules) css.Append(rule.Selector.Replace("&", scope)).Append('{').Append(rule.Dark).Append('}');
         css.Append('}');
         css.Append("@supports (color:color(from red srgb-linear r g b)){").Append(scope).Append('{')
-            .Append(SvgColorVariables.LightWhiteInk).Append(':').Append(SurfaceInk("(0.2126*r + 0.7152*g + 0.0722*b - 0.1791)"))
-            .Append(SvgColorVariables.LightBlackInk).Append(':').Append(SurfaceInk("(0.1791 - 0.2126*r - 0.7152*g - 0.0722*b)")).Append("}}");
+            .Append(SvgColorVariables.LightWhiteInk).Append(':').Append(SurfaceInk("(0.2126*r + 0.7152*g + 0.0722*b - 0.1791)", "var(" + LightMode + ")"))
+            .Append(SvgColorVariables.LightBlackInk).Append(':').Append(SurfaceInk("(0.1791 - 0.2126*r - 0.7152*g - 0.0722*b)", "(1 - var(" + LightMode + "))")).Append("}}");
         var text = css.ToString();
         var name = "cfx-auto-" + Hash(text);
         return (name, text.Replace(Placeholder, name));
     }
 
-    // White while the measure is positive, otherwise black. 0.1791 is the luminance on which both have the same contrast.
-    private static string SurfaceInk(string measure) {
-        var channel = "clamp(0," + measure + "*1e6,1)";
-        return "color(from var(" + AutoName("surface.page") + ") srgb-linear " + channel + " " + channel + " " + channel + ");";
+    // White while the measure is positive, otherwise black. 0.1791 is the luminance on which both have the same contrast. A
+    // transparent surface has no colour to measure, so the viewer's scheme decides there.
+    private static string SurfaceInk(string measure, string whiteInScheme) {
+        var channel = "clamp(0," + measure + "*alpha*1e6 + " + whiteInScheme + "*(1 - alpha),1)";
+        return "color(from var(" + AutoName("surface.page") + ") srgb-linear " + channel + " " + channel + " " + channel + " / 1);";
     }
+
+    // 1 in the light scheme and 0 in the dark one.
+    private const string LightMode = AutoPrefix + "light-mode";
 
     private static string Hash(string text) {
         unchecked {

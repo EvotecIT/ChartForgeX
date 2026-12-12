@@ -88,6 +88,28 @@ public sealed class AutoThemeBrowserTests {
         Assert.Equal(expected, ink);
     }
 
+    // An overlay has no surface colour to tell the mode by, so its labels are those of the viewer's scheme.
+    [BrowserTheory]
+    [InlineData(ThemeMode.Light)]
+    [InlineData(ThemeMode.Dark)]
+    public async Task MarkTextOnATransparentSurfaceFollowsTheViewer(ThemeMode mode) {
+        if (!Enabled) return;
+        string Overlay(ThemeMode chosen) {
+            var chart = Chart.Create().Size(480, 300).Theme(VisualTheme.TransparentOverlay()).ThemeMode(chosen).DataLabels()
+                .AddTileMap("Users", ChartTileMapCatalog.Get("us-states"), new[] { new ChartRegionMapItem("CA", 5), new ChartRegionMapItem("NY", 90) });
+            chart.Options.Map.ShowLabels = true;
+            return new HtmlChartRenderer().RenderFragment(chart);
+        }
+        await using var session = await OpenAsync("<!doctype html><html><body><div id='auto'>" + Overlay(ThemeMode.Auto) + "</div><div id='fixed'>" + Overlay(mode) + "</div></body></html>", 760, 900);
+        await session.Page.EmulateMediaAsync(new PageEmulateMediaOptions { ColorScheme = mode == ThemeMode.Dark ? ColorScheme.Dark : ColorScheme.Light });
+        var inks = await session.Page.EvaluateAsync<string[]>(@"() => ['auto', 'fixed'].map(id => ['CA', 'NY'].map(code => {
+            const text = [...document.querySelectorAll('#' + id + ' svg text')].find(node => node.textContent === code);
+            const probe = document.createElement('canvas').getContext('2d'); probe.fillStyle = getComputedStyle(text).fill; probe.fillRect(0, 0, 1, 1);
+            return [...probe.getImageData(0, 0, 1, 1).data].join(' ');
+        }).join(', '))");
+        Assert.Equal(inks[1], inks[0]);
+    }
+
     [BrowserFact]
     public async Task ExportedSvgOfAnAutoChartKeepsTheColoursTheViewerSees() {
         if (!Enabled) return;
