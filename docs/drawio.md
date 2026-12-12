@@ -86,7 +86,7 @@ entry.LoadDiagram().Save("review-palette-entry.drawio");
 | Source feature | Static output |
 | --- | --- |
 | Pages | Read in source order. A cell ID is local to its page. |
-| Common shapes and groups | Rectangles, rounded rectangles, ellipses, diamonds, unrounded triangles, hexagons, parallelograms document, cloud, predefined process and cylinder contours, line separators, and text. Swimlane groups retain top or left header bands and child positions. |
+| Common shapes and groups | Rectangles, rounded rectangles, ellipses, diamonds, unrounded triangles, hexagons, parallelograms, documents, clouds, predefined processes, cylinders, line separators, and text. Swimlane groups retain top or left header bands and child positions. |
 | UML sequences | Frames with title tabs, dashed lifelines, activation bars, destruction marks and messages. Actor and entity participants use approximate proportions. |
 | Layers and order | Hidden layers stay hidden. Visible cells carry source layer and order metadata. ChartForgeX paints group surfaces, connectors and shapes in separate passes. Overlap that can change appearance is reported. |
 | Connectors | Attached and floating ends, straight and orthogonal routes, fractional connection points, explicit waypoints, rounded turns and curves through waypoint controls. Automatic routing can differ from the editor. Edge-to-edge connections are reported and omitted. |

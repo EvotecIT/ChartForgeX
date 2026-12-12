@@ -77,21 +77,23 @@ Supported features render without a warning. Approximated features render close 
 | Editable SVG, and editable PNG with `tEXt` or `zTXt` metadata | Supported |
 | Writing `.drawio`, editable SVG and editable PNG | Supported |
 | Rectangles, rounded rectangles, ellipses, rhombuses, text and groups | Supported |
-| Triangles, hexagons, parallelograms, documents and lines as drawn contours | Supported |
+| Triangles, hexagons, parallelograms, documents, clouds, cylinders, predefined processes and lines | Supported |
+| Sequence frames, lifelines, activation bars, destruction marks and messages | Supported |
 | Swimlanes with top or left headers | Supported |
 | Inline stencils: rectangles, rounded rectangles, ellipses, paths with arcs, fill, stroke, save and restore | Supported |
 | Named `mxgraph.*` stencils from libraries you supply | Supported |
-| Straight and orthogonal connectors, waypoints and fixed connection points | Supported |
-| `classic`, `classicThin`, `block`, `diamond` and filled `oval` arrowheads | Supported |
-| Layers, flattened in source order; hidden layers left out | Supported |
+| Attached or floating ends, straight and orthogonal connectors, waypoints and fixed connection points | Supported |
+| Rounded turns and curves defined by waypoints | Supported |
+| Classic, open and block arrows, diamonds and filled or hollow ovals | Supported |
+| Visible layers with source order metadata, excluding hidden cells | Supported |
 | Basic HTML labels: `b`, `strong`, `i`, `em`, `br`, `div`, `p` and `span` | Supported |
 | Custom shape palettes | Supported |
-| Elbow, curved and rounded-corner connector routes | Approximated (reported) |
+| Actor and entity symbols, overlapping layers and automatically inferred routes | Approximated (reported) |
 | Fractional connection points the route can't express exactly | Approximated (reported) |
 | Perimeter connections to contour shapes and stencils | Approximated (reported) |
-| More than one label on a connector | Approximated (reported) |
+| Placement of source and target captions | Approximated (reported) |
 | Other shapes, drawn as rectangles | Not drawn (reported) |
-| Floating and edge-to-edge connectors | Not drawn (reported) |
+| Edge-to-edge connectors | Not drawn (reported) |
 | Label alignment other than centred, rotation, gradients and shadows | Not drawn (reported) |
 | Links, placeholders, background images and math | Not drawn (reported) |
 | Stencil text, images and nested shape includes | Not drawn (reported) |
