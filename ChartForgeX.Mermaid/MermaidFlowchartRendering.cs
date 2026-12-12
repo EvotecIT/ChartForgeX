@@ -167,10 +167,7 @@ public static partial class MermaidFlowchartRendering {
             WriteStyleMetadata(target.Metadata, edge.Styles, "mermaid.style.");
             MermaidNativeStyles.Edge(target,edge.Classes,edge.Styles);
             MermaidFlowchartCurves.Apply(document, edge, index, target);
-            if (edge.Operator.StartsWith("~~~", StringComparison.Ordinal)) {
-                target.Opacity = 0;
-                target.MinimumRankSpan = edge.Operator.Length - 2;
-            }
+            if (edge.Operator.StartsWith("~~~", StringComparison.Ordinal)) target.Opacity = 0;
         }
 
         if (document is MermaidUseCaseDocument useCase) ApplyUseCase(chart, useCase, options);

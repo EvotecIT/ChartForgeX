@@ -277,11 +277,6 @@ internal static partial class MermaidFlowchartParser {
         var start = position;
         if (start >= text.Length) return false;
 
-        if (StartsWith(text, start, "~~~")) {
-            while (position < text.Length && text[position] == '~') position++;
-            edgeOperator = text.Substring(start, position - start);
-            return true;
-        }
         if (TryParsePipeLabelOperator(text, ref position, out edgeOperator, out label)) return true;
         if (TryParseInlineLabelOperator(text, ref position, inlineLabels, out edgeOperator, out label)) return true;
 
@@ -324,6 +319,7 @@ internal static partial class MermaidFlowchartParser {
     }
 
     private static bool LooksLikeOperator(string text) {
+        if (text.StartsWith("~~~", StringComparison.Ordinal)) return true;
         for (var index = 0; index < text.Length; index++) {
             if (!IsOperatorCharacter(text[index])) return false;
         }
@@ -352,6 +348,7 @@ internal static partial class MermaidFlowchartParser {
         ch != '{' &&
         ch != '>' &&
         ch != '<' &&
+        ch != '|' &&
         ch != '~' &&
         ch != '-' &&
         ch != '=' &&

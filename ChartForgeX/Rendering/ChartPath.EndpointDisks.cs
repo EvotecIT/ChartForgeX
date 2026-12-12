@@ -6,6 +6,25 @@ using ChartForgeX.Primitives;
 namespace ChartForgeX.Rendering;
 
 internal sealed partial class ChartPath {
+    /// <summary>Clears the two terminal strokes without joining or trimming interior crossing gaps.</summary>
+    internal ChartPath TrimOuterEndpointDisks(IReadOnlyList<(ChartPoint Center, double Radius)> startDisks,
+        IReadOnlyList<(ChartPoint Center, double Radius)> endDisks) {
+        var firstBreak = -1;
+        var lastBreak = -1;
+        for (var index = 1; index < Commands.Count; index++) {
+            if (Commands[index].Kind != ChartPathCommandKind.MoveTo) continue;
+            if (firstBreak < 0) firstBreak = index;
+            lastBreak = index;
+        }
+        if (firstBreak < 0) return TrimEndpointDisks(startDisks, endDisks);
+
+        var empty = Array.Empty<(ChartPoint, double)>();
+        var first = new ChartPath(Commands.Take(firstBreak).ToArray()).TrimEndpointDisks(startDisks, empty);
+        var last = new ChartPath(Commands.Skip(lastBreak).ToArray()).TrimEndpointDisks(empty, endDisks);
+        var middle = Commands.Skip(firstBreak).Take(lastBreak - firstBreak);
+        return new ChartPath(first.Commands.Concat(middle).Concat(last.Commands).ToArray());
+    }
+
     /// <summary>Crops a connected open path's leading/trailing endpoint-disk interiors, retaining its exact line/cubic interiors.</summary>
     /// <remarks>Boundary parameters use bounded polynomial root isolation in normalized coordinates and double precision.
     /// This is endpoint clearance, not subtraction of disk intersections later inside the retained route.</remarks>

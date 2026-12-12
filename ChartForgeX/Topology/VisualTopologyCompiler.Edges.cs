@@ -78,9 +78,8 @@ internal sealed partial class VisualTopologyCompiler {
                     // route for attachment, labels, interaction and interchange.
                     double Diameter(TopologyMarkerStyle? marker) => Math.Max(0, 6 * (marker?.Scale ?? units) - (marker?.Offset ?? 0)) * _scale;
                     var empty = Array.Empty<(ChartPoint, double)>();
-                    if (!path.Commands.Skip(1).Any(command => command.Kind == ChartPathCommandKind.MoveTo))
-                        path = path.TrimEndpointDisks(trimStart ? new[] { (route[0], Diameter(edge.SourceMarkerStyle)) } : empty,
-                            trimEnd ? new[] { (route[route.Length - 1], Diameter(edge.TargetMarkerStyle)) } : empty);
+                    path = path.TrimOuterEndpointDisks(trimStart ? new[] { (route[0], Diameter(edge.SourceMarkerStyle)) } : empty,
+                        trimEnd ? new[] { (route[route.Length - 1], Diameter(edge.TargetMarkerStyle)) } : empty);
                     if (path.Commands.Count == 0) return;
                 }
                 if (ShouldRenderMonitoringRouteHalo(_chart, edge, _nodesById, _options)) {

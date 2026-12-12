@@ -1,5 +1,7 @@
 using System.Text.Json;
 using ChartForgeX.Mermaid;
+using ChartForgeX.Rendering;
+using ChartForgeX.VisualArtifacts;
 using ChartForgeX.Topology;
 using Xunit;
 
@@ -7,6 +9,20 @@ namespace ChartForgeX.Tests;
 
 [Trait("BrowserSuite", "Compatibility")]
 public sealed class MermaidCrossingPaintTests {
+    [Fact]
+    public void CrossingGapKeepsBothOpenMarkerInteriorsClear() {
+        var chart = CrossingPaintControlFixture.Create();
+        chart.CrossingPaint = new TopologyCrossingPaint(TopologyCrossingPaintStyle.Gap);
+        VisualScenePath GappedLine() => Assert.Single(chart.Prepare(CrossingPaintControlFixture.Options()).Visual.Scene.Nodes
+            .OfType<VisualScenePath>(), path => path.Role == "topology-edge-line" && path.Commands.Count(c => c.Kind == ChartPathCommandKind.MoveTo) == 2);
+        var original = GappedLine().Commands;
+        chart.Edges[1].SourceMarker = chart.Edges[1].TargetMarker = TopologyMarkerKind.OpenCircle;
+        var painted = GappedLine().Commands;
+        Assert.Equal(original[0].Y + 6, painted[0].Y, 6);
+        Assert.Equal(original[original.Count - 1].Y - 6, painted[painted.Count - 1].Y, 6);
+        Assert.Equal(original.Skip(1).SkipLast(1), painted.Skip(1).SkipLast(1));
+    }
+
     [Theory]
     [InlineData("absent")] [InlineData("null")] [InlineData("false")] [InlineData("true")] [InlineData("\"arc\"")] [InlineData("\"gap\"")]
     public void SourceKeepsPinnedDefaultAndUnsupportedRoundedGraphsRemainAnErrorFreePaintNoOp(string value) {

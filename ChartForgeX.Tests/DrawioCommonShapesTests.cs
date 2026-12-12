@@ -241,6 +241,20 @@ public sealed class DrawioCommonShapesTests {
     }
 
     [Fact]
+    public void ThickFrameBorderBehindAnEarlierShapeReportsStackingLoss() {
+        var page = DrawioDocument.Parse("""
+            <mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/>
+              <mxCell id="box" parent="1" vertex="1" style="strokeColor=none;">
+                <mxGeometry x="85" y="160" width="10" height="10"/></mxCell>
+              <mxCell id="frame" parent="1" vertex="1" style="shape=umlFrame;strokeWidth=20;">
+                <mxGeometry x="100" y="100" width="100" height="100"/></mxCell>
+            </root></mxGraphModel>
+            """).Pages[0];
+        Assert.Contains(page.Render().Diagnostics, d => d.Code == "StackingApproximated" && d.CellId == "frame");
+        Assert.Throws<DrawioFidelityException>(() => page.Render(new DrawioRenderOptions { RequireLossless = true }));
+    }
+
+    [Fact]
     public void LifelineStemBehindAnEarlierShapeReportsStackingLoss() {
         var page = DrawioDocument.Parse("""
             <mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/>

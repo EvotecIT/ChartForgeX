@@ -102,7 +102,11 @@ internal sealed partial class DrawioPageRenderer {
             }
         }
         _chart.Nodes.Add(header);
-        if (opacity != 0) vertex.InkBounds = frame ? box : new ChartRect(header.X, box.Top, header.Width, Math.Max(box.Height, header.Y + header.Height - box.Top));
+        if (opacity != 0) {
+            var bounds = frame ? box : new ChartRect(header.X, box.Top, header.Width, Math.Max(box.Height, header.Y + header.Height - box.Top));
+            var hasInterior = header.ShowLabel || header.BackgroundColor.GetValueOrDefault().A > 0 || group.BackgroundColor.GetValueOrDefault().A > 0;
+            vertex.InkBounds = CaptureOrdinaryInkBounds(bounds, hasInterior, stroke, strokeWidth);
+        }
 
         void AddDecoration(ChartPath path, ChartColor? background, bool close, double[]? dash = null) {
             if (_authoredPaths >= TopologyPathDecoration.MaximumPaths ||

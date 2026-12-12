@@ -7,6 +7,10 @@ namespace ChartForgeX.Mermaid;
 internal static class MermaidFlowchartOperators {
     public static int ReadEnd(string text, int start) {
         var end = start;
+        if (end < text.Length && text[end] == '~') {
+            while (end < text.Length && text[end] == '~') end++;
+            return end - start >= 3 ? end : start;
+        }
         if (end < text.Length && (text[end] == '<' || text[end] == 'o' || text[end] == 'x')) end++;
         var body = end;
         while (end < text.Length && (text[end] == '-' || text[end] == '.' || text[end] == '=')) end++;
