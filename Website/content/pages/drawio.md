@@ -83,7 +83,7 @@ Supported features render without a warning. Approximated features render close 
 | Inline stencils: rectangles, rounded rectangles, ellipses, paths with arcs, fill, stroke, save and restore | Supported |
 | Named `mxgraph.*` stencils from libraries you supply | Supported |
 | Attached or floating ends, straight and orthogonal connectors, waypoints and fixed connection points | Supported |
-| Rounded turns and curves defined by waypoints | Supported |
+| Rounded turns and waypoint curves | Supported when the path can be reproduced. A fallback route reports `RouteApproximated`. |
 | Classic, open and block arrows, diamonds and filled or hollow ovals | Supported |
 | Visible layers with source order metadata, excluding hidden cells | Supported |
 | Basic HTML labels: `b`, `strong`, `i`, `em`, `br`, `div`, `p` and `span` | Supported |
@@ -92,6 +92,7 @@ Supported features render without a warning. Approximated features render close 
 | Fractional connection points the route can't express exactly | Approximated (reported) |
 | Perimeter connections to contour shapes and stencils | Approximated (reported) |
 | Placement of source and target captions | Approximated (reported) |
+| Extra captions that cannot fit the main, source or target label positions | Omitted with `UnsupportedFeature` |
 | Other shapes, drawn as rectangles | Not drawn (reported) |
 | Edge-to-edge connectors | Not drawn (reported) |
 | Label alignment other than centred, rotation, gradients and shadows | Not drawn (reported) |
@@ -99,6 +100,8 @@ Supported features render without a warning. Approximated features render close 
 | Stencil text, images and nested shape includes | Not drawn (reported) |
 | Other HTML in labels, reduced to plain text | Not drawn (reported) |
 | PNG metadata in `iTXt` chunks | Not read |
+
+A curve with fixed side connections and a waypoint on the straight line between them can fall back to a straight route. With `RequireLossless` enabled, a reported fallback or omitted caption stops rendering.
 
 The [draw.io guide](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/drawio.md) covers each feature in more detail.
 
