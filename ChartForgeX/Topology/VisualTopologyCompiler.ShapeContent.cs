@@ -126,6 +126,21 @@ internal sealed partial class VisualTopologyCompiler {
         return best!;
     }
 
+    private void GrowAlignedWidth(TopologyNode node, double required, double spacing) {
+        if (!UsesEndAlignedContent(node) || ShapeContentBounds(node, node.Height, spacing).Width >= required) return;
+
+        // A radius clamped to half the width can consume most of each increment.
+        // Bracket the first fit using the largest possible pair of corner insets.
+        var lower = node.Width;
+        var upper = required + 20 * spacing + Math.Min(node.Height, 2 * node.CornerRadius.GetValueOrDefault());
+        for (var attempt = 0; attempt < 48 && upper - lower > 1e-6; attempt++) {
+            node.Width = lower + (upper - lower) / 2;
+            if (ShapeContentBounds(node, node.Height, spacing).Width >= required) upper = node.Width;
+            else lower = node.Width;
+        }
+        node.Width = Math.Max(node.Width, upper);
+    }
+
     /// <summary>Grows minimum dimensions before layout and routing, using the painter's complete content contract.</summary>
     private void GrowShapeContent(TopologyNode node) {
         var size = ShapeContentFontSize(node);
@@ -156,17 +171,8 @@ internal sealed partial class VisualTopologyCompiler {
             node.Width = Math.Max(node.Width, Math.Min(cap, width + 20 * spacing + 2 * padding));
             for (var attempt = 0; attempt < 128; attempt++) {
                 if (node.Shape is TopologyNodeShape.Circle or TopologyNodeShape.DoubleCircle) node.Width = node.Height = Math.Max(node.Width, node.Height);
+                GrowAlignedWidth(node, Math.Min(width, node.MaximumTextWidth.Value * spacing + glyph) + 2 * padding, spacing);
                 if (ShapeContent(node, size).Complete) return;
-                if (UsesEndAlignedContent(node)) {
-                    // The wrap cap constrains text, not the extra inset at rounded corners.
-                    // Recompute after growth because the radius can depend on both dimensions.
-                    var available = ShapeContentBounds(node, node.Height, spacing).Width;
-                    var shortage = Math.Min(width, node.MaximumTextWidth.Value * spacing + glyph) + 2 * padding - available;
-                    if (shortage > 1e-6) {
-                        node.Width += shortage;
-                        continue;
-                    }
-                }
                 // Widen toward the wrapping limit before adding rows, so a caption that
                 // nearly fits does not wrap inside a card that could still grow.
                 if (node.Width < cap - 1e-6) node.Width = Math.Min(cap, node.Width + 4 * spacing);
@@ -181,6 +187,7 @@ internal sealed partial class VisualTopologyCompiler {
         for (var attempt = 0; attempt < 32; attempt++) {
             if (node.Shape is TopologyNodeShape.Circle or TopologyNodeShape.DoubleCircle)
                 node.Width = node.Height = Math.Max(node.Width, node.Height);
+            GrowAlignedWidth(node, width + 2 * padding, spacing);
             var content = ShapeContent(node, size);
             if (content.Complete) return;
             // Explicit paragraph/line ceilings remain authoritative. Once every source
