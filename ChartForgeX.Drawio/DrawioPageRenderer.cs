@@ -62,7 +62,7 @@ internal sealed partial class DrawioPageRenderer {
         }
 
         var shapeCount = _vertices.Values.Count(vertex => !vertex.IsGroup);
-        foreach (var edge in _edges) AddEdge(edge);
+        AddEdges();
         ReportStacking();
         var summary = FormattableString.Invariant(
             $"Draw.io diagram with {shapeCount} shapes, {_chart.Groups.Count} groups and {_chart.Edges.Count} connectors.");
@@ -215,6 +215,7 @@ internal sealed partial class DrawioPageRenderer {
         internal bool IsGroup { get; }
         internal TopologyNode? Node { get; set; }
         internal bool HasVisibleInk => InkBounds.HasValue;
+        internal IReadOnlyList<ChartPoint>? Contour { get; set; }
         internal bool ApproximatesPerimeter { get; set; }
         internal bool OrthogonalPerimeter { get; set; }
         internal bool HasTurnedAnchors { get; set; }

@@ -25,13 +25,14 @@ internal sealed partial class DrawioPageRenderer {
     // Stored terminal points are only authoritative for disconnected ends.
     // Never resurrect a hidden layer via a stale sourcePoint or targetPoint.
     private bool HasEndpoint(string? id, DrawioPoint? point) =>
-        id == null ? point.HasValue : _vertices.ContainsKey(id);
+        id == null ? point.HasValue : _vertices.ContainsKey(id) || _routes.ContainsKey(id);
 
     private PlacedVertex Endpoint(string? id, DrawioPoint? point, PlacedEdge source, string end) {
-        if (id != null) return _vertices[id];
-        var local = point!.Value;
-        var x = source.Origin.X + local.X;
-        var y = source.Origin.Y + local.Y;
+        if (id != null && _vertices.TryGetValue(id, out var vertex)) return vertex;
+        var parent = id;
+        var tip = id != null ? Junction(id, source, end)
+            : new ChartPoint(source.Origin.X + point!.Value.X, source.Origin.Y + point.Value.Y);
+        double x = tip.X, y = tip.Y;
         if (Math.Abs(x) > MaximumResolvedCoordinate || Math.Abs(y) > MaximumResolvedCoordinate)
             throw RenderLimit("The free endpoint lies outside the supported coordinate range.", source.Cell.Id);
         Include(x, y);
@@ -44,7 +45,8 @@ internal sealed partial class DrawioPageRenderer {
             Shape = TopologyNodeShape.Rectangle, ShowLabel = false, ShowStatusBadge = false,
             BorderColor = ChartColor.Transparent, BackgroundColor = ChartColor.Transparent, Opacity = 0
         };
-        node.Metadata["drawio.freeEndpoint"] = end;
+        if (parent == null) node.Metadata["drawio.freeEndpoint"] = end;
+        else node.Metadata["drawio.junctionEdge"] = parent;
         node.Metadata["drawio.edgeId"] = source.Cell.Id;
         _chart.Nodes.Add(node);
         return new PlacedVertex(id, new ChartRect(node.X, node.Y, 1, 1), source.Order, 0, false);
@@ -53,19 +55,39 @@ internal sealed partial class DrawioPageRenderer {
     private static (TopologyEdgePort Side, ChartPoint? Point) FreePoint(PlacedVertex vertex) =>
         (TopologyEdgePort.Auto, vertex.Center);
 
-    private static ChartPoint Attach(PlacedVertex vertex, ChartPoint toward) {
+    private (TopologyEdgePort Side, ChartPoint? Point) FacingPort(PlacedVertex vertex, bool horizontal, double dx, double dy) {
         var box = vertex.Bounds;
+        var side = horizontal ? (dx >= 0 ? TopologyEdgePort.Right : TopologyEdgePort.Left)
+            : (dy >= 0 ? TopologyEdgePort.Bottom : TopologyEdgePort.Top);
+        var toward = horizontal ? new ChartPoint(dx >= 0 ? box.Right : box.Left, vertex.Center.Y)
+            : new ChartPoint(vertex.Center.X, dy >= 0 ? box.Bottom : box.Top);
+        return (side, Attach(vertex, toward));
+    }
+
+    private ChartPoint Attach(PlacedVertex vertex, ChartPoint toward) {
+        var box = vertex.Bounds;
+        if (vertex.Contour is { } contour) {
+            ChargeRoute(contour, vertex.Id);
+            var origin = new ChartPoint(box.Width / 2, box.Height / 2);
+            var local = new ChartPoint(toward.X - box.X, toward.Y - box.Y);
+            var hit = TopologyNodeShapeGeometry.ClosedContourPoint(contour, origin, local);
+            if ((hit.X - origin.X) * (local.X - origin.X) + (hit.Y - origin.Y) * (local.Y - origin.Y) > 0)
+                return new ChartPoint(box.X + hit.X, box.Y + hit.Y);
+            Report("RouteApproximated", "The attachment ray missed the custom contour. The cell perimeter was used.", vertex.Id);
+        }
         if (vertex.OrthogonalPerimeter) {
             if (toward.Y >= box.Top && toward.Y <= box.Bottom)
                 return new ChartPoint(toward.X < vertex.Center.X ? box.Left : box.Right, toward.Y);
             if (toward.X >= box.Left && toward.X <= box.Right)
                 return new ChartPoint(toward.X, toward.Y < vertex.Center.Y ? box.Top : box.Bottom);
         }
-        var node = vertex.Node ?? new TopologyNode {
-            X = box.X, Y = box.Y, Width = box.Width, Height = box.Height, Shape = TopologyNodeShape.Rectangle
-        };
-        return TopologyNodeShapeGeometry.BoundaryPoint(node, toward.X, toward.Y, TopologyEdgePort.Auto, 0);
+        return TopologyNodeShapeGeometry.BoundaryPoint(RoutingNode(vertex), toward.X, toward.Y, TopologyEdgePort.Auto, 0);
     }
+
+    private static TopologyNode RoutingNode(PlacedVertex vertex) => vertex.Node ?? new TopologyNode {
+        Id = vertex.Id, X = vertex.Bounds.X, Y = vertex.Bounds.Y, Width = vertex.Bounds.Width,
+        Height = vertex.Bounds.Height, Shape = TopologyNodeShape.Rectangle
+    };
 
     private static List<ChartPoint> OrthogonalLegs(List<ChartPoint> route, TopologyEdgePort exit, TopologyEdgePort entry) {
         var result = new List<ChartPoint> { route[0] };

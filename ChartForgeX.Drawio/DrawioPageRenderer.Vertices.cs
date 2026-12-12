@@ -54,7 +54,16 @@ internal sealed partial class DrawioPageRenderer {
             node.CornerRadius = 0;
             hasCustomSurface = PaintCommonPathShape(node, sourceShape!, style, fill, stroke, strokeWidth);
         }
-        vertex.ApproximatesPerimeter = hasCustomSurface && (isStencil || sourcePerimeter is not (null or "rectanglePerimeter"));
+        if (hasCustomSurface && sourcePerimeter != "rectanglePerimeter" && node.SurfacePaths.Count > 0) {
+            var body = node.SurfacePaths[0];
+            // A compound or open stencil has no unambiguous outer contour.
+            if (body.Close && (!isStencil || node.SurfacePaths.Count == 1) &&
+                !body.Commands.Skip(1).Any(command => command.Command == 'M')) {
+                try { vertex.Contour = body.Capture().Flatten(1, 4096); }
+                catch (ArgumentException) { /* Oversized curves retain the rectangular fallback below. */ }
+            }
+            vertex.ApproximatesPerimeter = vertex.Contour == null && (isStencil || body.Close || sourcePerimeter != null);
+        }
         vertex.HasTurnedAnchors = hasCustomSurface && sourceDirection is "north" or "west" or "south";
         style.Default("shadow", "0");
         if ((style.Get("align") ?? (textBox ? "left" : "center")) != "center") style.UnsupportedValue("align");

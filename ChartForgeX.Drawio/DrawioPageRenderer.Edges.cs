@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using ChartForgeX.Primitives;
 using ChartForgeX.Topology;
+using ChartForgeX.Typography;
 
 namespace ChartForgeX.Drawio;
 
@@ -58,17 +59,42 @@ internal sealed partial class DrawioPageRenderer {
         style.Default("orthogonalLoop", "1");
         AddDashPattern(style, edge.DashPattern, strokeWidth);
 
-        var start = cell.SourceId == null ? FreePoint(from) : Terminal(style, "exit", from, cell.Id);
-        var end = cell.TargetId == null ? FreePoint(to) : Terminal(style, "entry", to, cell.Id);
-        var requiresPath = from.OrthogonalPerimeter || to.OrthogonalPerimeter
+        var start = cell.SourceId != from.Id ? FreePoint(from) : Terminal(style, "exit", from, cell.Id);
+        var end = cell.TargetId != to.Id ? FreePoint(to) : Terminal(style, "entry", to, cell.Id);
+        var requiresPath = from.OrthogonalPerimeter || to.OrthogonalPerimeter || from.Contour != null || to.Contour != null
             || start.Point.HasValue && start.Side == TopologyEdgePort.Auto
             || end.Point.HasValue && end.Side == TopologyEdgePort.Auto;
         var radius = rounded && !curved ? (arcSize ?? 20) / 2 : 0;
         var smooth = bends.Length > 0 && (curved || radius > 0);
         var explicitRoute = routing == TopologyEdgeRouting.Straight || bends.Length > 0;
-        if ((requiresPath || smooth || routing == TopologyEdgeRouting.Orthogonal) && explicitRoute && from != to) {
+        if (explicitRoute && (from != to || bends.Length > 0)) {
             start.Point ??= Attach(from, bends.Length > 0 ? bends[0] : end.Point ?? to.Center);
             end.Point ??= Attach(to, bends.Length > 0 ? bends[bends.Length - 1] : start.Point ?? from.Center);
+        }
+        if (!explicitRoute && from != to && (start.Point == null || end.Point == null)) {
+            var dx = to.Center.X - from.Center.X;
+            var dy = to.Center.Y - from.Center.Y;
+            var horizontal = Math.Abs(dx) - (from.Bounds.Width + to.Bounds.Width) / 2 >=
+                Math.Abs(dy) - (from.Bounds.Height + to.Bounds.Height) / 2;
+            if (start.Point == null) start = FacingPort(from, horizontal, dx, dy);
+            if (end.Point == null) end = FacingPort(to, horizontal, -dx, -dy);
+        }
+        if (!explicitRoute && from != to && start.Point is { } a && end.Point is { } b && !SameAxis(a, b)) {
+            if ((start.Side == TopologyEdgePort.Right && end.Side == TopologyEdgePort.Left && a.X < b.X) ||
+                (start.Side == TopologyEdgePort.Left && end.Side == TopologyEdgePort.Right && a.X > b.X)) {
+                var x = (a.X + b.X) / 2;
+                bends = new[] { new ChartPoint(x, a.Y), new ChartPoint(x, b.Y) };
+            } else if ((start.Side == TopologyEdgePort.Bottom && end.Side == TopologyEdgePort.Top && a.Y < b.Y) ||
+                (start.Side == TopologyEdgePort.Top && end.Side == TopologyEdgePort.Bottom && a.Y > b.Y)) {
+                var y = (a.Y + b.Y) / 2;
+                bends = new[] { new ChartPoint(a.X, y), new ChartPoint(b.X, y) };
+            }
+            if (bends.Length == 0 && (start.Side == TopologyEdgePort.Auto || end.Side == TopologyEdgePort.Auto)) {
+                bool horizontalFirst = start.Side is TopologyEdgePort.Left or TopologyEdgePort.Right ||
+                    start.Side == TopologyEdgePort.Auto && end.Side is not (TopologyEdgePort.Left or TopologyEdgePort.Right);
+                bends = new[] { horizontalFirst ? new ChartPoint(b.X, a.Y) : new ChartPoint(a.X, b.Y) };
+            }
+            if (bends.Length > 0) requiresPath = explicitRoute = true;
         }
         var route = new List<ChartPoint>(bends.Length + 2) { start.Point ?? from.Center };
         route.AddRange(bends);
@@ -76,16 +102,22 @@ internal sealed partial class DrawioPageRenderer {
         if (routing == TopologyEdgeRouting.Orthogonal && bends.Length > 0 && !curved) {
             var axisRoute = OrthogonalLegs(route, start.Side, end.Side);
             if (axisRoute.Count != route.Count) {
-                Report("RouteApproximated", "Missing orthogonal legs were inferred from the waypoint hints.", cell.Id);
+                if (start.Side == TopologyEdgePort.Auto || end.Side == TopologyEdgePort.Auto)
+                    Report("RouteApproximated", "Missing orthogonal legs were inferred from the waypoint hints.", cell.Id);
                 route = axisRoute;
                 requiresPath = true;
             }
         }
         var exactRoute = start.Point.HasValue && end.Point.HasValue && (explicitRoute || SameAxis(route[0], route[route.Count - 1]));
-        if (!explicitRoute && !SameAxis(route[0], route[route.Count - 1]))
-            Report("RouteApproximated", "The orthogonal connector route was calculated from the available terminals.", cell.Id);
 
-        var usePath = requiresPath || (smooth && ChangesDirection(route));
+        // A mixed or outward-facing pair must retain both endpoint axes.
+        if (!explicitRoute && start.Side != TopologyEdgePort.Auto && end.Side != TopologyEdgePort.Auto &&
+            start.Point is { } first && end.Point is { } last && !FacingAlongAxis(first, last, start.Side, end.Side)) {
+            Report("RouteApproximated", "The orthogonal connector route was calculated from the available terminals.", cell.Id);
+            route = PortRoute(first, last, from.Bounds, to.Bounds, start.Side, end.Side);
+            requiresPath = exactRoute = true;
+        }
+        var usePath = requiresPath || _trunks.Contains(cell.Id) || _children[cell.Id].Any(child => child.IsVisible && child.IsVertex) || (smooth && (curved || ChangesDirection(route)));
         if (!usePath || !exactRoute || !TrySetPath(edge, route, curved, radius)) {
             if (requiresPath) {
                 Report("RouteApproximated", "The connector's exact endpoints could not be represented in the native route.", cell.Id);
@@ -98,14 +130,24 @@ internal sealed partial class DrawioPageRenderer {
             edge.SourcePort = start.Side;
             edge.TargetPort = end.Side;
             edge.Waypoints.AddRange(bends);
+            if (usePath) {
+                // A fallback can change clipping and bends. Never place child
+                // labels along the unpainted line between terminal centers.
+                var sourceNode = RoutingNode(from);
+                var targetNode = RoutingNode(to);
+                route = bends.Length == 0
+                    ? TopologyRenderPrimitives.EdgePoints(sourceNode, targetNode, routing, start.Side, end.Side, 0)
+                    : TopologyRenderPrimitives.EdgePoints(sourceNode, targetNode, bends, start.Side, end.Side);
+                exactRoute = false;
+            }
         }
 
-        var labelGeometry = AddConnectorLabels(edge, cell);
+        var labelGeometry = AddConnectorLabels(edge, cell, route, source, exactRoute);
         if (edge.LabelContent != null) {
             ApplyLabelGeometry(edge, labelGeometry, exactRoute ? route : null, source);
             if (align != "center" || vertical != "middle" || leftPadding != 0) {
                 var size = edge.TextStyle?.FontSize ?? 11;
-                var half = ChartForgeX.Raster.RgbaCanvas.MeasureTextWidth(edge.LabelContent.PlainText, size, null) / 2;
+                var half = CaptionMetrics(edge.LabelContent, edge.TextStyle, size).Width / 2;
                 var dx = (align == "left" ? half : align == "right" ? -half : 0) + leftPadding;
                 var dy = vertical == "bottom" ? -size * .7 : vertical == "top" ? size * .7 : 0;
                 if (edge.LabelPosition is { } position) {
@@ -126,7 +168,14 @@ internal sealed partial class DrawioPageRenderer {
         _chart.Edges.Add(edge);
     }
 
-    private DrawioGeometry? AddConnectorLabels(TopologyEdge edge, DrawioCell cell) {
+    private TextMetrics CaptionMetrics(TextContent content, TextStyleOverride? policy, double size) {
+        var font = _chart.Theme.Typography.ToFontSpec();
+        var style = content.IsStructured ? TopologyTextPolicy.ResolveStructured(policy, font, size)
+            : TopologyTextPolicy.Resolve(policy, font, size, 400);
+        return TextLayoutEngine.Measure(content, style);
+    }
+
+    private DrawioGeometry? AddConnectorLabels(TopologyEdge edge, DrawioCell cell, List<ChartPoint> route, PlacedEdge source, bool exactRoute) {
         var main = cell.Geometry;
         var labels = _children[cell.Id].Where(child => child.IsVisible).ToArray();
         foreach (var child in labels) {
@@ -137,24 +186,61 @@ internal sealed partial class DrawioPageRenderer {
             var style = Style(child);
             if (style.Peek("shape") == "edgeLabel") style.Get("shape");
             else style.Default("shape", "text");
-            style.Default("align", "center");
-            style.Default("verticalAlign", "middle");
             style.Get("resizable");
             style.Get("points");
             var label = Label(child, style);
+            if (child.Label!.IndexOf('<') < 0) label = ChartForgeX.Typography.TextContent.Plain(label.PlainText);
             var position = child.Geometry;
-            if ((labels.Length > 1 || edge.LabelContent != null) && position is { Relative: true } && position.X != 0
-                && (position.X < 0 ? edge.SourceLabel : edge.TargetLabel) == null) {
-                if (position.X < 0) edge.SourceLabel = label.PlainText;
-                else edge.TargetLabel = label.PlainText;
-                Report("RouteApproximated", "The endpoint caption uses native placement and text styling.", child.Id);
-            } else if (edge.LabelContent == null) {
+            var textStyle = TextStyle(style, defaultSize: 11);
+            var align = style.Get("align") ?? "center";
+            var vertical = style.Get("verticalAlign") ?? "middle";
+            var background = style.Color("labelBackgroundColor", ChartColor.Transparent);
+            if (labels.Length == 1 && edge.LabelContent == null && align == "center" && vertical == "middle" && position?.Relative != false) {
                 edge.LabelContent = label;
-                edge.TextStyle = TextStyle(style, defaultSize: 11);
-                edge.LabelColor = edge.TextStyle.Color;
+                edge.TextStyle = textStyle;
+                edge.LabelColor = textStyle.Color;
+                if (background.A > 0) edge.LabelBackgroundColor = background;
                 main = position;
-            } else {
-                Report("UnsupportedFeature", "An additional connector caption was omitted.", child.Id);
+            } else if (label.PlainText.Length > 0) {
+                ChargeRoute(route, child.Id);
+                var absolute = position is { Relative: false };
+                if (!absolute && !exactRoute)
+                    Report("RouteApproximated", "The additional caption uses the fallback connector route.", child.Id);
+                var center = absolute
+                    ? new ChartPoint(source.Origin.X + position!.X + (position.Offset?.X ?? 0),
+                        source.Origin.Y + position.Y + (position.Offset?.Y ?? 0))
+                    : PositionAlong(route, Math.Max(0, Math.Min(1, ((position?.X ?? 0) + 1) / 2)),
+                        position?.Y ?? 0, position?.Offset?.X ?? 0, position?.Offset?.Y ?? 0);
+                var size = textStyle.FontSize ?? 11;
+                var metrics = CaptionMetrics(label, textStyle, size);
+                var textWidth = 6 + metrics.Width;
+                var textHeight = 4 + Math.Max(metrics.Height, metrics.LineHeight * (1 + label.PlainText.Count(c => c == '\n')));
+                var width = Math.Max(position?.Width ?? 0, textWidth);
+                var height = Math.Max(position?.Height ?? 0, textHeight);
+                if (align is not ("left" or "center" or "right") ||
+                    align != "center" && (absolute || width > textWidth || label.PlainText.IndexOf('\n') >= 0))
+                    style.UnsupportedValue("align");
+                if (vertical is not ("top" or "middle" or "bottom") ||
+                    vertical != "middle" && (absolute || height > textHeight))
+                    style.UnsupportedValue("verticalAlign");
+                double x = center.X - (align == "left" ? 0 : align == "right" ? width : width / 2);
+                double y = center.Y - (vertical == "top" ? 0 : vertical == "bottom" ? height : height / 2);
+                if (absolute) { x = center.X; y = center.Y; }
+                Include(x, y);
+                Include(x + width, y + height);
+                var caption = new TopologyNode {
+                    Id = child.Id, X = x, Y = y, Width = width, Height = height, Shape = TopologyNodeShape.TextBlock,
+                    ShowStatusBadge = false, ContentPadding = 0, PreserveDisplayModeSize = true, LabelContent = label,
+                    TextStyle = textStyle, ShowLabel = true, BackgroundColor = background, BorderColor = ChartColor.Transparent
+                };
+                if (background.A > 0) {
+                    var path = FormattableString.Invariant($"M 0 0 L {width:R} 0 L {width:R} {height:R} L 0 {height:R}");
+                    if (!TryAddSurfacePaths(caption, new[] { new TopologyPathDecoration("background", path, background, close: true) }))
+                        Report("UnsupportedFeature", "The page path limit prevented painting a caption background.", child.Id);
+                }
+                caption.Metadata["drawio.captionEdge"] = cell.Id;
+                PreserveSource(caption.Metadata, source.Layer, source.Order);
+                _captions.Add((source.Order, caption));
             }
             style.ReportUnused();
         }
@@ -247,6 +333,11 @@ internal sealed partial class DrawioPageRenderer {
             (.5, 1) => TopologyEdgePort.Bottom,
             _ => TopologyEdgePort.Auto
         };
+        if (perimeter && vertex.Contour != null) {
+            var anchor = new ChartPoint(vertex.Bounds.X + x.Value * vertex.Bounds.Width + dx,
+                vertex.Bounds.Y + y.Value * vertex.Bounds.Height + dy);
+            return (dx == 0 && dy == 0 ? side : TopologyEdgePort.Auto, Attach(vertex, anchor));
+        }
         var onRectangle = (x is 0 or 1 || y is 0 or 1) && (vertex.IsGroup ||
             vertex.Node is { Shape: TopologyNodeShape.Rectangle, CornerRadius: 0 } && !vertex.ApproximatesPerimeter);
         if (perimeter && (side == TopologyEdgePort.Auto && !onRectangle || dx != 0 || dy != 0)) {

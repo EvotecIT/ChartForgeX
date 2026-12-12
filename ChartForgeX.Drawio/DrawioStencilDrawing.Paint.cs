@@ -50,7 +50,7 @@ internal sealed partial class DrawioStencilDrawing {
                 CheckLeaf(instruction, "pattern");
                 var dashes = ParseDashPattern((string?)instruction.Attribute("pattern"));
                 if (dashes == null) Report("An invalid stencil dash pattern was ignored.");
-                else _paint.StencilDashes = dashes;
+                else _paint.StencilDashes = dashes.Select(length => length * MinimumScale).ToArray();
                 break;
             case "linecap":
                 CheckLeaf(instruction, "cap");
@@ -111,7 +111,7 @@ internal sealed partial class DrawioStencilDrawing {
     private IReadOnlyList<double>? StrokeDashes() {
         if (!_paint.Dashed) return null;
         if (_paint.StencilDashes != null) {
-            var scale = MinimumScale * Math.Max(.01, _paint.Width);
+            var scale = Math.Max(.01, _paint.Width);
             return _paint.StencilDashes.Select(length => length * scale).ToArray();
         }
         if (_paint.InheritedDashes == null) {

@@ -51,7 +51,7 @@ Open any of these files in draw.io and keep editing. The ordinary `SaveSvg`, `Sa
 
 ## Stencils and shape palettes
 
-Inline stencils stored in a cell's style are decoded and drawn: rectangles, rounded rectangles, ellipses, and paths with lines, curves and elliptical arcs, with fill, stroke, opacity, dash and saved paint state. Named `mxgraph.*` shapes resolve from stencil libraries you supply; nothing is bundled or downloaded.
+Inline stencils stored in a cell's style are decoded and drawn: rectangles, rounded rectangles, ellipses, and paths with lines, curves and elliptical arcs, with fill, stroke, opacity, dash and saved paint state. Supplied libraries take priority over ten built-in `mxgraph.flowchart` shapes. Nested `include-shape` instructions resolve offline with cycle and size checks.
 
 ```csharp
 var options = new DrawioRenderOptions();
@@ -90,18 +90,17 @@ Supported features render without a warning. Approximated features render close 
 | Custom shape palettes | Supported |
 | Actor and entity symbols, overlapping layers and automatically inferred routes | Approximated (reported) |
 | Fractional connection points the route can't express exactly | Approximated (reported) |
-| Perimeter connections to contour shapes and stencils | Approximated (reported) |
-| Placement of source and target captions | Approximated (reported) |
-| Extra captions that cannot fit the main, source or target label positions | Omitted with `UnsupportedFeature` |
+| Perimeter connections to compound or open stencils | Approximated (reported) |
+| Multiple connector captions | Positioned text shapes retain individual offsets and styles |
 | Other shapes, drawn as rectangles | Not drawn (reported) |
-| Edge-to-edge connectors | Not drawn (reported) |
+| Edge-to-edge connectors | Branches attach at fixed junctions on the parent route. Cyclic references are reported and omitted. |
 | Label alignment other than centred, rotation, gradients and shadows | Not drawn (reported) |
 | Links, placeholders, background images and math | Not drawn (reported) |
-| Stencil text, images and nested shape includes | Not drawn (reported) |
+| Stencil text and images | Not drawn (reported) |
 | Other HTML in labels, reduced to plain text | Not drawn (reported) |
 | PNG metadata in `iTXt` chunks | Not read |
 
-A curve with fixed side connections and a waypoint on the straight line between them can fall back to a straight route. With `RequireLossless` enabled, a reported fallback or omitted caption stops rendering.
+With `RequireLossless` enabled, a reported approximation or omission stops rendering.
 
 The [draw.io guide](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/drawio.md) covers each feature in more detail.
 

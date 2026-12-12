@@ -112,6 +112,9 @@ internal static partial class TopologyNodeShapeGeometry {
         });
     }
 
+    internal static ChartPoint ClosedContourPoint(IReadOnlyList<ChartPoint> points, ChartPoint origin, ChartPoint toward) =>
+        SurfacePoint(origin, new ChartPoint(toward.X - origin.X, toward.Y - origin.Y), 0, contour => contour(points, true));
+
     internal static ChartPoint PathBoundaryPoint(string path, ChartPoint origin, ChartPoint toward) =>
         SurfacePoint(origin, new ChartPoint(toward.X - origin.X, toward.Y - origin.Y), 0, contour => {
             foreach (var subpath in ChartMapPathParser.ParseSubpaths(path, 1)) contour(subpath.Points, subpath.IsClosed);
