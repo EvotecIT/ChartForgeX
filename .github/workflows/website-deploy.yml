@@ -37,7 +37,7 @@ jobs:
       packages: read
       pages: write
       id-token: write
-    uses: EvotecIT/PSPublishModule/.github/workflows/powerforge-website-deploy.yml@0eaf5f9723c430d7f1315646eb9f7b762af14716
+    uses: EvotecIT/PSPublishModule/.github/workflows/powerforge-website-deploy.yml@d8c2ec67be263e69467ff20cc107ed217731a0af
     with:
       website_root: Website
       pipeline_config: Website/pipeline.json
@@ -47,7 +47,7 @@ jobs:
       runner_labels_json: '["ubuntu-latest"]'
       build_timeout_minutes: 60
       powerforge_repository: EvotecIT/PSPublishModule
-      powerforge_ref: 0eaf5f9723c430d7f1315646eb9f7b762af14716
+      powerforge_ref: d8c2ec67be263e69467ff20cc107ed217731a0af
       report_artifact_name: chartforgex-website-deploy-reports
       deployment_target: github-pages
     secrets:
@@ -65,7 +65,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Apply managed Cloudflare site policy
-        uses: EvotecIT/PSPublishModule/.github/actions/powerforge-cloudflare-site-policy@0eaf5f9723c430d7f1315646eb9f7b762af14716
+        uses: EvotecIT/PSPublishModule/.github/actions/powerforge-cloudflare-site-policy@d8c2ec67be263e69467ff20cc107ed217731a0af
         with:
           site-config: Website/site.json
           checkout-caller: "false"
