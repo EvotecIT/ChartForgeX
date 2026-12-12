@@ -7,6 +7,64 @@ namespace ChartForgeX.Tests;
 
 public sealed class DrawioJunctionTests {
     [Fact]
+    public void SameSideTrunkAndAbsoluteChildCaptionsUsePaintedGeometryAndSourceOrder() {
+        var result = DrawioDocument.Parse("""
+            <mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/>
+            <mxCell id="branch" edge="1" parent="1" target="bus" value="Branch"><mxGeometry relative="1">
+              <mxPoint x="140" y="150" as="sourcePoint"/></mxGeometry></mxCell>
+            <mxCell id="early" vertex="1" parent="branch" style="edgeLabel;" value="Early"><mxGeometry relative="0" x="50" y="30"/></mxCell>
+            <mxCell id="s" vertex="1" parent="1"><mxGeometry width="40" height="40"/></mxCell>
+            <mxCell id="t" vertex="1" parent="1"><mxGeometry x="200" y="100" width="40" height="40"/></mxCell>
+            <mxCell id="bus" edge="1" parent="1" source="s" target="t" value="Bus"
+              style="edgeStyle=orthogonalEdgeStyle;exitX=1;exitY=0.5;entryX=1;entryY=0.5;rounded=0;"><mxGeometry relative="1"/></mxCell>
+            <mxCell id="late" vertex="1" parent="bus" style="edgeLabel;align=left;" value="Long title&#10;X"><mxGeometry relative="0" x="50" y="30"/></mxCell>
+            </root></mxGraphModel>
+            """).Pages[0].Render();
+        var envelope = result.Topology.ToInterchangeEnvelope();
+        var captions = envelope.Nodes.Where(n => n.Id == "early" || n.Id == "late").ToList();
+        Assert.Equal(new[] { "early", "late" }, captions.Select(n => n.Id));
+        var origin = envelope.Nodes.Single(n => n.Id == "s");
+        Assert.All(captions, n => { Assert.Equal(origin.X + 50, n.X); Assert.Equal(origin.Y + 30, n.Y); });
+        Assert.Contains(result.Diagnostics, d => d.CellId == "late" && d.Message.Contains("align"));
+        var route = envelope.Edges.Single(e => e.Id == "bus").ResolvedRoute;
+        var tip = envelope.Edges.Single(e => e.Id == "branch").ResolvedRoute.Last();
+        Assert.Contains(Enumerable.Range(1, route.Count - 1), i =>
+            (tip.X - route[i].X) * (tip.X - route[i - 1].X) <= 0 &&
+            (tip.Y - route[i].Y) * (tip.Y - route[i - 1].Y) <= 0 &&
+            (route[i].X == route[i - 1].X || route[i].Y == route[i - 1].Y));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void NestedStencilsShareResolvedDashesAndRespectPaintRestore(bool save) {
+        var options = new DrawioRenderOptions { RequireLossless = true };
+        options.StencilLibraries.Add(DrawioStencilLibrary.Parse($"""
+            <shapes name="probe">
+              <shape name="Part" strokewidth="inherit"><foreground>
+                <fillcolor color="#FF0000"/><rect w="100" h="100"/><fillstroke/>
+              </foreground></shape>
+              <shape name="Badge"><foreground>
+                <dashed dashed="1"/><dashpattern pattern="4 2"/><fillcolor color="#0000FF"/>
+                {(save ? "<save/>" : "")}
+                <include-shape name="probe.part" x="0" y="0" w="50" h="50"/>
+                {(save ? "<restore/>" : "")}
+                <rect x="50" y="50" w="50" h="50"/><fillstroke/>
+              </foreground></shape>
+            </shapes>
+            """));
+        var result = DrawioDocument.Parse("""
+            <mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/>
+            <mxCell id="badge" vertex="1" parent="1" style="shape=probe.badge;"><mxGeometry width="100" height="100"/></mxCell>
+            </root></mxGraphModel>
+            """).Pages[0].Render(options);
+        var parts = Assert.Single(result.Topology.ToInterchangeEnvelope().Nodes).Topology!.SurfacePaths;
+        Assert.Equal(2, parts.Count);
+        Assert.All(parts, p => Assert.Equal(new double[] { 4, 2 }, p.DashPattern));
+        Assert.Equal(save ? 0 : 255, parts[1].Fill!.Value.R);
+    }
+
+    [Fact]
     public void BranchBeforeTrunkUsesNearestSegmentAndKeepsAllCaptions() {
         var result = DrawioDocument.Parse("""
             <mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/>

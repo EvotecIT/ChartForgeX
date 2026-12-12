@@ -8,10 +8,16 @@ namespace ChartForgeX.Drawio;
 
 internal sealed partial class DrawioPageRenderer {
     private readonly Dictionary<string, IReadOnlyList<ChartPoint>> _routes = new(StringComparer.Ordinal);
+    private readonly List<(int Order, TopologyNode Node)> _captions = new();
+    private readonly HashSet<string> _trunks = new(StringComparer.Ordinal);
     private int _routeVisits;
 
     private void AddEdges() {
         var pending = _edges.ToDictionary(item => item.Cell.Id, StringComparer.Ordinal);
+        foreach (var item in _edges) {
+            if (item.Cell.SourceId is { } source && pending.ContainsKey(source)) _trunks.Add(source);
+            if (item.Cell.TargetId is { } target && pending.ContainsKey(target)) _trunks.Add(target);
+        }
         var visited = new HashSet<string>(StringComparer.Ordinal);
         // Postorder without recursion. Cycles have no resolved endpoint and use the missing-end diagnostic.
         var stack = new Stack<(PlacedEdge Edge, bool Ready)>();
@@ -33,6 +39,7 @@ internal sealed partial class DrawioPageRenderer {
         }
         // Dependency order must not change paint order.
         _mappedEdges.Sort((a, b) => a.Source.Order.CompareTo(b.Source.Order));
+        foreach (var caption in _captions.OrderBy(c => c.Order)) _chart.Nodes.Add(caption.Node);
         _chart.Edges.Clear();
         foreach (var mapped in _mappedEdges) _chart.Edges.Add(mapped.Edge);
     }

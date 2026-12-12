@@ -72,11 +72,13 @@ internal sealed partial class DrawioPageRenderer {
             if (toward.X >= box.Left && toward.X <= box.Right)
                 return new ChartPoint(toward.X, toward.Y < vertex.Center.Y ? box.Top : box.Bottom);
         }
-        var node = vertex.Node ?? new TopologyNode {
-            X = box.X, Y = box.Y, Width = box.Width, Height = box.Height, Shape = TopologyNodeShape.Rectangle
-        };
-        return TopologyNodeShapeGeometry.BoundaryPoint(node, toward.X, toward.Y, TopologyEdgePort.Auto, 0);
+        return TopologyNodeShapeGeometry.BoundaryPoint(RoutingNode(vertex), toward.X, toward.Y, TopologyEdgePort.Auto, 0);
     }
+
+    private static TopologyNode RoutingNode(PlacedVertex vertex) => vertex.Node ?? new TopologyNode {
+        Id = vertex.Id, X = vertex.Bounds.X, Y = vertex.Bounds.Y, Width = vertex.Bounds.Width,
+        Height = vertex.Bounds.Height, Shape = TopologyNodeShape.Rectangle
+    };
 
     private static List<ChartPoint> OrthogonalLegs(List<ChartPoint> route, TopologyEdgePort exit, TopologyEdgePort entry) {
         var result = new List<ChartPoint> { route[0] };

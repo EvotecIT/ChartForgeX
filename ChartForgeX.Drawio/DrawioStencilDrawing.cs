@@ -174,6 +174,8 @@ internal sealed partial class DrawioStencilDrawing {
         child._paint = _paint;
         child._paint.Width = pen;
         child.Replay(definition);
+        // Includes share the drawing canvas. Only an explicit restore rolls back the paint.
+        _paint = child._paint;
         if (child._paths.Count > MaximumParts - _paths.Count || child._commands > MaximumCommands - _commands)
             throw new FormatException("Included shapes exceed the stencil drawing limit.");
         _commands += child._commands;

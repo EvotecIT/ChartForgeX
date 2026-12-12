@@ -111,7 +111,13 @@ internal sealed partial class DrawioPageRenderer {
         if (!explicitRoute && !SameAxis(route[0], route[route.Count - 1]))
             Report("RouteApproximated", "The orthogonal connector route was calculated from the available terminals.", cell.Id);
 
-        var usePath = requiresPath || (smooth && (curved || ChangesDirection(route)));
+        // Freeze the native orthogonal plan before dependent connectors project onto it.
+        if (!explicitRoute && from != to && start.Side != TopologyEdgePort.Auto && end.Side != TopologyEdgePort.Auto &&
+            (_trunks.Contains(cell.Id) || _children[cell.Id].Any())) {
+            route = TopologyRenderPrimitives.EdgePoints(RoutingNode(from), RoutingNode(to), routing, start.Side, end.Side, 0);
+            requiresPath = exactRoute = true;
+        }
+        var usePath = requiresPath || _trunks.Contains(cell.Id) || (smooth && (curved || ChangesDirection(route)));
         if (!usePath || !exactRoute || !TrySetPath(edge, route, curved, radius)) {
             if (requiresPath) {
                 Report("RouteApproximated", "The connector's exact endpoints could not be represented in the native route.", cell.Id);
@@ -172,7 +178,7 @@ internal sealed partial class DrawioPageRenderer {
             var align = style.Get("align") ?? "center";
             var vertical = style.Get("verticalAlign") ?? "middle";
             var background = style.Color("labelBackgroundColor", ChartColor.Transparent);
-            if (labels.Length == 1 && edge.LabelContent == null && align == "center" && vertical == "middle") {
+            if (labels.Length == 1 && edge.LabelContent == null && align == "center" && vertical == "middle" && position?.Relative != false) {
                 edge.LabelContent = label;
                 edge.TextStyle = textStyle;
                 edge.LabelColor = textStyle.Color;
@@ -180,14 +186,22 @@ internal sealed partial class DrawioPageRenderer {
                 main = position;
             } else if (label.PlainText.Length > 0) {
                 ChargeRoute(route, child.Id);
-                var center = PositionAlong(route, Math.Max(0, Math.Min(1, ((position?.X ?? 0) + 1) / 2)),
-                    position?.Y ?? 0, position?.Offset?.X ?? 0, position?.Offset?.Y ?? 0);
+                var absolute = position is { Relative: false };
+                var center = absolute
+                    ? new ChartPoint(source.Origin.X + position!.X + (position.Offset?.X ?? 0),
+                        source.Origin.Y + position.Y + (position.Offset?.Y ?? 0))
+                    : PositionAlong(route, Math.Max(0, Math.Min(1, ((position?.X ?? 0) + 1) / 2)),
+                        position?.Y ?? 0, position?.Offset?.X ?? 0, position?.Offset?.Y ?? 0);
                 var size = textStyle.FontSize ?? 11;
                 var lines = label.PlainText.Split('\n');
+                if (align is not ("left" or "center" or "right") || align != "center" && lines.Length > 1)
+                    style.UnsupportedValue("align");
+                if (vertical is not ("top" or "middle" or "bottom")) style.UnsupportedValue("verticalAlign");
                 var width = Math.Max(position?.Width ?? 0, 6 + lines.Max(line => ChartForgeX.Raster.RgbaCanvas.MeasureTextWidth(line, size, null)) * 1.15);
                 var height = Math.Max(position?.Height ?? 0, 4 + lines.Length * size * 1.6);
                 double x = center.X - (align == "left" ? 0 : align == "right" ? width : width / 2);
                 double y = center.Y - (vertical == "top" ? 0 : vertical == "bottom" ? height : height / 2);
+                if (absolute) { x = center.X; y = center.Y; }
                 Include(x, y);
                 Include(x + width, y + height);
                 var caption = new TopologyNode {
@@ -202,7 +216,7 @@ internal sealed partial class DrawioPageRenderer {
                 }
                 caption.Metadata["drawio.captionEdge"] = cell.Id;
                 PreserveSource(caption.Metadata, source.Layer, source.Order);
-                _chart.Nodes.Add(caption);
+                _captions.Add((source.Order, caption));
             }
             style.ReportUnused();
         }
