@@ -33,6 +33,7 @@ Current Visuals primitives:
 - `HeatmapInsightCard` for dashboard matrix cards with a reporting period, value cells, a right-side insight rail, and a color key.
 - `WorkloadListBlock` for staff, ranked people, or merchant rows with avatar/initial slots, progress rails, status notes, and right-aligned values.
 - `ActivityTimelineBlock` for static SVG/PNG timeline overlays with section labels, status nodes, connector spines, nested checklist rows, hidden-item summaries, timestamps, badges, compact event rows, and node symbols.
+- [`WeekCalendarBlock`](#week-calendar) for timed events and all-day spans in a static week view.
 - `ScheduleTimelineBlock` for dense time-of-day swimlanes with rounded event pills, status stripes, current-time markers, clipped-event metadata, badges, and avatar stacks.
 - `VisualGrid` for composing charts and visual blocks side by side without forcing non-chart content into `ChartGrid`.
 
@@ -430,6 +431,50 @@ var schedule = ScheduleTimelineBlock.Create()
     .AddEvent("Research Analyze Content", 9, 11, lane: 1, color: ChartColor.FromHex("#8B5CF6"), avatars: new[] { "SC", "MR" })
     .AddEvent("Report Review", 16, 17.2, lane: 0, color: ChartColor.FromHex("#5EA2F6"), badge: "Report");
 ```
+
+### Week calendar
+
+Use `WeekCalendarBlock` from `ChartForgeX.Visuals` for a static schedule on a wallpaper, in a report or in an email.
+The first date starts the week. Each visible day has a column and the days share one vertical clock.
+
+```csharp
+using System;
+using System.IO;
+using ChartForgeX;
+using ChartForgeX.VisualBlocks;
+
+var monday = new DateTime(2026, 12, 7);
+var week = WeekCalendarBlock.Create(monday)
+    .Title("Operations")
+    .Size(960, 540)
+    .VisibleDays(DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday,
+        DayOfWeek.Thursday, DayOfWeek.Friday)
+    .VisibleHours(TimeSpan.FromHours(7), TimeSpan.FromHours(18))
+    .WorkingHours(new TimeSpan(8, 30, 0), new TimeSpan(17, 30, 0))
+    .CurrentTime(monday.AddHours(12))
+    .AddAllDayEvent("On call", monday, monday.AddDays(3), Tone.Success)
+    .AddEvent("Planning", monday.AddHours(9), monday.AddHours(11))
+    .AddEvent("Review", monday.AddHours(10), monday.AddHours(12), Tone.Warning, outlined: true)
+    .AddEvent("Migration", monday.AddHours(16), monday.AddDays(1).AddHours(10));
+
+File.WriteAllText("week.svg", week.ToSvg());
+File.WriteAllBytes("week.png", week.ToPng());
+```
+
+The on-call strip covers Monday through Wednesday. Every end is exclusive. A meeting ending at midnight
+leaves the following morning clear. The migration appears twice, once on each side of midnight.
+An ellipsis at a time boundary means the event continues outside that day's visible hours.
+Overlapping meetings share the day column until the last meeting in their group ends.
+
+Supply wall times in one display zone. Convert instants and expand recurring events before adding them.
+A repeated hour shares the same vertical space. End times must follow starts on that clock.
+The marker appears only when you supply `CurrentTime`. Set `Culture` for weekday labels.
+The default view shows seven days from 08:00 to 18:00. Working-hour shading is optional and defaults
+to Monday through Friday when enabled. Pass weekdays after the two times to change the work week.
+
+Short events retain their actual height. Narrow or short events may have no caption. The SVG description
+keeps the original names and intervals of visible events. For a dense PNG, increase the size or select
+fewer days. Leave room for all-day rows above the hour grid.
 
 Visual blocks are exercised through real host-surface contracts as well as isolated component examples. The generated gallery includes a compact 584-pixel email summary, report strips, and a transparent overlay; those artifacts share the same SVG/PNG numeric baseline as charts, topology, wallpapers, and social previews.
 

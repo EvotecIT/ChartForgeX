@@ -26,8 +26,16 @@ internal sealed partial class SvgFactBlockRenderer {
     }
     // These layouts already measure and fit their text inside owned cells or rows. A second scene-wide
     // placement pass can move their captions into neighbouring rows or discard valid edge captions.
-    private static bool NeedsLabelPlacement(IVisualBlock block) => block is not ChartTable && block is not ChartList && block is not MetricCard;
-    private static string RenderCore(IVisualBlock block, string id) => RenderSurface(block, id, writer => {
+    private static bool NeedsLabelPlacement(IVisualBlock block) => block is not ChartTable && block is not ChartList && block is not MetricCard && block is not WeekCalendarBlock;
+    private static string RenderCore(IVisualBlock block, string id) {
+        if (block is WeekCalendarBlock week) {
+            var layout = new WeekCalendarLayout(week);
+            return RenderSurface(block, id, writer => RenderWeekCalendar(writer, week, layout), layout.Description);
+        }
+        return RenderSurface(block, id, writer => RenderContent(writer, block, id));
+    }
+
+    private static void RenderContent(SvgMarkupWriter writer, IVisualBlock block, string id) {
         if (block is ChartTable table) RenderTable(writer, table, id);
         else if (block is ChartList list) RenderList(writer, list);
         else if (block is MetricCard card) RenderMetric(writer, card, id);
@@ -41,7 +49,7 @@ internal sealed partial class SvgFactBlockRenderer {
         else if (block is ActivityTimelineBlock activityBlock) RenderActivityTimeline(writer, activityBlock);
         else if (block is ScheduleTimelineBlock scheduleBlock) RenderScheduleTimeline(writer, scheduleBlock);
         else throw new NotSupportedException("Unsupported static block producer: " + block.GetType().FullName);
-    });
+    }
     private static void RenderList(SvgMarkupWriter writer, ChartList list) {
         var options = list.Options;
         var theme = options.ResolvedTheme;
