@@ -50,6 +50,7 @@ internal static partial class MermaidFlowchartParser {
         ReadStyles(styles, body.Substring(split + 1), span, result, edge: false);
         var target = GetOrAddNode(document, nodes, nodeId, span);
         CopyStyles(target.Styles, styles, span);
+        if (styles.ContainsKey("text-align")) target.TextAlignmentSpan = span;
         if (styles.ContainsKey("opacity")) target.SurfaceOpacitySpan = span;
         return true;
     }
@@ -85,17 +86,20 @@ internal static partial class MermaidFlowchartParser {
             var resolved = MermaidStyleParser.Resolve(definitions, classes, node.Styles, node.Span);
             node.Styles.Clear();
             CopyStyles(node.Styles, resolved);
+            DiagnoseAlignment(node, node.Styles, result);
             MermaidTopologySurfaceElements.Diagnose(node, node.Styles, MermaidTopologySurfaceElements.Supports(document, node), "Flowchart", result);
         }
         foreach(var group in document.Subgraphs) {
             var resolved=MermaidStyleParser.Resolve(definitions,group.Classes,group.Styles,group.Span,includeDefault:false);
             group.Styles.Clear();CopyStyles(group.Styles,resolved);
+            DiagnoseAlignment(group, group.Styles, result);
             MermaidTopologySurfaceElements.Diagnose(group, group.Styles, MermaidTopologySurfaceElements.SupportsGroups(document), "Flowchart", result);
         }
-        ApplyLinkStyles(document, definitions);
+        ApplyLinkStyles(document, definitions, result);
     }
 
-    private static void ApplyLinkStyles(MermaidFlowchartDocument document, Dictionary<string, Dictionary<string, string>> definitions) {
+    private static void ApplyLinkStyles(MermaidFlowchartDocument document, Dictionary<string, Dictionary<string, string>> definitions,
+        MermaidParseResult<MermaidDocument> result) {
         MermaidFlowchartLinkStyle? defaults = null;
         var selected = new Dictionary<int, MermaidFlowchartLinkStyle>();
         foreach (var style in document.LinkStyles) {
@@ -110,12 +114,33 @@ internal static partial class MermaidFlowchartParser {
             var edge = document.Edges[index];
             selected.TryGetValue(index, out var explicitStyle);
             MermaidStyleParser.ResolveEdge(definitions, edge.Classes, edge.Styles, edge.Span, defaults, explicitStyle);
+            // linkStyle reports unsupported declarations at their source. Only
+            // inherited class values still need a target-specific warning here.
+            if (explicitStyle?.Styles.ContainsKey("text-align") != true && defaults?.Styles.ContainsKey("text-align") != true)
+                DiagnoseAlignment(edge, edge.Styles, result);
         }
     }
 
     private static void ReadStyles(Dictionary<string, string> styles, string text, MermaidSourceSpan span,
         MermaidParseResult<MermaidDocument> result, bool edge,bool declaration=false) => MermaidStyleParser.Read(styles, text, span, result, "Flowchart", edge,
-            nativeProperty:edge||declaration?MermaidNativeStyles.SupportsEdge:MermaidTopologySurfaceElements.DeferredSurface);
+            nativeProperty: (property, value) => {
+                if (property == "text-align") return !edge && value is ("left" or "center" or "right");
+                return edge || declaration ? MermaidNativeStyles.SupportsEdge(property, value)
+                    : MermaidTopologySurfaceElements.DeferredSurface(property, value);
+            });
+
+    internal static bool SupportsAlignment(MermaidFlowchartNode node) =>
+        node.Shape is MermaidFlowchartNodeShape.Default or MermaidFlowchartNodeShape.Rectangle
+            or MermaidFlowchartNodeShape.Rounded or MermaidFlowchartNodeShape.TextBlock
+        && !node.Properties.ContainsKey("icon") && !node.Properties.ContainsKey("img");
+
+    private static void DiagnoseAlignment(MermaidAstNode target, Dictionary<string, string> styles,
+        MermaidParseResult<MermaidDocument> result) {
+        if (!styles.TryGetValue("text-align", out var value) || value is not ("left" or "center" or "right")) return;
+        if (target is MermaidFlowchartNode node && SupportsAlignment(node)) return;
+        MermaidParserUtilities.Add(result, target.TextAlignmentSpan ?? target.Span, MermaidDiagnosticSeverity.Warning,
+            "Flowchart text-align is supported on rectangular, rounded and text nodes.", MermaidDiagnosticCodes.UnsupportedStatement);
+    }
 
     private static void CopyStyles(Dictionary<string, string> target, Dictionary<string, string> source, MermaidSourceSpan? span = null) => MermaidStyleParser.Copy(target, source, span);
 }

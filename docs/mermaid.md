@@ -202,7 +202,7 @@ The complete `swimlane-native-layout-depth.mmd` source and downloadable `Swimlan
 
 `swimlane.optimizeRanksByCrossings: true` selects native `LayeredOptimizeRanksByCrossings`. The same native SCC/rank preparation retains authored numeric minima, component membership, backward direction, retained minimum spans and the explicit cross-lane constraint filter. A bounded greedy pass tries finite occupied-rank/bound candidates inside feasible predecessor/successor windows and accepts only lower stable normalized rank-segment crossing scores. It can use legal later-rank slack as well as an earlier feasible rank; it is not the pinned renderer's identical lifting heuristic or a guarantee about final routed paint crossings. Private work/candidate limits retain the best actual evaluated state; null/false keep incumbent bytes. Active use outside automatic Layered/Swimlane coordinates is rejected.
 
-`lineHops: false` retains incumbent paint. True/`arc`/`gap` line hops remain an **open capability gap** and report located unsupported configuration; strict warning policy rejects them. Diagnostics do not implement crossing paint. Source styles and additional dense routing/label/reference qualification also remain open.
+Set `swimlane.lineHops` to `arc` or `gap` to distinguish orthogonal crossings. Set it to `false` for uninterrupted lines. Unsupported curves keep their ordinary stroke.
 
 `usecase-beta` uses the Mermaid 12.2 notation for actors, ellipse or rectangle use cases, system boundaries, associations, include/extend links and generalization. Include and extend require use case endpoints; generalization requires endpoints of the same kind. Associations use direct routes with bends where needed to avoid actor captions; relationship stereotypes receive space between their endpoints. Nested system boundaries are rejected.
 
@@ -249,6 +249,15 @@ Supported flowchart parsing includes:
 Flowcharts accept semicolon-separated statements, including statements on the header line. Semicolons inside quoted labels, node shapes, and pipe edge labels stay inside that label. Every retained statement carries its original line and column. Incomplete shapes, missing edge targets, and unmatched `subgraph`/`end` declarations produce located errors; unsupported trailing syntax is diagnosed instead of being silently discarded.
 
 Flowchart node styles apply `classDef default` and `classDef node` first, then assigned classes in assignment order. `classDef color,box fill:#fed7aa` defines both classes. Repeated definitions merge their properties, with later values winning; repeated assignments retain their place in the source order. Direct `style` declarations override class properties regardless of where the class is defined. Inline names such as `color`, `box` and `external-box` remain intact before compact links (`A:::color-->B`). Each node declaration accepts one inline suffix; use `class A color,box` to assign several classes. A comma inside `A:::color,box` belongs to one literal class name.
+
+Flowcharts and swimlanes accept `text-align:left`, `text-align:center` and `text-align:right` on rectangular, rounded and text nodes. The alignment applies to each line inside the node. It also survives topology JSON replay. Other shapes, image and icon nodes, groups and links report unsupported alignment.
+
+~~~mermaid
+flowchart LR
+  A[Check details<br/>Start]:::entry --> B[Review details<br/>Hold] --> C[Deliver report<br/>End]
+  classDef entry text-align:left,fill:#cffafe
+  style C text-align:right,fill:#e0e7ff
+~~~
 
 Native node paint maps `fill`, `stroke` and text `color`; links map `stroke` and line style. Nonzero numeric `stroke-dasharray` patterns select the shared native dashed pattern and report `CFXM007` because authored dash lengths are retained without exact application. `none` and all-zero patterns select a solid line. The last `linkStyle default` declaration supplies the base, and the last declaration for an edge index overrides it, even when the default appears later. Unsupported properties or paint values remain inspectable with `CFXM007`. Numeric link selectors must refer to edges already declared at that statement; `default` can appear before edges. Invalid edge selectors and empty or repeated inline suffixes report `CFXM008`; the shared renderer and Markdown bridge produce no artifact for those errors.
 

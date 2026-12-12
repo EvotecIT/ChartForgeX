@@ -51,7 +51,7 @@ Open any of these files in draw.io and keep editing. The ordinary `SaveSvg`, `Sa
 
 ## Stencils and shape palettes
 
-Inline stencils stored in a cell's style are decoded and drawn: rectangles, rounded rectangles, ellipses, and paths with lines, curves and elliptical arcs, with fill, stroke, opacity, dash and saved paint state. Supplied libraries take priority over ten built-in `mxgraph.flowchart` shapes. Nested `include-shape` instructions resolve offline with cycle and size checks.
+Inline stencils stored in a cell's style are decoded and drawn: rectangles, rounded rectangles, ellipses, and paths with lines, curves and elliptical arcs, with fill, stroke, opacity, dash and saved paint state. Supplied libraries take priority over 23 built-in `mxgraph.flowchart` stencils, including Database, Delay, Display and Sort. The Document shape also accepts a wave depth. Nested `include-shape` instructions resolve offline with cycle and size checks.
 
 ```csharp
 var options = new DrawioRenderOptions();

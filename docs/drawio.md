@@ -65,7 +65,20 @@ options.StencilLibraries.Add(DrawioStencilLibrary.Parse(
 var preview = diagram.Pages[0].Render(options);
 ~~~
 
-Line, Bézier, and elliptical arc paths, rectangles, rounded rectangles, and ellipses render through the same scene in SVG, PNG, and static HTML. Supported paint state includes fill, stroke, opacity, and dash settings. Named `include-shape` instructions resolve within registered libraries and scale the included geometry into its local bounds. Rendering allows 16 nested definitions including the root and checks the combined instruction and path budgets. Cycles, missing definitions, stencil text and external images can produce partial output. Missing libraries, unsupported instructions, and incomplete projections produce cell-scoped diagnostics. Caller definitions take precedence over ten built-in `mxgraph.flowchart` symbols. The offline set covers `process`, `decision`, `data`, `connector`, `terminator`, `preparation`, `manual_input`, `manual_operation`, `predefined_process` and `off_page_connector`.
+Line, Bézier, and elliptical arc paths, rectangles, rounded rectangles, and ellipses render through the same scene in SVG, PNG, and static HTML. Supported paint state includes fill, stroke, opacity, and dash settings. Named `include-shape` instructions resolve within registered libraries and scale the included geometry into its local bounds. Rendering allows 16 nested definitions including the root and checks the combined instruction and path budgets. Cycles, missing definitions, stencil text and external images can produce partial output. Missing libraries, unsupported instructions, and incomplete projections produce cell-scoped diagnostics. Caller definitions take precedence over the built-in symbols.
+
+### Offline flowchart palette
+
+Use the `mxgraph.flowchart.` prefix followed by a symbol name. The built-in stencils work in cells and nested `include-shape` instructions.
+
+| Family | Stencil names |
+| --- | --- |
+| Steps and decisions | `process`, `decision`, `predefined_process`, `terminator`, `preparation`, `delay`, `loop_limit` |
+| Data and storage | `data`, `database`, `direct_data`, `stored_data`, `internal_storage`, `display` |
+| Input and operations | `manual_input`, `manual_operation`, `extract_or_measurement`, `merge_or_storage`, `sort` |
+| Connectors | `connector`, `off_page_connector`, `on-page_reference`, `or_2`, `summing_junction` |
+
+For compound symbols such as `database`, automatic connections follow the outer contour. Interior lines stay visible and do not act as attachment boundaries. The separate cell shape `mxgraph.flowchart.document2` has rounded top corners and an adjustable bottom wave. Set `size` from zero to one, for example `shape=mxgraph.flowchart.document2;size=0.25;`.
 
 ## Custom shape palettes
 
