@@ -9,44 +9,65 @@ namespace ChartForgeX.Interactivity.Html;
 
 // Compacts responsive paint while retaining the ordinary static SVG contract.
 internal static class HtmlCompactSvg {
-    // Returns the compacted tree so the layout specification reads the same parsed drawing it serializes.
+    private static readonly XName Role = "data-cfx-role";
+    private static readonly HashSet<XName> RedundantCellAttributes = new() {
+        "id", "aria-label", "role", "data-cfx-source-id", "data-cfx-meta-state", "data-cfx-state-label",
+        "data-cfx-series-key", "data-cfx-series-scope", "data-cfx-point", "data-cfx-source-point",
+        "data-cfx-series", "data-cfx-value", "data-cfx-x", "data-cfx-y"
+    };
+
+    // Find optional work in one traversal. Rewrites need stable nodes, so defer moves until traversal finishes.
     internal static XElement Compact(string svg, int printWidth) {
         var root = XElement.Parse(svg, LoadOptions.PreserveWhitespace);
-        ShortenNamespaces(root);
-        root.SetAttributeValue("style", "display:block;width:100%;max-width:" + printWidth.ToString(CultureInfo.InvariantCulture) + "px;height:auto");
-        var cells = root.Descendants().Where(e => (string?)e.Attribute("data-cfx-role") == "heatmap-cell").ToArray();
-        foreach (var cell in cells) {
-            var link = cell.Elements().FirstOrDefault(e => e.Name.LocalName == "a" && (string?)e.Attribute("data-cfx-role") == "heatmap-cell-link");
-            if (link == null || cell.Elements().Count() != 1) continue;
-            // The link's title supplies both its accessible name and its native hover tooltip.
-            foreach (var name in new[] { "id", "aria-label", "role", "data-cfx-source-id", "data-cfx-meta-state", "data-cfx-state-label", "data-cfx-series-key", "data-cfx-series-scope", "data-cfx-point", "data-cfx-source-point", "data-cfx-series", "data-cfx-value", "data-cfx-x", "data-cfx-y" }) cell.Attribute(name)?.Remove();
-            link.SetAttributeValue("tabindex", null);
-            link.SetAttributeValue("data-cfx-role", "heatmap-cell");
-            foreach (var attribute in cell.Attributes().ToArray()) link.SetAttributeValue(attribute.Name, attribute.Value);
-            foreach (var shape in link.Descendants().Where(e => e.Name.LocalName == "rect" && (string?)e.Attribute("data-cfx-role") == "heatmap-cell-shape" && (string?)e.Attribute("stroke") == "none"))
-                shape.Attribute("stroke-width")?.Remove();
-            cell.ReplaceWith(link);
-        }
-        // An image role makes its descendants presentational; linked marks must remain exposed as links.
-        if (root.Descendants().Any(e => e.Name.LocalName == "a" && e.Attribute("href") != null) && (string?)root.Attribute("role") == "img")
-            root.SetAttributeValue("role", "group");
-        DeduplicatePatterns(root);
-        RemoveUnneededClips(root);
-        return root;
-    }
-    private static readonly Regex GeneratedNamespace = new(@"^cfx-(?:v2|scope)-([0-9a-f]{24})[0-9a-f]{40}(?=-)", RegexOptions.CultureInvariant);
-    private static readonly Regex UrlReference = new(@"url\(#([^)]*)\)", RegexOptions.CultureInvariant);
-    // Keep 96 bits of generated identity; replace only references to IDs in this drawing, never user text.
-    private static void ShortenNamespaces(XElement root) {
         var aliases = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (var attribute in root.DescendantsAndSelf().Attributes("id")) {
-            if (!attribute.Value.StartsWith("cfx-", StringComparison.Ordinal)) continue;
-            var match = GeneratedNamespace.Match(attribute.Value);
-            if (!match.Success) continue;
-            aliases[attribute.Value] = CompactHex(match.Groups[1].Value) + attribute.Value.Substring(match.Length);
+        var cells = new List<XElement>();
+        var hasLinks = false;
+        var hasPatterns = false;
+        var hasClips = false;
+        foreach (var element in root.DescendantsAndSelf()) {
+            if (element.Attribute("id") is { } id && id.Value.StartsWith("cfx-", StringComparison.Ordinal)) {
+                var match = GeneratedNamespace.Match(id.Value);
+                if (match.Success) aliases[id.Value] = CompactHex(match.Groups[1].Value) + id.Value.Substring(match.Length);
+            }
+            if (element == root) continue;
+            switch (element.Name.LocalName) {
+                case "a": hasLinks |= element.Attribute("href") != null; break;
+                case "pattern": hasPatterns = true; break;
+                case "clipPath": hasClips = true; break;
+            }
+            if ((string?)element.Attribute(Role) == "heatmap-cell") cells.Add(element);
         }
         RewriteReferences(root, aliases, true);
+        root.SetAttributeValue("style", "display:block;width:100%;max-width:" + printWidth.ToString(CultureInfo.InvariantCulture) + "px;height:auto");
+        foreach (var cell in cells) PromoteCellLink(cell);
+        // An image role makes its descendants presentational; linked marks must remain exposed as links.
+        if (hasLinks && (string?)root.Attribute("role") == "img") root.SetAttributeValue("role", "group");
+        if (hasPatterns) DeduplicatePatterns(root);
+        if (hasClips) RemoveUnneededClips(root);
+        return root;
     }
+
+    private static void PromoteCellLink(XElement cell) {
+        using var children = cell.Elements().GetEnumerator();
+        if (!children.MoveNext()) return;
+        var link = children.Current;
+        if (link.Name.LocalName != "a" || (string?)link.Attribute(Role) != "heatmap-cell-link" || children.MoveNext()) return;
+
+        // The link's title supplies both its accessible name and its native hover tooltip.
+        link.SetAttributeValue("tabindex", null);
+        foreach (var attribute in cell.Attributes())
+            if (!RedundantCellAttributes.Contains(attribute.Name)) link.SetAttributeValue(attribute.Name, attribute.Value);
+        foreach (var shape in link.Descendants())
+            if (shape.Name.LocalName == "rect" && (string?)shape.Attribute(Role) == "heatmap-cell-shape" && (string?)shape.Attribute("stroke") == "none")
+                shape.Attribute("stroke-width")?.Remove();
+
+        // Adding a parented XElement clones the entire subtree. Move the original with its title and paint intact.
+        link.Remove();
+        cell.ReplaceWith(link);
+    }
+
+    private static readonly Regex GeneratedNamespace = new(@"^cfx-(?:v2|scope)-([0-9a-f]{24})[0-9a-f]{40}(?=-)", RegexOptions.CultureInvariant);
+    private static readonly Regex UrlReference = new(@"url\(#([^)]*)\)", RegexOptions.CultureInvariant);
     // The compact form of a generated namespace: its first 96 bits as URL-safe base64.
     internal static string? ShortNamespace(string? generated) {
         if (generated == null) return null;
@@ -123,7 +144,10 @@ internal static class HtmlCompactSvg {
             if (clip.Elements().Count() != 1 || group.Elements().Count() != 1) continue;
             var bounds = clip.Elements().First(); var rect = group.Elements().First();
             if ((string?)clip.Attribute("clipPathUnits") != "userSpaceOnUse" || bounds.Name.LocalName != "rect" || rect.Name.LocalName != "rect" || (string?)rect.Attribute("stroke") != "none") continue;
-            if (Contains(bounds, rect)) group.ReplaceWith(rect);
+            if (Contains(bounds, rect)) {
+                rect.Remove();
+                group.ReplaceWith(rect);
+            }
         }
         // Pattern tiles replace their clipped line scopes; retire the now-unreferenced outlines as well.
         var references = new HashSet<string>(StringComparer.Ordinal);

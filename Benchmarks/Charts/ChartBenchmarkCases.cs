@@ -17,6 +17,7 @@ public static class ChartBenchmarkCases {
         "timeline-8" => Timeline(8, 11, false),
         "latency" => Latency(),
         "calendar" => Calendar(),
+        "linked-heatmap" => LinkedHeatmap(),
         "cartesian" => Cartesian(),
         "donut" => Donut(),
         _ => throw new ArgumentOutOfRangeException(nameof(fixture))
@@ -77,6 +78,18 @@ public static class ChartBenchmarkCases {
         }
 
         return chart.AddLine("Median", median).AddLine("95th percentile", p95);
+    }
+
+    private static Chart LinkedHeatmap() {
+        var chart = Report(1100, 720).StateCategories(
+            new ChartStateCategory("up", "Up", ChartColor.FromHex("#2F9E44")),
+            new ChartStateCategory("down", "Down", ChartColor.FromHex("#D6336C"), ChartStatePattern.CrossHatched));
+        for (int row = 0; row < 12; row++) {
+            var cells = Enumerable.Range(0, 30).Select(day => new ChartHeatmapCell(
+                (day + row) % 7 == 0 ? "down" : "up", tooltip: $"Day {day + 1}", href: $"#check-{row}-{day}"));
+            chart.AddHeatmapCategoryRow($"Service {row + 1}", cells);
+        }
+        return chart;
     }
 
     private static Chart Calendar() {
