@@ -11,7 +11,7 @@ namespace ChartForgeX.Interactivity.Html;
 
 // The portable layout IR retains native paint and source semantics. It contains no sampled widths or coordinate derivatives.
 internal static class HtmlChartLayoutSpecification {
-    internal static string Serialize(Chart chart, int minimum, int maximum, int height, int printWidth, string? scope, out string svg) {
+    internal static string Serialize(Chart chart, int minimum, int maximum, int height, int printWidth, string? scope, bool includeSeriesData, out string svg) {
         var matrixWindow = chart.Options.Heatmap.ColumnWindow;
         // Serialize every source column, retaining the caller's opening position independently of native preparation.
         chart.Options.Heatmap.ColumnWindow = ChartHeatmapColumnWindow.Squeeze;
@@ -45,8 +45,9 @@ internal static class HtmlChartLayoutSpecification {
             .Append(",\"legendPosition\":").Append(HtmlJsonString.Encode(chart.Options.Legend.Position.ToString()));
         if (HtmlRadialLayoutSpecification.Supports(chart)) HtmlRadialLayoutSpecification.Append(output, chart, context, prepared, authoredHeight, minimum);
         else output.Append(CompactTypeSizes(context.Theme.Typography, minimum));
-        // Source values and labels travel with the serialized native scene, including typed observations and category/time formatting.
         HtmlChartLayoutBars.Append(output, chart, prepared);
+        // Reflow uses the native drawing and the bar slots. Only host data readers need a second point catalogue.
+        if (!includeSeriesData) return output.Append('}').ToString();
         output.Append(",\"series\":["); var first = true;
         foreach (var series in root.Descendants().Where(e => (string?)e.Attribute("data-cfx-role") == "series")) {
             if (!first) output.Append(','); first = false;

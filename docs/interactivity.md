@@ -900,7 +900,17 @@ schedule can register `HtmlInteractiveChartRenderer.FeatureScript` alongside
 
 For a report that needs a drawing without interactive controls, use
 `new HtmlResponsiveChartRenderer().RenderFragment(chart, minimumWidth: 240, maximumWidth: 1600)`.
-Native preparation emits one portable `chartforgex/layout-2` specification with
+
+When the host only displays the chart, it can skip the second copy of point values in the layout JSON.
+
+```csharp
+var renderer = new HtmlResponsiveChartRenderer { IncludeSeriesData = false };
+var fragment = renderer.RenderFragment(chart, minimumWidth: 240, maximumWidth: 1600);
+```
+
+This works with compressed layouts and `RenderFragmentWithoutAssets`. The native SVG still contains mark metadata and captions. This option does not redact chart data. Leave the default enabled for consumers that read the layout’s `series` array.
+
+By default native preparation emits one portable `chartforgex/layout-2` specification with
 source series values, candidate axis captions, semantic paint, plot bounds and
 category-slot constraints. The browser measures captions in their actual token
 font, allocates bar slots and legend rows, and projects geometry into the panel's

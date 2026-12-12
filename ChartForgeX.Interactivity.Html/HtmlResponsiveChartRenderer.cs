@@ -38,6 +38,10 @@ public sealed class HtmlResponsiveChartRenderer {
     /// nonce (see <see cref="HtmlStrictStyles"/>).</summary>
     public string? Nonce { get; set; }
 
+    /// <summary>Includes the source series array in the layout JSON for host readers. Defaults to true.</summary>
+    /// <remarks>Disable for display-only reports. The SVG still carries visible values and mark metadata.</remarks>
+    public bool IncludeSeriesData { get; set; } = true;
+
     /// <summary>
     /// Returns the scoped stylesheet that lets a <see cref="ThemeMode.Auto"/> chart follow the viewer's colour scheme, or
     /// null when the chart has an explicit mode or its own SVG colour variables.
@@ -85,7 +89,7 @@ public sealed class HtmlResponsiveChartRenderer {
 
     private string? TrimmedNonce => string.IsNullOrWhiteSpace(Nonce) ? null : Nonce!.Trim();
 
-    private static string Render(Chart chart, int minimumWidth, int maximumWidth, int? height,
+    private string Render(Chart chart, int minimumWidth, int maximumWidth, int? height,
         string? idScope, bool compressLayouts, int? printWidth, bool assets, string? scriptNonce) {
         if (chart == null) throw new ArgumentNullException(nameof(chart));
         if (minimumWidth < 160 || maximumWidth < minimumWidth || maximumWidth > 8192) throw new ArgumentOutOfRangeException(nameof(minimumWidth));
@@ -97,12 +101,12 @@ public sealed class HtmlResponsiveChartRenderer {
         try {
             // The serialized drawing writes the Auto colours as scoped properties; the caller's options are restored below.
             if (auto != null) chart.Options.SvgColorVariables = auto.Variables;
-            var specification = HtmlChartLayoutSpecification.Serialize(chart, minimumWidth, maximumWidth, drawingHeight, fallbackWidth, idScope, out var fallback);
+            var specification = HtmlChartLayoutSpecification.Serialize(chart, minimumWidth, maximumWidth, drawingHeight, fallbackWidth, idScope, IncludeSeriesData, out var fallback);
             var data = compressLayouts ? Compress(specification) : specification;
             var attribute = compressLayouts ? "data-cfx-spec-gzip" : "data-cfx-spec";
             var payload = assets ? "<script type=\"" + (compressLayouts ? "application/octet-stream" : "application/json") + "\" " + attribute + ">" + data + "</script>"
                 : "<span hidden " + attribute + ">" + WebUtility.HtmlEncode(data) + "</span>";
-            var runtime = HtmlRadialLayoutSpecification.Supports(chart) ? RadialScript.Value + LayoutScript.Value : LayoutScript.Value;
+            var runtime = assets ? (HtmlRadialLayoutSpecification.Supports(chart) ? Script : LayoutScript.Value) : null;
             return "<div data-cfx-responsive-chart" + auto?.RootAttributes + " style=\"min-width:" + minimumWidth + "px;max-width:" + maximumWidth + "px;margin-inline:auto\">" +
                 (assets ? "<style>" + StyleSheet + "</style>" + auto?.StyleElement : "") + fallback + payload + (assets ? (scriptNonce == null ? "<script>" : "<script nonce=\"" + WebUtility.HtmlEncode(scriptNonce) + "\">") + runtime + "</script>" : "") + "</div>";
         } finally { if (auto != null) chart.Options.SvgColorVariables = null; chart.Size(size.Width, size.Height); chart.Options.XAxis = x; chart.Options.YAxis = y; chart.Options.Heatmap.ColumnWindow = window; }
@@ -112,6 +116,6 @@ public sealed class HtmlResponsiveChartRenderer {
         using (var gzip = new GZipStream(buffer, CompressionLevel.Optimal, leaveOpen: true)) {
             var bytes = Encoding.UTF8.GetBytes(text); gzip.Write(bytes, 0, bytes.Length);
         }
-        return Convert.ToBase64String(buffer.ToArray());
+        return Convert.ToBase64String(buffer.GetBuffer(), 0, checked((int)buffer.Length));
     }
 }

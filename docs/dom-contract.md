@@ -153,6 +153,8 @@ attributes are not present on that link. Hosts should select the link by its rol
 and use its `href` for navigation, instead of assuming a nested anchor or generated
 ID. Static SVG and the interactive adapter retain their own existing contracts.
 
+The layout JSON includes `series` by default. Setting `HtmlResponsiveChartRenderer.IncludeSeriesData` to `false` omits this member. The projection still reads the original SVG, bar slots and other layout fields. Consumers that need the series array should keep the default.
+
 Responsive drawings with links use an SVG group role so that links remain exposed
 to assistive technology. Generated definition IDs are implementation details;
 the mounted runtime namespaces each chart independently.
