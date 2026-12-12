@@ -39,9 +39,19 @@ internal sealed partial class DrawioPageRenderer {
         }
         // Dependency order must not change paint order.
         _mappedEdges.Sort((a, b) => a.Source.Order.CompareTo(b.Source.Order));
-        foreach (var caption in _captions.OrderBy(c => c.Order)) _chart.Nodes.Add(caption.Node);
+        if (_captions.Count > 0) {
+            var ordered = _chart.Nodes.Select(node => (Order: NodeOrder(node), Node: node))
+                .Concat(_captions).OrderBy(item => item.Order).ToArray();
+            _chart.Nodes.Clear();
+            foreach (var item in ordered) _chart.Nodes.Add(item.Node);
+        }
         _chart.Edges.Clear();
         foreach (var mapped in _mappedEdges) _chart.Edges.Add(mapped.Edge);
+    }
+
+    private int NodeOrder(TopologyNode node) {
+        var id = node.Metadata.TryGetValue("drawio.headerOf", out var parent) ? parent : node.Id;
+        return _vertices.TryGetValue(id, out var vertex) ? vertex.Order : int.MaxValue;
     }
 
     private void ChargeRoute(IReadOnlyList<ChartPoint> route, string id) {

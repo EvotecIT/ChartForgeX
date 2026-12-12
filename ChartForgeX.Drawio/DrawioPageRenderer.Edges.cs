@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using ChartForgeX.Primitives;
 using ChartForgeX.Topology;
+using ChartForgeX.Typography;
 
 namespace ChartForgeX.Drawio;
 
@@ -137,7 +138,7 @@ internal sealed partial class DrawioPageRenderer {
             ApplyLabelGeometry(edge, labelGeometry, exactRoute ? route : null, source);
             if (align != "center" || vertical != "middle" || leftPadding != 0) {
                 var size = edge.TextStyle?.FontSize ?? 11;
-                var half = ChartForgeX.Raster.RgbaCanvas.MeasureTextWidth(edge.LabelContent.PlainText, size, null) / 2;
+                var half = CaptionMetrics(edge.LabelContent, edge.TextStyle, size).Width / 2;
                 var dx = (align == "left" ? half : align == "right" ? -half : 0) + leftPadding;
                 var dy = vertical == "bottom" ? -size * .7 : vertical == "top" ? size * .7 : 0;
                 if (edge.LabelPosition is { } position) {
@@ -156,6 +157,13 @@ internal sealed partial class DrawioPageRenderer {
         // Labels use the original control polygon. Check stacking on the painted curve.
         _mappedEdges.Add((source, edge, edge.PathGeometry?.RoutePoints() ?? route));
         _chart.Edges.Add(edge);
+    }
+
+    private TextMetrics CaptionMetrics(TextContent content, TextStyleOverride? policy, double size) {
+        var font = _chart.Theme.Typography.ToFontSpec();
+        var style = content.IsStructured ? TopologyTextPolicy.ResolveStructured(policy, font, size)
+            : TopologyTextPolicy.Resolve(policy, font, size, 400);
+        return TextLayoutEngine.Measure(content, style);
     }
 
     private DrawioGeometry? AddConnectorLabels(TopologyEdge edge, DrawioCell cell, List<ChartPoint> route, PlacedEdge source) {
@@ -193,12 +201,12 @@ internal sealed partial class DrawioPageRenderer {
                     : PositionAlong(route, Math.Max(0, Math.Min(1, ((position?.X ?? 0) + 1) / 2)),
                         position?.Y ?? 0, position?.Offset?.X ?? 0, position?.Offset?.Y ?? 0);
                 var size = textStyle.FontSize ?? 11;
-                var lines = label.PlainText.Split('\n');
-                if (align is not ("left" or "center" or "right") || align != "center" && lines.Length > 1)
+                var metrics = CaptionMetrics(label, textStyle, size);
+                if (align is not ("left" or "center" or "right") || align != "center" && (absolute || label.PlainText.IndexOf('\n') >= 0))
                     style.UnsupportedValue("align");
-                if (vertical is not ("top" or "middle" or "bottom")) style.UnsupportedValue("verticalAlign");
-                var width = Math.Max(position?.Width ?? 0, 6 + lines.Max(line => ChartForgeX.Raster.RgbaCanvas.MeasureTextWidth(line, size, null)) * 1.15);
-                var height = Math.Max(position?.Height ?? 0, 4 + lines.Length * size * 1.6);
+                if (vertical is not ("top" or "middle" or "bottom") || absolute && vertical != "middle") style.UnsupportedValue("verticalAlign");
+                var width = Math.Max(position?.Width ?? 0, 6 + metrics.Width);
+                var height = Math.Max(position?.Height ?? 0, 4 + Math.Max(metrics.Height, metrics.LineHeight * (1 + label.PlainText.Count(c => c == '\n'))));
                 double x = center.X - (align == "left" ? 0 : align == "right" ? width : width / 2);
                 double y = center.Y - (vertical == "top" ? 0 : vertical == "bottom" ? height : height / 2);
                 if (absolute) { x = center.X; y = center.Y; }

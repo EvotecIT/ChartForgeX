@@ -12,7 +12,7 @@ public sealed class DrawioJunctionTests {
             <mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/>
             <mxCell id="branch" edge="1" parent="1" target="bus" value="Branch"><mxGeometry relative="1">
               <mxPoint x="140" y="150" as="sourcePoint"/></mxGeometry></mxCell>
-            <mxCell id="early" vertex="1" parent="branch" style="edgeLabel;" value="Early"><mxGeometry relative="0" x="50" y="30"/></mxCell>
+            <mxCell id="early" vertex="1" parent="branch" style="edgeLabel;align=right;verticalAlign=bottom;" value="Early"><mxGeometry relative="0" x="50" y="30" width="200" height="70"/></mxCell>
             <mxCell id="s" vertex="1" parent="1"><mxGeometry width="40" height="40"/></mxCell>
             <mxCell id="t" vertex="1" parent="1"><mxGeometry x="200" y="100" width="40" height="40"/></mxCell>
             <mxCell id="bus" edge="1" parent="1" source="s" target="t" value="Bus"
@@ -22,9 +22,12 @@ public sealed class DrawioJunctionTests {
             """).Pages[0].Render();
         var envelope = result.Topology.ToInterchangeEnvelope();
         var captions = envelope.Nodes.Where(n => n.Id == "early" || n.Id == "late").ToList();
-        Assert.Equal(new[] { "early", "late" }, captions.Select(n => n.Id));
+        Assert.Equal(new[] { "early", "s", "t", "late" },
+            envelope.Nodes.Where(n => n.Id is "early" or "late" or "s" or "t").Select(n => n.Id));
         var origin = envelope.Nodes.Single(n => n.Id == "s");
         Assert.All(captions, n => { Assert.Equal(origin.X + 50, n.X); Assert.Equal(origin.Y + 30, n.Y); });
+        Assert.Contains(result.Diagnostics, d => d.CellId == "early" && d.Message.Contains("align"));
+        Assert.Contains(result.Diagnostics, d => d.CellId == "early" && d.Message.Contains("verticalAlign"));
         Assert.Contains(result.Diagnostics, d => d.CellId == "late" && d.Message.Contains("align"));
         var route = envelope.Edges.Single(e => e.Id == "bus").ResolvedRoute;
         var tip = envelope.Edges.Single(e => e.Id == "branch").ResolvedRoute.Last();
@@ -32,6 +35,21 @@ public sealed class DrawioJunctionTests {
             (tip.X - route[i].X) * (tip.X - route[i - 1].X) <= 0 &&
             (tip.Y - route[i].Y) * (tip.Y - route[i - 1].Y) <= 0 &&
             (route[i].X == route[i - 1].X || route[i].Y == route[i - 1].Y));
+    }
+
+    [Fact]
+    public void StyledCaptionUsesItsOwnFontAndPrecedesALaterOpaqueShape() {
+        var result = DrawioDocument.Parse("""
+            <mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/>
+            <mxCell id="bus" edge="1" parent="1" value="Bus"><mxGeometry relative="1">
+              <mxPoint x="40" y="160" as="sourcePoint"/><mxPoint x="440" y="160" as="targetPoint"/></mxGeometry></mxCell>
+            <mxCell id="early" vertex="1" parent="bus" style="edgeLabel;html=1;fontFamily=monospace;fontSize=18;fontStyle=3;"
+                value="&lt;b&gt;iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii&lt;/b&gt;"><mxGeometry relative="1" y="60"/></mxCell>
+            <mxCell id="cover" vertex="1" parent="1"><mxGeometry x="200" y="80" width="100" height="40"/></mxCell>
+            </root></mxGraphModel>
+            """).Pages[0].Render(new DrawioRenderOptions { RequireLossless = true });
+        var nodes = result.Topology.ToInterchangeEnvelope().Nodes.Where(n => n.Id is "early" or "cover");
+        Assert.Equal(new[] { "early", "cover" }, nodes.Select(n => n.Id));
     }
 
     [Theory]
@@ -47,6 +65,7 @@ public sealed class DrawioJunctionTests {
               <shape name="Badge"><foreground>
                 <dashed dashed="1"/><dashpattern pattern="4 2"/><fillcolor color="#0000FF"/>
                 {(save ? "<save/>" : "")}
+                <strokewidth width="6"/>
                 <include-shape name="probe.part" x="0" y="0" w="50" h="50"/>
                 {(save ? "<restore/>" : "")}
                 <rect x="50" y="50" w="50" h="50"/><fillstroke/>
@@ -60,6 +79,7 @@ public sealed class DrawioJunctionTests {
             """).Pages[0].Render(options);
         var parts = Assert.Single(result.Topology.ToInterchangeEnvelope().Nodes).Topology!.SurfacePaths;
         Assert.Equal(2, parts.Count);
+        Assert.Equal(1d, parts[0].StrokeWidth);
         Assert.All(parts, p => Assert.Equal(new double[] { 4, 2 }, p.DashPattern));
         Assert.Equal(save ? 0 : 255, parts[1].Fill!.Value.R);
     }

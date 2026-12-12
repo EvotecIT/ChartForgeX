@@ -19,7 +19,7 @@ internal sealed partial class DrawioStencilDrawing {
     private readonly Stack<PaintState> _states = new();
     private readonly HashSet<string> _reported = new(StringComparer.Ordinal);
     private readonly Action<string> _unsupported;
-    private readonly double _scaleX, _scaleY;
+    private readonly double _scaleX, _scaleY, _cellStrokeWidth;
     private double _offsetX, _offsetY;
     private sealed class Expansion {
         internal Func<string, XElement?> Resolve = _ => null;
@@ -35,6 +35,7 @@ internal sealed partial class DrawioStencilDrawing {
     private DrawioStencilDrawing(XElement shape, double width, double height, ChartColor fill, ChartColor stroke,
         double strokeWidth, IReadOnlyList<double>? dashPattern, Action<string> unsupported) {
         _unsupported = unsupported;
+        _cellStrokeWidth = strokeWidth;
         if (shape.Name != "shape") throw new FormatException("A stencil definition requires an unqualified shape element.");
         var sourceWidth = Number(shape, "w", 0.001, MaximumCoordinate, 100);
         var sourceHeight = Number(shape, "h", 0.001, MaximumCoordinate, 100);
@@ -167,7 +168,7 @@ internal sealed partial class DrawioStencilDrawing {
         var width = Number(item, "w", .001, MaximumCoordinate) * _scaleX;
         var height = Number(item, "h", .001, MaximumCoordinate) * _scaleY;
         var child = new DrawioStencilDrawing(definition, width, height, _paint.Fill, _paint.Stroke,
-            _paint.Width, null, _unsupported) { _expansion = _expansion };
+            _cellStrokeWidth, null, _unsupported) { _expansion = _expansion };
         child._offsetX += origin.X;
         child._offsetY += origin.Y;
         var pen = child._paint.Width;

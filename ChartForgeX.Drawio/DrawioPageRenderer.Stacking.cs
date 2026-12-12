@@ -9,7 +9,11 @@ internal sealed partial class DrawioPageRenderer {
     private const int MaximumStackingChecks = 200000;
 
     private void ReportStacking() {
-        var visible = _vertices.Values.Where(vertex => vertex.HasVisibleInk).OrderBy(vertex => vertex.Order).ToArray();
+        var visible = _vertices.Values.Where(vertex => vertex.HasVisibleInk).Concat(_captions.Select(item => {
+            var node = item.Node;
+            var bounds = new ChartRect(node.X, node.Y, node.Width, node.Height);
+            return new PlacedVertex(node.Id, bounds, item.Order, 0, false) { InkBounds = bounds };
+        })).OrderBy(vertex => vertex.Order).ToArray();
         var nodes = visible.Where(vertex => !vertex.IsGroup).ToArray();
         var groups = visible.Where(vertex => vertex.IsGroup).ToArray();
         var checks = 0;
