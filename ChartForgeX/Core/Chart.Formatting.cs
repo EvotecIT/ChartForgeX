@@ -33,19 +33,24 @@ public sealed partial class ChartOptions {
     /// <summary>Gets or sets the unit appended to values in tooltips, readouts and accessible names and to the single reading of a gauge, progress or bullet chart, or null for none.</summary>
     public string? ValueUnit { get; set; }
 
-    /// <summary>Appends <see cref="ValueUnit"/> to a formatted value: "%" and other symbols attach directly, words follow a space; a value that already ends with the unit is unchanged.</summary>
-    internal string WithUnit(string formatted) => AppendUnit(formatted, ValueUnit);
+    /// <summary>Appends <see cref="ValueUnit"/> to a value written by <paramref name="format"/>: "%" and other symbols attach directly, words follow a space; a value that already ends with the unit is unchanged.</summary>
+    internal string WithUnit(string formatted, ChartValueFormat? format) => AppendUnit(formatted, ValueUnit, format);
 
     // The unit must stand on its own: "12 ms" ends with "ms" but not with the unit "s".
     private static bool EndsWithUnit(string text, string unit) =>
         text.EndsWith(unit, StringComparison.Ordinal) && (text.Length == unit.Length || !char.IsLetter(unit[0]) || !char.IsLetter(text[text.Length - unit.Length - 1]));
 
-    internal static string AppendUnit(string formatted, string? unit) {
+    // "1B" in a shortened format is a billion, not one byte: its k, M or B belongs to the number.
+    private static bool EndsWithMagnitude(string text, string unit, ChartValueFormat? format) => format?.ShortensValues == true
+        && (unit is "k" or "M" or "B") && text.Length > 1 && char.IsDigit(text[text.Length - 2]);
+
+    internal static string AppendUnit(string formatted, string? unit, ChartValueFormat? format) {
         // A value format that already writes the unit ("12.5 ms") keeps a single copy.
         // ValueUnit is a public setter and portable data can carry it, so a blank unit means no unit here too.
         if (string.IsNullOrWhiteSpace(unit) || formatted.Length == 0) return formatted;
         unit = unit!.Trim();
-        if (EndsWithUnit(formatted.TrimEnd(), unit)) return formatted;
+        var text = formatted.TrimEnd();
+        if (EndsWithUnit(text, unit) && !EndsWithMagnitude(text, unit, format)) return formatted;
         return formatted + (unit.Length == 1 && !char.IsLetterOrDigit(unit[0]) ? unit : " " + unit);
     }
 }

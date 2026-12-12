@@ -95,6 +95,8 @@ internal static partial class TextShaper {
         }
         if (face.TabularNumerals) layout.Apply(glyphs, tag, TabularSubstitution, budget: budget);
         glyphs.RemoveAll(glyph => glyph.Ignorable);
+        // A space taken from the face's own glyphs is as wide as they are at this size.
+        foreach (var glyph in glyphs) if (glyph.SpaceAdvance.HasValue) glyph.SpaceAdvance = SpaceAdvance(face, glyph.CodePoint);
         foreach (var glyph in glyphs) glyph.XAdvance = glyph.SpaceAdvance
             ?? (complex && (run.Script == "mymr" || run.Script == "sinh") && layout.IsMarkGlyph(glyph) ? 0 : face.AdvanceWidth(glyph.Glyph));
         if (positioned) {

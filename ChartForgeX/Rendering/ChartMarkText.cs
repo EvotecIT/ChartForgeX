@@ -26,6 +26,13 @@ internal static class ChartMarkText {
         return ChartColorBlend.Contrast(composed);
     }
 
+    /// <summary>Chooses text on a mark painted by <paramref name="fillPaint"/>, so a page that changes the paint or the backdrop keeps readable ink.</summary>
+    internal static (ChartColor Color, SvgPaint Paint) OnPaintedMark(ChartColor fill, SvgColorRole fillRole, SvgPaint fillPaint, ChartColor backdrop) {
+        var ink = ChartColorMath.AccessibleTextOnBackground(ChartColorMath.CompositeOverOpaque(fill, backdrop));
+        return (ink, fill.A == 255 ? SvgPaint.Contrast(fill, fillRole)
+            : SvgPaint.ContrastOver(ink, SvgPaint.Literal(ink), new[] { SvgPaint.Of(backdrop, SvgColorRole.Surface), fillPaint }));
+    }
+
     /// <summary>Resolves prepared numeric matrix ink from canonical frame surfaces and observed scale strength.</summary>
     internal static ChartColorBlend OnHeatmapCell(Chart chart, VisualThemeColors colors, VisualFrame frame,
         ChartColor fill, ChartColor? high, double value, double min, double max,

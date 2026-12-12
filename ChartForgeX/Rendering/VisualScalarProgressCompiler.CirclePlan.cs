@@ -99,7 +99,7 @@ internal static partial class VisualScalarProgressCompiler {
             var status = ratio < .6 ? "negative" : ratio < .8 ? "warning" : "positive";
             var state = _stateRole == ChartSeriesState.None ? RatioState(ratio) : _stateRole;
             var color = CircleColor(ratio, _stateRole, _pointColor, _seriesColor, _colors);
-            var value = readings == null ? _display : _authoredLabel ?? ChartOptions.AppendUnit(_format!.Format(raw), _unit);
+            var value = readings == null ? _display : _authoredLabel ?? ChartOptions.AppendUnit(_format!.Format(raw), _unit, _format);
             builder.AddRegion(new VisualSemanticRegion(Id(0), "circle", new ChartRect(_cx - _radius - _stroke / 2, _cy - _radius - _stroke / 2, _radius * 2 + _stroke, _radius * 2 + _stroke), _caption + ": " + value));
             var metadata = new Dictionary<string, string> {
                 ["data-cfx-series"] = "0", ["data-cfx-source-point"] = "0", ["data-cfx-source-count"] = "1",

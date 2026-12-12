@@ -73,7 +73,9 @@ internal readonly partial struct SvgPaint {
                 opaque = body[16] == '1';
                 if (mapped && share > 0) {
                     anyMapped = true;
-                    operand = "B|" + share.ToString("R", CultureInfo.InvariantCulture) + "|O" + variable.Name + "|L" + Hex(target); return true;
+                    // The basis keeps its own transparency, so the surface below counts in the contrast.
+                    operand = "B|" + share.ToString("R", CultureInfo.InvariantCulture) + "|" + (variable.Color.A == 255 ? "O" + variable.Name : Named(variable.Name, 1, variable.Color))
+                        + "|L" + Hex(target); return true;
                 }
             }
             anyMapped |= mapped;

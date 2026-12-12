@@ -41,9 +41,9 @@ internal static partial class VisualRadialProgressCompiler {
             // The automatic format writes percentages, which carry their own unit.
             _unit = _percentage ? null : chart.Options.ValueUnit;
             double DisplayValue(double value) => _percentage ? value / 100 : value;
-            _ordinaryAverage = ChartOptions.AppendUnit(displayFormat.Format(DisplayValue(_values.Average())), _unit);
+            _ordinaryAverage = ChartOptions.AppendUnit(displayFormat.Format(DisplayValue(_values.Average())), _unit, displayFormat);
             _labels = series.RenderPoints.Select((point, index) => VisualRadialPrimitives.Label(chart, point, index)).ToArray();
-            _displays = _values.Select(value => ChartOptions.AppendUnit(displayFormat.Format(DisplayValue(value)), _unit)).ToArray();
+            _displays = _values.Select(value => ChartOptions.AppendUnit(displayFormat.Format(DisplayValue(value)), _unit, displayFormat)).ToArray();
             _paints = _values.Select((_, index) => VisualRadialPrimitives.Color(series, index, colors)).ToArray();
             _bindings = _paints.Select((color, index) => VisualChartPaint.Series(series, color, index)).ToArray();
             _ids = _values.Select((_, index) => series.ObservationIds.TryGetValue(index, out var id) ? id.Value : null).ToArray();
@@ -71,7 +71,7 @@ internal static partial class VisualRadialProgressCompiler {
         void IVisualValuePlan.Paint(VisualSceneBuilder builder, double[]? readings, bool captured) {
             var values = readings ?? _values;
             var format = _percentage ? ChartValueFormat.Percentages(_format!, values.Concat(new[] { values.Average() }).Select(number => number / 100)) : _format;
-            var value = readings == null ? _ordinaryAverage : ChartOptions.AppendUnit(format!.Format(_percentage ? values.Average() / 100 : values.Average()), _unit);
+            var value = readings == null ? _ordinaryAverage : ChartOptions.AppendUnit(format!.Format(_percentage ? values.Average() / 100 : values.Average()), _unit, format);
             if (_authored.Length == 1 && _authored[0] != null) value = _authored[0]!;
             var typography = _context.Theme.Typography;
             var style = _text.Style(_colors.Foreground, typography.CenterSize(_outer), typography.CenterValueWeight);
@@ -81,7 +81,7 @@ internal static partial class VisualRadialProgressCompiler {
             var layout = ProgressRingLayout.Create(_outer, values.Length, _strokeScale, requested);
             for (var index = 0; index < values.Length; index++) {
                 var raw = values[index]; var label = _labels[index];
-                var formatted = readings == null ? _displays[index] : ChartOptions.AppendUnit(format!.Format(_percentage ? raw / 100 : raw), _unit);
+                var formatted = readings == null ? _displays[index] : ChartOptions.AppendUnit(format!.Format(_percentage ? raw / 100 : raw), _unit, format);
                 var radius = layout.RadiusAt(index); var color = _paints[index];
                 var bounds = new ChartRect(_cx - radius - layout.StrokeWidth / 2, _cy - radius - layout.StrokeWidth / 2,
                     radius * 2 + layout.StrokeWidth, radius * 2 + layout.StrokeWidth);

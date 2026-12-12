@@ -88,6 +88,22 @@ public sealed class AutoThemeBrowserTests {
         Assert.Equal(expected, ink);
     }
 
+    // A page that is white in both modes does not show the mode, so the label follows the colour of its mark in each scheme.
+    [BrowserTheory]
+    [InlineData(ColorScheme.Light, "rgb(255, 255, 255)")]
+    [InlineData(ColorScheme.Dark, "rgb(0, 0, 0)")]
+    public async Task MarkTextIsReadableWhereThePageIsWhiteInBothModes(ColorScheme scheme, string expected) {
+        if (!Enabled) return;
+        var theme = VisualTheme.Graphite().Configure(builder => {
+            builder.Light.Background = builder.Dark.Background = ChartColor.White;
+            builder.Light.Palette = new[] { ChartColor.Black }; builder.Dark.Palette = new[] { ChartColor.White };
+        });
+        var chart = Chart.Create().Size(480, 300).Theme(theme).ThemeMode(ThemeMode.Auto).DataLabels().AddPie("Load", new[] { new ChartPoint(0, 10) });
+        await using var session = await OpenAsync("<!doctype html><html><body>" + new HtmlChartRenderer().RenderFragment(chart) + "</body></html>", 760, 600);
+        await session.Page.EmulateMediaAsync(new PageEmulateMediaOptions { ColorScheme = scheme });
+        Assert.Equal(expected, await session.Page.EvaluateAsync<string>("() => getComputedStyle(document.querySelector('[data-cfx-role=data-label] text')).fill"));
+    }
+
     // An overlay has no surface colour to tell the mode by, so its labels are those of the viewer's scheme.
     [BrowserTheory]
     [InlineData(ThemeMode.Light)]

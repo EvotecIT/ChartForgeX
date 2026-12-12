@@ -26,6 +26,23 @@ public sealed class OpticalSizeTests {
         Assert.Equal(243.2 / 40 * 100, face.Measure(Text, 100), 6);
     }
 
+    // Every axis the caller may select stays available: the optical size is the face's own.
+    [Fact]
+    public void AStyleMaySelectTheMostAxesAllowed() {
+        var axes = new FontVariationSettings(Enumerable.Range(0, 32).Select(index => new KeyValuePair<string, double>("AX" + index.ToString("00"), 1)));
+        Assert.Equal(192.8 / 40 * 100, TrueTypeFont.TryLoad(OpticalFont())!.WithVariations(axes).Measure(Text, 100), 6);
+        Assert.True(TrueTypeFont.TryLoad(WithTracking(Fixture()))!.WithVariations(axes).Measure("HH", 10) > 0);
+    }
+
+    [Theory]
+    [InlineData(100)]
+    [InlineData(900)]
+    public void ANoBreakSpaceTheFaceLacksIsAsWideAsItsSpace(double size) {
+        var face = TrueTypeFont.TryLoad(OpticalFont())!;
+        Assert.False(face.HasGlyph(0xA0));
+        Assert.Equal(face.Measure("A B", size), face.Measure("A\u00A0B", size), 6);
+    }
+
     [Theory]
     [InlineData(5, 40)]
     [InlineData(10, 40)]

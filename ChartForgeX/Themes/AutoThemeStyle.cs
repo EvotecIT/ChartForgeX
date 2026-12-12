@@ -28,6 +28,7 @@ internal sealed class AutoThemeStyle {
     private readonly List<(string Selector, string Light, string Dark)> _rules = new();
     private string _lightVariables;
     private string _darkVariables;
+    private readonly bool _surfaceShowsMode;
     private (string Id, string StyleSheet)? _built;
 
     private AutoThemeStyle(VisualTheme theme) {
@@ -59,6 +60,7 @@ internal sealed class AutoThemeStyle {
         // Text on filled marks is black or white, whichever reads better on the fill of each mode. The surface decides the mode
         // where the browser can measure it, so a host page with a theme switch of its own gets the ink of the colours it shows.
         Variables.WithDarkColors(dark);
+        _surfaceShowsMode = CanBe(lightColors.Background, light: true) && CanBe(darkColors.Background, light: false);
         light.Append(SvgColorVariables.LightWhiteInk).Append(":#FFFFFF;").Append(SvgColorVariables.LightBlackInk).Append(":#000000;").Append(LightMode).Append(":1;");
         darkText.Append(SvgColorVariables.LightWhiteInk).Append(":#000000;").Append(SvgColorVariables.LightBlackInk).Append(":#FFFFFF;").Append(LightMode).Append(":0;");
         _lightVariables = light.ToString();
@@ -149,7 +151,7 @@ internal sealed class AutoThemeStyle {
         css.Append("@media (prefers-color-scheme:dark){").Append(scope).Append('{').Append(_darkVariables).Append('}');
         foreach (var rule in _rules) css.Append(rule.Selector.Replace("&", scope)).Append('{').Append(rule.Dark).Append('}');
         css.Append('}');
-        css.Append("@supports (color:color(from red srgb-linear r g b)){").Append(scope).Append('{')
+        if (_surfaceShowsMode) css.Append("@supports (color:color(from red srgb-linear r g b)){").Append(scope).Append('{')
             .Append(SvgColorVariables.LightWhiteInk).Append(':').Append(SurfaceInk("(0.2126*r + 0.7152*g + 0.0722*b - 0.1791)", "var(" + LightMode + ")"))
             .Append(SvgColorVariables.LightBlackInk).Append(':').Append(SurfaceInk("(0.1791 - 0.2126*r - 0.7152*g - 0.0722*b)", "(1 - var(" + LightMode + "))")).Append("}}");
         var text = css.ToString();
@@ -163,6 +165,10 @@ internal sealed class AutoThemeStyle {
         var channel = "clamp(0," + measure + "*alpha*1e6 + " + whiteInScheme + "*(1 - alpha),1)";
         return "color(from var(" + AutoName("surface.page") + ") srgb-linear " + channel + " " + channel + " " + channel + " / 1);";
     }
+
+    // A theme whose pages are equally light in both modes does not tell them apart by its surface, so the viewer's scheme decides.
+    private static bool CanBe(ChartForgeX.Primitives.ChartColor page, bool light) =>
+        page.A == 0 || ChartForgeX.Rendering.ChartColorMath.RelativeLuminance(page) > .1791 == light;
 
     // 1 in the light scheme and 0 in the dark one.
     private const string LightMode = AutoPrefix + "light-mode";

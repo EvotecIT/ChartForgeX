@@ -31,7 +31,7 @@ internal sealed partial class TrueTypeFont {
     }
 
     private static FontVariationSettings SizedVariations(FontVariationSettings settings, double pixelSize) =>
-        pixelSize <= 0 || settings.ContainsKey("opsz") ? settings : settings.WithAxis("opsz", pixelSize);
+        pixelSize <= 0 || settings.ContainsKey("opsz") ? settings : settings.WithOpticalSize(pixelSize);
 
     // The normal (zero) track of the horizontal 'trak' data, in font units, interpolated between the sizes the face lists.
     private double ReadTracking(double pixelSize) {

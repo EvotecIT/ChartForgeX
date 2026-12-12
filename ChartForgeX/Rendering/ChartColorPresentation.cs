@@ -26,6 +26,7 @@ internal sealed class ChartColorPresentation {
     internal string Name { get; }
     internal bool HasName { get; }
     internal bool HasFormat { get; }
+    internal ChartValueFormat Format => _format;
     internal bool HasOverrides => HasName || HasFormat;
     internal bool ShowLegend { get; }
     internal ChartColorLegendStyle LegendStyle { get; }

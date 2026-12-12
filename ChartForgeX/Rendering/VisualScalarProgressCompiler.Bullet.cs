@@ -20,8 +20,8 @@ internal static partial class VisualScalarProgressCompiler {
         var min = chart.XAxis.Min ?? entries.Min(entry => entry.Series.Reading.Minimum);
         var max = chart.XAxis.Max ?? entries.Max(entry => entry.Series.Reading.Maximum);
         if (max <= min || !Finite(max - min)) throw new InvalidOperationException("Bullet charts require a finite shared positive range.");
-        var labels = entries.Select(entry => entry.Series.AuthoredLabel ?? ChartOptions.AppendUnit(chart.Format.Format(entry.Series.Reading.Value), chart.Unit)).ToArray();
-        var targets = entries.Select(entry => ChartOptions.AppendUnit(chart.Format.Format(entry.Series.Reading.Target), chart.Unit)).ToArray();
+        var labels = entries.Select(entry => entry.Series.AuthoredLabel ?? ChartOptions.AppendUnit(chart.Format.Format(entry.Series.Reading.Value), chart.Unit, chart.Format)).ToArray();
+        var targets = entries.Select(entry => ChartOptions.AppendUnit(chart.Format.Format(entry.Series.Reading.Target), chart.Unit, chart.Format)).ToArray();
         var gap = context.Theme.Spacing;
         var labelWidth = 0d; var valueWidth = 0d;
         for (var index = 0; index < entries.Length; index++) {

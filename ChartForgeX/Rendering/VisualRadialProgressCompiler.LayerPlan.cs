@@ -101,7 +101,7 @@ internal static partial class VisualRadialProgressCompiler {
             for (var index = 0; index < _layers.Length; index++) {
                 var layer = _layers[index]; var raw = readings == null ? layer.Value : readings[index];
                 var sweep = layer.Sweep * VisualRadialPrimitives.Clamp((raw - layer.Minimum) / (layer.Maximum - layer.Minimum));
-                centerValue = layer.AuthoredLabel ?? (readings == null ? layer.Display : ChartOptions.AppendUnit(_format!.Format(raw), _unit));
+                centerValue = layer.AuthoredLabel ?? (readings == null ? layer.Display : ChartOptions.AppendUnit(_format!.Format(raw), _unit, _format));
                 var bounds = new ChartRect(_cx - layer.Radius - layer.Stroke / 2, _cy - layer.Radius - layer.Stroke / 2,
                     layer.Radius * 2 + layer.Stroke, layer.Radius * 2 + layer.Stroke);
                 builder.AddRegion(new VisualSemanticRegion(Id(index), "layered-radial-layer", bounds, layer.Name + ": " + centerValue));

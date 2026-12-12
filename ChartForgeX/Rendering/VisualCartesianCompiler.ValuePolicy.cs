@@ -38,11 +38,12 @@ internal static partial class VisualCartesianCompiler {
         private readonly string _axisKey;
         private readonly IReadOnlyDictionary<double, string> _readoutFacts;
         private readonly string? _unit;
+        private readonly ChartValueFormat _format;
         internal CartesianValueSeries(string key, string name, ChartSeriesKind kind, ChartAxisSide side, ChartInterpolation interpolation, ChartStepPosition step,
             ChartMapper map, double baseline, ChartAxis axis, Func<double, string> readout, double[] ticks, IReadOnlyDictionary<double, string> readoutFacts, string axisKey, CartesianValuePoint[] points,
-            string? unit = null) {
+            string? unit, ChartValueFormat format) {
             Key = key; Name = name; Kind = kind; Side = side; Interpolation = interpolation; Step = step; Map = map; Baseline = baseline;
-            _axis = axis; _readout = readout; _ticks = ticks; _readoutFacts = readoutFacts; _axisKey = axisKey; Points = points; _unit = unit;
+            _axis = axis; _readout = readout; _ticks = ticks; _readoutFacts = readoutFacts; _axisKey = axisKey; Points = points; _unit = unit; _format = format;
         }
         internal string Key { get; }
         internal string Name { get; }
@@ -57,7 +58,7 @@ internal static partial class VisualCartesianCompiler {
         internal double Direction(double value, double endpoint) => MappedBarDirection(_axis, value, Baseline, endpoint);
         // Frames carry the same value unit as the prepared readouts they interpolate between.
         internal string Readout(double value, string? numericCaption) => ChartOptions.AppendUnit(numericCaption != null && _axis.ValueFormat == null
-            && ChartAxisValueFormatter.FindExplicitLabel(_axis.Labels, value) == null ? numericCaption : _readout(value), _unit);
+            && ChartAxisValueFormatter.FindExplicitLabel(_axis.Labels, value) == null ? numericCaption : _readout(value), _unit, _format);
         internal bool Same(CartesianValueSeries other) => Key == other.Key && Name == other.Name && Kind == other.Kind && _unit == other._unit
             && Side == other.Side && Interpolation == other.Interpolation && Step == other.Step && Baseline == other.Baseline && _axisKey == other._axisKey
             && _ticks.SequenceEqual(other._ticks) && _readoutFacts.Count == other._readoutFacts.Count

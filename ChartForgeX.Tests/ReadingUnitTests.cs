@@ -42,6 +42,20 @@ public sealed class ReadingUnitTests {
         Assert.DoesNotContain("100 ms", texts);
     }
 
+    // The B of a shortened value is a billion, so a unit spelled the same is still written. A format that writes the unit keeps one.
+    [Theory]
+    [InlineData(null, "1B B")]
+    [InlineData("0' B'", "1000000000 B")]
+    [InlineData("0'B'", "1000000000B")]
+    public void AUnitSpelledLikeAMagnitudeIsWrittenOnce(string? format, string expected) {
+        var gauge = Chart.Create().Size(640, 360).ValueUnit("B").AddGauge("Memory", 1e9, 0, 2e9);
+        var bar = Chart.Create().Size(640, 360).ValueUnit("B").AddBar("Memory", new[] { new ChartPoint(0, 1e9) });
+        if (format != null) gauge.Options.ValueFormat = bar.Options.ValueFormat = ChartValueFormat.Number(format);
+        Assert.Contains(expected, Texts(gauge));
+        var readout = XDocument.Parse(bar.ToSvg()).Descendants().Select(element => (string?)element.Attribute("data-cfx-formatted-value")).First(value => value != null);
+        Assert.Equal(expected, readout!.Replace('\u00A0', ' '));
+    }
+
     // A label the caller wrote and a format that already writes the unit keep a single copy.
     [Fact]
     public void AuthoredReadingsKeepTheirText() {

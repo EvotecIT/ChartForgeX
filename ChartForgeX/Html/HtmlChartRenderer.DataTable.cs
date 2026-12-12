@@ -83,10 +83,10 @@ public sealed partial class HtmlChartRenderer {
     private static IEnumerable<string?[]> DataTableRows(Chart chart, ChartSeries series, IReadOnlyDictionary<string, string> stateLabels) {
         string Coordinate(double value) => ChartAxisValueFormatter.FindExplicitLabel(ChartCartesianOrientation.CategoryLabels(chart), value)
             ?? ChartAxisValueFormatter.Format(ChartCartesianOrientation.CategoryAxis(chart), value);
-        string Value(double value) => chart.Options.WithUnit(series.AdditionalValueAxis?.Axis.LabelFormatter is { } additional ? additional(value)
-            : series.ValueAxis == ChartAxisSide.Secondary
-            && ChartCartesianOrientation.ValueAxis(chart, series.ValueAxis).LabelFormatter is { } formatter ? formatter(value)
-            : ChartNumericFormatter.FormatTableValue(chart.Options, value));
+        var written = series.AdditionalValueAxis?.Axis.LabelFormatter
+            ?? (series.ValueAxis == ChartAxisSide.Secondary ? ChartCartesianOrientation.ValueAxis(chart, series.ValueAxis).LabelFormatter : null);
+        string Value(double value) => written != null ? chart.Options.WithUnit(written(value), null)
+            : chart.Options.WithUnit(ChartNumericFormatter.FormatTableValue(chart.Options, value), chart.Options.ValueFormat);
         string? Label(int index) => index < series.PointLabels.Count ? series.PointLabels[index] : null;
         string State(string key) => stateLabels.TryGetValue(key, out var label) ? label : key;
 

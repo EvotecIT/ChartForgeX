@@ -115,7 +115,7 @@ internal static partial class VisualPolarCompiler {
 
     private static void AddDataLabel(Chart chart, VisualRenderContext context, VisualSceneBuilder builder, ChartRect plot, List<PolarLabel> labels,
         ChartSeries series, int source, string id, string text, ChartPoint point, double angle, bool radar, int seriesIndex, int seriesCount,
-        Func<ChartRect, ChartColorBlend?>? markInk = null) {
+        Func<ChartRect, (ChartColor Color, SvgPaint Paint)?>? markInk = null) {
         var style = FitLabel(builder, DataStyle(chart, context, series, source), text, plot.Width * .25, Math.Min(plot.Width, plot.Height) * .1);
         var gap = context.Theme.Spacing; var placement = series.DataLabelPlacement ?? chart.Options.DataLabels.Placement;
         LabelCandidate first;
@@ -199,6 +199,6 @@ internal static partial class VisualPolarCompiler {
         internal LabelPlacementRequest Request { get; } internal string Id { get; } internal string Role { get; }
         internal string? MarkId { get; }
         /// <summary>Gets or sets the ink for text placed wholly on a filled mark; null keeps the ordinary text colour.</summary>
-        internal Func<ChartRect, ChartColorBlend?>? MarkInk { get; set; }
+        internal Func<ChartRect, (ChartColor Color, SvgPaint Paint)?>? MarkInk { get; set; }
     }
 }

@@ -74,14 +74,14 @@ internal static partial class VisualColorScaleLegendScene {
     internal static double Height(VisualSceneBuilder builder, ChartColorScale scale, ChartLabels labels, TextStyle style,
         double gap, double width, double maximum, bool missing, Func<IReadOnlyList<double>, string[]> formatValues, bool hasDomain = true,
         bool compact = false, double min = 0, double max = 0, bool inlineMissing = false, string? heading = null,
-        ChartColorLegendStyle legendStyle = ChartColorLegendStyle.Auto, string? unit = null) {
+        ChartColorLegendStyle legendStyle = ChartColorLegendStyle.Auto, string? unit = null, ChartValueFormat? unitFormat = null) {
         if (scale.Captions.Count > 0) return CaptionedHeight(builder, scale, labels, style, gap, width, maximum, missing,
             formatValues, hasDomain, min, max, inlineMissing, heading, legendStyle);
         var row = builder.MeasureText("Mg", style).Height;
         var headingHeight = Math.Max(0, Math.Min(maximum, HeadingHeight(builder, style, gap, heading)));
         maximum = Math.Max(0, maximum - headingHeight);
         if (!hasDomain) return headingHeight + (inlineMissing ? 0 : Math.Max(0, Math.Min(maximum, row + gap)));
-        var captions = scale.Mode == ChartColorScaleMode.Discrete ? ChartColorScaleLegend.BandCaptions(labels, scale, formatValues, unit, hasDomain ? max : null) : null;
+        var captions = scale.Mode == ChartColorScaleMode.Discrete ? ChartColorScaleLegend.BandCaptions(labels, scale, formatValues, unit, unitFormat, hasDomain ? max : null) : null;
         if (captions != null) {
             var flowMissing = missing && !inlineMissing && !BandMissingInHeading(builder, captions, labels, style, gap, width, headingHeight, heading, maximum);
             return headingHeight + Math.Max(0, Math.Min(maximum, BandFlowHeight(BandFlow(BandItems(builder, captions, labels, style, gap, flowMissing), gap, width), row, gap)));
@@ -97,7 +97,7 @@ internal static partial class VisualColorScaleLegendScene {
         ChartRect bounds, double min, double max, string prefix, bool missing, ChartMissingLook missingLook,
         Func<IReadOnlyList<double>, string[]> formatValues, string diagnosticCode = "matrix.scale-overflow", bool hasDomain = true,
         bool compact = false, ChartRect? missingBounds = null, string? heading = null, string? valueName = null,
-        ChartColorLegendStyle legendStyle = ChartColorLegendStyle.Auto, string? unit = null, bool showStepLabels = false, bool numericIntervals = false) {
+        ChartColorLegendStyle legendStyle = ChartColorLegendStyle.Auto, string? unit = null, ChartValueFormat? unitFormat = null, bool showStepLabels = false, bool numericIntervals = false) {
         if (scale.Captions.Count > 0) {
             DrawCaptioned(builder, scale, labels, style, gap, bounds, min, max, prefix, missing, missingLook, formatValues,
                 diagnosticCode, hasDomain, missingBounds, heading, valueName, legendStyle);
@@ -107,7 +107,7 @@ internal static partial class VisualColorScaleLegendScene {
         var fullBounds = bounds;
         var headingHeight = Math.Max(0, Math.Min(bounds.Height, HeadingHeight(builder, style, gap, heading)));
         if (heading != null) bounds = new ChartRect(bounds.Left, bounds.Top + headingHeight, bounds.Width, Math.Max(0, bounds.Height - headingHeight));
-        var captions = scale.Mode == ChartColorScaleMode.Discrete ? ChartColorScaleLegend.BandCaptions(labels, scale, formatValues, unit, hasDomain ? max : null) : null;
+        var captions = scale.Mode == ChartColorScaleMode.Discrete ? ChartColorScaleLegend.BandCaptions(labels, scale, formatValues, unit, unitFormat, hasDomain ? max : null) : null;
         var inlineMidpoint = hasDomain && compact && InlineMidpoint(builder, scale, labels, style, gap, bounds.Width, min, max, formatValues, legendStyle);
         var plan = PlanLegacyLayout(builder, labels, style, gap, bounds.Width, headingHeight, bounds.Height, captions,
             scale.MidpointLabel != null && !inlineMidpoint, hasDomain && missing && !missingBounds.HasValue, heading);

@@ -99,7 +99,7 @@ internal static partial class VisualScalarProgressCompiler {
         }
 
         internal double[] Values() => Rows.Select(row => row.Value).ToArray();
-        internal string Display(int index, double value) => Rows[index].FixedDisplay ?? ChartOptions.AppendUnit(_format!.Format(value), _unit);
+        internal string Display(int index, double value) => Rows[index].FixedDisplay ?? ChartOptions.AppendUnit(_format!.Format(value), _unit, _format);
         internal bool SamePolicy(ProgressPlan other) => CanTransition && other.CanTransition && _seriesKey == other._seriesKey && _unit == other._unit
             && _formatKey.Equals(other._formatKey) && Rows.Length == other.Rows.Length
             && Rows.Select((row, index) => row.ObservationId == other.Rows[index].ObservationId

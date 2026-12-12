@@ -149,7 +149,7 @@ internal static partial class VisualScheduleCompiler {
                     if (!visible) continue;
                     var fill = ChartSeriesColours.Point(series, item.Index, 0, colors);
                     var fillRole = VisualChartPaint.SeriesRole(series, 0); var fillPaint = SvgPaint.Of(fill, fillRole);
-                    var ink = ChartColorBlend.Contrast(fill, fillRole);
+                    Func<double, ChartColorBlend> ink = _ => ChartColorBlend.Contrast(fill, fillRole);
                     using (builder.PushClip(plot)) {
                         ChartPath shape;
                         if (item.Milestone) {
@@ -176,9 +176,8 @@ internal static partial class VisualScheduleCompiler {
                                 var progressLeft = axis.Reversed ? Project(progressEnd) : bounds.Left;
                                 var progressWidth = axis.Reversed ? Math.Max(0, Project(item.Start) - progressLeft) : Math.Max(0, Project(progressEnd) - bounds.Left);
                                 var progress = new ChartColorBlend(fill, fillRole, colors.Foreground, SvgColorRole.Text, DiagramTheme.GanttProgressTint);
-                                // The label is centred on the bar, so the part under the centre carries most of it.
-                                var middle = bounds.Left + bounds.Width / 2;
-                                if (middle >= progressLeft && middle <= progressLeft + progressWidth) ink = ChartColorBlend.Contrast(progress);
+                                // The part under the middle of the label carries most of it.
+                                ink = middle => middle >= progressLeft && middle <= progressLeft + progressWidth ? ChartColorBlend.Contrast(progress) : ChartColorBlend.Contrast(fill, fillRole);
                                 using (builder.PushClip(shape)) builder.Rect(new ChartRect(progressLeft, bounds.Top, progressWidth, bounds.Height), progress.Color,
                                     role: "gantt-progress", paint: VisualChartPaint.Fill(progress.Paint));
                             }

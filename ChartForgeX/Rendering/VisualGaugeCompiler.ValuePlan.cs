@@ -118,7 +118,7 @@ internal static partial class VisualGaugeCompiler {
         for (var index = 0; index < distinctValues.Length; index++) captions[distinctValues[index]] = formatted[index];
         var scaleCaptions = scaleValues.Select(number => ExplicitScaleLabel(options, number) ?? captions[number]).ToArray();
         FitGeneratedScale(chart, context, builder, plot, data, format, retainedValues, captions, ref scaleValues, ref scaleCaptions);
-        var value = authoredValue ?? ChartOptions.AppendUnit(showValue ? captions[data.Raw] : N(data.Raw), chart.Unit);
+        var value = authoredValue ?? ChartOptions.AppendUnit(showValue ? captions[data.Raw] : N(data.Raw), chart.Unit, showValue ? format : null);
         var targetCaptions = data.Targets.Select(target => target.Label ?? captions[target.Value]).ToArray();
         return new GaugePresentation { Value = value, ScaleValues = scaleValues, ScaleCaptions = scaleCaptions, TargetCaptions = targetCaptions, Captions = captions };
     }
