@@ -27,6 +27,7 @@ internal static class DashboardPatternExamples {
         Save(ConversionFunnelColumns(scale), output, "dashboard-conversion-funnel-columns");
         Save(ProjectTaskCompositionCard(scale), output, "dashboard-project-task-composition-card");
         Save(ProjectTrackCard().Raster(p => p.OutputScale((int)pngOutputScale)), output, "dashboard-project-track-card");
+        Save(WeekCalendar().RasterScale(scale), output, "dashboard-week-calendar");
         Save(ProjectScheduleTimeline().RasterScale((int)pngOutputScale), output, "dashboard-project-schedule-timeline");
         Save(ShipmentActivityPanel(scale), output, "dashboard-shipment-activity-panel");
         Save(HrOperationsGrid(scale), output, "dashboard-hr-operations-grid");
@@ -231,6 +232,25 @@ internal static class DashboardPatternExamples {
         .AddBar("New", Points(46, 62, 58, 47), Orange)
         .AddBar("Active", Points(70, 92, 78, 74), Blue)
         .AddBar("Complete", Points(78, 69, 42, 57), Green);
+
+    private static WeekCalendarBlock WeekCalendar() {
+        var monday = new DateTime(2026, 12, 7);
+        return WeekCalendarBlock.Create(monday)
+            .Title("Operations · 7–11 December")
+            .Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Light).Size(960, 540)
+            .VisibleDays(DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday)
+            .VisibleHours(TimeSpan.FromHours(7), TimeSpan.FromHours(18))
+            .WorkingHours(new TimeSpan(8, 30, 0), new TimeSpan(17, 30, 0))
+            .CurrentTime(monday.AddDays(2).AddHours(12.5))
+            .AddAllDayEvent("West team on call", monday, monday.AddDays(3), Tone.Success)
+            .AddAllDayEvent("Change freeze", monday.AddDays(2), monday.AddDays(5), Tone.Warning, outlined: true)
+            .AddEvent("Planning", monday.AddHours(9), monday.AddHours(11))
+            .AddEvent("Design", monday.AddHours(10), monday.AddHours(12), Tone.Success)
+            .AddEvent("Migration", monday.AddDays(1).AddHours(16), monday.AddDays(2).AddHours(10), Tone.Danger)
+            .AddEvent("Deployment", monday.AddDays(2).AddHours(14), monday.AddDays(2).AddHours(16))
+            .AddEvent("Review", monday.AddDays(3).AddHours(9), monday.AddDays(3).AddHours(11), Tone.Success)
+            .AddEvent("Handover", monday.AddDays(4).AddHours(14), monday.AddDays(4).AddHours(16), Tone.Warning);
+    }
 
     private static ScheduleTimelineBlock ProjectScheduleTimeline() => ScheduleTimelineBlock.Create()
         .Title("Project Timeline")

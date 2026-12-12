@@ -2027,6 +2027,31 @@
       }
     },
     {
+      "name": "dashboard-week-calendar",
+      "layout": {
+        "heightMode": "fixed",
+        "widthMode": "fixed",
+        "frameFontRequest": "",
+        "frameFontFingerprint": ""
+      },
+      "width": 960,
+      "height": 540,
+      "logicalWidth": 960.0,
+      "logicalHeight": 540.0,
+      "svg": {
+        "minVisualNodes": 42,
+        "maxClippedTextNodes": 0,
+        "maxNearEdgeTextNodes": 0
+      },
+      "png": {
+        "outputScale": 2,
+        "minVisiblePixels": 1036800,
+        "minTransparentPixels": 0,
+        "minDistinctColors": 2048,
+        "maxEdgeInkPixels": 0
+      }
+    },
+    {
       "name": "data-label-placement-showcase-grid",
       "layout": {
         "heightMode": "natural",

@@ -11,6 +11,22 @@ namespace ChartForgeX.Tests;
 [Collection(nameof(FontRegistryCollection))]
 public sealed class VisualTokenContractTests {
     [Fact]
+    public void HostedAndPortableThemesShareTheExportButChooseDifferentFontSources() {
+        var host = VisualTheme.HtmlForgeX();
+        var portable = VisualTheme.Graphite();
+        Assert.Contains("Segoe UI Variable Text", host.Typography.Family);
+        Assert.DoesNotContain("Archivo", host.Typography.Family);
+        Assert.Equal(ChartFontStacks.ProductSans, portable.Typography.Family);
+        Assert.Equal(host.Typography.TitleSize, portable.Typography.TitleSize);
+        foreach (var mode in new[] { ThemeMode.Light, ThemeMode.Dark }) {
+            Assert.Equal(host.Resolve(mode).Background, portable.Resolve(mode).Background);
+            Assert.Equal(host.Resolve(mode).Border, portable.Resolve(mode).Border);
+        }
+        Assert.Equal("#0B0C0F", host.Resolve(ThemeMode.Dark).Background.ToHex());
+        Assert.Equal("#E4E6E9", host.Resolve(ThemeMode.Light).Border.ToHex());
+    }
+
+    [Fact]
     public void BundledStackFallbackUsesArchivoForACharacterMissingFromJetBrainsMono() {
         var face = TypographyFontResolver.ResolveFace("\"JetBrains Mono\", Archivo", 650, false);
         var glyph = Assert.Single(TextShaper.Shape(face.Font!, "Ĳ"));
@@ -75,7 +91,7 @@ public sealed class VisualTokenContractTests {
         Assert.Equal(6, graphite.PlotRadius);
         Assert.Equal(10, chrome.TooltipRadius);
         Assert.Equal(6, chrome.ControlRadius);
-        Assert.Equal(ChartColor.FromHex(mode == ThemeMode.Light ? "#cdd0d5" : "#363a42"), chrome.Line);
+        Assert.Equal(ChartColor.FromHex(mode == ThemeMode.Light ? "#cdd0d5" : "#3a3d45"), chrome.Line);
         Assert.Equal(ChartColor.FromHex(mode == ThemeMode.Light ? "#02726a" : "#37c9b8"), chrome.FocusRing);
         Assert.Equal(graphite.Resolve(mode).Chrome, chrome);
         Assert.Equal("Example host font", imported.Typography.Family);

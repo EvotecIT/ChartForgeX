@@ -9,7 +9,8 @@ namespace ChartForgeX.Themes;
 /// <summary>A paired immutable theme shared by charts, diagrams and future composition packages.</summary>
 public sealed partial class VisualTheme {
     private const double DefaultCardRadius = 3;
-    private static readonly Lazy<VisualTheme> Default = new(CreateGraphite);
+    private static readonly Lazy<VisualTheme> HostTheme = new(() => FromPaletteJson(VisualDesignTokens.CanonicalJson));
+    private static readonly Lazy<VisualTheme> Default = new(() => HtmlForgeX().WithFontFamily(ChartFontStacks.ProductSans));
     private readonly VisualThemeColors _light;
     private readonly VisualThemeColors _dark;
     /// <summary>Creates a paired theme from independent token snapshots and geometry settings.</summary>
@@ -83,7 +84,11 @@ public sealed partial class VisualTheme {
         ThemeMode.Auto or ThemeMode.Light => _light, ThemeMode.Dark => _dark,
         _ => throw new ArgumentOutOfRangeException(nameof(mode))
     };
-    /// <summary>Gets the Graphite layout preset with the canonical HtmlForgeX light/dark colors.</summary>
+    /// <summary>Gets the embedded HtmlForgeX theme with its system font stack for hosted pages.</summary>
+    /// <remarks>Platform fonts vary by machine. Use Graphite for portable documents with bundled fonts.</remarks>
+    public static VisualTheme HtmlForgeX() => HostTheme.Value;
+
+    /// <summary>Gets the HtmlForgeX palette and metrics with the bundled product font for portable rendering.</summary>
     public static VisualTheme Graphite() => Default.Value;
     /// <summary>Creates an independent paired theme with the supplied typography and the same colors, geometry and effects.</summary>
     /// <param name="typography">The complete font scale to use for the new theme.</param>
@@ -111,9 +116,7 @@ public sealed partial class VisualTheme {
     /// <remarks>Colour-only documents retain the ordinary geometry defaults. Explicit typography overrides the exported scale.</remarks>
     public static VisualTheme FromPaletteJson(string json, VisualTypography? typography = null) => FromVisualContract(json, typography);
     internal ResolvedVisualTheme ResolvePresentation(ThemeMode mode) => new(this, mode);
-    private static VisualTheme CreateGraphite() {
-        return FromPaletteJson(VisualDesignTokens.CanonicalJson);
-    }
+
     private static double NonNegative(double value, string name) {
         if (double.IsNaN(value) || double.IsInfinity(value) || value < 0) throw new ArgumentOutOfRangeException(name);
         return value;

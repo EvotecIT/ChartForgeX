@@ -41,7 +41,7 @@ internal sealed partial class SvgVisualBlockRenderer {
         return ChartLabelScene.Create(RenderCore(block, BuildProvisionalId(block, string.Empty)), font);
     }
 
-    internal static string RenderSurface(IVisualBlock block, string id, Action<SvgMarkupWriter> renderContent) {
+    internal static string RenderSurface(IVisualBlock block, string id, Action<SvgMarkupWriter> renderContent, string? defaultDescription = null) {
         var options = block.Options;
         var theme = options.ResolvedTheme;
         var accessibility = options.Accessibility;
@@ -68,7 +68,7 @@ internal sealed partial class SvgVisualBlockRenderer {
         if (!accessibility.IsDecorative) writer
             .StartElement("title").Attribute("id", id + "-title").Text(block.AccessibleName).EndElement()
             .Line()
-            .StartElement("desc").Attribute("id", id + "-desc").Text(accessibility.Description ?? "Static ChartForgeX visual block.").EndElement()
+            .StartElement("desc").Attribute("id", id + "-desc").Text(accessibility.Description ?? defaultDescription ?? "Static ChartForgeX visual block.").EndElement()
             .Line();
 
         writer.StartElement("defs").EndStartElement().Line();

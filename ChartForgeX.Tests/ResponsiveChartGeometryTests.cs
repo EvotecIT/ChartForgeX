@@ -10,6 +10,30 @@ using Xunit;
 namespace ChartForgeX.Tests;
 
 public sealed class ResponsiveChartGeometryTests {
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void DisplayOnlyLayoutOmitsOnlyTheDuplicateSeriesCatalogue(bool assets) {
+        var chart = Chart.Create().Size(760, 280).AddBar("Orders", new[] { new ChartPoint(1, 7), new ChartPoint(2, 9) });
+        var renderer = new HtmlResponsiveChartRenderer();
+        string Render() => assets ? renderer.RenderFragment(chart) : renderer.RenderFragmentWithoutAssets(chart);
+        var full = Render();
+        renderer.IncludeSeriesData = false;
+        var lean = Render();
+        string Svg(string html) => Regex.Match(html, "<svg.*?</svg>", RegexOptions.Singleline).Value;
+        Assert.NotEmpty(Svg(full));
+        Assert.Equal(Svg(full), Svg(lean));
+        string Layout(string html) => System.Net.WebUtility.HtmlDecode(Regex.Match(html, "data-cfx-spec>([^<]+)<").Groups[1].Value);
+        using var original = JsonDocument.Parse(Layout(full));
+        using var reduced = JsonDocument.Parse(Layout(lean));
+        Assert.True(original.RootElement.TryGetProperty("series", out _));
+        Assert.False(reduced.RootElement.TryGetProperty("series", out _));
+        Assert.Equal(2, reduced.RootElement.GetProperty("bars").GetArrayLength());
+        foreach (var field in original.RootElement.EnumerateObject().Where(field => field.Name != "series"))
+            Assert.Equal(field.Value.GetRawText(), reduced.RootElement.GetProperty(field.Name).GetRawText());
+        Assert.True(lean.Length < full.Length);
+    }
+
     [BrowserFact]
     public async Task RemovingCompressedHostBeforeDecodeCompletesDoesNotCreateAnObserver() {
         if (!InteractiveChartBrowser.Enabled) return;
@@ -78,14 +102,16 @@ public sealed class ResponsiveChartGeometryTests {
     }
 
     [BrowserTheory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task ContainerResizeKeepsCssPixelGeometryAndTypographyWithPlainOrCompressedSpecifications(bool compressed) {
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    public async Task ContainerResizeKeepsCssPixelGeometryAndTypographyWithPlainOrCompressedSpecifications(bool compressed, bool includeSeriesData) {
         if (!InteractiveChartBrowser.Enabled) return;
         var chart = Chart.Create().Size(760, 280).ShowHeader(false).Legend(false).DataLabels(false)
             .AddLine("Count", new[] { new ChartPoint(1, 1), new ChartPoint(2, 3), new ChartPoint(3, 2) }).YAxis(y => y.IntegerTicks());
         var html = "<html><body style='margin:0'><div id='panel' style='width:1120px'>" +
-            new HtmlResponsiveChartRenderer().RenderFragment(chart, 240, 1600, compressLayouts: compressed) + "</div></body></html>";
+            new HtmlResponsiveChartRenderer { IncludeSeriesData = includeSeriesData }.RenderFragment(chart, 240, 1600, compressLayouts: compressed) + "</div></body></html>";
         await using var session = await InteractiveChartBrowser.OpenAsync(html, 1440, 600);
         await session.Page.EvaluateAsync("async()=>await document.querySelector('[data-cfx-responsive-chart]').cfxResponsiveReady");
         foreach (var width in new[] { 1120, 320, 779, 1354, 1700 }) {

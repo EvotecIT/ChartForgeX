@@ -133,6 +133,7 @@ public static partial class GalleryWriter {
             "dashboard-project-task-composition-card",
             "dashboard-project-track-card",
             "dashboard-project-schedule-timeline",
+            "dashboard-week-calendar",
             "dashboard-shipment-activity-panel",
             "dashboard-hr-operations-grid",
             "dashboard-payment-analytics-grid"),
