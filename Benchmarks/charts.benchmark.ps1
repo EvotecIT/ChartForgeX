@@ -5,7 +5,7 @@ $responsive = Get-BenchmarkInput ResponsiveAssemblyPath -Default ''
 $baselineResponsive = Get-BenchmarkInput BaselineResponsiveAssemblyPath -Default ''
 $formats = if ($responsive -and $baselineResponsive) { 'Svg', 'Png', 'Responsive' } else { 'Svg', 'Png' }
 Add-Type -Path (Join-Path $PSScriptRoot 'ChartBenchmarkLane.cs')
-$fixtureNames = 'timeline-60', 'timeline-8', 'latency', 'calendar', 'cartesian', 'donut'
+$fixtureNames = 'timeline-60', 'timeline-8', 'latency', 'calendar', 'linked-heatmap', 'cartesian', 'donut'
 $lanes = @{}
 foreach ($lane in 'Baseline', 'Candidate') {
     foreach ($fixture in $fixtureNames) {
@@ -36,7 +36,7 @@ New-BenchmarkSuite 'chartforgex-charts' {
                 Add-BenchmarkOperation $format {
                     param($case, $run)
                     $before = [GC]::GetAllocatedBytesForCurrentThread()
-                    $run.Result = switch ($case.Operation) { 'Svg' { $run.Lane.Svg() } 'Png' { $run.Lane.Raster() } default { $run.Lane.Responsive() } }
+                    $run.Result = switch ($case.Operation) { 'Svg' { $run.Lane.Svg() } 'Png' { $run.Lane.Png() } default { $run.Lane.Responsive() } }
                     $run.Allocated = [GC]::GetAllocatedBytesForCurrentThread() - $before
                 }
             }
