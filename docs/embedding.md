@@ -227,8 +227,12 @@ The limit applies before anything is formatted. Positions authored as missing (`
 A drawing that no script reads, such as a hidden print copy of an interactive chart or an SVG attached to an email, can leave out everything that only scripts need:
 
 ```csharp
-var svg = chart.ToSvg(new VisualSvgOptions(colorVariables: chart.Options.SvgColorVariables).WithCompactMarkup(), "latency-print");
+var svg = chart.ToCompactSvg("latency-print");
+var tableSvg = table.ToCompactSvg("table-print"); // ChartTable
+var diagramSvg = diagram.ToCompactSvg("grammar-print"); // RailroadDiagramBlock
 ```
+
+Use `ToCompactSvg` on a chart or an `IVisualBlock`. Built-in factual blocks and diagrams retain their own sizing, label placement and colour variables. Custom blocks receive the scope through their existing `RenderSvg` method and keep their original markup. For additional chart settings use `VisualSvgOptions.WithCompactMarkup()`.
 
 It is one complete SVG, valid in an `<img>`, inline or as a file. It is reduced like the drawings of `RenderWidths`, but needs no stylesheet: marks can inherit repeated literal paints and text styles from their group. Paints that use CSS custom properties stay on the element that declares them. Fonts, themes, colour variables, links, focus, roles, tooltips and accessible names are those of `ToSvg`. Parallel hatch strokes share a vector path. Crossing hatch runs stay separate so translucent strokes retain their intersections. Browsers can print pattern tiles as low-resolution images. Add `WithPatternTiles()` where file size matters more than print fidelity. When the axis caption shows the time zone in full, the instants in tooltips don't repeat it.
 

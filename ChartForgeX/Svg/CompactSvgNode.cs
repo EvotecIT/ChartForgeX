@@ -11,6 +11,7 @@ internal sealed class CompactSvgNode {
 
     private CompactSvgNode(string name) => Name = name;
 
+    internal bool LocalReference { get; private set; }
     internal string Name { get; private set; }
     /// <summary>Child elements, and text as strings.</summary>
     internal List<object> Children { get; private set; } = new();
@@ -21,7 +22,10 @@ internal sealed class CompactSvgNode {
         var node = new CompactSvgNode(element.Name);
         for (var i = 0; i < element.AttributeCount; i++) {
             var name = element.AttributeName(i);
-            if (name.StartsWith("data-", StringComparison.Ordinal)) continue;
+            if (name.StartsWith("data-", StringComparison.Ordinal)) {
+                if (name == "data-reference-scope" && element.AttributeValue(i) == "local") node.LocalReference = true;
+                continue;
+            }
             node._attributes.Add(new KeyValuePair<string, string>(name, element.AttributeValue(i)));
         }
         foreach (var child in element.Nodes) {

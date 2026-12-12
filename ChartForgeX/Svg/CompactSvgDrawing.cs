@@ -37,9 +37,18 @@ internal sealed class CompactSvgDrawing {
     }
 
     /// <summary>The drawing as one standalone SVG, with its fonts in place and its paints as attributes.</summary>
-    internal static string CreateStandalone(string svg, string prefix) {
+    internal static string CreateStandalone(string svg, string prefix, bool visualBlock = false) {
         var drawing = new CompactSvgDrawing(CompactSvgNode.Read(SvgMarkupParser.Parse(svg).Root), prefix, standalone: true);
+        var scope = visualBlock ? drawing.Root["id"] : null;
         drawing.Compact();
+        // The block renderer scopes its stroke and text rules to the original root.
+        if (scope != null) {
+            drawing.Root["id"] = prefix;
+            foreach (var style in drawing.Root.DescendantsAndSelf().Where(node => node.Is("style"))) {
+                for (var index = 0; index < style.Children.Count; index++)
+                    if (style.Children[index] is string css) style.Children[index] = css.Replace("#" + scope + " ", "#" + prefix + " ");
+            }
+        }
         CompactSvgLines.Merge(drawing.Root);
         CompactSvgInheritance.Apply(drawing.Root);
         return Markup(drawing.Root);
@@ -244,11 +253,11 @@ internal sealed class CompactSvgDrawing {
     }
 
     // Only the SVG resource attributes and ARIA ID lists contain generated references.
-    // Anchor destinations and labels belong to the caller and may contain the same text.
+    // Railroad rule links are local. Other anchor destinations and labels belong to the caller.
     private static string ForReferences(CompactSvgNode node, string name, string value, Func<string, string> map) {
         if (name is "aria-labelledby" or "aria-describedby") return string.Join(" ", value.Split(' ').Select(map));
         if (name is "href" or "xlink:href")
-            return !node.Is("a") && value.Length > 1 && value[0] == '#' ? "#" + map(value.Substring(1)) : value;
+            return (!node.Is("a") || node.LocalReference) && value.Length > 1 && value[0] == '#' ? "#" + map(value.Substring(1)) : value;
         if (name is "fill" or "stroke" or "clip-path" or "filter" or "mask" && UrlReference(value) is { } id) {
             var replacement = map(id);
             if (replacement != id) return "url(#" + replacement + ")";
