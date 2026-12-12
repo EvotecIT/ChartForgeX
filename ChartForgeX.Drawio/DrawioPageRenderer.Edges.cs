@@ -109,15 +109,12 @@ internal sealed partial class DrawioPageRenderer {
             }
         }
         var exactRoute = start.Point.HasValue && end.Point.HasValue && (explicitRoute || SameAxis(route[0], route[route.Count - 1]));
-        if (!explicitRoute && !SameAxis(route[0], route[route.Count - 1]))
-            Report("RouteApproximated", "The orthogonal connector route was calculated from the available terminals.", cell.Id);
 
-        // Freeze the native orthogonal plan before dependent connectors project onto it.
+        // A mixed or outward-facing pair must retain both endpoint axes.
         if (!explicitRoute && from != to && start.Side != TopologyEdgePort.Auto && end.Side != TopologyEdgePort.Auto &&
-            (requiresPath || _trunks.Contains(cell.Id) || _children[cell.Id].Any())) {
-            route = TopologyRenderPrimitives.EdgePoints(RoutingNode(from), RoutingNode(to), routing, start.Side, end.Side, 0);
-            if (start.Point.HasValue) route[0] = start.Point.Value;
-            if (end.Point.HasValue) route[route.Count - 1] = end.Point.Value;
+            start.Point is { } first && end.Point is { } last && !FacingAlongAxis(first, last, start.Side, end.Side)) {
+            Report("RouteApproximated", "The orthogonal connector route was calculated from the available terminals.", cell.Id);
+            route = PortRoute(first, last, from.Bounds, to.Bounds, start.Side, end.Side);
             requiresPath = exactRoute = true;
         }
         var usePath = requiresPath || _trunks.Contains(cell.Id) || (smooth && (curved || ChangesDirection(route)));

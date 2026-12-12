@@ -7,6 +7,34 @@ namespace ChartForgeX.Tests;
 
 public sealed class DrawioJunctionTests {
     [Theory]
+    [InlineData(0)]
+    [InlineData(100)]
+    public void MixedPortsStayOrthogonalFromTheTriangleContourToTheRectangle(int targetY) {
+        var ports = new[] { ("0.5", "0"), ("1", "0.5"), ("0.5", "1"), ("0", "0.5") };
+        foreach (var (x, y) in ports)
+        foreach (var (u, v) in ports) {
+            var result = DrawioDocument.Parse($"""
+                <mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/>
+                <mxCell id="s" vertex="1" parent="1" style="shape=triangle;"><mxGeometry width="100" height="100"/></mxCell>
+                <mxCell id="t" vertex="1" parent="1"><mxGeometry x="300" y="{targetY}" width="100" height="100"/></mxCell>
+                <mxCell id="e" edge="1" parent="1" source="s" target="t"
+                  style="edgeStyle=orthogonalEdgeStyle;rounded=0;exitX={x};exitY={y};entryX={u};entryY={v};"><mxGeometry relative="1"/></mxCell>
+                </root></mxGraphModel>
+                """).Pages[0].Render();
+            var graph = result.Topology.ToInterchangeEnvelope();
+            var route = Assert.Single(graph.Edges).ResolvedRoute;
+            Assert.True(route.Count >= 2);
+            if (y == "0") Assert.Equal(graph.Nodes.Single(n => n.Id == "s").Y + 25, route[0].Y);
+            if (x == "0") Assert.True(route[1].X < route[0].X);
+            if (x == "1") Assert.True(route[1].X > route[0].X);
+            if (y == "0") Assert.True(route[1].Y < route[0].Y);
+            if (y == "1") Assert.True(route[1].Y > route[0].Y);
+            for (var i = 1; i < route.Count; i++)
+                Assert.True(route[i].X == route[i - 1].X || route[i].Y == route[i - 1].Y, $"({x},{y}) to ({u},{v})");
+        }
+    }
+
+    [Theory]
     [InlineData("fontColor=none;", false)]
     [InlineData("textOpacity=0;", false)]
     [InlineData("fontColor=none;labelBackgroundColor=#FFFFFF;", true)]
