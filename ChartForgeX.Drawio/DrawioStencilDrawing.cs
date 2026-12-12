@@ -19,7 +19,14 @@ internal sealed partial class DrawioStencilDrawing {
     private readonly Stack<PaintState> _states = new();
     private readonly HashSet<string> _reported = new(StringComparer.Ordinal);
     private readonly Action<string> _unsupported;
-    private readonly double _scaleX, _scaleY, _offsetX, _offsetY;
+    private readonly double _scaleX, _scaleY;
+    private double _offsetX, _offsetY;
+    private sealed class Expansion {
+        internal Func<string, XElement?> Resolve = _ => null;
+        internal readonly HashSet<XElement> Active = new();
+        internal int Remaining = MaximumInstructions;
+    }
+    private Expansion _expansion = new();
     private PaintState _paint;
     private StencilPath? _pending;
     private bool _hasPending;
@@ -60,13 +67,14 @@ internal sealed partial class DrawioStencilDrawing {
     private double MinimumScale => Math.Min(_scaleX, _scaleY);
 
     internal static IReadOnlyList<TopologyPathDecoration> Render(XElement shape, double width, double height,
-        ChartColor fill, ChartColor stroke, double strokeWidth, IReadOnlyList<double>? dashPattern, Action<string> unsupported) {
+        ChartColor fill, ChartColor stroke, double strokeWidth, IReadOnlyList<double>? dashPattern, Action<string> unsupported, Func<string, XElement?> resolve) {
         if (shape.Descendants().Take(MaximumInstructions + 1).Count() > MaximumInstructions) {
             unsupported("The stencil was omitted because it exceeds the drawing instruction limit.");
             return Array.Empty<TopologyPathDecoration>();
         }
         try {
             var drawing = new DrawioStencilDrawing(shape, width, height, fill, stroke, strokeWidth, dashPattern, unsupported);
+            drawing._expansion.Resolve = resolve;
             drawing.Replay(shape);
             return drawing._paths;
         } catch (FormatException error) {
@@ -78,6 +86,10 @@ internal sealed partial class DrawioStencilDrawing {
     }
 
     private void Replay(XElement shape) {
+        if (_expansion.Active.Count >= 16 || !_expansion.Active.Add(shape))
+            throw new FormatException("Recursive or excessively nested stencil inclusion.");
+        _expansion.Remaining -= (_expansion.Active.Count == 1 ? 0 : 1) + shape.Descendants().Take(MaximumInstructions + 1).Count();
+        if (_expansion.Remaining < 0) throw new FormatException("Expanded stencil exceeds the drawing instruction limit.");
         // The first foreground paint commonly uses the path defined in the background.
         var background = shape.Element("background");
         var foreground = shape.Element("foreground");
@@ -91,6 +103,7 @@ internal sealed partial class DrawioStencilDrawing {
         }
         ReplaySection(background);
         ReplaySection(foreground);
+        _expansion.Active.Remove(shape);
         if (_hasPending && _pending != null) Report("Stencil geometry without a fill or stroke instruction was omitted.");
         if (_states.Count != 0) Report("The stencil contains an unmatched save instruction.");
     }
@@ -107,6 +120,9 @@ internal sealed partial class DrawioStencilDrawing {
             return;
         }
         switch (instruction.Name.LocalName) {
+            case "include-shape":
+                IncludeShape(instruction);
+                break;
             case "rect":
             case "roundrect":
             case "ellipse":
@@ -135,6 +151,35 @@ internal sealed partial class DrawioStencilDrawing {
                 if (!ApplyPaint(instruction)) UnsupportedGeometry(instruction);
                 break;
         }
+    }
+
+    private void IncludeShape(XElement item) {
+        CheckLeaf(item, "name", "x", "y", "w", "h");
+        var name = (string?)item.Attribute("name") ?? "";
+        var definition = _expansion.Resolve(name);
+        if (definition == null) {
+            Report("The included shape was not found in the stencil libraries.");
+            return;
+        }
+        var x = Number(item, "x", -MaximumCoordinate, MaximumCoordinate, 0);
+        var y = Number(item, "y", -MaximumCoordinate, MaximumCoordinate, 0);
+        var origin = Project(x, y);
+        var width = Number(item, "w", .001, MaximumCoordinate) * _scaleX;
+        var height = Number(item, "h", .001, MaximumCoordinate) * _scaleY;
+        var child = new DrawioStencilDrawing(definition, width, height, _paint.Fill, _paint.Stroke,
+            _paint.Width, null, _unsupported) { _expansion = _expansion };
+        child._offsetX += origin.X;
+        child._offsetY += origin.Y;
+        var pen = child._paint.Width;
+        child._paint = _paint;
+        child._paint.Width = pen;
+        child.Replay(definition);
+        if (child._paths.Count > MaximumParts - _paths.Count || child._commands > MaximumCommands - _commands)
+            throw new FormatException("Included shapes exceed the stencil drawing limit.");
+        _commands += child._commands;
+        foreach (var part in child._paths)
+            _paths.Add(new TopologyPathDecoration("part-" + (_paths.Count + 1).ToString(CultureInfo.InvariantCulture),
+                part.PathData, part.Fill, part.Stroke, part.StrokeWidth, part.Close, part.DashPattern));
     }
 
     private void PaintPath(bool fill, bool stroke) {

@@ -25,13 +25,14 @@ internal sealed partial class DrawioPageRenderer {
     // Stored terminal points are only authoritative for disconnected ends.
     // Never resurrect a hidden layer via a stale sourcePoint or targetPoint.
     private bool HasEndpoint(string? id, DrawioPoint? point) =>
-        id == null ? point.HasValue : _vertices.ContainsKey(id);
+        id == null ? point.HasValue : _vertices.ContainsKey(id) || _routes.ContainsKey(id);
 
     private PlacedVertex Endpoint(string? id, DrawioPoint? point, PlacedEdge source, string end) {
-        if (id != null) return _vertices[id];
-        var local = point!.Value;
-        var x = source.Origin.X + local.X;
-        var y = source.Origin.Y + local.Y;
+        if (id != null && _vertices.TryGetValue(id, out var vertex)) return vertex;
+        var parent = id;
+        var tip = id != null ? Junction(id, source, end)
+            : new ChartPoint(source.Origin.X + point!.Value.X, source.Origin.Y + point.Value.Y);
+        double x = tip.X, y = tip.Y;
         if (Math.Abs(x) > MaximumResolvedCoordinate || Math.Abs(y) > MaximumResolvedCoordinate)
             throw RenderLimit("The free endpoint lies outside the supported coordinate range.", source.Cell.Id);
         Include(x, y);
@@ -44,7 +45,8 @@ internal sealed partial class DrawioPageRenderer {
             Shape = TopologyNodeShape.Rectangle, ShowLabel = false, ShowStatusBadge = false,
             BorderColor = ChartColor.Transparent, BackgroundColor = ChartColor.Transparent, Opacity = 0
         };
-        node.Metadata["drawio.freeEndpoint"] = end;
+        if (parent == null) node.Metadata["drawio.freeEndpoint"] = end;
+        else node.Metadata["drawio.junctionEdge"] = parent;
         node.Metadata["drawio.edgeId"] = source.Cell.Id;
         _chart.Nodes.Add(node);
         return new PlacedVertex(id, new ChartRect(node.X, node.Y, 1, 1), source.Order, 0, false);
@@ -52,6 +54,15 @@ internal sealed partial class DrawioPageRenderer {
 
     private static (TopologyEdgePort Side, ChartPoint? Point) FreePoint(PlacedVertex vertex) =>
         (TopologyEdgePort.Auto, vertex.Center);
+
+    private static (TopologyEdgePort Side, ChartPoint? Point) FacingPort(PlacedVertex vertex, bool horizontal, double dx, double dy) {
+        var box = vertex.Bounds;
+        if (horizontal)
+            return (dx >= 0 ? TopologyEdgePort.Right : TopologyEdgePort.Left,
+                new ChartPoint(dx >= 0 ? box.Right : box.Left, vertex.Center.Y));
+        return (dy >= 0 ? TopologyEdgePort.Bottom : TopologyEdgePort.Top,
+            new ChartPoint(vertex.Center.X, dy >= 0 ? box.Bottom : box.Top));
+    }
 
     private static ChartPoint Attach(PlacedVertex vertex, ChartPoint toward) {
         var box = vertex.Bounds;

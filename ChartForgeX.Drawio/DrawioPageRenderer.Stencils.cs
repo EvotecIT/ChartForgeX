@@ -49,6 +49,8 @@ internal sealed partial class DrawioPageRenderer {
             definition = library.Find(name);
             if (definition != null) return true;
         }
+        definition = DrawioFlowchartStencils.Library.Find(name);
+        if (definition != null) return true;
         if (!name.StartsWith("mxgraph.", StringComparison.Ordinal)) return false;
         Report("MissingStencil", "The named stencil was not found in the supplied libraries. The cell uses a rectangle.", cellId);
         return true;
@@ -69,7 +71,8 @@ internal sealed partial class DrawioPageRenderer {
                 if (warnings.Count < MaximumStencilWarningsPerCell) {
                     if (warnings.Add(message)) Report("UnsupportedStencilInstruction", message, node.Id);
                 } else if (!warnings.Contains(message)) moreWarnings = true;
-            });
+            }, name => _stencilLibraries.Select(library => library.Find(name)).FirstOrDefault(shape => shape != null)
+                ?? DrawioFlowchartStencils.Library.Find(name));
         if (moreWarnings) Report("UnsupportedStencilInstruction", "Other stencil instructions were omitted.", node.Id);
         if (parts.Count == 0) {
             if (warnings.Count == 0) {
