@@ -10,6 +10,25 @@ public sealed class WeekCalendarTests {
     private static readonly DateTime Monday = new(2026, 12, 7);
 
     [Fact]
+    public void FullWindowEventsKeepBothContinuationMarks() {
+        var week = WeekCalendarBlock.Create(Monday).AddEvent("Freeze", Monday, Monday.AddDays(2));
+        var events = Marks(week, "week-event");
+        Assert.Equal(2, events.Length);
+        Assert.All(events, e => Assert.Contains("… – …", e.Value));
+    }
+
+    [Fact]
+    public void SubMinuteEventsKeepTheirDurationInBothAccessibleLabels() {
+        var start = Monday.AddHours(9);
+        var week = WeekCalendarBlock.Create(Monday)
+            .AddEvent("Probe", start.AddSeconds(10), start.AddSeconds(50).AddTicks(1));
+        const string expected = "Probe · 2026-12-07 09:00:10 – 2026-12-07 09:00:50.0000001";
+        var mark = Assert.Single(Marks(week, "week-event"));
+        Assert.Equal(expected, (string?)mark.Attribute("aria-label"));
+        Assert.Equal(expected, mark.Document!.Descendants().Single(e => e.Name.LocalName == "desc").Value);
+    }
+
+    [Fact]
     public void OverlapGroupsReleaseLanesAndRecoverFullWidth() {
         var week = WeekCalendarBlock.Create(Monday)
             .AddEvent("A", Monday.AddHours(9), Monday.AddHours(10))

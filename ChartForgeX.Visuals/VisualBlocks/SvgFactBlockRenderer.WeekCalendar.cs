@@ -81,7 +81,7 @@ internal sealed partial class SvgFactBlockRenderer {
                     var end = item.End > day.AddHours(block.EndHour) ? "…" :
                         item.End == day.AddDays(1) ? "24:00" : item.End.ToString("HH:mm", CultureInfo.InvariantCulture);
                     var time = start + " – " + end;
-                    if ((start != "…" || end != "…") && VisualBlockRendering.FitMeasuredText(time, font * .9, w - 13, theme.FontFamily, 500) == time)
+                    if (VisualBlockRendering.FitMeasuredText(time, font * .9, w - 13, theme.FontFamily, 500) == time)
                         WriteText(writer, time, x + 9, y0 + font * 2 + 6, w - 13, TextAlignment.Left, theme.MutedText, theme.FontFamily, font * .9, "500");
                 }
             }

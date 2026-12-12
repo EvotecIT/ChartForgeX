@@ -101,7 +101,9 @@ public sealed class WeekCalendarEvent {
     }
     internal string Description {
         get {
-            var format = AllDay ? "yyyy-MM-dd" : "yyyy-MM-dd HH:mm";
+            var format = AllDay ? "yyyy-MM-dd" :
+                Start.Ticks % TimeSpan.TicksPerMinute == 0 && End.Ticks % TimeSpan.TicksPerMinute == 0
+                    ? "yyyy-MM-dd HH:mm" : "yyyy-MM-dd HH:mm:ss.FFFFFFF";
             var last = AllDay ? End.AddDays(-1) : End;
             return Title + " · " + Start.ToString(format, CultureInfo.InvariantCulture)
                 + (last == Start ? "" : " – " + last.ToString(format, CultureInfo.InvariantCulture));
