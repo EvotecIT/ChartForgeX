@@ -90,7 +90,7 @@ Supported features render without a warning. Approximated features render close 
 | Custom shape palettes | Supported |
 | Actor and entity symbols, overlapping layers and automatically inferred routes | Approximated (reported) |
 | Fractional connection points the route can't express exactly | Approximated (reported) |
-| Perimeter connections to contour shapes and stencils | Approximated (reported) |
+| Perimeter connections to compound or open stencils | Approximated (reported) |
 | Multiple connector captions | Positioned text shapes retain individual offsets and styles |
 | Other shapes, drawn as rectangles | Not drawn (reported) |
 | Edge-to-edge connectors | Branches attach at fixed junctions on the parent route. Cyclic references are reported and omitted. |

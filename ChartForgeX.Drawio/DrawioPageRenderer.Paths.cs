@@ -55,17 +55,26 @@ internal sealed partial class DrawioPageRenderer {
     private static (TopologyEdgePort Side, ChartPoint? Point) FreePoint(PlacedVertex vertex) =>
         (TopologyEdgePort.Auto, vertex.Center);
 
-    private static (TopologyEdgePort Side, ChartPoint? Point) FacingPort(PlacedVertex vertex, bool horizontal, double dx, double dy) {
+    private (TopologyEdgePort Side, ChartPoint? Point) FacingPort(PlacedVertex vertex, bool horizontal, double dx, double dy) {
         var box = vertex.Bounds;
-        if (horizontal)
-            return (dx >= 0 ? TopologyEdgePort.Right : TopologyEdgePort.Left,
-                new ChartPoint(dx >= 0 ? box.Right : box.Left, vertex.Center.Y));
-        return (dy >= 0 ? TopologyEdgePort.Bottom : TopologyEdgePort.Top,
-            new ChartPoint(vertex.Center.X, dy >= 0 ? box.Bottom : box.Top));
+        var side = horizontal ? (dx >= 0 ? TopologyEdgePort.Right : TopologyEdgePort.Left)
+            : (dy >= 0 ? TopologyEdgePort.Bottom : TopologyEdgePort.Top);
+        var toward = horizontal ? new ChartPoint(dx >= 0 ? box.Right : box.Left, vertex.Center.Y)
+            : new ChartPoint(vertex.Center.X, dy >= 0 ? box.Bottom : box.Top);
+        return (side, Attach(vertex, toward));
     }
 
-    private static ChartPoint Attach(PlacedVertex vertex, ChartPoint toward) {
+    private ChartPoint Attach(PlacedVertex vertex, ChartPoint toward) {
         var box = vertex.Bounds;
+        if (vertex.Contour is { } contour) {
+            ChargeRoute(contour, vertex.Id);
+            var origin = new ChartPoint(box.Width / 2, box.Height / 2);
+            var local = new ChartPoint(toward.X - box.X, toward.Y - box.Y);
+            var hit = TopologyNodeShapeGeometry.ClosedContourPoint(contour, origin, local);
+            if ((hit.X - origin.X) * (local.X - origin.X) + (hit.Y - origin.Y) * (local.Y - origin.Y) > 0)
+                return new ChartPoint(box.X + hit.X, box.Y + hit.Y);
+            Report("RouteApproximated", "The attachment ray missed the custom contour. The cell perimeter was used.", vertex.Id);
+        }
         if (vertex.OrthogonalPerimeter) {
             if (toward.Y >= box.Top && toward.Y <= box.Bottom)
                 return new ChartPoint(toward.X < vertex.Center.X ? box.Left : box.Right, toward.Y);

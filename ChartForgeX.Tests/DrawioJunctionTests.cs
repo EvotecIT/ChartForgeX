@@ -6,6 +6,45 @@ using Xunit;
 namespace ChartForgeX.Tests;
 
 public sealed class DrawioJunctionTests {
+    [Theory]
+    [InlineData("fontColor=none;", false)]
+    [InlineData("textOpacity=0;", false)]
+    [InlineData("fontColor=none;labelBackgroundColor=#FFFFFF;", true)]
+    [InlineData("fontColor=#FF0000;", true)]
+    public void CaptionStackingChecksOnlyVisibleInk(string style, bool visible) {
+        var result = DrawioDocument.Parse($"""
+            <mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/>
+            <mxCell id="bus" edge="1" parent="1" value="Bus"><mxGeometry relative="1">
+              <mxPoint x="40" y="60" as="sourcePoint"/><mxPoint x="440" y="60" as="targetPoint"/></mxGeometry></mxCell>
+            <mxCell id="caption" vertex="1" parent="bus" style="edgeLabel;{style}" value="Note">
+              <mxGeometry relative="0" x="100" y="100" width="200" height="70"/></mxCell>
+            <mxCell id="later" edge="1" parent="1"><mxGeometry relative="1">
+              <mxPoint x="100" y="120" as="sourcePoint"/><mxPoint x="300" y="120" as="targetPoint"/></mxGeometry></mxCell>
+            </root></mxGraphModel>
+            """).Pages[0].Render();
+        Assert.Equal(visible, result.Diagnostics.Any(d => d.Code == "StackingApproximated" && d.CellId == "later"));
+        if (!visible) result.ThrowIfLoss();
+    }
+
+    [Theory]
+    [InlineData("triangle", "")]
+    [InlineData("triangle", "exitX=0.5;exitY=0;")]
+    [InlineData("mxgraph.flowchart.manual_input", "")]
+    public void AutomaticTurnsStartOnThePaintedContour(string shape, string anchor) {
+        var result = DrawioDocument.Parse($"""
+            <mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/>
+            <mxCell id="s" vertex="1" parent="1" style="shape={shape};"><mxGeometry y="250" width="100" height="100"/></mxCell>
+            <mxCell id="t" vertex="1" parent="1"><mxGeometry x="100" width="100" height="100"/></mxCell>
+            <mxCell id="e" edge="1" parent="1" source="s" target="t" style="edgeStyle=orthogonalEdgeStyle;{anchor}"><mxGeometry relative="1"/></mxCell>
+            </root></mxGraphModel>
+            """).Pages[0].Render(new DrawioRenderOptions { RequireLossless = true });
+        var graph = result.Topology.ToInterchangeEnvelope();
+        var source = graph.Nodes.Single(n => n.Id == "s");
+        var start = Assert.Single(graph.Edges).ResolvedRoute.First();
+        Assert.Equal(source.X + 50, start.X);
+        Assert.Equal(source.Y + (shape == "triangle" ? 25 : 12.5), start.Y);
+    }
+
     [Fact]
     public void SameSideTrunkAndAbsoluteChildCaptionsUsePaintedGeometryAndSourceOrder() {
         var result = DrawioDocument.Parse("""

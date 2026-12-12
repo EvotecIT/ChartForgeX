@@ -215,6 +215,7 @@ internal sealed partial class DrawioPageRenderer {
         internal bool IsGroup { get; }
         internal TopologyNode? Node { get; set; }
         internal bool HasVisibleInk => InkBounds.HasValue;
+        internal IReadOnlyList<ChartPoint>? Contour { get; set; }
         internal bool ApproximatesPerimeter { get; set; }
         internal bool OrthogonalPerimeter { get; set; }
         internal bool HasTurnedAnchors { get; set; }

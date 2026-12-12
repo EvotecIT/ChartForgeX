@@ -61,7 +61,7 @@ internal sealed partial class DrawioPageRenderer {
 
         var start = cell.SourceId != from.Id ? FreePoint(from) : Terminal(style, "exit", from, cell.Id);
         var end = cell.TargetId != to.Id ? FreePoint(to) : Terminal(style, "entry", to, cell.Id);
-        var requiresPath = from.OrthogonalPerimeter || to.OrthogonalPerimeter
+        var requiresPath = from.OrthogonalPerimeter || to.OrthogonalPerimeter || from.Contour != null || to.Contour != null
             || start.Point.HasValue && start.Side == TopologyEdgePort.Auto
             || end.Point.HasValue && end.Side == TopologyEdgePort.Auto;
         var radius = rounded && !curved ? (arcSize ?? 20) / 2 : 0;
@@ -114,8 +114,10 @@ internal sealed partial class DrawioPageRenderer {
 
         // Freeze the native orthogonal plan before dependent connectors project onto it.
         if (!explicitRoute && from != to && start.Side != TopologyEdgePort.Auto && end.Side != TopologyEdgePort.Auto &&
-            (_trunks.Contains(cell.Id) || _children[cell.Id].Any())) {
+            (requiresPath || _trunks.Contains(cell.Id) || _children[cell.Id].Any())) {
             route = TopologyRenderPrimitives.EdgePoints(RoutingNode(from), RoutingNode(to), routing, start.Side, end.Side, 0);
+            if (start.Point.HasValue) route[0] = start.Point.Value;
+            if (end.Point.HasValue) route[route.Count - 1] = end.Point.Value;
             requiresPath = exactRoute = true;
         }
         var usePath = requiresPath || _trunks.Contains(cell.Id) || (smooth && (curved || ChangesDirection(route)));
@@ -317,6 +319,11 @@ internal sealed partial class DrawioPageRenderer {
             (.5, 1) => TopologyEdgePort.Bottom,
             _ => TopologyEdgePort.Auto
         };
+        if (perimeter && vertex.Contour != null) {
+            var anchor = new ChartPoint(vertex.Bounds.X + x.Value * vertex.Bounds.Width + dx,
+                vertex.Bounds.Y + y.Value * vertex.Bounds.Height + dy);
+            return (dx == 0 && dy == 0 ? side : TopologyEdgePort.Auto, Attach(vertex, anchor));
+        }
         var onRectangle = (x is 0 or 1 || y is 0 or 1) && (vertex.IsGroup ||
             vertex.Node is { Shape: TopologyNodeShape.Rectangle, CornerRadius: 0 } && !vertex.ApproximatesPerimeter);
         if (perimeter && (side == TopologyEdgePort.Auto && !onRectangle || dx != 0 || dy != 0)) {

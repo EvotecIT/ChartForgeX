@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using System.Xml.Linq;
 using ChartForgeX.Primitives;
+using ChartForgeX.Svg;
 using ChartForgeX.Topology;
 
 namespace ChartForgeX.Drawio;
@@ -182,7 +183,7 @@ internal sealed partial class DrawioStencilDrawing {
         _commands += child._commands;
         foreach (var part in child._paths)
             _paths.Add(new TopologyPathDecoration("part-" + (_paths.Count + 1).ToString(CultureInfo.InvariantCulture),
-                part.PathData, part.Fill, part.Stroke, part.StrokeWidth, part.Close, part.DashPattern));
+                new SvgPathData(part.Commands), part.Fill, part.Stroke, part.StrokeWidth, part.Close, part.DashPattern));
     }
 
     private void PaintPath(bool fill, bool stroke) {
