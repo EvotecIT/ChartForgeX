@@ -3,14 +3,14 @@
   "version": "1.6.1",
   "name": "Evotec palette v2 (Graphite)",
   "decision": "Palette and typography review, 2026-11-02",
-  "source": "HtmlForgeX HtmlForgeX/Resources/Tokens/evotec.tokens.json 1.6.1 (generated, do not edit)",
+  "source": "HtmlForgeX HtmlForgeX.Design/Resources/Tokens/evotec.tokens.json 1.6.1 (generated, do not edit)",
   "notes": [
     "Semantic roles and status follow the selected design style. Chart data fills use the shared categorical palette; text and control inks retain their independent contrast requirements."
   ],
   "typography": {
     "family": {
-      "sans": "Archivo, \u0022Segoe UI Variable Text\u0022, \u0022Segoe UI\u0022, system-ui, -apple-system, sans-serif",
-      "display": "Archivo, \u0022Segoe UI Variable Text\u0022, \u0022Segoe UI\u0022, system-ui, -apple-system, sans-serif",
+      "sans": "\u0022Segoe UI Variable Text\u0022, -apple-system, BlinkMacSystemFont, \u0022Segoe UI\u0022, system-ui, sans-serif",
+      "display": "\u0022Segoe UI Variable Display\u0022, -apple-system, BlinkMacSystemFont, \u0022Segoe UI\u0022, system-ui, sans-serif",
       "mono": "\u0022JetBrains Mono\u0022, \u0022Cascadia Mono\u0022, Consolas, monospace"
     },
     "numeric": "tabular-nums",
@@ -48,6 +48,16 @@
       "heading": {
         "size": "0.9375rem",
         "lineHeight": "1.4",
+        "weight": "600"
+      },
+      "section": {
+        "size": "1.125rem",
+        "lineHeight": "1.35",
+        "weight": "650"
+      },
+      "figure": {
+        "size": "2rem",
+        "lineHeight": "1.2",
         "weight": "600"
       }
     },
@@ -125,7 +135,7 @@
       "2": "0 1px 2px rgba(22, 24, 28, .05), 0 6px 18px -10px rgba(22, 24, 28, .20)",
       "3": "0 2px 4px rgba(22, 24, 28, .06), 0 18px 40px -16px rgba(22, 24, 28, .30)"
     },
-    "surface": { "page": "#f2f3f4", "card": "#ffffff", "cardAlt": "#f7f8f9", "line": "#e2e4e7", "lineStrong": "#cdd0d5" },
+    "surface": { "page": "#f5f6f7", "card": "#ffffff", "cardAlt": "#f7f8f9", "line": "#e4e6e9", "lineStrong": "#cdd0d5" },
     "text": { "primary": "#16181c", "secondary": "#4d525b", "muted": "#626770" },
     "chrome": { "background": "#ffffff", "text": "#16181c", "textMuted": "#626770", "accent": "#11776f", "tooltipSurface": "#ffffff", "tooltipText": "#16181c", "tooltipMuted": "#626770", "tooltipLine": "#cdd0d5", "focusRing": "#02726a", "tooltipShadow": "0 1px 2px rgba(22, 24, 28, .05), 0 6px 18px -10px rgba(22, 24, 28, .20)" },
     "accent": { "base": "#11776f", "soft": "#e7f1f1" },
@@ -155,9 +165,9 @@
       "2": "0 1px 2px rgba(0, 0, 0, .40), 0 10px 26px -14px rgba(0, 0, 0, .70)",
       "3": "0 2px 6px rgba(0, 0, 0, .45), 0 20px 44px -16px rgba(0, 0, 0, .80)"
     },
-    "surface": { "page": "#0c0d10", "card": "#16181c", "cardAlt": "#111317", "line": "#272a30", "lineStrong": "#363a42" },
+    "surface": { "page": "#0b0c0f", "card": "#16181c", "cardAlt": "#121317", "line": "#2a2d33", "lineStrong": "#3a3d45" },
     "text": { "primary": "#f2f3f5", "secondary": "#b0b4bc", "muted": "#8f949d" },
-    "chrome": { "background": "#07080a", "text": "#f2f3f5", "textMuted": "#9095a0", "accent": "#37c9b8", "tooltipSurface": "#16181c", "tooltipText": "#f2f3f5", "tooltipMuted": "#8f949d", "tooltipLine": "#363a42", "focusRing": "#37c9b8", "tooltipShadow": "0 1px 2px rgba(0, 0, 0, .40), 0 10px 26px -14px rgba(0, 0, 0, .70)" },
+    "chrome": { "background": "#0b0c0f", "text": "#f2f3f5", "textMuted": "#9095a0", "accent": "#37c9b8", "tooltipSurface": "#16181c", "tooltipText": "#f2f3f5", "tooltipMuted": "#8f949d", "tooltipLine": "#3a3d45", "focusRing": "#37c9b8", "tooltipShadow": "0 1px 2px rgba(0, 0, 0, .40), 0 10px 26px -14px rgba(0, 0, 0, .70)" },
     "accent": { "base": "#37c9b8", "soft": "#1b3435" },
     "severity": {
       "critical": { "fill": "#f47171", "ink": "#f47171" },
