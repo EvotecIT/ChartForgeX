@@ -24,6 +24,8 @@ internal readonly partial struct SvgPaint {
             && TrySurfaceContrastDescriptor(source, variables, out var adaptive)) return variables.DerivedInk(adaptive, ink);
         if (variables != null && source.Length > 2 && TokenLength(source, 0) == source.Length) {
             if (source[1] == 'P' && !variables.SwitchesMode && variables.TryInk(fill, Role(source[2])!.Value, out var direct)) return direct;
+            // A part of a whole takes its palette slot, or the literal grey of Other, and is a series fill to the host that keyed an ink.
+            if (source[1] is 'S' or 'L' && !variables.SwitchesMode && variables.TryInk(fill, SvgColorRole.Series, out var keyed)) return keyed;
             if (TryContrastDescriptor(source, variables, out var descriptor)) return variables.DerivedInk(descriptor, ink);
             // Any other fill, such as a tint of a tint, is evaluated in both modes as one surface. The description carries this
             // mode's colours, so it cannot name an ink that drawings of other themes share.

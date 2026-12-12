@@ -31,7 +31,7 @@ public sealed partial class SvgColorVariables {
             var name = match.Groups["name"].Value;
             if (names.Contains(name)) continue;
             ChartColor ink;
-            if (!TryAdaptiveInk(name, source, out ink)) {
+            if (!TryAdaptiveInk(name, source, out ink, out _)) {
                 if (!TryDerivedFill(name, source, out var fill)) continue;
                 ink = ChartColorMath.AccessibleTextOnBackground(fill);
             }

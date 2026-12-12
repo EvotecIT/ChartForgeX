@@ -3,6 +3,7 @@ using ChartForgeX.Core;
 using ChartForgeX.Primitives;
 using ChartForgeX.Rendering;
 using ChartForgeX.Themes;
+using ChartForgeX.Topology;
 using Xunit;
 
 namespace ChartForgeX.Tests;
@@ -55,11 +56,6 @@ public sealed class AutoThemeMarkTextTests {
             : family == "region-map" ? ChartMapCatalog.Get("us-states").Regions.Select(region => region.Code).ToList() : null;
         var svg = Draw(family, ThemeMode.Auto).SvgColorVariables(AutoThemeStyle.ForHtml(theme, ThemeMode.Auto, null)!.Variables).ToSvg();
         foreach (var mode in new[] { ThemeMode.Light, ThemeMode.Dark }) {
-            string Ink(XElement text) {
-                var fill = text.Attribute("fill")!.Value;
-                return fill.Contains(SvgColorVariables.LightWhiteInk, StringComparison.Ordinal) ? mode == ThemeMode.Light ? "#FFFFFF" : "#000000"
-                    : fill.Contains(SvgColorVariables.LightBlackInk, StringComparison.Ordinal) ? mode == ThemeMode.Light ? "#000000" : "#FFFFFF" : fill;
-            }
             var labels = XDocument.Parse(svg).Descendants().Where(element => element.Name.LocalName == "text" && (string?)element.Parent!.Attribute("data-cfx-role") == labelRole).ToArray();
             var fills = XDocument.Parse(Draw(family, mode).ToSvg()).Descendants()
                 .Where(element => (string?)element.Attribute("data-cfx-role") == markRole && element.Attribute("fill") != null)
@@ -68,10 +64,35 @@ public sealed class AutoThemeMarkTextTests {
             if (codes != null) Assert.All(States, state => Assert.Contains(labels, label => label.Value == state.Region));
             for (var index = 0; index < labels.Length; index++) {
                 var fill = ChartColorMath.CompositeOverOpaque(fills[codes?.IndexOf(labels[index].Value) ?? index * fills.Length / labels.Length], theme.Resolve(mode).ElevatedSurface);
-                var ratio = ChartColorMath.ContrastRatio(ChartColor.Parse(Ink(labels[index])), fill);
+                var ratio = ChartColorMath.ContrastRatio(ChartColor.Parse(Ink(labels[index], mode)), fill);
                 Assert.True(ratio >= 4.5, mode + " " + labels[index].Value + " " + ratio + " on " + fill.ToCss());
             }
         }
+    }
+
+    // A manual header band keeps its colour in both modes while the theme's text does not, so one mode may lose its own text.
+    [Theory]
+    [InlineData("#172033")]
+    [InlineData("#E8EEF8")]
+    public void TextOnAHeaderBandOfOneColourIsReadableInBothModes(string band) {
+        var theme = VisualTheme.Graphite();
+        var chart = new TopologyChart { LayoutMode = TopologyLayoutMode.Manual };
+        chart.Groups.Add(new TopologyGroup { Id = "site", Label = "Site", X = 20, Y = 20, Width = 300, Height = 200, HeaderBand = new TopologyGroupHeaderBand(40, false, ChartColor.FromHex(band)) });
+        chart.Nodes.Add(new TopologyNode { Id = "server", GroupId = "site", Label = "Server", X = 60, Y = 100, Width = 120, Height = 60 });
+        var context = new VisualRenderContext(new VisualLayoutOptions(new VisualSize(400, 280), 20), theme, ThemeMode.Auto, frame: new VisualFrame(showLegend: false));
+        var svg = chart.Prepare(context, new TopologyRenderOptions { IncludeLegend = false, SvgColorVariables = AutoThemeStyle.ForHtml(theme, ThemeMode.Auto, null)!.Variables }).ToSvg();
+        var label = Assert.Single(XDocument.Parse(svg).Descendants(), element => element.Name.LocalName == "text" && element.Value == "Site");
+        foreach (var mode in new[] { ThemeMode.Light, ThemeMode.Dark }) {
+            var ink = Ink(label, mode);
+            Assert.True(ChartColorMath.ContrastRatio(ChartColor.Parse(ink), ChartColor.FromHex(band)) >= 4.5, mode + " " + ink + " on " + band);
+        }
+    }
+
+    // The colour a page shows for a mark's text in one mode.
+    private static string Ink(XElement text, ThemeMode mode) {
+        var fill = text.Attribute("fill")!.Value;
+        return fill.Contains(SvgColorVariables.LightWhiteInk, StringComparison.Ordinal) ? mode == ThemeMode.Light ? "#FFFFFF" : "#000000"
+            : fill.Contains(SvgColorVariables.LightBlackInk, StringComparison.Ordinal) ? mode == ThemeMode.Light ? "#000000" : "#FFFFFF" : fill;
     }
 
     private static ChartColor Color(string css) {

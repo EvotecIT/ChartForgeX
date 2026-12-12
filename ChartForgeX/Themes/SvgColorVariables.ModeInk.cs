@@ -34,8 +34,8 @@ public sealed partial class SvgColorVariables {
     /// <returns>False when the fill cannot be evaluated, so the caller writes the ink it chose.</returns>
     private bool TryModeInk(string descriptor, out string paint) {
         paint = string.Empty;
-        if (_lightColors == null || _darkColors == null || !TryReadableInk(descriptor, _lightColors, out var light)
-            || !TryReadableInk(descriptor, _darkColors, out var dark)) return false;
+        if (_lightColors == null || _darkColors == null || !TryReadableInk(descriptor, _lightColors, out var light, out var lightFill)
+            || !TryReadableInk(descriptor, _darkColors, out var dark, out var darkFill)) return false;
         if (light.Equals(dark)) { paint = light.ToCss(); return true; }
         // Preferred text that is readable in both modes keeps its own property.
         var parts = descriptor.Split('|');
@@ -49,17 +49,21 @@ public sealed partial class SvgColorVariables {
             paint = "var(" + parts[2] + ", " + light.ToCss() + ")";
             return true;
         }
-        var white = ChartColorMath.RelativeLuminance(light) > ChartColorMath.RelativeLuminance(dark);
-        paint = white ? "var(" + LightWhiteInk + ", #FFFFFF)" : "var(" + LightBlackInk + ", #000000)";
+        // A fill that keeps its colour, such as a header band, takes one ink, also where each mode prefers another shade of it.
+        if (ChartColorMath.ContrastRatio(light, darkFill) >= 4.5) { paint = light.ToCss(); return true; }
+        // Otherwise each mode writes black or white, whichever reads better on its own fill.
+        var lightInk = ChartColorMath.AccessibleTextOnBackground(lightFill);
+        if (lightInk.Equals(ChartColorMath.AccessibleTextOnBackground(darkFill))) { paint = lightInk.ToCss(); return true; }
+        paint = lightInk.Equals(ChartColor.White) ? "var(" + LightWhiteInk + ", #FFFFFF)" : "var(" + LightBlackInk + ", #000000)";
         return true;
     }
 
     private static bool SameRgb(ChartColor first, ChartColor second) => first.R == second.R && first.G == second.G && first.B == second.B;
 
-    private static bool TryReadableInk(string descriptor, IReadOnlyDictionary<string, ChartColor> variables, out ChartColor ink) {
+    private static bool TryReadableInk(string descriptor, IReadOnlyDictionary<string, ChartColor> variables, out ChartColor ink, out ChartColor fill) {
         var name = DerivedInkName(descriptor);
-        if (TryAdaptiveInk(name, variables, out ink)) return true;
-        if (!TryDerivedFill(name, variables, out var fill)) return false;
+        if (TryAdaptiveInk(name, variables, out ink, out fill)) return true;
+        if (!TryDerivedFill(name, variables, out fill)) return false;
         ink = ChartColorMath.AccessibleTextOnBackground(fill);
         return true;
     }

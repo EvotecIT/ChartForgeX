@@ -121,6 +121,23 @@ public sealed class V2ChartPaintPolicyTests {
         Assert.All(Paints(overridden, "data-label", "fill"), paint => Assert.StartsWith("var(--text,", paint));
     }
 
+    [Fact]
+    public void AutomaticSlicesUseTheInkTheHostKeyedToTheirColour() {
+        var palette = new[] { ChartColor.FromHex("#2864B4"), ChartColor.FromHex("#207048"), ChartColor.FromHex("#803060") };
+        var chart = Chart.Create().Theme(VisualTheme.Graphite().WithPalette(ThemeMode.Light, palette)).ThemeMode(ThemeMode.Light).DataLabels()
+            .AddPie("Load", new[] { new ChartPoint(0, 10), new ChartPoint(1, 10), new ChartPoint(2, 10) });
+        chart.Options.XAxis.Labels.Add(new ChartAxisLabel(2, "Other"));
+        var fills = Paints(XDocument.Parse(chart.ToSvg()), "pie-slice", "fill");
+        Assert.Equal(3, fills.Distinct().Count());
+        var variables = new SvgColorVariables();
+        for (var index = 0; index < fills.Length; index++) {
+            var fill = ChartColor.Parse(fills[index]);
+            variables.Add("--slice-" + index, fill, SvgColorRole.Series).AddInk("--slice-ink-" + index, fill, ChartColor.White, SvgColorRole.Series);
+        }
+        var inks = Paints(XDocument.Parse(chart.SvgColorVariables(variables).ToSvg()), "data-label", "fill");
+        Assert.Equal(new[] { "var(--slice-ink-0, #FFFFFF)", "var(--slice-ink-1, #FFFFFF)", "var(--slice-ink-2, #FFFFFF)" }, inks);
+    }
+
     private static Chart Fixture(ChartSeriesKind kind) {
         var chart = kind switch {
             ChartSeriesKind.Line => Chart.Create().AddLine("Observed", Points),

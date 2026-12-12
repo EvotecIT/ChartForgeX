@@ -9,8 +9,8 @@ namespace ChartForgeX.Themes;
 
 public sealed partial class SvgColorVariables {
     /// <summary>Evaluates the bounded composed-surface operands of an existing derived-ink identity.</summary>
-    private static bool TryAdaptiveInk(string name, IReadOnlyDictionary<string, ChartColor> variables, out ChartColor ink) {
-        ink = default;
+    private static bool TryAdaptiveInk(string name, IReadOnlyDictionary<string, ChartColor> variables, out ChartColor ink, out ChartColor fill) {
+        ink = default; fill = ChartColor.White;
         var encoded = name.Substring(DerivedInkPrefix.Length).Replace('-', '+').Replace('_', '/');
         if (encoded.Length > 1400) return false;
         encoded = encoded.PadRight((encoded.Length + 3) / 4 * 4, '=');
@@ -21,7 +21,6 @@ public sealed partial class SvgColorVariables {
         var position = 1; var budget = 128;
         if (!Operand(0, out var preferred) || position >= parts.Length
             || !int.TryParse(parts[position++], NumberStyles.None, CultureInfo.InvariantCulture, out var count) || count < 1 || count > 32) return false;
-        var fill = ChartColor.FromRgb(255, 255, 255);
         for (var index = 0; index < count; index++) {
             if (!Operand(0, out var layer)) return false;
             fill = ChartColorMath.CompositeOverOpaque(layer, fill);
