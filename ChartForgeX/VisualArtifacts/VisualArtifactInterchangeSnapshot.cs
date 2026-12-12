@@ -374,6 +374,8 @@ internal static partial class VisualArtifactInterchangeSnapshot {
             FitLabelToContent = source.FitLabelToContent,
             MaximumTextWidth = source.MaximumTextWidth,
             WrapPrimaryLabel = source.WrapPrimaryLabel,
+            PrimaryLabelAlignment = source.PrimaryLabelAlignment,
+            ContentVerticalAlignment = source.ContentVerticalAlignment,
             ContentPadding = source.ContentPadding,
             Longitude = source.Longitude,
             Latitude = source.Latitude,

@@ -3,6 +3,16 @@ using ChartForgeX.Typography;
 
 namespace ChartForgeX.Topology;
 
+/// <summary>Positions the content block within a rectangular topology node.</summary>
+public enum TopologyLabelVerticalAlignment {
+    /// <summary>Align with the top of the usable area.</summary>
+    Top,
+    /// <summary>Center within the usable area.</summary>
+    Middle,
+    /// <summary>Align with the bottom of the usable area.</summary>
+    Bottom
+}
+
 public sealed partial class TopologyNode {
     private double? _maximumTextWidth;
     private double? _contentPadding;
@@ -15,6 +25,24 @@ public sealed partial class TopologyNode {
     /// <summary>Gets or sets whether the primary caption wraps at word boundaries. Null inherits the chart's presentation.</summary>
     /// <remarks>Imported diagrams use it to keep each caption's authored wrapping. Topology interchange preserves it.</remarks>
     public bool? WrapPrimaryLabel { get; set; }
+    private ChartForgeX.Typography.TextAlignment? _primaryLabelAlignment;
+    /// <summary>Gets or sets horizontal alignment of primary caption lines inside enclosed shapes. Null preserves the default layout.</summary>
+    public ChartForgeX.Typography.TextAlignment? PrimaryLabelAlignment {
+        get => _primaryLabelAlignment;
+        set {
+            if (value.HasValue) TopologyModelGuards.EnumDefined(value.Value, nameof(value));
+            _primaryLabelAlignment = value;
+        }
+    }
+    private ChartForgeX.Topology.TopologyLabelVerticalAlignment? _contentVerticalAlignment;
+    /// <summary>Gets or sets vertical positioning of the content block inside rectangular and text shapes. Null preserves the default layout.</summary>
+    public ChartForgeX.Topology.TopologyLabelVerticalAlignment? ContentVerticalAlignment {
+        get => _contentVerticalAlignment;
+        set {
+            if (value.HasValue) TopologyModelGuards.EnumDefined(value.Value, nameof(value));
+            _contentVerticalAlignment = value;
+        }
+    }
     /// <summary>Gets or sets additional authored padding inside the shared native shape-content allocation; null retains incumbent geometry.</summary>
     public double? ContentPadding {
         get => _contentPadding;

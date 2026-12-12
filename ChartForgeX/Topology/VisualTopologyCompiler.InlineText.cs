@@ -27,18 +27,19 @@ internal sealed partial class VisualTopologyCompiler {
     private TextContent DisplayRows(TextContent content) => TopologyTextLayout.DisplayRows(content, _options.AllowMultilineNodeLabels);
     private ChartRect? Text(TextContent content, ChartRect bounds, double size, ChartColor color, int weight,
         string role, int maxLines = 1, bool centered = false, string? id = null, SvgPaint? paint = null,
-        double opacity = 1, bool fitSingleLine = false, bool verticallyCentered = false, double defaultUnits = 1, bool? wrapLabel = null) {
+        double opacity = 1, bool fitSingleLine = false, bool verticallyCentered = false, double defaultUnits = 1, bool? wrapLabel = null, TextAlignment? labelAlignment = null) {
         if (!content.IsStructured) return Text(content.PlainText, bounds, size, color, weight, role, maxLines,
-            centered, id, paint, opacity, fitSingleLine, verticallyCentered, defaultUnits: defaultUnits, wrapLabel: wrapLabel);
+            centered, id, paint, opacity, fitSingleLine, verticallyCentered, defaultUnits: defaultUnits, wrapLabel: wrapLabel, labelAlignment: labelAlignment);
         return InlineText(content, bounds, size * _scale, color, role, maxLines, centered, id, paint ?? ForegroundPaint(color, opacity),
-            verticallyCentered, fitSingleLine, defaultUnits: defaultUnits, wrapLabel: wrapLabel);
+            verticallyCentered, fitSingleLine, defaultUnits: defaultUnits, wrapLabel: wrapLabel, labelAlignment: labelAlignment);
     }
     private ChartRect? InlineText(TextContent content, ChartRect bounds, double size, ChartColor color, string role,
         int maxLines, bool centered = false, string? id = null, SvgPaint? paint = null, bool verticallyCentered = false,
-        bool fitSingleLine = false, TextStyleOverride? detailPolicy = null, double defaultUnits = 1, bool? wrapLabel = null) {
+        bool fitSingleLine = false, TextStyleOverride? detailPolicy = null, double defaultUnits = 1, bool? wrapLabel = null, TextAlignment? labelAlignment = null) {
         if (content.PlainText.Length == 0) return null;
         if (bounds.Width <= 0 || bounds.Height <= 0) return NoCompleteLine();
         content = DisplayRows(content); var style = InlineStyle(size, color, centered, detailPolicy);
+        if (labelAlignment.HasValue) style.Alignment = labelAlignment.Value;
         var wrap = !fitSingleLine && (wrapLabel ?? _options.WrapNodeLabels) ? TextWrapMode.Word : TextWrapMode.NoWrap;
         if (fitSingleLine) {
             size = ChartTextFitting.FitFontSize(Math.Min(size, DotNodeSymbolFontSize * defaultUnits * _scale), size, candidate => {
@@ -52,7 +53,7 @@ internal sealed partial class VisualTopologyCompiler {
         if (rows < 1) return NoCompleteLine();
         var layout = TextLayoutEngine.Layout(content, bounds.Width, style, wrap, rows);
         _builder.InlineText(content, bounds, style, wrap, rows, role, id, paint ?? ForegroundPaint(color), verticallyCentered);
-        return new ChartRect(bounds.X + (centered ? (bounds.Width - layout.Metrics.Width) / 2 : 0),
+        return new ChartRect(AlignedX(bounds, layout.Metrics.Width, style.Alignment),
             bounds.Y + (verticallyCentered ? Math.Max(0, bounds.Height - layout.Metrics.Height) / 2 : 0), layout.Metrics.Width, layout.Metrics.Height);
 
         ChartRect? NoCompleteLine() {

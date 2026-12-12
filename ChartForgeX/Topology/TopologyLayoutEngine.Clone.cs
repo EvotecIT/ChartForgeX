@@ -94,6 +94,8 @@ internal static partial class TopologyLayoutEngine {
             SubtitleTextStyle = node.SubtitleTextStyle?.Clone(),
             MaximumTextWidth = node.MaximumTextWidth,
             WrapPrimaryLabel = node.WrapPrimaryLabel,
+            PrimaryLabelAlignment = node.PrimaryLabelAlignment,
+            ContentVerticalAlignment = node.ContentVerticalAlignment,
             ContentPadding = node.ContentPadding,
             Subtitle = node.Subtitle,
             Kind = node.Kind,

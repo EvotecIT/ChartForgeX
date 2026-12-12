@@ -35,16 +35,37 @@ public sealed class MermaidGraphStyleSettingsRenderingTests {
     }
 
     [Theory]
-    [InlineData("flowchart LR\nA reads@--> B\nstyle reads stroke:#123456")]
-    [InlineData("agentflow-beta LR\nA reads@--> B\nstyle reads stroke:#123456")]
-    public void NamedEdgeStyleIsInertAndRejectableWithoutSyntheticNode(string source) {
-        var rendered=MermaidRenderer.Render(source);MermaidGraphStyleSettingsCausalTests.Capture(rendered,"named-edge-style-"+rendered.Document!.Kind);
-        Assert.False(rendered.HasErrors);Assert.Equal(MermaidDiagnosticCodes.UnsupportedStatement,Assert.Single(rendered.Diagnostics).Code);
-        var chart=Assert.IsType<TopologyChart>(rendered.Artifact!.Model);Assert.Equal(2,chart.Nodes.Count);var edge=Assert.Single(chart.Edges);
-        Assert.Null(edge.Color);
-        var control=MermaidRenderer.Render(source.Substring(0,source.LastIndexOf('\n')));Assert.Empty(control.Diagnostics);
-        Assert.Equal(control.Artifact!.ToSvg(),rendered.Artifact.ToSvg());Assert.Equal(control.Artifact!.ToPng(),rendered.Artifact.ToPng());
-        Assert.True(MermaidRenderer.Render(source,new MermaidRenderOptions{WarningPolicy=MermaidWarningPolicy.Reject}).HasErrors);
+    [InlineData("flowchart LR")]
+    [InlineData("agentflow-beta LR")]
+    public void NamedEdgeStylePaintsOnlyTheSelectedConnector(string header) {
+        var source = header + "\n" + """
+            classDef marked stroke:#aabbcc,stroke-width:2px
+            A reads@-->|Reads| B
+            B --> C
+            class reads marked
+            linkStyle default stroke:#223344
+            style reads stroke:#123456,stroke-width:4px
+            style reads color:#654321,opacity:0.7
+            linkStyle 0 stroke-width:5px
+            """;
+        var rendered = MermaidRenderer.Render(source, new MermaidRenderOptions { WarningPolicy = MermaidWarningPolicy.Reject });
+        Assert.Empty(rendered.Diagnostics);
+        var artifact = rendered.Artifact!;
+        var chart = Assert.IsType<TopologyChart>(artifact.Model);
+        Assert.Equal(3, chart.Nodes.Count);
+        var edge = chart.Edges[0];
+        Assert.Equal("reads", edge.Id);
+        Assert.Equal(ChartColor.FromHex("#123456"), edge.Color);
+        Assert.Equal(ChartColor.FromHex("#654321"), edge.LabelColor);
+        Assert.Equal(5, edge.StrokeWidth);
+        Assert.Equal(.7, edge.Opacity);
+        Assert.Equal(ChartColor.FromHex("#223344"), chart.Edges[1].Color);
+        var control = MermaidRenderer.Render(source.Replace("style reads stroke:#123456,stroke-width:4px", ""));
+        Assert.NotEqual(control.Artifact!.ToSvg(), artifact.ToSvg());
+        Assert.False(control.Artifact!.ToPng().SequenceEqual(artifact.ToPng()));
+        var replay = VisualArtifactInterchangeEnvelope.FromJson(artifact.ToInterchangeJson()).ToTopologyChart();
+        Assert.Equal(edge.Color, replay.Edges[0].Color);
+        Assert.Equal(edge.StrokeWidth, replay.Edges[0].StrokeWidth);
     }
 
     [Theory]

@@ -8,6 +8,29 @@ using ChartForgeX.Typography;
 namespace ChartForgeX.Drawio;
 
 internal sealed partial class DrawioPageRenderer {
+    private static void ApplyCaptionAlignment(TopologyNode node, DrawioStyle style, string align, string vertical, bool rectangular = true) {
+        if (!rectangular) {
+            if (align != "center") style.UnsupportedValue("align");
+            if (vertical != "middle") style.UnsupportedValue("verticalAlign");
+            return;
+        }
+        switch (align) {
+            case "left": node.PrimaryLabelAlignment = TextAlignment.Left; break;
+            case "right": node.PrimaryLabelAlignment = TextAlignment.Right; break;
+            case "center": break;
+            default: style.UnsupportedValue("align"); break;
+        }
+        switch (vertical) {
+            case "top": node.ContentVerticalAlignment = TopologyLabelVerticalAlignment.Top; break;
+            case "bottom": node.ContentVerticalAlignment = TopologyLabelVerticalAlignment.Bottom; break;
+            case "middle": break;
+            default: style.UnsupportedValue("verticalAlign"); break;
+        }
+        // Keep authored draw.io alignment available to editable consumers of the common envelope.
+        if (node.PrimaryLabelAlignment.HasValue) node.Metadata["drawio.align"] = align;
+        if (node.ContentVerticalAlignment.HasValue) node.Metadata["drawio.verticalAlign"] = vertical;
+    }
+
     private void AddNode(PlacedVertex vertex, DrawioCell cell, DrawioStyle style, string? parentGroup, DrawioCell? layer) {
         var sourceShape = style.Peek("shape");
         var sourcePerimeter = style.Peek("perimeter");
@@ -66,8 +89,8 @@ internal sealed partial class DrawioPageRenderer {
         }
         vertex.HasTurnedAnchors = hasCustomSurface && sourceDirection is "north" or "west" or "south";
         style.Default("shadow", "0");
-        if ((style.Get("align") ?? (textBox ? "left" : "center")) != "center") style.UnsupportedValue("align");
-        if ((style.Get("verticalAlign") ?? (textBox ? "top" : "middle")) != "middle") style.UnsupportedValue("verticalAlign");
+        ApplyCaptionAlignment(node, style, style.Get("align") ?? (textBox ? "left" : "center"),
+            style.Get("verticalAlign") ?? (textBox ? "top" : "middle"), sourceShape is null or "text" or "rectangle");
         var whiteSpace = style.Get("whiteSpace");
         if (whiteSpace is not (null or "wrap" or "nowrap")) style.UnsupportedValue("whiteSpace");
         if (node.ShowLabel) node.WrapPrimaryLabel = whiteSpace == "wrap";

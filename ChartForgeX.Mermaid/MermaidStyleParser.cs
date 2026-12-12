@@ -108,9 +108,32 @@ internal static class MermaidStyleParser {
         }
     }
 
+    // Link defaults override classes, individual named declarations override defaults,
+    // and an indexed linkStyle remains the most specific selector.
+    internal static void ResolveEdge(Dictionary<string, Dictionary<string, string>> definitions,
+        IEnumerable<string> classes, Dictionary<string, string> direct, MermaidSourceSpan span,
+        MermaidFlowchartLinkStyle? defaults, MermaidFlowchartLinkStyle? indexed) {
+        var resolved = Resolve(definitions, classes, direct, span, includeDefault: false);
+        if (defaults != null) {
+            Copy(resolved, defaults.Styles, span);
+            Copy(resolved, direct);
+        }
+        if (indexed != null) Copy(resolved, indexed.Styles, span);
+        direct.Clear();
+        Copy(direct, resolved);
+    }
+
+    internal static Dictionary<string, string> ReadNamedEdge(string declarations, MermaidSourceSpan span,
+        MermaidParseResult<MermaidDocument> result, string family) {
+        var styles = new Dictionary<string, string>();
+        Read(styles, declarations, span, result, family, edge: true, nativeProperty: MermaidNativeStyles.SupportsEdge,
+            requireNativeProperty: true);
+        return styles;
+    }
+
     internal static void Read(Dictionary<string, string> styles, string text, MermaidSourceSpan span,
         MermaidParseResult<MermaidDocument> result, string family, bool edge = false, Func<string, string, bool>? nativeProperty = null,
-        Func<string, string, bool>? accepts = null, bool preservePropertyCase = false) {
+        Func<string, string, bool>? accepts = null, bool preservePropertyCase = false, bool requireNativeProperty = false) {
         foreach (var declaration in SplitDeclarations(text)) {
             var split = declaration.IndexOf(':');
             if (split <= 0) {
@@ -120,6 +143,12 @@ internal static class MermaidStyleParser {
             var property = declaration.Substring(0, split).Trim();
             if (!preservePropertyCase) property = property.ToLowerInvariant();
             var value = declaration.Substring(split + 1).Trim();
+            // Unsupported named declarations remain in source statements. They must not
+            // erase an earlier valid value, even within a single declaration list.
+            if (requireNativeProperty && nativeProperty?.Invoke(property, value) != true) {
+                Unsupported(family + " style '" + property + "' is retained without native application.");
+                continue;
+            }
             styles[property] = value;
             if (accepts != null) {
                 if (!accepts(property, value)) Unsupported(family + " style '" + property + "' is retained without native application.");

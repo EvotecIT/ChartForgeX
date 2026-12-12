@@ -64,6 +64,7 @@ internal sealed class TopologyRouteInputVector : IEquatable<TopologyRouteInputVe
             n.Add((long?)node.Shape ?? -1); n.Add((long?)node.IconShape ?? -1); n.Add((long)EffectiveNodeDisplayMode(node, options)); n.Add((long)node.Kind);
             n.Add(node.ShowLabel ? 1 : 0); Optional(node.ContentPadding); Optional(node.MaximumTextWidth); n.Add(node.MaximumLabelCharacters ?? -1);
             n.Add(node.WrapPrimaryLabel is bool wrap ? (wrap ? 1 : 0) : -1);
+            n.Add((long?)node.PrimaryLabelAlignment ?? -1); n.Add((long?)node.ContentVerticalAlignment ?? -1);
             Number(TopologyPreparedNodeBasis.Units(node)); Style(node.TextStyle); Style(node.SubtitleTextStyle); Content(node.LabelContent);
             Optional(node.CornerRadius); Optional(node.GlyphScale); Optional(node.CaptionGap);
             n.Add((long?)node.CaptionPlacement ?? -1); n.Add((long?)node.CaptionSurface ?? -1); Style(node.CaptionTextStyle);
