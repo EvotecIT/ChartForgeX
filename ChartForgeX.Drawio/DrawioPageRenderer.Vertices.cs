@@ -42,6 +42,8 @@ internal sealed partial class DrawioPageRenderer {
                 : 0;
         } else if (arc.HasValue || rounded) style.UnsupportedValue("rounded");
         node.ContentPadding = style.Number("spacing", 0, 256);
+        // Select the measured content layout even when no padding was authored.
+        if (shape == TopologyNodeShape.TextBlock) node.ContentPadding ??= 0;
         AddDashPattern(style, node.DashPattern, strokeWidth);
         bool hasCustomSurface = false;
         if (stencil != null) {

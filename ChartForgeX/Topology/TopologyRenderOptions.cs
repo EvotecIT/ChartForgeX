@@ -13,8 +13,10 @@ namespace ChartForgeX.Topology;
 public sealed class TopologyRenderOptions {
     internal static TopologyRenderOptions ForDrawio() => new() {
         IncludeTitle = false, IncludeLegend = false, IncludeStatusBadges = false,
-        IncludeTooltips = false, IncludeCss = false, MaxNodeLabelLines = 6
+        IncludeTooltips = false, IncludeCss = false, MaxNodeLabelLines = 6, UseFullTextBlockBounds = true
     };
+
+    internal bool UseFullTextBlockBounds { get; set; }
 
     // Retains prepared caption fitting without requesting a second viewport transform.
     internal bool? CapturedSingleLineFitting { get; set; }

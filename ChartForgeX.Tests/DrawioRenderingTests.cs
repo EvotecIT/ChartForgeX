@@ -125,6 +125,24 @@ public sealed class DrawioRenderingTests
     }
 
     [Fact]
+    public void StandaloneConditionsUseTheFullAuthoredTextCellOnImportAndReplay()
+    {
+        var result = DrawioDocument.Parse("""
+            <mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/>
+              <mxCell id="condition" parent="1" vertex="1" value="[itemName=valid]"
+                      style="text;html=1;align=center;verticalAlign=middle;strokeColor=none;fillColor=none;">
+                <mxGeometry x="200" y="270" width="110" height="20" as="geometry"/>
+              </mxCell>
+            </root></mxGraphModel>
+            """).Pages[0].Render(new DrawioRenderOptions { RequireLossless = true });
+        var replay = VisualArtifactInterchangeEnvelope.FromJson(result.Artifact.ToInterchangeJson()).ToTopologyChart().Prepare().ToArtifact();
+        foreach (var artifact in new[] { result.Artifact, replay }) {
+            var lines = XDocument.Parse(artifact.ToSvg()).Descendants().Attributes("data-cfx-ink-line");
+            Assert.Equal("[itemName=valid]", Assert.Single(lines).Value);
+        }
+    }
+
+    [Fact]
     public void DefaultDrawioWhitespaceKeepsOneAuthoredLine()
     {
         string xml = """
