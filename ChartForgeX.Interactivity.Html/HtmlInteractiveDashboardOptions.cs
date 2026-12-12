@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using ChartForgeX.Interactivity;
 using PowerForge.Fluent;
 
@@ -63,6 +64,10 @@ public sealed class HtmlInteractiveDashboardOptions {
     /// or its runtime/features overload for standalone dashboards).
     /// </summary>
     public HtmlAssetReferences? ExternalAssets { get; set; }
+
+    /// <summary>Gets or sets the WOFF2 file names and SHA-256 hex digests already supplied by the page host.</summary>
+    /// <remarks>Only matching faces are omitted. See <see cref="ChartForgeX.Typography.ChartFontAssets.WebFontHashes"/>.</remarks>
+    public IReadOnlyDictionary<string, string>? HostFontHashes { get; set; }
 
     /// <summary>
     /// Gets or sets the preferred dashboard column count.

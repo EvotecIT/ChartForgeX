@@ -61,7 +61,7 @@ $assets = @(
     }
 )
 # Feature bundles are self-contained and register with whichever runtime loads them.
-foreach ($feature in 'motion', 'data', 'isolate', 'hierarchy', 'drilldown', 'schedule', 'pdf', 'schedule-edit') {
+foreach ($feature in 'motion', 'data', 'office-loader', 'isolate', 'hierarchy', 'drilldown', 'schedule', 'pdf', 'schedule-edit') {
     $assets += @{
         Source = "ChartForgeX.Interactivity.Html/Assets/interactive.features/$feature.js"
         Target = "ChartForgeX.Interactivity.Html/Assets/interactive.feature.$feature.js"
@@ -148,6 +148,22 @@ foreach ($asset in $assets) {
     $sourcePath = Join-Path $root $asset.Source
     $targetPath = Join-Path $root $asset.Target
     $generated = Join-AssetSource -SourcePath $sourcePath
+    if ($asset.Source -like '*/interactive.features/office-loader.js') {
+        # Use the same OfficeIMO module identities as the CanopyX part loader.
+        $office = Join-Path $root 'ChartForgeX.Interactivity.Html/ThirdParty/OfficeIMO'
+        $adapter = Join-Path $office 'officeimo-chartforgex-adapter.min.js'
+        $core = Join-Path $office 'officeimo.min.js'
+        $generated = $generated.Replace('__CFX_CORE_SRI__', 'sha384-' + [Convert]::ToBase64String([Security.Cryptography.SHA384]::HashData([IO.File]::ReadAllBytes($core))))
+        $generated = $generated.Replace('__CFX_ADAPTER_SRI__', 'sha384-' + [Convert]::ToBase64String([Security.Cryptography.SHA384]::HashData([IO.File]::ReadAllBytes($adapter))))
+        $code = [IO.File]::ReadAllText($adapter)
+        $own = @([regex]::Matches($code, '\.get\("([a-f0-9]{64})"\)\?\?') | ForEach-Object { $_.Groups[1].Value })
+        $imports = @([regex]::Matches($code, '"([a-f0-9]{64})"') | ForEach-Object { $_.Groups[1].Value } |
+            Where-Object { $_ -notin $own } | Select-Object -Unique)
+        if (!$imports.Count) { throw 'No OfficeIMO module dependencies found in the ChartForgeX adapter.' }
+        $generated = $generated.Replace("'__CFX_OFFICE_IMPORTS__'", (ConvertTo-Json -InputObject $imports -Compress))
+        $generated = $generated.Replace('__CFX_OFFICE_CORE__', (Get-FileHash $core -Algorithm SHA256).Hash.ToLowerInvariant())
+        $generated = $generated.Replace('__CFX_OFFICE_ADAPTER__', (Get-FileHash $adapter -Algorithm SHA256).Hash.ToLowerInvariant())
+    }
     if ($asset.Entry) {
         $entry = [System.IO.File]::ReadAllText((Join-Path $root $asset.Entry))
         $generated = [InteractiveBundle]::Link($generated, $entry)

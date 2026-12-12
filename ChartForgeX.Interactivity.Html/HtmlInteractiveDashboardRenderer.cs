@@ -41,7 +41,7 @@ public sealed class HtmlInteractiveDashboardRenderer {
         var (surfaceStyle, surfaceTheme) = HtmlInteractivePage.ChartSurface(chartArray[0]);
         var writer = HtmlInteractivePage.StartDocument(title, options.ExternalAssets, surfaceStyle,
             options.Localization.ResolveLanguage(chartArray[0].Accessibility.Language), options.Localization.DirectionAttribute,
-            ChartForgeX.Typography.ChartFontAssets.StyleSheet, surfaceTheme);
+            ChartForgeX.Typography.ChartFontAssets.StyleSheetForHost(options.HostFontHashes), surfaceTheme);
         writer.StartElement("main").Attribute("class", "cfx-shell").Attribute("style", surfaceStyle).EndStartElement().Line()
             .StartElement("div").Attribute("class", "cfx-dashboard").Attribute("style", DashboardStyle(options, chartArray)).EndStartElement().Line();
         for (var i = 0; i < chartArray.Length; i++) {

@@ -61,8 +61,8 @@
       series: [...series.values()], svg: markup || undefined };
   };
   const exportOffice = async (root, k, format) => {
-    const write = officeWriter();
-    if (!write) return false;
+    const ready = officeWriter();
+    if (!ready && !registry.office) return false;
     const work = new AbortController();
     const release = k.ownChartWork(root, () => work.abort());
     const active = () => !work.signal.aborted && root.isConnected;
@@ -77,6 +77,8 @@
       if (!nodes && !drawing) return false;
       const capture = chartCapture(root, k, nodes, drawing?.data);
       if (format === 'xlsx' && !capture.series.length) return false;
+      const write = ready || await registry.office();
+      if (!active()) return false;
       const blob = pdf ? await pdf.writePdf(root, k, write, capture, drawing.svg, diagnostics, onDiagnostic, active, work.signal)
         : await write(capture, format, { onDiagnostic });
       if (!blob || !active()) return false;
@@ -176,7 +178,7 @@
     const extras = [...(canExport ? ['csv', 'json'].flatMap(format => [
       { id: format, label: label('Download' + format.toUpperCase(), 'Download ' + format.toUpperCase()), action: () => exportData(root, k, format, false) },
       { id: 'copy-' + format, label: label('Copy' + format.toUpperCase(), 'Copy ' + format.toUpperCase()), action: () => exportData(root, k, format, true) }
-    ]) : []), ...(canExport && officeWriter() ? [
+    ]) : []), ...(canExport && (officeWriter() || registry.office) ? [
       ...(officeNodes(root, k) ? [{ id: 'xlsx', label: label('DownloadXlsx', 'Download Excel (.xlsx)'), action: () => exportData(root, k, 'xlsx') }] : []),
       ...(stage.querySelector('svg') ? [{ id: 'pdf', label: label('DownloadPdf', 'Download PDF'), action: () => exportData(root, k, 'pdf') }] : [])
     ] : []), ...hostItems(root, k),

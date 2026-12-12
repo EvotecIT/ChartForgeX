@@ -1,5 +1,7 @@
 using System;
 using System.IO;
+using System.Collections.ObjectModel;
+using System.Security.Cryptography;
 using System.Collections.Generic;
 using ChartForgeX.Raster;
 using ChartForgeX.Rendering;
@@ -17,6 +19,31 @@ public static class ChartFontAssets {
     /// <summary>Self-contained normal variable faces for unregistered Archivo and JetBrains Mono families.</summary>
     /// <remarks>Explicitly registered families retain precedence. Supply their matching browser CSS in the host document.</remarks>
     public static string StyleSheet => ForFamily("Archivo, 'JetBrains Mono'");
+
+    private static readonly Lazy<IReadOnlyDictionary<string, string>> Hashes = new(() =>
+        new ReadOnlyDictionary<string, string>(new Dictionary<string, string>(StringComparer.Ordinal) {
+            ["Archivo.woff2"] = Hash("Archivo.woff2"),
+            ["JetBrainsMono.woff2"] = Hash("JetBrainsMono.woff2")
+        }));
+
+    /// <summary>SHA-256 hex digests of the bundled WOFF2 bytes, keyed by file name.</summary>
+    public static IReadOnlyDictionary<string, string> WebFontHashes => Hashes.Value;
+
+    /// <summary>Embeds each product face unless the host supplies the same file and SHA-256 digest.</summary>
+    /// <param name="hostFontHashes">Digests of WOFF2 files already registered by the host, or null for standalone output.</param>
+    public static string StyleSheetForHost(IReadOnlyDictionary<string, string>? hostFontHashes) {
+        if (hostFontHashes == null || hostFontHashes.Count == 0) return StyleSheet;
+        var registered = new HashSet<string>(FontRegistry.Families, StringComparer.OrdinalIgnoreCase);
+        bool Include(string family, string file) => !registered.Contains(family) &&
+            (!hostFontHashes.TryGetValue(file, out var value) || !string.Equals(value, WebFontHashes[file], StringComparison.OrdinalIgnoreCase));
+        return (Include("Archivo", "Archivo.woff2") ? SansCss.Value : string.Empty)
+            + (Include("JetBrains Mono", "JetBrainsMono.woff2") ? MonoCss.Value : string.Empty);
+    }
+
+    private static string Hash(string file) {
+        using var sha = SHA256.Create();
+        return BitConverter.ToString(sha.ComputeHash(Read(file))).Replace("-", string.Empty).ToLowerInvariant();
+    }
 
     // Only complete immutable product payloads qualify; registry overrides cannot change their identity.
     internal static bool IsProductStyleSheet(string css) =>

@@ -39,9 +39,9 @@ internal static class HtmlInteractivePage {
             if (useFrameAlignment) HtmlInteractiveAssetFiles.WriteStylesheet(writer, assets, HtmlInteractiveAssetFiles.ChartFrameAlignmentStyle);
         }
         writer.StartElement("style").EndStartElement().RawTrusted(pageStyle).EndElement().Line();
-        if (productFontStyle != null)
+        if (!string.IsNullOrEmpty(productFontStyle))
             writer.StartElement("style").Attribute("data-cfx-product-fonts", "true").EndStartElement()
-                .RawTrusted(productFontStyle).EndElement().Line();
+                .RawTrusted(productFontStyle!).EndElement().Line();
 
         if (autoTheme != null) writer.RawTrusted(autoTheme.StyleElement).Line();
         writer.EndElement().Line()

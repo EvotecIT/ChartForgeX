@@ -474,7 +474,29 @@ Load the supplied core first so the adapter can find the compatible modules it n
 The vendored files, their source commit and the refresh script are described in
 `ChartForgeX.Interactivity.Html/ThirdParty/OfficeIMO/README.md`.
 
-The menu looks for `OfficeIMO.exportChartForgeX` when it opens, so the scripts
+To defer both writers until the first Excel or PDF export, publish
+`HtmlOfficeImoAssets.OnDemandFiles()` in the call to `WriteTo` above. Use
+only the loader in the document, replacing the `office` declaration with
+
+```csharp
+var loader = HtmlOfficeImoAssets.Loader;
+var office = $"<script src=\"{assets.BasePath}{loader.FileName}\" integrity=\"{loader.Integrity}\" crossorigin=\"anonymous\"></script>";
+```
+
+Keep all three scripts together. The loader propagates the script nonce and
+checks the writers' integrity when the loader tag uses integrity. If CanopyX
+has already loaded the modules the chart adapter needs, only the adapter
+loads. Concurrent exports share the pending load. A failed request raises
+`cfxexporterror` and the next export retries.
+
+A single-file report can set `window.ChartForgeXOfficeLoader` to an async
+function receiving `{ name, version, fileName, integrity }`. Look up the
+script by name and full SHA-256 hex version in the report's local store.
+Resolve after the script has registered its modules, or reject on failure.
+An inline loader requires this callback. Supply PDF fonts separately as
+described below when the adapter has no script URL.
+
+The menu checks for a writer or loader when it opens, so the scripts
 can load before or after the chart. Excel exports typed dates, numeric
 coordinates and category labels alongside the series values and display
 captions. Grouped categories include their parent labels. Excel supports line,
