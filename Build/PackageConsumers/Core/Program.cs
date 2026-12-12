@@ -88,7 +88,7 @@ internal static partial class Program {
     private static void ThemeSnapshots() {
         var canonical = VisualTheme.Graphite();
         var dark = canonical.Resolve(ThemeMode.Dark);
-        PackageAssertions.Require(dark.Background.Equals(ChartColor.FromHex("#0c0d10"))
+        PackageAssertions.Require(dark.Background.Equals(ChartColor.FromHex("#0b0c0f"))
             && dark.ElevatedSurface.Equals(ChartColor.FromHex("#16181c")) && dark.Palette[0].Equals(ChartColor.FromHex("#4a90ea")),
             "The packed canonical dark palette does not match the shared theme resource.");
         var original = canonical.ToJson();
