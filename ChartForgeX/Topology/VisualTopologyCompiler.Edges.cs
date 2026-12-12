@@ -78,7 +78,7 @@ internal sealed partial class VisualTopologyCompiler {
                     // route for attachment, labels, interaction and interchange.
                     double Diameter(TopologyMarkerStyle? marker) => Math.Max(0, 6 * (marker?.Scale ?? units) - (marker?.Offset ?? 0)) * _scale;
                     var empty = Array.Empty<(ChartPoint, double)>();
-                    path = path.TrimOuterEndpointDisks(trimStart ? new[] { (route[0], Diameter(edge.SourceMarkerStyle)) } : empty,
+                    path = path.TrimEndpointDisks(trimStart ? new[] { (route[0], Diameter(edge.SourceMarkerStyle)) } : empty,
                         trimEnd ? new[] { (route[route.Length - 1], Diameter(edge.TargetMarkerStyle)) } : empty);
                     if (path.Commands.Count == 0) return;
                 }
@@ -97,8 +97,8 @@ internal sealed partial class VisualTopologyCompiler {
                 }
                 if (dash is { Length: > 0 }) {
                     var layers = ChartLineVisualLayers.Build(color, width, style, units * _scale);
-                    if (!trimStart) DrawEndpointConnector(route[0], logical != null ? Point(logical.AdjacentToEndpoint(true)) : route[1]);
-                    if (!trimEnd) DrawEndpointConnector(route[route.Length - 1], logical != null ? Point(logical.AdjacentToEndpoint(false)) : route[route.Length - 2]);
+                    if (!trimStart) DrawEndpointConnector(route[0], path.AdjacentToEndpoint(true));
+                    if (!trimEnd) DrawEndpointConnector(route[route.Length - 1], path.AdjacentToEndpoint(false));
 
                     void DrawEndpointConnector(ChartPoint endpoint, ChartPoint adjacent) {
                         var dx = adjacent.X - endpoint.X;
