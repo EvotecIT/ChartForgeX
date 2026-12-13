@@ -153,7 +153,7 @@ internal static partial class VisualScalarProgressCompiler {
             var captions = ChartNumericFormatter.FormatScaleValues(Axis.ValueFormat ?? chart.Format, facts, Ticks);
             var cache = new Dictionary<double, string>(); for (var item = 0; item < facts.Length; item++) cache.Add(facts[item], captions[item]);
             TickText = Ticks.Select(value => ChartAxisValueFormatter.FindExplicitLabel(Axis.Labels, value) ?? cache[value]).ToArray();
-            ValueText = series.AuthoredLabel != null ? series.AuthoredLabel : cache[reading.Value]; TargetText = cache[reading.Target];
+            ValueText = series.AuthoredLabel != null ? series.AuthoredLabel : ChartOptions.AppendUnit(cache[reading.Value], chart.Unit, Axis.ValueFormat ?? chart.Format); TargetText = ChartOptions.AppendUnit(cache[reading.Target], chart.Unit, Axis.ValueFormat ?? chart.Format);
         }
         internal BulletRow Series { get; }
         internal int Index { get; }

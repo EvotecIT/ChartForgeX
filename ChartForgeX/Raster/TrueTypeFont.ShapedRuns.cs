@@ -20,7 +20,7 @@ internal sealed partial class TrueTypeFont {
 
     /// <summary>Authored variable weight and colour paint exclude every synthetic-bold entry point.</summary>
     private bool CanSynthesizeBold(ShapedGlyph glyph) =>
-        (ReferenceEquals(glyph.Face, this) || glyph.Face.Weight < 600) &&
+        (ReferenceEquals(glyph.Face.Root, Root) || glyph.Face.Weight < 600) &&
         !glyph.Face.HasSelectedAxis("wght") && !glyph.Face.TryColorInk(glyph.Glyph, out _);
     /// <summary>Measures already shaped visual glyphs without resolving bidi or joining a second time.</summary>
     internal static double MeasureGlyphs(IReadOnlyList<ShapedGlyph> glyphs, double fontSize) {

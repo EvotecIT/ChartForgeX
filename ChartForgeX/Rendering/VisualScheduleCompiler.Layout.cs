@@ -205,13 +205,14 @@ internal static partial class VisualScheduleCompiler {
     }
 
     private static void DataLabel(Chart chart, VisualRenderContext context, VisualSceneBuilder builder, ChartSeries series, int index,
-        string text, ChartRect bounds, ChartRect viewport, VisualThemeColors colors, ChartColor? fillOverride = null, ChartColorBlend? ink = null) {
+        string text, ChartRect bounds, ChartRect viewport, VisualThemeColors colors, Func<double, ChartColorBlend> markInk) {
         if (!(series.ShowDataLabels ?? (chart.Options.DataLabels.Visible ?? false))) return;
-        var fill = fillOverride ?? VisualStateSceneTools.SeriesColor(series, chart.IndexOfSeries(series), colors);
-        var style = VisualStateSceneTools.DataStyle(chart, context, series, index, ink?.Color ?? ChartColorMath.AccessibleTextOnBackground(fill));
         var placement = series.DataLabelPlacement ?? chart.Options.DataLabels.Placement;
+        var inside = placement is ChartDataLabelPlacement.Auto or ChartDataLabelPlacement.Center or ChartDataLabelPlacement.Inside;
+        var ink = markInk(bounds.Left + bounds.Width / 2);
+        var style = VisualStateSceneTools.DataStyle(chart, context, series, index, ink.Color);
         var measured = builder.MeasureText(text, style); var gap = context.Theme.Spacing / 2;
-        if (placement is ChartDataLabelPlacement.Auto or ChartDataLabelPlacement.Center or ChartDataLabelPlacement.Inside) {
+        if (inside) {
             var inner = new ChartRect(bounds.Left + 3, bounds.Top, Math.Max(0, bounds.Width - 6), bounds.Height);
             style = VisualTextFitting.FitOversized(builder, style, inner.Height, fitted => {
                 var metrics = builder.MeasureText(text, fitted); return metrics.Width <= inner.Width && metrics.Height <= inner.Height;
@@ -219,7 +220,7 @@ internal static partial class VisualScheduleCompiler {
             measured = builder.MeasureText(text, style);
             if (measured.Width <= inner.Width && measured.Height <= inner.Height) {
                 VisualStateSceneTools.Text(builder, text, inner, style, "data-label", VisualStateSceneTools.SourceId(chart.IndexOfSeries(series), index) + "-label", TextAlignment.Center,
-                    paint: VisualStateSceneTools.DataPaint(chart, series, index, style, ink?.Paint));
+                    paint: VisualStateSceneTools.DataPaint(chart, series, index, style, ink.Paint));
                 return;
             }
             return;
@@ -230,11 +231,20 @@ internal static partial class VisualScheduleCompiler {
         if (placement == ChartDataLabelPlacement.Left) { left = bounds.Left - width - gap; top = bounds.Top + (bounds.Height - height) / 2; }
         if (placement is ChartDataLabelPlacement.Right or ChartDataLabelPlacement.Outside) { left = bounds.Right + gap; top = bounds.Top + (bounds.Height - height) / 2; }
         left = Math.Max(viewport.Left, Math.Min(viewport.Right - width, left)); top = Math.Max(viewport.Top, Math.Min(viewport.Bottom - height, top));
-        if (placement is ChartDataLabelPlacement.Left or ChartDataLabelPlacement.Right or ChartDataLabelPlacement.Outside)
+        // A label beside the mark is ordinary text on the plot. One the viewport pushed back onto the mark goes inside it where it
+        // fits, rather than across its edge, and contrasts with its fill.
+        if (left < bounds.Right && left + width > bounds.Left && top < bounds.Bottom && top + height > bounds.Top && width <= bounds.Width - 6 && height <= bounds.Height) {
+            left = Math.Max(bounds.Left + 3, Math.Min(bounds.Right - 3 - width, left)); top = Math.Max(bounds.Top, Math.Min(bounds.Bottom - height, top));
+        }
+        var center = new ChartPoint(left + width / 2, top + height / 2);
+        var onMark = center.X >= bounds.Left && center.X <= bounds.Right && center.Y >= bounds.Top && center.Y <= bounds.Bottom;
+        ink = onMark ? markInk(center.X) : ChartColorBlend.Solid(colors.Foreground, SvgColorRole.Text);
+        style = VisualStateSceneTools.DataStyle(chart, context, series, index, ink.Color);
+        if (!onMark && placement is (ChartDataLabelPlacement.Left or ChartDataLabelPlacement.Right or ChartDataLabelPlacement.Outside))
             VisualStateSceneTools.Connector(builder, chart.Options, new ChartPoint(bounds.Left + bounds.Width / 2, bounds.Top + bounds.Height / 2),
-                new ChartPoint(left + width / 2, top + height / 2), colors.MutedForeground);
+                center, colors.MutedForeground);
         VisualStateSceneTools.Text(builder, text, new ChartRect(left, top, width, height), style, "data-label",
-            VisualStateSceneTools.SourceId(chart.IndexOfSeries(series), index) + "-label", TextAlignment.Center, paint: VisualStateSceneTools.DataPaint(chart, series, index, style, ink?.Paint));
+            VisualStateSceneTools.SourceId(chart.IndexOfSeries(series), index) + "-label", TextAlignment.Center, paint: VisualStateSceneTools.DataPaint(chart, series, index, style, ink.Paint));
     }
 
     private sealed class ScheduleLayout {

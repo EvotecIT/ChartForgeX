@@ -166,6 +166,26 @@ public sealed class GanttLaneLabelPlacementTests {
         Assert.True(HasNativeInk(prepared, image, caption.Bounds, caption.Text));
     }
 
+    // A task that fills the plot has no room beside it, so its label comes back onto the bar and takes the ink of the bar.
+    [Theory]
+    [InlineData(5, ThemeMode.Light)]
+    [InlineData(5, ThemeMode.Dark)]
+    [InlineData(2, ThemeMode.Light)]
+    [InlineData(2, ThemeMode.Dark)]
+    public void ALabelBesideATaskIsReadableOnWhatItCovers(double end, ThemeMode mode) {
+        var chart = Chart.Create().Size(640, 240).ThemeMode(mode).DataLabels()
+            .AddGanttTask("Build", 1, end, 1, color: mode == ThemeMode.Light ? ChartColor.Black : ChartColor.White);
+        chart.Options.XAxis.Bounds(1, 5);
+        chart.Series[0].DataLabelPlacement(ChartDataLabelPlacement.Right);
+        var prepared = Prepare(chart);
+        var caption = Assert.Single(NumericRadialAxisTextTests.Footprints(prepared.Scene), item => item.Text.Role == "data-label");
+        var bar = Assert.Single(prepared.Regions, region => region.Role == "gantt-task").Bounds;
+        var label = Assert.Single(prepared.Regions, region => region.Role == "data-label").Bounds;
+        Assert.True(end == 5 ? LabelPlacementService.Contains(bar, label) : label.Left >= bar.Right);
+        var behind = end == 5 ? mode == ThemeMode.Light ? ChartColor.Black : ChartColor.White : VisualTheme.Graphite().Resolve(mode).ElevatedSurface;
+        Assert.True(ChartColorMath.ContrastRatio(caption.Text.Text.Style.Color, behind) >= 4.5);
+    }
+
     private static Chart DenseChart(int width, double fontSize, ThemeMode mode) {
         var chart = Chart.Create().Theme(VisualTheme.Graphite()).ThemeMode(mode).Size(width, width == 390 ? 360 : 440)
             .Title("Overlapping operating batches").DataLabels().StateCategories(States());

@@ -89,7 +89,9 @@ Today this covers:
 - **Cartesian charts:** formatted tooltip values of the marks that capture readouts, for example a point's value or a waterfall step's value, start and end. Accessible names carry the unit on line, bar, area and scatter points. Marks with their own descriptions keep unit-free accessible names for now: bubbles, points that also describe a colour dimension, waterfall steps, ranges and comparisons.
 - **Heatmaps and calendar heatmaps:** tooltips and accessible names of numeric cells. Categorical state cells, such as "Up" or "Degraded", name their state and take no unit.
 
-Schedules and pie, gauge, radial, map and hierarchy readouts don't add the unit yet.
+- **Single readings:** the value drawn in a gauge, circle, radial bar, progress ring or progress bar, a bullet's value and target, and a donut's centre total. Scale captions and gauge target labels stay unit-free, and a value shown as a share of its range keeps its `%`.
+
+Schedules and pie slice, map and hierarchy readouts don't add the unit yet.
 
 ## Locale
 

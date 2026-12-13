@@ -80,7 +80,7 @@ internal static partial class TextShaper {
         return output.ToArray();
     }
     private static void FinishRun(FontRun run, List<ShapedGlyph> output) {
-        var face = run.Face; var glyphs = run.Glyphs; var layout = face.Layout;
+        var face = run.Face.AtSize(run.PixelSize); var glyphs = run.Glyphs; var layout = face.Layout;
         var budget = new OpenTypeLayout.LayoutExecution(glyphs.Count, (run.Level & 1) != 0, run.PixelSize, face.UnitsPerEm);
         var tag = ScriptShaper.SelectTag(layout, run.Script);
         var positioningTag = ScriptShaper.SelectTag(layout, run.Script, positioning: true);
@@ -95,6 +95,8 @@ internal static partial class TextShaper {
         }
         if (face.TabularNumerals) layout.Apply(glyphs, tag, TabularSubstitution, budget: budget);
         glyphs.RemoveAll(glyph => glyph.Ignorable);
+        // A space taken from the face's own glyphs is as wide as they are at this size.
+        foreach (var glyph in glyphs) if (glyph.SpaceAdvance.HasValue) glyph.SpaceAdvance = SpaceAdvance(face, glyph.CodePoint);
         foreach (var glyph in glyphs) glyph.XAdvance = glyph.SpaceAdvance
             ?? (complex && (run.Script == "mymr" || run.Script == "sinh") && layout.IsMarkGlyph(glyph) ? 0 : face.AdvanceWidth(glyph.Glyph));
         if (positioned) {

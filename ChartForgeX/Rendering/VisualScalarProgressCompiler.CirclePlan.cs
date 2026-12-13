@@ -14,7 +14,7 @@ internal static partial class VisualScalarProgressCompiler {
         private readonly VisualThemeColors _colors;
         private readonly ChartRect _plot, _valueArea, _titleArea, _statusArea;
         private readonly string _seriesKey, _caption, _display;
-        private readonly string? _observationId, _authoredLabel;
+        private readonly string? _observationId, _authoredLabel, _unit;
         private readonly bool _local, _showLabels, _showStatus;
         private readonly ChartSeriesState _stateRole;
         private readonly ChartColor? _pointColor, _seriesColor;
@@ -31,6 +31,7 @@ internal static partial class VisualScalarProgressCompiler {
             var series = chart.Series[0]; _context = context; _colors = colors; _plot = plot;
             Range(series, out var min, out var max); _minimum = min; _maximum = max; _raw = series.RenderPoints[0].Y;
             _seriesKey = series.Id.Value; _local = series.Id.IsAutomatic; _caption = series.Name; _display = Value(chart, series, 0, _raw);
+            _unit = chart.Options.ValueUnit;
             _observationId = series.ObservationIds.TryGetValue(0, out var id) ? id.Value : null;
             _authoredLabel = series.PreparedLabels.Count > 0 ? series.PreparedLabels[0] : null;
             _pointColor = series.PointColors.Count > 0 ? series.PointColors[0] : null; _seriesColor = series.Color; _stateRole = series.StateRole;
@@ -68,7 +69,7 @@ internal static partial class VisualScalarProgressCompiler {
         IReadOnlyList<VisualValueReading> IVisualValuePlan.Readings => _readings;
         bool IVisualValuePlan.AllowsOutOfDomainReadings => true;
         bool IVisualValuePlan.SamePolicy(IVisualValuePlan other) => other is CirclePlan circle && CanTransition && circle.CanTransition
-            && _seriesKey == circle._seriesKey && _observationId == circle._observationId && _caption == circle._caption && _authoredLabel == circle._authoredLabel
+            && _seriesKey == circle._seriesKey && _observationId == circle._observationId && _caption == circle._caption && _authoredLabel == circle._authoredLabel && _unit == circle._unit
             && _minimum == circle._minimum && _maximum == circle._maximum && _stateRole == circle._stateRole
             && Nullable.Equals(_pointColor, circle._pointColor) && Nullable.Equals(_seriesColor, circle._seriesColor)
             && _showLabels == circle._showLabels && _showStatus == circle._showStatus && _plot.Equals(circle._plot)
@@ -98,7 +99,7 @@ internal static partial class VisualScalarProgressCompiler {
             var status = ratio < .6 ? "negative" : ratio < .8 ? "warning" : "positive";
             var state = _stateRole == ChartSeriesState.None ? RatioState(ratio) : _stateRole;
             var color = CircleColor(ratio, _stateRole, _pointColor, _seriesColor, _colors);
-            var value = readings == null ? _display : _authoredLabel ?? _format!.Format(raw);
+            var value = readings == null ? _display : _authoredLabel ?? ChartOptions.AppendUnit(_format!.Format(raw), _unit, _format);
             builder.AddRegion(new VisualSemanticRegion(Id(0), "circle", new ChartRect(_cx - _radius - _stroke / 2, _cy - _radius - _stroke / 2, _radius * 2 + _stroke, _radius * 2 + _stroke), _caption + ": " + value));
             var metadata = new Dictionary<string, string> {
                 ["data-cfx-series"] = "0", ["data-cfx-source-point"] = "0", ["data-cfx-source-count"] = "1",

@@ -114,7 +114,8 @@ internal static partial class VisualPolarCompiler {
     }
 
     private static void AddDataLabel(Chart chart, VisualRenderContext context, VisualSceneBuilder builder, ChartRect plot, List<PolarLabel> labels,
-        ChartSeries series, int source, string id, string text, ChartPoint point, double angle, bool radar, int seriesIndex, int seriesCount) {
+        ChartSeries series, int source, string id, string text, ChartPoint point, double angle, bool radar, int seriesIndex, int seriesCount,
+        Func<ChartRect, (ChartColor Color, SvgPaint Paint)?>? markInk = null) {
         var style = FitLabel(builder, DataStyle(chart, context, series, source), text, plot.Width * .25, Math.Min(plot.Width, plot.Height) * .1);
         var gap = context.Theme.Spacing; var placement = series.DataLabelPlacement ?? chart.Options.DataLabels.Placement;
         LabelCandidate first;
@@ -131,6 +132,7 @@ internal static partial class VisualPolarCompiler {
         AddLabel(builder, labels, text, point, style, id + "-label", radar ? "radar-data-label" : "polar-data-label", plot,
             new[] { first, new LabelCandidate(0, -gap, .5, 1), new LabelCandidate(0, gap, .5, 0), new LabelCandidate(-gap, 0, 1, .5), new LabelCandidate(gap, 0, 0, .5) }, 40,
             source >= 0 ? id : null);
+        if (!VisualChartPaint.ExplicitDataLabelColor(chart, source, seriesIndex: chart.IndexOfSeries(series))) labels[labels.Count - 1].MarkInk = markInk;
     }
 
     private static LabelPlacementRequest AddLabel(VisualSceneBuilder builder, List<PolarLabel> labels, string text, ChartPoint anchor, TextStyle style,
@@ -149,7 +151,9 @@ internal static partial class VisualPolarCompiler {
                 if (result.IsDropped || result.IsEllipsized) builder.AddDiagnostic(new VisualDiagnostic("polar.label-overflow", "Polar text was shortened or omitted to fit the fixed viewport; complete text remains in descriptive regions."));
                 if (result.IsDropped) continue;
                 if (label.MarkId != null) VisualMarkLabel.HitArea(builder, result.Bounds, label.Role);
-                VisualAxisText.Draw(builder, result, label.Role, label.Id);
+                var ink = label.MarkInk?.Invoke(result.Bounds);
+                if (ink.HasValue) label.Request.Style.Color = ink.Value.Color;
+                VisualAxisText.Draw(builder, result, label.Role, label.Id, ink?.Paint);
             }
         }
     }
@@ -194,5 +198,7 @@ internal static partial class VisualPolarCompiler {
         internal PolarLabel(LabelPlacementRequest request, string id, string role, string? markId) { Request = request; Id = id; Role = role; MarkId = markId; }
         internal LabelPlacementRequest Request { get; } internal string Id { get; } internal string Role { get; }
         internal string? MarkId { get; }
+        /// <summary>Gets or sets the ink for text placed wholly on a filled mark; null keeps the ordinary text colour.</summary>
+        internal Func<ChartRect, (ChartColor Color, SvgPaint Paint)?>? MarkInk { get; set; }
     }
 }

@@ -27,6 +27,10 @@ internal static class ChartAxisValueFormatter {
     // Exact mappings take precedence over tolerance matches, especially for closely spaced time values.
     internal static string? FindExplicitLabel(IReadOnlyList<ChartAxisLabel> labels, double value) => FindExplicitMapping(labels, value)?.Text;
 
+    /// <summary>The format that writes a value of this axis, or null where the caller's own label does.</summary>
+    internal static ChartValueFormat? WrittenBy(ChartAxis axis, double value, ChartValueFormat chartFormat) =>
+        FindExplicitLabel(axis.Labels, value) != null ? null : axis.ValueFormat ?? chartFormat;
+
     /// <summary>Resolves the same complete mapping for caption and group context, preserving exact-first matching.</summary>
     internal static ChartAxisLabel? FindExplicitMapping(IReadOnlyList<ChartAxisLabel> labels, double value, bool rejectAmbiguous = false) {
         foreach (var label in labels) if (label.Value == value) return label;

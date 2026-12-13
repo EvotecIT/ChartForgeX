@@ -9,8 +9,8 @@ namespace ChartForgeX.Themes;
 
 public sealed partial class SvgColorVariables {
     /// <summary>Evaluates the bounded composed-surface operands of an existing derived-ink identity.</summary>
-    private static bool TryAdaptiveInk(string name, IReadOnlyDictionary<string, ChartColor> variables, out ChartColor ink) {
-        ink = default;
+    private static bool TryAdaptiveInk(string name, IReadOnlyDictionary<string, ChartColor> variables, out ChartColor ink, out ChartColor fill) {
+        ink = default; fill = ChartColor.White;
         var encoded = name.Substring(DerivedInkPrefix.Length).Replace('-', '+').Replace('_', '/');
         if (encoded.Length > 1400) return false;
         encoded = encoded.PadRight((encoded.Length + 3) / 4 * 4, '=');
@@ -21,7 +21,6 @@ public sealed partial class SvgColorVariables {
         var position = 1; var budget = 128;
         if (!Operand(0, out var preferred) || position >= parts.Length
             || !int.TryParse(parts[position++], NumberStyles.None, CultureInfo.InvariantCulture, out var count) || count < 1 || count > 32) return false;
-        var fill = ChartColor.FromRgb(255, 255, 255);
         for (var index = 0; index < count; index++) {
             if (!Operand(0, out var layer)) return false;
             fill = ChartColorMath.CompositeOverOpaque(layer, fill);
@@ -50,9 +49,9 @@ public sealed partial class SvgColorVariables {
                 if (position >= parts.Length || !FiniteShare(parts[position++], out var opacity) || !Operand(depth + 1, out color)) return false;
                 color = color.WithOpacity(color.A / 255.0 * opacity); return true;
             }
-            if (item != "B" || position >= parts.Length || !FiniteShare(parts[position++], out var amount)
+            if (item is not ("B" or "P") || position >= parts.Length || !FiniteShare(parts[position++], out var amount)
                 || !Operand(depth + 1, out var from) || !Operand(depth + 1, out var to)) return false;
-            color = ChartColorMath.Blend(from, to, amount); return true;
+            color = item == "B" ? ChartColorMath.Blend(from, to, amount) : ChartColorMath.BlendPremultiplied(from, to, amount); return true;
         }
     }
 

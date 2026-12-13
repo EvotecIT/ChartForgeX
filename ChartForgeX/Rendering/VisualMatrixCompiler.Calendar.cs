@@ -47,7 +47,7 @@ internal static partial class VisualMatrixCompiler {
             for (var offset = 0; offset < model.TotalDays; offset++) {
                 var date = model.Start.AddDays(offset); var present = model.TryGetDay(date, out var day);
                 // Readouts carry the chart's value unit, like matrix heatmap cells.
-                var valueText = present ? ChartOptions.AppendUnit(presentation.Value(day.Value), chart.Options.ValueUnit) : presentation.NoData;
+                var valueText = present ? ChartOptions.AppendUnit(presentation.Value(day.Value), chart.Options.ValueUnit, presentation.Format) : presentation.NoData;
                 var label = model.Series.Name + ", " + presentation.Labels.FormatDate(date) + ": " + valueText;
                 var id = "calendar-day-" + model.DateText(date);
                 var bounds = new ChartRect(grid.X(model.Column(date)), grid.Y(model.Row(date)), grid.Cell, grid.Cell);

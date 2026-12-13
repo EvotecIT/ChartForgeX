@@ -29,11 +29,11 @@ internal readonly partial struct SvgPaint {
         if (source.Length > 768) return false;
         var parts = source.Split('|');
         if (parts.Length < 3 || parts.Length > 34 || parts[0] != "A") return false;
-        var operands = new List<string>(); var budget = 128;
+        var operands = new List<string>(); var budget = 128; var anyMapped = false;
         try {
             for (var index = 1; index < parts.Length; index++) {
                 var token = Encoding.UTF8.GetString(Convert.FromBase64String(parts[index]));
-                if (!SurfaceOperand(token, variables, 0, ref budget, out var operand)) return false;
+                if (!SurfaceOperand(token, variables, 0, ref budget, ref anyMapped, out var operand)) return false;
                 operands.Add(operand);
             }
         } catch (FormatException) { return false; }
@@ -42,7 +42,7 @@ internal readonly partial struct SvgPaint {
         return descriptor.Length <= 1050;
     }
 
-    private static bool SurfaceOperand(string token, SvgColorVariables variables, int depth, ref int budget, out string operand) {
+    private static bool SurfaceOperand(string token, SvgColorVariables variables, int depth, ref int budget, ref bool anyMapped, out string operand) {
         operand = string.Empty;
         if (depth > 16 || --budget < 0 || token.Length < 3 || token.Length > 2048 || token[0] != Start || TokenLength(token, 0) != token.Length) return false;
         var body = token.Substring(2, token.Length - 3);
@@ -57,18 +57,28 @@ internal readonly partial struct SvgPaint {
                 var themeToken = (VisualThemeColorToken)uint.Parse(body.Substring(0, 8), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
                 if (variables.TryThemeTokenPaint(themeToken, color, out var paint)) {
                     var comma = paint.IndexOf(','); var name = paint.Substring(4, comma - 4);
+                    anyMapped = true;
                     operand = Named(name, 1, color); return true;
                 }
             } else if (kind == 'V') {
                 var expression = Encoding.UTF8.GetString(Convert.FromBase64String(body.Substring(8)));
                 if (!TryCssVariableExpression(expression, color, out _, out var canonical)) return false;
                 var comma = canonical.IndexOf(',');
+                anyMapped = true;
                 operand = Named(canonical.Substring(4, comma - 4), 1, color); return true;
             } else if (kind == 'S') {
                 var index = uint.Parse(body.Substring(8, 8), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
-                mapped = index <= int.MaxValue && variables.TryPaletteVariable(color, (int)index, out variable);
+                var target = default(ChartColor); var share = 0d;
+                mapped = index <= int.MaxValue && variables.TryPaletteFill(color, (int)index, body[16] == '2', out variable, out target, out share);
                 opaque = body[16] == '1';
+                if (mapped && share > 0) {
+                    anyMapped = true;
+                    // The basis keeps its own transparency, so the surface below counts in the contrast, and is mixed as color-mix does.
+                    operand = (variable.Color.A == 255 ? "B|" : "P|") + share.ToString("R", CultureInfo.InvariantCulture) + "|" + (variable.Color.A == 255 ? "O" + variable.Name : Named(variable.Name, 1, variable.Color))
+                        + "|L" + Hex(target); return true;
+                }
             }
+            anyMapped |= mapped;
             if (mapped && opaque) { operand = "O" + variable.Name; return true; }
             if (mapped && variable.Color.A > 0 && color.A <= variable.Color.A) {
                 operand = Named(variable.Name, color.A / (double)variable.Color.A, color); return true;
@@ -79,7 +89,7 @@ internal readonly partial struct SvgPaint {
             var separator = body.IndexOf(':', 8);
             if (separator < 0 || !Amount(body.Substring(separator + 1), out var opacity)) return false;
             var nested = Encoding.UTF8.GetString(Convert.FromBase64String(body.Substring(8, separator - 8)));
-            if (!SurfaceOperand(nested, variables, depth + 1, ref budget, out var inner)) return false;
+            if (!SurfaceOperand(nested, variables, depth + 1, ref budget, ref anyMapped, out var inner)) return false;
             operand = "X|" + opacity.ToString("R", CultureInfo.InvariantCulture) + "|" + inner; return true;
         }
         if (kind == 'N') {
@@ -87,14 +97,15 @@ internal readonly partial struct SvgPaint {
             if (parts.Length != 3 || !Amount(parts[2], out var amount)) return false;
             var a = Encoding.UTF8.GetString(Convert.FromBase64String(parts[0]));
             var b = Encoding.UTF8.GetString(Convert.FromBase64String(parts[1]));
-            if (!SurfaceOperand(a, variables, depth + 1, ref budget, out var from)
-                || !SurfaceOperand(b, variables, depth + 1, ref budget, out var to)) return false;
+            if (!SurfaceOperand(a, variables, depth + 1, ref budget, ref anyMapped, out var from)
+                || !SurfaceOperand(b, variables, depth + 1, ref budget, ref anyMapped, out var to)) return false;
             operand = "B|" + amount.ToString("R", CultureInfo.InvariantCulture) + "|" + from + "|" + to; return true;
         }
         if (kind == 'M' && Amount(body.Substring(26), out var blend)) {
             var from = Color(body, 9); var to = Color(body, 18);
             var a = variables.TryVariable(from, Role(body[8]) ?? SvgColorRole.Any, out var av) ? "O" + av.Name : "L" + Hex(from);
             var b = variables.TryVariable(to, Role(body[17]) ?? SvgColorRole.Any, out var bv) ? "O" + bv.Name : "L" + Hex(to);
+            anyMapped |= a[0] == 'O' || b[0] == 'O';
             operand = "B|" + blend.ToString("R", CultureInfo.InvariantCulture) + "|" + a + "|" + b; return true;
         }
         return false;

@@ -28,13 +28,14 @@ internal sealed class AutoThemeStyle {
     private readonly List<(string Selector, string Light, string Dark)> _rules = new();
     private string _lightVariables;
     private string _darkVariables;
+    private readonly bool _surfaceShowsMode;
     private (string Id, string StyleSheet)? _built;
 
     private AutoThemeStyle(VisualTheme theme) {
         Variables = theme.Resolve(ThemeMode.Light).ToTokens().ToSvgColorVariables(AutoName);
-        var dark = new Dictionary<string, string>(StringComparer.Ordinal);
+        var dark = new Dictionary<string, ChartForgeX.Primitives.ChartColor>(StringComparer.Ordinal);
         foreach (var variable in theme.Resolve(ThemeMode.Dark).ToTokens().ToSvgColorVariables(AutoName).Variables)
-            if (!dark.ContainsKey(variable.Name)) dark.Add(variable.Name, variable.Color.ToCss());
+            if (!dark.ContainsKey(variable.Name)) dark.Add(variable.Name, variable.Color);
         var light = new StringBuilder();
         var darkText = new StringBuilder();
         var seen = new HashSet<string>(StringComparer.Ordinal);
@@ -44,7 +45,7 @@ internal sealed class AutoThemeStyle {
             var lightColor = variable.Color.ToCss();
             light.Append(variable.Name).Append(":var(").Append(shared).Append(',').Append(lightColor).Append(");");
             darkText.Append(variable.Name).Append(":var(").Append(shared).Append(',')
-                .Append(dark.TryGetValue(variable.Name, out var darkColor) ? darkColor : lightColor).Append(");");
+                .Append(dark.TryGetValue(variable.Name, out var darkColor) ? darkColor.ToCss() : lightColor).Append(");");
         }
         // Token-aware renderers (topology) paint by theme role, so each role is bound to its shared token property too.
         var lightColors = theme.Resolve(ThemeMode.Light); var darkColors = theme.Resolve(ThemeMode.Dark);
@@ -56,6 +57,12 @@ internal sealed class AutoThemeStyle {
             light.Append(name).Append(":var(").Append(shared).Append(',').Append(color(lightColors).ToCss()).Append(");");
             darkText.Append(name).Append(":var(").Append(shared).Append(',').Append(color(darkColors).ToCss()).Append(");");
         }
+        // Text on filled marks is black or white, whichever reads better on the fill of each mode. The surface decides the mode
+        // where the browser can measure it, so a host page with a theme switch of its own gets the ink of the colours it shows.
+        Variables.WithDarkColors(dark);
+        _surfaceShowsMode = CanBe(lightColors.Background, light: true) && CanBe(darkColors.Background, light: false);
+        light.Append(SvgColorVariables.LightWhiteInk).Append(":#FFFFFF;").Append(SvgColorVariables.LightBlackInk).Append(":#000000;").Append(LightMode).Append(":1;");
+        darkText.Append(SvgColorVariables.LightWhiteInk).Append(":#000000;").Append(SvgColorVariables.LightBlackInk).Append(":#FFFFFF;").Append(LightMode).Append(":0;");
         _lightVariables = light.ToString();
         _darkVariables = darkText.ToString();
     }
@@ -144,10 +151,27 @@ internal sealed class AutoThemeStyle {
         css.Append("@media (prefers-color-scheme:dark){").Append(scope).Append('{').Append(_darkVariables).Append('}');
         foreach (var rule in _rules) css.Append(rule.Selector.Replace("&", scope)).Append('{').Append(rule.Dark).Append('}');
         css.Append('}');
+        if (_surfaceShowsMode) css.Append("@supports (color:color(from red srgb-linear r g b)){").Append(scope).Append('{')
+            .Append(SvgColorVariables.LightWhiteInk).Append(':').Append(SurfaceInk("(0.2126*r + 0.7152*g + 0.0722*b - 0.1791)", "var(" + LightMode + ")"))
+            .Append(SvgColorVariables.LightBlackInk).Append(':').Append(SurfaceInk("(0.1791 - 0.2126*r - 0.7152*g - 0.0722*b)", "(1 - var(" + LightMode + "))")).Append("}}");
         var text = css.ToString();
         var name = "cfx-auto-" + Hash(text);
         return (name, text.Replace(Placeholder, name));
     }
+
+    // White while the measure is positive, otherwise black. 0.1791 is the luminance on which both have the same contrast. A
+    // transparent surface has no colour to measure, so the viewer's scheme decides there.
+    private static string SurfaceInk(string measure, string whiteInScheme) {
+        var channel = "clamp(0," + measure + "*alpha*1e6 + " + whiteInScheme + "*(1 - alpha),1)";
+        return "color(from var(" + AutoName("surface.page") + ") srgb-linear " + channel + " " + channel + " " + channel + " / 1);";
+    }
+
+    // A theme whose pages are equally light in both modes does not tell them apart by its surface, so the viewer's scheme decides.
+    private static bool CanBe(ChartForgeX.Primitives.ChartColor page, bool light) =>
+        page.A == 0 || ChartForgeX.Rendering.ChartColorMath.AccessibleTextOnBackground(page).Equals(ChartForgeX.Primitives.ChartColor.Black) == light;
+
+    // 1 in the light scheme and 0 in the dark one.
+    private const string LightMode = AutoPrefix + "light-mode";
 
     private static string Hash(string text) {
         unchecked {

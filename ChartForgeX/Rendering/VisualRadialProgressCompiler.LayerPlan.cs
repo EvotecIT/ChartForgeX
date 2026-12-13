@@ -28,6 +28,7 @@ internal static partial class VisualRadialProgressCompiler {
         private readonly ChartSeriesState _stateRole;
         private readonly double _cx, _cy, _centerRadius;
         private readonly ChartValueFormat? _format;
+        private readonly string? _unit;
         private readonly (string Notation, string Format, string Culture)? _formatKey;
         private readonly TextStyle _valueStyle, _captionStyle;
         private readonly VisualSceneTextFace _valueFace, _captionFace;
@@ -37,7 +38,7 @@ internal static partial class VisualRadialProgressCompiler {
 
         internal LayerPlan(Chart chart, VisualRenderContext context, double cx, double cy, double maximum, double outer, VisualThemeColors colors) {
             var series = chart.Series[0]; _context = context; _cx = cx; _cy = cy;
-            _seriesKey = series.Id.Value; _local = series.Id.IsAutomatic; _caption = series.Name; _stateRole = series.StateRole;
+            _seriesKey = series.Id.Value; _unit = chart.Options.ValueUnit; _local = series.Id.IsAutomatic; _caption = series.Name; _stateRole = series.StateRole;
             _showCenter = series.ResolveDataLabels(chart.Options, defaultVisible: true);
             _layers = new Layer[series.RadialLayers.Count]; var centerRadius = maximum;
             for (var index = 0; index < _layers.Length; index++) {
@@ -45,7 +46,7 @@ internal static partial class VisualRadialProgressCompiler {
                 var radius = outer * layer.RadiusRatio; var stroke = outer * layer.StrokeRatio * chart.Options.Progress.RadialStrokeScale;
                 centerRadius = Math.Min(centerRadius, Math.Max(0, radius - stroke / 2));
                 var color = ChartColorMath.WithOpacity(layer.Color ?? VisualRadialPrimitives.Color(series, index, colors), layer.Opacity);
-                var display = ChartNumericFormatter.FormatValue(chart.Options, layer.Value);
+                var display = ChartNumericFormatter.FormatReading(chart.Options, layer.Value);
                 _layers[index] = new Layer {
                     Name = layer.Name, Display = display, Value = layer.Value, Minimum = layer.Minimum, Maximum = layer.Maximum,
                     Radius = radius, Stroke = stroke, Start = (layer.StartAngleDegrees % 360) * Math.PI / 180,
@@ -81,7 +82,7 @@ internal static partial class VisualRadialProgressCompiler {
         bool IVisualValuePlan.SamePolicy(IVisualValuePlan other) => other is LayerPlan layers && CanTransition && layers.CanTransition
             && _seriesKey == layers._seriesKey && _stateRole == layers._stateRole && _caption == layers._caption
             && _showCenter == layers._showCenter && _cx == layers._cx && _cy == layers._cy && _centerRadius == layers._centerRadius
-            && _formatKey.Equals(layers._formatKey) && _layers.Length == layers._layers.Length
+            && _formatKey.Equals(layers._formatKey) && _unit == layers._unit && _layers.Length == layers._layers.Length
             && _layers.Select((layer, index) => SameLayerPolicy(layer, layers._layers[index])).All(same => same)
             && VisualValuePolicy.SameText(_valueFace, _valueStyle, layers._valueFace, layers._valueStyle)
             && VisualValuePolicy.SameText(_captionFace, _captionStyle, layers._captionFace, layers._captionStyle);
@@ -100,7 +101,7 @@ internal static partial class VisualRadialProgressCompiler {
             for (var index = 0; index < _layers.Length; index++) {
                 var layer = _layers[index]; var raw = readings == null ? layer.Value : readings[index];
                 var sweep = layer.Sweep * VisualRadialPrimitives.Clamp((raw - layer.Minimum) / (layer.Maximum - layer.Minimum));
-                centerValue = layer.AuthoredLabel ?? (readings == null ? layer.Display : _format!.Format(raw));
+                centerValue = layer.AuthoredLabel ?? (readings == null ? layer.Display : ChartOptions.AppendUnit(_format!.Format(raw), _unit, _format));
                 var bounds = new ChartRect(_cx - layer.Radius - layer.Stroke / 2, _cy - layer.Radius - layer.Stroke / 2,
                     layer.Radius * 2 + layer.Stroke, layer.Radius * 2 + layer.Stroke);
                 builder.AddRegion(new VisualSemanticRegion(Id(index), "layered-radial-layer", bounds, layer.Name + ": " + centerValue));

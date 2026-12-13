@@ -165,6 +165,8 @@ public sealed partial class ChartValueFormat {
     // Automatic value and axis policies share this bounded fallback; authored formats remain exact policies.
     internal static string FormatSignificant(double value) => value.ToString("G6", CultureInfo.InvariantCulture);
     // Native transition plans retain built-in immutable policy, never a caller-owned mutable closure.
+    /// <summary>Whether large values are written with a k, M or B suffix.</summary>
+    internal bool ShortensValues => _formatter == null && _notation != Notation.Number;
     internal ChartValueFormat? CapturedValuePolicy => _formatter == null ? this : null;
     internal Func<double, string> Callback => _formatter ?? Format;
 }

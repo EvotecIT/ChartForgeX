@@ -18,7 +18,8 @@ internal sealed partial class TrueTypeFont {
     }
 
     /// <summary>Names the outlines this face draws by content, so separately loaded or viewed copies of one face are interchangeable.</summary>
-    internal string OutlineIdentity => CapturedByteIdentity + "#" + _head.ToString(System.Globalization.CultureInfo.InvariantCulture) + "#" + _variationSettings.Key;
+    internal string OutlineIdentity => CapturedByteIdentity + "#" + _head.ToString(System.Globalization.CultureInfo.InvariantCulture) + "#" + _variationSettings.Key
+        + (_opticalSize > 0 ? "#" + _opticalSize.ToString("R", System.Globalization.CultureInfo.InvariantCulture) : string.Empty);
 
     /// <summary>Compares the captured rendering policy when bounded caches recreate an equivalent face view.</summary>
     internal bool SameCapturedFace(TrueTypeFont other) => ReferenceEquals(this, other)

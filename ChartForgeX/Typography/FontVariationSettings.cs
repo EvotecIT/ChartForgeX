@@ -9,6 +9,7 @@ namespace ChartForgeX.Typography;
 /// <summary>Immutable, case-sensitive OpenType axis coordinates in the font's design units.
 /// Unknown axes are ignored by a face; supported values are clamped to its declared range.</summary>
 public sealed class FontVariationSettings : IReadOnlyDictionary<string, double> {
+    private const int MaximumAxes = 32;
     private readonly SortedDictionary<string, double> _axes;
     private readonly string _css;
     private readonly string _key;
@@ -18,11 +19,12 @@ public sealed class FontVariationSettings : IReadOnlyDictionary<string, double> 
     public FontVariationSettings() { _axes = new(StringComparer.Ordinal); _css = "normal"; _key = ""; }
     /// <summary>Copies axis coordinates. Tags contain exactly four ASCII letters or digits;
     /// values must be finite. A specification can contain at most 32 axes.</summary>
-    public FontVariationSettings(IEnumerable<KeyValuePair<string, double>> axes) : this() {
+    public FontVariationSettings(IEnumerable<KeyValuePair<string, double>> axes) : this(axes, MaximumAxes) { }
+    private FontVariationSettings(IEnumerable<KeyValuePair<string, double>> axes, int maximum) : this() {
         if (axes == null) throw new ArgumentNullException(nameof(axes));
         foreach (var axis in axes) {
             Validate(axis.Key, axis.Value); _axes[axis.Key] = axis.Value;
-            if (_axes.Count > 32) throw new ArgumentException("At most 32 variation axes can be selected.", nameof(axes));
+            if (_axes.Count > maximum) throw new ArgumentException("At most 32 variation axes can be selected.", nameof(axes));
         }
         _css = Count == 0 ? "normal" : string.Join(",", _axes.Select(a => "'" + a.Key + "' " + a.Value.ToString("R", CultureInfo.InvariantCulture)));
         _key = string.Join(";", _axes.Select(a => a.Key + "=" + a.Value.ToString("R", CultureInfo.InvariantCulture)));
@@ -33,6 +35,9 @@ public sealed class FontVariationSettings : IReadOnlyDictionary<string, double> 
         var axes = new SortedDictionary<string, double>(_axes, StringComparer.Ordinal) { [tag] = value };
         return new(axes);
     }
+    /// <summary>Adds the optical size a face takes from the text size, which does not use one of the caller's axes.</summary>
+    internal FontVariationSettings WithOpticalSize(double pixelSize) =>
+        new(_axes.Concat(new[] { new KeyValuePair<string, double>("opsz", pixelSize) }), MaximumAxes + 1);
     /// <summary>The number of explicitly selected axes.</summary>
     public int Count => _axes.Count;
     /// <summary>The selected axis tags.</summary>

@@ -31,7 +31,7 @@ public sealed partial class SvgColorVariables {
             var name = match.Groups["name"].Value;
             if (names.Contains(name)) continue;
             ChartColor ink;
-            if (!TryAdaptiveInk(name, source, out ink)) {
+            if (!TryAdaptiveInk(name, source, out ink, out _)) {
                 if (!TryDerivedFill(name, source, out var fill)) continue;
                 ink = ChartColorMath.AccessibleTextOnBackground(fill);
             }
@@ -42,10 +42,13 @@ public sealed partial class SvgColorVariables {
     }
 
     internal string DerivedInk(string descriptor, ChartColor ink) {
-        var encoded = Convert.ToBase64String(Encoding.UTF8.GetBytes(descriptor)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
-        if (encoded.Length > 1400) return ink.ToCss();
-        return "var(" + DerivedInkPrefix + encoded + ", " + ink.ToHex() + ")";
+        if (SwitchesMode) return TryModeInk(descriptor, out var paint) ? paint : ink.ToCss();
+        var name = DerivedInkName(descriptor);
+        return name.Length - DerivedInkPrefix.Length > 1400 ? ink.ToCss() : "var(" + name + ", " + ink.ToHex() + ")";
     }
+
+    private static string DerivedInkName(string descriptor) =>
+        DerivedInkPrefix + Convert.ToBase64String(Encoding.UTF8.GetBytes(descriptor)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
 
     private static bool TryDerivedFill(string name, IReadOnlyDictionary<string, ChartColor> variables, out ChartColor fill) {
         fill = default;

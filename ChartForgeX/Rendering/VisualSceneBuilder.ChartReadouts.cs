@@ -33,8 +33,9 @@ internal sealed partial class VisualSceneBuilder {
                     && !double.IsNaN(number) && !double.IsInfinity(number);
             }
             // Readouts carry the chart's value unit; axis tick captions stay unit-free.
+            var valueAxis = series.AdditionalValueAxis?.Axis ?? ChartCartesianOrientation.ValueAxis(chart, series.ValueAxis);
             string Value(string key, double number) => chart.Options.WithUnit(value(series, number,
-                metadata.TryGetValue(key.Replace("data-cfx-", "data-cfx-formatted-"), out var captured) ? captured : null));
+                metadata.TryGetValue(key.Replace("data-cfx-", "data-cfx-formatted-"), out var captured) ? captured : null), ChartAxisValueFormatter.WrittenBy(valueAxis, number, chart.Options.ValueFormat));
             if (Number("data-cfx-x", out var x)) {
                 var formatted = category(series, x);
                 // Time readouts announce the complete instant even where the axis caption shows only the time of day.
@@ -74,7 +75,7 @@ internal sealed partial class VisualSceneBuilder {
             // A dimensionless factor must not inherit a measurement axis's units or culture.
             if (Number("data-cfx-iqr-multiplier", out var multiplier))
                 metadata["data-cfx-formatted-iqr-multiplier"] = ChartNumericFormatter.FormatCoordinate(multiplier);
-            if (group.Role == "point" && (BoxPlotReadoutDescription(series, metadata) ?? FormattedPointDescription(series.Name, metadata, chart.Options.ValueUnit, chart.Options.ValueFormat.Culture)) is { } description) {
+            if (group.Role == "point" && (BoxPlotReadoutDescription(series, metadata) ?? FormattedPointDescription(series.Name, metadata, chart.Options.ValueUnit, chart.Options.ValueFormat)) is { } description) {
                 metadata["aria-label"] = description;
                 if (regionIndices == null) {
                     regionIndices = new Dictionary<string, int>(StringComparer.Ordinal);
@@ -94,7 +95,7 @@ internal sealed partial class VisualSceneBuilder {
     // Time-axis point names were built from raw coordinates ("dc-03: 56.5 (46316.0035, 56.5)"), which announces OLE dates.
     // Rebuild that exact raw form from the captured display text: "dc-03, 2026-10-27 20:20 UTC, 56.5 ms". An authored or
     // compacted caption keeps the exact value beside it. Numeric axes keep their exact round-trip coordinates.
-    internal static string? FormattedPointDescription(string seriesName, IReadOnlyDictionary<string, string> metadata, string? unit, CultureInfo culture) {
+    internal static string? FormattedPointDescription(string seriesName, IReadOnlyDictionary<string, string> metadata, string? unit, ChartValueFormat format) {
         if (!metadata.TryGetValue("aria-label", out var current) || !metadata.TryGetValue("data-cfx-x", out var rawX)
             || !metadata.TryGetValue("data-cfx-y", out var rawY)
             || !double.TryParse(rawX, NumberStyles.Float, CultureInfo.InvariantCulture, out var x)
@@ -107,8 +108,8 @@ internal sealed partial class VisualSceneBuilder {
         // Facts appended after the raw form (a colour measurement) stay in the name.
         var facts = current.Substring(at + raw.Length);
         var formatted = metadata.TryGetValue("data-cfx-formatted-value", out var value) ? value : string.Empty;
-        var exactWithUnit = ChartOptions.AppendUnit(exact, unit);
-        var numeric = formatted.Length > 0 && (caption.Length == 0 || formatted == ChartOptions.AppendUnit(caption, unit));
+        var exactWithUnit = ChartOptions.AppendUnit(exact, unit, null);
+        var numeric = formatted.Length > 0 && (caption.Length == 0 || formatted == ChartOptions.AppendUnit(caption, unit, format));
         var amount = numeric ? formatted : caption == exact || caption.Length == 0 ? exactWithUnit : caption + " (" + exactWithUnit + ")";
         if (metadata.TryGetValue("data-cfx-formatted-instant", out var instant) && instant.Length > 0) {
             // Time-axis names have no raw coordinates left, so a rounded or compact readout keeps the exact value beside it.
@@ -120,7 +121,7 @@ internal sealed partial class VisualSceneBuilder {
         if (numeric && formatted != exactWithUnit) amount += " (" + exactWithUnit + ")";
         var head = metadata.TryGetValue("data-cfx-display-label", out var display) && display.Length > 0 ? display
             : metadata.TryGetValue("data-cfx-formatted-x", out var formattedX) ? formattedX : ChartNumericFormatter.FormatCoordinate(x);
-        var categorical = !double.TryParse(head, NumberStyles.Float | NumberStyles.AllowThousands, culture, out _)
+        var categorical = !double.TryParse(head, NumberStyles.Float | NumberStyles.AllowThousands, format.Culture, out _)
             && !double.TryParse(head, NumberStyles.Float | NumberStyles.AllowThousands, CultureInfo.InvariantCulture, out _);
         return (categorical ? head + ", " + seriesName + ": " + amount : seriesName + ": x " + ChartNumericFormatter.FormatCoordinate(x) + ", y " + amount) + facts;
     }
