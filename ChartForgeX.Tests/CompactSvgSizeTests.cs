@@ -35,13 +35,13 @@ public sealed class CompactSvgSizeTests {
             Assert.Empty(drawing.Descendants(Svg + "clipPath"));
     }
 
-    // When the page sets the text size, the prepared text bounds don't hold, so every clip stays.
+    // When the page sets the text font or size, the prepared text bounds don't hold, so every clip stays.
     [Fact]
-    public void PageFontSizesKeepTheClips() {
+    public void PageFontsKeepTheClips() {
         var chart = CompactWidthSetTests.Timeline(2, 24);
-        var options = new VisualSvgOptions().WithFontVariables(sizeVariable: "--chart-font-size");
         int Clips(VisualSvgOptions export) => XElement.Parse(chart.ToSvg(export, "timeline")).Descendants(Svg + "clipPath").Count();
-        Assert.Equal(Clips(options), Clips(options.WithCompactMarkup()));
+        foreach (var options in new[] { new VisualSvgOptions().WithFontVariables(sizeVariable: "--chart-font-size"), new VisualSvgOptions().WithSharedDesignRoles() })
+            Assert.Equal(Clips(options), Clips(options.WithCompactMarkup()));
     }
 
     [Theory]

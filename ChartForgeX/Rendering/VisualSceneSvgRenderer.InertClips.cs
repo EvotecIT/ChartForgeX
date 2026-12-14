@@ -18,8 +18,8 @@ internal static partial class VisualSceneSvgRenderer {
     private static InertClipPlan? PlanInertClips(VisualScene scene, VisualSvgOptions? options, bool fittedText, bool fittedLegend) {
         // Effects paint before a clip cuts and reach past their marks.
         if (scene.HasSurfaceEffects || scene.HasRetainedEffects || scene.HasProceduralSources) return null;
-        // The page sets the text size, so prepared text bounds say nothing about what the browser draws.
-        if (options?.PageFontSize != null) return null;
+        // The page sets the text font or size, so prepared text bounds say nothing about what the browser draws.
+        if (options?.HasPageFonts == true) return null;
         var plan = new InertClipPlan();
         var frames = new Stack<Frame>();
         frames.Push(new Frame(-1));
