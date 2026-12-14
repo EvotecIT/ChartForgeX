@@ -157,7 +157,10 @@
       throw new TypeError("ChartForgeX: bullet charts accept a measure series and an optional target series.");
     const captured = { type: input.type, label: text(input.label, "chart label"), temporal,
       categories: Object.freeze(categories), series: Object.freeze(series) };
-    // The value axis can take the ticks the native drawing uses, so both read the same clean steps.
+    // The value axis can take the ticks the native drawing uses, so both read the same clean steps. Charts drawn on a fixed
+    // scale, such as win/loss by sign, keep their own.
+    if (input.valueTicks != null && !["line", "area", "column", "bar", "stacked"].includes(input.type))
+      throw new TypeError("ChartForgeX: value ticks apply to line, area, column, bar and stacked charts.");
     if (input.valueTicks != null && (!Array.isArray(input.valueTicks) || input.valueTicks.length < 2 || input.valueTicks.length > 21
         || input.valueTicks.some((value, index) => !Number.isFinite(value) || index > 0 && !(value > input.valueTicks[index - 1]))))
       throw new TypeError("ChartForgeX: value ticks need two to twenty-one increasing finite numbers.");

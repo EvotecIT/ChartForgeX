@@ -201,4 +201,24 @@ public sealed class DataFormBrowserTests {
         Assert.Equal("[]", await page.EvaluateAsync<string>("() => JSON.stringify(violations)"));
         AssertNoConsoleErrors(session);
     }
+
+    // Given ticks draw the value axis of a line chart; a chart on a fixed scale, such as win/loss by sign, refuses them.
+    [BrowserFact]
+    public async Task GivenValueTicksDrawTheValueAxisOfChartsThatHaveOne() {
+        await using var session = await OpenAsync(Page("<div id=\"chart\"></div>"), 700, 900);
+        var result = await session.Page.EvaluateAsync<string[]>("""
+            () => {
+              const host = document.getElementById('chart'), categories = [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }];
+              const series = [{ id: 's', name: 'Share', values: [0.3, 0.95] }];
+              ChartForgeXRenderer.create(host, { type: 'line', label: 'Share', categories, series, valueTicks: [0, 0.25, 0.5, 0.75, 1] });
+              const ticks = [...host.querySelectorAll('svg > text')].map(t => t.textContent).filter(t => /^[0-9.]+$/.test(t)).join(' ');
+              let refused = false;
+              try { ChartForgeXRenderer.create(document.createElement('div'), { type: 'win-loss', label: 'Runs', categories, series: [{ id: 'r', name: 'Runs', values: [1, -1] }], valueTicks: [0, 10] }); }
+              catch (error) { refused = error instanceof TypeError; }
+              return [ticks, String(refused)];
+            }
+            """);
+        Assert.Equal(new[] { "0 0.25 0.5 0.75 1", "true" }, result);
+        AssertNoConsoleErrors(session);
+    }
 }

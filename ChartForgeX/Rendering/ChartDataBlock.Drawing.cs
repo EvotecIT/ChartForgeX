@@ -84,6 +84,8 @@ internal sealed partial class ChartDataBlock {
         var axis = ChartCartesianOrientation.ValueAxis(chart, first.ValueAxis);
         if (axis.Scale != ChartScaleKind.Linear || axis.Max.HasValue || axis.Min is double min && (min != 0 || series.Any(item => item.RenderPoints.Any(point => point.Y < 0))))
             return null;
+        // The native drawing fits its value ticks to measured spacing and label density; the browser doesn't measure them.
+        if (axis.MinimumTickSpacing.HasValue || axis.MaximumTickSpacing.HasValue || axis.LabelDensity != ChartLabelDensity.Auto) return null;
         // Categories take their positions from the data: a logarithmic category axis or one with set bounds keeps its drawings.
         var categoryAxis = ChartCartesianOrientation.CategoryAxis(chart);
         if (categoryAxis.Scale is not (ChartScaleKind.Linear or ChartScaleKind.Time) || categoryAxis.Min.HasValue || categoryAxis.Max.HasValue) return null;
@@ -167,7 +169,7 @@ internal sealed partial class ChartDataBlock {
             foreach (var point in _chart.Series.SelectMany(series => series.RenderPoints)) { low = Math.Min(low, point.Y); high = Math.Max(high, point.Y); }
         }
         if (low == high) { low = 0; high = 1; }
-        var ticks = CleanValueTicks(ref low, ref high);
+        var ticks = CleanValueTicks(drawing, ref low, ref high);
         if (ticks == null) ticks = Enumerable.Range(0, 5).Select(tick => low + (high - low) * (tick / 4.0)).ToArray();
         else {
             json.Name("vv").Open('[');
@@ -179,20 +181,26 @@ internal sealed partial class ChartDataBlock {
     }
 
     // The ticks the native drawing ends its value axis on, or null when the axis keeps authored labels or the scale is one the
-    // browser can't follow; the browser then draws five even steps over the data.
-    private IReadOnlyList<double>? CleanValueTicks(ref double low, ref double high) {
+    // browser can't follow; the browser then draws five even steps over the data. A vertical axis starts from the count the
+    // native drawing would at the height the browser draws; a horizontal one, whose width only the page knows, from the axis's.
+    private IReadOnlyList<double>? CleanValueTicks(ChartDataDrawing drawing, ref double low, ref double high) {
         var policy = ChartCartesianOrientation.ValueAxis(_chart, _chart.Series[0].ValueAxis).Clone();
         // A horizontal chart's categories may be named on its X axis; the native drawing moves them to the category axis.
-        if (ChartCartesianOrientation.IsHorizontal(_chart) && ChartCartesianOrientation.UsesLegacyCategoryLabels(_chart)) policy.Labels.Clear();
+        var horizontal = ChartCartesianOrientation.IsHorizontal(_chart);
+        if (horizontal && ChartCartesianOrientation.UsesLegacyCategoryLabels(_chart)) policy.Labels.Clear();
         if (!ChartValueAxisRange.Applies(policy)) return null;
         if (high - low >= 2 && ChartValueAxisRange.IsCountData(_chart.Series.SelectMany(series => series.RenderPoints).Select(point => point.Y))) policy.IntegerTicks = true;
+        // The browser's plot is its height less the title or legend band above it and the category axis below (cfx-renderer drawing()).
+        if (!horizontal && !policy.HasExplicitTickCount && !policy.IntegerTicks && !policy.HasFixedTicks)
+            policy.TickCount = VisualCartesianCompiler.VerticalStartCount(policy.TickCount, drawing.Height - (string.IsNullOrWhiteSpace(drawing.Title) ? 42 : 68) - 58);
         double start = low, end = high;
-        var ticks = ChartValueAxisRange.Snap(policy, ref start, ref end, ChartTicks.GenerateInside(policy, low, high));
+        IReadOnlyList<double> ticks;
+        try { ticks = ChartValueAxisRange.Snap(policy, ref start, ref end, ChartTicks.GenerateInside(policy, low, high)); }
+        catch (ArgumentException) { return null; }
         if (ticks.Count < 2 || ticks.Count > 21 || ticks[0] > low || ticks[ticks.Count - 1] < high) return null;
-        // Steps such as 0.2 add up to 0.6000000000000001; each tick is written to the precision of its step.
+        // Steps such as 0.2 add up to 0.6000000000000001; the noise goes, and authored values such as 0.125 keep every digit.
         var step = ticks[1] - ticks[0];
-        var digits = Math.Max(0, Math.Min(15, (int)Math.Ceiling(-Math.Log10(step)) + 1));
-        var clean = ticks.Select(tick => Math.Round(tick, digits)).ToArray();
+        var clean = ticks.Select(tick => ChartAxisTickPolicy.Clean(tick, step)).ToArray();
         for (var index = 1; index < clean.Length; index++) if (!(clean[index] > clean[index - 1]) || !ChartMath.IsFinite(clean[index])) return null;
         low = clean[0]; high = clean[clean.Length - 1];
         return clean;

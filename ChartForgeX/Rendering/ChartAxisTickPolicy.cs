@@ -114,7 +114,8 @@ internal static class ChartAxisTickPolicy {
                 + " ticks across the axis; the limit is " + MaximumStepTicks + ". Choose a larger step.");
     }
 
-    private static double Clean(double value, double step) {
+    /// <summary>Drops floating-point noise from a tick while keeping every digit an authored value carries.</summary>
+    internal static double Clean(double value, double step) {
         var digits = Math.Max(0, Math.Min(15, 15 - (int)Math.Floor(Math.Log10(Math.Max(Math.Abs(value), step)))));
         return Math.Round(value, digits);
     }

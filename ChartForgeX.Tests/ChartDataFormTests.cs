@@ -211,15 +211,21 @@ public sealed class ChartDataFormTests {
     [InlineData("fractional", "0 20 40 60 80 100")]
     [InlineData("bars", "0 500 1000 1500")]
     [InlineData("flat", "0 0.2 0.4 0.6 0.8 1")]
+    [InlineData("eighths", "0 0.125 0.25 0.375 0.5 0.625 0.75 0.875 1")]
+    [InlineData("tall", "0 20 40 60 80 100")]
     public void ValueTicksAreCleanStepsWithTheValueAxisFormat(string shape, string expected) {
         var chart = shape switch {
             "stacked" => Chart.Create().XLabels("A", "B").AddBar("Up", ChartPoints.FromValues(2, 3)).AddBar("Down", ChartPoints.FromValues(5, -4)),
             "count" => Chart.Create().XLabels("A", "B", "C").AddLine("Incidents", ChartPoints.FromValues(3, 7, 2)),
             "fractional" => Chart.Create().XLabels("A", "B", "C", "D").AddLine("Latency", ChartPoints.FromValues(12.4, 81.7, 40.2, 7.9)),
             "flat" => Chart.Create().XLabels("A", "B").AddLine("Idle", ChartPoints.FromValues(0, 0)),
+            "eighths" => Chart.Create().XLabels("A", "B").AddLine("Share", ChartPoints.FromValues(0.3, 0.95)),
+            // A tall chart starts from more ticks, as the native drawing does at the height the browser draws.
+            "tall" => Chart.Create().Size(640, 600).XLabels("A", "B", "C", "D").AddLine("Latency", ChartPoints.FromValues(12.4, 81.7, 40.2, 7.9)),
             _ => Chart.Create().XLabels("A", "B").AddHorizontalBar("Size", ChartPoints.FromValues(1400, 230))
         };
         if (shape == "stacked") chart.Options.Bars.Mode = ChartBarMode.Stacked;
+        if (shape == "eighths") chart.Options.YAxis.TickStep(0.125);
         (shape == "bars" ? chart.Options.XAxis : chart.Options.YAxis).LabelFormatter = value => value.ToString(System.Globalization.CultureInfo.InvariantCulture) + " ms";
         var root = Block(Data(chart));
         var texts = root.GetProperty("t").EnumerateArray().Select(text => text.GetString()).ToArray();
@@ -227,6 +233,22 @@ public sealed class ChartDataFormTests {
         var ticks = root.GetProperty("d").GetProperty("vv").EnumerateArray().Select(tick => tick.GetDouble().ToString(System.Globalization.CultureInfo.InvariantCulture)).ToArray();
         Assert.Equal(expected, string.Join(" ", ticks));
         Assert.Equal(ticks.Select(tick => tick + " ms"), labels);
+        if (shape != "tall") return;
+        // At its own height the native drawing starts from the same count and shows the same ticks.
+        var native = chart.Prepare(ChartForgeX.Rendering.VisualExportRequest.ForChart(chart).Context).Scene.Nodes.OfType<ChartForgeX.Rendering.VisualSceneText>()
+            .Where(node => node.Role == "axis-y-label").Select(node => string.Join("", node.Text.Lines.Select(line => line.Text)));
+        Assert.Equal(labels.OrderBy(text => text, StringComparer.Ordinal), native.OrderBy(text => text, StringComparer.Ordinal));
+    }
+
+    // The native drawing fits ticks to measured spacing and label density, which the browser doesn't measure.
+    [Fact]
+    public void AValueAxisFittedToSpacingOrDensityKeepsItsDrawing() {
+        var spaced = Chart.Create().XLabels("A", "B").AddLine("Count", ChartPoints.FromValues(1, 2));
+        spaced.Options.YAxis.TickSpacing(10000, null);
+        var dense = Chart.Create().XLabels("A", "B").AddLine("Count", ChartPoints.FromValues(1, 2));
+        dense.Options.YAxis.LabelDensity = ChartLabelDensity.All;
+        Assert.False(HtmlChartRenderer.CanRenderData(spaced));
+        Assert.False(HtmlChartRenderer.CanRenderData(dense));
     }
 
     [Fact]
