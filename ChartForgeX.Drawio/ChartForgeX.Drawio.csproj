@@ -21,7 +21,7 @@
     <Version>$(ChartForgeXProductVersion)</Version>
     <Authors>Evotec</Authors>
     <Description>Native draw.io import, editable SVG and PNG carriers, stencil rendering, and lossless source recovery through ChartForgeX.</Description>
-    <PackageReleaseNotes>Import native draw.io XML or editable SVG and PNG, render stencils, inspect diagnostics, and save the original source.</PackageReleaseNotes>
+    <PackageReleaseNotes>ChartForgeX 5.2.0 adds native value-axis ticks to charts rendered from data, a browser valueTicks option, and rendering into frames. Static width-set and compact SVG output is smaller. This release also adds a week calendar, improves chart label contrast, and expands draw.io import and Mermaid rendering support.</PackageReleaseNotes>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageIcon>ChartForgeX.png</PackageIcon>

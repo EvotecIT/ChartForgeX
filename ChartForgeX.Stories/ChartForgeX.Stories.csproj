@@ -22,7 +22,7 @@
     <Authors>Evotec</Authors>
     <Description>Deterministic visual stories, terminal playback, motion and animation export over ChartForgeX core. Targets .NET 10, .NET Framework 4.7.2 and .NET Standard 2.0.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <PackageReleaseNotes>ChartForgeX 5.1.0 adds a collapsible compare tray, modifier-key wheel zoom including polar charts, standalone chart data blocks, and default state colours for charts and schedule editors. Static SVG keeps long row labels and tight legend names within their measured width. Chart data tables display large values in full, and draw.io imports preserve default arrowheads.</PackageReleaseNotes>
+    <PackageReleaseNotes>ChartForgeX 5.2.0 adds native value-axis ticks to charts rendered from data, a browser valueTicks option, and rendering into frames. Static width-set and compact SVG output is smaller. This release also adds a week calendar, improves chart label contrast, and expands draw.io import and Mermaid rendering support.</PackageReleaseNotes>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageIcon>ChartForgeX.png</PackageIcon>
     <PackageIconUrl>https://raw.githubusercontent.com/EvotecIT/ChartForgeX/main/assets/ChartForgeX.png</PackageIconUrl>
