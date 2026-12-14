@@ -9,7 +9,16 @@ namespace ChartForgeX.Rendering;
 
 public sealed partial class VisualSvgOptions {
     private bool _compactMarkup;
+    private bool _staticClips;
     internal bool CompactFragment { get; private set; }
+
+    /// <summary>Whether rectangle clips that cut nothing are left out, as in a drawing no script reads or zooms.</summary>
+    internal bool OmitsInertClips => _compactMarkup || _staticClips;
+
+    /// <summary>A policy for a static drawing that leaves out rectangle clips that cut nothing.</summary>
+    internal VisualSvgOptions WithoutInertClips() {
+        var copy = Copy(); copy._staticClips = true; return copy;
+    }
 
     /// <summary>Gets whether the SVG leaves out what only scripts read.</summary>
     public bool CompactMarkup => _compactMarkup;
@@ -20,8 +29,9 @@ public sealed partial class VisualSvgOptions {
     /// <remarks>
     /// For drawings no script reads, such as print copies and email attachments. The SVG paints the same and keeps its name and
     /// description, one tooltip and accessible name per mark, links and their focus, host classes and bundled fonts. It has no
-    /// <c>data-*</c> attributes, host ones included, groups without ink or IDs nothing refers to; a hatch is one
-    /// path and repeated paints are inherited from a group. The IDs use a short namespace derived from the drawing and scope.
+    /// <c>data-*</c> attributes, host ones included, groups without ink, clips that cut nothing or IDs nothing refers to; a
+    /// hatch is one path and repeated paints are inherited from a group. Path data is rounded to hundredths of a pixel and written
+    /// in its shortest form. The IDs use a short namespace derived from the drawing and scope.
     /// <see cref="ChartExtensions.ToSvg(ChartForgeX.Core.Chart, VisualSvgOptions, string?)"/> also names the time zone once when
     /// the axis caption shows it in full. Fluid width and enhance hooks throw <see cref="NotSupportedException"/> at export.
     /// </remarks>

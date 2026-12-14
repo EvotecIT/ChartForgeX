@@ -69,9 +69,9 @@ internal sealed class CompactSvgDrawing {
             if (node["transform"] is { } transform && transform.StartsWith("rotate(0 ", StringComparison.Ordinal) && transform.IndexOf(')') == transform.Length - 1) node["transform"] = null;
             if (node.Is("rect") && node["rx"] == "0" && node["ry"] == null) node["rx"] = null;
             if (node["clipPathUnits"] == "userSpaceOnUse") node["clipPathUnits"] = null;
-            if (node["d"] is { } data) node["d"] = CompactPathData(data);
             if (node.Is("text") && node["xml:space"] == "preserve" && CollapsesUnchanged(node.Text)) node["xml:space"] = null;
         }
+        ShortenPaths(Root, UserUnitsArePixels(Root), Root.DescendantsAndSelf().Any(node => node.Is("style") && Dashes(node.Text)));
         DropRedundantPatternClips();
         for (var i = 0; i < Root.Children.Count; i++) if (Root.Children[i] is CompactSvgNode child) Simplify(child);
         Splice(Root);
@@ -107,6 +107,42 @@ internal sealed class CompactSvgDrawing {
             Root.Children.Insert(position < 0 ? Root.Children.Count : position, CompactSvgNode.Definitions(definitions));
         }
         if (aliases.Count > 0) Rewrite(id => aliases.TryGetValue(id, out var canonical) ? canonical : id);
+    }
+
+    // Path data in user units that are CSS pixels is rounded to hundredths. Under a scale, in a tile or in a reused symbol, or
+    // with an arc, it keeps every digit and loses only optional separators. A dashed stroke keeps every digit: a rounded or
+    // straightened line has another length, which moves every later dash.
+    private void ShortenPaths(CompactSvgNode node, bool round, bool dashed) {
+        if (node != Root && node.Name is "pattern" or "marker" or "symbol" or "mask" or "svg"
+            || node["transform"] is { } transform && !IsRigid(transform) || node["clipPathUnits"] == "objectBoundingBox") round = false;
+        dashed |= node["stroke-dasharray"] is { } dashes && dashes != "none" || Dashes(node["style"]);
+        if (node["d"] is { } data) node["d"] = (round && !dashed ? CompactSvgPathData.Shorten(data, node["marker-mid"] == null, Thinnable(node)) : null) ?? CompactPathData(data);
+        foreach (var child in node.Elements()) ShortenPaths(child, round, dashed);
+    }
+
+    private static bool Dashes(string? css) => css != null && css.IndexOf("dasharray", StringComparison.OrdinalIgnoreCase) >= 0;
+
+    // A plain line at least a pixel wide: no fill, dashes or markers, which a thinned run would change.
+    private static bool Thinnable(CompactSvgNode path) =>
+        path.Is("path") && path["fill"] == "none" && path["stroke"] is { } stroke && stroke != "none"
+        && double.TryParse(path["stroke-width"], NumberStyles.Float, CultureInfo.InvariantCulture, out var width) && width >= 1
+        && path["stroke-dasharray"] == null && path["marker-start"] == null && path["marker-mid"] == null && path["marker-end"] == null
+        && path["stroke-linejoin"] is null or "round";
+
+    // Translation and rotation keep a hundredth of a unit a hundredth of a pixel.
+    private static bool IsRigid(string transform) =>
+        transform.IndexOf("scale", StringComparison.Ordinal) < 0 && transform.IndexOf("matrix", StringComparison.Ordinal) < 0
+        && transform.IndexOf("skew", StringComparison.Ordinal) < 0;
+
+    // A drawing whose view box is drawn at its own size or smaller.
+    private static bool UserUnitsArePixels(CompactSvgNode svg) {
+        if (svg["viewBox"] is not { } box) return true;
+        var parts = box.Split(new[] { ' ', ',' }, StringSplitOptions.RemoveEmptyEntries);
+        return parts.Length == 4
+            && double.TryParse(parts[2], NumberStyles.Float, CultureInfo.InvariantCulture, out var boxWidth)
+            && double.TryParse(parts[3], NumberStyles.Float, CultureInfo.InvariantCulture, out var boxHeight)
+            && double.TryParse(svg["width"], NumberStyles.Float, CultureInfo.InvariantCulture, out var width) && width <= boxWidth * 1.0001
+            && double.TryParse(svg["height"], NumberStyles.Float, CultureInfo.InvariantCulture, out var height) && height <= boxHeight * 1.0001;
     }
 
     // A pattern tile fills exactly the outline that clips it; clipping once more would thin its edges.

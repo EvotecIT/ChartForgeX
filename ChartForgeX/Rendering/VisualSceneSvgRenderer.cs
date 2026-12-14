@@ -83,7 +83,8 @@ internal static partial class VisualSceneSvgRenderer {
         if (!decorative && !string.IsNullOrEmpty(description)) writer.StartElement("desc").Attribute("id", prefix + "-description").Text(description!).EndElement();
         WriteEnhanceData(writer, scene, options);
         var colorScopes = ColorScopeOptions(scene, options);
-        var clipAliases = fluid == null ? WriteClips(writer, scene, prefix, options, colorScopes)
+        var inertClips = fluid == null && options?.OmitsInertClips == true && !capturePngText ? PlanInertClips(scene, options, fittedText, fittedLegend) : null;
+        var clipAliases = fluid == null ? WriteClips(writer, scene, prefix, options, colorScopes, inertClips)
             : WriteFluidClips(writer, scene, prefix, options, colorScopes, fluid);
         WriteSurfaceFilters(writer, surfaces, prefix, options);
         WriteRetainedEffects(writer, effects, prefix, cancellation);
@@ -109,7 +110,7 @@ internal static partial class VisualSceneSvgRenderer {
                 if (group.Opacity != 1) writer.Attribute("opacity", group.Opacity);
                 if (group.Metadata.TryGetValue("data-cfx-passive-overlay", out var passive) && passive == "true") writer.Attribute("pointer-events", "none");
                 if (group.Metadata.TryGetValue("data-cfx-pin-state-colors", out var pin) && pin == "true") writer.Attribute("style", "forced-color-adjust:none");
-                if (group.Clip.HasValue) {
+                if (group.Clip.HasValue && inertClips?.Groups.Contains(i) != true) {
                     var clipIndex = clipAliases.TryGetValue(i, out var canonicalIndex) ? canonicalIndex : i;
                     writer.Attribute("clip-path", "url(#" + prefix + "-clip-" + clipIndex.ToString(CultureInfo.InvariantCulture) + ")");
                 }
@@ -169,6 +170,7 @@ internal static partial class VisualSceneSvgRenderer {
             } else if (node is VisualSceneLine line) {
                 writer.StartElement("line").Attribute("x1", line.Start.X).Attribute("y1", line.Start.Y).Attribute("x2", line.End.X).Attribute("y2", line.End.Y);
                 Paint(writer, line, prefix, i, options: paintOptions);
+                if (inertClips?.ButtLines.Contains(i) == true) writer.Attribute("stroke-linecap", "butt");
                 if (line.Dash != null) {
                     writer.Attribute("stroke-dasharray", DashValue(line.Dash));
                     var phase = ChartStrokeDashes.NormalizeOffset(line.Dash, line.DashOffset);
@@ -202,7 +204,7 @@ internal static partial class VisualSceneSvgRenderer {
     }
 
     private static Dictionary<int, int> WriteClips(SvgMarkupWriter writer, VisualScene scene, string prefix, VisualSvgOptions? options,
-        VisualSvgOptions?[]? colorScopes) {
+        VisualSvgOptions?[]? colorScopes, InertClipPlan? inertClips) {
         var opened = false;
         var rectangleClips = new Dictionary<(double X, double Y, double Width, double Height), int>();
         var aliases = new Dictionary<int, int>();
@@ -215,6 +217,7 @@ internal static partial class VisualSceneSvgRenderer {
             }
             if (!(node is VisualSceneGroup group) || !group.Clip.HasValue && group.PathClip == null) continue;
             if (TiledCell(scene, i, options) != null) continue;
+            if (group.PathClip == null && inertClips?.Groups.Contains(i) == true) continue;
             if (group.PathClip == null && group.Clip.HasValue) {
                 var bounds = group.Clip.Value;
                 var key = (bounds.X, bounds.Y, bounds.Width, bounds.Height);
