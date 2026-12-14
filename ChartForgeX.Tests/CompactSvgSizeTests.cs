@@ -1,0 +1,92 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
+using System.Xml.Linq;
+using ChartForgeX.Core;
+using ChartForgeX.Html;
+using ChartForgeX.Primitives;
+using ChartForgeX.Svg;
+using Xunit;
+
+namespace ChartForgeX.Tests;
+
+/// <summary>A static drawing writes only the clips that cut something and path data no longer than it needs.</summary>
+public sealed class CompactSvgSizeTests {
+    private static readonly XNamespace Svg = "http://www.w3.org/2000/svg";
+
+    [Fact]
+    public void ALineChartClipsItsPlotOnlyWhereALineReachesItsEdge() {
+        // A time series starts and ends on the plot's edges, where the clip cuts the round caps; category points sit inside.
+        foreach (var (chart, clips) in new[] { (TwoLines(time: true), 1), (TwoLines(time: false), 0) }) {
+            foreach (var drawing in Drawings(new HtmlChartRenderer().RenderWidths(chart, "lines"))) {
+                Assert.Equal(clips, drawing.Descendants(Svg + "clipPath").Count());
+                Assert.Equal(clips, drawing.Descendants().Count(node => node.Attribute("clip-path") != null));
+                // A line key keeps the square ends its clip used to cut, as butt caps.
+                Assert.Equal(2, drawing.Descendants(Svg + "line").Count(line => (string?)line.Attribute("stroke-linecap") == "butt"));
+            }
+            // The ordinary SVG keeps every clip for scripts that zoom and pan it.
+            Assert.True(XElement.Parse(chart.ToSvg("lines")).Descendants(Svg + "clipPath").Count() >= 4);
+        }
+    }
+
+    [Fact]
+    public void AStateTimelineAndItsLegendNeedNoClips() {
+        foreach (var drawing in Drawings(new HtmlChartRenderer().RenderWidths(CompactWidthSetTests.Timeline(2, 24), "timeline")))
+            Assert.Empty(drawing.Descendants(Svg + "clipPath"));
+    }
+
+    [Theory]
+    [InlineData("M 10.1234 20.5678 L 30.004 20.5678 L 30.004 40 Z", "M10.12 20.57H30V40Z")]
+    [InlineData("M 100 100 L 101.5 102.25 L 103 104.5 L 104 103", "M100 100l3 4.5 1-1.5")]
+    [InlineData("M 0.5 -0.25 L 0.75 -0.5 L 0.25 0.125", "M.5-.25.75-.5.25.13")]
+    [InlineData("M 0 0 A 5 5 0 0 1 10 10 Z M 1 1 L 2 2", "M0 0A5 5 0 0 1 10 10ZM1 1 2 2")]
+    [InlineData("M 200 200 C 210.004 200 220.004 210 230.004 210", "M200 200c10 0 20 10 30 10")]
+    public void PathDataIsRoundedToHundredthsAndWrittenInItsShortestForm(string data, string expected) =>
+        Assert.Equal(expected, CompactSvgPathData.Shorten(data));
+
+    [Fact]
+    public void RelativeStepsNeverCarryRoundingIntoLaterPoints() {
+        var points = Enumerable.Range(0, 2000).Select(i => (X: 40.1234 + i * 0.3333333, Y: 150 + 80 * Math.Sin(i / 7d))).ToArray();
+        var data = "M " + string.Join(" L ", points.Select(point => F(point.X) + " " + F(point.Y)));
+        var shortened = CompactSvgPathData.Shorten(data);
+        Assert.True(shortened.Length < data.Length / 2);
+        var drawn = Absolute(shortened);
+        // Every drawn point is an original point rounded where it lies, and every original point stays on the drawn line.
+        var rounded = points.Select(point => (Math.Round(point.X, 2, MidpointRounding.AwayFromZero), Math.Round(point.Y, 2, MidpointRounding.AwayFromZero))).ToArray();
+        Assert.All(drawn, point => Assert.Contains(rounded, original => Math.Abs(original.Item1 - point.X) < 1e-9 && Math.Abs(original.Item2 - point.Y) < 1e-9));
+        Assert.Equal(rounded[^1].Item1, drawn[^1].X, 9);
+        Assert.Equal(rounded[^1].Item2, drawn[^1].Y, 9);
+    }
+
+    private static Chart TwoLines(bool time) {
+        var start = new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc);
+        var chart = Chart.Create().Size(1100, 320);
+        if (time) chart.Options.XAxis.TimeScale(TimeZoneInfo.Utc, showTimeZone: true, label: "UTC");
+        else chart.XLabels(Enumerable.Range(1, 24).Select(hour => hour.ToString("00", CultureInfo.InvariantCulture)).ToArray());
+        for (var series = 0; series < 2; series++)
+            chart.AddLine("Target " + series, Enumerable.Range(0, 24).Select(index => new ChartPoint(time ? start.AddHours(index).ToOADate() : index + 1,
+                20 + 10 * series + 8 * Math.Sin(index / 5d + series))).ToArray());
+        return chart;
+    }
+
+    private static IReadOnlyList<XElement> Drawings(string html) =>
+        Regex.Matches(html, "<svg.*?</svg>", RegexOptions.Singleline).Select(match => XElement.Parse(match.Value)).ToArray();
+
+    private static string F(double value) => value.ToString("R", CultureInfo.InvariantCulture);
+
+    // The end points of a path of movetos and straight lines, as a browser places them.
+    private static List<(double X, double Y)> Absolute(string data) {
+        var points = new List<(double X, double Y)>();
+        double x = 0, y = 0;
+        foreach (var command in SvgPathData.Parse(data).Commands) {
+            var relative = char.IsLower(command.Command);
+            switch (char.ToUpperInvariant(command.Command)) {
+                case 'M': case 'L': x = (relative ? x : 0) + command.Values[0]; y = (relative ? y : 0) + command.Values[1]; break;
+                case 'H': x = (relative ? x : 0) + command.Values[0]; break;
+                case 'V': y = (relative ? y : 0) + command.Values[0]; break;
+                default: throw new InvalidOperationException("Unexpected command " + command.Command);
+            }
+            points.Add((x, y));
+        }
+        return points;
+    }
+}
