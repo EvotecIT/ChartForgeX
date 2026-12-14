@@ -157,9 +157,18 @@
       throw new TypeError("ChartForgeX: bullet charts accept a measure series and an optional target series.");
     const captured = { type: input.type, label: text(input.label, "chart label"), temporal,
       categories: Object.freeze(categories), series: Object.freeze(series) };
-    if (input.valueLabels != null && (!Array.isArray(input.valueLabels) || input.valueLabels.length !== 5
+    // The value axis can take the ticks the native drawing uses, so both read the same clean steps. Charts drawn on a fixed
+    // scale, such as win/loss by sign, keep their own.
+    if (input.valueTicks != null && !["line", "area", "column", "bar", "stacked"].includes(input.type))
+      throw new TypeError("ChartForgeX: value ticks apply to line, area, column, bar and stacked charts.");
+    if (input.valueTicks != null && (!Array.isArray(input.valueTicks) || input.valueTicks.length < 2 || input.valueTicks.length > 21
+        || input.valueTicks.some((value, index) => !Number.isFinite(value) || index > 0 && !(value > input.valueTicks[index - 1]))))
+      throw new TypeError("ChartForgeX: value ticks need two to twenty-one increasing finite numbers.");
+    captured.valueTicks = input.valueTicks == null ? null : Object.freeze(input.valueTicks.slice());
+    const tickCount = captured.valueTicks ? captured.valueTicks.length : 5;
+    if (input.valueLabels != null && (!Array.isArray(input.valueLabels) || input.valueLabels.length !== tickCount
         || input.valueLabels.some(value => typeof value !== "string" || value.length > 2000)))
-      throw new TypeError("ChartForgeX: value labels need five strings, one per value tick.");
+      throw new TypeError("ChartForgeX: value labels need one string per value tick.");
     captured.valueLabels = input.valueLabels == null ? null : Object.freeze(input.valueLabels.slice());
     if (input.type === "donut") {
       if (series.length !== 1) throw new TypeError("ChartForgeX: donut charts accept one series of nonnegative values, one per slice.");
@@ -236,6 +245,8 @@
         low = Math.min(low, value); high = Math.max(high, value);
       }
     }
+    // Given ticks span the axis; the data still fits inside it.
+    if (data.valueTicks) { low = Math.min(low, data.valueTicks[0]); high = Math.max(high, data.valueTicks[data.valueTicks.length - 1]); }
     if (!Number.isFinite(low) || !Number.isFinite(high) || !Number.isFinite(high - low))
       throw new RangeError("ChartForgeX: the numeric domain exceeds the supported finite range.");
     return low === high ? [0, 1] : [low, high];
@@ -310,8 +321,9 @@
       });
     }
     if (!compact && !radial && !lanes) {
-      for (let tick = 0; tick <= 4; tick++) {
-        const value = low + (high - low) * (tick / 4), position = valueCoordinate(value);
+      const ticks = data.valueTicks || [0, 1, 2, 3, 4].map(tick => low + (high - low) * (tick / 4));
+      for (let tick = 0; tick < ticks.length; tick++) {
+        const value = ticks[tick], position = valueCoordinate(value);
         element(document, "line", horizontal ? { x1: position, x2: position, y1: plot.y, y2: plot.y + plot.height,
           stroke: grid } : { x1: plot.x, x2: plot.x + plot.width, y1: position, y2: position, stroke: grid }, svg);
         const text = data.valueLabels ? data.valueLabels[tick] : number.format(value);

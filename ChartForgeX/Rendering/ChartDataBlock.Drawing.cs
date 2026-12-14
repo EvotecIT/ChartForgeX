@@ -84,6 +84,8 @@ internal sealed partial class ChartDataBlock {
         var axis = ChartCartesianOrientation.ValueAxis(chart, first.ValueAxis);
         if (axis.Scale != ChartScaleKind.Linear || axis.Max.HasValue || axis.Min is double min && (min != 0 || series.Any(item => item.RenderPoints.Any(point => point.Y < 0))))
             return null;
+        // The native drawing fits its value ticks to measured spacing and label density; the browser doesn't measure them.
+        if (axis.MinimumTickSpacing.HasValue || axis.MaximumTickSpacing.HasValue || axis.LabelDensity != ChartLabelDensity.Auto) return null;
         // Categories take their positions from the data: a logarithmic category axis or one with set bounds keeps its drawings.
         var categoryAxis = ChartCartesianOrientation.CategoryAxis(chart);
         if (categoryAxis.Scale is not (ChartScaleKind.Linear or ChartScaleKind.Time) || categoryAxis.Min.HasValue || categoryAxis.Max.HasValue) return null;
@@ -153,8 +155,9 @@ internal sealed partial class ChartDataBlock {
         return json.Close('}');
     }
 
-    // The browser draws five value ticks evenly over the data from zero (cfx-renderer domain()). Their labels are written here
-    // with the value axis's own format, so units, percentages and durations read as in the native drawing.
+    // The browser draws the value axis from zero over the data (cfx-renderer domain()) on the ticks written here: the value
+    // axis's clean steps, whole numbers for counts, out to the next clean tick beyond the data, as the native drawing ends its
+    // axis (ChartValueAxisRange). Their labels take the axis's own format, so units, percentages and durations read alike.
     private void WriteValueTicks(Json json, ChartDataDrawing drawing) {
         double low = 0, high = 0;
         if (drawing.Type == "stacked") {
@@ -166,8 +169,41 @@ internal sealed partial class ChartDataBlock {
             foreach (var point in _chart.Series.SelectMany(series => series.RenderPoints)) { low = Math.Min(low, point.Y); high = Math.Max(high, point.Y); }
         }
         if (low == high) { low = 0; high = 1; }
+        var ticks = CleanValueTicks(drawing, ref low, ref high);
+        if (ticks == null) ticks = Enumerable.Range(0, 5).Select(tick => low + (high - low) * (tick / 4.0)).ToArray();
+        else {
+            json.Name("vv").Open('[');
+            foreach (var tick in ticks) json.Number(tick);
+            json.Close(']');
+        }
         var format = _source.ValueText(_chart.Series[0]);
-        json.Name("vt").Run(Enumerable.Range(0, 5).Select(tick => (long?)_texts.Entry(format(low + (high - low) * (tick / 4.0)))));
+        json.Name("vt").Run(ticks.Select(tick => (long?)_texts.Entry(format(tick))));
+    }
+
+    // The ticks the native drawing ends its value axis on, or null when the axis keeps authored labels or the scale is one the
+    // browser can't follow; the browser then draws five even steps over the data. A vertical axis starts from the count the
+    // native drawing would at the height the browser draws; a horizontal one, whose width only the page knows, from the axis's.
+    private IReadOnlyList<double>? CleanValueTicks(ChartDataDrawing drawing, ref double low, ref double high) {
+        var policy = ChartCartesianOrientation.ValueAxis(_chart, _chart.Series[0].ValueAxis).Clone();
+        // A horizontal chart's categories may be named on its X axis; the native drawing moves them to the category axis.
+        var horizontal = ChartCartesianOrientation.IsHorizontal(_chart);
+        if (horizontal && ChartCartesianOrientation.UsesLegacyCategoryLabels(_chart)) policy.Labels.Clear();
+        if (!ChartValueAxisRange.Applies(policy)) return null;
+        if (high - low >= 2 && ChartValueAxisRange.IsCountData(_chart.Series.SelectMany(series => series.RenderPoints).Select(point => point.Y))) policy.IntegerTicks = true;
+        // The browser's plot is its height less the title or legend band above it and the category axis below (cfx-renderer drawing()).
+        if (!horizontal && !policy.HasExplicitTickCount && !policy.IntegerTicks && !policy.HasFixedTicks)
+            policy.TickCount = VisualCartesianCompiler.VerticalStartCount(policy.TickCount, drawing.Height - (string.IsNullOrWhiteSpace(drawing.Title) ? 42 : 68) - 58);
+        double start = low, end = high;
+        IReadOnlyList<double> ticks;
+        try { ticks = ChartValueAxisRange.Snap(policy, ref start, ref end, ChartTicks.GenerateInside(policy, low, high)); }
+        catch (ArgumentException) { return null; }
+        if (ticks.Count < 2 || ticks.Count > 21 || ticks[0] > low || ticks[ticks.Count - 1] < high) return null;
+        // Steps such as 0.2 add up to 0.6000000000000001; the noise goes, and authored values such as 0.125 keep every digit.
+        var step = ticks[1] - ticks[0];
+        var clean = ticks.Select(tick => ChartAxisTickPolicy.Clean(tick, step)).ToArray();
+        for (var index = 1; index < clean.Length; index++) if (!(clean[index] > clean[index - 1]) || !ChartMath.IsFinite(clean[index])) return null;
+        low = clean[0]; high = clean[clean.Length - 1];
+        return clean;
     }
 
     // The colour at an opacity, as the native drawing writes it: the custom property expression of a themed colour, else the colour.

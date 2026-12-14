@@ -155,8 +155,9 @@ public sealed class DataFormBrowserTests {
         Assert.Equal("Open and closed orders by region", await page.Locator("#line .chartforgex-data").GetAttributeAsync("aria-label"));
         Assert.Equal("Orders", await page.Locator("#line svg").GetAttributeAsync("aria-label"));
         Assert.Equal("Orders", await page.Locator("#line svg > text").First.TextContentAsync());
-        // Value ticks and mark titles read as the chart formats its values.
-        Assert.Contains("7 ms", await page.Locator("#line svg > text").AllTextContentsAsync());
+        // Value ticks fall on the chart's clean steps and, with mark titles, read as the chart formats its values.
+        var texts = await page.Locator("#line svg > text").AllTextContentsAsync();
+        Assert.Equal(new[] { "0 ms", "2 ms", "4 ms", "6 ms", "8 ms" }, texts.Where(text => text.EndsWith(" ms", StringComparison.Ordinal)));
         Assert.Equal("Closed, North: 2 ms", await page.Locator("#line svg [data-cfx-series] > title").Nth(2).TextContentAsync());
         Assert.Equal(5, await page.Locator("#line svg [data-cfx-series]").CountAsync());
         // The table reader reads the same block, and a block written on its own for a chart drawn another way; the renderer leaves that one alone.
@@ -174,6 +175,50 @@ public sealed class DataFormBrowserTests {
         Assert.Equal(0, await page.EvaluateAsync<int>("() => ChartForgeXRenderer.unmount(window.removed)"));
 
         Assert.Equal("[]", await page.EvaluateAsync<string>("() => JSON.stringify(violations)"));
+        AssertNoConsoleErrors(session);
+    }
+
+    // A page can draw charts it put in a frame of its own, such as the copy it prints from: the drawing is made in the frame's document.
+    [BrowserFact]
+    public async Task ThePagesRendererDrawsAChartInAFrameItFills() {
+        await using var session = await OpenAsync(Page("<iframe id=\"frame\" title=\"Print copy\"></iframe><template id=\"copy\">" + Data(Orders(), "copy") + "</template>"), 700, 900);
+        var page = session.Page;
+        Assert.Equal(1, await page.EvaluateAsync<int>("""
+            () => {
+              const body = document.getElementById('frame').contentDocument.body;
+              body.append(body.ownerDocument.importNode(document.getElementById('copy').content, true));
+              return ChartForgeXRenderer.mount(body);
+            }
+            """));
+        var drawn = await page.EvaluateAsync<string?[]>("""
+            () => {
+              const svg = document.getElementById('frame').contentDocument.querySelector('.chartforgex-data svg[data-cfx-renderer=line]');
+              return [svg?.ownerDocument === document.getElementById('frame').contentDocument ? 'frame' : 'elsewhere', svg?.querySelectorAll('[data-cfx-series]').length + ''];
+            }
+            """);
+        Assert.Equal(new[] { "frame", "5" }, drawn);
+        Assert.Equal(1, await page.EvaluateAsync<int>("() => ChartForgeXRenderer.unmount(document.getElementById('frame').contentDocument.body)"));
+        Assert.Equal("[]", await page.EvaluateAsync<string>("() => JSON.stringify(violations)"));
+        AssertNoConsoleErrors(session);
+    }
+
+    // Given ticks draw the value axis of a line chart; a chart on a fixed scale, such as win/loss by sign, refuses them.
+    [BrowserFact]
+    public async Task GivenValueTicksDrawTheValueAxisOfChartsThatHaveOne() {
+        await using var session = await OpenAsync(Page("<div id=\"chart\"></div>"), 700, 900);
+        var result = await session.Page.EvaluateAsync<string[]>("""
+            () => {
+              const host = document.getElementById('chart'), categories = [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }];
+              const series = [{ id: 's', name: 'Share', values: [0.3, 0.95] }];
+              ChartForgeXRenderer.create(host, { type: 'line', label: 'Share', categories, series, valueTicks: [0, 0.25, 0.5, 0.75, 1] });
+              const ticks = [...host.querySelectorAll('svg > text')].map(t => t.textContent).filter(t => /^[0-9.]+$/.test(t)).join(' ');
+              let refused = false;
+              try { ChartForgeXRenderer.create(document.createElement('div'), { type: 'win-loss', label: 'Runs', categories, series: [{ id: 'r', name: 'Runs', values: [1, -1] }], valueTicks: [0, 10] }); }
+              catch (error) { refused = error instanceof TypeError; }
+              return [ticks, String(refused)];
+            }
+            """);
+        Assert.Equal(new[] { "0 0.25 0.5 0.75 1", "true" }, result);
         AssertNoConsoleErrors(session);
     }
 }

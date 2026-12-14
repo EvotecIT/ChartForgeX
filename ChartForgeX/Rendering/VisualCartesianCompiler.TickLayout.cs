@@ -87,9 +87,15 @@ internal static partial class VisualCartesianCompiler {
             || axis.Scale != ChartScaleKind.Linear || length < MinimumDensityAxisLength) return count;
         // Small whole-unit domains (up to a year of months) keep every fitting unit; wider domains are capped.
         if (horizontal) return count <= MaximumUnitTicks ? count : Math.Min(count, Math.Max(MinimumDensityTicks, (int)Math.Floor(length / HorizontalTickPitch) + 1));
-        // Tall axes may start above the default count; short ones keep it, because a lower start can select a coarser nice step.
-        return Math.Max(count, Math.Min(MaximumDensityTicks, (int)Math.Round(length / VerticalTickPitch) + 1));
+        return VerticalStartCount(count, length);
     }
+
+    /// <summary>
+    /// The tick count an automatic vertical value axis starts its search from: tall axes may start above the default count; short
+    /// ones keep it, because a lower start can select a coarser nice step. The browser's data drawing uses it for its own height.
+    /// </summary>
+    internal static int VerticalStartCount(int count, double length) =>
+        length < MinimumDensityAxisLength ? count : Math.Max(count, Math.Min(MaximumDensityTicks, (int)Math.Round(length / VerticalTickPitch) + 1));
 
     /// <summary>Starts the numeric search at the sparsest nice step whose adjacent ticks sit no farther apart than the authored maximum.</summary>
     private static int WidestSpacingCount(ChartAxis policy, double minimum, double maximum, double widest, Func<double, double> position) {
