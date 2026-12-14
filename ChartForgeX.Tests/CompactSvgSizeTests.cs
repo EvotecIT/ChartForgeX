@@ -73,6 +73,18 @@ public sealed class CompactSvgSizeTests {
         Assert.All(rounded, point => Assert.True(Distance(point, drawn) <= 0.005 + 1e-9, point.ToString()));
     }
 
+    // Straightening shortens a stepped line, which would move every later dash; a dashed stroke keeps each of its points.
+    [Theory]
+    [InlineData("<path stroke-dasharray=\"4 2\" {0}/>")]
+    [InlineData("<g stroke-dasharray=\"4 2\"><path {0}/></g>")]
+    [InlineData("<path style=\"stroke-dasharray:4 2\" {0}/>")]
+    public void DashedStrokesKeepTheirLength(string markup) {
+        var data = "M " + string.Join(" L ", Enumerable.Range(0, 201).Select(i => F(i / 10d) + " " + F(Math.Floor(i / 2d) / 10d)));
+        var path = string.Format(CultureInfo.InvariantCulture, markup, "fill=\"none\" stroke=\"#000\" stroke-width=\"2\" d=\"" + data + "\"");
+        var svg = XElement.Parse(CompactSvgDrawing.CreateStandalone("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"20\">" + path + "</svg>", "dash"));
+        Assert.Equal(201, Absolute((string)svg.Descendants(Svg + "path").Single().Attribute("d")!).Count);
+    }
+
     private static double Distance((double X, double Y) point, IReadOnlyList<(double X, double Y)> line) {
         var best = double.MaxValue;
         for (var i = 0; i + 1 < line.Count; i++) {

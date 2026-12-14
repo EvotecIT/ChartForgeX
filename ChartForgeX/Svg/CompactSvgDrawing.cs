@@ -71,7 +71,7 @@ internal sealed class CompactSvgDrawing {
             if (node["clipPathUnits"] == "userSpaceOnUse") node["clipPathUnits"] = null;
             if (node.Is("text") && node["xml:space"] == "preserve" && CollapsesUnchanged(node.Text)) node["xml:space"] = null;
         }
-        ShortenPaths(Root, UserUnitsArePixels(Root));
+        ShortenPaths(Root, UserUnitsArePixels(Root), Root.DescendantsAndSelf().Any(node => node.Is("style") && Dashes(node.Text)));
         DropRedundantPatternClips();
         for (var i = 0; i < Root.Children.Count; i++) if (Root.Children[i] is CompactSvgNode child) Simplify(child);
         Splice(Root);
@@ -110,13 +110,17 @@ internal sealed class CompactSvgDrawing {
     }
 
     // Path data in user units that are CSS pixels is rounded to hundredths. Under a scale, in a tile or in a reused symbol, or
-    // with an arc, it keeps every digit and loses only optional separators.
-    private void ShortenPaths(CompactSvgNode node, bool round) {
+    // with an arc, it keeps every digit and loses only optional separators. A dashed stroke keeps every point: straightening
+    // shortens the line, which moves every later dash.
+    private void ShortenPaths(CompactSvgNode node, bool round, bool dashed) {
         if (node != Root && node.Name is "pattern" or "marker" or "symbol" or "mask" or "svg"
             || node["transform"] is { } transform && !IsRigid(transform) || node["clipPathUnits"] == "objectBoundingBox") round = false;
-        if (node["d"] is { } data) node["d"] = (round ? CompactSvgPathData.Shorten(data, node["marker-mid"] == null, Thinnable(node)) : null) ?? CompactPathData(data);
-        foreach (var child in node.Elements()) ShortenPaths(child, round);
+        dashed |= node["stroke-dasharray"] is { } dashes && dashes != "none" || Dashes(node["style"]);
+        if (node["d"] is { } data) node["d"] = (round ? CompactSvgPathData.Shorten(data, !dashed && node["marker-mid"] == null, !dashed && Thinnable(node)) : null) ?? CompactPathData(data);
+        foreach (var child in node.Elements()) ShortenPaths(child, round, dashed);
     }
+
+    private static bool Dashes(string? css) => css != null && css.IndexOf("dasharray", StringComparison.OrdinalIgnoreCase) >= 0;
 
     // A plain line at least a pixel wide: no fill, dashes or markers, which a thinned run would change.
     private static bool Thinnable(CompactSvgNode path) =>
