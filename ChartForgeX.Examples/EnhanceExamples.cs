@@ -9,6 +9,7 @@ using ChartForgeX.Rendering;
 using ChartForgeX.Stories;
 using ChartForgeX.Themes;
 using ChartForgeX.Typography;
+using ThemeMode = ChartForgeX.ThemeMode;
 
 /// <summary>
 /// Writes the linked-views example: four enhanced ChartForgeX charts of different families and a real CanopyX grid of the
@@ -47,7 +48,7 @@ public static class EnhanceExamples {
         var grid = Grid(records);
         var options = new CanopyHtmlOptions {
             Document = new CanopyHtmlDocument(), AssetMode = CanopyAssetMode.External, AssetBaseUrl = "./",
-            Height = "460px", Chrome = CanopyChrome.Embedded, Theme = CanopyTheme.Auto
+            Height = "460px", Chrome = CanopyChrome.Embedded, Theme = CanopyX.ThemeMode.Auto
         };
         options.Parts.Add("link");
         var runtime = "<link rel=\"stylesheet\" href=\"" + CanopyHtmlAssets.GetStyleFileName(CanopyAssetNaming.ContentHash, GridRuntime) + "\">\n  "
@@ -77,8 +78,8 @@ public static class EnhanceExamples {
         grid.Columns.Add(new CanopyColumn("kind", "Kind") { Sortable = true, Sizing = CanopyColumnSizing.Preferred(110) });
         grid.Columns.Add(new CanopyColumn("product", "Product") { Sortable = true, Sizing = CanopyColumnSizing.Preferred(170) });
         var severity = new CanopyColumn("severity", "Severity") { Sortable = true, Sizing = CanopyColumnSizing.Preferred(110) };
-        severity.ValueTones["Critical"] = CanopyTone.Danger;
-        severity.ValueTones["Important"] = CanopyTone.Warning;
+        severity.ValueTones["Critical"] = CanopyX.Tone.Danger;
+        severity.ValueTones["Important"] = CanopyX.Tone.Warning;
         foreach (var name in EnhanceRecipe.Severities) severity.ValueOrder.Add(name);
         grid.Columns.Add(severity);
         grid.Columns.Add(new CanopyColumn("week", "Week") { Kind = CanopyColumnKind.DateTime, Hidden = true });
