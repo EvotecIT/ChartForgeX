@@ -60,6 +60,31 @@ public sealed class CompactSvgSizeTests {
         Assert.Contains("A90 90 0 1 1 149.997 84Z", svg);
     }
 
+    // Each left-out point may be close to the chord of its own step and still drift far from the run's final chord.
+    [Theory]
+    [InlineData("M10 10L10.8 10.98L11.6 11.96L12.4 12.94L13.2 13.93L13.99 14.91L14.79 15.9")]
+    [InlineData(null)]
+    public void StraightenedRunsPassWithinHalfAHundredthOfEveryPoint(string? data) {
+        data ??= "M " + string.Join(" L ", Enumerable.Range(0, 10001).Select(i => F(i / 100d) + " " + F(0.01 * (i / 100d) * (i / 100d))));
+        // Measured from the points as rounded, which is what the rest of the path is drawn through.
+        var rounded = Absolute(data).Select(point => (Math.Round(point.X, 2, MidpointRounding.AwayFromZero), Math.Round(point.Y, 2, MidpointRounding.AwayFromZero))).ToList();
+        var drawn = Absolute(CompactSvgPathData.Shorten(data)!);
+        Assert.True(drawn.Count < rounded.Count);
+        Assert.All(rounded, point => Assert.True(Distance(point, drawn) <= 0.005 + 1e-9, point.ToString()));
+    }
+
+    private static double Distance((double X, double Y) point, IReadOnlyList<(double X, double Y)> line) {
+        var best = double.MaxValue;
+        for (var i = 0; i + 1 < line.Count; i++) {
+            var (ax, ay) = line[i]; var (bx, by) = line[i + 1];
+            var (dx, dy) = (bx - ax, by - ay);
+            var length = dx * dx + dy * dy;
+            var t = length == 0 ? 0 : Math.Clamp(((point.X - ax) * dx + (point.Y - ay) * dy) / length, 0, 1);
+            best = Math.Min(best, Math.Sqrt(Math.Pow(point.X - ax - t * dx, 2) + Math.Pow(point.Y - ay - t * dy, 2)));
+        }
+        return best;
+    }
+
     [Fact]
     public void RelativeStepsNeverCarryRoundingIntoLaterPoints() {
         var points = Enumerable.Range(0, 2000).Select(i => (X: 40.1234 + i * 0.3333333, Y: 150 + 80 * Math.Sin(i / 7d))).ToArray();

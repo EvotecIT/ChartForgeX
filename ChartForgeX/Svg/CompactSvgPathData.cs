@@ -116,29 +116,47 @@ internal static class CompactSvgPathData {
         return segments.Count == 0 ? null : segments;
     }
 
-    // Leaves out a lineto whose end lies on the straight run from its start to the next lineto's end. The kept segments are
-    // written in place, so a long straight run costs one pass.
+    // Leaves out linetos whose ends all lie within Collinear of one straight run. Seen from the run's start, each left-out point
+    // allows only the directions that pass close enough to it; the run goes on while the next end lies in every one of those
+    // directions and beyond every left-out point. Kept segments are written in place, so a long run costs one pass.
     private static void Straighten(List<Segment> segments) {
         var kept = 0;
+        var run = false; // Whether the last kept segment already replaces a run.
+        double ax = 0, ay = 0, baseAngle = 0, low = 0, high = 0, reach = 0;
         for (var i = 0; i < segments.Count; i++) {
             var next = segments[i];
             if (kept > 0 && IsLine(segments[kept - 1]) && IsLine(next)) {
                 var current = segments[kept - 1];
-                var (ax, ay) = (current.StartX, current.StartY);
+                if (!run) { (ax, ay) = (current.StartX, current.StartY); baseAngle = double.NaN; }
                 var (bx, by) = End(current);
                 var (cx, cy) = End(next);
-                var (dx, dy) = (cx - ax, cy - ay);
-                var length = Math.Sqrt(dx * dx + dy * dy);
-                // The middle point must lie between the others: a line that turns back is not straight.
-                var along = length == 0 ? 0 : ((bx - ax) * dx + (by - ay) * dy) / (length * length);
-                if (length > 0 && along > 0 && along < 1 && Math.Abs(dx * (by - ay) - dy * (bx - ax)) / length <= Collinear) {
+                double newBase = baseAngle, newLow = low, newHigh = high, newReach = reach;
+                var distance = Math.Sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay));
+                if (distance > 0) {
+                    if (double.IsNaN(newBase)) { newBase = Math.Atan2(by - ay, bx - ax); newLow = -Math.PI; newHigh = Math.PI; }
+                    var spread = distance <= Collinear ? Math.PI : Math.Asin(Collinear / distance);
+                    var angle = Turn(Math.Atan2(by - ay, bx - ax) - newBase);
+                    newLow = Math.Max(newLow, angle - spread); newHigh = Math.Min(newHigh, angle + spread);
+                    newReach = Math.Max(newReach, distance);
+                }
+                var length = Math.Sqrt((cx - ax) * (cx - ax) + (cy - ay) * (cy - ay));
+                var direction = double.IsNaN(newBase) ? 0 : Turn(Math.Atan2(cy - ay, cx - ax) - newBase);
+                if (!double.IsNaN(newBase) && length > newReach && direction >= newLow && direction <= newHigh) {
                     segments[kept - 1] = new Segment { Command = 'L', Values = new[] { cx, cy }, StartX = ax, StartY = ay };
+                    (run, baseAngle, low, high, reach) = (true, newBase, newLow, newHigh, newReach);
                     continue;
                 }
             }
             segments[kept++] = next;
+            run = false; low = high = reach = 0;
         }
         segments.RemoveRange(kept, segments.Count - kept);
+    }
+
+    private static double Turn(double angle) {
+        while (angle > Math.PI) angle -= 2 * Math.PI;
+        while (angle <= -Math.PI) angle += 2 * Math.PI;
+        return angle;
     }
 
     private static bool IsLine(Segment segment) => segment.Command is 'L' or 'H' or 'V';
