@@ -44,6 +44,20 @@ public sealed class CompactSvgSizeTests {
             Assert.Equal(Clips(options), Clips(options.WithCompactMarkup()));
     }
 
+    // A glyph that hangs left of its origin reaches past a clip set on the text's own left edge.
+    [Fact]
+    public void TextClipsHoldTheGlyphsInk() {
+        VisualScene Label(bool clip) {
+            var builder = new VisualSceneBuilder(new VisualSize(200, 60), FontSpec.SystemSans());
+            using (clip ? builder.PushClip(new ChartRect(20, 0, 180, 60)) : null) builder.Text("jump", 20, 36, 24, ChartColor.Black);
+            return builder.Build();
+        }
+        var text = Label(false).Nodes.OfType<VisualSceneText>().Single().Text;
+        Assert.True(text.Face.Font!.MeasureGlyphInk(text.Lines[0].Glyphs, text.Size, text.Face.SynthesizeItalic)!.Value.X < 0);
+        var svg = XElement.Parse(new PreparedVisual(Label(true)).ToSvg(new VisualSvgOptions().WithCompactMarkup()));
+        Assert.Single(svg.Descendants(Svg + "clipPath"));
+    }
+
     [Theory]
     [InlineData("M 10.1234 20.5678 L 30.004 20.5678 L 30.004 40 Z", "M10.12 20.57H30V40Z")]
     [InlineData("M 100 100 L 101.5 102.25 L 103 104.5 L 104 103", "M100 100l3 4.5 1-1.5")]
@@ -73,16 +87,19 @@ public sealed class CompactSvgSizeTests {
         Assert.All(rounded, point => Assert.True(Distance(point, drawn) <= 0.005 + 1e-9, point.ToString()));
     }
 
-    // Straightening shortens a stepped line, which would move every later dash; a dashed stroke keeps each of its points.
+    // Rounding or straightening changes a dense line's length, which would move every later dash; a dashed stroke keeps every digit.
     [Theory]
     [InlineData("<path stroke-dasharray=\"4 2\" {0}/>")]
     [InlineData("<g stroke-dasharray=\"4 2\"><path {0}/></g>")]
     [InlineData("<path style=\"stroke-dasharray:4 2\" {0}/>")]
     public void DashedStrokesKeepTheirLength(string markup) {
-        var data = "M " + string.Join(" L ", Enumerable.Range(0, 201).Select(i => F(i / 10d) + " " + F(Math.Floor(i / 2d) / 10d)));
+        var points = Enumerable.Range(0, 201).Select(i => (X: i / 10d, Y: Math.Floor(i / 2d) / 10d + i % 2 * 0.004)).ToArray();
+        var data = "M " + string.Join(" L ", points.Select(point => F(point.X) + " " + F(point.Y)));
         var path = string.Format(CultureInfo.InvariantCulture, markup, "fill=\"none\" stroke=\"#000\" stroke-width=\"2\" d=\"" + data + "\"");
         var svg = XElement.Parse(CompactSvgDrawing.CreateStandalone("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"20\">" + path + "</svg>", "dash"));
-        Assert.Equal(201, Absolute((string)svg.Descendants(Svg + "path").Single().Attribute("d")!).Count);
+        var drawn = Absolute((string)svg.Descendants(Svg + "path").Single().Attribute("d")!);
+        Assert.Equal(points.Length, drawn.Count);
+        Assert.All(points.Zip(drawn), pair => { Assert.Equal(pair.First.X, pair.Second.X, 9); Assert.Equal(pair.First.Y, pair.Second.Y, 9); });
     }
 
     private static double Distance((double X, double Y) point, IReadOnlyList<(double X, double Y)> line) {

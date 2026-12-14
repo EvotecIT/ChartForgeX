@@ -135,18 +135,23 @@ internal static partial class VisualSceneSvgRenderer {
     private static ChartRect? TextBounds(VisualSceneText node, double? fittedRight) {
         var prepared = node.Text;
         if (prepared.NativeGlyphInk || prepared.Lines.Count == 0) return null;
-        double left = double.MaxValue, right = double.MinValue;
+        var font = prepared.Face.Font;
+        // The face's ascent and descent hold most glyphs; the line height may add leading below them.
+        var faceHeight = font is { } face ? face.LineHeight(prepared.Size) : prepared.Size * 0.3 + prepared.Ascent;
+        double left = double.MaxValue, right = double.MinValue, above = 0, below = 0;
         foreach (var line in prepared.Lines) {
             var start = node.LineLeft(line);
             var growth = line.Width > 0 && ReachesPast(start, line.Width, fittedRight) ? 0 : line.Width * (FittedTextSlack - 1);
+            // A glyph may paint past its advance, such as a J that hangs left of its origin or an accent above the ascent.
+            var ink = font?.MeasureGlyphInk(line.Glyphs, prepared.Size, prepared.Face.SynthesizeItalic);
+            var (before, after) = ink is { } box ? (Math.Max(0, -box.X), Math.Max(0, box.Right - line.Width)) : (0d, 0d);
+            if (ink is { } run) { above = Math.Max(above, -run.Y); below = Math.Max(below, run.Bottom - faceHeight); }
             // Every line is written from its left edge, so a wider font runs to the right whatever the alignment.
-            left = Math.Min(left, start); right = Math.Max(right, start + line.Width + growth);
+            left = Math.Min(left, start - before); right = Math.Max(right, start + line.Width + Math.Max(growth, after));
         }
         var lineHeight = prepared.Metrics.LineHeight;
-        // The face's ascent and descent hold its glyphs; the line height may add leading below them.
-        var descent = prepared.Face.Font is { } font ? font.LineHeight(prepared.Size) - prepared.Ascent : prepared.Size * 0.3;
-        var top = node.Baseline - prepared.Ascent;
-        var bottom = node.Baseline + (prepared.Lines.Count - 1) * lineHeight + descent;
+        var top = node.Baseline - prepared.Ascent - above;
+        var bottom = node.Baseline + (prepared.Lines.Count - 1) * lineHeight + faceHeight - prepared.Ascent + below;
         var halo = node.Stroke.HasValue && node.StrokeWidth > 0 ? node.StrokeWidth / 2 : 0;
         return Inflate(new ChartRect(left, top, right - left, bottom - top), halo);
     }

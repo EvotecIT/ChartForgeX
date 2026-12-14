@@ -110,13 +110,13 @@ internal sealed class CompactSvgDrawing {
     }
 
     // Path data in user units that are CSS pixels is rounded to hundredths. Under a scale, in a tile or in a reused symbol, or
-    // with an arc, it keeps every digit and loses only optional separators. A dashed stroke keeps every point: straightening
-    // shortens the line, which moves every later dash.
+    // with an arc, it keeps every digit and loses only optional separators. A dashed stroke keeps every digit: a rounded or
+    // straightened line has another length, which moves every later dash.
     private void ShortenPaths(CompactSvgNode node, bool round, bool dashed) {
         if (node != Root && node.Name is "pattern" or "marker" or "symbol" or "mask" or "svg"
             || node["transform"] is { } transform && !IsRigid(transform) || node["clipPathUnits"] == "objectBoundingBox") round = false;
         dashed |= node["stroke-dasharray"] is { } dashes && dashes != "none" || Dashes(node["style"]);
-        if (node["d"] is { } data) node["d"] = (round ? CompactSvgPathData.Shorten(data, !dashed && node["marker-mid"] == null, !dashed && Thinnable(node)) : null) ?? CompactPathData(data);
+        if (node["d"] is { } data) node["d"] = (round && !dashed ? CompactSvgPathData.Shorten(data, node["marker-mid"] == null, Thinnable(node)) : null) ?? CompactPathData(data);
         foreach (var child in node.Elements()) ShortenPaths(child, round, dashed);
     }
 
