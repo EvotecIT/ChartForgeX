@@ -155,8 +155,9 @@ public sealed class DataFormBrowserTests {
         Assert.Equal("Open and closed orders by region", await page.Locator("#line .chartforgex-data").GetAttributeAsync("aria-label"));
         Assert.Equal("Orders", await page.Locator("#line svg").GetAttributeAsync("aria-label"));
         Assert.Equal("Orders", await page.Locator("#line svg > text").First.TextContentAsync());
-        // Value ticks and mark titles read as the chart formats its values.
-        Assert.Contains("7 ms", await page.Locator("#line svg > text").AllTextContentsAsync());
+        // Value ticks fall on the chart's clean steps and, with mark titles, read as the chart formats its values.
+        var texts = await page.Locator("#line svg > text").AllTextContentsAsync();
+        Assert.Equal(new[] { "0 ms", "2 ms", "4 ms", "6 ms", "8 ms" }, texts.Where(text => text.EndsWith(" ms", StringComparison.Ordinal)));
         Assert.Equal("Closed, North: 2 ms", await page.Locator("#line svg [data-cfx-series] > title").Nth(2).TextContentAsync());
         Assert.Equal(5, await page.Locator("#line svg [data-cfx-series]").CountAsync());
         // The table reader reads the same block, and a block written on its own for a chart drawn another way; the renderer leaves that one alone.
@@ -173,6 +174,30 @@ public sealed class DataFormBrowserTests {
         await page.WaitForFunctionAsync("() => !window.removed.querySelector('svg')");
         Assert.Equal(0, await page.EvaluateAsync<int>("() => ChartForgeXRenderer.unmount(window.removed)"));
 
+        Assert.Equal("[]", await page.EvaluateAsync<string>("() => JSON.stringify(violations)"));
+        AssertNoConsoleErrors(session);
+    }
+
+    // A page can draw charts it put in a frame of its own, such as the copy it prints from: the drawing is made in the frame's document.
+    [BrowserFact]
+    public async Task ThePagesRendererDrawsAChartInAFrameItFills() {
+        await using var session = await OpenAsync(Page("<iframe id=\"frame\" title=\"Print copy\"></iframe><template id=\"copy\">" + Data(Orders(), "copy") + "</template>"), 700, 900);
+        var page = session.Page;
+        Assert.Equal(1, await page.EvaluateAsync<int>("""
+            () => {
+              const body = document.getElementById('frame').contentDocument.body;
+              body.append(body.ownerDocument.importNode(document.getElementById('copy').content, true));
+              return ChartForgeXRenderer.mount(body);
+            }
+            """));
+        var drawn = await page.EvaluateAsync<string?[]>("""
+            () => {
+              const svg = document.getElementById('frame').contentDocument.querySelector('.chartforgex-data svg[data-cfx-renderer=line]');
+              return [svg?.ownerDocument === document.getElementById('frame').contentDocument ? 'frame' : 'elsewhere', svg?.querySelectorAll('[data-cfx-series]').length + ''];
+            }
+            """);
+        Assert.Equal(new[] { "frame", "5" }, drawn);
+        Assert.Equal(1, await page.EvaluateAsync<int>("() => ChartForgeXRenderer.unmount(document.getElementById('frame').contentDocument.body)"));
         Assert.Equal("[]", await page.EvaluateAsync<string>("() => JSON.stringify(violations)"));
         AssertNoConsoleErrors(session);
     }

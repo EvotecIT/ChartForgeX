@@ -1,5 +1,6 @@
   function create(host, input, options = {}) {
-    if (!(host instanceof global.Element)) throw new TypeError("ChartForgeX: a host element is required.");
+    // The host can belong to another document of the page, such as a frame it prints from; the chart is drawn there.
+    if (host?.nodeType !== 1 || typeof host.ownerDocument?.createElementNS !== "function") throw new TypeError("ChartForgeX: a host element is required.");
     if (options.onSelect !== undefined && typeof options.onSelect !== "function")
       throw new TypeError("ChartForgeX: onSelect must be a function.");
     if (options.compact !== undefined && typeof options.compact !== "boolean")
@@ -213,7 +214,7 @@
         }) };
     }
     const rows = (data.positions || []).map(data.row);
-    return { type: draw.type, ...named, valueLabels: draw.vt ? list(draw.vt).map(reference => dictionary[reference]) : null,
+    return { type: draw.type, ...named, valueTicks: draw.vv || null, valueLabels: draw.vt ? list(draw.vt).map(reference => dictionary[reference]) : null,
       categories: rows.map((row, index) => data.time ? { id: String(index), label: row.text || new Date(row.x).toISOString(), instant: new Date(row.x).toISOString() }
         : { id: String(index), label: row.text || String(row.x) }),
       series: data.series.map((series, index) => ({ id: series.key || String(index), name: series.name || series.key || String(index + 1),

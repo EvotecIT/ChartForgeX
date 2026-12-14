@@ -203,16 +203,30 @@ public sealed class ChartDataFormTests {
         Assert.True(HtmlChartRenderer.CanRenderData(label2000));
     }
 
-    // The browser draws five value ticks over the data from zero; their labels come formatted from the value axis.
-    [Fact]
-    public void ValueTickLabelsAreWrittenWithTheValueAxisFormat() {
-        var chart = Chart.Create().XLabels("A", "B").AddBar("Up", ChartPoints.FromValues(2, 3)).AddBar("Down", ChartPoints.FromValues(5, -4));
-        chart.Options.Bars.Mode = ChartBarMode.Stacked;
-        chart.Options.YAxis.LabelFormatter = value => value.ToString(System.Globalization.CultureInfo.InvariantCulture) + " ms";
+    // The browser draws the value axis on clean steps (1, 2, 2.5 or 5 × 10ⁿ, whole numbers for counts) out to the next one beyond
+    // the data, as the native drawing ends its axis, and labels them with the value axis's own format.
+    [Theory]
+    [InlineData("stacked", "-5 0 5 10")]
+    [InlineData("count", "0 2 4 6 8")]
+    [InlineData("fractional", "0 20 40 60 80 100")]
+    [InlineData("bars", "0 500 1000 1500")]
+    [InlineData("flat", "0 0.2 0.4 0.6 0.8 1")]
+    public void ValueTicksAreCleanStepsWithTheValueAxisFormat(string shape, string expected) {
+        var chart = shape switch {
+            "stacked" => Chart.Create().XLabels("A", "B").AddBar("Up", ChartPoints.FromValues(2, 3)).AddBar("Down", ChartPoints.FromValues(5, -4)),
+            "count" => Chart.Create().XLabels("A", "B", "C").AddLine("Incidents", ChartPoints.FromValues(3, 7, 2)),
+            "fractional" => Chart.Create().XLabels("A", "B", "C", "D").AddLine("Latency", ChartPoints.FromValues(12.4, 81.7, 40.2, 7.9)),
+            "flat" => Chart.Create().XLabels("A", "B").AddLine("Idle", ChartPoints.FromValues(0, 0)),
+            _ => Chart.Create().XLabels("A", "B").AddHorizontalBar("Size", ChartPoints.FromValues(1400, 230))
+        };
+        if (shape == "stacked") chart.Options.Bars.Mode = ChartBarMode.Stacked;
+        (shape == "bars" ? chart.Options.XAxis : chart.Options.YAxis).LabelFormatter = value => value.ToString(System.Globalization.CultureInfo.InvariantCulture) + " ms";
         var root = Block(Data(chart));
         var texts = root.GetProperty("t").EnumerateArray().Select(text => text.GetString()).ToArray();
-        var ticks = Expand(root.GetProperty("d").GetProperty("vt")).Select(reference => texts[(int)reference!]).ToArray();
-        Assert.Equal(new[] { "-4 ms", "-1.25 ms", "1.5 ms", "4.25 ms", "7 ms" }, ticks);
+        var labels = Expand(root.GetProperty("d").GetProperty("vt")).Select(reference => texts[(int)reference!]).ToArray();
+        var ticks = root.GetProperty("d").GetProperty("vv").EnumerateArray().Select(tick => tick.GetDouble().ToString(System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+        Assert.Equal(expected, string.Join(" ", ticks));
+        Assert.Equal(ticks.Select(tick => tick + " ms"), labels);
     }
 
     [Fact]
