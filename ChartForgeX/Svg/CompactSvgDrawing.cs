@@ -109,12 +109,12 @@ internal sealed class CompactSvgDrawing {
         if (aliases.Count > 0) Rewrite(id => aliases.TryGetValue(id, out var canonical) ? canonical : id);
     }
 
-    // Path data in user units that are CSS pixels is rounded to hundredths. Under a scale, in a tile or in a reused symbol it
-    // keeps every digit and loses only optional separators.
+    // Path data in user units that are CSS pixels is rounded to hundredths. Under a scale, in a tile or in a reused symbol, or
+    // with an arc, it keeps every digit and loses only optional separators.
     private void ShortenPaths(CompactSvgNode node, bool round) {
         if (node != Root && node.Name is "pattern" or "marker" or "symbol" or "mask" or "svg"
             || node["transform"] is { } transform && !IsRigid(transform) || node["clipPathUnits"] == "objectBoundingBox") round = false;
-        if (node["d"] is { } data) node["d"] = round ? CompactSvgPathData.Shorten(data, node["marker-mid"] == null, Thinnable(node)) : CompactPathData(data);
+        if (node["d"] is { } data) node["d"] = (round ? CompactSvgPathData.Shorten(data, node["marker-mid"] == null, Thinnable(node)) : null) ?? CompactPathData(data);
         foreach (var child in node.Elements()) ShortenPaths(child, round);
     }
 

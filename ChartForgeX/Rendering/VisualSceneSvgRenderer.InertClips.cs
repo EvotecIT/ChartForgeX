@@ -18,6 +18,8 @@ internal static partial class VisualSceneSvgRenderer {
     private static InertClipPlan? PlanInertClips(VisualScene scene, VisualSvgOptions? options, bool fittedText, bool fittedLegend) {
         // Effects paint before a clip cuts and reach past their marks.
         if (scene.HasSurfaceEffects || scene.HasRetainedEffects || scene.HasProceduralSources) return null;
+        // The page sets the text size, so prepared text bounds say nothing about what the browser draws.
+        if (options?.PageFontSize != null) return null;
         var plan = new InertClipPlan();
         var frames = new Stack<Frame>();
         frames.Push(new Frame(-1));
@@ -129,8 +131,7 @@ internal static partial class VisualSceneSvgRenderer {
         }
     }
 
-    // Text is measured in the drawing's font. Another font may run wider, toward the side the text grows, unless the text is
-    // fitted to its length.
+    // Text is measured in the drawing's font. Another font may run wider, to the right, unless the text is fitted to its length.
     private static ChartRect? TextBounds(VisualSceneText node, double? fittedRight) {
         var prepared = node.Text;
         if (prepared.NativeGlyphInk || prepared.Lines.Count == 0) return null;
@@ -138,9 +139,8 @@ internal static partial class VisualSceneSvgRenderer {
         foreach (var line in prepared.Lines) {
             var start = node.LineLeft(line);
             var growth = line.Width > 0 && ReachesPast(start, line.Width, fittedRight) ? 0 : line.Width * (FittedTextSlack - 1);
-            var grownLeft = node.Alignment == TextAlignment.Left ? start : node.Alignment == TextAlignment.Center ? start - growth / 2 : start - growth;
-            var grownRight = node.Alignment == TextAlignment.Right ? start + line.Width : node.Alignment == TextAlignment.Center ? start + line.Width + growth / 2 : start + line.Width + growth;
-            left = Math.Min(left, grownLeft); right = Math.Max(right, grownRight);
+            // Every line is written from its left edge, so a wider font runs to the right whatever the alignment.
+            left = Math.Min(left, start); right = Math.Max(right, start + line.Width + growth);
         }
         var lineHeight = prepared.Metrics.LineHeight;
         // The face's ascent and descent hold its glyphs; the line height may add leading below them.

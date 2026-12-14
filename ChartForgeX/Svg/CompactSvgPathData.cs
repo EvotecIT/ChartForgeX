@@ -8,7 +8,8 @@ namespace ChartForgeX.Svg;
 /// <summary>
 /// Writes path data in fewer characters without moving what it draws by more than a hundredth of a unit. Every point is
 /// rounded where it lies, so subpaths that share an edge keep sharing it, and each command is written absolute or relative,
-/// whichever is shorter. Points that lie on the straight line between their neighbours are left out.
+/// whichever is shorter. Points that lie on the straight line between their neighbours are left out. Arcs aren't rounded:
+/// a small move of an arc's ends can flip or drop the whole arc.
 /// </summary>
 internal static class CompactSvgPathData {
     /// <summary>The rounding step, in user units: a hundredth of a CSS pixel at the drawing's own size.</summary>
@@ -19,14 +20,14 @@ internal static class CompactSvgPathData {
     // A stroke of at least a pixel paints a column this narrow as one bar from its lowest to its highest point.
     private const double Column = 0.5;
 
-    /// <summary>The same drawing in the shortest data this writer finds, or the input when it can't be read.</summary>
+    /// <summary>The same drawing in the shortest data this writer finds, or null when it can't be read or has an arc.</summary>
     /// <param name="data">The path data.</param>
     /// <param name="straighten">Whether points on a straight run may go; not for a path with markers at its vertices.</param>
     /// <param name="thin">Whether a run of points inside one column may keep only its first, lowest, highest and last; only
     /// for an undashed stroke at least a pixel wide without fill or markers.</param>
-    internal static string Shorten(string data, bool straighten = true, bool thin = false) {
+    internal static string? Shorten(string data, bool straighten = true, bool thin = false) {
         var segments = Read(data);
-        if (segments == null) return data;
+        if (segments == null) return null;
         if (thin) Thin(segments);
         if (straighten) Straighten(segments);
         return Write(segments);
@@ -60,7 +61,7 @@ internal static class CompactSvgPathData {
     }
 
     private struct Segment {
-        internal char Command; // Upper case: M L H V C S Q T A Z, all with absolute, rounded values.
+        internal char Command; // Upper case: M L H V C S Q T Z, all with absolute, rounded values.
         internal double[] Values;
         internal double StartX, StartY; // The current point before the segment.
     }
@@ -76,6 +77,7 @@ internal static class CompactSvgPathData {
             if (SvgPathData.IsCommand(c)) { command = c; index++; }
             else if (command == '\0') return null;
             var upper = char.ToUpperInvariant(command);
+            if (upper == 'A') return null;
             var relative = command != upper;
             if (upper == 'Z') {
                 segments.Add(new Segment { Command = 'Z', Values = Array.Empty<double>(), StartX = x, StartY = y });
@@ -92,11 +94,6 @@ internal static class CompactSvgPathData {
             switch (upper) {
                 case 'H': values[0] = Round(relative ? x + values[0] : values[0]); break;
                 case 'V': values[0] = Round(relative ? y + values[0] : values[0]); break;
-                case 'A':
-                    for (var i = 0; i < 3; i++) values[i] = Round(values[i]);
-                    if (values[3] != 0 && values[3] != 1 || values[4] != 0 && values[4] != 1) return null;
-                    values[5] = Round(relative ? x + values[5] : values[5]); values[6] = Round(relative ? y + values[6] : values[6]);
-                    break;
                 default:
                     for (var i = 0; i < count; i += 2) {
                         values[i] = Round(relative ? x + values[i] : values[i]);
@@ -119,23 +116,29 @@ internal static class CompactSvgPathData {
         return segments.Count == 0 ? null : segments;
     }
 
-    // Leaves out a lineto whose end lies on the straight run from its start to the next lineto's end.
+    // Leaves out a lineto whose end lies on the straight run from its start to the next lineto's end. The kept segments are
+    // written in place, so a long straight run costs one pass.
     private static void Straighten(List<Segment> segments) {
-        for (var i = 0; i + 1 < segments.Count; i++) {
-            if (!IsLine(segments[i]) || !IsLine(segments[i + 1])) continue;
-            var (ax, ay) = (segments[i].StartX, segments[i].StartY);
-            var (bx, by) = End(segments[i]);
-            var (cx, cy) = End(segments[i + 1]);
-            var (dx, dy) = (cx - ax, cy - ay);
-            var length = Math.Sqrt(dx * dx + dy * dy);
-            if (length == 0) continue;
-            // The middle point must lie between the others: a line that turns back is not straight.
-            var along = ((bx - ax) * dx + (by - ay) * dy) / (length * length);
-            if (along <= 0 || along >= 1 || Math.Abs(dx * (by - ay) - dy * (bx - ax)) / length > Collinear) continue;
-            segments[i + 1] = new Segment { Command = 'L', Values = new[] { cx, cy }, StartX = ax, StartY = ay };
-            segments.RemoveAt(i);
-            i = Math.Max(-1, i - 2);
+        var kept = 0;
+        for (var i = 0; i < segments.Count; i++) {
+            var next = segments[i];
+            if (kept > 0 && IsLine(segments[kept - 1]) && IsLine(next)) {
+                var current = segments[kept - 1];
+                var (ax, ay) = (current.StartX, current.StartY);
+                var (bx, by) = End(current);
+                var (cx, cy) = End(next);
+                var (dx, dy) = (cx - ax, cy - ay);
+                var length = Math.Sqrt(dx * dx + dy * dy);
+                // The middle point must lie between the others: a line that turns back is not straight.
+                var along = length == 0 ? 0 : ((bx - ax) * dx + (by - ay) * dy) / (length * length);
+                if (length > 0 && along > 0 && along < 1 && Math.Abs(dx * (by - ay) - dy * (bx - ax)) / length <= Collinear) {
+                    segments[kept - 1] = new Segment { Command = 'L', Values = new[] { cx, cy }, StartX = ax, StartY = ay };
+                    continue;
+                }
+            }
+            segments[kept++] = next;
         }
+        segments.RemoveRange(kept, segments.Count - kept);
     }
 
     private static bool IsLine(Segment segment) => segment.Command is 'L' or 'H' or 'V';
@@ -181,16 +184,12 @@ internal static class CompactSvgPathData {
         var values = segment.Values;
         for (var i = 0; i < values.Length; i++) {
             double value;
-            if (segment.Command == 'A' && i < 5) value = values[i];
-            else if (!relative) value = values[i];
+            if (!relative) value = values[i];
             else if (segment.Command == 'H') value = values[i] - segment.StartX;
             else if (segment.Command == 'V') value = values[i] - segment.StartY;
-            else if (segment.Command == 'A') value = values[i] - (i == 5 ? segment.StartX : segment.StartY);
             else value = values[i] - (i % 2 == 0 ? segment.StartX : segment.StartY);
             var text = Format(value);
-            // Arc flags keep a separator, as some readers take "01" for one number.
-            var flag = segment.Command == 'A' && (i == 3 || i == 4 || i == 5);
-            if (last.Length > 0 && (flag || NeedsSeparator(last, text))) builder.Append(' ');
+            if (last.Length > 0 && NeedsSeparator(last, text)) builder.Append(' ');
             builder.Append(text);
             last = text;
         }

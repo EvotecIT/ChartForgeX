@@ -4,6 +4,7 @@ using System.Xml.Linq;
 using ChartForgeX.Core;
 using ChartForgeX.Html;
 using ChartForgeX.Primitives;
+using ChartForgeX.Rendering;
 using ChartForgeX.Svg;
 using Xunit;
 
@@ -34,20 +35,36 @@ public sealed class CompactSvgSizeTests {
             Assert.Empty(drawing.Descendants(Svg + "clipPath"));
     }
 
+    // When the page sets the text size, the prepared text bounds don't hold, so every clip stays.
+    [Fact]
+    public void PageFontSizesKeepTheClips() {
+        var chart = CompactWidthSetTests.Timeline(2, 24);
+        var options = new VisualSvgOptions().WithFontVariables(sizeVariable: "--chart-font-size");
+        int Clips(VisualSvgOptions export) => XElement.Parse(chart.ToSvg(export, "timeline")).Descendants(Svg + "clipPath").Count();
+        Assert.Equal(Clips(options), Clips(options.WithCompactMarkup()));
+    }
+
     [Theory]
     [InlineData("M 10.1234 20.5678 L 30.004 20.5678 L 30.004 40 Z", "M10.12 20.57H30V40Z")]
     [InlineData("M 100 100 L 101.5 102.25 L 103 104.5 L 104 103", "M100 100l3 4.5 1-1.5")]
     [InlineData("M 0.5 -0.25 L 0.75 -0.5 L 0.25 0.125", "M.5-.25.75-.5.25.13")]
-    [InlineData("M 0 0 A 5 5 0 0 1 10 10 Z M 1 1 L 2 2", "M0 0A5 5 0 0 1 10 10ZM1 1 2 2")]
+    [InlineData("M 0 0 L 5 5 Z M 1 1 L 2 2", "M0 0 5 5ZM1 1 2 2")]
     [InlineData("M 200 200 C 210.004 200 220.004 210 230.004 210", "M200 200c10 0 20 10 30 10")]
     public void PathDataIsRoundedToHundredthsAndWrittenInItsShortestForm(string data, string expected) =>
         Assert.Equal(expected, CompactSvgPathData.Shorten(data));
+
+    // Rounding the ends of an almost full slice together would leave an arc from a point to itself, which draws nothing.
+    [Fact]
+    public void ArcsKeepTheirDigits() {
+        var svg = Chart.Create().Size(300, 300).AddPie("Share", new[] { new ChartPoint(0, 200000), new ChartPoint(1, 1) }).ToCompactSvg("pie");
+        Assert.Contains("A90 90 0 1 1 149.997 84Z", svg);
+    }
 
     [Fact]
     public void RelativeStepsNeverCarryRoundingIntoLaterPoints() {
         var points = Enumerable.Range(0, 2000).Select(i => (X: 40.1234 + i * 0.3333333, Y: 150 + 80 * Math.Sin(i / 7d))).ToArray();
         var data = "M " + string.Join(" L ", points.Select(point => F(point.X) + " " + F(point.Y)));
-        var shortened = CompactSvgPathData.Shorten(data);
+        var shortened = CompactSvgPathData.Shorten(data)!;
         Assert.True(shortened.Length < data.Length / 2);
         var drawn = Absolute(shortened);
         // Every drawn point is an original point rounded where it lies, and every original point stays on the drawn line.
