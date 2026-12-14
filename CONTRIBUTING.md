@@ -102,8 +102,8 @@ If a runner is under heavy load, rerun with a larger timeout:
 ## Coordinated Package Release
 
 `Build/Build-Project.ps1` delegates releases to PSPublishModule and PowerForge using
-`Build/project.build.json`. All nine ChartForgeX packages, including the markup CLI tool,
-share the `3.0.X` release lane. PowerForge resolves the next version from the highest published
+`Build/project.build.json`. All ten ChartForgeX packages, including the markup CLI tool,
+share the release lane configured in `Build/project.build.json`. PowerForge resolves the next version from the highest published
 version in that group and updates `ChartForgeXProductVersion` in `Directory.Build.props`.
 The projects keep their shared version references, so package and assembly metadata stay aligned.
 
@@ -119,7 +119,7 @@ Inspect the release plan before signing or publishing:
 ./Build/Build-Project.ps1 -Plan:$true -PlanPath ./artifacts/project.build.plan.json -PublishNuget:$false -PublishGitHub:$false
 ```
 
-The plan selects the nine release projects without changing their source versions or publishing.
+The plan selects the ten release projects without changing their source versions or publishing.
 The release configuration packages each project and creates one GitHub release for the group.
 Signing uses the configured certificate when the operator runs the release; ordinary validation
 uses the quality loop above. Publishing is enabled only through explicit release arguments.
@@ -150,4 +150,4 @@ Treat numerical health as one check. Inspect complete SVG and native PNG output 
 
 ## Release Qualification
 
-Before an authorized release, run the quality loop with `-QualifyPackages`, the required browser lane, and the applicable cross-platform CI checks. Inspect the generated examples and retain the release candidate's package-consumer results. Use the coordinated PowerForge entrypoint described above to version and publish the nine packages together. Verify the public artifacts and affected installed consumers separately; successful local packing establishes neither publication nor host readiness.
+Before an authorized release, run the quality loop with `-QualifyPackages`, the required browser lane, and the applicable cross-platform CI checks. Inspect the generated examples and retain the release candidate's package-consumer results. Use the coordinated PowerForge entrypoint described above to version and publish the ten packages together. Verify the public artifacts and affected installed consumers separately; successful local packing establishes neither publication nor host readiness.
