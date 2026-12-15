@@ -2,7 +2,7 @@ using System;
 
 namespace ChartForgeX.Html;
 
-/// <summary>What a chart width set carries besides its drawings. By default, nothing.</summary>
+/// <summary>Data options for chart width sets and charts drawn from data.</summary>
 public sealed class HtmlWidthSetOptions {
     /// <summary>The attribute that marks the data block's <c>script</c> element.</summary>
     public const string DataAttribute = "data-cfx-chart-data";
@@ -14,7 +14,7 @@ public sealed class HtmlWidthSetOptions {
     public bool IncludeData { get; set; }
 
     /// <summary>Gets or sets whether the hover runtime can show values at the pointer and for the keyboard. Includes the data block.
-    /// Charts without vertical lines or areas only get the data.</summary>
+    /// Applies to width sets with vertical lines or areas and to line and area charts written by <see cref="HtmlChartRenderer.TryRenderData"/>.</summary>
     public bool Hover { get; set; }
 
     /// <summary>Gets or sets the most rows or periods the block carries, or null (the default) for all. Time rows and periods keep the newest. Category rows keep the first.

@@ -263,7 +263,7 @@
     return "M" + point(outer, start) + "A" + outer + " " + outer + " 0 " + large + " 1 " + point(outer, finish)
       + "L" + point(inner, finish) + "A" + inner + " " + inner + " 0 " + large + " 0 " + point(inner, start) + "Z";
   }
-  function drawing(document, data, width, onSelect, selected, compact) {
+  function drawing(document, data, width, onSelect, selected, compact, hover) {
     if (data.type === "heatmap") return heatmap(document, data, width);
     const lanes = data.type === "state-timeline", radial = data.type === "donut" || data.type === "gauge";
     const horizontal = data.type === "bar" || data.type === "bullet";
@@ -503,5 +503,6 @@
         }
       });
     });
-    return { svg, marks };
+    const hoverGeometry = hover ? [width, plot.x, plot.y, plot.width, plot.height, data.categories.map((_, index) => categoryCoordinate(index))] : null;
+    return { svg, marks, hoverGeometry, ink, number };
   }

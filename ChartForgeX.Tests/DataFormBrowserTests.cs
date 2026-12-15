@@ -12,23 +12,132 @@ namespace ChartForgeX.Tests;
 public sealed class DataFormBrowserTests {
     private const string Nonce = "ZGF0YS1mb3Jt";
 
-    private static string Data(Chart chart, string scope) {
-        Assert.True(new HtmlChartRenderer { Nonce = Nonce }.TryRenderData(chart, new HtmlWidthSetOptions(), scope, out var html));
+    private static string Data(Chart chart, string scope, bool hover = false) {
+        Assert.True(new HtmlChartRenderer { Nonce = Nonce }.TryRenderData(chart, new HtmlWidthSetOptions { Hover = hover }, scope, out var html));
         return html;
     }
 
-    private static string Page(string body) => "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta http-equiv=\"Content-Security-Policy\" content=\""
-        + "default-src 'none'; script-src 'nonce-" + Nonce + "'; style-src 'nonce-" + Nonce + "'\"><style nonce=\"" + Nonce + "\">#chart{width:900px}#line,#slot{width:640px}</style>"
-        + "<script nonce=\"" + Nonce + "\">window.violations=[];"
-        + "addEventListener('securitypolicyviolation',e=>violations.push(e.effectiveDirective));</script></head><body>" + body
-        + "<script nonce=\"" + Nonce + "\">" + HtmlChartDataAssets.ReaderScript.Replace("</", "<\\/") + "</script>"
-        + "<script nonce=\"" + Nonce + "\">" + HtmlDataChartAssets.Script.Replace("</", "<\\/") + "</script></body></html>";
+    private static string Page(string body, bool hover = false, bool rendererFirst = false) {
+        string Script(string source) => "<script nonce=\"" + Nonce + "\">" + source.Replace("</", "<\\/") + "</script>";
+        var renderer = Script(HtmlDataChartAssets.Script);
+        var hoverAssets = hover ? "<style nonce=\"" + Nonce + "\">" + HtmlChartDataAssets.HoverStyleSheet + "</style>"
+            + Script(HtmlChartDataAssets.HoverScript) : "";
+        return "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta http-equiv=\"Content-Security-Policy\" content=\""
+            + "default-src 'none'; script-src 'nonce-" + Nonce + "'; style-src 'nonce-" + Nonce + "'\"><style nonce=\"" + Nonce
+            + "\">#chart{width:900px}#line,#slot{width:640px}#line.narrow{width:320px}</style>"
+            + Script("window.violations=[];addEventListener('securitypolicyviolation',e=>violations.push(e.effectiveDirective));")
+            + "</head><body>" + body + Script(HtmlChartDataAssets.ReaderScript)
+            + (rendererFirst ? renderer + hoverAssets : hoverAssets + renderer) + "</body></html>";
+    }
 
     private static Chart Orders() {
         var chart = Chart.Create().Title("Orders").XLabels("North", "South", "West");
         chart.AddLine("Open", ChartPoints.FromXY(new[] { 1d, 2, 3 }, new double?[] { 4, null, 7 }));
         chart.AddLine("Closed", ChartPoints.FromValues(2, 3, 1));
         return chart;
+    }
+
+    [BrowserTheory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public async Task PointerAndKeyboardReadTheSameSampleAcrossEverySeries(bool area, bool time) {
+        var chart = Chart.Create().Title("Orders");
+        if (time) chart.Options.XAxis.TimeScale(TimeZoneInfo.Utc, true);
+        else chart.XLabels("North", "South", "West");
+        chart.Options.YAxis.LabelFormatter = ChartDataFixtures.Duration;
+        chart.Options.Labels.NoData = "Missing sample";
+        var instants = new[] { ChartDataFixtures.Start, ChartDataFixtures.Start.AddMinutes(10), ChartDataFixtures.Start.AddMinutes(60) };
+        var xs = time ? instants.Select(instant => instant.ToOADate()).ToArray() : new[] { 1d, 2, 3 };
+        var open = ChartPoints.FromXY(xs, new double?[] { 4, null, 7 });
+        var closed = ChartPoints.FromXY(xs, new double?[] { 2, 3, 1 });
+        if (area) chart.AddArea("Open", open).AddArea("Closed", closed);
+        else chart.AddLine("Open", open).AddLine("Closed", closed);
+
+        var fragment = Data(chart, "hover", hover: true);
+        Assert.DoesNotContain("<svg", fragment, StringComparison.Ordinal);
+        await using var session = await OpenAsync(Page("<div id=\"line\">" + fragment + "</div>"
+            + "<div id=\"slot\">" + Data(chart, "plain") + "</div>", hover: true, rendererFirst: time), 740, 900);
+        var page = session.Page;
+        var svg = page.Locator("#line svg[data-cfx-renderer]");
+        var mark = svg.Locator("[data-cfx-category='1'] circle");
+        var tip = page.Locator("#cfx-e-tip");
+        var at = await mark.EvaluateAsync<double[]>("""
+            node => {
+              const {x, y} = new DOMPoint(node.cx.baseVal.value + 8, node.cy.baseVal.value).matrixTransform(node.getScreenCTM());
+              return [x, y];
+            }
+            """);
+        await page.Mouse.MoveAsync((float)at[0], (float)at[1]);
+        var head = await tip.Locator(".cfx-e-tip-head").TextContentAsync();
+        if (time) Assert.StartsWith("2026-11-27 00:10", head, StringComparison.Ordinal);
+        else Assert.Equal("South", head);
+        Assert.Equal(new[] { "Open", "Closed" }, await tip.Locator(".cfx-e-tip-name").AllTextContentsAsync());
+        Assert.Equal(new[] { "", "3 ms" }, await tip.Locator(".cfx-e-tip-value").AllTextContentsAsync());
+        Assert.Equal(await mark.GetAttributeAsync("cx"), await svg.Locator(".cfx-h-line").GetAttributeAsync("x1"));
+        Assert.Equal(await mark.EvaluateAsync<string>("node => getComputedStyle(node).fill"),
+            await tip.Locator(".cfx-e-tip-key rect").Last.EvaluateAsync<string>("node => getComputedStyle(node).fill"));
+
+        var stop = page.Locator(".cfx-h-stop");
+        Assert.Equal(1, await stop.CountAsync());
+        await stop.FocusAsync();
+        await stop.PressAsync("Home");
+        Assert.Equal(new[] { "4 ms", "2 ms" }, await tip.Locator(".cfx-e-tip-value").AllTextContentsAsync());
+        await stop.PressAsync("ArrowRight");
+        Assert.Equal(head, await tip.Locator(".cfx-e-tip-head").TextContentAsync());
+        Assert.Contains("Open Missing sample, Closed 3 ms", await stop.GetAttributeAsync("aria-valuetext"), StringComparison.Ordinal);
+        await stop.PressAsync("Escape");
+        await page.WaitForFunctionAsync("() => document.getElementById('cfx-e-tip').hidden");
+        Assert.Equal(0, await page.Locator("[style]").CountAsync());
+        Assert.Equal("[]", await page.EvaluateAsync<string>("() => JSON.stringify(violations)"));
+        AssertNoConsoleErrors(session);
+    }
+
+    [BrowserFact]
+    public async Task HoverTracksResizedAndAcceptedLiveDrawingsAndIsReleasedWithItsOwner() {
+        await using var session = await OpenAsync(Page("<div id=\"line\">" + Data(Orders(), "live", hover: true) + "</div>", hover: true), 740, 900);
+        var page = session.Page;
+        var stop = page.Locator(".cfx-h-stop");
+        await stop.FocusAsync();
+        await stop.PressAsync("Home");
+        await stop.PressAsync("ArrowRight");
+        await page.EvaluateAsync("() => document.getElementById('line').classList.add('narrow')");
+        await page.WaitForFunctionAsync("() => document.querySelector('#line svg').viewBox.baseVal.width === 320");
+        var line = page.Locator("svg .cfx-h-line");
+        Assert.Equal(await page.Locator("[data-cfx-category='1'] circle").GetAttributeAsync("cx"), await line.GetAttributeAsync("x1"));
+
+        // A live controller can take over the same figure. Each commit keeps the focused sample if its id survives.
+        await page.EvaluateAsync("""
+            () => {
+              const host = document.querySelector('.chartforgex-data');
+              window.descriptor = { type: 'line', label: 'Live orders',
+                categories: [{id: '0', label: 'North'}, {id: '1', label: 'South'}, {id: '2', label: 'West'}],
+                series: [{id: 'open', name: 'Open', values: [4, 8, 7]}, {id: 'closed', name: 'Closed', values: [2, 3, 1]}] };
+              window.live = ChartForgeXRenderer.create(host, descriptor);
+              descriptor.series[0].values[1] = 9;
+              live.update(descriptor);
+            }
+            """);
+        Assert.Equal("South, Open 9, Closed 3", await stop.GetAttributeAsync("aria-valuetext"));
+        await page.EvaluateAsync("""
+            () => {
+              live.append({ categories: [{id: '3', label: 'East'}], values: {open: [12], closed: [6]} }, {maximum: 3});
+              live.replaceSeries({ id: 'closed', name: 'Shipped', values: [10, 2, 7] });
+            }
+            """);
+        Assert.Equal("South, Open 9, Shipped 10", await stop.GetAttributeAsync("aria-valuetext"));
+        Assert.True(await stop.EvaluateAsync<bool>("el => el === document.activeElement"));
+        await stop.PressAsync("End");
+        Assert.Equal("East, Open 12, Shipped 7", await stop.GetAttributeAsync("aria-valuetext"));
+        var tip = page.Locator("#cfx-e-tip");
+        Assert.Equal(new[] { "12", "7" }, await tip.Locator(".cfx-e-tip-value").AllTextContentsAsync());
+        Assert.Equal(1, await page.Locator("#line svg[data-cfx-renderer]").CountAsync());
+        await page.EvaluateAsync("() => live.destroy()");
+        Assert.Equal(0, await stop.CountAsync());
+        await page.WaitForFunctionAsync("() => document.getElementById('cfx-e-tip').hidden");
+        Assert.Equal("[]", await page.EvaluateAsync<string>("() => JSON.stringify(violations)"));
+        AssertNoConsoleErrors(session);
     }
 
     [BrowserFact]

@@ -34,7 +34,7 @@ public sealed partial class HtmlChartRenderer {
     /// which draw every such element when the page loads and when one is added later.
     /// </summary>
     /// <param name="chart">The chart.</param>
-    /// <param name="options">The row limit for tables. A series chart with more rows than <see cref="HtmlWidthSetOptions.MaxRows"/>
+    /// <param name="options">Hover values for line and area charts and the row limit for tables. A series chart with more rows than <see cref="HtmlWidthSetOptions.MaxRows"/>
     /// isn't written as data, so the browser never draws part of a chart; the caller writes its width set instead.</param>
     /// <param name="idScope">A stable scope for the drawing's identifiers.</param>
     /// <param name="html">The fragment, or an empty string when the chart can't be drawn from its data.</param>
@@ -72,6 +72,7 @@ public sealed partial class HtmlChartRenderer {
         // The height is reserved before the browser draws, so the page doesn't move when the chart appears.
         writer.StartElement("div").Attribute("class", DataChartClass).Attribute("data-cfx-data-chart", type)
             .Attribute("data-cfx-scope", VisualSvgOptions.ShortNamespace(idScope)).Attribute("role", "figure").Attribute("aria-label", name)
+            .Attribute("data-cfx-hover", options.Hover && (type is "line" or "area") ? chart.Options.Labels.NoData : null)
             .Attribute(AutoThemeStyle.ScopeAttribute, auto?.Id).Attribute(AutoThemeStyle.Attribute, auto == null ? null : AutoThemeStyle.AttributeValue)
             .Attribute("style", "min-height:" + Math.Round((double)height).ToString(CultureInfo.InvariantCulture) + "px").EndStartElement();
         writer.StartElement("script").Attribute("type", "application/json").BooleanAttribute(HtmlWidthSetOptions.DataAttribute).EndStartElement()
