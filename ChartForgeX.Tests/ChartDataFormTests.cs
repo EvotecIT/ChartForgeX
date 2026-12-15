@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using ChartForgeX.Core;
 using ChartForgeX.Html;
 using ChartForgeX.Primitives;
+using ChartForgeX.Themes;
 using Xunit;
 using Xunit.Abstractions;
 using static ChartForgeX.Tests.ChartDataFixtures;
@@ -133,6 +134,27 @@ public sealed class ChartDataFormTests {
         Assert.True(HtmlChartRenderer.CanRenderData(chart));
         var drawing = Block(Data(chart)).GetProperty("d");
         Assert.Equal((type, step), (drawing.GetProperty("type").GetString(), drawing.GetProperty("step").GetString()));
+    }
+
+    // The data form draws each series as the native renderer does, with the theme's defaults for its kind: a theme curve the
+    // browser can't draw keeps the width set, a theme step draws stepped, and an authored setting wins over the theme.
+    [Fact]
+    public void ThemeDefaultsForASeriesKindDecideHowItIsDrawn() {
+        static Chart Lines(Action<VisualSeriesDefaults> defaults, ChartInterpolation? authored = null) {
+            // Series from the factories take the theme's curve; Chart.AddLine authors a straight line.
+            var chart = Chart.Create().XLabels("A", "B", "C").AddSeries(ChartSeries.CreateLine(new ChartSeriesId("count"), "Count", ChartPoints.FromValues(1, 2, 3)))
+                .AddSeries(ChartSeries.CreateLine(new ChartSeriesId("total"), "Total", ChartPoints.FromValues(2, 3, 1)));
+            chart.Options.Theme = new VisualThemeBuilder().Series(ChartSeriesKind.Line, defaults).Build();
+            if (authored is { } interpolation) foreach (var series in chart.Series) series.Interpolation = interpolation;
+            return chart;
+        }
+        Assert.False(HtmlChartRenderer.CanRenderData(Lines(line => line.Interpolation = ChartInterpolation.Smooth)));
+        Assert.False(new HtmlChartRenderer().TryRenderData(Lines(line => line.Interpolation = ChartInterpolation.Smooth), new HtmlWidthSetOptions(), "chart", out var html));
+        Assert.Equal(string.Empty, html);
+        Assert.False(HtmlChartRenderer.CanRenderData(Lines(line => line.Dash = new[] { 6d, 4d })));
+        Assert.Equal("end", Block(Data(Lines(line => line.Interpolation = ChartInterpolation.Step))).GetProperty("d").GetProperty("step").GetString());
+        var authored = Block(Data(Lines(line => line.Interpolation = ChartInterpolation.Smooth, ChartInterpolation.Linear))).GetProperty("d");
+        Assert.False(authored.TryGetProperty("step", out _));
     }
 
     [Fact]

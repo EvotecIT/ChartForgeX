@@ -59,7 +59,8 @@ internal sealed partial class ChartDataBlock {
             return HeatmapDrawable(chart) ? "heatmap" : null;
         var source = new ChartDataSource(chart);
         if (source.Kind != ChartDataTableKind.Series || source.Unsupported.Count > 0 || source.Series.Count is 0 or > MaximumSeries) return null;
-        var series = source.Series.Select(item => item.Source).ToArray();
+        // Each series as the native renderer draws it: authored settings, else the theme's defaults for its kind, such as a curve.
+        var series = source.Series.Select(item => Effective(chart, item.Source)).ToArray();
         if (series.Length != all.Count) return null;
         var first = series[0];
         // The browser draws solid segments, straight or stepped alike in every series, stacks values as they are and spaces time
@@ -120,6 +121,9 @@ internal sealed partial class ChartDataBlock {
         return type;
     }
 
+    // The series with the theme's defaults for its kind resolved, as chart preparation resolves them (Chart.PresentationView).
+    private static ChartSeries Effective(Chart chart, ChartSeries series) => series.WithThemeDefaults(chart.Options.Theme, chart.Options);
+
     private static ChartSeriesKind Family(ChartSeriesKind kind) => kind switch {
         ChartSeriesKind.StepLine => ChartSeriesKind.Line,
         ChartSeriesKind.StepArea => ChartSeriesKind.Area,
@@ -161,8 +165,9 @@ internal sealed partial class ChartDataBlock {
         if (!string.IsNullOrWhiteSpace(drawing.Title)) json.Name("title").Text(drawing.Title!);
         if (!string.IsNullOrWhiteSpace(drawing.Description)) json.Name("desc").Text(drawing.Description!);
         // Steps change value where the native path changes it (ChartPathBuilder): every series steps alike.
-        if (drawing.Type != "heatmap" && _chart.Series[0].Interpolation == ChartInterpolation.Step)
-            json.Name("step").Text(_chart.Series[0].StepPosition switch { ChartStepPosition.Start => "start", ChartStepPosition.Middle => "middle", _ => "end" });
+        var first = drawing.Type == "heatmap" ? null : Effective(_chart, _chart.Series[0]);
+        if (first?.Interpolation == ChartInterpolation.Step)
+            json.Name("step").Text(first.StepPosition switch { ChartStepPosition.Start => "start", ChartStepPosition.Middle => "middle", _ => "end" });
         // Text, axis text and grid lines, painted as the native drawing paints them.
         var theme = _chart.Options.ThemeMode == ThemeMode.Auto ? _chart.Options.Theme.ResolvePresentation(ThemeMode.Light) : _chart.Options.ResolvedTheme;
         json.Name("ink").Open('[').Text(Paint(drawing, theme.Text, 1, SvgColorRole.Text)).Text(Paint(drawing, theme.Text2, 1, SvgColorRole.Text))

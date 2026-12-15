@@ -15,7 +15,8 @@ public sealed partial class HtmlChartRenderer {
     /// <summary>
     /// Returns whether the browser renderer can draw the chart from its data, as <see cref="TryRenderData"/> writes it: categorical
     /// heatmaps, and line, area, stacked-area, column, stacked column and bar charts whose series share one kind and one value axis.
-    /// Lines and areas may be straight or step at the same position in every series.
+    /// Lines and areas may be straight or step at the same position in every series. Series are judged with the theme's defaults
+    /// for their kind resolved, as the native renderer draws them.
     /// </summary>
     /// <param name="chart">The chart.</param>
     /// <returns>False for every other chart, and for charts with mark options, item styles or point colours, annotations, plot regions, additional value axes, uneven category

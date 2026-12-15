@@ -2,6 +2,7 @@ using System.Text.Json;
 using ChartForgeX.Core;
 using ChartForgeX.Html;
 using ChartForgeX.Interactivity.Html;
+using ChartForgeX.Themes;
 using Xunit;
 using static ChartForgeX.Tests.InteractiveChartBrowser;
 
@@ -40,12 +41,15 @@ public sealed class DataPathParityBrowserTests {
             _ = kind switch {
                 "stepline" => chart.AddStepLine(name, points),
                 "steparea" => chart.AddStepArea(name, points),
+                "themestep" => chart.AddSeries(ChartSeries.CreateLine(new ChartSeriesId("s" + index), name, points)),
                 _ => chart.AddStackedArea(name, points)
             };
             var series = chart.Series[index];
             if (kind == "stackedstep") series.Interpolation = ChartInterpolation.Step;
             if (series.Interpolation == ChartInterpolation.Step) series.StepPosition = position;
         }
+        // A theme can make every line step; the series stay plain lines.
+        if (kind == "themestep") chart.Options.Theme = new VisualThemeBuilder().Series(ChartSeriesKind.Line, line => line.Interpolation = ChartInterpolation.Step).Build();
         return chart;
     }
 
@@ -62,6 +66,7 @@ public sealed class DataPathParityBrowserTests {
     [InlineData("stepline-end-time")]
     [InlineData("steparea-start-time")]
     [InlineData("stacked-time")]
+    [InlineData("themestep")]
     public async Task DataDrawnPathsMatchTheNativeDrawing(string shape) {
         var chart = Build(shape);
         Assert.True(new HtmlChartRenderer().TryRenderData(chart, new HtmlWidthSetOptions(), "data", out var fragment));
