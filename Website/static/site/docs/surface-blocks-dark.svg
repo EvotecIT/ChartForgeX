@@ -1,19 +1,19 @@
-<svg xmlns="http://www.w3.org/2000/svg" id="cfx-visual-grid-db69ad6d" width="584" height="274" viewBox="0 0 584 274" role="img" aria-labelledby="cfx-visual-grid-db69ad6d-title cfx-visual-grid-db69ad6d-desc" preserveAspectRatio="xMidYMid meet" shape-rendering="geometricPrecision" text-rendering="geometricPrecision" style="max-width:100%;height:auto;display:block">
-<title id="cfx-visual-grid-db69ad6d-title">Endpoint snapshot</title>
-<desc id="cfx-visual-grid-db69ad6d-desc">Static visual grid containing charts and visual blocks.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" id="cfx-visual-grid-a56ad588" width="584" height="274" viewBox="0 0 584 274" role="img" aria-labelledby="cfx-visual-grid-a56ad588-title cfx-visual-grid-a56ad588-desc" preserveAspectRatio="xMidYMid meet" shape-rendering="geometricPrecision" text-rendering="geometricPrecision" style="max-width:100%;height:auto;display:block">
+<title id="cfx-visual-grid-a56ad588-title">Endpoint snapshot</title>
+<desc id="cfx-visual-grid-a56ad588-desc">Static visual grid containing charts and visual blocks.</desc>
 <defs>
-<style>#cfx-visual-grid-db69ad6d .cfx-guide-stroke,#cfx-visual-grid-db69ad6d .cfx-premium-stroke{vector-effect:non-scaling-stroke;shape-rendering:geometricPrecision}#cfx-visual-grid-db69ad6d text{text-rendering:geometricPrecision;-webkit-font-smoothing:antialiased}</style>
+<style>#cfx-visual-grid-a56ad588 .cfx-guide-stroke,#cfx-visual-grid-a56ad588 .cfx-premium-stroke{vector-effect:non-scaling-stroke;shape-rendering:geometricPrecision}#cfx-visual-grid-a56ad588 text{text-rendering:geometricPrecision;-webkit-font-smoothing:antialiased}</style>
 </defs>
-<rect width="100%" height="100%" fill="#0C0D10"/>
+<rect width="100%" height="100%" fill="#0B0C0F"/>
 <text data-cfx-role="visual-grid-title" data-cfx-target="title" x="24" y="36.75" fill="#F2F3F5" font-family="Archivo, &quot;Segoe UI Variable Text&quot;, &quot;Segoe UI&quot;, system-ui, -apple-system, sans-serif" font-size="17" font-weight="700">Endpoint snapshot</text>
-<svg xmlns="http://www.w3.org/2000/svg" id="cfx-visual-b1748e6e" width="260" height="150" viewBox="0 0 520 300" role="img" aria-labelledby="cfx-visual-b1748e6e-title cfx-visual-b1748e6e-desc" preserveAspectRatio="xMidYMid meet" shape-rendering="geometricPrecision" text-rendering="geometricPrecision" data-cfx-look="graphite" style="max-width:100%;height:auto;display:block" x="24" y="100" data-cfx-role="visual-grid-panel">
-<title id="cfx-visual-b1748e6e-title">CPU load</title>
-<desc id="cfx-visual-b1748e6e-desc">Static ChartForgeX visual block.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" id="cfx-visual-be2c92b2" width="260" height="150" viewBox="0 0 520 300" role="img" aria-labelledby="cfx-visual-be2c92b2-title cfx-visual-be2c92b2-desc" preserveAspectRatio="xMidYMid meet" shape-rendering="geometricPrecision" text-rendering="geometricPrecision" data-cfx-look="graphite" style="max-width:100%;height:auto;display:block" x="24" y="100" data-cfx-role="visual-grid-panel">
+<title id="cfx-visual-be2c92b2-title">CPU load</title>
+<desc id="cfx-visual-be2c92b2-desc">Static ChartForgeX visual block.</desc>
 <defs>
-<style>#cfx-visual-b1748e6e .cfx-guide-stroke,#cfx-visual-b1748e6e .cfx-premium-stroke{vector-effect:non-scaling-stroke;shape-rendering:geometricPrecision}#cfx-visual-b1748e6e text{text-rendering:geometricPrecision;-webkit-font-smoothing:antialiased}</style>
-<clipPath id="cfx-visual-b1748e6e-visualCardClip"><rect x="0" y="0" width="520" height="300" rx="10"/></clipPath>
+<style>#cfx-visual-be2c92b2 .cfx-guide-stroke,#cfx-visual-be2c92b2 .cfx-premium-stroke{vector-effect:non-scaling-stroke;shape-rendering:geometricPrecision}#cfx-visual-be2c92b2 text{text-rendering:geometricPrecision;-webkit-font-smoothing:antialiased}</style>
+<clipPath id="cfx-visual-be2c92b2-visualCardClip"><rect x="0" y="0" width="520" height="300" rx="10"/></clipPath>
 </defs>
-<rect data-cfx-role="visual-card" class="cfx-guide-stroke" x="0.5" y="0.5" width="519" height="299" rx="10" fill="#16181C" stroke="#272A30"/>
+<rect data-cfx-role="visual-card" class="cfx-guide-stroke" x="0.5" y="0.5" width="519" height="299" rx="10" fill="#16181C" stroke="#2A2D33"/>
 <text data-cfx-role="metric-label" x="18" y="29" fill="#B0B4BC" font-family="Archivo, &quot;Segoe UI Variable Text&quot;, &quot;Segoe UI&quot;, system-ui, -apple-system, sans-serif" font-size="13" font-weight="700">CPU load</text>
 <text data-cfx-role="metric-value" x="18" y="97" fill="#F2F3F5" font-family="Archivo, &quot;Segoe UI Variable Text&quot;, &quot;Segoe UI&quot;, system-ui, -apple-system, sans-serif" font-size="54" font-weight="700">38%</text>
 <g data-cfx-role="metric-mini-sparkline" data-cfx-style="area" data-cfx-min="38" data-cfx-max="52">
@@ -23,14 +23,14 @@
 </g>
 </svg>
 
-<svg xmlns="http://www.w3.org/2000/svg" id="cfx-visual-21a0109a" width="260" height="150" viewBox="0 0 520 300" role="img" aria-labelledby="cfx-visual-21a0109a-title cfx-visual-21a0109a-desc" preserveAspectRatio="xMidYMid meet" shape-rendering="geometricPrecision" text-rendering="geometricPrecision" data-cfx-look="graphite" style="max-width:100%;height:auto;display:block" x="300" y="100" data-cfx-role="visual-grid-panel">
-<title id="cfx-visual-21a0109a-title">Memory used</title>
-<desc id="cfx-visual-21a0109a-desc">Static ChartForgeX visual block.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" id="cfx-visual-83ff7266" width="260" height="150" viewBox="0 0 520 300" role="img" aria-labelledby="cfx-visual-83ff7266-title cfx-visual-83ff7266-desc" preserveAspectRatio="xMidYMid meet" shape-rendering="geometricPrecision" text-rendering="geometricPrecision" data-cfx-look="graphite" style="max-width:100%;height:auto;display:block" x="300" y="100" data-cfx-role="visual-grid-panel">
+<title id="cfx-visual-83ff7266-title">Memory used</title>
+<desc id="cfx-visual-83ff7266-desc">Static ChartForgeX visual block.</desc>
 <defs>
-<style>#cfx-visual-21a0109a .cfx-guide-stroke,#cfx-visual-21a0109a .cfx-premium-stroke{vector-effect:non-scaling-stroke;shape-rendering:geometricPrecision}#cfx-visual-21a0109a text{text-rendering:geometricPrecision;-webkit-font-smoothing:antialiased}</style>
-<clipPath id="cfx-visual-21a0109a-visualCardClip"><rect x="0" y="0" width="520" height="300" rx="10"/></clipPath>
+<style>#cfx-visual-83ff7266 .cfx-guide-stroke,#cfx-visual-83ff7266 .cfx-premium-stroke{vector-effect:non-scaling-stroke;shape-rendering:geometricPrecision}#cfx-visual-83ff7266 text{text-rendering:geometricPrecision;-webkit-font-smoothing:antialiased}</style>
+<clipPath id="cfx-visual-83ff7266-visualCardClip"><rect x="0" y="0" width="520" height="300" rx="10"/></clipPath>
 </defs>
-<rect data-cfx-role="visual-card" class="cfx-guide-stroke" x="0.5" y="0.5" width="519" height="299" rx="10" fill="#16181C" stroke="#272A30"/>
+<rect data-cfx-role="visual-card" class="cfx-guide-stroke" x="0.5" y="0.5" width="519" height="299" rx="10" fill="#16181C" stroke="#2A2D33"/>
 <text data-cfx-role="metric-label" x="18" y="29" fill="#B0B4BC" font-family="Archivo, &quot;Segoe UI Variable Text&quot;, &quot;Segoe UI&quot;, system-ui, -apple-system, sans-serif" font-size="13" font-weight="700">Memory used</text>
 <text data-cfx-role="metric-value" x="18" y="97" fill="#F2F3F5" font-family="Archivo, &quot;Segoe UI Variable Text&quot;, &quot;Segoe UI&quot;, system-ui, -apple-system, sans-serif" font-size="54" font-weight="700">71%</text>
 <g data-cfx-role="metric-mini-bars" data-cfx-min="0" data-cfx-max="100">
