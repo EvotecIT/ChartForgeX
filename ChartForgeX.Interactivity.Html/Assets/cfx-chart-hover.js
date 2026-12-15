@@ -7,12 +7,29 @@
   if (E.mount || !S) return;
   var manual = d.currentScript && d.currentScript.hasAttribute("data-cfx-manual");
   function near(value, low, high) { return Math.max(low, Math.min(high, value)); }
+  function enclosingFrames(document, outerDocument) {
+    var frames = [], frame;
+    while (document !== outerDocument && (frame = document.defaultView?.frameElement)) {
+      frames.push(frame);
+      document = frame.ownerDocument;
+    }
+    return frames;
+  }
 
   // Use SVG paint and CSS attribute values to keep hover free of inline styles.
   var presentation = {
     key: function (line, color) {
       var swatch = S.set(S.make("svg", "cfx-e-tip-key", line), { "aria-hidden": "true" });
       if (color) S.set(S.make("rect", null, swatch), { width: 8, height: 8, fill: color });
+    },
+    point: function (anchor, tip, x, y) {
+      // The parent page can supply the tooltip and stylesheet for a chart in a same-origin frame.
+      enclosingFrames(anchor.ownerDocument, tip.ownerDocument).forEach(function (frame) {
+        var bounds = frame.getBoundingClientRect();
+        x = bounds.left + (frame.clientLeft + x) * (bounds.width / frame.offsetWidth || 1);
+        y = bounds.top + (frame.clientTop + y) * (bounds.height / frame.offsetHeight || 1);
+      });
+      return [x, y];
     },
     position: function (tip, x, y) {
       if (tip.hasAttribute("style")) tip.removeAttribute("style");
@@ -141,7 +158,8 @@
       active = api; colors = []; width = set.clientWidth;
       live = new AbortController();
       var on = { capture: true, passive: true, signal: live.signal };
-      var documents = set.ownerDocument === d ? [d] : [d, set.ownerDocument];
+      var documents = new Set([d, set.ownerDocument]);
+      enclosingFrames(set.ownerDocument, d).forEach(function (frame) { documents.add(frame.ownerDocument); });
       documents.forEach(function (document) {
         document.addEventListener("pointerdown", function (e) { if (!set.contains(e.target)) hide(); }, on);
         document.addEventListener("scroll", function () { if (byKey) keyboard(); else hide(); }, on);

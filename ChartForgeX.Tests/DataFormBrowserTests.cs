@@ -312,33 +312,48 @@ public sealed class DataFormBrowserTests {
     }
 
     [BrowserFact]
-    public async Task HoverUsesTheTooltipViewportForAChartMountedInAnOffsetFrame() {
-        var body = "<style nonce=\"" + Nonce + "\">#frame{margin-left:380px;width:300px;height:370px;border:6px solid}</style>"
-            + "<iframe id=\"frame\" title=\"Chart preview\"></iframe><template id=\"copy\">" + Data(Orders(), "framed", hover: true) + "</template>";
-        await using var session = await OpenAsync(Page(body, hover: true), 740, 900);
+    public async Task HoverFollowsAChartInNestedFramesWhenAnIntermediateFrameScrolls() {
+        var body = "<style nonce=\"" + Nonce + "\">#frame{margin-left:380px;width:300px;height:420px;border:6px solid}</style>"
+            + "<iframe id=\"frame\" title=\"Chart preview\"></iframe><template id=\"copy\">"
+            + Data(Orders().Size(640, 240), "framed", hover: true) + "</template>";
+        await using var session = await OpenAsync(Page(body, hover: true), 740, 640);
         var page = session.Page;
         var at = await page.EvaluateAsync<double[]>("""
             () => {
-              const frame = document.getElementById('frame'), body = frame.contentDocument.body;
-              body.append(body.ownerDocument.importNode(document.getElementById('copy').content, true));
+              const outer = document.getElementById('frame'), middle = outer.contentDocument;
+              function spacer(height) {
+                const svg = middle.createElementNS('http://www.w3.org/2000/svg', 'svg');
+                svg.setAttribute('display', 'block');
+                svg.setAttribute('width', '1');
+                svg.setAttribute('height', height);
+                return svg;
+              }
+              const inner = middle.createElement('iframe');
+              inner.width = '276'; inner.height = '260'; inner.title = 'Nested chart';
+              middle.body.append(spacer(240), inner, spacer(400));
+              const leaf = inner.contentDocument, body = leaf.body;
+              body.append(leaf.importNode(document.getElementById('copy').content, true));
               ChartForgeXRenderer.mount(body);
               const mark = body.querySelector('[data-cfx-category="0"] circle');
               const point = new DOMPoint(mark.cx.baseVal.value, mark.cy.baseVal.value).matrixTransform(mark.getScreenCTM());
-              const box = frame.getBoundingClientRect();
-              // The sample is in the left half of the frame and the right half of the page.
-              return [box.left + frame.clientLeft + point.x, box.top + frame.clientTop + point.y];
+              const offsetX = frame => frame.getBoundingClientRect().left + frame.clientLeft;
+              const offsetY = frame => frame.getBoundingClientRect().top + frame.clientTop;
+              return [offsetX(outer) + offsetX(inner) + point.x, offsetY(outer) + offsetY(inner) + point.y];
             }
             """);
         var tip = page.Locator("#cfx-e-tip");
         await page.Mouse.MoveAsync((float)at[0], (float)at[1]);
         Assert.Equal("North", await tip.Locator(".cfx-e-tip-head").TextContentAsync());
         Assert.True(await tip.EvaluateAsync<bool>("el => el.classList.contains('cfx-h-tip-start')"));
-        var stop = page.FrameLocator("#frame").Locator(".cfx-h-stop");
-        await stop.FocusAsync();
-        await stop.PressAsync("Home");
+        var stop = page.FrameLocator("#frame").FrameLocator("iframe").Locator(".cfx-h-stop");
+        await stop.EvaluateAsync("el => el.focus({preventScroll: true})");
+        await page.Keyboard.PressAsync("Home");
         Assert.Equal("North", await tip.Locator(".cfx-e-tip-head").TextContentAsync());
         Assert.True(await tip.EvaluateAsync<bool>("el => el.classList.contains('cfx-h-tip-start')"));
-        await stop.PressAsync("Escape");
+        Assert.True(await tip.EvaluateAsync<bool>("el => el.classList.contains('cfx-h-tip-top')"));
+        await page.EvaluateAsync("() => document.getElementById('frame').contentWindow.scrollTo(0, 200)");
+        await page.WaitForFunctionAsync("() => !document.getElementById('cfx-e-tip').classList.contains('cfx-h-tip-top')");
+        await page.Keyboard.PressAsync("Escape");
         await page.WaitForFunctionAsync("() => document.getElementById('cfx-e-tip').hidden");
         Assert.Equal(0, await page.Locator("#cfx-e-tip[style]").CountAsync());
         Assert.Equal("[]", await page.EvaluateAsync<string>("() => JSON.stringify(violations)"));
