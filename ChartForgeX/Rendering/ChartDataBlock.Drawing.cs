@@ -120,7 +120,10 @@ internal sealed partial class ChartDataBlock {
         // The browser reads instants to the millisecond, so a sample between two milliseconds would move there (and could meet
         // its neighbour). Time axes keep instants to a tenth of a millisecond, so whole milliseconds are exact.
         if (source.IsTime) {
-            if (keys.Any(key => ChartDataTimeRule.Unix(key.X) % 10 != 0)) return null;
+            // Samples closer than a tenth of a millisecond would share one instant there.
+            var instants = keys.Select(key => ChartDataTimeRule.Unix(key.X)).ToArray();
+            for (var index = 0; index < instants.Length; index++)
+                if (instants[index] % 10 != 0 || index > 0 && instants[index] <= instants[index - 1]) return null;
             return type is "line" or "area" or "stacked-area" ? type : null;
         }
         for (var index = 1; index < keys.Length; index++) if (keys[index].X - keys[index - 1].X != 1) return null;

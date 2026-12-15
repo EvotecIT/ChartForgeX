@@ -223,6 +223,8 @@ public sealed class ChartDataFormTests {
         subMillisecond.Options.XAxis.TimeScale();
         var fractionalMilliseconds = Chart.Create().AddStepLine("Load", new[] { 0, 1.1, 2.7 }.Select(offset => new ChartPoint(46000d + offset / 86400000d, offset)).ToArray());
         fractionalMilliseconds.Options.XAxis.TimeScale();
+        var sameInstant = Chart.Create().AddStepLine("Load", new[] { 0, .01, 1 }.Select(offset => new ChartPoint(46000d + offset / 86400000d, offset)).ToArray());
+        sameInstant.Options.XAxis.TimeScale();
         var steppedBars = Chart.Create().XLabels("A", "B").AddBar("Count", ChartPoints.FromValues(1, 2));
         steppedBars.Series[0].Interpolation = ChartInterpolation.Step;
         var smooth = Chart.Create().XLabels("A", "B").AddArea("Count", ChartPoints.FromValues(1, 2));
@@ -246,7 +248,7 @@ public sealed class ChartDataFormTests {
         var controlLink = Heatmap(2, 3);
         controlLink.Series[0].UpdateHeatmapCell(0, new ChartHeatmapCell(States[0].Key, href: "\n/details"));
         foreach (var chart in new[] { logarithmic, bounded, broken, manyStates, Heatmap(251, 1000), skipped, belowZero, coloured, empty, linked,
-                     normalized, reversed, steppedApart, stepAndStraight, twoStacks, alignedGap, descending, subMillisecond, fractionalMilliseconds, steppedBars, smooth, stackedAcross, longTooltip, longName, ordinal, dashed, longTitle, longLabel, controlLink, logCategories, boundedCategories })
+                     normalized, reversed, steppedApart, stepAndStraight, twoStacks, alignedGap, descending, subMillisecond, fractionalMilliseconds, sameInstant, steppedBars, smooth, stackedAcross, longTooltip, longName, ordinal, dashed, longTitle, longLabel, controlLink, logCategories, boundedCategories })
             Assert.False(HtmlChartRenderer.CanRenderData(chart));
         // A missing value is a gap the data marks, and a zero minimum is fine while nothing is below it.
         var gap = Chart.Create().XLabels("A", "B", "C").AddLine("Gap", ChartPoints.FromXY(new[] { 1d, 2, 3 }, new double?[] { 1, null, 3 }));
