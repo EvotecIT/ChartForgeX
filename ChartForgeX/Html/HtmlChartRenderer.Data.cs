@@ -14,11 +14,13 @@ public sealed partial class HtmlChartRenderer {
 
     /// <summary>
     /// Returns whether the browser renderer can draw the chart from its data, as <see cref="TryRenderData"/> writes it: categorical
-    /// heatmaps, and line, area, column, stacked column and bar charts whose series share one kind and one value axis.
+    /// heatmaps, and line, area, stacked-area, column, stacked column and bar charts whose series share one kind and one value axis.
+    /// Lines and areas may be straight or step at the same position in every series.
     /// </summary>
     /// <param name="chart">The chart.</param>
     /// <returns>False for every other chart, and for charts with mark options, item styles or point colours, annotations, plot regions, additional value axes, uneven category
-    /// positions, a logarithmic or bounded category axis, a reversed axis, a value axis that isn't linear or has set bounds, stepped, smooth, dashed or restyled lines, ordinal or session time spacing, normalized stacks, horizontal bars stacked by the bar mode,
+    /// positions, a logarithmic or bounded category axis, a reversed axis, a value axis that isn't linear or has set bounds, smooth, dashed or restyled lines, series that step differently, ordinal or session time spacing, normalized stacks, more than one stacked-area group,
+    /// aligned stacked-area missing-data policies with a missing value, horizontal bars stacked by the bar mode,
     /// text longer than 2,000 characters, links with control characters, line breaks or skipped samples the data doesn't mark, more than 32 series or 10,000 categories, or a
     /// heatmap of more than 5,000 rows, 1,000 columns, 250,000 cells, or no state or more than 64.</returns>
     public static bool CanRenderData(Chart chart) {
@@ -34,7 +36,7 @@ public sealed partial class HtmlChartRenderer {
     /// which draw every such element when the page loads and when one is added later.
     /// </summary>
     /// <param name="chart">The chart.</param>
-    /// <param name="options">Hover values for line and area charts and the row limit for tables. A series chart with more rows than <see cref="HtmlWidthSetOptions.MaxRows"/>
+    /// <param name="options">Hover values for line, area and stacked-area charts and the row limit for tables. A series chart with more rows than <see cref="HtmlWidthSetOptions.MaxRows"/>
     /// isn't written as data, so the browser never draws part of a chart; the caller writes its width set instead.</param>
     /// <param name="idScope">A stable scope for the drawing's identifiers.</param>
     /// <param name="html">The fragment, or an empty string when the chart can't be drawn from its data.</param>
@@ -72,7 +74,7 @@ public sealed partial class HtmlChartRenderer {
         // The height is reserved before the browser draws, so the page doesn't move when the chart appears.
         writer.StartElement("div").Attribute("class", DataChartClass).Attribute("data-cfx-data-chart", type)
             .Attribute("data-cfx-scope", VisualSvgOptions.ShortNamespace(idScope)).Attribute("role", "figure").Attribute("aria-label", name)
-            .Attribute("data-cfx-hover", options.Hover && (type is "line" or "area") ? chart.Options.Labels.NoData : null)
+            .Attribute("data-cfx-hover", options.Hover && (type is "line" or "area" or "stacked-area") ? chart.Options.Labels.NoData : null)
             .Attribute(AutoThemeStyle.ScopeAttribute, auto?.Id).Attribute(AutoThemeStyle.Attribute, auto == null ? null : AutoThemeStyle.AttributeValue)
             .Attribute("style", "min-height:" + Math.Round((double)height).ToString(CultureInfo.InvariantCulture) + "px").EndStartElement();
         writer.StartElement("script").Attribute("type", "application/json").BooleanAttribute(HtmlWidthSetOptions.DataAttribute).EndStartElement()

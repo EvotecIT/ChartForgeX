@@ -82,15 +82,17 @@ public sealed class ChartDataFormTests {
     [InlineData("column")]
     [InlineData("stacked")]
     [InlineData("bar")]
+    [InlineData("stacked-area")]
     public void SeriesChartsOfOneKindAreDrawnFromTheirRows(string type) {
         // Lines and areas may have gaps; bars can't.
-        var values = type is "line" or "area" ? new double?[] { 4, null, 7 } : new double?[] { 4, 1, 7 };
+        var values = type is "line" or "area" or "stacked-area" ? new double?[] { 4, null, 7 } : new double?[] { 4, 1, 7 };
         var chart = Chart.Create().Title("Orders").XLabels("North", "South", "West");
         foreach (var name in new[] { "Open", "Closed" }) {
             var points = ChartPoints.FromXY(new[] { 1d, 2, 3 }, values);
             _ = type switch {
                 "line" => chart.AddLine(name, points),
                 "area" => chart.AddArea(name, points),
+                "stacked-area" => chart.AddStackedArea(name, points),
                 "bar" => chart.AddHorizontalBar(name, points),
                 _ => chart.AddBar(name, points)
             };
@@ -102,6 +104,35 @@ public sealed class ChartDataFormTests {
         Assert.Equal((type, "Orders"), (drawing.GetProperty("type").GetString(), drawing.GetProperty("title").GetString()));
         Assert.Equal("series", root.GetProperty("k").GetString());
         Assert.Equal(new[] { "Open", "Closed" }, root.GetProperty("s").EnumerateArray().Select(series => series.GetProperty("name").GetString()));
+        Assert.False(drawing.TryGetProperty("step", out _));
+    }
+
+    // Step lines and areas, and lines, areas and stacked areas that step, are drawn with the position every series steps at.
+    [Theory]
+    [InlineData(ChartSeriesKind.StepLine, null, "line", "end")]
+    [InlineData(ChartSeriesKind.StepArea, null, "area", "end")]
+    [InlineData(ChartSeriesKind.Line, ChartStepPosition.Start, "line", "start")]
+    [InlineData(ChartSeriesKind.Area, ChartStepPosition.Middle, "area", "middle")]
+    [InlineData(ChartSeriesKind.StackedArea, ChartStepPosition.End, "stacked-area", "end")]
+    public void SteppedSeriesCarryWhereTheyStep(ChartSeriesKind kind, ChartStepPosition? position, string type, string step) {
+        var chart = Chart.Create().XLabels("North", "South", "West");
+        foreach (var name in new[] { "Open", "Closed" }) {
+            var points = ChartPoints.FromValues(4, 1, 7);
+            _ = kind switch {
+                ChartSeriesKind.StepLine => chart.AddStepLine(name, points),
+                ChartSeriesKind.StepArea => chart.AddStepArea(name, points),
+                ChartSeriesKind.Line => chart.AddLine(name, points),
+                ChartSeriesKind.Area => chart.AddArea(name, points),
+                _ => chart.AddStackedArea(name, points)
+            };
+            if (position is { } at) {
+                chart.Series[chart.Series.Count - 1].Interpolation = ChartInterpolation.Step;
+                chart.Series[chart.Series.Count - 1].StepPosition = at;
+            }
+        }
+        Assert.True(HtmlChartRenderer.CanRenderData(chart));
+        var drawing = Block(Data(chart)).GetProperty("d");
+        Assert.Equal((type, step), (drawing.GetProperty("type").GetString(), drawing.GetProperty("step").GetString()));
     }
 
     [Fact]
@@ -156,8 +187,14 @@ public sealed class ChartDataFormTests {
         normalized.Series[0].NormalizedTo = 100;
         var reversed = Chart.Create().XLabels("A", "B").AddLine("Count", ChartPoints.FromValues(1, 2));
         reversed.Options.YAxis.Reversed = true;
-        var stepped = Chart.Create().XLabels("A", "B").AddLine("Count", ChartPoints.FromValues(1, 2));
-        stepped.Series[0].Interpolation = ChartInterpolation.Step;
+        var steppedApart = Chart.Create().XLabels("A", "B").AddStepLine("Count", ChartPoints.FromValues(1, 2)).AddStepLine("Total", ChartPoints.FromValues(2, 3));
+        steppedApart.Series[1].StepPosition = ChartStepPosition.Start;
+        var stepAndStraight = Chart.Create().XLabels("A", "B").AddStepLine("Count", ChartPoints.FromValues(1, 2)).AddLine("Total", ChartPoints.FromValues(2, 3));
+        var twoStacks = Chart.Create().XLabels("A", "B").AddStackedArea("Up", ChartPoints.FromValues(1, 2)).AddStackedArea("Down", ChartPoints.FromValues(2, 1));
+        twoStacks.Series[1].StackGroup = "other";
+        var alignedGap = Chart.Create().XLabels("A", "B", "C").AddStackedArea("Up", ChartPoints.FromXY(new[] { 1d, 2, 3 }, new double?[] { 1, null, 3 }))
+            .AddStackedArea("Down", ChartPoints.FromValues(2, 1, 2));
+        foreach (var series in alignedGap.Series) series.StackedAreaMissingData = ChartStackedAreaMissingDataPolicy.Zero;
         var smooth = Chart.Create().XLabels("A", "B").AddArea("Count", ChartPoints.FromValues(1, 2));
         smooth.Series[0].Interpolation = ChartInterpolation.Smooth;
         var stackedAcross = Chart.Create().XLabels("A", "B").AddHorizontalBar("Up", ChartPoints.FromValues(1, 2)).AddHorizontalBar("Down", ChartPoints.FromValues(2, 1));
@@ -179,13 +216,20 @@ public sealed class ChartDataFormTests {
         var controlLink = Heatmap(2, 3);
         controlLink.Series[0].UpdateHeatmapCell(0, new ChartHeatmapCell(States[0].Key, href: "\n/details"));
         foreach (var chart in new[] { logarithmic, bounded, broken, manyStates, Heatmap(251, 1000), skipped, belowZero, coloured, empty, linked,
-                     normalized, reversed, stepped, smooth, stackedAcross, longTooltip, longName, ordinal, dashed, longTitle, longLabel, controlLink, logCategories, boundedCategories })
+                     normalized, reversed, steppedApart, stepAndStraight, twoStacks, alignedGap, smooth, stackedAcross, longTooltip, longName, ordinal, dashed, longTitle, longLabel, controlLink, logCategories, boundedCategories })
             Assert.False(HtmlChartRenderer.CanRenderData(chart));
         // A missing value is a gap the data marks, and a zero minimum is fine while nothing is below it.
         var gap = Chart.Create().XLabels("A", "B", "C").AddLine("Gap", ChartPoints.FromXY(new[] { 1d, 2, 3 }, new double?[] { 1, null, 3 }));
         var fromZero = Chart.Create().XLabels("A", "B").AddLine("Count", ChartPoints.FromValues(1, 10));
         fromZero.Options.YAxis.Min = 0;
         Assert.True(HtmlChartRenderer.CanRenderData(gap));
+        // A step line and a line that steps at the same position draw alike; an aligned stack with every value draws as stacked.
+        var stepped = Chart.Create().XLabels("A", "B").AddStepLine("Count", ChartPoints.FromValues(1, 2)).AddLine("Total", ChartPoints.FromValues(2, 3));
+        stepped.Series[1].Interpolation = ChartInterpolation.Step;
+        var alignedFull = Chart.Create().XLabels("A", "B").AddStackedArea("Up", ChartPoints.FromValues(1, 2)).AddStackedArea("Down", ChartPoints.FromValues(2, 1));
+        foreach (var series in alignedFull.Series) series.StackedAreaMissingData = ChartStackedAreaMissingDataPolicy.Gap;
+        Assert.True(HtmlChartRenderer.CanRenderData(stepped));
+        Assert.True(HtmlChartRenderer.CanRenderData(alignedFull));
         Assert.True(HtmlChartRenderer.CanRenderData(fromZero));
 
         var lines = Lines(1, 30);
