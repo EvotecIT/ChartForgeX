@@ -34,14 +34,17 @@
     if (el && text != null) el.textContent = text;
     return el;
   }
+  function enclosingFrame(node) { return node.ownerDocument?.defaultView?.frameElement; }
   function dialogOf(node, includeClosed) {
-    for (; node; node = node.assignedSlot || node.parentElement || node.getRootNode().host)
+    for (; node; node = node.assignedSlot || node.parentElement || node.getRootNode().host || enclosingFrame(node))
       if (node.localName === "dialog" && (includeClosed || node.open)) return node;
     return null;
   }
   // Project into the dialog without leaving the chart's tree and its styles and ARIA references.
   function dialogSlot(anchor, dialog) {
-    if (dialog && dialog.getRootNode() !== anchor.getRootNode())
+    if (!dialog) return null;
+    while (anchor && anchor.ownerDocument !== dialog.ownerDocument) anchor = enclosingFrame(anchor);
+    if (anchor && dialog.getRootNode() !== anchor.getRootNode())
       for (var node = anchor; node; node = node.parentElement) if (node.assignedSlot) return node;
     return null;
   }

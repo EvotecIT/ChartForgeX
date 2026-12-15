@@ -313,13 +313,16 @@ public sealed class DataFormBrowserTests {
 
     [BrowserFact]
     public async Task HoverFollowsAChartInNestedFramesWhenAnIntermediateFrameScrolls() {
-        var body = "<style nonce=\"" + Nonce + "\">#frame{margin-left:380px;width:300px;height:420px;border:6px solid}</style>"
-            + "<iframe id=\"frame\" title=\"Chart preview\"></iframe><template id=\"copy\">"
+        var body = "<style nonce=\"" + Nonce + "\">"
+            + "#preview{position:fixed;inset:0 auto auto 0;margin:0;padding:0;border:0;max-width:none;max-height:none;overflow:visible}"
+            + "#frame{margin-left:380px;width:300px;height:420px;border:6px solid}</style>"
+            + "<dialog id=\"preview\" aria-label=\"Preview\"><iframe id=\"frame\" title=\"Chart preview\"></iframe></dialog><template id=\"copy\">"
             + Data(Orders().Size(640, 240), "framed", hover: true) + "</template>";
         await using var session = await OpenAsync(Page(body, hover: true), 740, 640);
         var page = session.Page;
         var at = await page.EvaluateAsync<double[]>("""
             () => {
+              document.getElementById('preview').showModal();
               const outer = document.getElementById('frame'), middle = outer.contentDocument;
               function spacer(height) {
                 const svg = middle.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -345,6 +348,7 @@ public sealed class DataFormBrowserTests {
         await page.Mouse.MoveAsync((float)at[0], (float)at[1]);
         Assert.Equal("North", await tip.Locator(".cfx-e-tip-head").TextContentAsync());
         Assert.True(await tip.EvaluateAsync<bool>("el => el.classList.contains('cfx-h-tip-start')"));
+        Assert.True(await tip.EvaluateAsync<bool>("el => el.closest('dialog')?.id === 'preview'"));
         var stop = page.FrameLocator("#frame").FrameLocator("iframe").Locator(".cfx-h-stop");
         await stop.EvaluateAsync("el => el.focus({preventScroll: true})");
         await page.Keyboard.PressAsync("Home");
@@ -355,6 +359,7 @@ public sealed class DataFormBrowserTests {
         await page.WaitForFunctionAsync("() => !document.getElementById('cfx-e-tip').classList.contains('cfx-h-tip-top')");
         await page.Keyboard.PressAsync("Escape");
         await page.WaitForFunctionAsync("() => document.getElementById('cfx-e-tip').hidden");
+        Assert.True(await page.Locator("#preview").EvaluateAsync<bool>("el => el.open"));
         Assert.Equal(0, await page.Locator("#cfx-e-tip[style]").CountAsync());
         Assert.Equal("[]", await page.EvaluateAsync<string>("() => JSON.stringify(violations)"));
         AssertNoConsoleErrors(session);
