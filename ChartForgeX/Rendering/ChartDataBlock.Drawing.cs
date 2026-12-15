@@ -102,7 +102,8 @@ internal sealed partial class ChartDataBlock {
             && series.Any(item => item.RenderPoints.Count != keys.Length)) return null;
         // The browser breaks a line at every row a series has no value in. A missing value is such a row, so the break is drawn;
         // a break between neighbouring rows, or rows that only another series has between two joined samples, would be drawn
-        // differently, so those charts keep their drawings.
+        // differently, so those charts keep their drawings. The browser joins samples in row order and the native drawing in the
+        // series' order, so a series whose samples aren't in row order keeps its drawing too.
         if (type is "line" or "area" or "stacked-area") {
             var position = new Dictionary<double, int>();
             for (var index = 0; index < keys.Length; index++) position[keys[index].X] = index;
@@ -110,12 +111,17 @@ internal sealed partial class ChartDataBlock {
                 var points = item.RenderPoints;
                 for (var index = 1; index < points.Count; index++) {
                     if (!position.TryGetValue(points[index].X, out var at) || !position.TryGetValue(points[index - 1].X, out var before)) return null;
-                    if (points[index].BreakBefore != at - before > 1) return null;
+                    if (at <= before || points[index].BreakBefore != at - before > 1) return null;
                 }
             }
         }
         // Lines and areas over time are placed by instant; everything else takes one equal band per category.
-        if (source.IsTime) return type is "line" or "area" or "stacked-area" ? type : null;
+        // The browser reads instants to the millisecond, so samples closer than that would collide there.
+        if (source.IsTime) {
+            for (var index = 1; index < keys.Length; index++)
+                if (Math.Truncate(ChartDataTimeRule.Unix(keys[index].X) / 10d) <= Math.Truncate(ChartDataTimeRule.Unix(keys[index - 1].X) / 10d)) return null;
+            return type is "line" or "area" or "stacked-area" ? type : null;
+        }
         for (var index = 1; index < keys.Length; index++) if (keys[index].X - keys[index - 1].X != 1) return null;
         if (keys.Any(key => !Fits(source.CategoryText(key.X)))) return null;
         return type;
