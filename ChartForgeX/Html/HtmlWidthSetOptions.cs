@@ -14,7 +14,7 @@ public sealed class HtmlWidthSetOptions {
     public bool IncludeData { get; set; }
 
     /// <summary>Gets or sets whether the hover runtime can show values at the pointer and for the keyboard. Includes the data block.
-    /// Applies to width sets with vertical lines or areas and to line and area charts written by <see cref="HtmlChartRenderer.TryRenderData"/>.</summary>
+    /// Applies to width sets with vertical lines or areas and to line, area and stacked-area charts, straight or stepped, written by <see cref="HtmlChartRenderer.TryRenderData"/>.</summary>
     public bool Hover { get; set; }
 
     /// <summary>Gets or sets the most rows or periods the block carries, or null (the default) for all. Time rows and periods keep the newest. Category rows keep the first.

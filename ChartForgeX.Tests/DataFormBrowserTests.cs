@@ -31,19 +31,30 @@ public sealed class DataFormBrowserTests {
             + (rendererFirst ? renderer + hoverAssets : hoverAssets + renderer) + "</body></html>";
     }
 
-    private static Chart Orders() {
+    private static Chart Orders(ChartSeriesKind kind = ChartSeriesKind.Line, ChartStepPosition? step = null) {
         var chart = Chart.Create().Title("Orders").XLabels("North", "South", "West");
-        chart.AddLine("Open", ChartPoints.FromXY(new[] { 1d, 2, 3 }, new double?[] { 4, null, 7 }));
-        chart.AddLine("Closed", ChartPoints.FromValues(2, 3, 1));
+        foreach (var (name, points) in new[] { ("Open", ChartPoints.FromXY(new[] { 1d, 2, 3 }, new double?[] { 4, null, 7 })), ("Closed", ChartPoints.FromValues(2, 3, 1)) }) {
+            _ = kind == ChartSeriesKind.StackedArea ? chart.AddStackedArea(name, points) : chart.AddLine(name, points);
+            if (step is { } position) {
+                chart.Series[chart.Series.Count - 1].Interpolation = ChartInterpolation.Step;
+                chart.Series[chart.Series.Count - 1].StepPosition = position;
+            }
+        }
         return chart;
     }
 
+    // Stacked areas read each series' own value, not its stacked total.
     [BrowserTheory]
-    [InlineData(false, false)]
-    [InlineData(true, false)]
-    [InlineData(false, true)]
-    [InlineData(true, true)]
-    public async Task PointerAndKeyboardReadTheSameSampleAcrossEverySeries(bool area, bool time) {
+    [InlineData("line", false)]
+    [InlineData("area", false)]
+    [InlineData("line", true)]
+    [InlineData("area", true)]
+    [InlineData("step-line", false)]
+    [InlineData("step-line", true)]
+    [InlineData("step-area", false)]
+    [InlineData("stacked-area", false)]
+    [InlineData("stacked-area", true)]
+    public async Task PointerAndKeyboardReadTheSameSampleAcrossEverySeries(string kind, bool time) {
         var chart = Chart.Create().Title("Orders");
         if (time) chart.Options.XAxis.TimeScale(TimeZoneInfo.Utc, true);
         else chart.XLabels("North", "South", "West");
@@ -53,8 +64,13 @@ public sealed class DataFormBrowserTests {
         var xs = time ? instants.Select(instant => instant.ToOADate()).ToArray() : new[] { 1d, 2, 3 };
         var open = ChartPoints.FromXY(xs, new double?[] { 4, null, 7 });
         var closed = ChartPoints.FromXY(xs, new double?[] { 2, 3, 1 });
-        if (area) chart.AddArea("Open", open).AddArea("Closed", closed);
-        else chart.AddLine("Open", open).AddLine("Closed", closed);
+        _ = kind switch {
+            "area" => chart.AddArea("Open", open).AddArea("Closed", closed),
+            "step-line" => chart.AddStepLine("Open", open).AddStepLine("Closed", closed),
+            "step-area" => chart.AddStepArea("Open", open).AddStepArea("Closed", closed),
+            "stacked-area" => chart.AddStackedArea("Open", open).AddStackedArea("Closed", closed),
+            _ => chart.AddLine("Open", open).AddLine("Closed", closed)
+        };
 
         var fragment = Data(chart, "hover", hover: true);
         Assert.DoesNotContain("<svg", fragment, StringComparison.Ordinal);
@@ -95,9 +111,14 @@ public sealed class DataFormBrowserTests {
         AssertNoConsoleErrors(session);
     }
 
-    [BrowserFact]
-    public async Task HoverTracksResizedAndAcceptedLiveDrawingsAndIsReleasedWithItsOwner() {
-        await using var session = await OpenAsync(Page("<div id=\"line\">" + Data(Orders(), "live", hover: true) + "</div>", hover: true), 740, 900);
+    [BrowserTheory]
+    [InlineData(ChartSeriesKind.Line, null)]
+    [InlineData(ChartSeriesKind.Line, ChartStepPosition.End)]
+    [InlineData(ChartSeriesKind.StackedArea, ChartStepPosition.Start)]
+    public async Task HoverTracksResizedAndAcceptedLiveDrawingsAndIsReleasedWithItsOwner(ChartSeriesKind kind, ChartStepPosition? step) {
+        var type = kind == ChartSeriesKind.StackedArea ? "stacked-area" : "line";
+        var stepText = step?.ToString().ToLowerInvariant();
+        await using var session = await OpenAsync(Page("<div id=\"line\">" + Data(Orders(kind, step), "live", hover: true) + "</div>", hover: true), 740, 900);
         var page = session.Page;
         var stop = page.Locator(".cfx-h-stop");
         await stop.FocusAsync();
@@ -110,16 +131,16 @@ public sealed class DataFormBrowserTests {
 
         // A live controller can take over the same figure. Each commit keeps the focused sample if its id survives.
         await page.EvaluateAsync("""
-            () => {
+            ([type, step]) => {
               const host = document.querySelector('.chartforgex-data');
-              window.descriptor = { type: 'line', label: 'Live orders',
+              window.descriptor = { type, step, label: 'Live orders',
                 categories: [{id: '0', label: 'North'}, {id: '1', label: 'South'}, {id: '2', label: 'West'}],
                 series: [{id: 'open', name: 'Open', values: [4, 8, 7]}, {id: 'closed', name: 'Closed', values: [2, 3, 1]}] };
               window.live = ChartForgeXRenderer.create(host, descriptor);
               descriptor.series[0].values[1] = 9;
               live.update(descriptor);
             }
-            """);
+            """, new[] { type, stepText });
         Assert.Equal("South, Open 9, Closed 3", await stop.GetAttributeAsync("aria-valuetext"));
         await page.EvaluateAsync("""
             () => {
@@ -133,11 +154,52 @@ public sealed class DataFormBrowserTests {
         Assert.Equal("East, Open 12, Shipped 7", await stop.GetAttributeAsync("aria-valuetext"));
         var tip = page.Locator("#cfx-e-tip");
         Assert.Equal(new[] { "12", "7" }, await tip.Locator(".cfx-e-tip-value").AllTextContentsAsync());
-        Assert.Equal(1, await page.Locator("#line svg[data-cfx-renderer]").CountAsync());
+        Assert.Equal(1, await page.Locator("#line svg[data-cfx-renderer='" + type + "']").CountAsync());
+        // A live window keeps stepping: three samples, a corner between each two and the outer tread.
+        if (step != null) Assert.Equal(6, await page.Locator("#line svg path[fill='none']").First.EvaluateAsync<int>("path => path.getAttribute('d').split('L').length"));
         await page.EvaluateAsync("() => live.destroy()");
         Assert.Equal(0, await stop.CountAsync());
         await page.WaitForFunctionAsync("() => document.getElementById('cfx-e-tip').hidden");
         Assert.Equal("[]", await page.EvaluateAsync<string>("() => JSON.stringify(violations)"));
+        AssertNoConsoleErrors(session);
+    }
+
+    // Assistive technology reads a data-drawn chart as it reads its width set: the same accessible name and description. Chromium
+    // reports both from its computed tree; every engine keeps the description as the drawing's <desc>.
+    [BrowserTheory]
+    [InlineData(ChartSeriesKind.Line, null)]
+    [InlineData(ChartSeriesKind.Line, ChartStepPosition.End)]
+    [InlineData(ChartSeriesKind.StackedArea, null)]
+    public async Task ADataDrawnChartIsNamedAndDescribedAsItsWidthSet(ChartSeriesKind kind, ChartStepPosition? step) {
+        var chart = Orders(kind, step);
+        var widths = new HtmlChartRenderer().RenderWidths(chart, new HtmlWidthSetOptions(), "widths");
+        await using var session = await OpenAsync("<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"></head><body>"
+            + "<div id=\"line\">" + Data(chart, "data") + "</div><div id=\"widths\">" + widths + "</div>"
+            + "<script>" + HtmlChartDataAssets.ReaderScript.Replace("</", "<\\/") + "</script>"
+            + "<script>" + HtmlDataChartAssets.Script.Replace("</", "<\\/") + "</script></body></html>", 740, 1400);
+        var page = session.Page;
+        // The width set shows the drawing that fits its container; the others are hidden from the tree.
+        const string Drawn = "#line svg[data-cfx-renderer]", Native = "#widths svg[data-shown]";
+        await page.EvaluateAsync("() => [...document.querySelectorAll('#widths svg')].find(svg => svg.getClientRects().length).setAttribute('data-shown', '')");
+        var descriptions = await page.EvaluateAsync<string[]>("([drawn, native]) => [drawn, native].map(selector => "
+            + "[...document.querySelector(selector).children].find(node => node.localName === 'desc')?.textContent ?? null)", new[] { Drawn, Native });
+        Assert.False(string.IsNullOrWhiteSpace(descriptions[0]));
+        Assert.Equal(descriptions[1], descriptions[0]);
+        if (Engine != HtmlTinkerX.HtmlBrowserEngine.Chromium) return;
+        var cdp = await page.Context.NewCDPSessionAsync(page);
+        async Task<(string? Name, string? Description)> Computed(string selector) {
+            var root = (await cdp.SendAsync("DOM.getDocument", new Dictionary<string, object> { ["depth"] = 0 }))!.Value.GetProperty("root").GetProperty("nodeId").GetInt32();
+            var node = (await cdp.SendAsync("DOM.querySelector", new Dictionary<string, object> { ["nodeId"] = root, ["selector"] = selector }))!.Value.GetProperty("nodeId").GetInt32();
+            var tree = (await cdp.SendAsync("Accessibility.getPartialAXTree", new Dictionary<string, object> { ["nodeId"] = node, ["fetchRelatives"] = false }))!.Value;
+            var item = tree.GetProperty("nodes")[0];
+            static string? Value(System.Text.Json.JsonElement item, string property) =>
+                item.TryGetProperty(property, out var value) && value.TryGetProperty("value", out var text) ? text.GetString() : null;
+            return (Value(item, "name"), Value(item, "description"));
+        }
+        var drawn = await Computed(Drawn);
+        Assert.Equal("Orders", drawn.Name);
+        Assert.Equal(descriptions[0], drawn.Description);
+        Assert.Equal(await Computed(Native), drawn);
         AssertNoConsoleErrors(session);
     }
 

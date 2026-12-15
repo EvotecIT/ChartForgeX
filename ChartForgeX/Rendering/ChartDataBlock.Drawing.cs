@@ -41,7 +41,7 @@ internal sealed partial class ChartDataBlock {
 
     /// <summary>
     /// Returns the browser renderer's type for the chart, or null when the renderer can't draw it as the native renderer does:
-    /// mixed or unsupported series kinds, mark options, item styles or point colours, annotations, plot regions, additional value
+    /// mixed or unsupported series kinds, smooth or differently stepped series, mark options, item styles or point colours, annotations, plot regions, additional value
     /// axes, a value axis that isn't linear or has set bounds, line breaks the data doesn't mark, uneven category positions, or more
     /// rows, columns, cells, states or series than the renderer takes.
     /// </summary>
@@ -59,27 +59,33 @@ internal sealed partial class ChartDataBlock {
             return HeatmapDrawable(chart) ? "heatmap" : null;
         var source = new ChartDataSource(chart);
         if (source.Kind != ChartDataTableKind.Series || source.Unsupported.Count > 0 || source.Series.Count is 0 or > MaximumSeries) return null;
-        var series = source.Series.Select(item => item.Source).ToArray();
+        // Each series as the native renderer draws it: authored settings, else the theme's defaults for its kind, such as a curve.
+        var series = source.Series.Select(item => Effective(chart, item.Source)).ToArray();
         if (series.Length != all.Count) return null;
         var first = series[0];
-        // The browser draws straight, solid segments, stacks values as they are and spaces time by elapsed time.
-        if (series.Any(item => item.Kind != first.Kind || item.ValueAxis != first.ValueAxis || item.AdditionalValueAxis != null || item.HistogramBinLayout != null
-                || item.Interpolation != ChartInterpolation.Linear || item.NormalizedTo != null || item.StrokeStyle != null || item.StrokeSegments.Count > 0)
+        // The browser draws solid segments, straight or stepped alike in every series, stacks values as they are and spaces time
+        // by elapsed time. Step lines and areas are lines and areas that step.
+        if (series.Any(item => Family(item.Kind) != Family(first.Kind) || item.ValueAxis != first.ValueAxis || item.AdditionalValueAxis != null
+                || item.HistogramBinLayout != null || item.Interpolation is not (ChartInterpolation.Linear or ChartInterpolation.Step)
+                || item.Interpolation != first.Interpolation || item.Interpolation == ChartInterpolation.Step && item.StepPosition != first.StepPosition
+                || item.NormalizedTo != null || item.StrokeStyle != null || item.StrokeSegments.Count > 0)
             || chart.Options.XAxis.TimeSpacing != null || chart.Options.XAxis.TimeSessions != null
             || chart.Options.YAxis.TimeSpacing != null || chart.Options.YAxis.TimeSessions != null)
             return null;
         var horizontal = ChartCartesianOrientation.IsHorizontal(chart);
         var stacked = chart.Options.Bars.Mode == ChartBarMode.Stacked;
         string? type = first.Kind switch {
-            ChartSeriesKind.Line when !horizontal => "line",
-            ChartSeriesKind.Area when !horizontal => "area",
+            ChartSeriesKind.Line or ChartSeriesKind.StepLine when !horizontal => "line",
+            ChartSeriesKind.Area or ChartSeriesKind.StepArea when !horizontal => "area",
+            ChartSeriesKind.StackedArea when !horizontal && series.All(item => item.StackGroup == first.StackGroup) => "stacked-area",
             // A chart-wide stacked mode stacks bars without a named group, which the browser draws only for columns in one group.
             ChartSeriesKind.Bar or ChartSeriesKind.HorizontalBar when horizontal => series.All(item => item.StackGroup == null) && !stacked ? "bar" : null,
             ChartSeriesKind.Bar when series.All(item => item.StackGroup == null) => stacked ? "stacked" : "column",
             ChartSeriesKind.Bar when series.All(item => item.StackGroup != null && item.StackGroup == first.StackGroup) => "stacked",
             _ => null
         };
-        if (type == null) return null;
+        // Only lines and areas step; a stepped bar series isn't drawn from its data.
+        if (type == null || type is not ("line" or "area" or "stacked-area") && first.Interpolation != ChartInterpolation.Linear) return null;
         // The browser places values on a linear axis from zero over the data, and draws a line through every sample.
         var axis = ChartCartesianOrientation.ValueAxis(chart, first.ValueAxis);
         if (axis.Scale != ChartScaleKind.Linear || axis.Max.HasValue || axis.Min is double min && (min != 0 || series.Any(item => item.RenderPoints.Any(point => point.Y < 0))))
@@ -91,26 +97,48 @@ internal sealed partial class ChartDataBlock {
         if (categoryAxis.Scale is not (ChartScaleKind.Linear or ChartScaleKind.Time) || categoryAxis.Min.HasValue || categoryAxis.Max.HasValue) return null;
         var keys = source.Keys();
         if (keys.Length == 0 || keys.Length > MaximumCategories || keys.Any(key => key.Occurrence > 0)) return null;
+        // One stacked-area group, stacked as the native layout stacks it (ChartStackLayout). Its aligned missing-data policies add
+        // vertices where a member has no value, which the browser doesn't; with a value in every row they draw alike.
+        if (type == "stacked-area" && first.StackedAreaMissingData != ChartStackedAreaMissingDataPolicy.Independent
+            && series.Any(item => item.RenderPoints.Count != keys.Length)) return null;
         // The browser breaks a line at every row a series has no value in. A missing value is such a row, so the break is drawn;
         // a break between neighbouring rows, or rows that only another series has between two joined samples, would be drawn
-        // differently, so those charts keep their drawings.
-        if (type is "line" or "area") {
+        // differently, so those charts keep their drawings. The browser joins samples in row order and the native drawing in the
+        // series' order, so a series whose samples aren't in row order keeps its drawing too.
+        if (type is "line" or "area" or "stacked-area") {
             var position = new Dictionary<double, int>();
             for (var index = 0; index < keys.Length; index++) position[keys[index].X] = index;
             foreach (var item in series) {
                 var points = item.RenderPoints;
                 for (var index = 1; index < points.Count; index++) {
                     if (!position.TryGetValue(points[index].X, out var at) || !position.TryGetValue(points[index - 1].X, out var before)) return null;
-                    if (points[index].BreakBefore != at - before > 1) return null;
+                    if (at <= before || points[index].BreakBefore != at - before > 1) return null;
                 }
             }
         }
         // Lines and areas over time are placed by instant; everything else takes one equal band per category.
-        if (source.IsTime) return type is "line" or "area" ? type : null;
+        // The browser reads instants to the millisecond, so a sample between two milliseconds would move there (and could meet
+        // its neighbour). Time axes keep instants to a tenth of a millisecond, so whole milliseconds are exact.
+        if (source.IsTime) {
+            // Samples closer than a tenth of a millisecond would share one instant there.
+            var instants = keys.Select(key => ChartDataTimeRule.Unix(key.X)).ToArray();
+            for (var index = 0; index < instants.Length; index++)
+                if (instants[index] % 10 != 0 || index > 0 && instants[index] <= instants[index - 1]) return null;
+            return type is "line" or "area" or "stacked-area" ? type : null;
+        }
         for (var index = 1; index < keys.Length; index++) if (keys[index].X - keys[index - 1].X != 1) return null;
         if (keys.Any(key => !Fits(source.CategoryText(key.X)))) return null;
         return type;
     }
+
+    // The series with the theme's defaults for its kind resolved, as chart preparation resolves them (Chart.PresentationView).
+    private static ChartSeries Effective(Chart chart, ChartSeries series) => series.WithThemeDefaults(chart.Options.Theme, chart.Options);
+
+    private static ChartSeriesKind Family(ChartSeriesKind kind) => kind switch {
+        ChartSeriesKind.StepLine => ChartSeriesKind.Line,
+        ChartSeriesKind.StepArea => ChartSeriesKind.Area,
+        _ => kind
+    };
 
     private static bool HeatmapDrawable(Chart chart) {
         var rows = chart.Series;
@@ -146,6 +174,10 @@ internal sealed partial class ChartDataBlock {
         var json = new Json().Name("d").Open('{').Name("type").Text(drawing.Type).Name("h").Number(Math.Round(drawing.Height, 1));
         if (!string.IsNullOrWhiteSpace(drawing.Title)) json.Name("title").Text(drawing.Title!);
         if (!string.IsNullOrWhiteSpace(drawing.Description)) json.Name("desc").Text(drawing.Description!);
+        // Steps change value where the native path changes it (ChartPathBuilder): every series steps alike.
+        var first = drawing.Type is "line" or "area" or "stacked-area" ? Effective(_chart, _chart.Series[0]) : null;
+        if (first?.Interpolation == ChartInterpolation.Step)
+            json.Name("step").Text(first.StepPosition switch { ChartStepPosition.Start => "start", ChartStepPosition.Middle => "middle", _ => "end" });
         // Text, axis text and grid lines, painted as the native drawing paints them.
         var theme = _chart.Options.ThemeMode == ThemeMode.Auto ? _chart.Options.Theme.ResolvePresentation(ThemeMode.Light) : _chart.Options.ResolvedTheme;
         json.Name("ink").Open('[').Text(Paint(drawing, theme.Text, 1, SvgColorRole.Text)).Text(Paint(drawing, theme.Text2, 1, SvgColorRole.Text))
@@ -160,7 +192,7 @@ internal sealed partial class ChartDataBlock {
     // axis (ChartValueAxisRange). Their labels take the axis's own format, so units, percentages and durations read alike.
     private void WriteValueTicks(Json json, ChartDataDrawing drawing) {
         double low = 0, high = 0;
-        if (drawing.Type == "stacked") {
+        if (drawing.Type is "stacked" or "stacked-area") {
             foreach (var group in _chart.Series.SelectMany(series => series.RenderPoints).GroupBy(point => point.X)) {
                 low = Math.Min(low, group.Where(point => point.Y < 0).Sum(point => point.Y));
                 high = Math.Max(high, group.Where(point => point.Y > 0).Sum(point => point.Y));

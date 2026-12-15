@@ -29,7 +29,7 @@
     }
     function render(next) {
       const width = hostWidth();
-      const hover = gapText !== null && (next.type === "line" || next.type === "area") && next.categories.length > 0;
+      const hover = gapText !== null && paths.has(next.type) && next.categories.length > 0;
       const result = drawing(document, next, width, options.onSelect, selected, options.compact === true, hover);
       if (data !== next) { block = null; hoverData = null; }
       if (hover && !hoverData) {
@@ -246,7 +246,7 @@
         }) };
     }
     const rows = (data.positions || []).map(data.row);
-    return { type: draw.type, ...named, valueTicks: draw.vv || null, valueLabels: draw.vt ? list(draw.vt).map(reference => dictionary[reference]) : null,
+    return { type: draw.type, ...named, step: draw.step || null, valueTicks: draw.vv || null, valueLabels: draw.vt ? list(draw.vt).map(reference => dictionary[reference]) : null,
       categories: rows.map((row, index) => data.time ? { id: String(index), label: row.text || new Date(row.x).toISOString(), instant: new Date(row.x).toISOString() }
         : { id: String(index), label: row.text || String(row.x) }),
       series: data.series.map((series, index) => ({ id: series.key || String(index), name: series.name || series.key || String(index + 1),

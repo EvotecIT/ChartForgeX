@@ -3,7 +3,9 @@
   "use strict";
   if (global.ChartForgeXRenderer) return;
   const namespace = "http://www.w3.org/2000/svg";
-  const kinds = new Set(["line", "area", "bar", "column", "stacked", "win-loss", "bullet", "donut", "gauge", "state-timeline"]);
+  const kinds = new Set(["line", "area", "stacked-area", "bar", "column", "stacked", "win-loss", "bullet", "donut", "gauge", "state-timeline"]);
+  // Types drawn as series paths over the categories, which may be spaced by time and may step.
+  const paths = new Set(["line", "area", "stacked-area"]), steps = new Set(["start", "middle", "end"]);
   const owners = new WeakMap(), mounted = new WeakMap(), hex = /^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
   let sequence = 0;
   const surface = __CFX_NATIVE_SURFACE__;
@@ -159,8 +161,8 @@
       categories: Object.freeze(categories), series: Object.freeze(series) };
     // The value axis can take the ticks the native drawing uses, so both read the same clean steps. Charts drawn on a fixed
     // scale, such as win/loss by sign, keep their own.
-    if (input.valueTicks != null && !["line", "area", "column", "bar", "stacked"].includes(input.type))
-      throw new TypeError("ChartForgeX: value ticks apply to line, area, column, bar and stacked charts.");
+    if (input.valueTicks != null && !paths.has(input.type) && !["column", "bar", "stacked"].includes(input.type))
+      throw new TypeError("ChartForgeX: value ticks apply to line, area, stacked area, column, bar and stacked charts.");
     if (input.valueTicks != null && (!Array.isArray(input.valueTicks) || input.valueTicks.length < 2 || input.valueTicks.length > 21
         || input.valueTicks.some((value, index) => !Number.isFinite(value) || index > 0 && !(value > input.valueTicks[index - 1]))))
       throw new TypeError("ChartForgeX: value ticks need two to twenty-one increasing finite numbers.");
@@ -170,6 +172,10 @@
         || input.valueLabels.some(value => typeof value !== "string" || value.length > 2000)))
       throw new TypeError("ChartForgeX: value labels need one string per value tick.");
     captured.valueLabels = input.valueLabels == null ? null : Object.freeze(input.valueLabels.slice());
+    // Lines and areas step where the native path steps: at the start, middle or end of each interval.
+    if (input.step != null && (!paths.has(input.type) || !steps.has(input.step)))
+      throw new TypeError("ChartForgeX: line, area and stacked-area charts step at the start, middle or end.");
+    captured.step = input.step ?? null;
     if (input.type === "donut") {
       if (series.length !== 1) throw new TypeError("ChartForgeX: donut charts accept one series of nonnegative values, one per slice.");
       validateValueKind(input.type, series[0].values);
@@ -209,6 +215,7 @@
       categories: data.categories.map(category => category.source === null ? { id: category.id, label: category.label }
         : { id: category.id, label: category.label, instant: category.source }),
       series: data.series.map(series => ({ id: series.id, name: series.name, values: series.values.slice() })) };
+    if (data.step) result.step = data.step;
     if (data.range) { result.minimum = data.range[0]; result.maximum = data.range[1]; }
     if (data.states) result.states = data.states.map(state => state.color === null ? { id: state.id, label: state.label } : { ...state });
     if (data.height !== null) result.height = data.height;
@@ -229,7 +236,7 @@
     if (data.type === "gauge") return data.range;
     if (data.type === "donut" || data.type === "state-timeline" || data.type === "heatmap") return [0, 1];
     let low = 0, high = 0;
-    if (data.type === "stacked") {
+    if (data.type === "stacked" || data.type === "stacked-area") {
       for (let category = 0; category < data.categories.length; category++) {
         let positive = 0, negative = 0;
         for (const series of data.series) {
@@ -291,7 +298,7 @@
     const band = (horizontal ? plot.height : plot.width) / Math.max(1, count);
     const categoryCoordinate = index => {
       if (horizontal) return plot.y + (index + .5) * band;
-      if (data.temporal && count > 1 && (data.type === "line" || data.type === "area"))
+      if (data.temporal && count > 1 && paths.has(data.type))
         return plot.x + (data.categories[index].instant - data.categories[0].instant) /
           (data.categories[count - 1].instant - data.categories[0].instant) * plot.width;
       return plot.x + (index + .5) * band;
@@ -349,7 +356,7 @@
         element(document, "title", {}, node, category.label);
       });
     }
-    const marks = [], zero = valueCoordinate(0);
+    const marks = [];
     function mark(name, attributes, seriesIndex, categoryIndex) {
       const series = data.series[seriesIndex], category = data.categories[categoryIndex];
       const value = series.values[categoryIndex];
@@ -446,29 +453,67 @@
       const value = item.values[index] || 0;
       sum[value >= 0 ? 1 : 0] += value; return sum;
     }, [0, 0]));
+    // A stacked area stacks each category's values in series order, positive values up from zero and negative values down, as
+    // the native stack layout does; a series without a value leaves the stack to the others.
+    const bases = data.type === "stacked-area" ? data.series.map(() => Array(count).fill(0)) : null;
+    if (bases) for (let category = 0; category < count; category++) {
+      let up = 0, down = 0;
+      data.series.forEach((series, seriesIndex) => {
+        const value = series.values[category];
+        if (value === null) return;
+        if (value >= 0) { bases[seriesIndex][category] = up; up += value; } else { bases[seriesIndex][category] = down; down += value; }
+      });
+    }
+    const right = plot.x + plot.width;
+    // The outer tread a step leaves undrawn ends half its neighbouring interval away, inside the plot (ChartPathBuilder).
+    function tread(x, neighbour) {
+      if (x < plot.x || x > right) return null;
+      const end = Math.max(plot.x, Math.min(right, x + (x - neighbour) / 2));
+      return Math.abs(end - x) >= .5 ? end : null;
+    }
+    // A segment's vertices as the native path joins them: straight, or stepping at the start, middle or end of each interval.
+    // A series' first segment opens with a start step's tread and its last closes with an end step's.
+    function trace(points, first, last) {
+      const step = data.step, out = [];
+      const opening = step === "start" && first && points.length > 1 ? tread(points[0][0], points[1][0]) : null;
+      if (opening !== null) out.push([opening, points[0][1]]);
+      out.push(points[0]);
+      for (let index = 1; index < points.length; index++) {
+        const [x0, y0] = points[index - 1], [x1, y1] = points[index];
+        const at = step === "start" ? x0 : step === "middle" ? x0 / 2 + x1 / 2 : x1;
+        if (step && step !== "start") out.push([at, y0]);
+        if (step && step !== "end") out.push([at, y1]);
+        out.push(points[index]);
+      }
+      const end = points.length - 1, closing = step === "end" && last && end > 0 ? tread(points[end][0], points[end - 1][0]) : null;
+      if (closing !== null) out.push([closing, points[end][1]]);
+      return out;
+    }
+    const pathData = vertices => "M" + vertices.map(point => point.join(" ")).join("L");
     data.series.forEach((series, seriesIndex) => {
-      if (data.type === "line" || data.type === "area") {
+      if (paths.has(data.type)) {
+        const segments = [];
         let points = [];
-        const flush = () => {
-          if (!points.length) return;
-          const path = "M" + points.map(point => point.join(" ")).join("L");
-          if (data.type === "area") element(document, "path", {
-            d: path + "L" + points[points.length - 1][0] + " " + zero + "L" + points[0][0] + " " + zero + "Z",
-            fill: ink(seriesIndex), "fill-opacity": surface.areaOpacity, stroke: "none" }, svg);
-          element(document, "path", { d: path, fill: "none", stroke: ink(seriesIndex), "stroke-width": surface.lineWidth }, svg);
-          points = [];
-        };
         series.values.forEach((value, categoryIndex) => {
-          if (value === null) { flush(); return; }
-          points.push([categoryCoordinate(categoryIndex), valueCoordinate(value)]);
+          if (value === null) { if (points.length) segments.push(points); points = []; return; }
+          const base = bases ? bases[seriesIndex][categoryIndex] : 0, x = categoryCoordinate(categoryIndex);
+          points.push([x, valueCoordinate(base + value), valueCoordinate(base)]);
         });
-        flush();
+        if (points.length) segments.push(points);
+        segments.forEach((segment, index) => {
+          const first = index === 0, last = index === segments.length - 1;
+          const upper = trace(segment.map(([x, y]) => [x, y]), first, last), lower = segment.map(([x, , y]) => [x, y]);
+          if (data.type !== "line") element(document, "path", {
+            d: pathData(upper.concat(trace(lower, first, last).reverse())) + "Z",
+            fill: ink(seriesIndex), "fill-opacity": surface.areaOpacity, stroke: "none" }, svg);
+          element(document, "path", { d: pathData(upper), fill: "none", stroke: ink(seriesIndex), "stroke-width": surface.lineWidth }, svg);
+        });
       }
       series.values.forEach((raw, categoryIndex) => {
         if (raw === null) return;
         const value = data.type === "win-loss" ? Math.sign(raw) : raw;
-        const middle = categoryCoordinate(categoryIndex), position = valueCoordinate(value);
-        if (data.type === "line" || data.type === "area") {
+        const middle = categoryCoordinate(categoryIndex), position = valueCoordinate(bases ? bases[seriesIndex][categoryIndex] + value : value);
+        if (paths.has(data.type)) {
           mark("circle", { cx: middle, cy: position, r: surface.markerRadius, fill: ink(seriesIndex) }, seriesIndex, categoryIndex);
         } else if (data.type === "bullet" && seriesIndex === 1) {
           mark("line", { x1: position, x2: position, y1: middle - band * .28, y2: middle + band * .28,
