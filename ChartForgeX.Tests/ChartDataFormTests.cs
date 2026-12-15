@@ -217,12 +217,12 @@ public sealed class ChartDataFormTests {
         var alignedGap = Chart.Create().XLabels("A", "B", "C").AddStackedArea("Up", ChartPoints.FromXY(new[] { 1d, 2, 3 }, new double?[] { 1, null, 3 }))
             .AddStackedArea("Down", ChartPoints.FromValues(2, 1, 2));
         foreach (var series in alignedGap.Series) series.StackedAreaMissingData = ChartStackedAreaMissingDataPolicy.Zero;
-        // Samples out of row order are joined in the series' order natively, and instants under a millisecond apart collide in the browser.
+        // Samples out of row order are joined in the series' order natively, and the browser moves instants between two milliseconds.
         var descending = Chart.Create().XLabels("A", "B").AddStepLine("Count", new[] { new ChartPoint(2, 10), new ChartPoint(1, 1) });
         var subMillisecond = Chart.Create().AddStackedArea("Load", new[] { new ChartPoint(46000d, 1), new ChartPoint(46000d + .5 / 86400000d, 2) });
         subMillisecond.Options.XAxis.TimeScale();
-        var acrossMillisecond = Chart.Create().AddStepLine("Load", new[] { .9, 1.1, 2.1 }.Select(offset => new ChartPoint(46000d + offset / 86400000d, offset)).ToArray());
-        acrossMillisecond.Options.XAxis.TimeScale();
+        var fractionalMilliseconds = Chart.Create().AddStepLine("Load", new[] { 0, 1.1, 2.7 }.Select(offset => new ChartPoint(46000d + offset / 86400000d, offset)).ToArray());
+        fractionalMilliseconds.Options.XAxis.TimeScale();
         var steppedBars = Chart.Create().XLabels("A", "B").AddBar("Count", ChartPoints.FromValues(1, 2));
         steppedBars.Series[0].Interpolation = ChartInterpolation.Step;
         var smooth = Chart.Create().XLabels("A", "B").AddArea("Count", ChartPoints.FromValues(1, 2));
@@ -246,7 +246,7 @@ public sealed class ChartDataFormTests {
         var controlLink = Heatmap(2, 3);
         controlLink.Series[0].UpdateHeatmapCell(0, new ChartHeatmapCell(States[0].Key, href: "\n/details"));
         foreach (var chart in new[] { logarithmic, bounded, broken, manyStates, Heatmap(251, 1000), skipped, belowZero, coloured, empty, linked,
-                     normalized, reversed, steppedApart, stepAndStraight, twoStacks, alignedGap, descending, subMillisecond, acrossMillisecond, steppedBars, smooth, stackedAcross, longTooltip, longName, ordinal, dashed, longTitle, longLabel, controlLink, logCategories, boundedCategories })
+                     normalized, reversed, steppedApart, stepAndStraight, twoStacks, alignedGap, descending, subMillisecond, fractionalMilliseconds, steppedBars, smooth, stackedAcross, longTooltip, longName, ordinal, dashed, longTitle, longLabel, controlLink, logCategories, boundedCategories })
             Assert.False(HtmlChartRenderer.CanRenderData(chart));
         // A missing value is a gap the data marks, and a zero minimum is fine while nothing is below it.
         var gap = Chart.Create().XLabels("A", "B", "C").AddLine("Gap", ChartPoints.FromXY(new[] { 1d, 2, 3 }, new double?[] { 1, null, 3 }));

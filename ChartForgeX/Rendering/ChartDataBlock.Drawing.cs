@@ -117,12 +117,10 @@ internal sealed partial class ChartDataBlock {
             }
         }
         // Lines and areas over time are placed by instant; everything else takes one equal band per category.
-        // The browser reads instants to the millisecond, so samples less than a millisecond apart would collide or move there.
+        // The browser reads instants to the millisecond, so a sample between two milliseconds would move there (and could meet
+        // its neighbour). Time axes keep instants to a tenth of a millisecond, so whole milliseconds are exact.
         if (source.IsTime) {
-            for (var index = 1; index < keys.Length; index++) {
-                long at = ChartDataTimeRule.Unix(keys[index].X), before = ChartDataTimeRule.Unix(keys[index - 1].X);
-                if (at - before < 10 || Math.Truncate(at / 10d) <= Math.Truncate(before / 10d)) return null;
-            }
+            if (keys.Any(key => ChartDataTimeRule.Unix(key.X) % 10 != 0)) return null;
             return type is "line" or "area" or "stacked-area" ? type : null;
         }
         for (var index = 1; index < keys.Length; index++) if (keys[index].X - keys[index - 1].X != 1) return null;
