@@ -322,9 +322,13 @@ public sealed class DataFormBrowserTests {
         await using var session = await OpenAsync(Page(body, hover: true), 740, 640);
         var page = session.Page;
         var at = await page.EvaluateAsync<double[]>("""
-            () => {
+            nonce => {
               document.getElementById('preview').showModal();
               const outer = document.getElementById('frame'), middle = outer.contentDocument;
+              const style = middle.createElement('style');
+              style.setAttribute('nonce', nonce);
+              style.textContent = 'dialog{position:static;margin:0;padding:0;border:0;max-width:none}';
+              middle.head.append(style);
               function spacer(height) {
                 const svg = middle.createElementNS('http://www.w3.org/2000/svg', 'svg');
                 svg.setAttribute('display', 'block');
@@ -334,7 +338,10 @@ public sealed class DataFormBrowserTests {
               }
               const inner = middle.createElement('iframe');
               inner.width = '276'; inner.height = '260'; inner.title = 'Nested chart';
-              middle.body.append(spacer(240), inner, spacer(400));
+              const nestedDialog = middle.createElement('dialog');
+              nestedDialog.append(inner);
+              middle.body.append(spacer(240), nestedDialog, spacer(400));
+              nestedDialog.show();
               const leaf = inner.contentDocument, body = leaf.body;
               body.append(leaf.importNode(document.getElementById('copy').content, true));
               ChartForgeXRenderer.mount(body);
@@ -344,7 +351,7 @@ public sealed class DataFormBrowserTests {
               const offsetY = frame => frame.getBoundingClientRect().top + frame.clientTop;
               return [offsetX(outer) + offsetX(inner) + point.x, offsetY(outer) + offsetY(inner) + point.y];
             }
-            """);
+            """, Nonce);
         var tip = page.Locator("#cfx-e-tip");
         await page.Mouse.MoveAsync((float)at[0], (float)at[1]);
         Assert.Equal("North", await tip.Locator(".cfx-e-tip-head").TextContentAsync());

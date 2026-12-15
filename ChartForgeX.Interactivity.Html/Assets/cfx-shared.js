@@ -40,7 +40,7 @@
   }
   function dialogOf(node, includeClosed) {
     for (; node; node = node.assignedSlot || node.parentElement || node.getRootNode().host || enclosingFrame(node))
-      if (node.localName === "dialog" && (includeClosed || node.open)) return node;
+      if (node.localName === "dialog" && node.ownerDocument === d && (includeClosed || node.open)) return node;
     return null;
   }
   // Project into the dialog without leaving the chart's tree and its styles and ARIA references.
