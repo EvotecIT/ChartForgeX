@@ -1,4 +1,5 @@
-  function create(host, input, options = {}) {
+  const hoverBridge = Symbol.for("ChartForgeX.dataHover"), hoverDrawings = new WeakMap();
+  function create(host, input, options = {}, block = null) {
     // The host can belong to another document of the page, such as a frame it prints from; the chart is drawn there.
     if (host?.nodeType !== 1 || typeof host.ownerDocument?.createElementNS !== "function") throw new TypeError("ChartForgeX: a host element is required.");
     if (options.onSelect !== undefined && typeof options.onSelect !== "function")
@@ -10,7 +11,8 @@
     if (options.signal?.aborted) throw new DOMException("Chart rendering cancelled.", "AbortError");
     // `stop` is the mark holding the roving tab stop; `pending` is the chart staged by `batch`, drawn once at its end.
     let data = capture(input), selected = null, stop = null, pending = null, batching = false, disposed = false, frame = 0, svg, marks = [];
-    const document = host.ownerDocument, listeners = new AbortController();
+    const document = host.ownerDocument, listeners = new AbortController(), gapText = host.getAttribute("data-cfx-hover");
+    let hoverData, hoverDrawing, renderedWidth;
     const same = (detail, other) => !!other && detail.seriesId === other.seriesId && detail.categoryId === other.categoryId;
     function requireActive() { if (disposed) throw new Error("ChartForgeX: renderer is destroyed."); }
     function setStop(target) {
@@ -19,15 +21,37 @@
       target.node.setAttribute("tabindex", "0");
       stop = target;
     }
+    const hostWidth = () => Math.max(120, host.clientWidth || 640);
+    function publishHover() {
+      if (gapText === null) return;
+      if (hoverDrawing) hoverDrawings.set(host, hoverDrawing); else hoverDrawings.delete(host);
+      global.CfxEnhance?.[hoverBridge]?.(host);
+    }
     function render(next) {
-      const width = Math.max(120, host.clientWidth || 640);
-      const result = drawing(document, next, width, options.onSelect, selected, options.compact === true);
+      const width = hostWidth();
+      const hover = gapText !== null && (next.type === "line" || next.type === "area") && next.categories.length > 0;
+      const result = drawing(document, next, width, options.onSelect, selected, options.compact === true, hover);
+      if (data !== next) { block = null; hoverData = null; }
+      if (hover && !hoverData) {
+        const source = block, { ink, number } = result;
+        hoverData = {
+          name: source?.name || next.label, gapText,
+          series: next.series.map((series, index) => ({ name: source?.series[index].name ?? series.name, paint: ink(index) })),
+          positions: next.categories.map((category, index) => ({ x: index, id: category.id })),
+          row({ x }) {
+            if (source) return source.row(source.positions[x]);
+            return { text: next.categories[x].label, cells: next.series.map(series => series.values[x] === null ? null :
+              { text: series.texts?.[x] ?? number.format(series.values[x]) }) };
+          }
+        };
+      }
       const active = host.getRootNode().activeElement;
       const focused = marks.find(mark => mark.node === active)?.detail;
       const emptyFocused = !!svg && active === svg;
       const hadTabStop = stop !== null || svg?.hasAttribute("tabindex");
       if (svg) svg.replaceWith(result.svg); else host.appendChild(result.svg);
-      svg = result.svg; marks = result.marks; data = next;
+      svg = result.svg; marks = result.marks; data = next; renderedWidth = width;
+      hoverDrawing = hover ? { svg, h: result.hoverGeometry, data: hoverData } : null;
       // A selection that left the chart, such as an old period of a sliding window, is released.
       if (selected && !marks.some(mark => same(mark.detail, selected))) selected = null;
       // A removed mark hands its tab stop to the first remaining mark of its series, then to the first mark.
@@ -41,6 +65,7 @@
         if (target) target.node.focus({ preventScroll: true });
         else svg.focus({ preventScroll: true });
       }
+      if (owners.get(host) === controller) publishHover();
     }
     // Validated changes draw immediately, or once when the enclosing `batch` finishes.
     function commit(next) {
@@ -91,7 +116,7 @@
     }
     const observer = new ResizeObserver(() => {
       if (frame || disposed) return;
-      frame = global.requestAnimationFrame(() => { frame = 0; if (!disposed) render(data); });
+      frame = global.requestAnimationFrame(() => { frame = 0; if (!disposed && hostWidth() !== renderedWidth) render(data); });
     });
     const controller = Object.freeze({
       update(next) { requireActive(); return commit(capture(next)); },
@@ -174,11 +199,18 @@
         disposed = true; observer.disconnect(); listeners.abort(); global.cancelAnimationFrame(frame);
         options.signal?.removeEventListener("abort", controller.destroy);
         svg?.remove(); marks = []; stop = null;
-        if (owners.get(host) === controller) owners.delete(host);
+        if (owners.get(host) === controller) {
+          owners.delete(host);
+          hoverDrawing = null;
+          publishHover();
+        }
       }
     });
     render(data);
-    owners.get(host)?.destroy(); owners.set(host, controller);
+    const previous = owners.get(host);
+    owners.set(host, controller);
+    previous?.destroy();
+    publishHover();
     host.addEventListener("click", select, { signal: listeners.signal });
     host.addEventListener("keydown", keyboard, { signal: listeners.signal });
     options.signal?.addEventListener("abort", controller.destroy, { once: true });
@@ -234,10 +266,10 @@
     for (const host of hosts(scope || global.document)) {
       if (!host.isConnected) continue;
       const data = read(host), current = mounted.get(host);
-      if (!data?.draw || current?.data === data) continue;
+      if (!data?.draw || current === data && owners.has(host)) continue;
       try {
-        const chart = create(host, fromBlock(data));
-        mounted.set(host, { data, chart });
+        create(host, fromBlock(data), undefined, data);
+        mounted.set(host, data);
         drawn++;
       } catch (error) {
         global.console?.warn("ChartForgeX: a data chart could not be drawn. " + error.message);
@@ -249,15 +281,18 @@
   function unmount(scope) {
     let released = 0;
     for (const host of hosts(scope)) {
-      const current = mounted.get(host);
-      if (!current) continue;
-      current.chart.destroy();
+      const chart = owners.get(host);
+      if (!chart && !mounted.has(host)) continue;
+      chart?.destroy();
       mounted.delete(host);
       released++;
     }
     return released;
   }
-  global.ChartForgeXRenderer = Object.freeze({ create, mount, unmount });
+  global.ChartForgeXRenderer = Object.freeze({
+    create: (host, input, options) => create(host, input, options), mount, unmount,
+    [hoverBridge]: host => hoverDrawings.get(host)
+  });
   function start() {
     mount(global.document);
     // Deferred sections and refreshed regions add data charts after the page loads, and remove them.

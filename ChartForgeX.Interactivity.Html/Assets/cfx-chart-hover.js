@@ -1,10 +1,20 @@
-/*! ChartForgeX hover values: CfxEnhance.mount(scope) shows every series at the nearest sample of chart width sets, at the pointer and for
-    the keyboard, from their data block. Needs cfx-shared.js and cfx-chart-data.js; the drawings carry no marks for it. */
+/*! ChartForgeX hover values: CfxEnhance.mount(scope) shows series at the nearest sample of a width set or data-rendered chart,
+    at the pointer and for the keyboard. Needs cfx-shared.js and cfx-chart-data.js. */
 (function (w, d) {
   "use strict";
-  var E = w.CfxEnhance = w.CfxEnhance || {}, S = w.CfxShared, SET = ".chartforgex-widths", charts = new WeakMap(), active = null;
+  var E = w.CfxEnhance = w.CfxEnhance || {}, S = w.CfxShared, WIDTHS = ".chartforgex-widths", DATA = ".chartforgex-data[data-cfx-hover]",
+    SET = WIDTHS + ", " + DATA, bridge = Symbol.for("ChartForgeX.dataHover"), charts = new WeakMap(), paused = new WeakSet(), active = null;
   if (E.mount || !S) return;
+  var manual = d.currentScript && d.currentScript.hasAttribute("data-cfx-manual");
   function near(value, low, high) { return Math.max(low, Math.min(high, value)); }
+  function enclosingFrames(document, outerDocument) {
+    var frames = [], frame;
+    while (document !== outerDocument && (frame = document.defaultView?.frameElement)) {
+      frames.push(frame);
+      document = frame.ownerDocument;
+    }
+    return frames;
+  }
 
   // Use SVG paint and CSS attribute values to keep hover free of inline styles.
   var presentation = {
@@ -12,12 +22,22 @@
       var swatch = S.set(S.make("svg", "cfx-e-tip-key", line), { "aria-hidden": "true" });
       if (color) S.set(S.make("rect", null, swatch), { width: 8, height: 8, fill: color });
     },
+    point: function (anchor, tip, x, y) {
+      // The parent page can supply the tooltip and stylesheet for a chart in a same-origin frame.
+      enclosingFrames(anchor.ownerDocument, tip.ownerDocument).forEach(function (frame) {
+        var bounds = frame.getBoundingClientRect();
+        x = bounds.left + (frame.clientLeft + x) * (bounds.width / frame.offsetWidth || 1);
+        y = bounds.top + (frame.clientTop + y) * (bounds.height / frame.offsetHeight || 1);
+      });
+      return [x, y];
+    },
     position: function (tip, x, y) {
       if (tip.hasAttribute("style")) tip.removeAttribute("style");
       // Older browsers dock the tip away from the pointer using the same stylesheet.
-      tip.classList.toggle("cfx-h-tip-start", x > d.documentElement.clientWidth / 2);
-      tip.classList.toggle("cfx-h-tip-top", y > d.documentElement.clientHeight / 2);
-      if (!w.CSS.supports("left", "attr(data-cfx-left px, 0px)")) return null;
+      var document = tip.ownerDocument;
+      tip.classList.toggle("cfx-h-tip-start", x > document.documentElement.clientWidth / 2);
+      tip.classList.toggle("cfx-h-tip-top", y > document.documentElement.clientHeight / 2);
+      if (!document.defaultView.CSS.supports("left", "attr(data-cfx-left px, 0px)")) return null;
       return {
         get left() { return tip.getAttribute("data-cfx-left"); },
         set left(value) { tip.setAttribute("data-cfx-left", parseFloat(value)); },
@@ -27,16 +47,24 @@
     }
   };
 
-  function Chart(set, data) {
-    var stops = [], index, stop, line, title, colors, byKey = false, width = 0, watch, abort = new AbortController(), live;
-    data.positions.forEach(function (row) {
-      var same = stops[stops.length - 1];
-      if (same && same.x === row.x) same.rows.push(row); else stops.push({ x: row.x, rows: [row] });
-    });
-    index = stops.length - 1;
+  function Chart(set, data, rendered) {
+    var stops, index, stop, line, title, markTitle, colors, byKey = false, width = 0, watch, abort = new AbortController(), live;
+    function readStops() {
+      stops = [];
+      data.positions.forEach(function (row) {
+        var same = stops[stops.length - 1];
+        if (same && same.x === row.x) same.rows.push(row); else stops.push({ x: row.x, rows: [row] });
+      });
+      index = stops.length - 1;
+    }
+    readStops();
 
     // The drawing the container shows, with the plot it was prepared with.
     function drawing() {
+      if (rendered) {
+        var matrix = rendered.svg.getScreenCTM();
+        return matrix && rendered.svg.getClientRects().length ? { svg: rendered.svg, h: rendered.h, matrix: matrix } : null;
+      }
       for (var i = 0; i < data.drawings.length; i++) {
         var h = data.drawings[i], svg = set.querySelector('[data-cfx-width="' + h[0] + '"] svg');
         if (!svg || !svg.getClientRects().length) continue;
@@ -85,7 +113,7 @@
       S.set(stop, { "aria-valuemax": samples.length, "aria-valuenow": samples.indexOf(index) + 1, "aria-valuetext": describe(content(index)) });
     }
 
-    function show(i, x, y) {
+    function show(i, x, y, mark) {
       var at = drawing();
       if (!at) { hide(); return; }
       if (active && active !== api) active.hide();
@@ -94,45 +122,58 @@
       if (!line || !line.parentNode) line = S.set(S.make("line", "cfx-h-line", at.svg), { "aria-hidden": "true" });
       var h = at.h, X = px(h, i);
       S.set(line, { x1: X, x2: X, y1: h[2], y2: h[2] + h[4] });
-      if (!byKey) quiet(at.svg);
+      if (!byKey) {
+        title = quiet(at.svg.hasAttribute("aria-label") && at.svg, title);
+        markTitle = quiet(mark, markTitle);
+      }
       var c = content(i);
       c.rows.forEach(function (r) { r.color = paint(r.n, at.svg); });
-      S.tip.show(c, x == null ? at.box.left + X * at.sx : x, y == null ? at.box.top + (h[2] + h[4] / 4) * at.sy : y, null, set, presentation);
+      if (x == null) {
+        var Y = h[2] + h[4] / 4, point = at.matrix && new DOMPoint(X, Y).matrixTransform(at.matrix);
+        x = point ? point.x : at.box.left + X * at.sx;
+        y = point ? point.y : at.box.top + Y * at.sy;
+      }
+      S.tip.show(c, x, y, null, set, presentation);
     }
     // The drawing's own name would open as a second, native tooltip; aria-label keeps it meanwhile.
-    function quiet(svg) {
-      if (title && title.svg === svg) return;
-      restore();
-      for (var node = svg.firstElementChild; node; node = node.nextElementSibling) if (node.localName === "title" && svg.hasAttribute("aria-label")) {
-        title = { svg: svg, node: node, next: node.nextSibling };
-        svg.setAttribute("data-cfx-h-title", node.textContent);
+    function quiet(element, saved) {
+      if (saved && saved.element === element) return saved;
+      restore(saved);
+      for (var node = element && element.firstElementChild; node; node = node.nextElementSibling) if (node.localName === "title") {
+        var removed = { element: element, node: node, next: node.nextSibling };
+        element.setAttribute("data-cfx-h-title", node.textContent);
         node.remove();
-        return;
+        return removed;
       }
+      return null;
     }
-    function restore() {
-      if (!title) return;
-      title.svg.insertBefore(title.node, title.next && title.next.parentNode === title.svg ? title.next : title.svg.firstChild);
-      title.svg.removeAttribute("data-cfx-h-title");
-      title = null;
+    function restore(saved) {
+      if (!saved) return;
+      var element = saved.element;
+      element.insertBefore(saved.node, saved.next && saved.next.parentNode === element ? saved.next : element.firstChild);
+      element.removeAttribute("data-cfx-h-title");
     }
     // Page-wide listeners exist only while values are shown, so a removed chart leaves nothing behind.
     function start() {
       active = api; colors = []; width = set.clientWidth;
       live = new AbortController();
       var on = { capture: true, passive: true, signal: live.signal };
-      d.addEventListener("pointerdown", function (e) { if (!set.contains(e.target)) hide(); }, on);
-      d.addEventListener("scroll", function () { if (byKey) keyboard(); else hide(); }, on);
-      w.addEventListener("beforeprint", hide, { signal: live.signal });
-      d.addEventListener("keydown", function (e) {
-        if (e.key !== "Escape") return;
-        // Dismisses the values only, not the dialog around a chart being read.
-        if (byKey) { e.preventDefault(); e.stopPropagation(); }
-        hide();
-      }, { capture: true, signal: live.signal });
+      var documents = new Set([d, set.ownerDocument]);
+      enclosingFrames(set.ownerDocument, d).forEach(function (frame) { documents.add(frame.ownerDocument); });
+      documents.forEach(function (document) {
+        document.addEventListener("pointerdown", function (e) { if (!set.contains(e.target)) hide(); }, on);
+        document.addEventListener("scroll", function () { if (byKey) keyboard(); else hide(); }, on);
+        document.defaultView.addEventListener("beforeprint", hide, { signal: live.signal });
+        document.addEventListener("keydown", function (e) {
+          if (e.key !== "Escape") return;
+          // Dismisses the values only, not the dialog around a chart being read.
+          if (byKey) { e.preventDefault(); e.stopPropagation(); }
+          hide();
+        }, { capture: true, signal: live.signal });
+      });
       watch = new ResizeObserver(function () {
         if (!set.isConnected || !set.clientWidth) hide();
-        else if (set.clientWidth !== width) { width = set.clientWidth; if (byKey) keyboard(); else hide(); }
+        else if (!rendered && set.clientWidth !== width) { width = set.clientWidth; if (byKey) keyboard(); else hide(); }
       });
       watch.observe(set);
     }
@@ -140,7 +181,8 @@
       if (active !== api) return;
       active = null;
       live.abort(); watch.disconnect();
-      restore();
+      restore(title); restore(markTitle);
+      title = markTitle = null;
       if (line) line.remove();
       S.tip.hide(set);
     }
@@ -148,14 +190,15 @@
     function point(e) {
       var at = drawing();
       if (!at) return;
-      var h = at.h, x = (e.clientX - at.box.left) / at.sx, y = (e.clientY - at.box.top) / at.sy, best = -1, gap = Infinity;
+      var h = at.h, point = at.matrix && new DOMPoint(e.clientX, e.clientY).matrixTransform(at.matrix.inverse()),
+        x = point ? point.x : (e.clientX - at.box.left) / at.sx, y = point ? point.y : (e.clientY - at.box.top) / at.sy, best = -1, gap = Infinity;
       if (x < h[1] - 8 || x > h[1] + h[3] + 8 || y < h[2] - 8 || y > h[2] + h[4] + 8) { hide(); return; }
       for (var i = 0; i < stops.length; i++) {
         var distance = Math.abs(px(h, i) - x);
         if (distance < gap && inside(h, i)) { gap = distance; best = i; }
       }
       byKey = false;
-      if (best < 0) hide(); else show(best, e.clientX, e.clientY);
+      if (best < 0) hide(); else show(best, e.clientX, e.clientY, rendered && at.svg.contains(e.target) && e.target.closest("[data-cfx-category]"));
     }
     function keyboard(e) {
       var at = drawing(), samples = at ? visible(at.h) : [];
@@ -204,7 +247,22 @@
       });
       on(stop, "blur", function () { if (byKey) hide(); });
     }
-    var api = { set: set, hide: hide, data: data, remove: function () { hide(); abort.abort(); stop.remove(); set.classList.remove("cfx-h"); } };
+    function update(next) {
+      if (next === rendered) return;
+      var showKeyboard = byKey && active === api, previous = index, id = stops[index].rows[0].id;
+      hide();
+      rendered = next;
+      if (next.data !== data) {
+        data = next.data;
+        readStops();
+        var match = stops.findIndex(function (sample) { return sample.rows[0].id === id; });
+        index = match < 0 ? Math.min(previous, index) : match;
+        stop.setAttribute("aria-label", data.name);
+      }
+      if (showKeyboard) keyboard();
+      else announce(visible(rendered.h));
+    }
+    var api = { set: set, hide: hide, data: data, update: update, remove: function () { hide(); abort.abort(); stop.remove(); set.classList.remove("cfx-h"); } };
     attach();
     return api;
   }
@@ -214,30 +272,39 @@
     var found = Array.prototype.slice.call(scope.querySelectorAll ? scope.querySelectorAll(SET) : []);
     return scope.matches && scope.matches(SET) ? [scope].concat(found) : found;
   }
-  // Adds the values to every width set in scope whose block asks for them, and returns how many were added. Charts already
-  // mounted and detached charts are left alone; a chart whose block was replaced is mounted again.
+  function sync(set) {
+    var current = charts.get(set), rendered = set.matches(DATA) && w.ChartForgeXRenderer?.[bridge]?.(set),
+      data = rendered ? rendered.data : set.matches(WIDTHS) && E.data && E.data(set);
+    if (rendered && current) { current.update(rendered); return false; }
+    if (data && current && current.data === data) return false;
+    if (current) { current.remove(); charts.delete(set); }
+    if (!data?.positions?.length || (!rendered && !data.drawings?.length)) return false;
+    charts.set(set, Chart(set, data, rendered));
+    return true;
+  }
+  // Adds values to opted-in charts in scope and returns how many were added.
   E.mount = function (scope) {
     if (active && !active.set.isConnected) active.hide();
     return sets(scope).filter(function (set) {
       if (!set.isConnected) return false;
-      var data = E.data ? E.data(set) : null, current = charts.get(set);
-      if (current && current.data === data) return false;
-      if (current) { current.remove(); charts.delete(set); }
-      if (!data || !data.drawings || !data.drawings.length || !data.positions.length) return false;
-      charts.set(set, Chart(set, data));
-      return true;
+      paused.delete(set);
+      return sync(set);
     }).length;
   };
   E.unmount = function (scope) {
     return sets(scope).filter(function (set) {
+      if (set.matches(DATA)) paused.add(set);
       var current = charts.get(set);
       if (!current) return false;
       current.remove();
       return charts.delete(set);
     }).length;
   };
-  var script = d.currentScript;
-  if (script && script.hasAttribute("data-cfx-manual")) return;
+  // The renderer calls this after accepting a drawing, including after resize, and when its owner is destroyed.
+  E[bridge] = function (set) {
+    if (charts.has(set) || !manual && set.isConnected && !paused.has(set)) sync(set);
+  };
+  if (manual) return;
   function all() {
     if (E.data) E.mount(d);
     else E[Symbol.for("ChartForgeX.chartDataReady")] = all;

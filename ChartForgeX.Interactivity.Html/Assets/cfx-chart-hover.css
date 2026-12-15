@@ -1,4 +1,4 @@
-/* Values at the pointer for chart width sets. The tooltip itself is in cfx-states.css; pages without theme tokens get system colours. */
+/* Values at the pointer for width sets and data charts. The tooltip itself is in cfx-states.css; pages without theme tokens get system colours. */
 .cfx-h { position: relative; }
 .cfx-h-stop { position: absolute; inset: 0; max-width: 100%; pointer-events: none; outline: none; }
 .cfx-h-stop:focus-visible { outline: 2px solid var(--cfx-focus-ring, var(--hfx-color-focus-ring, Highlight)); outline-offset: 2px; }

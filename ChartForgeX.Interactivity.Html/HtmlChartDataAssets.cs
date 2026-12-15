@@ -5,7 +5,7 @@ using System.Net;
 namespace ChartForgeX.Interactivity.Html;
 
 /// <summary>
-/// The scripts for chart width sets that carry data (<see cref="ChartForgeX.Html.HtmlWidthSetOptions"/>): the reader, which only
+/// The scripts for chart width sets and charts drawn from data (<see cref="ChartForgeX.Html.HtmlWidthSetOptions"/>): the reader, which only
 /// adds <c>CfxEnhance.data</c>, and the hover runtime, which adds <c>CfxEnhance.mount</c>. Both are fixed texts; nothing is written per chart.
 /// </summary>
 /// <remarks>

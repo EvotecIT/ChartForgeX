@@ -34,14 +34,20 @@
     if (el && text != null) el.textContent = text;
     return el;
   }
+  function enclosingFrame(node) {
+    var document = node.ownerDocument;
+    return document !== d && document?.defaultView?.frameElement;
+  }
   function dialogOf(node, includeClosed) {
-    for (; node; node = node.assignedSlot || node.parentElement || node.getRootNode().host)
-      if (node.localName === "dialog" && (includeClosed || node.open)) return node;
+    for (; node; node = node.assignedSlot || node.parentElement || node.getRootNode().host || enclosingFrame(node))
+      if (node.localName === "dialog" && node.ownerDocument === d && (includeClosed || node.open)) return node;
     return null;
   }
   // Project into the dialog without leaving the chart's tree and its styles and ARIA references.
   function dialogSlot(anchor, dialog) {
-    if (dialog && dialog.getRootNode() !== anchor.getRootNode())
+    if (!dialog) return null;
+    while (anchor && anchor.ownerDocument !== dialog.ownerDocument) anchor = enclosingFrame(anchor);
+    if (anchor && dialog.getRootNode() !== anchor.getRootNode())
       for (var node = anchor; node; node = node.parentElement) if (node.assignedSlot) return node;
     return null;
   }
@@ -102,10 +108,11 @@
     tip.hidden = false;
     tipOwner = anchor;
     var dialog = layer(anchor);
+    if (presentation?.point && anchor && anchor.ownerDocument !== tip.ownerDocument) [x, y] = presentation.point(anchor, tip, x, y);
     var position = presentation ? presentation.position(tip, x, y) : tip.style;
     if (!position) return;
     // Flip and clamp near viewport edges.
-    var box = tip.getBoundingClientRect(), vw = d.documentElement.clientWidth, vh = d.documentElement.clientHeight;
+    var box = tip.getBoundingClientRect(), viewport = tip.ownerDocument.documentElement, vw = viewport.clientWidth, vh = viewport.clientHeight;
     var minX = 8, minY = 8, maxX = vw - 8, maxY = vh - 8, fallback = dialog && !layered();
     if (fallback) {
       var clip = dialog.getBoundingClientRect();
