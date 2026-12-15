@@ -17,13 +17,14 @@ public sealed class DataFormBrowserTests {
         return html;
     }
 
-    private static string Page(string body, bool hover = false, bool rendererFirst = false) {
+    private static string Page(string body, bool hover = false, bool rendererFirst = false, bool sameOriginFrame = false) {
         string Script(string source) => "<script nonce=\"" + Nonce + "\">" + source.Replace("</", "<\\/") + "</script>";
         var renderer = Script(HtmlDataChartAssets.Script);
         var hoverAssets = hover ? "<style nonce=\"" + Nonce + "\">" + HtmlChartDataAssets.HoverStyleSheet + "</style>"
             + Script(HtmlChartDataAssets.HoverScript) : "";
         return "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta http-equiv=\"Content-Security-Policy\" content=\""
-            + "default-src 'none'; script-src 'nonce-" + Nonce + "'; style-src 'nonce-" + Nonce + "'\"><style nonce=\"" + Nonce
+            + "default-src 'none'; script-src 'nonce-" + Nonce + "'; style-src 'nonce-" + Nonce + "'"
+            + (sameOriginFrame ? "; frame-src 'self'" : "") + "\"><style nonce=\"" + Nonce
             + "\">#chart{width:900px}#line,#slot{width:640px}#line.narrow{width:320px}</style>"
             + Script("window.violations=[];addEventListener('securitypolicyviolation',e=>violations.push(e.effectiveDirective));")
             + "</head><body>" + body + Script(HtmlChartDataAssets.ReaderScript)
@@ -362,6 +363,30 @@ public sealed class DataFormBrowserTests {
         Assert.True(await page.Locator("#preview").EvaluateAsync<bool>("el => el.open"));
         Assert.Equal(0, await page.Locator("#cfx-e-tip[style]").CountAsync());
         Assert.Equal("[]", await page.EvaluateAsync<string>("() => JSON.stringify(violations)"));
+        AssertNoConsoleErrors(session);
+    }
+
+    [BrowserFact]
+    public async Task AFrameWithItsOwnHoverRuntimeKeepsItsTooltipAndStyles() {
+        var framePage = Page(Data(Orders(), "local", hover: true), hover: true);
+        await using var session = await OpenAsync(Page("""
+            <dialog id="preview" aria-label="Preview">
+              <iframe src="/__cfx_local_chart.html" name="local" title="Local chart" width="520" height="360"></iframe>
+            </dialog>
+            """, sameOriginFrame: true), 740, 640, configurePageAsync: page =>
+            page.RouteAsync("**/__cfx_local_chart.html", route => route.FulfillAsync(new() { ContentType = "text/html", Body = framePage })));
+        var page = session.Page;
+        await page.EvaluateAsync("() => document.getElementById('preview').showModal()");
+        var frame = page.Frame("local") ?? throw new InvalidOperationException("The local chart frame is missing.");
+        var stop = frame.Locator(".cfx-h-stop");
+        await stop.EvaluateAsync("el => el.focus({preventScroll: true})");
+        await page.Keyboard.PressAsync("Home");
+        var tip = frame.Locator("#cfx-e-tip");
+        Assert.Equal("North", await tip.Locator(".cfx-e-tip-head").TextContentAsync());
+        Assert.Equal("fixed", await tip.EvaluateAsync<string>("el => getComputedStyle(el).position"));
+        Assert.Equal(0, await page.Locator("#cfx-e-tip").CountAsync());
+        Assert.Equal(0, await frame.Locator("#cfx-e-tip[style]").CountAsync());
+        Assert.Equal("[]", await frame.EvaluateAsync<string>("() => JSON.stringify(violations)"));
         AssertNoConsoleErrors(session);
     }
 

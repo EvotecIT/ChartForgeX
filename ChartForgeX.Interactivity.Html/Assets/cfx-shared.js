@@ -34,7 +34,10 @@
     if (el && text != null) el.textContent = text;
     return el;
   }
-  function enclosingFrame(node) { return node.ownerDocument?.defaultView?.frameElement; }
+  function enclosingFrame(node) {
+    var document = node.ownerDocument;
+    return document !== d && document?.defaultView?.frameElement;
+  }
   function dialogOf(node, includeClosed) {
     for (; node; node = node.assignedSlot || node.parentElement || node.getRootNode().host || enclosingFrame(node))
       if (node.localName === "dialog" && (includeClosed || node.open)) return node;
