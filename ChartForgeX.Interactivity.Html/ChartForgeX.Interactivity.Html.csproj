@@ -20,7 +20,7 @@
     <Version>$(ChartForgeXProductVersion)</Version>
     <Authors>Evotec</Authors>
     <Description>Self-contained HTML, SVG, and graph explorer interaction adapter for ChartForgeX charts and graph scenes. Targets .NET 10, .NET Framework 4.7.2 and .NET Standard 2.0.</Description>
-    <PackageReleaseNotes>ChartForgeX 5.2.0 adds native value-axis ticks to charts rendered from data, a browser valueTicks option, and rendering into frames. Static width-set and compact SVG output is smaller. This release also adds a week calendar, improves chart label contrast, and expands draw.io import and Mermaid rendering support.</PackageReleaseNotes>
+    <PackageReleaseNotes>ChartForgeX 5.3.0 adds pointer and keyboard hover for line and area charts rendered from data. The shared tooltip shows the nearest sample, keeps formatted values and series colours, and follows redraws as the chart resizes or its data changes.</PackageReleaseNotes>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageIcon>ChartForgeX.png</PackageIcon>
