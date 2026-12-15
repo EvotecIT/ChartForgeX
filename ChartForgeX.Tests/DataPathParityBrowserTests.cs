@@ -42,14 +42,16 @@ public sealed class DataPathParityBrowserTests {
                 "stepline" => chart.AddStepLine(name, points),
                 "steparea" => chart.AddStepArea(name, points),
                 "themestep" => chart.AddSeries(ChartSeries.CreateLine(new ChartSeriesId("s" + index), name, points)),
+                "themestepline" or "themesmooth" => chart.AddLine(name, points),
                 _ => chart.AddStackedArea(name, points)
             };
             var series = chart.Series[index];
             if (kind == "stackedstep") series.Interpolation = ChartInterpolation.Step;
             if (series.Interpolation == ChartInterpolation.Step) series.StepPosition = position;
         }
-        // A theme can make every line step; the series stay plain lines.
-        if (kind == "themestep") chart.Options.Theme = new VisualThemeBuilder().Series(ChartSeriesKind.Line, line => line.Interpolation = ChartInterpolation.Step).Build();
+        // A theme can make every line step; the series stay plain lines, from the factory or from AddLine.
+        if (kind is "themestep" or "themestepline") chart.Options.Theme = new VisualThemeBuilder().Series(ChartSeriesKind.Line, line => line.Interpolation = ChartInterpolation.Step).Build();
+        if (kind == "themesmooth") chart.Options.Theme = new VisualThemeBuilder().Series(ChartSeriesKind.Line, line => line.Interpolation = ChartInterpolation.Smooth).Build();
         return chart;
     }
 
@@ -67,6 +69,7 @@ public sealed class DataPathParityBrowserTests {
     [InlineData("steparea-start-time")]
     [InlineData("stacked-time")]
     [InlineData("themestep")]
+    [InlineData("themestepline")]
     public async Task DataDrawnPathsMatchTheNativeDrawing(string shape) {
         var chart = Build(shape);
         Assert.True(new HtmlChartRenderer().TryRenderData(chart, new HtmlWidthSetOptions(), "data", out var fragment));
@@ -119,6 +122,27 @@ public sealed class DataPathParityBrowserTests {
         for (var series = 0; series < native.GetArrayLength(); series++)
             foreach (var part in new[] { "areas", "lines" })
                 AssertSamePaths(native[series].GetProperty(part), data[series].GetProperty(part), shape + " series " + (series + 1) + " " + part);
+        AssertNoConsoleErrors(session);
+    }
+
+    // The browser draws no curves, so a line chart that a theme makes smooth keeps its width set, which draws the curve.
+    [BrowserFact]
+    public async Task LinesASmoothThemeCurvesKeepTheirWidthSet() {
+        var chart = Build("themesmooth");
+        var renderer = new HtmlChartRenderer();
+        Assert.False(renderer.TryRenderData(chart, new HtmlWidthSetOptions(), "data", out _));
+        var straight = Build("themesmooth");
+        straight.Options.Theme = VisualTheme.Graphite();
+        await using var session = await OpenAsync("<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"></head><body>"
+            + "<div id=\"smooth\">" + renderer.RenderWidths(chart, "smooth") + "</div><div id=\"straight\">" + renderer.RenderWidths(straight, "straight") + "</div></body></html>", 740, 1400);
+        // Curved paths in the drawing each width set shows.
+        var curves = await session.Page.EvaluateAsync<int[]>("""
+            () => ["#smooth", "#straight"].map(id => {
+              const shown = [...document.querySelectorAll(id + " svg")].find(svg => svg.getClientRects().length);
+              return [...shown.querySelectorAll("path")].filter(path => /[Cc]/.test(path.getAttribute("d") ?? "")).length;
+            })
+            """);
+        Assert.Equal(curves[1] + 2, curves[0]);
         AssertNoConsoleErrors(session);
     }
 

@@ -362,7 +362,9 @@ public sealed partial class Chart {
 
     private Chart Add(string name, ChartSeriesKind kind, IEnumerable<ChartPoint> points, ChartColor? color, bool smooth = false, ChartSeriesId? id = null) {
         var series = id.HasValue ? new ChartSeries(id.Value, name, kind, points) : new ChartSeries(name, kind, points);
-        series.Color = color; series.Smooth = smooth;
+        // Only a requested curve is authored; otherwise the kind's default (or the theme's curve for the kind) applies.
+        series.Color = color;
+        if (smooth) series.Smooth = true;
         AppendSeries(series);
         return this;
     }
