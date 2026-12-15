@@ -22,7 +22,7 @@
     <Authors>Evotec</Authors>
     <Description>Deterministic visual stories, terminal playback, motion and animation export over ChartForgeX core. Targets .NET 10, .NET Framework 4.7.2 and .NET Standard 2.0.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <PackageReleaseNotes>ChartForgeX 5.4.0 renders step lines, step areas and stacked areas from chart data, with pointer and keyboard hover values. Data rendering respects theme defaults and series order, requires whole-millisecond time samples, and excludes stepped bars.</PackageReleaseNotes>
+    <PackageReleaseNotes>ChartForgeX 5.4.0 renders step lines, step areas and stacked areas from chart data, with pointer and keyboard hover values. The data form checks each series using its resolved curve, step position and dash. Stacked areas follow series order, time samples must land on whole milliseconds, and stepped bars use the width-set fallback.</PackageReleaseNotes>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageIcon>ChartForgeX.png</PackageIcon>
     <PackageIconUrl>https://raw.githubusercontent.com/EvotecIT/ChartForgeX/main/assets/ChartForgeX.png</PackageIconUrl>
