@@ -92,7 +92,7 @@ public sealed class VisualTokenContractTests {
         Assert.Equal(10, chrome.TooltipRadius);
         Assert.Equal(6, chrome.ControlRadius);
         Assert.Equal(ChartColor.FromHex(mode == ThemeMode.Light ? "#cdd0d5" : "#3a3d45"), chrome.Line);
-        Assert.Equal(ChartColor.FromHex(mode == ThemeMode.Light ? "#02726a" : "#37c9b8"), chrome.FocusRing);
+        Assert.Equal(ChartColor.FromHex(mode == ThemeMode.Light ? "#2557d6" : "#7aa5ff"), chrome.FocusRing);
         Assert.Equal(graphite.Resolve(mode).Chrome, chrome);
         Assert.Equal("Example host font", imported.Typography.Family);
         Assert.Equal(19, imported.Spacing);
