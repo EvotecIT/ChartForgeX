@@ -17,9 +17,10 @@
     position: function (tip, x, y) {
       if (tip.hasAttribute("style")) tip.removeAttribute("style");
       // Older browsers dock the tip away from the pointer using the same stylesheet.
-      tip.classList.toggle("cfx-h-tip-start", x > d.documentElement.clientWidth / 2);
-      tip.classList.toggle("cfx-h-tip-top", y > d.documentElement.clientHeight / 2);
-      if (!w.CSS.supports("left", "attr(data-cfx-left px, 0px)")) return null;
+      var document = tip.ownerDocument;
+      tip.classList.toggle("cfx-h-tip-start", x > document.documentElement.clientWidth / 2);
+      tip.classList.toggle("cfx-h-tip-top", y > document.documentElement.clientHeight / 2);
+      if (!document.defaultView.CSS.supports("left", "attr(data-cfx-left px, 0px)")) return null;
       return {
         get left() { return tip.getAttribute("data-cfx-left"); },
         set left(value) { tip.setAttribute("data-cfx-left", parseFloat(value)); },
@@ -140,15 +141,18 @@
       active = api; colors = []; width = set.clientWidth;
       live = new AbortController();
       var on = { capture: true, passive: true, signal: live.signal };
-      d.addEventListener("pointerdown", function (e) { if (!set.contains(e.target)) hide(); }, on);
-      d.addEventListener("scroll", function () { if (byKey) keyboard(); else hide(); }, on);
-      w.addEventListener("beforeprint", hide, { signal: live.signal });
-      d.addEventListener("keydown", function (e) {
-        if (e.key !== "Escape") return;
-        // Dismisses the values only, not the dialog around a chart being read.
-        if (byKey) { e.preventDefault(); e.stopPropagation(); }
-        hide();
-      }, { capture: true, signal: live.signal });
+      var documents = set.ownerDocument === d ? [d] : [d, set.ownerDocument];
+      documents.forEach(function (document) {
+        document.addEventListener("pointerdown", function (e) { if (!set.contains(e.target)) hide(); }, on);
+        document.addEventListener("scroll", function () { if (byKey) keyboard(); else hide(); }, on);
+        document.defaultView.addEventListener("beforeprint", hide, { signal: live.signal });
+        document.addEventListener("keydown", function (e) {
+          if (e.key !== "Escape") return;
+          // Dismisses the values only, not the dialog around a chart being read.
+          if (byKey) { e.preventDefault(); e.stopPropagation(); }
+          hide();
+        }, { capture: true, signal: live.signal });
+      });
       watch = new ResizeObserver(function () {
         if (!set.isConnected || !set.clientWidth) hide();
         else if (!rendered && set.clientWidth !== width) { width = set.clientWidth; if (byKey) keyboard(); else hide(); }

@@ -102,10 +102,20 @@
     tip.hidden = false;
     tipOwner = anchor;
     var dialog = layer(anchor);
+    // Pointer and SVG coordinates are relative to the chart's viewport. A chart drawn in
+    // a same-origin frame can share its parent page's tooltip and stylesheet.
+    var viewport = tip.ownerDocument, view = anchor && anchor.ownerDocument.defaultView;
+    for (; view && view !== viewport.defaultView; view = view.parent) {
+      var frame = view.frameElement;
+      if (!frame) break;
+      var bounds = frame.getBoundingClientRect();
+      x = bounds.left + (frame.clientLeft + x) * (bounds.width / frame.offsetWidth || 1);
+      y = bounds.top + (frame.clientTop + y) * (bounds.height / frame.offsetHeight || 1);
+    }
     var position = presentation ? presentation.position(tip, x, y) : tip.style;
     if (!position) return;
     // Flip and clamp near viewport edges.
-    var box = tip.getBoundingClientRect(), vw = d.documentElement.clientWidth, vh = d.documentElement.clientHeight;
+    var box = tip.getBoundingClientRect(), vw = viewport.documentElement.clientWidth, vh = viewport.documentElement.clientHeight;
     var minX = 8, minY = 8, maxX = vw - 8, maxY = vh - 8, fallback = dialog && !layered();
     if (fallback) {
       var clip = dialog.getBoundingClientRect();

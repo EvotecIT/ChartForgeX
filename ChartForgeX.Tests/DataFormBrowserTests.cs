@@ -311,6 +311,40 @@ public sealed class DataFormBrowserTests {
         AssertNoConsoleErrors(session);
     }
 
+    [BrowserFact]
+    public async Task HoverUsesTheTooltipViewportForAChartMountedInAnOffsetFrame() {
+        var body = "<style nonce=\"" + Nonce + "\">#frame{margin-left:380px;width:300px;height:370px;border:6px solid}</style>"
+            + "<iframe id=\"frame\" title=\"Chart preview\"></iframe><template id=\"copy\">" + Data(Orders(), "framed", hover: true) + "</template>";
+        await using var session = await OpenAsync(Page(body, hover: true), 740, 900);
+        var page = session.Page;
+        var at = await page.EvaluateAsync<double[]>("""
+            () => {
+              const frame = document.getElementById('frame'), body = frame.contentDocument.body;
+              body.append(body.ownerDocument.importNode(document.getElementById('copy').content, true));
+              ChartForgeXRenderer.mount(body);
+              const mark = body.querySelector('[data-cfx-category="0"] circle');
+              const point = new DOMPoint(mark.cx.baseVal.value, mark.cy.baseVal.value).matrixTransform(mark.getScreenCTM());
+              const box = frame.getBoundingClientRect();
+              // The sample is in the left half of the frame and the right half of the page.
+              return [box.left + frame.clientLeft + point.x, box.top + frame.clientTop + point.y];
+            }
+            """);
+        var tip = page.Locator("#cfx-e-tip");
+        await page.Mouse.MoveAsync((float)at[0], (float)at[1]);
+        Assert.Equal("North", await tip.Locator(".cfx-e-tip-head").TextContentAsync());
+        Assert.True(await tip.EvaluateAsync<bool>("el => el.classList.contains('cfx-h-tip-start')"));
+        var stop = page.FrameLocator("#frame").Locator(".cfx-h-stop");
+        await stop.FocusAsync();
+        await stop.PressAsync("Home");
+        Assert.Equal("North", await tip.Locator(".cfx-e-tip-head").TextContentAsync());
+        Assert.True(await tip.EvaluateAsync<bool>("el => el.classList.contains('cfx-h-tip-start')"));
+        await stop.PressAsync("Escape");
+        await page.WaitForFunctionAsync("() => document.getElementById('cfx-e-tip').hidden");
+        Assert.Equal(0, await page.Locator("#cfx-e-tip[style]").CountAsync());
+        Assert.Equal("[]", await page.EvaluateAsync<string>("() => JSON.stringify(violations)"));
+        AssertNoConsoleErrors(session);
+    }
+
     // Given ticks draw the value axis of a line chart; a chart on a fixed scale, such as win/loss by sign, refuses them.
     [BrowserFact]
     public async Task GivenValueTicksDrawTheValueAxisOfChartsThatHaveOne() {
