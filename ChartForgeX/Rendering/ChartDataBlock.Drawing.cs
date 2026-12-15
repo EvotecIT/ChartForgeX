@@ -84,7 +84,8 @@ internal sealed partial class ChartDataBlock {
             ChartSeriesKind.Bar when series.All(item => item.StackGroup != null && item.StackGroup == first.StackGroup) => "stacked",
             _ => null
         };
-        if (type == null) return null;
+        // Only lines and areas step; a stepped bar series isn't drawn from its data.
+        if (type == null || type is not ("line" or "area" or "stacked-area") && first.Interpolation != ChartInterpolation.Linear) return null;
         // The browser places values on a linear axis from zero over the data, and draws a line through every sample.
         var axis = ChartCartesianOrientation.ValueAxis(chart, first.ValueAxis);
         if (axis.Scale != ChartScaleKind.Linear || axis.Max.HasValue || axis.Min is double min && (min != 0 || series.Any(item => item.RenderPoints.Any(point => point.Y < 0))))
@@ -116,10 +117,12 @@ internal sealed partial class ChartDataBlock {
             }
         }
         // Lines and areas over time are placed by instant; everything else takes one equal band per category.
-        // The browser reads instants to the millisecond, so samples closer than that would collide there.
+        // The browser reads instants to the millisecond, so samples less than a millisecond apart would collide or move there.
         if (source.IsTime) {
-            for (var index = 1; index < keys.Length; index++)
-                if (Math.Truncate(ChartDataTimeRule.Unix(keys[index].X) / 10d) <= Math.Truncate(ChartDataTimeRule.Unix(keys[index - 1].X) / 10d)) return null;
+            for (var index = 1; index < keys.Length; index++) {
+                long at = ChartDataTimeRule.Unix(keys[index].X), before = ChartDataTimeRule.Unix(keys[index - 1].X);
+                if (at - before < 10 || Math.Truncate(at / 10d) <= Math.Truncate(before / 10d)) return null;
+            }
             return type is "line" or "area" or "stacked-area" ? type : null;
         }
         for (var index = 1; index < keys.Length; index++) if (keys[index].X - keys[index - 1].X != 1) return null;
@@ -171,7 +174,7 @@ internal sealed partial class ChartDataBlock {
         if (!string.IsNullOrWhiteSpace(drawing.Title)) json.Name("title").Text(drawing.Title!);
         if (!string.IsNullOrWhiteSpace(drawing.Description)) json.Name("desc").Text(drawing.Description!);
         // Steps change value where the native path changes it (ChartPathBuilder): every series steps alike.
-        var first = drawing.Type == "heatmap" ? null : Effective(_chart, _chart.Series[0]);
+        var first = drawing.Type is "line" or "area" or "stacked-area" ? Effective(_chart, _chart.Series[0]) : null;
         if (first?.Interpolation == ChartInterpolation.Step)
             json.Name("step").Text(first.StepPosition switch { ChartStepPosition.Start => "start", ChartStepPosition.Middle => "middle", _ => "end" });
         // Text, axis text and grid lines, painted as the native drawing paints them.
