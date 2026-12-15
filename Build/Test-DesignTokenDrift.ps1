@@ -2,10 +2,10 @@
 .SYNOPSIS
 Checks the embedded visual tokens against the HtmlForgeX generated contract.
 .DESCRIPTION
-Uses an explicit generated file, the sibling HtmlForgeX checkout, or the newest
-installed HtmlForgeX package carrying the contract. Compares the token version
-and SHA-256 of LF-normalized UTF-8 content. With no source available, reports an
-explicit skip; it never downloads packages or modifies either copy.
+Uses an explicit generated file or the sibling HtmlForgeX checkout. HtmlForgeX
+packages don't ship the generated file, so there is no package source. Compares the
+token version and SHA-256 of LF-normalized UTF-8 content. With no source
+available, reports an explicit skip; it never modifies either copy.
 .PARAMETER SourcePath
 Generated HtmlForgeX token file. An explicitly selected missing file is an error.
 .EXAMPLE
@@ -36,21 +36,10 @@ if ($SourcePath) {
         }
     }
     $SourcePath = $candidates | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
-    if (-not $SourcePath) {
-        $packageRoot = if ($env:NUGET_PACKAGES) { $env:NUGET_PACKAGES } else { Join-Path $HOME '.nuget/packages' }
-        $packageRoot = Join-Path $packageRoot 'htmlforgex'
-        if (Test-Path -LiteralPath $packageRoot) {
-            $SourcePath = Get-ChildItem -LiteralPath $packageRoot -Directory |
-                Where-Object { $_.Name -match '^\d+\.\d+\.\d+$' } |
-                Sort-Object { [version]$_.Name } -Descending |
-                ForEach-Object { Join-Path $_.FullName 'contentFiles/any/any/DesignTokens/evotec.chartforgex.tokens.json' } |
-                Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
-        }
-    }
 }
 
 if (-not $SourcePath) {
-    Write-Host 'SKIP: visual token drift check; no HtmlForgeX generated sibling or package contract is available.'
+    Write-Host 'SKIP: visual token drift check; no HtmlForgeX checkout or CHARTFORGEX_TOKEN_SOURCE is available.'
     return
 }
 

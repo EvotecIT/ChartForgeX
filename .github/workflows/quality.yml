@@ -140,13 +140,15 @@ jobs:
           fi
 
   design-token-drift:
-    # The canonical token file lives in the private HtmlForgeX repository. The check reads it with a
-    # read-only token; without one (forks, or before the secret exists) it warns instead of passing silently.
+    # The canonical token file lives in the private HtmlForgeX repository, and no HtmlForgeX package ships it.
+    # The check reads it with a read-only token. Fork and Dependabot runs get no secrets, so they only warn;
+    # anywhere else a missing token fails the job, because a warning on a green job hides drift.
     name: Design token drift
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
       HTMLFORGEX_READ_TOKEN: ${{ secrets.HTMLFORGEX_READ_TOKEN }}
+      SECRETS_WITHHELD: ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) || github.actor == 'dependabot[bot]' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -171,8 +173,12 @@ jobs:
         shell: pwsh
         run: |
           if (-not $env:HTMLFORGEX_READ_TOKEN) {
-              Write-Host '::warning title=Design token drift not checked::Set the HTMLFORGEX_READ_TOKEN secret to compare the embedded tokens with HtmlForgeX.'
-              return
+              if ($env:SECRETS_WITHHELD -eq 'true') {
+                  Write-Host '::warning title=Design token drift not checked::This run has no access to secrets, so the embedded tokens were not compared with HtmlForgeX.'
+                  return
+              }
+              Write-Host '::error title=Design token drift not checked::Set the HTMLFORGEX_READ_TOKEN secret (read access to EvotecIT/HtmlForgeX contents) to compare the embedded tokens with HtmlForgeX.'
+              exit 1
           }
           ./Build/Test-DesignTokenDrift.ps1 -SourcePath htmlforgex/Generated/Tokens/ChartForgeX/evotec.chartforgex.tokens.json
 
