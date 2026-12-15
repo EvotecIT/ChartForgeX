@@ -21,7 +21,7 @@
     <Version>$(ChartForgeXProductVersion)</Version>
     <Authors>Evotec</Authors>
     <Description>Native Mermaid compatibility parsing foundations for ChartForgeX visual artifact pipelines. Targets .NET 10, .NET Framework 4.7.2 and .NET Standard 2.0.</Description>
-    <PackageReleaseNotes>ChartForgeX 5.3.0 adds pointer and keyboard hover for line and area charts rendered from data. The shared tooltip shows the nearest sample, keeps formatted values and series colours.</PackageReleaseNotes>
+    <PackageReleaseNotes>ChartForgeX 5.4.0 renders step lines, step areas and stacked areas from chart data, with pointer and keyboard hover values. Data rendering respects theme defaults and series order, requires whole-millisecond time samples, and excludes stepped bars.</PackageReleaseNotes>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageIcon>ChartForgeX.png</PackageIcon>
