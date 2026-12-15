@@ -221,6 +221,7 @@ internal static partial class SmokeTests {
         ("Paired themes apply reusable presentation", PairedThemesApplyReusablePresentation),
         ("Theme series defaults resolve below explicit series settings", ThemeSeriesDefaultsResolveBelowExplicitSeriesSettings),
         ("Theme JSON loads series defaults per kind", ThemeJsonLoadsSeriesDefaultsPerKind),
+        ("Theme curves reach series added by chart helpers", ThemeCurvesReachSeriesAddedByChartHelpers),
         ("Rendering uses invariant culture", RenderingUsesInvariantCulture),
         ("Report themes expose visual quality tokens", ReportThemesExposeVisualTokens),
         ("Standalone HTML uses a visible page background", StandaloneHtmlUsesVisibleBackground),

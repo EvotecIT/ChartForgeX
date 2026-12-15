@@ -50,6 +50,37 @@ internal static partial class SmokeTests {
             "Themes should reject defaults the kind never draws.");
     }
 
+    private static void ThemeCurvesReachSeriesAddedByChartHelpers() {
+        var line = Points(1, 3, 2);
+        var cases = new (string Helper, Func<Chart, Chart> Add, ChartSeriesKind Kind, ChartInterpolation Theme, ChartInterpolation Expected)[] {
+            ("AddLine", chart => chart.AddLine("Values", line), ChartSeriesKind.Line, ChartInterpolation.Smooth, ChartInterpolation.Smooth),
+            ("AddLine", chart => chart.AddLine("Values", line), ChartSeriesKind.Line, ChartInterpolation.Step, ChartInterpolation.Step),
+            ("typed AddLine", chart => chart.AddLine("Values", new[] { 1d, 3d, 2d }, value => value, value => value), ChartSeriesKind.Line, ChartInterpolation.Step, ChartInterpolation.Step),
+            ("AddStepLine", chart => chart.AddStepLine("Values", line), ChartSeriesKind.StepLine, ChartInterpolation.Linear, ChartInterpolation.Linear),
+            ("AddArea", chart => chart.AddArea("Values", line), ChartSeriesKind.Area, ChartInterpolation.Smooth, ChartInterpolation.Smooth),
+            ("AddStepArea", chart => chart.AddStepArea("Values", line), ChartSeriesKind.StepArea, ChartInterpolation.Smooth, ChartInterpolation.Smooth),
+            ("AddStackedArea", chart => chart.AddStackedArea("Values", line), ChartSeriesKind.StackedArea, ChartInterpolation.Step, ChartInterpolation.Step),
+            ("AddBarLineCombo", chart => chart.AddBarLineCombo("Bars", line, "Values", line), ChartSeriesKind.Line, ChartInterpolation.Smooth, ChartInterpolation.Smooth),
+            ("AddSmoothLine", chart => chart.AddSmoothLine("Values", line), ChartSeriesKind.Line, ChartInterpolation.Step, ChartInterpolation.Smooth),
+            ("AddSmoothArea", chart => chart.AddSmoothArea("Values", line), ChartSeriesKind.Area, ChartInterpolation.Linear, ChartInterpolation.Smooth),
+            ("AddSmoothStackedArea", chart => chart.AddSmoothStackedArea("Values", line), ChartSeriesKind.StackedArea, ChartInterpolation.Step, ChartInterpolation.Smooth),
+            ("AddLine with an authored curve", chart => { chart.AddLine("Values", line).Series[0].Interpolation = ChartInterpolation.Linear; return chart; }, ChartSeriesKind.Line, ChartInterpolation.Smooth, ChartInterpolation.Linear)
+        };
+        foreach (var (helper, add, kind, curve, expected) in cases) {
+            var theme = VisualTheme.Graphite().Configure(builder => builder.Series(kind, defaults => defaults.Interpolation = curve));
+            var chart = add(Chart.Create());
+            var series = chart.Series[chart.Series.Count - 1];
+            var unthemed = series.Interpolation;
+            Assert(series.WithThemeDefaults(theme, chart.Options).Interpolation == expected,
+                helper + " under a " + curve + " theme should draw " + expected + ".");
+            Assert(series.WithThemeDefaults(VisualTheme.Graphite(), chart.Options).Interpolation == unthemed,
+                helper + " without a curve theme should keep its own curve.");
+        }
+        Assert(Chart.Create().AddLine("Values", line).Series[0].Interpolation == ChartInterpolation.Linear
+            && Chart.Create().AddStepLine("Values", line).Series[0].Interpolation == ChartInterpolation.Step,
+            "Helpers without a curve should still draw straight lines and steps.");
+    }
+
     private static void ThemeJsonLoadsSeriesDefaultsPerKind() {
         var document = VisualTheme.Graphite().ToJson();
         var json = document.Substring(0, document.LastIndexOf('}')) + ",\"series\":{"
@@ -68,6 +99,8 @@ internal static partial class SmokeTests {
         var svg = Chart.Create().Theme(theme).AddLine("Values", Points(1, 3, 2)).ToSvg();
         Assert(svg.Contains("stroke-width=\"4\"", StringComparison.Ordinal) && svg.Contains("stroke-dasharray=\"5 2\"", StringComparison.Ordinal),
             "A theme file should restyle a line chart that carries no styling code.");
+        var plainSvg = Chart.Create().AddLine("Values", Points(1, 3, 2)).ToSvg();
+        Assert(LineCurves(svg) && !LineCurves(plainSvg), "A theme file's curve should reach a line chart that carries no styling code.");
         var reloaded = VisualTheme.FromJson(theme.ToJson());
         Assert(reloaded.ToJson() == theme.ToJson() && reloaded.SeriesDefaults.Keys.OrderBy(kind => kind).SequenceEqual(new[] { ChartSeriesKind.Line, ChartSeriesKind.HorizontalBar }),
             "Exported themes should round-trip their series defaults.");
@@ -78,4 +111,7 @@ internal static partial class SmokeTests {
         AssertThrows<ArgumentException>(() => VisualTheme.FromJson(document.Substring(0, document.LastIndexOf('}')) + ",\"series\":{\"bar\":{\"curve\":\"smooth\"}}}"),
             "Theme JSON should reject a setting the kind never draws.");
     }
+
+    private static bool LineCurves(string svg) => System.Text.RegularExpressions.Regex.Matches(svg, "<path[^>]*data-cfx-role=\"line\"[^>]*>")
+        .Cast<System.Text.RegularExpressions.Match>().Any(match => System.Text.RegularExpressions.Regex.IsMatch(match.Value, " d=\"[^\"]*C"));
 }
