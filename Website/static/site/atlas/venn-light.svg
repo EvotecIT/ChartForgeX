@@ -1,11 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" id="cfx-visual-4a888452" width="728" height="546" viewBox="0 12 728 546" role="img" aria-labelledby="cfx-visual-4a888452-title cfx-visual-4a888452-desc" preserveAspectRatio="xMidYMid meet" shape-rendering="geometricPrecision" text-rendering="geometricPrecision" data-cfx-look="graphite" style="max-width:100%;height:auto;display:block" data-cfx-label-layout="measured" data-cfx-label-count="5" data-cfx-label-dropped="0">
-<title id="cfx-visual-4a888452-title">Mermaid Venn</title>
-<desc id="cfx-visual-4a888452-desc">Static ChartForgeX visual block.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" id="cfx-visual-e8fb4814" width="728" height="546" viewBox="0 12 728 546" role="img" aria-labelledby="cfx-visual-e8fb4814-title cfx-visual-e8fb4814-desc" preserveAspectRatio="xMidYMid meet" shape-rendering="geometricPrecision" text-rendering="geometricPrecision" data-cfx-look="graphite" style="max-width:100%;height:auto;display:block" data-cfx-label-layout="measured" data-cfx-label-count="5" data-cfx-label-dropped="0">
+<title id="cfx-visual-e8fb4814-title">Mermaid Venn</title>
+<desc id="cfx-visual-e8fb4814-desc">Static ChartForgeX visual block.</desc>
 <defs>
-<style>#cfx-visual-4a888452 .cfx-guide-stroke,#cfx-visual-4a888452 .cfx-premium-stroke{vector-effect:non-scaling-stroke;shape-rendering:geometricPrecision}#cfx-visual-4a888452 text{text-rendering:geometricPrecision;-webkit-font-smoothing:antialiased}</style>
-<clipPath id="cfx-visual-4a888452-visualCardClip"><rect x="0" y="0" width="760" height="570" rx="10"/></clipPath>
+<style>#cfx-visual-e8fb4814 .cfx-guide-stroke,#cfx-visual-e8fb4814 .cfx-premium-stroke{vector-effect:non-scaling-stroke;shape-rendering:geometricPrecision}#cfx-visual-e8fb4814 text{text-rendering:geometricPrecision;-webkit-font-smoothing:antialiased}</style>
+<clipPath id="cfx-visual-e8fb4814-visualCardClip"><rect x="0" y="0" width="760" height="570" rx="10"/></clipPath>
 </defs>
-<rect data-cfx-role="visual-card" class="cfx-guide-stroke" x="0.5" y="0.5" width="759" height="569" rx="10" fill="#FFFFFF" stroke="#E2E4E7"/>
+<rect data-cfx-role="visual-card" class="cfx-guide-stroke" x="0.5" y="0.5" width="759" height="569" rx="10" fill="#FFFFFF" stroke="#E4E6E9"/>
 <text data-cfx-role="visual-title" x="30" y="44.926" fill="#16181C" font-family="Archivo, &quot;Segoe UI Variable Text&quot;, &quot;Segoe UI&quot;, system-ui, -apple-system, sans-serif" font-size="17" font-weight="700" data-cfx-label-original="Mermaid Venn" data-cfx-label-status="placed" data-cfx-label-x="30" data-cfx-label-y="30" data-cfx-label-width="115.733" data-cfx-label-height="18.496">Mermaid Venn</text>
 <text data-cfx-role="visual-subtitle" x="30" y="66.91" fill="#4D525B" font-family="Archivo, &quot;Segoe UI Variable Text&quot;, &quot;Segoe UI&quot;, system-ui, -apple-system, sans-serif" font-size="13" data-cfx-label-original="Venn" data-cfx-label-status="placed" data-cfx-label-x="30" data-cfx-label-y="55.496" data-cfx-label-width="29.601" data-cfx-label-height="14.144">Venn</text>
 <g data-cfx-role="venn-layout" data-max-relative-area-error="1.1102230246251565E-16" data-area-accurate="true"><circle data-cfx-role="venn-set" data-set-id="A" cx="292.423" cy="311.32" r="226.18" fill="rgba(238,68,85,0.251)" stroke="#2A78D6" stroke-width="3"/>

@@ -8,8 +8,27 @@
     'font-family', 'font-size', 'font-weight', 'font-style', 'font-stretch', 'font-variant', 'letter-spacing',
     'word-spacing', 'text-anchor', 'dominant-baseline', 'text-decoration-line', 'text-decoration-color',
     'text-decoration-style', 'text-decoration-thickness'];
-  // Browser mode retains editable text; adapter-selected native ink stays authoritative in detached exports.
-  const prepare = (source, copy, png) => {
+  const embedSplitStyles = (source, copy) => {
+    const links = new Set();
+    for (const owner of new Set([source.ownerDocument, source.getRootNode()]))
+      for (const link of owner.querySelectorAll('link[data-cfx-external-styles="true"]')) links.add(link);
+    const sheets = [];
+    for (const link of links) {
+      try {
+        if (link.sheet) sheets.push(Array.from(link.sheet.cssRules, rule => rule.cssText).join('\n'));
+      } catch {
+        // Cross-origin CSS rules can be unreadable.
+      }
+    }
+    const css = sheets.filter(Boolean).join('\n');
+    if (!css) return;
+    // Keep the stylesheet in the detached export.
+    const style = copy.ownerDocument.createElementNS(copy.namespaceURI, 'style');
+    style.textContent = css;
+    copy.insertBefore(style, copy.firstChild);
+  };
+  // Keep browser text editable and preserve native ink in exports.
+  const prepare = (source, copy, png, pdf = false) => {
     const sources = [source, ...source.querySelectorAll('*')], copies = [copy, ...copy.querySelectorAll('*')];
     const ids = new Set(Array.from(source.querySelectorAll('[id]'), node => node.id));
     const resources = new Set(Array.from(copy.querySelectorAll('[data-cfx-png-text-resources] path[id], [data-cfx-native-text-resources] path[id]'), node => node.id));
@@ -17,7 +36,7 @@
     sources.forEach((node, index) => {
       let target = copies[index];
       let decorated = decorations.get(node.parentElement) === true;
-      // Resource paths intentionally inherit the accepted text paint from their eventual <use>.
+      // Exported <use> supplies the paint.
       if (!node.closest('[data-cfx-png-text-resources], [data-cfx-native-text-resources]')) {
         const style = node.ownerDocument.defaultView.getComputedStyle(node);
         for (const property of properties) {
@@ -30,7 +49,7 @@
       // SVG decorations propagate from ancestors even when the text's computed line is none.
       decorations.set(node, decorated);
       const captured = target.getAttribute('data-cfx-png-glyphs');
-      // Detached SVG images may use a fallback face. Keep the accepted live advance for plain decorated text.
+      // Preserve text advance when detached SVGs use a fallback face.
       if (png && target.localName === 'text' && decorated && !node.firstElementChild
         && !node.hasAttribute('textLength') && !node.hasAttribute('lengthAdjust')) {
         const advance = node.getComputedTextLength?.();
@@ -43,7 +62,9 @@
         if (glyphs.every(([id, transform, extra]) => resources.has(id) && !extra
           && /^matrix\([-+0-9.eE ]+\)$/.test(transform))) {
           const group = target.ownerDocument.createElementNS('http://www.w3.org/2000/svg', 'g');
-          for (const attribute of target.attributes) group.setAttributeNS(attribute.namespaceURI, attribute.name, attribute.value);
+          // Apply inline styles through CSSOM for CSP.
+          for (const attribute of target.attributes) if (attribute.name !== 'style') group.setAttributeNS(attribute.namespaceURI, attribute.name, attribute.value);
+          if (target.style?.cssText) group.style.cssText = target.style.cssText;
           for (const name of ['x', 'y', 'dx', 'dy', 'textLength', 'lengthAdjust']) group.removeAttribute(name);
           group.style.setProperty('fill-rule', 'nonzero');
           for (const [id, transform] of glyphs) {
@@ -61,6 +82,8 @@
     for (const defs of copy.querySelectorAll('[data-cfx-png-text-resources]')) {
       if (png) defs.removeAttribute('data-cfx-png-text-resources'); else defs.remove();
     }
+    // PDF uses the computed paint above. The extra stylesheet is for detached SVG and PNG readers.
+    if (!pdf) embedSplitStyles(source, copy);
   };
   const maximumRootBytes = 2 * 1024 * 1024, maximumDistinctBytes = 4 * 1024 * 1024, maximumRoots = 32;
   const registrations = new Map(), mounted = new WeakMap();
@@ -179,7 +202,7 @@
         const known = registrations.get(identity);
         if (known && known.rootId === resource.id && known.bytes.length === resource.length
           && (!resource.payload || resource.payload === known.payload)) {
-          // Acquire the exact current owned view before its predecessor releases it. No registry/path lookup occurs.
+          // Acquire the current view before releasing its predecessor.
           pending.push(accept(binding, registerBinary(alias, known.bytes, { weight, style })).catch(() => {}));
         } else if (resource.payload) pending.push(rootBytes(resource).then(bytes => {
           if (!current()) return;
