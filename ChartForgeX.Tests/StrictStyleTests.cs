@@ -11,6 +11,16 @@ namespace ChartForgeX.Tests;
 public sealed class StrictStyleTests {
     private const string Nonce = "n0nce";
 
+    [Fact]
+    public void Extract_AdjacentTags_KeepTheirOwnClassesAndStyles() {
+        var result = HtmlStrictStyles.Extract("<svg><path CLASS='first' STYLE='fill:red'/><g title='> style=x'/>" +
+            "<style MEDIA='print'>.x{fill:blue}</style><text style='fill:red'>x</text></svg>");
+        Assert.Contains("CLASS='first cfx-s-", result.Markup, StringComparison.Ordinal);
+        Assert.Contains("<g title='> style=x'/>", result.Markup, StringComparison.Ordinal);
+        Assert.Contains("<text class=\"cfx-s-", result.Markup, StringComparison.Ordinal);
+        Assert.Contains("@media print{.x{fill:blue}}", result.StyleSheet, StringComparison.Ordinal);
+    }
+
     [BrowserFact]
     public async Task EmbeddedAndOnDemandDrilldownWorkUnderAnEnforcedNoncePolicy() {
         if (!InteractiveChartBrowser.Enabled) return;

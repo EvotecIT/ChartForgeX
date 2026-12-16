@@ -30,6 +30,8 @@ public static class HtmlStrictStyles {
     // fonts and scoped rules. Hosts without a nonce of ours receive every rule in the stylesheet instead.
     private static HtmlStrictStyleFragment Extract(string html, string? svgStyleNonce) {
         if (html == null) throw new ArgumentNullException(nameof(html));
+        if (html.IndexOf("style", StringComparison.OrdinalIgnoreCase) < 0) return new HtmlStrictStyleFragment(html, string.Empty);
+        var tag = new Tag();
         var svgDepth = 0;
         var markup = new StringBuilder(html.Length);
         var sheet = new StringBuilder();
@@ -46,8 +48,7 @@ public static class HtmlStrictStyles {
                 if (svgDepth > 0 && string.Compare(html, open, "</svg", 0, 5, StringComparison.OrdinalIgnoreCase) == 0) svgDepth--;
                 markup.Append('<'); position = open + 1; continue;
             }
-            var tag = Tag.Read(html, open);
-            if (tag == null) { markup.Append(html, open, html.Length - open); break; }
+            if (!tag.Read(html, open)) { markup.Append(html, open, html.Length - open); break; }
             if (tag.Name == "svg" && !tag.SelfClosing) svgDepth++;
             if (tag.Name == "style" && svgDepth > 0 && tag.SelfClosing) {
                 position = tag.End;
@@ -128,37 +129,46 @@ public static class HtmlStrictStyles {
 
     private sealed class Tag {
         private readonly List<(string Name, int Start, int End, int ValueStart, int ValueEnd)> _attributes = new();
-        private Tag(string name, int open) { Name = name; Open = open; }
-        internal string Name { get; }
-        internal int Open { get; }
+        internal string Name { get; private set; } = string.Empty;
+        internal int Open { get; private set; }
         internal int End { get; private set; }
         internal bool SelfClosing { get; private set; }
 
-        internal static Tag? Read(string html, int open) {
+        internal bool Read(string html, int open) {
+            // Reuse the parser for this fragment. Only three attribute names are
+            // consumed below, but parse every value so quoted delimiters stay intact.
+            _attributes.Clear();
+            Open = open;
+            SelfClosing = false;
             var index = open + 1;
             while (index < html.Length && !char.IsWhiteSpace(html[index]) && html[index] != '>' && html[index] != '/') index++;
-            var tag = new Tag(html.Substring(open + 1, index - open - 1).ToLowerInvariant(), open);
+            Name = html.Substring(open + 1, index - open - 1).ToLowerInvariant();
             while (index < html.Length) {
                 while (index < html.Length && char.IsWhiteSpace(html[index])) index++;
-                if (index >= html.Length) return null;
-                if (html[index] == '>') { tag.End = index + 1; return tag; }
+                if (index >= html.Length) return false;
+                if (html[index] == '>') { End = index + 1; return true; }
                 if (html[index] == '/') {
-                    if (index + 1 < html.Length && html[index + 1] == '>') { tag.SelfClosing = true; tag.End = index + 2; return tag; }
+                    if (index + 1 < html.Length && html[index + 1] == '>') { SelfClosing = true; End = index + 2; return true; }
                     index++; continue;
                 }
                 var start = index;
                 while (index < html.Length && !char.IsWhiteSpace(html[index]) && html[index] != '=' && html[index] != '>' && html[index] != '/') index++;
-                var name = html.Substring(start, index - start);
+                string? name = null;
+                if (index - start == 5) {
+                    if (string.Compare(html, start, "style", 0, 5, StringComparison.OrdinalIgnoreCase) == 0) name = "style";
+                    else if (string.Compare(html, start, "class", 0, 5, StringComparison.OrdinalIgnoreCase) == 0) name = "class";
+                    else if (string.Compare(html, start, "media", 0, 5, StringComparison.OrdinalIgnoreCase) == 0) name = "media";
+                }
                 var cursor = index;
                 while (cursor < html.Length && char.IsWhiteSpace(html[cursor])) cursor++;
                 int valueStart = -1, valueEnd = -1;
                 if (cursor < html.Length && html[cursor] == '=') {
                     cursor++;
                     while (cursor < html.Length && char.IsWhiteSpace(html[cursor])) cursor++;
-                    if (cursor >= html.Length) return null;
+                    if (cursor >= html.Length) return false;
                     if (html[cursor] == '"' || html[cursor] == '\'') {
                         var close = html.IndexOf(html[cursor], cursor + 1);
-                        if (close < 0) return null;
+                        if (close < 0) return false;
                         valueStart = cursor + 1; valueEnd = close; index = close + 1;
                     } else {
                         valueStart = cursor;
@@ -166,9 +176,9 @@ public static class HtmlStrictStyles {
                         valueEnd = cursor; index = cursor;
                     }
                 }
-                tag._attributes.Add((name, start, index, valueStart, valueEnd));
+                if (name != null) _attributes.Add((name, start, index, valueStart, valueEnd));
             }
-            return null;
+            return false;
         }
 
         internal string? Value(string html, string name) {
