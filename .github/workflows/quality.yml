@@ -147,7 +147,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
-      HTMLFORGEX_READ_TOKEN: ${{ secrets.HTMLFORGEX_READ_TOKEN }}
+      HTMLFORGEX_READ_TOKEN: ${{ secrets.READ_ALL }}
       SECRETS_WITHHELD: ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) || github.actor == 'dependabot[bot]' }}
     steps:
       - name: Checkout
@@ -177,7 +177,7 @@ jobs:
                   Write-Host '::warning title=Design token drift not checked::This run has no access to secrets, so the embedded tokens were not compared with HtmlForgeX.'
                   return
               }
-              Write-Host '::error title=Design token drift not checked::Set the HTMLFORGEX_READ_TOKEN secret (read access to EvotecIT/HtmlForgeX contents) to compare the embedded tokens with HtmlForgeX.'
+              Write-Host '::error title=Design token drift not checked::Make the READ_ALL organization secret (read access to EvotecIT/HtmlForgeX contents) available to this repository to compare the embedded tokens with HtmlForgeX.'
               exit 1
           }
           ./Build/Test-DesignTokenDrift.ps1 -SourcePath htmlforgex/Generated/Tokens/ChartForgeX/evotec.chartforgex.tokens.json
