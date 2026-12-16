@@ -50,14 +50,29 @@ internal sealed class CompactSvgNode {
             return null;
         }
         set {
-            var index = _attributes.FindIndex(attribute => attribute.Key == name);
+            int index = 0;
+            while (index < _attributes.Count && _attributes[index].Key != name) index++;
+            if (index == _attributes.Count) index = -1;
             if (value == null) { if (index >= 0) _attributes.RemoveAt(index); }
             else if (index >= 0) _attributes[index] = new KeyValuePair<string, string>(name, value);
             else _attributes.Add(new KeyValuePair<string, string>(name, value));
         }
     }
 
-    /// <summary>Takes the place of its only child, keeping its own position in the tree.</summary>
+    // The discarded child owns its contents exclusively. Keep the parent attributes
+    // first and put the surviving tooltip ahead of the child's other content.
+    internal void Absorb(CompactSvgNode child) {
+        var title = child.Title ?? Title;
+        Name = child.Name;
+        _attributes.AddRange(child._attributes);
+        Children = child.Children;
+        if (title != null && (Children.Count == 0 || !ReferenceEquals(Children[0], title))) {
+            Children.Remove(title);
+            Children.Insert(0, title);
+        }
+    }
+
+    /// <summary>Replaces this element while keeping its position in the tree.</summary>
     internal void Become(string name, IEnumerable<KeyValuePair<string, string>> attributes, List<object> children) {
         Name = name;
         _attributes.Clear();

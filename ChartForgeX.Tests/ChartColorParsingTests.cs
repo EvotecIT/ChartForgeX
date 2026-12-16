@@ -8,6 +8,15 @@ namespace ChartForgeX.Tests;
 /// <see cref="ChartColor.FromHex"/> does, including channels the framework parser pads with white space.
 /// </summary>
 public sealed class ChartColorParsingTests {
+    [Theory]
+    [InlineData("#aBc", 170, 187, 204, 255)]
+    [InlineData(" 0fA9 ", 0, 255, 170, 153)]
+    [InlineData("12efAB", 18, 239, 171, 255)]
+    [InlineData("#10aB02fE", 16, 171, 2, 254)]
+    public void FromHex_MixedCaseChannels_PreservesRgbAndAlpha(string hex, byte r, byte g, byte b, byte a) {
+        Assert.Equal(new ChartColor(r, g, b, a), ChartColor.FromHex(hex));
+    }
+
     public static IEnumerable<object[]> Inputs => new[] {
         "#34D399", "34d399", "#34D39980", "#abc", "#abcd", "abc", " #34D399 ", "#", "##abc", "#12", "#12345", "#1234567",
         "none", "url(#cfx-area0)", "var(--brand, #112233)", "currentColor", "rgba(1,2,3,0.5)", "#gg0000", "#00gg00",

@@ -118,20 +118,13 @@ public sealed class TextStyle {
     public double EffectiveFontSize => Baseline == TextBaseline.Normal ? FontSize : FontSize * 0.65;
 
     /// <summary>Creates a copy that can be modified independently.</summary>
-    public TextStyle Clone() => new() {
-        Font = Font.Clone(),
-        FontSize = FontSize,
-        Color = Color,
-        Alignment = Alignment,
-        LineHeight = LineHeight,
-        LetterSpacing = LetterSpacing,
-        UnderlineStyle = UnderlineStyle,
-        StrikethroughStyle = StrikethroughStyle,
-        Baseline = Baseline,
-        TextCase = TextCase,
-        Hinting = Hinting,
-        OpenTypeLanguageTag = OpenTypeLanguageTag
-    };
+    public TextStyle Clone() {
+        // The source has already validated each scalar. Its font is the only
+        // mutable reference and must remain independent on the copy.
+        var copy = (TextStyle)MemberwiseClone();
+        copy._font = _font.Clone();
+        return copy;
+    }
 
     /// <summary>Creates a text style using the supplied size and color.</summary>
     public static TextStyle Create(double fontSize, ChartColor color) => new() { FontSize = fontSize, Color = color };

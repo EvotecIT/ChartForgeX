@@ -75,16 +75,7 @@ public sealed class VisualStatusTokens {
     };
 
     /// <summary>Creates a copy of these status colours.</summary>
-    public VisualStatusTokens Clone() => new() {
-        Critical = Critical,
-        High = High,
-        Medium = Medium,
-        Low = Low,
-        Info = Info,
-        Pass = Pass,
-        Neutral = Neutral,
-        Maintenance = Maintenance
-    };
+    public VisualStatusTokens Clone() => (VisualStatusTokens)MemberwiseClone();
 
     internal static VisualTokenColor Pair(string fill, string ink) => new(ChartColor.FromHex(fill), ChartColor.FromHex(ink));
 

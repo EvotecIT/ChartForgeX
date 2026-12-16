@@ -77,6 +77,35 @@ public sealed class CompactWidthSetTests {
     }
 
     [Fact]
+    public void TimelineWidthsUsePreparedTooltipsOnPlainLanes() {
+        var chart = Timeline(1, 2);
+        chart.Series[0].TooltipFormatter = _ => "Authored status";
+        var drawings = Drawings(new HtmlChartRenderer().RenderWidths(chart, "status", 800, 390)).ToArray();
+        Assert.Equal(2, drawings.Length);
+        foreach (var drawing in drawings) {
+            Assert.Equal(2, drawing.Descendants(Svg + "title").Count(title => title.Value == "Authored status"));
+        }
+    }
+
+    [Fact]
+    public void TimelineWidthsKeepTheAuthoredLinkAndTooltipBesidePlainIntervals() {
+        var chart = Timeline(1, 2);
+        var series = chart.Series[0];
+        var intervals = series.StateTimelineSegments.ToArray();
+        intervals[1] = intervals[1].WithMarkOptions(new ChartMarkOptions(href: "#incident", tooltip: "Open incident"));
+        series.ReplaceStateTimelineSegments(intervals);
+        var html = new HtmlChartRenderer().RenderWidths(chart, "incident-timeline", 800, 390);
+        var drawings = Drawings(html).ToArray();
+        Assert.Equal(2, drawings.Length);
+        foreach (var drawing in drawings) {
+            var link = Assert.Single(drawing.Descendants(Svg + "a"));
+            Assert.Equal("#incident", (string?)link.Attribute("href"));
+            Assert.Contains(link.Descendants(Svg + "title"), title => title.Value == "Open incident");
+            Assert.Contains(drawing.Descendants(Svg + "title"), title => title.Value.Contains("Bucket 0", StringComparison.Ordinal));
+        }
+    }
+
+    [Fact]
     public void WithoutACaptionEachInstantKeepsItsZone() {
         var chart = Timeline(1, 4);
         chart.Options.XAxis.ShowTimeZone = false;

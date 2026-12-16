@@ -105,7 +105,7 @@ internal static partial class VisualSceneSvgRenderer {
                 WriteGroupNavigation(writer, group, decorative, options);
                 string? regionLabel = null;
                 var semanticTarget = group.Id != null && regionLabels != null && regionLabels.TryGetValue(group.Id, out regionLabel);
-                WriteGroupMetadata(writer, group, explorable, decorative, semanticTarget, regionLabel);
+                WriteGroupMetadata(writer, group, explorable, decorative, semanticTarget, regionLabel, options?.ForWidthSet == true);
                 WriteEnhanceGroupHooks(writer, group, i, enhancePlan);
                 if (group.Opacity != 1) writer.Attribute("opacity", group.Opacity);
                 if (group.Metadata.TryGetValue("data-cfx-passive-overlay", out var passive) && passive == "true") writer.Attribute("pointer-events", "none");

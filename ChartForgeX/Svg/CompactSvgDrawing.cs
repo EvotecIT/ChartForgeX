@@ -210,11 +210,7 @@ internal sealed class CompactSvgDrawing {
             if (!Transferable.Contains(attribute.Key) || child[attribute.Key] != null) return false;
         if (child["filter"] != null || child["mask"] != null || child["transform"] != null && (group["clip-path"] != null || group["transform"] != null)) return false;
         if (group["role"] != null && child["aria-label"] != null || child["role"] != null && group["aria-label"] != null) return false;
-        var title = child.Title ?? group.Title;
-        var attributes = group.Attributes.Concat(child.Attributes).ToArray();
-        var content = child.Children.Where(item => !ReferenceEquals(item, title)).ToList();
-        if (title != null) content.Insert(0, title);
-        group.Become(child.Name, attributes, content);
+        group.Absorb(child);
         return group.Is("g");
     }
 

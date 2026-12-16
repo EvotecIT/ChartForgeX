@@ -9,15 +9,15 @@ namespace ChartForgeX.Rendering;
 
 public sealed partial class VisualSvgOptions {
     private bool _compactMarkup;
-    private bool _staticClips;
+    internal bool ForWidthSet { get; private set; }
     internal bool CompactFragment { get; private set; }
 
     /// <summary>Whether rectangle clips that cut nothing are left out, as in a drawing no script reads or zooms.</summary>
-    internal bool OmitsInertClips => _compactMarkup || _staticClips;
+    internal bool OmitsInertClips => _compactMarkup || ForWidthSet;
 
-    /// <summary>A policy for a static drawing that leaves out rectangle clips that cut nothing.</summary>
-    internal VisualSvgOptions WithoutInertClips() {
-        var copy = Copy(); copy._staticClips = true; return copy;
+    /// <summary>A width-set drawing drops inert clips and host data before SVG compaction.</summary>
+    internal VisualSvgOptions AsWidthSetDrawing() {
+        var copy = Copy(); copy.ForWidthSet = true; return copy;
     }
 
     /// <summary>Gets whether the SVG leaves out what only scripts read.</summary>

@@ -70,6 +70,12 @@ internal static partial class VisualScheduleCompiler {
                         ChartDomRoles.StateTimelineGroup, "state-group-" + VisualStateSceneTools.Number(group.Offset));
             for (var laneIndex = 0; laneIndex < model.Lanes.Count; laneIndex++) {
                 var lane = model.Lanes[laneIndex]; var series = chart.Series[lane.SeriesIndex];
+                // Static widths already carry one data block. Marks that need authored
+                // styling, links or formatting still go through identity and readout capture.
+                bool simpleWidth = chart.StaticWidth && frame == null && !series.HasPresentationCallbacks
+                    && series.PreparedTooltips.Count == 0 && series.CapturedLabels.Count == 0
+                    && !series.HasItemStyler && series.Fill == null && series.PointFillOverrides.Count == 0
+                    && series.MarkOptions == null && !series.StateTimelineSegments.Any(item => item.MarkOptions != null);
                 var row = frame?.Row(lane.SeriesIndex);
                 var band = row.HasValue ? Math.Min(row.Value.Height * .9, Math.Max(ChartStateTimelineModel.LaneBandMinimum,
                     Math.Min(ChartStateTimelineModel.LaneBandMaximum, row.Value.Height * .72))) : Math.Max(0, model.LaneBand(plot));
@@ -82,17 +88,19 @@ internal static partial class VisualScheduleCompiler {
                     var bounds = visible ? new ChartRect(left, top, Math.Max(0, Math.Min(width, plot.Right - left)), band) : new ChartRect(plot.Left, top, 0, band);
                     if (visible) frame?.MarkSurfaces.Add(bounds);
                     var metadata = VisualStateSceneTools.StateMetadata(chart, segment.State);
-                    metadata["data-cfx-series"] = lane.SeriesIndex.ToString(); metadata["data-cfx-point"] = segment.PointIndex.ToString();
-                    metadata["data-cfx-series-key"] = series.InteractionIdentityKey; metadata[ChartDomRoles.LaneIdAttribute] = series.InteractionIdentityKey;
-                    model.GroupPlan.DescribeMark(metadata, lane.Group);
-                    metadata["data-cfx-start"] = VisualStateSceneTools.Number(segment.Start); metadata["data-cfx-end"] = VisualStateSceneTools.Number(segment.End);
-                    metadata["data-cfx-label"] = lane.Name + " · " + segment.State.Label;
-                    metadata["data-cfx-meta-start"] = model.FormatInstant(segment.Start); metadata["data-cfx-meta-end"] = model.FormatInstant(segment.End);
-                    metadata["data-cfx-meta-duration"] = ChartStateTimelineModel.FormatDuration(segment.End - segment.Start);
-                    if (!string.IsNullOrWhiteSpace(segment.Detail)) metadata["data-cfx-meta-detail"] = segment.Detail!;
-                    metadata["data-cfx-source-points"] = string.Join(",", segment.SourceIndices);
-                    metadata["data-cfx-derived"] = "timeline-run";
-                    if (!visible) metadata["data-cfx-visible"] = "false";
+                    if (!simpleWidth) {
+                        metadata["data-cfx-series"] = lane.SeriesIndex.ToString(); metadata["data-cfx-point"] = segment.PointIndex.ToString();
+                        metadata["data-cfx-series-key"] = series.InteractionIdentityKey; metadata[ChartDomRoles.LaneIdAttribute] = series.InteractionIdentityKey;
+                        model.GroupPlan.DescribeMark(metadata, lane.Group);
+                        metadata["data-cfx-start"] = VisualStateSceneTools.Number(segment.Start); metadata["data-cfx-end"] = VisualStateSceneTools.Number(segment.End);
+                        metadata["data-cfx-label"] = lane.Name + " · " + segment.State.Label;
+                        metadata["data-cfx-meta-start"] = model.FormatInstant(segment.Start); metadata["data-cfx-meta-end"] = model.FormatInstant(segment.End);
+                        metadata["data-cfx-meta-duration"] = ChartStateTimelineModel.FormatDuration(segment.End - segment.Start);
+                        if (!string.IsNullOrWhiteSpace(segment.Detail)) metadata["data-cfx-meta-detail"] = segment.Detail!;
+                        metadata["data-cfx-source-points"] = string.Join(",", segment.SourceIndices);
+                        metadata["data-cfx-derived"] = "timeline-run";
+                        if (!visible) metadata["data-cfx-visible"] = "false";
+                    }
                     var id = VisualStateSceneTools.SourceId(lane.SeriesIndex, segment.PointIndex);
                     using (VisualStateSceneTools.Mark(builder, id, ChartDomRoles.StateTimelineSegment, bounds, model.SegmentSummary(lane, segment), metadata)) {
                         if (!visible) continue;

@@ -114,21 +114,15 @@ public readonly partial struct ChartColor {
     public static ChartColor FromHex(string hex) {
         if (string.IsNullOrWhiteSpace(hex)) throw new ArgumentException("Hex color must not be empty.", nameof(hex));
         var value = hex.Trim();
-        if (value[0] == '#') value = value.Substring(1);
-        if (value.Length == 3 || value.Length == 4) {
-            var r = ParseHexByte(new string(value[0], 2), nameof(hex));
-            var g = ParseHexByte(new string(value[1], 2), nameof(hex));
-            var b = ParseHexByte(new string(value[2], 2), nameof(hex));
-            var a = value.Length == 4 ? ParseHexByte(new string(value[3], 2), nameof(hex)) : (byte)255;
-            return new ChartColor(r, g, b, a);
-        }
-
-        if (value.Length == 6 || value.Length == 8) {
-            var r = ParseHexByte(value.Substring(0, 2), nameof(hex));
-            var g = ParseHexByte(value.Substring(2, 2), nameof(hex));
-            var b = ParseHexByte(value.Substring(4, 2), nameof(hex));
-            var a = value.Length == 8 ? ParseHexByte(value.Substring(6, 2), nameof(hex)) : (byte)255;
-            return new ChartColor(r, g, b, a);
+        int start = value[0] == '#' ? 1 : 0;
+        int length = value.Length - start;
+        if (length is 3 or 4 or 6 or 8) {
+            int stride = length <= 4 ? 1 : 2;
+            byte Channel(int offset) {
+                int index = start + offset * stride;
+                return ParseHexByte(value[index], value[index + stride - 1], nameof(hex));
+            }
+            return new ChartColor(Channel(0), Channel(1), Channel(2), length is 4 or 8 ? Channel(3) : (byte)255);
         }
 
         throw new ArgumentException("Hex color must use #RGB, #RGBA, #RRGGBB, or #RRGGBBAA notation.", nameof(hex));
@@ -272,7 +266,18 @@ public readonly partial struct ChartColor {
     /// </summary>
     public static ChartColor Black => new(0,0,0);
 
-    private static byte ParseHexByte(string value, string parameterName) {
+    private static byte ParseHexByte(char first, char second, string parameterName) {
+        static int Digit(char c) => c switch {
+            >= '0' and <= '9' => c - '0',
+            >= 'a' and <= 'f' => c - 'a' + 10,
+            >= 'A' and <= 'F' => c - 'A' + 10,
+            _ => -1
+        };
+        int high = Digit(first), low = Digit(second);
+        if ((high | low) >= 0) return (byte)((high << 4) | low);
+
+        // Preserve the framework parser's handling of padded channels on every target.
+        string value = new string(new[] { first, second });
         if (!byte.TryParse(value, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var parsed)) {
             throw new ArgumentException("Hex color contains invalid characters.", parameterName);
         }
