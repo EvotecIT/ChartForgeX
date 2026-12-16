@@ -1,9 +1,9 @@
 {
   "contractVersion": 2,
-  "version": "1.6.1",
+  "version": "1.7.0",
   "name": "Evotec palette v2 (Graphite)",
   "decision": "Palette and typography review, 2026-11-02",
-  "source": "HtmlForgeX HtmlForgeX.Design/Resources/Tokens/evotec.tokens.json 1.6.1 (generated, do not edit)",
+  "source": "HtmlForgeX HtmlForgeX.Design/Resources/Tokens/evotec.tokens.json 1.7.0 (generated, do not edit)",
   "notes": [
     "Semantic roles and status follow the selected design style. Chart data fills use the shared categorical palette; text and control inks retain their independent contrast requirements."
   ],
@@ -137,8 +137,8 @@
     },
     "surface": { "page": "#f5f6f7", "card": "#ffffff", "cardAlt": "#f7f8f9", "line": "#e4e6e9", "lineStrong": "#cdd0d5" },
     "text": { "primary": "#16181c", "secondary": "#4d525b", "muted": "#626770" },
-    "chrome": { "background": "#ffffff", "text": "#16181c", "textMuted": "#626770", "accent": "#11776f", "tooltipSurface": "#ffffff", "tooltipText": "#16181c", "tooltipMuted": "#626770", "tooltipLine": "#cdd0d5", "focusRing": "#02726a", "tooltipShadow": "0 1px 2px rgba(22, 24, 28, .05), 0 6px 18px -10px rgba(22, 24, 28, .20)" },
-    "accent": { "base": "#11776f", "soft": "#e7f1f1" },
+    "chrome": { "background": "#ffffff", "text": "#16181c", "textMuted": "#626770", "accent": "#2557d6", "tooltipSurface": "#ffffff", "tooltipText": "#16181c", "tooltipMuted": "#626770", "tooltipLine": "#cdd0d5", "focusRing": "#2557d6", "tooltipShadow": "0 1px 2px rgba(22, 24, 28, .05), 0 6px 18px -10px rgba(22, 24, 28, .20)" },
+    "accent": { "base": "#2557d6", "soft": "#e9eefb" },
     "severity": {
       "critical": { "fill": "#d4302f", "ink": "#b8292a" },
       "high": { "fill": "#dd5a17", "ink": "#b4480f" },
@@ -167,8 +167,8 @@
     },
     "surface": { "page": "#0b0c0f", "card": "#16181c", "cardAlt": "#121317", "line": "#2a2d33", "lineStrong": "#3a3d45" },
     "text": { "primary": "#f2f3f5", "secondary": "#b0b4bc", "muted": "#8f949d" },
-    "chrome": { "background": "#0b0c0f", "text": "#f2f3f5", "textMuted": "#9095a0", "accent": "#37c9b8", "tooltipSurface": "#16181c", "tooltipText": "#f2f3f5", "tooltipMuted": "#8f949d", "tooltipLine": "#3a3d45", "focusRing": "#37c9b8", "tooltipShadow": "0 1px 2px rgba(0, 0, 0, .40), 0 10px 26px -14px rgba(0, 0, 0, .70)" },
-    "accent": { "base": "#37c9b8", "soft": "#1b3435" },
+    "chrome": { "background": "#0b0c0f", "text": "#f2f3f5", "textMuted": "#9095a0", "accent": "#7aa5ff", "tooltipSurface": "#16181c", "tooltipText": "#f2f3f5", "tooltipMuted": "#8f949d", "tooltipLine": "#3a3d45", "focusRing": "#7aa5ff", "tooltipShadow": "0 1px 2px rgba(0, 0, 0, .40), 0 10px 26px -14px rgba(0, 0, 0, .70)" },
+    "accent": { "base": "#7aa5ff", "soft": "#262f40" },
     "severity": {
       "critical": { "fill": "#f47171", "ink": "#f47171" },
       "high": { "fill": "#f7924f", "ink": "#f7924f" },

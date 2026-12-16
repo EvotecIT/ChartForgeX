@@ -1,22 +1,22 @@
-<svg xmlns="http://www.w3.org/2000/svg" id="cfx-visual-bd2e519b" width="760" height="570" viewBox="0 0 760 570" role="img" aria-labelledby="cfx-visual-bd2e519b-title cfx-visual-bd2e519b-desc" preserveAspectRatio="xMidYMid meet" shape-rendering="geometricPrecision" text-rendering="geometricPrecision" data-cfx-look="graphite" style="max-width:100%;height:auto;display:block" data-cfx-label-layout="measured" data-cfx-label-count="15" data-cfx-label-dropped="0">
-<title id="cfx-visual-bd2e519b-title">Support journey</title>
-<desc id="cfx-visual-bd2e519b-desc">Static ChartForgeX visual block.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" id="cfx-visual-a798d06b" width="760" height="570" viewBox="0 0 760 570" role="img" aria-labelledby="cfx-visual-a798d06b-title cfx-visual-a798d06b-desc" preserveAspectRatio="xMidYMid meet" shape-rendering="geometricPrecision" text-rendering="geometricPrecision" data-cfx-look="graphite" style="max-width:100%;height:auto;display:block" data-cfx-label-layout="measured" data-cfx-label-count="15" data-cfx-label-dropped="0">
+<title id="cfx-visual-a798d06b-title">Support journey</title>
+<desc id="cfx-visual-a798d06b-desc">Static ChartForgeX visual block.</desc>
 <defs>
-<style>#cfx-visual-bd2e519b .cfx-guide-stroke,#cfx-visual-bd2e519b .cfx-premium-stroke{vector-effect:non-scaling-stroke;shape-rendering:geometricPrecision}#cfx-visual-bd2e519b text{text-rendering:geometricPrecision;-webkit-font-smoothing:antialiased}</style>
-<clipPath id="cfx-visual-bd2e519b-visualCardClip"><rect x="0" y="0" width="760" height="570" rx="10"/></clipPath>
+<style>#cfx-visual-a798d06b .cfx-guide-stroke,#cfx-visual-a798d06b .cfx-premium-stroke{vector-effect:non-scaling-stroke;shape-rendering:geometricPrecision}#cfx-visual-a798d06b text{text-rendering:geometricPrecision;-webkit-font-smoothing:antialiased}</style>
+<clipPath id="cfx-visual-a798d06b-visualCardClip"><rect x="0" y="0" width="760" height="570" rx="10"/></clipPath>
 </defs>
-<rect data-cfx-role="visual-card" class="cfx-guide-stroke" x="0.5" y="0.5" width="759" height="569" rx="10" fill="#16181C" stroke="#272A30"/>
+<rect data-cfx-role="visual-card" class="cfx-guide-stroke" x="0.5" y="0.5" width="759" height="569" rx="10" fill="#16181C" stroke="#2A2D33"/>
 <text data-cfx-role="visual-title" x="18" y="30.926" fill="#F2F3F5" font-family="Archivo, &quot;Segoe UI Variable Text&quot;, &quot;Segoe UI&quot;, system-ui, -apple-system, sans-serif" font-size="17" font-weight="700" data-cfx-label-original="Support journey" data-cfx-label-status="placed" data-cfx-label-x="18" data-cfx-label-y="16" data-cfx-label-width="129.506" data-cfx-label-height="18.496">Support journey</text>
 <text data-cfx-role="visual-subtitle" x="18" y="52.91" fill="#B0B4BC" font-family="Archivo, &quot;Segoe UI Variable Text&quot;, &quot;Segoe UI&quot;, system-ui, -apple-system, sans-serif" font-size="13" data-cfx-label-original="Journey" data-cfx-label-status="placed" data-cfx-label-x="18" data-cfx-label-y="41.496" data-cfx-label-width="47.294" data-cfx-label-height="14.144">Journey</text>
-<line x1="148" x2="742" y1="458" y2="458" stroke="#272A30" stroke-dasharray="3 5"/>
+<line x1="148" x2="742" y1="458" y2="458" stroke="#2A2D33" stroke-dasharray="3 5"/>
 <text data-cfx-role="journey-score-tick" x="136" y="462" text-anchor="end" fill="#B0B4BC" font-family="Archivo, &quot;Segoe UI Variable Text&quot;, &quot;Segoe UI&quot;, system-ui, -apple-system, sans-serif" font-size="11" font-weight="400" data-cfx-label-original="1" data-cfx-label-status="placed" data-cfx-label-x="129.752" data-cfx-label-y="452.342" data-cfx-label-width="6.248" data-cfx-label-height="11.968">1</text>
-<line x1="148" x2="742" y1="387.66" y2="387.66" stroke="#272A30" stroke-dasharray="3 5"/>
+<line x1="148" x2="742" y1="387.66" y2="387.66" stroke="#2A2D33" stroke-dasharray="3 5"/>
 <text data-cfx-role="journey-score-tick" x="136" y="391.66" text-anchor="end" fill="#B0B4BC" font-family="Archivo, &quot;Segoe UI Variable Text&quot;, &quot;Segoe UI&quot;, system-ui, -apple-system, sans-serif" font-size="11" font-weight="400" data-cfx-label-original="2" data-cfx-label-status="placed" data-cfx-label-x="129.752" data-cfx-label-y="382.002" data-cfx-label-width="6.248" data-cfx-label-height="11.968">2</text>
-<line x1="148" x2="742" y1="317.32" y2="317.32" stroke="#272A30" stroke-dasharray="3 5"/>
+<line x1="148" x2="742" y1="317.32" y2="317.32" stroke="#2A2D33" stroke-dasharray="3 5"/>
 <text data-cfx-role="journey-score-tick" x="136" y="321.32" text-anchor="end" fill="#B0B4BC" font-family="Archivo, &quot;Segoe UI Variable Text&quot;, &quot;Segoe UI&quot;, system-ui, -apple-system, sans-serif" font-size="11" font-weight="400" data-cfx-label-original="3" data-cfx-label-status="placed" data-cfx-label-x="129.752" data-cfx-label-y="311.662" data-cfx-label-width="6.248" data-cfx-label-height="11.968">3</text>
-<line x1="148" x2="742" y1="246.98" y2="246.98" stroke="#272A30" stroke-dasharray="3 5"/>
+<line x1="148" x2="742" y1="246.98" y2="246.98" stroke="#2A2D33" stroke-dasharray="3 5"/>
 <text data-cfx-role="journey-score-tick" x="136" y="250.98" text-anchor="end" fill="#B0B4BC" font-family="Archivo, &quot;Segoe UI Variable Text&quot;, &quot;Segoe UI&quot;, system-ui, -apple-system, sans-serif" font-size="11" font-weight="400" data-cfx-label-original="4" data-cfx-label-status="placed" data-cfx-label-x="129.752" data-cfx-label-y="241.322" data-cfx-label-width="6.248" data-cfx-label-height="11.968">4</text>
-<line x1="148" x2="742" y1="176.64" y2="176.64" stroke="#272A30" stroke-dasharray="3 5"/>
+<line x1="148" x2="742" y1="176.64" y2="176.64" stroke="#2A2D33" stroke-dasharray="3 5"/>
 <text data-cfx-role="journey-score-tick" x="136" y="180.64" text-anchor="end" fill="#B0B4BC" font-family="Archivo, &quot;Segoe UI Variable Text&quot;, &quot;Segoe UI&quot;, system-ui, -apple-system, sans-serif" font-size="11" font-weight="400" data-cfx-label-original="5" data-cfx-label-status="placed" data-cfx-label-x="129.752" data-cfx-label-y="170.982" data-cfx-label-width="6.248" data-cfx-label-height="11.968">5</text>
 <g data-cfx-role="journey-task" data-task-id="task-0" data-section-id="section-0" data-score="2"><rect x="151" y="68.64" width="192" height="25" rx="5" fill="rgba(74,144,234,0.141)" stroke="#4A90EA"/>
 <g data-cfx-role="journey-section"><title>Contact</title><text x="247" y="84.601" text-anchor="middle" fill="#F2F3F5" font-family="Archivo, &quot;Segoe UI Variable Text&quot;, &quot;Segoe UI&quot;, system-ui, -apple-system, sans-serif" font-size="13.714" font-weight="700" data-cfx-label-original="Contact" data-cfx-label-status="placed" data-cfx-label-x="221.046" data-cfx-label-y="72.56" data-cfx-label-width="51.907" data-cfx-label-height="14.921">Contact</text></g>

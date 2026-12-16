@@ -39,7 +39,7 @@
         "w": 695,
         "h": 674,
         "kb": 191.9,
-        "pngKb": 35,
+        "pngKb": 40,
         "interactive": false,
         "code": {
           "people": "using System;\nusing System.Linq;\nusing ChartForgeX;\nusing ChartForgeX.Themes;\nusing ChartForgeX.Topology;\n\nvar mode = args.Contains(\u0022--dark\u0022)\n    ? ThemeMode.Dark : ThemeMode.Light;\n\nvar members = new[] {\n    new TopologyTeamMember(\u0022marta\u0022, \u0022Marta\u0022, \u0022Head of platform\u0022) {\n        LayoutPolicy = TopologyHierarchyLayoutPolicy.Standard\n    },\n    new TopologyTeamMember(\u0022jonas\u0022, \u0022Jonas\u0022, \u0022Sales lead\u0022) {\n        ParentId = \u0022marta\u0022,\n        LayoutPolicy = TopologyHierarchyLayoutPolicy.Vertical\n    },\n    new TopologyTeamMember(\u0022deniz\u0022, \u0022Deniz\u0022, \u0022Design lead\u0022) {\n        ParentId = \u0022marta\u0022,\n        LayoutPolicy = TopologyHierarchyLayoutPolicy.Compact\n    },\n    Reports(\u0022ana\u0022, \u0022Ana\u0022, \u0022Product designer\u0022, \u0022deniz\u0022),\n    Reports(\u0022pawel\u0022, \u0022Pawel\u0022, \u0022Illustrator\u0022, \u0022deniz\u0022, TopologyHealthStatus.Warning),\n    Reports(\u0022ruben\u0022, \u0022Ruben\u0022, \u0022Brand designer\u0022, \u0022deniz\u0022),\n    Reports(\u0022emre\u0022, \u0022Emre\u0022, \u0022Product designer\u0022, \u0022deniz\u0022),\n    Reports(\u0022vipul\u0022, \u0022Vipul\u0022, \u0022Account manager\u0022, \u0022jonas\u0022),\n    Reports(\u0022karan\u0022, \u0022Karan\u0022, \u0022Account manager\u0022, \u0022jonas\u0022),\n    Reports(\u0022lena\u0022, \u0022Lena\u0022, \u0022Sales engineer\u0022, \u0022jonas\u0022)\n};",
@@ -189,7 +189,7 @@
         "w": 2064,
         "h": 1184,
         "kb": 165.2,
-        "pngKb": 70,
+        "pngKb": 106,
         "interactive": false,
         "code": {
           "records": "using System;\nusing System.Linq;\nusing ChartForgeX;\nusing ChartForgeX.Core;\nusing ChartForgeX.Data;\nusing ChartForgeX.Themes;\n\nvar mode = args.Contains(\u0022--dark\u0022)\n    ? ThemeMode.Dark : ThemeMode.Light;\n\nvar samples = ChartDataset\u003CCpuSample\u003E.From(new CpuSample[] {\n    new(\u0022Warsaw\u0022, 1, 35), new(\u0022Warsaw\u0022, 2, 42),\n    new(\u0022Warsaw\u0022, 3, 39), new(\u0022Warsaw\u0022, 4, 51),\n    new(\u0022London\u0022, 1, 48), new(\u0022London\u0022, 2, 61),\n    new(\u0022London\u0022, 3, 57), new(\u0022London\u0022, 4, 66),\n    new(\u0022Berlin\u0022, 1, 22), new(\u0022Berlin\u0022, 2, 28),\n    new(\u0022Berlin\u0022, 3, 31), new(\u0022Berlin\u0022, 4, 36),\n    new(\u0022Madrid\u0022, 1, 51), new(\u0022Madrid\u0022, 2, 47),\n    new(\u0022Madrid\u0022, 3, 44), new(\u0022Madrid\u0022, 4, 39)\n});",
@@ -247,7 +247,7 @@
       "w": 695,
       "h": 674,
       "kb": 191.9,
-      "pngKb": 35,
+      "pngKb": 40,
       "interactive": false,
       "code": {
         "people": "using System;\nusing System.Linq;\nusing ChartForgeX;\nusing ChartForgeX.Themes;\nusing ChartForgeX.Topology;\n\nvar mode = args.Contains(\u0022--dark\u0022)\n    ? ThemeMode.Dark : ThemeMode.Light;\n\nvar members = new[] {\n    new TopologyTeamMember(\u0022marta\u0022, \u0022Marta\u0022, \u0022Head of platform\u0022) {\n        LayoutPolicy = TopologyHierarchyLayoutPolicy.Standard\n    },\n    new TopologyTeamMember(\u0022jonas\u0022, \u0022Jonas\u0022, \u0022Sales lead\u0022) {\n        ParentId = \u0022marta\u0022,\n        LayoutPolicy = TopologyHierarchyLayoutPolicy.Vertical\n    },\n    new TopologyTeamMember(\u0022deniz\u0022, \u0022Deniz\u0022, \u0022Design lead\u0022) {\n        ParentId = \u0022marta\u0022,\n        LayoutPolicy = TopologyHierarchyLayoutPolicy.Compact\n    },\n    Reports(\u0022ana\u0022, \u0022Ana\u0022, \u0022Product designer\u0022, \u0022deniz\u0022),\n    Reports(\u0022pawel\u0022, \u0022Pawel\u0022, \u0022Illustrator\u0022, \u0022deniz\u0022, TopologyHealthStatus.Warning),\n    Reports(\u0022ruben\u0022, \u0022Ruben\u0022, \u0022Brand designer\u0022, \u0022deniz\u0022),\n    Reports(\u0022emre\u0022, \u0022Emre\u0022, \u0022Product designer\u0022, \u0022deniz\u0022),\n    Reports(\u0022vipul\u0022, \u0022Vipul\u0022, \u0022Account manager\u0022, \u0022jonas\u0022),\n    Reports(\u0022karan\u0022, \u0022Karan\u0022, \u0022Account manager\u0022, \u0022jonas\u0022),\n    Reports(\u0022lena\u0022, \u0022Lena\u0022, \u0022Sales engineer\u0022, \u0022jonas\u0022)\n};",
@@ -263,7 +263,7 @@
       "w": 2064,
       "h": 1184,
       "kb": 165.2,
-      "pngKb": 70,
+      "pngKb": 106,
       "interactive": false,
       "code": {
         "records": "using System;\nusing System.Linq;\nusing ChartForgeX;\nusing ChartForgeX.Core;\nusing ChartForgeX.Data;\nusing ChartForgeX.Themes;\n\nvar mode = args.Contains(\u0022--dark\u0022)\n    ? ThemeMode.Dark : ThemeMode.Light;\n\nvar samples = ChartDataset\u003CCpuSample\u003E.From(new CpuSample[] {\n    new(\u0022Warsaw\u0022, 1, 35), new(\u0022Warsaw\u0022, 2, 42),\n    new(\u0022Warsaw\u0022, 3, 39), new(\u0022Warsaw\u0022, 4, 51),\n    new(\u0022London\u0022, 1, 48), new(\u0022London\u0022, 2, 61),\n    new(\u0022London\u0022, 3, 57), new(\u0022London\u0022, 4, 66),\n    new(\u0022Berlin\u0022, 1, 22), new(\u0022Berlin\u0022, 2, 28),\n    new(\u0022Berlin\u0022, 3, 31), new(\u0022Berlin\u0022, 4, 36),\n    new(\u0022Madrid\u0022, 1, 51), new(\u0022Madrid\u0022, 2, 47),\n    new(\u0022Madrid\u0022, 3, 44), new(\u0022Madrid\u0022, 4, 39)\n});",
@@ -279,7 +279,7 @@
       "w": 800,
       "h": 434,
       "kb": 143.4,
-      "pngKb": 20,
+      "pngKb": 25,
       "interactive": false,
       "code": {
         "chart": "using System;\nusing System.Collections.Generic;\nusing System.Linq;\nusing ChartForgeX;\nusing ChartForgeX.Core;\nusing ChartForgeX.Primitives;\nusing ChartForgeX.Themes;\n\nvar mode = args.Contains(\u0022--dark\u0022)\n    ? ThemeMode.Dark : ThemeMode.Light;\n\nvar chart = Chart.Create()\n    .ThemeMode(mode)\n    .Title(\u0022Deployment health\u0022)\n    .XAxis(x =\u003E x.Title(\u0022Run\u0022))\n    .YAxis(y =\u003E y.Title(\u0022Checks\u0022))\n    .Size(800, 434)\n    .XLabels(\u0022Mon\u0022, \u0022Tue\u0022, \u0022Wed\u0022, \u0022Thu\u0022, \u0022Fri\u0022)\n    .AddSmoothArea(\u0022Passed\u0022, Points(820, 940, 980, 1040, 1120))\n    .AddSmoothLine(\u0022Failed\u0022, Points(22, 30, 28, 21, 18),\n        ChartColor.FromRgb(248, 113, 113));",
@@ -411,7 +411,7 @@
         "ext": "svg",
         "w": 760,
         "h": 327,
-        "kb": 20.1,
+        "kb": 20.4,
         "source": "gantt\n  title Release train\n  dateFormat YYYY-MM-DD\n  section Engine\n  Layout pass      :done,    l1, 2026-09-01, 12d\n  Label placement  :active,  l2, after l1, 10d\n  section Surfaces\n  PNG parity       :         s1, 2026-09-10, 14d\n  Email preview    :         s2, after s1, 7d\n  section Release\n  Ship 2.0         :milestone, m1, after l2 s2, 0d",
         "lines": 11,
         "warnings": 0
@@ -481,7 +481,7 @@
         "ext": "svg",
         "w": 728,
         "h": 546,
-        "kb": 13.5,
+        "kb": 13.7,
         "source": "pie showData\n  title Sign-ins by method\n  \u0022Passkey\u0022 : 8900\n  \u0022Authenticator app\u0022 : 6200\n  \u0022SMS code\u0022 : 1300\n  \u0022Password only\u0022 : 1500",
         "lines": 6,
         "warnings": 0
@@ -705,7 +705,7 @@
         "ext": "png",
         "w": 720,
         "h": 180,
-        "kb": 20.2
+        "kb": 20.8
       }
     }
   },

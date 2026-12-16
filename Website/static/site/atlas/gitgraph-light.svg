@@ -1,9 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" id="cfx-visual-ab93f150" width="554" height="265" viewBox="10 0 554 265" role="img" aria-labelledby="cfx-visual-ab93f150-title cfx-visual-ab93f150-desc" preserveAspectRatio="xMidYMid meet" shape-rendering="geometricPrecision" text-rendering="geometricPrecision" data-cfx-look="graphite" style="max-width:100%;height:auto;display:block" data-cfx-label-layout="measured" data-cfx-label-count="10" data-cfx-label-dropped="0">
-<title id="cfx-visual-ab93f150-title">Release 2.0 branch</title>
-<desc id="cfx-visual-ab93f150-desc">Static ChartForgeX visual block.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" id="cfx-visual-50ffaf6a" width="554" height="265" viewBox="10 0 554 265" role="img" aria-labelledby="cfx-visual-50ffaf6a-title cfx-visual-50ffaf6a-desc" preserveAspectRatio="xMidYMid meet" shape-rendering="geometricPrecision" text-rendering="geometricPrecision" data-cfx-look="graphite" style="max-width:100%;height:auto;display:block" data-cfx-label-layout="measured" data-cfx-label-count="10" data-cfx-label-dropped="0">
+<title id="cfx-visual-50ffaf6a-title">Release 2.0 branch</title>
+<desc id="cfx-visual-50ffaf6a-desc">Static ChartForgeX visual block.</desc>
 <defs>
-<style>#cfx-visual-ab93f150 .cfx-guide-stroke,#cfx-visual-ab93f150 .cfx-premium-stroke{vector-effect:non-scaling-stroke;shape-rendering:geometricPrecision}#cfx-visual-ab93f150 text{text-rendering:geometricPrecision;-webkit-font-smoothing:antialiased}</style>
-<clipPath id="cfx-visual-ab93f150-visualCardClip"><rect x="0" y="0" width="604" height="265" rx="10"/></clipPath>
+<style>#cfx-visual-50ffaf6a .cfx-guide-stroke,#cfx-visual-50ffaf6a .cfx-premium-stroke{vector-effect:non-scaling-stroke;shape-rendering:geometricPrecision}#cfx-visual-50ffaf6a text{text-rendering:geometricPrecision;-webkit-font-smoothing:antialiased}</style>
+<clipPath id="cfx-visual-50ffaf6a-visualCardClip"><rect x="0" y="0" width="604" height="265" rx="10"/></clipPath>
 </defs>
 <rect data-cfx-role="visual-background" width="100%" height="100%" fill="#FFFFFF"/>
 <text data-cfx-role="visual-title" x="30" y="44.926" fill="#16181C" font-family="Archivo, &quot;Segoe UI Variable Text&quot;, &quot;Segoe UI&quot;, system-ui, -apple-system, sans-serif" font-size="17" font-weight="700" data-cfx-label-original="Release 2.0 branch" data-cfx-label-status="placed" data-cfx-label-x="30" data-cfx-label-y="30" data-cfx-label-width="154.748" data-cfx-label-height="18.496">Release 2.0 branch</text>
@@ -33,6 +33,6 @@
 <circle data-cfx-role="git-merge-ring" cx="526" cy="124.82" r="11.5" fill="none" stroke="#2A78D6" stroke-width="1.3"/>
 <rect data-cfx-role="git-commit-label-surface" x="509.138" y="136.153" width="33.725" height="12.498" rx="1.905" fill="#FFFFFF"/>
 <text data-cfx-role="visual-text" x="526" y="145.652" text-anchor="middle" fill="#16181C" font-family="Archivo, &quot;Segoe UI Variable Text&quot;, &quot;Segoe UI&quot;, system-ui, -apple-system, sans-serif" font-size="9.999" font-weight="650" data-cfx-label-original="merge" data-cfx-label-status="placed" data-cfx-label-x="511.041" data-cfx-label-y="136.873" data-cfx-label-width="29.917" data-cfx-label-height="10.879">merge</text>
-<rect data-cfx-role="git-tag" x="507" y="94.466" width="38" height="17.141" rx="7" fill="#F6F6F6" stroke="#E2E4E7" data-cfx-label-decoration="true"/>
+<rect data-cfx-role="git-tag" x="507" y="94.466" width="38" height="17.141" rx="7" fill="#F6F6F6" stroke="#E4E6E9" data-cfx-label-decoration="true"/>
 <text data-cfx-role="git-tag-label" x="526" y="106.369" text-anchor="middle" fill="#4D525B" font-family="Archivo, &quot;Segoe UI Variable Text&quot;, &quot;Segoe UI&quot;, system-ui, -apple-system, sans-serif" font-size="9.046" font-weight="700" data-cfx-label-original="v2.0" data-cfx-label-status="placed" data-cfx-label-x="507" data-cfx-label-y="94.466" data-cfx-label-width="38" data-cfx-label-height="17.141">v2.0</text>
 </svg>

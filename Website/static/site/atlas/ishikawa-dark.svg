@@ -1,14 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" id="cfx-visual-924c7965" width="741" height="556" viewBox="9 0 741 555.8" role="img" aria-labelledby="cfx-visual-924c7965-title cfx-visual-924c7965-desc" preserveAspectRatio="xMidYMid meet" shape-rendering="geometricPrecision" text-rendering="geometricPrecision" data-cfx-look="graphite" style="max-width:100%;height:auto;display:block" data-cfx-label-layout="measured" data-cfx-label-count="10" data-cfx-label-dropped="0">
-<title id="cfx-visual-924c7965-title">Why the release slipped</title>
-<desc id="cfx-visual-924c7965-desc">Static ChartForgeX visual block.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" id="cfx-visual-ce9b2b26" width="741" height="556" viewBox="9 0 741 555.8" role="img" aria-labelledby="cfx-visual-ce9b2b26-title cfx-visual-ce9b2b26-desc" preserveAspectRatio="xMidYMid meet" shape-rendering="geometricPrecision" text-rendering="geometricPrecision" data-cfx-look="graphite" style="max-width:100%;height:auto;display:block" data-cfx-label-layout="measured" data-cfx-label-count="10" data-cfx-label-dropped="0">
+<title id="cfx-visual-ce9b2b26-title">Why the release slipped</title>
+<desc id="cfx-visual-ce9b2b26-desc">Static ChartForgeX visual block.</desc>
 <defs>
-<style>#cfx-visual-924c7965 .cfx-guide-stroke,#cfx-visual-924c7965 .cfx-premium-stroke{vector-effect:non-scaling-stroke;shape-rendering:geometricPrecision}#cfx-visual-924c7965 text{text-rendering:geometricPrecision;-webkit-font-smoothing:antialiased}</style>
-<clipPath id="cfx-visual-924c7965-visualCardClip"><rect x="0" y="0" width="760" height="570" rx="10"/></clipPath>
+<style>#cfx-visual-ce9b2b26 .cfx-guide-stroke,#cfx-visual-ce9b2b26 .cfx-premium-stroke{vector-effect:non-scaling-stroke;shape-rendering:geometricPrecision}#cfx-visual-ce9b2b26 text{text-rendering:geometricPrecision;-webkit-font-smoothing:antialiased}</style>
+<clipPath id="cfx-visual-ce9b2b26-visualCardClip"><rect x="0" y="0" width="760" height="570" rx="10"/></clipPath>
 </defs>
-<rect data-cfx-role="visual-card" class="cfx-guide-stroke" x="0.5" y="0.5" width="759" height="569" rx="10" fill="#16181C" stroke="#272A30"/>
+<rect data-cfx-role="visual-card" class="cfx-guide-stroke" x="0.5" y="0.5" width="759" height="569" rx="10" fill="#16181C" stroke="#2A2D33"/>
 <text data-cfx-role="visual-title" x="30" y="44.926" text-anchor="start" fill="#F2F3F5" font-family="Archivo, &quot;Segoe UI Variable Text&quot;, &quot;Segoe UI&quot;, system-ui, -apple-system, sans-serif" font-size="17" font-weight="700" data-cfx-label-original="Why the release slipped" data-cfx-label-status="placed" data-cfx-label-x="30" data-cfx-label-y="30" data-cfx-label-width="191.284" data-cfx-label-height="18.496">Why the release slipped</text>
 <text data-cfx-role="visual-subtitle" x="30" y="66.91" text-anchor="start" fill="#B0B4BC" font-family="Archivo, &quot;Segoe UI Variable Text&quot;, &quot;Segoe UI&quot;, system-ui, -apple-system, sans-serif" font-size="13" font-weight="400" data-cfx-label-original="Ishikawa" data-cfx-label-status="placed" data-cfx-label-x="30" data-cfx-label-y="55.496" data-cfx-label-width="50.167" data-cfx-label-height="14.144">Ishikawa</text>
-<line data-cfx-role="fishbone-spine" x1="30" y1="191.611" x2="578.277" y2="191.611" stroke="#272A30" stroke-width="2.4" stroke-linecap="round"/>
+<line data-cfx-role="fishbone-spine" x1="30" y1="191.611" x2="578.277" y2="191.611" stroke="#2A2D33" stroke-width="2.4" stroke-linecap="round"/>
 <g data-cfx-role="fishbone-cause" data-cause-id="cause-0" data-depth="1" data-caption-x="400.21" data-caption-y="82.64" data-caption-width="47.498" data-caption-height="22.652"><path data-cfx-role="fishbone-subcause-line" d="M 451.708 93.966 L 530.277 93.966" fill="none" stroke="#4A90EA" stroke-width="1.4"/>
 <line data-cfx-role="fishbone-parent-rail" data-cause-id="cause-0" x1="530.277" x2="530.277" y1="93.966" y2="125.872" stroke="#4A90EA" stroke-width="1.4"/>
 <g data-cfx-role="fishbone-cause-caption"><title>People</title><text x="400.21" y="97.183" font-family="Archivo, &quot;Segoe UI Variable Text&quot;, &quot;Segoe UI&quot;, system-ui, -apple-system, sans-serif" font-size="14.286" font-weight="700" fill="#F2F3F5" data-cfx-label-original="People" data-cfx-label-status="placed" data-cfx-label-x="400.21" data-cfx-label-y="84.64" data-cfx-label-width="47.498" data-cfx-label-height="15.543">People</text></g>
@@ -37,6 +37,6 @@
 <g data-cfx-role="fishbone-cause-caption"><title>Slow build</title><text x="255.833" y="159.991" font-family="Archivo, &quot;Segoe UI Variable Text&quot;, &quot;Segoe UI&quot;, system-ui, -apple-system, sans-serif" font-size="13.143" font-weight="600" fill="#F2F3F5" data-cfx-label-original="Slow build" data-cfx-label-status="placed" data-cfx-label-x="255.833" data-cfx-label-y="148.451" data-cfx-label-width="62.377" data-cfx-label-height="14.3">Slow build</text></g>
 </g>
 <line data-cfx-role="fishbone-branch" x1="356.21" y1="191.611" x2="342.21" y2="125.125" stroke="#EE8A3A" stroke-width="2" stroke-linecap="round"/>
-<rect data-cfx-role="fishbone-effect" x="588.277" y="169.539" width="141.723" height="44.144" rx="12.36" fill="#111317" stroke="#272A30" stroke-width="2"/>
+<rect data-cfx-role="fishbone-effect" x="588.277" y="169.539" width="141.723" height="44.144" rx="12.36" fill="#121317" stroke="#2A2D33" stroke-width="2"/>
 <g data-cfx-role="fishbone-effect-caption"><title>Delayed release</title><text x="600.277" y="195.085" font-family="Archivo, &quot;Segoe UI Variable Text&quot;, &quot;Segoe UI&quot;, system-ui, -apple-system, sans-serif" font-size="15.429" font-weight="700" fill="#F2F3F5" data-cfx-label-original="Delayed release" data-cfx-label-status="placed" data-cfx-label-x="600.277" data-cfx-label-y="181.538" data-cfx-label-width="117.723" data-cfx-label-height="16.787">Delayed release</text></g>
 </svg>
