@@ -36,7 +36,7 @@ Charts already look professional; topology-laid-out diagrams don't yet. The defe
 
 ## 4. One look across HtmlForgeX, ChartForgeX and CanopyX
 
-HtmlForgeX's `evotec.tokens.json` is the source of truth. `Build/Test-DesignTokenDrift.ps1` compares the embedded chart export with HtmlForgeX's generated one in `Build.ps1` and in the Quality workflow's `Design token drift` job, which reads the private HtmlForgeX repository through the `HTMLFORGEX_READ_TOKEN` secret and fails without it outside fork and Dependabot runs.
+HtmlForgeX's `evotec.tokens.json` is the source of truth. `Build/Test-DesignTokenDrift.ps1` compares the embedded chart export with HtmlForgeX's generated one in `Build.ps1` and in the Quality workflow's `Design token drift` job, which reads the private HtmlForgeX repository through the `READ_ALL` organization secret and fails without it outside fork and Dependabot runs.
 
 Token contract v2 has landed: ChartForgeX reads its font stack, typography roles, radius, elevation and interactive chrome from the shared export, and interactive CSS resolves `--hfx-*` roles before its literal fallbacks.
 
