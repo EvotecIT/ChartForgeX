@@ -4,7 +4,7 @@ namespace ChartForgeX.Rendering;
 
 internal static partial class VisualSceneSvgRenderer {
     // Keep descriptions as host data even when a static image's generic descendants cannot be named.
-    private static void WriteGroupMetadata(SvgMarkupWriter writer, VisualSceneGroup group, bool explorable, bool decorative, bool semanticTarget, string? regionLabel) {
+    private static void WriteGroupMetadata(SvgMarkupWriter writer, VisualSceneGroup group, bool explorable, bool decorative, bool semanticTarget, string? regionLabel, bool widthSet) {
         group.Metadata.TryGetValue("role", out var role);
         var namedRole = !string.IsNullOrEmpty(role) && role != "generic" && role != "none" && role != "presentation";
         var label = group.Metadata.TryGetValue("aria-label", out var captured) ? captured : regionLabel;
@@ -14,11 +14,13 @@ internal static partial class VisualSceneSvgRenderer {
             namedRole = true;
         }
         foreach (var item in group.Metadata) {
+            // CompactSvgNode discards data attributes after reading the local reference scope.
+            if (widthSet && item.Key != "data-reference-scope" && item.Key.StartsWith("data-", System.StringComparison.Ordinal)) continue;
             if (item.Key != "aria-label" && (item.Key != "role" || !string.IsNullOrEmpty(item.Value))) writer.Attribute(item.Key, item.Value);
         }
         if (!labelled) return;
         var accessible = !decorative && (namedRole || group.Href != null);
         if (accessible) writer.Attribute("aria-label", label);
-        if ((!explorable || !accessible) && !group.Metadata.ContainsKey("data-cfx-description")) writer.Attribute("data-cfx-description", label);
+        if (!widthSet && (!explorable || !accessible) && !group.Metadata.ContainsKey("data-cfx-description")) writer.Attribute("data-cfx-description", label);
     }
 }

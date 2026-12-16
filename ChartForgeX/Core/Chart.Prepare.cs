@@ -28,9 +28,13 @@ public sealed partial class Chart : IVisualRenderable {
     /// <exception cref="InvalidOperationException">An explicit window is requested without observations or a usable plot rectangle.</exception>
     public PreparedVisual Prepare(VisualRenderContext context, ChartCartesianViewport? viewport) => PrepareCore(context, viewport);
 
-    private PreparedVisual PrepareCore(VisualRenderContext context, ChartCartesianViewport? viewport, ChartCartesianFullDomain? fullDomain = null, ChartHierarchyView? hierarchyView = null, bool requireHierarchy = false, ChartPolarViewport? polarViewport = null, bool requirePolar = false, bool captionNamesTimeZone = false) {
+    // Set on the private presentation view only. Width sets keep their data separately.
+    internal bool StaticWidth { get; private set; }
+
+    private PreparedVisual PrepareCore(VisualRenderContext context, ChartCartesianViewport? viewport, ChartCartesianFullDomain? fullDomain = null, ChartHierarchyView? hierarchyView = null, bool requireHierarchy = false, ChartPolarViewport? polarViewport = null, bool requirePolar = false, bool captionNamesTimeZone = false, bool staticWidth = false) {
         if (context == null) throw new ArgumentNullException(nameof(context));
         var view = PresentationView(context, captionNamesTimeZone);
+        view.StaticWidth = staticWidth;
         if (viewport == null && context.Layout.FitHeightToContent) {
             // Row families trim unused height before any preparation captures the presentation options.
             var fitted = ChartContentFit.Resolve(view, context);
