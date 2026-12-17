@@ -148,10 +148,10 @@ public sealed class ChartHoverBrowserTests {
         await page.Keyboard.PressAsync("Home");
         await page.Keyboard.PressAsync("ArrowLeft");
         Assert.Equal("2026-11-27 01:00 UTC, Full 2, Gap No data", await stop.GetAttributeAsync("aria-valuetext"));
-        Assert.Equal("2026-11-27 01:00 UTC 2 Full Gap", await page.EvaluateAsync<string>("() => [...document.querySelectorAll('#cfx-e-tip .cfx-e-tip-head, #cfx-e-tip .cfx-e-tip-value, #cfx-e-tip .cfx-e-tip-name')].map(n => n.textContent).filter(Boolean).join(' ')"));
+        Assert.Equal("2026-11-27 01:00 UTC Full 2 Gap", await page.EvaluateAsync<string>("() => [...document.querySelectorAll('#cfx-e-tip .cfx-e-tip-head, #cfx-e-tip .cfx-e-tip-value, #cfx-e-tip .cfx-e-tip-name')].map(n => n.textContent).filter(Boolean).join(' ')"));
         var at = await page.EvaluateAsync<double[]>(SamplePoint, new object[] { "b", 1 / 3d });
         await page.Mouse.MoveAsync((float)at[0], (float)at[1]);
-        Assert.Equal("10 2 Latency", await TipAsync(page));
+        Assert.Equal("10 Latency 2", await TipAsync(page));
     }
 
     [BrowserFact]

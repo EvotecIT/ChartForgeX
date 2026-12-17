@@ -19,7 +19,7 @@ internal static partial class VisualSceneSvgRenderer {
         // Effects paint before a clip cuts and reach past their marks.
         if (scene.HasSurfaceEffects || scene.HasRetainedEffects || scene.HasProceduralSources) return null;
         // The page sets the text font or size, so prepared text bounds say nothing about what the browser draws.
-        if (options?.HasPageFonts == true) return null;
+        if (options?.PageOwnsFonts == true) return null;
         var plan = new InertClipPlan();
         var frames = new Stack<Frame>();
         frames.Push(new Frame(-1));

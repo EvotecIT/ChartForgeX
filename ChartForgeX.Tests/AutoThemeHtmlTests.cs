@@ -101,4 +101,22 @@ public sealed class AutoThemeHtmlTests {
         Assert.Equal(Scope(Line(ThemeMode.Auto)), Scope(Line(ThemeMode.Auto)));
         Assert.NotEqual(Scope(Line(ThemeMode.Auto)), Scope(Line(ThemeMode.Auto).Theme(brand)));
     }
+
+    [Trait("Category", "Browser")]
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AutoChartTextUsesTheHostFontAndItsOwnElsewhere(bool host) {
+        if (!InteractiveChartBrowser.Enabled) return;
+        // The same chart in an explicit mode writes its own family literally, which is what an Auto chart falls back to.
+        string html = "<!doctype html><html><body style=\"" + (host ? "--hfx-font-sans: Georgia, serif" : "") + "\">"
+            + "<div id=\"auto\" style=\"width:480px\">" + new HtmlChartRenderer().RenderWidths(Line(ThemeMode.Auto), "auto") + "</div>"
+            + "<div id=\"own\" style=\"width:480px\">" + new HtmlChartRenderer().RenderWidths(Line(ThemeMode.Light), "own") + "</div></body></html>";
+        await using var session = await InteractiveChartBrowser.OpenAsync(html, 600, 800);
+        const string Fonts = "id => [...document.querySelectorAll('#' + id + ' svg text')].filter(t => t.getClientRects().length).map(t => getComputedStyle(t).fontFamily)";
+        var auto = await session.Page.EvaluateAsync<string[]>(Fonts, "auto");
+        var own = await session.Page.EvaluateAsync<string[]>(Fonts, "own");
+        Assert.NotEmpty(auto);
+        Assert.All(auto, font => Assert.Equal(host ? "Georgia, serif" : own[0], font));
+    }
 }

@@ -57,7 +57,7 @@ public sealed partial class HtmlChartRenderer {
                 chart.Size(width, size.Height);
                 var scope = VisualSvgOptions.ShortNamespace(idScope + "|w" + N(width));
                 var svgOptions = new VisualSvgOptions(scope, chart.Options.SvgColorVariables, responsive: true).WithPatternTiles().AsWidthSetDrawing();
-                if (auto != null) svgOptions = svgOptions.WithColorScope(auto.Variables);
+                if (auto != null) svgOptions = svgOptions.WithColorScope(auto.Variables).WithSharedFont(chart.Options.ResolvedTheme.FontFamily);
                 var visual = chart.PrepareNamingTimeZoneOnce(staticWidth: !hover);
                 if (hover) {
                     prepared.Add((width, visual));

@@ -86,17 +86,17 @@ internal sealed partial class VisualTopologyCompiler {
             var height = CaptionLineHeight(content, size * _scale)
                 * CaptionRowCount(content, bounds.Width, size * _scale, _options.MaxNodeLabelLines, node.WrapPrimaryLabel);
             if (!string.IsNullOrWhiteSpace(node.Subtitle) && (!caption || _options.IncludeTileSubtitles))
-                height += MeasureRoleText("Ag", RoleTextSize(size * .85, node.SubtitleTextStyle) * _scale, 400, node.SubtitleTextStyle).LineHeight
-                    * TextLineCount(node.Subtitle!, bounds.Width, size * .85, 400, _options.MaxNodeSubtitleLines, node.SubtitleTextStyle);
+                height += MeasureRoleText("Ag", RoleTextSize(CardSubtitleSize(size), node.SubtitleTextStyle) * _scale, 400, node.SubtitleTextStyle).LineHeight
+                    * TextLineCount(node.Subtitle!, bounds.Width, CardSubtitleSize(size), 400, _options.MaxNodeSubtitleLines, node.SubtitleTextStyle);
             if (node.Details.Count == 0) return height <= bounds.Height;
             var first = Point(new ChartPoint(node.X, node.Y + NodeDetailStartOffset(node, _options))).Y;
-            var top = Math.Max(bounds.Top + height + 12 * _scale, first - PolicyTextAscent(size * .8 * _scale, 400));
+            var top = Math.Max(bounds.Top + height + 12 * _scale, first - PolicyTextAscent(CardDetailSize(size) * _scale, 400));
             foreach (var detail in node.Details) {
                 var rows = TopologyTextLayout.AuthoredRowCount(NodeDetailText(detail), _options.AllowMultilineNodeLabels);
-                var row = DetailContent(detail).IsStructured || detail.TextStyle?.HasOverrides == true ? CaptionLineHeight(DetailContent(detail), size * .8 * _scale, detail.TextStyle)
-                    : MeasurePolicyText("Ag", size * .8 * _scale, 400).LineHeight;
+                var row = DetailContent(detail).IsStructured || detail.TextStyle?.HasOverrides == true ? CaptionLineHeight(DetailContent(detail), CardDetailSize(size) * _scale, detail.TextStyle)
+                    : MeasurePolicyText("Ag", CardDetailSize(size) * _scale, 400).LineHeight;
                 top += detail.BadgeStyle == null ? rows * Math.Max(size * _scale * 1.4, row)
-                    : DetailRowHeight(detail, size * .8, Math.Max(size * 1.4, row / _scale)) * _scale;
+                    : DetailRowHeight(detail, CardDetailSize(size), Math.Max(size * 1.4, row / _scale)) * _scale;
             }
             return top <= bounds.Bottom;
         });

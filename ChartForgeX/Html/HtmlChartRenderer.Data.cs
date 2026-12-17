@@ -67,7 +67,7 @@ public sealed partial class HtmlChartRenderer {
         IReadOnlyDictionary<int, string>? seriesPaints = null;
         if (type != "heatmap") {
             var svgOptions = new VisualSvgOptions(VisualSvgOptions.ShortNamespace(idScope), chart.Options.SvgColorVariables, responsive: true);
-            if (auto != null) svgOptions = svgOptions.WithColorScope(auto.Variables);
+            if (auto != null) svgOptions = svgOptions.WithColorScope(auto.Variables).WithSharedFont(chart.Options.ResolvedTheme.FontFamily);
             seriesPaints = VisualSceneSvgRenderer.SeriesPaints(chart.PrepareNamingTimeZoneOnce().Scene, svgOptions);
         }
         var writer = new HtmlMarkupWriter();
