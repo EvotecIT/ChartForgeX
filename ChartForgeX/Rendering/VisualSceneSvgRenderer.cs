@@ -76,7 +76,7 @@ internal static partial class VisualSceneSvgRenderer {
         }
         var enhancePlan = WriteEnhanceRootAttributes(writer, scene, options, prefix);
         writer.EndStartElement();
-        if (options?.IncludeProductFonts != false && options?.HasPageFonts != true
+        if (options?.IncludeProductFonts != false && options?.PageOwnsFonts != true
             && options?.TextPresentation is not (VisualSvgTextPresentation.Automatic or VisualSvgTextPresentation.NativeContours))
             WriteProductFonts(writer, scene);
         if (!decorative && !string.IsNullOrEmpty(title)) writer.StartElement("title").Attribute("id", prefix + "-title").Text(title!).EndElement();
