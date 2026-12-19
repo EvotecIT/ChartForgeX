@@ -80,6 +80,10 @@ internal sealed partial class VisualTopologyCompiler {
     private double CaptionNaturalWidth(TextContent content, double size, TextStyleOverride? detailPolicy = null) => content.IsStructured
         ? TextLayoutEngine.Measure(DisplayRows(content), InlineStyle(size, _colors.Foreground, detailPolicy: detailPolicy)).Width
         : detailPolicy?.HasOverrides == true ? MeasureRoleText(content.PlainText, RoleTextSize(size, detailPolicy), 400, detailPolicy).Width : MeasurePolicyText(content.PlainText, size, 600).Width;
+    // One line of a card's detail row, for fitting and drawing alike: the readable floor can make its text taller than the caption's share.
+    private double DetailLineHeight(TopologyNodeDetail detail, double size) => Math.Max(size * _scale * 1.4,
+        DetailContent(detail).IsStructured || detail.TextStyle?.HasOverrides == true ? CaptionLineHeight(DetailContent(detail), CardDetailSize(size) * _scale, detail.TextStyle)
+            : MeasurePolicyText("Ag", CardDetailSize(size) * _scale, 400).LineHeight);
     private double FitInlineNodeTextSize(TopologyNode node, ChartRect bounds, double preferred, bool caption) =>
         ChartTextFitting.FitFontSize(Math.Min(8, preferred), preferred, size => {
             var content = NodeCaptionContent(node);
@@ -93,10 +97,8 @@ internal sealed partial class VisualTopologyCompiler {
             var top = Math.Max(bounds.Top + height + 12 * _scale, first - PolicyTextAscent(CardDetailSize(size) * _scale, 400));
             foreach (var detail in node.Details) {
                 var rows = TopologyTextLayout.AuthoredRowCount(NodeDetailText(detail), _options.AllowMultilineNodeLabels);
-                var row = DetailContent(detail).IsStructured || detail.TextStyle?.HasOverrides == true ? CaptionLineHeight(DetailContent(detail), CardDetailSize(size) * _scale, detail.TextStyle)
-                    : MeasurePolicyText("Ag", CardDetailSize(size) * _scale, 400).LineHeight;
-                top += detail.BadgeStyle == null ? rows * Math.Max(size * _scale * 1.4, row)
-                    : DetailRowHeight(detail, CardDetailSize(size), Math.Max(size * 1.4, row / _scale)) * _scale;
+                var row = DetailLineHeight(detail, size);
+                top += detail.BadgeStyle == null ? rows * row : DetailRowHeight(detail, CardDetailSize(size), row / _scale) * _scale;
             }
             return top <= bounds.Bottom;
         });

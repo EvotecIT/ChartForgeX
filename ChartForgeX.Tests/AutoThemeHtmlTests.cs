@@ -130,14 +130,17 @@ public sealed class AutoThemeHtmlTests {
 
     [Trait("Category", "Browser")]
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task AutoChartTextUsesTheHostFontAndItsOwnElsewhere(bool host) {
+    [InlineData(true, false)]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    [InlineData(false, true)]
+    public async Task AutoChartTextUsesTheHostFontAndItsOwnElsewhere(bool host, bool interactive) {
         if (!InteractiveChartBrowser.Enabled) return;
         // The same chart in an explicit mode writes its own family literally, which is what an Auto chart falls back to.
+        string Chart(ThemeMode mode, string id) => interactive ? new HtmlInteractiveChartRenderer().RenderFragment(Line(mode), options => options.TextPresentation = HtmlChartTextPresentation.Browser) : new HtmlChartRenderer().RenderWidths(Line(mode), id);
         string html = "<!doctype html><html><body style=\"" + (host ? "--hfx-font-sans: Georgia, serif" : "") + "\">"
-            + "<div id=\"auto\" style=\"width:480px\">" + new HtmlChartRenderer().RenderWidths(Line(ThemeMode.Auto), "auto") + "</div>"
-            + "<div id=\"own\" style=\"width:480px\">" + new HtmlChartRenderer().RenderWidths(Line(ThemeMode.Light), "own") + "</div></body></html>";
+            + "<div id=\"auto\" style=\"width:480px\">" + Chart(ThemeMode.Auto, "auto") + "</div>"
+            + "<div id=\"own\" style=\"width:480px\">" + Chart(ThemeMode.Light, "own") + "</div></body></html>";
         await using var session = await InteractiveChartBrowser.OpenAsync(html, 600, 800);
         const string Fonts = "id => [...document.querySelectorAll('#' + id + ' svg text')].filter(t => t.getClientRects().length).map(t => getComputedStyle(t).fontFamily)";
         var auto = await session.Page.EvaluateAsync<string[]>(Fonts, "auto");
