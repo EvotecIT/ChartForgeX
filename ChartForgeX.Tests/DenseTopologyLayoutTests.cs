@@ -679,6 +679,23 @@ public sealed class DenseTopologyLayoutTests {
         });
     }
 
+    [Theory]
+    [InlineData(6)]
+    [InlineData(8)]
+    public void ReadableDenseCards_WithSmallCaptionsKeepTheirPlainDetails(double captionSize) {
+        // The readable floor can make a detail row taller than its small caption's share of the card.
+        var chart = Sites(2, 2);
+        foreach (var node in chart.Nodes) {
+            node.TextStyle = new TextStyleOverride { FontSize = captionSize };
+            node.Details.Add(new TopologyNodeDetail { Text = "Global catalog" });
+            node.Details.Add(new TopologyNodeDetail { Text = "Default site link" });
+        }
+        var prepared = chart.Prepare(new TopologyRenderOptions { ReadableDenseLayout = true, IncludeLegend = false, NodeDisplayMode = TopologyNodeDisplayMode.Card });
+        var details = prepared.Visual.Scene.Nodes.OfType<VisualSceneText>().Where(text => text.Role == "topology-node-detail").ToArray();
+        Assert.Equal(chart.Nodes.Count * 2, details.Length);
+        Assert.DoesNotContain(prepared.Visual.Scene.Diagnostics, diagnostic => diagnostic.Code == "topology.label-height");
+    }
+
     private static TopologyChart Sites(int sites, int controllers) {
         var chart = TopologyChart.Create().Id("sites").Viewport(new TopologyViewport(1400, 900, 24)).Legend((TopologyLegend?)null)
             .LayoutMode(TopologyLayoutMode.DenseGrouped).LayoutDirection(TopologyLayoutDirection.LeftToRight);

@@ -155,7 +155,8 @@ internal sealed partial class VisualTopologyCompiler {
         }
         foreach (var detail in node.Details) {
             var rows = TopologyTextLayout.AuthoredRowCount(NodeDetailText(detail), _options.AllowMultilineNodeLabels);
-            var rowHeight = size * _scale * 1.4;
+            // The readable floor can make a row's text taller than the caption's share, as the fitting above measures it.
+            var rowHeight = Math.Max(size * _scale * 1.4, MeasurePolicyText("Ag", CardDetailSize(size) * _scale, 400).LineHeight);
             if (DetailContent(detail).IsStructured || detail.TextStyle?.HasOverrides == true) rowHeight = Math.Max(rowHeight, CaptionLineHeight(DetailContent(detail), CardDetailSize(size) * _scale, detail.TextStyle));
             var row = new ChartRect(bounds.X, y, bounds.Width, Math.Min(Math.Max(0, bounds.Bottom - y), (detail.BadgeStyle == null ? rowHeight * rows : DetailRowHeight(detail, CardDetailSize(size), rowHeight / _scale) * _scale)));
             var reserve = 0d;

@@ -31,8 +31,11 @@ public sealed class CompactSvgSizeTests {
 
     [Fact]
     public void AStateTimelineAndItsLegendNeedNoClips() {
-        foreach (var drawing in Drawings(new HtmlChartRenderer().RenderWidths(CompactWidthSetTests.Timeline(2, 24), "timeline")))
+        foreach (var drawing in Drawings(new HtmlChartRenderer().RenderWidths(CompactWidthSetTests.Timeline(2, 24).ThemeMode(ThemeMode.Light), "timeline")))
             Assert.Empty(drawing.Descendants(Svg + "clipPath"));
+        // A wide host font can take a legend that fills its width past its end, so only that clip may stay in an Auto drawing.
+        foreach (var drawing in Drawings(new HtmlChartRenderer().RenderWidths(CompactWidthSetTests.Timeline(2, 24), "timeline")))
+            Assert.True(drawing.Descendants(Svg + "clipPath").Count() <= 1);
     }
 
     // When the page sets the text font or size, the prepared text bounds don't hold, so every clip stays.
@@ -42,6 +45,23 @@ public sealed class CompactSvgSizeTests {
         int Clips(VisualSvgOptions export) => XElement.Parse(chart.ToSvg(export, "timeline")).Descendants(Svg + "clipPath").Count();
         foreach (var options in new[] { new VisualSvgOptions().WithFontVariables(sizeVariable: "--chart-font-size"), new VisualSvgOptions().WithSharedDesignRoles() })
             Assert.Equal(Clips(options), Clips(options.WithCompactMarkup()));
+    }
+
+    // A host page may draw shared-font text in a wider font, so a clip close to the text's end stays; one with room goes.
+    [Theory]
+    [InlineData(1.35, 1)]
+    [InlineData(2, 0)]
+    public void ASharedHostFontKeepsTheClipsCloseToTheEndOfText(double width, int kept) {
+        VisualScene Label(ChartRect? clip) {
+            var builder = new VisualSceneBuilder(new VisualSize(200, 100), FontSpec.SystemSans());
+            using (clip.HasValue ? builder.PushClip(clip.Value) : null) builder.Text("label", 40, 50, 12, ChartColor.Black);
+            return builder.Build();
+        }
+        var text = Label(null).Nodes.OfType<VisualSceneText>().Single();
+        var clip = new ChartRect(20, 20, 20 + text.Text.Lines[0].Width * width, 60);
+        int Clips(VisualSvgOptions options) => XElement.Parse(new PreparedVisual(Label(clip)).ToSvg(options.WithCompactMarkup())).Descendants(Svg + "clipPath").Count();
+        Assert.Equal(0, Clips(new VisualSvgOptions()));
+        Assert.Equal(kept, Clips(new VisualSvgOptions().WithSharedFont()));
     }
 
     // A glyph that hangs left of its origin reaches past a clip set on the text's own left edge.
