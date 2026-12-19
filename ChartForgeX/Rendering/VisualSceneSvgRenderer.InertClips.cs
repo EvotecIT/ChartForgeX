@@ -19,7 +19,7 @@ internal static partial class VisualSceneSvgRenderer {
         // Effects paint before a clip cuts and reach past their marks.
         if (scene.HasSurfaceEffects || scene.HasRetainedEffects || scene.HasProceduralSources) return null;
         // The page sets the text font or size, so prepared text bounds say nothing about what the browser draws.
-        if (options?.HasPageFonts == true) return null;
+        if (options?.PageOwnsFonts == true) return null;
         var plan = new InertClipPlan();
         var frames = new Stack<Frame>();
         frames.Push(new Frame(-1));
@@ -35,7 +35,7 @@ internal static partial class VisualSceneSvgRenderer {
                 continue;
             }
             var fittedRight = node is VisualSceneText ? FittedTextRight(scene, i, fittedText, fittedLegend) : null;
-            if (!InkBounds(node, fittedRight, out var bounds)) frames.Peek().Unknown = true;
+            if (!InkBounds(node, fittedRight, out var bounds, options?.HasSharedFont == true)) frames.Peek().Unknown = true;
             else if (bounds.HasValue) frames.Peek().Add(bounds.Value, i);
         }
         return plan.Groups.Count == 0 ? null : plan;
@@ -93,7 +93,7 @@ internal static partial class VisualSceneSvgRenderer {
     }
 
     // Where a node can put ink: false when that is not known, null bounds when nowhere.
-    private static bool InkBounds(VisualSceneNode node, double? fittedRight, out ChartRect? ink) {
+    private static bool InkBounds(VisualSceneNode node, double? fittedRight, out ChartRect? ink, bool hostFont = false) {
         ink = null;
         switch (node) {
             case VisualSceneRectangle rect:
@@ -125,14 +125,18 @@ internal static partial class VisualSceneSvgRenderer {
             case VisualSceneImage image:
                 ink = image.Bounds; return true;
             case VisualSceneText text:
-                ink = TextBounds(text, fittedRight); return ink.HasValue;
+                ink = TextBounds(text, fittedRight, hostFont); return ink.HasValue;
             default:
                 return false;
         }
     }
 
     // Text is measured in the drawing's font. Another font may run wider, to the right, unless the text is fitted to its length.
-    private static ChartRect? TextBounds(VisualSceneText node, double? fittedRight) {
+    // A host page may name any text font: the widest common ones set a label up to 1.4 times as wide. Height needs no room: a clip
+    // that is a line's own box would cut a taller font's accents, where dropping it lets them show.
+    private const double HostFontSlack = 1.5;
+
+    private static ChartRect? TextBounds(VisualSceneText node, double? fittedRight, bool hostFont) {
         var prepared = node.Text;
         if (prepared.NativeGlyphInk || prepared.Lines.Count == 0) return null;
         var font = prepared.Face.Font;
@@ -141,7 +145,7 @@ internal static partial class VisualSceneSvgRenderer {
         double left = double.MaxValue, right = double.MinValue, above = 0, below = 0;
         foreach (var line in prepared.Lines) {
             var start = node.LineLeft(line);
-            var growth = line.Width > 0 && ReachesPast(start, line.Width, fittedRight) ? 0 : line.Width * (FittedTextSlack - 1);
+            var growth = line.Width > 0 && ReachesPast(start, line.Width, fittedRight) ? 0 : line.Width * ((hostFont ? HostFontSlack : FittedTextSlack) - 1);
             // A glyph may paint past its advance, such as a J that hangs left of its origin or an accent above the ascent.
             var ink = font?.MeasureGlyphInk(line.Glyphs, prepared.Size, prepared.Face.SynthesizeItalic);
             var (before, after) = ink is { } box ? (Math.Max(0, -box.X), Math.Max(0, box.Right - line.Width)) : (0d, 0d);

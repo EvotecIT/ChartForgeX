@@ -7,7 +7,12 @@ namespace ChartForgeX.Rendering;
 public sealed partial class VisualSvgOptions {
     private string? _pageFontFamily;
     private string? _pageFontSize;
+    private bool _sharedFont;
     internal bool HasPageFonts => _pageFontFamily != null;
+    /// <summary>Text reads in the page's shared font when the page defines one, and in its own family otherwise.</summary>
+    internal bool HasSharedFont => _sharedFont;
+    /// <summary>The page always decides the text's font, so the drawing carries no product fonts for it.</summary>
+    internal bool PageOwnsFonts => HasPageFonts && !_sharedFont;
     internal string? PageFontFamily => _pageFontFamily;
     /// <summary>The page size expression, or null to keep each line's prepared size.</summary>
     internal string? PageFontSize => _pageFontSize;
@@ -57,7 +62,23 @@ public sealed partial class VisualSvgOptions {
         return copy;
     }
 
+    /// <summary>
+    /// Writes text in the shared <c>--hfx-font-sans</c> role with each text's own family as its fallback, keeping its
+    /// prepared size. Auto HTML output uses it beside its shared colour roles, so a chart reads in the font of the
+    /// HtmlForgeX or CanopyX page around it and in its own fonts anywhere else. A font policy the caller chose stays.
+    /// </summary>
+    internal VisualSvgOptions WithSharedFont() {
+        if (HasPageFonts) return this;
+        var copy = WithPageFonts("var(" + SvgColorVariables.SharedFontFamily + ")", null);
+        copy._sharedFont = true;
+        return copy;
+    }
+
+    /// <summary>The shared font with <paramref name="family"/>, a text's own, as its fallback.</summary>
+    internal static string SharedFont(string family) => "var(" + SvgColorVariables.SharedFontFamily + ", "
+        + Typography.TypographyCss.FamilyWithGenericFallback(Html.HtmlChartRenderer.CssFontFamily(family)) + ")";
+
     private VisualSvgOptions WithPageFonts(string family, string? size) {
-        var copy = Copy(); copy._pageFontFamily = family; copy._pageFontSize = size; return copy;
+        var copy = Copy(); copy._pageFontFamily = family; copy._pageFontSize = size; copy._sharedFont = false; return copy;
     }
 }

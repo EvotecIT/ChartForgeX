@@ -11,15 +11,17 @@ internal static partial class VisualSceneSvgRenderer {
         writer.Write("css-variable"); writer.Write(color.CssVariable);
     }
 
-    // The outer text group carries page fonts once; individual text lines leave family/size unset under opt-in.
+    // The outer text group carries page fonts once; individual text lines leave family/size unset under opt-in. A shared
+    // font falls back to each line's own family, so the lines carry it.
     private static void WritePageFontAttributes(SvgMarkupWriter writer, VisualSvgOptions? options) {
-        if (options?.HasPageFonts != true) return;
+        if (options?.HasPageFonts != true || options.HasSharedFont) return;
         writer.Attribute("font-family", options.PageFontFamily).Attribute("font-size", options.PageFontSize);
     }
 
     // A family-only page policy keeps each line's prepared size.
     private static void WriteTextFontAttributes(SvgMarkupWriter writer, string family, double size, VisualSvgOptions? options) {
-        if (options?.HasPageFonts == true) {
+        if (options?.HasSharedFont == true) family = VisualSvgOptions.SharedFont(family);
+        else if (options?.HasPageFonts == true) {
             if (options.PageFontSize == null) writer.Attribute("font-size", size);
             return;
         }

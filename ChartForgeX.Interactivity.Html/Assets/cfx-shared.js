@@ -100,8 +100,9 @@
           var key = make("span", "cfx-e-tip-key", line, 1);
           if (r.color) key.style.background = r.color;
         }
-        make("strong", "cfx-e-tip-value", line, 1).textContent = r.value;
+        // The series name sits beside its key and the value at the end, where values line up across rows.
         make("span", "cfx-e-tip-name", line, 1).textContent = r.name || "";
+        make("strong", "cfx-e-tip-value", line, 1).textContent = r.value;
       });
       if (content.hint) make("div", "cfx-e-tip-hint", tip, 1).textContent = content.hint;
     }

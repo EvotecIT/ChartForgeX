@@ -6,6 +6,7 @@ using ChartForgeX.Core;
 using ChartForgeX.Html;
 using ChartForgeX.Interactivity.Html;
 using ChartForgeX.Primitives;
+using ChartForgeX.Rendering;
 using ChartForgeX.Themes;
 using ChartForgeX.Topology;
 using ChartForgeX.VisualArtifacts;
@@ -100,5 +101,51 @@ public sealed class AutoThemeHtmlTests {
         var brand = VisualTheme.Graphite().WithPalette(ThemeMode.Dark, ChartColor.FromHex("#FF00AA"));
         Assert.Equal(Scope(Line(ThemeMode.Auto)), Scope(Line(ThemeMode.Auto)));
         Assert.NotEqual(Scope(Line(ThemeMode.Auto)), Scope(Line(ThemeMode.Auto).Theme(brand)));
+    }
+
+    [Fact]
+    public void AnAutoFragmentKeepsTheFontPolicyTheCallerChose() {
+        string Fragment(VisualSvgOptions options) => new HtmlChartRenderer().RenderFragment(Line(ThemeMode.Auto), options);
+        var inherited = Fragment(new VisualSvgOptions("inherited").WithInheritedFonts());
+        Assert.Contains("font-family=\"inherit\" font-size=\"inherit\"", inherited);
+        var variables = Fragment(new VisualSvgOptions("variables").WithFontVariables("--report-font", "--report-size"));
+        Assert.Contains("font-family=\"var(--report-font, inherit)\" font-size=\"var(--report-size, inherit)\"", variables);
+        Assert.All(new[] { inherited, variables }, html => Assert.DoesNotContain("--hfx-font-sans", html));
+        Assert.Contains("--hfx-font-sans", Fragment(new VisualSvgOptions("default")));
+    }
+
+    [Trait("Category", "Browser")]
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AnAutoTitleInItsOwnFontFallsBackToThatFont(bool widths) {
+        if (!InteractiveChartBrowser.Enabled) return;
+        var chart = Line(ThemeMode.Auto);
+        chart.Options.TitleStyle.FontFamily = "monospace";
+        string html = widths ? new HtmlChartRenderer().RenderWidths(chart, "own") : new HtmlChartRenderer().RenderFragment(chart, "own");
+        await using var session = await InteractiveChartBrowser.OpenAsync("<!doctype html><html><body><div style=\"width:480px\">" + html + "</div></body></html>", 600, 500);
+        var fonts = await session.Page.EvaluateAsync<string[]>("() => [...document.querySelectorAll('svg text')].filter(t => t.getClientRects().length).map(t => t.textContent + '|' + getComputedStyle(t).fontFamily)");
+        Assert.Equal("Orders|monospace", Assert.Single(fonts, font => font.EndsWith("|monospace", StringComparison.Ordinal)));
+    }
+
+    [Trait("Category", "Browser")]
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    [InlineData(false, true)]
+    public async Task AutoChartTextUsesTheHostFontAndItsOwnElsewhere(bool host, bool interactive) {
+        if (!InteractiveChartBrowser.Enabled) return;
+        // The same chart in an explicit mode writes its own family literally, which is what an Auto chart falls back to.
+        string Chart(ThemeMode mode, string id) => interactive ? new HtmlInteractiveChartRenderer().RenderFragment(Line(mode), options => options.TextPresentation = HtmlChartTextPresentation.Browser) : new HtmlChartRenderer().RenderWidths(Line(mode), id);
+        string html = "<!doctype html><html><body style=\"" + (host ? "--hfx-font-sans: Georgia, serif" : "") + "\">"
+            + "<div id=\"auto\" style=\"width:480px\">" + Chart(ThemeMode.Auto, "auto") + "</div>"
+            + "<div id=\"own\" style=\"width:480px\">" + Chart(ThemeMode.Light, "own") + "</div></body></html>";
+        await using var session = await InteractiveChartBrowser.OpenAsync(html, 600, 800);
+        const string Fonts = "id => [...document.querySelectorAll('#' + id + ' svg text')].filter(t => t.getClientRects().length).map(t => getComputedStyle(t).fontFamily)";
+        var auto = await session.Page.EvaluateAsync<string[]>(Fonts, "auto");
+        var own = await session.Page.EvaluateAsync<string[]>(Fonts, "own");
+        Assert.NotEmpty(auto);
+        Assert.All(auto, font => Assert.Equal(host ? "Georgia, serif" : own[0], font));
     }
 }

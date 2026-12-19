@@ -656,6 +656,46 @@ public sealed class DenseTopologyLayoutTests {
                Math.Max(a.X, b.X) > node.X && Math.Min(a.X, b.X) < node.X + node.Width;
     }
 
+    [Fact]
+    public void ReadableDenseCards_KeepSubtitleAndDetailRowsAtTheFloorInsideTheirCards() {
+        // Subtitle and detail rows take a share of the caption size; in a readable dense layout they keep the readable floor
+        // and the card grows to hold them.
+        var chart = Sites(3, 3);
+        foreach (var node in chart.Nodes) {
+            node.Subtitle = "Windows Server 2022";
+            node.Details.Add(new TopologyNodeDetail { Label = "Role", Text = "Global catalog" });
+            node.Details.Add(new TopologyNodeDetail { Label = "Link", Text = "Default site link" });
+        }
+        var prepared = chart.Prepare(new TopologyRenderOptions { ReadableDenseLayout = true, IncludeLegend = false, NodeDisplayMode = TopologyNodeDisplayMode.Card });
+        var floor = Math.Min(chart.Theme.Typography.MinimumReadableTextSize, chart.Theme.Typography.DataLabelSize);
+        var cards = prepared.Analyze().Nodes.Select(node => node.Bounds).ToArray();
+        var rows = prepared.Visual.Scene.Nodes.OfType<VisualSceneText>()
+            .Where(text => text.Role is "topology-node-subtitle" or "topology-node-card-subtitle" or "topology-node-detail").ToArray();
+        Assert.NotEmpty(rows);
+        Assert.All(rows, text => {
+            Assert.True(text.Text.Size >= floor - 1e-9, $"'{text.Text.Lines[0].Text}' is {text.Text.Size}px, under the {floor}px floor.");
+            var top = text.Baseline - text.Text.Ascent; var bottom = top + text.Text.Metrics.Height;
+            Assert.Contains(cards, card => text.X >= card.Left - .5 && text.X <= card.Right + .5 && top >= card.Top - .5 && bottom <= card.Bottom + .5);
+        });
+    }
+
+    [Theory]
+    [InlineData(6)]
+    [InlineData(8)]
+    public void ReadableDenseCards_WithSmallCaptionsKeepTheirPlainDetails(double captionSize) {
+        // The readable floor can make a detail row taller than its small caption's share of the card.
+        var chart = Sites(2, 2);
+        foreach (var node in chart.Nodes) {
+            node.TextStyle = new TextStyleOverride { FontSize = captionSize };
+            node.Details.Add(new TopologyNodeDetail { Text = "Global catalog" });
+            node.Details.Add(new TopologyNodeDetail { Text = "Default site link" });
+        }
+        var prepared = chart.Prepare(new TopologyRenderOptions { ReadableDenseLayout = true, IncludeLegend = false, NodeDisplayMode = TopologyNodeDisplayMode.Card });
+        var details = prepared.Visual.Scene.Nodes.OfType<VisualSceneText>().Where(text => text.Role == "topology-node-detail").ToArray();
+        Assert.Equal(chart.Nodes.Count * 2, details.Length);
+        Assert.DoesNotContain(prepared.Visual.Scene.Diagnostics, diagnostic => diagnostic.Code == "topology.label-height");
+    }
+
     private static TopologyChart Sites(int sites, int controllers) {
         var chart = TopologyChart.Create().Id("sites").Viewport(new TopologyViewport(1400, 900, 24)).Legend((TopologyLegend?)null)
             .LayoutMode(TopologyLayoutMode.DenseGrouped).LayoutDirection(TopologyLayoutDirection.LeftToRight);
