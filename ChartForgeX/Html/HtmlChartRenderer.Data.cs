@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using ChartForgeX.Core;
 using ChartForgeX.Rendering;
 using ChartForgeX.Svg;
@@ -14,16 +15,17 @@ public sealed partial class HtmlChartRenderer {
 
     /// <summary>
     /// Returns whether the browser renderer can draw the chart from its data, as <see cref="TryRenderData"/> writes it: categorical
-    /// heatmaps, and line, area, stacked-area, column, stacked column and bar charts whose series share one kind and one value axis.
+    /// heatmaps, state timelines, and line, area, stacked-area, column, stacked column and bar charts whose series share one kind and one value axis.
+    /// Horizontal limits and bands are drawn on all of these but bars, heatmaps and timelines.
     /// Lines and areas may be straight or step at the same position in every series. Series are judged with the theme's defaults
     /// for their kind resolved, as the native renderer draws them.
     /// </summary>
     /// <param name="chart">The chart.</param>
-    /// <returns>False for every other chart, and for charts with mark options, item styles or point colours, annotations, plot regions, additional value axes, uneven category
+    /// <returns>False for every other chart, and for charts with mark options, item styles or point colours, other annotations, plot regions, additional value axes, uneven category
     /// positions, a logarithmic or bounded category axis, a reversed axis, a value axis that isn't linear or has set bounds, smooth, dashed or restyled lines, series that step differently, ordinal or session time spacing, normalized stacks, more than one stacked-area group,
     /// aligned stacked-area missing-data policies with a missing value, horizontal bars stacked by the bar mode,
     /// text longer than 2,000 characters, links with control characters, line breaks or skipped samples the data doesn't mark, samples out of row order, time samples between two milliseconds, more than 32 series or 10,000 categories, or a
-    /// heatmap of more than 5,000 rows, 1,000 columns, 250,000 cells, or no state or more than 64.</returns>
+    /// heatmap of more than 5,000 rows, 1,000 columns, 250,000 cells, or no state or more than 64. State timelines need instants on an elapsed time axis without authored tick labels, open groups, and at most 1,000 lanes and 20,000 periods.</returns>
     public static bool CanRenderData(Chart chart) {
         if (chart == null) throw new ArgumentNullException(nameof(chart));
         return ChartDataBlock.DrawingType(chart) != null;
@@ -53,7 +55,7 @@ public sealed partial class HtmlChartRenderer {
         if (idScope == null) throw new ArgumentNullException(nameof(idScope));
         html = string.Empty;
         var type = ChartDataBlock.DrawingType(chart);
-        if (type == null || type != "heatmap" && options.MaxRows is int limit && new ChartDataSource(chart).Keys().Length > limit) return false;
+        if (type == null || type != "heatmap" && options.MaxRows is int limit && Rows(chart, type) > limit) return false;
         var name = chart.Accessibility.Name ?? (!string.IsNullOrWhiteSpace(chart.Title) ? chart.Title : chart.Options.Labels.UntitledChart);
         var description = chart.Accessibility.Description ?? chart.Options.Labels.Describe(ChartAccessibleDescription.Facts(chart));
         var height = chart.Options.Size.Height;
@@ -62,13 +64,16 @@ public sealed partial class HtmlChartRenderer {
         var auto = AutoThemeStyle.ForHtml(chart.Options.Theme, chart.Options.ThemeMode, chart.Options.SvgColorVariables);
         var variables = auto?.Variables ?? chart.Options.SvgColorVariables;
         var drawing = new ChartDataDrawing(type, height, string.IsNullOrWhiteSpace(chart.Title) ? null : chart.Title, description) { Variables = variables };
+        if (type is "line" or "area" or "stacked-area") drawing.Live = (options.LiveMaximumPoints, new ChartDataSource(chart).IsTime ? options.LiveMaximumAge?.TotalMilliseconds : null);
+        if (options.RangeNavigation && (type == "timeline" || type is "line" or "area" or "stacked-area" && new ChartDataSource(chart).IsTime))
+            drawing.Range = (options.RangeGroup, chart.Options.Labels.ResetRange);
         var block = new ChartDataBlock(chart, options.MaxRows) { Drawing = drawing };
         // Series take the paint their native legend shows.
         IReadOnlyDictionary<int, string>? seriesPaints = null;
-        if (type != "heatmap") {
+        if (type is not ("heatmap" or "timeline")) {
             var svgOptions = new VisualSvgOptions(VisualSvgOptions.ShortNamespace(idScope), chart.Options.SvgColorVariables, responsive: true);
             if (auto != null) svgOptions = svgOptions.WithColorScope(auto.Variables).WithSharedFont();
-            seriesPaints = VisualSceneSvgRenderer.SeriesPaints(chart.PrepareNamingTimeZoneOnce().Scene, svgOptions);
+            seriesPaints = VisualSceneSvgRenderer.SeriesPaints(chart, svgOptions);
         }
         var writer = new HtmlMarkupWriter();
         if (auto != null) writer.RawTrusted(auto.StyleElement);
@@ -83,5 +88,10 @@ public sealed partial class HtmlChartRenderer {
         writer.EndElement();
         html = HtmlStrictStyles.Apply(writer.Build(), _nonce);
         return true;
+    }
+
+    private static int Rows(Chart chart, string type) {
+        var source = new ChartDataSource(chart);
+        return type == "timeline" ? source.Lanes.Sum(lane => lane.Periods.Count) : source.Keys().Length;
     }
 }

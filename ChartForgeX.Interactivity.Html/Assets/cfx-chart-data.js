@@ -135,7 +135,7 @@
     });
     list.sort(function (a, c) { return c.start - a.start || a.order - c.order || a.n - c.n; });
     return {
-      states: states,
+      states: states, lanes: b.lanes.map(function (lane) { return { key: lane.key, name: lane.name }; }),
       periods: function (limit, filter) {
         var out = [];
         for (var i = 0; i < list.length && (limit == null || out.length < limit); i++) {
@@ -173,7 +173,7 @@
       return null;
     }
     var none = function () { return []; }, data = {
-      version: b.v, kind: b.k, name: b.n, total: b.total, gapText: b.gap || "", omitted: b.omitted || 0, time: b.x.kind === "time", zone: b.x.zone || null, categoryTitle: b.x.title || "",
+      version: b.v, kind: b.k, name: b.n, total: b.total, gapText: b.gap || "", omitted: b.omitted || 0, time: b.x.kind === "time", zone: b.x.zone || null, offsets: b.x.o || [], pattern: b.x.p ? b.x.p[0] : "", categoryTitle: b.x.title || "",
       series: [], states: [], rows: none, periods: none, drawings: b.h || null, draw: b.d || null, texts: b.t || [], list: expand,
       unsupported: (b.u || []).map(function (u) { return { key: u[0], name: u[1], kind: u[2] }; })
     }, own = b.k === "series" ? series(b) : b.k === "periods" ? periods(b) : b.d && b.d.type === "heatmap" ? heatmap(b) : {};

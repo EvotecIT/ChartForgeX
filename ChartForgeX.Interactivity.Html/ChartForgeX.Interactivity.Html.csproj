@@ -43,6 +43,9 @@
   <ItemGroup>
     <EmbeddedResource Include="Assets\cfx-renderer.00-core.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.cfx-renderer.00-core.js" />
     <EmbeddedResource Include="Assets\cfx-renderer.01-heatmap.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.cfx-renderer.01-heatmap.js" />
+    <EmbeddedResource Include="Assets\cfx-renderer.01-live.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.cfx-renderer.01-live.js" />
+    <EmbeddedResource Include="Assets\cfx-renderer.01-range.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.cfx-renderer.01-range.js" />
+    <EmbeddedResource Include="Assets\cfx-renderer.01-timeline.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.cfx-renderer.01-timeline.js" />
     <EmbeddedResource Include="Assets\cfx-renderer.02-create.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.cfx-renderer.02-create.js" />
     <EmbeddedResource Include="Assets\chart-layout-geometry.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.chart-layout-geometry.js" />
     <EmbeddedResource Include="Assets\chart-layout-radial.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.chart-layout-radial.js" />

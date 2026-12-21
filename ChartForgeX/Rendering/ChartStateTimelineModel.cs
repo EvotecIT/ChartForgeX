@@ -74,6 +74,9 @@ internal sealed class ChartStateTimelineModel {
     /// <summary>Returns the nesting depth of a lane's label below its innermost group header.</summary>
     public int LaneDepth(int laneIndex) => _laneDepths[laneIndex];
 
+    /// <summary>Returns the distance of a lane from the top of the plot, in lanes.</summary>
+    public double LaneOffset(int laneIndex) => _laneOffsets[laneIndex];
+
     /// <summary>Gets the group header rows and separators, top to bottom.</summary>
     public IReadOnlyList<ChartStateTimelineGroup> Groups { get; }
 
