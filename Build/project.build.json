@@ -1,18 +1,18 @@
 {
   "$schema": "https://raw.githubusercontent.com/EvotecIT/PSPublishModule/main/Schemas/project.build.schema.json",
   "RootPath": "..",
-  "ExpectedVersion": "5.4.X",
+  "ExpectedVersion": "5.5.X",
   "ExpectedVersionMap": {
-    "ChartForgeX": "5.4.X",
-    "ChartForgeX.Visuals": "5.4.X",
-    "ChartForgeX.Stories": "5.4.X",
-    "ChartForgeX.Interactivity": "5.4.X",
-    "ChartForgeX.Interactivity.Html": "5.4.X",
-    "ChartForgeX.Markup": "5.4.X",
-    "ChartForgeX.Mermaid": "5.4.X",
-    "ChartForgeX.Drawio": "5.4.X",
-    "ChartForgeX.Markup.Mermaid": "5.4.X",
-    "ChartForgeX.Markup.Cli": "5.4.X"
+    "ChartForgeX": "5.5.X",
+    "ChartForgeX.Visuals": "5.5.X",
+    "ChartForgeX.Stories": "5.5.X",
+    "ChartForgeX.Interactivity": "5.5.X",
+    "ChartForgeX.Interactivity.Html": "5.5.X",
+    "ChartForgeX.Markup": "5.5.X",
+    "ChartForgeX.Mermaid": "5.5.X",
+    "ChartForgeX.Drawio": "5.5.X",
+    "ChartForgeX.Markup.Mermaid": "5.5.X",
+    "ChartForgeX.Markup.Cli": "5.5.X"
   },
   "VersionBindings": [
     {
