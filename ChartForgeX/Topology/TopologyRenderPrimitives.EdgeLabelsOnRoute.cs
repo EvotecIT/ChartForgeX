@@ -59,7 +59,8 @@ internal static partial class TopologyRenderPrimitives {
     private static (ChartPoint Center, ChartPoint Anchor)? PlaceLabelAlongRoute(TopologyChart chart, TopologyRenderOptions options, TopologyEdge edge, IReadOnlyList<ChartPoint> points, double width, double height, int lineCount, IReadOnlyList<LabelBox> obstacles, IReadOnlyList<LabelBox> placedLabels, IReadOnlyList<EdgeSegment> edgeSegments) {
         var middle = EdgeLabelPoint(points);
         var monitoring = IsMonitoringDashboardStyle(options) && !TopologyDenseRoutePlanner.IsPlanned(chart, edge);
-        if (!monitoring && !TopologyDenseRoutePlanner.IsPlanned(chart, edge)) {
+        // Monitoring labels normally sit beside their run; an author who keeps labels on their route gets that there too.
+        if ((!monitoring || options.KeepEdgeLabelsOnRoute) && !TopologyDenseRoutePlanner.IsPlanned(chart, edge)) {
             var midpoint = PlaceLabelOnPolyline(chart, options, edge, points, width, height, obstacles, placedLabels, edgeSegments);
             if (midpoint.HasValue) return midpoint;
         }
@@ -160,7 +161,24 @@ internal static partial class TopologyRenderPrimitives {
         TopologyEdge edge, IReadOnlyList<ChartPoint> points, double width, double height, IReadOnlyList<LabelBox> obstacles,
         IReadOnlyList<LabelBox> placedLabels, IReadOnlyList<EdgeSegment> edgeSegments) {
         if (points.Count < 2) return null;
-        var anchor = EdgeLabelPoint(points);
+        if (!options.KeepEdgeLabelsOnRoute) return TryLabelOnPolyline(chart, options, edge, points, .5, width, height, obstacles, placedLabels, edgeSegments, false);
+        // Nearest the midpoint first, then outwards, staying clear of the ends where lines meet their cards. A spot where
+        // no other line passes is best; failing that, a label on its own line may cross another, because a label moved off
+        // its line can't be told apart from its neighbours.
+        foreach (var crossing in new[] { false, true }) {
+            foreach (var fraction in RouteLabelFractions) {
+                if (TryLabelOnPolyline(chart, options, edge, points, fraction, width, height, obstacles, placedLabels, edgeSegments, crossing) is { } found) return found;
+            }
+        }
+        return null;
+    }
+
+    private static readonly double[] RouteLabelFractions = { .5, .45, .55, .4, .6, .35, .65, .3, .7, .25, .75, .2, .8 };
+
+    private static (ChartPoint Center, ChartPoint Anchor)? TryLabelOnPolyline(TopologyChart chart, TopologyRenderOptions options,
+        TopologyEdge edge, IReadOnlyList<ChartPoint> points, double fraction, double width, double height, IReadOnlyList<LabelBox> obstacles,
+        IReadOnlyList<LabelBox> placedLabels, IReadOnlyList<EdgeSegment> edgeSegments, bool allowCrossing) {
+        var anchor = EdgeLabelPoint(points, fraction);
         var center = ClampLabel(anchor, width, height, chart, options);
         if (Distance(anchor, center) > .01) return null;
         var box = LabelBox.FromCenter(center.X, center.Y, width, height);
@@ -170,7 +188,10 @@ internal static partial class TopologyRenderPrimitives {
         var touchesOwnRoute = false;
         foreach (var segment in edgeSegments) {
             if (!box.Intersects(segment.Start, segment.End)) continue;
-            if (!ReferenceEquals(segment.Edge, edge)) return null;
+            if (!ReferenceEquals(segment.Edge, edge)) {
+                if (allowCrossing) continue;
+                return null;
+            }
             touchesOwnRoute = true;
         }
         return touchesOwnRoute ? (center, anchor) : null;

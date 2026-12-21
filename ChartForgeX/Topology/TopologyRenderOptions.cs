@@ -134,6 +134,13 @@ public sealed class TopologyRenderOptions {
     /// <summary>Gets or sets whether displaced edge labels should draw a subtle leader back to their edge route.</summary>
     public bool IncludeEdgeLabelLeaders { get; set; }
 
+    /// <summary>
+    /// Gets or sets whether an automatic edge label that can't sit at its route's midpoint should look for a clear spot
+    /// further along its own route before it is moved off the line. Off by default; on suits dense maps where many lines
+    /// cross in the middle and a displaced label can't be told apart from its neighbours.
+    /// </summary>
+    public bool KeepEdgeLabelsOnRoute { get; set; }
+
     /// <summary>Gets or sets whether direction markers should be rendered on directed edges.</summary>
     public bool IncludeDirectionMarkers { get; set; } = true;
 

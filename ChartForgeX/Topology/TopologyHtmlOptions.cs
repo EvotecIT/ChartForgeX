@@ -28,6 +28,15 @@ public sealed class TopologyHtmlOptions {
     }
 
 
+    /// <summary>
+    /// Gets or sets the layout direction used in containers up to 640 pixels wide. When it differs from the chart's own
+    /// direction, the fragment carries a second drawing laid out that way and the browser shows whichever fits the
+    /// container, so a wide left-to-right map reads top to bottom on a phone. Null keeps one drawing.
+    /// </summary>
+    /// <remarks>Region layouts keep their own responsive variants and ignore this setting.</remarks>
+    public TopologyLayoutDirection? NarrowLayoutDirection { get; set; }
+
+
     /// <summary>Gets or sets whether interactive HTML pages should include lightweight SVG and PNG export controls.</summary>
     public bool ExportControls { get; set; }
 

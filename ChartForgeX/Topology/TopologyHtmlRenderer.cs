@@ -47,6 +47,54 @@ public sealed partial class TopologyHtmlRenderer {
 
     private string RenderFragmentCore(TopologyChart chart, TopologyRenderOptions? options, bool includeAssets, string assetSource,
         string? preparedSvg = null, double? preparedWidth = null, Func<PreparedTopology, string>? renderSvg = null, TopologyHtmlText? htmlText = null) {
+        if (chart == null) throw new ArgumentNullException(nameof(chart));
+        var resolvedOptions = chart.ResolveRenderOptions(options);
+        var narrow = resolvedOptions.Html.NarrowLayoutDirection;
+        if (narrow is { } direction && direction != AuthoredDirection(chart, resolvedOptions) && chart.LayoutMode != TopologyLayoutMode.Regions && preparedSvg == null) {
+            return RenderAdaptiveFragment(chart, options, direction, includeAssets, assetSource, renderSvg, htmlText);
+        }
+        return RenderSingleFragment(chart, options, includeAssets, assetSource, preparedSvg, preparedWidth, renderSvg, htmlText);
+    }
+
+    // Two drawings of one chart: the authored direction and the narrow one. The stylesheet shows the narrow drawing only in
+    // containers up to 640 pixels wide; each keeps its own controls and id scope, so both bind and neither clashes. The narrow
+    // drawing names its scenario state in the address with the authored drawing's key, so a link from either restores on both.
+    private string RenderAdaptiveFragment(TopologyChart chart, TopologyRenderOptions? options, TopologyLayoutDirection direction, bool includeAssets,
+        string assetSource, Func<PreparedTopology, string>? renderSvg, TopologyHtmlText? htmlText) {
+        var resolved = chart.ResolveRenderOptions(options);
+        var wide = resolved.CloneForRendering();
+        wide.Html.NarrowLayoutDirection = null;
+        var tall = resolved.CloneForRendering();
+        tall.Html.NarrowLayoutDirection = null;
+        tall.IdScope = (resolved.IdScope ?? chart.Id ?? "topology") + "-narrow";
+        string wideMarkup = RenderSingleFragment(chart, wide, includeAssets, assetSource, null, null, renderSvg, htmlText);
+        // The narrow drawing comes from a detached copy, so the caller's chart never changes and concurrent renders of it
+        // always see the authored direction and viewport.
+        var copy = TopologyLayoutEngine.Clone(chart);
+        var authored = AuthoredDirection(chart, resolved);
+        copy.LayoutDirection = direction;
+        // A horizontal flow turned vertical needs the viewport turned with it.
+        if (Horizontal(authored) != Horizontal(direction)) copy.Viewport = new TopologyViewport(chart.Viewport.Height, chart.Viewport.Width, chart.Viewport.Padding);
+        // A hierarchy view's own direction would otherwise be applied over the narrow one.
+        if (tall.HierarchyView is { } view) tall.HierarchyView = new TopologyHierarchyView(view.CollapsedNodeIds, view.NodeOrder, direction);
+        var scenarioUrlKey = PlacementKey(wide, PlacementId(chart, wide));
+        string tallMarkup = RenderSingleFragment(copy, tall, includeAssets: false, assetSource, null, null, renderSvg, htmlText, scenarioUrlKey);
+        var prefix = CssClassPrefix(resolved);
+        return "<div class=\"" + prefix + "-adaptive\">"
+            + "<div data-cfx-layout-variant=\"wide\">" + wideMarkup + "</div>"
+            + "<div data-cfx-layout-variant=\"narrow\">" + tallMarkup + "</div></div>";
+    }
+
+    // The direction the authored drawing is laid out in: a hierarchy view's own direction wins over the chart's.
+    private static TopologyLayoutDirection AuthoredDirection(TopologyChart chart, TopologyRenderOptions options) =>
+        options.HierarchyView?.LayoutDirection ?? chart.LayoutDirection;
+
+    private static bool Horizontal(TopologyLayoutDirection direction) =>
+        direction == TopologyLayoutDirection.LeftToRight || direction == TopologyLayoutDirection.RightToLeft;
+
+    private string RenderSingleFragment(TopologyChart chart, TopologyRenderOptions? options, bool includeAssets, string assetSource,
+        string? preparedSvg, double? preparedWidth, Func<PreparedTopology, string>? renderSvg, TopologyHtmlText? htmlText,
+        string? scenarioUrlKey = null) {
         var messages = htmlText ?? new TopologyHtmlText();
         if (chart == null) throw new ArgumentNullException(nameof(chart));
         options = chart.ResolveRenderOptions(options).CloneForRendering();
@@ -59,8 +107,7 @@ public sealed partial class TopologyHtmlRenderer {
             if (preparedSvg != null) preparedSvg = auto.Variables.Apply(preparedSvg);
         }
         if (chart.LayoutMode == TopologyLayoutMode.Regions) return RenderRegionFragment(chart, options, includeAssets, preparedSvg, preparedWidth, renderSvg, auto, writeAutoStyle);
-        var id = string.IsNullOrWhiteSpace(chart.Id) ? "topology" : chart.Id!;
-        if (options.View != null && !string.IsNullOrWhiteSpace(options.View.Id)) id += "-" + options.View.Id;
+        var id = PlacementId(chart, options);
         var theme = new TopologyPaint(chart.Theme, chart.ThemeMode, options.SvgColorVariables);
         var cssPrefix = CssClassPrefix(options);
         var wrapperClass = cssPrefix + "-wrapper";
@@ -121,6 +168,7 @@ public sealed partial class TopologyHtmlRenderer {
             .Attribute("data-cfx-asset-source", assetSource)
             .Attribute("data-chart-id", id)
             .Attribute("data-cfx-key", placement)
+            .Attribute("data-cfx-scenario-url-key", scenarioUrlKey)
             .Attribute("data-layout-mode", chart.LayoutMode.ToString())
             .Attribute("data-cfx-interactive", options.Html.Interactions)
             .Attribute("data-cfx-viewport-controls", enableViewportControls)
@@ -273,6 +321,12 @@ public sealed partial class TopologyHtmlRenderer {
             // Region chrome reads the Auto role properties, so a host's shared status roles reach the ring and edge rules too.
             auto.WithRule("&", _ => RegionAutoColors(chart.Theme.Resolve(ThemeMode.Light)));
         return auto;
+    }
+
+    // The id a placement goes by: the chart's, with a named view's id after it, so each view keeps its own state.
+    private static string PlacementId(TopologyChart chart, TopologyRenderOptions options) {
+        var id = string.IsNullOrWhiteSpace(chart.Id) ? "topology" : chart.Id!;
+        return options.View != null && !string.IsNullOrWhiteSpace(options.View.Id) ? id + "-" + options.View.Id : id;
     }
 
     // The key a placement's runtime state goes by: "c." and the chart's id, or "s.", the scope, "." and the id when the host
@@ -488,6 +542,7 @@ public sealed partial class TopologyHtmlRenderer {
         return stylesheet
             .Replace(".cfx-topology-wrapper", "." + cssPrefix + "-wrapper")
             .Replace(".cfx-topology-viewport", "." + cssPrefix + "-viewport")
+            .Replace(".cfx-topology-adaptive", "." + cssPrefix + "-adaptive")
             .Replace(".cfx-topology-controls", "." + cssPrefix + "-controls")
             .Replace(".cfx-topology-scenarios", "." + cssPrefix + "-scenarios")
             .Replace(".cfx-topology-scenario-panel", "." + cssPrefix + "-scenario-panel")

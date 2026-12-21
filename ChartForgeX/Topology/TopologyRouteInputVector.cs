@@ -44,7 +44,7 @@ internal sealed class TopologyRouteInputVector : IEquatable<TopologyRouteInputVe
         n.Add(options.WrapNodeLabels ? 1 : 0); n.Add(options.AllowMultilineNodeLabels ? 1 : 0); n.Add(options.ReadableDenseLayout ? 1 : 0);
         n.Add(options.MaxNodeLabelLines); n.Add(options.MaxNodeSubtitleLines); n.Add(options.IncludeGroups ? 1 : 0); n.Add(options.IncludeGroupLabels ? 1 : 0);
         n.Add(options.IncludeEdgeLabels ? 1 : 0); n.Add(options.IncludeEndpointLabels ? 1 : 0); n.Add(options.IncludeDirectionMarkers ? 1 : 0);
-        n.Add(options.IncludeEdgeLabelBackplates ? 1 : 0); n.Add(options.IncludeEdgeLabelLeaders ? 1 : 0); n.Add(options.ShareIncomingTrunks ? 1 : 0);
+        n.Add(options.IncludeEdgeLabelBackplates ? 1 : 0); n.Add(options.IncludeEdgeLabelLeaders ? 1 : 0); n.Add(options.KeepEdgeLabelsOnRoute ? 1 : 0); n.Add(options.ShareIncomingTrunks ? 1 : 0);
         n.Add((long)options.NodeDisplayMode); n.Add((long)options.EdgeCornerStyle); Number(options.EdgeCornerRadius);
         n.Add((long)options.ArrowMarkerStyle); n.Add((long)options.VisualStyle); n.Add(options.UseForceGraphPresentation ? 1 : 0); n.Add((long)options.TextMeasurementMode);
         n.Add((long)options.CardSubtitleMode); n.Add((long)options.HeaderStyle); n.Add((long)options.GroupSurfaceStyle); n.Add((long)options.NodeSurfaceStyle);

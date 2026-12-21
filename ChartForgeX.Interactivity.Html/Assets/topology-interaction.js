@@ -245,8 +245,11 @@ window[Symbol.for('ChartForgeX.strictStyles')] ||= (() => {
     let forceGraphMotionTimer = null;
     // A fragment rendered before placements had keys of their own keeps the chart id's key as its placement key.
     const placementFamily = wrapper.hasAttribute('data-cfx-key') ? 'data-cfx-key' : 'data-chart-id';
+    // Both drawings of an adaptive chart keep their own placement key but share one name in the address, so a link copied
+    // from either restores the scenario and step on the other.
+    const scenarioUrlPlacement = from => from === 'data-cfx-key' && wrapper.hasAttribute('data-cfx-scenario-url-key') ? attr(wrapper, 'data-cfx-scenario-url-key') : attr(wrapper, from);
     const scenarioUrlKey = (name, from = placementFamily) => {
-      const chartId = attr(wrapper, from).replace(/[^a-z0-9_.-]+/gi, '-').replace(/^-+|-+$/g, '') || 'topology';
+      const chartId = scenarioUrlPlacement(from).replace(/[^a-z0-9_.-]+/gi, '-').replace(/^-+|-+$/g, '') || 'topology';
       return (from === 'data-cfx-key' ? 'cfxk-' : 'cfx-') + chartId + '-' + name;
     };
     // Scenario and step come from one set of keys: the placement's, else an older link's keyed by the chart id, else plain.
@@ -921,13 +924,72 @@ window[Symbol.for('ChartForgeX.strictStyles')] ||= (() => {
       if (emit) wrapper.dispatchEvent(new CustomEvent('cfx-topology-scenario', { bubbles: true, composed: true, detail: { chartId: attr(wrapper, 'data-chart-id'), scenarioId, label: route.label, description: route.description, color: route.color, stepCount: route.stepCount, metadata: route.metadata, steps: route.steps, nodeIds: Array.from(route.nodeIds), edgeIds: Array.from(route.edgeIds), groupIds: Array.from(route.groupIds) } }));
       if (sync) emitSync('scenario', { scenarioId });
     };
-    const svgElement = () => topologySvg();
+    // The narrow drawing of an adaptive chart exports the authored drawing, like print does.
+    const svgElement = () => {
+      const authored = wrapper.closest('[data-cfx-layout-variant="narrow"]')?.parentElement?.querySelector(':scope > [data-cfx-layout-variant="wide"]');
+      const root = authored?.querySelector('[data-cfx-role="topology"]');
+      return (root ? root.closest('svg') : authored?.querySelector('svg')) || topologySvg();
+    };
+    // Elements of one drawing by what they stand for, so the same node, edge or group pairs up across both drawings.
+    const presentationElements = svg => {
+      const keyed = new Map(), counts = new Map();
+      svg.querySelectorAll('[data-cfx-role]').forEach(element => {
+        const base = [attr(element, 'data-cfx-role'), attr(element, 'data-node-id'), attr(element, 'data-edge-id'), attr(element, 'data-group-id')].join('|');
+        const ordinal = counts.get(base) || 0;
+        counts.set(base, ordinal + 1);
+        keyed.set(base + '|' + ordinal, element);
+      });
+      return keyed;
+    };
+    const presentationClass = /^cfx-topology-html-/;
+    const presentationColor = '--cfx-topology-active-scenario-color';
+    // The authored drawing takes this drawing's scenario, step and filters while it is copied for export and gets its own back
+    // before the browser paints again, so the download shows what the reader sees and the authored drawing never changes on screen.
+    const lendPresentation = svg => {
+      const host = svg.closest('.cfx-topology-wrapper');
+      const own = topologySvg();
+      if (!host || host === wrapper || !own) return () => {};
+      const restores = [];
+      const assign = (element, name, value) => {
+        const before = element.getAttribute(name);
+        restores.push(() => before === null ? element.removeAttribute(name) : element.setAttribute(name, before));
+        if (value === null) element.removeAttribute(name); else element.setAttribute(name, value);
+      };
+      ['data-cfx-active-scenario', 'data-cfx-active-scenarios', 'data-cfx-active-scenario-step'].forEach(name => assign(host, name, wrapper.getAttribute(name)));
+      const color = wrapper.style.getPropertyValue(presentationColor), hostColor = host.style.getPropertyValue(presentationColor);
+      restores.push(() => hostColor ? host.style.setProperty(presentationColor, hostColor) : host.style.removeProperty(presentationColor));
+      if (color) host.style.setProperty(presentationColor, color); else host.style.removeProperty(presentationColor);
+      const mine = presentationElements(own);
+      presentationElements(svg).forEach((element, key) => {
+        const source = mine.get(key);
+        if (!source) return;
+        const kept = Array.from(element.classList).filter(name => !presentationClass.test(name));
+        const lent = Array.from(source.classList).filter(name => presentationClass.test(name));
+        assign(element, 'class', kept.concat(lent).join(' ') || null);
+        assign(element, 'data-cfx-active-scenario-step-indices', source.getAttribute('data-cfx-active-scenario-step-indices'));
+        const reversed = source.hasAttribute('data-cfx-scenario-arrow-reversed'), wasReversed = element.hasAttribute('data-cfx-scenario-arrow-reversed');
+        if (attr(element, 'data-cfx-role') === 'topology-edge' && reversed !== wasReversed) {
+          pointScenarioArrow(element, reversed);
+          restores.push(() => pointScenarioArrow(element, wasReversed));
+        }
+      });
+      // Shared tails follow their visible members, so they move with the lent state and back with the drawing's own.
+      const placeTails = () => host.dispatchEvent(new CustomEvent('cfx-topology-shared-trunks'));
+      placeTails();
+      return () => { restores.reverse().forEach(restore => restore()); placeTails(); };
+    };
     const exportName = () => (attr(wrapper, 'data-chart-id') || 'topology').replace(/[^a-z0-9_.-]+/gi, '-').replace(/^-+|-+$/g, '') || 'topology';
     const serializeSvg = (png = false) => {
       const svg = svgElement();
       if (!svg) return null;
-      const clone = svg.cloneNode(true);
-      window[Symbol.for('ChartForgeX.nativeTextExport')].prepare(svg, clone, png);
+      const giveBack = lendPresentation(svg);
+      let clone;
+      try {
+        clone = svg.cloneNode(true);
+        window[Symbol.for('ChartForgeX.nativeTextExport')].prepare(svg, clone, png);
+      } finally {
+        giveBack();
+      }
       // Pointer-only hit areas serve the live page; a downloaded diagram keeps one link per node.
       clone.querySelectorAll('a[data-cfx-role="topology-node-hit-host"]').forEach(hit => hit.remove());
       // Without the runtime's arrow keys, edges and groups need the tab stops the live page took away.
@@ -1520,6 +1582,8 @@ window[Symbol.for('ChartForgeX.strictStyles')] ||= (() => {
       });
       sharedTrunkObserver.observe(wrapper, { attributes: true, attributeFilter: ['class', 'style', 'hidden'], subtree: true });
       lifetime.own(() => { sharedTrunkObserver.disconnect(); if (sharedTrunkFrame) lifetime.cancelFrame(sharedTrunkFrame); });
+      // The narrow drawing's export lends its state to this drawing and needs the tails placed for it at once.
+      lifetime.listen(wrapper, 'cfx-topology-shared-trunks', updateSharedTrunks);
       updateSharedTrunks();
     }
     // Sibling group cards collapse to their header and expand back to the member rows. A card shrinks only as far as
