@@ -1583,7 +1583,7 @@ window[Symbol.for('ChartForgeX.strictStyles')] ||= (() => {
       sharedTrunkObserver.observe(wrapper, { attributes: true, attributeFilter: ['class', 'style', 'hidden'], subtree: true });
       lifetime.own(() => { sharedTrunkObserver.disconnect(); if (sharedTrunkFrame) lifetime.cancelFrame(sharedTrunkFrame); });
       // The narrow drawing's export lends its state to this drawing and needs the tails placed for it at once.
-      listen(wrapper, 'cfx-topology-shared-trunks', updateSharedTrunks);
+      lifetime.listen(wrapper, 'cfx-topology-shared-trunks', updateSharedTrunks);
       updateSharedTrunks();
     }
     // Sibling group cards collapse to their header and expand back to the member rows. A card shrinks only as far as
