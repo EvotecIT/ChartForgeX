@@ -350,14 +350,17 @@ internal static partial class TopologyRenderPrimitives {
         return EdgeLabelPoint(points);
     }
 
-    public static ChartPoint EdgeLabelPoint(IReadOnlyList<ChartPoint> points) {
+    public static ChartPoint EdgeLabelPoint(IReadOnlyList<ChartPoint> points) => EdgeLabelPoint(points, .5);
+
+    /// <summary>The point at a fraction of the route's length, 0.5 being its midpoint.</summary>
+    public static ChartPoint EdgeLabelPoint(IReadOnlyList<ChartPoint> points, double fraction) {
         if (points.Count == 0) return new ChartPoint(0, 0);
 
         var total = 0.0;
         for (var i = 0; i < points.Count - 1; i++) total += Distance(points[i], points[i + 1]);
         if (total <= 0) return points[0];
 
-        var midpoint = total / 2;
+        var midpoint = total * fraction;
         var walked = 0.0;
         for (var i = 0; i < points.Count - 1; i++) {
             var segment = Distance(points[i], points[i + 1]);

@@ -145,6 +145,8 @@ When `TopologyRenderOptions.IncludeDataAttributes` is enabled, which is the defa
 
 Edge labels are planned deterministically from the edge midpoint plus any caller-provided label offset, then nudged away from node boxes and previously placed labels where possible. Prefer relationship verbs or short readable states in the primary label, such as `routes mail`, `owned by`, `resolves to`, or `confirmed`; use secondary and tertiary labels for evidence source, protocol, confidence, or metric details. This keeps labels understandable when they float on a relationship path instead of sitting inside an inspector table. SVG edge wrappers expose `data-label-offset-x` and `data-label-offset-y`, and SVG edge labels expose `data-label-x` and `data-label-y` so host wrappers can inspect or target final label placement without running their own layout logic.
 
+On dense maps where many lines cross half way, a label nudged off its line can't be told apart from its neighbours. Set `KeepEdgeLabelsOnRoute = true` and each automatic label looks for a clear spot further along its own route, nearest the midpoint first, before it is moved off the line. When every spot on the route is crossed by another line, the label stays on its own line and crosses the other one; it never covers a card or another label.
+
 `TopologyEdge.LabelColor` controls relationship and endpoint text. `LabelBackgroundColor` independently controls their backplates; `IncludeEdgeLabelBackplates` still controls whether those surfaces are visible. A null fill uses the current native theme. Both paints survive portable version-2 restoration without recoloring the relationship line.
 
 ```csharp
