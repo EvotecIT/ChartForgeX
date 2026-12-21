@@ -47,6 +47,50 @@ public sealed partial class TopologyHtmlRenderer {
 
     private string RenderFragmentCore(TopologyChart chart, TopologyRenderOptions? options, bool includeAssets, string assetSource,
         string? preparedSvg = null, double? preparedWidth = null, Func<PreparedTopology, string>? renderSvg = null, TopologyHtmlText? htmlText = null) {
+        if (chart == null) throw new ArgumentNullException(nameof(chart));
+        var narrow = chart.ResolveRenderOptions(options).Html.NarrowLayoutDirection;
+        if (narrow is { } direction && direction != chart.LayoutDirection && chart.LayoutMode != TopologyLayoutMode.Regions && preparedSvg == null) {
+            return RenderAdaptiveFragment(chart, options, direction, includeAssets, assetSource, renderSvg, htmlText);
+        }
+        return RenderSingleFragment(chart, options, includeAssets, assetSource, preparedSvg, preparedWidth, renderSvg, htmlText);
+    }
+
+    // Two drawings of one chart: the authored direction and the narrow one. The stylesheet shows the narrow drawing only in
+    // containers up to 640 pixels wide; each keeps its own controls and id scope, so both bind and neither clashes.
+    private string RenderAdaptiveFragment(TopologyChart chart, TopologyRenderOptions? options, TopologyLayoutDirection direction, bool includeAssets,
+        string assetSource, Func<PreparedTopology, string>? renderSvg, TopologyHtmlText? htmlText) {
+        var resolved = chart.ResolveRenderOptions(options);
+        var wide = resolved.CloneForRendering();
+        wide.Html.NarrowLayoutDirection = null;
+        var tall = resolved.CloneForRendering();
+        tall.Html.NarrowLayoutDirection = null;
+        tall.IdScope = (resolved.IdScope ?? chart.Id ?? "topology") + "-narrow";
+        string wideMarkup = RenderSingleFragment(chart, wide, includeAssets, assetSource, null, null, renderSvg, htmlText);
+        string tallMarkup;
+        lock (chart) {
+            var authored = chart.LayoutDirection;
+            var viewport = chart.Viewport;
+            try {
+                chart.LayoutDirection = direction;
+                // A horizontal flow turned vertical needs the viewport turned with it.
+                if (Horizontal(authored) != Horizontal(direction)) chart.Viewport = new TopologyViewport(viewport.Height, viewport.Width, viewport.Padding);
+                tallMarkup = RenderSingleFragment(chart, tall, includeAssets: false, assetSource, null, null, renderSvg, htmlText);
+            } finally {
+                chart.LayoutDirection = authored;
+                chart.Viewport = viewport;
+            }
+        }
+        var prefix = CssClassPrefix(resolved);
+        return "<div class=\"" + prefix + "-adaptive\">"
+            + "<div data-cfx-layout-variant=\"wide\">" + wideMarkup + "</div>"
+            + "<div data-cfx-layout-variant=\"narrow\">" + tallMarkup + "</div></div>";
+    }
+
+    private static bool Horizontal(TopologyLayoutDirection direction) =>
+        direction == TopologyLayoutDirection.LeftToRight || direction == TopologyLayoutDirection.RightToLeft;
+
+    private string RenderSingleFragment(TopologyChart chart, TopologyRenderOptions? options, bool includeAssets, string assetSource,
+        string? preparedSvg, double? preparedWidth, Func<PreparedTopology, string>? renderSvg, TopologyHtmlText? htmlText) {
         var messages = htmlText ?? new TopologyHtmlText();
         if (chart == null) throw new ArgumentNullException(nameof(chart));
         options = chart.ResolveRenderOptions(options).CloneForRendering();
@@ -488,6 +532,7 @@ public sealed partial class TopologyHtmlRenderer {
         return stylesheet
             .Replace(".cfx-topology-wrapper", "." + cssPrefix + "-wrapper")
             .Replace(".cfx-topology-viewport", "." + cssPrefix + "-viewport")
+            .Replace(".cfx-topology-adaptive", "." + cssPrefix + "-adaptive")
             .Replace(".cfx-topology-controls", "." + cssPrefix + "-controls")
             .Replace(".cfx-topology-scenarios", "." + cssPrefix + "-scenarios")
             .Replace(".cfx-topology-scenario-panel", "." + cssPrefix + "-scenario-panel")
