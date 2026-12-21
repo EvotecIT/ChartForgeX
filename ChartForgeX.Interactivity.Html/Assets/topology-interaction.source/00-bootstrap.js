@@ -43,8 +43,11 @@
     let forceGraphMotionTimer = null;
     // A fragment rendered before placements had keys of their own keeps the chart id's key as its placement key.
     const placementFamily = wrapper.hasAttribute('data-cfx-key') ? 'data-cfx-key' : 'data-chart-id';
+    // Both drawings of an adaptive chart keep their own placement key but share one name in the address, so a link copied
+    // from either restores the scenario and step on the other.
+    const scenarioUrlPlacement = from => from === 'data-cfx-key' && wrapper.hasAttribute('data-cfx-scenario-url-key') ? attr(wrapper, 'data-cfx-scenario-url-key') : attr(wrapper, from);
     const scenarioUrlKey = (name, from = placementFamily) => {
-      const chartId = attr(wrapper, from).replace(/[^a-z0-9_.-]+/gi, '-').replace(/^-+|-+$/g, '') || 'topology';
+      const chartId = scenarioUrlPlacement(from).replace(/[^a-z0-9_.-]+/gi, '-').replace(/^-+|-+$/g, '') || 'topology';
       return (from === 'data-cfx-key' ? 'cfxk-' : 'cfx-') + chartId + '-' + name;
     };
     // Scenario and step come from one set of keys: the placement's, else an older link's keyed by the chart id, else plain.

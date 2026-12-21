@@ -57,7 +57,8 @@ public sealed partial class TopologyHtmlRenderer {
     }
 
     // Two drawings of one chart: the authored direction and the narrow one. The stylesheet shows the narrow drawing only in
-    // containers up to 640 pixels wide; each keeps its own controls and id scope, so both bind and neither clashes.
+    // containers up to 640 pixels wide; each keeps its own controls and id scope, so both bind and neither clashes. The narrow
+    // drawing names its scenario state in the address with the authored drawing's key, so a link from either restores on both.
     private string RenderAdaptiveFragment(TopologyChart chart, TopologyRenderOptions? options, TopologyLayoutDirection direction, bool includeAssets,
         string assetSource, Func<PreparedTopology, string>? renderSvg, TopologyHtmlText? htmlText) {
         var resolved = chart.ResolveRenderOptions(options);
@@ -76,7 +77,8 @@ public sealed partial class TopologyHtmlRenderer {
         if (Horizontal(authored) != Horizontal(direction)) copy.Viewport = new TopologyViewport(chart.Viewport.Height, chart.Viewport.Width, chart.Viewport.Padding);
         // A hierarchy view's own direction would otherwise be applied over the narrow one.
         if (tall.HierarchyView is { } view) tall.HierarchyView = new TopologyHierarchyView(view.CollapsedNodeIds, view.NodeOrder, direction);
-        string tallMarkup = RenderSingleFragment(copy, tall, includeAssets: false, assetSource, null, null, renderSvg, htmlText);
+        var scenarioUrlKey = PlacementKey(wide, string.IsNullOrWhiteSpace(chart.Id) ? "topology" : chart.Id!);
+        string tallMarkup = RenderSingleFragment(copy, tall, includeAssets: false, assetSource, null, null, renderSvg, htmlText, scenarioUrlKey);
         var prefix = CssClassPrefix(resolved);
         return "<div class=\"" + prefix + "-adaptive\">"
             + "<div data-cfx-layout-variant=\"wide\">" + wideMarkup + "</div>"
@@ -91,7 +93,8 @@ public sealed partial class TopologyHtmlRenderer {
         direction == TopologyLayoutDirection.LeftToRight || direction == TopologyLayoutDirection.RightToLeft;
 
     private string RenderSingleFragment(TopologyChart chart, TopologyRenderOptions? options, bool includeAssets, string assetSource,
-        string? preparedSvg, double? preparedWidth, Func<PreparedTopology, string>? renderSvg, TopologyHtmlText? htmlText) {
+        string? preparedSvg, double? preparedWidth, Func<PreparedTopology, string>? renderSvg, TopologyHtmlText? htmlText,
+        string? scenarioUrlKey = null) {
         var messages = htmlText ?? new TopologyHtmlText();
         if (chart == null) throw new ArgumentNullException(nameof(chart));
         options = chart.ResolveRenderOptions(options).CloneForRendering();
@@ -166,6 +169,7 @@ public sealed partial class TopologyHtmlRenderer {
             .Attribute("data-cfx-asset-source", assetSource)
             .Attribute("data-chart-id", id)
             .Attribute("data-cfx-key", placement)
+            .Attribute("data-cfx-scenario-url-key", scenarioUrlKey)
             .Attribute("data-layout-mode", chart.LayoutMode.ToString())
             .Attribute("data-cfx-interactive", options.Html.Interactions)
             .Attribute("data-cfx-viewport-controls", enableViewportControls)

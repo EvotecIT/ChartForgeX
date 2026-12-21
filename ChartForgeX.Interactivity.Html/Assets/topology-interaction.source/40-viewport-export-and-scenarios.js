@@ -311,12 +311,63 @@
       const root = authored?.querySelector('[data-cfx-role="topology"]');
       return (root ? root.closest('svg') : authored?.querySelector('svg')) || topologySvg();
     };
+    // Elements of one drawing by what they stand for, so the same node, edge or group pairs up across both drawings.
+    const presentationElements = svg => {
+      const keyed = new Map(), counts = new Map();
+      svg.querySelectorAll('[data-cfx-role]').forEach(element => {
+        const base = [attr(element, 'data-cfx-role'), attr(element, 'data-node-id'), attr(element, 'data-edge-id'), attr(element, 'data-group-id')].join('|');
+        const ordinal = counts.get(base) || 0;
+        counts.set(base, ordinal + 1);
+        keyed.set(base + '|' + ordinal, element);
+      });
+      return keyed;
+    };
+    const presentationClass = /^cfx-topology-html-/;
+    const presentationColor = '--cfx-topology-active-scenario-color';
+    // The authored drawing takes this drawing's scenario, step and filters while it is copied for export and gets its own back
+    // before the browser paints again, so the download shows what the reader sees and the authored drawing never changes on screen.
+    const lendPresentation = svg => {
+      const host = svg.closest('.cfx-topology-wrapper');
+      const own = topologySvg();
+      if (!host || host === wrapper || !own) return () => {};
+      const restores = [];
+      const assign = (element, name, value) => {
+        const before = element.getAttribute(name);
+        restores.push(() => before === null ? element.removeAttribute(name) : element.setAttribute(name, before));
+        if (value === null) element.removeAttribute(name); else element.setAttribute(name, value);
+      };
+      ['data-cfx-active-scenario', 'data-cfx-active-scenarios', 'data-cfx-active-scenario-step'].forEach(name => assign(host, name, wrapper.getAttribute(name)));
+      const color = wrapper.style.getPropertyValue(presentationColor), hostColor = host.style.getPropertyValue(presentationColor);
+      restores.push(() => hostColor ? host.style.setProperty(presentationColor, hostColor) : host.style.removeProperty(presentationColor));
+      if (color) host.style.setProperty(presentationColor, color); else host.style.removeProperty(presentationColor);
+      const mine = presentationElements(own);
+      presentationElements(svg).forEach((element, key) => {
+        const source = mine.get(key);
+        if (!source) return;
+        const kept = Array.from(element.classList).filter(name => !presentationClass.test(name));
+        const lent = Array.from(source.classList).filter(name => presentationClass.test(name));
+        assign(element, 'class', kept.concat(lent).join(' ') || null);
+        assign(element, 'data-cfx-active-scenario-step-indices', source.getAttribute('data-cfx-active-scenario-step-indices'));
+        const reversed = source.hasAttribute('data-cfx-scenario-arrow-reversed'), wasReversed = element.hasAttribute('data-cfx-scenario-arrow-reversed');
+        if (attr(element, 'data-cfx-role') === 'topology-edge' && reversed !== wasReversed) {
+          pointScenarioArrow(element, reversed);
+          restores.push(() => pointScenarioArrow(element, wasReversed));
+        }
+      });
+      return () => restores.reverse().forEach(restore => restore());
+    };
     const exportName = () => (attr(wrapper, 'data-chart-id') || 'topology').replace(/[^a-z0-9_.-]+/gi, '-').replace(/^-+|-+$/g, '') || 'topology';
     const serializeSvg = (png = false) => {
       const svg = svgElement();
       if (!svg) return null;
-      const clone = svg.cloneNode(true);
-      window[Symbol.for('ChartForgeX.nativeTextExport')].prepare(svg, clone, png);
+      const giveBack = lendPresentation(svg);
+      let clone;
+      try {
+        clone = svg.cloneNode(true);
+        window[Symbol.for('ChartForgeX.nativeTextExport')].prepare(svg, clone, png);
+      } finally {
+        giveBack();
+      }
       // Pointer-only hit areas serve the live page; a downloaded diagram keeps one link per node.
       clone.querySelectorAll('a[data-cfx-role="topology-node-hit-host"]').forEach(hit => hit.remove());
       // Without the runtime's arrow keys, edges and groups need the tab stops the live page took away.

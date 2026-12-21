@@ -35,4 +35,62 @@ public sealed class TopologyNarrowLayoutDirectionBrowserTests {
         Assert.Equal("block", await page.Locator("[data-cfx-layout-variant=wide]").EvaluateAsync<string>("e=>getComputedStyle(e).display"));
         Assert.Equal("none", await narrow.EvaluateAsync<string>("e=>getComputedStyle(e).display"));
     }
+    private static string ScenarioPage() {
+        var options = new TopologyRenderOptions { IncludeLegend = false, Html = { ViewportControls = true, ExportControls = true } }.Html(html => html.ScenarioPanel());
+        options.Html.ScenarioUrlState = true;
+        options.Html.ScenarioControls = true;
+        options.Html.NarrowLayoutDirection = TopologyLayoutDirection.TopToBottom;
+        return TopologyScenarioPlaybackTests.ReplicationChart().ToInteractiveHtmlPage(options);
+    }
+
+    [BrowserTheory]
+    // A link copied from either drawing restores the scenario and step on both, at desktop and at phone width.
+    [InlineData(1000)]
+    [InlineData(390)]
+    public async Task ScenarioLink_CopiedFromTheAuthoredDrawing_RestoresOnBothDrawings(int width) {
+        if (!Enabled) return;
+        var page = ScenarioPage();
+        var session = await HtmlTinkerX.HtmlBrowser.OpenSessionForNavigationAsync(new HtmlTinkerX.HtmlBrowserLaunchOptions {
+            Browser = Engine, Headless = true, Timeout = 15000, ViewportWidth = width, ViewportHeight = 850,
+            BrowserExecutablePath = Environment.GetEnvironmentVariable("CFX_TEST_BROWSER_EXECUTABLE")
+        });
+        await using (session) {
+            var browser = session.Page;
+            await browser.RouteAsync("https://chartforgex.test/**", route => route.FulfillAsync(new() { Body = page, ContentType = "text/html; charset=utf-8" }));
+            await browser.GotoAsync("https://chartforgex.test/topology.html?cfxk-c.replication-scenario=replicate&cfxk-c.replication-scenarioStep=2");
+            await browser.WaitForFunctionAsync("()=>document.querySelectorAll('[data-cfx-runtime-bound=true]').length===2");
+            foreach (var variant in new[] { "wide", "narrow" }) {
+                var wrapper = browser.Locator($"[data-cfx-layout-variant={variant}] .cfx-topology-wrapper");
+                Assert.Equal("replicate", await wrapper.GetAttributeAsync("data-cfx-active-scenario"));
+                Assert.Equal("2", await wrapper.GetAttributeAsync("data-cfx-active-scenario-step"));
+            }
+        }
+    }
+
+    [BrowserFact]
+    public async Task Export_NarrowDrawingWithItsOwnScenarioAndFilter_CarriesThemOntoTheAuthoredDrawing() {
+        if (!Enabled) return;
+        await using var session = await OpenAsync(ScenarioPage(), 390, 850);
+        var page = session.Page;
+        await page.WaitForFunctionAsync("()=>document.querySelectorAll('[data-cfx-runtime-bound=true]').length===2");
+        var narrow = page.Locator("[data-cfx-layout-variant=narrow] .cfx-topology-wrapper");
+        await narrow.Locator("[data-cfx-topology-scenario='replicate']").First.ClickAsync();
+        await narrow.Locator("[data-cfx-scenario-step-control=next]").ClickAsync();
+        await narrow.EvaluateAsync("w=>w.dispatchEvent(new CustomEvent('cfx-topology-set-filter',{detail:{query:'admin'}}))");
+
+        var download = await page.RunAndWaitForDownloadAsync(() => narrow.Locator("[data-cfx-topology-export=svg]").ClickAsync());
+        var exported = await File.ReadAllTextAsync((await download.PathAsync())!);
+        var state = await page.EvaluateAsync<string[]>(@"text=>{
+            const svg=new DOMParser().parseFromString(text,'image/svg+xml');
+            const edge=svg.querySelector('[data-cfx-role=topology-edge][data-edge-id=ldap]');
+            const hidden=svg.querySelector('[data-cfx-role=topology-node][data-node-id=dc02]');
+            return [edge?.getAttribute('class')||'', hidden?.getAttribute('class')||''];
+        }", exported);
+        Assert.Contains("cfx-topology-html-scenario-step-active", state[0], StringComparison.Ordinal);
+        Assert.Contains("cfx-topology-html-filter-hidden", state[1], StringComparison.Ordinal);
+        // The authored drawing on screen keeps its own state.
+        var wide = page.Locator("[data-cfx-layout-variant=wide] .cfx-topology-wrapper");
+        Assert.Null(await wide.GetAttributeAsync("data-cfx-active-scenario"));
+        Assert.Equal(0, await wide.Locator(".cfx-topology-html-scenario-active,.cfx-topology-html-filter-hidden").CountAsync());
+    }
 }

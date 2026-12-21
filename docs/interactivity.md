@@ -1315,7 +1315,10 @@ A layered diagram that flows left to right gets cramped on a phone. Set
 and the fragment carries a second drawing laid out that way; containers up to
 640 pixels wide show it instead of the wide one. Each drawing keeps its own
 viewport controls, but export and print always use the wide drawing, and the
-caller's chart is never changed. With a hierarchy view, the view's direction
+caller's chart is never changed. An export from the narrow drawing carries its
+selected scenario, step and filters onto the wide drawing it downloads. With
+`ScenarioUrlState`, both drawings read and write the same address keys, so a
+link copied from either one opens the same scenario and step on the other. With a hierarchy view, the view's direction
 counts as the authored one. Region layouts ignore the setting because they have
 their own responsive variants.
 
