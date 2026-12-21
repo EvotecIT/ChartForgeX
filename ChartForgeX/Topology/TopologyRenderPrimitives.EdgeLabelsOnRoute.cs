@@ -59,7 +59,8 @@ internal static partial class TopologyRenderPrimitives {
     private static (ChartPoint Center, ChartPoint Anchor)? PlaceLabelAlongRoute(TopologyChart chart, TopologyRenderOptions options, TopologyEdge edge, IReadOnlyList<ChartPoint> points, double width, double height, int lineCount, IReadOnlyList<LabelBox> obstacles, IReadOnlyList<LabelBox> placedLabels, IReadOnlyList<EdgeSegment> edgeSegments) {
         var middle = EdgeLabelPoint(points);
         var monitoring = IsMonitoringDashboardStyle(options) && !TopologyDenseRoutePlanner.IsPlanned(chart, edge);
-        if (!monitoring && !TopologyDenseRoutePlanner.IsPlanned(chart, edge)) {
+        // Monitoring labels normally sit beside their run; an author who keeps labels on their route gets that there too.
+        if ((!monitoring || options.KeepEdgeLabelsOnRoute) && !TopologyDenseRoutePlanner.IsPlanned(chart, edge)) {
             var midpoint = PlaceLabelOnPolyline(chart, options, edge, points, width, height, obstacles, placedLabels, edgeSegments);
             if (midpoint.HasValue) return midpoint;
         }

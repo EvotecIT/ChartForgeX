@@ -921,7 +921,12 @@ window[Symbol.for('ChartForgeX.strictStyles')] ||= (() => {
       if (emit) wrapper.dispatchEvent(new CustomEvent('cfx-topology-scenario', { bubbles: true, composed: true, detail: { chartId: attr(wrapper, 'data-chart-id'), scenarioId, label: route.label, description: route.description, color: route.color, stepCount: route.stepCount, metadata: route.metadata, steps: route.steps, nodeIds: Array.from(route.nodeIds), edgeIds: Array.from(route.edgeIds), groupIds: Array.from(route.groupIds) } }));
       if (sync) emitSync('scenario', { scenarioId });
     };
-    const svgElement = () => topologySvg();
+    // The narrow drawing of an adaptive chart exports the authored drawing, like print does.
+    const svgElement = () => {
+      const authored = wrapper.closest('[data-cfx-layout-variant="narrow"]')?.parentElement?.querySelector(':scope > [data-cfx-layout-variant="wide"]');
+      const root = authored?.querySelector('[data-cfx-role="topology"]');
+      return (root ? root.closest('svg') : authored?.querySelector('svg')) || topologySvg();
+    };
     const exportName = () => (attr(wrapper, 'data-chart-id') || 'topology').replace(/[^a-z0-9_.-]+/gi, '-').replace(/^-+|-+$/g, '') || 'topology';
     const serializeSvg = (png = false) => {
       const svg = svgElement();

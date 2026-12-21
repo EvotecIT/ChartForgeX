@@ -1314,8 +1314,10 @@ A layered diagram that flows left to right gets cramped on a phone. Set
 `TopologyRenderOptions.Html.NarrowLayoutDirection` (for example `TopToBottom`)
 and the fragment carries a second drawing laid out that way; containers up to
 640 pixels wide show it instead of the wide one. Each drawing keeps its own
-controls. Region layouts ignore the setting because they have their own
-responsive variants.
+viewport controls, but export and print always use the wide drawing, and the
+caller's chart is never changed. With a hierarchy view, the view's direction
+counts as the authored one. Region layouts ignore the setting because they have
+their own responsive variants.
 
 ```js
 ChartForgeXGraphExplorer.select(graphId, [{ role: 'graph-node', id: 'api' }], {

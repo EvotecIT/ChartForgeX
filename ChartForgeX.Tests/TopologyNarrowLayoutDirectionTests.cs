@@ -30,7 +30,64 @@ public sealed class TopologyNarrowLayoutDirectionTests {
         Assert.DoesNotContain("data-cfx-key=\"" + Regex.Match(variants.Groups["wide"].Value, "data-cfx-key=\"([^\"]+)\"").Groups[1].Value + "\"", variants.Groups["narrow"].Value, StringComparison.Ordinal);
         Assert.Equal(TopologyLayoutDirection.LeftToRight, chart.LayoutDirection);
         Assert.Equal(960, chart.Viewport.Width);
-        Assert.Contains("@container (max-width:640px){.cfx-topology-adaptive>[data-cfx-layout-variant='wide']{display:none}", TopologyHtmlRenderer.StyleSheet(options), StringComparison.Ordinal);
+            }
+
+    [Fact]
+    public void RenderInteractiveFragment_NarrowVariant_NeverChangesTheCallersChartWhileItRenders() {
+        var chart = Chart();
+        var options = Options();
+        var seen = new List<(TopologyLayoutDirection Direction, double Width)>();
+
+        new TopologyHtmlRenderer().RenderInteractiveFragment(chart, options, includeAssets: false,
+            renderSvg: prepared => { seen.Add((chart.LayoutDirection, chart.Viewport.Width)); return prepared.ToSvg(); });
+
+        Assert.Equal(2, seen.Count);
+        Assert.All(seen, state => Assert.Equal((TopologyLayoutDirection.LeftToRight, 960d), state));
+    }
+
+    [Theory]
+    // A hierarchy view laid out left to right needs a narrow drawing even when the source chart flows top to bottom,
+    // and the narrow drawing must follow the narrow direction rather than the view's.
+    [InlineData(TopologyLayoutDirection.TopToBottom)]
+    [InlineData(TopologyLayoutDirection.LeftToRight)]
+    public void RenderFragment_HierarchyViewLaidOutLeftToRight_DrawsThePortraitVariantTopToBottom(TopologyLayoutDirection source) {
+        var chart = TopologyChart.Create().Viewport(new TopologyViewport(960, 360)).Legend((TopologyLegend?)null)
+            .LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(source).AddHierarchy(new[] {
+                new TopologyHierarchyItem("forest", "Forest"), new TopologyHierarchyItem("domain", "Domain", "forest"),
+                new TopologyHierarchyItem("site", "Site", "domain"), new TopologyHierarchyItem("dc", "Domain controller", "site"),
+                new TopologyHierarchyItem("service", "Service", "dc")
+            });
+        var options = Options();
+        options.HierarchyView = new TopologyHierarchyView(layoutDirection: TopologyLayoutDirection.LeftToRight);
+
+        string html = new HtmlInteractiveTopologyRenderer().RenderFragmentWithoutAssets(chart, options);
+
+        Match variants = Regex.Match(html, "<div data-cfx-layout-variant=\"wide\">(?<wide>.*)</div><div data-cfx-layout-variant=\"narrow\">(?<narrow>.*)</div></div>$", RegexOptions.Singleline);
+        Assert.True(variants.Success, "The fragment should hold a wide and a narrow drawing.");
+        (double narrowWidth, double narrowHeight) = ViewBox(variants.Groups["narrow"].Value);
+        Assert.True(narrowHeight > narrowWidth, $"The narrow drawing should be portrait, was {narrowWidth}x{narrowHeight}.");
+    }
+
+    [Fact]
+    public void StyleSheet_AdaptiveChart_SwitchesVariantsOnScreenOnlyAndPrintsTheAuthoredDrawing() {
+        string css = TopologyHtmlRenderer.StyleSheet(Options());
+
+        Assert.Contains("@media screen{@container (max-width:640px){.cfx-topology-adaptive>[data-cfx-layout-variant='wide']{display:none}", css, StringComparison.Ordinal);
+        Assert.Contains("@media print{.cfx-topology-adaptive>[data-cfx-layout-variant='wide']{display:block!important}.cfx-topology-adaptive>[data-cfx-layout-variant='narrow']{display:none!important}}", css, StringComparison.Ordinal);
+    }
+
+    private static TopologyChart Chart() => TopologyChart.Create().Viewport(new TopologyViewport(960, 360)).Legend((TopologyLegend?)null)
+        .LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(TopologyLayoutDirection.LeftToRight)
+        .AddAutoNode("admins", "Administrators").AddAutoNode("internal", "Internal networks")
+        .AddAutoNode("dc", "Domain controllers").AddAutoNode("ca", "Certificate authorities")
+        .AddEdge("a-dc", "admins", "dc", "RDP").AddEdge("i-dc", "internal", "dc", "LDAP").AddEdge("i-ca", "internal", "ca", "RPC");
+
+    private static TopologyRenderOptions Options() {
+        var options = new TopologyRenderOptions { FitContentToViewport = true, IncludeLegend = false };
+        options.Html.Interactions = true;
+        options.Html.ViewportControls = true;
+        options.Html.NarrowLayoutDirection = TopologyLayoutDirection.TopToBottom;
+        return options;
     }
 
     // The drawing is the largest SVG in the drawing's markup; the control icons are small.

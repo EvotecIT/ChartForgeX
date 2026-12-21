@@ -17,6 +17,7 @@ internal static partial class VisualArtifactInterchangeJson {
         String(writer, "visualStyle", routes.VisualStyle.ToString()); String(writer, "arrow", routes.ArrowMarkerStyle.ToString());
         String(writer, "corners", routes.EdgeCornerStyle.ToString()); Number(writer, "radius", routes.EdgeCornerRadius);
         String(writer, "measurement", routes.TextMeasurementMode.ToString());
+        if (routes.KeepEdgeLabelsOnRoute) Boolean(writer, "labelsOnRoute", true);
         var style = routes.LineStyle;
         if (style != null) {
             writer.Property("lineStyle"); writer.StartObject();
@@ -40,6 +41,6 @@ internal static partial class VisualArtifactInterchangeJson {
             Flag("leaders"), Flag("groups"), Flag("groupLabels"), Flag("trunks"), Flag("force"),
             RequiredEnum<TopologyVisualStyle>(item, "visualStyle"), RequiredEnum<TopologyArrowMarkerStyle>(item, "arrow"),
             RequiredEnum<TopologyEdgeCornerStyle>(item, "corners"), RequiredNumber(item, "radius"),
-            RequiredEnum<TextMeasurementMode>(item, "measurement"), style);
+            RequiredEnum<TextMeasurementMode>(item, "measurement"), style, OptionalBool(item, "labelsOnRoute") ?? false);
     }
 }

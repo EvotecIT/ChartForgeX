@@ -48,8 +48,9 @@ public sealed partial class TopologyHtmlRenderer {
     private string RenderFragmentCore(TopologyChart chart, TopologyRenderOptions? options, bool includeAssets, string assetSource,
         string? preparedSvg = null, double? preparedWidth = null, Func<PreparedTopology, string>? renderSvg = null, TopologyHtmlText? htmlText = null) {
         if (chart == null) throw new ArgumentNullException(nameof(chart));
-        var narrow = chart.ResolveRenderOptions(options).Html.NarrowLayoutDirection;
-        if (narrow is { } direction && direction != chart.LayoutDirection && chart.LayoutMode != TopologyLayoutMode.Regions && preparedSvg == null) {
+        var resolvedOptions = chart.ResolveRenderOptions(options);
+        var narrow = resolvedOptions.Html.NarrowLayoutDirection;
+        if (narrow is { } direction && direction != AuthoredDirection(chart, resolvedOptions) && chart.LayoutMode != TopologyLayoutMode.Regions && preparedSvg == null) {
             return RenderAdaptiveFragment(chart, options, direction, includeAssets, assetSource, renderSvg, htmlText);
         }
         return RenderSingleFragment(chart, options, includeAssets, assetSource, preparedSvg, preparedWidth, renderSvg, htmlText);
@@ -66,25 +67,25 @@ public sealed partial class TopologyHtmlRenderer {
         tall.Html.NarrowLayoutDirection = null;
         tall.IdScope = (resolved.IdScope ?? chart.Id ?? "topology") + "-narrow";
         string wideMarkup = RenderSingleFragment(chart, wide, includeAssets, assetSource, null, null, renderSvg, htmlText);
-        string tallMarkup;
-        lock (chart) {
-            var authored = chart.LayoutDirection;
-            var viewport = chart.Viewport;
-            try {
-                chart.LayoutDirection = direction;
-                // A horizontal flow turned vertical needs the viewport turned with it.
-                if (Horizontal(authored) != Horizontal(direction)) chart.Viewport = new TopologyViewport(viewport.Height, viewport.Width, viewport.Padding);
-                tallMarkup = RenderSingleFragment(chart, tall, includeAssets: false, assetSource, null, null, renderSvg, htmlText);
-            } finally {
-                chart.LayoutDirection = authored;
-                chart.Viewport = viewport;
-            }
-        }
+        // The narrow drawing comes from a detached copy, so the caller's chart never changes and concurrent renders of it
+        // always see the authored direction and viewport.
+        var copy = TopologyLayoutEngine.Clone(chart);
+        var authored = AuthoredDirection(chart, resolved);
+        copy.LayoutDirection = direction;
+        // A horizontal flow turned vertical needs the viewport turned with it.
+        if (Horizontal(authored) != Horizontal(direction)) copy.Viewport = new TopologyViewport(chart.Viewport.Height, chart.Viewport.Width, chart.Viewport.Padding);
+        // A hierarchy view's own direction would otherwise be applied over the narrow one.
+        if (tall.HierarchyView is { } view) tall.HierarchyView = new TopologyHierarchyView(view.CollapsedNodeIds, view.NodeOrder, direction);
+        string tallMarkup = RenderSingleFragment(copy, tall, includeAssets: false, assetSource, null, null, renderSvg, htmlText);
         var prefix = CssClassPrefix(resolved);
         return "<div class=\"" + prefix + "-adaptive\">"
             + "<div data-cfx-layout-variant=\"wide\">" + wideMarkup + "</div>"
             + "<div data-cfx-layout-variant=\"narrow\">" + tallMarkup + "</div></div>";
     }
+
+    // The direction the authored drawing is laid out in: a hierarchy view's own direction wins over the chart's.
+    private static TopologyLayoutDirection AuthoredDirection(TopologyChart chart, TopologyRenderOptions options) =>
+        options.HierarchyView?.LayoutDirection ?? chart.LayoutDirection;
 
     private static bool Horizontal(TopologyLayoutDirection direction) =>
         direction == TopologyLayoutDirection.LeftToRight || direction == TopologyLayoutDirection.RightToLeft;
