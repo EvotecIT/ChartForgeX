@@ -123,8 +123,10 @@ internal static partial class VisualScheduleCompiler {
         var outlined = model.Rows.SelectMany(row => row.Items).Any(item => item.Category.Pattern == ChartStatePattern.Outlined);
         var open = model.Rows.SelectMany(row => row.Items).Any(item => item.Item.IsOpen);
         var outlineExtent = outlined ? ChartStateMark.OutlineWidth / 2 : 0;
-        var minimumExtent = outlineExtent;
-        var maximumExtent = Math.Max(outlineExtent, open ? GanttLaneOpenEndStrokeWidth / 2 : 0);
+        // A diamond on the first or last instant stays whole.
+        var pointExtent = model.Rows.SelectMany(row => row.Items).Any(item => item.Item.IsPoint) ? ChartGanttLaneModel.PointSize / 2 : 0;
+        var minimumExtent = outlineExtent + pointExtent;
+        var maximumExtent = Math.Max(outlineExtent + pointExtent, open ? GanttLaneOpenEndStrokeWidth / 2 : 0);
         var projection = frame?.Projection ?? GuideProjection(chart, context, layout.Plot, model.Min, model.Max,
             minimumExtent, maximumExtent, model.NowVisible ? model.Now : null, lanes: true);
         if (frame == null) model = model.Repack(projection.Width);
@@ -162,8 +164,13 @@ internal static partial class VisualScheduleCompiler {
                     model.GroupPlan.DescribeMark(metadata, row.GroupKey);
                     metadata["data-cfx-start"] = VisualStateSceneTools.Number(placed.Item.Start); metadata["data-cfx-end"] = VisualStateSceneTools.Number(placed.End);
                     metadata["data-cfx-meta-start"] = ChartTimeScale.FormatInstant(chart.Options.XAxis, placed.Item.Start);
-                    metadata["data-cfx-meta-end"] = ChartTimeScale.FormatInstant(chart.Options.XAxis, placed.End);
-                    metadata["data-cfx-meta-duration"] = ChartStateTimelineModel.FormatDuration(placed.End - placed.Item.Start);
+                    if (placed.Item.IsPoint) {
+                        metadata["data-cfx-milestone"] = "true";
+                        if (!string.IsNullOrWhiteSpace(placed.Item.Label)) metadata["data-cfx-authored-label"] = placed.Item.Label!;
+                    } else {
+                        metadata["data-cfx-meta-end"] = ChartTimeScale.FormatInstant(chart.Options.XAxis, placed.End);
+                        metadata["data-cfx-meta-duration"] = ChartStateTimelineModel.FormatDuration(placed.End - placed.Item.Start);
+                    }
                     if (!string.IsNullOrWhiteSpace(placed.Item.Detail)) metadata["data-cfx-meta-detail"] = placed.Item.Detail!;
                     metadata["data-cfx-open"] = placed.Item.IsOpen ? "true" : "false"; metadata["data-cfx-sub-row"] = placed.SubRow.ToString();
                     if (!item.Visible) metadata["data-cfx-visible"] = "false";
@@ -175,6 +182,7 @@ internal static partial class VisualScheduleCompiler {
                                 OpenEndFade(chart, builder, bounds, mark.Color.WithOpacity(mark.FillOpacity),
                                     SvgPaint.Of(mark.Color, SvgColorRole.Status).WithOpacity(mark.Color.WithOpacity(mark.FillOpacity), mark.FillOpacity),
                                     ChartGanttLaneModel.BarRadius, "gantt-lane-item-shape");
+                            else if (placed.Item.IsPoint) VisualStateSceneTools.StateShape(builder, VisualStateSceneTools.Diamond(bounds), mark, "gantt-lane-item-shape");
                             else {
                                 VisualStateSceneTools.StateRect(builder, bounds, mark, ChartGanttLaneModel.BarRadius, "gantt-lane-item-shape");
                                 if (placed.Item.IsOpen) OpenEndArrow(chart, builder, bounds, ChartColorMath.AccessibleTextOnBackground(mark.Surface));

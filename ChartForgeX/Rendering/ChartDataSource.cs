@@ -91,7 +91,7 @@ internal sealed class ChartDataSource {
     }
 
     internal string DurationText(ChartDataPeriodSource period) {
-        if (period.Duration is not { } duration) return string.Empty;
+        if (period.End == period.Start || period.Duration is not { } duration) return string.Empty;
         var text = ChartStateTimelineModel.FormatDuration(duration.TotalDays);
         return period.End.HasValue ? text : text + " " + _chart.Options.Labels.SoFar;
     }

@@ -56,7 +56,22 @@ internal static class VisualStateSceneTools {
         builder.Rect(bounds, fill, radius: radius, role: role,
             paint: VisualChartPaint.Fill(SvgPaint.Of(mark.Color, SvgColorRole.Status).WithOpacity(fill, mark.FillOpacity)));
         // The same clipped numeric contour drives patterns and outline dashes in both backends.
-        var path = RoundedRect(bounds, radius);
+        StateLines(builder, RoundedRect(bounds, radius), mark, role);
+    }
+
+    internal static ChartPath Diamond(ChartRect bounds) {
+        double x = bounds.Left + bounds.Width / 2, y = bounds.Top + bounds.Height / 2;
+        return new ChartPath(new[] { ChartPathCommand.MoveTo(x, bounds.Top), ChartPathCommand.LineTo(bounds.Right, y), ChartPathCommand.LineTo(x, bounds.Bottom), ChartPathCommand.LineTo(bounds.Left, y) });
+    }
+
+    /// <summary>Draws a state in a closed shape, with the fill, outline and pattern its bars have.</summary>
+    internal static void StateShape(VisualSceneBuilder builder, ChartPath path, ChartStateMark mark, string role) {
+        var fill = ChartColorMath.WithOpacity(mark.Color, mark.FillOpacity);
+        builder.Path(path, fill, role: role, close: true, paint: VisualChartPaint.Fill(SvgPaint.Of(mark.Color, SvgColorRole.Status).WithOpacity(fill, mark.FillOpacity)));
+        StateLines(builder, path, mark, role);
+    }
+
+    private static void StateLines(VisualSceneBuilder builder, ChartPath path, ChartStateMark mark, string role) {
         if (mark.Outlined) builder.Path(path, stroke: ChartColorMath.WithOpacity(mark.Color, mark.OutlineOpacity), strokeWidth: ChartStateMark.OutlineWidth,
             role: role + "-outline", close: true, dash: new[] { ChartStateMark.OutlineDash, ChartStateMark.OutlineGap }, cap: VisualStrokeCap.Butt,
             paint: VisualChartPaint.Stroke(SvgPaint.Of(mark.Color, SvgColorRole.Status).WithOpacity(ChartColorMath.WithOpacity(mark.Color, mark.OutlineOpacity), mark.OutlineOpacity)));

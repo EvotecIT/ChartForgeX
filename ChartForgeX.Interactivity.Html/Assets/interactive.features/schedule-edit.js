@@ -75,7 +75,14 @@
     const valueAt = x => axis.minimum + (x - plot.x) / plot.width * span;
     const xAt = value => plot.x + (value - axis.minimum) / span * plot.width;
     const endOf = item => item.end ?? (source.now !== null && source.now >= item.start ? source.now : Math.max(axis.maximum, item.start));
+    // An item that ends at its start marks one instant: its diamond keeps its size and can move but not stretch.
+    const isPoint = item => item.end === item.start;
     const bar = item => {
+      if (isPoint(item)) {
+        const center = xAt(item.start), shape = shapeOf(item.node || editor.items.find(other => other.id === item.id)?.node);
+        const width = shapeBases.get(item.node)?.width ?? shape?.getBBox().width ?? 14;
+        return { x: center - width / 2, width: center < plot.x || center > plot.x + plot.width ? 0 : Number(width) };
+      }
       const limit = plot.x + plot.width, start = xAt(item.start), end = xAt(endOf(item));
       const x = Math.min(limit, Math.max(plot.x, start));
       const width = start >= limit || end < plot.x ? 0 : Math.min(limit - x, Math.max(2, end - x));
@@ -138,8 +145,9 @@
         const captions = Array.from(owner.childNodes).filter(child => child !== content && child.localName !== 'title');
         if (captions.length) layers.push(editLayer(owner, captions));
       }
-      const height = Number(shape.getAttribute('height')), y = Number(shape.getAttribute('y')) + height / 2;
-      const base = { layers, clipped: content !== node, x: Number(shape.getAttribute('x')), width: shape.getAttribute('width'),
+      const box = shape.localName === 'rect' ? Object.fromEntries(['x', 'y', 'width', 'height'].map(name => [name, Number(shape.getAttribute(name))])) : shape.getBBox();
+      const height = box.height, y = box.y + height / 2;
+      const base = { layers, clipped: content !== node, x: box.x, width: shape.getAttribute('width') ?? box.width,
         y, height, laneId, laneOffset: y - (laneCenter(laneId, true) ?? y), region: node._cfxNativeRegion,
         hatch: node.querySelector('[data-cfx-schedule-hatch]') };
       const caption = layers[1];
@@ -152,20 +160,21 @@
       return base;
     };
     const resizeShape = (shape, base, width) => {
+      if (shape.localName !== 'rect') return;
       shape.setAttribute('width', width);
       base.hatch?.setAttribute('width', width);
     };
     const paint = (item, draft, preview = false) => {
       const node = item.node, shape = shapeOf(node);
       const base = surface(node, shape, item.laneId);
-      const { x, width } = bar(draft);
+      const { x, width } = bar({ ...draft, node });
       const slot = draft.laneId === item.laneId ? item.slot : null;
       const center = slot?.center ?? ((laneCenter(draft.laneId, true) ?? base.y)
         + (draft.laneId === base.laneId ? base.laneOffset : 0));
       const height = Math.min(base.height, slot?.height ?? base.height);
       const dy = center - base.y + (preview ? shiftOf(rows.get(draft.laneId)) - shiftOf(node) : 0);
       const dx = x - base.x, authoredWidth = Number(base.width);
-      const scaleX = base.clipped && authoredWidth > 0 ? width / authoredWidth : 1;
+      const scaleX = isPoint(draft) ? Number(width > 0) : base.clipped && authoredWidth > 0 ? width / authoredWidth : 1;
       const scaleY = base.height > 0 ? height / base.height : 1;
       // Keep the plot clip stationary and scale the bar, outline and hatch together.
       base.layers[0].setAttribute('transform', 'translate(' + dx + ' ' + dy + ') translate(' + base.x + ' ' + base.y
@@ -241,7 +250,7 @@
       const part = (count, unit) => count ? ' ' + count + unit : '';
       return hours < 48 ? hours + 'h' + part(minutes % 60, 'm') : Math.floor(hours / 24) + 'd' + part(hours % 24, 'h');
     };
-    const label = item => laneLabels.get(item.laneId) + ' · ' + formatTime(item.start) + ' – ' + (item.end === null ? '…' : formatTime(item.end));
+    const label = item => laneLabels.get(item.laneId) + ' · ' + formatTime(item.start) + (isPoint(item) ? '' : ' – ' + (item.end === null ? '…' : formatTime(item.end)));
     const refreshReadout = item => {
       const node = item.node, title = node.querySelector('title');
       if (addedMarks.has(node)) {
@@ -252,12 +261,13 @@
       }
       if (!addedMarks.has(node) && !originalReadouts.has(node))
         originalReadouts.set(node, { fields: readoutFields.map(name => [name, node.getAttribute(name)]), title, text: title?.textContent });
-      const stop = endOf(item), start = formatTime(item.start), end = formatTime(stop), elapsed = duration(stop - item.start);
-      const range = start + ' – ' + (item.end === null ? source.ongoing : end);
+      const point = isPoint(item), stop = endOf(item), start = formatTime(item.start), end = formatTime(stop), elapsed = duration(stop - item.start);
+      const range = point ? start : start + ' – ' + (item.end === null ? source.ongoing : end);
       const description = [laneLabels.get(item.laneId), node.dataset.cfxStateLabel || categories.get(item.category)?.label || item.category, item.label,
-        range + ' (' + elapsed + (item.end === null ? ' ' + source.soFar : '') + ')', node.dataset.cfxMetaDetail].filter(Boolean).join(' · ');
+        point ? range : range + ' (' + elapsed + (item.end === null ? ' ' + source.soFar : '') + ')', node.dataset.cfxMetaDetail].filter(Boolean).join(' · ');
       Object.assign(node.dataset, { cfxScheduleLaneLabel: laneLabels.get(item.laneId), cfxStart: item.start, cfxEnd: stop, cfxRangeStart: item.start, cfxRangeEnd: stop, cfxRangeLabel: range,
         cfxFormattedStart: start, cfxFormattedEnd: end, cfxMetaStart: start, cfxMetaEnd: end, cfxMetaDuration: elapsed, cfxOpen: item.end === null });
+      if (point) { delete node.dataset.cfxMetaEnd; delete node.dataset.cfxMetaDuration; }
       if (axis.scale === 'time') {
         for (const [key, value] of [['cfxRangeStartInstant', item.start], ['cfxRangeEndInstant', stop]]) {
           const instant = axis.minimum >= 0 && axisInstant(value);
@@ -372,7 +382,7 @@
     // One gate for every gesture: the host may cancel the event or reject through its validator.
     const propose = (operation, item, draft) => {
       if (!options[operation] || editor.proposing) return false;
-      if (draft && (!Number.isFinite(draft.start) || (draft.end !== null && (!Number.isFinite(draft.end) ||
+      if (draft && (!Number.isFinite(draft.start) || (draft.end !== null && !(isPoint(draft) && (!item || isPoint(item))) && (!Number.isFinite(draft.end) ||
           Math.round(draft.end * 864e6) <= Math.round(draft.start * 864e6))) || !laneLabels.has(draft.laneId))) return false;
       if (draft && item && samePosition(item, draft)) return false;
       const accepted = draft ? { ...item, ...draft } : null;
@@ -450,8 +460,8 @@
       const node = shapeOf(item?.node);
       if (!node) return;
       const shape = node.getBoundingClientRect(), edge = Math.min(6, shape.width / 4);
-      const mode = options.resize && event.clientX - shape.left <= edge ? 'start'
-        : options.resize && shape.right - event.clientX <= edge ? 'end' : 'move';
+      const mode = options.resize && !isPoint(item) && event.clientX - shape.left <= edge ? 'start'
+        : options.resize && !isPoint(item) && shape.right - event.clientX <= edge ? 'end' : 'move';
       if (mode === 'move' && !options.move && !options.regroup) return;
       editor.drag = { item, mode, origin: pointer(event), moved: false, draft: null, pointerId: event.pointerId };
       event.preventDefault();
@@ -520,7 +530,7 @@
       if (!shapeOf(item?.node) || editor.drag) return;
       let handled = true;
       if (event.altKey && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
-        if (!(event.shiftKey ? options.resize : options.move)) return;
+        if (!(event.shiftKey ? options.resize && !isPoint(item) : options.move)) return;
         const delta = event.key === 'ArrowLeft' ? -step : step;
         if (event.shiftKey) propose('resize', item, { start: item.start, end: Math.max(endOf(item) + delta, item.start + step), laneId: item.laneId });
         else propose('move', item, { start: item.start + delta, end: item.end === null ? null : item.end + delta, laneId: item.laneId });
@@ -551,7 +561,7 @@
         const base = shapeBases.get(node);
         if (base) {
           const shape = shapeOf(node);
-          shape.setAttribute('width', base.width);
+          resizeShape(shape, base, base.width);
           if (base.region === undefined) delete node._cfxNativeRegion;
           else node._cfxNativeRegion = base.region;
           if (base.openArrow) base.openArrow.removeAttribute('display');

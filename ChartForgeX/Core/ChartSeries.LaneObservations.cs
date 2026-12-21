@@ -49,5 +49,6 @@ public sealed partial class ChartSeries {
     }
 
     private static ChartGanttLaneItem ValidateGanttLaneItem(ChartGanttLaneItem value) =>
-        new ChartGanttLaneItem(value.Start, value.End, value.Category, value.Label, value.Detail).WithMarkOptions(value.MarkOptions);
+        (value.IsPoint ? ChartGanttLaneItem.At(value.Start, value.Category, value.Label, value.Detail)
+            : new ChartGanttLaneItem(value.Start, value.End, value.Category, value.Label, value.Detail)).WithMarkOptions(value.MarkOptions);
 }
