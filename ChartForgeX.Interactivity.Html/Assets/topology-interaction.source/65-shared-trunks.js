@@ -54,5 +54,7 @@
       });
       sharedTrunkObserver.observe(wrapper, { attributes: true, attributeFilter: ['class', 'style', 'hidden'], subtree: true });
       lifetime.own(() => { sharedTrunkObserver.disconnect(); if (sharedTrunkFrame) lifetime.cancelFrame(sharedTrunkFrame); });
+      // The narrow drawing's export lends its state to this drawing and needs the tails placed for it at once.
+      listen(wrapper, 'cfx-topology-shared-trunks', updateSharedTrunks);
       updateSharedTrunks();
     }

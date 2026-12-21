@@ -93,4 +93,32 @@ public sealed class TopologyNarrowLayoutDirectionBrowserTests {
         Assert.Null(await wide.GetAttributeAsync("data-cfx-active-scenario"));
         Assert.Equal(0, await wide.Locator(".cfx-topology-html-scenario-active,.cfx-topology-html-filter-hidden").CountAsync());
     }
+    [BrowserFact]
+    public async Task Export_NarrowFilterHidingTheSharedTailOwner_MovesTheTailToAVisibleRoute() {
+        if (!Enabled) return;
+        var options = TopologyRoutingFixtures.Options();
+        options.ShareIncomingTrunks = true;
+        options.Html.ExportControls = true;
+        options.Html.ViewportControls = true;
+        options.Html.NarrowLayoutDirection = TopologyLayoutDirection.LeftToRight;
+        var chart = TopologyRoutingFixtures.FanIn(false).LayoutDirection(TopologyLayoutDirection.TopToBottom);
+        await using var session = await OpenAsync(new HtmlInteractiveTopologyRenderer().RenderPage(chart, options), 390, 850);
+        var page = session.Page;
+        await page.WaitForFunctionAsync("()=>document.querySelectorAll('[data-cfx-runtime-bound=true]').length===2");
+        var wideTail = page.Locator("[data-cfx-layout-variant=wide] [data-cfx-role=topology-shared-trunk-tail]");
+        string owner = await wideTail.EvaluateAsync<string>("t=>t.closest('[data-cfx-role=topology-edge]').dataset.edgeId");
+        string kept = new[] { "e0", "e1", "e2" }.First(id => id != owner);
+        var narrow = page.Locator("[data-cfx-layout-variant=narrow] .cfx-topology-wrapper");
+        await narrow.EvaluateAsync("(w,q)=>w.dispatchEvent(new CustomEvent('cfx-topology-set-filter',{detail:{query:q}}))", kept);
+
+        var download = await page.RunAndWaitForDownloadAsync(() => narrow.Locator("[data-cfx-topology-export=svg]").ClickAsync());
+        var exported = await File.ReadAllTextAsync((await download.PathAsync())!);
+        var tail = await page.EvaluateAsync<string[]>(@"text=>{
+            const tail=new DOMParser().parseFromString(text,'image/svg+xml').querySelector('[data-cfx-role=topology-shared-trunk-tail]');
+            return [tail?.closest('[data-cfx-role=topology-edge]')?.getAttribute('data-edge-id')||'', tail?.style.display||''];
+        }", exported);
+        Assert.Equal(kept, tail[0]);
+        Assert.NotEqual("none", tail[1]);
+        Assert.Equal(owner, await wideTail.EvaluateAsync<string>("t=>t.closest('[data-cfx-role=topology-edge]').dataset.edgeId"));
+    }
 }

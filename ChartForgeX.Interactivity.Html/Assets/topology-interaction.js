@@ -973,7 +973,10 @@ window[Symbol.for('ChartForgeX.strictStyles')] ||= (() => {
           restores.push(() => pointScenarioArrow(element, wasReversed));
         }
       });
-      return () => restores.reverse().forEach(restore => restore());
+      // Shared tails follow their visible members, so they move with the lent state and back with the drawing's own.
+      const placeTails = () => host.dispatchEvent(new CustomEvent('cfx-topology-shared-trunks'));
+      placeTails();
+      return () => { restores.reverse().forEach(restore => restore()); placeTails(); };
     };
     const exportName = () => (attr(wrapper, 'data-chart-id') || 'topology').replace(/[^a-z0-9_.-]+/gi, '-').replace(/^-+|-+$/g, '') || 'topology';
     const serializeSvg = (png = false) => {
@@ -1579,6 +1582,8 @@ window[Symbol.for('ChartForgeX.strictStyles')] ||= (() => {
       });
       sharedTrunkObserver.observe(wrapper, { attributes: true, attributeFilter: ['class', 'style', 'hidden'], subtree: true });
       lifetime.own(() => { sharedTrunkObserver.disconnect(); if (sharedTrunkFrame) lifetime.cancelFrame(sharedTrunkFrame); });
+      // The narrow drawing's export lends its state to this drawing and needs the tails placed for it at once.
+      listen(wrapper, 'cfx-topology-shared-trunks', updateSharedTrunks);
       updateSharedTrunks();
     }
     // Sibling group cards collapse to their header and expand back to the member rows. A card shrinks only as far as

@@ -76,6 +76,26 @@ public sealed class TopologyNarrowLayoutDirectionTests {
         Assert.Contains("@media print{.cfx-topology-adaptive>[data-cfx-layout-variant='wide']{display:block!important}.cfx-topology-adaptive>[data-cfx-layout-variant='narrow']{display:none!important}}", css, StringComparison.Ordinal);
     }
 
+    [Theory]
+    // The narrow drawing names its scenario state with the wide drawing's key, view included, so each view keeps its own links.
+    [InlineData(null)]
+    [InlineData("admins-view")]
+    public void RenderFragment_NarrowVariant_SharesTheWideDrawingsScenarioKey(string? viewId) {
+        var options = Options();
+        options.Html.ScenarioUrlState = true;
+        if (viewId != null) {
+            options.View = new TopologyView { Id = viewId };
+            options.View.NodeIds.AddRange(new[] { "admins", "dc" });
+        }
+
+        string html = new HtmlInteractiveTopologyRenderer().RenderFragmentWithoutAssets(Chart().Id("tiers"), options);
+
+        string wide = Regex.Match(html, "data-cfx-layout-variant=\"wide\"><div[^>]*data-cfx-key=\"([^\"]+)\"").Groups[1].Value;
+        string shared = Regex.Match(html, "data-cfx-scenario-url-key=\"([^\"]+)\"").Groups[1].Value;
+        if (viewId == null) Assert.Equal("c.tiers", wide); else Assert.NotEqual("c.tiers", wide);
+        Assert.Equal(wide, shared);
+    }
+
     private static TopologyChart Chart() => TopologyChart.Create().Viewport(new TopologyViewport(960, 360)).Legend((TopologyLegend?)null)
         .LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(TopologyLayoutDirection.LeftToRight)
         .AddAutoNode("admins", "Administrators").AddAutoNode("internal", "Internal networks")

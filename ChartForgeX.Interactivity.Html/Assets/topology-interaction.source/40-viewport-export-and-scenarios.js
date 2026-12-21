@@ -354,7 +354,10 @@
           restores.push(() => pointScenarioArrow(element, wasReversed));
         }
       });
-      return () => restores.reverse().forEach(restore => restore());
+      // Shared tails follow their visible members, so they move with the lent state and back with the drawing's own.
+      const placeTails = () => host.dispatchEvent(new CustomEvent('cfx-topology-shared-trunks'));
+      placeTails();
+      return () => { restores.reverse().forEach(restore => restore()); placeTails(); };
     };
     const exportName = () => (attr(wrapper, 'data-chart-id') || 'topology').replace(/[^a-z0-9_.-]+/gi, '-').replace(/^-+|-+$/g, '') || 'topology';
     const serializeSvg = (png = false) => {

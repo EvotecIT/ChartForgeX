@@ -77,7 +77,7 @@ public sealed partial class TopologyHtmlRenderer {
         if (Horizontal(authored) != Horizontal(direction)) copy.Viewport = new TopologyViewport(chart.Viewport.Height, chart.Viewport.Width, chart.Viewport.Padding);
         // A hierarchy view's own direction would otherwise be applied over the narrow one.
         if (tall.HierarchyView is { } view) tall.HierarchyView = new TopologyHierarchyView(view.CollapsedNodeIds, view.NodeOrder, direction);
-        var scenarioUrlKey = PlacementKey(wide, string.IsNullOrWhiteSpace(chart.Id) ? "topology" : chart.Id!);
+        var scenarioUrlKey = PlacementKey(wide, PlacementId(chart, wide));
         string tallMarkup = RenderSingleFragment(copy, tall, includeAssets: false, assetSource, null, null, renderSvg, htmlText, scenarioUrlKey);
         var prefix = CssClassPrefix(resolved);
         return "<div class=\"" + prefix + "-adaptive\">"
@@ -107,8 +107,7 @@ public sealed partial class TopologyHtmlRenderer {
             if (preparedSvg != null) preparedSvg = auto.Variables.Apply(preparedSvg);
         }
         if (chart.LayoutMode == TopologyLayoutMode.Regions) return RenderRegionFragment(chart, options, includeAssets, preparedSvg, preparedWidth, renderSvg, auto, writeAutoStyle);
-        var id = string.IsNullOrWhiteSpace(chart.Id) ? "topology" : chart.Id!;
-        if (options.View != null && !string.IsNullOrWhiteSpace(options.View.Id)) id += "-" + options.View.Id;
+        var id = PlacementId(chart, options);
         var theme = new TopologyPaint(chart.Theme, chart.ThemeMode, options.SvgColorVariables);
         var cssPrefix = CssClassPrefix(options);
         var wrapperClass = cssPrefix + "-wrapper";
@@ -322,6 +321,12 @@ public sealed partial class TopologyHtmlRenderer {
             // Region chrome reads the Auto role properties, so a host's shared status roles reach the ring and edge rules too.
             auto.WithRule("&", _ => RegionAutoColors(chart.Theme.Resolve(ThemeMode.Light)));
         return auto;
+    }
+
+    // The id a placement goes by: the chart's, with a named view's id after it, so each view keeps its own state.
+    private static string PlacementId(TopologyChart chart, TopologyRenderOptions options) {
+        var id = string.IsNullOrWhiteSpace(chart.Id) ? "topology" : chart.Id!;
+        return options.View != null && !string.IsNullOrWhiteSpace(options.View.Id) ? id + "-" + options.View.Id : id;
     }
 
     // The key a placement's runtime state goes by: "c." and the chart's id, or "s.", the scope, "." and the id when the host
