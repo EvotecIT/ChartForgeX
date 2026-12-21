@@ -80,9 +80,13 @@ Each cell is named by its row, column, state and tooltip, as its `<title>` and a
 
 Any chart takes an optional `paint` of `{ text, muted, grid, series }`: colours or colour expressions for titles and legends, axis labels, grid lines and each series. Expressions may use `var()`, `color-mix()`, `rgb()`, `hsl()`, `oklch()` and `oklab()`; they are written as presentation attributes, so no style attribute is needed.
 
-Each category has a unique nonempty `id` and a visible `label`. Each series has a unique nonempty `id`, a visible `name` and exactly one finite number or `null` per category. A series may add `texts`, one string or `null` per category, which its mark titles show in place of the plain number, and a line, area, stacked-area, column, bar or stacked chart may add `valueTicks`, two to twenty-one increasing numbers its value axis is drawn on (without them it draws five even steps over the data), and `valueLabels`, one string per value tick from the lowest to the highest. A chart written as data carries the clean ticks its native drawing ends its value axis on. Texts and labels describe the values as given, so a later `update` or `append` draws plain numbers again. Null observations leave gaps in lines and areas. Zero observations retain zero ink and have a separate pointer target when selection is enabled. Strings are limited to 2,000 characters (a `description` to 1,000,000, since a generated one names every row), categories to 10,000 and series to 32. Sparse arrays and numeric domains whose span overflows are rejected.
+Each category has a unique nonempty `id` and a visible `label`. Each series has a unique nonempty `id`, a visible `name` and exactly one finite number or `null` per category. A series may add `texts`, one string or `null` per category, which its mark titles show in place of the plain number, and a line, area, stacked-area, column, bar or stacked chart may add `valueTicks`, two to twenty-one increasing numbers its value axis is drawn on (without them it draws clean steps such as 0, 20, 40 that cover the data), and `valueLabels`, one string per value tick from the lowest to the highest. A chart written as data carries the clean ticks its native drawing ends its value axis on. Texts and labels describe the values as given, so a later `update` or `append` draws plain numbers again. Null observations leave gaps in lines and areas. Zero observations retain zero ink and have a separate pointer target when selection is enabled. Strings are limited to 2,000 characters (a `description` to 1,000,000, since a generated one names every row), categories to 10,000 and series to 32. Sparse arrays and numeric domains whose span overflows are rejected.
 
-For line, area and stacked-area charts, optional ISO date strings in category `instant` fields give proportional time spacing. Every category must then have a valid instant, strictly increasing in the supplied order. Other chart types use category bands. `compact: true` omits headings, legends and axes for chart cells.
+For line, area and stacked-area charts, optional ISO date strings in category `instant` fields give proportional time spacing. Every category must then have a valid instant, strictly increasing in the supplied order. Other chart types use category bands. Lines, areas, stacked areas and columns also take `references`, up to 16 of `{ value, to?, label?, showLabel?, paint?, opacity? }`: a limit at `value`, or a band from `value` to `to`. With `showLabel: false` the label only names the limit for assistive technology. The value axis always reaches them.
+
+`compact: true` omits headings, legends and axes for chart cells.
+
+A line or area with more observations than the plot has room for draws one shape per series instead of an element per observation, so its element count follows the width of the drawing and not the length of the data. Peaks and dips in every pixel column are kept. Each observation is still reachable: a click selects the nearest one, and the arrow keys, Home and End read them one by one through a single mark that moves.
 
 Selection supports click, Enter and Space. Arrow keys, Home and End move between marks. Stable category and series IDs preserve focus across updates. If a focused mark disappears, focus moves to the first remaining mark of its series, then the first mark, or the empty drawing. The selected mark keeps an outline across redraws. `onSelect` receives an immutable `{ categoryId, seriesId, value }` record.
 
@@ -98,7 +102,29 @@ var html = renderer.TryRenderData(chart, options, "availability", out var data)
     : renderer.RenderWidths(chart, options, "availability");
 ```
 
-It covers categorical heatmaps (`AddHeatmapCategoryRow`) and line, step-line, area, step-area, stacked-area, column, stacked column and horizontal bar charts whose series share one kind and one value axis. Lines, areas and stacked areas may use a time axis; the others need one category per position. Columns stacked by `Bars.Mode` draw stacked. Step lines and step areas, and lines, areas and stacked areas set to `ChartInterpolation.Step`, draw with their `StepPosition`; a step line and a line that steps at the same position can share a chart. Each series is judged as the native drawing resolves it: an authored curve, step position or dash, else the theme's defaults for its kind (`VisualThemeBuilder.Series`, or `curve` and `dash` in a theme file), so a theme that makes lines smooth keeps the width set and one that makes them step draws stepped. A stacked area draws one stacked-area group, stacked in series order with positive and negative values on their own sides of zero, as `ToSvg` and the width set draw it. `CanRenderData(chart)` returns false, and `TryRenderData` writes nothing, for every other chart, and for charts with mark options, item styles or point colours, annotations, plot regions, additional value axes, a reversed axis, a logarithmic category axis or one with set bounds, a logarithmic value axis or one with set bounds (a zero minimum is fine while no value is negative), smooth lines, series that step at different positions or a mix of straight and stepped series, dashed or restyled strokes, ordinal or session time spacing, normalized stacks, more than one stacked-area group, a `Gap` or `Zero` stacked-area missing-data policy with a missing value, horizontal bars stacked by `Bars.Mode`, a name, title, series, row, state, category label, tooltip or link longer than 2,000 characters, links with control characters, line breaks the data doesn't mark, samples one line skips between rows another line has, samples a series lists out of row order, time samples between two milliseconds, more than 32 series or 10,000 categories, heatmaps with point colours, grouped axes, more than 5,000 rows, 1,000 columns, 250,000 cells, no state or more than 64 states, and numeric heatmaps. `TryRenderData` also writes nothing for a series chart with more rows than `MaxRows`, so the browser never draws part of a chart. Those pages use `RenderWidths`.
+It covers categorical heatmaps (`AddHeatmapCategoryRow`), state timelines (`AddStateTimelineLane`) with their nested group headers, summaries, state patterns and legend, and line, step-line, area, step-area, stacked-area, column, stacked column and horizontal bar charts whose series share one kind and one value axis. Lines, areas and stacked areas may use a time axis; the others need one category per position. Columns stacked by `Bars.Mode` draw stacked. Step lines and step areas, and lines, areas and stacked areas set to `ChartInterpolation.Step`, draw with their `StepPosition`; a step line and a line that steps at the same position can share a chart. Each series is judged as the native drawing resolves it: an authored curve, step position or dash, else the theme's defaults for its kind (`VisualThemeBuilder.Series`, or `curve` and `dash` in a theme file), so a theme that makes lines smooth keeps the width set and one that makes them step draws stepped. A stacked area draws one stacked-area group, stacked in series order with positive and negative values on their own sides of zero, as `ToSvg` and the width set draw it. `CanRenderData(chart)` returns false, and `TryRenderData` writes nothing, for every other chart, and for charts with mark options, item styles or point colours, annotations other than horizontal limits and bands on lines, areas and columns, plot regions, additional value axes, a reversed axis, a logarithmic category axis or one with set bounds, a logarithmic value axis or one with set bounds (a zero minimum is fine while no value is negative), smooth lines, series that step at different positions or a mix of straight and stepped series, dashed or restyled strokes, ordinal or session time spacing, normalized stacks, more than one stacked-area group, a `Gap` or `Zero` stacked-area missing-data policy with a missing value, horizontal bars stacked by `Bars.Mode`, a name, title, series, row, state, category label, tooltip or link longer than 2,000 characters, links with control characters, line breaks the data doesn't mark, samples one line skips between rows another line has, samples a series lists out of row order, time samples between two milliseconds, more than 32 series or 10,000 categories, heatmaps with point colours, grouped axes, more than 5,000 rows, 1,000 columns, 250,000 cells, no state or more than 64 states, numeric heatmaps, and state timelines with an initially collapsed group, authored axis labels, a culture whose dates or times aren't numeric and 24-hour, an annotation, more than 1,000 lanes or 20,000 periods. `TryRenderData` also writes nothing for a series chart or timeline with more rows than `MaxRows`, so the browser never draws part of a chart.
+
+### One form for every width
+
+A chart in a drawer or a resizable panel doesn't need a drawing per width. Write it as its data where `TryRenderData` accepts it, and as one responsive drawing, which the browser fits between two widths, where it doesn't:
+
+```csharp
+var html = renderer.TryRenderData(chart, options, scope, out var data)
+    ? data
+    : new HtmlResponsiveChartRenderer { IncludeSeriesData = false, Nonce = nonce }.RenderFragment(chart, 240, 1600);
+```
+
+`RenderWidths` stays the choice for pages without scripts, such as email. Time to write one chart, allocations and size, measured by `ReportWriteBudgetTests` on 22 December 2026 on an Apple M5 Max. Other work was running, so each time is the lowest median of four runs:
+
+| Chart | Three widths | One responsive drawing | As data |
+| --- | --- | --- | --- |
+| Two lines, 96 samples | 9.5 ms, 8.8 MiB, 31 KB | 4.9 ms, 5.4 MiB, 212 KB | 1.0 ms, 1.0 MiB, 15 KB |
+| Two lines with a limit | 12.7 ms, 9.6 MiB, 33 KB | 7.8 ms, 6.0 MiB, 213 KB | 1.1 ms, 1.0 MiB, 15 KB |
+| State timeline, 8 lanes | 20.9 ms, 20.3 MiB, 204 KB | 9.7 ms, 7.2 MiB, 153 KB | 0.9 ms, 0.9 MiB, 16 KB |
+| State timeline, 60 lanes | 36.6 ms, 78.7 MiB, 510 KB | 23.4 ms, 44.4 MiB, 716 KB | 1.5 ms, 3.7 MiB, 23 KB |
+| Donut | 9.6 ms, 13.9 MiB, 150 KB | 4.2 ms, 3.0 MiB, 85 KB | not covered |
+
+The budget is that the single form takes at most half the time of the three widths, and that a chart written as data is at most half their size.
 
 The page loads `HtmlChartDataAssets.ReaderScriptFile` and then `HtmlDataChartAssets.ScriptFile`, as files or with the page's nonce; neither needs inline styles, `eval` or a request to the server, so pages opened from `file://` draw too. When the document is ready the renderer draws every `.chartforgex-data` element, and it watches the document, so a chart added later (a template, a deferred region) is drawn and one removed is released. `ChartForgeXRenderer.mount(scope)` draws the data charts in a scope that aren't drawn yet and returns how many it drew; it skips elements outside the document. The scope can be in another document of the page, such as a frame the page fills and prints from; the charts are drawn into that document. `unmount(scope)` releases them. Calling either again changes nothing.
 
@@ -127,6 +153,20 @@ feed.onmessage = event => {
 };
 ```
 
+The window can be written with the chart, so the page only sends new values. `ChartForgeXRenderer.get(element)` returns the chart drawn in a `.chartforgex-data` element, or `null`:
+
+```csharp
+var options = new HtmlWidthSetOptions()
+    .LiveMaximumPoints(5000).LiveMaximumAge(TimeSpan.FromMinutes(15))
+    .RangeNavigation().RangeGroup("servers").Hover();
+```
+
+```javascript
+ChartForgeXRenderer.get(document.querySelector("#latency .chartforgex-data")).append(period);
+```
+
+In a page's own `create` call the same settings are `live: { maximum, span }` and `range: { group, label }`. A second argument to `append` replaces the written window for that call.
+
 Marks keep their category and series IDs (`data-cfx-category`, `data-cfx-series`) as the window moves, so selection, keyboard focus and the roving tab stop follow the same observation across commits:
 
 - A selected mark stays selected while its period is in the window; `selection()` returns its `{ categoryId, seriesId, value }` with the current value, or `null`. When the period leaves the window the selection is released without calling `onSelect`.
@@ -142,25 +182,38 @@ chart.batch(live => {
 });
 ```
 
-Each commit draws a fresh SVG and the host keeps one delegated click and keydown listener, so listener and node counts do not grow with the number of updates.
+A dense line or area takes new values in its existing elements: `append` and `replaceSeries` check only what they add, and the drawing, its focus and a gesture in progress stay. Smaller charts and other types draw a fresh SVG. Listeners belong to the host in both cases, so listener and node counts do not grow with the number of updates. A hover readout under a resting pointer follows the new values.
 
 ### Sustained-update measurement
 
-`DataRendererSoakBrowserTests` (`Category=Performance`, Chromium) appends one period per update to a two-series line holding 1,000 periods per series, with a selected and a focused mark. A commit is the `append` call plus the style and layout it forces. Every 300 updates it checks the mark count, the newest period, focus and selection, then selects the newest point. Heap, DOM node and listener counts come from the Chromium protocol after a forced collection. By default it runs 1,800 updates back to back; `CFX_SOAK_REALTIME=1` paces them at one per second (30 minutes), `CFX_SOAK_UPDATES` changes the count and `CFX_SOAK_OUTPUT` keeps the JSON result.
+`DataRendererSoakBrowserTests` (`Category=Performance`, Chromium) appends one period per update to a two-series line holding 5,000 periods per series, with a selected and a focused observation. An update is the `append` call plus the style and layout it forces. Every 300 updates it checks the tab stop, focus and selection, then selects the newest observation. Heap, DOM node and listener counts come from the Chromium protocol after a forced collection. By default it runs 3,000 updates back to back; `CFX_SOAK_REALTIME=1` paces them at five per second (10 minutes), `CFX_SOAK_UPDATES` changes the count and `CFX_SOAK_OUTPUT` keeps the JSON result.
 
 ```powershell
 $env:HFX_TEST_ENABLE_PLAYWRIGHT = '1'; $env:CFX_SOAK_REALTIME = '1'
 dotnet test ./ChartForgeX.Tests -c Release --filter "FullyQualifiedName~DataRendererSoakBrowserTests" --logger "console;verbosity=detailed"
 ```
 
-Measured on 28 November 2026 on an Apple M5 Max with macOS 27.2, .NET 8 and headless Chromium. The machine was shared and heavily loaded: the 1-minute load average was about 430 at the start of the paced run and 260 at the end. These numbers are local evidence for that host, not guarantees.
+The budgets are an update p95 of 16 ms, at most one task over 50 ms per 1,000 updates, at most 2,000 DOM nodes, no added listeners and a heap that ends within 1.5 times its start.
 
-| Run | Updates | Commit median | Commit p95 | Commit max | JS heap start → end | DOM nodes start → end | Listeners |
-| --- | ---: | ---: | ---: | ---: | --- | --- | --- |
-| Paced, 1 Hz for 30 minutes | 1,800 | 11.6 ms | 17.6 ms | 64 ms | 1.15 → 1.36 MiB | 8,073 → 8,073 | 2 → 2 |
-| Fast-forward, back to back | 1,800 | 10.5 ms | 14.6 ms | 35.9 ms | 1.15 → 1.37 MiB | 8,073 → 8,073 | 2 → 2 |
+Measured on 21 December 2026 on an Apple M5 Max with .NET 10 and headless Chromium, with other work running on the machine. *Before* drew an element per observation and a fresh SVG per update.
 
-Every retained-state check passed in both runs: 2,000 marks, the newest period last, focus on a DC2 mark and a selection consistent with `selection()`.
+| Run | Updates | Median | p95 | Max | Tasks over 50 ms | JS heap start → end | DOM nodes |
+| --- | ---: | ---: | ---: | ---: | ---: | --- | ---: |
+| Before | 40 | 48.3 ms | 67.6 ms | 92.1 ms | 24 | | 40,077 |
+| Back to back | 3,000 | 1.5 ms | 1.8 ms | 6.5 ms | 0 | 2.33 → 2.66 MiB | 409 |
+| Five per second for 10 minutes | 3,000 | 1.7 ms | 2.1 ms | 5.1 ms | 0 | 2.34 → 2.62 MiB | 409 |
+
+## Period on show
+
+A line, area, stacked area or state timeline over time can show part of its period. Set `RangeNavigation` in `HtmlWidthSetOptions`, or `range: true` in `create`:
+
+- Drag across the plot to zoom into that period. Escape cancels the drag.
+- With the chart focused, `+` and `-` zoom, Shift with the left or right arrow moves, and `0` returns to all of it.
+- A **Reset range** button is on the chart while it is zoomed; a double-click does the same. `ChartLabels.ResetRange` translates it.
+
+Charts with the same `RangeGroup` (`range: { group }`) always show the same period, whichever one the reader used, and a chart added later joins at that period. The value axis keeps its scale, so periods compare directly. Values that arrive meanwhile leave the reader's period alone; when it has slid out of the window, the charts return to all of it.
+
+`range()` returns `{ from, to }` as ISO instants, or `null` for all of it, and `setRange({ from, to } | null)` changes it. Each change raises a bubbling `cfxrange` event whose detail is `{ from, to, group, linked }`; `linked` is true on the charts that followed. Interactive charts prepared in .NET link among themselves through `Interaction.GroupName` and `ChartInteractionFeatures.SynchronizedCharts`; use `cfxrange` and `setRange` to join the two kinds on one page.
 
 Set `--cfx-color-text`, `--cfx-color-border` and `--cfx-series-1` through `--cfx-series-32` on the host to inherit a page's theme. Labels are inserted as text. Titles expose complete labels when the axis or legend shortens them.
 
