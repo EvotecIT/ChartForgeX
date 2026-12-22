@@ -55,7 +55,8 @@ internal sealed partial class MermaidThemePreset {
         var names = MermaidThemeFamilies.PaletteNames(kind); var cycle = slots.Count;
         for (var index = 0; names != null && index < names.Length; index++) {
             if (!_authored.Contains(names[index]) || !TryGet(names[index], out var named)) continue;
-            while (slots.Count <= index) slots.Add(slots[slots.Count % cycle]);
+            // Repeat a short preset cycle over every named slot first, so one override colours only its own slot.
+            while (slots.Count < names.Length) slots.Add(slots[slots.Count % cycle]);
             slots[index] = new MermaidPaletteSlot(named, true);
         }
         return slots.Exists(slot => slot.HasValue) ? slots.ToArray() : null;
@@ -111,7 +112,7 @@ internal sealed partial class MermaidThemePreset {
             else Shift(branch, Math.Min(index, 2) * (index < 3 ? 1 : 0), BranchHues[index], 0, shade);
 
             var fill = "fillType" + index;
-            if (name == "redux-color") { if (At(backgrounds, index) is { } tint) Add(fill, Precise.FromColor(tint)); }
+            if (IsColorPreset(name) && At(backgrounds, index) is { } tint) Add(fill, Precise.FromColor(tint));
             else if (name == "redux-dark-color") Text(fill, JourneyDarkFills[index]);
             else Shift(fill, index % 2, index < 2 ? 0 : index < 4 ? 64 : index < 6 ? -64 : 128, 0, 0);
 
