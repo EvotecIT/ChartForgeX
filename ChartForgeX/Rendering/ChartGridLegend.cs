@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 using ChartForgeX.Core;
 using ChartForgeX.Primitives;
 using ChartForgeX.Themes;
@@ -33,7 +34,8 @@ internal sealed class ChartGridLegend {
         show ? Create(grid, context.Theme, context.ThemeMode) : None;
 
     internal static ChartGridLegend Create(ChartGrid grid, VisualTheme theme, ThemeMode mode) => !grid.SharedLegend ? None
-        : new ChartGridLegend(Merge(grid.Charts, chart => grid.UsePanelThemes ? PanelContext(chart, chart.Options.ThemeMode) : Context(chart, theme, mode)), grid.UsePanelThemes ? grid : null);
+        : new ChartGridLegend(Merge(grid.Charts, chart => grid.UsePanelThemes ? PanelContext(chart, chart.Options.ThemeMode) : Context(chart, theme, mode),
+            ownColors: grid.UsePanelThemes), grid.UsePanelThemes ? grid : null);
 
     /// <summary>The context a chart's own keys are drawn in.</summary>
     internal static VisualRenderContext PanelContext(Chart chart, ThemeMode mode) => Context(chart, chart.Options.Theme, mode);
@@ -44,14 +46,15 @@ internal sealed class ChartGridLegend {
     /// <summary>
     /// Merges the charts' entries in panel order. Where charts in <see cref="ThemeMode.Auto"/> follow the viewer, their keys must match in both modes.
     /// </summary>
-    internal static IReadOnlyList<Shared> Merge(IReadOnlyList<Chart> charts, Func<Chart, VisualRenderContext> contextOf, Func<Chart, bool>? include = null, bool followsViewer = false) {
+    internal static IReadOnlyList<Shared> Merge(IReadOnlyList<Chart> charts, Func<Chart, VisualRenderContext> contextOf, Func<Chart, bool>? include = null, bool followsViewer = false, bool ownColors = true) {
         var result = new List<Shared>();
-        var seen = new Dictionary<(string Label, ChartSeriesState State, string Key), Shared>();
+        var seen = new Dictionary<(string Label, ChartSeriesState State, bool Custom, string Key), Shared>();
         for (var panel = 0; panel < charts.Count; panel++) {
             var chart = charts[panel];
             if (chart.Options.HostOwnsFrame || !SharesLegend(chart) || include?.Invoke(chart) == false) continue;
-            foreach (var (entry, light, dark) in PanelKeys(chart, contextOf(chart), followsViewer)) {
-                var key = (entry.Label, entry.StateRole, light.Svg + dark?.Svg);
+            foreach (var (entry, light, dark) in PanelKeys(chart, contextOf(chart), followsViewer, ownColors ? chart.Options.SvgColorVariables : null)) {
+                // An authored item stands for no series, so it can't take over a button that does.
+                var key = (entry.Label, entry.StateRole, entry.IsCustom, light.Svg + dark?.Svg);
                 if (!seen.TryGetValue(key, out var shared)) { seen.Add(key, shared = new Shared(entry, light, dark)); result.Add(shared); }
                 shared.Members.Add((panel, entry.Id));
             }
@@ -67,7 +70,7 @@ internal sealed class ChartGridLegend {
     internal static string? Fingerprint(Chart chart) {
         if (chart.Options.HostOwnsFrame || !SharesLegend(chart) || !NamesSeries(chart) || OnSide(chart)) return null;
         var text = new StringBuilder();
-        foreach (var (entry, light, dark) in PanelKeys(chart, PanelContext(chart, chart.Options.ThemeMode), followsViewer: true))
+        foreach (var (entry, light, dark) in PanelKeys(chart, PanelContext(chart, chart.Options.ThemeMode), followsViewer: true, chart.Options.SvgColorVariables))
             foreach (var part in new[] { entry.Id, entry.Label, entry.StateRole.ToString(), light.Svg, dark?.Svg ?? "" })
                 text.Append(part.Length.ToString(CultureInfo.InvariantCulture)).Append(':').Append(part);
         return text.Length == 0 ? null : AutoThemeStyle.Hash(text.ToString());
@@ -79,15 +82,16 @@ internal sealed class ChartGridLegend {
     private static bool NamesSeries(Chart chart) => !chart.Options.Legend.ShowPoints && chart.Options.Legend.ItemFormatter == null && chart.Series[0].Kind != ChartSeriesKind.PolarArea
         && VisualChartCompiler.Family(chart) is VisualChartFamily.Cartesian or VisualChartFamily.NumericRadial or VisualChartFamily.Polar;
 
-    // Each entry with its key, and the dark one where the chart follows the viewer and draws it differently.
-    private static IEnumerable<(VisualLegendEntry Entry, Key Light, Key? Dark)> PanelKeys(Chart chart, VisualRenderContext context, bool followsViewer) {
+    // Each entry with its key, and the dark one where the chart follows the viewer and draws it differently. A page that maps
+    // a chart's colours decides both modes itself.
+    private static IEnumerable<(VisualLegendEntry Entry, Key Light, Key? Dark)> PanelKeys(Chart chart, VisualRenderContext context, bool followsViewer, SvgColorVariables? colors) {
         var own = PanelEntries(chart, context.Theme.Resolve(context.ThemeMode));
         // Values describe one panel's marks, so such a legend stays beside them.
         if (own.Any(entry => !string.IsNullOrEmpty(entry.Value))) yield break;
-        var dark = followsViewer && chart.Options.ThemeMode == ThemeMode.Auto ? PanelContext(chart, ThemeMode.Dark) : null;
+        var dark = followsViewer && chart.Options.ThemeMode == ThemeMode.Auto && chart.Options.SvgColorVariables == null ? PanelContext(chart, ThemeMode.Dark) : null;
         var darkOwn = dark == null ? own : PanelEntries(chart, dark.Theme.Resolve(dark.ThemeMode));
         for (var index = 0; index < own.Count; index++) {
-            var light = new Key(own[index], context); var other = dark == null ? null : new Key(darkOwn[index], dark);
+            var light = new Key(own[index], context, colors); var other = dark == null ? null : new Key(darkOwn[index], dark, colors);
             yield return (own[index], light, other?.Svg == light.Svg ? null : other);
         }
     }
@@ -100,11 +104,11 @@ internal sealed class ChartGridLegend {
         && !ChartLegendVisibility.ForPreparedContent(chart, 0) && ChartLegendVisibility.ForPreparedContent(chart, 2);
 
     // The drawing itself tells keys apart, so any shape, size, dash, pattern or opacity an author chooses counts.
-    private static string KeySvg(VisualLegendEntry entry, VisualRenderContext context) {
+    private static string KeySvg(VisualLegendEntry entry, VisualRenderContext context, SvgColorVariables? colors) {
         var bounds = new ChartRect(0, 0, VisualFrameLayout.KeyWidth(entry), VisualFrameLayout.KeyHeight(entry));
         var builder = new VisualSceneBuilder(new VisualSize(bounds.Width, bounds.Height), new FontSpec());
         VisualFrameLayout.DrawKey(builder, entry.ForSharedLegend("key"), bounds, context);
-        return VisualSceneSvgRenderer.Render(builder.Build());
+        return VisualSceneSvgRenderer.Render(builder.Build(), options: colors == null ? null : new VisualSvgOptions(colorVariables: colors));
     }
 
     /// <summary>One entry of the shared legend and the panel entries it stands for.</summary>
@@ -120,8 +124,14 @@ internal sealed class ChartGridLegend {
 
     /// <summary>An entry's key as a drawing of its own, with the colour of its marks.</summary>
     internal sealed class Key {
-        internal Key(VisualLegendEntry entry, VisualRenderContext context) { Color = entry.Color; Svg = KeySvg(entry, context); }
-        internal ChartColor Color { get; }
+        internal Key(VisualLegendEntry entry, VisualRenderContext context, SvgColorVariables? colors) {
+            Svg = KeySvg(entry, context, colors);
+            var literal = entry.Color.ToCss();
+            var mapped = colors == null ? null : Regex.Match(Svg, "\"(var\\(--[^\"]*, " + Regex.Escape(literal) + "\\))\"");
+            Color = mapped is { Success: true } ? mapped.Groups[1].Value : literal;
+        }
+        /// <summary>The CSS colour of the entry's marks as the key writes it, through the page's variable where one is mapped.</summary>
+        internal string Color { get; }
         internal string Svg { get; }
     }
 }

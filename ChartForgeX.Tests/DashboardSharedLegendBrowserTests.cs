@@ -127,6 +127,22 @@ public sealed class DashboardSharedLegendBrowserTests {
     }
 
     [BrowserFact]
+    public async Task DisposedChartsLeaveTheSharedLegend() {
+        if (!Enabled) return;
+        await using var session = await OpenAsync(Page(HtmlChartRuntime.Full), 1100, 900);
+        var page = session.Page; var buttons = page.Locator(".cfx-dashboard-legend button");
+        // The drawing stays on the page, but nothing changes it any more.
+        await page.EvaluateAsync("() => ChartForgeXCharts.get(document.querySelectorAll('.cfx-interactive-chart')[2]).dispose()");
+        Assert.True(await buttons.Nth(2).IsDisabledAsync());
+        await buttons.Nth(1).ClickAsync();
+        Assert.Equal(new[] { 1, 1, 0 }, await HiddenAsync(page, 1));
+        // Removing every chart from the page leaves nothing to show or hide.
+        await page.EvaluateAsync("() => document.querySelectorAll('.cfx-interactive-chart').forEach(root => root.remove())");
+        Assert.True(await buttons.Nth(0).IsDisabledAsync()); Assert.True(await buttons.Nth(1).IsDisabledAsync());
+        AssertNoConsoleErrors(session);
+    }
+
+    [BrowserFact]
     public async Task ReplacedChartsStayUnderTheSharedLegendOnlyWhileTheirKeysMatch() {
         if (!Enabled) return;
         static Chart Marked(ChartMarkerShape shape) { var chart = ChartGridSharedLegendTests.Panel("Warsaw", "Requests", "Errors"); chart.Options.Legend.KeyShape = ChartLegendKeyShape.Marker; chart.Series[0].Markers.Shape = shape; return chart; }

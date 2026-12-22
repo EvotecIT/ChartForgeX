@@ -19,7 +19,6 @@ public sealed class HtmlChartGridRenderer {
     public string RenderFragment(ChartGrid grid, string idScope) {
         if (grid == null) throw new ArgumentNullException(nameof(grid));
         if (idScope == null) throw new ArgumentNullException(nameof(idScope));
-        var request = VisualExportRequest.ForGrid(grid);
         var auto = AutoThemeStyle.ForHtml(grid.Theme, grid.ThemeMode, grid.SvgColorVariables);
         // Panels with their own themes paint inside their own colour scope. An Auto panel whose theme gives the grid's Auto
         // colours shares the grid's properties for the render; other panels keep their own colours.
@@ -30,7 +29,7 @@ public sealed class HtmlChartGridRenderer {
                     chart.Options.SvgColorVariables = auto.Variables; bound.Add(chart);
                 }
         PreparedVisual prepared;
-        try { prepared = grid.Prepare(request.Context); }
+        try { prepared = grid.Prepare(VisualExportRequest.ForGrid(grid).Context); }
         finally { foreach (var chart in bound) chart.Options.SvgColorVariables = null; }
         var prefix = VisualSvgOptions.NamespaceFromExternalId(idScope);
         return new HtmlMarkupWriter().StartElement("section").Attribute("class", "chartforgex-grid").Attribute(ChartForgeX.Themes.AutoThemeStyle.ScopeAttribute, auto?.Id)

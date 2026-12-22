@@ -37,6 +37,6 @@ public sealed partial class HtmlInteractiveDashboardRenderer {
 
     // The button's text names the entry. An entry that is switched off keeps its colour as an outline, so the marks take theirs from the key.
     private static string Key(ChartGridLegend.Key key, string? mode) => key.Svg
-        .Replace("role=\"img\"", (mode == null ? "" : "class=\"" + mode + "\" ") + "aria-hidden=\"true\" style=\"color:" + key.Color.ToCss() + "\"")
-        .Replace("\"" + key.Color.ToCss() + "\"", "\"currentColor\"");
+        .Replace("role=\"img\"", (mode == null ? "" : "class=\"" + mode + "\" ") + "aria-hidden=\"true\" style=\"color:" + key.Color + "\"")
+        .Replace("\"" + key.Color + "\"", "\"currentColor\"");
 }

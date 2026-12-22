@@ -176,6 +176,44 @@ public sealed class ChartGridSharedLegendTests {
     }
 
     [Fact]
+    public void KeysFollowTheColorVariablesOfTheirChart() {
+        var blue = ChartColor.FromHex("#0055AA");
+        Chart Mapped(string title, string? variable) {
+            var chart = Panel(title, "Requests").Legend(true); chart.Series[0].Color = blue;
+            return variable == null ? chart : chart.SvgColorVariables(new SvgColorVariables().Add(variable, blue));
+        }
+        string Dashboard(params Chart[] charts) => charts.ToInteractiveHtmlDashboardPage(options => options.SharedLegend = true);
+        int Entries(string html) => html.Split("class=\"cfx-dashboard-legend__item\"").Length - 1;
+        var html = Dashboard(Mapped("One", "--site-a"), Mapped("Two", "--site-a"));
+        Assert.Equal(1, Entries(html));
+        Assert.Contains("style=\"color:var(--site-a, " + blue.ToCss() + ")\"", html);
+        // The same colour here, but the page may give each variable another one.
+        Assert.Equal(2, Entries(Dashboard(Mapped("One", "--site-a"), Mapped("Two", "--site-b"))));
+        Assert.Equal(2, Entries(Dashboard(Mapped("One", "--site-a"), Mapped("Two", null))));
+        // A page that maps the colours decides what they are in dark mode.
+        Assert.DoesNotContain("class=\"cfx-dashboard-key-dark\"", Dashboard(Panel("One", "Requests").Legend(true).ThemeMode(ThemeMode.Auto).SvgColorVariables(SvgColorVariables.SharedRoles())));
+        var grid = Grid(Mapped("One", "--site-a"), Mapped("Two", "--site-b")); grid.SharedLegend = true;
+        Assert.Equal(new[] { "Requests" }, Labels(grid));
+        grid.UsePanelThemes = true;
+        Assert.Equal(new[] { "Requests", "Requests" }, Labels(grid));
+        Assert.Contains("--site-b", XDocument.Parse(grid.ToSvg("keys")).Descendants().Last(node => (string?)node.Attribute("data-cfx-role") == "legend-entry").ToString());
+    }
+
+    [Fact]
+    public void AuthoredItemsDontTakeOverTheButtonOfASeries() {
+        var color = ChartColor.FromHex("#0055AA");
+        Chart Marked(string title, string series) {
+            var chart = Panel(title, series).Legend(true); chart.Series[0].Color = color; chart.Series[0].Markers.Shape = ChartMarkerShape.Triangle;
+            chart.Options.Legend.KeyShape = ChartLegendKeyShape.Marker; return chart;
+        }
+        var html = new[] { Marked("One", "Errors").AddLegendItem(ChartLegendItem.Marker("Requests", color, ChartMarkerShape.Triangle)), Marked("Two", "Requests") }.ToInteractiveHtmlDashboardPage(options => {
+            options.Runtime = HtmlChartRuntime.Full; options.SharedLegend = true; options.Interaction.Features |= ChartInteractionFeatures.LegendToggles;
+        });
+        Assert.Contains("data-cfx-entries=\"1/series-0\"", html);
+        Assert.Contains("<span class=\"cfx-dashboard-legend__item\"", html);
+    }
+
+    [Fact]
     public void DashboardEntriesMatchInBothColorSchemes() {
         var theme = VisualTheme.Graphite();
         var red = ChartColor.FromHex("#CC2200");
