@@ -606,12 +606,14 @@ svg[data-cfx-standalone-hierarchy] { display: block; max-width: 100%; }
 }
 
 /* One legend for the dashboard. Each chart keeps its own in the drawing, unseen, so a downloaded panel still explains itself. */
-.cfx-interactive-chart[data-cfx-shared-legend]:not([data-cfx-export-probe]) .cfx-stage svg [data-cfx-role^="legend"] { visibility: hidden; }
-.cfx-interactive-chart[data-cfx-shared-legend] .cfx-legend-overflow { display: none; }
+.cfx-interactive-chart[data-cfx-shared-legend]:not([data-cfx-own-legend], [data-cfx-export-probe]) .cfx-stage svg [data-cfx-role^="legend"] { visibility: hidden; }
+.cfx-interactive-chart[data-cfx-shared-legend]:not([data-cfx-own-legend]) .cfx-legend-overflow { display: none; }
 .cfx-shell:has(> .cfx-dashboard-legend) { align-content: center; }
 .cfx-dashboard-legend { width: min(100%, 1440px); display: flex; flex-wrap: wrap; gap: 2px 8px; margin-block-end: 12px; }
 .cfx-dashboard-legend__item { display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; min-height: 28px; box-sizing: border-box; padding: 4px 6px; border: 0; border-radius: var(--hfx-radius-control, 6px); background: transparent; color: inherit; font: inherit; font-size: 12px; line-height: 18px; text-align: start; }
-.cfx-dashboard-legend__item > svg { flex: 0 0 auto; overflow: visible; color: var(--cfx-dashboard-key); }
+.cfx-dashboard-legend__item > svg { flex: 0 0 auto; overflow: visible; }
+.cfx-dashboard-key-dark { display: none; }
+@media (prefers-color-scheme: dark) { .cfx-dashboard-key-light { display: none; } .cfx-dashboard-key-dark { display: inline; } }
 .cfx-dashboard-legend__item [data-cfx-role="legend-swatch-ring"] { fill: none; }
 .cfx-dashboard-legend__item > span { min-width: 0; overflow-wrap: anywhere; }
 button.cfx-dashboard-legend__item { cursor: pointer; }

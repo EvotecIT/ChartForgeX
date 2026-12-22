@@ -117,8 +117,8 @@ charts.SaveInteractiveHtmlDashboard("sites.html", options => options.SharedLegen
 Series don't need shared IDs for this. An entry is on while at least one chart shows its series. A chart downloaded
 from the dashboard keeps its own legend, so the file explains itself.
 
-When a host replaces a chart, it stays under the shared legend as long as it has the same series, names and keys in
-the same order. Otherwise it shows its own legend until a matching drawing returns.
+When a host replaces a chart, it stays under the shared legend as long as it has the same series, names and keys, down
+to marker shapes, dashes and patterns, in the same order. Otherwise it shows its own legend until a matching drawing returns.
 
 Entries that read the same appear once: same name, colour, key and line style. Entries that differ in any of these stay
 separate, so give a series the same colour in every chart. Some legends stay out:

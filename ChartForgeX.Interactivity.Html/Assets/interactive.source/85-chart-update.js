@@ -100,6 +100,9 @@
       if (drawingAttribute(attribute.name) && attribute.name !== 'data-cfx-runtime-bound'
         || attribute.name === 'role' || attribute.name === 'aria-label' || attribute.name === 'lang' || attribute.name === 'dir') root.setAttribute(attribute.name, attribute.value);
     }
+    // A drawing the shared legend doesn't describe shows its own.
+    const shared = root.dataset.cfxSharedLegend;
+    if (shared && !shared.endsWith(':' + root.dataset.cfxLegendKeys)) root.dataset.cfxOwnLegend = '';
     for (const property of Array.from(next.style)) if (property.startsWith('--cfx-'))
       root.style.setProperty(property, next.style.getPropertyValue(property), next.style.getPropertyPriority(property));
     root.replaceChildren(...Array.from(next.childNodes).map(node => node.cloneNode(true)));

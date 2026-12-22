@@ -6,18 +6,12 @@
   // Each button names its entries as "panel/entry". A drawing can be replaced, so entries are looked up when needed.
   const entries = button => (button.dataset.cfxEntries || '').split(' ').flatMap(reference => {
     const [panel, id] = reference.split('/');
-    const root = button.closest('.cfx-shell')?.querySelector('[data-cfx-shared-legend="' + panel + '"]');
+    const root = button.closest('.cfx-shell')?.querySelector('[data-cfx-shared-legend^="' + panel + ':"]:not([data-cfx-own-legend])');
     const find = source => root?.querySelector('.cfx-stage svg [data-cfx-source-id="' + CSS.escape(source) + '"][data-cfx-series]');
     // A chart with one series draws no legend of its own, so its marks stand in.
     const node = find('legend-' + id) || find(id);
     return node ? [{ root, node }] : [];
   });
-  // What a chart's legend would say: its series, names and key paint. Only a drawing that says the same stays under the shared legend.
-  const originals = new WeakMap();
-  const says = root => Array.from(root.querySelectorAll('.cfx-stage svg :is([data-cfx-source-id^="legend-"][aria-label], [data-cfx-source-id^="series-"][data-cfx-role="series"])'), node => {
-    const key = node.dataset.cfxSourceId.startsWith('legend-') && node.querySelector('[fill]');
-    return [node.dataset.cfxSourceId, node.getAttribute('aria-label'), key && key.getAttribute('fill'), key && key.getAttribute('stroke')].join();
-  }).join('|');
   const isShown = (root, node, k) => !node.classList.contains('cfx-series-muted') && k.legendEntryShown(root, node);
   const sync = (root, k) => legendOf(root)?.querySelectorAll('button[data-cfx-entries]').forEach(button => {
     const own = entries(button);
@@ -28,7 +22,6 @@
   const bind = (root, k) => {
     const legend = legendOf(root);
     if (!legend) return;
-    if (!originals.has(root)) originals.set(root, { panel: root.dataset.cfxSharedLegend, says: says(root) });
     if (!legend.dataset.cfxBound) {
       legend.dataset.cfxBound = 'true';
       legend.addEventListener('click', event => {
@@ -41,12 +34,5 @@
     }
     sync(root, k);
   };
-  // Runs before a new drawing is installed, so the chart shows its own legend when the shared one no longer describes it.
-  const replace = (root, next, k) => {
-    const original = originals.get(root);
-    if (!original) return;
-    if (says(next) === original.says) root.dataset.cfxSharedLegend = original.panel;
-    else { delete root.dataset.cfxSharedLegend; sync(root, k); }
-  };
-  registry['shared-legend'] = Object.freeze({ bind, sync, replace });
+  registry['shared-legend'] = Object.freeze({ bind, sync });
 })();

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Text;
 using ChartForgeX.Core;
 using ChartForgeX.Primitives;
 using ChartForgeX.Themes;
@@ -44,22 +45,42 @@ internal sealed class ChartGridLegend {
         for (var panel = 0; panel < charts.Count; panel++) {
             var chart = charts[panel];
             if (chart.Options.HostOwnsFrame || !SharesLegend(chart) || include?.Invoke(chart) == false) continue;
-            var context = contextOf(chart); var own = PanelEntries(chart, context.Theme.Resolve(context.ThemeMode));
-            // Values describe one panel's marks, so such a legend stays beside them.
-            if (own.Any(entry => !string.IsNullOrEmpty(entry.Value))) continue;
-            var dark = !followsViewer ? null : chart.Options.ThemeMode == ThemeMode.Auto ? PanelContext(chart, ThemeMode.Dark) : context;
-            var darkOwn = dark == null || ReferenceEquals(dark, context) ? own : PanelEntries(chart, dark.Theme.Resolve(dark.ThemeMode));
-            for (var index = 0; index < own.Count; index++) {
-                var entry = own[index]; var drawing = KeySvg(entry, context);
-                var key = (entry.Label, entry.StateRole, dark == null ? drawing : drawing + KeySvg(darkOwn[index], dark));
-                if (!seen.TryGetValue(key, out var shared)) { seen.Add(key, shared = new Shared(entry, drawing)); result.Add(shared); }
-                shared.Members.Add((panel, index, entry.Id));
+            foreach (var (entry, light, dark) in PanelKeys(chart, contextOf(chart), followsViewer)) {
+                var key = (entry.Label, entry.StateRole, light.Svg + dark?.Svg);
+                if (!seen.TryGetValue(key, out var shared)) { seen.Add(key, shared = new Shared(entry, light, dark)); result.Add(shared); }
+                shared.Members.Add((panel, entry.Id));
             }
         }
         return result;
     }
 
-    internal static IReadOnlyList<VisualLegendEntry> PanelEntries(Chart chart, VisualThemeColors colors) =>
+    /// <summary>
+    /// Identifies everything a chart's legend shows, in order, so a page can tell whether a replaced chart still matches a shared legend.
+    /// Null when the chart has no legend to share.
+    /// </summary>
+    internal static string? Fingerprint(Chart chart) {
+        if (chart.Options.HostOwnsFrame || !SharesLegend(chart)) return null;
+        var text = new StringBuilder();
+        foreach (var (entry, light, dark) in PanelKeys(chart, PanelContext(chart, chart.Options.ThemeMode), followsViewer: true))
+            foreach (var part in new[] { entry.Id, entry.Label, entry.StateRole.ToString(), light.Svg, dark?.Svg ?? "" })
+                text.Append(part.Length.ToString(CultureInfo.InvariantCulture)).Append(':').Append(part);
+        return text.Length == 0 ? null : AutoThemeStyle.Hash(text.ToString());
+    }
+
+    // Each entry with its key, and the dark one where the chart follows the viewer and draws it differently.
+    private static IEnumerable<(VisualLegendEntry Entry, Key Light, Key? Dark)> PanelKeys(Chart chart, VisualRenderContext context, bool followsViewer) {
+        var own = PanelEntries(chart, context.Theme.Resolve(context.ThemeMode));
+        // Values describe one panel's marks, so such a legend stays beside them.
+        if (own.Any(entry => !string.IsNullOrEmpty(entry.Value))) yield break;
+        var dark = followsViewer && chart.Options.ThemeMode == ThemeMode.Auto ? PanelContext(chart, ThemeMode.Dark) : null;
+        var darkOwn = dark == null ? own : PanelEntries(chart, dark.Theme.Resolve(dark.ThemeMode));
+        for (var index = 0; index < own.Count; index++) {
+            var light = new Key(own[index], context); var other = dark == null ? null : new Key(darkOwn[index], dark);
+            yield return (own[index], light, other?.Svg == light.Svg ? null : other);
+        }
+    }
+
+    private static IReadOnlyList<VisualLegendEntry> PanelEntries(Chart chart, VisualThemeColors colors) =>
         VisualChartCompiler.LegendEntries(VisualChartCompiler.Family(chart), chart, colors);
 
     // Zero entries leaves only the scales a legend would draw; those belong to one panel. Two is where a legend appears by itself.
@@ -76,10 +97,19 @@ internal sealed class ChartGridLegend {
 
     /// <summary>One entry of the shared legend and the panel entries it stands for.</summary>
     internal sealed class Shared {
-        internal Shared(VisualLegendEntry entry, string keySvg) { Entry = entry; KeySvg = keySvg; }
+        internal Shared(VisualLegendEntry entry, Key light, Key? dark) { Entry = entry; Light = light; Dark = dark; }
         internal VisualLegendEntry Entry { get; }
         /// <summary>The key as the panel draws it.</summary>
-        internal string KeySvg { get; }
-        internal List<(int Panel, int Index, string Id)> Members { get; } = new();
+        internal Key Light { get; }
+        /// <summary>The key a viewer in dark mode sees, where it differs.</summary>
+        internal Key? Dark { get; }
+        internal List<(int Panel, string Id)> Members { get; } = new();
+    }
+
+    /// <summary>An entry's key as a drawing of its own, with the colour of its marks.</summary>
+    internal sealed class Key {
+        internal Key(VisualLegendEntry entry, VisualRenderContext context) { Color = entry.Color; Svg = KeySvg(entry, context); }
+        internal ChartColor Color { get; }
+        internal string Svg { get; }
     }
 }

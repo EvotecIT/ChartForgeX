@@ -134,7 +134,6 @@
     if (nativeKind) lifetime.preparationPending = null;
     if (nativeKind === 'reset') { state.selected = []; state.muted = []; state.isolated = []; state.focused = null; }
     releaseChartLifetime(root, true, !!adaptiveDrawing);
-    if (!adaptiveDrawing && !nativeKind) chartFeature('shared-legend')?.replace(root, next, chartFeatureKernel);
     installChartSection(root, next);
     // Retain root/connections.
     lifetime.disposed = false; lifetime.sceneRevision = nextChartSceneRevision();

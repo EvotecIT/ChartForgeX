@@ -2,6 +2,7 @@ using System.Xml.Linq;
 using ChartForgeX.Core;
 using ChartForgeX.Interactivity;
 using ChartForgeX.Interactivity.Html;
+using ChartForgeX.Primitives;
 using Microsoft.Playwright;
 using Xunit;
 using static ChartForgeX.Tests.InteractiveChartBrowser;
@@ -98,6 +99,33 @@ public sealed class DashboardSharedLegendBrowserTests {
         }
         await buttons.Nth(1).ClickAsync();
         Assert.Equal(new[] { 0, 0, 1 }, await HiddenAsync(page, 0));
+        AssertNoConsoleErrors(session);
+    }
+
+    [BrowserFact]
+    public async Task ReplacedChartsStayUnderTheSharedLegendOnlyWhileTheirKeysMatch() {
+        if (!Enabled) return;
+        static Chart Marked(ChartMarkerShape shape) { var chart = ChartGridSharedLegendTests.Panel("Warsaw", "Requests", "Errors"); chart.Options.Legend.KeyShape = ChartLegendKeyShape.Marker; chart.Series[0].Markers.Shape = shape; return chart; }
+        static Chart Colored(string color) { var chart = ChartGridSharedLegendTests.Panel("Berlin", "Latency"); chart.Series[0].Color = ChartColor.FromHex(color); return chart; }
+        await using var session = await OpenAsync(new[] { Marked(ChartMarkerShape.Triangle), Colored("#0055AA") }
+            .ToInteractiveHtmlDashboardPage(options => { options.Runtime = HtmlChartRuntime.Full; options.SharedLegend = true; }), 1100, 900);
+        var page = session.Page; var roots = page.Locator(".cfx-interactive-chart"); var buttons = page.Locator(".cfx-dashboard-legend button");
+        Task Update(int index, Chart chart) => roots.Nth(index).EvaluateAsync("(root, html) => ChartForgeXCharts.get(root).update(html)", chart.ToInteractiveHtmlFragmentWithoutAssets());
+        Task<int> OwnLabels() => roots.Nth(0).Locator(".cfx-stage svg [data-cfx-role=legend-label]:visible, .cfx-responsive-legend:visible").CountAsync();
+        // Only the marker's shape differs.
+        await Update(0, Marked(ChartMarkerShape.Diamond));
+        Assert.NotEqual(0, await OwnLabels()); Assert.True(await buttons.Nth(0).IsDisabledAsync());
+        await Update(0, Marked(ChartMarkerShape.Triangle));
+        Assert.Equal(0, await OwnLabels()); Assert.False(await buttons.Nth(0).IsDisabledAsync());
+        // A chart with one series has no legend of its own to compare.
+        await Update(1, Colored("#AA3300"));
+        Assert.True(await buttons.Nth(2).IsDisabledAsync());
+        await Update(1, Colored("#0055AA"));
+        Assert.False(await buttons.Nth(2).IsDisabledAsync());
+        // The legend's own script may still be loading when the host replaces a chart.
+        await page.EvaluateAsync("() => { delete window[Symbol.for('ChartForgeX.chartFeatures')]['shared-legend']; }");
+        await Update(0, Marked(ChartMarkerShape.Diamond));
+        Assert.NotEqual(0, await OwnLabels());
         AssertNoConsoleErrors(session);
     }
 

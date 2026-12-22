@@ -123,8 +123,8 @@ public sealed class ChartGridSharedLegendTests {
         var html = charts.ToInteractiveHtmlDashboardPage(options => options.SharedLegend = true);
         Assert.Contains("data-cfx-entries=\"0/series-0 2/series-0\"", html);
         Assert.Contains("data-cfx-entries=\"0/series-1 2/series-1\"", html);
-        Assert.Contains("data-cfx-shared-legend=\"0\"", html); Assert.Contains("data-cfx-shared-legend=\"2\"", html);
-        Assert.DoesNotContain("data-cfx-shared-legend=\"1\"", html);
+        Assert.Contains("data-cfx-shared-legend=\"0:", html); Assert.Contains("data-cfx-shared-legend=\"2:", html);
+        Assert.DoesNotContain("data-cfx-shared-legend=\"1:", html);
         var readOnly = charts.ToInteractiveHtmlDashboardPage(options => {
             options.Runtime = HtmlChartRuntime.Standalone; options.SharedLegend = true; options.Interaction.Features = ChartInteractionFeatures.Tooltips;
             options.Localization[HtmlChartText.Legend] = "Legenda";
@@ -139,9 +139,14 @@ public sealed class ChartGridSharedLegendTests {
     public void DashboardKeysFollowTheViewersColorScheme() {
         var charts = new[] { Panel("Warsaw", "Requests", "Errors").ThemeMode(ThemeMode.Auto), Panel("Berlin", "Requests", "Errors").ThemeMode(ThemeMode.Auto) };
         var theme = charts[0].Options.Theme; var html = charts.ToInteractiveHtmlDashboardPage(options => options.SharedLegend = true);
-        Assert.Contains("--cfx-dashboard-key:var(--cfx-dashboard-key-0)", html);
-        foreach (var mode in new[] { ThemeMode.Light, ThemeMode.Dark })
-            Assert.Contains("--cfx-dashboard-key-0:" + theme.Resolve(mode).Palette[0].ToCss() + ";--cfx-dashboard-key-1:" + theme.Resolve(mode).Palette[1].ToCss(), html);
+        foreach (var (mode, name) in new[] { (ThemeMode.Light, "light"), (ThemeMode.Dark, "dark") })
+            foreach (var color in theme.Resolve(mode).Palette.Take(2)) Assert.Contains("class=\"cfx-dashboard-key-" + name + "\" aria-hidden=\"true\" style=\"color:" + color.ToCss() + "\"", html);
+        // Everything in a key follows, such as the surface showing between the lines of a pattern.
+        Chart Striped() { var chart = Chart.Create().Size(420, 280).ThemeMode(ThemeMode.Auto).Legend(true).AddBar("Errors", ChartPoints.FromValues(2, 5)); chart.Series[0].FillPattern = ChartFillPattern.DiagonalForward; return chart; }
+        var keys = new[] { Striped(), Striped() }.ToInteractiveHtmlDashboardPage(options => options.SharedLegend = true).Split("class=\"cfx-dashboard-key-");
+        Assert.Equal(3, keys.Length);
+        Assert.Contains(theme.Resolve(ThemeMode.Light).Surface.ToCss(), keys[1][..keys[1].IndexOf("</svg>", StringComparison.Ordinal)]);
+        Assert.Contains(theme.Resolve(ThemeMode.Dark).Surface.ToCss(), keys[2][..keys[2].IndexOf("</svg>", StringComparison.Ordinal)]);
     }
 
     [Fact]
@@ -157,6 +162,6 @@ public sealed class ChartGridSharedLegendTests {
         Assert.Equal(2, Entries(Site("One", other, ThemeMode.Light), Site("Two", other, ThemeMode.Auto)));
         // A page that stays light still shows the dark colour of a chart that doesn't.
         var html = new[] { Site("One", theme, ThemeMode.Light), Site("Two", other, ThemeMode.Auto) }.ToInteractiveHtmlDashboardPage(options => options.SharedLegend = true);
-        Assert.Contains("--cfx-dashboard-key-1:" + red.ToCss(), html);
+        Assert.Contains("class=\"cfx-dashboard-key-dark\" aria-hidden=\"true\" style=\"color:" + red.ToCss() + "\"", html);
     }
 }
