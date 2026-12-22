@@ -43,6 +43,16 @@ public sealed class FiniteCompositingBrowserTests {
         var observed = await session.Page.EvaluateAsync<JsonElement>("""
             async () => {
               await document.fonts.ready;
+              // WebKit can report an SVG image as decoded a few frames before it paints.
+              const paint=async(context,image,x,y)=>{
+                for(let frame=0;frame<60;frame++){
+                  context.drawImage(image,0,0);
+                  const pixels=[...context.getImageData(x,y,1,1).data];
+                  if(pixels[3]>0)return pixels;
+                  await new Promise(requestAnimationFrame);
+                }
+                return [0,0,0,0];
+              };
               const rows=[];
               for(const operation of ['over','in','out','atop','xor']){
                 const svg=document.querySelector('#source-pane-'+operation+' svg');
@@ -51,8 +61,7 @@ public sealed class FiniteCompositingBrowserTests {
                 await preview.decode();
                 const native=document.querySelector('#native-'+operation);await native.decode();
                 const surface=document.createElement('canvas');surface.width=native.naturalWidth;surface.height=native.naturalHeight;
-                const context=surface.getContext('2d');context.drawImage(preview,0,0);
-                const browser=[...context.getImageData(Math.floor(surface.width/2),120,1,1).data];
+                const context=surface.getContext('2d');const browser=await paint(context,preview,Math.floor(surface.width/2),120);
                 context.clearRect(0,0,surface.width,surface.height);context.drawImage(native,0,0);
                 const pixels=[...context.getImageData(Math.floor(surface.width/2),120,1,1).data];
                 rows.push({operation,browser,native:pixels,reference:primitive.getAttribute('in2'),
@@ -65,8 +74,7 @@ public sealed class FiniteCompositingBrowserTests {
               opacityReference.src='data:image/svg+xml;base64,'+btoa(unescape(encodeURIComponent(opacitySvg.outerHTML)));
               await opacityReference.decode();
               const surface=document.createElement('canvas');surface.width=opacityNative.naturalWidth;surface.height=opacityNative.naturalHeight;
-              const context=surface.getContext('2d');context.drawImage(opacityReference,0,0);
-              const opacityBrowser=[...context.getImageData(Math.floor(surface.width/2),120,1,1).data];
+              const context=surface.getContext('2d');const opacityBrowser=await paint(context,opacityReference,Math.floor(surface.width/2),120);
               context.clearRect(0,0,surface.width,surface.height);context.drawImage(opacityNative,0,0);
               const opacityPixels=[...context.getImageData(Math.floor(surface.width/2),120,1,1).data];
               return {rows,opacityBrowser,opacityNative:opacityPixels,opacity:opacitySvg.querySelector('g[opacity]').getAttribute('opacity'),
