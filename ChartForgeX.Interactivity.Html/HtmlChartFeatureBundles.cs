@@ -21,5 +21,7 @@ internal enum HtmlChartFeatureBundles {
     /// <summary>Font loading and text checks for PDF downloads.</summary>
     Pdf = 64,
     /// <summary>Opt-in Gantt lane editing.</summary>
-    ScheduleEdit = 128
+    ScheduleEdit = 128,
+    /// <summary>One dashboard legend that shows or hides series in every chart.</summary>
+    SharedLegend = 256
 }

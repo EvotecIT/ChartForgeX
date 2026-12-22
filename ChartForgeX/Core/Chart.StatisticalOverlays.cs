@@ -13,9 +13,18 @@ public sealed partial class Chart {
     /// <param name="points">The source points used to compute the mean.</param>
     /// <param name="color">An optional annotation color.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddMeanLine(string label, IEnumerable<ChartPoint> points, ChartColor? color = null) {
+    public Chart AddMeanLine(string label, IEnumerable<ChartPoint> points, ChartColor? color = null) =>
+        AddMeanLine(label, points, ChartAxisSide.Primary, color);
+
+    /// <summary>Adds an annotation line at the mean source Y value, in the units of the selected value axis.</summary>
+    /// <param name="label">The annotation label.</param>
+    /// <param name="points">The source points used to compute the statistic.</param>
+    /// <param name="valueAxis">The Y axis whose units the points use. Secondary requires a series on the secondary axis.</param>
+    /// <param name="color">An optional annotation color.</param>
+    /// <returns>The current chart.</returns>
+    public Chart AddMeanLine(string label, IEnumerable<ChartPoint> points, ChartAxisSide valueAxis, ChartColor? color = null) {
         var values = StatisticalValues(points, nameof(points));
-        return AddStatisticalAnnotation(values.Average(), null, label, color, 1);
+        return AddStatisticalAnnotation(values.Average(), null, label, color, 1, valueAxis);
     }
 
     /// <summary>
@@ -25,12 +34,21 @@ public sealed partial class Chart {
     /// <param name="points">The source points used to compute the median.</param>
     /// <param name="color">An optional annotation color.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddMedianLine(string label, IEnumerable<ChartPoint> points, ChartColor? color = null) {
+    public Chart AddMedianLine(string label, IEnumerable<ChartPoint> points, ChartColor? color = null) =>
+        AddMedianLine(label, points, ChartAxisSide.Primary, color);
+
+    /// <summary>Adds an annotation line at the median source Y value, in the units of the selected value axis.</summary>
+    /// <param name="label">The annotation label.</param>
+    /// <param name="points">The source points used to compute the statistic.</param>
+    /// <param name="valueAxis">The Y axis whose units the points use. Secondary requires a series on the secondary axis.</param>
+    /// <param name="color">An optional annotation color.</param>
+    /// <returns>The current chart.</returns>
+    public Chart AddMedianLine(string label, IEnumerable<ChartPoint> points, ChartAxisSide valueAxis, ChartColor? color = null) {
         var values = StatisticalValues(points, nameof(points));
         values.Sort();
         var middle = values.Count / 2;
         var median = values.Count % 2 == 0 ? (values[middle - 1] + values[middle]) / 2.0 : values[middle];
-        return AddStatisticalAnnotation(median, null, label, color, 1);
+        return AddStatisticalAnnotation(median, null, label, color, 1, valueAxis);
     }
 
     /// <summary>
@@ -42,7 +60,18 @@ public sealed partial class Chart {
     /// <param name="color">An optional annotation color.</param>
     /// <param name="opacity">The band opacity.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddStandardDeviationBand(string label, IEnumerable<ChartPoint> points, double deviations = 1, ChartColor? color = null, double opacity = 0.12) {
+    public Chart AddStandardDeviationBand(string label, IEnumerable<ChartPoint> points, double deviations = 1, ChartColor? color = null, double opacity = 0.12) =>
+        AddStandardDeviationBand(label, points, ChartAxisSide.Primary, deviations, color, opacity);
+
+    /// <summary>Adds a band around the mean source Y value, in the units of the selected value axis, using population standard deviation.</summary>
+    /// <param name="label">The annotation label.</param>
+    /// <param name="points">The source points used to compute the statistic.</param>
+    /// <param name="valueAxis">The Y axis whose units the points use. Secondary requires a series on the secondary axis.</param>
+    /// <param name="deviations">The number of standard deviations above and below the mean.</param>
+    /// <param name="color">An optional annotation color.</param>
+    /// <param name="opacity">The band opacity.</param>
+    /// <returns>The current chart.</returns>
+    public Chart AddStandardDeviationBand(string label, IEnumerable<ChartPoint> points, ChartAxisSide valueAxis, double deviations = 1, ChartColor? color = null, double opacity = 0.12) {
         ChartGuards.Finite(deviations, nameof(deviations));
         if (deviations <= 0) throw new ArgumentOutOfRangeException(nameof(deviations), deviations, "Deviation count must be greater than zero.");
         var values = StatisticalValues(points, nameof(points));
@@ -50,14 +79,14 @@ public sealed partial class Chart {
         var mean = values.Average();
         var variance = values.Sum(value => (value - mean) * (value - mean)) / values.Count;
         var distance = Math.Sqrt(variance) * deviations;
-        return AddStatisticalAnnotation(mean - distance, mean + distance, label, color, opacity);
+        return AddStatisticalAnnotation(mean - distance, mean + distance, label, color, opacity, valueAxis);
     }
 
-    private Chart AddStatisticalAnnotation(double value, double? endValue, string label, ChartColor? color, double opacity) {
+    private Chart AddStatisticalAnnotation(double value, double? endValue, string label, ChartColor? color, double opacity, ChartAxisSide valueAxis) {
         var kind = endValue.HasValue ? ChartAnnotationKind.HorizontalBand : ChartAnnotationKind.HorizontalLine;
         AddAnnotation(new ChartAnnotation(kind, value, endValue, label,
             color ?? (endValue.HasValue ? Options.ResolvedTheme.Axis : Options.ResolvedTheme.Text2), opacity) {
-            FollowsSeriesValueAxis = true, UsesThemeColor = !color.HasValue && !endValue.HasValue
+            FollowsSeriesValueAxis = true, ValueAxis = valueAxis, UsesThemeColor = !color.HasValue && !endValue.HasValue
         });
         return this;
     }

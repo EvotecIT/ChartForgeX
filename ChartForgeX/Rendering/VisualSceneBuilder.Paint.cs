@@ -100,6 +100,9 @@ internal sealed partial class VisualSceneBuilder {
         }
     }
 
+    /// <summary>Paints what follows with one chart's own colour variables.</summary>
+    internal IDisposable PushColorScope(VisualSceneColorScope scope) => OpenGroup(new VisualSceneGroup(null, null, null, null, colorScope: scope));
+
     internal IDisposable PushClip(ChartPath path) {
         var clip = SnapshotPath(path, close: true);
         return OpenGroup(new VisualSceneGroup(null, null, null, null, pathClip: clip));

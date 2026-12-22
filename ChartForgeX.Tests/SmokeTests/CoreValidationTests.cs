@@ -127,7 +127,7 @@ internal static partial class SmokeTests {
         AssertThrows<ArgumentOutOfRangeException>(() => Chart.Create().AddHorizontalBand(1, 2, opacity: 1.5), "Band opacity should reject values outside zero to one.");
         AssertThrows<ArgumentException>(() => Chart.Create().AddMeanLine("Mean", Array.Empty<ChartPoint>()), "Mean overlays should reject empty source points.");
         AssertThrows<ArgumentException>(() => Chart.Create().AddStandardDeviationBand("Sigma", Points(10)), "Standard deviation bands should reject single-point source data.");
-        AssertThrows<ArgumentOutOfRangeException>(() => Chart.Create().AddStandardDeviationBand("Sigma", Points(10, 20), 0), "Standard deviation bands should reject non-positive deviation counts.");
+        AssertThrows<ArgumentOutOfRangeException>(() => Chart.Create().AddStandardDeviationBand("Sigma", Points(10, 20), 0d), "Standard deviation bands should reject non-positive deviation counts.");
         AssertThrows<ArgumentOutOfRangeException>(() => Chart.Create().XAxis(x => x.Bounds(10, 10)), "X-axis bounds should reject empty ranges.");
         AssertThrows<ArgumentOutOfRangeException>(() => Chart.Create().XAxis(x => x.Bounds(double.NaN, 10)), "X-axis bounds should reject non-finite minimum values.");
         AssertThrows<ArgumentOutOfRangeException>(() => Chart.Create().Options.XAxis.Max = double.PositiveInfinity, "X-axis option bounds should reject non-finite maximum values.");

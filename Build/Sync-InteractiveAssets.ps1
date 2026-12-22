@@ -61,7 +61,7 @@ $assets = @(
     }
 )
 # Feature bundles are self-contained and register with whichever runtime loads them.
-foreach ($feature in 'motion', 'data', 'office-loader', 'isolate', 'hierarchy', 'drilldown', 'schedule', 'pdf', 'schedule-edit') {
+foreach ($feature in 'motion', 'data', 'office-loader', 'isolate', 'hierarchy', 'drilldown', 'schedule', 'pdf', 'schedule-edit', 'shared-legend') {
     $assets += @{
         Source = "ChartForgeX.Interactivity.Html/Assets/interactive.features/$feature.js"
         Target = "ChartForgeX.Interactivity.Html/Assets/interactive.feature.$feature.js"

@@ -58,19 +58,20 @@ internal sealed partial class VisualExportRequest {
         }
         var title = Heading(grid.TitleStyle, theme.Typography.TitleSize, colors.Foreground, 700);
         var subtitle = Heading(grid.SubtitleStyle, theme.Typography.SubtitleSize, colors.MutedForeground, 400);
-        var frame = new VisualFrame(grid.Title, grid.Subtitle, showLegend: true, showSurface: true,
+        var legend = ChartGridLegend.Create(grid, theme, grid.ThemeMode).Entries;
+        var frame = new VisualFrame(grid.Title, grid.Subtitle, showLegend: true, legendPosition: grid.SharedLegendPosition, showSurface: true,
             titleStyle: title, subtitleStyle: subtitle, showCard: true);
         // Preserve natural panel dimensions, but measure report headings through the same frame producer as export.
         var bodyHeight = layout.Height - layout.HeaderHeight;
         var height = (double)bodyHeight;
-        if (grid.Title.Length > 0 || grid.Subtitle.Length > 0) {
+        if (grid.Title.Length > 0 || grid.Subtitle.Length > 0 || legend.Count > 0) {
             var measure = new VisualSceneBuilder(new VisualSize(layout.Width, layout.Height), font);
             var maximumHeadingHeight = 4 * (Math.Max(title.EffectiveFontSize * 1.3, measure.MeasureText("Mg", title).Height)
                 + Math.Max(subtitle.EffectiveFontSize * 1.3, measure.MeasureText("Mg", subtitle).Height) + theme.Spacing);
             var probeSize = new VisualSize(layout.Width, bodyHeight + maximumHeadingHeight);
             var probe = new VisualRenderContext(new VisualLayoutOptions(probeSize, grid.Padding), theme, grid.ThemeMode, frame: frame, font: font);
-            var content = VisualFrameLayout.Build(new VisualSceneBuilder(probeSize, font), probe, Array.Empty<VisualLegendEntry>());
-            height += content.Top - grid.Padding;
+            var content = VisualFrameLayout.Build(new VisualSceneBuilder(probeSize, font), probe, legend);
+            height += content.Top - grid.Padding + probeSize.Height - grid.Padding - content.Bottom;
         }
         var context = new VisualRenderContext(new VisualLayoutOptions(new VisualSize(layout.Width, height), grid.Padding),
             theme, grid.ThemeMode, frame: frame, font: font);

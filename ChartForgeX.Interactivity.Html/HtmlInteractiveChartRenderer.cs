@@ -238,6 +238,7 @@ public sealed partial class HtmlInteractiveChartRenderer {
             Drawing = prepared, Title = ChartTitle(chart, titleFallback), Language = chart.Accessibility.Language,
             Metadata = PreparedChartMetadata(chart, prepared), AssetSource = assetSource, ChartId = chartId,
             Context = context, IntrinsicWidth = request.Context.Layout.Size.Width, Narrow = narrow,
+            LegendKeys = ChartGridLegend.Fingerprint(chart),
             ThemeTokens = autoTheme == null ? GraphiteInteractionTokens(chart, chart.Options.ThemeMode) : string.Empty,
             AutoTheme = autoTheme,
             SvgOptions = new VisualSvgOptions(VisualSvgOptions.NamespaceFromExternalId(scope), chart.Options.SvgColorVariables ?? autoTheme?.Variables).WithBrowserRowText(),

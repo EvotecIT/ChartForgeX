@@ -683,4 +683,6 @@ public enum HtmlChartText {
     WheelZoomHint,
     /// <summary>Tells a reader on an Apple device who scrolled over a chart with modifier wheel zoom how to zoom, with ⌘.</summary>
     WheelZoomHintApple,
+    /// <summary>Accessible name for a legend outside the chart drawing.</summary>
+    Legend,
 }
