@@ -155,6 +155,11 @@ public sealed class ScheduleEditTaskStateTests {
             : Chart.Create().Size(700, 300).AddStateTimelineLane("API", new[] { new ChartStateTimelineSegment(Day, Day.AddHours(6), "up") }, id: new ChartSeriesId("api"));
         Assert.False(Rendered(Row(lane: true)).Matches(Row(lane: false)));
 
+        // Neither is another item with the same dates and its own ID.
+        static Chart Named(string id) { var chart = Row(lane: true); chart.Series[0].ObservationId(0, new ChartObservationId(id)); return chart; }
+        Assert.True(Rendered(Named("patch")).Matches(Named("patch")));
+        Assert.False(Rendered(Named("patch")).Matches(Named("reboot")));
+
         // A name, a color, progress, row order or a new task doesn't make the edits wrong.
         var renamed = Tasks();
         renamed.Series[0].Name = "Research"; renamed.Series[0].Color = ChartColor.FromHex("#7048E8");

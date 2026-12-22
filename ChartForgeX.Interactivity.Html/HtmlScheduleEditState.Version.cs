@@ -28,7 +28,7 @@ public sealed partial class HtmlScheduleEditState {
     private static IEnumerable<ChartSeries> EditableSeries(Chart chart) =>
         chart.Series.Where(series => series.Kind is ChartSeriesKind.GanttLane or ChartSeriesKind.StateTimeline or ChartSeriesKind.Gantt);
 
-    // Covers what a state matches or replaces: each row's items, in order. Names, colours, progress and row order come from the
+    // Covers what a state matches or replaces: each row's items and their explicit IDs, in order. Names, colours, progress and row order come from the
     // chart the state is applied to, so changing those keeps the version.
     internal static string ScheduleVersion(IEnumerable<ChartSeries> rows) {
         using var facts = new MemoryStream();
@@ -40,6 +40,7 @@ public sealed partial class HtmlScheduleEditState {
         }
         foreach (var row in rows.OrderBy(row => row.InteractionIdentityKey, StringComparer.Ordinal)) {
             writer.Write(row.InteractionIdentityKey); writer.Write((int)row.Kind); writer.Write(row.ObservationCount);
+            foreach (var entry in row.ObservationIds.OrderBy(entry => entry.Key)) { writer.Write(entry.Key); writer.Write(entry.Value.Value); }
             foreach (var item in row.GanttItems) Item(item.Start, item.IsOpenEnded ? null : item.End, TaskCategory(item), null, null);
             foreach (var item in row.GanttLaneItems) Item(item.Start, item.End, item.Category, item.Label, item.Detail);
             foreach (var segment in row.StateTimelineSegments) Item(segment.Start, segment.End, segment.State, null, segment.Detail);

@@ -98,17 +98,17 @@ public sealed class ScheduleEditTaskBrowserTests {
         if (!Enabled) return;
         Chart Source() {
             var chart = ScheduleEditTaskStateTests.Tasks();
-            chart.Series[2].UpdateGanttItem(0, chart.Series[2].GanttItems[0].WithMarkOptions(new ChartMarkOptions(tooltip: "Needs a sign-off")));
+            chart.Series[2].UpdateGanttItem(0, chart.Series[2].GanttItems[0].WithMarkOptions(new ChartMarkOptions(href: "https://example.com/build", tooltip: "Needs a sign-off")));
             return chart;
         }
         await using var session = await OpenAsync(Source().ToInteractiveHtmlPage(Edit), 980, 620);
         var page = await StartAsync(session.Page);
-        Task<string?> Name(string series) => page.Locator(Mark(series)).GetAttributeAsync("aria-label");
-        await page.Locator(Mark("build")).FocusAsync();
+        var build = page.Locator("[data-cfx-series-key=build][data-cfx-point=\"0\"][role=link]");
+        await build.FocusAsync();
         await page.Keyboard.PressAsync("Alt+ArrowRight");
         await page.WaitForFunctionAsync("() => changes.length === 1");
-        Assert.StartsWith("Build: ", await Name("build"));
-        var tooltip = await page.Locator(Mark("build")).EvaluateAsync<string?>("node => node.querySelector('title')?.textContent ?? null");
+        Assert.Matches("^Build: [^·]+, 25%$", await build.GetAttributeAsync("aria-label"));
+        var tooltip = await build.EvaluateAsync<string?>("node => node.querySelector('title')?.textContent ?? null");
         Assert.StartsWith("Needs a sign-off · ", tooltip);
 
         // The state keeps the page's version, so C# accepts it for this chart and not for one it already changed.

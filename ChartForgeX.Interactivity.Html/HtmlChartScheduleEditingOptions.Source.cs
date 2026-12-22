@@ -124,7 +124,7 @@ public sealed partial class HtmlChartScheduleEditingOptions {
     // as its tooltip formatter left it.
     private static void AppendAuthoredText(StringBuilder json, ChartSeries lane, int index) {
         var options = lane.ObservationMarkOptions(index) ?? lane.MarkOptions;
-        if (options?.AccessibleLabel != null || options?.Href != null && options.Tooltip != null) json.Append(",\"named\":true");
+        if (options?.AccessibleLabel != null) json.Append(",\"named\":true");
         if (options?.Tooltip != null) json.Append(",\"tooltip\":true");
     }
 
