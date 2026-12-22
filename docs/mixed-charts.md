@@ -47,10 +47,16 @@ domain when it lies outside the data, and leaves the primary axis unchanged. The
 available on an authored annotation through `ChartAnnotation.ValueAxis`, for example when it also
 carries a `ChartAnnotationId`.
 
-`AddMeanLine`, `AddMedianLine` and the other statistical overlays describe the points you pass in
-and draw on the primary axis. For a statistic of a secondary series, compute the value and add it
-with `AddHorizontalLine(value, ChartAxisSide.Secondary, ...)`. Plot regions take their own
-`YAxis` side as well.
+`AddMeanLine`, `AddMedianLine` and `AddStandardDeviationBand` describe the points you pass in and
+take the same choice. Pass the side the series uses, and the statistic is drawn in its units:
+
+```csharp
+chart.AddMeanLine("Mean error share", errorShare, ChartAxisSide.Secondary)
+     .AddStandardDeviationBand("Usual range", errorShare, ChartAxisSide.Secondary);
+```
+
+Without a side they use the primary axis. Trend and moving-average lines are series, so
+`ChartSeries.ValueAxis` places them. Plot regions take their own `YAxis` side as well.
 
 ## Event overlays
 
