@@ -131,8 +131,14 @@ internal static partial class TopologyLayoutEngine {
         }
 
         // Distinct stretches can overlap, for example the gutter between narrow cards around the gutter between wide ones,
-        // so every track is checked against all tracks already laid in an overlapping stretch, its own included.
-        var taken = new List<(double Value, (double From, double To) Stretch)>();
+        // so every track is checked against all tracks already laid in an overlapping stretch, its own included. Tracks only
+        // need to be apart where their edges run alongside each other, so a channel in another stretch of ranks reuses them.
+        var taken = new List<WrappedTrack>();
+        double BusEnd(WrappedRoute route) => lines[route.HighSlot.Rank].Min(next => next.Min(Start));
+        (double From, double To) Along(WrappedRoute route, bool isLow) => route.Shared
+            ? (LineEnd(route.LowSlot.Rank, route.LowSlot.Line), LineStart(route.HighSlot.Rank, route.HighSlot.Line))
+            : isLow ? (LineEnd(route.LowSlot.Rank, route.LowSlot.Line), BusEnd(route))
+            : (LineEnd(route.LowSlot.Rank, lines[route.LowSlot.Rank].Length - 1), LineStart(route.HighSlot.Rank, route.HighSlot.Line));
         foreach (var pair in channels.OrderBy(pair => pair.Key.To - pair.Key.From)) {
             var free = pair.Key;
             // A shared corridor is listed for both of its ends; it takes one track.
@@ -143,11 +149,13 @@ internal static partial class TopologyLayoutEngine {
                 : users.OrderBy(item => Cross(item.Low ? item.Route.High : item.Route.Low)).ThenBy(item => Cross(item.Low ? item.Route.Low : item.Route.High)).ToList();
             for (var i = 0; i < ordered.Count; i++) {
                 var (route, isLow) = ordered[i];
-                var value = double.IsNegativeInfinity(free.From) ? free.To - i * WrappedRouteSpacing
-                    : double.IsPositiveInfinity(free.To) ? free.From + i * WrappedRouteSpacing
+                // Beyond the outermost cards a track starts next to them and moves out only past tracks it runs alongside.
+                var value = double.IsNegativeInfinity(free.From) ? free.To
+                    : double.IsPositiveInfinity(free.To) ? free.From
                     : free.From + (free.To - free.From) * (i + 1) / (ordered.Count + 1);
-                value = WrappedChannelTrack(taken, value, free);
-                taken.Add((value, free));
+                var along = Along(route, isLow);
+                value = WrappedChannelTrack(taken, value, free, along);
+                taken.Add(new WrappedTrack(value, free, along));
                 if (isLow) route.LowChannel = value;
                 if (!isLow || route.Shared) route.HighChannel = value;
             }
@@ -255,10 +263,12 @@ internal static partial class TopologyLayoutEngine {
 
     /// <summary>
     /// Returns the track nearest the wanted one inside the stretch that stays a full spacing from every track already laid
-    /// in an overlapping stretch. A stretch too narrow for that gets the track furthest from its neighbours.
+    /// in an overlapping stretch along an overlapping part of the main axis. A stretch too narrow for that gets the track
+    /// furthest from its neighbours.
     /// </summary>
-    internal static double WrappedChannelTrack(IReadOnlyList<(double Value, (double From, double To) Stretch)> taken, double wanted, (double From, double To) stretch) {
-        double Nearest(double value) => taken.Where(other => other.Stretch.To > stretch.From && other.Stretch.From < stretch.To)
+    internal static double WrappedChannelTrack(IReadOnlyList<WrappedTrack> taken, double wanted, (double From, double To) stretch, (double From, double To) along) {
+        double Nearest(double value) => taken.Where(other => other.Stretch.To > stretch.From && other.Stretch.From < stretch.To
+                && other.Along.To > along.From && other.Along.From < along.To)
             .Select(other => Math.Abs(other.Value - value)).DefaultIfEmpty(double.MaxValue).Min();
         var best = wanted;
         var bestDistance = -1d;
@@ -278,6 +288,21 @@ internal static partial class TopologyLayoutEngine {
 
     private static double Distance((double From, double To) stretch, double value) =>
         value < stretch.From ? stretch.From - value : value > stretch.To ? value - stretch.To : 0;
+
+    internal readonly struct WrappedTrack {
+        public WrappedTrack(double value, (double From, double To) stretch, (double From, double To) along) {
+            Value = value;
+            Stretch = stretch;
+            Along = along;
+        }
+
+        // Position on the cross axis.
+        public double Value { get; }
+        // The free stretch the track was laid in.
+        public (double From, double To) Stretch { get; }
+        // The part of the main axis the edge runs along.
+        public (double From, double To) Along { get; }
+    }
 
     private readonly struct WrappedRankSlot {
         public WrappedRankSlot(int rank, int line) {
