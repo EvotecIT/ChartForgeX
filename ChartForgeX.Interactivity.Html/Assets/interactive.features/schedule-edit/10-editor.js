@@ -118,31 +118,15 @@
     let linksTouched = false;
     const links = layout ? Array.from(svg.querySelectorAll(role('gantt-dependency')), node => {
       const paths = ['line', 'arrow'].map(name => node.querySelector(role('gantt-dependency-' + name)));
-      return { node, paths, original: paths.map(path => path?.getAttribute('d')), added: false };
-    }) : [];
-    const linkSample = links.find(link => link.paths[1])?.paths;
+      return { node, paths, original: paths.map(path => path?.getAttribute('d')) };
+    }).filter(link => link.paths[0] && link.paths[1]) : [];
     const drawLink = (link, paths) => {
       link.node.classList.toggle('cfx-schedule-deleted', !paths);
       if (!link.node.classList.length) link.node.removeAttribute('class');
       if (!paths) return;
-      if (!link.paths[1]) {
-        if (!linkSample) return;
-        link.paths = linkSample.map(path => path.cloneNode(false));
-        link.added = true;
-        link.paths.forEach(path => path.removeAttribute(linkPath));
-        (link.node.querySelector('title')?.parentNode || link.node).append(...link.paths);
-      }
       link.paths.forEach((path, index) => path.setAttribute(path.hasAttribute(linkPath) ? linkPath : 'd', paths[index]));
     };
-    const restoreLinks = () => links.forEach(link => {
-      if (link.added) {
-        link.paths.forEach(path => path.remove());
-        link.paths = [null, null];
-        link.added = false;
-      }
-      if (link.paths[1]) drawLink(link, link.original);
-      else link.node.classList.remove('cfx-schedule-deleted');
-    });
+    const restoreLinks = () => links.forEach(link => drawLink(link, link.original));
     const refreshCollapse = () => { if (links.length && svg.querySelector('.cfx-lane-collapsed')) registry.schedule?.refresh(root); };
     const routeLinks = (previewed, draft, region) => {
       if (!links.length) return;

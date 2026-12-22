@@ -62,7 +62,12 @@ internal static partial class VisualScheduleCompiler {
             }
             using (VisualStateSceneTools.Mark(builder, id, "gantt-dependency", bounds, chart.Series[previous.Index].Name + " → " + chart.Series[item.Index].Name,
                 metadata)) {
-                if (commands == null) continue;
+                if (commands == null) {
+                    if (!context.CaptureScheduleRows) continue;
+                    // The browser editor may open a route later. Zero-length paths paint nothing and keep the connector's theme paint.
+                    commands = new[] { ChartPathCommand.MoveTo(start.X, start.Y), ChartPathCommand.LineTo(start.X, start.Y) };
+                    arrowCommands = commands;
+                }
                 builder.Path(new ChartPath(commands), stroke: color,
                     strokeWidth: context.Theme.AxisStrokeWidth, role: "gantt-dependency-line", paint: paint);
                 builder.Path(new ChartPath(arrowCommands), stroke: color,
