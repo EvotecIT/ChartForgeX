@@ -251,7 +251,9 @@ internal static class MermaidFamilyPaints {
     /// </summary>
     internal static ChartColor? Ink(ChartColor? fill, VisualThemeColors colors, MermaidThemePreset? roles) {
         if (fill is not { } color || color.A == 0 || roles != null && (roles.TryGet("primaryTextColor", out _) || roles.TryGet("textColor", out _))) return null;
-        if (color.A < 255 && colors.Background.A == 255) color = ChartColorMath.CompositeOverOpaque(color, colors.Background);
+        // What shows through a translucent fill is unknown without an opaque canvas, so the host's text stays.
+        if (color.A < 255 && colors.Background.A < 255) return null;
+        if (color.A < 255) color = ChartColorMath.CompositeOverOpaque(color, colors.Background);
         return ChartColorMath.ContrastRatio(colors.Foreground, color) >= 4.5 ? (ChartColor?)null : ChartColorMath.AccessibleTextOnBackground(color);
     }
 

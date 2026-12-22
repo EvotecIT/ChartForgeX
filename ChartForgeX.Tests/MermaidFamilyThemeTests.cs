@@ -292,6 +292,19 @@ public sealed class MermaidFamilyThemeTests {
     }
 
     [Fact]
+    public void ATranslucentFillOnATransparentCanvasKeepsTheHostText() {
+        var host = new MermaidPresentationOptions { Theme = VisualTheme.TransparentOverlay(), ThemeMode = ThemeMode.Dark };
+        var chart = Assert.IsType<TopologyChart>(Render("Class", "{'themeVariables':{'mainBkg':'#ffffff01'}}", host).Artifact!.Model);
+        Assert.All(chart.Nodes, node => { Assert.NotNull(node.BackgroundColor); Assert.Null(node.LabelColor); });
+    }
+
+    [Fact]
+    public void AnAuthoredRailroadTextAndFillPairIsKept() {
+        var svg = Render("Railroad", "{'themeVariables':{'mainBkg':'#ffffff','primaryTextColor':'#7a7a7a'}}").Artifact!.ToSvg();
+        Assert.Contains(System.Text.RegularExpressions.Regex.Matches(svg, "<text[^>]*railroad-symbol-label[^>]*>"), label => label.Value.Contains("fill=\"#7A7A7A\"", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
     public void AnAuthoredSubgraphFillKeepsAReadableTitleUnderAHostTheme() {
         var host = new MermaidPresentationOptions { Theme = VisualTheme.Graphite(), ThemeMode = ThemeMode.Dark };
         var chart = Assert.IsType<TopologyChart>(Render("EntityRelationship", "{'themeVariables':{'clusterBkg':'#ffffde'}}", host).Artifact!.Model);
