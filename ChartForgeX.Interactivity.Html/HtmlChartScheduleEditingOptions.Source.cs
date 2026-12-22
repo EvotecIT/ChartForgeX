@@ -120,12 +120,12 @@ public sealed partial class HtmlChartScheduleEditingOptions {
         json.Append('}');
     }
 
-    // The editor describes a changed item again and keeps the name and tooltip the chart's author gave it.
+    // The editor describes a changed item again, but keeps a name or tooltip the chart's author gave it. The drawing holds the text,
+    // as its tooltip formatter left it.
     private static void AppendAuthoredText(StringBuilder json, ChartSeries lane, int index) {
         var options = lane.ObservationMarkOptions(index) ?? lane.MarkOptions;
-        var name = options?.AccessibleLabel ?? (options?.Href != null ? options.Tooltip : null);
-        if (name != null) json.Append(",\"name\":").Append(HtmlJsonString.Encode(name));
-        if (options?.Tooltip != null) json.Append(",\"tooltip\":").Append(HtmlJsonString.Encode(options.Tooltip));
+        if (options?.AccessibleLabel != null || options?.Href != null && options.Tooltip != null) json.Append(",\"named\":true");
+        if (options?.Tooltip != null) json.Append(",\"tooltip\":true");
     }
 
     private static void AppendRange(StringBuilder json, double start, double? end, string category) =>

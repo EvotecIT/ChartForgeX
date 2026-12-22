@@ -39,7 +39,7 @@ public sealed partial class HtmlScheduleEditState {
             writer.Write(category); Text(label); Text(detail);
         }
         foreach (var row in rows.OrderBy(row => row.InteractionIdentityKey, StringComparer.Ordinal)) {
-            writer.Write(row.InteractionIdentityKey); writer.Write(row.ObservationCount);
+            writer.Write(row.InteractionIdentityKey); writer.Write((int)row.Kind); writer.Write(row.ObservationCount);
             foreach (var item in row.GanttItems) Item(item.Start, item.IsOpenEnded ? null : item.End, TaskCategory(item), null, null);
             foreach (var item in row.GanttLaneItems) Item(item.Start, item.End, item.Category, item.Label, item.Detail);
             foreach (var segment in row.StateTimelineSegments) Item(segment.Start, segment.End, segment.State, null, segment.Detail);

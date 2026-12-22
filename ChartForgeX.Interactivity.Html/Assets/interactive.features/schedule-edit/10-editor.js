@@ -327,7 +327,8 @@
         k.syncSeriesIsolation(root, node);
       }
       if (!addedMarks.has(node) && !originalReadouts.has(node))
-        originalReadouts.set(node, { fields: readoutFields.map(name => [name, node.getAttribute(name)]), title, text: title?.textContent });
+        originalReadouts.set(node, { name: node.getAttribute('aria-label'), fields: readoutFields.map(name => [name, node.getAttribute(name)]), title, text: title?.textContent });
+      const written = originalReadouts.get(node);
       const task = kindOf(item) === 'task', text = task ? taskTime : formatTime;
       const point = isPoint(item), stop = endOf(item), start = text(item.start), end = text(stop), elapsed = duration(stop - item.start);
       const range = point && !task ? start : start + ' – ' + (item.end === null ? source.ongoing : end);
@@ -351,8 +352,8 @@
       }
       // Text the chart's author wrote can't be worded again, so the new facts, and lane if it changed, follow it.
       const describeAs = authored => authored ? [authored, item.laneId !== item.sourceLane && laneLabels.get(item.laneId), facts].filter(Boolean).join(' · ') : description;
-      node.setAttribute('aria-label', describeAs(item.name));
-      if (title) title.textContent = describeAs(item.tooltip);
+      node.setAttribute('aria-label', describeAs(item.named && written.name));
+      if (title) title.textContent = describeAs(item.tooltip && written.text);
     };
     const paintNewCategory = (node, shape, category) => {
       if (category?.outline) {

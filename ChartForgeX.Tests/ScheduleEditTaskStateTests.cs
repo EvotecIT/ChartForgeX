@@ -149,6 +149,12 @@ public sealed class ScheduleEditTaskStateTests {
         Assert.Contains("changed after the edited page was rendered", Assert.Throws<ArgumentException>(() => tasks.ApplyTo(changed)).Message);
         Assert.Equal(before, changed.ToSvg());
 
+        // The same dates and category in another kind of row aren't the same items.
+        static Chart Row(bool lane) => lane
+            ? Chart.Create().Size(700, 300).AddGanttLane("API", new[] { new ChartGanttLaneItem(Day, Day.AddHours(6), "up") }, id: new ChartSeriesId("api"))
+            : Chart.Create().Size(700, 300).AddStateTimelineLane("API", new[] { new ChartStateTimelineSegment(Day, Day.AddHours(6), "up") }, id: new ChartSeriesId("api"));
+        Assert.False(Rendered(Row(lane: true)).Matches(Row(lane: false)));
+
         // A name, a color, progress, row order or a new task doesn't make the edits wrong.
         var renamed = Tasks();
         renamed.Series[0].Name = "Research"; renamed.Series[0].Color = ChartColor.FromHex("#7048E8");
@@ -158,6 +164,14 @@ public sealed class ScheduleEditTaskStateTests {
         tasks.ApplyTo(renamed);
         Assert.Equal(.9, renamed.Series[2].GanttItems[0].Progress);
         Assert.Equal(6, renamed.Series.Count);
+    }
+
+    [Fact]
+    public void TheEditorsDataLeavesTooltipTextToTheDrawing() {
+        var chart = Tasks();
+        chart.Series[2].UpdateGanttItem(0, chart.Series[2].GanttItems[0].WithMarkOptions(new ChartMarkOptions(tooltip: "Needs a sign-off")));
+        var html = chart.ToInteractiveHtmlPage(options => options.ScheduleEditing.Enabled = true);
+        Assert.DoesNotContain("sign-off", html.Split("data-cfx-schedule-source=\"")[1].Split('"')[0], StringComparison.Ordinal);
     }
 
     [Fact]
