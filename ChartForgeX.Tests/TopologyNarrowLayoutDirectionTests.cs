@@ -26,11 +26,31 @@ public sealed class TopologyNarrowLayoutDirectionTests {
         (double wideWidth, double wideHeight) = ViewBox(variants.Groups["wide"].Value);
         (double narrowWidth, double narrowHeight) = ViewBox(variants.Groups["narrow"].Value);
         Assert.True(wideWidth > wideHeight, $"The wide drawing should be landscape, was {wideWidth}x{wideHeight}.");
-        Assert.True(narrowHeight > narrowWidth, $"The narrow drawing should be portrait, was {narrowWidth}x{narrowHeight}.");
+        Assert.True(narrowWidth <= TopologyHtmlRenderer.NarrowDrawingTargetWidth, $"The narrow drawing should be phone-sized, was {narrowWidth}x{narrowHeight}.");
         Assert.DoesNotContain("data-cfx-key=\"" + Regex.Match(variants.Groups["wide"].Value, "data-cfx-key=\"([^\"]+)\"").Groups[1].Value + "\"", variants.Groups["narrow"].Value, StringComparison.Ordinal);
         Assert.Equal(TopologyLayoutDirection.LeftToRight, chart.LayoutDirection);
         Assert.Equal(960, chart.Viewport.Width);
             }
+
+    [Fact]
+    public void RenderFragment_WideCardsWithNarrowTopToBottom_LaysTheNarrowDrawingOutAtPhoneWidthAndGrowsItDownward() {
+        var chart = TopologyChart.Create().Viewport(new TopologyViewport(960, 680, 24)).Legend((TopologyLegend?)null)
+            .LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(TopologyLayoutDirection.LeftToRight);
+        foreach (var id in new[] { "admins", "internal", "other" }) chart.AddAutoNode(id, id, width: 200, height: 56);
+        foreach (var id in new[] { "dc", "ca", "sync", "mail" }) {
+            chart.AddAutoNode(id, id, width: 240, height: 64);
+            chart.AddEdge("admins-" + id, "admins", id, "RDP");
+        }
+        var options = Options();
+        options.LayeredRankSpacing = 360;
+
+        string html = new HtmlInteractiveTopologyRenderer().RenderFragmentWithoutAssets(chart, options);
+
+        (double width, double height) = ViewBox(Regex.Match(html, "data-cfx-layout-variant=\"narrow\">(?<narrow>.*)$", RegexOptions.Singleline).Groups["narrow"].Value);
+        // Fitted into the swapped 680-pixel viewport, a 390-pixel phone showed every label at about half its size.
+        Assert.True(width <= TopologyHtmlRenderer.NarrowDrawingTargetWidth, $"The narrow drawing should be laid out at phone width, was {width}x{height}.");
+        Assert.True(height > 960, $"The narrow drawing should grow taller than the swapped viewport instead of shrinking, was {width}x{height}.");
+    }
 
     [Fact]
     public void RenderInteractiveFragment_NarrowVariant_NeverChangesTheCallersChartWhileItRenders() {

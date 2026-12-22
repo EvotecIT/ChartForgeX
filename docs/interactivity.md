@@ -1332,7 +1332,11 @@ requires it.
 A layered diagram that flows left to right gets cramped on a phone. Set
 `TopologyRenderOptions.Html.NarrowLayoutDirection` (for example `TopToBottom`)
 and the fragment carries a second drawing laid out that way; containers up to
-640 pixels wide show it instead of the wide one. Each drawing keeps its own
+640 pixels wide show it instead of the wide one. A top-to-bottom drawing is laid
+out at phone width (360 pixels, or the widest card) and grows downward instead
+of shrinking its text. When a rank doesn't fit across, its cards wrap into more
+rows and edges to the later rows run in channels beside the cards rather than
+behind them. Each drawing keeps its own
 viewport controls, but export and print always use the wide drawing, and the
 caller's chart is never changed. An export from the narrow drawing carries its
 selected scenario, step and filters onto the wide drawing it downloads. With
