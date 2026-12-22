@@ -33,6 +33,28 @@ public sealed partial class StandaloneViewportBrowserTests {
 
     private static Task<string?> ValueTextAsync(IPage page, string range) => page.Locator("[data-cfx-x-range=" + range + "]").GetAttributeAsync("aria-valuetext");
 
+    [BrowserFact]
+    public async Task CalendarRangesSelectWholeMonthsInASavedPage() {
+        if (!Enabled) return;
+        var first = new DateTime(2025, 10, 1, 0, 0, 0, DateTimeKind.Utc); var last = new DateTime(2026, 3, 31, 0, 0, 0, DateTimeKind.Utc);
+        var html = Chart.Create().Size(800, 440).XAxis(x => x.TimeScale())
+            .AddLine("Readings", Enumerable.Range(0, (last - first).Days + 1).Select(day => new ChartPoint(first.AddDays(day), 40 + day % 7)))
+            .ToInteractiveHtmlPage(options => {
+                options.Runtime = HtmlChartRuntime.Standalone; options.XNavigation.Enabled = true;
+                options.XNavigation.RangePresets.Add(HtmlChartXRangePreset.Last("1M", HtmlChartCalendarUnit.Month));
+                options.XNavigation.RangePresets.Add(HtmlChartXRangePreset.ToDate("YTD", HtmlChartCalendarUnit.Year));
+            });
+        await using var session = await OpenAsync(html, 980, 900);
+        foreach (var (label, start) in new[] { ("1M", new DateTime(2026, 2, 28)), ("YTD", new DateTime(2026, 1, 1)) }) {
+            var button = session.Page.Locator("[data-cfx-x-preset]", new() { HasTextString = label });
+            var window = await NextWindowAsync(session.Page, () => button.ClickAsync());
+            Assert.Equal(start.ToOADate(), window.GetProperty("minimum").GetDouble(), 6);
+            Assert.Equal(last.ToOADate(), window.GetProperty("maximum").GetDouble(), 6);
+            Assert.Equal("true", await button.GetAttributeAsync("aria-pressed"));
+        }
+        AssertNoConsoleErrors(session);
+    }
+
     [BrowserTheory]
     [InlineData(false)]
     [InlineData(true)]

@@ -26,7 +26,7 @@ public sealed partial class HtmlInteractiveChartRenderer {
         foreach (var preset in options.XNavigation.RangePresets) {
             if (preset == null) throw new ArgumentException("Range presets must not contain null.", nameof(options));
             writer.StartElement("button").Attribute("type", "button").Attribute("class", "cfx-tool")
-                .Attribute("data-cfx-x-preset", preset.Span.ToString("R", CultureInfo.InvariantCulture))
+                .Attribute("data-cfx-x-preset", preset.SpanBefore(prepared.XProjection.FullMinimum, prepared.XProjection.FullMaximum, chart.Options.XAxis).ToString("R", CultureInfo.InvariantCulture))
                 .Attribute("data-cfx-x-control", "preset-" + (index++).ToString(CultureInfo.InvariantCulture))
                 .Attribute("aria-pressed", "false").EndStartElement().Text(preset.Label).EndElement();
         }

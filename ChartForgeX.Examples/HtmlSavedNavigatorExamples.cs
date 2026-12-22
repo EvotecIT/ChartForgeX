@@ -27,7 +27,7 @@ public static class HtmlSavedNavigatorExamples {
             options.XNavigation.Enabled = true;
             options.XNavigation.RangePresets.Add(HtmlChartXRangePreset.FromDuration("1D", TimeSpan.FromDays(1)));
             options.XNavigation.RangePresets.Add(HtmlChartXRangePreset.FromDuration("1W", TimeSpan.FromDays(7)));
-            options.XNavigation.RangePresets.Add(HtmlChartXRangePreset.FromDuration("1M", TimeSpan.FromDays(30)));
+            options.XNavigation.RangePresets.Add(HtmlChartXRangePreset.Last("1M", HtmlChartCalendarUnit.Month));
         });
     }
 }
