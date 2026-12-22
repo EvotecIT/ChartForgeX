@@ -51,6 +51,21 @@ public sealed class InteractiveHtmlPagePolishBrowserTests {
         }
     }
 
+    [BrowserFact]
+    public async Task TheFrameMatchesACardWhoseColorsAreDefinedOnlyInsideTheDrawing() {
+        if (!Enabled) return;
+        var html = StatusLines(dark: false).ThemeMode(ThemeMode.Auto).ToInteractiveHtmlPage(options =>
+            options.Interaction.Enable(ChartInteractionFeatures.Zoom | ChartInteractionFeatures.Pan));
+        html = html.Replace("</head>", "<style>.cfx-stage svg { --cfx-auto-color-surface-card: #102030; --cfx-auto-color-surface-line: #405060; }</style></head>", StringComparison.Ordinal);
+        await using var session = await OpenAsync(html, 380, 620);
+        await session.Page.Locator(".cfx-frame[data-cfx-card-head]").WaitForAsync();
+        Assert.Equal(new[] { "rgb(16, 32, 48)", "rgb(16, 32, 48)", "rgb(64, 80, 96)", "rgb(64, 80, 96)" }, await session.Page.EvaluateAsync<string[]>("""
+            () => { const card = getComputedStyle(document.querySelector('[data-cfx-role="frame-card"]')),
+                frame = getComputedStyle(document.querySelector('.cfx-frame'), '::before');
+              return [card.fill, frame.backgroundColor, card.stroke, frame.borderTopColor]; }
+            """));
+    }
+
     [BrowserTheory]
     [InlineData(false, false, 380, HtmlChartResponsiveLayout.Fit)]
     [InlineData(false, false, 980, HtmlChartResponsiveLayout.Readable)]
