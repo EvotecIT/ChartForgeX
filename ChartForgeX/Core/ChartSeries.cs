@@ -103,7 +103,7 @@ public sealed partial class ChartSeries {
     /// <summary>Gets or sets the summary-column text for a state timeline or Gantt lane.</summary>
     internal string? LaneSummary { get; set; }
 
-    /// <summary>Gets or sets the group header a Gantt lane is listed under.</summary>
+    /// <summary>Gets or sets the group header a lane is listed under, or the section of a classic Gantt row.</summary>
     internal string? LaneGroup { get; set; }
 
     /// <summary>

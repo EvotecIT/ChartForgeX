@@ -80,7 +80,11 @@ internal static partial class VisualScheduleCompiler {
                 var band = row.HasValue ? Math.Min(row.Value.Height * .9, Math.Max(ChartStateTimelineModel.LaneBandMinimum,
                     Math.Min(ChartStateTimelineModel.LaneBandMaximum, row.Value.Height * .72))) : Math.Max(0, model.LaneBand(plot));
                 var top = row.HasValue ? row.Value.Top + (row.Value.Height - band) / 2 : model.LaneTop(plot, laneIndex);
-                if (frame == null) builder.AddRegion(new VisualSemanticRegion("schedule-lane-" + lane.SeriesIndex, "schedule-lane", new ChartRect(plot.Left, top, plot.Width, band), lane.Name));
+                // An editor accepts a drop anywhere in the lane's slot, not only on its painted band.
+                var laneSlot = model.LaneSlot(plot);
+                if (frame == null) builder.AddRegion(new VisualSemanticRegion("schedule-lane-" + lane.SeriesIndex, "schedule-lane", context.CaptureScheduleRows
+                    ? new ChartRect(plot.Left, ScheduleRowTop(chart, plot, model.LaneSlotTop(plot, laneIndex), laneSlot), plot.Width, laneSlot)
+                    : new ChartRect(plot.Left, top, plot.Width, band), lane.Name));
                 if (frame == null) LaneText(chart, context, builder, viewport, layout, lane.Name, lane.Summary, top, band, lane.SeriesIndex, lane.Group, model.LaneSlot(plot),
                     rowTop: model.LaneSlotTop(plot, laneIndex), depth: model.LaneDepth(laneIndex));
                 foreach (var segment in lane.Segments) {
@@ -198,7 +202,7 @@ internal static partial class VisualScheduleCompiler {
     }
 
     // The lane identity is the series identifier, so hosts that set ChartSeriesId can link lanes by their own keys.
-    internal static Dictionary<string, string> LaneMetadata(Chart chart, int seriesIndex, string? group, double? rowTop = null) {
+    internal static Dictionary<string, string> LaneMetadata(Chart chart, int seriesIndex, string? group, double? rowTop = null, bool section = false) {
         var metadata = new Dictionary<string, string> {
             // No data-cfx-series here: the row is a label group, not an interaction target.
             [ChartDomRoles.LaneIdAttribute] = chart.Series[seriesIndex].InteractionIdentityKey
@@ -207,9 +211,10 @@ internal static partial class VisualScheduleCompiler {
             metadata[ChartLaneGroupPlan.RowTopAttribute] = rowTop.Value.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
             if (chart.Options.YAxis.Reversed) metadata[ChartLaneGroupPlan.RowsReversedAttribute] = "true";
         }
+        if (section && rowTop.HasValue) SectionRowGeometry(metadata, chart, rowTop.Value);
         if (string.IsNullOrEmpty(group)) return metadata;
         metadata[ChartDomRoles.LaneGroupAttribute] = group!;
-        if (chart.Options.StateTimeline.Groups.Any(registered => string.Equals(registered.Id, group, StringComparison.Ordinal)))
+        if (section || chart.Options.StateTimeline.Groups.Any(registered => string.Equals(registered.Id, group, StringComparison.Ordinal)))
             metadata[ChartDomRoles.LaneGroupIdAttribute] = group!;
         return metadata;
     }

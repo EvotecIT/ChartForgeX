@@ -108,8 +108,8 @@ public sealed class MarkupTimelineParser {
             var predecessor = item.DependsOn >= 0 && IsGanttItem(state, item) ? ganttItems[item.DependsOn] : null;
             if (item.Kind == TimelineItemKind.Milestone) {
                 if (state.Mode == TimelineMode.Gantt) {
-                    if (dates) chart.AddGanttMilestone(item.Label, item.Start.Date, predecessor, color);
-                    else chart.AddGanttMilestone(item.Label, start, predecessor, color);
+                    if (dates) chart.AddGanttMilestone(item.Label, item.Start.Date, predecessor, color, item.Section);
+                    else chart.AddGanttMilestone(item.Label, start, predecessor, color, item.Section);
                     ganttItems.Add(chart.Series[chart.Series.Count - 1]);
                 }
                 else if (dates) chart.AddTimelineItem(item.Label, item.Start.Date, item.Start.Date, color);
@@ -118,8 +118,8 @@ public sealed class MarkupTimelineParser {
             }
 
             if (state.Mode == TimelineMode.Gantt || item.Kind == TimelineItemKind.Task) {
-                if (dates) chart.AddGanttTask(item.Label, item.Start.Date, item.End.Date, item.Progress, predecessor, color);
-                else chart.AddGanttTask(item.Label, start, end, item.Progress, predecessor, color);
+                if (dates) chart.AddGanttTask(item.Label, item.Start.Date, item.End.Date, item.Progress, predecessor, color, item.Section);
+                else chart.AddGanttTask(item.Label, start, end, item.Progress, predecessor, color, item.Section);
                 ganttItems.Add(chart.Series[chart.Series.Count - 1]);
             }
             else if (dates) chart.AddTimelineItem(item.Label, item.Start.Date, item.End.Date, color);
@@ -195,6 +195,8 @@ public sealed class MarkupTimelineParser {
             item.Color = color;
         }
 
+        if (attributes.TryGetValue("section", out var section)) item.Section = section;
+
         ValidateTimelineItem(state, item);
         return item;
     }
@@ -221,7 +223,8 @@ public sealed class MarkupTimelineParser {
                 End = ParseTimelineValue(end),
                 Progress = row.TryGetValue("progress", out var progress) && !string.IsNullOrWhiteSpace(progress) ? ParseProgress(progress) : 0,
                 DependsOn = row.TryGetValue("dependson", out var dependsOn) && !string.IsNullOrWhiteSpace(dependsOn) ? VisualMarkupFenceOptions.ParseInt32(dependsOn, "dependsOn") : -1,
-                Color = color
+                Color = color,
+                Section = Value(row, "section", null!)
             };
             ValidateTimelineItem(state, item);
             state.Items.Add(item);
@@ -466,6 +469,7 @@ public sealed class MarkupTimelineParser {
         public double Progress { get; set; }
         public int DependsOn { get; set; } = -1;
         public string? Color { get; set; }
+        public string? Section { get; set; }
     }
 
     private readonly struct TimelineValue {

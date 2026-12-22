@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using ChartForgeX.Core;
 using ChartForgeX.Primitives;
@@ -19,7 +20,7 @@ internal static partial class VisualScheduleCompiler {
         if (!chart.Options.ShowAxes || !chart.Options.YAxis.Visible) return 0;
         var style = SectionStyle(chart, context);
         var widest = items.Where(item => !item.Marker).Select(item => chart.Series[item.Index].LaneGroup)
-            .Where(group => !string.IsNullOrWhiteSpace(group)).Select(group => builder.MeasureText(group!, style).Width).DefaultIfEmpty(0).Max();
+            .Where(group => !string.IsNullOrWhiteSpace(group)).Select(group => builder.MeasureText(SectionName(chart, group!), style).Width).DefaultIfEmpty(0).Max();
         return widest > 0 ? Math.Ceiling(widest) + context.Theme.Spacing : 0;
     }
 
@@ -30,6 +31,30 @@ internal static partial class VisualScheduleCompiler {
         return Math.Min(requested, Math.Max(gutter * SectionColumnShare, gutter - titles));
     }
 
+    /// <summary>A section shows its registered lane group's label, or its own text.</summary>
+    private static string SectionName(Chart chart, string group) => chart.Options.StateTimeline.Groups.Count == 0 ? group : new ChartLaneGroupPlan(chart).Path(group);
+
+    /// <summary>
+    /// Describes a section's name to the browser as a top-level lane group header. The header takes no row of its own, so a
+    /// collapsed section keeps one row-height slot for its name.
+    /// </summary>
+    private static Dictionary<string, string>? SectionMetadata(Chart chart, VisualRenderContext context, string group, double logicalTop, double slot) {
+        var metadata = new Dictionary<string, string> {
+            [ChartDomRoles.LaneGroupAttribute] = group, [ChartDomRoles.LaneGroupIdAttribute] = group, [ChartDomRoles.LaneGroupLevelAttribute] = "1",
+            ["data-cfx-lane-group-label"] = SectionName(chart, group),
+            [ChartLaneGroupPlan.SectionSlotAttribute] = slot.ToString("0.###", CultureInfo.InvariantCulture),
+            ["data-cfx-section-line"] = TextLayoutEngine.Layout("X", double.MaxValue, SectionStyle(chart, context)).Metrics.LineHeight.ToString("0.###", CultureInfo.InvariantCulture)
+        };
+        if (chart.Options.StateTimeline.Groups.Any(registered => registered.Id == group && registered.Collapsed)) metadata[ChartDomRoles.LaneGroupCollapsedAttribute] = "true";
+        SectionRowGeometry(metadata, chart, logicalTop);
+        return metadata;
+    }
+
+    private static void SectionRowGeometry(Dictionary<string, string> metadata, Chart chart, double logicalTop) {
+        metadata[ChartLaneGroupPlan.RowTopAttribute] = logicalTop.ToString("0.###", CultureInfo.InvariantCulture);
+        if (chart.Options.YAxis.Reversed) metadata[ChartLaneGroupPlan.RowsReversedAttribute] = "true";
+    }
+
     private static TextStyle SectionStyle(Chart chart, VisualRenderContext context) {
         var style = VisualStateSceneTools.TickStyle(chart, context).Clone();
         style.Font = style.Font.Clone(); style.Font.Weight = Math.Max(style.Font.Weight, 600);
@@ -37,7 +62,7 @@ internal static partial class VisualScheduleCompiler {
     }
 
     private static void RangeSectionBands(Chart chart, VisualRenderContext context, VisualSceneBuilder builder,
-        ChartRect viewport, ChartRect plot, IReadOnlyList<RangeItem> items, double slot, double column) {
+        ChartRect viewport, ChartRect plot, IReadOnlyList<RangeItem> items, double slot, double column, bool collapsible) {
         var colors = context.Theme.Resolve(context.ThemeMode);
         var section = 0;
         for (var index = 0; index < items.Count; index++) {
@@ -53,7 +78,9 @@ internal static partial class VisualScheduleCompiler {
             var band = new ChartRect(viewport.Left, Math.Min(a, b) - slot / 2, viewport.Width, Math.Abs(b - a) + slot);
             using (builder.PushGroup("gantt-section-" + section, "gantt-section", new Dictionary<string, string> { ["data-section"] = group! })) {
                 builder.Rect(band, fill, role: "gantt-section-band", paint: VisualChartPaint.Fill(SvgPaint.Literal(fill)));
-                if (column > 0) SectionLabel(chart, context, builder, group!, new ChartRect(viewport.Left, band.Top, Math.Max(0, column - context.Theme.Spacing), band.Height), section);
+                if (column <= 0) continue;
+                using (collapsible ? builder.PushGroup(null, null, SectionMetadata(chart, context, group!, plot.Top + first.Row * slot, slot)) : null)
+                    SectionLabel(chart, context, builder, SectionName(chart, group!), new ChartRect(viewport.Left, band.Top, Math.Max(0, column - context.Theme.Spacing), band.Height), section);
             }
         }
     }

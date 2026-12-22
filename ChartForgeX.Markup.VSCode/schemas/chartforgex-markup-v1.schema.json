@@ -148,6 +148,7 @@
             "end",
             "progress",
             "dependsOn",
+            "section",
             "color"
           ]
         }

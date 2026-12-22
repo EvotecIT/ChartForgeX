@@ -409,14 +409,14 @@ milestone "Ship" 2026-01-14 color:#16A34A
 ```
 ````
 
-Gantt authoring supports command rows and tables. Table columns can use `kind` or `type`, `label`/`name`/`item`/`task`, `start`, `end`, `progress`, `dependsOn`, and `color`.
+Gantt authoring supports command rows and tables. Table columns can use `kind` or `type`, `label`/`name`/`item`/`task`, `start`, `end`, `progress`, `dependsOn`, `color`, and `section`. Consecutive rows with the same `section` share a labelled band, which readers can collapse on an interactive page.
 
 ````markdown
 ```chartforgex timeline v1 {#launch title="Launch Plan" type="gantt" today="2026-01-10"}
-| kind      | label  | start      | end        | progress | dependsOn |
-| --------- | ------ | ---------- | ---------- | -------- | --------- |
-| task      | Build  | 2026-01-01 | 2026-01-12 | 0.5      |           |
-| milestone | Launch | 2026-01-14 |            |          | 0         |
+| kind      | label  | start      | end        | progress | dependsOn | section |
+| --------- | ------ | ---------- | ---------- | -------- | --------- | ------- |
+| task      | Build  | 2026-01-01 | 2026-01-12 | 0.5      |           | Engine  |
+| milestone | Launch | 2026-01-14 |            |          | 0         | Release |
 ```
 ````
 

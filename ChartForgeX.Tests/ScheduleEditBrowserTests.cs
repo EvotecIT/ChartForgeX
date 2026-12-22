@@ -205,7 +205,10 @@ public sealed partial class ScheduleEditBrowserTests {
         var day = new DateTime(2026, 10, 27, 0, 0, 0, DateTimeKind.Utc);
         var chart = ScheduleEditStateTests.Plan().AddStateTimelineLane("Service",
             new[] { new ChartStateTimelineSegment(day, day.AddHours(1), "planned") }, id: new ChartSeriesId("service"));
-        var html = chart.ToInteractiveHtmlPage(options => options.ScheduleEditing.Enabled = true);
+        var html = chart.ToInteractiveHtmlPage(options => {
+            options.ScheduleEditing.Enabled = true;
+            options.ScheduleEditing.Targets = HtmlChartScheduleEditingTargets.GanttLanes;
+        });
         await using var session = await OpenAsync(html, 760, 420);
         var page = session.Page;
         await page.EvaluateAsync("() => { window.editor = ChartForgeXCharts.get(document.querySelector('.cfx-interactive-chart')); }");

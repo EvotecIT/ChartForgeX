@@ -71,8 +71,8 @@ public sealed class InteractiveBundleTests {
     [InlineData("isolate", 2 * 1024, 1024)]
     [InlineData("hierarchy", 8 * 1024, 3 * 1024)]
     [InlineData("drilldown", 6 * 1024, 3 * 1024)]
-    [InlineData("schedule", 9 * 1024, 4 * 1024)]
-    [InlineData("schedule-edit", 18 * 1024 + 768, 7 * 1024 + 256)]
+    [InlineData("schedule", 10 * 1024, 4 * 1024)] // Nested lane groups and classic Gantt sections
+    [InlineData("schedule-edit", 27 * 1024, 10 * 1024 + 512)] // Lane items, classic tasks with connector routing, and state segments
     [InlineData("shared-legend", 1792, 896)]
     public void FeatureBundlesFitTheirOwnBudgetsAndShipOnlyWhenDeclared(string name, int rawBudget, int gzipBudget) {
         var asset = HtmlInteractiveAssetFiles.ChartFeatureScripts.Single(file => file.FileName.StartsWith("cfx-feature-" + name + ".", StringComparison.Ordinal));

@@ -1,41 +1,3 @@
-// ChartForgeX schedule editing feature: opt-in add, move, resize, regroup and delete for Gantt lane items.
-// Each proposal goes to the host first (cancelable cfxscheduleedit and an optional validator); only accepted edits change state.
-(() => {
-  const registry = window[Symbol.for('ChartForgeX.chartFeatures')] ||= {};
-  if (registry['schedule-edit']) return;
-  const editors = new WeakMap(), svgNs = 'http://www.w3.org/2000/svg';
-  let nextHatchId = 0;
-  const svgElement = (tag, attributes) => {
-    const element = document.createElementNS(svgNs, tag);
-    for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
-    return element;
-  };
-  const itemSelector = '[data-cfx-role="gantt-lane-item"],[data-cfx-schedule-item]';
-  const minute = 1 / 1440;
-  const readoutFields = ['start', 'end', 'range-start', 'range-end', 'range-start-instant', 'range-end-instant',
-    'range-inclusive-end-instant', 'range-label', 'formatted-start', 'formatted-end',
-    'meta-start', 'meta-end', 'meta-duration', 'schedule-lane-label', 'open'].map(key => 'data-cfx-' + key).concat('aria-label');
-  const copyItem = item => ({ id: item.id, laneId: item.laneId, start: item.start, end: item.end, category: item.category,
-      ...(item.sourceLane ? { sourceLane: item.sourceLane, source: item.source } : {}), ...(item.label ? { label: item.label } : {}) });
-  // Match the time axis's 100-microsecond resolution without truncating to JavaScript Date's milliseconds.
-  const axisInstant = value => {
-    const end = 2958466; // First OLE day beyond DateTime.MaxValue.
-    if (!(value >= 0 && value < end)) return null;
-    const tenths = Math.min(Math.round((value - 25569) * 864e6), (end - 25569) * 864e6 - 1);
-    const milliseconds = Math.floor(tenths / 10);
-    return new Date(milliseconds).toISOString().slice(0, -1) + (tenths - milliseconds * 10) + '000Z';
-  };
-  const samePosition = (left, right) => left.start === right.start && left.end === right.end && left.laneId === right.laneId;
-  const snapshot = editor => {
-    const lanes = editor.laneOrder.map(id => ({ id, items: [] }));
-    const byId = new Map(lanes.map(lane => [lane.id, lane.items]));
-    for (const item of editor.items) {
-      const { id, laneId, ...value } = copyItem(item);
-      byId.get(laneId).push(value);
-    }
-    for (const lane of lanes) lane.items.sort((left, right) => left.start - right.start);
-    return { lanes };
-  };
   const bind = (root, k) => {
     if (editors.has(root)) return;
     const svg = root.querySelector('.cfx-stage svg');
@@ -49,7 +11,10 @@
     if (!svg || !options || !projection?.plotBounds || !projection.x) return;
     const plot = projection.plotBounds, axis = projection.x, span = axis.maximum - axis.minimum;
     if (!(span > 0) || !Number.isFinite(span) || axis.reversed) return;
-    const layer = svg.querySelector('[data-cfx-role="gantt-lanes"]');
+    const laneKinds = new Map(source.lanes.map(lane => [lane.id, lane.kind || 'lane']));
+    const kindOf = item => laneKinds.get(item.laneId);
+    const layers = Object.fromEntries(Object.entries(kinds).map(([kind, [name]]) => [kind, svg.querySelector(role(name))]));
+    const layer = layers.lane || layers.state || layers.task;
     if (!layer) return;
     const rows = new Map(Array.from(svg.querySelectorAll('[data-cfx-role="schedule-row"][data-cfx-lane-id]'),
       row => [row.dataset.cfxLaneId, row]));
@@ -58,11 +23,12 @@
     const laneLabels = new Map(source.lanes.map(lane => [lane.id, lane.label]));
     const seriesIndices = new Map(prepared.series.map((series, index) => [series.key, index]));
     const categories = new Map(source.categories.map(category => [category.key, category]));
-    const marks = new Map(Array.from(layer.querySelectorAll('[data-cfx-role="gantt-lane-item"]'),
-      node => [node.dataset.cfxLaneId + ':' + node.dataset.cfxPoint, node]));
+    const marks = new Map(Array.from(svg.querySelectorAll(markSelector),
+      node => [node.dataset.cfxSeriesKey + ':' + node.dataset.cfxPoint, node]));
     const items = source.lanes.flatMap(lane => lane.items.map((item, index) => {
       const id = lane.id + ':' + index;
-      return { ...item, id, laneId: lane.id, sourceLane: lane.id, source: index, node: marks.get(id) };
+      return { ...item, id, laneId: lane.id, sourceLane: lane.id, source: item.parts?.[0].source ?? index,
+        node: marks.get(lane.id + ':' + (item.point ?? index)) };
     }));
     const editor = { items, laneOrder, drag: null, added: 0, proposing: false };
     editors.set(root, editor);
@@ -74,22 +40,41 @@
     const toSvg = (x, y) => new DOMPoint(x, y).matrixTransform(layer.getScreenCTM().inverse());
     const valueAt = x => axis.minimum + (x - plot.x) / plot.width * span;
     const xAt = value => plot.x + (value - axis.minimum) / span * plot.width;
-    const endOf = item => item.end ?? (source.now !== null && source.now >= item.start ? source.now : Math.max(axis.maximum, item.start));
+    const layoutValues = layers.task?.dataset.cfxLinkLayout?.split(' ').map(Number);
+    const layout = layoutValues && Object.fromEntries(['left', 'top', 'right', 'bottom', 'slot', 'height', 'arrow', 'stub', 'clearance', 'half', 'radius']
+      .map((name, index) => [name, layoutValues[index]]));
+    const endOf = item => item.end ?? (kindOf(item) !== 'task' && source.now !== null && source.now >= item.start ? source.now : Math.max(axis.maximum, item.start));
     // An item that ends at its start marks one instant: its diamond keeps its size and can move but not stretch.
     const isPoint = item => item.end === item.start;
+    const isDiamond = item => kindOf(item) === 'task' ? item.category === 'milestone' : isPoint(item);
+    const allows = (operation, item) => options[operation] && !(kindOf(item) === 'task' && (operation === 'add' || operation === 'regroup'))
+      && !(operation === 'resize' && isPoint(item));
+    const clampX = value => Math.min(plot.x + plot.width, Math.max(plot.x, xAt(value)));
+    const inView = item => endOf(item) >= axis.minimum && item.start <= axis.maximum;
+    // A task keeps its row, and links still meet the plot edge where a task lies outside the window.
+    const taskBox = task => {
+      const row = bounds.get(task.laneId), center = (row.top + row.bottom) / 2, x = clampX(task.start), { height, right, left } = layout;
+      const size = task.diamond ? Math.min(height, right - left) : height;
+      return { x: task.diamond ? x - size / 2 : x, y: center - size / 2, height: size, diamond: task.diamond,
+        width: task.diamond ? size : Math.min(right - x, Math.max(1, clampX(endOf(task)) - x)) };
+    };
     const bar = item => {
+      if (kindOf(item) === 'task') {
+        const { x, width } = taskBox({ ...item, diamond: isDiamond(item) });
+        return { x, width: inView(item) ? width : 0 };
+      }
       if (isPoint(item)) {
         const center = xAt(item.start), shape = shapeOf(item.node || editor.items.find(other => other.id === item.id)?.node);
         const width = shapeBases.get(item.node)?.width ?? shape?.getBBox().width ?? 14;
-        return { x: center - width / 2, width: center < plot.x || center > plot.x + plot.width ? 0 : Number(width) };
+        return { x: center - width / 2, width: !inView(item) ? 0 : Number(width) };
       }
       const limit = plot.x + plot.width, start = xAt(item.start), end = xAt(endOf(item));
       const x = Math.min(limit, Math.max(plot.x, start));
-      const width = start >= limit || end < plot.x ? 0 : Math.min(limit - x, Math.max(2, end - x));
+      const width = start >= limit || end < plot.x || kindOf(item) === 'state' && item.end <= axis.minimum ? 0 : Math.min(limit - x, Math.max(kindOf(item) === 'state' ? 1 : 2, end - x));
       return { x, width };
     };
     const shiftOf = node => Number(node?.dataset.cfxLaneShift || 0);
-    const shapeOf = node => node?.querySelector('[data-cfx-role="gantt-lane-item-shape"],[data-cfx-schedule-shape]');
+    const shapeOf = node => node?.querySelector(shapeSelector);
     const laneCenter = (id, original = false) => {
       const row = rows.get(id);
       const collapsed = row?.classList.contains('cfx-lane-collapsed');
@@ -128,6 +113,60 @@
       node.classList.add('cfx-schedule-deleted');
       node.setAttribute('data-cfx-visible', 'false');
     };
+    // Links follow the bars they join and avoid every other visible bar, like the static drawing.
+    const linkPath = 'data-cfx-schedule-original-path', regions = new WeakMap(), restBoxes = new WeakMap();
+    let linksTouched = false;
+    const links = layout ? Array.from(svg.querySelectorAll(role('gantt-dependency')), node => {
+      const paths = ['line', 'arrow'].map(name => node.querySelector(role('gantt-dependency-' + name)));
+      return { node, paths, original: paths.map(path => path?.getAttribute('d')) };
+    }).filter(link => link.paths[0] && link.paths[1]) : [];
+    // Timeline ranges stay read-only, but connectors go around them too.
+    const ranges = links.length ? Array.from(svg.querySelectorAll(role('timeline-item-shape')), boxOf).filter(box => box.width > 0) : [];
+    const drawLink = (link, paths) => {
+      link.node.classList.toggle('cfx-schedule-deleted', !paths);
+      if (!link.node.classList.length) link.node.removeAttribute('class');
+      if (!paths) return;
+      link.paths.forEach((path, index) => path.setAttribute(path.hasAttribute(linkPath) ? linkPath : 'd', paths[index]));
+    };
+    const restoreLinks = () => links.forEach(link => drawLink(link, link.original));
+    const refreshCollapse = () => { if (links.length && svg.querySelector('.cfx-lane-collapsed')) registry.schedule?.refresh(root); };
+    const routeLinks = (previewed, draft, region) => {
+      if (!links.length) return;
+      if (!previewed && !linksTouched) { restoreLinks(); refreshCollapse(); return; }
+      const byNode = new Map(editor.items.map(item => [item.node, item])), boxes = new Map(), surfaces = [...ranges];
+      for (const node of [...marks.values(), ...addedMarks]) {
+        const item = byNode.get(node), values = node === previewed?.node ? draft : item;
+        if (deletedMarks.has(node)) continue;
+        // A point in a Gantt lane is a milestone too, but it keeps its lane's geometry.
+        if (/^gantt-(task|milestone)$/.test(node.dataset.cfxRole)) {
+          const data = node.dataset, task = values ? { ...values, diamond: isDiamond({ ...item, ...values }) }
+            : { laneId: data.cfxSeriesKey, start: Number(data.cfxStart), end: Number(data.cfxEnd), diamond: data.cfxMilestone === 'true' };
+          if (!bounds.has(task.laneId)) continue;
+          const box = taskBox(task);
+          boxes.set(task.laneId, { ...task, end: endOf(task), box });
+          if (inView(task)) surfaces.push(box);
+          continue;
+        }
+        const shape = shapeOf(node);
+        if (shape && !restBoxes.has(node)) restBoxes.set(node, boxOf(shape));
+        const box = node === previewed?.node ? region : regions.get(node) || restBoxes.get(node);
+        if (box?.width > 0) surfaces.push(box);
+      }
+      for (const link of links) {
+        const from = boxes.get(link.node.dataset.cfxPredecessorId), to = boxes.get(link.node.dataset.cfxSuccessorId);
+        const outside = !from || !to || Math.max(from.end, to.end) < axis.minimum || Math.min(from.start, to.start) > axis.maximum;
+        drawLink(link, outside ? null : linkRoute(from.box, to.box, surfaces, layout)?.map(pathOf));
+      }
+      refreshCollapse();
+    };
+    // A removed task takes its row label with it; the row itself closes when the accepted state is rendered again.
+    const hiddenLabels = new Set();
+    const hideTaskLabel = item => {
+      const label = kindOf(item) === 'task' && svg.querySelector('[data-cfx-source-id="schedule-row-' + seriesIndices.get(item.laneId) + '"]');
+      if (!label) return;
+      label.classList.add('cfx-schedule-deleted');
+      hiddenLabels.add(label);
+    };
     const editLayer = (container, children) => {
       const layer = document.createElementNS(svgNs, 'g');
       layer.setAttribute('data-cfx-edit-offset', '');
@@ -145,11 +184,11 @@
         const captions = Array.from(owner.childNodes).filter(child => child !== content && child.localName !== 'title');
         if (captions.length) layers.push(editLayer(owner, captions));
       }
-      const box = shape.localName === 'rect' ? Object.fromEntries(['x', 'y', 'width', 'height'].map(name => [name, Number(shape.getAttribute(name))])) : shape.getBBox();
+      const box = boxOf(shape), progress = node.querySelector(role('gantt-progress'));
       const height = box.height, y = box.y + height / 2;
       const base = { layers, clipped: content !== node, x: box.x, width: shape.getAttribute('width') ?? box.width,
         y, height, laneId, laneOffset: y - (laneCenter(laneId, true) ?? y), region: node._cfxNativeRegion,
-        hatch: node.querySelector('[data-cfx-schedule-hatch]') };
+        progress, progressWidth: progress?.getAttribute('width'), hatch: node.querySelector('[data-cfx-schedule-hatch]') };
       const caption = layers[1];
       if (caption) {
         const box = caption.getBBox();
@@ -167,19 +206,21 @@
     const paint = (item, draft, preview = false) => {
       const node = item.node, shape = shapeOf(node);
       const base = surface(node, shape, item.laneId);
-      const { x, width } = bar({ ...draft, node });
+      const { x, width } = bar({ ...item, ...draft, node });
       const slot = draft.laneId === item.laneId ? item.slot : null;
       const center = slot?.center ?? ((laneCenter(draft.laneId, true) ?? base.y)
         + (draft.laneId === base.laneId ? base.laneOffset : 0));
       const height = Math.min(base.height, slot?.height ?? base.height);
       const dy = center - base.y + (preview ? shiftOf(rows.get(draft.laneId)) - shiftOf(node) : 0);
       const dx = x - base.x, authoredWidth = Number(base.width);
-      const scaleX = isPoint(draft) ? Number(width > 0) : base.clipped && authoredWidth > 0 ? width / authoredWidth : 1;
+      const scaleX = isDiamond({ ...item, ...draft }) ? Number(width > 0) : base.clipped && authoredWidth > 0 ? width / authoredWidth : 1;
       const scaleY = base.height > 0 ? height / base.height : 1;
       // Keep the plot clip stationary and scale the bar, outline and hatch together.
       base.layers[0].setAttribute('transform', 'translate(' + dx + ' ' + dy + ') translate(' + base.x + ' ' + base.y
         + ') scale(' + scaleX + ' ' + scaleY + ') translate(' + -base.x + ' ' + -base.y + ')');
       if (!base.clipped || !(authoredWidth > 0)) resizeShape(shape, base, width);
+      // Progress keeps its share of the task's dates, also where the plot edge cuts the bar.
+      base.progress?.setAttribute('width', scaleX > 0 ? Math.max(0, clampX(draft.start + (endOf(draft) - draft.start) * item.progress) - x) / scaleX : 0);
       let outsideCaption;
       if (base.caption) {
         const { node: caption, box, inside } = base.caption;
@@ -192,10 +233,31 @@
         if (fits && !inside) outsideCaption = { node: caption, left: box.x + captionX, top: box.y + dy,
           right: box.x + captionX + box.width, bottom: box.y + dy + box.height };
       }
-      if (!preview) node._cfxNativeRegion = Object.freeze({ x, y: center - height / 2, width, height });
+      const region = Object.freeze({ x, y: center - height / 2, width, height });
+      if (preview) routeLinks(item, draft, region);
+      else {
+        node._cfxNativeRegion = region;
+        regions.set(node, region);
+        linksTouched = true;
+      }
       return outsideCaption;
     };
+    const originalNext = new Map(Array.from(marks.values(), node => [node, node.nextSibling]));
+    let restacked = false;
+    // Overlapping segments paint in time order. The focused segment stays in place because moving it would drop the focus.
+    const restackLane = laneId => {
+      const nodes = editor.items.filter(item => item.laneId === laneId && shapeOf(item.node))
+        .sort((left, right) => left.start - right.start || left.end - right.end).map(item => item.node);
+      if (nodes.every((node, index) => !index || nodes[index - 1].compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING)) return;
+      restacked = true;
+      const active = svg.getRootNode().activeElement, pivot = Math.max(0, nodes.findIndex(node => node === active || node.contains(active)));
+      nodes.slice(0, pivot).forEach(node => nodes[pivot].before(node));
+      nodes[pivot].after(...nodes.slice(pivot + 1));
+    };
     const repackLane = laneId => {
+      const kind = laneKinds.get(laneId);
+      if (kind === 'state') restackLane(laneId);
+      if (kind !== 'lane') return;
       const row = bounds.get(laneId);
       if (!row) return;
       const ordered = editor.items.filter(item => item.laneId === laneId && shapeOf(item.node))
@@ -250,7 +312,12 @@
       const part = (count, unit) => count ? ' ' + count + unit : '';
       return hours < 48 ? hours + 'h' + part(minutes % 60, 'm') : Math.floor(hours / 24) + 'd' + part(hours % 24, 'h');
     };
-    const label = item => laneLabels.get(item.laneId) + ' · ' + formatTime(item.start) + (isPoint(item) ? '' : ' – ' + (item.end === null ? '…' : formatTime(item.end)));
+    // Classic tasks read as plans: wall-clock dates without a zone, or the axis number.
+    const taskTime = value => axis.scale === 'time' ? formatTime(value).replace(/ \S+$/, '').replace(/ 00:00$/, '') : String(Number(value.toFixed(6)));
+    const label = item => {
+      const text = kindOf(item) === 'task' ? taskTime : formatTime;
+      return laneLabels.get(item.laneId) + ' · ' + text(item.start) + (isPoint(item) ? '' : ' – ' + (item.end === null ? '…' : text(item.end)));
+    };
     const refreshReadout = item => {
       const node = item.node, title = node.querySelector('title');
       if (addedMarks.has(node)) {
@@ -261,12 +328,17 @@
       }
       if (!addedMarks.has(node) && !originalReadouts.has(node))
         originalReadouts.set(node, { fields: readoutFields.map(name => [name, node.getAttribute(name)]), title, text: title?.textContent });
-      const point = isPoint(item), stop = endOf(item), start = formatTime(item.start), end = formatTime(stop), elapsed = duration(stop - item.start);
-      const range = point ? start : start + ' – ' + (item.end === null ? source.ongoing : end);
-      const description = [laneLabels.get(item.laneId), node.dataset.cfxStateLabel || categories.get(item.category)?.label || item.category, item.label,
+      const task = kindOf(item) === 'task', text = task ? taskTime : formatTime;
+      const point = isPoint(item), stop = endOf(item), start = text(item.start), end = text(stop), elapsed = duration(stop - item.start);
+      const range = point && !task ? start : start + ' – ' + (item.end === null ? source.ongoing : end);
+      const description = task ? laneLabels.get(item.laneId) + ': ' + range + ', ' + node.dataset.cfxCompletion : [laneLabels.get(item.laneId), node.dataset.cfxStateLabel || categories.get(item.category)?.label || item.category, item.label,
         point ? range : range + ' (' + elapsed + (item.end === null ? ' ' + source.soFar : '') + ')', node.dataset.cfxMetaDetail].filter(Boolean).join(' · ');
-      Object.assign(node.dataset, { cfxScheduleLaneLabel: laneLabels.get(item.laneId), cfxStart: item.start, cfxEnd: stop, cfxRangeStart: item.start, cfxRangeEnd: stop, cfxRangeLabel: range,
-        cfxFormattedStart: start, cfxFormattedEnd: end, cfxMetaStart: start, cfxMetaEnd: end, cfxMetaDuration: elapsed, cfxOpen: item.end === null });
+      Object.assign(node.dataset, { cfxStart: item.start, cfxEnd: stop, cfxRangeStart: item.start, cfxRangeEnd: stop, cfxRangeLabel: range,
+        cfxFormattedStart: start, cfxFormattedEnd: end });
+      if (task) node.dataset.cfxDuration = elapsed;
+      else Object.assign(node.dataset, { cfxScheduleLaneLabel: laneLabels.get(item.laneId), cfxMetaStart: start, cfxMetaEnd: end, cfxMetaDuration: elapsed });
+      if (kindOf(item) === 'state' && node.dataset.cfxLabel) node.dataset.cfxLabel = laneLabels.get(item.laneId) + ' · ' + node.dataset.cfxStateLabel;
+      else if (!task || node.dataset.cfxOpen) node.dataset.cfxOpen = item.end === null;
       if (point) { delete node.dataset.cfxMetaEnd; delete node.dataset.cfxMetaDuration; }
       if (axis.scale === 'time') {
         for (const [key, value] of [['cfxRangeStartInstant', item.start], ['cfxRangeEndInstant', stop]]) {
@@ -303,15 +375,18 @@
       node.append(pattern, hatch);
     };
     const create = item => {
+      const kind = kindOf(item), state = kind === 'state', layer = layers[kind], row = bounds.get(item.laneId);
       const node = document.createElementNS(svgNs, 'g'), category = categories.get(item.category);
-      const sample = layer.querySelector('[data-cfx-role="gantt-lane-item-shape"],[data-cfx-schedule-shape]');
-      const height = Number(sample?.getAttribute('height')) || 12, center = laneCenter(item.laneId, true) ?? plot.y;
+      const sample = layer.querySelector(shapeSelector), slot = state && row ? row.bottom - row.top : 0;
+      const height = slot ? Math.min(slot * .9, Math.max(4, Math.min(26, slot * .72))) : Number(sample?.getAttribute('height')) || 12, center = laneCenter(item.laneId, true) ?? plot.y;
       const { x, width } = bar(item);
       const y = Math.max(plot.y, center - height / 2), bottom = Math.min(plot.y + plot.height, center + height / 2);
-      const bounds = { x, y, width, height: Math.max(0, bottom - y) };
-      const shape = svgElement('rect', { ...bounds, rx: source.barRadius,
+      const area = { x, y, width, height: Math.max(0, bottom - y) };
+      const shape = svgElement('rect', { ...area, rx: state ? source.segmentRadius : source.barRadius,
         fill: category?.fill || source.fallback, 'data-cfx-schedule-shape': '' });
-      node._cfxNativeRegion = Object.freeze(bounds);
+      node._cfxNativeRegion = Object.freeze(area);
+      regions.set(node, area);
+      linksTouched = true;
       node.setAttribute('data-cfx-schedule-item', item.id); node.setAttribute('data-cfx-lane-id', item.laneId);
       node.setAttribute('data-cfx-target-kind', 'point'); node.setAttribute('data-cfx-target-id', 'schedule-edit:' + item.id);
       node.dataset.cfxMetaState = category?.label || item.category;
@@ -342,13 +417,14 @@
             arrow.setAttribute('display', 'none');
           } else {
             base.openFill = shape.getAttribute('fill');
-            shape.setAttribute('fill', categories.get(item.category)?.fill || source.fallback);
+            shape.setAttribute('fill', item.fill || categories.get(item.category)?.fill || source.fallback);
           }
         }
       }
-      else item.node = create(draft);
+      else if (kindOf(item) !== 'task') item.node = create(draft);
       Object.assign(item, draft);
-      item.node.setAttribute('data-cfx-lane-id', item.laneId);
+      if (!item.node) return;
+      if (item.node.hasAttribute('data-cfx-lane-id')) item.node.setAttribute('data-cfx-lane-id', item.laneId);
       refreshReadout(item);
     };
     editor.restore = saved => {
@@ -366,29 +442,42 @@
           lanes.add(item.laneId);
           lanes.add(draft.laneId);
           commitPosition(item, draft);
-        }
+        } else if (draft.parts) item.parts = draft.parts; // A run back at its drawn bounds may still have lost segments.
         return item;
       });
       for (const item of original.values()) {
         deleteMark(item.node);
+        hideTaskLabel(item);
+        linksTouched = true;
         lanes.add(item.laneId);
       }
       lanes.forEach(repackLane);
+      routeLinks();
       registry.schedule?.refresh(root);
       k.refreshKeyboardNavigation(root);
+    };
+    // Hosts see which source segments a run joins, and the tasks a classic task still depends on.
+    const describe = item => {
+      const { parts, ...value } = copyItem(item);
+      if (parts) value.source = parts[0].source;
+      if (parts?.length > 1) value.sources = parts.map(part => part.source);
+      const dependsOn = source.links.filter(([from, to]) => to === item.laneId
+        && (laneKinds.get(from) !== 'task' || editor.items.some(other => other.laneId === from))).map(([from]) => from);
+      return kindOf(item) === 'task' && dependsOn.length ? { ...value, dependsOn } : value;
     };
     const announce = text => { status.textContent = ''; status.textContent = text; };
     const isCurrent = () => editors.get(root) === editor && svg.isConnected;
     // One gate for every gesture: the host may cancel the event or reject through its validator.
     const propose = (operation, item, draft) => {
-      if (!options[operation] || editor.proposing) return false;
+      if (!allows(operation, item || draft) || editor.proposing) return false;
       if (draft && (!Number.isFinite(draft.start) || (draft.end !== null && !(isPoint(draft) && (!item || isPoint(item))) && (!Number.isFinite(draft.end) ||
-          Math.round(draft.end * 864e6) <= Math.round(draft.start * 864e6))) || !laneLabels.has(draft.laneId))) return false;
+          Math.round(draft.end * 864e6) <= Math.round(draft.start * 864e6))) || laneKinds.get(draft.laneId) !== kindOf(item || draft))) return false;
       if (draft && item && samePosition(item, draft)) return false;
+      if (draft && item?.parts) draft.parts = partsFor(item, draft, operation === 'resize');
       const accepted = draft ? { ...item, ...draft } : null;
       const next = { ...editor, items: editor.items.map(other => other === item ? accepted : other).filter(Boolean) };
       if (operation === 'add') next.items.push(accepted);
-      const detail = { operation, item: copyItem(accepted || item), previous: item ? copyItem(item) : null, state: snapshot(next) };
+      const detail = { operation, item: describe(accepted || item), previous: item ? describe(item) : null, state: snapshot(next) };
       const chartId = root.dataset.cfxChartId || '';
       const event = new CustomEvent('cfxscheduleedit', { bubbles: true, composed: true, cancelable: true, detail: structuredClone({ chartId, ...detail }) });
       editor.proposing = true;
@@ -422,6 +511,8 @@
           if (root.dataset.cfxPinnedTarget === k.targetKey(target)) k.unpinTooltip(root);
           if (!isCurrent()) return false;
           deleteMark(item.node);
+          hideTaskLabel(item);
+          linksTouched = true;
           repackLane(item.laneId);
         }
         else {
@@ -429,6 +520,7 @@
           commitPosition(item, draft);
           repackLane(item.laneId);
           if (previousLane !== item.laneId) repackLane(previousLane);
+          routeLinks();
           const tip = root.querySelector('.cfx-tooltip');
           if (root.dataset.cfxPinnedTarget === key) k.pinTip(root, tip, item.node, null, false, isCurrent);
           else if (root.dataset.cfxHoverKey === key) {
@@ -440,6 +532,7 @@
           if (!isCurrent()) return false;
         }
         editor.changed = true;
+        if (operation === 'add' || operation === 'delete') routeLinks();
         if (operation === 'regroup' || operation === 'add') registry.schedule?.refresh(root);
         k.refreshKeyboardNavigation(root);
         if (!isCurrent()) return false;
@@ -460,9 +553,10 @@
       const node = shapeOf(item?.node);
       if (!node) return;
       const shape = node.getBoundingClientRect(), edge = Math.min(6, shape.width / 4);
-      const mode = options.resize && !isPoint(item) && event.clientX - shape.left <= edge ? 'start'
-        : options.resize && !isPoint(item) && shape.right - event.clientX <= edge ? 'end' : 'move';
-      if (mode === 'move' && !options.move && !options.regroup) return;
+      const resize = allows('resize', item);
+      const mode = resize && event.clientX - shape.left <= edge ? 'start'
+        : resize && shape.right - event.clientX <= edge ? 'end' : 'move';
+      if (mode === 'move' && !options.move && !allows('regroup', item)) return;
       editor.drag = { item, mode, origin: pointer(event), moved: false, draft: null, pointerId: event.pointerId };
       event.preventDefault();
     });
@@ -478,17 +572,21 @@
         const base = surface(item.node, shape, item.laneId);
         const transforms = base.layers.map(layer => layer.getAttribute('transform'));
         const caption = base.caption?.node, captionDisplay = caption?.getAttribute('display');
+        const progress = base.progress?.getAttribute('width');
         drag.restore = () => {
           resizeShape(shape, base, width);
+          base.progress?.setAttribute('width', progress);
           if (captionDisplay === null) caption.removeAttribute('display');
           else if (caption) caption.setAttribute('display', captionDisplay);
           base.layers.forEach((layer, index) => {
             if (transforms[index] === null) layer.removeAttribute('transform');
             else layer.setAttribute('transform', transforms[index]);
           });
+          routeLinks();
         };
       }
-      const lane = drag.mode === 'move' && options.regroup ? laneAt(at.y) || item.laneId : item.laneId;
+      const over = drag.mode === 'move' && allows('regroup', item) ? laneAt(at.y) : null;
+      const lane = over && laneKinds.get(over) === kindOf(item) ? over : item.laneId;
       drag.draft = drag.mode === 'start' ? { start: Math.min(item.start + delta, endOf(item) - step), end: item.end, laneId: item.laneId }
         : drag.mode === 'end' ? { start: item.start, end: Math.max(endOf(item) + delta, item.start + step), laneId: item.laneId }
         : { start: item.start + (options.move ? delta : 0), end: item.end === null ? null : item.end + (options.move ? delta : 0), laneId: lane };
@@ -517,7 +615,7 @@
       const at = pointer(event);
       if (at.x < plot.x || at.x > plot.x + plot.width || at.y < plot.y || at.y > plot.y + plot.height) return;
       const laneId = laneAt(at.y);
-      if (!laneId) return;
+      if (!laneId || laneKinds.get(laneId) === 'task') return;
       event.preventDefault();
       event.stopPropagation();
       const start = snap(valueAt(at.x));
@@ -530,22 +628,23 @@
       if (!shapeOf(item?.node) || editor.drag) return;
       let handled = true;
       if (event.altKey && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
-        if (!(event.shiftKey ? options.resize && !isPoint(item) : options.move)) return;
+        if (!allows(event.shiftKey ? 'resize' : 'move', item)) return;
         const delta = event.key === 'ArrowLeft' ? -step : step;
         if (event.shiftKey) propose('resize', item, { start: item.start, end: Math.max(endOf(item) + delta, item.start + step), laneId: item.laneId });
         else propose('move', item, { start: item.start + delta, end: item.end === null ? null : item.end + delta, laneId: item.laneId });
       } else if (event.altKey && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
-        if (!options.regroup) return;
-        const visibleLanes = laneOrder.map(id => ({ id, y: laneCenter(id) })).filter(lane => lane.y !== null).sort((a, b) => a.y - b.y);
+        if (!allows('regroup', item)) return;
+        const visibleLanes = laneOrder.filter(id => laneKinds.get(id) === kindOf(item)).map(id => ({ id, y: laneCenter(id) })).filter(lane => lane.y !== null).sort((a, b) => a.y - b.y);
         const index = visibleLanes.findIndex(lane => lane.id === item.laneId);
         const lane = visibleLanes[index + (event.key === 'ArrowUp' ? -1 : 1)]?.id;
         if (lane) propose('regroup', item, { start: item.start, end: item.end, laneId: lane });
       } else if (event.key === 'Delete' || event.key === 'Backspace') {
         if (!options.delete) return;
-        const next = editor.items.find(other => other !== item && other.laneId === item.laneId && shapeOf(other.node))?.node;
+        const near = editor.items.filter(other => (other.laneId === item.laneId || kindOf(item) === 'task' && kindOf(other) === 'task') && shapeOf(other.node));
+        const at = near.indexOf(item), next = (kindOf(item) !== 'task' && at ? near[0] : near[at + 1] || near[at - 1])?.node;
         if (propose('delete', item, null)) next?.focus();
       } else if (event.key === 'Insert') {
-        if (!options.add) return;
+        if (!allows('add', item)) return;
         const start = snap(endOf(item)), draft = { id: 'new-' + (++editor.added), laneId: item.laneId, start, end: start + options.newItemMinutes * minute, category: options.category || source.category };
         if (propose('add', null, draft) && bar(draft).width > 0) draft.node.focus();
       } else if (addedMarks.has(item.node) && k.hasFeature(root, 'KeyboardNavigation') && !event.altKey && !event.ctrlKey && !event.metaKey) {
@@ -562,11 +661,12 @@
         if (base) {
           const shape = shapeOf(node);
           resizeShape(shape, base, base.width);
+          base.progress?.setAttribute('width', base.progressWidth);
           if (base.region === undefined) delete node._cfxNativeRegion;
           else node._cfxNativeRegion = base.region;
           if (base.openArrow) base.openArrow.removeAttribute('display');
           if (base.openFill) shape.setAttribute('fill', base.openFill);
-          node.setAttribute('data-cfx-lane-id', base.laneId);
+          if (node.hasAttribute('data-cfx-lane-id')) node.setAttribute('data-cfx-lane-id', base.laneId);
           for (const layer of base.layers) layer.replaceWith(...layer.childNodes);
         }
       }
@@ -582,6 +682,9 @@
         if (readout.title) readout.title.textContent = readout.text;
       }
       for (const node of addedMarks) node.remove();
+      for (const label of hiddenLabels) label.classList.remove('cfx-schedule-deleted');
+      restoreLinks();
+      if (restacked) for (const node of Array.from(marks.values()).reverse()) node.parentNode.insertBefore(node, originalNext.get(node));
       status.remove();
       if (editors.get(root) === editor) editors.delete(root);
     });
