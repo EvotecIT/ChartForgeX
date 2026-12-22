@@ -30,7 +30,7 @@
       return { ...item, id, laneId: lane.id, sourceLane: lane.id, source: item.parts?.[0].source ?? index,
         node: marks.get(lane.id + ':' + (item.point ?? index)) };
     }));
-    const editor = { items, laneOrder, drag: null, added: 0, proposing: false };
+    const editor = { items, laneOrder, version: source.version, drag: null, added: 0, proposing: false };
     editors.set(root, editor);
     const status = document.createElement('div');
     status.className = 'cfx-schedule-status'; status.setAttribute('role', 'status');
@@ -331,7 +331,8 @@
       const task = kindOf(item) === 'task', text = task ? taskTime : formatTime;
       const point = isPoint(item), stop = endOf(item), start = text(item.start), end = text(stop), elapsed = duration(stop - item.start);
       const range = point && !task ? start : start + ' – ' + (item.end === null ? source.ongoing : end);
-      const description = task ? laneLabels.get(item.laneId) + ': ' + range + ', ' + node.dataset.cfxCompletion : [laneLabels.get(item.laneId), node.dataset.cfxStateLabel || categories.get(item.category)?.label || item.category, item.label,
+      const facts = task ? range + ', ' + node.dataset.cfxCompletion : range;
+      const description = task ? laneLabels.get(item.laneId) + ': ' + facts : [laneLabels.get(item.laneId), node.dataset.cfxStateLabel || categories.get(item.category)?.label || item.category, item.label,
         point ? range : range + ' (' + elapsed + (item.end === null ? ' ' + source.soFar : '') + ')', node.dataset.cfxMetaDetail].filter(Boolean).join(' · ');
       Object.assign(node.dataset, { cfxStart: item.start, cfxEnd: stop, cfxRangeStart: item.start, cfxRangeEnd: stop, cfxRangeLabel: range,
         cfxFormattedStart: start, cfxFormattedEnd: end });
@@ -348,8 +349,10 @@
         }
         delete node.dataset.cfxRangeInclusiveEndInstant;
       }
-      node.setAttribute('aria-label', description);
-      if (title) title.textContent = description;
+      // Text the chart's author wrote can't be worded again, so the new facts, and lane if it changed, follow it.
+      const describeAs = authored => authored ? [authored, item.laneId !== item.sourceLane && laneLabels.get(item.laneId), facts].filter(Boolean).join(' · ') : description;
+      node.setAttribute('aria-label', describeAs(item.name));
+      if (title) title.textContent = describeAs(item.tooltip);
     };
     const paintNewCategory = (node, shape, category) => {
       if (category?.outline) {

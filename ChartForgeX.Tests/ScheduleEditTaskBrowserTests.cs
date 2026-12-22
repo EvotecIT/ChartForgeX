@@ -93,6 +93,31 @@ public sealed class ScheduleEditTaskBrowserTests {
 
     private sealed record HtmlBrowserSessionView(IPage Page, int Width, int Height);
 
+    [BrowserFact]
+    public async Task AnAuthoredTooltipStaysAndAChangedChartRefusesTheState() {
+        if (!Enabled) return;
+        Chart Source() {
+            var chart = ScheduleEditTaskStateTests.Tasks();
+            chart.Series[2].UpdateGanttItem(0, chart.Series[2].GanttItems[0].WithMarkOptions(new ChartMarkOptions(tooltip: "Needs a sign-off")));
+            return chart;
+        }
+        await using var session = await OpenAsync(Source().ToInteractiveHtmlPage(Edit), 980, 620);
+        var page = await StartAsync(session.Page);
+        Task<string?> Name(string series) => page.Locator(Mark(series)).GetAttributeAsync("aria-label");
+        await page.Locator(Mark("build")).FocusAsync();
+        await page.Keyboard.PressAsync("Alt+ArrowRight");
+        await page.WaitForFunctionAsync("() => changes.length === 1");
+        Assert.StartsWith("Build: ", await Name("build"));
+        var tooltip = await page.Locator(Mark("build")).EvaluateAsync<string?>("node => node.querySelector('title')?.textContent ?? null");
+        Assert.StartsWith("Needs a sign-off · ", tooltip);
+
+        // The state keeps the page's version, so C# accepts it for this chart and not for one it already changed.
+        var state = await StateAsync(page);
+        Assert.NotNull(state.Version);
+        var chart = state.ApplyTo(Source());
+        Assert.False(state.Matches(chart));
+    }
+
     [BrowserTheory]
     [InlineData(false)]
     [InlineData(true)]
@@ -448,7 +473,7 @@ public sealed class ScheduleEditTaskBrowserTests {
     [BrowserTheory]
     [InlineData("Cutover window")]
     [InlineData("Design phase, owned by Ops")]
-    public async Task AnEditedTaskReportsItsProgressWhateverItsAuthoredLabelSays(string label) {
+    public async Task AnEditedTaskReportsItsDatesAndProgressAfterItsAuthoredLabel(string label) {
         if (!Enabled) return;
         var chart = ScheduleEditTaskStateTests.Tasks();
         var design = chart.Series.Single(series => series.Id.Value == "design");
@@ -458,7 +483,7 @@ public sealed class ScheduleEditTaskBrowserTests {
         Assert.Equal(label, await page.Locator(Mark("design")).GetAttributeAsync("aria-label"));
         await page.Locator(Mark("design")).FocusAsync();
         await page.Keyboard.PressAsync("Alt+ArrowRight");
-        Assert.Equal("Design: 2026-10-11 – 2026-10-18, 60%", await page.Locator(Mark("design")).GetAttributeAsync("aria-label"));
+        Assert.Equal(label + " · 2026-10-11 – 2026-10-18, 60%", await page.Locator(Mark("design")).GetAttributeAsync("aria-label"));
         AssertNoConsoleErrors(session);
     }
 

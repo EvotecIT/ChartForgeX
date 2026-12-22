@@ -1018,15 +1018,21 @@ HtmlScheduleEditState.Parse(json).ApplyTo(chart);
 
 `ApplyTo` changes the chart, so SVG, PNG and HTML all render the accepted
 schedule. Give each task and lane a stable `id:`; the state names rows by it.
-The state holds every editable row, not only the edited ones, so apply it to the
-version of the chart the page was rendered from. If the host's data has changed
-since then, render the page again before accepting more edits.
+The state holds every editable row, not only the edited ones, so it only fits the
+version of the schedule the page was rendered from. The state carries that
+`version`, and `ApplyTo` throws an `ArgumentException` without changing the chart
+when the dates, items, categories, labels or details of those rows have changed since. Call
+`Matches(chart)` first to check. Names, colours, progress, row order and new rows
+can change freely. When a state no longer matches, render the page again before
+accepting more edits.
 
 Each state describes every edit since the page was rendered, not only the last
-one. Keep the latest state and apply it once to the original chart. Applying a
-second state from the same page to a chart that already has the first one can
-fail or give a segment another segment's details, because items are matched by
-their position in the original chart.
+one. Keep the latest state and apply it once to the original chart. A second
+state from the same page is refused on a chart that the first one changed. JSON
+without a `version`, such as a state saved by an earlier release, isn't checked.
+
+After an edit, a mark with its own accessible label or tooltip keeps that text and
+adds the new dates, and a task's progress, after it. Other marks are described again from the new dates.
 
 - **Tasks** keep their ID, progress, section, style and dependencies. Edits don't
   reschedule linked tasks: the event's `item.dependsOn` lists the predecessors, so
@@ -1048,7 +1054,11 @@ reversed, logarithmic, symmetric-logarithmic, trading-session or otherwise
 unevenly spaced X axis stay read-only. Vertical Gantt markers and `AddTimelineItem`
 ranges can't be edited.
 
-Migration: with editing enabled, state timeline segments and classic Gantt tasks
+Migration: `ApplyTo` now refuses a state from another version of the schedule. A
+host that applied each `cfxschedulechange` state to the same chart object should
+keep the original chart and apply only the latest state.
+
+With editing enabled, state timeline segments and classic Gantt tasks
 are now editable too. Set `ScheduleEditing.Targets` to
 `HtmlChartScheduleEditingTargets.GanttLanes` to keep the earlier behaviour.
 `AddGanttTask`, `AddGanttMilestone` and their `ChartSeries` factories have new
