@@ -78,7 +78,7 @@ public sealed partial class TopologyHtmlRenderer {
         if (!Horizontal(direction) && chart.LayoutMode == TopologyLayoutMode.Layered) {
             // A phone shows the vertical drawing at about its own width, so it is laid out at that width and grows downward
             // to fit its content. Fitting a wider drawing into the phone would shrink every label with it.
-            copy.Viewport = new TopologyViewport(NarrowDrawingWidth(copy), copy.Viewport.Height, copy.Viewport.Padding);
+            copy.Viewport = new TopologyViewport(NarrowDrawingWidth(chart, resolved), copy.Viewport.Height, copy.Viewport.Padding);
             tall.FitContentToViewport = false;
         }
         // A hierarchy view's own direction would otherwise be applied over the narrow one.
@@ -94,10 +94,14 @@ public sealed partial class TopologyHtmlRenderer {
     // Laid out at this width, the vertical drawing keeps its text at nearly its own size on the narrowest common phones.
     internal const double NarrowDrawingTargetWidth = 360;
 
-    // The narrow width, widened for the widest card so a card never has to shrink to fit, and never wider than the drawing was.
-    private static double NarrowDrawingWidth(TopologyChart chart) {
-        var widest = chart.Nodes.Select(node => node.Width).DefaultIfEmpty(0).Max() + Math.Max(24, chart.Viewport.Padding) * 2;
-        return Math.Min(chart.Viewport.Width, Math.Max(NarrowDrawingTargetWidth, widest));
+    // The narrow width, widened for the widest card the drawing shows (after its view and display mode) so a card never
+    // has to shrink to fit, and never wider than the authored drawing.
+    internal static double NarrowDrawingWidth(TopologyChart authored, TopologyRenderOptions options) {
+        var probe = options.CloneForRendering();
+        var shown = TopologyLayoutEngine.Prepare(authored, probe.View, probe);
+        var widest = shown.Nodes.Where(node => EffectiveNodeDisplayMode(node, probe) != TopologyNodeDisplayMode.Hidden)
+            .Select(node => node.Width).DefaultIfEmpty(0).Max() + Math.Max(24, authored.Viewport.Padding) * 2;
+        return Math.Min(authored.Viewport.Width, Math.Max(NarrowDrawingTargetWidth, widest));
     }
 
     // The direction the authored drawing is laid out in: a hierarchy view's own direction wins over the chart's.

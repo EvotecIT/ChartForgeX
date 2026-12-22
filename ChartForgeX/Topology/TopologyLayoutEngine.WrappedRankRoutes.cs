@@ -108,7 +108,22 @@ internal static partial class TopologyLayoutEngine {
             Join(gaps, (route.LowSlot.Rank, lines[route.LowSlot.Rank].Length - 1), (route, true));
         }
 
-        foreach (var pair in channels) {
+        // Distinct stretches can overlap, for example the gutter between narrow cards around the gutter between wide ones,
+        // so a track is checked against every track already laid in an overlapping stretch, not only its own.
+        var taken = new List<(double Value, (double From, double To) Stretch)>();
+        double Track(double wanted, (double From, double To) stretch) {
+            bool Clear(double value) => value >= stretch.From && value <= stretch.To
+                && taken.All(other => other.Stretch == stretch || other.Stretch.To <= stretch.From || other.Stretch.From >= stretch.To
+                    || Math.Abs(other.Value - value) >= WrappedRouteSpacing - 0.01);
+            for (var step = 0; step <= 64; step++) {
+                var offset = step * WrappedRouteSpacing / 2;
+                if (Clear(wanted + offset)) return wanted + offset;
+                if (Clear(wanted - offset)) return wanted - offset;
+            }
+            return wanted;
+        }
+
+        foreach (var pair in channels.OrderBy(pair => pair.Key.To - pair.Key.From)) {
             var free = pair.Key;
             // A shared corridor is listed for both of its ends; it takes one track.
             var users = pair.Value.Where(item => item.Low || !item.Route.Shared).ToList();
@@ -121,6 +136,8 @@ internal static partial class TopologyLayoutEngine {
                 var value = double.IsNegativeInfinity(free.From) ? free.To - i * WrappedRouteSpacing
                     : double.IsPositiveInfinity(free.To) ? free.From + i * WrappedRouteSpacing
                     : free.From + (free.To - free.From) * (i + 1) / (ordered.Count + 1);
+                value = Track(value, free);
+                taken.Add((value, free));
                 if (isLow) route.LowChannel = value;
                 if (!isLow || route.Shared) route.HighChannel = value;
             }
@@ -181,6 +198,7 @@ internal static partial class TopologyLayoutEngine {
             var highPort = horizontal ? TopologyEdgePort.Left : TopologyEdgePort.Top;
             edge.SourcePort = route.Reversed ? highPort : lowPort;
             edge.TargetPort = route.Reversed ? lowPort : highPort;
+            edge.LayoutInference |= TopologyEdgeLayoutInference.SourcePort | TopologyEdgeLayoutInference.TargetPort;
             // A curved edge keeps soft corners on its channel route.
             if (edge.Routing == TopologyEdgeRouting.Curved && edge.Interpolation == null && edge.PathGeometry == null) edge.Interpolation = TopologyEdgeInterpolation.Rounded;
             edge.Metadata["layout.route"] = "wrapped-rank-channel";

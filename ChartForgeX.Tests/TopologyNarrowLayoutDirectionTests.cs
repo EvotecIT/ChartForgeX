@@ -53,6 +53,30 @@ public sealed class TopologyNarrowLayoutDirectionTests {
     }
 
     [Fact]
+    public void NarrowDrawingWidth_ViewLeavingOutTheWideCard_SizesForTheCardsItShows() {
+        var chart = TopologyChart.Create().Viewport(new TopologyViewport(960, 680, 24)).Legend((TopologyLegend?)null)
+            .LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(TopologyLayoutDirection.LeftToRight)
+            .AddAutoNode("admins", "Administrators", width: 200).AddAutoNode("dc", "Domain controllers", width: 200).AddAutoNode("wall", "Wide card", width: 600)
+            .AddEdge("a-dc", "admins", "dc", "RDP").AddEdge("a-wall", "admins", "wall", "RDP");
+        var options = Options();
+        options.View = new TopologyView();
+        options.View.NodeIds.AddRange(new[] { "admins", "dc" });
+
+        // Counting the 600-pixel card the view leaves out made the narrow layout 648 pixels wide.
+        Assert.Equal(TopologyHtmlRenderer.NarrowDrawingTargetWidth, TopologyHtmlRenderer.NarrowDrawingWidth(chart, options), 3);
+    }
+
+    [Fact]
+    public void NarrowDrawingWidth_CardWiderThanTheAuthoredHeight_WidensUpToTheAuthoredWidth() {
+        var chart = TopologyChart.Create().Viewport(new TopologyViewport(1200, 700, 24)).Legend((TopologyLegend?)null)
+            .LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(TopologyLayoutDirection.LeftToRight)
+            .AddAutoNode("source", "Source", width: 200).AddAutoNode("wide", "Wide target", width: 680).AddEdge("s-w", "source", "wide");
+
+        // The cap is the authored width (1200), not the authored height (700) the turned viewport carries.
+        Assert.Equal(728, TopologyHtmlRenderer.NarrowDrawingWidth(chart, Options()), 3);
+    }
+
+    [Fact]
     public void RenderInteractiveFragment_NarrowVariant_NeverChangesTheCallersChartWhileItRenders() {
         var chart = Chart();
         var options = Options();

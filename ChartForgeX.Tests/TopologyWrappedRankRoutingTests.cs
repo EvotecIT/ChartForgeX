@@ -29,6 +29,45 @@ public sealed class TopologyWrappedRankRoutingTests {
         Assert.All(report.EdgeLabels, label => Assert.Equal(0, label.RouteDistance));
     }
 
+    [Fact]
+    public void Analyze_WrappedRankInsideAnAutomaticGroup_ReplansChannelsAfterTheGroupIsPacked() {
+        var chart = Wrapped(TopologyLayoutDirection.TopToBottom, TopologyEdgeRouting.Curved).AddAutoGroup("roles", "Server roles");
+        foreach (var node in chart.Nodes.Where(node => node.Id.StartsWith("role", StringComparison.Ordinal))) node.GroupId = "roles";
+        var prepared = chart.Prepare(Options());
+
+        // Packing the group puts its members in one row; channels planned for the wrapped rows would end inside the cards.
+        Assert.DoesNotContain(prepared.LayoutChart.Edges, edge => edge.Metadata.TryGetValue("layout.route", out var route) && route == "wrapped-rank-channel"
+            && prepared.LayoutChart.Nodes.Single(node => node.Id == edge.TargetNodeId).GroupId == "roles");
+        Assert.Empty(prepared.Analyze().RouteCrossings.Where(c => c.Kind == TopologyLayoutRouteCrossingKind.Node).Select(c => c.EdgeId + " -> " + c.ObstacleId));
+    }
+
+    [Fact]
+    public void Prepare_RankWrappedIntoSeveralRows_MarksTheChannelPortsAsInferred() {
+        var routed = Wrapped(TopologyLayoutDirection.TopToBottom, TopologyEdgeRouting.Orthogonal).Prepare(Options()).LayoutChart.Edges
+            .Where(edge => edge.Metadata.TryGetValue("layout.route", out var route) && route == "wrapped-rank-channel").ToArray();
+
+        Assert.NotEmpty(routed);
+        Assert.All(routed, edge => Assert.Equal(TopologyEdgeLayoutInference.SourcePort | TopologyEdgeLayoutInference.TargetPort, edge.LayoutInference));
+    }
+
+    [Fact]
+    public void Analyze_ChannelsOfNarrowAndWideCardGuttersSharingACentre_KeepTheirTracksApart() {
+        // The gutter between the narrow source cards and the one between the wide target cards are centred on the same
+        // line; a channel in each used to take that centre and draw one edge on top of the other.
+        var chart = TopologyChart.Create().Viewport(new TopologyViewport(680, 1200, 24)).Legend((TopologyLegend?)null)
+            .LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(TopologyLayoutDirection.TopToBottom);
+        for (var i = 0; i < 5; i++) chart.AddAutoNode("s" + i, "Source " + i, width: 160, height: 56);
+        for (var i = 0; i < 3; i++) chart.AddAutoNode("t" + i, "Target " + i, width: 240, height: 64);
+        for (var i = 0; i < 5; i++) {
+            for (var j = 0; j < 3; j++) chart.AddEdge("s" + i + "t" + j, "s" + i, "t" + j, routing: TopologyEdgeRouting.Straight);
+        }
+        var options = new TopologyRenderOptions { IncludeLegend = false, FitContentToViewport = true, LayeredRankSpacing = 200, LayeredNodeSpacing = 36 };
+
+        var overlaps = chart.Prepare(options).Analyze().RouteOverlaps.Where(overlap => !overlap.IsIntentional);
+
+        Assert.Empty(overlaps.Select(overlap => overlap.FirstEdgeId + " / " + overlap.SecondEdgeId));
+    }
+
     // Three source groups above five server roles that need two rows in a phone-shaped drawing.
     private static TopologyChart Wrapped(TopologyLayoutDirection direction, TopologyEdgeRouting routing) {
         var vertical = direction is TopologyLayoutDirection.TopToBottom or TopologyLayoutDirection.BottomToTop;
