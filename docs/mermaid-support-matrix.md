@@ -125,7 +125,7 @@ Packet and Sankey have no preset palette in Mermaid, so a preset changes only th
 | Packet | `packet.blockStrokeColor`, `packet.labelColor` |
 | Tree view | `treeView.labelColor`, `treeView.lineColor`, `treeView.descriptionColor`, `treeView.highlightStroke` |
 | Railroad, Ishikawa | `mainBkg` |
-| Quadrant, XY chart, Cynefin, Wardley | Their own nested colour settings, listed in the [Mermaid guide](mermaid.md) |
+| Quadrant, XY chart, Cynefin, Wardley | Their own nested colour settings, listed in the [Mermaid guide](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/mermaid.md) |
 
 The `redux-color` and `redux-dark-color` presets also read two arrays. `borderColorArray` applies to Sequence, Class, ER, Requirement, State, Use case, Git graph, Timeline and Venn; `bkgColorArray` to Sequence, Class, ER, Requirement, Use case and Journey.
 
