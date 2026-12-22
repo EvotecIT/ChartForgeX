@@ -50,9 +50,8 @@ Gallery cards open their live page (chart grids as an interactive dashboard, top
 
 ## Mermaid
 
-Grammar coverage is broad; the remaining work is fidelity and honest results. The reference is Mermaid.js 12.2.0, with 10.9.8 and 11.17.2 kept as compatibility lanes.
+Grammar coverage is broad; the remaining work is fidelity and honest results. The reference is Mermaid.js 12.4.1, with 10.9.8 and 11.17.2 kept as compatibility lanes.
 
-- [ ] **Theme mapping.** Source `theme`, `themeVariables`, palettes and typography map into the shared diagram theme; Mermaid 12 `look`/`layout` and older `defaultRenderer` get a documented mapping or diagnostic. Done when an authored Mermaid theme visibly changes the native render.
 - [ ] **Feature coverage per family.** The conformance corpus grows from representative examples to per-feature fixtures, with malformed-source cases for every family. Done when each matrix row lists its positive and negative fixtures.
 - [ ] **Remaining approximations.** Retained-only or approximate features (styles and edge IDs beyond Flowchart/Class/ER/Requirement, safe rich text in the other families, sequence spacing and participant presentation, dense State/ER routing) either render natively or stay listed as limits in the matrix.
 - [ ] **Reference comparisons.** Extend the browser comparison against upstream Mermaid from Flowchart to every family, recording intentional differences rather than chasing pixel equality. Each completed contract reaches `MermaidRenderer`, the typed APIs, `ChartForgeX.Markup.Mermaid`, examples and host paths.

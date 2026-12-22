@@ -53,11 +53,18 @@ internal sealed class MermaidWardleySettings {
         }
         void Invalid(MermaidConfigurationSetting setting, string reason) => error(setting, "Mermaid configuration '" + setting.Path + "' " + reason + ".");
     }
-    internal WardleyMapStyle? Style() {
-        if (_colors.Count == 0) return null;
-        ChartColor? Color(string name) => _colors.TryGetValue(name, out var value) ? value : null;
-        return new WardleyMapStyle(Color("backgroundColor"), Color("axisColor"), Color("axisTextColor"), Color("gridColor"),
-            Color("componentFill"), Color("componentStroke"), Color("componentLabelColor"), Color("linkStroke"), Color("evolutionStroke"),
-            Color("annotationStroke"), Color("annotationTextColor"), Color("annotationFill"));
+    /// <summary>Combines authored map roles with the defaults Mermaid derives for them from the shared theme colours.</summary>
+    internal WardleyMapStyle? Style(MermaidThemePreset? roles) {
+        var any = _colors.Count > 0;
+        ChartColor? Color(string name, string role) {
+            if (_colors.TryGetValue(name, out var value)) return value;
+            if (roles?.TryGet(role, out value) != true) return null;
+            any = true; return value;
+        }
+        var style = new WardleyMapStyle(Color("backgroundColor", "background"), Color("axisColor", "lineColor"), Color("axisTextColor", "primaryTextColor"),
+            Color("gridColor", "gridColor"), Color("componentFill", "background"), Color("componentStroke", "lineColor"),
+            Color("componentLabelColor", "primaryTextColor"), Color("linkStroke", "lineColor"), Color("evolutionStroke", "wardley.evolutionStroke"),
+            Color("annotationStroke", "lineColor"), Color("annotationTextColor", "primaryTextColor"), Color("annotationFill", "background"));
+        return any ? style : null;
     }
 }

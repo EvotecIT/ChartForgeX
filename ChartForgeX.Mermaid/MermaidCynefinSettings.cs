@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using ChartForgeX.Primitives;
+using ChartForgeX.Rendering;
 using ChartForgeX.Topology;
 
 namespace ChartForgeX.Mermaid;
@@ -61,6 +62,20 @@ internal sealed class MermaidCynefinSettings {
             Invalid(setting, "must be a boolean"); return null;
         }
         void Invalid(MermaidConfigurationSetting setting, string message) => error(setting, "Mermaid configuration '" + setting.Path + "' " + message + ".");
+    }
+
+    /// <summary>Whether the source theme names an opaque dark or light canvas. Null leaves the domain fills to the theme mode.</summary>
+    internal bool? DarkCanvas { get; private set; }
+
+    /// <summary>Fills paint roles the source leaves open from the resolved theme, without changing the parsed settings.</summary>
+    internal MermaidCynefinSettings WithRoles(MermaidThemePreset? roles) {
+        if (roles == null) return this;
+        var darkCanvas = roles.TryGet("background", out var canvas) && canvas.A == 255 ? ChartColorMath.RelativeLuminance(canvas) < .5 : (bool?)null;
+        var result = new MermaidCynefinSettings { ShowDomainDescriptions = ShowDomainDescriptions, UseMaxWidth = UseMaxWidth, DarkCanvas = darkCanvas };
+        foreach (var pair in _numbers) result._numbers[pair.Key] = pair.Value;
+        foreach (var name in Colors)
+            if (_colors.TryGetValue(name, out var color) || roles.TryGet("cynefin." + name, out color)) result._colors[name] = color;
+        return result;
     }
 
     internal double Number(string name, double fallback) => _numbers.TryGetValue(name, out var value)

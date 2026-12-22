@@ -56,24 +56,26 @@ internal static class MermaidPresentation {
             foreach (var edge in topology.Edges)
                 if (edge.LineStyle == TopologyEdgeLineStyle.Auto && edge.DashPattern.Count == 0 && edge.Status == TopologyHealthStatus.Unknown) edge.LineStyle = TopologyEdgeLineStyle.Solid;
             foreach (var node in topology.Nodes) if (node.Status == TopologyHealthStatus.Unknown) node.ShowStatusBadge = false;
+            MermaidFamilyPaints.Apply(topology, document, host);
             MermaidNativeStyles.ResolveLetterSpacing(topology);
         } else if (model is Chart chart) {
             chart.Accessibility.Name = document.Accessibility.Name;
             chart.Accessibility.Description = document.Accessibility.Description;
             if (document.Theme != null) chart.ThemeMode(Mode(document.Theme));
-            chart.Theme(Theme(chart.Options.Theme, document.Configuration, host, diagram: document.Kind == MermaidDiagramKind.Gantt));
+            if (host?.ThemeMode != null) chart.ThemeMode(host.ThemeMode.Value);
+            chart.Theme(Theme(chart.Options.Theme, document.Configuration, host, diagram: document.Kind == MermaidDiagramKind.Gantt, card: true));
             if (document.Kind == MermaidDiagramKind.Gantt) chart.Options.ShowCard = false;
             // Native charts are transparent by default. An authored canvas color also requests its paint.
             if (document.Kind == MermaidDiagramKind.Gantt || document.Configuration.ThemeColors?.HasBackground == true) chart.TransparentBackground(false);
-            document.Configuration.ChartColors?.Apply(chart);
+            MermaidFamilyPaints.Apply(chart, document, host);
             document.Configuration.RadarTheme?.Apply(chart);
-            if (host?.ThemeMode != null) chart.ThemeMode(host.ThemeMode.Value);
         } else if (model is IVisualBlock block) {
             block.Options.Accessibility.Name = document.Accessibility.Name;
             block.Options.Accessibility.Description = document.Accessibility.Description;
             if (document.Theme != null) block.Options.ThemeMode = Mode(document.Theme);
             if (host?.ThemeMode != null) block.Options.ThemeMode = host.ThemeMode.Value;
-            block.Options.Theme = Theme(block.Options.Theme, document.Configuration, host, diagram: block is GitGraphBlock);
+            block.Options.Theme = Theme(block.Options.Theme, document.Configuration, host, diagram: block is GitGraphBlock, card: true);
+            MermaidFamilyPaints.Apply(block, document, host);
             if (block is GitGraphBlock) {
                 block.Options.ShowCard = false;
                 block.Options.TransparentBackground = false;
@@ -90,12 +92,12 @@ internal static class MermaidPresentation {
         return model;
     }
 
-    private static VisualTheme Theme(VisualTheme source, MermaidSourceConfiguration configuration, MermaidPresentationOptions? host, MermaidThemePreset? resolved = null, double? defaultFontSize = null, bool diagram = true) {
+    private static VisualTheme Theme(VisualTheme source, MermaidSourceConfiguration configuration, MermaidPresentationOptions? host, MermaidThemePreset? resolved = null, double? defaultFontSize = null, bool diagram = true, bool card = false) {
         var preset = resolved ?? configuration.Preset?.Resolve(host?.ThemeMode ?? Mode(configuration.Theme ?? "default"), host?.Theme != null, configuration.Theme);
         // An explicit host owns the base palette. Typed source node, edge and Sequence
         // role paints remain more specific and are applied by their existing native owners.
         var basis = diagram ? DiagramTheme.Apply(source) : source;
-        var theme = host?.Theme ?? preset?.Apply(basis) ?? basis;
+        var theme = host?.Theme ?? preset?.Apply(basis, card) ?? basis;
         return theme.WithTypography(Typography(theme.Typography, configuration, host, defaultFontSize));
     }
 

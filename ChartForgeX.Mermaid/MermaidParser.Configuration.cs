@@ -106,8 +106,7 @@ public sealed partial class MermaidParser {
 
     private static bool IsConfigurationScalarPath(string path) {
         if (MermaidCynefinSettings.IsScalarPath(path) || MermaidSwimlaneSettings.IsScalarPath(path) || MermaidGraphSettings.IsScalarPath(path)) return true;
-        if (MermaidRequirementThemeSettings.IsScalarPath(path)) return true;
-        if (MermaidSequenceSettings.IsScalarPath(path) || MermaidRadarThemeSettings.IsScalarPath(path) || MermaidChartColorSettings.IsScalarPath(path) || MermaidThemeColorSettings.IsScalarPath(path)) return true;
+        if (MermaidSequenceSettings.IsScalarPath(path) || MermaidRadarThemeSettings.IsScalarPath(path) || MermaidThemeColorSettings.IsScalarPath(path)) return true;
         if (MermaidPacketSettings.IsPath(path) || MermaidGitGraphSettings.IsScalarPath(path) || MermaidIshikawaSettings.IsScalarPath(path) || MermaidC4Settings.IsScalarPath(path) || MermaidUseCaseSettings.IsScalarPath(path) || MermaidWardleySettings.IsScalarPath(path) || MermaidQuadrantSettings.IsScalarPath(path) || MermaidXYChartSettings.IsScalarPath(path)) return true;
         var key = path.Substring(path.LastIndexOf('.') + 1);
         return key == "theme" || key == "fontFamily" || key == "fontSize" || key == "layout" || key == "look" || MermaidRadarSettings.IsScalarPath(path) || MermaidSankeySettings.IsScalarPath(path) || MermaidTreemapSettings.IsScalarPath(path) || MermaidMindMapSettings.IsScalarPath(path) || MermaidTreeViewSettings.IsScalarPath(path) || MermaidKanbanSettings.IsScalarPath(path);
@@ -143,15 +142,12 @@ public sealed partial class MermaidParser {
         configuration.FontFamily = ReadString("fontFamily");
         var fontSize = configuration.Last("themeVariables.fontSize") ?? (kind == MermaidDiagramKind.Ishikawa ? configuration.Last("fontSize") : null);
         configuration.FontSize = ReadConfigurationFontSize(fontSize, result, out var invalidFontSize);
-        configuration.Preset=MermaidThemePresetInputs.Read(configuration,kind==MermaidDiagramKind.Sequence,(setting,message)=>ConfigurationError(result,setting.Span,message),
-            topology:kind is MermaidDiagramKind.Flowchart or MermaidDiagramKind.Swimlane or MermaidDiagramKind.Agentflow);
+        configuration.Preset=MermaidThemePresetInputs.Read(configuration,kind,(setting,message)=>ConfigurationError(result,setting.Span,message));
         configuration.ThemeColors = MermaidThemeColorSettings.Read(configuration, (setting, message) => ConfigurationError(result, setting.Span, message));
         if (kind == MermaidDiagramKind.Cynefin) {
             configuration.Cynefin = MermaidCynefinSettings.Read(configuration,
                 (setting, message) => ConfigurationError(result, setting.Span, message));
         }
-        if (kind == MermaidDiagramKind.Requirement) configuration.RequirementTheme = MermaidRequirementThemeSettings.Read(configuration,
-            (setting, message) => ConfigurationError(result, setting.Span, message));
         if (kind == MermaidDiagramKind.Sequence) configuration.Sequence = MermaidSequenceSettings.Read(configuration,
             (setting, message) => ConfigurationError(result, setting.Span, message));
         if (kind == MermaidDiagramKind.Quadrant) configuration.Quadrant = MermaidQuadrantSettings.Read(configuration,
@@ -161,10 +157,7 @@ public sealed partial class MermaidParser {
         if (kind == MermaidDiagramKind.Radar) {
             configuration.Radar = MermaidRadarSettings.Read(configuration, (setting, message) => ConfigurationError(result, setting.Span, message));
             configuration.RadarTheme = MermaidRadarThemeSettings.Read(configuration, (setting, message) => ConfigurationError(result, setting.Span, message));
-            configuration.ChartColors = MermaidChartColorSettings.Read(configuration, (setting, message) => ConfigurationError(result, setting.Span, message));
         }
-        if (kind == MermaidDiagramKind.Pie)
-            configuration.ChartColors = MermaidChartColorSettings.Read(configuration, (setting, message) => ConfigurationError(result, setting.Span, message), pie: true);
         if (kind == MermaidDiagramKind.XYChart)
             configuration.XYChart = MermaidXYChartSettings.Read(configuration, (setting, message) => ConfigurationError(result, setting.Span, message));
         if (kind == MermaidDiagramKind.Sankey)
@@ -201,37 +194,56 @@ public sealed partial class MermaidParser {
         foreach (var setting in configuration.Settings) {
             if (MermaidFlowchartCurves.Applies(kind) && setting.Path == "flowchart.curve" && setting.IsString && MermaidFlowchartCurves.TryKind(setting.Value, out _)) continue;
             if (configuration.Cynefin?.Handles(setting.Path) == true || configuration.Swimlane?.Handles(setting.Path) == true || configuration.Graph?.Handles(setting.Path) == true) continue;
-            if (configuration.RequirementTheme?.Handles(setting.Path) == true) continue;
             if (configuration.TreeView?.Handles(setting.Path) == true || configuration.Kanban?.Handles(setting.Path) == true || configuration.Ishikawa?.Handles(setting.Path) == true) continue;
             if (configuration.Sequence?.Handles(setting.Path) == true || configuration.C4?.Handles(setting.Path) == true || configuration.UseCase?.Handles(setting.Path) == true || configuration.Wardley?.Handles(setting.Path) == true || configuration.Quadrant?.Handles(setting.Path) == true || configuration.XYChart?.Handles(setting.Path) == true) continue;
             if (configuration.ThemeColors?.Handles(setting.Path) == true) continue;
-            if (configuration.RadarTheme?.Handles(setting.Path) == true || configuration.ChartColors?.Handles(setting.Path) == true) continue;
+            if (configuration.RadarTheme?.Handles(setting.Path) == true) continue;
             if (kind == MermaidDiagramKind.Packet && MermaidPacketSettings.IsHandledPath(setting.Path)) continue;
             if (configuration.Radar?.Handles(setting.Path) == true) continue;
             if (configuration.Sankey?.Handles(setting.Path) == true || configuration.Treemap?.Handles(setting.Path) == true) continue;
             if (configuration.MindMap?.Handles(setting.Path) == true || configuration.GitGraph?.Handles(setting.Path) == true) continue;
             if(kind==MermaidDiagramKind.Sequence&&setting.Path=="themeVariables.dropShadow"&&ReferenceEquals(setting,configuration.Last(setting.Path))&&configuration.Preset?.HasSupportedShadowSetting==true)continue;
             var theme = Selected("theme");
-            if(kind==MermaidDiagramKind.Sequence && (setting.Path=="look"||setting.Path=="sequence.look") && setting.IsString && setting.Value is "classic" or "neo")continue;
+            if (IsNativeAppearance(setting, scope, kind)) continue;
             var font = Selected("fontFamily");
             if (setting.Path == "themeVariables.fontSize" && !ReferenceEquals(setting, fontSize)) continue;
             if (ReferenceEquals(setting, fontSize) && invalidFontSize) continue;
             if ((invalidFontSize || fontSize?.Value != null) && setting.Path.StartsWith("themeVariables.fontSize.", StringComparison.Ordinal)) continue;
             if (ReferenceEquals(setting, fontSize) && configuration.FontSize.HasValue) continue;
-            if (ReferenceEquals(setting, theme) && setting.IsString && (IsNativeTheme(setting.Value)||kind==MermaidDiagramKind.Sequence&&MermaidThemePreset.IsKnown(setting.Value))) {
+            if (ReferenceEquals(setting, theme) && setting.IsString && (IsNativeTheme(setting.Value) || MermaidThemePreset.IsKnown(setting.Value))) {
                 continue;
             } else if (ReferenceEquals(setting, font) && setting.IsString && !string.IsNullOrWhiteSpace(setting.Value)) continue;
             else if ((setting.Path == "theme" || setting.Path == scope + ".theme" || setting.Path == "fontFamily" || setting.Path == "themeVariables.fontFamily") &&
                 !ReferenceEquals(setting, theme) && !ReferenceEquals(setting, font) &&
                 !(setting.Path == scope + ".theme" && IsUnusableAppearance("theme", setting))) continue;
 
-            var message = ReferenceEquals(setting, theme) && setting.IsString && !IsNativeTheme(setting.Value)
-                ? "Mermaid theme '" + setting.Value + "' uses native static presentation; supported source settings still apply."
+            var appearance = AppearanceKey(setting.Path, scope);
+            var message = ReferenceEquals(setting, theme) && setting.IsString
+                ? "Mermaid theme '" + setting.Value + "' has no native preset; the native theme is used and other supported source settings still apply."
+                : appearance == "look" ? "Mermaid configuration '" + setting.Path + "' has no native drawing style for '" + setting.Value + "'; the native look is used."
+                : appearance != null ? "Mermaid configuration '" + setting.Path + "' requests '" + setting.Value + "', which is not available; the native layout is used."
                 : "Mermaid source configuration '" + setting.Path + "' is retained but not applied to static rendering.";
             Add(result, setting.Span.Line, setting.Span.Column, setting.Span.Length, MermaidDiagnosticSeverity.Warning, message,
                 setting.Path == "layout" || setting.Path == "defaultRenderer" || setting.Path.EndsWith(".layout", StringComparison.Ordinal) || setting.Path.EndsWith(".defaultRenderer", StringComparison.Ordinal)
                     ? MermaidDiagnosticCodes.UnsupportedLayout : MermaidDiagnosticCodes.UnsupportedConfiguration);
         }
+    }
+
+    private static string? AppearanceKey(string path, string? scope) {
+        foreach (var key in new[] { "look", "layout", "defaultRenderer" }) if (path == key || path == scope + "." + key) return key;
+        return null;
+    }
+
+    /// <summary>
+    /// Mermaid's classic and neo looks both map to the flat native drawing, and its layered engines map to the native
+    /// layout of the family. Other values stay diagnosed.
+    /// </summary>
+    private static bool IsNativeAppearance(MermaidConfigurationSetting setting, string? scope, MermaidDiagramKind kind) {
+        var key = AppearanceKey(setting.Path, scope);
+        if (key == null || !setting.IsString) return false;
+        if (key == "look") return setting.Value is "classic" or "neo";
+        return setting.Value is "dagre" or "dagre-d3" or "dagre-wrapper" or "layered"
+            || setting.Value == "swimlane" && kind == MermaidDiagramKind.Swimlane || setting.Value == "tidy-tree" && kind == MermaidDiagramKind.MindMap;
     }
 
     private static void ReportRadarCurvePolicy(MermaidDocument document, MermaidParseResult<MermaidDocument> result) {

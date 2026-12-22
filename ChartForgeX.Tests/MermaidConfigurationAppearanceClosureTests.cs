@@ -31,11 +31,11 @@ public sealed class MermaidConfigurationAppearanceClosureTests {
     }
 
     [Fact]
-    public void RecognizedNonNativeScopedThemeRetainsItsWarningAndWinsOverGlobalDark() {
+    public void ScopedPresetWinsOverGlobalDarkWithoutAWarning() {
         var result = MermaidRenderer.Render("---\nconfig:\n  theme: dark\n  flowchart:\n    theme: forest\n---\nflowchart LR\nA --> B");
         Assert.False(result.HasErrors);
         Assert.Equal("forest", result.Document!.Configuration.Theme);
-        Assert.Contains(result.Diagnostics, item => item.Message.Contains("forest", StringComparison.Ordinal));
+        Assert.Empty(result.Diagnostics);
     }
 
     [Theory]

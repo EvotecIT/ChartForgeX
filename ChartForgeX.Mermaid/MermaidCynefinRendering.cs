@@ -31,6 +31,7 @@ public static partial class MermaidCynefinRendering {
         var chart = TopologyChart.Create().Id(options.Id ?? "mermaid-cynefin")
             .Title(MermaidHeading.Title(document, options.Title, document.Title, "Cynefin")).Viewport(new TopologyViewport(width, height, padding));
         MermaidPresentation.Apply(chart, document, options.Presentation);
+        settings = settings?.WithRoles(MermaidFamilyPaints.Resolve(document, chart.ThemeMode, options.Presentation));
         chart.DefaultRenderOptions!.AllowMultilineNodeLabels = true;
         if (settings?.UseMaxWidth is bool responsive) chart.DefaultRenderOptions.UseResponsiveSvg = responsive;
         var colors = chart.Theme.Resolve(chart.ThemeMode);
