@@ -106,22 +106,26 @@ public sealed class ChartMeasureWorkbookBrowserTests {
     public async Task HorizontalErrorBoundsOnATimeAxisAreDates() {
         if (!Enabled) return;
         var chart = Chart.Create().Size(640, 360).AddErrorBar("Reading", new[] {
-            new ChartErrorBar(Day.AddDays(2), 4, new ChartErrorBounds(Day.AddDays(1), Day.AddDays(4)), new ChartErrorBounds(3, 5)),
-            new ChartErrorBar(Day.AddDays(3), 6, yBounds: new ChartErrorBounds(5, 8)) });
+            new ChartErrorBar(Day.AddDays(2), 4, yBounds: new ChartErrorBounds(3, 5)),
+            new ChartErrorBar(Day.AddDays(3), 6, new ChartErrorBounds(Day.AddHours(12).AddSeconds(1), Day.AddDays(4)), new ChartErrorBounds(5, 8)) });
         chart.Options.XAxis.Scale = ChartScaleKind.Time;
         await using var session = await OpenWithOfficeAsync(chart);
         var sheet = await DownloadWorkbookAsync(session.Page);
         var header = sheet.First(row => Equals(row[0], "X"));
         var lower = header.ToList().IndexOf("Reading X lower");
         var upper = header.ToList().IndexOf("Reading X upper");
-        Assert.Equal(new DateTime(2026, 3, 2), sheet[^2][lower]);
-        Assert.Equal(new DateTime(2026, 3, 5), sheet[^2][upper]);
-        // The second reading has no horizontal bounds, so its cells stay empty.
-        Assert.Null(sheet[^1][lower]);
-        Assert.Null(sheet[^1][upper]);
+        Assert.Equal(new DateTime(2026, 3, 1, 12, 0, 1), sheet[^1][lower]);
+        Assert.Equal(new DateTime(2026, 3, 5), sheet[^1][upper]);
+        // The first reading has no horizontal bounds: its cells stay empty and the columns keep their order.
+        Assert.Null(sheet[^2][lower]);
+        Assert.Null(sheet[^2][upper]);
+        Assert.Equal(new[] { "Reading Value", "Reading X lower", "Reading X upper", "Reading Y lower", "Reading Y upper" },
+            header.OfType<string>().Where(name => name.StartsWith("Reading", StringComparison.Ordinal) && !name.EndsWith("(display)", StringComparison.Ordinal)));
         var csv = await CsvAsync(session.Page);
-        Assert.Equal("2026-03-02T00:00:00.000Z", csv[1][Array.IndexOf(csv[0], "xLower")]);
-        Assert.Equal("2026-03-05T00:00:00.000Z", csv[1][Array.IndexOf(csv[0], "xUpper")]);
+        var fields = new[] { "value", "xLower", "xUpper", "yLower", "yUpper" };
+        Assert.Equal(fields, csv[0].Where(fields.Contains));
+        Assert.Equal("2026-03-01T12:00:01.000Z", csv[2][Array.IndexOf(csv[0], "xLower")]);
+        Assert.Equal("2026-03-05T00:00:00.000Z", csv[2][Array.IndexOf(csv[0], "xUpper")]);
     }
 
     [BrowserFact]

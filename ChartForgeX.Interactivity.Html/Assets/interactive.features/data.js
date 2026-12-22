@@ -19,15 +19,15 @@
   const measures = (node, row) => [...(families[kindOf(node)] || ['value']), 'size', 'colorValue'].flatMap(name => {
     const raw = name !== 'value' && name !== 'outlier' ? node.dataset['cfx' + member(name)]
       : typeof row.value === 'number' ? row.value : undefined;
-    if (!finite(raw)) return [];
+    if (!finite(raw)) return name === 'value' ? [] : [[name]];
     // Horizontal error bounds share the X axis, so a time axis gives them the same ISO form as x.
     const date = name[0] === 'x' && typeof row.x === 'string';
-    return [[name, date ? new Date((raw - 25569) * 864e5).toISOString() : Number(raw)]];
+    return [[name, date ? new Date(Math.round((raw - 25569) * 864e5)).toISOString() : Number(raw)]];
   });
   const targetRows = (k, nodes) => {
     const seen = new Set();
     // Viewport visibility controls hit testing, not the saved report's data.
-    return nodes.flatMap(node => {
+    const entries = nodes.flatMap(node => {
       const target = k.targetIdentity(node), key = JSON.stringify([target.targetKind, target.targetId, target.seriesKey]);
       if (seen.has(key)) return [];
       seen.add(key);
@@ -36,8 +36,14 @@
         hierarchyPath: k.tooltipHierarchy(node)?.path,
         ...(data.cfxScheduleLaneLabel !== undefined ? { laneId: data.cfxLaneId, lane: data.cfxScheduleLaneLabel } : {}),
         value: target.numericValue ?? target.value, ...(target.sourcePoint !== undefined ? { sourcePoint: Number(target.sourcePoint) } : {}) };
-      const facts = measures(node, row);
-      return [{ node, facts, row: Object.assign(row, Object.fromEntries(facts)) }];
+      return [{ node, row, facts: measures(node, row) }];
+    });
+    // A measure any observation of a kind carries keeps its place for all of them, so gaps never reorder columns.
+    const id = (node, name) => kindOf(node) + ' ' + name;
+    const present = new Set(entries.flatMap(({ node, facts }) => facts.filter(fact => fact[1] !== undefined).map(([name]) => id(node, name))));
+    return entries.map(({ node, row, facts }) => {
+      const kept = facts.filter(([name]) => present.has(id(node, name)));
+      return { node, row: Object.assign(row, Object.fromEntries(kept)), facts: kept };
     });
   };
   const rows = (root, k) => targetRows(k, targetNodes(root, k)).map(entry => entry.row);
@@ -59,12 +65,13 @@
     return day;
   };
   const chartCapture = (root, k, nodes, markup) => {
-    const entries = nodes ? targetRows(k, nodes).filter(({ facts }) => facts.length) : [];
+    const entries = nodes ? targetRows(k, nodes).filter(({ facts }) => facts.some(fact => fact[1] !== undefined)) : [];
     const kind = entries.length && entries.every(({ row }) => typeof row.x === 'string') ? 'date'
       : !k.hasCategoryBindings(root) && entries.length && entries.every(({ row }) => Number.isFinite(row.x)) ? 'number' : 'category';
     const scalar = entries.every(({ node, facts }) => !families[kindOf(node)] && facts.length === 1);
     // OfficeIMO writes one number per series and x value, so each measure travels as its own series and an observation
-    // stays on one row. Observations that repeat an x value get numbered rows, which keep their measures together.
+    // stays on one row. If any series repeats an x value, every row is numbered: OfficeIMO joins rows on one x column,
+    // so numbering only the repeats could merge an observation number with a real x value.
     const build = numbered => {
       const series = new Map(), shown = new Map(), seen = new Set();
       let unique = true;
@@ -77,6 +84,7 @@
         shown.set(x, xCaption);
         const add = (id, name, value, caption) => {
           if (!series.has(id)) series.set(id, { id, name, points: [] });
+          if (value === undefined) return;
           const target = series.get(id), key = JSON.stringify([id, x]), date = typeof value === 'string';
           if (seen.has(key)) unique = false;
           seen.add(key);
