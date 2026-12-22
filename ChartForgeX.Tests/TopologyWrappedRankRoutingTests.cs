@@ -68,6 +68,77 @@ public sealed class TopologyWrappedRankRoutingTests {
         Assert.Empty(overlaps.Select(overlap => overlap.FirstEdgeId + " / " + overlap.SecondEdgeId));
     }
 
+    [Theory]
+    // Both ranks wrap at phone width. The edge from the last source row to the first target row goes straight across
+    // the bus between the ranks; it used to turn on a routed track (orthogonal) or share its card's centre with a routed
+    // edge leaving the same side (straight).
+    [InlineData(TopologyEdgeRouting.Orthogonal)]
+    [InlineData(TopologyEdgeRouting.Straight)]
+    public void Analyze_DirectEdgeAcrossTheBus_KeepsClearOfTheRoutedTracks(TopologyEdgeRouting routing) {
+        var chart = TopologyChart.Create().Viewport(new TopologyViewport(360, 1600, 24)).Legend((TopologyLegend?)null)
+            .LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(TopologyLayoutDirection.TopToBottom);
+        for (var i = 0; i < 3; i++) chart.AddAutoNode("s" + i, "Source " + i, width: 120, height: 56);
+        for (var i = 0; i < 3; i++) chart.AddAutoNode("t" + i, "Target " + i, width: 160, height: 64);
+        foreach (var (source, target) in new[] { (0, 0), (0, 2), (1, 1), (2, 0), (2, 2) }) {
+            chart.AddEdge("s" + source + "t" + target, "s" + source, "t" + target, routing: routing);
+        }
+        var options = new TopologyRenderOptions { IncludeLegend = false, FitContentToViewport = true, LayeredRankSpacing = 200, LayeredNodeSpacing = 36 };
+
+        var overlaps = chart.Prepare(options).Analyze().RouteOverlaps.Where(overlap => !overlap.IsIntentional);
+
+        Assert.Empty(overlaps.Select(overlap => overlap.FirstEdgeId + " / " + overlap.SecondEdgeId));
+    }
+
+    [Fact]
+    public void Analyze_WrappedColumnsOfTilesWithStyledSubtitles_KeepsChannelsOffTheCaptions() {
+        // Tile captions and their styled subtitles hang below the tiles, into the space between the wrapped columns.
+        var chart = Wrapped(TopologyLayoutDirection.LeftToRight, TopologyEdgeRouting.Curved);
+        chart.Viewport = new TopologyViewport(960, 420, 24);
+        foreach (var node in chart.Nodes) {
+            node.Width = 72; node.Height = 56; node.Subtitle = "Platform standby";
+            node.SubtitleTextStyle = new ChartForgeX.Typography.TextStyleOverride { FontSize = 15 };
+        }
+        var options = Options();
+        options.NodeDisplayMode = TopologyNodeDisplayMode.Tile;
+        options.IncludeTileSubtitles = true;
+        options.ReadableDenseLayout = true;
+        options.IncludeEdgeLabels = false;
+        var prepared = chart.Prepare(options);
+
+        Assert.True(WrappedRows(prepared, "role") > 1, "The target rank should wrap for this test to mean anything.");
+        var crossings = prepared.Analyze().RouteCrossings.Where(c => c.Kind is TopologyLayoutRouteCrossingKind.Node or TopologyLayoutRouteCrossingKind.NodeCaption)
+            .Where(c => prepared.LayoutChart.Edges.Single(edge => edge.Id == c.EdgeId) is var edge && c.ObstacleId != edge.SourceNodeId && c.ObstacleId != edge.TargetNodeId);
+        Assert.Empty(crossings.Select(c => c.EdgeId + " -> " + c.ObstacleId));
+    }
+
+    [Fact]
+    public void Prepare_RankWithAnAuthoredPeer_LeavesItsEdgesToTheRouter() {
+        // A peer with authored coordinates sits outside the grid of rows, so the gaps around the rank can't be derived
+        // from its rows. Placed below the first target row, it used to push the bus between the ranks past the targets.
+        var chart = Wrapped(TopologyLayoutDirection.TopToBottom, TopologyEdgeRouting.Curved);
+        var peer = chart.Nodes.Single(node => node.Id == "admins");
+        peer.X = 40; peer.Y = 500;
+        var prepared = chart.Prepare(Options());
+
+        Assert.DoesNotContain(prepared.LayoutChart.Edges, edge => edge.Metadata.TryGetValue("layout.route", out var route) && route == "wrapped-rank-channel");
+    }
+
+    [Theory]
+    // A narrow stretch already holds a track at 200; the wider stretch around it must not stack its two users on one track.
+    [InlineData(new[] { 200d }, 199d, 201d, new[] { 206d, 212d }, 200d, 218d)]
+    // An outer stretch holds 68, 56 and 44; the outer stretch inside it asks for 58, 46 and 34.
+    [InlineData(new[] { 68d, 56d, 44d }, double.NegativeInfinity, 68d, new[] { 58d, 46d, 34d }, double.NegativeInfinity, 58d)]
+    // A narrower stretch holds 374 at the edge of an outer stretch whose two users ask for 374 and 362.
+    [InlineData(new[] { 374d }, 370d, 380d, new[] { 374d, 362d }, double.NegativeInfinity, 374d)]
+    public void WrappedChannelTrack_StretchOverlappingPlacedTracks_KeepsEveryTrackApart(double[] placed, double placedFrom, double placedTo, double[] wanted, double from, double to) {
+        var taken = placed.Select(value => (value, (placedFrom, placedTo))).ToList();
+        foreach (var value in wanted) taken.Add((TopologyLayoutEngine.WrappedChannelTrack(taken, value, (from, to)), (from, to)));
+
+        var tracks = taken.Select(item => item.Item1).OrderBy(value => value).ToArray();
+        Assert.All(tracks.Zip(tracks.Skip(1), (low, high) => high - low), gap => Assert.True(gap >= 6, string.Join(", ", tracks)));
+        Assert.All(taken.Skip(placed.Length), item => Assert.InRange(item.Item1, from, to));
+    }
+
     // Three source groups above five server roles that need two rows in a phone-shaped drawing.
     private static TopologyChart Wrapped(TopologyLayoutDirection direction, TopologyEdgeRouting routing) {
         var vertical = direction is TopologyLayoutDirection.TopToBottom or TopologyLayoutDirection.BottomToTop;

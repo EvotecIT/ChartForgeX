@@ -38,7 +38,9 @@ internal static partial class TopologyLayoutEngine {
 
         if (lines.All(rankLines => rankLines.Length < 2)) return;
         var nodesById = chart.Nodes.ToDictionary(node => node.Id, StringComparer.Ordinal);
+        var fixedRanks = new HashSet<int>(Enumerable.Range(0, layers.Count).Where(rank => layers[rank].Nodes.Any(node => !automatic.Contains(node.Id))));
         var routes = new List<WrappedRoute>();
+        var direct = new List<WrappedRoute>();
         foreach (var edge in chart.Edges) {
             if (edge.Waypoints.Count > 0 || edge.Routing == TopologyEdgeRouting.ObstacleAvoidingOrthogonal || IsHierarchyParentChildEdge(edge)) continue;
             if (edge.SourcePort != TopologyEdgePort.Auto || edge.TargetPort != TopologyEdgePort.Auto
@@ -46,24 +48,29 @@ internal static partial class TopologyLayoutEngine {
             if (!automatic.Contains(edge.SourceNodeId) || !automatic.Contains(edge.TargetNodeId)) continue;
             if (!ranks.TryGetValue(edge.SourceNodeId, out var source) || !ranks.TryGetValue(edge.TargetNodeId, out var target)) continue;
             if (Math.Abs(source.Rank - target.Rank) != 1) continue;
+            // A rank whose other cards keep authored positions isn't a grid of rows, so its gaps can't be inferred.
+            if (fixedRanks.Contains(source.Rank) || fixedRanks.Contains(target.Rank)) continue;
             var reversed = source.Rank > target.Rank;
             var low = reversed ? target : source;
             var high = reversed ? source : target;
             var route = new WrappedRoute(edge, reversed, nodesById[reversed ? edge.TargetNodeId : edge.SourceNodeId], nodesById[reversed ? edge.SourceNodeId : edge.TargetNodeId], low, high);
-            if (low.Line == lines[low.Rank].Length - 1 && high.Line == 0) continue;
-            routes.Add(route);
+            if (low.Line == lines[low.Rank].Length - 1 && high.Line == 0) direct.Add(route);
+            else routes.Add(route);
         }
 
         if (routes.Count == 0) return;
-        double Start(TopologyNode node) => horizontal ? node.X : node.Y;
-        double End(TopologyNode node) => horizontal ? node.X + node.Width : node.Y + node.Height;
+        // Cards are kept clear with everything they draw: captions and styled subtitles count, as they do for the router.
+        var footprints = chart.Nodes.GroupBy(node => node.Id, StringComparer.Ordinal).ToDictionary(group => group.Key,
+            group => TopologyNodeFootprint.RouteBounds(chart, group.First()), StringComparer.Ordinal);
+        double Start(TopologyNode node) => horizontal ? footprints[node.Id].Left : footprints[node.Id].Top;
+        double End(TopologyNode node) => horizontal ? footprints[node.Id].Right : footprints[node.Id].Bottom;
         double Cross(TopologyNode node) => horizontal ? node.Y + node.Height / 2 : node.X + node.Width / 2;
         double LineStart(int rank, int line) => lines[rank][line].Min(Start);
         double LineEnd(int rank, int line) => line == lines[rank].Length - 1 ? lines[rank].Max(nodes => nodes.Max(End)) : lines[rank][line].Max(End);
 
         double Span(WrappedRoute route) => Start(route.High) - End(route.Low);
         (double From, double To)[] Free(IEnumerable<TopologyNode> blockers) =>
-            FreeStretches(blockers.Select(node => (horizontal ? node.Y : node.X, horizontal ? node.Y + node.Height : node.X + node.Width)));
+            FreeStretches(blockers.Select(node => footprints[node.Id]).Select(box => horizontal ? (box.Top, box.Bottom) : (box.Left, box.Right)));
 
         // Channels and gaps are shared by every edge that uses them, so their tracks are spread before any route is built.
         // A gap is the space after one line of a rank; the gap after a rank's last line is the bus to the next rank.
@@ -108,21 +115,24 @@ internal static partial class TopologyLayoutEngine {
             Join(gaps, (route.LowSlot.Rank, lines[route.LowSlot.Rank].Length - 1), (route, true));
         }
 
-        // Distinct stretches can overlap, for example the gutter between narrow cards around the gutter between wide ones,
-        // so a track is checked against every track already laid in an overlapping stretch, not only its own.
-        var taken = new List<(double Value, (double From, double To) Stretch)>();
-        double Track(double wanted, (double From, double To) stretch) {
-            bool Clear(double value) => value >= stretch.From && value <= stretch.To
-                && taken.All(other => other.Stretch == stretch || other.Stretch.To <= stretch.From || other.Stretch.From >= stretch.To
-                    || Math.Abs(other.Value - value) >= WrappedRouteSpacing - 0.01);
-            for (var step = 0; step <= 64; step++) {
-                var offset = step * WrappedRouteSpacing / 2;
-                if (Clear(wanted + offset)) return wanted + offset;
-                if (Clear(wanted - offset)) return wanted - offset;
+        // Direct edges from the last line of a rank to the first line of the next cross the same bus. An orthogonal one
+        // would turn in the middle of it, on a routed track, so it takes a bus track of its own. The others keep their
+        // line, but leave and enter on the sides the routed edges use, so their ends are spread with them.
+        var buses = new HashSet<int>(routes.Select(route => route.LowSlot.Rank));
+        var sides = new HashSet<(string Id, bool Low)>(routes.SelectMany(route => new[] { (route.Low.Id, true), (route.High.Id, false) }));
+        var spreadOnly = new List<WrappedRoute>();
+        foreach (var route in direct) {
+            if (route.Edge.Routing == TopologyEdgeRouting.Orthogonal && buses.Contains(route.LowSlot.Rank)) {
+                routes.Add(route);
+                Join(gaps, (route.LowSlot.Rank, lines[route.LowSlot.Rank].Length - 1), (route, true));
+            } else if (sides.Contains((route.Low.Id, true)) || sides.Contains((route.High.Id, false))) {
+                spreadOnly.Add(route);
             }
-            return wanted;
         }
 
+        // Distinct stretches can overlap, for example the gutter between narrow cards around the gutter between wide ones,
+        // so every track is checked against all tracks already laid in an overlapping stretch, its own included.
+        var taken = new List<(double Value, (double From, double To) Stretch)>();
         foreach (var pair in channels.OrderBy(pair => pair.Key.To - pair.Key.From)) {
             var free = pair.Key;
             // A shared corridor is listed for both of its ends; it takes one track.
@@ -136,11 +146,29 @@ internal static partial class TopologyLayoutEngine {
                 var value = double.IsNegativeInfinity(free.From) ? free.To - i * WrappedRouteSpacing
                     : double.IsPositiveInfinity(free.To) ? free.From + i * WrappedRouteSpacing
                     : free.From + (free.To - free.From) * (i + 1) / (ordered.Count + 1);
-                value = Track(value, free);
+                value = WrappedChannelTrack(taken, value, free);
                 taken.Add((value, free));
                 if (isLow) route.LowChannel = value;
                 if (!isLow || route.Shared) route.HighChannel = value;
             }
+        }
+
+        // On the bus, an edge coming down at the same place as another goes on to its card must turn above it, or the two
+        // run down the same line between their tracks. Otherwise the tracks follow the order of their targets.
+        List<(WrappedRoute Route, bool Low)> BusOrder(List<(WrappedRoute Route, bool Low)> items) {
+            double Down(WrappedRoute route) => route.LowChannel ?? Cross(route.Low);
+            double Up(WrappedRoute route) => route.HighChannel ?? Cross(route.High);
+            bool Above(WrappedRoute first, WrappedRoute second) => !first.Shared && !second.Shared
+                && Math.Abs(Down(first) - Up(second)) < WrappedRouteSpacing - 0.01 && Math.Abs(Down(second) - Up(first)) >= WrappedRouteSpacing - 0.01;
+            var result = new List<(WrappedRoute Route, bool Low)>();
+            var left = items.ToList();
+            while (left.Count > 0) {
+                var next = left.FirstOrDefault(item => !left.Any(other => !ReferenceEquals(other.Route, item.Route) && Above(other.Route, item.Route)));
+                if (next.Route == null) next = left[0];
+                result.Add(next);
+                left.Remove(next);
+            }
+            return result;
         }
 
         foreach (var pair in gaps) {
@@ -155,7 +183,7 @@ internal static partial class TopologyLayoutEngine {
             var middle = (from + to) / 2;
             var span = Math.Min(Math.Max(0, (to - from) / 2), Math.Max(0, pair.Value.Count - 1) * WrappedRouteSpacing);
             var ordered = bus
-                ? pair.Value.OrderBy(item => Cross(item.Route.High)).ThenBy(item => Cross(item.Route.Low)).ToList()
+                ? BusOrder(pair.Value.OrderBy(item => Cross(item.Route.High)).ThenBy(item => Cross(item.Route.Low)).ToList())
                 : pair.Value.OrderBy(item => item.Low ? 0 : 1)
                     .ThenBy(item => item.Low ? -Math.Abs((item.Route.LowChannel ?? 0) - Cross(item.Route.Low)) : Math.Abs((item.Route.HighChannel ?? 0) - Cross(item.Route.High))).ToList();
             for (var i = 0; i < ordered.Count; i++) {
@@ -167,6 +195,15 @@ internal static partial class TopologyLayoutEngine {
             }
         }
 
+        void SetWrappedRoutePorts(WrappedRoute route) {
+            var lowPort = horizontal ? TopologyEdgePort.Right : TopologyEdgePort.Bottom;
+            var highPort = horizontal ? TopologyEdgePort.Left : TopologyEdgePort.Top;
+            route.Edge.SourcePort = route.Reversed ? highPort : lowPort;
+            route.Edge.TargetPort = route.Reversed ? lowPort : highPort;
+            route.Edge.LayoutInference |= TopologyEdgeLayoutInference.SourcePort | TopologyEdgeLayoutInference.TargetPort;
+        }
+
+        foreach (var route in spreadOnly) SetWrappedRoutePorts(route);
         ChartPoint At(double cross, double main) => horizontal ? new ChartPoint(main, cross) : new ChartPoint(cross, main);
         foreach (var route in routes) {
             var points = new List<ChartPoint>();
@@ -194,11 +231,7 @@ internal static partial class TopologyLayoutEngine {
                 edge.Waypoints.Add(point);
             }
 
-            var lowPort = horizontal ? TopologyEdgePort.Right : TopologyEdgePort.Bottom;
-            var highPort = horizontal ? TopologyEdgePort.Left : TopologyEdgePort.Top;
-            edge.SourcePort = route.Reversed ? highPort : lowPort;
-            edge.TargetPort = route.Reversed ? lowPort : highPort;
-            edge.LayoutInference |= TopologyEdgeLayoutInference.SourcePort | TopologyEdgeLayoutInference.TargetPort;
+            SetWrappedRoutePorts(route);
             // A curved edge keeps soft corners on its channel route.
             if (edge.Routing == TopologyEdgeRouting.Curved && edge.Interpolation == null && edge.PathGeometry == null) edge.Interpolation = TopologyEdgeInterpolation.Rounded;
             edge.Metadata["layout.route"] = "wrapped-rank-channel";
@@ -218,6 +251,29 @@ internal static partial class TopologyLayoutEngine {
         for (var i = 1; i < merged.Count; i++) free.Add((merged[i - 1].To, merged[i].From));
         free.Add((merged[merged.Count - 1].To, double.PositiveInfinity));
         return free.ToArray();
+    }
+
+    /// <summary>
+    /// Returns the track nearest the wanted one inside the stretch that stays a full spacing from every track already laid
+    /// in an overlapping stretch. A stretch too narrow for that gets the track furthest from its neighbours.
+    /// </summary>
+    internal static double WrappedChannelTrack(IReadOnlyList<(double Value, (double From, double To) Stretch)> taken, double wanted, (double From, double To) stretch) {
+        double Nearest(double value) => taken.Where(other => other.Stretch.To > stretch.From && other.Stretch.From < stretch.To)
+            .Select(other => Math.Abs(other.Value - value)).DefaultIfEmpty(double.MaxValue).Min();
+        var best = wanted;
+        var bestDistance = -1d;
+        for (var step = 0; step <= 64; step++) {
+            foreach (var candidate in step == 0 ? new[] { wanted } : new[] { wanted + step * WrappedRouteSpacing / 2, wanted - step * WrappedRouteSpacing / 2 }) {
+                if (candidate < stretch.From || candidate > stretch.To) continue;
+                var distance = Nearest(candidate);
+                if (distance >= WrappedRouteSpacing - 0.01) return candidate;
+                if (distance > bestDistance + 0.01) {
+                    best = candidate;
+                    bestDistance = distance;
+                }
+            }
+        }
+        return best;
     }
 
     private static double Distance((double From, double To) stretch, double value) =>

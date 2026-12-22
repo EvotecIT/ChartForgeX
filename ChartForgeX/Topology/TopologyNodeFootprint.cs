@@ -187,6 +187,15 @@ internal static class TopologyNodeFootprint {
         return side == TopologyEdgePort.Bottom && Caption(chart, node).Height > .5;
     }
 
+    /// <summary>Returns the box routes keep clear of: the node with its external caption, or with the caption drawn below it.</summary>
+    internal static ChartRect RouteBounds(TopologyChart chart, TopologyNode node) {
+        if (chart.RenderOptions is {} options && ExplicitOccupiedBounds(node, options) is {} occupied) return occupied;
+        var caption = Caption(chart, node);
+        var center = node.X + node.Width / 2;
+        var left = Math.Min(node.X, center - caption.Width / 2);
+        return new ChartRect(left, node.Y, Math.Max(node.X + node.Width, center + caption.Width / 2) - left, node.Height + caption.Height);
+    }
+
     /// <summary>Returns the node width including a wider caption.</summary>
     public static double Width(TopologyChart chart, TopologyNode node) => Math.Max(node.Width, Caption(chart, node).Width);
 
