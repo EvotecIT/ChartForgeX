@@ -1009,6 +1009,10 @@ are now editable too. Set `ScheduleEditing.Targets` to
 `AddGanttTask`, `AddGanttMilestone` and their `ChartSeries` factories have new
 optional parameters, so rebuild assemblies that call them.
 
+Interactive pages also gain collapsible section headers without any option when a
+classic Gantt chart already has sections, including Mermaid Gantt diagrams. Every
+section starts expanded, and static SVG and PNG are unchanged.
+
 Hosts that mount assetless sections or replace another chart family with a
 schedule can register `HtmlInteractiveChartRenderer.FeatureScript` alongside
 `Script`, or load the `cfx-feature-schedule` file from

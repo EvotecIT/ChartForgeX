@@ -153,6 +153,8 @@ internal static partial class VisualScheduleCompiler {
                     if (!string.IsNullOrWhiteSpace(series.LaneGroup)) metadata[ChartDomRoles.LaneGroupIdAttribute] = series.LaneGroup!;
                 }
                 if (openEnded) metadata["data-cfx-open"] = "true";
+                // An edited task describes itself again; its accessible label may be authored, so it can't supply the percentage.
+                if (context.CaptureScheduleRows && item.Gantt) metadata["data-cfx-completion"] = completion;
                 if (!visible) metadata["data-cfx-visible"] = "false";
                 DependencyMetadata(metadata, predecessors, item.Index);
                 using (VisualStateSceneTools.Mark(builder, id, item.Milestone ? "gantt-milestone" : item.Gantt ? "gantt-task" : "timeline-item", bounds, summary, metadata)) {

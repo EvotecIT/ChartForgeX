@@ -137,7 +137,8 @@
       for (const node of [...marks.values(), ...addedMarks]) {
         const item = byNode.get(node), values = node === previewed?.node ? draft : item;
         if (deletedMarks.has(node)) continue;
-        if (node.dataset.cfxMilestone) {
+        // A point in a Gantt lane is a milestone too, but it keeps its lane's geometry.
+        if (/^gantt-(task|milestone)$/.test(node.dataset.cfxRole)) {
           const data = node.dataset, task = values ? { ...values, diamond: isDiamond({ ...item, ...values }) }
             : { laneId: data.cfxSeriesKey, start: Number(data.cfxStart), end: Number(data.cfxEnd), diamond: data.cfxMilestone === 'true' };
           if (!bounds.has(task.laneId)) continue;
@@ -330,8 +331,7 @@
       const task = kindOf(item) === 'task', text = task ? taskTime : formatTime;
       const point = isPoint(item), stop = endOf(item), start = text(item.start), end = text(stop), elapsed = duration(stop - item.start);
       const range = point && !task ? start : start + ' – ' + (item.end === null ? source.ongoing : end);
-      const summary = originalReadouts.get(node)?.fields.find(([name]) => name === 'aria-label')[1] || '';
-      const description = task ? laneLabels.get(item.laneId) + ': ' + range + summary.slice(summary.lastIndexOf(', ')) : [laneLabels.get(item.laneId), node.dataset.cfxStateLabel || categories.get(item.category)?.label || item.category, item.label,
+      const description = task ? laneLabels.get(item.laneId) + ': ' + range + ', ' + node.dataset.cfxCompletion : [laneLabels.get(item.laneId), node.dataset.cfxStateLabel || categories.get(item.category)?.label || item.category, item.label,
         point ? range : range + ' (' + elapsed + (item.end === null ? ' ' + source.soFar : '') + ')', node.dataset.cfxMetaDetail].filter(Boolean).join(' · ');
       Object.assign(node.dataset, { cfxStart: item.start, cfxEnd: stop, cfxRangeStart: item.start, cfxRangeEnd: stop, cfxRangeLabel: range,
         cfxFormattedStart: start, cfxFormattedEnd: end });

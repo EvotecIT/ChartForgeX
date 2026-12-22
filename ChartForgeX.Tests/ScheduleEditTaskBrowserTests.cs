@@ -418,6 +418,51 @@ public sealed class ScheduleEditTaskBrowserTests {
     }
 
     [BrowserFact]
+    public async Task ConnectorsAvoidLanePointsWhereTheCSharpRenderDoes() {
+        if (!Enabled) return;
+        Chart Mixed() {
+            var chart = Chart.Create().Size(700, 300).Title("Move").StateCategories(new ChartStateCategory("gate", "Gate", ChartColor.FromHex("#2563eb")));
+            chart.XAxis(axis => axis.Bounds(Day.ToOADate(), Day.AddDays(20).ToOADate()));
+            var pack = ChartSeries.CreateGanttTask(new ChartSeriesId("pack"), "Pack", Day.AddDays(1).ToOADate(), Day.AddDays(4).ToOADate());
+            var unpack = ChartSeries.CreateGanttTask(new ChartSeriesId("unpack"), "Unpack", Day.AddDays(8).ToOADate(), Day.AddDays(12).ToOADate());
+            return chart.AddSeries(pack).AddGanttLane("Gate", new[] { ChartGanttLaneItem.At(Day.AddDays(8), "gate") }, id: new ChartSeriesId("gate"))
+                .AddSeries(unpack).AddGanttDependency(pack, unpack);
+        }
+        await using var session = await OpenAsync(Mixed().ToInteractiveHtmlPage(options => { Edit(options); options.ScheduleEditing.SnapMinutes = 360; }), 740, 400);
+        var page = await StartAsync(session.Page);
+        var view = new HtmlBrowserSessionView(page, 740, 400);
+        // Walk the successor past the point, so the connector's run passes both beside and through it.
+        await page.Locator(Mark("unpack")).FocusAsync();
+        for (var step = 0; step < 4; step++) {
+            await page.Keyboard.PressAsync("Alt+ArrowRight");
+            await AssertMatchesCSharpAsync(view, Mixed());
+        }
+        await page.Locator(Mark("gate")).FocusAsync();
+        for (var step = 0; step < 4; step++) {
+            await page.Keyboard.PressAsync("Alt+ArrowRight");
+            await AssertMatchesCSharpAsync(view, Mixed());
+        }
+        AssertNoConsoleErrors(session);
+    }
+
+    [BrowserTheory]
+    [InlineData("Cutover window")]
+    [InlineData("Design phase, owned by Ops")]
+    public async Task AnEditedTaskReportsItsProgressWhateverItsAuthoredLabelSays(string label) {
+        if (!Enabled) return;
+        var chart = ScheduleEditTaskStateTests.Tasks();
+        var design = chart.Series.Single(series => series.Id.Value == "design");
+        design.UpdateGanttItem(0, design.GanttItems[0].WithMarkOptions(new ChartMarkOptions(accessibleLabel: label)));
+        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => { Edit(options); options.ScheduleEditing.SnapMinutes = 1440; }), 940, 560);
+        var page = session.Page;
+        Assert.Equal(label, await page.Locator(Mark("design")).GetAttributeAsync("aria-label"));
+        await page.Locator(Mark("design")).FocusAsync();
+        await page.Keyboard.PressAsync("Alt+ArrowRight");
+        Assert.Equal("Design: 2026-10-11 – 2026-10-18, 60%", await page.Locator(Mark("design")).GetAttributeAsync("aria-label"));
+        AssertNoConsoleErrors(session);
+    }
+
+    [BrowserFact]
     public async Task OnlyEditableKindsShowTheGrabCursor() {
         if (!Enabled) return;
         // The new item's category shares its name with an editing target that is switched off.
