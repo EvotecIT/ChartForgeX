@@ -38,11 +38,12 @@ internal static partial class VisualScheduleCompiler {
     /// Describes a section's name to the browser as a top-level lane group header. The header takes no row of its own, so a
     /// collapsed section keeps one row-height slot for its name.
     /// </summary>
-    private static Dictionary<string, string>? SectionMetadata(Chart chart, string group, double logicalTop, double slot) {
+    private static Dictionary<string, string>? SectionMetadata(Chart chart, VisualRenderContext context, string group, double logicalTop, double slot) {
         var metadata = new Dictionary<string, string> {
             [ChartDomRoles.LaneGroupAttribute] = group, [ChartDomRoles.LaneGroupIdAttribute] = group, [ChartDomRoles.LaneGroupLevelAttribute] = "1",
             ["data-cfx-lane-group-label"] = SectionName(chart, group),
-            [ChartLaneGroupPlan.SectionSlotAttribute] = slot.ToString("0.###", CultureInfo.InvariantCulture)
+            [ChartLaneGroupPlan.SectionSlotAttribute] = slot.ToString("0.###", CultureInfo.InvariantCulture),
+            ["data-cfx-section-line"] = TextLayoutEngine.Layout("X", double.MaxValue, SectionStyle(chart, context)).Metrics.LineHeight.ToString("0.###", CultureInfo.InvariantCulture)
         };
         if (chart.Options.StateTimeline.Groups.Any(registered => registered.Id == group && registered.Collapsed)) metadata[ChartDomRoles.LaneGroupCollapsedAttribute] = "true";
         SectionRowGeometry(metadata, chart, logicalTop);
@@ -78,7 +79,7 @@ internal static partial class VisualScheduleCompiler {
             using (builder.PushGroup("gantt-section-" + section, "gantt-section", new Dictionary<string, string> { ["data-section"] = group! })) {
                 builder.Rect(band, fill, role: "gantt-section-band", paint: VisualChartPaint.Fill(SvgPaint.Literal(fill)));
                 if (column <= 0) continue;
-                using (collapsible ? builder.PushGroup(null, null, SectionMetadata(chart, group!, plot.Top + first.Row * slot, slot)) : null)
+                using (collapsible ? builder.PushGroup(null, null, SectionMetadata(chart, context, group!, plot.Top + first.Row * slot, slot)) : null)
                     SectionLabel(chart, context, builder, SectionName(chart, group!), new ChartRect(viewport.Left, band.Top, Math.Max(0, column - context.Theme.Spacing), band.Height), section);
             }
         }

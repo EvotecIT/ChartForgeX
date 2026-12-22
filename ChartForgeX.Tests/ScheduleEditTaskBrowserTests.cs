@@ -446,13 +446,16 @@ public sealed class ScheduleEditTaskBrowserTests {
         AssertNoConsoleErrors(session);
     }
 
-    [BrowserFact]
-    public async Task ACollapsedSectionShowsOnlyTheNameLinesThatFitItsRow() {
+    [BrowserTheory]
+    [InlineData(HtmlChartTextPresentation.Automatic)]
+    [InlineData(HtmlChartTextPresentation.Browser)]
+    [InlineData(HtmlChartTextPresentation.NativeContours)]
+    public async Task ACollapsedSectionShowsOnlyTheNameLinesThatFitItsRow(HtmlChartTextPresentation text) {
         if (!Enabled) return;
         var chart = Chart.Create().Size(460, 230).Title("Plan");
         for (var index = 0; index < 8; index++)
             chart.AddGanttTask("Task number " + index, Day.AddDays(index), Day.AddDays(index + 3), group: index < 4 ? "Discovery and technical planning" : "Delivery");
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(Edit), 500, 330);
+        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => { Edit(options); options.TextPresentation = text; }), 500, 330);
         var page = session.Page;
         const string ink = """
             () => {

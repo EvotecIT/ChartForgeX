@@ -103,14 +103,20 @@
   };
   // A wrapped name keeps the lines that fit its one row, centered there; the header still carries the full name.
   const layoutLabel = (header, slot) => {
-    const lines = Array.from(header.querySelectorAll('[data-cfx-role="gantt-section-label"] > text')), label = lines[0]?.parentNode;
-    if (!lines[1]) return;
-    const pitch = lines[1].getAttribute('y') - lines[0].getAttribute('y');
-    const kept = slot ? Math.min(lines.length, Math.max(1, Math.floor(slot / pitch))) : lines.length;
-    // Each line's glyph copy, when there is one, comes right before its text.
-    let line = 0;
-    for (const node of label.children) { hideNode(node, line >= kept); if (node.localName === 'text') line++; }
-    shiftNode(label, (lines.length - kept) * pitch / 2);
+    const label = header.querySelector('[data-cfx-role="gantt-section-label"]'), pitch = Number(header.dataset.cfxSectionLine);
+    // A name captured as one picture can't lose a line.
+    if (!label || label.querySelector('image')) return;
+    // A line is its glyph copy, its text, or the copy followed by the text.
+    let count = 0, copy = false;
+    const nodes = Array.from(label.children, node => {
+      const text = node.localName === 'text';
+      if (!text || !copy) count++;
+      copy = !text;
+      return [node, count];
+    });
+    const kept = slot ? Math.min(count, Math.max(1, Math.floor(slot / pitch))) : count;
+    nodes.forEach(([node, line]) => hideNode(node, line > kept));
+    shiftNode(label, (count - kept) * pitch / 2);
   };
   // Rows inside a collapsed group give their space to the rows below; print and export still read the expanded drawing.
   const layout = (root, state, expanded = false) => {
