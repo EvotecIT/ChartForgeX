@@ -525,18 +525,25 @@ can load before or after the chart. Excel exports X as typed dates, numeric
 coordinates or category labels, alongside the series values and display
 captions. Dates on a value axis are written as serial numbers. Grouped categories include their parent labels. Excel supports line,
 step, area, scatter, bar, lollipop, slope, trend, pie, donut, funnel and pyramid
-series with one numeric value per observation.
+series with one numeric value per observation. A colour measurement gets a column
+of its own.
 
 Bubble, error bar, candlestick, OHLC, range, dumbbell, waterfall, difference and
 box plot charts write a column for each measure in the CSV order above, followed
-by a column with its display caption. Headings combine the series name with the
-measure, such as "Price Open" or "Latency Lower whisker". Box plot, difference,
-bubble size and colour headings use the names set on the chart; the others are in
-English, so a dumbbell always has "Start" and "End". Series that share a name add
-their ID, such as "Price Open [north]". Each x value gets one row. When a series
-repeats an x value, or different positions share a category label, every
-observation gets its own numbered row instead, with X in a separate column. These charts can
-share a sheet with the series above, for example candlesticks with a moving
+by a column with its display caption. A measure no observation has, such as
+`xLower` on a chart with only vertical error bounds, gets no column.
+
+Headings combine the series name with the measure, such as "Price Open" or
+"Latency Lower whisker". Box plot, difference, bubble size and colour headings use
+the names set on the chart; the others are in English, so a dumbbell always has
+"Start" and "End". Headings that repeat add the series ID, such as
+"Price Open [north]", and the measure too when both columns belong to one series.
+
+Each x value gets one row. When a series repeats an x value, including a box plot
+with outliers, or different positions share a category label, every observation
+gets its own numbered row instead. A numeric or date X then moves to a separate
+column, and a category label to the "Observation (display)" column. These charts
+can share a sheet with the series above, for example candlesticks with a moving
 average.
 
 The menu leaves out Excel for heatmaps, hexbins, calendars, maps, gauges, circles,

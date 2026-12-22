@@ -83,15 +83,16 @@
         // OfficeIMO matches dates by millisecond, so instants that differ below that repeat an x value too.
         // Positions that share a category label must not share a row either.
         const match = kind === 'date' && !numbered ? Date.parse(x) : x, place = xCaption ?? row.x;
-        if (x === undefined || shown.has(match) && shown.get(match) !== place) unique = false;
-        shown.set(match, place);
-        const add = (id, name, value, caption) => {
-          // OfficeIMO adds the series ID to headings that repeat, so measures carry their owner's.
-          if (!series.has(id)) series.set(id, { id: owner, name, points: [] });
+        const key = JSON.stringify([owner, match]);
+        // A box and its only outlier repeat an x value too, although their columns differ.
+        if (x === undefined || seen.has(key) || shown.has(match) && shown.get(match) !== place) unique = false;
+        shown.set(match, place); seen.add(key);
+        const add = (id, name, value, caption, measure) => {
+          // OfficeIMO adds the series ID to headings that repeat, so measures carry their owner's, and their own
+          // name only when two measures of one series share a label.
+          if (!series.has(id)) series.set(id, { id: [...series.values()].some(other => other.id === owner && other.name === name) ? owner + ' ' + measure : owner, name, points: [] });
           if (value === undefined) return;
-          const target = series.get(id), key = JSON.stringify([id, match]), date = typeof value === 'string';
-          if (seen.has(key)) unique = false;
-          seen.add(key);
+          const target = series.get(id), date = typeof value === 'string';
           if (date && !target.format?.includes(':')) target.format = 'yyyy-mm-dd' + (Date.parse(value) % 864e5 ? ' hh:mm:ss' : '');
           target.points.push({ x, y: date ? excelDay(value) : value, xCaption, caption });
         };
@@ -103,7 +104,7 @@
           const attribute = 'data-cfx-label-' + key;
           const heading = plain ? '' : ' ' + (node.closest('[' + attribute + ']')?.getAttribute(attribute) || member(key.replace('-', ' ')));
           add(scalar ? owner : JSON.stringify([owner, name]), (row.series || owner || 'Value') + heading, value,
-            main ? data.cfxFormattedValue ?? data.cfxFullLabel : data['cfxFormatted' + member(name)]);
+            main ? data.cfxFormattedValue ?? data.cfxFullLabel : data['cfxFormatted' + member(name)], name);
         }
       });
       return (unique || scalar || numbered) && { x: numbered ? { kind: 'number', title: 'Observation' } : { kind }, series: [...series.values()] };

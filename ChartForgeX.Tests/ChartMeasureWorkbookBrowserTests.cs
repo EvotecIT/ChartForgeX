@@ -226,6 +226,34 @@ public sealed class ChartMeasureWorkbookBrowserTests {
     }
 
     [BrowserFact]
+    public async Task ASingleOutlierKeepsItsOwnRowLikeSeveralDo() {
+        if (!Enabled) return;
+        var chart = Chart.Create().Size(640, 360).AddBoxPlot("Latency", 1, new[] { 1d, 2, 3, 4, 5, 6, 40 });
+        chart.Series[0].BoxPlotStatistics(statistics => statistics.WhiskerPolicy = ChartBoxPlotWhiskerPolicy.Iqr);
+        await using var session = await OpenWithOfficeAsync(chart);
+        var sheet = await DownloadWorkbookAsync(session.Page);
+        var at = sheet.FindIndex(row => Equals(row[0], "Observation"));
+        var header = sheet[at].ToList();
+        var rows = sheet.Skip(at + 1).ToArray();
+        Assert.Equal(new object?[] { 4d, null }, rows.Select(row => row[header.IndexOf("Latency Median")]));
+        Assert.Equal(new object?[] { null, 40d }, rows.Select(row => row[header.IndexOf("Latency Outlier")]));
+    }
+
+    [BrowserFact]
+    public async Task MeasuresSharingALabelKeepDifferentHeadings() {
+        if (!Enabled) return;
+        var chart = Chart.Create().Size(640, 360).Labels(labels => labels.Size = "Value")
+            .AddSeries(ChartSeries.CreateBubble(new ChartSeriesId("load"), "Load", new[] { new ChartBubble(1.5, 4, 10), new ChartBubble(2.5, 6, 20) }));
+        await using var session = await OpenWithOfficeAsync(chart);
+        var sheet = await DownloadWorkbookAsync(session.Page);
+        var at = sheet.FindIndex(row => Equals(row[0], "X"));
+        var header = sheet[at].ToList();
+        var rows = sheet.Skip(at + 1).ToArray();
+        Assert.Equal(new object?[] { 4d, 6d }, rows.Select(row => row[header.IndexOf("Load Value [load]")]));
+        Assert.Equal(new object?[] { 10d, 20d }, rows.Select(row => row[header.IndexOf("Load Value [load size]")]));
+    }
+
+    [BrowserFact]
     public async Task ScatterColourMeasurementsGetTheirOwnColumn() {
         if (!Enabled) return;
         var chart = Chart.Create().Size(640, 360).AddScatter("Hosts", new[] { new ChartPoint(1.5, 4).WithColorValue(10), new ChartPoint(2.5, 6).WithColorValue(20) });
