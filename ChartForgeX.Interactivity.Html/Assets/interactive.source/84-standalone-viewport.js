@@ -216,7 +216,7 @@
           : axis.nodes.filter(node => node.dataset.cfxRole.endsWith('-label') && axis.display.get(node)?.value !== 'none').length || 5,
         axis.name === view.categoryAxis && view.source.categoryLabels?.length ? view.source.categoryLabels : null, standaloneWholeAxis(view, axis.name, projection));
       axis.currentTicks = ticks;
-      const fill = livePaint(template, 'fill');
+      const fill = livePaint(template, 'fill', layer);
       for (const tick of ticks) {
         const position = standaloneCoordinate(projection, tick.value, plot, vertical);
         const text = template ? template.cloneNode(false) : document.createElementNS(ns, 'text');

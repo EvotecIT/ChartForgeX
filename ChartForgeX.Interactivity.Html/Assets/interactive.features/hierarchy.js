@@ -44,7 +44,8 @@
     overlay.setAttribute('width', view.width); overlay.setAttribute('height', view.height);
     overlay.dataset.cfxStandaloneHierarchy = id; overlay.setAttribute('role', 'group');
     overlay.setAttribute('aria-label', current.dataset.cfxLabel);
-    state.svg.style.display = 'none'; stage.appendChild(overlay); state.overlay = overlay;
+    // The whole drawing stays shown while its colours are copied: WebKit keeps old ones for a hidden drawing.
+    state.svg.style.display = ''; stage.appendChild(overlay); state.overlay = overlay;
     const panel = document.createElement('nav'); panel.className = 'cfx-hierarchy-breadcrumb'; panel.setAttribute('aria-label', 'Chart hierarchy');
     const addCrumb = (label, nodeId) => {
       const button = document.createElement('button'); button.type = 'button'; button.className = 'cfx-tool'; button.textContent = label;
@@ -58,7 +59,7 @@
       node.removeAttribute('data-cfx-highlight-managed'); node.removeAttribute('data-cfx-highlight-unavailable');
       node.classList.remove('cfx-hovered', 'cfx-hover-series', 'cfx-hover-column');
       const original = source.querySelector('[data-cfx-role$="-mark"]');
-      shape.setAttribute('fill', original?.closest('[fill]')?.getAttribute('fill') || 'currentColor');
+      shape.setAttribute('fill', k.livePaint(original, 'fill', overlay));
       shape.setAttribute('stroke', 'var(--cfx-tooltip-surface)'); shape.setAttribute('stroke-width', '1'); node.appendChild(shape);
       node.setAttribute('tabindex', '-1'); node.setAttribute('role', 'button');
       if (labelWidth > size * 3) {
@@ -100,6 +101,7 @@
       };
       draw(current, -Math.PI / 2, Math.PI * 2, 0);
     }
+    state.svg.style.display = 'none';
     const resolve = event => event.target instanceof Element ? event.target.closest('[data-cfx-node]') : null;
     const hover = event => { const node = resolve(event); if (node) { k.setHover(root, node, true, true); k.showTip(root, root.querySelector('.cfx-tooltip'), node, event); } };
     overlay.addEventListener('pointermove', hover); overlay.addEventListener('focusin', hover);

@@ -65,7 +65,7 @@
     ...drillFeatureKernel, hasFeature, emitHostEvent, downloadBlob, selectedTargets, uiText, listenChart, targetIdentity, seriesLabel,
     tooltipHierarchy, renderedTargetKind, isPassiveTarget, motionDuration, seriesKey, ownChartWork, clearHover, hideTip, hideCrosshair, setHover, showTip,
     toggleSelection, activateDataMark, runSelectionCommand, publishCompare, targetKey, pinTip, unpinTooltip,
-    refreshKeyboardNavigation, focusAdjacentTarget, bindTargetFocus, syncResetControl, clearKeyboardFocusPaint, syncSeriesIsolation,
+    refreshKeyboardNavigation, focusAdjacentTarget, bindTargetFocus, syncResetControl, clearKeyboardFocusPaint, syncSeriesIsolation, livePaint,
     legendEntryShown, toggleSeries,
     pdfFonts: root => chartLifetimes.get(root)?.pdfFonts || pagePdfFonts, pdfFontByteView,
     scheduleValidator: root => chartLifetimes.get(root)?.scheduleValidator,

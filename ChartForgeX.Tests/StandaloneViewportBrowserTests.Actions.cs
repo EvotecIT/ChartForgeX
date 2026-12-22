@@ -140,6 +140,25 @@ public sealed partial class StandaloneViewportBrowserTests {
         Assert.Equal(shared.Select(node => whole[node]), shared.Select(node => after[node]));
     }
 
+    [BrowserTheory]
+    [InlineData(ChartSeriesKind.Treemap)]
+    [InlineData(ChartSeriesKind.Sunburst)]
+    public async Task AnOpenedHierarchyLevelKeepsAHostStylesheetsColor(ChartSeriesKind kind) {
+        if (!Enabled) return;
+        var html = HierarchyViewPreparationTests.Source(kind, dark: false).ThemeMode(ThemeMode.Auto)
+            .ToInteractiveHtmlPage(options => options.Interaction.Enable(ChartInteractionFeatures.Zoom | ChartInteractionFeatures.HierarchyNavigation))
+            .Replace("</head>", "<style>[data-cfx-role$='-mark'] { fill: #7b61e8; }</style></head>", StringComparison.Ordinal);
+        await using var session = await OpenAsync(html, 980, 800);
+        var page = session.Page;
+        await page.Locator("[data-cfx-node=services]").FocusAsync();
+        await page.Keyboard.PressAsync("Enter");
+        var opened = page.Locator("svg[data-cfx-standalone-hierarchy=services]");
+        await opened.WaitForAsync();
+        var colors = await opened.EvaluateAsync<string[]>("svg => [...svg.querySelectorAll('[data-cfx-node]')].map(node => getComputedStyle(node.firstElementChild).fill)");
+        Assert.Contains("rgb(123, 97, 232)", colors);
+        Assert.False(await page.Locator(".cfx-stage > svg:not([data-cfx-standalone-hierarchy])").First.IsVisibleAsync());
+    }
+
     [BrowserFact]
     public async Task DataMenuDownloadsBothFormatsAndInvokesHostActionsWithData() {
         if (!Enabled) return;
