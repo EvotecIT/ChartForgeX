@@ -66,7 +66,7 @@ public sealed class InteractiveBundleTests {
     // Optional behaviour ships beside the runtimes; each bundle has its own budget so the runtimes do not absorb it.
     [Theory]
     [InlineData("motion", 4 * 1024, 2 * 1024)]
-    [InlineData("data", 10752, 4544)] // CSV/JSON, edited lane metadata, dialog menus and OfficeIMO export dispatch
+    [InlineData("data", 12 * 1024 + 256, 5376)] // CSV/JSON, edited lane metadata, dialog menus, OfficeIMO export dispatch and per-family measures (1.6 KiB raw)
     [InlineData("pdf", 5760, 2688)] // PDF fonts, cancellable face loading and text preflight
     [InlineData("isolate", 2 * 1024, 1024)]
     [InlineData("hierarchy", 8 * 1024, 3 * 1024)]

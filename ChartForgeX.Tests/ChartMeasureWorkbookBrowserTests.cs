@@ -1,0 +1,210 @@
+using System.Globalization;
+using System.Text.Json;
+using ChartForgeX.Core;
+using ChartForgeX.Interactivity;
+using ChartForgeX.Interactivity.Html;
+using ChartForgeX.Primitives;
+using ExcelDataReader;
+using Microsoft.Playwright;
+using Xunit;
+using static ChartForgeX.Tests.InteractiveChartBrowser;
+
+namespace ChartForgeX.Tests;
+
+/// <summary>Charts with several measures per observation download a workbook. The shipped OfficeIMO adapter writes it and an
+/// independent reader opens it.</summary>
+public sealed class ChartMeasureWorkbookBrowserTests {
+    private static readonly DateTime Day = new(2026, 3, 1, 0, 0, 0, DateTimeKind.Utc);
+
+    // ExcelDataReader's default configuration asks for code page 1252, which .NET only provides on request.
+    static ChartMeasureWorkbookBrowserTests() => System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);
+
+    private sealed record Family(Action<Chart> Add, string[] Fields, string[] Headings, double[][] Values);
+
+    private static readonly Dictionary<string, Family> Families = new() {
+        ["Bubble"] = new(chart => chart.AddBubble("Load", new[] { new ChartBubble(Day, 4, 10), new ChartBubble(Day.AddDays(1), 6.5, 20) }),
+            new[] { "value", "size" }, new[] { "Load Value", "Load Size" }, new[] { new double[] { 4, 10 }, new double[] { 6.5, 20 } }),
+        ["Candlestick"] = new(chart => chart.AddCandlestick("Price", new[] { new ChartCandlestick(Day, 3, 7, 2, 6), new ChartCandlestick(Day.AddDays(1), 6, 9, 3, 4) }),
+            new[] { "open", "high", "low", "close" }, new[] { "Price Open", "Price High", "Price Low", "Price Close" },
+            new[] { new double[] { 3, 7, 2, 6 }, new double[] { 6, 9, 3, 4 } }),
+        ["Ohlc"] = new(chart => chart.AddOhlc("Price", new[] { new ChartCandlestick(Day, 3, 7, 2, 6), new ChartCandlestick(Day.AddDays(1), 6, 9, 3, 4) }),
+            new[] { "open", "high", "low", "close" }, new[] { "Price Open", "Price High", "Price Low", "Price Close" },
+            new[] { new double[] { 3, 7, 2, 6 }, new double[] { 6, 9, 3, 4 } }),
+        ["RangeBand"] = new(chart => chart.AddRangeBand("Range", new[] { new ChartRangeBand(Day, 3, 7), new ChartRangeBand(Day.AddDays(1), 4, 9) }),
+            new[] { "lower", "upper" }, new[] { "Range Lower", "Range Upper" }, new[] { new double[] { 3, 7 }, new double[] { 4, 9 } }),
+        ["RangeArea"] = new(chart => chart.AddRangeArea("Range", new[] { new ChartRangeBand(Day, 3, 7), new ChartRangeBand(Day.AddDays(1), 4, 9) }),
+            new[] { "lower", "upper" }, new[] { "Range Lower", "Range Upper" }, new[] { new double[] { 3, 7 }, new double[] { 4, 9 } }),
+        ["RangeBar"] = new(chart => chart.AddRangeBar("Window", new[] { new ChartInterval(Day, 3, 7), new ChartInterval(Day.AddDays(1), 4, 9) }),
+            new[] { "start", "end" }, new[] { "Window Start", "Window End" }, new[] { new double[] { 3, 7 }, new double[] { 4, 9 } }),
+        ["Dumbbell"] = new(chart => chart.AddDumbbell("Change", new[] { new ChartDumbbell(Day, 3, 7), new ChartDumbbell(Day.AddDays(1), 4, 9) }),
+            new[] { "start", "end" }, new[] { "Change Start", "Change End" }, new[] { new double[] { 3, 7 }, new double[] { 4, 9 } }),
+        ["DifferenceArea"] = new(chart => chart.AddDifferenceArea("Gap", new[] { new ChartDifferencePoint(Day, 3, 7), new ChartDifferencePoint(Day.AddDays(1), 9, 4) }),
+            new[] { "first", "second" }, new[] { "Gap First", "Gap Second" }, new[] { new double[] { 3, 7 }, new double[] { 9, 4 } }),
+        ["BoxPlot"] = new(chart => chart.AddBoxPlot("Latency", new[] { new ChartBoxPlot(Day, 1, 2, 3, 4, 5), new ChartBoxPlot(Day.AddDays(1), 2, 3, 5, 8, 13) }),
+            new[] { "minimum", "q1", "median", "q3", "maximum" }, new[] { "Latency Minimum", "Latency Q1", "Latency Median", "Latency Q3", "Latency Maximum" },
+            new[] { new double[] { 1, 2, 3, 4, 5 }, new double[] { 2, 3, 5, 8, 13 } }),
+        ["ErrorBar"] = new(chart => chart.AddErrorBar("Reading", new[] {
+                new ChartErrorBar(Day, 4, yBounds: new ChartErrorBounds(3, 5.5)), new ChartErrorBar(Day.AddDays(1), 6, yBounds: new ChartErrorBounds(5, 8)) }),
+            new[] { "value", "yLower", "yUpper" }, new[] { "Reading Value", "Reading Y lower", "Reading Y upper" },
+            new[] { new double[] { 4, 3, 5.5 }, new double[] { 6, 5, 8 } }),
+    };
+
+    public static IEnumerable<object[]> FamilyNames => Families.Keys.Select(name => new object[] { name });
+
+    [BrowserTheory]
+    [MemberData(nameof(FamilyNames))]
+    public async Task EveryMeasureGetsATypedColumnAndCaptionThatMatchesCsv(string name) {
+        if (!Enabled) return;
+        var family = Families[name];
+        var chart = Chart.Create().Size(640, 360).Title("Readings")
+            .FormatValuesBy(value => value.ToString("0.0", CultureInfo.InvariantCulture) + " u");
+        family.Add(chart);
+        chart.Options.XAxis.Scale = ChartScaleKind.Time;
+        await using var session = await OpenWithOfficeAsync(chart);
+        var sheet = await DownloadWorkbookAsync(session.Page);
+
+        Assert.Equal("Readings", sheet[0][0]);
+        Assert.Equal(new object?[] { "X", "X (display)" }.Concat(family.Headings.SelectMany(heading => new[] { heading, heading + " (display)" })), sheet[1]);
+        Assert.Equal(4, sheet.Count);
+        var csv = await CsvAsync(session.Page);
+        Assert.Equal(family.Fields, csv[0].Where(family.Fields.Contains));
+        for (var row = 0; row < 2; row++) {
+            var cells = sheet[row + 2];
+            Assert.Equal(DateTime.SpecifyKind(Day.AddDays(row), DateTimeKind.Unspecified), Assert.IsType<DateTime>(cells[0]));
+            Assert.False(string.IsNullOrEmpty(Assert.IsType<string>(cells[1])));
+            for (var measure = 0; measure < family.Fields.Length; measure++) {
+                var expected = family.Values[row][measure];
+                var number = cells[2 + measure * 2];
+                var text = csv[row + 1][Array.IndexOf(csv[0], family.Fields[measure])];
+                Assert.Equal(expected, Assert.IsType<double>(number));
+                Assert.Equal(expected, double.Parse(text, CultureInfo.InvariantCulture));
+                Assert.NotEmpty(Assert.IsType<string>(cells[3 + measure * 2]));
+            }
+        }
+        AssertNoConsoleErrors(session);
+    }
+
+    [BrowserFact]
+    public async Task RepeatedXValuesKeepEachObservationOnItsOwnRow() {
+        if (!Enabled) return;
+        var chart = Chart.Create().Size(640, 360).AddBubble("Hosts", new[] {
+            new ChartBubble(Day.AddHours(6), 4, 10), new ChartBubble(Day.AddHours(6), 6, 20), new ChartBubble(Day.AddDays(1), 5, 15) });
+        chart.Options.XAxis.Scale = ChartScaleKind.Time;
+        await using var session = await OpenWithOfficeAsync(chart);
+        var sheet = await DownloadWorkbookAsync(session.Page);
+        var header = sheet.FindIndex(row => Equals(row[0], "Observation"));
+        Assert.Equal(new object?[] { "Observation", "X", "X (display)", "Hosts Value", "Hosts Value (display)", "Hosts Size", "Hosts Size (display)" }, sheet[header]);
+        var rows = sheet.Skip(header + 1).ToArray();
+        Assert.Equal(new object?[] { 1d, 2d, 3d }, rows.Select(row => row[0]));
+        var six = new DateTime(2026, 3, 1, 6, 0, 0);
+        Assert.Equal(new object?[] { six, six, new DateTime(2026, 3, 2) }, rows.Select(row => row[1]));
+        Assert.Equal(new object?[] { 4d, 6d, 5d }, rows.Select(row => row[3]));
+        Assert.Equal(new object?[] { 10d, 20d, 15d }, rows.Select(row => row[5]));
+    }
+
+    [BrowserFact]
+    public async Task HorizontalErrorBoundsOnATimeAxisAreDates() {
+        if (!Enabled) return;
+        var chart = Chart.Create().Size(640, 360).AddErrorBar("Reading", new[] {
+            new ChartErrorBar(Day.AddDays(2), 4, new ChartErrorBounds(Day.AddDays(1), Day.AddDays(4)), new ChartErrorBounds(3, 5)),
+            new ChartErrorBar(Day.AddDays(3), 6, yBounds: new ChartErrorBounds(5, 8)) });
+        chart.Options.XAxis.Scale = ChartScaleKind.Time;
+        await using var session = await OpenWithOfficeAsync(chart);
+        var sheet = await DownloadWorkbookAsync(session.Page);
+        var header = sheet.First(row => Equals(row[0], "X"));
+        var lower = header.ToList().IndexOf("Reading X lower");
+        var upper = header.ToList().IndexOf("Reading X upper");
+        Assert.Equal(new DateTime(2026, 3, 2), sheet[^2][lower]);
+        Assert.Equal(new DateTime(2026, 3, 5), sheet[^2][upper]);
+        // The second reading has no horizontal bounds, so its cells stay empty.
+        Assert.Null(sheet[^1][lower]);
+        Assert.Null(sheet[^1][upper]);
+        var csv = await CsvAsync(session.Page);
+        Assert.Equal("2026-03-02T00:00:00.000Z", csv[1][Array.IndexOf(csv[0], "xLower")]);
+        Assert.Equal("2026-03-05T00:00:00.000Z", csv[1][Array.IndexOf(csv[0], "xUpper")]);
+    }
+
+    [BrowserFact]
+    public async Task CategoriesMixedSeriesAndOutliersShareOneSheet() {
+        if (!Enabled) return;
+        var samples = new[] { 1d, 2, 3, 4, 5, 6, 40, 60 };
+        var boxes = Chart.Create().Size(640, 360).XLabels("North", "South")
+            .AddBoxPlot("Latency", 1, samples);
+        boxes.Series[0].BoxPlotStatistics(statistics => statistics.WhiskerPolicy = ChartBoxPlotWhiskerPolicy.Iqr);
+        await using (var session = await OpenWithOfficeAsync(boxes)) {
+            var sheet = await DownloadWorkbookAsync(session.Page);
+            var at = sheet.FindIndex(row => Equals(row[0], "Observation"));
+            var header = sheet[at].ToList();
+            Assert.Contains("Latency Lower whisker", header);
+            Assert.Contains("Latency Upper whisker", header);
+            Assert.Equal(new object?[] { "North", "North", "North" }, sheet.Skip(at + 1).Select(row => row[1]));
+            Assert.Equal(new object?[] { 40d, 60d }, sheet.Skip(at + 2).Select(row => row[header.IndexOf("Latency Outlier")]));
+        }
+
+        var mixed = Chart.Create().Size(640, 360).XLabels("Mon", "Tue")
+            .AddCandlestick("Price", new[] { new ChartCandlestick(1, 3, 7, 2, 6), new ChartCandlestick(2, 6, 9, 3, 4) })
+            .AddLine("Average", ChartPoints.FromValues(5, 6));
+        await using (var session = await OpenWithOfficeAsync(mixed)) {
+            var sheet = await DownloadWorkbookAsync(session.Page);
+            var at = sheet.FindIndex(row => Equals(row[0], "X"));
+            var header = sheet[at].ToList();
+            Assert.Equal(new object?[] { "Mon", "Tue" }, sheet.Skip(at + 1).Select(row => row[0]));
+            Assert.Equal(new object?[] { 5d, 6d }, sheet.Skip(at + 1).Select(row => row[header.IndexOf("Average")]));
+            Assert.Equal(new object?[] { 6d, 4d }, sheet.Skip(at + 1).Select(row => row[header.IndexOf("Price Close")]));
+        }
+    }
+
+    [BrowserFact]
+    public async Task WaterfallStepsKeepTheirChangeAndRunningBounds() {
+        if (!Enabled) return;
+        var chart = Chart.Create().Size(640, 360).XLabels("New", "Closed")
+            .AddWaterfall("Tickets", new[] { new ChartPoint(1, 8), new ChartPoint(2, -3) });
+        await using var session = await OpenWithOfficeAsync(chart);
+        var sheet = await DownloadWorkbookAsync(session.Page);
+        var at = sheet.FindIndex(row => Equals(row[0], "X"));
+        var header = sheet[at].ToList();
+        var rows = sheet.Skip(at + 1).ToArray();
+        Assert.Equal(new object?[] { "New", "Closed", "Total" }, rows.Select(row => row[0]));
+        Assert.Equal(new object?[] { 8d, -3d, 5d }, rows.Select(row => row[header.IndexOf("Tickets Value")]));
+        Assert.Equal(new object?[] { 0d, 8d, 0d }, rows.Select(row => row[header.IndexOf("Tickets Start")]));
+        Assert.Equal(new object?[] { 8d, 5d, 5d }, rows.Select(row => row[header.IndexOf("Tickets End")]));
+    }
+
+    private static async Task<HtmlTinkerX.HtmlBrowserSession> OpenWithOfficeAsync(Chart chart) {
+        var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => {
+            options.IncludeContextMenu = true;
+            options.Interaction.Features |= ChartInteractionFeatures.Export;
+        }), 900, 720);
+        foreach (var file in HtmlOfficeImoAssets.Files())
+            await session.Page.AddScriptTagAsync(new PageAddScriptTagOptions { Content = file.Content });
+        return session;
+    }
+
+    private static async Task<List<object?[]>> DownloadWorkbookAsync(IPage page) {
+        await page.Locator(".cfx-stage").ClickAsync(new LocatorClickOptions { Button = MouseButton.Right, Position = new Position { X = 20, Y = 20 } });
+        var download = await page.RunAndWaitForDownloadAsync(() => page.Locator("[data-cfx-context-action=xlsx]").ClickAsync());
+        Assert.EndsWith(".xlsx", download.SuggestedFilename, StringComparison.Ordinal);
+        using var memory = await BytesAsync(download);
+        using var reader = ExcelReaderFactory.CreateOpenXmlReader(memory);
+        var rows = new List<object?[]>();
+        while (reader.Read()) rows.Add(Enumerable.Range(0, reader.FieldCount).Select(index => (object?)reader.GetValue(index)).ToArray());
+        return rows;
+    }
+
+    private static async Task<string[][]> CsvAsync(IPage page) {
+        var download = await page.RunAndWaitForDownloadAsync(() => page.EvaluateAsync("() => ChartForgeXCharts.get(document.querySelector('.cfx-interactive-chart')).exportData('csv')"));
+        using var memory = await BytesAsync(download);
+        var text = System.Text.Encoding.UTF8.GetString(memory.ToArray());
+        // Every cell is quoted and the fixtures contain no line breaks.
+        return text.Split("\r\n").Select(line => System.Text.RegularExpressions.Regex.Matches(line, "\"((?:[^\"]|\"\")*)\"(?:,|$)")
+            .Select(match => match.Groups[1].Value.Replace("\"\"", "\"")).ToArray()).ToArray();
+    }
+
+    private static async Task<MemoryStream> BytesAsync(IDownload download) {
+        await using var stream = await download.CreateReadStreamAsync();
+        var memory = new MemoryStream();
+        await stream.CopyToAsync(memory);
+        memory.Position = 0;
+        return memory;
+    }
+}
