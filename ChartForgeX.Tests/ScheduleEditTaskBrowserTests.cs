@@ -244,6 +244,32 @@ public sealed class ScheduleEditTaskBrowserTests {
     }
 
     [BrowserFact]
+    public async Task ASegmentRemovedFromARunStaysRemovedAcrossAnAdaptiveRedraw() {
+        if (!Enabled) return;
+        await using var session = await OpenAsync(ScheduleEditTaskStateTests.States().ToInteractiveHtmlPage(options => {
+            Edit(options);
+            options.ScheduleEditing.SnapMinutes = 60;
+            options.ResponsiveLayout = HtmlChartResponsiveLayout.Adaptive;
+        }), 940, 440);
+        var page = await StartAsync(session.Page);
+        var original = await BoxAsync(page, Mark("api"));
+        var hour = original.Width / 8;
+        // Shorten the run past its first segment, then drag it back to the bounds it was drawn with.
+        await DragAsync(page, Mark("api"), hour * 7, at: "start");
+        Assert.Equal(1, await page.EvaluateAsync<int>("() => changes.at(-1).item.source"));
+        await DragAsync(page, Mark("api"), -hour * 7, at: "start");
+        Assert.Equal(original.Width, (await BoxAsync(page, Mark("api"))).Width, 1f);
+        Assert.Equal(new int?[] { 1, 2, 3 }, (await StateAsync(page)).Lanes.Single(lane => lane.Id == "api").Items.Select(item => item.Source));
+        var accepted = (await StateAsync(page)).ToJson();
+        foreach (var (width, drawing) in new[] { (480, "narrow"), (940, "wide") }) {
+            await page.SetViewportSizeAsync(width, 440);
+            await page.WaitForFunctionAsync("drawing => editor.root.dataset.cfxAdaptiveDrawing === drawing", drawing);
+            Assert.Equal(accepted, (await StateAsync(page)).ToJson());
+        }
+        AssertNoConsoleErrors(session);
+    }
+
+    [BrowserFact]
     public async Task SegmentsMoveResizeRegroupAndKeepEverySourceInARun() {
         if (!Enabled) return;
         await using var session = await OpenAsync(ScheduleEditTaskStateTests.States().ToInteractiveHtmlPage(options => {

@@ -440,7 +440,7 @@
           lanes.add(item.laneId);
           lanes.add(draft.laneId);
           commitPosition(item, draft);
-        }
+        } else if (draft.parts) item.parts = draft.parts; // A run back at its drawn bounds may still have lost segments.
         return item;
       });
       for (const item of original.values()) {
@@ -457,6 +457,7 @@
     // Hosts see which source segments a run joins, and the tasks a classic task still depends on.
     const describe = item => {
       const { parts, ...value } = copyItem(item);
+      if (parts) value.source = parts[0].source;
       if (parts?.length > 1) value.sources = parts.map(part => part.source);
       const dependsOn = source.links.filter(([from, to]) => to === item.laneId
         && (laneKinds.get(from) !== 'task' || editor.items.some(other => other.laneId === from))).map(([from]) => from);
