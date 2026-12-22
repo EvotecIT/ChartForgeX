@@ -419,6 +419,26 @@ numeric measurements and JSON retain their original values. Rows include stable
 series and target IDs, observation/contributor IDs and available hierarchy or
 link identities so hosts can join them to the current selection.
 
+Charts with several measures per observation add one field for each, in this
+order:
+
+| Charts | Fields |
+| --- | --- |
+| Bubble | `value`, `size` |
+| Error bar | `value`, `xLower`, `xUpper`, `yLower`, `yUpper` |
+| Candlestick, OHLC | `open`, `high`, `low`, `close` |
+| Range band, range area | `lower`, `upper` |
+| Range bar, dumbbell | `start`, `end` |
+| Waterfall | `value`, `start`, `end` |
+| Difference area | `first`, `second` |
+| Box plot | `minimum`, `q1`, `median`, `q3`, `maximum` |
+| Box plot outliers | `outlier` |
+
+Any of them can add `size` and `colorValue` when the chart maps those. On a time
+axis, `xLower` and `xUpper` are ISO 8601 instants like `x`. With interquartile
+whiskers, `minimum` and `maximum` are the whisker ends and the outliers have rows
+of their own.
+
 ### Excel and PDF through OfficeIMO
 
 Load OfficeIMO's combined script and its ChartForgeX adapter from local files
@@ -500,12 +520,29 @@ An inline loader requires this callback. Supply PDF fonts separately as
 described below when the adapter has no script URL.
 
 The menu checks for a writer or loader when it opens, so the scripts
-can load before or after the chart. Excel exports typed dates, numeric
-coordinates and category labels alongside the series values and display
-captions. Grouped categories include their parent labels. Excel supports line,
+can load before or after the chart. Excel exports X as typed dates, numeric
+coordinates or category labels, alongside the series values and display
+captions. Dates on a value axis are written as serial numbers. Grouped categories include their parent labels. Excel supports line,
 step, area, scatter, bar, lollipop, slope, trend, pie, donut, funnel and pyramid
-series with one numeric value per observation. Use CSV or JSON for financial
-series, ranges and other charts with additional measurements.
+series with one numeric value per observation.
+
+Bubble, error bar, candlestick, OHLC, range, dumbbell, waterfall, difference and
+box plot charts write a column for each measure in the CSV order above, followed
+by a column with its display caption. Headings combine the series name with the
+measure, such as "Price Open" or "Latency Lower whisker". Box plot, difference,
+bubble size and colour headings use the names set on the chart; the others are in
+English, so a dumbbell always has "Start" and "End". Series that share a name add
+their ID, such as "Price Open [north]". Each x value gets one row. When a series
+repeats an x value, or different positions share a category label, every
+observation gets its own numbered row instead, with X in a separate column. These charts can
+share a sheet with the series above, for example candlesticks with a moving
+average.
+
+The menu leaves out Excel for heatmaps, hexbins, calendars, maps, gauges, circles,
+progress, bullet, radar, polar, radial, pictorial and word cloud charts, and for
+hierarchies, Sankey, chord, timeline, state timeline and Gantt charts. The same
+applies to a chart that combines one of them with a supported series. Use CSV or
+JSON there.
 
 PDF starts with the same drawing as **Download SVG**, with paint resolved from
 the chart's current theme. The adapter places the chart's title, description and

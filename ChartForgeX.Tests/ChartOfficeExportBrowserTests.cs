@@ -133,10 +133,9 @@ public sealed class ChartOfficeExportBrowserTests {
     }
 
     [BrowserFact]
-    public async Task FinancialChartsOfferPdfAndKeepAllFourPricesOutOfTheScalarWorkbook() {
+    public async Task FamiliesWithoutAWorkbookLayoutOfferPdfOnly() {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(640, 360)
-            .AddCandlestick("Price", new[] { new ChartCandlestick(1, 3, 7, 2, 6), new ChartCandlestick(2, 6, 9, 3, 4) });
+        var chart = Chart.Create().Size(640, 360).AddBullet("Coverage", 60, 80);
         await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(Options));
         var page = session.Page;
         await page.EvaluateAsync(StubAdapter);

@@ -9,21 +9,41 @@
       return kind !== 'legend' && (kind !== 'series' || node.dataset.cfxValue !== undefined)
         && !k.isPassiveTarget(node) && !node.closest('defs,[data-cfx-role="legend-item"],.cfx-schedule-deleted');
     });
+  // The measures one observation carries, in the column order CSV and Excel share. Kinds left out export one value.
+  const families = Object.fromEntries(Object.entries({ bubble: 'value', errorbar: 'value xLower xUpper yLower yUpper',
+    candlestick: 'open high low close', ohlc: 'open high low close', rangeband: 'lower upper', rangearea: 'lower upper',
+    rangebar: 'start end', dumbbell: 'start end', waterfall: 'value start end', differencearea: 'first second',
+    boxplot: 'minimum q1 median q3 maximum', boxplotoutlier: 'outlier' }).map(([kind, names]) => [kind, names.split(' ')]));
+  const kindOf = node => (node.dataset.cfxKind || '').toLowerCase();
+  const member = name => name[0].toUpperCase() + name.slice(1);
+  const measures = (node, row) => [...(families[kindOf(node)] || ['value']), 'size', 'colorValue'].flatMap(name => {
+    const raw = name !== 'value' && name !== 'outlier' ? node.dataset['cfx' + member(name)]
+      : typeof row.value === 'number' ? row.value : undefined;
+    if (!finite(raw)) return name === 'value' ? [] : [[name]];
+    // Horizontal error bounds share the X axis, so a time axis gives them the same ISO form as x.
+    const date = name[0] === 'x' && typeof row.x === 'string';
+    return [[name, date ? new Date(Math.round((raw - 25569) * 864e5)).toISOString() : Number(raw)]];
+  });
   const targetRows = (k, nodes) => {
     const seen = new Set();
     // Viewport visibility controls hit testing, not the saved report's data.
-    return nodes.flatMap(node => {
+    const entries = nodes.flatMap(node => {
       const target = k.targetIdentity(node), key = JSON.stringify([target.targetKind, target.targetId, target.seriesKey]);
       if (seen.has(key)) return [];
       seen.add(key);
-      const data = node.dataset, measure = name => data['cfx' + name[0].toUpperCase() + name.slice(1)];
-      return [{ node, row: { ...target, seriesIndex: target.series, series: k.seriesLabel(node), category: target.category ?? target.label, x: target.x,
+      const data = node.dataset, row = { ...target, seriesIndex: target.series, series: k.seriesLabel(node), category: target.category ?? target.label, x: target.x,
         nodeId: data.cfxNode, parentId: data.cfxParent, sourceId: data.cfxSource, destinationId: data.cfxTarget,
         hierarchyPath: k.tooltipHierarchy(node)?.path,
         ...(data.cfxScheduleLaneLabel !== undefined ? { laneId: data.cfxLaneId, lane: data.cfxScheduleLaneLabel } : {}),
-        value: target.numericValue ?? target.value, ...(target.sourcePoint !== undefined ? { sourcePoint: Number(target.sourcePoint) } : {}),
-        ...Object.fromEntries(['open', 'high', 'low', 'close', 'size', 'colorValue'].filter(name => finite(measure(name)))
-          .map(name => [name, Number(measure(name))])) } }];
+        value: target.numericValue ?? target.value, ...(target.sourcePoint !== undefined ? { sourcePoint: Number(target.sourcePoint) } : {}) };
+      return [{ node, row, facts: measures(node, row) }];
+    });
+    // A measure any observation of a kind carries keeps its place for all of them, so gaps never reorder columns.
+    const id = (node, name) => kindOf(node) + ' ' + name;
+    const present = new Set(entries.flatMap(({ node, facts }) => facts.filter(fact => fact[1] !== undefined).map(([name]) => id(node, name))));
+    return entries.map(({ node, row, facts }) => {
+      const kept = facts.filter(([name]) => present.has(id(node, name)));
+      return { node, row: Object.assign(row, Object.fromEntries(kept)), facts: kept };
     });
   };
   const rows = (root, k) => targetRows(k, targetNodes(root, k)).map(entry => entry.row);
@@ -32,33 +52,65 @@
     const office = globalThis.OfficeIMO;
     return office && typeof office.exportChartForgeX === 'function' ? office.exportChartForgeX : null;
   };
-  // A workbook row represents one numeric value per observation.
   const scalarKinds = new Set('line stepline area steparea stackedarea scatter bar horizontalbar lollipop slope trendline pie donut funnel pyramid'.split(' '));
   const officeNodes = (root, k) => {
     const nodes = targetNodes(root, k).filter(node => k.renderedTargetKind(node) !== 'annotation');
-    return nodes.some(({ dataset: data }) => finite(data.cfxValue ?? data.cfxY))
-      && nodes.every(({ dataset: data }) => scalarKinds.has((data.cfxKind || '').toLowerCase()) && !finite(data.cfxColorValue)) ? nodes : null;
+    return nodes.some(({ dataset: data }) => finite(data.cfxValue ?? data.cfxY ?? data.cfxMedian))
+      && nodes.every(node => scalarKinds.has(kindOf(node)) || families[kindOf(node)]) ? nodes : null;
+  };
+  // Excel's day number for an ISO instant, including its 29 February 1900.
+  const excelDay = iso => {
+    const time = Date.parse(iso), day = time / 864e5 + 25568 + (time >= -2203891200000);
+    if (!(day >= 1)) throw new RangeError('Excel dates start in 1900.');
+    return day;
   };
   const chartCapture = (root, k, nodes, markup) => {
-    const entries = nodes ? targetRows(k, nodes).filter(({ row }) => Number.isFinite(row.value)) : [];
+    const entries = nodes ? targetRows(k, nodes).filter(({ facts }) => facts.some(fact => fact[1] !== undefined)) : [];
     const kind = entries.length && entries.every(({ row }) => typeof row.x === 'string') ? 'date'
       : !k.hasCategoryBindings(root) && entries.length && entries.every(({ row }) => Number.isFinite(row.x)) ? 'number' : 'category';
-    const series = new Map();
-    for (const { node, row } of entries) {
-      const id = row.seriesKey || row.seriesIndex || row.series || '', data = node.dataset;
-      if (!series.has(id)) series.set(id, { id, name: row.series || id || 'Value', points: [] });
-      const shownX = data.cfxXLabel ?? data.cfxFormattedX;
-      const caption = data.cfxFormattedValue ?? data.cfxFullLabel;
-      const category = row.categoryPath?.join(' / ') ?? row.category;
-      const point = { x: kind === 'category' ? category : row.x, y: row.value };
-      if (kind !== 'category' && shownX !== undefined) point.xCaption = shownX;
-      if (caption !== undefined) point.caption = caption;
-      series.get(id).points.push(point);
-    }
+    const scalar = entries.every(({ node, facts }) => !families[kindOf(node)] && facts.length === 1);
+    // OfficeIMO writes one number per series and x value, so each measure travels as its own series and an observation
+    // stays on one row. If any series repeats an x value, every row is numbered: OfficeIMO joins rows on one x column,
+    // so numbering only the repeats could merge an observation number with a real x value.
+    const build = numbered => {
+      const series = new Map(), shown = new Map(), seen = new Set();
+      let unique = true;
+      entries.forEach(({ node, row, facts }, index) => {
+        const data = node.dataset, owner = row.seriesKey || row.seriesIndex || row.series || '';
+        const label = data.cfxXLabel ?? data.cfxFormattedX, category = row.categoryPath?.join(' / ') ?? row.category;
+        const x = numbered ? index + 1 : kind === 'category' ? category : row.x;
+        const xCaption = numbered === (kind === 'category') ? numbered ? category : label : undefined;
+        // OfficeIMO matches dates by millisecond, so instants that differ below that repeat an x value too.
+        // Positions that share a category label must not share a row either.
+        const match = kind === 'date' && !numbered ? Date.parse(x) : x, place = xCaption ?? row.x;
+        if (x === undefined || shown.has(match) && shown.get(match) !== place) unique = false;
+        shown.set(match, place);
+        const add = (id, name, value, caption) => {
+          // OfficeIMO adds the series ID to headings that repeat, so measures carry their owner's.
+          if (!series.has(id)) series.set(id, { id: owner, name, points: [] });
+          if (value === undefined) return;
+          const target = series.get(id), key = JSON.stringify([id, match]), date = typeof value === 'string';
+          if (seen.has(key)) unique = false;
+          seen.add(key);
+          if (date && !target.format?.includes(':')) target.format = 'yyyy-mm-dd' + (Date.parse(value) % 864e5 ? ' hh:mm:ss' : '');
+          target.points.push({ x, y: date ? excelDay(value) : value, xCaption, caption });
+        };
+        if (numbered && kind !== 'category') add('x', 'X', row.x, label);
+        for (const [name, value] of facts) {
+          const main = name === 'value' || name === 'outlier', plain = name === 'value' && !families[kindOf(node)];
+          const key = data.cfxWhiskerPolicy === 'Iqr' && { minimum: 'lower-whisker', maximum: 'upper-whisker' }[name]
+            || (name === 'colorValue' ? 'color' : name.replace(/[A-Z]/g, letter => '-' + letter.toLowerCase()));
+          const attribute = 'data-cfx-label-' + key;
+          const heading = plain ? '' : ' ' + (node.closest('[' + attribute + ']')?.getAttribute(attribute) || member(key.replace('-', ' ')));
+          add(scalar ? owner : JSON.stringify([owner, name]), (row.series || owner || 'Value') + heading, value,
+            main ? data.cfxFormattedValue ?? data.cfxFullLabel : data['cfxFormatted' + member(name)]);
+        }
+      });
+      return (unique || scalar || numbered) && { x: numbered ? { kind: 'number', title: 'Observation' } : { kind }, series: [...series.values()] };
+    };
     const svg = root.querySelector('.cfx-stage svg'), title = root.getAttribute('aria-label') || svg?.querySelector(':scope > title')?.textContent;
     const description = svg?.querySelector(':scope > desc')?.textContent?.trim();
-    return { version: 1, title, description, x: { kind }, y: { title: root.dataset.cfxLabelValue },
-      series: [...series.values()], svg: markup || undefined };
+    return { version: 1, title, description, ...(build(false) || build(true)), y: { title: root.dataset.cfxLabelValue }, svg: markup || undefined };
   };
   const exportOffice = async (root, k, format) => {
     const ready = officeWriter();
