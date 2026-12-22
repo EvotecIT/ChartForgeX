@@ -20,7 +20,7 @@ public sealed class HtmlScheduleEditState {
 
     /// <summary>Reads the JSON the browser editor exports.</summary>
     /// <param name="json">The state JSON: <c>{"lanes":[{"id":"…","items":[{"start":…,"end":…,"category":"…"}]}]}</c>,
-    /// with start and end as OLE Automation dates and optional <c>sourceLane</c>, <c>source</c>, <c>label</c> and <c>detail</c>.</param>
+    /// with start and end as OLE Automation dates, equal for a point item, and optional <c>sourceLane</c>, <c>source</c>, <c>label</c> and <c>detail</c>.</param>
     /// <returns>The parsed state.</returns>
     public static HtmlScheduleEditState Parse(string json) {
         if (json == null) throw new ArgumentNullException(nameof(json));
@@ -53,6 +53,10 @@ public sealed class HtmlScheduleEditState {
         return new HtmlScheduleEditState(lanes);
     }
 
+    // An item that ends at its start marks one instant.
+    private static ChartGanttLaneItem Item(double start, double? end, string category, string? label, string? detail) =>
+        end == start ? ChartGanttLaneItem.At(start, category, label, detail) : new ChartGanttLaneItem(start, end, category, label, detail);
+
     private static double? Number(Dictionary<string, GeoJsonValue> values, string name) =>
         values.TryGetValue(name, out var value) && !value.IsNull ? value.AsNumber(name) : null;
 
@@ -76,7 +80,7 @@ public sealed class HtmlScheduleEditState {
             foreach (var item in lane.Items) {
                 if (!item.Source.HasValue) {
                     if (item.SourceLane != null) throw new ArgumentException("Schedule state names a source lane without an item index.", nameof(chart));
-                    items.Add((new ChartGanttLaneItem(item.Start, item.End, item.Category, item.Label, item.Detail), null, null, null, null));
+                    items.Add((Item(item.Start, item.End, item.Category, item.Label, item.Detail), null, null, null, null));
                     continue;
                 }
                 var sourceLane = item.SourceLane ?? lane.Id;
@@ -84,8 +88,10 @@ public sealed class HtmlScheduleEditState {
                 if (!lanes.TryGetValue(sourceLane, out var sourceSeries) || index >= sourceSeries.GanttLaneItems.Count || !referenced.Add((sourceLane, index)))
                     throw new ArgumentException("Schedule state names a missing or repeated source item: " + sourceLane + "/" + index + ".", nameof(chart));
                 var original = sourceSeries.GanttLaneItems[index];
-                var accepted = new ChartGanttLaneItem(item.Start, item.End, item.Category, item.Label ?? original.Label, item.Detail ?? original.Detail)
+                var accepted = Item(item.Start, item.End, item.Category, item.Label ?? original.Label, item.Detail ?? original.Detail)
                     .WithMarkOptions(original.MarkOptions);
+                if (accepted.IsPoint != original.IsPoint)
+                    throw new ArgumentException("Schedule state changes a point into an interval or an interval into a point: " + sourceLane + "/" + index + ".", nameof(chart));
                 items.Add((accepted,
                     sourceSeries == series && sourceSeries.ObservationIds.TryGetValue(index, out var id) ? id : (ChartObservationId?)null,
                     index < sourceSeries.PointLabels.Count ? sourceSeries.PointLabels[index] : null,

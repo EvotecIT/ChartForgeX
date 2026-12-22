@@ -17,6 +17,8 @@ internal sealed partial class ChartGanttLaneModel {
     public const double OpenEndExtension = 0.04;
     public const double BarRadius = 3;
     public const double LabelPadding = 6;
+    /// <summary>The width a point item takes in its sub-row, and the most its diamond measures.</summary>
+    public const double PointSize = 14;
 
     private ChartGanttLaneModel(Chart chart, List<ChartGanttLaneRow> rows, double min, double max, double? now, IReadOnlyList<double> ticks, ChartStateCategoryLegend legend, bool mixed = false, bool fixedTicks = false) {
         Mixed = mixed; HasFixedTicks = fixedTicks;
@@ -146,14 +148,14 @@ internal sealed partial class ChartGanttLaneModel {
             var i = entry.Index;
             var item = entry.Item;
             var end = item.End ?? (now.HasValue && now.Value >= item.Start ? now.Value : Math.Max(max, item.Start));
-            var instant = item.IsOpen && now.HasValue && now.Value == item.Start;
+            var instant = item.IsPoint || item.IsOpen && now.HasValue && now.Value == item.Start;
             if (instant ? item.Start < min || item.Start > max : end <= min || item.Start >= max) {
                 placed.Add(new ChartGanttLanePlacedItem(i, item, end, -1, legend.Resolve(item.Category)));
                 continue;
             }
 
-            var start = DisplayLeft(item.Start, min, max, plot, axis);
-            var displayedEnd = DisplayRight(item.Start, end, min, max, plot, axis);
+            var start = item.IsPoint ? PointLeft(item.Start, min, max, plot, axis) : DisplayLeft(item.Start, min, max, plot, axis);
+            var displayedEnd = item.IsPoint ? start + PointSize : DisplayRight(item.Start, end, min, max, plot, axis);
             var subRow = subRowEnds.FindIndex(rowEnd => rowEnd <= start);
             if (subRow < 0) {
                 subRow = subRowEnds.Count;
@@ -209,6 +211,10 @@ internal sealed partial class ChartGanttLaneModel {
     private static double DisplayLeft(double start, double min, double max, ChartRect plot, ChartAxis axis) =>
         Math.Min(plot.Left + VisualScheduleCompiler.ScheduleFraction(axis, start, min, max, physical: false) * plot.Width, plot.Right - 2);
 
+    // A point is centred on its instant, whatever the scale.
+    private static double PointLeft(double at, double min, double max, ChartRect plot, ChartAxis axis) =>
+        plot.Left + VisualScheduleCompiler.ScheduleFraction(axis, at, min, max, physical: false) * plot.Width - PointSize / 2;
+
     private static double DisplayRight(double start, double end, double min, double max, ChartRect plot, ChartAxis axis) {
         var left = DisplayLeft(start, min, max, plot, axis);
         var endX = plot.Left + VisualScheduleCompiler.ScheduleFraction(axis, end, min, max, physical: false) * plot.Width;
@@ -219,10 +225,10 @@ internal sealed partial class ChartGanttLaneModel {
     public bool TrySpan(ChartGanttLanePlacedItem item, ChartRect plot, out double left, out double width) {
         left = 0;
         width = 0;
-        var instant = item.Item.IsOpen && item.End == item.Item.Start;
+        var instant = item.End == item.Item.Start;
         if (item.SubRow < 0 || (instant ? item.Item.Start < Min || item.Item.Start > Max : item.End <= Min || item.Item.Start >= Max)) return false;
-        left = DisplayLeft(item.Item.Start, Min, Max, plot, Chart.Options.XAxis);
-        width = DisplayRight(item.Item.Start, item.End, Min, Max, plot, Chart.Options.XAxis) - left;
+        left = item.Item.IsPoint ? PointLeft(item.Item.Start, Min, Max, plot, Chart.Options.XAxis) : DisplayLeft(item.Item.Start, Min, Max, plot, Chart.Options.XAxis);
+        width = item.Item.IsPoint ? PointSize : DisplayRight(item.Item.Start, item.End, Min, Max, plot, Chart.Options.XAxis) - left;
         if (Chart.Options.XAxis.Reversed) left = plot.Left + plot.Right - left - width;
         return true;
     }
@@ -237,8 +243,8 @@ internal sealed partial class ChartGanttLaneModel {
         var axis = Chart.Options.XAxis;
         var item = placed.Item;
         var text = lane.Name + " · " + placed.Category.Label + (string.IsNullOrWhiteSpace(item.Label) ? string.Empty : " · " + item.Label) + " · " +
-            ChartTimeScale.FormatInstant(axis, item.Start) + " – " + (item.IsOpen ? Chart.Options.Labels.Ongoing : ChartTimeScale.FormatInstant(axis, placed.End)) +
-            " (" + ChartStateTimelineModel.FormatDuration(placed.End - item.Start) + (item.IsOpen ? " " + Chart.Options.Labels.SoFar : string.Empty) + ")";
+            ChartTimeScale.FormatInstant(axis, item.Start) + (item.IsPoint ? string.Empty : " – " + (item.IsOpen ? Chart.Options.Labels.Ongoing : ChartTimeScale.FormatInstant(axis, placed.End)) +
+            " (" + ChartStateTimelineModel.FormatDuration(placed.End - item.Start) + (item.IsOpen ? " " + Chart.Options.Labels.SoFar : string.Empty) + ")");
         return string.IsNullOrWhiteSpace(item.Detail) ? text : text + " · " + item.Detail;
     }
 }

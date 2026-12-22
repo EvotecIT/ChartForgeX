@@ -1,3 +1,41 @@
+  // Draws a state as native drawings do: its fill, then its hatch lines or dashed outline.
+  function statePainter(document, svg, states) {
+    const prefix = "cfx-r" + (++sequence) + "-";
+    const defs = element(document, "defs", {}, svg);
+    states.forEach((state, index) => {
+      if (state.pattern !== "hatched" && state.pattern !== "cross-hatched") return;
+      const pattern = element(document, "pattern", { id: prefix + index, patternUnits: "userSpaceOnUse", width: 6, height: 6 }, defs);
+      const lines = state.pattern === "hatched" ? "M-1 1L1 -1M0 6L6 0M5 7L7 5" : "M-1 1L1 -1M0 6L6 0M5 7L7 5M-1 5L1 7M0 0L6 6M5 -1L7 1";
+      element(document, "path", { d: lines, ...(state.paint?.line ? { stroke: state.paint.line } : { stroke: state.line, "stroke-opacity": .45 }),
+        "stroke-width": 1.5, fill: "none" }, pattern);
+    });
+    return function (parent, state, x, y, w, h, r) {
+      // Themed paints carry their opacity; literal colours take it as an attribute.
+      element(document, "rect", { x, y, width: w, height: h, rx: r,
+        ...(state.paint?.fill ? { fill: state.paint.fill } : { fill: state.color, "fill-opacity": state.fill }) }, parent);
+      if (state.pattern === "outlined")
+        element(document, "rect", { x, y, width: w, height: h, rx: r, fill: "none",
+          ...(state.paint?.outline ? { stroke: state.paint.outline } : { stroke: state.color, "stroke-opacity": state.outline }),
+          "stroke-width": 1.5, "stroke-dasharray": "3 2" }, parent);
+      else if (state.pattern) element(document, "rect", { x, y, width: w, height: h, rx: r, fill: "url(#" + prefix + states.indexOf(state) + ")" }, parent);
+    };
+  }
+  function clipped(value, room) {
+    const length = Math.max(1, Math.floor(room / 7));
+    return value.length > length ? value.slice(0, length) + "…" : value;
+  }
+  function stateLegend(document, svg, legend, paint, width, base) {
+    const widths = legend.map(state => 16 + Math.min(width / legend.length - 18, state.label.length * 7));
+    const total = widths.reduce((sum, value) => sum + value, 0) + 18 * (legend.length - 1);
+    let x = Math.max(0, (width - total) / 2);
+    legend.forEach((state, index) => {
+      const item = element(document, "g", { "data-cfx-legend": state.id }, svg);
+      paint(item, state, x, base, 10, 10, 1.5);
+      element(document, "text", { x: x + 16, y: base + 9, fill: "currentColor", "font-size": 12 }, item, clipped(state.label, widths[index] - 16));
+      element(document, "title", {}, item, state.label);
+      x += widths[index] + 18;
+    });
+  }
   // A categorical heatmap: one row of state cells per entity, laid out as the native matrix lays it out (ChartForgeX
   // VisualMatrixCompiler): a cell gap of at most half a cell, rounding of at most a fifth of the smaller side unless authored,
   // group headers above their rows, the newest columns kept at 14 pixels or more, and the state legend below.
@@ -11,16 +49,12 @@
     if (data.description) element(document, "desc", {}, svg, data.description);
     const label = (x, y, value, anchor, extra = {}) => element(document, "text",
       { x, y, fill: "currentColor", "font-size": 12, "text-anchor": anchor, ...extra }, svg, value);
-    const clip = (value, room) => {
-      const length = Math.max(1, Math.floor(room / 7));
-      return value.length > length ? value.slice(0, length) + "…" : value;
-    };
     const legend = data.states.slice(0, data.legend);
     const top = data.showTitle ? 36 : 6, legendHeight = legend.length ? 24 : 0, columnHeight = data.columnLabels ? 22 : 0;
     const longest = data.rowLabels ? data.rows.reduce((most, row) => Math.max(most, row.name.length), 0) : 0;
     const left = data.rowLabels ? Math.min(width * .35, 240, Math.max(40, longest * 7 + 12)) : 0;
     const plot = { x: left, y: top, width: Math.max(1, width - left - 8), height: Math.max(1, height - top - columnHeight - legendHeight - 6) };
-    if (data.showTitle) label(0, 22, clip(data.label, width), "start", { "font-size": 16, "font-weight": 600 });
+    if (data.showTitle) label(0, 22, clipped(data.label, width), "start", { "font-size": 16, "font-weight": 600 });
     const count = data.columns.length;
     let first = 0;
     if (data.latest) {
@@ -37,34 +71,16 @@
     const cellHeight = Math.max(0, (plot.height - headers * header - gap * (rows - 1)) / rows);
     const radius = Math.min(data.radius, Math.min(cellWidth, cellHeight) * (data.authoredRadius ? .5 : .2));
     const stride = Math.max(1, Math.ceil(12 * 1.2 / Math.max(.01, cellHeight + gap)));
-    const prefix = "cfx-r" + (++sequence) + "-";
-    const defs = element(document, "defs", {}, svg);
-    data.states.forEach((state, index) => {
-      if (state.pattern !== "hatched" && state.pattern !== "cross-hatched") return;
-      const pattern = element(document, "pattern", { id: prefix + index, patternUnits: "userSpaceOnUse", width: 6, height: 6 }, defs);
-      const lines = state.pattern === "hatched" ? "M-1 1L1 -1M0 6L6 0M5 7L7 5" : "M-1 1L1 -1M0 6L6 0M5 7L7 5M-1 5L1 7M0 0L6 6M5 -1L7 1";
-      element(document, "path", { d: lines, ...(state.paint?.line ? { stroke: state.paint.line } : { stroke: state.line, "stroke-opacity": .45 }),
-        "stroke-width": 1.5, fill: "none" }, pattern);
-    });
-    function paint(parent, state, x, y, w, h, r) {
-      // Themed paints carry their opacity; literal colours take it as an attribute.
-      element(document, "rect", { x, y, width: w, height: h, rx: r,
-        ...(state.paint?.fill ? { fill: state.paint.fill } : { fill: state.color, "fill-opacity": state.fill }) }, parent);
-      if (state.pattern === "outlined")
-        element(document, "rect", { x, y, width: w, height: h, rx: r, fill: "none",
-          ...(state.paint?.outline ? { stroke: state.paint.outline } : { stroke: state.color, "stroke-opacity": state.outline }),
-          "stroke-width": 1.5, "stroke-dasharray": "3 2" }, parent);
-      else if (state.pattern) element(document, "rect", { x, y, width: w, height: h, rx: r, fill: "url(#" + prefix + data.states.indexOf(state) + ")" }, parent);
-    }
+    const paint = statePainter(document, svg, data.states);
     const marks = [];
     let y = plot.y;
     data.rows.forEach((row, rowIndex) => {
       if (headed[rowIndex]) {
-        if (header >= 8) label(0, y + header * .75, clip(row.group, width), "start", { "font-weight": 600, "font-size": Math.min(12, header * .75) });
+        if (header >= 8) label(0, y + header * .75, clipped(row.group, width), "start", { "font-weight": 600, "font-size": Math.min(12, header * .75) });
         y += header;
       }
       if (data.rowLabels && rowIndex % stride === 0) {
-        const node = label(plot.x - 8, y + cellHeight / 2 + 4, clip(row.name, plot.x - 12), "end",
+        const node = label(plot.x - 8, y + cellHeight / 2 + 4, clipped(row.name, plot.x - 12), "end",
           { ...axis, "font-size": Math.min(12, Math.max(8, (cellHeight + gap) * stride * .8)) });
         element(document, "title", {}, node, row.name);
       }
@@ -84,7 +100,7 @@
         const shown = row.texts[column];
         if (shown && cellWidth >= 12 && cellHeight >= 9)
           element(document, "text", { x: x + cellWidth / 2, y: y + cellHeight / 2 + Math.min(11, cellHeight * .7) * .35, "text-anchor": "middle",
-            "font-size": Math.min(11, cellHeight * .7), fill: "currentColor", "pointer-events": "none" }, node, clip(shown, cellWidth));
+            "font-size": Math.min(11, cellHeight * .7), fill: "currentColor", "pointer-events": "none" }, node, clipped(shown, cellWidth));
         if (href) marks.push({ node, row: rowIndex, column, detail: Object.freeze({ seriesId: row.id, categoryId: String(column), value: state.id }) });
       }
       y += cellHeight + gap;
@@ -94,22 +110,10 @@
       const every = Math.max(1, Math.ceil((widest * 7 + 8) / Math.max(1, cellWidth + gap)));
       for (let column = first; column < count; column += every) {
         const node = label(plot.x + (column - first) * (cellWidth + gap) + cellWidth / 2, plot.y + plot.height + 16,
-          clip(data.columns[column], (cellWidth + gap) * every - 4), "middle", axis);
+          clipped(data.columns[column], (cellWidth + gap) * every - 4), "middle", axis);
         element(document, "title", {}, node, data.columns[column]);
       }
     }
-    if (legend.length) {
-      const widths = legend.map(state => 16 + Math.min(width / legend.length - 18, state.label.length * 7));
-      const total = widths.reduce((sum, value) => sum + value, 0) + 18 * (legend.length - 1);
-      let x = Math.max(0, (width - total) / 2);
-      const base = height - legendHeight + 6;
-      legend.forEach((state, index) => {
-        const item = element(document, "g", { "data-cfx-legend": state.id }, svg);
-        paint(item, state, x, base, 10, 10, 1.5);
-        element(document, "text", { x: x + 16, y: base + 9, fill: "currentColor", "font-size": 12 }, item, clip(state.label, widths[index] - 16));
-        element(document, "title", {}, item, state.label);
-        x += widths[index] + 18;
-      });
-    }
+    if (legend.length) stateLegend(document, svg, legend, paint, width, height - legendHeight + 6);
     return { svg, marks };
   }

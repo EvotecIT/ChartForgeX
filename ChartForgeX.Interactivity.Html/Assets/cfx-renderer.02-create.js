@@ -9,10 +9,14 @@
     if (options.signal !== undefined && !(options.signal instanceof global.AbortSignal))
       throw new TypeError("ChartForgeX: signal must be an AbortSignal.");
     if (options.signal?.aborted) throw new DOMException("Chart rendering cancelled.", "AbortError");
+    const live = captureWindow(options.live), range = captureRangeOptions(options.range);
     // `stop` is the mark holding the roving tab stop; `pending` is the chart staged by `batch`, drawn once at its end.
     let data = capture(input), selected = null, stop = null, pending = null, batching = false, disposed = false, frame = 0, svg, marks = [];
     const document = host.ownerDocument, listeners = new AbortController(), gapText = host.getAttribute("data-cfx-hover");
-    let hoverData, hoverDrawing, renderedWidth;
+    let hoverData, hoverDrawing, renderedWidth, drawn, gestures = null;
+    // The period on show, or null for all of it. A chart that joins a range group takes the group's.
+    let view = range?.group && rangeGroups.get(range.group)?.view || null;
+    const ranged = data => range !== null && data.temporal && (paths.has(data.type) || data.type === "state-timeline" || data.type === "timeline");
     const same = (detail, other) => !!other && detail.seriesId === other.seriesId && detail.categoryId === other.categoryId;
     function requireActive() { if (disposed) throw new Error("ChartForgeX: renderer is destroyed."); }
     function setStop(target) {
@@ -27,10 +31,24 @@
       if (hoverDrawing) hoverDrawings.set(host, hoverDrawing); else hoverDrawings.delete(host);
       global.CfxEnhance?.[hoverBridge]?.(host);
     }
-    function render(next) {
-      const width = hostWidth();
+    // The observations of a dense drawing in the order its marks would have: by series, then by period.
+    function observation(result, next, test) {
+      for (let series = 0; series < next.series.length; series++) {
+        if (test && test.seriesId !== undefined && next.series[series].id !== test.seriesId) continue;
+        if (test?.categoryId !== undefined) {
+          const at = next.categories.findIndex(category => category.id === test.categoryId);
+          return at >= result.from && at <= result.to && next.series[series].values[at] !== null ? [series, at] : null;
+        }
+        for (let at = result.from; at <= result.to; at++) if (next.series[series].values[at] !== null) return [series, at];
+      }
+      return null;
+    }
+    // Draws an accepted chart. `remembered` overrides the observation that holds the tab stop, and `focus` moves focus to it.
+    function render(next, remembered, focus = false) {
+      svg?.querySelector("[data-cfx-readout]")?.remove();
+      const width = hostWidth(), shown = ranged(next) ? view : null;
       const hover = gapText !== null && paths.has(next.type) && next.categories.length > 0;
-      const result = drawing(document, next, width, options.onSelect, selected, options.compact === true, hover);
+      const result = drawing(document, next, width, options.onSelect, selected, options.compact === true, hover, shown, range?.label);
       if (data !== next) { block = null; hoverData = null; }
       if (hover && !hoverData) {
         const source = block, { ink, number } = result;
@@ -47,55 +65,176 @@
       }
       const active = host.getRootNode().activeElement;
       const focused = marks.find(mark => mark.node === active)?.detail;
-      const emptyFocused = !!svg && active === svg;
+      const emptyFocused = !!svg && active === svg, resetFocused = !!svg && svg.contains(active) && active.hasAttribute("data-cfx-range-reset");
       const hadTabStop = stop !== null || svg?.hasAttribute("tabindex");
-      if (svg) svg.replaceWith(result.svg); else host.appendChild(result.svg);
-      svg = result.svg; marks = result.marks; data = next; renderedWidth = width;
-      hoverDrawing = hover ? { svg, h: result.hoverGeometry, data: hoverData } : null;
-      // A selection that left the chart, such as an old period of a sliding window, is released.
-      if (selected && !marks.some(mark => same(mark.detail, selected))) selected = null;
+      remembered = remembered || focused || stop?.detail;
+      // A selection that left the chart, such as an old period of a sliding window, is released. One outside the range is kept.
+      const kept = detail => {
+        const at = next.categories.findIndex(category => category.id === detail.categoryId);
+        return at >= 0 && next.series.some(series => series.id === detail.seriesId && series.values[at] !== null);
+      };
+      if (selected && (grids.has(next.type) || !(result.body || shown ? kept(selected) : result.marks.some(mark => same(mark.detail, selected))))) selected = null;
       // A removed mark hands its tab stop to the first remaining mark of its series, then to the first mark.
-      const remembered = focused || stop?.detail;
-      const target = remembered && (marks.find(mark => same(mark.detail, remembered))
+      let target = null;
+      if (result.body && options.onSelect) {
+        const at = remembered && (observation(result, next, remembered) || observation(result, next, { seriesId: remembered.seriesId })) || observation(result, next);
+        const chosen = selected && observation(result, next, selected);
+        if (at) result.place(at[0], at[1]);
+        if (chosen && !(chosen[0] === at[0] && chosen[1] === at[1])) result.place(chosen[0], chosen[1]);
+        target = result.marks[0] || null;
+      }
+      // A dense drawing of the same size and names takes the new shapes in place, which keeps its element, focus and gestures.
+      if (result.body && drawn?.body && svg && renderedWidth === width && drawn.height === result.svg.getAttribute("height")
+          && data.label === next.label && data.type === next.type && data.description === next.description) {
+        const nodes = new Map();
+        patch(drawn.body, result.body, nodes);
+        for (const mark of result.marks) mark.node = nodes.get(mark.node) || mark.node;
+        svg.setAttribute("color", result.svg.getAttribute("color"));
+        svg.removeAttribute("tabindex"); // Set again below when no mark takes the tab stop.
+        result.svg = svg; result.body = drawn.body;
+      } else if (svg) svg.replaceWith(result.svg); else host.appendChild(result.svg);
+      svg = result.svg; marks = result.marks; data = next; renderedWidth = width;
+      drawn = { ...result, height: svg.getAttribute("height") };
+      hoverDrawing = hover ? { svg, h: result.hoverGeometry, data: hoverData } : null;
+      if (!result.body) target = remembered && (marks.find(mark => same(mark.detail, remembered))
         || marks.find(mark => mark.detail.seriesId === remembered.seriesId)) || marks[0];
       stop = marks[0] || null;
       if (target) setStop(target);
-      else if (hadTabStop) svg.setAttribute("tabindex", "0");
-      if (focused || emptyFocused) {
-        if (target) target.node.focus({ preventScroll: true });
-        else svg.focus({ preventScroll: true });
+      else if (hadTabStop && !(range && !shown && !options.onSelect)) svg.setAttribute("tabindex", "0");
+      if (ranged(next)) {
+        svg.style.touchAction = "pan-y"; // A sideways drag is the chart's; the page keeps scrolling up and down.
+        svg.setAttribute("aria-keyshortcuts", "+ - 0 Shift+ArrowLeft Shift+ArrowRight");
+        if (!marks.length && gapText === null) svg.setAttribute("tabindex", "0");
       }
+      const reset = resetFocused && svg.querySelector("[data-cfx-range-reset]"), holder = reset || target?.node
+        || (svg.hasAttribute("tabindex") ? svg : host.querySelector(".cfx-h-stop"));
+      if ((focus || focused || emptyFocused || resetFocused) && holder && host.getRootNode().activeElement !== holder) holder.focus({ preventScroll: true });
+      reveal();
       if (owners.get(host) === controller) publishHover();
+    }
+    // The mark that holds a dense line's tab stop shows its ink only while it is focused or selected.
+    function reveal() {
+      if (!drawn.body) return;
+      const active = host.getRootNode().activeElement;
+      for (const mark of marks) {
+        const ink = mark.node.querySelector("[data-cfx-ink]");
+        if (mark.node === active || same(mark.detail, selected)) ink.removeAttribute("opacity"); else ink.setAttribute("opacity", "0");
+      }
+    }
+    // Shows a period, or all of the chart, here and in every chart of its range group.
+    // A chart that follows another returns its notice, so the whole group moves before anyone hears of it.
+    function show(next, linked = false) {
+      // Ranges are written as ISO instants, so they start and end on whole milliseconds.
+      if (next) next = [Math.floor(next[0]), Math.ceil(next[1])];
+      const before = view;
+      if (before === next || before && next && before[0] === next[0] && before[1] === next[1]) return;
+      view = next;
+      if (!ranged(data)) return; // A chart without time keeps the group's period for a later update that has it.
+      try { render(data); } catch (error) { view = before; throw error; }
+      const notify = () => {
+        // A handler that adjusts the range has the last word: notices of the period it replaced are dropped.
+        if (view !== next || disposed) return;
+        const detail = Object.freeze(next ? { from: new Date(next[0]).toISOString(), to: new Date(next[1]).toISOString() } : { from: null, to: null });
+        range.onChange?.(next ? detail : null);
+        if (view !== next || disposed) return;
+        host.dispatchEvent(new (document.defaultView || global).CustomEvent("cfxrange", { bubbles: true, composed: true, detail: { ...detail, group: range.group, linked } }));
+      };
+      if (linked) return notify;
+      const notices = [notify], group = range.group && rangeGroups.get(range.group);
+      if (group) {
+        group.view = next;
+        for (const peer of group.members) if (peer !== show) notices.push(peer(next, true));
+      }
+      const failures = [];
+      for (const notice of notices) try { notice?.(); } catch (error) { failures.push(error); }
+      if (failures.length) throw failures[0];
+    }
+    const extent = () => data.period || instantSpan(data);
+    // A range whose periods have all left a sliding window has nothing to return to.
+    function release() {
+      const period = view && ranged(data) && extent();
+      if (period && view[1] < period[0]) show(null);
     }
     // Validated changes draw immediately, or once when the enclosing `batch` finishes.
     function commit(next) {
       if (batching) {
         domain(next);
         pending = next;
-      } else render(next);
+      } else { render(next); release(); }
       return controller;
     }
+    // The observation of a dense line nearest to a click on the drawing, within reach of a finger.
+    function nearest(event) {
+      const matrix = drawn.body && svg.contains(event.target) && svg.getScreenCTM();
+      if (!matrix) return null;
+      const point = new global.DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
+      let best = null, reach = 24;
+      for (let at = drawn.from; at <= drawn.to; at++) {
+        const across = Math.abs(drawn.x(at) - point.x);
+        if (across >= reach) continue;
+        data.series.forEach((series, index) => {
+          const distance = series.values[at] === null ? Infinity : Math.hypot(across, drawn.y(index, at) - point.y);
+          if (distance < reach) { reach = distance; best = { seriesId: series.id, categoryId: data.categories[at].id, value: series.values[at] }; }
+        });
+      }
+      return best && Object.freeze(best);
+    }
+    // Steps through a dense line's observations as the arrows step through marks.
+    function step(detail, key) {
+      const { from, to } = drawn, last = data.series.length - 1;
+      let series = data.series.findIndex(item => item.id === detail.seriesId), at = data.categories.findIndex(category => category.id === detail.categoryId);
+      const back = key === "ArrowLeft" || key === "ArrowUp" || key === "End";
+      if (key === "Home") { series = 0; at = from - 1; } else if (key === "End") { series = last; at = to + 1; }
+      for (;;) {
+        at += back ? -1 : 1;
+        if (at < from || at > to) { series += back ? -1 : 1; if (series < 0 || series > last) return null; at = back ? to : from; }
+        const value = data.series[series].values[at];
+        if (value !== null) return { seriesId: data.series[series].id, categoryId: data.categories[at].id, value };
+      }
+    }
+    // Without a selection handler or hover readout, a dense line names the observation under the pointer in a native tooltip,
+    // as its marks would. One transparent target follows the pointer.
+    function readout(event) {
+      if (!drawn.body || options.onSelect || gapText !== null || event.buttons || event.pointerType === "touch") return;
+      const near = nearest(event);
+      let target = svg.querySelector("[data-cfx-readout]");
+      if (!near) { target?.remove(); return; }
+      const series = data.series.findIndex(item => item.id === near.seriesId), at = data.categories.findIndex(category => category.id === near.categoryId);
+      if (!target) {
+        target = element(document, "circle", { r: 12, fill: "transparent", "pointer-events": "all", "aria-hidden": "true", "data-cfx-readout": "" }, svg);
+        element(document, "title", {}, target);
+      }
+      target.setAttribute("cx", drawn.x(at)); target.setAttribute("cy", drawn.y(series, at));
+      const caption = data.series[series].name + ", " + data.categories[at].label + ": " + (data.series[series].texts?.[at] ?? drawn.number.format(near.value));
+      if (target.firstChild.textContent !== caption) target.firstChild.textContent = caption;
+    }
     function select(event) {
-      if (!options.onSelect || data.type === "heatmap") return;
-      const item = marks.find(mark => mark.node === event.target.closest?.("[data-cfx-category]"));
-      if (!item) return;
-      selected = item.detail;
-      setStop(item);
-      render(data);
-      options.onSelect(item.detail);
+      if (!options.onSelect || grids.has(data.type)) return;
+      const detail = marks.find(mark => mark.node === event.target.closest?.("[data-cfx-category]"))?.detail || nearest(event);
+      if (!detail) return;
+      selected = detail;
+      render(data, detail);
+      options.onSelect(detail);
     }
     function keyboard(event) {
       const index = marks.findIndex(mark => mark.node === event.target);
       if (index < 0) return;
-      // A heatmap cell is a link, which Enter follows.
-      if (data.type !== "heatmap" && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); select(event); return; }
+      // A heatmap cell or timeline period is a link, which Enter follows.
+      if (!grids.has(data.type) && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); select(event); return; }
       if (event.altKey || event.ctrlKey || event.metaKey) return;
+      if (drawn.body) {
+        if (!["Home", "End", "ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp"].includes(event.key)) return;
+        event.preventDefault();
+        const detail = step(marks[index].detail, event.key);
+        if (detail) render(data, detail, true);
+        return;
+      }
       let next = index;
       // In a heatmap the arrows move through the grid: up and down to the nearest cell of the neighbouring rows.
-      if (data.type === "heatmap" && (event.key === "ArrowUp" || event.key === "ArrowDown")) {
+      if (grids.has(data.type) && (event.key === "ArrowUp" || event.key === "ArrowDown")) {
         const from = marks[index], step = event.key === "ArrowUp" ? -1 : 1;
         let best = -1;
-        for (let row = from.row + step; row >= 0 && row < data.rows.length && best < 0; row += step) {
+        for (let row = from.row + step; row >= 0 && row < (data.rows || data.lanes).length && best < 0; row += step) {
           let distance = Infinity;
           marks.forEach((mark, at) => {
             if (mark.row === row && Math.abs(mark.column - from.column) < distance) { distance = Math.abs(mark.column - from.column); best = at; }
@@ -122,19 +261,17 @@
       update(next) { requireActive(); return commit(capture(next)); },
       // Live data: append periods to every series (missing series get null). `maximum` keeps at most that many
       // periods and `span` drops periods older than the newest instant minus that many milliseconds.
-      append(change, settings = {}) {
+      append(change, settings = live) {
         requireActive();
-        if (data.type === "heatmap") throw new TypeError("ChartForgeX: heatmaps are replaced with update.");
+        if (grids.has(data.type)) throw new TypeError("ChartForgeX: heatmaps and timelines are replaced with update.");
         if (!change || !Array.isArray(change.categories) || !change.values || typeof change.values !== "object")
           throw new TypeError("ChartForgeX: append requires categories and values by series id.");
-        const { maximum, span } = settings ?? {};
-        if (maximum !== undefined && (!Number.isInteger(maximum) || maximum < 1)) throw new RangeError("ChartForgeX: maximum must be a positive integer.");
-        if (span !== undefined && (typeof span !== "number" || !Number.isFinite(span) || span <= 0))
-          throw new RangeError("ChartForgeX: span must be a positive number of milliseconds.");
+        const window = captureWindow(settings), { maximum, span } = window;
         const current = pending || data;
-        const next = descriptor(current), added = change.categories.length;
         for (const key of Object.keys(change.values))
-          if (!next.series.some(series => series.id === key)) throw new TypeError("ChartForgeX: unknown series id " + key + ".");
+          if (!current.series.some(series => series.id === key)) throw new TypeError("ChartForgeX: unknown series id " + key + ".");
+        if (paths.has(current.type)) return commit(appendPath(current, change, window));
+        const next = descriptor(current), added = change.categories.length;
         next.categories.push(...change.categories);
         for (const series of next.series) {
           const values = Object.prototype.hasOwnProperty.call(change.values, series.id) ? change.values[series.id] : Array(added).fill(null);
@@ -170,7 +307,8 @@
       // Replaces one series' name or values, or adds it when the id is new.
       replaceSeries(series) {
         requireActive();
-        if (data.type === "heatmap") throw new TypeError("ChartForgeX: heatmaps are replaced with update.");
+        if (grids.has(data.type)) throw new TypeError("ChartForgeX: heatmaps and timelines are replaced with update.");
+        if (paths.has((pending || data).type)) return commit(replacePath(pending || data, series));
         const next = descriptor(pending || data), index = next.series.findIndex(item => item.id === series?.id);
         if (index < 0) next.series.push(series); else next.series[index] = series;
         return commit(capture(next));
@@ -186,18 +324,33 @@
         catch (error) { pending = null; throw error; }
         finally { batching = false; }
         const next = pending; pending = null;
-        if (next && !disposed) render(next);
+        if (next && !disposed) { render(next); release(); }
         return controller;
       },
       // The selected mark with its current value, or null when nothing is selected.
       selection() {
         requireActive();
-        return selected && marks.find(mark => same(mark.detail, selected))?.detail || null;
+        if (!selected) return null;
+        const at = data.categories.findIndex(category => category.id === selected.categoryId);
+        return Object.freeze({ ...selected, value: data.series.find(series => series.id === selected.seriesId).values[at] });
+      },
+      // The period on show, or null for all of it. Range calls need the `range` option and a chart over time.
+      range() {
+        requireActive();
+        return view && ranged(data) ? Object.freeze({ from: new Date(view[0]).toISOString(), to: new Date(view[1]).toISOString() }) : null;
+      },
+      setRange(next) {
+        requireActive();
+        if (!ranged(data)) throw new TypeError("ChartForgeX: ranges need the range option and a chart over time.");
+        show(captureRange(next));
+        return controller;
       },
       destroy() {
         if (disposed) return;
-        disposed = true; observer.disconnect(); listeners.abort(); global.cancelAnimationFrame(frame);
+        disposed = true; gestures?.cancel(); observer.disconnect(); listeners.abort(); global.cancelAnimationFrame(frame);
         options.signal?.removeEventListener("abort", controller.destroy);
+        const group = range?.group && rangeGroups.get(range.group);
+        if (group && group.members.delete(show) && !group.members.size) rangeGroups.delete(range.group);
         svg?.remove(); marks = []; stop = null;
         if (owners.get(host) === controller) {
           owners.delete(host);
@@ -209,9 +362,32 @@
     render(data);
     const previous = owners.get(host);
     owners.set(host, controller);
+    if (range?.group) {
+      if (!rangeGroups.has(range.group)) rangeGroups.set(range.group, { view, members: new Set() });
+      rangeGroups.get(range.group).members.add(show);
+    }
     previous?.destroy();
     publishHover();
+    if (range) gestures = navigateRange(host, {
+      svg: () => svg, view: () => ranged(data) ? view : null, show: next => { if (ranged(data)) show(next); },
+      drawn: () => ({ plot: drawn.plot, span: ranged(data) ? drawn.span : null }),
+      extent: () => ranged(data) ? extent() : null,
+      reading: () => {
+        const active = host.getRootNode().activeElement;
+        const id = marks.some(mark => mark.node === active) ? stop?.detail.categoryId : active?.classList.contains("cfx-h-stop") && host.contains(active) ? active.dataset.cfxX : undefined;
+        return data.categories.find(category => category.id === id)?.instant ?? null;
+      },
+      // Zooming stops at about four periods, or at half of a chart that has few.
+      closest: () => {
+        const [first, last] = extent(), length = last - first;
+        return data.period ? length / 1000 : Math.min(length / 2, length / Math.max(1, data.categories.length - 1) * 4);
+      }
+    }, listeners.signal);
+    host.addEventListener("focusin", reveal, { signal: listeners.signal });
+    host.addEventListener("focusout", () => global.queueMicrotask(() => { if (!disposed) reveal(); }), { signal: listeners.signal });
     host.addEventListener("click", select, { signal: listeners.signal });
+    host.addEventListener("pointermove", readout, { signal: listeners.signal, passive: true });
+    host.addEventListener("pointerleave", () => svg?.querySelector("[data-cfx-readout]")?.remove(), { signal: listeners.signal });
     host.addEventListener("keydown", keyboard, { signal: listeners.signal });
     options.signal?.addEventListener("abort", controller.destroy, { once: true });
     observer.observe(host);
@@ -221,6 +397,9 @@
   // the data reader (cfx-chart-data.js, CfxEnhance.data) decodes. The renderer draws each host once per block.
   const DATA_HOST = ".chartforgex-data";
   // The block's drawing member (ChartDataBlock.Drawing): texts are dictionary references, cell lists are packed by the writer.
+  const states = draw => draw.states.map(state => ({ id: state[0], label: state[1], color: state[2], fill: state[3],
+    pattern: ["", "hatched", "cross-hatched", "outlined"][state[4]] || "", outline: state[5], line: state[6],
+    paint: state.length > 7 ? { fill: state[7], outline: state[8], line: state[9] } : null }));
   function fromBlock(data) {
     const draw = data.draw, dictionary = data.texts, list = data.list;
     const ink = draw.ink || [];
@@ -235,9 +414,7 @@
       };
       return { type: "heatmap", ...named, columns, gap: draw.gap, radius: draw.r, authoredRadius: !!draw.rr, latest: !!draw.latest,
         columnLabels: !draw.nocols, rowLabels: !draw.norows, legend: draw.legend || 0,
-        states: draw.states.map(state => ({ id: state[0], label: state[1], color: state[2], fill: state[3],
-          pattern: ["", "hatched", "cross-hatched", "outlined"][state[4]] || "", outline: state[5], line: state[6],
-          paint: state.length > 7 ? { fill: state[7], outline: state[8], line: state[9] } : null })),
+        states: states(draw),
         rows: draw.rows.map((row, index) => {
           const cells = list(row.k);
           while (cells.length < count) cells.push(null);
@@ -245,8 +422,22 @@
             tooltips: texts(row.tt), links: texts(row.hr), texts: texts(row.x) };
         }) };
     }
+    // Times read in the chart's zone, with day and month in the order its culture writes them.
+    const order = /(?:([DE])|[MN])([-./ ])[MNDE]/.exec(data.pattern || ""), clock = data.time && data.pattern ? { offsets: data.offsets, date: order ? order[1] ? "DD" + order[2] + "MM" : "MM" + order[2] + "DD" : "MM-DD" } : null;
+    if (draw.type === "timeline") {
+      const lanes = new Map(data.lanes.map(lane => [lane.key, []]));
+      for (const period of data.periods()) lanes.get(period.laneKey).push({ from: period.start, to: period.end, state: period.stateKey, href: period.href,
+        text: period.lane + " · " + period.stateText + " · " + period.startText + " – " + period.endText + " (" + period.durationText + ")" + (period.detail ? " · " + period.detail : "") });
+      return { type: "timeline", ...named, clock, from: draw.span[0], to: draw.span[1], legend: draw.legend || 0, states: states(draw), summaryHeader: draw.sh, axisTitle: draw.at,
+        laneLabels: !draw.norows, timeAxis: !draw.nocols, lanes: data.lanes.map((lane, index) => {
+          const [level, summary, headers] = draw.lanes[index];
+          return { id: lane.key, name: lane.name, level, summary, headers: headers.map(header => ({ level: header[0], label: header[1] })), 
+            // Painted in the native order, where a later mark lies on top.
+            periods: lanes.get(lane.key).sort((a, b) => a.from - b.from || a.to - b.to) };
+        }) };
+    }
     const rows = (data.positions || []).map(data.row);
-    return { type: draw.type, ...named, step: draw.step || null, valueTicks: draw.vv || null, valueLabels: draw.vt ? list(draw.vt).map(reference => dictionary[reference]) : null,
+    return { type: draw.type, ...named, clock, references: draw.refs ? draw.refs.map(item => ({ value: item[0], to: item[1], label: item[2], paint: item[3], opacity: item[4], showLabel: !item[5] })) : null, step: draw.step || null, valueTicks: draw.vv || null, valueLabels: draw.vt ? list(draw.vt).map(reference => dictionary[reference]) : null,
       categories: rows.map((row, index) => data.time ? { id: String(index), label: row.text || new Date(row.x).toISOString(), instant: new Date(row.x).toISOString() }
         : { id: String(index), label: row.text || String(row.x) }),
       series: data.series.map((series, index) => ({ id: series.key || String(index), name: series.name || series.key || String(index + 1),
@@ -268,7 +459,8 @@
       const data = read(host), current = mounted.get(host);
       if (!data?.draw || current === data && owners.has(host)) continue;
       try {
-        create(host, fromBlock(data), undefined, data);
+        create(host, fromBlock(data), { live: data.draw.live && { maximum: data.draw.live.max, span: data.draw.live.span },
+          range: data.draw.range && { group: data.draw.range.group, label: data.draw.range.label } }, data);
         mounted.set(host, data);
         drawn++;
       } catch (error) {
@@ -291,6 +483,8 @@
   }
   global.ChartForgeXRenderer = Object.freeze({
     create: (host, input, options) => create(host, input, options), mount, unmount,
+    // The controller of a chart created or mounted in the element, or null.
+    get: host => owners.get(host) || null,
     [hoverBridge]: host => hoverDrawings.get(host)
   });
   function start() {

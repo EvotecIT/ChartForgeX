@@ -20,7 +20,7 @@
     <Version>$(ChartForgeXProductVersion)</Version>
     <Authors>Evotec</Authors>
     <Description>Mermaid fenced-block adapter for ChartForgeX markup visual artifact pipelines. Targets .NET 10, .NET Framework 4.7.2 and .NET Standard 2.0.</Description>
-    <PackageReleaseNotes>ChartForgeX 5.4.0 renders step lines, step areas and stacked areas from chart data, with pointer and keyboard hover values. The data form checks each series using its resolved curve, step position and dash. Stacked areas follow series order, time samples must land on whole milliseconds, and stepped bars use the width-set fallback.</PackageReleaseNotes>
+    <PackageReleaseNotes>ChartForgeX 5.5.0 adds two opt-in options for layered topologies. TopologyHtmlOptions.NarrowLayoutDirection shows a top-to-bottom drawing in containers up to 640 px wide, and KeepEdgeLabelsOnRoute keeps edge labels on their own line in dense maps.</PackageReleaseNotes>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageTags>charts;markdown;markup;mermaid;diagrams;svg;png;html;topology;reports;dashboard;aot;nativeaot;trimming</PackageTags>

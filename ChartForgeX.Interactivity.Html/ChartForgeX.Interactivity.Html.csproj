@@ -20,7 +20,7 @@
     <Version>$(ChartForgeXProductVersion)</Version>
     <Authors>Evotec</Authors>
     <Description>Self-contained HTML, SVG, and graph explorer interaction adapter for ChartForgeX charts and graph scenes. Targets .NET 10, .NET Framework 4.7.2 and .NET Standard 2.0.</Description>
-    <PackageReleaseNotes>ChartForgeX 5.4.0 renders step lines, step areas and stacked areas from chart data, with pointer and keyboard hover values. The data form checks each series using its resolved curve, step position and dash. Stacked areas follow series order, time samples must land on whole milliseconds, and stepped bars use the width-set fallback.</PackageReleaseNotes>
+    <PackageReleaseNotes>ChartForgeX 5.5.0 adds two opt-in options for layered topologies. TopologyHtmlOptions.NarrowLayoutDirection shows a top-to-bottom drawing in containers up to 640 px wide, and KeepEdgeLabelsOnRoute keeps edge labels on their own line in dense maps.</PackageReleaseNotes>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageIcon>ChartForgeX.png</PackageIcon>
@@ -43,6 +43,9 @@
   <ItemGroup>
     <EmbeddedResource Include="Assets\cfx-renderer.00-core.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.cfx-renderer.00-core.js" />
     <EmbeddedResource Include="Assets\cfx-renderer.01-heatmap.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.cfx-renderer.01-heatmap.js" />
+    <EmbeddedResource Include="Assets\cfx-renderer.01-live.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.cfx-renderer.01-live.js" />
+    <EmbeddedResource Include="Assets\cfx-renderer.01-range.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.cfx-renderer.01-range.js" />
+    <EmbeddedResource Include="Assets\cfx-renderer.01-timeline.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.cfx-renderer.01-timeline.js" />
     <EmbeddedResource Include="Assets\cfx-renderer.02-create.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.cfx-renderer.02-create.js" />
     <EmbeddedResource Include="Assets\chart-layout-geometry.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.chart-layout-geometry.js" />
     <EmbeddedResource Include="Assets\chart-layout-radial.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.chart-layout-radial.js" />

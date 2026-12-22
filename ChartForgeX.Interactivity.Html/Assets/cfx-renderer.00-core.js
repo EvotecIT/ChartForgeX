@@ -6,6 +6,8 @@
   const kinds = new Set(["line", "area", "stacked-area", "bar", "column", "stacked", "win-loss", "bullet", "donut", "gauge", "state-timeline"]);
   // Types drawn as series paths over the categories, which may be spaced by time and may step.
   const paths = new Set(["line", "area", "stacked-area"]), steps = new Set(["start", "middle", "end"]);
+  // Types of state cells and periods, which `update` replaces as a whole.
+  const grids = new Set(["heatmap", "timeline"]);
   const owners = new WeakMap(), mounted = new WeakMap(), hex = /^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
   let sequence = 0;
   const surface = __CFX_NATIVE_SURFACE__;
@@ -86,17 +88,12 @@
     return Object.freeze({ text: paintValue(paint.text, "the text paint"), muted: paintValue(paint.muted, "the muted text paint"),
       grid: paintValue(paint.grid, "the grid paint"), series: Object.freeze((paint.series || []).map(value => paintValue(value, "a series paint"))) });
   }
-  function captureHeatmap(input) {
-    const columns = input.columns, rows = input.rows;
-    if (!Array.isArray(columns) || !columns.length || columns.length > 1000 || !Array.isArray(rows) || !rows.length || rows.length > 5000 ||
-        rows.length * columns.length > 250000)
-      throw new RangeError("ChartForgeX: heatmaps take 1 to 5000 rows, 1 to 1000 columns and at most 250000 cells.");
-    if (columns.some(label => typeof label !== "string" || label.length > 2000))
-      throw new TypeError("ChartForgeX: heatmap columns are labels of at most 2000 characters.");
-    if (!Array.isArray(input.states) || !input.states.length || input.states.length > 64)
-      throw new TypeError("ChartForgeX: heatmaps require 1 to 64 states.");
+  // How native drawings paint each state: its fill, pattern, outline and hatch lines (ChartStateMark).
+  function captureStates(source) {
+    if (!Array.isArray(source) || !source.length || source.length > 64)
+      throw new TypeError("ChartForgeX: 1 to 64 states are required.");
     const stateIds = new Set();
-    const states = Object.freeze(input.states.map(state => {
+    return Object.freeze(source.map(state => {
       const id = text(state?.id, "state id"), label = text(state?.label, "state label");
       if (stateIds.has(id)) throw new TypeError("ChartForgeX: state ids must be unique.");
       stateIds.add(id);
@@ -111,6 +108,15 @@
         outline: paintValue(state.paint.outline, "a state outline"), line: paintValue(state.paint.line, "a state line") });
       return Object.freeze({ id, label, color: state.color, fill, outline, pattern, line: state.line || "#ffffff", paint: paints });
     }));
+  }
+  function captureHeatmap(input) {
+    const columns = input.columns, rows = input.rows;
+    if (!Array.isArray(columns) || !columns.length || columns.length > 1000 || !Array.isArray(rows) || !rows.length || rows.length > 5000 ||
+        rows.length * columns.length > 250000)
+      throw new RangeError("ChartForgeX: heatmaps take 1 to 5000 rows, 1 to 1000 columns and at most 250000 cells.");
+    if (columns.some(label => typeof label !== "string" || label.length > 2000))
+      throw new TypeError("ChartForgeX: heatmap columns are labels of at most 2000 characters.");
+    const states = captureStates(input.states);
     const rowIds = new Set();
     const captured = rows.map(row => {
       const id = text(row?.id, "row id"), name = text(row?.name, "row name");
@@ -134,6 +140,7 @@
   }
   function capture(input) {
     if (input?.type === "heatmap") return captureHeatmap(input);
+    if (input?.type === "timeline") return captureTimeline(input);
     if (!input || !kinds.has(input.type) || !Array.isArray(input.categories) || !Array.isArray(input.series))
       throw new TypeError("ChartForgeX: a supported type, categories and numeric series are required.");
     if (input.categories.length > 10000 || !input.series.length || input.series.length > 32)
@@ -176,6 +183,8 @@
     if (input.step != null && (!paths.has(input.type) || !steps.has(input.step)))
       throw new TypeError("ChartForgeX: line, area and stacked-area charts step at the start, middle or end.");
     captured.step = input.step ?? null;
+    captured.references = captureReferences(input.references, input.type);
+    captured.clock = captureClock(input.clock);
     if (input.type === "donut") {
       if (series.length !== 1) throw new TypeError("ChartForgeX: donut charts accept one series of nonnegative values, one per slice.");
       validateValueKind(input.type, series[0].values);
@@ -222,6 +231,8 @@
     if (!data.showTitle) result.showTitle = false;
     if (data.description) result.description = data.description;
     if (data.paint) result.paint = data.paint;
+    if (data.references) result.references = data.references;
+    if (data.clock) result.clock = data.clock;
     return result;
   }
   function element(document, name, attributes, parent, content) {
@@ -252,11 +263,22 @@
         low = Math.min(low, value); high = Math.max(high, value);
       }
     }
+    for (const reference of data.references || []) { low = Math.min(low, reference.from, reference.to); high = Math.max(high, reference.from, reference.to); }
     // Given ticks span the axis; the data still fits inside it.
     if (data.valueTicks) { low = Math.min(low, data.valueTicks[0]); high = Math.max(high, data.valueTicks[data.valueTicks.length - 1]); }
     if (!Number.isFinite(low) || !Number.isFinite(high) || !Number.isFinite(high - low))
       throw new RangeError("ChartForgeX: the numeric domain exceeds the supported finite range.");
-    return low === high ? [0, 1] : [low, high];
+    if (low === high) [low, high] = [0, 1];
+    // Given labels without ticks belong to five even steps.
+    const ticks = data.valueTicks || data.valueLabels ? null : cleanTicks(low, high);
+    return ticks ? [ticks[0], ticks[ticks.length - 1], ticks] : [low, high, null];
+  }
+  // Clean steps of 1, 2, 2.5 or 5 that enclose the values, or null when the numbers are too extreme for them.
+  function cleanTicks(low, high) {
+    const raw = (high - low) / 4, unit = Math.pow(10, Math.floor(Math.log10(raw))), step = [1, 2, 2.5, 5, 10].find(factor => factor * unit >= raw * .999999) * unit;
+    const first = Math.floor(low / step + 1e-9), last = Math.ceil(high / step - 1e-9);
+    const ticks = Array.from({ length: Math.max(0, Math.min(20, last - first + 1)) || 0 }, (_, index) => Number(((first + index) * step).toPrecision(12)));
+    return ticks.length > 1 && ticks.every((value, index) => Number.isFinite(value) && (!index || value > ticks[index - 1])) && ticks[ticks.length - 1] >= high && ticks[0] <= low ? ticks : null;
   }
   function color(index) {
     return "var(--cfx-series-" + (index + 1) + "," + surface.palette[index % surface.palette.length] + ")";
@@ -270,8 +292,27 @@
     return "M" + point(outer, start) + "A" + outer + " " + outer + " 0 " + large + " 1 " + point(outer, finish)
       + "L" + point(inner, finish) + "A" + inner + " " + inner + " 0 " + large + " 0 " + point(inner, start) + "Z";
   }
-  function drawing(document, data, width, onSelect, selected, compact, hover) {
+  // The control that returns from a range sits in the title row, or in the legend row of a chart without a drawn title.
+  function resetControl(document, parent, plot, resetLabel, grid) {
+    const width = Math.min(plot.width / 2, resetLabel.length * 6.6 + 20), x = plot.x + plot.width - width;
+    const reset = element(document, "g", { role: "button", tabindex: "0", cursor: "pointer", "aria-label": resetLabel, "data-cfx-range-reset": "" }, parent);
+    element(document, "rect", { x, y: 7, width, height: 24, rx: 6, fill: "transparent", stroke: grid, "pointer-events": "all" }, reset);
+    element(document, "text", { x: x + width / 2, y: 23, fill: "currentColor", "font-size": 12, "text-anchor": "middle" }, reset,
+      width < resetLabel.length * 6.6 + 20 ? clipped(resetLabel, width - 24) : resetLabel);
+    return width;
+  }
+  // The time a chart over categories covers. A lane's last category is a period too, as long as the others are on average.
+  function instantSpan(data) {
+    const count = data.categories.length;
+    if (!data.temporal || !count) return null;
+    const first = data.categories[0].instant, last = data.categories[count - 1].instant;
+    return [first, data.type === "state-timeline" && count > 1 ? last + (last - first) / (count - 1) : last];
+  }
+  // `view` is the period of a temporal chart to draw, as two instants, or null for all of it. `resetLabel` names the control
+  // that returns from it.
+  function drawing(document, data, width, onSelect, selected, compact, hover, view = null, resetLabel = null) {
     if (data.type === "heatmap") return heatmap(document, data, width);
+    if (data.type === "timeline") return timeline(document, data, width, view, resetLabel);
     const lanes = data.type === "state-timeline", radial = data.type === "donut" || data.type === "gauge";
     const horizontal = data.type === "bar" || data.type === "bullet";
     const height = compact ? 64 : data.height ? data.height : horizontal ? Math.max(300, Math.min(640, data.categories.length * 32 + 100))
@@ -282,7 +323,7 @@
       { left: horizontal || lanes ? Math.min(150, width * .3) : radial ? 24 : 66, top: 68 - head, right: 24, bottom: lanes ? 40 : radial ? 24 : 58 };
     const plot = { x: inset.left, y: inset.top, width: Math.max(1, width - inset.left - inset.right),
       height: Math.max(1, height - inset.top - inset.bottom) };
-    const [low, high] = domain(data), count = data.categories.length, seriesCount = data.series.length;
+    const [low, high, clean] = domain(data), count = data.categories.length, seriesCount = data.series.length;
     let number;
     try { number = new Intl.NumberFormat(document.documentElement.lang || undefined, { maximumSignificantDigits: 6 }); }
     catch { number = new Intl.NumberFormat(undefined, { maximumSignificantDigits: 6 }); }
@@ -291,6 +332,18 @@
       display: "block", "font-family": "inherit", color: data.paint?.text || "var(--cfx-color-text,#334155)" });
     element(document, "title", {}, svg, data.label);
     if (data.description) element(document, "desc", {}, svg, data.description);
+    const span = view || instantSpan(data);
+    // The categories inside the view. A line also needs the neighbour on either side, which its clipped ends run to.
+    let from = 0, to = count - 1;
+    if (view) {
+      while (from < count && data.categories[from].instant < view[0]) from++;
+      while (to >= from && data.categories[to].instant > view[1]) to--;
+    }
+    const shown = Math.max(0, to - from + 1);
+    // Markers that would touch hide the line and cost a node each, so a dense line is drawn as its path alone. Its observations
+    // stay reachable through the marks `place` adds one at a time. The body is patched in place by the next update.
+    const dense = paths.has(data.type) && shown > plot.width / (surface.markerRadius * 2);
+    const body = dense ? element(document, "g", { "data-cfx-dense": "" }, svg) : svg;
     const ink = index => data.paint?.series[index] || color(index);
     const grid = data.paint?.grid || "var(--cfx-color-border,#e2e8f0)", axis = data.paint?.muted ? { fill: data.paint.muted } : {};
     const valueCoordinate = value => horizontal ? plot.x + (value - low) / (high - low) * plot.width :
@@ -298,74 +351,86 @@
     const band = (horizontal ? plot.height : plot.width) / Math.max(1, count);
     const categoryCoordinate = index => {
       if (horizontal) return plot.y + (index + .5) * band;
-      if (data.temporal && count > 1 && paths.has(data.type))
-        return plot.x + (data.categories[index].instant - data.categories[0].instant) /
-          (data.categories[count - 1].instant - data.categories[0].instant) * plot.width;
+      if (span && span[1] > span[0] && paths.has(data.type))
+        return plot.x + (data.categories[index].instant - span[0]) / (span[1] - span[0]) * plot.width;
       return plot.x + (index + .5) * band;
     };
     // Lanes divide time across the plot: temporal categories by instant, otherwise one equal period each.
     const laneStart = index => {
       if (!data.temporal || count < 2) return plot.x + index / Math.max(1, count) * plot.width;
-      const first = data.categories[0].instant, last = data.categories[count - 1].instant, pitch = (last - first) / (count - 1);
-      return plot.x + (data.categories[index].instant - first) / (last - first + pitch) * plot.width;
+      return plot.x + (data.categories[index].instant - span[0]) / (span[1] - span[0]) * plot.width;
     };
     const label = (x, y, value, anchor = "start", extra = {}) => element(document, "text",
-      { x, y, fill: "currentColor", "font-size": 12, "text-anchor": anchor, ...extra }, svg, value);
+      { x, y, fill: "currentColor", "font-size": 12, "text-anchor": anchor, ...extra }, body, value);
+    const resetWidth = view && resetLabel && !compact ? resetControl(document, body, plot, resetLabel, grid) : 0;
     if (!compact) {
-      const titleLength = Math.max(1, Math.floor(plot.width / 9));
+      const titleLength = Math.max(1, Math.floor((plot.width - (resetWidth && resetWidth + 12)) / 9));
       if (data.showTitle) label(plot.x, 23, data.label.length > titleLength ? data.label.slice(0, titleLength) + "…" : data.label,
         "start", { "font-size": 16, "font-weight": 600 });
       const entries = data.type === "donut" ? data.categories.map((category, index) => [category.label, color(index)])
         : lanes ? data.states.map((state, index) => [state.label, stateColor(data, index)])
         : data.type === "gauge" ? [] : data.series.map((series, index) => [series.name, ink(index)]);
-      const legendWidth = plot.width / Math.max(1, entries.length);
+      const legendWidth = (plot.width - (head && resetWidth && resetWidth + 12)) / Math.max(1, entries.length);
       entries.forEach(([name, fill], index) => {
         const x = (radial ? 24 : plot.x) + index * (radial ? (width - 48) / entries.length : legendWidth);
-        element(document, "rect", { x, y: 39 - head, width: 10, height: 10, rx: 2, fill }, svg);
-        const shown = Math.max(1, Math.floor(((radial ? (width - 48) / entries.length : legendWidth) - 22) / 7));
-        const legend = label(x + 16, 49 - head, name.length > shown ? name.slice(0, shown) + "…" : name);
+        element(document, "rect", { x, y: 39 - head, width: 10, height: 10, rx: 2, fill }, body);
+        const length = Math.max(1, Math.floor(((radial ? (width - 48) / entries.length : legendWidth) - 22) / 7));
+        const legend = label(x + 16, 49 - head, name.length > length ? name.slice(0, length) + "…" : name);
         element(document, "title", {}, legend, name);
       });
     }
     if (!compact && !radial && !lanes) {
-      const ticks = data.valueTicks || [0, 1, 2, 3, 4].map(tick => low + (high - low) * (tick / 4));
+      const ticks = data.valueTicks || clean || [0, 1, 2, 3, 4].map(tick => low + (high - low) * (tick / 4));
       for (let tick = 0; tick < ticks.length; tick++) {
         const value = ticks[tick], position = valueCoordinate(value);
         element(document, "line", horizontal ? { x1: position, x2: position, y1: plot.y, y2: plot.y + plot.height,
-          stroke: grid } : { x1: plot.x, x2: plot.x + plot.width, y1: position, y2: position, stroke: grid }, svg);
+          stroke: grid } : { x1: plot.x, x2: plot.x + plot.width, y1: position, y2: position, stroke: grid }, body);
         const text = data.valueLabels ? data.valueLabels[tick] : number.format(value);
         if (horizontal) label(position, plot.y + plot.height + 23, text, "middle", axis);
         else label(plot.x - 10, position + 4, text, "end", axis);
       }
     }
     if (!compact && !radial) {
-      const stride = horizontal ? Math.max(1, Math.ceil(count / 16)) : Math.max(1, Math.ceil(count / Math.max(1, plot.width / 90)));
+      const stride = horizontal ? Math.max(1, Math.ceil(count / 16)) : Math.max(1, Math.ceil(shown / Math.max(1, plot.width / 90)));
       if (lanes) data.series.forEach((series, index) => {
         const length = Math.max(1, Math.floor((inset.left - 15) / 7));
         const node = label(plot.x - 10, plot.y + (index + .5) * plot.height / seriesCount + 4,
           series.name.length > length ? series.name.slice(0, length) + "…" : series.name, "end");
         element(document, "title", {}, node, series.name);
       });
-      data.categories.forEach((category, index) => {
-        if (index % stride) return;
-        const position = categoryCoordinate(index), room = horizontal ? inset.left - 15 : plot.width / Math.ceil(count / stride);
+      // A chart that knows its zone gets clean times on its axis; other charts show the labels of their categories.
+      if (data.clock && span && paths.has(data.type)) {
+        for (const tick of timeTicks(span, plot.width, data.clock))
+          label(plot.x + (tick.at - span[0]) / (span[1] - span[0]) * plot.width, plot.y + plot.height + 25, tick.text, "middle", axis);
+      } else data.categories.forEach((category, index) => {
+        if (index < from || index > to || (index - from) % stride) return;
+        const position = categoryCoordinate(index), room = horizontal ? inset.left - 15 : plot.width / Math.ceil(shown / stride);
         const length = Math.max(1, Math.floor(room / 7));
-        const shown = category.label.length > length ? category.label.slice(0, length) + "…" : category.label;
-        const node = horizontal ? label(plot.x - 10, position + 4, shown, "end", axis) :
-          label(lanes ? laneStart(index) : position, plot.y + plot.height + 25, shown, lanes ? "start" : "middle", axis);
+        const caption = category.label.length > length ? category.label.slice(0, length) + "…" : category.label;
+        // A lane's captions start at their period, so the last one can lack the room to be read.
+        if (lanes && index > from && laneStart(index) + caption.length * 6 > width) return;
+        const node = horizontal ? label(plot.x - 10, position + 4, caption, "end", axis) :
+          label(lanes ? laneStart(index) : position, plot.y + plot.height + 25, caption, lanes ? "start" : "middle", axis);
         element(document, "title", {}, node, category.label);
       });
     }
     const marks = [];
+    // A view cuts lines and periods at the edges of the plot.
+    let drawn = body;
+    if (view) {
+      const id = "cfx-view-" + ++sequence, clip = element(document, "clipPath", { id }, body);
+      element(document, "rect", { x: plot.x, y: plot.y - 4, width: plot.width, height: plot.height + 8 }, clip);
+      drawn = element(document, "g", { "clip-path": "url(#" + id + ")" }, body);
+    }
     function mark(name, attributes, seriesIndex, categoryIndex) {
       const series = data.series[seriesIndex], category = data.categories[categoryIndex];
       const value = series.values[categoryIndex];
       const node = element(document, "g", { "data-cfx-series": series.id,
-        "data-cfx-category": category.id }, svg);
+        "data-cfx-category": category.id }, drawn);
       const { target, ...paint } = attributes;
       const ink = element(document, name, { ...paint, "data-cfx-ink": "" }, node);
       const caption = series.name + ", " + category.label + ": " + ((series.texts && series.texts[categoryIndex]) ?? number.format(value));
-      element(document, "title", {}, node, caption);
+      if (!dense) element(document, "title", {}, node, caption);
       if (onSelect) {
         node.setAttribute("role", "button"); node.setAttribute("aria-label", caption);
         node.setAttribute("aria-pressed", String(selected?.seriesId === series.id && selected?.categoryId === category.id));
@@ -429,15 +494,17 @@
       return { svg, marks };
     }
     if (lanes) {
-      const laneHeight = plot.height / seriesCount, end = index => index + 1 < count ? laneStart(index + 1) : plot.x + plot.width;
+      const laneHeight = plot.height / seriesCount, end = index => index + 1 < count ? laneStart(index + 1)
+        : view ? laneStart(index) + (count > 1 ? (laneStart(index) - laneStart(0)) / (count - 1) : 0) : plot.x + plot.width;
       data.series.forEach((series, seriesIndex) => {
         // Consecutive periods in one state form one mark; its identity is the first period.
         for (let first = 0; first < count;) {
           let last = first;
           while (last + 1 < count && series.values[last + 1] === series.values[first]) last++;
           const state = series.values[first];
-          if (state !== null) {
-            const node = mark("rect", { x: laneStart(first), y: plot.y + seriesIndex * laneHeight + 2, width: Math.max(.5, end(last) - laneStart(first)),
+          const left = view ? Math.max(plot.x, laneStart(first)) : laneStart(first), right = view ? Math.min(plot.x + plot.width, end(last)) : end(last);
+          if (state !== null && (!view || right > left)) {
+            const node = mark("rect", { x: left, y: plot.y + seriesIndex * laneHeight + 2, width: Math.max(.5, right - left),
               height: Math.max(1, laneHeight - 4), fill: stateColor(data, state) }, seriesIndex, first);
             const caption = series.name + ", " + data.categories[first].label + (last > first ? " – " + data.categories[last].label : "") + ": " + data.states[state].label;
             node.querySelector("title").textContent = caption;
@@ -446,10 +513,11 @@
           first = last + 1;
         }
       });
-      return { svg, marks };
+      return { svg, marks, plot, span };
     }
+    if (data.references && !compact) drawReferences(document, body, data.references, plot, valueCoordinate);
     const positive = Array(count).fill(0), negative = Array(count).fill(0);
-    const totals = Array.from({ length: count }, (_, index) => data.series.reduce((sum, item) => {
+    const totals = data.type !== "stacked" ? null : Array.from({ length: count }, (_, index) => data.series.reduce((sum, item) => {
       const value = item.values[index] || 0;
       sum[value >= 0 ? 1 : 0] += value; return sum;
     }, [0, 0]));
@@ -490,27 +558,54 @@
       return out;
     }
     const pathData = vertices => "M" + vertices.map(point => point.join(" ")).join("L");
+    // Several samples in one pixel column paint the column's first, lowest, highest and last value, which is all it can show.
+    // Stacked areas keep every sample, because each boundary is shared with the area below it.
+    function thin(points) {
+      if (bases || points.length <= plot.width * 2) return points;
+      const out = [];
+      for (let start = 0; start < points.length;) {
+        const column = Math.floor(points[start][0]);
+        let end = start, low = start, high = start;
+        while (end + 1 < points.length && Math.floor(points[end + 1][0]) === column) {
+          end++;
+          if (points[end][1] < points[low][1]) low = end;
+          if (points[end][1] > points[high][1]) high = end;
+        }
+        let previous = -1;
+        for (const index of [start, Math.min(low, high), Math.max(low, high), end]) if (index > previous) { out.push(points[index]); previous = index; }
+        start = end + 1;
+      }
+      return out;
+    }
+    const valueAt = (seriesIndex, index) => valueCoordinate((bases ? bases[seriesIndex][index] : 0) + data.series[seriesIndex].values[index]);
     data.series.forEach((series, seriesIndex) => {
       if (paths.has(data.type)) {
         const segments = [];
         let points = [];
         series.values.forEach((value, categoryIndex) => {
+          if (view && (categoryIndex < from - 1 || categoryIndex > to + 1)) return;
           if (value === null) { if (points.length) segments.push(points); points = []; return; }
           const base = bases ? bases[seriesIndex][categoryIndex] : 0, x = categoryCoordinate(categoryIndex);
           points.push([x, valueCoordinate(base + value), valueCoordinate(base)]);
         });
         if (points.length) segments.push(points);
-        segments.forEach((segment, index) => {
+        // Without markers, a sample between gaps has no line to be seen by. One path draws the series' dots.
+        let dots = "";
+        segments.map(thin).forEach((segment, index) => {
+          if (dense && segment[segment.length - 1][0] - segment[0][0] < 1) for (const [x, y] of segment) dots += "M" + x + " " + y + "h0";
+          if (dense && segment.length === 1) return;
           const first = index === 0, last = index === segments.length - 1;
           const upper = trace(segment.map(([x, y]) => [x, y]), first, last), lower = segment.map(([x, , y]) => [x, y]);
           if (data.type !== "line") element(document, "path", {
             d: pathData(upper.concat(trace(lower, first, last).reverse())) + "Z",
-            fill: ink(seriesIndex), "fill-opacity": surface.areaOpacity, stroke: "none" }, svg);
-          element(document, "path", { d: pathData(upper), fill: "none", stroke: ink(seriesIndex), "stroke-width": surface.lineWidth }, svg);
+            fill: ink(seriesIndex), "fill-opacity": surface.areaOpacity, stroke: "none" }, drawn);
+          element(document, "path", { d: pathData(upper), fill: "none", stroke: ink(seriesIndex), "stroke-width": surface.lineWidth }, drawn);
         });
+        if (dots) element(document, "path", { d: dots, fill: "none", stroke: ink(seriesIndex), "stroke-width": surface.markerRadius * 2,
+          "stroke-linecap": "round", "data-cfx-dots": "" }, drawn);
       }
-      series.values.forEach((raw, categoryIndex) => {
-        if (raw === null) return;
+      if (!dense) series.values.forEach((raw, categoryIndex) => {
+        if (raw === null || categoryIndex < from || categoryIndex > to) return;
         const value = data.type === "win-loss" ? Math.sign(raw) : raw;
         const middle = categoryCoordinate(categoryIndex), position = valueCoordinate(bases ? bases[seriesIndex][categoryIndex] + value : value);
         if (paths.has(data.type)) {
@@ -549,5 +644,8 @@
       });
     });
     const hoverGeometry = hover ? [width, plot.x, plot.y, plot.width, plot.height, data.categories.map((_, index) => categoryCoordinate(index))] : null;
-    return { svg, marks, hoverGeometry, ink, number };
+    // Adds the mark of one observation to a dense drawing. Its ink shows while it is selected or focused.
+    const place = (seriesIndex, categoryIndex) => mark("circle", { cx: categoryCoordinate(categoryIndex), cy: valueAt(seriesIndex, categoryIndex),
+      r: surface.markerRadius + 1, fill: ink(seriesIndex) }, seriesIndex, categoryIndex);
+    return { svg, marks, hoverGeometry, ink, number, plot, span, from, to, body: dense ? body : null, place, x: categoryCoordinate, y: valueAt };
   }

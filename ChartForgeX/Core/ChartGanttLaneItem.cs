@@ -4,7 +4,8 @@ using ChartForgeX.Primitives;
 namespace ChartForgeX.Core;
 
 /// <summary>
-/// Represents one item in a Gantt lane, such as an incident: a start, an optional end, a category key resolved through
+/// Represents one item in a Gantt lane: an interval such as an incident, with a start and an optional end, or a point such as a
+/// change (<see cref="At(DateTime, string, string, string)"/>). It has a category key resolved through
 /// <see cref="ChartStateTimelineOptions.Categories"/> (for example a severity), a short label, and optional tooltip detail.
 /// Times are OLE Automation dates holding UTC instants.
 /// </summary>
@@ -49,14 +50,35 @@ public readonly struct ChartGanttLaneItem {
             end.HasValue ? ChartDateTime.ToOrderedOaEnd(start, end.Value, nameof(end)) : null, category, label, detail) {
     }
 
+    /// <summary>Creates an item at one instant, such as a change, a deployment or an alert. It is drawn as a diamond beside the lane's intervals.</summary>
+    /// <param name="at">The instant as an OLE Automation date.</param>
+    /// <param name="category">The category key, for example <c>change</c>.</param>
+    /// <param name="label">Optional short text drawn beside the diamond when it fits.</param>
+    /// <param name="detail">Optional detail text shown in tooltips.</param>
+    /// <returns>The point item.</returns>
+    public static ChartGanttLaneItem At(double at, string category, string? label = null, string? detail = null) =>
+        new(new ChartGanttLaneItem(at, null, category, label, detail), at);
+
+    /// <summary>Creates an item at one instant from a date/time value, converted as <see cref="ChartGanttLaneItem(DateTime, DateTime?, string, string, string)"/> converts its start.</summary>
+    /// <param name="at">The instant.</param>
+    /// <param name="category">The category key, for example <c>change</c>.</param>
+    /// <param name="label">Optional short text drawn beside the diamond when it fits.</param>
+    /// <param name="detail">Optional detail text shown in tooltips.</param>
+    /// <returns>The point item.</returns>
+    public static ChartGanttLaneItem At(DateTime at, string category, string? label = null, string? detail = null) =>
+        At(ChartDateTime.ToOrderedOaDate(at, nameof(at)), category, label, detail);
+
     /// <summary>Gets the start instant as an OLE Automation date.</summary>
     public double Start { get; }
 
-    /// <summary>Gets the end instant as an OLE Automation date, or null while the item is open.</summary>
+    /// <summary>Gets the end instant as an OLE Automation date, or null while the item is open. A point item ends at its start.</summary>
     public double? End { get; }
 
     /// <summary>Gets a value indicating whether the item is still open.</summary>
     public bool IsOpen => !End.HasValue;
+
+    /// <summary>Gets a value indicating whether the item marks one instant instead of an interval (<see cref="At(DateTime, string, string, string)"/>).</summary>
+    public bool IsPoint => End.HasValue && End.Value == Start;
 
     /// <summary>Gets the category key.</summary>
     public string Category { get; }
@@ -75,6 +97,11 @@ public readonly struct ChartGanttLaneItem {
     /// <param name="options">Immutable metadata, or null to clear it.</param>
     /// <returns>A new observation. The current observation is unchanged.</returns>
     public ChartGanttLaneItem WithMarkOptions(ChartMarkOptions? options) => new(this, options);
+
+    private ChartGanttLaneItem(ChartGanttLaneItem source, double end) {
+        this = source;
+        End = end;
+    }
 
     private ChartGanttLaneItem(ChartGanttLaneItem source, ChartMarkOptions? options) {
         this = source;

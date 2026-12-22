@@ -915,6 +915,25 @@ and `controller.setLaneGroupExpanded(id, expanded)` changes it. The
 Exports and print include all rows. The tooltip-only core reader displays the
 expanded drawing.
 
+A Gantt lane holds intervals and points. `ChartGanttLaneItem.At(instant,
+category, label, detail)` marks a change, a deployment or an alert as a diamond
+beside the lane's incidents, in the category's colour and pattern. `GanttLaneNow`
+draws the current-time line across all lanes:
+
+```csharp
+var chart = Chart.Create().Title("Incidents and changes")
+    .StateCategories(categories).GanttLaneNow(now)
+    .AddLaneGroup("eu", "Europe").AddLaneGroup("eu/dc", "Domain controllers", "eu")
+    .AddGanttLane("DC1", new[] {
+        ChartGanttLaneItem.At(patched, "change", "KB5072033"),
+        new ChartGanttLaneItem(started, ended, "critical", "Replication failed")
+    }, group: "eu/dc");
+```
+
+Editing stays off unless `ScheduleEditing.Enabled` is set. A point can then be
+moved, regrouped or removed, but not resized; the exported state gives it the
+same `start` and `end`. Items added in the editor are intervals.
+
 Hosts that mount assetless sections or replace another chart family with a
 schedule can register `HtmlInteractiveChartRenderer.FeatureScript` alongside
 `Script`, or load the `cfx-feature-schedule` file from

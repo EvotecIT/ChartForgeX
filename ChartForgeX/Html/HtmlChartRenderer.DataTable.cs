@@ -107,7 +107,7 @@ public sealed partial class HtmlChartRenderer {
             case ChartSeriesKind.GanttLane:
                 for (var index = 0; index < series.GanttLaneItems.Count; index++) {
                     var item = series.GanttLaneItems[index];
-                    yield return new[] { Coordinate(item.Start), item.End.HasValue ? Coordinate(item.End.Value) : chart.Options.Labels.Ongoing,
+                    yield return new[] { Coordinate(item.Start), item.IsPoint ? null : item.End.HasValue ? Coordinate(item.End.Value) : chart.Options.Labels.Ongoing,
                         State(item.Category), item.Label ?? Label(index), item.Detail };
                 }
                 yield break;

@@ -24,6 +24,12 @@ internal sealed class ChartDataDrawing {
     /// <summary>Gets or sets the colour variables the native drawing paints with, for a chart that follows the page's theme.
     /// Paints are then written as the same custom property expressions; without them they are literal colours.</summary>
     internal SvgColorVariables? Variables { get; set; }
+
+    /// <summary>Gets or sets the most periods and the longest age, in milliseconds, that appended live data keeps.</summary>
+    internal (int? Points, double? Age) Live { get; set; }
+
+    /// <summary>Gets or sets whether readers can zoom into a period, the group of charts that follow it, and the name of the reset control.</summary>
+    internal (string? Group, string Label)? Range { get; set; }
 }
 
 internal sealed partial class ChartDataBlock {
@@ -47,7 +53,7 @@ internal sealed partial class ChartDataBlock {
     /// </summary>
     internal static string? DrawingType(Chart chart) {
         var all = chart.Series;
-        if (all.Count == 0 || chart.Annotations.Count > 0 || chart.PlotRegions.Count > 0) return null;
+        if (all.Count == 0 || chart.PlotRegions.Count > 0) return null;
         // Mark options, item styles and point colours change single marks, which the data form draws alike.
         if (all.Any(item => item.MarkOptions != null || item.HasItemStyler || item.PointColors.Any(color => color.HasValue)
             || item.RenderPoints.Any(point => point.MarkOptions != null))) return null;
@@ -56,8 +62,9 @@ internal sealed partial class ChartDataBlock {
         if (!Fits(name, true) || !Fits(chart.Title) || all.Any(item => !Fits(item.Name)) || chart.Options.XAxis.Reversed || chart.Options.YAxis.Reversed
             || chart.Options.SecondaryXAxis.Reversed || chart.Options.SecondaryYAxis.Reversed) return null;
         if (all.All(series => series.Kind == ChartSeriesKind.Heatmap && series.IsCategoricalHeatmapRow))
-            return HeatmapDrawable(chart) ? "heatmap" : null;
+            return chart.Annotations.Count == 0 && HeatmapDrawable(chart) ? "heatmap" : null;
         var source = new ChartDataSource(chart);
+        if (source.Kind == ChartDataTableKind.Periods) return TimelineDrawable(chart, source) ? "timeline" : null;
         if (source.Kind != ChartDataTableKind.Series || source.Unsupported.Count > 0 || source.Series.Count is 0 or > MaximumSeries) return null;
         // Each series as the native renderer draws it: authored settings, else the theme's defaults for its kind, such as a curve.
         var series = source.Series.Select(item => Effective(chart, item.Source)).ToArray();
@@ -84,6 +91,8 @@ internal sealed partial class ChartDataBlock {
             ChartSeriesKind.Bar when series.All(item => item.StackGroup != null && item.StackGroup == first.StackGroup) => "stacked",
             _ => null
         };
+        // Limits and bands across the plot are drawn from their values; other annotations keep the native drawings.
+        if (chart.Annotations.Count > 0 && (type == "bar" || !ReferencesDrawable(chart, first.ValueAxis))) return null;
         // Only lines and areas step; a stepped bar series isn't drawn from its data.
         if (type == null || type is not ("line" or "area" or "stacked-area") && first.Interpolation != ChartInterpolation.Linear) return null;
         // The browser places values on a linear axis from zero over the data, and draws a line through every sample.
@@ -183,7 +192,22 @@ internal sealed partial class ChartDataBlock {
         json.Name("ink").Open('[').Text(Paint(drawing, theme.Text, 1, SvgColorRole.Text)).Text(Paint(drawing, theme.Text2, 1, SvgColorRole.Text))
             .Text(Paint(drawing, theme.Grid, 1, SvgColorRole.Grid)).Close(']');
         if (drawing.Type == "heatmap") WriteHeatmap(json, drawing);
-        else WriteValueTicks(json, drawing);
+        else if (drawing.Type == "timeline") WriteTimeline(json, drawing);
+        else {
+            WriteValueTicks(json, drawing);
+            WriteReferences(json, drawing);
+        }
+        if (drawing.Live.Points.HasValue || drawing.Live.Age.HasValue) {
+            json.Name("live").Open('{');
+            if (drawing.Live.Points is int points) json.Name("max").Number(points);
+            if (drawing.Live.Age is double age) json.Name("span").Number(age);
+            json.Close('}');
+        }
+        if (drawing.Range is { } range) {
+            json.Name("range").Open('{').Name("label").Text(range.Label);
+            if (range.Group != null) json.Name("group").Text(range.Group);
+            json.Close('}');
+        }
         return json.Close('}');
     }
 
@@ -199,6 +223,10 @@ internal sealed partial class ChartDataBlock {
             }
         } else {
             foreach (var point in _chart.Series.SelectMany(series => series.RenderPoints)) { low = Math.Min(low, point.Y); high = Math.Max(high, point.Y); }
+        }
+        // The axis reaches every limit, as the native one does.
+        foreach (var item in _chart.Annotations) {
+            low = Math.Min(low, Math.Min(item.Value, item.EndValue ?? item.Value)); high = Math.Max(high, Math.Max(item.Value, item.EndValue ?? item.Value));
         }
         if (low == high) { low = 0; high = 1; }
         var ticks = CleanValueTicks(drawing, ref low, ref high);
@@ -281,6 +309,14 @@ internal sealed partial class ChartDataBlock {
             rows.Close('}');
         }
         rows.Close(']');
+        WriteStates(json, drawing, states);
+        // The legend lists the registered categories, as the native legend does.
+        json.Name("legend").Number(ChartLegendVisibility.ForEntries(_chart, legend.Categories.Count) ? legend.Categories.Count : 0);
+        json.Append(rows);
+    }
+
+    // How the native renderer paints each state (ChartStateMark), in the order cells and periods refer to them.
+    private void WriteStates(Json json, ChartDataDrawing drawing, IReadOnlyList<ChartStateCategory> states) {
         var backdrop = ChartStateMark.Backdrop(_chart);
         json.Name("states").Open('[');
         foreach (var state in states) {
@@ -297,8 +333,5 @@ internal sealed partial class ChartDataBlock {
             json.Close(']');
         }
         json.Close(']');
-        // The legend lists the registered categories, as the native legend does.
-        json.Name("legend").Number(ChartLegendVisibility.ForEntries(_chart, legend.Categories.Count) ? legend.Categories.Count : 0);
-        json.Append(rows);
     }
 }

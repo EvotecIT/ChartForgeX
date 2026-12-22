@@ -17852,6 +17852,31 @@
       }
     },
     {
+      "name": "reporting-change-history",
+      "layout": {
+        "heightMode": "fixed",
+        "widthMode": "fixed",
+        "frameFontRequest": "",
+        "frameFontFingerprint": ""
+      },
+      "width": 800,
+      "height": 420,
+      "logicalWidth": 800.0,
+      "logicalHeight": 420.0,
+      "svg": {
+        "minVisualNodes": 59,
+        "maxClippedTextNodes": 0,
+        "maxNearEdgeTextNodes": 0
+      },
+      "png": {
+        "outputScale": 2,
+        "minVisiblePixels": 671844,
+        "minTransparentPixels": 156,
+        "minDistinctColors": 1200,
+        "maxEdgeInkPixels": 0
+      }
+    },
+    {
       "name": "reporting-classic-wall-clock",
       "layout": {
         "heightMode": "fixed",

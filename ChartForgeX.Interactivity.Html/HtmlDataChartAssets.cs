@@ -15,6 +15,9 @@ public static class HtmlDataChartAssets {
     private static readonly string[] ScriptResourceNames = {
         "ChartForgeX.Interactivity.Html.Assets.cfx-renderer.00-core.js",
         "ChartForgeX.Interactivity.Html.Assets.cfx-renderer.01-heatmap.js",
+        "ChartForgeX.Interactivity.Html.Assets.cfx-renderer.01-live.js",
+        "ChartForgeX.Interactivity.Html.Assets.cfx-renderer.01-range.js",
+        "ChartForgeX.Interactivity.Html.Assets.cfx-renderer.01-timeline.js",
         "ChartForgeX.Interactivity.Html.Assets.cfx-renderer.02-create.js"
     };
     private static readonly Lazy<string> ScriptResource = new(() => {

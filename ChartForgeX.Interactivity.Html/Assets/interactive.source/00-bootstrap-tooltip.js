@@ -222,7 +222,7 @@
       const value = capturedText(data, 'cfxFormattedValue', numericDisplayText(data.cfxValue !== undefined ? data.cfxValue : data.cfxY));
       if (data.cfxFormattedValue !== undefined) rows.push({ name, value });
       else push(name, value);
-      push('End', capturedText(data, 'cfxFormattedEnd', data.cfxEnd));
+      if (data.cfxMilestone !== 'true' || data.cfxEnd !== data.cfxStart) push('End', capturedText(data, 'cfxFormattedEnd', data.cfxEnd));
     }
     rows.push(...sizeTooltipRows(node));
     rows.push(...gaugeTargetTooltipRows(node));

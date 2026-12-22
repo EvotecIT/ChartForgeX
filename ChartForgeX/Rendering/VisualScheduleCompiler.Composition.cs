@@ -18,6 +18,8 @@ internal static partial class VisualScheduleCompiler {
         var milestones = chart.Series.Any(series => series.GanttItems.Any(item => item.IsMilestone));
         var outline = model.Rows.SelectMany(row => row.Items).Any(item => item.Category.Pattern == ChartStatePattern.Outlined)
             ? ChartStateMark.OutlineWidth / 2 : 0;
+        // As in lanes alone, a diamond on the first or last instant stays whole.
+        if (model.Rows.SelectMany(row => row.Items).Any(item => item.Item.IsPoint)) outline += ChartGanttLaneModel.PointSize / 2;
         var minimumExtent = Math.Max(outline, milestones ? Math.Min(height, plot.Width) / 2 : 0);
         var maximumExtent = Math.Max(minimumExtent, model.Rows.SelectMany(row => row.Items).Any(item => item.Item.IsOpen) ? GanttLaneOpenEndStrokeWidth / 2 : 0);
         foreach (var series in chart.Series) {

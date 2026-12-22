@@ -68,6 +68,8 @@
     const heading = tooltipHeading(node), category = categoryReadoutText(node, targetCategory(node));
     const hierarchy = tooltipHierarchy(node), result = [], missingValue = capturedText(data, 'cfxFormattedValue', rowName(node, 'no-data', 'No data'));
     if (kind === 'heatmap' && seriesLabel(node)) result.push({ name: tooltipAxis(node).label || rowName(node, 'row', 'Row'), value: seriesLabel(node) });
+    // A point item has one time, which its metadata names, and no duration.
+    if (data.cfxRole === 'gantt-lane-item' && data.cfxMilestone === 'true') return metadataRows(node);
     if (data.cfxDuration !== undefined && data.cfxStart !== undefined) {
       return [{ name: rowName(node, 'start', 'Start'), value: data.cfxFormattedStart ?? data.cfxXLabel ?? data.cfxStart },
         { name: rowName(node, 'end', 'End'), value: data.cfxOpen === 'true' ? rowName(node, 'ongoing', 'Ongoing') : data.cfxFormattedEnd ?? data.cfxEnd },

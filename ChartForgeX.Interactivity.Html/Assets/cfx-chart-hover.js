@@ -48,7 +48,7 @@
   };
 
   function Chart(set, data, rendered) {
-    var stops, index, stop, line, title, markTitle, colors, byKey = false, width = 0, watch, abort = new AbortController(), live;
+    var stops, index, stop, line, title, markTitle, colors, byKey = false, pointer = null, width = 0, watch, abort = new AbortController(), live;
     function readStops() {
       stops = [];
       data.positions.forEach(function (row) {
@@ -111,6 +111,7 @@
     }
     function announce(samples) {
       S.set(stop, { "aria-valuemax": samples.length, "aria-valuenow": samples.indexOf(index) + 1, "aria-valuetext": describe(content(index)) });
+      if (rendered) stop.setAttribute("data-cfx-x", stops[index].rows[0].id); // The renderer zooms around the value being read.
     }
 
     function show(i, x, y, mark) {
@@ -197,7 +198,7 @@
         var distance = Math.abs(px(h, i) - x);
         if (distance < gap && inside(h, i)) { gap = distance; best = i; }
       }
-      byKey = false;
+      byKey = false; pointer = { x: e.clientX, y: e.clientY };
       if (best < 0) hide(); else show(best, e.clientX, e.clientY, rendered && at.svg.contains(e.target) && e.target.closest("[data-cfx-category]"));
     }
     function keyboard(e) {
@@ -249,7 +250,8 @@
     }
     function update(next) {
       if (next === rendered) return;
-      var showKeyboard = byKey && active === api, previous = index, id = stops[index].rows[0].id;
+      // Values under a resting pointer follow live data, as the keyboard's do.
+      var showing = active === api, showKeyboard = byKey && showing, resting = showing && !byKey && pointer, previous = index, id = stops[index].rows[0].id;
       hide();
       rendered = next;
       if (next.data !== data) {
@@ -260,7 +262,13 @@
         stop.setAttribute("aria-label", data.name);
       }
       if (showKeyboard) keyboard();
-      else announce(visible(rendered.h));
+      else {
+        announce(visible(rendered.h));
+        if (resting) {
+          var under = set.getRootNode().elementFromPoint?.(resting.x, resting.y);
+          point({ clientX: resting.x, clientY: resting.y, target: under && set.contains(under) ? under : set });
+        }
+      }
     }
     var api = { set: set, hide: hide, data: data, update: update, remove: function () { hide(); abort.abort(); stop.remove(); set.classList.remove("cfx-h"); } };
     attach();

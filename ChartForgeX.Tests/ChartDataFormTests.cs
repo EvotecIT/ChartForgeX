@@ -179,7 +179,7 @@ public sealed class ChartDataFormTests {
         var mixed = Chart.Create().XLabels("A", "B").AddLine("Line", ChartPoints.FromValues(1, 2)).AddBar("Bar", ChartPoints.FromValues(2, 3));
         var columnsOverTime = Chart.Create().AddBar("Hourly", new[] { new ChartPoint(Start, 1), new ChartPoint(Start.AddHours(1), 2) });
         columnsOverTime.Options.XAxis.TimeScale();
-        foreach (var chart in new[] { Chart.Create().AddPie("Share", ChartPoints.FromValues(1, 2)), uneven, mixed, columnsOverTime, Timeline(2, 4),
+        foreach (var chart in new[] { Chart.Create().AddPie("Share", ChartPoints.FromValues(1, 2)), uneven, mixed, columnsOverTime,
                      Chart.Create().AddHeatmapRow("Numeric", new double[] { 1, 2, 3 }) }) {
             Assert.False(HtmlChartRenderer.CanRenderData(chart));
             Assert.False(new HtmlChartRenderer().TryRenderData(chart, new HtmlWidthSetOptions(), "chart", out var html));

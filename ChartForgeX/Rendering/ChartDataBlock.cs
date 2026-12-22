@@ -99,7 +99,7 @@ internal sealed partial class ChartDataBlock {
     }
 
     private void WriteSeries(Json body, ArraySegment<ChartDataKey> window, IReadOnlyDictionary<int, string>? paints) {
-        if (_source.IsTime && window.Count > 0) _time = ChartDataTimeRule.Create(_source.TimeAxis, window.Array![window.Offset].X, window.Array[window.Offset + window.Count - 1].X);
+        if (_source.IsTime && window.Count > 0) _time = TimeRule(window.Array![window.Offset].X, window.Array[window.Offset + window.Count - 1].X);
         var vectors = new List<double[]>();
         var columns = new Json().Name("s").Open('[');
         foreach (var series in _source.Series) {
@@ -177,7 +177,7 @@ internal sealed partial class ChartDataBlock {
     private static double Pixel(double value) => Math.Round(value, 1);
 
     private void WritePeriods(Json body, List<(ChartDataLaneSource Lane, ChartDataPeriodSource Period)> selected) {
-        if (selected.Count > 0) _time = ChartDataTimeRule.Create(_source.TimeAxis, selected.Min(entry => entry.Period.Start), selected.Max(entry => entry.Period.End ?? entry.Period.Start));
+        if (selected.Count > 0) _time = TimeRule(selected.Min(entry => entry.Period.Start), selected.Max(entry => entry.Period.End ?? entry.Period.Start));
         var kept = new HashSet<ChartDataPeriodSource>(selected.Select(entry => entry.Period));
         var states = new List<ChartDataState>();
         var lanes = new Json().Name("lanes").Open('[');

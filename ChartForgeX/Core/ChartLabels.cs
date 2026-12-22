@@ -16,6 +16,7 @@ public sealed class ChartLabels {
     private string _less = "Less";
     private string _more = "More";
     private string _noData = "No data";
+    private string _resetRange = "Reset range";
     private string _color = "Color";
     private string _size = "Size";
     private string _target = "Target";
@@ -83,6 +84,10 @@ public sealed class ChartLabels {
 
     /// <summary>Gets or sets the word for calendar days, map regions, and independent color measurements without a value, in scales and tooltips. Default <c>No data</c>.</summary>
     public string NoData { get => _noData; set => _noData = Required(value, nameof(value)); }
+
+    /// <summary>Gets or sets the name of the control that shows all of a chart again after a reader zoomed into a period
+    /// (<see cref="Html.HtmlWidthSetOptions.RangeNavigation"/>). Default <c>Reset range</c>.</summary>
+    public string ResetRange { get => _resetRange; set => _resetRange = Required(value, nameof(value)); }
 
     /// <summary>Gets or sets the default title and tooltip row name of an independent numeric color measurement. Default <c>Color</c>.</summary>
     public string Color { get => _color; set => _color = Required(value, nameof(value)); }

@@ -63,7 +63,8 @@ They are machine-specific and show orders of magnitude, not guarantees.
 | Interactivity | 16 pointer hovers: 170 ms at 1,000 Scatter points, 840 ms at 5,000 |
 | Section preparation | 3-point fixtures 9.8–16.3 ms; 1,000-point scatter 29–70 ms |
 | Sustained update | 32 points: about 67 ms per update; 1,000 per series with a secondary value: about 5.1 s per update |
-| Browser data window | Measured 28 November 2026 on an Apple M5 Max under heavy shared load. Two series of 1,000 periods, one append per second for 30 minutes: commit p95 17.6 ms, flat heap, DOM node and listener counts. See [sustained-update measurement](../browser-data-renderer.md#sustained-update-measurement) |
+| Browser data window | Measured 21 December 2026 on an Apple M5 Max with other work running. Two series of 5,000 periods, five appends per second for 10 minutes: update p95 2.1 ms, no task over 50 ms, 409 DOM nodes, flat heap. Drawing every observation took 67.6 ms. See [sustained-update measurement](../browser-data-renderer.md#sustained-update-measurement) |
+| Report charts for every width | A 60-lane status timeline takes 1.5 ms as data against 36.6 ms as three drawings; two 96-sample lines 1.0 against 9.5 ms. See [one form for every width](../browser-data-renderer.md#one-form-for-every-width) |
 
 Interactive line charts bind in time proportional to their points. A raw
 100,000-point line exports to PNG in about 2.5 s. `AddAdaptiveLine` keeps

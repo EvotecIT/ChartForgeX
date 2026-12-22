@@ -55,8 +55,12 @@ internal static partial class VisualScheduleCompiler {
                 var top = visible ? model.BarTop(plot, tops[rowIndex], placed.SubRow, minimumCaptionBand) : model.RowBounds(plot, rowIndex, tops).Top;
                 var bounds = new ChartRect(visible ? left : plot.Left, top,
                     visible ? Math.Max(0, Math.Min(width, plot.Right - left)) : 0, Math.Max(0, band));
+                if (visible && placed.Item.IsPoint) {
+                    var size = Math.Min(band, width);
+                    bounds = new ChartRect(left + (width - size) / 2, top + (band - size) / 2, size, size);
+                }
                 var id = VisualStateSceneTools.SourceId(row.SeriesIndex, placed.PointIndex);
-                var item = new PackedGanttItem(id, bounds, visible, CaptionBounds(chart, placed.Item.IsOpen, bounds));
+                var item = new PackedGanttItem(id, bounds, visible, CaptionBounds(chart, placed.Item.IsOpen, bounds)) { IsPoint = placed.Item.IsPoint };
                 items.Add(id, item);
                 if (!visible || bounds.Width <= 0 || bounds.Height <= 0) continue;
                 obstacles.Add(new LabelObstacle(id, bounds));
@@ -97,7 +101,8 @@ internal static partial class VisualScheduleCompiler {
     private static LabelPlacementRequest GanttLaneLabelRequest(string text, TextStyle style, PackedGanttItem item, VisualRenderContext context, bool shorten) {
         var gap = context.Theme.Spacing / 2; var bounds = item.CaptionBounds; var anchor = new ChartPoint(bounds.Left + bounds.Width / 2, bounds.Top + bounds.Height / 2);
         var placement = item.Placement; var candidates = new List<LabelCandidate>();
-        var inside = placement is ChartDataLabelPlacement.Auto or ChartDataLabelPlacement.Inside or ChartDataLabelPlacement.Center;
+        // No caption fits inside a diamond: it goes to its right first, where a reader looks for it.
+        var inside = !item.IsPoint && placement is (ChartDataLabelPlacement.Auto or ChartDataLabelPlacement.Inside or ChartDataLabelPlacement.Center);
         // A caption wider than its bar would spill across the neighbouring timeline; it tries the outside lanes first
         // and comes back inside only shortened (with the shortened-text minimum) on the second pass.
         if (inside && (shorten || item.Priority == 0)) candidates.Add(new LabelCandidate(0, 0, .5, .5));
@@ -106,7 +111,8 @@ internal static partial class VisualScheduleCompiler {
                 above ? bounds.Top - anchor.Y - gap : bounds.Bottom - anchor.Y + gap, alignment, above ? 1 : 0));
         }
         void Side(bool left) => candidates.Add(new LabelCandidate(left ? bounds.Left - anchor.X - gap : bounds.Right - anchor.X + gap, 0, left ? 1 : 0, .5));
-        if (!shorten || !inside) {
+        if (item.IsPoint && placement is (ChartDataLabelPlacement.Auto or ChartDataLabelPlacement.Inside or ChartDataLabelPlacement.Center)) { Side(false); Side(true); Vertical(true); Vertical(false); }
+        else if (!shorten || !inside) {
             if (placement is ChartDataLabelPlacement.Auto or ChartDataLabelPlacement.Above) Vertical(true);
             if (placement is ChartDataLabelPlacement.Auto or ChartDataLabelPlacement.Below) Vertical(false);
             if (placement is ChartDataLabelPlacement.Auto or ChartDataLabelPlacement.Right or ChartDataLabelPlacement.Outside) Side(false);
@@ -134,7 +140,8 @@ internal static partial class VisualScheduleCompiler {
         var style = VisualStateSceneTools.DataStyle(chart, context, series, index,
             contained ? ink.Color : ChartColorMath.AccessibleTextOnBackground(colors.Surface));
         style.TextCase = TextCaseTransform.None; style.Alignment = TextAlignment.Left; style.FontSize = label.Style.FontSize;
-        if (!contained && (label.Bounds.Right <= item.Bounds.Left || label.Bounds.Left >= item.Bounds.Right))
+        // A diamond is small enough that its caption needs no line back to it.
+        if (!contained && !item.IsPoint && (label.Bounds.Right <= item.Bounds.Left || label.Bounds.Left >= item.Bounds.Right))
             VisualStateSceneTools.Connector(builder, chart.Options, label.LeaderStart, label.LeaderEnd, colors.MutedForeground);
         // Hatch lines run through a contained caption. A halo in the mark's own base colour keeps the glyphs legible.
         var halo = contained && mark.Lines != ChartFillPattern.None ? mark.Surface : (ChartColor?)null;
@@ -166,6 +173,7 @@ internal static partial class VisualScheduleCompiler {
         internal ChartRect CaptionBounds { get; }
         internal bool Visible { get; }
         internal ChartDataLabelPlacement Placement { get; set; }
+        internal bool IsPoint { get; set; }
         internal int Priority { get; set; }
         internal LabelPlacementRequest? Request { get; set; }
         internal PlacedLabel? Label { get; set; }

@@ -3,6 +3,7 @@ using System.Globalization;
 using System.IO;
 using System.Security.Cryptography;
 using System.Text;
+using ChartForgeX.Core;
 using ChartForgeX.Primitives;
 using ChartForgeX.Themes;
 
@@ -22,6 +23,17 @@ internal static partial class VisualSceneSvgRenderer {
         }
         if (options?.Variables == null && !paint.Value.HasCssVariable) return color.Value.ToCss();
         return SvgPaint.Resolve(paint.Value.Value, options?.Variables);
+    }
+
+    /// <summary>Returns the paint a native legend shows for each series of a line, area or bar chart, without preparing the chart.</summary>
+    internal static IReadOnlyDictionary<int, string> SeriesPaints(Chart chart, VisualSvgOptions options) {
+        var colors = chart.Options.Theme.Resolve(chart.Options.ThemeMode);
+        var paints = new Dictionary<int, string>();
+        for (var ordinal = 0; ordinal < chart.Series.Count; ordinal++) {
+            var color = ChartSeriesColours.Resolve(chart, ordinal, colors);
+            paints[ordinal] = ResolvePaint(color, VisualChartPaint.Series(chart.Series[ordinal], color), options);
+        }
+        return paints;
     }
 
     private static void PaintIdentity(BinaryWriter writer, VisualScenePaintBinding? paint) {

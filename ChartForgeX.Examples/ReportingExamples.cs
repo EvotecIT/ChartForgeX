@@ -14,6 +14,7 @@ internal static class ReportingExamples {
         WriteStateTimeline(output, pngOutputScale);
         WriteStatusMatrix(output, pngOutputScale);
         WriteIncidentLanes(output, pngOutputScale);
+        WriteChangeHistory(output, pngOutputScale);
         WriteHourWeekday(output, pngOutputScale);
         WriteChangeCalendar(output, pngOutputScale);
         ReportHostExamples.Write(output, pngOutputScale);
@@ -110,6 +111,34 @@ internal static class ReportingExamples {
         chart.SaveSvg(Path.Combine(output, "reporting-incident-lanes.svg"));
         chart.SaveHtml(Path.Combine(output, "reporting-incident-lanes.html"));
         chart.SavePng(Path.Combine(output, "reporting-incident-lanes.png"));
+    }
+
+    private static void WriteChangeHistory(string output, ChartRasterScale pngOutputScale) {
+        // Changes and deployments are points beside the incidents they led to or ended.
+        var start = new DateTime(2026, 9, 21, 0, 0, 0, DateTimeKind.Utc);
+        var tokens = new VisualStatusTokens();
+        ChartGanttLaneItem Change(double hours, string label, string detail) => ChartGanttLaneItem.At(start.AddHours(hours), "change", label, detail);
+        ChartGanttLaneItem Incident(double from, double? to, string severity, string label) =>
+            new(start.AddHours(from), to.HasValue ? start.AddHours(to.Value) : null, severity, label);
+        var chart = Chart.Create()
+            .Title("Changes and incidents")
+            .Subtitle("Diamonds are changes; bars are incidents, and open incidents run to now")
+            .Theme(VisualTheme.Graphite())
+            .Size(800, 420)
+            .Raster(p => p.OutputScale((int)pngOutputScale))
+            .XAxis(x => x.TimeScale(showTimeZone: true))
+            .GanttLaneNow(start.AddHours(44))
+            .StateCategories(new ChartStateCategory("critical", "Critical", tokens.Critical.Fill), new ChartStateCategory("medium", "Medium", tokens.Medium.Fill, ChartStatePattern.Hatched),
+                new ChartStateCategory("change", "Change", ChartColor.FromHex("#4263EB")))
+            .AddLaneGroup("eu", "Europe").AddLaneGroup("eu/dc", "Domain controllers", "eu").AddLaneGroup("eu/mail", "Mail", "eu").AddLaneGroup("us", "United States")
+            .AddGanttLane("DC1", new[] { Change(4, "Firmware", "Firmware 2.1"), Incident(9, 20, "critical", "Replication failed"), Change(21, "Rollback", "Firmware 2.0") }, "eu/dc")
+            .AddGanttLane("DC2", new[] { Change(24, "Patch", "Monthly update") }, "eu/dc")
+            .AddGanttLane("EX1", new[] { Change(28, "Connector", "New send connector"), Incident(31, null, "medium", "Queue growing") }, "eu/mail")
+            .AddGanttLane("DC3", new[] { Incident(12, 15, "medium", "Slow search"), Change(36, "Memory", "64 GB added") }, "us");
+
+        chart.SaveSvg(Path.Combine(output, "reporting-change-history.svg"));
+        chart.SaveHtml(Path.Combine(output, "reporting-change-history.html"));
+        chart.SavePng(Path.Combine(output, "reporting-change-history.png"));
     }
 
     private static void WriteStatusMatrix(string output, ChartRasterScale pngOutputScale) {

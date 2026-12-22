@@ -458,6 +458,16 @@ The key is off by default. Enabling it keeps categorical series entries and colo
 
 Graph image nodes stretch the complete source image to the configured image rectangle before circular clipping. Native SVG/PNG, accelerated SVG, browser PNG and patched nodes use the same scaling. Earlier SVG paths could letterbox or crop a non-square source while Canvas stretched it. Supply an image with the intended mark's aspect ratio when its original proportions must be preserved; exports no longer choose a different fit based on the backend.
 
+## Dense browser data charts
+
+`ChartForgeXRenderer` draws a line or area with more observations than its plot has room for as one shape per series. Code that looked up `[data-cfx-category="…"]` for an arbitrary observation of such a chart no longer finds an element; use `selection()`, `onSelect` or the data the page already holds. `append` and `replaceSeries` on these charts keep the same `<svg>` element, so a page that re-read it after each change can stop.
+
+A line, area, stacked-area or column chart created without `valueTicks` ends its value axis on clean steps (0, 20, 40) rather than on five equal parts of its largest value.
+
+`TryRenderData` now accepts state timelines and horizontal limits and bands. Pages that relied on it returning false for them must load `HtmlDataChartAssets.ScriptFile`.
+
+`ChartGanttLaneItem.End` can equal `Start` for an item made with `ChartGanttLaneItem.At`. Code that divides by an item's length checks `IsPoint` first. The constructor still rejects an end that isn't after the start.
+
 ## Interactive topology opening view
 
 Interactive topology pages with `EnableHtmlViewportControls` no longer shrink a drawing until its node captions fall below 10 px. When the page width would do that, the viewport takes a bounded height inside a card and opens magnified at the top and reading-start edge of the diagram, with the title, subtitle and legend shown as an HTML heading above the plot instead of zooming with it; Fit gives the overview, and Reset now returns to this opening view rather than to zoom 1. The zoom ceiling grows with the opening zoom. Pages whose captions are already readable at their width open exactly as before. To keep a specific opening view, send `cfx-topology-set-viewport` after mount; a wrapper that already carries `data-cfx-topology-zoom` when the runtime mounts keeps that state. The viewport is now focusable with `+`, `-`, `0` and arrow-key shortcuts. Static SVG, PNG and non-interactive HTML are unchanged.
