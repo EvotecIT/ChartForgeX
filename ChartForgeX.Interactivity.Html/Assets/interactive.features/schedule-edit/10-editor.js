@@ -120,6 +120,8 @@
       const paths = ['line', 'arrow'].map(name => node.querySelector(role('gantt-dependency-' + name)));
       return { node, paths, original: paths.map(path => path?.getAttribute('d')) };
     }).filter(link => link.paths[0] && link.paths[1]) : [];
+    // Timeline ranges stay read-only, but connectors go around them too.
+    const ranges = links.length ? Array.from(svg.querySelectorAll(role('timeline-item-shape')), boxOf).filter(box => box.width > 0) : [];
     const drawLink = (link, paths) => {
       link.node.classList.toggle('cfx-schedule-deleted', !paths);
       if (!link.node.classList.length) link.node.removeAttribute('class');
@@ -131,7 +133,7 @@
     const routeLinks = (previewed, draft, region) => {
       if (!links.length) return;
       if (!previewed && !linksTouched) { restoreLinks(); refreshCollapse(); return; }
-      const byNode = new Map(editor.items.map(item => [item.node, item])), boxes = new Map(), surfaces = [];
+      const byNode = new Map(editor.items.map(item => [item.node, item])), boxes = new Map(), surfaces = [...ranges];
       for (const node of [...marks.values(), ...addedMarks]) {
         const item = byNode.get(node), values = node === previewed?.node ? draft : item;
         if (deletedMarks.has(node)) continue;

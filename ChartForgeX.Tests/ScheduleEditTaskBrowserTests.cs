@@ -235,8 +235,10 @@ public sealed class ScheduleEditTaskBrowserTests {
         await using var session = await OpenAsync(Blocked().ToInteractiveHtmlPage(Options), 740, 400);
         var page = await StartAsync(session.Page);
         var day = (await BoxAsync(page, Mark("prepare"))).Width / 2;
-        await DragAsync(page, Mark("switch"), day * 11);
+        // A line segment, even one without length, would paint a round dot as wide as the stroke.
         var line = page.Locator("[data-cfx-role=gantt-dependency-line]");
+        Assert.DoesNotContain("L", await page.Locator("[data-cfx-role=gantt-dependency] path").EvaluateAllAsync<string>("paths => paths.map(path => path.getAttribute('d')).join(' ')"), StringComparison.Ordinal);
+        await DragAsync(page, Mark("switch"), day * 11);
         Assert.True(await line.EvaluateAsync<double>("path => path.getTotalLength()") > 20);
         Assert.NotEqual("none", await line.EvaluateAsync<string>("path => getComputedStyle(path).stroke"));
         await AssertMatchesCSharpAsync(new HtmlBrowserSessionView(page, 740, 400), Blocked());
@@ -405,6 +407,72 @@ public sealed class ScheduleEditTaskBrowserTests {
         await page.Keyboard.PressAsync("Enter");
         await page.EvaluateAsync("() => editor.setLaneGroupExpanded('Plan', true)");
         Assert.Equal(expanded, (await page.EvaluateAsync<JsonElement>(Drawing)).GetRawText());
+        AssertNoConsoleErrors(session);
+    }
+
+    [BrowserFact]
+    public async Task ConnectorsKeepAvoidingReadOnlyTimelineRanges() {
+        if (!Enabled) return;
+        Chart Mixed() {
+            var chart = Chart.Create().Size(700, 300).Title("Move");
+            chart.XAxis(axis => axis.Bounds(Day.ToOADate(), Day.AddDays(20).ToOADate()));
+            var pack = ChartSeries.CreateGanttTask(new ChartSeriesId("pack"), "Pack", Day.AddDays(1).ToOADate(), Day.AddDays(4).ToOADate());
+            var unpack = ChartSeries.CreateGanttTask(new ChartSeriesId("unpack"), "Unpack", Day.AddDays(8).ToOADate(), Day.AddDays(12).ToOADate());
+            return chart.AddSeries(pack).AddTimelineItem("Freeze", Day.AddDays(6), Day.AddDays(10)).AddSeries(unpack).AddGanttDependency(pack, unpack);
+        }
+        await using var session = await OpenAsync(Mixed().ToInteractiveHtmlPage(options => { Edit(options); options.ScheduleEditing.SnapMinutes = 1440; }), 740, 400);
+        var page = await StartAsync(session.Page);
+        await DragAsync(page, Mark("pack"), (await BoxAsync(page, Mark("pack"))).Width / 3, at: "end");
+        Assert.Equal(5, Days(Only(await StateAsync(page), "pack").End!.Value));
+        await AssertMatchesCSharpAsync(new HtmlBrowserSessionView(page, 740, 400), Mixed());
+        AssertNoConsoleErrors(session);
+    }
+
+    [BrowserFact]
+    public async Task OnlyEditableKindsShowTheGrabCursor() {
+        if (!Enabled) return;
+        // The new item's category shares its name with an editing target that is switched off.
+        var chart = Chart.Create().Size(700, 300).Title("Crew").StateCategories(new ChartStateCategory("GanttTasks", "Work", ChartColor.FromHex("#2563eb")));
+        chart.AddGanttTask("Prepare", Day, Day.AddDays(4), id: new ChartSeriesId("prepare"));
+        chart.AddGanttLane("Crew", new[] { new ChartGanttLaneItem(Day.AddDays(5), Day.AddDays(9), "GanttTasks") }, id: new ChartSeriesId("crew"));
+        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => {
+            Edit(options);
+            options.ScheduleEditing.Targets = HtmlChartScheduleEditingTargets.GanttLanes;
+            options.ScheduleEditing.NewItemCategory = "GanttTasks";
+        }), 740, 400);
+        async Task<string> CursorAsync(string mark) => await session.Page.Locator(mark).EvaluateAsync<string>("node => getComputedStyle(node).cursor");
+        Assert.Equal("grab", await CursorAsync(Mark("crew")));
+        Assert.NotEqual("grab", await CursorAsync(Mark("prepare")));
+        AssertNoConsoleErrors(session);
+    }
+
+    [BrowserFact]
+    public async Task ACollapsedSectionShowsOnlyTheNameLinesThatFitItsRow() {
+        if (!Enabled) return;
+        var chart = Chart.Create().Size(460, 230).Title("Plan");
+        for (var index = 0; index < 8; index++)
+            chart.AddGanttTask("Task number " + index, Day.AddDays(index), Day.AddDays(index + 3), group: index < 4 ? "Discovery and technical planning" : "Delivery");
+        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(Edit), 500, 330);
+        var page = session.Page;
+        const string ink = """
+            () => {
+              const box = node => { const { top, bottom } = node.getBoundingClientRect(); return { top, bottom }; };
+              const section = document.querySelector('[data-section^=Discovery]');
+              const lines = Array.from(section.querySelectorAll('[data-cfx-role=gantt-section-label] > *')).filter(node => getComputedStyle(node).display !== 'none').map(box);
+              const band = box(section.querySelector('[data-cfx-role=gantt-section-band]'));
+              return [lines.length, Math.min(...lines.map(line => line.top)) - band.top, band.bottom - Math.max(...lines.map(line => line.bottom))];
+            }
+            """;
+        var expanded = await page.EvaluateAsync<double[]>(ink);
+        Assert.Equal(3, expanded[0]);
+        var header = page.Locator("[data-cfx-lane-header]").First;
+        await header.ClickAsync();
+        var collapsed = await page.EvaluateAsync<double[]>(ink);
+        Assert.Equal(1, collapsed[0]);
+        Assert.InRange(collapsed[1], 0, 10); Assert.InRange(collapsed[2], 0, 10);
+        Assert.Equal("Discovery and technical planning", await header.GetAttributeAsync("aria-label"));
+        await header.ClickAsync();
+        Assert.Equal(expanded, await page.EvaluateAsync<double[]>(ink));
         AssertNoConsoleErrors(session);
     }
 }

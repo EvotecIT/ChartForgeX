@@ -73,6 +73,10 @@ public sealed partial class HtmlChartScheduleEditingOptions {
         _ => HtmlChartScheduleEditingTargets.None
     };
 
+    /// <summary>The editable kinds as attribute tokens; the stylesheet shows the grab cursor on these only.</summary>
+    internal string? TargetTokens => !Enabled ? null : string.Join(" ", new[] { HtmlChartScheduleEditingTargets.GanttLanes,
+        HtmlChartScheduleEditingTargets.GanttTasks, HtmlChartScheduleEditingTargets.StateTimelines }.Where(target => (Targets & target) != 0));
+
     internal string? ToJson() {
         if (!Enabled) return null;
         var json = new StringBuilder("{");
@@ -80,8 +84,6 @@ public sealed partial class HtmlChartScheduleEditingOptions {
         Flag("add", AllowAdd); Flag("move", AllowMove); Flag("resize", AllowResize); Flag("regroup", AllowRegroup); Flag("delete", AllowDelete);
         json.Append("\"snapMinutes\":").Append(SnapMinutes.ToString("R", CultureInfo.InvariantCulture))
             .Append(",\"newItemMinutes\":").Append(NewItemMinutes.ToString("R", CultureInfo.InvariantCulture));
-        // The stylesheet shows the grab cursor on these kinds only.
-        if (Targets != HtmlChartScheduleEditingTargets.All) json.Append(",\"targets\":").Append(HtmlJsonString.Encode(Targets.ToString()));
         if (!string.IsNullOrWhiteSpace(NewItemCategory)) json.Append(",\"category\":").Append(HtmlJsonString.Encode(NewItemCategory!));
         return json.Append('}').ToString();
     }

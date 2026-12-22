@@ -105,7 +105,7 @@ public sealed class ScheduleEditTaskStateTests {
         Assert.Contains(bundle, Page(Tasks(), HtmlChartScheduleEditingTargets.All), StringComparison.Ordinal);
         Assert.DoesNotContain(bundle, Page(Tasks(), HtmlChartScheduleEditingTargets.GanttLanes), StringComparison.Ordinal);
         Assert.DoesNotContain(bundle, Page(States(), HtmlChartScheduleEditingTargets.GanttTasks), StringComparison.Ordinal);
-        Assert.Contains("&quot;targets&quot;:&quot;StateTimelines&quot;", Page(States(), HtmlChartScheduleEditingTargets.StateTimelines), StringComparison.Ordinal);
+        Assert.Contains("data-cfx-schedule-targets=\"StateTimelines\"", Page(States(), HtmlChartScheduleEditingTargets.StateTimelines), StringComparison.Ordinal);
         Assert.Throws<ArgumentOutOfRangeException>(() => new HtmlChartInteractionOptions().ScheduleEditing.Targets = (HtmlChartScheduleEditingTargets)64);
     }
 

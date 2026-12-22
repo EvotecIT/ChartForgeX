@@ -973,6 +973,9 @@ HtmlScheduleEditState.Parse(json).ApplyTo(chart);
 
 `ApplyTo` changes the chart, so SVG, PNG and HTML all render the accepted
 schedule. Give each task and lane a stable `id:`; the state names rows by it.
+The state holds every editable row, not only the edited ones, so apply it to the
+version of the chart the page was rendered from. If the host's data has changed
+since then, render the page again before accepting more edits.
 
 - **Tasks** keep their ID, progress, section, style and dependencies. Edits don't
   reschedule linked tasks: the event's `item.dependsOn` lists the predecessors, so
@@ -997,6 +1000,8 @@ ranges can't be edited.
 Migration: with editing enabled, state timeline segments and classic Gantt tasks
 are now editable too. Set `ScheduleEditing.Targets` to
 `HtmlChartScheduleEditingTargets.GanttLanes` to keep the earlier behaviour.
+`AddGanttTask`, `AddGanttMilestone` and their `ChartSeries` factories have new
+optional parameters, so rebuild assemblies that call them.
 
 Hosts that mount assetless sections or replace another chart family with a
 schedule can register `HtmlInteractiveChartRenderer.FeatureScript` alongside

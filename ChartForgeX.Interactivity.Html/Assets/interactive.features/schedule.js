@@ -101,6 +101,17 @@
     band.setAttribute('height', band.getAttribute(bandHeight));
     band.removeAttribute(bandHeight);
   };
+  // A wrapped name keeps the lines that fit its one row, centered there; the header still carries the full name.
+  const layoutLabel = (header, slot) => {
+    const lines = Array.from(header.querySelectorAll('[data-cfx-role="gantt-section-label"] > text')), label = lines[0]?.parentNode;
+    if (!lines[1]) return;
+    const pitch = lines[1].getAttribute('y') - lines[0].getAttribute('y');
+    const kept = slot ? Math.min(lines.length, Math.max(1, Math.floor(slot / pitch))) : lines.length;
+    // Each line's glyph copy, when there is one, comes right before its text.
+    let line = 0;
+    for (const node of label.children) { hideNode(node, line >= kept); if (node.localName === 'text') line++; }
+    shiftNode(label, (lines.length - kept) * pitch / 2);
+  };
   // Rows inside a collapsed group give their space to the rows below; print and export still read the expanded drawing.
   const layout = (root, state, expanded = false) => {
     let removed = 0, keepRow = false;
@@ -115,6 +126,7 @@
         const band = row.node.parentNode.querySelector('[data-cfx-role="gantt-section-band"]');
         const full = Number(band.getAttribute(bandHeight) || band.getAttribute('height'));
         keepRow = !expanded && isCollapsed(root, state, row.group);
+        layoutLabel(row.node, keepRow && slot);
         layoutBand(band, keepRow && slot, shift + (keepRow && state.reversed ? full - slot : 0));
         if (keepRow) shiftNode(row.node, shift + (state.reversed ? full - slot : slot - full) / 2);
       }

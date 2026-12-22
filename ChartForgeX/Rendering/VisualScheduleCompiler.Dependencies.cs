@@ -64,8 +64,8 @@ internal static partial class VisualScheduleCompiler {
                 metadata)) {
                 if (commands == null) {
                     if (!context.CaptureScheduleRows) continue;
-                    // The browser editor may open a route later. Zero-length paths paint nothing and keep the connector's theme paint.
-                    commands = new[] { ChartPathCommand.MoveTo(start.X, start.Y), ChartPathCommand.LineTo(start.X, start.Y) };
+                    // The browser editor may open a route later. A lone move paints nothing, unlike a zero-length line with round caps.
+                    commands = new[] { ChartPathCommand.MoveTo(start.X, start.Y) };
                     arrowCommands = commands;
                 }
                 builder.Path(new ChartPath(commands), stroke: color,
