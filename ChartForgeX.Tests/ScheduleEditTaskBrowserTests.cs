@@ -436,10 +436,11 @@ public sealed class ScheduleEditTaskBrowserTests {
     }
 
     [BrowserTheory]
-    [InlineData(HtmlChartTextPresentation.Automatic)]
-    [InlineData(HtmlChartTextPresentation.Browser)]
-    [InlineData(HtmlChartTextPresentation.NativeContours)]
-    public async Task ACollapsedSectionShowsOnlyTheNameLinesThatFitItsRow(HtmlChartTextPresentation text) {
+    [InlineData(HtmlChartTextPresentation.Automatic, false)]
+    [InlineData(HtmlChartTextPresentation.Browser, false)]
+    [InlineData(HtmlChartTextPresentation.NativeContours, false)]
+    [InlineData(HtmlChartTextPresentation.NativeContours, true)]
+    public async Task ACollapsedSectionShowsOnlyTheNameLinesThatFitItsRow(HtmlChartTextPresentation text, bool mixed) {
         if (!Enabled) return;
         var chart = Chart.Create().Size(460, 230).Title("Plan");
         for (var index = 0; index < 8; index++)
@@ -455,6 +456,17 @@ public sealed class ScheduleEditTaskBrowserTests {
               return [lines.length, Math.min(...lines.map(line => line.top)) - band.top, band.bottom - Math.max(...lines.map(line => line.bottom))];
             }
             """;
+        // A line whose glyphs have no outlines, such as a color glyph, falls back to text beside glyph-only lines.
+        if (mixed) await page.EvaluateAsync("""
+            () => {
+              const line = document.querySelector('[data-section^=Discovery] [data-cfx-role=gantt-section-label]').children[1];
+              const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+              const [x, y] = line.querySelector('use').getAttribute('transform').match(/-?[\d.]+/g).slice(-2);
+              text.setAttribute('x', x); text.setAttribute('y', y); text.setAttribute('font-size', line.getAttribute('font-size'));
+              text.textContent = line.dataset.cfxInkLine;
+              line.replaceWith(text);
+            }
+            """);
         var expanded = await page.EvaluateAsync<double[]>(ink);
         Assert.Equal(3, expanded[0]);
         var header = page.Locator("[data-cfx-lane-header]").First;

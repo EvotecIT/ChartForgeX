@@ -26,7 +26,7 @@ public sealed class ScheduleEditTaskStateTests {
         ChartSeriesId Id(string value) => new(value);
         string? Section(string value) => sections ? value : null;
         chart.AddGanttTask("Discovery", Day, Day.AddDays(5), 1, group: Section("Plan"), id: Id("discovery"));
-        chart.AddGanttTask("Design", Day.AddDays(5), Day.AddDays(12), .6, chart.Series[^1], group: Section("Plan"), id: Id("design"));
+        chart.AddGanttTask("Design", Day.AddDays(5), Day.AddDays(12), .6, chart.Series[^1], ChartColor.FromHex("#7048E8"), Section("Plan"), Id("design"));
         chart.AddGanttTask("Build", Day.AddDays(12), Day.AddDays(24), .25, chart.Series[^1], group: Section("Deliver"), id: Id("build"));
         chart.AddGanttTask("Test", Day.AddDays(20), Day.AddDays(28), 0, chart.Series[^1], group: Section("Deliver"), id: Id("test"));
         chart.AddGanttMilestone("Ship", Day.AddDays(30), chart.Series[^1], group: Section("Deliver"), id: Id("ship"));
@@ -67,6 +67,8 @@ public sealed class ScheduleEditTaskStateTests {
         var design = chart.Series.Single(series => series.Id.Value == "design");
         Assert.Equal(Day.AddDays(8).ToOADate(), design.GanttItems[0].Start); Assert.Equal(Day.AddDays(16).ToOADate(), design.GanttItems[0].End);
         Assert.Equal(.6, design.GanttItems[0].Progress);
+        Assert.Equal("Plan", design.LaneGroup);
+        Assert.Equal(ChartColor.FromHex("#7048E8"), design.Color);
         Assert.Equal(Day.AddDays(33).ToOADate(), chart.Series[4].GanttItems[0].Start);
         Assert.True(chart.Series[4].GanttItems[0].IsMilestone);
         Assert.Equal(new[] { "discovery>design", "design>build", "build>test", "test>ship" },

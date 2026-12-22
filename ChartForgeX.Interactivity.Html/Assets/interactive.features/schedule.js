@@ -106,12 +106,11 @@
     const label = header.querySelector('[data-cfx-role="gantt-section-label"]'), pitch = Number(header.dataset.cfxSectionLine);
     // A name captured as one picture can't lose a line.
     if (!label || label.querySelector('image')) return;
-    // A line is its glyph copy, its text, or the copy followed by the text.
+    // A line is glyphs or text. Glyphs that name an owned font are followed by the same line as text.
     let count = 0, copy = false;
     const nodes = Array.from(label.children, node => {
-      const text = node.localName === 'text';
-      if (!text || !copy) count++;
-      copy = !text;
+      if (!copy) count++;
+      copy = node.hasAttribute('data-cfx-owned-font-native');
       return [node, count];
     });
     const kept = slot ? Math.min(count, Math.max(1, Math.floor(slot / pitch))) : count;
