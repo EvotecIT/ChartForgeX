@@ -81,11 +81,13 @@
         const x = numbered ? index + 1 : kind === 'category' ? category : row.x;
         const xCaption = numbered === (kind === 'category') ? numbered ? category : label : undefined;
         // OfficeIMO matches dates by millisecond, so instants that differ below that repeat an x value too.
-        const match = kind === 'date' && !numbered ? Date.parse(x) : x;
-        if (x === undefined || shown.has(match) && shown.get(match) !== xCaption) unique = false;
-        shown.set(match, xCaption);
+        // Positions that share a category label must not share a row either.
+        const match = kind === 'date' && !numbered ? Date.parse(x) : x, place = xCaption ?? row.x;
+        if (x === undefined || shown.has(match) && shown.get(match) !== place) unique = false;
+        shown.set(match, place);
         const add = (id, name, value, caption) => {
-          if (!series.has(id)) series.set(id, { id, name, points: [] });
+          // OfficeIMO adds the series ID to headings that repeat, so measures carry their owner's.
+          if (!series.has(id)) series.set(id, { id: owner, name, points: [] });
           if (value === undefined) return;
           const target = series.get(id), key = JSON.stringify([id, match]), date = typeof value === 'string';
           if (seen.has(key)) unique = false;

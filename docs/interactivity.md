@@ -519,18 +519,21 @@ An inline loader requires this callback. Supply PDF fonts separately as
 described below when the adapter has no script URL.
 
 The menu checks for a writer or loader when it opens, so the scripts
-can load before or after the chart. Excel exports typed dates, numeric
-coordinates and category labels alongside the series values and display
-captions. Grouped categories include their parent labels. Excel supports line,
+can load before or after the chart. Excel exports X as typed dates, numeric
+coordinates or category labels, alongside the series values and display
+captions. Dates on a value axis are written as serial numbers. Grouped categories include their parent labels. Excel supports line,
 step, area, scatter, bar, lollipop, slope, trend, pie, donut, funnel and pyramid
 series with one numeric value per observation.
 
 Bubble, error bar, candlestick, OHLC, range, dumbbell, waterfall, difference and
 box plot charts write a column for each measure in the CSV order above, followed
 by a column with its display caption. Headings combine the series name with the
-chart's name for the measure, such as "Price Open" or "Latency Lower whisker".
-Each x value gets one row. When a series repeats an x value, every observation
-gets its own numbered row instead, with X in a separate column. These charts can
+measure, such as "Price Open" or "Latency Lower whisker". Box plot, difference,
+bubble size and colour headings use the names set on the chart; the others are in
+English, so a dumbbell always has "Start" and "End". Series that share a name add
+their ID, such as "Price Open [north]". Each x value gets one row. When a series
+repeats an x value, or different positions share a category label, every
+observation gets its own numbered row instead, with X in a separate column. These charts can
 share a sheet with the series above, for example candlesticks with a moving
 average.
 

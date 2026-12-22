@@ -189,6 +189,73 @@ public sealed class ChartMeasureWorkbookBrowserTests {
         Assert.Equal(new object?[] { 8d, 5d, 5d }, rows.Select(row => row[header.IndexOf("Tickets End")]));
     }
 
+    [BrowserFact]
+    public async Task PositionsSharingACategoryLabelKeepTheirOwnRows() {
+        if (!Enabled) return;
+        var chart = Chart.Create().Size(640, 360)
+            .XLabels(new[] { new ChartAxisLabel(1, "Mon"), new ChartAxisLabel(2, "Tue"), new ChartAxisLabel(8, "Mon"), new ChartAxisLabel(9, "Tue") })
+            .AddCandlestick("Price", new[] { new ChartCandlestick(1, 3, 7, 2, 6), new ChartCandlestick(2, 6, 9, 3, 4) })
+            .AddLine("Average", new[] { new ChartPoint(8, 5), new ChartPoint(9, 6) });
+        await using var session = await OpenWithOfficeAsync(chart);
+        var sheet = await DownloadWorkbookAsync(session.Page);
+        var at = sheet.FindIndex(row => Equals(row[0], "Observation"));
+        Assert.True(at >= 0, "Expected one numbered row for each observation.");
+        var header = sheet[at].ToList();
+        var rows = sheet.Skip(at + 1).ToArray();
+        Assert.Equal(new object?[] { "Mon", "Tue", "Mon", "Tue" }, rows.Select(row => row[1]));
+        Assert.Equal(new object?[] { 6d, 4d, null, null }, rows.Select(row => row[header.IndexOf("Price Close")]));
+        Assert.Equal(new object?[] { null, null, 5d, 6d }, rows.Select(row => row[header.IndexOf("Average")]));
+    }
+
+    [BrowserFact]
+    public async Task SeriesSharingANameKeepReadableHeadingsOnANumericAxis() {
+        if (!Enabled) return;
+        ChartSeries Prices(string id, double start) => ChartSeries.CreateRangeBand(new ChartSeriesId(id), "Price",
+            new[] { new ChartRangeBand(1.5, start, start + 2), new ChartRangeBand(2.5, start + 1, start + 4) });
+        var chart = Chart.Create().Size(640, 360).AddSeries(Prices("north", 3)).AddSeries(Prices("south", 5));
+        await using var session = await OpenWithOfficeAsync(chart);
+        var sheet = await DownloadWorkbookAsync(session.Page);
+        var at = sheet.FindIndex(row => Equals(row[0], "X"));
+        var header = sheet[at].ToList();
+        Assert.Equal(new[] { "Price Lower [north]", "Price Upper [north]", "Price Lower [south]", "Price Upper [south]" },
+            header.OfType<string>().Where(name => name.StartsWith("Price", StringComparison.Ordinal) && !name.EndsWith("(display)", StringComparison.Ordinal)));
+        var rows = sheet.Skip(at + 1).ToArray();
+        Assert.Equal(new object?[] { 1.5, 2.5 }, rows.Select(row => row[0]));
+        Assert.Equal(new object?[] { 5d, 7d }, rows.Select(row => row[header.IndexOf("Price Upper [north]")]));
+        Assert.Equal(new object?[] { 7d, 9d }, rows.Select(row => row[header.IndexOf("Price Upper [south]")]));
+    }
+
+    [BrowserFact]
+    public async Task ScatterColourMeasurementsGetTheirOwnColumn() {
+        if (!Enabled) return;
+        var chart = Chart.Create().Size(640, 360).AddScatter("Hosts", new[] { new ChartPoint(1.5, 4).WithColorValue(10), new ChartPoint(2.5, 6).WithColorValue(20) });
+        chart.Series[0].ColorScale(ChartColorScale.Sequential(ChartColor.FromHex("#DBEAFE"), ChartColor.FromHex("#1D4ED8")));
+        await using var session = await OpenWithOfficeAsync(chart);
+        var sheet = await DownloadWorkbookAsync(session.Page);
+        var at = sheet.FindIndex(row => Equals(row[0], "X"));
+        var header = sheet[at].ToList();
+        var rows = sheet.Skip(at + 1).ToArray();
+        Assert.Equal(new object?[] { 4d, 6d }, rows.Select(row => row[header.IndexOf("Hosts")]));
+        Assert.Equal(new object?[] { 10d, 20d }, rows.Select(row => row[header.IndexOf("Hosts Color")]));
+    }
+
+    [BrowserFact]
+    public async Task HorizontalBoundsBefore1900ReportAnErrorInsteadOfAWrongDate() {
+        if (!Enabled) return;
+        var old = new DateTime(1899, 12, 30, 0, 0, 0, DateTimeKind.Utc);
+        var chart = Chart.Create().Size(640, 360).AddErrorBar("Reading", new[] {
+            new ChartErrorBar(old.AddDays(4), 4, new ChartErrorBounds(old.AddDays(1), old.AddDays(6)), new ChartErrorBounds(3, 5)) });
+        chart.Options.XAxis.Scale = ChartScaleKind.Time;
+        await using var session = await OpenWithOfficeAsync(chart);
+        var error = await session.Page.EvaluateAsync<JsonElement>("""
+            async () => { const root = document.querySelector('.cfx-interactive-chart'), events = [];
+                root.addEventListener('cfxexporterror', event => events.push(event.detail.message));
+                return { result: await ChartForgeXCharts.get(root).exportData('xlsx'), events }; }
+            """);
+        Assert.False(error.GetProperty("result").GetBoolean());
+        Assert.Equal("Excel dates start in 1900.", Assert.Single(error.GetProperty("events").EnumerateArray()).GetString());
+    }
+
     private static async Task<HtmlTinkerX.HtmlBrowserSession> OpenWithOfficeAsync(Chart chart) {
         var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => {
             options.IncludeContextMenu = true;
