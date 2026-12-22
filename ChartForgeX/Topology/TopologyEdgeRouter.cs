@@ -398,11 +398,8 @@ internal static partial class TopologyEdgeRouter {
 
     // Tile captions are drawn below the card, so routes treat them as part of it.
     private static RouteBox NodeRouteBox(TopologyChart chart, TopologyNode node) {
-        if (chart.RenderOptions is {} options && TopologyNodeFootprint.ExplicitOccupiedBounds(node, options) is {} occupied)
-            return new RouteBox(occupied.Left, occupied.Top, occupied.Right, occupied.Bottom);
-        var caption = TopologyNodeFootprint.Caption(chart, node);
-        var center = node.X + node.Width / 2;
-        return new RouteBox(Math.Min(node.X, center - caption.Width / 2), node.Y, Math.Max(node.X + node.Width, center + caption.Width / 2), node.Y + node.Height + caption.Height);
+        var bounds = TopologyNodeFootprint.RouteBounds(chart, node);
+        return new RouteBox(bounds.Left, bounds.Top, bounds.Right, bounds.Bottom);
     }
 
     /// <summary>Hidden nodes draw nothing and artwork nodes are backdrops, so routes may pass over either.</summary>

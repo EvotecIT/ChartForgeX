@@ -48,7 +48,7 @@ concurrency:
 jobs:
   verify-site:
     if: github.event_name == 'pull_request'
-    uses: EvotecIT/PSPublishModule/.github/workflows/powerforge-website-ci.yml@3d4137b6b6346ba74c1d7776b666c66a1d40efcf
+    uses: EvotecIT/PSPublishModule/.github/workflows/powerforge-website-ci.yml@2603c56c31d189439d5feec4842987fa40d944a2
     with:
       website_root: Website
       pipeline_config: Website/pipeline.json
@@ -59,7 +59,7 @@ jobs:
   verify-site-trusted:
     if: github.event_name != 'pull_request'
     # Use the canonical runner directly; the CI wrapper cancels by branch.
-    uses: EvotecIT/PSPublishModule/.github/workflows/powerforge-website-run.yml@3d4137b6b6346ba74c1d7776b666c66a1d40efcf
+    uses: EvotecIT/PSPublishModule/.github/workflows/powerforge-website-run.yml@2603c56c31d189439d5feec4842987fa40d944a2
     with:
       website_root: Website
       pipeline_config: Website/pipeline.json

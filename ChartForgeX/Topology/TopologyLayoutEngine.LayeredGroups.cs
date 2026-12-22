@@ -200,8 +200,8 @@ internal static partial class TopologyLayoutEngine {
             // just as stale as a translated shell's corridor, including the final target leg.
             var moved = shiftedGroupIds.Contains(source.GroupId ?? "") || shiftedGroupIds.Contains(target.GroupId ?? "")
                 || membersMoved;
-            if (!moved || !edge.Metadata.TryGetValue("layout.route", out var route) || route != "long-edge-lane") continue;
-            // These corridors were inferred before packing. Replan against the final node and header
+            if (!moved || !edge.Metadata.TryGetValue("layout.route", out var route) || route is not ("long-edge-lane" or "wrapped-rank-channel")) continue;
+            // These corridors, and the channels around wrapped ranks, were inferred before packing. Replan against the final node and header
             // obstacles through the shared obstacle-aware router instead of retaining stale coordinates.
             if (!authoredEdges.TryGetValue(edge, out var original)) continue;
             edge.Waypoints.Clear(); edge.Waypoints.AddRange(original.Waypoints);

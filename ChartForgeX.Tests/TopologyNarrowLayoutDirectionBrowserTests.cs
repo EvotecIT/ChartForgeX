@@ -35,6 +35,37 @@ public sealed class TopologyNarrowLayoutDirectionBrowserTests {
         Assert.Equal("block", await page.Locator("[data-cfx-layout-variant=wide]").EvaluateAsync<string>("e=>getComputedStyle(e).display"));
         Assert.Equal("none", await narrow.EvaluateAsync<string>("e=>getComputedStyle(e).display"));
     }
+    [BrowserFact]
+    public async Task NarrowVariant_WideCardsOnAPhone_KeepsLabelsReadable() {
+        if (!Enabled) return;
+        var chart = TopologyChart.Create().Id("narrow-text").Viewport(new TopologyViewport(960, 680, 24)).Legend((TopologyLegend?)null)
+            .LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(TopologyLayoutDirection.LeftToRight);
+        foreach (var (id, name) in new[] { ("admins", "Administrators"), ("internal", "Internal networks"), ("other", "Other addresses") }) {
+            chart.AddAutoNode(id, name, width: 200, height: 56);
+        }
+        foreach (var (id, name) in new[] { ("dc", "Domain controllers"), ("ca", "Certificate authorities"), ("sync", "Directory sync"), ("mail", "Mail servers") }) {
+            chart.AddAutoNode(id, name, width: 240, height: 64);
+            chart.AddEdge("admins-" + id, "admins", id, "RDP, WinRM", routing: TopologyEdgeRouting.Curved);
+        }
+        chart.AddEdge("internal-dc", "internal", "dc", "LDAP", routing: TopologyEdgeRouting.Curved).AddEdge("other-mail", "other", "mail", "SMTP", routing: TopologyEdgeRouting.Curved);
+        var options = new TopologyRenderOptions {
+            NodeDisplayMode = TopologyNodeDisplayMode.Card, FitContentToViewport = true, IncludeLegend = false, LayeredRankSpacing = 360, LayeredNodeSpacing = 36,
+            KeepEdgeLabelsOnRoute = true, Html = { ViewportControls = true }
+        };
+        options.Html.NarrowLayoutDirection = TopologyLayoutDirection.TopToBottom;
+        await using var session = await OpenAsync(new HtmlInteractiveTopologyRenderer().RenderPage(chart, options), 390, 850);
+        var page = session.Page;
+        await page.WaitForFunctionAsync("()=>document.querySelectorAll('[data-cfx-runtime-bound=true]').length===2");
+
+        // The size each node and edge label is drawn at on screen, after the drawing is scaled into the page.
+        var sizes = await page.Locator("[data-cfx-layout-variant=narrow] .cfx-topology-viewport > svg").EvaluateAsync<double[]>(@"svg=>
+            [...svg.querySelectorAll('[data-cfx-role=topology-node-label] [font-size],[data-cfx-role=topology-edge-label-text] [font-size]')]
+                .map(t=>parseFloat(t.getAttribute('font-size'))*t.getScreenCTM().a)");
+        Assert.NotEmpty(sizes);
+        // Fitted into a 680-pixel drawing, a 390-pixel phone drew these labels at about 7 pixels.
+        Assert.All(sizes, size => Assert.True(size >= 9.5, $"A label was drawn at {size:0.0} px."));
+    }
+
     private static string ScenarioPage() {
         var options = new TopologyRenderOptions { IncludeLegend = false, Html = { ViewportControls = true, ExportControls = true } }.Html(html => html.ScenarioPanel());
         options.Html.ScenarioUrlState = true;
