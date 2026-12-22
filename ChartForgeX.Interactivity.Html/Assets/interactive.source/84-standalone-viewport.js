@@ -201,12 +201,12 @@
       view.svg.insertBefore(grid, plotLayer || null);
       const vertical = standaloneVertical(axis.name), secondary = axis.name.startsWith('secondary');
       const template = axis.nodes.find(node => node.querySelector('text'))?.querySelector('text');
-      const templates = measure.templates ||= new Map(), style = templates.get(axis) || templates.set(axis, template && (({ fill, fontFamily }) => ({ fill, fontFamily }))(getComputedStyle(template))).get(axis);
+      const templates = measure.templates ||= new Map(), font = templates.get(axis) || templates.set(axis, template && getComputedStyle(template).fontFamily).get(axis);
       const box = (measure.boxes ||= new Map()).get(axis) || measure.boxes.set(axis, template?.getBBox()).get(axis);
       const size = Math.max(Number(template?.getAttribute('font-size')) || 12, compact ? 12 / scale : 0);
       // Measure with the face the axis captions actually paint (the delivered product font), so caption fitting
       // matches native on hosts without an installed copy; the chrome font stack is only the fallback.
-      const family = style?.fontFamily || getComputedStyle(root).getPropertyValue('--cfx-tooltip-font') || 'sans-serif';
+      const family = font || getComputedStyle(root).getPropertyValue('--cfx-tooltip-font') || 'sans-serif';
       // Room is in drawing units: a label's own width plus a 12 CSS pixel gap, or about two lines vertically.
       const room = vertical ? () => size * 2 : label => standaloneTextWidth(size + 'px ' + family, label) + 16 / scale;
       // Linear windows start at the native density for the axis length; others keep the drawing's own label count.
@@ -220,7 +220,7 @@
         const position = standaloneCoordinate(projection, tick.value, plot, vertical);
         const text = template ? template.cloneNode(false) : document.createElementNS(ns, 'text');
         text.removeAttribute('display'); text.removeAttribute('transform'); text.removeAttribute('data-cfx-owned-font-text'); text.removeAttribute('data-cfx-png-glyphs');
-        text.setAttribute('font-size', size); text.setAttribute('fill', style?.fill || 'currentColor');
+        text.setAttribute('font-size', size); text.setAttribute('fill', authoredPaint(template, 'fill'));
         text.setAttribute('font-family', family || 'inherit');
         text.setAttribute('x', vertical ? secondary ? plot.x + plot.width + 8 : plot.x - 8 : position);
         // A top axis keeps its drawn caption baseline.

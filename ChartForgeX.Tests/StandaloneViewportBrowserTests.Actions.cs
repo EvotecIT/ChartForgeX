@@ -106,6 +106,40 @@ public sealed partial class StandaloneViewportBrowserTests {
         AssertNoConsoleErrors(session);
     }
 
+    [BrowserTheory]
+    [InlineData(ChartSeriesKind.Treemap)]
+    [InlineData(ChartSeriesKind.Sunburst)]
+    public async Task AnOpenedHierarchyLevelFollowsAThemeSwitch(ChartSeriesKind kind) {
+        if (!Enabled) return;
+        var html = HierarchyViewPreparationTests.Source(kind, dark: false).ThemeMode(ThemeMode.Auto)
+            .ToInteractiveHtmlPage(options => options.Interaction.Enable(ChartInteractionFeatures.Zoom | ChartInteractionFeatures.HierarchyNavigation));
+        await using var session = await OpenAsync(html, 980, 800);
+        var page = session.Page;
+        await page.EmulateMediaAsync(new PageEmulateMediaOptions { ColorScheme = ColorScheme.Light });
+        await page.Locator("[data-cfx-node=services]").FocusAsync();
+        await page.Keyboard.PressAsync("Enter");
+        await page.Locator("svg[data-cfx-standalone-hierarchy=services]").WaitForAsync();
+        const string opened = """
+            () => Object.fromEntries([...document.querySelectorAll('svg[data-cfx-standalone-hierarchy] [data-cfx-node]')].map(node =>
+              [node.dataset.cfxNode, getComputedStyle(node.firstElementChild).fill]))
+            """;
+        var before = await page.EvaluateAsync<Dictionary<string, string>>(opened);
+        await page.EmulateMediaAsync(new PageEmulateMediaOptions { ColorScheme = ColorScheme.Dark });
+        var after = await page.EvaluateAsync<Dictionary<string, string>>(opened);
+        Assert.NotEqual(before, after);
+
+        // Each opened mark stands for one in the whole drawing, which is hidden until the reader goes back to it.
+        // An item without a value has no mark there.
+        await page.Locator(".cfx-hierarchy-breadcrumb button").First.ClickAsync();
+        var whole = await page.EvaluateAsync<Dictionary<string, string>>("""
+            () => Object.fromEntries([...document.querySelectorAll('.cfx-stage > svg [data-cfx-node]')].flatMap(node => {
+              const mark = node.querySelector('[data-cfx-role$="-mark"]'); return mark ? [[node.dataset.cfxNode, getComputedStyle(mark).fill]] : []; }))
+            """);
+        var shared = after.Keys.Where(whole.ContainsKey).ToArray();
+        Assert.NotEmpty(shared);
+        Assert.Equal(shared.Select(node => whole[node]), shared.Select(node => after[node]));
+    }
+
     [BrowserFact]
     public async Task DataMenuDownloadsBothFormatsAndInvokesHostActionsWithData() {
         if (!Enabled) return;

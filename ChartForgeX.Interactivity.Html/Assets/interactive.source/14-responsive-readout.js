@@ -64,18 +64,19 @@
         }
       }
       if (!card) return;
-      const paint = getComputedStyle(card), box = card.getBoundingClientRect(), frameBox = frameNode.getBoundingClientRect();
+      // The frame takes the card's colours as written, so it follows a theme switch.
+      const attribute = name => card.getAttribute(name), paint = getComputedStyle(card), box = card.getBoundingClientRect(), frameBox = frameNode.getBoundingClientRect();
       const stroke = (parseFloat(paint.strokeWidth) || 0) * scale, head = headings[0]?.getBBox() || { x: 0, y: 0 }, end = svg.getBoundingClientRect().bottom;
       // Client rectangles include any CSS zoom on the page; tokens are the frame's own CSS pixels.
-      const radius = (Number(card.getAttribute('rx')) || 0) * scale, zoom = frameBox.width / frameNode.offsetWidth || 1;
+      const radius = attribute('rx') * scale, zoom = frameBox.width / frameNode.offsetWidth || 1;
       // A readable drawing wider than its host scrolls inside the card, which keeps the host width.
       const inset = Math.max(0, (box.left - frameBox.left) / zoom - stroke / 2);
       frameNode.dataset.cfxCardHead = 'true';
-      [paint.fill, paint.stroke === 'none' ? 'transparent' : paint.stroke, stroke + 'px', radius + 'px',
+      [authoredPaint(card, 'fill'), paint.stroke === 'none' ? 'transparent' : authoredPaint(card, 'stroke'), stroke + 'px', radius + 'px',
         inset + 'px', Math.min(box.width / zoom + stroke, frameNode.offsetWidth - inset) + 'px',
         // The HTML text keeps the drawing's own insets, so the heading, legend and plot read as one card.
-        Math.max(8, (head.x - (Number(card.getAttribute('x')) || 0)) * scale - stroke) + 'px',
-        Math.max(8, (head.y - (Number(card.getAttribute('y')) || 0)) * scale - stroke) + 'px',
+        Math.max(8, (head.x - attribute('x')) * scale - stroke) + 'px',
+        Math.max(8, (head.y - attribute('y')) * scale - stroke) + 'px',
         // Beneath a reset control the drawing's rounded bottom edge is clipped and the frame's card continues around it.
         (shown ? 0 : (box.top - frameBox.top) / zoom - stroke / 2) + 'px', (reset ? Math.max(0, Math.ceil((end - box.bottom) / zoom + Math.max(radius, stroke))) : 0) + 'px']
         .forEach((value, index) => frameNode.style.setProperty(cardTokens[index], value));

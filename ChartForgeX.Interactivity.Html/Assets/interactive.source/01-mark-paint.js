@@ -16,6 +16,9 @@
     return { nodes, trees: Array.from(trees) };
   };
 
+  // The colour as written, on the node or inherited. Unlike a computed copy, theme variables in it keep following the page.
+  const authoredPaint = (node, name) => node?.closest('[' + name + ']')?.getAttribute(name) || 'currentColor';
+
   const paintStyle = (node, styles) => {
     if (styles.has(node)) return styles.get(node);
     const style = getComputedStyle(node); styles.set(node, style); return style;

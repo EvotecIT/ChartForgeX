@@ -1,6 +1,8 @@
 using System.Text.Json;
+using ChartForgeX.Core;
 using ChartForgeX.Interactivity;
 using ChartForgeX.Interactivity.Html;
+using ChartForgeX.Themes;
 using Microsoft.Playwright;
 using Xunit;
 using static ChartForgeX.Tests.InteractiveChartBrowser;
@@ -9,6 +11,46 @@ namespace ChartForgeX.Tests;
 
 /// <summary>Checks standalone page framing and the native chart's print presentation in Chromium.</summary>
 public sealed class InteractiveHtmlPagePolishBrowserTests {
+    [BrowserTheory]
+    [InlineData(380, false)]
+    [InlineData(980, false)]
+    [InlineData(380, true)]
+    [InlineData(980, true)]
+    public async Task EveryColorFollowsAThemeSwitchWhileThePageIsOpen(int width, bool byHost) {
+        if (!Enabled) return;
+        var html = StatusLines(dark: false).ThemeMode(ThemeMode.Auto).ToInteractiveHtmlPage(options =>
+            options.Interaction.Enable(ChartInteractionFeatures.Zoom | ChartInteractionFeatures.Pan));
+        const string hostDark = """
+            :root { --hfx-color-surface-card: #102030; --hfx-color-surface-line: #405060;
+              --hfx-color-text-muted: #A0B0C0; --hfx-color-text-secondary: #B0C0D0; --hfx-color-chart-series-1: #70D0F0; }
+            """;
+        await using var session = await OpenAsync("<!doctype html><html><body></body></html>", width, 620);
+        await using var fresh = await OpenAsync("<!doctype html><html><body></body></html>", width, 620);
+        await session.Page.EmulateMediaAsync(new PageEmulateMediaOptions { ColorScheme = ColorScheme.Light });
+        await session.Page.SetContentAsync(html);
+        await fresh.Page.EmulateMediaAsync(new PageEmulateMediaOptions { ColorScheme = byHost ? ColorScheme.Light : ColorScheme.Dark });
+        await fresh.Page.SetContentAsync(byHost ? html.Replace("<head>", "<head><style>" + hostDark + "</style>", StringComparison.Ordinal) : html);
+        var before = await PaintsAsync(session.Page);
+        // Neither switch changes the chart's size, so nothing may wait for the next layout.
+        if (byHost) await session.Page.AddStyleTagAsync(new PageAddStyleTagOptions { Content = hostDark });
+        else await session.Page.EmulateMediaAsync(new PageEmulateMediaOptions { ColorScheme = ColorScheme.Dark });
+
+        var expected = await PaintsAsync(fresh.Page);
+        Assert.NotEqual(expected, before);
+        Assert.Equal(expected, await PaintsAsync(session.Page));
+
+        static async Task<string[]> PaintsAsync(IPage page) {
+            await page.Locator(".cfx-frame[data-cfx-card-head]").WaitForAsync();
+            await page.WaitForFunctionAsync("() => document.getAnimations().every(animation => animation.playState !== 'running')");
+            return await page.EvaluateAsync<string[]>("""
+                () => [...document.querySelectorAll('.cfx-interactive-chart, .cfx-interactive-chart *')].flatMap((node, index) =>
+                  [null, '::before'].map(part => { const style = getComputedStyle(node, part);
+                    return [index, node.localName, node.dataset.cfxRole || node.getAttribute('class') || '', part || '', style.fill, style.stroke, style.color,
+                      style.backgroundColor, style.borderTopColor].join(' '); }))
+                """);
+        }
+    }
+
     [BrowserTheory]
     [InlineData(false, false, 380, HtmlChartResponsiveLayout.Fit)]
     [InlineData(false, false, 980, HtmlChartResponsiveLayout.Readable)]

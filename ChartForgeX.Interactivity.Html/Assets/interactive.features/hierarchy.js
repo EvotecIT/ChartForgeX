@@ -58,7 +58,7 @@
       node.removeAttribute('data-cfx-highlight-managed'); node.removeAttribute('data-cfx-highlight-unavailable');
       node.classList.remove('cfx-hovered', 'cfx-hover-series', 'cfx-hover-column');
       const original = source.querySelector('[data-cfx-role$="-mark"]');
-      shape.setAttribute('fill', original ? getComputedStyle(original).fill : 'currentColor');
+      shape.setAttribute('fill', original?.closest('[fill]')?.getAttribute('fill') || 'currentColor');
       shape.setAttribute('stroke', 'var(--cfx-tooltip-surface)'); shape.setAttribute('stroke-width', '1'); node.appendChild(shape);
       node.setAttribute('tabindex', '-1'); node.setAttribute('role', 'button');
       if (labelWidth > size * 3) {
