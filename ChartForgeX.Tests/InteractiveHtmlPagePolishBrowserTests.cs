@@ -84,6 +84,20 @@ public sealed class InteractiveHtmlPagePolishBrowserTests {
             """));
     }
 
+    [BrowserFact]
+    public async Task APointMarkerMatchesALineWhoseColorIsDefinedOnlyOnTheLine() {
+        if (!Enabled) return;
+        var html = StatusLines(dark: false).ThemeMode(ThemeMode.Auto).ToInteractiveHtmlPage();
+        var line = System.Text.RegularExpressions.Regex.Match(html, "<[^>]*data-cfx-role=\"line\"[^>]*>").Value;
+        var variable = System.Text.RegularExpressions.Regex.Match(line, "stroke=\"var\\((--[\\w-]+)").Groups[1].Value;
+        Assert.NotEmpty(variable);
+        html = html.Replace("</head>", "<style>[data-cfx-role='line'] { " + variable + ": #7b61e8; }</style></head>", StringComparison.Ordinal);
+        await using var session = await OpenAsync(html, 980, 620);
+        await session.Page.Locator(".cfx-prepared-point-marker").First.WaitForAsync(new() { State = WaitForSelectorState.Attached });
+        Assert.Equal(new[] { "rgb(123, 97, 232)", "rgb(123, 97, 232)" }, await session.Page.EvaluateAsync<string[]>(
+            "() => [getComputedStyle(document.querySelector('[data-cfx-role=\"line\"]')).stroke, getComputedStyle(document.querySelector('.cfx-prepared-point-marker')).fill]"));
+    }
+
     [BrowserTheory]
     [InlineData(false, false, 380, HtmlChartResponsiveLayout.Fit)]
     [InlineData(false, false, 980, HtmlChartResponsiveLayout.Readable)]
