@@ -977,6 +977,12 @@ The state holds every editable row, not only the edited ones, so apply it to the
 version of the chart the page was rendered from. If the host's data has changed
 since then, render the page again before accepting more edits.
 
+Each state describes every edit since the page was rendered, not only the last
+one. Keep the latest state and apply it once to the original chart. Applying a
+second state from the same page to a chart that already has the first one can
+fail or give a segment another segment's details, because items are matched by
+their position in the original chart.
+
 - **Tasks** keep their ID, progress, section, style and dependencies. Edits don't
   reschedule linked tasks: the event's `item.dependsOn` lists the predecessors, so
   a host can reject a start it doesn't want. Connectors follow the bars while

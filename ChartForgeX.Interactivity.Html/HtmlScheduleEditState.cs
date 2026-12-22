@@ -72,7 +72,7 @@ public sealed class HtmlScheduleEditState {
     /// style and dependencies. A task lane without items removes the task and the dependencies that involve it.
     /// Lanes the state does not list are unchanged.
     /// </summary>
-    /// <param name="chart">The chart the edited page was rendered from.</param>
+    /// <param name="chart">The chart the edited page was rendered from, without an earlier state from that page applied to it.</param>
     /// <returns>The same chart, for chaining.</returns>
     public Chart ApplyTo(Chart chart) {
         if (chart == null) throw new ArgumentNullException(nameof(chart));
