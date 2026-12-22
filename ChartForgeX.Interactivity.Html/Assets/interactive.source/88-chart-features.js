@@ -66,6 +66,7 @@
     tooltipHierarchy, renderedTargetKind, isPassiveTarget, motionDuration, seriesKey, ownChartWork, clearHover, hideTip, hideCrosshair, setHover, showTip,
     toggleSelection, activateDataMark, runSelectionCommand, publishCompare, targetKey, pinTip, unpinTooltip,
     refreshKeyboardNavigation, focusAdjacentTarget, bindTargetFocus, syncResetControl, clearKeyboardFocusPaint, syncSeriesIsolation,
+    legendEntryShown, toggleSeries,
     pdfFonts: root => chartLifetimes.get(root)?.pdfFonts || pagePdfFonts, pdfFontByteView,
     scheduleValidator: root => chartLifetimes.get(root)?.scheduleValidator,
     loadChartFeature, capturePdfSvg: (root, prepare) => serializeSvg(root, false, prepare),
@@ -100,6 +101,7 @@
   const hasScheduleGroups = root => root.querySelector('.cfx-stage svg [data-cfx-lane-group-level][data-cfx-row-top]');
   const bindChartFeatures = root => {
     if (hasFeature(root, 'LegendToggles') && !nativeLegendConnected(root)) bindChartFeature(root, 'isolate');
+    if (root.dataset.cfxSharedLegend) bindChartFeature(root, 'shared-legend');
     if (root.dataset.cfxDrill) bindChartFeature(root, 'drilldown');
     if (hasScheduleGroups(root)) bindChartFeature(root, 'schedule');
     if (root.dataset.cfxScheduleEdit) bindChartFeature(root, 'schedule-edit');

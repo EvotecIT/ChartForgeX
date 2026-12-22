@@ -23,6 +23,8 @@ internal static partial class VisualArtifactInterchangeJson {
         Number(writer, "paddingRight", railroad.Padding.Right); Number(writer, "paddingBottom", railroad.Padding.Bottom);
         Boolean(writer, "transparentBackground", railroad.TransparentBackground); Boolean(writer, "showCard", railroad.ShowCard);
         Boolean(writer, "hostOwnsFrame", railroad.HostOwnsFrame); Number(writer, "pngOutputScale", railroad.RasterScale);
+        RailroadColor(writer, "terminalFill", railroad.TerminalFill); RailroadColor(writer, "referenceFill", railroad.ReferenceFill);
+        RailroadColor(writer, "lineColor", railroad.LineColor);
         writer.Property("railroadRules"); writer.StartArray();
         for (var index = 0; index < railroad.Rules.Count; index++) {
             var rule = railroad.Rules[index]; writer.StartObject();
@@ -61,7 +63,8 @@ internal static partial class VisualArtifactInterchangeJson {
                 OptionalNumber(item, "paddingRight") ?? 18, OptionalNumber(item, "paddingBottom") ?? 12),
             TransparentBackground = OptionalBool(item, "transparentBackground") ?? false,
             ShowCard = OptionalBool(item, "showCard") ?? true, HostOwnsFrame = OptionalBool(item, "hostOwnsFrame") ?? false,
-            RasterScale = OptionalInt(item, "pngOutputScale") ?? 1
+            RasterScale = OptionalInt(item, "pngOutputScale") ?? 1,
+            TerminalFill = ReadRailroadColor(item, "terminalFill"), ReferenceFill = ReadRailroadColor(item, "referenceFill"), LineColor = ReadRailroadColor(item, "lineColor")
         };
         var theme = OptionalString(item, "themeJson"); if (theme != null) railroad.Theme = VisualTheme.FromJson(theme);
         var records = OptionalArray(item, "railroadExpressions");
@@ -134,5 +137,13 @@ internal static partial class VisualArtifactInterchangeJson {
             RailroadExpressionKind.CharacterRange => RailroadExpression.CharacterRange(RequiredInt(fields, "firstCodePoint"), RequiredInt(fields, "lastCodePoint")),
             _ => throw new ArgumentException("Unknown railroad expression kind.")
         };
+    }
+
+    private static void RailroadColor(VisualArtifactInterchangeJsonWriter writer, string name, ChartColor? color) {
+        OptionalString(writer, name, PathColor(color)); OptionalString(writer, name + "CssVariable", color?.CssVariable);
+    }
+    private static ChartColor? ReadRailroadColor(Dictionary<string, GeoJsonValue> item, string name) {
+        var color = ReadPathColor(item, name); var variable = OptionalString(item, name + "CssVariable");
+        return color.HasValue && variable != null ? color.Value.WithCssVariable(variable) : color;
     }
 }

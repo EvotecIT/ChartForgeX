@@ -14452,6 +14452,31 @@
       }
     },
     {
+      "name": "mermaid-theme-forest-gantt",
+      "layout": {
+        "heightMode": "fixed",
+        "widthMode": "fixed",
+        "frameFontRequest": "",
+        "frameFontFingerprint": ""
+      },
+      "width": 960,
+      "height": 228,
+      "logicalWidth": 960.0,
+      "logicalHeight": 228.0,
+      "svg": {
+        "minVisualNodes": 14,
+        "maxClippedTextNodes": 0,
+        "maxNearEdgeTextNodes": 0
+      },
+      "png": {
+        "outputScale": 1,
+        "minVisiblePixels": 109440,
+        "minTransparentPixels": 0,
+        "minDistinctColors": 310,
+        "maxEdgeInkPixels": 0
+      }
+    },
+    {
       "name": "mermaid-theme-packet-dark",
       "layout": {
         "heightMode": "fixed",
@@ -14477,6 +14502,56 @@
       }
     },
     {
+      "name": "mermaid-theme-redux-color-kanban",
+      "layout": {
+        "heightMode": "natural",
+        "widthMode": "natural",
+        "frameFontRequest": "Archivo, \"Segoe UI Variable Text\", \"Segoe UI\", system-ui, -apple-system, sans-serif|400|normal|\nArchivo, \"Segoe UI Variable Text\", \"Segoe UI\", system-ui, -apple-system, sans-serif|600|normal|\nArchivo, \"Segoe UI Variable Text\", \"Segoe UI\", system-ui, -apple-system, sans-serif|600|normal|17|",
+        "frameFontFingerprint": "148DCE6AE28AA89713C6EA0798326C0676BC37FDB2BA9852245E9440142E3FD8"
+      },
+      "width": 960,
+      "height": 560,
+      "logicalWidth": 960.0,
+      "logicalHeight": 560.0,
+      "svg": {
+        "minVisualNodes": 11,
+        "maxClippedTextNodes": 0,
+        "maxNearEdgeTextNodes": 0
+      },
+      "png": {
+        "outputScale": 1,
+        "minVisiblePixels": 268800,
+        "minTransparentPixels": 0,
+        "minDistinctColors": 700,
+        "maxEdgeInkPixels": 0
+      }
+    },
+    {
+      "name": "mermaid-theme-redux-dark-color-timeline",
+      "layout": {
+        "heightMode": "fixed",
+        "widthMode": "fixed",
+        "frameFontRequest": "",
+        "frameFontFingerprint": ""
+      },
+      "width": 960,
+      "height": 560,
+      "logicalWidth": 960.0,
+      "logicalHeight": 560.0,
+      "svg": {
+        "minVisualNodes": 9,
+        "maxClippedTextNodes": 0,
+        "maxNearEdgeTextNodes": 0
+      },
+      "png": {
+        "outputScale": 1,
+        "minVisiblePixels": 268800,
+        "minTransparentPixels": 0,
+        "minDistinctColors": 648,
+        "maxEdgeInkPixels": 0
+      }
+    },
+    {
       "name": "mermaid-theme-timeline-dark",
       "layout": {
         "heightMode": "fixed",
@@ -14498,6 +14573,31 @@
         "minVisiblePixels": 268766,
         "minTransparentPixels": 34,
         "minDistinctColors": 444,
+        "maxEdgeInkPixels": 0
+      }
+    },
+    {
+      "name": "mermaid-theme-variables-gitgraph",
+      "layout": {
+        "heightMode": "fixed",
+        "widthMode": "fixed",
+        "frameFontRequest": "",
+        "frameFontFingerprint": ""
+      },
+      "width": 604,
+      "height": 319,
+      "logicalWidth": 604.0,
+      "logicalHeight": 319.0,
+      "svg": {
+        "minVisualNodes": 20,
+        "maxClippedTextNodes": 0,
+        "maxNearEdgeTextNodes": 0
+      },
+      "png": {
+        "outputScale": 1,
+        "minVisiblePixels": 96338,
+        "minTransparentPixels": 0,
+        "minDistinctColors": 659,
         "maxEdgeInkPixels": 0
       }
     },
@@ -17948,6 +18048,56 @@
         "minVisiblePixels": 607844,
         "minTransparentPixels": 156,
         "minDistinctColors": 950,
+        "maxEdgeInkPixels": 0
+      }
+    },
+    {
+      "name": "reporting-shared-legend-dark",
+      "layout": {
+        "heightMode": "fixed",
+        "widthMode": "fixed",
+        "frameFontRequest": "",
+        "frameFontFingerprint": ""
+      },
+      "width": 1024,
+      "height": 746,
+      "logicalWidth": 1024.0,
+      "logicalHeight": 745.75,
+      "svg": {
+        "minVisualNodes": 84,
+        "maxClippedTextNodes": 0,
+        "maxNearEdgeTextNodes": 0
+      },
+      "png": {
+        "outputScale": 2,
+        "minVisiblePixels": 1527808,
+        "minTransparentPixels": 0,
+        "minDistinctColors": 1203,
+        "maxEdgeInkPixels": 0
+      }
+    },
+    {
+      "name": "reporting-shared-legend-light",
+      "layout": {
+        "heightMode": "fixed",
+        "widthMode": "fixed",
+        "frameFontRequest": "",
+        "frameFontFingerprint": ""
+      },
+      "width": 1024,
+      "height": 746,
+      "logicalWidth": 1024.0,
+      "logicalHeight": 745.75,
+      "svg": {
+        "minVisualNodes": 84,
+        "maxClippedTextNodes": 0,
+        "maxNearEdgeTextNodes": 0
+      },
+      "png": {
+        "outputScale": 2,
+        "minVisiblePixels": 1527808,
+        "minTransparentPixels": 0,
+        "minDistinctColors": 1301,
         "maxEdgeInkPixels": 0
       }
     },

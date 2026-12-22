@@ -64,11 +64,13 @@ public static partial class MermaidQuadrantRendering {
             chart.Options.XAxis.RuleCrossAt = .5;
             chart.Options.YAxis.RuleCrossAt = .5;
         }
+        var roles = MermaidFamilyPaints.Resolve(document, chart.Options.ThemeMode, options.Presentation);
         for (var quadrant = 1; quadrant <= 4; quadrant++) {
             var right = quadrant == 1 || quadrant == 4;
             var top = quadrant == 1 || quadrant == 2;
             document.QuadrantLabels.TryGetValue(quadrant, out var label);
-            var fill = settings?.RegionFill(quadrant);
+            var fill = settings?.RegionFill(quadrant)
+                ?? (roles?.TryGet("quadrant" + quadrant + "Fill", out var derived) == true ? derived : (ChartColor?)null);
             var region = fill.HasValue ? new ChartPlotRegion(fill.Value,
                 xMinimum: right ? .5 : 0, xMaximum: right ? 1 : .5,
                 yMinimum: top ? .5 : 0, yMaximum: top ? 1 : .5, label: label ?? string.Empty, opacity: 1)

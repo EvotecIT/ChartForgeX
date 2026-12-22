@@ -7,7 +7,6 @@ namespace ChartForgeX.Mermaid;
 public sealed class MermaidSourceConfiguration {
     private readonly List<MermaidConfigurationSetting> _settings = new();
     internal MermaidSequenceSettings? Sequence { get; set; }
-    internal MermaidRequirementThemeSettings? RequirementTheme { get; set; }
     /// <summary>Gets the validated authored sequence forceMenus source fact; a source-aware HTML host may select initially expanded participant navigation.</summary>
     /// <remarks>Null means omitted. Static rendering remains menu-free and does not interpret this value.</remarks>
     public bool? SequenceForceMenus { get; internal set; }
@@ -15,7 +14,6 @@ public sealed class MermaidSourceConfiguration {
     internal MermaidRadarSettings? Radar { get; set; }
     internal MermaidQuadrantSettings? Quadrant { get; set; }
     internal MermaidRadarThemeSettings? RadarTheme { get; set; }
-    internal MermaidChartColorSettings? ChartColors { get; set; }
     internal MermaidThemeColorSettings? ThemeColors { get; set; }
     internal MermaidThemePresetInputs? Preset { get; set; }
     internal MermaidSankeySettings? Sankey { get; set; }

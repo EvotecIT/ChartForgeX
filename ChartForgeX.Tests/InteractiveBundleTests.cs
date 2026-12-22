@@ -73,6 +73,7 @@ public sealed class InteractiveBundleTests {
     [InlineData("drilldown", 6 * 1024, 3 * 1024)]
     [InlineData("schedule", 10 * 1024, 4 * 1024)] // Nested lane groups and classic Gantt sections
     [InlineData("schedule-edit", 27 * 1024, 10 * 1024 + 512)] // Lane items, classic tasks with connector routing, and state segments
+    [InlineData("shared-legend", 1792, 896)]
     public void FeatureBundlesFitTheirOwnBudgetsAndShipOnlyWhenDeclared(string name, int rawBudget, int gzipBudget) {
         var asset = HtmlInteractiveAssetFiles.ChartFeatureScripts.Single(file => file.FileName.StartsWith("cfx-feature-" + name + ".", StringComparison.Ordinal));
         var bytes = Encoding.UTF8.GetBytes(asset.Content);
@@ -88,7 +89,8 @@ public sealed class InteractiveBundleTests {
             options.Interaction.Features = ChartInteractionFeatures.Tooltips;
         });
         Assert.DoesNotContain("data-cfx-feature=", core);
-        var declared = (name == "hierarchy" ? Chart.Create().AddTreemap("Spend", new[] { new ChartHierarchyItem("ops", "Ops", value: 3), new ChartHierarchyItem("dev", "Dev", value: 5) })
+        var declared = name == "shared-legend" ? new[] { line }.ToInteractiveHtmlDashboardPage(options => options.SharedLegend = true)
+            : (name == "hierarchy" ? Chart.Create().AddTreemap("Spend", new[] { new ChartHierarchyItem("ops", "Ops", value: 3), new ChartHierarchyItem("dev", "Dev", value: 5) })
                 : name == "drilldown" ? Chart.Create().XLabels("Mon", "Tue", "Wed").AddLine("Requests", ChartPoints.FromValues(2, 7, 4))
                 : name == "schedule" ? LaneGroupTests.SiteServiceHosts() : name == "schedule-edit" ? ScheduleEditStateTests.Plan() : line)
             .ToInteractiveHtmlPage(options => {

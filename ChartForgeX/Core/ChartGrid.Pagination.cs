@@ -33,7 +33,9 @@ public sealed partial class ChartGrid {
                 PanelFit = PanelFit,
                 Theme = Theme,
                 ThemeMode = ThemeMode,
-                UsePanelThemes = UsePanelThemes
+                UsePanelThemes = UsePanelThemes,
+                SharedLegend = SharedLegend,
+                SharedLegendPosition = SharedLegendPosition
             };
             grid.TitleStyle = TitleStyle.Clone();
             grid.SubtitleStyle = SubtitleStyle.Clone();

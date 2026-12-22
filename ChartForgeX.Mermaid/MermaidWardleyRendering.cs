@@ -57,7 +57,7 @@ public static class MermaidWardleyRendering {
         }
 
         MermaidPresentation.Apply(block, document, options.Presentation);
-        if (options.Presentation?.Theme == null) block.Style(document.Configuration.Wardley?.Style());
+        if (options.Presentation?.Theme == null) block.Style(document.Configuration.Wardley?.Style(MermaidFamilyPaints.Resolve(document, block.Options.ThemeMode, options.Presentation)));
         return block;
     }
 

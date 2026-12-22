@@ -48,7 +48,7 @@ internal static class HtmlInteractiveAssets {
         (HtmlChartFeatureBundles.Motion, "motion"), (HtmlChartFeatureBundles.Data, "data"), (HtmlChartFeatureBundles.Isolate, "isolate"),
         (HtmlChartFeatureBundles.Hierarchy, "hierarchy"), (HtmlChartFeatureBundles.Drilldown, "drilldown"),
         (HtmlChartFeatureBundles.Schedule, "schedule"), (HtmlChartFeatureBundles.Pdf, "pdf"),
-        (HtmlChartFeatureBundles.ScheduleEdit, "schedule-edit")
+        (HtmlChartFeatureBundles.ScheduleEdit, "schedule-edit"), (HtmlChartFeatureBundles.SharedLegend, "shared-legend")
     };
 
     internal static string FeatureScript(string name) {

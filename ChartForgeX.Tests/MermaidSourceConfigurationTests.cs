@@ -63,7 +63,7 @@ public sealed class MermaidSourceConfigurationTests {
         Assert.Equal(2, document.Directives.Count);
         Assert.Equal(14, document.Nodes[0].Span.Line);
         Assert.Contains(document.Configuration.Settings, setting => setting.Path == "flowchart.look" && setting.Span.Line == 6);
-        Assert.Contains(parsed.Diagnostics, item => item.Code == MermaidDiagnosticCodes.UnsupportedConfiguration && item.Span.Line == 6);
+        Assert.Empty(parsed.Diagnostics);
         var artifact = ((MermaidDocument)document).ToVisualArtifact();
         var topology = Assert.IsType<TopologyChart>(artifact.Model);
         Assert.Equal(ThemeMode.Dark, topology.ThemeMode);
@@ -145,7 +145,7 @@ public sealed class MermaidSourceConfigurationTests {
         Assert.Equal(5, result.Document.Configuration.Settings.Count);
         Assert.Contains(result.Diagnostics, item => item.Code == MermaidDiagnosticCodes.UnsupportedLayout && item.Message.Contains("defaultRenderer"));
         Assert.Contains(result.Diagnostics, item => item.Code == MermaidDiagnosticCodes.UnsupportedConfiguration && item.Message.Contains("sequence.theme"));
-        Assert.Contains(result.Diagnostics, item => item.Code == MermaidDiagnosticCodes.UnsupportedConfiguration && item.Message.Contains("forest"));
+        Assert.Contains(result.Diagnostics, item => item.Code == MermaidDiagnosticCodes.UnsupportedConfiguration && item.Message.Contains("handDrawn"));
         var topology = Assert.IsType<TopologyChart>(result.Artifact!.Model);
         Assert.Equal(ThemeMode.Light, topology.ThemeMode);
         Assert.Equal(ChartForgeX.Primitives.ChartColor.FromHex("#FFFFFF"), topology.Theme.Resolve(topology.ThemeMode).Background);

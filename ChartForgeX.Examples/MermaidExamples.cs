@@ -41,6 +41,10 @@ internal static partial class MermaidExamples {
             .Replace("quadrantXAxisTextFill: \"#475569\"", "quadrantXAxisTextFill: \"#CBD5E1\"", StringComparison.Ordinal)
             .Replace("quadrantTitleFill: \"#0F172A\"", "quadrantTitleFill: \"#F1F5F9\"", StringComparison.Ordinal);
         var examples = new Dictionary<string, string> {
+            ["mermaid-theme-forest-gantt"] = "%%{init: {'theme':'forest'}}%%\n" + MermaidFixtureSources.Read("gantt-basic"),
+            ["mermaid-theme-redux-color-kanban"] = "%%{init: {'theme':'redux-color'}}%%\n" + MermaidFixtureSources.Read("kanban-basic"),
+            ["mermaid-theme-redux-dark-color-timeline"] = "%%{init: {'theme':'redux-dark-color'}}%%\n" + MermaidFixtureSources.Read("timeline-basic"),
+            ["mermaid-theme-variables-gitgraph"] = "%%{init: {'themeVariables':{'git0':'#0F766E','git1':'#B45309','git2':'#7C3AED'}}}%%\n" + MermaidFixtureSources.Read("gitgraph-basic"),
             ["mermaid-block-depth-compact-light"] = MermaidFixtureSources.Read("block-native-depth"),
             ["mermaid-block-depth-compact-dark"] = "%%{init: {'theme':'dark'}}%%\n" + MermaidFixtureSources.Read("block-native-depth"),
             ["mermaid-block-depth-wide-light"] = MermaidFixtureSources.Read("block-native-depth"),

@@ -37,7 +37,10 @@ internal static class MermaidTopologySourcePaints {
         foreach (var node in chart.Nodes) {
             if (!nodeStyles.TryGetValue(node.Id, out var styles)) continue;
             var authoredFill = MermaidNativeStyles.Paint(styles, "fill"); var authoredStroke = MermaidNativeStyles.Paint(styles, "stroke");
-            if (background != null && authoredFill == null && node.Shape != TopologyNodeShape.TextBlock) node.BackgroundColor = ChartColorText.Parse(background);
+            if (background != null && authoredFill == null && node.Shape != TopologyNodeShape.TextBlock) {
+                node.BackgroundColor = ChartColorText.Parse(background);
+                if (text == null && node.LabelColor == null) node.LabelColor = MermaidFamilyPaints.Ink(node.BackgroundColor, nativeTheme, host?.Theme != null ? null : source);
+            }
             if (authoredStroke != null || border != null) node.BorderColor = ChartColorText.Parse(authoredStroke ?? border);
             if (text != null && MermaidNativeStyles.Paint(styles, "color") == null) node.LabelColor = ChartColorText.Parse(text);
             if (node.Shape is TopologyNodeShape.Browser or TopologyNodeShape.Console or TopologyNodeShape.Bucket && border != null) {

@@ -25,6 +25,7 @@ public sealed partial class HtmlInteractiveChartRenderer {
         internal string NativeNavigation { get; set; } = string.Empty;
         internal string HierarchyNavigation { get; set; } = string.Empty;
         internal string? ScheduleSource { get; set; }
+        internal string? LegendKeys { get; set; }
         internal Func<HtmlChartSection>? PrepareNarrow { get; set; }
         internal DrilldownMarkup? Drilldown { get; set; }
     }
@@ -71,6 +72,9 @@ public sealed partial class HtmlInteractiveChartRenderer {
             .Attribute("data-cfx-responsive-layout", options.ResponsiveLayout.ToString().ToLowerInvariant())
             .Attribute("data-cfx-adaptive-breakpoint", adaptive ? options.Adaptive.Breakpoint.ToString(CultureInfo.InvariantCulture) : null)
             .Attribute("data-cfx-adaptive-drawing", adaptive ? source.Narrow ? "narrow" : "wide" : null)
+            .Attribute("data-cfx-legend-keys", source.LegendKeys)
+            .Attribute("data-cfx-shared-legend", options.SharedLegendPanel == null ? null : "true")
+            .Attribute("data-cfx-legend-panel", options.SharedLegendPanel == null ? null : options.SharedLegendPanel.Value.ToString(CultureInfo.InvariantCulture) + ":" + source.LegendKeys)
             .Attribute("data-cfx-toolbar", options.Toolbar.ToString().ToLowerInvariant())
             .Attribute("data-cfx-wheel-zoom", options.WheelZoom == HtmlChartWheelZoom.WithModifier ? "modifier" : null)
             .Attribute("data-cfx-compare-space", options.CompareTray == HtmlChartCompareTray.Collapse ? "collapse" : null)

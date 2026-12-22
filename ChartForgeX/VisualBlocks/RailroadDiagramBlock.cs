@@ -28,6 +28,12 @@ public sealed class RailroadDiagramBlock : VisualBlock<RailroadDiagramBlock> {
     public IReadOnlyList<RailroadRule> Rules => _view;
     /// <summary>Gets or sets rule-identity comparison without changing displayed rule IDs.</summary>
     public RailroadRuleComparison RuleComparison { get => _comparison; set { VisualBlockGuards.EnumDefined(value, nameof(value)); _comparison = value; } }
+    /// <summary>Gets or sets the fill of terminal and special symbols. Null uses the card color.</summary>
+    public ChartColor? TerminalFill { get; set; }
+    /// <summary>Gets or sets the fill of rule references. Null uses the card color.</summary>
+    public ChartColor? ReferenceFill { get; set; }
+    /// <summary>Gets or sets the track and symbol outline color. Null uses the text color.</summary>
+    public ChartColor? LineColor { get; set; }
     /// <summary>Gets a concise accessible grammar name.</summary>
     public override string AccessibleName => Options.Accessibility.Name ?? (Title.Length == 0 ? "Railroad grammar" : Title);
     /// <summary>Creates an empty grammar diagram.</summary>

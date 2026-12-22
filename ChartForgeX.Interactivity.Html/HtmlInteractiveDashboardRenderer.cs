@@ -4,13 +4,14 @@ using System.Linq;
 using ChartForgeX.Core;
 using ChartForgeX.Interactivity;
 using ChartForgeX.Html;
+using ChartForgeX.Rendering;
 
 namespace ChartForgeX.Interactivity.Html;
 
 /// <summary>
 /// Renders several ChartForgeX charts as one self-contained interactive HTML dashboard.
 /// </summary>
-public sealed class HtmlInteractiveDashboardRenderer {
+public sealed partial class HtmlInteractiveDashboardRenderer {
     /// <summary>
     /// Renders the specified charts to a complete interactive dashboard document.
     /// </summary>
@@ -39,13 +40,17 @@ public sealed class HtmlInteractiveDashboardRenderer {
         var groupName = options.Interaction.GroupName ?? scope;
 
         var (surfaceStyle, surfaceTheme) = HtmlInteractivePage.ChartSurface(chartArray[0]);
+        var legend = options.SharedLegend ? SharedLegend(chartArray) : Array.Empty<ChartGridLegend.Shared>();
+        var covered = new HashSet<int>(legend.SelectMany(item => item.Members).Select(member => member.Panel));
         var writer = HtmlInteractivePage.StartDocument(title, options.ExternalAssets, surfaceStyle,
             options.Localization.ResolveLanguage(chartArray[0].Accessibility.Language), options.Localization.DirectionAttribute,
             ChartForgeX.Typography.ChartFontAssets.StyleSheetForHost(options.HostFontHashes), surfaceTheme);
-        writer.StartElement("main").Attribute("class", "cfx-shell").Attribute("style", surfaceStyle).EndStartElement().Line()
-            .StartElement("div").Attribute("class", "cfx-dashboard").Attribute("style", DashboardStyle(options, chartArray)).EndStartElement().Line();
+        writer.StartElement("main").Attribute("class", "cfx-shell").Attribute("style", surfaceStyle).EndStartElement().Line();
+        WriteLegend(writer, options, legend);
+        writer.StartElement("div").Attribute("class", "cfx-dashboard").Attribute("style", DashboardStyle(options, chartArray)).EndStartElement().Line();
         for (var i = 0; i < chartArray.Length; i++) {
             var childOptions = CreateChildOptions(options, scope, groupName, i);
+            if (covered.Contains(i)) childOptions.SharedLegendPanel = i;
             writer.RawTrusted(HtmlInteractiveChartRenderer.BuildChartSection(chartArray[i], childOptions, title, "document")).Line();
         }
 
@@ -55,7 +60,8 @@ public sealed class HtmlInteractiveDashboardRenderer {
             options.Runtime, options.Interaction.Features, options.ResponsiveLayout == HtmlChartResponsiveLayout.Adaptive,
             HtmlInteractiveAssets.FeatureBundlesFor(options.Runtime, options.Interaction.Features,
                 options.ResponsiveLayout == HtmlChartResponsiveLayout.Adaptive, options.Motion.EffectiveDuration > 0, false, chartArray.Any(HtmlInteractiveAssets.HasHierarchy),
-                schedule: chartArray.Any(HtmlInteractiveAssets.HasScheduleLanes)));
+                schedule: chartArray.Any(HtmlInteractiveAssets.HasScheduleLanes))
+                | (covered.Count > 0 && (options.Runtime == HtmlChartRuntime.Full || options.Interaction.HasFeature(ChartInteractionFeatures.LegendToggles)) ? HtmlChartFeatureBundles.SharedLegend : HtmlChartFeatureBundles.None));
         return HtmlStrictStyles.Apply(writer.Build(), options.Nonce);
     }
 

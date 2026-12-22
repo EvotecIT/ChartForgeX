@@ -35,7 +35,9 @@ public sealed class MermaidNativeThemeColorTests {
             Assert.Equal(ChartColor.FromHex(artifact.Model is TopologyChart ? "#EEDDCC" : "#FFEEDD"), colors.Foreground);
             Assert.Equal(ChartColor.FromHex("#EEDDCC"), colors.MutedForeground);
             Assert.Equal(ChartColor.FromHex("#778899"), colors.Border);
-            Assert.Equal(ChartColor.FromHex("#223344"), colors.ElevatedSurface);
+            // A chart or block card is the Mermaid canvas, so it takes background rather than secondaryColor.
+            Assert.Equal(ChartColor.FromHex(artifact.Model is Chart or IVisualBlock ? "#112233" : "#223344"), colors.ElevatedSurface);
+            Assert.Equal(ChartColor.FromHex("#223344"), colors.SecondaryAccent);
             Assert.Equal(ChartColor.FromHex("#445566"), colors.Neutral2);
             Assert.Equal(ChartColor.FromHex("#CCDDEE"), colors.Axis);
             Assert.Equal(ChartColor.FromHex("#CCDDEE"), colors.Status.Neutral.Fill);
@@ -143,27 +145,20 @@ public sealed class MermaidNativeThemeColorTests {
     [InlineData("pie\n\"Accepted\" : 3\n\"Declined\" : 1")]
     [InlineData("packet-beta\n0-7: \"Header\"")]
     [InlineData("radar-beta\naxis A,B,C\ncurve current{10,20,30}")]
-    public void UnqualifiedDarkModeRemainsLocatedAndUnappliedOutsideSequenceAndTopology(string body) {
-        foreach (var preset in new string?[] { null, "base" }) {
-            var declaration = preset == null ? "" : "'theme':'" + preset + "',";
-            var ordinarySource = preset == null ? body : "%%{init: {" + declaration.TrimEnd(',') + "}}%%\n" + body;
-            var source = "%%{init: {" + declaration + "'themeVariables':{'darkMode':true}}}%%\n" + body;
-            var ordinary = MermaidRenderer.Render(ordinarySource); var rendered = MermaidRenderer.Render(source);
-            Assert.False(ordinary.HasErrors); Assert.False(rendered.HasErrors);
-            var unsupported = Assert.Single(rendered.Diagnostics, item => item.Code == MermaidDiagnosticCodes.UnsupportedConfiguration
-                && item.Message.Contains("themeVariables.darkMode", StringComparison.Ordinal));
-            Assert.Equal(1, unsupported.Span.Line);
-            var retained = Assert.Single(rendered.Document!.Configuration.Settings, item => item.Path == "themeVariables.darkMode");
-            Assert.False(retained.IsString); Assert.Equal("true", retained.Value);
-            Assert.Equal(ordinary.Artifact!.ToPng(), rendered.Artifact!.ToPng());
-            Assert.Equal(ordinary.Diagnostics.Select(item => item.Code + ":" + item.Message),
-                rendered.Diagnostics.Where(item => !ReferenceEquals(item, unsupported)).Select(item => item.Code + ":" + item.Message));
-            if (preset == null) {
-                var rejected = MermaidRenderer.Render(source, new MermaidRenderOptions { WarningPolicy = MermaidWarningPolicy.Reject });
-                Assert.True(rejected.HasErrors); Assert.Null(rejected.Artifact);
-                Assert.Contains(rejected.Diagnostics, item => item.Code == MermaidDiagnosticCodes.UnsupportedConfiguration);
-            }
-        }
+    public void DarkModeAppliesWithPresetRecipesAndIsReportedWithoutOne(string body) {
+        const string native = "%%{init: {'themeVariables':{'darkMode':true}}}%%\n";
+        var ordinary = MermaidRenderer.Render(body); var rendered = MermaidRenderer.Render(native + body);
+        Assert.False(rendered.HasErrors);
+        var unsupported = Assert.Single(rendered.Diagnostics, item => item.Message.Contains("themeVariables.darkMode", StringComparison.Ordinal));
+        Assert.Equal(MermaidDiagnosticCodes.UnsupportedConfiguration, unsupported.Code); Assert.Equal(1, unsupported.Span.Line);
+        Assert.Equal(ordinary.Artifact!.ToPng(), rendered.Artifact!.ToPng());
+        var rejected = MermaidRenderer.Render(native + body, new MermaidRenderOptions { WarningPolicy = MermaidWarningPolicy.Reject });
+        Assert.True(rejected.HasErrors); Assert.Null(rejected.Artifact);
+
+        var light = MermaidRenderer.Render("%%{init: {'theme':'base'}}%%\n" + body);
+        var dark = MermaidRenderer.Render("%%{init: {'theme':'base','themeVariables':{'darkMode':true}}}%%\n" + body);
+        Assert.Empty(light.Diagnostics); Assert.Empty(dark.Diagnostics);
+        Assert.NotEqual(light.Artifact!.ToPng(), dark.Artifact!.ToPng());
     }
 
     private static VisualTheme Theme(object model) => model switch {

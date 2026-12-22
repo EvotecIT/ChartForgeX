@@ -154,8 +154,7 @@ public sealed class TopologyScenarioPlaybackBrowserTests {
             Assert.False(string.IsNullOrWhiteSpace(await region.GetAttributeAsync("aria-label")));
             await region.FocusAsync();
             Assert.True(await region.EvaluateAsync<bool>("node => document.activeElement === node"));
-            await session.Page.Keyboard.PressAsync("ArrowRight");
-            await session.Page.WaitForFunctionAsync("selector => document.querySelector(selector).scrollLeft > 0", selector);
+            await BrowserKeyboardScroll.RightAsync(session.Page, selector);
         }
     }
 }

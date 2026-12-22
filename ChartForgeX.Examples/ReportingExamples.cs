@@ -15,6 +15,8 @@ internal static class ReportingExamples {
         WriteStatusMatrix(output, pngOutputScale);
         WriteIncidentLanes(output, pngOutputScale);
         WriteChangeHistory(output, pngOutputScale);
+        foreach (var dark in new[] { false, true })
+            ExampleArtifactWriter.SaveGrid(SharedLegendExamples.CreateGrid(dark), output, "reporting-shared-legend-" + (dark ? "dark" : "light"), pngOutputScale);
         WriteHourWeekday(output, pngOutputScale);
         WriteChangeCalendar(output, pngOutputScale);
         ReportHostExamples.Write(output, pngOutputScale);

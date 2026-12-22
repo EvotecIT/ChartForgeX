@@ -20,6 +20,7 @@ public static partial class VisualArtifactInterchangeMapping {
         var block = RailroadDiagramBlock.Create().Title(envelope.Title).Subtitle(envelope.Subtitle)
             .Theme(source.Theme).ThemeMode(source.ThemeMode).TransparentBackground(source.TransparentBackground)
             .ShowCard(source.ShowCard).RasterScale(source.RasterScale);
+        block.TerminalFill = source.TerminalFill; block.ReferenceFill = source.ReferenceFill; block.LineColor = source.LineColor;
         block.RuleComparison = source.RuleComparison; block.Options.Padding = source.Padding;
         block.Options.HostOwnsFrame = source.HostOwnsFrame;
         block.Options.Accessibility.Name = envelope.AccessibleName;
@@ -41,7 +42,8 @@ public static partial class VisualArtifactInterchangeMapping {
         envelope.Railroad = new VisualArtifactInterchangeRailroadArtifact {
             RuleComparison = block.RuleComparison, Theme = source.Theme, ThemeMode = source.ThemeMode,
             Padding = source.ConfiguredPadding, TransparentBackground = source.TransparentBackground, ShowCard = source.ShowCard,
-            HostOwnsFrame = source.HostOwnsFrame, RasterScale = source.RasterScale
+            HostOwnsFrame = source.HostOwnsFrame, RasterScale = source.RasterScale,
+            TerminalFill = block.TerminalFill, ReferenceFill = block.ReferenceFill, LineColor = block.LineColor
         };
         envelope.Railroad.Rules.AddRange(block.Rules);
         envelope.Width = source.Size.Width; envelope.Height = source.Size.Height;

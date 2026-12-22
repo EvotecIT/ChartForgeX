@@ -28,11 +28,11 @@ internal sealed class VisualLegendEntry {
     internal string? Percentage { get; }
     internal string Description => string.IsNullOrEmpty(Value) ? Label : Label + ": " + Value + (string.IsNullOrEmpty(Percentage) ? "" : " (" + Percentage + ")");
     internal ChartColor Color { get; }
-    internal string Id { get; }
+    internal string Id { get; private set; }
     internal ChartSeriesKind? Kind { get; }
     internal ChartFillPattern Pattern { get; }
     internal ChartSeriesState StateRole { get; }
-    internal string? SeriesKey { get; }
+    internal string? SeriesKey { get; private set; }
     internal ChartStateCategory? State { get; }
     internal bool PinStateColors { get; }
     internal Action<VisualSceneBuilder, ChartRect, VisualRenderContext>? Marker { get; private set; }
@@ -49,10 +49,26 @@ internal sealed class VisualLegendEntry {
         copy.Label = label; copy.KeyShape = shape; copy.KeySize = size; copy.KeyDash = dash; copy.Marker = marker;
         return copy;
     }
+    /// <summary>Whether an author added the entry, so it stands for no series.</summary>
+    internal bool IsCustom => Metadata?.ContainsKey(VisualLegendControl.CustomAttribute) == true;
+    /// <summary>
+    /// Copies the entry for a legend that several charts share: it looks the same and names no single chart's series.
+    /// A chart that keeps its own theme passes its context and colours, so its key is drawn as it draws it.
+    /// </summary>
+    internal VisualLegendEntry ForSharedLegend(string id, VisualRenderContext? own = null, VisualSceneColorScope? colors = null) {
+        var copy = (VisualLegendEntry)MemberwiseClone();
+        copy.Id = id; copy.SeriesKey = null; copy.TargetKind = null; copy.TargetId = null;
+        copy.Metadata = new Dictionary<string, string> { [VisualLegendControl.CustomAttribute] = "true" };
+        if (own != null && colors != null) {
+            var key = (VisualLegendEntry)copy.MemberwiseClone();
+            copy.Marker = (builder, bounds, _) => { using (builder.PushColorScope(colors)) VisualFrameLayout.DrawKey(builder, key, bounds, own); };
+        }
+        return copy;
+    }
     // A legend describes a native target independently of its own rendered legend identity.
-    internal string? TargetKind { get; }
-    internal string? TargetId { get; }
-    internal IReadOnlyDictionary<string, string>? Metadata { get; }
+    internal string? TargetKind { get; private set; }
+    internal string? TargetId { get; private set; }
+    internal IReadOnlyDictionary<string, string>? Metadata { get; private set; }
 
     internal IReadOnlyDictionary<string, string> SceneMetadata() {
         var result = new Dictionary<string, string> {
@@ -332,25 +348,12 @@ internal static class VisualFrameLayout {
                         var isSummary = ReferenceEquals(entry, overflow);
                         var width = EntryWidth(entry, isSummary);
                         var baseline = y + titleHeight + r * lineHeight + builder.TextAscent(legendStyle);
-                        var glyph = Glyph(entry);
                         // Every key shares the default key's centre, so mixed key sizes stay on one text line.
                         var keyHeight = KeyHeight(entry);
                         var swatch = new ChartRect(cursor, baseline - legendStyle.EffectiveFontSize * 0.65 + (LegendSwatchSize - keyHeight) / 2, KeyWidth(entry), keyHeight);
                         using (builder.PushGroup("legend-" + entry.Id, "legend-entry", entry.SceneMetadata())) {
                             if (!ReferenceEquals(entry, overflow)) using (builder.PushClip(swatch)) {
-                            if (entry.Marker != null) entry.Marker(builder, swatch, context);
-                            else if (entry.State != null) {
-                                using (builder.PushGroup("legend-" + entry.Id + "-swatch", "state-legend-swatch",
-                                    VisualStateSceneTools.StateMetadata(entry.PinStateColors, entry.State)))
-                                    VisualStateSceneTools.StateRect(builder, swatch, entry.State, colors, ChartStateCategoryLegend.SwatchRadius, "legend-swatch");
-                            } else if (glyph == LegendGlyph.Line)
-                                builder.Line(swatch.Left, swatch.Top + swatch.Height / 2, swatch.Right, swatch.Top + swatch.Height / 2, entry.Color, LegendLineStroke, role: "legend-swatch", paint: VisualChartPaint.Stroke(entry.Paint ?? SvgPaint.Literal(entry.Color)));
-                            else if (glyph == LegendGlyph.Dot)
-                                builder.Ellipse(swatch.Left + swatch.Width / 2, swatch.Top + swatch.Height / 2, LegendDotDiameter * keyHeight / LegendSwatchSize / 2, LegendDotDiameter * keyHeight / LegendSwatchSize / 2, entry.Color, role: "legend-swatch", paint: VisualChartPaint.Fill(entry.Paint ?? SvgPaint.Literal(entry.Color)));
-                            else {
-                                builder.Rect(swatch, entry.Color, radius: LegendSwatchRadius, role: "legend-swatch", paint: VisualChartPaint.Fill(entry.Paint ?? SvgPaint.Literal(entry.Color)));
-                                DrawLegendPattern(builder, swatch, entry.Pattern, context);
-                            }
+                                DrawKey(builder, entry, swatch, context);
                             }
                             var fullLabel = OneLine(entry.Label);
                             // The summary has no swatch. Use that space for its count, and shorten the wording before
@@ -496,6 +499,24 @@ internal static class VisualFrameLayout {
             return text.Substring(0, space > 0 ? space : length);
         }
     }
+
+    /// <summary>Draws an entry's key inside its box, as every legend shows it.</summary>
+    internal static void DrawKey(VisualSceneBuilder builder, VisualLegendEntry entry, ChartRect swatch, VisualRenderContext context) {
+        if (entry.Marker != null) entry.Marker(builder, swatch, context);
+        else if (entry.State != null) {
+            using (builder.PushGroup("legend-" + entry.Id + "-swatch", "state-legend-swatch",
+                VisualStateSceneTools.StateMetadata(entry.PinStateColors, entry.State)))
+                VisualStateSceneTools.StateRect(builder, swatch, entry.State, context.Theme.Resolve(context.ThemeMode), ChartStateCategoryLegend.SwatchRadius, "legend-swatch");
+        } else if (Glyph(entry) == LegendGlyph.Line)
+            builder.Line(swatch.Left, swatch.Top + swatch.Height / 2, swatch.Right, swatch.Top + swatch.Height / 2, entry.Color, LegendLineStroke, role: "legend-swatch", paint: VisualChartPaint.Stroke(entry.Paint ?? SvgPaint.Literal(entry.Color)));
+        else if (Glyph(entry) == LegendGlyph.Dot)
+            builder.Ellipse(swatch.Left + swatch.Width / 2, swatch.Top + swatch.Height / 2, LegendDotDiameter * swatch.Height / LegendSwatchSize / 2, LegendDotDiameter * swatch.Height / LegendSwatchSize / 2, entry.Color, role: "legend-swatch", paint: VisualChartPaint.Fill(entry.Paint ?? SvgPaint.Literal(entry.Color)));
+        else {
+            builder.Rect(swatch, entry.Color, radius: LegendSwatchRadius, role: "legend-swatch", paint: VisualChartPaint.Fill(entry.Paint ?? SvgPaint.Literal(entry.Color)));
+            DrawLegendPattern(builder, swatch, entry.Pattern, context);
+        }
+    }
+
     internal static void DrawLegendPattern(VisualSceneBuilder builder, ChartRect swatch, ChartFillPattern pattern,
         VisualRenderContext context, double opacity = 1, string role = "legend-pattern") {
         if (pattern == ChartFillPattern.None || opacity <= 0) return;
