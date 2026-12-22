@@ -103,6 +103,30 @@ public sealed class DashboardSharedLegendBrowserTests {
     }
 
     [BrowserFact]
+    public async Task AnIsolatedSeriesReadsAsShownWithoutALegendOfItsOwn() {
+        if (!Enabled) return;
+        // The chart whose legend stays beside its plot isolates the series in the chart that has no legend.
+        static Chart Lines(string title, params string[] names) {
+            var chart = Chart.Create().Size(420, 280).Title(title);
+            foreach (var name in names) chart.AddSeries(ChartSeries.CreateLine(new ChartSeriesId(name), name, new[] { new ChartPoint(1, name.Length), new ChartPoint(2, 5) }));
+            return chart;
+        }
+        var beside = Lines("Warsaw", "Requests", "Errors").Legend(l => l.Position(ChartLegendPosition.Right));
+        await using var session = await OpenAsync(new[] { beside, Lines("Paris", "Requests") }.ToInteractiveHtmlDashboardPage(options => {
+            options.Runtime = HtmlChartRuntime.Full; options.SharedLegend = true; options.Interaction.GroupName = "sites";
+            options.Interaction.Features |= ChartInteractionFeatures.LegendToggles | ChartInteractionFeatures.KeyboardNavigation | ChartInteractionFeatures.SynchronizedCharts;
+        }), 1100, 900);
+        var page = session.Page; var button = page.Locator(".cfx-dashboard-legend button");
+        await page.Locator("[data-cfx-role=legend-item]").First.FocusAsync(); await page.Keyboard.PressAsync("i");
+        await page.Locator(".cfx-interactive-chart").Nth(1).Locator(".cfx-series-isolated-in").First.WaitForAsync(new() { State = WaitForSelectorState.Attached });
+        Assert.Equal("true", await button.GetAttributeAsync("aria-pressed"));
+        await button.ClickAsync();
+        Assert.Equal(1, (await HiddenAsync(page, 0))[1]);
+        Assert.Equal("false", await button.GetAttributeAsync("aria-pressed"));
+        AssertNoConsoleErrors(session);
+    }
+
+    [BrowserFact]
     public async Task ReplacedChartsStayUnderTheSharedLegendOnlyWhileTheirKeysMatch() {
         if (!Enabled) return;
         static Chart Marked(ChartMarkerShape shape) { var chart = ChartGridSharedLegendTests.Panel("Warsaw", "Requests", "Errors"); chart.Options.Legend.KeyShape = ChartLegendKeyShape.Marker; chart.Series[0].Markers.Shape = shape; return chart; }
@@ -126,6 +150,11 @@ public sealed class DashboardSharedLegendBrowserTests {
         Assert.NotEqual(0, await OwnLabels());
         await Update(0, Marked(ChartMarkerShape.Triangle));
         Assert.Equal(0, await OwnLabels()); Assert.False(await buttons.Nth(0).IsDisabledAsync());
+        // The host may take the new drawing from another dashboard, where a shared legend described it.
+        var other = new[] { Marked(ChartMarkerShape.Diamond) }.ToInteractiveHtmlDashboardPage(options => { options.Runtime = HtmlChartRuntime.Full; options.SharedLegend = true; });
+        await roots.Nth(0).EvaluateAsync("(root, html) => ChartForgeXCharts.get(root).update(new DOMParser().parseFromString(html, 'text/html').querySelector('.cfx-interactive-chart').outerHTML)", other);
+        Assert.NotEqual(0, await OwnLabels()); Assert.True(await buttons.Nth(0).IsDisabledAsync());
+        await Update(0, Marked(ChartMarkerShape.Triangle));
         // A chart with one series has no legend of its own to compare.
         await Update(1, Colored("#AA3300"));
         Assert.True(await buttons.Nth(2).IsDisabledAsync());

@@ -51,11 +51,18 @@ internal sealed class VisualLegendEntry {
     }
     /// <summary>Whether an author added the entry, so it stands for no series.</summary>
     internal bool IsCustom => Metadata?.ContainsKey(VisualLegendControl.CustomAttribute) == true;
-    /// <summary>Copies the entry for a legend that several charts share: it looks the same and names no single chart's series.</summary>
-    internal VisualLegendEntry ForSharedLegend(string id) {
+    /// <summary>
+    /// Copies the entry for a legend that several charts share: it looks the same and names no single chart's series.
+    /// A chart that keeps its own theme passes its context and colours, so its key is drawn as it draws it.
+    /// </summary>
+    internal VisualLegendEntry ForSharedLegend(string id, VisualRenderContext? own = null, VisualSceneColorScope? colors = null) {
         var copy = (VisualLegendEntry)MemberwiseClone();
         copy.Id = id; copy.SeriesKey = null; copy.TargetKind = null; copy.TargetId = null;
         copy.Metadata = new Dictionary<string, string> { [VisualLegendControl.CustomAttribute] = "true" };
+        if (own != null && colors != null) {
+            var key = (VisualLegendEntry)copy.MemberwiseClone();
+            copy.Marker = (builder, bounds, _) => { using (builder.PushColorScope(colors)) VisualFrameLayout.DrawKey(builder, key, bounds, own); };
+        }
         return copy;
     }
     // A legend describes a native target independently of its own rendered legend identity.

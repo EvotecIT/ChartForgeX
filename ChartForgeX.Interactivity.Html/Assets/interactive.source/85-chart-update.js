@@ -96,8 +96,9 @@
     const drawingAttribute = name => /^data-cfx-(?!drill-(level|hidden)$|legend-panel$)/.test(name);
     for (const attribute of Array.from(root.attributes)) if (drawingAttribute(attribute.name)) root.removeAttribute(attribute.name);
     for (const property of Array.from(root.style)) if (property.startsWith('--cfx-') && property !== '--cfx-host-accent') root.style.removeProperty(property);
+    // runtime-bound and shared-legend describe the page a drawing came from.
     for (const attribute of Array.from(next.attributes)) {
-      if (drawingAttribute(attribute.name) && attribute.name !== 'data-cfx-runtime-bound'
+      if (drawingAttribute(attribute.name) && !/e-bound|shared/.test(attribute.name)
         || attribute.name === 'role' || attribute.name === 'aria-label' || attribute.name === 'lang' || attribute.name === 'dir') root.setAttribute(attribute.name, attribute.value);
     }
     for (const property of Array.from(next.style)) if (property.startsWith('--cfx-'))

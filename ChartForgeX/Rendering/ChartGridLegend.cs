@@ -14,8 +14,13 @@ internal sealed class ChartGridLegend {
     private static readonly ChartGridLegend None = new(Array.Empty<Shared>());
     private readonly HashSet<int> _panels;
 
-    private ChartGridLegend(IReadOnlyList<Shared> entries) {
-        Entries = entries.Select((item, index) => item.Entry.ForSharedLegend("shared-" + index.ToString(CultureInfo.InvariantCulture))).ToArray();
+    private ChartGridLegend(IReadOnlyList<Shared> entries, ChartGrid? ownThemes = null) {
+        Entries = entries.Select((item, index) => {
+            var id = "shared-" + index.ToString(CultureInfo.InvariantCulture);
+            if (ownThemes == null) return item.Entry.ForSharedLegend(id);
+            var options = ownThemes.Charts[item.Members[0].Panel].Options;
+            return item.Entry.ForSharedLegend(id, PanelContext(ownThemes.Charts[item.Members[0].Panel], options.ThemeMode), new VisualSceneColorScope(options.SvgColorVariables));
+        }).ToArray();
         _panels = new HashSet<int>(entries.SelectMany(item => item.Members).Select(member => member.Panel));
     }
 
@@ -28,7 +33,7 @@ internal sealed class ChartGridLegend {
         show ? Create(grid, context.Theme, context.ThemeMode) : None;
 
     internal static ChartGridLegend Create(ChartGrid grid, VisualTheme theme, ThemeMode mode) => !grid.SharedLegend ? None
-        : new ChartGridLegend(Merge(grid.Charts, chart => grid.UsePanelThemes ? PanelContext(chart, chart.Options.ThemeMode) : Context(chart, theme, mode)));
+        : new ChartGridLegend(Merge(grid.Charts, chart => grid.UsePanelThemes ? PanelContext(chart, chart.Options.ThemeMode) : Context(chart, theme, mode)), grid.UsePanelThemes ? grid : null);
 
     /// <summary>The context a chart's own keys are drawn in.</summary>
     internal static VisualRenderContext PanelContext(Chart chart, ThemeMode mode) => Context(chart, chart.Options.Theme, mode);

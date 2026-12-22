@@ -12,7 +12,9 @@
     const node = find('legend-' + id) || find(id);
     return node ? [{ root, node }] : [];
   });
-  const isShown = (root, node, k) => !node.classList.contains('cfx-series-muted') && k.legendEntryShown(root, node);
+  // Isolation marks legend entries and series marks in different ways.
+  const isShown = (root, node, k) => !node.classList.contains('cfx-series-muted')
+    && (node.classList.contains('cfx-series-isolated-in') || k.legendEntryShown(root, node));
   const sync = (root, k) => legendOf(root)?.querySelectorAll('button[data-cfx-entries]').forEach(button => {
     const own = entries(button);
     button.disabled = !own.length;

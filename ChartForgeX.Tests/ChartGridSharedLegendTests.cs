@@ -159,6 +159,22 @@ public sealed class ChartGridSharedLegendTests {
         Assert.Contains("data-cfx-legend-keys", Panel("Warsaw", "Requests", "Errors").ToInteractiveHtmlFragmentWithoutAssets());
     }
 
+    [Theory]
+    [InlineData(ChartLegendKeyShape.Auto)]
+    [InlineData(ChartLegendKeyShape.Square)]
+    public void KeysOfPanelsWithTheirOwnThemeKeepIt(ChartLegendKeyShape shape) {
+        var chart = Chart.Create().Size(420, 280).ThemeMode(ThemeMode.Dark).Legend(true).AddBar("Errors", ChartPoints.FromValues(2, 5));
+        chart.Series[0].FillPattern = ChartFillPattern.DiagonalForward; chart.Options.Legend.KeyShape = shape;
+        var grid = Grid(chart); grid.SharedLegend = true;
+        var light = grid.Theme.Resolve(ThemeMode.Light).Surface; var dark = chart.Options.Theme.Resolve(ThemeMode.Dark).Surface;
+        string Key() => XDocument.Parse(grid.ToSvg("keys")).Descendants().Single(node => (string?)node.Attribute("data-cfx-role") == "legend-entry").ToString();
+        Assert.Contains(light.ToCss(), Key());
+        grid.UsePanelThemes = true;
+        // Neither the grid's colours nor its variables reach the lines of the pattern.
+        grid.SvgColorVariables = new SvgColorVariables().Add("--outer-surface", dark, SvgColorRole.Surface);
+        Assert.Contains(dark.ToCss(), Key()); Assert.DoesNotContain(light.ToCss(), Key()); Assert.DoesNotContain("--outer-surface", Key());
+    }
+
     [Fact]
     public void DashboardEntriesMatchInBothColorSchemes() {
         var theme = VisualTheme.Graphite();
