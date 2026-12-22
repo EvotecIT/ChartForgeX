@@ -245,6 +245,78 @@ public sealed class MermaidFamilyThemeTests {
         Assert.True(differences.Count == 0, differences.Count + "\n" + string.Join("\n", differences));
     }
 
+    [Fact]
+    public void AnUnthemedCynefinKeepsItsModeColoursOnATransparentCanvas() {
+        const string source = "cynefin-beta\ncomplex\n\"Discover\"\n";
+        foreach (var (mode, expected) in new[] { (ThemeMode.Light, "#E8F5E9"), (ThemeMode.Dark, "#1B5E20") }) {
+            var result = MermaidRenderer.Render(source, new MermaidRenderOptions { Presentation = new MermaidPresentationOptions { Theme = VisualTheme.TransparentOverlay(), ThemeMode = mode } });
+            var domain = Assert.IsType<TopologyChart>(result.Artifact!.Model).PathDecorations.Single(item => item.Id == "cynefin-background-complex");
+            Assert.Equal(ChartColor.FromHex(expected), domain.Fill!.Value.WithAlpha(255));
+        }
+    }
+
+    [Theory]
+    [InlineData("Class", "mainBkg")]
+    [InlineData("EntityRelationship", "mainBkg")]
+    [InlineData("State", "stateBkg")]
+    [InlineData("UseCase", "usecaseBkg")]
+    [InlineData("Requirement", "requirementBackground")]
+    [InlineData("C4", "personBkg")]
+    [InlineData("Flowchart", "mainBkg")]
+    public void AnAuthoredFillKeepsReadableTextUnderAHostTheme(string kind, string name) {
+        var host = new MermaidPresentationOptions { Theme = VisualTheme.Graphite(), ThemeMode = ThemeMode.Dark };
+        var chart = Assert.IsType<TopologyChart>(Render(kind, "{'themeVariables':{'" + name + "':'#ffffde','primaryTextColor':'#333333'}}", host).Artifact!.Model);
+        var filled = chart.Nodes.Where(node => node.BackgroundColor == ChartColor.FromHex("#ffffde")).ToArray(); Assert.NotEmpty(filled);
+        var foreground = chart.Theme.Resolve(ThemeMode.Dark).Foreground;
+        Assert.All(filled, node => Assert.True(ChartForgeX.Rendering.ChartColorMath.ContrastRatio(node.LabelColor ?? foreground, node.BackgroundColor!.Value) >= 4.5));
+    }
+
+    [Theory]
+    [InlineData("Block")]
+    [InlineData("Railroad")]
+    public void AnAuthoredBlockFillKeepsReadableTextUnderAHostTheme(string kind) {
+        var host = new MermaidPresentationOptions { Theme = VisualTheme.Graphite(), ThemeMode = ThemeMode.Dark };
+        var svg = Render(kind, "{'themeVariables':{'mainBkg':'#ffffde'}}", host).Artifact!.ToSvg();
+        Assert.Contains("#ffffde", svg, StringComparison.OrdinalIgnoreCase);
+        var role = kind == "Block" ? "block-layout-node-label" : "railroad-symbol-label";
+        Assert.Contains(System.Text.RegularExpressions.Regex.Matches(svg, "<text[^>]*" + role + "[^>]*>"), label => label.Value.Contains("fill=\"" + ChartForgeX.Rendering.ChartColorMath.AccessibleTextOnBackground(ChartColor.FromHex("#ffffde")).ToCss() + "\"", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AnAuthoredKanbanBorderNeedsNoPreset(bool hosted) {
+        var host = hosted ? new MermaidPresentationOptions { Theme = VisualTheme.Graphite() } : null;
+        var chart = Assert.IsType<TopologyChart>(Render("Kanban", "{'themeVariables':{'nodeBorder':'#123456'}}", host).Artifact!.Model);
+        Assert.NotEmpty(chart.Nodes); Assert.All(chart.Nodes, node => Assert.Equal(ChartColor.FromHex("#123456"), node.BorderColor));
+    }
+
+    [Fact]
+    public void AnAuthoredSubgraphFillKeepsAReadableTitleUnderAHostTheme() {
+        var host = new MermaidPresentationOptions { Theme = VisualTheme.Graphite(), ThemeMode = ThemeMode.Dark };
+        var chart = Assert.IsType<TopologyChart>(Render("EntityRelationship", "{'themeVariables':{'clusterBkg':'#ffffde'}}", host).Artifact!.Model);
+        Assert.True(ChartForgeX.Rendering.ChartColorMath.ContrastRatio(Assert.Single(chart.Groups).LabelColor!.Value, ChartColor.FromHex("#ffffde")) >= 4.5);
+    }
+
+    [Fact]
+    public void ATransparentLightCanvasDarkensDerivedPaletteColours() {
+        var chart = Assert.IsType<TopologyChart>(Render("MindMap", "{'theme':'forest','themeVariables':{'background':'transparent'}}").Artifact!.Model);
+        Assert.All(chart.Theme.Resolve(ThemeMode.Light).Palette, color => Assert.True(ChartForgeX.Rendering.ChartColorMath.ContrastRatio(color, ChartColor.White) >= 1.95));
+    }
+
+    [Fact]
+    public void QuadrantPointsStayVisibleOnAuthoredRegions() {
+        var chart = Assert.IsType<Chart>(Render("Quadrant", "{'theme':'forest','themeVariables':{'quadrant1Fill':'#101820','quadrant2Fill':'#101820','quadrant3Fill':'#101820','quadrant4Fill':'#101820'}}").Artifact!.Model);
+        Assert.True(ChartForgeX.Rendering.ChartColorMath.ContrastRatio(chart.Series[0].Markers.Fill!.Value, ChartColor.FromHex("#101820")) >= 3);
+    }
+
+    [Theory]
+    [InlineData("Gantt", "taskBkgColor")]
+    public void AnInvalidFamilyColourIsAnError(string kind, string name) {
+        var result = Render(kind, "{'themeVariables':{'" + name + "':'var(--brand)'}}");
+        Assert.Contains(result.Diagnostics, item => item.Code == MermaidDiagnosticCodes.InvalidConfiguration); Assert.Null(result.Artifact);
+    }
+
     [Theory]
     [InlineData("Class", "forest")]
     [InlineData("Timeline", "neo-dark")]

@@ -23,7 +23,7 @@ internal static class MermaidFamilyPaints {
     internal static void Apply(Chart chart, MermaidDocument document, MermaidPresentationOptions? host) {
         var roles = Resolve(document, chart.Options.ThemeMode, host); if (roles == null) return;
         chart.Theme(WithPalette(chart.Options.Theme, document, roles));
-        var canvas = chart.Options.Theme.Resolve(chart.Options.ThemeMode).ElevatedSurface;
+        var canvas = Opaque(chart.Options.Theme.Resolve(chart.Options.ThemeMode).ElevatedSurface, chart.Options.ThemeMode, roles);
         switch (document.Kind) {
             case MermaidDiagramKind.Pie:
                 PaintSlices(chart, roles, canvas);
@@ -44,7 +44,7 @@ internal static class MermaidFamilyPaints {
                 chart.Theme(chart.Options.Theme.WithPalette(Array.ConvertAll(plot, value => Visible(ChartColor.FromHex(value), canvas, LineContrast))));
                 break;
             case MermaidDiagramKind.Quadrant when roles.TryGet("quadrant1Fill", out var region):
-                var point = Visible(region, region, 3); chart.Series[0].Markers(marker => marker.Fill = point);
+                var point = PointColor(document, roles, region); chart.Series[0].Markers(marker => marker.Fill = point);
                 break;
             case MermaidDiagramKind.Gantt when document is MermaidGanttDocument gantt: ApplyTasks(chart, gantt, roles, canvas); break;
         }
@@ -82,10 +82,13 @@ internal static class MermaidFamilyPaints {
                 Token("vennTitleTextColor", (tokens, color) => tokens.Foreground = color);
                 break;
             case MermaidDiagramKind.Block when block is BlockLayoutBlock layout:
+                var blockColors = block.Options.Theme.Resolve(block.Options.ThemeMode);
                 roles.TryGet("nodeTextColor", out var text); var hasText = roles.TryGet("nodeTextColor", out _);
                 foreach (var item in layout.Items) {
                     if (hasText && !item.TextStyle.Color.HasValue) item.TextStyle.Color = text;
-                    if (roles.TryGet("mainBkg", out var fill) && !item.IsComposite) item.Fill ??= fill;
+                    if (roles.TryGet("mainBkg", out var fill) && !item.IsComposite && !item.Fill.HasValue) {
+                        item.Fill = fill; if (!item.TextStyle.Color.HasValue) item.TextStyle.Color = Ink(fill, blockColors, roles);
+                    }
                 }
                 break;
         }
@@ -96,35 +99,38 @@ internal static class MermaidFamilyPaints {
         if (document.Kind is MermaidDiagramKind.Flowchart or MermaidDiagramKind.Swimlane or MermaidDiagramKind.Agentflow or MermaidDiagramKind.Cynefin) return;
         var roles = Resolve(document, chart.ThemeMode, host); if (roles == null) return;
         chart.Theme = WithPalette(chart.Theme, document, roles, topology: true);
+        var themeColors = chart.Theme.Resolve(chart.ThemeMode); var canvas = Opaque(themeColors.Background, chart.ThemeMode, roles);
+        ChartColor? Readable(ChartColor? fill) => Ink(fill, themeColors, roles);
         ChartColor? Role(params string[] names) { foreach (var name in names) if (roles.TryGet(name, out var color)) return color; return null; }
         // A colour the source names for the mark wins over the outline or tint a colour preset would cycle there.
         ChartColor? Named(string[] names) { foreach (var name in names) if (document.Configuration.Preset!.HasAuthored(name) && roles.TryGet(name, out var color)) return color; return null; }
         ChartColor? Fill(int index, params string[] names) => Named(names) ?? roles.AtBackground(index) ?? Role(names);
         ChartColor? Outline(int index, params string[] names) => Named(names) ?? roles.AtBorder(index) ?? Role(names);
         // Some dark presets pair a light alternate fill with light captions; an authored pair is kept as written.
-        bool Readable(ChartColor? text, string fill) => !text.HasValue || document.Configuration.Preset!.HasAuthored(fill)
+        bool ReadsOn(ChartColor? text, string fill) => !text.HasValue || document.Configuration.Preset!.HasAuthored(fill)
             || !roles.TryGet(fill, out var color) || ChartColorMath.ContrastRatio(text.Value, color) >= 3;
         for (var index = 0; index < chart.Nodes.Count; index++) {
             var node = chart.Nodes[index]; node.Metadata.TryGetValue("mermaid.kind", out var kind);
             switch (document.Kind) {
-                case MermaidDiagramKind.Class: Node(node, Fill(index, "mainBkg"), Outline(index, "nodeBorder"), Role("classText")); break;
-                case MermaidDiagramKind.EntityRelationship: Node(node, Fill(index, "mainBkg"), Outline(index, "nodeBorder"), Role("nodeTextColor")); break;
-                case MermaidDiagramKind.Requirement: Node(node, Fill(index, "requirementBackground"), Outline(index, "requirementBorderColor"), Role("requirementTextColor")); break;
+                case MermaidDiagramKind.Class: Node(node, Fill(index, "mainBkg"), Outline(index, "nodeBorder"), Role("classText"), Readable); break;
+                case MermaidDiagramKind.EntityRelationship: Node(node, Fill(index, "mainBkg"), Outline(index, "nodeBorder"), Role("nodeTextColor"), Readable); break;
+                case MermaidDiagramKind.Requirement: Node(node, Fill(index, "requirementBackground"), Outline(index, "requirementBorderColor"), Role("requirementTextColor"), Readable); break;
                 case MermaidDiagramKind.State:
-                    if (kind is "start" or "end" or "fork" or "join") Node(node, kind == "end" ? null : Role("specialStateColor"), Role("specialStateColor"), null);
-                    else Node(node, Role("stateBkg", "mainBkg"), Role("stateBorder", "nodeBorder"), Role("stateLabelColor"));
+                    if (kind is "start" or "end" or "fork" or "join") Node(node, kind == "end" ? null : Role("specialStateColor"), Role("specialStateColor"), null, Readable);
+                    else Node(node, Role("stateBkg", "mainBkg"), Role("stateBorder", "nodeBorder"), Role("stateLabelColor"), Readable);
                     break;
                 case MermaidDiagramKind.UseCase:
-                    if (node.Shape == TopologyNodeShape.Actor) Node(node, Role("usecaseActorBkg", "actorBkg"), Role("usecaseActorBorder", "actorBorder"), Role("actorTextColor"));
-                    else Node(node, Role("usecaseBkg", "mainBkg"), Role("usecaseBorder", "nodeBorder"), null);
+                    if (node.Shape == TopologyNodeShape.Actor) Node(node, Role("usecaseActorBkg", "actorBkg"), Role("usecaseActorBorder", "actorBorder"), Role("actorTextColor"), Readable);
+                    else Node(node, Role("usecaseBkg", "mainBkg"), Role("usecaseBorder", "nodeBorder"), null, Readable);
                     break;
-                case MermaidDiagramKind.Kanban when roles.Name != null: Node(node, Role("background"), Role("nodeBorder"), Role("textColor")); break;
+                case MermaidDiagramKind.Kanban when roles.Name == null: node.BorderColor ??= Named(new[] { "nodeBorder" }); break;
+                case MermaidDiagramKind.Kanban: Node(node, Role("background"), Role("nodeBorder"), Role("textColor"), Readable); break;
                 case MermaidDiagramKind.C4:
-                    if (kind?.StartsWith("Person", StringComparison.OrdinalIgnoreCase) == true) Node(node, Role("personBkg"), Role("personBorder"), null);
+                    if (kind?.StartsWith("Person", StringComparison.OrdinalIgnoreCase) == true) Node(node, Role("personBkg"), Role("personBorder"), null, Readable);
                     break;
                 case MermaidDiagramKind.EventModeling when node.Metadata.TryGetValue("mermaid.entityKind", out var entity):
                     // These pastel fills are fixed in every light Mermaid preset, so their captions keep a readable ink.
-                    var fill = Role("em" + entity + "Fill"); Node(node, fill, Role("em" + entity + "Stroke"), fill.HasValue ? ChartColorMath.TextOnBackground(fill.Value) : null);
+                    var fill = Role("em" + entity + "Fill"); Node(node, fill, Role("em" + entity + "Stroke"), fill.HasValue ? ChartColorMath.TextOnBackground(fill.Value) : null, Readable);
                     if (fill.HasValue) node.PaletteIndex = null;
                     break;
             }
@@ -135,29 +141,30 @@ internal static class MermaidFamilyPaints {
                 case MermaidDiagramKind.State:
                     // Concurrent regions draw only their divider. Nested composites alternate their fill by depth.
                     var fill = group.Presentation == TopologyGroupPresentation.Compartment ? null
-                        : Role(CompositeDepth(chart, group) % 2 == 0 || !Readable(Role("stateLabelColor"), "altBackground") ? "compositeBackground" : "altBackground");
-                    Group(group, fill, Outline(index, "stateBorder", "nodeBorder"), Role("stateLabelColor")); break;
-                case MermaidDiagramKind.UseCase: Group(group, Fill(index, "usecaseBoundaryBkg", "clusterBkg"), Outline(index, "usecaseBoundaryBorder", "clusterBorder"), Role("titleColor")); break;
-                case MermaidDiagramKind.Class: case MermaidDiagramKind.EntityRelationship: Group(group, Role("clusterBkg"), Role("clusterBorder"), Role("titleColor")); break;
+                        : Role(CompositeDepth(chart, group) % 2 == 0 || !ReadsOn(Role("stateLabelColor"), "altBackground") ? "compositeBackground" : "altBackground");
+                    Group(group, fill, Outline(index, "stateBorder", "nodeBorder"), Role("stateLabelColor"), Readable); break;
+                case MermaidDiagramKind.UseCase: Group(group, Fill(index, "usecaseBoundaryBkg", "clusterBkg"), Outline(index, "usecaseBoundaryBorder", "clusterBorder"), Role("titleColor"), Readable); break;
+                case MermaidDiagramKind.Class: case MermaidDiagramKind.EntityRelationship: Group(group, Role("clusterBkg"), Role("clusterBorder"), Role("titleColor"), Readable); break;
                 case MermaidDiagramKind.Kanban when roles.TryGet("cScale" + (index % 10 + 2), out var column):
                     if (document.Configuration.Preset!.HasAuthored("cScale" + (index % 10 + 2)) == false)
-                        column = ChartColorMath.PreciseColor.FromColor(column).AdjustHsl(lightness: ChartColorMath.RelativeLuminance(chart.Theme.Resolve(chart.ThemeMode).Background) > .5 ? 10 : -10).ToColor();
-                    Group(group, column, null, ChartColorMath.TextOnBackground(column)); break;
-                case MermaidDiagramKind.Architecture: Group(group, null, Role("archGroupBorderColor"), null); break;
-                case MermaidDiagramKind.EventModeling: Group(group, Role("emSwimlaneBackgroundOdd"), Role("emSwimlaneBackgroundStroke"), null); break;
+                        column = ChartColorMath.PreciseColor.FromColor(column).AdjustHsl(lightness: ChartColorMath.RelativeLuminance(canvas) > .5 ? 10 : -10).ToColor();
+                    Group(group, column, null, ChartColorMath.TextOnBackground(column), Readable); break;
+                case MermaidDiagramKind.Architecture: Group(group, null, Role("archGroupBorderColor"), null, Readable); break;
+                case MermaidDiagramKind.EventModeling: Group(group, Role("emSwimlaneBackgroundOdd"), Role("emSwimlaneBackgroundStroke"), null, Readable); break;
             }
         }
         foreach (var edge in chart.Edges) switch (document.Kind) {
-            case MermaidDiagramKind.State: Edge(edge, Role("transitionColor"), Role("transitionLabelColor"), Role("edgeLabelBackground")); break;
-            case MermaidDiagramKind.Requirement: Edge(edge, Role("relationColor"), Role("relationLabelColor"), Role("relationLabelBackground")); break;
-            case MermaidDiagramKind.Architecture: Edge(edge, Role("archEdgeColor"), null, null); break;
-            case MermaidDiagramKind.EventModeling: Edge(edge, Role("emRelationStroke"), null, null); break;
+            case MermaidDiagramKind.State: Edge(edge, Role("transitionColor"), Role("transitionLabelColor"), Role("edgeLabelBackground"), Readable); break;
+            // A label surface the source names here keeps the host theme's own text colour.
+            case MermaidDiagramKind.Requirement: Edge(edge, Role("relationColor"), Role("relationLabelColor"), Role("relationLabelBackground"), _ => null); break;
+            case MermaidDiagramKind.Architecture: Edge(edge, Role("archEdgeColor"), null, null, Readable); break;
+            case MermaidDiagramKind.EventModeling: Edge(edge, Role("emRelationStroke"), null, null, Readable); break;
             case MermaidDiagramKind.UseCase:
                 var caption = edge.Label ?? string.Empty;
                 var line = caption.IndexOf("include", StringComparison.OrdinalIgnoreCase) >= 0 ? Role("usecaseIncludeLine")
                     : caption.IndexOf("extend", StringComparison.OrdinalIgnoreCase) >= 0 ? Role("usecaseExtendLine") : null;
-                Edge(edge, line, null, Role("edgeLabelBackground")); break;
-            case MermaidDiagramKind.Class: case MermaidDiagramKind.EntityRelationship: Edge(edge, null, null, Role("edgeLabelBackground")); break;
+                Edge(edge, line, null, Role("edgeLabelBackground"), Readable); break;
+            case MermaidDiagramKind.Class: case MermaidDiagramKind.EntityRelationship: Edge(edge, null, null, Role("edgeLabelBackground"), Readable); break;
         }
     }
 
@@ -169,12 +176,12 @@ internal static class MermaidFamilyPaints {
         if (document.Kind == MermaidDiagramKind.Pie) return theme;
         var slots = roles.PaletteSlots(document.Kind); if (slots == null) return theme;
         var area = document.Kind == MermaidDiagramKind.Treemap;
-        return theme.Configure(builder => { Assign(builder.Light); Assign(builder.Dark); });
-        void Assign(VisualDesignTokens tokens) {
+        return theme.Configure(builder => { Assign(builder.Light, ThemeMode.Light); Assign(builder.Dark, ThemeMode.Dark); });
+        void Assign(VisualDesignTokens tokens, ThemeMode mode) {
             var palette = new ChartColor[slots.Length];
             for (var index = 0; index < palette.Length; index++) {
                 if (slots[index] is not { } slot) { palette[index] = tokens.Palette[index % tokens.Palette.Length]; continue; }
-                palette[index] = slot.Authored ? slot.Color : Visible(slot.Color, topology ? tokens.Background : tokens.ElevatedSurface, area ? AreaContrast : LineContrast);
+                palette[index] = slot.Authored ? slot.Color : Visible(slot.Color, Opaque(topology ? tokens.Background : tokens.ElevatedSurface, mode, roles), area ? AreaContrast : LineContrast);
             }
             tokens.Palette = palette;
         }
@@ -194,6 +201,20 @@ internal static class MermaidFamilyPaints {
         var step = ChartColorMath.RelativeLuminance(canvas) > .5 ? -4 : 4; var value = ChartColorMath.PreciseColor.FromColor(color); var result = color;
         for (var attempt = 0; attempt < 25 && ChartColorMath.ContrastRatio(result, canvas) < contrast; attempt++) { value = value.AdjustHsl(lightness: step); result = value.ToColor(); }
         return result;
+    }
+
+    /// <summary>One marker colour that stays visible on all four regions, including the ones the source recolours.</summary>
+    private static ChartColor PointColor(MermaidDocument document, MermaidThemePreset roles, ChartColor first) {
+        var regions = new ChartColor[4]; var authored = false;
+        for (var index = 0; index < 4; index++) {
+            var own = document.Configuration.Quadrant?.RegionFill(index + 1); authored |= own.HasValue;
+            regions[index] = own ?? (roles.TryGet("quadrant" + (index + 1) + "Fill", out var derived) ? derived : first);
+        }
+        var best = Visible(regions[0], regions[0], 3); if (!authored) return best;
+        double Lowest(ChartColor color) { var low = double.MaxValue; foreach (var region in regions) low = Math.Min(low, ChartColorMath.ContrastRatio(color, region)); return low; }
+        foreach (var candidate in new[] { ChartColor.Black, ChartColor.White })
+            if (Lowest(best) < 3 && Lowest(candidate) > Lowest(best)) best = candidate;
+        return best;
     }
 
     private static void ApplyTasks(Chart chart, MermaidGanttDocument document, MermaidThemePreset roles, ChartColor canvas) {
@@ -224,14 +245,31 @@ internal static class MermaidFamilyPaints {
         return depth;
     }
 
-    private static void Node(TopologyNode node, ChartColor? fill, ChartColor? stroke, ChartColor? text) {
+    /// <summary>
+    /// Readable text for a fill the source names when no source text colour is left to go with it, for example because
+    /// a host theme replaced it. Null keeps the theme's own text, which is preferred while it can be read.
+    /// </summary>
+    internal static ChartColor? Ink(ChartColor? fill, VisualThemeColors colors, MermaidThemePreset? roles) {
+        if (fill is not { } color || color.A == 0 || roles != null && (roles.TryGet("primaryTextColor", out _) || roles.TryGet("textColor", out _))) return null;
+        if (color.A < 255 && colors.Background.A == 255) color = ChartColorMath.CompositeOverOpaque(color, colors.Background);
+        return ChartColorMath.ContrastRatio(colors.Foreground, color) >= 4.5 ? (ChartColor?)null : ChartColorMath.AccessibleTextOnBackground(color);
+    }
+
+    /// <summary>A canvas that is not opaque shows whatever lies behind it, so contrast follows the light or dark look instead.</summary>
+    private static ChartColor Opaque(ChartColor canvas, ThemeMode mode, MermaidThemePreset roles) => canvas.A == 255 ? canvas
+        : mode == ThemeMode.Dark || MermaidThemePreset.IsDarkPreset(roles.Name) ? ChartColor.Black : ChartColor.White;
+
+    private static void Node(TopologyNode node, ChartColor? fill, ChartColor? stroke, ChartColor? text, Func<ChartColor?, ChartColor?> ink) {
         if (node.Shape == TopologyNodeShape.TextBlock) fill = null;
+        if (node.BackgroundColor == null) text ??= ink(fill);
         node.BackgroundColor ??= fill; node.Color ??= stroke; node.LabelColor ??= text;
     }
-    private static void Group(TopologyGroup group, ChartColor? fill, ChartColor? stroke, ChartColor? text) {
+    private static void Group(TopologyGroup group, ChartColor? fill, ChartColor? stroke, ChartColor? text, Func<ChartColor?, ChartColor?> ink) {
+        if (group.BackgroundColor == null) text ??= ink(fill);
         group.BackgroundColor ??= fill; group.BorderColor ??= stroke; group.LabelColor ??= text;
     }
-    private static void Edge(TopologyEdge edge, ChartColor? line, ChartColor? text, ChartColor? background) {
+    private static void Edge(TopologyEdge edge, ChartColor? line, ChartColor? text, ChartColor? background, Func<ChartColor?, ChartColor?> ink) {
+        if (edge.LabelBackgroundColor == null) text ??= ink(background);
         edge.Color ??= line; edge.LabelColor ??= text; edge.LabelBackgroundColor ??= background;
     }
 }

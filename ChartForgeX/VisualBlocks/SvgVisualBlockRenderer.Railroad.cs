@@ -5,6 +5,7 @@ using ChartForgeX.Primitives;
 using ChartForgeX.Svg;
 using ChartForgeX.Themes;
 using ChartForgeX.Typography;
+using ChartForgeX.Rendering;
 
 namespace ChartForgeX.VisualBlocks;
 
@@ -123,10 +124,13 @@ internal sealed partial class SvgVisualBlockRenderer {
             .Attribute("rx", reference ? 2 : 10).Attribute("fill", ((reference ? block.ReferenceFill : block.TerminalFill) ?? theme.CardBackground).ToCss()).Attribute("stroke", RailroadInk(block).ToCss())
             .Attribute("stroke-dasharray", expression.Kind == RailroadExpressionKind.Special ? "4 3" : null).EndEmptyElement().Line();
         var metrics = TextLayoutEngine.Measure(plan.Label, style);
-        WriteText(writer, plan.Label, x + 12, baseline - metrics.Height / 2 + VisualBlockRendering.TextAscent(style), plan.Width - 24, TextAlignment.Center, theme.Text, theme.FontFamily, style.FontSize, "500", "railroad-symbol-label");
+        WriteText(writer, plan.Label, x + 12, baseline - metrics.Height / 2 + VisualBlockRendering.TextAscent(style), plan.Width - 24, TextAlignment.Center, RailroadSymbolText(reference ? block.ReferenceFill : block.TerminalFill, theme), theme.FontFamily, style.FontSize, "500", "railroad-symbol-label");
         writer.EndElement().Line();
     }
     private static string Line(double x1, double y1, double x2, double y2) => new SvgPathDataBuilder().MoveTo(x1, y1).LineTo(x2, y2).Build();
+    /// <summary>The theme text, unless an explicit symbol fill would hide it.</summary>
+    private static ChartColor RailroadSymbolText(ChartColor? fill, ResolvedVisualTheme theme) =>
+        fill is { A: >= 128 } color && ChartColorMath.ContrastRatio(theme.Text, color) < 3 ? ChartColorMath.AccessibleTextOnBackground(color) : theme.Text;
     private static ChartColor RailroadInk(RailroadDiagramBlock block) => block.LineColor ?? block.Options.ResolvedTheme.Text;
     private static void RailroadRail(SvgMarkupWriter writer, string path, ChartColor ink, string role = "railroad-rail", bool dashed = false) =>
         writer.StartElement("path").Attribute("data-cfx-role", role).Attribute("d", path).Attribute("fill", "none").Attribute("stroke", ink.ToCss()).Attribute("stroke-width", 1.5).Attribute("stroke-dasharray", dashed ? "3 3" : null).EndEmptyElement().Line();

@@ -178,7 +178,7 @@ Configuration is limited to 65,536 characters across the YAML `config` declarati
 
 Unmapped `layout`, `look`, `defaultRenderer`, theme variables and family options remain inspectable without changing the native scene. Layout engines the native renderer does not match report `CFXM003`; other unmapped settings report `CFXM005`. Supported radar paint and typography settings are documented under [Radar Diagrams](#radar-diagrams). This does not reproduce Mermaid's browser geometry or every YAML form.
 
-Sources that name a Mermaid preset or `themeVariables` can look different after an upgrade from 5.5: presets now recolour every family, chart and block cards use `background` instead of `secondaryColor`, and presets no longer report an approximation warning. Hosts that want one look regardless of the source set `Presentation.Theme`.
+Sources that name a Mermaid preset or `themeVariables` can look different after an upgrade from 5.5: presets now recolour every family, chart and block cards use `background` instead of `secondaryColor`, and presets no longer report an approximation warning. A family variable that was ignored before, such as Gantt `taskBkgColor`, is now validated: a value that is not a literal colour, such as `var(--brand)`, reports `CFXM006` and stops the render instead of giving a warning. Hosts that want one look regardless of the source set `Presentation.Theme`.
 
 ## Process diagrams
 

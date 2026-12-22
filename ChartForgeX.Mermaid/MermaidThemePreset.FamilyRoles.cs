@@ -33,7 +33,7 @@ internal sealed partial class MermaidThemePreset {
     };
     internal static bool IsColorPreset(string? name) => name is "redux-color" or "redux-dark-color";
     private static bool IsMonochromePreset(string? name) => name is "redux" or "redux-dark";
-    private static bool IsDarkPreset(string? name) => name is "neo-dark" or "redux-dark" or "redux-dark-color";
+    internal static bool IsDarkPreset(string? name) => name is "neo-dark" or "redux-dark" or "redux-dark-color";
 
     /// <summary>
     /// Resolves the native palette slots of a family. A slot the source and preset leave open is null and keeps the
