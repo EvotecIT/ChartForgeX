@@ -106,8 +106,11 @@ internal static partial class VisualScheduleCompiler {
         var projection = frame?.Projection ?? GuideProjection(chart, context, plot, min, max, minimumExtent, maximumExtent, now);
         if (frame == null) builder.DataProjection = ChartDataProjection.TryCreate(projection, min, max, axis);
         double Project(double value) => ScheduleX(axis, value, min, max, projection);
-        using (builder.PushGroup(gantt ? "gantt" : "timeline", gantt ? "gantt-chart" : "timeline", Window(min, max))) {
-            if (gantt) RangeSectionBands(chart, context, builder, viewport, plot, items, slot, sectionColumn);
+        var collapsible = context.CaptureScheduleSections && sectionColumn > 0;
+        var window = Window(min, max);
+        if (context.CaptureScheduleRows) LinkLayoutMetadata(window, context, plot, slot, height);
+        using (builder.PushGroup(gantt ? "gantt" : "timeline", gantt ? "gantt-chart" : "timeline", window)) {
+            if (gantt) RangeSectionBands(chart, context, builder, viewport, plot, items, slot, sectionColumn, collapsible);
             if (frame == null) ScheduleBands(chart, context, builder, plot, Project);
             var obstacles = new List<LabelObstacle>();
             if (frame == null) Axis(chart, context, builder, viewport, layout, ticks, Project, Format,
@@ -116,7 +119,10 @@ internal static partial class VisualScheduleCompiler {
             foreach (var item in items) {
                 if (item.Marker || frame != null) continue;
                 var center = ScheduleRowCenter(chart, plot, (item.Row + .5) * slot);
-                LaneText(chart, context, builder, viewport, layout, chart.Series[item.Index].Name, null, center - height / 2, height, item.Index, pitch: slot, leading: sectionColumn);
+                LaneText(chart, context, builder, viewport, layout, chart.Series[item.Index].Name, null, center - height / 2, height, item.Index,
+                    collapsible ? chart.Series[item.Index].LaneGroup : null, slot, sectionColumn, collapsible ? plot.Top + item.Row * slot : null, section: collapsible);
+                if (context.CaptureScheduleRows) builder.AddRegion(new VisualSemanticRegion("schedule-lane-" + item.Index, "schedule-lane",
+                    new ChartRect(plot.Left, center - slot / 2, plot.Width, slot), chart.Series[item.Index].Name));
             }
             foreach (var item in items) {
                 if (item.Marker) continue;
@@ -141,6 +147,10 @@ internal static partial class VisualScheduleCompiler {
                 if (frame?.Model.GroupPlan.HasRegistered == true) {
                     metadata[ChartDomRoles.LaneIdAttribute] = series.InteractionIdentityKey;
                     frame.Model.GroupPlan.DescribeMark(metadata, series.LaneGroup);
+                }
+                if (collapsible) {
+                    metadata[ChartDomRoles.LaneIdAttribute] = series.InteractionIdentityKey;
+                    if (!string.IsNullOrWhiteSpace(series.LaneGroup)) metadata[ChartDomRoles.LaneGroupIdAttribute] = series.LaneGroup!;
                 }
                 if (openEnded) metadata["data-cfx-open"] = "true";
                 if (!visible) metadata["data-cfx-visible"] = "false";
@@ -193,7 +203,7 @@ internal static partial class VisualScheduleCompiler {
             Markers(chart, context, builder, plot, items, Project, Format, min, max, colors, obstacles, predecessors);
             if (frame == null && gantt && now.HasValue && now.Value >= min && now.Value <= max) Now(chart, context, builder, layout, Project(now.Value), now.Value);
             // Links are foreground annotations: successor fills must not cover their arrowheads; surface fills still own the antialiased contact edge.
-            if (gantt) Dependencies(chart, context, builder, plot, bySeries, renderedLinks, Project, slot, height, min, max, frame?.MarkSurfaces);
+            if (gantt) Dependencies(chart, context, builder, plot, bySeries, renderedLinks, Project, slot, height, min, max, frame?.MarkSurfaces, collapsible);
         }
         builder.CaptureChartReadouts(chart, (_, value) => layout.FormatTick(value), (_, value, _) => layout.FormatTick(value));
     }

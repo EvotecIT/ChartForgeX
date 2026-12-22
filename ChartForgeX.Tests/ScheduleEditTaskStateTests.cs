@@ -1,0 +1,136 @@
+using System.Globalization;
+using System.Xml.Linq;
+using ChartForgeX.Core;
+using ChartForgeX.Interactivity.Html;
+using ChartForgeX.Markup;
+using ChartForgeX.Primitives;
+using ChartForgeX.Rendering;
+using Xunit;
+
+namespace ChartForgeX.Tests;
+
+/// <summary>Classic Gantt tasks and state timeline segments: sections, editing targets and applying an accepted browser state.</summary>
+public sealed class ScheduleEditTaskStateTests {
+    internal static readonly DateTime Day = new(2026, 10, 5, 0, 0, 0, DateTimeKind.Utc);
+    private static readonly ChartStateCategory[] Categories = {
+        new("up", "Up", ChartColor.FromHex("#218A63")), new("down", "Down", ChartColor.FromHex("#D4302F"))
+    };
+
+    private static string N(double days) => Day.AddDays(days).ToOADate().ToString("R", CultureInfo.InvariantCulture);
+
+    internal static Chart Tasks(bool sections = true, bool reversed = false) {
+        var chart = Chart.Create().Size(900, 460).Title("Release plan");
+        chart.XAxis(axis => axis.Bounds(Day.AddDays(-2).ToOADate(), Day.AddDays(40).ToOADate()));
+        chart.Options.YAxis.Reversed = reversed;
+        ChartSeriesId Id(string value) => new(value);
+        string? Section(string value) => sections ? value : null;
+        chart.AddGanttTask("Discovery", Day, Day.AddDays(5), 1, group: Section("Plan"), id: Id("discovery"));
+        chart.AddGanttTask("Design", Day.AddDays(5), Day.AddDays(12), .6, chart.Series[^1], group: Section("Plan"), id: Id("design"));
+        chart.AddGanttTask("Build", Day.AddDays(12), Day.AddDays(24), .25, chart.Series[^1], group: Section("Deliver"), id: Id("build"));
+        chart.AddGanttTask("Test", Day.AddDays(20), Day.AddDays(28), 0, chart.Series[^1], group: Section("Deliver"), id: Id("test"));
+        chart.AddGanttMilestone("Ship", Day.AddDays(30), chart.Series[^1], group: Section("Deliver"), id: Id("ship"));
+        return chart;
+    }
+
+    // "up" runs from midnight to 08:00 in two source segments, so the drawing joins them into one bar.
+    internal static Chart States() => Chart.Create().Size(900, 340).Title("Service health").StateCategories(Categories)
+        .XAxis(axis => axis.Bounds(Day.ToOADate(), Day.AddDays(1).ToOADate()))
+        .AddStateTimelineLane("API", new[] {
+            new ChartStateTimelineSegment(Day, Day.AddHours(6), "up", "Probe"), new ChartStateTimelineSegment(Day.AddHours(6), Day.AddHours(8), "up", "Probe"),
+            new ChartStateTimelineSegment(Day.AddHours(8), Day.AddHours(10), "down", "Timeout"), new ChartStateTimelineSegment(Day.AddHours(12), Day.AddHours(24), "up")
+        }, id: new ChartSeriesId("api"))
+        .AddStateTimelineLane("DB", new[] { new ChartStateTimelineSegment(Day.AddHours(1), Day.AddHours(9), "up") }, id: new ChartSeriesId("db"));
+
+    [Fact]
+    public void AcceptedTasksKeepTheirIdentityProgressSectionAndDependencies() {
+        var state = "{\"lanes\":[{\"id\":\"design\",\"items\":[{\"start\":" + N(8) + ",\"end\":" + N(16) + ",\"category\":\"task\",\"sourceLane\":\"design\",\"source\":0}]},"
+            + "{\"id\":\"ship\",\"items\":[{\"start\":" + N(33) + ",\"end\":" + N(33) + ",\"category\":\"milestone\",\"sourceLane\":\"ship\",\"source\":0}]}]}";
+        var chart = HtmlScheduleEditState.Parse(state).ApplyTo(Tasks());
+        var design = chart.Series.Single(series => series.Id.Value == "design");
+        Assert.Equal(Day.AddDays(8).ToOADate(), design.GanttItems[0].Start); Assert.Equal(Day.AddDays(16).ToOADate(), design.GanttItems[0].End);
+        Assert.Equal(.6, design.GanttItems[0].Progress);
+        Assert.Equal(Day.AddDays(33).ToOADate(), chart.Series[4].GanttItems[0].Start);
+        Assert.True(chart.Series[4].GanttItems[0].IsMilestone);
+        Assert.Equal(new[] { "discovery>design", "design>build", "build>test", "test>ship" },
+            chart.GanttDependencies.Select(link => link.PredecessorId.Value + ">" + link.SuccessorId.Value));
+
+        // SVG, PNG and HTML read the same accepted chart.
+        var request = VisualExportRequest.ForChart(chart);
+        var scene = chart.Prepare(request.Context);
+        Assert.Equal(chart.ToSvg(), scene.ToSvg());
+        Assert.Equal(chart.ToPng(), scene.ToPng(request.RasterOptions));
+        var bar = Assert.Single(XDocument.Parse(chart.ToSvg()).Descendants(), node => (string?)node.Attribute("data-cfx-role") == "gantt-task" && (string?)node.Attribute("data-cfx-series-key") == "design");
+        Assert.Equal(N(8), (string?)bar.Attribute("data-cfx-start"));
+        Assert.Contains("data-cfx-start=\"" + N(8) + "\"", chart.ToInteractiveHtmlPage(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ARemovedTaskTakesOnlyItsOwnDependencies() {
+        var chart = HtmlScheduleEditState.Parse("{\"lanes\":[{\"id\":\"build\",\"items\":[]}]}").ApplyTo(Tasks());
+        Assert.DoesNotContain(chart.Series, series => series.Id.Value == "build");
+        Assert.Equal(new[] { "discovery>design", "test>ship" }, chart.GanttDependencies.Select(link => link.PredecessorId.Value + ">" + link.SuccessorId.Value));
+    }
+
+    [Fact]
+    public void AcceptedSegmentsKeepTheirDetailsAcrossLanes() {
+        string At(double hours) => N(hours / 24);
+        var state = "{\"lanes\":[{\"id\":\"api\",\"items\":[{\"start\":" + At(1) + ",\"end\":" + At(7) + ",\"category\":\"up\",\"sourceLane\":\"api\",\"source\":0}]},"
+            + "{\"id\":\"db\",\"items\":[{\"start\":" + At(10) + ",\"end\":" + At(12) + ",\"category\":\"down\",\"sourceLane\":\"api\",\"source\":2}]}]}";
+        var chart = HtmlScheduleEditState.Parse(state).ApplyTo(States());
+        Assert.Equal("Probe", Assert.Single(chart.Series[0].StateTimelineSegments).Detail);
+        var moved = Assert.Single(chart.Series[1].StateTimelineSegments);
+        Assert.Equal("Timeout", moved.Detail); Assert.Equal("down", moved.State);
+    }
+
+    [Theory]
+    [InlineData("{\"id\":\"ship\",\"items\":[{\"start\":46330,\"end\":46331,\"category\":\"milestone\",\"source\":0}]}")]
+    [InlineData("{\"id\":\"design\",\"items\":[{\"start\":46305,\"end\":46305,\"category\":\"milestone\",\"source\":0}]}")]
+    [InlineData("{\"id\":\"design\",\"items\":[{\"start\":46305,\"end\":null,\"category\":\"task\",\"source\":0}]}")]
+    [InlineData("{\"id\":\"design\",\"items\":[{\"start\":46305,\"end\":46307,\"category\":\"task\",\"sourceLane\":\"build\",\"source\":0}]}")]
+    public void AStateThatChangesTheKindOfATaskRowLeavesTheChartUnchanged(string lane) {
+        var chart = Tasks();
+        var before = chart.ToSvg();
+        var state = HtmlScheduleEditState.Parse("{\"lanes\":[{\"id\":\"discovery\",\"items\":[]}," + lane + "]}");
+        Assert.Throws<ArgumentException>(() => state.ApplyTo(chart));
+        Assert.Equal(before, chart.ToSvg());
+    }
+
+    [Fact]
+    public void TargetsLimitWhatTheEditorMayChange() {
+        static string Page(Chart chart, HtmlChartScheduleEditingTargets targets) => chart.ToInteractiveHtmlPage(options => {
+            options.ScheduleEditing.Enabled = true;
+            options.ScheduleEditing.Targets = targets;
+        });
+        const string bundle = "data-cfx-feature=\"schedule-edit\"";
+        Assert.Contains(bundle, Page(Tasks(), HtmlChartScheduleEditingTargets.All), StringComparison.Ordinal);
+        Assert.DoesNotContain(bundle, Page(Tasks(), HtmlChartScheduleEditingTargets.GanttLanes), StringComparison.Ordinal);
+        Assert.DoesNotContain(bundle, Page(States(), HtmlChartScheduleEditingTargets.GanttTasks), StringComparison.Ordinal);
+        Assert.Contains("&quot;targets&quot;:&quot;StateTimelines&quot;", Page(States(), HtmlChartScheduleEditingTargets.StateTimelines), StringComparison.Ordinal);
+        Assert.Throws<ArgumentOutOfRangeException>(() => new HtmlChartInteractionOptions().ScheduleEditing.Targets = (HtmlChartScheduleEditingTargets)64);
+    }
+
+    [Fact]
+    public void StaticDrawingsCarryNoEditingOrCollapseMetadata() {
+        foreach (var chart in new[] { Tasks(), States() }) {
+            var svg = chart.ToSvg();
+            foreach (var name in new[] { "data-cfx-section-slot", "data-cfx-link-layout", "data-cfx-row-top", "data-cfx-schedule-link" })
+                Assert.DoesNotContain(name, svg, StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public void MarkupSectionsMatchTheCSharpOnes() {
+        const string commands = "id plan\ntitle Release plan\ntype gantt\ntask Design 2026-10-05 2026-10-12 section=Plan\n"
+            + "task Build 2026-10-12 2026-10-20 section=Deliver\nmilestone Ship 2026-10-21 section=Deliver";
+        const string table = "```chartforgex timeline v1 {#plan title=\"Release plan\" type=gantt}\n| kind | label | start | end | section |\n| --- | --- | --- | --- | --- |\n"
+            + "| task | Design | 2026-10-05 | 2026-10-12 | Plan |\n| task | Build | 2026-10-12 | 2026-10-20 | Deliver |\n| milestone | Ship | 2026-10-21 | | Deliver |\n```";
+        var direct = new MarkupTimelineParser().Parse(commands);
+        Assert.Empty(direct.Diagnostics);
+        var fenced = new VisualMarkupParser().Parse(table);
+        Assert.Empty(fenced.Diagnostics);
+        foreach (var chart in new[] { direct.Document!.Chart, Assert.IsType<Chart>(Assert.Single(fenced.Artifacts).Model) }) {
+            Assert.Equal(new[] { "Plan", "Deliver" }, XDocument.Parse(chart.ToSvg()).Descendants()
+                .Where(node => (string?)node.Attribute("data-cfx-role") == "gantt-section").Select(node => (string?)node.Attribute("data-section")));
+        }
+    }
+}

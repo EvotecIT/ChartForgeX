@@ -1,5 +1,5 @@
-// ChartForgeX schedule feature: collapse and expand nested state timeline and Gantt lane groups.
-// Group identity is the registered ChartLaneGroup ID, so the collapsed set survives chart updates.
+// ChartForgeX schedule feature: collapse and expand nested state timeline and Gantt lane groups and classic Gantt sections.
+// Group identity is the registered ChartLaneGroup ID or the section name, so the collapsed set survives chart updates.
 (() => {
   const registry = window[Symbol.for('ChartForgeX.chartFeatures')] ||= {};
   if (registry.schedule) return;
@@ -25,7 +25,7 @@
       if (!row.level) { parents.length = 0; continue; }
       const { node, group: id, level } = row;
       if (!groups.has(id)) groups.set(id, { id, parent: node.dataset.cfxLaneGroupParent || null, level,
-        label: node.querySelector('[aria-label]')?.getAttribute('aria-label') || node.textContent.trim() || id,
+        label: node.dataset.cfxLaneGroupLabel || node.querySelector('[aria-label]')?.getAttribute('aria-label') || node.textContent.trim() || id,
         initial: node.dataset.cfxLaneGroupCollapsed === 'true', headers: [], lanes: new Set() });
       groups.get(id).headers.push(node);
       // One group ID may recur in source order. Tree navigation follows each occurrence.
@@ -38,13 +38,13 @@
     const ancestors = id => { const chain = []; for (let group = groups.get(id); group && !chain.includes(group.id); group = groups.get(group.parent)) chain.push(group.id); return chain; };
     rows.forEach(row => { row.chain = ancestors(row.group); if (row.level) row.chain.shift(); });
     rows.filter(row => row.lane).forEach(row => row.chain.forEach(id => groups.get(id)?.lanes.add(row.lane)));
-    const links = Array.from(svg.querySelectorAll('[data-cfx-schedule-link]'), node => ({
-      node, mirror: Number(node.dataset.cfxScheduleLink), line: node.querySelector('[data-cfx-role="gantt-dependency-line"]'),
-      arrow: node.querySelector('[data-cfx-role="gantt-dependency-arrow"]')
-    })).filter(link => link.line && link.arrow);
-    return { svg, groups, headers, rows, marks: readMarks(svg), links,
+    return { svg, groups, headers, rows, marks: readMarks(svg), links: readLinks(svg),
       reversed: svg.querySelector('[data-cfx-rows-reversed="true"]') !== null, focus: null };
   };
+  const readLinks = svg => Array.from(svg.querySelectorAll('[data-cfx-schedule-link]'), node => ({
+    node, mirror: Number(node.dataset.cfxScheduleLink), line: node.querySelector('[data-cfx-role="gantt-dependency-line"]'),
+    arrow: node.querySelector('[data-cfx-role="gantt-dependency-arrow"]')
+  })).filter(link => link.line && link.arrow);
   const readMarks = svg => {
     const marks = new Map();
     svg.querySelectorAll('[data-cfx-lane-id]').forEach(node => {
@@ -91,16 +91,39 @@
       arrow.setAttribute('d', arrow.getAttribute(originalPath).replace(vertex, (_, prefix, y) => prefix + (Number(y) + tipShift)));
     }
   };
+  // A classic section names itself beside its band, without a header row. Collapsed, the band keeps one row for the name.
+  const bandHeight = 'data-cfx-section-height';
+  const layoutBand = (band, height, shift) => {
+    if (!band) return;
+    if (!band.hasAttribute(bandHeight)) band.setAttribute(bandHeight, band.getAttribute('height'));
+    shiftNode(band, shift);
+    if (height) { band.setAttribute('height', height); return; }
+    band.setAttribute('height', band.getAttribute(bandHeight));
+    band.removeAttribute(bandHeight);
+  };
   // Rows inside a collapsed group give their space to the rows below; print and export still read the expanded drawing.
   const layout = (root, state, expanded = false) => {
-    let removed = 0;
+    let removed = 0, keepRow = false;
     const hiddenRows = [];
     for (const row of state.rows) {
       const hidden = !expanded && row.chain.some(id => isCollapsed(root, state, id));
       const shift = hidden ? 0 : (state.reversed ? removed : -removed);
       const nodes = row.lane ? [row.node, ...(state.marks.get(row.lane) || [])] : [row.node];
       nodes.forEach(node => { hideNode(node, hidden); shiftNode(node, hidden ? 0 : shift); });
-      if (hidden) { removed += row.height; hiddenRows.push(row); }
+      const slot = Number(row.node.dataset.cfxSectionSlot);
+      if (slot) {
+        const band = row.node.parentNode.querySelector('[data-cfx-role="gantt-section-band"]');
+        const full = Number(band.getAttribute(bandHeight) || band.getAttribute('height'));
+        keepRow = !expanded && isCollapsed(root, state, row.group);
+        layoutBand(band, keepRow && slot, shift + (keepRow && state.reversed ? full - slot : 0));
+        if (keepRow) shiftNode(row.node, shift + (state.reversed ? full - slot : slot - full) / 2);
+      }
+      if (hidden) {
+        const height = keepRow ? 0 : row.height;
+        keepRow = false;
+        removed += height;
+        hiddenRows.push({ ...row, height });
+      }
     }
     layoutLinks(state, hiddenRows);
     for (const group of state.groups.values()) {
@@ -117,10 +140,10 @@
     state.groups.forEach(group => group.headers.forEach(header => header.setAttribute('tabindex', header === node ? '0' : '-1')));
     state.focus = node;
   };
-  const toggleIcon = (node, size) => {
+  const toggleIcon = (node, size, gap) => {
     let box; try { box = node.getBBox(); } catch (_) { return; }
     if (!box || !box.width) return;
-    const icon = document.createElementNS(svgNs, 'path'), x = box.x + box.width + 6, y = box.y + box.height / 2, s = Math.min(size, box.height / 2);
+    const icon = document.createElementNS(svgNs, 'path'), x = box.x + box.width + gap, y = box.y + box.height / 2, s = Math.min(size, box.height / 2);
     icon.setAttribute('d', 'M ' + (x - s / 2) + ' ' + (y - s / 4) + ' L ' + x + ' ' + (y + s / 4) + ' L ' + (x + s / 2) + ' ' + (y - s / 4));
     icon.setAttribute('class', 'cfx-lane-toggle'); icon.setAttribute('aria-hidden', 'true');
     node.appendChild(icon);
@@ -144,7 +167,8 @@
       children.get(parent).push(node.id);
       node.setAttribute('role', 'treeitem'); node.setAttribute('aria-level', String(group.level)); node.setAttribute('aria-label', group.label);
       node.setAttribute('data-cfx-lane-header', '');
-      toggleIcon(node, 8);
+      // The name column of a section leaves one theme space before the task titles.
+      if (node.dataset.cfxSectionSlot) toggleIcon(node, 5, 5.5); else toggleIcon(node, 8, 6);
     }
     // Keep paint in its native SVG rows while each header owns its own accessible subtree.
     for (const [parent, ids] of children) {
@@ -256,6 +280,7 @@
   // Export copies drop the browser collapse state and tree chrome.
   const expand = copy => {
     copy.querySelectorAll('[data-cfx-lane-transform]').forEach(node => shiftNode(node, 0));
+    copy.querySelectorAll('[' + bandHeight + ']').forEach(node => layoutBand(node, 0, 0));
     copy.querySelectorAll('[' + originalPath + ']').forEach(restoreLink);
     copy.querySelectorAll('.cfx-lane-collapsed').forEach(node => hideNode(node, false));
     copy.querySelectorAll('[data-cfx-lane-header]').forEach(clearHeader);
@@ -264,7 +289,7 @@
   };
   const refresh = root => {
     const state = groupsByRoot.get(root);
-    if (state) { state.marks = readMarks(state.svg); layout(root, state); }
+    if (state) { state.marks = readMarks(state.svg); state.links = readLinks(state.svg); layout(root, state); }
   };
   const captureFocus = (root, node) => {
     const state = groupsByRoot.get(root);

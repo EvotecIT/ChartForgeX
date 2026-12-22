@@ -149,9 +149,16 @@ public sealed class VisualRenderContext {
         if (capture == CaptureScheduleRows) return this;
         var copy = Copy(); copy.CaptureScheduleRows = capture; return copy;
     }
+    /// <summary>Whether classic Gantt sections carry the row geometry the browser adapter collapses them with.</summary>
+    internal bool CaptureScheduleSections { get; private set; }
+    internal VisualRenderContext WithScheduleSections(bool capture) {
+        if (capture == CaptureScheduleSections) return this;
+        var copy = Copy(); copy.CaptureScheduleSections = capture; return copy;
+    }
     /// <summary>Carries the host's preparation requests onto a context rebuilt with another layout or frame.</summary>
     internal VisualRenderContext WithRequestsOf(VisualRenderContext source) =>
-        WithNativeValueSource(source.CaptureNativeValueSource).WithEditableProgress(source.EditableProgress).WithScheduleRows(source.CaptureScheduleRows);
+        WithNativeValueSource(source.CaptureNativeValueSource).WithEditableProgress(source.EditableProgress).WithScheduleRows(source.CaptureScheduleRows)
+            .WithScheduleSections(source.CaptureScheduleSections);
     internal VisualSceneTextCapture? NativeTextCapture { get; private set; }
     internal VisualRenderContext WithNativeTextCapture(VisualSceneTextCapture? capture) {
         if (ReferenceEquals(capture, NativeTextCapture)) return this;
@@ -159,7 +166,7 @@ public sealed class VisualRenderContext {
     }
     private VisualRenderContext Copy() => new(Layout, Theme, ThemeMode, Frame, _font) {
         NativeTextCapture = NativeTextCapture, CaptureNativeValueSource = CaptureNativeValueSource, EditableProgress = EditableProgress,
-        CaptureScheduleRows = CaptureScheduleRows
+        CaptureScheduleRows = CaptureScheduleRows, CaptureScheduleSections = CaptureScheduleSections
     };
     /// <summary>Gets the resolved layout.</summary>
     public VisualLayoutOptions Layout { get; }

@@ -103,9 +103,9 @@ internal static partial class VisualScheduleCompiler {
     }
 
     private static void LaneText(Chart chart, VisualRenderContext context, VisualSceneBuilder builder, ChartRect viewport, ScheduleLayout layout,
-        string name, string? summary, double top, double height, int index, string? group = null, double pitch = 0, double leading = 0, double? rowTop = null, int depth = 0) {
+        string name, string? summary, double top, double height, int index, string? group = null, double pitch = 0, double leading = 0, double? rowTop = null, int depth = 0, bool section = false) {
         var style = VisualStateSceneTools.TickStyle(chart, context); var plot = layout.Plot; var gap = context.Theme.Spacing;
-        var hasCollapseGeometry = rowTop.HasValue && chart.Options.StateTimeline.Groups.Count > 0;
+        var hasCollapseGeometry = rowTop.HasValue && (section || chart.Options.StateTimeline.Groups.Count > 0);
         if (chart.Options.ShowGrid) {
             var grid = chart.Options.ResolvePreparedGridLineStyle();
             // Schedules draw no row rules by default; an explicitly authored grid style keeps them.
@@ -129,7 +129,7 @@ internal static partial class VisualScheduleCompiler {
             ScheduleRowState(chart, context, builder, viewport, plot, top, height, pitch, index, state!);
             style = EmphasizedRowStyle(style);
         }
-        using var row = builder.PushGroup("schedule-lane-row-" + index, ChartDomRoles.ScheduleRow, LaneMetadata(chart, index, group, rowTop));
+        using var row = builder.PushGroup("schedule-lane-row-" + index, ChartDomRoles.ScheduleRow, LaneMetadata(chart, index, group, rowTop, section));
         if (showName) {
             var inset = (emphasized ? 6 : 0) + leading;
             var columnWidth = Math.Max(0, plot.Left - viewport.Left - gap - inset);

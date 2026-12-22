@@ -39,6 +39,9 @@ internal sealed class ChartLaneGroupPlan {
     /// <summary>Renderer detail: rows are drawn bottom to top.</summary>
     public const string RowsReversedAttribute = "data-cfx-rows-reversed";
 
+    /// <summary>Renderer detail: the row height a collapsed classic Gantt section keeps for its name.</summary>
+    public const string SectionSlotAttribute = "data-cfx-section-slot";
+
     /// <summary>Returns the root-to-leaf keys a lane group resolves to, or an empty chain for an ungrouped lane.</summary>
     public IReadOnlyList<string> Chain(string? group) {
         if (group == null) return Array.Empty<string>();

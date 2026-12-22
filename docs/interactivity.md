@@ -85,7 +85,8 @@ tooltip reader never carries any:
 | `isolate` | `LegendToggles` | 2 KiB | 1 KiB |
 | `hierarchy` | A Treemap or Sunburst series | 8 KiB | 3 KiB |
 | `drilldown` | `Drilldown` targets | 6 KiB | 3 KiB |
-| `schedule` | State timelines, Gantt lanes or mixed schedules | 9 KiB | 4 KiB |
+| `schedule` | State timelines, Gantt lanes, mixed schedules or classic Gantt charts with sections | 10 KiB | 4 KiB |
+| `schedule-edit` | `ScheduleEditing.Enabled` with a lane or task to edit | 27 KiB | 10.5 KiB |
 
 Topology and graph Explorer pages inline their own runtimes, measured from
 `HtmlInteractiveTopologyRenderer.Script()` and
@@ -930,9 +931,72 @@ var chart = Chart.Create().Title("Incidents and changes")
     }, group: "eu/dc");
 ```
 
-Editing stays off unless `ScheduleEditing.Enabled` is set. A point can then be
-moved, regrouped or removed, but not resized; the exported state gives it the
-same `start` and `end`. Items added in the editor are intervals.
+Sections of a classic Gantt chart collapse the same way. Pass the section name as
+`group:` to `AddGanttTask` and `AddGanttMilestone`. The section name is the group
+ID, unless `AddLaneGroup` registers that ID with its own label. A collapsed
+section keeps one row for its name, and connectors to its hidden tasks are hidden
+with them. Classic sections have one level. In a chart that mixes tasks with lanes or
+timeline items, register the group with `AddLaneGroup` to make it collapsible.
+
+### Schedule editing
+
+`ScheduleEditing.Enabled` lets readers change the schedule in the browser. It is
+off by default. Every edit is a proposal: the host can cancel the
+`cfxscheduleedit` event or return `false`, or a reason, from
+`controller.setScheduleValidator(edit => …)`. An accepted edit raises
+`cfxschedulechange`; a rejected one raises `cfxscheduleeditrejected` and leaves
+the drawing as it was.
+
+| | Gantt lane items | State timeline segments | Classic Gantt tasks |
+| --- | --- | --- | --- |
+| Move (drag, Alt+Left/Right) | Yes | Yes | Yes, milestones too |
+| Resize (drag an edge, Alt+Shift+Left/Right) | Intervals | Yes | Yes, except milestones and zero-length tasks |
+| Change lane (drag, Alt+Up/Down) | Between Gantt lanes | Between state timeline lanes | No |
+| Add (double-click, Insert) | Yes | Yes | No |
+| Remove (Delete) | Yes | Yes | Yes, with its dependencies |
+
+Escape cancels a drag. `ScheduleEditing.Targets` limits editing to some of the
+three kinds, for example `HtmlChartScheduleEditingTargets.GanttTasks`.
+
+```csharp
+var chart = Chart.Create().Title("Release plan");
+chart.AddGanttTask("Design", design, build, .6, group: "Plan", id: new ChartSeriesId("design"));
+chart.AddGanttTask("Build", build, ship, dependsOn: chart.Series[0], group: "Deliver", id: new ChartSeriesId("build"));
+var html = chart.ToInteractiveHtmlPage(options => {
+    options.ScheduleEditing.Enabled = true;
+    options.ScheduleEditing.SnapMinutes = 1440;
+});
+
+// Later, with the JSON from getScheduleState() or cfxschedulechange:
+HtmlScheduleEditState.Parse(json).ApplyTo(chart);
+```
+
+`ApplyTo` changes the chart, so SVG, PNG and HTML all render the accepted
+schedule. Give each task and lane a stable `id:`; the state names rows by it.
+
+- **Tasks** keep their ID, progress, section, style and dependencies. Edits don't
+  reschedule linked tasks: the event's `item.dependsOn` lists the predecessors, so
+  a host can reject a start it doesn't want. Connectors follow the bars while
+  dragging. A removed task leaves an empty row until the host renders the
+  accepted state. Colours come from the series order, so set `color:` when a
+  task must keep its colour after another one is removed.
+- **Segments** that touch, share a state and have the same detail are drawn as one
+  bar and edited as one. `item.sources` lists the source segments it joins, and the
+  state exports each of them separately. Shortening the bar drops the segments it
+  no longer covers.
+- **Open-ended tasks** close when a reader drags their end.
+- **Points** in a Gantt lane move, change lane or are removed, but don't resize; the
+  state gives them the same `start` and `end`. Items added in the editor are
+  intervals.
+
+Editing needs a linear or time X axis in its normal direction. Charts with a
+reversed, logarithmic, symmetric-logarithmic, trading-session or otherwise
+unevenly spaced X axis stay read-only. Vertical Gantt markers and `AddTimelineItem`
+ranges can't be edited.
+
+Migration: with editing enabled, state timeline segments and classic Gantt tasks
+are now editable too. Set `ScheduleEditing.Targets` to
+`HtmlChartScheduleEditingTargets.GanttLanes` to keep the earlier behaviour.
 
 Hosts that mount assetless sections or replace another chart family with a
 schedule can register `HtmlInteractiveChartRenderer.FeatureScript` alongside

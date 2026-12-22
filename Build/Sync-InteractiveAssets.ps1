@@ -62,8 +62,11 @@ $assets = @(
 )
 # Feature bundles are self-contained and register with whichever runtime loads them.
 foreach ($feature in 'motion', 'data', 'office-loader', 'isolate', 'hierarchy', 'drilldown', 'schedule', 'pdf', 'schedule-edit') {
+    # A larger feature keeps ordered fragments in a folder of its own name.
+    $source = "ChartForgeX.Interactivity.Html/Assets/interactive.features/$feature"
+    if (-not (Test-Path -LiteralPath (Join-Path $root $source) -PathType Container)) { $source += '.js' }
     $assets += @{
-        Source = "ChartForgeX.Interactivity.Html/Assets/interactive.features/$feature.js"
+        Source = $source
         Target = "ChartForgeX.Interactivity.Html/Assets/interactive.feature.$feature.js"
         OptimizeJavaScript = $true
         Feature = $true

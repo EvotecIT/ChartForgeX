@@ -84,10 +84,11 @@ internal static class HtmlInteractiveAssets {
     internal static HtmlChartRuntime RuntimeFor(HtmlChartInteractionOptions options, ChartForgeX.Core.Chart chart) =>
         options.ScheduleEditing.Supports(chart) ? HtmlChartRuntime.Full : options.Runtime;
 
-    /// <summary>Includes the schedule feature for lane charts that can gain nested groups in a host update.</summary>
+    /// <summary>Includes the schedule feature for lane charts that can gain nested groups in a host update, and for classic Gantt sections.</summary>
     internal static bool HasScheduleLanes(ChartForgeX.Core.Chart chart) => ChartForgeX.Core.ChartSeriesKindTraits.IsMixedSchedule(chart)
         || System.Linq.Enumerable.Any(chart.Series, series => series.Kind == ChartForgeX.Core.ChartSeriesKind.StateTimeline
-            || series.Kind == ChartForgeX.Core.ChartSeriesKind.GanttLane);
+            || series.Kind == ChartForgeX.Core.ChartSeriesKind.GanttLane
+            || series.Kind == ChartForgeX.Core.ChartSeriesKind.Gantt && series.LaneGroup != null);
 
     internal static bool HasHierarchy(ChartForgeX.Core.Chart chart) => System.Linq.Enumerable.Any(chart.Series,
         series => series.Kind == ChartForgeX.Core.ChartSeriesKind.Treemap || series.Kind == ChartForgeX.Core.ChartSeriesKind.Sunburst);

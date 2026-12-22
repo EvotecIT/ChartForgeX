@@ -9,7 +9,7 @@ using ChartForgeX.Typography;
 namespace ChartForgeX.Interactivity.Html;
 
 /// <summary>
-/// The accepted Gantt lane state that the browser editor exports through <c>getScheduleState()</c> and the
+/// The accepted schedule state that the browser editor exports through <c>getScheduleState()</c> and the
 /// <c>cfxschedulechange</c> event. Apply it to the source chart to render the accepted edits as SVG, PNG or HTML.
 /// </summary>
 public sealed class HtmlScheduleEditState {
@@ -60,66 +60,103 @@ public sealed class HtmlScheduleEditState {
     private static double? Number(Dictionary<string, GeoJsonValue> values, string name) =>
         values.TryGetValue(name, out var value) && !value.IsNull ? value.AsNumber(name) : null;
 
+    internal const string Task = "task", Milestone = "milestone";
+
+    internal static string TaskCategory(ChartGanttItem item) => item.IsMilestone ? Milestone : Task;
+
     /// <summary>
-    /// Replaces the items of each listed Gantt lane with the accepted items. Items that keep their <c>sourceLane</c> and
-    /// <c>source</c> keep their original label, detail, label presentation, fill pattern and mark options unless the state names new values.
-    /// Explicit observation IDs stay with items that remain in their original series.
+    /// Replaces the items of each listed lane with the accepted items. Gantt lane items and state timeline segments that keep their
+    /// <c>sourceLane</c> and <c>source</c> keep their original label, detail, label presentation, fill pattern and mark options
+    /// unless the state names new values. Explicit observation IDs stay with items that remain in their original series.
+    /// A classic Gantt task or milestone is its own lane: it takes the accepted dates and keeps its series ID, progress, section,
+    /// style and dependencies. A task lane without items removes the task and the dependencies that involve it.
     /// Lanes the state does not list are unchanged.
     /// </summary>
     /// <param name="chart">The chart the edited page was rendered from.</param>
     /// <returns>The same chart, for chaining.</returns>
     public Chart ApplyTo(Chart chart) {
         if (chart == null) throw new ArgumentNullException(nameof(chart));
-        var lanes = chart.Series.Where(series => series.Kind == ChartSeriesKind.GanttLane)
-            .GroupBy(series => series.InteractionIdentityKey, StringComparer.Ordinal).ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
+        var lanes = chart.Series.Where(series => series.Kind is ChartSeriesKind.GanttLane or ChartSeriesKind.StateTimeline or ChartSeriesKind.Gantt)
+            .ToDictionary(series => series.InteractionIdentityKey, StringComparer.Ordinal);
         var replacements = new List<Action>();
         var referenced = new HashSet<(string Lane, int Source)>();
         foreach (var lane in Lanes) {
-            if (!lanes.TryGetValue(lane.Id, out var series)) throw new ArgumentException("Schedule state names an unknown Gantt lane: " + lane.Id, nameof(chart));
-            var items = new List<(ChartGanttLaneItem Value, ChartObservationId? Id, string? Caption, TextStyleOverride? Style, ChartFillPattern? Pattern)>(lane.Items.Count);
-            foreach (var item in lane.Items) {
-                if (!item.Source.HasValue) {
-                    if (item.SourceLane != null) throw new ArgumentException("Schedule state names a source lane without an item index.", nameof(chart));
-                    items.Add((Item(item.Start, item.End, item.Category, item.Label, item.Detail), null, null, null, null));
-                    continue;
-                }
-                var sourceLane = item.SourceLane ?? lane.Id;
-                var index = item.Source.Value;
-                if (!lanes.TryGetValue(sourceLane, out var sourceSeries) || index >= sourceSeries.GanttLaneItems.Count || !referenced.Add((sourceLane, index)))
-                    throw new ArgumentException("Schedule state names a missing or repeated source item: " + sourceLane + "/" + index + ".", nameof(chart));
-                var original = sourceSeries.GanttLaneItems[index];
-                var accepted = Item(item.Start, item.End, item.Category, item.Label ?? original.Label, item.Detail ?? original.Detail)
-                    .WithMarkOptions(original.MarkOptions);
-                if (accepted.IsPoint != original.IsPoint)
-                    throw new ArgumentException("Schedule state changes a point into an interval or an interval into a point: " + sourceLane + "/" + index + ".", nameof(chart));
-                items.Add((accepted,
-                    sourceSeries == series && sourceSeries.ObservationIds.TryGetValue(index, out var id) ? id : (ChartObservationId?)null,
-                    index < sourceSeries.PointLabels.Count ? sourceSeries.PointLabels[index] : null,
-                    index < sourceSeries.PointDataLabelStyles.Count ? sourceSeries.PointDataLabelStyles[index]?.Clone() : null,
-                    index < sourceSeries.PointFillPatterns.Count ? sourceSeries.PointFillPatterns[index] : null));
-            }
-            var ordered = items.OrderBy(item => item.Value.Start).ThenBy(item => item.Value.End ?? double.MaxValue).ToArray();
-            replacements.Add(() => {
-                series.ReplaceGanttLaneItems(ordered.Select(item => item.Value));
-                var ids = new List<KeyValuePair<int, ChartObservationId>>();
-                for (var index = 0; index < ordered.Length; index++) {
-                    var (_, id, caption, style, pattern) = ordered[index];
-                    if (id.HasValue) ids.Add(new KeyValuePair<int, ChartObservationId>(index, id.Value));
-                    if (caption != null) series.PointLabel(index, caption);
-                    if (pattern.HasValue) {
-                        while (series.PointFillPatterns.Count <= index) series.PointFillPatterns.Add(null);
-                        series.PointFillPatterns[index] = pattern;
-                    }
-                    if (style == null) continue;
-                    while (series.PointDataLabelStyles.Count <= index) series.PointDataLabelStyles.Add(null);
-                    series.PointDataLabelStyles[index] = style;
-                }
-                series.RestoreObservationIds(ids);
-            });
+            if (!lanes.TryGetValue(lane.Id, out var series)) throw new ArgumentException("Schedule state names an unknown lane: " + lane.Id, nameof(chart));
+            if (series.Kind == ChartSeriesKind.Gantt) replacements.Add(TaskReplacement(chart, series, lane));
+            else if (series.Kind == ChartSeriesKind.StateTimeline)
+                replacements.Add(LaneReplacement(lane, series, lanes, referenced, source => source.StateTimelineSegments, Segment,
+                    value => value.Start, value => value.End, value => series.ReplaceStateTimelineSegments(value)));
+            else replacements.Add(LaneReplacement(lane, series, lanes, referenced, source => source.GanttLaneItems, LaneItem,
+                value => value.Start, value => value.End ?? double.MaxValue, value => series.ReplaceGanttLaneItems(value)));
         }
         // Validate every lane before changing any, so a rejected state leaves the chart as it was.
         foreach (var replace in replacements) replace();
         return chart;
+    }
+
+    private static ChartGanttLaneItem LaneItem(HtmlScheduleEditItem item, ChartGanttLaneItem? original) {
+        if (original is not { } source) return Item(item.Start, item.End, item.Category, item.Label, item.Detail);
+        var accepted = Item(item.Start, item.End, item.Category, item.Label ?? source.Label, item.Detail ?? source.Detail).WithMarkOptions(source.MarkOptions);
+        return accepted.IsPoint == source.IsPoint ? accepted
+            : throw new ArgumentException("Schedule state changes a point into an interval or an interval into a point: " + item.SourceLane + "/" + item.Source + ".");
+    }
+
+    private static ChartStateTimelineSegment Segment(HtmlScheduleEditItem item, ChartStateTimelineSegment? original) {
+        if (!item.End.HasValue) throw new ArgumentException("Schedule state leaves a state timeline segment without an end.");
+        return new ChartStateTimelineSegment(item.Start, item.End.Value, item.Category, item.Detail ?? original?.Detail).WithMarkOptions(original?.MarkOptions);
+    }
+
+    private static Action TaskReplacement(Chart chart, ChartSeries series, HtmlScheduleEditLane lane) {
+        if (lane.Items.Count == 0) return () => chart.RemoveSeries(series);
+        var item = lane.Items[0];
+        if (lane.Items.Count > 1 || series.GanttItems.Count != 1 || item.Source != 0 || item.SourceLane != null && item.SourceLane != lane.Id)
+            throw new ArgumentException("Schedule state must keep one original item in each Gantt task row: " + lane.Id + ".", nameof(chart));
+        var original = series.GanttItems[0];
+        if (original.IsVerticalMarker || item.Category != TaskCategory(original) || original.IsMilestone && item.End != item.Start || !item.End.HasValue && !original.IsOpenEnded)
+            throw new ArgumentException("Schedule state changes the kind of a Gantt row: " + lane.Id + ".", nameof(chart));
+        var accepted = (item.End.HasValue ? new ChartGanttItem(item.Start, item.End.Value, original.Progress, original.IsMilestone)
+            : ChartGanttItem.OpenEnded(item.Start, original.Progress)).WithMarkOptions(original.MarkOptions);
+        return () => series.UpdateGanttItem(0, accepted);
+    }
+
+    private static Action LaneReplacement<T>(HtmlScheduleEditLane lane, ChartSeries series, Dictionary<string, ChartSeries> lanes,
+        HashSet<(string Lane, int Source)> referenced, Func<ChartSeries, IReadOnlyList<T>> read, Func<HtmlScheduleEditItem, T?, T> create,
+        Func<T, double> start, Func<T, double> end, Action<IEnumerable<T>> replace) where T : struct {
+        var items = new List<(T Value, ChartObservationId? Id, string? Caption, TextStyleOverride? Style, ChartFillPattern? Pattern)>(lane.Items.Count);
+        foreach (var item in lane.Items) {
+            if (!item.Source.HasValue) {
+                if (item.SourceLane != null) throw new ArgumentException("Schedule state names a source lane without an item index.", nameof(lane));
+                items.Add((create(item, null), null, null, null, null));
+                continue;
+            }
+            var sourceLane = item.SourceLane ?? lane.Id;
+            var index = item.Source.Value;
+            if (!lanes.TryGetValue(sourceLane, out var source) || source.Kind != series.Kind || index >= read(source).Count || !referenced.Add((sourceLane, index)))
+                throw new ArgumentException("Schedule state names a missing or repeated source item: " + sourceLane + "/" + index + ".", nameof(lane));
+            items.Add((create(item, read(source)[index]),
+                source == series && source.ObservationIds.TryGetValue(index, out var id) ? id : (ChartObservationId?)null,
+                index < source.PointLabels.Count ? source.PointLabels[index] : null,
+                index < source.PointDataLabelStyles.Count ? source.PointDataLabelStyles[index]?.Clone() : null,
+                index < source.PointFillPatterns.Count ? source.PointFillPatterns[index] : null));
+        }
+        var ordered = items.OrderBy(item => start(item.Value)).ThenBy(item => end(item.Value)).ToArray();
+        return () => {
+            replace(ordered.Select(item => item.Value));
+            var ids = new List<KeyValuePair<int, ChartObservationId>>();
+            for (var index = 0; index < ordered.Length; index++) {
+                var (_, id, caption, style, pattern) = ordered[index];
+                if (id.HasValue) ids.Add(new KeyValuePair<int, ChartObservationId>(index, id.Value));
+                if (caption != null) series.PointLabel(index, caption);
+                if (pattern.HasValue) {
+                    while (series.PointFillPatterns.Count <= index) series.PointFillPatterns.Add(null);
+                    series.PointFillPatterns[index] = pattern;
+                }
+                if (style == null) continue;
+                while (series.PointDataLabelStyles.Count <= index) series.PointDataLabelStyles.Add(null);
+                series.PointDataLabelStyles[index] = style;
+            }
+            series.RestoreObservationIds(ids);
+        };
     }
 
     /// <summary>Writes the state as the same JSON the browser exports.</summary>
@@ -157,7 +194,7 @@ public sealed class HtmlScheduleEditState {
     }
 }
 
-/// <summary>One edited Gantt lane in an <see cref="HtmlScheduleEditState"/>.</summary>
+/// <summary>One edited lane or classic Gantt task row in an <see cref="HtmlScheduleEditState"/>.</summary>
 public sealed class HtmlScheduleEditLane {
     internal HtmlScheduleEditLane(string id, IReadOnlyList<HtmlScheduleEditItem> items) { Id = id; Items = items; }
 
@@ -168,7 +205,7 @@ public sealed class HtmlScheduleEditLane {
     public IReadOnlyList<HtmlScheduleEditItem> Items { get; }
 }
 
-/// <summary>One accepted item in an edited Gantt lane.</summary>
+/// <summary>One accepted Gantt lane item, state timeline segment or classic Gantt task.</summary>
 public sealed class HtmlScheduleEditItem {
     internal HtmlScheduleEditItem(double start, double? end, string category, string? label, string? detail, string? sourceLane, int? source) {
         Start = start; End = end; Category = category; Label = label; Detail = detail; SourceLane = sourceLane; Source = source;
@@ -180,13 +217,13 @@ public sealed class HtmlScheduleEditItem {
     /// <summary>Gets the end as an OLE Automation date, or null for an open item.</summary>
     public double? End { get; }
 
-    /// <summary>Gets the category key.</summary>
+    /// <summary>Gets the category or state key. A classic Gantt row has <c>task</c> or <c>milestone</c>.</summary>
     public string Category { get; }
 
-    /// <summary>Gets an explicit label, or null to keep the original item's label.</summary>
+    /// <summary>Gets an explicit Gantt lane item label, or null to keep the original item's label. Segments and tasks have no item label.</summary>
     public string? Label { get; }
 
-    /// <summary>Gets an explicit detail, or null to keep the original item's detail.</summary>
+    /// <summary>Gets an explicit detail, or null to keep the original item's detail. Classic Gantt tasks have no detail.</summary>
     public string? Detail { get; }
 
     /// <summary>Gets the lane the item was first rendered in, or null for an added item.</summary>

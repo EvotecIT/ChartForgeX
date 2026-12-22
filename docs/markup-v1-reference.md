@@ -145,8 +145,8 @@ Core commands:
 | `size <width>x<height>` | Sets chart size. |
 | `today <date-or-number>` | Sets the Gantt today marker. |
 | `item <label> <start> <end> [color=<hex>]` | Adds a timeline range. |
-| `task <label> <start> <end> [progress=<number>] [dependsOn=<index>] [color=<hex>]` | Adds a Gantt task. |
-| `milestone <label> <date> [dependsOn=<index>] [color=<hex>]` | Adds a milestone. |
+| `task <label> <start> <end> [progress=<number>] [dependsOn=<index>] [color=<hex>] [section=<name>]` | Adds a Gantt task. Consecutive tasks with the same section share a labelled band. |
+| `milestone <label> <date> [dependsOn=<index>] [color=<hex>] [section=<name>]` | Adds a milestone. |
 
 Dates are parsed as invariant dates when possible; numeric axis values are also accepted.
 

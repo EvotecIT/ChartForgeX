@@ -45,7 +45,7 @@ public sealed partial class HtmlInteractiveChartRenderer {
         var adaptive = options.ResponsiveLayout == HtmlChartResponsiveLayout.Adaptive;
         // A host update can opt a Gantt report into editing. Fetch the bundle only when an editable section mounts.
         var deferred = options.ExternalAssets != null && (runtime == HtmlChartRuntime.Full || adaptive)
-            && chart.Series.Any(series => series.Kind == ChartSeriesKind.GanttLane) ? HtmlChartFeatureBundles.ScheduleEdit : HtmlChartFeatureBundles.None;
+            && HtmlChartScheduleEditingOptions.HasEditableRows(chart) ? HtmlChartFeatureBundles.ScheduleEdit : HtmlChartFeatureBundles.None;
         HtmlInteractivePage.EndDocument(writer, options.Nonce, options.ExternalAssets, runtime, options.ReaderFeatures, adaptive,
             HtmlInteractiveAssets.FeatureBundlesFor(options, chart) | section.DrilldownAssets.Bundles, deferred);
         return HtmlStrictStyles.Apply(writer.Build(), options.Nonce);
@@ -207,7 +207,7 @@ public sealed partial class HtmlInteractiveChartRenderer {
         // The authored request remains the intrinsic host basis when a narrow drawing becomes active.
         var context = (drawingContext ?? request.Context).WithNativeValueSource(options.CaptureNativeValueSource)
             .WithEditableProgress(options.ProgressEditing.Enabled)
-            .WithScheduleRows(options.ScheduleEditing.Supports(chart));
+            .WithScheduleRows(options.ScheduleEditing.Supports(chart)).WithScheduleSections(true);
         var adaptive = options.ResponsiveLayout == HtmlChartResponsiveLayout.Adaptive;
         if (adaptive) ValidateAdaptiveOptions(options.Adaptive);
         if (adaptive && !narrow && preparedDrawing == null) {
@@ -244,7 +244,7 @@ public sealed partial class HtmlInteractiveChartRenderer {
             NativeNavigation = BuildXNavigation(chart, options, prepared, context, viewport, scope, fullDrawing),
             HierarchyNavigation = BuildHierarchyNavigation(options, prepared),
             ScheduleSource = options.ScheduleEditing.Supports(chart) && prepared.Scene.DataProjection?.HasX == true
-                ? HtmlChartScheduleEditingOptions.SourceJson(chart, prepared, options.ScheduleEditing.NewItemCategory) : null,
+                ? HtmlChartScheduleEditingOptions.SourceJson(chart, prepared, options.ScheduleEditing) : null,
             PrepareNarrow = adaptive && !narrow ? () => PrepareChartSection(chart, options, titleFallback, assetSource, viewport,
                 AdaptiveDrawingContext(context, options.Adaptive), true, narrowDrawing, fullNarrowDrawing,
                 polarViewport: polarViewport, requirePolar: requirePolar, visibility: visibility) : null

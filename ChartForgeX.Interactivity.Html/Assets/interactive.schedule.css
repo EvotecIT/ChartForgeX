@@ -9,8 +9,12 @@
   .cfx-interactive-chart [data-cfx-lane-header]:focus-visible { outline-color: Highlight; }
   .cfx-interactive-chart .cfx-lane-toggle { stroke: CanvasText; }
 }
-/* Opt-in Gantt lane editing. */
-.cfx-interactive-chart[data-cfx-schedule-edit] [data-cfx-role="gantt-lane-item"], .cfx-interactive-chart [data-cfx-schedule-item] { cursor: grab; touch-action: none; }
+/* Opt-in editing. The editing options name their targets only when a host narrows them. */
+.cfx-interactive-chart[data-cfx-schedule-edit]:not([data-cfx-schedule-edit*='"targets"']) :is([data-cfx-role="gantt-lane-item"], [data-cfx-role="gantt-task"], [data-cfx-role="gantt-milestone"], [data-cfx-role="state-timeline-segment"]),
+.cfx-interactive-chart[data-cfx-schedule-edit*="GanttLanes"] [data-cfx-role="gantt-lane-item"],
+.cfx-interactive-chart[data-cfx-schedule-edit*="GanttTasks"] :is([data-cfx-role="gantt-task"], [data-cfx-role="gantt-milestone"]),
+.cfx-interactive-chart[data-cfx-schedule-edit*="StateTimelines"] [data-cfx-role="state-timeline-segment"],
+.cfx-interactive-chart [data-cfx-schedule-item] { cursor: grab; touch-action: none; }
 .cfx-interactive-chart .cfx-schedule-deleted { display: none; }
 .cfx-interactive-chart [data-cfx-schedule-item]:focus-visible { outline: 2px solid var(--cfx-focus-ring); outline-offset: 2px; }
 .cfx-interactive-chart .cfx-schedule-status { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }

@@ -9,7 +9,7 @@ namespace ChartForgeX.Rendering;
 
 internal static partial class VisualScheduleCompiler {
     private static void Dependencies(Chart chart, VisualRenderContext context, VisualSceneBuilder builder, ChartRect plot,
-        IReadOnlyDictionary<int, RangeItem> items, IReadOnlyList<ChartGanttOrdinalDependency> links, Func<double, double> project, double slot, double height, double minimum, double maximum, IReadOnlyList<ChartRect>? otherSurfaces = null) {
+        IReadOnlyDictionary<int, RangeItem> items, IReadOnlyList<ChartGanttOrdinalDependency> links, Func<double, double> project, double slot, double height, double minimum, double maximum, IReadOnlyList<ChartRect>? otherSurfaces = null, bool collapsible = false) {
         // Connectors are context, not data: a light 1px secondary-ink route with a small chevron, so bars stay the subject.
         var ink = context.Theme.Resolve(context.ThemeMode).MutedForeground;
         var color = ChartColorMath.WithOpacity(ink, DependencyOpacity);
@@ -50,7 +50,7 @@ internal static partial class VisualScheduleCompiler {
             var id = "gantt-dependency-" + previous.Index + "-" + item.Index;
             var metadata = new Dictionary<string, string> { ["data-cfx-source"] = "series-" + previous.Index, ["data-cfx-target"] = "series-" + item.Index,
                 ["data-cfx-predecessor-id"] = chart.Series[previous.Index].Id.Value, ["data-cfx-successor-id"] = chart.Series[item.Index].Id.Value };
-            if (otherSurfaces != null && chart.Options.StateTimeline.Groups.Count > 0) {
+            if (collapsible || otherSurfaces != null && chart.Options.StateTimeline.Groups.Count > 0) {
                 // Browser collapse compresses the connector's original Y coordinates along with its endpoint rows.
                 metadata["data-cfx-schedule-link"] = VisualStateSceneTools.Number(plot.Top + plot.Bottom);
             }
@@ -69,6 +69,13 @@ internal static partial class VisualScheduleCompiler {
                     strokeWidth: context.Theme.AxisStrokeWidth, role: "gantt-dependency-arrow", paint: paint);
             }
         }
+    }
+
+    /// <summary>Gives the browser editor the connector measurements, so an edited task keeps the route the static renderer draws.</summary>
+    private static void LinkLayoutMetadata(Dictionary<string, string> metadata, VisualRenderContext context, ChartRect plot, double slot, double height) {
+        var arrow = DependencyArrowExtent(height);
+        metadata["data-cfx-link-layout"] = string.Join(" ", new[] { plot.Left, plot.Top, plot.Right, plot.Bottom, slot, height, arrow,
+            DependencyStubLength(context, arrow), DependencyClearance(context), context.Theme.AxisStrokeWidth / 2, context.Theme.BarRadius }.Select(VisualStateSceneTools.Number));
     }
 
     private static double DependencyClearance(VisualRenderContext context) => context.Theme.AxisStrokeWidth / 2 + Math.Max(2, context.Theme.Spacing / 4);
