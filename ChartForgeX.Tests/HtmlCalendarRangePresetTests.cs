@@ -11,13 +11,13 @@ public sealed class HtmlCalendarRangePresetTests {
     private static readonly TimeZoneInfo Warsaw = TimeZoneInfo.FindSystemTimeZoneById("Europe/Warsaw");
 
     private static DateTime Start(DateTime end, HtmlChartXRangePreset preset, TimeZoneInfo? zone = null) {
-        var chart = Chart.Create().Size(640, 360).XAxis(x => x.TimeScale(zone).Bounds(end.AddYears(-6).ToOADate(), end.ToOADate()))
+        var chart = Chart.Create().Size(640, 360).XAxis(x => x.TimeScale(zone).Bounds(ChartDateTime.ToOADate(end.AddYears(-6)), ChartDateTime.ToOADate(end)))
             .AddLine("Readings", new[] { new ChartPoint(end.AddYears(-6), 2), new ChartPoint(end, 4) });
         var html = new HtmlInteractiveChartRenderer().PrepareSection(chart, configure: options => {
             options.XNavigation.Enabled = true; options.XNavigation.RangePresets.Add(preset);
         }).Html;
         var span = double.Parse(Regex.Match(html, "data-cfx-x-preset=\"([^\"]+)\"").Groups[1].Value, CultureInfo.InvariantCulture);
-        return DateTime.SpecifyKind(DateTime.FromOADate(Math.Round((end.ToOADate() - span) * 86400) / 86400), DateTimeKind.Utc);
+        return DateTime.SpecifyKind(DateTime.FromOADate(Math.Round((ChartDateTime.ToOADate(end) - span) * 86400) / 86400), DateTimeKind.Utc);
     }
 
     private static DateTime Utc(int year, int month, int day, int hour = 0, int minute = 0) => new(year, month, day, hour, minute, 0, DateTimeKind.Utc);
