@@ -194,11 +194,6 @@ public sealed class MermaidFamilyThemeTests {
         Assert.Contains("#8a2be2", Render("Class", arrays).Artifact!.ToSvg(), StringComparison.OrdinalIgnoreCase);
         var hosted = Render("Class", arrays, new MermaidPresentationOptions { Theme = VisualTheme.Graphite() }).Artifact!.ToSvg();
         Assert.DoesNotContain("#8a2be2", hosted, StringComparison.OrdinalIgnoreCase); Assert.DoesNotContain("#2e8b57", hosted, StringComparison.OrdinalIgnoreCase);
-
-        const string sequence = "%%{init: " + arrays + "}%%\nsequenceDiagram\nA->>B: Hi\n";
-        Assert.Contains("#8a2be2", MermaidRenderer.Render(sequence).Artifact!.ToSvg(), StringComparison.OrdinalIgnoreCase);
-        var options = new MermaidRenderOptions { Presentation = new MermaidPresentationOptions { Theme = VisualTheme.Graphite() } };
-        Assert.DoesNotContain("#8a2be2", MermaidRenderer.Render(sequence, options).Artifact!.ToSvg(), StringComparison.OrdinalIgnoreCase);
     }
 
     [Theory]

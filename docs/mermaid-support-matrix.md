@@ -85,7 +85,7 @@ From strongest to weakest:
 4. The source's shared colours (`primaryColor`, `lineColor`, `background` and the rest), its colour arrays and its preset.
 5. The native Graphite theme.
 
-A host theme therefore replaces the whole preset and everything derived from it, while colours authored for one mark stay. Ishikawa is the exception: its `mainBkg` fills every box, so the host theme replaces it. A diagram without a theme keeps the native look.
+A host theme therefore replaces the whole preset and everything derived from it, while colours authored for one mark stay. Ishikawa is the exception: its `mainBkg` fills every box, so the host theme replaces it. Sequence keeps colour arrays the source writes, as participant colours. A diagram without a theme keeps the native look.
 
 ### Presets
 

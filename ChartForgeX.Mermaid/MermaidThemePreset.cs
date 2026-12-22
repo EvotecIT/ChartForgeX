@@ -30,8 +30,8 @@ internal sealed partial class MermaidThemePreset {
         // The base colours fill whole theme tokens, which a host theme replaces; individually named marks remain.
         if(family&&hostTheme)foreach(var role in MermaidThemeFamilies.BaseColors)values.Remove(role);
         var colors=new Dictionary<string,ChartColor>(StringComparer.Ordinal);foreach(var pair in values)colors[pair.Key]=pair.Value.ToColor();
-        // The outline and tint arrays are shared across marks, so a host theme replaces them with the other shared colours.
-        var palette=(name=="redux-color"||name=="redux-dark-color")&&!hostTheme;
+        // A host theme replaces the shared outline and tint arrays. Sequence keeps authored arrays as literal participant colours.
+        var palette=(name=="redux-color"||name=="redux-dark-color")&&!(family&&hostTheme);
         return new MermaidThemePreset(selected,colors,palette?Clone(backgrounds??DefaultBackgrounds(selected)):null,palette?Clone(borders??DefaultBorders(selected)):null,topology,authored.Keys,backgrounds!=null,borders!=null);
     }
     internal bool TryGet(string name,out ChartColor value)=>_colors.TryGetValue(name,out value);
