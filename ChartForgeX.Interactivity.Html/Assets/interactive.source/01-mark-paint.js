@@ -16,6 +16,16 @@
     return { nodes, trees: Array.from(trees) };
   };
 
+  // A colour to copy from a node into a scope. Its written form keeps theme variables following the page, so it is used
+  // wherever it gives the colour shown now; a stylesheet override, or a variable the scope can't see, copies that colour.
+  const livePaint = (node, name, scope) => {
+    if (!node) return 'currentColor';
+    const shown = getComputedStyle(node)[name], written = node.closest('[' + name + ']')?.getAttribute(name);
+    const probe = scope.appendChild(document.createElement('i')); probe.style[name] = written;
+    const same = getComputedStyle(probe)[name] === shown; probe.remove();
+    return same && written || shown;
+  };
+
   const paintStyle = (node, styles) => {
     if (styles.has(node)) return styles.get(node);
     const style = getComputedStyle(node); styles.set(node, style); return style;
