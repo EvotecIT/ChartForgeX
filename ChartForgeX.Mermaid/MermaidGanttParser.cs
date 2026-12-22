@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.Text.RegularExpressions;
 
 namespace ChartForgeX.Mermaid;
 
@@ -223,7 +222,6 @@ internal static partial class MermaidGanttParser {
             // can silently acquire today's year or date from partial text.
             return MermaidGanttInputDateFormat.TryParseCompleteFallback(text, out value);
         } catch (FormatException) { return false; }
-        catch (RegexMatchTimeoutException) { return false; }
     }
 
     internal static string ToDotNetDateFormat(string value) {
