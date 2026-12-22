@@ -1,4 +1,5 @@
 using ChartForgeX.Mermaid;
+using ChartForgeX.Primitives;
 using ChartForgeX.Raster;
 using ChartForgeX.Themes;
 using ChartForgeX.VisualArtifacts;
@@ -56,6 +57,9 @@ public sealed class RailroadInterchangeTests {
         Assert.NotNull(original.TerminalFill); Assert.NotNull(original.ReferenceFill); Assert.NotNull(original.LineColor);
         Assert.Equal((original.TerminalFill, original.ReferenceFill, original.LineColor), (imported.TerminalFill, imported.ReferenceFill, imported.LineColor));
         Assert.Equal(original.ToPng(), imported.ToPng());
+        original.TerminalFill = ChartColor.FromHex("#2468AC").WithCssVariable("--terminal");
+        imported = VisualArtifactInterchangeEnvelope.FromJson(themed.ToInterchangeJson()).ToRailroadDiagramBlock();
+        Assert.Equal("--terminal", imported.TerminalFill!.Value.CssVariable); Assert.Equal(original.TerminalFill, imported.TerminalFill);
         Assert.DoesNotContain("terminalFill", Draw(grammar).ToInterchangeJson(), StringComparison.OrdinalIgnoreCase);
     }
 

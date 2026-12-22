@@ -26,6 +26,7 @@ internal static class MermaidFamilyPaints {
         var canvas = chart.Options.Theme.Resolve(chart.Options.ThemeMode).ElevatedSurface;
         switch (document.Kind) {
             case MermaidDiagramKind.Pie:
+                PaintSlices(chart, roles, canvas);
                 if (roles.TryGet("pieTitleTextColor", out var pieTitle)) chart.TitleStyle(style => style.Color = pieTitle);
                 if (roles.TryGet("pieLegendTextColor", out var legend)) chart.LegendStyle(style => style.Color = legend);
                 if (roles.TryGet("pieStrokeColor", out var outline))
@@ -33,6 +34,10 @@ internal static class MermaidFamilyPaints {
                 break;
             case MermaidDiagramKind.Radar: case MermaidDiagramKind.Treemap:
                 if (roles.TryGet("titleColor", out var title)) chart.TitleStyle(style => style.Color = title);
+                // A curve colour the source names belongs to that series, so callers can read it from the model.
+                if (document.Kind == MermaidDiagramKind.Radar && roles.PaletteSlots(document.Kind) is { } curves)
+                    for (var index = 0; index < chart.Series.Count; index++)
+                        if (curves[index % curves.Length] is { Authored: true } curve) chart.Series[index].Color = curve.Color;
                 break;
             case MermaidDiagramKind.XYChart when roles.PlotPalette != null:
                 var plot = roles.PlotPalette.Split(',');
@@ -49,8 +54,8 @@ internal static class MermaidFamilyPaints {
         var roles = Resolve(document, block.Options.ThemeMode, host); if (roles == null) return;
         block.Options.Theme = WithPalette(block.Options.Theme, document, roles);
         void Token(string role, Action<VisualDesignTokens, ChartColor> assign) {
-            // Theme tokens belong to an explicit host theme; only individually painted marks stay with the source.
-            if (host?.Theme != null || !roles.TryGet(role, out var color)) return;
+            // With a host theme only the marks the source names individually are still resolved here.
+            if (!roles.TryGet(role, out var color)) return;
             block.Options.Theme = block.Options.Theme.Configure(builder => { assign(builder.Light, color); assign(builder.Dark, color); });
         }
         switch (document.Kind) {
@@ -63,7 +68,7 @@ internal static class MermaidFamilyPaints {
                 Token("treeView.descriptionColor", (tokens, color) => { tokens.Muted = color; tokens.MutedForeground = color; });
                 Token("treeView.highlightStroke", (tokens, color) => tokens.Status.Info = new VisualTokenColor(color, color));
                 break;
-            case MermaidDiagramKind.Ishikawa: Token("mainBkg", (tokens, color) => tokens.Surface = color); break;
+            case MermaidDiagramKind.Ishikawa when host?.Theme == null: Token("mainBkg", (tokens, color) => tokens.Surface = color); Token("textColor", (tokens, color) => tokens.Muted = color); break;
             case MermaidDiagramKind.Railroad when block is RailroadDiagramBlock railroad:
                 if (roles.TryGet("mainBkg", out var reference) || roles.TryGet("primaryColor", out reference)) railroad.ReferenceFill ??= reference;
                 if (roles.TryGet("secondaryColor", out var terminal)) railroad.TerminalFill ??= terminal;
@@ -156,18 +161,27 @@ internal static class MermaidFamilyPaints {
         document.Configuration.Preset?.Resolve(mode, host?.Theme != null, document.Configuration.Theme);
 
     private static VisualTheme WithPalette(VisualTheme theme, MermaidDocument document, MermaidThemePreset roles, bool topology = false) {
+        // Slices are ranked by value in the native palette but coloured by source order in Mermaid; PaintSlices handles them.
+        if (document.Kind == MermaidDiagramKind.Pie) return theme;
         var slots = roles.PaletteSlots(document.Kind); if (slots == null) return theme;
-        var area = document.Kind is MermaidDiagramKind.Pie or MermaidDiagramKind.Treemap;
-        var names = MermaidThemeFamilies.PaletteRoles(document.Kind, roles.Name)!;
+        var area = document.Kind == MermaidDiagramKind.Treemap;
         return theme.Configure(builder => { Assign(builder.Light); Assign(builder.Dark); });
         void Assign(VisualDesignTokens tokens) {
             var palette = new ChartColor[slots.Length];
             for (var index = 0; index < palette.Length; index++) {
-                if (slots[index] is not ChartColor color) { palette[index] = tokens.Palette[index % tokens.Palette.Length]; continue; }
-                var authored = index < names.Length && document.Configuration.Preset!.HasAuthored(names[index]);
-                palette[index] = authored ? color : Visible(color, topology ? tokens.Background : tokens.ElevatedSurface, area ? AreaContrast : LineContrast);
+                if (slots[index] is not { } slot) { palette[index] = tokens.Palette[index % tokens.Palette.Length]; continue; }
+                palette[index] = slot.Authored ? slot.Color : Visible(slot.Color, topology ? tokens.Background : tokens.ElevatedSurface, area ? AreaContrast : LineContrast);
             }
             tokens.Palette = palette;
+        }
+    }
+
+    private static void PaintSlices(Chart chart, MermaidThemePreset roles, ChartColor canvas) {
+        if (roles.PaletteSlots(MermaidDiagramKind.Pie) is not { } slots) return;
+        foreach (var series in chart.Series) {
+            while (series.PointColors.Count < series.Points.Count) series.PointColors.Add(null);
+            for (var index = 0; index < series.Points.Count; index++)
+                if (slots[index % slots.Length] is { } slot) series.PointColors[index] = slot.Authored ? slot.Color : Visible(slot.Color, canvas, AreaContrast);
         }
     }
 

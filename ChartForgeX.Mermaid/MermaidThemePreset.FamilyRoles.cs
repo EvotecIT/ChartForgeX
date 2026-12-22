@@ -37,21 +37,28 @@ internal sealed partial class MermaidThemePreset {
 
     /// <summary>
     /// Resolves the native palette slots of a family. A slot the source and preset leave open is null and keeps the
-    /// native colour; null overall means the family has no source palette.
+    /// native colour; null overall means the family has no source palette. Colours the source names for one slot
+    /// replace whatever the preset cycles there.
     /// </summary>
-    internal ChartColor?[]? PaletteSlots(MermaidDiagramKind kind) {
+    internal MermaidPaletteSlot?[]? PaletteSlots(MermaidDiagramKind kind) {
+        var slots = new List<MermaidPaletteSlot?>();
         // The colour presets cycle their outline array through branches and timeline periods instead of the scale.
         if (kind is MermaidDiagramKind.GitGraph or MermaidDiagramKind.Timeline && _borders is { Length: > 0 }) {
-            var cycle = new ChartColor?[_borders.Length];
-            for (var index = 0; index < cycle.Length; index++) cycle[index] = _borders[index];
-            if (kind == MermaidDiagramKind.GitGraph && TryGet("nodeBorder", out var trunk)) cycle[0] = trunk;
-            return cycle;
+            foreach (var border in _borders) slots.Add(new MermaidPaletteSlot(border, _authoredBorders));
+            if (kind == MermaidDiagramKind.GitGraph && TryGet("nodeBorder", out var trunk)) slots[0] = new MermaidPaletteSlot(trunk, _authored.Contains("nodeBorder"));
+        } else {
+            var roles = MermaidThemeFamilies.PaletteRoles(kind, Name); if (roles == null) return null;
+            var array = kind == MermaidDiagramKind.Venn && _authoredBorders || kind == MermaidDiagramKind.Journey && _authoredBackgrounds;
+            foreach (var role in roles)
+                slots.Add(TryGet(role, out var color) ? new MermaidPaletteSlot(color, _authored.Contains(role) || array && IsColorPreset(Name)) : (MermaidPaletteSlot?)null);
         }
-        var roles = MermaidThemeFamilies.PaletteRoles(kind, Name);
-        if (roles == null) return null;
-        var slots = new ChartColor?[roles.Length]; var any = false;
-        for (var index = 0; index < slots.Length; index++) if (TryGet(roles[index], out var color)) { slots[index] = color; any = true; }
-        return any ? slots : null;
+        var names = MermaidThemeFamilies.PaletteNames(kind); var cycle = slots.Count;
+        for (var index = 0; names != null && index < names.Length; index++) {
+            if (!_authored.Contains(names[index]) || !TryGet(names[index], out var named)) continue;
+            while (slots.Count <= index) slots.Add(slots[slots.Count % cycle]);
+            slots[index] = new MermaidPaletteSlot(named, true);
+        }
+        return slots.Exists(slot => slot.HasValue) ? slots.ToArray() : null;
     }
 
     /// <summary>
@@ -180,4 +187,11 @@ internal sealed partial class MermaidThemePreset {
         text("doneTaskBkgColor", "lightgrey"); text("critBkgColor", "red"); text("todayLineColor", "red"); text("gridColor", "lightgrey");
         if (name == "redux-dark-color") copy("altSectionBkgColor", new[] { "background" }); else text("altSectionBkgColor", "white");
     }
+}
+
+/// <summary>One resolved palette colour and whether the source wrote it, in which case it is painted unchanged.</summary>
+internal readonly struct MermaidPaletteSlot {
+    internal MermaidPaletteSlot(ChartColor color, bool authored) { Color = color; Authored = authored; }
+    internal ChartColor Color { get; }
+    internal bool Authored { get; }
 }

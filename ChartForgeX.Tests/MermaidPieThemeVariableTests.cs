@@ -1,6 +1,5 @@
 using ChartForgeX.Mermaid;
 using ChartForgeX.Primitives;
-using ChartForgeX.Themes;
 using Xunit;
 
 namespace ChartForgeX.Tests;
@@ -14,10 +13,17 @@ public sealed class MermaidPieThemeVariableTests {
         Assert.False(result.HasErrors);
         Assert.DoesNotContain(result.Diagnostics, item => item.Message.Contains("themeVariables.pie", System.StringComparison.Ordinal));
         var chart = MermaidPieRendering.ToChart((MermaidPieDocument)result.Document!);
-        var palette = chart.Options.Theme.Resolve(chart.Options.ThemeMode).Palette;
-        Assert.Equal(ChartColor.FromHex("#ff0000"), palette[0]);
-        Assert.Equal(VisualTheme.Graphite().Resolve(ThemeMode.Light).Palette[1], palette[1]);
-        Assert.Equal(ChartColor.FromHex("#0000ff"), palette[2]);
+        var colors = chart.Series[0].PointColors;
+        Assert.Equal(ChartColor.FromHex("#ff0000"), colors[0]);
+        Assert.Null(colors[1]);
+        Assert.Equal(ChartColor.FromHex("#0000ff"), colors[2]);
         Assert.Equal(ChartColor.FromHex("#112233"), chart.Options.TitleStyle.Color);
+    }
+
+    [Fact]
+    public void SliceColoursFollowSourceOrderRatherThanValueOrder() {
+        var chart = new MermaidParser().ParsePie("%%{init: {'theme':'forest','themeVariables':{'pie1':'#ff0000'}}}%%\npie\n\"Dogs\" : 10\n\"Cats\" : 40\n").Document!.ToChart();
+        Assert.Equal(ChartColor.FromHex("#ff0000"), chart.Series[0].PointColors[0]);
+        Assert.NotNull(chart.Series[0].PointColors[1]); Assert.NotEqual(chart.Series[0].PointColors[0], chart.Series[0].PointColors[1]);
     }
 }

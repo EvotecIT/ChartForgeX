@@ -13,17 +13,14 @@ public sealed class MermaidRadarThemeTests {
     private const string Body = "radar-beta\ntitle Styled radar\naxis Coverage, Policy, Response, Recovery\ncurve current[\"Current\"]{90,45,80,60}\ncurve target[\"Target\"]{95,85,90,80}\nmax 100\ngraticule circle\n";
     private const string Source = "---\nconfig:\n  themeVariables:\n    fontSize: 18\n    titleColor: '#7C3AED'\n    cScale0: '#2563EB'\n    cScale1: '#EA580C'\n    radar:\n      axisColor: '#16A34A'\n      axisStrokeWidth: 3\n      axisLabelFontSize: 15\n      graticuleColor: '#64748B'\n      graticuleOpacity: 0.12\n      graticuleStrokeWidth: 1.5\n      curveOpacity: 0.25\n      curveStrokeWidth: 4\n      legendFontSize: 16\n---\n" + Body;
 
-    private static ChartColor Colour(Chart chart, int index) =>
-        ChartSeriesColours.Resolve(chart.Series[index], index, chart.Options.Theme.Resolve(chart.Options.ThemeMode));
-
     [Fact]
     public void AuthoredThemeVariablesReachNativeOwnersAndSurviveRepeatedPresentation() {
         var parsed = new MermaidParser().ParseRadar(Source);
         Assert.Empty(parsed.Diagnostics);
         var chart = parsed.Document!.ToChart();
         Assert.Equal(ChartColor.FromHex("#7C3AED"), chart.Options.TitleStyle.Color);
-        Assert.Equal(ChartColor.FromHex("#2563EB"), Colour(chart, 0));
-        Assert.Equal(ChartColor.FromHex("#EA580C"), Colour(chart, 1));
+        Assert.Equal(ChartColor.FromHex("#2563EB"), chart.Series[0].Color);
+        Assert.Equal(ChartColor.FromHex("#EA580C"), chart.Series[1].Color);
         Assert.Equal(3, chart.Options.Polar.AxisStroke!.Width);
         Assert.Equal(1.5, chart.Options.Polar.GridStroke!.Width);
         Assert.Equal(.12, chart.Options.Polar.GridFillOpacity);
@@ -42,7 +39,7 @@ public sealed class MermaidRadarThemeTests {
         var source = Source.Replace(Body, "%%{init: {'themeVariables': {'cScale0': 'red', 'radar': {'curveStrokeWidth': 0, 'curveOpacity': 0, 'graticuleOpacity': 0, 'axisStrokeWidth': 0}}}}%%\n" + Body);
         var parsed = new MermaidParser().ParseRadar(source); Assert.Empty(parsed.Diagnostics);
         var chart = parsed.Document!.ToChart();
-        Assert.Equal(ChartColor.FromHex("#FF0000"), Colour(chart, 0));
+        Assert.Equal(ChartColor.FromHex("#FF0000"), chart.Series[0].Color);
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         Assert.DoesNotContain(prepared.Scene.Nodes, node => node.Role == "radar-outline" || node.Role == "legend-line");
         Assert.Equal(8, prepared.Regions.Count(region => region.Role == "radar-point"));
@@ -88,7 +85,7 @@ public sealed class MermaidRadarThemeTests {
         var parsed = new MermaidParser().ParseRadar("%%{init: {'themeVariables': {'cScale0': 'red'}}}%%\nradar-beta\naxis A,B,C\n" + curves);
         Assert.Empty(parsed.Diagnostics);
         var chart = parsed.Document!.ToChart();
-        Assert.Equal(ChartColor.FromHex("#FF0000"), Colour(chart, 0)); Assert.NotEqual(Colour(chart, 0), Colour(chart, 12)); // Repeats are shaded so curves stay distinct.
+        Assert.Equal(ChartColor.FromHex("#FF0000"), chart.Series[0].Color); Assert.Equal(chart.Series[0].Color, chart.Series[12].Color);
         Assert.Null(chart.Series[1].Color);
         var unknown = new MermaidParser().ParseRadar("%%{init: {'themeVariables': {'radar': {'legendBoxSize': 18}}}}%%\n" + Body);
         Assert.Equal(MermaidDiagnosticCodes.UnsupportedConfiguration, Assert.Single(unknown.Diagnostics).Code);

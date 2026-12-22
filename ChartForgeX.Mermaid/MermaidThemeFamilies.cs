@@ -48,13 +48,16 @@ internal static class MermaidThemeFamilies {
 
     internal static IEnumerable<string> Variables(MermaidDiagramKind kind) => Families.TryGetValue(kind, out var names) ? names : Array.Empty<string>();
     internal static bool Supports(MermaidDiagramKind kind, string name) => Array.IndexOf((string[])Variables(kind), name) >= 0
-        || name is "bkgColorArray" or "borderColorArray" && UsesColorArrays(kind);
+        || name == "bkgColorArray" && UsesBackgroundArray(kind) || name == "borderColorArray" && UsesBorderArray(kind);
     internal static bool IsVariable(string name) => Known.Contains(name);
 
-    /// <summary>Families whose colour presets cycle outlines and tints through the two source arrays.</summary>
-    internal static bool UsesColorArrays(MermaidDiagramKind kind) => kind is MermaidDiagramKind.Sequence or MermaidDiagramKind.Class
+    /// <summary>Families whose colour presets cycle node, boundary or task tints through the source array.</summary>
+    internal static bool UsesBackgroundArray(MermaidDiagramKind kind) => kind is MermaidDiagramKind.Sequence or MermaidDiagramKind.Class
+        or MermaidDiagramKind.EntityRelationship or MermaidDiagramKind.Requirement or MermaidDiagramKind.UseCase or MermaidDiagramKind.Journey;
+    /// <summary>Families whose colour presets cycle outlines, branches or periods through the source array.</summary>
+    internal static bool UsesBorderArray(MermaidDiagramKind kind) => kind is MermaidDiagramKind.Sequence or MermaidDiagramKind.Class
         or MermaidDiagramKind.EntityRelationship or MermaidDiagramKind.Requirement or MermaidDiagramKind.State or MermaidDiagramKind.UseCase
-        or MermaidDiagramKind.GitGraph or MermaidDiagramKind.Timeline or MermaidDiagramKind.Venn or MermaidDiagramKind.Journey;
+        or MermaidDiagramKind.GitGraph or MermaidDiagramKind.Timeline or MermaidDiagramKind.Venn;
 
     /// <summary>Every colour validated for a kind: the shared base colours plus the family's own names.</summary>
     internal static IEnumerable<string> Inputs(MermaidDiagramKind kind) {
@@ -83,6 +86,16 @@ internal static class MermaidThemeFamilies {
             case MermaidDiagramKind.Ishikawa: return new[] { "lineColor" };
             case MermaidDiagramKind.Block: return new[] { "nodeBorder" };
             case MermaidDiagramKind.Packet: return new[] { "packet.blockStrokeColor" };
+            default: return null;
+        }
+    }
+
+    /// <summary>The variables that name one palette slot each, for families whose presets fill those slots differently.</summary>
+    internal static string[]? PaletteNames(MermaidDiagramKind kind) {
+        switch (kind) {
+            case MermaidDiagramKind.GitGraph: return Numbered("git", 0, 8);
+            case MermaidDiagramKind.Timeline: return Numbered("cScale", 0, 12);
+            case MermaidDiagramKind.MindMap: var sections = Numbered("cScale", 0, 12); sections[0] = "git0"; return sections;
             default: return null;
         }
     }

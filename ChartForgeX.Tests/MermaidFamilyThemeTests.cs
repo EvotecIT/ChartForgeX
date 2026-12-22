@@ -139,6 +139,58 @@ public sealed class MermaidFamilyThemeTests {
         Assert.Contains(Render(kind, "{'theme':'forest'," + arrays + "}").Diagnostics, item => item.Message.Contains("borderColorArray", StringComparison.Ordinal));
     }
 
+    [Theory]
+    [InlineData("GitGraph", "redux-color", "git1")]
+    [InlineData("GitGraph", "neo", "git0")]
+    [InlineData("GitGraph", "redux", "git1")]
+    [InlineData("Timeline", "redux-dark-color", "cScale0")]
+    [InlineData("MindMap", "redux", "cScale1")]
+    public void NamedSlotColoursReplaceThePresetCycle(string kind, string theme, string name) =>
+        Assert.Contains("#8a2be2", Render(kind, "{'theme':'" + theme + "','themeVariables':{'" + name + "':'#8a2be2'}}").Artifact!.ToSvg(), StringComparison.OrdinalIgnoreCase);
+
+    [Theory]
+    [InlineData("Packet", "packet.labelColor")]
+    [InlineData("TreeView", "treeView.descriptionColor")]
+    [InlineData("Venn", "vennTitleTextColor")]
+    public void NamedTextAndLineColoursStayAboveAHostTheme(string kind, string name) {
+        var parts = name.Split('.'); var value = parts.Length == 1 ? "'" + name + "':'#8a2be2'" : "'" + parts[0] + "':{'" + parts[1] + "':'#8a2be2'}";
+        var artifact = Render(kind, "{'themeVariables':{" + value + "}}", new MermaidPresentationOptions { Theme = VisualTheme.Graphite() }).Artifact!;
+        Assert.Contains("#8a2be2", artifact.ToSvg(), StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void AHostThemeReplacesSharedColourArrays() {
+        const string arrays = "{'theme':'redux-color','themeVariables':{'bkgColorArray':['#8a2be2'],'borderColorArray':['#2e8b57']}}";
+        Assert.Contains("#8a2be2", Render("Class", arrays).Artifact!.ToSvg(), StringComparison.OrdinalIgnoreCase);
+        var hosted = Render("Class", arrays, new MermaidPresentationOptions { Theme = VisualTheme.Graphite() }).Artifact!.ToSvg();
+        Assert.DoesNotContain("#8a2be2", hosted, StringComparison.OrdinalIgnoreCase); Assert.DoesNotContain("#2e8b57", hosted, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Theory]
+    [InlineData("Timeline", "bkgColorArray")]
+    [InlineData("State", "bkgColorArray")]
+    [InlineData("GitGraph", "bkgColorArray")]
+    [InlineData("Venn", "bkgColorArray")]
+    [InlineData("Journey", "borderColorArray")]
+    public void AnArrayTheFamilyDoesNotDrawIsReported(string kind, string name) =>
+        Assert.Contains(Render(kind, "{'theme':'redux-color','themeVariables':{'" + name + "':['#8a2be2']}}").Diagnostics,
+            item => item.Code == MermaidDiagnosticCodes.UnsupportedConfiguration && item.Message.Contains(name, StringComparison.Ordinal));
+
+    [Fact]
+    public void AuthoredArrayColoursAreNotAdjustedForContrast() {
+        var block = Assert.IsType<ChartForgeX.VisualBlocks.TimelineDiagramBlock>(Render("Timeline",
+            "{'theme':'redux-color','themeVariables':{'borderColorArray':['#fefefe']}}").Artifact!.Model);
+        Assert.Equal(ChartColor.FromHex("#fefefe"), block.Options.Theme.Resolve(ThemeMode.Light).Palette[0]);
+    }
+
+    [Fact]
+    public void SecondaryColourFillsTheCardOnlyWithoutAnOpaqueBackground() {
+        ChartColor Card(string variables) => Assert.IsType<Chart>(Render("Pie", "{'themeVariables':{" + variables + "}}").Artifact!.Model)
+            .Options.Theme.Resolve(ThemeMode.Light).ElevatedSurface;
+        Assert.Equal(ChartColor.FromHex("#ddeeff"), Card("'secondaryColor':'#ddeeff'"));
+        Assert.Equal(ChartColor.FromHex("#fafaf0"), Card("'secondaryColor':'#ddeeff','background':'#fafaf0'"));
+    }
+
     [Fact]
     public void TodayLineColourReachesTheScheduleOptions() {
         var chart = Assert.IsType<Chart>(Render("Gantt", "{'themeVariables':{'todayLineColor':'#8a2be2'}}").Artifact!.Model);
@@ -155,7 +207,7 @@ public sealed class MermaidFamilyThemeTests {
             var roles = ResolvedRoles(document, theme);
             foreach (var role in entry.GetProperty("colors").EnumerateObject()) {
                 var want = ChartColor.FromHex(role.Value.GetString()!);
-                if (!roles.TryGetValue(role.Name, out var actual)) continue;
+                if (!roles.TryGetValue(role.Name, out var actual)) { differences.Add(theme + " " + variables + " " + role.Name + ": missing"); continue; }
                 if (Math.Abs(actual.R - want.R) > 1 || Math.Abs(actual.G - want.G) > 1 || Math.Abs(actual.B - want.B) > 1 || Math.Abs(actual.A - want.A) > 1)
                     differences.Add(theme + " " + variables + " " + role.Name + ": " + actual + " instead of " + want);
             }

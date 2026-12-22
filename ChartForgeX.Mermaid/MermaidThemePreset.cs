@@ -8,9 +8,10 @@ namespace ChartForgeX.Mermaid;
 internal sealed partial class MermaidThemePreset {
     private readonly Dictionary<string,ChartColor> _colors;
     private readonly ChartColor[]? _backgrounds,_borders;
-    private readonly bool _topology,_authoredLine;
+    private readonly bool _topology,_authoredBackgrounds,_authoredBorders;
+    private readonly HashSet<string> _authored;
     internal readonly string? Name;
-    private MermaidThemePreset(string? name,Dictionary<string,ChartColor> colors,ChartColor[]? backgrounds,ChartColor[]? borders,bool topology,bool authoredLine){Name=name;_authoredLine=authoredLine;_colors=colors;_backgrounds=backgrounds;_borders=borders;_topology=topology;}
+    private MermaidThemePreset(string? name,Dictionary<string,ChartColor> colors,ChartColor[]? backgrounds,ChartColor[]? borders,bool topology,IEnumerable<string> authored,bool authoredBackgrounds,bool authoredBorders){Name=name;_authored=new HashSet<string>(authored,StringComparer.Ordinal);_authoredBackgrounds=authoredBackgrounds;_authoredBorders=authoredBorders;_colors=colors;_backgrounds=backgrounds;_borders=borders;_topology=topology;}
     internal static bool IsKnown(string? name)=>IsNative(name)||IsPreset(name);
     /// <summary>Mermaid's own default theme and its dark mode select the native Graphite theme in the matching mode.</summary>
     internal static bool IsNative(string? name)=>name is "default" or "dark";
@@ -29,8 +30,9 @@ internal sealed partial class MermaidThemePreset {
         // The base colours fill whole theme tokens, which a host theme replaces; individually named marks remain.
         if(family&&hostTheme)foreach(var role in MermaidThemeFamilies.BaseColors)values.Remove(role);
         var colors=new Dictionary<string,ChartColor>(StringComparer.Ordinal);foreach(var pair in values)colors[pair.Key]=pair.Value.ToColor();
-        var palette=name=="redux-color"||name=="redux-dark-color";
-        return new MermaidThemePreset(selected,colors,palette?Clone(backgrounds??DefaultBackgrounds(selected)):null,palette?Clone(borders??DefaultBorders(selected)):null,topology,authored.ContainsKey("lineColor"));
+        // The outline and tint arrays are shared across marks, so a host theme replaces them with the other shared colours.
+        var palette=(name=="redux-color"||name=="redux-dark-color")&&!(family&&hostTheme);
+        return new MermaidThemePreset(selected,colors,palette?Clone(backgrounds??DefaultBackgrounds(selected)):null,palette?Clone(borders??DefaultBorders(selected)):null,topology,authored.Keys,backgrounds!=null,borders!=null);
     }
     internal bool TryGet(string name,out ChartColor value)=>_colors.TryGetValue(name,out value);
     internal ChartColor? AtBackground(int sourceIndex)=>At(_backgrounds,sourceIndex);
@@ -49,13 +51,13 @@ internal sealed partial class MermaidThemePreset {
         // Charts and visual blocks draw on a card, which stands in for the Mermaid canvas.
         if(TryGet("background",out var background)){tokens.Background=background;if(card&&background.A==255)tokens.ElevatedSurface=background;}
         if(TryGet("primaryColor",out var primary)){tokens.Surface=primary;tokens.Neutral=primary;}
-        if(TryGet("secondaryColor",out var secondary)){if(!card)tokens.ElevatedSurface=secondary;tokens.SecondaryAccent=secondary;}
+        if(TryGet("secondaryColor",out var secondary)){if(!card||background.A!=255)tokens.ElevatedSurface=secondary;tokens.SecondaryAccent=secondary;}
         if(TryGet("tertiaryColor",out var tertiary))tokens.Neutral2=tertiary;
         if(TryGet("textColor",out var text)){tokens.Foreground=text;tokens.MutedForeground=text;}
         if(TryGet("primaryTextColor",out var primaryText))tokens.Foreground=primaryText;
         // Topology diagram headings use textColor; node/edge and cluster captions have explicit source roles.
         if(_topology&&TryGet("textColor",out var topologyText))tokens.Foreground=topologyText;
         if(TryGet("primaryBorderColor",out var border))tokens.Border=border;
-        if(TryGet("lineColor",out var line)){tokens.Axis=line;tokens.Grid=card&&Name!=null&&!_authoredLine?ChartForgeX.Rendering.ChartColorMath.Blend(line,tokens.ElevatedSurface,.75):line;tokens.Status.Neutral=new VisualTokenColor(line,line);}
+        if(TryGet("lineColor",out var line)){tokens.Axis=line;tokens.Grid=card&&Name!=null&&!_authored.Contains("lineColor")?ChartForgeX.Rendering.ChartColorMath.Blend(line,tokens.ElevatedSurface,.75):line;tokens.Status.Neutral=new VisualTokenColor(line,line);}
     }
 }

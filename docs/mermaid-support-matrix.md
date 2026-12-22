@@ -42,7 +42,7 @@ Diagnostics carry stable codes and point at the exact source location. Invalid n
 | Kanban | `kanban` | Columns and tasks with assignee, ticket, priority, label, ticket links, padding and section width. | `TopologyChart` | Arbitrary CSS and external icons. A column can grow wider than requested to fit its cards. |
 | Pie | `pie` | Title, `showData`, slices and slice, title, legend and outline [theme colours](#variables-by-family). | `Chart` pie | `pieOuterStrokeColor`, `pieSectionTextColor` and the other pie style variables, and label placement options. |
 | Journey | `journey` | Sections, tasks, one-to-five scores and actors. | `JourneyDiagramBlock` | Very dense journeys can crowd the fixed frame. |
-| Timeline | `timeline` | Sections, periods, multiline events and direction. Date-like labels stay text. | `TimelineDiagramBlock` | Custom theming. Long captions are shortened, with the full text kept in the SVG title. |
+| Timeline | `timeline` | Sections, periods, multiline events and direction. Date-like labels stay text. | `TimelineDiagramBlock` | Long captions are shortened, with the full text kept in the SVG title. |
 | Quadrant | `quadrantChart` | Title, axis labels, quadrant labels, points, point and class styles, dimensions and theme colours. Render options add borders, caption anchors and full axes. | `Chart` scatter with quadrants | Some compact layouts and remaining settings. |
 | Gantt | `gantt` | Title, sections, date formats, tasks, tags, `after` and `until` references, milestones, durations, excludes, includes and weekends, dependency connectors, axis formats, tick intervals, vertical markers and today marker. | `Chart` Gantt | Unsupported CSS. |
 | XY chart | `xychart`, `xychart-beta` | Axes, category and numeric ranges, bar and line series, data labels, orientation and source configuration. | `Chart` | Per-axis typography and tick styling; HTML and math. |
@@ -82,10 +82,10 @@ From strongest to weakest:
 1. Styles on one element: `style`, `classDef`, `linkStyle` and similar.
 2. Variables the source names for one mark, such as `pie1`, `git0` or a node's `mainBkg`.
 3. `Presentation.Theme`, `ThemeMode` and `FontFamily` set by the host.
-4. The source's shared colours (`primaryColor`, `lineColor`, `background` and the rest) and its preset.
+4. The source's shared colours (`primaryColor`, `lineColor`, `background` and the rest), its colour arrays and its preset.
 5. The native Graphite theme.
 
-A host theme therefore replaces the whole preset and everything derived from it, while colours authored for one mark stay. A diagram without a theme keeps the native look.
+A host theme therefore replaces the whole preset and everything derived from it, while colours authored for one mark stay. Ishikawa is the exception: its `mainBkg` fills every box, so the host theme replaces it. A diagram without a theme keeps the native look.
 
 ### Presets
 
@@ -99,7 +99,7 @@ Packet and Sankey have no preset palette in Mermaid, so a preset changes only th
 
 ### Variables by family
 
-`background`, `primaryColor`, `primaryTextColor`, `primaryBorderColor`, `secondaryColor`, `tertiaryColor`, `lineColor`, `textColor` and `darkMode` are accepted everywhere. A family draws only the ones it has marks for. These are the additional names:
+`background`, `primaryColor`, `primaryTextColor`, `primaryBorderColor`, `secondaryColor`, `tertiaryColor`, `lineColor` and `textColor` are accepted everywhere. `darkMode` applies to Sequence, Flowchart, Swimlane and Agentflow, and to every family once a preset is named; otherwise it is reported. A family draws only the ones it has marks for. These are the additional names:
 
 | Family | Variables |
 | --- | --- |
@@ -127,15 +127,15 @@ Packet and Sankey have no preset palette in Mermaid, so a preset changes only th
 | Railroad, Ishikawa | `mainBkg` |
 | Quadrant, XY chart, Cynefin, Wardley | Their own nested colour settings, listed in the [Mermaid guide](mermaid.md) |
 
-`bkgColorArray` and `borderColorArray` apply with the `redux-color` presets in the families that cycle outlines: Sequence, Class, ER, Requirement, State, Use case, Git graph, Timeline, Venn and Journey.
+The `redux-color` and `redux-dark-color` presets also read two arrays. `borderColorArray` applies to Sequence, Class, ER, Requirement, State, Use case, Git graph, Timeline and Venn; `bkgColorArray` to Sequence, Class, ER, Requirement, Use case and Journey.
 
 ### Look, layout and defaultRenderer
 
 | Setting | Accepted | Reported |
 | --- | --- | --- |
 | `look` | `classic` and `neo`. Sequence draws neo's elevation; the other families share one flat look. | `handDrawn` and unknown looks (`CFXM005`). |
-| `layout` | `dagre`, `swimlane` for Swimlane and `tidy-tree` for Mindmap, which the native layouts already match. | `elk` and every other engine (`CFXM003`). |
-| `defaultRenderer` | `dagre-d3` and `dagre-wrapper`, which have no native difference. | `elk` and other values (`CFXM003`). |
+| `layout` | `dagre`, `dagre-d3`, `dagre-wrapper` and `layered`, `swimlane` for Swimlane and `tidy-tree` for Mindmap, which the native layouts already match. | `elk` and every other engine (`CFXM003`). |
+| `defaultRenderer` | The same values as `layout`; they have no native difference. | `elk` and other values (`CFXM003`). |
 
 ### Not mapped
 
