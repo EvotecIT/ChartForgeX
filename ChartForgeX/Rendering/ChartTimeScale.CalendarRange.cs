@@ -10,7 +10,10 @@ internal static partial class ChartTimeScale {
     internal static double CalendarStart(double end, TimeZoneInfo? timeZone, Func<DateTime, DateTime> start) {
         var zone = timeZone ?? TimeZoneInfo.Utc; var instants = new List<DateTime>(2);
         try {
-            ResolveInstants(start(ToLocal(end, zone)), zone, new TimeInterval(TimeUnit.Day, 1), instants);
+            // FromOADate rounds to a millisecond, which can move the last instant of a period into the next one.
+            var local = end < 0 ? ToLocal(end, zone) : DateTime.SpecifyKind(TimeZoneInfo.ConvertTimeFromUtc(
+                DateTime.SpecifyKind(ChartDateTime.FromOrderedOaDate(end), DateTimeKind.Utc), zone), DateTimeKind.Unspecified);
+            ResolveInstants(start(local), zone, new TimeInterval(TimeUnit.Day, 1), instants);
             return instants.Count == 0 ? double.NegativeInfinity : ChartDateTime.ToOADate(instants[0]);
         } catch (Exception exception) when (exception is ArgumentException or OverflowException) {
             // Earlier than any representable date, so the range covers everything.

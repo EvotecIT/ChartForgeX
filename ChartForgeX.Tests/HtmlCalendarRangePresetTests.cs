@@ -42,6 +42,13 @@ public sealed class HtmlCalendarRangePresetTests {
     }
 
     [Fact]
+    public void ThePeriodsLastInstantStillBelongsToIt() {
+        // 23:59:59.9999 on 31 March rounds to April at millisecond precision.
+        var end = ChartDateTime.FromOrderedOaDate(46112.99999999884);
+        Assert.Equal(Utc(2026, 3, 1), Start(DateTime.SpecifyKind(end, DateTimeKind.Utc), HtmlChartXRangePreset.ToDate("MTD", HtmlChartCalendarUnit.Month)));
+    }
+
+    [Fact]
     public void RangesFollowTheDisplayZoneAcrossClockChanges() {
         // 00:30 on 1 January in Warsaw is still the old year in UTC.
         Assert.Equal(Utc(2025, 12, 31, 23), Start(Utc(2025, 12, 31, 23, 30), HtmlChartXRangePreset.ToDate("YTD", HtmlChartCalendarUnit.Year), Warsaw));
