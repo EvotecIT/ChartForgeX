@@ -1,5 +1,6 @@
 using ChartForgeX.Mermaid;
 using ChartForgeX.Primitives;
+using ChartForgeX.Themes;
 using Xunit;
 
 namespace ChartForgeX.Tests;
@@ -13,10 +14,10 @@ public sealed class MermaidPieThemeVariableTests {
         Assert.False(result.HasErrors);
         Assert.DoesNotContain(result.Diagnostics, item => item.Message.Contains("themeVariables.pie", System.StringComparison.Ordinal));
         var chart = MermaidPieRendering.ToChart((MermaidPieDocument)result.Document!);
-        var colors = chart.Series[0].PointColors;
-        Assert.Equal(ChartColor.FromHex("#ff0000"), colors[0]);
-        Assert.Null(colors[1]);
-        Assert.Equal(ChartColor.FromHex("#0000ff"), colors[2]);
+        var palette = chart.Options.Theme.Resolve(chart.Options.ThemeMode).Palette;
+        Assert.Equal(ChartColor.FromHex("#ff0000"), palette[0]);
+        Assert.Equal(VisualTheme.Graphite().Resolve(ThemeMode.Light).Palette[1], palette[1]);
+        Assert.Equal(ChartColor.FromHex("#0000ff"), palette[2]);
         Assert.Equal(ChartColor.FromHex("#112233"), chart.Options.TitleStyle.Color);
     }
 }

@@ -1,0 +1,192 @@
+using System.Reflection;
+using System.Text.Json;
+using ChartForgeX.Core;
+using ChartForgeX.Mermaid;
+using ChartForgeX.Primitives;
+using ChartForgeX.Raster;
+using ChartForgeX.Themes;
+using ChartForgeX.Topology;
+using ChartForgeX.VisualArtifacts;
+using Xunit;
+
+namespace ChartForgeX.Tests;
+
+/// <summary>Protects the one theme mapping shared by every Mermaid family.</summary>
+public sealed class MermaidFamilyThemeTests {
+    // Each source uses every mark its family's variables can paint, so no supported name can go unused.
+    private static readonly Dictionary<MermaidDiagramKind, string> Sources = new() {
+        [MermaidDiagramKind.Flowchart] = "flowchart LR\nsubgraph S[Group]\nA[Start] -->|label| B[End]\nend",
+        [MermaidDiagramKind.Swimlane] = "swimlane-beta\nsubgraph S[Group]\nA[Start] -->|label| B[End]\nend",
+        [MermaidDiagramKind.Class] = "classDiagram\nnamespace N {\nclass A\nclass B\n}\nA --> B : uses",
+        [MermaidDiagramKind.State] = "stateDiagram-v2\n[*] --> A : go\nstate P {\nX --> Y\nstate Q {\nZ --> W\n}\n}\nA --> P : next",
+        [MermaidDiagramKind.EntityRelationship] = "erDiagram\nsubgraph Domain\nA {\nint id PK\n}\nB {\nint id PK\n}\nend\nA ||--o{ B : has",
+        [MermaidDiagramKind.UseCase] = "usecase-beta\nactor Customer\nsystemBoundary Store[Online store]\nBrowse(\"Browse\")\nPay(\"Pay\")\nend\nsystemBoundary Auth[Accounts]\nLogin(\"Log in\")\nend\nCustomer --> Browse\nBrowse ..> : include Login\nBrowse ..> : extend Pay",
+        [MermaidDiagramKind.Requirement] = "requirementDiagram\nrequirement r {\nid: 1\ntext: text\n}\nelement e {\ntype: simulation\n}\ne - satisfies -> r",
+        [MermaidDiagramKind.C4] = "C4Context\nPerson(a, \"Customer\")\nSystem(b, \"System\")\nRel(a, b, \"Uses\")",
+        [MermaidDiagramKind.Architecture] = "architecture-beta\ngroup g(cloud)[API]\nservice a(server)[A] in g\nservice b(database)[B] in g\na:R --> L:b",
+        [MermaidDiagramKind.EventModeling] = "eventmodeling\ntf 01 ui Cart\ntf 02 cmd Add\ntf 03 evt Added\ntf 04 rmo View ->> 03\ntf 05 pcr Processor",
+        [MermaidDiagramKind.MindMap] = "mindmap\n  root((Root))\n" + string.Concat(Enumerable.Range(0, 12).Select(index => "    Topic" + index + "\n")),
+        [MermaidDiagramKind.Kanban] = "kanban\n" + string.Concat(Enumerable.Range(0, 10).Select(index => "  c" + index + "[Column " + index + "]\n    t" + index + "[Task]\n")),
+        [MermaidDiagramKind.Timeline] = "timeline\n" + string.Concat(Enumerable.Range(0, 12).Select(index => "  section S" + index + "\n    P" + index + " : Event\n")),
+        [MermaidDiagramKind.Treemap] = "treemap-beta\n" + string.Concat(Enumerable.Range(0, 12).Select(index => "\"R" + index + "\"\n  \"Leaf\": 10\n")),
+        [MermaidDiagramKind.Radar] = "radar-beta\ntitle T\naxis A, B, C\n" + string.Concat(Enumerable.Range(0, 12).Select(index => "curve c" + index + "{" + (index + 1) + ",9,8}\n")),
+        [MermaidDiagramKind.Journey] = "journey\n" + string.Concat(Enumerable.Range(0, 8).Select(index => "section S" + index + "\nTask: 3: Me\n")),
+        [MermaidDiagramKind.GitGraph] = "gitGraph\ncommit id: \"m\"\n" + string.Concat(Enumerable.Range(1, 7).Select(index => "branch b" + index + "\ncommit\ncheckout main\n")),
+        [MermaidDiagramKind.Pie] = "pie title T\n" + string.Concat(Enumerable.Range(0, 5).Select(index => "\"S" + index + "\" : 10\n")),
+        [MermaidDiagramKind.Venn] = "venn-beta\ntitle T\n" + string.Concat(Enumerable.Range(0, 3).Select(index => "set S" + index + " [\"S" + index + "\"] : 10\n")),
+        [MermaidDiagramKind.Gantt] = "gantt\ntitle T\ndateFormat YYYY-MM-DD\nsection S\nPlain : a, 2026-01-01, 5d\nActive : active, b, 2026-01-02, 5d\nDone : done, c, 2026-01-03, 5d\nCritical : crit, d, 2026-01-04, 5d\nMark : vert, v, 2026-01-05, 0d",
+        [MermaidDiagramKind.Block] = "block-beta\ncolumns 2\na b\na --> b",
+        [MermaidDiagramKind.Packet] = "packet-beta\n0-7: \"A\"\n8-15: \"B\"",
+        [MermaidDiagramKind.TreeView] = "treeView-beta\n\"Repository\"\n        \"ChartForgeX\"\n        \"README.md\" :::highlight ## Entry point",
+        [MermaidDiagramKind.Railroad] = "railroad-ebnf-beta\nletter = \"a\" | word ;\nword = \"b\" ;",
+        [MermaidDiagramKind.Ishikawa] = "ishikawa-beta\nProblem\n  People\n    Handoffs\n  Process",
+        [MermaidDiagramKind.Quadrant] = "quadrantChart\ntitle T\nx-axis Low --> High\nquadrant-1 A\nP: [0.2, 0.4]",
+        [MermaidDiagramKind.XYChart] = "xychart-beta\ntitle T\nx-axis [Jan, Feb]\ny-axis 0 --> 10\nbar [3, 7]",
+        [MermaidDiagramKind.Sankey] = "sankey-beta\nA,B,10\nB,C,5",
+        [MermaidDiagramKind.Wardley] = "wardley-beta\ntitle T\nanchor User [0.95, 0.05]\ncomponent API [0.70, 0.45]\nUser -> API",
+        [MermaidDiagramKind.Cynefin] = "cynefin-beta\ntitle T\ncomplex\n \"One\"\nclear\n \"Two\"\ncomplex --> clear : \"Learn\""
+    };
+
+    private static readonly string[] BaseColors = { "background", "primaryColor", "primaryTextColor", "primaryBorderColor", "secondaryColor", "tertiaryColor", "lineColor", "textColor" };
+
+    public static TheoryData<string> Families() {
+        var data = new TheoryData<string>(); foreach (var kind in Sources.Keys) data.Add(kind.ToString()); return data;
+    }
+
+    private static MermaidRenderResult Render(string kind, string init, MermaidPresentationOptions? presentation = null) =>
+        MermaidRenderer.Render((init.Length == 0 ? string.Empty : "%%{init: " + init + "}%%\n") + Sources[Enum.Parse<MermaidDiagramKind>(kind)],
+            new MermaidRenderOptions { Presentation = presentation });
+
+    // The mapping table and resolved roles are internal; these two reads keep the checks exhaustive without widening the API.
+    private static IEnumerable<string> SupportedVariables(string kind) =>
+        (IEnumerable<string>)typeof(MermaidRenderer).Assembly.GetType("ChartForgeX.Mermaid.MermaidThemeFamilies", true)!
+            .GetMethod("Variables", BindingFlags.Static | BindingFlags.NonPublic)!.Invoke(null, new object[] { Enum.Parse<MermaidDiagramKind>(kind) })!;
+
+    private static Dictionary<string, ChartColor> ResolvedRoles(MermaidDocument document, string theme) {
+        const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+        var inputs = typeof(MermaidSourceConfiguration).GetProperty("Preset", flags)!.GetValue(document.Configuration)!;
+        var preset = inputs.GetType().GetMethod("Resolve", flags)!.Invoke(inputs, new object[] { ThemeMode.Light, false, theme })!;
+        return (Dictionary<string, ChartColor>)preset.GetType().GetField("_colors", flags)!.GetValue(preset)!;
+    }
+
+    [Theory]
+    [MemberData(nameof(Families))]
+    public void EverySupportedVariableChangesTheRender(string kind) {
+        // Shared base colours are theme tokens that every family accepts. Task state colours need their own state,
+        // a preset-only role needs its preset, and the today line needs a schedule around the current date.
+        var unused = new List<string>();
+        foreach (var name in SupportedVariables(kind)) {
+            if (BaseColors.Contains(name) || name is "darkMode" or "todayLineColor") continue;
+            // Small slices fold into Other, so later slice colours are covered by the derived-role check.
+            if (name.StartsWith("pie", StringComparison.Ordinal) && int.TryParse(name[3..], out var slice) && slice > 5) continue;
+            var dot = name.IndexOf('.');
+            string Svg(string? theme, string color) {
+                var value = "'" + color + "'";
+                var result = Render(kind, (theme == null ? "{" : "{'theme':'" + theme + "',") + "'themeVariables':{" + (dot < 0 ? "'" + name + "':" + value : "'" + name[..dot] + "':{'" + name[(dot + 1)..] + "':" + value + "}") + "}}");
+                Assert.DoesNotContain(result.Diagnostics, item => item.Message.Contains(name, StringComparison.Ordinal));
+                return result.Artifact!.ToSvg();
+            }
+            if (new[] { null, "forest", "redux" }.All(theme => Svg(theme, "#8a2be2") == Svg(theme, "#2e8b57"))) unused.Add(name);
+        }
+        Assert.Empty(unused);
+    }
+
+    [Theory]
+    [MemberData(nameof(Families))]
+    public void ForestChangesTheRenderWithoutWarningsWhileAHostThemeOwnsTheSharedColours(string kind) {
+        var plain = Render(kind, string.Empty); var forest = Render(kind, "{'theme':'forest'}");
+        Assert.DoesNotContain(forest.Diagnostics, item => item.Code == MermaidDiagnosticCodes.UnsupportedConfiguration);
+        Assert.NotEqual(plain.Artifact!.ToSvg(), forest.Artifact!.ToSvg()); Assert.NotEqual(plain.Artifact!.ToPng(), forest.Artifact!.ToPng());
+
+        var host = new MermaidPresentationOptions { Theme = VisualTheme.Graphite().Configure(builder => builder.Light.Foreground = ChartColor.FromHex("#401020")) };
+        // The host replaces the preset and the base colours, leaving the same colours as without a source theme.
+        var hosted = Render(kind, "{'theme':'forest','themeVariables':{'primaryColor':'#8a2be2'}}", host).Artifact!.ToSvg();
+        Assert.DoesNotContain("#8a2be2", hosted, StringComparison.OrdinalIgnoreCase); Assert.DoesNotContain("#cde498", hosted, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Theory]
+    [InlineData("Pie", "pie1")]
+    [InlineData("GitGraph", "git0")]
+    [InlineData("Treemap", "cScale0")]
+    [InlineData("Gantt", "critBkgColor")]
+    [InlineData("Class", "mainBkg")]
+    [InlineData("Railroad", "mainBkg")]
+    public void NamedMarksReachSvgAndPngAndStayMoreSpecificThanAHostTheme(string kind, string name) {
+        foreach (var host in new[] { null, new MermaidPresentationOptions { Theme = VisualTheme.Graphite() } }) {
+            var artifact = Render(kind, "{'themeVariables':{'" + name + "':'#8a2be2'}}", host).Artifact!;
+            Assert.Contains("#8a2be2", artifact.ToSvg(), StringComparison.OrdinalIgnoreCase);
+            var pixels = RasterImageDecoder.Decode(artifact.ToPng()).Pixels; var found = 0;
+            for (var index = 0; index < pixels.Length; index += 4) if (pixels[index] == 0x8a && pixels[index + 1] == 0x2b && pixels[index + 2] == 0xe2) found++;
+            Assert.True(found > 20, kind + " painted " + found + " matching pixels");
+        }
+    }
+
+    [Theory]
+    [InlineData("Class")]
+    [InlineData("EntityRelationship")]
+    [InlineData("Requirement")]
+    [InlineData("State")]
+    [InlineData("UseCase")]
+    [InlineData("GitGraph")]
+    [InlineData("Timeline")]
+    [InlineData("Venn")]
+    public void ColourPresetsCycleAuthoredOutlines(string kind) {
+        const string arrays = "'themeVariables':{'borderColorArray':['#8a2be2','#2e8b57']}";
+        var cycled = Render(kind, "{'theme':'redux-color'," + arrays + "}");
+        Assert.DoesNotContain(cycled.Diagnostics, item => item.Code == MermaidDiagnosticCodes.UnsupportedConfiguration);
+        Assert.Contains("#2e8b57", cycled.Artifact!.ToSvg(), StringComparison.OrdinalIgnoreCase);
+        // Only the colour presets read the arrays; elsewhere they are reported.
+        Assert.Contains(Render(kind, "{'theme':'forest'," + arrays + "}").Diagnostics, item => item.Message.Contains("borderColorArray", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void TodayLineColourReachesTheScheduleOptions() {
+        var chart = Assert.IsType<Chart>(Render("Gantt", "{'themeVariables':{'todayLineColor':'#8a2be2'}}").Artifact!.Model);
+        Assert.Equal(ChartColor.FromHex("#8a2be2"), chart.Options.Gantt.TodayStyle!.Color);
+    }
+
+    [Fact]
+    public void DerivedRolesMatchTheReferenceRelease() {
+        var path = Path.Combine(TestRepository.Root, "ChartForgeX.Tests", "Fixtures", "Mermaid", "theme-roles.expected.json");
+        using var expected = JsonDocument.Parse(File.ReadAllText(path)); var differences = new List<string>();
+        foreach (var entry in expected.RootElement.EnumerateArray()) {
+            var theme = entry.GetProperty("theme").GetString()!; var variables = entry.GetProperty("variables").GetRawText().Replace('"', '\'');
+            var document = Render("Pie", "{'theme':'" + theme + "','themeVariables':" + variables + "}").Document!;
+            var roles = ResolvedRoles(document, theme);
+            foreach (var role in entry.GetProperty("colors").EnumerateObject()) {
+                var want = ChartColor.FromHex(role.Value.GetString()!);
+                if (!roles.TryGetValue(role.Name, out var actual)) continue;
+                if (Math.Abs(actual.R - want.R) > 1 || Math.Abs(actual.G - want.G) > 1 || Math.Abs(actual.B - want.B) > 1 || Math.Abs(actual.A - want.A) > 1)
+                    differences.Add(theme + " " + variables + " " + role.Name + ": " + actual + " instead of " + want);
+            }
+        }
+        Assert.True(differences.Count == 0, differences.Count + "\n" + string.Join("\n", differences));
+    }
+
+    [Theory]
+    [InlineData("Class", "forest")]
+    [InlineData("Timeline", "neo-dark")]
+    [InlineData("Pie", "redux-dark")]
+    public void DerivedPaletteColoursStayVisibleOnTheirCanvas(string kind, string theme) {
+        var model = Render(kind, "{'theme':'" + theme + "'}").Artifact!.Model;
+        var colors = model is Chart chart ? chart.Options.Theme.Resolve(chart.Options.ThemeMode) : model is TopologyChart topology
+            ? topology.Theme.Resolve(topology.ThemeMode) : ((ChartForgeX.VisualBlocks.IVisualBlock)model!).Options.Theme.Resolve(ThemeMode.Light);
+        Assert.All(colors.Palette, color => Assert.True(ChartForgeX.Rendering.ChartColorMath.ContrastRatio(color, colors.ElevatedSurface) >= 1.2));
+    }
+
+    [Theory]
+    [InlineData("Flowchart", "'look':'classic','layout':'dagre'", null)]
+    [InlineData("Class", "'look':'neo','class':{'defaultRenderer':'dagre-wrapper'}", null)]
+    [InlineData("MindMap", "'layout':'tidy-tree'", null)]
+    [InlineData("Pie", "'look':'handDrawn'", MermaidDiagnosticCodes.UnsupportedConfiguration)]
+    [InlineData("Flowchart", "'layout':'elk'", MermaidDiagnosticCodes.UnsupportedLayout)]
+    [InlineData("Class", "'layout':'tidy-tree'", MermaidDiagnosticCodes.UnsupportedLayout)]
+    [InlineData("State", "'state':{'defaultRenderer':'elk'}", MermaidDiagnosticCodes.UnsupportedLayout)]
+    [InlineData("Pie", "'theme':'corporate'", MermaidDiagnosticCodes.UnsupportedConfiguration)]
+    [InlineData("Kanban", "'themeVariables':{'cScalePeer1':'red'}", MermaidDiagnosticCodes.UnsupportedConfiguration)]
+    public void LookAndLayoutMapToTheNativeDrawingOrAreReported(string kind, string settings, string? code) {
+        var plain = Render(kind, string.Empty); var result = Render(kind, "{" + settings + "}");
+        Assert.False(result.HasErrors); Assert.Equal(plain.Artifact!.ToPng(), result.Artifact!.ToPng());
+        if (code == null) Assert.Empty(result.Diagnostics); else Assert.Equal(code, Assert.Single(result.Diagnostics).Code);
+    }
+}

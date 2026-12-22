@@ -53,8 +53,7 @@ public sealed class MermaidAccentPaintIndependenceTests {
             File.WriteAllBytes(stem + "-restored.png", restored.ToPng());
         }
         Assert.False(result.HasErrors);
-        // A named alternative theme reports its static approximation once; nothing else is approximated.
-        Assert.Equal(MermaidDiagnosticCodes.UnsupportedConfiguration, Assert.Single(result.Diagnostics).Code);
+        Assert.Empty(result.Diagnostics);
         Assert.Equal(shape == "fr-circ" ? 2 : 1, marks.Length);
         if (variant is "fill-only" or "both")
             Assert.All(marks, mark => Assert.Equal(ChartColor.FromHex("#ff0000"), mark.Fill));

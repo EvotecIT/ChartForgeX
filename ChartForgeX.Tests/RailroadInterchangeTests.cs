@@ -47,6 +47,19 @@ public sealed class RailroadInterchangeTests {
     }
 
     [Fact]
+    public void AuthoredThemeColoursSurviveTheRoundTripAndStayAbsentWithoutATheme() {
+        const string grammar = "railroad-ebnf-beta\nA = \"x\" , B ;\nB = \"y\" ;\n";
+        VisualArtifact Draw(string source) { var result = MermaidRenderer.Render(source); Assert.False(result.HasErrors); return result.Artifact!; }
+        var themed = Draw("%%{init: {'theme':'forest'}}%%\n" + grammar);
+        var original = Assert.IsType<RailroadDiagramBlock>(themed.Model);
+        var imported = VisualArtifactInterchangeEnvelope.FromJson(themed.ToInterchangeJson()).ToRailroadDiagramBlock();
+        Assert.NotNull(original.TerminalFill); Assert.NotNull(original.ReferenceFill); Assert.NotNull(original.LineColor);
+        Assert.Equal((original.TerminalFill, original.ReferenceFill, original.LineColor), (imported.TerminalFill, imported.ReferenceFill, imported.LineColor));
+        Assert.Equal(original.ToPng(), imported.ToPng());
+        Assert.DoesNotContain("terminalFill", Draw(grammar).ToInterchangeJson(), StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public void NativeRulesLabelsAndEveryExpressionKindRetainTheirOwnSemanticFieldsWithoutExpansion() {
         var expression = RailroadExpression.Sequence(RailroadExpression.Empty(), RailroadExpression.Terminal("", false),
             RailroadExpression.Reference("recursive"), RailroadExpression.Choice(new[] { RailroadExpression.Terminal("first"), RailroadExpression.Terminal("second") }, ordered: true),

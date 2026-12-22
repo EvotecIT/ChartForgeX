@@ -63,6 +63,16 @@ internal sealed class MermaidCynefinSettings {
         void Invalid(MermaidConfigurationSetting setting, string message) => error(setting, "Mermaid configuration '" + setting.Path + "' " + message + ".");
     }
 
+    /// <summary>Fills paint roles the source leaves open from the resolved theme, without changing the parsed settings.</summary>
+    internal MermaidCynefinSettings WithRoles(MermaidThemePreset? roles) {
+        if (roles == null) return this;
+        var result = new MermaidCynefinSettings { ShowDomainDescriptions = ShowDomainDescriptions, UseMaxWidth = UseMaxWidth };
+        foreach (var pair in _numbers) result._numbers[pair.Key] = pair.Value;
+        foreach (var name in Colors)
+            if (_colors.TryGetValue(name, out var color) || roles.TryGet("cynefin." + name, out color)) result._colors[name] = color;
+        return result;
+    }
+
     internal double Number(string name, double fallback) => _numbers.TryGetValue(name, out var value)
         ? value == 0 && Array.IndexOf(Widths, name) >= 0 ? fallback : value : fallback;
     internal double? AuthoredNumber(string name) => _numbers.TryGetValue(name, out var value) ? value : (double?)null;

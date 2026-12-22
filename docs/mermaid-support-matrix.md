@@ -6,7 +6,7 @@ description: "Check which Mermaid diagram types ChartForgeX renders, what syntax
 
 Use this page to check whether ChartForgeX can render your Mermaid diagram. Each family lists the syntax ChartForgeX draws, what it keeps without drawing, and what is not supported yet. ChartForgeX renders Mermaid natively, without a browser, so layouts differ from Mermaid.js even when the content matches.
 
-I test against **Mermaid.js 12.3.0** and also check the same examples against Mermaid 10.9.8 and 11.17.2, so older spellings such as `graph`, `stateDiagram-v2` and `xychart-beta` keep working. That covers the tested examples, not every syntax form in those releases. Mermaid 12.2.0's mindmap branch and depth colours are supported; its other new syntax and layout changes are not covered yet.
+I test against **Mermaid.js 12.4.1** and also check the same examples against Mermaid 10.9.8 and 11.17.2, so older spellings such as `graph`, `stateDiagram-v2` and `xychart-beta` keep working. That covers the tested examples, not every syntax form in those releases. Mermaid 12.2.0's mindmap branch and depth colours are supported; its other new syntax and layout changes are not covered yet.
 
 ## What support means
 
@@ -38,9 +38,9 @@ Diagnostics carry stable codes and point at the exact source location. Invalid n
 | Wardley | `wardley-beta` | Stages and boundaries, anchors, components, pipelines, links, evolve trends, notes, numbered annotations, label offsets, sourcing and inertia marks. | `WardleyMapBlock` | Raw CSS, assets and custom decorators. |
 | Mindmap | `mindmap` | The hierarchy with **bold**/*italic* and multiline captions, every node shape, classes, built-in icons and branch and depth colours. | `TopologyChart` | Code, links, images, HTML, math, external CSS and external icon packs. |
 | Tree view | `treeView-beta`, `treeView` | Indented and box-drawing trees, labels, descriptions, directory markers, classes, icons and `showIcons`. | `TreeViewBlock` | External classes, icon packs and file-extension icon maps. |
-| Event modeling | `eventmodeling` | Frames and resets, sources, namespaces, JSON and schema facts and data references, laid out in swimlanes. `ToDataTable` gives a table view. | `TopologyChart` | Additional entity, note and given-when-then forms; theme variables. |
+| Event modeling | `eventmodeling` | Frames and resets, sources, namespaces, JSON and schema facts and data references, laid out in swimlanes. `ToDataTable` gives a table view. | `TopologyChart` | Additional entity, note and given-when-then forms. |
 | Kanban | `kanban` | Columns and tasks with assignee, ticket, priority, label, ticket links, padding and section width. | `TopologyChart` | Arbitrary CSS and external icons. A column can grow wider than requested to fit its cards. |
-| Pie | `pie` | Title, `showData`, slices and the `pie1`..`pie12` and `pieTitleTextColor` theme variables. | `Chart` pie | `pieStrokeColor`, `pieOuterStrokeColor`, `pieSectionTextColor` and the other pie style variables, and label placement options. |
+| Pie | `pie` | Title, `showData`, slices and slice, title, legend and outline [theme colours](#variables-by-family). | `Chart` pie | `pieOuterStrokeColor`, `pieSectionTextColor` and the other pie style variables, and label placement options. |
 | Journey | `journey` | Sections, tasks, one-to-five scores and actors. | `JourneyDiagramBlock` | Very dense journeys can crowd the fixed frame. |
 | Timeline | `timeline` | Sections, periods, multiline events and direction. Date-like labels stay text. | `TimelineDiagramBlock` | Custom theming. Long captions are shortened, with the full text kept in the SVG title. |
 | Quadrant | `quadrantChart` | Title, axis labels, quadrant labels, points, point and class styles, dimensions and theme colours. Render options add borders, caption anchors and full axes. | `Chart` scatter with quadrants | Some compact layouts and remaining settings. |
@@ -63,9 +63,9 @@ Agentflow instructions, models and connector data never run. ZenUML has its own 
 | Area | What works | Not supported yet |
 | --- | --- | --- |
 | Titles | An explicit title wins, then the diagram's `title` statement, then the front-matter title. Subtitles are opt-in. | Some additional title syntax. |
-| Versions | Examples are checked against Mermaid 10.9.8, 11.17.2 and 12.3.0, including older Gantt calendars and Mermaid 10's ER directions. | Complete compatibility with every release. |
-| Configuration and themes | Front matter and `%%{init}%%` directives, with directives winning. `dark` and `default` select the native light and dark themes. Font stacks, `themeVariables.fontFamily` and `fontSize` apply to charts, topology, sequence and blocks. See [theme mapping](#theme-mapping) for the presets and colour variables. | Broader YAML, more theme variables and family options. |
-| Mermaid 12 appearance | ChartForgeX draws its own layout. It doesn't run ELK or copy Mermaid's default browser look. | Mapping `layout`, `look` and `defaultRenderer`. |
+| Versions | Examples are checked against Mermaid 10.9.8, 11.17.2 and 12.4.1, including older Gantt calendars and Mermaid 10's ER directions. | Complete compatibility with every release. |
+| Configuration and themes | Front matter and `%%{init}%%` directives, with directives winning. `default` and `dark` select the native light and dark themes; every other Mermaid preset recolours every family. Font stacks, `themeVariables.fontFamily` and `fontSize` apply to charts, topology, sequence and blocks. See [theme mapping](#theme-mapping) for the presets and colour variables. | Broader YAML and more family options. |
+| Mermaid 12 appearance | ChartForgeX draws its own layout. It doesn't run ELK or copy Mermaid's default browser look. [`look`, `layout` and `defaultRenderer`](#look-layout-and-defaultrenderer) are accepted where the native render matches them. | ELK and other layout engines, and the `handDrawn` look; both report a warning. |
 | Labels and styles | Flowchart, Class, State, ER and Requirement share `fill`, `stroke` and `color` styles and classes, and draw **bold**, *italic* and line breaks. Repeated `linkStyle` replaces the earlier one, as in Mermaid. | Rich text in the other families. HTML, math and unsupported CSS stay literal or are ignored with a warning. |
 | Layout | Shared topology layout draws markers, groups and routing for the graph families. | Some ports, loops, parallel edges and dense label routing. |
 | Safety | Static output contains no script. `MermaidRenderOptions` sets presentation defaults, warning handling, size and depth limits, and cancellation for direct and Markdown-fence rendering. | Cancellation can't stop a layout that is already running. |
@@ -73,25 +73,76 @@ Agentflow instructions, models and connector data never run. ZenUML has its own 
 
 ## Theme mapping
 
-Mermaid themes and `themeVariables` map onto the ChartForgeX theme where there is a clear equivalent. Anything else stays in the source, is reported as a warning and is drawn with the native theme.
+A Mermaid `theme`, its `themeVariables` and its palettes go through one mapping that every family shares, so the same source gives the same colours in SVG and PNG. Preset colours are derived the way Mermaid 12.4.1 derives them. A variable a family doesn't use is reported as `CFXM005` instead of being dropped.
 
-| Source | Where it applies | How it maps |
+### What wins
+
+From strongest to weakest:
+
+1. Styles on one element: `style`, `classDef`, `linkStyle` and similar.
+2. Variables the source names for one mark, such as `pie1`, `git0` or a node's `mainBkg`.
+3. `Presentation.Theme`, `ThemeMode` and `FontFamily` set by the host.
+4. The source's shared colours (`primaryColor`, `lineColor`, `background` and the rest) and its preset.
+5. The native Graphite theme.
+
+A host theme therefore replaces the whole preset and everything derived from it, while colours authored for one mark stay. A diagram without a theme keeps the native look.
+
+### Presets
+
+| Source | How it maps |
+| --- | --- |
+| `default`, `dark` | The native Graphite theme in light or dark mode. |
+| `base`, `forest`, `neutral`, `neo`, `neo-dark`, `redux`, `redux-dark`, `redux-color`, `redux-dark-color` | The preset's canvas, surfaces, borders, lines and text in every family, plus its palette wherever Mermaid has one: pie slices, git branches, mindmap branches, timeline and Kanban sections, journey, radar, treemap, Venn, XY chart and Gantt task states. |
+| Any other name | The native theme, with a warning. |
+
+Packet and Sankey have no preset palette in Mermaid, so a preset changes only their canvas, text and lines. Derived palette colours that would disappear into the canvas are moved just far enough to stay visible; authored colours are used as written.
+
+### Variables by family
+
+`background`, `primaryColor`, `primaryTextColor`, `primaryBorderColor`, `secondaryColor`, `tertiaryColor`, `lineColor`, `textColor` and `darkMode` are accepted everywhere. A family draws only the ones it has marks for. These are the additional names:
+
+| Family | Variables |
+| --- | --- |
+| Flowchart, Swimlane, Agentflow, ER | `mainBkg`, `nodeBorder`, `nodeTextColor`, `clusterBkg`, `clusterBorder`, `titleColor`, `edgeLabelBackground` |
+| Class | The Flowchart names, with `classText` in place of `nodeTextColor` |
+| State | `mainBkg`, `nodeBorder`, `stateBkg`, `stateBorder`, `stateLabelColor`, `compositeBackground`, `altBackground`, `transitionColor`, `transitionLabelColor`, `specialStateColor`, `edgeLabelBackground` |
+| Use case | `mainBkg`, `nodeBorder`, `clusterBkg`, `clusterBorder`, `titleColor`, `edgeLabelBackground`, and the `actor*` and `usecase*` fills, borders and relationship lines |
+| Sequence | Actor, signal, note, activation, label-box and sequence-number colours |
+| Requirement | `requirementBackground`, `requirementBorderColor`, `requirementTextColor`, `relationColor`, `relationLabelColor`, `relationLabelBackground` |
+| C4 | `personBkg`, `personBorder` |
+| Architecture | `archEdgeColor`, `archGroupBorderColor` |
+| Event modeling | The `em*` fills and strokes |
+| Mindmap | `git0` (root), `nodeBorder`, `cScale1`..`cScale11` |
+| Kanban | `nodeBorder`, `cScale2`..`cScale11`. As in Mermaid, the first column uses `cScale2`. |
+| Timeline | `nodeBorder`, `cScale0`..`cScale11` |
+| Treemap, Radar | `titleColor`, `cScale0`..`cScale11`, and Radar's own `radar.*` settings |
+| Journey | `fillType0`..`fillType7` |
+| Git graph | `nodeBorder`, `git0`..`git7` |
+| Pie | `pie1`..`pie12`, `pieTitleTextColor`, `pieLegendTextColor`, `pieStrokeColor` |
+| Venn | `venn1`..`venn3`, `vennTitleTextColor`, `vennSetTextColor` |
+| Gantt | `taskBkgColor`, `activeTaskBkgColor`, `doneTaskBkgColor`, `critBkgColor`, `todayLineColor`, `vertLineColor`, `gridColor`, `titleColor` |
+| Block | `mainBkg`, `nodeBorder`, `nodeTextColor` |
+| Packet | `packet.blockStrokeColor`, `packet.labelColor` |
+| Tree view | `treeView.labelColor`, `treeView.lineColor`, `treeView.descriptionColor`, `treeView.highlightStroke` |
+| Railroad, Ishikawa | `mainBkg` |
+| Quadrant, XY chart, Cynefin, Wardley | Their own nested colour settings, listed in the [Mermaid guide](mermaid.md) |
+
+`bkgColorArray` and `borderColorArray` apply with the `redux-color` presets in the families that cycle outlines: Sequence, Class, ER, Requirement, State, Use case, Git graph, Timeline, Venn and Journey.
+
+### Look, layout and defaultRenderer
+
+| Setting | Accepted | Reported |
 | --- | --- | --- |
-| `default`, `dark` | Every family | The native Graphite theme in light or dark mode. |
-| `base`, `forest`, `neutral`, `neo`, `neo-dark`, `redux`, `redux-dark`, `redux-color`, `redux-dark-color` | Flowchart, Swimlane, Agentflow, Class, State, ER and Sequence | The preset's resolved colours replace the theme's canvas, surfaces, borders, lines and text. Other families take the preset's canvas and text but keep their native series colours. Outside Sequence, a preset reports one warning that it is a static approximation of Mermaid's look. |
-| `background`, `primaryColor`, `primaryTextColor`, `primaryBorderColor`, `secondaryColor`, `tertiaryColor`, `lineColor`, `textColor` | Every family | Canvas, node surface, secondary surface, text, border, and axis and connector colours. |
-| `nodeBorder`, `nodeTextColor`, `clusterBkg`, `clusterBorder`, `titleColor`, `edgeLabelBackground`, `mainBkg`, `darkMode` | Flowchart, Swimlane, Agentflow | Node, subgraph, heading and edge-label colours. |
-| Actor, signal, note, activation, label-box and sequence-number colours | Sequence | The matching participant, message, note and block colours. |
-| `cScale0`..`cScale11`, `titleColor` | Radar | Series and title colours. |
-| `pie1`..`pie12`, `pieTitleTextColor` | Pie | Slice and title colours. |
-| Quadrant, XY chart, Requirement and Cynefin colour variables | Their family | Their family's own colours. |
+| `look` | `classic` and `neo`. Sequence draws neo's elevation; the other families share one flat look. | `handDrawn` and unknown looks (`CFXM005`). |
+| `layout` | `dagre`, `swimlane` for Swimlane and `tidy-tree` for Mindmap, which the native layouts already match. | `elk` and every other engine (`CFXM003`). |
+| `defaultRenderer` | `dagre-d3` and `dagre-wrapper`, which have no native difference. | `elk` and other values (`CFXM003`). |
 
-Not mapped yet, so they warn and keep the native look:
+### Not mapped
 
-- Mindmap section colours (`cScale*` on mindmaps) and the presets' mindmap palettes.
-- Gantt `taskBkgColor`, `taskBorderColor`, `sectionBkgColor`, `critBkgColor`, `doneTaskBkgColor`, `activeTaskBkgColor` and grid colours.
-- Journey, Timeline, Git graph, Kanban, Treemap, Sankey and Packet colour variables beyond the shared ones above.
-- `fontWeight`, gradients, shadows other than Sequence's, and the `look`-specific surface effects outside Sequence.
+These warn and keep the native look:
+
+- Gantt task borders and section band colours, and Journey's face and actor colours.
+- `fontWeight`, gradients, and shadows other than Sequence's.
 
 ## Shared Owners
 

@@ -25,11 +25,11 @@ internal sealed partial class SvgVisualBlockRenderer {
             writer.StartElement("g").Attribute("id", id + "-grammar-rule-" + index.ToString(CultureInfo.InvariantCulture)).Attribute("data-cfx-role", "railroad-rule").Attribute("data-rule-id", VisualBlockRendering.RailroadSafeLabel(rule.Id)).Attribute("data-rule-index", index).EndStartElement();
             WriteText(writer, VisualBlockRendering.RailroadSafeLabel(rule.Label), content.Left, y + VisualBlockRendering.TextAscent(layout.Style), content.Width, TextAlignment.Left, theme.Text, theme.FontFamily, layout.Style.FontSize, "700", "railroad-rule-label");
             var baseline = y + headingHeight + plan.Above; var x = content.Left;
-            RailroadRail(writer, new SvgPathDataBuilder().MoveTo(x + 4, baseline).LineTo(x + 28, baseline).Build(), theme);
+            RailroadRail(writer, new SvgPathDataBuilder().MoveTo(x + 4, baseline).LineTo(x + 28, baseline).Build(), RailroadInk(block));
             RailroadNode(writer, plan, x + 28, baseline, block, id, layout.Style);
-            RailroadRail(writer, new SvgPathDataBuilder().MoveTo(x + 28 + plan.Width, baseline).LineTo(x + plan.Width + 52, baseline).Build(), theme);
-            foreach (var markerX in new[] { x + 4, x + plan.Width + 52 }) writer.StartElement("circle").Attribute("data-cfx-role", "railroad-rule-marker").Attribute("cx", F(markerX)).Attribute("cy", F(baseline)).Attribute("r", 3.5).Attribute("fill", theme.Text.ToCss()).EndEmptyElement().Line();
-            RailroadArrow(writer, x + 21, baseline, 1, theme);
+            RailroadRail(writer, new SvgPathDataBuilder().MoveTo(x + 28 + plan.Width, baseline).LineTo(x + plan.Width + 52, baseline).Build(), RailroadInk(block));
+            foreach (var markerX in new[] { x + 4, x + plan.Width + 52 }) writer.StartElement("circle").Attribute("data-cfx-role", "railroad-rule-marker").Attribute("cx", F(markerX)).Attribute("cy", F(baseline)).Attribute("r", 3.5).Attribute("fill", RailroadInk(block).ToCss()).EndEmptyElement().Line();
+            RailroadArrow(writer, x + 21, baseline, 1, RailroadInk(block));
             writer.EndElement().Line(); y += headingHeight + plan.Above + plan.Below + 32;
         }
     }
@@ -44,10 +44,10 @@ internal sealed partial class SvgVisualBlockRenderer {
             .Attribute("data-consuming", expression.Kind is RailroadExpressionKind.Lookahead or RailroadExpressionKind.NegativeLookahead ? "false" : null).EndStartElement();
         switch (expression.Kind) {
             case RailroadExpressionKind.Sequence:
-                if (plan.Children.Count == 0) RailroadRail(writer, Line(x, baseline, x + plan.Width, baseline), theme);
+                if (plan.Children.Count == 0) RailroadRail(writer, Line(x, baseline, x + plan.Width, baseline), RailroadInk(block));
                 for (var index = 0; index < plan.Children.Count; index++) {
                     var child = plan.Children[index];
-                    if (index > 0) { RailroadRail(writer, Line(x + plan.Children[index - 1].X + plan.Children[index - 1].Node.Width, baseline, x + child.X, baseline), theme); RailroadArrow(writer, x + child.X - 5, baseline, 1, theme); }
+                    if (index > 0) { RailroadRail(writer, Line(x + plan.Children[index - 1].X + plan.Children[index - 1].Node.Width, baseline, x + child.X, baseline), RailroadInk(block)); RailroadArrow(writer, x + child.X - 5, baseline, 1, RailroadInk(block)); }
                     RailroadNode(writer, child.Node, x + child.X, baseline, block, id, style);
                 }
                 break;
@@ -58,20 +58,20 @@ internal sealed partial class SvgVisualBlockRenderer {
                 }
                 break;
             case RailroadExpressionKind.Optional:
-                RailroadRail(writer, Line(x, baseline, x + plan.Width, baseline), theme); Branch(plan.Children[0]); break;
+                RailroadRail(writer, Line(x, baseline, x + plan.Width, baseline), RailroadInk(block)); Branch(plan.Children[0]); break;
             case RailroadExpressionKind.Repeat:
                 if (expression.MaximumOccurrences == 0) {
-                    RailroadRail(writer, Line(x, baseline, x + plan.Width, baseline), theme);
+                    RailroadRail(writer, Line(x, baseline, x + plan.Width, baseline), RailroadInk(block));
                     WriteText(writer, plan.Label, x, baseline - 8, plan.Width, TextAlignment.Center, theme.MutedText, theme.FontFamily, style.FontSize, "500", "railroad-repeat-constraint"); break;
                 }
                 var repeated = plan.Children[0];
-                if (expression.MinimumOccurrences == 0) RailroadRail(writer, Line(x, baseline, x + plan.Width, baseline), theme);
+                if (expression.MinimumOccurrences == 0) RailroadRail(writer, Line(x, baseline, x + plan.Width, baseline), RailroadInk(block));
                 Branch(repeated); var childBaseline = baseline + repeated.Baseline;
                 var loopY = childBaseline + repeated.Node.Below + plan.Gap;
                 var start = x + repeated.X; var end = start + repeated.Node.Width;
                 var loop = new SvgPathDataBuilder().MoveTo(end, childBaseline).CubicTo(end + plan.Bend, childBaseline, end + plan.Bend, loopY, end, loopY)
                     .LineTo(start, loopY).CubicTo(start - plan.Bend, loopY, start - plan.Bend, childBaseline, start, childBaseline).Build();
-                RailroadRail(writer, loop, theme, "railroad-repeat-loop"); RailroadArrow(writer, (start + end) / 2, loopY, -1, theme);
+                RailroadRail(writer, loop, RailroadInk(block), "railroad-repeat-loop"); RailroadArrow(writer, (start + end) / 2, loopY, -1, RailroadInk(block));
                 WriteText(writer, VisualBlockRendering.RailroadRepeatLabel(expression), x, loopY + style.FontSize + 4, plan.Width, TextAlignment.Center, theme.MutedText, theme.FontFamily, style.FontSize, "500", "railroad-repeat-constraint");
                 break;
             case RailroadExpressionKind.Lookahead:
@@ -82,17 +82,17 @@ internal sealed partial class SvgVisualBlockRenderer {
                 writer.StartElement("rect").Attribute("data-cfx-role", "railroad-predicate-frame").Attribute("x", F(x + 3)).Attribute("y", F(frameTop)).Attribute("width", F(plan.Width - 6)).Attribute("height", F(frameBottom - frameTop)).Attribute("rx", 5).Attribute("fill", "none").Attribute("stroke", theme.MutedText.ToCss()).Attribute("stroke-dasharray", "4 3").EndEmptyElement().Line();
                 WriteText(writer, plan.Label, x + 6, frameTop + style.FontSize + 2, plan.Width - 12, TextAlignment.Center, theme.MutedText, theme.FontFamily, style.FontSize, "500", "railroad-predicate-label");
                 RailroadNode(writer, predicate.Node, x + predicate.X, predicateBaseline, block, id, style);
-                RailroadRail(writer, Line(x, baseline, x + plan.Width, baseline), theme);
-                RailroadRail(writer, Line(x + plan.Width / 2, baseline - 3, x + plan.Width / 2, frameBottom), theme, "railroad-predicate-leader", true);
+                RailroadRail(writer, Line(x, baseline, x + plan.Width, baseline), RailroadInk(block));
+                RailroadRail(writer, Line(x + plan.Width / 2, baseline - 3, x + plan.Width / 2, frameBottom), RailroadInk(block), "railroad-predicate-leader", true);
                 break;
             case RailroadExpressionKind.Except:
                 Branch(plan.Children[0]); var excluded = plan.Children[1]; var excludedBaseline = baseline + excluded.Baseline;
                 WriteText(writer, "except (not an alternative)", x, excludedBaseline - excluded.Node.Above - 8, plan.Width, TextAlignment.Center, theme.MutedText, theme.FontFamily, style.FontSize, "500", "railroad-exception-label");
                 RailroadNode(writer, excluded.Node, x + excluded.X, excludedBaseline, block, id, style);
-                RailroadRail(writer, Line(x + plan.Width / 2, baseline + plan.Children[0].Node.Below + 3, x + plan.Width / 2, excludedBaseline - excluded.Node.Above - style.FontSize - 9), theme, "railroad-exception-leader", true);
+                RailroadRail(writer, Line(x + plan.Width / 2, baseline + plan.Children[0].Node.Below + 3, x + plan.Width / 2, excludedBaseline - excluded.Node.Above - style.FontSize - 9), RailroadInk(block), "railroad-exception-leader", true);
                 break;
             case RailroadExpressionKind.Empty:
-                RailroadRail(writer, Line(x, baseline, x + plan.Width, baseline), theme); break;
+                RailroadRail(writer, Line(x, baseline, x + plan.Width, baseline), RailroadInk(block)); break;
             default:
                 RailroadLeaf(writer, plan, x, baseline, block, id, style); break;
         }
@@ -101,10 +101,10 @@ internal sealed partial class SvgVisualBlockRenderer {
         void Branch(VisualBlockRendering.RailroadChildPlan child) {
             // Each branch turns inside the outer 2 * Bend columns and then runs straight, so no curve sweeps across a sibling node or priority label.
             var cy = baseline + child.Baseline; var cx = x + child.X; var entry = x + 2 * plan.Bend; var exit = x + plan.Width - 2 * plan.Bend;
-            RailroadRail(writer, new SvgPathDataBuilder().MoveTo(x, baseline).CubicTo(x + plan.Bend, baseline, entry - plan.Bend, cy, entry, cy).LineTo(cx, cy).Build(), theme);
+            RailroadRail(writer, new SvgPathDataBuilder().MoveTo(x, baseline).CubicTo(x + plan.Bend, baseline, entry - plan.Bend, cy, entry, cy).LineTo(cx, cy).Build(), RailroadInk(block));
             RailroadNode(writer, child.Node, cx, cy, block, id, style);
-            RailroadRail(writer, new SvgPathDataBuilder().MoveTo(cx + child.Node.Width, cy).LineTo(exit, cy).CubicTo(exit + plan.Bend, cy, x + plan.Width - plan.Bend, baseline, x + plan.Width, baseline).Build(), theme);
-            RailroadArrow(writer, cx - 4, cy, 1, theme);
+            RailroadRail(writer, new SvgPathDataBuilder().MoveTo(cx + child.Node.Width, cy).LineTo(exit, cy).CubicTo(exit + plan.Bend, cy, x + plan.Width - plan.Bend, baseline, x + plan.Width, baseline).Build(), RailroadInk(block));
+            RailroadArrow(writer, cx - 4, cy, 1, RailroadInk(block));
         }
     }
 
@@ -120,15 +120,16 @@ internal sealed partial class SvgVisualBlockRenderer {
             .Attribute("data-first-code-point", expression.Kind == RailroadExpressionKind.CharacterRange ? expression.FirstCodePoint.ToString(CultureInfo.InvariantCulture) : null)
             .Attribute("data-last-code-point", expression.Kind == RailroadExpressionKind.CharacterRange ? expression.LastCodePoint.ToString(CultureInfo.InvariantCulture) : null).EndStartElement();
         writer.StartElement("rect").Attribute("x", F(x)).Attribute("y", F(baseline - plan.Above)).Attribute("width", F(plan.Width)).Attribute("height", F(plan.Above + plan.Below))
-            .Attribute("rx", reference ? 2 : 10).Attribute("fill", theme.CardBackground.ToCss()).Attribute("stroke", theme.Text.ToCss())
+            .Attribute("rx", reference ? 2 : 10).Attribute("fill", ((reference ? block.ReferenceFill : block.TerminalFill) ?? theme.CardBackground).ToCss()).Attribute("stroke", RailroadInk(block).ToCss())
             .Attribute("stroke-dasharray", expression.Kind == RailroadExpressionKind.Special ? "4 3" : null).EndEmptyElement().Line();
         var metrics = TextLayoutEngine.Measure(plan.Label, style);
         WriteText(writer, plan.Label, x + 12, baseline - metrics.Height / 2 + VisualBlockRendering.TextAscent(style), plan.Width - 24, TextAlignment.Center, theme.Text, theme.FontFamily, style.FontSize, "500", "railroad-symbol-label");
         writer.EndElement().Line();
     }
     private static string Line(double x1, double y1, double x2, double y2) => new SvgPathDataBuilder().MoveTo(x1, y1).LineTo(x2, y2).Build();
-    private static void RailroadRail(SvgMarkupWriter writer, string path, ResolvedVisualTheme theme, string role = "railroad-rail", bool dashed = false) =>
-        writer.StartElement("path").Attribute("data-cfx-role", role).Attribute("d", path).Attribute("fill", "none").Attribute("stroke", theme.Text.ToCss()).Attribute("stroke-width", 1.5).Attribute("stroke-dasharray", dashed ? "3 3" : null).EndEmptyElement().Line();
-    private static void RailroadArrow(SvgMarkupWriter writer, double x, double y, int direction, ResolvedVisualTheme theme) =>
-        writer.StartElement("path").Attribute("data-cfx-role", "railroad-arrow").Attribute("d", new SvgPathDataBuilder().MoveTo(x - direction * 4, y - 3).LineTo(x, y).LineTo(x - direction * 4, y + 3).Build()).Attribute("fill", "none").Attribute("stroke", theme.Text.ToCss()).Attribute("stroke-width", 1.5).EndEmptyElement().Line();
+    private static ChartColor RailroadInk(RailroadDiagramBlock block) => block.LineColor ?? block.Options.ResolvedTheme.Text;
+    private static void RailroadRail(SvgMarkupWriter writer, string path, ChartColor ink, string role = "railroad-rail", bool dashed = false) =>
+        writer.StartElement("path").Attribute("data-cfx-role", role).Attribute("d", path).Attribute("fill", "none").Attribute("stroke", ink.ToCss()).Attribute("stroke-width", 1.5).Attribute("stroke-dasharray", dashed ? "3 3" : null).EndEmptyElement().Line();
+    private static void RailroadArrow(SvgMarkupWriter writer, double x, double y, int direction, ChartColor ink) =>
+        writer.StartElement("path").Attribute("data-cfx-role", "railroad-arrow").Attribute("d", new SvgPathDataBuilder().MoveTo(x - direction * 4, y - 3).LineTo(x, y).LineTo(x - direction * 4, y + 3).Build()).Attribute("fill", "none").Attribute("stroke", ink.ToCss()).Attribute("stroke-width", 1.5).EndEmptyElement().Line();
 }
