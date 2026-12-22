@@ -48,6 +48,8 @@ internal static partial class TopologyLayoutEngine {
             if (!automatic.Contains(edge.SourceNodeId) || !automatic.Contains(edge.TargetNodeId)) continue;
             if (!ranks.TryGetValue(edge.SourceNodeId, out var source) || !ranks.TryGetValue(edge.TargetNodeId, out var target)) continue;
             if (Math.Abs(source.Rank - target.Rank) != 1) continue;
+            // Only grid ranks are known row by row; hierarchy buckets and lanes stack their cards in their own way.
+            if (!gridRanks.Contains(source.Rank) || !gridRanks.Contains(target.Rank)) continue;
             // A rank whose other cards keep authored positions isn't a grid of rows, so its gaps can't be inferred.
             if (fixedRanks.Contains(source.Rank) || fixedRanks.Contains(target.Rank)) continue;
             var reversed = source.Rank > target.Rank;
@@ -68,6 +70,12 @@ internal static partial class TopologyLayoutEngine {
         double LineStart(int rank, int line) => lines[rank][line].Min(Start);
         double LineEnd(int rank, int line) => line == lines[rank].Length - 1 ? lines[rank].Max(nodes => nodes.Max(End)) : lines[rank][line].Max(End);
 
+        // An actor's caption hangs below the figure. The end of a route that would leave or enter through the caption (the
+        // low end top to bottom, the high end bottom to top) uses the side facing its route instead and runs past the
+        // caption into the gap.
+        var captionBelowLow = chart.LayoutDirection != TopologyLayoutDirection.BottomToTop;
+        bool UnderCaption(TopologyNode node, bool low) => !horizontal && low == captionBelowLow && TopologyNodeShapeGeometry.IsActor(node)
+            && footprints[node.Id].Bottom > node.Y + node.Height + 0.5;
         double Span(WrappedRoute route) => Start(route.High) - End(route.Low);
         (double From, double To)[] Free(IEnumerable<TopologyNode> blockers) =>
             FreeStretches(blockers.Select(node => footprints[node.Id]).Select(box => horizontal ? (box.Top, box.Bottom) : (box.Left, box.Right)));
@@ -125,7 +133,9 @@ internal static partial class TopologyLayoutEngine {
             if (route.Edge.Routing == TopologyEdgeRouting.Orthogonal && buses.Contains(route.LowSlot.Rank)) {
                 routes.Add(route);
                 Join(gaps, (route.LowSlot.Rank, lines[route.LowSlot.Rank].Length - 1), (route, true));
-            } else if (sides.Contains((route.Low.Id, true)) || sides.Contains((route.High.Id, false))) {
+            } else if ((sides.Contains((route.Low.Id, true)) || sides.Contains((route.High.Id, false)))
+                && !UnderCaption(route.Low, true) && !UnderCaption(route.High, false)) {
+                // An actor's own endpoint routing keeps a direct edge off its caption, so its ports stay automatic.
                 spreadOnly.Add(route);
             }
         }
@@ -213,6 +223,19 @@ internal static partial class TopologyLayoutEngine {
 
         foreach (var route in spreadOnly) SetWrappedRoutePorts(route);
         ChartPoint At(double cross, double main) => horizontal ? new ChartPoint(main, cross) : new ChartPoint(cross, main);
+
+        // Replaces the end point at the given index, which sits under the actor at the height of a gap, with a point beside
+        // the figure and one beside the caption at that height, and returns the side the edge now uses.
+        TopologyEdgePort AroundCaption(TopologyNode actor, double toward, List<ChartPoint> points, int index, int insertAt) {
+            var right = toward >= Cross(actor);
+            var side = right ? footprints[actor.Id].Right + WrappedRouteClearance : footprints[actor.Id].Left - WrappedRouteClearance;
+            var gap = points[index].Y;
+            var beside = new ChartPoint(side, TopologyNodeShapeGeometry.RoutingCenter(actor).Y);
+            points[index] = new ChartPoint(side, gap);
+            points.Insert(insertAt == 0 ? 0 : points.Count, beside);
+            return right ? TopologyEdgePort.Right : TopologyEdgePort.Left;
+        }
+
         foreach (var route in routes) {
             var points = new List<ChartPoint>();
             if (route.LowGap is { } lowGap && route.LowChannel is { } lowChannel) {
@@ -231,6 +254,8 @@ internal static partial class TopologyLayoutEngine {
                 points.Add(At(Cross(route.High), route.Bus));
             }
 
+            var lowSide = UnderCaption(route.Low, true) ? AroundCaption(route.Low, route.LowChannel ?? Cross(route.High), points, 0, 0) : (TopologyEdgePort?)null;
+            var highSide = UnderCaption(route.High, false) ? AroundCaption(route.High, route.HighChannel ?? Cross(route.Low), points, points.Count - 1, points.Count) : (TopologyEdgePort?)null;
             if (route.Reversed) points.Reverse();
             var edge = route.Edge;
             edge.Waypoints.Clear();
@@ -240,6 +265,16 @@ internal static partial class TopologyLayoutEngine {
             }
 
             SetWrappedRoutePorts(route);
+            if (lowSide is { } lowPort) {
+                if (route.Reversed) edge.TargetPort = lowPort;
+                else edge.SourcePort = lowPort;
+            }
+
+            if (highSide is { } highPort) {
+                if (route.Reversed) edge.SourcePort = highPort;
+                else edge.TargetPort = highPort;
+            }
+
             // A curved edge keeps soft corners on its channel route.
             if (edge.Routing == TopologyEdgeRouting.Curved && edge.Interpolation == null && edge.PathGeometry == null) edge.Interpolation = TopologyEdgeInterpolation.Rounded;
             edge.Metadata["layout.route"] = "wrapped-rank-channel";
@@ -272,7 +307,9 @@ internal static partial class TopologyLayoutEngine {
             .Select(other => Math.Abs(other.Value - value)).DefaultIfEmpty(double.MaxValue).Min();
         var best = wanted;
         var bestDistance = -1d;
-        for (var step = 0; step <= 64; step++) {
+        // A stretch beyond the outermost cards always has room further out, so its search goes on until it finds a free track.
+        var open = double.IsInfinity(stretch.From) || double.IsInfinity(stretch.To);
+        for (var step = 0; step <= 64 || open; step++) {
             foreach (var candidate in step == 0 ? new[] { wanted } : new[] { wanted + step * WrappedRouteSpacing / 2, wanted - step * WrappedRouteSpacing / 2 }) {
                 if (candidate < stretch.From || candidate > stretch.To) continue;
                 var distance = Nearest(candidate);

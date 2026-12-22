@@ -68,6 +68,70 @@ public sealed class TopologyWrappedRankRoutingTests {
         Assert.Empty(overlaps.Select(overlap => overlap.FirstEdgeId + " / " + overlap.SecondEdgeId));
     }
 
+    [Theory]
+    // People drawn as actors carry their caption below the figure; the routed end on that side must go around it.
+    [InlineData(TopologyLayoutDirection.TopToBottom, "admins")]
+    [InlineData(TopologyLayoutDirection.BottomToTop, "role-web")]
+    public void Analyze_ActorAtTheCaptionEndOfAWrappedRoute_LeadsAroundItsCaption(TopologyLayoutDirection direction, string actor) {
+        var chart = Wrapped(direction, TopologyEdgeRouting.Orthogonal);
+        var node = chart.Nodes.Single(item => item.Id == actor);
+        node.Shape = TopologyNodeShape.Actor;
+        node.Subtitle = "Tier 0 operators";
+        var prepared = chart.Prepare(Options());
+
+        var placed = prepared.LayoutChart.Nodes.Single(item => item.Id == actor);
+        var caption = TopologyActorCaption.Prepare(placed, Options(), prepared.LayoutChart.TextMeasurement).Bounds;
+        var routed = prepared.LayoutChart.Edges.Where(edge => (edge.SourceNodeId == actor || edge.TargetNodeId == actor)
+            && edge.Metadata.TryGetValue("layout.route", out var route) && route == "wrapped-rank-channel").ToArray();
+        Assert.NotEmpty(routed);
+        foreach (var edge in routed) {
+            // The leg between the actor and its nearest bend is where the caption sits in the way.
+            var fromActor = edge.SourceNodeId == actor;
+            var port = fromActor ? edge.SourcePort : edge.TargetPort;
+            var end = port switch {
+                TopologyEdgePort.Left => new ChartPoint(placed.X, placed.Y + placed.Height / 2),
+                TopologyEdgePort.Right => new ChartPoint(placed.X + placed.Width, placed.Y + placed.Height / 2),
+                TopologyEdgePort.Top => new ChartPoint(placed.X + placed.Width / 2, placed.Y),
+                _ => new ChartPoint(placed.X + placed.Width / 2, placed.Y + placed.Height)
+            };
+            var bend = fromActor ? edge.Waypoints[0] : edge.Waypoints[edge.Waypoints.Count - 1];
+            var crosses = Enumerable.Range(0, 41).Select(i => i / 40d).Any(t => {
+                var x = end.X + (bend.X - end.X) * t; var y = end.Y + (bend.Y - end.Y) * t;
+                return x > caption.Left + 0.5 && x < caption.Right - 0.5 && y > caption.Top + 0.5 && y < caption.Bottom - 0.5;
+            });
+            Assert.False(crosses, edge.Id + " runs through the caption of " + actor);
+        }
+    }
+
+    [Fact]
+    public void Prepare_WrappedSourcesLinkedToAVerticalHierarchyBranch_LeavesTheLinkToTheRouter() {
+        // The children stack in one column under their parent, not in the rows of a grid. A channel route treated them all
+        // as the first row and brought a link to the last child down from the bus through the children above it.
+        var items = new List<TopologyHierarchyItem> {
+            new("ops", "Operations"), new("audit", "Audit"),
+            new("lead", "Lead") { LayoutPolicy = TopologyHierarchyLayoutPolicy.Vertical }
+        };
+        for (var i = 0; i < 3; i++) items.Add(new TopologyHierarchyItem("child-" + i, "Child " + i, "lead"));
+        var chart = TopologyChart.Create().Viewport(new TopologyViewport(360, 1600, 24)).Legend((TopologyLegend?)null)
+            .AddHierarchy(items, new TopologyHierarchyOptions { NodeWidth = 200, NodeHeight = 56 });
+        chart.AddEdge("audit-child", "audit", "child-2", routing: TopologyEdgeRouting.Orthogonal);
+        var prepared = chart.Prepare(new TopologyRenderOptions { IncludeLegend = false });
+
+        Assert.True(WrappedRows(prepared, "child") > 1, "The children should stack for this test to mean anything.");
+        var link = prepared.LayoutChart.Edges.Single(edge => edge.Id == "audit-child");
+        Assert.False(link.Metadata.TryGetValue("layout.route", out var route) && route == "wrapped-rank-channel");
+    }
+
+    [Fact]
+    public void WrappedChannelTrack_OuterStretchWithManyUsers_GivesEveryOneItsOwnTrack() {
+        var along = (0d, 100d);
+        var taken = new List<TopologyLayoutEngine.WrappedTrack>();
+        for (var i = 0; i < 80; i++) taken.Add(new TopologyLayoutEngine.WrappedTrack(TopologyLayoutEngine.WrappedChannelTrack(taken, 40, (double.NegativeInfinity, 40), along), (double.NegativeInfinity, 40), along));
+
+        var tracks = taken.Select(item => item.Value).OrderBy(value => value).ToArray();
+        Assert.All(tracks.Zip(tracks.Skip(1), (low, high) => high - low), gap => Assert.True(gap >= 12 - 0.01, string.Join(", ", tracks)));
+    }
+
     [Fact]
     public void Prepare_DeepChartOfWrappedRanks_KeepsTheOuterChannelsAsWideAsAShallowOne() {
         // Every rank wraps into two rows of one card at phone width and both cards link to both cards of the next rank.
