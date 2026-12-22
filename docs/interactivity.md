@@ -86,7 +86,7 @@ tooltip reader never carries any:
 | `hierarchy` | A Treemap or Sunburst series | 8 KiB | 3 KiB |
 | `drilldown` | `Drilldown` targets | 6 KiB | 3 KiB |
 | `schedule` | State timelines, Gantt lanes or mixed schedules | 9 KiB | 4 KiB |
-| `shared-legend` | Dashboards with `SharedLegend` and `LegendToggles` | 1.25 KiB | 640 bytes |
+| `shared-legend` | Dashboards with `SharedLegend` and `LegendToggles`, or the full runtime | 1.75 KiB | 896 bytes |
 
 Topology and graph Explorer pages inline their own runtimes, measured from
 `HtmlInteractiveTopologyRenderer.Script()` and

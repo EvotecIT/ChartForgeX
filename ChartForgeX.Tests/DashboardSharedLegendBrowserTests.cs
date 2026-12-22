@@ -60,7 +60,44 @@ public sealed class DashboardSharedLegendBrowserTests {
             Assert.Equal(0, await first.Locator(".cfx-stage svg [data-cfx-role=legend-label]:visible, .cfx-responsive-legend:visible").CountAsync());
             await buttons.Nth(0).ClickAsync();
             Assert.Equal(new[] { 1, 1, 1 }, await HiddenAsync(page, 0));
+            await buttons.Nth(0).ClickAsync();
+            // A drawing with other series, or the same ones in another order, explains itself again.
+            var pie = Chart.Create().Size(420, 280).Title("Share").XLabels("Open", "Closed").AddPie("Tickets", ChartPoints.FromValues(3, 7));
+            foreach (var chart in new[] { pie, ChartGridSharedLegendTests.Panel("Warsaw", "Errors", "Requests") }) {
+                await first.EvaluateAsync("(root, html) => ChartForgeXCharts.get(root).update(html)", chart.ToInteractiveHtmlFragmentWithoutAssets());
+                Assert.NotEqual(0, await first.Locator(".cfx-stage svg [data-cfx-role=legend-label]:visible, .cfx-responsive-legend:visible").CountAsync());
+            }
+            await buttons.Nth(0).ClickAsync();
+            Assert.Equal(new[] { 0, 1, 1 }, await HiddenAsync(page, 0));
+            await buttons.Nth(0).ClickAsync();
+            // The original series return to the shared legend.
+            await first.EvaluateAsync("(root, html) => ChartForgeXCharts.get(root).update(html)",
+                ChartGridSharedLegendTests.Panel("Warsaw", "Requests", "Errors").ToInteractiveHtmlFragmentWithoutAssets());
+            await buttons.Nth(0).ClickAsync();
+            Assert.Equal(new[] { 1, 1, 1 }, await HiddenAsync(page, 0));
+            // An entry whose only chart has moved on has nothing left to show or hide.
+            await page.Locator(".cfx-interactive-chart").Nth(2).EvaluateAsync("(root, html) => ChartForgeXCharts.get(root).update(html)", pie.ToInteractiveHtmlFragmentWithoutAssets());
+            Assert.True(await buttons.Nth(2).IsDisabledAsync());
         }
+        AssertNoConsoleErrors(session);
+    }
+
+    [BrowserFact]
+    public async Task ChartsWithOneSeriesFollowTheSharedLegendWithoutOneOfTheirOwn() {
+        if (!Enabled) return;
+        var bars = Chart.Create().Size(420, 280).Title("Berlin").AddBar("Errors", new[] { new ChartPoint(1, 2), new ChartPoint(2, 5) });
+        await using var session = await OpenAsync(new[] { ChartGridSharedLegendTests.Panel("Warsaw", "Requests"), ChartGridSharedLegendTests.Panel("Paris", "Requests"), bars }
+            .ToInteractiveHtmlDashboardPage(options => options.SharedLegend = true), 1100, 900);
+        var page = session.Page; var buttons = page.Locator(".cfx-dashboard-legend button");
+        Assert.Equal(new[] { "Requests", "Errors" }, await buttons.AllInnerTextsAsync());
+        Assert.Equal(0, await page.Locator("[data-cfx-source-id^='legend-']").CountAsync());
+        foreach (var (hidden, pressed) in new[] { (1, "false"), (0, "true") }) {
+            await buttons.Nth(0).ClickAsync();
+            Assert.Equal(new[] { hidden, hidden, 0 }, await HiddenAsync(page, 0));
+            Assert.Equal(pressed, await buttons.Nth(0).GetAttributeAsync("aria-pressed"));
+        }
+        await buttons.Nth(1).ClickAsync();
+        Assert.Equal(new[] { 0, 0, 1 }, await HiddenAsync(page, 0));
         AssertNoConsoleErrors(session);
     }
 

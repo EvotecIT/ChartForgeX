@@ -42,12 +42,11 @@ public sealed partial class HtmlInteractiveDashboardRenderer {
         var (surfaceStyle, surfaceTheme) = HtmlInteractivePage.ChartSurface(chartArray[0]);
         var legend = options.SharedLegend ? SharedLegend(chartArray) : Array.Empty<ChartGridLegend.Shared>();
         var covered = new HashSet<int>(legend.SelectMany(item => item.Members).Select(member => member.Panel));
-        AddLegendColors(surfaceTheme, chartArray, legend);
         var writer = HtmlInteractivePage.StartDocument(title, options.ExternalAssets, surfaceStyle,
             options.Localization.ResolveLanguage(chartArray[0].Accessibility.Language), options.Localization.DirectionAttribute,
             ChartForgeX.Typography.ChartFontAssets.StyleSheetForHost(options.HostFontHashes), surfaceTheme);
         writer.StartElement("main").Attribute("class", "cfx-shell").Attribute("style", surfaceStyle).EndStartElement().Line();
-        WriteLegend(writer, options, legend, surfaceTheme != null);
+        WriteLegend(writer, options, legend, LegendColors(chartArray, legend));
         writer.StartElement("div").Attribute("class", "cfx-dashboard").Attribute("style", DashboardStyle(options, chartArray)).EndStartElement().Line();
         for (var i = 0; i < chartArray.Length; i++) {
             var childOptions = CreateChildOptions(options, scope, groupName, i);
@@ -62,7 +61,7 @@ public sealed partial class HtmlInteractiveDashboardRenderer {
             HtmlInteractiveAssets.FeatureBundlesFor(options.Runtime, options.Interaction.Features,
                 options.ResponsiveLayout == HtmlChartResponsiveLayout.Adaptive, options.Motion.EffectiveDuration > 0, false, chartArray.Any(HtmlInteractiveAssets.HasHierarchy),
                 schedule: chartArray.Any(HtmlInteractiveAssets.HasScheduleLanes))
-                | (covered.Count > 0 && options.Interaction.HasFeature(ChartInteractionFeatures.LegendToggles) ? HtmlChartFeatureBundles.SharedLegend : HtmlChartFeatureBundles.None));
+                | (covered.Count > 0 && (options.Runtime == HtmlChartRuntime.Full || options.Interaction.HasFeature(ChartInteractionFeatures.LegendToggles)) ? HtmlChartFeatureBundles.SharedLegend : HtmlChartFeatureBundles.None));
         return HtmlStrictStyles.Apply(writer.Build(), options.Nonce);
     }
 

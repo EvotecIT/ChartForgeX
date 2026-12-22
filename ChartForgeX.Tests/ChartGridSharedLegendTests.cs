@@ -59,6 +59,41 @@ public sealed class ChartGridSharedLegendTests {
         Assert.Equal(new[] { "Requests", "Requests", "Requests" }, Labels(grid));
     }
 
+    [Theory]
+    [InlineData("shape", 2)]
+    [InlineData("size", 2)]
+    [InlineData("band", 2)]
+    [InlineData("same", 1)]
+    public void AuthoredKeysThatLookDifferentStaySeparate(string difference, int expected) {
+        Chart Site(bool changed) {
+            var chart = Panel(changed ? "Berlin" : "Warsaw", "Requests").Legend(true);
+            var legend = chart.Options.Legend;
+            legend.KeyShape = ChartLegendKeyShape.Marker;
+            chart.Series[0].Markers.Shape = changed && difference == "shape" ? ChartMarkerShape.Diamond : ChartMarkerShape.Triangle;
+            legend.KeySize = changed && difference == "size" ? 16 : 10;
+            if (difference == "band") {
+                chart.Series[0].ShowInLegend = false;
+                legend.Items.Add(ChartLegendItem.Band("Target", ChartColor.FromHex("#AA3300"), changed ? .5 : .2));
+            }
+            return chart;
+        }
+        var grid = Grid(Site(false), Site(true)); grid.SharedLegend = true;
+        Assert.Equal(expected, Labels(grid).Length);
+        // A dashboard shows the keys as its charts draw them.
+        var html = new[] { Site(false), Site(true) }.ToInteractiveHtmlDashboardPage(options => options.SharedLegend = true);
+        var items = html.Split("class=\"cfx-dashboard-legend__item\"").Skip(1).Select(item => item[..item.IndexOf("</svg>", StringComparison.Ordinal)]).ToArray();
+        Assert.Equal(expected, items.Length);
+        Assert.Equal(expected, items.Distinct().Count());
+        Assert.All(items, item => Assert.Contains("currentColor", item));
+    }
+
+    [Fact]
+    public void GaugesWithoutALegendAddNoSharedEntry() {
+        var gauge = Chart.Create().Size(420, 280).Title("Load").AddGauge("Load", 40);
+        var grid = Grid(Panel("Warsaw", "Requests", "Errors"), gauge); grid.SharedLegend = true;
+        Assert.Equal(new[] { "Requests", "Errors" }, Labels(grid));
+    }
+
     [Fact]
     public void LegendsWithValuesStayInTheirPanelAndHiddenOnesStayOut() {
         var pie = Chart.Create().Size(420, 280).Title("Share").XLabels("Open", "Closed").AddPie("Tickets", ChartPoints.FromValues(3, 7));
@@ -91,7 +126,7 @@ public sealed class ChartGridSharedLegendTests {
         Assert.Contains("data-cfx-shared-legend=\"0\"", html); Assert.Contains("data-cfx-shared-legend=\"2\"", html);
         Assert.DoesNotContain("data-cfx-shared-legend=\"1\"", html);
         var readOnly = charts.ToInteractiveHtmlDashboardPage(options => {
-            options.SharedLegend = true; options.Interaction.Features = ChartInteractionFeatures.Tooltips;
+            options.Runtime = HtmlChartRuntime.Standalone; options.SharedLegend = true; options.Interaction.Features = ChartInteractionFeatures.Tooltips;
             options.Localization[HtmlChartText.Legend] = "Legenda";
         });
         Assert.Contains("aria-label=\"Legenda\"", readOnly);
@@ -107,5 +142,21 @@ public sealed class ChartGridSharedLegendTests {
         Assert.Contains("--cfx-dashboard-key:var(--cfx-dashboard-key-0)", html);
         foreach (var mode in new[] { ThemeMode.Light, ThemeMode.Dark })
             Assert.Contains("--cfx-dashboard-key-0:" + theme.Resolve(mode).Palette[0].ToCss() + ";--cfx-dashboard-key-1:" + theme.Resolve(mode).Palette[1].ToCss(), html);
+    }
+
+    [Fact]
+    public void DashboardEntriesMatchInBothColorSchemes() {
+        var theme = VisualTheme.Graphite();
+        var red = ChartColor.FromHex("#CC2200");
+        var other = theme.WithPalette(ThemeMode.Dark, red, red);
+        Chart Site(string title, VisualTheme palette, ThemeMode mode) => Panel(title, "Requests").Legend(true).Theme(palette).ThemeMode(mode);
+        int Entries(params Chart[] charts) => charts.ToInteractiveHtmlDashboardPage(options => options.SharedLegend = true).Split("class=\"cfx-dashboard-legend__item\"").Length - 1;
+        Assert.Equal(1, Entries(Site("One", theme, ThemeMode.Auto), Site("Two", theme, ThemeMode.Auto)));
+        // The same blue in light mode, but one of them turns red in dark mode.
+        Assert.Equal(2, Entries(Site("One", theme, ThemeMode.Auto), Site("Two", other, ThemeMode.Auto)));
+        Assert.Equal(2, Entries(Site("One", other, ThemeMode.Light), Site("Two", other, ThemeMode.Auto)));
+        // A page that stays light still shows the dark colour of a chart that doesn't.
+        var html = new[] { Site("One", theme, ThemeMode.Light), Site("Two", other, ThemeMode.Auto) }.ToInteractiveHtmlDashboardPage(options => options.SharedLegend = true);
+        Assert.Contains("--cfx-dashboard-key-1:" + red.ToCss(), html);
     }
 }
