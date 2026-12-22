@@ -150,6 +150,16 @@ public sealed class ChartGridSharedLegendTests {
     }
 
     [Fact]
+    public void ComparingLegendsNeverFormatsEntriesTwice() {
+        var calls = 0;
+        string Render(bool compared) { calls = 0; var chart = Panel("Warsaw", "Requests", "Errors"); chart.Options.Legend.ItemFormatter = item => { calls++; return item.Label; };
+            return compared ? chart.ToInteractiveHtmlFragmentWithoutAssets() : chart.ToSvg(); }
+        Render(false); var plain = calls;
+        Assert.DoesNotContain("data-cfx-legend-keys", Render(true)); Assert.Equal(plain, calls);
+        Assert.Contains("data-cfx-legend-keys", Panel("Warsaw", "Requests", "Errors").ToInteractiveHtmlFragmentWithoutAssets());
+    }
+
+    [Fact]
     public void DashboardEntriesMatchInBothColorSchemes() {
         var theme = VisualTheme.Graphite();
         var red = ChartColor.FromHex("#CC2200");

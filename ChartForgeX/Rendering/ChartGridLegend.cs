@@ -56,16 +56,20 @@ internal sealed class ChartGridLegend {
 
     /// <summary>
     /// Identifies everything a chart's legend shows, in order, so a page can tell whether a replaced chart still matches a shared legend.
-    /// Null when the chart has no legend to share.
+    /// Null when the chart has no legend to share, or when its entries come from callbacks or single points: preparation formats
+    /// those once, and a callback may answer differently the next time.
     /// </summary>
     internal static string? Fingerprint(Chart chart) {
-        if (chart.Options.HostOwnsFrame || !SharesLegend(chart)) return null;
+        if (chart.Options.HostOwnsFrame || !SharesLegend(chart) || !NamesSeries(chart)) return null;
         var text = new StringBuilder();
         foreach (var (entry, light, dark) in PanelKeys(chart, PanelContext(chart, chart.Options.ThemeMode), followsViewer: true))
             foreach (var part in new[] { entry.Id, entry.Label, entry.StateRole.ToString(), light.Svg, dark?.Svg ?? "" })
                 text.Append(part.Length.ToString(CultureInfo.InvariantCulture)).Append(':').Append(part);
         return text.Length == 0 ? null : AutoThemeStyle.Hash(text.ToString());
     }
+
+    private static bool NamesSeries(Chart chart) => !chart.Options.Legend.ShowPoints && chart.Options.Legend.ItemFormatter == null && chart.Series[0].Kind != ChartSeriesKind.PolarArea
+        && VisualChartCompiler.Family(chart) is VisualChartFamily.Cartesian or VisualChartFamily.NumericRadial or VisualChartFamily.Polar;
 
     // Each entry with its key, and the dark one where the chart follows the viewer and draws it differently.
     private static IEnumerable<(VisualLegendEntry Entry, Key Light, Key? Dark)> PanelKeys(Chart chart, VisualRenderContext context, bool followsViewer) {
