@@ -80,12 +80,14 @@
         const label = data.cfxXLabel ?? data.cfxFormattedX, category = row.categoryPath?.join(' / ') ?? row.category;
         const x = numbered ? index + 1 : kind === 'category' ? category : row.x;
         const xCaption = numbered === (kind === 'category') ? numbered ? category : label : undefined;
-        if (x === undefined || shown.has(x) && shown.get(x) !== xCaption) unique = false;
-        shown.set(x, xCaption);
+        // OfficeIMO matches dates by millisecond, so instants that differ below that repeat an x value too.
+        const match = kind === 'date' && !numbered ? Date.parse(x) : x;
+        if (x === undefined || shown.has(match) && shown.get(match) !== xCaption) unique = false;
+        shown.set(match, xCaption);
         const add = (id, name, value, caption) => {
           if (!series.has(id)) series.set(id, { id, name, points: [] });
           if (value === undefined) return;
-          const target = series.get(id), key = JSON.stringify([id, x]), date = typeof value === 'string';
+          const target = series.get(id), key = JSON.stringify([id, match]), date = typeof value === 'string';
           if (seen.has(key)) unique = false;
           seen.add(key);
           if (date && !target.format?.includes(':')) target.format = 'yyyy-mm-dd' + (Date.parse(value) % 864e5 ? ' hh:mm:ss' : '');

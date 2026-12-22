@@ -57,7 +57,9 @@ public sealed class ChartMeasureWorkbookBrowserTests {
         if (!Enabled) return;
         var family = Families[name];
         var chart = Chart.Create().Size(640, 360).Title("Readings")
-            .FormatValuesBy(value => value.ToString("0.0", CultureInfo.InvariantCulture) + " u");
+            // Labelled measures use the value format; the others are read against the value axis.
+            .FormatValuesBy(value => value.ToString("0.0", CultureInfo.InvariantCulture) + " u")
+            .YAxis(axis => axis.LabelFormatter = value => value.ToString("0.0", CultureInfo.InvariantCulture) + " u");
         family.Add(chart);
         chart.Options.XAxis.Scale = ChartScaleKind.Time;
         await using var session = await OpenWithOfficeAsync(chart);
@@ -78,7 +80,7 @@ public sealed class ChartMeasureWorkbookBrowserTests {
                 var text = csv[row + 1][Array.IndexOf(csv[0], family.Fields[measure])];
                 Assert.Equal(expected, Assert.IsType<double>(number));
                 Assert.Equal(expected, double.Parse(text, CultureInfo.InvariantCulture));
-                Assert.NotEmpty(Assert.IsType<string>(cells[3 + measure * 2]));
+                Assert.Equal(expected.ToString("0.0", CultureInfo.InvariantCulture) + " u", cells[3 + measure * 2]);
             }
         }
         AssertNoConsoleErrors(session);
@@ -100,6 +102,19 @@ public sealed class ChartMeasureWorkbookBrowserTests {
         Assert.Equal(new object?[] { six, six, new DateTime(2026, 3, 2) }, rows.Select(row => row[1]));
         Assert.Equal(new object?[] { 4d, 6d, 5d }, rows.Select(row => row[3]));
         Assert.Equal(new object?[] { 10d, 20d, 15d }, rows.Select(row => row[5]));
+    }
+
+    [BrowserFact]
+    public async Task InstantsWithinOneMillisecondKeepEachObservationOnItsOwnRow() {
+        if (!Enabled) return;
+        var chart = Chart.Create().Size(640, 360).AddBubble("Hosts", new[] {
+            new ChartBubble(Day.AddTicks(1000), 4, 10), new ChartBubble(Day.AddTicks(4000), 6, 20) });
+        chart.Options.XAxis.Scale = ChartScaleKind.Time;
+        await using var session = await OpenWithOfficeAsync(chart);
+        var sheet = await DownloadWorkbookAsync(session.Page);
+        var header = sheet.First(row => Equals(row[0], "Observation")).ToList();
+        Assert.Equal(new object?[] { 4d, 6d }, sheet.TakeLast(2).Select(row => row[header.IndexOf("Hosts Value")]));
+        Assert.Equal(new object?[] { 10d, 20d }, sheet.TakeLast(2).Select(row => row[header.IndexOf("Hosts Size")]));
     }
 
     [BrowserFact]
