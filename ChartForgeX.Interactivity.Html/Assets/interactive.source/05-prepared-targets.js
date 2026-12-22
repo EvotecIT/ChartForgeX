@@ -196,7 +196,7 @@
       const box = node.getBBox();
       if (['line', 'stepline', 'area', 'steparea', 'stackedarea', 'trendline', 'slope'].includes(item.kind)) {
         const owner = node.closest('[data-cfx-role="series"]');
-        if (!strokes.has(owner)) strokes.set(owner, authoredPaint(owner?.querySelector('[data-cfx-role="line"]'), 'stroke'));
+        if (!strokes.has(owner)) strokes.set(owner, livePaint(owner?.querySelector('[data-cfx-role="line"]'), 'stroke'));
         markers.push({ node, x: region.x + region.width / 2, y: region.y + region.height / 2, fill: strokes.get(owner) });
       }
 

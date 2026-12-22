@@ -216,11 +216,12 @@
           : axis.nodes.filter(node => node.dataset.cfxRole.endsWith('-label') && axis.display.get(node)?.value !== 'none').length || 5,
         axis.name === view.categoryAxis && view.source.categoryLabels?.length ? view.source.categoryLabels : null, standaloneWholeAxis(view, axis.name, projection));
       axis.currentTicks = ticks;
+      const fill = livePaint(template, 'fill');
       for (const tick of ticks) {
         const position = standaloneCoordinate(projection, tick.value, plot, vertical);
         const text = template ? template.cloneNode(false) : document.createElementNS(ns, 'text');
         text.removeAttribute('display'); text.removeAttribute('transform'); text.removeAttribute('data-cfx-owned-font-text'); text.removeAttribute('data-cfx-png-glyphs');
-        text.setAttribute('font-size', size); text.setAttribute('fill', authoredPaint(template, 'fill'));
+        text.setAttribute('font-size', size); text.setAttribute('fill', fill);
         text.setAttribute('font-family', family || 'inherit');
         text.setAttribute('x', vertical ? secondary ? plot.x + plot.width + 8 : plot.x - 8 : position);
         // A top axis keeps its drawn caption baseline.

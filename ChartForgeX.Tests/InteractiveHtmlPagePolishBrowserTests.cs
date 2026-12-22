@@ -66,6 +66,24 @@ public sealed class InteractiveHtmlPagePolishBrowserTests {
             """));
     }
 
+    [BrowserFact]
+    public async Task CopiedColorsKeepWhatAHostStylesheetSetsOnTheDrawing() {
+        if (!Enabled) return;
+        var html = StatusLines(dark: false).ThemeMode(ThemeMode.Auto).ToInteractiveHtmlPage(options =>
+            options.Interaction.Enable(ChartInteractionFeatures.Zoom | ChartInteractionFeatures.Pan));
+        html = html.Replace("</head>", """
+            <style>.cfx-stage svg { --cfx-auto-color-surface-line: #405060; } [data-cfx-role="line"] { stroke: #7b61e8; }
+              [data-cfx-role="axis-x-label"] text, text[data-cfx-role="axis-x-label"] { fill: #a01040; }</style></head>
+            """, StringComparison.Ordinal);
+        await using var session = await OpenAsync(html, 380, 620);
+        await session.Page.Locator(".cfx-frame[data-cfx-card-head]").WaitForAsync();
+        Assert.Equal(new[] { "rgb(64, 80, 96)", "rgb(123, 97, 232)", "rgb(160, 16, 64)" }, await session.Page.EvaluateAsync<string[]>("""
+            () => [getComputedStyle(document.querySelector('.cfx-frame'), '::before').borderTopColor,
+              getComputedStyle(document.querySelector('.cfx-prepared-point-marker')).fill,
+              getComputedStyle(document.querySelector('[data-cfx-browser-axis="x"] text')).fill]
+            """));
+    }
+
     [BrowserTheory]
     [InlineData(false, false, 380, HtmlChartResponsiveLayout.Fit)]
     [InlineData(false, false, 980, HtmlChartResponsiveLayout.Readable)]

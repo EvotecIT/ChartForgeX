@@ -64,7 +64,6 @@
         }
       }
       if (!card) return;
-      // The frame takes the card's colours as written, so it follows a theme switch.
       const edge = node => node.getBoundingClientRect().bottom;
       const paint = getComputedStyle(card), box = card.getBoundingClientRect(), frameBox = frameNode.getBoundingClientRect();
       const stroke = (paint.stroke !== 'none' && parseFloat(paint.strokeWidth) || 0) * scale, head = headings[0]?.getBBox() || { x: 0, y: 0 }, end = edge(svg);
@@ -74,7 +73,7 @@
       const inset = Math.max(0, (box.left - frameBox.left) / zoom - stroke / 2);
       frameNode.dataset.cfxCardHead = 'true';
       const setToken = (value, index) => frameNode.style.setProperty(cardTokens[index], value);
-      [card.getAttribute('fill'), card.getAttribute('stroke'), stroke + 'px', radius + 'px',
+      [livePaint(card, 'fill', frameNode), livePaint(card, 'stroke', frameNode), stroke + 'px', radius + 'px',
         inset + 'px', Math.min(box.width / zoom + stroke, frameNode.offsetWidth - inset) + 'px',
         // The HTML text keeps the drawing's own insets, so the heading, legend and plot read as one card.
         Math.max(8, (head.x - card.getAttribute('x')) * scale - stroke) + 'px',
@@ -82,8 +81,6 @@
         // Beneath a reset control the drawing's rounded bottom edge is clipped and the frame's card continues around it.
         (shown ? 0 : (box.top - frameBox.top) / zoom - stroke / 2) + 'px', (reset ? Math.max(0, Math.ceil((end - box.bottom) / zoom + Math.max(radius, stroke))) : 0) + 'px']
         .forEach(setToken);
-      // Variables the host defines only inside the drawing can't reach the frame, which then takes the colours it has now.
-      if (getComputedStyle(frameNode, '::before').backgroundColor !== paint.fill) [paint.fill, paint.stroke].forEach(setToken);
       // The card ends with the reset row, measured once the clipped drawing has settled.
       setToken((edge(frameNode) - edge(reset || stage)) / zoom - (reset ? 8 : 0) + 'px', 10);
     };
