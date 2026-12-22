@@ -140,6 +140,6 @@ public sealed class MermaidArtifactContractTests {
         var result = MermaidRenderer.Render(source);
         Assert.False(result.HasErrors);
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Message.Contains("layout"));
-        Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Message.Contains("forest"));
+        Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Message.Contains("elk"));
     }
 }

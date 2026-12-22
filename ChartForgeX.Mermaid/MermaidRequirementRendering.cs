@@ -25,12 +25,9 @@ public static class MermaidRequirementRendering {
             .LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(direction);
 
         var definitions = MermaidStyleParser.Definitions(document.ClassDefinitions);
-        // Host themes select unconfigured paints; explicitly authored role values remain specific.
-        var sourceTheme = document.Configuration.RequirementTheme;
         foreach (var requirement in document.Requirements) {
             chart.AddAutoNode(requirement.Name, RequirementLabel(requirement), TopologyNodeKind.Certificate, RiskStatus(requirement.Risk), subtitle: RequirementSubtitle(requirement), width: 170, height: 82, symbol: "R", cssClass: CssClass("cfx-mermaid-requirement", requirement.Classes));
             var node = chart.Nodes[chart.Nodes.Count - 1];
-            sourceTheme?.Apply(node);
             var nameContent = MermaidInlineCaption.Content(requirement.Name, markdownByDefault: true);
             if (nameContent.IsStructured) node.LabelContent = nameContent;
             node.Metadata["mermaid.kind"] = "requirement";
@@ -45,7 +42,6 @@ public static class MermaidRequirementRendering {
         foreach (var element in document.Elements) {
             chart.AddAutoNode(element.Name, element.Name, TopologyNodeKind.Application, TopologyHealthStatus.Unknown, subtitle: ElementSubtitle(element), width: 160, height: 72, symbol: "E", cssClass: CssClass("cfx-mermaid-requirement-element", element.Classes));
             var node = chart.Nodes[chart.Nodes.Count - 1];
-            sourceTheme?.Apply(node);
             var nameContent = MermaidInlineCaption.Content(element.Name, markdownByDefault: true);
             if (nameContent.IsStructured) node.LabelContent = nameContent;
             node.Metadata["mermaid.kind"] = "element";
@@ -62,7 +58,6 @@ public static class MermaidRequirementRendering {
             // Requirement notation: containment is solid, every traced relationship is dashed.
             chart.Edges[chart.Edges.Count - 1].LineStyle = string.Equals(relationship.RelationshipType, "contains", StringComparison.OrdinalIgnoreCase)
                 ? TopologyEdgeLineStyle.Solid : TopologyEdgeLineStyle.Dashed;
-            sourceTheme?.Apply(chart.Edges[chart.Edges.Count - 1]);
             chart.Edges[chart.Edges.Count - 1].Metadata["mermaid.relationship"] = relationship.RelationshipType;
         }
 

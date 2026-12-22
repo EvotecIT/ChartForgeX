@@ -94,6 +94,10 @@
     <EmbeddedResource Include="Snippets\RecipeNativeShapeCatalogProgram.cs.txt" LogicalName="ChartForgeX.Examples.RecipeNativeShapeCatalogProgram.cs" WithCulture="false" />
     <EmbeddedResource Include="Snippets\RecipeGraphStyleSettingsProgram.cs.txt" LogicalName="ChartForgeX.Examples.RecipeGraphStyleSettingsProgram.cs" WithCulture="false" />
     <EmbeddedResource Include="Snippets\RecipeNativeSurfacePaintProgram.cs.txt" LogicalName="ChartForgeX.Examples.RecipeNativeSurfacePaintProgram.cs" WithCulture="false" />
+    <EmbeddedResource Include="..\tests\mermaid-conformance\fixtures\gantt-basic.mmd" LogicalName="ChartForgeX.Examples.MermaidFixtures.gantt-basic.mmd" WithCulture="false" />
+    <EmbeddedResource Include="..\tests\mermaid-conformance\fixtures\kanban-basic.mmd" LogicalName="ChartForgeX.Examples.MermaidFixtures.kanban-basic.mmd" WithCulture="false" />
+    <EmbeddedResource Include="..\tests\mermaid-conformance\fixtures\timeline-basic.mmd" LogicalName="ChartForgeX.Examples.MermaidFixtures.timeline-basic.mmd" WithCulture="false" />
+    <EmbeddedResource Include="..\tests\mermaid-conformance\fixtures\gitgraph-basic.mmd" LogicalName="ChartForgeX.Examples.MermaidFixtures.gitgraph-basic.mmd" WithCulture="false" />
     <EmbeddedResource Include="..\tests\mermaid-conformance\fixtures\flowchart-native-surface-paints.mmd" LogicalName="ChartForgeX.Examples.MermaidFixtures.flowchart-native-surface-paints.mmd" WithCulture="false" />
     <EmbeddedResource Include="..\tests\mermaid-conformance\fixtures\agentflow-native-surface-paints.mmd" LogicalName="ChartForgeX.Examples.MermaidFixtures.agentflow-native-surface-paints.mmd" WithCulture="false" />
     <EmbeddedResource Include="..\tests\mermaid-conformance\fixtures\flowchart-style-settings.mmd" LogicalName="ChartForgeX.Examples.MermaidFixtures.flowchart-style-settings.mmd" WithCulture="false" />

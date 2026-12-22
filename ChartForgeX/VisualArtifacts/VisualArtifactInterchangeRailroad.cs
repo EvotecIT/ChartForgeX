@@ -14,6 +14,12 @@ public sealed class VisualArtifactInterchangeRailroadArtifact {
     public List<RailroadRule> Rules { get; } = new();
     /// <summary>Gets or sets the comparison policy used for rule identities.</summary>
     public RailroadRuleComparison RuleComparison { get; set; }
+    /// <summary>Gets or sets the terminal fill, or null for the card color.</summary>
+    public ChartColor? TerminalFill { get; set; }
+    /// <summary>Gets or sets the rule reference fill, or null for the card color.</summary>
+    public ChartColor? ReferenceFill { get; set; }
+    /// <summary>Gets or sets the track and outline color, or null for the text color.</summary>
+    public ChartColor? LineColor { get; set; }
     /// <summary>Gets or sets the immutable native theme, including typography and both palettes.</summary>
     public VisualTheme Theme { get; set; } = VisualTheme.Graphite();
     /// <summary>Gets or sets the native theme mode.</summary>
@@ -33,7 +39,7 @@ public sealed class VisualArtifactInterchangeRailroadArtifact {
         var copy = new VisualArtifactInterchangeRailroadArtifact {
             RuleComparison = RuleComparison, Theme = Theme, ThemeMode = ThemeMode, Padding = Padding,
             TransparentBackground = TransparentBackground, ShowCard = ShowCard, HostOwnsFrame = HostOwnsFrame,
-            RasterScale = RasterScale
+            RasterScale = RasterScale, TerminalFill = TerminalFill, ReferenceFill = ReferenceFill, LineColor = LineColor
         };
         copy.Rules.AddRange(Rules); // Rules and their expressions are immutable; the host collection is detached.
         return copy;

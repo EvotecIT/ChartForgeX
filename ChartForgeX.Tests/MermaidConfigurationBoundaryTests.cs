@@ -74,8 +74,8 @@ public sealed class MermaidConfigurationBoundaryTests {
         Assert.Equal("dark", rendered.Document!.Configuration.Theme);
         Assert.Equal("classic", rendered.Document.Configuration.Look);
         Assert.Equal("dagre", rendered.Document.Configuration.Layout);
-        Assert.DoesNotContain(rendered.Diagnostics, item => item.Message.Contains("quadrantChart.theme"));
-        Assert.Contains(rendered.Diagnostics, item => item.Code == MermaidDiagnosticCodes.UnsupportedLayout);
+        // The classic look and Mermaid's default layered layout both map to the native drawing.
+        Assert.Empty(rendered.Diagnostics);
     }
 
     [Theory]

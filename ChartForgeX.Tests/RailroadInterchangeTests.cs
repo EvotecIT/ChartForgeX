@@ -1,4 +1,5 @@
 using ChartForgeX.Mermaid;
+using ChartForgeX.Primitives;
 using ChartForgeX.Raster;
 using ChartForgeX.Themes;
 using ChartForgeX.VisualArtifacts;
@@ -44,6 +45,22 @@ public sealed class RailroadInterchangeTests {
         var image = RasterImageDecoder.Decode(imported.ToPng());
         Assert.Equal(imported.Options.Size.Width, image.Width); Assert.Equal(imported.Options.Size.Height, image.Height);
         Save(dialect, imported);
+    }
+
+    [Fact]
+    public void AuthoredThemeColoursSurviveTheRoundTripAndStayAbsentWithoutATheme() {
+        const string grammar = "railroad-ebnf-beta\nA = \"x\" , B ;\nB = \"y\" ;\n";
+        VisualArtifact Draw(string source) { var result = MermaidRenderer.Render(source); Assert.False(result.HasErrors); return result.Artifact!; }
+        var themed = Draw("%%{init: {'theme':'forest'}}%%\n" + grammar);
+        var original = Assert.IsType<RailroadDiagramBlock>(themed.Model);
+        var imported = VisualArtifactInterchangeEnvelope.FromJson(themed.ToInterchangeJson()).ToRailroadDiagramBlock();
+        Assert.NotNull(original.TerminalFill); Assert.NotNull(original.ReferenceFill); Assert.NotNull(original.LineColor);
+        Assert.Equal((original.TerminalFill, original.ReferenceFill, original.LineColor), (imported.TerminalFill, imported.ReferenceFill, imported.LineColor));
+        Assert.Equal(original.ToPng(), imported.ToPng());
+        original.TerminalFill = ChartColor.FromHex("#2468AC").WithCssVariable("--terminal");
+        imported = VisualArtifactInterchangeEnvelope.FromJson(themed.ToInterchangeJson()).ToRailroadDiagramBlock();
+        Assert.Equal("--terminal", imported.TerminalFill!.Value.CssVariable); Assert.Equal(original.TerminalFill, imported.TerminalFill);
+        Assert.DoesNotContain("terminalFill", Draw(grammar).ToInterchangeJson(), StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
