@@ -92,8 +92,8 @@
     };
   };
   const installChartSection = (root, next) => {
-    // The reading trail belongs to the mounted root, across drawing replacements.
-    const drawingAttribute = name => name.startsWith('data-cfx-') && name !== 'data-cfx-drill-level' && name !== 'data-cfx-drill-hidden';
+    // The reading trail and the dashboard's legend belong to the mounted root, across drawing replacements.
+    const drawingAttribute = name => /^data-cfx-(?!drill-(level|hidden)$|shared-legend$)/.test(name);
     for (const attribute of Array.from(root.attributes)) if (drawingAttribute(attribute.name)) root.removeAttribute(attribute.name);
     for (const property of Array.from(root.style)) if (property.startsWith('--cfx-') && property !== '--cfx-host-accent') root.style.removeProperty(property);
     for (const attribute of Array.from(next.attributes)) {

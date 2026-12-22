@@ -28,11 +28,11 @@ internal sealed class VisualLegendEntry {
     internal string? Percentage { get; }
     internal string Description => string.IsNullOrEmpty(Value) ? Label : Label + ": " + Value + (string.IsNullOrEmpty(Percentage) ? "" : " (" + Percentage + ")");
     internal ChartColor Color { get; }
-    internal string Id { get; }
+    internal string Id { get; private set; }
     internal ChartSeriesKind? Kind { get; }
     internal ChartFillPattern Pattern { get; }
     internal ChartSeriesState StateRole { get; }
-    internal string? SeriesKey { get; }
+    internal string? SeriesKey { get; private set; }
     internal ChartStateCategory? State { get; }
     internal bool PinStateColors { get; }
     internal Action<VisualSceneBuilder, ChartRect, VisualRenderContext>? Marker { get; private set; }
@@ -49,10 +49,19 @@ internal sealed class VisualLegendEntry {
         copy.Label = label; copy.KeyShape = shape; copy.KeySize = size; copy.KeyDash = dash; copy.Marker = marker;
         return copy;
     }
+    /// <summary>Whether an author added the entry, so it stands for no series.</summary>
+    internal bool IsCustom => Metadata?.ContainsKey(VisualLegendControl.CustomAttribute) == true;
+    /// <summary>Copies the entry for a legend that several charts share: it looks the same and names no single chart's series.</summary>
+    internal VisualLegendEntry ForSharedLegend(string id) {
+        var copy = (VisualLegendEntry)MemberwiseClone();
+        copy.Id = id; copy.SeriesKey = null; copy.TargetKind = null; copy.TargetId = null;
+        copy.Metadata = new Dictionary<string, string> { [VisualLegendControl.CustomAttribute] = "true" };
+        return copy;
+    }
     // A legend describes a native target independently of its own rendered legend identity.
-    internal string? TargetKind { get; }
-    internal string? TargetId { get; }
-    internal IReadOnlyDictionary<string, string>? Metadata { get; }
+    internal string? TargetKind { get; private set; }
+    internal string? TargetId { get; private set; }
+    internal IReadOnlyDictionary<string, string>? Metadata { get; private set; }
 
     internal IReadOnlyDictionary<string, string> SceneMetadata() {
         var result = new Dictionary<string, string> {

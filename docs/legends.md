@@ -92,3 +92,34 @@ Native visibility reflow keeps custom items and keys, but it rejects a legend fo
 other formatting callbacks it cannot capture.
 
 In static SVG, a name that a browser font up to about a quarter wider could push into the next entry or its value keeps the width it was measured at, and so do the other names of that legend. Row labels, lane summaries and the schedule caption keep theirs where such a font would reach their clip. A font wider still can run past them. Interactive pages fit their legends in the browser instead.
+
+## One legend for several charts
+
+Charts side by side often repeat the same legend. `ChartGrid` can draw it once:
+
+```csharp
+var grid = ChartGrid.Create().Columns(2)
+    .SharedLegend().SharedLegendPosition(ChartLegendPosition.Bottom)
+    .Add(warsaw).Add(berlin);
+```
+
+`SharedLegendPosition` accepts the positions above and below the panels; the default is the top left. The grid grows by
+the height of the legend, so panels keep their size. SVG, HTML and PNG draw the same legend, and each page of
+`Paginate` lists the entries of its own panels.
+
+An interactive dashboard has the same option. Its legend stands above the charts, and with
+`ChartInteractionFeatures.LegendToggles` each entry shows or hides its series in every chart that has it:
+
+```csharp
+charts.SaveInteractiveHtmlDashboard("sites.html", options => options.SharedLegend = true);
+```
+
+Series don't need shared IDs for this. An entry is on while at least one chart shows its series. A chart downloaded
+from the dashboard keeps its own legend, so the file explains itself.
+
+Entries that read the same appear once: same name, colour, key and line style. Entries that differ in any of these stay
+separate, so give a series the same colour in every chart. Some legends stay out:
+
+- a panel with `Legend(false)` adds nothing;
+- a legend with values, such as a pie's, and a chart with a colour or size scale keep their legend in the panel;
+- in a dashboard, a chart whose legend is at the side keeps it there.

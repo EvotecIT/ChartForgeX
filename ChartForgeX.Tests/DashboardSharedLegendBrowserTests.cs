@@ -1,0 +1,84 @@
+using System.Xml.Linq;
+using ChartForgeX.Core;
+using ChartForgeX.Interactivity;
+using ChartForgeX.Interactivity.Html;
+using Microsoft.Playwright;
+using Xunit;
+using static ChartForgeX.Tests.InteractiveChartBrowser;
+
+namespace ChartForgeX.Tests;
+
+[Trait("Category", "Browser")]
+public sealed class DashboardSharedLegendBrowserTests {
+    private static string Page(HtmlChartRuntime runtime) => new[] {
+        ChartGridSharedLegendTests.Panel("Warsaw", "Requests", "Errors"), ChartGridSharedLegendTests.Panel("Berlin", "Requests", "Errors"),
+        ChartGridSharedLegendTests.Panel("Paris", "Requests", "Errors", "Latency")
+    }.ToInteractiveHtmlDashboardPage(options => {
+        options.Runtime = runtime; options.SharedLegend = true;
+        options.Interaction.Features = ChartInteractionFeatures.Tooltips | ChartInteractionFeatures.KeyboardNavigation
+            | ChartInteractionFeatures.LegendToggles | ChartInteractionFeatures.Export;
+    });
+
+    private static Task<int[]> HiddenAsync(IPage page, int series) => page.EvaluateAsync<int[]>(
+        "series => Array.from(document.querySelectorAll('.cfx-interactive-chart'), root => Number(!!root.querySelector('.cfx-series-muted[data-cfx-series=\"' + series + '\"]')))", series);
+
+    [BrowserTheory]
+    [InlineData(HtmlChartRuntime.Standalone, 1100)]
+    [InlineData(HtmlChartRuntime.Full, 390)]
+    public async Task OneLegendShowsAndHidesItsSeriesInEveryChart(HtmlChartRuntime runtime, int width) {
+        if (!Enabled) return;
+        await using var session = await OpenAsync(Page(runtime), width, 900);
+        var page = session.Page;
+        var buttons = page.Locator(".cfx-dashboard-legend button");
+        Assert.Equal(new[] { "Requests", "Errors", "Latency" }, await buttons.AllInnerTextsAsync());
+        // The charts' own legends are neither visible nor reachable.
+        Assert.Equal(0, await page.Locator(".cfx-stage svg [data-cfx-role=legend-label]:visible, .cfx-responsive-legend:visible").CountAsync());
+        Assert.Equal(0, await page.Locator("[data-cfx-role=legend-item]").CountAsync());
+
+        await buttons.Nth(1).ClickAsync();
+        Assert.Equal(new[] { 1, 1, 1 }, await HiddenAsync(page, 1));
+        Assert.Equal(new[] { 0, 0, 0 }, await HiddenAsync(page, 0));
+        Assert.Equal("false", await buttons.Nth(1).GetAttributeAsync("aria-pressed"));
+        // Resetting one chart brings the series back there, so the shared entry is on again and hides the rest first.
+        var first = page.Locator(".cfx-interactive-chart").First;
+        await first.HoverAsync();
+        await first.Locator("[data-cfx-reset]").ClickAsync();
+        Assert.Equal(new[] { 0, 1, 1 }, await HiddenAsync(page, 1));
+        Assert.Equal("true", await buttons.Nth(1).GetAttributeAsync("aria-pressed"));
+        await buttons.Nth(1).FocusAsync();
+        await page.Keyboard.PressAsync("Space");
+        Assert.Equal(new[] { 1, 1, 1 }, await HiddenAsync(page, 1));
+        await page.Keyboard.PressAsync("Enter");
+        Assert.Equal(new[] { 0, 0, 0 }, await HiddenAsync(page, 1));
+        await buttons.Nth(2).ClickAsync();
+        Assert.Equal(new[] { 0, 0, 1 }, await HiddenAsync(page, 2));
+        Assert.True(await page.EvaluateAsync<bool>("() => document.documentElement.scrollWidth <= innerWidth"));
+        if (runtime == HtmlChartRuntime.Full) {
+            // A host update replaces the drawing; the chart stays under the dashboard's legend.
+            await first.EvaluateAsync("(root, html) => ChartForgeXCharts.get(root).update(html)",
+                ChartGridSharedLegendTests.Panel("Warsaw", "Requests", "Errors").ToInteractiveHtmlFragmentWithoutAssets());
+            Assert.Equal(0, await first.Locator(".cfx-stage svg [data-cfx-role=legend-label]:visible, .cfx-responsive-legend:visible").CountAsync());
+            await buttons.Nth(0).ClickAsync();
+            Assert.Equal(new[] { 1, 1, 1 }, await HiddenAsync(page, 0));
+        }
+        AssertNoConsoleErrors(session);
+    }
+
+    [BrowserFact]
+    public async Task DownloadedChartKeepsItsOwnLegend() {
+        if (!Enabled) return;
+        await using var session = await OpenAsync(Page(HtmlChartRuntime.Standalone), 1100, 900);
+        var page = session.Page;
+        await page.Locator(".cfx-dashboard-legend button").Nth(1).ClickAsync();
+        var first = page.Locator(".cfx-interactive-chart").First;
+        await first.HoverAsync();
+        var download = await page.RunAndWaitForDownloadAsync(() => first.Locator("[data-cfx-export=svg]").ClickAsync());
+        var svg = await File.ReadAllTextAsync(await download.PathAsync() ?? throw new InvalidOperationException("No SVG was downloaded."));
+        await page.SetContentAsync("<div id='saved'>" + svg + "</div>");
+        var entries = page.Locator("#saved [data-cfx-source-id^='legend-series-']");
+        Assert.Equal(2, await entries.CountAsync());
+        Assert.All(await entries.EvaluateAllAsync<string[]>("nodes => nodes.map(node => getComputedStyle(node).visibility + ':' + (node.getBoundingClientRect().width > 0))"),
+            state => Assert.Equal("visible:true", state));
+        AssertNoConsoleErrors(session);
+    }
+}

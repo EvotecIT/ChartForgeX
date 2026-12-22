@@ -93,6 +93,12 @@ public sealed class HtmlInteractiveDashboardOptions {
     /// <summary>Gets the narrow drawing and container breakpoint shared by every adaptive dashboard chart.</summary>
     public HtmlChartAdaptiveLayoutOptions Adaptive { get; } = new HtmlChartAdaptiveLayoutOptions();
 
+    /// <summary>Gets or sets whether one legend above the charts replaces their own. The default is false.</summary>
+    /// <remarks>Entries that read the same (name, colour and key) appear once. With
+    /// <see cref="ChartInteractionFeatures.LegendToggles"/> each entry shows or hides its series in every chart that has it.
+    /// A downloaded chart keeps its own legend. Charts with a legend at the side, with values in it or with a colour scale keep theirs on the page too.</remarks>
+    public bool SharedLegend { get; set; }
+
     /// <summary>Gets or sets the toolbar presentation shared by every chart. The default is the floating compact toolbar.</summary>
     public HtmlChartToolbarLayout Toolbar { get; set; } = HtmlChartToolbarLayout.Compact;
 

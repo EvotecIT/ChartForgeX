@@ -111,7 +111,8 @@
       const match = source.match(/^legend-series-(\d+)(?:-point-(\d+|other))?$/);
       const index = match ? Number(match[1]) : series.findIndex((item) => item.key === data.cfxSeriesKey);
       if (index < 0) return;
-      if (data.cfxRole !== 'legend-entry-omitted') data.cfxRole = 'legend-item';
+      // A shared legend stands in for this one, which then only explains the panel's own downloads.
+      if (data.cfxRole !== 'legend-entry-omitted') data.cfxRole = root.dataset.cfxSharedLegend ? 'legend-native' : 'legend-item';
       data.cfxSeries = String(index);
       const region = regions.get(source);
       // Legend regions include padded native glyph images. Browser targets are

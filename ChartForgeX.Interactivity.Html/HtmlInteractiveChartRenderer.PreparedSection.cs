@@ -71,6 +71,7 @@ public sealed partial class HtmlInteractiveChartRenderer {
             .Attribute("data-cfx-responsive-layout", options.ResponsiveLayout.ToString().ToLowerInvariant())
             .Attribute("data-cfx-adaptive-breakpoint", adaptive ? options.Adaptive.Breakpoint.ToString(CultureInfo.InvariantCulture) : null)
             .Attribute("data-cfx-adaptive-drawing", adaptive ? source.Narrow ? "narrow" : "wide" : null)
+            .Attribute("data-cfx-shared-legend", options.SharedLegendPanel?.ToString(CultureInfo.InvariantCulture))
             .Attribute("data-cfx-toolbar", options.Toolbar.ToString().ToLowerInvariant())
             .Attribute("data-cfx-wheel-zoom", options.WheelZoom == HtmlChartWheelZoom.WithModifier ? "modifier" : null)
             .Attribute("data-cfx-compare-space", options.CompareTray == HtmlChartCompareTray.Collapse ? "collapse" : null)

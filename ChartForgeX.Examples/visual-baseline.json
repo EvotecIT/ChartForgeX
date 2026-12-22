@@ -17952,6 +17952,56 @@
       }
     },
     {
+      "name": "reporting-shared-legend-dark",
+      "layout": {
+        "heightMode": "fixed",
+        "widthMode": "fixed",
+        "frameFontRequest": "",
+        "frameFontFingerprint": ""
+      },
+      "width": 1024,
+      "height": 746,
+      "logicalWidth": 1024.0,
+      "logicalHeight": 745.75,
+      "svg": {
+        "minVisualNodes": 84,
+        "maxClippedTextNodes": 0,
+        "maxNearEdgeTextNodes": 0
+      },
+      "png": {
+        "outputScale": 2,
+        "minVisiblePixels": 1527808,
+        "minTransparentPixels": 0,
+        "minDistinctColors": 1203,
+        "maxEdgeInkPixels": 0
+      }
+    },
+    {
+      "name": "reporting-shared-legend-light",
+      "layout": {
+        "heightMode": "fixed",
+        "widthMode": "fixed",
+        "frameFontRequest": "",
+        "frameFontFingerprint": ""
+      },
+      "width": 1024,
+      "height": 746,
+      "logicalWidth": 1024.0,
+      "logicalHeight": 745.75,
+      "svg": {
+        "minVisualNodes": 84,
+        "maxClippedTextNodes": 0,
+        "maxNearEdgeTextNodes": 0
+      },
+      "png": {
+        "outputScale": 2,
+        "minVisiblePixels": 1527808,
+        "minTransparentPixels": 0,
+        "minDistinctColors": 1301,
+        "maxEdgeInkPixels": 0
+      }
+    },
+    {
       "name": "reporting-state-timeline",
       "layout": {
         "heightMode": "fixed",

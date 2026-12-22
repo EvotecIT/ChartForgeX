@@ -146,15 +146,16 @@
     emitHostEvent(root, 'cfxseriesfocus', { ...target, isolated });
     if (sync !== false) emitSync(root, { action: 'series-focus', target, isolated });
   };
-  const toggleSeries = (root, item) => {
+  // A legend outside the chart names the state it wants and says so itself.
+  const toggleSeries = (root, item, shown) => {
     if (!hasFeature(root, 'LegendToggles')) return;
     if (nativeLegendConnected(root)) { clearLegendReadout(root); requestNativeSeriesVisibility(root, item); return; }
     const target = seriesTarget(item);
     if (target.series === undefined) return;
     if (root.dataset.cfxIsolatedSeries) setSeriesIsolation(root, null, false);
-    const muted = item.dataset.cfxMuted !== 'true';
+    const muted = shown === undefined ? item.dataset.cfxMuted !== 'true' : !shown;
     setSeriesMuted(root, target, muted);
-    announceChartTarget(root, item, muted ? uiText(root, 'Hidden', 'hidden') : uiText(root, 'Shown', 'shown'));
+    if (shown === undefined) announceChartTarget(root, item, muted ? uiText(root, 'Hidden', 'hidden') : uiText(root, 'Shown', 'shown'));
     emitHostEvent(root, 'cfxseries', { ...target, muted });
     emitSync(root, { action: 'series', target, muted });
   };

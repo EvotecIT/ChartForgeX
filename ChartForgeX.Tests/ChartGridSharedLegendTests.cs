@@ -1,0 +1,111 @@
+using System.Xml.Linq;
+using ChartForgeX.Core;
+using ChartForgeX.Interactivity;
+using ChartForgeX.Interactivity.Html;
+using ChartForgeX.Primitives;
+using ChartForgeX.Rendering;
+using ChartForgeX.Themes;
+using Xunit;
+
+namespace ChartForgeX.Tests;
+
+public sealed class ChartGridSharedLegendTests {
+    internal static Chart Panel(string title, params string[] series) {
+        var chart = Chart.Create().Size(420, 280).Title(title);
+        for (var index = 0; index < series.Length; index++)
+            chart.AddLine(series[index], new[] { new ChartPoint(1, 2 + index), new ChartPoint(2, 5 + index), new ChartPoint(3, 3 + index) });
+        return chart;
+    }
+
+    private static ChartGrid Grid(params Chart[] charts) {
+        var grid = ChartGrid.Create().Title("Sites").Columns(2);
+        foreach (var chart in charts) grid.Add(chart);
+        return grid;
+    }
+
+    private static string[] Labels(ChartGrid grid) => grid.Prepare(VisualExportRequest.ForGrid(grid).Context).Regions
+        .Where(region => region.Role == "legend").Select(region => region.Label ?? "").ToArray();
+
+    [Theory]
+    [InlineData(ChartLegendPosition.TopLeft)]
+    [InlineData(ChartLegendPosition.Bottom)]
+    public void OneLegendNamesEachSeriesOnceAndPanelsGrowIntoTheSpace(ChartLegendPosition position) {
+        var grid = Grid(Panel("Warsaw", "Requests", "Errors"), Panel("Berlin", "Requests", "Errors"));
+        Assert.Equal(4, Labels(grid).Length);
+        var before = grid.Prepare(VisualExportRequest.ForGrid(grid).Context);
+        grid.SharedLegend = true; grid.SharedLegendPosition = position;
+        Assert.Equal(new[] { "Requests", "Errors" }, Labels(grid));
+        var prepared = grid.Prepare(VisualExportRequest.ForGrid(grid).Context);
+        var legend = prepared.Regions.First(region => region.Role == "legend").Bounds;
+        var panels = prepared.Regions.Where(region => region.Role == "panel").ToArray();
+        Assert.All(panels, panel => Assert.True(position == ChartLegendPosition.Bottom ? legend.Top >= panel.Bounds.Bottom : legend.Bottom <= panel.Bounds.Top));
+        // The page grows by the legend, so panels keep the height they had.
+        Assert.Equal(before.Regions.First(region => region.Role == "panel").Bounds.Height, panels[0].Bounds.Height, 3);
+        // The names belong to no single panel, so nothing links them to one panel's series.
+        var entries = XDocument.Parse(prepared.ToSvg("shared")).Descendants().Where(node => (string?)node.Attribute("data-cfx-role") == "legend-entry").ToArray();
+        Assert.Equal(2, entries.Length);
+        Assert.All(entries, entry => Assert.Equal("", (string?)entry.Attribute("data-cfx-series-key")));
+        Assert.NotEqual(before.ToPng(), prepared.ToPng());
+    }
+
+    [Fact]
+    public void EntriesThatLookDifferentStaySeparate() {
+        var dashed = Panel("Dashed", "Requests");
+        dashed.Series[0].StrokeStyle = new ChartStrokeStyle(dash: new[] { 6d, 4d });
+        var recolored = Panel("Recolored", "Requests");
+        recolored.Series[0].Color = ChartColor.FromHex("#AA3300");
+        var grid = Grid(Panel("Plain", "Requests").Legend(true), dashed.Legend(true), recolored.Legend(true), Panel("Same", "Requests").Legend(true));
+        grid.SharedLegend = true;
+        Assert.Equal(new[] { "Requests", "Requests", "Requests" }, Labels(grid));
+    }
+
+    [Fact]
+    public void LegendsWithValuesStayInTheirPanelAndHiddenOnesStayOut() {
+        var pie = Chart.Create().Size(420, 280).Title("Share").XLabels("Open", "Closed").AddPie("Tickets", ChartPoints.FromValues(3, 7));
+        var hidden = Panel("Quiet", "Internal", "Hidden").Legend(false);
+        var grid = Grid(Panel("Warsaw", "Requests", "Errors"), pie, hidden);
+        var own = Labels(Grid(pie));
+        Assert.NotEmpty(own);
+        grid.SharedLegend = true;
+        Assert.Equal(new[] { "Requests", "Errors" }.Concat(own), Labels(grid));
+    }
+
+    [Fact]
+    public void PagesKeepTheOptionAndSidePositionsAreRefused() {
+        var grid = Grid(Panel("One", "Requests", "Errors"), Panel("Two", "Requests", "Latency"));
+        grid.SharedLegend = true; grid.SharedLegendPosition = ChartLegendPosition.Bottom;
+        var pages = grid.Paginate(1);
+        Assert.Equal(new[] { "Requests", "Latency" }, Labels(pages[1].Grid));
+        Assert.All(pages, page => Assert.Equal(ChartLegendPosition.Bottom, page.Grid.SharedLegendPosition));
+        Assert.Throws<ArgumentOutOfRangeException>(() => grid.SharedLegendPosition = ChartLegendPosition.Right);
+        Assert.Throws<ArgumentOutOfRangeException>(() => grid.SharedLegendPosition = (ChartLegendPosition)99);
+    }
+
+    [Fact]
+    public void DashboardNamesEachSeriesOnceAndTogglesOnlyWhenReadersMay() {
+        var charts = new[] { Panel("Warsaw", "Requests", "Errors"), Panel("Berlin", "Errors", "Latency").Legend(l => l.Position(ChartLegendPosition.Right)), Panel("Paris", "Requests", "Errors") };
+        Assert.DoesNotContain("<div class=\"cfx-dashboard-legend\"", charts.ToInteractiveHtmlDashboardPage());
+        var html = charts.ToInteractiveHtmlDashboardPage(options => options.SharedLegend = true);
+        Assert.Contains("data-cfx-entries=\"0/series-0 2/series-0\"", html);
+        Assert.Contains("data-cfx-entries=\"0/series-1 2/series-1\"", html);
+        Assert.Contains("data-cfx-shared-legend=\"0\"", html); Assert.Contains("data-cfx-shared-legend=\"2\"", html);
+        Assert.DoesNotContain("data-cfx-shared-legend=\"1\"", html);
+        var readOnly = charts.ToInteractiveHtmlDashboardPage(options => {
+            options.SharedLegend = true; options.Interaction.Features = ChartInteractionFeatures.Tooltips;
+            options.Localization[HtmlChartText.Legend] = "Legenda";
+        });
+        Assert.Contains("aria-label=\"Legenda\"", readOnly);
+        Assert.Contains("<span class=\"cfx-dashboard-legend__item\"", readOnly);
+        Assert.DoesNotContain("<button type=\"button\" class=\"cfx-dashboard-legend__item\"", readOnly);
+        Assert.DoesNotContain("data-cfx-feature=\"shared-legend\"", readOnly);
+    }
+
+    [Fact]
+    public void DashboardKeysFollowTheViewersColorScheme() {
+        var charts = new[] { Panel("Warsaw", "Requests", "Errors").ThemeMode(ThemeMode.Auto), Panel("Berlin", "Requests", "Errors").ThemeMode(ThemeMode.Auto) };
+        var theme = charts[0].Options.Theme; var html = charts.ToInteractiveHtmlDashboardPage(options => options.SharedLegend = true);
+        Assert.Contains("--cfx-dashboard-key:var(--cfx-dashboard-key-0)", html);
+        foreach (var mode in new[] { ThemeMode.Light, ThemeMode.Dark })
+            Assert.Contains("--cfx-dashboard-key-0:" + theme.Resolve(mode).Palette[0].ToCss() + ";--cfx-dashboard-key-1:" + theme.Resolve(mode).Palette[1].ToCss(), html);
+    }
+}

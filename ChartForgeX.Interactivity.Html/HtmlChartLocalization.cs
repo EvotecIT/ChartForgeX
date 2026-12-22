@@ -75,6 +75,7 @@ public sealed partial class HtmlChartLocalization {
         [HtmlChartText.CompareNext] = "Next selected targets",
         [HtmlChartText.CompareRange] = "{first}–{last} of {count}",
         [HtmlChartText.Value] = "Value",
+        [HtmlChartText.Legend] = "Legend",
         [HtmlChartText.LegendMore] = "More legend entries ({count})",
         [HtmlChartText.LegendPrevious] = "Previous legend entries",
         [HtmlChartText.LegendNext] = "Next legend entries",

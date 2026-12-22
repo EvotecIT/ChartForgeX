@@ -133,6 +133,23 @@ public sealed partial class ChartGrid {
     /// theme and font for the outer frame; panel visibility and legend limits still follow the common frame.</remarks>
     public bool UsePanelThemes { get; set; }
 
+    /// <summary>Gets or sets whether the grid draws one legend for all its panels. The default is false.</summary>
+    /// <remarks>Entries that read the same (name, colour, key and line style) appear once, and panels no longer repeat them.
+    /// Panels that hide their legend stay out of it. A legend with its own values or a colour scale stays in its panel.</remarks>
+    public bool SharedLegend { get; set; }
+
+    /// <summary>Gets or sets where <see cref="SharedLegend"/> is drawn: above or below the panels. The default is the top left.</summary>
+    public ChartLegendPosition SharedLegendPosition {
+        get => _sharedLegendPosition;
+        set {
+            if (!Enum.IsDefined(typeof(ChartLegendPosition), value)) throw new ArgumentOutOfRangeException(nameof(value), value, "Unknown legend position.");
+            if (value is ChartLegendPosition.Left or ChartLegendPosition.Right)
+                throw new ArgumentOutOfRangeException(nameof(value), value, "A shared legend goes above or below the panels.");
+            _sharedLegendPosition = value;
+        }
+    }
+    private ChartLegendPosition _sharedLegendPosition = ChartLegendPosition.TopLeft;
+
     /// <summary>
     /// Gets the text style used for the grid title.
     /// </summary>
