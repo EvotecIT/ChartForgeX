@@ -1,0 +1,243 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using ChartForgeX.Primitives;
+
+namespace ChartForgeX.Topology;
+
+internal static partial class TopologyLayoutEngine {
+    // Space kept between a routed edge and the cards it passes.
+    private const double WrappedRouteClearance = 12;
+    // Distance between edges that share a channel or a gap outside the cards.
+    private const double WrappedRouteSpacing = 12;
+
+    /// <summary>
+    /// Routes edges between neighbouring ranks around the other lines of a rank that wrapped into several rows (top to
+    /// bottom) or columns (left to right). A straight or curved line to a card in a later row would otherwise run behind the
+    /// cards of the earlier rows and read as a flow between them. Such an edge leaves its card into the gap after its own
+    /// line, follows a channel between the cards of the later lines to the gap between ranks, and enters its target the
+    /// same way.
+    /// </summary>
+    private static void ApplyWrappedRankRoutes(TopologyChart chart, IReadOnlyList<LayerPlacement> layers, ISet<int> gridRanks, ISet<string> automatic, bool horizontal) {
+        // Staggered sibling rows replace the wrapped rows afterwards and route their own links.
+        if (chart.SiblingGrouping is { StaggerCount: > 0 }) return;
+        var ranks = new Dictionary<string, WrappedRankSlot>(StringComparer.Ordinal);
+        var lines = new List<List<TopologyNode>[]>();
+        for (var rank = 0; rank < layers.Count; rank++) {
+            var layer = layers[rank];
+            var perLine = horizontal ? layer.Rows : layer.Columns;
+            var count = gridRanks.Contains(rank) ? (int)Math.Ceiling(layer.Nodes.Count / (double)perLine) : 1;
+            var rankLines = Enumerable.Range(0, Math.Max(1, count)).Select(_ => new List<TopologyNode>()).ToArray();
+            for (var i = 0; i < layer.Nodes.Count; i++) {
+                var line = count > 1 ? i / perLine : 0;
+                rankLines[line].Add(layer.Nodes[i]);
+                ranks[layer.Nodes[i].Id] = new WrappedRankSlot(rank, line);
+            }
+            lines.Add(rankLines);
+        }
+
+        if (lines.All(rankLines => rankLines.Length < 2)) return;
+        var nodesById = chart.Nodes.ToDictionary(node => node.Id, StringComparer.Ordinal);
+        var routes = new List<WrappedRoute>();
+        foreach (var edge in chart.Edges) {
+            if (edge.Waypoints.Count > 0 || edge.Routing == TopologyEdgeRouting.ObstacleAvoidingOrthogonal || IsHierarchyParentChildEdge(edge)) continue;
+            if (edge.SourcePort != TopologyEdgePort.Auto || edge.TargetPort != TopologyEdgePort.Auto
+                || !string.IsNullOrWhiteSpace(edge.SourcePortId) || !string.IsNullOrWhiteSpace(edge.TargetPortId)) continue;
+            if (!automatic.Contains(edge.SourceNodeId) || !automatic.Contains(edge.TargetNodeId)) continue;
+            if (!ranks.TryGetValue(edge.SourceNodeId, out var source) || !ranks.TryGetValue(edge.TargetNodeId, out var target)) continue;
+            if (Math.Abs(source.Rank - target.Rank) != 1) continue;
+            var reversed = source.Rank > target.Rank;
+            var low = reversed ? target : source;
+            var high = reversed ? source : target;
+            var route = new WrappedRoute(edge, reversed, nodesById[reversed ? edge.TargetNodeId : edge.SourceNodeId], nodesById[reversed ? edge.SourceNodeId : edge.TargetNodeId], low, high);
+            if (low.Line == lines[low.Rank].Length - 1 && high.Line == 0) continue;
+            routes.Add(route);
+        }
+
+        if (routes.Count == 0) return;
+        double Start(TopologyNode node) => horizontal ? node.X : node.Y;
+        double End(TopologyNode node) => horizontal ? node.X + node.Width : node.Y + node.Height;
+        double Cross(TopologyNode node) => horizontal ? node.Y + node.Height / 2 : node.X + node.Width / 2;
+        double LineStart(int rank, int line) => lines[rank][line].Min(Start);
+        double LineEnd(int rank, int line) => line == lines[rank].Length - 1 ? lines[rank].Max(nodes => nodes.Max(End)) : lines[rank][line].Max(End);
+
+        double Span(WrappedRoute route) => Start(route.High) - End(route.Low);
+        (double From, double To)[] Free(IEnumerable<TopologyNode> blockers) =>
+            FreeStretches(blockers.Select(node => (horizontal ? node.Y : node.X, horizontal ? node.Y + node.Height : node.X + node.Width)));
+
+        // Channels and gaps are shared by every edge that uses them, so their tracks are spread before any route is built.
+        // A gap is the space after one line of a rank; the gap after a rank's last line is the bus to the next rank.
+        var channels = new Dictionary<(double From, double To), List<(WrappedRoute Route, bool Low)>>();
+        var gaps = new Dictionary<(int Rank, int Line), List<(WrappedRoute Route, bool Low)>>();
+        void Join<TKey, T>(Dictionary<TKey, List<T>> map, TKey key, T item) where TKey : notnull {
+            if (!map.TryGetValue(key, out var list)) map[key] = list = new List<T>();
+            list.Add(item);
+        }
+
+        // The cheapest stretch wins; between equally cheap ones the less used wins, so a single column of cards gets
+        // channels on both of its sides.
+        (double From, double To) Pick(IEnumerable<((double From, double To) Stretch, double Cost)> options) {
+            var list = options.ToList();
+            var best = list.Min(option => option.Cost);
+            return list.Where(option => option.Cost <= best + 0.5)
+                .OrderBy(option => channels.TryGetValue(option.Stretch, out var users) ? users.Count : 0).First().Stretch;
+        }
+
+        foreach (var route in routes) {
+            var lowFree = route.LowBlocked(lines) ? Free(lines[route.LowSlot.Rank].Skip(route.LowSlot.Line + 1).SelectMany(line => line)) : null;
+            var highFree = route.HighSlot.Line > 0 ? Free(lines[route.HighSlot.Rank].Take(route.HighSlot.Line).SelectMany(line => line)) : null;
+            if (lowFree != null) Join(gaps, (route.LowSlot.Rank, route.LowSlot.Line), (route, true));
+            if (highFree != null) Join(gaps, (route.HighSlot.Rank, route.HighSlot.Line - 1), (route, false));
+            if (lowFree != null && highFree != null) {
+                // Where one stretch is free past both ranks, a single corridor carries the edge without a turn at the bus.
+                var shared = (from low in lowFree from high in highFree
+                              let stretch = (From: Math.Max(low.From, high.From), To: Math.Min(low.To, high.To))
+                              where stretch.To - stretch.From > 1
+                              select (stretch, Distance(stretch, Cross(route.Low)) + Distance(stretch, Cross(route.High)))).ToList();
+                if (shared.Count > 0) {
+                    var stretch = Pick(shared);
+                    Join(channels, stretch, (route, true));
+                    Join(channels, stretch, (route, false));
+                    route.Shared = true;
+                    continue;
+                }
+            }
+
+            if (lowFree != null) Join(channels, Pick(lowFree.Select(stretch => (stretch, Distance(stretch, Cross(route.Low))))), (route, true));
+            if (highFree != null) Join(channels, Pick(highFree.Select(stretch => (stretch, Distance(stretch, Cross(route.High))))), (route, false));
+            Join(gaps, (route.LowSlot.Rank, lines[route.LowSlot.Rank].Length - 1), (route, true));
+        }
+
+        foreach (var pair in channels) {
+            var free = pair.Key;
+            // A shared corridor is listed for both of its ends; it takes one track.
+            var users = pair.Value.Where(item => item.Low || !item.Route.Shared).ToList();
+            // Beyond the outermost cards the longest edges run furthest out, so shorter ones turn in without crossing them.
+            var ordered = double.IsInfinity(free.From) || double.IsInfinity(free.To)
+                ? users.OrderBy(item => Span(item.Route)).ThenBy(item => item.Route.Edge.Id, StringComparer.Ordinal).ToList()
+                : users.OrderBy(item => Cross(item.Low ? item.Route.High : item.Route.Low)).ThenBy(item => Cross(item.Low ? item.Route.Low : item.Route.High)).ToList();
+            for (var i = 0; i < ordered.Count; i++) {
+                var (route, isLow) = ordered[i];
+                var value = double.IsNegativeInfinity(free.From) ? free.To - i * WrappedRouteSpacing
+                    : double.IsPositiveInfinity(free.To) ? free.From + i * WrappedRouteSpacing
+                    : free.From + (free.To - free.From) * (i + 1) / (ordered.Count + 1);
+                if (isLow) route.LowChannel = value;
+                if (!isLow || route.Shared) route.HighChannel = value;
+            }
+        }
+
+        foreach (var pair in gaps) {
+            var (rank, line) = pair.Key;
+            var bus = line == lines[rank].Length - 1;
+            var from = LineEnd(rank, line);
+            var to = bus ? lines[rank + 1].Min(next => next.Min(Start)) : LineStart(rank, line + 1);
+
+            // Tracks stay in the middle half of the gap, so the turns into and out of a card keep a visible stub. Leaving a
+            // card, the edge with the furthest channel turns first; entering one, it turns last, so the turns don't cross
+            // the channels of the edges beside them.
+            var middle = (from + to) / 2;
+            var span = Math.Min(Math.Max(0, (to - from) / 2), Math.Max(0, pair.Value.Count - 1) * WrappedRouteSpacing);
+            var ordered = bus
+                ? pair.Value.OrderBy(item => Cross(item.Route.High)).ThenBy(item => Cross(item.Route.Low)).ToList()
+                : pair.Value.OrderBy(item => item.Low ? 0 : 1)
+                    .ThenBy(item => item.Low ? -Math.Abs((item.Route.LowChannel ?? 0) - Cross(item.Route.Low)) : Math.Abs((item.Route.HighChannel ?? 0) - Cross(item.Route.High))).ToList();
+            for (var i = 0; i < ordered.Count; i++) {
+                var value = ordered.Count == 1 ? middle : middle - span / 2 + span * i / (ordered.Count - 1);
+                var (route, isLow) = ordered[i];
+                if (bus) route.Bus = value;
+                else if (isLow) route.LowGap = value;
+                else route.HighGap = value;
+            }
+        }
+
+        ChartPoint At(double cross, double main) => horizontal ? new ChartPoint(main, cross) : new ChartPoint(cross, main);
+        foreach (var route in routes) {
+            var points = new List<ChartPoint>();
+            if (route.LowGap is { } lowGap && route.LowChannel is { } lowChannel) {
+                points.Add(At(Cross(route.Low), lowGap));
+                points.Add(At(lowChannel, lowGap));
+                if (!route.Shared) points.Add(At(lowChannel, route.Bus));
+            } else {
+                points.Add(At(Cross(route.Low), route.Bus));
+            }
+
+            if (route.HighGap is { } highGap && route.HighChannel is { } highChannel) {
+                if (!route.Shared) points.Add(At(highChannel, route.Bus));
+                points.Add(At(highChannel, highGap));
+                points.Add(At(Cross(route.High), highGap));
+            } else {
+                points.Add(At(Cross(route.High), route.Bus));
+            }
+
+            if (route.Reversed) points.Reverse();
+            var edge = route.Edge;
+            edge.Waypoints.Clear();
+            foreach (var point in points) {
+                if (edge.Waypoints.Count > 0 && Math.Abs(edge.Waypoints[edge.Waypoints.Count - 1].X - point.X) < 0.01 && Math.Abs(edge.Waypoints[edge.Waypoints.Count - 1].Y - point.Y) < 0.01) continue;
+                edge.Waypoints.Add(point);
+            }
+
+            var lowPort = horizontal ? TopologyEdgePort.Right : TopologyEdgePort.Bottom;
+            var highPort = horizontal ? TopologyEdgePort.Left : TopologyEdgePort.Top;
+            edge.SourcePort = route.Reversed ? highPort : lowPort;
+            edge.TargetPort = route.Reversed ? lowPort : highPort;
+            // A curved edge keeps soft corners on its channel route.
+            if (edge.Routing == TopologyEdgeRouting.Curved && edge.Interpolation == null && edge.PathGeometry == null) edge.Interpolation = TopologyEdgeInterpolation.Rounded;
+            edge.Metadata["layout.route"] = "wrapped-rank-channel";
+        }
+    }
+
+    // The stretches of the cross axis left free once the blocking cards, widened by the clearance, are taken out. Stretches
+    // beyond the outermost cards are open-ended.
+    private static (double From, double To)[] FreeStretches(IEnumerable<(double From, double To)> blockers) {
+        var merged = new List<(double From, double To)>();
+        foreach (var blocker in blockers.Select(b => (From: b.From - WrappedRouteClearance, To: b.To + WrappedRouteClearance)).OrderBy(b => b.From)) {
+            if (merged.Count > 0 && blocker.From <= merged[merged.Count - 1].To) merged[merged.Count - 1] = (merged[merged.Count - 1].From, Math.Max(merged[merged.Count - 1].To, blocker.To));
+            else merged.Add(blocker);
+        }
+
+        var free = new List<(double From, double To)> { (double.NegativeInfinity, merged[0].From) };
+        for (var i = 1; i < merged.Count; i++) free.Add((merged[i - 1].To, merged[i].From));
+        free.Add((merged[merged.Count - 1].To, double.PositiveInfinity));
+        return free.ToArray();
+    }
+
+    private static double Distance((double From, double To) stretch, double value) =>
+        value < stretch.From ? stretch.From - value : value > stretch.To ? value - stretch.To : 0;
+
+    private readonly struct WrappedRankSlot {
+        public WrappedRankSlot(int rank, int line) {
+            Rank = rank;
+            Line = line;
+        }
+
+        public int Rank { get; }
+        public int Line { get; }
+    }
+
+    private sealed class WrappedRoute {
+        public WrappedRoute(TopologyEdge edge, bool reversed, TopologyNode low, TopologyNode high, WrappedRankSlot lowSlot, WrappedRankSlot highSlot) {
+            Edge = edge;
+            Reversed = reversed;
+            Low = low;
+            High = high;
+            LowSlot = lowSlot;
+            HighSlot = highSlot;
+        }
+
+        public TopologyEdge Edge { get; }
+        public bool Reversed { get; }
+        public TopologyNode Low { get; }
+        public TopologyNode High { get; }
+        public WrappedRankSlot LowSlot { get; }
+        public WrappedRankSlot HighSlot { get; }
+        public double? LowChannel { get; set; }
+        public double? HighChannel { get; set; }
+        public double? LowGap { get; set; }
+        public double? HighGap { get; set; }
+        public double Bus { get; set; }
+        public bool Shared { get; set; }
+
+        public bool LowBlocked(IReadOnlyList<List<TopologyNode>[]> lines) => LowSlot.Line < lines[LowSlot.Rank].Length - 1;
+    }
+}

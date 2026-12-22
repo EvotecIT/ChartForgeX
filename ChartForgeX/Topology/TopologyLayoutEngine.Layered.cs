@@ -46,6 +46,7 @@ internal static partial class TopologyLayoutEngine {
         var nodesById = chart.Nodes.ToDictionary(node => node.Id, StringComparer.Ordinal);
         var automaticHierarchy = new HashSet<string>(chart.Nodes.Where(node => IsUnset(node.X) && IsUnset(node.Y)).Select(node => node.Id), StringComparer.Ordinal);
         var lanes = LongEdgeLanePlan.Create(chart, prepared, false, availableW, nodeSpacing + 18);
+        var gridRanks = new HashSet<int>();
         var y = top;
 
         for (var layerIndex = 0; layerIndex < prepared.Count; layerIndex++) {
@@ -65,6 +66,7 @@ internal static partial class TopologyLayoutEngine {
                 continue;
             }
 
+            if (responsibilityBands == null) gridRanks.Add(layerIndex);
             var cellW = options?.FitContentToViewport == true ? availableW / layer.Columns : Math.Max(layer.MaxWidth + nodeSpacing + 18, captionPitch);
             for (var i = 0; i < layer.Nodes.Count; i++) {
                 var node = layer.Nodes[i];
@@ -83,7 +85,11 @@ internal static partial class TopologyLayoutEngine {
         }
 
         PlaceStandardHierarchyBranches(chart, automaticHierarchy, horizontal: false);
-        if (inferRoutes) { lanes.ApplyRoutes(nodesById, false); ApplyHierarchyEdgeRoutesTopToBottom(chart); }
+        if (inferRoutes) {
+            lanes.ApplyRoutes(nodesById, false);
+            ApplyHierarchyEdgeRoutesTopToBottom(chart);
+            ApplyWrappedRankRoutes(chart, prepared, gridRanks, automaticHierarchy, horizontal: false);
+        }
     }
 
     private static void ApplyLayeredLeftToRight(TopologyChart chart, IReadOnlyList<LayerNodeGroup> layers, double pad, double top, TopologyRenderOptions? options, bool inferRoutes, LayeredResponsibilityBands? responsibilityBands, ISet<string>? regionItems) {
@@ -105,6 +111,7 @@ internal static partial class TopologyLayoutEngine {
         var nodesById = chart.Nodes.ToDictionary(node => node.Id, StringComparer.Ordinal);
         var automaticHierarchy = new HashSet<string>(chart.Nodes.Where(node => IsUnset(node.X) && IsUnset(node.Y)).Select(node => node.Id), StringComparer.Ordinal);
         var lanes = LongEdgeLanePlan.Create(chart, prepared, true, availableH, nodeSpacing + 6);
+        var gridRanks = new HashSet<int>();
         var x = pad;
 
         for (var layerIndex = 0; layerIndex < prepared.Count; layerIndex++) {
@@ -124,6 +131,7 @@ internal static partial class TopologyLayoutEngine {
                 continue;
             }
 
+            if (responsibilityBands == null) gridRanks.Add(layerIndex);
             var cellH = options?.FitContentToViewport == true ? availableH / layer.Rows : Math.Max(layer.MaxHeight + nodeSpacing + 6, captionPitch);
             for (var i = 0; i < layer.Nodes.Count; i++) {
                 var node = layer.Nodes[i];
@@ -142,7 +150,11 @@ internal static partial class TopologyLayoutEngine {
         }
 
         PlaceStandardHierarchyBranches(chart, automaticHierarchy, horizontal: true);
-        if (inferRoutes) { lanes.ApplyRoutes(nodesById, true); ApplyHierarchyEdgeRoutesLeftToRight(chart); }
+        if (inferRoutes) {
+            lanes.ApplyRoutes(nodesById, true);
+            ApplyHierarchyEdgeRoutesLeftToRight(chart);
+            ApplyWrappedRankRoutes(chart, prepared, gridRanks, automaticHierarchy, horizontal: true);
+        }
     }
 
     /// <summary>Reserves the canonical Tile footprint only for authored subtitle typography; null roles retain incumbent cells.</summary>
