@@ -115,6 +115,15 @@ public sealed class DashboardSharedLegendBrowserTests {
         // Only the marker's shape differs.
         await Update(0, Marked(ChartMarkerShape.Diamond));
         Assert.NotEqual(0, await OwnLabels()); Assert.True(await buttons.Nth(0).IsDisabledAsync());
+        // Its own legend works again, by keyboard too.
+        var own = roots.Nth(0).Locator("[data-cfx-role=legend-item]").First;
+        foreach (var hidden in new[] { 1, 0 }) {
+            await own.FocusAsync(); await page.Keyboard.PressAsync("Space");
+            Assert.Equal(new[] { hidden, 0 }, await HiddenAsync(page, 0));
+        }
+        // A legend beside the plot stays there, as it does when the dashboard is first drawn.
+        await Update(0, Marked(ChartMarkerShape.Triangle).Legend(l => l.Position(ChartLegendPosition.Right)));
+        Assert.NotEqual(0, await OwnLabels());
         await Update(0, Marked(ChartMarkerShape.Triangle));
         Assert.Equal(0, await OwnLabels()); Assert.False(await buttons.Nth(0).IsDisabledAsync());
         // A chart with one series has no legend of its own to compare.

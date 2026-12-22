@@ -123,8 +123,8 @@ public sealed class ChartGridSharedLegendTests {
         var html = charts.ToInteractiveHtmlDashboardPage(options => options.SharedLegend = true);
         Assert.Contains("data-cfx-entries=\"0/series-0 2/series-0\"", html);
         Assert.Contains("data-cfx-entries=\"0/series-1 2/series-1\"", html);
-        Assert.Contains("data-cfx-shared-legend=\"0:", html); Assert.Contains("data-cfx-shared-legend=\"2:", html);
-        Assert.DoesNotContain("data-cfx-shared-legend=\"1:", html);
+        Assert.Contains("data-cfx-legend-panel=\"0:", html); Assert.Contains("data-cfx-legend-panel=\"2:", html);
+        Assert.DoesNotContain("data-cfx-legend-panel=\"1:", html);
         var readOnly = charts.ToInteractiveHtmlDashboardPage(options => {
             options.Runtime = HtmlChartRuntime.Standalone; options.SharedLegend = true; options.Interaction.Features = ChartInteractionFeatures.Tooltips;
             options.Localization[HtmlChartText.Legend] = "Legenda";

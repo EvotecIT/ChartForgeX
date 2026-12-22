@@ -6,7 +6,7 @@
   // Each button names its entries as "panel/entry". A drawing can be replaced, so entries are looked up when needed.
   const entries = button => (button.dataset.cfxEntries || '').split(' ').flatMap(reference => {
     const [panel, id] = reference.split('/');
-    const root = button.closest('.cfx-shell')?.querySelector('[data-cfx-shared-legend^="' + panel + ':"]:not([data-cfx-own-legend])');
+    const root = button.closest('.cfx-shell')?.querySelector('[data-cfx-shared-legend][data-cfx-legend-panel^="' + panel + ':"]');
     const find = source => root?.querySelector('.cfx-stage svg [data-cfx-source-id="' + CSS.escape(source) + '"][data-cfx-series]');
     // A chart with one series draws no legend of its own, so its marks stand in.
     const node = find('legend-' + id) || find(id);

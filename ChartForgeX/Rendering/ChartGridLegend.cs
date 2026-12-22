@@ -60,13 +60,16 @@ internal sealed class ChartGridLegend {
     /// those once, and a callback may answer differently the next time.
     /// </summary>
     internal static string? Fingerprint(Chart chart) {
-        if (chart.Options.HostOwnsFrame || !SharesLegend(chart) || !NamesSeries(chart)) return null;
+        if (chart.Options.HostOwnsFrame || !SharesLegend(chart) || !NamesSeries(chart) || OnSide(chart)) return null;
         var text = new StringBuilder();
         foreach (var (entry, light, dark) in PanelKeys(chart, PanelContext(chart, chart.Options.ThemeMode), followsViewer: true))
             foreach (var part in new[] { entry.Id, entry.Label, entry.StateRole.ToString(), light.Svg, dark?.Svg ?? "" })
                 text.Append(part.Length.ToString(CultureInfo.InvariantCulture)).Append(':').Append(part);
         return text.Length == 0 ? null : AutoThemeStyle.Hash(text.ToString());
     }
+
+    /// <summary>Whether the legend stands beside the plot. Moving it would leave a wide empty column, so dashboards leave it there.</summary>
+    internal static bool OnSide(Chart chart) => chart.Options.Legend.Position is ChartLegendPosition.Left or ChartLegendPosition.Right;
 
     private static bool NamesSeries(Chart chart) => !chart.Options.Legend.ShowPoints && chart.Options.Legend.ItemFormatter == null && chart.Series[0].Kind != ChartSeriesKind.PolarArea
         && VisualChartCompiler.Family(chart) is VisualChartFamily.Cartesian or VisualChartFamily.NumericRadial or VisualChartFamily.Polar;
