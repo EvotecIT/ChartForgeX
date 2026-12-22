@@ -108,7 +108,8 @@ if (node is VisualSceneImage image) PaintImage(canvas, image, transform);
     private static void StrokeContours(RgbaCanvas canvas, List<List<ChartPoint>> contours, VisualSceneMark mark) {
         if (mark.Stroke.HasValue && mark.StrokeWidth > 0) {
             var lines = new List<IReadOnlyList<ChartPoint>>(contours.Count);
-            foreach (var contour in contours) lines.Add(contour);
+            // SVG strokes no subpath that only moves; a zero-length line still paints its caps.
+            foreach (var contour in contours) if (contour.Count > 1 || mark is VisualScenePath { Close: true }) lines.Add(contour);
             canvas.StrokePolylines(lines, mark.Stroke.Value, mark.StrokeWidth,
                 mark is VisualScenePath path ? (RasterLineCap)path.Cap : RasterLineCap.Round,
                 mark is VisualScenePath joined ? (RasterLineJoin)joined.Join : RasterLineJoin.Round,

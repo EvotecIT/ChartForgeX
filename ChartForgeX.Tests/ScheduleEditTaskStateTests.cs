@@ -5,6 +5,7 @@ using ChartForgeX.Interactivity.Html;
 using ChartForgeX.Markup;
 using ChartForgeX.Primitives;
 using ChartForgeX.Rendering;
+using ChartForgeX.Themes;
 using Xunit;
 
 namespace ChartForgeX.Tests;
@@ -40,6 +41,23 @@ public sealed class ScheduleEditTaskStateTests {
             new ChartStateTimelineSegment(Day.AddHours(8), Day.AddHours(10), "down", "Timeout"), new ChartStateTimelineSegment(Day.AddHours(12), Day.AddHours(24), "up")
         }, id: new ChartSeriesId("api"))
         .AddStateTimelineLane("DB", new[] { new ChartStateTimelineSegment(Day.AddHours(1), Day.AddHours(9), "up") }, id: new ChartSeriesId("db"));
+
+    // The connector's stroke is wider than a row, so it only fits when the bars leave it a clear run between them.
+    internal static Chart Blocked() {
+        var chart = Chart.Create().Size(700, 340).Title("Handover").Theme(VisualTheme.Graphite().Configure(theme => theme.AxisStrokeWidth = 44));
+        chart.XAxis(axis => axis.Bounds(Day.ToOADate(), Day.AddDays(20).ToOADate()));
+        chart.AddGanttTask("First", Day, Day.AddDays(.5));
+        chart.AddGanttTask("Prepare", Day.AddDays(2), Day.AddDays(4), id: new ChartSeriesId("prepare"));
+        chart.AddGanttTask("Between", Day, Day.AddDays(.5));
+        chart.AddGanttTask("Switch", Day.AddDays(1), Day.AddDays(4), dependsOn: chart.Series[1], id: new ChartSeriesId("switch"));
+        return chart.AddGanttTask("Last", Day, Day.AddDays(.5));
+    }
+
+    [Fact]
+    public void AConnectorWithoutRoomPaintsNothingInAnEditableSectionsPng() {
+        static byte[] Png(bool editing) => new HtmlInteractiveChartRenderer().PrepareSection(Blocked(), configure: options => options.ScheduleEditing.Enabled = editing).PreparedVisual.ToPng();
+        Assert.Equal(Png(editing: false), Png(editing: true));
+    }
 
     [Fact]
     public void AcceptedTasksKeepTheirIdentityProgressSectionAndDependencies() {

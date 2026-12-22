@@ -5,7 +5,6 @@ using ChartForgeX.Core;
 using ChartForgeX.Interactivity;
 using ChartForgeX.Interactivity.Html;
 using ChartForgeX.Primitives;
-using ChartForgeX.Themes;
 using Microsoft.Playwright;
 using Xunit;
 using static ChartForgeX.Tests.InteractiveChartBrowser;
@@ -220,19 +219,9 @@ public sealed class ScheduleEditTaskBrowserTests {
     [BrowserFact]
     public async Task TheOnlyConnectorAppearsWhenAnEditGivesItRoom() {
         if (!Enabled) return;
-        // The connector's stroke is wider than a row, so it only fits when the bars leave it a clear run between them.
-        Chart Blocked() {
-            var chart = Chart.Create().Size(700, 340).Title("Handover").Theme(VisualTheme.Graphite().Configure(theme => theme.AxisStrokeWidth = 44));
-            chart.XAxis(axis => axis.Bounds(Day.ToOADate(), Day.AddDays(20).ToOADate()));
-            chart.AddGanttTask("First", Day, Day.AddDays(.5));
-            chart.AddGanttTask("Prepare", Day.AddDays(2), Day.AddDays(4), id: new ChartSeriesId("prepare"));
-            chart.AddGanttTask("Between", Day, Day.AddDays(.5));
-            chart.AddGanttTask("Switch", Day.AddDays(1), Day.AddDays(4), dependsOn: chart.Series[1], id: new ChartSeriesId("switch"));
-            return chart.AddGanttTask("Last", Day, Day.AddDays(.5));
-        }
-        Assert.Contains("data-cfx-geometry-status=\"insufficient-space\"", Blocked().ToSvg(), StringComparison.Ordinal);
+        Assert.Contains("data-cfx-geometry-status=\"insufficient-space\"", ScheduleEditTaskStateTests.Blocked().ToSvg(), StringComparison.Ordinal);
         void Options(HtmlChartInteractionOptions options) { Edit(options); options.ScheduleEditing.SnapMinutes = 1440; }
-        await using var session = await OpenAsync(Blocked().ToInteractiveHtmlPage(Options), 740, 400);
+        await using var session = await OpenAsync(ScheduleEditTaskStateTests.Blocked().ToInteractiveHtmlPage(Options), 740, 400);
         var page = await StartAsync(session.Page);
         var day = (await BoxAsync(page, Mark("prepare"))).Width / 2;
         // A line segment, even one without length, would paint a round dot as wide as the stroke.
@@ -241,7 +230,7 @@ public sealed class ScheduleEditTaskBrowserTests {
         await DragAsync(page, Mark("switch"), day * 11);
         Assert.True(await line.EvaluateAsync<double>("path => path.getTotalLength()") > 20);
         Assert.NotEqual("none", await line.EvaluateAsync<string>("path => getComputedStyle(path).stroke"));
-        await AssertMatchesCSharpAsync(new HtmlBrowserSessionView(page, 740, 400), Blocked());
+        await AssertMatchesCSharpAsync(new HtmlBrowserSessionView(page, 740, 400), ScheduleEditTaskStateTests.Blocked());
         AssertNoConsoleErrors(session);
     }
 
