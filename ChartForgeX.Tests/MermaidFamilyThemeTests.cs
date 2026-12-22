@@ -149,6 +149,21 @@ public sealed class MermaidFamilyThemeTests {
         Assert.Contains("#8a2be2", Render(kind, "{'theme':'" + theme + "','themeVariables':{'" + name + "':'#8a2be2'}}").Artifact!.ToSvg(), StringComparison.OrdinalIgnoreCase);
 
     [Theory]
+    [InlineData("Requirement", "requirementBackground")]
+    [InlineData("Requirement", "requirementBorderColor")]
+    [InlineData("Class", "mainBkg")]
+    [InlineData("EntityRelationship", "nodeBorder")]
+    [InlineData("State", "stateBorder")]
+    [InlineData("UseCase", "usecaseBoundaryBkg")]
+    public void NamedNodeAndGroupColoursReplaceEveryPresetArrayColour(string kind, string name) {
+        const string arrays = "'bkgColorArray':['#2e8b57'],'borderColorArray':['#2e8b58']";
+        var svg = Render(kind, "{'theme':'redux-color','themeVariables':{" + (kind == "State" ? "'borderColorArray':['#2e8b58']" : arrays) + ",'" + name + "':'#8a2be2'}}").Artifact!.ToSvg();
+        Assert.Contains("#8a2be2", svg, StringComparison.OrdinalIgnoreCase);
+        var replaced = name.EndsWith("Bkg", StringComparison.Ordinal) || name.EndsWith("Background", StringComparison.Ordinal) ? "#2e8b57" : "#2e8b58";
+        Assert.DoesNotContain(replaced, svg, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Theory]
     [InlineData("Packet", "packet.labelColor")]
     [InlineData("TreeView", "treeView.descriptionColor")]
     [InlineData("Venn", "vennTitleTextColor")]

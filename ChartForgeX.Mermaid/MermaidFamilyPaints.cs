@@ -97,15 +97,19 @@ internal static class MermaidFamilyPaints {
         var roles = Resolve(document, chart.ThemeMode, host); if (roles == null) return;
         chart.Theme = WithPalette(chart.Theme, document, roles, topology: true);
         ChartColor? Role(params string[] names) { foreach (var name in names) if (roles.TryGet(name, out var color)) return color; return null; }
+        // A colour the source names for the mark wins over the outline or tint a colour preset would cycle there.
+        ChartColor? Named(string[] names) { foreach (var name in names) if (document.Configuration.Preset!.HasAuthored(name) && roles.TryGet(name, out var color)) return color; return null; }
+        ChartColor? Fill(int index, params string[] names) => Named(names) ?? roles.AtBackground(index) ?? Role(names);
+        ChartColor? Outline(int index, params string[] names) => Named(names) ?? roles.AtBorder(index) ?? Role(names);
         // Some dark presets pair a light alternate fill with light captions; an authored pair is kept as written.
         bool Readable(ChartColor? text, string fill) => !text.HasValue || document.Configuration.Preset!.HasAuthored(fill)
             || !roles.TryGet(fill, out var color) || ChartColorMath.ContrastRatio(text.Value, color) >= 3;
         for (var index = 0; index < chart.Nodes.Count; index++) {
             var node = chart.Nodes[index]; node.Metadata.TryGetValue("mermaid.kind", out var kind);
             switch (document.Kind) {
-                case MermaidDiagramKind.Class: Node(node, roles.AtBackground(index) ?? Role("mainBkg"), roles.AtBorder(index) ?? Role("nodeBorder"), Role("classText")); break;
-                case MermaidDiagramKind.EntityRelationship: Node(node, roles.AtBackground(index) ?? Role("mainBkg"), roles.AtBorder(index) ?? Role("nodeBorder"), Role("nodeTextColor")); break;
-                case MermaidDiagramKind.Requirement: Node(node, roles.AtBackground(index) ?? Role("requirementBackground"), roles.AtBorder(index) ?? Role("requirementBorderColor"), Role("requirementTextColor")); break;
+                case MermaidDiagramKind.Class: Node(node, Fill(index, "mainBkg"), Outline(index, "nodeBorder"), Role("classText")); break;
+                case MermaidDiagramKind.EntityRelationship: Node(node, Fill(index, "mainBkg"), Outline(index, "nodeBorder"), Role("nodeTextColor")); break;
+                case MermaidDiagramKind.Requirement: Node(node, Fill(index, "requirementBackground"), Outline(index, "requirementBorderColor"), Role("requirementTextColor")); break;
                 case MermaidDiagramKind.State:
                     if (kind is "start" or "end" or "fork" or "join") Node(node, kind == "end" ? null : Role("specialStateColor"), Role("specialStateColor"), null);
                     else Node(node, Role("stateBkg", "mainBkg"), Role("stateBorder", "nodeBorder"), Role("stateLabelColor"));
@@ -132,8 +136,8 @@ internal static class MermaidFamilyPaints {
                     // Concurrent regions draw only their divider. Nested composites alternate their fill by depth.
                     var fill = group.Presentation == TopologyGroupPresentation.Compartment ? null
                         : Role(CompositeDepth(chart, group) % 2 == 0 || !Readable(Role("stateLabelColor"), "altBackground") ? "compositeBackground" : "altBackground");
-                    Group(group, fill, roles.AtBorder(index) ?? Role("stateBorder", "nodeBorder"), Role("stateLabelColor")); break;
-                case MermaidDiagramKind.UseCase: Group(group, roles.AtBackground(index) ?? Role("usecaseBoundaryBkg", "clusterBkg"), roles.AtBorder(index) ?? Role("usecaseBoundaryBorder", "clusterBorder"), Role("titleColor")); break;
+                    Group(group, fill, Outline(index, "stateBorder", "nodeBorder"), Role("stateLabelColor")); break;
+                case MermaidDiagramKind.UseCase: Group(group, Fill(index, "usecaseBoundaryBkg", "clusterBkg"), Outline(index, "usecaseBoundaryBorder", "clusterBorder"), Role("titleColor")); break;
                 case MermaidDiagramKind.Class: case MermaidDiagramKind.EntityRelationship: Group(group, Role("clusterBkg"), Role("clusterBorder"), Role("titleColor")); break;
                 case MermaidDiagramKind.Kanban when roles.TryGet("cScale" + (index % 10 + 2), out var column):
                     if (document.Configuration.Preset!.HasAuthored("cScale" + (index % 10 + 2)) == false)
