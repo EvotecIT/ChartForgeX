@@ -50,6 +50,19 @@ public sealed class MermaidGanttInputDateFormatTests {
     }
 
     [Fact]
+    public void AnAmbiguousFormatIsReadCompletelyWhateverTheSpeedOfTheMachine() {
+        // Each repeated pair can end at any later "AM", so a pattern that retries every split needs millions of attempts.
+        const int pairs = 28;
+        var format = "YYYY-DD hh " + string.Concat(Enumerable.Repeat("MMMA", pairs));
+        string Date(int day) => "2026-0" + day + " 09 " + string.Concat(Enumerable.Repeat("JanAM", pairs));
+        var parsed = new MermaidParser().ParseGantt("gantt\ndateFormat " + format + "\nTask :task," + Date(2) + "," + Date(5));
+        Assert.Empty(parsed.Diagnostics);
+        var task = Assert.Single(parsed.Document!.Tasks);
+        Assert.Equal("2026-01-02T09:00:00.000", Stamp(task.Start));
+        Assert.Equal("2026-01-05T09:00:00.000", Stamp(task.End));
+    }
+
+    [Fact]
     public void UnixSecondsPreserveDocumentedMeaningAndTheRecordedReferenceVersionDifference() {
         var root = Path.Combine(TestRepository.Root, "tests", "mermaid-conformance", "fixtures");
         var parsed = new MermaidParser().ParseGantt(File.ReadAllText(Path.Combine(root, "gantt-unix-seconds.mmd")));

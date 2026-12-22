@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
-using System.Text.RegularExpressions;
 
 namespace ChartForgeX.Mermaid;
 
@@ -27,7 +26,6 @@ internal static partial class MermaidGanttInputDateFormat {
             nativeFormat = true;
             return TryParseNative(input, MermaidGanttParser.ToDotNetDateFormat(format), out value, dateAnchor);
         } catch (FormatException) { return false; }
-        catch (RegexMatchTimeoutException) { return false; }
     }
 
     private static bool TryParseFields(string input, string format, out DateTime value, DateTime? dateAnchor) {
@@ -36,25 +34,19 @@ internal static partial class MermaidGanttInputDateFormat {
         if (format == "X" || format == "x") return TryUnix(input, format == "X", out value);
         var fields = Parts(format);
         if (!UsesMermaidFields(fields)) return false;
-        var pattern = new StringBuilder("\\A");
-        for (var i = 0; i < fields.Count; i++) {
-            var part = fields[i];
-            pattern.Append(part.Token == null ? Regex.Escape(part.Text) : "(?<f" + i.ToString(CultureInfo.InvariantCulture) + ">" + Pattern(part.Token) + ")");
-        }
-        pattern.Append("\\z");
-        var match = Regex.Match(input, pattern.ToString(), RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(100));
-        if (!match.Success) return false;
+        var texts = MatchFields(input, fields);
+        if (texts == null) return false;
         // Unix fields determine the complete instant, including when surrounded by literals.
         // As in the source field grammar, the final Unix field supplies that instant.
         for (var i = fields.Count - 1; i >= 0; i--) {
             var token = fields[i].Token;
-            if (token == "X" || token == "x") return TryUnix(match.Groups["f" + i.ToString(CultureInfo.InvariantCulture)].Value, token == "X", out value);
+            if (token == "X" || token == "x") return TryUnix(texts[i], token == "X", out value);
         }
         var normalized = new StringBuilder(); var nativeFormat = new StringBuilder(); var offset = false;
         for (var i = 0; i < fields.Count; i++) {
             var part = fields[i];
             if (part.Token == null) { normalized.Append(part.Text); AppendLiteral(nativeFormat, part.Text); continue; }
-            var text = match.Groups["f" + i.ToString(CultureInfo.InvariantCulture)].Value;
+            var text = texts[i];
             var token = part.Token;
             if (token == "Q") text = ((int.Parse(text, CultureInfo.InvariantCulture) - 1) * 3 + 1).ToString(CultureInfo.InvariantCulture);
             else if (token == "Do") {
@@ -66,7 +58,7 @@ internal static partial class MermaidGanttInputDateFormat {
                 if (text == "Z") text = "+00:00";
                 else if (text.Length == 5) text = text.Insert(3, ":");
             } else if (token == "DDD" || token == "DDDD") {
-                var year = Year(fields, match, dateAnchor);
+                var year = Year(fields, texts, dateAnchor);
                 var day = int.Parse(text, CultureInfo.InvariantCulture);
                 if (year < 1 || day < 1 || day > (DateTime.IsLeapYear(year) ? 366 : 365)) return false;
                 text = new DateTime(year, 1, 1).AddDays(day - 1).ToString("MM-dd", CultureInfo.InvariantCulture);
@@ -150,9 +142,9 @@ internal static partial class MermaidGanttInputDateFormat {
             .ToString(seconds ? "0.#######" : "0.####", CultureInfo.InvariantCulture);
     }
 
-    private static int Year(List<Part> fields, Match match, DateTime? dateAnchor) {
+    private static int Year(List<Part> fields, string[] texts, DateTime? dateAnchor) {
         for (var i = 0; i < fields.Count; i++) if (fields[i].Token == "YYYY" || fields[i].Token == "YY") {
-            var year = int.Parse(match.Groups["f" + i.ToString(CultureInfo.InvariantCulture)].Value, CultureInfo.InvariantCulture);
+            var year = int.Parse(texts[i], CultureInfo.InvariantCulture);
             return fields[i].Token == "YY" ? English.DateTimeFormat.Calendar.ToFourDigitYear(year) : year;
         }
         return dateAnchor?.Year ?? 0;
@@ -174,15 +166,6 @@ internal static partial class MermaidGanttInputDateFormat {
         if (literal.Length > 0) parts.Add(new Part(literal.ToString(), null));
         return parts;
     }
-
-    private static string Pattern(string token) => token switch {
-        "YYYY" => "[0-9]{4}", "YY" => "[0-9]{2}", "MMM" or "MMMM" => "[A-Za-z]+",
-        "Q" => "[1-4]", "Do" => "[0-9]{1,2}(?:st|nd|rd|th)", "DDD" or "DDDD" => "[0-9]{1,3}",
-        "Z" or "ZZ" => "(?:Z|[+-][0-9]{2}:?[0-9]{2})", "A" => "(?:AM|PM)", "a" => "(?:am|pm)",
-        "SSS" => "[0-9]{3}", "SS" => "[0-9]{2}", "S" => "[0-9]",
-        "X" or "x" => "[+-]?[0-9]+(?:\\.[0-9]+)?",
-        _ => token.Length == 2 ? "[0-9]{2}" : "[0-9]{1,2}"
-    };
 
     private static string Native(string token) => token switch {
         "YYYY" => "yyyy", "YY" => "yy", "D" or "Do" => "d", "DD" => "dd", "Q" => "M",
