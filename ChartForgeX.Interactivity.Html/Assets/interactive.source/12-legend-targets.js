@@ -49,6 +49,7 @@
       node.setAttribute('role', 'button');
       node.setAttribute('aria-pressed', String(legendEntryShown(root, node)));
     });
+    if (root.dataset.cfxSharedLegend) chartFeature('shared-legend')?.sync(root, chartFeatureKernel);
   };
   const announceChartTarget = (root, node, suffix = '') => {
     const live = root.querySelector('[data-cfx-live]');

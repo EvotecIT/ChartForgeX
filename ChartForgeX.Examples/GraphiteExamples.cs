@@ -27,6 +27,9 @@ internal static class GraphiteExamples {
             var navigatorName = "graphite-" + suffix + "-saved-navigator.html";
             File.WriteAllText(Path.Combine(output, navigatorName), HtmlSavedNavigatorExamples.CreatePage(dark));
             gallery.Append("<p><a href='").Append(navigatorName).Append("'>Saved report navigator with range presets</a></p>");
+            var sharedLegendName = "graphite-" + suffix + "-shared-legend.html";
+            File.WriteAllText(Path.Combine(output, sharedLegendName), SharedLegendExamples.CreateDashboard(dark));
+            gallery.Append("<p><a href='").Append(sharedLegendName).Append("'>One legend that shows or hides series across a dashboard</a></p>");
             foreach (var anchor in Enum.GetValues<HtmlChartTooltipAnchor>()) {
                 var name = "graphite-" + suffix + "-tooltip-" + anchor.ToString().ToLowerInvariant();
                 File.WriteAllText(Path.Combine(output, name + ".html"), HtmlTooltipPositionExamples.CreatePage(anchor, dark));

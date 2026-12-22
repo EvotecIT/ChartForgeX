@@ -13,7 +13,7 @@ public sealed class MermaidConfigurationAppearanceSchemaTests {
     [InlineData("redux-dark")]
     [InlineData("redux-color")]
     [InlineData("redux-dark-color")]
-    public void PinnedModernScopedThemesKeepPrecedenceAndExplicitNativeApproximation(string theme) {
+    public void PinnedModernScopedThemesApplyTheirNativePresetWithScopedPrecedence(string theme) {
         const string body = "flowchart LR\nA --> B";
         foreach (var legacy in new[] { false, true }) {
             var configuration = legacy ? "%%{init: {'theme':'dark','flowchart':{'theme':'" + theme + "'}}}%%\n"
@@ -22,9 +22,8 @@ public sealed class MermaidConfigurationAppearanceSchemaTests {
             Assert.False(result.HasErrors);
             var artifact = Assert.IsType<VisualArtifact>(result.Artifact);
             Assert.Equal(theme, result.Document!.Configuration.Theme);
-            Assert.Contains(result.Diagnostics, item => item.Code == MermaidDiagnosticCodes.UnsupportedConfiguration && item.Message.Contains(theme, StringComparison.Ordinal));
+            Assert.Empty(result.Diagnostics);
             // Scoped precedence selects the same finite preset as an explicit unscoped name.
-            // The retained warning still covers unsupported complete style/effect fidelity.
             var named = MermaidRenderer.Render("%%{init: {'theme':'" + theme + "'}}%%\n" + body);
             Assert.False(named.HasErrors);
             Assert.Equal(named.Artifact!.ToPng(), artifact.ToPng());

@@ -83,6 +83,8 @@ public sealed class HtmlChartInteractionOptions {
     /// <summary>Gets load and transition motion options. Motion is on by default and honours reduced-motion preferences.</summary>
     public HtmlChartMotionOptions Motion { get; } = new HtmlChartMotionOptions();
 
+    /// <summary>The panel's index when the dashboard's legend names its series, so its own legend shows only in downloads.</summary>
+    internal int? SharedLegendPanel { get; set; }
     internal bool HasContextMenu => IncludeContextMenu || ContextMenuItems.Count > 0;
 
     /// <summary>

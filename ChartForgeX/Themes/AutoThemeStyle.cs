@@ -173,7 +173,7 @@ internal sealed class AutoThemeStyle {
     // 1 in the light scheme and 0 in the dark one.
     private const string LightMode = AutoPrefix + "light-mode";
 
-    private static string Hash(string text) {
+    internal static string Hash(string text) {
         unchecked {
             var hash = 14695981039346656037UL;
             foreach (var ch in text) { hash ^= ch; hash *= 1099511628211UL; }

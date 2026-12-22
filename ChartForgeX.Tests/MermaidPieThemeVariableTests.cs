@@ -19,4 +19,11 @@ public sealed class MermaidPieThemeVariableTests {
         Assert.Equal(ChartColor.FromHex("#0000ff"), colors[2]);
         Assert.Equal(ChartColor.FromHex("#112233"), chart.Options.TitleStyle.Color);
     }
+
+    [Fact]
+    public void SliceColoursFollowSourceOrderRatherThanValueOrder() {
+        var chart = new MermaidParser().ParsePie("%%{init: {'theme':'forest','themeVariables':{'pie1':'#ff0000'}}}%%\npie\n\"Dogs\" : 10\n\"Cats\" : 40\n").Document!.ToChart();
+        Assert.Equal(ChartColor.FromHex("#ff0000"), chart.Series[0].PointColors[0]);
+        Assert.NotNull(chart.Series[0].PointColors[1]); Assert.NotEqual(chart.Series[0].PointColors[0], chart.Series[0].PointColors[1]);
+    }
 }

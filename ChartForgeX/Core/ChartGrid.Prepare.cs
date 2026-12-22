@@ -29,14 +29,15 @@ public sealed partial class ChartGrid : IVisualRenderable {
             return modelStyle.Resolve(explicitStyle ?? new TextStyle { Font = font, FontSize = size, Color = color });
         }
         var explicitLegendWeight = frame.HasExplicitLegendWeight;
-        frame = new VisualFrame(frame.Title ?? Title, frame.Subtitle ?? Subtitle, frame.ShowLegend, frame.LegendPosition,
+        frame = new VisualFrame(frame.Title ?? Title, frame.Subtitle ?? Subtitle, frame.ShowLegend, SharedLegend && !frame.HasExplicitLegendPosition ? SharedLegendPosition : frame.LegendPosition,
             frame.ShowSurface, frame.TransparentBackground,
             Heading(frame.TitleStyle, TitleStyle, context.Theme.Typography.TitleSize, colors.Foreground, context.Theme.Typography.TitleWeight),
             Heading(frame.SubtitleStyle, SubtitleStyle, context.Theme.Typography.SubtitleSize, colors.MutedForeground, 400), frame.LegendStyle,
             frame.LegendMaximumRows, frame.LegendMaximumHeightFraction, showCard: frame.ShowCard, legendTitle: frame.LegendTitle) { HasExplicitLegendWeight = explicitLegendWeight };
         var resolved = new VisualRenderContext(context.Layout, context.Theme, context.ThemeMode, frame, context.Font);
         var builder = new VisualSceneBuilder(context.Layout.Size, context.Font) { MinimumTextSize = context.Theme.Typography.MinimumTextSize };
-        var content = VisualFrameLayout.Build(builder, resolved, Array.Empty<VisualLegendEntry>());
+        var shared = ChartGridLegend.Create(this, context, frame.ShowLegend);
+        var content = VisualFrameLayout.Build(builder, resolved, shared.Entries);
         var columns = PreserveEmptyColumns ? Columns : Math.Min(Columns, Charts.Count);
         var placements = ChartGridLayout.PlacePanels(this, columns);
         var rows = placements.Max(placement => placement.Row + placement.RowSpan);
@@ -70,7 +71,7 @@ public sealed partial class ChartGrid : IVisualRenderable {
                     Color = panelTheme.Resolve(UsePanelThemes ? options.ThemeMode : context.ThemeMode).Foreground });
                 var panelFrame = new VisualFrame(options.ShowHeader && modelFrame ? chart.Title : string.Empty,
                     options.ShowHeader && modelFrame ? chart.Subtitle : string.Empty,
-                    !frame.ShowLegend || !modelFrame ? false : options.Legend.HasExplicitVisibility ? options.Legend.Visible : null, options.Legend.Position,
+                    !frame.ShowLegend || !modelFrame || shared.Covers(i) ? false : options.Legend.HasExplicitVisibility ? options.Legend.Visible : null, options.Legend.Position,
                     frame.ShowSurface && options.ShowPlotBackground && modelFrame, transparentBackground: true,
                     titleStyle: panelTitle, legendStyle: frame.LegendStyle, legendMaximumRows: maximumRows,
                     legendMaximumHeightFraction: Math.Min(frame.LegendMaximumHeightFraction, options.Legend.MaxHeightFraction),

@@ -86,6 +86,7 @@ tooltip reader never carries any:
 | `hierarchy` | A Treemap or Sunburst series | 8 KiB | 3 KiB |
 | `drilldown` | `Drilldown` targets | 6 KiB | 3 KiB |
 | `schedule` | State timelines, Gantt lanes or mixed schedules | 9 KiB | 4 KiB |
+| `shared-legend` | Dashboards with `SharedLegend` and `LegendToggles`, or the full runtime | 1.75 KiB | 896 bytes |
 
 Topology and graph Explorer pages inline their own runtimes, measured from
 `HtmlInteractiveTopologyRenderer.Script()` and
@@ -1662,7 +1663,7 @@ Adaptive drawings enclose every captured physical axis in one full-domain envelo
 
 ### Navigator, presets and trading sessions
 
-Set `options.XNavigation.Enabled = true` to include a native overview, two range handles and a position scrollbar below the plot. A connected host prepares each range through its source-domain callback. A saved page without a host windows its embedded drawing in the browser instead (see [saved navigator](#saved-navigator)). `XNavigation.RangePresets` accepts `new HtmlChartXRangePreset("Latest four", 4)` in source X units or `HtmlChartXRangePreset.FromDuration("Last day", TimeSpan.FromDays(1))` for elapsed time. A duration is fixed elapsed time, not a calendar month or an exchange schedule. The overview retains the full native scene; exports use the committed main drawing.
+Set `options.XNavigation.Enabled = true` to include a native overview, two range handles and a position scrollbar below the plot. A connected host prepares each range through its source-domain callback. A saved page without a host windows its embedded drawing in the browser instead (see [saved navigator](#saved-navigator)). `XNavigation.RangePresets` accepts `new HtmlChartXRangePreset("Latest four", 4)` in source X units or `HtmlChartXRangePreset.FromDuration("Last day", TimeSpan.FromDays(1))` for elapsed time. A duration is fixed elapsed time. For months, years and periods to date, use [calendar ranges](#calendar-ranges). None of them follow an exchange schedule. The overview retains the full native scene; exports use the committed main drawing.
 
 Range handles and the position scrollbar use a consistent keyboard step: arrows move 1% of the control's range, Page Up/Down move 10%, and Home/End select its minimum/maximum. Horizontal arrows follow the displayed axis direction; Up/Down always increase/decrease. A changed range commits through the connected native preparation callback and retains focus. Pointer movement remains continuous. For the position scrollbar, the percentage applies to the available travel while preserving the selected span.
 
@@ -1678,7 +1679,8 @@ chart.SaveInteractiveHtml("daily-readings.html", options => {
     options.XNavigation.Enabled = true;
     options.XNavigation.RangePresets.Add(HtmlChartXRangePreset.FromDuration("1D", TimeSpan.FromDays(1)));
     options.XNavigation.RangePresets.Add(HtmlChartXRangePreset.FromDuration("1W", TimeSpan.FromDays(7)));
-    options.XNavigation.RangePresets.Add(HtmlChartXRangePreset.FromDuration("1M", TimeSpan.FromDays(30)));
+    options.XNavigation.RangePresets.Add(HtmlChartXRangePreset.Last("1M", HtmlChartCalendarUnit.Month));
+    options.XNavigation.RangePresets.Add(HtmlChartXRangePreset.ToDate("QTD", HtmlChartCalendarUnit.Quarter));
 });
 ```
 
@@ -1686,7 +1688,22 @@ Each change goes through the [standalone report viewport](#standalone-report-vie
 
 With shared external assets, configure `options.ExternalAssets` and pass the same configured `options` to `HtmlInteractiveAssetFiles.Charts(options)` when writing the bundle. The asset list and the page both use `XNavigation.Enabled` to select the standalone reader. The runtime-and-features overload includes both readers for a bundle of pages that share readout-only features and may use a navigator. Each page loads its selected reader.
 
-The saved navigator supports the [standalone viewport families and axes](#standalone-report-viewports). Reference lines and bands follow the saved window. Source-coordinate notes, segments, channels, plot regions and custom numeric X-axis label formatters need a connected host. `HtmlChartXNavigationSupport.DiagnoseStandalone(chart)` lists why a chart cannot navigate offline. When a panel can be generated, it carries the issue names in `data-cfx-x-standalone-issues` and stays hidden until a host connects. Range presets use fixed durations, so "1M" means 30 days.
+The saved navigator supports the [standalone viewport families and axes](#standalone-report-viewports). Reference lines and bands follow the saved window. Source-coordinate notes, segments, channels, plot regions and custom numeric X-axis label formatters need a connected host. `HtmlChartXNavigationSupport.DiagnoseStandalone(chart)` lists why a chart cannot navigate offline. When a panel can be generated, it carries the issue names in `data-cfx-x-standalone-issues` and stays hidden until a host connects.
+
+### Calendar ranges
+
+Two presets follow the calendar on a time axis. Both end at the last instant of the chart's full range:
+
+- `HtmlChartXRangePreset.Last("3M", HtmlChartCalendarUnit.Month, 3)` starts on the same day and time three
+  months earlier. A day the earlier month doesn't have becomes its last day, so one month before 31 March is
+  28 or 29 February.
+- `HtmlChartXRangePreset.ToDate("YTD", HtmlChartCalendarUnit.Year)` starts when the current period starts.
+
+The units are `Day`, `Week` (starting on Monday), `Month`, `Quarter` and `Year`. Dates and midnights are those of
+`XAxis.TimeZone`, or UTC without one, so a day on which the clocks change is still one day. When the clocks skip the
+start time, the range starts right after the change. A range longer than the data selects all of it. The ranges are
+worked out when the page or section is written, and an update that sends a new section brings new ones. A chart whose X
+axis isn't a time axis refuses calendar ranges.
 
 For an explicit trading schedule, assign `XAxis.TimeSessions` or call `axis.Scale(ChartScaleKind.Time).TimeSessions(new ChartTimeSessionDomain(sessions))`. Each immutable `ChartTimeSession` contains increasing DateTime/DateTimeOffset instants or nonnegative OLE Automation coordinates. Local DateTime inputs convert to UTC; unspecified inputs are treated as UTC. The domain copies intervals in authored order and rejects overlaps or reversed order. Included time remains proportional; declared closures take no horizontal space. No market calendar is inferred. Source observation dates, prices and authored window bounds remain unchanged.
 
