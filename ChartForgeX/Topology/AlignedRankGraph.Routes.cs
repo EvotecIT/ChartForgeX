@@ -35,7 +35,7 @@ internal sealed partial class AlignedRankGraph {
             var first = low ? a.High : a.Low; var second = low ? b.High : b.Low;
             return first.Order != second.Order ? first.Order.CompareTo(second.Order) : 0;
         });
-        var spacing = links.Count < 2 ? 0 : Math.Min(PortSpacing, item.Node!.PortRoom * 2 / (links.Count - 1));
+        var spacing = links.Count < 2 ? 0 : Math.Min(Math.Max(PortSpacing, PortSpacing / 2 + links.Max(link => low ? link.Path.Edge.LowCaption : link.Path.Edge.HighCaption)), item.Node!.PortRoom * 2 / (links.Count - 1));
         for (var i = 0; i < links.Count; i++) {
             var port = item.Cross + ((low ? links[i].LowOffset : links[i].HighOffset) ?? (i - (links.Count - 1) / 2d) * spacing);
             if (low) links[i].LowPort = port; else links[i].HighPort = port;

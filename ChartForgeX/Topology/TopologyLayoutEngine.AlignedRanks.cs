@@ -38,20 +38,25 @@ internal static partial class TopologyLayoutEngine {
             var backward = AlignedRegionRoutes.RanksBackward(source);
             var first = backward ? edge.TargetNodeId : edge.SourceNodeId; var second = backward ? edge.SourceNodeId : edge.TargetNodeId;
             var route = graph.AddEdge(placed[first], placed[second], edge.MinimumRankSpan);
-            if (options.IncludeEdgeLabels && EdgeLabelBadge(chart, source, options) is { } label) {
-                route.LabelCross = horizontal ? label.Height : label.Width; route.LabelMain = horizontal ? label.Width : label.Height;
-            }
+            ReserveLabel(route, source);
             route.SourcePort = routes.PortOffset(source, first, !backward, horizontal);
             route.TargetPort = routes.PortOffset(source, second, backward, horizontal);
             route.SourceClearance = CaptionClearance(source, first, !backward);
             route.TargetClearance = CaptionClearance(source, second, backward);
+            route.SourceCaption = CaptionCross(source, first, !backward); route.TargetCaption = CaptionCross(source, second, backward);
             if (routes.IsPlanned(source)) planned.Add((route, source, backward));
         }
-        foreach (var (edge, item, fromSource, after) in routes.Leaving(region)) {
+        foreach (var (edge, item, fromSource, after, ends) in routes.Leaving(region)) {
             var border = graph.AddBorder(after);
             var route = after ? graph.AddEdge(placed[item], border, 1) : graph.AddEdge(border, placed[item], 1);
             var offset = routes.PortOffset(edge, item, fromSource, horizontal); var clearance = CaptionClearance(edge, item, fromSource);
             if (after) { route.SourcePort = offset; route.SourceClearance = clearance; } else { route.TargetPort = offset; route.TargetClearance = clearance; }
+            route.SourceCaption = CaptionCross(edge, after ? item : "", fromSource); route.TargetCaption = CaptionCross(edge, after ? "" : item, fromSource);
+            if (ends) {
+                ReserveLabel(route, edge);
+                var other = CaptionClearance(edge, "group:" + region, !fromSource);
+                if (after) route.TargetClearance = other; else route.SourceClearance = other;
+            }
             planned.Add((route, edge, fromSource != after));
         }
         var notes = new AlignedNotes(chart, graph, placed, horizontal, reversed);
@@ -79,12 +84,21 @@ internal static partial class TopologyLayoutEngine {
         var origin = At(new ChartPoint(bounds.Left, reversed ? bounds.Bottom : bounds.Top));
         return new ChartRect(origin.X, origin.Y, horizontal ? bounds.Height : bounds.Width, horizontal ? bounds.Width : bounds.Height);
 
-        double CaptionClearance(TopologyEdge edge, string item, bool atSource) {
+        void ReserveLabel(AlignedRankEdge route, TopologyEdge edge) {
+            if (!options.IncludeEdgeLabels || EdgeLabelBadge(chart, edge, options) is not { } label) return;
+            route.LabelCross = horizontal ? label.Height : label.Width; route.LabelMain = horizontal ? label.Width : label.Height;
+        }
+
+        double CaptionClearance(TopologyEdge edge, string item, bool atSource) =>
+            Caption(edge, item, atSource) is { } metrics ? (horizontal ? metrics.Width : metrics.Height) + EndpointCaptionGap : 0;
+
+        double CaptionCross(TopologyEdge edge, string item, bool atSource) =>
+            Caption(edge, item, atSource) is { } metrics ? (horizontal ? metrics.Height : metrics.Width) + EndpointCaptionGap : 0;
+
+        (double FontSize, double Width, double Height)? Caption(TopologyEdge edge, string item, bool atSource) {
             var caption = atSource ? edge.SourceLabel : edge.TargetLabel;
-            if (!options.IncludeEndpointLabels || string.IsNullOrWhiteSpace(caption)
-                || !AlignedRegionRoutes.EndsAt(item, atSource ? edge.SourceNodeId : edge.TargetNodeId)) return 0;
-            var metrics = EndpointLabelMetrics(options, caption!, 1);
-            return (horizontal ? metrics.Width : metrics.Height) + EndpointCaptionGap;
+            return !options.IncludeEndpointLabels || string.IsNullOrWhiteSpace(caption)
+                || !AlignedRegionRoutes.EndsAt(item, atSource ? edge.SourceNodeId : edge.TargetNodeId) ? null : EndpointLabelMetrics(options, caption!, 1);
         }
     }
 

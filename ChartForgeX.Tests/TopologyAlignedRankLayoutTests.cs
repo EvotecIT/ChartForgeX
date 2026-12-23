@@ -1,4 +1,5 @@
 using System.Text;
+using System.Xml.Linq;
 using ChartForgeX.Mermaid;
 using ChartForgeX.Primitives;
 using ChartForgeX.Topology;
@@ -150,6 +151,72 @@ public sealed class TopologyAlignedRankLayoutTests {
 
     private static string?[] Leaders(string svg) => System.Xml.Linq.XDocument.Parse(svg).Descendants()
         .Where(element => (string?)element.Attribute("data-cfx-role") == "topology-annotation-leader").Select(element => (string?)element.Attribute("d")).ToArray();
+
+    /// <summary>An edge between a group and what it holds runs inside the group, straight to the border and clear of the others.</summary>
+    [Theory]
+    [InlineData("TB")]
+    [InlineData("BT")]
+    [InlineData("LR")]
+    [InlineData("RL")]
+    public void EdgesBetweenAGroupAndItsContent_StayInsideWithTheirLabels(string direction) {
+        var source = "flowchart TB\nsubgraph Outer[Outer group]\ndirection D\nsubgraph Inner[Inner group]\ndirection D\na --> b\nend\nc --> Inner\nend\n"
+            + "Outer -->|holds| Inner\nOuter -->|to a node inside| b\nb -->|back up| Outer\nother -->|enters| Outer";
+        var prepared = ((MermaidFlowchartDocument)MermaidRenderer.Render(source.Replace("direction D", "direction " + direction)).Document!).ToTopologyChart().Prepare();
+        var chart = prepared.LayoutChart;
+        var outer = Box(chart.Groups.Single(group => group.Id == "Outer")); var inner = Box(chart.Groups.Single(group => group.Id == "Inner"));
+        foreach (var edge in chart.Edges.Where(edge => edge.SourceNodeId == "Outer" || edge.TargetNodeId == "Outer" && edge.SourceNodeId != "other")) {
+            var route = Route(chart, edge);
+            Assert.All(route, point => Assert.InRange(Distance(outer, (point, point)), 0, .01));
+            Assert.All(new[] { outer, inner }, box => Assert.DoesNotContain(Segments(route), leg => Borders(box).Any(border => Beside(leg, border))));
+        }
+        AssertLabelsNameTheirOwnEdge(prepared, "Outer " + direction);
+
+        // A line that runs within a few units of a border reads as part of it.
+        static bool Beside((ChartPoint A, ChartPoint B) leg, (ChartPoint A, ChartPoint B) border) {
+            var vertical = Math.Abs(leg.A.X - leg.B.X) < .01;
+            if (vertical != Math.Abs(border.A.X - border.B.X) < .01) return false;
+            var moved = vertical ? border.A.X - leg.A.X : border.A.Y - leg.A.Y;
+            ChartPoint Onto(ChartPoint point) => vertical ? new ChartPoint(point.X + moved, point.Y) : new ChartPoint(point.X, point.Y + moved);
+            return Math.Abs(moved) < 8 && Shared((Onto(leg.A), Onto(leg.B)), border) > 1;
+        }
+    }
+
+    /// <summary>In every sample source a label lies on its own edge, or beside it and nearer to it than to any other.</summary>
+    [Fact]
+    public void SampleSources_KeepEveryLabelOnItsOwnEdge() {
+        var folders = new[] { Path.Combine("ChartForgeX.Examples", "Assets", "Mermaid"), Path.Combine("tests", "mermaid-conformance", "fixtures") };
+        var checkedLabels = 0; var failures = new List<string>();
+        foreach (var file in folders.SelectMany(folder => Directory.GetFiles(Path.Combine(TestRepository.Root, folder), "*.mmd")).OrderBy(file => file, StringComparer.Ordinal)) {
+            if (MermaidRenderer.Render(File.ReadAllText(file)).Artifact?.Model is not TopologyChart source || source.RankPlacement != TopologyRankPlacement.Aligned
+                || Path.GetFileName(file).StartsWith("cynefin", StringComparison.Ordinal)) continue; // A fixed map, whose transitions are curves.
+            try { checkedLabels += AssertLabelsNameTheirOwnEdge(source.Prepare(), Path.GetFileName(file)); }
+            catch (Xunit.Sdk.XunitException error) { failures.Add(error.Message); }
+        }
+        Assert.True(failures.Count == 0, string.Join("\n", failures));
+        Assert.True(checkedLabels > 40, checkedLabels.ToString());
+    }
+
+    private static int AssertLabelsNameTheirOwnEdge(PreparedTopology prepared, string name) {
+        var report = prepared.Analyze(); var labels = report.EdgeLabels;
+        var routes = report.Edges.Where(edge => edge.Points.Count > 1).ToDictionary(edge => edge.Id, edge => Segments(edge.Points).ToArray());
+        foreach (var label in labels) {
+            var centre = new ChartPoint(label.Bounds.X + label.Bounds.Width / 2, label.Bounds.Y + label.Bounds.Height / 2);
+            double From(string edge) => routes[edge].Min(leg => Distance(new ChartRect(centre.X, centre.Y, 0, 0), leg));
+            var own = routes[label.EdgeId].Min(leg => Distance(label.Bounds, leg));
+            Assert.True(own <= 4, name + ": " + label.EdgeId + "'s label is " + own + " away from it");
+            var nearest = routes.Keys.OrderBy(From).First();
+            Assert.True(From(label.EdgeId) <= From(nearest) + .01, name + ": " + label.EdgeId + "'s label is nearer to " + nearest);
+        }
+        // Captions at an edge's ends follow the same rule; the drawing is the only place that states where they landed.
+        foreach (var caption in XDocument.Parse(prepared.ToSvg()).Descendants().Where(element => (string?)element.Attribute("data-cfx-role") == "topology-edge-endpoint-label")) {
+            var at = new ChartRect((double)caption.Attribute("data-label-x")!, (double)caption.Attribute("data-label-y")!, 0, 0);
+            var own = (string)caption.Attribute("data-edge-id")!; var other = routes.Keys.Where(edge => edge != own).Select(edge => routes[edge].Min(leg => Distance(at, leg))).DefaultIfEmpty(double.MaxValue).Min();
+            Assert.True(routes[own].Min(leg => Distance(at, leg)) < other - 1, name + ": a caption at an end of " + own + " is as near to another edge");
+        }
+        return labels.Count;
+    }
+
+    private static ChartRect Box(TopologyGroup group) => new(group.X, group.Y, group.Width, group.Height);
 
     [Fact]
     public void WrappedPlacement_StaysTheDefaultForTopologyCharts() {

@@ -21,6 +21,7 @@ Layered Mermaid diagrams now look the way Mermaid.js draws them. If a host relie
 - **Attached notes stand beside what they describe** instead of in a gutter outside the diagram. This applies to every topology chart with aligned ranks; wrapped and manual layouts and unattached notes keep the gutter.
 - **Requirement boxes grow with their fields** and wrap rows longer than 260 units. Set `FitLabelToContent = false` on the nodes from `ToTopologyChart()` for the fixed 170-unit boxes.
 - **Class boxes and ER columns fit their text** up to 260 units and wrap beyond that. Class nodes with long names carry `MaximumTextWidth = 260`; clear it on the nodes from `ToTopologyChart()` for boxes without a limit.
+- **An edge between a group and something inside it** runs inside the group, from its border inwards, instead of around the nested group. This applies to every topology chart with aligned ranks.
 - **Text on a node's own `BackgroundColor`** changes to black or white when the theme's text colour falls below 4.5:1 on that fill. Set `LabelColor` to choose the colour yourself.
 
 ## Fluent methods named after properties

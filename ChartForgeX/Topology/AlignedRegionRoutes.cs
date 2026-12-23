@@ -32,14 +32,15 @@ internal sealed class AlignedRegionRoutes {
         foreach (var edge in chart.Edges) if (FindCrossing(edge) is { } crossing) _crossings[edge] = crossing;
     }
 
-    /// <summary>Gets the edges that start or end in the region and leave it, with the item they start from or end at there.</summary>
-    internal IEnumerable<(TopologyEdge Edge, string Item, bool FromSource, bool After)> Leaving(string? region) {
+    /// <summary>Gets the edges that start or end in the region and leave it, with the item they start from or end at there and
+    /// whether the region's own border is their other end.</summary>
+    internal IEnumerable<(TopologyEdge Edge, string Item, bool FromSource, bool After, bool Ends)> Leaving(string? region) {
         if (region == null) yield break;
         foreach (var edge in _chart.Edges) {
             if (!_crossings.TryGetValue(edge, out var crossing) || !crossing.IsPlanned) continue;
             var fromSource = crossing.SourceRegions.Contains(region);
             if (!fromSource && !crossing.TargetRegions.Contains(region)) continue;
-            yield return (edge, _itemIn(fromSource ? edge.SourceNodeId : edge.TargetNodeId, region)!, fromSource, fromSource == crossing.SourceIsLow);
+            yield return (edge, _itemIn(fromSource ? edge.SourceNodeId : edge.TargetNodeId, region)!, fromSource, fromSource == crossing.SourceIsLow, crossing.Container == region);
         }
     }
 
@@ -90,10 +91,11 @@ internal sealed class AlignedRegionRoutes {
             if (_crossings.TryGetValue(edge, out var crossing)) {
                 if (!crossing.IsPlanned) continue;
                 foreach (var region in crossing.SourceRegions) Join(region);
-                Join(crossing.Common);
+                if (crossing.Container == null) Join(crossing.Common);
                 foreach (var region in crossing.TargetRegions.AsEnumerable().Reverse()) Join(region);
             } else Join(RegionOf(edge.SourceNodeId));
             if (!complete || points.Count < 2) continue;
+            if (crossing?.Container is { } container) ReachBorder(points, _groups[container], edge.SourceNodeId == container);
             edge.Waypoints.Clear(); edge.Waypoints.AddRange(points);
             edge.RouteLabelCenter = labelCenter;
             edge.SourcePort = Facing(points[0], points[1]);
@@ -103,6 +105,15 @@ internal sealed class AlignedRegionRoutes {
         }
     }
 
+    // The region's padding lies between its placed content and the border the edge ends on.
+    private void ReachBorder(List<ChartPoint> points, TopologyGroup group, bool atStart) {
+        var end = points[atStart ? 0 : points.Count - 1]; var next = points[atStart ? 1 : points.Count - 2];
+        var border = Direction(group.Id) is TopologyLayoutDirection.LeftToRight or TopologyLayoutDirection.RightToLeft
+            ? new ChartPoint(end.X < next.X ? group.X : group.X + group.Width, end.Y)
+            : new ChartPoint(end.X, end.Y < next.Y ? group.Y : group.Y + group.Height);
+        points[atStart ? 0 : points.Count - 1] = border;
+    }
+
     private Crossing? FindCrossing(TopologyEdge edge) {
         if (!Exists(edge.SourceNodeId) || !Exists(edge.TargetNodeId)) return null;
         var source = RegionsAround(edge.SourceNodeId); var target = RegionsAround(edge.TargetNodeId);
@@ -110,6 +121,19 @@ internal sealed class AlignedRegionRoutes {
         var fromSource = source.TakeWhile(region => region != common).Select(region => region!).ToList();
         var toTarget = target.TakeWhile(region => region != common).Select(region => region!).ToList();
         if (fromSource.Count == 0 && toTarget.Count == 0) return null;
+        // An edge between a group and something inside it runs from the group's border inwards.
+        var container = target.Contains(edge.SourceNodeId) ? edge.SourceNodeId : source.Contains(edge.TargetNodeId) ? edge.TargetNodeId : null;
+        if (container != null) {
+            var inward = Direction(container); var inner = container == edge.SourceNodeId ? toTarget : fromSource;
+            var sourceIsLow = inward switch {
+                // The bottom border is free of the group's caption.
+                TopologyLayoutDirection.BottomToTop => container == edge.SourceNodeId,
+                TopologyLayoutDirection.TopToBottom => container != edge.SourceNodeId,
+                _ => !RanksBackward(edge)
+            };
+            return new Crossing(common, fromSource, toTarget, AcceptsPlannedRoute(edge)
+                && inner.All(region => Direction(region) == inward && !HoldsCompartments(region) && !IsCompartment(region)), sourceIsLow, container);
+        }
         var flow = Direction(common);
         // Regions that run the other way, or whose parts are stacked as compartments, have no border on the edge's way.
         var planned = AcceptsPlannedRoute(edge) && _itemIn(edge.SourceNodeId, common) != _itemIn(edge.TargetNodeId, common) && !HoldsCompartments(common)
@@ -173,10 +197,12 @@ internal sealed class AlignedRegionRoutes {
 
     /// <summary>The regions an edge passes between its two ends.</summary>
     private sealed class Crossing {
-        internal Crossing(string? common, List<string> sourceRegions, List<string> targetRegions, bool isPlanned, bool sourceIsLow) {
-            Common = common; SourceRegions = sourceRegions; TargetRegions = targetRegions; IsPlanned = isPlanned; SourceIsLow = sourceIsLow;
+        internal Crossing(string? common, List<string> sourceRegions, List<string> targetRegions, bool isPlanned, bool sourceIsLow, string? container = null) {
+            Container = container; Common = common; SourceRegions = sourceRegions; TargetRegions = targetRegions; IsPlanned = isPlanned; SourceIsLow = sourceIsLow;
         }
 
+        /// <summary>Gets the end of the edge that is a group around its other end.</summary>
+        internal string? Container { get; }
         internal string? Common { get; }
         /// <summary>Gets the regions left on the way from the source, from the inside out.</summary>
         internal List<string> SourceRegions { get; }

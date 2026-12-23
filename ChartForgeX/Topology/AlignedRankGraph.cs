@@ -302,6 +302,12 @@ internal sealed class AlignedRankEdge {
     internal bool IsReversed { get; set; }
     internal AlignedRankNode Low => IsReversed ? Target : Source;
     internal AlignedRankNode High => IsReversed ? Source : Target;
+    /// <summary>Gets or sets the room along the rank for the caption at the source end, which the next edge there keeps clear of.</summary>
+    internal double SourceCaption { get; set; }
+    /// <summary>Gets or sets the room along the rank for the caption at the target end.</summary>
+    internal double TargetCaption { get; set; }
+    internal double LowCaption => IsReversed ? TargetCaption : SourceCaption;
+    internal double HighCaption => IsReversed ? SourceCaption : TargetCaption;
     internal double LowClearance => IsReversed ? TargetClearance : SourceClearance;
     internal double HighClearance => IsReversed ? SourceClearance : TargetClearance;
     internal List<ChartPoint> Points { get; } = new();
