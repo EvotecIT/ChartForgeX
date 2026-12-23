@@ -31,8 +31,9 @@ internal sealed partial class NativeTablePaintPlan {
             : (data.Dense ? 24d : 31d) * bodyScale * s;
         var cellSize = data.AbsoluteDataLabelSize is double absoluteText ? (data.Dense ? 10.5 : 11.5) * (absoluteText / 12)
             : (data.Dense ? 10.5 : 11.5) * bodyScale * s;
-        var rowHeights = data.Rows.Select(row => row.Cells.Select(cell => CellHeight(cell, cellSize, ordinaryRowHeight)).DefaultIfEmpty(ordinaryRowHeight).Max()).ToArray();
         var widths = ColumnWidths(data, content.Width);
+        var rowHeights = data.Rows.Select(row => row.Cells.Select((cell, index) => CellHeight(cell, cellSize, ordinaryRowHeight,
+            widths[index] - (data.StatusColumn == index ? 28 : 16) * s)).DefaultIfEmpty(ordinaryRowHeight).Max()).ToArray();
         var gridTop = y;
         foreach (var width in widths) RequiredWidth += width;
         RequiredHeight = y - content.Y + (data.ShowHeader ? headerHeight + 4 * s : 0) + rowHeights.Sum();

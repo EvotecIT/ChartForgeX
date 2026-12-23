@@ -91,6 +91,27 @@ public sealed class MermaidDefaultPresentationTests {
         }
     }
 
+    /// <summary>A box grows with its headings, names and comments up to a bounded width, where the text wraps instead of being cut.</summary>
+    [Theory]
+    [InlineData("erDiagram\nCUSTOMER {\n string id PK, FK \"External key\"\n string display_name\n}", "Description|External key|display_name", 400)]
+    [InlineData("erDiagram\nCUSTOMER {\n string id PK \"External key & value\"\n}", "Description|External key & value", 400)]
+    [InlineData("erDiagram\nCUSTOMER {\n string id PK \"The identifier of the customer in the external billing system, which is stable across imports\"\n int n\n}", "Description|identifier of the customer", 520)]
+    [InlineData("classDiagram\nclass Repository~Item~ {\n +List~Item~ items\n +find() Item\n}", "Repository<Item>", 200)]
+    [InlineData("classDiagram\nclass Store[\"Customer account with billing history and open invoices\"]", "Customer account with", 330)]
+    [InlineData("classDiagram\nclass Store[\"Orders\"] {\n +CalculateSomethingVeryLongAndDetailed(first, second, third, fourth) Task\n}", "+CalculateSomethingVeryLongAndDetailed(first, second, third, fourth) Task", 480)]
+    public void ClassAndEntityText_FitsItsBoxUpToABoundedWidth(string source, string whole, double widest) {
+        foreach (var mode in new[] { ThemeMode.Light, ThemeMode.Dark }) {
+            var artifact = Render(source, mode); var svg = XDocument.Parse(artifact.ToSvg());
+            // Styled or wrapped text is drawn as outlines that name the line they draw.
+            var texts = Texts(svg).Concat(svg.Descendants().Attributes("data-cfx-ink-line").Select(line => line.Value)).ToList();
+            Assert.DoesNotContain(texts, text => text.Contains('…'));
+            foreach (var line in whole.Split('|')) Assert.Contains(texts, text => text.Contains(line, StringComparison.Ordinal));
+            var box = Assert.Single(((TopologyChart)artifact.Model!).Prepare().LayoutChart.Nodes);
+            Assert.InRange(box.Width, 60, widest);
+            Assert.InRange(box.Height, 20, 240);
+        }
+    }
+
     private static VisualArtifact Render(string source, ThemeMode mode) =>
         MermaidRenderer.Render(source, new MermaidRenderOptions { Presentation = new MermaidPresentationOptions { ThemeMode = mode } }).Artifact!;
     private static ChartColor Ink(XDocument svg, string label) =>
