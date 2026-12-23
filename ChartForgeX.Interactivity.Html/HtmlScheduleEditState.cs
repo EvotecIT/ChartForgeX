@@ -12,15 +12,15 @@ namespace ChartForgeX.Interactivity.Html;
 /// The accepted schedule state that the browser editor exports through <c>getScheduleState()</c> and the
 /// <c>cfxschedulechange</c> event. Apply it to the source chart to render the accepted edits as SVG, PNG or HTML.
 /// </summary>
-public sealed class HtmlScheduleEditState {
-    private HtmlScheduleEditState(IReadOnlyList<HtmlScheduleEditLane> lanes) => Lanes = lanes;
+public sealed partial class HtmlScheduleEditState {
+    private HtmlScheduleEditState(IReadOnlyList<HtmlScheduleEditLane> lanes, string? version) { Lanes = lanes; Version = version; }
 
     /// <summary>Gets the edited lanes, in the order the browser listed them.</summary>
     public IReadOnlyList<HtmlScheduleEditLane> Lanes { get; }
 
     /// <summary>Reads the JSON the browser editor exports.</summary>
-    /// <param name="json">The state JSON: <c>{"lanes":[{"id":"…","items":[{"start":…,"end":…,"category":"…"}]}]}</c>,
-    /// with start and end as OLE Automation dates, equal for a point item, and optional <c>sourceLane</c>, <c>source</c>, <c>label</c> and <c>detail</c>.</param>
+    /// <param name="json">The state JSON: <c>{"version":"…","lanes":[{"id":"…","items":[{"start":…,"end":…,"category":"…"}]}]}</c>,
+    /// with start and end as OLE Automation dates, equal for a point item, and optional <c>version</c>, <c>sourceLane</c>, <c>source</c>, <c>label</c> and <c>detail</c>.</param>
     /// <returns>The parsed state.</returns>
     public static HtmlScheduleEditState Parse(string json) {
         if (json == null) throw new ArgumentNullException(nameof(json));
@@ -31,7 +31,8 @@ public sealed class HtmlScheduleEditState {
     private static HtmlScheduleEditState Read(GeoJsonValue root) {
         var lanes = new List<HtmlScheduleEditLane>();
         var ids = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var laneValue in root.AsObject("state").RequiredArray("lanes")) {
+        var state = root.AsObject("state");
+        foreach (var laneValue in state.RequiredArray("lanes")) {
             var lane = laneValue.AsObject("lane");
             var id = lane.TryGetValue("id", out var idValue) ? idValue.AsString("lane id") : throw new FormatException("Schedule state: lane id required.");
             if (!ids.Add(id)) throw new FormatException("Schedule state: duplicate lane id " + id + ".");
@@ -50,7 +51,7 @@ public sealed class HtmlScheduleEditState {
             }
             lanes.Add(new HtmlScheduleEditLane(id, items));
         }
-        return new HtmlScheduleEditState(lanes);
+        return new HtmlScheduleEditState(lanes, state.OptionalString("version"));
     }
 
     // An item that ends at its start marks one instant.
@@ -74,14 +75,19 @@ public sealed class HtmlScheduleEditState {
     /// </summary>
     /// <param name="chart">The chart the edited page was rendered from, without an earlier state from that page applied to it.</param>
     /// <returns>The same chart, for chaining.</returns>
+    /// <exception cref="ArgumentException">The state doesn't fit the chart, for example because its schedule changed after the page
+    /// was rendered (see <see cref="Matches"/>). The chart is unchanged.</exception>
     public Chart ApplyTo(Chart chart) {
         if (chart == null) throw new ArgumentNullException(nameof(chart));
-        var lanes = chart.Series.Where(series => series.Kind is ChartSeriesKind.GanttLane or ChartSeriesKind.StateTimeline or ChartSeriesKind.Gantt)
-            .ToDictionary(series => series.InteractionIdentityKey, StringComparer.Ordinal);
+        var lanes = EditableSeries(chart).ToDictionary(series => series.InteractionIdentityKey, StringComparer.Ordinal);
+        var unknown = Lanes.FirstOrDefault(lane => !lanes.ContainsKey(lane.Id));
+        if (unknown != null) throw new ArgumentException("Schedule state names an unknown lane: " + unknown.Id, nameof(chart));
+        if (!Matches(chart)) throw new ArgumentException("The schedule changed after the edited page was rendered, or an earlier state from that page is already applied. "
+            + "Apply the latest state to the original chart, or render the page again.", nameof(chart));
         var replacements = new List<Action>();
         var referenced = new HashSet<(string Lane, int Source)>();
         foreach (var lane in Lanes) {
-            if (!lanes.TryGetValue(lane.Id, out var series)) throw new ArgumentException("Schedule state names an unknown lane: " + lane.Id, nameof(chart));
+            var series = lanes[lane.Id];
             if (series.Kind == ChartSeriesKind.Gantt) replacements.Add(TaskReplacement(chart, series, lane));
             else if (series.Kind == ChartSeriesKind.StateTimeline)
                 replacements.Add(LaneReplacement(lane, series, lanes, referenced, source => source.StateTimelineSegments, Segment,
@@ -162,7 +168,9 @@ public sealed class HtmlScheduleEditState {
     /// <summary>Writes the state as the same JSON the browser exports.</summary>
     /// <returns>The JSON text.</returns>
     public string ToJson() {
-        var json = new StringBuilder("{\"lanes\":[");
+        var json = new StringBuilder("{");
+        if (Version != null) json.Append("\"version\":").Append(Quote(Version)).Append(',');
+        json.Append("\"lanes\":[");
         for (var l = 0; l < Lanes.Count; l++) {
             if (l > 0) json.Append(',');
             json.Append("{\"id\":").Append(Quote(Lanes[l].Id)).Append(",\"items\":[");

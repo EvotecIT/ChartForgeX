@@ -15,6 +15,7 @@ public sealed partial class HtmlChartScheduleEditingOptions {
         var category = chart.Options.StateTimeline.Categories.FirstOrDefault()?.Key
             ?? lanes.SelectMany(lane => lane.GanttLaneItems.Select(item => item.Category).Concat(lane.StateTimelineSegments.Select(segment => segment.State))).FirstOrDefault() ?? "planned";
         var json = new StringBuilder("{\"category\":").Append(HtmlJsonString.Encode(category))
+            .Append(",\"version\":").Append(HtmlJsonString.Encode(HtmlScheduleEditState.ScheduleVersion(lanes)))
             .Append(",\"zone\":").Append(HtmlJsonString.Encode(chart.Options.XAxis.TimeZone?.Id ?? "UTC"))
             .Append(",\"ongoing\":").Append(HtmlJsonString.Encode(chart.Options.Labels.Ongoing))
             .Append(",\"soFar\":").Append(HtmlJsonString.Encode(chart.Options.Labels.SoFar))
@@ -80,6 +81,7 @@ public sealed partial class HtmlChartScheduleEditingOptions {
             if (j > 0) json.Append(',');
             var item = lane.GanttLaneItems[j];
             AppendRange(json, item.Start, item.End, item.Category);
+            AppendAuthoredText(json, lane, j);
             if (item.Label != null) json.Append(",\"label\":").Append(HtmlJsonString.Encode(item.Label));
             json.Append('}');
         }
@@ -93,6 +95,8 @@ public sealed partial class HtmlChartScheduleEditingOptions {
             if (j > 0) json.Append(',');
             var run = runs[j];
             AppendRange(json, run.Start, run.End, run.State.Key);
+            // Several joined segments are described by their lane, one segment by itself.
+            AppendAuthoredText(json, lane, run.SourceIndices.Count == 1 ? run.SourceIndices[0] : -1);
             json.Append(",\"point\":").Append(run.PointIndex.ToString(CultureInfo.InvariantCulture)).Append(",\"parts\":[");
             for (var k = 0; k < run.SourceIndices.Count; k++) {
                 if (k > 0) json.Append(',');
@@ -109,10 +113,19 @@ public sealed partial class HtmlChartScheduleEditingOptions {
         json.Append(",\"kind\":\"task\",\"items\":[");
         var task = lane.GanttItems[0];
         AppendRange(json, task.Start, task.IsOpenEnded ? null : task.End, HtmlScheduleEditState.TaskCategory(task));
+        AppendAuthoredText(json, lane, 0);
         json.Append(",\"progress\":").Append(FormatNumber(task.Progress));
         if (task.IsOpenEnded) json.Append(",\"fill\":").Append(HtmlJsonString.Encode(
             ChartSeriesColours.Point(lane, chart.Series.ToList().IndexOf(lane), 0, chart.Options.ResolvedTheme.Colors).ToCss()));
         json.Append('}');
+    }
+
+    // The editor describes a changed item again, but keeps a name or tooltip the chart's author gave it. The drawing holds the text,
+    // as its tooltip formatter left it.
+    private static void AppendAuthoredText(StringBuilder json, ChartSeries lane, int index) {
+        var options = lane.ObservationMarkOptions(index) ?? lane.MarkOptions;
+        if (options?.AccessibleLabel != null) json.Append(",\"named\":true");
+        if (options?.Tooltip != null) json.Append(",\"tooltip\":true");
     }
 
     private static void AppendRange(StringBuilder json, double start, double? end, string category) =>

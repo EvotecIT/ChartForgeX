@@ -115,6 +115,85 @@ public sealed class ScheduleEditTaskStateTests {
         Assert.Equal(before, chart.ToSvg());
     }
 
+    // The state an untouched page exports, with its version.
+    private static HtmlScheduleEditState Rendered(Chart chart) {
+        var html = chart.ToInteractiveHtmlPage(options => options.ScheduleEditing.Enabled = true);
+        var source = System.Net.WebUtility.HtmlDecode(html.Split("data-cfx-schedule-source=\"")[1].Split('"')[0]);
+        using var json = System.Text.Json.JsonDocument.Parse(source);
+        var lanes = json.RootElement.GetProperty("lanes").EnumerateArray().Select(lane => {
+            var id = lane.GetProperty("id").GetString();
+            var items = lane.GetProperty("items").EnumerateArray().SelectMany(item => item.TryGetProperty("parts", out var parts)
+                ? parts.EnumerateArray().Select(part => (Item: item, Part: part, Source: part.GetProperty("source").GetInt32())) : new[] { (Item: item, Part: item, Source: -1) });
+            return "{\"id\":\"" + id + "\",\"items\":[" + string.Join(",", items.Select((entry, index) => "{\"start\":" + entry.Part.GetProperty("start").GetRawText()
+                + ",\"end\":" + entry.Part.GetProperty("end").GetRawText() + ",\"category\":" + entry.Item.GetProperty("category").GetRawText()
+                + ",\"sourceLane\":\"" + id + "\",\"source\":" + (entry.Source < 0 ? index : entry.Source) + "}")) + "]}";
+        });
+        return HtmlScheduleEditState.Parse("{\"version\":" + json.RootElement.GetProperty("version").GetRawText() + ",\"lanes\":[" + string.Join(",", lanes) + "]}");
+    }
+
+    [Fact]
+    public void AStateFromAnotherVersionOfTheScheduleIsRefused() {
+        foreach (var source in new Func<Chart>[] { () => Tasks(), States, ScheduleEditStateTests.Plan }) {
+            var state = Rendered(source());
+            Assert.NotNull(state.Version);
+            Assert.Equal(state.Version, HtmlScheduleEditState.Parse(state.ToJson()).Version);
+            Assert.True(state.Matches(source()));
+            state.ApplyTo(source());
+        }
+
+        var tasks = Rendered(Tasks());
+        var changed = Tasks();
+        changed.Series[3].UpdateGanttItem(0, new ChartGanttItem(Day.AddDays(21).ToOADate(), Day.AddDays(28).ToOADate(), 0));
+        var before = changed.ToSvg();
+        Assert.False(tasks.Matches(changed));
+        Assert.Contains("changed after the edited page was rendered", Assert.Throws<ArgumentException>(() => tasks.ApplyTo(changed)).Message);
+        Assert.Equal(before, changed.ToSvg());
+
+        // The same dates and category in another kind of row aren't the same items.
+        static Chart Row(bool lane) => lane
+            ? Chart.Create().Size(700, 300).AddGanttLane("API", new[] { new ChartGanttLaneItem(Day, Day.AddHours(6), "up") }, id: new ChartSeriesId("api"))
+            : Chart.Create().Size(700, 300).AddStateTimelineLane("API", new[] { new ChartStateTimelineSegment(Day, Day.AddHours(6), "up") }, id: new ChartSeriesId("api"));
+        Assert.False(Rendered(Row(lane: true)).Matches(Row(lane: false)));
+
+        // Neither is another item with the same dates and its own ID.
+        static Chart Named(string id) { var chart = Row(lane: true); chart.Series[0].ObservationId(0, new ChartObservationId(id)); return chart; }
+        Assert.True(Rendered(Named("patch")).Matches(Named("patch")));
+        Assert.False(Rendered(Named("patch")).Matches(Named("reboot")));
+
+        // A name, a color, progress, row order or a new task doesn't make the edits wrong.
+        var renamed = Tasks();
+        renamed.Series[0].Name = "Research"; renamed.Series[0].Color = ChartColor.FromHex("#7048E8");
+        var build = renamed.Series[2].GanttItems[0];
+        renamed.Series[2].UpdateGanttItem(0, new ChartGanttItem(build.Start, build.End, .9));
+        renamed.AddGanttTask("Review", Day.AddDays(31), Day.AddDays(33), id: new ChartSeriesId("review"));
+        tasks.ApplyTo(renamed);
+        Assert.Equal(.9, renamed.Series[2].GanttItems[0].Progress);
+        Assert.Equal(6, renamed.Series.Count);
+    }
+
+    [Fact]
+    public void TheEditorsDataLeavesTooltipTextToTheDrawing() {
+        var chart = Tasks();
+        chart.Series[2].UpdateGanttItem(0, chart.Series[2].GanttItems[0].WithMarkOptions(new ChartMarkOptions(tooltip: "Needs a sign-off")));
+        var html = chart.ToInteractiveHtmlPage(options => options.ScheduleEditing.Enabled = true);
+        Assert.DoesNotContain("sign-off", html.Split("data-cfx-schedule-source=\"")[1].Split('"')[0], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ASecondStateFromTheSamePageIsRefusedOnceTheFirstChangedTheChart() {
+        var page = Rendered(States());
+        var json = page.ToJson();
+        var first = HtmlScheduleEditState.Parse(json.Replace(N(1d / 24), N(2d / 24), StringComparison.Ordinal));
+        var chart = first.ApplyTo(States());
+        Assert.Equal(Day.AddHours(2).ToOADate(), chart.Series[1].StateTimelineSegments[0].Start);
+        Assert.False(first.Matches(chart));
+        Assert.Throws<ArgumentException>(() => first.ApplyTo(chart));
+
+        // JSON without a version, saved by an earlier release or written by a host, is applied as before.
+        HtmlScheduleEditState.Parse(json.Replace("\"version\":\"" + page.Version + "\",", "", StringComparison.Ordinal)).ApplyTo(chart);
+        Assert.Equal(Day.AddHours(1).ToOADate(), chart.Series[1].StateTimelineSegments[0].Start);
+    }
+
     [Fact]
     public void TargetsLimitWhatTheEditorMayChange() {
         static string Page(Chart chart, HtmlChartScheduleEditingTargets targets) => chart.ToInteractiveHtmlPage(options => {

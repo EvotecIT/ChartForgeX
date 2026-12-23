@@ -49,7 +49,7 @@
       byId.get(laneId).push(...(parts ? parts.map(part => ({ ...value, ...part })) : [value]));
     }
     for (const lane of lanes) lane.items.sort((left, right) => left.start - right.start);
-    return { lanes };
+    return { version: editor.version, lanes };
   };
   const boxOf = shape => shape.localName === 'rect'
     ? Object.fromEntries(['x', 'y', 'width', 'height'].map(name => [name, Number(shape.getAttribute(name))])) : shape.getBBox();

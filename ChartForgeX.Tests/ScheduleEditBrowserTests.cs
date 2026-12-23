@@ -138,6 +138,20 @@ public sealed partial class ScheduleEditBrowserTests {
     }
 
     [BrowserFact]
+    public async Task ARegroupedItemKeepsItsAuthoredLabelAndNamesItsNewLane() {
+        if (!Enabled) return;
+        var day = new DateTime(2026, 10, 27, 0, 0, 0, DateTimeKind.Utc);
+        var item = new ChartGanttLaneItem(day.AddHours(1), day.AddHours(4), "planned", "Patch").WithMarkOptions(new ChartMarkOptions(accessibleLabel: "Patch window, owned by Ops"));
+        var chart = Chart.Create().Size(720, 300).AddGanttLane("DC1", new[] { item }, id: new ChartSeriesId("dc1"))
+            .AddGanttLane("DC2", new[] { new ChartGanttLaneItem(day.AddHours(6), day.AddHours(9), "planned") }, id: new ChartSeriesId("dc2"));
+        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => options.ScheduleEditing.Enabled = true), 980, 560);
+        var mark = session.Page.GetByRole(AriaRole.Img, new() { NameRegex = new System.Text.RegularExpressions.Regex("^Patch window, owned by Ops") });
+        await mark.FocusAsync();
+        await session.Page.Keyboard.PressAsync("Alt+ArrowDown");
+        Assert.StartsWith("Patch window, owned by Ops · DC2 · ", await mark.GetAttributeAsync("aria-label"));
+    }
+
+    [BrowserFact]
     public async Task EditedChartWithHiddenLaneLabelsAndClippedItemsKeepsTheFullAuthoredSchedule() {
         if (!Enabled) return;
         var chart = ScheduleEditStateTests.Plan();
