@@ -41,7 +41,7 @@ internal sealed partial class VisualTopologyCompiler {
         }
         var layout = TopologyTextLayout.Prepare(value, bounds.Width, bounds.Height, style.FontSize, style.Font.Weight, rows,
             false, DotNodeSymbolFontSize * _scale, _options, Measure,
-            (code, message) => _builder.AddDiagnostic(new VisualDiagnostic(code, message)));
+            (code, message) => _builder.AddDiagnostic(new VisualDiagnostic(code, message)), wrap: wrappedRows > 1 ? true : null);
         if (layout == null) return;
         style.FontSize = layout.Size;
         var baseline = bounds.Y + _builder.TextAscent(style);

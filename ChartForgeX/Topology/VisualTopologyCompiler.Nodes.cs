@@ -173,7 +173,7 @@ internal sealed partial class VisualTopologyCompiler {
                 }
                 else using (PinnedState()) _builder.Ellipse(row.X + 5 * _scale, row.Y + row.Height / 2, 2.5 * _scale, 2.5 * _scale, color, role: "topology-detail-status", paint: new VisualScenePaintBinding(SourcePaint(detail.Color.ToText() ?? (detail.Status.HasValue ? _svgTheme?.StatusColor(detail.Status.Value) : _svgTheme?.Foreground), color, AccentRole(detail.Color), HighlightFactor(active), detail.Status.HasValue ? Status(detail.Status.Value) : _colors.Foreground)));
             }
-            BuildDetailBadgeOrText(detail, new ChartRect(row.X + reserve, row.Y, Math.Max(0, row.Width - reserve), row.Height), CardDetailSize(size), active, body, rows);
+            BuildDetailBadgeOrText(detail, new ChartRect(row.X + reserve, row.Y, Math.Max(0, row.Width - reserve), row.Height), CardDetailSize(size), active, body, WrapsDetails(node) ? rows : null);
             y += row.Height;
         }
     }

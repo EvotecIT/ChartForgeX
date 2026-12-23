@@ -466,7 +466,7 @@ Supported requirement parsing includes:
 - Element blocks with `type` and `docref`.
 - Relationship rows such as `element - satisfies -> requirement` and reverse-arrow variants.
 - Shared safe `classDef`, `class`, direct `style` and inline `:::class` paints, with native requirement fact rows and located unsupported-CSS diagnostics.
-- Boxes grow to show every field. A row longer than 260 units wraps instead of being cut.
+- Boxes grow to show every field. A row longer than 260 units wraps, up to 24 lines; the last of those ends with an ellipsis when more text follows.
 
 ```csharp
 using ChartForgeX.Mermaid;

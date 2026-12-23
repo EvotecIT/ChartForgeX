@@ -27,7 +27,11 @@ public static partial class MermaidTopologyRendering {
             node.MaximumLabelCharacters = node.Label.Length;
             node.Metadata["mermaid.source.label"] = item.Label ?? item.Id;
             // The box grows with its name up to the width at which requirement rows wrap; shorter names always fit.
-            if (node.Label.Length > 20) node.MaximumTextWidth = 260;
+            if (node.Label.Length > 20) {
+                node.MaximumTextWidth = 260;
+                chart.DefaultRenderOptions ??= new TopologyRenderOptions();
+                chart.DefaultRenderOptions.MaxNodeLabelLines = 32;
+            }
             if (document.GenericDeclarations.TryGetValue(item.Id, out var declaration)) node.Metadata["mermaid.generic.source"] = declaration;
             node.Metadata["mermaid.kind"] = "class";
             node.Metadata["mermaid.attributes"] = CountMembers(item, false).ToString(CultureInfo.InvariantCulture);
