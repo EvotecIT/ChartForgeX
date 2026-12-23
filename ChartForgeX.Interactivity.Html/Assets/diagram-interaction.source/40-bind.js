@@ -46,6 +46,39 @@
     graph.items[0].focus.setAttribute('tabindex', '0');
     const state = { hovered: null, focused: null, played: null, step: 0, timer: 0, ring: null, current: graph.items[0] };
 
+    // A narrow stage scrolls sideways: a shade on each side the drawing continues on, and steps are brought into view.
+    const shades = ['left', 'right'].map(side => {
+      const shade = document.createElement('span');
+      shade.className = 'cfx-diagram-more'; shade.setAttribute('data-cfx-diagram-side', side);
+      shade.setAttribute('aria-hidden', 'true'); shade.hidden = true;
+      root.append(shade); lifetime.own(() => shade.remove());
+      return shade;
+    });
+    const updateShades = () => {
+      const host = stage.getBoundingClientRect(), drawing = svg.getBoundingClientRect();
+      const hidden = [host.left - drawing.left, drawing.right - host.right];
+      shades.forEach((shade, index) => {
+        shade.hidden = hidden[index] <= 2;
+        shade.style.top = stage.offsetTop + 'px'; shade.style.height = stage.clientHeight + 'px';
+        shade.style.left = (index ? stage.offsetLeft + stage.clientWidth - 28 : stage.offsetLeft) + 'px';
+      });
+    };
+    const reveal = item => {
+      const box = unionRect(item.all), host = stage.getBoundingClientRect(), inset = 28;
+      if (!box || stage.scrollWidth <= stage.clientWidth || box.left >= host.left + inset && box.right <= host.right - inset) return;
+      stage.scrollLeft += (box.left + box.right - host.left - host.right) / 2;
+    };
+    listen(stage, 'scroll', () => {
+      updateShades();
+      const item = state.hovered || state.focused || state.played;
+      if (item && !tooltip.hidden) placeTooltip(stage, tooltip, item);
+    }, { passive: true });
+    if (window.ResizeObserver) {
+      const observer = new ResizeObserver(updateShades);
+      observer.observe(stage); observer.observe(svg); lifetime.own(() => observer.disconnect());
+    }
+    updateShades();
+
     const rove = item => {
       if (!item || state.current === item) return;
       state.current.focus.setAttribute('tabindex', '-1');

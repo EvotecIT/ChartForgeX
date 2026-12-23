@@ -60,6 +60,7 @@
     const left = Math.max(scroll + 4, Math.min(scroll + stage.clientWidth - width - 4, centre - width / 2));
     let top = box.top - host.top - height - gap;
     if (top < 0) top = box.bottom - host.top + gap;
+    top = Math.max(0, Math.min(top, stage.clientHeight - height));
     tooltip.style.left = left + 'px';
     tooltip.style.top = top + 'px';
   };

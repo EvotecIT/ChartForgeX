@@ -190,6 +190,7 @@ window[Symbol.for('ChartForgeX.strictStyles')] ||= (() => {
     const left = Math.max(scroll + 4, Math.min(scroll + stage.clientWidth - width - 4, centre - width / 2));
     let top = box.top - host.top - height - gap;
     if (top < 0) top = box.bottom - host.top + gap;
+    top = Math.max(0, Math.min(top, stage.clientHeight - height));
     tooltip.style.left = left + 'px';
     tooltip.style.top = top + 'px';
   };
@@ -240,6 +241,39 @@ window[Symbol.for('ChartForgeX.strictStyles')] ||= (() => {
     }
     graph.items[0].focus.setAttribute('tabindex', '0');
     const state = { hovered: null, focused: null, played: null, step: 0, timer: 0, ring: null, current: graph.items[0] };
+
+    // A narrow stage scrolls sideways: a shade on each side the drawing continues on, and steps are brought into view.
+    const shades = ['left', 'right'].map(side => {
+      const shade = document.createElement('span');
+      shade.className = 'cfx-diagram-more'; shade.setAttribute('data-cfx-diagram-side', side);
+      shade.setAttribute('aria-hidden', 'true'); shade.hidden = true;
+      root.append(shade); lifetime.own(() => shade.remove());
+      return shade;
+    });
+    const updateShades = () => {
+      const host = stage.getBoundingClientRect(), drawing = svg.getBoundingClientRect();
+      const hidden = [host.left - drawing.left, drawing.right - host.right];
+      shades.forEach((shade, index) => {
+        shade.hidden = hidden[index] <= 2;
+        shade.style.top = stage.offsetTop + 'px'; shade.style.height = stage.clientHeight + 'px';
+        shade.style.left = (index ? stage.offsetLeft + stage.clientWidth - 28 : stage.offsetLeft) + 'px';
+      });
+    };
+    const reveal = item => {
+      const box = unionRect(item.all), host = stage.getBoundingClientRect(), inset = 28;
+      if (!box || stage.scrollWidth <= stage.clientWidth || box.left >= host.left + inset && box.right <= host.right - inset) return;
+      stage.scrollLeft += (box.left + box.right - host.left - host.right) / 2;
+    };
+    listen(stage, 'scroll', () => {
+      updateShades();
+      const item = state.hovered || state.focused || state.played;
+      if (item && !tooltip.hidden) placeTooltip(stage, tooltip, item);
+    }, { passive: true });
+    if (window.ResizeObserver) {
+      const observer = new ResizeObserver(updateShades);
+      observer.observe(stage); observer.observe(svg); lifetime.own(() => observer.disconnect());
+    }
+    updateShades();
 
     const rove = item => {
       if (!item || state.current === item) return;
@@ -297,7 +331,7 @@ window[Symbol.for('ChartForgeX.strictStyles')] ||= (() => {
     const setStep = step => {
       state.step = Math.max(0, Math.min(graph.messages.length, step));
       state.played = state.step ? graph.messages[state.step - 1] : null;
-      if (state.played) rove(state.played);
+      if (state.played) { rove(state.played); reveal(state.played); }
       render(); updatePlayback();
     };
     const tick = () => {
@@ -337,7 +371,7 @@ window[Symbol.for('ChartForgeX.strictStyles')] ||= (() => {
     listen(root, 'focusin', event => {
       const item = itemFor(event.target);
       if (!item || item.focus !== event.target) return;
-      rove(item); state.focused = item; render();
+      rove(item); reveal(item); state.focused = item; render();
     });
     listen(root, 'focusout', event => {
       if (!state.focused || root.contains(event.relatedTarget) && itemFor(event.relatedTarget)) return;
@@ -363,7 +397,7 @@ window[Symbol.for('ChartForgeX.strictStyles')] ||= (() => {
       if (target === item) { state.focused = item; render(); return; }
       target.focus.focus({ preventScroll: false });
     });
-    listen(window, 'resize', () => { if (!tooltip.hidden) render(); });
+    listen(window, 'resize', () => { updateShades(); if (!tooltip.hidden) render(); });
     lifetime.own(() => {
       for (const element of root.querySelectorAll('[data-cfx-diagram-item]')) {
         element.removeAttribute('data-cfx-diagram-item'); element.removeAttribute('data-cfx-diagram-state');

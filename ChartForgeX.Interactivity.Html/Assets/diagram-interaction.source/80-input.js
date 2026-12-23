@@ -14,7 +14,7 @@
     listen(root, 'focusin', event => {
       const item = itemFor(event.target);
       if (!item || item.focus !== event.target) return;
-      rove(item); state.focused = item; render();
+      rove(item); reveal(item); state.focused = item; render();
     });
     listen(root, 'focusout', event => {
       if (!state.focused || root.contains(event.relatedTarget) && itemFor(event.relatedTarget)) return;
@@ -40,7 +40,7 @@
       if (target === item) { state.focused = item; render(); return; }
       target.focus.focus({ preventScroll: false });
     });
-    listen(window, 'resize', () => { if (!tooltip.hidden) render(); });
+    listen(window, 'resize', () => { updateShades(); if (!tooltip.hidden) render(); });
     lifetime.own(() => {
       for (const element of root.querySelectorAll('[data-cfx-diagram-item]')) {
         element.removeAttribute('data-cfx-diagram-item'); element.removeAttribute('data-cfx-diagram-state');
