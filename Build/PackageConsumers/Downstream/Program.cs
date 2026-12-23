@@ -3,11 +3,16 @@ using ChartForgeX.Core;
 using ChartForgeX.Primitives;
 using ChartForgeX.Rendering;
 using ChartForgeX.VisualArtifacts;
+using OfficeIMO;
 using OfficeIMO.ChartForgeX;
 using OfficeIMO.Excel;
+using OfficeIMO.Excel.ChartForgeX;
 using OfficeIMO.Pdf;
+using OfficeIMO.Pdf.ChartForgeX;
 using OfficeIMO.PowerPoint;
+using OfficeIMO.PowerPoint.ChartForgeX;
 using OfficeIMO.Word;
+using OfficeIMO.Word.ChartForgeX;
 
 internal static class Program {
     private static void Main() {
@@ -25,24 +30,24 @@ internal static class Program {
         var source = new OfficeVisualSource(artifact.ToSvg()) {
             Id = artifact.Id,
             Title = artifact.Title,
-            AlternativeText = artifact.Accessibility.Description ?? string.Empty,
-            IsDecorative = artifact.Accessibility.IsDecorative
+            AltText = artifact.Accessibility.Description ?? string.Empty,
+            Decorative = artifact.Accessibility.IsDecorative
         };
         var visual = source.ToOfficeVisual(new OfficeVisualConversionOptions {
-            WidthPoints = 390, SvgPolicy = OfficeVisualSvgPolicy.RasterizeWhenNeeded
+            Width = OfficeLength.Points(390), SvgPolicy = OfficeVisualSvgPolicy.RasterizeWhenNeeded
         });
-        PackageAssertions.Require(visual.WidthPoints == 390 && visual.HeightPoints == 280 && visual.GetPlacementBytes().Length > 100,
+        PackageAssertions.Require(visual.Width == OfficeLength.Points(390) && visual.Height == OfficeLength.Points(280) && visual.PlacementBytes.Length > 100,
             "The portable OfficeIMO conversion lost candidate viewport dimensions or placement bytes.");
-        PackageAssertions.Require(visual.AlternativeText == "Sixteen service allocations with complete source facts.",
+        PackageAssertions.Require(visual.AltText == "Sixteen service allocations with complete source facts.",
             "The public OfficeIMO adapter lost the authored text alternative.");
         using (var document = WordDocument.Create(Path.Combine(output, "allocation.docx"))) {
             document.AddParagraph().AddVisualArtifact(visual); document.Save();
         }
         using (var workbook = ExcelDocument.Create(Path.Combine(output, "allocation.xlsx"))) {
-            workbook.AddWorksheet("Allocation").AddVisualArtifact(2, 2, visual); workbook.Save();
+            workbook.AddSheet("Allocation").AddVisualArtifact(2, 2, visual); workbook.Save();
         }
-        using (var presentation = PowerPointPresentation.Create(Path.Combine(output, "allocation.pptx"))) {
-            presentation.AddSlide().AddVisualArtifact(visual, 36, 54); presentation.Save();
+        using (var presentation = PowerPointDocument.Create(Path.Combine(output, "allocation.pptx"))) {
+            presentation.AddSlide().AddVisualArtifact(visual, OfficeLength.Points(36), OfficeLength.Points(54)); presentation.Save();
         }
         PdfDocument.Create(_ => { }).AddVisualArtifact(visual).Save(Path.Combine(output, "allocation.pdf"));
         foreach (var extension in new[] { "docx", "xlsx", "pptx" }) {

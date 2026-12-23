@@ -34,6 +34,6 @@
     <PackageReference Include="ChartForgeX.Mermaid" Version="$(PackageVersion)" PrivateAssets="all" />
     <PackageReference Include="ChartForgeX.Markup.Mermaid" Version="$(PackageVersion)" PrivateAssets="all" />
     <PackageReference Include="ChartForgeX.Visuals" Version="$(PackageVersion)" PrivateAssets="all" />
-    <PackageReference Include="HtmlTinkerX" Version="3.0.5" PrivateAssets="all" />
+    <PackageReference Include="HtmlTinkerX" Version="4.0.0" PrivateAssets="all" />
   </ItemGroup>
 </Project>
