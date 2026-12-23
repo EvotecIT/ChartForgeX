@@ -120,6 +120,9 @@ public sealed class InteractiveDiagramBrowserTests {
         for (var index = 0; index < 4; index++) await page.Keyboard.PressAsync("ArrowRight");
         await Assertions.Expect(right).ToBeHiddenAsync();
         Assert.Equal("mail", await Focused(page));
+        Assert.False(await Inside(root, "mail"));
+        await page.Keyboard.PressAsync("End");
+        Assert.True(await Inside(root, "mail"), "End brings the last participant back into view.");
         for (var index = 0; index < 4; index++) await page.Keyboard.PressAsync("ArrowLeft");
         await Assertions.Expect(root.Locator("[data-cfx-diagram-side=\"left\"]")).ToBeHiddenAsync();
         Assert.Equal("api", await Focused(page));
