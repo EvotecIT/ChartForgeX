@@ -89,7 +89,7 @@ public sealed class DenseSeriesDecimationContractTests {
         Assert.Contains(retained, item => item.SourceIndex == Source * 3 / 7);
         Assert.Contains(retained, item => item.SourceIndex == Source * 5 / 7);
 
-        var html = chart.ToInteractiveHtmlFragment();
+        var html = PackedMarks.Expand(chart.ToInteractiveHtmlFragment());
         var svgStart = html.IndexOf("<svg", StringComparison.Ordinal);
         var svgEnd = html.IndexOf("</svg>", svgStart, StringComparison.Ordinal) + "</svg>".Length;
         Assert.Equal(retained, PointIdentities(html[svgStart..svgEnd]));

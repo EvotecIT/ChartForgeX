@@ -8,9 +8,9 @@ namespace ChartForgeX.Interactivity.Html;
 
 public sealed partial class HtmlInteractiveChartRenderer {
     // Browser targets are a host concern. Source identities and completed layout come from the detached scene.
-    private static string PreparedChartMetadata(Chart chart, PreparedVisual prepared) {
+    // Regions a packed mark run carries leave one reference here, which the runtime expands in place.
+    private static string PreparedChartMetadata(Chart chart, PreparedVisual prepared, HtmlPackedMarks marks, System.Collections.Generic.IReadOnlyDictionary<string, System.Collections.Generic.List<ChartForgeX.Primitives.ChartRect>> fillInteriors) {
         var reflow = prepared.Scene.VisibilityCapture?.ReflowSource;
-        var fillInteriors = PreparedFillInteriors(prepared);
         var json = new StringBuilder("{\"series\":[");
         for (var index = 0; index < chart.Series.Count; index++) {
             if (index > 0) json.Append(',');
@@ -55,6 +55,11 @@ public sealed partial class HtmlInteractiveChartRenderer {
         json.Append("],\"regions\":[");
         for (var index = 0; index < prepared.Regions.Count; index++) {
             if (index > 0) json.Append(',');
+            if (marks.TryRegionRun(index, out var pack, out var count)) {
+                json.Append("{\"marks\":").Append(pack.ToString(CultureInfo.InvariantCulture)).Append('}');
+                index += count - 1;
+                continue;
+            }
             var region = prepared.Regions[index]; var bounds = region.Bounds;
             json.Append("{\"id\":").Append(HtmlJsonString.Encode(region.Id))
                 .Append(",\"role\":").Append(HtmlJsonString.Encode(region.Role))
@@ -64,15 +69,8 @@ public sealed partial class HtmlInteractiveChartRenderer {
                 .Append(",\"width\":").Append(bounds.Width.ToString("R", CultureInfo.InvariantCulture))
                 .Append(",\"height\":").Append(bounds.Height.ToString("R", CultureInfo.InvariantCulture));
             if (fillInteriors.TryGetValue(region.Id, out var interiors)) {
-                json.Append(",\"fillInteriors\":[");
-                for (var candidate = 0; candidate < interiors.Count; candidate++) {
-                    if (candidate > 0) json.Append(',');
-                    var box = interiors[candidate];
-                    json.Append('[').Append((box.X + box.Width / 2).ToString("R", CultureInfo.InvariantCulture)).Append(',')
-                        .Append((box.Y + box.Height / 2).ToString("R", CultureInfo.InvariantCulture)).Append(',')
-                        .Append((box.Width / 2).ToString("R", CultureInfo.InvariantCulture)).Append(']');
-                }
-                json.Append(']');
+                json.Append(",\"fillInteriors\":");
+                HtmlPackedMarks.AppendInteriors(json, interiors);
             }
             json.Append('}');
         }

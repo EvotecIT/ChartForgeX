@@ -48,7 +48,7 @@ internal static partial class SmokeTests {
             .Select(element => (int)element.Attribute("data-cfx-source-point")!);
         Assert(series.SourcePointIndices.SequenceEqual(retained), "Each rendered point should retain its original source identity.");
 
-        var html = chart.ToInteractiveHtmlFragment();
+        var html = PackedMarks.Expand(chart.ToInteractiveHtmlFragment());
         var attribute = System.Text.RegularExpressions.Regex.Match(html, "data-cfx-prepared-chart=\"([^\"]+)\"");
         Assert(attribute.Success, "Interactive decimation should retain the completed native source metadata.");
         using var metadata = System.Text.Json.JsonDocument.Parse(System.Net.WebUtility.HtmlDecode(attribute.Groups[1].Value));
@@ -77,12 +77,12 @@ internal static partial class SmokeTests {
         var svg = chart.ToSvg();
         Assert(!svg.Contains("data-cfx-role=\"line-marker\"", StringComparison.Ordinal), "Dense adaptive trends should avoid thousands of visible SVG marker nodes.");
         Assert(!svg.Contains("data-cfx-role=\"line-point-target\"", StringComparison.Ordinal), "Static adaptive SVG should stay lean by omitting interaction-only point targets.");
-        var interactiveHtml = chart.ToInteractiveHtmlFragment();
+        var interactiveHtml = PackedMarks.Expand(chart.ToInteractiveHtmlFragment());
         Assert(PreparedPointTargetCount(interactiveHtml) == series.Points.Count,
             "Interactive adaptive trends should retain every source observation's completed target bounds for tooltips, scenarios and keyboard interaction.");
         var sparklineSvg = Chart.Create().Sparkline().AddAdaptiveLine("Signal", points, 320).ToSvg();
         Assert(!sparklineSvg.Contains("data-cfx-role=\"line-point-target\"", StringComparison.Ordinal), "Static adaptive sparklines should omit interaction-only point targets.");
-        var sparklineHtml = Chart.Create().Sparkline().AddAdaptiveLine("Signal", points, 320).ToInteractiveHtmlFragment();
+        var sparklineHtml = PackedMarks.Expand(Chart.Create().Sparkline().AddAdaptiveLine("Signal", points, 320).ToInteractiveHtmlFragment());
         Assert(PreparedPointTargetCount(sparklineHtml) == series.Points.Count,
             "Interactive adaptive sparklines should preserve observation target bounds even when static chrome and visible markers stay suppressed.");
 

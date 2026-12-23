@@ -20,6 +20,7 @@
     if (section.querySelector('script') || section.querySelectorAll('.cfx-stage').length !== 1
       || section.querySelectorAll('.cfx-stage svg').length !== 1 || section.querySelectorAll('.cfx-tooltip').length !== 1)
       throw new TypeError('Section: scene/readout; no scripts.');
+    unpackMarks(section);
     const svg = section.querySelector('.cfx-stage svg');
     const box = svg.getAttribute('viewBox')?.trim().split(/[\s,]+/).map(Number);
     let metadata;
