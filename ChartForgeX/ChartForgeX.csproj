@@ -22,7 +22,7 @@
     <Authors>Evotec</Authors>
     <Description>Dependency-free charts and diagrams with shared SVG, HTML, native raster rendering and GIF/APNG animation, typography, theme/frame contracts and semantic artifact handoff. Targets .NET 10, .NET Framework 4.7.2 and .NET Standard 2.0.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <PackageReleaseNotes>ChartForgeX 5.5.0 adds two opt-in options for layered topologies. TopologyHtmlOptions.NarrowLayoutDirection shows a top-to-bottom drawing in containers up to 640 px wide, and KeepEdgeLabelsOnRoute keeps edge labels on their own line in dense maps.</PackageReleaseNotes>
+    <PackageReleaseNotes>ChartForgeX 5.6.0 lets chart and grid exports share the same OfficeIMO document writers on pages that use ChartForgeX and CanopyX. Chart PDF downloads use the embedded PDF font and no longer report an unused page-font warning.</PackageReleaseNotes>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageIcon>ChartForgeX.png</PackageIcon>
     <PackageIconUrl>https://raw.githubusercontent.com/EvotecIT/ChartForgeX/main/assets/ChartForgeX.png</PackageIconUrl>
