@@ -58,6 +58,7 @@ They are machine-specific and show orders of magnitude, not guarantees.
 | Decimation | 100,000 to 1,200 points: LTTB 11.9 ms, min/max 11.8 ms |
 | Charts | 60-lane status timeline: SVG 45 ms, PNG 228 ms. Small report charts: SVG 3–6 ms, PNG 15–34 ms |
 | Charts, responsive fragment | Measured 21 November 2026 on an Apple M5 Max, .NET 8, against the previous release in the same process. 60-lane status timeline: 58.4 → 41.0 ms, 96.7 → 66.4 MiB allocated. Two-series latency line: 6.2 → 3.3 ms, 5.9 → 4.6 MiB. 8-lane timeline: 8.2 → 5.9 ms. Output is byte-identical |
+| Large Gantt charts | Measured 23 December 2026 on an Apple M5 Max, .NET 10, against the previous source in alternating runs with other work on the machine. Mermaid source to SVG: 50 tasks 11 → 2 ms, 121 → 104 KB; 300 tasks 69 → 13 ms, 701 → 605 KB. To PNG: 50 tasks 131 → 35 ms; 300 tasks 678 → 148 ms. 300 typed tasks to PNG: 520 → 196 ms; to SVG 21 → 17 ms, 1,096 → 971 KB. 300 lanes to SVG: 97 → 87 ms. PNG bytes are identical |
 | Topology | Small groups: prepare and SVG about 7.5 ms. 40–60 node dense meshes, overviews and replication maps: prepare 2.4–2.7 s; a reused prepared snapshot exports SVG in 6–8 ms |
 | XZoom | Zoom-bank preparation 10.9 ms (median of case medians); prepared window 0.27 ms; prepared SVG 0.62 ms |
 | Interactivity | 16 pointer hovers: 170 ms at 1,000 Scatter points, 840 ms at 5,000 |
@@ -360,6 +361,7 @@ shown.
 | --- | --- | --- |
 | Runtime size | `InteractiveBundleTests` | A chart, feature, diagram, topology or graph Explorer runtime exceeds its raw or gzip budget (see [interactivity](../interactivity.md#selecting-an-offline-runtime)) |
 | Static export scaling | `StaticExportScalingTests` | Four times the points of a raw line chart costs more than eight times the SVG or PNG time, or more than six times the allocation |
+| Large Gantt plans | `LargeGanttExportTests` | A Mermaid task allocates more than 40 KB while it is read, or takes more than 2,150 bytes of SVG |
 | Interactive binding scaling | `InteractiveBindingScalingBrowserTests` | Four times the points of an interactive line chart takes more than eight times as long to bind in Chromium |
 | Dense binding paths | `DenseSeriesDelegatedTargetBrowserTests` | Hover, selection or keyboard navigation differs between a delegated drawing and a directly bound one, or crossing a dense scatter rewrites the dimming flags |
 | Dense line locality | `DenseLineInteractionBrowserTests` | Crossing a 2,000-point line hovers the whole series or repaints more than a few observations, or a zoom rewrites the observations' hit areas and hover markers |
