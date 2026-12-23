@@ -240,6 +240,8 @@ window[Symbol.for('ChartForgeX.strictStyles')] ||= (() => {
       }
     }
     graph.items[0].focus.setAttribute('tabindex', '0');
+    // Firefox makes a scrolling box a Tab stop of its own. The items scroll it, so Tab goes straight to them.
+    stage.setAttribute('tabindex', '-1'); lifetime.own(() => stage.removeAttribute('tabindex'));
     const state = { hovered: null, focused: null, played: null, step: 0, timer: 0, ring: null, current: graph.items[0] };
 
     // A narrow stage scrolls sideways: a shade on each side the drawing continues on, and steps are brought into view.

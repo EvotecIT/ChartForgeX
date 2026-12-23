@@ -147,6 +147,7 @@
     {"from": "../chart-styling.md#theme-defaults-per-series-kind", "to": "https://github.com/EvotecIT/ChartForgeX/blob/main/docs/chart-styling.md#theme-defaults-per-series-kind"},
     {"from": "../chord.md", "to": "/docs/chord/"},
     {"from": "../hierarchy-views.md#sunburst-caption-size-and-sector-spacing", "to": "https://github.com/EvotecIT/ChartForgeX/blob/main/docs/hierarchy-views.md#sunburst-caption-size-and-sector-spacing"},
+    {"from": "../dom-contract.md#marks-on-interactive-pages", "to": "/docs/dom-contract/#marks-on-interactive-pages"},
     {"from": "../interactivity.md#connected-native-x-windows", "to": "https://github.com/EvotecIT/ChartForgeX/blob/main/docs/interactivity.md#connected-native-x-windows"},
     {"from": "../interactivity.md#native-y-and-xy-windows", "to": "https://github.com/EvotecIT/ChartForgeX/blob/main/docs/interactivity.md#native-y-and-xy-windows"},
     {"from": "../interactivity.md#semantic-series-identity", "to": "https://github.com/EvotecIT/ChartForgeX/blob/main/docs/interactivity.md#semantic-series-identity"},
