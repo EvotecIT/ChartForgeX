@@ -125,8 +125,10 @@ public sealed class MermaidCartesianSequenceFontBudgetTests {
             Assert.Equal(result.Document!.HeaderSpan, failure.Span);
             Record("default-png", "located-pixel-limit-rejected", failure);
         } else {
-            var failure = CompositionPreflight(() => artifact.ToPng());
-            Record("default-png", "composition-preflight-rejected", failure);
+            // The canvas, supersampled pixels, effect surface and composition each have a cap. Which one refuses first depends on the size.
+            var failure = Assert.Throws<ArgumentOutOfRangeException>(() => artifact.ToPng());
+            Assert.Contains(failure.ParamName, new[] { "width", "pixelBudget", "additionalPixelBytes" });
+            Record("default-png", "raster-cap-rejected", failure);
         }
     }
 
