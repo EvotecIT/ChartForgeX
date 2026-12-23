@@ -74,10 +74,11 @@ internal static partial class VisualScheduleCompiler {
                 last = items[++index];
             var a = ScheduleRowCenter(chart, plot, (first.Row + .5) * slot);
             var b = ScheduleRowCenter(chart, plot, (last.Row + .5) * slot);
-            var fill = DiagramTheme.SectionBandFill(colors, section++);
+            var fill = DiagramTheme.SectionBandFill(colors, section);
+            var paint = DiagramTheme.SectionBandPaint(colors, section++);
             var band = new ChartRect(viewport.Left, Math.Min(a, b) - slot / 2, viewport.Width, Math.Abs(b - a) + slot);
             using (builder.PushGroup("gantt-section-" + section, "gantt-section", new Dictionary<string, string> { ["data-section"] = group! })) {
-                builder.Rect(band, fill, role: "gantt-section-band", paint: VisualChartPaint.Fill(SvgPaint.Literal(fill)));
+                builder.Rect(band, fill, role: "gantt-section-band", paint: VisualChartPaint.Fill(paint));
                 if (column <= 0) continue;
                 using (collapsible ? builder.PushGroup(null, null, SectionMetadata(chart, context, group!, plot.Top + first.Row * slot, slot)) : null)
                     SectionLabel(chart, context, builder, SectionName(chart, group!), new ChartRect(viewport.Left, band.Top, Math.Max(0, column - context.Theme.Spacing), band.Height), section);

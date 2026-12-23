@@ -19,7 +19,14 @@ internal static class DiagramTheme {
         ChartColorMath.Blend(fill, colors.Foreground, GanttProgressTint);
 
     internal static ChartColor SectionBandFill(VisualThemeColors colors, int section) =>
-        ChartColorMath.Blend(colors.Background, colors.Foreground, section % 2 == 0 ? .035 : .07);
+        ChartColorMath.Blend(colors.Background, colors.Foreground, SectionBandTint(section));
+
+    /// <summary>The band's blend as a paint, so a page that switches mode tints its own background with its own ink.</summary>
+    internal static SvgPaint SectionBandPaint(VisualThemeColors colors, int section) => SvgPaint.Mix(SectionBandFill(colors, section),
+        SvgPaint.ThemeToken(colors.Background, VisualThemeColorToken.Background, SvgColorRole.Surface),
+        SvgPaint.ThemeToken(colors.Foreground, VisualThemeColorToken.Foreground, SvgColorRole.Text), SectionBandTint(section));
+
+    private static double SectionBandTint(int section) => section % 2 == 0 ? .035 : .07;
 
     /// <summary>How far node surfaces step from the canvas toward the ink, so cards read as raised in both modes.</summary>
     internal const double NodeSurfaceLift = .04;

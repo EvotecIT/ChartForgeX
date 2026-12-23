@@ -182,7 +182,7 @@ internal static partial class VisualScheduleCompiler {
                                     radius: radius, role: item.Gantt ? "gantt-task-shape" : "timeline-item-shape");
                             else builder.Rect(bounds, fill, radius: radius, role: item.Gantt ? "gantt-task-shape" : "timeline-item-shape", paint: VisualChartPaint.Fill(fillPaint));
                             if (openEnded && chart.Options.Gantt.OpenEndStyle == ChartGanttOpenEndStyle.Arrow)
-                                OpenEndArrow(chart, builder, bounds, ChartColorMath.AccessibleTextOnBackground(fill));
+                                OpenEndArrow(chart, builder, bounds, ChartColorMath.AccessibleTextOnBackground(fill), SvgPaint.Contrast(fill, fillPaint));
                             if (item.Gantt && item.Progress > 0) {
                                 var progressEnd = ChartHeatmapSurface.InterpolateObservedRange(item.Start, item.End, item.Progress);
                                 var progressLeft = axis.Reversed ? Project(progressEnd) : bounds.Left;
