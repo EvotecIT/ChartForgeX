@@ -294,15 +294,35 @@ public sealed class ChartMeasureWorkbookBrowserTests {
         return session;
     }
 
+    [BrowserFact]
+    public async Task DateColumnsAreWideEnoughWhenObservationsShareADate() {
+        if (!Enabled) return;
+        var chart = Chart.Create().Size(640, 360).AddBubble("Hosts", new[] {
+            new ChartBubble(Day.AddHours(6), 4, 10), new ChartBubble(Day.AddHours(6), 6, 20), new ChartBubble(Day.AddDays(1), 5, 15) });
+        chart.Options.XAxis.Scale = ChartScaleKind.Time;
+        await using var session = await OpenWithOfficeAsync(chart);
+        using var memory = await WorkbookBytesAsync(session.Page);
+        using var reader = ExcelReaderFactory.CreateOpenXmlReader(memory);
+        do Assert.True(reader.Read()); while (!Equals(reader.GetValue(0), "Observation"));
+        Assert.True(reader.Read());
+        Assert.IsType<DateTime>(reader.GetValue(1));
+        // Excel shows ##### when a date does not fit its column.
+        Assert.InRange(reader.GetColumnWidth(1), "2026-03-01 06:00".Length, 30);
+    }
+
     private static async Task<List<object?[]>> DownloadWorkbookAsync(IPage page) {
-        await page.Locator(".cfx-stage").ClickAsync(new LocatorClickOptions { Button = MouseButton.Right, Position = new Position { X = 20, Y = 20 } });
-        var download = await page.RunAndWaitForDownloadAsync(() => page.Locator("[data-cfx-context-action=xlsx]").ClickAsync());
-        Assert.EndsWith(".xlsx", download.SuggestedFilename, StringComparison.Ordinal);
-        using var memory = await BytesAsync(download);
+        using var memory = await WorkbookBytesAsync(page);
         using var reader = ExcelReaderFactory.CreateOpenXmlReader(memory);
         var rows = new List<object?[]>();
         while (reader.Read()) rows.Add(Enumerable.Range(0, reader.FieldCount).Select(index => (object?)reader.GetValue(index)).ToArray());
         return rows;
+    }
+
+    private static async Task<MemoryStream> WorkbookBytesAsync(IPage page) {
+        await page.Locator(".cfx-stage").ClickAsync(new LocatorClickOptions { Button = MouseButton.Right, Position = new Position { X = 20, Y = 20 } });
+        var download = await page.RunAndWaitForDownloadAsync(() => page.Locator("[data-cfx-context-action=xlsx]").ClickAsync());
+        Assert.EndsWith(".xlsx", download.SuggestedFilename, StringComparison.Ordinal);
+        return await BytesAsync(download);
     }
 
     private static async Task<string[][]> CsvAsync(IPage page) {
