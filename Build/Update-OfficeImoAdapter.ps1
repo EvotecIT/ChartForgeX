@@ -27,13 +27,13 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $target = Join-Path $root 'ChartForgeX.Interactivity.Html/ThirdParty/OfficeIMO'
 $source = (Resolve-Path -LiteralPath $OfficeImoPath).Path
-$package = Join-Path $source 'OfficeIMO.JavaScript'
+$package = Join-Path $source 'Sources/OfficeIMO.JavaScript'
 $bundles = @('officeimo.min.js', 'officeimo-chartforgex-adapter.min.js')
 
 if (-not (Test-Path -LiteralPath (Join-Path $package 'package.json'))) { throw "No OfficeIMO.JavaScript package under $source." }
 $commit = & git -C $source rev-parse --verify HEAD
 if ($LASTEXITCODE -ne 0) { throw "Cannot read the OfficeIMO commit in $source." }
-$changes = & git -C $source status --porcelain --untracked-files=all -- OfficeIMO.JavaScript/bundles OfficeIMO.JavaScript/package.json LICENSE
+$changes = & git -C $source status --porcelain --untracked-files=all -- Sources/OfficeIMO.JavaScript/bundles Sources/OfficeIMO.JavaScript/package.json LICENSE
 if ($LASTEXITCODE -ne 0) { throw "Cannot check the OfficeIMO source files in $source." }
 if ($changes) { throw 'The OfficeIMO bundles, package.json or license have local changes; use a clean checkout of one commit.' }
 
@@ -58,10 +58,10 @@ function Read-OfficeImoBlob([string] $Path) {
     }
 }
 
-$version = ([Text.Encoding]::UTF8.GetString((Read-OfficeImoBlob 'OfficeIMO.JavaScript/package.json')) | ConvertFrom-Json).version
+$version = ([Text.Encoding]::UTF8.GetString((Read-OfficeImoBlob 'Sources/OfficeIMO.JavaScript/package.json')) | ConvertFrom-Json).version
 $files = [ordered]@{}
 foreach ($name in $bundles) {
-    $files[$name] = Read-OfficeImoBlob "OfficeIMO.JavaScript/bundles/$name"
+    $files[$name] = Read-OfficeImoBlob "Sources/OfficeIMO.JavaScript/bundles/$name"
 }
 $files['LICENSE'] = Read-OfficeImoBlob 'LICENSE'
 
@@ -79,7 +79,7 @@ These files are unmodified bundles from OfficeIMO.JavaScript (``@evotecit/office
 | Repository | [EvotecIT/OfficeIMO](https://github.com/EvotecIT/OfficeIMO) |
 | Commit | ``$commit`` |
 | Package version | ``$version`` |
-| Folder | ``OfficeIMO.JavaScript/bundles`` |
+| Folder | ``Sources/OfficeIMO.JavaScript/bundles`` |
 
 | File | SHA-256 |
 | --- | --- |

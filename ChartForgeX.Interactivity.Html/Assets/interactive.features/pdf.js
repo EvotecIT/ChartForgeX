@@ -148,6 +148,11 @@
       text.removeAttribute('display');
       text.style.removeProperty('display');
     });
+    // The PDF draws labels in its own font, so the page font's name, digit style and fitted widths no longer apply.
+    copy.querySelectorAll('text, tspan').forEach(text => {
+      text.style.cssText += ';font-family:sans-serif;font-variant:normal';
+      text.removeAttribute('textLength');
+    });
   };
   const missingPdfGlyphs = (capture, svg, fonts) => {
     const preflight = globalThis.OfficeIMO?.preflightPdfText;
