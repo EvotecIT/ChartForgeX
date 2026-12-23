@@ -20,7 +20,7 @@
     <Version>$(ChartForgeXProductVersion)</Version>
     <Authors>Evotec</Authors>
     <Description>Markdown-friendly ChartForgeX markup parser and code emitter for charts and topology diagrams. Targets .NET 10, .NET Framework 4.7.2 and .NET Standard 2.0.</Description>
-    <PackageReleaseNotes>ChartForgeX 5.6.0 lets chart and grid exports share the same OfficeIMO document writers on pages that use ChartForgeX and CanopyX. Chart PDF downloads use the embedded PDF font and no longer report an unused page-font warning.</PackageReleaseNotes>
+    <PackageReleaseNotes>ChartForgeX 5.7.0 lays out large Mermaid diagrams as Mermaid does, sends far less data for interactive charts, renders large class diagrams and Gantt charts faster, and fits interactive sequence and flow diagrams into host pages. Excel downloads show full dates when several points share a date. Some defaults changed; see the migration guide.</PackageReleaseNotes>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageTags>charts;markdown;markup;svg;png;html;topology;reports;dashboard;zero-dependency;aot;nativeaot;trimming</PackageTags>
