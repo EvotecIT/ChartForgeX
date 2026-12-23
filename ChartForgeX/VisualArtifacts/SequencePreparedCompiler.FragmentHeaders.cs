@@ -9,7 +9,7 @@ internal static partial class SequencePreparedCompiler {
         var pad=layout.Presentation.Layout?.FragmentLabelPadding??6;
         using (Surface(builder, paint.FragmentTabShadow, tab, stroke)) {
             builder.Path(SequenceTabPath(tab), paint.FragmentFill ?? colors.Surface,
-                paint.FragmentBorder ?? colors.Border, stroke, "sequence-fragment-tab", close: true);
+                paint.FragmentBorder ?? LifelineInk(colors), stroke, "sequence-fragment-tab", close: true);
         }
         Text(builder,item.FragmentKindText,new ChartRect(tab.X+pad,tab.Y+pad,tab.Width-pad*2,tab.Height-pad*2),layout,SequenceTextRole.Fragment,paint.FragmentText??colors.Foreground,center:true,nativeRole:"sequence-fragment-kind");
         builder.AddRegion(new VisualSemanticRegion(item.Id,"sequence-fragment-tab",tab,item.FragmentKindText));
