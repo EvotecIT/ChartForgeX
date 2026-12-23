@@ -120,10 +120,19 @@ internal static partial class MermaidGanttInputDateFormat {
     // Mermaid fields identify the native language. Retained .NET/percent
     // formats use the same fallback for parsing and calendar matching. Bracket contents
     // are authored literals and cannot switch the format language.
-    private static bool UsesMermaidFields(List<Part> fields) =>
-        fields.Exists(part => part.Token != null) &&
-        !fields.Exists(part => part.Token == null && !part.Bracketed &&
-            part.Text.IndexOfAny(new[] { '%', 'f', 'F', 'y', 'd', 't', 'z', 'g', 'K', '\\', '\'', '"' }) >= 0);
+    private static bool UsesMermaidFields(FormatFields fields) => fields.UsesMermaid;
+
+    private static readonly char[] NativeMarks = { '%', 'f', 'F', 'y', 'd', 't', 'z', 'g', 'K', '\\', '\'', '"' };
+
+    private sealed class FormatFields : List<Part> {
+        internal FormatFields(string format, List<Part> parts) : base(parts) {
+            Format = format;
+            UsesMermaid = parts.Exists(part => part.Token != null) &&
+                !parts.Exists(part => part.Token == null && !part.Bracketed && part.Text.IndexOfAny(NativeMarks) >= 0);
+        }
+        internal string Format { get; }
+        internal bool UsesMermaid { get; }
+    }
 
     private static bool TryUnix(string text, bool seconds, out DateTime value) {
         value = default;
@@ -150,7 +159,18 @@ internal static partial class MermaidGanttInputDateFormat {
         return dateAnchor?.Year ?? 0;
     }
 
-    private static List<Part> Parts(string format) {
+    // One document reads the same format for every date, so the last split is kept. It is never changed after the split.
+    private static FormatFields? _lastFields;
+
+    private static FormatFields Parts(string format) {
+        var last = _lastFields;
+        if (last != null && last.Format == format) return last;
+        var fields = new FormatFields(format, SplitParts(format));
+        if (format.Length <= 256) _lastFields = fields;
+        return fields;
+    }
+
+    private static List<Part> SplitParts(string format) {
         var parts = new List<Part>(); var literal = new StringBuilder();
         for (var i = 0; i < format.Length;) {
             if (format[i] == '[' && format.IndexOf(']', i + 1) is var end && end >= 0) {

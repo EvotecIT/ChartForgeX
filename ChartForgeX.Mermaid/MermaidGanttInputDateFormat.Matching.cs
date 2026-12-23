@@ -13,17 +13,17 @@ internal static partial class MermaidGanttInputDateFormat {
     /// </summary>
     private static string[]? MatchFields(string input, List<Part> fields) {
         if (input.Length > MaximumInputLength) return null;
-        var texts = new string[fields.Count]; var failed = new bool[fields.Count, input.Length + 1];
+        var texts = new string[fields.Count]; var failed = new bool[fields.Count * (input.Length + 1)];
         return Match(0, 0) ? texts : null;
 
         bool Match(int field, int start) {
             if (field == fields.Count) return start == input.Length;
-            if (failed[field, start]) return false;
+            if (failed[field * (input.Length + 1) + start]) return false;
             var part = fields[field];
             if (part.Token == null) {
                 if (string.CompareOrdinal(input, start, part.Text, 0, part.Text.Length) == 0 && Take(part.Text.Length)) return true;
             } else foreach (var length in FieldLengths(input, start, part.Token)) if (Take(length)) return true;
-            failed[field, start] = true;
+            failed[field * (input.Length + 1) + start] = true;
             return false;
 
             bool Take(int length) {

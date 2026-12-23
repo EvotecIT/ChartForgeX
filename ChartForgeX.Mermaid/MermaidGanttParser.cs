@@ -50,8 +50,9 @@ internal static partial class MermaidGanttParser {
                 else document.Sections.Add(new MermaidGanttSection(currentSection, span));
             } else taskStatements.Add((statement, currentSection));
         }
+        var maximumCommas = MaximumDateCommas(document.DateFormat);
         foreach (var declaration in taskStatements) {
-            var task = ParseTaskDefinition(declaration.Statement.Text, declaration.Statement.Span, declaration.Section, tasks.Count, document, result);
+            var task = ParseTaskDefinition(declaration.Statement.Text, declaration.Statement.Span, declaration.Section, tasks.Count, document, maximumCommas, result);
             if (task == null) continue;
             tasks.Add(task);
             if (!string.IsNullOrWhiteSpace(task.Id)) {
@@ -84,7 +85,7 @@ internal static partial class MermaidGanttParser {
         return false;
     }
 
-    private static TaskDefinition? ParseTaskDefinition(string text, MermaidSourceSpan span, string? section, int index, MermaidGanttDocument document, MermaidParseResult<MermaidDocument> result) {
+    private static TaskDefinition? ParseTaskDefinition(string text, MermaidSourceSpan span, string? section, int index, MermaidGanttDocument document, int maximumCommas, MermaidParseResult<MermaidDocument> result) {
         var colon = text.IndexOf(':');
         if (colon <= 0) {
             Add(result, span.Line, span.Column, span.Length, MermaidDiagnosticSeverity.Error, "Gantt tasks must use 'title : metadata' syntax.");
@@ -98,7 +99,7 @@ internal static partial class MermaidGanttParser {
             return null;
         }
 
-        var parts = SplitMetadata(rawMetadata, document);
+        var parts = SplitMetadata(rawMetadata, document, maximumCommas);
         var tags = new List<string>();
         while (parts.Count > 0 && KnownTags.Contains(parts[0])) {
             tags.Add(parts[0]);
@@ -129,14 +130,16 @@ internal static partial class MermaidGanttParser {
         return new TaskDefinition(title, id, section, startSpec, endSpec!, tags, rawMetadata, span, index);
     }
 
-    private static List<string> SplitMetadata(string text, MermaidGanttDocument document) {
-        var chunks = text.Split(',');
+    private static int MaximumDateCommas(string dateFormat) {
         // Complete English timestamps can contain weekday, date and date/time commas.
-        var maximumCommas = 3;
-        if (document.DateFormat.Length <= 256) {
-            try { maximumCommas = Math.Max(maximumCommas, MermaidGanttInputDateFormat.CalendarCommaCount(document.DateFormat)); }
-            catch (FormatException) { /* Complete-date fallbacks can still parse an unused invalid format. */ }
-        }
+        const int complete = 3;
+        if (dateFormat.Length > 256) return complete;
+        try { return Math.Max(complete, MermaidGanttInputDateFormat.CalendarCommaCount(dateFormat)); }
+        catch (FormatException) { return complete; /* Complete-date fallbacks can still parse an unused invalid format. */ }
+    }
+
+    private static List<string> SplitMetadata(string text, MermaidGanttDocument document, int maximumCommas) {
+        var chunks = text.Split(',');
         var prefix = new List<string>();
         var first = 0;
         while (first < chunks.Length && (string.IsNullOrWhiteSpace(chunks[first]) || KnownTags.Contains(chunks[first].Trim()))) {
