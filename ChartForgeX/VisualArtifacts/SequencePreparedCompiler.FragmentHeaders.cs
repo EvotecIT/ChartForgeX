@@ -11,7 +11,7 @@ internal static partial class SequencePreparedCompiler {
             builder.Path(SequenceTabPath(tab), paint.FragmentFill ?? colors.Surface,
                 paint.FragmentBorder ?? LifelineInk(colors), stroke, "sequence-fragment-tab", close: true);
         }
-        Text(builder,item.FragmentKindText,new ChartRect(tab.X+pad,tab.Y+pad,tab.Width-pad*2,tab.Height-pad*2),layout,SequenceTextRole.Fragment,paint.FragmentText??colors.Foreground,center:true,nativeRole:"sequence-fragment-kind");
+        Text(builder,item.FragmentKindText,new ChartRect(tab.X+pad,tab.Y+pad,tab.Width-pad*2,tab.Height-pad*2),layout,SequenceTextRole.Fragment,paint.FragmentText??InkOn(paint.FragmentFill ?? colors.Surface, colors),center:true,nativeRole:"sequence-fragment-kind");
         builder.AddRegion(new VisualSemanticRegion(item.Id,"sequence-fragment-tab",tab,item.FragmentKindText));
         if(item.FragmentTitleBounds is ChartRect title&&item.Text.Length>0){Text(builder,item.Text,title,layout,SequenceTextRole.Fragment,paint.FragmentTitleText??paint.FragmentText??colors.Foreground,center:true,nativeRole:"sequence-fragment-title");builder.AddRegion(new VisualSemanticRegion(item.Id,"sequence-fragment-title",title,item.Text));}
     }

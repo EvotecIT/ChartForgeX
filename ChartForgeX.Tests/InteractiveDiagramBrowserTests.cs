@@ -3,6 +3,7 @@ using ChartForgeX.Interactivity.Html;
 using ChartForgeX.Primitives;
 using ChartForgeX.Rendering;
 using ChartForgeX.Themes;
+using ChartForgeX.VisualArtifacts;
 using Microsoft.Playwright;
 using Xunit;
 using static ChartForgeX.Tests.InteractiveChartBrowser;
@@ -85,6 +86,87 @@ public sealed class InteractiveDiagramBrowserTests {
         await CaptureAsync(page, "sequence-" + mode.ToString().ToLowerInvariant());
         AssertNoErrors(session);
     }
+
+    [BrowserFact]
+    public async Task AnAutoSequenceFollowsTheViewerAndTheHostPage() {
+        if (!Enabled) return;
+        await using var session = await OpenDiagramAsync(Reset(numbered: true).ToInteractiveHtmlPage());
+        var page = session.Page; var svg = page.Locator(".cfx-diagram svg");
+        await page.EmulateMediaAsync(new() { ColorScheme = ColorScheme.Light, ReducedMotion = ReducedMotion.Reduce });
+        Assert.Equal(new[] { "rgb(37, 87, 214)", "rgb(22, 24, 28)" }, await Paint(svg));
+        await page.EmulateMediaAsync(new() { ColorScheme = ColorScheme.Dark, ReducedMotion = ReducedMotion.Reduce });
+        var dark = VisualTheme.Graphite().Resolve(ThemeMode.Dark);
+        Assert.Equal(new[] { Rgb(dark.Accent), Rgb(dark.Foreground) }, await Paint(svg));
+        await CaptureAsync(page, "sequence-auto-dark");
+        await page.EvaluateAsync("() => { const root = document.documentElement.style; root.setProperty('--hfx-color-accent-base', 'rgb(1, 130, 90)'); root.setProperty('--hfx-color-text-primary', 'rgb(200, 210, 220)'); }");
+        Assert.Equal(new[] { "rgb(1, 130, 90)", "rgb(200, 210, 220)" }, await Paint(svg));
+        AssertNoErrors(session);
+    }
+
+    [BrowserFact]
+    public async Task ANarrowSequenceStaysReadableAndScrollsToTheItemsReachedByKeyboard() {
+        if (!Enabled) return;
+        await using var session = await OpenDiagramAsync(Reset(numbered: true).ToInteractiveHtmlPage());
+        var page = session.Page; var root = page.Locator(".cfx-diagram");
+        await page.SetViewportSizeAsync(390, 844);
+        var left = root.Locator("[data-cfx-diagram-side=\"left\"]"); var right = root.Locator("[data-cfx-diagram-side=\"right\"]");
+        await Assertions.Expect(right).ToBeVisibleAsync();
+        await Assertions.Expect(left).ToBeHiddenAsync();
+        var scale = await root.EvaluateAsync<double>("root => { const svg = root.querySelector('svg'); return svg.getBoundingClientRect().width / svg.viewBox.baseVal.width; }");
+        Assert.True(scale > .85, "Text keeps its size; the scale was " + scale + ".");
+
+        await page.Keyboard.PressAsync("Tab");
+        for (var index = 0; index < 2; index++) await page.Keyboard.PressAsync("ArrowRight");
+        Assert.Equal("mail", await Focused(page));
+        await Assertions.Expect(left).ToBeVisibleAsync();
+        Assert.True(await Inside(root, "mail"), "The focused participant is scrolled into view.");
+        // The tooltip fits the visible part: it is not squeezed to one word a line and adds no vertical scrolling.
+        await page.EvaluateAsync("() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))");
+        var tooltip = await root.Locator(".cfx-diagram-tooltip").BoundingBoxAsync(); var stage = await root.Locator("[data-cfx-diagram-stage]").BoundingBoxAsync();
+        Assert.NotNull(tooltip); Assert.NotNull(stage);
+        Assert.True(tooltip!.X >= stage!.X && tooltip.X + tooltip.Width <= stage.X + stage.Width && tooltip.Y >= stage.Y && tooltip.Y + tooltip.Height <= stage.Y + stage.Height,
+            $"tooltip {tooltip.X},{tooltip.Y} {tooltip.Width}x{tooltip.Height}; stage {stage.X},{stage.Y} {stage.Width}x{stage.Height}");
+        Assert.True(tooltip.Width > tooltip.Height, "The tooltip measures " + tooltip.Width + " by " + tooltip.Height + ".");
+        Assert.True(await root.Locator("[data-cfx-diagram-stage]").EvaluateAsync<bool>("stage => stage.offsetWidth === stage.clientWidth"));
+        await page.Keyboard.PressAsync("Home");
+        await Assertions.Expect(left).ToBeHiddenAsync();
+        Assert.True(await Inside(root, "user"));
+        await page.Keyboard.PressAsync("Escape");
+
+        // Playback brings its steps into view, and no control leaves the card.
+        var next = root.Locator("[data-cfx-diagram-step=\"next\"]");
+        await next.ClickAsync(); await next.ClickAsync();
+        Assert.Equal("message-2", await root.GetAttributeAsync("data-cfx-diagram-active"));
+        await Assertions.Expect(left).ToBeVisibleAsync();
+        Assert.Empty(await root.EvaluateAsync<string[]>("""
+            root => { const card = root.getBoundingClientRect();
+              return [...root.querySelectorAll('button, .cfx-diagram-progress, .cfx-diagram-readout, .cfx-diagram-title')]
+                .filter(node => { const box = node.getBoundingClientRect(); return box.left < card.left || box.right > card.right || node.scrollWidth > node.clientWidth + 1 && getComputedStyle(node).display !== 'inline'; })
+                .map(node => node.className || node.textContent); }
+            """));
+        Assert.True(await page.EvaluateAsync<bool>("() => document.documentElement.scrollWidth <= document.documentElement.clientWidth"));
+
+        await page.SetViewportSizeAsync(1280, 844);
+        await Assertions.Expect(left).ToBeHiddenAsync();
+        await Assertions.Expect(right).ToBeHiddenAsync();
+        AssertNoErrors(session);
+    }
+
+    private static SequenceArtifact Reset(bool numbered = false) {
+        var sequence = SequenceArtifact.Create("reset").AddParticipant("user", "User").AddParticipant("portal", "Portal").AddParticipant("mail", "Mail")
+            .AddMessage("user", "portal", "Forgot password").AddMessage("portal", "mail", "Send link").AddMessage("mail", "user", "Reset link");
+        sequence.Title = "Password reset";
+        if (numbered) sequence.Layout = new SequenceLayoutPolicy().WithNumberPresentation(SequenceNumberPresentation.Badge);
+        return sequence;
+    }
+
+    private static string Rgb(ChartColor color) => $"rgb({color.R}, {color.G}, {color.B})";
+    private static Task<string[]> Paint(ILocator svg) => svg.EvaluateAsync<string[]>(
+        "svg => [getComputedStyle(svg.querySelector('[data-cfx-role=\"sequence-message\"] path[data-cfx-role$=\"-line\"]:not([data-cfx-diagram-hit])')).stroke, getComputedStyle(svg.querySelector('[data-cfx-role=\"sequence-participant\"] [data-cfx-ink-line], [data-cfx-role=\"sequence-participant\"] text')).fill]");
+    private static Task<bool> Inside(ILocator root, string id) => root.EvaluateAsync<bool>("""
+        (root, id) => { const stage = root.querySelector('[data-cfx-diagram-stage]').getBoundingClientRect(), box = root.querySelector(`[data-cfx-diagram-item="${id}"]`).getBoundingClientRect();
+          return box.left >= stage.left - 1 && box.right <= stage.right + 1; }
+        """, id);
 
     private static VisualRenderContext Context(ThemeMode mode, string title, string subtitle, int width, int height) =>
         new(new VisualLayoutOptions(new VisualSize(width, height), fitHeightToContent: true), VisualTheme.Graphite(), mode,
