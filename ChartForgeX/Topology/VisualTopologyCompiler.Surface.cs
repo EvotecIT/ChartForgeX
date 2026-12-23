@@ -76,7 +76,7 @@ internal sealed partial class VisualTopologyCompiler {
                 var captionFactor=(group.Opacity??1)*(group.SurfaceOpacity??1);
                 var captionFill=captionFactor==1?fill:fill.WithOpacity(fill.A/255d*captionFactor);
                 var captionSurface=parentSurface.Over(captionFill,captionFactor==1?fillPaint:fillPaint.WithOpacity(captionFill,captionFactor),group.BackgroundColor != null,
-                    fill.A == 255 ? fillPaint : SvgPaint.Literal(fill.WithAlpha(255)), captionFactor);
+                    fill.A == 255 ? fillPaint : SvgPaint.Literal(fill.WithAlpha(255)), group.BackgroundColor?.CssVariable, captionFactor);
                 groupSurfaces[group.Id] = captionSurface;
                 var stroke = group.BorderColor == null ? ChartColorMath.WithOpacity(accent, .5) : Highlight(Color(group.BorderColor, _colors.Border), active);
                 var strokeWidth = SurfaceStrokeWidth(group.StrokeWidth, _options.SelectedGroupIds.Contains(group.Id) ? 2.4 : 0) * _scale;

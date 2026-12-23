@@ -44,21 +44,21 @@ internal sealed partial class VisualTopologyCompiler {
         internal bool Authored { get; }
         /// <summary>Gets one opaque paint of everything the surface shows, for a plate that hides a line crossing it.</summary>
         internal SvgPaint Flat { get; }
-        internal GroupCaptionSurface Over(ChartColor color, SvgPaint paint, bool authored, SvgPaint? solid = null, double opacity = 1) {
+        internal GroupCaptionSurface Over(ChartColor color, SvgPaint paint, bool authored, SvgPaint? solid = null, string? variable = null, double opacity = 1) {
             // Keep ancestors even under an opaque fallback: a bound variable may change alpha.
             // A sentinel overflow count makes the shared paint owner use its exact literal fallback.
             var paints = new List<SvgPaint>(Paints);
             if (paints.Count <= 32) paints.Add(paint);
             var shown = ChartColorMath.CompositeOverOpaque(color, Color);
             var flat = color.A == 255 ? paint
-                : color.A == 0 ? OverSeeThrough(color, opacity)
+                : color.A == 0 ? OverSeeThrough(variable, opacity)
                 : SvgPaint.Mix(shown, Nestable(Flat, Color), Nestable(solid ?? SvgPaint.Literal(color.WithAlpha(255)), color.WithAlpha(255)), color.A / 255d);
             return new GroupCaptionSurface(shown, paints, Authored || authored, flat);
         }
 
         // A see-through fill shows the parent, unless it is the fallback of a variable the host fills in.
-        private SvgPaint OverSeeThrough(ChartColor color, double opacity) =>
-            color.CssVariable == null || !SvgPaint.TryCssVariable("var(" + color.CssVariable + ", " + Color.ToHex() + ")", Color, out _, out var plate) ? Flat
+        private SvgPaint OverSeeThrough(string? variable, double opacity) =>
+            variable == null || !SvgPaint.TryCssVariable("var(" + variable + ", " + Color.ToHex() + ")", Color, out _, out var plate) ? Flat
                 : opacity >= 1 ? plate : SvgPaint.Mix(Color, Nestable(Flat, Color), plate, opacity);
     }
 }

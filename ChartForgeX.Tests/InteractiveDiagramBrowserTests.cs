@@ -111,7 +111,7 @@ public sealed class InteractiveDiagramBrowserTests {
         sequence.Title = "Mail delivery";
         await using var session = await OpenDiagramAsync(sequence.ToInteractiveHtmlPage());
         var page = session.Page; var root = page.Locator(".cfx-diagram");
-        await page.SetViewportSizeAsync(300, 700);
+        await page.SetViewportSizeAsync(240, 700);
         var right = root.Locator("[data-cfx-diagram-side=\"right\"]");
         await page.Keyboard.PressAsync("Tab");
         await page.Keyboard.PressAsync("End");
@@ -120,6 +120,7 @@ public sealed class InteractiveDiagramBrowserTests {
         for (var index = 0; index < 4; index++) await page.Keyboard.PressAsync("ArrowRight");
         await Assertions.Expect(right).ToBeHiddenAsync();
         Assert.Equal("mail", await Focused(page));
+        await root.Locator("[data-cfx-diagram-stage]").EvaluateAsync("stage => stage.scrollLeft = 0");
         Assert.False(await Inside(root, "mail"));
         await page.Keyboard.PressAsync("End");
         Assert.True(await Inside(root, "mail"), "End brings the last participant back into view.");

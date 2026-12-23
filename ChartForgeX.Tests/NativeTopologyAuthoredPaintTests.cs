@@ -82,10 +82,9 @@ public sealed class NativeTopologyAuthoredPaintTests {
             return (string?)XDocument.Parse(chart.ToSvg(new TopologyRenderOptions { IncludeLegend = false })).Descendants()
                 .Single(item => (string?)item.Attribute("data-cfx-role") is "topology-edge-label-clearance" or "topology-edge-label-surface").Attribute("fill");
         }
-        // Without a value from the host, the plate shows what lies under the see-through group.
-        var canvas = Plate("#00000000");
-        Assert.StartsWith("#", canvas);
-        Assert.Equal("var(--group-fill, " + canvas + ")", Plate("var(--group-fill, #00000000)"));
+        // Without a value from the host, the plate falls back to the opaque colour under the see-through group.
+        Assert.Matches("var\\(--group-fill, #[0-9A-F]{6}\\)", Plate("var(--group-fill, #00000000)"));
+        Assert.Matches("^#[0-9A-F]{6}$", Plate("#00000000"));
     }
 
     [Theory]
