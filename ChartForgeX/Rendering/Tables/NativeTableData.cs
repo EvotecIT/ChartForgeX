@@ -23,6 +23,8 @@ internal sealed class NativeTableData {
     internal ChartColor? Foreground;
     // The opaque fill under the table when its container has one of its own; text then keeps its contrast against each band.
     internal ChartColor? Surface;
+    // The same fill and what lies under it as written paints.
+    internal IReadOnlyList<SvgPaint>? SurfacePaints;
     internal double? RowWindowBottom;
     // An authored node FontSize is an absolute current-output role size, independent of captured geometry scale.
     internal double? AbsoluteDataLabelSize;

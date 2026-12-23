@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using ChartForgeX.Primitives;
+using ChartForgeX.Themes;
 using ChartForgeX.Core;
 using ChartForgeX.Svg;
 using ChartForgeX.Typography;
@@ -63,19 +64,20 @@ internal sealed partial class NativeTablePaintPlan {
         _svg.Add(new SvgElement("circle", new[] { A("data-cfx-role", role), A("cx", x), A("cy", y), A("r", radius), A("fill", fill.ToCss()) }));
         _builder.Ellipse(x, y, radius, radius, fill, role: role);
     }
-    private void Text(string value, double x, double baseline, double width, TextAlignment alignment, ChartColor color, double size, int weight, string role = "visual-text", bool native = true) {
+    private void Text(string value, double x, double baseline, double width, TextAlignment alignment, ChartColor color, double size, int weight, string role = "visual-text", bool native = true, bool complete = false, SvgPaint? paint = null) {
         color = Paint(color);
         weight = _data.WeightOverride ?? weight;
         if (!_faces.TryGetValue(weight, out var face)) _faces.Add(weight, face = new VisualSceneTextFace(_data.Font, weight));
         var normal = value;
         var fitted = VisualBlockRendering.FitMeasuredText(normal, size, Math.Max(_data.Scale, width), _data.Font.Family, weight);
-        HasShortenedText |= fitted != normal;
+        // A caption that is painted wrapped is complete, whatever the single line kept for its measurement loses.
+        HasShortenedText |= !complete && fitted != normal;
         var captured = face.Prepare(fitted, size);
         var anchor = alignment == TextAlignment.Center ? "middle" : alignment == TextAlignment.Right ? "end" : "start";
         var left = alignment == TextAlignment.Center ? x + width / 2 : alignment == TextAlignment.Right ? x + width : x;
         _svg.Add(new SvgElement("text", new[] { A("data-cfx-role", role), A("x", left), A("y", baseline), A("text-anchor", anchor),
             A("fill", color.ToCss()), A("font-family", _data.Font.Family), A("font-size", size), A("font-weight", weight) }, fitted));
-        if (native) _builder.PreparedText(captured, left, baseline, color, alignment, role);
+        if (native) _builder.PreparedText(captured, left, baseline, color, alignment, role, paint: paint);
     }
     private static double OutputFontSize(NativeTableData data, double roleSize) => data.AbsoluteDataLabelSize is double absolute
         ? absolute * (roleSize / data.Theme.DataLabelFontSize) : roleSize * data.Scale;

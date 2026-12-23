@@ -1,5 +1,6 @@
 using System;
 using ChartForgeX.Primitives;
+using ChartForgeX.Themes;
 using ChartForgeX.Typography;
 
 namespace ChartForgeX.Rendering;
@@ -22,15 +23,15 @@ internal sealed partial class NativeTablePaintPlan {
 
     private static TextContent CellContent(NativeTableCell cell) => cell.Content ?? TextContent.Plain(cell.Text);
 
-    private void CellText(NativeTableCell cell, ChartRect bounds, TextAlignment alignment, ChartColor color, double size) {
+    private void CellText(NativeTableCell cell, ChartRect bounds, TextAlignment alignment, ChartColor color, double size, SvgPaint? paint = null) {
         var wraps = Wraps(cell, size, bounds.Width);
         if (!wraps && (cell.Content == null || !cell.Content.IsStructured && cell.Content.PlainText.IndexOf('\n') < 0)) {
-            Text(cell.Text, bounds.X, bounds.Y + bounds.Height * .66, bounds.Width, alignment, color, size, 400);
+            Text(cell.Text, bounds.X, bounds.Y + bounds.Height * .66, bounds.Width, alignment, color, size, 400, paint: paint);
             return;
         }
         var area = new ChartRect(bounds.X, bounds.Y + 4 * _data.Scale, bounds.Width, Math.Max(1, bounds.Height - 8 * _data.Scale));
         _builder.InlineText(CellContent(cell), area, CellStyle(size, Paint(color), alignment), wraps ? TextWrapMode.Word : TextWrapMode.NoWrap, null,
-            "table-cell-text", null, verticallyCentered: true);
-        Text(cell.Text, bounds.X, bounds.Y + bounds.Height * .66, bounds.Width, alignment, color, size, 400, native: false);
+            "table-cell-text", null, paint, verticallyCentered: true);
+        Text(cell.Text, bounds.X, bounds.Y + bounds.Height * .66, bounds.Width, alignment, color, size, 400, native: false, complete: wraps);
     }
 }

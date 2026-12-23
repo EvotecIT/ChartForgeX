@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using ChartForgeX.Primitives;
+using ChartForgeX.Themes;
 using ChartForgeX.VisualBlocks;
 
 namespace ChartForgeX.Rendering;
@@ -46,7 +47,8 @@ internal sealed partial class NativeTablePaintPlan {
                 var column = data.Columns[i];
                 using (Identity(ChildId("header", column.Id), "table-header-cell", new Dictionary<string, string> { ["data-column-id"] = column.Id }))
                     Text(column.Label, x + 9 * s, y + headerHeight * .66, widths[i] - 18 * s, column.Alignment,
-                        data.Foreground ?? BandInk(data, theme.PlotBackground, data.Embedded ? theme.MutedText : theme.Text), data.Embedded ? cellSize : OutputFontSize(data, theme.SubtitleFontSize), 700);
+                        data.Foreground ?? BandInk(data, theme.PlotBackground, data.Embedded ? theme.MutedText : theme.Text), data.Embedded ? cellSize : OutputFontSize(data, theme.SubtitleFontSize), 700,
+                        paint: data.Foreground.HasValue ? null : BandInkPaint(data, theme.PlotBackground, data.Embedded ? theme.MutedText : theme.Text));
                 x += widths[i];
             }
             y += headerHeight + 4 * s;
@@ -74,7 +76,8 @@ internal sealed partial class NativeTablePaintPlan {
                         var cellWidth = widths[i] - (textX - x) - 7 * s;
                         if (cell.MicroVisual != NativeTableMicroVisual.None) MicroVisual(cell, textX, y + 4 * s, cellWidth, rowHeight - 8 * s, i);
                         else if (cell.BadgeText.Length > 0) Badge(cell, textX, y + 4 * s, cellWidth, rowHeight - 8 * s);
-                        else CellText(cell, new ChartRect(textX, y, cellWidth, rowHeight), cell.Alignment ?? column.Alignment, cell.Foreground ?? row.Foreground ?? data.Foreground ?? BandInk(data, cell.Background ?? background, theme.Text), cellSize);
+                        else CellText(cell, new ChartRect(textX, y, cellWidth, rowHeight), cell.Alignment ?? column.Alignment, cell.Foreground ?? row.Foreground ?? data.Foreground ?? BandInk(data, cell.Background ?? background, theme.Text), cellSize,
+                            (cell.Foreground ?? row.Foreground ?? data.Foreground).HasValue ? null : BandInkPaint(data, cell.Background ?? background, theme.Text));
                         if (cellId != null) _builder.AddRegion(new VisualSemanticRegion(cellId, "table-cell", box, column.Label + ": " + cell.Text));
                     }
                     x += widths[i];
@@ -112,6 +115,14 @@ internal sealed partial class NativeTablePaintPlan {
         }
         for (var i = 0; i < result.Length; i++) if (result[i] <= 0) result[i] = flexibleWidth;
         return result;
+    }
+
+    // The container's fill can be a host variable, so the ink is written with everything it is read against, as node captions are.
+    private SvgPaint? BandInkPaint(NativeTableData data, ChartColor band, ChartColor preferred) {
+        if (data.Surface == null || data.SurfacePaints is not { } surface) return null;
+        var layers = new List<SvgPaint>(surface);
+        if (band.A > 0) layers.Add(SvgPaint.Of(band, SvgColorRole.Any));
+        return SvgPaint.ContrastOver(Paint(BandInk(data, band, preferred)), SvgPaint.Of(Paint(preferred), SvgColorRole.Text), layers);
     }
 
     private static ChartColor BandInk(NativeTableData data, ChartColor band, ChartColor preferred) {
