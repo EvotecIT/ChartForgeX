@@ -10,7 +10,7 @@ internal static partial class VisualScheduleCompiler {
     // instants can leave the predecessor's bottom instead of looping around the successor.
     private static (ChartPathCommand[] Route, ChartPoint Start, ChartPoint End)? ForwardDependencyRoute(
         ChartRect source, ChartRect target, bool sourceMilestone, bool targetMilestone, ChartRect plot,
-        IReadOnlyList<ChartRect> surfaces, double arrow, double halfStroke, double terminal, double clearance, double radius) {
+        DependencySurfaces surfaces, double arrow, double halfStroke, double terminal, double clearance, double radius) {
         if (arrow <= 0 || target.Top - source.Bottom <= halfStroke * 2 + arrow) return null;
         var start = new ChartPoint(source.Right + terminal, source.Y + source.Height / 2);
         var targetInset = Math.Max(arrow, Math.Min(radius, Math.Min(target.Width, target.Height) / 2));
@@ -38,7 +38,7 @@ internal static partial class VisualScheduleCompiler {
         if (end.X < start.X) return null;
         var shortRoute = new[] { ChartPathCommand.MoveTo(start.X, start.Y), ChartPathCommand.LineTo(end.X, start.Y), ChartPathCommand.LineTo(end.X, end.Y) };
         if (DependencyPaintFits(shortRoute, surfaces, plot, halfStroke)) return (shortRoute, start, end);
-        var crossedRows = surfaces.Where(bounds => bounds.Top < target.Top && bounds.Bottom > source.Top).ToArray();
+        var crossedRows = surfaces.Between(source.Top, target.Top);
         var corridor = Math.Max(start.X + arrow, crossedRows.Select(bounds => bounds.Right + clearance).DefaultIfEmpty(start.X).Max());
         var topGutter = target.Top - Math.Max(clearance, arrow + halfStroke + .0001);
         var bypass = new[] { ChartPathCommand.MoveTo(start.X, start.Y), ChartPathCommand.LineTo(corridor, start.Y),
@@ -48,7 +48,7 @@ internal static partial class VisualScheduleCompiler {
 
     /// <summary>Keeps short finish-to-start links when clear, and bypasses occupied rows before the final left approach.</summary>
     private static ChartPathCommand[]? DependencyRoute(ChartPoint start, ChartPoint end, ChartRect plot, double slot,
-        double arrow, double stub, double clearance, double halfStroke, IReadOnlyList<ChartRect> surfaces) {
+        double arrow, double stub, double clearance, double halfStroke, DependencySurfaces surfaces) {
         // Automatic windows already reserve the outgoing stub. A one-pixel instant task can consume its last
         // fraction; use the remaining space without changing an authored window or an off-plot endpoint.
         var exit = start.X < plot.Right - halfStroke
@@ -68,7 +68,7 @@ internal static partial class VisualScheduleCompiler {
 
         // A midpoint or successor-side vertical leg can cut through a task on a skipped row. Move that long leg
         // beyond every visible task/diamond, then cross only the gutter immediately beside the target row.
-        var corridor = surfaces.Count == 0 ? exit : Math.Max(exit, surfaces.Max(bounds => bounds.Right) + clearance);
+        var corridor = Math.Max(exit, surfaces.Right + clearance);
         var targetGutter = end.Y - Math.Sign(end.Y - start.Y) * slot / 2;
         var bypass = new[] { ChartPathCommand.MoveTo(start.X, start.Y), ChartPathCommand.LineTo(corridor, start.Y),
             ChartPathCommand.LineTo(corridor, targetGutter), ChartPathCommand.LineTo(end.X - arrow, targetGutter),
@@ -77,19 +77,19 @@ internal static partial class VisualScheduleCompiler {
     }
 
     /// <summary>Uses the actual stroke extent; an interior route may span more than one row without touching a mark.</summary>
-    private static bool DependencyPaintFits(IReadOnlyList<ChartPathCommand> route, IReadOnlyList<ChartRect> surfaces, ChartRect plot, double radius) =>
+    private static bool DependencyPaintFits(IReadOnlyList<ChartPathCommand> route, DependencySurfaces surfaces, ChartRect plot, double radius) =>
         radius <= 0 || route.All(point => point.Y - radius >= plot.Top && point.Y + radius <= plot.Bottom)
             && DependencyRouteClears(route, surfaces, radius);
 
     /// <summary>Checks each orthogonal run against the actual painted surfaces, including the connector's radius.</summary>
-    private static bool DependencyRouteClears(IReadOnlyList<ChartPathCommand> route, IReadOnlyList<ChartRect> surfaces, double radius) {
+    private static bool DependencyRouteClears(IReadOnlyList<ChartPathCommand> route, DependencySurfaces surfaces, double radius) {
         if (radius <= 0) return true;
         for (var index = 1; index < route.Count; index++) {
             var first = route[index - 1]; var last = route[index];
             var left = Math.Min(first.X, last.X) - radius; var right = Math.Max(first.X, last.X) + radius;
             var top = Math.Min(first.Y, last.Y) - radius; var bottom = Math.Max(first.Y, last.Y) + radius;
-            foreach (var bounds in surfaces)
-                if (left < bounds.Right && right > bounds.Left && top < bounds.Bottom && bottom > bounds.Top) return false;
+            foreach (var bounds in surfaces.Between(top, bottom))
+                if (left < bounds.Right && right > bounds.Left) return false;
         }
         return true;
     }

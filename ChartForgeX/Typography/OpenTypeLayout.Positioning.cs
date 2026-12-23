@@ -136,6 +136,7 @@ internal sealed partial class OpenTypeLayout {
     }
     /// <summary>Resolves attachment chains after all advance and placement adjustments, without recursive font-controlled calls.</summary>
     internal static void ResolveAttachments(List<LayoutGlyph> glyphs) {
+        if (!glyphs.Exists(glyph => glyph.Attachment != null)) return;
         var indexes = new Dictionary<LayoutGlyph, int>(); var penX = new double[glyphs.Count]; var penY = new double[glyphs.Count];
         var x = 0.0; var y = 0.0;
         for (var i = 0; i < glyphs.Count; i++) { indexes[glyphs[i]] = i; penX[i] = x; penY[i] = y; x += glyphs[i].XAdvance; y += glyphs[i].YAdvance; }
