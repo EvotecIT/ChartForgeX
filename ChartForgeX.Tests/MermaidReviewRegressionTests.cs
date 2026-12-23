@@ -63,7 +63,8 @@ public sealed class MermaidReviewRegressionTests {
         var points = TopologyRenderPrimitives.EdgePoints(layout, layout.Edges[0], nodes);
         // An association meets the figure, or ends just under the caption when it comes from below.
         var end = incoming ? points[^1] : points[0];
-        Assert.True(DistanceFromSurface(nodes["User"], end) <= .1 || Math.Abs(end.Y - (nodes["User"].Y + nodes["User"].Height)) <= .1);
+        var user = nodes["User"];
+        Assert.True(DistanceFromSurface(user, end) <= .1 || Math.Abs(end.Y - (user.Y + user.Height)) <= .1 && end.X >= user.X && end.X <= user.X + user.Width);
     }
 
     [Theory]
