@@ -9,11 +9,12 @@ namespace ChartForgeX.Accessibility;
 [Fluent(Copy = nameof(Clone))]
 public sealed class VisualAccessibility {
     private string? _name;
+    private Func<string?>? _defaultName;
     private string? _description;
     private string? _language;
 
     /// <summary>Gets or sets the concise accessible name. Renderers use a visual-specific fallback when omitted.</summary>
-    public string? Name { get => _name; set => _name = OptionalText(value); }
+    public string? Name { get => _name ?? OptionalText(_defaultName?.Invoke()); set { _name = OptionalText(value); _defaultName = null; } }
 
     /// <summary>Gets or sets the longer accessible description. Renderers can derive a data summary when omitted.</summary>
     public string? Description { get => _description; set => _description = OptionalText(value); }
@@ -23,6 +24,9 @@ public sealed class VisualAccessibility {
 
     /// <summary>Gets or sets a value indicating that the visual is decorative and should be hidden from assistive technology.</summary>
     public bool IsDecorative { get; set; }
+
+    /// <summary>Names the visual while no name is set. The source is read each time, so it can give way to a title added later.</summary>
+    internal void DefaultName(Func<string?> name) => _defaultName = name;
 
     /// <summary>Creates an independent copy of this accessibility metadata.</summary>
     public VisualAccessibility Clone() => new() {

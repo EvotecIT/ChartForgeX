@@ -1,5 +1,7 @@
 using System.Xml.Linq;
+using ChartForgeX.Core;
 using ChartForgeX.Mermaid;
+using ChartForgeX.Topology;
 using ChartForgeX.VisualArtifacts;
 using Xunit;
 
@@ -54,6 +56,24 @@ public sealed class MermaidHeadingTests {
         Assert.DoesNotContain("Nested title", Texts(rendered.Artifact.ToSvg()));
         Assert.Equal(source, rendered.Document!.SourceText);
         Assert.Equal(frontMatter, rendered.Document.FrontMatter);
+    }
+
+    [Fact]
+    public void ATitleAddedToAnUntitledDiagramBecomesItsAccessibleName() {
+        static string? Name(string svg) => XDocument.Parse(svg).Root!.Elements().First(element => element.Name.LocalName == "title").Value;
+        var rendered = MermaidRenderer.Render("flowchart LR\nA --> B").Artifact!;
+        Assert.Equal("Mermaid flowchart", rendered.Accessibility.Name);
+        var chart = Assert.IsType<ChartForgeX.Topology.TopologyChart>(rendered.Model);
+        Assert.Equal("Mermaid flowchart", Name(chart.ToSvg()));
+        chart.Title = "Release path";
+        Assert.Equal("Release path", Name(chart.ToSvg()));
+        chart.Accessibility.Name = "How a release moves";
+        chart.Title = "Another title";
+        Assert.Equal("How a release moves", Name(chart.ToSvg()));
+
+        var pie = Assert.IsType<ChartForgeX.Core.Chart>(MermaidRenderer.Render("pie\n\"SVG\": 45").Artifact!.Model);
+        Assert.Equal("Mermaid pie", Name(pie.ToSvg()));
+        Assert.Equal("Formats", Name(pie.Title("Formats").ToSvg()));
     }
 
     private static IEnumerable<string> Texts(string svg) => XDocument.Parse(svg).Descendants()

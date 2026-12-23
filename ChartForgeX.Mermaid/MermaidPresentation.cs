@@ -13,7 +13,7 @@ internal static class MermaidPresentation {
     internal static T Apply<T>(T model, MermaidDocument document, MermaidPresentationOptions? host = null) where T : class {
         host?.Validate();
         if (model is VisualArtifact artifact) {
-            artifact.Accessibility.Name = MermaidHeading.AccessibleName(document, artifact.Title);
+            MermaidHeading.Name(artifact.Accessibility, document, () => artifact.Title);
             artifact.Accessibility.Description = document.Accessibility.Description;
             if (document.Configuration.Theme != null) artifact.Metadata["mermaid.config.theme"] = document.Configuration.Theme;
             if (document.Configuration.Layout != null) artifact.Metadata["mermaid.config.layout"] = document.Configuration.Layout;
@@ -25,7 +25,7 @@ internal static class MermaidPresentation {
             MermaidArtifactPolicy.Attach(artifact, document);
 
         } else if (model is SequenceArtifact sequence) {
-            sequence.Accessibility.Name = MermaidHeading.AccessibleName(document, sequence.Title);
+            MermaidHeading.Name(sequence.Accessibility, document, () => sequence.Title);
             sequence.Accessibility.Description = document.Accessibility.Description;
             if (document.Theme != null) sequence.ThemeMode = string.Equals(document.Theme, "dark", StringComparison.OrdinalIgnoreCase) ? ThemeMode.Dark : ThemeMode.Light;
             if (host?.ThemeMode != null) sequence.ThemeMode = host.ThemeMode.Value;
@@ -38,7 +38,7 @@ internal static class MermaidPresentation {
             if (document is MermaidSequenceDocument numbering && (numbering.Autonumber != null || document.Configuration.Sequence?.ShowSequenceNumbers == true))
                 sequence.Layout = (sequence.Layout ?? new SequenceLayoutPolicy()).WithNumberPresentation(SequenceNumberPresentation.Badge);
         } else if (model is TopologyChart topology) {
-            topology.Accessibility.Name = MermaidHeading.AccessibleName(document, topology.Title);
+            MermaidHeading.Name(topology.Accessibility, document, () => topology.Title);
             topology.Accessibility.Description = document.Accessibility.Description;
             if (document.Theme != null) topology.ThemeMode = Mode(document.Theme);
             if (host?.ThemeMode != null) topology.ThemeMode = host.ThemeMode.Value;
@@ -61,7 +61,7 @@ internal static class MermaidPresentation {
             MermaidFamilyPaints.Apply(topology, document, host);
             MermaidNativeStyles.ResolveLetterSpacing(topology);
         } else if (model is Chart chart) {
-            chart.Accessibility.Name = MermaidHeading.AccessibleName(document, chart.Title);
+            MermaidHeading.Name(chart.Accessibility, document, () => chart.Title);
             chart.Accessibility.Description = document.Accessibility.Description;
             if (document.Theme != null) chart.ThemeMode(Mode(document.Theme));
             if (host?.ThemeMode != null) chart.ThemeMode(host.ThemeMode.Value);
@@ -72,7 +72,7 @@ internal static class MermaidPresentation {
             MermaidFamilyPaints.Apply(chart, document, host);
             document.Configuration.RadarTheme?.Apply(chart);
         } else if (model is IVisualBlock block) {
-            block.Options.Accessibility.Name = MermaidHeading.AccessibleName(document, block.Title);
+            MermaidHeading.Name(block.Options.Accessibility, document, () => block.Title);
             block.Options.Accessibility.Description = document.Accessibility.Description;
             if (document.Theme != null) block.Options.ThemeMode = Mode(document.Theme);
             if (host?.ThemeMode != null) block.Options.ThemeMode = host.ThemeMode.Value;

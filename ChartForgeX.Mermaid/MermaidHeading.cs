@@ -7,7 +7,7 @@ internal static class MermaidHeading {
     /// <summary>
     /// Uses the caller's title, then the family's own title statement, then the frontmatter <c>title</c>
     /// that Mermaid accepts for every family. Like Mermaid, an untitled source has no heading and the result is empty;
-    /// <see cref="AccessibleName"/> still names it.
+    /// <see cref="Name"/> still names it.
     /// </summary>
     internal static string Title(MermaidDocument document, string? optionTitle, string? sourceTitle) {
         if (!string.IsNullOrWhiteSpace(optionTitle)) return optionTitle!;
@@ -16,9 +16,13 @@ internal static class MermaidHeading {
         return string.IsNullOrWhiteSpace(frontMatterTitle) ? string.Empty : frontMatterTitle!;
     }
 
-    /// <summary>Uses the source's own accessible title, or the family name when there is no heading to announce either.</summary>
-    internal static string? AccessibleName(MermaidDocument document, string? heading) =>
-        document.Accessibility.Name ?? (string.IsNullOrWhiteSpace(heading) ? FamilyName(document) : null);
+    /// <summary>Uses the source's own accessible title, or the family name for as long as there is no heading to announce either.</summary>
+    internal static void Name(ChartForgeX.Accessibility.VisualAccessibility accessibility, MermaidDocument document, Func<string?> heading) {
+        accessibility.Name = document.Accessibility.Name;
+        if (accessibility.Name != null) return;
+        var family = FamilyName(document);
+        accessibility.DefaultName(() => string.IsNullOrWhiteSpace(heading()) ? family : null);
+    }
 
     private static string FamilyName(MermaidDocument document) => document switch {
         MermaidMindMapDocument { Nodes.Count: > 0 } mindMap => MermaidLabelText.DisplayCaption(mindMap.Nodes[0].Text),
