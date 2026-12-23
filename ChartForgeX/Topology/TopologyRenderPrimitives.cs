@@ -304,8 +304,8 @@ internal static partial class TopologyRenderPrimitives {
         edge.Routing is TopologyEdgeRouting.Orthogonal or TopologyEdgeRouting.ObstacleAvoidingOrthogonal ||
         edge.Waypoints.Count > 0;
 
-    public static TopologyRouteDiagnostics EdgeRouteDiagnostics(TopologyChart chart, TopologyEdge edge, IReadOnlyDictionary<string, TopologyNode> nodes) {
-        return TopologyEdgeRouter.Diagnose(chart, edge, nodes);
+    public static TopologyRouteDiagnostics EdgeRouteDiagnostics(TopologyChart chart, TopologyEdge edge, IReadOnlyDictionary<string, TopologyNode> nodes, TopologyEdgeRouter.RouteScene? scene = null) {
+        return TopologyEdgeRouter.Diagnose(chart, edge, nodes, scene);
     }
 
     public static List<ChartPoint> EdgePoints(TopologyNode source, TopologyNode target, IReadOnlyList<ChartPoint> waypoints) {

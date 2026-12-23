@@ -52,7 +52,7 @@ internal sealed partial class VisualTopologyCompiler {
         if (node.PaletteIndex.HasValue) data["data-node-palette-index"] = node.PaletteIndex.Value.ToString(CultureInfo.InvariantCulture);
         if (node.BackgroundColor != null) data["data-node-background-color"] = node.BackgroundColor.ToText()!;
         SiblingCardMetadata(data, node);
-        return data;
+        return Stated(data);
     }
 
     private Dictionary<string, string> GroupMetadata(TopologyGroup group) {
@@ -71,6 +71,8 @@ internal sealed partial class VisualTopologyCompiler {
         if (group.Metadata.TryGetValue("geoVisible", out var visible)) data["data-group-geo-visible"] = visible;
         return data;
     }
+
+    private TopologyEdgeRouter.RouteScene? _routeScene;
 
     private Dictionary<string, string> EdgeMetadata(TopologyEdge edge) {
         if (_edgeMetadata.TryGetValue(edge, out var cached)) return cached;
@@ -98,15 +100,16 @@ internal sealed partial class VisualTopologyCompiler {
         EdgePresentationMetadata(data, edge);
         data["data-edge-render-order"] = _edgeRenderOrders[edge].ToString(CultureInfo.InvariantCulture);
         if (edge.PreferredLength.HasValue) data["data-edge-preferred-length"] = Number(edge.PreferredLength.Value);
-        data["data-edge-minimum-rank-span"] = edge.MinimumRankSpan.ToString(CultureInfo.InvariantCulture);
-        data["data-edge-routing-priority"] = edge.RoutingPriority.ToString(CultureInfo.InvariantCulture);
+        if (edge.MinimumRankSpan != 1) data["data-edge-minimum-rank-span"] = edge.MinimumRankSpan.ToString(CultureInfo.InvariantCulture);
+        if (edge.RoutingPriority != 0) data["data-edge-routing-priority"] = edge.RoutingPriority.ToString(CultureInfo.InvariantCulture);
         data["data-source-port"] = edge.SourcePort.ToString(); data["data-target-port"] = edge.TargetPort.ToString();
         data["data-source-port-id"] = edge.SourcePortId ?? string.Empty; data["data-target-port-id"] = edge.TargetPortId ?? string.Empty;
         data["data-cfx-selected"] = _options.SelectedEdgeIds.Contains(edge.Id) ? "true" : "false";
         data["data-waypoint-count"] = edge.Waypoints.Count.ToString(CultureInfo.InvariantCulture);
         data["data-route-lane"] = edge.RouteLane.ToString("R", CultureInfo.InvariantCulture); data["data-route-curve"] = edge.Routing.ToString();
         data["data-route-offset"] = Number(EdgeRouteOffset(_chart, edge) * _scale);
-        data["data-label-offset-x"] = Number(edge.LabelOffsetX * _scale); data["data-label-offset-y"] = Number(edge.LabelOffsetY * _scale);
+        if (edge.LabelOffsetX != 0) data["data-label-offset-x"] = Number(edge.LabelOffsetX * _scale);
+        if (edge.LabelOffsetY != 0) data["data-label-offset-y"] = Number(edge.LabelOffsetY * _scale);
         if (_trunks.TryGetValue(edge, out var trunk)) data["data-trunk-owner-id"] = trunk.Owner.Id;
         var points = _routes[edge]; var first = Point(points[0]); var last = Point(points[points.Count - 1]);
         data["data-route-start-x"] = first.X.ToString("R", CultureInfo.InvariantCulture); data["data-route-start-y"] = first.Y.ToString("R", CultureInfo.InvariantCulture);
@@ -124,7 +127,7 @@ internal sealed partial class VisualTopologyCompiler {
         }
         if (edge.SourceMarkerStyle != null) data["data-source-marker-scale"] = Number(edge.SourceMarkerStyle.Scale * _scale);
         if (edge.TargetMarkerStyle != null) data["data-target-marker-scale"] = Number(edge.TargetMarkerStyle.Scale * _scale);
-        var diagnostic = EdgeRouteDiagnostics(_chart, edge, _nodesById);
+        var diagnostic = EdgeRouteDiagnostics(_chart, edge, _nodesById, _routeScene ??= new TopologyEdgeRouter.RouteScene(_chart));
         data["data-route-strategy"] = diagnostic.Strategy; data["data-route-corridor"] = diagnostic.Corridor;
         data["data-route-candidate-count"] = diagnostic.CandidateCount.ToString(CultureInfo.InvariantCulture);
         data["data-route-fallback-reason"] = diagnostic.FallbackReason;
@@ -133,7 +136,17 @@ internal sealed partial class VisualTopologyCompiler {
         data["data-route-obstacle-hits"] = diagnostic.ObstacleHits.ToString(CultureInfo.InvariantCulture);
         data["data-route-label-obstacle-hits"] = diagnostic.LabelObstacleHits.ToString(CultureInfo.InvariantCulture);
         data["data-route-overlap-score"] = diagnostic.RouteOverlapScore.ToString("R", CultureInfo.InvariantCulture);
-        _edgeMetadata.Add(edge, data);
+        _edgeMetadata.Add(edge, Stated(data));
+        return data;
+    }
+
+    /// <summary>
+    /// Leaves out the facts a node or edge does not have. A reader treats a missing attribute and an empty one alike, and
+    /// in a large diagram the empty ones outweigh the drawing. Host metadata is kept as written, empty or not.
+    /// </summary>
+    private static Dictionary<string, string> Stated(Dictionary<string, string> data) {
+        foreach (var name in data.Where(entry => entry.Value.Length == 0 && !entry.Key.StartsWith("data-cfx-", StringComparison.Ordinal)).Select(entry => entry.Key).ToArray())
+            data.Remove(name);
         return data;
     }
 
