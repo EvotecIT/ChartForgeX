@@ -30,15 +30,15 @@ public sealed class MermaidHeadingTests {
     [InlineData("Caller title", "Source title", "Front title", "Caller title")]
     [InlineData(null, "Source title", "Front title", "Source title")]
     [InlineData(null, null, "Front title", "Front title")]
-    [InlineData(null, null, null, "Mermaid pie")]
-    public void HeadingPrecedenceRemainsCallerThenSourceThenFrontMatterThenFamily(string? caller, string? sourceTitle, string? frontMatter, string expected) {
+    [InlineData(null, null, null, "")]
+    public void HeadingPrecedenceRemainsCallerThenSourceThenFrontMatterThenNone(string? caller, string? sourceTitle, string? frontMatter, string expected) {
         var source = (frontMatter == null ? "" : "---\ntitle: \"" + frontMatter + "\" # heading\n---\n")
             + "pie" + (sourceTitle == null ? "" : " title " + sourceTitle) + "\n\"SVG\": 45";
         var options = new MermaidRenderOptions { Pie = new MermaidPieRenderOptions { Title = caller } };
         var rendered = MermaidRenderer.Render(source, options);
         Assert.Empty(rendered.Diagnostics);
         Assert.Equal(expected, rendered.Artifact!.Title);
-        Assert.Contains(expected, Texts(rendered.Artifact.ToSvg()));
+        if (expected.Length > 0) Assert.Contains(expected, Texts(rendered.Artifact.ToSvg()));
         Assert.Equal(source, rendered.Document!.SourceText);
     }
 
@@ -50,7 +50,7 @@ public sealed class MermaidHeadingTests {
         var source = "---\n" + frontMatter + "\n---\nflowchart LR\nA --> B";
         var rendered = MermaidRenderer.Render(source);
         Assert.False(rendered.HasErrors);
-        Assert.Equal("Mermaid flowchart", rendered.Artifact!.Title);
+        Assert.Equal(string.Empty, rendered.Artifact!.Title);
         Assert.DoesNotContain("Nested title", Texts(rendered.Artifact.ToSvg()));
         Assert.Equal(source, rendered.Document!.SourceText);
         Assert.Equal(frontMatter, rendered.Document.FrontMatter);

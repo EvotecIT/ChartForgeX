@@ -77,7 +77,7 @@ public static class MermaidIshikawaRendering {
     }
 
     private static string ResolveTitle(MermaidIshikawaDocument document, MermaidIshikawaRenderOptions options) {
-        return MermaidHeading.Title(document, options.Title, null, "Mermaid Ishikawa");
+        return MermaidHeading.Title(document, options.Title, null);
     }
 }
 

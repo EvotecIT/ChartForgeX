@@ -69,7 +69,7 @@ public static class MermaidRadarRendering {
         document.ToVisualArtifact(options).ToPng();
 
     private static string ResolveTitle(MermaidRadarDocument document, MermaidRadarRenderOptions options) {
-        return MermaidHeading.Title(document, options.Title, document.Title, "Mermaid radar");
+        return MermaidHeading.Title(document, options.Title, document.Title);
     }
 
     private static string[] AxisLabels(MermaidRadarDocument document) {

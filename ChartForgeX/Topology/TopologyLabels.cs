@@ -62,5 +62,6 @@ public Func<ChartDescriptionFacts, string?>? AccessibleTextFormatter { get; set;
         return string.IsNullOrWhiteSpace(text) ? facts.EnglishText : text!;
     }
 
-    internal string Name(TopologyChart chart) => string.IsNullOrWhiteSpace(chart.Title) ? UntitledTopology : chart.Title!;
+    internal string Name(TopologyChart chart) => !string.IsNullOrWhiteSpace(chart.Title) ? chart.Title!
+        : string.IsNullOrWhiteSpace(chart.Accessibility.Name) ? UntitledTopology : chart.Accessibility.Name!;
 }

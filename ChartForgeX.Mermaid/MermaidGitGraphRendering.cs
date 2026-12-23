@@ -18,7 +18,7 @@ public static class MermaidGitGraphRendering {
         options ??= new MermaidGitGraphRenderOptions();
         var source = document.Configuration.GitGraph;
         var block = GitGraphBlock.Create()
-            .Title(MermaidHeading.Title(document, options.Title, null, "Mermaid git graph"))
+            .Title(MermaidHeading.Title(document, options.Title, null))
             .Subtitle(MermaidHeading.Subtitle(options.Subtitle))
             .Size(options.Width, options.Height)
             .Padding(options.Padding)

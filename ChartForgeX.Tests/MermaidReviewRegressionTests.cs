@@ -21,8 +21,10 @@ public sealed class MermaidReviewRegressionTests {
         var svg = XDocument.Parse(prepared.ToSvg());
         var edges = svg.Descendants().Where(element => (string?)element.Attribute("data-cfx-role") == "topology-edge").ToArray();
         Assert.Equal(new[] { "OpenTriangle", "OpenDiamond" }, edges.Select(element => (string?)element.Attribute("data-source-marker")));
-        var first = Number(edges[0], "data-route-start-y");
-        var second = Number(edges[1], "data-route-start-y");
+        // The diagram runs top to bottom, so both markers sit side by side on the bottom of User.
+        Assert.Equal(Number(edges[0], "data-route-start-y"), Number(edges[1], "data-route-start-y"), 3);
+        var first = Number(edges[0], "data-route-start-x");
+        var second = Number(edges[1], "data-route-start-x");
         Assert.True(Math.Abs(first - second) >= 16, "Different UML source markers must not cover each other.");
         var multiplicity = svg.Descendants().Single(element => element.Name.LocalName == "text" && element.AncestorsAndSelf().Any(owner => (string?)owner.Attribute("data-cfx-role") == "topology-endpoint-label") && element.Value == "1");
         foreach (var edge in edges) {
@@ -59,7 +61,9 @@ public sealed class MermaidReviewRegressionTests {
         var layout = TopologyLayoutEngine.Prepare(chart, options: chart.ResolveRenderOptions(null));
         var nodes = layout.Nodes.ToDictionary(node => node.Id, StringComparer.Ordinal);
         var points = TopologyRenderPrimitives.EdgePoints(layout, layout.Edges[0], nodes);
-        Assert.InRange(DistanceFromSurface(nodes["User"], incoming ? points[^1] : points[0]), 0, .1);
+        // An association meets the figure, or ends just under the caption when it comes from below.
+        var end = incoming ? points[^1] : points[0];
+        Assert.True(DistanceFromSurface(nodes["User"], end) <= .1 || Math.Abs(end.Y - (nodes["User"].Y + nodes["User"].Height)) <= .1);
     }
 
     [Theory]

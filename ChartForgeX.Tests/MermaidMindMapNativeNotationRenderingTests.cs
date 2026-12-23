@@ -31,7 +31,7 @@ public sealed class MermaidMindMapNativeNotationRenderingTests {
         Assert.DoesNotContain(xml.Root!.Descendants(), element => element.Name.LocalName is "script" or "image" or "foreignObject" or "svg");
         Assert.DoesNotContain(xml.Descendants().Attributes(), attribute => attribute.Name.LocalName.StartsWith("on", StringComparison.OrdinalIgnoreCase));
         var texts = xml.Descendants().Where(element => element.Name.LocalName == "text").ToArray();
-        Assert.Contains(texts, element => element.Value == "Roadmap"); Assert.Contains(texts, element => element.Value == "service & data");
+        Assert.Contains(nodes, node => (string?)node.Attribute("data-node-label") == "Roadmap\nservice & data"); Assert.Contains(texts, element => element.Value == "Data");
         Assert.DoesNotContain(texts, element => element.Value.Contains("**", StringComparison.Ordinal) || element.Value.Contains("<br", StringComparison.Ordinal));
         var image = RasterImageDecoder.Decode(png); var size = artifact.MeasureRasterSize();
         Assert.Equal(((int)size.Width, (int)size.Height), (image.Width, image.Height));

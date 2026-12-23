@@ -17,7 +17,7 @@ public static partial class MermaidTreemapRendering {
         if (document == null) throw new ArgumentNullException(nameof(document));
         options ??= new MermaidTreemapRenderOptions();
         var chart = Chart.Create()
-            .Title(MermaidHeading.Title(document, options.Title, null, "Mermaid treemap"))
+            .Title(MermaidHeading.Title(document, options.Title, null))
             .Subtitle(MermaidHeading.Subtitle(options.Subtitle))
             .Size(options.Width, options.Height)
             .DataLabels()

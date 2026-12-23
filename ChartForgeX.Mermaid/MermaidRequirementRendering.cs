@@ -19,7 +19,7 @@ public static class MermaidRequirementRendering {
         var direction = ToLayoutDirection(document.Direction);
         var chart = TopologyChart.Create()
             .Id(string.IsNullOrWhiteSpace(options.Id) ? "mermaid-requirement" : options.Id!.Trim())
-            .Title(MermaidHeading.Title(document, options.Title, null, "Mermaid requirement diagram"))
+            .Title(MermaidHeading.Title(document, options.Title, null))
             .Subtitle(MermaidHeading.Subtitle(options.Subtitle))
             .Viewport(new TopologyViewport(options.Width, options.Height, options.Padding))
             .LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(direction);

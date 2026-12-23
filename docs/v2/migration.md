@@ -8,6 +8,17 @@ Upgrading an existing project? Move every ChartForgeX package to the same versio
 
 Coming from 4.x? Start with the [5.0 upgrade guide](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/v5/migration.md). It puts the changes most projects hit first, with 4.x and 5.0 code side by side, and lists the behaviour changes the compiler does not catch.
 
+## Mermaid diagrams keep ranks on one line
+
+Layered Mermaid diagrams now look the way Mermaid.js draws them. If a host relied on the earlier defaults:
+
+- **Ranks no longer wrap.** Nodes sit under the ones that lead to them and a wide source gives a wide drawing. To fold wide ranks into the requested width again, set `RankPlacement = TopologyRankPlacement.Wrapped` on the chart from `ToTopologyChart()`. Topology charts built in code still wrap by default; `TopologyRankPlacement.Aligned` opts them in.
+- **Class, state and ER diagrams run top to bottom** when the source states no `direction`. Add `direction LR` to keep a horizontal drawing.
+- **An untitled source draws no heading.** `VisualArtifact.Title` is empty instead of `Mermaid flowchart` and the like. The family name moved to `Accessibility.Name`, so the SVG `<title>` still names the drawing. Set the family option `Title` to show a heading.
+- **`MermaidResourceLimits.MaximumRasterPixels` defaults to 64000000** (was 16777216), so that a flowchart of a few hundred nodes exports to PNG. Set the old value to keep the tighter limit.
+- **Topology SVG leaves out empty attributes** on nodes and edges, such as `data-edge-label=""` or `data-scenario-ids=""`, together with zero label offsets, a zero routing priority and a rank span of one. Read a missing attribute as empty. Host metadata (`data-cfx-meta-*`) is written as given, but the `mermaid.curve.*` facts appear only when the source or its configuration names a curve.
+- **Sequence lifelines and fragment frames** use the theme's muted text colour instead of its border colour, and Mermaid lifelines are one pixel wide.
+
 ## Fluent methods named after properties
 
 ChartForgeX 5.0 generates its fluent methods from the model properties, the way CanopyX, ConsoleMonster and HtmlForgeX do. A method has the property's name and no `With` prefix, settings that belong together live in one settings object you configure through a callback, and an object initializer or a plain assignment sets the same property. `Configure*` methods are gone: the callback method is named after the settings object.
@@ -1130,7 +1141,7 @@ Number badge and number text semantic regions share the message's source ID with
 The ordinary adapter palette remains the default for omitted source paints. Explicit sequenceNumberColor and signalColor are lowered through their actual matching roles; full upstream preset synthesis is not claimed. New recipe/source examples use authored colors so native SVG/PNG and reference observations have a concrete paint contract.
 
 
-Sequence source default migration: omitted Mermaid settings now materialize the retained 12.2 mirror/footer, role fonts, centered message/note alignment, curved self routes, participant minima/separation and logical margins. SVG/PNG from previously unconfigured source intentionally changes; retain explicit source/native policies when a different presentation is required. Native `SequenceArtifact` null/empty policies retain incumbent output. `SequenceLayoutPolicy` appends FooterBottomMargin/FragmentTabMinimumWidth/Height; immutable rebuilds must preserve these and SelfMessageRouting. Optional `Paint.LifelineStroke` reuses ChartStrokeStyle and typed portable v2; source lifelines select solid0.5. Nonnegative bottom adjustments are supported; clipping through negative adjustments is rejected. Full upstream preset/look appearance is separately pending and is not implied by geometry/default lowering.
+Sequence source default migration: omitted Mermaid settings now materialize the retained 12.2 mirror/footer, role fonts, centered message/note alignment, curved self routes, participant minima/separation and logical margins. SVG/PNG from previously unconfigured source intentionally changes; retain explicit source/native policies when a different presentation is required. Native `SequenceArtifact` null/empty policies retain incumbent output. `SequenceLayoutPolicy` appends FooterBottomMargin/FragmentTabMinimumWidth/Height; immutable rebuilds must preserve these and SelfMessageRouting. Optional `Paint.LifelineStroke` reuses ChartStrokeStyle and typed portable v2; source lifelines select a solid one-unit line. Nonnegative bottom adjustments are supported; clipping through negative adjustments is rejected. Full upstream preset/look appearance is separately pending and is not implied by geometry/default lowering.
 
 ### Sequence source preset materialization and participant bands
 

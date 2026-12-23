@@ -55,7 +55,8 @@ public sealed class MermaidFamilyThemeTests {
 
     private static MermaidRenderResult Render(string kind, string init, MermaidPresentationOptions? presentation = null) =>
         MermaidRenderer.Render((init.Length == 0 ? string.Empty : "%%{init: " + init + "}%%\n") + Sources[Enum.Parse<MermaidDiagramKind>(kind)],
-            new MermaidRenderOptions { Presentation = presentation });
+            // The heading colour needs a heading.
+            new MermaidRenderOptions { Presentation = presentation, Treemap = new MermaidTreemapRenderOptions { Title = "Releases" } });
 
     // The mapping table and resolved roles are internal; these two reads keep the checks exhaustive without widening the API.
     private static IEnumerable<string> SupportedVariables(string kind) =>

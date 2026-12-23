@@ -174,7 +174,7 @@ public static partial class MermaidSequenceRendering {
     }
 
     private static string ResolveTitle(MermaidSequenceDocument document, MermaidSequenceRenderOptions options) =>
-        MermaidHeading.Title(document, options.Title, document.Title, "Mermaid sequence");
+        MermaidHeading.Title(document, options.Title, document.Title);
 
     private static SequenceArtifactMessageLineStyle ToLineStyle(string messageOperator) =>
         messageOperator.IndexOf("--", StringComparison.Ordinal) >= 0 ? SequenceArtifactMessageLineStyle.Dashed : SequenceArtifactMessageLineStyle.Solid;

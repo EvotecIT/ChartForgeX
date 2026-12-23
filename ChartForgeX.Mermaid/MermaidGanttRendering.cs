@@ -99,7 +99,7 @@ public static class MermaidGanttRendering {
         document.ToVisualArtifact(options).ToPng();
 
     private static string ResolveTitle(MermaidGanttDocument document, MermaidGanttRenderOptions options) {
-        return MermaidHeading.Title(document, options.Title, document.Title, "Mermaid Gantt");
+        return MermaidHeading.Title(document, options.Title, document.Title);
     }
 
     private static string FormatAxisValue(double value, MermaidGanttDocument document, ChartTimeTickUnit? effectiveInterval, TimeZoneInfo? displayZone) {

@@ -46,12 +46,13 @@ public sealed class TopologySingleGroupClearanceTests {
     [InlineData("BT", true, TopologyLayoutDirection.BottomToTop)]
     public void NamespaceOutsiderRemainsOutsideItsShellThroughDirectAndFencedExports(string direction, bool dark, TopologyLayoutDirection nativeDirection) {
         var source = (dark ? "%%{init: {'theme':'dark'}}%%\n" : "") + "classDiagram\n"
-            + (direction == "LR" ? "" : "direction " + direction + "\n") + Body;
+            + "direction " + direction + "\n" + Body;
         var direct = MermaidRenderer.Render(source);
         Assert.Empty(direct.Diagnostics);
         var artifact = Assert.IsType<VisualArtifact>(direct.Artifact);
         var facts = artifact.ToInterchangeEnvelope();
-        AssertClearance(facts, nativeDirection);
+        // Both relationships are written from User, so it comes first, as in Mermaid; the native chart above points at it.
+        AssertClearance(facts, Opposite(nativeDirection));
         var fenced = new MermaidVisualMarkupParser().Parse("```mermaid\n" + source + "\n```");
         Assert.Empty(fenced.Diagnostics);
         var fenceArtifact = Assert.Single(fenced.Artifacts);
@@ -82,6 +83,13 @@ public sealed class TopologySingleGroupClearanceTests {
         Assert.Equal((100d, 80d, 420d, 260d), (group.X, group.Y, group.Width, group.Height));
         Assert.Equal(new[] { (140d, 170d), (580d, 120d) }, facts.Nodes.Select(node => (node.X!.Value, node.Y!.Value)));
     }
+
+    private static TopologyLayoutDirection Opposite(TopologyLayoutDirection direction) => direction switch {
+        TopologyLayoutDirection.LeftToRight => TopologyLayoutDirection.RightToLeft,
+        TopologyLayoutDirection.RightToLeft => TopologyLayoutDirection.LeftToRight,
+        TopologyLayoutDirection.TopToBottom => TopologyLayoutDirection.BottomToTop,
+        _ => TopologyLayoutDirection.TopToBottom
+    };
 
     private static void AssertClearance(VisualArtifactInterchangeEnvelope facts, TopologyLayoutDirection direction) {
         var group = Assert.Single(facts.Groups);

@@ -69,7 +69,7 @@ public static class MermaidPacketRendering {
         document.ToVisualArtifact(options).ToPng();
 
     private static string ResolveTitle(MermaidPacketDocument document, MermaidPacketRenderOptions options) {
-        return MermaidHeading.Title(document, options.Title, document.Title, "Mermaid packet");
+        return MermaidHeading.Title(document, options.Title, document.Title);
     }
 
     private static int TotalBits(MermaidPacketDocument document) =>

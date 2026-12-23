@@ -11,7 +11,7 @@ public static partial class MermaidTopologyRendering {
     public static TopologyChart ToTopologyChart(this MermaidKanbanDocument document, MermaidTopologyRenderOptions? options = null) {
         if (document == null) throw new ArgumentNullException(nameof(document));
         ValidateKanban(document); options ??= new MermaidTopologyRenderOptions();
-        var chart = CreateTopology(options, "mermaid-kanban", ResolveTitle(document, options, "Mermaid kanban"), TopologyLayoutMode.DenseGrouped, TopologyLayoutDirection.LeftToRight);
+        var chart = CreateTopology(options, "mermaid-kanban", ResolveTitle(document, options), TopologyLayoutMode.DenseGrouped, TopologyLayoutDirection.LeftToRight);
         var settings = document.Configuration.Kanban;
         if (settings?.Padding is double padding) chart.Viewport.Padding = padding;
         var taskWidth = settings?.SectionWidth is double sectionWidth ? Math.Max(1, sectionWidth - 48) : 180;

@@ -83,7 +83,7 @@ public static class MermaidVennRendering {
         document.ToVisualArtifact(options).ToPng();
 
     private static string ResolveTitle(MermaidVennDocument document, MermaidVennRenderOptions options) {
-        return MermaidHeading.Title(document, options.Title, document.Title, "Mermaid Venn");
+        return MermaidHeading.Title(document, options.Title, document.Title);
     }
 }
 

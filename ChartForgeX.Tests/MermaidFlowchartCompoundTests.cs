@@ -134,13 +134,12 @@ public sealed class MermaidFlowchartCompoundTests {
             });
         });
         var route = Points(entry.Elements().Single(element => (string?)element.Attribute("data-cfx-role") == "topology-edge-line"));
-        // Basis interpolation bows the exterior leg; sample its actual ink rather than cubic control coordinates.
-        var outerX = route.Max(point => point.X);
-        var exterior = route.Where(point => point.X >= outerX - 1).ToArray();
+        // Sample the longest vertical leg, which runs outside or into the groups.
+        var exterior = route.GroupBy(point => Math.Round(point.X)).OrderByDescending(leg => leg.Max(point => point.Y) - leg.Min(point => point.Y)).First().ToArray();
         Assert.True(exterior.Max(point => point.Y) - exterior.Min(point => point.Y) > 20,
             "The group-entry route must retain a long exterior leg.");
-        var middleY = (exterior.Min(point => point.Y) + exterior.Max(point => point.Y)) / 2;
-        var sample = exterior.OrderBy(point => Math.Abs(point.Y - middleY)).First();
+        // Near its start, clear of the label in the middle and the marker at the end.
+        var sample = new ChartPoint(exterior[0].X, exterior.Min(point => point.Y) + 10);
         var raster = PngReader.Decode(png);
         var x = (int)Math.Round(sample.X); var y = (int)Math.Round(sample.Y);
         Assert.InRange(x, 0, raster.Width - 7); Assert.InRange(y, 0, raster.Height - 1);

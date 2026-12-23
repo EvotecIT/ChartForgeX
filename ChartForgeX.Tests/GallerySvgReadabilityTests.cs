@@ -59,7 +59,7 @@ public sealed class GallerySvgReadabilityTests {
     [InlineData(null)]
     [InlineData("sequence-message-line")]
     [InlineData("sequence-notation")]
-    public void SourceLifelineGuidesKeepTheirHalfUnitDefaultWhileMessageAndActorInkStayGated(string? unreadableRole) {
+    public void SourceLifelineGuidesReadAtOneUnitWhileMessageAndActorInkStayGated(string? unreadableRole) {
         var output = Path.Combine(Path.GetTempPath(), "ChartForgeX-sequence-readability-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(output);
         try {
@@ -69,7 +69,7 @@ public sealed class GallerySvgReadabilityTests {
             var svg = XDocument.Parse(artifact.ToSvg());
             var lifelines = svg.Descendants().Where(element => (string?)element.Attribute("data-cfx-role") == "sequence-lifeline").ToArray();
             Assert.NotEmpty(lifelines);
-            Assert.All(lifelines, element => Assert.Equal("0.5", (string?)element.Attribute("stroke-width")));
+            Assert.All(lifelines, element => Assert.Equal("1", (string?)element.Attribute("stroke-width")));
             if (unreadableRole == "sequence-message-line") {
                 var message = svg.Descendants().First(element => (string?)element.Attribute("data-cfx-role") == unreadableRole);
                 message.SetAttributeValue("stroke-width", ".5");

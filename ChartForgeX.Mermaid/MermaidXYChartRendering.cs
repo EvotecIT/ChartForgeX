@@ -112,7 +112,7 @@ public static class MermaidXYChartRendering {
     }
 
     private static string ResolveTitle(MermaidXYChartDocument document, MermaidXYChartRenderOptions options) {
-        return MermaidHeading.Title(document, options.Title, document.Title, "Mermaid XY chart");
+        return MermaidHeading.Title(document, options.Title, document.Title);
     }
 
     private static ChartPoint[] BuildPoints(MermaidXYChartDocument document, MermaidXYChartSeries series) {
