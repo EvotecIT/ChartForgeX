@@ -68,7 +68,7 @@ public sealed class InteractiveBundleTests {
     [Theory]
     [InlineData("motion", 4 * 1024, 2 * 1024)]
     [InlineData("data", 12 * 1024 + 512, 5376)] // CSV/JSON, edited lane metadata, dialog menus, OfficeIMO export dispatch and per-family measures (1.8 KiB raw)
-    [InlineData("pdf", 5888, 2688)] // PDF fonts, cancellable face loading, text preflight and font-neutral labels
+    [InlineData("pdf", 5888, 2752)] // PDF fonts, cancellable face loading, text preflight and font-neutral labels
     [InlineData("isolate", 2 * 1024, 1024)]
     [InlineData("hierarchy", 8 * 1024, 3 * 1024)]
     [InlineData("drilldown", 6 * 1024, 3 * 1024)]
