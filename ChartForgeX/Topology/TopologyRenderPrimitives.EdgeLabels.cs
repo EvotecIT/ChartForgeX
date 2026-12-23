@@ -84,7 +84,8 @@ internal static partial class TopologyRenderPrimitives {
                 layouts.Add(new TopologyEdgeLabelLayout(edge, label, secondary, tertiary, explicitCenter.X, explicitCenter.Y, width, height, explicitAnchor.X, explicitAnchor.Y));
                 continue;
             }
-            if (edge.RouteLabelCenter is { } reserved && PlacesLabelAlongRoute(chart, options, edge)) {
+            // A route that was moved after layout leaves its reserved place behind.
+            if (edge.RouteLabelCenter is { } reserved && PlacesLabelAlongRoute(chart, options, edge) && LiesOnRoute(reserved, points, units)) {
                 placed.Add(LabelBox.FromCenter(reserved.X, reserved.Y, width, height));
                 layouts.Add(new TopologyEdgeLabelLayout(edge, label, secondary, tertiary, reserved.X, reserved.Y, width, height, reserved.X, reserved.Y));
                 continue;
@@ -114,6 +115,11 @@ internal static partial class TopologyRenderPrimitives {
         }
 
         return layouts;
+    }
+
+    private static bool LiesOnRoute(ChartPoint point, IReadOnlyList<ChartPoint> route, double tolerance) {
+        for (var i = 1; i < route.Count; i++) if (DistanceToSegment(point, (route[i - 1], route[i], 0)) <= tolerance) return true;
+        return false;
     }
 
     private static ChartPoint EdgeLabelAnchor(TopologyEdge edge, IReadOnlyDictionary<string, TopologyNode> nodes, ChartPoint routeAnchor, ChartPoint labelCenter) {

@@ -21,6 +21,17 @@ internal sealed partial class VisualTopologyCompiler {
         var right = graph.Length == 0 ? _chart.Viewport.Padding : graph.Max(rect => rect.Right);
         var top = graph.Length == 0 ? _chart.Viewport.Padding : graph.Min(rect => rect.Top);
         var bottoms = new Dictionary<TopologyAnnotationSide, double>();
+        // Notes that keep the place layout gave them are known first, so a gutter note clears them whatever their order.
+        var kept = new Dictionary<TopologyAnnotation, (ChartRect Bounds, IReadOnlyList<string> Lines)>();
+        foreach (var note in _chart.Annotations) {
+            if (note.Placement is not { } placement || note.TargetId == null) continue;
+            // A host that moved the described item after layout gets the note back in the gutter, where a line can still reach it.
+            var described = nodes.TryGetValue(note.TargetId, out var node) ? new ChartRect(node.X, node.Y, node.Width, node.Height)
+                : groups.TryGetValue(note.TargetId, out var group) ? new ChartRect(group.X, group.Y, group.Width, group.Height) : (ChartRect?)null;
+            if (described is not { } body || !Touches(body, placement.Leader)) continue;
+            var lines = MeasureNote(note, out var width, out var height);
+            kept[note] = (new ChartRect(placement.Origin.X, placement.Origin.Y, width, height), lines);
+        }
 
         foreach (var note in _chart.Annotations) {
             var units = note.PreparedDefaultUnits;
@@ -32,15 +43,16 @@ internal sealed partial class VisualTopologyCompiler {
                 else if (_options.View != null && (_source.Nodes.Exists(item => item.Id == note.TargetId) || _source.Groups.Exists(item => item.Id == note.TargetId))) continue;
                 else throw new ArgumentException("Topology annotation '" + note.Id + "' references unknown node or group '" + note.TargetId + "'.");
             }
-            var lines = MeasureNote(note, out var width, out var height);
-            // A host that moved the described item after layout gets the note back in the gutter, where a line can still reach it.
-            if (note.Placement is { } placement && target is { } described && Touches(described, placement.Leader)) {
-                _annotations.Add((note, new ChartRect(placement.Origin.X, placement.Origin.Y, width, height), placement.Leader, lines));
+            if (kept.TryGetValue(note, out var place)) {
+                _annotations.Add((note, place.Bounds, note.Placement!.Leader, place.Lines));
                 continue;
             }
+            var lines = MeasureNote(note, out var width, out var height);
             var y = target?.Y ?? top;
             if (bottoms.TryGetValue(note.Side, out var bottom)) y = Math.Max(y, bottom + 16 * units);
             var x = note.Side == TopologyAnnotationSide.Left ? left - width - TopologyLayoutEngine.NoteReach * units : right + TopologyLayoutEngine.NoteReach * units;
+            foreach (var (occupied, _) in kept.Values.OrderBy(item => item.Bounds.Top))
+                if (x < occupied.Right && x + width > occupied.Left && y < occupied.Bottom + 16 * units && y + height + 16 * units > occupied.Top) y = occupied.Bottom + 16 * units;
             var bounds = new ChartRect(x, y, width, height);
             IReadOnlyList<ChartPoint> leader = Array.Empty<ChartPoint>();
             if (target.HasValue) {

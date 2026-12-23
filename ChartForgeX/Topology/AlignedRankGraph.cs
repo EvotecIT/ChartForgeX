@@ -64,6 +64,8 @@ internal sealed partial class AlignedRankGraph {
         foreach (var node in _nodes) { node.CrossBefore += node.BesideBefore; node.CrossAfter += node.BesideAfter; }
         BreakCycles();
         foreach (var edge in _edges) if (!edge.IsLoop) _paths.Add(new Path(edge));
+        // An edge passes at least the ranks it asks for, so an excessive request is turned down before any rank is numbered.
+        if (_paths.Sum(path => path.Edge.MinimumSpan - 1L) > MaximumPassingItems) return false;
         AssignRanks();
         PlaceBorders();
         if (!BuildItems()) return false;

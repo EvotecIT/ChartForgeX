@@ -181,6 +181,49 @@ public sealed class TopologyAlignedRankLayoutTests {
         }
     }
 
+    /// <summary>A rank span too large to reserve a lane for falls back to the wrapped layout instead of numbering every rank.</summary>
+    [Theory]
+    [InlineData(1_000_000_000)]
+    [InlineData(int.MaxValue)]
+    public void ExcessiveRankSpan_FallsBackToTheWrappedLayout(int span) {
+        TopologyChart Chart(TopologyRankPlacement placement) {
+            var chart = TopologyChart.Create().LayoutMode(TopologyLayoutMode.Layered).RankPlacement(placement).AddAutoNode("a", "A").AddAutoNode("b", "B").AddEdge("ab", "a", "b");
+            chart.Edges[0].MinimumRankSpan = span;
+            return chart;
+        }
+        // The wrapped layout centres its ranks in the viewport; how far they lie apart is what the span decides.
+        static IEnumerable<double> Places(TopologyChart chart) => chart.Prepare().LayoutChart.Nodes.Select(node => node.Y);
+        Assert.Equal(Places(Chart(TopologyRankPlacement.Wrapped)), Places(Chart(TopologyRankPlacement.Aligned)));
+    }
+
+    /// <summary>A label keeps its reserved place through a round trip, and follows its edge when the host moves the nodes afterwards.</summary>
+    [Fact]
+    public void RestoredLabel_FollowsAnEdgeThatWasMoved() {
+        var saved = ((MermaidFlowchartDocument)MermaidRenderer.Render("flowchart TB\nA -->|carries| B").Document!).ToTopologyChart().Prepare();
+        var json = saved.ToInterchangeEnvelope().ToJson();
+        var unchanged = VisualArtifactInterchangeEnvelope.FromJson(json).ToTopologyChart();
+        var expected = Assert.Single(saved.Analyze().EdgeLabels).Bounds; var actual = Assert.Single(unchanged.Prepare().Analyze().EdgeLabels).Bounds;
+        Assert.Equal(expected.X, actual.X, 3); Assert.Equal(expected.Y, actual.Y, 3);
+
+        var moved = VisualArtifactInterchangeEnvelope.FromJson(json).ToTopologyChart();
+        foreach (var node in moved.Nodes) node.X += 400;
+        moved.Edges[0].Waypoints.Clear(); moved.Viewport.Width += 400;
+        AssertLabelsNameTheirOwnEdge(moved.Prepare(), "moved");
+    }
+
+    /// <summary>A note without a target stays in the gutter, clear of the notes that stand beside what they describe.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void GutterNotes_ClearAttachedOnes(bool attachedFirst) {
+        var chart = TopologyChart.Create().LayoutMode(TopologyLayoutMode.Layered).RankPlacement(TopologyRankPlacement.Aligned).AddAutoNode("a", "A");
+        chart.Annotations.Add(new TopologyAnnotation("free", "Unattached", null, TopologyAnnotationSide.Right));
+        chart.Annotations.Insert(attachedFirst ? 0 : 1, new TopologyAnnotation("held", "One\nTwo\nThree\nFour\nFive\nSix", "a", TopologyAnnotationSide.Right));
+        var notes = chart.Prepare().Visual.Scene.Regions.Where(region => region.Role == "topology-annotation").ToDictionary(region => region.Id, region => region.Bounds);
+        var (free, held) = (notes["free"], notes["held"]);
+        Assert.False(free.Left < held.Right && free.Right > held.Left && free.Top < held.Bottom && free.Bottom > held.Top, free + " covers " + held);
+    }
+
     /// <summary>In every sample source a label lies on its own edge, or beside it and nearer to it than to any other.</summary>
     [Fact]
     public void SampleSources_KeepEveryLabelOnItsOwnEdge() {
