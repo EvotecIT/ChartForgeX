@@ -195,13 +195,14 @@ dotnet test ./ChartForgeX.Tests -c Release --filter "FullyQualifiedName~DataRend
 
 The budgets are an update p95 of 16 ms, at most one task over 50 ms per 1,000 updates, at most 2,000 DOM nodes, no added listeners and a heap that ends within 1.5 times its start.
 
-Measured on 21 December 2026 on an Apple M5 Max with .NET 10 and headless Chromium, with other work running on the machine. *Before* drew an element per observation and a fresh SVG per update.
+Measured on 21 and 23 December 2026 on an Apple M5 Max with .NET 10 and headless Chromium, with other work running on the machine. *Before* drew an element per observation and a fresh SVG per update.
 
 | Run | Updates | Median | p95 | Max | Tasks over 50 ms | JS heap start → end | DOM nodes |
 | --- | ---: | ---: | ---: | ---: | ---: | --- | ---: |
 | Before | 40 | 48.3 ms | 67.6 ms | 92.1 ms | 24 | | 40,077 |
 | Back to back | 3,000 | 1.5 ms | 1.8 ms | 6.5 ms | 0 | 2.33 → 2.66 MiB | 409 |
 | Five per second for 10 minutes | 3,000 | 1.7 ms | 2.1 ms | 5.1 ms | 0 | 2.34 → 2.62 MiB | 409 |
+| Five per second for 30 minutes | 9,000 | 1.9 ms | 4.7 ms | 7.1 ms | 0 | 2.34 → 2.63 MiB | 409 |
 
 ## Period on show
 

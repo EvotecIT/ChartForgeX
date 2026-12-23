@@ -47,7 +47,7 @@ These attributes identify data marks in every family and carry the display text 
 
 Interactive HTML writes a run of 16 or more neighbouring marks once, as columns in `<g data-cfx-marks>`, with their painted children after it. The runtime rebuilds one element per mark before the chart is bound, with the roles, attributes and accessible names on this page, so host scripts and styles find them as before. `ToSvg` and downloaded SVG always carry the marks as elements.
 
-Read marks, `data-cfx-prepared-chart` or their accessible names after the chart's `data-cfx-runtime-bound` attribute is `true`, or in a script that runs after the ChartForgeX runtime. `data-cfx-marks` and its contents are not part of the contract. Without JavaScript the drawing is complete, but the marks in such a run have no accessible names of their own; the chart's title and description still do.
+Read marks, `data-cfx-prepared-chart` or their accessible names after the chart's `data-cfx-runtime-bound` attribute is `true`. The runtime mounts the charts on the page when it starts; for a chart you insert later, call `ChartForgeXCharts.mount(root)` first. `data-cfx-marks` and its contents are not part of the contract. Without JavaScript the drawing is complete, but the marks in such a run have no accessible names of their own; the chart's title and description still do.
 
 ### Enhance hooks
 
