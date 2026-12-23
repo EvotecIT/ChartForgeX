@@ -7872,7 +7872,7 @@
         "outputScale": 1,
         "minVisiblePixels": 227285,
         "minTransparentPixels": 0,
-        "minDistinctColors": 937,
+        "minDistinctColors": 944,
         "maxEdgeInkPixels": 0
       }
     },
@@ -7897,7 +7897,7 @@
         "outputScale": 1,
         "minVisiblePixels": 227285,
         "minTransparentPixels": 0,
-        "minDistinctColors": 964,
+        "minDistinctColors": 992,
         "maxEdgeInkPixels": 0
       }
     },
@@ -7922,7 +7922,7 @@
         "outputScale": 1,
         "minVisiblePixels": 227285,
         "minTransparentPixels": 0,
-        "minDistinctColors": 937,
+        "minDistinctColors": 944,
         "maxEdgeInkPixels": 0
       }
     },
@@ -7947,7 +7947,7 @@
         "outputScale": 1,
         "minVisiblePixels": 227285,
         "minTransparentPixels": 0,
-        "minDistinctColors": 964,
+        "minDistinctColors": 992,
         "maxEdgeInkPixels": 0
       }
     },
@@ -10747,7 +10747,7 @@
         "outputScale": 1,
         "minVisiblePixels": 90097,
         "minTransparentPixels": 0,
-        "minDistinctColors": 353,
+        "minDistinctColors": 330,
         "maxEdgeInkPixels": 0
       }
     },
@@ -10772,7 +10772,7 @@
         "outputScale": 1,
         "minVisiblePixels": 90097,
         "minTransparentPixels": 0,
-        "minDistinctColors": 373,
+        "minDistinctColors": 352,
         "maxEdgeInkPixels": 0
       }
     },
@@ -10797,7 +10797,7 @@
         "outputScale": 1,
         "minVisiblePixels": 90097,
         "minTransparentPixels": 0,
-        "minDistinctColors": 353,
+        "minDistinctColors": 330,
         "maxEdgeInkPixels": 0
       }
     },
@@ -10822,7 +10822,7 @@
         "outputScale": 1,
         "minVisiblePixels": 90097,
         "minTransparentPixels": 0,
-        "minDistinctColors": 373,
+        "minDistinctColors": 352,
         "maxEdgeInkPixels": 0
       }
     },
