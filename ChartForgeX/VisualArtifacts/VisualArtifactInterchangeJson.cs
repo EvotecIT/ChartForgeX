@@ -61,6 +61,7 @@ internal static partial class VisualArtifactInterchangeJson {
         .LimitArray("dashPattern", VisualArtifactInterchangeValidation.MaximumDashPatternValues)
         .LimitArray("waypoints", VisualArtifactInterchangeValidation.MaximumWaypointsPerEdge)
         .LimitArray("resolvedRoute", VisualArtifactInterchangeValidation.MaximumWaypointsPerEdge)
+        .LimitArray("leader", VisualArtifactInterchangeValidation.MaximumWaypointsPerEdge)
         .LimitObject("surfaceElements", 4)
         .LimitObject("extensions", VisualArtifactInterchangeValidation.MaximumExtensionEntries)
         .LimitDepth(MaximumJsonDepth)
@@ -334,6 +335,7 @@ internal static partial class VisualArtifactInterchangeJson {
             SequenceAnnotation(writer, annotation.Sequence);
             OptionalNumber(writer, "topologyDefaultUnits", annotation.TopologyDefaultUnits);
             Rectangle(writer, "topologyRoutingViewport", annotation.TopologyRoutingViewport);
+            NotePlacement(writer, annotation.TopologyPlacement);
             Extensions(writer, annotation.Extensions);
             writer.EndObject();
         }
@@ -479,6 +481,7 @@ internal static partial class VisualArtifactInterchangeJson {
             annotation.Sequence = ReadSequenceAnnotation(item);
             annotation.TopologyDefaultUnits = OptionalNumber(item, "topologyDefaultUnits");
             annotation.TopologyRoutingViewport = OptionalRectangle(item, "topologyRoutingViewport");
+            annotation.TopologyPlacement = ReadNotePlacement(item);
             ReadExtensions(item, annotation.Extensions);
             target.Add(annotation);
         }

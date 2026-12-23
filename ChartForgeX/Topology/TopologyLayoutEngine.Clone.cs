@@ -44,7 +44,8 @@ internal static partial class TopologyLayoutEngine {
         foreach (var group in chart.Groups) copy.Groups.Add(Clone(group));
         foreach (var node in chart.Nodes) copy.Nodes.Add(Clone(node));
         foreach (var edge in chart.Edges) copy.Edges.Add(Clone(edge));
-        foreach (var note in chart.Annotations) copy.Annotations.Add(new TopologyAnnotation(note.Id, note.Text, note.TargetId, note.Side) { PreparedDefaultUnits = note.PreparedDefaultUnits, PreparedRoutingViewport = note.PreparedRoutingViewport });
+        foreach (var note in chart.Annotations) copy.Annotations.Add(new TopologyAnnotation(note.Id, note.Text, note.TargetId, note.Side) { PreparedDefaultUnits = note.PreparedDefaultUnits, PreparedRoutingViewport = note.PreparedRoutingViewport,
+            MeasuredSize = note.MeasuredSize, Placement = note.Placement });
         copy.PathDecorations.AddRange(chart.PathDecorations); // Immutable path and paint captures may be shared safely.
         foreach (var scenario in chart.Scenarios) copy.Scenarios.Add(TopologyScenarioCloner.Clone(scenario));
         return copy;

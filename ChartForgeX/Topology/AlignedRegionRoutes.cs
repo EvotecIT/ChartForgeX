@@ -20,6 +20,8 @@ internal sealed class AlignedRegionRoutes {
     private readonly Dictionary<string, HashSet<TopologyEdge>> _reversed = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Dictionary<TopologyEdge, Part>> _parts = new(StringComparer.Ordinal);
 
+    private readonly Dictionary<string, List<TopologyAnnotation>> _notes = new(StringComparer.Ordinal);
+
     /// <param name="chart">The prepared chart.</param>
     /// <param name="nodes">Its nodes by id.</param>
     /// <param name="groups">Its groups by id.</param>
@@ -62,7 +64,16 @@ internal sealed class AlignedRegionRoutes {
         parts[edge] = new Part(points.ToList(), labelCenter);
     }
 
+    /// <summary>Keeps a note placed in a region, which moves with it.</summary>
+    internal void AddNote(string? region, TopologyAnnotation note, ChartPoint origin, IEnumerable<ChartPoint> leader) {
+        note.Placement = new TopologyNotePlacement(origin, leader);
+        if (!_notes.TryGetValue(region ?? Root, out var notes)) _notes[region ?? Root] = notes = new List<TopologyAnnotation>();
+        notes.Add(note);
+    }
+
     internal void Shift(string? region, double dx, double dy) {
+        if (_notes.TryGetValue(region ?? Root, out var notes))
+            foreach (var note in notes) note.Placement = note.Placement!.Transform(point => new ChartPoint(point.X + dx, point.Y + dy));
         if (!_parts.TryGetValue(region ?? Root, out var parts)) return;
         foreach (var part in parts.Values) part.Shift(dx, dy);
     }

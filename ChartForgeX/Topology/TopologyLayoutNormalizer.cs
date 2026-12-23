@@ -276,6 +276,7 @@ internal static class TopologyLayoutNormalizer {
             node.Y += dy;
         }
 
+        foreach (var note in chart.Annotations) note.Placement = note.Placement?.Transform(point => new ChartPoint(point.X + dx, point.Y + dy));
         for (var index = 0; index < chart.PathDecorations.Count; index++)
             chart.PathDecorations[index] = chart.PathDecorations[index].Transform(point => new ChartPoint(point.X + dx, point.Y + dy), 1);
         foreach (var edge in chart.Edges) {

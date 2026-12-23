@@ -10,7 +10,7 @@ internal static partial class VisualArtifactInterchangeValidation {
         if (envelope.Presentation?.CapturedEffects.Count > 0 || envelope.Presentation?.Frame != null || envelope.Presentation?.ContextFont != null || envelope.Presentation?.TurbulenceSource != null) return true;
         if(envelope.Flow?.ViewportPadding!=null||envelope.Flow?.ExportFormats!=null)return true;
         foreach(var node in envelope.Nodes)if(node?.Flow?.AuthoredWidth!=null||node?.Flow?.AuthoredHeight!=null)return true;
-        foreach (var note in envelope.Annotations) if (note?.TopologyDefaultUnits != null || note?.TopologyRoutingViewport != null) return true;
+        foreach (var note in envelope.Annotations) if (note?.TopologyDefaultUnits != null || note?.TopologyRoutingViewport != null || note?.TopologyPlacement != null) return true;
         if (envelope.Sequence is { } surface &&
             (surface.NoteShadow != null || surface.FragmentTabShadow != null || surface.BackgroundShadow != null)) return true;
         foreach (var node in envelope.Nodes) if (node?.Sequence?.SurfaceShadow != null) return true;

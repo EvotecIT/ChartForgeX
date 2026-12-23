@@ -54,6 +54,7 @@ internal static partial class TopologyLayoutEngine {
             if (after) { route.SourcePort = offset; route.SourceClearance = clearance; } else { route.TargetPort = offset; route.TargetClearance = clearance; }
             planned.Add((route, edge, fromSource != after));
         }
+        var notes = new AlignedNotes(chart, graph, placed, horizontal, reversed);
         if (!graph.Layout()) return null;
 
         var bounds = graph.Bounds;
@@ -74,6 +75,7 @@ internal static partial class TopologyLayoutEngine {
             var points = route.Points.Select(At);
             routes.Add(region, edge, backward ? points.Reverse() : points, route.LabelCenter is { } labelCenter ? At(labelCenter) : null);
         }
+        notes.Place(region, routes, At);
         var origin = At(new ChartPoint(bounds.Left, reversed ? bounds.Bottom : bounds.Top));
         return new ChartRect(origin.X, origin.Y, horizontal ? bounds.Height : bounds.Width, horizontal ? bounds.Width : bounds.Height);
 

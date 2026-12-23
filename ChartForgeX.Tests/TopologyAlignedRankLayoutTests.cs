@@ -113,6 +113,44 @@ public sealed class TopologyAlignedRankLayoutTests {
             Assert.DoesNotContain(first.Value, a => second.Value.Any(b => Shared(a, b) > 1));
     }
 
+    /// <summary>A note stands beside what it describes, on a short line that passes nothing else and follows no border.</summary>
+    [Theory]
+    [InlineData("[*] --> f\nstate f <<fork>>\nf --> Ready\nf --> Waiting\nnote right of Ready : Beside Ready\nnote right of Ready : Below the first\nnote left of Waiting : Between the two")]
+    [InlineData("[*] --> Active\nstate Active {\n[*] --> Off\nOff --> On : switch\n--\n[*] --> Idle\nIdle --> Busy\n}\nnote right of On : Independent region\nnote left of Active : Whole composite")]
+    [InlineData("direction LR\nstate Outer {\ndirection TB\nstate Inner {\nA --> B\n}\n}\nOutside --> Outer\nOuter --> After\nnote right of Outer : Composite note\nnote left of Outside : First")]
+    [InlineData("A --> B : go\nB --> B : again\nA --> C\nnote right of B : Beside the loop")]
+    public void AttachedNotes_StandBesideWhatTheyDescribe(string body) {
+        var prepared = ((MermaidStateDocument)MermaidRenderer.Render("stateDiagram-v2\n" + body).Document!).ToTopologyChart().Prepare();
+        var chart = prepared.LayoutChart;
+        var boxes = chart.Nodes.Select(node => (node.Id, Box: new ChartRect(node.X, node.Y, node.Width, node.Height))).ToArray();
+        var groups = chart.Groups.Select(group => (group.Id, Box: new ChartRect(group.X, group.Y, group.Width, group.Height))).ToArray();
+        var notes = chart.Annotations.Select(note => (Note: note, Box: new ChartRect(note.Placement!.Origin.X, note.Placement.Origin.Y, note.MeasuredSize!.Value.X, note.MeasuredSize.Value.Y))).ToArray();
+        foreach (var (note, box) in notes) {
+            var target = boxes.Concat(groups).Single(item => item.Id == note.TargetId).Box;
+            var legs = Segments(note.Placement!.Leader).ToArray();
+            Assert.InRange(Distance(target, legs[0]), 0, .01);
+            Assert.InRange(Distance(box, legs[^1]), 0, .01);
+            Assert.InRange(legs.Sum(leg => Math.Abs(leg.A.X - leg.B.X) + Math.Abs(leg.A.Y - leg.B.Y)), 20, 150);
+            Assert.True(note.Side == TopologyAnnotationSide.Left ? box.Right < target.Left : box.Left > target.Right);
+            var others = boxes.Where(item => item.Id != note.TargetId).Concat(notes.Where(item => item.Note != note).Select(item => (item.Note.Id, item.Box)));
+            Assert.All(others, other => {
+                Assert.True(legs.Min(leg => Distance(other.Box, leg)) > 2, note.Text + "'s line touches " + other.Id);
+                Assert.False(box.Left < other.Box.Right && other.Box.Left < box.Right && box.Top < other.Box.Bottom && other.Box.Top < box.Bottom, note.Text + " covers " + other.Id);
+            });
+            Assert.All(groups, group => Assert.DoesNotContain(legs, leg => Borders(group.Box).Any(border => Shared(leg, border) > 1)));
+            foreach (var edge in chart.Edges) Assert.DoesNotContain(Segments(Route(chart, edge)), other => legs.Any(leg => Meets(leg, other)));
+        }
+        // A saved diagram opens with its notes where they were.
+        var restored = VisualArtifactInterchangeEnvelope.FromJson(prepared.ToInterchangeEnvelope().ToJson()).ToTopologyChart().Prepare();
+        Assert.Equal(Leaders(prepared.ToSvg()), Leaders(restored.ToSvg()));
+    }
+
+    private static IEnumerable<(ChartPoint A, ChartPoint B)> Borders(ChartRect box) =>
+        Segments(new[] { new ChartPoint(box.Left, box.Top), new ChartPoint(box.Right, box.Top), new ChartPoint(box.Right, box.Bottom), new ChartPoint(box.Left, box.Bottom), new ChartPoint(box.Left, box.Top) });
+
+    private static string?[] Leaders(string svg) => System.Xml.Linq.XDocument.Parse(svg).Descendants()
+        .Where(element => (string?)element.Attribute("data-cfx-role") == "topology-annotation-leader").Select(element => (string?)element.Attribute("d")).ToArray();
+
     [Fact]
     public void WrappedPlacement_StaysTheDefaultForTopologyCharts() {
         var chart = TopologyChart.Create().Viewport(new TopologyViewport(480, 900, 24)).LayoutMode(TopologyLayoutMode.Layered)
@@ -159,7 +197,7 @@ public sealed class TopologyAlignedRankLayoutTests {
     }
 
     private static IReadOnlyList<ChartPoint> Route(TopologyChart chart, TopologyEdge edge) =>
-        TopologyRenderPrimitives.EdgePoints(chart, edge, chart.Nodes.ToDictionary(node => node.Id));
+        TopologyRenderPrimitives.EdgePoints(chart, edge, TopologyGroupEndpoints.Resolve(chart));
 
     private static TopologyNode Node(TopologyChart chart, int index) => chart.Nodes.Single(node => node.Id == "n" + index || node.Id == "C" + index);
     private static double Centre(TopologyChart chart, int index, bool vertical) =>

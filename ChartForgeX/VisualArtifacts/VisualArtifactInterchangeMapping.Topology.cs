@@ -214,7 +214,8 @@ public static partial class VisualArtifactInterchangeMapping {
             || !Enum.TryParse<TopologyAnnotationSide>(source.Placement, out var side)
             || !Enum.IsDefined(typeof(TopologyAnnotationSide), side) || side.ToString() != source.Placement)
             throw new NotSupportedException("Native topology annotations require a TopologyNote, Left/Right placement, at most one attachment, and no indexed spans or extension data.");
-        return new TopologyAnnotation(source.Id, source.Text, source.TargetIds.Count == 0 ? null : source.TargetIds[0], side) { PreparedDefaultUnits = source.TopologyDefaultUnits ?? 1, PreparedRoutingViewport = source.TopologyRoutingViewport };
+        return new TopologyAnnotation(source.Id, source.Text, source.TargetIds.Count == 0 ? null : source.TargetIds[0], side) { PreparedDefaultUnits = source.TopologyDefaultUnits ?? 1, PreparedRoutingViewport = source.TopologyRoutingViewport,
+            Placement = source.TopologyPlacement };
     }
 
     private static void RestoreTopologyMetadata(IEnumerable<KeyValuePair<string, string>> source, IDictionary<string, string> target) {

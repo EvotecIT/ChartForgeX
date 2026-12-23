@@ -185,7 +185,8 @@ public static partial class VisualArtifactInterchangeMapping {
         foreach (var note in prepared.Annotations) {
             var annotation = new VisualArtifactInterchangeAnnotation {
                 Id = ids.AddAnnotation(note.Id), Kind = "TopologyNote", Text = note.Text, Placement = note.Side.ToString(),
-                TopologyDefaultUnits = note.PreparedDefaultUnits == 1 ? null : note.PreparedDefaultUnits, TopologyRoutingViewport = note.PreparedRoutingViewport
+                TopologyDefaultUnits = note.PreparedDefaultUnits == 1 ? null : note.PreparedDefaultUnits, TopologyRoutingViewport = note.PreparedRoutingViewport,
+                TopologyPlacement = note.Placement
             };
             if (note.TargetId != null && (prepared.Nodes.Exists(item => item.Id == note.TargetId) || prepared.Groups.Exists(item => item.Id == note.TargetId))) annotation.TargetIds.Add(ids.Endpoint(note.TargetId));
             envelope.Annotations.Add(annotation);

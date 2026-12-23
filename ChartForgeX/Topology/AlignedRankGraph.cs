@@ -61,6 +61,7 @@ internal sealed partial class AlignedRankGraph {
             edge.LoopOffset = edge.Source.CrossAfter + LoopReach + edge.LabelCross / 2;
             edge.Source.CrossAfter = edge.LoopOffset + edge.LabelCross / 2;
         }
+        foreach (var node in _nodes) { node.CrossBefore += node.BesideBefore; node.CrossAfter += node.BesideAfter; }
         BreakCycles();
         foreach (var edge in _edges) if (!edge.IsLoop) _paths.Add(new Path(edge));
         AssignRanks();
@@ -135,8 +136,8 @@ internal sealed partial class AlignedRankGraph {
             top = Math.Min(top, main); bottom = Math.Max(bottom, main);
         }
         foreach (var node in _nodes) {
-            Include(node.Cross - node.CrossBefore, node.Main - node.MainSize / 2);
-            Include(node.Cross + node.CrossAfter, node.Main + node.MainSize / 2);
+            Include(node.Cross - node.CrossBefore, node.Main - node.MainExtent / 2);
+            Include(node.Cross + node.CrossAfter, node.Main + node.MainExtent / 2);
         }
         foreach (var edge in _edges) {
             if (!edge.IsLoop) continue;
@@ -249,7 +250,7 @@ internal readonly struct AlignedRankSpacing {
 internal sealed class AlignedRankNode {
     internal AlignedRankNode(int index, double crossSize, double mainSize, double portRoom) {
         Index = index; CrossSize = crossSize; MainSize = mainSize; PortRoom = portRoom;
-        CrossBefore = CrossAfter = crossSize / 2;
+        CrossBefore = CrossAfter = crossSize / 2; MainExtent = mainSize;
     }
 
     internal int Index { get; }
@@ -257,7 +258,13 @@ internal sealed class AlignedRankNode {
     internal double MainSize { get; }
     /// <summary>Gets how far from its centre an edge may meet this node.</summary>
     internal double PortRoom { get; }
-    internal double CrossBefore { get; }
+    /// <summary>Gets or sets the room its rank gives the node along the flow, which a taller companion beside it can widen.</summary>
+    internal double MainExtent { get; set; }
+    /// <summary>Gets or sets the room kept at the node's side, before it along the rank, for what belongs to it.</summary>
+    internal double BesideBefore { get; set; }
+    /// <summary>Gets or sets the room kept at the node's other side.</summary>
+    internal double BesideAfter { get; set; }
+    internal double CrossBefore { get; set; }
     internal double CrossAfter { get; set; }
     /// <summary>Gets or sets -1 for a point on the border before the first rank, 1 for one after the last, and 0 for a node.</summary>
     internal int Border { get; set; }

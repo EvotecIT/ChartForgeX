@@ -18,6 +18,7 @@ Layered Mermaid diagrams now look the way Mermaid.js draws them. If a host relie
 - **`MermaidResourceLimits.MaximumRasterPixels` defaults to 64000000** (was 16777216), so that a flowchart of a few hundred nodes exports to PNG. Set the old value to keep the tighter limit.
 - **Topology SVG leaves out empty attributes** on nodes and edges, such as `data-edge-label=""` or `data-scenario-ids=""`, together with zero label offsets, a zero routing priority and a rank span of one. Read a missing attribute as empty. Host metadata (`data-cfx-meta-*`) is written as given, but the `mermaid.curve.*` facts appear only when the source or its configuration names a curve.
 - **Sequence lifelines and fragment frames** use the theme's muted text colour instead of its border colour, and Mermaid lifelines are one pixel wide.
+- **Attached notes stand beside what they describe** instead of in a gutter outside the diagram. This applies to every topology chart with aligned ranks; wrapped and manual layouts and unattached notes keep the gutter.
 
 ## Fluent methods named after properties
 

@@ -72,7 +72,7 @@ internal sealed partial class AlignedRankGraph {
     private void PlaceMain() {
         _rankMain = new double[_ranks.Length];
         var sizes = new double[_ranks.Length];
-        foreach (var node in _nodes) sizes[node.Rank] = Math.Max(sizes[node.Rank], node.MainSize);
+        foreach (var node in _nodes) sizes[node.Rank] = Math.Max(sizes[node.Rank], node.MainExtent);
         foreach (var path in _paths) if (path.LabelItem != null) sizes[path.LabelItem.Rank] = Math.Max(sizes[path.LabelItem.Rank], path.Edge.LabelMain);
         var links = new List<Link>[_ranks.Length];
         for (var rank = 0; rank < links.Length; rank++) links[rank] = new List<Link>();

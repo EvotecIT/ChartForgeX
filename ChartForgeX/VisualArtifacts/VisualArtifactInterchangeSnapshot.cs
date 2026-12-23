@@ -214,6 +214,7 @@ internal static partial class VisualArtifactInterchangeSnapshot {
             StartIndex = source.StartIndex,
             EndIndex = source.EndIndex,
             Sequence = Copy(source.Sequence), TopologyDefaultUnits = source.TopologyDefaultUnits, TopologyRoutingViewport = source.TopologyRoutingViewport,
+            TopologyPlacement = source.TopologyPlacement,
         };
         foreach (var item in source.Extensions) copy.Extensions.Add(item.Key, item.Value);
         foreach (var item in source.TargetIds) copy.TargetIds.Add(item);

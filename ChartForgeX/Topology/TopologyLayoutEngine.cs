@@ -34,6 +34,7 @@ internal static partial class TopologyLayoutEngine {
         TopologyPreparedEdgePlan.ApplyLifecycle(copy);
         var authoredEdges = copy.Edges.Zip(chart.Edges, (working, authored) => (working, authored))
             .ToDictionary(pair => pair.working, pair => pair.authored);
+        if (copy.LayoutMode != TopologyLayoutMode.Manual) foreach (var note in copy.Annotations) note.Placement = null;
         copy.PreparedGroupHeaderParts = null;
         copy.PreparedGroupHeaderLayoutParts = null;
         copy.GroupHeaderLayout = null;

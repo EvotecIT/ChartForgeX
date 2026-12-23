@@ -248,7 +248,7 @@ internal static partial class VisualArtifactInterchangeValidation {
             }
             Extensions(annotation.Extensions, "annotation extensions");
             ValidateAnnotationSemantics(annotation, envelope);
-            ValidateNoteRoutingViewport(annotation, envelope);
+            ValidateNoteRoutingViewport(annotation, envelope); ValidateNotePlacement(annotation, envelope);
             if (annotation.TopologyDefaultUnits is double units) {
                 if (envelope.Family != VisualArtifactInterchangeFamily.Topology || annotation.Kind != "TopologyNote" || units <= 0
                     || double.IsNaN(units) || double.IsInfinity(units) || units * 320 > ChartForgeX.Topology.TopologyPathGeometry.MaximumCoordinate)

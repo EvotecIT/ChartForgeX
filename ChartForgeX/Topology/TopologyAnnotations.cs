@@ -11,10 +11,30 @@ public enum TopologyAnnotationSide {
     Right
 }
 
+/// <summary>The top left corner of a placed note and the corners of the line from its target to it.</summary>
+internal sealed class TopologyNotePlacement {
+    internal TopologyNotePlacement(ChartForgeX.Primitives.ChartPoint origin, IEnumerable<ChartForgeX.Primitives.ChartPoint> leader) {
+        Origin = origin; Leader = new List<ChartForgeX.Primitives.ChartPoint>(leader);
+    }
+
+    internal ChartForgeX.Primitives.ChartPoint Origin { get; }
+    internal IReadOnlyList<ChartForgeX.Primitives.ChartPoint> Leader { get; }
+
+    internal TopologyNotePlacement Transform(Func<ChartForgeX.Primitives.ChartPoint, ChartForgeX.Primitives.ChartPoint> move) {
+        var leader = new List<ChartForgeX.Primitives.ChartPoint>(Leader.Count);
+        foreach (var point in Leader) leader.Add(move(point));
+        return new TopologyNotePlacement(move(Origin), leader);
+    }
+}
+
 /// <summary>A visible note that does not introduce a graph node or relationship.</summary>
 public sealed class TopologyAnnotation {
     internal double PreparedDefaultUnits { get; set; } = 1;
     internal ChartForgeX.Primitives.ChartRect? PreparedRoutingViewport { get; set; }
+    /// <summary>Gets or sets the note's width and height as measured before layout.</summary>
+    internal ChartForgeX.Primitives.ChartPoint? MeasuredSize { get; set; }
+    /// <summary>Gets or sets where the layout put the note, with the line from its target; null keeps it in the side gutter.</summary>
+    internal TopologyNotePlacement? Placement { get; set; }
     /// <summary>Creates a note with stable identity and complete visible text.</summary>
     public TopologyAnnotation(string id, string text, string? targetId = null, TopologyAnnotationSide side = TopologyAnnotationSide.Right) {
         if (string.IsNullOrWhiteSpace(id)) throw new ArgumentException("Annotation ids must not be empty.", nameof(id));
@@ -46,7 +66,7 @@ public sealed partial class TopologyNode {
 
 public sealed partial class TopologyChart {
     /// <summary>Gets diagram notes, separate from semantic nodes and edges.</summary>
-    /// <remarks>Notes are measured in side gutters and included in natural-size and fitted exports.
+    /// <remarks>A layered chart with aligned ranks places an attached note beside its node or group; other notes stand in side gutters. All are included in natural-size and fitted exports.
     /// Attached notes use dashed leaders. Their ids must be unique and attachments must reference existing nodes or groups.</remarks>
     public List<TopologyAnnotation> Annotations { get; } = new();
 }
