@@ -83,7 +83,7 @@ public sealed class TopologyGraphLinkedBrowserTests {
         await page.Locator(rootSelector).EvaluateAsync("root=>{ChartForgeXTopology.mount(root);ChartForgeXTopology.mount(root);window.lateEvents=0;root.addEventListener('cfx-topology-select',()=>lateEvents++);}");
         Assert.True(await page.Locator(rootSelector + " " + viewportSelector + ">svg").EvaluateAsync<bool>("svg=>svg.getBoundingClientRect().height>=287"));
         await page.Locator("[data-cfx-topology-fit]").ClickAsync();
-        await page.WaitForTimeoutAsync(150);
+        await page.Locator(rootSelector + " " + viewportSelector + ">svg").EvaluateAsync("svg=>Promise.all(svg.getAnimations().map(animation=>animation.finished))");
         var fit = await page.Locator(rootSelector).EvaluateAsync<JsonElement>("""
             (root,selector)=>{const viewport=root.querySelector(selector).getBoundingClientRect(),svg=root.querySelector(selector+'>svg').getBoundingClientRect();
               return {zoom:Number(root.dataset.cfxTopologyZoom),left:svg.left-viewport.left,right:svg.right-viewport.right};}
