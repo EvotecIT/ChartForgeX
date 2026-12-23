@@ -190,7 +190,7 @@ internal static partial class VisualScheduleCompiler {
                             else {
                                 VisualStateSceneTools.StateRect(builder, bounds, mark, ChartGanttLaneModel.BarRadius, "gantt-lane-item-shape");
                                 if (placed.Item.IsOpen) {
-                                    var shown = mark.Color.WithOpacity(mark.FillOpacity); var shownPaint = SvgPaint.Of(mark.Color, SvgColorRole.Status);
+                                    var shown = ChartColorMath.WithOpacity(mark.Color, mark.FillOpacity); var shownPaint = SvgPaint.Of(mark.Color, SvgColorRole.Status);
                                     var ink = ChartMarkText.OnPaintedMark(shown, mark.FillOpacity < 1 ? shownPaint.WithOpacity(shown, mark.FillOpacity) : shownPaint, backdrop);
                                     OpenEndArrow(chart, builder, bounds, ink.Color, ink.Paint);
                                 }
