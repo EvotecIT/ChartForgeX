@@ -19,9 +19,7 @@ internal static class MermaidHeading {
     /// <summary>Uses the source's own accessible title, or the family name for as long as there is no heading to announce either.</summary>
     internal static void Name(ChartForgeX.Accessibility.VisualAccessibility accessibility, MermaidDocument document, Func<string?> heading) {
         accessibility.Name = document.Accessibility.Name;
-        if (accessibility.Name != null) return;
-        var family = FamilyName(document);
-        accessibility.DefaultName(() => string.IsNullOrWhiteSpace(heading()) ? family : null);
+        accessibility.NameUntitled(FamilyName(document), heading);
     }
 
     private static string FamilyName(MermaidDocument document) => document switch {

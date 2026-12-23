@@ -76,6 +76,21 @@ public sealed class MermaidHeadingTests {
         Assert.Equal("Formats", Name(pie.Title("Formats").ToSvg()));
     }
 
+    [Fact]
+    public void AnUntitledDiagramKeepsItsFamilyNameWhenAnotherNameIsClearedOrTheArtifactIsCopied() {
+        var artifact = MermaidRenderer.Render("flowchart LR\nA --> B").Artifact!;
+        artifact.Accessibility.Name = "How a release moves";
+        Assert.Equal("How a release moves", artifact.Clone().Accessibility.Name);
+        artifact.Accessibility.Name = null;
+        Assert.Equal("Mermaid flowchart", artifact.Accessibility.Name);
+
+        var copy = artifact.Clone();
+        Assert.Equal("Mermaid flowchart", copy.Accessibility.Name);
+        copy.Title = "Release path";
+        Assert.Null(copy.Accessibility.Name);
+        Assert.Equal("Mermaid flowchart", artifact.Accessibility.Name);
+    }
+
     private static IEnumerable<string> Texts(string svg) => XDocument.Parse(svg).Descendants()
         .Where(element => element.Name.LocalName == "text").Select(element => element.Value);
 }
