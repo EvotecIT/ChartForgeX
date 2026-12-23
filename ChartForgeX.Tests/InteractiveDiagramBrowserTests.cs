@@ -104,6 +104,28 @@ public sealed class InteractiveDiagramBrowserTests {
     }
 
     [BrowserFact]
+    public async Task TheKeyboardReachesANoteBesideTheLastParticipant() {
+        if (!Enabled) return;
+        var sequence = SequenceArtifact.Create("note").AddParticipant("api", "API").AddParticipant("mail", "Mail")
+            .AddNote(SequenceArtifactNotePlacement.RightOf, new[] { "mail" }, "Messages wait here until the mailbox accepts them again");
+        sequence.Title = "Mail delivery";
+        await using var session = await OpenDiagramAsync(sequence.ToInteractiveHtmlPage());
+        var page = session.Page; var root = page.Locator(".cfx-diagram");
+        await page.SetViewportSizeAsync(300, 700);
+        var right = root.Locator("[data-cfx-diagram-side=\"right\"]");
+        await page.Keyboard.PressAsync("Tab");
+        await page.Keyboard.PressAsync("End");
+        Assert.Equal("mail", await Focused(page));
+        await Assertions.Expect(right).ToBeVisibleAsync();
+        for (var index = 0; index < 4; index++) await page.Keyboard.PressAsync("ArrowRight");
+        await Assertions.Expect(right).ToBeHiddenAsync();
+        Assert.Equal("mail", await Focused(page));
+        for (var index = 0; index < 4; index++) await page.Keyboard.PressAsync("ArrowLeft");
+        await Assertions.Expect(root.Locator("[data-cfx-diagram-side=\"left\"]")).ToBeHiddenAsync();
+        Assert.Equal("api", await Focused(page));
+    }
+
+    [BrowserFact]
     public async Task ANarrowSequenceStaysReadableAndScrollsToTheItemsReachedByKeyboard() {
         if (!Enabled) return;
         await using var session = await OpenDiagramAsync(Reset(numbered: true).ToInteractiveHtmlPage());

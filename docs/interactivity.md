@@ -1554,7 +1554,7 @@ The diagram is one tab stop. Arrow keys move through it in authored order (each 
 
 `context` is optional; omitted, the flow uses its own export request and the sequence its natural size and theme. A sequence taller than the requested height grows, as `ToSvg()` does. The drawing is prepared once without its own heading or background and cropped to its content, so the card has no empty bands. The runtime reads only the identities and text captured from that preparation, so it never recomputes layout. Control messages use the `Diagram*` and scenario step entries of `HtmlChartLocalization`.
 
-In a narrow host the drawing scrolls sideways before its text shrinks by more than an eighth. A shade marks each side it continues on, the scrollbar stays visible, and the item reached with the arrow keys or by playback is scrolled into view.
+In a narrow host the drawing scrolls sideways before its text shrinks by more than an eighth. A shade marks each side it continues on, the scrollbar stays visible, and the item reached with the arrow keys or by playback is scrolled into view. At the first or last item, the left or right arrow key scrolls on, so a note at the edge can be reached too.
 
 A host that already has a card and a heading turns them off, and names the diagram itself:
 

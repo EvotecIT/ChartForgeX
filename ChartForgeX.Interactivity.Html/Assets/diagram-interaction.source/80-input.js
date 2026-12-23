@@ -36,8 +36,13 @@
       if (next === undefined) return;
       event.preventDefault();
       const target = graph.items[Math.max(0, Math.min(last, next))];
-      // Moving onto the already focused item after Escape restores its readout.
-      if (target === item) { state.focused = item; render(); return; }
+      if (target === item) {
+        // Past the last item, the arrow scrolls on to what is not an item, such as a note beside the final participant.
+        const side = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+        if (side) stage.scrollLeft += side * stage.clientWidth / 2;
+        // Moving onto the already focused item after Escape restores its readout.
+        state.focused = item; render(); return;
+      }
       target.focus.focus({ preventScroll: false });
     });
     listen(window, 'resize', () => { updateShades(); if (!tooltip.hidden) render(); });
