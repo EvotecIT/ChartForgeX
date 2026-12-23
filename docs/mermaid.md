@@ -14,7 +14,7 @@ This split keeps ChartForgeX dependency-free at runtime, keeps Markdown support 
 
 Unconfigured diagrams, and sources that name Mermaid's `default` or `dark` theme, use Graphite in the matching light or dark mode. Every family draws on the theme's card surface, like a chart, with node surfaces one step toward the ink. Fonts come from `VisualTheme.Typography.Family`; a host theme or font override remains authoritative. Diagram headings use the shared chart scale (17-pixel titles, 15 on canvases narrower than 480 pixels), node captions keep a 13-pixel minimum and relationship/member text is smaller. Explicit source typography still applies.
 
-Every family shares one flat look. Connectors are single 1.5-pixel strokes without glow layers, solid unless the notation is dashed (dotted flowchart links, class dependencies, non-identifying ER relationships, traced requirement relationships). Relationship captions sit on a borderless chip just off the canvas tone that hugs the text, and multiplicities only mask their line. Cards with an icon (C4, architecture) fit their content up to a shared wrapping width. Sequence participants are flat; Mermaid's neo elevation applies when the source sets `look: neo` or names one of Mermaid's alternative themes. A C4 boundary whose containers form a chain lays that chain along the requested canvas's long axis, with people and external systems across it.
+Every family shares one flat look. Connectors are single 1.5-pixel strokes without glow layers, solid unless the notation is dashed (dotted flowchart links, class dependencies, non-identifying ER relationships, traced requirement relationships). Relationship captions sit on a borderless chip just off the canvas tone that hugs the text, and multiplicities only mask their line. Cards with an icon (C4, architecture) fit their content up to a shared wrapping width. Sequence participants are flat; Mermaid's neo elevation applies when the source sets `look: neo` or names one of Mermaid's alternative themes. A C4 boundary whose containers form a chain lays that chain along the requested canvas's long axis, with people and external systems across it. Text inside a node whose `fill` the source states without a `color` keeps the theme's text colour where it reads at 4.5:1, and otherwise turns to black or white; a stated `color` is drawn as written.
 
 Mermaid's alternative themes (`base`, `forest`, `neutral`, `neo`, `neo-dark` and the `redux` family) remain explicit opt-ins, and authored `themeVariables`, `classDef` and `style` declarations override the defaults:
 
@@ -466,6 +466,7 @@ Supported requirement parsing includes:
 - Element blocks with `type` and `docref`.
 - Relationship rows such as `element - satisfies -> requirement` and reverse-arrow variants.
 - Shared safe `classDef`, `class`, direct `style` and inline `:::class` paints, with native requirement fact rows and located unsupported-CSS diagnostics.
+- Boxes grow to show every field. A row longer than 260 units wraps instead of being cut.
 
 ```csharp
 using ChartForgeX.Mermaid;

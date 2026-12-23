@@ -36,6 +36,7 @@ public static class MermaidRequirementRendering {
             if (!string.IsNullOrWhiteSpace(requirement.Risk)) node.Metadata["mermaid.risk"] = requirement.Risk!;
             if (!string.IsNullOrWhiteSpace(requirement.VerifyMethod)) node.Metadata["mermaid.verifyMethod"] = requirement.VerifyMethod!;
             AddRequirementDetails(node, requirement);
+            node.FitLabelToContent = true;
             MermaidTopologyRendering.ApplyNodeStyle(node, requirement.Classes, MermaidStyleParser.Resolve(definitions, requirement.Classes, requirement.Styles, requirement.Span));
         }
 
@@ -47,6 +48,7 @@ public static class MermaidRequirementRendering {
             node.Metadata["mermaid.kind"] = "element";
             if (!string.IsNullOrWhiteSpace(element.ElementType)) node.Metadata["mermaid.elementType"] = element.ElementType!;
             if (!string.IsNullOrWhiteSpace(element.DocumentReference)) node.Metadata["mermaid.docref"] = element.DocumentReference!;
+            node.FitLabelToContent = true;
             if (element.ElementType != null) node.Details.Add(new TopologyNodeDetail { Label = "type", Value = element.ElementType });
             if (element.DocumentReference != null) node.Details.Add(new TopologyNodeDetail { Label = "docref", Value = element.DocumentReference });
             MermaidTopologyRendering.ApplyNodeStyle(node, element.Classes, MermaidStyleParser.Resolve(definitions, element.Classes, element.Styles, element.Span));

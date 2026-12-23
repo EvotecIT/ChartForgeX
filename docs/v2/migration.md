@@ -19,6 +19,8 @@ Layered Mermaid diagrams now look the way Mermaid.js draws them. If a host relie
 - **Topology SVG leaves out empty attributes** on nodes and edges, such as `data-edge-label=""` or `data-scenario-ids=""`, together with zero label offsets, a zero routing priority and a rank span of one. Read a missing attribute as empty. Host metadata (`data-cfx-meta-*`) is written as given, but the `mermaid.curve.*` facts appear only when the source or its configuration names a curve.
 - **Sequence lifelines and fragment frames** use the theme's muted text colour instead of its border colour, and Mermaid lifelines are one pixel wide.
 - **Attached notes stand beside what they describe** instead of in a gutter outside the diagram. This applies to every topology chart with aligned ranks; wrapped and manual layouts and unattached notes keep the gutter.
+- **Requirement boxes grow with their fields** and wrap rows longer than 260 units. Set `FitLabelToContent = false` on the nodes from `ToTopologyChart()` for the fixed 170-unit boxes.
+- **Text on a node's own `BackgroundColor`** changes to black or white when the theme's text colour falls below 4.5:1 on that fill. Set `LabelColor` to choose the colour yourself.
 
 ## Fluent methods named after properties
 

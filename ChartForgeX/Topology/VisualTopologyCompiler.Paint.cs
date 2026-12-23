@@ -52,15 +52,14 @@ internal sealed partial class VisualTopologyCompiler {
     private SvgPaint GroupLabelPaint(TopologyGroup group, ChartColor color, bool active, bool secondary = false) =>
         SourcePaint(group.LabelColor, color, SvgColorRole.Any, HighlightFactor(active), secondary ? _colors.MutedForeground : _colors.Foreground);
 
-    private ChartColor NodeSubtitleColor(TopologyNode node, bool active) =>
-        Highlight(node.SubtitleTextStyle?.Color ?? Color(node.LabelColor, _colors.MutedForeground), active);
+    private ChartColor NodeSubtitleColor(TopologyNode node, bool active, bool onBody = false) =>
+        Highlight(node.SubtitleTextStyle?.Color ?? BodyInk(onBody ? node : null, node.LabelColor, _colors.MutedForeground), active);
 
-    private SvgPaint NodeSubtitlePaint(TopologyNode node, bool active) =>
+    private SvgPaint NodeSubtitlePaint(TopologyNode node, bool active, bool onBody = false) =>
         node.SubtitleTextStyle?.Color is ChartColor color
-            ? SourcePaint(color.ToHexRgba(), NodeSubtitleColor(node, active), SvgColorRole.Any, HighlightFactor(active), _colors.MutedForeground)
-            : node.LabelColor == null
-                ? MutedPaint(NodeSubtitleColor(node, active), HighlightFactor(active))
-                : SourcePaint(node.LabelColor, NodeSubtitleColor(node, active), SvgColorRole.Any, HighlightFactor(active), _colors.MutedForeground);
+            ? SourcePaint(color.ToHexRgba(), NodeSubtitleColor(node, active, onBody), SvgColorRole.Any, HighlightFactor(active), _colors.MutedForeground)
+            : BodyInkPaint(onBody ? node : null, node.LabelColor, NodeSubtitleColor(node, active, onBody), active, secondary: true)
+                ?? MutedPaint(NodeSubtitleColor(node, active, onBody), HighlightFactor(active));
 
     private SvgPaint EdgeLabelSurfacePaint(TopologyEdge edge, ChartColor color, double opacity, bool cardFallback) =>
         edge.LabelBackgroundColor != null

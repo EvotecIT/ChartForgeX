@@ -23,6 +23,7 @@ internal sealed partial class VisualTopologyCompiler {
                 GrowShapeContent(node);
                 continue;
             }
+            if (WrapsDetails(node)) { GrowDetailCard(node, size); continue; }
             if (!CanFitNodeLabelToContent(node)) continue;
             var label = node.MaximumLabelCharacters.HasValue ? TrimTo(node.Label, node.MaximumLabelCharacters.Value) : node.Label;
             var source = label.Replace("\r\n", "\n").Replace('\r', '\n');
@@ -50,6 +51,43 @@ internal sealed partial class VisualTopologyCompiler {
                 if (bounds.Height < height) node.Height *= Math.Max(1.05, height / Math.Max(1, bounds.Height));
                 if (bounds.Width < width) node.Width *= Math.Max(1.05, width / Math.Max(1, bounds.Width));
             }
+        }
+    }
+
+    // A longer detail row wraps, so one sentence cannot stretch a card across the diagram.
+    private const double MaximumDetailTextWidth = 260;
+    private const int MaximumDetailRows = 24;
+
+    /// <summary>Tells whether a card grows to show its detail rows whole.</summary>
+    private bool WrapsDetails(TopologyNode node) => node.FitLabelToContent && node.Details.Count > 0
+        && EffectiveNodeDisplayMode(node, _options) == TopologyNodeDisplayMode.Card && !UseEnclosedShapeContent(node, TopologyNodeDisplayMode.Card, _options);
+
+    /// <summary>Counts the lines one detail takes at this output width: its written lines, or as many as wrapping needs.</summary>
+    private int DetailRowCount(TopologyNode node, TopologyNodeDetail detail, double width, double size) {
+        var written = TopologyTextLayout.AuthoredRowCount(NodeDetailText(detail), _options.AllowMultilineNodeLabels);
+        if (!WrapsDetails(node) || detail.BadgeStyle != null) return written;
+        return Math.Max(written, CaptionLines(DetailContent(detail), width - DetailGlyphReserve(detail) * _scale, CardDetailSize(size) * _scale, 400,
+            MaximumDetailRows, out _, detail.TextStyle, wrapLabel: true).Count);
+    }
+
+    // Lines of one wrapped sentence sit closer together than separate rows do.
+    private double DetailRowsHeight(TopologyNode node, TopologyNodeDetail detail, int rows, double rowHeight, double size) =>
+        rows > 1 && WrapsDetails(node) ? rowHeight + (rows - 1) * CaptionLineHeight(DetailContent(detail), CardDetailSize(size) * _scale, detail.TextStyle) : rows * rowHeight;
+
+    private static double DetailGlyphReserve(TopologyNodeDetail detail) => !string.IsNullOrWhiteSpace(detail.IconId) || detail.Status.HasValue ? 14 : 0;
+
+    private void GrowDetailCard(TopologyNode node, double size) {
+        // The painter keeps this much of the width for the glyph and its margins.
+        var margin = (HasInlineNodeGlyph(node, TopologyNodeDisplayMode.Card, _options) ? 44 : 10) + 12;
+        var details = node.Details.Max(detail => DetailGlyphReserve(detail) + CaptionNaturalWidth(DetailContent(detail), CardDetailSize(size), detail.TextStyle));
+        var heading = CaptionNaturalWidth(NodeCaptionContent(node), size);
+        if (!string.IsNullOrWhiteSpace(node.Subtitle)) heading = Math.Max(heading, MeasureRoleText(node.Subtitle!, RoleTextSize(CardSubtitleSize(size), node.SubtitleTextStyle), 400, node.SubtitleTextStyle).Width);
+        node.Width = Math.Max(node.Width, Math.Ceiling(Math.Max(heading, Math.Min(MaximumDetailTextWidth, details))) + 1 + margin);
+        // Ask the painter's own fit whether the rows have room at full size.
+        for (var attempt = 0; attempt < 256; attempt++) {
+            var bounds = Bounds(node.X + margin - 12, node.Y + 6, node.Width - margin, node.Height - 12);
+            if (FitNodeTextSize(node, node.Label, bounds, size, false) >= size - .001) return;
+            node.Height += 4;
         }
     }
 

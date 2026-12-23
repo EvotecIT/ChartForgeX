@@ -45,7 +45,7 @@ internal sealed partial class NativeTablePaintPlan {
                 var column = data.Columns[i];
                 using (Identity(ChildId("header", column.Id), "table-header-cell", new Dictionary<string, string> { ["data-column-id"] = column.Id }))
                     Text(column.Label, x + 9 * s, y + headerHeight * .66, widths[i] - 18 * s, column.Alignment,
-                        data.Foreground ?? (data.Embedded ? theme.MutedText : theme.Text), data.Embedded ? cellSize : OutputFontSize(data, theme.SubtitleFontSize), 700);
+                        data.Foreground ?? BandInk(data, theme.PlotBackground, data.Embedded ? theme.MutedText : theme.Text), data.Embedded ? cellSize : OutputFontSize(data, theme.SubtitleFontSize), 700);
                 x += widths[i];
             }
             y += headerHeight + 4 * s;
@@ -73,7 +73,7 @@ internal sealed partial class NativeTablePaintPlan {
                         var cellWidth = widths[i] - (textX - x) - 7 * s;
                         if (cell.MicroVisual != NativeTableMicroVisual.None) MicroVisual(cell, textX, y + 4 * s, cellWidth, rowHeight - 8 * s, i);
                         else if (cell.BadgeText.Length > 0) Badge(cell, textX, y + 4 * s, cellWidth, rowHeight - 8 * s);
-                        else CellText(cell, new ChartRect(textX, y, cellWidth, rowHeight), cell.Alignment ?? column.Alignment, cell.Foreground ?? row.Foreground ?? data.Foreground ?? theme.Text, cellSize);
+                        else CellText(cell, new ChartRect(textX, y, cellWidth, rowHeight), cell.Alignment ?? column.Alignment, cell.Foreground ?? row.Foreground ?? data.Foreground ?? BandInk(data, cell.Background ?? background, theme.Text), cellSize);
                         if (cellId != null) _builder.AddRegion(new VisualSemanticRegion(cellId, "table-cell", box, column.Label + ": " + cell.Text));
                     }
                     x += widths[i];
@@ -111,5 +111,11 @@ internal sealed partial class NativeTablePaintPlan {
         }
         for (var i = 0; i < result.Length; i++) if (result[i] <= 0) result[i] = flexibleWidth;
         return result;
+    }
+
+    private static ChartColor BandInk(NativeTableData data, ChartColor band, ChartColor preferred) {
+        if (data.Surface is not { } surface) return preferred;
+        var under = ChartColorMath.CompositeOverOpaque(band, surface);
+        return ChartColorMath.ContrastRatio(preferred, under) >= 4.5 ? preferred : ChartColorMath.AccessibleTextOnBackground(under);
     }
 }

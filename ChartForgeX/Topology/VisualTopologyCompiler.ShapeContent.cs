@@ -242,12 +242,11 @@ internal sealed partial class VisualTopologyCompiler {
         }
         var y = text.Top;
         if (_options.IncludeNodeLabels && node.ShowLabel) {
-            var labelColor = node.LabelColor == null ? _colors.Foreground : Color(node.LabelColor, _colors.Foreground);
+            var labelColor = BodyInk(node, node.LabelColor, _colors.Foreground);
             var title = Row(layout.TitleHeight);
             Text(node.LabelContent.IsStructured ? NodeCaptionContent(node) : ChartForgeX.Typography.TextContent.Plain(ShapeTitle(node)), Project(title), size, Highlight(labelColor, active), 600, "topology-node-label", layout.TitleRows,
                 centered: true, id: node.Id + "-label", opacity: HighlightFactor(active),
-                paint: node.LabelColor == null ? null : SourcePaint(node.LabelColor,
-                    Highlight(labelColor, active), SvgColorRole.Any, HighlightFactor(active), _colors.Foreground), wrapLabel: node.WrapPrimaryLabel, labelAlignment: node.PrimaryLabelAlignment);
+                paint: BodyInkPaint(node, node.LabelColor, Highlight(labelColor, active), active), wrapLabel: node.WrapPrimaryLabel, labelAlignment: node.PrimaryLabelAlignment);
             if (!string.IsNullOrWhiteSpace(node.Subtitle)) {
                 var subtitle = Row(layout.SubtitleHeight);
                 var chip = _options.CardSubtitleMode == TopologyCardSubtitleMode.Chip;
@@ -258,9 +257,9 @@ internal sealed partial class VisualTopologyCompiler {
                     subtitle = new ChartRect(subtitle.X + Math.Min(6 * spacing, subtitle.Width / 2), subtitle.Y + Math.Min(2 * spacing, subtitle.Height / 2),
                         Math.Max(0, subtitle.Width - 12 * spacing), Math.Max(0, subtitle.Height - 4 * spacing));
                 }
-                Text(node.Subtitle!, Project(subtitle), CardSubtitleSize(size), NodeSubtitleColor(node, active), chip ? 700 : 400,
+                Text(node.Subtitle!, Project(subtitle), CardSubtitleSize(size), NodeSubtitleColor(node, active, onBody: true), chip ? 700 : 400,
                     chip ? "topology-subtitle-chip-text" : "topology-node-subtitle", layout.SubtitleRows, centered: true,
-                    paint: NodeSubtitlePaint(node, active), textStyle: node.SubtitleTextStyle);
+                    paint: NodeSubtitlePaint(node, active, onBody: true), textStyle: node.SubtitleTextStyle);
             }
             if (node.Details.Count > 0) {
                 Divider(y + 4 * spacing);
@@ -292,7 +291,7 @@ internal sealed partial class VisualTopologyCompiler {
                     }
                 }
                 BuildDetailBadgeOrText(detail, Project(new ChartRect(row.X + reserve, row.Y,
-                    Math.Max(0, row.Width - reserve), row.Height)), CardDetailSize(size), active);
+                    Math.Max(0, row.Width - reserve), row.Height)), CardDetailSize(size), active, node);
             }
         }
         if (node.TableContent != null) BuildTableContent(node, new ChartRect(text.X, y, text.Width, Math.Min(layout.TableHeight, Math.Max(0, text.Bottom - y))), size, active);

@@ -39,7 +39,10 @@ public sealed class NativeTopologyAuthoredPaintTests {
             var fallback = Assert.Single(chart.Prepare(options).Visual.Scene.Nodes.OfType<VisualSceneText>(), item =>
                 item.Text.Lines.Any(line => line.Text == "Subcaption")).Color;
             var muted = chart.Theme.Resolve(mode).MutedForeground;
-            Assert.Equal((muted.R, muted.G, muted.B), (fallback.R, fallback.G, fallback.B));
+            // Without a colour of its own the subtitle is the theme's muted text, or readable ink on a fill that text would vanish in.
+            var onFill = !chip && ChartColorMath.ContrastRatio(muted, ChartColor.FromHex("#123456")) < 4.5;
+            var expected = onFill ? ChartColor.White : muted;
+            Assert.Equal((expected.R, expected.G, expected.B), (fallback.R, fallback.G, fallback.B));
             Assert.Equal(svg, prepared.ToSvg());
             Assert.Equal(png, prepared.ToPng());
         }

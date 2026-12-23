@@ -125,11 +125,12 @@ internal sealed partial class VisualTopologyCompiler {
         }
         var fitSingleLine = TopologyCaptionPresentation.ResolveSingleLineFitting(_options, node.WrapPrimaryLabel)
             || MeasurePolicyText("Ag", size * _scale, 600).LineHeight > height;
-        var labelColor = node.LabelColor == null ? _colors.Foreground : Color(node.LabelColor, _colors.Foreground);
+        var body = caption ? null : node;
+        var labelColor = BodyInk(body, node.LabelColor, _colors.Foreground);
         Text(node.LabelContent.IsStructured ? NodeCaptionContent(node) : TextContent.Plain(label),
             new ChartRect(bounds.X, bounds.Y, bounds.Width, height), size, Highlight(labelColor, active), 600,
             "topology-node-label", titleLines, caption || node.Shape.HasValue, node.Id + "-label", opacity: HighlightFactor(active),
-            paint: node.LabelColor == null ? null : SourcePaint(node.LabelColor, Highlight(labelColor, active), SvgColorRole.Any, HighlightFactor(active), _colors.Foreground),
+            paint: BodyInkPaint(body, node.LabelColor, Highlight(labelColor, active), active),
             fitSingleLine: fitSingleLine, wrapLabel: node.WrapPrimaryLabel);
         var y = bounds.Y + height;
         if (!string.IsNullOrWhiteSpace(node.Subtitle) && (!caption || _options.IncludeTileSubtitles)) {
@@ -137,7 +138,7 @@ internal sealed partial class VisualTopologyCompiler {
             var subtitle = new ChartRect(bounds.X, y, bounds.Width, Math.Min(Math.Max(0, bounds.Bottom - y), subtitleHeight));
             if (_options.CardSubtitleMode == TopologyCardSubtitleMode.Chip) {
                 BuildSubtitleChip(node, EffectiveNodeDisplayMode(node, _options), node.Y + (EffectiveNodeDisplayMode(node, _options) == TopologyNodeDisplayMode.CompactCard ? 31 : CardSubtitleChipOffset(node, _options)), accent, active);
-            } else Text(node.Subtitle!, subtitle, CardSubtitleSize(size), NodeSubtitleColor(node, active), 400, "topology-node-subtitle", _options.MaxNodeSubtitleLines, caption, paint: NodeSubtitlePaint(node, active), textStyle: node.SubtitleTextStyle);
+            } else Text(node.Subtitle!, subtitle, CardSubtitleSize(size), NodeSubtitleColor(node, active, !caption), 400, "topology-node-subtitle", _options.MaxNodeSubtitleLines, caption, paint: NodeSubtitlePaint(node, active, !caption), textStyle: node.SubtitleTextStyle);
             y += subtitle.Height;
         }
         if (node.Details.Count > 0) {
@@ -154,9 +155,9 @@ internal sealed partial class VisualTopologyCompiler {
             }
         }
         foreach (var detail in node.Details) {
-            var rows = TopologyTextLayout.AuthoredRowCount(NodeDetailText(detail), _options.AllowMultilineNodeLabels);
+            var rows = DetailRowCount(node, detail, bounds.Width, size);
             var rowHeight = DetailLineHeight(detail, size);
-            var row = new ChartRect(bounds.X, y, bounds.Width, Math.Min(Math.Max(0, bounds.Bottom - y), (detail.BadgeStyle == null ? rowHeight * rows : DetailRowHeight(detail, CardDetailSize(size), rowHeight / _scale) * _scale)));
+            var row = new ChartRect(bounds.X, y, bounds.Width, Math.Min(Math.Max(0, bounds.Bottom - y), (detail.BadgeStyle == null ? DetailRowsHeight(node, detail, rows, rowHeight, size) : DetailRowHeight(detail, CardDetailSize(size), rowHeight / _scale) * _scale)));
             var reserve = 0d;
             if (row.Height > 0 && (!string.IsNullOrWhiteSpace(detail.IconId) || detail.Status.HasValue)) {
                 reserve = 14 * _scale;
@@ -172,7 +173,7 @@ internal sealed partial class VisualTopologyCompiler {
                 }
                 else using (PinnedState()) _builder.Ellipse(row.X + 5 * _scale, row.Y + row.Height / 2, 2.5 * _scale, 2.5 * _scale, color, role: "topology-detail-status", paint: new VisualScenePaintBinding(SourcePaint(detail.Color.ToText() ?? (detail.Status.HasValue ? _svgTheme?.StatusColor(detail.Status.Value) : _svgTheme?.Foreground), color, AccentRole(detail.Color), HighlightFactor(active), detail.Status.HasValue ? Status(detail.Status.Value) : _colors.Foreground)));
             }
-            BuildDetailBadgeOrText(detail, new ChartRect(row.X + reserve, row.Y, Math.Max(0, row.Width - reserve), row.Height), CardDetailSize(size), active);
+            BuildDetailBadgeOrText(detail, new ChartRect(row.X + reserve, row.Y, Math.Max(0, row.Width - reserve), row.Height), CardDetailSize(size), active, body, rows);
             y += row.Height;
         }
     }
@@ -191,7 +192,7 @@ internal sealed partial class VisualTopologyCompiler {
             var detailTop = Math.Max(bounds.Top + height + 12 * _scale,
                 firstBaseline - PolicyTextAscent(CardDetailSize(size) * _scale, 400));
             var rowHeight = Math.Max(size * _scale * 1.4, MeasurePolicyText("Ag", CardDetailSize(size) * _scale, 400).LineHeight);
-            return detailTop + NodeDetailRows(node, _options) * rowHeight <= bounds.Bottom;
+            return detailTop + node.Details.Sum(detail => DetailRowsHeight(node, detail, DetailRowCount(node, detail, bounds.Width, size), rowHeight, size)) <= bounds.Bottom;
         });
     }
 

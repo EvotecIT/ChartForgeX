@@ -20,9 +20,9 @@ internal sealed partial class VisualTopologyCompiler {
     }
     private double DetailRowsHeight(TopologyNode node, double size, double legacyLine) => node.Details.All(detail => detail.BadgeStyle == null)
         ? NodeDetailRows(node, _options) * legacyLine : node.Details.Sum(detail => DetailRowHeight(detail, size, legacyLine));
-    private void BuildDetailBadgeOrText(TopologyNodeDetail detail, ChartRect bounds, double size, bool active) {
+    private void BuildDetailBadgeOrText(TopologyNodeDetail detail, ChartRect bounds, double size, bool active, TopologyNode? body, int? rows = null) {
         var style = detail.BadgeStyle;
-        if (style == null) { BuildDetailText(detail, bounds, size, active); return; }
+        if (style == null) { BuildDetailText(detail, bounds, size, active, body, rows); return; }
         var metrics = DetailBadgeMetrics(detail, size);
         var plan = NativeBadgePaintPlan.Measured(new ChartRect(bounds.X, bounds.Y, bounds.Width, Math.Max(0, bounds.Height - style.Gap * _scale)),
             metrics.Width, metrics.Height, RoleTextAscent(RoleTextSize(size, detail.TextStyle) * _scale, 400, detail.TextStyle),
@@ -31,6 +31,6 @@ internal sealed partial class VisualTopologyCompiler {
         plan.AppendSurfaceTo(_builder, Ink(style.Fill), Ink(style.Stroke), style.StrokeWidth * _scale, "topology-detail-badge");
         if (metrics.Width > plan.Text.Width + 1e-8 || metrics.Height > plan.Text.Height + 1e-8)
             _builder.AddDiagnostic(new VisualDiagnostic("topology.detail-badge-overflow", "A fixed detail badge cannot contain its complete native text; full text remains semantic data. Enlarge the node or enable FitLabelToContent."));
-        BuildDetailText(detail, plan.Text, size, active);
+        BuildDetailText(detail, plan.Text, size, active, style.Fill == null ? body : null);
     }
 }
