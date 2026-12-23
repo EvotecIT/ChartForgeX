@@ -20,14 +20,16 @@ internal sealed partial class VisualTopologyCompiler {
     };
 
     private static SvgColorRole AccentRole(ChartColor? authored) => authored == null ? SvgColorRole.Status : SvgColorRole.Any;
-    private static SvgPaint SourcePaint(ChartColor? source, ChartColor result, SvgColorRole role, double opacity = 1, ChartColor? fallback = null) =>
+    private SvgPaint SourcePaint(ChartColor? source, ChartColor result, SvgColorRole role, double opacity = 1, ChartColor? fallback = null) =>
         SourcePaint(source.ToText(), result, role, opacity, fallback);
     private static SvgColorRole AccentRole(string? authored) => string.IsNullOrWhiteSpace(authored) ? SvgColorRole.Status : SvgColorRole.Any;
 
     private double HighlightFactor(bool active) => active || !_highlight.IsActive ? 1 : _highlight.DimmedOpacity;
 
-    private static SvgPaint SourcePaint(string? source, ChartColor result, SvgColorRole role, double opacity = 1, ChartColor? fallback = null) =>
-        SvgPaint.TryCssVariable(source, fallback ?? result, out _, out var paint) ? (opacity == 1 ? paint : paint.WithOpacity(result, opacity)) : SvgPaint.Of(result, role);
+    // An authored colour carries no theme role. It can equal a theme colour by chance, which must not make it follow the page.
+    private SvgPaint SourcePaint(string? source, ChartColor result, SvgColorRole role, double opacity = 1, ChartColor? fallback = null) =>
+        SvgPaint.TryCssVariable(source, fallback ?? result, out _, out var paint) ? (opacity == 1 ? paint : paint.WithOpacity(result, opacity))
+            : role == SvgColorRole.Any && _options.AuthoredColorsStayLiteral ? SvgPaint.Literal(result) : SvgPaint.Of(result, role);
 
     private SvgPaint NodeAccentPaint(TopologyNode node, ChartColor accent, bool active, double opacity = 1) {
         var authored = NodeAccentSource(node);

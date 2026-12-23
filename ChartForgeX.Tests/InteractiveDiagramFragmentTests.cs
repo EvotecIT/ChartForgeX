@@ -124,6 +124,28 @@ public sealed class InteractiveDiagramFragmentTests {
     }
 
     [Fact]
+    public void AnAuthoredFlowColourStaysAsWrittenWhenItEqualsAThemeColour() {
+        var accent = VisualTheme.Graphite().Resolve(ThemeMode.Light).Accent;
+        var flow = Release(); flow.Steps[0].Color = accent;
+        var context = new VisualRenderContext(new VisualLayoutOptions(new VisualSize(900, 400)), themeMode: ThemeMode.Auto);
+        int Following(FlowArtifact model) => Regex.Matches(Svg(model.ToInteractiveHtmlFragment(context)), "var\\(--cfx-auto-color-accent-base").Count;
+        Assert.Contains(accent.ToCss() + "\"", Svg(flow.ToInteractiveHtmlFragment(context)), StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(Following(Release()), Following(flow));
+    }
+
+    [Theory]
+    [InlineData("#00000010", "#FFFFFF10", "#000000", true)] // the badge is nearly the colour of the card
+    [InlineData("#000099", "#000088", "#FFFFFF", false)] // both fills need white, so the number never switches
+    [InlineData("#000099", "#FFEE88", "#FFFFFF", true)]
+    public void ANumberIsReadableOnTheAccentOfBothModes(string light, string dark, string ink, bool switches) {
+        var sequence = Mermaid(string.Empty);
+        sequence.Theme = sequence.Theme.Configure(theme => { theme.Light.Accent = ChartColor.FromHex(light); theme.Dark.Accent = ChartColor.FromHex(dark); });
+        var text = Regex.Match(Svg(sequence.ToInteractiveHtmlFragment()), "data-cfx-role=\"sequence-number\".*?</text>", RegexOptions.Singleline).Value;
+        Assert.Contains(ink, text);
+        Assert.Equal(switches, text.Contains("--cfx-auto-ink-light", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void MermaidColoursStayAsWrittenInAnAutoSequence() {
         var authored = Mermaid("%%{init: {'themeVariables': {'primaryColor': '#ffcc00'}}}%%\n");
         Assert.Equal(ThemeMode.Auto, authored.ThemeMode);

@@ -149,10 +149,14 @@ internal sealed class AutoThemeStyle {
     /// </summary>
     internal static VisualTheme Bind(VisualTheme theme) => theme.Configure(builder => {
         var light = builder.Light; var dark = builder.Dark;
-        // The property already has the theme colour's own alpha, so the reference is opaque. A colour that paints nothing stays.
-        ChartForgeX.Primitives.ChartColor Named(ChartForgeX.Primitives.ChartColor color, ChartForgeX.Primitives.ChartColor other, string path) =>
-            color.A == 0 || color.CssVariable != null || color == other ? color : color.WithAlpha(255).WithCssVariable(AutoName(path)!);
-        light.Background = Named(light.Background, dark.Background, "surface.page"); light.Surface = Named(light.Surface, dark.Surface, "surface.cardAlt");
+        // The property already has the theme colour's own alpha, so the reference is opaque and its light channels are what the
+        // reader sees: the colour over the page or card. A colour that paints nothing stays.
+        var page = ChartForgeX.Rendering.ChartColorMath.CompositeOverOpaque(light.Background, ChartForgeX.Primitives.ChartColor.White);
+        var card = ChartForgeX.Rendering.ChartColorMath.CompositeOverOpaque(light.Surface, page);
+        ChartForgeX.Primitives.ChartColor Named(ChartForgeX.Primitives.ChartColor color, ChartForgeX.Primitives.ChartColor other, string path, ChartForgeX.Primitives.ChartColor? shown = null) =>
+            color.A == 0 || color.CssVariable != null || color == other ? color
+                : (shown ?? ChartForgeX.Rendering.ChartColorMath.CompositeOverOpaque(color, card)).WithCssVariable(AutoName(path)!);
+        light.Background = Named(light.Background, dark.Background, "surface.page", page); light.Surface = Named(light.Surface, dark.Surface, "surface.cardAlt", card);
         light.ElevatedSurface = Named(light.ElevatedSurface, dark.ElevatedSurface, "surface.card"); light.Border = Named(light.Border, dark.Border, "surface.line");
         light.Foreground = Named(light.Foreground, dark.Foreground, "text.primary"); light.MutedForeground = Named(light.MutedForeground, dark.MutedForeground, "text.secondary");
         light.Accent = Named(light.Accent, dark.Accent, "accent.base");
@@ -161,9 +165,9 @@ internal sealed class AutoThemeStyle {
     /// <summary>Whether a colour follows the page, because <see cref="Bind"/> named it.</summary>
     internal static bool Follows(ChartForgeX.Primitives.ChartColor color) => color.CssVariable?.StartsWith(AutoPrefix, StringComparison.Ordinal) == true;
 
-    /// <summary>Makes black or white text chosen for the light value of a following fill switch with the page; other fills keep it.</summary>
-    internal static ChartForgeX.Primitives.ChartColor InkOn(ChartForgeX.Primitives.ChartColor fill, ChartForgeX.Primitives.ChartColor ink) =>
-        !Follows(fill) ? ink : ink.WithCssVariable(ink == ChartForgeX.Primitives.ChartColor.White ? SvgColorVariables.LightWhiteInk : SvgColorVariables.LightBlackInk);
+    /// <summary>Makes black or white text switch with the page on a following fill whose light and dark values need different ink.</summary>
+    internal static ChartForgeX.Primitives.ChartColor InkOn(ChartForgeX.Primitives.ChartColor fill, ChartForgeX.Primitives.ChartColor ink, ChartForgeX.Primitives.ChartColor darkInk) =>
+        !Follows(fill) || ink == darkInk ? ink : ink.WithCssVariable(ink == ChartForgeX.Primitives.ChartColor.White ? SvgColorVariables.LightWhiteInk : SvgColorVariables.LightBlackInk);
 
     /// <summary>
     /// Returns the style for a diagram that should follow the viewer, or null when the theme's text has one colour for both modes:

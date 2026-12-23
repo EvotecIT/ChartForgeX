@@ -215,7 +215,7 @@ internal static partial class SequencePreparedCompiler {
                 } else if (model.ParticipantGroups.Count > 0 && item.Text.Length > 0)
                     builder.Rect(new ChartRect(item.LabelBounds.X - 3, item.LabelBounds.Y - 1, item.LabelBounds.Width + 6, item.LabelBounds.Height + 2), colors.Surface);
                 if (item.NumberBadgeBounds.HasValue) {
-                    PaintNumberBadge(builder,layout,item,paint,colors);
+                    PaintNumberBadge(builder,layout,item,paint,colors,context.Theme.Resolve(ThemeMode.Dark));
                     Text(builder,item.Text,item.LabelBounds,layout,SequenceTextRole.Message,paint.MessageText??InkOn(messageBackdrop, colors),center:!self);
                 } else if (item.NumberText.Length == 0) Text(builder, item.Text, item.LabelBounds, layout, SequenceTextRole.Message, paint.MessageText ?? InkOn(messageBackdrop, colors), center: !self);
                 else {

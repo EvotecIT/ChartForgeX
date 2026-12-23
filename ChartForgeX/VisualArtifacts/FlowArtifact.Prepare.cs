@@ -31,6 +31,6 @@ public sealed partial class FlowArtifact : IVisualRenderable {
             };
         }
         return new VisualTopologyCompiler(topology, context, new TopologyRenderOptions { IncludeLegend = false, WrapNodeLabels = true, FitContentToViewport = true,
-            SvgColorVariables = colorVariables }).Compile(this);
+            SvgColorVariables = colorVariables, AuthoredColorsStayLiteral = colorVariables != null }).Compile(this);
     }
 }

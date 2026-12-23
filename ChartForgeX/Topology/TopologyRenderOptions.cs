@@ -215,6 +215,9 @@ public sealed class TopologyRenderOptions {
     /// </summary>
     public ChartForgeX.Themes.SvgColorVariables? SvgColorVariables { get; set; }
 
+    /// <summary>Keeps an authored colour as written when it equals a colour of <see cref="SvgColorVariables"/>.</summary>
+    internal bool AuthoredColorsStayLiteral { get; set; }
+
     /// <summary>
     /// Gets or sets whether SVG output keeps status marks in their colours in forced-colours mode (Windows high contrast),
     /// as <c>ChartOptions.PinStateColorsInForcedColors</c> does for charts: edges and their arrow and endpoint markers,
@@ -418,6 +421,7 @@ public sealed class TopologyRenderOptions {
         snapshot.View = View?.Clone();
         snapshot.IconCatalog = IconCatalog?.Clone();
         snapshot.SvgColorVariables = SvgColorVariables?.Clone();
+        snapshot.AuthoredColorsStayLiteral = AuthoredColorsStayLiteral;
         snapshot.HighlightStatuses = new List<TopologyHealthStatus>(HighlightStatuses);
         snapshot.HighlightGroupIds = new List<string>(HighlightGroupIds);
         snapshot.HighlightNodeIds = new List<string>(HighlightNodeIds);
