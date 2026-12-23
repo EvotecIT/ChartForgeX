@@ -29,7 +29,7 @@ public sealed class HtmlXNavigationTests {
         Assert.Contains("data-cfx-x-range=\"end\"", detail.Html);
         Assert.Contains("data-cfx-x-range=\"position\"", detail.Html);
         Assert.Equal(Image(full.Html), Image(detail.Html));
-        var native = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(Image(detail.Html)));
+        var native = Uri.UnescapeDataString(Image(detail.Html));
         // The zoomed chart's overview is the full-domain drawing, written compact because nothing reads its marks.
         Assert.StartsWith("<svg", native.TrimStart());
         Assert.DoesNotContain("data-cfx-", native);
@@ -136,5 +136,5 @@ public sealed class HtmlXNavigationTests {
     }
     internal static string[] Geometry(string svg) => System.Text.RegularExpressions.Regex.Matches(svg, " (?:d|points)=\"([^\"]+)\"").Select(match => match.Groups[1].Value).ToArray();
 
-    private static string Image(string html) => html.Split("data:image/svg+xml;base64,", StringSplitOptions.None)[1].Split('"')[0];
+    private static string Image(string html) => html.Split("data:image/svg+xml;charset=utf-8,", StringSplitOptions.None)[1].Split('"')[0];
 }

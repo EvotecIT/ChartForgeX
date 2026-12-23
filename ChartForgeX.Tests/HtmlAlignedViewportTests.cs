@@ -166,7 +166,7 @@ public sealed class HtmlAlignedViewportTests {
         Assert.Equal(2, images.Length);
         Assert.Equal(NavigatorImages(initial.Html), images);
         foreach (var image in images) {
-            var native = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(image));
+            var native = Uri.UnescapeDataString(image);
             // Compact: the overview is a picture, so it carries no mark metadata.
             Assert.StartsWith("<svg", native.TrimStart());
             Assert.DoesNotContain("data-cfx-", native);
@@ -197,7 +197,7 @@ public sealed class HtmlAlignedViewportTests {
         options.ResponsiveLayout = HtmlChartResponsiveLayout.Adaptive;
         options.Adaptive.NarrowWidth = 390; options.Adaptive.NarrowHeight = 440; options.Adaptive.Breakpoint = 640;
     }
-    private static string[] NavigatorImages(string html) => Regex.Matches(html, "data:image/svg\\+xml;base64,([^\"]+)")
+    private static string[] NavigatorImages(string html) => Regex.Matches(html, "data:image/svg\\+xml;charset=utf-8,([^\"]+)")
         .Select(match => match.Groups[1].Value).ToArray();
     private static void Configure(HtmlChartInteractionOptions options) { options.ResponsiveLayout = HtmlChartResponsiveLayout.Adaptive; options.XNavigation.Enabled = true; }
     private static void SameFullDomain(PreparedVisual first, PreparedVisual second) {

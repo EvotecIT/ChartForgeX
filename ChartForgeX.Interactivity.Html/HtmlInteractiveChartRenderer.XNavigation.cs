@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 using ChartForgeX.Core;
 using ChartForgeX.Html;
 using ChartForgeX.Rendering;
@@ -36,17 +37,18 @@ public sealed partial class HtmlInteractiveChartRenderer {
             .EndElement().EndElement();
         if (options.XNavigation.IncludeNavigator) {
             // Reuse the real full-domain scene, drawn as a data image so its IDs stay outside the main chart's
-            // interaction/query surface. The image is decorative, so it is written compact: no semantic catalog.
+            // interaction/query surface. The image is decorative and stretched, so it is written compact: no semantic
+            // catalog, and none of the text or fonts, which only the drawing above it can show legibly.
             var full = fullDrawing ?? (viewport == null ? prepared : chart.Prepare(context));
             var plot = full.XProjection!.PlotBounds;
-            var svg = full.ToSvg(new VisualSvgOptions(VisualSvgOptions.NamespaceFromExternalId(scope + "-navigator")).WithCompactMarkup());
+            var svg = full.ToSvg(new VisualSvgOptions(VisualSvgOptions.NamespaceFromExternalId(scope + "-navigator")).WithCompactMarkup().WithoutProductFonts());
             writer.StartElement("div").Attribute("class", "cfx-x-navigation__overview").Attribute("aria-hidden", "true").EndStartElement()
                 .StartElement("svg").Attribute("xmlns", "http://www.w3.org/2000/svg")
                 .Attribute("viewBox", string.Join(" ", new[] { plot.X, plot.Y, plot.Width, plot.Height }.Select(value => value.ToString("R", CultureInfo.InvariantCulture))))
                 .Attribute("preserveAspectRatio", "none").Attribute("focusable", "false").EndStartElement()
                 .StartElement("image").Attribute("width", full.Scene.Size.Width.ToString("R", CultureInfo.InvariantCulture))
                 .Attribute("height", full.Scene.Size.Height.ToString("R", CultureInfo.InvariantCulture))
-                .Attribute("href", "data:image/svg+xml;base64," + Convert.ToBase64String(Encoding.UTF8.GetBytes(svg)))
+                .Attribute("href", ImageDataUri(OverviewText.Replace(svg, string.Empty)))
                 .EndStartElement().EndElement().EndElement()
                 .StartElement("svg").Attribute("class", "cfx-x-navigation__selection").Attribute("viewBox", "0 0 100 100")
                 .Attribute("preserveAspectRatio", "none").EndStartElement()
@@ -66,6 +68,18 @@ public sealed partial class HtmlInteractiveChartRenderer {
         writer.StartElement("span").Attribute("class", "cfx-x-navigation__status").Attribute("data-cfx-x-status", "true")
             .Attribute("role", "status").Attribute("aria-live", "polite").EndStartElement().EndElement().EndElement();
         return writer.Build();
+    }
+
+    private static readonly Regex OverviewText = new("<(text|title|desc)\\b[^>]*>.*?</\\1>", RegexOptions.CultureInvariant | RegexOptions.Singleline);
+
+    // Percent-encoding keeps path data as written; base64 would add a third and hide its repetition from compression.
+    private static string ImageDataUri(string svg) {
+        var uri = new StringBuilder("data:image/svg+xml;charset=utf-8,", svg.Length + svg.Length / 8);
+        foreach (var value in Encoding.UTF8.GetBytes(svg)) {
+            if (value is > 31 and < 127 && "%\"#<>&'".IndexOf((char)value) < 0) uri.Append((char)value);
+            else uri.Append('%').Append(value.ToString("X2", CultureInfo.InvariantCulture));
+        }
+        return uri.ToString();
     }
 
     private static void WriteXNavigationRange(HtmlMarkupWriter writer, HtmlChartInteractionOptions options, string kind, HtmlChartText label) {
