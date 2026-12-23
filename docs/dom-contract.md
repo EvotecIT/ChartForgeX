@@ -43,6 +43,12 @@ These attributes identify data marks in every family and carry the display text 
 | `data-cfx-keys` | Marks with `ChartMarkOptions.Keys` | The record keys the mark represents, as a JSON array of strings (for example grid row ids). |
 | `data-cfx-fields` | Marks with `ChartMarkOptions.Fields` (or series fields) | The values that define the mark, as a JSON object of strings, numbers and booleans; dates are ISO 8601 UTC instants. An item's fields extend its series' fields. |
 
+### Marks on interactive pages
+
+Interactive HTML writes a run of 16 or more neighbouring marks once, as columns in `<g data-cfx-marks>`, with their painted children after it. The runtime rebuilds one element per mark before the chart is bound, with the roles, attributes and accessible names on this page, so host scripts and styles find them as before. `ToSvg` and downloaded SVG always carry the marks as elements.
+
+Read marks, `data-cfx-prepared-chart` or their accessible names after the chart's `data-cfx-runtime-bound` attribute is `true`, or in a script that runs after the ChartForgeX runtime. `data-cfx-marks` and its contents are not part of the contract. Without JavaScript the drawing is complete, but the marks in such a run have no accessible names of their own; the chart's title and description still do.
+
 ### Enhance hooks
 
 `VisualSvgOptions.WithEnhanceHooks()` adds the hooks the [enhance runtime](enhance.md) reads. Without it the SVG is byte-for-byte what it was. With it the SVG gains attributes and, optionally, one inert `<metadata>` element; it never gains script.
@@ -126,6 +132,7 @@ Keyboard-enabled HTML charts, SVGs with enhance hooks, and SVG scenes containing
 
 ## Migration
 
+- Long mark runs in interactive HTML arrive packed (see [marks on interactive pages](#marks-on-interactive-pages)). Code that reads marks from the HTML text on a server, or in a page before the runtime has run, finds none in those runs. Read the marks from the bound chart, or from `ToSvg`. The HTML and the runtime must come from the same ChartForgeX version.
 - HtmlForgeX selected `[data-cfx-role="state-lane-label"]` for lane links. ChartForgeX has emitted `schedule-row-label` since the shared schedule layout, so those links never attached. Select `[data-cfx-role="schedule-row"]` and read `data-cfx-lane-id` instead of matching lanes by position.
 - Topology legends use their own `legend-item` role, which is not part of this contract yet.
 - A contract role is renamed only with a release note and, where practical, one release in which both names are emitted.

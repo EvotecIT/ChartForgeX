@@ -120,6 +120,33 @@ carries to the screen. What remains at 50,000 points is restyling the moved
 observations (about 0.2 s), laying out and painting the drawing, and the
 keyboard and axis refresh.
 
+### Embedded interactive charts
+
+Charts of 800 × 320 with two lines, rendered with
+`RenderFragmentWithoutAssets` as a host embeds them: adaptive, browser text,
+with the default review features, zoom and pan, and the shared runtime, styles
+and fonts on the page once (777 KB, 330 KB gzip). The 24 linked charts also
+have a navigator and scrollbar. Each page was opened from disk in headless
+Chromium at 1400 × 900. Ready is navigation to the second frame after every
+chart is bound; hover is the p95 of 40 moves, to the second frame. Median of
+five loads, before and after interleaved.
+
+| Page | HTML before | HTML after | Gzip before | Gzip after | Ready before | Ready after | Hover before | Hover after |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 24 charts, 200 points a line | 17.8 MB | 3.0 MB | 2,391 KB | 838 KB | 871 ms | 803 ms | 35 ms | 33 ms |
+| 1 chart, 5,000 points a line | 16.9 MB | 1.6 MB | 1,877 KB | 590 KB | 687 ms | 620 ms | 51 ms | 52 ms |
+
+Measured on 23 December 2026 on an Apple M5 Max with macOS 27.2 and .NET 10,
+with other work running (load average 23).
+
+For each of the 24 charts, about 87% of the old markup described the 800 marks of the two
+drawings: an element with some twenty attributes (about 530 bytes) and a
+prepared region (about 240 bytes) each. Long runs now travel as columns, and
+the runtime rebuilds the same elements and regions when it mounts the chart.
+The navigator's overview image no longer repeats the drawing's text and fonts;
+with a theme font that ChartForgeX embeds, each image used to carry a further
+180 KB. `PackedMarksTests` guards the size of one embedded chart.
+
 ### Dense series scale
 
 `DenseSeriesScaleBrowserTests` measures raw and decimated line and scatter
@@ -177,8 +204,9 @@ start and 465 at the end.
 | scatter, raw | 50,000 | 50,000 | 57.0 MB | 5.2 MB | 150,213 | 6,550 ms | 438 ms | 656 ms | 2,046 ms | 158.6 MiB |
 | scatter, decimated | 50,000 | 2,400 | 3.8 MB | 735 KB | 7,413 | 296 ms | 32 ms | 50 ms | 71 ms | 10.2 MiB |
 
-Raw cost grows with every retained point. A 10,000-point line saves about 650
-bytes of SVG and 270 bytes of prepared layout per point. In this baseline,
+Raw cost grows with every retained point. In this baseline, a 10,000-point line
+saves about 650 bytes of SVG and 270 bytes of prepared layout per point; the
+[packed form](#embedded-interactive-charts) has since replaced both. Here,
 binding checked each point's eligibility repeatedly and added a hover marker,
 a hit area and listeners to each observation. With the default trend policy,
 decimation draws at most 2,400 points for these fixtures.

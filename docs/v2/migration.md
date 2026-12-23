@@ -479,6 +479,10 @@ A line, area, stacked-area or column chart created without `valueTicks` ends its
 
 `ChartGanttLaneItem.End` can equal `Start` for an item made with `ChartGanttLaneItem.At`. Code that divides by an item's length checks `IsPoint` first. The constructor still rejects an end that isn't after the start.
 
+## Marks in interactive HTML
+
+Interactive HTML carries long mark runs as columns, and the runtime rebuilds the mark elements when it mounts the chart. Bound charts, `ToSvg` and downloads are unchanged. Code that searches interactive HTML text for marks, or for the regions in `data-cfx-prepared-chart`, must read the bound chart or `ToSvg` instead. See [marks on interactive pages](../dom-contract.md#marks-on-interactive-pages).
+
 ## Interactive topology opening view
 
 Interactive topology pages with `EnableHtmlViewportControls` no longer shrink a drawing until its node captions fall below 10 px. When the page width would do that, the viewport takes a bounded height inside a card and opens magnified at the top and reading-start edge of the diagram, with the title, subtitle and legend shown as an HTML heading above the plot instead of zooming with it; Fit gives the overview, and Reset now returns to this opening view rather than to zoom 1. The zoom ceiling grows with the opening zoom. Pages whose captions are already readable at their width open exactly as before. To keep a specific opening view, send `cfx-topology-set-viewport` after mount; a wrapper that already carries `data-cfx-topology-zoom` when the runtime mounts keeps that state. The viewport is now focusable with `+`, `-`, `0` and arrow-key shortcuts. Static SVG, PNG and non-interactive HTML are unchanged.
