@@ -91,7 +91,7 @@ public sealed class MermaidGalleryTypographyTests {
         }
         // Scene identity includes native font metadata. Rebind only generated namespaces;
         // every geometry, text, paint and source attribute still compares exactly.
-        var prefixes = document.Descendants().Attributes("id").SelectMany(attribute => Regex.Matches(attribute.Value, @"\bcfx-v2-[0-9a-f]{64}").Cast<Match>())
+        var prefixes = document.Descendants().Attributes("id").SelectMany(attribute => Regex.Matches(attribute.Value, @"^cfx-[\w-]{16}(?=-)").Cast<Match>())
             .Select(match => match.Value).Distinct().ToArray();
         for (var index = 0; index < prefixes.Length; index++)
             svg = SvgRenderedIdentity.RebindGeneratedId(svg, prefixes[index], "cfx-gallery-font-" + index);

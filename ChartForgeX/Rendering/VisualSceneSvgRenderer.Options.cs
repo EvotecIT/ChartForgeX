@@ -91,10 +91,15 @@ internal static partial class VisualSceneSvgRenderer {
             }
         }
         stream.FlushFinalBlock();
-        var prefix = new StringBuilder("cfx-v2-");
-        foreach (var value in hash.Hash!) prefix.Append(value.ToString("x2", CultureInfo.InvariantCulture));
-        return prefix.ToString();
+        return ContentNamespace(hash.Hash!);
     }
+
+    /// <summary>
+    /// Names a drawing after its content. Every ID and reference repeats the name, so it holds only the first 96 bits
+    /// of the hash, as URL-safe base64. Compact HTML pages name their drawings the same way.
+    /// </summary>
+    private static string ContentNamespace(byte[] hash) =>
+        "cfx-" + System.Convert.ToBase64String(hash, 0, 12).Replace('+', '-').Replace('/', '_');
 
     // Scope resolution is shared by paint attributes, gradient definitions and deterministic export identity.
     // Ordinary scenes keep the existing allocation-free path. Scope mappings were detached during preparation.

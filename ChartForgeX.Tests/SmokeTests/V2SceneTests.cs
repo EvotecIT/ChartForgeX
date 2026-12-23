@@ -62,7 +62,8 @@ public sealed class V2SceneTests : IDisposable {
         var svg = VisualSceneSvgRenderer.Render(scene);
         Assert.Contains("fill-rule=\"evenodd\"", svg);
         Assert.Contains("data-cfx-role=\"donut-slice\"", svg);
-        Assert.Equal(2, svg.Count(c => c == 'M')); // Separate closed inner and outer contours.
+        var outline = System.Text.RegularExpressions.Regex.Match(svg, " d=\"([^\"]*)\"").Groups[1].Value;
+        Assert.Equal(2, outline.Count(c => c == 'M')); // Separate closed inner and outer contours.
     }
 
     [Fact]
