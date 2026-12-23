@@ -22,6 +22,19 @@ internal sealed partial class VisualTopologyCompiler {
         return (fill, SvgPaint.Mix(fill, BackgroundPaint(_colors.Background), GroupAccentPaint(group, accent, true), tint), group);
     }
 
+    /// <summary>Gets the group fill the source chose under a caption, or null where the theme owns what the caption is read against.</summary>
+    private GroupCaptionSurface? AuthoredLabelGround(TopologyEdgeLabelLayout layout) {
+        if (layout.Edge.LabelBackgroundColor != null || _options.IncludeEdgeLabelBackplates && !UsesQuietEdgeLabelSurface(_options)) return null;
+        var underlay = LabelUnderlay(layout);
+        return underlay.Group?.BackgroundColor == null || !_options.IncludeGroups ? null
+            : GroupCaptionBaseSurface().Over(underlay.Fill, underlay.Paint, true);
+    }
+
+    private ChartColor EdgeLabelInk(TopologyEdge edge, GroupCaptionSurface? ground, bool secondary) {
+        var theme = secondary ? _colors.MutedForeground : _colors.Foreground;
+        return edge.LabelColor != null ? Color(edge.LabelColor, theme) : ground == null ? theme : GroupCaptionInk(ground, theme);
+    }
+
     /// <summary>
     /// One chip for a caption and its technology/secondary lines: as wide as the widest line, as tall as the
     /// stacked lines, centered in the reserved label box. Returns the row cells the text must use, or null

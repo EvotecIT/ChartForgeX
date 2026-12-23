@@ -210,15 +210,18 @@ internal sealed partial class VisualTopologyCompiler {
             }
             var labels = new[] { layout.Label, layout.SecondaryLabel, layout.TertiaryLabel }.Where(label => !string.IsNullOrWhiteSpace(label)).ToArray();
             ChartRect[]? chipRows = null;
+            var ground = AuthoredLabelGround(layout);
             if (_options.IncludeEdgeLabelBackplates && UsesQuietEdgeLabelSurface(_options)) {
                 var (surface, cells) = QuietEdgeLabelSurface(edge, bounds, labels, units); chipRows = cells;
                 var authored = edge.LabelBackgroundColor != null;
                 // The chip is a step off the surface it sits on: the canvas, or the group around the label.
                 var underlay = LabelUnderlay(layout);
-                var tone = authored ? Color(edge.LabelBackgroundColor, _colors.Surface) : ChartColorMath.Blend(underlay.Fill, _colors.Foreground, EdgeLabelQuietTint);
+                var step = ground == null ? _colors.Foreground : GroupCaptionInk(ground, _colors.Foreground);
+                var stepPaint = ground == null ? ForegroundPaint(step) : GroupCaptionPaint(ground, step, true, false)!.Value;
+                var tone = authored ? Color(edge.LabelBackgroundColor, _colors.Surface) : ChartColorMath.Blend(underlay.Fill, step, EdgeLabelQuietTint);
                 var fill = LabelColor(tone);
                 var paint = authored ? EdgeLabelSurfacePaint(edge, fill, EdgeLabelOpacity(edge), false)
-                    : SvgPaint.Mix(tone, underlay.Paint, ForegroundPaint(_colors.Foreground), EdgeLabelQuietTint).WithOpacity(fill, EdgeLabelOpacity(edge));
+                    : SvgPaint.Mix(tone, underlay.Paint, stepPaint, EdgeLabelQuietTint).WithOpacity(fill, EdgeLabelOpacity(edge));
                 _builder.Rect(surface, fill, radius: surface.Height / 2, role: "topology-edge-label-surface", paint: new VisualScenePaintBinding(paint));
             }
             else if (_options.IncludeEdgeLabelBackplates) {
@@ -247,12 +250,13 @@ internal sealed partial class VisualTopologyCompiler {
             ChartRect? measured = null;
             for (var i = 0; i < labels.Length; i++) {
                 var rows = EdgeLabelRows(labels[i], _options);
+                var ink = EdgeLabelInk(edge, ground, i > 0);
                 var textBounds = Text(i == 0 ? EdgeCaptionContent(edge, labels[i]) : ChartForgeX.Typography.TextContent.Plain(labels[i]), chipRows != null
                     // Quiet chips stack the caption and its secondary lines inside the one painted pill.
                     ? new ChartRect(bounds.X + 4 * units * _scale, chipRows[i].Y - .01, Math.Max(0, bounds.Width - 8 * units * _scale), chipRows[i].Height + .02)
                     : new ChartRect(bounds.X + 4 * units * _scale, bounds.Y + rowOffset * height, Math.Max(0, bounds.Width - 8 * units * _scale), rows * height),
-                    TextPolicySize(_context.Theme.Typography.DataLabelSize) * (edge.TextStyle?.FontSize.HasValue == true ? 1 : units) * (i == 0 ? 1 : .85), LabelColor(Color(edge.LabelColor, i == 0 ? _colors.Foreground : _colors.MutedForeground)), i == 0 ? EdgeLabelPrimaryWeight(_options) : 400, "topology-edge-label-text", rows, centered: true, verticallyCentered: true,
-                    paint: EdgeTextPaint(edge, LabelColor(Color(edge.LabelColor, i == 0 ? _colors.Foreground : _colors.MutedForeground)), i > 0), opacity: EdgeLabelOpacity(edge), defaultUnits: units);
+                    TextPolicySize(_context.Theme.Typography.DataLabelSize) * (edge.TextStyle?.FontSize.HasValue == true ? 1 : units) * (i == 0 ? 1 : .85), LabelColor(ink), i == 0 ? EdgeLabelPrimaryWeight(_options) : 400, "topology-edge-label-text", rows, centered: true, verticallyCentered: true,
+                    paint: ground != null && edge.LabelColor == null ? GroupCaptionPaint(ground, ink, true, i > 0)!.Value.WithOpacity(LabelColor(ink), EdgeLabelOpacity(edge)) : EdgeTextPaint(edge, LabelColor(ink), i > 0), opacity: EdgeLabelOpacity(edge), defaultUnits: units);
                 rowOffset += rows;
                 if (!textBounds.HasValue) continue;
                 if (!measured.HasValue) measured = textBounds;

@@ -68,6 +68,7 @@ public sealed class MermaidDefaultPresentationTests {
     [InlineData("%%{init: {'theme': 'dark'}}%%\nflowchart LR\nn1[Pale]\nn2[Deep]\nstyle n1 fill:#eef\nstyle n2 fill:#123")]
     [InlineData("classDiagram\nclass Pale\nclass Deep\nstyle Pale fill:#eef\nstyle Deep fill:#123")]
     [InlineData("stateDiagram-v2\nstate Pale\nstate Deep\nclassDef p fill:#eef\nclassDef d fill:#123\nclass Pale p\nclass Deep d")]
+    [InlineData("flowchart LR\nsubgraph g1\na -->|Pale| b\nend\nsubgraph g2\nc -->|Deep| d\nend\nstyle g1 fill:#eef\nstyle g2 fill:#123")]
     public void AuthoredFill_KeepsItsLabelReadable(string source) {
         foreach (var mode in new[] { ThemeMode.Light, ThemeMode.Dark }) {
             var svg = XDocument.Parse(Render(source, mode).ToSvg());
