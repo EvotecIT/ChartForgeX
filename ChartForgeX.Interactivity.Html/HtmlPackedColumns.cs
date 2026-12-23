@@ -90,15 +90,21 @@ internal sealed class HtmlPackedColumns {
     }
 
     // An accessible name repeats the coordinate and value of its mark: text, one or two earlier columns, text.
+    // A long name that repeats a short value offers millions of places to look, so the search gives up early and the text is written as it is.
+    private const int MaximumJoinAttempts = 512;
+
     private bool AppendJoin(StringBuilder json, string[] values) {
+        var attempts = 0;
         for (var first = 0; first < _columns.Count; first++) {
             if (!_columns[first].Varies) continue;
             for (var at = Find(values[0], first, 0); at >= 0; at = Find(values[0], first, at + 1)) {
                 var middle = at + _columns[first].Values[0].Length;
+                if (++attempts > MaximumJoinAttempts) return false;
                 if (Joins(values, first, -1, at, middle)) { AppendJoin(json, values[0], first, -1, at, middle); return true; }
                 for (var second = 0; second < _columns.Count; second++) {
                     if (!_columns[second].Varies || second == first) continue;
                     for (var then = Find(values[0], second, middle); then >= 0; then = Find(values[0], second, then + 1)) {
+                        if (++attempts > MaximumJoinAttempts) return false;
                         if (!Joins(values, first, second, at, then)) continue;
                         AppendJoin(json, values[0], first, second, at, then);
                         return true;
@@ -245,7 +251,7 @@ internal sealed class HtmlPackedColumns {
             if (fewest == most) numbers.Decimals = most;
             for (var row = 0; row < texts.Length; row++) {
                 if (!long.TryParse(texts[row].Replace(".", string.Empty) + new string('0', most - decimals[row]), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var whole)
-                    || Math.Abs(whole) > LargestNumber || whole == 0 && texts[row][0] == '-') return null;
+                    || whole > LargestNumber || whole < -LargestNumber || whole == 0 && texts[row][0] == '-') return null;
                 numbers.Whole[row] = whole;
             }
             return numbers;

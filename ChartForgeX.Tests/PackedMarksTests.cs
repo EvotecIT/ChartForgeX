@@ -43,6 +43,25 @@ public sealed class PackedMarksTests {
     }
 
     [Fact]
+    public void AnUnusualIdIsWrittenAsText() {
+        var chart = Line(16);
+        chart.Series[0].ObservationIds(Enumerable.Range(0, 16).Select(index => new ChartObservationId(index == 0 ? long.MinValue.ToString(System.Globalization.CultureInfo.InvariantCulture) : index.ToString(System.Globalization.CultureInfo.InvariantCulture))));
+        Assert.Contains("-9223372036854775808", PackedMarks.Expand(chart.ToInteractiveHtmlFragment()));
+    }
+
+    // Each zero in the name is a place where the first value could have been written.
+    [Fact]
+    public void ANameFullOfValuesIsWrittenAsTextAfterAShortSearch() {
+        string[] Rows(Func<int, string> row) => Enumerable.Range(0, 16).Select(row).ToArray();
+        var zeroes = new string('0', 200_000);
+        var columns = new HtmlPackedColumns(16); var json = new StringBuilder();
+        columns.Append(json, Rows(index => index.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+        columns.Append(json, Rows(index => (index * index).ToString(System.Globalization.CultureInfo.InvariantCulture)));
+        columns.Append(json, Rows(index => zeroes + (index % 3)));
+        Assert.Contains(zeroes, json.ToString());
+    }
+
+    [Fact]
     public void ShortRunsKeepTheirMarkup() =>
         Assert.DoesNotContain("<g data-cfx-marks=", Line(HtmlPackedMarks.MinimumRun - 1).ToInteractiveHtmlFragment());
 
@@ -129,7 +148,7 @@ public sealed class PackedMarksTests {
 
     // Region positions on a straight axis are restored to within a ten-millionth of a pixel.
     private static bool Same(string expected, string actual) {
-        const string number = "-?\\d+(?:\\.\\d+)?(?:e-?\\d+)?";
+        const string number = "(?<=\"(?:x|y|width|height)\":)-?\\d+(?:\\.\\d+)?(?:e-?\\d+)?";
         if (expected == actual) return true;
         if (Regex.Replace(expected, number, "#") != Regex.Replace(actual, number, "#")) return false;
         return Regex.Matches(expected, number).Zip(Regex.Matches(actual, number)).All(pair => pair.First.Value == pair.Second.Value
