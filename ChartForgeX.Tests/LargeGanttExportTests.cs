@@ -11,7 +11,7 @@ namespace ChartForgeX.Tests;
 [Collection(nameof(RenderingBudgetCollection))]
 public sealed class LargeGanttExportTests {
     // Task IDs used to be tried against several hundred date layouts, which allocated about 850 KB for each task.
-    [Fact]
+    [Fact, Trait("Category", "Performance")]
     public void ReadingAMermaidPlanAllocatesLittleForEachTask() {
         const int tasks = 200;
         var source = Plan(tasks);
