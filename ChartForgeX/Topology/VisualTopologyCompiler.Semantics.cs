@@ -13,7 +13,7 @@ internal sealed partial class VisualTopologyCompiler {
         snapshot.Title = HeadingOrSource(_context.Frame.Title, SourceTitle); snapshot.Subtitle = HeadingOrSource(_context.Frame.Subtitle, SourceSubtitle);
         snapshot.Viewport = new TopologyViewport { Width = _context.Layout.Size.Width, Height = _context.Layout.Size.Height, Padding = _context.Layout.Padding };
         foreach (var note in snapshot.Annotations) {
-            note.PreparedDefaultUnits *= _scale;
+            note.PreparedDefaultUnits *= _scale; note.Placement = note.Placement?.Transform(Point);
             if (note.PreparedDefaultUnits == 1 || note.TargetId == null) { note.PreparedRoutingViewport = null; continue; }
             var viewport = note.PreparedRoutingViewport ?? TopologyEdgeRouter.RoutingViewport(_chart);
             note.PreparedRoutingViewport = Bounds(viewport.X, viewport.Y, viewport.Width, viewport.Height);
@@ -87,6 +87,7 @@ internal sealed partial class VisualTopologyCompiler {
             edge.SourceMarkerStyle = edge.SourceMarkerStyle?.Capture(_scale, _context.Theme.AxisStrokeWidth);
             edge.TargetMarkerStyle = edge.TargetMarkerStyle?.Capture(_scale, _context.Theme.AxisStrokeWidth);
             for (var i = 0; i < edge.Waypoints.Count; i++) edge.Waypoints[i] = Point(edge.Waypoints[i]);
+            if (edge.RouteLabelCenter is { } labelCenter) edge.RouteLabelCenter = Point(labelCenter);
             if (edge.HasLabelAnchorOverride) {
                 var p = Point(new ChartPoint(edge.LabelAnchorX, edge.LabelAnchorY)); edge.LabelAnchorX = p.X; edge.LabelAnchorY = p.Y;
             }

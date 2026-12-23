@@ -56,7 +56,23 @@ internal static partial class SequencePreparedCompiler {
             tileDetailSize: typography.TileDetailSize));
     }
 
-    private static PreparedVisual PrepareNatural(SequenceArtifact model, VisualTheme theme) {
+    /// <summary>
+    /// Prepares the sequence for a host that shows the heading itself. The drawing grows downwards when the messages need more
+    /// than the requested height, and without a requested layout also sideways, as <see cref="PrepareDefault"/> does.
+    /// </summary>
+    internal static PreparedVisual PrepareEmbedded(SequenceArtifact model, VisualLayoutOptions? layout, VisualTheme theme, ThemeMode mode, VisualFrame frame, FontSpec? font) {
+        if (model == null) throw new ArgumentNullException(nameof(model));
+        if (layout == null) {
+            var natural = NaturalLayout(model, theme);
+            layout = new VisualLayoutOptions(new VisualSize(natural.Size.Width, Math.Max(model.Height, natural.PaddingEdges.Top + natural.PaddingEdges.Bottom + 1)), natural.PaddingEdges);
+        }
+        return Prepare(model, new VisualRenderContext(layout, theme, mode, frame, font), true, layout.Size.Height);
+    }
+
+    private static PreparedVisual PrepareNatural(SequenceArtifact model, VisualTheme theme) =>
+        Prepare(model, new VisualRenderContext(NaturalLayout(model, theme), theme, model.ThemeMode, frame: new VisualFrame(showLegend: false)), true);
+
+    private static VisualLayoutOptions NaturalLayout(SequenceArtifact model, VisualTheme theme) {
         var measurements = new VisualSceneBuilder(new VisualSize(1, 1), new FontSpec { Family = theme.Typography.Family });
         // Measure natural lane minima with the wide scale before the final viewport selects its responsive roles.
         var presentation = new SequencePreparedPresentation(model, new VisualRenderContext(new VisualLayoutOptions(
@@ -74,12 +90,10 @@ internal static partial class SequencePreparedCompiler {
             + (model.Messages.Any(m => m.SourceId == m.TargetId) ? presentation.SelfMessageReserve(model, minimumLabelWidth) : 0)
             + presentation.VisibleParticipantIndices.Count * presentation.MinimumLane(model, Math.Max(140, minimumLabelWidth
                 + Math.Max(28, presentation.WrapSides * 2 + (policy?.ParticipantSpacing ?? 12)))));
-        var context = new VisualRenderContext(new VisualLayoutOptions(new VisualSize(width, Math.Max(model.Height, padding.Top + padding.Bottom + 512)), padding),
-            theme, model.ThemeMode, frame: new VisualFrame(showLegend: false));
-        return Prepare(model, context, true);
+        return new VisualLayoutOptions(new VisualSize(width, Math.Max(model.Height, padding.Top + padding.Bottom + 512)), padding);
     }
 
-    private static PreparedVisual Prepare(SequenceArtifact model, VisualRenderContext context, bool fitContent) {
+    private static PreparedVisual Prepare(SequenceArtifact model, VisualRenderContext context, bool fitContent, double? minimumHeight = null) {
         if (context == null) throw new ArgumentNullException(nameof(context));
         Validate(model);
         context = VisualDiagramPrimitives.WithFrame(context, model.Title, model.Subtitle);
@@ -91,7 +105,7 @@ internal static partial class SequencePreparedCompiler {
             // Height growth can expose additional heading lines. Recalculate the plot and
             // sequence together; the common frame has at most four heading lines to expose.
             for (var pass = 0; pass < 5; pass++) {
-                var height = Math.Max(model.Height, layout.Bottom + context.Layout.PaddingEdges.Bottom + Math.Max(2, context.Theme.SeriesStrokeWidth));
+                var height = Math.Max(minimumHeight ?? model.Height, layout.Bottom + context.Layout.PaddingEdges.Bottom + Math.Max(2, context.Theme.SeriesStrokeWidth));
                 if (pass > 0) height = Math.Max(context.Layout.Size.Height, height);
                 if (Math.Abs(height - context.Layout.Size.Height) < 0.001) break;
                 var resolvedSize = new VisualSize(context.Layout.Size.Width, height);
@@ -125,29 +139,29 @@ internal static partial class SequencePreparedCompiler {
                 Region(builder, item, "sequence-block", model.Blocks[item.Index].Text); AnnotationBounds(semantics, item); continue;
             }
             if (!backgroundOnly) using (Group(builder, item, "sequence-block", model.Blocks[item.Index].Text)) {
-                builder.Rect(item.Bounds, null, paint.FragmentBorder ?? colors.Border, stroke, role: "sequence-fragment-frame");
+                builder.Rect(item.Bounds, null, paint.FragmentBorder ?? LifelineInk(colors), stroke, role: "sequence-fragment-frame");
                 if(item.FragmentTabBounds is ChartRect tab) FragmentHeader(builder,item,layout,tab,colors,paint,stroke);
                 else {
                 var header = new ChartRect(item.Bounds.X, item.Bounds.Y, item.Bounds.Width, item.Y);
                 using (Surface(builder, paint.FragmentTabShadow, header, stroke)) {
-                    builder.Rect(header, paint.FragmentFill ?? colors.Surface, paint.FragmentBorder ?? colors.Border, stroke);
+                    builder.Rect(header, paint.FragmentFill ?? colors.Surface, paint.FragmentBorder ?? LifelineInk(colors), stroke);
                 }
                 var labelPadding = layout.Presentation.Layout?.FragmentLabelPadding;
                 Text(builder, item.Text, new ChartRect(item.Bounds.X + (labelPadding ?? 8), item.Bounds.Y + (labelPadding ?? 6),
                     item.Bounds.Width - (labelPadding.HasValue ? labelPadding.Value * 2 : 16), item.Y - (labelPadding.HasValue ? labelPadding.Value * 2 : 10)),
-                    layout, SequenceTextRole.Fragment, paint.FragmentText ?? colors.Foreground);
+                    layout, SequenceTextRole.Fragment, paint.FragmentText ?? InkOn(paint.FragmentFill ?? colors.Surface, colors));
                 }
             }
             Region(builder, item, "sequence-block", model.Blocks[item.Index].Text); AnnotationBounds(semantics, item);
         }
         foreach (var item in layout.Branches) {
             if (item.Y > 0) using (Group(builder, item, "sequence-branch", model.Branches[item.Index].Text)) {
-                builder.Line(item.Bounds.X, item.Bounds.Y, item.Bounds.Right, item.Bounds.Y, paint.FragmentBorder ?? colors.Border, stroke, dash: new[] { 5d, 4d });
+                builder.Line(item.Bounds.X, item.Bounds.Y, item.Bounds.Right, item.Bounds.Y, paint.FragmentBorder ?? LifelineInk(colors), stroke, dash: new[] { 5d, 4d });
                 builder.Rect(new ChartRect(item.Bounds.X, item.Bounds.Y + 1, item.Bounds.Width, item.Y - 2), paint.FragmentFill ?? colors.Surface);
                 var labelPadding = layout.Presentation.Layout?.FragmentLabelPadding;
                 Text(builder, item.Text, new ChartRect(item.Bounds.X + (labelPadding ?? 6), item.Bounds.Y + (labelPadding ?? 5),
                     item.Bounds.Width - (labelPadding.HasValue ? labelPadding.Value * 2 : 12), item.Y - (labelPadding.HasValue ? labelPadding.Value * 2 : 8)),
-                    layout, SequenceTextRole.Fragment, paint.FragmentTitleText ?? paint.FragmentText ?? colors.Foreground);
+                    layout, SequenceTextRole.Fragment, paint.FragmentTitleText ?? paint.FragmentText ?? InkOn(paint.FragmentFill ?? colors.Surface, colors));
             }
             Region(builder, item, "sequence-branch", model.Branches[item.Index].Text); AnnotationBounds(semantics, item);
         }
@@ -193,6 +207,7 @@ internal static partial class SequencePreparedCompiler {
                     stroke: message.Color ?? paint.MessageLine ?? colors.Accent, strokeWidth: context.Theme.SeriesStrokeWidth, role: "sequence-message-line", dash: message.LineStyle == SequenceArtifactMessageLineStyle.Dashed ? new[] { 6d, 5d } : null);
                 MessageArrows(builder, message, points, colors, context.Theme.SeriesStrokeWidth, message.Color ?? paint.MessageLine ?? colors.Accent,
                     item.CapturedRoute?.Curved == true, item.CapturedRoute?.Center);
+                var messageBackdrop = paint.MessageLabelFill ?? (model.ParticipantGroups.Count > 0 ? colors.Surface : BlockBackground(model, layout, item.LabelBounds));
                 if (paint.MessageLabelFill is ChartColor pill && item.Text.Length > 0) {
                     var pillHeight = item.LabelBounds.Height + 4;
                     builder.Rect(new ChartRect(item.LabelBounds.X - 7, item.LabelBounds.Y - 2, item.LabelBounds.Width + 14, pillHeight), pill, paint.MessageLabelBorder,
@@ -200,14 +215,14 @@ internal static partial class SequencePreparedCompiler {
                 } else if (model.ParticipantGroups.Count > 0 && item.Text.Length > 0)
                     builder.Rect(new ChartRect(item.LabelBounds.X - 3, item.LabelBounds.Y - 1, item.LabelBounds.Width + 6, item.LabelBounds.Height + 2), colors.Surface);
                 if (item.NumberBadgeBounds.HasValue) {
-                    PaintNumberBadge(builder,layout,item,paint,colors);
-                    Text(builder,item.Text,item.LabelBounds,layout,SequenceTextRole.Message,paint.MessageText??colors.Foreground,center:!self);
-                } else if (item.NumberText.Length == 0) Text(builder, item.Text, item.LabelBounds, layout, SequenceTextRole.Message, paint.MessageText ?? colors.Foreground, center: !self);
+                    PaintNumberBadge(builder,layout,item,paint,colors,context.Theme.Resolve(ThemeMode.Dark));
+                    Text(builder,item.Text,item.LabelBounds,layout,SequenceTextRole.Message,paint.MessageText??InkOn(messageBackdrop, colors),center:!self);
+                } else if (item.NumberText.Length == 0) Text(builder, item.Text, item.LabelBounds, layout, SequenceTextRole.Message, paint.MessageText ?? InkOn(messageBackdrop, colors), center: !self);
                 else {
                     Text(builder, item.NumberText, new ChartRect(item.LabelBounds.X, item.LabelBounds.Y, item.NumberWidth, item.LabelBounds.Height),
-                        layout, SequenceTextRole.Number, paint.MessageText ?? colors.Foreground, nativeRole: "sequence-number");
+                        layout, SequenceTextRole.Number, paint.MessageText ?? InkOn(messageBackdrop, colors), nativeRole: "sequence-number");
                     Text(builder, item.Text, new ChartRect(item.LabelBounds.X + item.NumberWidth, item.LabelBounds.Y,
-                        item.LabelBounds.Width - item.NumberWidth, item.LabelBounds.Height), layout, SequenceTextRole.Message, paint.MessageText ?? colors.Foreground);
+                        item.LabelBounds.Width - item.NumberWidth, item.LabelBounds.Height), layout, SequenceTextRole.Message, paint.MessageText ?? InkOn(messageBackdrop, colors));
                 }
             }
             Region(builder, item, "sequence-message", message.Text);
@@ -225,7 +240,7 @@ internal static partial class SequencePreparedCompiler {
                 var margin = layout.Presentation.Layout?.NoteSpacing;
                 Text(builder, item.Text, new ChartRect(b.X + (margin ?? 10), b.Y + (margin ?? 8),
                     b.Width - (margin.HasValue ? margin.Value * 2 + 14 : 24), b.Height - (margin.HasValue ? margin.Value * 2 : 16)),
-                    layout, SequenceTextRole.Note, paint.NoteText ?? colors.Foreground);
+                    layout, SequenceTextRole.Note, paint.NoteText ?? InkOn(paint.NoteFill, colors));
             }
             Region(builder, item, "sequence-note", model.Notes[item.Index].Text); AnnotationBounds(semantics, item);
         }

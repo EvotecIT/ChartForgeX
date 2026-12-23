@@ -12,8 +12,7 @@ public static class MermaidTreeViewRendering {
     /// <summary>Creates measured rows in source order without turning filenames into network nodes.</summary>
     public static TreeViewBlock ToTreeViewBlock(this MermaidTreeViewDocument document, MermaidTreeViewRenderOptions? options = null) {
         if (document == null) throw new ArgumentNullException(nameof(document)); options ??= new MermaidTreeViewRenderOptions();
-        var fallback = document.Roots.Count == 1 ? document.Roots[0].Label : "Mermaid tree view";
-        var block = TreeViewBlock.Create().Title(MermaidHeading.Title(document, options.Title, null, fallback))
+        var block = TreeViewBlock.Create().Title(MermaidHeading.Title(document, options.Title, null))
             .Subtitle(MermaidHeading.Subtitle(options.Subtitle));
         block.ShowIcons = options.ShowIcons ?? document.Configuration.TreeView?.ShowIcons ?? false;
         var seen = new HashSet<MermaidTreeViewNode>();

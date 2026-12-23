@@ -421,6 +421,8 @@ public sealed class VisualArtifactInterchangeTopologyEdge {
     public double LabelOffsetY { get; set; }
     /// <summary>Gets or sets the explicit label anchor.</summary>
     public VisualArtifactInterchangePoint? LabelAnchor { get; set; }
+    /// <summary>Gets or sets where the layout reserved room for the label, when it did.</summary>
+    public VisualArtifactInterchangePoint? LabelCenter { get; set; }
     /// <summary>Gets or sets the mapped label-anchor node id.</summary>
     public string? LabelAnchorNodeId { get; set; }
     /// <summary>Gets or sets the layout inference.</summary>

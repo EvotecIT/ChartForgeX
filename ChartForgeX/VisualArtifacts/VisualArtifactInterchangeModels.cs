@@ -411,6 +411,8 @@ public sealed class VisualArtifactInterchangeScenarioStep {
 public sealed class VisualArtifactInterchangeAnnotation {
     internal double? TopologyDefaultUnits { get; set; }
     internal ChartRect? TopologyRoutingViewport { get; set; }
+    /// <summary>Gets or sets where the layout put a note, and the line to it, when it did.</summary>
+    internal TopologyNotePlacement? TopologyPlacement { get; set; }
     /// <summary>Gets or sets the stable annotation id.</summary>
     public string Id { get; set; } = string.Empty;
     /// <summary>Gets or sets the well-known annotation role.</summary>

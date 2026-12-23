@@ -18,7 +18,7 @@ public static partial class MermaidC4Rendering {
         options ??= new MermaidTopologyRenderOptions();
         var chart = TopologyChart.Create()
             .Id(string.IsNullOrWhiteSpace(options.Id) ? "mermaid-c4" : options.Id!.Trim())
-            .Title(MermaidHeading.Title(document, options.Title, document.Title, "Mermaid C4 diagram"))
+            .Title(MermaidHeading.Title(document, options.Title, document.Title))
             .Subtitle(MermaidHeading.Subtitle(options.Subtitle))
             .Viewport(new TopologyViewport(options.Width, options.Height, options.Padding))
             .LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(MermaidTopologyRendering.DiagramDirection(document.Direction, MermaidTopologyRendering.PreferredDirection(options)));

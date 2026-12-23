@@ -54,6 +54,8 @@ internal sealed partial class VisualTopologyCompiler {
         var data = TableData(node, projected, size, _scale);
         data.Opacity = HighlightFactor(active);
         if (node.LabelColor != null) data.Foreground = Color(node.LabelColor, _colors.Foreground);
+        var body = AuthoredBody(node);
+        data.Surface = body?.Color; data.SurfacePaints = body?.Paints;
         var plan = NativeTablePaintPlan.Capture(data);
         if (plan.RequiredWidth > projected.Width + 1e-8)
             throw new InvalidOperationException("Embedded table fixed column widths exceed its prepared node body. Enlarge the node or remove conflicting width hints.");

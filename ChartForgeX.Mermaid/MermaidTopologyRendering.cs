@@ -13,7 +13,7 @@ public static partial class MermaidTopologyRendering {
     public static TopologyChart ToTopologyChart(this MermaidClassDocument document, MermaidTopologyRenderOptions? options = null) {
         if (document == null) throw new ArgumentNullException(nameof(document));
         options ??= new MermaidTopologyRenderOptions();
-        var chart = CreateTopology(options, "mermaid-class", ResolveTitle(document, options, "Mermaid class diagram"), TopologyLayoutMode.Layered, DiagramDirection(document.Direction, PreferredDirection(options)));
+        var chart = CreateTopology(options, "mermaid-class", ResolveTitle(document, options), TopologyLayoutMode.Layered, DiagramDirection(document.Direction));
         AddClassNamespaceGroups(chart, document);
         foreach (var item in document.Classes) {
             chart.AddAutoNode(item.Id, MermaidLabelText.DisplayCaption(item.Label ?? item.Id), TopologyNodeKind.Generic, TopologyHealthStatus.Unknown, groupId: item.Namespace, subtitle: item.Annotations.Count == 0 ? null : string.Join(", ", item.Annotations), width: 110, height: 36, cssClass: "cfx-mermaid-class");
@@ -26,6 +26,12 @@ public static partial class MermaidTopologyRendering {
             node.FitLabelToContent = true;
             node.MaximumLabelCharacters = node.Label.Length;
             node.Metadata["mermaid.source.label"] = item.Label ?? item.Id;
+            // The box grows with its name up to the width at which requirement rows wrap; shorter names always fit.
+            if (node.Label.Length > 20) {
+                node.MaximumTextWidth = 260;
+                chart.DefaultRenderOptions ??= new TopologyRenderOptions();
+                chart.DefaultRenderOptions.MaxNodeLabelLines = 32;
+            }
             if (document.GenericDeclarations.TryGetValue(item.Id, out var declaration)) node.Metadata["mermaid.generic.source"] = declaration;
             node.Metadata["mermaid.kind"] = "class";
             node.Metadata["mermaid.attributes"] = CountMembers(item, false).ToString(CultureInfo.InvariantCulture);
@@ -38,6 +44,7 @@ public static partial class MermaidTopologyRendering {
             chart.AddEdge(EdgeId(index), item.SourceId, item.TargetId, DisplayRelationshipCaption(item.Label), ToClassEdgeKind(item.Connector), TopologyHealthStatus.Unknown, ClassDirection(item.Connector), TopologyEdgeRouting.ObstacleAvoidingOrthogonal);
             var edge = chart.Edges[chart.Edges.Count - 1];
             edge.LabelContent = RelationshipContent(item.Label);
+            edge.RanksAsWritten = true;
             edge.LineStyle = item.Connector.IndexOf(".", StringComparison.Ordinal) >= 0 ? TopologyEdgeLineStyle.Dashed : TopologyEdgeLineStyle.Solid;
             edge.MinimumRankSpan = 1;
             edge.SourceLabel = item.SourceMultiplicity;
@@ -65,7 +72,7 @@ public static partial class MermaidTopologyRendering {
     public static TopologyChart ToTopologyChart(this MermaidEntityRelationshipDocument document, MermaidTopologyRenderOptions? options = null) {
         if (document == null) throw new ArgumentNullException(nameof(document));
         options ??= new MermaidTopologyRenderOptions();
-        var chart = CreateTopology(options, "mermaid-er", ResolveTitle(document, options, "Mermaid ER diagram"), TopologyLayoutMode.Layered, DiagramDirection(document.Direction, PreferredDirection(options)));
+        var chart = CreateTopology(options, "mermaid-er", ResolveTitle(document, options), TopologyLayoutMode.Layered, DiagramDirection(document.Direction));
         foreach (var item in document.Entities) {
             chart.AddAutoNode(item.Id, MermaidLabelText.EntityCaption(item.Label ?? item.Id), TopologyNodeKind.Generic, TopologyHealthStatus.Unknown, width: 110, height: 36, cssClass: "cfx-mermaid-er-entity");
             var node = chart.Nodes[chart.Nodes.Count - 1];
@@ -103,8 +110,7 @@ public static partial class MermaidTopologyRendering {
     public static TopologyChart ToTopologyChart(this MermaidTreeViewDocument document, MermaidTopologyRenderOptions? options = null) {
         if (document == null) throw new ArgumentNullException(nameof(document));
         options ??= new MermaidTopologyRenderOptions();
-        var title = document.Roots.Count == 1 ? ResolveTitle(document, options, document.Roots[0].Label) : ResolveTitle(document, options, "Mermaid tree view");
-        var chart = CreateTopology(options, "mermaid-treeview", title, TopologyLayoutMode.MindMap, TopologyLayoutDirection.LeftToRight);
+        var chart = CreateTopology(options, "mermaid-treeview", ResolveTitle(document, options), TopologyLayoutMode.MindMap, TopologyLayoutDirection.LeftToRight);
         foreach (var item in document.Nodes) {
             var kind = item.Parent == null ? TopologyNodeKind.Hub : item.IsBranch ? TopologyNodeKind.Branch : TopologyNodeKind.Process;
             chart.AddAutoNode(item.Id, item.Label, kind, TopologyHealthStatus.Unknown, width: item.Parent == null ? 150 : 126, height: 54, symbol: item.Parent == null ? "T" : item.IsBranch ? "D" : null, cssClass: "cfx-mermaid-treeview-node");
@@ -166,11 +172,13 @@ public static partial class MermaidTopologyRendering {
     /// <summary>Renders a Mermaid kanban board to PNG.</summary>
     public static byte[] ToPng(this MermaidKanbanDocument document, MermaidTopologyRenderOptions? options = null) => document.ToVisualArtifact(options).ToPng();
 
-    internal static TopologyLayoutDirection DiagramDirection(string? direction, TopologyLayoutDirection fallback) => direction?.ToUpperInvariant() switch {
+    // Mermaid draws every family that accepts a direction from top to bottom unless the source says otherwise.
+    internal static TopologyLayoutDirection DiagramDirection(string? direction, TopologyLayoutDirection fallback = TopologyLayoutDirection.TopToBottom) => direction?.ToUpperInvariant() switch {
         "LR" => TopologyLayoutDirection.LeftToRight, "RL" => TopologyLayoutDirection.RightToLeft,
         "TB" => TopologyLayoutDirection.TopToBottom, "BT" => TopologyLayoutDirection.BottomToTop, _ => fallback
     };
 
+    // C4 has no direction of its own in Mermaid; its rows fill the page, so the flow follows the target's long side.
     internal static TopologyLayoutDirection PreferredDirection(MermaidTopologyRenderOptions options) =>
         options.Width >= options.Height * 1.35 ? TopologyLayoutDirection.LeftToRight : TopologyLayoutDirection.TopToBottom;
 
@@ -196,7 +204,7 @@ public static partial class MermaidTopologyRendering {
         return MermaidPresentation.Apply(artifact, document);
     }
 
-    private static string ResolveTitle(MermaidDocument document, MermaidTopologyRenderOptions options, string fallback) => MermaidHeading.Title(document, options.Title, null, fallback);
+    private static string ResolveTitle(MermaidDocument document, MermaidTopologyRenderOptions options) => MermaidHeading.Title(document, options.Title, null);
 
     private static string EdgeId(int index) => "mermaid-edge-" + index.ToString(CultureInfo.InvariantCulture);
 

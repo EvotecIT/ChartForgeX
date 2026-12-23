@@ -18,12 +18,16 @@ internal sealed class VisualSvgEmission {
 
 public sealed partial class PreparedVisual {
     internal VisualSvgEmission ExportSvgEmission(VisualSvgTextPresentation textPresentation) =>
-        ExportSvgEmission((_defaultSvgOptions ?? new VisualSvgOptions()).WithTextPresentation(textPresentation));
+        ExportSvgEmission(DefaultSvgOptions.WithTextPresentation(textPresentation));
+    /// <summary>The export policy the visual was prepared with.</summary>
+    internal VisualSvgOptions DefaultSvgOptions => _defaultSvgOptions ?? new VisualSvgOptions();
     /// <summary>Emits once and retains the actual resolved native namespace and requested interactive export mode.</summary>
-    internal VisualSvgEmission ExportSvgEmission(VisualSvgOptions options) {
+    /// <param name="options">The export policy.</param>
+    /// <param name="accessibleName">A host's name for the drawing; null keeps the prepared one.</param>
+    internal VisualSvgEmission ExportSvgEmission(VisualSvgOptions options, string? accessibleName = null) {
         if (options == null) throw new ArgumentNullException(nameof(options));
         options = options.WithoutProductFonts();
-        var svg = VisualSceneSvgRenderer.RenderForHtml(_scene, _accessibility.Name, _accessibility.Description,
+        var svg = VisualSceneSvgRenderer.RenderForHtml(_scene, accessibleName ?? _accessibility.Name, _accessibility.Description,
             _accessibility.Language, _accessibility.IsDecorative, options.IdScope, options, _capturePngText, out var prefix, out var fonts);
         return new VisualSvgEmission(svg, prefix, _capturePngText, options, fonts);
     }

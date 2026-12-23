@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using ChartForgeX.Html;
 using ChartForgeX.Rendering;
@@ -12,6 +13,8 @@ public sealed partial class HtmlInteractiveChartRenderer {
         internal string Title { get; set; } = string.Empty;
         internal string? Language { get; set; }
         internal string Metadata { get; set; } = string.Empty;
+        // Chart sections pack long mark runs and name them in their metadata.
+        internal Func<HtmlPackedMarks, IReadOnlyDictionary<string, List<ChartForgeX.Primitives.ChartRect>>, string>? MarkMetadata { get; set; }
         internal string? LocalizationJson { get; set; }
         internal string AssetSource { get; set; } = "host";
         internal string ChartId { get; set; } = string.Empty;
@@ -46,6 +49,12 @@ public sealed partial class HtmlInteractiveChartRenderer {
         if (source.AutoTheme != null && options.TextPresentation == HtmlChartTextPresentation.Browser) svgOptions = svgOptions.WithSharedFont();
         var emission = (options.Interaction.HasFeature(ChartForgeX.Interactivity.ChartInteractionFeatures.Export)
             ? prepared.ForInteractivePngExport() : prepared).ExportSvgEmission(svgOptions);
+        var drawing = emission.Svg; var metadata = source.Metadata;
+        if (source.MarkMetadata != null) {
+            var interiors = PreparedFillInteriors(prepared);
+            var marks = HtmlPackedMarks.Pack(drawing, prepared.Regions, interiors);
+            drawing = marks.Svg; metadata = source.MarkMetadata(marks, interiors);
+        }
         var adaptive = options.ResponsiveLayout == HtmlChartResponsiveLayout.Adaptive;
         var scenarioControls = options.Interaction.HasFeature(ChartForgeX.Interactivity.ChartInteractionFeatures.Scenarios) && options.Interaction.Scenarios.Count > 0;
         var writer = new HtmlMarkupWriter();
@@ -61,7 +70,7 @@ public sealed partial class HtmlInteractiveChartRenderer {
             .Attribute("data-cfx-label-value", options.Localization[HtmlChartText.Value])
             .Attribute("data-cfx-asset-source", source.AssetSource)
             .Attribute("data-cfx-chart-id", source.ChartId)
-            .Attribute("data-cfx-prepared-chart", source.Metadata)
+            .Attribute("data-cfx-prepared-chart", metadata)
             .Attribute("data-cfx-interaction-features", options.Interaction.Features.ToString())
             .Attribute("data-cfx-interaction-group", options.Interaction.GroupName)
             .Attribute("data-cfx-scenario-count", options.Interaction.Scenarios.Count)
@@ -119,7 +128,7 @@ public sealed partial class HtmlInteractiveChartRenderer {
 
         writer.StartElement("div").Attribute("class", "cfx-frame").EndStartElement().Line()
             .StartElement("div").Attribute("class", "cfx-stage").EndStartElement().Line()
-            .RawTrusted(emission.Svg).Line()
+            .RawTrusted(drawing).Line()
             .StartElement("div").Attribute("class", "cfx-brush-box").BooleanAttribute("hidden").EndStartElement().EndElement().Line()
             .StartElement("div").Attribute("class", "cfx-crosshair").BooleanAttribute("hidden").EndStartElement().Line()
             .StartElement("span").Attribute("class", "cfx-crosshair__line cfx-crosshair__line--x").EndStartElement().EndElement()

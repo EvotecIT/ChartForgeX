@@ -11,9 +11,21 @@
 .cfx-diagram-heading { display: grid; gap: 4px; min-width: 0; }
 .cfx-diagram-title { margin: 0; font: 600 var(--cfx-diagram-title-size, 20px)/1.25 var(--cfx-diagram-font, inherit); color: var(--cfx-tooltip-text); overflow-wrap: anywhere; }
 .cfx-diagram-subtitle { margin: 0; font: 400 var(--cfx-diagram-subtitle-size, 15px)/1.4 var(--cfx-diagram-font, inherit); color: var(--cfx-tooltip-muted); overflow-wrap: anywhere; }
-/* Narrow hosts keep diagram text readable: the stage scrolls sideways instead of shrinking the diagram below 560px. */
-.cfx-diagram-stage { position: relative; min-width: 0; overflow-x: auto; overscroll-behavior-x: contain; }
-.cfx-diagram-stage > svg { display: block; width: 100%; min-width: min(var(--cfx-diagram-width, 100%), 560px); max-width: none !important; height: auto; }
+/* A host that brings its own card shows only the drawing and its controls. */
+.cfx-diagram[data-cfx-diagram-card="false"] { --cfx-diagram-pad: 0px; max-width: var(--cfx-diagram-width, 100%); border: 0; border-radius: 0; background: none; }
+/* Narrow hosts keep diagram text readable: the stage scrolls sideways instead of shrinking the text by more than an eighth. */
+.cfx-diagram-stage { position: relative; min-width: 0; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; }
+/* The scrollbar stays visible, because overlay scrollbars would hide that there is more to see. */
+.cfx-diagram-stage::-webkit-scrollbar { height: 8px; }
+.cfx-diagram-stage::-webkit-scrollbar-track { background: transparent; }
+.cfx-diagram-stage::-webkit-scrollbar-thumb { border-radius: 4px; background: var(--cfx-crosshair-axis); }
+@supports not selector(::-webkit-scrollbar) { .cfx-diagram-stage { scrollbar-width: thin; scrollbar-color: var(--cfx-crosshair-axis) transparent; } }
+/* A shade marks each side the drawing continues on. */
+.cfx-diagram-more { position: absolute; z-index: 1; width: 28px; pointer-events: none; --cfx-diagram-shade: color-mix(in srgb, var(--cfx-tooltip-text) 16%, transparent); }
+.cfx-diagram-more[hidden] { display: none; }
+.cfx-diagram-more[data-cfx-diagram-side="left"] { background: linear-gradient(to left, transparent, var(--cfx-diagram-shade)); }
+.cfx-diagram-more[data-cfx-diagram-side="right"] { background: linear-gradient(to right, transparent, var(--cfx-diagram-shade)); }
+.cfx-diagram-stage > svg { display: block; width: 100%; min-width: var(--cfx-diagram-min-width, 560px); max-width: none !important; height: auto; }
 .cfx-diagram [data-cfx-diagram-item] { cursor: pointer; outline: none; transition: opacity .14s ease; }
 .cfx-diagram[data-cfx-diagram-active] [data-cfx-diagram-item]:not([data-cfx-diagram-state]) { opacity: .26; }
 /* Active lines gain stroke weight only; text keeps its native ink so it stays sharp. */
@@ -38,7 +50,8 @@
 }
 .cfx-diagram-readout strong { color: var(--cfx-tooltip-text); font-weight: 600; }
 .cfx-diagram-tooltip {
-  position: absolute; z-index: 2; box-sizing: border-box; max-width: 280px; padding: 8px 10px;
+  /* Its own width, because the room left beside a scrolled position would squeeze it. */
+  position: absolute; z-index: 2; box-sizing: border-box; width: max-content; max-width: min(280px, calc(100% - 8px)); padding: 8px 10px;
   border: 1px solid var(--cfx-tooltip-line); border-radius: var(--cfx-tooltip-radius, 8px); background: var(--cfx-tooltip-surface);
   box-shadow: var(--cfx-tooltip-shadow, none); color: var(--cfx-tooltip-text); pointer-events: none;
   font: 400 12px/1.4 var(--cfx-tooltip-font, inherit); overflow-wrap: anywhere;
@@ -53,4 +66,8 @@
   .cfx-diagram [data-cfx-diagram-ring] { stroke: Highlight; }
   .cfx-diagram-tooltip, .cfx-diagram-toolbar button { forced-color-adjust: none; background: Canvas; color: CanvasText; border-color: CanvasText; }
 }
-@media print { .cfx-diagram-toolbar, .cfx-diagram-readout, .cfx-diagram-tooltip, .cfx-diagram [data-cfx-diagram-ring] { display: none !important; } }
+@media print {
+  .cfx-diagram-stage { overflow: visible; }
+  .cfx-diagram-stage > svg { min-width: 0; }
+  .cfx-diagram-toolbar, .cfx-diagram-readout, .cfx-diagram-tooltip, .cfx-diagram-more, .cfx-diagram [data-cfx-diagram-ring] { display: none !important; }
+}

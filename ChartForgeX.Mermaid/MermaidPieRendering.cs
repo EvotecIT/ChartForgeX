@@ -58,7 +58,7 @@ public static class MermaidPieRendering {
         document.ToVisualArtifact(options).ToPng();
 
     private static string ResolveTitle(MermaidPieDocument document, MermaidPieRenderOptions options) {
-        return MermaidHeading.Title(document, options.Title, document.Title, "Mermaid pie");
+        return MermaidHeading.Title(document, options.Title, document.Title);
     }
 
     private static string[] GetLabels(MermaidPieDocument document) {

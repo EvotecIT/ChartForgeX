@@ -22,7 +22,7 @@ public static class MermaidArchitectureRendering {
         if (document.Alignments.Count > 0) MermaidResourceGuard.ValidateDocument(document);
         var chart = TopologyChart.Create()
             .Id(string.IsNullOrWhiteSpace(options.Id) ? "mermaid-architecture" : options.Id!.Trim())
-            .Title(MermaidHeading.Title(document, options.Title, null, "Mermaid architecture"))
+            .Title(MermaidHeading.Title(document, options.Title, null))
             .Subtitle(MermaidHeading.Subtitle(options.Subtitle))
             .Viewport(new TopologyViewport(options.Width, options.Height, options.Padding))
             .LayoutMode(document.Alignments.Count > 0 || document.Groups.Any(group => !string.IsNullOrWhiteSpace(group.ParentId))

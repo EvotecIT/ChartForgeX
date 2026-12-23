@@ -57,6 +57,7 @@
   const prepareChartTargets = (root) => {
     const svg = root.querySelector('.cfx-stage svg');
     if (!svg || !root.dataset.cfxPreparedChart) return;
+    unpackMarks(root);
     let metadata;
     try { metadata = JSON.parse(root.dataset.cfxPreparedChart); } catch (_) { return; }
     const series = metadata.series || [];

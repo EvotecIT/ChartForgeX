@@ -8,7 +8,10 @@ public sealed partial class FlowArtifact : IVisualRenderable {
     /// <summary>Prepares a flow through the shared topology compiler while retaining native flow semantics.</summary>
     /// <param name="context">Common size, frame, theme and typography.</param>
     /// <returns>A detached static scene and resolved native flow geometry.</returns>
-    public PreparedVisual Prepare(VisualRenderContext context) {
+    public PreparedVisual Prepare(VisualRenderContext context) => Prepare(context, null);
+
+    /// <summary>Prepares the flow with its theme colours written as the given properties; authored colours stay literal.</summary>
+    internal PreparedVisual Prepare(VisualRenderContext context, ChartForgeX.Themes.SvgColorVariables? colorVariables) {
         if (context == null) throw new ArgumentNullException(nameof(context));
         ValidateNative();
         var topology = this.ToTopologyChart();
@@ -27,6 +30,7 @@ public sealed partial class FlowArtifact : IVisualRenderable {
                 _ => TopologyNodeShape.Rounded
             };
         }
-        return new VisualTopologyCompiler(topology, context, new TopologyRenderOptions { IncludeLegend = false, WrapNodeLabels = true, FitContentToViewport = true }).Compile(this);
+        return new VisualTopologyCompiler(topology, context, new TopologyRenderOptions { IncludeLegend = false, WrapNodeLabels = true, FitContentToViewport = true,
+            SvgColorVariables = colorVariables, AuthoredColorsStayLiteral = colorVariables != null }).Compile(this);
     }
 }

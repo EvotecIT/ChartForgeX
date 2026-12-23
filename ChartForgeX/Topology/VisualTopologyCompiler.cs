@@ -106,6 +106,7 @@ internal sealed partial class VisualTopologyCompiler {
         if (!_resolvedLayout && !input.PreservesAuthoredGeometry
             && (!input.UsesPreparedSceneCoordinates || input.LayoutMode != TopologyLayoutMode.Manual))
             FitNodeLabels(input);
+        MeasureNotes(input);
         var layoutOptions = _options.CloneForRendering();
         layoutOptions.IncludeTitle = false; layoutOptions.IncludeLegend = false;
         // A view selects data and identity here. Its headings were already measured by the

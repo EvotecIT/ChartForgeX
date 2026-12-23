@@ -18,6 +18,7 @@ internal static class MermaidTopologySourcePaints {
             return source != null && source.TryGet(name, out var color) ? color.ToHexRgba() : null;
         }
         var background = Role("mainBkg"); var border = Role("nodeBorder"); var text = Role("nodeTextColor") ?? Role("textColor");
+        var textAuthored = inputs != null && (inputs.TryGetAuthored("nodeTextColor", out _) || inputs.TryGetAuthored("textColor", out _));
         var nativeTheme = chart.Theme.Resolve(chart.ThemeMode);
         var markerBackground = background ?? nativeTheme.Surface.ToHexRgba();
         var markerBorder = border ?? nativeTheme.Border.ToHexRgba();
@@ -42,7 +43,10 @@ internal static class MermaidTopologySourcePaints {
                 if (text == null && node.LabelColor == null) node.LabelColor = MermaidFamilyPaints.Ink(node.BackgroundColor, nativeTheme, host?.Theme != null ? null : source);
             }
             if (authoredStroke != null || border != null) node.BorderColor = ChartColorText.Parse(authoredStroke ?? border);
-            if (text != null && MermaidNativeStyles.Paint(styles, "color") == null) node.LabelColor = ChartColorText.Parse(text);
+            // A preset picks its text for its own fills. Over a fill the source states, only text that reads there is kept.
+            var readable = textAuthored || ChartColorText.Parse(authoredFill) is not { A: 255 } fill || ChartColorText.Parse(text) is not { } ink
+                || ChartForgeX.Rendering.ChartColorMath.ContrastRatio(ink, fill) >= 4.5;
+            if (text != null && readable && MermaidNativeStyles.Paint(styles, "color") == null) node.LabelColor = ChartColorText.Parse(text);
             if (node.Shape is TopologyNodeShape.Browser or TopologyNodeShape.Console or TopologyNodeShape.Bucket && border != null) {
                 node.Color = ChartColorText.Parse(border); node.BorderColor = ChartColorText.Parse(authoredStroke ?? border);
             }

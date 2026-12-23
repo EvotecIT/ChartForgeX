@@ -15,7 +15,7 @@ public static partial class MermaidEventModelingRendering {
         using var scope = MermaidResourceGuard.BeginIfAbsent(document.CapturedResourceLimits);
         ValidateModel(document); options ??= new MermaidTopologyRenderOptions();
         var chart = TopologyChart.Create().Id(string.IsNullOrWhiteSpace(options.Id) ? "mermaid-event-modeling" : options.Id!.Trim())
-            .Title(MermaidHeading.Title(document, options.Title, document.Title, "Mermaid Event Modeling"))
+            .Title(MermaidHeading.Title(document, options.Title, document.Title))
             .Subtitle(MermaidHeading.Subtitle(options.Subtitle)).Viewport(new TopologyViewport(options.Width, options.Height, options.Padding))
             .LayoutMode(TopologyLayoutMode.Swimlane).LayoutDirection(TopologyLayoutDirection.LeftToRight);
         var render = new TopologyRenderOptions { IncludeLegend = false, IncludeStatusBadges = false, IncludeGroupStatusDots = false,

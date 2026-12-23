@@ -66,7 +66,7 @@ internal static class HtmlCompactSvg {
         cell.ReplaceWith(link);
     }
 
-    private static readonly Regex GeneratedNamespace = new(@"^cfx-(?:v2|scope)-([0-9a-f]{24})[0-9a-f]{40}(?=-)", RegexOptions.CultureInvariant);
+    private static readonly Regex GeneratedNamespace = new(@"^cfx-scope-([0-9a-f]{24})[0-9a-f]{40}(?=-)", RegexOptions.CultureInvariant);
     private static readonly Regex UrlReference = new(@"url\(#([^)]*)\)", RegexOptions.CultureInvariant);
     // The compact form of a generated namespace: its first 96 bits as URL-safe base64.
     internal static string? ShortNamespace(string? generated) {

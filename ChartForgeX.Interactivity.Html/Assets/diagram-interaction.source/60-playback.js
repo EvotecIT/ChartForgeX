@@ -22,7 +22,7 @@
     const setStep = step => {
       state.step = Math.max(0, Math.min(graph.messages.length, step));
       state.played = state.step ? graph.messages[state.step - 1] : null;
-      if (state.played) rove(state.played);
+      if (state.played) { rove(state.played); reveal(state.played); }
       render(); updatePlayback();
     };
     const tick = () => {

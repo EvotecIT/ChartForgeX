@@ -99,7 +99,7 @@ public static class MermaidWardleyRendering {
         document.ToVisualArtifact(options).ToPng();
 
     private static string ResolveTitle(MermaidWardleyDocument document, MermaidWardleyRenderOptions options) {
-        return MermaidHeading.Title(document, options.Title, document.Title, "Mermaid Wardley");
+        return MermaidHeading.Title(document, options.Title, document.Title);
     }
 
     private static int ResolveWidth(MermaidWardleyDocument document, MermaidWardleyRenderOptions options) => options.Width > 0 ? options.Width : document.CanvasWidth ?? document.Configuration.Wardley?.Width ?? 900;

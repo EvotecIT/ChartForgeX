@@ -23,6 +23,16 @@ public sealed class GanttLanePointTests {
 
     private static XElement[] Items(string svg) => XDocument.Parse(svg).Descendants().Where(node => (string?)node.Attribute("data-cfx-role") == "gantt-lane-item").ToArray();
 
+    [Theory]
+    [InlineData("#0000001A", "#000000")] // a tenth of black on a light card is pale
+    [InlineData("#000000", "#FFFFFF")]
+    public void TheArrowOfAnOpenItemIsReadableOnATranslucentColour(string color, string ink) {
+        var svg = Chart.Create().Size(600, 200).StateCategories(new ChartStateCategory("busy", "Busy", ChartColor.FromHex(color)))
+            .AddGanttLane("DC1", new[] { new ChartGanttLaneItem(Day, null, "busy") }).GanttLaneNow(Day.AddHours(5)).ToSvg();
+        var arrow = Assert.Single(XDocument.Parse(svg).Descendants(), node => (string?)node.Attribute("data-cfx-role") == "gantt-lane-open-end");
+        Assert.Equal(ink, (string?)arrow.Attribute("stroke"));
+    }
+
     [Fact]
     public void APointIsOneInstantAndAnIntervalStillNeedsALength() {
         var point = ChartGanttLaneItem.At(Day, "change", "Firmware", "By operations");

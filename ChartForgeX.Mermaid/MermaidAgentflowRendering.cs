@@ -14,7 +14,7 @@ public static class MermaidAgentflowRendering {
         options ??= new MermaidTopologyRenderOptions();
         var padding=!options.HasExplicitPadding&&document.Configuration.Graph?.Padding is double sourcePadding?sourcePadding:options.Padding;
         var chart = TopologyChart.Create().Id(options.Id ?? "mermaid-agentflow")
-            .Title(MermaidHeading.Title(document, options.Title, null, "Agent workflow"))
+            .Title(MermaidHeading.Title(document, options.Title, null))
             .Subtitle(MermaidHeading.Subtitle(options.Subtitle)).Viewport(new TopologyViewport(options.Width, options.Height, padding))
             .LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(Direction(document.Direction));
         var flows = new Dictionary<string, MermaidAgentflowFlow>(StringComparer.Ordinal);

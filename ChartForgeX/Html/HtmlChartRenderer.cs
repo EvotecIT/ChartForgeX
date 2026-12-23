@@ -87,7 +87,7 @@ public sealed partial class HtmlChartRenderer {
         var page = chart.Options.SvgColorVariables != null ? null : AutoThemeStyle.ForHtml(chart.Options.Theme, chart.Options.ThemeMode, null)?
             .WithRule("&", mode => AutoThemeStyle.PageBackground + ":" + Background(chart.Options.Theme.ResolvePresentation(mode)));
         if (page != null) bg = AutoThemeStyle.Var(AutoThemeStyle.PageBackground, bg);
-        var title = string.IsNullOrWhiteSpace(chart.Title) ? chart.Options.Labels.UntitledChart : chart.Title;
+        var title = !string.IsNullOrWhiteSpace(chart.Title) ? chart.Title : chart.Accessibility.Name ?? chart.Options.Labels.UntitledChart;
         var writer = new HtmlMarkupWriter();
         writer.Doctype().Line()
             .StartElement("html").Attribute("lang", chart.Accessibility.Language ?? "en").EndStartElement().Line()

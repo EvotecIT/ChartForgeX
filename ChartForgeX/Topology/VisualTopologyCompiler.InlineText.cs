@@ -96,9 +96,9 @@ internal sealed partial class VisualTopologyCompiler {
             var first = Point(new ChartPoint(node.X, node.Y + NodeDetailStartOffset(node, _options))).Y;
             var top = Math.Max(bounds.Top + height + 12 * _scale, first - PolicyTextAscent(CardDetailSize(size) * _scale, 400));
             foreach (var detail in node.Details) {
-                var rows = TopologyTextLayout.AuthoredRowCount(NodeDetailText(detail), _options.AllowMultilineNodeLabels);
+                var rows = DetailRowCount(node, detail, bounds.Width, size);
                 var row = DetailLineHeight(detail, size);
-                top += detail.BadgeStyle == null ? rows * row : DetailRowHeight(detail, CardDetailSize(size), row / _scale) * _scale;
+                top += detail.BadgeStyle == null ? DetailRowsHeight(node, detail, rows, row, size) : DetailRowHeight(detail, CardDetailSize(size), row / _scale) * _scale;
             }
             return top <= bounds.Bottom;
         });

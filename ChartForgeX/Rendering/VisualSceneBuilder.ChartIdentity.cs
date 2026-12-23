@@ -12,6 +12,7 @@ internal sealed partial class VisualSceneBuilder {
         var categoryProjection = DataProjection?.Horizontal == true ? DataProjection.Y : DataProjection?.X;
         var numericTimeDomain = categoryProjection?.Scale == ChartScaleKind.Time && categoryProjection.Minimum < 0;
         var valueProjection = DataProjection?.Horizontal == true ? DataProjection.X : DataProjection?.Y;
+        var categoryScale = ChartCartesianOrientation.CategoryAxis(chart).Scale;
         for (var index = 0; index < _nodes.Count; index++) {
             if (_nodes[index] is not VisualSceneGroup group || !group.Metadata.TryGetValue("data-cfx-series", out var ordinal)
                 || !int.TryParse(ordinal, NumberStyles.None, CultureInfo.InvariantCulture, out var seriesIndex)
@@ -28,7 +29,7 @@ internal sealed partial class VisualSceneBuilder {
             if (metadata.TryGetValue("data-cfx-point", out var markIndex) && int.TryParse(markIndex, NumberStyles.None, CultureInfo.InvariantCulture, out var pointIndex)
                 && pointIndex >= 0 && pointIndex < series.PreparedLabels.Count && series.PreparedLabels[pointIndex] != null)
                 metadata["data-cfx-authored-label"] = series.PreparedLabels[pointIndex]!;
-            CaptureChartInterval(chart, series, metadata, numericTimeDomain);
+            CaptureChartInterval(chart, series, metadata, numericTimeDomain, categoryScale);
             if (preciseValueTimeDomain && metadata.ContainsKey("data-cfx-point") && !metadata.ContainsKey("data-cfx-start")
                 && !metadata.ContainsKey("data-cfx-median") && !metadata.ContainsKey("data-cfx-open"))
                 CaptureTimeInstant(metadata, metadata.ContainsKey("data-cfx-stack-end") ? "data-cfx-stack-end" : "data-cfx-y", "data-cfx-value-instant");
@@ -59,8 +60,8 @@ internal sealed partial class VisualSceneBuilder {
             && series.BoxPlotGroupIds.TryGetValue(groupIndex, out var id)) metadata["data-cfx-group-id"] = id.Value;
     }
 
-    private static void CaptureChartInterval(Chart chart, ChartSeries series, IDictionary<string, string> metadata, bool numericTimeDomain) {
-        if (ChartCartesianOrientation.CategoryAxis(chart).Scale == ChartScaleKind.Time && metadata.ContainsKey("data-cfx-x")) metadata["data-cfx-x-scale"] = "time";
+    private static void CaptureChartInterval(Chart chart, ChartSeries series, IDictionary<string, string> metadata, bool numericTimeDomain, ChartScaleKind categoryScale) {
+        if (categoryScale == ChartScaleKind.Time && metadata.ContainsKey("data-cfx-x")) metadata["data-cfx-x-scale"] = "time";
         if (series.Kind is ChartSeriesKind.Timeline or ChartSeriesKind.Gantt or ChartSeriesKind.StateTimeline or ChartSeriesKind.GanttLane
             && metadata.TryGetValue("data-cfx-start", out var start) && metadata.TryGetValue("data-cfx-end", out var end)) {
             metadata["data-cfx-range-start"] = start; metadata["data-cfx-range-end"] = end;

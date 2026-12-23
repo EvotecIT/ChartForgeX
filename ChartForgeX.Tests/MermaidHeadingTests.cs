@@ -1,5 +1,7 @@
 using System.Xml.Linq;
+using ChartForgeX.Core;
 using ChartForgeX.Mermaid;
+using ChartForgeX.Topology;
 using ChartForgeX.VisualArtifacts;
 using Xunit;
 
@@ -30,15 +32,15 @@ public sealed class MermaidHeadingTests {
     [InlineData("Caller title", "Source title", "Front title", "Caller title")]
     [InlineData(null, "Source title", "Front title", "Source title")]
     [InlineData(null, null, "Front title", "Front title")]
-    [InlineData(null, null, null, "Mermaid pie")]
-    public void HeadingPrecedenceRemainsCallerThenSourceThenFrontMatterThenFamily(string? caller, string? sourceTitle, string? frontMatter, string expected) {
+    [InlineData(null, null, null, "")]
+    public void HeadingPrecedenceRemainsCallerThenSourceThenFrontMatterThenNone(string? caller, string? sourceTitle, string? frontMatter, string expected) {
         var source = (frontMatter == null ? "" : "---\ntitle: \"" + frontMatter + "\" # heading\n---\n")
             + "pie" + (sourceTitle == null ? "" : " title " + sourceTitle) + "\n\"SVG\": 45";
         var options = new MermaidRenderOptions { Pie = new MermaidPieRenderOptions { Title = caller } };
         var rendered = MermaidRenderer.Render(source, options);
         Assert.Empty(rendered.Diagnostics);
         Assert.Equal(expected, rendered.Artifact!.Title);
-        Assert.Contains(expected, Texts(rendered.Artifact.ToSvg()));
+        if (expected.Length > 0) Assert.Contains(expected, Texts(rendered.Artifact.ToSvg()));
         Assert.Equal(source, rendered.Document!.SourceText);
     }
 
@@ -50,10 +52,43 @@ public sealed class MermaidHeadingTests {
         var source = "---\n" + frontMatter + "\n---\nflowchart LR\nA --> B";
         var rendered = MermaidRenderer.Render(source);
         Assert.False(rendered.HasErrors);
-        Assert.Equal("Mermaid flowchart", rendered.Artifact!.Title);
+        Assert.Equal(string.Empty, rendered.Artifact!.Title);
         Assert.DoesNotContain("Nested title", Texts(rendered.Artifact.ToSvg()));
         Assert.Equal(source, rendered.Document!.SourceText);
         Assert.Equal(frontMatter, rendered.Document.FrontMatter);
+    }
+
+    [Fact]
+    public void ATitleAddedToAnUntitledDiagramBecomesItsAccessibleName() {
+        static string? Name(string svg) => XDocument.Parse(svg).Root!.Elements().First(element => element.Name.LocalName == "title").Value;
+        var rendered = MermaidRenderer.Render("flowchart LR\nA --> B").Artifact!;
+        Assert.Equal("Mermaid flowchart", rendered.Accessibility.Name);
+        var chart = Assert.IsType<ChartForgeX.Topology.TopologyChart>(rendered.Model);
+        Assert.Equal("Mermaid flowchart", Name(chart.ToSvg()));
+        chart.Title = "Release path";
+        Assert.Equal("Release path", Name(chart.ToSvg()));
+        chart.Accessibility.Name = "How a release moves";
+        chart.Title = "Another title";
+        Assert.Equal("How a release moves", Name(chart.ToSvg()));
+
+        var pie = Assert.IsType<ChartForgeX.Core.Chart>(MermaidRenderer.Render("pie\n\"SVG\": 45").Artifact!.Model);
+        Assert.Equal("Mermaid pie", Name(pie.ToSvg()));
+        Assert.Equal("Formats", Name(pie.Title("Formats").ToSvg()));
+    }
+
+    [Fact]
+    public void AnUntitledDiagramKeepsItsFamilyNameWhenAnotherNameIsClearedOrTheArtifactIsCopied() {
+        var artifact = MermaidRenderer.Render("flowchart LR\nA --> B").Artifact!;
+        artifact.Accessibility.Name = "How a release moves";
+        Assert.Equal("How a release moves", artifact.Clone().Accessibility.Name);
+        artifact.Accessibility.Name = null;
+        Assert.Equal("Mermaid flowchart", artifact.Accessibility.Name);
+
+        var copy = artifact.Clone();
+        Assert.Equal("Mermaid flowchart", copy.Accessibility.Name);
+        copy.Title = "Release path";
+        Assert.Null(copy.Accessibility.Name);
+        Assert.Equal("Mermaid flowchart", artifact.Accessibility.Name);
     }
 
     private static IEnumerable<string> Texts(string svg) => XDocument.Parse(svg).Descendants()

@@ -22,7 +22,7 @@ internal static partial class TopologyEdgeRouter {
         var routeLane = routeLaneOverride ?? edge.RouteLane;
         var includeLabels = chart.RenderOptions?.IncludeEdgeLabels != false;
         if (edge.Waypoints.Count > 0) {
-            var points = EdgePoints(source, target, edge.Waypoints, edge.SourcePort, edge.TargetPort);
+            var points = BasicEdgePoints(source, target, edge);
             return BuildPlan("ManualWaypoints", "manual-waypoints", points, RouteObstacles(chart, source.Id, target.Id, routeIdentity, additionalCaptionObstacles: additionalCaptionObstacles, routingUnits: routingUnits), RouteSegments(chart, routeIdentity, allowDensePlan), edge, 1, chart.TextMeasurement, includeLabels, chart.RenderOptions?.ResolvedEdgeLabelScale ?? 1);
         }
 
@@ -191,7 +191,7 @@ internal static partial class TopologyEdgeRouter {
         return 0;
     }
 
-    public static TopologyRouteDiagnostics Diagnose(TopologyChart chart, TopologyEdge edge, IReadOnlyDictionary<string, TopologyNode> nodes) {
+    public static TopologyRouteDiagnostics Diagnose(TopologyChart chart, TopologyEdge edge, IReadOnlyDictionary<string, TopologyNode> nodes, RouteScene? scene = null) {
         if (!nodes.ContainsKey(edge.SourceNodeId) || !nodes.ContainsKey(edge.TargetNodeId)) return new TopologyRouteDiagnostics(edge.Routing.ToString(), "missing-node", 0, 0, 0, 0, 0, 0, "missing-node");
         // Only obstacle routing chooses a corridor and candidate count. Other routes have a
         // fixed profile, so do not calculate diagnostics that the rendered route replaces below.
@@ -201,9 +201,10 @@ internal static partial class TopologyEdgeRouter {
         var strategy = edge.PathGeometry != null ? "AuthoredPath" : plannedDiagnostics?.Strategy ?? (edge.Waypoints.Count > 0 ? "ManualWaypoints" : edge.Routing.ToString());
         var points = EdgePoints(chart, edge, nodes);
         var renderedPoints = RenderedEdgeSamplePoints(chart, edge, nodes, points);
-        var obstacles = RouteObstacles(chart, edge.SourceNodeId, edge.TargetNodeId, edge, includeCaptions: edge.Routing == TopologyEdgeRouting.ObstacleAvoidingOrthogonal && edge.Waypoints.Count == 0);
+        var includeCaptions = edge.Routing == TopologyEdgeRouting.ObstacleAvoidingOrthogonal && edge.Waypoints.Count == 0;
+        var obstacles = scene == null ? RouteObstacles(chart, edge.SourceNodeId, edge.TargetNodeId, edge, includeCaptions) : scene.Obstacles(edge, includeCaptions);
         var obstacleHits = RouteObstacleHits(renderedPoints, obstacles);
-        var routeOverlap = RouteOverlapScore(renderedPoints, RouteSegments(chart, edge));
+        var routeOverlap = scene == null ? RouteOverlapScore(renderedPoints, RouteSegments(chart, edge)) : scene.Overlap(renderedPoints, edge);
         var labelHits = LabelObstacleHits(renderedPoints, edge, obstacles, chart.TextMeasurement, chart.RenderOptions?.IncludeEdgeLabels != false, chart.RenderOptions?.ResolvedEdgeLabelScale ?? 1);
         return new TopologyRouteDiagnostics(
             strategy,
@@ -217,7 +218,7 @@ internal static partial class TopologyEdgeRouter {
             FallbackReason(strategy, obstacleHits, labelHits, routeOverlap));
     }
 
-    private static TopologyRoutePlan BuildPlan(string strategy, string corridor, List<ChartPoint> points, IReadOnlyList<RouteBox> obstacles, RouteSegmentSet existingSegments, TopologyEdge edge, int candidateCount, TextMeasurementContext? measurement, bool includeLabels, double labelScale) {
+    private static TopologyRoutePlan BuildPlan(string strategy, string corridor, List<ChartPoint> points, List<RouteBox> obstacles, RouteSegmentSet existingSegments, TopologyEdge edge, int candidateCount, TextMeasurementContext? measurement, bool includeLabels, double labelScale) {
         var obstacleHits = RouteObstacleHits(points, obstacles);
         var routeOverlap = RouteOverlapScore(points, existingSegments);
         var labelHits = LabelObstacleHits(points, edge, obstacles, measurement, includeLabels, labelScale);
@@ -331,35 +332,45 @@ internal static partial class TopologyEdgeRouter {
     // Planned routes are not scored against other edges' labels: those are placed on their routes afterwards.
     private static List<RouteBox> RouteObstacles(TopologyChart chart, string sourceNodeId, string targetNodeId, TopologyEdge routedEdge, bool includeCaptions = false, bool includeLabels = true, IReadOnlyList<ChartRect>? additionalCaptionObstacles = null, double routingUnits = 1) {
         var nodePadding = 10 * routingUnits;
-        var options = chart.RenderOptions ?? new TopologyRenderOptions();
-        var obstacles = chart.Nodes
+        var obstacles = NodeObstacles(chart, includeCaptions, nodePadding)
             .Where(node => !string.Equals(node.Id, sourceNodeId, StringComparison.Ordinal) && !string.Equals(node.Id, targetNodeId, StringComparison.Ordinal))
-            .Where(node => !IsRouteTransparent(node, options))
-            .Select(node => (includeCaptions ? NodeRouteBox(chart, node) : new RouteBox(node.X, node.Y, node.X + node.Width, node.Y + node.Height)).Expand(nodePadding))
-            .ToList();
+            .Select(node => node.Box).ToList();
 
         if (additionalCaptionObstacles != null) foreach (var caption in additionalCaptionObstacles)
             obstacles.Add(new RouteBox(caption.Left, caption.Top, caption.Right, caption.Bottom).Expand(nodePadding));
 
-        var groupPadding = 10 * routingUnits;
-        foreach (var group in chart.Groups) {
-            foreach (var header in TopologyGroupHeader.LayoutParts(chart, group, chart.RenderOptions ?? new TopologyRenderOptions()))
-                if (header.Width > 0 && header.Height > 0) obstacles.Add(new RouteBox(header.Left, header.Top, header.Right, header.Bottom).Expand(groupPadding));
-        }
+        obstacles.AddRange(GroupHeaderObstacles(chart, nodePadding));
         // A route keeps out of a region that holds neither of its ends, rather than cutting through its shell.
         // An end drawn over a region it does not belong to (authored geometry) still has to reach inside it.
+        if (chart.Groups.Count > 0) obstacles.AddRange(ForeignRegions(chart, sourceNodeId, targetNodeId));
+
+        if (!includeLabels) return obstacles;
+        foreach (var label in EstimatedLabelBoxes(chart, routedEdge)) obstacles.Add(label.Box.Expand(4 * routingUnits));
+        return obstacles;
+    }
+
+    private static IEnumerable<(string Id, RouteBox Box)> NodeObstacles(TopologyChart chart, bool includeCaptions, double padding) {
+        var options = chart.RenderOptions ?? new TopologyRenderOptions();
+        return chart.Nodes.Where(node => !IsRouteTransparent(node, options))
+            .Select(node => (node.Id, (includeCaptions ? NodeRouteBox(chart, node) : new RouteBox(node.X, node.Y, node.X + node.Width, node.Y + node.Height)).Expand(padding)));
+    }
+
+    private static IEnumerable<RouteBox> GroupHeaderObstacles(TopologyChart chart, double padding) {
+        foreach (var group in chart.Groups) {
+            foreach (var header in TopologyGroupHeader.LayoutParts(chart, group, chart.RenderOptions ?? new TopologyRenderOptions()))
+                if (header.Width > 0 && header.Height > 0) yield return new RouteBox(header.Left, header.Top, header.Right, header.Bottom).Expand(padding);
+        }
+    }
+
+    private static IEnumerable<RouteBox> ForeignRegions(TopologyChart chart, string sourceNodeId, string targetNodeId) {
         var ends = chart.Nodes.Where(node => node.Id == sourceNodeId || node.Id == targetNodeId).ToArray();
         var sourceGroups = GroupChain(chart, sourceNodeId);
         var targetGroups = GroupChain(chart, targetNodeId);
         foreach (var group in chart.Groups) {
             if (group.Width <= 0 || group.Height <= 0 || sourceGroups.Contains(group.Id) || targetGroups.Contains(group.Id)
                 || ends.Any(node => node.X < group.X + group.Width && node.X + node.Width > group.X && node.Y < group.Y + group.Height && node.Y + node.Height > group.Y)) continue;
-            obstacles.Add(new RouteBox(group.X, group.Y, group.X + group.Width, group.Y + group.Height));
+            yield return new RouteBox(group.X, group.Y, group.X + group.Width, group.Y + group.Height);
         }
-
-        if (!includeLabels) return obstacles;
-        foreach (var box in EstimatedLabelBoxes(chart, routedEdge)) obstacles.Add(box.Expand(4 * routingUnits));
-        return obstacles;
     }
 
     /// <summary>The group an endpoint belongs to and every group around it; a group endpoint starts with itself.</summary>
@@ -411,7 +422,7 @@ internal static partial class TopologyEdgeRouter {
             && (node.DisplayMode == TopologyNodeDisplayMode.Artwork || (!node.DisplayMode.HasValue && HasRenderableNodeArtwork(node)));
     }
 
-    private static IEnumerable<RouteBox> EstimatedLabelBoxes(TopologyChart chart, TopologyEdge routedEdge) {
+    private static IEnumerable<(TopologyEdge Edge, RouteBox Box)> EstimatedLabelBoxes(TopologyChart chart, TopologyEdge? routedEdge) {
         if (chart.RenderOptions?.IncludeEdgeLabels == false) yield break;
         var nodes = TopologyGroupEndpoints.ResolveShared(chart);
         foreach (var edge in chart.Edges) {
@@ -422,15 +433,15 @@ internal static partial class TopologyEdgeRouter {
             var tertiary = edge.TertiaryLabel ?? string.Empty;
             if (string.IsNullOrWhiteSpace(label) && string.IsNullOrWhiteSpace(secondary) && string.IsNullOrWhiteSpace(tertiary)) continue;
 
-            var points = edge.Routing == TopologyEdgeRouting.Curved
+            IReadOnlyList<ChartPoint> points = edge.Routing == TopologyEdgeRouting.Curved
                 ? RenderedEdgeSamplePoints(chart, edge, nodes, EdgePoints(chart, edge, nodes))
-                : BasicEdgePoints(nodes[edge.SourceNodeId], nodes[edge.TargetNodeId], edge);
+                : ReadOnlyEdgePoints(nodes[edge.SourceNodeId], nodes[edge.TargetNodeId], edge);
             var center = EdgeLabelPoint(points);
             var lineCount = (string.IsNullOrWhiteSpace(label) ? 0 : 1) + (string.IsNullOrWhiteSpace(secondary) ? 0 : 1) + (string.IsNullOrWhiteSpace(tertiary) ? 0 : 1);
             var scale = chart.RenderOptions?.ResolvedEdgeLabelScale ?? 1;
             var width = EdgeLabelTextWidth(label, secondary, tertiary, chart.TextMeasurement, scale);
             var height = (lineCount <= 1 ? 22 : lineCount == 2 ? 38 : 52) * scale;
-            yield return RouteBox.FromCenter(center.X, center.Y, width, height);
+            yield return (edge, RouteBox.FromCenter(center.X, center.Y, width, height));
         }
     }
 
@@ -443,9 +454,7 @@ internal static partial class TopologyEdgeRouter {
         foreach (var edge in chart.Edges) {
             if (ReferenceEquals(edge, routedEdge)) continue;
             if (!nodes.ContainsKey(edge.SourceNodeId) || !nodes.ContainsKey(edge.TargetNodeId)) continue;
-            var points = edge.Routing == TopologyEdgeRouting.Curved
-                ? RenderedEdgeSamplePoints(chart, edge, nodes, EdgePoints(chart, edge, nodes))
-                : plan != null && plan.TryGetValue(edge, out var plannedPoints) && plannedPoints != null ? plannedPoints : BasicEdgePoints(nodes[edge.SourceNodeId], nodes[edge.TargetNodeId], edge);
+            var points = ComparedRoute(chart, edge, nodes, plan);
             // Edges between the same two cards are parallel routes, not a fan, and still have to stay apart.
             var fans = sharedTerminalsFanOut && !(SharesEndpoint(routedEdge, edge.SourceNodeId) && SharesEndpoint(routedEdge, edge.TargetNodeId));
             var skipFirst = fans && SharesEndpoint(routedEdge, edge.SourceNodeId);
@@ -459,17 +468,35 @@ internal static partial class TopologyEdgeRouter {
             string.Equals(routed.SourceNodeId, nodeId, StringComparison.Ordinal) || string.Equals(routed.TargetNodeId, nodeId, StringComparison.Ordinal);
     }
 
+    // Every edge is scored against every other edge, so a planned route is read in place instead of copied.
+    private static IReadOnlyList<ChartPoint> ReadOnlyEdgePoints(TopologyNode source, TopologyNode target, TopologyEdge edge) =>
+        edge.HasRouteEnds ? edge.Waypoints : BasicEdgePoints(source, target, edge);
+
+    /// <summary>The route another edge is scored against: its curve, its place in the dense plan, or its own profile.</summary>
+    private static IReadOnlyList<ChartPoint> ComparedRoute(TopologyChart chart, TopologyEdge edge, IReadOnlyDictionary<string, TopologyNode> nodes,
+        IReadOnlyDictionary<TopologyEdge, List<ChartPoint>?>? plan) {
+        return edge.Routing == TopologyEdgeRouting.Curved
+            ? RenderedEdgeSamplePoints(chart, edge, nodes, EdgePoints(chart, edge, nodes))
+            : plan != null && plan.TryGetValue(edge, out var plannedPoints) && plannedPoints != null ? plannedPoints : ReadOnlyEdgePoints(nodes[edge.SourceNodeId], nodes[edge.TargetNodeId], edge);
+    }
+
     private static List<ChartPoint> BasicEdgePoints(TopologyNode source, TopologyNode target, TopologyEdge edge) {
+        if (edge.HasRouteEnds) return new List<ChartPoint>(edge.Waypoints);
         if (edge.Waypoints.Count > 0) return EdgePoints(source, target, edge.Waypoints, edge.SourcePort, edge.TargetPort);
         var routing = edge.Routing == TopologyEdgeRouting.ObstacleAvoidingOrthogonal ? TopologyEdgeRouting.Orthogonal : edge.Routing;
         return EdgePoints(source, target, routing, edge.SourcePort, edge.TargetPort, edge.RouteLane);
     }
 
-    private static int RouteObstacleHits(IReadOnlyList<ChartPoint> points, IReadOnlyList<RouteBox> obstacles) {
+    private static int RouteObstacleHits(IReadOnlyList<ChartPoint> points, List<RouteBox> obstacles) {
         var hits = 0;
         for (var i = 0; i < points.Count - 1; i++) {
-            foreach (var obstacle in obstacles) {
-                if (obstacle.Intersects(points[i], points[i + 1])) hits++;
+            var start = points[i]; var end = points[i + 1];
+            double left = Math.Min(start.X, end.X), right = Math.Max(start.X, end.X), top = Math.Min(start.Y, end.Y), bottom = Math.Max(start.Y, end.Y);
+            for (var index = 0; index < obstacles.Count; index++) {
+                var obstacle = obstacles[index];
+                // Nearly every box of a large diagram is nowhere near one leg of a route.
+                if (right < obstacle.Left || left > obstacle.Right || bottom < obstacle.Top || top > obstacle.Bottom) continue;
+                if (obstacle.Intersects(start, end)) hits++;
             }
         }
 
@@ -559,7 +586,7 @@ internal static partial class TopologyEdgeRouter {
         public double Value { get; }
     }
 
-    private readonly struct RouteBox {
+    internal readonly struct RouteBox {
         public RouteBox(double left, double top, double right, double bottom) {
             Left = left;
             Top = top;

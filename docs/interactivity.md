@@ -1552,7 +1552,22 @@ Hovering or focusing a flow step highlights its connectors and the steps at thei
 
 The diagram is one tab stop. Arrow keys move through it in authored order (each flow step followed by the connectors that leave it; sequence participants, then messages), Home and End jump to the ends, and Escape clears the highlight. Sequence pages add Prev, Play and Next controls that step through the messages in order, matching use case playback on topology pages.
 
-`context` is optional; omitted, the flow uses its own export request and the sequence its natural size and theme. The drawing is prepared once without its own heading or background and cropped to its content, so the card has no empty bands. The runtime reads only the identities and text captured from that preparation, so it never recomputes layout. Control messages use the `Diagram*` and scenario step entries of `HtmlChartLocalization`. Narrow hosts keep the diagram at least 560 pixels wide and scroll it sideways instead of shrinking its text.
+`context` is optional; omitted, the flow uses its own export request and the sequence its natural size and theme. A sequence taller than the requested height grows, as `ToSvg()` does. The drawing is prepared once without its own heading or background and cropped to its content, so the card has no empty bands. The runtime reads only the identities and text captured from that preparation, so it never recomputes layout. Control messages use the `Diagram*` and scenario step entries of `HtmlChartLocalization`.
+
+In a narrow host the drawing scrolls sideways before its text shrinks by more than an eighth. A shade marks each side it continues on, the scrollbar stays visible, and the item reached with the arrow keys or by playback is scrolled into view. At the first or last item, the left or right arrow key scrolls on, so a note at the edge can be reached too.
+
+A host that already has a card and a heading turns them off, and names the diagram itself:
+
+```csharp
+var fragment = sequence.ToInteractiveHtmlFragment(configure: ui => {
+    ui.IdScope = "reset-2";                 // unique SVG ids when the same diagram shows twice
+    ui.AccessibleName = "Password reset";   // default: Accessibility.Name (sequences), then the title, then the id
+    ui.ShowTitle = false;
+    ui.ShowCard = false;
+});
+```
+
+`ThemeMode.Auto`, on the sequence or in `new VisualRenderContext(layout, theme, ThemeMode.Auto)` for either kind, follows the viewer and the page's `--hfx-*` colours. Colours set on the model stay as written, and so does a theme colour with the same value in both modes, such as a Mermaid theme variable. A theme whose text has one colour for both modes, such as Mermaid's `forest`, keeps its light card.
 ## Scenario Timelines
 
 Scenarios are ordered, host-neutral timelines. Configure pacing and visual intent on the scenario model; adapters consume the same contract. Retain the `pressure` and `success` series handles from chart construction and use their IDs in the route:

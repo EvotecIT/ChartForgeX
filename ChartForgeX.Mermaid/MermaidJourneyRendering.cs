@@ -13,7 +13,7 @@ public static class MermaidJourneyRendering {
     public static JourneyDiagramBlock ToJourneyDiagramBlock(this MermaidJourneyDocument document, MermaidJourneyRenderOptions? options = null) {
         if (document == null) throw new ArgumentNullException(nameof(document));
         options ??= new MermaidJourneyRenderOptions();
-        var block = JourneyDiagramBlock.Create().Title(MermaidHeading.Title(document, options.Title, document.Title, "Mermaid journey"))
+        var block = JourneyDiagramBlock.Create().Title(MermaidHeading.Title(document, options.Title, document.Title))
             .Subtitle(MermaidHeading.Subtitle(options.Subtitle)).Size(options.Width, options.Height);
         for (var index = 0; index < document.Sections.Count; index++) block.AddSection("section-" + index.ToString(CultureInfo.InvariantCulture), document.Sections[index].Name);
         for (var index = 0; index < document.Tasks.Count; index++) {

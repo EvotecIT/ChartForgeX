@@ -18,7 +18,7 @@ public sealed class TopologyActorFrameStrokeRegressionTests {
     [InlineData(24)]
     [InlineData(32)]
     public void CapturedPaddingKeepsTheActualFrameAndFittedActorGlyphPixels(double padding) {
-        var family = new MermaidFlowchartRenderOptions { Width = 640, Height = 360, Padding = padding, FitContent = false,
+        var family = new MermaidFlowchartRenderOptions { Title = "Mermaid use case", Width = 640, Height = 360, Padding = padding, FitContent = false,
             IconCatalog = new TopologyIconCatalog().AddPack(new TopologyIconPack("tools", "Finite test icons")
                 .AddIcon(new TopologyIconDefinition("tools", "gateway", "Router", TopologyNodeKind.Generic, TopologyIconShape.Router) { Symbol = "R", Color = ChartColor.FromHex("#2563EB") })),
             Presentation = new MermaidPresentationOptions { FontFamily = BrowserProofFonts.Family, TopologySizing = MermaidTopologySizing.FixedViewport }

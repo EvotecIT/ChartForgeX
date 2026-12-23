@@ -11,7 +11,8 @@ internal static partial class TopologyLayoutEngine {
     /// <summary>Uses the native rank layout recursively, treating child regions as measured layout items.</summary>
     private static bool TryApplyCompoundLayered(TopologyChart chart, TopologyRenderOptions? options, bool inferRoutes = true, bool compact = false) {
         var groupIds = new HashSet<string>(chart.Groups.Select(group => group.Id), StringComparer.Ordinal);
-        if (!chart.Groups.Any(group => group.ParentGroupId != null || group.LayoutDirection.HasValue)
+        var aligned = UsesAlignedRanks(chart, options);
+        if (!aligned && !chart.Groups.Any(group => group.ParentGroupId != null || group.LayoutDirection.HasValue)
             && !chart.Edges.Any(edge => groupIds.Contains(edge.SourceNodeId) || groupIds.Contains(edge.TargetNodeId))
             && !(chart.Alignments.Count > 0 && chart.Groups.Count > 0)) return false;
         // Explicitly positioned diagrams keep their authored geometry. Compound automatic
@@ -31,7 +32,10 @@ internal static partial class TopologyLayoutEngine {
             localOptions.LayeredNodeSpacing ??= 24;
             localOptions.LayeredRankSpacing ??= 96;
         }
+        // Routes planned inside a region move with it while the regions around it are placed.
+        var plannedRoutes = aligned ? new AlignedRegionRoutes(chart, nodes, groups, ImmediateItem) : null;
         LayoutContainer(null);
+        plannedRoutes?.Apply();
         // Inferred paths from a local contracted graph are intentionally never copied:
         // real endpoints are routed against the fully expanded final geometry.
         if (inferRoutes) InferCompoundRoutes(chart, groups);
@@ -68,15 +72,20 @@ internal static partial class TopologyLayoutEngine {
                 }
             }
             var rankConstraints = new HashSet<TopologyEdge>();
+            var localEdges = new List<(TopologyEdge Local, TopologyEdge Source)>();
             foreach (var edge in chart.Edges) {
                 var source = ImmediateItem(edge.SourceNodeId, parentId);
                 var target = ImmediateItem(edge.TargetNodeId, parentId);
-                if (source == null || target == null || source == target) continue;
+                if (source == null || target == null || source == target && !(aligned && edge.SourceNodeId == edge.TargetNodeId)) continue;
                 var localEdge = Clone(edge);
                 localEdge.SourceNodeId = source; localEdge.TargetNodeId = target;
                 localEdge.Waypoints.Clear(); localEdge.SourcePort = TopologyEdgePort.Auto; localEdge.TargetPort = TopologyEdgePort.Auto;
-                local.Edges.Add(localEdge);
+                local.Edges.Add(localEdge); localEdges.Add((localEdge, edge));
                 if (swimlaneConstraint == null || swimlaneConstraint(edge)) rankConstraints.Add(localEdge);
+            }
+            if (plannedRoutes != null && AlignRanks(chart, local, parentId, plannedRoutes, localEdges, directByKey, localOptions) is { } extent) {
+                PlaceContainer(parentId, directByKey, childrenByKey, local, extent);
+                return;
             }
             var optimizeRanks = options?.LayeredOptimizeRanksByCrossings == true;
             ApplyEdgeRankHints(local, force: true, rankConstraint: swimlaneConstraint == null ? null : rankConstraints.Contains,
@@ -95,10 +104,15 @@ internal static partial class TopologyLayoutEngine {
                 regionItems: compact ? null : new HashSet<string>(childrenByKey.Keys, StringComparer.Ordinal));
             localOptions.LayeredNodeSpacing = authoredSpacing;
             if (parentId != null && bands == null) AlignLoneRanksWithPredecessors(local);
-            var minX = local.Nodes.Select(node => node.X).DefaultIfEmpty(0).Min();
-            var minY = local.Nodes.Select(node => node.Y).DefaultIfEmpty(0).Min();
-            var width = local.Nodes.Select(node => node.X + node.Width - minX).DefaultIfEmpty(142).Max();
-            var height = local.Nodes.Select(node => node.Y + node.Height - minY).DefaultIfEmpty(48).Max();
+            var left = local.Nodes.Select(node => node.X).DefaultIfEmpty(0).Min();
+            var top = local.Nodes.Select(node => node.Y).DefaultIfEmpty(0).Min();
+            PlaceContainer(parentId, directByKey, childrenByKey, local, new ChartForgeX.Primitives.ChartRect(left, top,
+                local.Nodes.Select(node => node.X + node.Width - left).DefaultIfEmpty(142).Max(), local.Nodes.Select(node => node.Y + node.Height - top).DefaultIfEmpty(48).Max()));
+        }
+
+        void PlaceContainer(string? parentId, Dictionary<string, TopologyNode> directByKey, Dictionary<string, TopologyGroup> childrenByKey, TopologyChart local,
+            ChartForgeX.Primitives.ChartRect extent) {
+            var minX = extent.X; var minY = extent.Y; var width = extent.Width; var height = extent.Height;
             var insetX = 24d;
             var insetY = 24d;
             if (parentId != null) {
@@ -111,6 +125,8 @@ internal static partial class TopologyLayoutEngine {
                     insetY = TopologyGroupHeader.ReservedBounds(chart, parent, localOptions).Bottom - parent.Y + 12;
                     parent.Height = Math.Max(80, height + insetY + 24);
                 }
+                // A shell wider than its content, because of its title or least width, keeps the content in the middle.
+                if (aligned) insetX = (parent.Width - width) / 2;
                 parent.X = 0; parent.Y = 0;
             } else {
                 insetX = chart.Viewport.Padding;
@@ -124,6 +140,7 @@ internal static partial class TopologyLayoutEngine {
                     foreach (var metadata in item.Metadata) node.Metadata[metadata.Key] = metadata.Value;
                 } else ShiftGroup(childrenByKey[item.Id], x, y);
             }
+            plannedRoutes?.Shift(parentId, insetX - minX, insetY - minY);
         }
 
         TopologyNode Item(string id, string label, double width, double height) => new() {
@@ -146,9 +163,11 @@ internal static partial class TopologyLayoutEngine {
         void ShiftGroup(TopologyGroup group, double x, double y) {
             var dx = x - group.X; var dy = y - group.Y;
             group.X = x; group.Y = y;
+            plannedRoutes?.Shift(group.Id, dx, dy);
             foreach (var node in chart.Nodes.Where(node => BelongsTo(node.GroupId, group.Id))) { node.X += dx; node.Y += dy; }
             foreach (var descendant in chart.Groups.Where(other => other.Id != group.Id && BelongsTo(other.ParentGroupId, group.Id))) {
                 descendant.X += dx; descendant.Y += dy;
+                plannedRoutes?.Shift(descendant.Id, dx, dy);
             }
         }
 

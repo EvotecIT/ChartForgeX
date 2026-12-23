@@ -21,35 +21,36 @@ internal sealed class HtmlInteractiveDiagramRenderer {
     internal string Render(FlowArtifact flow, VisualRenderContext? context, bool page) {
         if (flow == null) throw new ArgumentNullException(nameof(flow));
         context ??= VisualExportRequest.ForFlow(flow).Context;
-        var prepared = flow.Prepare(CardContext(context));
-        var envelope = prepared.ToArtifact(flow.Id, VisualArtifactKind.Flow).ToInterchangeEnvelope();
-        return Render(prepared, "flow", FlowModel(envelope, prepared), flow.Id, context.Frame.Title ?? flow.Title,
-            context.Frame.Subtitle ?? flow.Subtitle, context, page);
+        var auto = AutoThemeStyle.ForDiagram(context.Theme, context.FollowsViewer);
+        var prepared = flow.Prepare(new VisualRenderContext(context.Layout, context.Theme, context.ThemeMode, CardFrame, context.Font), auto?.Variables);
+        return Render(prepared, "flow", FlowModel(Facts(prepared), prepared), flow.Id, null, context.Frame.Title ?? flow.Title,
+            context.Frame.Subtitle ?? flow.Subtitle, context, page, auto);
     }
 
     internal string Render(SequenceArtifact sequence, VisualRenderContext? context, bool page) {
         if (sequence == null) throw new ArgumentNullException(nameof(sequence));
-        // An explicit render context is a resolved request; only the sequence's own Auto mode follows the viewer.
-        var auto = context == null ? AutoThemeStyle.ForHtml(sequence.Theme, sequence.ThemeMode, null) : null;
-        context ??= new VisualRenderContext(new VisualLayoutOptions(new VisualSize(sequence.Width, sequence.Height), sequence.Padding, fitHeightToContent: true),
-            sequence.Theme, sequence.ThemeMode);
-        var prepared = sequence.Prepare(CardContext(context));
-        var envelope = prepared.ToArtifact(sequence.Id, VisualArtifactKind.Sequence).ToInterchangeEnvelope();
-        return Render(prepared, "sequence", SequenceModel(envelope, prepared), sequence.Id, context.Frame.Title ?? sequence.Title,
-            context.Frame.Subtitle ?? sequence.Subtitle, context, page, auto);
+        var layout = context?.Layout;
+        context ??= new VisualRenderContext(new VisualLayoutOptions(new VisualSize(sequence.Width, sequence.Height), sequence.Padding), sequence.Theme, sequence.ThemeMode);
+        var auto = AutoThemeStyle.ForDiagram(context.Theme, context.FollowsViewer);
+        var prepared = SequencePreparedCompiler.PrepareEmbedded(sequence, layout, auto == null ? context.Theme : AutoThemeStyle.Bind(context.Theme),
+            context.ThemeMode, CardFrame, context.Font);
+        return Render(prepared, "sequence", SequenceModel(Facts(prepared), prepared), sequence.Id, sequence.Accessibility.Name,
+            context.Frame.Title ?? sequence.Title, context.Frame.Subtitle ?? sequence.Subtitle, context, page, auto);
     }
 
     // The page owns the Graphite card and its title band, so the drawing is prepared without its own heading or background.
-    private static VisualRenderContext CardContext(VisualRenderContext context) => new(context.Layout, context.Theme, context.ThemeMode,
-        new VisualFrame(string.Empty, string.Empty, showLegend: false, transparentBackground: true), context.Font);
+    private static readonly VisualFrame CardFrame = new(string.Empty, string.Empty, showLegend: false, transparentBackground: true);
 
-    private string Render(PreparedVisual prepared, string family, string model, string id, string? title, string? subtitle,
+    // Only labels and connections are read here. The portable interchange document would also carry the fonts, which it limits in size.
+    private static VisualArtifactInterchangeEnvelope Facts(PreparedVisual prepared) => prepared.CapturedSemanticSnapshot!;
+
+    private string Render(PreparedVisual prepared, string family, string model, string id, string? modelName, string? title, string? subtitle,
         VisualRenderContext context, bool page, AutoThemeStyle? auto = null) {
         var language = Localization.ResolveLanguage(prepared.Accessibility.Language);
         var theme = context.Theme; var mode = context.ThemeMode; var transparent = context.Frame.TransparentBackground;
-        var name = string.IsNullOrWhiteSpace(title) ? id : title!;
+        var name = new[] { Options.AccessibleName, modelName, title }.FirstOrDefault(value => !string.IsNullOrWhiteSpace(value))?.Trim() ?? id;
         var fontFamily = string.IsNullOrWhiteSpace(context.Font.Family) ? theme.Typography.Family : context.Font.Family;
-        var svg = CropToContent(prepared, auto?.Variables, out var width);
+        var svg = CropToContent(prepared, out var width);
         string Scheme(ThemeMode schemeMode) => "color-scheme:" + (schemeMode == ThemeMode.Dark ? "dark" : "light")
             + HtmlInteractiveChartRenderer.ThemeInteractionTokens(theme, schemeMode, transparent);
         string Background(ThemeMode backgroundMode) => transparent ? "transparent" : theme.Resolve(backgroundMode).Background.ToCss();
@@ -74,15 +75,15 @@ internal sealed class HtmlInteractiveDiagramRenderer {
 
         writer.StartElement("section").Attribute("class", "cfx-diagram").Attribute(ChartForgeX.Themes.AutoThemeStyle.ScopeAttribute, auto?.Id)
             .Attribute(AutoThemeStyle.Attribute, auto == null ? null : AutoThemeStyle.AttributeValue).Attribute("data-cfx-look", "graphite")
-            .Attribute("data-cfx-diagram", family).Attribute("role", "group").Attribute("aria-label", name)
+            .Attribute("data-cfx-diagram", family).Attribute("data-cfx-diagram-card", Options.ShowCard ? null : "false").Attribute("role", "group").Attribute("aria-label", name)
             .Attribute("lang", page ? null : language).Attribute("dir", page ? null : Localization.DirectionAttribute)
             .Attribute("data-cfx-ui", Localization.ToDiagramJson()).Attribute("data-cfx-diagram-model", model)
-            .Attribute("style", "--cfx-diagram-width:" + Number(width) + "px;--cfx-diagram-font:" + HtmlChartRenderer.CssFontFamily(fontFamily)
+            .Attribute("style", "--cfx-diagram-width:" + Number(width) + "px;--cfx-diagram-min-width:" + Number(width * MinimumTextScale) + "px;--cfx-diagram-font:" + HtmlChartRenderer.CssFontFamily(fontFamily)
                 + ";--cfx-diagram-title-size:" + Number(theme.Typography.TitleSize * 1.2) + "px;--cfx-diagram-subtitle-size:" + Number(theme.Typography.SubtitleSize * 1.15)
                 + "px" + (auto == null ? ";" + Scheme(mode) : string.Empty))
             .EndStartElement().Line();
         if (auto != null) writer.RawTrusted(auto.StyleElement).Line();
-        if (!string.IsNullOrWhiteSpace(title) || !string.IsNullOrWhiteSpace(subtitle)) {
+        if (Options.ShowTitle && (!string.IsNullOrWhiteSpace(title) || !string.IsNullOrWhiteSpace(subtitle))) {
             writer.StartElement("header").Attribute("class", "cfx-diagram-heading").EndStartElement();
             if (!string.IsNullOrWhiteSpace(title)) writer.StartElement("h2").Attribute("class", "cfx-diagram-title").EndStartElement().Text(title!).EndElement();
             if (!string.IsNullOrWhiteSpace(subtitle)) writer.StartElement("p").Attribute("class", "cfx-diagram-subtitle").EndStartElement().Text(subtitle!).EndElement();
@@ -104,9 +105,10 @@ internal sealed class HtmlInteractiveDiagramRenderer {
 
     // Layout fills the requested viewport; the card shows only the drawn content so no empty bands sit above or below it.
     // Only the root viewBox changes: native geometry and identities are untouched.
-    private static (string Svg, VisualSvgFontResources? Fonts) CropToContent(PreparedVisual prepared, SvgColorVariables? colors, out double width) {
-        var emission = colors == null ? prepared.ExportSvgEmission(VisualSvgTextPresentation.Automatic)
-            : prepared.ExportSvgEmission(new VisualSvgOptions(colorVariables: colors).WithTextPresentation(VisualSvgTextPresentation.Automatic));
+    private (string Svg, VisualSvgFontResources? Fonts) CropToContent(PreparedVisual prepared, out double width) {
+        var options = prepared.DefaultSvgOptions.WithTextPresentation(VisualSvgTextPresentation.Automatic);
+        if (VisualSvgOptions.NamespaceFromExternalId(Options.IdScope) is { } scope) options = options.WithIdPrefix(scope);
+        var emission = prepared.ExportSvgEmission(options, string.IsNullOrWhiteSpace(Options.AccessibleName) ? null : Options.AccessibleName!.Trim());
         var size = prepared.Size; width = size.Width;
         if (prepared.Regions.Count == 0) return (emission.Svg, emission.Fonts);
         const double margin = 12;
@@ -160,13 +162,16 @@ internal sealed class HtmlInteractiveDiagramRenderer {
     }
 
     private static string SequenceModel(VisualArtifactInterchangeEnvelope envelope, PreparedVisual prepared) {
-        var regions = RegionRoles(prepared);
-        var items = envelope.Nodes.Where(node => node.Role == VisualArtifactInterchangeNodeRole.SequenceParticipant && regions.ContainsKey(node.Id))
+        // A styled lifeline or a number badge adds regions of its own under the same id, so the drawn groups are named by role.
+        const string participant = "sequence-participant", message = "sequence-message";
+        var drawn = new HashSet<string>(prepared.Regions.Where(region => region.Role == participant || region.Role == message)
+            .Select(region => region.Role + ":" + region.Id), StringComparer.Ordinal);
+        var items = envelope.Nodes.Where(node => node.Role == VisualArtifactInterchangeNodeRole.SequenceParticipant && drawn.Contains(participant + ":" + node.Id))
             .OrderBy(node => node.Sequence?.Order ?? 0)
-            .Select(node => Item(node.Id, "participant", regions[node.Id], node.Label, null, null)).ToList();
-        var messages = envelope.Edges.Where(edge => edge.Role == VisualArtifactInterchangeEdgeRole.SequenceMessage && regions.ContainsKey(edge.Id))
+            .Select(node => Item(node.Id, "participant", participant, node.Label, null, null)).ToList();
+        var messages = envelope.Edges.Where(edge => edge.Role == VisualArtifactInterchangeEdgeRole.SequenceMessage && drawn.Contains(message + ":" + edge.Id))
             .OrderBy(edge => edge.Order).ToList();
-        items.AddRange(messages.Select(edge => Item(edge.Id, "message", regions[edge.Id], edge.Label ?? string.Empty, null, null, edge.SourceId, edge.TargetId)));
+        items.AddRange(messages.Select(edge => Item(edge.Id, "message", message, edge.Label ?? string.Empty, null, null, edge.SourceId, edge.TargetId)));
         return "{\"items\":[" + string.Join(",", items) + "]}";
     }
 
@@ -192,6 +197,9 @@ internal sealed class HtmlInteractiveDiagramRenderer {
         if (part != null) json.Append(",\"part\":").Append(HtmlJsonString.Encode(part));
         return json.Append('}').ToString();
     }
+
+    // A narrow host scrolls the drawing sideways before its text gets smaller than this share, as topology pages do.
+    private const double MinimumTextScale = 0.875;
 
     private static string Number(double value) => value.ToString("0.###", CultureInfo.InvariantCulture);
 }

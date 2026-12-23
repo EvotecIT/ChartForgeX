@@ -24,7 +24,10 @@ internal static class ChartCartesianOrientation {
         (series.Kind == ChartSeriesKind.Line || series.Kind == ChartSeriesKind.StepLine)
         && chart.Options.Lines.Orientation == ChartOrientation.Horizontal;
 
-    internal static ChartAxis ValueAxis(Chart chart, ChartAxisSide side) => IsHorizontal(chart)
+    internal static ChartAxis ValueAxis(Chart chart, ChartAxisSide side) => ValueAxis(chart, side, IsHorizontal(chart));
+
+    /// <summary>The value axis for an orientation the caller already read, so a loop over marks does not visit every series again.</summary>
+    internal static ChartAxis ValueAxis(Chart chart, ChartAxisSide side, bool horizontal) => horizontal
         ? side == ChartAxisSide.Secondary ? chart.Options.SecondaryXAxis : chart.Options.XAxis
         : side == ChartAxisSide.Secondary ? chart.Options.SecondaryYAxis : chart.Options.YAxis;
 

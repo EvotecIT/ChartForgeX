@@ -74,6 +74,14 @@ Financial indicators (moving averages, Bollinger, MACD, RSI); map label placemen
 
 - [ ] **Compact responsive SVG at the source.** `HtmlCompactSvg` still parses and writes every responsive drawing as XML to relink heatmap cells and drop clips that pattern tiles replace, about a fifth of a large report's fragment time. Emit that form from `VisualSceneSvgRenderer` under a responsive SVG option instead. Done when the Charts suite's `Responsive` operation stays byte-identical without the XML pass.
 
+### From the comparison with other chart libraries
+
+- [ ] **Inverted and broken axes.** Transpose supported Cartesian families on purpose and show numeric or time breaks. Done when ticks, inverse mapping, clipping and hover are right in SVG, PNG and the browser.
+- [ ] **Repeatable graph physics.** Choose an initial layout seed and save physics settings. Done when the same seed and settings give the same starting layout, with a documented policy for resetting it.
+- [ ] **Accelerated dense charts.** Only when a real report needs more than adaptive scatter and decimation. Done when supported traces keep picking, selection, keyboard access and export, with SVG as the fallback.
+- [ ] **Smaller offline pages.** Let a host that already serves the same fonts opt out of embedding them, load feature scripts per chart, and start the Office export code on demand.
+- [ ] **Sonification.** Map a chart's values to sound for readers who prefer listening.
+
 ## Quality gates
 
 - **Browser lanes.** The required Windows Chromium lane and the macOS Firefox/WebKit lane run for every candidate; required runs reject skipped prerequisites. Settle readouts and transitions before screenshots, and treat intermittent capture differences as their own bug.

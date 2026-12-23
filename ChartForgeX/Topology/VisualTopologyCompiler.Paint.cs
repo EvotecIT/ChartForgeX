@@ -20,14 +20,19 @@ internal sealed partial class VisualTopologyCompiler {
     };
 
     private static SvgColorRole AccentRole(ChartColor? authored) => authored == null ? SvgColorRole.Status : SvgColorRole.Any;
-    private static SvgPaint SourcePaint(ChartColor? source, ChartColor result, SvgColorRole role, double opacity = 1, ChartColor? fallback = null) =>
+    private SvgPaint SourcePaint(ChartColor? source, ChartColor result, SvgColorRole role, double opacity = 1, ChartColor? fallback = null) =>
         SourcePaint(source.ToText(), result, role, opacity, fallback);
     private static SvgColorRole AccentRole(string? authored) => string.IsNullOrWhiteSpace(authored) ? SvgColorRole.Status : SvgColorRole.Any;
 
     private double HighlightFactor(bool active) => active || !_highlight.IsActive ? 1 : _highlight.DimmedOpacity;
 
-    private static SvgPaint SourcePaint(string? source, ChartColor result, SvgColorRole role, double opacity = 1, ChartColor? fallback = null) =>
-        SvgPaint.TryCssVariable(source, fallback ?? result, out _, out var paint) ? (opacity == 1 ? paint : paint.WithOpacity(result, opacity)) : SvgPaint.Of(result, role);
+    // An authored colour carries no theme role. It can equal a theme colour by chance, which must not make it follow the page.
+    private SvgPaint SourcePaint(string? source, ChartColor result, SvgColorRole role, double opacity = 1, ChartColor? fallback = null) =>
+        SvgPaint.TryCssVariable(source, fallback ?? result, out _, out var paint) ? (opacity == 1 ? paint : paint.WithOpacity(result, opacity))
+            : ColorPaint(result, role);
+
+    private SvgPaint ColorPaint(ChartColor color, SvgColorRole role) =>
+        role == SvgColorRole.Any && _options.AuthoredColorsStayLiteral ? SvgPaint.Literal(color) : SvgPaint.Of(color, role);
 
     private SvgPaint NodeAccentPaint(TopologyNode node, ChartColor accent, bool active, double opacity = 1) {
         var authored = NodeAccentSource(node);
@@ -52,15 +57,14 @@ internal sealed partial class VisualTopologyCompiler {
     private SvgPaint GroupLabelPaint(TopologyGroup group, ChartColor color, bool active, bool secondary = false) =>
         SourcePaint(group.LabelColor, color, SvgColorRole.Any, HighlightFactor(active), secondary ? _colors.MutedForeground : _colors.Foreground);
 
-    private ChartColor NodeSubtitleColor(TopologyNode node, bool active) =>
-        Highlight(node.SubtitleTextStyle?.Color ?? Color(node.LabelColor, _colors.MutedForeground), active);
+    private ChartColor NodeSubtitleColor(TopologyNode node, bool active, bool onBody = false) =>
+        Highlight(node.SubtitleTextStyle?.Color ?? BodyInk(onBody ? node : null, node.LabelColor, _colors.MutedForeground), active);
 
-    private SvgPaint NodeSubtitlePaint(TopologyNode node, bool active) =>
+    private SvgPaint NodeSubtitlePaint(TopologyNode node, bool active, bool onBody = false) =>
         node.SubtitleTextStyle?.Color is ChartColor color
-            ? SourcePaint(color.ToHexRgba(), NodeSubtitleColor(node, active), SvgColorRole.Any, HighlightFactor(active), _colors.MutedForeground)
-            : node.LabelColor == null
-                ? MutedPaint(NodeSubtitleColor(node, active), HighlightFactor(active))
-                : SourcePaint(node.LabelColor, NodeSubtitleColor(node, active), SvgColorRole.Any, HighlightFactor(active), _colors.MutedForeground);
+            ? SourcePaint(color.ToHexRgba(), NodeSubtitleColor(node, active, onBody), SvgColorRole.Any, HighlightFactor(active), _colors.MutedForeground)
+            : BodyInkPaint(onBody ? node : null, node.LabelColor, NodeSubtitleColor(node, active, onBody), active, secondary: true)
+                ?? MutedPaint(NodeSubtitleColor(node, active, onBody), HighlightFactor(active));
 
     private SvgPaint EdgeLabelSurfacePaint(TopologyEdge edge, ChartColor color, double opacity, bool cardFallback) =>
         edge.LabelBackgroundColor != null

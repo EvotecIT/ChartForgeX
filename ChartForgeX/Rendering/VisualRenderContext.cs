@@ -128,7 +128,7 @@ public sealed class VisualRenderContext {
         ThemeMode themeMode = ThemeMode.Light, VisualFrame? frame = null, FontSpec? font = null) {
         if (!Enum.IsDefined(typeof(ThemeMode), themeMode)) throw new ArgumentOutOfRangeException(nameof(themeMode));
         Layout = layout ?? new VisualLayoutOptions(new VisualSize(640, 400));
-        Theme = theme ?? VisualTheme.Graphite(); ThemeMode = ThemeModes.Resolve(themeMode); Frame = frame ?? new VisualFrame();
+        Theme = theme ?? VisualTheme.Graphite(); ThemeMode = ThemeModes.Resolve(themeMode); FollowsViewer = themeMode == ThemeMode.Auto; Frame = frame ?? new VisualFrame();
         var typography = Theme.Typography.ForWidth(Layout.Size.Width);
         if (!ReferenceEquals(typography, Theme.Typography)) Theme = Theme.WithTypography(typography);
         _font = font?.Clone() ?? new FontSpec { Family = Theme.Typography.Family };
@@ -166,7 +166,7 @@ public sealed class VisualRenderContext {
     }
     private VisualRenderContext Copy() => new(Layout, Theme, ThemeMode, Frame, _font) {
         NativeTextCapture = NativeTextCapture, CaptureNativeValueSource = CaptureNativeValueSource, EditableProgress = EditableProgress,
-        CaptureScheduleRows = CaptureScheduleRows, CaptureScheduleSections = CaptureScheduleSections
+        CaptureScheduleRows = CaptureScheduleRows, CaptureScheduleSections = CaptureScheduleSections, FollowsViewer = FollowsViewer
     };
     /// <summary>Gets the resolved layout.</summary>
     public VisualLayoutOptions Layout { get; }
@@ -174,6 +174,8 @@ public sealed class VisualRenderContext {
     public VisualTheme Theme { get; }
     /// <summary>Gets the selected palette mode. Static rendering resolves <see cref="ThemeMode.Auto"/> to <see cref="ThemeMode.Light"/>.</summary>
     public ThemeMode ThemeMode { get; }
+    /// <summary>Whether <see cref="ThemeMode.Auto"/> was requested, so HTML output may follow the viewer where static output is light.</summary>
+    internal bool FollowsViewer { get; private set; }
     /// <summary>Gets the common frame.</summary>
     public VisualFrame Frame { get; }
     /// <summary>Gets an independent copy of the font request.</summary>

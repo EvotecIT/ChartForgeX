@@ -55,7 +55,7 @@ internal static partial class VisualScheduleCompiler {
         }, radius: radius, role: role);
     }
 
-    private static void OpenEndArrow(Chart chart, VisualSceneBuilder builder, ChartRect bounds, ChartColor ink) {
+    private static void OpenEndArrow(Chart chart, VisualSceneBuilder builder, ChartRect bounds, ChartColor ink, SvgPaint paint) {
         var extent = Math.Min(bounds.Height / 3, bounds.Width / 2);
         var tip = chart.Options.XAxis.Reversed ? bounds.Left : bounds.Right;
         var direction = chart.Options.XAxis.Reversed ? -1 : 1;
@@ -64,6 +64,6 @@ internal static partial class VisualScheduleCompiler {
             ChartPathCommand.LineTo(tip, bounds.Top + bounds.Height / 2),
             ChartPathCommand.LineTo(tip - direction * extent, bounds.Top + bounds.Height / 2 + extent)
         }), stroke: ink, strokeWidth: GanttLaneOpenEndStrokeWidth, role: "gantt-lane-open-end",
-            paint: VisualChartPaint.Stroke(SvgPaint.Literal(ink)));
+            paint: VisualChartPaint.Stroke(paint));
     }
 }

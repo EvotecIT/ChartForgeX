@@ -98,7 +98,7 @@ public static class MermaidBlockRendering {
         document.ToVisualArtifact(options).ToPng();
 
     private static string ResolveTitle(MermaidBlockDocument document, MermaidBlockRenderOptions options) {
-        return MermaidHeading.Title(document, options.Title, document.Title, "Mermaid block");
+        return MermaidHeading.Title(document, options.Title, document.Title);
     }
 
     private static int VisibleItemCount(MermaidBlockDocument document) {

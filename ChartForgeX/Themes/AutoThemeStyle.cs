@@ -141,6 +141,41 @@ internal sealed class AutoThemeStyle {
         (VisualThemeColorToken.Info, "status.info", c => c.Info)
     };
 
+    /// <summary>
+    /// Returns <paramref name="theme"/> with its light colours naming the properties this style defines. A model prepared with it
+    /// writes every theme colour as <c>var(--cfx-auto-*, light)</c> and keeps authored colours as they are, also when one of them
+    /// equals a theme colour. A colour the theme sets to the same value in both modes, as Mermaid theme variables do, was chosen
+    /// for the drawing and stays as written. Raster output and contrast still use the light channels.
+    /// </summary>
+    internal static VisualTheme Bind(VisualTheme theme) => theme.Configure(builder => {
+        var light = builder.Light; var dark = builder.Dark;
+        // The property already has the theme colour's own alpha, so the reference is opaque and its light channels are what the
+        // reader sees: the colour over the page or card. A colour that paints nothing stays.
+        var page = ChartForgeX.Rendering.ChartColorMath.CompositeOverOpaque(light.Background, ChartForgeX.Primitives.ChartColor.White);
+        var card = ChartForgeX.Rendering.ChartColorMath.CompositeOverOpaque(light.Surface, page);
+        ChartForgeX.Primitives.ChartColor Named(ChartForgeX.Primitives.ChartColor color, ChartForgeX.Primitives.ChartColor other, string path, ChartForgeX.Primitives.ChartColor? shown = null) =>
+            color.A == 0 || color.CssVariable != null || color == other ? color
+                : (shown ?? ChartForgeX.Rendering.ChartColorMath.CompositeOverOpaque(color, card)).WithCssVariable(AutoName(path)!);
+        light.Background = Named(light.Background, dark.Background, "surface.page", page); light.Surface = Named(light.Surface, dark.Surface, "surface.cardAlt", card);
+        light.ElevatedSurface = Named(light.ElevatedSurface, dark.ElevatedSurface, "surface.card"); light.Border = Named(light.Border, dark.Border, "surface.line");
+        light.Foreground = Named(light.Foreground, dark.Foreground, "text.primary"); light.MutedForeground = Named(light.MutedForeground, dark.MutedForeground, "text.secondary");
+        light.Accent = Named(light.Accent, dark.Accent, "accent.base");
+    });
+
+    /// <summary>Whether a colour follows the page, because <see cref="Bind"/> named it.</summary>
+    internal static bool Follows(ChartForgeX.Primitives.ChartColor color) => color.CssVariable?.StartsWith(AutoPrefix, StringComparison.Ordinal) == true;
+
+    /// <summary>Makes black or white text switch with the page on a following fill whose light and dark values need different ink.</summary>
+    internal static ChartForgeX.Primitives.ChartColor InkOn(ChartForgeX.Primitives.ChartColor fill, ChartForgeX.Primitives.ChartColor ink, ChartForgeX.Primitives.ChartColor darkInk) =>
+        !Follows(fill) || ink == darkInk ? ink : ink.WithCssVariable(ink == ChartForgeX.Primitives.ChartColor.White ? SvgColorVariables.LightWhiteInk : SvgColorVariables.LightBlackInk);
+
+    /// <summary>
+    /// Returns the style for a diagram that should follow the viewer, or null when the theme's text has one colour for both modes:
+    /// such a palette, as in a Mermaid theme, suits a light card only.
+    /// </summary>
+    internal static AutoThemeStyle? ForDiagram(VisualTheme theme, bool followsViewer) =>
+        followsViewer && theme.Resolve(ThemeMode.Light).Foreground != theme.Resolve(ThemeMode.Dark).Foreground ? new AutoThemeStyle(theme) : null;
+
     private static string? AutoName(string path) => AutoPrefix + SvgColorVariables.SharedRoleName(path).Substring(SharedPrefix.Length);
 
     private (string Id, string StyleSheet) Build() {

@@ -55,10 +55,13 @@ internal static class MermaidFlowchartCurves {
         target.Interpolation = interpolation;
         target.InterpolationCornerBlendLength = interpolation == TopologyEdgeInterpolation.Rounded ? null : 5;
         MermaidResourceGuard.CheckInterchangeFactLength(effective.Name?.Length ?? 0, effective.Span);
-        target.Metadata["mermaid.curve.requested"] = effective.Name ?? string.Empty;
-        target.Metadata["mermaid.curve.effective"] = interpolation.ToString(); target.Metadata["mermaid.curve.origin"] = effective.Origin;
-        target.Metadata["mermaid.curve.line"] = effective.Span.Line.ToString(CultureInfo.InvariantCulture);
-        target.Metadata["mermaid.curve.column"] = effective.Span.Column.ToString(CultureInfo.InvariantCulture);
+        // A source that names no curve has nothing to trace back to; the edge's interpolation already says how it is drawn.
+        if (effective.Origin != "implicit") {
+            target.Metadata["mermaid.curve.requested"] = effective.Name ?? string.Empty;
+            target.Metadata["mermaid.curve.effective"] = interpolation.ToString(); target.Metadata["mermaid.curve.origin"] = effective.Origin;
+            target.Metadata["mermaid.curve.line"] = effective.Span.Line.ToString(CultureInfo.InvariantCulture);
+            target.Metadata["mermaid.curve.column"] = effective.Span.Column.ToString(CultureInfo.InvariantCulture);
+        }
         foreach (var property in edge.Properties) {
             var span = edge.PropertySpans.TryGetValue(property.Key, out var propertySpan) ? propertySpan : edge.Span;
             MermaidResourceGuard.CheckInterchangeFactLength(property.Key.Length + "mermaid.propertyLength.".Length, span);

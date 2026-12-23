@@ -12,7 +12,7 @@ public static class MermaidRailroadRendering {
     public static RailroadDiagramBlock ToRailroadDiagramBlock(this MermaidRailroadDocument document, MermaidRailroadRenderOptions? options = null) {
         if (document == null) throw new ArgumentNullException(nameof(document)); options ??= new MermaidRailroadRenderOptions();
         if (!Enum.IsDefined(typeof(MermaidRailroadDialect), document.Dialect)) throw new ArgumentOutOfRangeException(nameof(document), "Unknown railroad source dialect.");
-        var block = RailroadDiagramBlock.Create().Title(MermaidHeading.Title(document, options.Title, document.Title, "Railroad grammar"))
+        var block = RailroadDiagramBlock.Create().Title(MermaidHeading.Title(document, options.Title, document.Title))
             .Subtitle(MermaidHeading.Subtitle(options.Subtitle));
         block.RuleComparison = document.Dialect == MermaidRailroadDialect.Abnf ? RailroadRuleComparison.OrdinalIgnoreCase : RailroadRuleComparison.Ordinal;
         foreach (var rule in document.Rules) block.AddRule(rule.Id, rule.Definition.Expression);

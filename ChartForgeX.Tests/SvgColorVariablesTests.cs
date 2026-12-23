@@ -223,7 +223,7 @@ public sealed class SvgColorVariablesTests {
 
     // Paint policy participates in definition identity. Normalize only that generated prefix
     // when comparing resolved visual content; source identities and reference suffixes remain.
-    private static string NormalizeIdentity(string svg) => Regex.Replace(svg, @"\bcfx-v2-[0-9a-f]{64}", "cfx-normalized");
+    private static string NormalizeIdentity(string svg) => Regex.Replace(svg, @"(?<![\w-])cfx-[\w-]{16}(?=-)", "cfx-normalized");
 
     // Undoes the variables: var(--x, #hex) becomes #hex, color-mix(... N%, transparent) becomes rgba(r,g,b,N/100), and a
     // color-mix of two colours becomes their blend, rounded as the renderers blend.

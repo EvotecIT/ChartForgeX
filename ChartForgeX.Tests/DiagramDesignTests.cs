@@ -18,13 +18,13 @@ public sealed class DiagramDesignTests {
     [InlineData("erDiagram", "CUSTOMER ||--o{ ORDER : places")]
     [InlineData("stateDiagram-v2", "Ready --> Done")]
     [InlineData("C4Container", "Container(api, \"API\", \"HTTP\")\nContainerDb(db, \"Store\", \"SQL\")\nRel(api, db, \"Saves\")")]
-    public void AutomaticDirectionsFollowTheHostAspectAndExplicitDirectionsRemainAuthoritative(string header, string body) {
+    public void OnlyFamiliesWithoutADirectionStatementFollowTheHostAspectAndExplicitDirectionsRemainAuthoritative(string header, string body) {
         foreach (var width in new[] { 390, 1100 }) {
             var topology = new MermaidTopologyRenderOptions { Width = width, Height = 620 };
             var options = new MermaidRenderOptions { Class = topology, State = topology, EntityRelationship = topology, C4 = topology };
             var automatic = MermaidRenderer.Render(header + "\n" + body, options);
             Assert.False(automatic.HasErrors);
-            Assert.Equal(width == 390 ? TopologyLayoutDirection.TopToBottom : TopologyLayoutDirection.LeftToRight,
+            Assert.Equal(width == 390 || header != "C4Container" ? TopologyLayoutDirection.TopToBottom : TopologyLayoutDirection.LeftToRight,
                 Assert.IsType<TopologyChart>(automatic.Artifact!.Model).LayoutDirection);
             var authored = MermaidRenderer.Render(header + "\ndirection BT\n" + body, options);
             Assert.False(authored.HasErrors);

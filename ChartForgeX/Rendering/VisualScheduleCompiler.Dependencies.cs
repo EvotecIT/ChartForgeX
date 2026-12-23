@@ -14,9 +14,9 @@ internal static partial class VisualScheduleCompiler {
         var ink = context.Theme.Resolve(context.ThemeMode).MutedForeground;
         var color = ChartColorMath.WithOpacity(ink, DependencyOpacity);
         var paint = VisualChartPaint.Stroke(SvgPaint.Of(ink, SvgColorRole.Text).WithOpacity(color, DependencyOpacity));
-        var surfaces = items.Values.Where(item => !item.Marker && item.End >= minimum && item.Start <= maximum)
+        var surfaces = new DependencySurfaces(items.Values.Where(item => !item.Marker && item.End >= minimum && item.Start <= maximum)
             .Select(item => RangeBounds(chart, item, plot, project, slot, height)).Concat(otherSurfaces ?? Array.Empty<ChartRect>())
-            .Select(surface => ScheduleCanonicalX(chart, plot, surface)).ToArray();
+            .Select(surface => ScheduleCanonicalX(chart, plot, surface)).ToArray());
         using (builder.PushClip(plot)) foreach (var link in links) {
             var previous = items[link.PredecessorIndex];
             var item = items[link.SuccessorIndex];

@@ -20,6 +20,7 @@ internal sealed partial class VisualSceneBuilder {
     internal void CaptureChartReadouts(Chart chart, Func<ChartSeries, double, string> category,
         Func<ChartSeries, double, string?, string> value, Func<ChartSeries, double, string>? displayCategory = null) {
         Dictionary<string, int>? regionIndices = null;
+        var horizontal = ChartCartesianOrientation.IsHorizontal(chart);
         for (var index = 0; index < _nodes.Count; index++) {
             if (_nodes[index] is not VisualSceneGroup group || !group.Metadata.ContainsKey("data-cfx-point")
                 || !group.Metadata.TryGetValue("data-cfx-series", out var ordinal)
@@ -33,13 +34,13 @@ internal sealed partial class VisualSceneBuilder {
                     && !double.IsNaN(number) && !double.IsInfinity(number);
             }
             // Readouts carry the chart's value unit; axis tick captions stay unit-free.
-            var valueAxis = series.AdditionalValueAxis?.Axis ?? ChartCartesianOrientation.ValueAxis(chart, series.ValueAxis);
+            var valueAxis = series.AdditionalValueAxis?.Axis ?? ChartCartesianOrientation.ValueAxis(chart, series.ValueAxis, horizontal);
             string Value(string key, double number) => chart.Options.WithUnit(value(series, number,
                 metadata.TryGetValue(key.Replace("data-cfx-", "data-cfx-formatted-"), out var captured) ? captured : null), ChartAxisValueFormatter.WrittenBy(valueAxis, number, chart.Options.ValueFormat));
             if (Number("data-cfx-x", out var x)) {
                 var formatted = category(series, x);
                 // Time readouts announce the complete instant even where the axis caption shows only the time of day.
-                if (chart.Options.XAxis.Scale == ChartScaleKind.Time && !ChartCartesianOrientation.IsHorizontal(chart))
+                if (chart.Options.XAxis.Scale == ChartScaleKind.Time && !horizontal)
                     metadata["data-cfx-formatted-instant"] = ChartTimeScale.FormatInstant(chart.Options.XAxis, x);
                 metadata["data-cfx-formatted-x"] = formatted;
                 metadata["data-cfx-display-label"] = metadata.TryGetValue("data-cfx-category-label", out var label) ? label

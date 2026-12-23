@@ -33,7 +33,7 @@ internal sealed partial class VisualTopologyCompiler {
             color = color.WithOpacity(color.A / 255d * opacity);
             _builder.Path(path, stroke: color, strokeWidth: width, role: "topology-edge-stripe",
                 dash: new[] { length - gap, period - length + gap }, cap: VisualStrokeCap.Butt,
-                paint: new VisualScenePaintBinding(stroke: SvgPaint.Of(color, SvgColorRole.Any)),
+                paint: new VisualScenePaintBinding(stroke: ColorPaint(color, SvgColorRole.Any)),
                 dashOffset: index == 0 ? 0 : period - index * length);
         }
         return true;
@@ -44,7 +44,7 @@ internal sealed partial class VisualTopologyCompiler {
         var color = Color(edge.Stripes[0].Color, _colors.Border);
         color = color.WithOpacity(color.A / 255d * opacity);
         _builder.Path(connector, stroke: color, strokeWidth: width, role: "topology-edge-endpoint-connector", cap: VisualStrokeCap.Butt,
-            paint: new VisualScenePaintBinding(stroke: SvgPaint.Of(color, SvgColorRole.Any)));
+            paint: new VisualScenePaintBinding(stroke: ColorPaint(color, SvgColorRole.Any)));
     }
 
     private void BuildEdgeChips() {

@@ -40,6 +40,25 @@ public sealed class NativeTopologyDetailTypographyTests {
         Assert.True(Assert.Single(Assert.Single(resized.ToInterchangeEnvelope().Nodes).Details).TextStyle!.Italic);
     }
 
+    /// <summary>A card that grows wraps a long row in any style; a fixed card shortens it and keeps the row written below.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void LongRows_WrapOnlyInACardThatGrows(bool styled) {
+        const string sentence = "Every user signs in with a second factor before the console shows customer data.";
+        string[] Lines(bool grows, string text) {
+            var chart = TopologyChart.Create().Viewport(new TopologyViewport(600, 400, 16)).AddNode("item", "Item", 40, 40, width: 180, height: 120);
+            chart.Nodes[0].FitLabelToContent = grows;
+            chart.Nodes[0].Details.Add(new TopologyNodeDetail { Text = text, TextStyle = styled ? new TextStyleOverride().Italic() : null });
+            return chart.Prepare(new TopologyRenderOptions { IncludeLegend = false, WrapNodeLabels = false, AllowMultilineNodeLabels = true, NodeDisplayMode = TopologyNodeDisplayMode.Card }).Visual.Scene.Nodes
+                .OfType<VisualSceneText>().Where(item => item.Role == "topology-node-detail").SelectMany(item => item.Text.Lines).Select(line => line.Text).ToArray();
+        }
+
+        Assert.Equal(sentence, string.Join(" ", Lines(true, sentence)));
+        var shortened = Lines(false, sentence + "\nsecond row");
+        Assert.Equal(2, shortened.Length); Assert.EndsWith("…", shortened[0]); Assert.Equal("second row", shortened[1]);
+    }
+
     [Fact]
     public void AnEmptyDetailOverridePreservesTheDefaultSvgAndPngExactly() {
         var chart = TopologyChart.Create().Theme(ChartForgeX.Themes.VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family)).Viewport(new TopologyViewport(440, 240, 16)).Legend((TopologyLegend?)null)

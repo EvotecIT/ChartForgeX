@@ -70,12 +70,7 @@ internal sealed partial class RgbaCanvas {
     }
 
     public void Clear(ChartColor color) {
-        for (var i = 0; i < Pixels.Length; i += 4) {
-            Pixels[i] = color.R;
-            Pixels[i + 1] = color.G;
-            Pixels[i + 2] = color.B;
-            Pixels[i + 3] = color.A;
-        }
+        RepeatPixel(0, Pixels.Length, color.R, color.G, color.B, color.A);
     }
 
     public void FillRect(double x, double y, double width, double height, ChartColor color) {
@@ -315,37 +310,6 @@ internal sealed partial class RgbaCanvas {
         }
     }
 
-    public byte[] ToOutputPixels() {
-        if (_scale == 1) return Pixels;
-        var output = new byte[OutputWidth * OutputHeight * 4];
-        var samples = _supersamplingScale * _supersamplingScale;
-
-        for (var y = 0; y < OutputHeight; y++) for (var x = 0; x < OutputWidth; x++) {
-            var sumA = 0;
-            var sumR = 0;
-            var sumG = 0;
-            var sumB = 0;
-
-            for (var sy = 0; sy < _supersamplingScale; sy++) for (var sx = 0; sx < _supersamplingScale; sx++) {
-                var src = ((y * _supersamplingScale + sy) * _pixelWidth + x * _supersamplingScale + sx) * 4;
-                var alpha = Pixels[src + 3];
-                sumA += alpha;
-                sumR += Pixels[src] * alpha;
-                sumG += Pixels[src + 1] * alpha;
-                sumB += Pixels[src + 2] * alpha;
-            }
-
-            var dst = (y * OutputWidth + x) * 4;
-            if (sumA == 0) continue;
-            output[dst] = (byte)(sumR / sumA);
-            output[dst + 1] = (byte)(sumG / sumA);
-            output[dst + 2] = (byte)(sumB / sumA);
-            output[dst + 3] = (byte)(sumA / samples);
-        }
-
-        return output;
-    }
-
     internal void FillContours(IReadOnlyList<List<ChartPoint>> contours, ChartColor color, RasterFillRule fillRule = RasterFillRule.EvenOdd, int subScanlines = 0) {
         if (contours.Count == 0) return;
         var scaled = new List<List<ChartPoint>>(contours.Count);
@@ -415,7 +379,7 @@ internal sealed partial class RgbaCanvas {
                 var coverage = rowCoverage[x];
                 if (coverage > 0) BlendPixel(x, y, coverage >= FullCoverage ? color : WithOpacity(color, coverage));
             }
-        }, subScanlines, secondContourStart);
+        }, subScanlines, secondContourStart, (y, xStart, xEnd) => FillPixelRun(y, xStart, xEnd, color));
     }
 
     private void FillRingSlicePixels(double cx, double cy, double outerRadius, double innerRadius, double startAngle, double endAngle, ChartColor color) {

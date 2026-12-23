@@ -11,15 +11,27 @@ internal sealed partial class VisualTopologyCompiler {
     private (ChartColor Fill, SvgPaint Paint, TopologyGroup? Group) LabelUnderlay(TopologyEdgeLabelLayout layout) {
         var group = EdgeLabelClearanceGroup(_chart, layout);
         if (group == null || !_options.IncludeGroups) return (_colors.Background, BackgroundPaint(_colors.Background), group);
-        if (group.BackgroundColor != null) {
-            var authored = Color(group.BackgroundColor, _colors.Surface);
-            return (authored, GroupFillPaint(group, authored, true, true), group);
-        }
+        // A fill the source chose counts with its transparency and with what lies under it.
+        if (AuthoredSurface(group) is { } surface) return (surface.Color, surface.Flat, group);
         if (UseNeutralGroupSurface(_options)) return (_colors.Surface, CardPaint(_colors.Surface), group);
         var accent = Color(group.Color ?? ResolveGroupIcon(group, _options)?.Color, Status(group.Status));
         var tint = IsMonitoringDashboardStyle(_options) ? .055 : .10;
         var fill = ChartColorMath.BlendPremultiplied(_colors.Background, accent, tint);
         return (fill, SvgPaint.Mix(fill, BackgroundPaint(_colors.Background), GroupAccentPaint(group, accent, true), tint), group);
+    }
+
+    /// <summary>Gets the group fill the source chose under a caption, or null where the theme owns what the caption is read against.</summary>
+    private GroupCaptionSurface? AuthoredLabelGround(TopologyEdgeLabelLayout layout) {
+        if (layout.Edge.LabelBackgroundColor != null || _options.IncludeEdgeLabelBackplates && !UsesQuietEdgeLabelSurface(_options)) return null;
+        return _options.IncludeGroups && EdgeLabelClearanceGroup(_chart, layout) is { } group ? AuthoredSurface(group) : null;
+    }
+
+    private GroupCaptionSurface? AuthoredSurface(TopologyGroup group) =>
+        _groupSurfaces.TryGetValue(group.Id, out var surface) && surface.Authored ? surface : null;
+
+    private ChartColor EdgeLabelInk(TopologyEdge edge, GroupCaptionSurface? ground, bool secondary) {
+        var theme = secondary ? _colors.MutedForeground : _colors.Foreground;
+        return edge.LabelColor != null ? Color(edge.LabelColor, theme) : ground == null ? theme : GroupCaptionInk(ground, theme);
     }
 
     /// <summary>

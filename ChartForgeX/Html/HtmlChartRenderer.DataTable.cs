@@ -9,7 +9,7 @@ namespace ChartForgeX.Html;
 
 public sealed partial class HtmlChartRenderer {
     private static string RenderDataTables(Chart chart, ChartDataTableMode mode) {
-        var title = string.IsNullOrWhiteSpace(chart.Title) ? chart.Options.Labels.UntitledChart : chart.Title;
+        var title = !string.IsNullOrWhiteSpace(chart.Title) ? chart.Title : chart.Accessibility.Name ?? chart.Options.Labels.UntitledChart;
         var writer = new HtmlMarkupWriter();
         writer.StartElement("style").EndStartElement().RawTrusted(
             ".chartforgex-data-tables{max-width:100%;overflow:auto;font-variant-numeric:tabular-nums}.chartforgex-data-tables table{border-collapse:collapse;margin:1em 0;font:inherit;color:inherit}" +

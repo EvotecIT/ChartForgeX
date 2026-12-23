@@ -22,6 +22,7 @@ public sealed partial class VisualArtifact {
             CapturedLayer = CapturedLayer
         };
         CopyAccessibility(Accessibility, copy.Accessibility);
+        copy.Accessibility.CopyName(Accessibility, () => copy.Title);
         CopyAccessibility(ModelAccessibilitySnapshot, copy.ModelAccessibilitySnapshot);
         foreach (var pair in Metadata) copy.Metadata.Add(pair.Key, pair.Value);
         foreach (var region in Regions) {

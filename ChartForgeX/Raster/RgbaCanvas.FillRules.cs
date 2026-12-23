@@ -18,6 +18,8 @@ internal sealed partial class RgbaCanvas {
     // line keeps its exact width whether it runs across the rows or along them.
     private int StrokeSubScanlines => Math.Max(1, (UnscaledFillSubScanlines + _supersamplingScale - 1) / _supersamplingScale);
     private const double FullCoverage = 0.999999;
+    // Shorter spans cost less through the shared coverage row than through a separate call.
+    private const int MinimumSolidRun = 8;
     // One row of coverage, reused by every fill on this canvas and left zeroed between them.
     private double[]? _fillCoverage;
 
@@ -27,11 +29,14 @@ internal sealed partial class RgbaCanvas {
     /// <summary>Receives one pixel row of accumulated coverage for the pixels from <paramref name="xStart"/> through <paramref name="xEnd"/>.</summary>
     private delegate void FillCoverageRow(int y, int xStart, int xEnd, double[] coverage);
 
+    /// <summary>Receives the pixels of one row that one span covers completely.</summary>
+    private delegate void FillSolidRow(int y, int xStart, int xEnd);
+
     /// <summary>
     /// Scan-converts closed contours into per-pixel coverage. Horizontal coverage is exact on
     /// every scanline; vertical coverage comes from the sub-scanlines of each pixel row.
     /// </summary>
-    private void ScanFillCoverage(IReadOnlyList<List<ChartPoint>> contours, RasterFillRule fillRule, FillCoverageRow row, int subScanlines = 0, int secondContourStart = int.MaxValue) {
+    private void ScanFillCoverage(IReadOnlyList<List<ChartPoint>> contours, RasterFillRule fillRule, FillCoverageRow row, int subScanlines = 0, int secondContourStart = int.MaxValue, FillSolidRow? solidRow = null) {
         var bands = CreateFillBands(contours, fillRule, secondContourStart, out var minY, out var maxY);
         if (bands.Count == 0) return;
         var yStart = (int)Math.Max(0, Math.Min(_pixelHeight, Math.Floor(minY)));
@@ -50,9 +55,11 @@ internal sealed partial class RgbaCanvas {
         var nextBand = 0;
         for (var y = yStart; y <= yEnd; y++) {
             while (nextBand < bands.Count && bands[nextBand].Edges[0].Top < y + 1) live.Add(bands[nextBand++]);
-            foreach (var band in live) ScanBandRow(band, y, samples, fillRule, coverage, spans, rowBoundaries, reserveSamples);
+            foreach (var band in live) ScanBandRow(band, y, samples, fillRule, coverage, spans, rowBoundaries, reserveSamples, solidRow != null);
             live.RemoveAll(band => band.Count == 0 && band.Next >= band.Edges.Length);
             FlushRowSpans(y, spans, coverage, row);
+            for (var i = 0; i < spans.SolidCount; i++) solidRow!(y, spans.SolidFirsts[i], spans.SolidLasts[i]);
+            spans.SolidCount = 0;
         }
     }
 
@@ -61,12 +68,15 @@ internal sealed partial class RgbaCanvas {
     /// edge end inside the row, so each slab between them is crossed by straight, unbroken edges.
     /// </summary>
     private static void ScanBandRow(FillBand band, int y, int samples, RasterFillRule fillRule, double[] coverage,
-        FillSpans spans, List<double> rowBoundaries, Action<long>? reserveSamples) {
+        FillSpans spans, List<double> rowBoundaries, Action<long>? reserveSamples, bool separateSolid) {
         var edges = band.Edges;
         var active = band.Active;
         // Nothing crosses the row and nothing starts in it, so every sub-scanline would find no crossings.
         if (band.Count == 0 && (band.Next >= edges.Length || edges[band.Next].Top >= y + 1)) return;
-        var rowSamples = samples > 1 && RowIsUniform(band, y) ? 1 : samples;
+        var uniform = (samples > 1 || separateSolid) && RowIsUniform(band, y);
+        var rowSamples = uniform ? 1 : samples;
+        // A uniform row takes one scanline of weight one, and only the ends of its spans can share a pixel.
+        var solid = uniform && separateSolid;
         rowBoundaries.Clear();
         for (int sample = 0; sample <= rowSamples; sample++) rowBoundaries.Add(y + sample / (double)rowSamples);
         for (var index = 0; index < band.Count; index++) {
@@ -88,7 +98,7 @@ internal sealed partial class RgbaCanvas {
             var intersections = band.Crossings;
             if (fillRule == RasterFillRule.EvenOdd) {
                 for (var i = 0; i + 1 < count; i += 2)
-                    AddSpanCoverage(coverage, intersections[i].X, intersections[i + 1].X, weight, spans, band.Left, band.Right, reserveSamples);
+                    AddSpanCoverage(coverage, intersections[i].X, intersections[i + 1].X, weight, spans, band.Left, band.Right, reserveSamples, solid);
             } else {
                 var winding = 0;
                 var secondWinding = 0;
@@ -100,7 +110,7 @@ internal sealed partial class RgbaCanvas {
                     bool inside = winding != 0 || secondWinding != 0;
                     if (!previous && inside) left = intersections[i].X;
                     else if (previous && !inside)
-                        AddSpanCoverage(coverage, left, intersections[i].X, weight, spans, band.Left, band.Right, reserveSamples);
+                        AddSpanCoverage(coverage, left, intersections[i].X, weight, spans, band.Left, band.Right, reserveSamples, solid);
                 }
             }
         }
@@ -216,7 +226,7 @@ internal sealed partial class RgbaCanvas {
 
     /// <summary>Adds a covered span, clipped to the pixels from <paramref name="minX"/> up to <paramref name="maxX"/>.</summary>
     private static void AddSpanCoverage(double[] coverage, double left, double right, double weight,
-        FillSpans spans, int minX, int maxX, Action<long>? reserveSamples) {
+        FillSpans spans, int minX, int maxX, Action<long>? reserveSamples, bool solid) {
         if (left < minX) left = minX;
         if (right > maxX) right = maxX;
         if (right <= left) return;
@@ -226,6 +236,13 @@ internal sealed partial class RgbaCanvas {
         if (first >= last) {
             coverage[first] += (right - left) * weight;
             last = first;
+        } else if (solid && last - first > MinimumSolidRun) {
+            coverage[first] += (first + 1 - left) * weight;
+            coverage[last] += (right - last) * weight;
+            spans.Add(first, first);
+            spans.Add(last, last);
+            spans.AddSolid(first + 1, last - 1);
+            return;
         } else {
             coverage[first] += (first + 1 - left) * weight;
             for (var x = first + 1; x < last; x++) coverage[x] += weight;
@@ -307,6 +324,21 @@ internal sealed partial class RgbaCanvas {
         public int[] Firsts = new int[16];
         public int[] Lasts = new int[16];
         public int Count;
+        // The completely covered insides of wide spans. They never enter the coverage row.
+        public int[] SolidFirsts = new int[4];
+        public int[] SolidLasts = new int[4];
+        public int SolidCount;
+
+        public void AddSolid(int first, int last) {
+            if (SolidCount == SolidFirsts.Length) {
+                Array.Resize(ref SolidFirsts, SolidCount * 2);
+                Array.Resize(ref SolidLasts, SolidCount * 2);
+            }
+
+            SolidFirsts[SolidCount] = first;
+            SolidLasts[SolidCount] = last;
+            SolidCount++;
+        }
 
         public void Add(int first, int last) {
             if (Count == Firsts.Length) {

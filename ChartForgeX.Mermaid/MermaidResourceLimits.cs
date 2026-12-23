@@ -6,7 +6,7 @@ namespace ChartForgeX.Mermaid;
 public sealed class MermaidResourceLimits {
     private int _sourceCharacters = 524288, _sourceLines = 10000, _lineCharacters = 8192;
     private int _elements = 5000, _edges = 20000, _nestingDepth = 64;
-    private long _outputBytes = 8388608, _rasterPixels = 16777216;
+    private long _outputBytes = 8388608, _rasterPixels = 64000000;
 
     /// <summary>Gets or sets the maximum raw UTF-16 source length, including line endings.</summary>
     public int MaximumSourceCharacters { get => _sourceCharacters; set => _sourceCharacters = Positive(value, nameof(MaximumSourceCharacters)); }

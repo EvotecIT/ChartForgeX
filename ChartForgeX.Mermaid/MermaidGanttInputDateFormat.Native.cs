@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 
@@ -31,18 +32,44 @@ internal static partial class MermaidGanttInputDateFormat {
         " h:mm tt zzz", " h:mm:ss tt zzz", " h:mm:ss.FFFFFFF tt zzz"
     };
 
+    // Every fallback in the order it is tried, with its offset fields already known.
+    private static readonly Lazy<(string Format, bool Offset)[]> CompleteFallbacks = new(ExpandCompleteFallbacks);
+
     internal static bool TryParseCompleteFallback(string input, out DateTime value) {
-        foreach (var format in CompleteDateFallbacks)
-            if (TryParseNative(input, format, out value, null, allowWhiteSpaces: true)) return true;
-        foreach (var date in CompleteNonIsoDates) {
-            if (TryParseNative(input, date, out value, null, allowWhiteSpaces: true)) return true;
-            foreach (var time in CompleteTimeSuffixes)
-                if (TryParseNative(input, date + time, out value, null, allowWhiteSpaces: true)
-                    || TryParseNative(input, date + "," + time, out value, null, allowWhiteSpaces: true)) return true;
-        }
         value = default;
+        // Task IDs and references reach this point too. Every fallback spells a four-digit year.
+        if (!ContainsFourDigits(input)) return false;
+        input = input.Trim();
+        foreach (var (format, offset) in CompleteFallbacks.Value)
+            if (TryParseExact(input, format, offset, DateTimeStyles.AllowWhiteSpaces, out value)) return true;
         return false;
     }
+
+    private static bool ContainsFourDigits(string input) {
+        var run = 0;
+        foreach (var character in input) {
+            run = character is >= '0' and <= '9' ? run + 1 : 0;
+            if (run == 4) return true;
+        }
+        return false;
+    }
+
+    private static (string Format, bool Offset)[] ExpandCompleteFallbacks() {
+        var formats = new List<string>(CompleteDateFallbacks);
+        foreach (var date in CompleteNonIsoDates) {
+            formats.Add(date);
+            foreach (var time in CompleteTimeSuffixes) { formats.Add(date + time); formats.Add(date + "," + time); }
+        }
+        var expanded = new List<(string Format, bool Offset)>();
+        foreach (var format in formats) foreach (var candidate in NativePatterns(format)) {
+            DateFields(candidate, out _, out _, out _, out var offset);
+            expanded.Add((candidate, offset));
+        }
+        return expanded.ToArray();
+    }
+
+    private static string[] NativePatterns(string format) => IsNativeStandardFormat(format)
+        ? CultureInfo.InvariantCulture.DateTimeFormat.GetAllDateTimePatterns(format[0]) : new[] { format };
 
     internal static bool IsWeekdayName(string input) {
         var format = CultureInfo.InvariantCulture.DateTimeFormat;
@@ -52,27 +79,27 @@ internal static partial class MermaidGanttInputDateFormat {
         return false;
     }
 
-    private static bool TryParseNative(string input, string format, out DateTime value, DateTime? anchor, bool allowWhiteSpaces = false) {
-        var formats = IsNativeStandardFormat(format)
-            ? CultureInfo.InvariantCulture.DateTimeFormat.GetAllDateTimePatterns(format[0]) : new[] { format };
-        var whiteSpaces = allowWhiteSpaces ? DateTimeStyles.AllowWhiteSpaces : DateTimeStyles.None;
-        foreach (var candidate in formats) {
+    private static bool TryParseNative(string input, string format, out DateTime value, DateTime? anchor) {
+        foreach (var candidate in NativePatterns(format)) {
             var normalized = new StringBuilder(input.Trim()); var nativeFormat = new StringBuilder(candidate);
             DateFields(candidate, out _, out _, out _, out var offset);
             if (!ApplyDateDefaults(normalized, nativeFormat, anchor)) continue;
-            if (offset) {
-                // Optional K fields without an authored offset also remain independent of the host.
-                if (!DateTimeOffset.TryParseExact(normalized.ToString(), nativeFormat.ToString(), CultureInfo.InvariantCulture,
-                    whiteSpaces | DateTimeStyles.AssumeUniversal, out var instant)) continue;
-                value = DateTime.SpecifyKind(instant.UtcDateTime, DateTimeKind.Unspecified);
-                return true;
-            }
-            if (!DateTime.TryParseExact(normalized.ToString(), nativeFormat.ToString(), CultureInfo.InvariantCulture,
-                whiteSpaces | DateTimeStyles.NoCurrentDateDefault, out value)) continue;
-            value = DateTime.SpecifyKind(value, DateTimeKind.Unspecified);
-            return true;
+            if (TryParseExact(normalized.ToString(), nativeFormat.ToString(), offset, DateTimeStyles.None, out value)) return true;
         }
         value = default;
         return false;
+    }
+
+    private static bool TryParseExact(string input, string format, bool offset, DateTimeStyles whiteSpaces, out DateTime value) {
+        if (offset) {
+            // Optional K fields without an authored offset also remain independent of the host.
+            var parsed = DateTimeOffset.TryParseExact(input, format, CultureInfo.InvariantCulture,
+                whiteSpaces | DateTimeStyles.AssumeUniversal, out var instant);
+            value = parsed ? DateTime.SpecifyKind(instant.UtcDateTime, DateTimeKind.Unspecified) : default;
+            return parsed;
+        }
+        if (!DateTime.TryParseExact(input, format, CultureInfo.InvariantCulture, whiteSpaces | DateTimeStyles.NoCurrentDateDefault, out value)) return false;
+        value = DateTime.SpecifyKind(value, DateTimeKind.Unspecified);
+        return true;
     }
 }

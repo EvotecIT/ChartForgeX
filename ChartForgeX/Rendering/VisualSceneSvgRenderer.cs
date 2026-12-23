@@ -460,9 +460,7 @@ internal static partial class VisualSceneSvgRenderer {
         }
         buffered.Flush();
         stream.FlushFinalBlock();
-        var result = new StringBuilder("cfx-v2-");
-        foreach (var value in hash.Hash!) result.Append(value.ToString("x2", CultureInfo.InvariantCulture));
-        return ExportIdentity(scene, result.ToString(), options);
+        return ExportIdentity(scene, ContentNamespace(hash.Hash!), options);
     }
 
     internal static string ValidatePrefix(string idScope) {

@@ -189,7 +189,11 @@ internal static partial class VisualScheduleCompiler {
                             else if (placed.Item.IsPoint) VisualStateSceneTools.StateShape(builder, VisualStateSceneTools.Diamond(bounds), mark, "gantt-lane-item-shape");
                             else {
                                 VisualStateSceneTools.StateRect(builder, bounds, mark, ChartGanttLaneModel.BarRadius, "gantt-lane-item-shape");
-                                if (placed.Item.IsOpen) OpenEndArrow(chart, builder, bounds, ChartColorMath.AccessibleTextOnBackground(mark.Surface));
+                                if (placed.Item.IsOpen) {
+                                    var shown = ChartColorMath.WithOpacity(mark.Color, mark.FillOpacity); var shownPaint = SvgPaint.Of(mark.Color, SvgColorRole.Status);
+                                    var ink = ChartMarkText.OnPaintedMark(shown, mark.FillOpacity < 1 ? shownPaint.WithOpacity(shown, mark.FillOpacity) : shownPaint, backdrop);
+                                    OpenEndArrow(chart, builder, bounds, ink.Color, ink.Paint);
+                                }
                             }
                         }
                         DrawGanttLaneLabel(chart, context, builder, series, placed.PointIndex, item, colors, mark);

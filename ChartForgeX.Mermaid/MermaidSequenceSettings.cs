@@ -44,7 +44,7 @@ internal sealed partial class MermaidSequenceSettings {
         ApplyPresentation(sequence,host,neo,hasAutonumber || _showSequenceNumbers==true);
         bool Color(string name,out ChartColor value)=>preset!=null?preset.TryGet(name,out value):_colors.TryGetValue(name,out value);
 
-        sequence.Paint.LifelineStroke=new ChartForgeX.Core.ChartStrokeStyle(width:.5,dash:Array.Empty<double>());
+        sequence.Paint.LifelineStroke=new ChartForgeX.Core.ChartStrokeStyle(width:1,dash:Array.Empty<double>());
         if (_showSequenceNumbers.HasValue && !hasAutonumber)
             sequence.Metadata["mermaid.autonumber"] = _showSequenceNumbers.Value ? "true" : "false";
         if (Color("actorBkg", out var actorBkg)) sequence.Paint.ParticipantFill = actorBkg;

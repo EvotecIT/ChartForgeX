@@ -41,7 +41,7 @@ internal sealed partial class TopologyPreparedFramePadding {
         if (!chart.Annotations.Exists(note => note.PreparedDefaultUnits != 1)) return;
         var fact = ForRequest(chart);
         if (options.FitContentToViewport || fact?._clipWitness == null || !fact._clipWitness.Matches(chart, options, context))
-            foreach (var note in chart.Annotations) { note.PreparedDefaultUnits = 1; note.PreparedRoutingViewport = null; }
+            foreach (var note in chart.Annotations) { note.PreparedDefaultUnits = 1; note.PreparedRoutingViewport = null; note.Placement = null; }
     }
     internal static TopologyPreparedContentClip? WireContentClip(TopologyChart chart) => Resolve(chart)?.ContentClip;
     internal static ChartRect? ResolveContentClip(TopologyChart chart, TopologyRenderOptions options, VisualRenderContext context, ChartRect plot) {

@@ -22,6 +22,17 @@ internal static partial class TypographyCss {
     /// </summary>
     internal static string FamilyWithGenericFallback(string family) {
         if (family == null) throw new ArgumentNullException(nameof(family));
+        // Nearly every label in a drawing names the same stack, so the last answer is kept.
+        var last = _lastFamily;
+        if (last != null && last.Item1 == family) return last.Item2;
+        var resolved = ResolveGenericFallback(family);
+        _lastFamily = Tuple.Create(family, resolved);
+        return resolved;
+    }
+
+    private static Tuple<string, string>? _lastFamily;
+
+    private static string ResolveGenericFallback(string family) {
         var trimmed = family.Trim();
         if (trimmed.Length == 0 || trimmed.IndexOf("var(", StringComparison.OrdinalIgnoreCase) >= 0) return family;
         switch (trimmed.ToLowerInvariant()) {

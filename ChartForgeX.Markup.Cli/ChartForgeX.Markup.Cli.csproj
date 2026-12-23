@@ -15,7 +15,7 @@
     <Authors>Evotec</Authors>
     <Description>Command-line renderer and code generator for ChartForgeX markup. Requires the .NET 10 runtime.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <PackageReleaseNotes>ChartForgeX 5.5.0 adds two opt-in options for layered topologies. TopologyHtmlOptions.NarrowLayoutDirection shows a top-to-bottom drawing in containers up to 640 px wide, and KeepEdgeLabelsOnRoute keeps edge labels on their own line in dense maps.</PackageReleaseNotes>
+    <PackageReleaseNotes>ChartForgeX 5.6.0 lets chart and grid exports share the same OfficeIMO document writers on pages that use ChartForgeX and CanopyX. Chart PDF downloads use the embedded PDF font and no longer report an unused page-font warning.</PackageReleaseNotes>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageProjectUrl>https://github.com/EvotecIT/ChartForgeX</PackageProjectUrl>
     <RepositoryUrl>https://github.com/EvotecIT/ChartForgeX</RepositoryUrl>

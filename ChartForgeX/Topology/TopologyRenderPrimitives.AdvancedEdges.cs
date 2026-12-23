@@ -34,26 +34,43 @@ internal static partial class TopologyRenderPrimitives {
         var height = metrics.Height;
         var normalOffset = Math.Max(14 * defaultUnits, Math.Abs(uy) * width / 2 + Math.Abs(ux) * height / 2 + 4 * defaultUnits);
         var (obstacles, segments) = EndpointLabelSurroundings(chart, options, defaultUnits);
+        // Edges that meet at this very point cannot be told apart by moving the caption.
+        var own = new HashSet<int>(segments.Where(segment => DistanceToSegment(endpoint, segment) < 1).Select(segment => segment.Route));
         var best = endpoint;
-        var bestScore = double.PositiveInfinity;
-        for (var step = 0; step < 6; step++) {
-            for (var outward = 0; outward < 3; outward++) {
-                foreach (var side in new[] { 1, -1 }) {
-                    var along = (10 + step * 12) * defaultUnits;
-                    var normal = normalOffset + outward * (height + 4 * defaultUnits);
-                    var candidate = new ChartPoint(endpoint.X + ux * along - uy * normal * side,
-                        endpoint.Y + uy * along + ux * normal * side);
-                    var box = LabelBox.FromCenter(candidate.X, candidate.Y, width, height);
-                    var clearance = box.Expand(3 * defaultUnits);
-                    var crossings = segments.Count(segment => clearance.Intersects(segment.Start, segment.End));
-                    var score = OverlapScore(box, obstacles) * 1000 + crossings * 1000 + step * 12 * defaultUnits + normal - normalOffset + (side == 1 ? 0 : 1);
-                    if (score >= bestScore) continue;
-                    best = candidate;
-                    bestScore = score;
+        var bestScore = double.PositiveInfinity; var bestShared = false;
+        Search(10);
+        // The steps in between are only worth their unusual distance where they give the caption a side of its own.
+        if (bestShared) Search(16);
+        return best;
+
+        void Search(double first) {
+            for (var step = 0; step < 6; step++) {
+                for (var outward = 0; outward < 3; outward++) {
+                    foreach (var side in new[] { 1, -1 }) {
+                        var along = (first + step * 12) * defaultUnits;
+                        var normal = normalOffset + outward * (height + 4 * defaultUnits);
+                        var candidate = new ChartPoint(endpoint.X + ux * along - uy * normal * side,
+                            endpoint.Y + uy * along + ux * normal * side);
+                        var box = LabelBox.FromCenter(candidate.X, candidate.Y, width, height);
+                        var clearance = box.Expand(3 * defaultUnits);
+                        var crossings = segments.Count(segment => clearance.Intersects(segment.Start, segment.End));
+                        // Beside a neighbouring route the caption could belong to either, so the open side comes first.
+                        var shared = segments.Any(segment => !own.Contains(segment.Route) && DistanceToSegment(candidate, segment) < 1.6 * normal);
+                        var score = OverlapScore(box, obstacles) * 1000 + crossings * 1000 + (shared ? 2 * defaultUnits : 0) + along - 10 * defaultUnits + normal - normalOffset + (side == 1 ? 0 : 1);
+                        if (score >= bestScore) continue;
+                        best = candidate;
+                        bestScore = score; bestShared = shared;
+                    }
                 }
             }
         }
-        return best;
+    }
+
+    private static double DistanceToSegment(ChartPoint point, (ChartPoint Start, ChartPoint End, int Route) segment) {
+        var dx = segment.End.X - segment.Start.X; var dy = segment.End.Y - segment.Start.Y; var length = dx * dx + dy * dy;
+        var along = length < .001 ? 0 : Math.Max(0, Math.Min(1, ((point.X - segment.Start.X) * dx + (point.Y - segment.Start.Y) * dy) / length));
+        dx = segment.Start.X + dx * along - point.X; dy = segment.Start.Y + dy * along - point.Y;
+        return Math.Sqrt(dx * dx + dy * dy);
     }
 
     // Every endpoint label is placed against the same nodes, labels, headers and routes. Rebuilding them per label made
@@ -64,10 +81,10 @@ internal static partial class TopologyRenderPrimitives {
         internal long Key;
         internal TopologyRenderOptions? Options;
         internal List<LabelBox>? Obstacles;
-        internal List<(ChartPoint Start, ChartPoint End)>? Segments;
+        internal List<(ChartPoint Start, ChartPoint End, int Route)>? Segments;
     }
 
-    private static (List<LabelBox> Obstacles, List<(ChartPoint Start, ChartPoint End)> Segments) EndpointLabelSurroundings(TopologyChart chart, TopologyRenderOptions options, double defaultUnits) {
+    private static (List<LabelBox> Obstacles, List<(ChartPoint Start, ChartPoint End, int Route)> Segments) EndpointLabelSurroundings(TopologyChart chart, TopologyRenderOptions options, double defaultUnits) {
         var key = EndpointLabelGeometryKey(chart, options, defaultUnits);
         var cache = EndpointLabelCaches.GetValue(chart, _ => new EndpointLabelSurroundingsCache());
         lock (cache) {
@@ -80,12 +97,13 @@ internal static partial class TopologyRenderPrimitives {
                 obstacles.AddRange(chart.Groups.SelectMany(group => TopologyGroupHeader.PaintedParts(chart, group, options))
                     .Select(header => LabelBox.FromBounds(header.Left - 4 * defaultUnits, header.Top - 4 * defaultUnits, header.Right + 4 * defaultUnits, header.Bottom + 4 * defaultUnits)));
             var nodes = TopologyGroupEndpoints.Resolve(chart);
-            var segments = new List<(ChartPoint Start, ChartPoint End)>();
+            var segments = new List<(ChartPoint Start, ChartPoint End, int Route)>(); var routeIndex = 0;
             foreach (var edge in chart.Edges) {
                 if (!nodes.ContainsKey(edge.SourceNodeId) || !nodes.ContainsKey(edge.TargetNodeId)) continue;
                 var route = EdgePoints(chart, edge, nodes);
                 var painted = RenderedEdgeSamplePoints(chart, edge, nodes, route);
-                for (var i = 1; i < painted.Count; i++) segments.Add((painted[i - 1], painted[i]));
+                for (var i = 1; i < painted.Count; i++) segments.Add((painted[i - 1], painted[i], routeIndex));
+                routeIndex++;
                 if (RenderedSourceMarker(edge, options.IncludeDirectionMarkers) != TopologyMarkerKind.None)
                     obstacles.Add(LabelBox.FromCenter(route[0].X, route[0].Y, 30, 30));
                 if (RenderedTargetMarker(edge, options.IncludeDirectionMarkers) != TopologyMarkerKind.None)

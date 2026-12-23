@@ -12,7 +12,7 @@ public static partial class MermaidZenUmlRendering {
         if (document == null) throw new ArgumentNullException(nameof(document));
         MermaidZenUmlModel.Validate(document); options ??= new MermaidSequenceRenderOptions();
         var sequence = SequenceArtifact.Create(options.Id ?? "mermaid-zenuml")
-            .Title(MermaidHeading.Title(document, options.Title, document.Title, "ZenUML sequence"))
+            .Title(MermaidHeading.Title(document, options.Title, document.Title))
             .Subtitle(MermaidHeading.Subtitle(options.Subtitle)).Width(options.Width).Height(options.Height);
         sequence.Padding = options.Padding;
         sequence.Metadata["mermaid.kind"] = document.Kind.ToString(); sequence.Metadata["mermaid.header"] = document.Header;

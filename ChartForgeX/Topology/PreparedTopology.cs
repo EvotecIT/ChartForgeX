@@ -96,10 +96,19 @@ public sealed class PreparedTopology {
         _visual.ToSvg(accessibility, maximumCharacters: maximumCharacters, productFonts: productFonts);
 
     /// <summary>Renders the same prepared geometry through the dependency-free raster renderer.</summary>
-    public byte[] ToPng() => _visual.ToPng(_rasterOptions);
+    public byte[] ToPng() => _visual.ToPng(AffordableRasterOptions());
 
     internal PreparedVisual Visual => _visual;
-    internal RgbaImage ToRgbaImage() => _visual.ToRgbaImage(_rasterOptions);
+    internal RgbaImage ToRgbaImage() => _visual.ToRgbaImage(AffordableRasterOptions());
+
+    // A diagram too large to supersample within the pixel budget is drawn at its output resolution instead of being refused.
+    private VisualRenderOptions AffordableRasterOptions() {
+        var supersampling = _rasterOptions.Supersampling;
+        var pixels = Math.Ceiling(_visual.Size.Width * _rasterOptions.Scale) * Math.Ceiling(_visual.Size.Height * _rasterOptions.Scale);
+        while (supersampling > 1 && pixels * supersampling * supersampling > _rasterOptions.PixelBudget) supersampling--;
+        return supersampling == _rasterOptions.Supersampling ? _rasterOptions
+            : new VisualRenderOptions(_rasterOptions.Scale, supersampling, _rasterOptions.PixelBudget, _rasterOptions.TextHinting);
+    }
 
     /// <summary>Returns a detached semantic envelope with the positions used by the renderers.</summary>
     public VisualArtifactInterchangeEnvelope ToInterchangeEnvelope() => _visual.SemanticInterchange!;

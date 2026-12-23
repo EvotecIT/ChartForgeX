@@ -264,7 +264,7 @@ public static partial class MermaidFlowchartRendering {
         new TopologyRenderOptions { FitContentToViewport = options.FitContent && options.HasExplicitViewportSize, IconCatalog = options.IconCatalog?.Clone() };
 
     private static string ResolveTitle(MermaidFlowchartDocument document, MermaidFlowchartRenderOptions options) =>
-        MermaidHeading.Title(document, options.Title, null, document.Kind == MermaidDiagramKind.Swimlane ? "Mermaid swimlane" : document.Kind == MermaidDiagramKind.UseCase ? "Mermaid use case" : "Mermaid flowchart");
+        MermaidHeading.Title(document, options.Title, null);
 
     private static TopologyLayoutDirection ToVisualLinkDirection(MermaidFlowchartDirection direction) {
         switch (direction) {

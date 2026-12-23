@@ -29,7 +29,7 @@ public static partial class MermaidCynefinRendering {
         width = Math.Max(width, padding * 2 + 240);
         var regionWidth = width - padding * 2;
         var chart = TopologyChart.Create().Id(options.Id ?? "mermaid-cynefin")
-            .Title(MermaidHeading.Title(document, options.Title, document.Title, "Cynefin")).Viewport(new TopologyViewport(width, height, padding));
+            .Title(MermaidHeading.Title(document, options.Title, document.Title)).Viewport(new TopologyViewport(width, height, padding));
         MermaidPresentation.Apply(chart, document, options.Presentation);
         settings = settings?.WithRoles(MermaidFamilyPaints.Resolve(document, chart.ThemeMode, options.Presentation));
         chart.DefaultRenderOptions!.AllowMultilineNodeLabels = true;

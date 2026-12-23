@@ -17,10 +17,10 @@ internal sealed partial class VisualTopologyCompiler {
             return Bounds(bounds.X, bounds.Y, bounds.Width, bounds.Height);
         }, node.WrapPrimaryLabel);
         var content = ShapeCaptionBounds(node, label, size);
-        var labelColor = node.LabelColor == null ? _colors.Foreground : Color(node.LabelColor, _colors.Foreground);
+        var labelColor = BodyInk(node, node.LabelColor, _colors.Foreground);
         Text(label, Bounds(content.X, content.Y, content.Width, content.Height), size, Highlight(labelColor, active), 600,
             "topology-node-label", _options.MaxNodeLabelLines, centered: true, id: node.Id + "-label", opacity: HighlightFactor(active),
-            paint: node.LabelColor == null ? null : SourcePaint(node.LabelColor, Highlight(labelColor, active), SvgColorRole.Any, HighlightFactor(active), _colors.Foreground),
+            paint: BodyInkPaint(node, node.LabelColor, Highlight(labelColor, active), active),
             verticallyCentered: true, wrapLabel: node.WrapPrimaryLabel);
     }
 

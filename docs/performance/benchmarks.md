@@ -58,6 +58,7 @@ They are machine-specific and show orders of magnitude, not guarantees.
 | Decimation | 100,000 to 1,200 points: LTTB 11.9 ms, min/max 11.8 ms |
 | Charts | 60-lane status timeline: SVG 45 ms, PNG 228 ms. Small report charts: SVG 3–6 ms, PNG 15–34 ms |
 | Charts, responsive fragment | Measured 21 November 2026 on an Apple M5 Max, .NET 8, against the previous release in the same process. 60-lane status timeline: 58.4 → 41.0 ms, 96.7 → 66.4 MiB allocated. Two-series latency line: 6.2 → 3.3 ms, 5.9 → 4.6 MiB. 8-lane timeline: 8.2 → 5.9 ms. Output is byte-identical |
+| Large Gantt charts | Measured 23 December 2026 on an Apple M5 Max, .NET 10, against the previous source in alternating runs with other work on the machine. Mermaid source to SVG: 50 tasks 11 → 2 ms, 121 → 104 KB; 300 tasks 69 → 13 ms, 701 → 605 KB. To PNG: 50 tasks 131 → 35 ms; 300 tasks 678 → 148 ms. 300 typed tasks to PNG: 520 → 196 ms; to SVG 21 → 17 ms, 1,096 → 971 KB. 300 lanes to SVG: 97 → 87 ms. PNG bytes are identical |
 | Topology | Small groups: prepare and SVG about 7.5 ms. 40–60 node dense meshes, overviews and replication maps: prepare 2.4–2.7 s; a reused prepared snapshot exports SVG in 6–8 ms |
 | XZoom | Zoom-bank preparation 10.9 ms (median of case medians); prepared window 0.27 ms; prepared SVG 0.62 ms |
 | Interactivity | 16 pointer hovers: 170 ms at 1,000 Scatter points, 840 ms at 5,000 |
@@ -120,6 +121,33 @@ carries to the screen. What remains at 50,000 points is restyling the moved
 observations (about 0.2 s), laying out and painting the drawing, and the
 keyboard and axis refresh.
 
+### Embedded interactive charts
+
+Charts of 800 × 320 with two lines, rendered with
+`RenderFragmentWithoutAssets` as a host embeds them: adaptive, browser text,
+with the default review features, zoom and pan, and the shared runtime, styles
+and fonts on the page once (777 KB, 330 KB gzip). The 24 linked charts also
+have a navigator and scrollbar. Each page was opened from disk in headless
+Chromium at 1400 × 900. Ready is navigation to the second frame after every
+chart is bound; hover is the p95 of 40 moves, to the second frame. Median of
+five loads, before and after interleaved.
+
+| Page | HTML before | HTML after | Gzip before | Gzip after | Ready before | Ready after | Hover before | Hover after |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 24 charts, 200 points a line | 17.8 MB | 3.0 MB | 2,391 KB | 838 KB | 871 ms | 803 ms | 35 ms | 33 ms |
+| 1 chart, 5,000 points a line | 16.9 MB | 1.6 MB | 1,877 KB | 590 KB | 687 ms | 620 ms | 51 ms | 52 ms |
+
+Measured on 23 December 2026 on an Apple M5 Max with macOS 27.2 and .NET 10,
+with other work running (load average 23).
+
+For each of the 24 charts, about 87% of the old markup described the 800 marks of the two
+drawings: an element with some twenty attributes (about 530 bytes) and a
+prepared region (about 240 bytes) each. Long runs now travel as columns, and
+the runtime rebuilds the same elements and regions when it mounts the chart.
+The navigator's overview image no longer repeats the drawing's text and fonts;
+with a theme font that ChartForgeX embeds, each image used to carry a further
+180 KB. `PackedMarksTests` guards the size of one embedded chart.
+
 ### Dense series scale
 
 `DenseSeriesScaleBrowserTests` measures raw and decimated line and scatter
@@ -177,8 +205,9 @@ start and 465 at the end.
 | scatter, raw | 50,000 | 50,000 | 57.0 MB | 5.2 MB | 150,213 | 6,550 ms | 438 ms | 656 ms | 2,046 ms | 158.6 MiB |
 | scatter, decimated | 50,000 | 2,400 | 3.8 MB | 735 KB | 7,413 | 296 ms | 32 ms | 50 ms | 71 ms | 10.2 MiB |
 
-Raw cost grows with every retained point. A 10,000-point line saves about 650
-bytes of SVG and 270 bytes of prepared layout per point. In this baseline,
+Raw cost grows with every retained point. In this baseline, a 10,000-point line
+saves about 650 bytes of SVG and 270 bytes of prepared layout per point; the
+[packed form](#embedded-interactive-charts) has since replaced both. Here,
 binding checked each point's eligibility repeatedly and added a hover marker,
 a hit area and listeners to each observation. With the default trend policy,
 decimation draws at most 2,400 points for these fixtures.
@@ -332,6 +361,7 @@ shown.
 | --- | --- | --- |
 | Runtime size | `InteractiveBundleTests` | A chart, feature, diagram, topology or graph Explorer runtime exceeds its raw or gzip budget (see [interactivity](../interactivity.md#selecting-an-offline-runtime)) |
 | Static export scaling | `StaticExportScalingTests` | Four times the points of a raw line chart costs more than eight times the SVG or PNG time, or more than six times the allocation |
+| Large Gantt plans | `LargeGanttExportTests` | A Mermaid task allocates more than 40 KB while it is read, or takes more than 2,150 bytes of SVG |
 | Interactive binding scaling | `InteractiveBindingScalingBrowserTests` | Four times the points of an interactive line chart takes more than eight times as long to bind in Chromium |
 | Dense binding paths | `DenseSeriesDelegatedTargetBrowserTests` | Hover, selection or keyboard navigation differs between a delegated drawing and a directly bound one, or crossing a dense scatter rewrites the dimming flags |
 | Dense line locality | `DenseLineInteractionBrowserTests` | Crossing a 2,000-point line hovers the whole series or repaints more than a few observations, or a zoom rewrites the observations' hit areas and hover markers |

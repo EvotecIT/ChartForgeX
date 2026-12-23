@@ -163,11 +163,12 @@ public sealed class MermaidFlowchartLengthTests {
     }
 
     [Fact]
-    public void CyclesStayTogetherWhileTheirOutgoingLinkReservesRanks() {
+    public void LinksInsideAndAfterACycleReserveTheirRanks() {
         var parsed = new MermaidParser().ParseFlowchart("flowchart LR\nA ----> B\nB --> A\nB ----> C");
         Assert.Empty(parsed.Diagnostics);
         var chart = TopologyLayoutEngine.Prepare(parsed.Document!.ToTopologyChart());
-        Assert.Equal(Rank(chart.Nodes.Single(node => node.Id == "A")), Rank(chart.Nodes.Single(node => node.Id == "B")));
+        // The link that closes the cycle runs back; the rest of the cycle still flows in the direction of the diagram.
+        Assert.Equal(Rank(chart.Nodes.Single(node => node.Id == "A")) + 3, Rank(chart.Nodes.Single(node => node.Id == "B")));
         Assert.True(Rank(chart.Nodes.Single(node => node.Id == "C")) >= Rank(chart.Nodes.Single(node => node.Id == "B")) + 3);
     }
 

@@ -28,15 +28,22 @@ internal sealed partial class NativeTablePaintPlan {
             ? (data.Dense ? 10.5 : 11.5) * (absolute / 12)
             : (data.Dense ? 10.5 : 11.5) * scale * data.Scale;
         var source = data.Columns[column];
-        var width = data.ShowHeader ? VisualBlockRendering.MeasureTextWidth(source.Label, OutputFontSize(data, data.Theme.SubtitleFontSize), data.Font.Family, data.WeightOverride ?? 700) + 18 * data.Scale : 0;
+        var width = data.ShowHeader ? VisualBlockRendering.MeasureTextWidth(source.Label, data.Embedded ? body : OutputFontSize(data, data.Theme.SubtitleFontSize), data.Font.Family, data.WeightOverride ?? 700) + 18 * data.Scale : 0;
         foreach (var row in data.Rows) {
             var cell = row.Cells[column]; var reserve = data.StatusColumn == column ? 28 : 16;
             var cellWidth = cell.Content == null ? VisualBlockRendering.MeasureTextWidth(cell.Text, body, data.Font.Family, data.WeightOverride ?? 400)
                 : TextLayoutEngine.Measure(cell.Content, new TextStyle { Font = data.Font, FontSize = body }).Width;
+            if (WrapsCells(data) && cell.Text.IndexOf(' ') > 0) cellWidth = Math.Min(cellWidth, MaximumCellTextWidth * data.Scale);
             width = Math.Max(width, cellWidth + reserve * data.Scale);
         }
-        return Math.Max(24 * data.Scale, width);
+        // Half a unit absorbs rounding between this measurement and the painted text at another output scale.
+        return Math.Max(24 * data.Scale, width + (WrapsCells(data) ? .5 * data.Scale : 0));
     }
+
+    // A sentence in a card's table wraps here, as it does in a card's rows, so it cannot stretch the card across the diagram.
+    private const double MaximumCellTextWidth = 260;
+
+    private static bool WrapsCells(NativeTableData data) => data.Embedded && data.Grid;
     internal static (double Minimum, double Maximum) MicroBounds(System.Collections.Generic.IReadOnlyList<double> values, double? requestedMinimum, double? requestedMaximum) {
         var minimum = requestedMinimum ?? Minimum(values); var maximum = requestedMaximum ?? Maximum(values);
         if (Math.Abs(maximum - minimum) < double.Epsilon) maximum = minimum + 1;

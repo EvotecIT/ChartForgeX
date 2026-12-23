@@ -17,7 +17,7 @@ public static class MermaidSankeyRendering {
         if (document == null) throw new ArgumentNullException(nameof(document));
         options ??= new MermaidSankeyRenderOptions();
         var chart = Chart.Create()
-            .Title(MermaidHeading.Title(document, options.Title, null, "Mermaid Sankey"))
+            .Title(MermaidHeading.Title(document, options.Title, null))
             .Subtitle(MermaidHeading.Subtitle(options.Subtitle))
             .Size(options.Width ?? document.Configuration.Sankey?.Width ?? 960,
                 options.Height ?? document.Configuration.Sankey?.Height ?? 560)

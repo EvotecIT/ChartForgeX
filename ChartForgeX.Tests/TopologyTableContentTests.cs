@@ -40,6 +40,28 @@ public sealed class TopologyTableContentTests {
         Assert.Equal(svg, prepared.ToSvg()); Assert.Equal(png, prepared.ToPng()); Assert.Equal("1.00", table.Rows[0].Cells[1].DisplayText);
     }
 
+    /// <summary>Only a caption that is painted shortened is reported; one that wraps is complete.</summary>
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData(80d, true)]
+    public void ShortenedCells_AreReportedOnlyWhenTextIsLost(double? columnWidth, bool lost) {
+        var table = TableArtifact.Create("facts").AddColumn("comment", "Note"); table.ShowGridLines = true; table.Columns[0].Width = columnWidth;
+        table.AddRow("one", lost ? "Anunbrokenidentifierthatneedsmuchmoreroomthanitscolumn" : "The identifier of the customer in the external billing system, which is stable across imports");
+        var chart = TopologyChart.Create().Viewport(new TopologyViewport(700, 400, 20)).AddNode("node", "Node", 40, 40);
+        chart.Nodes[0].Shape = TopologyNodeShape.Rectangle; chart.Nodes[0].FitLabelToContent = true; chart.Nodes[0].TableContent = table;
+        Assert.Equal(lost, chart.Prepare().Visual.Diagnostics.Any(item => item.Code == "topology.table-cell-truncated"));
+    }
+
+    /// <summary>On a fill the host can change, cell text follows the same live contrast as the node's own caption.</summary>
+    [Fact]
+    public void TextOnAVariableNodeFill_FollowsTheHostLikeTheCaption() {
+        var chart = Source(1000, false); var node = chart.Nodes.Single(item => item.Id == "Details");
+        node.BackgroundColor = ChartColorText.Parse("var(--node-fill, #111111)");
+        var svg = XDocument.Parse(chart.ToSvg(new TopologyRenderOptions { SvgColorVariables = new SvgColorVariables().AddThemeToken(VisualThemeColorToken.Surface, "--theme-card") }));
+        string? Fill(string text) => (string?)svg.Descendants().Last(element => element.Name.LocalName == "text" && element.Value == text).Attribute("fill");
+        Assert.Contains("var(", Fill(node.Label)); Assert.Contains("var(", Fill("Property")); Assert.Contains("var(", Fill("Aster"));
+    }
+
     [Fact]
     public void PreparedScalePreservesTheMinimumHeaderLawAcrossSaveLoadSecondPrepareAndFreshViewport() {
         var chart = Source(390, false); chart.Viewport.Height = 360; var prepared = chart.Prepare(); var envelope = prepared.ToInterchangeEnvelope();

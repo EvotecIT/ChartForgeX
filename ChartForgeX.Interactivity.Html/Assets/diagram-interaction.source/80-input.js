@@ -14,7 +14,7 @@
     listen(root, 'focusin', event => {
       const item = itemFor(event.target);
       if (!item || item.focus !== event.target) return;
-      rove(item); state.focused = item; render();
+      rove(item); reveal(item); state.focused = item; render();
     });
     listen(root, 'focusout', event => {
       if (!state.focused || root.contains(event.relatedTarget) && itemFor(event.relatedTarget)) return;
@@ -36,11 +36,16 @@
       if (next === undefined) return;
       event.preventDefault();
       const target = graph.items[Math.max(0, Math.min(last, next))];
-      // Moving onto the already focused item after Escape restores its readout.
-      if (target === item) { state.focused = item; render(); return; }
+      if (target === item) {
+        // Past the last item, the arrow scrolls on to what is not an item, such as a note beside the final participant.
+        const side = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+        if (side) stage.scrollLeft += side * stage.clientWidth / 2; else reveal(item);
+        // Moving onto the already focused item after Escape restores its readout.
+        state.focused = item; render(); return;
+      }
       target.focus.focus({ preventScroll: false });
     });
-    listen(window, 'resize', () => { if (!tooltip.hidden) render(); });
+    listen(window, 'resize', () => { updateShades(); if (!tooltip.hidden) render(); });
     lifetime.own(() => {
       for (const element of root.querySelectorAll('[data-cfx-diagram-item]')) {
         element.removeAttribute('data-cfx-diagram-item'); element.removeAttribute('data-cfx-diagram-state');

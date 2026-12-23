@@ -236,7 +236,7 @@ public sealed partial class HtmlInteractiveChartRenderer {
         return BuildPreparedSceneSection(new PreparedSceneSectionSource {
             Drilldown = drilldown,
             Drawing = prepared, Title = ChartTitle(chart, titleFallback), Language = chart.Accessibility.Language,
-            Metadata = PreparedChartMetadata(chart, prepared), AssetSource = assetSource, ChartId = chartId,
+            MarkMetadata = (marks, interiors) => PreparedChartMetadata(chart, prepared, marks, interiors), AssetSource = assetSource, ChartId = chartId,
             Context = context, IntrinsicWidth = request.Context.Layout.Size.Width, Narrow = narrow,
             LegendKeys = ChartGridLegend.Fingerprint(chart),
             ThemeTokens = autoTheme == null ? GraphiteInteractionTokens(chart, chart.Options.ThemeMode) : string.Empty,

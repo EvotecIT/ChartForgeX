@@ -13,7 +13,7 @@ internal static class MermaidPresentation {
     internal static T Apply<T>(T model, MermaidDocument document, MermaidPresentationOptions? host = null) where T : class {
         host?.Validate();
         if (model is VisualArtifact artifact) {
-            artifact.Accessibility.Name = document.Accessibility.Name;
+            MermaidHeading.Name(artifact.Accessibility, document, () => artifact.Title);
             artifact.Accessibility.Description = document.Accessibility.Description;
             if (document.Configuration.Theme != null) artifact.Metadata["mermaid.config.theme"] = document.Configuration.Theme;
             if (document.Configuration.Layout != null) artifact.Metadata["mermaid.config.layout"] = document.Configuration.Layout;
@@ -25,7 +25,7 @@ internal static class MermaidPresentation {
             MermaidArtifactPolicy.Attach(artifact, document);
 
         } else if (model is SequenceArtifact sequence) {
-            sequence.Accessibility.Name = document.Accessibility.Name;
+            MermaidHeading.Name(sequence.Accessibility, document, () => sequence.Title);
             sequence.Accessibility.Description = document.Accessibility.Description;
             if (document.Theme != null) sequence.ThemeMode = string.Equals(document.Theme, "dark", StringComparison.OrdinalIgnoreCase) ? ThemeMode.Dark : ThemeMode.Light;
             if (host?.ThemeMode != null) sequence.ThemeMode = host.ThemeMode.Value;
@@ -38,12 +38,14 @@ internal static class MermaidPresentation {
             if (document is MermaidSequenceDocument numbering && (numbering.Autonumber != null || document.Configuration.Sequence?.ShowSequenceNumbers == true))
                 sequence.Layout = (sequence.Layout ?? new SequenceLayoutPolicy()).WithNumberPresentation(SequenceNumberPresentation.Badge);
         } else if (model is TopologyChart topology) {
-            topology.Accessibility.Name = document.Accessibility.Name;
+            MermaidHeading.Name(topology.Accessibility, document, () => topology.Title);
             topology.Accessibility.Description = document.Accessibility.Description;
             if (document.Theme != null) topology.ThemeMode = Mode(document.Theme);
             if (host?.ThemeMode != null) topology.ThemeMode = host.ThemeMode.Value;
             var sizing = host?.TopologySizing ?? MermaidTopologySizing.Natural;
             topology.DefaultRenderOptions ??= new TopologyRenderOptions();
+            // Mermaid never wraps a rank: a wide diagram stays wide, with every node under the ones that lead to it.
+            topology.RankPlacement = TopologyRankPlacement.Aligned;
             topology.DefaultRenderOptions.FitContentToViewport = sizing == MermaidTopologySizing.FixedViewport;
             topology.Theme = Theme(topology.Theme, document.Configuration, host);
             topology.DefaultRenderOptions.AllowMultilineNodeLabels = true;
@@ -59,7 +61,7 @@ internal static class MermaidPresentation {
             MermaidFamilyPaints.Apply(topology, document, host);
             MermaidNativeStyles.ResolveLetterSpacing(topology);
         } else if (model is Chart chart) {
-            chart.Accessibility.Name = document.Accessibility.Name;
+            MermaidHeading.Name(chart.Accessibility, document, () => chart.Title);
             chart.Accessibility.Description = document.Accessibility.Description;
             if (document.Theme != null) chart.ThemeMode(Mode(document.Theme));
             if (host?.ThemeMode != null) chart.ThemeMode(host.ThemeMode.Value);
@@ -70,7 +72,7 @@ internal static class MermaidPresentation {
             MermaidFamilyPaints.Apply(chart, document, host);
             document.Configuration.RadarTheme?.Apply(chart);
         } else if (model is IVisualBlock block) {
-            block.Options.Accessibility.Name = document.Accessibility.Name;
+            MermaidHeading.Name(block.Options.Accessibility, document, () => block.Title);
             block.Options.Accessibility.Description = document.Accessibility.Description;
             if (document.Theme != null) block.Options.ThemeMode = Mode(document.Theme);
             if (host?.ThemeMode != null) block.Options.ThemeMode = host.ThemeMode.Value;

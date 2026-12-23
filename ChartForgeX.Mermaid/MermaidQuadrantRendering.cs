@@ -114,7 +114,7 @@ public static partial class MermaidQuadrantRendering {
         document.ToVisualArtifact(options).ToPng();
 
     private static string ResolveTitle(MermaidQuadrantDocument document, MermaidQuadrantRenderOptions options) {
-        return MermaidHeading.Title(document, options.Title, document.Title, "Mermaid quadrant");
+        return MermaidHeading.Title(document, options.Title, document.Title);
     }
 
     private static string FormatAxis(string? start, string? end, string fallback) =>

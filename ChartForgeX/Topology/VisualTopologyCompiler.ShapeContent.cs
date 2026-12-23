@@ -62,6 +62,7 @@ internal sealed partial class VisualTopologyCompiler {
         var footer = (badge ? 18d : status ? 6 : 0) * spacing;
         var footerWidth = ((badge ? NodeBadgeWidth(node, _options) : 0) + (status ? badge ? 10 : 6 : 0)) * spacing;
         var glyph = HasInlineNodeGlyph(node, EffectiveNodeDisplayMode(node, _options), _options) ? 32d : 0;
+        var textLimit = TextWidthLimit(node, size, spacing);
         ShapeContentLayout? best = null; var retained = -1;
         var maximumTitle = showText ? Math.Max(1, _options.MaxNodeLabelLines) : 1;
         var maximumSubtitle = subtitle && !chip ? Math.Max(1, _options.MaxNodeSubtitleLines) : 1;
@@ -82,9 +83,9 @@ internal sealed partial class VisualTopologyCompiler {
             var bodyHeight = Math.Max(titleHeight + subtitleHeight + detailHeight, glyph > 0 ? 26 : 0);
             var totalHeight = bodyHeight + footer + (footer > 0 ? 4 * spacing : 0);
             var bounds = ShapeContentBounds(node, totalHeight + 2 * padding + 1e-8, spacing);
-            if (node.MaximumTextWidth.HasValue && bounds.Width > node.MaximumTextWidth.Value * spacing + glyph + 2 * padding)
-                bounds = new ChartRect(bounds.X + (bounds.Width - node.MaximumTextWidth.Value * spacing - glyph - 2 * padding) / 2,
-                    bounds.Y, node.MaximumTextWidth.Value * spacing + glyph + 2 * padding, bounds.Height);
+            if (textLimit is { } limit && bounds.Width > limit + glyph + 2 * padding)
+                bounds = new ChartRect(bounds.X + (bounds.Width - limit - glyph - 2 * padding) / 2,
+                    bounds.Y, limit + glyph + 2 * padding, bounds.Height);
             if (node.ContentPadding.HasValue) { var inset = padding; bounds = new ChartRect(bounds.X + inset, bounds.Y + inset,
                 Math.Max(0, bounds.Width - 2 * inset), Math.Max(0, bounds.Height - 2 * inset)); }
             var width = Math.Max(0, bounds.Width - glyph);
@@ -155,8 +156,36 @@ internal sealed partial class VisualTopologyCompiler {
         }
     }
 
+    /// <summary>Gets the widest a card's text may be before it wraps. Detail rows keep the lines they were written in, so a longer one raises it.</summary>
+    private double? TextWidthLimit(TopologyNode node, double size, double spacing) {
+        if (!node.MaximumTextWidth.HasValue) return null;
+        var limit = node.MaximumTextWidth.Value * spacing;
+        if (_options.IncludeNodeLabels) foreach (var detail in node.Details)
+            limit = Math.Max(limit, CaptionNaturalWidth(DetailContent(detail), CardDetailSize(size), detail.TextStyle) + DetailGlyphReserve(detail) + (detail.BadgeStyle?.HorizontalPadding * 2 ?? 0));
+        // A name without a space to break at stays whole too.
+        foreach (var word in ShapeTitle(node).Split(' ', '\n')) limit = Math.Max(limit, Math.Min(MaximumWordWidth * spacing, MeasurePolicyText(word, size, 600).Width));
+        return limit;
+    }
+
+    private const double MaximumWordWidth = 640;
+
     /// <summary>Grows minimum dimensions before layout and routing, using the painter's complete content contract.</summary>
     private void GrowShapeContent(TopologyNode node) {
+        var height = node.Height;
+        FitShapeContent(node);
+        if (!_options.IncludeNodeLabels || node.Shape is not (TopologyNodeShape.Rectangle or TopologyNodeShape.Rounded)) return;
+        // A width measured to the last digit can still round to one that wraps the title's last character.
+        var size = ShapeContentFontSize(node); var spacing = ShapeContentSpacingScale(node);
+        var written = TopologyTextLayout.AuthoredRowCount(ShapeTitle(node), _options.AllowMultilineNodeLabels);
+        var title = CaptionNaturalWidth(NodeCaptionContent(node), size);
+        if (ShapeContent(node, size).TitleRows > written && node.Width + .5 * spacing >= title + 20 * spacing
+            && !(TextWidthLimit(node, size, spacing) < title)) {
+            node.Width += .5 * spacing; node.Height = height;
+            FitShapeContent(node);
+        }
+    }
+
+    private void FitShapeContent(TopologyNode node) {
         var size = ShapeContentFontSize(node);
         var spacing = ShapeContentSpacingScale(node);
         var padding = (node.ContentPadding ?? 0) * spacing;
@@ -177,15 +206,15 @@ internal sealed partial class VisualTopologyCompiler {
                 + (!string.IsNullOrWhiteSpace(detail.IconId) || detail.Status.HasValue ? 14 : 0));
         if (!string.IsNullOrWhiteSpace(node.Badge)) width = Math.Max(width, (NodeBadgeWidth(node, _options)
             + (_options.IncludeStatusBadges && node.ShowStatusBadge ? 10 : 0)) * spacing);
-        if (node.MaximumTextWidth.HasValue && (node.WrapPrimaryLabel ?? _options.WrapNodeLabels)) {
+        if (TextWidthLimit(node, size, spacing) is { } limit && (node.WrapPrimaryLabel ?? _options.WrapNodeLabels)) {
             // Text is measured by the same fitter the painter will use. The configured width
             // is a line-allocation limit, not a new font floor or an arbitrary caption margin.
             // Short content keeps its natural width; only longer rows wrap at the limit.
-            var cap = node.MaximumTextWidth.Value * spacing + glyph + 20 * spacing + 2 * padding;
+            var cap = limit + glyph + 20 * spacing + 2 * padding;
             node.Width = Math.Max(node.Width, Math.Min(cap, width + 20 * spacing + 2 * padding));
             for (var attempt = 0; attempt < 128; attempt++) {
                 if (node.Shape is TopologyNodeShape.Circle or TopologyNodeShape.DoubleCircle) node.Width = node.Height = Math.Max(node.Width, node.Height);
-                GrowAlignedWidth(node, Math.Min(width, node.MaximumTextWidth.Value * spacing + glyph) + 2 * padding, spacing);
+                GrowAlignedWidth(node, Math.Min(width, limit + glyph) + 2 * padding, spacing);
                 if (ShapeContent(node, size).Complete) return;
                 // Widen toward the wrapping limit before adding rows, so a caption that
                 // nearly fits does not wrap inside a card that could still grow.
@@ -242,12 +271,11 @@ internal sealed partial class VisualTopologyCompiler {
         }
         var y = text.Top;
         if (_options.IncludeNodeLabels && node.ShowLabel) {
-            var labelColor = node.LabelColor == null ? _colors.Foreground : Color(node.LabelColor, _colors.Foreground);
+            var labelColor = BodyInk(node, node.LabelColor, _colors.Foreground);
             var title = Row(layout.TitleHeight);
             Text(node.LabelContent.IsStructured ? NodeCaptionContent(node) : ChartForgeX.Typography.TextContent.Plain(ShapeTitle(node)), Project(title), size, Highlight(labelColor, active), 600, "topology-node-label", layout.TitleRows,
                 centered: true, id: node.Id + "-label", opacity: HighlightFactor(active),
-                paint: node.LabelColor == null ? null : SourcePaint(node.LabelColor,
-                    Highlight(labelColor, active), SvgColorRole.Any, HighlightFactor(active), _colors.Foreground), wrapLabel: node.WrapPrimaryLabel, labelAlignment: node.PrimaryLabelAlignment);
+                paint: BodyInkPaint(node, node.LabelColor, Highlight(labelColor, active), active), wrapLabel: node.WrapPrimaryLabel, labelAlignment: node.PrimaryLabelAlignment);
             if (!string.IsNullOrWhiteSpace(node.Subtitle)) {
                 var subtitle = Row(layout.SubtitleHeight);
                 var chip = _options.CardSubtitleMode == TopologyCardSubtitleMode.Chip;
@@ -258,9 +286,9 @@ internal sealed partial class VisualTopologyCompiler {
                     subtitle = new ChartRect(subtitle.X + Math.Min(6 * spacing, subtitle.Width / 2), subtitle.Y + Math.Min(2 * spacing, subtitle.Height / 2),
                         Math.Max(0, subtitle.Width - 12 * spacing), Math.Max(0, subtitle.Height - 4 * spacing));
                 }
-                Text(node.Subtitle!, Project(subtitle), CardSubtitleSize(size), NodeSubtitleColor(node, active), chip ? 700 : 400,
+                Text(node.Subtitle!, Project(subtitle), CardSubtitleSize(size), NodeSubtitleColor(node, active, onBody: true), chip ? 700 : 400,
                     chip ? "topology-subtitle-chip-text" : "topology-node-subtitle", layout.SubtitleRows, centered: true,
-                    paint: NodeSubtitlePaint(node, active), textStyle: node.SubtitleTextStyle);
+                    paint: NodeSubtitlePaint(node, active, onBody: true), textStyle: node.SubtitleTextStyle);
             }
             if (node.Details.Count > 0) {
                 Divider(y + 4 * spacing);
@@ -292,7 +320,7 @@ internal sealed partial class VisualTopologyCompiler {
                     }
                 }
                 BuildDetailBadgeOrText(detail, Project(new ChartRect(row.X + reserve, row.Y,
-                    Math.Max(0, row.Width - reserve), row.Height)), CardDetailSize(size), active);
+                    Math.Max(0, row.Width - reserve), row.Height)), CardDetailSize(size), active, node);
             }
         }
         if (node.TableContent != null) BuildTableContent(node, new ChartRect(text.X, y, text.Width, Math.Min(layout.TableHeight, Math.Max(0, text.Bottom - y))), size, active);

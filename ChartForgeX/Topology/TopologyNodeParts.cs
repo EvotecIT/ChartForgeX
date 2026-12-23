@@ -74,7 +74,7 @@ public sealed partial class TopologyNodeDetail {
 internal static class TopologyModelGuards {
     public static void EnumDefined<TEnum>(TEnum value, string parameterName) where TEnum : struct, Enum {
         if (typeof(TEnum) == typeof(TopologyEdgeLayoutInference)) {
-            var mask = TopologyEdgeLayoutInference.SourcePort | TopologyEdgeLayoutInference.TargetPort | TopologyEdgeLayoutInference.RouteLane;
+            var mask = TopologyEdgeLayoutInference.SourcePort | TopologyEdgeLayoutInference.TargetPort | TopologyEdgeLayoutInference.RouteLane | TopologyEdgeLayoutInference.RouteEnds;
             var typed = (TopologyEdgeLayoutInference)(object)value;
             if ((typed & ~mask) == 0) return;
         }
