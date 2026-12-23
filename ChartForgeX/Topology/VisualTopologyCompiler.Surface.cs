@@ -46,7 +46,7 @@ internal sealed partial class VisualTopologyCompiler {
         || MeasurePolicyText("Ag", size * _scale, weight).LineHeight > height * _scale;
 
     private void BuildGroups() {
-        var groupSurfaces = new Dictionary<string, GroupCaptionSurface>(StringComparer.Ordinal);
+        var groupSurfaces = _groupSurfaces;
         if (_options.IncludeGroups) foreach (var group in TopologyGroupEndpoints.InPaintOrder(_chart)) {
             using var textPolicy = UseTextPolicy(group.TextStyle);
             if (group.TextStyle?.Color is ChartColor authoredTextColor) group.LabelColor = authoredTextColor;
@@ -75,7 +75,8 @@ internal sealed partial class VisualTopologyCompiler {
                 var fillPaint = GroupFillPaint(group, fill, active, neutral);
                 var captionFactor=(group.Opacity??1)*(group.SurfaceOpacity??1);
                 var captionFill=captionFactor==1?fill:fill.WithOpacity(fill.A/255d*captionFactor);
-                var captionSurface=parentSurface.Over(captionFill,captionFactor==1?fillPaint:fillPaint.WithOpacity(captionFill,captionFactor),group.BackgroundColor != null);
+                var captionSurface=parentSurface.Over(captionFill,captionFactor==1?fillPaint:fillPaint.WithOpacity(captionFill,captionFactor),group.BackgroundColor != null,
+                    fill.A == 255 ? fillPaint : SvgPaint.Literal(fill.WithAlpha(255)));
                 groupSurfaces[group.Id] = captionSurface;
                 var stroke = group.BorderColor == null ? ChartColorMath.WithOpacity(accent, .5) : Highlight(Color(group.BorderColor, _colors.Border), active);
                 var strokeWidth = SurfaceStrokeWidth(group.StrokeWidth, _options.SelectedGroupIds.Contains(group.Id) ? 2.4 : 0) * _scale;

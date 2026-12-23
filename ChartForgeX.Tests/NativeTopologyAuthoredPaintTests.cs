@@ -48,6 +48,30 @@ public sealed class NativeTopologyAuthoredPaintTests {
         }
     }
 
+    /// <summary>A label is read against what a group really shows: its fill with its transparency, over the groups around it.</summary>
+    [Theory]
+    [InlineData(ThemeMode.Light, "#111111", 0d, false)]
+    [InlineData(ThemeMode.Dark, "#FFFFFF", 0d, false)]
+    [InlineData(ThemeMode.Dark, "#FFFFFF", .1, true)]
+    [InlineData(ThemeMode.Dark, "#FFFFFF", 1d, true)]
+    [InlineData(ThemeMode.Dark, "#FFFFFF", 1d, false)]
+    public void EdgeLabels_ReadOnTheFillTheirGroupShows(ThemeMode mode, string fill, double opacity, bool plates) {
+        foreach (var nested in new[] { false, true }) {
+            var chart = TopologyChart.Create().Theme(VisualTheme.Graphite()).ThemeMode(mode).Viewport(new TopologyViewport(760, 360, 20)).Legend((TopologyLegend?)null)
+                .AddGroup("outer", "Outer", 40, 40, 680, 280);
+            chart.Groups[0].BackgroundColor = ChartColor.FromHex(fill); chart.Groups[0].SurfaceOpacity = opacity;
+            if (nested) { chart.AddGroup("inner", "Inner", 60, 80, 640, 220); chart.Groups[1].ParentGroupId = "outer"; }
+            var owner = nested ? "inner" : "outer";
+            chart.AddNode("a", "A", 100, 160, groupId: owner).AddNode("b", "B", 520, 160, groupId: owner).AddEdge("ab", "a", "b", "carries");
+            var scene = chart.Prepare(new TopologyRenderOptions { IncludeLegend = false, IncludeEdgeLabelBackplates = plates }).Visual.Scene;
+            var label = Assert.Single(scene.Nodes.OfType<VisualSceneText>(), item => item.Role == "topology-edge-label-text");
+            var canvas = chart.Theme.Resolve(mode).Background;
+            var ground = plates ? scene.Nodes.OfType<VisualSceneRectangle>().Single(item => item.Role == "topology-edge-label-surface").Fill!.Value
+                : ChartColorMath.CompositeOverOpaque(ChartColor.FromHex(fill).WithOpacity(opacity), canvas);
+            Assert.True(ChartColorMath.ContrastRatio(label.Color, ground) >= 4.5, nested + " " + label.Color.ToHex() + " on " + ground.ToHex());
+        }
+    }
+
     [Theory]
     [InlineData(ThemeMode.Light)]
     [InlineData(ThemeMode.Dark)]

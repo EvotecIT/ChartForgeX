@@ -217,11 +217,11 @@ internal sealed partial class VisualTopologyCompiler {
                 // The chip is a step off the surface it sits on: the canvas, or the group around the label.
                 var underlay = LabelUnderlay(layout);
                 var step = ground == null ? _colors.Foreground : GroupCaptionInk(ground, _colors.Foreground);
-                var stepPaint = ground == null ? ForegroundPaint(step) : GroupCaptionPaint(ground, step, true, false)!.Value;
+                var stepPaint = ground == null ? ForegroundPaint(step) : Nestable(GroupCaptionPaint(ground, step, true, false)!.Value, step);
                 var tone = authored ? Color(edge.LabelBackgroundColor, _colors.Surface) : ChartColorMath.Blend(underlay.Fill, step, EdgeLabelQuietTint);
                 var fill = LabelColor(tone);
                 var paint = authored ? EdgeLabelSurfacePaint(edge, fill, EdgeLabelOpacity(edge), false)
-                    : SvgPaint.Mix(tone, underlay.Paint, stepPaint, EdgeLabelQuietTint).WithOpacity(fill, EdgeLabelOpacity(edge));
+                    : SvgPaint.Mix(tone, Nestable(underlay.Paint, underlay.Fill), stepPaint, EdgeLabelQuietTint).WithOpacity(fill, EdgeLabelOpacity(edge));
                 _builder.Rect(surface, fill, radius: surface.Height / 2, role: "topology-edge-label-surface", paint: new VisualScenePaintBinding(paint));
             }
             else if (_options.IncludeEdgeLabelBackplates) {
@@ -256,7 +256,7 @@ internal sealed partial class VisualTopologyCompiler {
                     ? new ChartRect(bounds.X + 4 * units * _scale, chipRows[i].Y - .01, Math.Max(0, bounds.Width - 8 * units * _scale), chipRows[i].Height + .02)
                     : new ChartRect(bounds.X + 4 * units * _scale, bounds.Y + rowOffset * height, Math.Max(0, bounds.Width - 8 * units * _scale), rows * height),
                     TextPolicySize(_context.Theme.Typography.DataLabelSize) * (edge.TextStyle?.FontSize.HasValue == true ? 1 : units) * (i == 0 ? 1 : .85), LabelColor(ink), i == 0 ? EdgeLabelPrimaryWeight(_options) : 400, "topology-edge-label-text", rows, centered: true, verticallyCentered: true,
-                    paint: ground != null && edge.LabelColor == null ? GroupCaptionPaint(ground, ink, true, i > 0)!.Value.WithOpacity(LabelColor(ink), EdgeLabelOpacity(edge)) : EdgeTextPaint(edge, LabelColor(ink), i > 0), opacity: EdgeLabelOpacity(edge), defaultUnits: units);
+                    paint: ground != null && edge.LabelColor == null ? Nestable(GroupCaptionPaint(ground, ink, true, i > 0)!.Value, ink).WithOpacity(LabelColor(ink), EdgeLabelOpacity(edge)) : EdgeTextPaint(edge, LabelColor(ink), i > 0), opacity: EdgeLabelOpacity(edge), defaultUnits: units);
                 rowOffset += rows;
                 if (!textBounds.HasValue) continue;
                 if (!measured.HasValue) measured = textBounds;
