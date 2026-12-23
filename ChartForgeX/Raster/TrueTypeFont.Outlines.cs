@@ -64,7 +64,7 @@ internal sealed partial class TrueTypeFont {
         var start = 0;
         for (var c = 0; c < contourCount; c++) {
             var end = endPts[c];
-            var points = new List<GlyphPoint>();
+            var points = new List<GlyphPoint>(Math.Max(0, end - start + 1));
             for (var i = start; i <= end; i++) {
                 var point = transform.Apply(xs[i] + (variation?.X[i] ?? 0), ys[i] + (variation?.Y[i] ?? 0));
                 points.Add(new GlyphPoint(point.X, point.Y, (flags[i] & 1) != 0));

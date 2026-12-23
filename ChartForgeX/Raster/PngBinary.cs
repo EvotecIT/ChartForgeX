@@ -43,9 +43,15 @@ internal static class PngBinary {
         uint a = 1;
         uint b = 0;
         int end = offset + length;
-        for (int i = offset; i < end; i++) {
-            a = (a + data[i]) % mod;
-            b = (b + a) % mod;
+        // 5552 bytes is the longest block whose sums still fit 32 bits before they are reduced.
+        for (int i = offset; i < end;) {
+            int blockEnd = i + System.Math.Min(5552, end - i);
+            for (; i < blockEnd; i++) {
+                a += data[i];
+                b += a;
+            }
+            a %= mod;
+            b %= mod;
         }
         return (b << 16) | a;
     }
