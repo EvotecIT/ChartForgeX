@@ -89,6 +89,7 @@ public static partial class VisualArtifactInterchangeMapping {
             LabelAnchor = edge.HasLabelAnchorOverride
                 ? new VisualArtifactInterchangePoint { X = edge.LabelAnchorX, Y = edge.LabelAnchorY }
                 : null,
+            LabelCenter = edge.RouteLabelCenter is { } center ? new VisualArtifactInterchangePoint { X = center.X, Y = center.Y } : null,
             LayoutInference = edge.LayoutInference,
             PreferredLength = edge.PreferredLength,
             MinimumRankSpan = edge.MinimumRankSpan

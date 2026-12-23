@@ -9,6 +9,16 @@ internal static partial class TopologyRenderPrimitives {
         if (edge.PathGeometry != null) return edge.PathGeometry.RoutePoints();
         var source = nodes[edge.SourceNodeId];
         var target = nodes[edge.TargetNodeId];
+        // A route planned with its ends already keeps its place on each side; only the shape's contour is left to meet.
+        if (edge.HasRouteEnds) {
+            var planned = new List<ChartPoint>(edge.Waypoints);
+            var start = planned[0]; var end = planned[planned.Count - 1];
+            AttachEndpointsToSurfaces(edge, source, target, planned);
+            // An actor stands on its caption, so a route from below ends under the caption instead of running through it.
+            if (edge.SourcePort == TopologyEdgePort.Bottom && TopologyNodeShapeGeometry.IsActor(source)) planned[0] = start;
+            if (edge.TargetPort == TopologyEdgePort.Bottom && TopologyNodeShapeGeometry.IsActor(target)) planned[planned.Count - 1] = end;
+            return planned;
+        }
         var offset = EdgeRouteOffset(chart, edge);
         var routeLane = EdgeRouteLane(chart, edge, offset);
         var points = edge.Waypoints.Count == 0

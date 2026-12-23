@@ -88,7 +88,21 @@ public enum TopologyEdgeLayoutInference {
     /// <summary>The target edge port was inferred.</summary>
     TargetPort = 2,
     /// <summary>The edge route lane was inferred.</summary>
-    RouteLane = 4
+    RouteLane = 4,
+    /// <summary>The waypoints were inferred and include both ends of the route.</summary>
+    RouteEnds = 8
+}
+
+/// <summary>Defines how layered layouts place the nodes of one rank.</summary>
+public enum TopologyRankPlacement {
+    /// <summary>A rank that doesn't fit the viewport wraps into more rows or columns, so the drawing stays compact.</summary>
+    Wrapped,
+    /// <summary>
+    /// Every rank stays on one line, ordered to reduce crossings, with parents centred over their children and edges routed
+    /// through the space between ranks. The drawing grows as wide as its widest rank needs. Charts with authored positions,
+    /// waypoints, alignments or a fixed output frame use <see cref="Wrapped"/>.
+    /// </summary>
+    Aligned
 }
 
 /// <summary>

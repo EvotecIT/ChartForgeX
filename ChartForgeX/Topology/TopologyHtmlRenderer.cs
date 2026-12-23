@@ -78,7 +78,9 @@ public sealed partial class TopologyHtmlRenderer {
         if (!Horizontal(direction) && chart.LayoutMode == TopologyLayoutMode.Layered) {
             // A phone shows the vertical drawing at about its own width, so it is laid out at that width and grows downward
             // to fit its content. Fitting a wider drawing into the phone would shrink every label with it.
+            // Ranks have to wrap for that, whatever the authored drawing does with a wide page.
             copy.Viewport = new TopologyViewport(NarrowDrawingWidth(chart, resolved), copy.Viewport.Height, copy.Viewport.Padding);
+            copy.RankPlacement = TopologyRankPlacement.Wrapped;
             tall.FitContentToViewport = false;
         }
         // A hierarchy view's own direction would otherwise be applied over the narrow one.
@@ -303,7 +305,7 @@ public sealed partial class TopologyHtmlRenderer {
         EnsureStatic(options);
         options ??= new TopologyRenderOptions();
         var (page, pageStyle) = PageTheme(chart, options);
-        var title = string.IsNullOrWhiteSpace(chart.Title) ? chart.Labels.UntitledTopology : chart.Title!;
+        var title = chart.Labels.Name(chart);
         var writer = new HtmlMarkupWriter();
         writer.Doctype().Line()
             .StartElement("html").Attribute("lang", string.IsNullOrWhiteSpace(chart.Accessibility.Language) ? "en" : chart.Accessibility.Language).EndStartElement().Line()

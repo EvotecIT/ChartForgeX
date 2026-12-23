@@ -441,6 +441,7 @@ internal static partial class VisualArtifactInterchangeSnapshot {
             LabelOffsetX = source.LabelOffsetX,
             LabelOffsetY = source.LabelOffsetY,
             LabelAnchor = Copy(source.LabelAnchor),
+            LabelCenter = Copy(source.LabelCenter),
             LabelAnchorNodeId = source.LabelAnchorNodeId,
             LayoutInference = source.LayoutInference,
             PreferredLength = source.PreferredLength,

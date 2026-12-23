@@ -600,11 +600,12 @@ internal static partial class VisualArtifactInterchangeValidation {
             Finite(edge.Topology.LabelOffsetX, "topology edge label x offset");
             Finite(edge.Topology.LabelOffsetY, "topology edge label y offset");
             if (edge.Topology.LabelAnchor != null) ValidatePoint(edge.Topology.LabelAnchor, "topology edge label anchor");
+            if (edge.Topology.LabelCenter != null) ValidatePoint(edge.Topology.LabelCenter, "topology edge label center");
             OptionalText(edge.Topology.LabelAnchorNodeId, "topology edge label anchor node id");
             if (edge.Topology.LabelAnchorNodeId != null && !nodeIds.Contains(edge.Topology.LabelAnchorNodeId)) throw new ArgumentException("Topology edge label anchor references an unknown node.", nameof(envelope));
             DefinedFlags(
                 edge.Topology.LayoutInference,
-                TopologyEdgeLayoutInference.SourcePort | TopologyEdgeLayoutInference.TargetPort | TopologyEdgeLayoutInference.RouteLane,
+                TopologyEdgeLayoutInference.SourcePort | TopologyEdgeLayoutInference.TargetPort | TopologyEdgeLayoutInference.RouteLane | TopologyEdgeLayoutInference.RouteEnds,
                 "topology edge layout inference",
                 envelope);
             PositiveOptional(edge.Topology.PreferredLength, "topology edge preferred length");

@@ -14,6 +14,7 @@ namespace ChartForgeX.Topology;
 public sealed partial class TopologyChart {
     private TopologyLayoutMode _layoutMode = TopologyLayoutMode.Manual;
     private TopologyLayoutDirection _layoutDirection = TopologyLayoutDirection.TopToBottom;
+    private TopologyRankPlacement _rankPlacement;
     private TopologyViewport _viewport = new();
 
     /// <summary>
@@ -63,6 +64,16 @@ public sealed partial class TopologyChart {
         set {
             TopologyModelGuards.EnumDefined(value, nameof(value));
             _layoutDirection = value;
+        }
+    }
+
+    /// <summary>Gets or sets whether layered ranks wrap to fit the viewport or stay on one line each.</summary>
+    /// <remarks>Mermaid sources use <see cref="TopologyRankPlacement.Aligned"/>.</remarks>
+    public TopologyRankPlacement RankPlacement {
+        get => _rankPlacement;
+        set {
+            TopologyModelGuards.EnumDefined(value, nameof(value));
+            _rankPlacement = value;
         }
     }
 
@@ -661,6 +672,14 @@ public sealed partial class TopologyEdge {
     }
 
     internal bool HasRouteLaneOverride { get; set; }
+
+    // Set where the notation puts the first endpoint in the earlier rank whichever way the arrow points.
+    internal bool RanksAsWritten { get; set; }
+
+    // Where the layout that inferred this route reserved room for the label.
+    internal ChartPoint? RouteLabelCenter { get; set; }
+
+    internal bool HasRouteEnds => Waypoints.Count > 1 && (LayoutInference & TopologyEdgeLayoutInference.RouteEnds) != 0;
 
     // Layout inference and mirroring move the lane without turning it into an authored one.
     internal void SetLayoutRouteLane(double value) => _routeLane = value;

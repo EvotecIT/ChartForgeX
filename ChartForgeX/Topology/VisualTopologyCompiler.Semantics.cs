@@ -87,6 +87,7 @@ internal sealed partial class VisualTopologyCompiler {
             edge.SourceMarkerStyle = edge.SourceMarkerStyle?.Capture(_scale, _context.Theme.AxisStrokeWidth);
             edge.TargetMarkerStyle = edge.TargetMarkerStyle?.Capture(_scale, _context.Theme.AxisStrokeWidth);
             for (var i = 0; i < edge.Waypoints.Count; i++) edge.Waypoints[i] = Point(edge.Waypoints[i]);
+            if (edge.RouteLabelCenter is { } labelCenter) edge.RouteLabelCenter = Point(labelCenter);
             if (edge.HasLabelAnchorOverride) {
                 var p = Point(new ChartPoint(edge.LabelAnchorX, edge.LabelAnchorY)); edge.LabelAnchorX = p.X; edge.LabelAnchorY = p.Y;
             }

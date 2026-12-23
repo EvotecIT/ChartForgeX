@@ -177,6 +177,7 @@ public static partial class VisualArtifactInterchangeMapping {
         if (edge.LabelAnchorNodeId != native.LabelAnchorNodeId)
             throw new NotSupportedException("Native topology label-anchor IDs cannot contain surrounding whitespace.");
         if (native.RouteLane.HasValue) edge.RouteLane = native.RouteLane.Value;
+        if (native.LabelCenter != null) edge.RouteLabelCenter = new ChartPoint(native.LabelCenter.X, native.LabelCenter.Y);
         if (native.LabelAnchor != null) {
             edge.LabelAnchor = new ChartPoint(native.LabelAnchor.X, native.LabelAnchor.Y);
         }

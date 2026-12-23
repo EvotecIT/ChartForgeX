@@ -235,6 +235,10 @@ internal static partial class VisualArtifactInterchangeJson {
         OptionalNumber(writer, "routeLane", topology.RouteLane);
         Number(writer, "labelOffsetX", topology.LabelOffsetX);
         Number(writer, "labelOffsetY", topology.LabelOffsetY);
+        if (topology.LabelCenter != null) {
+            writer.Property("labelCenter");
+            Point(writer, topology.LabelCenter);
+        }
         if (topology.LabelAnchor != null) {
             writer.Property("labelAnchor");
             Point(writer, topology.LabelAnchor);
@@ -514,6 +518,8 @@ internal static partial class VisualArtifactInterchangeJson {
         foreach (GeoJsonValue value in OptionalArray(item, "waypoints")) result.Waypoints.Add(ReadPoint(value.AsObject("waypoint")));
         Dictionary<string, GeoJsonValue>? anchor = OptionalObject(item, "labelAnchor");
         if (anchor != null) result.LabelAnchor = ReadPoint(anchor);
+        Dictionary<string, GeoJsonValue>? center = OptionalObject(item, "labelCenter");
+        if (center != null) result.LabelCenter = ReadPoint(center);
         return result;
     }
 

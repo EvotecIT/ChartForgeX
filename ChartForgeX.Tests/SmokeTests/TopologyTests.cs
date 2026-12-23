@@ -359,7 +359,7 @@ internal static partial class SmokeTests {
         AssertThrows<ArgumentOutOfRangeException>(() => new TopologyEdge { Direction = (VisualLinkDirection)999 }, "Topology edge models should reject undefined directions close to the caller.");
         AssertThrows<ArgumentOutOfRangeException>(() => new TopologyEdge { SourcePort = (TopologyEdgePort)999 }, "Topology edge models should reject undefined ports close to the caller.");
         AssertThrows<ArgumentOutOfRangeException>(() => new TopologyEdge { RouteLane = double.NaN }, "Topology edge models should reject non-finite route lanes close to the caller.");
-        AssertThrows<ArgumentOutOfRangeException>(() => new TopologyEdge { LayoutInference = (TopologyEdgeLayoutInference)8 }, "Topology edge models should reject undefined layout-inference flag bits close to the caller.");
+        AssertThrows<ArgumentOutOfRangeException>(() => new TopologyEdge { LayoutInference = (TopologyEdgeLayoutInference)16 }, "Topology edge models should reject undefined layout-inference flag bits close to the caller.");
         var inferred = new TopologyEdge { LayoutInference = TopologyEdgeLayoutInference.SourcePort | TopologyEdgeLayoutInference.TargetPort };
         Assert(inferred.LayoutInference == (TopologyEdgeLayoutInference.SourcePort | TopologyEdgeLayoutInference.TargetPort), "Topology edge models should allow defined layout-inference flag combinations.");
     }

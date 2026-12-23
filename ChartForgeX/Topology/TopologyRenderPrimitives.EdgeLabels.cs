@@ -84,6 +84,11 @@ internal static partial class TopologyRenderPrimitives {
                 layouts.Add(new TopologyEdgeLabelLayout(edge, label, secondary, tertiary, explicitCenter.X, explicitCenter.Y, width, height, explicitAnchor.X, explicitAnchor.Y));
                 continue;
             }
+            if (edge.RouteLabelCenter is { } reserved && PlacesLabelAlongRoute(chart, options, edge)) {
+                placed.Add(LabelBox.FromCenter(reserved.X, reserved.Y, width, height));
+                layouts.Add(new TopologyEdgeLabelLayout(edge, label, secondary, tertiary, reserved.X, reserved.Y, width, height, reserved.X, reserved.Y));
+                continue;
+            }
             if (PlacesLabelAlongRoute(chart, options, edge)) {
                 routeObstacles ??= RouteLabelObstacles(chart, options);
                 if (PlaceLabelAlongRoute(chart, options, edge, points, width, height, lineCount, routeObstacles, placed, edgeSegments) is { } alongRoute) {

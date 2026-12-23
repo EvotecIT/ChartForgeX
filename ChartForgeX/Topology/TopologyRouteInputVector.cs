@@ -38,7 +38,7 @@ internal sealed class TopologyRouteInputVector : IEquatable<TopologyRouteInputVe
             Number(style.Scale); Number(style.Offset); Optional(style.StrokeWidth);
         }
         Number(chart.Viewport.Width); Number(chart.Viewport.Height); Number(chart.Viewport.Padding);
-        n.Add((long)chart.LayoutMode); n.Add((long)chart.LayoutDirection); n.Add(chart.UsesPreparedSceneCoordinates ? 1 : 0);
+        n.Add((long)chart.LayoutMode); n.Add((long)chart.LayoutDirection); n.Add(chart.UsesPreparedSceneCoordinates ? 1 : 0); n.Add((long)chart.RankPlacement);
         t.Add(chart.Title); t.Add(chart.Subtitle); Font(font); Number(chart.Theme.Typography.DataLabelSize);
         n.Add(options.IncludeNodeLabels ? 1 : 0); n.Add(options.IncludeIconLabels ? 1 : 0); n.Add(options.IncludeTileSubtitles ? 1 : 0);
         n.Add(options.WrapNodeLabels ? 1 : 0); n.Add(options.AllowMultilineNodeLabels ? 1 : 0); n.Add(options.ReadableDenseLayout ? 1 : 0);
