@@ -72,6 +72,21 @@ public sealed class NativeTopologyAuthoredPaintTests {
         }
     }
 
+    [Fact]
+    public void AnEdgeLabelPlateFollowsAGroupFillTheHostSuppliesThroughAVariable() {
+        string? Plate(string fill) {
+            var chart = TopologyChart.Create().Theme(VisualTheme.Graphite()).Viewport(new TopologyViewport(760, 360, 20)).Legend((TopologyLegend?)null)
+                .AddGroup("group", "Group", 40, 40, 680, 280);
+            chart.Groups[0].BackgroundColor = ChartColorText.Parse(fill);
+            chart.AddNode("a", "A", 100, 160, groupId: "group").AddNode("b", "B", 520, 160, groupId: "group").AddEdge("ab", "a", "b", "carries");
+            return (string?)XDocument.Parse(chart.ToSvg(new TopologyRenderOptions { IncludeLegend = false })).Descendants()
+                .Single(item => (string?)item.Attribute("data-cfx-role") is "topology-edge-label-clearance" or "topology-edge-label-surface").Attribute("fill");
+        }
+        Assert.Contains("--group-fill", Plate("var(--group-fill, #00000000)"));
+        // Without a variable, the plate shows what lies under the see-through group.
+        Assert.DoesNotContain("00000000", Plate("#00000000"));
+    }
+
     [Theory]
     [InlineData(ThemeMode.Light)]
     [InlineData(ThemeMode.Dark)]

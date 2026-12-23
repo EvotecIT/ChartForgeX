@@ -126,11 +126,13 @@ public sealed class InteractiveDiagramFragmentTests {
     [Fact]
     public void AnAuthoredFlowColourStaysAsWrittenWhenItEqualsAThemeColour() {
         var accent = VisualTheme.Graphite().Resolve(ThemeMode.Light).Accent;
-        var flow = Release(); flow.Steps[0].Color = accent;
+        var flow = Release(); flow.Steps[0].Color = accent; flow.Connectors[0].Color = accent;
         var context = new VisualRenderContext(new VisualLayoutOptions(new VisualSize(900, 400)), themeMode: ThemeMode.Auto);
         int Following(FlowArtifact model) => Regex.Matches(Svg(model.ToInteractiveHtmlFragment(context)), "var\\(--cfx-auto-color-accent-base").Count;
         Assert.Contains(accent.ToCss() + "\"", Svg(flow.ToInteractiveHtmlFragment(context)), StringComparison.OrdinalIgnoreCase);
         Assert.Equal(Following(Release()), Following(flow));
+        var connector = Regex.Match(Svg(flow.ToInteractiveHtmlFragment(context)), "<path[^>]*data-cfx-role=\"topology-edge-line\"[^>]*>").Value;
+        Assert.Contains("stroke=\"" + accent.ToCss() + "\"", connector, StringComparison.OrdinalIgnoreCase);
     }
 
     [Theory]

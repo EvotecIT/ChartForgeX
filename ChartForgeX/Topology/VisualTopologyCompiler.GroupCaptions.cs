@@ -50,7 +50,9 @@ internal sealed partial class VisualTopologyCompiler {
             var paints = new List<SvgPaint>(Paints);
             if (paints.Count <= 32) paints.Add(paint);
             var shown = ChartColorMath.CompositeOverOpaque(color, Color);
-            var flat = color.A == 255 ? paint : color.A == 0 ? Flat
+            var flat = color.A == 255 ? paint
+                // A see-through fallback shows the parent; a host variable is there to be filled in, so the plate follows it.
+                : color.A == 0 ? paint.HasCssVariable ? paint : Flat
                 : SvgPaint.Mix(shown, Nestable(Flat, Color), Nestable(solid ?? SvgPaint.Literal(color.WithAlpha(255)), color.WithAlpha(255)), color.A / 255d);
             return new GroupCaptionSurface(shown, paints, Authored || authored, flat);
         }

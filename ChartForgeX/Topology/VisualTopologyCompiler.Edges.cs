@@ -36,7 +36,7 @@ internal sealed partial class VisualTopologyCompiler {
         if (edge.Emphasis == TopologyEdgeEmphasis.Subtle && !_options.UseForceGraphPresentation && !IsMonitoringDashboardStyle(_options)) { width *= .7; color = color.WithOpacity(color.A / 255d * .5); paintOpacity *= .5; }
         var edgePaint = usePalette ? PalettePaint(edge.PaletteIndex!.Value, color, paintOpacity)
             : cssVariable ? paintOpacity >= 1 ? sourcePaint : sourcePaint.WithOpacity(color, paintOpacity)
-            : SvgPaint.Of(color, colorRole);
+            : ColorPaint(color, colorRole);
         if (_options.SelectedEdgeIds.Contains(edge.Id)) width *= 1.5;
         if (_options.UseForceGraphPresentation || IsMonitoringDashboardStyle(_options)) width = EdgeStrokeWidth(edge, _options.SelectedEdgeIds.Contains(edge.Id), _options) * (_options.UseForceGraphPresentation ? 1 : _scale);
         var paintPoints = _paintRoutes[edge].Select(Point).ToArray();
@@ -284,16 +284,16 @@ internal sealed partial class VisualTopologyCompiler {
         void Stroke(params double[] xy) {
             var commands = new List<ChartPathCommand>();
             for (var i = 0; i < xy.Length; i += 2) { var p = P(xy[i], xy[i + 1]); commands.Add(i == 0 ? ChartPathCommand.MoveTo(p.X, p.Y) : ChartPathCommand.LineTo(p.X, p.Y)); }
-            _builder.Path(new ChartPath(commands), stroke: color, strokeWidth: strokeWidth, role: "topology-marker", paint: new VisualScenePaintBinding(stroke: sourcePaint ?? SvgPaint.Of(color, colorRole)));
+            _builder.Path(new ChartPath(commands), stroke: color, strokeWidth: strokeWidth, role: "topology-marker", paint: new VisualScenePaintBinding(stroke: sourcePaint ?? ColorPaint(color, colorRole)));
         }
         void Polygon(bool fill, params double[] xy) {
             var commands = new List<ChartPathCommand>();
             for (var i = 0; i < xy.Length; i += 2) { var p = P(xy[i], xy[i + 1]); commands.Add(i == 0 ? ChartPathCommand.MoveTo(p.X, p.Y) : ChartPathCommand.LineTo(p.X, p.Y)); }
             _builder.Path(new ChartPath(commands), fill ? color : _colors.Surface, color, strokeWidth, "topology-marker", close: true,
-                paint: new VisualScenePaintBinding(fill ? sourcePaint ?? SvgPaint.Of(color, colorRole) : CardPaint(_colors.Surface), sourcePaint ?? SvgPaint.Of(color, colorRole)));
+                paint: new VisualScenePaintBinding(fill ? sourcePaint ?? ColorPaint(color, colorRole) : CardPaint(_colors.Surface), sourcePaint ?? ColorPaint(color, colorRole)));
         }
         void Circle(double x, bool fill) { var p = P(x, 0); _builder.Ellipse(p.X, p.Y, 3 * _scale * (layout?.Scale ?? defaultUnits), 3 * _scale * (layout?.Scale ?? defaultUnits), fill ? color : _colors.Surface, color, strokeWidth, "topology-marker",
-            paint: new VisualScenePaintBinding(fill ? sourcePaint ?? SvgPaint.Of(color, colorRole) : CardPaint(_colors.Surface), sourcePaint ?? SvgPaint.Of(color, colorRole))); }
+            paint: new VisualScenePaintBinding(fill ? sourcePaint ?? ColorPaint(color, colorRole) : CardPaint(_colors.Surface), sourcePaint ?? ColorPaint(color, colorRole))); }
         switch (kind) {
             case TopologyMarkerKind.Arrow:
                 switch (_options.ArrowMarkerStyle) {
@@ -318,7 +318,7 @@ internal sealed partial class VisualTopologyCompiler {
                 var center = P(-3, 0);
                 var radius = 3 * _scale * (layout?.Scale ?? defaultUnits);
                 _builder.Ellipse(center.X, center.Y, radius, radius, null, color, strokeWidth, "topology-marker",
-                    paint: new VisualScenePaintBinding(stroke: sourcePaint ?? SvgPaint.Of(color, colorRole)));
+                    paint: new VisualScenePaintBinding(stroke: sourcePaint ?? ColorPaint(color, colorRole)));
                 break;
             case TopologyMarkerKind.OpenNotchedArrow: Polygon(false, 0, 0, -10, -5, -7.5, 0, -10, 5); break;
         }
