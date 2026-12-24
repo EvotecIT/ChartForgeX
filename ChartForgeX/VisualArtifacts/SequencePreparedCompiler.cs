@@ -165,10 +165,11 @@ internal static partial class SequencePreparedCompiler {
             }
             Region(builder, item, "sequence-branch", model.Branches[item.Index].Text); AnnotationBounds(semantics, item);
         }
+        var captions = BareCaptions(model, layout);
         foreach (var item in layout.Participants) {
             var participant = model.Participants[item.Index]; double x = layout.Lanes[participant.Id];
             double bottom = layout.ParticipantLifelineEnd(model, item);
-            DrawLifeline(builder,item,x,bottom,paint,colors,stroke);
+            DrawLifeline(builder,item,x,bottom,captions,paint,colors,stroke);
             if (participant.DestroyedAtMessageIndex.HasValue && !layout.Presentation.MirrorsParticipants) {
                 using (builder.PushGroup(item.Id + "-destruction", "sequence-destruction")) {
                     builder.Line(x - 7, bottom - 7, x + 7, bottom + 7, colors.Accent, Math.Max(2, stroke), "sequence-destruction-cross");
