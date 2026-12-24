@@ -50,8 +50,35 @@ public sealed class SequenceLifelineCaptionTests {
         Assert.Equal(0, RedPixels(visual, new ChartRect(0, 0, visual.Size.Width, visual.Size.Height)));
     }
 
-    private static PreparedVisual Red(double width) {
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(128, false)]
+    [InlineData(255, true)]
+    public void CaptionFill_HidesTheLifelineOnlyWhenOpaque(byte alpha, bool whole) {
+        var labels = Red(width: 2, sequence => sequence.Paint.MessageLabelFill = ChartColor.FromRgba(255, 255, 255, alpha));
+        // Messages between grouped participants take the theme's surface as their fill.
+        var groups = Red(width: 2, sequence => {
+            sequence.AddParticipantGroup("all", "All", 0, 2);
+            sequence.Theme = sequence.Theme.Configure(theme => theme.Light.Surface = theme.Dark.Surface = ChartColor.FromRgba(255, 255, 255, alpha));
+        });
+
+        foreach (var visual in new[] { labels, groups }) {
+            var caption = visual.CapturedSemanticSnapshot!.Edges.Single(edge => edge.Label == "Reset link").ResolvedLabelBounds!.Value;
+            Assert.Equal(whole, SvgLifelines(visual).Any(line => line.X > caption.X && line.X < caption.Right && line.Top < caption.Bottom && line.End > caption.Y));
+            Assert.Equal(0, RedPixels(visual, caption));
+        }
+    }
+
+    [Fact]
+    public void DividedLifeline_KeepsItsDashPattern() {
+        var parts = Lifelines(SequencePreparedCompiler.PrepareDefault(Reset())).GroupBy(line => line.Start.X).Single(group => group.Count() > 1).OrderBy(line => line.Start.Y).ToArray();
+
+        Assert.All(parts, part => Assert.Equal(part.Start.Y - parts[0].Start.Y, part.DashOffset, 6));
+    }
+
+    private static PreparedVisual Red(double width, Action<SequenceArtifact>? configure = null) {
         var sequence = Reset();
+        configure?.Invoke(sequence);
         sequence.Paint.LifelineStroke = new ChartStrokeStyle(ChartColor.FromHex("#FF0000"), width, dash: Array.Empty<double>());
         return SequencePreparedCompiler.PrepareDefault(sequence);
     }

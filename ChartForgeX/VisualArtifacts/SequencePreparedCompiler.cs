@@ -165,7 +165,7 @@ internal static partial class SequencePreparedCompiler {
             }
             Region(builder, item, "sequence-branch", model.Branches[item.Index].Text); AnnotationBounds(semantics, item);
         }
-        var captions = BareCaptions(model, layout);
+        var captions = BareCaptions(model, layout, colors);
         foreach (var item in layout.Participants) {
             var participant = model.Participants[item.Index]; double x = layout.Lanes[participant.Id];
             double bottom = layout.ParticipantLifelineEnd(model, item);
