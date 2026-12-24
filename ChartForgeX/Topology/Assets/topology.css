@@ -42,11 +42,12 @@
 .cfx-topology-force-controls label{display:inline-flex;gap:6px;align-items:center;font:700 11px/1 __CFX_FONT_FAMILY__;color:#334155}
 .cfx-topology-force-controls output{font:600 11px/1.35 __CFX_FONT_FAMILY__;color:#64748b}
 .cfx-topology-controls{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,max-content);align-items:center;gap:2px;padding:4px;border:1px solid var(--cfx-topology-control-border);border-radius:8px;background:var(--cfx-topology-control-panel-bg);box-shadow:var(--cfx-topology-control-shadow);backdrop-filter:blur(10px)}
-.cfx-topology-wrapper[data-cfx-viewport-controls='true'] .cfx-topology-viewport,.cfx-topology-wrapper[data-cfx-export-controls='true'] .cfx-topology-viewport,.cfx-topology-wrapper[data-cfx-fullscreen-control='true'] .cfx-topology-viewport{padding-top:48px}
-.cfx-topology-wrapper[data-cfx-controls-placement='left-rail'] .cfx-topology-viewport,.cfx-topology-wrapper[data-cfx-controls-placement='right-rail'] .cfx-topology-viewport{padding-top:0}
-.cfx-topology-wrapper[data-cfx-controls-placement='bottom-left'] .cfx-topology-viewport,.cfx-topology-wrapper[data-cfx-controls-placement='bottom-right'] .cfx-topology-viewport{padding-top:0;padding-bottom:48px}
-.cfx-topology-wrapper[data-cfx-controls-placement='left-rail'] .cfx-topology-viewport{padding-left:48px}
-.cfx-topology-wrapper[data-cfx-controls-placement='right-rail'] .cfx-topology-viewport{padding-right:48px}
+/* Without controls the drawing keeps the whole frame, whatever their placement. */
+.cfx-topology-wrapper:is([data-cfx-viewport-controls='true'],[data-cfx-export-controls='true'],[data-cfx-fullscreen-control='true']) .cfx-topology-viewport{padding-top:48px}
+.cfx-topology-wrapper:is([data-cfx-viewport-controls='true'],[data-cfx-export-controls='true'],[data-cfx-fullscreen-control='true']):is([data-cfx-controls-placement='left-rail'],[data-cfx-controls-placement='right-rail']) .cfx-topology-viewport{padding-top:0}
+.cfx-topology-wrapper:is([data-cfx-viewport-controls='true'],[data-cfx-export-controls='true'],[data-cfx-fullscreen-control='true']):is([data-cfx-controls-placement='bottom-left'],[data-cfx-controls-placement='bottom-right']) .cfx-topology-viewport{padding-top:0;padding-bottom:48px}
+.cfx-topology-wrapper:is([data-cfx-viewport-controls='true'],[data-cfx-export-controls='true'],[data-cfx-fullscreen-control='true'])[data-cfx-controls-placement='left-rail'] .cfx-topology-viewport{padding-left:48px}
+.cfx-topology-wrapper:is([data-cfx-viewport-controls='true'],[data-cfx-export-controls='true'],[data-cfx-fullscreen-control='true'])[data-cfx-controls-placement='right-rail'] .cfx-topology-viewport{padding-right:48px}
 .cfx-topology-controls button,.cfx-topology-scenarios button,.cfx-topology-scenario-panel__controls button{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:32px;height:32px;border:1px solid var(--cfx-topology-control-border);border-radius:6px;background:var(--cfx-topology-control-bg);color:var(--cfx-topology-control-text);box-shadow:none;cursor:pointer;font:700 12px/1 __CFX_FONT_FAMILY__;letter-spacing:0;transition:background-color .14s ease,border-color .14s ease,color .14s ease,box-shadow .14s ease,transform .14s ease}
 /* Buttons that don't fit narrow together instead of starting a second row. One with a caption then drops it: the caption wraps below the icon, where it is clipped. */
 .cfx-topology-controls button{min-width:0;padding:0 7px;flex-wrap:wrap;align-content:flex-start;overflow:hidden}

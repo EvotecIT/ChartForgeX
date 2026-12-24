@@ -19,10 +19,7 @@ public sealed class TopologyControlsLayoutBrowserTests {
     [InlineData(TopologyHtmlControlPlacement.RightRail, false, 390)]
     public async Task Controls_NarrowDrawing_StayOnOneLineBesideIt(TopologyHtmlControlPlacement placement, bool export, int width) {
         if (!Enabled) return;
-        var chart = TopologyChart.Create().Id("narrow-controls").Viewport(new TopologyViewport(190, 420)).Legend((TopologyLegend?)null)
-            .LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(TopologyLayoutDirection.TopToBottom)
-            .AddAutoNode("stopped", "Stopped").AddAutoNode("running", "Running").AddAutoNode("paused", "Paused")
-            .AddEdge("start", "stopped", "running", "start").AddEdge("pause", "running", "paused", "pause");
+        var chart = Chart();
         var options = new TopologyRenderOptions { IncludeLegend = false, Html = { ViewportControls = true, FullscreenControl = true, ExportControls = export, ControlPlacement = placement } };
         await using var session = await OpenAsync(new HtmlInteractiveTopologyRenderer().RenderPage(chart, options), width, 850);
         var page = session.Page;
@@ -40,4 +37,26 @@ public sealed class TopologyControlsLayoutBrowserTests {
         Assert.True(problems.Length == 0, problems);
         Assert.DoesNotContain(session.ConsoleLog, entry => entry.Type == HtmlTinkerX.HtmlConsoleMessageType.Error);
     }
+
+    [BrowserTheory]
+    [InlineData(TopologyHtmlControlPlacement.TopLeft)]
+    [InlineData(TopologyHtmlControlPlacement.TopRight)]
+    [InlineData(TopologyHtmlControlPlacement.BottomLeft)]
+    [InlineData(TopologyHtmlControlPlacement.BottomRight)]
+    [InlineData(TopologyHtmlControlPlacement.LeftRail)]
+    [InlineData(TopologyHtmlControlPlacement.RightRail)]
+    public async Task Placement_WithoutControls_ReservesNoSpace(TopologyHtmlControlPlacement placement) {
+        if (!Enabled) return;
+        var options = new TopologyRenderOptions { IncludeLegend = false, Html = { Interactions = false, ViewportControls = true, ControlPlacement = placement } };
+        await using var session = await OpenAsync(new TopologyHtmlRenderer().RenderPage(Chart(), options), 390, 850);
+
+        Assert.Equal(0, await session.Page.Locator(".cfx-topology-controls").CountAsync());
+        Assert.Equal("0px 0px 0px 0px", await session.Page.Locator(".cfx-topology-viewport").EvaluateAsync<string>(
+            "e=>{const s=getComputedStyle(e);return [s.paddingTop,s.paddingRight,s.paddingBottom,s.paddingLeft].join(' ')}"));
+    }
+
+    private static TopologyChart Chart() => TopologyChart.Create().Id("narrow-controls").Viewport(new TopologyViewport(190, 420)).Legend((TopologyLegend?)null)
+        .LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(TopologyLayoutDirection.TopToBottom)
+        .AddAutoNode("stopped", "Stopped").AddAutoNode("running", "Running").AddAutoNode("paused", "Paused")
+        .AddEdge("start", "stopped", "running", "start").AddEdge("pause", "running", "paused", "pause");
 }
