@@ -99,10 +99,18 @@ internal static partial class VisualScheduleCompiler {
         var style = SectionStyle(chart, context);
         var width = Math.Max(1, bounds.Width - context.Theme.Spacing);
         var wrapped = TextLayoutEngine.Layout(name, width, style);
-        string? displayed = wrapped.Lines.Count > 1 && WrapsWholeWords(name, wrapped) && wrapped.Metrics.Height <= bounds.Height
-            ? string.Join("\n", wrapped.Lines.Select(line => line.Text))
-            // Nothing else on the page shows this name, so even a short beginning is better than none.
-            : ChartTextFitting.FitEnd(name, width, text => builder.MeasureText(text, style).Width, "…", 1);
+        string? displayed;
+        if (wrapped.Lines.Count > 1 && WrapsWholeWords(name, wrapped) && wrapped.Metrics.Height <= bounds.Height)
+            displayed = string.Join("\n", wrapped.Lines.Select(line => line.Text));
+        else {
+            // A large font shrinks before the name is shortened. Nothing else on the page shows this name, so even a short
+            // beginning is better than none.
+            style = VisualTextFitting.FitOversized(builder, style, bounds.Height, fitted => {
+                var metrics = builder.MeasureText(name, fitted);
+                return metrics.Width <= width && metrics.Height <= bounds.Height;
+            });
+            displayed = ChartTextFitting.FitEnd(name, width, text => builder.MeasureText(text, style).Width, "…", 1);
+        }
         if (displayed.Length == 0) displayed = null;
         VisualStateSceneTools.Text(builder, name, bounds, style, "gantt-section-label", "gantt-section-label-" + section, displayedText: displayed);
     }
