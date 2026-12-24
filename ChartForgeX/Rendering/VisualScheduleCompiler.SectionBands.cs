@@ -12,23 +12,29 @@ namespace ChartForgeX.Rendering;
 internal static partial class VisualScheduleCompiler {
     // A section name may take at most this share of the row-label gutter; task titles keep the rest.
     private const double SectionColumnShare = .45;
+    // It may grow to this share when that lets every word of the names stay whole.
+    private const double SectionWordShare = .5;
     // With a section column the row-label gutter may take this share of the chart instead of the usual one.
     private const double SectionedLabelShare = .45;
 
-    /// <summary>The width a section column asks for: its widest name plus the gap before the task titles.</summary>
-    private static double RangeSectionWidth(Chart chart, VisualRenderContext context, VisualSceneBuilder builder, IReadOnlyList<RangeItem> items) {
-        if (!chart.Options.ShowAxes || !chart.Options.YAxis.Visible) return 0;
+    /// <summary>The width a section column asks for, its widest name plus the gap before the task titles, and what its widest word needs.</summary>
+    private static (double Name, double Word) RangeSectionWidth(Chart chart, VisualRenderContext context, VisualSceneBuilder builder, IReadOnlyList<RangeItem> items) {
+        if (!chart.Options.ShowAxes || !chart.Options.YAxis.Visible) return (0, 0);
         var style = SectionStyle(chart, context);
-        var widest = items.Where(item => !item.Marker).Select(item => chart.Series[item.Index].LaneGroup)
-            .Where(group => !string.IsNullOrWhiteSpace(group)).Select(group => builder.MeasureText(SectionName(chart, group!), style).Width).DefaultIfEmpty(0).Max();
-        return widest > 0 ? Math.Ceiling(widest) + context.Theme.Spacing : 0;
+        var names = items.Where(item => !item.Marker).Select(item => chart.Series[item.Index].LaneGroup)
+            .Where(group => !string.IsNullOrWhiteSpace(group)).Distinct().Select(group => SectionName(chart, group!)).ToArray();
+        double Column(IEnumerable<string> texts) {
+            var widest = texts.Select(text => builder.MeasureText(text, style).Width).DefaultIfEmpty(0).Max();
+            return widest > 0 ? Math.Ceiling(widest) + context.Theme.Spacing : 0;
+        }
+        return (Column(names), Column(names.SelectMany(name => name.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))));
     }
 
-    /// <summary>The section column inside the final gutter. A squeezed gutter gives the section at most its share and the titles the rest.</summary>
-    private static double RangeSectionColumn(VisualRenderContext context, ChartRect viewport, ChartRect plot, double requested, double titles) {
-        if (requested <= 0) return 0;
+    /// <summary>The section column inside the final gutter. A squeezed gutter gives the section its share, or up to half for a whole word, and the titles the rest.</summary>
+    private static double RangeSectionColumn(VisualRenderContext context, ChartRect viewport, ChartRect plot, (double Name, double Word) requested, double titles) {
+        if (requested.Name <= 0) return 0;
         var gutter = Math.Max(0, plot.Left - viewport.Left - context.Theme.Spacing);
-        return Math.Min(requested, Math.Max(gutter * SectionColumnShare, gutter - titles));
+        return Math.Min(requested.Name, Math.Max(Math.Max(gutter * SectionColumnShare, gutter - titles), Math.Min(requested.Word, gutter * SectionWordShare)));
     }
 
     /// <summary>A section shows its registered lane group's label, or its own text.</summary>
@@ -81,17 +87,31 @@ internal static partial class VisualScheduleCompiler {
                 builder.Rect(band, fill, role: "gantt-section-band", paint: VisualChartPaint.Fill(paint));
                 if (column <= 0) continue;
                 using (collapsible ? builder.PushGroup(null, null, SectionMetadata(chart, context, group!, plot.Top + first.Row * slot, slot)) : null)
-                    SectionLabel(chart, context, builder, SectionName(chart, group!), new ChartRect(viewport.Left, band.Top, Math.Max(0, column - context.Theme.Spacing), band.Height), section);
+                    SectionLabel(chart, context, builder, SectionName(chart, group!), new ChartRect(viewport.Left, band.Top, column, band.Height), section);
             }
         }
     }
 
-    /// <summary>Names a section once, beside its band; a narrow column wraps the name at whole words.</summary>
+    /// <summary>Names a section once, beside its band; a narrow column wraps the name at whole words, or shortens it when a word is wider.</summary>
+    /// <remarks>The name is fitted without the gap before the task titles but may run into it, so a browser whose font is a
+    /// little wider than the measured one doesn't cut off the last letter.</remarks>
     private static void SectionLabel(Chart chart, VisualRenderContext context, VisualSceneBuilder builder, string name, ChartRect bounds, int section) {
         var style = SectionStyle(chart, context);
-        var wrapped = TextLayoutEngine.Layout(name, Math.Max(1, bounds.Width), style);
-        var displayed = wrapped.Lines.Count > 1 && WrapsWholeWords(name, wrapped) && wrapped.Metrics.Height <= bounds.Height
-            ? string.Join("\n", wrapped.Lines.Select(line => line.Text)) : null;
+        var width = Math.Max(1, bounds.Width - context.Theme.Spacing);
+        var wrapped = TextLayoutEngine.Layout(name, width, style);
+        string? displayed;
+        if (wrapped.Lines.Count > 1 && WrapsWholeWords(name, wrapped) && wrapped.Metrics.Height <= bounds.Height)
+            displayed = string.Join("\n", wrapped.Lines.Select(line => line.Text));
+        else {
+            // A large font shrinks before the name is shortened. Nothing else on the page shows this name, so even a short
+            // beginning is better than none.
+            style = VisualTextFitting.FitOversized(builder, style, bounds.Height, fitted => {
+                var metrics = builder.MeasureText(name, fitted);
+                return metrics.Width <= width && metrics.Height <= bounds.Height;
+            });
+            displayed = ChartTextFitting.FitEnd(name, width, text => builder.MeasureText(text, style).Width, "…", 1);
+        }
+        if (displayed.Length == 0) displayed = null;
         VisualStateSceneTools.Text(builder, name, bounds, style, "gantt-section-label", "gantt-section-label-" + section, displayedText: displayed);
     }
 }
