@@ -20,7 +20,7 @@
     <Version>$(ChartForgeXProductVersion)</Version>
     <Authors>Evotec</Authors>
     <Description>Host-neutral interaction contracts for ChartForgeX chart renderers and adapters. Targets .NET 10, .NET Framework 4.7.2 and .NET Standard 2.0.</Description>
-    <PackageReleaseNotes>ChartForgeX 5.7.0 lays out large Mermaid diagrams as Mermaid does, sends far less data for interactive charts, renders large class diagrams and Gantt charts faster, and fits interactive sequence and flow diagrams into host pages. Excel downloads show full dates when several points share a date. Some defaults changed; see the migration guide.</PackageReleaseNotes>
+    <PackageReleaseNotes>ChartForgeX 5.7.1 keeps diagram controls on one line above narrow drawings, so they no longer cover the first node, and stops sequence diagram lifelines from crossing message labels.</PackageReleaseNotes>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageIcon>ChartForgeX.png</PackageIcon>
