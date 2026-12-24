@@ -43,10 +43,8 @@ public sealed partial class HtmlInteractiveChartRenderer {
 
     internal static HtmlChartSection BuildPreparedSceneSection(PreparedSceneSectionSource source, HtmlChartInteractionOptions options) {
         var prepared = source.Drawing;
-        var svgOptions = source.SvgOptions.WithTextPresentation(HtmlCapturedFontAssets.Resolve(options.TextPresentation))
+        var svgOptions = HtmlCapturedFontAssets.Apply(source.SvgOptions, options.TextPresentation, source.AutoTheme != null)
             .WithExplorableSemantics(options.Interaction.HasFeature(ChartForgeX.Interactivity.ChartInteractionFeatures.KeyboardNavigation));
-        // Captured text keeps its embedded fonts; browser text reads in the host page's font, as the static Auto drawings do.
-        if (source.AutoTheme != null && options.TextPresentation == HtmlChartTextPresentation.Browser) svgOptions = svgOptions.WithSharedFont();
         var emission = (options.Interaction.HasFeature(ChartForgeX.Interactivity.ChartInteractionFeatures.Export)
             ? prepared.ForInteractivePngExport() : prepared).ExportSvgEmission(svgOptions);
         var drawing = emission.Svg; var metadata = source.Metadata;

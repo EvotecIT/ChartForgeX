@@ -80,6 +80,26 @@ public sealed partial class HtmlOwnedFontDeliveryTests : IDisposable {
         Assert.Contains("data-cfx-font-root=", automatic, StringComparison.Ordinal); Assert.Contains("data-cfx-owned-font-native", automatic, StringComparison.Ordinal);
         Assert.DoesNotContain("data-cfx-font-root=", explicitSvg, StringComparison.Ordinal); Assert.Equal(1, calls);
     }
+    [Theory]
+    [InlineData(ThemeMode.Auto)]
+    [InlineData(ThemeMode.Light)]
+    public void BrowserTextLeavesFontsOutOfTopologiesAndDiagrams(ThemeMode mode) {
+        var chart = TopologyOwnedFontPortableTests.Source(); chart.Theme = VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family); chart.ThemeMode = mode;
+        chart.Nodes[0].TextStyle = new TextStyleOverride { FontWeight = 400 };
+        var sequence = new SequenceArtifact { Id = "renewal", Theme = chart.Theme, ThemeMode = mode };
+        sequence.AddParticipant("agent", "Agent").AddParticipant("ca", "Authority").AddMessage("agent", "ca", "Renew");
+        string Topology(HtmlChartTextPresentation text) => new HtmlInteractiveTopologyRenderer { TextPresentation = text }.RenderFragmentWithoutAssets(chart);
+        string Sequence(HtmlChartTextPresentation text) => sequence.ToInteractiveHtmlFragment(configure: options => options.TextPresentation = text);
+        foreach (var render in new Func<HtmlChartTextPresentation, string>[] { Topology, Sequence }) {
+            Assert.Contains("<template data-cfx-font-root=", render(HtmlChartTextPresentation.Automatic), StringComparison.Ordinal);
+            var html = render(HtmlChartTextPresentation.Browser);
+            Assert.DoesNotContain("<template data-cfx-font-", html, StringComparison.Ordinal);
+            Assert.DoesNotContain("<defs data-cfx-native-text-resources", html, StringComparison.Ordinal);
+            Assert.Contains("<text", html, StringComparison.Ordinal);
+            // Only a drawing that follows the page's mode reads in the page's font.
+            Assert.Equal(mode == ThemeMode.Auto, Regex.IsMatch(html, "<text[^>]*var\\(--hfx-font-sans, "));
+        }
+    }
     [Fact]
     public void UndefinedTextModeFailsClearlyAndTheStandaloneAssetIsTheOneBinaryRegistrationOwner() {
         Assert.Throws<ArgumentOutOfRangeException>(() => new HtmlInteractiveChartRenderer().PrepareSection(Model(), configure: options => options.TextPresentation = (HtmlChartTextPresentation)999));

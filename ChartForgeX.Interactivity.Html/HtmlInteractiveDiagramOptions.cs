@@ -24,6 +24,11 @@ public sealed class HtmlInteractiveDiagramOptions {
     /// in a card of its own turns this off. Default: true.</summary>
     public bool ShowCard { get; set; } = true;
 
+    /// <summary>Gets or sets how the HTML supplies the drawing's text. Automatic carries a copy of each eligible font in every
+    /// diagram, often about 1 MB each; Browser uses the fonts of the page and its reader and adds none.
+    /// Default: <see cref="HtmlChartTextPresentation.Automatic"/>.</summary>
+    public HtmlChartTextPresentation TextPresentation { get; set; } = HtmlChartTextPresentation.Automatic;
+
     /// <summary>Gets or sets the content security policy nonce. The script element carries it, and the output has no
     /// <c>style</c> attributes: inline styles and style elements move into one <c>style</c> element with this nonce
     /// (see <see cref="ChartForgeX.Html.HtmlStrictStyles"/>), and the runtime restores the inline styles through the CSS object model.</summary>
