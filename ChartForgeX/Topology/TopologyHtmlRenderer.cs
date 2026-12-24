@@ -181,6 +181,9 @@ public sealed partial class TopologyHtmlRenderer {
                 .EndElement();
         }
 
+        // A rail stands beside the drawing, in the 48 pixels the stylesheet keeps for it, so the drawing doesn't have to shrink.
+        var railWidth = options.Html.ControlPlacement is TopologyHtmlControlPlacement.LeftRail or TopologyHtmlControlPlacement.RightRail
+            && (enableViewportControls || enableExportControls || enableFullscreenControl) ? 48 : 0;
         writer.StartElement("div")
             .Attribute("class", wrapperClass).Attribute(ChartForgeX.Themes.AutoThemeStyle.ScopeAttribute, auto?.Id)
             .Attribute("lang", messages.Language)
@@ -212,7 +215,7 @@ public sealed partial class TopologyHtmlRenderer {
             .Attribute("data-cfx-theme-adaptive", options.SvgColorVariables != null && auto == null ? "true" : null)
             .Attribute("data-cfx-text-size", keepTextSize ? "kept" : null)
             .Attribute("style", ThemeVariables(theme) + (keepTextSize ? "--cfx-topology-min-width:" + (topologyWidth * MinimumTextScale).ToString("0.###", CultureInfo.InvariantCulture) + "px;" : string.Empty)
-                + "width:100%;max-width:" + displayWidth.ToString("0.###", CultureInfo.InvariantCulture) + "px;box-sizing:border-box;overflow:visible" + (enableViewportControls && options.Html.NarrowMinimumHeight > 0 ? ";--cfx-topology-narrow-minimum-height:" + options.Html.NarrowMinimumHeight.ToString("0.###", CultureInfo.InvariantCulture) + "px" : string.Empty))
+                + "width:100%;max-width:" + (displayWidth + railWidth).ToString("0.###", CultureInfo.InvariantCulture) + "px;box-sizing:border-box;overflow:visible" + (enableViewportControls && options.Html.NarrowMinimumHeight > 0 ? ";--cfx-topology-narrow-minimum-height:" + options.Html.NarrowMinimumHeight.ToString("0.###", CultureInfo.InvariantCulture) + "px" : string.Empty))
             .EndStartElement();
         if (auto != null && writeAutoStyle) writer.RawTrusted(auto.StyleElement);
         if (renderScenarioControls) WriteScenarioControls(writer, scenariosClass, chart, activeScenarioId, options.Html.ScenarioControlMode, messages);

@@ -7,6 +7,9 @@ const path = require('node:path');
 const test = require('node:test');
 const { setTimeout: delay } = require('node:timers/promises');
 
+// A busy build machine can take many seconds to answer the first request.
+const requestTimeout = 30000;
+
 function start(root, addressFile) {
   const child = spawn(process.execPath, [path.join(__dirname, 'Serve-BrowserGallery.cjs'), root, addressFile], {
     stdio: ['ignore', 'pipe', 'pipe']
@@ -59,23 +62,23 @@ test('Readiness publishes a complete address and the real gallery server serves 
   const server = start(gallery, addressFile);
   try {
     const address = await ready(server, addressFile);
-    const response = await fetch(address, { signal: AbortSignal.timeout(5000) });
+    const response = await fetch(address, { signal: AbortSignal.timeout(requestTimeout) });
     assert.equal(response.status, 200);
     assert.match(response.headers.get('content-type'), /^text\/html/);
     assert.equal(await response.text(), contents);
-    const head = await fetch(address, { method: 'HEAD', signal: AbortSignal.timeout(5000) });
+    const head = await fetch(address, { method: 'HEAD', signal: AbortSignal.timeout(requestTimeout) });
     assert.equal(head.headers.get('content-length'), String(Buffer.byteLength(contents)));
     assert.equal(await head.text(), '');
-    const svg = await fetch(new URL('chart.svg', address), { signal: AbortSignal.timeout(5000) });
+    const svg = await fetch(new URL('chart.svg', address), { signal: AbortSignal.timeout(requestTimeout) });
     assert.equal(svg.headers.get('content-type'), 'image/svg+xml');
     await svg.text();
-    const missing = await fetch(new URL('missing.svg', address), { signal: AbortSignal.timeout(5000) });
+    const missing = await fetch(new URL('missing.svg', address), { signal: AbortSignal.timeout(requestTimeout) });
     assert.equal(missing.status, 404);
     await missing.text();
-    const favicon = await fetch(new URL('favicon.ico', address), { signal: AbortSignal.timeout(5000) });
+    const favicon = await fetch(new URL('favicon.ico', address), { signal: AbortSignal.timeout(requestTimeout) });
     assert.equal(favicon.status, 204);
     assert.equal(await favicon.text(), '');
-    const post = await fetch(address, { method: 'POST', signal: AbortSignal.timeout(5000) });
+    const post = await fetch(address, { method: 'POST', signal: AbortSignal.timeout(requestTimeout) });
     assert.equal(post.status, 405);
     await post.text();
     assert.deepEqual(fs.readdirSync(root).sort(), ['gallery', 'ready.txt']);

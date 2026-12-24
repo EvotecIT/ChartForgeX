@@ -10,12 +10,13 @@
 /* A promoted layer keeps its first raster, so a magnified drawing would blur; promote only while dragging. */
 .cfx-topology-wrapper[data-cfx-topology-dragging='true'] .cfx-topology-viewport>svg{will-change:transform}
 .cfx-topology-wrapper[data-cfx-topology-settling] .cfx-topology-viewport>svg{transition:none}
-.cfx-topology-controls{position:absolute;z-index:5;top:12px;left:12px;display:grid;gap:6px}
-.cfx-topology-wrapper[data-cfx-controls-placement='top-right'] .cfx-topology-controls{left:auto;right:12px}
-.cfx-topology-wrapper[data-cfx-controls-placement='bottom-left'] .cfx-topology-controls{top:auto;bottom:12px}
-.cfx-topology-wrapper[data-cfx-controls-placement='bottom-right'] .cfx-topology-controls{top:auto;right:12px;bottom:12px;left:auto}
-.cfx-topology-wrapper[data-cfx-controls-placement='left-rail'] .cfx-topology-controls,.cfx-topology-wrapper[data-cfx-controls-placement='right-rail'] .cfx-topology-controls{top:12px;bottom:auto;display:flex;flex-direction:column}
-.cfx-topology-wrapper[data-cfx-controls-placement='right-rail'] .cfx-topology-controls{right:12px;left:auto}
+/* The viewport keeps 48px free on the side the controls stand on; at 3px from its edge their one row or column stays inside that. */
+.cfx-topology-controls{position:absolute;z-index:5;top:3px;left:clamp(3px,calc(50% - 130px),12px);max-width:calc(100% - 6px);box-sizing:border-box}
+.cfx-topology-wrapper[data-cfx-controls-placement='top-right'] .cfx-topology-controls{left:auto;right:clamp(3px,calc(50% - 130px),12px)}
+.cfx-topology-wrapper[data-cfx-controls-placement='bottom-left'] .cfx-topology-controls{top:auto;bottom:3px}
+.cfx-topology-wrapper[data-cfx-controls-placement='bottom-right'] .cfx-topology-controls{top:auto;right:clamp(3px,calc(50% - 130px),12px);bottom:3px;left:auto}
+.cfx-topology-wrapper[data-cfx-controls-placement='left-rail'] .cfx-topology-controls,.cfx-topology-wrapper[data-cfx-controls-placement='right-rail'] .cfx-topology-controls{top:12px;bottom:auto;left:3px;grid-auto-flow:row}
+.cfx-topology-wrapper[data-cfx-controls-placement='right-rail'] .cfx-topology-controls{right:3px;left:auto}
 .cfx-topology-controls button,.cfx-topology-scenarios button{min-width:34px;height:34px;border:1px solid rgba(37,99,235,.28);border-radius:6px;background:rgba(255,255,255,.92);color:#1e3a8a;cursor:pointer;font:700 12px/1 __CFX_FONT_FAMILY__;box-shadow:0 8px 18px rgba(15,23,42,.1)}
 .cfx-topology-scenarios{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px;align-items:center}
 .cfx-topology-scenarios button{height:32px;padding:0 12px;border-color:color-mix(in srgb,var(--cfx-topology-scenario-color,#2563eb) 32%,transparent);color:#0f172a}
@@ -40,15 +41,20 @@
 .cfx-topology-force-controls__toggles{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
 .cfx-topology-force-controls label{display:inline-flex;gap:6px;align-items:center;font:700 11px/1 __CFX_FONT_FAMILY__;color:#334155}
 .cfx-topology-force-controls output{font:600 11px/1.35 __CFX_FONT_FAMILY__;color:#64748b}
-.cfx-topology-controls{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:4px;border:1px solid var(--cfx-topology-control-border);border-radius:8px;background:var(--cfx-topology-control-panel-bg);box-shadow:var(--cfx-topology-control-shadow);backdrop-filter:blur(10px)}
-.cfx-topology-wrapper[data-cfx-viewport-controls='true'] .cfx-topology-viewport,.cfx-topology-wrapper[data-cfx-export-controls='true'] .cfx-topology-viewport,.cfx-topology-wrapper[data-cfx-fullscreen-control='true'] .cfx-topology-viewport{padding-top:48px}
-.cfx-topology-wrapper[data-cfx-controls-placement='left-rail'] .cfx-topology-viewport,.cfx-topology-wrapper[data-cfx-controls-placement='right-rail'] .cfx-topology-viewport,.cfx-topology-wrapper[data-cfx-controls-placement='bottom-left'] .cfx-topology-viewport,.cfx-topology-wrapper[data-cfx-controls-placement='bottom-right'] .cfx-topology-viewport{padding-top:0}
-.cfx-topology-wrapper[data-cfx-controls-placement='left-rail'] .cfx-topology-viewport{padding-left:48px}
-.cfx-topology-wrapper[data-cfx-controls-placement='right-rail'] .cfx-topology-viewport{padding-right:48px}
+.cfx-topology-controls{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,max-content);align-items:center;gap:2px;padding:4px;border:1px solid var(--cfx-topology-control-border);border-radius:8px;background:var(--cfx-topology-control-panel-bg);box-shadow:var(--cfx-topology-control-shadow);backdrop-filter:blur(10px)}
+/* Without controls the drawing keeps the whole frame, whatever their placement. */
+.cfx-topology-wrapper:is([data-cfx-viewport-controls='true'],[data-cfx-export-controls='true'],[data-cfx-fullscreen-control='true']) .cfx-topology-viewport{padding-top:48px}
+.cfx-topology-wrapper:is([data-cfx-viewport-controls='true'],[data-cfx-export-controls='true'],[data-cfx-fullscreen-control='true']):is([data-cfx-controls-placement='left-rail'],[data-cfx-controls-placement='right-rail']) .cfx-topology-viewport{padding-top:0}
+.cfx-topology-wrapper:is([data-cfx-viewport-controls='true'],[data-cfx-export-controls='true'],[data-cfx-fullscreen-control='true']):is([data-cfx-controls-placement='bottom-left'],[data-cfx-controls-placement='bottom-right']) .cfx-topology-viewport{padding-top:0;padding-bottom:48px}
+.cfx-topology-wrapper:is([data-cfx-viewport-controls='true'],[data-cfx-export-controls='true'],[data-cfx-fullscreen-control='true'])[data-cfx-controls-placement='left-rail'] .cfx-topology-viewport{padding-left:48px}
+.cfx-topology-wrapper:is([data-cfx-viewport-controls='true'],[data-cfx-export-controls='true'],[data-cfx-fullscreen-control='true'])[data-cfx-controls-placement='right-rail'] .cfx-topology-viewport{padding-right:48px}
 .cfx-topology-controls button,.cfx-topology-scenarios button,.cfx-topology-scenario-panel__controls button{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:32px;height:32px;border:1px solid var(--cfx-topology-control-border);border-radius:6px;background:var(--cfx-topology-control-bg);color:var(--cfx-topology-control-text);box-shadow:none;cursor:pointer;font:700 12px/1 __CFX_FONT_FAMILY__;letter-spacing:0;transition:background-color .14s ease,border-color .14s ease,color .14s ease,box-shadow .14s ease,transform .14s ease}
-.cfx-topology-controls button svg{width:16px;height:16px;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
-.cfx-topology-controls button span{font-size:11px;line-height:1;pointer-events:none}
-.cfx-topology-controls button[data-cfx-topology-export],.cfx-topology-scenarios button{min-width:42px;padding:0 10px}
+/* Buttons that don't fit narrow together instead of starting a second row. One with a caption then drops it: the caption wraps below the icon, where it is clipped. */
+.cfx-topology-controls button{min-width:0;padding:0 7px;flex-wrap:wrap;align-content:flex-start;overflow:hidden}
+.cfx-topology-controls button>*{flex:none}
+.cfx-topology-controls button svg{margin-block:7px;width:16px;height:16px;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.cfx-topology-controls button span{font-size:11px;line-height:30px;pointer-events:none}
+.cfx-topology-scenarios button{min-width:42px;padding:0 10px}
 .cfx-topology-controls button:hover,.cfx-topology-controls button:focus-visible,.cfx-topology-controls button[aria-pressed='true'],.cfx-topology-scenarios button:hover,.cfx-topology-scenarios button:focus-visible,.cfx-topology-scenarios button[aria-pressed='true'],.cfx-topology-scenario-panel__controls button:hover,.cfx-topology-scenario-panel__controls button:focus-visible,.cfx-topology-scenario-panel__controls button[aria-pressed='true']{border-color:var(--cfx-topology-control-border-hover);color:var(--cfx-topology-control-text);background:var(--cfx-topology-control-bg-hover);box-shadow:var(--cfx-topology-control-focus)}
 .cfx-topology-controls button:active,.cfx-topology-scenarios button:active,.cfx-topology-scenario-panel__controls button:active{transform:translateY(1px)}
 .cfx-topology-wrapper:fullscreen{width:100vw!important;max-width:none!important;height:100vh!important;margin:0!important;padding:16px;box-sizing:border-box;background:var(--cfx-topology-background,#fff);overflow:auto}
