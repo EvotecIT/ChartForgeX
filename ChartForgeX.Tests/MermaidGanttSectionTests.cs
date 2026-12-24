@@ -29,4 +29,22 @@ public sealed class MermaidGanttSectionTests {
             Assert.InRange(y, top, top + height);
         }
     }
+
+    [Theory]
+    [InlineData("Prepare", "Prepare")] [InlineData("Infrastructure", "Infra")]
+    public void ANarrowChartStillNamesASectionWhoseWordIsWiderThanItsShare(string name, string shown) {
+        var source = "gantt\ndateFormat YYYY-MM-DD\nsection " + name + "\nInventory :done, inv, 2026-02-02, 5d\nPilot :active, pilot, after inv, 7d\n"
+            + "section Move\nMove file servers :move, after pilot, 10d\n";
+        for (var width = 320; width <= 480; width += 10) {
+            var svg = XDocument.Parse(new MermaidParser().ParseGantt(source).Document!.ToSvg(new MermaidGanttRenderOptions { Width = width }));
+            XElement[] Role(string role) => svg.Descendants().Where(element => (string?)element.Attribute("data-cfx-role") == role).ToArray();
+            string Text(XElement element) => string.Concat(element.Descendants().Where(child => child.Name.LocalName == "text").Select(child => child.Value));
+
+            var labels = Role("gantt-section-label").Select(Text).ToArray();
+            Assert.True(labels.Length == 2, $"{width}px names {string.Join(", ", labels)}");
+            Assert.StartsWith(shown.Substring(0, 3), labels[0]); Assert.Equal("Move", labels[1]);
+            if (width >= 390) Assert.StartsWith(shown, labels[0]);
+            Assert.Equal(3, Role("schedule-row-label").Count(label => Text(label).Length > 0));
+        }
+    }
 }

@@ -78,11 +78,11 @@ internal static partial class VisualScheduleCompiler {
                 fixedTicks = ChartTimeScale.GenerateFixed(axis, min, max, chart.Options.Gantt.TickInterval);
             ticks = fixedTicks ?? ChartTicks.ForAxis(axis, min, max);
         }
-        var sectionWidth = gantt && frame == null ? RangeSectionWidth(chart, context, builder, items) : 0;
+        var sectionWidth = gantt && frame == null ? RangeSectionWidth(chart, context, builder, items) : default;
         var layout = frame?.Layout ?? LaneLayout(chart, context, builder, viewport, items.Where(item => !item.Marker).Select(item => chart.Series[item.Index].Name), Array.Empty<string>(), false,
-            now.HasValue && now.Value >= min && now.Value <= max, ticks, Format, hasFixedTicks: fixedTicks != null, units: row, leadingWidth: sectionWidth);
+            now.HasValue && now.Value >= min && now.Value <= max, ticks, Format, hasFixedTicks: fixedTicks != null, units: row, leadingWidth: sectionWidth.Name);
         var plot = layout.Plot; var colors = context.Theme.Resolve(context.ThemeMode);
-        var sectionColumn = RangeSectionColumn(context, viewport, plot, sectionWidth, sectionWidth <= 0 ? 0
+        var sectionColumn = RangeSectionColumn(context, viewport, plot, sectionWidth, sectionWidth.Name <= 0 ? 0
             : items.Where(item => !item.Marker).Select(item => builder.MeasureText(chart.Series[item.Index].Name, layout.TickStyle).Width).DefaultIfEmpty(0).Max());
         var slot = frame?.Model.UnitHeight(plot) ?? plot.Height / Math.Max(1, row); var height = Math.Max(0, Math.Min(gantt ? 30 : 34, slot * .65));
         // Linked rows need a gutter at least as wide as the connector's painted stroke. Keep the ordinary
