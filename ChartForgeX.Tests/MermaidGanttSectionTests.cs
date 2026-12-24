@@ -47,4 +47,18 @@ public sealed class MermaidGanttSectionTests {
             Assert.Equal(3, Role("schedule-row-label").Count(label => Text(label).Length > 0));
         }
     }
+
+    [Theory]
+    [InlineData(390)] [InlineData(960)]
+    public void ASectionNameHasRoomForABrowserFontThatRunsWider(int width) {
+        var svg = XDocument.Parse(new MermaidParser().ParseGantt(Source).Document!.ToSvg(new MermaidGanttRenderOptions { Width = width }));
+        double Number(XElement element, string name) => double.Parse((string)element.Attribute(name)!, System.Globalization.CultureInfo.InvariantCulture);
+        var label = svg.Descendants().First(element => (string?)element.Attribute("data-cfx-role") == "gantt-section-label" && element.Value.Contains("Surfaces"));
+        var clip = label.AncestorsAndSelf().Select(element => (string?)element.Attribute("clip-path")).First(value => value != null)!;
+        var clipped = svg.Descendants().Single(element => (string?)element.Attribute("id") == clip.Substring(5, clip.Length - 6)).Elements().Single();
+        var text = label.Descendants().First(element => element.Name.LocalName == "text");
+        var measured = ChartForgeX.Typography.TextLayoutEngine.Layout("Surfaces", double.MaxValue,
+            new ChartForgeX.Typography.TextStyle { Font = new ChartForgeX.Typography.FontSpec { Weight = 600 }, FontSize = Number(text, "font-size") }).Metrics.Width;
+        Assert.True(Number(clipped, "x") + Number(clipped, "width") - Number(text, "x") >= measured + 4);
+    }
 }

@@ -87,19 +87,22 @@ internal static partial class VisualScheduleCompiler {
                 builder.Rect(band, fill, role: "gantt-section-band", paint: VisualChartPaint.Fill(paint));
                 if (column <= 0) continue;
                 using (collapsible ? builder.PushGroup(null, null, SectionMetadata(chart, context, group!, plot.Top + first.Row * slot, slot)) : null)
-                    SectionLabel(chart, context, builder, SectionName(chart, group!), new ChartRect(viewport.Left, band.Top, Math.Max(0, column - context.Theme.Spacing), band.Height), section);
+                    SectionLabel(chart, context, builder, SectionName(chart, group!), new ChartRect(viewport.Left, band.Top, column, band.Height), section);
             }
         }
     }
 
     /// <summary>Names a section once, beside its band; a narrow column wraps the name at whole words, or shortens it when a word is wider.</summary>
+    /// <remarks>The name is fitted without the gap before the task titles but may run into it, so a browser whose font is a
+    /// little wider than the measured one doesn't cut off the last letter.</remarks>
     private static void SectionLabel(Chart chart, VisualRenderContext context, VisualSceneBuilder builder, string name, ChartRect bounds, int section) {
         var style = SectionStyle(chart, context);
-        var wrapped = TextLayoutEngine.Layout(name, Math.Max(1, bounds.Width), style);
+        var width = Math.Max(1, bounds.Width - context.Theme.Spacing);
+        var wrapped = TextLayoutEngine.Layout(name, width, style);
         string? displayed = wrapped.Lines.Count > 1 && WrapsWholeWords(name, wrapped) && wrapped.Metrics.Height <= bounds.Height
             ? string.Join("\n", wrapped.Lines.Select(line => line.Text))
             // Nothing else on the page shows this name, so even a short beginning is better than none.
-            : ChartTextFitting.FitEnd(name, bounds.Width, text => builder.MeasureText(text, style).Width, "…", 1);
+            : ChartTextFitting.FitEnd(name, width, text => builder.MeasureText(text, style).Width, "…", 1);
         if (displayed.Length == 0) displayed = null;
         VisualStateSceneTools.Text(builder, name, bounds, style, "gantt-section-label", "gantt-section-label-" + section, displayedText: displayed);
     }
