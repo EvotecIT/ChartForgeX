@@ -15,7 +15,7 @@
     <Authors>Evotec</Authors>
     <Description>Command-line renderer and code generator for ChartForgeX markup. Requires the .NET 10 runtime.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <PackageReleaseNotes>ChartForgeX 5.7.1 keeps diagram controls on one line above narrow drawings, so they no longer cover the first node, and stops sequence diagram lifelines from crossing message labels.</PackageReleaseNotes>
+    <PackageReleaseNotes>ChartForgeX 5.7.2 lets interactive topologies, flows and sequences use the browser's fonts through TextPresentation, as charts do, so a page with several diagrams no longer carries a copy of the fonts for each. The default output is unchanged.</PackageReleaseNotes>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageProjectUrl>https://github.com/EvotecIT/ChartForgeX</PackageProjectUrl>
     <RepositoryUrl>https://github.com/EvotecIT/ChartForgeX</RepositoryUrl>
