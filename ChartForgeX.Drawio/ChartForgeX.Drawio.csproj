@@ -21,7 +21,7 @@
     <Version>$(ChartForgeXProductVersion)</Version>
     <Authors>Evotec</Authors>
     <Description>Native draw.io import, editable SVG and PNG carriers, stencil rendering, and lossless source recovery through ChartForgeX.</Description>
-    <PackageReleaseNotes>ChartForgeX 5.7.2 lets interactive topologies, flows and sequences use the browser's fonts through TextPresentation, as charts do, so a page with several diagrams no longer carries a copy of the fonts for each. The default output is unchanged.</PackageReleaseNotes>
+    <PackageReleaseNotes>ChartForgeX 5.7.3 keeps section names visible on narrow Gantt charts. A name that is too wide is shortened instead of hidden, and its last letter is no longer cut off.</PackageReleaseNotes>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageIcon>ChartForgeX.png</PackageIcon>
