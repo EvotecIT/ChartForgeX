@@ -50,7 +50,7 @@ internal sealed class HtmlInteractiveDiagramRenderer {
         var theme = context.Theme; var mode = context.ThemeMode; var transparent = context.Frame.TransparentBackground;
         var name = new[] { Options.AccessibleName, modelName, title }.FirstOrDefault(value => !string.IsNullOrWhiteSpace(value))?.Trim() ?? id;
         var fontFamily = string.IsNullOrWhiteSpace(context.Font.Family) ? theme.Typography.Family : context.Font.Family;
-        var svg = CropToContent(prepared, out var width);
+        var svg = CropToContent(prepared, auto != null, out var width);
         string Scheme(ThemeMode schemeMode) => "color-scheme:" + (schemeMode == ThemeMode.Dark ? "dark" : "light")
             + HtmlInteractiveChartRenderer.ThemeInteractionTokens(theme, schemeMode, transparent);
         string Background(ThemeMode backgroundMode) => transparent ? "transparent" : theme.Resolve(backgroundMode).Background.ToCss();
@@ -105,8 +105,8 @@ internal sealed class HtmlInteractiveDiagramRenderer {
 
     // Layout fills the requested viewport; the card shows only the drawn content so no empty bands sit above or below it.
     // Only the root viewBox changes: native geometry and identities are untouched.
-    private (string Svg, VisualSvgFontResources? Fonts) CropToContent(PreparedVisual prepared, out double width) {
-        var options = prepared.DefaultSvgOptions.WithTextPresentation(VisualSvgTextPresentation.Automatic);
+    private (string Svg, VisualSvgFontResources? Fonts) CropToContent(PreparedVisual prepared, bool followsPage, out double width) {
+        var options = HtmlCapturedFontAssets.Apply(prepared.DefaultSvgOptions, Options.TextPresentation, followsPage);
         if (VisualSvgOptions.NamespaceFromExternalId(Options.IdScope) is { } scope) options = options.WithIdPrefix(scope);
         var emission = prepared.ExportSvgEmission(options, string.IsNullOrWhiteSpace(Options.AccessibleName) ? null : Options.AccessibleName!.Trim());
         var size = prepared.Size; width = size.Width;

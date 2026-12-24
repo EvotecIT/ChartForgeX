@@ -49,6 +49,15 @@ internal static class HtmlCapturedFontAssets {
         internal string Observation { get; }
     }
 
+    /// <summary>
+    /// Selects how text is written. Captured text keeps its embedded fonts; browser text that follows the page's theme reads in
+    /// the page's font, as the static Auto drawings do.
+    /// </summary>
+    internal static VisualSvgOptions Apply(VisualSvgOptions options, HtmlChartTextPresentation value, bool followsPage) {
+        options = options.WithTextPresentation(Resolve(value));
+        return followsPage && value == HtmlChartTextPresentation.Browser ? options.WithSharedFont() : options;
+    }
+
     internal static VisualSvgTextPresentation Resolve(HtmlChartTextPresentation value) => value switch {
         HtmlChartTextPresentation.Automatic => VisualSvgTextPresentation.Automatic,
         HtmlChartTextPresentation.NativeContours => VisualSvgTextPresentation.NativeContours,

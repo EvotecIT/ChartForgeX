@@ -11,25 +11,33 @@ public sealed partial class HtmlInteractiveTopologyRenderer {
     /// <summary>Localizes adapter controls independently from native topology facts and descriptions.</summary>
     public HtmlChartLocalization Localization { get; } = new HtmlChartLocalization();
 
+    /// <summary>
+    /// Gets or sets how the HTML supplies the drawing's text. Automatic carries a copy of each eligible font in every topology,
+    /// often about 1 MB each; Browser uses the fonts of the page and its reader and adds none. Region layouts always use the
+    /// browser's fonts, and presentation callbacks keep their own SVG. Default: <see cref="HtmlChartTextPresentation.Automatic"/>.
+    /// </summary>
+    public HtmlChartTextPresentation TextPresentation { get; set; } = HtmlChartTextPresentation.Automatic;
+
     private readonly TopologyHtmlRenderer _staticRenderer = new();
 
     /// <summary>Renders a self-contained interactive topology HTML fragment.</summary>
     public string RenderFragment(TopologyChart chart, TopologyRenderOptions? options = null) {
         if (chart == null) throw new ArgumentNullException(nameof(chart));
         options = Prepare(options ?? chart.DefaultRenderOptions);
-        return HtmlStrictStyles.Apply(_staticRenderer.RenderInteractiveFragment(chart, options, includeAssets: true, renderSvg: DefaultSvg(chart), htmlText: Localization.ForTopology(chart.Accessibility.Language)) + InteractionScriptTag(options), TopologyHtmlRenderer.Nonce(options));
+        return HtmlStrictStyles.Apply(_staticRenderer.RenderInteractiveFragment(chart, options, includeAssets: true, renderSvg: DefaultSvg(chart, options), htmlText: Localization.ForTopology(chart.Accessibility.Language)) + InteractionScriptTag(options), TopologyHtmlRenderer.Nonce(options));
     }
 
     // Region charts keep their responsive desktop, mobile and print variants; a supplied renderer would
-    // collapse them into one producer-owned SVG. Other layouts deliver owned faces through automatic text.
-    private static Func<PreparedTopology, string>? DefaultSvg(TopologyChart chart) =>
-        chart.LayoutMode == TopologyLayoutMode.Regions ? null : AutomaticText;
+    // collapse them into one producer-owned SVG. Other layouts write their text as TextPresentation asks.
+    private Func<PreparedTopology, string>? DefaultSvg(TopologyChart chart, TopologyRenderOptions options) =>
+        chart.LayoutMode == TopologyLayoutMode.Regions ? null
+            : prepared => Text(prepared, TextPresentation, TopologyHtmlRenderer.AutoTheme(chart, options) != null);
 
     /// <summary>Renders interactive topology markup without CSS or JavaScript assets.</summary>
     public string RenderFragmentWithoutAssets(TopologyChart chart, TopologyRenderOptions? options = null) {
         if (chart == null) throw new ArgumentNullException(nameof(chart));
         options = Prepare(options ?? chart.DefaultRenderOptions);
-        return HtmlStrictStyles.Apply(_staticRenderer.RenderInteractiveFragment(chart, options, includeAssets: false, renderSvg: DefaultSvg(chart), htmlText: Localization.ForTopology(chart.Accessibility.Language)), TopologyHtmlRenderer.Nonce(options));
+        return HtmlStrictStyles.Apply(_staticRenderer.RenderInteractiveFragment(chart, options, includeAssets: false, renderSvg: DefaultSvg(chart, options), htmlText: Localization.ForTopology(chart.Accessibility.Language)), TopologyHtmlRenderer.Nonce(options));
     }
 
     /// <summary>Renders a complete self-contained interactive topology HTML page.</summary>
@@ -105,7 +113,7 @@ public sealed partial class HtmlInteractiveTopologyRenderer {
         writer.EndElement().Line()
             .StartElement("body").Attribute(ChartForgeX.Themes.AutoThemeStyle.ScopeAttribute, page?.Id)
             .Attribute(ChartForgeX.Themes.AutoThemeStyle.Attribute, page == null ? null : ChartForgeX.Themes.AutoThemeStyle.AttributeValue).EndStartElement().Line()
-            .RawTrusted(_staticRenderer.RenderInteractiveFragment(chart, options, includeAssets: false, assetSource: "document", renderSvg: renderSvg ?? DefaultSvg(chart), htmlText: Localization.ForTopology(chart.Accessibility.Language))).Line()
+            .RawTrusted(_staticRenderer.RenderInteractiveFragment(chart, options, includeAssets: false, assetSource: "document", renderSvg: renderSvg ?? DefaultSvg(chart, options), htmlText: Localization.ForTopology(chart.Accessibility.Language))).Line()
             .RawTrusted(externalAssets == null ? InteractionScriptTag(options) : string.Empty);
         if (externalAssets != null) HtmlInteractiveAssetFiles.WriteScript(writer, externalAssets, HtmlInteractiveAssetFiles.TopologyScript(options), TopologyHtmlRenderer.Nonce(options));
         writer.Line()
