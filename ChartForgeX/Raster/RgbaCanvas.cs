@@ -374,14 +374,19 @@ internal sealed partial class RgbaCanvas {
         return inside;
     }
 
-    private void FillContoursPixels(IReadOnlyList<List<ChartPoint>> contours, ChartColor color, RasterFillRule fillRule, int subScanlines = 0, int secondContourStart = int.MaxValue) {
+    private void FillContoursPixels(IReadOnlyList<List<ChartPoint>> contours, ChartColor color, RasterFillRule fillRule, int subScanlines = 0, int secondContourStart = int.MaxValue, bool strokePieces = false) {
         if (contours.Count == 0) return;
         ScanFillCoverage(contours, fillRule, (y, xStart, xEnd, rowCoverage) => {
             for (var x = xStart; x <= xEnd; x++) {
                 var coverage = rowCoverage[x];
-                if (coverage > 0) BlendPixel(x, y, coverage >= FullCoverage ? color : WithOpacity(color, coverage));
+                if (coverage >= FullCoverage) {
+                    var last = x;
+                    while (last < xEnd && rowCoverage[last + 1] >= FullCoverage) last++;
+                    FillPixelRun(y, x, last, color);
+                    x = last;
+                } else if (coverage > 0) BlendPixel(x, y, WithOpacity(color, coverage));
             }
-        }, subScanlines, secondContourStart, (y, xStart, xEnd) => FillPixelRun(y, xStart, xEnd, color));
+        }, subScanlines, secondContourStart, (y, xStart, xEnd) => FillPixelRun(y, xStart, xEnd, color), strokePieces);
     }
 
     private void FillRingSlicePixels(double cx, double cy, double outerRadius, double innerRadius, double startAngle, double endAngle, ChartColor color) {

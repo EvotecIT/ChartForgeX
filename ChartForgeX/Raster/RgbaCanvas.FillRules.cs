@@ -23,7 +23,7 @@ internal sealed partial class RgbaCanvas {
     // One row of coverage, reused by every fill on this canvas and left zeroed between them.
     private double[]? _fillCoverage;
     private FillSpans? _fillSpans;
-    private List<double>? _fillRowBoundaries;
+    private double[]? _fillRowBoundaries;
     private List<FillEdge>? _fillEdges;
     private double[]? _fillEdgeTops;
     private int[]? _fillEdgeOrder;
@@ -42,8 +42,8 @@ internal sealed partial class RgbaCanvas {
     /// Scan-converts closed contours into per-pixel coverage. Horizontal coverage is exact on
     /// every scanline; vertical coverage comes from the sub-scanlines of each pixel row.
     /// </summary>
-    private void ScanFillCoverage(IReadOnlyList<List<ChartPoint>> contours, RasterFillRule fillRule, FillCoverageRow row, int subScanlines = 0, int secondContourStart = int.MaxValue, FillSolidRow? solidRow = null) {
-        var bands = CreateFillBands(contours, fillRule, secondContourStart, out var minY, out var maxY);
+    private void ScanFillCoverage(IReadOnlyList<List<ChartPoint>> contours, RasterFillRule fillRule, FillCoverageRow row, int subScanlines = 0, int secondContourStart = int.MaxValue, FillSolidRow? solidRow = null, bool strokePieces = false) {
+        var bands = CreateFillBands(contours, fillRule, secondContourStart, strokePieces, out var minY, out var maxY);
         if (bands.Count == 0) return;
         var yStart = (int)Math.Max(0, Math.Min(_pixelHeight, Math.Floor(minY)));
         var yEnd = (int)Math.Max(-1, Math.Min(_pixelHeight - 1, Math.Ceiling(maxY)));
@@ -54,17 +54,24 @@ internal sealed partial class RgbaCanvas {
         var coverage = _fillCoverage ??= new double[_pixelWidth];
         var spans = _fillSpans ??= new FillSpans();
         spans.Count = spans.SolidCount = 0;
-        var rowBoundaries = _fillRowBoundaries ??= new List<double>();
+        var rowBoundaries = _fillRowBoundaries ??= new double[64];
         // Bands join the scan at the row of their first edge and leave once every edge has ended, so a row only
         // visits the bands that can cover it. Bands own disjoint columns, so their order within a row is free.
-        bands.Sort((left, right) => left.Edges[0].Top.CompareTo(right.Edges[0].Top));
+        bands.Sort((left, right) => left.Top.CompareTo(right.Top));
         var live = new List<FillBand>();
         var nextBand = 0;
         for (var y = yStart; y <= yEnd; y++) {
-            while (nextBand < bands.Count && bands[nextBand].Edges[0].Top < y + 1) live.Add(bands[nextBand++]);
-            foreach (var band in live) ScanBandRow(band, y, samples, fillRule, coverage, spans, rowBoundaries, reserveSamples, solidRow != null);
-            live.RemoveAll(band => band.Count == 0 && band.Next >= band.Edges.Length);
+            while (nextBand < bands.Count && bands[nextBand].Top < y + 1) live.Add(bands[nextBand++]);
+            var kept = 0;
+            for (var i = 0; i < live.Count; i++) {
+                var band = live[i];
+                if (band.CoveredRows != null && band.CoveredRows[y]) AddSpanCoverage(coverage, band.Left, band.Right, 1, spans, band.Left, band.Right, null, false);
+                else ScanBandRow(band, y, samples, fillRule, coverage, spans, ref rowBoundaries, reserveSamples, solidRow != null);
+                if (band.Count > 0 || band.Next < band.Edges.Length || y < band.LastCoveredRow) live[kept++] = band;
+            }
+            live.RemoveRange(kept, live.Count - kept);
             FlushRowSpans(y, spans, coverage, row);
+            _fillRowBoundaries = rowBoundaries;
             for (var i = 0; i < spans.SolidCount; i++) solidRow!(y, spans.SolidFirsts[i], spans.SolidLasts[i]);
             spans.SolidCount = 0;
         }
@@ -77,7 +84,7 @@ internal sealed partial class RgbaCanvas {
     /// edge end inside the row, so each slab between them is crossed by straight, unbroken edges.
     /// </summary>
     private static void ScanBandRow(FillBand band, int y, int samples, RasterFillRule fillRule, double[] coverage,
-        FillSpans spans, List<double> rowBoundaries, Action<long>? reserveSamples, bool separateSolid) {
+        FillSpans spans, ref double[] rowBoundaries, Action<long>? reserveSamples, bool separateSolid) {
         var edges = band.Edges;
         var active = band.Active;
         // Nothing crosses the row and nothing starts in it, so every sub-scanline would find no crossings.
@@ -86,21 +93,30 @@ internal sealed partial class RgbaCanvas {
         var rowSamples = uniform ? 1 : samples;
         // A uniform row takes one scanline of weight one, and only the ends of its spans can share a pixel.
         var solid = uniform && separateSolid;
-        rowBoundaries.Clear();
-        for (int sample = 0; sample <= rowSamples; sample++) rowBoundaries.Add(y + sample / (double)rowSamples);
+        var started = band.Next;
+        while (started < edges.Length && edges[started].Top < y + 1) started++;
+        var most = rowSamples + 1 + band.Count + 2 * (started - band.Next);
+        if (rowBoundaries.Length < most) rowBoundaries = new double[Math.Max(most, rowBoundaries.Length * 2)];
+        var boundaries = rowBoundaries;
+        var boundaryCount = 0;
+        for (int sample = 0; sample <= rowSamples; sample++) boundaries[boundaryCount++] = y + sample / (double)rowSamples;
         for (var index = 0; index < band.Count; index++) {
             var bottom = edges[active[index]].Bottom;
-            if (bottom > y && bottom < y + 1) rowBoundaries.Add(bottom);
+            if (bottom > y && bottom < y + 1) boundaries[boundaryCount++] = bottom;
         }
-        for (int edgeIndex = band.Next; edgeIndex < edges.Length && edges[edgeIndex].Top < y + 1; edgeIndex++) {
-            if (edges[edgeIndex].Top > y) rowBoundaries.Add(edges[edgeIndex].Top);
-            if (edges[edgeIndex].Bottom > y && edges[edgeIndex].Bottom < y + 1) rowBoundaries.Add(edges[edgeIndex].Bottom);
+        for (int edgeIndex = band.Next; edgeIndex < started; edgeIndex++) {
+            ref readonly var edge = ref edges[edgeIndex];
+            if (edge.Top > y) boundaries[boundaryCount++] = edge.Top;
+            if (edge.Bottom > y && edge.Bottom < y + 1) boundaries[boundaryCount++] = edge.Bottom;
         }
-        rowBoundaries.Sort();
-        for (var sample = 1; sample < rowBoundaries.Count; sample++) {
-            double weight = rowBoundaries[sample] - rowBoundaries[sample - 1];
+        SortBoundaries(boundaries, boundaryCount);
+        // A narrow band reports its columns once for the row instead of once for every slab.
+        var narrow = band.Right - band.Left <= FillBandWidth;
+        var any = spans.Count;
+        for (var sample = 1; sample < boundaryCount; sample++) {
+            double weight = boundaries[sample] - boundaries[sample - 1];
             if (weight <= 0) continue;
-            var scanY = (rowBoundaries[sample] + rowBoundaries[sample - 1]) / 2;
+            var scanY = (boundaries[sample] + boundaries[sample - 1]) / 2;
             AdvanceActiveEdges(band, scanY);
             var count = band.Count;
             if (count < 2) continue;
@@ -122,8 +138,21 @@ internal sealed partial class RgbaCanvas {
                         AddSpanCoverage(coverage, left, intersections[i].X, weight, spans, band.Left, band.Right, reserveSamples, solid);
                 }
             }
+            if (narrow) spans.JoinFrom(any);
         }
     }
+
+    /// <summary>Sorts the few ordinates of one row; longer lists take the library sort.</summary>
+    private static void SortBoundaries(double[] values, int count) {
+        if (count > 32) { Array.Sort(values, 0, count); return; }
+        for (var i = 1; i < count; i++) {
+            var value = values[i];
+            var j = i - 1;
+            for (; j >= 0 && values[j] > value; j--) values[j + 1] = values[j];
+            values[j + 1] = value;
+        }
+    }
+
     /// <summary>Hands each run of covered pixels to <paramref name="row"/> and clears it, skipping the gaps between runs.</summary>
     private static void FlushRowSpans(int y, FillSpans spans, double[] coverage, FillCoverageRow row) {
         if (spans.Count == 0) return;
@@ -261,7 +290,7 @@ internal sealed partial class RgbaCanvas {
         spans.Add(first, last);
     }
 
-    private FillEdge[] BuildFillEdges(IReadOnlyList<List<ChartPoint>> contours, RasterFillRule fillRule, out double minY, out double maxY, int secondContourStart) {
+    private FillEdge[] BuildFillEdges(IReadOnlyList<List<ChartPoint>> contours, RasterFillRule fillRule, out double minY, out double maxY, int secondContourStart, bool skipCoveredRows) {
         minY = double.PositiveInfinity;
         maxY = double.NegativeInfinity;
         var count = 0;
@@ -281,6 +310,7 @@ internal sealed partial class RgbaCanvas {
                 var downward = b.Y > a.Y;
                 var top = downward ? a : b;
                 var bottom = downward ? b : a;
+                if (skipCoveredRows && IsInsideCoveredRows(top.Y, bottom.Y)) continue;
                 edges.Add(new FillEdge(top.Y, bottom.Y, top.X, (bottom.X - top.X) / (bottom.Y - top.Y), fillRule == RasterFillRule.NonZero ? downward ? 1 : -1 : 0, secondShape));
                 minY = Math.Min(minY, top.Y);
                 maxY = Math.Max(maxY, bottom.Y);
@@ -381,6 +411,14 @@ internal sealed partial class RgbaCanvas {
                 }
             }
             Count = count;
+        }
+
+        /// <summary>Makes one span of those added since <paramref name="start"/>. Columns between them hold no coverage and stay unpainted.</summary>
+        public void JoinFrom(int start) {
+            for (; Count > start + 1; Count--) {
+                if (Firsts[Count - 1] < Firsts[start]) Firsts[start] = Firsts[Count - 1];
+                if (Lasts[Count - 1] > Lasts[start]) Lasts[start] = Lasts[Count - 1];
+            }
         }
 
         public void Add(int first, int last) {

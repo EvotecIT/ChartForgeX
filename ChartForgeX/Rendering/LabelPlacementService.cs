@@ -119,7 +119,7 @@ public sealed partial class LabelPlacementService {
         }
         order.Sort((a, b) => { var priority = requests[b].Priority.CompareTo(requests[a].Priority); return priority == 0 ? a.CompareTo(b) : priority; });
         var occupied = new LabelSpatialIndex(gap);
-        if (obstacles != null) foreach (var obstacle in obstacles) { ValidateBounds(obstacle.Bounds); occupied.Add(obstacle.Bounds, obstacle.Id, obstacle.Shape); }
+        if (obstacles != null) foreach (var obstacle in obstacles) { ValidateBounds(obstacle.Bounds); if (requests.Count > 0) occupied.Add(obstacle.Bounds, obstacle.Id, obstacle.Shape); }
         var placed = new PlacedLabel[requests.Count];
         string[]? displayedTexts = null;
         foreach (var index in order) {

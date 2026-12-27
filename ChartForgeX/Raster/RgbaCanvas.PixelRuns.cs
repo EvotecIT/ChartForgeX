@@ -45,11 +45,15 @@ internal sealed partial class RgbaCanvas {
     private void RepeatPixel(int start, int end, byte red, byte green, byte blue, byte alpha) {
         if (start >= end) return;
         Pixels[start] = red; Pixels[start + 1] = green; Pixels[start + 2] = blue; Pixels[start + 3] = alpha;
+#if NET8_0_OR_GREATER
+        MemoryMarshal.Cast<byte, uint>(Pixels.AsSpan(start, end - start)).Fill(MemoryMarshal.Read<uint>(Pixels.AsSpan(start)));
+#else
         for (var written = 4; written < end - start;) {
             var count = Math.Min(written, end - start - written);
             Buffer.BlockCopy(Pixels, start, Pixels, start + written, count);
             written += count;
         }
+#endif
     }
 
     public byte[] ToOutputPixels() {

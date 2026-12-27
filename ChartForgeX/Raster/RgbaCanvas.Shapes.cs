@@ -60,7 +60,7 @@ internal sealed partial class RgbaCanvas {
         PaintStrokeTiles(tiled, RasterStroker.DashPadding(width, miterLimit), (bounds, budget) => {
             var outline = RasterStroker.CreateOutline(paths, width, lineCap, lineJoin, miterLimit, pattern,
                 phase, 1, bounds.Left * _scale, bounds.Top * _scale, bounds.Right * _scale, bounds.Bottom * _scale, budget);
-            FillContoursPixels(outline, color, RasterFillRule.NonZero, StrokeSubScanlines);
+            FillContoursPixels(outline, color, RasterFillRule.NonZero, StrokeSubScanlines, strokePieces: true);
         });
     }
 
@@ -123,7 +123,7 @@ internal sealed partial class RgbaCanvas {
 
     /// <summary>Fills an ellipse.</summary>
     internal void FillEllipse(double cx, double cy, double rx, double ry, ChartColor color) {
-        if (!(rx > 0) || !(ry > 0) || color.A == 0) return;
+        if (!(rx > 0) || !(ry > 0) || color.A == 0 || TryFillEllipse(cx, cy, rx, ry, color)) return;
         FillContours(new[] { ChartCurveFlattening.Ellipse(cx, cy, rx, ry, _scale) }, color, RasterFillRule.NonZero);
     }
 
