@@ -1,8 +1,15 @@
 {
   "fixtures": {
-    "c4-style-shapes-native": {
-      "reason": "Mermaid stores legend text without drawing it; the native diagram shows a legend.",
+    "c4-context-boundaries": {
+      "reason": "A native card without a sprite carries a one-letter symbol for its kind.",
       "onlyNative": [
+        "S"
+      ]
+    },
+    "c4-style-shapes-native": {
+      "reason": "Mermaid stores legend text without drawing it; the native diagram shows a legend. A native card without a sprite carries a one-letter symbol for its kind.",
+      "onlyNative": [
+        "C",
         "Data",
         "Legend",
         "tier"
@@ -12,12 +19,18 @@
       "reason": "A backslash-n in a note starts a new line natively; Mermaid shows it as typed.",
       "onlyMermaid": [
         "nand"
+      ],
+      "onlyNative": [
+        "and"
       ]
     },
     "class-native-notes-generics": {
       "reason": "A backslash-n in a note starts a new line natively; Mermaid shows it as typed.",
       "onlyMermaid": [
         "nTyped"
+      ],
+      "onlyNative": [
+        "Typed"
       ]
     },
     "cynefin-source-semantics": {
@@ -44,6 +57,7 @@
       "onlyNative": [
         "Description",
         "Key",
+        "Name",
         "Type"
       ]
     },
@@ -65,6 +79,7 @@
     "er-names-direction": {
       "reason": "The native entity table has a header row that names its columns.",
       "onlyNative": [
+        "Name",
         "Type"
       ]
     },
@@ -102,6 +117,7 @@
     "eventmodeling-basic": {
       "reason": "Native cards show the frame number and the entity type written in the source. Mermaid spells out the read-model and stream lanes and hides the data body the native card lists.",
       "onlyMermaid": [
+        "C",
         "RM",
         "Stream"
       ],
@@ -116,6 +132,7 @@
         "Event",
         "Events",
         "Number",
+        "Processor",
         "String",
         "Ui",
         "reset"
@@ -129,6 +146,7 @@
         "03",
         "04",
         "05",
+        "Event",
         "String",
         "Ui"
       ]
@@ -137,7 +155,8 @@
       "reason": "Native cards show the frame number and the entity type written in the source.",
       "onlyNative": [
         "01",
-        "02"
+        "02",
+        "Event"
       ]
     },
     "flowchart-native-shape-catalog-a": {
@@ -160,6 +179,7 @@
         "04",
         "06",
         "08",
+        "10",
         "12"
       ]
     },
@@ -301,13 +321,34 @@
         "2026-01-14"
       ]
     },
+    "gitgraph-basic": {
+      "reason": "The native cherry-pick marker carries the letter c where Mermaid draws a cherry.",
+      "onlyNative": [
+        "c"
+      ]
+    },
     "gitgraph-branches-merge": {
       "reason": "Commits without an authored id are numbered; Mermaid makes up a new random id on every render.",
+      "onlyMermaid": [
+        "commit"
+      ],
       "onlyNative": [
         "commit-1",
         "commit-3",
         "commit-5",
         "commit-7"
+      ]
+    },
+    "gitgraph-cherry-pick-parent": {
+      "reason": "The native cherry-pick marker carries the letter c where Mermaid draws a cherry.",
+      "onlyNative": [
+        "c"
+      ]
+    },
+    "gitgraph-order-options": {
+      "reason": "The native cherry-pick marker carries the letter c where Mermaid draws a cherry.",
+      "onlyNative": [
+        "c"
       ]
     },
     "gitgraph-parallel": {
@@ -364,6 +405,7 @@
       "reason": "Native columns count their cards, and card metadata names each field.",
       "onlyNative": [
         "0",
+        "1",
         "Assigned",
         "High",
         "Priority",
@@ -375,6 +417,8 @@
     "kanban-metadata": {
       "reason": "Native columns count their cards, and card metadata names each field.",
       "onlyNative": [
+        "1",
+        "2",
         "Assigned",
         "High",
         "Low",
@@ -408,13 +452,16 @@
         "empty",
         "facts.",
         "full",
+        "lane",
         "one",
         "ordered",
         "retain",
         "source",
+        "task",
         "twelve"
       ],
       "onlyNative": [
+        "0",
         "Assigned",
         "High",
         "Normal",
@@ -427,6 +474,7 @@
     "mindmap-basic": {
       "reason": "Class and icon modifiers may follow a node on its line natively; Mermaid shows them as text and needs a line of their own.",
       "onlyMermaid": [
+        "fa",
         "fa-table",
         "important"
       ],
@@ -435,14 +483,15 @@
       ]
     },
     "pie-basic": {
-      "reason": "Native slices show one decimal place; Mermaid rounds to a whole percent.",
+      "reason": "Native slices show one decimal place; Mermaid rounds to a whole percent. Thousands get a separator.",
       "onlyMermaid": [
-        "1260",
         "5%",
         "94%"
       ],
       "onlyNative": [
         "0.7%",
+        "1",
+        "260",
         "5.1%",
         "94.2%"
       ]
@@ -476,6 +525,14 @@
         "386",
         "79.4%",
         "85"
+      ]
+    },
+    "pie-title-inline": {
+      "reason": "The native legend lists the value beside its share, and a slice shows its shortened name where it fits.",
+      "onlyNative": [
+        "10",
+        "90",
+        "m"
       ]
     },
     "quadrant-basic": {
@@ -580,6 +637,8 @@
     "radar-minimal": {
       "reason": "Native rings show the value they stand for.",
       "onlyNative": [
+        "1",
+        "2",
         "3",
         "4"
       ]
@@ -653,6 +712,9 @@
     },
     "railroad-peg-native": {
       "reason": "The native diagram names repetition limits, rule kinds and predicates in words.",
+      "onlyMermaid": [
+        "."
+      ],
       "onlyNative": [
         "0..unbounded",
         "2",
@@ -672,7 +734,10 @@
       "reason": "Native labels keep the authored value precision; Mermaid rounds to two decimals.",
       "onlyMermaid": [
         "0.6",
-        "124.73"
+        "124.73",
+        "26.86",
+        "280.32",
+        "307.78"
       ],
       "onlyNative": [
         "0.597",
@@ -688,7 +753,8 @@
         "193.03",
         "263.7",
         "342.17",
-        "382.17"
+        "382.17",
+        "70.67"
       ],
       "onlyNative": [
         "193.026",
@@ -759,12 +825,14 @@
     "xychart-basic": {
       "reason": "The native chart has a legend and picks its own ticks; thousands are shortened.",
       "onlyMermaid": [
+        "10",
         "30",
         "50",
         "70",
         "90"
       ],
       "onlyNative": [
+        "1",
         "Bar",
         "Line"
       ]
@@ -772,6 +840,7 @@
     "xychart-horizontal": {
       "reason": "The native chart has a legend and picks its own ticks; thousands are shortened.",
       "onlyNative": [
+        "1",
         "Bar",
         "Line"
       ]
@@ -796,6 +865,7 @@
         "9500"
       ],
       "onlyNative": [
+        "1",
         "10k",
         "11k",
         "4k",
@@ -836,7 +906,8 @@
         "15",
         "25",
         "35",
-        "45"
+        "45",
+        "5"
       ]
     }
   }

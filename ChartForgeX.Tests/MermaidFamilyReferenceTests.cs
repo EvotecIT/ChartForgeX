@@ -82,26 +82,28 @@ public sealed class MermaidFamilyReferenceTests {
             document.querySelectorAll('body>#dreference-diagram,body>#reference-diagram').forEach(node=>node.remove());
             document.querySelector('#native').innerHTML=svg;
             const image=document.querySelector('#png'); image.src='data:image/png;base64,'+png; await image.decode();
-            const visible=root=> {
-                if(!root) return '';
-                const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT), text=[];
+            // One entry per caption, holding its painted text pieces in order. Text hidden by any ancestor or without a box is not painted.
+            const captions=root=> {
+                const owners=new Map(); if(!root) return [];
+                const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT), range=document.createRange();
                 while(walker.nextNode()) {
-                    const parent=walker.currentNode.parentElement;
-                    if(parent.closest('style,script,title,desc,defs,metadata')) continue;
-                    const style=getComputedStyle(parent);
-                    if(style.display!=='none'&&style.visibility!=='hidden') text.push(walker.currentNode.textContent);
+                    const node=walker.currentNode, parent=node.parentElement;
+                    if(!node.textContent.trim()||parent.closest('style,script,title,desc,defs,metadata')||!parent.checkVisibility({opacityProperty:true,visibilityProperty:true})) continue;
+                    range.selectNodeContents(node); const box=range.getBoundingClientRect(); if(!(box.width>0&&box.height>0)) continue;
+                    const owner=parent.closest('text,foreignObject')??parent; owners.set(owner,[...(owners.get(owner)??[]),node.textContent]);
                 }
-                return text.join(' ');
+                return [...owners.values()].map(pieces=>pieces.join(' '));
             };
             // Mermaid gives commits without an id a random hash after their sequence number.
-            const reference=visible(document.querySelector('#reference svg')).replace(/\b\d+-[0-9a-f]{7}\b/g,'<commit>');
+            const reference=captions(document.querySelector('#reference svg')).map(text=>text.replace(/\b\d+-[0-9a-f]{7}\b/g,'<commit>'));
             // Styled captions are painted as captured glyphs, so their text comes from the shared ink-checked observer.
             await window.cfxCaptionPrepareRaster(document.querySelector('#native'));
             const nativeRoot=document.querySelector('#native svg');
-            const native=[visible(nativeRoot),...[...nativeRoot.querySelectorAll('[data-cfx-caption]')].map(window.cfxReferenceLabelText)].join(' ');
-            const words=text=>[...new Set(text.split(/[^\p{L}\p{N}_.%$€+-]+/u).filter(Boolean))].sort();
-            // Wrapping can split a word, so a word also counts as shown when its letters appear in sequence.
-            const only=(text,other)=> { const joined=other.replace(/\s/g,''); return words(text).filter(word=>!joined.includes(word)); };
+            const native=[...captions(nativeRoot),...[...nativeRoot.querySelectorAll('[data-cfx-caption]')].map(window.cfxReferenceLabelText)];
+            const words=text=>text.split(/[^\p{L}\p{N}_.%$€+-]+/u).filter(Boolean);
+            // Wrapping can split a word, so neighbouring pieces of one caption may spell it together; parts of longer words do not count.
+            const shows=(caption,word)=>caption.some((_,start)=> { let text=''; for(let i=start;i<caption.length&&text.length<word.length;i++) text+=caption[i]; return text===word; });
+            const only=(own,other)=> { const shown=other.map(words); return [...new Set(own.flatMap(words))].sort().filter(word=>!shown.some(caption=>shows(caption,word))); };
             return {mermaidFails,onlyMermaid:mermaidFails.length?[]:only(reference,native),onlyNative:mermaidFails.length?[]:only(native,reference),
                 nativeScripts:document.querySelectorAll('#native script,#native foreignObject').length,pngWidth:image.naturalWidth};
         }
