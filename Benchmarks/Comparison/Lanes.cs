@@ -5,7 +5,10 @@ using ChartForgeX.Primitives;
 using LiveChartsCore;
 using LiveChartsCore.Defaults;
 using LiveChartsCore.SkiaSharpView;
+using LiveChartsCore.SkiaSharpView.Drawing.Geometries;
+using LiveChartsCore.SkiaSharpView.Painting;
 using LiveChartsCore.SkiaSharpView.SKCharts;
+using LiveChartsCore.SkiaSharpView.VisualElements;
 using SkiaSharp;
 using Chart = ChartForgeX.Core.Chart;
 
@@ -87,9 +90,14 @@ internal static class LiveChartsLane {
                 : new LineSeries<ObservablePoint> { Values = points, Name = name, GeometrySize = 0, Fill = null, LineSmoothness = 0 });
         }
         var chart = new SKCartesianChart {
-            Width = Scenario.Width, Height = Scenario.Height, Series = series, LegendPosition = LiveChartsCore.Measure.LegendPosition.Top
+            Width = Scenario.Width, Height = Scenario.Height, Series = series, LegendPosition = LiveChartsCore.Measure.LegendPosition.Top,
+            Title = new DrawnLabelVisual(new LabelGeometry { Text = Scenario.Title, TextSize = 16, Paint = new SolidColorPaint(SKColors.Black) })
         };
-        if (png) { using var image = chart.GetImage(); return image.Encode(SKEncodedImageFormat.Png, 100).ToArray(); }
+        if (png) {
+            using var image = chart.GetImage();
+            using var encoded = image.Encode(SKEncodedImageFormat.Png, 100);
+            return encoded.ToArray();
+        }
         using var stream = new MemoryStream();
         using (var canvas = SKSvgCanvas.Create(SKRect.Create(Scenario.Width, Scenario.Height), stream)) chart.DrawOnCanvas(canvas);
         return stream.ToArray();

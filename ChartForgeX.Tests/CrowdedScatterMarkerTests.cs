@@ -43,6 +43,21 @@ public sealed class CrowdedScatterMarkerTests {
         Assert.Contains("#010203", chart.ToSvg(), StringComparison.OrdinalIgnoreCase);
     }
 
+    [Fact]
+    public void PointRadiiDecideLikeTheSameSeriesRadius() {
+        var chart = Scatter(Enumerable.Repeat(new ChartPoint(5, 5), 100));
+        chart.Series[0].Markers.Radius = 0;
+        for (var i = 0; i < 100; i++) chart.Series[0].PointMarkers(i, markers => markers.Radius = 4);
+        Assert.DoesNotContain(Ring, chart.ToSvg(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void InvisiblePointsDoNotCountTowardsACrowd() {
+        var chart = Scatter(Enumerable.Repeat(new ChartPoint(5, 5), 100));
+        for (var i = 1; i < 100; i++) chart.Series[0].PointMarkers(i, markers => markers.Radius = 0);
+        Assert.Contains(Ring, chart.ToSvg(), StringComparison.Ordinal);
+    }
+
     private static Chart Scatter(IEnumerable<ChartPoint> points) => Chart.Create().Size(600, 400).AddScatter("Samples", points, Ink);
 
     private static IEnumerable<ChartPoint> Cloud(int count) {

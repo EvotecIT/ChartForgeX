@@ -14,12 +14,17 @@ internal static partial class VisualCartesianCompiler {
     private static bool ScatterIsCrowded(Chart chart, VisualRenderContext context, ChartRect plot, ChartMapper map,
         ChartMapper? secondaryMap, ChartStackLayout stacks, AxisLabelCache axisLabels) {
         var radius = 0d; var candidates = 0;
+        double Radius(ChartSeries series, int point) => VisualMarkerScene.Radius(series, context, series.ResolvePointMarkers(point));
         foreach (var series in chart.Series) {
             if (series.Kind != ChartSeriesKind.Scatter) continue;
             candidates += series.RenderPoints.Count;
-            radius = Math.Max(radius, VisualMarkerScene.Radius(series, context));
         }
-        if (candidates < ChartMarkSurface.CrowdedMarkerMinimum || radius <= 0) return false;
+        if (candidates < ChartMarkSurface.CrowdedMarkerMinimum) return false;
+        foreach (var series in chart.Series) {
+            if (series.Kind != ChartSeriesKind.Scatter) continue;
+            for (var point = 0; point < series.RenderPoints.Count; point++) if (ShowMarker(chart, series, point)) radius = Math.Max(radius, Radius(series, point));
+        }
+        if (radius <= 0) return false;
         var cell = 2 * (radius + ChartMarkSurface.MarkerRing);
         var cells = new Dictionary<long, int>();
         long markers = 0, shared = 0;
@@ -29,7 +34,7 @@ internal static partial class VisualCartesianCompiler {
             var seriesMap = AdditionalAxis(axisLabels, series)?.Map ?? (series.ValueAxis == ChartAxisSide.Secondary ? secondaryMap! : map);
             var horizontal = ChartCartesianOrientation.IsHorizontalLine(chart, series);
             for (var point = 0; point < series.RenderPoints.Count; point++) {
-                if (!ShowMarker(chart, series, point)) continue;
+                if (!ShowMarker(chart, series, point) || Radius(series, point) <= 0) continue;
                 var source = series.RenderPoints[point];
                 var x = seriesMap.X(horizontal ? source.Y : source.X);
                 var y = seriesMap.Y(horizontal ? source.X : stacks.Point(index, point).End);

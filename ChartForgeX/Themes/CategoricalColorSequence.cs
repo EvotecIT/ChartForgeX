@@ -30,7 +30,9 @@ internal sealed class CategoricalColorSequence {
         var resolved = _resolved;
         if (index < resolved.Length) return resolved[index];
         lock (_sync) {
-            while (_colors.Count <= index) {
+            // The snapshot at least doubles, so asking for one ordinal after another does not copy the whole sequence each time.
+            var last = Math.Max(index, _colors.Count * 2 - 1);
+            while (_colors.Count <= last) {
                 var ordinal = _colors.Count;
                 var cycle = ordinal / _palette.Count;
                 var basis = _palette[ordinal % _palette.Count];
