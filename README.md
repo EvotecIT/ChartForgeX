@@ -89,7 +89,7 @@ chart.SaveHtml("orders.html");
 
 For count charts, use `YAxis(y => y.IntegerTicks())`, or `XAxis(x => x.IntegerTicks())` for horizontal bars to keep generated linear tick positions whole. See [whole-number axis ticks](docs/integer-axis-ticks.md) for bounds, secondary axes and typed examples.
 
-To control the ticks themselves, set a fixed step (TickStep(25), or a calendar interval on time axes), explicit values (TickValues(0, 50, 80)), spacing bounds in drawing units (TickSpacing(null, 45)) or minor grid lines (MinorTickCount(4)) on the axis. Style one axis's grid with Grid, including alternating bands. See [axis ticks and grids](docs/axes.md).
+To control the ticks themselves, set a fixed step (TickStep(25), or a calendar interval on time axes), explicit values (TickValues(0, 50, 80)), spacing bounds in drawing units (TickSpacing(null, 45)) or minor grid lines (MinorTickCount(4)) on the axis. Style one axis's grid with Grid, including alternating bands. Cut a range out of an axis with Break(120, 1100), or put a chart on its side with Transpose(). See [axis ticks, grids and breaks](docs/axes.md).
 
 Legends take entries that do not come from a series (AddLegendItem(ChartLegendItem.Line("Target", color, ChartLegendItem.ReferenceDash))), a key shape and size for every entry (Legend(l => l.KeyShape(...).KeySize(...))) and a formatter that rewrites entry text from the series and its values (Legend(l => l.LabelBy(...))). See [legend entries and keys](docs/legends.md).
 

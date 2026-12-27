@@ -133,6 +133,26 @@ public sealed class AxisBreakTests {
         Assert.Contains(reason, error!.Message, StringComparison.OrdinalIgnoreCase);
     }
 
+    public static TheoryData<string, Func<Chart, Chart>> MultiValueMarks() => new() {
+        { "error bar", chart => chart.AddErrorBar("A", new[] { new ChartErrorBar(1, 90, yBounds: new ChartErrorBounds(80, 500)) }) },
+        { "range band", chart => chart.AddRangeBand("A", new[] { new ChartRangeBand(1, 20, 500), new ChartRangeBand(2, 20, 90) }) },
+        { "range bar", chart => chart.AddRangeBar("A", new[] { new ChartInterval(1, 20, 500) }) },
+        { "candlestick", chart => chart.AddCandlestick("A", new[] { new ChartCandlestick(1, 90, 500, 80, 95) }) },
+        { "box plot", chart => chart.AddBoxPlot("A", new[] { new ChartBoxPlot(1, 20, 40, 60, 90, 500) }) },
+        { "sampled box plot", chart => chart.AddBoxPlot("A", 1, new double[] { 20, 30, 40, 50, 60, 500 }) },
+        { "dumbbell", chart => chart.AddDumbbell("A", new[] { new ChartDumbbell(1, 20, 500) }) },
+        { "waterfall total", chart => chart.AddWaterfall("A", new[] { new ChartPoint(1, 90), new ChartPoint(2, 60) }) }
+    };
+
+    [Theory]
+    [MemberData(nameof(MultiValueMarks))]
+    public void EveryValueOfAMarkIsCheckedAgainstTheBreak(string family, Func<Chart, Chart> add) {
+        var error = Record.Exception(() => add(Chart.Create().Size(640, 360).YAxis(axis => axis.Break(120, 1100))).ToSvg());
+        Assert.True(error is InvalidOperationException, family + ": " + error);
+        Assert.Contains("cuts out", error!.Message, StringComparison.Ordinal);
+        Assert.Null(Record.Exception(() => add(Chart.Create().Size(640, 360)).ToSvg()));
+    }
+
     [Fact]
     public void AStackBoundaryInsideTheBreakIsRefusedEvenWhenItsValuesAreNot() {
         var chart = Chart.Create().Size(640, 360).Bars(bars => bars.Mode(ChartBarMode.Stacked)).AddBar("A", new[] { new ChartPoint(1, 80) }).AddBar("B", new[] { new ChartPoint(1, 70) }).AddBar("C", new[] { new ChartPoint(1, 900) })
