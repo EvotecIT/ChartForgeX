@@ -95,7 +95,7 @@ Topology and graph Explorer pages inline their own compact runtimes, measured fr
 
 | Runtime | Raw size | Gzip size |
 | --- | ---: | ---: |
-| Interactive topology | 91 KB | 24 KB |
+| Interactive topology | 102 KB | 28 KB |
 | Graph Explorer | 245 KB | 73 KB |
 
 Self-contained pages embed the declared bundles before the runtime. Pages with

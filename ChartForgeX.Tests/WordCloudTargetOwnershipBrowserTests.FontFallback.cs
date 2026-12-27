@@ -18,8 +18,8 @@ public sealed partial class WordCloudTargetOwnershipBrowserTests {
             .AddWordCloud("Topics", new[] { new ChartWordCloudItem("Visible", 100), new ChartWordCloudItem("Companion", 50) });
         var html = chart.ToInteractiveHtmlPage(options => Options(options, false));
         await using var session = await OpenAsync(html, 800, 600, configurePageAsync: async page => {
-            if (delivery == "unsupported") await page.EvaluateAsync("()=>window.FontFace=undefined");
-            if (delivery == "rejected") await page.EvaluateAsync("()=>{const Actual=FontFace;window.FontFace=function(...args){const face=new Actual(...args);face.load=()=>Promise.reject(new Error('Intentional owned-font rejection'));return face;};}");
+            if (delivery == "unsupported") await page.EvaluateAsync("()=>{window.FontFace=undefined;document.fonts.load=undefined;}");
+            if (delivery == "rejected") await page.EvaluateAsync("()=>{const Actual=FontFace;window.FontFace=function(...args){const face=new Actual(...args);face.load=()=>Promise.reject(new Error('Intentional owned-font rejection'));return face;};document.fonts.load=()=>Promise.reject(new Error('Intentional page-font rejection'));}");
         }, waitForOwnedFonts: delivery == "loaded");
         var page = session.Page;
         if (delivery == "loaded") await page.WaitForFunctionAsync("()=>[...document.fonts].some(face=>face.status==='loaded')");

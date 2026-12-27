@@ -37,6 +37,10 @@ public sealed partial class HtmlOwnedFontDeliveryTests {
         var topology = PageTopology();
         topology.Scenarios.Add(new TopologyScenario { Id = "call", Label = "Call", Steps = { new TopologyScenarioStep { Id = "a", Payload = "{ }" } } });
         Assert.Contains(mono, topology.ToInteractiveHtmlPage(), StringComparison.Ordinal);
+        // One role can use a different face from the rest of the drawing.
+        var sequence = PageSequence();
+        sequence.Typography = new SequenceTypography(message: new TextStyleOverride { FontFamily = "JetBrains Mono" });
+        Assert.Contains(mono, sequence.ToInteractiveHtmlPage(), StringComparison.Ordinal);
 
         // Another file registered under a bundled name is not the page's face.
         FontRegistry.Register("Archivo", ProductFont("JetBrainsMono", "ttf"));

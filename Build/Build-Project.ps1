@@ -11,6 +11,8 @@ param(
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
+& "$PSScriptRoot\Test-CompactAssets.ps1"
+
 Import-Module PSPublishModule -MinimumVersion 3.0.168 -Force -ErrorAction Stop
 
 $invokeParams = @{
