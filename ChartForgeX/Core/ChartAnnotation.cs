@@ -122,4 +122,15 @@ public sealed partial class ChartAnnotation {
         id.Validate();
         Id = id;
     }
+
+    /// <summary>Copies a threshold or band onto the other physical axis.</summary>
+    internal ChartAnnotation Transposed() {
+        var kind = Kind switch {
+            ChartAnnotationKind.HorizontalLine => ChartAnnotationKind.VerticalLine, ChartAnnotationKind.VerticalLine => ChartAnnotationKind.HorizontalLine,
+            ChartAnnotationKind.HorizontalBand => ChartAnnotationKind.VerticalBand, _ => ChartAnnotationKind.HorizontalBand
+        };
+        var copy = Id is { } id ? new ChartAnnotation(id, kind, Value, EndValue, Label, Color, Opacity, ShowLabel) : new ChartAnnotation(kind, Value, EndValue, Label, Color, Opacity, ShowLabel);
+        copy.UsesThemeColor = UsesThemeColor; copy.StrokeStyle = StrokeStyle;
+        return copy;
+    }
 }

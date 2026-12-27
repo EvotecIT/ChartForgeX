@@ -88,12 +88,16 @@ public sealed class ChartPlotRegion {
         return new ChartPlotRegion(this, Border, position);
     }
 
-    private ChartPlotRegion(ChartPlotRegion source, ChartStrokeStyle? border, ChartPlotRegionLabelPosition position) {
+    private ChartPlotRegion(ChartPlotRegion source, ChartStrokeStyle? border, ChartPlotRegionLabelPosition position, bool transpose = false) {
         Color = source.Color; PaletteIndex = source.PaletteIndex;
-        XMinimum = source.XMinimum; XMaximum = source.XMaximum; YMinimum = source.YMinimum; YMaximum = source.YMaximum;
+        XMinimum = transpose ? source.YMinimum : source.XMinimum; XMaximum = transpose ? source.YMaximum : source.XMaximum;
+        YMinimum = transpose ? source.XMinimum : source.YMinimum; YMaximum = transpose ? source.XMaximum : source.YMaximum;
         Label = source.Label; Opacity = source.Opacity; YAxis = source.YAxis; ShowLabel = source.ShowLabel;
         Border = border; LabelPosition = position;
     }
+
+    /// <summary>Copies the region with its X and Y bounds exchanged.</summary>
+    internal ChartPlotRegion Transposed() => new ChartPlotRegion(this, Border, LabelPosition, transpose: true);
 
     private static void ValidateBounds(double? minimum, double? maximum, string minimumName, string maximumName) {
         if (minimum.HasValue) ChartGuards.Finite(minimum.Value, minimumName);

@@ -30,7 +30,7 @@ public sealed partial class ChartSeries {
     /// <summary>
     /// Gets the series rendering kind.
     /// </summary>
-    public ChartSeriesKind Kind { get; }
+    public ChartSeriesKind Kind { get; internal set; }
 
     /// <summary>
     /// Gets owner-controlled mutable numeric X/Y observations. Insert/remove operations keep point identities and presentation with their observations.
