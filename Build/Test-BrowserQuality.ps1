@@ -40,7 +40,7 @@ if ($ShardCount -gt 1) {
     if (-not $selection.Filter) { throw "Browser shard $ShardIndex/$ShardCount owns no test classes." }
     $filter = $selection.Filter
 }
-$variables = @('HFX_TEST_ENABLE_PLAYWRIGHT', 'CFX_TEST_REQUIRE_BROWSER', 'CFX_TEST_BROWSER', 'CFX_V2_GALLERY_URL', 'CFX_V2_CAPTURE_ROOT', 'CFX_BROWSER_CAPTURE_DIRECTORY')
+$variables = @('HFX_TEST_ENABLE_PLAYWRIGHT', 'CFX_TEST_REQUIRE_BROWSER', 'CFX_TEST_BROWSER', 'CFX_V2_GALLERY_URL', 'CFX_V2_CAPTURE_ROOT', 'CFX_BROWSER_CAPTURE_DIRECTORY', 'NODE_USE_SYSTEM_CA')
 $saved = @{}
 foreach ($name in $variables) { $saved[$name] = [Environment]::GetEnvironmentVariable($name) }
 try {
@@ -52,6 +52,8 @@ try {
     $env:CFX_V2_GALLERY_URL = $galleryUri.AbsoluteUri
     $env:CFX_V2_CAPTURE_ROOT = $captures
     $env:CFX_BROWSER_CAPTURE_DIRECTORY = $captures
+    # With keychain or store certificates enabled, Node waits for all of them to be evaluated whenever a browser driver exits.
+    $env:NODE_USE_SYSTEM_CA = '0'
     Invoke-WebRequest -Uri $env:CFX_V2_GALLERY_URL -TimeoutSec 10 | Out-Null
     # HtmlTinkerX installs and opens Chromium through the shared test session when it is first needed.
     dotnet test $project -c Release --no-build --no-restore --filter $filter `

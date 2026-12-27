@@ -75,6 +75,8 @@ $settings = @{
     CFX_V2_GALLERY_URL = $null
     CFX_V2_CAPTURE_ROOT = $captures
     CFX_BROWSER_CAPTURE_DIRECTORY = $captures
+    # With keychain or store certificates enabled, Node waits for all of them to be evaluated whenever a browser driver exits.
+    NODE_USE_SYSTEM_CA = '0'
 }
 $saved = @{}
 foreach ($name in $settings.Keys) {
