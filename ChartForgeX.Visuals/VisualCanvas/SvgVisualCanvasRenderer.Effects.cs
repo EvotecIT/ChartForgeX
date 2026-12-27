@@ -28,6 +28,13 @@ internal sealed partial class SvgVisualCanvasRenderer {
                 writer.EndElement().Line();
             }
         }
+        foreach (var layer in canvas.Layers) {
+            if (layer is not VisualCanvasStrokeLayer) continue;
+            // Strokes often start or end off the canvas, and an embedding page may let an SVG overflow its box.
+            writer.StartElement("clipPath").Attribute("id", id + "-stroke-frame").EndStartElement().StartElement("rect")
+                .Attribute("width", canvas.DesignWidth).Attribute("height", canvas.DesignHeight).EndEmptyElement().EndElement().Line();
+            break;
+        }
         foreach (var entry in glass) {
             var name = id + "-glass-" + F(entry.Key);
             writer.StartElement("linearGradient").Attribute("id", name + "-tint").Attribute("x1", 0).Attribute("y1", 0).Attribute("x2", 0).Attribute("y2", 1).EndStartElement();
@@ -82,7 +89,7 @@ internal sealed partial class SvgVisualCanvasRenderer {
             first = false;
         }
         writer.StartElement("path").Attribute("data-cfx-role", "visual-canvas-stroke").Attribute("d", data.Close().Build())
-            .Attribute("fill", "url(#" + name + ")").EndEmptyElement().Line();
+            .Attribute("fill", "url(#" + name + ")").Attribute("clip-path", "url(#" + id + "-stroke-frame)").EndEmptyElement().Line();
     }
 
     private static void WriteStop(SvgMarkupWriter writer, double offset, ChartColor color) => writer.StartElement("stop").Attribute("offset", offset)

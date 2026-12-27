@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using ChartForgeX.Composition;
+using ChartForgeX.Core;
 using ChartForgeX.Effects;
 using ChartForgeX.Primitives;
 using ChartForgeX.Rendering;
@@ -88,6 +89,23 @@ public sealed class EffectParityBrowserTests {
             Assert.True(result.GetProperty("maximum").GetInt32() <= Maximum(item.Name) && result.GetProperty("mean").GetDouble() <= 1,
                 item.Name + " differs from the PNG renderer: " + result);
         }
+    }
+
+    [BrowserFact]
+    public async Task ForcedColoursHideDecorationAndMakeGlassSolid() {
+        if (!Enabled) return;
+        var theme = VisualTheme.Graphite().WithEffects(new VisualThemeEffects(cardElevation: VisualThemeEffects.Elevated(ThemeMode.Light).CardElevation,
+            glow: new VisualGlow(6, .3), glass: new VisualGlass(8), grain: new VisualGrain(.05), vignette: new VisualVignette(.3)), VisualThemeEffects.None);
+        var canvas = VisualCanvas.Create(Width, Height).Theme(theme).ThemeMode(ThemeMode.Light).AddInfoTile(20, 20, 160, 90, "PC", "Label", "Value");
+        var chart = Chart.Create().Size(300, 200).Theme(theme).AddLine("Value", new[] { new ChartPoint(1, 2), new ChartPoint(2, 3) });
+        await using var session = await OpenAsync("<!doctype html><html><body>" + canvas.ToSvg() + chart.ToSvg() + "</body></html>", 700, 500);
+        const string shown = "() => [...document.querySelectorAll('[data-cfx-effect],[data-cfx-role=\"effect-elevation\"],[data-cfx-role$=\"-effect-glow\"]')].filter(node => getComputedStyle(node).display !== 'none').length";
+        const string tint = "() => getComputedStyle(document.querySelector('[data-cfx-role=\"effect-glass-tint\"]')).fillOpacity";
+        Assert.True(await session.Page.EvaluateAsync<int>(shown) > 10);
+        Assert.NotEqual("1", await session.Page.EvaluateAsync<string>(tint));
+        await session.Page.EmulateMediaAsync(new() { ForcedColors = Microsoft.Playwright.ForcedColors.Active });
+        Assert.Equal(0, await session.Page.EvaluateAsync<int>(shown));
+        Assert.Equal("1", await session.Page.EvaluateAsync<string>(tint));
     }
 
     // Tight blurs put the whole difference between three boxes and an engine's own Gaussian on a few edge pixels, and

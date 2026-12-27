@@ -64,6 +64,9 @@ internal static class VisualSeriesStroke {
         return result;
     }
 
+    // Glow repeats the path, which a line of thousands of points would pay for in file size and show as a smear.
+    private const int MaximumGlowCommands = 2000;
+
     private static void DrawPath(Chart chart, VisualSceneBuilder builder, ChartStrokeStyle? style, ChartPath path,
         ChartColor color, SvgPaint paint, double fallbackWidth, string role, double[]? dash = null, bool close = false, bool layered = true) {
         var width = style?.Width ?? fallbackWidth;
@@ -75,7 +78,7 @@ internal static class VisualSeriesStroke {
             return;
         }
         foreach (var layer in ChartLineVisualLayers.Build(actual.Color, width, chart.Options.Lines.ResolvePreparedVisualStyle(),
-                     glow: dash is { Length: > 0 } || style?.Dash is { Count: > 0 } ? null : chart.Options.Theme.ResolveEffects(chart.Options.ThemeMode).Glow))
+                     glow: dash is { Length: > 0 } || style?.Dash is { Count: > 0 } || path.Commands.Count > MaximumGlowCommands ? null : chart.Options.Theme.ResolveEffects(chart.Options.ThemeMode).Glow))
             if (layer.IsVisible) builder.Path(path, stroke: layer.ColorWithOpacity(), strokeWidth: layer.StrokeWidth,
                 role: role + layer.RoleSuffix, close: close, dash: style?.ResolveDash(dash ?? Array.Empty<double>()) ?? dash,
                 paint: VisualChartPaint.Stroke(layer.HasOwnColor ? SvgPaint.Literal(layer.ColorWithOpacity())

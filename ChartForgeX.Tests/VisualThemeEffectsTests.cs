@@ -61,6 +61,9 @@ public sealed class VisualThemeEffectsTests {
         Assert.DoesNotContain("line-effect-glow", LineChart(theme, ThemeMode.Light).ToSvg());
         var svg = LineChart(theme, ThemeMode.Dark).ToSvg();
         Assert.Contains("line-effect-glow", svg);
+        var dense = Chart.Create().Size(420, 260).Theme(theme).ThemeMode(ThemeMode.Dark)
+            .AddLine("Dense", Enumerable.Range(0, 3000).Select(index => new ChartPoint(index, index % 97)));
+        Assert.DoesNotContain("line-effect-glow", dense.ToSvg());
         Assert.True(svg.IndexOf("line-effect-glow\"", StringComparison.Ordinal) < svg.IndexOf("data-cfx-role=\"line\"", StringComparison.Ordinal));
     }
 

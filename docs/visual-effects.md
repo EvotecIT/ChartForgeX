@@ -52,7 +52,7 @@ var theme = VisualTheme.Graphite().WithEffects(
 | --- | --- |
 | `CardElevation` | Chart, diagram and table frames, and story panels |
 | `TileElevation` | Diagram node cards with a rectangular shape, and canvas tiles in the Glass style |
-| `Glow` | Solid chart lines and highlighted diagram routes. Dashed lines, bars and areas stay plain |
+| `Glow` | Solid chart lines and highlighted diagram routes. Dashed lines, lines drawn with more than 2,000 path steps, bars and areas stay plain |
 | `TextHalo` | Canvas text that sits on the backdrop, and story titles |
 | `Glass` | Canvas tiles in the Glass style |
 | `Grain`, `Vignette` | The canvas backdrop, under text and tiles |
@@ -114,8 +114,9 @@ Largest and mean difference per colour channel, out of 255, between a browser's 
 | Shadow, sigma 12 | 3 / 0.2 | 3 / 0.2 | 6 |
 | Screen, multiply, overlay | 1 | 1 | 1 |
 | Soft light | 1 | 14 / 0.9 | 1 |
+| Canvas with glass, grain, vignette and strokes | 30 / 0.6 | 26 / 0.7 | not measured |
 
-The three browser engines are held to these values by a test. WebKit here is the Playwright build, not Safari itself. Safari and Office haven't been measured. This only concerns `NativeFilters`; the default `Baked` profile embeds the PNG renderer's own pixels.
+The three browser engines are held to these values by a test. WebKit here is the Playwright build, not Safari itself. Safari and Office haven't been measured. The blur, shadow and blend rows only concern `NativeFilters`; the default `Baked` profile embeds the PNG renderer's own pixels. The canvas row leaves out the tile outline, which SVG and PNG place about a pixel apart with or without effects.
 
 ## Decisions
 

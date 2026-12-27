@@ -97,7 +97,7 @@ public static class VisualEffectsExamples {
                 chart.SaveSvg(name + ".svg"); chart.SavePng(name + ".png"); chart.SaveHtml(name + ".html");
                 var topology = CreateTopology(preset, mode);
                 name = Path.Combine(output, "effects-" + preset + "-topology" + suffix);
-                var options = new TopologyRenderOptions { IncludeLegend = false };
+                var options = new TopologyRenderOptions { IncludeLegend = false, HighlightConnectedEdges = false };
                 options.HighlightEdgeIds.AddRange(new[] { "a", "c" });
                 options.HighlightNodeIds.AddRange(new[] { "build", "stage", "live" });
                 topology.SaveSvg(name + ".svg", options); topology.SavePng(name + ".png", options); topology.SaveHtml(name + ".html", options);
