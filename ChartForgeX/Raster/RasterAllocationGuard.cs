@@ -8,6 +8,9 @@ internal static class RasterAllocationGuard {
     // deterministic and actionable instead of becoming overflow or OOM failures.
     internal const long MaximumCanvasBytes = 512L * 1024 * 1024;
 
+    /// <summary>Whether a canvas at its own size stays inside the ceiling.</summary>
+    internal static bool Fits(int width, int height) => width > 0 && height > 0 && (long)width * height <= MaximumCanvasBytes / 4;
+
     internal static RasterAllocation Calculate(int width, int height, int supersamplingScale, int outputScale) {
         if (width <= 0) throw new ArgumentOutOfRangeException(nameof(width), width, "Raster width must be positive.");
         if (height <= 0) throw new ArgumentOutOfRangeException(nameof(height), height, "Raster height must be positive.");

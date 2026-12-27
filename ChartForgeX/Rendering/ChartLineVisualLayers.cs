@@ -65,12 +65,14 @@ internal static class ChartLineVisualLayers {
 
     // Equal steps whose edges crowd toward the line, so the light falls off fast and then trails away.
     private static void AddGlow(List<ChartLineVisualLayer> layers, VisualGlow? glow, ChartColor color, double strokeWidth, double defaultUnits) {
-        if (glow == null || glow.Radius <= 0 || glow.Opacity <= 0) return;
+        if (glow == null || color.A == 0 || glow.Radius <= 0 || glow.Opacity <= 0) return;
         const int count = 7;
+        // The light is never stronger than the line that gives it.
+        var light = glow.Color is ChartColor own ? ChartColorMath.WithOpacity(own, color.A / 255d) : color;
         var step = glow.Opacity >= 1 ? 1 : 1 - Math.Pow(1 - glow.Opacity, 1d / count);
         for (var index = count; index >= 1; index--) {
             var reach = glow.Radius * Math.Pow(index / (double)count, 1.6);
-            layers.Add(new ChartLineVisualLayer(ChartLineVisualLayer.GlowSuffix, glow.Color ?? color, (strokeWidth + reach * 2) * defaultUnits, step, glow.Color.HasValue));
+            layers.Add(new ChartLineVisualLayer(ChartLineVisualLayer.GlowSuffix, light, (strokeWidth + reach * 2) * defaultUnits, step, glow.Color.HasValue));
         }
     }
 

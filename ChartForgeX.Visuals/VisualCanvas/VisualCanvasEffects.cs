@@ -10,10 +10,11 @@ namespace ChartForgeX.Composition;
 
 /// <summary>A tile's blurred backdrop on a coarse grid, plus the tint that keeps its text readable.</summary>
 internal sealed class VisualCanvasGlassSurface {
-    internal VisualCanvasGlassSurface(RgbaImage image, ChartRect bounds, ChartColor top, ChartColor bottom) {
+    internal VisualCanvasGlassSurface(RgbaImage? image, ChartRect bounds, ChartColor top, ChartColor bottom) {
         Image = image; Bounds = bounds; TintTop = top; TintBottom = bottom;
     }
-    internal RgbaImage Image { get; }
+    /// <summary>The blurred backdrop, or null when the tile is solid.</summary>
+    internal RgbaImage? Image { get; }
     /// <summary>Where the image is drawn, in canvas units. It covers the tile and is clipped to it.</summary>
     internal ChartRect Bounds { get; }
     internal ChartColor TintTop { get; }
@@ -119,28 +120,50 @@ internal static class VisualCanvasEffects {
         target[output + 3] = (byte)((a + count / 2) / count);
     }
 
+    // Text has to stay readable between the cells and between the two tint colours as well, so the test uses the darkest and
+    // brightest mix the channels allow. When the text colours can't reach the contrast on the tint itself, the tile ends up solid.
     private static double TintOpacity(byte[] pixels, VisualGlass glass, ResolvedVisualCanvasStyle theme) {
-        ChartColor darkest = ChartColor.White, lightest = ChartColor.Black;
-        int low = int.MaxValue, high = -1;
+        byte lowR = 255, lowG = 255, lowB = 255, highR = 0, highG = 0, highB = 0;
         for (var at = 0; at < pixels.Length; at += 4) {
-            var weight = pixels[at] * 299 + pixels[at + 1] * 587 + pixels[at + 2] * 114;
             // What shows through a translucent cell is unknown, so assume the worst on both sides.
-            if (pixels[at + 3] < 255) { darkest = ChartColor.Black; low = -1; lightest = ChartColor.White; high = int.MaxValue; break; }
-            if (weight < low) { low = weight; darkest = ChartColor.FromRgb(pixels[at], pixels[at + 1], pixels[at + 2]); }
-            if (weight > high) { high = weight; lightest = ChartColor.FromRgb(pixels[at], pixels[at + 1], pixels[at + 2]); }
+            if (pixels[at + 3] < 255) { lowR = lowG = lowB = 0; highR = highG = highB = 255; break; }
+            lowR = Math.Min(lowR, pixels[at]); lowG = Math.Min(lowG, pixels[at + 1]); lowB = Math.Min(lowB, pixels[at + 2]);
+            highR = Math.Max(highR, pixels[at]); highG = Math.Max(highG, pixels[at + 1]); highB = Math.Max(highB, pixels[at + 2]);
         }
+        ChartColor darkest = ChartColor.FromRgb(lowR, lowG, lowB), lightest = ChartColor.FromRgb(highR, highG, highB);
+        ChartColor top = glass.Tint ?? theme.TileGlassTop, bottom = glass.Tint ?? theme.TileGlassBottom;
         var opacity = glass.TintOpacity;
-        while (opacity < .95 && !Readable(opacity)) opacity = Math.Min(.95, opacity + .05);
+        while (opacity < 1 && !Readable(opacity)) opacity = Math.Min(1, opacity + .05);
         return opacity;
 
         bool Readable(double tint) {
-            foreach (var fill in new[] { glass.Tint ?? theme.TileGlassTop, glass.Tint ?? theme.TileGlassBottom })
-                foreach (var behind in new[] { darkest, lightest }) {
-                    var surface = ChartColorMath.CompositeOverOpaque(fill.WithOpacity(tint), behind);
-                    foreach (var text in new[] { theme.TileValueColor, theme.TileLabelColor, theme.TileDetailColor })
-                        if (ChartColorMath.ContrastRatio(ChartColorMath.CompositeOverOpaque(text, surface), surface) < MinimumTextContrast) return false;
-                }
+            ChartColor low = Mix(tint, darkest, Math.Min), high = Mix(tint, lightest, Math.Max);
+            foreach (var text in new[] { theme.TileValueColor, theme.TileLabelColor, theme.TileDetailColor }) {
+                ChartColor onLow = ChartColorMath.CompositeOverOpaque(text, low), onHigh = ChartColorMath.CompositeOverOpaque(text, high);
+                if (ChartColorMath.ContrastRatio(onLow, low) < MinimumTextContrast || ChartColorMath.ContrastRatio(onHigh, high) < MinimumTextContrast) return false;
+                // Text lighter than one end and darker than the other matches some shade in between.
+                if (ChartColorMath.Lightness(onLow) > ChartColorMath.Lightness(low) != ChartColorMath.Lightness(onHigh) > ChartColorMath.Lightness(high)) return false;
+            }
             return true;
         }
+
+        ChartColor Mix(double tint, ChartColor behind, Func<byte, byte, byte> pick) {
+            ChartColor first = ChartColorMath.CompositeOverOpaque(top.WithOpacity(tint), behind), second = ChartColorMath.CompositeOverOpaque(bottom.WithOpacity(tint), behind);
+            return ChartColor.FromRgb(pick(first.R, second.R), pick(first.G, second.G), pick(first.B, second.B));
+        }
+    }
+
+    /// <summary>A solid tile, for an SVG whose backdrop cannot be drawn here.</summary>
+    internal static VisualCanvasGlassSurface SolidGlass(ChartRect tile, ResolvedVisualCanvasStyle theme) =>
+        new(null, tile, (theme.Effects.Glass!.Tint ?? theme.TileGlassTop).WithOpacity(1), (theme.Effects.Glass.Tint ?? theme.TileGlassBottom).WithOpacity(1));
+
+    /// <summary>Whether a picture the library cannot read, because only its address is known, reaches the blur behind a tile.</summary>
+    internal static bool HasUnreadableBackdrop(VisualCanvas canvas, int tileIndex, ChartRect tile, double sigma) {
+        var reach = sigma * 3;
+        for (var index = 0; index < tileIndex; index++)
+            if (canvas.Layers[index] is VisualCanvasImageLayer { Rgba: null, Opacity: > 0 } image && !string.IsNullOrWhiteSpace(image.Href)
+                && image.X < tile.Right + reach && image.X + image.Width > tile.X - reach
+                && image.Y < tile.Bottom + reach && image.Y + image.Height > tile.Y - reach) return true;
+        return false;
     }
 }

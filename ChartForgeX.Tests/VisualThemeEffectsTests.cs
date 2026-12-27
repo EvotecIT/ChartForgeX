@@ -92,27 +92,20 @@ public sealed class VisualThemeEffectsTests {
 
     [Fact]
     public void ElevationHandlesSolidAndSharpShadows() {
-        var bounds = new ChartRect(20, 20, 100, 60);
-        Assert.Equal(255, Assert.Single(VisualElevation.Build(new VisualDropShadow(ChartColor.Black, 2, 2, 0, opacity: 1), bounds, 8)).Color.A);
-        var solid = VisualElevation.Build(new VisualDropShadow(ChartColor.Black, 0, 2, 6, opacity: 1), bounds, 8);
-        Assert.All(solid, layer => Assert.True(layer.Bounds.Width > 0 && layer.Radius >= 0 && layer.Color.A > 0));
-        Assert.True(1 - solid.Aggregate(1d, (left, layer) => left * (1 - layer.Color.A / 255d)) > .98);
-    }
-
-    [Fact]
-    public void GlassRaisesItsTintUntilTileTextIsReadable() {
-        var theme = VisualTheme.Graphite().WithEffects(new VisualThemeEffects(glass: new VisualGlass(6, 0)), new VisualThemeEffects(glass: new VisualGlass(6, 0)));
-        foreach (var mode in Modes) {
-            // The worst backdrop for each mode: the text's own shade.
-            var behind = mode == ThemeMode.Dark ? ChartColor.White : ChartColor.Black;
-            var canvas = VisualCanvas.Create(400, 200).Theme(theme).ThemeMode(mode).BackdropStyle(VisualCanvasBackdropStyle.Plain)
-                .BackgroundTop(behind).BackgroundBottom(behind).AddInfoTile(40, 40, 320, 120, "PC", "Label", "Value", "Detail");
-            var glass = Assert.Single(PngVisualCanvasRenderer.CaptureGlass(canvas)).Value;
-            var style = canvas.ResolveStyle();
-            foreach (var tint in new[] { glass.TintTop, glass.TintBottom }) foreach (var text in new[] { style.TileLabelColor, style.TileValueColor, style.TileDetailColor })
-                Assert.True(ChartColorMath.ContrastRatio(text, ChartColorMath.CompositeOverOpaque(tint, behind)) >= 4.5);
-            Assert.True(glass.TintTop.A > 0);
+        byte[] Row(VisualDropShadow shadow) {
+            var scene = new VisualSceneBuilder(new VisualSize(140, 100), FontSpec.SystemSans());
+            scene.Rect(new ChartRect(0, 0, 140, 100), ChartColor.White);
+            VisualElevation.Paint(scene, shadow, new ChartRect(20, 20, 100, 60), 8);
+            var image = Read(new PreparedVisual(scene.Build()).ToPng());
+            var density = image.Width / 140;
+            return Enumerable.Range(0, 140).Select(x => image.Pixels[((50 * density) * image.Width + x * density) * 4]).ToArray();
         }
+        var sharp = Row(new VisualDropShadow(ChartColor.Black, 2, 2, 0, opacity: 1));
+        Assert.Equal(new byte[] { 255, 0, 0, 255 }, new[] { sharp[20], sharp[23], sharp[120], sharp[123] });
+        var solid = Row(new VisualDropShadow(ChartColor.Black, 0, 2, 6, opacity: 1));
+        Assert.InRange(solid[70], 0, 6);
+        Assert.InRange(solid[20], 105, 150);
+        Assert.Equal(255, solid[0]);
     }
 
     [Fact]

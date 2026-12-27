@@ -9,7 +9,7 @@ namespace ChartForgeX.Composition;
 
 /// <summary>A decorative stroke whose width and colour change along its length: light streaks, horizon lines and fading grids.</summary>
 /// <remarks>The stroke is a filled outline with a linear gradient between its first and last point, so SVG and PNG draw the
-/// same shape. Set the middle width and colour for a streak that fades at both ends.</remarks>
+/// same shape. A stroke that ends where it starts has no such line and takes the end colour. Set the middle width and colour for a streak that fades at both ends.</remarks>
 public sealed class VisualCanvasStrokeLayer : VisualCanvasLayer {
     private const int MaximumPoints = 4096;
     private readonly ChartPoint[] _points;
@@ -51,15 +51,17 @@ public sealed class VisualCanvasStrokeLayer : VisualCanvasLayer {
     internal ChartPoint Start => new(X + _points[0].X, Y + _points[0].Y);
     internal ChartPoint End => new(X + _points[_points.Length - 1].X, Y + _points[_points.Length - 1].Y);
 
+    /// <summary>Whether the stroke ends where it starts, which leaves no direction for the colour to run in.</summary>
+    internal bool IsClosed => Distance(Start, End) < .001;
+
     /// <summary>The closed outline: out along the left side and back along the right.</summary>
     internal List<ChartPoint> Outline() {
         var line = new List<ChartPoint>();
         foreach (var point in Smooth && _points.Length > 2 ? ChartPathBuilder.FromPoints(_points, ChartInterpolation.Smooth).Flatten(6) : _points.ToList())
             if (line.Count == 0 || Distance(line[line.Count - 1], point) > 1e-6) line.Add(point);
-        // A straight stroke with a middle width needs a vertex where the width peaks.
-        if (line.Count == 2 && MiddleWidth.HasValue) line.Insert(1, new ChartPoint((line[0].X + line[1].X) / 2, (line[0].Y + line[1].Y) / 2));
         var total = 0d;
         for (var index = 1; index < line.Count; index++) total += Distance(line[index - 1], line[index]);
+        if (MiddleWidth.HasValue) InsertMiddle(line, total / 2);
         var left = new List<ChartPoint>(line.Count * 2); var right = new List<ChartPoint>(line.Count);
         var travelled = 0d;
         for (var index = 0; index < line.Count; index++) {
@@ -74,6 +76,20 @@ public sealed class VisualCanvasStrokeLayer : VisualCanvasLayer {
         }
         right.Reverse(); left.AddRange(right);
         return left;
+    }
+
+    // The width peaks halfway, so the outline needs a vertex there wherever the caller put the points.
+    private static void InsertMiddle(List<ChartPoint> line, double middle) {
+        var travelled = 0d;
+        for (var index = 1; index < line.Count; index++) {
+            var length = Distance(line[index - 1], line[index]);
+            if (travelled + length < middle) { travelled += length; continue; }
+            if (middle - travelled < 1e-6 || travelled + length - middle < 1e-6) return;
+            var amount = (middle - travelled) / length;
+            line.Insert(index, new ChartPoint(line[index - 1].X + (line[index].X - line[index - 1].X) * amount,
+                line[index - 1].Y + (line[index].Y - line[index - 1].Y) * amount));
+            return;
+        }
     }
 
     private double WidthAt(double amount) {

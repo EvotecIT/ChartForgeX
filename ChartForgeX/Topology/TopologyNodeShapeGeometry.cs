@@ -13,7 +13,7 @@ internal static partial class TopologyNodeShapeGeometry {
     }
 
     // Attachment contours and painted numeric surfaces share the same bounded corner radius.
-    private static double SurfaceCornerRadius(TopologyNode node) => node.CornerRadius.HasValue
+    internal static double SurfaceCornerRadius(TopologyNode node) => node.CornerRadius.HasValue
         ? Math.Min(node.CornerRadius.Value, Math.Min(node.Width, node.Height) / 2)
         : node.Shape == TopologyNodeShape.Stadium
         ? Math.Min(node.Width, node.Height) / 2

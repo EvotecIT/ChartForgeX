@@ -29,26 +29,35 @@ internal static class VisualElevation {
         return share < .5 ? value : -value;
     }
 
-    /// <summary>The room a shadow needs around its surface on its widest side.</summary>
-    internal static double Reach(VisualDropShadow shadow) =>
-        Math.Max(0, shadow.Spread + 2 * shadow.SigmaX) + Math.Max(Math.Abs((double)shadow.OffsetX), Math.Abs((double)shadow.OffsetY));
+    // Each layer sits where the Gaussian edge passes through the opacity the layers below it have built up.
+    private static double Offset(double step, int count, int index) =>
+        count == 1 ? 0 : Quantile((1 - Math.Pow(1 - step, index + .5)) / (1 - Math.Pow(1 - step, count)));
+
+    // Chooses the step in whole alpha levels first, then as many layers as reach the requested opacity with it.
+    private static (double Step, int Count) Layers(VisualDropShadow shadow) {
+        var opacity = shadow.Opacity * shadow.Color.A / 255d;
+        if (opacity <= 0) return (0, 0);
+        var count = Count(shadow);
+        if (count == 1) return (opacity, 1);
+        // A soft shadow stops just short of solid, because no number of translucent layers reaches full opacity.
+        opacity = Math.Min(opacity, .99);
+        var step = Math.Max(1, Math.Round(255 * (1 - Math.Pow(1 - opacity, 1d / count)))) / 255;
+        return (step, Math.Max(1, (int)Math.Round(Math.Log(1 - opacity) / Math.Log(1 - step))));
+    }
+
+    /// <summary>The room the widest silhouette needs around its surface.</summary>
+    internal static double Reach(VisualDropShadow shadow) {
+        var (step, count) = Layers(shadow);
+        return count == 0 ? 0 : Math.Max(0, shadow.Spread + Offset(step, count, 0) * shadow.SigmaX) + Math.Max(Math.Abs((double)shadow.OffsetX), Math.Abs((double)shadow.OffsetY));
+    }
 
     /// <summary>Builds the silhouettes from the widest to the narrowest; <paramref name="scale"/> shrinks the whole recipe.</summary>
     internal static IReadOnlyList<VisualElevationLayer> Build(VisualDropShadow? shadow, ChartRect bounds, double radius, double scale = 1) {
         if (shadow == null || scale <= 0 || bounds.Width <= 0 || bounds.Height <= 0) return Array.Empty<VisualElevationLayer>();
-        var opacity = shadow.Opacity * shadow.Color.A / 255d;
-        if (opacity <= 0) return Array.Empty<VisualElevationLayer>();
-        // Choose the step in whole alpha levels first, then as many layers as reach the requested opacity with it.
-        var count = Count(shadow);
-        // A soft shadow stops just short of solid, because no number of translucent layers reaches full opacity.
-        if (count > 1) opacity = Math.Min(opacity, .99);
-        var step = count == 1 ? opacity : Math.Max(1, Math.Round(255 * (1 - Math.Pow(1 - opacity, 1d / count)))) / 255;
-        if (count > 1) count = Math.Max(1, (int)Math.Round(Math.Log(1 - opacity) / Math.Log(1 - step)));
-        var total = 1 - Math.Pow(1 - step, count);
+        var (step, count) = Layers(shadow);
         var layers = new List<VisualElevationLayer>(count);
         for (var index = 0; index < count; index++) {
-            // Each layer sits where the Gaussian edge passes through the opacity the layers below it have built up.
-            var quantile = count == 1 ? 0 : Quantile((1 - Math.Pow(1 - step, index + .5)) / total);
+            var quantile = Offset(step, count, index);
             var grow = (shadow.Spread + quantile * shadow.SigmaX) * scale;
             var width = bounds.Width + grow * 2; var height = bounds.Height + grow * 2;
             if (width <= 0 || height <= 0) break;

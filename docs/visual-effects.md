@@ -52,12 +52,12 @@ var theme = VisualTheme.Graphite().WithEffects(
 | --- | --- |
 | `CardElevation` | Chart, diagram and table frames, and story panels |
 | `TileElevation` | Diagram node cards with a rectangular shape, and canvas tiles in the Glass style |
-| `Glow` | Solid chart lines and highlighted diagram routes. Dashed lines, lines drawn with more than 2,000 path steps, bars and areas stay plain |
+| `Glow` | Solid chart lines and highlighted diagram routes. Dashed lines, lines drawn with more than 2,000 path steps, bars and the edges of areas and bands stay plain |
 | `TextHalo` | Canvas text that sits on the backdrop, and story titles |
 | `Glass` | Canvas tiles in the Glass style |
 | `Grain`, `Vignette` | The canvas backdrop, under text and tiles |
 
-Mermaid diagrams get `CardElevation`, and those drawn as a topology also get `TileElevation` and `Glow`. The slots are saved in theme JSON under `light.effects` and `dark.effects`, only when they are set.
+Mermaid diagrams get `CardElevation`, and those drawn as a topology also get `TileElevation` and `Glow`. The slots are saved in theme JSON under `light.effects` and `dark.effects`, only when they are set. Versions without theme effects read such a theme, but drop the effects when they save it again.
 
 A drawing with `ThemeMode.Auto`, which follows the page it sits on, uses the light slots in both modes.
 
@@ -65,7 +65,9 @@ A card shadow needs room. It uses at most half of the frame padding and shrinks 
 
 ## Canvas backdrops
 
-Glass captures what is behind a tile, blurs it, and lays a tint over it. The tint starts at the opacity you ask for and rises until the tile's label, value and detail text reach a contrast of 4.5:1 against the lightest and darkest spot behind them. Tiles in the Raised and Outline styles stay as they are.
+Glass captures what is behind a tile, blurs it, and lays a tint over it. The tint starts at the opacity you ask for and rises until the tile's label, value and detail text reach a contrast of 4.5:1 against the darkest and brightest colours behind them. If the text colours can't reach that on the tint itself, the tile ends up solid and the contrast is the one you chose: pick a darker or lighter tint. Tiles in the Raised and Outline styles stay as they are.
+
+An SVG can show a picture that the library only knows by its address, so there is nothing to blur. A tile over such a picture gets a solid tint in the SVG, and so does every glass tile on a canvas too large to rasterize.
 
 Grain is a repeating 128 by 128 tile made from a seed, so the same theme gives the same pixels every time. Its job is to hide banding in wide dark gradients. Grain and vignette cover the backdrop and any image that fills the canvas, never text or marks. On a transparent canvas they are left out, because the picture underneath belongs to someone else.
 

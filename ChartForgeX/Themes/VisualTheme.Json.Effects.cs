@@ -26,7 +26,8 @@ public sealed partial class VisualTheme {
 
     private static VisualDropShadow ReadElevation(Dictionary<string, GeoJsonValue> source, string path) =>
         new(EffectColor(source, path) ?? ChartColor.Black, Whole(source, "offsetX", path), Whole(source, "offsetY", path),
-            Number(source, "sigma", path), spread: Whole(source, "spread", path), opacity: Number(source, "opacity", path));
+            Number(source, "sigma", path), spread: Whole(source, "spread", path), opacity: Number(source, "opacity", path),
+            orderedDither: !source.TryGetValue("orderedDither", out var dither) || dither.AsBoolean(path + ".orderedDither"));
 
     private static ChartColor? EffectColor(Dictionary<string, GeoJsonValue> source, string path) =>
         source.TryGetValue("color", out var color) && !color.IsNull ? Hex(color.AsString(path + ".color"), path + ".color") : null;
@@ -66,6 +67,7 @@ public sealed partial class VisualTheme {
         WriteNumber(writer, "offsetX", shadow.OffsetX); WriteNumber(writer, "offsetY", shadow.OffsetY);
         WriteNumber(writer, "sigma", shadow.SigmaX); WriteNumber(writer, "spread", shadow.Spread);
         WriteNumber(writer, "opacity", shadow.Opacity);
+        writer.Property("orderedDither"); writer.Boolean(shadow.OrderedDither);
         writer.EndObject();
     }
 }

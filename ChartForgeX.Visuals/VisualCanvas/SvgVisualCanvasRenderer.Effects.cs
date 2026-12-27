@@ -65,9 +65,11 @@ internal sealed partial class SvgVisualCanvasRenderer {
     }
 
     private static void WriteGlass(SvgMarkupWriter writer, VisualCanvasGlassSurface glass, string name, ChartRect bounds, double radius) {
-        writer.StartElement("clipPath").Attribute("id", name + "-clip").EndStartElement();
-        Shape().EndEmptyElement(); writer.EndElement();
-        WriteImage(writer, glass.Image, glass.Bounds).Attribute("data-cfx-effect", "glass").Attribute("clip-path", "url(#" + name + "-clip)").EndEmptyElement().Line();
+        if (glass.Image is { } image) {
+            writer.StartElement("clipPath").Attribute("id", name + "-clip").EndStartElement();
+            Shape().EndEmptyElement(); writer.EndElement();
+            WriteImage(writer, image, glass.Bounds).Attribute("data-cfx-effect", "glass").Attribute("clip-path", "url(#" + name + "-clip)").EndEmptyElement().Line();
+        }
         Shape().Attribute("data-cfx-role", "effect-glass-tint").Attribute("fill", "url(#" + name + "-tint)")
             .Attribute("fill-opacity", glass.TintTop.A / 255d).EndEmptyElement().Line();
 
@@ -79,8 +81,8 @@ internal sealed partial class SvgVisualCanvasRenderer {
         var name = id + "-stroke-" + F(layerIndex);
         writer.StartElement("linearGradient").Attribute("id", name).Attribute("gradientUnits", "userSpaceOnUse")
             .Attribute("x1", stroke.Start.X).Attribute("y1", stroke.Start.Y).Attribute("x2", stroke.End.X).Attribute("y2", stroke.End.Y).EndStartElement();
-        WriteStop(writer, 0, stroke.StartColor);
-        if (stroke.MiddleColor is ChartColor middle) WriteStop(writer, .5, middle);
+        if (!stroke.IsClosed) WriteStop(writer, 0, stroke.StartColor);
+        if (!stroke.IsClosed && stroke.MiddleColor is ChartColor middle) WriteStop(writer, .5, middle);
         WriteStop(writer, 1, stroke.EndColor);
         writer.EndElement();
         var data = new SvgPathDataBuilder(); var first = true;

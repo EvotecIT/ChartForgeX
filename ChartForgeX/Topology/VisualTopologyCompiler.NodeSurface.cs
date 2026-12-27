@@ -40,8 +40,8 @@ internal sealed partial class VisualTopologyCompiler {
         if (mode != TopologyNodeDisplayMode.Dot && (node.SurfaceOpacity ?? 1) >= 1 && fill.A == 255
             && node.Shape is null or TopologyNodeShape.Rectangle or TopologyNodeShape.Rounded or TopologyNodeShape.Stadium)
             VisualElevation.Paint(_builder, _context.Theme.ResolveEffects(_context.ThemeMode).TileElevation, bounds,
-                mode == TopologyNodeDisplayMode.Pill || node.Shape == TopologyNodeShape.Stadium ? bounds.Height / 2
-                    : node.CornerRadius is double corner ? corner * _scale : node.Shape == TopologyNodeShape.Rectangle ? 0 : _context.Theme.BarRadius * _scale, _scale);
+                node.Shape.HasValue || node.CornerRadius.HasValue ? TopologyNodeShapeGeometry.SurfaceCornerRadius(node) * _scale
+                    : mode == TopologyNodeDisplayMode.Pill ? bounds.Height / 2 : _context.Theme.BarRadius * _scale, _scale);
         var contour = NodeContourStroke(node, accent, accentPaint);
         surfacePaint = new VisualScenePaintBinding(surfacePaint.Fill, contour.Paint);
         if (mode == TopologyNodeDisplayMode.Dot) {
