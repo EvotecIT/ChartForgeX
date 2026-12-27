@@ -31,54 +31,26 @@
       if (hoverDrawing) hoverDrawings.set(host, hoverDrawing); else hoverDrawings.delete(host);
       global.CfxEnhance?.[hoverBridge]?.(host);
     }
-    // The observations of a dense drawing in the order its marks would have: by series, then by period.
-    function observation(result, next, test) {
-      for (let series = 0; series < next.series.length; series++) {
-        if (test && test.seriesId !== undefined && next.series[series].id !== test.seriesId) continue;
-        if (test?.categoryId !== undefined) {
-          const at = next.categories.findIndex(category => category.id === test.categoryId);
-          return at >= result.from && at <= result.to && next.series[series].values[at] !== null ? [series, at] : null;
-        }
-        for (let at = result.from; at <= result.to; at++) if (next.series[series].values[at] !== null) return [series, at];
-      }
-      return null;
-    }
     // Draws an accepted chart. `remembered` overrides the observation that holds the tab stop, and `focus` moves focus to it.
     function render(next, remembered, focus = false) {
       svg?.querySelector("[data-cfx-readout]")?.remove();
       const width = hostWidth(), shown = ranged(next) ? view : null;
-      const hover = gapText !== null && paths.has(next.type) && next.categories.length > 0;
-      const result = drawing(document, next, width, options.onSelect, selected, options.compact === true, hover, shown, range?.label);
+      const hover = gapText !== null && (paths.has(next.type) || next.type === "scatter");
+      const result = drawing(document, next, width, options.onSelect, selected, options.compact === true, shown, range?.label);
       if (data !== next) { block = null; hoverData = null; }
-      if (hover && !hoverData) {
-        const source = block, { ink, number } = result;
-        hoverData = {
-          name: source?.name || next.label, gapText,
-          series: next.series.map((series, index) => ({ name: source?.series[index].name ?? series.name, paint: ink(index) })),
-          positions: next.categories.map((category, index) => ({ x: index, id: category.id })),
-          row({ x }) {
-            if (source) return source.row(source.positions[x]);
-            return { text: next.categories[x].label, cells: next.series.map(series => series.values[x] === null ? null :
-              { text: series.texts?.[x] ?? number.format(series.values[x]) }) };
-          }
-        };
-      }
+      if (hover) hoverData = hoverData || hoverSource(next, result, block, gapText);
       const active = host.getRootNode().activeElement;
       const focused = marks.find(mark => mark.node === active)?.detail;
       const emptyFocused = !!svg && active === svg, resetFocused = !!svg && svg.contains(active) && active.hasAttribute("data-cfx-range-reset");
       const hadTabStop = stop !== null || svg?.hasAttribute("tabindex");
       remembered = remembered || focused || stop?.detail;
       // A selection that left the chart, such as an old period of a sliding window, is released. One outside the range is kept.
-      const kept = detail => {
-        const at = next.categories.findIndex(category => category.id === detail.categoryId);
-        return at >= 0 && next.series.some(series => series.id === detail.seriesId && series.values[at] !== null);
-      };
-      if (selected && (grids.has(next.type) || !(result.body || shown ? kept(selected) : result.marks.some(mark => same(mark.detail, selected))))) selected = null;
+      if (selected && (grids.has(next.type) || !(result.body || shown ? locate(next, selected) : result.marks.some(mark => same(mark.detail, selected))))) selected = null;
       // A removed mark hands its tab stop to the first remaining mark of its series, then to the first mark.
       let target = null;
       if (result.body && options.onSelect) {
-        const at = remembered && (observation(result, next, remembered) || observation(result, next, { seriesId: remembered.seriesId })) || observation(result, next);
-        const chosen = selected && observation(result, next, selected);
+        const { reader } = result, at = remembered && (reader.find(remembered) || reader.first(remembered.seriesId)) || reader.first();
+        const chosen = selected && reader.find(selected);
         if (at) result.place(at[0], at[1]);
         if (chosen && !(chosen[0] === at[0] && chosen[1] === at[1])) result.place(chosen[0], chosen[1]);
         target = result.marks[0] || null;
@@ -95,7 +67,7 @@
       } else if (svg) svg.replaceWith(result.svg); else host.appendChild(result.svg);
       svg = result.svg; marks = result.marks; data = next; renderedWidth = width;
       drawn = { ...result, height: svg.getAttribute("height") };
-      hoverDrawing = hover ? { svg, h: result.hoverGeometry, data: hoverData } : null;
+      hoverDrawing = hover && hoverData.count ? { svg, h: hoverPlot(next, result, hoverData, width), data: hoverData } : null;
       if (!result.body) target = remembered && (marks.find(mark => same(mark.detail, remembered))
         || marks.find(mark => mark.detail.seriesId === remembered.seriesId)) || marks[0];
       stop = marks[0] || null;
@@ -163,54 +135,36 @@
       } else { render(next); release(); }
       return controller;
     }
-    // The observation of a dense line nearest to a click on the drawing, within reach of a finger.
+    // The observation of a dense drawing nearest to the pointer, within reach of a finger, as its series and index.
     function nearest(event) {
       const matrix = drawn.body && svg.contains(event.target) && svg.getScreenCTM();
       if (!matrix) return null;
       const point = new global.DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
-      let best = null, reach = 24;
-      for (let at = drawn.from; at <= drawn.to; at++) {
-        const across = Math.abs(drawn.x(at) - point.x);
-        if (across >= reach) continue;
-        data.series.forEach((series, index) => {
-          const distance = series.values[at] === null ? Infinity : Math.hypot(across, drawn.y(index, at) - point.y);
-          if (distance < reach) { reach = distance; best = { seriesId: series.id, categoryId: data.categories[at].id, value: series.values[at] }; }
-        });
-      }
-      return best && Object.freeze(best);
+      return drawn.reader.nearest(point.x, point.y, 24);
     }
-    // Steps through a dense line's observations as the arrows step through marks.
-    function step(detail, key) {
-      const { from, to } = drawn, last = data.series.length - 1;
-      let series = data.series.findIndex(item => item.id === detail.seriesId), at = data.categories.findIndex(category => category.id === detail.categoryId);
-      const back = key === "ArrowLeft" || key === "ArrowUp" || key === "End";
-      if (key === "Home") { series = 0; at = from - 1; } else if (key === "End") { series = last; at = to + 1; }
-      for (;;) {
-        at += back ? -1 : 1;
-        if (at < from || at > to) { series += back ? -1 : 1; if (series < 0 || series > last) return null; at = back ? to : from; }
-        const value = data.series[series].values[at];
-        if (value !== null) return { seriesId: data.series[series].id, categoryId: data.categories[at].id, value };
-      }
+    function observed([index, at]) {
+      const series = data.series[index];
+      return Object.freeze({ seriesId: series.id, categoryId: drawn.naming(series, at).id, ...(series.x && { x: series.x[at] }), value: series.values[at] });
     }
-    // Without a selection handler or hover readout, a dense line names the observation under the pointer in a native tooltip,
+    // Without a selection handler or hover readout, a dense drawing names the observation under the pointer in a native tooltip,
     // as its marks would. One transparent target follows the pointer.
     function readout(event) {
       if (!drawn.body || options.onSelect || gapText !== null || event.buttons || event.pointerType === "touch") return;
       const near = nearest(event);
       let target = svg.querySelector("[data-cfx-readout]");
       if (!near) { target?.remove(); return; }
-      const series = data.series.findIndex(item => item.id === near.seriesId), at = data.categories.findIndex(category => category.id === near.categoryId);
       if (!target) {
         target = element(document, "circle", { r: 12, fill: "transparent", "pointer-events": "all", "aria-hidden": "true", "data-cfx-readout": "" }, svg);
         element(document, "title", {}, target);
       }
-      target.setAttribute("cx", drawn.x(at)); target.setAttribute("cy", drawn.y(series, at));
-      const caption = data.series[series].name + ", " + data.categories[at].label + ": " + (data.series[series].texts?.[at] ?? drawn.number.format(near.value));
+      target.setAttribute("cx", drawn.x(...near)); target.setAttribute("cy", drawn.y(...near));
+      const caption = drawn.readout(...near);
       if (target.firstChild.textContent !== caption) target.firstChild.textContent = caption;
     }
     function select(event) {
       if (!options.onSelect || grids.has(data.type)) return;
-      const detail = marks.find(mark => mark.node === event.target.closest?.("[data-cfx-category]"))?.detail || nearest(event);
+      const near = !marks.some(mark => mark.node.contains(event.target)) && nearest(event);
+      const detail = near ? observed(near) : marks.find(mark => mark.node.contains(event.target))?.detail;
       if (!detail) return;
       selected = detail;
       render(data, detail);
@@ -225,8 +179,8 @@
       if (drawn.body) {
         if (!["Home", "End", "ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp"].includes(event.key)) return;
         event.preventDefault();
-        const detail = step(marks[index].detail, event.key);
-        if (detail) render(data, detail, true);
+        const next = drawn.reader.step(drawn.reader.find(marks[index].detail), event.key);
+        if (next) render(data, observed(next), true);
         return;
       }
       let next = index;
@@ -263,7 +217,7 @@
       // periods and `span` drops periods older than the newest instant minus that many milliseconds.
       append(change, settings = live) {
         requireActive();
-        if (grids.has(data.type)) throw new TypeError("ChartForgeX: heatmaps and timelines are replaced with update.");
+        if (grids.has(data.type) || data.type === "scatter") throw new TypeError("ChartForgeX: heatmaps, timelines and scatters are replaced with update.");
         if (!change || !Array.isArray(change.categories) || !change.values || typeof change.values !== "object")
           throw new TypeError("ChartForgeX: append requires categories and values by series id.");
         const window = captureWindow(settings), { maximum, span } = window;
@@ -331,8 +285,8 @@
       selection() {
         requireActive();
         if (!selected) return null;
-        const at = data.categories.findIndex(category => category.id === selected.categoryId);
-        return Object.freeze({ ...selected, value: data.series.find(series => series.id === selected.seriesId).values[at] });
+        const [series, at] = locate(data, selected), item = data.series[series];
+        return Object.freeze({ ...selected, ...(item.x && { x: item.x[at] }), value: item.values[at] });
       },
       // The period on show, or null for all of it. Range calls need the `range` option and a chart over time.
       range() {
@@ -438,7 +392,7 @@
     }
     const rows = (data.positions || []).map(data.row);
     return { type: draw.type, ...named, clock, references: draw.refs ? draw.refs.map(item => ({ value: item[0], to: item[1], label: item[2], paint: item[3], opacity: item[4], showLabel: !item[5] })) : null, step: draw.step || null, valueTicks: draw.vv || null, valueLabels: draw.vt ? list(draw.vt).map(reference => dictionary[reference]) : null,
-      categories: rows.map((row, index) => data.time ? { id: String(index), label: row.text || new Date(row.x).toISOString(), instant: new Date(row.x).toISOString() }
+      categories: rows.map((row, index) => data.time ? { id: String(index), label: row.text || new Date(row.x).toISOString(), instant: row.x }
         : { id: String(index), label: row.text || String(row.x) }),
       series: data.series.map((series, index) => ({ id: series.key || String(index), name: series.name || series.key || String(index + 1),
         values: rows.map(row => row.cells[index] ? row.cells[index].value : null),

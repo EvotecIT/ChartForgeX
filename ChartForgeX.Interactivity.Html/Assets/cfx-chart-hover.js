@@ -49,7 +49,9 @@
 
   function Chart(set, data, rendered) {
     var stops, index, stop, line, title, markTitle, colors, byKey = false, pointer = null, width = 0, watch, abort = new AbortController(), live;
+    // A data-rendered chart names its stops on request, so a long one makes no list of them.
     function readStops() {
+      if (data.count) { index = data.count - 1; return; }
       stops = [];
       data.positions.forEach(function (row) {
         var same = stops[stops.length - 1];
@@ -58,6 +60,8 @@
       index = stops.length - 1;
     }
     readStops();
+    function count() { return data.count || stops.length; }
+    function id(i) { return data.count ? data.id(i) : stops[i].rows[0].id; }
 
     // The drawing the container shows, with the plot it was prepared with.
     function drawing() {
@@ -74,14 +78,20 @@
       return null;
     }
     function px(h, i) {
+      if (h.x) return h.x(i);
       var list = h[5], first = stops[0].x;
       return list.length === stops.length ? list[i] : list[0] + (list[1] - list[0]) * (stops[i].x - first) / (stops[stops.length - 1].x - first);
     }
     function inside(h, i) { var x = px(h, i); return Number.isFinite(x) && x >= h[1] - .5 && x <= h[1] + h[3] + .5; }
+    // The stops in the plot from the first to the last, or all of them while the chart is hidden.
     function visible(h) {
+      if (data.count) {
+        var first = h ? h.first : 0, last = h ? h.last : data.count - 1;
+        return { length: Math.max(0, last - first + 1), at: function (n) { return first + n; }, from: function (i) { return Math.max(0, i - first); } };
+      }
       var result = [];
       for (var i = 0; i < stops.length; i++) if (!h || inside(h, i)) result.push(i);
-      return result;
+      return { length: result.length, at: function (n) { return result[n]; }, from: function (i) { var n = result.findIndex(function (sample) { return sample >= i; }); return n < 0 ? result.length : n; } };
     }
 
     function paint(n, svg) {
@@ -97,7 +107,7 @@
     }
     function content(i) {
       var head = "", rows = [];
-      stops[i].rows.forEach(function (position) {
+      (data.count ? [i] : stops[i].rows).forEach(function (position) {
         var row = data.row(position);
         head = head || row.text;
         row.cells.forEach(function (cell, n) {
@@ -110,8 +120,8 @@
       return [c.head].concat(c.rows.map(function (r) { return (r.name + " " + (r.gap ? data.gapText : r.value)).trim(); })).join(", ");
     }
     function announce(samples) {
-      S.set(stop, { "aria-valuemax": samples.length, "aria-valuenow": samples.indexOf(index) + 1, "aria-valuetext": describe(content(index)) });
-      if (rendered) stop.setAttribute("data-cfx-x", stops[index].rows[0].id); // The renderer zooms around the value being read.
+      S.set(stop, { "aria-valuemax": samples.length, "aria-valuenow": samples.from(index) + 1, "aria-valuetext": describe(content(index)) });
+      if (rendered) stop.setAttribute("data-cfx-x", id(index)); // The renderer zooms around the value being read.
     }
 
     function show(i, x, y, mark) {
@@ -120,9 +130,10 @@
       if (active && active !== api) active.hide();
       if (active !== api) start();
       if (line && line.parentNode !== at.svg) line.remove();
-      if (!line || !line.parentNode) line = S.set(S.make("line", "cfx-h-line", at.svg), { "aria-hidden": "true" });
-      var h = at.h, X = px(h, i);
-      S.set(line, { x1: X, x2: X, y1: h[2], y2: h[2] + h[4] });
+      var h = at.h, frame = h.frame || h, X = px(h, i), Y = h.y ? h.y(i) : frame[2] + frame[4] / 4;
+      // A line marks a sample every series shares, a ring the one point of a scatter.
+      if (!line || !line.parentNode) line = S.set(S.make(h.y ? "circle" : "line", "cfx-h-line", at.svg), { "aria-hidden": "true" });
+      S.set(line, h.y ? { cx: X, cy: Y, r: 8, fill: "none" } : { x1: X, x2: X, y1: frame[2], y2: frame[2] + frame[4] });
       if (!byKey) {
         title = quiet(at.svg.hasAttribute("aria-label") && at.svg, title);
         markTitle = quiet(mark, markTitle);
@@ -130,7 +141,7 @@
       var c = content(i);
       c.rows.forEach(function (r) { r.color = paint(r.n, at.svg); });
       if (x == null) {
-        var Y = h[2] + h[4] / 4, point = at.matrix && new DOMPoint(X, Y).matrixTransform(at.matrix);
+        var point = at.matrix && new DOMPoint(X, Y).matrixTransform(at.matrix);
         x = point ? point.x : at.box.left + X * at.sx;
         y = point ? point.y : at.box.top + Y * at.sy;
       }
@@ -191,10 +202,11 @@
     function point(e) {
       var at = drawing();
       if (!at) return;
-      var h = at.h, point = at.matrix && new DOMPoint(e.clientX, e.clientY).matrixTransform(at.matrix.inverse()),
+      var h = at.h, frame = h.frame || h, point = at.matrix && new DOMPoint(e.clientX, e.clientY).matrixTransform(at.matrix.inverse()),
         x = point ? point.x : (e.clientX - at.box.left) / at.sx, y = point ? point.y : (e.clientY - at.box.top) / at.sy, best = -1, gap = Infinity;
-      if (x < h[1] - 8 || x > h[1] + h[3] + 8 || y < h[2] - 8 || y > h[2] + h[4] + 8) { hide(); return; }
-      for (var i = 0; i < stops.length; i++) {
+      if (x < frame[1] - 8 || x > frame[1] + frame[3] + 8 || y < frame[2] - 8 || y > frame[2] + frame[4] + 8) { hide(); return; }
+      if (h.nearest) best = h.nearest(x, y);
+      else for (var i = 0; i < stops.length; i++) {
         var distance = Math.abs(px(h, i) - x);
         if (distance < gap && inside(h, i)) { gap = distance; best = i; }
       }
@@ -204,10 +216,10 @@
     function keyboard(e) {
       var at = drawing(), samples = at ? visible(at.h) : [];
       if (!samples.length) { hide(); return; }
-      var first = samples[0], last = samples[samples.length - 1], step = 0;
+      var step = 0;
       if (e) {
         if (e.ctrlKey || e.metaKey || e.altKey) return;
-        var forward = px(at.h, last) < px(at.h, first) ? -1 : 1;
+        var forward = px(at.h, samples.at(samples.length - 1)) < px(at.h, samples.at(0)) && !at.h.y ? -1 : 1;
         if (e.key === "ArrowRight" || e.key === "ArrowUp") step = forward;
         else if (e.key === "ArrowLeft" || e.key === "ArrowDown") step = -forward;
         else if (e.key === "Home") step = -samples.length;
@@ -215,9 +227,7 @@
         else return;
         e.preventDefault();
       }
-      var current = samples.findIndex(function (sample) { return sample >= index; });
-      if (current < 0) current = samples.length - 1;
-      index = samples[near(current + step, 0, samples.length - 1)];
+      index = samples.at(near(Math.min(samples.from(index), samples.length - 1) + step, 0, samples.length - 1));
       byKey = true;
       announce(samples); show(index);
     }
@@ -231,9 +241,9 @@
         svg.removeAttribute("data-cfx-h-title");
       });
       set.classList.add("cfx-h");
-      stop = S.set(S.make("div", "cfx-h-stop", set, 1), { role: "slider", tabindex: "0", "aria-label": data.name, "aria-valuemin": 1, "aria-valuemax": stops.length });
+      stop = S.set(S.make("div", "cfx-h-stop", set, 1), { role: "slider", tabindex: "0", "aria-label": data.name, "aria-valuemin": 1, "aria-valuemax": count() });
       var at = drawing(), samples = visible(at && at.h);
-      if (samples.length) { index = samples[samples.length - 1]; announce(samples); }
+      if (samples.length) { index = samples.at(samples.length - 1); announce(samples); }
       function on(target, type, handler) { target.addEventListener(type, handler, { passive: type.indexOf("pointer") === 0, signal: abort.signal }); }
       on(set, "pointermove", function (e) { if (e.pointerType !== "touch") point(e); });
       on(set, "pointerdown", function (e) { if (e.pointerType === "touch") point(e); });
@@ -251,13 +261,15 @@
     function update(next) {
       if (next === rendered) return;
       // Values under a resting pointer follow live data, as the keyboard's do.
-      var showing = active === api, showKeyboard = byKey && showing, resting = showing && !byKey && pointer, previous = index, id = stops[index].rows[0].id;
+      var showing = active === api, showKeyboard = byKey && showing, resting = showing && !byKey && pointer, previous = index, reading = id(index);
       hide();
       rendered = next;
       if (next.data !== data) {
         data = next.data;
         readStops();
-        var match = stops.findIndex(function (sample) { return sample.rows[0].id === id; });
+        // A sliding window moves the value being read towards the start, if anywhere.
+        for (var match = Math.min(previous, count() - 1); match >= 0 && id(match) !== reading;) match--;
+        for (var later = previous + 1; match < 0 && later < count(); later++) if (id(later) === reading) match = later;
         index = match < 0 ? Math.min(previous, index) : match;
         stop.setAttribute("aria-label", data.name);
       }
@@ -286,7 +298,7 @@
     if (rendered && current) { current.update(rendered); return false; }
     if (data && current && current.data === data) return false;
     if (current) { current.remove(); charts.delete(set); }
-    if (!data?.positions?.length || (!rendered && !data.drawings?.length)) return false;
+    if (!data?.count && !data?.positions?.length || (!rendered && !data.drawings?.length)) return false;
     charts.set(set, Chart(set, data, rendered));
     return true;
   }

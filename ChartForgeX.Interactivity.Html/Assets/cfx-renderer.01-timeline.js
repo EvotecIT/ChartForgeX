@@ -55,8 +55,8 @@
   // Limits and bands across the value axis, such as a threshold.
   function captureReferences(references, type) {
     if (references === undefined || references === null) return null;
-    if (!Array.isArray(references) || references.length > 16 || !paths.has(type) && type !== "column" && type !== "stacked")
-      throw new TypeError("ChartForgeX: line, area, stacked area, column and stacked charts take up to 16 references.");
+    if (!Array.isArray(references) || references.length > 16 || !paths.has(type) && !["column", "stacked", "scatter"].includes(type))
+      throw new TypeError("ChartForgeX: line, area, stacked area, scatter, column and stacked charts take up to 16 references.");
     return Object.freeze(references.map(item => {
       const from = item?.value, to = item?.to ?? from, opacity = item?.opacity ?? .14;
       if (!Number.isFinite(from) || !Number.isFinite(to) || typeof opacity !== "number" || !(opacity >= 0 && opacity <= 1)

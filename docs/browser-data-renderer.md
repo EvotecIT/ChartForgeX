@@ -38,7 +38,7 @@ document.getElementById("close-chart").addEventListener("click", () => {
 
 ## Data contract
 
-The supported types are `line`, `area`, `stacked-area`, `bar` (horizontal), `column`, `stacked` (vertical), `win-loss`, `bullet`, `donut`, `gauge`, `state-timeline` and `heatmap`. Bullet accepts a measure series and an optional target series. Win/loss draws the sign and returns the original numeric value when selected.
+The supported types are `line`, `area`, `stacked-area`, `scatter`, `bar` (horizontal), `column`, `stacked` (vertical), `win-loss`, `bullet`, `donut`, `gauge`, `state-timeline` and `heatmap`. Bullet accepts a measure series and an optional target series. Win/loss draws the sign and returns the original numeric value when selected.
 
 Lines, areas and stacked areas take an optional `step` of `start`, `middle` or `end`, which joins each pair of values with a horizontal and a vertical run instead of a straight segment, changing value at the earlier value, halfway between them or at the later value, as `ChartStepPosition` does. As in the native drawing, a series' first start step and last end step also draw the outer run the steps leave out, half the neighbouring interval long and kept inside the plot. A stacked area stacks each category's values in series order, positive values up from zero and negative values down from it, as stacked columns do; a series without a value at a category leaves the stack there to the others and breaks its own area.
 
@@ -49,6 +49,17 @@ const chart = ChartForgeXRenderer.create(host, {
   series: [{ id: "p1", name: "P1", values: [2, 3, null] }, { id: "p2", name: "P2", values: [5, 4, 6] }]
 });
 ```
+
+A scatter takes numbers on both axes. Each series has its own `x` and `values`, one of each per point, and no `categories`:
+
+```javascript
+const chart = ChartForgeXRenderer.create(host, {
+  type: "scatter", label: "Latency by payload",
+  series: [{ id: "eu", name: "Europe", x: [1.2, 3.4, 8], values: [21, 25, 48], labels: ["web-01", "web-02", "web-03"] }]
+});
+```
+
+`x` needs a finite number per point; a `null` value leaves the point out. Optional `ids` name the points across updates (without them a point is named by its place in the series), `labels` are shown instead of `x` in tooltips and accessible names, and `texts` replace the plain number of the value. Both axes fit the data on clean steps and don't start at zero. Points that share little room lose their surface ring, by the rule native scatters use, so a crowd stays readable; the ring takes `--cfx-color-surface`. Scatters take `valueTicks`, `valueLabels` and `references`. They change with `update` and `replaceSeries`, not `append`, and have no period to zoom into.
 
 A donut takes one series of nonnegative values, one per category; each category is a slice and a legend entry, and the total sits in the centre. A gauge takes one category, a value series and an optional target series, plus optional `minimum` (default 0) and `maximum` (default the larger of 1 and the values). Its arc and hole follow the native gauge and donut defaults.
 
@@ -80,15 +91,32 @@ Each cell is named by its row, column, state and tooltip, as its `<title>` and a
 
 Any chart takes an optional `paint` of `{ text, muted, grid, series }`: colours or colour expressions for titles and legends, axis labels, grid lines and each series. Expressions may use `var()`, `color-mix()`, `rgb()`, `hsl()`, `oklch()` and `oklab()`; they are written as presentation attributes, so no style attribute is needed.
 
-Each category has a unique nonempty `id` and a visible `label`. Each series has a unique nonempty `id`, a visible `name` and exactly one finite number or `null` per category. A series may add `texts`, one string or `null` per category, which its mark titles show in place of the plain number, and a line, area, stacked-area, column, bar or stacked chart may add `valueTicks`, two to twenty-one increasing numbers its value axis is drawn on (without them it draws clean steps such as 0, 20, 40 that cover the data), and `valueLabels`, one string per value tick from the lowest to the highest. A chart written as data carries the clean ticks its native drawing ends its value axis on. Texts and labels describe the values as given, so a later `update` or `append` draws plain numbers again. Null observations leave gaps in lines and areas. Zero observations retain zero ink and have a separate pointer target when selection is enabled. Strings are limited to 2,000 characters (a `description` to 1,000,000, since a generated one names every row), categories to 10,000 and series to 32. Sparse arrays and numeric domains whose span overflows are rejected.
+Each category has a unique nonempty `id` and a visible `label`. Each series has a unique nonempty `id`, a visible `name` and exactly one finite number or `null` per category. A series may add `texts`, one string or `null` per category, which its mark titles show in place of the plain number, and a line, area, stacked-area, column, bar or stacked chart may add `valueTicks`, two to twenty-one increasing numbers its value axis is drawn on (without them it draws clean steps such as 0, 20, 40 that cover the data), and `valueLabels`, one string per value tick from the lowest to the highest. A chart written as data carries the clean ticks its native drawing ends its value axis on. Texts and labels describe the values as given, so a later `update` or `append` draws plain numbers again. Null observations leave gaps in lines and areas. Zero observations retain zero ink and have a separate pointer target when selection is enabled. Strings are limited to 2,000 characters (a `description` to 1,000,000, since a generated one names every row), series to 32 and categories to 10,000, except in [long lines and scatters](#long-lines-and-scatters). Sparse arrays and numeric domains whose span overflows are rejected.
 
-For line, area and stacked-area charts, optional ISO date strings in category `instant` fields give proportional time spacing. Every category must then have a valid instant, strictly increasing in the supplied order. Other chart types use category bands. Lines, areas, stacked areas and columns also take `references`, up to 16 of `{ value, to?, label?, showLabel?, paint?, opacity? }`: a limit at `value`, or a band from `value` to `to`. With `showLabel: false` the label only names the limit for assistive technology. The value axis always reaches them.
+For line, area and stacked-area charts, optional category `instant` fields, as ISO date strings or milliseconds since 1970, give proportional time spacing. Milliseconds spare a long series the parsing. Every category must then have a valid instant, strictly increasing in the supplied order. Other chart types use category bands. Lines, areas, stacked areas and columns also take `references`, up to 16 of `{ value, to?, label?, showLabel?, paint?, opacity? }`: a limit at `value`, or a band from `value` to `to`. With `showLabel: false` the label only names the limit for assistive technology. The value axis always reaches them.
 
 `compact: true` omits headings, legends and axes for chart cells.
 
-A line or area with more observations than the plot has room for draws one shape per series instead of an element per observation, so its element count follows the width of the drawing and not the length of the data. Peaks and dips in every pixel column are kept. Each observation is still reachable: a click selects the nearest one, and the arrow keys, Home and End read them one by one through a single mark that moves.
+### Long lines and scatters
 
-Selection supports click, Enter and Space. Arrow keys, Home and End move between marks. Stable category and series IDs preserve focus across updates. If a focused mark disappears, focus moves to the first remaining mark of its series, then the first mark, or the empty drawing. The selected mark keeps an outline across redraws. `onSelect` receives an immutable `{ categoryId, seriesId, value }` record.
+Lines, areas and stacked areas take up to 250,000 categories, and scatters up to 250,000 points a series, with at most 1,000,000 values in all: ten series of 100,000, for example. Other types draw an element per value and keep the limit of 10,000 categories. `append` counts against the same limits, so give a feed a `maximum` or `span`.
+
+A line or area with more observations than the plot has room for draws one shape per series instead of an element per observation, so its element count follows the width of the drawing and not the length of the data. Once it holds more than two samples per pixel, each device pixel column keeps its first, last, lowest and highest sample and both sides of every gap, so a single spike or a missing sample never vanishes. A stacked area keeps the same samples for every series, so neighbouring areas still share their boundary. Zooming samples the full data again for the period on show. A scatter that is crowded or has more than 500 points draws one shape per series too, leaving out points another covers in the same device pixel.
+
+Only the drawing is reduced. Tooltips, hover values, `onSelect`, `selection()` and the accessible names report the values as given, and each observation is still reachable: a click selects the nearest one, and the arrow keys, Home and End read them one by one through a single mark that moves. A scatter is read by series, then from left to right. The observation under the pointer is found in an ordered index, not by looking at every point.
+
+Measured on 27 December 2026 on an Apple M5 Max in headless Chromium at 1200 by 360 pixels, with other work running on the machine. Each number is the median of five pages. *Drawn* is `create` and two animation frames, so 33 ms is the least it can be; the other columns are script time for one pointer move, one arrow key and one `append` to a full window.
+
+| Chart | Drawn | `create` alone | Pointer move | Arrow key | `append` |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Line, 10,000 samples | 33 ms | 13 ms | 0.1 ms | 1.2 ms | 0.8 ms |
+| Line, 100,000 samples | 44 ms | 36 ms | 0.2 ms | 2.8 ms | 3.0 ms |
+| Four lines, 100,000 samples each | 59 ms | 46 ms | 0.3 ms | 8.3 ms | 7.1 ms |
+| Three stacked areas, 100,000 samples each | 75 ms | 57 ms | 0.3 ms | 12.5 ms | 10.7 ms |
+| Scatter, 10,000 points | 33 ms | 13 ms | 0.1 ms | 1.9 ms | |
+| Scatter, 100,000 points | 50 ms | 37 ms | 0.1 ms | 10.1 ms | |
+
+Selection supports click, Enter and Space. Arrow keys, Home and End move between marks. Stable category and series IDs preserve focus across updates. If a focused mark disappears, focus moves to the first remaining mark of its series, then the first mark, or the empty drawing. The selected mark keeps an outline across redraws. `onSelect` receives an immutable `{ categoryId, seriesId, value }` record; for a scatter `categoryId` is the point's id and the record adds its `x`.
 
 ## Charts written as their data
 
@@ -130,7 +158,7 @@ The page loads `HtmlChartDataAssets.ReaderScriptFile` and then `HtmlDataChartAss
 
 The drawing comes from the data, so it follows the chart's palette, state colours and patterns, heatmap gap, radius and column window, and titles, but not every native layout rule or font measurement. Value ticks and mark titles use the chart's value format, so units, percentages and durations read as in the width set. Its paints are those of the width set: with `ThemeMode.Auto` the fragment carries the same scoped theme properties, and cells, series, text and grid lines are painted with the same `var(--cfx-auto-…)` and `color-mix()` expressions, so the drawing follows `prefers-color-scheme` and the page's shared `--hfx-*` colour roles. Light and Dark charts carry literal colours. `CfxEnhance.data(element)` reads the block of a data chart as it reads a width set's, so tables built from it keep working; a heatmap reads as a table of its rows, with one column per period and the state of each cell. Without scripts the element stays empty.
 
-Set `HtmlWidthSetOptions.Hover` to show the same [hover values as a width set](enhance.md#values-on-script-free-width-sets) on a data-rendered line, area or stacked-area chart, straight or stepped, including time axes. A stacked area shows each series' own value, not its running total. Load `HtmlChartDataAssets.Files()` (the reader, hover script and stylesheet) and `HtmlDataChartAssets.ScriptFile`. Pointer and keyboard navigation read the series at the nearest sample, with the chart's formatting and gap labels. The hover runtime follows the current SVG when the host resizes or the accepted data changes. It uses SVG presentation attributes and the shared stylesheet under the same CSP as width-set hover. When mounting charts inside a same-origin frame, include the hover stylesheet in that frame to style the chart's guide and focus ring.
+Set `HtmlWidthSetOptions.Hover` to show the same [hover values as a width set](enhance.md#values-on-script-free-width-sets) on a data-rendered line, area or stacked-area chart, straight or stepped, including time axes. A stacked area shows each series' own value, not its running total. Load `HtmlChartDataAssets.Files()` (the reader, hover script and stylesheet) and `HtmlDataChartAssets.ScriptFile`. Pointer and keyboard navigation read the series at the nearest sample, with the chart's formatting and gap labels. A scatter that a page creates in such an element shows the nearest point within reach, with a ring around it. The hover runtime follows the current SVG when the host resizes or the accepted data changes. It uses SVG presentation attributes and the shared stylesheet under the same CSP as width-set hover. When mounting charts inside a same-origin frame, include the hover stylesheet in that frame to style the chart's guide and focus ring.
 
 ## Layout and lifetime
 
@@ -216,6 +244,6 @@ Charts with the same `RangeGroup` (`range: { group }`) always show the same peri
 
 `range()` returns `{ from, to }` as ISO instants, or `null` for all of it, and `setRange({ from, to } | null)` changes it. Each change raises a bubbling `cfxrange` event whose detail is `{ from, to, group, linked }`; `linked` is true on the charts that followed. Interactive charts prepared in .NET link among themselves through `Interaction.GroupName` and `ChartInteractionFeatures.SynchronizedCharts`; use `cfxrange` and `setRange` to join the two kinds on one page.
 
-Set `--cfx-color-text`, `--cfx-color-border` and `--cfx-series-1` through `--cfx-series-32` on the host to inherit a page's theme. Labels are inserted as text. Titles expose complete labels when the axis or legend shortens them.
+Set `--cfx-color-text`, `--cfx-color-border`, `--cfx-color-surface` (scatter rings) and `--cfx-series-1` through `--cfx-series-32` on the host to inherit a page's theme. Labels are inserted as text. Titles expose complete labels when the axis or legend shortens them.
 
 The resources under `Assets/cfx-renderer.*.js` are the parts of one template. Distribute the resolved `Script` or `ScriptFile` output so the browser receives the native policy from the same package version.

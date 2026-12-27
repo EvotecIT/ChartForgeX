@@ -33,7 +33,36 @@ internal static class BrowserDataExamples {
             </script></body></html>
             """;
         File.WriteAllText(Path.Combine(output, "browser-data-charts.html"), page.Replace("__RENDERER__", script));
+        WriteLongData(output, script);
         WriteLiveConsole(output);
+    }
+
+    // A long line and a crowded scatter with values made in the page: drag to zoom the line, move over either to read its values.
+    private static void WriteLongData(string output, string script) {
+        File.WriteAllText(Path.Combine(output, "browser-long-data.html"), """
+            <!doctype html><html lang="en"><head><meta charset="utf-8">
+            <meta name="viewport" content="width=device-width,initial-scale=1"><title>Long browser data</title><style>
+            :root{color-scheme:light dark;--cfx-color-surface:light-dark(#fff,#16181c);--cfx-color-text:light-dark(#334155,#e2e4e7);--cfx-color-border:light-dark(#e2e8f0,#272a30);--cfx-series-1:light-dark(#2a78d6,#4a90ea);--cfx-series-2:light-dark(#0f9f8c,#22b39e)}
+            body{font:16px system-ui;margin:24px auto;padding:0 16px;max-width:1100px;color:var(--cfx-color-text);background:light-dark(#f8fafc,#0e1013)}
+            section{background:var(--cfx-color-surface);border:1px solid var(--cfx-color-border);border-radius:12px;padding:16px;margin:16px 0}
+            [role=button]:focus-visible,svg:focus-visible{outline:2px solid currentColor;outline-offset:2px}__HOVER__</style></head><body>
+            <h1>Long browser data</h1><p>Drag across the line to look at a period; double-click to return.</p>
+            <section><div id="line" class="chartforgex-data" data-cfx-hover="no data"></div></section>
+            <section><div id="scatter" class="chartforgex-data" data-cfx-hover="no data"></div></section>
+            <script>__READER__</script><script>__HOVERJS__</script><script>__RENDERER__</script><script>
+            let seed = 7;
+            const random = () => (seed = seed * 16807 % 2147483647) / 2147483647, start = Date.UTC(2026, 0, 1), size = 100000;
+            const load = Array.from({ length: size }, (_, i) => i > 42000 && i < 44000 ? null : Math.round((55 + Math.sin(i / 7000) * 20 + random() * 6) * 10) / 10);
+            load[61803] = 187.5; // One sample in a hundred thousand.
+            ChartForgeXRenderer.create(document.getElementById("line"), { type: "line", label: "Requests per second, one sample a minute",
+              categories: load.map((_, i) => ({ id: String(i), label: new Date(start + i * 60000).toISOString().slice(5, 16).replace("T", " "), instant: start + i * 60000 })),
+              series: [{ id: "requests", name: "Requests", values: load }] }, { range: true });
+            const cloud = (id, name, x, y) => { const points = Array.from({ length: 5000 }, () => [x + (random() + random() + random() - 1.5) * 30, random() + random() + random() - 1.5]);
+              return { id, name, x: points.map(point => Math.round(point[0] * 10) / 10), values: points.map(point => Math.round((y + (point[0] - x) * .5 + point[1] * 16) * 10) / 10) }; };
+            ChartForgeXRenderer.create(document.getElementById("scatter"), { type: "scatter", label: "Latency by payload size", series: [cloud("dc1", "DC1", 60, 40), cloud("dc2", "DC2", 95, 72)] });
+            </script></body></html>
+            """.Replace("__HOVER__", HtmlChartDataAssets.HoverStyleSheet).Replace("__READER__", HtmlChartDataAssets.ReaderScript.Replace("</", "<\\/"))
+            .Replace("__HOVERJS__", HtmlChartDataAssets.HoverScript.Replace("</", "<\\/")).Replace("__RENDERER__", script));
     }
 
     // A monitoring page: .NET writes the first hour as data, the page appends results, and both charts show the same period.
