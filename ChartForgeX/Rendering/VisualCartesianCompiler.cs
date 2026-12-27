@@ -184,7 +184,8 @@ internal static partial class VisualCartesianCompiler {
         // Caption placement needs the actual marks before the background band layer is
         // emitted. Collect those marks once; ordinary charts keep the direct builder path.
         var seriesBuilder = chart.Annotations.Any(annotation => annotation.IsBand && annotation.ShowLabel && annotation.Label.Length > 0)
-            ? new VisualSceneBuilder(builder.Size, context.Font, context.NativeTextCapture) : builder;
+            ? new VisualSceneBuilder(builder.Size, context.Font, context.NativeTextCapture) { PixelsOnly = builder.PixelsOnly } : builder;
+        var crowded = ScatterIsCrowded(chart, context, plot, map, secondaryMap, stacks, resolvedLayout.AxisLabels);
         {
             if (ReferenceEquals(seriesBuilder, builder)) {
                 DrawAnnotations(chart, context, builder, plot, map, colors, true, obstacles, constrainXToPlot: xViewport != null,
@@ -203,7 +204,7 @@ internal static partial class VisualCartesianCompiler {
                     else if (pointSeries)
                         DrawPoints(chart, context, seriesBuilder, plot, seriesMap, stacks, index, colors, labels, obstacles, colorScales[index], clipMarks,
                             horizontal ? series.ValueAxis == ChartAxisSide.Secondary ? sourceViewport?.SecondaryX : xViewport : xViewport,
-                            horizontal ? yViewport : series.ValueAxis == ChartAxisSide.Secondary ? sourceViewport?.SecondaryY : yViewport);
+                            horizontal ? yViewport : series.ValueAxis == ChartAxisSide.Secondary ? sourceViewport?.SecondaryY : yViewport, crowded: crowded && series.Kind == ChartSeriesKind.Scatter);
                     else DrawExtensionSeries(chart, context, seriesBuilder, plot, seriesMap, stacks, index, colors, labels, obstacles, bubbleScale, categoryCaptions, colorScales[index],
                         horizontal ? series.ValueAxis == ChartAxisSide.Secondary ? sourceViewport?.SecondaryX : xViewport : xViewport,
                         horizontal ? yViewport : series.ValueAxis == ChartAxisSide.Secondary ? sourceViewport?.SecondaryY : yViewport);
@@ -212,7 +213,7 @@ internal static partial class VisualCartesianCompiler {
             var valueLast = seriesBuilder.ValueBoundary();
             if (ReferenceEquals(seriesBuilder, builder))
                 CaptureCartesianValues(chart, context, builder, plot, range, secondaryRange, fullRange, fullSecondaryRange,
-                    map, secondaryMap, coordinates, stacks, axisLabels, valueFirst, valueLast, sourceViewport);
+                    map, secondaryMap, coordinates, stacks, axisLabels, valueFirst, valueLast, sourceViewport, crowded);
             if (!ReferenceEquals(seriesBuilder, builder)) {
                 DrawAnnotations(chart, context, builder, plot, map, colors, true, obstacles, constrainXToPlot: xViewport != null,
                     xViewport: xViewport, yViewport: yViewport, secondaryYViewport: sourceViewport?.SecondaryY, secondaryThresholdWindow: secondaryAnnotationWindow,
@@ -282,6 +283,16 @@ internal static partial class VisualCartesianCompiler {
     private static IDisposable PointGroup(VisualSceneBuilder builder, ChartSeries series, int seriesIndex, int pointIndex, ChartRect bounds, ResolvedPointLabel resolvedLabel, ChartLabels chartLabels, ChartStackPoint? stack = null, ChartSeriesColorSurface? colorSurface = null, bool visible = true) {
         var point = series.RenderPoints[pointIndex];
         var id = PointId(seriesIndex, pointIndex);
+        if (builder.PixelsOnly && series.HistogramBinLayout == null) {
+            // Item styles and mark states read these facts; nothing else is painted from a point's metadata.
+            var paintFacts = new Dictionary<string, string>(4) {
+                ["data-cfx-series"] = Number(seriesIndex), ["data-cfx-point"] = Number(pointIndex),
+                ["data-cfx-source-point"] = Number(pointIndex < series.SourcePointIndices.Count ? series.SourcePointIndices[pointIndex] : pointIndex)
+            };
+            if (!visible) paintFacts["data-cfx-visible"] = "false";
+            builder.AddRegion(new VisualSemanticRegion(id, "point", bounds));
+            return builder.PushGroup(id, "point", paintFacts);
+        }
         var label = series.Name + ": " + resolvedLabel.DisplayedText + " (" + ChartNumericFormatter.FormatCoordinate(point.X) + ", " + ChartNumericFormatter.FormatCoordinate(point.Y) + ")";
         if (series.HistogramBinLayout != null) label = HistogramPointDescription(series, pointIndex, resolvedLabel.DisplayedText);
 

@@ -62,6 +62,11 @@ public sealed partial class ChartValueFormat {
         return Math.Abs(value) >= WholeDigitsLimit ? value.ToString("G15", Culture) : value.ToString("#,0.###", Culture);
     }
 
+    /// <summary>Formats as <see cref="FormatInFull(double)"/>, where the automatic policy keeps up to <paramref name="decimals"/> decimals.</summary>
+    internal string FormatInFull(double value, int decimals) =>
+        _notation != Notation.ExistingValue || decimals <= 3 || !(Math.Abs(value) >= Math.Pow(10, -decimals)) || !(Math.Abs(value) < WholeDigitsLimit)
+            ? FormatInFull(value) : value.ToString("#,0." + new string('#', decimals), Culture);
+
     // Every whole number below 10^15 is exact in a double, so the table can write all of its digits.
     private const double WholeDigitsLimit = 1e15;
 

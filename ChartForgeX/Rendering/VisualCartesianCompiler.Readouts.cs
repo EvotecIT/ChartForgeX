@@ -7,6 +7,7 @@ namespace ChartForgeX.Rendering;
 internal static partial class VisualCartesianCompiler {
     private static void CaptureReadouts(Chart chart, VisualSceneBuilder builder, ChartRange range,
         ChartRange? secondaryRange, AxisLabelCache cache, bool horizontal, bool secondaryOnly, double spacing) {
+        if (builder.PixelsOnly) return;
         var x = horizontal ? HorizontalAxes(chart, cache).Value : chart.Options.XAxis;
         var y = horizontal ? HorizontalAxes(chart, cache).Category : chart.Options.YAxis;
         var secondary = ChartCartesianOrientation.ValueAxis(chart, ChartAxisSide.Secondary);

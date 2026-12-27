@@ -18,6 +18,8 @@ internal sealed partial class VisualSceneBuilder {
                 || !int.TryParse(ordinal, NumberStyles.None, CultureInfo.InvariantCulture, out var seriesIndex)
                 || seriesIndex < 0 || seriesIndex >= chart.Series.Count) continue;
             var series = chart.Series[seriesIndex];
+            // Derived box plot groups decide which authored mark options paint, so they keep their identity in every export.
+            if (PixelsOnly && series.BoxPlotQuartileEstimator == null) continue;
             var selectedValue = axes == null ? null : axes.Horizontal
                 ? series.ValueAxis == ChartAxisSide.Secondary ? axes.SecondaryX : axes.X
                 : series.ValueAxis == ChartAxisSide.Secondary ? axes.SecondaryY : axes.Y;
@@ -42,6 +44,7 @@ internal sealed partial class VisualSceneBuilder {
         }
         CaptureItemStyles(chart);
         CaptureMarkOptions(chart);
+        if (PixelsOnly) return;
         CaptureSeriesFormatting(chart);
         CompleteValueIdentity();
     }

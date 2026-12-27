@@ -58,8 +58,8 @@ test('periods carry state, quiet flag, open end, detail and link', () => {
 });
 
 test('unknown versions and broken blocks are refused', () => {
-  for (const block of [{ ...base, v: 2 }, '{', 'null', null]) assert.equal(read(block).data, null);
-  assert.match(read({ ...base, v: 2 }).warnings[0], /version 2 is not supported/);
+  for (const block of [{ ...base, v: 3 }, '{', 'null', null]) assert.equal(read(block).data, null);
+  assert.match(read({ ...base, v: 3 }).warnings[0], /version 3 is not supported/);
   const { data } = read({ ...base, k: 'unsupported', total: 0, u: [['p', 'Share', 'Pie']] });
   assert.deepEqual([data.rows(), data.periods(), data.unsupported], [[], [], [{ key: 'p', name: 'Share', kind: 'Pie' }]]);
 });
@@ -75,6 +75,11 @@ test('packed lists restore negative, large and missing numbers', () => {
   const { data } = read({ ...base, f: [['', '', 0]], xs: [{ s: 1, u: 1, d: '%###' }], s: [{ key: 'a', name: 'A', kind: 'Line', y: packed([79, 78, null, 1000, 0]) }] });
   assert.deepEqual(data.rows().map(row => row.cells[0] && row.cells[0].value), [79, 78, null, 1000, 0]);
   assert.deepEqual(data.rows().map(row => row.x), [1, 2, 3, 4, 5]);
+});
+
+test('decimal positions of a scatter are exact, with a row for each point', () => {
+  const { data } = read({ ...base, v: 2, f: [['', '', 0, 0, 1, '.', '']], xs: [{ s: 7, u: 1, e: 2, d: [22, 0, 1006] }], s: [{ key: 'a', name: 'A', kind: 'Scatter', y: [5, 6, 7, 8] }] });
+  assert.deepEqual(data.rows().map(row => [row.x, row.cells[0].value]), [[0.07, 5], [0.29, 6], [0.29, 7], [10.35, 8]]);
 });
 function packed(values) {
   let alphabet = '', last = 0, text = '';

@@ -480,13 +480,17 @@ Graph image nodes stretch the complete source image to the configured image rect
 
 A line, area, stacked-area or column chart created without `valueTicks` ends its value axis on clean steps (0, 20, 40) rather than on five equal parts of its largest value.
 
-`TryRenderData` now accepts state timelines and horizontal limits and bands. Pages that relied on it returning false for them must load `HtmlDataChartAssets.ScriptFile`.
+`TryRenderData` now accepts state timelines and horizontal limits and bands. It also accepts scatters whose points differ only in place, up to 250,000 points a series. Pages that relied on it returning false for them must load `HtmlDataChartAssets.ScriptFile`. `ToDataTable` returns the rows of a chart made of scatters alone, one for each x, instead of listing them as unsupported. It now returns false for charts with a subtitle, and for line, area, column and bar charts with visible data labels, a `TooltipFormatter`, hidden axes or grid, a sparkline or a custom or partial legend: the browser drew those without them. Write the width set when it returns false.
 
 `ChartGanttLaneItem.End` can equal `Start` for an item made with `ChartGanttLaneItem.At`. Code that divides by an item's length checks `IsPoint` first. The constructor still rejects an end that isn't after the start.
 
+## Plain points of dense series in static SVG
+
+`chart.ToSvg()` and static HTML draw a series of 4,096 or more points without an element for each point that has no authored facts. The markers of such a scatter share a path, or are a `<use>` each where their overlaps show. Shorter series are unchanged. To read every point from the SVG, use `chart.ToSvg(new VisualSvgOptions().WithEnhanceHooks(), idScope)`, which draws the same chart; `Prepare(context)` also describes every point. See [dense series in static drawings](https://chartforgex.com/docs/dom-contract/#dense-series-in-static-drawings).
+
 ## Marks in interactive HTML
 
-Interactive HTML carries long mark runs as columns, and the runtime rebuilds the mark elements when it mounts the chart. Bound charts, `ToSvg` and downloads are unchanged. Code that searches interactive HTML text for marks, or for the regions in `data-cfx-prepared-chart`, must read the bound chart or `ToSvg` instead. See [marks on interactive pages](../dom-contract.md#marks-on-interactive-pages).
+Interactive HTML carries long mark runs as columns, and the runtime rebuilds the mark elements when it mounts the chart. Bound charts and downloads are unchanged. Code that searches interactive HTML text for marks, or for the regions in `data-cfx-prepared-chart`, must read the bound chart or a static SVG instead. See [marks on interactive pages](../dom-contract.md#marks-on-interactive-pages).
 
 ## Interactive topology opening view
 

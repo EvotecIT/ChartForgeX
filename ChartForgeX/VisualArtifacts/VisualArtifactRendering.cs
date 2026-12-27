@@ -152,8 +152,8 @@ public static partial class VisualArtifactRendering {
         }
         return artifact.Model switch {
             PreparedVisual prepared => RenderPreparedSvg(artifact, prepared, idScope, fonts),
-            Chart chart => Emit(chart.Prepare(VisualExportRequest.ForChart(chart).Context), chart.Options.SvgColorVariables),
-            ChartGrid grid => Emit(grid.Prepare(VisualExportRequest.ForGrid(grid).Context), grid.SvgColorVariables),
+            Chart chart => Emit(chart.PrepareDrawing(), chart.Options.SvgColorVariables),
+            ChartGrid grid => Emit(grid.PrepareDrawing(), grid.SvgColorVariables),
             TopologyChart topology => RenderTopologySvg(artifact, topology, options, idScope),
             FlowArtifact flow => Emit(flow.Prepare(VisualExportRequest.ForFlow(flow).Context), null),
             SequenceArtifact sequence => Emit(SequencePreparedCompiler.PrepareDefault(sequence), null),

@@ -81,21 +81,21 @@ internal static partial class VisualMarkerScene {
     internal static void Draw(VisualSceneBuilder builder, ChartSeries series, int point, double x, double y, double radius,
         ChartColor fill, SvgPaint fillPaint, string role, ChartColor? stroke = null, double strokeWidth = 1,
         SvgPaint? strokePaint = null, ChartFillPattern pattern = ChartFillPattern.None, ChartColor? backdrop = null,
-        string? patternRole = null, (ChartColor Color, SvgPaint Paint)? quantitativeOutline = null, ChartMarkerOptions? markerOptions = null) {
+        string? patternRole = null, (ChartColor Color, SvgPaint Paint)? quantitativeOutline = null, ChartMarkerOptions? markerOptions = null, bool crowded = false) {
         markerOptions ??= series.ResolvePointMarkers(point);
         if (radius <= 0 || !Enabled(series, markerOptions: markerOptions)) return;
         var first = series.PreparedItemStyle(point)?.Stroke != null ? builder.NodeCount : -1;
-        ResolvePaint(series, point, fill, fillPaint, role, stroke, strokeWidth, strokePaint, pattern, backdrop, patternRole, quantitativeOutline, markerOptions).Paint(builder, x, y, radius);
+        ResolvePaint(series, point, fill, fillPaint, role, stroke, strokeWidth, strokePaint, pattern, backdrop, patternRole, quantitativeOutline, markerOptions, crowded).Paint(builder, x, y, radius);
         if (first >= 0) builder.CaptureMarkerStroke(first);
     }
 
     internal static NativeMarkerPaint CapturePaint(ChartSeries series, int point, ChartColor fill, SvgPaint fillPaint,
-        string role, ChartFillPattern pattern, ChartColor backdrop, string patternRole, ChartMarkerOptions markers) =>
-        ResolvePaint(series, point, fill, fillPaint, role, null, 1, null, pattern, backdrop, patternRole, null, markers).Detached();
+        string role, ChartFillPattern pattern, ChartColor backdrop, string patternRole, ChartMarkerOptions markers, bool crowded) =>
+        ResolvePaint(series, point, fill, fillPaint, role, null, 1, null, pattern, backdrop, patternRole, null, markers, crowded).Detached();
 
     private static NativeMarkerPaint ResolvePaint(ChartSeries series, int point, ChartColor fill, SvgPaint fillPaint, string role,
         ChartColor? stroke, double strokeWidth, SvgPaint? strokePaint, ChartFillPattern pattern, ChartColor? backdrop,
-        string? patternRole, (ChartColor Color, SvgPaint Paint)? quantitativeOutline, ChartMarkerOptions? markerOptions) {
+        string? patternRole, (ChartColor Color, SvgPaint Paint)? quantitativeOutline, ChartMarkerOptions? markerOptions, bool crowded) {
         var markers = markerOptions ?? series.ResolvePointMarkers(point);
         (fill, fillPaint) = ResolveFill(series, point, fill, fillPaint, markers);
         if (UsesQuantitativeOutline(series) && quantitativeOutline.HasValue) {
@@ -120,6 +120,6 @@ internal static partial class VisualMarkerScene {
         if (width <= 0) { stroke = null; strokePaint = null; }
         var dash = outline?.ResolveDash(System.Array.Empty<double>());
         return new NativeMarkerPaint(markers, fill, stroke, width, new VisualScenePaintBinding(fillPaint, strokePaint),
-            dash, role, pattern, backdrop ?? ChartColor.White, patternRole ?? role + "-pattern", ring: HasSurfaceRing(series, markers, backdrop.HasValue, width));
+            dash, role, pattern, backdrop ?? ChartColor.White, patternRole ?? role + "-pattern", ring: !crowded && HasSurfaceRing(series, markers, backdrop.HasValue, width));
     }
 }

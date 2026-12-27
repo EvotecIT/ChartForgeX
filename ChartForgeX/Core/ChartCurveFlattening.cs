@@ -42,9 +42,13 @@ internal static class ChartCurveFlattening {
         return SegmentsForDeviation(Math.Max(first, second) * pixelsPerUnit * 0.75);
     }
 
+    /// <summary>The vertices of <see cref="Ellipse"/>, evenly spread from the right.</summary>
+    internal static int EllipseSegments(double rx, double ry, double pixelsPerUnit) =>
+        Math.Max(8, ArcSegments(Math.Max(rx, ry) * pixelsPerUnit, Math.PI * 2));
+
     /// <summary>An ellipse outline as an open ring (the first point is not repeated).</summary>
     internal static List<ChartPoint> Ellipse(double cx, double cy, double rx, double ry, double pixelsPerUnit) {
-        var segments = Math.Max(8, ArcSegments(Math.Max(rx, ry) * pixelsPerUnit, Math.PI * 2));
+        var segments = EllipseSegments(rx, ry, pixelsPerUnit);
         var points = new List<ChartPoint>(segments);
         for (var i = 0; i < segments; i++) {
             var angle = Math.PI * 2 * i / segments;

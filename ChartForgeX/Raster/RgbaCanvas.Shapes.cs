@@ -53,13 +53,15 @@ internal sealed partial class RgbaCanvas {
             if (polyline == null || polyline.Count == 0) continue;
             var device = new List<ChartPoint>(polyline.Count);
             foreach (var point in polyline) device.Add(new ChartPoint(point.X * _scale, point.Y * _scale));
-            paths.Add(device);
+            // Dashes measure the authored length and mitres reach past the line, so only a solid round-joined stroke can drop hidden points.
+            // Joins beside a flat end reach past it, so its cap has to be round too.
+            paths.Add(pattern == null && lineJoin == RasterLineJoin.Round && lineCap == RasterLineCap.Round ? RasterStroker.CondenseDenseRuns(device) : device);
         }
         var tiled = RasterStroker.ShouldTileDashes(paths, pattern, width, miterLimit, 0, 0, _pixelWidth, _pixelHeight);
         PaintStrokeTiles(tiled, RasterStroker.DashPadding(width, miterLimit), (bounds, budget) => {
             var outline = RasterStroker.CreateOutline(paths, width, lineCap, lineJoin, miterLimit, pattern,
                 phase, 1, bounds.Left * _scale, bounds.Top * _scale, bounds.Right * _scale, bounds.Bottom * _scale, budget);
-            FillContoursPixels(outline, color, RasterFillRule.NonZero, StrokeSubScanlines);
+            FillContoursPixels(outline, color, RasterFillRule.NonZero, StrokeSubScanlines, strokePieces: true);
         });
     }
 
@@ -122,7 +124,7 @@ internal sealed partial class RgbaCanvas {
 
     /// <summary>Fills an ellipse.</summary>
     internal void FillEllipse(double cx, double cy, double rx, double ry, ChartColor color) {
-        if (!(rx > 0) || !(ry > 0) || color.A == 0) return;
+        if (!(rx > 0) || !(ry > 0) || color.A == 0 || TryFillEllipse(cx, cy, rx, ry, color)) return;
         FillContours(new[] { ChartCurveFlattening.Ellipse(cx, cy, rx, ry, _scale) }, color, RasterFillRule.NonZero);
     }
 

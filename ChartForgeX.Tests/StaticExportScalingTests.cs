@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using ChartForgeX.Core;
 using ChartForgeX.Primitives;
+using ChartForgeX.Rendering;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -13,7 +14,8 @@ namespace ChartForgeX.Tests;
 /// </summary>
 [Collection(nameof(RenderingBudgetCollection))]
 public sealed class StaticExportScalingTests {
-    private const int SmallPoints = 2_000;
+    // Both sizes are dense, so a static SVG condenses both; the prepared SVG still describes every point.
+    private const int SmallPoints = 5_000;
     private const int Scale = 4;
     private const double TimeRatioLimit = 8;
     private const double AllocationRatioLimit = 6;
@@ -24,6 +26,7 @@ public sealed class StaticExportScalingTests {
     // Allocation growth is deterministic, so it runs with the ordinary suite.
     [Theory]
     [InlineData("svg")]
+    [InlineData("prepared-svg")]
     [InlineData("png")]
     public void RawLineExportAllocationGrowsLinearlyWithPointCount(string format) {
         var (small, large) = MeasurePair(format);
@@ -35,6 +38,7 @@ public sealed class StaticExportScalingTests {
     [Theory]
     [Trait("Category", "Performance")]
     [InlineData("svg")]
+    [InlineData("prepared-svg")]
     [InlineData("png")]
     public void RawLineExportCostGrowsLinearlyWithPointCount(string format) {
         var (small, large) = MeasurePair(format);
@@ -43,7 +47,11 @@ public sealed class StaticExportScalingTests {
     }
 
     private ((double Milliseconds, long Allocated) Small, (double Milliseconds, long Allocated) Large) MeasurePair(string format) {
-        Func<Chart, int> export = format == "svg" ? chart => chart.ToSvg().Length : chart => chart.ToPng().Length;
+        Func<Chart, int> export = format switch {
+            "svg" => chart => chart.ToSvg().Length,
+            "prepared-svg" => chart => chart.Prepare(VisualExportRequest.ForChart(chart).Context).ToSvg().Length,
+            _ => chart => chart.ToPng().Length
+        };
         var small = Measure(SmallPoints, export);
         var large = Measure(SmallPoints * Scale, export);
         _output.WriteLine($"{format}: {SmallPoints} points {small.Milliseconds:F1} ms / {small.Allocated} bytes; "

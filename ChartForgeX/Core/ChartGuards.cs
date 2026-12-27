@@ -16,10 +16,14 @@ internal static partial class ChartGuards {
         if (value < 0 || value > 1) throw new ArgumentOutOfRangeException(parameterName, value, "Value must be between zero and one.");
     }
 
+    private static bool IsFinite(double value) => !double.IsNaN(value) && !double.IsInfinity(value);
+
     public static List<ChartPoint> Points(IEnumerable<ChartPoint> points, string parameterName) {
         if (points == null) throw new ArgumentNullException(parameterName);
         var materialized = points.ToList();
         for (var i = 0; i < materialized.Count; i++) {
+            // The names are only built for a value that fails: a long series has none to report.
+            if (IsFinite(materialized[i].X) && IsFinite(materialized[i].Y)) continue;
             Finite(materialized[i].X, parameterName + "[" + i.ToString(System.Globalization.CultureInfo.InvariantCulture) + "].X");
             Finite(materialized[i].Y, parameterName + "[" + i.ToString(System.Globalization.CultureInfo.InvariantCulture) + "].Y");
         }
@@ -32,7 +36,7 @@ internal static partial class ChartGuards {
         var points = new List<ChartPoint>();
         var index = 1;
         foreach (var value in values) {
-            Finite(value, parameterName + "[" + (index - 1).ToString(System.Globalization.CultureInfo.InvariantCulture) + "]");
+            if (!IsFinite(value)) Finite(value, parameterName + "[" + (index - 1).ToString(System.Globalization.CultureInfo.InvariantCulture) + "]");
             points.Add(new ChartPoint(index, value));
             index++;
         }

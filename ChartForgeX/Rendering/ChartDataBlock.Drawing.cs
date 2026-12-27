@@ -28,7 +28,10 @@ internal sealed class ChartDataDrawing {
     /// <summary>Gets or sets the most periods and the longest age, in milliseconds, that appended live data keeps.</summary>
     internal (int? Points, double? Age) Live { get; set; }
 
-    /// <summary>Gets or sets whether readers can zoom into a period, the group of charts that follow it, and the name of the reset control.</summary>
+    /// <summary>Gets or sets the axes of a scatter.</summary>
+    internal ChartDataScatter? Scatter { get; set; }
+
+    /// <summary>Gets or sets whether readers can zoom into a period or, in a scatter, an area, the group of charts that follow it, and the name of the reset control.</summary>
     internal (string? Group, string Label)? Range { get; set; }
 }
 
@@ -39,6 +42,9 @@ internal sealed partial class ChartDataBlock {
     /// <summary>The most series and categories of a series chart the browser renderer draws.</summary>
     internal const int MaximumSeries = 32, MaximumCategories = 10000;
 
+    /// <summary>The most categories of a line or area chart, which the browser draws as one shape per series, and the most values of a series chart.</summary>
+    internal const int MaximumPathCategories = 250_000, MaximumValues = 1_000_000;
+
     // Hatch lines are drawn in the backdrop colour at this opacity, as the native pattern tiles draw them.
     private const double HatchOpacity = .45;
 
@@ -47,13 +53,14 @@ internal sealed partial class ChartDataBlock {
 
     /// <summary>
     /// Returns the browser renderer's type for the chart, or null when the renderer can't draw it as the native renderer does:
-    /// mixed or unsupported series kinds, smooth or differently stepped series, mark options, item styles or point colours, annotations, plot regions, additional value
+    /// mixed or unsupported series kinds, smooth or differently stepped series, a subtitle, visible data labels, tooltips, hidden axes or grids, mark options, item styles or point colours, annotations, plot regions, additional value
     /// axes, a value axis that isn't linear or has set bounds, line breaks the data doesn't mark, uneven category positions, or more
-    /// rows, columns, cells, states or series than the renderer takes.
+    /// rows, columns, cells, states or series than the renderer takes. A chart of scatters alone has rules of its own (<see cref="Scatter(Chart)"/>).
     /// </summary>
     internal static string? DrawingType(Chart chart) {
         var all = chart.Series;
-        if (all.Count == 0 || chart.PlotRegions.Count > 0) return null;
+        // The browser has no place for a subtitle.
+        if (all.Count == 0 || chart.PlotRegions.Count > 0 || !string.IsNullOrWhiteSpace(chart.Subtitle)) return null;
         // Mark options, item styles and point colours change single marks, which the data form draws alike.
         if (all.Any(item => item.MarkOptions != null || item.HasItemStyler || item.PointColors.Any(color => color.HasValue)
             || item.RenderPoints.Any(point => point.MarkOptions != null))) return null;
@@ -63,12 +70,19 @@ internal sealed partial class ChartDataBlock {
             || chart.Options.SecondaryXAxis.Reversed || chart.Options.SecondaryYAxis.Reversed) return null;
         if (all.All(series => series.Kind == ChartSeriesKind.Heatmap && series.IsCategoricalHeatmapRow))
             return chart.Annotations.Count == 0 && HeatmapDrawable(chart) ? "heatmap" : null;
+        if (all.All(series => series.Kind == ChartSeriesKind.Scatter)) return Scatter(chart) != null ? "scatter" : null;
         var source = new ChartDataSource(chart);
         if (source.Kind == ChartDataTableKind.Periods) return TimelineDrawable(chart, source) ? "timeline" : null;
         if (source.Kind != ChartDataTableKind.Series || source.Unsupported.Count > 0 || source.Series.Count is 0 or > MaximumSeries) return null;
         // Each series as the native renderer draws it: authored settings, else the theme's defaults for its kind, such as a curve.
         var series = source.Series.Select(item => Effective(chart, item.Source)).ToArray();
         if (series.Length != all.Count) return null;
+        // What the native drawing shows beside the marks and the browser has no place for.
+        var options = chart.Options;
+        if (!options.ShowAxes || !options.ShowGrid || options.IsSparkline
+            || options.Legend.ItemFormatter != null || options.Legend.Items.Count > 0 || options.Legend.ShowPoints
+            || series.Any(item => (item.ShowDataLabels ?? options.DataLabels.Visible ?? false) || item.TooltipFormatter != null || item.PreparedTooltips.Any(text => text != null))
+            || !HidesLegend(chart) && series.Any(item => !item.ShowInLegend)) return null;
         var first = series[0];
         // The browser draws solid segments, straight or stepped alike in every series, stacks values as they are and spaces time
         // by elapsed time. Step lines and areas are lines and areas that step.
@@ -97,6 +111,7 @@ internal sealed partial class ChartDataBlock {
         if (type == null || type is not ("line" or "area" or "stacked-area") && first.Interpolation != ChartInterpolation.Linear) return null;
         // The browser places values on a linear axis from zero over the data, and draws a line through every sample.
         var axis = ChartCartesianOrientation.ValueAxis(chart, first.ValueAxis);
+        if (!axis.Visible || !ChartCartesianOrientation.CategoryAxis(chart).Visible) return null;
         if (axis.Scale != ChartScaleKind.Linear || axis.Max.HasValue || axis.Min is double min && (min != 0 || series.Any(item => item.RenderPoints.Any(point => point.Y < 0))))
             return null;
         // The native drawing fits its value ticks to measured spacing and label density; the browser doesn't measure them.
@@ -105,7 +120,8 @@ internal sealed partial class ChartDataBlock {
         var categoryAxis = ChartCartesianOrientation.CategoryAxis(chart);
         if (categoryAxis.Scale is not (ChartScaleKind.Linear or ChartScaleKind.Time) || categoryAxis.Min.HasValue || categoryAxis.Max.HasValue) return null;
         var keys = source.Keys();
-        if (keys.Length == 0 || keys.Length > MaximumCategories || keys.Any(key => key.Occurrence > 0)) return null;
+        if (keys.Length == 0 || keys.Length > (type is "line" or "area" or "stacked-area" ? MaximumPathCategories : MaximumCategories)
+            || (long)keys.Length * series.Length > MaximumValues || keys.Any(key => key.Occurrence > 0)) return null;
         // One stacked-area group, stacked as the native layout stacks it (ChartStackLayout). Its aligned missing-data policies add
         // vertices where a member has no value, which the browser doesn't; with a value in every row they draw alike.
         if (type == "stacked-area" && first.StackedAreaMissingData != ChartStackedAreaMissingDataPolicy.Independent
@@ -170,6 +186,9 @@ internal sealed partial class ChartDataBlock {
             && ChartCategoryGroupPlan.TryCreateMatrix(chart.Options.YAxis, Enumerable.Range(1, rows.Count).Select(index => (double)index), horizontal: true) == null;
     }
 
+    // Without a request the browser names every series, also a single one.
+    private static bool HidesLegend(Chart chart) => !chart.Options.Legend.Visible || chart.Series.All(series => !series.ShowInLegend);
+
     // Texts the browser renderer takes: at most 2,000 characters, and not blank where it needs one.
     private static bool Fits(string? text, bool required = false) =>
         text == null ? !required : text.Length <= 2000 && (!required || !string.IsNullOrWhiteSpace(text));
@@ -190,11 +209,18 @@ internal sealed partial class ChartDataBlock {
         // Text, axis text and grid lines, painted as the native drawing paints them.
         var theme = _chart.Options.ThemeMode == ThemeMode.Auto ? _chart.Options.Theme.ResolvePresentation(ThemeMode.Light) : _chart.Options.ResolvedTheme;
         json.Name("ink").Open('[').Text(Paint(drawing, theme.Text, 1, SvgColorRole.Text)).Text(Paint(drawing, theme.Text2, 1, SvgColorRole.Text))
-            .Text(Paint(drawing, theme.Grid, 1, SvgColorRole.Grid)).Close(']');
+            .Text(Paint(drawing, theme.Grid, 1, SvgColorRole.Grid));
+        // The rings around points are drawn in the colour behind them.
+        if (drawing.Scatter != null) json.Text(Paint(drawing, ChartStateMark.Backdrop(_chart), 1, SvgColorRole.Surface));
+        json.Close(']');
         if (drawing.Type == "heatmap") WriteHeatmap(json, drawing);
         else if (drawing.Type == "timeline") WriteTimeline(json, drawing);
         else {
-            WriteValueTicks(json, drawing);
+            if (drawing.Scatter != null) WriteScatter(json, drawing);
+            else {
+                WriteValueTicks(json, drawing);
+                if (HidesLegend(_chart)) json.Name("nolegend").Number(1);
+            }
             WriteReferences(json, drawing);
         }
         if (drawing.Live.Points.HasValue || drawing.Live.Age.HasValue) {
@@ -250,9 +276,9 @@ internal sealed partial class ChartDataBlock {
         if (horizontal && ChartCartesianOrientation.UsesLegacyCategoryLabels(_chart)) policy.Labels.Clear();
         if (!ChartValueAxisRange.Applies(policy)) return null;
         if (high - low >= 2 && ChartValueAxisRange.IsCountData(_chart.Series.SelectMany(series => series.RenderPoints).Select(point => point.Y))) policy.IntegerTicks = true;
-        // The browser's plot is its height less the title or legend band above it and the category axis below (cfx-renderer drawing()).
+        // The browser's plot is its height less the title and legend above it and the category axis below (cfx-renderer drawing()).
         if (!horizontal && !policy.HasExplicitTickCount && !policy.IntegerTicks && !policy.HasFixedTicks)
-            policy.TickCount = VisualCartesianCompiler.VerticalStartCount(policy.TickCount, drawing.Height - (string.IsNullOrWhiteSpace(drawing.Title) ? 42 : 68) - 58);
+            policy.TickCount = VisualCartesianCompiler.VerticalStartCount(policy.TickCount, drawing.Height - (string.IsNullOrWhiteSpace(drawing.Title) ? 42 : HidesLegend(_chart) ? 46 : 68) - 58);
         double start = low, end = high;
         IReadOnlyList<double> ticks;
         try { ticks = ChartValueAxisRange.Snap(policy, ref start, ref end, ChartTicks.GenerateInside(policy, low, high)); }

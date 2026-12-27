@@ -191,5 +191,8 @@ public sealed partial class PreparedVisual {
         return VisualSceneRasterRenderer.Render(_scene, options.Scale, options.Supersampling, options.PixelBudget, options.TextHinting);
     }
     /// <summary>Exports PNG from the native raster backend.</summary>
-    public byte[] ToPng(VisualRenderOptions? options = null) => PngWriter.WriteRgba(ToRgbaImage(options));
+    public byte[] ToPng(VisualRenderOptions? options = null) {
+        options ??= new VisualRenderOptions();
+        return VisualSceneRasterRenderer.RenderPng(_scene, options.Scale, options.Supersampling, options.PixelBudget, options.TextHinting);
+    }
 }

@@ -45,9 +45,19 @@ These attributes identify data marks in every family and carry the display text 
 
 ### Marks on interactive pages
 
-Interactive HTML writes a run of 16 or more neighbouring marks once, as columns in `<g data-cfx-marks>`, with their painted children after it. The runtime rebuilds one element per mark before the chart is bound, with the roles, attributes and accessible names on this page, so host scripts and styles find them as before. `ToSvg` and downloaded SVG always carry the marks as elements.
+Interactive HTML writes a run of 16 or more neighbouring marks once, as columns in `<g data-cfx-marks>`, with their painted children after it. The runtime rebuilds one element per mark before the chart is bound, with the roles, attributes and accessible names on this page, so host scripts and styles find them as before. Downloaded SVG and `Prepare(...)` followed by `ToSvg` always carry the marks as elements; `ToSvg` on the chart does too, except for the [plain points of dense series](#dense-series-in-static-drawings).
 
 Read marks, `data-cfx-prepared-chart` or their accessible names after the chart's `data-cfx-runtime-bound` attribute is `true`. The runtime mounts the charts on the page when it starts; for a chart you insert later, call `ChartForgeXCharts.mount(root)` first. `data-cfx-marks` and its contents are not part of the contract. Without JavaScript the drawing is complete, but the marks in such a run have no accessible names of their own; the chart's title and description still do.
+
+### Dense series in static drawings
+
+`chart.ToSvg()`, `chart.ToCompactSvg()`, `chart.ToHtmlFragment()`, `chart.ToHtmlPage()`, their file variants and the same exports of chart grids and artifacts draw a series of 4,096 or more points without an element for each plain point. A plain point has no marker settings, colour, pattern, label, tooltip, observation ID or mark options of its own; all others keep their element and attributes. A marker on a line keeps the element of its point, so a line that marks only its last point keeps that one, and a line that marks each point keeps them all. A series also keeps every point when it shows data labels, has series mark options or an item style, maps values to colours, or is a histogram. The series group still states its point counts.
+
+A scatter still draws every plain marker at its place, but writes neighbouring ones together. Opaque markers without an outline, ring or hole are one `<path data-cfx-role="marker">` with a subpath each; only markers at exactly the same place become one. Markers whose overlaps show, those painted with a CSS custom property, which a page can define as translucent, and those of a drawing with a fluid width, are one `<use>` each of a shared marker in `<defs>`. A point with an element of its own ends the path before it and starts another after it, so markers keep their painting order.
+
+Straight and stepped lines and areas of such a series keep the first, lowest, highest and last point of each eighth of a pixel along the axis, so nothing moves by as much as that. Smooth and dashed lines keep every vertex.
+
+Outputs made to be read describe every point at any length: `chart.ToSvg(new VisualSvgOptions().WithEnhanceHooks(), idScope)` at the chart's own size and theme, the SVG and regions of `Prepare(context)` for a chart or a grid, and interactive HTML.
 
 ### Enhance hooks
 
@@ -71,19 +81,19 @@ Read marks, `data-cfx-prepared-chart` or their accessible names after the chart'
 
 ### Chart data block
 
-`HtmlWidthSetOptions` adds one `<script type="application/json" data-cfx-chart-data>` as the last child of `.chartforgex-widths`. Select it by that attribute, and read it with `CfxEnhance.data` (see [enhancing static charts](enhance.md#values-on-script-free-width-sets)) rather than directly: the fields are compact and change with the version. Every `<` in it is escaped. `HtmlChartRenderer.TryRenderData` writes the same block as the only child of a `.chartforgex-data` element (see [charts written as their data](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/browser-data-renderer.md#charts-written-as-their-data)). Version 1 holds:
+`HtmlWidthSetOptions` adds one `<script type="application/json" data-cfx-chart-data>` as the last child of `.chartforgex-widths`. Select it by that attribute, and read it with `CfxEnhance.data` (see [enhancing static charts](enhance.md#values-on-script-free-width-sets)) rather than directly: the fields are compact and change with the version. Every `<` in it is escaped. `HtmlChartRenderer.TryRenderData` writes the same block as the only child of a `.chartforgex-data` element (see [charts written as their data](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/browser-data-renderer.md#charts-written-as-their-data)). Version 1, or 2 when a scatter's positions have a decimal exponent, holds:
 
 | Field | Value |
 |---|---|
 | `v`, `k`, `n`, `total`, `omitted`, `gap` | Version, kind, chart name, row count, rows left out, and the text for gaps |
 | `x` | `kind` (`time` or `category`), `title`, `zone`, date patterns `p` and zone offsets `o` (Unix milliseconds, minutes) |
 | `t`, `f` | The shared text dictionary, and number rules: prefix, suffix, decimals, power of ten, trim, decimal and group mark |
-| `xs` | Sample positions shared by series: a start `s` and steps `d` in units of `u`, or plain numbers `a` |
-| `s` | Series: `key`, `name`, `kind`, `axis`, position list `x`, values `y` (`null` is a gap) divided by 10 to the power `e`, total finite `count` if truncated, breaks `b`, texts `t`, paint `c`. A break at a sliced vector's edge preserves gaps inside the kept window. |
+| `xs` | Sample positions shared by series: a start `s` and steps `d` in units of `u`, or plain numbers `a`. The positions of a scatter's numbers are divided by 10 to the power `e` |
+| `s` | Series: `key`, `name`, `kind`, `axis`, position list `x`, values `y` (`null` is a gap) divided by 10 to the power `e`, total finite `count` if truncated, breaks `b`, texts `t`, paint `c`, and for a scatter point labels `l` and tooltips `tt` as text references and observation ids `id`. A break at a sliced vector's edge preserves gaps inside the kept window. |
 | `states`, `lanes` | Period tables: state key, text and quiet flag; lanes with starts, lengths (`null` while open), optional elapsed durations for open periods (tenths of a millisecond), states, texts, labels `l`, details `i` and links `h` |
 | `u` | Series without tabular data: key, name, kind |
 | `h` | With hover, per drawing: width, plot rectangle, and the sample positions in the drawing (`null` outside its plot) |
-| `d` | In a data chart: `type`, height `h`, `title`, `desc`, where lines and areas `step` (`start`, `middle` or `end`), and the paints of text, axis text and grid lines `ink`; for a heatmap also column labels `cols`, `gap`, radius `r` (`rr` when authored), `latest`, `nocols`, `norows`, `states` as `[key, label, colour, fill opacity, pattern, outline opacity, line colour]`, followed in an Auto chart by its fill, outline and hatch line paints, `legend`, and `rows` with name `n`, group `g`, state indexes `k` and text references for tooltips `tt`, links `hr` and cell text `x`; for a `timeline` also its period `span`, `states`, `legend`, summary header `sh`, axis title `at` and `lanes` as `[level, summary, [[header level, header]]]`; limits and bands `refs` as `[from, to, label, paint, opacity]`, with a final `1` when the label is hidden; the `live` window `max` and `span` (milliseconds); and `range` with its `group` and reset `label` |
+| `d` | In a data chart: `type`, height `h`, `title`, `desc`, where lines and areas `step` (`start`, `middle` or `end`), and the paints of text, axis text and grid lines `ink`; for a heatmap also column labels `cols`, `gap`, radius `r` (`rr` when authored), `latest`, `nocols`, `norows`, `states` as `[key, label, colour, fill opacity, pattern, outline opacity, line colour]`, followed in an Auto chart by its fill, outline and hatch line paints, `legend`, and `rows` with name `n`, group `g`, state indexes `k` and text references for tooltips `tt`, links `hr` and cell text `x`; for a `timeline` also its period `span`, `states`, `legend`, summary header `sh`, axis title `at` and `lanes` as `[level, summary, [[header level, header]]]`; limits and bands `refs` as `[from, to, label, paint, opacity]`, with a final `1` when the label is hidden; for a `scatter` the ends, ticks and captions of x (`xd`, `xv`, `xt`; no ticks over time) and of the value axis (`yd`, `vv`, `vt`), axis titles `xn` and `yn`, point radii `r`, `nolegend`, the number rules of zoomed ticks `xf` and `yf`, and a fourth paint in `ink` for the rings; the `live` window `max` and `span` (milliseconds); and `range` with its `group` and reset `label` |
 
 A list of whole numbers has one `[value, count]` pair for repeated entries, or is a packed text of differences, whichever is shorter. A series without `kind` is a line. A text reference of zero or more is a dictionary entry; `-1` is the first number rule, the time pattern or no text.
 
@@ -132,7 +142,8 @@ Keyboard-enabled HTML charts, SVGs with enhance hooks, and SVG scenes containing
 
 ## Migration
 
-- Long mark runs in interactive HTML arrive packed (see [marks on interactive pages](#marks-on-interactive-pages)). Code that reads marks from the HTML text on a server, or in a page before the runtime has run, finds none in those runs. Read the marks from the bound chart, or from `ToSvg`. The HTML and the runtime must come from the same ChartForgeX version.
+- `chart.ToSvg()` and static HTML no longer write an element for each plain point of a series with 4,096 or more points, scatters included (see [dense series in static drawings](#dense-series-in-static-drawings)). Code that reads those points should use `chart.ToSvg(new VisualSvgOptions().WithEnhanceHooks(), idScope)`, or the chart's own data. Shorter series are unchanged.
+- Long mark runs in interactive HTML arrive packed (see [marks on interactive pages](#marks-on-interactive-pages)). Code that reads marks from the HTML text on a server, or in a page before the runtime has run, finds none in those runs. Read the marks from the bound chart, or from an SVG [with every point](#dense-series-in-static-drawings). The HTML and the runtime must come from the same ChartForgeX version.
 - HtmlForgeX selected `[data-cfx-role="state-lane-label"]` for lane links. ChartForgeX has emitted `schedule-row-label` since the shared schedule layout, so those links never attached. Select `[data-cfx-role="schedule-row"]` and read `data-cfx-lane-id` instead of matching lanes by position.
 - Topology legends use their own `legend-item` role, which is not part of this contract yet.
 - A contract role is renamed only with a release note and, where practical, one release in which both names are emitted.

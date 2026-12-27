@@ -18,7 +18,7 @@ public sealed class HtmlWidthSetOptions {
     public bool IncludeData { get; set; }
 
     /// <summary>Gets or sets whether the hover runtime can show values at the pointer and for the keyboard. Includes the data block.
-    /// Applies to width sets with vertical lines or areas and to line, area and stacked-area charts, straight or stepped, written by <see cref="HtmlChartRenderer.TryRenderData"/>.</summary>
+    /// Applies to width sets with vertical lines or areas and to line, area and stacked-area charts, straight or stepped, and scatters, written by <see cref="HtmlChartRenderer.TryRenderData"/>.</summary>
     public bool Hover { get; set; }
 
     /// <summary>Gets or sets the most rows or periods the block carries, or null (the default) for all. Time rows and periods keep the newest. Category rows keep the first.
@@ -44,11 +44,11 @@ public sealed class HtmlWidthSetOptions {
     }
 
     /// <summary>Gets or sets whether readers can zoom a chart over time written by <see cref="HtmlChartRenderer.TryRenderData"/> into a period, by dragging
-    /// across it or from the keyboard, and reset it. Applies to lines, areas, stacked areas and state timelines.</summary>
+    /// across it or from the keyboard, and reset it. Applies to lines, areas, stacked areas and state timelines. A scatter zooms into an area of both axes.</summary>
     public bool RangeNavigation { get; set; }
 
     /// <summary>Gets or sets the name shared by the charts of a page that show the same period, or null (the default) for a chart on its own.
-    /// Needs <see cref="RangeNavigation"/>.</summary>
+    /// Needs <see cref="RangeNavigation"/>. A scatter shows an area of its own and takes no part in a group.</summary>
     public string? RangeGroup {
         get => _rangeGroup;
         set => _rangeGroup = value == null || !string.IsNullOrWhiteSpace(value) && value.Length <= 2000 ? value : throw new ArgumentException("A range group is a name of at most 2,000 characters.", nameof(value));

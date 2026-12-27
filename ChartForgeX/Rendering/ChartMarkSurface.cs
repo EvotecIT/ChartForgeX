@@ -23,6 +23,12 @@ internal static class ChartMarkSurface {
     /// <summary>Design rule 5: the surface-coloured ring around a marker without an authored outline.</summary>
     public const double MarkerRing = 2;
 
+    /// <summary>Fewer scatter markers than this always keep their rings, however close they sit.</summary>
+    internal const int CrowdedMarkerMinimum = 100;
+
+    /// <summary>Markers are crowded once the average one shares a ring-sized cell with another, itself included in the count.</summary>
+    internal const double CrowdedMarkersPerCell = 2;
+
     /// <summary>A horizontal bar is at most this thick unless a maximum width is authored, so long category lists stay compact.</summary>
     public const double HorizontalMaximumThickness = 28;
 

@@ -62,6 +62,8 @@
     var vectors = b.xs.map(function (vector) {
       var at = vector.s, positions = vector.a || ("s" in vector ? [at] : []), refs = vector.t && expand(vector.t);
       if (!vector.a) expand(vector.d).forEach(function (step) { at += step * vector.u; positions.push(time ? at = Math.round(at * 10) / 10 : at); });
+      // Whole numbers of a power of ten, as decimal coordinates are packed.
+      if (vector.e) positions = positions.map(function (value) { return value / power(vector.e); });
       return { at: positions, text: function (i) { var ref = refs ? refs[i] : -1; return ref >= 0 ? t[ref] : time ? instant(positions[i], b.x) : write(ref, positions[i]); } };
     });
     var columns = b.s.map(function (s) {
@@ -79,13 +81,19 @@
         broken: function (i) { return !!breaks[i]; }
       };
     });
-    // Every position once, or as often as one series repeats it, with the sample of each series there.
-    var rows = [], next = columns.map(function () { return 0; });
-    for (;;) {
-      var x = Infinity;
-      columns.forEach(function (c, i) { if (next[i] < c.at.length) x = Math.min(x, c.at[next[i]]); });
-      if (x === Infinity) break;
-      rows.push({ x: x, at: columns.map(function (c, i) { return c.at[next[i]] === x && next[i] < c.at.length ? next[i]++ : -1 - next[i]; }) });
+    // Every position once, or as often as one series repeats it, with the sample of each series there. Listed when first read:
+    // a drawing of many points reads the series instead.
+    var merged;
+    function all() {
+      if (merged) return merged;
+      var rows = [], next = columns.map(function () { return 0; });
+      for (;;) {
+        var x = Infinity;
+        columns.forEach(function (c, i) { if (next[i] < c.at.length) x = Math.min(x, c.at[next[i]]); });
+        if (x === Infinity) break;
+        rows.push({ x: x, at: columns.map(function (c, i) { return c.at[next[i]] === x && next[i] < c.at.length ? next[i]++ : -1 - next[i]; }) });
+      }
+      return merged = rows;
     }
     function row(r) {
       var text = "";
@@ -102,9 +110,16 @@
         return { key: s.key, name: s.name, kind: s.kind || "Line", axis: s.axis == null ? "" : t[s.axis], points: s.count == null ? columns[i].y.filter(function (v) { return v !== null; }).length : s.count,
           sourcePoints: s.source || null, paint: s.c || null };
       }),
-      positions: rows, row: row,
+      get positions() { return all(); }, row: row,
+      // One series as lists: the position and value of each sample, and its texts by index.
+      samples: function (i) {
+        var c = columns[i], s = b.s[i], labels = s.l && expand(s.l), tips = s.tt && expand(s.tt);
+        return { x: c.at, values: c.y.map(function (v, n) { return v === null ? null : c.cell(n).value; }), ids: s.id || null,
+          text: function (n) { return c.cell(n).text; }, tooltip: tips && function (n) { return tips[n] >= 0 ? t[tips[n]] : null; },
+          label: function (n) { return (labels && labels[n] >= 0 ? t[labels[n]] + " \u00b7 " : "") + c.vector.text(n); } };
+      },
       rows: function (limit) {
-        var list = limit == null ? rows : time ? rows.slice(Math.max(0, rows.length - limit)) : rows.slice(0, limit);
+        var rows = all(), list = limit == null ? rows : time ? rows.slice(Math.max(0, rows.length - limit)) : rows.slice(0, limit);
         list = list.map(row);
         return time ? list.reverse() : list;
       }
@@ -168,17 +183,16 @@
   function parse(text) {
     var b;
     try { b = JSON.parse(text); } catch (x) { return null; }
-    if (!b || b.v !== 1) {
+    if (!b || b.v !== 1 && b.v !== 2) {
       if (w.console) console.warn("ChartForgeX chart data version " + (b && b.v) + " is not supported.");
       return null;
     }
     var none = function () { return []; }, data = {
       version: b.v, kind: b.k, name: b.n, total: b.total, gapText: b.gap || "", omitted: b.omitted || 0, time: b.x.kind === "time", zone: b.x.zone || null, offsets: b.x.o || [], pattern: b.x.p ? b.x.p[0] : "", categoryTitle: b.x.title || "",
-      series: [], states: [], rows: none, periods: none, drawings: b.h || null, draw: b.d || null, texts: b.t || [], list: expand,
+      series: [], states: [], rows: none, periods: none, drawings: b.h || null, draw: b.d || null, texts: b.t || [], list: expand, number: number,
       unsupported: (b.u || []).map(function (u) { return { key: u[0], name: u[1], kind: u[2] }; })
     }, own = b.k === "series" ? series(b) : b.k === "periods" ? periods(b) : b.d && b.d.type === "heatmap" ? heatmap(b) : {};
-    for (var key in own) data[key] = own[key];
-    return data;
+    return Object.defineProperties(data, Object.getOwnPropertyDescriptors(own));
   }
 
   // The data of the width set, data chart or data block that is, holds or is held by the element; null without a block this reader knows.

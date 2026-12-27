@@ -1,4 +1,7 @@
 using System;
+#if NET8_0_OR_GREATER
+using System.Runtime.InteropServices;
+#endif
 using ChartForgeX.Primitives;
 
 namespace ChartForgeX.Raster;
@@ -42,24 +45,49 @@ internal sealed partial class RgbaCanvas {
     private void RepeatPixel(int start, int end, byte red, byte green, byte blue, byte alpha) {
         if (start >= end) return;
         Pixels[start] = red; Pixels[start + 1] = green; Pixels[start + 2] = blue; Pixels[start + 3] = alpha;
+#if NET8_0_OR_GREATER
+        MemoryMarshal.Cast<byte, uint>(Pixels.AsSpan(start, end - start)).Fill(MemoryMarshal.Read<uint>(Pixels.AsSpan(start)));
+#else
         for (var written = 4; written < end - start;) {
             var count = Math.Min(written, end - start - written);
             Buffer.BlockCopy(Pixels, start, Pixels, start + written, count);
             written += count;
         }
+#endif
     }
 
     public byte[] ToOutputPixels() {
         if (_scale == 1) return Pixels;
+        var output = new byte[OutputWidth * 4 * OutputHeight];
+        WriteOutputPixels(output);
+        return output;
+    }
+
+    /// <summary>Finishes a pooled canvas: its working samples go back to the pool and the canvas can no longer be drawn on.</summary>
+    /// <param name="poolOutput">Whether the returned pixels are pooled too, for a caller that gives them back.</param>
+    internal byte[] DetachOutputPixels(bool poolOutput) {
+        if (!_pooled) throw new InvalidOperationException("Only a pooled canvas can be detached.");
+        var samples = Pixels;
+        var output = samples;
+        if (_scale != 1 || !poolOutput) {
+            var length = OutputWidth * 4 * OutputHeight;
+            output = poolOutput ? RasterBufferPool.Rent(length, clear: true) : new byte[length];
+            if (_scale == 1) Buffer.BlockCopy(samples, 0, output, 0, length);
+            else WriteOutputPixels(output);
+            RasterBufferPool.Return(samples);
+        }
+        Pixels = Array.Empty<byte>();
+        return output;
+    }
+
+    // Fully transparent pixels are not written, so the output arrives zeroed.
+    private void WriteOutputPixels(byte[] output) {
         var rowBytes = OutputWidth * 4;
-        var output = new byte[rowBytes * OutputHeight];
         for (var y = 0; y < OutputHeight; y++) {
             // A flat area repeats whole rows, and equal samples average to an equal output row.
             if (y > 0 && RepeatsPreviousSamples(y)) Buffer.BlockCopy(output, (y - 1) * rowBytes, output, y * rowBytes, rowBytes);
             else AverageSamples(output, y);
         }
-
-        return output;
     }
 
     private bool RepeatsPreviousSamples(int outputRow) {
@@ -79,6 +107,18 @@ internal sealed partial class RgbaCanvas {
     private void AverageSamples(byte[] output, int y) {
         var samples = _supersamplingScale * _supersamplingScale;
         for (var x = 0; x < OutputWidth; x++) {
+#if NET8_0_OR_GREATER
+            if (_supersamplingScale == 2) {
+                // Most of a chart is flat, and four equal samples average to themselves.
+                var top = MemoryMarshal.Read<ulong>(Pixels.AsSpan((y * 2 * _pixelWidth + x * 2) * 4));
+                if ((uint)top == (uint)(top >> 32) && top == MemoryMarshal.Read<ulong>(Pixels.AsSpan(((y * 2 + 1) * _pixelWidth + x * 2) * 4))) {
+                    // A transparent pixel stays unwritten whatever colour its samples hold.
+                    var alphaByte = (y * 2 * _pixelWidth + x * 2) * 4 + 3;
+                    if (Pixels[alphaByte] != 0) MemoryMarshal.Write(output.AsSpan((y * OutputWidth + x) * 4), (uint)top);
+                    continue;
+                }
+            }
+#endif
             var sumA = 0;
             var sumR = 0;
             var sumG = 0;

@@ -9,9 +9,8 @@
   // An accepted path chart with other categories and series. Everything it keeps was validated when it was accepted, so a live
   // change costs what it adds. Texts and ticks described the replaced values.
   function amend(data, categories, series) {
-    if (categories.length > 10000 || !series.length || series.length > 32)
-      throw new RangeError("ChartForgeX: at most 10000 categories and 1 to 32 series are supported.");
-    return Object.freeze({ ...data, temporal: categories.some(category => category.instant !== null), categories: Object.freeze(categories),
+    checkSize(data.type, categories.length, series.length);
+    return Object.freeze({ ...data, temporal: categories.length > 0 && categories[0].instant !== null, categories,
       series: Object.freeze(series), valueTicks: null, valueLabels: null });
   }
   function appendPath(data, change, window) {
@@ -39,21 +38,23 @@
         if (at(index).instant <= at(index - 1).instant) throw new TypeError("ChartForgeX: temporal categories require strictly increasing instants.");
     }
     const categories = existing.slice(drop).concat(drop > existing.length ? incoming.slice(drop - existing.length) : incoming);
-    if (categories.some(category => category.instant !== null)) {
-      if (categories.some(category => category.instant === null)) throw new TypeError("ChartForgeX: temporal categories require strictly increasing instants.");
+    // The periods kept are all timed or all untimed; the new ones have to match them, and each other.
+    const kept = incoming.slice(Math.max(0, drop - existing.length)), timed = drop < existing.length ? data.temporal : kept.length > 0 && kept[0].instant !== null;
+    if (timed || kept.some(category => category.instant !== null)) {
+      if (!timed || kept.some(category => category.instant === null)) throw new TypeError("ChartForgeX: temporal categories require strictly increasing instants.");
       ordered(drop);
     }
     for (let index = drop; index < existing.length; index++)
       if (ids.has(existing[index].id)) throw new TypeError("ChartForgeX: category ids must be unique.");
     return amend(data, categories, data.series.map((series, index) => Object.freeze({ id: series.id, name: series.name,
-      values: Object.freeze(series.values.concat(lists[index]).slice(drop)), texts: null })));
+      values: series.values.slice(drop).concat(drop > existing.length ? lists[index].slice(drop - existing.length) : lists[index]), texts: null })));
   }
   function replacePath(data, series) {
     const id = text(series?.id, "series id"), name = text(series?.name, "series name"), index = data.series.findIndex(item => item.id === id);
     validateValues(series.values, data.categories.length);
     const plain = data.series.map(item => item.texts ? Object.freeze({ ...item, texts: null }) : item);
-    plain[index < 0 ? plain.length : index] = Object.freeze({ id, name, values: Object.freeze(series.values.slice()), texts: null });
-    return amend(data, data.categories.slice(), plain);
+    plain[index < 0 ? plain.length : index] = Object.freeze({ id, name, values: series.values.slice(), texts: null });
+    return amend(data, data.categories, plain);
   }
   // Makes one drawn element read like another of the same shape, reusing its nodes, and records which node stands for which.
   function patch(node, next, nodes) {

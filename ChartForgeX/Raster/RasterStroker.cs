@@ -69,18 +69,21 @@ internal static partial class RasterStroker {
         var inY = incoming.X * side;
         var outX = -outgoing.Y * side;
         var outY = outgoing.X * side;
-        var piece = new List<ChartPoint> { vertex, new ChartPoint(vertex.X + inX * half, vertex.Y + inY * half) };
+        var first = new ChartPoint(vertex.X + inX * half, vertex.Y + inY * half);
+        List<ChartPoint> piece;
         if (join == RasterLineJoin.Round) {
             var start = Math.Atan2(inY, inX);
             var sweep = Math.Atan2(outY, outX) - start;
             if (sweep > Math.PI) sweep -= Math.PI * 2;
             else if (sweep < -Math.PI) sweep += Math.PI * 2;
             var steps = ChartCurveFlattening.ArcSegments(half * pixelsPerUnit, sweep);
+            piece = new List<ChartPoint>(steps + 2) { vertex, first };
             for (var i = 1; i < steps; i++) {
                 var angle = start + sweep * i / steps;
                 piece.Add(new ChartPoint(vertex.X + Math.Cos(angle) * half, vertex.Y + Math.Sin(angle) * half));
             }
-        } else if (join == RasterLineJoin.Miter) {
+        } else piece = new List<ChartPoint>(4) { vertex, first };
+        if (join == RasterLineJoin.Miter) {
             var cosHalf = Math.Sqrt(Math.Max(0, (1 + dot) / 2));
             if (cosHalf > Epsilon && 1 / cosHalf <= miterLimit) {
                 var mx = inX + outX;

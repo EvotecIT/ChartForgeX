@@ -3,6 +3,7 @@
 .cfx-h-stop { position: absolute; inset: 0; max-width: 100%; pointer-events: none; outline: none; }
 .cfx-h-stop:focus-visible { outline: 2px solid var(--cfx-focus-ring, var(--hfx-color-focus-ring, Highlight)); outline-offset: 2px; }
 .cfx-h-line { stroke: var(--cfx-crosshair-axis, var(--cfx-e-muted, Gray)); stroke-width: 1px; stroke-dasharray: none; pointer-events: none; vector-effect: non-scaling-stroke; }
+circle.cfx-h-line { stroke: currentColor; stroke-width: 2px; }
 .cfx-e-tip.cfx-h-tip {
   inset: auto 8px 8px auto;
   margin: 0;

@@ -179,6 +179,8 @@ internal static partial class VisualSceneSvgRenderer {
                 writer.EndEmptyElement();
             } else if (node is VisualScenePath path) {
                 writer.StartElement("path").Attribute("d", PathData(path)); Paint(writer, path, prefix, i, options: paintOptions); writer.EndEmptyElement();
+            } else if (node is VisualSceneMarkerRun markers) {
+                WriteMarkerRun(writer, markers, prefix, i, paintOptions);
             } else if (node is VisualSceneSlice slice) {
                 if (slice.Outer <= 0 || slice.Sweep <= 0) continue;
                 writer.StartElement("path").Attribute("d", ChartSlicePathGeometry.BuildPath(slice.Cx, slice.Cy, slice.Outer,
@@ -385,7 +387,7 @@ internal static partial class VisualSceneSvgRenderer {
                 writer.Write(node switch {
                     VisualSceneGroup => 1, VisualSceneEndGroup => 2, VisualSceneRectangle => 3, VisualSceneEllipse => 4,
                     VisualSceneLine => 5, VisualScenePath => 6, VisualSceneSlice => 7, VisualSceneText => 8, VisualSceneGradient => 9, VisualSceneImage => 10,
-                    VisualSceneProceduralSource => 11,
+                    VisualSceneProceduralSource => 11, VisualSceneMarkerRun => 12,
                     _ => throw new NotSupportedException("Unknown native scene command.")
                 });
                 Text(writer, node.Id); Text(writer, node.Role);
@@ -431,6 +433,8 @@ internal static partial class VisualSceneSvgRenderer {
                 } else if (node is VisualSceneSlice slice) {
                     writer.Write(slice.Cx); writer.Write(slice.Cy); writer.Write(slice.Outer);
                     writer.Write(slice.Inner); writer.Write(slice.Start); writer.Write(slice.Sweep);
+                } else if (node is VisualSceneMarkerRun markers) {
+                    MarkerRunIdentity(writer, markers);
                 } else if (node is VisualSceneProceduralSource procedural) {
                     TurbulenceIdentity(writer, procedural);
                 } else if (node is VisualSceneImage image) {

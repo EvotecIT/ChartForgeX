@@ -83,7 +83,8 @@ public sealed partial class ChartGrid : IVisualRenderable {
                     Math.Min(padding.Right, width / 4), Math.Min(padding.Bottom, height / 4));
                 var panelContext = new VisualRenderContext(new VisualLayoutOptions(new VisualSize(width, height), panelPadding),
                     UsePanelThemes ? options.Theme : context.Theme, UsePanelThemes ? options.ThemeMode : context.ThemeMode,
-                    panelFrame, UsePanelThemes ? VisualExportRequest.ChartFont(options) : context.Font);
+                    panelFrame, UsePanelThemes ? VisualExportRequest.ChartFont(options) : context.Font)
+                    .WithPixelsOnly(context.PixelsOnly).WithStaticDrawing(context.StaticDrawing);
                 var child = chart.Prepare(panelContext);
                 builder.AddRegion(new VisualSemanticRegion(panelId, "panel", new ChartRect(x, y, width, height), chart.Title));
                 using (builder.PushClip(cell)) builder.Append(child.Scene, x, y, panelId,
@@ -96,4 +97,7 @@ public sealed partial class ChartGrid : IVisualRenderable {
         return new PreparedVisual(builder.Build(), accessibility,
             svgOptions: new VisualSvgOptions(colorVariables: SvgColorVariables));
     }
+
+    /// <summary>Prepares this grid for one script-free SVG export at its authored size.</summary>
+    internal PreparedVisual PrepareDrawing() => Prepare(VisualExportRequest.ForGrid(this).Context.WithStaticDrawing(true));
 }

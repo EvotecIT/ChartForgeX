@@ -33,15 +33,17 @@ internal static partial class PngWriter {
             physical.Add(1);
             PngBinary.WriteChunk(target, "pHYs", physical.ToArray());
         }
-        var raw = new byte[height * (width * 4 + 1)];
-        var src = 0; var dst = 0;
-        for (var y = 0; y < height; y++) {
-            raw[dst++] = 0;
-            Buffer.BlockCopy(rgba, src, raw, dst, width * 4);
-            src += width * 4; dst += width * 4;
-        }
-        PngBinary.WriteChunk(target, "IDAT", ZlibDeflate(raw, options, maximumBytes.HasValue ? maximumBytes.Value - 57 : (long?)null,
-            maximumBytes.HasValue ? observed => overflow!(observed + 57) : overflow));
+        var raw = RasterBufferPool.Rent(height * (width * 4 + 1), clear: false);
+        try {
+            var src = 0; var dst = 0;
+            for (var y = 0; y < height; y++) {
+                raw[dst++] = 0;
+                Buffer.BlockCopy(rgba, src, raw, dst, width * 4);
+                src += width * 4; dst += width * 4;
+            }
+            PngBinary.WriteChunk(target, "IDAT", ZlibDeflate(raw, options, maximumBytes.HasValue ? maximumBytes.Value - 57 : (long?)null,
+                maximumBytes.HasValue ? observed => overflow!(observed + 57) : overflow));
+        } finally { RasterBufferPool.Return(raw); }
         PngBinary.WriteChunk(target, "IEND", Array.Empty<byte>());
         return ms.ToArray();
     }

@@ -21,7 +21,8 @@ internal sealed partial class RgbaCanvas {
     public int Height { get; }
     public int OutputWidth => _pixelWidth / _supersamplingScale;
     public int OutputHeight => _pixelHeight / _supersamplingScale;
-    public byte[] Pixels { get; }
+    public byte[] Pixels { get; private set; }
+    private readonly bool _pooled;
 
     public RgbaCanvas(int width, int height) : this(width, height, DefaultScale, null) { }
 
@@ -45,8 +46,8 @@ internal sealed partial class RgbaCanvas {
         Pixels = new byte[allocation.ByteCount];
     }
 
-    /// <summary>Allocates a fractional logical viewport, rounding only after output density is applied.</summary>
-    internal RgbaCanvas(double width, double height, int scale, TrueTypeFont? outlineFont, int outputScale, bool useDefaultOutlineFont) {
+    /// <summary>Allocates a fractional logical viewport, rounding only after output density is applied. A pooled canvas starts with undefined pixels, so its first call is <see cref="Clear"/>.</summary>
+    internal RgbaCanvas(double width, double height, int scale, TrueTypeFont? outlineFont, int outputScale, bool useDefaultOutlineFont, bool pooled = false) {
         var outputWidth = ScaledDimension(width, outputScale);
         var outputHeight = ScaledDimension(height, outputScale);
         var allocation = RasterAllocationGuard.Calculate(outputWidth, outputHeight, scale, 1);
@@ -59,7 +60,8 @@ internal sealed partial class RgbaCanvas {
         _outlineFont = outlineFont ?? (useDefaultOutlineFont ? DefaultOutlineFont : null);
         _pixelWidth = allocation.PixelWidth;
         _pixelHeight = allocation.PixelHeight;
-        Pixels = new byte[allocation.ByteCount];
+        _pooled = pooled;
+        Pixels = pooled ? RasterBufferPool.Rent(allocation.ByteCount, clear: false) : new byte[allocation.ByteCount];
     }
 
     private static int ScaledDimension(double value, int scale) {
@@ -372,14 +374,19 @@ internal sealed partial class RgbaCanvas {
         return inside;
     }
 
-    private void FillContoursPixels(IReadOnlyList<List<ChartPoint>> contours, ChartColor color, RasterFillRule fillRule, int subScanlines = 0, int secondContourStart = int.MaxValue) {
+    private void FillContoursPixels(IReadOnlyList<List<ChartPoint>> contours, ChartColor color, RasterFillRule fillRule, int subScanlines = 0, int secondContourStart = int.MaxValue, bool strokePieces = false) {
         if (contours.Count == 0) return;
         ScanFillCoverage(contours, fillRule, (y, xStart, xEnd, rowCoverage) => {
             for (var x = xStart; x <= xEnd; x++) {
                 var coverage = rowCoverage[x];
-                if (coverage > 0) BlendPixel(x, y, coverage >= FullCoverage ? color : WithOpacity(color, coverage));
+                if (coverage >= FullCoverage) {
+                    var last = x;
+                    while (last < xEnd && rowCoverage[last + 1] >= FullCoverage) last++;
+                    FillPixelRun(y, x, last, color);
+                    x = last;
+                } else if (coverage > 0) BlendPixel(x, y, WithOpacity(color, coverage));
             }
-        }, subScanlines, secondContourStart, (y, xStart, xEnd) => FillPixelRun(y, xStart, xEnd, color));
+        }, subScanlines, secondContourStart, (y, xStart, xEnd) => FillPixelRun(y, xStart, xEnd, color), strokePieces);
     }
 
     private void FillRingSlicePixels(double cx, double cy, double outerRadius, double innerRadius, double startAngle, double endAngle, ChartColor color) {

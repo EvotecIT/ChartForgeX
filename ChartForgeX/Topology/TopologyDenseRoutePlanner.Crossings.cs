@@ -48,9 +48,8 @@ internal static partial class TopologyDenseRoutePlanner {
         var interaction = TotalInteraction(routes, fixedRoutes);
         var cost = routes.Sum(route => RouteLength(route.Points) + Math.Max(0, route.Points.Count - 2) * BendPenalty) +
             interaction.Crossings * CrossingCost + interaction.Shared * SharedRunCost;
-        var boxes = new PlanBoxes(routes, fixedRoutes);
         var shared = 0.0;
-        for (var index = 0; index < routes.Count; index++) shared += ResidualOverlap(index, routes, fixedRoutes, boxes);
+        foreach (var overlap in ResidualOverlaps(routes, fixedRoutes)) shared += overlap;
         return (shared, cost);
     }
 
@@ -61,16 +60,19 @@ internal static partial class TopologyDenseRoutePlanner {
         List<List<ChartPoint>> fixedRoutes, Dictionary<(TopologyNode Node, TopologyEdgePort Side), int> sideUse, GridBuffers buffers, bool keepBoundaryRuns = false) {
         var rejected = new HashSet<PlannedRoute>();
         var maximumAttempts = Math.Min(MaximumReroutes, routes.Count);
+        // Both measures describe the current geometry, which only an accepted repair changes.
+        double[]? overlaps = null;
+        (int Crossings, double Shared)? current = null;
         for (var attempt = 0; attempt < maximumAttempts; attempt++) {
-            var boxes = new PlanBoxes(routes, fixedRoutes);
+            overlaps ??= ResidualOverlaps(routes, fixedRoutes);
             var selected = routes.Select((item, index) => (Route: item, Index: index)).Where(item => !rejected.Contains(item.Route))
-                .Select(item => new { item.Route, Overlap = ResidualOverlap(item.Index, routes, fixedRoutes, boxes) })
+                .Select(item => new { item.Route, Overlap = overlaps[item.Index] })
                 .Where(item => item.Overlap >= 6).OrderByDescending(item => item.Overlap).ThenBy(item => item.Route.Request.Order).FirstOrDefault();
             if (selected == null) break;
             var route = selected.Route;
             rejected.Add(route);
             var originals = routes.Select(item => new List<ChartPoint>(item.Points)).ToList();
-            var before = TotalInteraction(routes, fixedRoutes);
+            var before = current ??= TotalInteraction(routes, fixedRoutes);
             var occupied = fixedRoutes.Concat(routes.Where(item => !ReferenceEquals(item, route)).Select(item => item.Points)).ToList();
             var grid = Grid.Create(scene, requests, occupied, buffers);
             if (grid == null) continue;
@@ -84,10 +86,19 @@ internal static partial class TopologyDenseRoutePlanner {
             // bounded: clear at least 6px of ambiguous corridor and introduce at most four crossings in a repair.
             if (after.Shared + 6 <= before.Shared && after.Crossings <= before.Crossings + 4) {
                 rejected.Clear();
+                overlaps = null;
+                current = after;
                 continue;
             }
             for (var i = 0; i < routes.Count; i++) routes[i].Points = originals[i];
         }
+    }
+
+    private static double[] ResidualOverlaps(List<PlannedRoute> routes, List<List<ChartPoint>> fixedRoutes) {
+        var boxes = new PlanBoxes(routes, fixedRoutes);
+        var overlaps = new double[routes.Count];
+        for (var index = 0; index < overlaps.Length; index++) overlaps[index] = ResidualOverlap(index, routes, fixedRoutes, boxes);
+        return overlaps;
     }
 
     /// <summary>The corridor length one route shares with the others in stretches of at least 6px.</summary>
@@ -145,6 +156,10 @@ internal static partial class TopologyDenseRoutePlanner {
         Dictionary<(TopologyNode Node, TopologyEdgePort Side), int> sideUse) {
         if (grid == null) return;
         var attempts = 0;
+        // A search depends only on the other routes. Repeating one after none of them changed gives the same candidate,
+        // which was either rejected or is the current route, so the attempt counts but the search is skipped.
+        var changes = 0;
+        var reviewed = new Dictionary<PlannedRoute, int>();
         for (var pass = 0; pass < 2 && attempts < MaximumReroutes; pass++) {
             var changed = false;
             var crowded = routes.Select(route => (Route: route, Quality: Interaction(route.Points, routes, fixedRoutes, route)))
@@ -152,6 +167,7 @@ internal static partial class TopologyDenseRoutePlanner {
             foreach (var item in crowded) {
                 if (attempts++ >= MaximumReroutes) break;
                 var route = item.Route;
+                if (reviewed.TryGetValue(route, out var seen) && seen == changes) continue;
                 var before = Interaction(route.Points, routes, fixedRoutes, route);
                 grid.Record(route.Points, -1);
                 var candidate = Search(grid, route.Request, sideUse);
@@ -161,24 +177,26 @@ internal static partial class TopologyDenseRoutePlanner {
                         RouteLength(candidate.Points) <= RouteLength(route.Points) * 1.5 + 96) {
                         route.Points = candidate.Points;
                         changed = true;
+                        changes++;
                     }
                 }
                 grid.Record(route.Points, 1);
+                reviewed[route] = changes;
             }
             if (!changed) break;
         }
     }
 
-    private static double RouteCost(IReadOnlyList<ChartPoint> points, List<PlannedRoute> routes, List<List<ChartPoint>> fixedRoutes, PlannedRoute? except) =>
+    private static double RouteCost(List<ChartPoint> points, List<PlannedRoute> routes, List<List<ChartPoint>> fixedRoutes, PlannedRoute? except) =>
         RouteLength(points) + Math.Max(0, points.Count - 2) * BendPenalty + Interaction(points, routes, fixedRoutes, except).Cost;
 
-    private static double RouteLength(IReadOnlyList<ChartPoint> points) {
+    private static double RouteLength(List<ChartPoint> points) {
         var length = 0.0;
         for (var i = 0; i + 1 < points.Count; i++) length += Length(points[i], points[i + 1]);
         return length;
     }
 
-    private static (int Crossings, double Shared, double Cost) Interaction(IReadOnlyList<ChartPoint> points,
+    private static (int Crossings, double Shared, double Cost) Interaction(List<ChartPoint> points,
         List<PlannedRoute> routes, List<List<ChartPoint>> fixedRoutes, PlannedRoute? except) {
         var crossings = 0;
         var shared = 0.0;
@@ -196,12 +214,12 @@ internal static partial class TopologyDenseRoutePlanner {
         return (crossings, shared, crossings * CrossingCost + shared * SharedRunCost);
     }
 
-    private static (int Crossings, double Shared) Interaction(IReadOnlyList<ChartPoint> first, IReadOnlyList<ChartPoint> second) =>
+    private static (int Crossings, double Shared) Interaction(List<ChartPoint> first, List<ChartPoint> second) =>
         // Routes whose boxes are more than the 2 px sharing tolerance apart can neither cross nor share a corridor, and the
         // pairwise loop would add nothing but zeros; most pairs of a dense plan are like that.
         Apart(RouteBox.Of(first), RouteBox.Of(second)) ? (0, 0.0) : Overlap(first, second);
 
-    private static (int Crossings, double Shared) Overlap(IReadOnlyList<ChartPoint> first, IReadOnlyList<ChartPoint> second) {
+    private static (int Crossings, double Shared) Overlap(List<ChartPoint> first, List<ChartPoint> second) {
         HashSet<(long X, long Y)>? crossings = null;
         var shared = 0.0;
         for (var i = 0; i + 1 < first.Count; i++) {
@@ -253,7 +271,7 @@ internal static partial class TopologyDenseRoutePlanner {
         public double Bottom { get; }
         public bool Empty { get; }
 
-        public static RouteBox Of(IReadOnlyList<ChartPoint> points) {
+        public static RouteBox Of(List<ChartPoint> points) {
             if (points.Count < 2) return new RouteBox(0, 0, 0, 0, true);
             double left = double.PositiveInfinity, top = double.PositiveInfinity, right = double.NegativeInfinity, bottom = double.NegativeInfinity;
             for (var i = 0; i < points.Count; i++) {
@@ -280,7 +298,7 @@ internal static partial class TopologyDenseRoutePlanner {
         public RouteBox[] Fixed { get; }
     }
 
-    private static bool AtEnd(ChartPoint point, IReadOnlyList<ChartPoint> route) =>
+    private static bool AtEnd(ChartPoint point, List<ChartPoint> route) =>
         Length(point, route[0]) < 0.01 || Length(point, route[route.Count - 1]) < 0.01;
 
     private static double AxisOverlap(double a, double b, double c, double d) =>

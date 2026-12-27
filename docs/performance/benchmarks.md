@@ -57,9 +57,12 @@ They are machine-specific and show orders of magnitude, not guarantees.
 | Rendering | 72-point report chart: SVG 29 ms, RGBA 75 ms, PNG 87 ms. 128-node force topology: SVG 183 ms, PNG 335 ms |
 | Decimation | 100,000 to 1,200 points: LTTB 11.9 ms, min/max 11.8 ms |
 | Charts | 60-lane status timeline: SVG 45 ms, PNG 228 ms. Small report charts: SVG 3–6 ms, PNG 15–34 ms |
+| Direct PNG export | Measured 27 December 2026 on an Apple M4, .NET 10, 1,200 × 675, against 5.7.3 in alternating runs with other work on the machine, so times are ratios. 72-point report chart: 1.4–1.6 times faster, 22.7 → 2.4 MiB allocated. 10,000-point line: 4.0–4.8 times, 138 → 27 MiB. 100,000-point line: 15–16 times, 1,170 → 103 MiB. 10,000-point scatter: 8.5–9.2 times, 295 → 15 MiB. PNG bytes are identical except for crowded scatters, which lose their marker rings, and for lines of 4,096 or more points that share pixel columns |
+| Dense series to SVG | Measured 27 December 2026 on an Apple M4, .NET 10, 1,200 × 675, alternating with the previous source while other work ran. 100,000-point line: 57.9 → 0.6 MB, 2,150 → 49 ms, 1,207 → 70 MiB allocated. 10,000-point line: 5.9 → 0.3 MB, 245 → 13 ms, 123 → 12 MiB. 10,000-point scatter, whose markers share a path: 7.0 → 0.6 MB, 106 → 9.4 ms, 139 → 17 MiB |
 | Charts, responsive fragment | Measured 21 November 2026 on an Apple M5 Max, .NET 8, against the previous release in the same process. 60-lane status timeline: 58.4 → 41.0 ms, 96.7 → 66.4 MiB allocated. Two-series latency line: 6.2 → 3.3 ms, 5.9 → 4.6 MiB. 8-lane timeline: 8.2 → 5.9 ms. Output is byte-identical |
 | Large Gantt charts | Measured 23 December 2026 on an Apple M5 Max, .NET 10, against the previous source in alternating runs with other work on the machine. Mermaid source to SVG: 50 tasks 11 → 2 ms, 121 → 104 KB; 300 tasks 69 → 13 ms, 701 → 605 KB. To PNG: 50 tasks 131 → 35 ms; 300 tasks 678 → 148 ms. 300 typed tasks to PNG: 520 → 196 ms; to SVG 21 → 17 ms, 1,096 → 971 KB. 300 lanes to SVG: 97 → 87 ms. PNG bytes are identical |
 | Topology | Small groups: prepare and SVG about 7.5 ms. 40–60 node dense meshes, overviews and replication maps: prepare 2.4–2.7 s; a reused prepared snapshot exports SVG in 6–8 ms |
+| Topology, first layout | Measured 27 December 2026 on an Apple M4, .NET 10, against the previous source in alternating runs with other work on the machine, after warm-up on other charts. 40 nodes and 80 links: 3.6 → 0.5 s; 60 nodes and 120 links: 5.4 → 1.0 s; 60 replication sites and 131 links: 2.0 → 0.3 s. SVG and PNG bytes are identical |
 | XZoom | Zoom-bank preparation 10.9 ms (median of case medians); prepared window 0.27 ms; prepared SVG 0.62 ms |
 | Interactivity | 16 pointer hovers: 170 ms at 1,000 Scatter points, 840 ms at 5,000 |
 | Section preparation | 3-point fixtures 9.8–16.3 ms; 1,000-point scatter 29–70 ms |
@@ -68,7 +71,7 @@ They are machine-specific and show orders of magnitude, not guarantees.
 | Report charts for every width | A 60-lane status timeline takes 1.5 ms as data against 36.6 ms as three drawings; two 96-sample lines 1.0 against 9.5 ms. See [one form for every width](../browser-data-renderer.md#one-form-for-every-width) |
 
 Interactive line charts bind in time proportional to their points. A raw
-100,000-point line exports to PNG in about 2.5 s. `AddAdaptiveLine` keeps
+100,000-point line in interactive HTML describes every point. `AddAdaptiveLine` keeps
 binding and export near 200–400 ms by retaining about two points per pixel.
 
 ### Dense interactive lines

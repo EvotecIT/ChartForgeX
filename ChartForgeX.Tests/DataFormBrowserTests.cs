@@ -31,6 +31,25 @@ public sealed class DataFormBrowserTests {
             + (rendererFirst ? renderer + hoverAssets : hoverAssets + renderer) + "</body></html>";
     }
 
+    [BrowserFact]
+    public async Task ALongLineFromDotNetDrawsASmallShapeAndReadsItsSpike() {
+        var chart = Chart.Create().Title("Requests").AddLine("Requests", Enumerable.Range(0, 100_000).Select(index => new ChartPoint(index + 1, index == 61_803 ? 987 : index % 5)));
+        await using var session = await OpenAsync(Page("<div id=\"line\">" + Data(chart, "long", hover: true) + "</div>", hover: true));
+        var page = session.Page;
+        var at = await page.EvaluateAsync<float[]>("""
+            () => {
+              const path = document.querySelector('#line path[stroke-linejoin]').getAttribute('d');
+              const [x, y] = path.split(/[ML]/).filter(Boolean).map(point => point.split(' ').map(Number)).reduce((best, point) => point[1] < best[1] ? point : best);
+              const point = new DOMPoint(x, y).matrixTransform(document.querySelector('#line svg').getScreenCTM());
+              return [point.x, point.y, path.length];
+            }
+            """);
+        Assert.InRange(at[2], 1, 100_000);
+        await page.Mouse.MoveAsync(at[0], at[1]);
+        Assert.Contains("987", await page.Locator(".cfx-h-tip").TextContentAsync(), StringComparison.Ordinal);
+        AssertNoConsoleErrors(session);
+    }
+
     private static Chart Orders(ChartSeriesKind kind = ChartSeriesKind.Line, ChartStepPosition? step = null) {
         var chart = Chart.Create().Title("Orders").XLabels("North", "South", "West");
         foreach (var (name, points) in new[] { ("Open", ChartPoints.FromXY(new[] { 1d, 2, 3 }, new double?[] { 4, null, 7 })), ("Closed", ChartPoints.FromValues(2, 3, 1)) }) {

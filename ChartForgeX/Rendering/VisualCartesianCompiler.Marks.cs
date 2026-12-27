@@ -11,7 +11,7 @@ namespace ChartForgeX.Rendering;
 internal static partial class VisualCartesianCompiler {
     private static void DrawPoints(Chart chart, VisualRenderContext context, VisualSceneBuilder builder, ChartRect plot, ChartMapper map,
         ChartStackLayout stacks, int index, VisualThemeColors colors, List<LabelPlacementRequest> labels, List<LabelObstacle> obstacles, ChartSeriesColorSurface? colorSurface = null, bool clipMarks = true,
-        ChartAxisWindow? xViewport = null, ChartAxisWindow? yViewport = null, IReadOnlyList<ResolvedPointLabel>? pointLabels = null, CartesianXZoomLayers? zoom = null) {
+        ChartAxisWindow? xViewport = null, ChartAxisWindow? yViewport = null, IReadOnlyList<ResolvedPointLabel>? pointLabels = null, CartesianXZoomLayers? zoom = null, bool crowded = false) {
         var series = chart.Series[index];
         var horizontal = ChartCartesianOrientation.IsHorizontalLine(chart, series);
         var points = new List<ChartPoint>(series.RenderPoints.Count);
@@ -31,6 +31,8 @@ internal static partial class VisualCartesianCompiler {
                 vertex.SourcePoint.HasValue ? map.Y(vertex.End) : map.YOrBaseline(vertex.End), vertex.BreakBefore)).ToList();
             lower = aligned.Select(vertex => new ChartPoint(map.X(vertex.X), map.YOrBaseline(vertex.Base), vertex.BreakBefore)).ToList();
         }
+        var dense = IsStaticDense(context, series);
+        var condenses = dense && CondensesContour(series);
         var color = Color(series, index, colors);
         var stroke = VisualSeriesStroke.Width(series, context.Theme.SeriesStrokeWidth);
         // Steps close their outer tread within the plot; a point already on the plot edge has none to draw.
@@ -48,7 +50,9 @@ internal static partial class VisualCartesianCompiler {
                             : series.StepPosition == ChartStepPosition.End && segmentIndex == segmentCount - 1;
                         segmentIndex++;
                         var segmentTreads = outer ? treads : null;
-                        var upperPath = ChartPathBuilder.FromPoints(segment, series.Interpolation, series.StepPosition, false, segmentTreads).Flatten(12);
+                        IReadOnlyList<ChartPoint> upper = condenses ? DensePolyline.Condense(segment, StaticDenseColumn) : segment;
+                        if (condenses) baseline = DensePolyline.Condense(baseline, StaticDenseColumn);
+                        var upperPath = ChartPathBuilder.FromPoints(upper, series.Interpolation, series.StepPosition, false, segmentTreads).Flatten(12);
                         var lowerPath = ChartPathBuilder.FromPoints(baseline, series.Interpolation, series.StepPosition, false, segmentTreads).Flatten(12);
                         var commands = new List<ChartPathCommand>();
                         if (upperPath.Count > 0) {
@@ -65,15 +69,17 @@ internal static partial class VisualCartesianCompiler {
                         offset += segment.Count;
                     }
                 }
-                var linePath = horizontal && series.Interpolation == ChartInterpolation.Step
-                    ? ChartPathBuilder.FromPoints(points.Select(point => new ChartPoint(point.Y, point.X, point.BreakBefore)).ToArray(),
+                ChartPath LinePath(IReadOnlyList<ChartPoint> vertices) => horizontal && series.Interpolation == ChartInterpolation.Step
+                    ? ChartPathBuilder.FromPoints(vertices.Select(point => new ChartPoint(point.Y, point.X, point.BreakBefore)).ToArray(),
                         series.Interpolation, series.StepPosition, false, (plot.Top, plot.Bottom)).Transpose()
-                    : ChartPathBuilder.FromPoints(contour, series.Interpolation, series.StepPosition, false, treads);
+                    : ChartPathBuilder.FromPoints(vertices, series.Interpolation, series.StepPosition, false, treads);
+                var linePath = LinePath(condenses ? DensePolyline.Condense(contour, StaticDenseColumn, horizontal) : contour);
                 VisualSeriesStroke.DrawSegmentedPath(chart, builder, series, linePath, color, VisualChartPaint.Series(series, color), stroke, "line",
                     horizontal ? map.Y : map.X, horizontal);
                 if (chart.Series.Any(item => item.ShowDataLabels ?? (chart.Options.DataLabels.Visible ?? false))
                     || chart.Annotations.Any(annotation => annotation.ShowLabel && annotation.Label.Length > 0)) {
-                    var contours = ChartPointSegments.Split(linePath.Flatten(12)).Select(segment => segment.ToList()).ToArray();
+                    // Labels avoid the complete contour, so they take the same places in every output.
+                    var contours = ChartPointSegments.Split((condenses ? LinePath(contour) : linePath).Flatten(12)).Select(segment => segment.ToList()).ToArray();
                     obstacles.Add(new LabelObstacle(SeriesId(index) + "-line", new LabelMarkShape(contours, false, stroke, clipMarks ? plot : null)));
                 }
             }
@@ -81,21 +87,45 @@ internal static partial class VisualCartesianCompiler {
         var seriesRadius = ResolveMarkerRadius(series, context);
         var quantitativeOutline = VisualMarkerScene.QuantitativeOutline(series, colors);
         var labelStyle = SeriesLabelStyle(chart, context, series, colors);
+        // Points without their own colour share one resolved series paint.
+        SvgPaint? seriesPaint = null;
+        // Pixels carry no captions for points without a visible label, and an unmarked point without mark options paints nothing.
+        var captionless = builder.PixelsOnly && series.SemanticRole != "point-callout"
+            && !(series.ShowDataLabels ?? (chart.Options.DataLabels.Visible ?? false));
+        var hasPlainPoints = (dense || builder.PixelsOnly) && MayHavePlainPoints(chart, series, colorSurface);
+        var backdrop = ChartStateMark.Backdrop(chart.Options, colors, context.Frame);
+        var markerRole = series.Kind == ChartSeriesKind.Scatter && !string.IsNullOrWhiteSpace(series.SemanticRole) ? series.SemanticRole! : "marker";
+        var plainMarkers = !hasPlainPoints || series.Kind != ChartSeriesKind.Scatter || zoom != null ? null
+            : PlainMarkers.Create(builder, series, target => VisualMarkerScene.Draw(target, series, -1, 0, 0, seriesRadius, color,
+                VisualChartPaint.Series(series, color), markerRole, pattern: series.FillPattern, backdrop: backdrop, patternRole: "marker-pattern",
+                quantitativeOutline: quantitativeOutline, markerOptions: series.Markers, crowded: crowded));
         for (var pointIndex = 0; pointIndex < points.Count; pointIndex++) {
+            var plain = hasPlainPoints && IsPlainPoint(series, pointIndex);
+            if (plain && !ShowMarker(chart, series, pointIndex)) continue;
             var point = points[pointIndex];
             var markers = series.ResolvePointMarkers(pointIndex);
             var radius = ReferenceEquals(markers, series.Markers) ? seriesRadius : VisualMarkerScene.Radius(series, context, markers);
             var sourceX = series.RenderPoints[pointIndex].X;
             var sourceY = horizontal ? sourceX : stacks.Point(index, pointIndex).End;
             var insideSourceX = ViewportObservationVisible(xViewport, yViewport, horizontal ? series.RenderPoints[pointIndex].Y : sourceX, sourceY, sourceY, map);
-            var bounds = VisualMarkerScene.Bounds(series, point.X, point.Y, radius, markers);
+            var bounds = VisualMarkerScene.Bounds(series, point.X, point.Y, radius, markers, crowded);
             var inside = point.X >= plot.Left && point.X <= plot.Right && point.Y >= plot.Top && point.Y <= plot.Bottom;
             var visible = radius > 0 && insideSourceX && (!clipMarks || inside)
                 && ShowMarker(chart, series, pointIndex);
-            var resolvedLabel = pointLabels?[pointIndex] ?? ((CartesianLabels)labels).PointLabel(chart, series, pointIndex, labelStyle);
-            var pointColor = PointColor(series, index, pointIndex, colors);
-            var pointPaint = VisualChartPaint.Series(series, pointColor, pointIndex);
-            if (colorSurface != null) (pointColor, pointPaint) = colorSurface.Paint(series, index, pointIndex, colors);
+            if (plain && plainMarkers != null) {
+                if (!visible) continue;
+                plainMarkers.Add(point);
+                obstacles.Add(new LabelObstacle(SeriesId(index) + "-point", bounds));
+                continue;
+            }
+            plainMarkers?.Flush();
+            if (captionless && !visible && series.MarkOptions == null && series.ObservationMarkOptions(pointIndex) == null) continue;
+            var resolvedLabel = captionless ? default : pointLabels?[pointIndex] ?? ((CartesianLabels)labels).PointLabel(chart, series, pointIndex, labelStyle);
+            var ownColor = ChartSeriesColours.PointOverride(series, pointIndex);
+            var pointColor = ownColor ?? color;
+            var pointPaint = ownColor.HasValue ? VisualChartPaint.Series(series, pointColor, pointIndex)
+                : seriesPaint ??= VisualChartPaint.Series(series, color, pointIndex);
+            if (colorSurface?.Scale != null) (pointColor, pointPaint) = colorSurface.Paint(series, index, pointIndex, colors);
             using (PointGroup(builder, series, index, pointIndex, bounds, resolvedLabel, chart.Options.Labels, stacks.IsStacked(index) ? stacks.Point(index, pointIndex) : null, colorSurface, visible: insideSourceX)) {
                 using var sourcePaint = zoom == null ? null : builder.PushSourceX(CartesianXSourceAdmission.Point(sourceX));
                 if (visible) {
@@ -103,9 +133,8 @@ internal static partial class VisualCartesianCompiler {
                         ? series.PointFillPatterns[pointIndex]!.Value : series.FillPattern;
                     VisualMarkerScene.Draw(builder, series, pointIndex, point.X, point.Y, radius, pointColor,
                         pointPaint,
-                        series.Kind == ChartSeriesKind.Scatter && !string.IsNullOrWhiteSpace(series.SemanticRole) ? series.SemanticRole! : "marker",
-                        pattern: pattern, backdrop: ChartStateMark.Backdrop(chart.Options, colors, context.Frame), patternRole: "marker-pattern",
-                        quantitativeOutline: quantitativeOutline, markerOptions: markers);
+                        markerRole, pattern: pattern, backdrop: backdrop, patternRole: "marker-pattern",
+                        quantitativeOutline: quantitativeOutline, markerOptions: markers, crowded: crowded);
                 }
             }
             if (visible && radius > 0) obstacles.Add(new LabelObstacle(PointId(index, pointIndex), bounds));
@@ -120,6 +149,7 @@ internal static partial class VisualCartesianCompiler {
                 horizontal: horizontal, markFill: fill?.Color, markFillPaint: fill?.Paint);
             if (zoom != null) for (var label = previousLabels; label < labels.Count; label++) ((CartesianLabels)labels).SourceX[labels[label]] = sourceX;
         }
+        plainMarkers?.Flush();
     }
 
     private static void DrawBars(Chart chart, VisualRenderContext context, VisualSceneBuilder builder, ChartRect plot, ChartBarCoordinateMap coordinates,

@@ -19,6 +19,7 @@ internal sealed partial class VisualSceneBuilder {
     // Exporters and browser hosts never re-run user callbacks or guess a culture/date format.
     internal void CaptureChartReadouts(Chart chart, Func<ChartSeries, double, string> category,
         Func<ChartSeries, double, string?, string> value, Func<ChartSeries, double, string>? displayCategory = null) {
+        if (PixelsOnly) return;
         Dictionary<string, int>? regionIndices = null;
         var horizontal = ChartCartesianOrientation.IsHorizontal(chart);
         for (var index = 0; index < _nodes.Count; index++) {

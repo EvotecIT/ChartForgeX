@@ -254,6 +254,21 @@ public sealed class ChartDataFormTests {
         foreach (var chart in new[] { logarithmic, bounded, broken, manyStates, Heatmap(251, 1000), skipped, belowZero, coloured, empty, linked,
                      normalized, reversed, steppedApart, stepAndStraight, twoStacks, alignedGap, descending, subMillisecond, fractionalMilliseconds, sameInstant, steppedBars, smooth, stackedAcross, longTooltip, longName, ordinal, dashed, longTitle, longLabel, controlLink, logCategories, boundedCategories })
             Assert.False(HtmlChartRenderer.CanRenderData(chart));
+        // Nothing the native drawing shows beside the marks is left out.
+        var beside = new Dictionary<string, Action<Chart>> {
+            ["subtitle"] = chart => chart.Subtitle("Last week"), ["chart labels"] = chart => chart.Options.DataLabels.Visible = true,
+            ["series labels"] = chart => chart.Series[0].ShowDataLabels = true, ["tooltips"] = chart => chart.Series[0].TooltipFormatter = _ => "Outage",
+            ["no axes"] = chart => chart.Options.ShowAxes = false, ["no grid"] = chart => chart.Options.ShowGrid = false,
+            ["hidden category axis"] = chart => chart.Options.XAxis.Visible = false, ["hidden value axis"] = chart => chart.Options.YAxis.Visible = false,
+            ["sparkline"] = chart => chart.Options.IsSparkline = true, ["unnamed series"] = chart => chart.Series[0].ShowInLegend = false
+        };
+        foreach (var (name, change) in beside)
+            foreach (var chart in new[] { Lines(2, 30), Chart.Create().XLabels("A", "B").AddBar("Up", ChartPoints.FromValues(1, 2)).AddBar("Down", ChartPoints.FromValues(2, 1)) }) {
+                change(chart);
+                Assert.False(HtmlChartRenderer.CanRenderData(chart), name);
+            }
+        var titled = Heatmap(2, 3).Subtitle("Last week");
+        Assert.False(HtmlChartRenderer.CanRenderData(titled));
         // A missing value is a gap the data marks, and a zero minimum is fine while nothing is below it.
         var gap = Chart.Create().XLabels("A", "B", "C").AddLine("Gap", ChartPoints.FromXY(new[] { 1d, 2, 3 }, new double?[] { 1, null, 3 }));
         var fromZero = Chart.Create().XLabels("A", "B").AddLine("Count", ChartPoints.FromValues(1, 10));
@@ -275,6 +290,12 @@ public sealed class ChartDataFormTests {
         Assert.False(new HtmlChartRenderer().TryRenderData(lines, new HtmlWidthSetOptions { MaxRows = 29 }, "chart", out _));
         Assert.True(new HtmlChartRenderer().TryRenderData(lines, new HtmlWidthSetOptions { MaxRows = 30 }, "chart", out _));
         Assert.True(HtmlChartRenderer.CanRenderData(Heatmap(250, 1000)));
+        // Lines draw one shape per series, so they take more categories than columns, which draw each value.
+        Assert.True(HtmlChartRenderer.CanRenderData(Lines(4, 250_000)));
+        Assert.False(HtmlChartRenderer.CanRenderData(Lines(1, 250_001)));
+        Assert.False(HtmlChartRenderer.CanRenderData(Lines(5, 200_001)));
+        Assert.True(HtmlChartRenderer.CanRenderData(Chart.Create().AddBar("Load", ChartPoints.FromValues(new double[10_000]))));
+        Assert.False(HtmlChartRenderer.CanRenderData(Chart.Create().AddBar("Load", ChartPoints.FromValues(new double[10_001]))));
         // Columns stacked by the chart-wide bar mode are drawn stacked, as the width set draws them.
         var stackedColumns = Chart.Create().XLabels("A", "B").AddBar("Up", ChartPoints.FromValues(1, 2)).AddBar("Down", ChartPoints.FromValues(2, 1));
         stackedColumns.Options.Bars.Mode = ChartBarMode.Stacked;

@@ -158,7 +158,22 @@ public sealed class VisualRenderContext {
     /// <summary>Carries the host's preparation requests onto a context rebuilt with another layout or frame.</summary>
     internal VisualRenderContext WithRequestsOf(VisualRenderContext source) =>
         WithNativeValueSource(source.CaptureNativeValueSource).WithEditableProgress(source.EditableProgress).WithScheduleRows(source.CaptureScheduleRows)
-            .WithScheduleSections(source.CaptureScheduleSections);
+            .WithScheduleSections(source.CaptureScheduleSections).WithPixelsOnly(source.PixelsOnly).WithStaticDrawing(source.StaticDrawing);
+    /// <summary>Whether the scene is only painted to pixels and then dropped, so readouts and identities nobody can read are left out.</summary>
+    internal bool PixelsOnly { get; private set; }
+    internal VisualRenderContext WithPixelsOnly(bool pixelsOnly) {
+        if (pixelsOnly == PixelsOnly) return this;
+        var copy = Copy(); copy.PixelsOnly = pixelsOnly; return copy;
+    }
+    /// <summary>
+    /// Whether the scene is only exported as a script-free drawing and then dropped. A long series then draws its shape and its
+    /// authored marks, without a description of every plain point.
+    /// </summary>
+    internal bool StaticDrawing { get; private set; }
+    internal VisualRenderContext WithStaticDrawing(bool staticDrawing) {
+        if (staticDrawing == StaticDrawing) return this;
+        var copy = Copy(); copy.StaticDrawing = staticDrawing; return copy;
+    }
     internal VisualSceneTextCapture? NativeTextCapture { get; private set; }
     internal VisualRenderContext WithNativeTextCapture(VisualSceneTextCapture? capture) {
         if (ReferenceEquals(capture, NativeTextCapture)) return this;
@@ -166,7 +181,8 @@ public sealed class VisualRenderContext {
     }
     private VisualRenderContext Copy() => new(Layout, Theme, ThemeMode, Frame, _font) {
         NativeTextCapture = NativeTextCapture, CaptureNativeValueSource = CaptureNativeValueSource, EditableProgress = EditableProgress,
-        CaptureScheduleRows = CaptureScheduleRows, CaptureScheduleSections = CaptureScheduleSections, FollowsViewer = FollowsViewer
+        CaptureScheduleRows = CaptureScheduleRows, CaptureScheduleSections = CaptureScheduleSections, FollowsViewer = FollowsViewer, PixelsOnly = PixelsOnly,
+        StaticDrawing = StaticDrawing
     };
     /// <summary>Gets the resolved layout.</summary>
     public VisualLayoutOptions Layout { get; }

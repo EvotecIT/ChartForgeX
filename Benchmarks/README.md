@@ -39,6 +39,19 @@ The charts suite measures the report charts of that large monitoring report: a 6
 Every lane validates byte-identical SVG and PNG outside timing, and both suites record `ThreadAllocatedBytes`, the managed allocation of the rendering thread inside the measured operation.
 Pass `-BaselineAssemblyPath` with a saved `net10.0/ChartForgeX.dll` to compare a change against that binary. Both binaries run in the same process with rotated ordering and identical fixtures; a geometry or SVG difference fails the comparison. Without a saved baseline, both lanes use the current binary as a repeatability check. Keep raw samples, binary hashes, source commits and processor/power settings with qualified comparisons. These machine-specific measurements run separately from ordinary correctness CI.
 
+## Other .NET libraries
+
+`Comparison/` renders the same data with ChartForgeX, ScottPlot, OxyPlot and LiveCharts2 and prints one CSV row per run: size, output KiB, first, median and p95 milliseconds, allocated MiB per render and sample count. Each run is its own process. It measures every library's defaults, so the charts do not look the same, and the native Skia memory of the other libraries is not part of the managed allocation. The project stays outside the solution.
+
+```powershell
+$out = 'D:\Scratch\cfx-comparison'   # any scratch directory outside the repository
+dotnet build ./Benchmarks/Comparison/LibraryComparison.csproj -c Release -o $out
+dotnet $out/LibraryComparison.dll chartforgex report png
+dotnet $out/LibraryComparison.dll scottplot scatter-10k png scatter.png
+```
+
+Build the solution in Release first, or pass `-p:ChartForgeXAssembly=/path/to/ChartForgeX.dll` to measure another build. Run one row at a time on an idle machine.
+
 ## Direct-scene proof
 
 The `Scenes` suite compares the frozen legacy public export path with the prepared-scene path for six models: a seven-category Cartesian combination and donut, three-series grouped and stacked bars over 24 categories with positive, negative and zero values, 500 numeric scatter points, and a 1,000-point line with four explicit breaks. Both lanes use the canonical token JSON, the licensed Carlito regular/bold fixtures, an 800 × 440 logical viewport, explicit identical marker density and raster scale 1. The fixture project references a built product DLL and stays outside the solution and shipped packages.

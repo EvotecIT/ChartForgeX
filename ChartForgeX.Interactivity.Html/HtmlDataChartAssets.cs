@@ -16,7 +16,9 @@ public static class HtmlDataChartAssets {
         "ChartForgeX.Interactivity.Html.Assets.cfx-renderer.00-core.js",
         "ChartForgeX.Interactivity.Html.Assets.cfx-renderer.01-heatmap.js",
         "ChartForgeX.Interactivity.Html.Assets.cfx-renderer.01-live.js",
+        "ChartForgeX.Interactivity.Html.Assets.cfx-renderer.01-points.js",
         "ChartForgeX.Interactivity.Html.Assets.cfx-renderer.01-range.js",
+        "ChartForgeX.Interactivity.Html.Assets.cfx-renderer.01-scatter.js",
         "ChartForgeX.Interactivity.Html.Assets.cfx-renderer.01-timeline.js",
         "ChartForgeX.Interactivity.Html.Assets.cfx-renderer.02-create.js"
     };
@@ -34,14 +36,16 @@ public static class HtmlDataChartAssets {
         var palette = string.Join(",", theme.Resolve(ThemeMode.Light).Palette.Select(color =>
             "\"#" + color.R.ToString("x2") + color.G.ToString("x2") + color.B.ToString("x2") + "\""));
         var policy = FormattableString.Invariant($$"""
-            {"bandFill":{{ChartMarkSurface.BandFill}},"gap":{{ChartMarkSurface.SurfaceGap}},"separator":{{ChartMarkSurface.StackSeparator}},"minimumSegment":{{ChartMarkSurface.MinimumSegmentExtent}},"columnMaximum":{{theme.MaximumBarWidth}},"barMaximum":{{ChartMarkSurface.MaximumThickness(theme.MaximumBarWidth, true)}},"palette":[{{palette}}],"lineWidth":{{theme.SeriesStrokeWidth}},"markerRadius":{{theme.MarkerRadius}},"areaOpacity":{{theme.AreaOpacity}},"donutInner":{{options.Pie.InnerRadiusRatio}},"gaugeStart":{{gauge.StartAngleDegrees}},"gaugeSweep":{{gauge.SweepAngleDegrees}}}
+            {"bandFill":{{ChartMarkSurface.BandFill}},"gap":{{ChartMarkSurface.SurfaceGap}},"separator":{{ChartMarkSurface.StackSeparator}},"minimumSegment":{{ChartMarkSurface.MinimumSegmentExtent}},"columnMaximum":{{theme.MaximumBarWidth}},"barMaximum":{{ChartMarkSurface.MaximumThickness(theme.MaximumBarWidth, true)}},"palette":[{{palette}}],"lineWidth":{{theme.SeriesStrokeWidth}},"markerRadius":{{theme.MarkerRadius}},"markerRing":{{ChartMarkSurface.MarkerRing}},"crowdedMinimum":{{ChartMarkSurface.CrowdedMarkerMinimum}},"crowdedPerCell":{{ChartMarkSurface.CrowdedMarkersPerCell}},"areaOpacity":{{theme.AreaOpacity}},"donutInner":{{options.Pie.InnerRadiusRatio}},"gaugeStart":{{gauge.StartAngleDegrees}},"gaugeSweep":{{gauge.SweepAngleDegrees}}}
             """);
+        // Comments that fill a line explain the parts to their maintainers; pages don't download them.
+        source = string.Join("\n", source.Split('\n').Where(line => !line.TrimStart().StartsWith("//", StringComparison.Ordinal)));
         return source.Replace("__CFX_NATIVE_SURFACE__", policy);
     });
     private static readonly Lazy<HtmlAssetFile> ScriptAsset = new(() => new HtmlAssetFile("cfx-renderer", "js", Script));
 
     /// <summary>
-    /// Gets the standalone script for line, area, bar, column, stacked, win/loss, bullet, donut, gauge, state-timeline and
+    /// Gets the standalone script for line, area, scatter, bar, column, stacked, win/loss, bullet, donut, gauge, state-timeline and
     /// categorical heatmap charts. The renderer accepts data descriptors and supports updates, selection and explicit disposal.
     /// It also draws the charts <c>HtmlChartRenderer.TryRenderData</c> writes as their data, through the data reader
     /// (<see cref="HtmlChartDataAssets.ReaderScript"/>, loaded before it), when the page loads and whenever one is added.
