@@ -431,7 +431,8 @@
         return data.number(value, wide);
       });
       common.paint.surface = ink[3];
-      return { ...common, xDomain: draw.xd, xTicks: draw.xv, xLabels: labels(draw.xt), valueDomain: draw.yd, fitted: [0, 1].map(axis => !draw.fix?.[axis]), xTitle: draw.xn, valueTitle: draw.yn,
+      common.pinned = [draw.xd, draw.yd].map((ends, axis) => ends.map((end, side) => draw.fix?.[axis * 2 + side] ? end : null));
+      return { ...common, xDomain: draw.xd, xTicks: draw.xv, xLabels: labels(draw.xt), valueDomain: draw.yd, xTitle: draw.xn, valueTitle: draw.yn,
         formatX: format(draw.xf), formatValue: format(draw.yf), series: data.series.map((series, index) => {
           const { x, values, ids, label, text, tooltip } = data.samples(index);
           return { id: id(series, index), name: series.name || id(series, index), x, values, ids, labels: label, texts: text, tooltips: tooltip, radius: draw.r[index] };

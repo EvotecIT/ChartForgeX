@@ -67,6 +67,8 @@ public sealed class GraphWorkerBatchBrowserTests {
               active.worker.onmessage = null;
               active.worker.postMessage = message => sent.push(message.type);
               while (active.frame) await frame();
+              // A paint slower than 50 ms makes the next one wait, which a busy machine can run into before the flood.
+              active.paintMs = 0;
               sent.length = 0;
               const before = ChartForgeXGraphExplorer.get(root).performance;
               const count = active.state.nodes.length, paintsBefore = window.__cfxPaintFrames.length;

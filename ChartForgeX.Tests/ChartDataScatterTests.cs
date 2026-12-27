@@ -220,7 +220,7 @@ public sealed class ChartDataScatterTests {
         var chart = Latency(40);
         Assert.False(Block(chart).GetProperty("d").TryGetProperty("fix", out _));
         chart.Options.YAxis.Max = 100;
-        Assert.Equal(new[] { 0, 1 }, Block(chart).GetProperty("d").GetProperty("fix").EnumerateArray().Select(value => value.GetInt32()));
+        Assert.Equal(new[] { 0, 0, 0, 1 }, Block(chart).GetProperty("d").GetProperty("fix").EnumerateArray().Select(value => value.GetInt32()));
     }
 
     [Fact]

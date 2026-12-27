@@ -35,7 +35,8 @@
         throw new TypeError("ChartForgeX: an axis domain is two increasing finite numbers.");
       captured[name] = ends && Object.freeze(ends.slice());
     }
-    captured.fitted = Object.freeze([0, 1].map(axis => input.fitted?.[axis] === true));
+    // The ends that were chosen rather than fitted to the points, or null: those of a given domain, unless a .NET chart tells which.
+    captured.pinned = input.pinned || Object.freeze(["xDomain", "valueDomain"].map(name => captured[name] || Object.freeze([null, null])));
     for (const name of ["xTitle", "valueTitle"]) captured[name] = input[name] ? text(input[name], "an axis title") : null;
     for (const name of ["formatX", "formatValue"]) {
       if (input[name] != null && typeof input[name] !== "function") throw new TypeError("ChartForgeX: axis formats are functions of a tick and its step.");
@@ -86,6 +87,15 @@
     pointOrders.set(series, order = { points, ranks });
     return order;
   }
+  // An axis with one chosen end. The other fits the points, or leaves some room when they all lie beyond the chosen one.
+  function pinnedAxis(low, high, [start, end]) {
+    low = start ?? low; high = end ?? high;
+    if (high <= low) { if (start === null) low = high - (Math.abs(high) / 2 || 1); else high = low + (Math.abs(low) / 2 || 1); }
+    if (!Number.isFinite(high - low)) throw new RangeError("ChartForgeX: the numeric domain exceeds the supported finite range.");
+    const clean = cleanTicks(low, high) || [low, high];
+    low = start ?? clean[0]; high = end ?? clean[clean.length - 1];
+    return [low, high, innerTicks(low, high)];
+  }
   // The horizontal axis over the points: its ends and ticks.
   function pointAxis(data, view) {
     if (view || data.xDomain) {
@@ -93,6 +103,7 @@
       return [low, high, !view && data.xTicks || innerTicks(low, high)];
     }
     const lists = data.series.map(series => series.x), [low, high] = spread(data.xTicks ? lists.concat([data.xTicks]) : lists);
+    if (data.pinned[0].some(end => end !== null)) return pinnedAxis(low, high, data.pinned[0]);
     const ticks = data.xTicks ? null : cleanTicks(low, high) || [low, high];
     return ticks ? [ticks[0], ticks[ticks.length - 1], ticks] : [low, high, data.xTicks];
   }

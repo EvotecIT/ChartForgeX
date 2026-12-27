@@ -152,8 +152,12 @@ internal sealed partial class ChartDataBlock {
         json.Name("yd").Open('[').Number(scatter.Y.Minimum).Number(scatter.Y.Maximum).Close(']');
         Ticks("vv", "vt", scatter.Y);
         // Authored ends stay when the page replaces a series; others follow the data.
-        bool xFixed = _chart.Options.XAxis.Min.HasValue || _chart.Options.XAxis.Max.HasValue, yFixed = _chart.Options.YAxis.Min.HasValue || _chart.Options.YAxis.Max.HasValue;
-        if (xFixed || yFixed) json.Name("fix").Open('[').Number(xFixed ? 1 : 0).Number(yFixed ? 1 : 0).Close(']');
+        var chosen = new[] { _chart.Options.XAxis.Min, _chart.Options.XAxis.Max, _chart.Options.YAxis.Min, _chart.Options.YAxis.Max };
+        if (chosen.Any(end => end.HasValue)) {
+            json.Name("fix").Open('[');
+            foreach (var end in chosen) json.Number(end.HasValue ? 1 : 0);
+            json.Close(']');
+        }
         var title = ChartTimeScale.DecorateTitle(_chart.Options.XAxis, _chart.Options.XAxis.Title);
         if (!string.IsNullOrWhiteSpace(title)) json.Name("xn").Text(title!);
         if (!string.IsNullOrWhiteSpace(_chart.Options.YAxis.Title)) json.Name("yn").Text(_chart.Options.YAxis.Title);

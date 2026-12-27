@@ -244,9 +244,9 @@
     if (data.references) result.references = data.references;
     if (data.clock) result.clock = data.clock;
     if (!data.showLegend) result.showLegend = false;
-    if (data.type === "scatter") for (const name of ["xTitle", "valueTitle", "formatX", "formatValue", "fitted"]) result[name] = data[name];
-    // Ends the page chose stay; ticks and ends fitted to the replaced values go with them.
-    if (data.type === "scatter") ["xDomain", "valueDomain"].forEach((name, axis) => { if (!data.fitted[axis]) result[name] = data[name]; });
+    if (data.type === "scatter") for (const name of ["xTitle", "valueTitle", "formatX", "formatValue", "pinned"]) result[name] = data[name];
+    // Ends the page chose stay, each on its own; ticks and ends fitted to the replaced values go with them.
+    if (data.type === "scatter") ["xDomain", "valueDomain"].forEach((name, axis) => { if (!data.pinned[axis].includes(null)) result[name] = data[name]; });
     return result;
   }
   function element(document, name, attributes, parent, content) {
@@ -285,6 +285,7 @@
       else { const [least, most] = extent(lists); low = Math.min(0, least); high = Math.max(0, most); }
     }
     for (const reference of data.references || []) { low = Math.min(low, reference.from, reference.to); high = Math.max(high, reference.from, reference.to); }
+    if (data.pinned?.[1].some(end => end !== null)) return pinnedAxis(low, high, data.pinned[1]);
     // Given ticks span the axis; the data still fits inside it.
     if (data.valueTicks) { low = Math.min(low, data.valueTicks[0]); high = Math.max(high, data.valueTicks[data.valueTicks.length - 1]); }
     if (!Number.isFinite(low) || !Number.isFinite(high) || !Number.isFinite(high - low))
@@ -383,7 +384,7 @@
     const pointX = (series, index) => plot.x + (data.series[series].x[index] - across) / (reach - across) * plot.width;
     const pointY = (series, index) => plot.y + plot.height - (data.series[series].values[index] - low) / (high - low) * plot.height;
     // Points outside the view, or outside the ends an axis was given, are neither drawn nor read.
-    const bounded = points && !!(view || data.xDomain || data.valueDomain);
+    const bounded = points && !!(view || data.xDomain || data.valueDomain || data.pinned.flat().some(end => end !== null));
     const seen = (series, index) => {
       const { x, values } = data.series[series], value = values[index];
       return value !== null && (!bounded || x[index] >= across && x[index] <= reach && value >= low && value <= high);

@@ -40,7 +40,7 @@ public sealed class DenseRasterStrokeTests {
     public void FlatEndsKeepTheJoinsBesideThem() {
         // The join at the second point reaches above the flat end at the first.
         var points = Enumerable.Range(0, 5_000).Select(i => new ChartPoint(20.2, 20 + i * .004)).ToArray();
-        points[1] = new ChartPoint(20.6, 20);
+        points[1] = new ChartPoint(20.4, 20); // In the first point's pixel column, where dense runs lose points.
         static byte[] Draw(IReadOnlyList<ChartPoint> line) {
             var canvas = new RgbaCanvas(40, 60);
             canvas.StrokePolylines(new[] { line }, ChartColor.Black, 10, RasterLineCap.Butt, RasterLineJoin.Round);

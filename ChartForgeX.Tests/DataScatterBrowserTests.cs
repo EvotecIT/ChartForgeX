@@ -149,6 +149,33 @@ public sealed class DataScatterBrowserTests {
     }
 
     [BrowserFact]
+    public async Task ReplacingASeriesFitsTheEndNobodyChose() {
+        if (!Enabled) return;
+        var data = Chart.Create().Title("Two").Size(640, 380).AddScatter("Load", new[] { new ChartPoint(1, 1), new ChartPoint(2, 2) });
+        data.Options.XAxis.Min = 0;
+        data.Options.YAxis.Max = 50;
+        await using var session = await OpenAsync(DataRendererLiveBrowserTests.Page(DataRendererLiveBrowserTests.Host(data, Zoom, "chart"), 700), 760, 700);
+        var state = await session.Page.EvaluateAsync<string[]>("""
+            () => {
+              const host = document.querySelector('#chart .chartforgex-data'), chart = ChartForgeXRenderer.get(host), id = host.querySelector('[data-cfx-series]').getAttribute('data-cfx-series');
+              const read = () => {
+                const numbers = Array.from(host.querySelectorAll('svg text'), node => node.textContent).filter(text => /^-?[\d.]+$/.test(text));
+                return host.querySelectorAll('[data-cfx-category]').length + ' of ' + numbers.join();
+              };
+              const states = [];
+              for (const [x, values] of [[[10, 20], [5, 40]], [[10, 20], [-30, 60]], [[-9, -8], [70, 80]]]) {
+                chart.replaceSeries({ id, name: 'Load', x, values });
+                states.push(read());
+              }
+              return states;
+            }
+            """);
+        // The chosen ends stay, points beyond them aren't drawn, and the other ends follow the new points.
+        Assert.Equal(new[] { "2 of 0,10,20,30,40,50,0,5,10,15,20", "1 of -40,-20,0,20,40,0,5,10,15,20", "0 of 20,30,40,50,0,0.2,0.4,0.6,0.8,1" }, state);
+        AssertNoConsoleErrors(session);
+    }
+
+    [BrowserFact]
     public async Task ReplacingASeriesKeepsTheEndsThePageChose() {
         if (!Enabled) return;
         await using var session = await OpenAsync(DataRendererStreamingBrowserTests.Page);
