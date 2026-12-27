@@ -22,6 +22,12 @@ internal sealed partial class RgbaCanvas {
     private const int MinimumSolidRun = 8;
     // One row of coverage, reused by every fill on this canvas and left zeroed between them.
     private double[]? _fillCoverage;
+    private FillSpans? _fillSpans;
+    private List<double>? _fillRowBoundaries;
+    private List<FillEdge>? _fillEdges;
+    private double[]? _fillEdgeTops;
+    private int[]? _fillEdgeOrder;
+    private FillBand? _spareFillBand;
 
     /// <summary>Optionally charges device-pixel coverage visits to the canvas owner's shared work budget.</summary>
     internal Action<long>? ReserveFillSamples { get; set; }
@@ -46,8 +52,9 @@ internal sealed partial class RgbaCanvas {
         var samples = subScanlines > 0 ? subScanlines : _scale == 1 ? UnscaledFillSubScanlines : 1;
         var reserveSamples = ReserveFillSamples;
         var coverage = _fillCoverage ??= new double[_pixelWidth];
-        var spans = new FillSpans();
-        var rowBoundaries = new List<double>();
+        var spans = _fillSpans ??= new FillSpans();
+        spans.Count = spans.SolidCount = 0;
+        var rowBoundaries = _fillRowBoundaries ??= new List<double>();
         // Bands join the scan at the row of their first edge and leave once every edge has ended, so a row only
         // visits the bands that can cover it. Bands own disjoint columns, so their order within a row is free.
         bands.Sort((left, right) => left.Edges[0].Top.CompareTo(right.Edges[0].Top));
@@ -61,6 +68,8 @@ internal sealed partial class RgbaCanvas {
             for (var i = 0; i < spans.SolidCount; i++) solidRow!(y, spans.SolidFirsts[i], spans.SolidLasts[i]);
             spans.SolidCount = 0;
         }
+
+        _spareFillBand = bands[0];
     }
 
     /// <summary>
@@ -118,7 +127,7 @@ internal sealed partial class RgbaCanvas {
     /// <summary>Hands each run of covered pixels to <paramref name="row"/> and clears it, skipping the gaps between runs.</summary>
     private static void FlushRowSpans(int y, FillSpans spans, double[] coverage, FillCoverageRow row) {
         if (spans.Count == 0) return;
-        Array.Sort(spans.Firsts, spans.Lasts, 0, spans.Count);
+        spans.SortAndMerge(coverage.Length);
         var first = spans.Firsts[0];
         var last = spans.Lasts[0];
         for (var i = 1; i <= spans.Count; i++) {
@@ -252,12 +261,15 @@ internal sealed partial class RgbaCanvas {
         spans.Add(first, last);
     }
 
-    private static FillEdge[] BuildFillEdges(IReadOnlyList<List<ChartPoint>> contours, RasterFillRule fillRule, out double minY, out double maxY, int secondContourStart) {
+    private FillEdge[] BuildFillEdges(IReadOnlyList<List<ChartPoint>> contours, RasterFillRule fillRule, out double minY, out double maxY, int secondContourStart) {
         minY = double.PositiveInfinity;
         maxY = double.NegativeInfinity;
         var count = 0;
         foreach (var contour in contours) count += contour.Count;
-        var edges = new List<FillEdge>(count);
+        // Small shapes, such as the markers of a dense scatter, share their scratch arrays between fills.
+        var edges = _fillEdges ??= new List<FillEdge>();
+        edges.Clear();
+        if (edges.Capacity < count) edges.Capacity = count;
         int contourIndex = 0;
         foreach (var contour in contours) {
             bool secondShape = contourIndex++ >= secondContourStart;
@@ -276,16 +288,21 @@ internal sealed partial class RgbaCanvas {
         }
 
         // Sorting primitive keys with an index array is several times faster than a comparer over the structs.
-        var tops = new double[edges.Count];
-        var order = new int[edges.Count];
-        for (var i = 0; i < tops.Length; i++) {
+        if (_fillEdgeTops == null || _fillEdgeTops.Length < edges.Count) {
+            _fillEdgeTops = new double[edges.Count];
+            _fillEdgeOrder = new int[edges.Count];
+        }
+
+        var tops = _fillEdgeTops;
+        var order = _fillEdgeOrder!;
+        for (var i = 0; i < edges.Count; i++) {
             tops[i] = edges[i].Top;
             order[i] = i;
         }
 
-        Array.Sort(tops, order);
-        var sorted = new FillEdge[order.Length];
-        for (var i = 0; i < order.Length; i++) sorted[i] = edges[order[i]];
+        Array.Sort(tops, order, 0, edges.Count);
+        var sorted = new FillEdge[edges.Count];
+        for (var i = 0; i < sorted.Length; i++) sorted[i] = edges[order[i]];
         return sorted;
     }
 
@@ -328,6 +345,7 @@ internal sealed partial class RgbaCanvas {
         public int[] SolidFirsts = new int[4];
         public int[] SolidLasts = new int[4];
         public int SolidCount;
+        private int[]? _ends;
 
         public void AddSolid(int first, int last) {
             if (SolidCount == SolidFirsts.Length) {
@@ -338,6 +356,31 @@ internal sealed partial class RgbaCanvas {
             SolidFirsts[SolidCount] = first;
             SolidLasts[SolidCount] = last;
             SolidCount++;
+        }
+
+        /// <summary>Orders the spans by their first pixel. A crowded row merges them in one pass over its pixels instead of sorting them.</summary>
+        public void SortAndMerge(int width) {
+            if (Count <= width / 8) {
+                Array.Sort(Firsts, Lasts, 0, Count);
+                return;
+            }
+
+            // Holds one past the last pixel of the longest span starting at each pixel, zero where none starts, and is left zeroed.
+            var ends = _ends ??= new int[width];
+            for (var i = 0; i < Count; i++) if (ends[Firsts[i]] <= Lasts[i]) ends[Firsts[i]] = Lasts[i] + 1;
+            var count = 0;
+            for (var x = 0; x < width; x++) {
+                if (ends[x] == 0) continue;
+                var last = ends[x] - 1;
+                ends[x] = 0;
+                if (count > 0 && x <= Lasts[count - 1] + 1) {
+                    if (last > Lasts[count - 1]) Lasts[count - 1] = last;
+                } else {
+                    Firsts[count] = x;
+                    Lasts[count++] = last;
+                }
+            }
+            Count = count;
         }
 
         public void Add(int first, int last) {

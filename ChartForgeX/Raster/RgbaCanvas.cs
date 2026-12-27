@@ -46,7 +46,7 @@ internal sealed partial class RgbaCanvas {
         Pixels = new byte[allocation.ByteCount];
     }
 
-    /// <summary>Allocates a fractional logical viewport, rounding only after output density is applied.</summary>
+    /// <summary>Allocates a fractional logical viewport, rounding only after output density is applied. A pooled canvas starts with undefined pixels, so its first call is <see cref="Clear"/>.</summary>
     internal RgbaCanvas(double width, double height, int scale, TrueTypeFont? outlineFont, int outputScale, bool useDefaultOutlineFont, bool pooled = false) {
         var outputWidth = ScaledDimension(width, outputScale);
         var outputHeight = ScaledDimension(height, outputScale);
@@ -61,7 +61,7 @@ internal sealed partial class RgbaCanvas {
         _pixelWidth = allocation.PixelWidth;
         _pixelHeight = allocation.PixelHeight;
         _pooled = pooled;
-        Pixels = pooled ? RasterBufferPool.Rent(allocation.ByteCount, clear: true) : new byte[allocation.ByteCount];
+        Pixels = pooled ? RasterBufferPool.Rent(allocation.ByteCount, clear: false) : new byte[allocation.ByteCount];
     }
 
     private static int ScaledDimension(double value, int scale) {

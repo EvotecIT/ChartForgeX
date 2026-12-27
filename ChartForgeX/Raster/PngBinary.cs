@@ -1,4 +1,7 @@
 using System.IO;
+#if NET8_0_OR_GREATER
+using System.Runtime.Intrinsics;
+#endif
 using System.Text;
 
 namespace ChartForgeX.Raster;
@@ -38,6 +41,11 @@ internal static class PngBinary {
         WriteUInt32(stream, ~AppendCrc32(typeCrc, payload, 0, payload.Length));
     }
 
+#if NET8_0_OR_GREATER
+    private static readonly Vector128<ushort> LowAdlerWeights = Vector128.Create((ushort)16, 15, 14, 13, 12, 11, 10, 9);
+    private static readonly Vector128<ushort> HighAdlerWeights = Vector128.Create((ushort)8, 7, 6, 5, 4, 3, 2, 1);
+#endif
+
     internal static uint Adler32(byte[] data, int offset, int length) {
         const uint mod = 65521;
         uint a = 1;
@@ -46,6 +54,14 @@ internal static class PngBinary {
         // 5552 bytes is the longest block whose sums still fit 32 bits before they are reduced.
         for (int i = offset; i < end;) {
             int blockEnd = i + System.Math.Min(5552, end - i);
+#if NET8_0_OR_GREATER
+            // Sixteen bytes at a time: b gains sixteen times the running a plus each byte weighted by how many sums it is still part of.
+            for (; blockEnd - i >= 16; i += 16) {
+                var (low, high) = Vector128.Widen(Vector128.Create(data, i));
+                b += a * 16 + Vector128.Sum(low * LowAdlerWeights + high * HighAdlerWeights);
+                a += Vector128.Sum(low + high);
+            }
+#endif
             for (; i < blockEnd; i++) {
                 a += data[i];
                 b += a;

@@ -36,6 +36,8 @@ internal static partial class VisualSceneRasterRenderer {
     private static RgbaCanvas PaintScene(VisualScene scene, int scale, int supersampling, TextHinting? textHinting) {
         // Fonts are already retained by each text run. Do not resolve a canvas default font at export.
         var canvas = new RgbaCanvas(scene.Size.Width, scene.Size.Height, supersampling, null, scale, useDefaultOutlineFont: false, pooled: true);
+        // An opaque background that covers the canvas clears it when it is painted.
+        if (!(scene.Nodes.Count > 0 && scene.Nodes[0] is VisualSceneRectangle background && ReplacesCanvas(scene, canvas, background))) canvas.Clear(ChartColor.Transparent);
         var groups = new Stack<IDisposable?>();
         var transforms = new Stack<VisualSceneTransform>();
         var transform = VisualSceneTransform.Identity;
@@ -80,10 +82,8 @@ if (node is VisualSceneImage image) PaintImage(canvas, image, transform);
         else if (node is VisualSceneRectangle rect) {
             var b = rect.Bounds;
             // Only an un-clipped first opaque viewport paint can replace contour blending.
-            if (nodeIndex == 0 && !rect.Stroke.HasValue && rect.Radius == 0 &&
-                rect.Fill.HasValue && rect.Fill.Value.A == 255 && b.X == 0 && b.Y == 0 &&
-                scene.Size.Width == canvas.Width && scene.Size.Height == canvas.Height && b.Width == canvas.Width && b.Height == canvas.Height) {
-                canvas.Clear(rect.Fill.Value);
+            if (nodeIndex == 0 && ReplacesCanvas(scene, canvas, rect)) {
+                canvas.Clear(rect.Fill!.Value);
                 return;
             }
             if (rect.Fill.HasValue) canvas.FillRoundedRect(b.X, b.Y, b.Width, b.Height, rect.Radius, rect.Fill.Value);
@@ -101,6 +101,10 @@ if (node is VisualSceneImage image) PaintImage(canvas, image, transform);
             else PaintTransformedText(canvas, text, transform, textHinting);
         }
     }
+
+    private static bool ReplacesCanvas(VisualScene scene, RgbaCanvas canvas, VisualSceneRectangle rect) =>
+        !rect.Stroke.HasValue && rect.Radius == 0 && !rect.HasPartialCorners && rect.Fill.HasValue && rect.Fill.Value.A == 255 && rect.Bounds.X == 0 && rect.Bounds.Y == 0
+        && scene.Size.Width == canvas.Width && scene.Size.Height == canvas.Height && rect.Bounds.Width == canvas.Width && rect.Bounds.Height == canvas.Height;
 
     /// <summary>Plans the exact raster canvas before either static or animated frame allocation.</summary>
     internal static RasterAllocation CalculateAllocation(VisualSize size, int scale, int supersampling, long pixelBudget) {

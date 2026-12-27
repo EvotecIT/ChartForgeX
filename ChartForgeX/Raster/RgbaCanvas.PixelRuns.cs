@@ -1,4 +1,7 @@
 using System;
+#if NET8_0_OR_GREATER
+using System.Runtime.InteropServices;
+#endif
 using ChartForgeX.Primitives;
 
 namespace ChartForgeX.Raster;
@@ -100,6 +103,18 @@ internal sealed partial class RgbaCanvas {
     private void AverageSamples(byte[] output, int y) {
         var samples = _supersamplingScale * _supersamplingScale;
         for (var x = 0; x < OutputWidth; x++) {
+#if NET8_0_OR_GREATER
+            if (_supersamplingScale == 2) {
+                // Most of a chart is flat, and four equal samples average to themselves.
+                var top = MemoryMarshal.Read<ulong>(Pixels.AsSpan((y * 2 * _pixelWidth + x * 2) * 4));
+                if ((uint)top == (uint)(top >> 32) && top == MemoryMarshal.Read<ulong>(Pixels.AsSpan(((y * 2 + 1) * _pixelWidth + x * 2) * 4))) {
+                    // A transparent pixel stays unwritten whatever colour its samples hold.
+                    var alphaByte = (y * 2 * _pixelWidth + x * 2) * 4 + 3;
+                    if (Pixels[alphaByte] != 0) MemoryMarshal.Write(output.AsSpan((y * OutputWidth + x) * 4), (uint)top);
+                    continue;
+                }
+            }
+#endif
             var sumA = 0;
             var sumR = 0;
             var sumG = 0;

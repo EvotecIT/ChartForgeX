@@ -10,6 +10,8 @@ internal sealed class CategoricalColorSequence {
     private readonly List<Entry> _colors = new();
     private readonly HashSet<ChartColor> _used = new();
     private readonly object _sync = new();
+    // Resolved entries never change, so a lookup reads this snapshot without the lock.
+    private volatile Entry[] _resolved = Array.Empty<Entry>();
 
     internal CategoricalColorSequence(IReadOnlyList<ChartColor> palette) { _palette = palette; }
 
@@ -25,6 +27,8 @@ internal sealed class CategoricalColorSequence {
 
     internal Entry Describe(int index) {
         if (index < 0) throw new ArgumentOutOfRangeException(nameof(index));
+        var resolved = _resolved;
+        if (index < resolved.Length) return resolved[index];
         lock (_sync) {
             while (_colors.Count <= index) {
                 var ordinal = _colors.Count;
@@ -52,6 +56,7 @@ internal sealed class CategoricalColorSequence {
                 }
                 _colors.Add(new Entry(color, basisIndex, target, share));
             }
+            _resolved = _colors.ToArray();
             return _colors[index];
         }
     }

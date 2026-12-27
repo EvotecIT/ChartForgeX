@@ -283,7 +283,7 @@ internal static partial class VisualCartesianCompiler {
     private static IDisposable PointGroup(VisualSceneBuilder builder, ChartSeries series, int seriesIndex, int pointIndex, ChartRect bounds, ResolvedPointLabel resolvedLabel, ChartLabels chartLabels, ChartStackPoint? stack = null, ChartSeriesColorSurface? colorSurface = null, bool visible = true) {
         var point = series.RenderPoints[pointIndex];
         var id = PointId(seriesIndex, pointIndex);
-        if (builder.PixelsOnly && series.HistogramBinLayout == null && colorSurface == null) {
+        if (builder.PixelsOnly && series.HistogramBinLayout == null) {
             // Item styles and mark states read these facts; nothing else is painted from a point's metadata.
             var paintFacts = new Dictionary<string, string>(4) {
                 ["data-cfx-series"] = Number(seriesIndex), ["data-cfx-point"] = Number(pointIndex),

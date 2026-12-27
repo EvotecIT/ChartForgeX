@@ -10,7 +10,10 @@ namespace ChartForgeX.Tests;
 public sealed class PngRenderPathTests {
     [Theory]
     [InlineData("line")]
+    [InlineData("line-states")]
+    [InlineData("dense-line")]
     [InlineData("scatter-states")]
+    [InlineData("scatter-color-scale")]
     [InlineData("crowded-scatter")]
     [InlineData("stacked-bars")]
     [InlineData("histogram")]
@@ -71,11 +74,22 @@ public sealed class PngRenderPathTests {
         switch (name) {
             case "line":
                 return chart.AddLine("First", points).AddLine("Second", points.Select(point => new ChartPoint(point.X, 40 - point.Y)));
+            case "line-states":
+                points[3] = points[3].WithMarkOptions(new ChartMarkOptions(selected: true));
+                chart.AddLine("Marked", points);
+                chart.Series[0].PointColor(5, ChartColor.FromRgb(200, 30, 30));
+                return chart;
+            case "dense-line":
+                return chart.AddLine("Dense", Enumerable.Range(0, 9_000).Select(i => new ChartPoint(i, 20 + i * 7 % 13)));
             case "scatter-states":
                 points[3] = points[3].WithMarkOptions(new ChartMarkOptions(selected: true));
                 points[9] = points[9].WithMarkOptions(new ChartMarkOptions(current: true, href: "https://example.com/"));
                 chart.AddScatter("Samples", points);
                 chart.Series[0].PointColor(5, ChartColor.FromRgb(200, 30, 30));
+                return chart;
+            case "scatter-color-scale":
+                chart.AddScatter("Samples", points.Select(point => point.X == 4 ? point : point.WithColorValue(point.Y)));
+                chart.Series[0].ColorScale(ChartColorScale.Sequential(ChartColor.FromRgb(220, 230, 250), ChartColor.FromRgb(20, 40, 120)));
                 return chart;
             case "crowded-scatter":
                 return chart.AddScatter("Dense", Crowd(400));

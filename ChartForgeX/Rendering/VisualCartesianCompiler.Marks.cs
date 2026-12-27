@@ -83,6 +83,9 @@ internal static partial class VisualCartesianCompiler {
         var labelStyle = SeriesLabelStyle(chart, context, series, colors);
         // Points without their own colour share one resolved series paint.
         SvgPaint? seriesPaint = null;
+        // Pixels carry no captions for points without a visible label, and an unmarked point without mark options paints nothing.
+        var captionless = builder.PixelsOnly && series.SemanticRole != "point-callout"
+            && !(series.ShowDataLabels ?? (chart.Options.DataLabels.Visible ?? false));
         for (var pointIndex = 0; pointIndex < points.Count; pointIndex++) {
             var point = points[pointIndex];
             var markers = series.ResolvePointMarkers(pointIndex);
@@ -94,12 +97,13 @@ internal static partial class VisualCartesianCompiler {
             var inside = point.X >= plot.Left && point.X <= plot.Right && point.Y >= plot.Top && point.Y <= plot.Bottom;
             var visible = radius > 0 && insideSourceX && (!clipMarks || inside)
                 && ShowMarker(chart, series, pointIndex);
-            var resolvedLabel = pointLabels?[pointIndex] ?? ((CartesianLabels)labels).PointLabel(chart, series, pointIndex, labelStyle);
+            if (captionless && !visible && series.MarkOptions == null && series.ObservationMarkOptions(pointIndex) == null) continue;
+            var resolvedLabel = captionless ? default : pointLabels?[pointIndex] ?? ((CartesianLabels)labels).PointLabel(chart, series, pointIndex, labelStyle);
             var ownColor = ChartSeriesColours.PointOverride(series, pointIndex);
             var pointColor = ownColor ?? color;
             var pointPaint = ownColor.HasValue ? VisualChartPaint.Series(series, pointColor, pointIndex)
                 : seriesPaint ??= VisualChartPaint.Series(series, color, pointIndex);
-            if (colorSurface != null) (pointColor, pointPaint) = colorSurface.Paint(series, index, pointIndex, colors);
+            if (colorSurface?.Scale != null) (pointColor, pointPaint) = colorSurface.Paint(series, index, pointIndex, colors);
             using (PointGroup(builder, series, index, pointIndex, bounds, resolvedLabel, chart.Options.Labels, stacks.IsStacked(index) ? stacks.Point(index, pointIndex) : null, colorSurface, visible: insideSourceX)) {
                 using var sourcePaint = zoom == null ? null : builder.PushSourceX(CartesianXSourceAdmission.Point(sourceX));
                 if (visible) {

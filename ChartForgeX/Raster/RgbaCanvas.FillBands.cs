@@ -88,16 +88,21 @@ internal sealed partial class RgbaCanvas {
         return members;
     }
 
-    private static void AddFillBand(List<FillBand> bands, IReadOnlyList<List<ChartPoint>> contours, RasterFillRule fillRule, int secondContourStart, int left, int right, out double minY, out double maxY) {
+    private void AddFillBand(List<FillBand> bands, IReadOnlyList<List<ChartPoint>> contours, RasterFillRule fillRule, int secondContourStart, int left, int right, out double minY, out double maxY) {
         var edges = BuildFillEdges(contours, fillRule, out minY, out maxY, secondContourStart);
-        if (edges.Length > 0) bands.Add(new FillBand(edges, left, right));
+        if (edges.Length == 0) return;
+        // The last scan's band lends its grown arrays to the first band of the next one.
+        var band = _spareFillBand ?? new FillBand();
+        _spareFillBand = null;
+        band.Reset(edges, left, right);
+        bands.Add(band);
     }
 
     /// <summary>One band's sorted edges and the scan state carried from one sub-scanline to the next.</summary>
     private sealed class FillBand {
-        public readonly FillEdge[] Edges;
-        public readonly int Left;
-        public readonly int Right;
+        public FillEdge[] Edges = Array.Empty<FillEdge>();
+        public int Left;
+        public int Right;
         // The active edges and their crossings stay sorted by x from one scanline to the next, so
         // each scanline only re-sorts the few edges that crossed and inserts the edges that start.
         public int[] Active = new int[16];
@@ -108,10 +113,11 @@ internal sealed partial class RgbaCanvas {
         public FillIntersection[] StartedCrossings = new FillIntersection[16];
         public int[] StartedEdges = new int[16];
 
-        public FillBand(FillEdge[] edges, int left, int right) {
+        public void Reset(FillEdge[] edges, int left, int right) {
             Edges = edges;
             Left = left;
             Right = right;
+            Count = Next = 0;
         }
 
         public void EnsureCapacity(int count) {
