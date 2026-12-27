@@ -2,6 +2,7 @@ using System.Text.Json;
 using ChartForgeX.Interactivity;
 using ChartForgeX.Interactivity.Html;
 using HtmlTinkerX;
+using Microsoft.Playwright;
 using Xunit;
 using static ChartForgeX.Tests.GraphLayoutScaleBrowserTests;
 
@@ -28,8 +29,8 @@ public sealed class GraphRepeatableLayoutBrowserTests {
         return scene;
     }
 
-    private static Task<HtmlBrowserSession> OpenAsync(GraphScene scene, HtmlGraphPhysicsThread thread, bool persist = false) =>
-        OpenWorkerPageAsync(scene, HtmlGraphRenderBackend.Svg, Probe, thread: thread, configure: options => { options.PersistInteractionState = persist; options.IncludePhysicsConfigurator = true; });
+    private static Task<HtmlBrowserSession> OpenAsync(GraphScene scene, HtmlGraphPhysicsThread thread, bool persist = false, string probe = Probe) =>
+        OpenWorkerPageAsync(scene, HtmlGraphRenderBackend.Svg, probe, thread: thread, configure: options => { options.PersistInteractionState = persist; options.IncludePhysicsConfigurator = true; });
 
     private static async Task<(string Start, string End, string Thread)> SettleAsync(HtmlBrowserSession session, int runs = 1) {
         await session.Page.WaitForFunctionAsync("runs => window.cfxLayout?.runs >= runs", runs, new() { Timeout = 30_000 });
@@ -138,7 +139,7 @@ public sealed class GraphRepeatableLayoutBrowserTests {
                 refuse(() => api.applyPhysics(id, null)), refuse(() => api.applyPhysics(id, { solver: 'BarnesHut' })),
                 refuse(() => api.applyPhysics(id, { version: 1, timestep: 2, barnesHut: { damping: 4 } })),
                 refuse(() => api.applyPhysics(id, { version: 1, barnesHut: { toString: 4 } })),
-                refuse(() => api.physics(id, { solver: 'Magnetic' })), refuse(() => api.physics(id, { springLenght: 90 })),
+                refuse(() => api.physics(id, { solver: 'Magnetic' })), refuse(() => api.physics(id, { solver: 'toString' })), refuse(() => api.physics(id, { springLenght: 90 })),
                 refuse(() => api.physics(id, { springLength: 'wide' })), refuse(() => api.physics(id, { minVelocity: 500 })),
                 refuse(view({ version: 9 })), refuse(view(false)), refuse(view({ version: 1, stabilization: { iterations: 0 } }))
               ];
@@ -149,7 +150,7 @@ public sealed class GraphRepeatableLayoutBrowserTests {
             }
             """);
         var messages = facts.GetProperty("messages").Deserialize<string[]>()!;
-        var expected = new[] { "must be an object", "version 1", "barnesHut.damping", "unknown setting", "'solver' must be one of", "'springLenght'", "'springLength' must be", "'maxVelocity' must not", "version 1", "must be an object", "stabilization.iterations" };
+        var expected = new[] { "must be an object", "version 1", "barnesHut.damping", "unknown setting", "'solver' must be one of", "'solver' must be one of", "'springLenght'", "'springLength' must be", "'maxVelocity' must not", "version 1", "must be an object", "stabilization.iterations" };
         for (var index = 0; index < expected.Length; index++) Assert.Contains(expected[index], messages[index]);
         Assert.True(facts.GetProperty("unchanged").GetBoolean());
         Assert.Equal("0.09", facts.GetProperty("field").GetString());
@@ -200,6 +201,7 @@ public sealed class GraphRepeatableLayoutBrowserTests {
         await SettleAsync(session);
         const string stored = "JSON.parse(localStorage.getItem('cfx-graph-state:layout-scale') || 'null')";
         // Settings that match the page aren't stored, so a page generated with new settings uses its own.
+        await session.Page.EvaluateAsync("() => ChartForgeXGraphExplorer.select('layout-scale', [{ role: 'graph-node', id: 'n3' }], { emit: true })");
         await session.Page.WaitForFunctionAsync("() => { const view = " + stored + "; return view && view.physics === null && JSON.stringify(view.positions) === window.cfxLayout.end; }");
         await session.Page.EvaluateAsync("() => ChartForgeXGraphExplorer.physics('layout-scale', { springLength: 133 })");
         var tuned = await SettleAsync(session, 2);
@@ -256,11 +258,89 @@ public sealed class GraphRepeatableLayoutBrowserTests {
         await session.Page.WaitForFunctionAsync("() => " + stored + ".physics === null");
     }
 
+    // Holds the main-thread solver partway through its run by handing out only a few animation frames.
+    private const string HeldProbe = Probe + """
+
+        (() => {
+          const frame = window.requestAnimationFrame.bind(window), held = [];
+          window.cfxFrames = 4;
+          try { if (sessionStorage.getItem('release') === '1') window.cfxFrames = Infinity; } catch { }
+          window.requestAnimationFrame = callback => window.cfxFrames-- > 0 ? frame(callback) : (held.push(callback), 0);
+          window.cfxRelease = () => { window.cfxFrames = Infinity; held.splice(0).forEach(callback => frame(callback)); };
+        })();
+        """;
+    private const string Running = "() => window.cfxFrames <= 0 && document.querySelector('.cfx-graph-explorer').dataset.cfxGraphPhysicsState === 'running'";
+    // Playwright polls on animation frames by default, and the probe holds those back.
+    private static readonly PageWaitForFunctionOptions WhileHeld = new() { PollingInterval = 50, Timeout = 30_000 };
+    private const string StoredView = "JSON.parse(localStorage.getItem('cfx-graph-state:layout-scale') || 'null')";
+
+    private static GraphScene LongRun() {
+        var scene = Scene(6, 60);
+        // Far more steps than the held frames can run, so the layout is always caught unfinished.
+        scene.Options.Physics.Stabilization.Iterations = 3000;
+        scene.Options.Physics.MinVelocity = 0.000001;
+        return scene;
+    }
+
+    private static async Task ReleaseAndReloadAsync(HtmlBrowserSession session) {
+        await session.Page.EvaluateAsync("() => sessionStorage.setItem('release', '1')");
+        await session.Page.ReloadAsync();
+    }
+
+    [BrowserTheory]
+    [InlineData(HtmlGraphPhysicsThread.Main)]
+    [InlineData(HtmlGraphPhysicsThread.Automatic)]
+    public async Task ReloadingDuringTheFirstLayoutStillFinishesIt(HtmlGraphPhysicsThread thread) {
+        if (!InteractiveChartBrowser.Enabled) return;
+        await using var undisturbed = await OpenAsync(LongRun(), thread);
+        var expected = await SettleAsync(undisturbed);
+        await using var session = await OpenAsync(LongRun(), thread, persist: true, probe: HeldProbe);
+        await session.Page.WaitForFunctionAsync(Running, null, WhileHeld);
+        // Saves wait 80 ms after an event; the pan test shows that this page does save.
+        await session.Page.WaitForTimeoutAsync(400);
+        Assert.True(await session.Page.EvaluateAsync<bool>("() => " + StoredView + " === null"));
+        await ReleaseAndReloadAsync(session);
+        Assert.Equal(expected, await SettleAsync(session));
+        await session.Page.WaitForTimeoutAsync(400);
+        Assert.True(await session.Page.EvaluateAsync<bool>("() => " + StoredView + " === null"));
+        InteractiveChartBrowser.AssertNoConsoleErrors(session);
+    }
+
+    [BrowserFact]
+    public async Task AViewSavedWhileALayoutRunsKeepsThePanAndLetsTheNextLoadFinish() {
+        if (!InteractiveChartBrowser.Enabled) return;
+        await using var undisturbed = await OpenAsync(LongRun(), HtmlGraphPhysicsThread.Main);
+        var expected = await SettleAsync(undisturbed);
+        await using var session = await OpenAsync(LongRun(), HtmlGraphPhysicsThread.Main, persist: true, probe: HeldProbe);
+        var page = session.Page;
+        await page.WaitForFunctionAsync(Running, null, WhileHeld);
+        var stage = await page.Locator(".cfx-graph-stage").BoundingBoxAsync() ?? throw new InvalidOperationException("The graph stage has no layout box.");
+        await page.Mouse.MoveAsync(stage.X + 14, stage.Y + stage.Height / 2);
+        await page.Mouse.DownAsync();
+        await page.Mouse.MoveAsync(stage.X + 74, stage.Y + stage.Height / 2 + 30, new() { Steps = 4 });
+        await page.Mouse.UpAsync();
+        const string camera = "(() => { const root = document.querySelector('.cfx-graph-explorer'); return ['x', 'y', 'scale'].map(name => root.getAttribute('data-cfx-viewport-' + name)).join(); })()";
+        var panned = await page.EvaluateAsync<string>("() => " + camera);
+        await page.WaitForFunctionAsync("panned => { const view = " + StoredView + "; return view?.unsettled && view.positions.length === 0 && [view.viewport.x, view.viewport.y, view.viewport.scale].map(value => value.toFixed(3)).join() === panned; }", panned, WhileHeld);
+        await ReleaseAndReloadAsync(session);
+        Assert.Equal(expected, await SettleAsync(session));
+        Assert.Equal(panned, await page.EvaluateAsync<string>("() => " + camera));
+
+        // A later run keeps the positions it had reached, so it doesn't lose the arrangement it started from.
+        await page.EvaluateAsync("() => { window.cfxFrames = 4; ChartForgeXGraphExplorer.physics('layout-scale', { springLength: 160 }); }");
+        await page.WaitForFunctionAsync("() => { const view = " + StoredView + "; return view?.unsettled && view.positions.length === 60 && view.physics?.barnesHut.springLength === 160; }", null, WhileHeld);
+        await page.ReloadAsync();
+        var finished = await SettleAsync(session);
+        Assert.NotEqual(expected.End, finished.Start);
+        Assert.NotEqual(expected.Start, finished.Start);
+        Assert.NotEqual(finished.Start, finished.End);
+        InteractiveChartBrowser.AssertNoConsoleErrors(session);
+    }
+
     [BrowserFact]
     public async Task SettlingAfterLoadDoesNotReplaceAViewSavedElsewhere() {
         if (!InteractiveChartBrowser.Enabled) return;
         var scene = Scene(5, 12);
-        scene.Options.Physics.Stabilization.Fit = false;
         await using var session = await OpenAsync(scene, HtmlGraphPhysicsThread.Main, persist: true);
         await SettleAsync(session);
         // The save is delayed by a timer. A view saved after a settings change shows that the wait covers it.
@@ -324,6 +404,57 @@ public sealed class GraphRepeatableLayoutBrowserTests {
         Assert.Equal(new[] { 700d, 20 }, facts.GetProperty("replacement").Deserialize<double[]>());
         Assert.Equal(facts.GetProperty("start").Deserialize<double[]>(), facts.GetProperty("original").Deserialize<double[]>());
         Assert.Equal(facts.GetProperty("nodes").GetInt32(), facts.GetProperty("starts").GetInt32());
+        InteractiveChartBrowser.AssertNoConsoleErrors(session);
+    }
+    [BrowserFact]
+    public async Task UndoingADragBringsBackTheStartOfANodeTheHostReplacedMeanwhile() {
+        if (!InteractiveChartBrowser.Enabled) return;
+        var scene = Scene(4, 12);
+        scene.Options.Physics.Stabilization.Enabled = false;
+        scene.Options.Interaction.ReheatAfterGraphChange = false;
+        scene.Options.Interaction.ReheatAfterDrag = false;
+        await using var session = await OpenAsync(scene, HtmlGraphPhysicsThread.Main);
+        var page = session.Page;
+        const string at = "() => { const node = ChartForgeXGraphExplorer.positions('layout-scale').find(item => item.id === 'n11'); return [node.x, node.y]; }";
+        await page.EvaluateAsync("() => ChartForgeXGraphExplorer.resetLayout('layout-scale')");
+        var start = await page.EvaluateAsync<double[]>(at);
+        var box = await page.Locator("[data-cfx-role=graph-node][data-node-id=n11]").BoundingBoxAsync() ?? throw new InvalidOperationException("The node has no layout box.");
+        await page.Mouse.MoveAsync(box.X + box.Width / 2, box.Y + box.Height / 2);
+        await page.Mouse.DownAsync();
+        await page.Mouse.MoveAsync(box.X + box.Width / 2 + 60, box.Y + box.Height / 2 + 40, new() { Steps = 4 });
+        Assert.NotEqual(start, await page.EvaluateAsync<double[]>(at));
+        await page.EvaluateAsync("""
+            () => {
+              const api = ChartForgeXGraphExplorer, id = 'layout-scale';
+              api.update(id, { removeNodeIds: ['n11'] });
+              api.update(id, { upsertNodes: [{ id: 'n11', label: 'Successor', x: 700, y: 20 }] });
+            }
+            """);
+        await page.Mouse.UpAsync();
+        Assert.True(await page.EvaluateAsync<bool>("() => ChartForgeXGraphExplorer.undo('layout-scale')"));
+        await page.EvaluateAsync("() => ChartForgeXGraphExplorer.resetLayout('layout-scale')");
+        Assert.Equal(start, await page.EvaluateAsync<double[]>(at));
+        InteractiveChartBrowser.AssertNoConsoleErrors(session);
+    }
+    [BrowserFact]
+    public async Task AGroupDraggedDuringTheFirstLayoutIsSavedAgainWhenItSettles() {
+        if (!InteractiveChartBrowser.Enabled) return;
+        var scene = LongRun();
+        scene.Options.Enable(GraphSceneFeatures.Clustering | GraphSceneFeatures.Manipulation);
+        scene.Options.Manipulation.CanDragGroups = true;
+        scene.AddCluster("group", "Group", new[] { "n57", "n58", "n59" }, cluster => cluster.Collapsed = true);
+        await using var session = await OpenAsync(scene, HtmlGraphPhysicsThread.Main, persist: true, probe: HeldProbe);
+        var page = session.Page;
+        await page.WaitForFunctionAsync(Running, null, WhileHeld);
+        var box = await page.Locator("[data-cfx-role=graph-cluster]").BoundingBoxAsync() ?? throw new InvalidOperationException("The group has no layout box.");
+        await page.Mouse.MoveAsync(box.X + box.Width / 2, box.Y + box.Height / 2);
+        await page.Mouse.DownAsync();
+        await page.Mouse.MoveAsync(box.X + box.Width / 2 + 70, box.Y + box.Height / 2 + 50, new() { Steps = 4 });
+        await page.Mouse.UpAsync();
+        await page.WaitForFunctionAsync("() => { const view = " + StoredView + "; return view?.unsettled && view.positions.length === 60; }", null, WhileHeld);
+        await page.EvaluateAsync("() => window.cfxRelease()");
+        await SettleAsync(session);
+        await page.WaitForFunctionAsync("() => { const view = " + StoredView + "; return !view.unsettled && JSON.stringify(view.positions) === window.cfxLayout.end; }", null, WhileHeld);
         InteractiveChartBrowser.AssertNoConsoleErrors(session);
     }
 }

@@ -25,10 +25,21 @@
     root.dataset.cfxGraphUndoCount = String(history.undo.length);
     root.dataset.cfxGraphRedoCount = String(history.redo.length);
   };
+  // A running layout has no final positions yet, so its view is stored as unsettled and the next load finishes it. The
+  // first layout repeats exactly from the page, so its passing positions are left out. A later run started from the
+  // reader's arrangement and keeps them. The command that saves positions stores them as they are.
+  const unsettledGraphView = (root, state, source) => {
+    if (root.dataset.cfxGraphPhysicsState !== 'running' || source === 'positions') return {};
+    return {
+      unsettled: true,
+      positions: root.dataset.cfxGraphPhysicsReason === 'initial-stabilization' ? [] : state.positions,
+      viewport: root.__cfxGraphViewportTouched === true ? state.viewport : null
+    };
+  };
   const persistGraphInteractionState = (root, source) => {
     const state = captureGraphInteractionState(root, source || 'persistence');
     if (attr(root, 'data-cfx-graph-state-persist') === 'true') {
-      const persisted = { ...state, physics: storedGraphPhysics(root), document: null };
+      const persisted = { ...state, physics: storedGraphPhysics(root), document: null, ...unsettledGraphView(root, state, source) };
       try { localStorage.setItem(graphStateStorage(root), JSON.stringify(persisted)); root.dataset.cfxGraphStatePersisted = 'true'; }
       catch (error) { root.dataset.cfxGraphStatePersisted = 'false'; root.dataset.cfxGraphStateError = error?.name || 'storage-error'; }
     }
@@ -121,10 +132,10 @@
       return true;
     } finally { history.applying = false; syncGraphHistoryControls(root); }
   };
-  const checkpointGraphState = (root, label, snapshot) => {
+  const checkpointGraphState = (root, label, snapshot, starts) => {
     if (!hasFeature(root, 'History')) return;
     const history = graphHistory(root), limit = Math.max(1, Number(attr(root, 'data-cfx-graph-history-limit')) || 40);
-    history.undo.push({ label: label || 'Graph change', state: snapshot || captureGraphInteractionState(root, 'history'), starts: new Map(root.__cfxGraphLayoutStart) });
+    history.undo.push({ label: label || 'Graph change', state: snapshot || captureGraphInteractionState(root, 'history'), starts: starts || new Map(root.__cfxGraphLayoutStart) });
     if (history.undo.length > limit) history.undo.splice(0, history.undo.length - limit);
     history.redo.length = 0; syncGraphHistoryControls(root);
   };
@@ -151,7 +162,10 @@
     try {
       const value = localStorage.getItem(graphStateStorage(root));
       if (!value) return false;
-      return applyGraphInteractionState(root, JSON.parse(value), { source: 'storage', persist: false });
+      const view = JSON.parse(value), applied = applyGraphInteractionState(root, view, { source: 'storage', persist: false });
+      if (!applied || view.unsettled !== true) return applied;
+      // Without positions the caller runs the first layout.
+      return Array.isArray(view.positions) && view.positions.length > 0 && startPhysics(root, { reason: 'saved-view' });
     } catch (error) { root.dataset.cfxGraphStateError = error?.name || 'storage-error'; return false; }
   };
   const bindGraphStatePersistence = root => {
@@ -159,8 +173,8 @@
     let timer = 0;
     const schedule = event => {
       if (graphHistory(root).applying || event.detail?.source === 'storage') return;
-      // Settling after load isn't the reader's change, and another tab may have saved a view since.
-      if (event.type === 'cfxgraphstabilized' && root.dataset.cfxGraphPhysicsReason === 'initial-stabilization') return;
+      // What the page does by itself after load isn't the reader's change, and another tab may have saved a view since.
+      if (event.detail?.automatic || event.type === 'cfxgraphstabilized' && ['initial-stabilization', 'saved-view'].includes(root.dataset.cfxGraphPhysicsReason)) return;
       if (timer) graphLifetime(root)?.clearTimeout(timer);
       timer = graphLifetime(root)?.timeout(() => { timer = 0; persistGraphInteractionState(root, event.type); }, 80);
     };

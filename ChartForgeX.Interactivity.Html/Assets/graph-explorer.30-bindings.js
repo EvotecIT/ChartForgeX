@@ -244,7 +244,7 @@
     syncClusterControls(root);
     syncFocusControls(root);
     if (hasFeature(root, 'HierarchyNavigation')) applyHierarchyView(root, attr(root, 'data-cfx-graph-hierarchy-root'), num(root, 'data-cfx-graph-hierarchy-depth', 2), { fit: false, restartPhysics: false });
-    if (hasFeature(root, 'Viewport')) fitViewport(root);
+    if (hasFeature(root, 'Viewport')) fitViewport(root, { automatic: true });
     bindGraphSurfaceResize(root);
     bindCanvasHitTesting(root);
     bindWebGlHitTesting(root);

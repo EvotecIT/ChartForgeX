@@ -85,7 +85,7 @@ installGraphPhysicsWorker(self);`;
       recordFramePerformance(root, timestamp, performanceClock() - started, thread, true);
       if (!isCurrent()) return;
     }
-    if (fit && root.__cfxGraphViewportTouched !== true) fitViewport(root);
+    if (fit && root.__cfxGraphViewportTouched !== true) fitViewport(root, { automatic: true });
     if (!isCurrent()) return;
     if (typeof syncPhysicsControls === 'function') syncPhysicsControls(root);
     if (typeof syncPhysicsConfigurator === 'function') syncPhysicsConfigurator(root);

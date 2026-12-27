@@ -268,7 +268,7 @@
         width = current.width; height = current.height;
         if (!graphStageHasLayout(root)) return;
         if (hasFeature(root, 'Viewport') && !root.__cfxGraphViewportTouched)
-          fitViewport(root, { notifyUnchanged: false });
+          fitViewport(root, { notifyUnchanged: false, automatic: true });
         else drawCanvas(root, root.__cfxGraphState || graphState(root));
         delete root.__cfxGraphScreenPaintPending;
       });

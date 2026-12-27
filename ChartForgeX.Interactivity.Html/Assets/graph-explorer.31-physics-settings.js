@@ -74,7 +74,7 @@
     const changes = new Map();
     const solver = configuration.solver || attr(root, 'data-cfx-graph-physics');
     if (configuration.solver) {
-      if (!physicsSolverFields[solver]) throw new Error(`Graph physics setting 'solver' must be one of ${Object.keys(physicsSolverFields).join(', ')}.`);
+      if (!Object.hasOwn(physicsSolverFields, solver)) throw new Error(`Graph physics setting 'solver' must be one of ${Object.keys(physicsSolverFields).join(', ')}.`);
       changes.set('data-cfx-graph-physics', solver);
     }
     Object.keys(configuration).forEach(field => {
