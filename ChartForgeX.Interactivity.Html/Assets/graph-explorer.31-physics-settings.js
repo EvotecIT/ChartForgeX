@@ -72,8 +72,8 @@
   // The flat form tunes the active solver. A setting that only another solver has is skipped, as in the configurator.
   const readPhysicsConfiguration = (root, configuration) => {
     const changes = new Map();
-    const solver = configuration.solver || attr(root, 'data-cfx-graph-physics');
-    if (configuration.solver) {
+    const solver = configuration.solver === undefined ? attr(root, 'data-cfx-graph-physics') : configuration.solver;
+    if (configuration.solver !== undefined) {
       if (!Object.hasOwn(physicsSolverFields, solver)) throw new Error(`Graph physics setting 'solver' must be one of ${Object.keys(physicsSolverFields).join(', ')}.`);
       changes.set('data-cfx-graph-physics', solver);
     }

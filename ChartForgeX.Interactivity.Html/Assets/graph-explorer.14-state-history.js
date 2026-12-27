@@ -172,9 +172,9 @@
     if (!hasFeature(root, 'StateSnapshots') || attr(root, 'data-cfx-graph-state-persist') !== 'true') return;
     let timer = 0;
     const schedule = event => {
-      if (graphHistory(root).applying || event.detail?.source === 'storage') return;
-      // What the page does by itself after load isn't the reader's change, and another tab may have saved a view since.
-      if (event.detail?.automatic || event.type === 'cfxgraphstabilized' && ['initial-stabilization', 'saved-view'].includes(root.dataset.cfxGraphPhysicsReason)) return;
+      if (graphHistory(root).applying || root.__cfxGraphHostUpdating || event.detail?.source === 'storage') return;
+      // What the page or its host does isn't the reader's change, and another tab may have saved a view since.
+      if (event.detail?.automatic || event.type === 'cfxgraphstabilized' && root.__cfxGraphReaderRun !== true) return;
       if (timer) graphLifetime(root)?.clearTimeout(timer);
       timer = graphLifetime(root)?.timeout(() => { timer = 0; persistGraphInteractionState(root, event.type); }, 80);
     };

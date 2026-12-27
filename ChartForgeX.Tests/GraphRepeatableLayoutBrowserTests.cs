@@ -139,7 +139,8 @@ public sealed class GraphRepeatableLayoutBrowserTests {
                 refuse(() => api.applyPhysics(id, null)), refuse(() => api.applyPhysics(id, { solver: 'BarnesHut' })),
                 refuse(() => api.applyPhysics(id, { version: 1, timestep: 2, barnesHut: { damping: 4 } })),
                 refuse(() => api.applyPhysics(id, { version: 1, barnesHut: { toString: 4 } })),
-                refuse(() => api.physics(id, { solver: 'Magnetic' })), refuse(() => api.physics(id, { solver: 'toString' })), refuse(() => api.physics(id, { springLenght: 90 })),
+                refuse(() => api.physics(id, { solver: 'Magnetic' })), refuse(() => api.physics(id, { solver: 'toString' })),
+                ...[false, '', 0, null].map(solver => refuse(() => api.physics(id, { solver }))), refuse(() => api.physics(id, { springLenght: 90 })),
                 refuse(() => api.physics(id, { springLength: 'wide' })), refuse(() => api.physics(id, { minVelocity: 500 })),
                 refuse(view({ version: 9 })), refuse(view(false)), refuse(view({ version: 1, stabilization: { iterations: 0 } }))
               ];
@@ -150,7 +151,8 @@ public sealed class GraphRepeatableLayoutBrowserTests {
             }
             """);
         var messages = facts.GetProperty("messages").Deserialize<string[]>()!;
-        var expected = new[] { "must be an object", "version 1", "barnesHut.damping", "unknown setting", "'solver' must be one of", "'solver' must be one of", "'springLenght'", "'springLength' must be", "'maxVelocity' must not", "version 1", "must be an object", "stabilization.iterations" };
+        var expected = new[] { "must be an object", "version 1", "barnesHut.damping", "unknown setting", "'solver' must be one of", "'solver' must be one of",
+            "'solver' must be one of", "'solver' must be one of", "'solver' must be one of", "'solver' must be one of", "'springLenght'", "'springLength' must be", "'maxVelocity' must not", "version 1", "must be an object", "stabilization.iterations" };
         for (var index = 0; index < expected.Length; index++) Assert.Contains(expected[index], messages[index]);
         Assert.True(facts.GetProperty("unchanged").GetBoolean());
         Assert.Equal("0.09", facts.GetProperty("field").GetString());
@@ -357,6 +359,60 @@ public sealed class GraphRepeatableLayoutBrowserTests {
             }
             """);
         Assert.Equal(new[] { "none", "cfxgraphstabilized" }, saves);
+    }
+
+    [BrowserFact]
+    public async Task OnlyALayoutTheReaderStartedSavesTheViewWhenItSettles() {
+        if (!InteractiveChartBrowser.Enabled) return;
+        var scene = Scene(5, 12);
+        scene.Options.Enable(GraphSceneFeatures.Manipulation);
+        scene.Options.Manipulation.EnableEditing();
+        await using var session = await OpenAsync(scene, HtmlGraphPhysicsThread.Main, persist: true);
+        await SettleAsync(session);
+        var saves = await session.Page.EvaluateAsync<string[]>("""
+            async () => {
+              const api = ChartForgeXGraphExplorer, id = 'layout-scale', key = 'cfx-graph-state:layout-scale', other = '{"from":"another tab"}';
+              const wait = () => new Promise(resolve => setTimeout(resolve, 400));
+              let source = 'none';
+              document.addEventListener('cfxgraphstate', event => { source = event.detail.source; });
+              const after = async change => {
+                localStorage.setItem(key, other); source = 'none';
+                const settled = new Promise(resolve => document.addEventListener('cfxgraphstabilized', resolve, { once: true }));
+                change(); await settled; await wait();
+                return localStorage.getItem(key) === other ? 'kept' : source;
+              };
+              const edge = name => ({ upsertEdges: [{ id: name, sourceNodeId: 'n2', targetNodeId: 'n9' }] });
+              return [
+                await after(() => api.update(id, edge('host'))),
+                await after(() => api.resetLayout(id)),
+                await after(() => { api.resetLayout(id); api.update(id, edge('during')); }),
+                await after(() => api.change(id, edge('reader'))),
+                await after(() => api.update(id, edge('later')))
+              ];
+            }
+            """);
+        Assert.Equal(new[] { "kept", "cfxgraphstabilized", "cfxgraphstabilized", "cfxgraphstabilized", "kept" }, saves);
+        InteractiveChartBrowser.AssertNoConsoleErrors(session);
+    }
+
+    [BrowserFact]
+    public async Task PhysicsLabShowsThatARestoredViewPausedTheLayout() {
+        if (!InteractiveChartBrowser.Enabled) return;
+        await using var session = await OpenAsync(LongRun(), HtmlGraphPhysicsThread.Main, probe: HeldProbe);
+        await session.Page.WaitForFunctionAsync(Running, null, WhileHeld);
+        var states = await session.Page.EvaluateAsync<string[]>("""
+            () => {
+              const api = ChartForgeXGraphExplorer, id = 'layout-scale', status = () => document.querySelector('[data-cfx-role=graph-physics-status]').textContent;
+              const view = api.captureState(id), before = status();
+              // Restoring the document would pause the layout before the settings are read.
+              delete view.document;
+              view.physics.timestep = 0.25;
+              api.applyState(id, view);
+              return [before, status()];
+            }
+            """);
+        Assert.Contains("running", states[0], StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("paused", states[1], StringComparison.OrdinalIgnoreCase);
     }
 
     [BrowserFact]

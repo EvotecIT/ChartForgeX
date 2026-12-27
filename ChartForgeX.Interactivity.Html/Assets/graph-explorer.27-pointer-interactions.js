@@ -109,7 +109,7 @@
       if (active.mode === 'group' && active.moved) {
         checkpointGraphState(root, `Move cluster ${active.clusterId}`, active.snapshot, active.starts);
         // The reader's arrangement ends the first layout, which would otherwise repeat without it.
-        root.dataset.cfxGraphPhysicsReason = 'group-drag';
+        setPhysicsReason(root, 'group-drag');
         persistGraphInteractionState(root, 'group-drag');
         emit(root, 'cfxgraphchange', { graphId: attr(root, 'data-cfx-graph-id'), source: 'group-drag', label: `Move cluster ${active.clusterId}`, nodeIds: active.members.map(member => member.node.id) });
       }
