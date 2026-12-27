@@ -38,6 +38,23 @@ public sealed class GraphRepeatableLayoutBrowserTests {
     }
 
     [BrowserFact]
+    public async Task PhysicsLabFieldsStayInsideTheirColumns() {
+        if (!InteractiveChartBrowser.Enabled) return;
+        await using var session = await OpenAsync(Scene(null, 12), HtmlGraphPhysicsThread.Main);
+        await session.Page.SetViewportSizeAsync(1024, 768);
+        var overflow = await session.Page.EvaluateAsync<double[]>("""
+            () => {
+              const lab = document.querySelector('[data-cfx-role=graph-physics-configurator]');
+              lab.open = true;
+              return Array.from(lab.querySelectorAll('label > input:not([type=checkbox]), label > select'),
+                field => field.getBoundingClientRect().right - field.parentElement.getBoundingClientRect().right);
+            }
+            """);
+        Assert.NotEmpty(overflow);
+        Assert.All(overflow, value => Assert.InRange(value, -0.5, 0.5));
+    }
+
+    [BrowserFact]
     public async Task OneSeedStartsAndSettlesTheSameOnBothThreadsAndAfterReload() {
         if (!InteractiveChartBrowser.Enabled) return;
         await using var worker = await OpenAsync(Scene(7), HtmlGraphPhysicsThread.Automatic);

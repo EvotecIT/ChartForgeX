@@ -547,6 +547,11 @@
   transform: rotate(225deg) translate(-2px, -1px);
 }
 
+/* The browser's own box around <details> content stops box-sizing from being inherited. */
+.cfx-graph-physics-configurator > :not(summary) {
+  box-sizing: border-box;
+}
+
 .cfx-graph-physics-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(138px, 1fr));
