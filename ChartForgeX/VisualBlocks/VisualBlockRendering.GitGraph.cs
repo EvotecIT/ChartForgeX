@@ -65,10 +65,11 @@ internal static partial class VisualBlockRendering {
         labelWidth = Math.Max(labelWidth, markerReserve);
         if (!graph.ShowBranchLabels) labelWidth = Math.Max(labelWidth, rightReserve);
         // Close columns can leave a wide tag past the frame even after the first commit, so the gutter grows until every tag fits.
-        var tagGutter = labelWidth;
+        // A tag wider than the whole block cannot fit, and moving the commits for it would push them out of the frame.
+        var tagGutter = labelWidth; var tagRoom = content.Width - rightReserve;
         for (var index = 0; index < tagHalves.Length; index++) {
             var along = lastColumn == 0 ? 0 : columns[index] / (double)lastColumn;
-            if (tagHalves[index] > 0 && along < 1) tagGutter = Math.Max(tagGutter, (tagHalves[index] - along * (content.Width - rightReserve)) / (1 - along));
+            if (tagHalves[index] > 0 && tagHalves[index] <= tagRoom && along < 1) tagGutter = Math.Max(tagGutter, (tagHalves[index] - along * tagRoom) / (1 - along));
         }
         labelWidth = tagGutter;
         var plotX = content.X + labelWidth;

@@ -127,6 +127,15 @@ public sealed class MermaidVisibleNotationTests {
     }
 
     [Fact]
+    public void GitGraph_TagWiderThanTheBlockLeavesTheCommitsInsideTheFrame() {
+        var graph = new GitGraphBlock { ShowCommitLabels = false, ShowBranchLabels = false }; graph.Options.Size = new ChartSize(180, 240);
+        graph.AddBranch("main").AddCommit("c0", "main");
+        for (var index = 1; index < 50; index++) graph.AddCommit("c" + index, "main", new[] { "c" + (index - 1) }, tag: index == 48 ? new string('W', 100) : "");
+        var layout = VisualBlockRendering.BuildGitGraphLayout(graph, new ChartRect(18, 18, 144, 204), 18, 18, 240);
+        Assert.All(layout.Placements, commit => Assert.InRange(commit.X, 18, 162));
+    }
+
+    [Fact]
     public void BlockHierarchy_DuplicateIdentityFailsBeforeMeasuring() {
         var block = new BlockLayoutBlock().AddComposite("A").AddComposite("A", parentId: "A");
         Assert.Throws<InvalidOperationException>(() => block.ToSvg());
