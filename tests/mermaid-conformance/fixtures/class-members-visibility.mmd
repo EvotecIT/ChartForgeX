@@ -1,0 +1,12 @@
+classDiagram
+    class BankAccount {
+        +String owner
+        -BigDecimal balance
+        #int count
+        ~log() void
+        +deposit(amount) bool
+        +withdrawal(amount)* int
+        +create()$ BankAccount
+        List~int~ position
+    }
+    BankAccount : +close()

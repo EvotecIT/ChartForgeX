@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {isReferenceRejection} from './reference-errors.mjs';
+import {isReferenceRejection, referenceFamily} from './reference-errors.mjs';
 
 class UnknownDiagramError extends Error {
   constructor(message) { super(message); this.name = 'UnknownDiagramError'; }
@@ -79,4 +79,31 @@ test('Packet contiguity failures remain scoped semantic rejection evidence', () 
     assert.equal(isReferenceRejection(new Error('Internal packet failure'), version, 'packet'), false);
   }
   assert.equal(isReferenceRejection(new Error(message), '10.9.8', 'packet'), false);
+});
+
+test('Semantic and Langium rejections stay scoped to the family that produced them', () => {
+  class MermaidParseError extends Error {}
+  const captured = [
+    ['architecture', "The service [a]'s parent does not exist. Please make sure the parent is created before this service"],
+    ['mindmap', 'There can be only one root. No parent could be found for ("Second")'],
+    ['pie', '"Dogs" has invalid value: -3. Negative values are not allowed in pie charts. All slice values must be >= 0.'],
+    ['radar', 'Missing entry for axis c'],
+    ['venn', 'unknown set identifier: B']
+  ];
+  for (const [family, message] of captured) {
+    assert.equal(isReferenceRejection(new Error(message), '12.4.1', family), true, family);
+    assert.equal(isReferenceRejection(new Error(message), '12.4.1', 'flowchart'), false, family);
+    assert.equal(isReferenceRejection(new Error('Internal failure'), '12.4.1', family), false, family);
+  }
+  const endOfInput = new MermaidParseError("Parsing failed:  Parse error on line ?, column ?: Expecting token of type '}' but found ``.");
+  assert.equal(isReferenceRejection(endOfInput, '12.4.1', 'radar'), true);
+  assert.equal(isReferenceRejection(endOfInput, '12.4.1', 'sankey'), false);
+  const orphan = new TypeError("Cannot read properties of undefined (reading 'events')");
+  assert.equal(isReferenceRejection(orphan, '12.4.1', 'timeline'), true);
+  assert.equal(isReferenceRejection(orphan, '12.4.1', 'journey'), false);
+});
+
+test('The source family is read after front matter, directives and comments', () => {
+  assert.equal(referenceFamily('---\ntitle: pie\n---\n%%{init: {"theme": "dark"}}%%\n%% note\nxychart-beta\n'), 'xychart');
+  assert.equal(referenceFamily('graph TD\n'), 'flowchart');
 });

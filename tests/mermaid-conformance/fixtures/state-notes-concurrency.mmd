@@ -1,0 +1,16 @@
+stateDiagram-v2
+    [*] --> Active
+    state Active {
+        [*] --> NumLockOff
+        NumLockOff --> NumLockOn : EvNumLockPressed
+        --
+        [*] --> CapsLockOff
+        CapsLockOff --> CapsLockOn : EvCapsLockPressed
+    }
+    Idle: Idle state
+    Active --> Idle
+    note right of Idle
+        Important information
+        on two lines
+    end note
+    note left of Active : A short note

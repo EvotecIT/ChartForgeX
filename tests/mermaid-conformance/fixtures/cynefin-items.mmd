@@ -1,0 +1,13 @@
+cynefin-beta
+    title Incident triage
+    complex
+        "Investigate unknown failure"
+    complicated
+        "Analyse the memory dump"
+    clear
+        "Restart the service"
+    chaotic
+        "Full outage"
+    confusion
+        "Unclassified report"
+    chaotic --> complex : "stabilised"

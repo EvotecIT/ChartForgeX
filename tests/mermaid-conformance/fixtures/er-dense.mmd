@@ -1,0 +1,10 @@
+erDiagram
+    CUSTOMER ||--o{ ORDER : places
+    CUSTOMER ||--o{ ADDRESS : uses
+    ORDER ||--|{ LINE-ITEM : contains
+    PRODUCT ||--o{ LINE-ITEM : "ordered in"
+    CATEGORY ||--|{ PRODUCT : groups
+    ORDER ||--o| INVOICE : "covered by"
+    ADDRESS ||--o{ INVOICE : "billed at"
+    SUPPLIER ||--o{ PRODUCT : supplies
+    ADDRESS ||--o{ SUPPLIER : locates

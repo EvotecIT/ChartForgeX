@@ -1,0 +1,9 @@
+swimlane-beta TB
+    subgraph a[Sales team]
+        A1([Lead]) -->|qualifies| A2{Good fit?}
+    end
+    subgraph b[Delivery team]
+        B1[Plan] --> B2[(Archive)]
+    end
+    A2 -->|yes| B1
+    A2 -.->|no| B2

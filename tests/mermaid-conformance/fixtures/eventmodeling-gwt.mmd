@@ -1,0 +1,10 @@
+eventmodeling
+    tf 01 cmd AddItem
+    tf 02 evt ItemAdded
+    gwt 01
+      given
+        evt CartCreated
+      when
+        cmd AddItem
+      then
+        evt ItemAdded

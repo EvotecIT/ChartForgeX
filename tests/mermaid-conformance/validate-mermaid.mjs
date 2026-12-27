@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { isAbsolute, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import { isReferenceRejection } from './reference-errors.mjs';
+import { isReferenceRejection, referenceFamily } from './reference-errors.mjs';
 import { gitGraphFacts, flowchartStyleFacts, cynefinFacts } from './reference-facts.mjs';
 import { useReferenceClock } from './reference-clock.mjs';
 import { classFacts, stateFacts, erFacts, sequenceLifetimeFacts } from './reference-notation.mjs';
@@ -132,9 +132,7 @@ for (const { folder, file, hasExpected } of files) {
   catch (error) { syntaxFailed = true; syntaxError = error; }
   if (contract.syntax[referenceId] === 'rejected') {
     if (!syntaxFailed) failures.push(`${folder}/${file}: reference ${reference.version} unexpectedly accepts syntax marked rejected.`);
-    else if (isReferenceRejection(syntaxError, reference.version, /^gitGraph\b/m.test(source) ? 'gitGraph'
-      : /^(?:flowchart(?:-elk)?|graph)\b/m.test(source) ? 'flowchart'
-      : /^packet(?:-beta)?\b/m.test(source) ? 'packet' : '')) rejected++;
+    else if (isReferenceRejection(syntaxError, reference.version, referenceFamily(source))) rejected++;
     else failures.push(`${folder}/${file}: unexpected engine failure, not a qualified syntax rejection: ${syntaxError?.message ?? syntaxError}`);
     continue;
   }

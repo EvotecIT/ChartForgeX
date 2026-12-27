@@ -1,0 +1,11 @@
+classDiagram
+    note "A general note"
+    namespace BaseShapes {
+        class Triangle
+        class Rectangle {
+            double width
+            double height
+        }
+    }
+    note for Triangle "Three sides\nand three angles"
+    Triangle ..> Rectangle
