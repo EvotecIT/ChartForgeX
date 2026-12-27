@@ -15,7 +15,7 @@ public sealed class MermaidClassGenericStyleRegressionTests {
     [InlineData("+Map~K,List~V~~ values$", false, "+Map<K,List<V>> values")]
     [InlineData("~List~ Item ~ values", false, "~List< Item > values")]
     [InlineData("+Map~K, List~ V~~ values", false, "+Map<K, List< V>> values")]
-    [InlineData("+get(List~T~ input) List~Result~", true, "+get(List<T> input) List<Result>")]
+    [InlineData("+get(List~T~ input) List~Result~", true, "+get(List<T> input) : List<Result>")]
     [InlineData("+string literal = \"List~T~\"", false, "+string literal = \"List~T~\"")]
     [InlineData("+string literal = `literal~T~`", false, "+string literal = `literal~T~`")]
     public void GenericTypeBoundariesExcludeMemberNamesAndPreserveQuotedLiterals(string raw, bool method, string expected) {

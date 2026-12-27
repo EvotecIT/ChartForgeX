@@ -60,9 +60,9 @@ public sealed class TopologyAllocatedCardTypographyTests {
         var node = Assert.Single(chart.Nodes);
         if (requirement) {
             var detail = Assert.Single(node.Details);
-            Assert.Equal("text", detail.Label);
+            Assert.Equal("Text", detail.Label);
             Assert.Equal("HTTP", detail.Value);
-            Assert.Equal("«requirement»", node.Subtitle);
+            Assert.Equal("«Requirement»", node.Subtitle);
         } else {
             Assert.Empty(node.Details);
             Assert.Contains("HTTP", node.Subtitle);
@@ -70,7 +70,7 @@ public sealed class TopologyAllocatedCardTypographyTests {
         var svg = chart.ToSvg();
         var xml = XDocument.Parse(svg);
         Assert.Contains(RoleText(xml, "topology-node-label"), element => element.Value.Contains("API"));
-        Assert.Contains(RoleText(xml, "topology-node-subtitle"), element => element.Value.Contains(requirement ? "«requirement»" : "HTTP"));
+        Assert.Contains(RoleText(xml, "topology-node-subtitle"), element => element.Value.Contains(requirement ? "«Requirement»" : "HTTP"));
         if (requirement) Assert.Contains(RoleText(xml, "topology-node-detail"), element => element.Value.Contains("HTTP"));
         await Capture(svg, chart.ToPng(), "subtitle-card-" + requirement + "-" + size);
     }

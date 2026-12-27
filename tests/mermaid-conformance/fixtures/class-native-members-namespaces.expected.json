@@ -9,8 +9,8 @@
           "+int count"
         ],
         [
-          "+lookup(int id, string key) Item",
-          "+create() Item",
+          "+lookup(int id, string key) : Item",
+          "+create() : Item",
           "+reset()"
         ]
       ],

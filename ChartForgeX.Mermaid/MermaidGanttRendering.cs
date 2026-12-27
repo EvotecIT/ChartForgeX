@@ -52,6 +52,10 @@ public static class MermaidGanttRendering {
         }
 
         MermaidPresentation.Apply(chart, document, options.Presentation);
+        // Critical tasks read as critical; other tasks keep their row color.
+        var critical = chart.Options.Theme.Resolve(chart.Options.ThemeMode).Negative;
+        for (var index = 0; index < document.Tasks.Count; index++)
+            if (document.Tasks[index].Tags.Exists(tag => string.Equals(tag, "crit", StringComparison.OrdinalIgnoreCase))) chart.Series[index].Color ??= critical;
         VisualScheduleCompiler.FitNaturalHeight(chart);
         return chart;
     }

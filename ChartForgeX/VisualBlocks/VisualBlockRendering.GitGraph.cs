@@ -55,7 +55,8 @@ internal static partial class VisualBlockRendering {
         }
         var labelWidth = graph.ShowBranchLabels ? Math.Min(130, Math.Max(72, content.Width * 0.18)) : 18;
         var rightReserve = graph.ShowCommitLabels ? 38d : 0;
-        foreach (var commit in graph.Commits) if (commit.Tag.Length > 0) rightReserve = Math.Max(rightReserve, 48);
+        foreach (var commit in graph.Commits) if (commit.Tag.Length > 0) rightReserve = Math.Max(rightReserve, Math.Min(GitTagMaximumWidth, TextLayoutEngine.Measure(SingleLineText(commit.Tag),
+            new TextStyle { Font = new FontSpec { Family = graph.Options.ResolvedTheme.FontFamily, Weight = 700 }, FontSize = 9.5 * Math.Max(1, fontScale), LineHeight = 1 }).Width + 10) / 2);
         rightReserve = Math.Max(rightReserve, markerReserve);
         labelWidth = Math.Max(labelWidth, markerReserve);
         if (!graph.ShowBranchLabels) labelWidth = Math.Max(labelWidth, rightReserve);
@@ -96,6 +97,9 @@ internal static partial class VisualBlockRendering {
             return TextLayoutEngine.Measure(normalized, style).Width <= Math.Max(1, width);
         });
     }
+
+    // Wide enough for a cherry-pick tag, which names the commit it copies.
+    internal const double GitTagMaximumWidth = 160;
 
     public static GitTagMetrics GitTag(GitGraphLayout layout, ResolvedVisualTheme theme, string tag, double x, double y, double radius, double maximumWidth = 96) {
         var font = GitFontSize(layout, theme, tag, 9.5, Math.Max(1, maximumWidth - 10));

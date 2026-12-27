@@ -24,6 +24,18 @@ internal static class MermaidLabelText {
         return DecodeEntities(text);
     }
 
+    private static readonly Regex IconToken = new(@"(?<![\w-])fa[bklrs]?:fa-(?<name>[\w-]+)", RegexOptions.CultureInvariant, System.TimeSpan.FromSeconds(1));
+
+    internal static bool HasIconTokens(string text) => text.IndexOf(":fa-", StringComparison.Ordinal) > 0 && IconToken.IsMatch(text);
+
+    /// <summary>Drops Font Awesome tokens, whose artwork needs an external font. A caption of only icons keeps their names.</summary>
+    internal static string WithoutIconTokens(string text) {
+        if (!HasIconTokens(text)) return text;
+        var remaining = Regex.Replace(IconToken.Replace(text, string.Empty), "[ \\t]{2,}", " ").Trim();
+        return remaining.Trim('"', '`', ' ').Length > 0 ? remaining
+            : IconToken.Replace(text, match => match.Groups["name"].Value.Replace('-', ' '));
+    }
+
     internal static string DecodeEntities(string text) {
         text = System.Text.RegularExpressions.Regex.Replace(text, @"#([a-zA-Z]+|[0-9]+);", match =>
             "&" + (char.IsDigit(match.Groups[1].Value[0]) ? "#" : "") + match.Groups[1].Value + ";");

@@ -39,6 +39,8 @@ public static partial class MermaidTopologyRendering {
             node.Href = item.Href;
             node.Tooltip = item.Tooltip;
             node.Details.Clear();
+            // Member rows are left-aligned, so the widest one needs clearance from the right border.
+            if (item.Members.Count > 0) node.ContentPadding = 4;
             var methodsStarted = false;
             foreach (var member in item.Members.OrderBy(member => member.IsMethod)) {
                 var detail = new TopologyNodeDetail { Content = MermaidInlineCaption.Content(member.DisplayText) };

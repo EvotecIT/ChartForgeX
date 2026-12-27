@@ -64,8 +64,7 @@ internal static partial class MermaidRequirementParser {
             }
             if (TryParseRelationship(text, span, out var relationship)) { document.Relationships.Add(relationship); continue; }
             if (TryReadStyle(document, statement, result)) continue;
-            MermaidParserUtilities.Add(result, span, MermaidDiagnosticSeverity.Warning,
-                "Unrecognized requirement statement is retained without native application: " + text, MermaidDiagnosticCodes.UnsupportedStatement);
+            Invalid("Unrecognized requirement statement: " + text, span);
             document.RawStatements.Add(statement);
         }
         if (requirement != null || element != null) Invalid("Requirement and element blocks must close with '}'.", (requirement as MermaidAstNode ?? element!).Span);

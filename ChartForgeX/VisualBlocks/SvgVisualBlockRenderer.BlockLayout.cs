@@ -120,9 +120,16 @@ internal sealed partial class SvgVisualBlockRenderer {
             .Line();
     }
 
-    // The frame height at which rows stop growing; null for nested layouts, which keep their frame.
+    // The frame height at which rows stop growing.
     internal static int? BlockLayoutContentHeight(BlockLayoutBlock block) {
-        if (VisualBlockRendering.ExtendedBlockLayout(block)) return null;
+        if (VisualBlockRendering.ExtendedBlockLayout(block)) {
+            if (block.Items.Count == 0) return null;
+            var nested = VisualBlockRendering.ContentRect(block.Options);
+            var heading = VisualBlockRendering.Headings(block.Title, block.Subtitle, block.Options.ResolvedTheme, nested);
+            var top = nested.Y + (block.Title.Length > 0 ? heading.TitleAdvance : 0) + (block.Subtitle.Length > 0 ? heading.SubtitleAdvance : 0);
+            VisualBlockRendering.BlockHierarchy(block, new ChartRect(nested.Left, top, nested.Width, Math.Max(0, nested.Bottom - top)), out var natural);
+            return Math.Min(block.Options.Size.Height, (int)Math.Ceiling(top + natural + block.Options.Padding.Bottom));
+        }
         var placements = VisualBlockRendering.BlockLayoutPlacements(block);
         if (placements.Count == 0) return null;
         var options = block.Options;

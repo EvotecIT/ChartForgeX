@@ -169,7 +169,8 @@ public sealed class PreparedSequenceTests {
     }
 
     [Theory]
-    [InlineData("->", "sequence-async-arrow", 1)]
+    [InlineData("->", "sequence-async-arrow", 0)]
+    [InlineData("-)", "sequence-async-arrow", 1)]
     [InlineData("->>", "sequence-call-arrow", 1)]
     [InlineData("--x", "sequence-event-cross", 2)]
     [InlineData("<<->>", "sequence-call-arrow", 2)]

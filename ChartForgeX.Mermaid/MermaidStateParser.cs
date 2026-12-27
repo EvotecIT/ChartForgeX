@@ -93,11 +93,17 @@ internal static partial class MermaidStateParser {
                 continue;
             }
             var state = EnsureState(document, states, trimmed, span, composites.Count == 0 ? null : composites.Peek().Id, composites.Count == 0 ? null : composites.Peek().Region.Id);
-            if (label != null) state.Label = MermaidParserUtilities.Unquote(label);
+            // Mermaid adds each 'id : text' line to the state; a later line never replaces an earlier one.
+            if (label != null) {
+                label = MermaidParserUtilities.Unquote(label);
+                state.Label = state.Label == null ? label : state.Label + "<br/>" + label;
+            }
             AddInlineAssignment(assignments, state.Id, classes, span);
         }
 
         ApplyStyles(document, states, assignments, result);
+        foreach (var state in document.States) if (state.Label != null) MermaidInlineCaption.Diagnose(state.Label, state.Span, result, "State");
+        foreach (var transition in document.Transitions) if (transition.Label != null) MermaidInlineCaption.Diagnose(transition.Label, transition.Span, result, "State");
         foreach (var composite in composites) MermaidParserUtilities.Add(result, composite.Span, MermaidDiagnosticSeverity.Error,
             "Composite state definitions must close with '}'.", MermaidDiagnosticCodes.InvalidStatement);
         foreach (var note in document.Notes) if (note.NodeId != null && !states.ContainsKey(note.NodeId))

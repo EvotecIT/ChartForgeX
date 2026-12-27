@@ -87,7 +87,10 @@ internal static partial class VisualBlockRendering {
     }
 
     // Each item is grouped, measured and arranged once. Parent traversal is bounded by the shared depth limit.
-    internal static BlockHierarchyPlan BlockHierarchy(BlockLayoutBlock block, ChartRect frame) {
+    internal static BlockHierarchyPlan BlockHierarchy(BlockLayoutBlock block, ChartRect frame) => BlockHierarchy(block, frame, out _);
+
+    /// <summary>Arranges the grid and reports the height at which none of its rows shrink.</summary>
+    internal static BlockHierarchyPlan BlockHierarchy(BlockLayoutBlock block, ChartRect frame, out double naturalHeight) {
         var groups = new Dictionary<string, List<BlockHierarchyCell>>(StringComparer.Ordinal);
         for (var i = 0; i < block.Items.Count; i++) {
             var item = block.Items[i]; var parent = item.ParentId ?? "";
@@ -96,6 +99,7 @@ internal static partial class VisualBlockRendering {
         }
         var plan = new BlockHierarchyPlan();
         var measured = new Dictionary<string, double>(StringComparer.Ordinal);
+        naturalHeight = Measure("", block.Columns, block.AutoColumns);
         Arrange("", block.Columns, block.AutoColumns, frame, null, 0);
         plan.Cells.Sort((first, second) => first.SourceIndex.CompareTo(second.SourceIndex));
         return plan;

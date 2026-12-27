@@ -20,6 +20,7 @@ internal static class MermaidQuadrantParser {
             }
 
             if (StartsWithKeyword(trimmed, "x-axis")) {
+                if (trimmed.Length == 6) { MermaidParserUtilities.Add(result, span, MermaidDiagnosticSeverity.Error, "Quadrant axes require text.", MermaidDiagnosticCodes.InvalidStatement); continue; }
                 ParseAxis(trimmed.Substring(6), out var start, out var end);
                 document.XAxisStart = start;
                 document.XAxisEnd = end;
@@ -27,6 +28,7 @@ internal static class MermaidQuadrantParser {
             }
 
             if (StartsWithKeyword(trimmed, "y-axis")) {
+                if (trimmed.Length == 6) { MermaidParserUtilities.Add(result, span, MermaidDiagnosticSeverity.Error, "Quadrant axes require text.", MermaidDiagnosticCodes.InvalidStatement); continue; }
                 ParseAxis(trimmed.Substring(6), out var start, out var end);
                 document.YAxisStart = start;
                 document.YAxisEnd = end;

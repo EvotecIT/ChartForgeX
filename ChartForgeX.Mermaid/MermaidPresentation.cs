@@ -76,6 +76,11 @@ internal static class MermaidPresentation {
             block.Options.Accessibility.Description = document.Accessibility.Description;
             if (document.Theme != null) block.Options.ThemeMode = Mode(document.Theme);
             if (host?.ThemeMode != null) block.Options.ThemeMode = host.ThemeMode.Value;
+            // These blocks draw relationships in the axis colour, whose default is a hairline. A source lineColor or host theme still wins.
+            if (host?.Theme == null && block is (BlockLayoutBlock or WardleyMapBlock or FishboneDiagramBlock))
+                block.Options.Theme = block.Options.Theme.Configure(builder => {
+                    builder.Light.Axis = builder.Light.MutedForeground; builder.Dark.Axis = builder.Dark.MutedForeground;
+                });
             block.Options.Theme = Theme(block.Options.Theme, document.Configuration, host, diagram: block is GitGraphBlock, card: true);
             MermaidFamilyPaints.Apply(block, document, host);
             if (block is GitGraphBlock) {

@@ -101,7 +101,15 @@ public sealed class MermaidClassMember : MermaidAstNode {
     public bool IsStatic => ClassifierIndex >= 0 && Text[ClassifierIndex] == '$';
 
     /// <summary>Gets native display text with generic delimiters normalized and supported classifiers expressed through typography.</summary>
-    public string DisplayText => MermaidNotationText.Generics(ClassifierIndex < 0 ? Text : Text.Remove(ClassifierIndex, 1));
+    public string DisplayText => WithReturnType(MermaidNotationText.Generics(ClassifierIndex < 0 ? Text : Text.Remove(ClassifierIndex, 1)));
+
+    // Mermaid writes 'name() Type' and displays 'name() : Type'. Text after an authored break is not a type.
+    private string WithReturnType(string text) {
+        var closing = IsMethod ? text.LastIndexOf(')') : -1;
+        if (closing < 0) return text;
+        var type = text.Substring(closing + 1).Trim();
+        return type.Length == 0 || type[0] is ':' or '<' ? text : text.Substring(0, closing + 1) + " : " + type;
+    }
 
     // Mermaid allows a method classifier immediately after ')' or after its return type.
     private int ClassifierIndex {

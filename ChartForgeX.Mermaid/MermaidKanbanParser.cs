@@ -5,29 +5,28 @@ namespace ChartForgeX.Mermaid;
 
 internal static partial class MermaidKanbanParser {
     public static void ParseStatements(MermaidKanbanDocument document, string[] lines, int startLine, MermaidParseResult<MermaidDocument> result) {
-        MermaidKanbanColumn? activeColumn = null; int? columnIndent = null; int? taskIndent = null;
-        var identities = new HashSet<string>(StringComparer.Ordinal);
+        MermaidKanbanColumn? activeColumn = null; int? columnIndent = null;
+        var identities = new HashSet<string>(StringComparer.Ordinal); var generated = 0;
         for (var line = Math.Max(1, startLine); line <= lines.Length; line++) {
             MermaidResourceGuard.Checkpoint();
             var raw = lines[line - 1]; var text = MermaidParserUtilities.StripInlineComment(raw.Trim());
             if (MermaidParserUtilities.IsSkippable(text)) continue;
             var indent = MermaidParserUtilities.LeadingWhitespace(raw);
             var span = new MermaidSourceSpan(line, indent + 1, text.Length);
-            if (!ReadDeclaration(text, span, result, out var id, out var title, out var suffix)) { Retain(); continue; }
+            if (!ReadDeclaration(text, identities, span, result, out var id, out var title, out var suffix)) { Retain(); continue; }
+            // Captions without an authored identity stay independent even when their text repeats.
+            if (id.Length == 0) do id = MermaidParserUtilities.StableId("kanban-item", generated++); while (identities.Contains(id));
             if (!identities.Add(id)) { Invalid(span, result, "Kanban column and task identities must be unique: '" + id + "'."); Retain(); continue; }
-            if (columnIndent.HasValue && (indent < columnIndent.Value || indent > columnIndent.Value && taskIndent.HasValue && indent != taskIndent.Value)) {
-                Invalid(span, result, "Kanban columns share one indentation; tasks share a deeper indentation per column and cannot nest."); Retain(); continue;
-            }
             MermaidResourceGuard.ReserveElements(1, span);
             if (!columnIndent.HasValue || indent == columnIndent.Value) {
-                columnIndent = indent; taskIndent = null;
+                columnIndent = indent;
                 var column = new MermaidKanbanColumn(id, title, span);
                 if (!ReadMetadata(text, suffix, column.Metadata, span, result)) { Retain(); continue; }
                 Diagnose(title, column.Metadata, span, result);
                 column.MetadataSource = suffix < text.Length ? text.Substring(suffix).Trim() : null;
                 document.Columns.Add(column); activeColumn = column;
             } else {
-                taskIndent = indent;
+                // Columns share the first indentation. Every other depth is a card; Mermaid boards have no nested cards.
                 var task = new MermaidKanbanTask(id, title, span);
                 if (!ReadMetadata(text, suffix, task.Metadata, span, result)) { Retain(); continue; }
                 Diagnose(title, task.Metadata, span, result);
@@ -39,25 +38,40 @@ internal static partial class MermaidKanbanParser {
         if (document.Columns.Count == 0 && !result.HasErrors) Invalid(document.HeaderSpan, result, "Mermaid kanban diagrams require at least one column.");
     }
 
-    private static bool ReadDeclaration(string text, MermaidSourceSpan span, MermaidParseResult<MermaidDocument> result,
+    private static bool ReadDeclaration(string text, HashSet<string> identities, MermaidSourceSpan span, MermaidParseResult<MermaidDocument> result,
         out string id, out string title, out int suffix) {
-        id = title = string.Empty; suffix = text.Length; var opening = text.IndexOf('[');
-        if (opening <= 0) return Fail("Kanban declarations require id[Title] and optional inline metadata.");
+        id = title = string.Empty; suffix = text.Length;
+        var metadata = text.IndexOf("@{", StringComparison.Ordinal);
+        var opening = text.IndexOfAny(new[] { '[', '(' });
+        if (opening < 0 || metadata >= 0 && metadata < opening) return ReadCaption(metadata, ref id, ref title, ref suffix);
+        var open = text[opening] == '[' ? "[" : string.CompareOrdinal(text, opening, "((", 0, 2) == 0 ? "((" : "(";
+        var close = open == "[" ? "]" : open == "(" ? ")" : "))";
         id = text.Substring(0, opening).Trim();
-        if (!MermaidKanbanMetadata.Identity(id)) return Fail("Kanban identities contain only letters, digits, underscore, hyphen or dot.");
+        if (id.Length > 0 && !MermaidKanbanMetadata.Identity(id)) return Fail("Kanban identities contain only letters, digits, underscore, hyphen or dot.");
         var quote = '\0'; var closing = -1;
-        for (var index = opening + 1; index < text.Length; index++) {
+        for (var index = opening + open.Length; index < text.Length; index++) {
             if ((index & 255) == 0) MermaidResourceGuard.Checkpoint();
             if (ReadQuoted(text, ref index, ref quote)) continue;
-            if (text[index] == ']') { closing = index; break; }
-            if (text[index] == '[') return Fail("Quote literal brackets inside Kanban titles.");
+            if (string.CompareOrdinal(text, index, close, 0, close.Length) == 0) { closing = index; break; }
+            if (text[index] == open[0]) return Fail("Quote literal brackets inside Kanban titles.");
         }
         if (closing < 0 || quote != '\0') return Fail("Kanban titles require balanced brackets and quotes.");
-        try { title = Scalar(text.Substring(opening + 1, closing - opening - 1).Trim()); }
+        try { title = Scalar(text.Substring(opening + open.Length, closing - opening - open.Length).Trim()); }
         catch (ArgumentException exception) { return Fail(exception.Message); }
         try { MermaidKanbanMetadata.Scalar("label", title); }
         catch (ArgumentException exception) { return Fail(exception.Message); }
-        suffix = closing + 1; return true;
+        suffix = closing + close.Length; return true;
+        bool ReadCaption(int end, ref string captionId, ref string caption, ref int captionSuffix) {
+            caption = (end < 0 ? text : text.Substring(0, end)).Trim();
+            if (caption.Length == 0 || caption.IndexOfAny(new[] { ']', ')', '{', '}' }) >= 0 || caption.IndexOf("::", StringComparison.Ordinal) >= 0)
+                return Fail("Kanban declarations require a caption, [Title] or id[Title], with optional inline metadata.");
+            try { MermaidKanbanMetadata.Scalar("label", caption); }
+            catch (ArgumentException exception) { return Fail(exception.Message); }
+            // A one-word caption is also the item's identity, so later tooling can refer to it.
+            if (MermaidKanbanMetadata.Identity(caption) && !identities.Contains(caption)) captionId = caption;
+            if (end >= 0) captionSuffix = end;
+            return true;
+        }
         bool Fail(string message) { Invalid(span, result, message); return false; }
     }
 

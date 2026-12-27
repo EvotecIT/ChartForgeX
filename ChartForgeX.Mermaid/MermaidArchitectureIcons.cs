@@ -6,6 +6,8 @@ internal static class MermaidArchitectureIcons {
         "database" => "common:database",
         "server" => "common:server",
         "cloud" => "cloud:cloud",
+        "disk" => "common:storage",
+        "internet" => "network:wan-link",
         _ => null
     };
 }

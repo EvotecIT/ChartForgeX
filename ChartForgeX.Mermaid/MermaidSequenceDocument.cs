@@ -128,6 +128,9 @@ public sealed class MermaidSequenceMessage : MermaidAstNode {
     /// <summary>Gets or sets the raw Mermaid message operator.</summary>
     public string Operator { get => _operator; set => _operator = string.IsNullOrWhiteSpace(value) ? throw new ArgumentException("Message operator is required.", nameof(value)) : value; }
 
+    /// <summary>Gets or sets an authored 'wrap:' or 'nowrap:' request, or null when the source has neither. Native captions always wrap to their allocation.</summary>
+    public bool? Wrap { get; set; }
+
     /// <summary>Gets or sets the message text.</summary>
     public string? Text { get; set; }
 
@@ -158,6 +161,9 @@ public sealed class MermaidSequenceNote : MermaidAstNode {
     /// <summary>Gets participant ids referenced by the note.</summary>
     public List<string> ParticipantIds { get; } = new();
 
+    /// <summary>Gets or sets an authored 'wrap:' or 'nowrap:' request, or null when the source has neither. Native captions always wrap to their allocation.</summary>
+    public bool? Wrap { get; set; }
+
     /// <summary>Gets or sets the note text.</summary>
     public string? Text { get; set; }
 }
@@ -187,6 +193,9 @@ public sealed class MermaidSequenceActivation : MermaidAstNode {
 public sealed class MermaidSequenceBlock : MermaidAstNode {
     /// <summary>Initializes a sequence block statement.</summary>
     public MermaidSequenceBlock(MermaidSequenceBlockKind kind, MermaidSourceSpan span) : base(span) => Kind = kind;
+
+    /// <summary>Gets or sets an authored 'wrap:' or 'nowrap:' request, or null when the source has neither. Native captions always wrap to their allocation.</summary>
+    public bool? Wrap { get; set; }
 
     /// <summary>Gets or sets the block statement kind.</summary>
     public MermaidSequenceBlockKind Kind { get; set; }

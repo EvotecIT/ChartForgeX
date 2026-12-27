@@ -5,7 +5,9 @@ namespace ChartForgeX.Mermaid;
 
 public sealed partial class MermaidParser {
     /// <summary>Reads the supported root title scalar using the same YAML rules as source configuration.</summary>
-    internal static string? ReadFrontMatterTitle(string? frontMatter) {
+    internal static string? ReadFrontMatterTitle(string? frontMatter) => ReadFrontMatterScalar(frontMatter, "title");
+
+    internal static string? ReadFrontMatterScalar(string? frontMatter, string name) {
         if (string.IsNullOrWhiteSpace(frontMatter)) return null;
         var lines = frontMatter!.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
         var rootIndent = ConfigurationYamlRootIndent(lines);
@@ -18,7 +20,7 @@ public sealed partial class MermaidParser {
             if (key == null || keyError != null) continue;
             var value = TrimConfigurationYaml(TrimYamlComment(mapping.Groups[2].Value));
             try {
-                if (key == "title") {
+                if (key == name) {
                     if (value.Length == 0 || IsOpaqueConfigurationYamlValue(value) || value[0] == '{') return null;
                     if (value[0] == '"') return ReadDoubleQuotedConfigurationYaml(value);
                     if (value[0] == '\'') return MermaidYamlScalar.ReadSingleQuoted(value);
@@ -30,7 +32,7 @@ public sealed partial class MermaidParser {
                 SkipOpaqueConfigurationYamlNode(lines, ref index, value);
             } catch (ArgumentException) {
                 // Unsupported metadata remains in the raw source rather than becoming a partial heading.
-                if (key == "title") return null;
+                if (key == name) return null;
             }
         }
         return null;

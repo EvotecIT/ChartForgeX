@@ -113,7 +113,10 @@ internal static partial class MermaidGitGraphParser {
 
         var parents = new[] { currentHead, sourceHead };
         var id = ResolveCommitId(attributes, "merge-" + (++commitIndex).ToString(CultureInfo.InvariantCulture));
-        if (AddCommit(document, commits, branchHeads, currentBranch, id, parents, type, id, Attr(attributes, "tag"), string.Empty, span, result)) mergeCommits.Add(id);
+        if (AddCommit(document, commits, branchHeads, currentBranch, id, parents, type, id, Attr(attributes, "tag"), string.Empty, span, result)) {
+            mergeCommits.Add(id);
+            document.Commits[document.Commits.Count - 1].ShowLabel = Attr(attributes, "id").Length > 0;
+        }
     }
 
     private static void ParseCherryPickStatement(MermaidGitGraphDocument document, string text, MermaidSourceSpan span, string currentBranch, Dictionary<string, string?> branchHeads, HashSet<string> commits, HashSet<string> mergeCommits, ref int commitIndex, MermaidParseResult<MermaidDocument> result) {
@@ -152,7 +155,8 @@ internal static partial class MermaidGitGraphParser {
         var id = "cherry-pick-" + (++commitIndex).ToString(CultureInfo.InvariantCulture);
         var tag = attributes.TryGetValue("tag", out var authoredTag) ? authoredTag
             : "cherry-pick:" + sourceId + (mergeCommits.Contains(sourceId) ? "|parent:" + sourceParent : string.Empty);
-        AddCommit(document, commits, branchHeads, currentBranch, id, parents, GitGraphCommitType.CherryPick, sourceId, tag, sourceId, span, result, sourceParent);
+        if (AddCommit(document, commits, branchHeads, currentBranch, id, parents, GitGraphCommitType.CherryPick, sourceId, tag, sourceId, span, result, sourceParent))
+            document.Commits[document.Commits.Count - 1].ShowLabel = false;
     }
 
     private static void AddCommitStatement(MermaidGitGraphDocument document, string text, MermaidSourceSpan span, string currentBranch, Dictionary<string, string?> branchHeads, HashSet<string> commits, ref int commitIndex, MermaidParseResult<MermaidDocument> result) {

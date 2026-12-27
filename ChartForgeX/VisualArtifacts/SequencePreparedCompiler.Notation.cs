@@ -89,9 +89,8 @@ internal static partial class SequencePreparedCompiler {
             if (!half) half = HalfArrow(builder, notation, points, messageColor, stroke, tangentTerminals);
             if (half) arrow = false;
             else switch (notation) {
-                case "--": arrow = false; break;
+                case "--": case "->": case "-->": arrow = false; break;
                 case "-x": case "--x": cross = true; break;
-                case "->": case "-->": kind = SequenceArtifactMessageKind.Async; break;
                 case "->>": case "-->>": kind = SequenceArtifactMessageKind.Call; break;
                 case "-)": case "--)": kind = SequenceArtifactMessageKind.Async; break;
                 case "<<->>": case "<<-->>": kind = SequenceArtifactMessageKind.Call; reverse = true; break;

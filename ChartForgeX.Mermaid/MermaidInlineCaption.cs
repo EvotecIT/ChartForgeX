@@ -9,7 +9,13 @@ namespace ChartForgeX.Mermaid;
 
 /// <summary>Bounded safe emphasis lowering; it does not evaluate HTML, math, links, images or code.</summary>
 internal static class MermaidInlineCaption {
+    /// <summary>Gets the caption without emphasis, for accessible names and plain-text facts.</summary>
+    internal static string Plain(string source, bool markdownByDefault = false) => Content(source, markdownByDefault).PlainText;
+
     internal static TextContent Content(string source, bool markdownByDefault = false) {
+        source = MermaidLabelText.WithoutIconTokens(source);
+        var html = HtmlEmphasis(source);
+        if (html != null) return html;
         var wrapped = MermaidLabelText.IsMarkdown(source);
         if (!wrapped && !markdownByDefault) return TextContent.Plain(MermaidLabelText.DisplayCaption(source));
         var text = wrapped ? source.Substring(1, source.Length - 2) : source;
@@ -81,12 +87,38 @@ internal static class MermaidInlineCaption {
             output.Add(new TextContentRun(MermaidLabelText.DecodeEntities(current.ToString()), previous)); current.Clear();
         }
     }
+    private static readonly Regex EmphasisTag = new("<(?<close>/)?(?<name>strong|em|b|i)\\s*>", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+
+    /// <summary>Lowers balanced, attribute-free b/strong/i/em tags; any other markup keeps the literal caption.</summary>
+    private static TextContent? HtmlEmphasis(string source) {
+        if (source.IndexOf('<') < 0 || !EmphasisTag.IsMatch(source) || MermaidLabelText.IsMarkdown(source)) return null;
+        var text = Regex.Replace(source, "<br\\s*/?>", "\n", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        if (HasActiveNotation(EmphasisTag.Replace(text, string.Empty))) return null;
+        var runs = new List<TextContentRun>(); var open = new Stack<string>(); var start = 0;
+        foreach (Match tag in EmphasisTag.Matches(text)) {
+            MermaidResourceGuard.Checkpoint();
+            Add(tag.Index); start = tag.Index + tag.Length;
+            var name = tag.Groups["name"].Value.ToLowerInvariant();
+            if (!tag.Groups["close"].Success) open.Push(name);
+            else if (open.Count == 0 || open.Pop() != name) return null;
+        }
+        if (open.Count > 0) return null;
+        Add(text.Length);
+        return runs.Count == 0 ? null : TextContent.FromRuns(runs);
+
+        void Add(int end) {
+            if (end <= start) return;
+            var emphasis = (open.Contains("b") || open.Contains("strong") ? TextInlineEmphasis.Bold : TextInlineEmphasis.Normal)
+                | (open.Contains("i") || open.Contains("em") ? TextInlineEmphasis.Italic : TextInlineEmphasis.Normal);
+            runs.Add(new TextContentRun(MermaidLabelText.DecodeEntities(text.Substring(start, end - start)), emphasis));
+        }
+    }
     private static bool HasActiveNotation(string text) => Regex.IsMatch(text, "(?<!<)</?[a-zA-Z][^>]*>(?!>)")
         || text.IndexOf("$$", StringComparison.Ordinal) >= 0;
     internal static void Diagnose(string source, MermaidSourceSpan span, MermaidParseResult<MermaidDocument> result, string family, bool markdownByDefault = false) {
         var text = MermaidLabelText.IsMarkdown(source) ? source.Substring(1, source.Length - 2) : source;
         var withoutBreaks = Regex.Replace(text, "<br\\s*/?>", "", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
-        if (HasActiveNotation(withoutBreaks))
+        if (HasActiveNotation(withoutBreaks) && HtmlEmphasis(source) == null)
             MermaidParserUtilities.Add(result, span, MermaidDiagnosticSeverity.Warning,
                 family + " HTML and math captions are retained and displayed as literal text.", MermaidDiagnosticCodes.UnsupportedStatement);
         if ((markdownByDefault || MermaidLabelText.IsMarkdown(source)) && Unsupported(text))

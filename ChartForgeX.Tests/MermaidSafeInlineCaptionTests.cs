@@ -49,7 +49,7 @@ public sealed class MermaidSafeInlineCaptionTests {
         Assert.DoesNotContain(content.Runs, run => run.Emphasis != TextInlineEmphasis.Normal);
     }
     [Theory]
-    [InlineData("flowchart", "<b>literal</b>")]
+    [InlineData("flowchart", "<u>literal</u>")]
     [InlineData("requirement", "$$x^2$$")]
     [InlineData("mindmap", "![image](https://example.invalid/a.png)")]
     [InlineData("flowchart", "[link](https://example.invalid/)")]
@@ -79,7 +79,7 @@ public sealed class MermaidSafeInlineCaptionTests {
         _ => throw new ArgumentOutOfRangeException(nameof(family))
     };
     internal static TextContent Content(TopologyChart chart, string family) => family == "requirement"
-        ? chart.Nodes[0].Details.Single(detail => detail.Label == "text").ValueContent : chart.Nodes[0].LabelContent;
+        ? chart.Nodes[0].Details.Single(detail => detail.Label == "Text").ValueContent : chart.Nodes[0].LabelContent;
     private static MermaidRenderOptions Options(int width, bool dark) => new() {
         Presentation = new MermaidPresentationOptions { FontFamily = BrowserProofFonts.Family, ThemeMode = dark ? ThemeMode.Dark : ThemeMode.Light },
         Flowchart = new MermaidFlowchartRenderOptions { Width = width, Height = 420 }, MindMap = new MermaidTopologyRenderOptions { Width = width, Height = 420 }, Requirement = new MermaidTopologyRenderOptions { Width = width, Height = 420 }

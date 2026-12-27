@@ -75,18 +75,31 @@ internal sealed partial class SvgVisualBlockRenderer {
         var radius = VisualBlockRendering.GitCommitRadius(commit, layout.FontScale);
         var fill = commit.Type == GitGraphCommitType.Reverse ? theme.CardBackground : color;
         var stroke = color;
-        writer.StartElement("circle")
+        // Commit types differ by shape as well as paint: a highlight is square and a reverse commit is crossed out.
+        var square = commit.Type == GitGraphCommitType.Highlight;
+        writer.StartElement(square ? "rect" : "circle")
             .Attribute("data-cfx-role", "git-commit")
             .Attribute("data-commit-id", commit.Id)
             .Attribute("data-branch", commit.BranchName)
-            .Attribute("cx", F(placement.X))
-            .Attribute("cy", F(placement.Y))
-            .Attribute("r", F(radius))
+            .Attribute("x", square ? F(placement.X - radius) : null)
+            .Attribute("y", square ? F(placement.Y - radius) : null)
+            .Attribute("width", square ? F(radius * 2) : null)
+            .Attribute("height", square ? F(radius * 2) : null)
+            .Attribute("cx", square ? null : F(placement.X))
+            .Attribute("cy", square ? null : F(placement.Y))
+            .Attribute("r", square ? null : F(radius))
             .Attribute("fill", fill.ToCss())
             .Attribute("stroke", stroke.ToCss())
             .Attribute("stroke-width", commit.Type == GitGraphCommitType.Highlight ? 2.6 : 1.5)
             .EndEmptyElement()
             .Line();
+        if (commit.Type == GitGraphCommitType.Reverse) {
+            var arm = radius * .7;
+            writer.StartElement("path").Attribute("data-cfx-role", "git-reverse-cross")
+                .Attribute("d", "M " + F(placement.X - arm) + " " + F(placement.Y - arm) + " L " + F(placement.X + arm) + " " + F(placement.Y + arm)
+                    + " M " + F(placement.X + arm) + " " + F(placement.Y - arm) + " L " + F(placement.X - arm) + " " + F(placement.Y + arm))
+                .Attribute("fill", "none").Attribute("stroke", stroke.ToCss()).Attribute("stroke-width", 1.8).EndEmptyElement().Line();
+        }
         if (commit.Type == GitGraphCommitType.Merge) {
             writer.StartElement("circle").Attribute("data-cfx-role", "git-merge-ring").Attribute("cx", F(placement.X)).Attribute("cy", F(placement.Y)).Attribute("r", F(radius + 4)).Attribute("fill", "none").Attribute("stroke", stroke.ToCss()).Attribute("stroke-width", 1.3).EndEmptyElement().Line();
         }
@@ -95,7 +108,7 @@ internal sealed partial class SvgVisualBlockRenderer {
             writer.StartElement("text").Attribute("data-cfx-role", "git-cherry-pick").Attribute("x", F(placement.X)).Attribute("y", F(placement.Y + 4 * layout.FontScale)).Attribute("text-anchor", "middle").Attribute("fill", theme.CardBackground.ToCss()).Attribute("font-family", theme.FontFamily).Attribute("font-size", F(10 * layout.FontScale)).Attribute("font-weight", "800").Text("c").EndElement().Line();
         }
 
-        if (graph.ShowCommitLabels) {
+        if (graph.ShowCommitLabels && commit.ShowLabel) {
             var label = commit.Label.Length == 0 ? commit.Id : commit.Label;
             var width = layout.Vertical ? System.Math.Max(1, System.Math.Min(64 * layout.FontScale, layout.LaneSpacing / 2 - radius - 5 * layout.FontScale)) : 76;
             var font = VisualBlockRendering.GitFontSize(layout, theme, label, 10.5, width);
@@ -107,7 +120,7 @@ internal sealed partial class SvgVisualBlockRenderer {
         }
 
         if (commit.Tag.Length > 0) {
-            var tag = VisualBlockRendering.GitTag(layout, theme, commit.Tag, placement.X, placement.Y, radius, layout.Vertical ? System.Math.Max(1, System.Math.Min(96, layout.LaneSpacing / 2 - radius - 5 * layout.FontScale)) : 96);
+            var tag = VisualBlockRendering.GitTag(layout, theme, commit.Tag, placement.X, placement.Y, radius, layout.Vertical ? System.Math.Max(1, System.Math.Min(96, layout.LaneSpacing / 2 - radius - 5 * layout.FontScale)) : VisualBlockRendering.GitTagMaximumWidth);
             if (layout.Vertical) {
                 var bounds = tag.Bounds; var x = placement.X - radius - bounds.Width - 5 * layout.FontScale;
                 tag = new VisualBlockRendering.GitTagMetrics(new ChartRect(x, placement.Y - bounds.Height / 2, bounds.Width, bounds.Height), tag.FontSize, tag.Inset, placement.Y + tag.FontSize * .35);

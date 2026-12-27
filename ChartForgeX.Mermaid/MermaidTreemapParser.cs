@@ -51,7 +51,7 @@ internal static class MermaidTreemapParser {
             return true;
         }
         var first = document.ClassDefinitions.Count;
-        MermaidStyleParser.TryDefinition(text, span, result, document.ClassDefinitions, "Treemap");
+        MermaidStyleParser.TryDefinition(text, span, result, document.ClassDefinitions, "Treemap", (_, _) => false);
         for (var index = first; index < document.ClassDefinitions.Count; index++)
             foreach (var declaration in document.ClassDefinitions[index].Styles)
                 if (declaration.Key is "fill" or "stroke" or "color"

@@ -92,7 +92,11 @@ internal static partial class TopologyRenderPrimitives {
             }
             if (PlacesLabelAlongRoute(chart, options, edge)) {
                 routeObstacles ??= RouteLabelObstacles(chart, options);
-                if (PlaceLabelAlongRoute(chart, options, edge, points, width, height, lineCount, routeObstacles, placed, edgeSegments) is { } alongRoute) {
+                var found = PlaceLabelAlongRoute(chart, options, edge, points, width, height, lineCount, routeObstacles, placed, edgeSegments);
+                // A run beside a group border has no clear spot. Crossing the border reads better than a label away from its line.
+                if (found == null && options.IncludeGroups && !IsMonitoringDashboardStyle(options) && IsInterGroupEdge(edge, nodes))
+                    found = PlaceLabelAlongRoute(chart, options, edge, points, width, height, lineCount, RouteLabelObstacles(chart, options, groupBorders: false), placed, edgeSegments);
+                if (found is { } alongRoute) {
                     var alongCenter = alongRoute.Center; var alongAnchor = alongRoute.Anchor;
                     placed.Add(LabelBox.FromCenter(alongCenter.X, alongCenter.Y, width, height));
                     layouts.Add(new TopologyEdgeLabelLayout(edge, label, secondary, tertiary, alongCenter.X, alongCenter.Y, width, height, alongAnchor.X, alongAnchor.Y));

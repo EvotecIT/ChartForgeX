@@ -1,0 +1,111 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Xml.Linq;
+using ChartForgeX.Mermaid;
+using ChartForgeX.Primitives;
+using ChartForgeX.Topology;
+using ChartForgeX.VisualArtifacts;
+using ChartForgeX.VisualBlocks;
+using Xunit;
+
+namespace ChartForgeX.Tests;
+
+/// <summary>Protects the notation a reader sees, where the native output used to differ from Mermaid.</summary>
+public sealed class MermaidVisibleNotationTests {
+    [Fact]
+    public void Requirement_ContainmentIsMarkedOnTheOwningEnd() {
+        var chart = Chart("requirementDiagram\nrequirement parent {\nid: 1\n}\nrequirement child {\nid: 2\n}\nparent - contains -> child", out var artifact);
+        var edge = Assert.Single(chart.Edges);
+        Assert.Equal(("parent", TopologyMarkerKind.Containment, TopologyMarkerKind.None), (edge.SourceNodeId, edge.SourceMarker, edge.TargetMarker ?? TopologyMarkerKind.None)); Assert.Equal(VisualLinkDirection.None, edge.Direction);
+        Assert.Contains(XDocument.Parse(artifact.ToSvg()).Descendants(), node => (string?)node.Attribute("data-source-marker") == "Containment");
+        Assert.Equal(TopologyMarkerKind.Containment, VisualArtifactInterchangeEnvelope.FromJson(artifact.ToInterchangeJson()).Edges[0].Topology!.SourceMarker);
+        Assert.NotEmpty(artifact.ToPng());
+    }
+
+    [Fact]
+    public void GitGraph_MergesAndCherryPicksStayUncaptionedUnlessTheMergeIsNamed() {
+        const string source = "gitGraph\ncommit id:\"base\"\nbranch feature\ncommit id:\"work\"\ncheckout main\nmerge feature\ncommit id:\"next\"\ncheckout feature\ncommit id:\"more\"\ncheckout main\nmerge feature id:\"named\"";
+        var artifact = Render(source); var block = Assert.IsType<GitGraphBlock>(artifact.Model);
+        Assert.Equal(new[] { true, true, false, true, true, true }, block.Commits.Select(commit => commit.ShowLabel));
+        var texts = Texts(artifact); Assert.Contains("named", texts); Assert.DoesNotContain(texts, text => text.Contains("merge", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public void Gantt_CriticalTasksUseTheNegativeColourAndClickStaysInert() {
+        var result = MermaidRenderer.Render("gantt\ndateFormat YYYY-MM-DD\nsection Work\nNormal :a, 2026-01-05, 2d\nUrgent :crit, b, 2026-01-07, 2d\nclick a href \"https://example.invalid/\"");
+        Assert.False(result.HasErrors); Assert.Equal((MermaidDiagnosticCodes.UnsupportedStatement, 6), (Assert.Single(result.Diagnostics).Code, result.Diagnostics[0].Span.Line));
+        var svg = result.Artifact!.ToSvg(); Assert.DoesNotContain("example.invalid", svg, StringComparison.Ordinal);
+        var chart = Assert.IsType<ChartForgeX.Core.Chart>(result.Artifact!.Model);
+        Assert.Contains(chart.Options.Theme.Resolve(chart.Options.ThemeMode).Negative.ToHex(), svg, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void Gantt_CompactDisplayModeWarnsThatEveryTaskKeepsItsRow() {
+        var result = MermaidRenderer.Render("---\ndisplayMode: compact\n---\ngantt\ndateFormat YYYY-MM-DD\nTask :a, 2026-01-05, 2d");
+        Assert.False(result.HasErrors); Assert.Contains("displayMode", Assert.Single(result.Diagnostics).Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("A[\"fa:fa-car Garage\"]", "Garage")]
+    [InlineData("A[\"fa:fa-car\"]", "car")]
+    public void Flowchart_FontAwesomeTokensAreNotShownAsText(string node, string label) {
+        var result = MermaidRenderer.Render("flowchart LR\n" + node); Assert.Equal(MermaidDiagnosticCodes.UnsupportedStatement, Assert.Single(result.Diagnostics).Code);
+        Assert.Equal(label, Assert.IsType<TopologyChart>(result.Artifact!.Model).Nodes[0].Label, ignoreCase: true);
+    }
+
+    [Fact]
+    public void State_RepeatedDescriptionsAndBreaksBecomeSeparateLines() {
+        var chart = Chart("stateDiagram-v2\ns1 : First line\ns1 : Second<br/>third\ns1 --> s2 : go<br>on", out _);
+        Assert.Equal("First line\nSecond\nthird", chart.Nodes.Single(node => node.Id == "s1").Label); Assert.Equal("go\non", chart.Edges[0].Label);
+    }
+
+    [Fact]
+    public void Pie_KeepsEverySliceInSourceOrder() {
+        var names = Enumerable.Range(1, 14).Select(index => "Slice" + index).ToArray();
+        var texts = Texts(Render("pie\n" + string.Join("\n", names.Select((name, index) => "\"" + name + "\" : " + (index + 1)))));
+        Assert.Equal(names, texts.Where(names.Contains).Distinct()); Assert.DoesNotContain("Other", texts);
+    }
+
+    [Fact]
+    public void C4_CardsAndBoundariesNameTheirType() {
+        var result = MermaidRenderer.Render("C4Container\nPerson(u, \"User\")\nSystem_Boundary(s, \"Shop\") {\nContainer(w, \"Web\", \"Java\", \"Sells\")\n}\nRel(u, w, \"Uses\")"); Assert.False(result.HasErrors); var texts = Texts(result.Artifact!);
+        foreach (var expected in new[] { "[Person]", "[Container: Java]", "[SYSTEM]", "Sells" }) Assert.Contains(expected, texts);
+    }
+
+    [Fact]
+    public void Kanban_AcceptsPlainCaptionsAndNeverNestsCards() {
+        var result = MermaidRenderer.Render("kanban\n  Todo\n    [Write docs]\n      Deeper card\n  Done"); Assert.Empty(result.Diagnostics);
+        var document = Assert.IsType<MermaidKanbanDocument>(result.Document);
+        Assert.Equal(new[] { 2, 0 }, document.Columns.Select(column => column.Tasks.Count));
+        var texts = Texts(result.Artifact!); foreach (var expected in new[] { "Todo", "Write docs", "Deeper card", "Done" }) Assert.Contains(expected, texts);
+    }
+
+    [Theory]
+    [InlineData("CUSTOMER one or more to zero or many ORDER : places", TopologyMarkerKind.OneOrMany, TopologyMarkerKind.ZeroOrMany)]
+    [InlineData("CUSTOMER only one to many(0) ORDER : places", TopologyMarkerKind.ExactlyOne, TopologyMarkerKind.ZeroOrMany)]
+    public void EntityRelationship_WordCardinalitiesMatchTheirSymbols(string relationship, TopologyMarkerKind source, TopologyMarkerKind target) {
+        var edge = Assert.Single(Chart("erDiagram\n" + relationship, out _).Edges);
+        Assert.Equal(("CUSTOMER", source, "ORDER", target), (edge.SourceNodeId, edge.SourceMarker, edge.TargetNodeId, edge.TargetMarker));
+    }
+
+    [Theory]
+    [InlineData("root)Cloud(", TopologyNodeShape.Cloud)]
+    [InlineData("root))Bang((", TopologyNodeShape.Burst)]
+    public void MindMap_CloudAndBangDelimitersFollowMermaid(string node, TopologyNodeShape shape) =>
+        Assert.Equal(shape, Chart("mindmap\n  " + node, out _).Nodes[0].Shape);
+
+    [Fact]
+    public void Block_AFrameEndsBelowItsBlocks() {
+        var artifact = Render("block-beta\ncolumns 2\na[\"One\"] b[\"Two\"]\na --> b"); var size = artifact.MeasureRasterSize();
+        Assert.True(size.Height < size.Width, "Two blocks side by side must not leave a tall empty frame.");
+    }
+
+    [Fact]
+    public void Sankey_ANodeThinnerThanItsCaptionKeepsItsName() =>
+        Assert.Contains(Texts(Render("sankey\nA,B,100\nB,Tiny,0.2\nB,Rest,99.8")), text => text.StartsWith("Tiny", StringComparison.Ordinal));
+
+    private static TopologyChart Chart(string source, out VisualArtifact artifact) { artifact = Render(source); return Assert.IsType<TopologyChart>(artifact.Model); }
+    private static VisualArtifact Render(string source) { var result = MermaidRenderer.Render(source); Assert.Empty(result.Diagnostics); return result.Artifact!; }
+    private static List<string> Texts(VisualArtifact artifact) => XDocument.Parse(artifact.ToSvg()).Descendants().Where(node => node.Name.LocalName == "text").Select(node => node.Value.Trim()).ToList();
+}

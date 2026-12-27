@@ -1270,3 +1270,19 @@ rehydration format. New APIs require recompilation; no obsolete mask-list alias 
 `VisualBlendMode` keeps Normal=0, Multiply=1, Screen=2 and PlusLighter=3. Standard separable modes append at4–12; Hue, Saturation, Color and Luminosity append at13–16. Update exhaustive application switches or serialized application-owned enum allowlists before selecting a new mode. Existing native and three-argument layer-composition calls keep their arithmetic. The new enum membership does not add retained blend replay or a blend field to the common interchange envelope.
 
 Finite source `feBlend` now lowers the standard names only for the existing explicit user-space flood/SourceGraphic shape in computed sRGB. Null filter options retain unsupported-filter behavior; implicit/linearRGB filter space, `no-composite`, unknown input references and `plus-lighter` remain explicit boundaries. Color-font composition keeps its existing linear-light input/output and float precision even though the normalized channel helpers are shared.
+
+## Mermaid notation that follows Mermaid 12
+
+These sources now draw what Mermaid 12.4.1 draws. Check diagrams that relied on the earlier reading.
+
+- Mindmap `id)Caption(` is a cloud and `id))Caption((` is the burst. Double the parentheses to keep the burst.
+- Sequence `->` and `-->` draw a line without an arrowhead. Use `->>` or `-->>` for an arrow.
+- Pie slices keep their source order and are never merged into an "Other" slice.
+- Kanban accepts plain and `[Title]` declarations, and deeper indentation adds a card instead of failing.
+- Requirement cards write `ID`, `Text`, `Risk` and `Verification`, relationship captions carry guillemets, and `contains` marks its owner with the new `TopologyMarkerKind.Containment`.
+- C4 cards and boundaries show their type, for example `[Container: Java]`.
+- Class methods show ` : ` before the return type.
+- Architecture groups fit their services instead of filling the frame, and junctions are points instead of cards marked `J`.
+- `GitGraphCommit.ShowLabel` and `MermaidGitGraphCommit.ShowLabel` are new and default to `true`. The parser turns them off for merges without an id and for cherry-picks.
+
+Sources that Mermaid rejects no longer render partly. Architecture edges without a side, unknown C4 or Requirement statements, a second Mindmap root, a Quadrant axis without text and a keyed Radar curve that skips an axis report `CFXM008`, and an unquoted ER entity name with spaces does too. Update exhaustive switches over `TopologyMarkerKind`.

@@ -48,7 +48,7 @@ public sealed class MixedCaptionRecipeSourceTests {
             var visibleRows = painted.GroupBy(text => text.Baseline).OrderBy(row => row.Key)
                 .Select(row => string.Concat(row.OrderBy(text => text.X)
                     .SelectMany(text => text.Text.Lines).Select(line => line.Text)));
-            Assert.Equal("text Review carefully and record accepted work", string.Join(" ", visibleRows));
+            Assert.Equal("Text Review carefully and record accepted work", string.Join(" ", visibleRows));
             Assert.Contains(painted, text => text.Text.Style.Font.Weight >= 700
                 && text.Text.Lines.Any(line => line.Text == "carefully"));
             Assert.Contains(painted, text => text.Text.Style.Font.Italic

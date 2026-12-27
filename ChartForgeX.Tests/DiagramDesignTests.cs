@@ -78,7 +78,7 @@ public sealed class DiagramDesignTests {
         var bounds = Assert.Single(prepared.Analyze().Nodes).Bounds;
         Assert.InRange(bounds.Height, 45, 100);
         var labels = svg.Descendants().Where(node => Role(node) == "topology-node-detail").ToArray();
-        Assert.Equal(new[] { "+string Id", "+Save() bool" }, labels.Select(node => node.Value));
+        Assert.Equal(new[] { "+string Id", "+Save() : bool" }, labels.Select(node => node.Value));
         var memberText = labels.SelectMany(node => node.DescendantsAndSelf()).Where(node => node.Attribute("font-size") != null).ToArray();
         Assert.Equal(2, memberText.Length);
         Assert.All(memberText, node => Assert.InRange(Number(node, "font-size"), 10, 12));

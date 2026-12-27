@@ -320,6 +320,13 @@ internal sealed partial class VisualTopologyCompiler {
                 _builder.Ellipse(center.X, center.Y, radius, radius, null, color, strokeWidth, "topology-marker",
                     paint: new VisualScenePaintBinding(stroke: sourcePaint ?? ColorPaint(color, colorRole)));
                 break;
+            case TopologyMarkerKind.Containment:
+                var ring = P(-5, 0);
+                var ringRadius = 5 * _scale * (layout?.Scale ?? defaultUnits);
+                _builder.Ellipse(ring.X, ring.Y, ringRadius, ringRadius, _colors.Surface, color, strokeWidth, "topology-marker",
+                    paint: new VisualScenePaintBinding(CardPaint(_colors.Surface), sourcePaint ?? ColorPaint(color, colorRole)));
+                Stroke(-10, 0, 0, 0); Stroke(-5, -5, -5, 5);
+                break;
             case TopologyMarkerKind.OpenNotchedArrow: Polygon(false, 0, 0, -10, -5, -7.5, 0, -10, 5); break;
         }
     }

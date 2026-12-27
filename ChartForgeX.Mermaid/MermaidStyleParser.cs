@@ -156,7 +156,8 @@ internal static class MermaidStyleParser {
             }
             if ((property == "stroke" || !edge && (property == "fill" || property == "color"))
                 && MermaidStyleValues.IsColor(value)) continue;
-            if (nativeProperty?.Invoke(property, value) == true) continue;
+            // Node and group surfaces share one native style owner, so its supported set is the default.
+            if (nativeProperty == null ? !edge && MermaidNativeStyles.SupportsSurface(property, value) : nativeProperty(property, value)) continue;
             if (edge && property == "stroke-dasharray" && MermaidStyleValues.TryDash(value, out var dashed)) {
                 if (dashed) Unsupported(family + " stroke-dasharray is retained; native rendering uses its shared dashed pattern.");
                 continue;

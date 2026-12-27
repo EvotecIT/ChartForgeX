@@ -4,9 +4,9 @@ using System.Collections.Generic;
 namespace ChartForgeX.Mermaid;
 
 internal static partial class MermaidMindMapParser {
-    private static readonly string[] Openers = { "(-", "((", "{{", "[", "(", ")" };
-    private static readonly string[] Closers = { "-)", "))", "}}", "]", ")", "(" };
-    private static readonly string[] Shapes = { "cloud", "circle", "hexagon", "square", "rounded", "bang" };
+    private static readonly string[] Openers = { "(-", "((", "{{", "[", "(", "))", ")" };
+    private static readonly string[] Closers = { "-)", "))", "}}", "]", ")", "((", "(" };
+    private static readonly string[] Shapes = { "cloud", "circle", "hexagon", "square", "rounded", "bang", "cloud" };
 
     private static MermaidMindMapNode? ParseNode(string text, int index, int level, MermaidSourceSpan span, MermaidParseResult<MermaidDocument> result, HashSet<MermaidMindMapNode> nativeIconNodes) {
         var shape = "default"; string? sourceId = null; var labelEnd = text.Length; var labelStart = 0; var tail = text.Length;

@@ -33,10 +33,10 @@ public sealed class MermaidRequirementNativeNotationTests {
         Assert.Equal(ChartColor.FromHex("#fed7aa"), requirement.BackgroundColor);
         Assert.Equal(ChartColor.FromHex("#164e63"), requirement.Color);
         Assert.Equal(ChartColor.FromHex("#172554"), requirement.LabelColor);
-        Assert.Equal(new[] { "id", "text", "risk", "verifymethod" }, requirement.Details.Select(detail => detail.Label));
+        Assert.Equal(new[] { "ID", "Text", "Risk", "Verification" }, requirement.Details.Select(detail => detail.Label));
         Assert.Equal(new[] { "AUTH-1", "User identity; risk: never a field", "High", "Test" }, requirement.Details.Select(detail => detail.Value));
         Assert.Equal("functionalRequirement", requirement.Metadata["mermaid.requirementType"]);
-        Assert.Equal("satisfies", Assert.Single(topology.Edges).Label);
+        Assert.Equal("«satisfies»", Assert.Single(topology.Edges).Label);
         var fence = new MermaidVisualMarkupParser().Parse("```mermaid\n" + source + "\n```");
         Assert.False(fence.HasErrors);
         var fenced = Assert.Single(fence.Artifacts);

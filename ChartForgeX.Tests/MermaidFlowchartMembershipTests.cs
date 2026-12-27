@@ -70,6 +70,12 @@ public sealed partial class MermaidFlowchartMembershipTests {
         for (var a = 0; a < runs.Length; a++)
             for (var b = a + 1; b < runs.Length; b++)
                 Assert.False(SharesRun(runs[a].Runs, runs[b].Runs), "Routes " + runs[a].Id + " and " + runs[b].Id + " overlap.");
+        // A route behind another card would seem to start or end there.
+        foreach (var edge in saved.Edges) {
+            var route = runs.Single(run => run.Id == edge.Id).Runs;
+            foreach (var node in saved.Nodes.Where(node => node.Id != edge.SourceId && node.Id != edge.TargetId))
+                Assert.False(route.Any(run => RunsBehind(run, node.X!.Value, node.Y!.Value, node.Width!.Value, node.Height!.Value)), "Route " + edge.Id + " runs behind " + node.Id + ".");
+        }
     }
 
     // The L segments of an SVG path; rounded corners (C) only move the pen.
@@ -86,6 +92,10 @@ public sealed partial class MermaidFlowchartMembershipTests {
         }
         return runs.ToArray();
     }
+
+    private static bool RunsBehind(((double X, double Y) From, (double X, double Y) To) run, double x, double y, double width, double height) =>
+        Math.Max(run.From.X, run.To.X) > x + 1 && Math.Min(run.From.X, run.To.X) < x + width - 1
+        && Math.Max(run.From.Y, run.To.Y) > y + 1 && Math.Min(run.From.Y, run.To.Y) < y + height - 1;
 
     private static bool SharesRun(((double X, double Y) From, (double X, double Y) To)[] first, ((double X, double Y) From, (double X, double Y) To)[] second) {
         foreach (var one in first)

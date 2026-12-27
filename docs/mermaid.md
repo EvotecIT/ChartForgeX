@@ -44,7 +44,7 @@ For each Mermaid family ChartForgeX supports, the implementation should:
 
 Reference rendering tools can be useful in tests and compatibility checks, but they are not a runtime dependency for ChartForgeX packages.
 
-The current semantic reference is Mermaid.js 12.3.0. The test harness also qualifies its recorded examples against pinned 10.9.8 and 11.17.2 references. Older spellings such as `graph`, `stateDiagram`/`stateDiagram-v2`, and `xychart`/`xychart-beta` are accepted where implemented. These fixture results do not establish complete compatibility with every Mermaid 10, 11 or 12 release.
+The current semantic reference is Mermaid.js 12.4.1. The test harness also qualifies its recorded examples against pinned 10.9.8 and 11.17.2 references. Older spellings such as `graph`, `stateDiagram`/`stateDiagram-v2`, and `xychart`/`xychart-beta` are accepted where implemented. These fixture results do not establish complete compatibility with every Mermaid 10, 11 or 12 release.
 
 The [support matrix](mermaid-support-matrix.md) lists what each family renders natively, what is read from the source but not drawn yet, where the drawing is an approximation, and which families are still missing. CFX uses its own deterministic scene and appearance; syntax compatibility does not imply the same layout or pixels as Mermaid's browser renderer.
 
@@ -297,6 +297,8 @@ The conversion target for flowcharts is `TopologyChart`. Subgraphs become topolo
 
 Link length is a native rank constraint: `A --> B` requests one rank, `A ---> B` requests two, and `A ----> B` requests three. Thick and dotted links use the same rank-spacing owner, and inline labels take their length from the closing operator. Hyphens or dots within labels remain label text. Swimlane conversion applies the same rule. Longer links can cause the fitted canvas to grow; they do not request a fixed pixel distance. Shared routing reserves a corridor for links that skip intermediate ranks while preserving explicit native ports and waypoints.
 
+Balanced `<b>`, `<strong>`, `<i>` and `<em>` tags without attributes become bold and italic text in Flowchart, State and the other captions that use the shared caption owner. Flowchart Font Awesome tokens such as `fa:fa-car` need an external font, so they are left out of the caption with `CFXM007`; a caption made only of an icon shows its name.
+
 Quoted Flowchart captions can span physical lines. Node, edge and subgraph captions translate authored `<br>` breaks and Mermaid `#name;` / `#decimal;` entities into inert text. Encoded markup stays literal. Markdown strings enclosed in double quotes and backticks preserve their text and line breaks; common bold/italic markers become plain native captions and produce `CFXM009` because the native caption style does not reproduce Markdown emphasis. HTML tags other than line breaks and `$$` math remain visible literal text with `CFXM007`; they are never executed or fetched. The AST and `mermaid.label` metadata retain the authored caption.
 
 ```mermaid
@@ -543,7 +545,7 @@ Boundary edges carry the original flagged service/junction ID in `mermaid.source
 
 Optional captions remain absent in the typed `Title` string as an empty value. Native groups and services keep their source ID as a semantic label and set `ShowLabel = false`; the ID is not fabricated as painted text. Existing `TopologyNode.ShowLabel` and generic `TopologyGroup.ShowLabel` retain icons, surfaces, containment and accessible/portable labels while suppressing title/subtitle paint. Group header measurement releases caption space without removing icon/status reservations. The group flag defaults to true, and portable JSON emits `showLabel` only for false; readers of older omitted-field data retain visible captions. Explicit quoted empty captions use `[""]` or `['']`; unquoted `[]`, malformed parentheses and trailing declarations are errors. Quoted captions preserve primary closing-bracket and escaped-quote behavior.
 
-Only explicit source `database`, `server` and `cloud` icons map to the existing native catalog IDs `common:database`, `common:server` and `cloud:cloud`. Source tokens remain in the AST and metadata. `disk`, `internet`, external packs and other names retain located `CFXM007` diagnostics and generic native surfaces without fetched or fabricated artwork. Their native equivalence remains unqualified. This intentionally replaces old unresolved `mermaid:*` IDs and first-letter icon guesses for those source declarations; consumers should use the resolved catalog identity and retained `mermaid.icon` source token. Quoted text-icon syntax remains a further grammar/presentation boundary.
+The five built-in source icons `cloud`, `database`, `disk`, `internet` and `server` map to the native catalog IDs `cloud:cloud`, `common:database`, `common:storage`, `network:wan-link` and `common:server`. Source tokens remain in the AST and metadata. External packs and other names retain located `CFXM007` diagnostics and generic native surfaces without fetched or fabricated artwork. Their native equivalence remains unqualified. This intentionally replaces old unresolved `mermaid:*` IDs and first-letter icon guesses for those source declarations; consumers should use the resolved catalog identity and retained `mermaid.icon` source token. Quoted text-icon syntax remains a further grammar/presentation boundary.
 
 `architecture-optional-captions.mmd` is the maintained source for optional captions, all three native built-ins and nested containment. The earlier boundary fixture uses the supported `server` icon for its gateway; unimplemented icons have separate diagnostic controls. Native/direct/fenced/portable/gallery and browser/reference contracts require current-candidate execution. Authored contracts do not qualify reference geometry or version outcomes.
 
@@ -615,8 +617,8 @@ Native surfaces follow the authored delimiters:
 | `id(Caption)` | Rounded rectangle |
 | `id((Caption))` | Circle |
 | `id{{Caption}}` | Hexagon |
-| `id(-Caption-)` | Cloud |
-| `id)Caption(` | Shared twelve-point `TopologyNodeShape.Burst` |
+| `id)Caption(`, `id(-Caption-)` | Cloud |
+| `id))Caption((` | Shared twelve-point `TopologyNodeShape.Burst` |
 | `Caption` | Rounded rectangle |
 
 Double quotes protect literal delimiters and modifier tokens inside a caption. Backtick-wrapped Markdown labels, including physical newlines, use the shared safe caption owner: safe strong/italic runs, authored breaks and text entities become measured native captions. HTML and math remain literal text with `CFXM007`; the renderer does not activate HTML or a math engine.
@@ -637,7 +639,7 @@ mindmap
       store[Data]::icon(common:database)
     review{{Review}}
     ideas(-Ideas-)
-    alert)Attention(
+    alert))Attention((
 """;
 
 var result = new MermaidParser().ParseMindMap(source);
@@ -769,7 +771,7 @@ The source-order, reset and repeated-source rules follow the [pinned Mermaid 12.
 
 `MermaidKanbanDocument` converts to `TopologyChart`: source-ordered columns use the shared `VerticalStack` group policy, and tasks use measured factual cards. Empty columns remain visible with a zero task count. Sparse and dense columns retain the same ordering; compact output keeps its natural geometry and can scroll in a `PreserveSize` HTML host.
 
-Supported source uses one `id[Title]` declaration per line, with columns at one indentation and tasks at a deeper indentation shared within their column. IDs contain letters, digits, `_`, `-` or `.`, and must be unique across columns and tasks. Bracketed titles can be quoted; safe Markdown emphasis, entities and explicit line breaks use the shared caption lowering. Raw titles, declaration positions, source order and metadata blocks remain in native metadata and interchange.
+Supported source uses one declaration per line: a plain caption, `[Title]` or `id[Title]`. The first indentation declares columns and every other indentation declares a card in the current column, so cards never nest. A declaration without an identity gets a generated `kanban-item-N` one. IDs contain letters, digits, `_`, `-` or `.`, and must be unique across columns and tasks. Bracketed titles can be quoted; safe Markdown emphasis, entities and explicit line breaks use the shared caption lowering. Raw titles, declaration positions, source order and metadata blocks remain in native metadata and interchange.
 
 Column and task metadata use one inline `@{ key: value }` block. `assigned`, `ticket`, `priority` and `label` have typed accessors backed by the existing metadata dictionary. `label` replaces the visible caption; the other fields paint as separate named facts. Priority remains authored text. Unknown fields, including external `icon` identifiers, also paint as literal facts and produce located `CFXM007`; they do not load assets or activate CSS. `=` separators remain a diagnosed `CFXM009` ChartForgeX extension; maintained source uses `:`. Quoted scalar values support commas, literal brackets and the existing JSON/single-quoted scalar rules. Objects, arrays, duplicate keys, malformed declarations and nested tasks are rejected with locations, without partial artifacts.
 
@@ -1083,7 +1085,7 @@ var png = document.ToPng();
 
 ## Gantt Diagrams
 
-Gantt diagrams are parsed into `MermaidGanttDocument` and converted to native ChartForgeX Gantt charts.
+Gantt diagrams are parsed into `MermaidGanttDocument` and converted to native ChartForgeX Gantt charts. Tasks tagged `crit` use the theme's negative colour. `click` statements are kept with `CFXM007`, and the `displayMode: compact` front-matter setting warns because every task keeps its own row.
 
 Input `dateFormat` fields include `YYYY`/`YY`, numeric and English named months, `D`/`DD`/`Do`, quarter `Q`, day-of-year `DDD`/`DDDD`, 12/24-hour clocks, `a`/`A`, and one to three fractional-second digits. Brackets quote literal text: `YYYY-[Q]Q` accepts `2026-Q2`, and `Do-MMMM-YYYY` accepts `2nd-January-2026`. Fully specified formats use an invariant English calendar; two-digit years `00` through `68` mean 2000 through 2068, and `69` through `99` mean 1969 through 1999. The same fields format dates for exclusion/inclusion matching. Input format text is limited to 256 characters.
 
@@ -1508,6 +1510,8 @@ Supported git graph parsing includes:
 - `merge` statements with optional `id`, `tag` and `type` attributes.
 - `cherry-pick` statements with source `id`, optional `tag`, and a validated immediate `parent`.
 - Source spans, semicolon-separated commands and located errors for invalid commands.
+
+Highlighted commits are squares and reverted commits are crossed out. As in Mermaid, a merge without an authored `id` and every cherry-pick draw no caption; `GitGraphCommit.ShowLabel` controls this on the native block.
 
 ```csharp
 using ChartForgeX.Mermaid;
@@ -1982,7 +1986,7 @@ Fence attributes such as `id`, `title`, `subtitle`, `width`, `height`, and famil
 
 ## Mermaid.js Conformance Fixtures
 
-The repository includes a test-time Mermaid.js fixture harness under `tests/mermaid-conformance`. It runs pinned official Mermaid 10.9.8, 11.17.2 and 12.3.0 references in separate processes while keeping ChartForgeX packages dependency-free at runtime. `compatibility.json` records syntax acceptance or rejection for every source and version-specific semantic expectations where upstream behavior differs. The corpus contains 171 sources: 150 fixture sources, five sources in the historical `recognition/` folder, and 16 invalid sources. The recognition-folder examples now use the native Agentflow and Railroad paths. Shared semantic expectation files record the checked native facts. Shared facts include flowchart classes and resolved node/link paints, GitGraph relationships and cherry-pick parent selection, and Gantt scheduling and visible-end dates. Reference calendar fixtures run in UTC so local date parsing and epoch arithmetic are deterministic across hosts. A separate opt-in browser lane renders selected upstream fixtures through HtmlTinkerX and records native SVG/PNG beside them.
+The repository includes a test-time Mermaid.js fixture harness under `tests/mermaid-conformance`. It runs pinned official Mermaid 10.9.8, 11.17.2 and 12.4.1 references in separate processes while keeping ChartForgeX packages dependency-free at runtime. `compatibility.json` records syntax acceptance or rejection for every source and version-specific semantic expectations where upstream behavior differs. The corpus contains 357 sources: 272 fixture sources, five sources in the historical `recognition/` folder, and 80 invalid sources. The [support matrix](mermaid-support-matrix.md#fixtures-by-family) lists them by family, and a test keeps that list, the folders and native rendering in step. The recognition-folder examples now use the native Agentflow and Railroad paths. Shared semantic expectation files record the checked native facts. Shared facts include flowchart classes and resolved node/link paints, GitGraph relationships and cherry-pick parent selection, and Gantt scheduling and visible-end dates. Reference calendar fixtures run in UTC so local date parsing and epoch arithmetic are deterministic across hosts. A separate opt-in browser run renders every accepted fixture with Mermaid 12.4.1 through HtmlTinkerX and records native SVG/PNG beside it.
 
 ```powershell
 Set-Location .\tests\mermaid-conformance
@@ -1992,7 +1996,7 @@ npm run validate
 
 `Build.ps1` runs the same three-reference validation before the solution build and .NET test suite. The default command validates `fixtures/`, `recognition/` and `invalid/`; use `node validate-mermaid.mjs fixtures --reference 10` for a focused folder/version run. New fixtures require version metadata. Documented syntax and semantic rejections are checked independently of accepted-source facts, so a failed semantic comparison cannot be counted as an expected source rejection.
 
-The 12.3.0 reference accepts 155 sources and rejects all 16 invalid sources. These lanes qualify the checked examples rather than every syntax form in those major versions. Older sequence autonumber and requirement sources have dedicated fixtures; newer families and spellings are marked unavailable on references that reject them. Mermaid 10 also handles an excluded Gantt endpoint differently: an interval ending January 5 with January 5 excluded schedules its successor on January 5, while Mermaid 11/12 schedules it on January 6. ChartForgeX uses the current result and keeps the older expectation visible in the corpus instead of introducing a version-dependent renderer.
+The 12.4.1 reference accepts 277 sources and rejects all 80 invalid sources. These lanes qualify the checked examples rather than every syntax form in those major versions. Older sequence autonumber and requirement sources have dedicated fixtures; newer families and spellings are marked unavailable on references that reject them. Mermaid 10 also handles an excluded Gantt endpoint differently: an interval ending January 5 with January 5 excluded schedules its successor on January 5, while Mermaid 11/12 schedules it on January 6. ChartForgeX uses the current result and keeps the older expectation visible in the corpus instead of introducing a version-dependent renderer.
 
 Run the observed reference-render lane with an absolute task output directory (`$outputDirectory` below):
 
@@ -2000,7 +2004,11 @@ Run the observed reference-render lane with an absolute task output directory (`
 ./Build/Test-MermaidReferenceRendering.ps1 -OutputRoot $outputDirectory
 ```
 
-This uses the same pinned npm packages and the existing HtmlTinkerX browser cache. It loads Mermaid only inside the test browser, with explicit classic look and Dagre layout to keep appearance defaults controlled across versions. The lane checks label content, relationship counts, native caption containment and script-free native output for multiline/Markdown labels, repeated linkStyle replacement, compound routes, class notes/generics/two-way markers, state notes/control nodes/composites, ER aliases/attributes and sequence boxes/lifetimes. Captures show upstream SVG, native SVG and native PNG in compact/light and wide/dark examples; layout, palette, Markdown emphasis and exact dimensions deliberately differ. These observations qualify those fixtures, not every grammar form or pixel fidelity. Hosted execution of this optional lane remains separate from the normal quality workflow.
+This uses the same pinned npm packages and the existing HtmlTinkerX browser cache. It loads Mermaid only inside the test browser, with explicit classic look and Dagre layout to keep appearance defaults controlled across versions. The lane checks label content, relationship counts, native caption containment and script-free native output for multiline/Markdown labels, repeated linkStyle replacement, compound routes, class notes/generics/two-way markers, state notes/control nodes/composites, ER aliases/attributes and sequence boxes/lifetimes. Captures show upstream SVG, native SVG and native PNG in compact/light and wide/dark examples; layout, palette, Markdown emphasis and exact dimensions deliberately differ. These observations qualify those fixtures, not every grammar form or pixel fidelity. 
+
+The same command compares every family. Each accepted fixture is rendered by Mermaid 12.4.1 and natively in light and dark, and the words visible in the two SVGs must match. Words that only one side shows are recorded with a reason in `tests/mermaid-conformance/reference-differences.json`; a new or a vanished difference fails the run. Layout, colour and size are left to the side-by-side captures.
+
+Hosted execution of this optional lane remains separate from the normal quality workflow.
 
 ````markdown
 ```mermaid {#incident-flow title="Incident Flow" subtitle="Static preview" width=1180 height=720}
