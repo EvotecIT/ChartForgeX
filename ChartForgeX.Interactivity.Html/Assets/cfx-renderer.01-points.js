@@ -105,7 +105,7 @@
       while (starts[series] > stop) series--;
       return [series, pointOrder(data.series[series]).points[stop - starts[series]]];
     };
-    const value = (series, at) => series.values[at] === null ? null : { text: series.texts?.[at] ?? number.format(series.values[at]) };
+    const value = (series, at) => series.values[at] === null ? null : { text: listed(series.texts, at) ?? number.format(series.values[at]) };
     return {
       name: source?.name || data.label, gapText, count, point, stop: (series, at) => starts[series] + pointOrder(data.series[series]).ranks[at],
       series: data.series.map((series, index) => ({ name: source?.series[index].name ?? series.name, paint: ink(index) })),
@@ -115,10 +115,10 @@
         return JSON.stringify([data.series[series].id, pointId(data.series[series], at)]);
       },
       row(stop) {
-        if (source) return source.row(source.positions[stop]);
+        if (source && !scatter) return source.row(source.positions[stop]);
         if (!scatter) return { text: data.categories[stop].label, cells: data.series.map(series => value(series, stop)) };
-        const [index, at] = point(stop), series = data.series[index];
-        return { text: naming(series, at).label, cells: data.series.map((_, other) => other === index ? value(series, at) : undefined) };
+        const [index, at] = point(stop), series = data.series[index], tooltip = listed(series.tooltips, at);
+        return tooltip != null ? { text: tooltip, cells: [] } : { text: naming(series, at).label, cells: data.series.map((_, other) => other === index ? value(series, at) : undefined) };
       }
     };
   }
@@ -126,7 +126,9 @@
   // stop a pointer reads. A scatter's stops have a height too.
   function hoverPlot(data, result, hover, width) {
     const { plot, reader } = result, frame = [width, plot.x, plot.y, plot.width, plot.height];
-    if (data.type === "scatter") return { frame, first: 0, last: hover.count - 1, x: stop => result.x(...hover.point(stop)), y: stop => result.y(...hover.point(stop)),
+    // The stops of points outside the view are left out.
+    if (data.type === "scatter") return { frame, first: 0, last: hover.count - 1, stops: result.seen && data.series.flatMap((series, index) =>
+      Array.from(pointOrder(series).points).filter(at => result.seen(index, at)).map(at => hover.stop(index, at))), x: stop => result.x(...hover.point(stop)), y: stop => result.y(...hover.point(stop)),
       nearest(x, y) { const found = reader.nearest(x, y, 24); return found ? hover.stop(...found) : -1; } };
     const { from, to } = result, x = stop => result.x(0, stop);
     return { frame, first: from, last: to, x, nearest(px, py) {

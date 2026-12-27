@@ -150,7 +150,7 @@ public sealed class ChartDataBlockTests {
         _output.WriteLine($"12 timelines: {Encoding.UTF8.GetByteCount(timelines)} bytes, {Gzip(timelines)} gzip");
         Assert.True(timelines.Length < 12 * 960 * 20, timelines.Length + " bytes for the timelines.");
         _output.WriteLine($"reader {HtmlChartDataAssets.ReaderScript.Length} bytes, {Gzip(HtmlChartDataAssets.ReaderScript)} gzip; hover {HtmlChartDataAssets.HoverScript.Length} bytes, {Gzip(HtmlChartDataAssets.HoverScript)} gzip; hover style {HtmlChartDataAssets.HoverStyleSheet.Length} bytes, {Gzip(HtmlChartDataAssets.HoverStyleSheet)} gzip");
-        Assert.True(Gzip(HtmlChartDataAssets.ReaderScript) <= 4 * 1024);
+        Assert.True(Gzip(HtmlChartDataAssets.ReaderScript) <= 4.5 * 1024);
         Assert.True(Gzip(HtmlChartDataAssets.HoverScript) <= 8 * 1024);
         Assert.True(Gzip(HtmlChartDataAssets.HoverStyleSheet) <= 2 * 1024);
     }

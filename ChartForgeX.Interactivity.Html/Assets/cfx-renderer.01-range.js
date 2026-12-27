@@ -19,8 +19,28 @@
     if (!(to > from)) throw new RangeError("ChartForgeX: a range ends after it starts.");
     return [from, to];
   }
-  // Drag across the plot to zoom into a period, double-click to return. The same moves are on the keyboard: + and - zoom,
-  // Shift with an arrow moves, 0 returns. `chart` reads and changes the drawing that is current when a gesture needs it.
+  // The part of a scatter to show: from and to across, low and high upwards. A pair left out keeps its whole axis.
+  function captureArea(range, data) {
+    if (range === null || range === undefined) return null;
+    const whole = pointArea(data), area = whole.slice();
+    const pair = (at, from, to, read) => {
+      if ((from ?? null) === null && (to ?? null) === null) return false;
+      const ends = [from, to].map(read);
+      if (!(ends[1] > ends[0])) throw new RangeError("ChartForgeX: a range ends after it starts.");
+      if (!(ends[1] - ends[0] >= 1e-12 * Math.max(Math.abs(ends[0]), Math.abs(ends[1])) && ends[1] - ends[0] < Infinity))
+        throw new RangeError("ChartForgeX: a range needs two ends that can be told apart.");
+      [area[at], area[at + 1]] = ends;
+      return true;
+    };
+    const finite = value => { if (!Number.isFinite(value)) throw new TypeError("ChartForgeX: a scatter's range takes finite numbers."); return value; };
+    const given = [pair(0, range.from, range.to, data.clock ? rangeInstant : finite), pair(2, range.low, range.high, finite)];
+    if (!given.includes(true)) throw new TypeError("ChartForgeX: a scatter's range takes from and to, low and high, or all four.");
+    return sameRange(area, whole) ? null : area;
+  }
+  const sameRange = (a, b) => a === b || !!a && !!b && a.every((value, index) => value === b[index]);
+  // Drag across the plot to zoom into a period, or into an area of a scatter; double-click to return. The same moves are on the
+  // keyboard: + and - zoom, Shift with an arrow moves, 0 returns. A range is two ends across, then two up when it is an area.
+  // `chart` reads and changes the drawing that is current when a gesture needs it.
   function navigateRange(host, chart, signal) {
     const document = host.ownerDocument;
     let drag = null, dragged = false;
@@ -28,9 +48,11 @@
       const matrix = chart.svg().getScreenCTM();
       return matrix ? new global.DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse()) : null;
     };
-    function instant(x) {
-      const { plot, span } = chart.drawn();
-      return span[0] + Math.max(0, Math.min(1, (x - plot.x) / plot.width)) * (span[1] - span[0]);
+    const share = value => Math.max(0, Math.min(1, value));
+    // The pointer's place on each axis.
+    function values(point) {
+      const { plot, span } = chart.drawn(), shares = [share((point.x - plot.x) / plot.width), share((plot.y + plot.height - point.y) / plot.height)];
+      return shares.slice(0, span.length / 2).map((part, axis) => span[2 * axis] + part * (span[2 * axis + 1] - span[2 * axis]));
     }
     function cancel() {
       if (!drag) return;
@@ -38,17 +60,22 @@
       if (host.hasPointerCapture?.(drag.id)) host.releasePointerCapture(drag.id);
       drag = null;
     }
-    // The start is kept as an instant, so the band stays on its data while live periods move the plot.
-    function band(x) {
-      const { plot, span } = chart.drawn(), at = value => plot.x + Math.max(0, Math.min(1, (value - span[0]) / (span[1] - span[0]))) * plot.width;
-      const a = at(drag.from), b = Math.max(plot.x, Math.min(plot.x + plot.width, x));
+    // The start is kept as data values, so the band stays on its data while live periods move the plot. Returns which axes the
+    // band is wide enough to zoom: a drag along one axis of a scatter zooms that one alone.
+    function band(point) {
+      const { plot, span } = chart.drawn(), at = axis => share((drag.from[axis] - span[2 * axis]) / (span[2 * axis + 1] - span[2 * axis]));
+      const flat = span.length > 2, a = plot.x + at(0) * plot.width, b = Math.max(plot.x, Math.min(plot.x + plot.width, point.x));
+      const c = flat ? plot.y + plot.height - at(1) * plot.height : plot.y, d = flat ? Math.max(plot.y, Math.min(plot.y + plot.height, point.y)) : c;
+      const wide = Math.abs(b - a) >= 8, tall = flat && Math.abs(d - c) >= 8;
       if (drag.band?.parentNode !== chart.svg()) {
         drag.band?.remove();
         drag.band = element(document, "rect", { "data-cfx-range-band": "", "aria-hidden": "true", fill: "var(--cfx-series-1," + surface.palette[0] + ")",
           "fill-opacity": .18, stroke: "var(--cfx-series-1," + surface.palette[0] + ")", "stroke-opacity": .7, "pointer-events": "none" }, chart.svg());
       }
-      for (const [name, value] of Object.entries({ x: Math.min(a, b), y: plot.y, width: Math.abs(b - a), height: plot.height })) drag.band.setAttribute(name, value);
-      return Math.abs(b - a);
+      const box = { ...(tall && !wide ? { x: plot.x, width: plot.width } : { x: Math.min(a, b), width: Math.abs(b - a) }),
+        ...(tall ? { y: Math.min(c, d), height: Math.abs(d - c) } : { y: plot.y, height: plot.height }) };
+      for (const [name, value] of Object.entries(box)) drag.band.setAttribute(name, value);
+      return [wide, tall];
     }
     const on = (type, handler, options) => host.addEventListener(type, handler, { signal, ...options });
     on("pointerdown", event => {
@@ -57,22 +84,29 @@
       if (event.button !== 0 || !event.isPrimary || !chart.drawn().span || !chart.svg().contains(event.target) || event.target.closest("[data-cfx-range-reset]")) return;
       const point = local(event), { plot } = chart.drawn();
       if (!point || point.x < plot.x || point.x > plot.x + plot.width || point.y < plot.y || point.y > plot.y + plot.height) return;
-      drag = { id: event.pointerId, x: point.x, from: instant(point.x), band: null };
+      drag = { id: event.pointerId, x: point.x, y: point.y, from: values(point), band: null };
     });
     on("pointermove", event => {
       if (drag?.id !== event.pointerId) return;
-      if (!chart.drawn().span) { cancel(); return; } // The chart was replaced by one without time.
+      if (chart.drawn().span?.length !== 2 * drag.from.length) { cancel(); return; } // The chart was replaced by one of another kind.
       const point = local(event);
-      if (!point || !drag.band && Math.abs(point.x - drag.x) < 5) return;
+      if (!point || !drag.band && Math.abs(point.x - drag.x) < 5 && !(drag.from.length > 1 && Math.abs(point.y - drag.y) >= 5)) return;
       if (!drag.band) { dragged = true; host.setPointerCapture?.(drag.id); }
-      band(point.x);
+      band(point);
     });
     on("pointerup", event => {
       if (drag?.id !== event.pointerId) return;
-      if (!chart.drawn().span) { cancel(); return; }
-      const point = drag.band && local(event), wide = point && band(point.x) >= 8, from = drag.from, to = point && instant(point.x);
+      const { span } = chart.drawn();
+      if (span?.length !== 2 * drag.from.length) { cancel(); return; }
+      const point = drag.band && local(event), zoomed = point ? band(point) : [], from = drag.from, to = point && values(point), next = span.slice();
       cancel();
-      if (wide && from !== to) chart.show([Math.min(from, to), Math.max(from, to)]);
+      let changed = false;
+      from.forEach((value, axis) => {
+        if (!zoomed[axis] || value === to[axis]) return;
+        next[2 * axis] = Math.min(value, to[axis]); next[2 * axis + 1] = Math.max(value, to[axis]);
+        changed = true;
+      });
+      if (changed) chart.show(next);
     });
     on("pointercancel", cancel);
     // Before a drag shows its band nothing captures the pointer, so a release outside the chart isn't heard.
@@ -91,27 +125,33 @@
       if ((reset || event.key === "0") && chart.view()) { event.preventDefault(); event.stopPropagation(); chart.show(null); return; }
       const extent = chart.extent(), shown = chart.view() || extent;
       if (!extent || !(extent[1] > extent[0])) return;
-      const length = shown[1] - shown[0];
-      let next;
+      const axes = Array.from({ length: shown.length / 2 }, (_, index) => 2 * index), next = shown.slice();
       if (event.key === "+" || event.key === "=" || event.key === "-" || event.key === "_") {
         // Zoom keeps the observation being read in view, or the middle of the plot.
-        const focus = chart.reading(), centre = focus !== null && focus >= shown[0] && focus <= shown[1] ? focus : shown[0] + length / 2;
-        const closer = event.key === "+" || event.key === "=";
-        const zoomed = closer ? Math.min(length, Math.max(chart.closest(), length / 2)) : length * 2, share = (centre - shown[0]) / length;
-        next = zoomed === length ? chart.view() : zoomed >= extent[1] - extent[0] ? null : [centre - zoomed * share, centre + zoomed * (1 - share)];
-      } else if (event.shiftKey && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
+        const focus = chart.reading(), closest = chart.closest(), closer = event.key === "+" || event.key === "=";
+        for (const at of axes) {
+          const from = shown[at], length = shown[at + 1] - from, value = focus?.[at / 2];
+          const zoomed = closer ? Math.min(length, Math.max(closest[at / 2], length / 2)) : length * 2;
+          const centre = value >= from && value <= shown[at + 1] ? value : from + length / 2, part = (centre - from) / length;
+          if (zoomed === length) continue;
+          if (zoomed >= extent[at + 1] - extent[at]) { next[at] = extent[at]; next[at + 1] = extent[at + 1]; }
+          else { next[at] = centre - zoomed * part; next[at + 1] = centre + zoomed * (1 - part); }
+        }
+      } else if (event.shiftKey && (event.key === "ArrowLeft" || event.key === "ArrowRight" || axes.length > 1 && (event.key === "ArrowUp" || event.key === "ArrowDown"))) {
         // A period as wide as the data has nowhere to move. Whole milliseconds keep its length.
-        if (!chart.view() || length >= extent[1] - extent[0]) return;
-        const move = Math.max(1, Math.round(length / 4)) * (event.key === "ArrowLeft" ? -1 : 1);
-        next = [shown[0] + move, shown[1] + move];
+        const at = event.key === "ArrowUp" || event.key === "ArrowDown" ? 2 : 0, length = shown[at + 1] - shown[at];
+        if (!chart.view() || length >= extent[at + 1] - extent[at]) return;
+        const move = (chart.timed(at) ? Math.max(1, Math.round(length / 4)) : length / 4) * (event.key === "ArrowLeft" || event.key === "ArrowDown" ? -1 : 1);
+        next[at] += move; next[at + 1] += move;
       } else return;
       event.preventDefault(); event.stopPropagation();
-      if (next) {
-        // Stay on the data.
-        const shift = Math.max(0, extent[0] - next[0]) - Math.max(0, next[1] - extent[1]);
-        next = [next[0] + shift, next[1] + shift];
+      // Stay on the data.
+      for (const at of axes) {
+        const shift = Math.max(0, extent[at] - next[at]) - Math.max(0, next[at + 1] - extent[at + 1]);
+        if (shift) { next[at] += shift; next[at + 1] += shift; }
       }
-      if (next || chart.view()) chart.show(next);
+      const whole = sameRange(next, extent);
+      if (!whole || chart.view()) chart.show(whole ? null : next);
     }, { capture: true });
     return { cancel };
   }

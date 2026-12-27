@@ -7,9 +7,10 @@ const vm = require('node:vm');
 
 // The parts share the renderer's closure, so they are read as one script with the few names they take from the others.
 const assets = path.join(__dirname, '../../ChartForgeX.Interactivity.Html/Assets');
-const source = ['cfx-renderer.01-points.js', 'cfx-renderer.01-scatter.js'].map(name => fs.readFileSync(path.join(assets, name), 'utf8')).join('');
-const runtime = vm.runInNewContext('(() => { const paths = new Set(["line", "area", "stacked-area"]);' + source
-  + 'return { columnSamples, lineReader, pointReader, pointOrder, checkSize }; })()');
+const source = ['cfx-renderer.01-points.js', 'cfx-renderer.01-scatter.js', 'cfx-renderer.01-range.js'].map(name => fs.readFileSync(path.join(assets, name), 'utf8')).join('');
+const cleanStep = /function cleanStep\(raw\) \{[^}]*\}/.exec(fs.readFileSync(path.join(assets, 'cfx-renderer.00-core.js'), 'utf8'))[0];
+const runtime = vm.runInNewContext('(() => { const paths = new Set(["line", "area", "stacked-area"]), domain = data => data.up;' + cleanStep + source
+  + 'return { columnSamples, lineReader, pointReader, pointOrder, checkSize, innerTicks, pointDigits, tickCaptions, captureArea }; })()');
 const plain = value => value === null ? null : Array.from(value);
 
 test('A column keeps its first, last, lowest and highest sample and both sides of a gap', () => {
@@ -46,7 +47,7 @@ test('The nearest scatter point is exact, and keys read points from left to righ
   let seed = 1;
   const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   const series = [0, 1].map(index => ({ id: 's' + index, x: Array.from({ length: 4000 }, () => random() * 900), values: Array.from({ length: 4000 }, (_, at) => at % 9 ? random() * 300 : null) }));
-  const data = { type: 'scatter', series }, reader = runtime.pointReader(data, (index, at) => series[index].x[at], (index, at) => series[index].values[at]);
+  const data = { type: 'scatter', series }, reader = runtime.pointReader(data, (index, at) => series[index].x[at], (index, at) => series[index].values[at], (index, at) => series[index].values[at] !== null);
   for (let probe = 0; probe < 200; probe++) {
     const px = random() * 1000 - 50, py = random() * 400 - 50, found = reader.nearest(px, py, 24);
     let reach = 24;
@@ -60,6 +61,51 @@ test('The nearest scatter point is exact, and keys read points from left to righ
   assert.deepEqual(plain(reader.step(reader.first(), 'End')), plain(read.at(-1)));
   assert.equal(reader.step(read.at(-1), 'ArrowRight'), null);
   assert.deepEqual(plain(reader.step(read.at(-1), 'Home')), plain(read[0]));
+});
+
+test('A zoomed scatter finds and steps through the points on show alone', () => {
+  const series = [{ id: 'a', x: [1, 5, 3, 9], values: [1, 5, null, 9] }, { id: 'b', x: [9, 4], values: [1, 6] }, { id: 'c', x: [4], values: [40] }];
+  const seen = (index, at) => { const x = series[index].x[at], value = series[index].values[at]; return value !== null && x >= 3 && x <= 9 && value >= 5 && value <= 9; };
+  const reader = runtime.pointReader({ type: 'scatter', series }, (index, at) => series[index].x[at], (index, at) => series[index].values[at], seen);
+  const read = [];
+  for (let at = reader.first(); at; at = reader.step(at, 'ArrowRight')) read.push(plain(at));
+  assert.deepEqual(read, [[0, 1], [0, 3], [1, 1]]);
+  assert.deepEqual(plain(reader.step([0, 1], 'End')), [1, 1]);
+  assert.equal(reader.step([0, 1], 'ArrowLeft'), null);
+  assert.equal(reader.first('c'), null);
+  assert.equal(reader.nearest(9, 1, 3), null);
+  assert.equal(reader.nearest(4, 40, 24), null);
+});
+
+test('Zoomed axes have clean ticks inside their ends, and captions that tell them apart', () => {
+  let seed = 7;
+  const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  for (let probe = 0; probe < 2000; probe++) {
+    const low = (random() - .5) * 10 ** Math.floor(random() * 12 - 4), high = low + random() * 10 ** Math.floor(random() * 8 - 4) + Math.abs(low) * 1e-8;
+    const ticks = plain(runtime.innerTicks(low, high)), captions = plain(runtime.tickCaptions(ticks, null, null, options => new Intl.NumberFormat('en', options)));
+    assert.ok(ticks.length >= 2 && ticks.length <= 7 && ticks[0] >= low && ticks.at(-1) <= high, low + ' to ' + high);
+    assert.equal(new Set(captions).size, ticks.length, low + ' to ' + high + ': ' + captions);
+  }
+  assert.deepEqual(plain(runtime.innerTicks(.13, 1.07)), [.2, .4, .6, .8, 1]);
+  assert.deepEqual(plain(runtime.innerTicks(-1, 1)), [-1, -.5, 0, .5, 1]);
+  assert.equal(runtime.pointDigits([0, 100]), 6);
+  assert.equal(runtime.pointDigits([1e9, 1e9 + 10]), 14);
+});
+
+test('An area takes either axis or both, and refuses what cannot be shown', () => {
+  const data = { type: 'scatter', clock: null, series: [{ x: [0, 100], values: [0, 50] }], xDomain: [0, 100], up: [0, 50] };
+  const area = range => plain(runtime.captureArea(range, data));
+  assert.deepEqual(area({ from: 10, to: 20 }), [10, 20, 0, 50]);
+  assert.deepEqual(area({ low: 5, high: 6 }), [0, 100, 5, 6]);
+  assert.deepEqual(area({ from: 10, to: 20, low: 5, high: 6 }), [10, 20, 5, 6]);
+  assert.equal(area(null), null);
+  assert.equal(area({ from: 0, to: 100 }), null);
+  assert.throws(() => area({}), /takes from and to, low and high/);
+  assert.throws(() => area({ from: 1 }), /finite numbers/);
+  assert.throws(() => area({ from: 20, to: 10 }), /ends after it starts/);
+  assert.throws(() => area({ low: 5, high: NaN }), /finite numbers/);
+  assert.throws(() => area({ from: 1e9, to: 1e9 + 1e-6 }), /told apart/);
+  assert.deepEqual(plain(runtime.captureArea({ from: '1970-01-01T00:00:10Z', to: 20000 }, { ...data, clock: {} })), [10000, 20000, 0, 50]);
 });
 
 test('Points with one x, or a span near the end of the number range, still have an order', () => {

@@ -16,7 +16,10 @@
     let hoverData, hoverDrawing, renderedWidth, drawn, gestures = null;
     // The period on show, or null for all of it. A chart that joins a range group takes the group's.
     let view = range?.group && rangeGroups.get(range.group)?.view || null;
-    const ranged = data => range !== null && data.temporal && (paths.has(data.type) || data.type === "state-timeline" || data.type === "timeline");
+    // The area of a scatter on show, or null for all of it. A group shares periods, so a scatter keeps its area to itself.
+    let area = null;
+    const flat = data => data.type === "scatter", part = () => flat(data) ? area : view;
+    const ranged = data => range !== null && (flat(data) || data.temporal && (paths.has(data.type) || data.type === "state-timeline" || data.type === "timeline"));
     const same = (detail, other) => !!other && detail.seriesId === other.seriesId && detail.categoryId === other.categoryId;
     function requireActive() { if (disposed) throw new Error("ChartForgeX: renderer is destroyed."); }
     function setStop(target) {
@@ -34,7 +37,9 @@
     // Draws an accepted chart. `remembered` overrides the observation that holds the tab stop, and `focus` moves focus to it.
     function render(next, remembered, focus = false) {
       svg?.querySelector("[data-cfx-readout]")?.remove();
-      const width = hostWidth(), shown = ranged(next) ? view : null;
+      // An area belongs to the axes it was chosen on.
+      const kept = flat(next) && !!next.clock === !!data.clock;
+      const width = hostWidth(), shown = !ranged(next) ? null : !flat(next) ? view : kept ? area : null;
       const hover = gapText !== null && (paths.has(next.type) || next.type === "scatter");
       const result = drawing(document, next, width, options.onSelect, selected, options.compact === true, shown, range?.label);
       if (data !== next) { block = null; hoverData = null; }
@@ -66,6 +71,7 @@
         result.svg = svg; result.body = drawn.body;
       } else if (svg) svg.replaceWith(result.svg); else host.appendChild(result.svg);
       svg = result.svg; marks = result.marks; data = next; renderedWidth = width;
+      if (!kept) area = null;
       drawn = { ...result, height: svg.getAttribute("height") };
       hoverDrawing = hover && hoverData.count ? { svg, h: hoverPlot(next, result, hoverData, width), data: hoverData } : null;
       if (!result.body) target = remembered && (marks.find(mark => same(mark.detail, remembered))
@@ -75,7 +81,7 @@
       else if (hadTabStop && !(range && !shown && !options.onSelect)) svg.setAttribute("tabindex", "0");
       if (ranged(next)) {
         svg.style.touchAction = "pan-y"; // A sideways drag is the chart's; the page keeps scrolling up and down.
-        svg.setAttribute("aria-keyshortcuts", "+ - 0 Shift+ArrowLeft Shift+ArrowRight");
+        svg.setAttribute("aria-keyshortcuts", "+ - 0 Shift+ArrowLeft Shift+ArrowRight" + (flat(next) ? " Shift+ArrowUp Shift+ArrowDown" : ""));
         if (!marks.length && gapText === null) svg.setAttribute("tabindex", "0");
       }
       const reset = resetFocused && svg.querySelector("[data-cfx-range-reset]"), holder = reset || target?.node
@@ -96,23 +102,24 @@
     // Shows a period, or all of the chart, here and in every chart of its range group.
     // A chart that follows another returns its notice, so the whole group moves before anyone hears of it.
     function show(next, linked = false) {
+      const own = !linked && flat(data);
       // Ranges are written as ISO instants, so they start and end on whole milliseconds.
-      if (next) next = [Math.floor(next[0]), Math.ceil(next[1])];
-      const before = view;
-      if (before === next || before && next && before[0] === next[0] && before[1] === next[1]) return;
-      view = next;
-      if (!ranged(data)) return; // A chart without time keeps the group's period for a later update that has it.
-      try { render(data); } catch (error) { view = before; throw error; }
+      if (next && (!own || data.clock)) next = [Math.floor(next[0]), Math.ceil(next[1]), ...next.slice(2)];
+      const before = own ? area : view, set = value => { if (own) area = value; else view = value; };
+      if (sameRange(before, next)) return;
+      set(next);
+      if (!own && (flat(data) || !ranged(data))) return; // A chart without time keeps the group's period for a later update that has it.
+      try { render(data); } catch (error) { set(before); throw error; }
       const notify = () => {
         // A handler that adjusts the range has the last word: notices of the period it replaced are dropped.
-        if (view !== next || disposed) return;
-        const detail = Object.freeze(next ? { from: new Date(next[0]).toISOString(), to: new Date(next[1]).toISOString() } : { from: null, to: null });
+        if (part() !== next || disposed) return;
+        const detail = Object.freeze(next ? described(next) : { from: null, to: null, ...(own && { low: null, high: null }) });
         range.onChange?.(next ? detail : null);
-        if (view !== next || disposed) return;
-        host.dispatchEvent(new (document.defaultView || global).CustomEvent("cfxrange", { bubbles: true, composed: true, detail: { ...detail, group: range.group, linked } }));
+        if (part() !== next || disposed) return;
+        host.dispatchEvent(new (document.defaultView || global).CustomEvent("cfxrange", { bubbles: true, composed: true, detail: { ...detail, group: own ? null : range.group, linked } }));
       };
       if (linked) return notify;
-      const notices = [notify], group = range.group && rangeGroups.get(range.group);
+      const notices = [notify], group = !own && range.group && rangeGroups.get(range.group);
       if (group) {
         group.view = next;
         for (const peer of group.members) if (peer !== show) notices.push(peer(next, true));
@@ -121,11 +128,44 @@
       for (const notice of notices) try { notice?.(); } catch (error) { failures.push(error); }
       if (failures.length) throw failures[0];
     }
-    const extent = () => data.period || instantSpan(data);
-    // A range whose periods have all left a sliding window has nothing to return to.
+    // A range as it is written: instants for time, numbers for the other axes of a scatter.
+    function described(next) {
+      const [from, to] = flat(data) && !data.clock ? next : next.slice(0, 2).map(instant => new Date(instant).toISOString());
+      return { from, to, ...(flat(data) && { low: next[2], high: next[3] }) };
+    }
+    const extent = () => flat(data) ? pointArea(data) : data.period || instantSpan(data);
+    // A range whose periods have all left a sliding window, or an area the points have left, has nothing to return to.
     function release() {
-      const period = view && ranged(data) && extent();
-      if (period && view[1] < period[0]) show(null);
+      const whole = part() && ranged(data) && extent();
+      if (whole && (part()[1] < whole[0] || flat(data) && (area[0] > whole[1] || area[2] > whole[3] || area[3] < whole[2]))) show(null);
+    }
+    // How far zooming goes: about four periods, or half of a chart that has few; a hundred-thousandth of a scatter's axes.
+    function closest() {
+      const whole = extent();
+      if (flat(data)) return [0, 2].map(at => {
+        const length = whole[at + 1] - whole[at], least = Math.max(length * 1e-5, Math.max(Math.abs(whole[at]), Math.abs(whole[at + 1])) * 1e-9);
+        return Math.min(length / 2, at === 0 && data.clock ? Math.max(5000, least) : least);
+      });
+      const length = whole[1] - whole[0];
+      return [data.period ? length / 1000 : Math.min(length / 2, length / Math.max(1, data.categories.length - 1) * 4)];
+    }
+    // The part a gesture chose. A drag over an area smaller than zooming goes shows the smallest one around it.
+    function choose(next) {
+      if (!ranged(data)) return;
+      if (next && flat(data)) closest().forEach((least, axis) => {
+        const at = 2 * axis, middle = next[at] / 2 + next[at + 1] / 2;
+        if (next[at + 1] - next[at] < least) { next[at] = middle - least / 2; next[at + 1] = middle + least / 2; }
+      });
+      show(next);
+    }
+    // The place on each axis of the observation being read, or null.
+    function reading() {
+      const active = host.getRootNode().activeElement, mark = marks.some(mark => mark.node === active) && stop?.detail;
+      const id = !mark && active?.classList.contains("cfx-h-stop") && host.contains(active) ? active.dataset.cfxX : undefined;
+      if (!mark && id === undefined) return null;
+      if (!flat(data)) { const at = data.categories.find(category => category.id === (mark ? mark.categoryId : id)); return at ? [at.instant] : null; }
+      const [seriesId, categoryId] = mark ? [mark.seriesId, mark.categoryId] : JSON.parse(id), found = locate(data, { seriesId, categoryId });
+      return found && [data.series[found[0]].x[found[1]], data.series[found[0]].values[found[1]]];
     }
     // Validated changes draw immediately, or once when the enclosing `batch` finishes.
     function commit(next) {
@@ -288,15 +328,15 @@
         const [series, at] = locate(data, selected), item = data.series[series];
         return Object.freeze({ ...selected, ...(item.x && { x: item.x[at] }), value: item.values[at] });
       },
-      // The period on show, or null for all of it. Range calls need the `range` option and a chart over time.
+      // The period or area on show, or null for all of it. Range calls need the `range` option and a chart over time or a scatter.
       range() {
         requireActive();
-        return view && ranged(data) ? Object.freeze({ from: new Date(view[0]).toISOString(), to: new Date(view[1]).toISOString() }) : null;
+        return part() && ranged(data) ? Object.freeze(described(part())) : null;
       },
       setRange(next) {
         requireActive();
-        if (!ranged(data)) throw new TypeError("ChartForgeX: ranges need the range option and a chart over time.");
-        show(captureRange(next));
+        if (!ranged(data)) throw new TypeError("ChartForgeX: ranges need the range option and a chart over time or a scatter.");
+        show(flat(data) ? captureArea(next, data) : captureRange(next));
         return controller;
       },
       destroy() {
@@ -323,19 +363,9 @@
     previous?.destroy();
     publishHover();
     if (range) gestures = navigateRange(host, {
-      svg: () => svg, view: () => ranged(data) ? view : null, show: next => { if (ranged(data)) show(next); },
+      svg: () => svg, view: () => ranged(data) ? part() : null, show: choose, reading, closest, timed: axis => axis === 0 && (!flat(data) || !!data.clock),
       drawn: () => ({ plot: drawn.plot, span: ranged(data) ? drawn.span : null }),
-      extent: () => ranged(data) ? extent() : null,
-      reading: () => {
-        const active = host.getRootNode().activeElement;
-        const id = marks.some(mark => mark.node === active) ? stop?.detail.categoryId : active?.classList.contains("cfx-h-stop") && host.contains(active) ? active.dataset.cfxX : undefined;
-        return data.categories.find(category => category.id === id)?.instant ?? null;
-      },
-      // Zooming stops at about four periods, or at half of a chart that has few.
-      closest: () => {
-        const [first, last] = extent(), length = last - first;
-        return data.period ? length / 1000 : Math.min(length / 2, length / Math.max(1, data.categories.length - 1) * 4);
-      }
+      extent: () => ranged(data) ? extent() : null
     }, listeners.signal);
     host.addEventListener("focusin", reveal, { signal: listeners.signal });
     host.addEventListener("focusout", () => global.queueMicrotask(() => { if (!disposed) reveal(); }), { signal: listeners.signal });
@@ -390,11 +420,27 @@
             periods: lanes.get(lane.key).sort((a, b) => a.from - b.from || a.to - b.to) };
         }) };
     }
+    const labels = packed => packed ? list(packed).map(reference => dictionary[reference]) : null, id = (series, index) => series.key || String(index);
+    const common = { type: draw.type, ...named, clock, references: draw.refs ? draw.refs.map(item => ({ value: item[0], to: item[1], label: item[2], paint: item[3], opacity: item[4], showLabel: !item[5] })) : null,
+      valueTicks: draw.vv || null, valueLabels: labels(draw.vt) };
+    if (draw.type === "scatter") {
+      // Zoomed ticks are written as the axis writes its own, with the decimals their step needs.
+      const format = rule => rule && ((value, step) => {
+        const wide = rule.slice();
+        wide[2] = Math.max(rule[2], stepDigits(step * Math.pow(10, rule[3] || 0)));
+        return data.number(value, wide);
+      });
+      common.paint.surface = ink[3];
+      return { ...common, xDomain: draw.xd, xTicks: draw.xv, xLabels: labels(draw.xt), valueDomain: draw.yd, xTitle: draw.xn, valueTitle: draw.yn,
+        formatX: format(draw.xf), formatValue: format(draw.yf), showLegend: !draw.nolegend, series: data.series.map((series, index) => {
+          const { x, values, ids, label, text, tooltip } = data.samples(index);
+          return { id: id(series, index), name: series.name || id(series, index), x, values, ids, labels: label, texts: text, tooltips: tooltip, radius: draw.r[index] };
+        }) };
+    }
     const rows = (data.positions || []).map(data.row);
-    return { type: draw.type, ...named, clock, references: draw.refs ? draw.refs.map(item => ({ value: item[0], to: item[1], label: item[2], paint: item[3], opacity: item[4], showLabel: !item[5] })) : null, step: draw.step || null, valueTicks: draw.vv || null, valueLabels: draw.vt ? list(draw.vt).map(reference => dictionary[reference]) : null,
-      categories: rows.map((row, index) => data.time ? { id: String(index), label: row.text || new Date(row.x).toISOString(), instant: row.x }
+    return { ...common, step: draw.step || null, categories: rows.map((row, index) => data.time ? { id: String(index), label: row.text || new Date(row.x).toISOString(), instant: row.x }
         : { id: String(index), label: row.text || String(row.x) }),
-      series: data.series.map((series, index) => ({ id: series.key || String(index), name: series.name || series.key || String(index + 1),
+      series: data.series.map((series, index) => ({ id: id(series, index), name: series.name || series.key || String(index + 1),
         values: rows.map(row => row.cells[index] ? row.cells[index].value : null),
         texts: rows.map(row => row.cells[index] ? row.cells[index].text : null) })) };
   }

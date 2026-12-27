@@ -85,12 +85,16 @@
     function inside(h, i) { var x = px(h, i); return Number.isFinite(x) && x >= h[1] - .5 && x <= h[1] + h[3] + .5; }
     // The stops in the plot from the first to the last, or all of them while the chart is hidden.
     function visible(h) {
+      if (h && h.stops) return listed(h.stops);
       if (data.count) {
         var first = h ? h.first : 0, last = h ? h.last : data.count - 1;
         return { length: Math.max(0, last - first + 1), at: function (n) { return first + n; }, from: function (i) { return Math.max(0, i - first); } };
       }
       var result = [];
       for (var i = 0; i < stops.length; i++) if (!h || inside(h, i)) result.push(i);
+      return listed(result);
+    }
+    function listed(result) {
       return { length: result.length, at: function (n) { return result[n]; }, from: function (i) { var n = result.findIndex(function (sample) { return sample >= i; }); return n < 0 ? result.length : n; } };
     }
 
