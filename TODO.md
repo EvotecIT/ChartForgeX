@@ -62,11 +62,10 @@ Grammar coverage is broad; the remaining work is fidelity and honest results. Th
 
 ## Visual effects
 
-The [visual effects reference](docs/visual-effects.md) describes the effects available today and what comes next.
+The [visual effects reference](docs/visual-effects.md) describes the effects, their budgets and how close SVG and PNG are.
 
-- [ ] Measure blur cost at 2560×1440 on net472 and net10, and SVG parity for blur, shadow and blend in browsers, Office, Safari and resvg; settle the design's open decisions and per-render budgets.
-- [ ] Ship reusable effect presets through `VisualThemeEffects`, then the remaining backdrop effects (frosted glass, tapered strokes, grain, vignette and the rest of the proposal).
-- [ ] Adopt effects in charts, diagrams, canvas and stories, then move PowerBGInfo and ImagePlayground onto them. Done when the HUD-wallpaper example renders in SVG and PNG within budget and existing defaults are unchanged.
+- [ ] Move PowerBGInfo and ImagePlayground onto the shared effects.
+- [ ] Measure the blur budget on .NET Framework 4.7.2, and SVG parity in Safari and Office.
 
 ## Later, driven by real consumers
 
