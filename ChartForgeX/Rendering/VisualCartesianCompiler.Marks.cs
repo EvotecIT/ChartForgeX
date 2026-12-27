@@ -99,7 +99,9 @@ internal static partial class VisualCartesianCompiler {
             : PlainMarkers.Create(builder, series, target => VisualMarkerScene.Draw(target, series, -1, 0, 0, seriesRadius, color,
                 VisualChartPaint.Series(series, color), markerRole, pattern: series.FillPattern, backdrop: backdrop, patternRole: "marker-pattern",
                 quantitativeOutline: quantitativeOutline, markerOptions: series.Markers, crowded: crowded));
-        for (var pointIndex = 0; pointIndex < points.Count; pointIndex++) {
+        // Plain points show their markers together, except that the last one can have a marker of its own.
+        var firstMarked = points.Count > 1 && hasPlainPoints && HasOnlyPlainPoints(series) && !ShowMarker(chart, series, 0) ? points.Count - 1 : 0;
+        for (var pointIndex = firstMarked; pointIndex < points.Count; pointIndex++) {
             var plain = hasPlainPoints && IsPlainPoint(series, pointIndex);
             if (plain && !ShowMarker(chart, series, pointIndex)) continue;
             var point = points[pointIndex];

@@ -15,39 +15,26 @@ internal sealed partial class RgbaCanvas {
     // Only outlines this crowded, in points per pixel row they span, take far more sub-scanlines than the fixed samples.
     private const int BandedRowPoints = 64;
     private const int FillBandWidth = 4;
+    // Neighbouring bands scanned together. Their rows join into longer runs, and their scratch arrays serve the next group.
+    private const int FillBandGroup = 32;
+    // A chart is one of many things its host does, so one fill leaves most of a large machine alone.
+    private const int MaximumFillThreads = 4;
     // Keeps a contour in a band its computed crossings could reach through rounding.
     private const double FillBandMargin = 0.01;
     // Banding stops paying off once wide contours repeat across many bands.
     private const int MaximumBandRepeats = 4;
 
+    // Reused by every fill on this canvas.
+    private FillScratch? _fillScratch;
+
+    /// <summary>Fixes how many threads a crowded fill may use; otherwise the processor count decides.</summary>
+    internal int? FillThreads { get; set; }
+
     /// <summary>
     /// Splits a fill into bands of device-pixel columns. A closed contour adds no winding to the
     /// points beside its bounds, so a band keeps the contours whose bounds reach it and clips its coverage to its own columns. Small fills, fills of two winding shapes and
-    /// fills of wide contours keep one band across the canvas.
+    /// fills of wide contours return null and keep one band across the canvas.
     /// </summary>
-    private List<FillBand> CreateFillBands(IReadOnlyList<List<ChartPoint>> contours, RasterFillRule fillRule, int secondContourStart, bool strokePieces, out double minY, out double maxY) {
-        var bands = new List<FillBand>();
-        var members = SplitIntoBands(contours, secondContourStart);
-        if (members == null) {
-            AddFillBand(bands, contours, fillRule, secondContourStart, 0, _pixelWidth, null, out minY, out maxY);
-            return bands;
-        }
-
-        minY = double.PositiveInfinity;
-        maxY = double.NegativeInfinity;
-        for (var index = 0; index < members.Length; index++) {
-            if (members[index] == null) continue;
-            int left = index * FillBandWidth, right = Math.Min(_pixelWidth, left + FillBandWidth);
-            // A work budget counts what a full scan visits.
-            var coveredRows = strokePieces && ReserveFillSamples == null ? FindCoveredRows(members[index]!, left, right) : null;
-            AddFillBand(bands, members[index]!, fillRule, int.MaxValue, left, right, coveredRows, out var bandMinY, out var bandMaxY);
-            minY = Math.Min(minY, bandMinY);
-            maxY = Math.Max(maxY, bandMaxY);
-        }
-
-        return bands;
-    }
-
     private List<List<ChartPoint>>?[]? SplitIntoBands(IReadOnlyList<List<ChartPoint>> contours, int secondContourStart) {
         if (secondContourStart != int.MaxValue || _pixelWidth < FillBandWidth * 2) return null;
         long points = 0;
@@ -91,29 +78,59 @@ internal sealed partial class RgbaCanvas {
         return members;
     }
 
-    private void AddFillBand(List<FillBand> bands, IReadOnlyList<List<ChartPoint>> contours, RasterFillRule fillRule, int secondContourStart, int left, int right, bool[]? coveredRows, out double minY, out double maxY) {
-        var edges = BuildFillEdges(contours, fillRule, out minY, out maxY, secondContourStart, coveredRows != null);
-        if (edges.Length == 0 && coveredRows == null) return;
-        // The last scan's band lends its grown arrays to the first band of the next one.
-        var band = _spareFillBand ?? new FillBand();
-        _spareFillBand = null;
-        band.Reset(edges, left, right, coveredRows);
-        if (coveredRows != null) {
-            minY = Math.Min(minY, band.Top);
-            maxY = Math.Max(maxY, band.LastCoveredRow);
+    private void AddFillBand(FillScratch scratch, IReadOnlyList<List<ChartPoint>> contours, RasterFillRule fillRule, int secondContourStart, int left, int right, bool findCoveredRows) {
+        if (scratch.BandCount == scratch.Bands.Count) scratch.Bands.Add(new FillBand());
+        var band = scratch.Bands[scratch.BandCount];
+        band.Reset(left, right);
+        var covered = findCoveredRows && FindCoveredRows(scratch, band, contours);
+        BuildFillEdges(scratch, band, contours, fillRule, secondContourStart, covered ? scratch.CoveredRowsAbove : null);
+        if (band.EdgeCount == 0 && !covered) return;
+        band.Top = band.EdgeCount > 0 ? band.Edges[0].Top : double.PositiveInfinity;
+        if (covered) {
+            band.Top = Math.Min(band.Top, Array.IndexOf(band.CoveredRows, true));
+            band.Bottom = Math.Max(band.Bottom, band.LastCoveredRow);
         }
-        bands.Add(band);
+        scratch.BandCount++;
+    }
+
+    /// <summary>The working memory of one thread that scans fills. The coverage row is left zeroed between fills.</summary>
+    private sealed class FillScratch {
+        public readonly List<FillBand> Bands = new();
+        public int BandCount;
+        public readonly List<FillBand> Live = new();
+        public readonly List<FillEdge> Edges = new();
+        public double[] EdgeTops = Array.Empty<double>();
+        public int[] EdgeOrder = Array.Empty<int>();
+        public readonly FillSpans Spans = new();
+        public double[] RowBoundaries = new double[64];
+        // The columns certainly covered in each pixel row of the band being prepared, a piece's sides at each row boundary,
+        // and how many of the rows above each row the band covers whole.
+        public double[]? CoveredLefts, CoveredRights, PieceLefts, PieceRights;
+        public int[]? CoveredRowsAbove;
+        private double[]? _coverage;
+
+        public double[] CoverageRow(int width) => _coverage ??= new double[width];
+    }
+
+    private sealed class FillBandTopComparer : IComparer<FillBand> {
+        public static readonly FillBandTopComparer Instance = new();
+
+        public int Compare(FillBand? left, FillBand? right) => left!.Top.CompareTo(right!.Top);
     }
 
     /// <summary>One band's sorted edges and the scan state carried from one sub-scanline to the next.</summary>
     private sealed class FillBand {
+        // Only the first EdgeCount edges belong to the band; the arrays keep their length from one fill to the next.
         public FillEdge[] Edges = Array.Empty<FillEdge>();
+        public int EdgeCount;
         public int Left;
         public int Right;
-        // The rows covered from side to side, which need no scan, and the first ordinate the band covers anything at.
-        public bool[]? CoveredRows;
+        // The rows covered from side to side, which need no scan; the last of them is -1 when there are none.
+        public bool[] CoveredRows = Array.Empty<bool>();
         public int LastCoveredRow;
+        // Where the band's coverage starts and ends.
         public double Top;
+        public double Bottom;
         // The active edges and their crossings stay sorted by x from one scanline to the next, so
         // each scanline only re-sorts the few edges that crossed and inserts the edges that start.
         public int[] Active = new int[16];
@@ -124,15 +141,11 @@ internal sealed partial class RgbaCanvas {
         public FillIntersection[] StartedCrossings = new FillIntersection[16];
         public int[] StartedEdges = new int[16];
 
-        public void Reset(FillEdge[] edges, int left, int right, bool[]? coveredRows) {
-            Edges = edges;
+        public void Reset(int left, int right) {
             Left = left;
             Right = right;
-            Count = Next = 0;
-            CoveredRows = coveredRows;
-            LastCoveredRow = coveredRows == null ? -1 : Array.LastIndexOf(coveredRows, true);
-            Top = edges.Length > 0 ? edges[0].Top : double.PositiveInfinity;
-            if (coveredRows != null) Top = Math.Min(Top, Array.IndexOf(coveredRows, true));
+            Count = Next = EdgeCount = 0;
+            LastCoveredRow = -1;
         }
 
         public void EnsureCapacity(int count) {

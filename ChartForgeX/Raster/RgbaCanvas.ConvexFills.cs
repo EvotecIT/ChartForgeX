@@ -45,7 +45,7 @@ internal sealed partial class RgbaCanvas {
         if (_slabWeights.Length < count + samples + 1) {
             _slabLefts = new double[count + samples + 1]; _slabRights = new double[count + samples + 1]; _slabWeights = new double[count + samples + 1];
         }
-        var coverage = _fillCoverage ??= new double[_pixelWidth];
+        var coverage = (_fillScratch ??= new FillScratch()).CoverageRow(_pixelWidth);
         var forward = new ConvexSide(xs, ys, count, 1, top, bottom);
         var backward = new ConvexSide(xs, ys, count, count - 1, top, bottom);
         var yStart = (int)Math.Max(0, Math.Min(_pixelHeight, Math.Floor(ys[top])));

@@ -5,20 +5,16 @@ using ChartForgeX.Primitives;
 namespace ChartForgeX.Raster;
 
 internal sealed partial class RgbaCanvas {
-    // The columns certainly covered in each pixel row of the band being prepared, and a piece's sides at each row boundary.
-    private double[]? _coveredLefts, _coveredRights, _pieceLefts, _pieceRights;
-    // How many of the rows above each row the band covers whole.
-    private int[]? _coveredRowsAbove;
-
     /// <summary>
-    /// Finds the pixel rows a band of a stroke covers from side to side, or null when there are none. The pieces of a stroke are convex
+    /// Finds the pixel rows a band of a stroke covers from side to side, and whether there are any. The pieces of a stroke are convex
     /// and wind the same way, so whatever columns a piece covers at the top and at the bottom of a row it covers in between, and no
     /// other piece takes them away. In a crowded stroke these are most rows, and scanning them would visit every edge to learn that.
     /// </summary>
-    private bool[]? FindCoveredRows(IReadOnlyList<List<ChartPoint>> pieces, int left, int right) {
+    private bool FindCoveredRows(FillScratch scratch, FillBand band, IReadOnlyList<List<ChartPoint>> pieces) {
+        int left = band.Left, right = band.Right;
         var size = _pixelHeight + 1;
-        var lefts = _coveredLefts ??= new double[size]; var rights = _coveredRights ??= new double[size];
-        var pieceLefts = _pieceLefts ??= new double[size]; var pieceRights = _pieceRights ??= new double[size];
+        var lefts = scratch.CoveredLefts ??= new double[size]; var rights = scratch.CoveredRights ??= new double[size];
+        var pieceLefts = scratch.PieceLefts ??= new double[size]; var pieceRights = scratch.PieceRights ??= new double[size];
         for (var y = 0; y < size; y++) { lefts[y] = double.PositiveInfinity; rights[y] = double.NegativeInfinity; }
         foreach (var piece in pieces) {
             // Segment bodies; joins and caps are too small to span a row of a band by themselves.
@@ -56,21 +52,22 @@ internal sealed partial class RgbaCanvas {
             }
         }
 
-        bool[]? covered = null;
-        var above = _coveredRowsAbove ??= new int[size];
+        var above = scratch.CoveredRowsAbove ??= new int[size];
+        if (band.CoveredRows.Length < _pixelHeight) band.CoveredRows = new bool[_pixelHeight];
+        var covered = band.CoveredRows;
         for (var y = 0; y < _pixelHeight; y++) {
-            above[y + 1] = above[y];
-            if (!(lefts[y] <= left && rights[y] >= right)) continue;
-            (covered ??= new bool[_pixelHeight])[y] = true;
-            above[y + 1]++;
+            covered[y] = lefts[y] <= left && rights[y] >= right;
+            above[y + 1] = above[y] + (covered[y] ? 1 : 0);
+            if (covered[y]) band.LastCoveredRow = y;
         }
-        return covered;
+        return band.LastCoveredRow >= 0;
     }
 
     /// <summary>Whether an edge only crosses rows the band covers whole, or none on the canvas, so no scanline would look at it.</summary>
-    private bool IsInsideCoveredRows(double top, double bottom) {
-        var first = (int)Math.Floor(Math.Max(0, Math.Min(_pixelHeight, top)));
-        var last = (int)Math.Ceiling(Math.Max(0, Math.Min(_pixelHeight, bottom)));
-        return _coveredRowsAbove![last] - _coveredRowsAbove[first] == last - first;
+    private static bool IsInsideCoveredRows(int[] coveredRowsAbove, double top, double bottom) {
+        var height = coveredRowsAbove.Length - 1;
+        var first = (int)Math.Floor(Math.Max(0, Math.Min(height, top)));
+        var last = (int)Math.Ceiling(Math.Max(0, Math.Min(height, bottom)));
+        return coveredRowsAbove[last] - coveredRowsAbove[first] == last - first;
     }
 }
