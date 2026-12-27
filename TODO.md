@@ -1,6 +1,6 @@
 # ChartForgeX roadmap
 
-This is the active product roadmap, refreshed on 1 November 2026. The [README](README.md) introduces the library, the [architecture](docs/v2/architecture.md) defines ownership, the [chart capability ledger](docs/v2/chart-capabilities.csv) records what each family supports today, and the [Mermaid matrix](docs/mermaid-support-matrix.md) records language limits. Completed work leaves this file; durable facts move to those references.
+This is the active product roadmap, refreshed on 27 December 2026. The [README](README.md) introduces the library, the [architecture](docs/v2/architecture.md) defines ownership, the [chart capability ledger](docs/v2/chart-capabilities.csv) records what each family supports today, and the [Mermaid matrix](docs/mermaid-support-matrix.md) records language limits. Completed work leaves this file; durable facts move to those references.
 
 ## Where we stand
 
@@ -78,7 +78,9 @@ Financial indicators (moving averages, Bollinger, MACD, RSI); map label placemen
 
 - [ ] **Inverted and broken axes.** Transpose supported Cartesian families on purpose and show numeric or time breaks. Done when ticks, inverse mapping, clipping and hover are right in SVG, PNG and the browser.
 - [ ] **Repeatable graph physics.** Choose an initial layout seed and save physics settings. Done when the same seed and settings give the same starting layout, with a documented policy for resetting it.
-- [ ] **Accelerated dense charts.** Only when a real report needs more than adaptive scatter and decimation. Done when supported traces keep picking, selection, keyboard access and export, with SVG as the fallback.
+- [ ] **Accelerated dense charts.** Browser-drawn lines, areas and scatters take 250,000 points a series and 1,000,000 in all. Go further only when a real report needs it. Done when supported traces keep picking, selection, keyboard access and export, with SVG as the fallback.
+- [ ] **Faster long lines in PNG.** A 100,000-point line takes about 1.4 times as long as ScottPlot, most of it stroking. Decide between narrower stroke bands, which change some edge pixels, and drawing bands on several threads. Done when it matches ScottPlot in `Benchmarks/Comparison`.
+- [ ] **Live scatters.** Browser scatters change with `update` and `replaceSeries`. Add `append` with a sliding window when a consumer streams points.
 - [ ] **Smaller offline pages.** Let a host that already serves the same fonts opt out of embedding them, load feature scripts per chart, and start the Office export code on demand.
 - [ ] **Sonification.** Map a chart's values to sound for readers who prefer listening.
 
