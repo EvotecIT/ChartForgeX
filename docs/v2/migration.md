@@ -484,9 +484,13 @@ A line, area, stacked-area or column chart created without `valueTicks` ends its
 
 `ChartGanttLaneItem.End` can equal `Start` for an item made with `ChartGanttLaneItem.At`. Code that divides by an item's length checks `IsPoint` first. The constructor still rejects an end that isn't after the start.
 
+## Plain points of dense series in static SVG
+
+`chart.ToSvg()` and static HTML draw a series of 4,096 or more points without an element for each point that has no marker or authored facts. Shorter series are unchanged. To read every point from the SVG, use `chart.ToSvg(new VisualSvgOptions().WithEnhanceHooks(), idScope)`, which draws the same chart; `Prepare(context)` also describes every point. See [dense series in static drawings](https://chartforgex.com/docs/dom-contract/#dense-series-in-static-drawings).
+
 ## Marks in interactive HTML
 
-Interactive HTML carries long mark runs as columns, and the runtime rebuilds the mark elements when it mounts the chart. Bound charts, `ToSvg` and downloads are unchanged. Code that searches interactive HTML text for marks, or for the regions in `data-cfx-prepared-chart`, must read the bound chart or `ToSvg` instead. See [marks on interactive pages](../dom-contract.md#marks-on-interactive-pages).
+Interactive HTML carries long mark runs as columns, and the runtime rebuilds the mark elements when it mounts the chart. Bound charts and downloads are unchanged. Code that searches interactive HTML text for marks, or for the regions in `data-cfx-prepared-chart`, must read the bound chart or a static SVG instead. See [marks on interactive pages](../dom-contract.md#marks-on-interactive-pages).
 
 ## Interactive topology opening view
 

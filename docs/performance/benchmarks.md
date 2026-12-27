@@ -58,6 +58,7 @@ They are machine-specific and show orders of magnitude, not guarantees.
 | Decimation | 100,000 to 1,200 points: LTTB 11.9 ms, min/max 11.8 ms |
 | Charts | 60-lane status timeline: SVG 45 ms, PNG 228 ms. Small report charts: SVG 3–6 ms, PNG 15–34 ms |
 | Direct PNG export | Measured 27 December 2026 on an Apple M4, .NET 10, 1,200 × 675, against 5.7.3 in alternating runs with other work on the machine, so times are ratios. 72-point report chart: 1.4–1.6 times faster, 22.7 → 2.4 MiB allocated. 10,000-point line: 2.5–3.2 times, 138 → 35 MiB. 100,000-point line: 11–13 times, 1,170 → 133 MiB. 10,000-point scatter: 2.2–3.1 times, 295 → 88 MiB. PNG bytes are identical except for crowded scatters, which lose their marker rings, and for lines of 4,096 or more points that share pixel columns |
+| Dense series to SVG | Measured 27 December 2026 on an Apple M4, .NET 10, 1,200 × 675, alternating with the previous source while other work ran. 100,000-point line: 57.9 → 0.6 MB, 2,150 → 49 ms, 1,207 → 70 MiB allocated. 10,000-point line: 5.9 → 0.3 MB, 245 → 13 ms, 123 → 12 MiB. A 10,000-point scatter keeps an element for each marker: 6.9 MB, 139 MiB |
 | Charts, responsive fragment | Measured 21 November 2026 on an Apple M5 Max, .NET 8, against the previous release in the same process. 60-lane status timeline: 58.4 → 41.0 ms, 96.7 → 66.4 MiB allocated. Two-series latency line: 6.2 → 3.3 ms, 5.9 → 4.6 MiB. 8-lane timeline: 8.2 → 5.9 ms. Output is byte-identical |
 | Large Gantt charts | Measured 23 December 2026 on an Apple M5 Max, .NET 10, against the previous source in alternating runs with other work on the machine. Mermaid source to SVG: 50 tasks 11 → 2 ms, 121 → 104 KB; 300 tasks 69 → 13 ms, 701 → 605 KB. To PNG: 50 tasks 131 → 35 ms; 300 tasks 678 → 148 ms. 300 typed tasks to PNG: 520 → 196 ms; to SVG 21 → 17 ms, 1,096 → 971 KB. 300 lanes to SVG: 97 → 87 ms. PNG bytes are identical |
 | Topology | Small groups: prepare and SVG about 7.5 ms. 40–60 node dense meshes, overviews and replication maps: prepare 2.4–2.7 s; a reused prepared snapshot exports SVG in 6–8 ms |
@@ -70,7 +71,7 @@ They are machine-specific and show orders of magnitude, not guarantees.
 | Report charts for every width | A 60-lane status timeline takes 1.5 ms as data against 36.6 ms as three drawings; two 96-sample lines 1.0 against 9.5 ms. See [one form for every width](../browser-data-renderer.md#one-form-for-every-width) |
 
 Interactive line charts bind in time proportional to their points. A raw
-100,000-point line still writes a very large SVG. `AddAdaptiveLine` keeps
+100,000-point line in interactive HTML describes every point. `AddAdaptiveLine` keeps
 binding and export near 200–400 ms by retaining about two points per pixel.
 
 ### Dense interactive lines

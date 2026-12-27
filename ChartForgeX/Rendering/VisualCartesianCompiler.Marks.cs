@@ -31,6 +31,8 @@ internal static partial class VisualCartesianCompiler {
                 vertex.SourcePoint.HasValue ? map.Y(vertex.End) : map.YOrBaseline(vertex.End), vertex.BreakBefore)).ToList();
             lower = aligned.Select(vertex => new ChartPoint(map.X(vertex.X), map.YOrBaseline(vertex.Base), vertex.BreakBefore)).ToList();
         }
+        var dense = IsStaticDense(context, series);
+        var condenses = dense && CondensesContour(series);
         var color = Color(series, index, colors);
         var stroke = VisualSeriesStroke.Width(series, context.Theme.SeriesStrokeWidth);
         // Steps close their outer tread within the plot; a point already on the plot edge has none to draw.
@@ -48,7 +50,9 @@ internal static partial class VisualCartesianCompiler {
                             : series.StepPosition == ChartStepPosition.End && segmentIndex == segmentCount - 1;
                         segmentIndex++;
                         var segmentTreads = outer ? treads : null;
-                        var upperPath = ChartPathBuilder.FromPoints(segment, series.Interpolation, series.StepPosition, false, segmentTreads).Flatten(12);
+                        IReadOnlyList<ChartPoint> upper = condenses ? DensePolyline.Condense(segment, StaticDenseColumn) : segment;
+                        if (condenses) baseline = DensePolyline.Condense(baseline, StaticDenseColumn);
+                        var upperPath = ChartPathBuilder.FromPoints(upper, series.Interpolation, series.StepPosition, false, segmentTreads).Flatten(12);
                         var lowerPath = ChartPathBuilder.FromPoints(baseline, series.Interpolation, series.StepPosition, false, segmentTreads).Flatten(12);
                         var commands = new List<ChartPathCommand>();
                         if (upperPath.Count > 0) {
@@ -65,15 +69,17 @@ internal static partial class VisualCartesianCompiler {
                         offset += segment.Count;
                     }
                 }
-                var linePath = horizontal && series.Interpolation == ChartInterpolation.Step
-                    ? ChartPathBuilder.FromPoints(points.Select(point => new ChartPoint(point.Y, point.X, point.BreakBefore)).ToArray(),
+                ChartPath LinePath(IReadOnlyList<ChartPoint> vertices) => horizontal && series.Interpolation == ChartInterpolation.Step
+                    ? ChartPathBuilder.FromPoints(vertices.Select(point => new ChartPoint(point.Y, point.X, point.BreakBefore)).ToArray(),
                         series.Interpolation, series.StepPosition, false, (plot.Top, plot.Bottom)).Transpose()
-                    : ChartPathBuilder.FromPoints(contour, series.Interpolation, series.StepPosition, false, treads);
+                    : ChartPathBuilder.FromPoints(vertices, series.Interpolation, series.StepPosition, false, treads);
+                var linePath = LinePath(condenses ? DensePolyline.Condense(contour, StaticDenseColumn, horizontal) : contour);
                 VisualSeriesStroke.DrawSegmentedPath(chart, builder, series, linePath, color, VisualChartPaint.Series(series, color), stroke, "line",
                     horizontal ? map.Y : map.X, horizontal);
                 if (chart.Series.Any(item => item.ShowDataLabels ?? (chart.Options.DataLabels.Visible ?? false))
                     || chart.Annotations.Any(annotation => annotation.ShowLabel && annotation.Label.Length > 0)) {
-                    var contours = ChartPointSegments.Split(linePath.Flatten(12)).Select(segment => segment.ToList()).ToArray();
+                    // Labels avoid the complete contour, so they take the same places in every output.
+                    var contours = ChartPointSegments.Split((condenses ? LinePath(contour) : linePath).Flatten(12)).Select(segment => segment.ToList()).ToArray();
                     obstacles.Add(new LabelObstacle(SeriesId(index) + "-line", new LabelMarkShape(contours, false, stroke, clipMarks ? plot : null)));
                 }
             }
@@ -86,7 +92,9 @@ internal static partial class VisualCartesianCompiler {
         // Pixels carry no captions for points without a visible label, and an unmarked point without mark options paints nothing.
         var captionless = builder.PixelsOnly && series.SemanticRole != "point-callout"
             && !(series.ShowDataLabels ?? (chart.Options.DataLabels.Visible ?? false));
+        var omitsPlainPoints = dense && MayOmitPlainPoints(chart, series, colorSurface);
         for (var pointIndex = 0; pointIndex < points.Count; pointIndex++) {
+            if (omitsPlainPoints && IsPlainPoint(chart, series, pointIndex)) continue;
             var point = points[pointIndex];
             var markers = series.ResolvePointMarkers(pointIndex);
             var radius = ReferenceEquals(markers, series.Markers) ? seriesRadius : VisualMarkerScene.Radius(series, context, markers);

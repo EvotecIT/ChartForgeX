@@ -60,7 +60,7 @@ public sealed partial class Chart : IVisualRenderable {
             if (attempt == 4 || height > 32768) return prepared;
             var layout = new VisualLayoutOptions(new VisualSize(context.Layout.Size.Width, height), context.Layout.PaddingEdges);
             context = new VisualRenderContext(layout, context.Theme, context.ThemeMode, context.Frame, context.Font)
-                .WithNativeTextCapture(context.NativeTextCapture).WithNativeValueSource(context.CaptureNativeValueSource).WithPixelsOnly(context.PixelsOnly);
+                .WithNativeTextCapture(context.NativeTextCapture).WithNativeValueSource(context.CaptureNativeValueSource).WithPixelsOnly(context.PixelsOnly).WithStaticDrawing(context.StaticDrawing);
             view.Options = Options.PresentationView(context, captionNamesTimeZone);
         }
         throw new InvalidOperationException("Heatmap natural height preparation did not converge.");

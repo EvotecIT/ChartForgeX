@@ -1,5 +1,6 @@
 using ChartForgeX.Primitives;
 using ChartForgeX.Raster;
+using ChartForgeX.Rendering;
 using Xunit;
 
 namespace ChartForgeX.Tests;
@@ -25,7 +26,7 @@ public sealed class DenseRasterStrokeTests {
 
     [Fact]
     public void ShortSparseAndClosedLinesKeepEveryPoint() {
-        var shortLine = Enumerable.Range(0, RasterStroker.DenseRunMinimumPoints - 1).Select(i => new ChartPoint(i / 100d, i % 9)).ToList();
+        var shortLine = Enumerable.Range(0, DensePolyline.MinimumPoints - 1).Select(i => new ChartPoint(i / 100d, i % 9)).ToList();
         var sparse = Enumerable.Range(0, 8_000).Select(i => new ChartPoint(i / 4d, i % 9)).ToList();
         var ring = Enumerable.Range(0, 8_000).Select(i => new ChartPoint(Math.Cos(i * Math.PI * 2 / 7_999), Math.Sin(i * Math.PI * 2 / 7_999))).ToList();
         ring[ring.Count - 1] = ring[0];

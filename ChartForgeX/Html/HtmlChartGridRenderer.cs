@@ -29,7 +29,7 @@ public sealed class HtmlChartGridRenderer {
                     chart.Options.SvgColorVariables = auto.Variables; bound.Add(chart);
                 }
         PreparedVisual prepared;
-        try { prepared = grid.Prepare(VisualExportRequest.ForGrid(grid).Context); }
+        try { prepared = grid.PrepareDrawing(); }
         finally { foreach (var chart in bound) chart.Options.SvgColorVariables = null; }
         var prefix = VisualSvgOptions.NamespaceFromExternalId(idScope);
         return new HtmlMarkupWriter().StartElement("section").Attribute("class", "chartforgex-grid").Attribute(ChartForgeX.Themes.AutoThemeStyle.ScopeAttribute, auto?.Id)

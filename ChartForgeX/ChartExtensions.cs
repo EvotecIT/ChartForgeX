@@ -60,7 +60,9 @@ public static partial class ChartExtensions {
     /// </summary>
     /// <param name="chart">The chart to render.</param>
     /// <returns>SVG markup.</returns>
-    public static string ToSvg(this Chart chart) => chart.Prepare(VisualExportRequest.ForChart(chart).Context).ToSvg();
+    /// <remarks>A series of 4,096 or more points is drawn without an element for each point that has no marker or authored
+    /// facts. Export with <see cref="VisualSvgOptions.WithEnhanceHooks"/> to read every point from the SVG.</remarks>
+    public static string ToSvg(this Chart chart) => (chart ?? throw new ArgumentNullException(nameof(chart))).PrepareDrawing().ToSvg();
 
     /// <summary>
     /// Renders a chart to SVG markup with an additional deterministic ID scope.
@@ -68,7 +70,7 @@ public static partial class ChartExtensions {
     /// <param name="chart">The chart to render.</param>
     /// <param name="idScope">A caller-provided scope used to keep SVG element IDs unique when embedding multiple SVGs in one document.</param>
     /// <returns>SVG markup.</returns>
-    public static string ToSvg(this Chart chart, string idScope) => chart.Prepare(VisualExportRequest.ForChart(chart).Context).ToSvg(new VisualSvgOptions(VisualSvgOptions.NamespaceFromExternalId(idScope ?? throw new ArgumentNullException(nameof(idScope))), chart.Options.SvgColorVariables));
+    public static string ToSvg(this Chart chart, string idScope) => (chart ?? throw new ArgumentNullException(nameof(chart))).PrepareDrawing().ToSvg(new VisualSvgOptions(VisualSvgOptions.NamespaceFromExternalId(idScope ?? throw new ArgumentNullException(nameof(idScope))), chart.Options.SvgColorVariables));
 
     /// <summary>Renders a chart with an explicit SVG export policy and optional host ID scope.</summary>
     /// <param name="chart">The chart to render.</param>
@@ -146,7 +148,7 @@ public static partial class ChartExtensions {
     /// </summary>
     /// <param name="grid">The chart grid to render.</param>
     /// <returns>SVG markup.</returns>
-    public static string ToSvg(this ChartGrid grid) => grid.Prepare(VisualExportRequest.ForGrid(grid).Context).ToSvg();
+    public static string ToSvg(this ChartGrid grid) => (grid ?? throw new ArgumentNullException(nameof(grid))).PrepareDrawing().ToSvg();
 
     /// <summary>
     /// Renders a chart grid to SVG markup with an additional deterministic ID scope.
@@ -154,7 +156,7 @@ public static partial class ChartExtensions {
     /// <param name="grid">The chart grid to render.</param>
     /// <param name="idScope">A caller-provided scope used to keep SVG element IDs unique when embedding multiple SVG grids in one document.</param>
     /// <returns>SVG markup.</returns>
-    public static string ToSvg(this ChartGrid grid, string idScope) => grid.Prepare(VisualExportRequest.ForGrid(grid).Context).ToSvg(new VisualSvgOptions(VisualSvgOptions.NamespaceFromExternalId(idScope ?? throw new ArgumentNullException(nameof(idScope))), grid.SvgColorVariables));
+    public static string ToSvg(this ChartGrid grid, string idScope) => (grid ?? throw new ArgumentNullException(nameof(grid))).PrepareDrawing().ToSvg(new VisualSvgOptions(VisualSvgOptions.NamespaceFromExternalId(idScope ?? throw new ArgumentNullException(nameof(idScope))), grid.SvgColorVariables));
 
     /// <summary>
     /// Renders a chart grid to a standalone HTML fragment containing inline SVG charts.

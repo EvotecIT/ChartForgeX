@@ -45,9 +45,17 @@ These attributes identify data marks in every family and carry the display text 
 
 ### Marks on interactive pages
 
-Interactive HTML writes a run of 16 or more neighbouring marks once, as columns in `<g data-cfx-marks>`, with their painted children after it. The runtime rebuilds one element per mark before the chart is bound, with the roles, attributes and accessible names on this page, so host scripts and styles find them as before. `ToSvg` and downloaded SVG always carry the marks as elements.
+Interactive HTML writes a run of 16 or more neighbouring marks once, as columns in `<g data-cfx-marks>`, with their painted children after it. The runtime rebuilds one element per mark before the chart is bound, with the roles, attributes and accessible names on this page, so host scripts and styles find them as before. Downloaded SVG and `Prepare(...)` followed by `ToSvg` always carry the marks as elements; `ToSvg` on the chart does too, except for the [plain points of dense series](#dense-series-in-static-drawings).
 
 Read marks, `data-cfx-prepared-chart` or their accessible names after the chart's `data-cfx-runtime-bound` attribute is `true`. The runtime mounts the charts on the page when it starts; for a chart you insert later, call `ChartForgeXCharts.mount(root)` first. `data-cfx-marks` and its contents are not part of the contract. Without JavaScript the drawing is complete, but the marks in such a run have no accessible names of their own; the chart's title and description still do.
+
+### Dense series in static drawings
+
+`chart.ToSvg()`, `chart.ToCompactSvg()`, `chart.ToHtmlFragment()`, `chart.ToHtmlPage()`, their file variants and the same exports of chart grids and artifacts draw a series of 4,096 or more points without an element for each plain point. A plain point has no marker, colour, pattern, label, observation ID or mark options of its own; all others keep their element and attributes. A series keeps every point when it shows markers or data labels, has series mark options or an item style, maps values to colours, or is a histogram. The series group still states its point counts.
+
+Straight and stepped lines and areas of such a series keep the first, lowest, highest and last point of each eighth of a pixel along the axis, so nothing moves by as much as that. Smooth and dashed lines keep every vertex.
+
+Outputs made to be read describe every point at any length: `chart.ToSvg(new VisualSvgOptions().WithEnhanceHooks(), idScope)` at the chart's own size and theme, the SVG and regions of `Prepare(context)` for a chart or a grid, and interactive HTML.
 
 ### Enhance hooks
 
@@ -132,7 +140,8 @@ Keyboard-enabled HTML charts, SVGs with enhance hooks, and SVG scenes containing
 
 ## Migration
 
-- Long mark runs in interactive HTML arrive packed (see [marks on interactive pages](#marks-on-interactive-pages)). Code that reads marks from the HTML text on a server, or in a page before the runtime has run, finds none in those runs. Read the marks from the bound chart, or from `ToSvg`. The HTML and the runtime must come from the same ChartForgeX version.
+- `chart.ToSvg()` and static HTML no longer write an element for each plain point of a series with 4,096 or more points (see [dense series in static drawings](#dense-series-in-static-drawings)). Code that reads those points should use `chart.ToSvg(new VisualSvgOptions().WithEnhanceHooks(), idScope)`, or the chart's own data. Shorter series are unchanged.
+- Long mark runs in interactive HTML arrive packed (see [marks on interactive pages](#marks-on-interactive-pages)). Code that reads marks from the HTML text on a server, or in a page before the runtime has run, finds none in those runs. Read the marks from the bound chart, or from an SVG [with every point](#dense-series-in-static-drawings). The HTML and the runtime must come from the same ChartForgeX version.
 - HtmlForgeX selected `[data-cfx-role="state-lane-label"]` for lane links. ChartForgeX has emitted `schedule-row-label` since the shared schedule layout, so those links never attached. Select `[data-cfx-role="schedule-row"]` and read `data-cfx-lane-id` instead of matching lanes by position.
 - Topology legends use their own `legend-item` role, which is not part of this contract yet.
 - A contract role is renamed only with a release note and, where practical, one release in which both names are emitted.
