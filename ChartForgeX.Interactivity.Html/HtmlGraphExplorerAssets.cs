@@ -60,6 +60,7 @@ internal static class HtmlGraphExplorerAssets {
         "ChartForgeX.Interactivity.Html.Assets.graph-explorer.29-selection.js",
         "ChartForgeX.Interactivity.Html.Assets.graph-explorer.29-print.js",
         "ChartForgeX.Interactivity.Html.Assets.graph-explorer.31-physics-configurator.js",
+        "ChartForgeX.Interactivity.Html.Assets.graph-explorer.31-physics-settings.js",
         "ChartForgeX.Interactivity.Html.Assets.graph-explorer.32-manipulation.js",
         "ChartForgeX.Interactivity.Html.Assets.graph-explorer.36-host-commands.js",
         "ChartForgeX.Interactivity.Html.Assets.graph-explorer.37-hover-tip.js",

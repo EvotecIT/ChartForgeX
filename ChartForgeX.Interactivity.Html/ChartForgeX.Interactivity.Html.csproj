@@ -161,6 +161,7 @@
     <EmbeddedResource Include="Assets\graph-explorer.29-print.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.29-print.js" />
     <EmbeddedResource Include="Assets\graph-explorer.30-bindings.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.30-bindings.js" />
     <EmbeddedResource Include="Assets\graph-explorer.31-physics-configurator.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.31-physics-configurator.js" />
+    <EmbeddedResource Include="Assets\graph-explorer.31-physics-settings.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.31-physics-settings.js" />
     <EmbeddedResource Include="Assets\graph-explorer.32-manipulation.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.32-manipulation.js" />
     <EmbeddedResource Include="Assets\graph-explorer.36-host-commands.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.36-host-commands.js" />
     <EmbeddedResource Include="Assets\graph-explorer.37-hover-tip.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.37-hover-tip.js" />

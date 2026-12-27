@@ -26,6 +26,14 @@ public sealed class GraphLayoutOptions {
     /// <summary>Gets or sets whether missing hierarchy levels may be inferred from directed edges.</summary>
     public bool InferLevelsFromEdges { get; set; } = true;
 
+    /// <summary>
+    /// Gets or sets the seed that varies where the prepared layout starts. The same seed, data and layout options always give
+    /// the same starting positions, and a different seed gives another arrangement. The default, null, keeps the standard
+    /// prepared layout, which is repeatable too. Nodes with explicit positions and <see cref="GraphLayoutMode.Hierarchical"/>
+    /// layouts don't use the seed, and neither do the hierarchy rings that static images draw for 40 or more nodes.
+    /// </summary>
+    public int? Seed { get; set; }
+
     internal void Validate() {
         if (!Enum.IsDefined(typeof(GraphLayoutMode), Mode)) throw new InvalidOperationException("Graph scene layout mode is unsupported: " + Mode);
         if (!Enum.IsDefined(typeof(GraphLayoutDirection), Direction)) throw new InvalidOperationException("Graph scene layout direction is unsupported: " + Direction);

@@ -238,6 +238,7 @@
       if (main?.unpainted && main.state.fullState === root.__cfxGraphState) graphMovedSvgNodes(main.state).forEach(setNodePosition);
       stopWorkerPhysics(root, true); stopMainPhysics(root, true);
     }
+    const knownNodeIds = graphChanged ? new Set(items(root, '[data-cfx-role="graph-node"]').map(node => attr(node, 'data-node-id'))) : new Set();
     const removeNodes = graphPatchIds(patch.removeNodeIds), removeEdges = graphPatchIds(patch.removeEdgeIds), removeClusters = graphPatchIds(patch.removeClusterIds);
     if (patch.removeIncidentReferences !== false && removeNodes.size) items(root, '[data-cfx-role="graph-edge"]').forEach(edge => { if (removeNodes.has(attr(edge, 'data-source-node-id')) || removeNodes.has(attr(edge, 'data-target-node-id'))) removeEdges.add(attr(edge, 'data-edge-id')); });
     items(root, '[data-cfx-role="graph-edge-label"]').forEach(label => { if (removeEdges.has(attr(label, 'data-edge-label-for'))) label.remove(); });
@@ -256,6 +257,7 @@
     root.setAttribute('data-cfx-graph-node-count', String(items(root, '[data-cfx-role="graph-node"]').length)); root.setAttribute('data-cfx-graph-edge-count', String(items(root, '[data-cfx-role="graph-edge"]').length)); root.setAttribute('data-cfx-graph-cluster-count', String(items(root, '[data-cfx-role="graph-cluster"]').length));
     const state = (!graphChanged && root.__cfxGraphState) || graphState(root);
     root.__cfxGraphState = state;
+    if (graphChanged) { removeNodes.forEach(id => knownNodeIds.delete(id)); syncGraphLayoutStart(root, state, patch, knownNodeIds, options); }
     if (hasFeature(root, 'LevelOfDetail')) applyLod(root);
     performanceGate(root);
     const clustered = hasFeature(root, 'Clustering');
@@ -293,6 +295,12 @@
     focusPage: (target, direction) => { const root = graphApiRoot(target); return root && (direction === -1 || direction === 1) ? pageGraphNeighborhood(root, direction) : false; },
     focusBack: target => { const root = graphApiRoot(target); return root ? backGraphNeighborhood(root) : false; },
     physics: (target, configuration) => { const root = graphApiRoot(target); return root ? applyPhysicsConfiguration(root, configuration) : null; },
+    // Capture, restore and reset; see "Repeatable layouts" in docs/graph-explorer.md.
+    capturePhysics: target => { const root = graphApiRoot(target); return root ? captureGraphPhysics(root) : null; },
+    applyPhysics: (target, settings) => { const root = graphApiRoot(target); if (!root) return false; applyGraphPhysics(root, readGraphPhysics(root, settings), 'configuration'); return true; },
+    resetPhysics: target => { const root = graphApiRoot(target); return root ? resetGraphPhysics(root) : false; },
+    resetLayout: target => { const root = graphApiRoot(target); return root ? resetGraphLayout(root) : false; },
+    getSeed: target => { const root = graphApiRoot(target); return root ? graphLayoutSeed(root) : null; },
     theme: (target, mode) => { const root = graphApiRoot(target); return root ? (mode === undefined ? { mode: graphThemeMode(root), active: attr(root, 'data-cfx-graph-theme-active') } : setGraphTheme(root, mode)) : null; },
     fit: target => { const root = graphApiRoot(target); if (!root) return false; fitViewport(root); return true; },
     export: (target, format) => { const root = graphApiRoot(target); return root ? exportGraph(root, format || 'json') : Promise.resolve(); }

@@ -15,6 +15,7 @@
     hierarchy: { rootNodeId: root.dataset.cfxGraphHierarchyRoot || '', depth: Number(root.dataset.cfxGraphHierarchyDepth || attr(root, 'data-cfx-graph-hierarchy-depth') || 0) },
     clusters: items(root, '[data-cfx-role="graph-cluster"]').map(cluster => ({ id: attr(cluster, 'data-cluster-id'), collapsed: attr(cluster, 'data-cluster-collapsed') === 'true' })),
     positions: (root.__cfxGraphState || graphState(root)).nodes.map(node => ({ id: node.id, x: Number(node.x.toFixed(3)), y: Number(node.y.toFixed(3)), fixed: attr(node.el, 'data-node-fixed') === 'true' })),
+    physics: captureGraphPhysics(root),
     document: hasFeature(root, 'IncrementalUpdates') ? graphSnapshotDocument(root) : null
   });
   const syncGraphHistoryControls = root => {
@@ -27,7 +28,7 @@
   const persistGraphInteractionState = (root, source) => {
     const state = captureGraphInteractionState(root, source || 'persistence');
     if (attr(root, 'data-cfx-graph-state-persist') === 'true') {
-      const persisted = { ...state, document: null };
+      const persisted = { ...state, physics: changedGraphPhysics(root), document: null };
       try { localStorage.setItem(graphStateStorage(root), JSON.stringify(persisted)); root.dataset.cfxGraphStatePersisted = 'true'; }
       catch (error) { root.dataset.cfxGraphStatePersisted = 'false'; root.dataset.cfxGraphStateError = error?.name || 'storage-error'; }
     }
@@ -74,6 +75,8 @@
   };
   const applyGraphInteractionState = (root, snapshot, options) => {
     if (!root || !snapshot || Number(snapshot.version) !== 1) return false;
+    // Undo and redo step through graph edits and leave physics settings alone. Refused settings leave the whole view unapplied.
+    const physics = snapshot.physics && options?.source !== 'undo' && options?.source !== 'redo' ? readGraphPhysics(root, snapshot.physics) : null;
     const history = graphHistory(root); history.applying = true;
     try {
       if (snapshot.document && options?.source !== 'storage' && hasFeature(root, 'IncrementalUpdates')) applyGraphRuntimePatch(root, graphSnapshotPatch(root, snapshot), { reheat: false, reason: 'state-restore' });
@@ -88,9 +91,15 @@
         node.el.setAttribute('data-node-x', node.x.toFixed(3)); node.el.setAttribute('data-node-y', node.y.toFixed(3)); node.el.setAttribute('data-node-fixed', node.fixed ? 'true' : 'false');
         restoredPositions = true;
       });
+      const physicsChanged = !!physics && writeGraphPhysics(root, physics);
       // A progress listener can restart the solver synchronously when pause reports completion.
       if (restoredPositions && root.dataset.cfxGraphPhysicsState === 'running' && hasFeature(root, 'RuntimePhysics')) {
         root.dataset.cfxGraphPhysicsReason = 'state-restore'; pausePhysics(root);
+      }
+      // Without positions there is no bookmark to hold, so a running layout continues with the restored settings.
+      if (physicsChanged) {
+        if (root.dataset.cfxGraphPhysicsState === 'running') applyGraphPhysics(root, physics, 'state-restore');
+        else publishGraphPhysics(root);
       }
       const state = root.__cfxGraphState || graphState(root); applyLayout(root, state);
       restoreGraphClusterStates(root, snapshot.clusters);
@@ -150,5 +159,5 @@
       if (timer) graphLifetime(root)?.clearTimeout(timer);
       timer = graphLifetime(root)?.timeout(() => { timer = 0; persistGraphInteractionState(root, event.type); }, 80);
     };
-    ['cfxgraphselection', 'cfxgraphviewport', 'cfxgraphcluster', 'cfxgraphfocus', 'cfxgraphhierarchy'].forEach(name => listenGraph(root, root, name, schedule));
+    ['cfxgraphselection', 'cfxgraphviewport', 'cfxgraphcluster', 'cfxgraphfocus', 'cfxgraphhierarchy', 'cfxgraphphysicschange', 'cfxgraphlayoutreset', 'cfxgraphstabilized'].forEach(name => listenGraph(root, root, name, schedule));
   };

@@ -103,6 +103,8 @@ public sealed class VisNetworkGraph {
             scene.Options.Layout.InferLevelsFromEdges = Options.Layout.Hierarchical.InferLevelsFromEdges;
         }
 
+        scene.Options.Layout.Seed = Options.Layout.RandomSeed;
+
         if (Options.Physics.Enabled && scene.Options.Physics.Solver != GraphPhysicsSolver.None && scene.Options.Physics.Solver != GraphPhysicsSolver.StaticPrepared) {
             scene.Options.Enable(GraphSceneFeatures.RuntimePhysics | GraphSceneFeatures.Stabilization);
         }
@@ -421,6 +423,9 @@ public sealed class VisNetworkOptions {
 /// Describes vis-network-style layout options.
 /// </summary>
 public sealed class VisNetworkLayoutOptions {
+    /// <summary>Gets or sets the seed for the prepared layout; see <see cref="GraphLayoutOptions.Seed"/>. Null keeps the standard repeatable layout, where vis-network would pick a random one.</summary>
+    public int? RandomSeed { get; set; }
+
     /// <summary>Gets hierarchical layout options.</summary>
     public VisNetworkHierarchicalLayoutOptions Hierarchical { get; } = new();
 }

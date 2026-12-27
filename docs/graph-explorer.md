@@ -268,7 +268,7 @@ Scenes with at least 160 active nodes move physics to a browser worker automatic
 
 The worker transfers reusable position buffers and can run up to four batches ahead of the page's acknowledgements. The page keeps the latest batch and paints at most once per animation frame. In a hidden tab the solver can reach convergence or its iteration limit in the background. The page presents the final positions and reports stabilization when animation frames resume. If a drag is still active at the iteration limit, the worker idles until the next drag update or release. Newer drag edits retain their coordinates while neighboring nodes receive physics updates. Removing the graph stops its simulation at the next callback. WebGL retains upload storage and grows it only when a larger visible scene requires more capacity.
 
-Smaller scenes, `HtmlGraphPhysicsThread.Main`, and pages that cannot start the worker run physics on the main thread. Each animation frame runs at least one solver tick and uses half of `FrameBudgetMilliseconds` (at least 1 ms) to decide whether to start another. The runtime paints at most once per frame, rewriting only the nodes that moved and their edges in SVG. If the next frame after a paint arrives more than 50 ms later, the solver keeps running while the runtime waits that long again before painting. Pointer picking stays on the displayed positions until the next paint. The ticks run in the same order whatever the frame rate, so the same seed and iteration count produce the same layout. In a hidden tab the main-thread solver waits for animation frames to resume.
+Smaller scenes, `HtmlGraphPhysicsThread.Main`, and pages that cannot start the worker run physics on the main thread. Each animation frame runs at least one solver tick and uses half of `FrameBudgetMilliseconds` (at least 1 ms) to decide whether to start another. The runtime paints at most once per frame, rewriting only the nodes that moved and their edges in SVG. If the next frame after a paint arrives more than 50 ms later, the solver keeps running while the runtime waits that long again before painting. Pointer picking stays on the displayed positions until the next paint. The ticks run in the same order whatever the frame rate, so the same start and settings [produce the same layout](#repeatable-layouts). In a hidden tab the main-thread solver waits for animation frames to resume.
 
 A host patch between animation frames starts from the displayed node positions. A patch made from a solver progress handler starts from the positions that `positions()` returns inside that handler.
 
@@ -303,7 +303,56 @@ ChartForgeXGraphExplorer.physics("service-estate", {
 });
 ```
 
+Both `physics` and the configurator check the whole change before applying it. An unknown solver or setting, or a value outside its range, throws an error that names the setting and changes nothing; the configurator puts the previous value back and shows the reason. `physics` skips a known setting that the active solver doesn't have.
+
 Static `ToGraphSvg`, `ToGraphPng`, and stage-image exports never execute browser physics. They remain deterministic, script-free renders of the prepared document or requested hierarchy stage.
+
+### Repeatable layouts
+
+The prepared layout is repeatable without any setup: the same data always starts in the same place. Set a seed to start from a different arrangement that is just as repeatable, for example when the standard one puts two groups on the wrong sides:
+
+```csharp
+graph.Options.Layout.Seed = 7;
+```
+
+The seed moves only nodes that ChartForgeX places. Nodes with explicit positions stay where they are, including those from a prepared topology layout, and hierarchical layouts don't use the seed. SVG and PNG exports from .NET follow it for graphs with fewer than 40 nodes; larger ones are drawn as hierarchy rings, which have no seed. `ChartForgeXGraphExplorer.getSeed(id)` returns the page's seed, or `null` for the standard layout. The seed is chosen when the page or image is generated.
+
+Physics then runs the same steps from that start on the main thread and in the worker. The start depends on the data, layout options and seed. The settled layout also depends on the physics settings, on the size of the stage, because the layout fills it, and on the browser's own arithmetic. Dragging a node or changing the view during the run changes the result too.
+
+Save physics settings in the browser, for example after tuning them in the configurator, and restore them on another page or in .NET:
+
+```javascript
+const settings = JSON.stringify(ChartForgeXGraphExplorer.capturePhysics("service-estate"));
+ChartForgeXGraphExplorer.applyPhysics("service-estate", JSON.parse(settings));
+```
+
+```csharp
+graph.Options.Physics.ApplyJson(settings);
+var saved = graph.Options.Physics.ToJson();
+```
+
+The document holds the solver, the shared and stabilization settings, and the settings of all four solvers. A setting that is left out keeps its current value. A malformed document, another `version`, an unknown setting or an invalid value is refused as a whole: `ApplyJson` throws `FormatException`, and the browser calls throw an `Error`. `capturePhysics` returns `null` when the scene doesn't enable `RuntimePhysics`.
+
+What each action returns to:
+
+| Action | Positions and pins | Physics settings |
+| --- | --- | --- |
+| Reload without a saved view | The starting layout | The page's settings |
+| `resetPhysics(id)`, or **Reset** in the configurator | Kept; physics runs again from them | The page's settings |
+| `resetLayout(id)` | The starting layout; physics then runs as it does on load. With `History` on, undo returns to the earlier positions. | Kept |
+| `applyState(id, state)`, or a persisted view | The saved positions; physics stops | The saved settings. A state without them, such as one saved by an earlier version, keeps the current ones. |
+| Undo and redo | The positions of that step | Kept |
+
+The page's settings are the ones it was generated with, not the library defaults or the last saved ones. Call `resetPhysics` and then `resetLayout` to repeat the first run.
+
+A data change keeps current positions and, by default, reheats physics from them; it doesn't lay the graph out again. It affects a later `resetLayout` like this:
+
+- a new node starts where the patch put it;
+- coordinates in a host `update` become the node's new start, as does its `fixed` state;
+- a reader's edit through `change` or a drag moves the node but not its start;
+- a removed node is gone, and undoing the removal brings back its start.
+
+`resetLayout` raises `cfxgraphlayoutreset`, and any change of settings raises `cfxgraphphysicschange`.
 
 ### Migrating flat physics settings
 
@@ -462,9 +511,9 @@ const positions = graph.positions("service-estate");
 
 Enable editing with `SuperTopologyDefaults(enableManipulation: true)` or by enabling `Manipulation`, `IncrementalUpdates`, and `History`, then grant only the required `GraphManipulationOptions` capabilities. `change` validates references and permissions before dispatching the cancelable `cfxgraphbeforechange` event. Accepted changes dispatch `cfxgraphchange`; rejected or canceled changes do not enter history. Cluster structure remains a trusted-host `update` concern.
 
-Set `HtmlGraphExplorerOptions.PersistInteractionState = true` to restore positions, viewport, selection, focus, hierarchy, and cluster state from a scene-scoped browser key. Set `InteractionStateStorageKey` when a host needs its own namespace. Persistence is off by default. It never changes the host model or static SVG/PNG output.
+Set `HtmlGraphExplorerOptions.PersistInteractionState = true` to restore positions, viewport, selection, focus, hierarchy, cluster state, and changed physics settings from a scene-scoped browser key. The view is also saved when a layout settles. Physics settings are stored only while they differ from the page's, so a page generated with new settings uses them. Set `InteractionStateStorageKey` when a host needs its own namespace. Persistence is off by default. It never changes the host model or static SVG/PNG output.
 
-`applyState()` stops a running layout when it restores positions for existing nodes. Resuming physics starts from the restored positions.
+`captureState()` includes the physics settings, and `applyState()` refuses a state whose settings are invalid before it changes anything. `applyState()` stops a running layout when it restores positions for existing nodes. Resuming physics starts from the restored positions.
 
 Captured selection uses `{ role, id }` entries, so a node and edge may share an id without changing each other's selection on replay. Older plain-id entries restore only when the id identifies one graph item; ambiguous entries are skipped. The generated `graph-state-replay-svg.html`, `graph-state-replay-canvas.html`, and `graph-state-replay-webgl.html` examples expose capture and restore controls over the same scene.
 
@@ -476,7 +525,7 @@ SVG and PNG exports use the same node paint rules as the interactive graph, incl
 
 The explorer includes search, status/kind filters, selection, Ctrl/Meta/Shift multi-selection, cross-renderer box selection, keyboard selection, neighborhood focus, live force-aware node dragging, capability-gated collapsed-group dragging, pan, wheel and command-rail zoom, fit, cluster controls, direct hierarchy navigation, semantic zoom, minimap navigation, runtime physics, and labeled SVG/PNG/JSON export choices. Editing, history, position publishing, and browser persistence remain opt in.
 
-Stable events include `cfxgraphready`, `cfxgraphselect`, `cfxgraphselection`, `cfxgraphboxselect`, `cfxgraphfilter`, `cfxgraphfocus`, `cfxgraphnavigate`, `cfxgraphcluster`, `cfxgraphpatch`, `cfxgraphbeforechange`, `cfxgraphchange`, `cfxgraphhistory`, `cfxgraphstate`, `cfxgraphstateapplied`, `cfxgraphpositions`, `cfxgraphdragstart`, `cfxgraphdrag`, `cfxgraphdragend`, `cfxgraphgroupdrag`, `cfxgraphphysicschange`, `cfxgraphthemechange`, `cfxgraphviewport`, `cfxgraphexport`, `cfxgraphstabilized`, `cfxgraphlod`, and `cfxgraphperformance`.
+Stable events include `cfxgraphready`, `cfxgraphselect`, `cfxgraphselection`, `cfxgraphboxselect`, `cfxgraphfilter`, `cfxgraphfocus`, `cfxgraphnavigate`, `cfxgraphcluster`, `cfxgraphpatch`, `cfxgraphbeforechange`, `cfxgraphchange`, `cfxgraphhistory`, `cfxgraphstate`, `cfxgraphstateapplied`, `cfxgraphpositions`, `cfxgraphdragstart`, `cfxgraphdrag`, `cfxgraphdragend`, `cfxgraphgroupdrag`, `cfxgraphphysicschange`, `cfxgraphlayoutreset`, `cfxgraphthemechange`, `cfxgraphviewport`, `cfxgraphexport`, `cfxgraphstabilized`, `cfxgraphlod`, and `cfxgraphperformance`.
 
 Performance telemetry deliberately separates renderer work from browser cadence. `performance.budgetMisses`, `budgetMissRate`, and `maxRenderMs` measure ChartForgeX render work against the configured frame budget. `cadenceBudgetMisses`, `cadenceBudgetMissRate`, and `maxFrameMs` report delayed animation-frame delivery, which can also include browser scheduling, background throttling, capture tooling, or unrelated page work. `workerTransferBytes` reports position bytes received from the worker; `staleWorkerUpdates` counts batches older than the latest drag or reheat command. Such batches can still update unaffected nodes, but cannot finish a newer simulation or overwrite later node edits. Restarting physics starts a fresh cadence window, so idle time between runs is not counted as a slow frame. Use the first group as the ChartForgeX release gate; use cadence as a diagnostic signal instead of attributing every late browser callback to the renderer.
 

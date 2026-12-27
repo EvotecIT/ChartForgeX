@@ -1,0 +1,217 @@
+using System.Text.Json;
+using ChartForgeX.Interactivity;
+using ChartForgeX.Interactivity.Html;
+using HtmlTinkerX;
+using Xunit;
+using static ChartForgeX.Tests.GraphLayoutScaleBrowserTests;
+
+namespace ChartForgeX.Tests;
+
+/// <summary>A seed, the data and the physics settings decide where a layout starts and, on one stage size, where it ends.</summary>
+public sealed class GraphRepeatableLayoutBrowserTests {
+    // Physics takes its first step in an animation frame, so the ready event still sees the starting layout.
+    private const string Probe = """
+        (() => {
+          const log = window.cfxLayout = { runs: 0 };
+          const positions = root => JSON.stringify(ChartForgeXGraphExplorer.positions(root));
+          document.addEventListener('cfxgraphready', event => { log.start = positions(event.target); });
+          document.addEventListener('cfxgraphstabilized', event => { log.runs++; log.thread = event.detail.thread; log.end = positions(event.target); });
+        })();
+        """;
+
+    private static GraphScene Scene(int? seed, int nodes = 200) {
+        var scene = RandomTree(nodes);
+        scene.Options.Enable(GraphSceneFeatures.IncrementalUpdates | GraphSceneFeatures.History | GraphSceneFeatures.StateSnapshots);
+        scene.Options.Layout.Seed = seed;
+        scene.Options.Physics.Stabilization.Iterations = 30;
+        scene.Options.Physics.BarnesHut.SpringConstant = 0.01234;
+        return scene;
+    }
+
+    private static Task<HtmlBrowserSession> OpenAsync(GraphScene scene, HtmlGraphPhysicsThread thread, bool persist = false) =>
+        OpenWorkerPageAsync(scene, HtmlGraphRenderBackend.Svg, Probe, thread: thread, configure: options => { options.PersistInteractionState = persist; options.IncludePhysicsConfigurator = true; });
+
+    private static async Task<(string Start, string End, string Thread)> SettleAsync(HtmlBrowserSession session, int runs = 1) {
+        await session.Page.WaitForFunctionAsync("runs => window.cfxLayout?.runs >= runs", runs, new() { Timeout = 30_000 });
+        var log = await session.Page.EvaluateAsync<JsonElement>("() => window.cfxLayout");
+        return (log.GetProperty("start").GetString()!, log.GetProperty("end").GetString()!, log.GetProperty("thread").GetString()!);
+    }
+
+    [BrowserFact]
+    public async Task OneSeedStartsAndSettlesTheSameOnBothThreadsAndAfterReload() {
+        if (!InteractiveChartBrowser.Enabled) return;
+        await using var worker = await OpenAsync(Scene(7), HtmlGraphPhysicsThread.Automatic);
+        var first = await SettleAsync(worker);
+        await worker.Page.ReloadAsync();
+        var reloaded = await SettleAsync(worker);
+        await using var main = await OpenAsync(Scene(7), HtmlGraphPhysicsThread.Main);
+        var onMain = await SettleAsync(main);
+        await using var other = await OpenAsync(Scene(8), HtmlGraphPhysicsThread.Automatic);
+        var another = await SettleAsync(other);
+
+        Assert.Equal(("worker", "worker", "main"), (first.Thread, reloaded.Thread, onMain.Thread));
+        Assert.NotEqual(first.Start, first.End);
+        Assert.Equal(first, reloaded);
+        Assert.Equal((first.Start, first.End), (onMain.Start, onMain.End));
+        Assert.NotEqual(first.Start, another.Start);
+        Assert.Equal(7, await worker.Page.EvaluateAsync<int>("() => ChartForgeXGraphExplorer.getSeed('layout-scale')"));
+        InteractiveChartBrowser.AssertNoConsoleErrors(worker);
+        InteractiveChartBrowser.AssertNoConsoleErrors(main);
+    }
+
+    [BrowserTheory]
+    [InlineData(HtmlGraphPhysicsThread.Automatic)]
+    [InlineData(HtmlGraphPhysicsThread.Main)]
+    public async Task ResettingLayoutAndSettingsRepeatsTheFirstRun(HtmlGraphPhysicsThread thread) {
+        if (!InteractiveChartBrowser.Enabled) return;
+        var scene = Scene(3);
+        await using var session = await OpenAsync(scene, thread);
+        var first = await SettleAsync(session);
+        var facts = await session.Page.EvaluateAsync<JsonElement>("""
+            async () => {
+              const api = ChartForgeXGraphExplorer, id = 'layout-scale', log = window.cfxLayout;
+              const settled = action => new Promise(resolve => { document.addEventListener('cfxgraphstabilized', () => resolve(log.end), { once: true }); action(); });
+              const page = JSON.stringify(api.capturePhysics(id));
+              const tuned = await settled(() => api.physics(id, { solver: 'ForceAtlas2', springLength: 140, damping: 0.3 }));
+              const saved = JSON.stringify(api.capturePhysics(id));
+              await settled(() => api.resetPhysics(id));
+              const settingsReset = JSON.stringify(api.capturePhysics(id)) === page;
+              const again = await settled(() => api.resetLayout(id));
+              const start = [];
+              document.addEventListener('cfxgraphlayoutreset', () => start.push(JSON.stringify(api.positions(id))), { once: true });
+              await settled(() => { api.applyPhysics(id, JSON.parse(saved)); api.resetLayout(id); });
+              const fromSaved = log.end;
+              await settled(() => api.resetLayout(id));
+              return { page, saved, tuned, settingsReset, again, start: start[0], repeated: fromSaved === log.end, keptSettings: JSON.stringify(api.capturePhysics(id)) === saved, fromSaved };
+            }
+            """);
+        Assert.Equal(scene.Options.Physics.ToJson(), Normalized(facts, "page"));
+        Assert.NotEqual(first.End, facts.GetProperty("tuned").GetString());
+        Assert.True(facts.GetProperty("settingsReset").GetBoolean());
+        Assert.Equal(first.End, facts.GetProperty("again").GetString());
+        Assert.Equal(first.Start, facts.GetProperty("start").GetString());
+        Assert.True(facts.GetProperty("repeated").GetBoolean());
+        Assert.True(facts.GetProperty("keptSettings").GetBoolean());
+
+        // Settings saved in the browser give a page generated with them the same run.
+        var generated = Scene(3);
+        generated.Options.Physics.ApplyJson(facts.GetProperty("saved").GetString()!);
+        await using var regenerated = await OpenAsync(generated, thread);
+        Assert.Equal(facts.GetProperty("fromSaved").GetString(), (await SettleAsync(regenerated)).End);
+        InteractiveChartBrowser.AssertNoConsoleErrors(session);
+
+        static string Normalized(JsonElement facts, string name) {
+            var physics = new GraphPhysicsOptions();
+            physics.ApplyJson(facts.GetProperty(name).GetString()!);
+            return physics.ToJson();
+        }
+    }
+
+    [BrowserFact]
+    public async Task InvalidSettingsAreRefusedWithoutChangingTheGraph() {
+        if (!InteractiveChartBrowser.Enabled) return;
+        await using var session = await OpenAsync(Scene(null, 12), HtmlGraphPhysicsThread.Main);
+        await SettleAsync(session);
+        var facts = await session.Page.EvaluateAsync<JsonElement>("""
+            () => {
+              const api = ChartForgeXGraphExplorer, id = 'layout-scale', before = JSON.stringify(api.captureState(id).physics) + JSON.stringify(api.positions(id));
+              const refuse = action => { try { action(); return 'accepted'; } catch (error) { return error.message; } };
+              const view = physics => () => api.applyState(id, { ...api.captureState(id), positions: [{ id: 'n0', x: 1, y: 1 }], physics });
+              const messages = [
+                refuse(() => api.applyPhysics(id, null)), refuse(() => api.applyPhysics(id, { solver: 'BarnesHut' })),
+                refuse(() => api.applyPhysics(id, { version: 1, timestep: 2, barnesHut: { damping: 4 } })),
+                refuse(() => api.applyPhysics(id, { version: 1, barnesHut: { toString: 4 } })),
+                refuse(() => api.physics(id, { solver: 'Magnetic' })), refuse(() => api.physics(id, { springLenght: 90 })),
+                refuse(() => api.physics(id, { springLength: 'wide' })), refuse(() => api.physics(id, { minVelocity: 500 })),
+                refuse(view({ version: 9 })), refuse(view({ version: 1, stabilization: { iterations: 0 } }))
+              ];
+              const input = document.querySelector('[data-cfx-physics-field="damping"]');
+              input.value = '7'; input.dispatchEvent(new Event('change', { bubbles: true }));
+              const after = JSON.stringify(api.captureState(id).physics) + JSON.stringify(api.positions(id));
+              return { messages, unchanged: before === after, field: input.value, status: document.querySelector('[data-cfx-role="graph-physics-status"]').textContent, seed: api.getSeed(id) };
+            }
+            """);
+        var messages = facts.GetProperty("messages").Deserialize<string[]>()!;
+        var expected = new[] { "must be an object", "version 1", "barnesHut.damping", "unknown setting", "'solver' must be one of", "'springLenght'", "'springLength' must be", "'maxVelocity' must not", "version 1", "stabilization.iterations" };
+        for (var index = 0; index < expected.Length; index++) Assert.Contains(expected[index], messages[index]);
+        Assert.True(facts.GetProperty("unchanged").GetBoolean());
+        Assert.Equal("0.09", facts.GetProperty("field").GetString());
+        Assert.Contains("'damping'", facts.GetProperty("status").GetString());
+        Assert.Equal(JsonValueKind.Null, facts.GetProperty("seed").ValueKind);
+        InteractiveChartBrowser.AssertNoConsoleErrors(session);
+    }
+
+    [BrowserFact]
+    public async Task HostCoordinatesMoveTheStartAndReaderEditsDoNot() {
+        if (!InteractiveChartBrowser.Enabled) return;
+        var scene = Scene(4, 12);
+        scene.Options.Enable(GraphSceneFeatures.Manipulation);
+        scene.Options.Manipulation.CanEditNodes = true;
+        scene.Options.Physics.Stabilization.Enabled = false;
+        scene.Options.Interaction.ReheatAfterGraphChange = false;
+        await using var session = await OpenAsync(scene, HtmlGraphPhysicsThread.Main);
+        var facts = await session.Page.EvaluateAsync<JsonElement>("""
+            () => {
+              const api = ChartForgeXGraphExplorer, id = 'layout-scale', at = name => { const node = api.positions(id).find(item => item.id === name); return node && [node.x, node.y]; };
+              const start = JSON.stringify(api.positions(id)), authored = at('n2');
+              api.change(id, { upsertNodes: [{ id: 'n2', label: 'Moved', x: 5, y: 6 }] });
+              const edited = at('n2');
+              api.resetLayout(id);
+              const reader = JSON.stringify(api.positions(id)) === start;
+              api.undo(id);
+              const undone = at('n2');
+              api.update(id, { upsertNodes: [{ id: 'n2', label: 'Host', x: 300, y: 310 }, { id: 'new', label: 'New', x: 40, y: 50 }], removeNodeIds: ['n5'] });
+              api.applyState(id, { version: 1, positions: [{ id: 'n2', x: 1, y: 1 }, { id: 'new', x: 2, y: 2 }] });
+              api.resetLayout(id);
+              return { authored, edited, reader, undone, host: at('n2'), added: at('new'), removed: at('n5') ?? null, others: at('n3'), startOthers: JSON.parse(start).find(item => item.id === 'n3') };
+            }
+            """);
+        Assert.Equal(new[] { 5d, 6 }, facts.GetProperty("edited").Deserialize<double[]>());
+        Assert.True(facts.GetProperty("reader").GetBoolean());
+        Assert.Equal(new[] { 5d, 6 }, facts.GetProperty("undone").Deserialize<double[]>());
+        Assert.Equal(new[] { 300d, 310 }, facts.GetProperty("host").Deserialize<double[]>());
+        Assert.Equal(new[] { 40d, 50 }, facts.GetProperty("added").Deserialize<double[]>());
+        Assert.Equal(JsonValueKind.Null, facts.GetProperty("removed").ValueKind);
+        Assert.Equal(facts.GetProperty("startOthers").GetProperty("x").GetDouble(), facts.GetProperty("others")[0].GetDouble());
+        InteractiveChartBrowser.AssertNoConsoleErrors(session);
+    }
+
+    [BrowserFact]
+    public async Task ASavedViewRestoresPhysicsAfterReloadAndUndoLeavesItAlone() {
+        if (!InteractiveChartBrowser.Enabled) return;
+        await using var session = await OpenAsync(Scene(5, 20), HtmlGraphPhysicsThread.Main, persist: true);
+        await SettleAsync(session);
+        const string stored = "JSON.parse(localStorage.getItem('cfx-graph-state:layout-scale') || 'null')";
+        // Settings that match the page aren't stored, so a page generated with new settings uses its own.
+        await session.Page.WaitForFunctionAsync("() => { const view = " + stored + "; return view && view.physics === null && JSON.stringify(view.positions) === window.cfxLayout.end; }");
+        await session.Page.EvaluateAsync("() => ChartForgeXGraphExplorer.physics('layout-scale', { springLength: 133 })");
+        var tuned = await SettleAsync(session, 2);
+        await session.Page.WaitForFunctionAsync("() => { const view = " + stored + "; return view?.physics?.barnesHut.springLength === 133 && JSON.stringify(view.positions) === window.cfxLayout.end; }");
+        await session.Page.ReloadAsync();
+        await session.Page.WaitForFunctionAsync("() => !!window.cfxLayout?.start");
+        var facts = await session.Page.EvaluateAsync<JsonElement>("""
+            () => {
+              const api = ChartForgeXGraphExplorer, id = 'layout-scale', spring = () => api.capturePhysics(id).barnesHut.springLength;
+              const reloaded = { start: window.cfxLayout.start, spring: spring(), field: document.querySelector('[data-cfx-physics-field="springLength"]').value };
+              const view = api.captureState(id);
+              api.resetLayout(id);
+              api.physics(id, { springLength: 77 });
+              api.undo(id);
+              const afterUndo = spring();
+              api.applyState(id, view);
+              const restored = { spring: spring(), positions: JSON.stringify(api.positions(id)) };
+              api.resetPhysics(id);
+              return { reloaded, afterUndo, restored, page: spring() };
+            }
+            """);
+        var reloaded = facts.GetProperty("reloaded");
+        Assert.Equal(tuned.End, reloaded.GetProperty("start").GetString());
+        Assert.Equal(133, reloaded.GetProperty("spring").GetDouble());
+        Assert.Equal("133", reloaded.GetProperty("field").GetString());
+        Assert.Equal(77, facts.GetProperty("afterUndo").GetDouble());
+        Assert.Equal(133, facts.GetProperty("restored").GetProperty("spring").GetDouble());
+        Assert.Equal(tuned.End, facts.GetProperty("restored").GetProperty("positions").GetString());
+        Assert.Equal(95, facts.GetProperty("page").GetDouble());
+        InteractiveChartBrowser.AssertNoConsoleErrors(session);
+    }
+}

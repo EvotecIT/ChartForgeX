@@ -7,7 +7,7 @@ namespace ChartForgeX.Interactivity;
 /// Describes graph physics, solver tuning, and stabilization without binding callers to a browser implementation.
 /// </summary>
 [Fluent]
-public sealed class GraphPhysicsOptions {
+public sealed partial class GraphPhysicsOptions {
     /// <summary>Gets or sets the solver requested from graph adapters.</summary>
     public GraphPhysicsSolver Solver { get; set; } = GraphPhysicsSolver.StaticPrepared;
 

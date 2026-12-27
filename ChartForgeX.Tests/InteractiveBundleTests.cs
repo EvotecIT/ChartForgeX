@@ -137,8 +137,10 @@ public sealed class InteractiveBundleTests {
     // in a per-frame budget with one paced paint per frame adds about 6 KiB raw.
     // Narrow layouts that share scenario links with the authored drawing and export it with the narrow drawing's state
     // raise topology to about 184.1 KiB raw and 40.3 KiB gzip.
+    // Saving, checking and restoring physics settings, and resetting them or the layout, add about 11.5 KiB raw and
+    // 3 KiB gzip to the explorer.
     [InlineData("topology", 186 * 1024, 41 * 1024)]
-    [InlineData("explorer", 456 * 1024, 103 * 1024)]
+    [InlineData("explorer", 467 * 1024, 106 * 1024)]
     public void TopologyAndExplorerRuntimesFitRawAndGzipBudgetsAsShipped(string runtime, int rawBudget, int gzipBudget) {
         var topology = TopologyChart.Create().Id("budget").AddAutoNode("a", "Edge").AddAutoNode("b", "Core").AddEdge("a-b", "a", "b");
         var (script, page) = runtime == "topology"
