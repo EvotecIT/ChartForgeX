@@ -91,16 +91,16 @@ Compact SVG leaves out the roles that the forced-colours rule needs, so there th
 
 ## Cost and budgets
 
-Measured on .NET 10 (Arm64) at 2560 by 1440, as processor time on one core:
+Approximate processor time on one core, on .NET 10 (Arm64) at 2560 by 1440:
 
 | Work | Time | Budget |
 | --- | --- | --- |
-| Blur, sigma 2 to 40 | 127 to 150 ms | 200 ms |
-| Drop shadow, sigma 20 | 73 ms | 100 ms |
+| Blur, sigma 2 to 40 | about 130 to 150 ms | 200 ms |
+| Drop shadow, sigma 20 | about 75 ms | 100 ms |
 | Every effect in the wallpaper example, PNG | about 200 ms | 250 ms |
 | Every effect in the wallpaper example, SVG | about 120 ms | 200 ms |
 
-The blur time hardly depends on sigma. Bloom at this size is refused by the raster limits; at 1920 by 1080 it takes 87 ms. .NET Framework 4.7.2 hasn't been measured.
+The blur time hardly depends on sigma. Bloom at this size is refused by the raster limits; at 1920 by 1080 it takes about 90 ms. .NET Framework 4.7.2 hasn't been measured.
 
 These are targets for the library's own work, checked by hand when a renderer changes. The limits that a render enforces are the raster preflight limits described below, and they are unchanged.
 

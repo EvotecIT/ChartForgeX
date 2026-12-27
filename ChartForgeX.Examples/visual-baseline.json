@@ -2620,9 +2620,9 @@
       },
       "png": {
         "outputScale": 1,
-        "minVisiblePixels": 172476,
-        "minTransparentPixels": 3524,
-        "minDistinctColors": 807,
+        "minVisiblePixels": 173285,
+        "minTransparentPixels": 2715,
+        "minDistinctColors": 808,
         "maxEdgeInkPixels": 0
       }
     },
@@ -2645,8 +2645,8 @@
       },
       "png": {
         "outputScale": 1,
-        "minVisiblePixels": 172875,
-        "minTransparentPixels": 3125,
+        "minVisiblePixels": 173264,
+        "minTransparentPixels": 2736,
         "minDistinctColors": 844,
         "maxEdgeInkPixels": 0
       }
@@ -2820,8 +2820,8 @@
       },
       "png": {
         "outputScale": 1,
-        "minVisiblePixels": 172476,
-        "minTransparentPixels": 3524,
+        "minVisiblePixels": 173285,
+        "minTransparentPixels": 2715,
         "minDistinctColors": 956,
         "maxEdgeInkPixels": 0
       }
@@ -2845,8 +2845,8 @@
       },
       "png": {
         "outputScale": 1,
-        "minVisiblePixels": 172875,
-        "minTransparentPixels": 3125,
+        "minVisiblePixels": 173264,
+        "minTransparentPixels": 2736,
         "minDistinctColors": 844,
         "maxEdgeInkPixels": 0
       }
