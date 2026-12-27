@@ -2602,6 +2602,306 @@
       }
     },
     {
+      "name": "effects-elevated-chart-dark",
+      "layout": {
+        "heightMode": "fixed",
+        "widthMode": "fixed",
+        "frameFontRequest": "",
+        "frameFontFingerprint": ""
+      },
+      "width": 800,
+      "height": 440,
+      "logicalWidth": 800.0,
+      "logicalHeight": 440.0,
+      "svg": {
+        "minVisualNodes": 28,
+        "maxClippedTextNodes": 0,
+        "maxNearEdgeTextNodes": 0
+      },
+      "png": {
+        "outputScale": 1,
+        "minVisiblePixels": 172476,
+        "minTransparentPixels": 3524,
+        "minDistinctColors": 807,
+        "maxEdgeInkPixels": 0
+      }
+    },
+    {
+      "name": "effects-elevated-chart-light",
+      "layout": {
+        "heightMode": "fixed",
+        "widthMode": "fixed",
+        "frameFontRequest": "",
+        "frameFontFingerprint": ""
+      },
+      "width": 800,
+      "height": 440,
+      "logicalWidth": 800.0,
+      "logicalHeight": 440.0,
+      "svg": {
+        "minVisualNodes": 28,
+        "maxClippedTextNodes": 0,
+        "maxNearEdgeTextNodes": 0
+      },
+      "png": {
+        "outputScale": 1,
+        "minVisiblePixels": 172875,
+        "minTransparentPixels": 3125,
+        "minDistinctColors": 844,
+        "maxEdgeInkPixels": 0
+      }
+    },
+    {
+      "name": "effects-elevated-topology-dark",
+      "layout": {
+        "heightMode": "natural",
+        "widthMode": "natural",
+        "frameFontRequest": "Archivo, \"Segoe UI Variable Text\", \"Segoe UI\", system-ui, -apple-system, sans-serif|600|normal|\nArchivo, \"Segoe UI Variable Text\", \"Segoe UI\", system-ui, -apple-system, sans-serif|600|normal|17|",
+        "frameFontFingerprint": "9361ED900DCE978526A0BAC63F2F88712692168C9E6D22E3F2F94113759C024F"
+      },
+      "width": 800,
+      "height": 360,
+      "logicalWidth": 800.0,
+      "logicalHeight": 360.0,
+      "svg": {
+        "minVisualNodes": 29,
+        "maxClippedTextNodes": 0,
+        "maxNearEdgeTextNodes": 0
+      },
+      "png": {
+        "outputScale": 1,
+        "minVisiblePixels": 144000,
+        "minTransparentPixels": 0,
+        "minDistinctColors": 308,
+        "maxEdgeInkPixels": 0
+      }
+    },
+    {
+      "name": "effects-elevated-topology-light",
+      "layout": {
+        "heightMode": "natural",
+        "widthMode": "natural",
+        "frameFontRequest": "Archivo, \"Segoe UI Variable Text\", \"Segoe UI\", system-ui, -apple-system, sans-serif|600|normal|\nArchivo, \"Segoe UI Variable Text\", \"Segoe UI\", system-ui, -apple-system, sans-serif|600|normal|17|",
+        "frameFontFingerprint": "9361ED900DCE978526A0BAC63F2F88712692168C9E6D22E3F2F94113759C024F"
+      },
+      "width": 800,
+      "height": 360,
+      "logicalWidth": 800.0,
+      "logicalHeight": 360.0,
+      "svg": {
+        "minVisualNodes": 27,
+        "maxClippedTextNodes": 0,
+        "maxNearEdgeTextNodes": 0
+      },
+      "png": {
+        "outputScale": 1,
+        "minVisiblePixels": 144000,
+        "minTransparentPixels": 0,
+        "minDistinctColors": 287,
+        "maxEdgeInkPixels": 0
+      }
+    },
+    {
+      "name": "effects-frosted-story-dark",
+      "layout": {
+        "heightMode": "fixed",
+        "widthMode": "fixed",
+        "frameFontRequest": "",
+        "frameFontFingerprint": ""
+      },
+      "width": 800,
+      "height": 450,
+      "logicalWidth": 800.0,
+      "logicalHeight": 450.0,
+      "svg": {
+        "minVisualNodes": 2,
+        "maxClippedTextNodes": 0,
+        "maxNearEdgeTextNodes": 0
+      },
+      "png": {
+        "outputScale": 1,
+        "minVisiblePixels": 180000,
+        "minTransparentPixels": 0,
+        "minDistinctColors": 1279,
+        "maxEdgeInkPixels": 0
+      }
+    },
+    {
+      "name": "effects-frosted-story-light",
+      "layout": {
+        "heightMode": "fixed",
+        "widthMode": "fixed",
+        "frameFontRequest": "",
+        "frameFontFingerprint": ""
+      },
+      "width": 800,
+      "height": 450,
+      "logicalWidth": 800.0,
+      "logicalHeight": 450.0,
+      "svg": {
+        "minVisualNodes": 2,
+        "maxClippedTextNodes": 0,
+        "maxNearEdgeTextNodes": 0
+      },
+      "png": {
+        "outputScale": 1,
+        "minVisiblePixels": 180000,
+        "minTransparentPixels": 0,
+        "minDistinctColors": 1533,
+        "maxEdgeInkPixels": 0
+      }
+    },
+    {
+      "name": "effects-hud-wallpaper-dark",
+      "layout": {
+        "heightMode": "fixed",
+        "widthMode": "fixed",
+        "frameFontRequest": "",
+        "frameFontFingerprint": ""
+      },
+      "width": 2560,
+      "height": 1440,
+      "logicalWidth": 2560.0,
+      "logicalHeight": 1440.0,
+      "svg": {
+        "minVisualNodes": 104,
+        "maxClippedTextNodes": 0,
+        "maxNearEdgeTextNodes": 0
+      },
+      "png": {
+        "outputScale": 1,
+        "minVisiblePixels": 1843200,
+        "minTransparentPixels": 0,
+        "minDistinctColors": 2048,
+        "maxEdgeInkPixels": 0
+      }
+    },
+    {
+      "name": "effects-hud-wallpaper-light",
+      "layout": {
+        "heightMode": "fixed",
+        "widthMode": "fixed",
+        "frameFontRequest": "",
+        "frameFontFingerprint": ""
+      },
+      "width": 2560,
+      "height": 1440,
+      "logicalWidth": 2560.0,
+      "logicalHeight": 1440.0,
+      "svg": {
+        "minVisualNodes": 102,
+        "maxClippedTextNodes": 0,
+        "maxNearEdgeTextNodes": 0
+      },
+      "png": {
+        "outputScale": 1,
+        "minVisiblePixels": 1843200,
+        "minTransparentPixels": 0,
+        "minDistinctColors": 2048,
+        "maxEdgeInkPixels": 0
+      }
+    },
+    {
+      "name": "effects-luminous-chart-dark",
+      "layout": {
+        "heightMode": "fixed",
+        "widthMode": "fixed",
+        "frameFontRequest": "",
+        "frameFontFingerprint": ""
+      },
+      "width": 800,
+      "height": 440,
+      "logicalWidth": 800.0,
+      "logicalHeight": 440.0,
+      "svg": {
+        "minVisualNodes": 35,
+        "maxClippedTextNodes": 0,
+        "maxNearEdgeTextNodes": 0
+      },
+      "png": {
+        "outputScale": 1,
+        "minVisiblePixels": 172476,
+        "minTransparentPixels": 3524,
+        "minDistinctColors": 956,
+        "maxEdgeInkPixels": 0
+      }
+    },
+    {
+      "name": "effects-luminous-chart-light",
+      "layout": {
+        "heightMode": "fixed",
+        "widthMode": "fixed",
+        "frameFontRequest": "",
+        "frameFontFingerprint": ""
+      },
+      "width": 800,
+      "height": 440,
+      "logicalWidth": 800.0,
+      "logicalHeight": 440.0,
+      "svg": {
+        "minVisualNodes": 28,
+        "maxClippedTextNodes": 0,
+        "maxNearEdgeTextNodes": 0
+      },
+      "png": {
+        "outputScale": 1,
+        "minVisiblePixels": 172875,
+        "minTransparentPixels": 3125,
+        "minDistinctColors": 844,
+        "maxEdgeInkPixels": 0
+      }
+    },
+    {
+      "name": "effects-luminous-topology-dark",
+      "layout": {
+        "heightMode": "natural",
+        "widthMode": "natural",
+        "frameFontRequest": "Archivo, \"Segoe UI Variable Text\", \"Segoe UI\", system-ui, -apple-system, sans-serif|600|normal|\nArchivo, \"Segoe UI Variable Text\", \"Segoe UI\", system-ui, -apple-system, sans-serif|600|normal|17|",
+        "frameFontFingerprint": "9361ED900DCE978526A0BAC63F2F88712692168C9E6D22E3F2F94113759C024F"
+      },
+      "width": 800,
+      "height": 360,
+      "logicalWidth": 800.0,
+      "logicalHeight": 360.0,
+      "svg": {
+        "minVisualNodes": 36,
+        "maxClippedTextNodes": 0,
+        "maxNearEdgeTextNodes": 0
+      },
+      "png": {
+        "outputScale": 1,
+        "minVisiblePixels": 144000,
+        "minTransparentPixels": 0,
+        "minDistinctColors": 339,
+        "maxEdgeInkPixels": 0
+      }
+    },
+    {
+      "name": "effects-luminous-topology-light",
+      "layout": {
+        "heightMode": "natural",
+        "widthMode": "natural",
+        "frameFontRequest": "Archivo, \"Segoe UI Variable Text\", \"Segoe UI\", system-ui, -apple-system, sans-serif|600|normal|\nArchivo, \"Segoe UI Variable Text\", \"Segoe UI\", system-ui, -apple-system, sans-serif|600|normal|17|",
+        "frameFontFingerprint": "9361ED900DCE978526A0BAC63F2F88712692168C9E6D22E3F2F94113759C024F"
+      },
+      "width": 800,
+      "height": 360,
+      "logicalWidth": 800.0,
+      "logicalHeight": 360.0,
+      "svg": {
+        "minVisualNodes": 27,
+        "maxClippedTextNodes": 0,
+        "maxNearEdgeTextNodes": 0
+      },
+      "png": {
+        "outputScale": 1,
+        "minVisiblePixels": 144000,
+        "minTransparentPixels": 0,
+        "minDistinctColors": 287,
+        "maxEdgeInkPixels": 0
+      }
+    },
+    {
       "name": "endpoint-latency-boxplot-dark",
       "layout": {
         "heightMode": "fixed",
@@ -12214,7 +12514,7 @@
       "logicalWidth": 902.0,
       "logicalHeight": 1290.116,
       "svg": {
-        "minVisualNodes": 45,
+        "minVisualNodes": 46,
         "maxClippedTextNodes": 0,
         "maxNearEdgeTextNodes": 0
       },
@@ -12222,7 +12522,7 @@
         "outputScale": 1,
         "minVisiblePixels": 582241,
         "minTransparentPixels": 0,
-        "minDistinctColors": 714,
+        "minDistinctColors": 709,
         "maxEdgeInkPixels": 0
       }
     },
@@ -12239,7 +12539,7 @@
       "logicalWidth": 902.0,
       "logicalHeight": 1290.116,
       "svg": {
-        "minVisualNodes": 45,
+        "minVisualNodes": 46,
         "maxClippedTextNodes": 0,
         "maxNearEdgeTextNodes": 0
       },
@@ -12247,7 +12547,7 @@
         "outputScale": 1,
         "minVisiblePixels": 582241,
         "minTransparentPixels": 0,
-        "minDistinctColors": 661,
+        "minDistinctColors": 656,
         "maxEdgeInkPixels": 0
       }
     },
@@ -12264,7 +12564,7 @@
       "logicalWidth": 1100.0,
       "logicalHeight": 1290.116,
       "svg": {
-        "minVisualNodes": 45,
+        "minVisualNodes": 46,
         "maxClippedTextNodes": 0,
         "maxNearEdgeTextNodes": 0
       },
@@ -12272,7 +12572,7 @@
         "outputScale": 1,
         "minVisiblePixels": 710050,
         "minTransparentPixels": 0,
-        "minDistinctColors": 716,
+        "minDistinctColors": 712,
         "maxEdgeInkPixels": 0
       }
     },
@@ -12289,7 +12589,7 @@
       "logicalWidth": 1100.0,
       "logicalHeight": 1290.116,
       "svg": {
-        "minVisualNodes": 45,
+        "minVisualNodes": 46,
         "maxClippedTextNodes": 0,
         "maxNearEdgeTextNodes": 0
       },
@@ -12297,7 +12597,7 @@
         "outputScale": 1,
         "minVisiblePixels": 710050,
         "minTransparentPixels": 0,
-        "minDistinctColors": 664,
+        "minDistinctColors": 658,
         "maxEdgeInkPixels": 0
       }
     },
@@ -12422,7 +12722,7 @@
         "outputScale": 1,
         "minVisiblePixels": 933816,
         "minTransparentPixels": 0,
-        "minDistinctColors": 648,
+        "minDistinctColors": 646,
         "maxEdgeInkPixels": 0
       }
     },
@@ -12447,7 +12747,7 @@
         "outputScale": 1,
         "minVisiblePixels": 933816,
         "minTransparentPixels": 0,
-        "minDistinctColors": 678,
+        "minDistinctColors": 677,
         "maxEdgeInkPixels": 0
       }
     },
@@ -12472,7 +12772,7 @@
         "outputScale": 1,
         "minVisiblePixels": 933816,
         "minTransparentPixels": 0,
-        "minDistinctColors": 648,
+        "minDistinctColors": 646,
         "maxEdgeInkPixels": 0
       }
     },
@@ -12497,7 +12797,7 @@
         "outputScale": 1,
         "minVisiblePixels": 933816,
         "minTransparentPixels": 0,
-        "minDistinctColors": 678,
+        "minDistinctColors": 677,
         "maxEdgeInkPixels": 0
       }
     },

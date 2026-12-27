@@ -105,6 +105,7 @@ public static class VisualEffectsExamples {
             var story = CreateStory("frosted", mode);
             File.WriteAllText(Path.Combine(output, "effects-frosted-story" + suffix + ".svg"), story.ToSvg());
             File.WriteAllBytes(Path.Combine(output, "effects-frosted-story" + suffix + ".png"), story.ToPng());
+            File.WriteAllText(Path.Combine(output, "effects-frosted-story" + suffix + ".html"), story.ToHtmlPage());
         }
     }
 }

@@ -59,6 +59,8 @@ var theme = VisualTheme.Graphite().WithEffects(
 
 Mermaid diagrams get `CardElevation`, and those drawn as a topology also get `TileElevation` and `Glow`. The slots are saved in theme JSON under `light.effects` and `dark.effects`, only when they are set.
 
+A drawing with `ThemeMode.Auto`, which follows the page it sits on, uses the light slots in both modes.
+
 A card shadow needs room. It uses at most half of the frame padding and shrinks to fit; a frame without padding keeps its flat card and reports `frame.card-shadow-no-room`.
 
 ## Canvas backdrops
