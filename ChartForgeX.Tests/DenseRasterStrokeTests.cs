@@ -49,6 +49,47 @@ public sealed class DenseRasterStrokeTests {
         Assert.Equal(Draw(points.Take(4_000).ToArray()).Take(40 * 4 * 25), Draw(points).Take(40 * 4 * 25));
     }
 
+    [Theory]
+    [InlineData(255, 1)]
+    [InlineData(255, 6)]
+    [InlineData(120, 2)]
+    public void ACrowdedStrokeDrawsTheSamePixelsOnAnyNumberOfThreads(int alpha, double width) {
+        var line = Enumerable.Range(0, 60_000).Select(i => new ChartPoint(i / 120d, 70 + Math.Sin(i * .7) * 25 + Math.Sin(i * .0004) * 30)).ToArray();
+        byte[] Draw(int threads) {
+            var canvas = new RgbaCanvas(500, 140, 2) { FillThreads = threads };
+            canvas.FillRect(0, 0, 500, 140, ChartColor.White);
+            using (canvas.PushClipBounds(new ChartRect(9, 12, 470, 100))) {
+                // The second stroke reuses the working memory of the first.
+                canvas.StrokePolylines(new[] { line }, ChartColor.FromRgba(20, 90, 200, (byte)alpha), width, RasterLineCap.Round, RasterLineJoin.Round);
+                canvas.StrokePolylines(new[] { line.Take(30_000).ToArray() }, ChartColor.FromRgba(200, 60, 20, (byte)alpha), width, RasterLineCap.Round, RasterLineJoin.Round);
+            }
+            return canvas.ToOutputPixels();
+        }
+        var single = Draw(1);
+        Assert.Contains(single, value => value != 255);
+        Assert.Equal(single, Draw(2));
+        Assert.Equal(single, Draw(7));
+    }
+
+    [Fact]
+    public void ACrowdedFillChargesItsWorkBudgetRowByRow() {
+        // A tall shape on the left and a low one on the right, both crowded enough for bands.
+        var boxes = Enumerable.Range(0, 3_000).Select(i => i < 2_000 ? new[] { i % 180 / 2d, 1d, 38d } : new[] { 400 + i % 180 / 2d, 1d, 3d })
+            .Select(box => new List<ChartPoint> { new(box[0], box[1]), new(box[0] + 1, box[1]), new(box[0] + 1, box[2]), new(box[0], box[2]) }).ToList();
+        long Fill(long budget, out byte[] pixels) {
+            long charged = 0;
+            var canvas = new RgbaCanvas(500, 40, 1) { ReserveFillSamples = samples => { if ((charged += samples) > budget) throw new InvalidOperationException("spent"); } };
+            try { canvas.FillContours(boxes, ChartColor.Black, RasterFillRule.NonZero); }
+            catch (InvalidOperationException) { }
+            pixels = canvas.Pixels;
+            return charged;
+        }
+        // Half the budget covers the upper rows on both sides, not the left shape alone.
+        Fill(Fill(long.MaxValue, out _) / 2, out var half);
+        Assert.NotEqual(0, half[(500 + 420) * 4 + 3]);
+        Assert.Equal(0, half[(500 * 36 + 20) * 4 + 3]);
+    }
+
     [Fact]
     public void CrowdedRowMergesItsSpansLikeSeparateFills() {
         // Touching, overlapping, nested and separate shapes, given out of order and more than one per eight pixels.
