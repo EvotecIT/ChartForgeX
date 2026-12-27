@@ -22,10 +22,14 @@
     const [texts, tooltips] = [item.texts, item.tooltips].map(list => written(list) ? list : captureTexts(list, count));
     return { x: item.x.slice(), values: item.values.slice(), ids, labels: strings(item.labels, "labels"), texts, tooltips };
   }
+  // Counts the points of all series before any of them is copied.
+  function countPoints(series) {
+    const sizes = series.map(item => Array.isArray(item?.values) ? item.values.length : 0);
+    checkSize("scatter", Math.max(0, ...sizes), sizes.length, sizes.reduce((sum, size) => sum + size, 0));
+  }
   // All points together: how many there are, how far they spread, and instants for a chart over time.
   function checkPoints(series, clock, added = series) {
-    const sizes = series.map(item => item.values.length);
-    checkSize("scatter", Math.max(0, ...sizes), sizes.length, sizes.reduce((sum, size) => sum + size, 0));
+    countPoints(series);
     const [low, high] = spread(series.map(item => item.x));
     if (!Number.isFinite(high - low)) throw new RangeError("ChartForgeX: the numeric domain exceeds the supported finite range.");
     if (clock) for (const item of added) if (item) for (const x of item.x) categoryInstant(x);
@@ -33,6 +37,7 @@
   // Points with a numeric x and y of their own. A point is named by its id, or by its place in the series.
   function captureScatter(input) {
     if (!Array.isArray(input.series)) throw new TypeError("ChartForgeX: a scatter needs series of x and values.");
+    countPoints(input.series);
     const seriesIds = new Set();
     const series = Array.from(input.series, item => {
       const id = text(item?.id, "series id"), name = text(item?.name, "series name");
@@ -73,10 +78,11 @@
   const pointRadius = (data, series) => data.series[series].radius ?? surface.markerRadius;
   const pointId = (series, at) => series.ids ? series.ids[at] : String(series.keys ? series.keys[at] : at);
   // Replacing points whose window has moved goes on counting, so a name never passes to another point.
-  function renamed(next, previous) {
-    if (next.type !== "scatter" || previous.type !== "scatter") return next;
+  // `counters` holds the next number of each series, also of those a batch has removed.
+  function renamed(next, counters) {
+    if (next.type !== "scatter") return next;
     const series = next.series.map(item => {
-      const before = previous.series.find(other => other.id === item.id)?.next;
+      const before = counters.get(item.id);
       if (before === undefined || item.keys) return item;
       return Object.freeze({ ...item, keys: Float64Array.from(item.values, (_, at) => before + at), next: before + item.values.length });
     });
@@ -142,7 +148,8 @@
     if (data.pinned[0].some(end => end !== null)) return pinnedAxis(low, high, data.pinned[0]);
     // Ticks over time fall on whole minutes or days wherever the axis ends, so it stays close to the points.
     if (data.clock && !data.xTicks) {
-      const room = (high - low) / 50, ends = [low - room, high + room];
+      // One instant alone gets half a minute on each side.
+      const [first, last] = extent(lists), room = (last - first) / 50 || 30000, ends = first > last ? [low, high] : [first - room, last + room];
       return [...ends, ends];
     }
     const ticks = data.xTicks ? null : cleanTicks(low, high) || [low, high];

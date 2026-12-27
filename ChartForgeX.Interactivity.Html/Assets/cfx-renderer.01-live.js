@@ -74,6 +74,7 @@
   // A scatter with points added to some of its series. Points keep their names and texts; ticks described the replaced values.
   function appendPoints(data, points, window) {
     if (window.span !== undefined && !data.clock) throw new TypeError("ChartForgeX: span requires a scatter over time.");
+    countPoints(data.series.map(series => points[series.id]));
     const added = data.series.map(series => Object.prototype.hasOwnProperty.call(points, series.id) ? capturePoints(points[series.id]) : null);
     let earliest = -Infinity;
     if (window.span !== undefined) earliest = extent(data.series.concat(added.filter(Boolean)).map(series => series.x))[1] - window.span;
@@ -90,7 +91,7 @@
         return new PointTexts(mixed ? old.base : typeof old === "function" ? old : null,
           join(at => mixed ? old.list[at] : typeof old === "function" ? at : old?.[at] ?? null, at => listed(fresh, at) ?? null));
       };
-      const ids = item.ids && before || more?.ids ? join(at => item.ids[at], at => more.ids[at]) : null, next = item.next ?? before;
+      const ids = (before ? item.ids : more?.ids) ? join(at => item.ids[at], at => more.ids[at]) : null, next = item.next ?? before;
       if (ids && new Set(ids).size !== ids.length) throw new TypeError("ChartForgeX: point ids must be unique in their series.");
       return Object.freeze({ ...item, x: join(at => item.x[at], at => more.x[at]), values: join(at => item.values[at], at => more.values[at]), ids,
         labels: texts("labels"), texts: texts("texts"), tooltips: texts("tooltips"),

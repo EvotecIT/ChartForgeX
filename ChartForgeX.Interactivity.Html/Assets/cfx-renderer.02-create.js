@@ -168,8 +168,11 @@
       return found && [data.series[found[0]].x[found[1]], data.series[found[0]].values[found[1]]];
     }
     // Validated changes draw immediately, or once when the enclosing `batch` finishes.
+    let counted = null;
     function commit(next) {
-      next = renamed(next, pending || data);
+      const counters = counted || new Map();
+      for (const series of (pending || data).series || []) if (series.next !== undefined) counters.set(series.id, series.next);
+      next = renamed(next, counters);
       if (batching) {
         domain(next);
         pending = next;
@@ -322,10 +325,10 @@
         requireActive();
         if (typeof callback !== "function") throw new TypeError("ChartForgeX: batch requires a function.");
         if (batching) { callback(controller); return controller; }
-        batching = true; pending = null;
+        batching = true; pending = null; counted = new Map();
         try { callback(controller); }
         catch (error) { pending = null; throw error; }
-        finally { batching = false; }
+        finally { batching = false; counted = null; }
         const next = pending; pending = null;
         if (next && !disposed) { render(next); release(); }
         return controller;

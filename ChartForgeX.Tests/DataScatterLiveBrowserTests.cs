@@ -51,11 +51,12 @@ public sealed class DataScatterLiveBrowserTests {
               };
               const single = chart => chart.replaceSeries(fresh), whole = chart => chart.update({ type: 'scatter', label: 'Points', series: [fresh] });
               const batched = chart => chart.batch(() => { chart.append({ points: { a: { x: [6, 7, 8], values: [1, 1, 1] } } }); chart.replaceSeries(fresh); });
-              return [replaced(true, single), replaced(true, whole), replaced(true, batched), replaced(false, single)];
+              const removed = chart => chart.batch(() => { chart.update({ type: 'scatter', label: 'Points', series: [{ id: 'b', name: 'B', x: [1], values: [1] }] }); chart.replaceSeries(fresh); });
+              return [replaced(true, single), replaced(true, whole), replaced(true, batched), replaced(true, removed).replace(/\|0,/, '|'), replaced(false, single)];
             }
             """);
         // Before a window moves, a point without an id is named by its place.
-        Assert.Equal(new[] { "3|none|5,6,7,8", "3|none|5,6,7,8", "3|none|8,9,10,11", "3|30|0,1,2,3" }, states);
+        Assert.Equal(new[] { "3|none|5,6,7,8", "3|none|5,6,7,8", "3|none|8,9,10,11", "3|none|5,6,7,8", "3|30|0,1,2,3" }, states);
         AssertNoConsoleErrors(session);
     }
 
@@ -95,6 +96,32 @@ public sealed class DataScatterLiveBrowserTests {
             }
             """);
         Assert.Equal(new[] { "a15,a20,a30,b12", "a15,a20,a30,b12", "a30,a45", "a30,a45,b1", "TypeError,TypeError,TypeError,TypeError,TypeError,TypeError,TypeError", "a30,a45,b1", "true", "TypeError" }, state);
+        AssertNoConsoleErrors(session);
+    }
+
+    [BrowserFact]
+    public async Task AnEmptyOrOversizedAppendAndASingleInstantAreHandled() {
+        await using var session = await OpenAsync(DataRendererStreamingBrowserTests.Page);
+        var states = await session.Page.EvaluateAsync<string[]>("""
+            () => {
+              const host = document.getElementById('chart'), states = [];
+              const names = () => Array.from(host.querySelectorAll('[data-cfx-category]'), node => node.dataset.cfxCategory).join();
+              let chart = ChartForgeXRenderer.create(host, { type: 'scatter', label: 'Points', series: [{ id: 'a', name: 'A', x: [1, 2], values: [1, 2] }] });
+              chart.append({ points: { a: { x: [], values: [], ids: [] } } }, { maximum: 1 });
+              states.push(names());
+              // Too many points are refused before they are read, even when the window would keep only a few.
+              let read = 0;
+              const many = new Proxy(new Array(250001).fill(1), { get(list, key) { if (/^\d+$/.test(String(key))) read++; return Reflect.get(list, key); } });
+              try { chart.append({ points: { a: { x: many, values: many } } }, { maximum: 5 }); states.push('taken'); } catch (error) { states.push(error.constructor.name + read); }
+              states.push(names());
+              const instant = Date.UTC(2030, 0, 1, 12);
+              chart = ChartForgeXRenderer.create(host, { type: 'scatter', label: 'Points', clock: {}, series: [{ id: 'a', name: 'A', x: [instant], values: [1] }] });
+              const dot = host.querySelector('[data-cfx-category]').getBoundingClientRect(), text = Array.from(host.querySelectorAll('svg text'), node => node.textContent).join(' ');
+              states.push([/11:59/.test(text) || /12:00/.test(text), /19\d\d|2005|2050/.test(text), dot.width > 0].join());
+              return states;
+            }
+            """);
+        Assert.Equal(new[] { "1", "RangeError0", "1", "true,false,true" }, states);
         AssertNoConsoleErrors(session);
     }
 
