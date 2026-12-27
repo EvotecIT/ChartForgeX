@@ -258,12 +258,20 @@
       append(change, settings = live) {
         requireActive();
         const current = pending || data;
-        if (grids.has(current.type) || current.type === "scatter") throw new TypeError("ChartForgeX: heatmaps, timelines and scatters are replaced with update.");
+        if (grids.has(current.type)) throw new TypeError("ChartForgeX: heatmaps and timelines are replaced with update.");
+        const known = values => {
+          for (const key of Object.keys(values)) if (!current.series.some(series => series.id === key)) throw new TypeError("ChartForgeX: unknown series id " + key + ".");
+        };
+        // A scatter takes points by series id, and its window counts the points of each series.
+        if (current.type === "scatter") {
+          if (!change?.points || typeof change.points !== "object") throw new TypeError("ChartForgeX: append to a scatter requires points by series id.");
+          known(change.points);
+          return commit(appendPoints(current, change.points, captureWindow(settings)));
+        }
         if (!change || !Array.isArray(change.categories) || !change.values || typeof change.values !== "object")
           throw new TypeError("ChartForgeX: append requires categories and values by series id.");
         const window = captureWindow(settings), { maximum, span } = window;
-        for (const key of Object.keys(change.values))
-          if (!current.series.some(series => series.id === key)) throw new TypeError("ChartForgeX: unknown series id " + key + ".");
+        known(change.values);
         if (paths.has(current.type)) return commit(appendPath(current, change, window));
         const next = descriptor(current), added = change.categories.length;
         next.categories.push(...change.categories);

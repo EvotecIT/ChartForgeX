@@ -56,6 +56,50 @@
     plain[index < 0 ? plain.length : index] = Object.freeze({ id, name, values: series.values.slice(), texts: null });
     return amend(data, data.categories, plain);
   }
+  // The points a window keeps, as indices in the order they came. The oldest leave: over time those with the earliest x, however
+  // late they came, and otherwise those that came first.
+  function keptPoints(count, x, timed, maximum, earliest) {
+    const kept = [];
+    let sorted = true;
+    for (let at = 0; at < count; at++) if (x(at) >= earliest) {
+      if (kept.length && x(at) < x(kept[kept.length - 1])) sorted = false;
+      kept.push(at);
+    }
+    const excess = maximum === undefined ? 0 : kept.length - maximum;
+    if (excess <= 0) return kept;
+    if (!timed || sorted) return kept.slice(excess);
+    const oldest = new Set(kept.slice().sort((a, b) => x(a) - x(b) || a - b).slice(0, excess));
+    return kept.filter(at => !oldest.has(at));
+  }
+  // A scatter with points added to some of its series. Points keep their names and texts; ticks described the replaced values.
+  function appendPoints(data, points, window) {
+    if (window.span !== undefined && !data.clock) throw new TypeError("ChartForgeX: span requires a scatter over time.");
+    const added = data.series.map(series => Object.prototype.hasOwnProperty.call(points, series.id) ? capturePoints(points[series.id]) : null);
+    let earliest = -Infinity;
+    if (window.span !== undefined) earliest = extent(data.series.concat(added.filter(Boolean)).map(series => series.x))[1] - window.span;
+    const series = data.series.map((item, index) => {
+      const more = added[index], before = item.values.length, count = before + (more ? more.values.length : 0);
+      if (before && more?.values.length && !item.ids !== !more.ids) throw new TypeError("ChartForgeX: a series has ids for all of its points or for none.");
+      const kept = keptPoints(count, at => at < before ? item.x[at] : more.x[at - before], !!data.clock, window.maximum, earliest);
+      if (count === before && kept.length === before) return item;
+      const join = (old, fresh) => kept.map(at => at < before ? old(at) : fresh(at - before));
+      const texts = name => {
+        const old = item[name], fresh = more?.[name];
+        if (!old && !fresh) return null;
+        const mixed = old instanceof PointTexts;
+        return new PointTexts(mixed ? old.base : typeof old === "function" ? old : null,
+          join(at => mixed ? old.list[at] : typeof old === "function" ? at : old?.[at] ?? null, at => listed(fresh, at) ?? null));
+      };
+      const ids = item.ids && before || more?.ids ? join(at => item.ids[at], at => more.ids[at]) : null, next = item.next ?? before;
+      if (ids && new Set(ids).size !== ids.length) throw new TypeError("ChartForgeX: point ids must be unique in their series.");
+      return Object.freeze({ ...item, x: join(at => item.x[at], at => more.x[at]), values: join(at => item.values[at], at => more.values[at]), ids,
+        labels: texts("labels"), texts: texts("texts"), tooltips: texts("tooltips"),
+        keys: Uint32Array.from(join(at => item.keys ? item.keys[at] : at, at => next + at)), next: next + count - before });
+    });
+    checkPoints(series, data.clock, added);
+    const [xDomain, valueDomain] = data.pinned.map(ends => ends.includes(null) ? null : ends);
+    return Object.freeze({ ...data, series: Object.freeze(series), xDomain, valueDomain, xTicks: null, xLabels: null, valueTicks: null, valueLabels: null });
+  }
   // Makes one drawn element read like another of the same shape, reusing its nodes, and records which node stands for which.
   function patch(node, next, nodes) {
     for (const { name } of Array.from(node.attributes)) if (!next.hasAttribute(name)) node.removeAttribute(name);

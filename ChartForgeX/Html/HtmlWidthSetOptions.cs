@@ -28,9 +28,9 @@ public sealed class HtmlWidthSetOptions {
         set => _maxRows = value is null or >= 0 ? value : throw new ArgumentOutOfRangeException(nameof(value), value, "The row limit must be zero or greater.");
     }
 
-    /// <summary>Gets or sets the most periods a line, area or stacked-area chart written by <see cref="HtmlChartRenderer.TryRenderData"/> keeps
+    /// <summary>Gets or sets the most periods a line, area or stacked-area chart, or points a series of a scatter, written by <see cref="HtmlChartRenderer.TryRenderData"/> keeps
     /// when the page appends live values with <c>ChartForgeXRenderer.get(element).append(…)</c>, or null (the default) for no limit
-    /// of its own. The oldest periods leave first. The written chart itself keeps all its values until the first append.</summary>
+    /// of its own. The oldest leave first; the points written with a scatter over numbers count from left to right. The written chart itself keeps all its values until the first append.</summary>
     public int? LiveMaximumPoints {
         get => _liveMaximumPoints;
         set => _liveMaximumPoints = value is null or >= 1 ? value : throw new ArgumentOutOfRangeException(nameof(value), value, "A live window keeps at least one point.");

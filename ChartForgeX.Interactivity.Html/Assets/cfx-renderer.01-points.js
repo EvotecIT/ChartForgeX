@@ -109,6 +109,14 @@
     return {
       name: source?.name || data.label, gapText, count, point, stop: (series, at) => starts[series] + pointOrder(data.series[series]).ranks[at],
       series: data.series.map((series, index) => ({ name: source?.series[index].name ?? series.name, paint: ink(index) })),
+      // Points are ordered by series and x, so a point that moved is looked up by its identity. That of a category, from before
+      // the chart became a scatter, isn't one.
+      ...(scatter && { find(id) {
+        let key = null;
+        try { key = JSON.parse(id); } catch { return -1; }
+        const found = Array.isArray(key) ? locate(data, { seriesId: key[0], categoryId: key[1] }) : null;
+        return found ? this.stop(...found) : -1;
+      } }),
       id(stop) {
         if (!scatter) return data.categories[stop].id;
         const [series, at] = point(stop);

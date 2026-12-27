@@ -1,31 +1,48 @@
+  // Texts of points of which some were given with the chart and written on demand, and others came later: `list` holds a text,
+  // null, or the number `base` writes a text for.
+  class PointTexts {
+    constructor(base, list) { this.base = base; this.list = list; Object.freeze(this); }
+  }
+  const written = texts => typeof texts === "function" || texts instanceof PointTexts;
+  // The points of a series, as a chart is created with them or as they are appended.
+  function capturePoints(item) {
+    const count = item?.values?.length;
+    validateValues(item?.values, count);
+    validateValues(item.x, count);
+    if (item.x.includes(null)) throw new TypeError("ChartForgeX: every scatter point needs a finite x.");
+    const strings = (values, field) => {
+      if (values === undefined || values === null) return null;
+      if (written(values)) return values;
+      if (!Array.isArray(values) || values.length !== count) throw new TypeError("ChartForgeX: scatter " + field + " need one string per point.");
+      return Array.from(values, value => text(value, "a point's " + field));
+    };
+    const ids = strings(item.ids, "ids");
+    if (written(ids)) throw new TypeError("ChartForgeX: point ids need one string per point.");
+    if (ids && new Set(ids).size !== count) throw new TypeError("ChartForgeX: point ids must be unique in their series.");
+    const [texts, tooltips] = [item.texts, item.tooltips].map(list => written(list) ? list : captureTexts(list, count));
+    return { x: item.x.slice(), values: item.values.slice(), ids, labels: strings(item.labels, "labels"), texts, tooltips };
+  }
+  // All points together: how many there are, how far they spread, and instants for a chart over time.
+  function checkPoints(series, clock, added = series) {
+    const sizes = series.map(item => item.values.length);
+    checkSize("scatter", Math.max(0, ...sizes), sizes.length, sizes.reduce((sum, size) => sum + size, 0));
+    const [low, high] = spread(series.map(item => item.x));
+    if (!Number.isFinite(high - low)) throw new RangeError("ChartForgeX: the numeric domain exceeds the supported finite range.");
+    if (clock) for (const item of added) if (item) for (const x of item.x) categoryInstant(x);
+  }
   // Points with a numeric x and y of their own. A point is named by its id, or by its place in the series.
   function captureScatter(input) {
     if (!Array.isArray(input.series)) throw new TypeError("ChartForgeX: a scatter needs series of x and values.");
     const seriesIds = new Set();
-    const sizes = input.series.map(item => Array.isArray(item?.values) ? item.values.length : 0);
-    checkSize("scatter", Math.max(0, ...sizes), sizes.length, sizes.reduce((sum, size) => sum + size, 0));
-    const strings = (values, count, field) => {
-      if (values === undefined || values === null) return null;
-      if (typeof values === "function") return values;
-      if (!Array.isArray(values) || values.length !== count) throw new TypeError("ChartForgeX: scatter " + field + " need one string per point.");
-      return Array.from(values, value => text(value, "a point's " + field));
-    };
     const series = Array.from(input.series, item => {
-      const id = text(item?.id, "series id"), name = text(item?.name, "series name"), count = item.values?.length;
+      const id = text(item?.id, "series id"), name = text(item?.name, "series name");
       if (seriesIds.has(id)) throw new TypeError("ChartForgeX: series ids must be unique.");
       seriesIds.add(id);
-      validateValues(item.values, count);
-      validateValues(item.x, count);
-      if (item.x.includes(null)) throw new TypeError("ChartForgeX: every scatter point needs a finite x.");
-      const ids = strings(item.ids, count, "ids");
-      if (typeof ids === "function") throw new TypeError("ChartForgeX: point ids need one string per point.");
-      if (ids && new Set(ids).size !== count) throw new TypeError("ChartForgeX: point ids must be unique in their series.");
       if (item.radius != null && !(item.radius > 0 && item.radius <= 100)) throw new RangeError("ChartForgeX: a point radius is a number up to 100.");
-      const [texts, tooltips] = [item.texts, item.tooltips].map(list => typeof list === "function" ? list : captureTexts(list, count));
-      return Object.freeze({ id, name, x: item.x.slice(), values: item.values.slice(), ids, labels: strings(item.labels, count, "labels"), texts, tooltips, radius: item.radius ?? null });
+      // The numbers that name points without ids once a live window has moved.
+      const keys = item.keys instanceof Uint32Array ? { keys: item.keys, next: item.next } : null;
+      return Object.freeze({ id, name, ...capturePoints(item), radius: item.radius ?? null, ...keys });
     });
-    const [low, high] = spread(series.map(item => item.x));
-    if (!Number.isFinite(high - low)) throw new RangeError("ChartForgeX: the numeric domain exceeds the supported finite range.");
     const captured = captureValueAxis(input, { type: "scatter", label: text(input.label, "chart label"), temporal: false, step: null,
       categories: Object.freeze([]), series: Object.freeze(series), clock: captureClock(input.clock) });
     [captured.xTicks, captured.xLabels] = captureTicks(input.xTicks, input.xLabels, "x");
@@ -43,16 +60,25 @@
       captured[name] = input[name] ?? null;
     }
     // With a clock, x holds instants in milliseconds.
-    if (captured.clock) for (const item of series) for (const x of item.x) categoryInstant(x);
+    checkPoints(series, captured.clock);
     return Object.freeze(frame(input, captured));
   }
   // A text of one point: listed, or written when it is asked for.
-  const listed = (texts, at) => typeof texts === "function" ? texts(at) : texts?.[at];
+  function listed(texts, at) {
+    if (typeof texts === "function") return texts(at);
+    if (!(texts instanceof PointTexts)) return texts?.[at];
+    const entry = texts.list[at];
+    return typeof entry === "number" ? texts.base(entry) : entry;
+  }
   const pointRadius = (data, series) => data.series[series].radius ?? surface.markerRadius;
-  const pointId = (series, at) => series.ids ? series.ids[at] : String(at);
+  const pointId = (series, at) => series.ids ? series.ids[at] : String(series.keys ? series.keys[at] : at);
   function pointIndex(series, id) {
     if (series.ids) return series.ids.indexOf(id);
     const at = Number(id);
+    if (series.keys) {
+      const found = search(0, series.keys.length, index => series.keys[index], at);
+      return found < series.keys.length && String(series.keys[found]) === id ? found : -1;
+    }
     return Number.isInteger(at) && String(at) === id && at < series.values.length ? at : -1;
   }
   // The lowest and highest value of the lists, the wrong way round when there is none.
@@ -104,6 +130,11 @@
     }
     const lists = data.series.map(series => series.x), [low, high] = spread(data.xTicks ? lists.concat([data.xTicks]) : lists);
     if (data.pinned[0].some(end => end !== null)) return pinnedAxis(low, high, data.pinned[0]);
+    // Ticks over time fall on whole minutes or days wherever the axis ends, so it stays close to the points.
+    if (data.clock && !data.xTicks) {
+      const room = (high - low) / 50, ends = [low - room, high + room];
+      return [...ends, ends];
+    }
     const ticks = data.xTicks ? null : cleanTicks(low, high) || [low, high];
     return ticks ? [ticks[0], ticks[ticks.length - 1], ticks] : [low, high, data.xTicks];
   }

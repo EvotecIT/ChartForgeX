@@ -59,7 +59,7 @@ const chart = ChartForgeXRenderer.create(host, {
 });
 ```
 
-`x` needs a finite number per point; a `null` value leaves the point out. Optional `ids` name the points across updates (without them a point is named by its place in the series), `labels` are shown instead of `x` in tooltips and accessible names, and `texts` replace the plain number of the value. Both axes fit the data on clean steps and don't start at zero. Points that share little room lose their surface ring, by the rule native scatters use, so a crowd stays readable; the ring takes `--cfx-color-surface`. Scatters take `valueTicks`, `valueLabels` and `references`. They change with `update` and `replaceSeries`, not `append`. Readers can [zoom into an area](#part-of-a-chart).
+`x` needs a finite number per point; a `null` value leaves the point out. Optional `ids` name the points across updates (without them a point is named by its place in the series), `labels` are shown instead of `x` in tooltips and accessible names, and `texts` replace the plain number of the value. Both axes fit the data on clean steps and don't start at zero; one over time ends just beyond its first and last point. Points that share little room lose their surface ring, by the rule native scatters use, so a crowd stays readable; the ring takes `--cfx-color-surface`. Scatters take `valueTicks`, `valueLabels` and `references`. They change with `update`, `replaceSeries` and [`append`](#live-windows). Readers can [zoom into an area](#part-of-a-chart).
 
 A scatter also takes `xTitle` and `valueTitle`, the same ticks across as up (`xTicks`, `xLabels`), `xDomain` and `valueDomain` as `[low, high]` when the axes end somewhere other than their data (points outside aren't drawn; `replaceSeries` keeps these ends, and for a .NET chart each end you set, while the others follow the new points), `formatX(value, step)` and `formatValue(value, step)` for ticks of a zoomed axis, and a `clock` (`{}` for UTC) when `x` holds instants in Unix milliseconds. A series takes a `radius` and `tooltips`, which stand in place of a point's x and value when it is hovered.
 
@@ -200,6 +200,14 @@ feed.onmessage = event => {
     values: { dc1: [sample.dc1], dc2: [sample.dc2] }
   }, { maximum: 1000, span: 15 * 60 * 1000 });
 };
+```
+
+A scatter takes `append({ points }, { maximum, span })`, where `points` holds the new points of any of its series by series id, written as in the chart. Give the series of a .NET chart a `ChartSeriesId` so the page knows their ids. `maximum` counts the points of each series. `span` needs a `clock` and is measured from the newest point of all series. Over time the points with the earliest `x` leave first, even when they arrived late; over numbers, those that came first. Points without ids keep the name they started with (`"0"`, `"1"` and so on) as the window moves, so a selection stays on its point. A series has `ids` for all of its points or for none. Points keep their labels, texts and tooltips, new ones without them show plain numbers, and the axes follow the points except at the ends you chose.
+
+```javascript
+chart.append({ points: {
+  warsaw: { x: [Date.now()], values: [21.4], texts: ["21.4 ms"] }
+} }, { maximum: 5000 });
 ```
 
 The window can be written with the chart, so the page only sends new values. `ChartForgeXRenderer.get(element)` returns the chart drawn in a `.chartforgex-data` element, or `null`:

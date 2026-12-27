@@ -1,0 +1,118 @@
+using ChartForgeX.Core;
+using ChartForgeX.Html;
+using ChartForgeX.Primitives;
+using Xunit;
+using static ChartForgeX.Tests.InteractiveChartBrowser;
+
+namespace ChartForgeX.Tests;
+
+/// <summary>Points appended to a scatter in the browser: which leave the window, and what stays with the ones that remain.</summary>
+public sealed class DataScatterLiveBrowserTests {
+    [BrowserFact]
+    public async Task ASelectedPointKeepsItsNameUntilItLeavesTheWindow() {
+        await using var session = await OpenAsync(DataRendererStreamingBrowserTests.Page);
+        var page = session.Page;
+        await page.EvaluateAsync("""
+            () => {
+              window.chart = ChartForgeXRenderer.create(document.getElementById('chart'), { type: 'scatter', label: 'Points',
+                series: [{ id: 'a', name: 'A', x: [9, 2, 7, 4], values: [1, 2, 3, 4], texts: ['one', 'two', 'three', 'four'] }] }, { onSelect() {}, live: { maximum: 4 } });
+              window.names = () => Array.from(document.querySelectorAll('#chart [data-cfx-category]'), node => node.dataset.cfxCategory).sort().join();
+              window.add = (...x) => chart.append({ points: { a: { x, values: x.map(() => 5) } } });
+              window.chosen = () => { const item = chart.selection(); return item ? [item.categoryId, item.x, item.value].join() : 'none'; };
+            }
+            """);
+        await page.Locator("#chart [data-cfx-category='2']").FocusAsync();
+        await page.Keyboard.PressAsync("Enter");
+        await page.EvaluateAsync("() => { add(6); add(1); }");
+        Assert.Equal("2,3,4,5|2,7,3|2", await page.EvaluateAsync<string>("() => [names(), chosen(), document.activeElement.dataset.cfxCategory].join('|')"));
+        // Another series added in between keeps the names too.
+        await page.EvaluateAsync("() => { chart.replaceSeries({ id: 'b', name: 'B', x: [3], values: [3] }); add(8); }");
+        Assert.Equal("none", await page.EvaluateAsync<string>("() => chosen()"));
+        Assert.Equal("0,3,4,5,6", await page.EvaluateAsync<string>("() => names()"));
+        Assert.Equal("a", await page.EvaluateAsync<string>("() => document.activeElement.dataset.cfxSeries"));
+        Assert.Equal("A, 4: four", await page.EvaluateAsync<string>("() => document.querySelector(\"#chart [data-cfx-series='a'][data-cfx-category='3']\").getAttribute('aria-label')"));
+        AssertNoConsoleErrors(session);
+    }
+
+    [BrowserFact]
+    public async Task OverTimeTheEarliestPointsLeaveEvenWhenTheyCameLate() {
+        await using var session = await OpenAsync(DataRendererStreamingBrowserTests.Page);
+        var state = await session.Page.EvaluateAsync<string[]>("""
+            () => {
+              const host = document.getElementById('chart'), start = Date.UTC(2030, 0, 1), at = seconds => start + seconds * 1000;
+              const left = () => Array.from(host.querySelectorAll('[data-cfx-category]'), node => node.dataset.cfxSeries + node.dataset.cfxCategory).sort().join();
+              const point = (id, seconds) => ({ ids: [id], x: [at(seconds)], values: [1] });
+              const create = () => ChartForgeXRenderer.create(host, { type: 'scatter', label: 'Points', clock: {}, series: [
+                { id: 'a', name: 'A', ids: ['10', '20', '30'], x: [at(10), at(20), at(30)], values: [1, 2, 3] }, { id: 'b', name: 'B', ids: ['12'], x: [at(12)], values: [1] }] });
+              const states = [];
+              let chart = create();
+              chart.append({ points: { a: point('15', 15) } }, { maximum: 3 });
+              states.push(left());
+              chart.append({ points: { a: point('5', 5) } }, { maximum: 3 });
+              states.push(left());
+              // The newest point of any series sets the span.
+              chart.append({ points: { a: point('45', 45) } }, { span: 20000 });
+              states.push(left());
+              chart.append({ points: { b: { x: [at(46)], values: [1] } } });
+              states.push(left());
+              // What is refused leaves the chart as it was.
+              const refused = change => { try { chart.append(...change); return 'taken'; } catch (error) { return error.constructor.name; } };
+              states.push([[{ points: { c: point('1', 50) } }], [{ categories: [], values: {} }], [{ points: { a: point('45', 50) } }], [{ points: { a: { x: [at(50)], values: [1] } } }],
+                [{ points: { a: { ids: ['x'], x: [null], values: [1] } } }], [{ points: { a: { ids: ['x'], x: [9e15], values: [1] } } }], [{ points: { a: null } }]].map(refused).join());
+              states.push(left());
+              // The axis follows the points instead of ending on the next round step.
+              const box = node => node.getBoundingClientRect(), dots = Array.from(host.querySelectorAll('[data-cfx-category] [data-cfx-ink], [data-cfx-category][data-cfx-ink]')), grid = Array.from(host.querySelectorAll('svg line')).map(box).sort((a, b) => b.width - a.width)[0];
+              const right = Math.max(...dots.map(dot => box(dot).right));
+              states.push(String(dots.length > 0 && grid.right - right < grid.width * .04 && right < grid.right + 1));
+              chart = ChartForgeXRenderer.create(host, { type: 'scatter', label: 'Points', series: [{ id: 'a', name: 'A', x: [1], values: [1] }] });
+              states.push(refused([{ points: { a: { x: [2], values: [2] } } }, { span: 5 }]));
+              return states;
+            }
+            """);
+        Assert.Equal(new[] { "a15,a20,a30,b12", "a15,a20,a30,b12", "a30,a45", "a30,a45,b1", "TypeError,TypeError,TypeError,TypeError,TypeError,TypeError,TypeError", "a30,a45,b1", "true", "TypeError" }, state);
+        AssertNoConsoleErrors(session);
+    }
+
+    [BrowserFact]
+    public async Task ANativeScatterTakesPointsWithTheWindowItWasWrittenWith() {
+        if (!Enabled) return;
+        var data = Chart.Create().Title("Latency").Size(640, 380).AddScatter("Load", new[] { new ChartPoint(1, 10), new ChartPoint(2, 20), new ChartPoint(3, 30) });
+        data.Options.ValueUnit = "ms";
+        data.Options.YAxis.Min = 0;
+        var options = new HtmlWidthSetOptions { Hover = true, LiveMaximumPoints = 3 };
+        await using var session = await OpenAsync(DataRendererLiveBrowserTests.Page(DataRendererLiveBrowserTests.Host(data, options, "chart"), 700), 760, 700);
+        var page = session.Page;
+        await page.EvaluateAsync("() => { window.chart = ChartForgeXRenderer.get(document.querySelector('#chart .chartforgex-data')); window.id = document.querySelector('#chart [data-cfx-series]').dataset.cfxSeries; }");
+        const string Tip = "() => document.getElementById('cfx-e-tip').innerText.split('\\n').filter(Boolean).join('|')";
+        await page.Locator("#chart .cfx-h-stop").FocusAsync();
+        await page.Keyboard.PressAsync("ArrowLeft");
+        var before = await page.EvaluateAsync<string>(Tip);
+        Assert.Contains("20", before, StringComparison.Ordinal);
+        // The readout stays on its point, with the text it was written with, and the new point brings its own.
+        await page.EvaluateAsync("() => { chart.append({ points: { [id]: { x: [90], values: [40], labels: ['Ninety'], texts: ['40 ms'] } } }); }");
+        Assert.Equal(before, await page.EvaluateAsync<string>(Tip));
+        await page.Keyboard.PressAsync("End");
+        Assert.Equal("Ninety|Load|40 ms", await page.EvaluateAsync<string>(Tip));
+        Assert.Equal("3", await page.Locator("#chart .cfx-h-stop").GetAttributeAsync("aria-valuemax"));
+        AssertNoConsoleErrors(session);
+    }
+
+    [BrowserFact]
+    public async Task ALongFeedStaysAtTheSizeOfItsWindow() {
+        await using var session = await OpenAsync(DataRendererStreamingBrowserTests.Page);
+        var state = await session.Page.EvaluateAsync<string>("""
+            () => {
+              const host = document.getElementById('chart'), value = at => Math.sin(at) * 50;
+              const points = (from, count) => ({ x: Array.from({ length: count }, (_, at) => from + at), values: Array.from({ length: count }, (_, at) => value(from + at)) });
+              const chart = ChartForgeXRenderer.create(host, { type: 'scatter', label: 'Feed', series: [{ id: 'a', name: 'A', ...points(0, 5000) }] }, { onSelect() {}, live: { maximum: 5000 } });
+              const nodes = () => host.getElementsByTagName('*').length, before = nodes();
+              for (let step = 0; step < 100; step++) chart.append({ points: { a: points(5000 + step * 50, 50) } });
+              const whole = ChartForgeXRenderer.create(Object.assign(document.body.appendChild(document.createElement('div')), { style: 'width:640px' }), { type: 'scatter', label: 'Feed', series: [{ id: 'a', name: 'A', ...points(5000, 5000) }] });
+              const inked = scope => Array.from(scope.querySelectorAll('svg path'), node => node.getAttribute('d')).join();
+              return [Math.abs(nodes() - before) < 12, inked(host).length > 1000 && inked(host).includes(inked(document.body.lastElementChild).slice(0, 5000))].join();
+            }
+            """);
+        Assert.Equal("true,true", state);
+        AssertNoConsoleErrors(session);
+    }
+}
