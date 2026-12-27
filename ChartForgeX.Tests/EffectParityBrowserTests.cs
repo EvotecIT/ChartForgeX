@@ -5,6 +5,7 @@ using ChartForgeX.Composition;
 using ChartForgeX.Effects;
 using ChartForgeX.Primitives;
 using ChartForgeX.Rendering;
+using ChartForgeX.Themes;
 using Xunit;
 using static ChartForgeX.Tests.InteractiveChartBrowser;
 
@@ -42,6 +43,18 @@ public sealed class EffectParityBrowserTests {
             var png = ImageComposition.Create(Width, Height, Backdrop).FillRectangle(20, 20, 90, 70, First).DrawLayer(layer, 0, 0, mode, orderedDither: false).ToPng();
             cases.Add(("blend-" + css, Svg("", "<rect x='20' y='20' width='90' height='70' fill='#f59e0b'/><rect x='60' y='45' width='80' height='50' fill='#38bdf8' fill-opacity='.6' style='mix-blend-mode:"
                 + css + "'/>"), png));
+        }
+        foreach (var mode in new[] { ThemeMode.Light, ThemeMode.Dark }) {
+            var colors = VisualTheme.Graphite().Resolve(mode);
+            var preset = VisualThemeEffects.Frosted(mode);
+            // The tile outline is left out: SVG and PNG centre that stroke differently with or without effects.
+            var effects = new VisualThemeEffects(tileElevation: preset.TileElevation, glass: new VisualGlass(preset.Glass!.Sigma, preset.Glass.TintOpacity, edgeOpacity: 0),
+                grain: preset.Grain, vignette: preset.Vignette);
+            var canvas = VisualCanvas.Create(Width, Height).RasterScale(1).Theme(VisualTheme.Graphite().WithEffects(effects, effects)).ThemeMode(mode)
+                .BackdropStyle(VisualCanvasBackdropStyle.Plain).AddLightStreak(0, 120, 200, 20, 12, colors.Accent)
+                .AddTaperedStroke(new[] { new ChartPoint(5, 20), new ChartPoint(60, 60), new ChartPoint(150, 130) }, 10, 0, colors.Accent, colors.Accent.WithAlpha(0), smooth: true)
+                .AddInfoTile(70, 30, 110, 80, " ", " ", " ", accent: colors.ElevatedSurface);
+            cases.Add(("canvas-" + mode.ToString().ToLowerInvariant(), canvas.ToSvg("parity"), canvas.ToPng()));
         }
         var html = new StringBuilder("<!doctype html><html><body>");
         foreach (var item in cases) html.Append("<div data-case='").Append(item.Name).Append("'><img src='data:image/svg+xml;base64,").Append(Convert.ToBase64String(Encoding.UTF8.GetBytes(item.Svg)))
@@ -82,6 +95,7 @@ public sealed class EffectParityBrowserTests {
     private static int Maximum(string name) => name switch {
         "blur-2" or "shadow-3" => 30,
         "blend-soft-light" => 16,
+        "canvas-light" or "canvas-dark" => 48,
         _ => name.StartsWith("blend-", StringComparison.Ordinal) ? 2 : 8
     };
 

@@ -1,0 +1,146 @@
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using ChartForgeX.Effects;
+using ChartForgeX.Primitives;
+using ChartForgeX.Raster;
+using ChartForgeX.Rendering;
+
+namespace ChartForgeX.Composition;
+
+/// <summary>A tile's blurred backdrop on a coarse grid, plus the tint that keeps its text readable.</summary>
+internal sealed class VisualCanvasGlassSurface {
+    internal VisualCanvasGlassSurface(RgbaImage image, ChartRect bounds, ChartColor top, ChartColor bottom) {
+        Image = image; Bounds = bounds; TintTop = top; TintBottom = bottom;
+    }
+    internal RgbaImage Image { get; }
+    /// <summary>Where the image is drawn, in canvas units. It covers the tile and is clipped to it.</summary>
+    internal ChartRect Bounds { get; }
+    internal ChartColor TintTop { get; }
+    internal ChartColor TintBottom { get; }
+}
+
+/// <summary>Effect geometry and pixels shared by the SVG and PNG canvas renderers, so both draw the same thing.</summary>
+internal static class VisualCanvasEffects {
+    internal const int GrainTile = 128;
+    private const double MinimumTextContrast = 4.5;
+
+    /// <summary>How many bottom layers belong to the backdrop: images that cover the whole canvas.</summary>
+    internal static int BackdropLayers(VisualCanvas canvas) {
+        var count = 0;
+        while (count < canvas.Layers.Count && canvas.Layers[count] is VisualCanvasImageLayer image && image.X <= 0 && image.Y <= 0
+            && image.X + image.Width >= canvas.DesignWidth && image.Y + image.Height >= canvas.DesignHeight) count++;
+        return count;
+    }
+
+    /// <summary>Whether there is a backdrop to put grain or a vignette on; a transparent canvas floats over a foreign image.</summary>
+    internal static bool HasBackdrop(VisualCanvas canvas) =>
+        canvas.BackdropStyle != VisualCanvasBackdropStyle.Transparent || BackdropLayers(canvas) > 0;
+
+    internal static bool UsesGlass(VisualCanvasLayer layer, ResolvedVisualCanvasStyle theme) =>
+        theme.Effects.Glass != null && layer is VisualCanvasInfoTileLayer { SurfaceStyle: VisualCanvasInfoTileSurfaceStyle.Glass };
+
+    /// <summary>Opacity stops of the vignette from the centre (0) to the corners (1), on a smooth ramp.</summary>
+    internal static IReadOnlyList<RasterGradientStop> VignetteStops(VisualVignette vignette) {
+        const int steps = 6;
+        var stops = new List<RasterGradientStop>(steps + 1);
+        for (var index = 0; index <= steps; index++) {
+            var amount = index / (double)steps;
+            stops.Add(new RasterGradientStop(vignette.Start + (1 - vignette.Start) * amount,
+                vignette.Color.WithOpacity(vignette.Opacity * vignette.Color.A / 255d * amount * amount * (3 - 2 * amount))));
+        }
+        return stops;
+    }
+
+    /// <summary>One repeating tile of seeded black and white specks in eight opacity levels, which keeps the PNG small.</summary>
+    internal static RgbaImage Grain(VisualGrain grain) {
+        var pixels = new byte[GrainTile * GrainTile * 4];
+        var state = unchecked((uint)grain.Seed * 2654435761u) ^ 0x9E3779B9u;
+        if (state == 0) state = 1;
+        for (var at = 0; at < pixels.Length; at += 4) {
+            state ^= state << 13; state ^= state >> 17; state ^= state << 5;
+            var alpha = (byte)Math.Round(255 * grain.Opacity * ((state >> 8) & 7) / 7d);
+            if (alpha == 0) continue;
+            pixels[at] = pixels[at + 1] = pixels[at + 2] = (state >> 16 & 1) == 0 ? (byte)0 : (byte)255;
+            pixels[at + 3] = alpha;
+        }
+        return new RgbaImage(GrainTile, GrainTile, pixels);
+    }
+
+    /// <summary>Blurs what the canvas shows behind a tile and picks the lightest tint that keeps the tile text at 4.5:1.</summary>
+    /// <remarks>A blur of sigma s holds no detail finer than about s, so the region is averaged down to cells of s / 3
+    /// first. That makes even a full-canvas glass cheap, and its embedded PNG a few kilobytes.</remarks>
+    internal static VisualCanvasGlassSurface CaptureGlass(RgbaCanvas canvas, double canvasWidth, double canvasHeight, ChartRect tile,
+        ResolvedVisualCanvasStyle theme) {
+        var glass = theme.Effects.Glass!;
+        var cell = Math.Max(1, Math.Min(8, Math.Floor(glass.Sigma / 3)));
+        var margin = (int)Math.Ceiling(glass.Sigma * 3 / cell);
+        int left = (int)Math.Floor(tile.X / cell) - 1, top = (int)Math.Floor(tile.Y / cell) - 1;
+        int columns = (int)Math.Ceiling(tile.Right / cell) + 1 - left, rows = (int)Math.Ceiling(tile.Bottom / cell) + 1 - top;
+        var source = canvas.BorrowDeviceSurfaceForEffects();
+        var density = canvas.PixelsPerUnit;
+        int wide = columns + margin * 2, high = rows + margin * 2;
+        var cells = new byte[checked(wide * high * 4)];
+        for (var row = 0; row < high; row++) {
+            Span(top - margin + row, cell, canvasHeight, density, source.Height, out var y0, out var y1);
+            for (var column = 0; column < wide; column++) {
+                Span(left - margin + column, cell, canvasWidth, density, source.Width, out var x0, out var x1);
+                Average(source, x0, y0, x1, y1, cells, (row * wide + column) * 4);
+            }
+        }
+        var sigma = RasterEffectPlan.SigmaQ8(glass.Sigma / cell, nameof(glass));
+        var plan = RasterEffectPlan.Blur(new RasterEffectRegion(0, 0, wide, high), sigma, sigma);
+        var blurred = RasterEffects.Execute(RasterEffectPreflight.Prepare(new[] { plan }, new[] { new RgbaImage(wide, high, cells) }), 0, false, CancellationToken.None);
+        var pixels = new byte[columns * rows * 4];
+        for (var row = 0; row < rows; row++)
+            Buffer.BlockCopy(blurred.Image.Pixels, ((row + margin - blurred.Region.Y) * blurred.Image.Width + margin - blurred.Region.X) * 4,
+                pixels, row * columns * 4, columns * 4);
+        var opacity = TintOpacity(pixels, glass, theme);
+        return new VisualCanvasGlassSurface(new RgbaImage(columns, rows, pixels), new ChartRect(left * cell, top * cell, columns * cell, rows * cell),
+            (glass.Tint ?? theme.TileGlassTop).WithOpacity(opacity), (glass.Tint ?? theme.TileGlassBottom).WithOpacity(opacity));
+    }
+
+    // Cells outside the canvas repeat its edge, so a tile near a border does not fade toward transparent black.
+    private static void Span(int index, double cell, double limit, double density, int pixels, out int start, out int end) {
+        var position = Math.Max(0, Math.Min(index * cell, Math.Max(0, limit - cell)));
+        start = Math.Min(pixels - 1, (int)Math.Floor(position * density));
+        end = Math.Max(start + 1, Math.Min(pixels, (int)Math.Floor((position + cell) * density)));
+    }
+
+    private static void Average(RgbaImage source, int x0, int y0, int x1, int y1, byte[] target, int output) {
+        long r = 0, g = 0, b = 0, a = 0;
+        for (var y = y0; y < y1; y++) for (int at = (y * source.Width + x0) * 4, end = (y * source.Width + x1) * 4; at < end; at += 4) {
+            int alpha = source.Pixels[at + 3];
+            r += source.Pixels[at] * alpha; g += source.Pixels[at + 1] * alpha; b += source.Pixels[at + 2] * alpha; a += alpha;
+        }
+        if (a == 0) return;
+        target[output] = (byte)((r + a / 2) / a); target[output + 1] = (byte)((g + a / 2) / a); target[output + 2] = (byte)((b + a / 2) / a);
+        var count = (long)(x1 - x0) * (y1 - y0);
+        target[output + 3] = (byte)((a + count / 2) / count);
+    }
+
+    private static double TintOpacity(byte[] pixels, VisualGlass glass, ResolvedVisualCanvasStyle theme) {
+        ChartColor darkest = ChartColor.White, lightest = ChartColor.Black;
+        int low = int.MaxValue, high = -1;
+        for (var at = 0; at < pixels.Length; at += 4) {
+            var weight = pixels[at] * 299 + pixels[at + 1] * 587 + pixels[at + 2] * 114;
+            // What shows through a translucent cell is unknown, so assume the worst on both sides.
+            if (pixels[at + 3] < 255) { darkest = ChartColor.Black; low = -1; lightest = ChartColor.White; high = int.MaxValue; break; }
+            if (weight < low) { low = weight; darkest = ChartColor.FromRgb(pixels[at], pixels[at + 1], pixels[at + 2]); }
+            if (weight > high) { high = weight; lightest = ChartColor.FromRgb(pixels[at], pixels[at + 1], pixels[at + 2]); }
+        }
+        var opacity = glass.TintOpacity;
+        while (opacity < .95 && !Readable(opacity)) opacity = Math.Min(.95, opacity + .05);
+        return opacity;
+
+        bool Readable(double tint) {
+            foreach (var fill in new[] { glass.Tint ?? theme.TileGlassTop, glass.Tint ?? theme.TileGlassBottom })
+                foreach (var behind in new[] { darkest, lightest }) {
+                    var surface = ChartColorMath.CompositeOverOpaque(fill.WithOpacity(tint), behind);
+                    foreach (var text in new[] { theme.TileValueColor, theme.TileLabelColor, theme.TileDetailColor })
+                        if (ChartColorMath.ContrastRatio(ChartColorMath.CompositeOverOpaque(text, surface), surface) < MinimumTextContrast) return false;
+                }
+            return true;
+        }
+    }
+}

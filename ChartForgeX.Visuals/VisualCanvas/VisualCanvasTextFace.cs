@@ -86,6 +86,22 @@ internal readonly struct VisualCanvasTextFace {
         else canvas.DrawText(x, top, text, color, fontSize, _face.Font);
     }
 
+    /// <summary>Draws the theme halo behind text placed by <see cref="Draw"/>; does nothing when the theme has none.</summary>
+    public void DrawHalo(RgbaCanvas canvas, double x, double y, string text, double fontSize, ResolvedVisualCanvasStyle theme) {
+        if (string.IsNullOrEmpty(text) || !(theme.TextHaloColor is ChartColor color)) return;
+        var reach = theme.Effects.TextHalo!.Width;
+        var density = Math.Max(1, canvas.PixelsPerUnit);
+        // The margin leaves room for the halo and for glyph overhang past the advance width.
+        var margin = Math.Ceiling(reach + fontSize * .5);
+        double left = Math.Floor(x - margin), top = Math.Floor(y - margin);
+        var width = (int)Math.Ceiling(DrawAdvance(text, fontSize) + margin * 2 + 1); var height = (int)Math.Ceiling(fontSize * 1.4 + margin * 2 + 1);
+        var mask = new RgbaCanvas(width, height, 1, null, density, useDefaultOutlineFont: false);
+        Draw(mask, x - left, y - top, text, ChartColor.White, fontSize);
+        var halo = new byte[mask.Pixels.Length];
+        RasterTextStroke.Paint(halo, mask.Pixels, width * density, height * density, Math.Max(1, (int)Math.Ceiling(reach * density)), color);
+        canvas.DrawImageTransformed(width * density, height * density, halo, 1d / density, 0, 0, 1d / density, left, top);
+    }
+
     /// <summary>The largest size up to <paramref name="fontSize"/> at which the runs, set side by side, fit the width.</summary>
     public double FitSize(IEnumerable<string> runs, double fontSize, double maxWidth) {
         var size = fontSize;
