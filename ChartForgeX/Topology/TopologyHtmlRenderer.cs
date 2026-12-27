@@ -587,18 +587,18 @@ public sealed partial class TopologyHtmlRenderer {
     }
 
     // A page of an Auto topology paints its polished background per mode from the scoped rule on its body.
-    internal static (AutoThemeStyle? Page, string Style) PageTheme(TopologyChart chart, TopologyRenderOptions options) {
+    internal static (AutoThemeStyle? Page, string Style) PageTheme(TopologyChart chart, TopologyRenderOptions options, string? fontStyle = null) {
         var theme = new TopologyPaint(chart.Theme, chart.ThemeMode, options.SvgColorVariables);
         var page = AutoThemeStyle.ForHtml(chart.Theme, chart.ThemeMode, options.SvgColorVariables);
-        if (page == null) return (null, BuildPageStyle(options, theme));
+        if (page == null) return (null, BuildPageStyle(options, theme, fontStyle));
         string Background(ThemeMode mode) => ChartForgeX.Rendering.ChartSurfacePolish.CssGradient(chart.Theme.Resolve(mode).Background);
         page.WithPageBackground(Background);
-        return (page, ChartForgeX.Typography.ChartFontAssets.StyleSheet + BuildStyleSheet(CssClassPrefix(options), CssFontFamily(theme.FontFamily),
+        return (page, (fontStyle ?? ChartForgeX.Typography.ChartFontAssets.StyleSheet) + BuildStyleSheet(CssClassPrefix(options), CssFontFamily(theme.FontFamily),
             AutoThemeStyle.Var(AutoThemeStyle.PageBackground, Background(ThemeMode.Light))) + page.StyleSheet);
     }
 
-    internal static string BuildPageStyle(TopologyRenderOptions options, TopologyPaint theme) {
-        return ChartForgeX.Typography.ChartFontAssets.StyleSheet + BuildStyleSheet(CssClassPrefix(options), CssFontFamily(theme.FontFamily), theme.Background);
+    internal static string BuildPageStyle(TopologyRenderOptions options, TopologyPaint theme, string? fontStyle = null) {
+        return (fontStyle ?? ChartForgeX.Typography.ChartFontAssets.StyleSheet) + BuildStyleSheet(CssClassPrefix(options), CssFontFamily(theme.FontFamily), theme.Background);
     }
 
     internal static string GetCssClassPrefix(TopologyRenderOptions options) => CssClassPrefix(options);

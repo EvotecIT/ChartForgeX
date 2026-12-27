@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using ChartForgeX.Html;
 using ChartForgeX.Topology;
 
@@ -12,11 +14,15 @@ public sealed partial class HtmlInteractiveTopologyRenderer {
     public HtmlChartLocalization Localization { get; } = new HtmlChartLocalization();
 
     /// <summary>
-    /// Gets or sets how the HTML supplies the drawing's text. Automatic carries a copy of each eligible font in every topology,
-    /// often about 1 MB each; Browser uses the fonts of the page and its reader and adds none. Region layouts always use the
+    /// Gets or sets how the HTML supplies the drawing's text. Automatic uses the bundled faces of a complete page. Fragments and
+    /// other fonts carry a copy in every topology, often about 1 MB each; Browser uses the fonts of the page and its reader and adds none. Region layouts always use the
     /// browser's fonts, and presentation callbacks keep their own SVG. Default: <see cref="HtmlChartTextPresentation.Automatic"/>.
     /// </summary>
     public HtmlChartTextPresentation TextPresentation { get; set; } = HtmlChartTextPresentation.Automatic;
+
+    /// <summary>Gets or sets the WOFF2 file names and SHA-256 hex digests already supplied by the host of complete pages.</summary>
+    /// <remarks>Only matching faces are omitted. See <see cref="ChartForgeX.Typography.ChartFontAssets.WebFontHashes"/>.</remarks>
+    public IReadOnlyDictionary<string, string>? HostFontHashes { get; set; }
 
     private readonly TopologyHtmlRenderer _staticRenderer = new();
 
@@ -103,7 +109,11 @@ public sealed partial class HtmlInteractiveTopologyRenderer {
         Func<PreparedTopology, string>? renderSvg) {
         if (chart == null) throw new ArgumentNullException(nameof(chart));
         options = Prepare(options ?? chart.DefaultRenderOptions);
-        var (page, pageStyle) = TopologyHtmlRenderer.PageTheme(chart, options);
+        var content = HtmlPageFonts.Share(_staticRenderer.RenderInteractiveFragment(chart, options, includeAssets: false, assetSource: "document",
+            renderSvg: renderSvg ?? DefaultSvg(chart, options), htmlText: Localization.ForTopology(chart.Accessibility.Language)));
+        // The scenario panel is the only control that shows monospace text, and only for steps with a payload.
+        var monospace = HtmlPageFonts.UsesMonospace(content) || chart.Scenarios.Any(scenario => scenario.Steps.Any(step => !string.IsNullOrEmpty(step.Payload)));
+        var (page, pageStyle) = TopologyHtmlRenderer.PageTheme(chart, options, ChartForgeX.Typography.ChartFontAssets.StyleSheetForPage(HostFontHashes, monospace));
         var title = string.IsNullOrWhiteSpace(chart.Title) ? chart.Labels.UntitledTopology : chart.Title!;
         var writer = new HtmlMarkupWriter();
         writer.Doctype().Line()
@@ -113,7 +123,7 @@ public sealed partial class HtmlInteractiveTopologyRenderer {
         writer.EndElement().Line()
             .StartElement("body").Attribute(ChartForgeX.Themes.AutoThemeStyle.ScopeAttribute, page?.Id)
             .Attribute(ChartForgeX.Themes.AutoThemeStyle.Attribute, page == null ? null : ChartForgeX.Themes.AutoThemeStyle.AttributeValue).EndStartElement().Line()
-            .RawTrusted(_staticRenderer.RenderInteractiveFragment(chart, options, includeAssets: false, assetSource: "document", renderSvg: renderSvg ?? DefaultSvg(chart, options), htmlText: Localization.ForTopology(chart.Accessibility.Language))).Line()
+            .RawTrusted(content).Line()
             .RawTrusted(externalAssets == null ? InteractionScriptTag(options) : string.Empty);
         if (externalAssets != null) HtmlInteractiveAssetFiles.WriteScript(writer, externalAssets, HtmlInteractiveAssetFiles.TopologyScript(options), TopologyHtmlRenderer.Nonce(options));
         writer.Line()

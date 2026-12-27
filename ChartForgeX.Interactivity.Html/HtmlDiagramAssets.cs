@@ -12,7 +12,7 @@ internal static class HtmlDiagramAssets {
     internal static string Style => StyleResource.Value;
 
     private static string Read(string name) {
-        var resourceName = "ChartForgeX.Interactivity.Html.Assets." + name;
+        var resourceName = "ChartForgeX.Interactivity.Html.Assets.compact." + name;
         using var stream = typeof(HtmlDiagramAssets).Assembly.GetManifestResourceStream(resourceName);
         if (stream == null) throw new InvalidOperationException("Embedded interactive diagram asset not found: " + resourceName);
         using var reader = new StreamReader(stream);

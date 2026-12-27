@@ -62,7 +62,7 @@ internal sealed class HtmlInteractiveDiagramRenderer {
                 .StartElement("html").Attribute("lang", language).Attribute("dir", Localization.DirectionAttribute).EndStartElement().Line()
                 .StartElement("head").EndStartElement().Line();
             // A full page registers the product faces for its HTML heading, as chart pages do; fragments leave fonts to the host.
-            HtmlChartRenderer.WriteDocumentHead(writer, name, ChartForgeX.Typography.ChartFontAssets.StyleSheet + HtmlDiagramAssets.Style
+            HtmlChartRenderer.WriteDocumentHead(writer, name, HtmlPageFonts.StyleSheet(svg.Svg + fontFamily, Options.HostFontHashes) + HtmlDiagramAssets.Style
                 + "body{margin:0;background:" + (pageTheme == null ? Background(mode) : AutoThemeStyle.Var(AutoThemeStyle.PageBackground, Background(mode)))
                 + ";" + HtmlSurfacePolish.BrowserTextPolishCss + "}" + pageTheme?.StyleSheet);
             writer.EndElement().Line()
@@ -91,7 +91,9 @@ internal sealed class HtmlInteractiveDiagramRenderer {
         }
         writer.StartElement("div").Attribute("class", "cfx-diagram-stage").Attribute("data-cfx-diagram-stage", "true").EndStartElement()
             .RawTrusted(svg.Svg).EndElement().Line();
-        HtmlCapturedFontAssets.Write(writer, svg.Fonts);
+        var captured = new HtmlMarkupWriter();
+        HtmlCapturedFontAssets.Write(captured, svg.Fonts);
+        writer.RawTrusted(page ? HtmlPageFonts.Share(captured.Build()) : captured.Build());
         if (family == "sequence") WritePlayback(writer);
         // Without the runtime the static SVG stays a complete image; the hint appears once exploration is available.
         writer.StartElement("p").Attribute("class", "cfx-diagram-readout").Attribute("data-cfx-diagram-readout", "true")

@@ -95,6 +95,7 @@ internal static partial class SmokeTests {
                 .ActiveScenario("ops-route")
                 .DeepLinkState();
         });
+        html = CompactAssetSources.Expand(html);
 
         Assert(html.Contains("<title>Interactive security posture</title>", StringComparison.Ordinal), "Interactive HTML should use the configured page title.");
         Assert(html.Contains("data-cfx-asset-source=\"document\"", StringComparison.Ordinal), "Interactive pages should declare document-owned assets on their chart section.");
@@ -185,10 +186,11 @@ internal static partial class SmokeTests {
             options.Interaction.ChartId = "embedded-security-posture";
             options.Interaction.Enable(ChartInteractionFeatures.Zoom | ChartInteractionFeatures.Pan | ChartInteractionFeatures.Export);
         });
+        fragment = CompactAssetSources.Expand(fragment);
         Assert(fragment.Contains("data-cfx-interactive-assets=\"true\"", StringComparison.Ordinal), "Interactive fragments should include embeddable CSS assets.");
         Assert(fragment.Contains("data-cfx-asset-source=\"inline\"", StringComparison.Ordinal), "Self-contained interactive fragments should declare inline assets.");
         Assert(!fragment.Contains("\n:root {", StringComparison.Ordinal) && !fragment.Contains("\nbody {", StringComparison.Ordinal) && !fragment.Contains("\n* {", StringComparison.Ordinal), "Interactive fragments should not inject page-level CSS selectors into host documents.");
-        Assert(fragment.Contains(".cfx-interactive-chart, .cfx-interactive-chart * {", StringComparison.Ordinal), "Interactive fragment CSS should scope reset rules to the embedded chart subtree.");
+        Assert(fragment.Contains(".cfx-interactive-chart,.cfx-interactive-chart *{", StringComparison.Ordinal), "Interactive fragment CSS should scope reset rules to the embedded chart subtree.");
         Assert(fragment.Contains("class=\"cfx-interactive-chart\"", StringComparison.Ordinal), "Interactive fragments should include the reusable interactive chart section.");
         Assert(fragment.Contains("data-cfx-chart-id=\"embedded-security-posture\"", StringComparison.Ordinal), "Interactive fragments should preserve configured chart ids for host synchronization.");
         Assert(fragment.Contains("cfxRuntimeBound", StringComparison.Ordinal), "Interactive fragments should guard chart roots against duplicate event binding when embedded several times.");
@@ -203,7 +205,7 @@ internal static partial class SmokeTests {
         Assert(!assetlessFragment.Contains("data-cfx-interactive-assets=\"true\"", StringComparison.Ordinal), "Asset-light interactive fragments should omit inline interactive chart CSS assets.");
         Assert(assetlessFragment.Contains("data-cfx-asset-source=\"host\"", StringComparison.Ordinal), "Asset-light interactive fragments should declare that the embedding host owns their assets.");
         Assert(!assetlessFragment.Contains("<script>", StringComparison.Ordinal), "Asset-light interactive fragments should omit the inline interactive chart runtime script.");
-        Assert(HtmlInteractiveChartRenderer.StyleSheet.Contains(".cfx-interactive-chart, .cfx-interactive-chart * {", StringComparison.Ordinal), "Host-registered interactive chart CSS should remain scoped to chart fragments.");
+        Assert(HtmlInteractiveChartRenderer.StyleSheet.Contains(".cfx-interactive-chart,.cfx-interactive-chart *{", StringComparison.Ordinal), "Host-registered interactive chart CSS should remain scoped to chart fragments.");
         Assert(HtmlInteractiveChartRenderer.Script.Contains("cfxRuntimeBound", StringComparison.Ordinal), "Host-registered interactive chart runtime should keep duplicate binding guards.");
         Assert(!HtmlInteractiveChartRenderer.Script.Contains("<script>", StringComparison.Ordinal), "Host-registered interactive chart runtime should return raw JavaScript for library registration.");
 
@@ -213,7 +215,7 @@ internal static partial class SmokeTests {
             options.Interaction.Features = ChartInteractionFeatures.Tooltips;
         };
         var noResetChart = SampleChart();
-        var noReset = noResetChart.ToInteractiveHtmlPage(tooltipOnlyOptions);
+        var noReset = CompactAssetSources.Expand(noResetChart.ToInteractiveHtmlPage(tooltipOnlyOptions));
         var noResetSection = noResetChart.ToInteractiveHtmlFragmentWithoutAssets(tooltipOnlyOptions);
         Assert(!noResetSection.Contains("data-cfx-reset=\"true\"", StringComparison.Ordinal), "Interactive HTML should allow reset controls to be suppressed.");
         Assert(!noResetSection.Contains("data-cfx-zoom=", StringComparison.Ordinal), "Interactive HTML should hide zoom controls when zoom is disabled.");

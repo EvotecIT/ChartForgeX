@@ -113,6 +113,20 @@
       if (--entry.references === 0) { document.fonts.delete(entry.face); if (registrations.get(identity) === entry) registrations.delete(identity); }
     } });
   };
+  // A complete page already carries the product faces for its own text, so its records name the family instead of repeating
+  // the bytes. A constructed stylesheet binds the captured alias to that face without touching the drawing.
+  const pageFamilies = ['Archivo', 'JetBrains Mono'], pageRoots = new Map(), pageAliases = new Set();
+  let pageSheet;
+  const pageFace = ({ alias, weight, style }, family) => ({ release: () => {}, ready: Promise.resolve()
+    .then(() => document.fonts.load(style + ' ' + weight + ' 16px "' + family + '"')).then(faces => {
+      if (!faces.length) throw new TypeError('The page does not register ' + family + '.');
+      if (pageAliases.has(alias)) return;
+      if (!pageSheet) {
+        const sheet = new CSSStyleSheet();
+        document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet]; pageSheet = sheet;
+      }
+      pageSheet.insertRule('[data-cfx-owned-font-text="' + alias + '"]{font-family:"' + family + '",sans-serif}'); pageAliases.add(alias);
+    }) });
   const records = root => Array.from(root.querySelectorAll('template[data-cfx-font-root],template[data-cfx-font-face]'));
   const copyBindings = (source, destination) => {
     for (const record of records(destination)) record.remove();
@@ -125,12 +139,14 @@
     let total = 0;
     for (const record of bindings.filter(node => node.hasAttribute('data-cfx-font-root'))) {
       const id = record.dataset.cfxFontRoot, length = Number(record.dataset.cfxFontByteLength), payload = record.content.textContent;
-      if (!attributesAre(record, ['data-cfx-font-root', 'data-cfx-font-byte-length']) || !/^[a-f0-9]{64}$/.test(id || '')
+      const family = record.dataset.cfxFontFamily, expected = ['data-cfx-font-root', 'data-cfx-font-byte-length'];
+      if (family !== undefined) expected.push('data-cfx-font-family');
+      if (!attributesAre(record, expected) || family !== undefined && (!pageFamilies.includes(family) || payload) || !/^[a-f0-9]{64}$/.test(id || '')
         || !Number.isSafeInteger(length) || length < 1 || length > maximumRootBytes || roots.has(id)
         || roots.size >= maximumRoots || (total += length) > maximumDistinctBytes
         || Array.from(record.content.childNodes).some(node => node.nodeType !== 3))
         throw new TypeError('Owned HTML font roots require exact bounded identity/length records.');
-      if (!payload && !allowEmpty) throw new TypeError('A normal owned HTML font root requires its captured binary bytes.');
+      if (!payload && !allowEmpty && !family) throw new TypeError('A normal owned HTML font root requires its captured binary bytes.');
       if (payload) {
         const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
         if (payload.length > Math.ceil(maximumRootBytes / 3) * 4 || payload.length % 4
@@ -143,7 +159,7 @@
         if (!(header.startsWith('OTTO') || header.startsWith('true') || header.charCodeAt(0) === 0 && header.charCodeAt(1) === 1 && header.charCodeAt(2) === 0 && header.charCodeAt(3) === 0))
           throw new TypeError('Owned HTML delivery requires an actual single sfnt face.');
       }
-      roots.set(id, { id, length, payload, bytes: null, ready: null, referenced: false });
+      roots.set(id, { id, length, payload, family, bytes: null, ready: null, referenced: false });
     }
     for (const record of bindings.filter(node => node.hasAttribute('data-cfx-font-face'))) {
       const alias = record.dataset.cfxFontFace, resource = roots.get(record.dataset.cfxFontResource);
@@ -161,7 +177,9 @@
   const observation = (root, allowEmpty = false) => {
     bindingsFor(root, allowEmpty); // Never erase malformed/foreign records or their identity/descriptor differences.
     const copy = root.cloneNode(true);
-    for (const record of records(copy)) if (record.hasAttribute('data-cfx-font-root')) record.content.replaceChildren();
+    for (const record of records(copy)) if (record.hasAttribute('data-cfx-font-root')) {
+      record.content.replaceChildren(); record.removeAttribute('data-cfx-font-family');
+    }
     return copy;
   };
   const rootBytes = resource => resource.ready ||= (async () => {
@@ -200,6 +218,7 @@
       for (const binding of bindings.faces) {
         const { alias, resource, weight, style } = binding, identity = JSON.stringify([alias, weight, style]);
         const known = registrations.get(identity);
+        if (resource.family) pageRoots.set(resource.id, resource.family);
         if (known && known.rootId === resource.id && known.bytes.length === resource.length
           && (!resource.payload || resource.payload === known.payload)) {
           // Acquire the current view before releasing its predecessor.
@@ -210,6 +229,7 @@
           const entry = registrations.get(identity); entry.rootId = resource.id; entry.payload = resource.payload;
           return accept(binding, handle);
         }).catch(() => {}));
+        else if (pageRoots.has(resource.id)) pending.push(accept(binding, pageFace(binding, pageRoots.get(resource.id))).catch(() => {}));
         // Missing bytes or an unavailable new face leave the canonical native ink visible.
       }
     } catch { release(); }

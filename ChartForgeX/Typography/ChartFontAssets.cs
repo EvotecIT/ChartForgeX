@@ -31,13 +31,22 @@ public static class ChartFontAssets {
 
     /// <summary>Embeds each product face unless the host supplies the same file and SHA-256 digest.</summary>
     /// <param name="hostFontHashes">Digests of WOFF2 files already registered by the host, or null for standalone output.</param>
-    public static string StyleSheetForHost(IReadOnlyDictionary<string, string>? hostFontHashes) {
-        if (hostFontHashes == null || hostFontHashes.Count == 0) return StyleSheet;
+    public static string StyleSheetForHost(IReadOnlyDictionary<string, string>? hostFontHashes) => StyleSheetForPage(hostFontHashes, monospace: true);
+
+    /// <summary>Embeds the faces one complete page needs; the monospace face only when the page shows monospace text.</summary>
+    internal static string StyleSheetForPage(IReadOnlyDictionary<string, string>? hostFontHashes, bool monospace) {
         var registered = new HashSet<string>(FontRegistry.Families, StringComparer.OrdinalIgnoreCase);
-        bool Include(string family, string file) => !registered.Contains(family) &&
-            (!hostFontHashes.TryGetValue(file, out var value) || !string.Equals(value, WebFontHashes[file], StringComparison.OrdinalIgnoreCase));
+        bool Include(string family, string file) => !registered.Contains(family) && (hostFontHashes == null
+            || !hostFontHashes.TryGetValue(file, out var value) || !string.Equals(value, WebFontHashes[file], StringComparison.OrdinalIgnoreCase));
         return (Include("Archivo", "Archivo.woff2") ? SansCss.Value : string.Empty)
-            + (Include("JetBrains Mono", "JetBrainsMono.woff2") ? MonoCss.Value : string.Empty);
+            + (monospace && Include("JetBrains Mono", "JetBrainsMono.woff2") ? MonoCss.Value : string.Empty);
+    }
+
+    /// <summary>The captured native faces whose lossless WOFF2 equivalents a complete page registers under these family names.</summary>
+    internal static IEnumerable<(string Family, TrueTypeFont Font)> PageFaces() {
+        var registered = new HashSet<string>(FontRegistry.Families, StringComparer.OrdinalIgnoreCase);
+        if (!registered.Contains("Archivo")) yield return ("Archivo", Sans.Value);
+        if (!registered.Contains("JetBrains Mono")) yield return ("JetBrains Mono", Mono.Value);
     }
 
     private static string Hash(string file) {

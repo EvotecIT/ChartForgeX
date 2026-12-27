@@ -80,7 +80,6 @@ Financial indicators (moving averages, Bollinger, MACD, RSI); map label placemen
 - [ ] **Repeatable graph physics.** Choose an initial layout seed and save physics settings. Done when the same seed and settings give the same starting layout, with a documented policy for resetting it.
 - [ ] **Accelerated dense charts.** Browser-drawn lines, areas and scatters take 250,000 points a series and 1,000,000 in all. Go further only when a real report needs it. Done when supported traces keep picking, selection, keyboard access and export, with SVG as the fallback.
 - [ ] **Live scatters.** Browser scatters change with `update` and `replaceSeries`. Add `append` with a sliding window when a consumer streams points.
-- [ ] **Smaller offline pages.** Let a host that already serves the same fonts opt out of embedding them, load feature scripts per chart, and start the Office export code on demand.
 - [ ] **Sonification.** Map a chart's values to sound for readers who prefer listening.
 
 ## Quality gates

@@ -33,13 +33,14 @@ public sealed partial class HtmlInteractiveChartRenderer {
 
         var title = options.PageTitle ?? ChartTitle(chart, "ChartForgeX interactive chart");
         var section = PrepareChartSection(chart, options, title, "document", null);
+        var content = HtmlPageFonts.Share(SectionWithStyles(section));
         var (surfaceStyle, surfaceTheme) = HtmlInteractivePage.ChartSurface(chart);
         var writer = HtmlInteractivePage.StartDocument(title, options.ExternalAssets, surfaceStyle,
             options.Localization.ResolveLanguage(chart.Accessibility.Language), options.Localization.DirectionAttribute,
             options.TextPresentation == HtmlChartTextPresentation.NativeContours && !section.DrilldownAssets.BrowserFonts
-                ? null : ChartForgeX.Typography.ChartFontAssets.StyleSheetForHost(options.HostFontHashes), surfaceTheme, section.UsesFrameAlignment);
+                ? null : HtmlPageFonts.StyleSheet(content + surfaceStyle, options.HostFontHashes), surfaceTheme, section.UsesFrameAlignment);
         writer.StartElement("main").Attribute("class", "cfx-shell").Attribute("style", surfaceStyle).EndStartElement().Line()
-            .RawTrusted(SectionWithStyles(section)).Line()
+            .RawTrusted(content).Line()
             .EndElement().Line();
         var runtime = section.DrilldownAssets.FullRuntime ? HtmlChartRuntime.Full : HtmlInteractiveAssets.RuntimeFor(options, chart);
         var adaptive = options.ResponsiveLayout == HtmlChartResponsiveLayout.Adaptive;
@@ -165,9 +166,9 @@ public sealed partial class HtmlInteractiveChartRenderer {
 
 
     internal static string InteractiveFragmentStyle => HtmlInteractiveAssets.Style
-        .Replace(":root {", ".cfx-interactive-chart {")
-        .Replace("\n* {", "\n.cfx-interactive-chart, .cfx-interactive-chart * {")
-        .Replace("\nbody {", "\n.cfx-interactive-chart {");
+        .Replace(":root{", ".cfx-interactive-chart{")
+        .Replace("}*{", "}.cfx-interactive-chart,.cfx-interactive-chart *{")
+        .Replace("}body{", "}.cfx-interactive-chart{");
 
     internal static string InteractiveScript => HtmlInteractiveAssets.Script;
 

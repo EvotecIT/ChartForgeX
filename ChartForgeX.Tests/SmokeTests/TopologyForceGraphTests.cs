@@ -62,7 +62,7 @@ internal static partial class SmokeTests {
         var options = new TopologyRenderOptions { IncludeLegend = false }
             .ForceGraphStyle()
             .Html(html => html.ForceGraphControls());
-        var html = chart.ToInteractiveHtmlPage(options);
+        var html = CompactAssetSources.Expand(chart.ToInteractiveHtmlPage(options));
 
         Assert(html.Contains("data-cfx-force-graph-controls=\"true\"", StringComparison.Ordinal), "Force graph HTML should opt into graph-specific controls.");
         Assert(html.Contains("data-cfx-force-search=\"true\"", StringComparison.Ordinal), "Force graph HTML should expose a search field.");

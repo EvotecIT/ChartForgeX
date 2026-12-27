@@ -1,0 +1,54 @@
+{
+  "ChartForgeX.Interactivity.Html/Assets/compact/graph-explorer.js": {
+    "source": "d5db7986dde5e5c39463f0bd00806d034d6a7635a02fe2374a561e26c430587b",
+    "output": "6502437c88525c963cdd09c743d4e99bfa969d988a6b9fb770b3bdb44ac9dbab"
+  },
+  "ChartForgeX.Interactivity.Html/Assets/compact/graph-physics-worker.js": {
+    "source": "e07e1fdb5843fd18db9d3eb524cc440ec8ec976810ea54ba9f329e5c485645e3",
+    "output": "5d90b6c6d34a8973c00f57c1598ed363c156610c1663fd285c7b8e74a90b2ea3"
+  },
+  "ChartForgeX.Interactivity.Html/Assets/compact/graph-explorer.css": {
+    "source": "53e31a37332a5aab84a203fd25dd36ef63dff8185af549c8b52dbd57f3c5f878",
+    "output": "7e856ba176c7743b5637ee1159fcda6354aa302f0ed052b5de0c8797678e73da"
+  },
+  "ChartForgeX.Interactivity.Html/Assets/compact/graph-explorer.runtime.css": {
+    "source": "7fe244f5f46507a86d8f9c82306e9b83a97bc63b0f19c97fa9cb04b1f97aaa26",
+    "output": "6db9e9974968d356ea5bcf19d4a4584abaac0fc85752d800f578031d92bfa246"
+  },
+  "ChartForgeX.Interactivity.Html/Assets/compact/adapter-lifetime.js": {
+    "source": "311bd5a92b8f3c3d5fca2bfc975dfef3334850472a84417076a116d37ce70b9d",
+    "output": "d83baf7fefd8bc2847e90c4244b676c3bc0000fd09ef458e0b509308062b4f2a"
+  },
+  "ChartForgeX.Interactivity.Html/Assets/compact/adapter-native-text-export.js": {
+    "source": "c06b93046a250b980a91728ad5d1df3c4eea23346f4712af666273b494f8a971",
+    "output": "5063f31090fe890ec690ea40c14d768fd201ff950f81c698efc4159f44b434fc"
+  },
+  "ChartForgeX.Interactivity.Html/Assets/compact/adapter-shared.js": {
+    "source": "e2df467c947f7ca53dd96bc154abad259faae7a57b3a72c7875b4ce393da3571",
+    "output": "bc46ea3208b3ea62e06e5fb133e33879262d8a44d6754d282f15d1beec9cdb17"
+  },
+  "ChartForgeX.Interactivity.Html/Assets/compact/topology-interaction.js": {
+    "source": "fa586b150cf9def364059141b77a4cbe4c1f408594da28a016d61e3d177e2f6b",
+    "output": "2f85f7b8f0b91f206f85eef765f6aea54271b39f7da99bd36bbccc748fb84ac9"
+  },
+  "ChartForgeX.Interactivity.Html/Assets/compact/diagram-interaction.js": {
+    "source": "9aa4f10cdd71ab7569ab4232e6a83402378fd8105fec5043e4fb279034b2ea49",
+    "output": "ce47b66a5ad05ec6692093df6d312853c38fdea1ef8b9f50aafbd039bfcee5e5"
+  },
+  "ChartForgeX.Interactivity.Html/Assets/compact/diagram-interaction.css": {
+    "source": "cf30a157cac8c82b55d58b3dffe4be2cdefc804f7e64f835f641cf9f05427f19",
+    "output": "910e41c03eaca47ace8dd9e1d98bbcdd25f0fb4d4c0fd5127151746a425434a2"
+  },
+  "ChartForgeX.Interactivity.Html/Assets/compact/interactive.alignment.css": {
+    "source": "2c9eb0eb64680f3420981ee170f5bcc22fc0199b0c85ee93d24dc41efc5a5a94",
+    "output": "a1cb1559e668f8a2b72f5275744ae17bab8b7f5781fd4da9ce3795939f7523d0"
+  },
+  "ChartForgeX.Interactivity.Html/Assets/compact/interactive.css": {
+    "source": "16bf12858c5115c3b36fa07f4c8ea9a364ea6bd90e7983a9e8711bf2ffd79bf8",
+    "output": "900028e732b26d8a593651c942984f87b1db0bf0fc15849d3b767b7375fd061a"
+  },
+  "ChartForgeX/Topology/Assets/compact/topology.css": {
+    "source": "c034711964cebb02f0057914a3a243400b5e481463cc6c998588c7c7b280c4ad",
+    "output": "826d98eccc7e68739b74ecf182fe9ed3cf75835296eed43bb5b55b28c2c0f5f5"
+  }
+}

@@ -1,7 +1,7 @@
 namespace ChartForgeX.Interactivity.Html;
 
 public static partial class TopologyReportHtmlExtensions {
-    private static string ReportStyles => ChartForgeX.Typography.ChartFontAssets.StyleSheet + """
+    private static string ReportStyles => """
         :root{color-scheme:light;font-family:var(--hfx-font-sans, Archivo, "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif);color:#17243b;background:#f3f6fa}
         *{box-sizing:border-box}
         body{margin:0}

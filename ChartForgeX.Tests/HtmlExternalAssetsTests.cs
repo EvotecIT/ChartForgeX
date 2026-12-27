@@ -40,7 +40,8 @@ public sealed class HtmlExternalAssetsTests {
         Assert.Contains(worker, page.Files);
         Assert.Contains("src=\"assets/" + runtime.FileName + "\" integrity=\"" + runtime.Integrity + "\" crossorigin=\"anonymous\" data-cfx-graph-physics-worker-src=\"assets/" + worker.FileName + "\"", page.Html, StringComparison.Ordinal);
         Assert.Contains("integrity=\"" + page.Files[0].Integrity + "\"", page.Html, StringComparison.Ordinal);
-        Assert.Contains("installGraphPhysicsWorker(self);", worker.Content, StringComparison.Ordinal);    }
+        Assert.EndsWith("(self)})();\n", worker.Content, StringComparison.Ordinal);
+    }
 
     [Theory]
     [InlineData(false)]

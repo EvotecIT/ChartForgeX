@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using PowerForge.Fluent;
 namespace ChartForgeX.Interactivity.Html;
 
@@ -23,6 +24,10 @@ public sealed class HtmlGraphExplorerOptions {
     /// <see cref="HtmlInteractiveAssetFiles.GraphExplorer"/>). Null keeps pages self-contained; fragments are unaffected.
     /// </summary>
     public HtmlAssetReferences? ExternalAssets { get; set; }
+
+    /// <summary>Gets or sets the WOFF2 file names and SHA-256 hex digests already supplied by the host of inline output. The linked stylesheet always carries both faces.</summary>
+    /// <remarks>Only matching faces are omitted. See <see cref="ChartForgeX.Typography.ChartFontAssets.WebFontHashes"/>.</remarks>
+    public IReadOnlyDictionary<string, string>? HostFontHashes { get; set; }
 
     /// <summary>Gets or sets an optional deterministic SVG id scope for repeated embeds of the same scene on one page.</summary>
     public string? IdScope { get; set; }

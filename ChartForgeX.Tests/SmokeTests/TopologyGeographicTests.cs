@@ -62,7 +62,7 @@ internal static partial class SmokeTests {
         Assert(svg.Contains("data-callout-critical-count=\"1\"", StringComparison.Ordinal), "Geographic callouts should expose status counts.");
         Assert(svg.Contains("data-cfx-role=\"topology-callout-status\"", StringComparison.Ordinal), "Geographic callouts should render status chips.");
 
-        var html = chart.ToInteractiveHtmlPage(new TopologyRenderOptions { IncludeLegend = false, NodeDisplayMode = TopologyNodeDisplayMode.Tile, Geography = { IncludeCallouts = true } });
+        var html = CompactAssetSources.Expand(chart.ToInteractiveHtmlPage(new TopologyRenderOptions { IncludeLegend = false, NodeDisplayMode = TopologyNodeDisplayMode.Tile, Geography = { IncludeCallouts = true } }));
         Assert(html.Contains("longitude: attr(element, 'data-node-longitude')", StringComparison.Ordinal), "Topology HTML selection details should expose node longitude.");
         Assert(html.Contains("geoVisible: attr(element, 'data-group-geo-visible')", StringComparison.Ordinal), "Topology HTML selection details should expose group geographic visibility.");
         Assert(html.Contains("nodeCount: attr(element, 'data-callout-node-count')", StringComparison.Ordinal), "Topology HTML selection details should expose callout counts.");

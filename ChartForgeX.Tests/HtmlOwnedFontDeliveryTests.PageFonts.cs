@@ -1,0 +1,114 @@
+using System.Text.Json;
+using ChartForgeX.Core;
+using ChartForgeX.Interactivity;
+using ChartForgeX.Interactivity.Html;
+using ChartForgeX.Themes;
+using ChartForgeX.Topology;
+using ChartForgeX.Typography;
+using ChartForgeX.VisualArtifacts;
+using Xunit;
+
+namespace ChartForgeX.Tests;
+
+public sealed partial class HtmlOwnedFontDeliveryTests {
+    [Fact]
+    public void CompletePagesCarryOneCopyOfEachBundledFaceTheyUse() {
+        var captured = Convert.ToBase64String(ProductFont("Archivo", "ttf"));
+        var web = Convert.ToBase64String(ProductFont("Archivo", "woff2"));
+        var mono = Convert.ToBase64String(ProductFont("JetBrainsMono", "woff2"));
+        var chart = Model("Archivo");
+        foreach (var (name, html) in new[] {
+            ("chart", chart.ToInteractiveHtmlPage()),
+            ("dashboard", new HtmlInteractiveDashboardRenderer().RenderPage(new[] { chart, Model("Archivo") })),
+            ("drill-down", chart.ToInteractiveHtmlPage(options => options.Drilldown.Add("H", Model("Archivo")))),
+            ("topology", PageTopology().ToInteractiveHtmlPage()),
+            ("report", PageTopology().PrepareReport(new TopologyReportOptions { MaximumNodesPerPage = 1 }).ToInteractiveHtmlPage()),
+            ("sequence", PageSequence().ToInteractiveHtmlPage())
+        }) {
+            Assert.False(html.Contains(captured, StringComparison.Ordinal), name + " repeats the captured face.");
+            Assert.True(html.Split(web).Length == 2, name + " should register the web face once.");
+            Assert.False(html.Contains(mono, StringComparison.Ordinal), name + " has no monospace text.");
+        }
+        // Fragments and host-managed sections can't rely on the page around them.
+        Assert.Contains(captured, chart.ToInteractiveHtmlFragment(), StringComparison.Ordinal);
+        Assert.Contains(captured, new HtmlInteractiveChartRenderer().PrepareSection(chart).Html, StringComparison.Ordinal);
+
+        Assert.Contains(mono, Model("'JetBrains Mono', Archivo").ToInteractiveHtmlPage(), StringComparison.Ordinal);
+        var topology = PageTopology();
+        topology.Scenarios.Add(new TopologyScenario { Id = "call", Label = "Call", Steps = { new TopologyScenarioStep { Id = "a", Payload = "{ }" } } });
+        Assert.Contains(mono, topology.ToInteractiveHtmlPage(), StringComparison.Ordinal);
+
+        // Another file registered under a bundled name is not the page's face.
+        FontRegistry.Register("Archivo", ProductFont("JetBrainsMono", "ttf"));
+        var overridden = Model("Archivo").ToInteractiveHtmlPage();
+        Assert.DoesNotContain("data-cfx-font-family=\"Archivo\"", overridden, StringComparison.Ordinal);
+        Assert.DoesNotContain(web, overridden, StringComparison.Ordinal);
+    }
+
+    private const string TextFaces = "()=>[...document.querySelectorAll('svg [data-cfx-owned-font-text]')].map(node=>({shown:getComputedStyle(node).display!=='none',family:getComputedStyle(node).fontFamily.replaceAll('\"','').split(',')[0]}))";
+
+    [BrowserTheory]
+    [InlineData("chart")]
+    [InlineData("dashboard")]
+    [InlineData("topology")]
+    [InlineData("report")]
+    [InlineData("sequence")]
+    public async Task DrawingsUseTheFaceTheirPageRegisters(string kind) {
+        if (!InteractiveChartBrowser.Enabled) return;
+        await using var session = await InteractiveChartBrowser.OpenAsync(PageHtml(kind), 1000, 760, waitForOwnedFonts: false);
+        await session.Page.WaitForFunctionAsync("()=>{const nodes=[...document.querySelectorAll('svg [data-cfx-owned-font-text]')];return nodes.length>0&&nodes.every(node=>getComputedStyle(node).display!=='none')}");
+        var faces = await session.Page.EvaluateAsync<JsonElement>(TextFaces);
+        Assert.All(faces.EnumerateArray(), face => Assert.Equal("Archivo", face.GetProperty("family").GetString()));
+        // The face is the page's own, not a second copy registered for the drawing.
+        Assert.False(await session.Page.EvaluateAsync<bool>("()=>[...document.fonts].some(face=>face.family.includes('cfx-owned-'))"));
+        InteractiveChartBrowser.AssertNoConsoleErrors(session);
+    }
+
+    [BrowserFact]
+    public async Task APageWhoseHostDoesNotServeThePromisedFontKeepsTheDrawnGlyphs() {
+        if (!InteractiveChartBrowser.Enabled) return;
+        var html = Model("Archivo").ToInteractiveHtmlPage(options => options.HostFontHashes = ChartFontAssets.WebFontHashes);
+        await using var session = await InteractiveChartBrowser.OpenAsync(html, 1000, 760, waitForOwnedFonts: false);
+        await session.Page.EvaluateAsync("async()=>{await document.fonts.ready;await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))}");
+        var faces = await session.Page.EvaluateAsync<JsonElement>(TextFaces);
+        Assert.NotEmpty(faces.EnumerateArray());
+        Assert.All(faces.EnumerateArray(), face => Assert.False(face.GetProperty("shown").GetBoolean()));
+        Assert.True(await session.Page.EvaluateAsync<bool>("()=>[...document.querySelectorAll('[data-cfx-owned-font-native]')].every(ink=>getComputedStyle(ink).display!=='none'&&ink.getBoundingClientRect().width>0)"));
+        InteractiveChartBrowser.AssertNoConsoleErrors(session);
+    }
+
+    [BrowserTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task HostUpdatesKeepReadableTextOnAPageWithSharedFonts(bool transition) {
+        if (!InteractiveChartBrowser.Enabled) return;
+        var renderer = new HtmlInteractiveChartRenderer();
+        void Configure(HtmlChartInteractionOptions options) => options.Interaction.ChartId = "shared-font";
+        await using var session = await InteractiveChartBrowser.OpenAsync(renderer.RenderPage(Model("Archivo"), Configure), 1000, 760, waitForOwnedFonts: false);
+        const string shown = "()=>{const nodes=[...document.querySelectorAll('.cfx-stage [data-cfx-owned-font-text]')];return nodes.length>0&&nodes.every(node=>getComputedStyle(node).display!=='none')}";
+        await session.Page.WaitForFunctionAsync(shown);
+        var next = renderer.PrepareSection(Model("Archivo").Title("Updated title"), configure: Configure);
+        // A full section brings its own bytes. A prepared transition's section names the font it expects the page to have.
+        await session.Page.EvaluateAsync("html=>{ChartForgeXCharts.get(document.querySelector('.cfx-interactive-chart')).update(html)}", transition ? next.TransitionHtml : next.Html);
+        await session.Page.WaitForFunctionAsync("()=>document.querySelector('.cfx-stage svg').textContent.includes('Updated title')");
+        await session.Page.WaitForFunctionAsync(shown);
+        InteractiveChartBrowser.AssertNoConsoleErrors(session);
+    }
+
+    private static string PageHtml(string kind) => kind switch {
+        "chart" => Model("Archivo").ToInteractiveHtmlPage(),
+        "dashboard" => new HtmlInteractiveDashboardRenderer().RenderPage(new[] { Model("Archivo"), Model("Archivo") }),
+        "topology" => PageTopology().ToInteractiveHtmlPage(),
+        "report" => PageTopology().PrepareReport(new TopologyReportOptions { MaximumNodesPerPage = 1 }).ToInteractiveHtmlPage(),
+        "sequence" => PageSequence().ToInteractiveHtmlPage(),
+        _ => throw new ArgumentOutOfRangeException(nameof(kind))
+    };
+
+    private static TopologyChart PageTopology() => TopologyChart.Create().Id("page-fonts").Title("Page fonts").Viewport(new TopologyViewport(720, 420, 24))
+        .AddNode("a", "Gateway", 40, 60, width: 180, height: 72).AddNode("b", "Archive", 400, 60, width: 180, height: 72).AddEdge("ab", "a", "b");
+
+    private static GraphScene PageGraph() => GraphScene.Create("page-fonts", "Page fonts").AddNode("a", "Gateway");
+
+    private static SequenceArtifact PageSequence() => SequenceArtifact.Create("page-fonts").AddParticipant("a", "Gateway")
+        .AddParticipant("b", "Archive").AddMessage("a", "b", "Save");
+}

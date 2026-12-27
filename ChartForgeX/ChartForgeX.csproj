@@ -48,7 +48,7 @@
     <None Include="..\README.nuget.md" Pack="true" PackagePath="README.md" />
     <None Include="..\assets\ChartForgeX.png" Pack="true" PackagePath="\" />
     <None Include="Typography\Unicode-LICENSE.txt" Pack="true" PackagePath="licenses/Unicode-LICENSE.txt" />
-    <EmbeddedResource Include="Topology\Assets\topology.css" LogicalName="ChartForgeX.Topology.Assets.topology.css" />
+    <EmbeddedResource Include="Topology\Assets\compact\topology.css" LogicalName="ChartForgeX.Topology.Assets.topology.css" />
     <EmbeddedResource Include="Typography\Fonts\*.ttf" />
     <EmbeddedResource Include="Typography\Fonts\*.woff2" />
     <EmbeddedResource Include="Typography\Fonts\OFL-*.txt" />
