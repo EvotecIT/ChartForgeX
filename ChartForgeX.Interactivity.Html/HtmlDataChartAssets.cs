@@ -38,6 +38,8 @@ public static class HtmlDataChartAssets {
         var policy = FormattableString.Invariant($$"""
             {"bandFill":{{ChartMarkSurface.BandFill}},"gap":{{ChartMarkSurface.SurfaceGap}},"separator":{{ChartMarkSurface.StackSeparator}},"minimumSegment":{{ChartMarkSurface.MinimumSegmentExtent}},"columnMaximum":{{theme.MaximumBarWidth}},"barMaximum":{{ChartMarkSurface.MaximumThickness(theme.MaximumBarWidth, true)}},"palette":[{{palette}}],"lineWidth":{{theme.SeriesStrokeWidth}},"markerRadius":{{theme.MarkerRadius}},"markerRing":{{ChartMarkSurface.MarkerRing}},"crowdedMinimum":{{ChartMarkSurface.CrowdedMarkerMinimum}},"crowdedPerCell":{{ChartMarkSurface.CrowdedMarkersPerCell}},"areaOpacity":{{theme.AreaOpacity}},"donutInner":{{options.Pie.InnerRadiusRatio}},"gaugeStart":{{gauge.StartAngleDegrees}},"gaugeSweep":{{gauge.SweepAngleDegrees}}}
             """);
+        // Comments that fill a line explain the parts to their maintainers; pages don't download them.
+        source = string.Join("\n", source.Split('\n').Where(line => !line.TrimStart().StartsWith("//", StringComparison.Ordinal)));
         return source.Replace("__CFX_NATIVE_SURFACE__", policy);
     });
     private static readonly Lazy<HtmlAssetFile> ScriptAsset = new(() => new HtmlAssetFile("cfx-renderer", "js", Script));
