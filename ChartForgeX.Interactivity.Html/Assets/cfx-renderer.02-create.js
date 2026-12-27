@@ -169,7 +169,8 @@
       return found && [data.series[found[0]].x[found[1]], data.series[found[0]].values[found[1]]];
     }
     // Validated changes draw immediately, or once when the enclosing `batch` finishes.
-    let counted = null;
+    // Kept for the length of a batch: the numbers points have reached, and the ids that left their series.
+    let counted = null, departed = null;
     function commit(next) {
       const counters = counted || new Map();
       for (const series of (pending || data).series || []) if (series.next !== undefined) counters.set(series.id, series.next);
@@ -271,7 +272,16 @@
         if (current.type === "scatter") {
           if (!change?.points || typeof change.points !== "object") throw new TypeError("ChartForgeX: append to a scatter requires points by series id.");
           known(change.points);
-          return commit(appendPoints(current, change.points, captureWindow(settings)));
+          const next = appendPoints(current, change.points, captureWindow(settings));
+          // A batch draws once, so the chart wouldn't see that an id left and came back as another point.
+          if (batching) current.series.forEach((series, index) => {
+            if (!series.ids || next.series[index] === series) return;
+            const gone = departed.get(series.id) || new Set(), kept = new Set(next.series[index].ids);
+            if (change.points[series.id]?.ids?.some(id => gone.has(id))) throw new TypeError("ChartForgeX: point ids must be unique in their series.");
+            for (const id of series.ids) if (!kept.has(id)) gone.add(id);
+            departed.set(series.id, gone);
+          });
+          return commit(next);
         }
         if (!change || !Array.isArray(change.categories) || !change.values || typeof change.values !== "object")
           throw new TypeError("ChartForgeX: append requires categories and values by series id.");
@@ -326,10 +336,10 @@
         requireActive();
         if (typeof callback !== "function") throw new TypeError("ChartForgeX: batch requires a function.");
         if (batching) { callback(controller); return controller; }
-        batching = true; pending = null; counted = new Map();
+        batching = true; pending = null; counted = new Map(); departed = new Map();
         try { callback(controller); }
         catch (error) { pending = null; throw error; }
-        finally { batching = false; counted = null; }
+        finally { batching = false; counted = null; departed = null; }
         const next = pending; pending = null;
         if (next && !disposed) { render(next); release(); }
         return controller;

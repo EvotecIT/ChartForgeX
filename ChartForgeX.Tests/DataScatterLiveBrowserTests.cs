@@ -138,10 +138,16 @@ public sealed class DataScatterLiveBrowserTests {
               // A new point can't take the id of one that leaves with the same append.
               try { chart.append({ points: { a: { x: [9], values: [9], ids: ['p'] } } }, { maximum: 1 }); states.push('taken'); } catch (error) { states.push(error.constructor.name); }
               states.push(names());
+              // Nor with the same batch, which is then left out as a whole. Once the point has left the drawing its id is free.
+              const add = id => chart.append({ points: { a: { x: [4], values: [9], ids: [id] } } }, { maximum: 2 });
+              try { chart.batch(() => { add('r'); add('p'); }); states.push('taken'); } catch (error) { states.push(error.constructor.name); }
+              states.push(names());
+              add('r'); add('p');
+              states.push(names());
               return states;
             }
             """);
-        Assert.Equal(new[] { "1", "RangeError0", "1", "true,true,false", "true,true,false", "true", "TypeError", "p,q" }, states);
+        Assert.Equal(new[] { "1", "RangeError0", "1", "true,true,false", "true,true,false", "true", "TypeError", "p,q", "TypeError", "p,q", "r,p" }, states);
         AssertNoConsoleErrors(session);
     }
 
