@@ -15,7 +15,7 @@ internal sealed class ChartViewportAxisProjection {
         _logicalMinimum = logicalMinimum; _logicalMaximum = logicalMaximum; _logicalReversed = axis.Reversed ^ vertical;
         _axis = new ChartAxis { Scale = axis.Scale, Reversed = axis.Reversed,
             SymmetricLogarithmThreshold = axis.SymmetricLogarithmThreshold, TimeSessions = axis.TimeSessions, TimeSpacing = axis.TimeSpacing, PreparedTimeDomain = axis.PreparedTimeDomain,
-            LogarithmBase = axis.LogarithmBase, LogarithmicDomain = axis.LogarithmicDomain, PreparedViewportWindow = axis.PreparedViewportWindow };
+            LogarithmBase = axis.LogarithmBase, LogarithmicDomain = axis.LogarithmicDomain, PreparedViewportWindow = axis.PreparedViewportWindow }.CopyBreaks(axis);
         TransformedFullMinimum = ChartScaleTransform.Bound(fullMinimum, _axis, false); TransformedFullMaximum = ChartScaleTransform.Bound(fullMaximum, _axis, true, maximumInclusive: true);
         TransformedMinimum = ChartScaleTransform.Bound(minimum, _axis, false); TransformedMaximum = ChartScaleTransform.Bound(maximum, _axis, true);
     }
@@ -31,6 +31,9 @@ internal sealed class ChartViewportAxisProjection {
     internal double Threshold => _axis.SymmetricLogarithmThreshold;
     internal double LogarithmBase => _axis.LogarithmBase;
     internal ChartLogarithmicDomain LogarithmicDomain => _axis.LogarithmicDomain;
+    internal System.Collections.Generic.IReadOnlyList<ChartAxisBreak> Breaks => _axis.Breaks;
+    internal double BreakGap => _axis.PreparedBreaks?.Gap ?? 0;
+    internal ChartAxisBreakMap? BreakMap => _axis.HasBreaks ? ChartAxisBreakMap.For(_axis) : null;
     internal ChartTimeSessionDomain? TimeSessions => _axis.TimeSessions;
     internal ChartTimeSpacingDomain? TimeDomain => _axis.PreparedTimeDomain;
     internal double TransformedMinimum { get; }

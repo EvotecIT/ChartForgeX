@@ -220,6 +220,7 @@ internal static partial class VisualCartesianCompiler {
                     labelBounds: annotationBounds, clipGeometry: clipMarks, secondaryMap: secondaryMap);
                 builder.Append(seriesBuilder);
             }
+            DrawAxisBreaks(chart, context, builder, plot, range, map, secondaryRange, secondaryMap, colors, horizontal, obstacles);
             DrawAnnotations(chart, context, builder, plot, map, colors, false, obstacles, constrainXToPlot: xViewport != null,
                 xViewport: xViewport, yViewport: yViewport, secondaryYViewport: sourceViewport?.SecondaryY, secondaryThresholdWindow: secondaryAnnotationWindow,
                 labelBounds: annotationBounds, clipGeometry: clipMarks, secondaryMap: secondaryMap);

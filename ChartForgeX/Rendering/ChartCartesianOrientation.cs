@@ -48,7 +48,7 @@ internal static class ChartCartesianOrientation {
         var axis = chart.Options.YAxis;
         if (axis.Scale == ChartScaleKind.Time) return axis;
         var named = chart.Series.Any(series => IsHorizontal(chart, series) && !IsHorizontalLine(chart, series)) || CategoryLabels(chart).Count > 0;
-        return new ChartAxis { Reversed = axis.Reversed ^ named, PreparedViewportWindow = axis.PreparedViewportWindow };
+        return new ChartAxis { Reversed = axis.Reversed ^ named, PreparedViewportWindow = axis.PreparedViewportWindow }.CopyBreaks(axis);
     }
 
     internal static IReadOnlyList<ChartAxisLabel> CategoryLabels(Chart chart) => UsesLegacyCategoryLabels(chart) && chart.Options.YAxis.Labels.Count == 0

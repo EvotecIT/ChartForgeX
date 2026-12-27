@@ -129,8 +129,8 @@ public static partial class VisualArtifactInterchangeMapping {
 
     internal static void ValidateWaterfallPortableAxis(ChartAxis axis) {
         if (axis == null) throw new ArgumentException("Portable Waterfall axes must not be null.");
-        if (axis.TimeTickLabelFormatter != null || axis.TimeSessions != null || axis.TimeSpacing != null || axis.TimeZone != null || axis.PreparedTimeDomain != null || axis.PreparedViewportWindow != null)
-            throw new NotSupportedException("Waterfall interchange does not serialize callback/time-zone/session/discrete-time or prepared viewport axis state.");
+        if (axis.TimeTickLabelFormatter != null || axis.TimeSessions != null || axis.TimeSpacing != null || axis.TimeZone != null || axis.HasBreaks || axis.PreparedTimeDomain != null || axis.PreparedViewportWindow != null)
+            throw new NotSupportedException("Waterfall interchange does not serialize callback/time-zone/session/discrete-time, axis-break or prepared viewport axis state.");
         if (axis.ValueFormat != null) _ = axis.ValueFormat.PortablePolicy();
     }
 }

@@ -10,7 +10,7 @@
       && Number.isFinite(projection.logarithmBase ?? 10) && (projection.logarithmBase ?? 10) > 1
       && ['positive', 'negative'].includes(projection.logarithmicDomain ?? 'positive')
       && (projection.scale !== 'logarithmic' || (projection.logarithmicDomain === 'negative' ? projection.fullMaximum < 0 : projection.fullMinimum > 0))
-      && validTimeSessions(projection.timeSessions) && validTimeSpacing(projection.timeSpacing)
+      && validTimeSessions(projection.timeSessions) && validTimeSpacing(projection.timeSpacing) && validAxisBreaks(projection.axisBreaks)
       && (!(projection.timeSessions || projection.timeSpacing) || projection.scale === 'time') && !(projection.timeSessions && projection.timeSpacing)
       && projection.minimum >= projection.fullMinimum && projection.maximum <= projection.fullMaximum
       && validSourceAxisMaximum(projection)

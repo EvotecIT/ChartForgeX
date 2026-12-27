@@ -424,7 +424,7 @@ internal sealed partial class ChartRange {
 
     private void ApplyVerticalPadding(ChartAxis axis, bool fitData = false) {
         if (fitData && axis.Scale == ChartScaleKind.Linear && ChartMath.IsFinite(MaxY - MinY) && MaxY > MinY) {
-            var padding = (MaxY - MinY) * .08;
+            var padding = ChartAxisBreakMap.KeptSpan(axis, MinY, MaxY) * .08;
             MinY -= padding; if (!ChartValueAxisRange.Applies(axis)) MaxY += padding;
             return;
         }
@@ -435,7 +435,7 @@ internal sealed partial class ChartRange {
         if (axis.Scale == ChartScaleKind.Logarithmic) return (minimum, maximum);
         // Linear value axes take their headroom from the next clean tick (ChartValueAxisRange), not a fixed fraction.
         if (ChartValueAxisRange.Applies(axis)) return (minimum > 0 ? 0 : minimum, maximum);
-        var padding = (maximum - minimum) * .08;
+        var padding = ChartAxisBreakMap.KeptSpan(axis, minimum, maximum) * .08;
         if (!ChartMath.IsFinite(padding)) return (minimum, maximum);
         if (axis.Scale == ChartScaleKind.Time) {
             if (ChartMath.IsFinite(minimum - padding)) minimum -= padding;

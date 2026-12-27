@@ -36,10 +36,11 @@ internal static class ChartTicks {
     private static bool InDomain(ChartAxis axis, double value, double minimum, double maximum) => axis.PreparedTimeDomain?.Unit == true
         ? ChartScaleTransform.Forward(value, axis) >= ChartScaleTransform.Bound(minimum, axis, false)
             && ChartScaleTransform.Forward(value, axis) < ChartScaleTransform.Bound(maximum, axis, true)
-        : value >= minimum && value <= maximum;
+        : value >= minimum && value <= maximum && axis.BreakAt(value) == null;
 
     public static IReadOnlyList<double> Generate(ChartAxis axis, double min, double max) {
         if (axis == null) throw new ArgumentNullException(nameof(axis));
+        if (axis.HasBreaks && axis.Scale != ChartScaleKind.Time) return ChartAxisBreakTicks.GenerateOuter(axis, min, max);
         if (ChartAxisTickPolicy.Generate(axis, min, max, inside: false) is { } authored) return authored;
         if (axis.Scale == ChartScaleKind.Linear && axis.IntegerTicks) return GenerateInteger(min, max, axis.TickCount, axis.Min.HasValue || axis.Max.HasValue);
         if (axis.Scale == ChartScaleKind.Time) return ChartTimeScale.Generate(axis, min, max, false) ?? new NumericTimeTicks(Generate(min, max, axis.TickCount));
@@ -50,7 +51,8 @@ internal static class ChartTicks {
 
     public static IReadOnlyList<double> GenerateInside(ChartAxis axis, double min, double max) {
         if (axis == null) throw new ArgumentNullException(nameof(axis));
-        if (ChartAxisTickPolicy.Generate(axis, min, max, inside: true) is { } authored) return authored;
+        if (axis.HasBreaks && axis.Scale != ChartScaleKind.Time) return ChartAxisBreakTicks.Generate(axis, min, max);
+        if (ChartAxisTickPolicy.Generate(axis, min, max, inside: true) is { } authored) return WithoutCutTicks(axis, authored);
         if (axis.Scale == ChartScaleKind.Linear && axis.IntegerTicks) return GenerateInteger(min, max, axis.TickCount, true);
         if (axis.Scale == ChartScaleKind.Time) return GenerateTimeInside(axis, min, max);
         if (axis.Scale == ChartScaleKind.Logarithmic) return GenerateLogarithmic(axis, min, max, axis.TickCount, true);
@@ -60,7 +62,9 @@ internal static class ChartTicks {
 
     /// <summary>Uses a schedule axis's complete authored policy while retaining numeric time fallback identity.</summary>
     internal static IReadOnlyList<double> GenerateTimeInside(ChartAxis axis, double min, double max) =>
-        ChartAxisTickPolicy.Generate(axis, min, max, inside: true) ?? ChartTimeScale.Generate(axis, min, max, true) ?? new NumericTimeTicks(GenerateInside(min, max, axis.TickCount));
+        WithoutCutTicks(axis, ChartAxisTickPolicy.Generate(axis, min, max, inside: true) ?? ChartTimeScale.Generate(axis, min, max, true) ?? new NumericTimeTicks(GenerateInside(min, max, axis.TickCount)));
+
+    private static IReadOnlyList<double> WithoutCutTicks(ChartAxis axis, IReadOnlyList<double> ticks) => axis.HasBreaks ? ChartAxisBreakTicks.Kept(axis, ticks) : ticks;
 
     public static IReadOnlyList<double> Generate(double min, double max, int desiredCount, bool integerTicks = false) {
         desiredCount = Math.Min(MaximumGeneratedTicks, Math.Max(2, desiredCount));

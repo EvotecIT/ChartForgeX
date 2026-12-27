@@ -29,7 +29,7 @@ internal static partial class VisualCartesianCompiler {
         var horizontal = ChartCartesianOrientation.IsHorizontal(chart);
         // Horizontal categories are mapped linearly, including reference stroke footprints.
         var primaryAxis = horizontal && chart.Options.YAxis.Scale != ChartScaleKind.Time
-            ? new ChartAxis { Min = chart.Options.YAxis.Min, Max = chart.Options.YAxis.Max } : chart.Options.YAxis;
+            ? new ChartAxis { Min = chart.Options.YAxis.Min, Max = chart.Options.YAxis.Max }.CopyBreaks(chart.Options.YAxis) : chart.Options.YAxis;
         for (var index = 0; index < chart.Series.Count; index++) {
             var series = chart.Series[index];
             // An additional axis snaps its own domain; its marks must not widen the primary extents.

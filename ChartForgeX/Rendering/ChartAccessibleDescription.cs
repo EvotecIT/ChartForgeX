@@ -17,6 +17,6 @@ internal static class ChartAccessibleDescription {
         var names = chart.Series.Where(series => series.HasSourceData && series.SemanticRole != "point-callout")
             .Select(series => series.Name).ToArray();
         return new ChartDescriptionFacts(names.Length == 0 ? ChartDescriptionKind.NoPoints : ChartDescriptionKind.Series,
-            chart.Title, names, names.Length, plotRegionLabels: regionLabels);
+            chart.Title, names, names.Length, plotRegionLabels: regionLabels, axisBreaks: names.Length == 0 ? null : ChartAxisBreakValidation.Visible(chart));
     }
 }

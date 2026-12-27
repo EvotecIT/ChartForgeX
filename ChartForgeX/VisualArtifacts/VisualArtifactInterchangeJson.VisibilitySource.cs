@@ -20,6 +20,11 @@ internal static partial class VisualArtifactInterchangeJson {
             writer.EndArray();
             if (axis.TimeSpacing != null) { String(writer, "spacing", axis.TimeSpacing.CalendarUnit == null ? "ordinal" : "calendar");
                 if (axis.TimeSpacing.CalendarUnit is { } unit) { String(writer, "unit", unit.Unit.ToString()); Number(writer, "count", unit.Count); String(writer, "weekStart", unit.WeekStart.ToString()); } }
+            if (axis.HasBreaks) {
+                writer.Property("breaks"); writer.StartArray();
+                foreach (var item in axis.Breaks) { writer.StartArray(); writer.Number(item.From); writer.Number(item.To); writer.EndArray(); }
+                writer.EndArray();
+            }
             writer.EndObject();
         }
         writer.EndArray();

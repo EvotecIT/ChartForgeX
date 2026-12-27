@@ -43,6 +43,31 @@
       && session.minimum >= 0 && session.maximum > session.minimum && session.offset >= 0
       && (index === 0 ? session.offset === 0 : session.minimum >= sessions[index - 1].maximum
         && session.offset === sessions[index - 1].offset + (sessions[index - 1].maximum - sessions[index - 1].minimum)));
+  const validAxisBreaks = breaks => breaks === undefined || !!breaks && Number.isFinite(breaks.gap) && breaks.gap >= 0
+    && Array.isArray(breaks.ranges) && breaks.ranges.length > 0 && breaks.ranges.length <= 20
+    && breaks.ranges.every((range, index, ranges) => range && [range.from, range.to, range.start, range.end].every(Number.isFinite)
+      && range.to > range.from && range.end > range.start && (index === 0 || range.start > ranges[index - 1].end));
+  // Closes each cut range to its drawn gap, as native layout does.
+  const closedAxisValue = (breaks, value) => {
+    let removed = 0;
+    for (const range of breaks.ranges) {
+      if (value <= range.start) break;
+      if (value < range.end) return range.start - removed + (value - range.start) / (range.end - range.start) * breaks.gap;
+      removed += range.end - range.start - breaks.gap;
+    }
+    return value - removed;
+  };
+  // A coordinate inside a gap has no value of its own and reads the nearer kept end.
+  const openedAxisValue = (breaks, value) => {
+    let removed = 0;
+    for (const range of breaks.ranges) {
+      const start = range.start - removed;
+      if (value < start) break;
+      if (value <= start + breaks.gap) return { end: value - start <= breaks.gap / 2 ? range.from : range.to };
+      removed += range.end - range.start - breaks.gap;
+    }
+    return { value: value + removed };
+  };
   const timeSessionIndex = (sessions, value, field) => {
     let low = 0, high = sessions.length - 1;
     while (low <= high) {
@@ -74,7 +99,7 @@
       && typeof value.reversed === 'boolean' && ['linear', 'time', 'logarithmic', 'symmetriclogarithmic'].includes(value.scale)
       && Number.isFinite(value.logarithmBase ?? 10) && (value.logarithmBase ?? 10) > 1
       && ['positive', 'negative'].includes(value.logarithmicDomain ?? 'positive')
-      && validTimeSessions(value.timeSessions) && validTimeSpacing(value.timeSpacing)
+      && validTimeSessions(value.timeSessions) && validTimeSpacing(value.timeSpacing) && validAxisBreaks(value.axisBreaks)
       && (!(value.timeSessions || value.timeSpacing) || value.scale === 'time') && !(value.timeSessions && value.timeSpacing)
       && (value.displayTicks === undefined || Array.isArray(value.displayTicks) && value.displayTicks.every(tick =>
         tick && Number.isFinite(tick.value) && typeof tick.text === 'string' && (tick.instant === undefined || typeof tick.instant === 'string')))
@@ -98,8 +123,13 @@
   const projectedAxisValue = (axis, ratio, bound) => {
     if (axis.reversed) ratio = 1 - ratio;
     const span = axis.transformedMaximum - axis.transformedMinimum;
-    const value = Number.isFinite(span) ? axis.transformedMinimum + ratio * span
+    let value = Number.isFinite(span) ? axis.transformedMinimum + ratio * span
       : axis.transformedMinimum * (1 - ratio) + axis.transformedMaximum * ratio;
+    if (axis.axisBreaks) {
+      const opened = openedAxisValue(axis.axisBreaks, value);
+      if (opened.end !== undefined) return clamp(opened.end, axis.minimum, axis.maximum);
+      value = opened.value;
+    }
     const base = axis.logarithmBase ?? 10;
     const raw = axis.timeSpacing ? projectedSpacingValue(axis.timeSpacing, axis.timeSpacing.kind === 'unit' && bound !== undefined ? bound ? Math.ceil(value) : Math.floor(value) : value) : axis.timeSessions ? projectedSessionValue(axis.timeSessions, value) : axis.scale === 'logarithmic'
       ? axis.logarithmicDomain === 'negative' ? -Math.pow(base, -value) : Math.pow(base, value)
@@ -107,7 +137,8 @@
     return clamp(raw, axis.minimum, axis.maximum);
   };
   const axisLogarithm = (axis, value) => (axis.logarithmBase ?? 10) === 10 ? Math.log10(value) : Math.log(value) / Math.log(axis.logarithmBase);
-  const transformedAxisValue = (axis, value) => axis.timeSpacing ? transformedSpacingValue(axis.timeSpacing, value) : axis.timeSessions ? transformedSessionValue(axis.timeSessions, value)
+  const transformedAxisValue = (axis, value) => axis.axisBreaks ? closedAxisValue(axis.axisBreaks, scaledAxisValue(axis, value)) : scaledAxisValue(axis, value);
+  const scaledAxisValue = (axis, value) => axis.timeSpacing ? transformedSpacingValue(axis.timeSpacing, value) : axis.timeSessions ? transformedSessionValue(axis.timeSessions, value)
     : axis.scale === 'logarithmic' ? axis.logarithmicDomain === 'negative' ? -axisLogarithm(axis, -value) : axisLogarithm(axis, value)
     : axis.scale === 'symmetriclogarithmic' ? Math.sign(value) * axisLogarithm(axis, 1 + Math.abs(value) / axis.threshold) : value;
   const enclosingAxisTicks = (axis, values) => {

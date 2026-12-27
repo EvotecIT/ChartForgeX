@@ -60,7 +60,7 @@ internal sealed partial class ChartDataBlock {
     internal static string? DrawingType(Chart chart) {
         var all = chart.Series;
         // The browser has no place for a subtitle.
-        if (all.Count == 0 || chart.PlotRegions.Count > 0 || !string.IsNullOrWhiteSpace(chart.Subtitle)) return null;
+        if (all.Count == 0 || ChartAxisBreakValidation.HasBreaks(chart) || chart.PlotRegions.Count > 0 || !string.IsNullOrWhiteSpace(chart.Subtitle)) return null;
         // Mark options, item styles and point colours change single marks, which the data form draws alike.
         if (all.Any(item => item.MarkOptions != null || item.HasItemStyler || item.PointColors.Any(color => color.HasValue)
             || item.RenderPoints.Any(point => point.MarkOptions != null))) return null;
