@@ -20,6 +20,7 @@ public sealed class VisualThemeBuilder {
         PlotRadius = theme.PlotRadius; CardShadowOpacity = theme.CardShadowOpacity; CardShadowColor = theme.CardShadowColor;
         GaugeStrokeWidth = theme.GaugeStrokeWidth; GaugeBandWidth = theme.GaugeBandWidth;
         MaximumBarWidth = theme.MaximumBarWidth;
+        LightEffects = theme.ResolveEffects(ThemeMode.Light); DarkEffects = theme.ResolveEffects(ThemeMode.Dark);
         foreach (var pair in theme.CopySeriesDefaults()) _series[pair.Key] = pair.Value;
     }
 
@@ -78,6 +79,11 @@ public sealed class VisualThemeBuilder {
     /// <summary>Gets or sets the gauge threshold band width.</summary>
     public double GaugeBandWidth { get; set; }
 
+    /// <summary>Gets or sets the effect slots drawn in light mode; empty by default.</summary>
+    public VisualThemeEffects LightEffects { get; set; }
+    /// <summary>Gets or sets the effect slots drawn in dark mode; empty by default.</summary>
+    public VisualThemeEffects DarkEffects { get; set; }
+
     /// <summary>Gets the editable palette for a mode. <see cref="ThemeMode.Auto"/> edits the light palette, which static output paints for it.</summary>
     public VisualDesignTokens Colors(ThemeMode mode) => mode switch {
         ThemeMode.Auto or ThemeMode.Light => Light, ThemeMode.Dark => Dark,
@@ -88,5 +94,6 @@ public sealed class VisualThemeBuilder {
     public VisualTheme Build() => new VisualTheme(Light, Dark, Typography ?? throw new ArgumentNullException(nameof(Typography)),
         Spacing, SeriesStrokeWidth, MarkerRadius, AreaOpacity, BarRadius, GridStrokeWidth, AxisStrokeWidth,
         CardRadius, CardShadowOpacity, CardShadowColor, GaugeStrokeWidth, GaugeBandWidth, PlotRadius, MaximumBarWidth)
-        .AttachSeriesDefaults(_series);
+        .AttachSeriesDefaults(_series)
+        .AttachEffects(LightEffects ?? throw new ArgumentNullException(nameof(LightEffects)), DarkEffects ?? throw new ArgumentNullException(nameof(DarkEffects)));
 }

@@ -74,10 +74,11 @@ internal static class VisualSeriesStroke {
                 dash: style?.ResolveDash(dash ?? Array.Empty<double>()) ?? dash, paint: VisualChartPaint.Stroke(actual.Paint));
             return;
         }
-        foreach (var layer in ChartLineVisualLayers.Build(actual.Color, width, chart.Options.Lines.ResolvePreparedVisualStyle()))
+        foreach (var layer in ChartLineVisualLayers.Build(actual.Color, width, chart.Options.Lines.ResolvePreparedVisualStyle(),
+                     glow: dash is { Length: > 0 } || style?.Dash is { Count: > 0 } ? null : chart.Options.Theme.ResolveEffects(chart.Options.ThemeMode).Glow))
             if (layer.IsVisible) builder.Path(path, stroke: layer.ColorWithOpacity(), strokeWidth: layer.StrokeWidth,
                 role: role + layer.RoleSuffix, close: close, dash: style?.ResolveDash(dash ?? Array.Empty<double>()) ?? dash,
-                paint: VisualChartPaint.Stroke(layer.IsHighlight ? SvgPaint.Literal(layer.ColorWithOpacity())
+                paint: VisualChartPaint.Stroke(layer.HasOwnColor ? SvgPaint.Literal(layer.ColorWithOpacity())
                     : actual.Paint.WithOpacity(layer.ColorWithOpacity(), layer.Opacity)));
     }
 

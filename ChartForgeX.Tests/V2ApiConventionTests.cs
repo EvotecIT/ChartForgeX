@@ -27,7 +27,8 @@ public sealed class V2ApiConventionTests {
             Assert.All(type.GetProperties(BindingFlags.Public | BindingFlags.Instance), property => Assert.Null(property.SetMethod));
             foreach (var method in Methods(type)) {
                 var factory = type == typeof(VisualTheme) && method.IsStatic && method.ReturnType == type && !method.IsSpecialName;
-                var resolve = type == typeof(VisualTheme) && method.Name == "Resolve" && method.ReturnType == typeof(VisualThemeColors);
+                var resolve = type == typeof(VisualTheme) 
+                    && (method.Name == "Resolve" && method.ReturnType == typeof(VisualThemeColors) || method.Name == "ResolveEffects" && method.ReturnType == typeof(VisualThemeEffects));
                 var export = (type == typeof(PreparedVisual) || type == typeof(VisualTheme) || type == typeof(VisualTypography)) && method.Name.StartsWith("To", StringComparison.Ordinal);
                 var capture = type == typeof(PreparedVisual) && method.Name == nameof(PreparedVisual.CaptureLayer)
                     && method.ReturnType == typeof(CapturedVisualLayer);

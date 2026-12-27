@@ -1,16 +1,18 @@
 using System;
 using System.Collections.Generic;
 using ChartForgeX.Core;
+using ChartForgeX.Effects;
 using ChartForgeX.Primitives;
 
 namespace ChartForgeX.Rendering;
 
 internal readonly struct ChartLineVisualLayer {
-    public ChartLineVisualLayer(string roleSuffix, ChartColor color, double strokeWidth, double opacity) {
+    public ChartLineVisualLayer(string roleSuffix, ChartColor color, double strokeWidth, double opacity, bool ownColor = false) {
         RoleSuffix = roleSuffix ?? throw new ArgumentNullException(nameof(roleSuffix));
         Color = color;
         StrokeWidth = strokeWidth;
         Opacity = opacity;
+        HasOwnColor = ownColor || roleSuffix == HighlightSuffix;
     }
 
     public string RoleSuffix { get; }
@@ -19,8 +21,10 @@ internal readonly struct ChartLineVisualLayer {
     public double Opacity { get; }
     public bool IsForeground => RoleSuffix.Length == 0;
 
-    /// <summary>Gets whether this is the white sheen drawn over the line: a derived colour that never takes a token property.</summary>
-    public bool IsHighlight => RoleSuffix == HighlightSuffix;
+    /// <summary>Gets whether the layer has a colour of its own, such as the white sheen, and never takes the line's token property.</summary>
+    public bool HasOwnColor { get; }
+
+    public const string GlowSuffix = "-effect-glow";
 
     public const string HighlightSuffix = "-highlight";
     public bool IsVisible => StrokeWidth > 0 && Opacity > 0 && (IsForeground || Color.A > 0);
@@ -33,7 +37,7 @@ internal readonly struct ChartLineVisualLayer {
 }
 
 internal static class ChartLineVisualLayers {
-    public static IReadOnlyList<ChartLineVisualLayer> Build(ChartColor color, double strokeWidth, ChartLineVisualStyle style, double defaultUnits = 1) {
+    public static IReadOnlyList<ChartLineVisualLayer> Build(ChartColor color, double strokeWidth, ChartLineVisualStyle style, double defaultUnits = 1, VisualGlow? glow = null) {
         if (style == null) throw new ArgumentNullException(nameof(style));
         if (double.IsNaN(defaultUnits) || double.IsInfinity(defaultUnits) || defaultUnits <= 0) throw new ArgumentOutOfRangeException(nameof(defaultUnits));
         // A prepared default-unit basis replays the same logical layer arithmetic before one projection.
@@ -41,6 +45,7 @@ internal static class ChartLineVisualLayers {
         var foregroundWidth = strokeWidth;
         if (defaultUnits != 1) strokeWidth /= defaultUnits;
         var layers = new List<ChartLineVisualLayer>(4);
+        AddGlow(layers, glow, color, strokeWidth, defaultUnits);
         if (style.AmbientHaloOpacity > 0 && style.AmbientHaloStrokeExtra > 0) {
             layers.Add(new ChartLineVisualLayer("-ambient-halo", color, (strokeWidth + style.AmbientHaloStrokeExtra) * defaultUnits, style.AmbientHaloOpacity));
         }
@@ -56,6 +61,17 @@ internal static class ChartLineVisualLayers {
         }
 
         return layers;
+    }
+
+    // Equal steps whose edges crowd toward the line, so the light falls off fast and then trails away.
+    private static void AddGlow(List<ChartLineVisualLayer> layers, VisualGlow? glow, ChartColor color, double strokeWidth, double defaultUnits) {
+        if (glow == null || glow.Radius <= 0 || glow.Opacity <= 0) return;
+        const int count = 7;
+        var step = glow.Opacity >= 1 ? 1 : 1 - Math.Pow(1 - glow.Opacity, 1d / count);
+        for (var index = count; index >= 1; index--) {
+            var reach = glow.Radius * Math.Pow(index / (double)count, 1.6);
+            layers.Add(new ChartLineVisualLayer(ChartLineVisualLayer.GlowSuffix, glow.Color ?? color, (strokeWidth + reach * 2) * defaultUnits, step, glow.Color.HasValue));
+        }
     }
 
     public static double HighlightOpacity(ChartColor color, ChartLineVisualStyle style) =>

@@ -19,6 +19,11 @@ internal sealed partial class VisualTopologyCompiler {
         || node.BorderColor != null || node.StrokeWidth.HasValue || node.SurfaceOpacity.HasValue || node.DashPattern.Count > 0
         || node.CornerRadius.HasValue || node.SurfacePaths.Count > 0;
 
+    /// <summary>Lights only a path the caller highlighted; lighting every edge would say nothing.</summary>
+    private Effects.VisualGlow? HighlightGlow(TopologyEdge edge, double[]? dash) =>
+        dash is { Length: > 0 } || !_highlight.IsActive || !_highlight.IsEdgeHighlighted(edge) ? null
+            : _context.Theme.ResolveEffects(_context.ThemeMode).Glow;
+
     private void BuildNodeSurface(TopologyNode node, TopologyNodeDisplayMode mode, ChartRect bounds, ChartColor fill, ChartColor accent,
         double strokeWidth, double[]? surfaceDash, VisualScenePaintBinding surfacePaint, SvgPaint accentPaint) {
         if (node.SurfacePaths.Count > 0) {
@@ -32,6 +37,11 @@ internal sealed partial class VisualTopologyCompiler {
             }
             return;
         }
+        if (mode != TopologyNodeDisplayMode.Dot && (node.SurfaceOpacity ?? 1) >= 1 && fill.A == 255
+            && node.Shape is null or TopologyNodeShape.Rectangle or TopologyNodeShape.Rounded or TopologyNodeShape.Stadium)
+            VisualElevation.Paint(_builder, _context.Theme.ResolveEffects(_context.ThemeMode).TileElevation, bounds,
+                mode == TopologyNodeDisplayMode.Pill || node.Shape == TopologyNodeShape.Stadium ? bounds.Height / 2
+                    : node.CornerRadius is double corner ? corner * _scale : node.Shape == TopologyNodeShape.Rectangle ? 0 : _context.Theme.BarRadius * _scale, _scale);
         var contour = NodeContourStroke(node, accent, accentPaint);
         surfacePaint = new VisualScenePaintBinding(surfacePaint.Fill, contour.Paint);
         if (mode == TopologyNodeDisplayMode.Dot) {

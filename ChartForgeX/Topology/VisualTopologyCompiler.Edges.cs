@@ -89,10 +89,10 @@ internal sealed partial class VisualTopologyCompiler {
                         role: "topology-edge-route-halo", dash: dash, paint: new VisualScenePaintBinding(stroke: BackgroundPaint(halo, RouteHaloOpacity(geographic) * HighlightFactor(_highlight.IsEdgeHighlighted(edge)))));
                 }
                 var striped = DrawStripes(edge, path, width, dash, units, paintOpacity);
-                if (!striped) foreach (var layer in ChartLineVisualLayers.Build(color, width, style, units * _scale)) {
+                if (!striped) foreach (var layer in ChartLineVisualLayers.Build(color, width, style, units * _scale, HighlightGlow(edge, dash))) {
                     if (layer.IsVisible) _builder.Path(path, stroke: layer.ColorWithOpacity(), strokeWidth: layer.StrokeWidth,
                         role: "topology-edge-line" + layer.RoleSuffix, dash: dash,
-                        paint: new VisualScenePaintBinding(stroke: layer.IsHighlight ? SvgPaint.Literal(layer.ColorWithOpacity())
+                        paint: new VisualScenePaintBinding(stroke: layer.HasOwnColor ? SvgPaint.Literal(layer.ColorWithOpacity())
                             : layer.Opacity >= 1 ? edgePaint : edgePaint.WithOpacity(layer.ColorWithOpacity(), layer.Opacity)));
                 }
                 if (dash is { Length: > 0 }) {
@@ -115,7 +115,7 @@ internal sealed partial class VisualTopologyCompiler {
                             if (!layer.IsVisible) continue;
                             _builder.Path(connector, stroke: layer.ColorWithOpacity(), strokeWidth: layer.StrokeWidth,
                                 role: "topology-edge-endpoint-connector",
-                                paint: new VisualScenePaintBinding(stroke: layer.IsHighlight ? SvgPaint.Literal(layer.ColorWithOpacity())
+                                paint: new VisualScenePaintBinding(stroke: layer.HasOwnColor ? SvgPaint.Literal(layer.ColorWithOpacity())
                                     : layer.Opacity >= 1 ? edgePaint : edgePaint.WithOpacity(layer.ColorWithOpacity(), layer.Opacity)));
                         }
                     }
