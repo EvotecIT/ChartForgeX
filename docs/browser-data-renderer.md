@@ -99,7 +99,7 @@ For line, area and stacked-area charts, optional category `instant` fields, as I
 
 ### Long lines and scatters
 
-Lines, areas and stacked areas take up to 250,000 categories, and scatters up to 250,000 points a series, with at most 1,000,000 values in all: ten series of 100,000, for example. Other types draw an element per value and keep the limit of 10,000 categories. `append` counts against the same limits, so give a feed a `maximum` or `span`.
+Lines, areas and stacked areas take up to 250,000 categories, and scatters up to 250,000 points a series, with at most 1,000,000 values in all: ten series of 100,000, for example. Other types draw an element per value and keep the limit of 10,000 categories. `TryRenderData` accepts lines and areas up to the same size. `append` counts against the same limits, so give a feed a `maximum` or `span`.
 
 A line or area with more observations than the plot has room for draws one shape per series instead of an element per observation, so its element count follows the width of the drawing and not the length of the data. Once it holds more than two samples per pixel, each device pixel column keeps its first, last, lowest and highest sample and both sides of every gap, so a single spike or a missing sample never vanishes. A stacked area keeps the same samples for every series, so neighbouring areas still share their boundary. Zooming samples the full data again for the period on show. A scatter that is crowded or has more than 500 points draws one shape per series too, leaving out points another covers in the same device pixel.
 

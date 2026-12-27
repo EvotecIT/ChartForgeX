@@ -24,7 +24,7 @@ public sealed partial class HtmlChartRenderer {
     /// <returns>False for every other chart, and for charts with mark options, item styles or point colours, other annotations, plot regions, additional value axes, uneven category
     /// positions, a logarithmic or bounded category axis, a reversed axis, a value axis that isn't linear or has set bounds, smooth, dashed or restyled lines, series that step differently, ordinal or session time spacing, normalized stacks, more than one stacked-area group,
     /// aligned stacked-area missing-data policies with a missing value, horizontal bars stacked by the bar mode,
-    /// text longer than 2,000 characters, links with control characters, line breaks or skipped samples the data doesn't mark, samples out of row order, time samples between two milliseconds, more than 32 series or 10,000 categories, or a
+    /// text longer than 2,000 characters, links with control characters, line breaks or skipped samples the data doesn't mark, samples out of row order, time samples between two milliseconds, more than 32 series, 10,000 categories (250,000 for lines and areas) or 1,000,000 values, or a
     /// heatmap of more than 5,000 rows, 1,000 columns, 250,000 cells, or no state or more than 64. State timelines need instants on an elapsed time axis without authored tick labels, open groups, and at most 1,000 lanes and 20,000 periods.</returns>
     public static bool CanRenderData(Chart chart) {
         if (chart == null) throw new ArgumentNullException(nameof(chart));

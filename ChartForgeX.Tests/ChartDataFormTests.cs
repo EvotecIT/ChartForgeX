@@ -275,6 +275,12 @@ public sealed class ChartDataFormTests {
         Assert.False(new HtmlChartRenderer().TryRenderData(lines, new HtmlWidthSetOptions { MaxRows = 29 }, "chart", out _));
         Assert.True(new HtmlChartRenderer().TryRenderData(lines, new HtmlWidthSetOptions { MaxRows = 30 }, "chart", out _));
         Assert.True(HtmlChartRenderer.CanRenderData(Heatmap(250, 1000)));
+        // Lines draw one shape per series, so they take more categories than columns, which draw each value.
+        Assert.True(HtmlChartRenderer.CanRenderData(Lines(4, 250_000)));
+        Assert.False(HtmlChartRenderer.CanRenderData(Lines(1, 250_001)));
+        Assert.False(HtmlChartRenderer.CanRenderData(Lines(5, 200_001)));
+        Assert.True(HtmlChartRenderer.CanRenderData(Chart.Create().AddBar("Load", ChartPoints.FromValues(new double[10_000]))));
+        Assert.False(HtmlChartRenderer.CanRenderData(Chart.Create().AddBar("Load", ChartPoints.FromValues(new double[10_001]))));
         // Columns stacked by the chart-wide bar mode are drawn stacked, as the width set draws them.
         var stackedColumns = Chart.Create().XLabels("A", "B").AddBar("Up", ChartPoints.FromValues(1, 2)).AddBar("Down", ChartPoints.FromValues(2, 1));
         stackedColumns.Options.Bars.Mode = ChartBarMode.Stacked;

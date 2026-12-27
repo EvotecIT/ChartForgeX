@@ -39,6 +39,9 @@ internal sealed partial class ChartDataBlock {
     /// <summary>The most series and categories of a series chart the browser renderer draws.</summary>
     internal const int MaximumSeries = 32, MaximumCategories = 10000;
 
+    /// <summary>The most categories of a line or area chart, which the browser draws as one shape per series, and the most values of a series chart.</summary>
+    internal const int MaximumPathCategories = 250_000, MaximumValues = 1_000_000;
+
     // Hatch lines are drawn in the backdrop colour at this opacity, as the native pattern tiles draw them.
     private const double HatchOpacity = .45;
 
@@ -105,7 +108,8 @@ internal sealed partial class ChartDataBlock {
         var categoryAxis = ChartCartesianOrientation.CategoryAxis(chart);
         if (categoryAxis.Scale is not (ChartScaleKind.Linear or ChartScaleKind.Time) || categoryAxis.Min.HasValue || categoryAxis.Max.HasValue) return null;
         var keys = source.Keys();
-        if (keys.Length == 0 || keys.Length > MaximumCategories || keys.Any(key => key.Occurrence > 0)) return null;
+        if (keys.Length == 0 || keys.Length > (type is "line" or "area" or "stacked-area" ? MaximumPathCategories : MaximumCategories)
+            || (long)keys.Length * series.Length > MaximumValues || keys.Any(key => key.Occurrence > 0)) return null;
         // One stacked-area group, stacked as the native layout stacks it (ChartStackLayout). Its aligned missing-data policies add
         // vertices where a member has no value, which the browser doesn't; with a value in every row they draw alike.
         if (type == "stacked-area" && first.StackedAreaMissingData != ChartStackedAreaMissingDataPolicy.Independent

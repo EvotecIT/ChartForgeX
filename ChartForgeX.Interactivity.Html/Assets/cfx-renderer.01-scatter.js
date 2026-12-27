@@ -66,7 +66,7 @@
   // points drawn before it.
   function crowded(data, plot, x, y) {
     const cell = 2 * (surface.markerRadius + surface.markerRing), cells = new Map();
-    const points = data.series.reduce((sum, series) => sum + series.values.length, 0);
+    const points = data.series.reduce((sum, series) => sum + pointOrder(series).points.length, 0);
     let shared = 0;
     if (points < surface.crowdedMinimum) return false;
     data.series.forEach((series, index) => {
