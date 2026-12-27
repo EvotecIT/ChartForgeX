@@ -28,7 +28,7 @@
   const persistGraphInteractionState = (root, source) => {
     const state = captureGraphInteractionState(root, source || 'persistence');
     if (attr(root, 'data-cfx-graph-state-persist') === 'true') {
-      const persisted = { ...state, physics: changedGraphPhysics(root), document: null };
+      const persisted = { ...state, physics: storedGraphPhysics(root), document: null };
       try { localStorage.setItem(graphStateStorage(root), JSON.stringify(persisted)); root.dataset.cfxGraphStatePersisted = 'true'; }
       catch (error) { root.dataset.cfxGraphStatePersisted = 'false'; root.dataset.cfxGraphStateError = error?.name || 'storage-error'; }
     }
@@ -75,8 +75,10 @@
   };
   const applyGraphInteractionState = (root, snapshot, options) => {
     if (!root || !snapshot || Number(snapshot.version) !== 1) return false;
-    // Undo and redo step through graph edits and leave physics settings alone. Refused settings leave the whole view unapplied.
-    const physics = snapshot.physics && options?.source !== 'undo' && options?.source !== 'redo' ? readGraphPhysics(root, snapshot.physics) : null;
+    // Undo and redo step through graph edits and leave physics settings alone.
+    const source = options?.source, hasPhysics = snapshot.physics !== undefined && snapshot.physics !== null && source !== 'undo' && source !== 'redo';
+    // Settings from storage may come from an older page. Others are refused before anything changes.
+    const physics = !hasPhysics ? null : source === 'storage' ? readStoredGraphPhysics(root, snapshot.physics) : readGraphPhysics(root, snapshot.physics);
     const history = graphHistory(root); history.applying = true;
     try {
       if (snapshot.document && options?.source !== 'storage' && hasFeature(root, 'IncrementalUpdates')) applyGraphRuntimePatch(root, graphSnapshotPatch(root, snapshot), { reheat: false, reason: 'state-restore' });
@@ -122,7 +124,7 @@
   const checkpointGraphState = (root, label, snapshot) => {
     if (!hasFeature(root, 'History')) return;
     const history = graphHistory(root), limit = Math.max(1, Number(attr(root, 'data-cfx-graph-history-limit')) || 40);
-    history.undo.push({ label: label || 'Graph change', state: snapshot || captureGraphInteractionState(root, 'history') });
+    history.undo.push({ label: label || 'Graph change', state: snapshot || captureGraphInteractionState(root, 'history'), starts: new Map(root.__cfxGraphLayoutStart) });
     if (history.undo.length > limit) history.undo.splice(0, history.undo.length - limit);
     history.redo.length = 0; syncGraphHistoryControls(root);
   };
@@ -136,7 +138,8 @@
     if (!hasFeature(root, 'History')) return false;
     const history = graphHistory(root), source = direction === 'redo' ? history.redo : history.undo, destination = direction === 'redo' ? history.undo : history.redo;
     const entry = source.pop(); if (!entry) return false;
-    destination.push({ label: entry.label, state: captureGraphInteractionState(root, 'history') });
+    destination.push({ label: entry.label, state: captureGraphInteractionState(root, 'history'), starts: root.__cfxGraphLayoutStart });
+    root.__cfxGraphLayoutStart = entry.starts;
     const applied = applyGraphInteractionState(root, entry.state, { source: direction, persist: true });
     syncGraphHistoryControls(root);
     emit(root, 'cfxgraphhistory', { graphId: attr(root, 'data-cfx-graph-id'), action: direction, label: entry.label, undoCount: history.undo.length, redoCount: history.redo.length });

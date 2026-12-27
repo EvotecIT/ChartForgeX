@@ -107,7 +107,8 @@ already the same on every load, so leave `Seed` unset unless you want another ar
 | `layout.improvedLayout: false` (nodes start on a random circle) | No equivalent |
 
 A migrated seed repeats the same Graph Explorer layout every time, but it isn't the picture vis-network draws for that
-seed. To keep that exact picture, pass the coordinates from `network.getPositions()` as node `x` and `y`. See
+seed. To keep that exact picture, pass the coordinates from `network.getPositions()` as node `x` and `y`, and also set
+`physics: false` or make those nodes `fixed`; otherwise physics moves them from there. See
 [repeatable layouts](graph-explorer.md#repeatable-layouts) for saving physics settings and resetting a layout.
 
 ## Clustering calls

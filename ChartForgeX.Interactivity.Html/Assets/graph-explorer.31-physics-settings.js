@@ -40,15 +40,15 @@
     if (value('data-cfx-physics-max-velocity') < value('data-cfx-physics-min-velocity')) throw new Error("Graph physics setting 'maxVelocity' must not be less than 'minVelocity'.");
     return changes;
   };
-  const graphPhysicsSettings = (values) => {
+  const graphPhysicsDocument = (root, include) => {
     const document = { version: 1 };
-    physicsSettings.forEach(({ section, name, attribute, rule }) => {
+    physicsSettings.filter(include).forEach(({ section, name, attribute, rule }) => {
       const target = section ? document[section] ||= {} : document;
-      target[name] = physicsSettingValue(rule, values.get(attribute) || '');
+      target[name] = physicsSettingValue(rule, attr(root, attribute));
     });
     return document;
   };
-  const captureGraphPhysics = (root) => hasFeature(root, 'RuntimePhysics') ? graphPhysicsSettings(new Map(physicsSettings.map(({ attribute }) => [attribute, attr(root, attribute)]))) : null;
+  const captureGraphPhysics = (root) => hasFeature(root, 'RuntimePhysics') ? graphPhysicsDocument(root, () => true) : null;
   // Read the whole document before writing any of it, so a refused document changes nothing.
   const readGraphPhysics = (root, document) => {
     const isObject = value => !!value && typeof value === 'object' && !Array.isArray(value);
@@ -95,7 +95,10 @@
     if (changed) syncPhysicsConfigurator(root);
     return changed;
   };
-  const publishGraphPhysics = root => emit(root, 'cfxgraphphysicschange', { graphId: attr(root, 'data-cfx-graph-id'), solver: attr(root, 'data-cfx-graph-physics'), settings: profile(root) });
+  const publishGraphPhysics = root => {
+    root.__cfxGraphUnusedPhysics = null;
+    emit(root, 'cfxgraphphysicschange', { graphId: attr(root, 'data-cfx-graph-id'), solver: attr(root, 'data-cfx-graph-physics'), settings: profile(root) });
+  };
   // Settings apply to a new run from the current positions; a solver that doesn't run leaves the nodes where they are.
   const applyGraphPhysics = (root, changes, reason) => {
     writeGraphPhysics(root, changes);
@@ -110,8 +113,17 @@
     applyGraphPhysics(root, root.__cfxGraphPhysicsDefaults, 'configuration-reset');
     return true;
   };
-  // Browser storage keeps only settings that differ from the page, so a page generated with new settings uses them.
-  const changedGraphPhysics = (root) => hasFeature(root, 'RuntimePhysics') && Array.from(root.__cfxGraphPhysicsDefaults || []).some(([name, value]) => attr(root, name) !== value) ? captureGraphPhysics(root) : null;
+  // Browser storage keeps only the settings that differ from the page, so a page generated with new settings uses them.
+  // Settings this page couldn't use stay stored until its own settings change.
+  const storedGraphPhysics = (root) => {
+    const document = hasFeature(root, 'RuntimePhysics') ? graphPhysicsDocument(root, ({ attribute }) => attr(root, attribute) !== root.__cfxGraphPhysicsDefaults.get(attribute)) : {};
+    return Object.keys(document).length > 1 ? document : root.__cfxGraphUnusedPhysics ?? null;
+  };
+  // Settings that a regenerated page can't use don't cost the reader the rest of the stored view.
+  const readStoredGraphPhysics = (root, document) => {
+    try { return readGraphPhysics(root, document); }
+    catch { root.__cfxGraphUnusedPhysics = document; return null; }
+  };
 
   // The page's settings and starting positions, kept from the first mount for the two reset commands.
   const graphLayoutStart = node => ({ x: node.x, y: node.y, fixed: node.fixed });
@@ -119,19 +131,25 @@
     root.__cfxGraphPhysicsDefaults ||= new Map(physicsSettings.map(({ attribute }) => [attribute, attr(root, attribute)]));
     root.__cfxGraphLayoutStart ||= new Map((root.__cfxGraphState || graphState(root)).nodes.map(node => [node.id, graphLayoutStart(node)]));
   };
-  // A host's coordinates are a new starting point. A reader's edit is not, and undo returns a removed node's old one.
-  const syncGraphLayoutStart = (root, state, patch, knownNodeIds, options) => {
+  // A host's coordinates are a new starting point; a reader's edit is not. History entries keep the starts of the
+  // nodes they bring back, so a removed node's start is dropped here.
+  const syncGraphLayoutStart = (root, state, patch, removedNodeIds, options) => {
     const starts = root.__cfxGraphLayoutStart;
     if (!starts) return;
+    const restoring = options?.reason === 'state-restore';
+    if (!restoring) removedNodeIds.forEach(id => starts.delete(id));
     (patch.upsertNodes || []).forEach(value => {
       const id = String(value.id), node = state.byId.get(id), start = starts.get(id);
-      if (!node || (options?.reason === 'state-restore' && start)) return;
-      if (!start || !knownNodeIds.has(id)) { starts.set(id, graphLayoutStart(node)); return; }
-      if (options?.hostUpdate !== true) return;
-      if (Number.isFinite(value.x)) start.x = node.x;
-      if (Number.isFinite(value.y)) start.y = node.y;
-      start.fixed = node.fixed;
+      if (!node) return;
+      if (!start) { starts.set(id, graphLayoutStart(node)); return; }
+      if (restoring || options?.hostUpdate !== true) return;
+      starts.set(id, {
+        x: Number.isFinite(Number(value.x)) ? node.x : start.x,
+        y: Number.isFinite(Number(value.y)) ? node.y : start.y,
+        fixed: node.fixed
+      });
     });
+    if (restoring) starts.forEach((_start, id) => { if (!state.byId.has(id)) starts.delete(id); });
   };
   const resetGraphLayout = (root) => {
     checkpointGraphState(root, 'Reset layout');

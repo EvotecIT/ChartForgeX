@@ -350,7 +350,7 @@ A data change keeps current positions and, by default, reheats physics from them
 - a new node starts where the patch put it;
 - coordinates in a host `update` become the node's new start, as does its `fixed` state;
 - a reader's edit through `change` or a drag moves the node but not its start;
-- a removed node is gone, and undoing the removal brings back its start.
+- a removed node is gone, and undoing the removal brings back its start, even if another node used its id in between.
 
 `resetLayout` raises `cfxgraphlayoutreset`, and any change of settings raises `cfxgraphphysicschange`.
 
@@ -511,9 +511,9 @@ const positions = graph.positions("service-estate");
 
 Enable editing with `SuperTopologyDefaults(enableManipulation: true)` or by enabling `Manipulation`, `IncrementalUpdates`, and `History`, then grant only the required `GraphManipulationOptions` capabilities. `change` validates references and permissions before dispatching the cancelable `cfxgraphbeforechange` event. Accepted changes dispatch `cfxgraphchange`; rejected or canceled changes do not enter history. Cluster structure remains a trusted-host `update` concern.
 
-Set `HtmlGraphExplorerOptions.PersistInteractionState = true` to restore positions, viewport, selection, focus, hierarchy, cluster state, and changed physics settings from a scene-scoped browser key. The view is also saved when a layout settles. Physics settings are stored only while they differ from the page's, so a page generated with new settings uses them. Set `InteractionStateStorageKey` when a host needs its own namespace. Persistence is off by default. It never changes the host model or static SVG/PNG output.
+Set `HtmlGraphExplorerOptions.PersistInteractionState = true` to restore positions, viewport, selection, focus, hierarchy, cluster state, and changed physics settings from a scene-scoped browser key. The view is also saved when a layout settles. Only the physics settings that differ from the page's are stored, so a page generated with new settings uses them for everything the reader didn't change. If a page can't use the stored settings, it restores the rest of the view and keeps them stored until its own settings change. Set `InteractionStateStorageKey` when a host needs its own namespace. Persistence is off by default. It never changes the host model or static SVG/PNG output.
 
-`captureState()` includes the physics settings, and `applyState()` refuses a state whose settings are invalid before it changes anything. `applyState()` stops a running layout when it restores positions for existing nodes. Resuming physics starts from the restored positions.
+`captureState()` includes the physics settings, and `applyState()` refuses a state whose settings are invalid, or that has settings for a scene without `RuntimePhysics`, before it changes anything. `applyState()` stops a running layout when it restores positions for existing nodes. Resuming physics starts from the restored positions.
 
 Captured selection uses `{ role, id }` entries, so a node and edge may share an id without changing each other's selection on replay. Older plain-id entries restore only when the id identifies one graph item; ambiguous entries are skipped. The generated `graph-state-replay-svg.html`, `graph-state-replay-canvas.html`, and `graph-state-replay-webgl.html` examples expose capture and restore controls over the same scene.
 
