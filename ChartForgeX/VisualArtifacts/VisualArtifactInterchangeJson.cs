@@ -153,8 +153,8 @@ internal static partial class VisualArtifactInterchangeJson {
         ReadEdges(root, envelope.Edges);
         ReadScenarios(root, envelope.Scenarios);
         ReadAnnotations(root, envelope.Annotations);
-        if (version < VisualArtifactInterchangeValidation.RequiredVersion(envelope))
-            throw new NotSupportedException("This typed visual artifact payload requires interchange version 2.");
+        var required = VisualArtifactInterchangeValidation.RequiredVersion(envelope);
+        if (version < required) throw new NotSupportedException("This typed visual artifact payload requires interchange version " + required + ".");
         return envelope;
     }
 

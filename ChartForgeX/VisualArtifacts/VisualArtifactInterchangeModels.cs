@@ -18,7 +18,7 @@ public sealed class VisualArtifactInterchangeEnvelope {
     public const string SchemaId = "chartforgex.visual-artifact";
 
     /// <summary>The highest schema version accepted by this ChartForgeX version.</summary>
-    public const int CurrentVersion = 2;
+    public const int CurrentVersion = 3;
 
     /// <summary>Maximum accepted UTF-8 payload size for one interchange envelope.</summary>
     public const int MaximumJsonUtf8Bytes = 8 * 1024 * 1024;
