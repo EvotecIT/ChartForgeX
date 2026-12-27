@@ -401,37 +401,6 @@ internal static partial class TopologyEdgeRouter {
         return obstacles.Any(box => !IntersectsRoute(original, box) && IntersectsRoute(spread, box));
     }
 
-    /// <summary>Reroutes automatic orthogonal edges whose plain path would run behind a card and seem to end there.</summary>
-    internal static void AvoidUnrelatedNodes(TopologyChart chart) {
-        var options = chart.RenderOptions ?? new TopologyRenderOptions();
-        var nodes = chart.Nodes.GroupBy(node => node.Id, StringComparer.Ordinal).ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
-        var cards = chart.Nodes.Where(node => !IsRouteTransparent(node, options)).Select(node => (node.Id, Box: NodeRouteBox(chart, node))).ToArray();
-        foreach (var edge in chart.Edges) {
-            if (edge.Routing != TopologyEdgeRouting.Orthogonal || edge.Waypoints.Count > 0 || edge.PathGeometry != null
-                || !nodes.TryGetValue(edge.SourceNodeId, out var source) || !nodes.TryGetValue(edge.TargetNodeId, out var target)) continue;
-            var points = BasicEdgePoints(source, target, edge);
-            if (!cards.Any(card => card.Id != source.Id && card.Id != target.Id && IntersectsRoute(points, card.Box))) continue;
-            // The painted route includes the clearance steps that follow the corridor search.
-            edge.Routing = TopologyEdgeRouting.ObstacleAvoidingOrthogonal;
-            points = NormalizePoints(EdgePoints(chart, edge, nodes));
-            if (points.Count < 3 || cards.Any(card => card.Id != source.Id && card.Id != target.Id && IntersectsRoute(points, card.Box))) continue;
-            edge.Routing = TopologyEdgeRouting.Orthogonal;
-            // Naming the sides the route uses lets it take its own place beside the other lines there.
-            if (edge.SourcePort == TopologyEdgePort.Auto) {
-                edge.SourcePort = LegSide(points[0], points[1]); edge.LayoutInference |= TopologyEdgeLayoutInference.SourcePort;
-            }
-            if (edge.TargetPort == TopologyEdgePort.Auto) {
-                edge.TargetPort = LegSide(points[points.Count - 1], points[points.Count - 2]); edge.LayoutInference |= TopologyEdgeLayoutInference.TargetPort;
-            }
-            edge.Waypoints.AddRange(points.Skip(1).Take(points.Count - 2));
-        }
-    }
-
-    private static TopologyEdgePort LegSide(ChartPoint end, ChartPoint next) {
-        if (Math.Abs(next.X - end.X) > Math.Abs(next.Y - end.Y)) return next.X > end.X ? TopologyEdgePort.Right : TopologyEdgePort.Left;
-        return next.Y > end.Y ? TopologyEdgePort.Bottom : TopologyEdgePort.Top;
-    }
-
     private static bool IntersectsRoute(IReadOnlyList<ChartPoint> points, RouteBox box) {
         for (var i = 0; i + 1 < points.Count; i++)
             if (box.Intersects(points[i], points[i + 1])) return true;

@@ -70,6 +70,12 @@ public sealed partial class MermaidFlowchartMembershipTests {
         for (var a = 0; a < runs.Length; a++)
             for (var b = a + 1; b < runs.Length; b++)
                 Assert.False(SharesRun(runs[a].Runs, runs[b].Runs), "Routes " + runs[a].Id + " and " + runs[b].Id + " overlap.");
+        // A route on a parallel frame border could not be told from the border.
+        foreach (var run in runs) foreach (var group in saved.Groups) {
+            double left = group.X!.Value, top = group.Y!.Value, right = left + group.Width!.Value, bottom = top + group.Height!.Value;
+            var frame = new[] { ((left, top), (left, bottom)), ((right, top), (right, bottom)), ((left, top), (right, top)), ((left, bottom), (right, bottom)) };
+            Assert.False(SharesRun(run.Runs, frame), "Route " + run.Id + " lies on the border of " + group.Id + ".");
+        }
         // The source names no ports, so every concrete port in the export has to say it was inferred.
         foreach (var edge in saved.Edges) {
             var topology = edge.Topology!;
