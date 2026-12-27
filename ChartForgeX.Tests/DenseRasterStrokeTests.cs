@@ -49,6 +49,28 @@ public sealed class DenseRasterStrokeTests {
         Assert.Equal(Draw(points.Take(4_000).ToArray()).Take(40 * 4 * 25), Draw(points).Take(40 * 4 * 25));
     }
 
+    [Theory]
+    [InlineData(255, 1)]
+    [InlineData(255, 6)]
+    [InlineData(120, 2)]
+    public void ACrowdedStrokeDrawsTheSamePixelsOnAnyNumberOfThreads(int alpha, double width) {
+        var line = Enumerable.Range(0, 60_000).Select(i => new ChartPoint(i / 120d, 70 + Math.Sin(i * .7) * 25 + Math.Sin(i * .0004) * 30)).ToArray();
+        byte[] Draw(int threads) {
+            var canvas = new RgbaCanvas(500, 140, 2) { FillThreads = threads };
+            canvas.FillRect(0, 0, 500, 140, ChartColor.White);
+            using (canvas.PushClipBounds(new ChartRect(9, 12, 470, 100))) {
+                // The second stroke reuses the working memory of the first.
+                canvas.StrokePolylines(new[] { line }, ChartColor.FromRgba(20, 90, 200, (byte)alpha), width, RasterLineCap.Round, RasterLineJoin.Round);
+                canvas.StrokePolylines(new[] { line.Take(30_000).ToArray() }, ChartColor.FromRgba(200, 60, 20, (byte)alpha), width, RasterLineCap.Round, RasterLineJoin.Round);
+            }
+            return canvas.ToOutputPixels();
+        }
+        var single = Draw(1);
+        Assert.Contains(single, value => value != 255);
+        Assert.Equal(single, Draw(2));
+        Assert.Equal(single, Draw(7));
+    }
+
     [Fact]
     public void CrowdedRowMergesItsSpansLikeSeparateFills() {
         // Touching, overlapping, nested and separate shapes, given out of order and more than one per eight pixels.

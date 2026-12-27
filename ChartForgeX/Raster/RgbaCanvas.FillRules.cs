@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
 using ChartForgeX.Primitives;
 
 namespace ChartForgeX.Raster;
@@ -20,15 +22,6 @@ internal sealed partial class RgbaCanvas {
     private const double FullCoverage = 0.999999;
     // Shorter spans cost less through the shared coverage row than through a separate call.
     private const int MinimumSolidRun = 8;
-    // One row of coverage, reused by every fill on this canvas and left zeroed between them.
-    private double[]? _fillCoverage;
-    private FillSpans? _fillSpans;
-    private double[]? _fillRowBoundaries;
-    private List<FillEdge>? _fillEdges;
-    private double[]? _fillEdgeTops;
-    private int[]? _fillEdgeOrder;
-    private FillBand? _spareFillBand;
-
     /// <summary>Optionally charges device-pixel coverage visits to the canvas owner's shared work budget.</summary>
     internal Action<long>? ReserveFillSamples { get; set; }
 
@@ -41,42 +34,85 @@ internal sealed partial class RgbaCanvas {
     /// <summary>
     /// Scan-converts closed contours into per-pixel coverage. Horizontal coverage is exact on
     /// every scanline; vertical coverage comes from the sub-scanlines of each pixel row.
+    /// A crowded fill is scanned in groups of columns, on several threads where there are any. The groups share no pixel, so
+    /// <paramref name="row"/> and <paramref name="solidRow"/> may only touch the pixels they are given, and the result is the same however the groups run.
     /// </summary>
     private void ScanFillCoverage(IReadOnlyList<List<ChartPoint>> contours, RasterFillRule fillRule, FillCoverageRow row, int subScanlines = 0, int secondContourStart = int.MaxValue, FillSolidRow? solidRow = null, bool strokePieces = false) {
-        var bands = CreateFillBands(contours, fillRule, secondContourStart, strokePieces, out var minY, out var maxY);
-        if (bands.Count == 0) return;
+        var samples = subScanlines > 0 ? subScanlines : _scale == 1 ? UnscaledFillSubScanlines : 1;
+        var members = SplitIntoBands(contours, secondContourStart);
+        if (members == null) {
+            var scratch = _fillScratch ??= new FillScratch();
+            scratch.BandCount = 0;
+            AddFillBand(scratch, contours, fillRule, secondContourStart, 0, _pixelWidth, false);
+            ScanFillBands(scratch, fillRule, row, samples, solidRow);
+            return;
+        }
+
+        void ScanGroup(int group, FillScratch scratch) {
+            scratch.BandCount = 0;
+            var end = Math.Min(members.Length, (group + 1) * FillBandGroup);
+            for (var index = group * FillBandGroup; index < end; index++) {
+                if (members[index] == null) continue;
+                var left = index * FillBandWidth;
+                // A work budget counts what a full scan visits.
+                AddFillBand(scratch, members[index]!, fillRule, int.MaxValue, left, Math.Min(_pixelWidth, left + FillBandWidth), strokePieces && ReserveFillSamples == null);
+            }
+            ScanFillBands(scratch, fillRule, row, samples, solidRow);
+        }
+
+        var groups = (members.Length + FillBandGroup - 1) / FillBandGroup;
+        // A work budget is charged in one order, so it always runs out at the same place.
+        var threads = ReserveFillSamples == null ? Math.Min(groups, FillThreads ?? Math.Min(MaximumFillThreads, Environment.ProcessorCount)) : 1;
+        if (threads < 2) {
+            var scratch = _fillScratch ??= new FillScratch();
+            for (var group = 0; group < groups; group++) ScanGroup(group, scratch);
+            return;
+        }
+
+        Parallel.For(0, groups, new ParallelOptions { MaxDegreeOfParallelism = threads },
+            () => Interlocked.Exchange(ref _fillScratch, null) ?? new FillScratch(),
+            (group, _, scratch) => { ScanGroup(group, scratch); return scratch; },
+            scratch => Interlocked.CompareExchange(ref _fillScratch, scratch, null));
+    }
+
+    /// <summary>Paints the bands prepared in <paramref name="scratch"/> row by row.</summary>
+    private void ScanFillBands(FillScratch scratch, RasterFillRule fillRule, FillCoverageRow row, int samples, FillSolidRow? solidRow) {
+        var bands = scratch.Bands;
+        var bandCount = scratch.BandCount;
+        if (bandCount == 0) return;
+        double minY = double.PositiveInfinity, maxY = double.NegativeInfinity;
+        for (var i = 0; i < bandCount; i++) {
+            minY = Math.Min(minY, bands[i].Top);
+            maxY = Math.Max(maxY, bands[i].Bottom);
+        }
         var yStart = (int)Math.Max(0, Math.Min(_pixelHeight, Math.Floor(minY)));
         var yEnd = (int)Math.Max(-1, Math.Min(_pixelHeight - 1, Math.Ceiling(maxY)));
         if (yStart > yEnd) return;
 
-        var samples = subScanlines > 0 ? subScanlines : _scale == 1 ? UnscaledFillSubScanlines : 1;
         var reserveSamples = ReserveFillSamples;
-        var coverage = _fillCoverage ??= new double[_pixelWidth];
-        var spans = _fillSpans ??= new FillSpans();
+        var coverage = scratch.CoverageRow(_pixelWidth);
+        var spans = scratch.Spans;
         spans.Count = spans.SolidCount = 0;
-        var rowBoundaries = _fillRowBoundaries ??= new double[64];
         // Bands join the scan at the row of their first edge and leave once every edge has ended, so a row only
         // visits the bands that can cover it. Bands own disjoint columns, so their order within a row is free.
-        bands.Sort((left, right) => left.Top.CompareTo(right.Top));
-        var live = new List<FillBand>();
+        bands.Sort(0, bandCount, FillBandTopComparer.Instance);
+        var live = scratch.Live;
+        live.Clear();
         var nextBand = 0;
         for (var y = yStart; y <= yEnd; y++) {
-            while (nextBand < bands.Count && bands[nextBand].Top < y + 1) live.Add(bands[nextBand++]);
+            while (nextBand < bandCount && bands[nextBand].Top < y + 1) live.Add(bands[nextBand++]);
             var kept = 0;
             for (var i = 0; i < live.Count; i++) {
                 var band = live[i];
-                if (band.CoveredRows != null && band.CoveredRows[y]) AddSpanCoverage(coverage, band.Left, band.Right, 1, spans, band.Left, band.Right, null, false);
-                else ScanBandRow(band, y, samples, fillRule, coverage, spans, ref rowBoundaries, reserveSamples, solidRow != null);
-                if (band.Count > 0 || band.Next < band.Edges.Length || y < band.LastCoveredRow) live[kept++] = band;
+                if (band.LastCoveredRow >= y && band.CoveredRows[y]) AddSpanCoverage(coverage, band.Left, band.Right, 1, spans, band.Left, band.Right, null, false);
+                else ScanBandRow(band, y, samples, fillRule, coverage, spans, ref scratch.RowBoundaries, reserveSamples, solidRow != null);
+                if (band.Count > 0 || band.Next < band.EdgeCount || y < band.LastCoveredRow) live[kept++] = band;
             }
             live.RemoveRange(kept, live.Count - kept);
             FlushRowSpans(y, spans, coverage, row);
-            _fillRowBoundaries = rowBoundaries;
             for (var i = 0; i < spans.SolidCount; i++) solidRow!(y, spans.SolidFirsts[i], spans.SolidLasts[i]);
             spans.SolidCount = 0;
         }
-
-        _spareFillBand = bands[0];
     }
 
     /// <summary>
@@ -88,13 +124,13 @@ internal sealed partial class RgbaCanvas {
         var edges = band.Edges;
         var active = band.Active;
         // Nothing crosses the row and nothing starts in it, so every sub-scanline would find no crossings.
-        if (band.Count == 0 && (band.Next >= edges.Length || edges[band.Next].Top >= y + 1)) return;
+        if (band.Count == 0 && (band.Next >= band.EdgeCount || edges[band.Next].Top >= y + 1)) return;
         var uniform = (samples > 1 || separateSolid) && RowIsUniform(band, y);
         var rowSamples = uniform ? 1 : samples;
         // A uniform row takes one scanline of weight one, and only the ends of its spans can share a pixel.
         var solid = uniform && separateSolid;
         var started = band.Next;
-        while (started < edges.Length && edges[started].Top < y + 1) started++;
+        while (started < band.EdgeCount && edges[started].Top < y + 1) started++;
         var most = rowSamples + 1 + band.Count + 2 * (started - band.Next);
         if (rowBoundaries.Length < most) rowBoundaries = new double[Math.Max(most, rowBoundaries.Length * 2)];
         var boundaries = rowBoundaries;
@@ -213,7 +249,7 @@ internal sealed partial class RgbaCanvas {
         var started = band.StartedCrossings;
         var startedEdges = band.StartedEdges;
         var added = 0;
-        for (; next < edges.Length && edges[next].Top <= scanY; next++) {
+        for (; next < band.EdgeCount && edges[next].Top <= scanY; next++) {
             if (edges[next].Bottom <= scanY) continue;
             if (added == started.Length) band.GrowStarted(out started, out startedEdges);
             started[added] = Crossing(edges[next], scanY);
@@ -253,7 +289,7 @@ internal sealed partial class RgbaCanvas {
     /// <summary>True when every edge crossing the row is vertical and spans it, so one scanline describes the whole row.</summary>
     private static bool RowIsUniform(FillBand band, int y) {
         var edges = band.Edges;
-        if (band.Next < edges.Length && edges[band.Next].Top < y + 1) return false;
+        if (band.Next < band.EdgeCount && edges[band.Next].Top < y + 1) return false;
         for (var index = 0; index < band.Count; index++) {
             var edge = edges[band.Active[index]];
             if (edge.Slope != 0 || edge.Top > y || edge.Bottom < y + 1) return false;
@@ -290,13 +326,13 @@ internal sealed partial class RgbaCanvas {
         spans.Add(first, last);
     }
 
-    private FillEdge[] BuildFillEdges(IReadOnlyList<List<ChartPoint>> contours, RasterFillRule fillRule, out double minY, out double maxY, int secondContourStart, bool skipCoveredRows) {
-        minY = double.PositiveInfinity;
-        maxY = double.NegativeInfinity;
+    /// <summary>Gives a band the edges of its contours, sorted by their upper end.</summary>
+    private static void BuildFillEdges(FillScratch scratch, FillBand band, IReadOnlyList<List<ChartPoint>> contours, RasterFillRule fillRule, int secondContourStart, int[]? coveredRowsAbove) {
+        var maxY = double.NegativeInfinity;
         var count = 0;
         foreach (var contour in contours) count += contour.Count;
         // Small shapes, such as the markers of a dense scatter, share their scratch arrays between fills.
-        var edges = _fillEdges ??= new List<FillEdge>();
+        var edges = scratch.Edges;
         edges.Clear();
         if (edges.Capacity < count) edges.Capacity = count;
         int contourIndex = 0;
@@ -304,36 +340,37 @@ internal sealed partial class RgbaCanvas {
             bool secondShape = contourIndex++ >= secondContourStart;
             for (var i = 0; i < contour.Count; i++) {
                 var a = contour[i];
-                var b = contour[(i + 1) % contour.Count];
+                var b = contour[i + 1 == contour.Count ? 0 : i + 1];
                 var sum = a.X + a.Y + b.X + b.Y;
                 if (a.Y == b.Y || double.IsNaN(sum) || double.IsInfinity(sum)) continue;
                 var downward = b.Y > a.Y;
                 var top = downward ? a : b;
                 var bottom = downward ? b : a;
-                if (skipCoveredRows && IsInsideCoveredRows(top.Y, bottom.Y)) continue;
+                if (coveredRowsAbove != null && IsInsideCoveredRows(coveredRowsAbove, top.Y, bottom.Y)) continue;
                 edges.Add(new FillEdge(top.Y, bottom.Y, top.X, (bottom.X - top.X) / (bottom.Y - top.Y), fillRule == RasterFillRule.NonZero ? downward ? 1 : -1 : 0, secondShape));
-                minY = Math.Min(minY, top.Y);
                 maxY = Math.Max(maxY, bottom.Y);
             }
         }
 
         // Sorting primitive keys with an index array is several times faster than a comparer over the structs.
-        if (_fillEdgeTops == null || _fillEdgeTops.Length < edges.Count) {
-            _fillEdgeTops = new double[edges.Count];
-            _fillEdgeOrder = new int[edges.Count];
+        if (scratch.EdgeTops.Length < edges.Count) {
+            scratch.EdgeTops = new double[Math.Max(edges.Count, scratch.EdgeTops.Length * 2)];
+            scratch.EdgeOrder = new int[scratch.EdgeTops.Length];
         }
 
-        var tops = _fillEdgeTops;
-        var order = _fillEdgeOrder!;
+        var tops = scratch.EdgeTops;
+        var order = scratch.EdgeOrder;
         for (var i = 0; i < edges.Count; i++) {
             tops[i] = edges[i].Top;
             order[i] = i;
         }
 
         Array.Sort(tops, order, 0, edges.Count);
-        var sorted = new FillEdge[edges.Count];
-        for (var i = 0; i < sorted.Length; i++) sorted[i] = edges[order[i]];
-        return sorted;
+        if (band.Edges.Length < edges.Count) band.Edges = new FillEdge[Math.Max(edges.Count, band.Edges.Length * 2)];
+        var sorted = band.Edges;
+        for (var i = 0; i < edges.Count; i++) sorted[i] = edges[order[i]];
+        band.EdgeCount = edges.Count;
+        band.Bottom = maxY;
     }
 
     private readonly struct FillEdge {

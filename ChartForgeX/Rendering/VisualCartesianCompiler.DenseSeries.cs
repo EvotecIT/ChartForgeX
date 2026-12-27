@@ -21,6 +21,14 @@ internal static partial class VisualCartesianCompiler {
     private static bool CondensesContour(ChartSeries series) => series.Interpolation != ChartInterpolation.Smooth
         && VisualSeriesStroke.SegmentStyles(series).All(segment => segment.Style?.Dash is not { Count: > 0 });
 
+    /// <summary>Whether every observation of a line or area is a plain point, so its markers follow from their position alone.</summary>
+    private static bool HasOnlyPlainPoints(ChartSeries series) =>
+        series.Kind is ChartSeriesKind.Line or ChartSeriesKind.Area or ChartSeriesKind.StepLine or ChartSeriesKind.StepArea or ChartSeriesKind.StackedArea
+        && series.PreparedLabels.Count == 0 && series.PreparedTooltips.Count == 0 && series.PointDataLabelStyles.Count == 0
+        && series.PointColors.Count == 0 && series.PointStrokeColors.Count == 0 && series.PointFillPatterns.Count == 0
+        && series.PointFillOverrides.Count == 0 && series.ObservationIds.Count == 0
+        && series.Points.All(point => point.MarkOptions == null);
+
     /// <summary>
     /// Whether a series can have plain points: observations about which only the data says anything, unmarked or drawn with the marker
     /// of their series. Labels, mark options, item styles, measured colours and histogram bins speak for every point of their series.
