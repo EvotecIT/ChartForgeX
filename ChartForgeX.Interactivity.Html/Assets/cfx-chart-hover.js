@@ -51,7 +51,7 @@
     var stops, index, stop, line, title, markTitle, colors, byKey = false, pointer = null, width = 0, watch, abort = new AbortController(), live;
     // A data-rendered chart names its stops on request, so a long one makes no list of them.
     function readStops() {
-      if (data.count) { index = data.count - 1; return; }
+      if (rendered) { index = data.count - 1; return; }
       stops = [];
       data.positions.forEach(function (row) {
         var same = stops[stops.length - 1];
@@ -60,8 +60,9 @@
       index = stops.length - 1;
     }
     readStops();
-    function count() { return data.count || stops.length; }
-    function id(i) { return data.count ? data.id(i) : stops[i].rows[0].id; }
+    function count() { return rendered ? data.count : stops.length; }
+    // A live scatter can hold no reading for a while, and then has no stop to name.
+    function id(i) { return i < 0 ? "" : rendered ? data.id(i) : stops[i].rows[0].id; }
 
     // The drawing the container shows, with the plot it was prepared with.
     function drawing() {
@@ -86,7 +87,7 @@
     // The stops in the plot from the first to the last, or all of them while the chart is hidden.
     function visible(h) {
       if (h && h.stops) return listed(h.stops);
-      if (data.count) {
+      if (rendered) {
         var first = h ? h.first : 0, last = h ? h.last : data.count - 1;
         return { length: Math.max(0, last - first + 1), at: function (n) { return first + n; }, from: function (i) { return Math.max(0, i - first); } };
       }
@@ -111,7 +112,7 @@
     }
     function content(i) {
       var head = "", rows = [];
-      (data.count ? [i] : stops[i].rows).forEach(function (position) {
+      (rendered ? [i] : stops[i].rows).forEach(function (position) {
         var row = data.row(position);
         head = head || row.text;
         row.cells.forEach(function (cell, n) {
@@ -222,7 +223,11 @@
     }
     function keyboard(e) {
       var at = drawing(), samples = at ? visible(at.h) : [];
-      if (!samples.length) { hide(); return; }
+      if (!samples.length) {
+        if (at) announce(samples);
+        hide();
+        return;
+      }
       var step = 0;
       if (e) {
         if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -250,7 +255,8 @@
       set.classList.add("cfx-h");
       stop = S.set(S.make("div", "cfx-h-stop", set, 1), { role: "slider", tabindex: "0", "aria-label": data.name, "aria-valuemin": 1, "aria-valuemax": count() });
       var at = drawing(), samples = visible(at && at.h);
-      if (samples.length) { index = samples.at(samples.length - 1); announce(samples); }
+      if (samples.length) index = samples.at(samples.length - 1);
+      announce(samples);
       function on(target, type, handler) { target.addEventListener(type, handler, { passive: type.indexOf("pointer") === 0, signal: abort.signal }); }
       on(set, "pointermove", function (e) { if (e.pointerType !== "touch") point(e); });
       on(set, "pointerdown", function (e) { if (e.pointerType === "touch") point(e); });
@@ -275,9 +281,12 @@
         data = next.data;
         readStops();
         // A sliding window moves the value being read towards the start, if anywhere.
-        for (var match = Math.min(previous, count() - 1); match >= 0 && id(match) !== reading;) match--;
-        for (var later = previous + 1; match < 0 && later < count(); later++) if (id(later) === reading) match = later;
-        index = match < 0 ? Math.min(previous, index) : match;
+        var match = data.find ? data.find(reading) : Math.min(previous, count() - 1);
+        if (!data.find) {
+          while (match >= 0 && id(match) !== reading) match--;
+          for (var later = previous + 1; match < 0 && later < count(); later++) if (id(later) === reading) match = later;
+        }
+        index = match >= 0 ? match : previous < 0 ? index : Math.min(previous, index);
         stop.setAttribute("aria-label", data.name);
       }
       if (showKeyboard) keyboard();

@@ -233,7 +233,7 @@
     const result = { type: data.type, label: data.label,
       categories: data.categories.map(category => category.source === null ? { id: category.id, label: category.label }
         : { id: category.id, label: category.label, instant: category.source }),
-      series: data.series.map(series => ({ ...series, texts: null, values: series.values.slice() })) };
+      series: data.series.map(series => ({ ...series, texts: data.type === "scatter" ? series.texts : null, values: series.values.slice() })) };
     if (data.step) result.step = data.step;
     if (data.range) { result.minimum = data.range[0]; result.maximum = data.range[1]; }
     if (data.states) result.states = data.states.map(state => state.color === null ? { id: state.id, label: state.label } : { ...state });
