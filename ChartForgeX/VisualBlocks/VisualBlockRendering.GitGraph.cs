@@ -55,8 +55,13 @@ internal static partial class VisualBlockRendering {
         }
         var labelWidth = graph.ShowBranchLabels ? Math.Min(130, Math.Max(72, content.Width * 0.18)) : 18;
         var rightReserve = graph.ShowCommitLabels ? 38d : 0;
-        foreach (var commit in graph.Commits) if (commit.Tag.Length > 0) rightReserve = Math.Max(rightReserve, Math.Min(GitTagMaximumWidth, TextLayoutEngine.Measure(SingleLineText(commit.Tag),
-            new TextStyle { Font = new FontSpec { Family = graph.Options.ResolvedTheme.FontFamily, Weight = 700 }, FontSize = 9.5 * Math.Max(1, fontScale), LineHeight = 1 }).Width + 10) / 2);
+        var columns = GitGraphColumns(graph, out var lastColumn);
+        for (var index = 0; index < graph.Commits.Count; index++) {
+            if (graph.Commits[index].Tag.Length == 0) continue;
+            var half = GitTag(fontScale, graph.Options.ResolvedTheme, graph.Commits[index].Tag, 0, 0, 0, GitTagMaximumWidth).Bounds.Width / 2;
+            rightReserve = Math.Max(rightReserve, half);
+            if (columns[index] == 0) labelWidth = Math.Max(labelWidth, half);
+        }
         rightReserve = Math.Max(rightReserve, markerReserve);
         labelWidth = Math.Max(labelWidth, markerReserve);
         if (!graph.ShowBranchLabels) labelWidth = Math.Max(labelWidth, rightReserve);
@@ -68,7 +73,6 @@ internal static partial class VisualBlockRendering {
 
         var placements = new List<GitGraphCommitPlacement>(graph.Commits.Count);
         var byId = new Dictionary<string, GitGraphCommitPlacement>(StringComparer.Ordinal);
-        var columns = GitGraphColumns(graph, out var lastColumn);
         var step = lastColumn == 0 ? 0 : plotWidth / lastColumn;
         for (var index = 0; index < graph.Commits.Count; index++) {
             var commit = graph.Commits[index];
@@ -88,8 +92,11 @@ internal static partial class VisualBlockRendering {
         _ => 6.5
     };
 
-    public static double GitFontSize(GitGraphLayout layout, ResolvedVisualTheme theme, string text, double defaultSize, double width) {
-        var preferred = defaultSize * layout.FontScale;
+    public static double GitFontSize(GitGraphLayout layout, ResolvedVisualTheme theme, string text, double defaultSize, double width) =>
+        GitFontSize(layout.FontScale, theme, text, defaultSize, width);
+
+    private static double GitFontSize(double fontScale, ResolvedVisualTheme theme, string text, double defaultSize, double width) {
+        var preferred = defaultSize * fontScale;
         var style = new TextStyle { Font = new FontSpec { Family = theme.FontFamily, Weight = 700 }, FontSize = preferred, LineHeight = 1 };
         var normalized = SingleLineText(text);
         return ChartTextFitting.FitFontSize(Math.Min(defaultSize, preferred), preferred, size => {
@@ -101,8 +108,12 @@ internal static partial class VisualBlockRendering {
     // Wide enough for a cherry-pick tag, which names the commit it copies.
     internal const double GitTagMaximumWidth = 160;
 
-    public static GitTagMetrics GitTag(GitGraphLayout layout, ResolvedVisualTheme theme, string tag, double x, double y, double radius, double maximumWidth = 96) {
-        var font = GitFontSize(layout, theme, tag, 9.5, Math.Max(1, maximumWidth - 10));
+    public static GitTagMetrics GitTag(GitGraphLayout layout, ResolvedVisualTheme theme, string tag, double x, double y, double radius, double maximumWidth = 96) =>
+        GitTag(layout.FontScale, theme, tag, x, y, radius, maximumWidth);
+
+    // The layout reserves room from the same measured badge that is drawn, including its minimum width.
+    private static GitTagMetrics GitTag(double fontScale, ResolvedVisualTheme theme, string tag, double x, double y, double radius, double maximumWidth) {
+        var font = GitFontSize(fontScale, theme, tag, 9.5, Math.Max(1, maximumWidth - 10));
         var scale = font / 9.5;
         var inset = Math.Min(5, 5 * scale);
         var style = new TextStyle { Font = new FontSpec { Family = theme.FontFamily, Weight = 700 }, FontSize = font, LineHeight = 1 };

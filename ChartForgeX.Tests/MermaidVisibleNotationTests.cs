@@ -54,10 +54,93 @@ public sealed class MermaidVisibleNotationTests {
         Assert.Equal(label, Assert.IsType<TopologyChart>(result.Artifact!.Model).Nodes[0].Label, ignoreCase: true);
     }
 
+    [Theory]
+    [InlineData("erDiagram\nCAR {\n string icon \"Use fa:fa-car now\"\n}", 3)]
+    [InlineData("stateDiagram-v2\ns1 : Use fa:fa-car now", 2)]
+    [InlineData("requirementDiagram\nrequirement R {\n text: \"Use fa:fa-car now\"\n}", 3)]
+    [InlineData("classDiagram\nclass A[\"Use fa:fa-car now\"]", 2)]
+    [InlineData("mindmap\n  Use fa:fa-car now", 2)]
+    public void RemovedFontAwesomeTokensAreReportedInEveryFamily(string source, int line) {
+        var result = MermaidRenderer.Render(source);
+        var warning = Assert.Single(result.Diagnostics, item => item.Message.Contains("Font Awesome"));
+        Assert.Equal(line, warning.Span.Line); Assert.DoesNotContain("fa:fa-car", string.Join(" ", Texts(result.Artifact!)));
+    }
+
+    [Theory]
+    [InlineData("v")]
+    [InlineData("release-2026.12.27")]
+    public void GitGraph_TagOnTheLastCommitStaysInsideTheFrame(string tag) {
+        var graph = new GitGraphBlock { ShowCommitLabels = false }; graph.Options.Padding = new ChartPadding(0, 0, 0, 0);
+        graph.AddBranch("main").AddCommit("a", "main").AddCommit("b", "main", new[] { "a" }, tag: tag);
+        var xml = XDocument.Parse(graph.ToSvg()); var badge = xml.Descendants().Single(item => (string?)item.Attribute("data-cfx-role") == "git-tag");
+        Assert.True((double)badge.Attribute("x")! + (double)badge.Attribute("width")! <= graph.Options.Size.Width + .01);
+    }
+
     [Fact]
     public void State_RepeatedDescriptionsAndBreaksBecomeSeparateLines() {
         var chart = Chart("stateDiagram-v2\ns1 : First line\ns1 : Second<br/>third\ns1 --> s2 : go<br>on", out _);
         Assert.Equal("First line\nSecond\nthird", chart.Nodes.Single(node => node.Id == "s1").Label); Assert.Equal("go\non", chart.Edges[0].Label);
+    }
+
+    [Theory]
+    [InlineData("flowchart TD\nsubgraph g[\"<b> </b>\"]\nA[\"<b> </b>\"]\nend", "A", "g")]
+    [InlineData("stateDiagram-v2\nstate \"<br/>\" as A\nstate \"<b> </b>\" as g {\nB\n}", "A", "g")]
+    public void CaptionsWithNothingVisibleFallBackToTheIdentity(string source, string node, string group) {
+        var chart = Chart(source, out _);
+        Assert.Equal(node, chart.Nodes.Single(item => item.Id == node).Label); Assert.Equal(group, chart.Groups.Single(item => item.Id == group).Label);
+    }
+
+    [Fact]
+    public void Kanban_AuthoredIdentitiesWinOverGeneratedOnes() {
+        var board = (MermaidKanbanDocument)new MermaidParser().Parse("kanban\n[Two words]\n  Explicit\n  kanban-item-0[First]\n  Explicit[Second]").Document!;
+        Assert.Equal(new[] { "kanban-item-1", "kanban-item-2", "kanban-item-0", "Explicit" }, new[] { board.Columns[0].Id }.Concat(board.Columns[0].Tasks.Select(task => task.Id)));
+    }
+
+    [Fact]
+    public void Kanban_InvalidFirstColumnIsReportedWithItsLine() {
+        var result = new MermaidParser().Parse("kanban\n[Todo] @{bad}\n  task[Task]");
+        Assert.True(result.HasErrors); Assert.Contains(result.Diagnostics, item => item.Span.Line == 2);
+    }
+
+    [Fact]
+    public void Radar_IncompleteCurveReportsOneMissingAxis() {
+        var axes = Enumerable.Range(0, 40).Select(index => "a" + index).ToArray();
+        var result = new MermaidParser().Parse("radar-beta\naxis " + string.Join(", ", axes) + "\ncurve c{a0: 1}\ncurve d{a0: 1}");
+        Assert.Equal(2, result.Diagnostics.Count(item => item.Message.Contains("has no value for axis")));
+    }
+
+    [Fact]
+    public void GitGraph_TagOnTheFirstCommitStaysInsideTheFrame() {
+        var graph = new GitGraphBlock { ShowCommitLabels = false }; graph.Options.Padding = new ChartPadding(0, 0, 0, 0); graph.Options.Size = new ChartSize(390, 240);
+        graph.AddBranch("main").AddCommit("a", "main", tag: new string('W', 100)).AddCommit("b", "main", new[] { "a" });
+        var badge = XDocument.Parse(graph.ToSvg()).Descendants().Single(item => (string?)item.Attribute("data-cfx-role") == "git-tag");
+        Assert.True((double)badge.Attribute("x")! >= -.01);
+    }
+
+    [Fact]
+    public void BlockHierarchy_DuplicateIdentityFailsBeforeMeasuring() {
+        var block = new BlockLayoutBlock().AddComposite("A").AddComposite("A", parentId: "A");
+        Assert.Throws<InvalidOperationException>(() => block.ToSvg());
+    }
+
+    [Fact]
+    public void Requirement_ContainmentExportDeclaresTheNewerContract() {
+        const string source = "requirementDiagram\nrequirement parent {\nid: 1\n}\nrequirement child {\nid: 2\n}\nparent - ";
+        string Json(string relation) => MermaidRenderer.Render(source + relation + " -> child").Artifact!.ToInterchangeJson();
+        Assert.Contains("\"version\":2", Json("traces")); var contains = Json("contains"); Assert.Contains("\"version\":3", contains);
+        Assert.Throws<NotSupportedException>(() => VisualArtifactInterchangeEnvelope.FromJson(contains.Replace("\"version\":3", "\"version\":2")));
+    }
+
+    [Theory]
+    [InlineData(1, 10)]
+    [InlineData(2, 20)]
+    public void ContainmentRingKeepsTheSameWidthAsItsCross(double width, double expected) {
+        var chart = TopologyChart.Create().AddNode("a", "A", 40, 40).AddNode("b", "B", 400, 40).AddEdge("e", "a", "b");
+        chart.Edges[0].SourceMarker = TopologyMarkerKind.Containment; chart.Edges[0].SourceMarkerStyle = new TopologyMarkerStyle { Width = width };
+        var spans = XDocument.Parse(chart.ToSvg()).Descendants().Where(item => (string?)item.Attribute("data-cfx-role") == "topology-marker" && item.Attribute("d") != null)
+            .Select(item => System.Text.RegularExpressions.Regex.Matches((string)item.Attribute("d")!, "-?\\d+(\\.\\d+)?").Select(match => double.Parse(match.Value, System.Globalization.CultureInfo.InvariantCulture)).Where((_, index) => index % 2 == 1).ToArray())
+            .Select(ys => ys.Max() - ys.Min()).Where(span => span > .1).ToArray();
+        Assert.Equal(2, spans.Length); Assert.All(spans, span => Assert.Equal(expected, span, 1));
     }
 
     [Fact]

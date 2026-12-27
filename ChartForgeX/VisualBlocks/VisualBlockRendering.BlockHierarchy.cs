@@ -12,7 +12,7 @@ internal static partial class VisualBlockRendering {
     internal static bool ExtendedBlockLayout(BlockLayoutBlock block) => block.AutoColumns || block.Edges.Any(edge => !edge.Visible || edge.Stroke != null) || block.Items.Any(item =>
         item.ParentId != null || item.IsComposite || (int)item.Shape > (int)BlockLayoutShape.Database || item.Fill.HasValue || item.Stroke != null || item.TextStyle.HasOverrides);
 
-    private static void ValidateBlockHierarchy(BlockLayoutBlock block) {
+    internal static void ValidateBlockHierarchy(BlockLayoutBlock block) {
         var ids = new Dictionary<string, BlockLayoutItem>(StringComparer.Ordinal);
         var children = new Dictionary<string, List<BlockLayoutItem>>(StringComparer.Ordinal);
         foreach (var item in block.Items) {

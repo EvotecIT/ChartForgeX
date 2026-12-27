@@ -417,8 +417,12 @@ internal static partial class TopologyEdgeRouter {
             if (points.Count < 3 || cards.Any(card => card.Id != source.Id && card.Id != target.Id && IntersectsRoute(points, card.Box))) continue;
             edge.Routing = TopologyEdgeRouting.Orthogonal;
             // Naming the sides the route uses lets it take its own place beside the other lines there.
-            if (edge.SourcePort == TopologyEdgePort.Auto) edge.SourcePort = LegSide(points[0], points[1]);
-            if (edge.TargetPort == TopologyEdgePort.Auto) edge.TargetPort = LegSide(points[points.Count - 1], points[points.Count - 2]);
+            if (edge.SourcePort == TopologyEdgePort.Auto) {
+                edge.SourcePort = LegSide(points[0], points[1]); edge.LayoutInference |= TopologyEdgeLayoutInference.SourcePort;
+            }
+            if (edge.TargetPort == TopologyEdgePort.Auto) {
+                edge.TargetPort = LegSide(points[points.Count - 1], points[points.Count - 2]); edge.LayoutInference |= TopologyEdgeLayoutInference.TargetPort;
+            }
             edge.Waypoints.AddRange(points.Skip(1).Take(points.Count - 2));
         }
     }

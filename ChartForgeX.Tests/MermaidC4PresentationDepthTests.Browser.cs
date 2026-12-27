@@ -20,12 +20,15 @@ public sealed partial class MermaidC4PresentationDepthTests {
                 var artifact=pair.Item2;var stem=name+"-"+pair.Item1+"-"+width+(dark?"-dark":"-light");Capture(artifact,stem);
                 await using var session=await BrowserProofFonts.OpenAsync(artifact.ToHtmlPage(new VisualArtifactRenderOptions { HtmlSizing=VisualArtifactHtmlSizing.PreserveSize }),width,850);
                 var host=session.Page.Locator("[data-cfx-html-sizing='preserve-size']");var output=Environment.GetEnvironmentVariable("CFX_BROWSER_CAPTURE_DIRECTORY");
+                await BrowserProofCaptions.InstallAsync(session.Page);
                 var raw=await session.Page.EvaluateAsync<string>("""
                     () => {
                         const svg=document.querySelector('svg'),frame=svg.getBoundingClientRect(),clipped=[];
-                        for(const text of svg.querySelectorAll('text')){const box=text.getBoundingClientRect();if(box.width&&box.height&&text.textContent.trim()&&(box.left<frame.left-1.5||box.top<frame.top-1.5||box.right>frame.right+1.5||box.bottom>frame.bottom+1.5))clipped.push(text.textContent)}
+                        // Actor captions are painted as glyph outlines, so their text comes from the shared ink-checked observer.
+                        const outlined=[...svg.querySelectorAll('[data-cfx-caption]')];
+                        for(const text of [...svg.querySelectorAll('text'),...outlined]){const box=text.getBoundingClientRect();if(box.width&&box.height&&(text.dataset.cfxCaption??text.textContent).trim()&&(box.left<frame.left-1.5||box.top<frame.top-1.5||box.right>frame.right+1.5||box.bottom>frame.bottom+1.5))clipped.push(text.dataset.cfxCaption??text.textContent)}
                         const host=document.querySelector('[data-cfx-html-sizing=preserve-size]');
-                        return JSON.stringify({text:svg.textContent,clipped,scripts:svg.querySelectorAll('script,image,foreignObject').length,outerOverflow:document.documentElement.scrollWidth>innerWidth,
+                        return JSON.stringify({text:[svg.textContent,...outlined.map(window.cfxReferenceLabelText)].join(" "),clipped,scripts:svg.querySelectorAll('script,image,foreignObject').length,outerOverflow:document.documentElement.scrollWidth>innerWidth,
                             scrollable:host.scrollWidth>host.clientWidth,shapes:[...svg.querySelectorAll('[data-node-shape]')].map(node=>node.getAttribute('data-node-shape')),
                             groups:[...svg.querySelectorAll('[data-cfx-role="topology-group"]')].map(node=>node.getAttribute('data-group-id'))});
                     }

@@ -124,6 +124,8 @@ internal sealed partial class SvgVisualBlockRenderer {
     internal static int? BlockLayoutContentHeight(BlockLayoutBlock block) {
         if (VisualBlockRendering.ExtendedBlockLayout(block)) {
             if (block.Items.Count == 0) return null;
+            // Measuring follows parents, so duplicate or cyclic identities have to fail here first.
+            VisualBlockRendering.ValidateBlockHierarchy(block);
             var nested = VisualBlockRendering.ContentRect(block.Options);
             var heading = VisualBlockRendering.Headings(block.Title, block.Subtitle, block.Options.ResolvedTheme, nested);
             var top = nested.Y + (block.Title.Length > 0 ? heading.TitleAdvance : 0) + (block.Subtitle.Length > 0 ? heading.SubtitleAdvance : 0);

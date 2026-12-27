@@ -12,6 +12,9 @@ internal static class MermaidInlineCaption {
     /// <summary>Gets the caption without emphasis, for accessible names and plain-text facts.</summary>
     internal static string Plain(string source, bool markdownByDefault = false) => Content(source, markdownByDefault).PlainText;
 
+    /// <summary>Returns the caption, or the identity when nothing visible remains of the caption.</summary>
+    internal static string OrIdentity(string? source, string id) => string.IsNullOrWhiteSpace(source) || string.IsNullOrWhiteSpace(Plain(source!)) ? id : source!;
+
     internal static TextContent Content(string source, bool markdownByDefault = false) {
         source = MermaidLabelText.WithoutIconTokens(source);
         var html = HtmlEmphasis(source);
@@ -94,13 +97,15 @@ internal static class MermaidInlineCaption {
         if (source.IndexOf('<') < 0 || !EmphasisTag.IsMatch(source) || MermaidLabelText.IsMarkdown(source)) return null;
         var text = Regex.Replace(source, "<br\\s*/?>", "\n", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         if (HasActiveNotation(EmphasisTag.Replace(text, string.Empty))) return null;
-        var runs = new List<TextContentRun>(); var open = new Stack<string>(); var start = 0;
+        var runs = new List<TextContentRun>(); var open = new Stack<string>(); var start = 0; var bold = 0; var italic = 0;
         foreach (Match tag in EmphasisTag.Matches(text)) {
             MermaidResourceGuard.Checkpoint();
             Add(tag.Index); start = tag.Index + tag.Length;
             var name = tag.Groups["name"].Value.ToLowerInvariant();
-            if (!tag.Groups["close"].Success) open.Push(name);
+            var step = tag.Groups["close"].Success ? -1 : 1;
+            if (step > 0) open.Push(name);
             else if (open.Count == 0 || open.Pop() != name) return null;
+            if (name is "b" or "strong") bold += step; else italic += step;
         }
         if (open.Count > 0) return null;
         Add(text.Length);
@@ -108,8 +113,8 @@ internal static class MermaidInlineCaption {
 
         void Add(int end) {
             if (end <= start) return;
-            var emphasis = (open.Contains("b") || open.Contains("strong") ? TextInlineEmphasis.Bold : TextInlineEmphasis.Normal)
-                | (open.Contains("i") || open.Contains("em") ? TextInlineEmphasis.Italic : TextInlineEmphasis.Normal);
+            var emphasis = (bold > 0 ? TextInlineEmphasis.Bold : TextInlineEmphasis.Normal)
+                | (italic > 0 ? TextInlineEmphasis.Italic : TextInlineEmphasis.Normal);
             runs.Add(new TextContentRun(MermaidLabelText.DecodeEntities(text.Substring(start, end - start)), emphasis));
         }
     }
@@ -124,6 +129,9 @@ internal static class MermaidInlineCaption {
         if ((markdownByDefault || MermaidLabelText.IsMarkdown(source)) && Unsupported(text))
             MermaidParserUtilities.Add(result, span, MermaidDiagnosticSeverity.Warning,
                 family + " code, links and images remain literal caption text; only native strong/emphasis and line breaks are supported.", MermaidDiagnosticCodes.UnsupportedStatement);
+        if (MermaidLabelText.HasIconTokens(source))
+            MermaidParserUtilities.Add(result, span, MermaidDiagnosticSeverity.Warning,
+                family + " Font Awesome icon is retained in the source without artwork.", MermaidDiagnosticCodes.UnsupportedStatement);
     }
     internal static bool Unsupported(string text) => text.IndexOf('`') >= 0 || text.IndexOf("](", StringComparison.Ordinal) >= 0
         || text.IndexOf("![", StringComparison.Ordinal) >= 0;

@@ -70,6 +70,12 @@ public sealed partial class MermaidFlowchartMembershipTests {
         for (var a = 0; a < runs.Length; a++)
             for (var b = a + 1; b < runs.Length; b++)
                 Assert.False(SharesRun(runs[a].Runs, runs[b].Runs), "Routes " + runs[a].Id + " and " + runs[b].Id + " overlap.");
+        // The source names no ports, so every concrete port in the export has to say it was inferred.
+        foreach (var edge in saved.Edges) {
+            var topology = edge.Topology!;
+            Assert.Equal(topology.SourcePort != TopologyEdgePort.Auto, (topology.LayoutInference & TopologyEdgeLayoutInference.SourcePort) != 0);
+            Assert.Equal(topology.TargetPort != TopologyEdgePort.Auto, (topology.LayoutInference & TopologyEdgeLayoutInference.TargetPort) != 0);
+        }
         // A route behind another card would seem to start or end there.
         foreach (var edge in saved.Edges) {
             var route = runs.Single(run => run.Id == edge.Id).Runs;
