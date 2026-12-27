@@ -6,6 +6,9 @@ namespace ChartForgeX.Rendering;
 
 /// <summary>Formats renderer-neutral axis values using explicit labels, configured formatters, and scale-aware defaults.</summary>
 internal static class ChartAxisValueFormatter {
+    /// <summary>How far a value may lie from an explicit label that still names it.</summary>
+    internal const double LabelTolerance = 0.000001;
+
     /// <summary>Retains one result per axis/value while a scene's labels, layout and semantic facts are prepared.</summary>
     internal sealed class Cache {
         private readonly Dictionary<ChartAxis, Dictionary<double, string>> _labels = new();
@@ -36,7 +39,7 @@ internal static class ChartAxisValueFormatter {
         foreach (var label in labels) if (label.Value == value) return label;
         ChartAxisLabel? found = null;
         foreach (var label in labels) {
-            if (!(Math.Abs(label.Value - value) < 0.000001)) continue;
+            if (!(Math.Abs(label.Value - value) < LabelTolerance)) continue;
             if (!found.HasValue) found = label;
             else if (rejectAmbiguous && !SameMeaning(found.Value, label))
                 throw new InvalidOperationException("A grouped category coordinate has ambiguous explicit label mappings.");

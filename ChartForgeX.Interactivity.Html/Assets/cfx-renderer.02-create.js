@@ -217,11 +217,11 @@
       // periods and `span` drops periods older than the newest instant minus that many milliseconds.
       append(change, settings = live) {
         requireActive();
-        if (grids.has(data.type) || data.type === "scatter") throw new TypeError("ChartForgeX: heatmaps, timelines and scatters are replaced with update.");
+        const current = pending || data;
+        if (grids.has(current.type) || current.type === "scatter") throw new TypeError("ChartForgeX: heatmaps, timelines and scatters are replaced with update.");
         if (!change || !Array.isArray(change.categories) || !change.values || typeof change.values !== "object")
           throw new TypeError("ChartForgeX: append requires categories and values by series id.");
         const window = captureWindow(settings), { maximum, span } = window;
-        const current = pending || data;
         for (const key of Object.keys(change.values))
           if (!current.series.some(series => series.id === key)) throw new TypeError("ChartForgeX: unknown series id " + key + ".");
         if (paths.has(current.type)) return commit(appendPath(current, change, window));

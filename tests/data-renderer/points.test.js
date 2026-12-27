@@ -66,12 +66,14 @@ test('Points with one x, or a span near the end of the number range, still have 
   for (const x of [[3, 3, 3], [-8e307, 8e307, 0], [5e-324, 0, 0]]) {
     const { points } = runtime.pointOrder({ x, values: [1, 2, 3] });
     assert.deepEqual(plain(points).sort(), [0, 1, 2]);
+    assert.ok(points.every((at, rank) => !rank || x[points[rank - 1]] <= x[at]));
   }
 });
 
 test('Only types that draw what fits take more than 10,000 observations', () => {
   runtime.checkSize('line', 250000, 4);
   runtime.checkSize('scatter', 100000, 10);
+  runtime.checkSize('scatter', 250000, 5, 250004); // Series may differ in length.
   runtime.checkSize('column', 10000, 32);
   for (const size of [['line', 250001, 1], ['line', 100000, 11], ['scatter', 250001, 1], ['column', 10001, 1], ['line', 10, 33], ['line', 10, 0]])
     assert.throws(() => runtime.checkSize(...size), /ChartForgeX: at most/);

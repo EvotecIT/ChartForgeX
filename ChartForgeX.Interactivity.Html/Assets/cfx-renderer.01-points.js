@@ -1,8 +1,8 @@
   // Lines, areas and scatters draw what their width can show, so they take many more observations than types that draw each one.
   const maximumCategories = 10000, maximumPoints = 250000, maximumValues = 1000000;
-  function checkSize(type, points, series) {
+  function checkSize(type, points, series, values = points * series) {
     const most = paths.has(type) || type === "scatter" ? maximumPoints : maximumCategories;
-    if (points > most || series < 1 || series > 32 || points * series > maximumValues)
+    if (points > most || series < 1 || series > 32 || values > maximumValues)
       throw new RangeError("ChartForgeX: at most " + most + (type === "scatter" ? " points a series" : " categories") + ", 1 to 32 series and " + maximumValues + " values are supported.");
   }
   // The observation a mark's identity names, as its series and index, or null when the chart has no such value.
@@ -112,7 +112,7 @@
       id(stop) {
         if (!scatter) return data.categories[stop].id;
         const [series, at] = point(stop);
-        return data.series[series].id + "/" + pointId(data.series[series], at);
+        return JSON.stringify([data.series[series].id, pointId(data.series[series], at)]);
       },
       row(stop) {
         if (source) return source.row(source.positions[stop]);

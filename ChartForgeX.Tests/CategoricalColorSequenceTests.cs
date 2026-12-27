@@ -14,4 +14,12 @@ public sealed class CategoricalColorSequenceTests {
         Assert.Equal(forward, backward);
         Assert.Equal(300, forward.Distinct().Count());
     }
+
+    [Fact]
+    public void CallersThatWaitForTheSameColorAgree() {
+        var sequence = new CategoricalColorSequence(new[] { ChartColor.FromRgb(20, 90, 200) });
+        var colors = new ChartColor[64];
+        Parallel.For(0, colors.Length, index => colors[index] = sequence.At(500));
+        Assert.Single(colors.Distinct());
+    }
 }

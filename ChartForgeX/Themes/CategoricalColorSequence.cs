@@ -30,6 +30,8 @@ internal sealed class CategoricalColorSequence {
         var resolved = _resolved;
         if (index < resolved.Length) return resolved[index];
         lock (_sync) {
+            // Another caller may have resolved it while this one waited.
+            if (index < _colors.Count) return _colors[index];
             // The snapshot at least doubles, so asking for one ordinal after another does not copy the whole sequence each time.
             var last = Math.Max(index, _colors.Count * 2 - 1);
             while (_colors.Count <= last) {

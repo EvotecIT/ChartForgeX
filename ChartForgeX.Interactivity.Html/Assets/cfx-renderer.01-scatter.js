@@ -2,9 +2,8 @@
   function captureScatter(input) {
     if (!Array.isArray(input.series)) throw new TypeError("ChartForgeX: a scatter needs series of x and values.");
     const seriesIds = new Set();
-    let most = 0;
-    for (const item of input.series) most = Math.max(most, Array.isArray(item?.values) ? item.values.length : 0);
-    checkSize("scatter", most, input.series.length);
+    const sizes = input.series.map(item => Array.isArray(item?.values) ? item.values.length : 0);
+    checkSize("scatter", Math.max(0, ...sizes), sizes.length, sizes.reduce((sum, size) => sum + size, 0));
     const strings = (values, count, field) => {
       if (values === undefined || values === null) return null;
       if (!Array.isArray(values) || values.length !== count) throw new TypeError("ChartForgeX: scatter " + field + " need one string per point.");
@@ -32,8 +31,8 @@
     const at = Number(id);
     return Number.isInteger(at) && String(at) === id && at < series.values.length ? at : -1;
   }
-  // The lowest and highest of the lists, with room on both sides of a single value, and clean ticks around them.
-  function spread(lists) {
+  // The lowest and highest value of the lists, the wrong way round when there is none.
+  function extent(lists) {
     let low = Infinity, high = -Infinity;
     for (const list of lists) for (let at = 0; at < list.length; at++) {
       const value = list[at];
@@ -41,6 +40,11 @@
       if (value < low) low = value;
       if (value > high) high = value;
     }
+    return [low, high];
+  }
+  // The same for axes that fit their points, with room on both sides of a single value.
+  function spread(lists) {
+    const [low, high] = extent(lists);
     if (low > high) return [0, 1];
     return low === high ? [low - (Math.abs(low) / 2 || 1), high + (Math.abs(high) / 2 || 1)] : [low, high];
   }
@@ -53,6 +57,8 @@
     const [low, high] = spread([series.x]), scale = Math.min(Number.MAX_VALUE, Math.pow(2, 34) / (high - low)), keys = [];
     series.x.forEach((x, at) => { if (series.values[at] !== null) keys.push(Math.floor((x - low) * scale) * 262144 + at); });
     const points = Uint32Array.from(Float64Array.from(keys).sort(), key => key % 262144), ranks = new Uint32Array(series.x.length);
+    // Points closer than a step of those keys are in the order they were given, so the few lists that have some are compared.
+    if (points.some((at, rank) => rank > 0 && series.x[at] < series.x[points[rank - 1]])) points.sort((a, b) => series.x[a] - series.x[b] || a - b);
     points.forEach((at, rank) => { ranks[at] = rank; });
     pointOrders.set(series, order = { points, ranks });
     return order;

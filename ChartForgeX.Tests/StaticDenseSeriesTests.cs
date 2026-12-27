@@ -47,6 +47,15 @@ public sealed class StaticDenseSeriesTests {
     }
 
     [Fact]
+    public void DenseLineKeepsPointsWithATooltipOfTheirOwn() {
+        var chart = Line(Dense);
+        chart.Series[0].TooltipFormatter = context => context.Index == 700 ? "Outage" : null;
+        var kept = Assert.Single(Points(chart.ToSvg()));
+        Assert.Equal("700", (string?)kept.Attribute("data-cfx-point"));
+        Assert.Equal("Outage", kept.Elements().Single(element => element.Name.LocalName == "title").Value);
+    }
+
+    [Fact]
     public void DenseLineKeepsEveryAuthoredPoint() {
         var points = Signal(Dense);
         points[700] = points[700].WithMarkOptions(new ChartMarkOptions(href: "/incident", tooltip: "Outage"));

@@ -10,6 +10,7 @@ namespace ChartForgeX.Rendering;
 internal sealed class ChartDataSource {
     private readonly Chart _chart;
     private readonly ChartAxis _category;
+    private ChartAxisLabelIndex? _categoryLabels;
 
     internal ChartDataSource(Chart chart) {
         _chart = chart ?? throw new ArgumentNullException(nameof(chart));
@@ -68,7 +69,8 @@ internal sealed class ChartDataSource {
 
     internal string CategoryText(double value) {
         if (IsTime) return InstantText(value);
-        if (ChartAxisValueFormatter.FindExplicitLabel(ChartCartesianOrientation.CategoryLabels(_chart), value) is { } label) return label;
+        _categoryLabels ??= new ChartAxisLabelIndex(ChartCartesianOrientation.CategoryLabels(_chart));
+        if (_categoryLabels.Find(value) is { } label) return label;
         return _category.LabelFormatter != null ? _category.LabelFormatter(value) ?? string.Empty : ChartValueFormat.ExistingValue.Format(value);
     }
 

@@ -271,8 +271,9 @@
       }
     } else {
       // Points have no baseline, so their axis fits them; other marks are read from zero.
-      const [least, most] = spread(data.series.map(series => series.values));
-      if (data.type === "scatter") { low = least; high = most; } else { low = Math.min(0, least); high = Math.max(0, most); }
+      const lists = data.series.map(series => series.values);
+      if (data.type === "scatter") [low, high] = spread(lists);
+      else { const [least, most] = extent(lists); low = Math.min(0, least); high = Math.max(0, most); }
     }
     for (const reference of data.references || []) { low = Math.min(low, reference.from, reference.to); high = Math.max(high, reference.from, reference.to); }
     // Given ticks span the axis; the data still fits inside it.

@@ -127,6 +127,24 @@ public sealed class DataRendererScaleBrowserTests {
         AssertNoConsoleErrors(session);
     }
 
+    [BrowserFact]
+    public async Task FlatLinesKeepTheirBaselineAndABatchCanTurnAScatterIntoALine() {
+        await using var session = await OpenAsync(DataRendererStreamingBrowserTests.Page);
+        var state = await session.Page.EvaluateAsync<string[]>("""
+            () => {
+              const host = document.getElementById('chart'), ticks = () => Array.from(host.querySelectorAll('text'), node => node.textContent).filter(text => /^-?[\d.]+$/.test(text)).map(Number);
+              const line = value => ({ type: 'line', label: 'Flat', categories: ['A', 'B'].map(id => ({ id, label: id })), series: [{ id: 'a', name: 'A', values: [value, value] }] });
+              const span = value => { chart.update(line(value)); return [Math.min(...ticks()), Math.max(...ticks())].join(); };
+              const chart = ChartForgeXRenderer.create(host, line(1)), flat = [span(0), span(10), span(-10)];
+              chart.update({ type: 'scatter', label: 'Points', series: [{ id: 'a', name: 'A', x: [1, 2], values: [3, 4] }] });
+              chart.batch(live => { live.update(line(5)); live.append({ categories: [{ id: 'C', label: 'C' }], values: { a: [6] } }); });
+              return [...flat, String(host.textContent.includes('C'))];
+            }
+            """);
+        Assert.Equal(new[] { "0,1", "0,10", "-10,0", "true" }, state);
+        AssertNoConsoleErrors(session);
+    }
+
     private const string Scatter = """
         ([size, settings]) => {
           let seed = 7;
@@ -221,7 +239,7 @@ public sealed class DataRendererScaleBrowserTests {
         await page.Mouse.MoveAsync(5, 5);
         await page.Locator(".cfx-h-stop").FocusAsync();
         await page.Keyboard.PressAsync("Home");
-        Assert.True(await page.EvaluateAsync<bool>("()=>{const {x,values}=data.series[0],at=x.indexOf(Math.min(...x));return document.activeElement.getAttribute('aria-valuenow')==='1'&&document.activeElement.dataset.cfxX==='a/'+at;}"));
+        Assert.True(await page.EvaluateAsync<bool>("()=>{const {x,values}=data.series[0],at=x.indexOf(Math.min(...x));return document.activeElement.getAttribute('aria-valuenow')==='1'&&document.activeElement.dataset.cfxX===JSON.stringify(['a',String(at)]);}"));
         AssertNoConsoleErrors(session);
     }
 }

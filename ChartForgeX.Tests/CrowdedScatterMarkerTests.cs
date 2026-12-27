@@ -58,6 +58,14 @@ public sealed class CrowdedScatterMarkerTests {
         Assert.Contains(Ring, chart.ToSvg(), StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void AMarkerOutsideThePlotDoesNotDecide() {
+        var chart = Scatter(Enumerable.Range(0, 100).Select(i => new ChartPoint(i % 10 + .5, i / 10 + .5)).Append(new ChartPoint(100, 100)));
+        chart.Options.XAxis.Bounds(0, 10); chart.Options.YAxis.Bounds(0, 10); chart.Options.ClipMarksToPlot = true;
+        chart.Series[0].PointMarkers(100, markers => markers.Radius = 1_000);
+        Assert.Contains(Ring, chart.ToSvg(), StringComparison.Ordinal);
+    }
+
     private static Chart Scatter(IEnumerable<ChartPoint> points) => Chart.Create().Size(600, 400).AddScatter("Samples", points, Ink);
 
     private static IEnumerable<ChartPoint> Cloud(int count) {

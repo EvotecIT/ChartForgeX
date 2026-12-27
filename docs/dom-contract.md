@@ -51,7 +51,7 @@ Read marks, `data-cfx-prepared-chart` or their accessible names after the chart'
 
 ### Dense series in static drawings
 
-`chart.ToSvg()`, `chart.ToCompactSvg()`, `chart.ToHtmlFragment()`, `chart.ToHtmlPage()`, their file variants and the same exports of chart grids and artifacts draw a series of 4,096 or more points without an element for each plain point. A plain point has no marker, colour, pattern, label, observation ID or mark options of its own; all others keep their element and attributes. A series keeps every point when it shows markers or data labels, has series mark options or an item style, maps values to colours, or is a histogram. The series group still states its point counts.
+`chart.ToSvg()`, `chart.ToCompactSvg()`, `chart.ToHtmlFragment()`, `chart.ToHtmlPage()`, their file variants and the same exports of chart grids and artifacts draw a series of 4,096 or more points without an element for each plain point. A plain point has no marker, colour, pattern, label, tooltip, observation ID or mark options of its own; all others keep their element and attributes. A marker keeps the element of its own point, so a line that marks only its last point keeps that one. A series keeps every point when it marks each of them, shows data labels, has series mark options or an item style, maps values to colours, or is a histogram. The series group still states its point counts.
 
 Straight and stepped lines and areas of such a series keep the first, lowest, highest and last point of each eighth of a pixel along the axis, so nothing moves by as much as that. Smooth and dashed lines keep every vertex.
 

@@ -32,7 +32,7 @@ internal static partial class VisualCartesianCompiler {
     private static bool IsPlainPoint(Chart chart, ChartSeries series, int index) {
         static bool Has<T>(IReadOnlyList<T?> overrides, int point) => point < overrides.Count && overrides[point] is not null;
         return !ShowMarker(chart, series, index) && series.ObservationMarkOptions(index) == null
-            && !Has(series.PreparedLabels, index) && !Has(series.PointDataLabelStyles, index)
+            && !Has(series.PreparedLabels, index) && !Has(series.PreparedTooltips, index) && !Has(series.PointDataLabelStyles, index)
             && !Has(series.PointColors, index) && !Has(series.PointStrokeColors, index)
             && !Has(series.PointFillPatterns, index) && !series.PointFillOverrides.ContainsKey(index)
             && !series.ObservationIds.ContainsKey(index < series.SourcePointIndices.Count ? series.SourcePointIndices[index] : index);
