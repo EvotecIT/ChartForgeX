@@ -117,11 +117,16 @@ public sealed class DataScatterLiveBrowserTests {
               const instant = Date.UTC(2030, 0, 1, 12);
               chart = ChartForgeXRenderer.create(host, { type: 'scatter', label: 'Points', clock: {}, series: [{ id: 'a', name: 'A', x: [instant], values: [1] }] });
               const dot = host.querySelector('[data-cfx-category]').getBoundingClientRect(), text = Array.from(host.querySelectorAll('svg text'), node => node.textContent).join(' ');
-              states.push([/11:59/.test(text) || /12:00/.test(text), /19\d\d|2005|2050/.test(text), dot.width > 0].join());
+              // Half a minute on each side: the ticks are seconds apart and the point stands in the middle.
+              const line = Array.from(host.querySelectorAll('svg line'), node => node.getBoundingClientRect()).sort((a, b) => b.width - a.width)[0];
+              states.push([/11:59:[345]\d/.test(text), /12:00:[0123]\d/.test(text), /:[012]\d/.test(text.replace(/12:00:\d\d/g, '')), Math.abs(dot.left + dot.width / 2 - line.left - line.width / 2) < 2].join());
+              // The last instant there is still has readable ticks.
+              ChartForgeXRenderer.create(host, { type: 'scatter', label: 'Points', clock: {}, series: [{ id: 'a', name: 'A', x: [8.64e15], values: [1] }] });
+              states.push(String(host.textContent.includes('NaN')));
               return states;
             }
             """);
-        Assert.Equal(new[] { "1", "RangeError0", "1", "true,false,true" }, states);
+        Assert.Equal(new[] { "1", "RangeError0", "1", "true,true,false,true", "false" }, states);
         AssertNoConsoleErrors(session);
     }
 
@@ -131,7 +136,7 @@ public sealed class DataScatterLiveBrowserTests {
         var data = Chart.Create().Title("Latency").Size(640, 380).AddScatter("Load", new[] { new ChartPoint(1, 10), new ChartPoint(2, 20), new ChartPoint(3, 30) });
         data.Options.ValueUnit = "ms";
         data.Options.YAxis.Min = 0;
-        var options = new HtmlWidthSetOptions { Hover = true, LiveMaximumPoints = 3 };
+        var options = new HtmlWidthSetOptions { Hover = true, RangeNavigation = true, LiveMaximumPoints = 3 };
         await using var session = await OpenAsync(DataRendererLiveBrowserTests.Page(DataRendererLiveBrowserTests.Host(data, options, "chart"), 700), 760, 700);
         var page = session.Page;
         await page.EvaluateAsync("() => { window.chart = ChartForgeXRenderer.get(document.querySelector('#chart .chartforgex-data')); window.id = document.querySelector('#chart [data-cfx-series]').dataset.cfxSeries; }");
@@ -146,6 +151,16 @@ public sealed class DataScatterLiveBrowserTests {
         await page.Keyboard.PressAsync("End");
         Assert.Equal("Ninety|Load|40 ms", await page.EvaluateAsync<string>(Tip));
         Assert.Equal("3", await page.Locator("#chart .cfx-h-stop").GetAttributeAsync("aria-valuemax"));
+        // A window of missing readings keeps the reader's place and says so, until readings come back.
+        const string Stop = "() => { const stop = document.querySelector('#chart .cfx-h-stop'); return [document.activeElement === stop, stop?.ariaValueMax, stop?.ariaValueText].join('|'); }";
+        await page.EvaluateAsync("() => { window.stop = document.activeElement; chart.append({ points: { [id]: { x: [91, 92, 93], values: [null, null, null] } } }); }");
+        Assert.Equal("true|0|No data", await page.EvaluateAsync<string>(Stop));
+        foreach (var key in new[] { "ArrowLeft", "+", "0" }) await page.Keyboard.PressAsync(key);
+        await page.EvaluateAsync("() => { chart.append({ points: { [id]: { x: [94, 95], values: [50, 60] } } }); }");
+        Assert.Equal("true|2|95, Load 60", await page.EvaluateAsync<string>(Stop));
+        await page.Keyboard.PressAsync("ArrowLeft");
+        Assert.Equal("true|2|94, Load 50", await page.EvaluateAsync<string>(Stop));
+        Assert.True(await page.EvaluateAsync<bool>("() => window.stop === document.activeElement"));
         AssertNoConsoleErrors(session);
     }
 

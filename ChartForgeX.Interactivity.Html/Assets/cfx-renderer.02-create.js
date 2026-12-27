@@ -73,7 +73,8 @@
       svg = result.svg; marks = result.marks; data = next; renderedWidth = width;
       if (!kept) area = null;
       drawn = { ...result, height: svg.getAttribute("height") };
-      hoverDrawing = hover && hoverData.count ? { svg, h: hoverPlot(next, result, hoverData, width), data: hoverData } : null;
+      // A scatter that has lost its last reading keeps the keyboard's place for the next one.
+      hoverDrawing = hover && (hoverData.count || hoverDrawing && flat(next)) ? { svg, h: hoverPlot(next, result, hoverData, width), data: hoverData } : null;
       if (!result.body) target = remembered && (marks.find(mark => same(mark.detail, remembered))
         || marks.find(mark => mark.detail.seriesId === remembered.seriesId)) || marks[0];
       stop = marks[0] || null;
@@ -162,7 +163,7 @@
     function reading() {
       const active = host.getRootNode().activeElement, mark = marks.some(mark => mark.node === active) && stop?.detail;
       const id = !mark && active?.classList.contains("cfx-h-stop") && host.contains(active) ? active.dataset.cfxX : undefined;
-      if (!mark && id === undefined) return null;
+      if (!mark && !id) return null;
       if (!flat(data)) { const at = data.categories.find(category => category.id === (mark ? mark.categoryId : id)); return at ? [at.instant] : null; }
       const [seriesId, categoryId] = mark ? [mark.seriesId, mark.categoryId] : JSON.parse(id), found = locate(data, { seriesId, categoryId });
       return found && [data.series[found[0]].x[found[1]], data.series[found[0]].values[found[1]]];

@@ -149,7 +149,7 @@
     // Ticks over time fall on whole minutes or days wherever the axis ends, so it stays close to the points.
     if (data.clock && !data.xTicks) {
       // One instant alone gets half a minute on each side.
-      const [first, last] = extent(lists), room = (last - first) / 50 || 30000, ends = first > last ? [low, high] : [first - room, last + room];
+      const [first, last] = extent(lists), room = (last - first) / 50 || 30000, ends = first > last ? [low, high] : [Math.max(-8.64e15, first - room), Math.min(8.64e15, last + room)];
       return [...ends, ends];
     }
     const ticks = data.xTicks ? null : cleanTicks(low, high) || [low, high];
