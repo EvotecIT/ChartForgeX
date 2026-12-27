@@ -480,7 +480,7 @@ Graph image nodes stretch the complete source image to the configured image rect
 
 A line, area, stacked-area or column chart created without `valueTicks` ends its value axis on clean steps (0, 20, 40) rather than on five equal parts of its largest value.
 
-`TryRenderData` now accepts state timelines and horizontal limits and bands. Pages that relied on it returning false for them must load `HtmlDataChartAssets.ScriptFile`.
+`TryRenderData` now accepts state timelines and horizontal limits and bands. It also accepts scatters whose points differ only in place, up to 250,000 points a series. Pages that relied on it returning false for them must load `HtmlDataChartAssets.ScriptFile`. `ToDataTable` returns the rows of a chart made of scatters alone, one for each x, instead of listing them as unsupported.
 
 `ChartGanttLaneItem.End` can equal `Start` for an item made with `ChartGanttLaneItem.At`. Code that divides by an item's length checks `IsPoint` first. The constructor still rejects an end that isn't after the start.
 

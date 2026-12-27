@@ -122,7 +122,8 @@ internal sealed class ChartDataNumberRule : IEquatable<ChartDataNumberRule> {
         var shifted = Shift < 0 ? value / Power(-Shift) : value * Power(Shift);
         var scaled = Math.Abs(shifted) * Power(Decimals);
         var whole = Math.Round(scaled);
-        if (!(scaled < 1e9) || Math.Abs(scaled - whole) > .499999) return null;
+        // A whole number is exact as far as 2^53; a fraction only while its last digit is well above the rounding of the value.
+        if (!(scaled < (shifted == Math.Truncate(shifted) ? 9007199254740992 : 1e9)) || Math.Abs(scaled - whole) > .499999) return null;
         var digits = ((long)whole).ToString(CultureInfo.InvariantCulture).PadLeft(Decimals + 1, '0');
         var fraction = digits.Substring(digits.Length - Decimals);
         if (Trim) fraction = fraction.TrimEnd('0');

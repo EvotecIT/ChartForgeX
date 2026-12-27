@@ -225,7 +225,7 @@ The drawings are compact, because nothing on a static page reads interaction met
 
 ### Data for tables and scripts
 
-`chart.ToDataTable(maxRows, includeState)` reads line, step, area, bar and column charts as rows with one cell per series, and state timelines and Gantt lanes as periods. It returns raw values together with the texts the chart's own formatters write, so a host can build a table in its own markup and language. As in the `ChartDataTableMode` tables, the automatic value format writes large values in full (15,618 rather than 15.6k):
+`chart.ToDataTable(maxRows, includeState)` reads line, step, area, bar and column charts as rows with one cell per series, charts of scatters alone as a row for each x, and state timelines and Gantt lanes as periods. It returns raw values together with the texts the chart's own formatters write, so a host can build a table in its own markup and language. As in the `ChartDataTableMode` tables, the automatic value format writes large values in full (15,618 rather than 15.6k):
 
 ```csharp
 var table = chart.ToDataTable(100);                                   // newest first on time axes
@@ -239,7 +239,7 @@ The limit applies before anything is formatted. Positions authored as missing (`
 
 `RenderWidths(chart, new HtmlWidthSetOptions { IncludeData = true }, scope)` adds the same data to the fragment as one inert JSON block for scripts, and `Hover = true` also lets readers see values at the pointer. See [values on script-free width sets](enhance.md#values-on-script-free-width-sets). The block works in templates and under any content security policy. `HtmlStrictStyles` and `HtmlExternalAssets` leave it in place. `MaxRows` limits what it carries; by default it carries everything. The `ChartDataTableMode` tables are unchanged.
 
-`TryRenderData(chart, options, scope, out html)` writes only that block, and the browser renderer draws the chart from it at the host's width. It covers categorical heatmaps, state timelines and single-kind line, step-line, area, step-area, stacked-area, column, stacked and bar charts, and returns false for the rest, so the page falls back to `RenderWidths`. See [charts written as their data](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/browser-data-renderer.md#charts-written-as-their-data). For a chart it doesn't cover, [one responsive drawing](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/browser-data-renderer.md#one-form-for-every-width) also serves every width for less than the three drawings cost.
+`TryRenderData(chart, options, scope, out html)` writes only that block, and the browser renderer draws the chart from it at the host's width. It covers categorical heatmaps, state timelines and single-kind line, step-line, area, step-area, stacked-area, column, stacked, bar and scatter charts, and returns false for the rest, so the page falls back to `RenderWidths`. See [charts written as their data](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/browser-data-renderer.md#charts-written-as-their-data). For a chart it doesn't cover, [one responsive drawing](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/browser-data-renderer.md#one-form-for-every-width) also serves every width for less than the three drawings cost.
 
 ## Compact SVG for print copies and email
 

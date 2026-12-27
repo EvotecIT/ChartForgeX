@@ -13,13 +13,15 @@ namespace ChartForgeX.Rendering;
 /// internal contract between the two; its version changes when the reader must change. <c>docs/dom-contract.md</c> lists the fields.
 /// </summary>
 internal sealed partial class ChartDataBlock {
-    internal const int Version = 1;
+    /// <summary>The version of blocks an earlier reader still reads, and of those with decimal category coordinates packed as whole numbers.</summary>
+    internal const int Version = 1, PackedVersion = 2;
     private readonly Chart _chart;
     private readonly ChartDataSource _source;
     private readonly ChartDataTexts _texts;
     private readonly int? _maxRows;
     private ChartDataTimeRule? _time;
     private bool _seconds;
+    private bool _packed;
 
     internal ChartDataBlock(Chart chart, int? maxRows) {
         _chart = chart;
@@ -54,7 +56,7 @@ internal sealed partial class ChartDataBlock {
         }
         // The drawing adds its texts to the dictionary, which is written before it.
         var drawing = Drawing == null ? null : WriteDrawing(Drawing);
-        var json = new Json().Open('{').Name("v").Number(Version).Name("k").Text(_source.Kind.ToString().ToLowerInvariant()).Name("n").Text(_source.Name).Name("total").Number(total);
+        var json = new Json().Open('{').Name("v").Number(_packed ? PackedVersion : Version).Name("k").Text(_source.Kind.ToString().ToLowerInvariant()).Name("n").Text(_source.Name).Name("total").Number(total);
         if (total > kept) json.Name("omitted").Number(total - kept);
         json.Name("x").Open('{').Name("kind").Text(_source.IsTime ? "time" : "category");
         if (_source.CategoryTitle.Length > 0) json.Name("title").Text(_source.CategoryTitle);
@@ -72,14 +74,7 @@ internal sealed partial class ChartDataBlock {
         json.Close('}');
         if (_texts.Rules.Count > 0) {
             json.Name("f").Open('[');
-            foreach (var rule in _texts.Rules) {
-                json.Open('[').Text(rule.Prefix).Text(rule.Suffix).Number(rule.Decimals);
-                var extra = rule.Group.Length > 0 || rule.Mark != ".";
-                if (rule.Shift != 0 || rule.Trim || extra) json.Number(rule.Shift);
-                if (rule.Trim || extra) json.Number(rule.Trim ? 1 : 0);
-                if (extra) json.Text(rule.Mark).Text(rule.Group);
-                json.Close(']');
-            }
+            foreach (var rule in _texts.Rules) WriteRule(json, rule);
             json.Close(']');
         }
         if (_texts.Texts.Count > 0) {
@@ -96,6 +91,15 @@ internal sealed partial class ChartDataBlock {
             json.Close(']');
         }
         return json.Close('}').ToString();
+    }
+
+    private static void WriteRule(Json json, ChartDataNumberRule rule) {
+        json.Open('[').Text(rule.Prefix).Text(rule.Suffix).Number(rule.Decimals);
+        var extra = rule.Group.Length > 0 || rule.Mark != ".";
+        if (rule.Shift != 0 || rule.Trim || extra) json.Number(rule.Shift);
+        if (rule.Trim || extra) json.Number(rule.Trim ? 1 : 0);
+        if (extra) json.Text(rule.Mark).Text(rule.Group);
+        json.Close(']');
     }
 
     private void WriteSeries(Json body, ArraySegment<ChartDataKey> window, IReadOnlyDictionary<int, string>? paints) {
@@ -125,6 +129,7 @@ internal sealed partial class ChartDataBlock {
             var values = y.Where(value => value.HasValue).Select(value => value!.Value).ToArray();
             if (values.Length != series.Count) columns.Name("count").Number(series.Count);
             WriteReferences(columns, "t", _texts.Numbers(values, values.Select(format).ToArray()));
+            if (Drawing?.Scatter != null) WritePoints(columns, series, first, end);
             columns.Close('}');
         }
         body.Name("xs").Open('[');
@@ -244,9 +249,15 @@ internal sealed partial class ChartDataBlock {
     }
 
     // Category coordinates are usually 1, 2, 3; other numbers are listed as they are.
-    private static void WriteCoordinates(Json json, double[] values) {
+    // Those of a scatter with a few decimals are packed as whole numbers with a power of ten.
+    private void WriteCoordinates(Json json, double[] values) {
+        var decimals = _source.IsScatter && values.Length > 2 ? Decimals(values) : 0;
         if (values.Length > 0 && values.All(value => value == Math.Floor(value) && Math.Abs(value) < 1e12)) {
             json.Name("s").Number(values[0]).Name("u").Number(1).Name("d").Run(values.Skip(1).Select((value, index) => (long?)(value - values[index])));
+        } else if (decimals is > 0 and <= 9) {
+            var whole = values.Select(value => (long)Math.Round(value * ChartDataNumberRule.Power(decimals))).ToArray();
+            json.Name("e").Number(decimals).Name("s").Number(whole[0]).Name("u").Number(1).Name("d").Run(whole.Skip(1).Select((value, index) => (long?)(value - whole[index])));
+            _packed = true;
         } else {
             json.Name("a").Open('[');
             foreach (var value in values) json.Number(value);
@@ -254,14 +265,20 @@ internal sealed partial class ChartDataBlock {
         }
     }
 
-    private static void WriteValues(Json json, double?[] values) {
+    // The decimals that write every value exactly, or ten when more than nine would be needed.
+    private static int Decimals(IEnumerable<double> values) {
+        var numbers = values as double[] ?? values.ToArray();
         var decimals = 0;
-        foreach (var value in values) {
-            if (!value.HasValue) continue;
-            while (decimals <= 9 && !IsWhole(value.Value, decimals)) decimals++;
-            if (decimals > 9) break;
+        foreach (var value in numbers) {
+            while (decimals <= 9 && !IsWhole(value, decimals)) decimals++;
+            if (decimals > 9) return decimals;
         }
-        if (decimals > 9 || values.Any(value => value.HasValue && !IsWhole(value.Value, decimals))) {
+        return numbers.All(value => IsWhole(value, decimals)) ? decimals : 10;
+    }
+
+    private static void WriteValues(Json json, double?[] values) {
+        var decimals = Decimals(values.Where(value => value.HasValue).Select(value => value!.Value));
+        if (decimals > 9) {
             json.Name("y").Run(values.Select(value => value.HasValue ? Json.Format(value.Value) : "null"));
             return;
         }

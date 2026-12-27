@@ -28,7 +28,10 @@ internal sealed class ChartDataDrawing {
     /// <summary>Gets or sets the most periods and the longest age, in milliseconds, that appended live data keeps.</summary>
     internal (int? Points, double? Age) Live { get; set; }
 
-    /// <summary>Gets or sets whether readers can zoom into a period, the group of charts that follow it, and the name of the reset control.</summary>
+    /// <summary>Gets or sets the axes of a scatter.</summary>
+    internal ChartDataScatter? Scatter { get; set; }
+
+    /// <summary>Gets or sets whether readers can zoom into a period or, in a scatter, an area, the group of charts that follow it, and the name of the reset control.</summary>
     internal (string? Group, string Label)? Range { get; set; }
 }
 
@@ -52,7 +55,7 @@ internal sealed partial class ChartDataBlock {
     /// Returns the browser renderer's type for the chart, or null when the renderer can't draw it as the native renderer does:
     /// mixed or unsupported series kinds, smooth or differently stepped series, mark options, item styles or point colours, annotations, plot regions, additional value
     /// axes, a value axis that isn't linear or has set bounds, line breaks the data doesn't mark, uneven category positions, or more
-    /// rows, columns, cells, states or series than the renderer takes.
+    /// rows, columns, cells, states or series than the renderer takes. A chart of scatters alone has rules of its own (<see cref="Scatter(Chart)"/>).
     /// </summary>
     internal static string? DrawingType(Chart chart) {
         var all = chart.Series;
@@ -66,6 +69,7 @@ internal sealed partial class ChartDataBlock {
             || chart.Options.SecondaryXAxis.Reversed || chart.Options.SecondaryYAxis.Reversed) return null;
         if (all.All(series => series.Kind == ChartSeriesKind.Heatmap && series.IsCategoricalHeatmapRow))
             return chart.Annotations.Count == 0 && HeatmapDrawable(chart) ? "heatmap" : null;
+        if (all.All(series => series.Kind == ChartSeriesKind.Scatter)) return Scatter(chart) != null ? "scatter" : null;
         var source = new ChartDataSource(chart);
         if (source.Kind == ChartDataTableKind.Periods) return TimelineDrawable(chart, source) ? "timeline" : null;
         if (source.Kind != ChartDataTableKind.Series || source.Unsupported.Count > 0 || source.Series.Count is 0 or > MaximumSeries) return null;
@@ -194,11 +198,14 @@ internal sealed partial class ChartDataBlock {
         // Text, axis text and grid lines, painted as the native drawing paints them.
         var theme = _chart.Options.ThemeMode == ThemeMode.Auto ? _chart.Options.Theme.ResolvePresentation(ThemeMode.Light) : _chart.Options.ResolvedTheme;
         json.Name("ink").Open('[').Text(Paint(drawing, theme.Text, 1, SvgColorRole.Text)).Text(Paint(drawing, theme.Text2, 1, SvgColorRole.Text))
-            .Text(Paint(drawing, theme.Grid, 1, SvgColorRole.Grid)).Close(']');
+            .Text(Paint(drawing, theme.Grid, 1, SvgColorRole.Grid));
+        // The rings around points are drawn in the colour behind them.
+        if (drawing.Scatter != null) json.Text(Paint(drawing, ChartStateMark.Backdrop(_chart), 1, SvgColorRole.Surface));
+        json.Close(']');
         if (drawing.Type == "heatmap") WriteHeatmap(json, drawing);
         else if (drawing.Type == "timeline") WriteTimeline(json, drawing);
         else {
-            WriteValueTicks(json, drawing);
+            if (drawing.Scatter != null) WriteScatter(json, drawing); else WriteValueTicks(json, drawing);
             WriteReferences(json, drawing);
         }
         if (drawing.Live.Points.HasValue || drawing.Live.Age.HasValue) {

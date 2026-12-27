@@ -15,6 +15,7 @@ internal sealed class ChartDataSource {
     internal ChartDataSource(Chart chart) {
         _chart = chart ?? throw new ArgumentNullException(nameof(chart));
         _category = ChartCartesianOrientation.CategoryAxis(chart);
+        IsScatter = chart.Series.Count > 0 && chart.Series.All(series => series.Kind == ChartSeriesKind.Scatter);
         var lanes = chart.Series.Any(series => series.Kind is ChartSeriesKind.StateTimeline or ChartSeriesKind.GanttLane);
         var legend = lanes ? new ChartStateCategoryLegend(chart) : null;
         var plan = lanes ? new ChartLaneGroupPlan(chart) : null;
@@ -35,6 +36,8 @@ internal sealed class ChartDataSource {
 
     internal ChartDataTableKind Kind { get; }
     internal bool IsTime { get; }
+    /// <summary>Gets whether every series is a scatter, whose rows are its points by x.</summary>
+    internal bool IsScatter { get; }
     internal string? Zone { get; }
     internal ChartAxis TimeAxis => Kind == ChartDataTableKind.Periods ? _chart.Options.XAxis : _category;
     internal List<ChartDataSeriesSource> Series { get; } = new();
@@ -47,8 +50,9 @@ internal sealed class ChartDataSource {
     internal static bool IsLineLike(ChartSeriesKind kind) => kind is ChartSeriesKind.Line or ChartSeriesKind.StepLine
         or ChartSeriesKind.Area or ChartSeriesKind.StepArea or ChartSeriesKind.StackedArea;
 
-    private static bool IsSupported(ChartSeries series) => series.HistogramBinLayout == null
-        && (IsLineLike(series.Kind) || series.Kind is ChartSeriesKind.Bar or ChartSeriesKind.HorizontalBar);
+    // Points alone have rows by their x; beside lines or bars, whose rows are categories, they have none.
+    private bool IsSupported(ChartSeries series) => series.HistogramBinLayout == null
+        && (IsScatter || IsLineLike(series.Kind) || series.Kind is ChartSeriesKind.Bar or ChartSeriesKind.HorizontalBar);
 
     internal string AxisTitle(ChartSeries series) => (series.AdditionalValueAxis != null ? series.AdditionalValueAxis.Title
         : ChartCartesianOrientation.ValueAxis(_chart, series.ValueAxis).Title) ?? string.Empty;
@@ -58,20 +62,36 @@ internal sealed class ChartDataSource {
 
     /// <summary>Returns the text of a value in a data cell: as <see cref="ValueText(ChartSeries)"/>, but the automatic format
     /// writes every digit with grouping (15,618) where a mark caption would shorten it (15.6k).</summary>
-    internal Func<double, string> CellText(ChartSeries series) => ValueText(series, ChartNumericFormatter.FormatTableValue);
+    internal Func<double, string> CellText(ChartSeries series) {
+        if (!IsScatter) return ValueText(series, ChartNumericFormatter.FormatTableValue);
+        var decimals = _valueDecimals ??= Decimals(Series.SelectMany(item => item.Y).Where(value => value.HasValue).Select(value => value!.Value));
+        return ValueText(series, (options, value) => options.ValueFormat.FormatInFull(value, decimals));
+    }
+
+    // Points are told apart by smaller steps than a table of periods needs: at least a hundred-thousandth of their spread.
+    private int? _valueDecimals, _categoryDecimals;
+    private static int Decimals(IEnumerable<double> values) {
+        double low = double.PositiveInfinity, high = double.NegativeInfinity;
+        foreach (var value in values) { low = Math.Min(low, value); high = Math.Max(high, value); }
+        return high > low ? Math.Max(3, Math.Min(12, 5 - (int)Math.Floor(Math.Log10(high - low)))) : 3;
+    }
 
     private Func<double, string> ValueText(ChartSeries series, Func<ChartOptions, double, string> format) {
         var axis = series.AdditionalValueAxis?.Axis ?? ChartCartesianOrientation.ValueAxis(_chart, series.ValueAxis);
         var authored = axis.LabelFormatter != null || axis.Scale == ChartScaleKind.Time;
-        return value => _chart.Options.WithUnit(authored || ChartAxisValueFormatter.FindExplicitLabel(axis.Labels, value) != null
-            ? ChartAxisValueFormatter.Format(axis, value) : format(_chart.Options, value), ChartAxisValueFormatter.WrittenBy(axis, value, _chart.Options.ValueFormat));
+        var labels = new ChartAxisLabelIndex(axis.Labels);
+        return value => labels.Find(value) is { } label ? _chart.Options.WithUnit(label, null)
+            : _chart.Options.WithUnit(authored ? ChartAxisValueFormatter.Format(axis, value) : format(_chart.Options, value), axis.ValueFormat ?? _chart.Options.ValueFormat);
     }
 
     internal string CategoryText(double value) {
         if (IsTime) return InstantText(value);
         _categoryLabels ??= new ChartAxisLabelIndex(ChartCartesianOrientation.CategoryLabels(_chart));
         if (_categoryLabels.Find(value) is { } label) return label;
-        return _category.LabelFormatter != null ? _category.LabelFormatter(value) ?? string.Empty : ChartValueFormat.ExistingValue.Format(value);
+        if (_category.LabelFormatter != null) return _category.LabelFormatter(value) ?? string.Empty;
+        if (!IsScatter) return ChartValueFormat.ExistingValue.Format(value);
+        _categoryDecimals ??= Decimals(Series.SelectMany(series => series.X));
+        return (_category.ValueFormat ?? ChartValueFormat.ExistingValue).FormatInFull(value, _categoryDecimals.Value);
     }
 
     internal string InstantText(double value) => ChartTimeScale.FormatInstant(TimeAxis, value);
@@ -178,19 +198,21 @@ internal readonly struct ChartDataKey : IEquatable<ChartDataKey> {
 internal sealed class ChartDataSeriesSource {
     internal ChartDataSeriesSource(ChartSeries source, int ordinal) {
         Source = source; Ordinal = ordinal;
-        var samples = new List<(double X, double? Y, bool Break)>();
-        foreach (var point in source.RenderPoints) {
+        var samples = new List<(double X, double? Y, bool Break, int Index)>();
+        for (var index = 0; index < source.RenderPoints.Count; index++) {
+            var point = source.RenderPoints[index];
             var gap = false;
-            foreach (var missing in point.MissingSlots?.Before ?? Array.Empty<double>()) { samples.Add((missing, null, false)); gap = true; }
+            foreach (var missing in point.MissingSlots?.Before ?? Array.Empty<double>()) { samples.Add((missing, null, false, -1)); gap = true; }
             // A listed gap already breaks the line there.
-            samples.Add((point.X, point.Y, point.BreakBefore && !gap && samples.Count > 0));
-            foreach (var missing in point.MissingSlots?.After ?? Array.Empty<double>()) samples.Add((missing, null, false));
+            samples.Add((point.X, point.Y, point.BreakBefore && !gap && samples.Count > 0, index));
+            foreach (var missing in point.MissingSlots?.After ?? Array.Empty<double>()) samples.Add((missing, null, false, -1));
         }
-        foreach (var missing in source.DetachedSampleSlots) samples.Add((missing, null, false));
+        foreach (var missing in source.DetachedSampleSlots) samples.Add((missing, null, false, -1));
         var ordered = samples.OrderBy(sample => sample.X).ToArray();
         X = ordered.Select(sample => sample.X).ToArray();
         Y = ordered.Select(sample => sample.Y).ToArray();
         Breaks = ordered.Select(sample => sample.Break).ToArray();
+        if (source.Kind == ChartSeriesKind.Scatter) Order = ordered.Select(sample => sample.Index).ToArray();
         _occurrences = new int[X.Length];
         for (var index = 1; index < X.Length; index++) if (X[index] == X[index - 1]) _occurrences[index] = _occurrences[index - 1] + 1;
     }
@@ -200,6 +222,8 @@ internal sealed class ChartDataSeriesSource {
     internal int Ordinal { get; }
     internal double[] X { get; }
     internal double?[] Y { get; }
+    /// <summary>Gets the point of the series each sample of a scatter holds, or -1 for a missing observation; null for other kinds.</summary>
+    internal int[]? Order { get; }
     /// <summary>Gets whether a new segment starts at each sample without a listed missing observation before it.</summary>
     internal bool[] Breaks { get; }
     internal int Count => Y.Count(value => value.HasValue);
