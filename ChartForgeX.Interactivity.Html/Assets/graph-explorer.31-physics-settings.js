@@ -92,13 +92,10 @@
   const writeGraphPhysics = (root, changes) => {
     let changed = false;
     changes.forEach((value, attribute) => { if (attr(root, attribute) !== value) { root.setAttribute(attribute, value); changed = true; } });
-    if (changed) syncPhysicsConfigurator(root);
+    if (changed) { root.__cfxGraphUnusedPhysics = null; syncPhysicsConfigurator(root); }
     return changed;
   };
-  const publishGraphPhysics = root => {
-    root.__cfxGraphUnusedPhysics = null;
-    emit(root, 'cfxgraphphysicschange', { graphId: attr(root, 'data-cfx-graph-id'), solver: attr(root, 'data-cfx-graph-physics'), settings: profile(root) });
-  };
+  const publishGraphPhysics = root => emit(root, 'cfxgraphphysicschange', { graphId: attr(root, 'data-cfx-graph-id'), solver: attr(root, 'data-cfx-graph-physics'), settings: profile(root) });
   // Settings apply to a new run from the current positions; a solver that doesn't run leaves the nodes where they are.
   const applyGraphPhysics = (root, changes, reason) => {
     writeGraphPhysics(root, changes);
@@ -110,11 +107,12 @@
   };
   const resetGraphPhysics = (root) => {
     if (!hasFeature(root, 'RuntimePhysics')) return false;
+    root.__cfxGraphUnusedPhysics = null;
     applyGraphPhysics(root, root.__cfxGraphPhysicsDefaults, 'configuration-reset');
     return true;
   };
   // Browser storage keeps only the settings that differ from the page, so a page generated with new settings uses them.
-  // Settings this page couldn't use stay stored until its own settings change.
+  // Settings this page couldn't use stay stored until its own settings change or are reset.
   const storedGraphPhysics = (root) => {
     const document = hasFeature(root, 'RuntimePhysics') ? graphPhysicsDocument(root, ({ attribute }) => attr(root, attribute) !== root.__cfxGraphPhysicsDefaults.get(attribute)) : {};
     return Object.keys(document).length > 1 ? document : root.__cfxGraphUnusedPhysics ?? null;

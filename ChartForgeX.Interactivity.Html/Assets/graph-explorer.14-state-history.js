@@ -159,6 +159,8 @@
     let timer = 0;
     const schedule = event => {
       if (graphHistory(root).applying || event.detail?.source === 'storage') return;
+      // Settling after load isn't the reader's change, and another tab may have saved a view since.
+      if (event.type === 'cfxgraphstabilized' && root.dataset.cfxGraphPhysicsReason === 'initial-stabilization') return;
       if (timer) graphLifetime(root)?.clearTimeout(timer);
       timer = graphLifetime(root)?.timeout(() => { timer = 0; persistGraphInteractionState(root, event.type); }, 80);
     };

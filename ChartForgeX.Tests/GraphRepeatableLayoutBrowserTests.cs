@@ -249,11 +249,34 @@ public sealed class GraphRepeatableLayoutBrowserTests {
         const string stored = "JSON.parse(localStorage.getItem('cfx-graph-state:layout-scale'))";
         Assert.Equal(new[] { 12d, 34 }, await session.Page.EvaluateAsync<double[]>("() => { const node = ChartForgeXGraphExplorer.positions('layout-scale').find(item => item.id === 'n2'); return [node.x, node.y]; }"));
         // Saving the view again keeps the settings for a page that can use them.
-        await session.Page.EvaluateAsync("() => ChartForgeXGraphExplorer.select('layout-scale', [{ role: 'graph-node', id: 'n3' }], { emit: true })");
+        await session.Page.EvaluateAsync("(physics) => { const api = ChartForgeXGraphExplorer; if (physics) api.applyPhysics('layout-scale', api.capturePhysics('layout-scale')); api.select('layout-scale', [{ role: 'graph-node', id: 'n3' }], { emit: true }); }", runtimePhysics);
         await session.Page.WaitForFunctionAsync("() => { const view = " + stored + "; return view.selection?.[0]?.id === 'n3' && view.physics?.minVelocity === 80; }");
         if (!runtimePhysics) return;
         await session.Page.EvaluateAsync("() => ChartForgeXGraphExplorer.resetPhysics('layout-scale')");
         await session.Page.WaitForFunctionAsync("() => " + stored + ".physics === null");
+    }
+
+    [BrowserFact]
+    public async Task SettlingAfterLoadDoesNotReplaceAViewSavedElsewhere() {
+        if (!InteractiveChartBrowser.Enabled) return;
+        var scene = Scene(5, 12);
+        scene.Options.Physics.Stabilization.Fit = false;
+        await using var session = await OpenAsync(scene, HtmlGraphPhysicsThread.Main, persist: true);
+        await SettleAsync(session);
+        // The save is delayed by a timer. A view saved after a settings change shows that the wait covers it.
+        var saves = await session.Page.EvaluateAsync<string[]>("""
+            async () => {
+              const saves = [], wait = () => new Promise(resolve => setTimeout(resolve, 400));
+              document.addEventListener('cfxgraphstate', event => saves.push(event.detail.source));
+              await wait();
+              const loaded = localStorage.getItem('cfx-graph-state:layout-scale') === null ? 'none' : 'saved';
+              ChartForgeXGraphExplorer.physics('layout-scale', { springLength: 90 });
+              await new Promise(resolve => document.addEventListener('cfxgraphstabilized', resolve, { once: true }));
+              await wait();
+              return [loaded, saves.at(-1)];
+            }
+            """);
+        Assert.Equal(new[] { "none", "cfxgraphstabilized" }, saves);
     }
 
     [BrowserFact]
