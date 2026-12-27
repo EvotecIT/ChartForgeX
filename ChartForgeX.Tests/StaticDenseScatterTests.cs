@@ -67,12 +67,14 @@ public sealed class StaticDenseScatterTests {
     [InlineData("outlined")]
     [InlineData("ringed")]
     [InlineData("pierced")]
+    [InlineData("custom property")]
     public void MarkersWhoseOverlapsShowAreDrawnOneByOne(string look) {
         var chart = Scatter(look == "ringed" ? Spread(Dense) : Cloud(Dense));
         var markers = chart.Series[0].Markers;
         if (look == "translucent") chart.Series[0].Color = ChartColor.FromRgba(20, 90, 200, 90);
         if (look == "outlined") { markers.Stroke = ChartColor.White; markers.StrokeWidth = 1; }
         if (look == "ringed") { chart.Size(8_000, 6_000); markers.Radius = 3; }
+        if (look == "custom property") chart.Series[0].Color = ChartColor.FromRgb(20, 90, 200).WithCssVariable("--signal");
         if (look == "pierced") markers.Shape = ChartMarkerShape.Pin;
         var document = XDocument.Parse(chart.ToSvg());
         Assert.Empty(Role(chart.ToSvg(), "point"));

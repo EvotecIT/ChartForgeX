@@ -254,8 +254,7 @@ internal sealed partial class ChartDataBlock {
         var decimals = _source.IsScatter && values.Length > 2 ? Decimals(values) : 0;
         if (values.Length > 0 && values.All(value => value == Math.Floor(value) && Math.Abs(value) < 1e12)) {
             json.Name("s").Number(values[0]).Name("u").Number(1).Name("d").Run(values.Skip(1).Select((value, index) => (long?)(value - values[index])));
-        } else if (decimals is > 0 and <= 9) {
-            var whole = values.Select(value => (long)Math.Round(value * ChartDataNumberRule.Power(decimals))).ToArray();
+        } else if (decimals is > 0 and <= 9 && Whole(values, decimals) is { } whole) {
             json.Name("e").Number(decimals).Name("s").Number(whole[0]).Name("u").Number(1).Name("d").Run(whole.Skip(1).Select((value, index) => (long?)(value - whole[index])));
             _packed = true;
         } else {
@@ -263,6 +262,13 @@ internal sealed partial class ChartDataBlock {
             foreach (var value in values) json.Number(value);
             json.Close(']');
         }
+    }
+
+    // The values as whole numbers of a power of ten, or null when a step between two is one the browser can't hold exactly.
+    private static long[]? Whole(double[] values, int decimals) {
+        var whole = values.Select(value => (long)Math.Round(value * ChartDataNumberRule.Power(decimals))).ToArray();
+        for (var index = 1; index < whole.Length; index++) if (Math.Abs(whole[index] - whole[index - 1]) > (1L << 53) - 1) return null;
+        return whole;
     }
 
     // The decimals that write every value exactly, or ten when more than nine would be needed.

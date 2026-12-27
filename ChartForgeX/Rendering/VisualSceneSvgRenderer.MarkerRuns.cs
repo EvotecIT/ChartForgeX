@@ -16,21 +16,23 @@ internal static partial class VisualSceneSvgRenderer {
     /// </summary>
     private static void WriteMarkerRun(SvgMarkupWriter writer, VisualSceneMarkerRun run, string prefix, int index, VisualSvgOptions? options,
         VisualSceneTransform? transform = null, double fluidWidth = 0) {
-        // A fluid drawing moves its markers with the width but keeps their size, which one path cannot.
-        if (run.IsOneArea && fluidWidth <= 0) {
-            var mark = run.Template[0];
+        var mark = run.Template[0];
+        var fill = ResolvePaint(mark.Fill, mark.Paint?.Fill, options);
+        // A fluid drawing moves its markers with the width but keeps their size, which one path cannot. A page can define a
+        // custom property as a translucent colour, whose overlaps show.
+        if (run.IsOneArea && fluidWidth <= 0 && fill.IndexOf("var(", StringComparison.Ordinal) < 0) {
             // Subpaths of one direction overlap without holes by the default nonzero rule.
             writer.StartElement("path").Attribute("d", MarkerRunData(run)).Attribute("data-cfx-role", mark.Role)
-                .Attribute("fill", ResolvePaint(mark.Fill, mark.Paint?.Fill, options)).EndEmptyElement();
+                .Attribute("fill", fill).EndEmptyElement();
             return;
         }
         var id = prefix + "-marker-" + index.ToString(CultureInfo.InvariantCulture);
         writer.StartElement("defs").EndStartElement();
         writer.StartElement("g").Attribute("id", id).EndStartElement();
-        foreach (var mark in run.Template) {
-            if (mark is VisualSceneEllipse ellipse) writer.StartElement("ellipse").Attribute("cx", ellipse.Cx).Attribute("cy", ellipse.Cy).Attribute("rx", ellipse.Rx).Attribute("ry", ellipse.Ry);
-            else writer.StartElement("path").Attribute("d", PathData((VisualScenePath)mark));
-            Paint(writer, mark, prefix, index, options: options); writer.EndEmptyElement();
+        foreach (var part in run.Template) {
+            if (part is VisualSceneEllipse ellipse) writer.StartElement("ellipse").Attribute("cx", ellipse.Cx).Attribute("cy", ellipse.Cy).Attribute("rx", ellipse.Rx).Attribute("ry", ellipse.Ry);
+            else writer.StartElement("path").Attribute("d", PathData((VisualScenePath)part));
+            Paint(writer, part, prefix, index, options: options); writer.EndEmptyElement();
         }
         writer.EndElement(); writer.EndElement();
         foreach (var center in run.Centers) {

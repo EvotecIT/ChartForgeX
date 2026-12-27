@@ -131,6 +131,49 @@ public sealed class DataScatterBrowserTests {
     }
 
     [BrowserFact]
+    public async Task AnAreaWithoutPointsSaysSoAndLeadsBack() {
+        if (!Enabled) return;
+        var data = Chart.Create().Title("Two").Size(640, 380).AddScatter("Load", new[] { new ChartPoint(1, 1), new ChartPoint(3, 3) });
+        await using var session = await OpenAsync(DataRendererLiveBrowserTests.Page(DataRendererLiveBrowserTests.Host(data, Zoom, "chart"), 700), 760, 700);
+        var page = session.Page;
+        await page.EvaluateAsync(Setup);
+        const string Stop = "() => { const stop = document.querySelector('#chart .cfx-h-stop'); return ['valuemin', 'valuenow', 'valuemax'].map(name => stop.getAttribute('aria-' + name)).join() + '|' + /[13]/.test(stop.getAttribute('aria-valuetext')); }";
+        Assert.Equal("1,2,2|true", await page.EvaluateAsync<string>(Stop));
+        await page.EvaluateAsync("() => { chart.setRange({ from: 1.5, to: 2.5, low: 1.5, high: 2.5 }); }");
+        Assert.Equal("0,0,0|false", await page.EvaluateAsync<string>(Stop));
+        await page.Locator("#chart .cfx-h-stop").FocusAsync();
+        await page.Keyboard.PressAsync("0");
+        Assert.Null(await RangeAsync(page));
+        Assert.Equal("1,2,2|true", await page.EvaluateAsync<string>(Stop));
+        AssertNoConsoleErrors(session);
+    }
+
+    [BrowserFact]
+    public async Task ReplacingASeriesKeepsTheEndsThePageChose() {
+        if (!Enabled) return;
+        await using var session = await OpenAsync(DataRendererStreamingBrowserTests.Page);
+        var state = await session.Page.EvaluateAsync<string[]>("""
+            () => {
+              const host = document.getElementById('chart'), points = { id: 'a', name: 'A', x: [0, 5, 100], values: [0, 5, 100] };
+              const marks = () => host.querySelectorAll('[data-cfx-category]').length + ':' + Array.from(host.querySelectorAll('svg text'), node => node.textContent).filter(text => /^\d+$/.test(text)).join();
+              const base = { type: 'scatter', label: 'Points', series: [points] };
+              const kept = ChartForgeXRenderer.create(host, { ...base, xDomain: [0, 10], valueDomain: [0, 10] }), before = marks();
+              kept.replaceSeries({ ...points });
+              const after = marks();
+              kept.update({ ...base, valueDomain: [0, 10], valueLabels: ['a', 'b', 'c', 'd', 'e'] });
+              const labels = Array.from(host.querySelectorAll('svg text'), node => node.textContent).filter(text => /^[a-e]$/.test(text)).join('');
+              // A small group out of view doesn't make the points in view crowded.
+              const ring = far => { kept.update({ type: 'scatter', label: 'Grid', xDomain: [0, 10], valueDomain: [0, 10], series: [
+                { id: 'a', name: 'A', radius: 1, x: Array.from({ length: 100 }, (_, at) => at % 10 + .5), values: Array.from({ length: 100 }, (_, at) => Math.floor(at / 10) + .5) }].concat(far ? [{ id: 'b', name: 'B', radius: 100, x: [90], values: [90] }] : []) });
+                return host.querySelectorAll('[data-cfx-ink][stroke]').length; };
+              return [String(before === after), before.split(':')[0], labels, String(ring(false) === ring(true) && ring(true) > 0)];
+            }
+            """);
+        Assert.Equal(new[] { "true", "2", "abcde", "true" }, state);
+        AssertNoConsoleErrors(session);
+    }
+
+    [BrowserFact]
     public async Task TheKeyboardZoomsMovesReadsAndReturns() {
         if (!Enabled) return;
         var data = ChartDataScatterTests.Latency(3000);

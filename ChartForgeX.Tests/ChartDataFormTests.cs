@@ -259,6 +259,7 @@ public sealed class ChartDataFormTests {
             ["subtitle"] = chart => chart.Subtitle("Last week"), ["chart labels"] = chart => chart.Options.DataLabels.Visible = true,
             ["series labels"] = chart => chart.Series[0].ShowDataLabels = true, ["tooltips"] = chart => chart.Series[0].TooltipFormatter = _ => "Outage",
             ["no axes"] = chart => chart.Options.ShowAxes = false, ["no grid"] = chart => chart.Options.ShowGrid = false,
+            ["hidden category axis"] = chart => chart.Options.XAxis.Visible = false, ["hidden value axis"] = chart => chart.Options.YAxis.Visible = false,
             ["sparkline"] = chart => chart.Options.IsSparkline = true, ["unnamed series"] = chart => chart.Series[0].ShowInLegend = false
         };
         foreach (var (name, change) in beside)

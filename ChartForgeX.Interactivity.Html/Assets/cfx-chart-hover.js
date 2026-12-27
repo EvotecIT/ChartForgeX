@@ -124,7 +124,10 @@
       return [c.head].concat(c.rows.map(function (r) { return (r.name + " " + (r.gap ? data.gapText : r.value)).trim(); })).join(", ");
     }
     function announce(samples) {
-      S.set(stop, { "aria-valuemax": samples.length, "aria-valuenow": samples.from(index) + 1, "aria-valuetext": describe(content(index)) });
+      // A view can hold no value; the stop stays, since its keys lead back out of that view.
+      var place = Math.min(samples.from(index), samples.length - 1);
+      S.set(stop, { "aria-valuemin": samples.length ? 1 : 0, "aria-valuemax": samples.length, "aria-valuenow": place + 1,
+        "aria-valuetext": samples.length ? describe(content(samples.at(place))) : data.gapText });
       if (rendered) stop.setAttribute("data-cfx-x", id(index)); // The renderer zooms around the value being read.
     }
 

@@ -37,6 +37,19 @@ public sealed class DenseRasterStrokeTests {
     }
 
     [Fact]
+    public void FlatEndsKeepTheJoinsBesideThem() {
+        // The join at the second point reaches above the flat end at the first.
+        var points = Enumerable.Range(0, 5_000).Select(i => new ChartPoint(20.2, 20 + i * .004)).ToArray();
+        points[1] = new ChartPoint(20.6, 20);
+        static byte[] Draw(IReadOnlyList<ChartPoint> line) {
+            var canvas = new RgbaCanvas(40, 60);
+            canvas.StrokePolylines(new[] { line }, ChartColor.Black, 10, RasterLineCap.Butt, RasterLineJoin.Round);
+            return canvas.ToOutputPixels();
+        }
+        Assert.Equal(Draw(points.Take(4_000).ToArray()).Take(40 * 4 * 25), Draw(points).Take(40 * 4 * 25));
+    }
+
+    [Fact]
     public void CrowdedRowMergesItsSpansLikeSeparateFills() {
         // Touching, overlapping, nested and separate shapes, given out of order and more than one per eight pixels.
         var shapes = new[] { (40d, 44d), (2, 3), (3, 5), (10, 30), (12, 14), (29, 31), (33, 34), (60, 64), (50, 51), (5.5, 6.25), (0, 1), (45, 46) };

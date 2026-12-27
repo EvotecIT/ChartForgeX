@@ -54,7 +54,8 @@ internal sealed partial class RgbaCanvas {
             var device = new List<ChartPoint>(polyline.Count);
             foreach (var point in polyline) device.Add(new ChartPoint(point.X * _scale, point.Y * _scale));
             // Dashes measure the authored length and mitres reach past the line, so only a solid round-joined stroke can drop hidden points.
-            paths.Add(pattern == null && lineJoin == RasterLineJoin.Round ? RasterStroker.CondenseDenseRuns(device) : device);
+            // Joins beside a flat end reach past it, so its cap has to be round too.
+            paths.Add(pattern == null && lineJoin == RasterLineJoin.Round && lineCap == RasterLineCap.Round ? RasterStroker.CondenseDenseRuns(device) : device);
         }
         var tiled = RasterStroker.ShouldTileDashes(paths, pattern, width, miterLimit, 0, 0, _pixelWidth, _pixelHeight);
         PaintStrokeTiles(tiled, RasterStroker.DashPadding(width, miterLimit), (bounds, budget) => {

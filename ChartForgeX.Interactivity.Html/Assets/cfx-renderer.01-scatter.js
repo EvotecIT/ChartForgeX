@@ -35,6 +35,7 @@
         throw new TypeError("ChartForgeX: an axis domain is two increasing finite numbers.");
       captured[name] = ends && Object.freeze(ends.slice());
     }
+    captured.fitted = Object.freeze([0, 1].map(axis => input.fitted?.[axis] === true));
     for (const name of ["xTitle", "valueTitle"]) captured[name] = input[name] ? text(input[name], "an axis title") : null;
     for (const name of ["formatX", "formatValue"]) {
       if (input[name] != null && typeof input[name] !== "function") throw new TypeError("ChartForgeX: axis formats are functions of a tick and its step.");
@@ -115,7 +116,9 @@
     if (labels) return labels;
     const step = tickStep(ticks);
     if (format) return ticks.map(value => String(format(value, step)));
-    const number = numbers({ maximumFractionDigits: stepDigits(step) });
+    // Steps too small for decimals are written with an exponent.
+    const largest = Math.max(...ticks.map(Math.abs)), number = numbers(step < 1e-12 ? { notation: "scientific", maximumSignificantDigits: Math.min(17, 3 + Math.max(0, Math.ceil(Math.log10(largest / step)))) }
+      : { maximumFractionDigits: stepDigits(step) });
     return ticks.map(value => number.format(value));
   }
   const captionWidth = captions => Math.max(...captions.map(caption => caption.length)) * 6.6;
@@ -138,10 +141,15 @@
   // How many points show, and whether they are packed: too close for surface rings, as in native scatters. Points that share
   // ring-sized cells would each erase the ones drawn before.
   function crowded(data, plot, x, y, seen) {
-    const cell = 2 * (Math.max(...data.series.map((_, index) => pointRadius(data, index))) + surface.markerRing), cells = new Map();
-    let shared = 0, points = 0;
-    data.series.forEach((series, index) => { for (let at = 0; at < series.values.length; at++) if (seen(index, at)) points++; });
+    const cells = new Map();
+    let shared = 0, points = 0, radius = 0;
+    data.series.forEach((series, index) => {
+      const before = points;
+      for (let at = 0; at < series.values.length; at++) if (seen(index, at)) points++;
+      if (points > before) radius = Math.max(radius, pointRadius(data, index));
+    });
     if (points < surface.crowdedMinimum) return [points, false];
+    const cell = 2 * (radius + surface.markerRing);
     data.series.forEach((series, index) => {
       for (let at = 0; at < series.values.length && shared < surface.crowdedPerCell * points; at++) {
         if (!seen(index, at)) continue;

@@ -86,6 +86,9 @@ test('Zoomed axes have clean ticks inside their ends, and captions that tell the
     assert.ok(ticks.length >= 2 && ticks.length <= 7 && ticks[0] >= low && ticks.at(-1) <= high, low + ' to ' + high);
     assert.equal(new Set(captions).size, ticks.length, low + ' to ' + high + ': ' + captions);
   }
+  const captions = ticks => plain(runtime.tickCaptions(ticks, null, null, options => new Intl.NumberFormat('en', options)));
+  assert.deepEqual(captions([0, 2.5e-21, 5e-21]), ['0E0', '2.5E-21', '5E-21']);
+  assert.equal(new Set(captions([1, 1 + 4e-13, 1 + 8e-13])).size, 3);
   assert.deepEqual(plain(runtime.innerTicks(.13, 1.07)), [.2, .4, .6, .8, 1]);
   assert.deepEqual(plain(runtime.innerTicks(-1, 1)), [-1, -.5, 0, .5, 1]);
   assert.equal(runtime.pointDigits([0, 100]), 6);

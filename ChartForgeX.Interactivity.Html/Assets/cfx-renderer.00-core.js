@@ -244,7 +244,9 @@
     if (data.references) result.references = data.references;
     if (data.clock) result.clock = data.clock;
     if (!data.showLegend) result.showLegend = false;
-    if (data.type === "scatter") for (const name of ["xTitle", "valueTitle", "formatX", "formatValue"]) result[name] = data[name];
+    if (data.type === "scatter") for (const name of ["xTitle", "valueTitle", "formatX", "formatValue", "fitted"]) result[name] = data[name];
+    // Ends the page chose stay; ticks and ends fitted to the replaced values go with them.
+    if (data.type === "scatter") ["xDomain", "valueDomain"].forEach((name, axis) => { if (!data.fitted[axis]) result[name] = data[name]; });
     return result;
   }
   function element(document, name, attributes, parent, content) {
@@ -264,7 +266,7 @@
     if (data.type === "win-loss") return [-1, 1];
     if (data.type === "gauge") return data.range;
     if (data.type === "donut" || data.type === "state-timeline" || data.type === "heatmap") return [0, 1];
-    if (data.valueDomain) return [...data.valueDomain, innerTicks(...data.valueDomain)];
+    if (data.valueDomain) return [...data.valueDomain, data.valueLabels ? null : innerTicks(...data.valueDomain)];
     let low = 0, high = 0;
     if (data.type === "stacked" || data.type === "stacked-area") {
       for (let category = 0; category < data.categories.length; category++) {

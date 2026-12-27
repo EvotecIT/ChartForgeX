@@ -208,6 +208,22 @@ public sealed class ChartDataScatterTests {
     }
 
     [Fact]
+    public void CoordinatesTooFarApartForTheBrowserAreListed() {
+        double[] X(params double[] x) => Block(Chart.Create().AddScatter("Load", x.Select(value => new ChartPoint(value, 1)))).GetProperty("xs")[0] is var vector && vector.TryGetProperty("a", out var listed)
+            ? listed.EnumerateArray().Select(value => value.GetDouble()).ToArray() : Array.Empty<double>();
+        Assert.Equal(new[] { -800000000000000.1, 800000000000000, 800000000000000.1 }, X(-800000000000000.1, 800000000000000, 800000000000000.1));
+        Assert.Empty(X(1.5, 2.5, 4.1));
+    }
+
+    [Fact]
+    public void AuthoredEndsAreMarked() {
+        var chart = Latency(40);
+        Assert.False(Block(chart).GetProperty("d").TryGetProperty("fix", out _));
+        chart.Options.YAxis.Max = 100;
+        Assert.Equal(new[] { 0, 1 }, Block(chart).GetProperty("d").GetProperty("fix").EnumerateArray().Select(value => value.GetInt32()));
+    }
+
+    [Fact]
     public void PointsAreRowsByTheirXAndTextsKeepWhatTellsThemApart() {
         var table = Chart.Create().AddScatter("A", new[] { new ChartPoint(12_345.678, .00012), new ChartPoint(1, .00034), new ChartPoint(1, .0001) })
             .AddScatter("B", new[] { new ChartPoint(1, .00021) }).ToDataTable();

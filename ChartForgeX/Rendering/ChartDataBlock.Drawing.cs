@@ -111,6 +111,7 @@ internal sealed partial class ChartDataBlock {
         if (type == null || type is not ("line" or "area" or "stacked-area") && first.Interpolation != ChartInterpolation.Linear) return null;
         // The browser places values on a linear axis from zero over the data, and draws a line through every sample.
         var axis = ChartCartesianOrientation.ValueAxis(chart, first.ValueAxis);
+        if (!axis.Visible || !ChartCartesianOrientation.CategoryAxis(chart).Visible) return null;
         if (axis.Scale != ChartScaleKind.Linear || axis.Max.HasValue || axis.Min is double min && (min != 0 || series.Any(item => item.RenderPoints.Any(point => point.Y < 0))))
             return null;
         // The native drawing fits its value ticks to measured spacing and label density; the browser doesn't measure them.
