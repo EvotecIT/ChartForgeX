@@ -116,17 +116,32 @@ public sealed class DataScatterLiveBrowserTests {
               states.push(names());
               const instant = Date.UTC(2030, 0, 1, 12);
               chart = ChartForgeXRenderer.create(host, { type: 'scatter', label: 'Points', clock: {}, series: [{ id: 'a', name: 'A', x: [instant], values: [1] }] });
-              const dot = host.querySelector('[data-cfx-category]').getBoundingClientRect(), text = Array.from(host.querySelectorAll('svg text'), node => node.textContent).join(' ');
-              // Half a minute on each side: the ticks are seconds apart and the point stands in the middle.
-              const line = Array.from(host.querySelectorAll('svg line'), node => node.getBoundingClientRect()).sort((a, b) => b.width - a.width)[0];
-              states.push([/11:59:[345]\d/.test(text), /12:00:[0123]\d/.test(text), /:[012]\d/.test(text.replace(/12:00:\d\d/g, '')), Math.abs(dot.left + dot.width / 2 - line.left - line.width / 2) < 2].join());
-              // The last instant there is still has readable ticks.
+              // Half a minute on each side of the point; at the last instant there is, the whole minute lies before it.
+              const minute = at => {
+                const line = Array.from(host.querySelectorAll('svg line'), node => node.getBoundingClientRect()).sort((a, b) => b.width - a.width)[0], dot = host.querySelector('[data-cfx-category]').getBoundingClientRect();
+                const ticks = Array.from(host.querySelectorAll('svg text')).filter(node => /:\d\d:\d\d/.test(node.textContent)).map(node => {
+                  const box = node.getBoundingClientRect(), [hours, minutes, seconds] = node.textContent.match(/(\d+):(\d\d):(\d\d)/).slice(1).map(Number);
+                  return [box.left + box.width / 2, (hours * 60 + minutes) * 60 + seconds];
+                }).sort((a, b) => a[0] - b[0]);
+                const [first, last] = [ticks[0], ticks[ticks.length - 1]];
+                const seconds = (last[1] - first[1]) / (last[0] - first[0]) * line.width;
+                return [ticks.length > 1 && Math.abs(seconds - 60) < 3, Math.abs(dot.left + dot.width / 2 - line.left - line.width * at) < 2, host.textContent.includes('NaN')].join();
+              };
+              states.push(minute(.5));
               ChartForgeXRenderer.create(host, { type: 'scatter', label: 'Points', clock: {}, series: [{ id: 'a', name: 'A', x: [8.64e15], values: [1] }] });
-              states.push(String(host.textContent.includes('NaN')));
+              states.push(minute(1));
+              // An append that changes no point leaves the axes and captions the chart was written with.
+              chart = ChartForgeXRenderer.create(host, { type: 'scatter', label: 'Points', xDomain: [0, 5], valueDomain: [0, 25], series: [{ id: 'a', name: 'A', x: [2, 3], values: [10, 20], ids: ['p', 'q'] }] });
+              const written = host.innerHTML;
+              chart.append({ points: {} }).append({ points: { a: { x: [], values: [], ids: [] } } }, { maximum: 2 });
+              states.push(String(host.innerHTML === written));
+              // A new point can't take the id of one that leaves with the same append.
+              try { chart.append({ points: { a: { x: [9], values: [9], ids: ['p'] } } }, { maximum: 1 }); states.push('taken'); } catch (error) { states.push(error.constructor.name); }
+              states.push(names());
               return states;
             }
             """);
-        Assert.Equal(new[] { "1", "RangeError0", "1", "true,true,false,true", "false" }, states);
+        Assert.Equal(new[] { "1", "RangeError0", "1", "true,true,false", "true,true,false", "true", "TypeError", "p,q" }, states);
         AssertNoConsoleErrors(session);
     }
 

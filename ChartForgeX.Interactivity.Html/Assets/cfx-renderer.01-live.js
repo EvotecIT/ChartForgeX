@@ -81,6 +81,11 @@
     const series = data.series.map((item, index) => {
       const more = added[index], before = item.values.length, count = before + (more ? more.values.length : 0);
       if (before && more?.values.length && !item.ids !== !more.ids) throw new TypeError("ChartForgeX: a series has ids for all of its points or for none.");
+      // Checked before the window drops any, so a new point can't pass for one that leaves with this append.
+      if (item.ids && more?.ids) {
+        const names = new Set(item.ids);
+        if (more.ids.some(id => names.has(id))) throw new TypeError("ChartForgeX: point ids must be unique in their series.");
+      }
       const kept = keptPoints(count, at => at < before ? item.x[at] : more.x[at - before], !!data.clock, window.maximum, earliest);
       if (count === before && kept.length === before) return item;
       const join = (old, fresh) => kept.map(at => at < before ? old(at) : fresh(at - before));
@@ -92,11 +97,11 @@
           join(at => mixed ? old.list[at] : typeof old === "function" ? at : old?.[at] ?? null, at => listed(fresh, at) ?? null));
       };
       const ids = (before ? item.ids : more?.ids) ? join(at => item.ids[at], at => more.ids[at]) : null, next = item.next ?? before;
-      if (ids && new Set(ids).size !== ids.length) throw new TypeError("ChartForgeX: point ids must be unique in their series.");
       return Object.freeze({ ...item, x: join(at => item.x[at], at => more.x[at]), values: join(at => item.values[at], at => more.values[at]), ids,
         labels: texts("labels"), texts: texts("texts"), tooltips: texts("tooltips"),
         keys: Float64Array.from(join(at => item.keys ? item.keys[at] : at, at => next + at)), next: next + count - before });
     });
+    if (series.every((item, index) => item === data.series[index])) return data;
     checkPoints(series, data.clock, added);
     const [xDomain, valueDomain] = data.pinned.map(ends => ends.includes(null) ? null : ends);
     return Object.freeze({ ...data, series: Object.freeze(series), xDomain, valueDomain, xTicks: null, xLabels: null, valueTicks: null, valueLabels: null });

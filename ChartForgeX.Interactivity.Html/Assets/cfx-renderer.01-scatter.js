@@ -148,8 +148,10 @@
     if (data.pinned[0].some(end => end !== null)) return pinnedAxis(low, high, data.pinned[0]);
     // Ticks over time fall on whole minutes or days wherever the axis ends, so it stays close to the points.
     if (data.clock && !data.xTicks) {
-      // One instant alone gets half a minute on each side.
-      const [first, last] = extent(lists), room = (last - first) / 50 || 30000, ends = first > last ? [low, high] : [Math.max(-8.64e15, first - room), Math.min(8.64e15, last + room)];
+      // One instant alone gets half a minute on each side, or the whole minute on one side of it where dates end.
+      const [first, last] = extent(lists), room = (last - first) / 50 || 30000, limit = 8.64e15,
+        from = Math.max(-limit, first === last ? Math.min(first - room, limit - 2 * room) : first - room),
+        ends = first > last ? [low, high] : [from, Math.min(limit, first === last ? from + 2 * room : last + room)];
       return [...ends, ends];
     }
     const ticks = data.xTicks ? null : cleanTicks(low, high) || [low, high];
