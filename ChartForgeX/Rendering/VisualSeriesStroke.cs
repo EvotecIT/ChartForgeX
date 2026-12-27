@@ -80,9 +80,19 @@ internal static class VisualSeriesStroke {
     private static VisualGlow? Glow(Chart chart, bool glows, double[]? pattern, int commands) =>
         !glows || pattern is { Length: > 0 } || commands > MaximumGlowCommands ? null : chart.Options.Theme.ResolveEffects(chart.Options.ThemeMode).Glow;
 
-    /// <summary>The glow a connected series line will get, for a layout that has to leave room for it before the path exists.</summary>
-    internal static VisualGlow? LayoutGlow(Chart chart, ChartSeries series) =>
-        Glow(chart, !IsFilled(series), Style(series)?.ResolveDash(Array.Empty<double>()), series.RenderPoints.Count);
+    /// <summary>The glow a polar or radar line will get, for a layout that has to leave room for it before the paths exist.</summary>
+    internal static VisualGlow? LayoutGlow(Chart chart, ChartSeries series) {
+        var glow = Glow(chart, !IsFilled(series), Style(series)?.ResolveDash(Array.Empty<double>()), 0);
+        return glow != null && ShortestRun(series) <= MaximumGlowCommands ? glow : null;
+    }
+
+    // Every run of a line glows or stays plain on its own, so the shortest one that draws anything decides.
+    private static int ShortestRun(ChartSeries series) {
+        if (series.Kind == ChartSeriesKind.Polar)
+            return ChartPolarPathGeometry.Paths(series.Polar, series.RenderPoints).Select(run => run.Path.Commands.Count).Where(count => count > 1).DefaultIfEmpty(int.MaxValue).Min();
+        // Which categories are missing is known later, so a radar line that may break leaves the room.
+        return series.Radar.MissingCategoryPolicy == ChartRadarMissingCategoryPolicy.Gap ? 0 : series.RenderPoints.Count;
+    }
 
     private static void DrawPath(Chart chart, VisualSceneBuilder builder, ChartStrokeStyle? style, bool glows, ChartPath path,
         ChartColor color, SvgPaint paint, double fallbackWidth, string role, double[]? dash = null, bool close = false, bool layered = true) {

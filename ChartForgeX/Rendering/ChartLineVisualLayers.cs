@@ -27,7 +27,8 @@ internal readonly struct ChartLineVisualLayer {
     public const string GlowSuffix = "-effect-glow";
 
     public const string HighlightSuffix = "-highlight";
-    public bool IsVisible => StrokeWidth > 0 && Opacity > 0 && (IsForeground || Color.A > 0);
+    // A wide faint glow can round to no paint at all, which takes neither a path nor room.
+    public bool IsVisible => StrokeWidth > 0 && Opacity > 0 && (IsForeground || (RoleSuffix == GlowSuffix ? ColorWithOpacity().A : Color.A) > 0);
 
     public ChartColor ColorWithOpacity() {
         if (Color.A == 0 || Opacity >= 1) return Color;

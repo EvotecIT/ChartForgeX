@@ -42,6 +42,7 @@ internal sealed partial class PngVisualCanvasRenderer {
         }
         if (canvas.BackdropStyle == VisualCanvasBackdropStyle.TechHorizon) RenderTechBackdrop(output, width, height, theme);
         var backdropLayers = VisualCanvasEffects.BackdropLayers(canvas);
+        var blurWork = RasterEffectPreflight.MaximumWorkSamples;
         for (var index = 0; index <= count; index++) {
             if (index == backdropLayers) DrawBackdropEffects(output, canvas, theme);
             if (index == canvas.Layers.Count) break;
@@ -50,9 +51,10 @@ internal sealed partial class PngVisualCanvasRenderer {
                 var bounds = TileBounds(tile, theme);
                 // An SVG shows linked pictures that are missing here. Later tiles then have to see this one solid, as the SVG draws it.
                 glass = surfaces != null && VisualCanvasEffects.HasUnreadableBackdrop(canvas, index, bounds, theme.Effects.Glass!.Sigma)
-                    ? VisualCanvasEffects.SolidGlass(bounds, theme) : VisualCanvasEffects.CaptureGlass(output, width, height, bounds, theme);
+                    ? VisualCanvasEffects.SolidGlass(bounds, theme) : VisualCanvasEffects.CaptureGlass(output, width, height, bounds, theme, ref blurWork);
                 if (surfaces != null) surfaces[index] = glass;
             }
+            if (surfaces != null && VisualCanvasEffects.IsInvisibleLink(canvas.Layers[index])) continue;
             if (index < count) RenderLayer(output, canvas.Layers[index], theme, glass);
         }
         return output;

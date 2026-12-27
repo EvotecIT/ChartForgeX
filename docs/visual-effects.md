@@ -57,7 +57,7 @@ var theme = VisualTheme.Graphite().WithEffects(
 | `Glass` | Canvas tiles in the Glass style |
 | `Grain`, `Vignette` | The canvas backdrop, under text and tiles |
 
-Mermaid diagrams get `CardElevation`, and those drawn as a topology also get `TileElevation` and `Glow`. The slots are saved in theme JSON under `light.effects` and `dark.effects`, only when they are set. Versions without theme effects read such a theme, but drop the effects when they save it again.
+Mermaid diagrams get `CardElevation`, and those drawn as a topology also get `TileElevation` and `Glow`. The slots are saved in theme JSON under `light.effects` and `dark.effects`, only when they are set. Like every colour in theme JSON, effect colours are saved as plain hex, so a CSS variable has to be set again after loading. Versions without theme effects read such a theme, but drop the effects when they save it again.
 
 A drawing with `ThemeMode.Auto`, which follows the page it sits on, uses the light slots in both modes.
 
@@ -67,7 +67,7 @@ A card shadow needs room. It uses at most half of the frame padding and shrinks 
 
 Glass captures what is behind a tile, blurs it, and lays a tint over it. The tint starts at the opacity you ask for and rises until the tile's label, value and detail text reach a contrast of 4.5:1 against the darkest and brightest colours behind them. If the text colours can't reach that on the tint itself, the tile ends up solid and the contrast is the one you chose: pick a darker or lighter tint. A colour backed by a CSS variable is checked by its fallback, so a page that sets the variable has to keep the contrast itself. Tiles in the Raised and Outline styles stay as they are.
 
-An SVG can show a picture that the library only knows by its address, so there is nothing to blur. A tile over such a picture gets a solid tint in the SVG, and so does every glass tile on a canvas too large to rasterize. A fine blur across a very large tile, such as a sigma of 3 over a whole 3840 by 2160 canvas, passes the raster limits, and that tile is solid in both formats.
+An SVG can show a picture that the library only knows by its address, so there is nothing to blur. A tile over such a picture gets a solid tint in the SVG, and so does every glass tile on a canvas too large to rasterize. A fine blur across a very large tile, such as a sigma of 3 over a whole 3840 by 2160 canvas, passes the raster limits, and that tile is solid in both formats. All glass tiles of a canvas share that limit, so a canvas with a great many large ones draws the last ones solid.
 
 Grain is a repeating 128 by 128 tile made from a seed, so the same theme gives the same pixels every time. Its job is to hide banding in wide dark gradients. Grain and vignette cover the backdrop and any image that fills the canvas, never text or marks. On a transparent canvas they are left out, because the picture underneath belongs to someone else.
 
@@ -126,11 +126,11 @@ The three browser engines are held to these values by a test. WebKit here is the
 
 - **`Baked` stays the default** and `NativeFilters` stays a choice, because an SVG file can end up in a viewer without filter support.
 - **Theme elevation and glow are shapes, not filters.** They match in every viewer, scale with zoom, and don't count against the raster limits. At 50% black, a card shadow is within 16 of 255 of a true Gaussian, with a mean below 3.
-- **Raster work stays on one thread.** A caller that renders many images already uses its cores.
+- **Raster effects stay on one thread.** A caller that renders many images already uses its cores.
 - **Presets live in the core package**, next to the theme they belong to.
 - **No generators for particles or dot-matrix maps.** Particles add nothing to a report, and a dot-matrix map needs land data, so it belongs with the maps when a report asks for one. A perspective grid is short enough to write with tapered strokes.
 - **No animated glow.** Movement that says nothing about the data only distracts.
-- **No glow on bars, areas or light surfaces**, where it lowers contrast at the edge a reader measures.
+- **No glow on bars or areas**, where it lowers contrast at the edge a reader measures. The presets leave it out on light surfaces for the same reason, but a glow you put in the light slot yourself is drawn.
 
 ## Shadows on vector surfaces
 

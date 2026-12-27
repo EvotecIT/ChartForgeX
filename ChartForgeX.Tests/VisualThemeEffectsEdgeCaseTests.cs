@@ -103,6 +103,72 @@ public sealed class VisualThemeEffectsEdgeCaseTests {
         Assert.Contains("data-cfx-effect=\"glass\"", Svg(330, null));
     }
 
+    [Fact]
+    public void AnInvisibleLinkedPictureLeavesNoTraceInTheGlass() {
+        string Backdrop(bool linked) {
+            var canvas = Glass(new VisualGlass(12, .3));
+            canvas.Style.ImagePlaceholderFill = ChartColor.FromHex("#FF0000");
+            if (linked) canvas.AddLayer(new VisualCanvasImageLayer(60, 60, 200, 60) { Href = "https://example.com/logo.png", Opacity = 0 });
+            return Regex.Match(canvas.AddInfoTile(40, 40, 300, 100, "PC", "A", "B").ToSvg(), "base64,([^\"]+)\"[^>]*data-cfx-effect=\"glass\"").Groups[1].Value;
+        }
+        Assert.NotEmpty(Backdrop(false));
+        Assert.Equal(Backdrop(false), Backdrop(true));
+    }
+
+    [Fact]
+    public void GlassTilesOfOneCanvasShareTheBlurLimit() {
+        var canvas = VisualCanvas.Create(1200, 700).Theme(GlassTheme(new VisualGlass(2, .3))).ThemeMode(ThemeMode.Dark);
+        for (var index = 0; index < 12; index++) canvas.AddInfoTile(10, 10, 1180, 680, "PC", "A", "B");
+        var svg = canvas.ToSvg();
+        Assert.InRange(Regex.Matches(svg, "data-cfx-effect=\"glass\"").Count, 4, 11);
+        Assert.EndsWith("1", Regex.Matches(svg, "effect-glass-tint\"[^>]* fill-opacity=\"([^\"]+)\"").Cast<Match>().Last().Groups[1].Value);
+    }
+
+    [Fact]
+    public void TranslucentTextIsCheckedOnTheColorsThatOccur() {
+        var random = new Random(7);
+        ChartColor Any(byte alpha = 255) => ChartColor.FromRgba((byte)random.Next(256), (byte)random.Next(256), (byte)random.Next(256), alpha);
+        var raised = 0;
+        for (var run = 0; run < 20000; run++) {
+            var canvas = Glass(new VisualGlass(1, .5));
+            var backdrop = Any();
+            canvas.Style.TileGlassTop = Any(); canvas.Style.TileGlassBottom = Any();
+            var text = Any((byte)random.Next(120, 250));
+            canvas.Style.TileValueColor = canvas.Style.TileLabelColor = canvas.Style.TileDetailColor = text;
+            var surface = new RgbaCanvas(40, 40, 1);
+            surface.Clear(backdrop);
+            var work = RasterEffectPreflight.MaximumWorkSamples;
+            var glass = VisualCanvasEffects.CaptureGlass(surface, 40, 40, new ChartRect(10, 10, 20, 20), canvas.ResolveStyle(), ref work);
+            if (glass.TintTop.A == 255) continue; // Solid, so there is nothing left to raise.
+            raised++;
+            foreach (var tint in new[] { glass.TintTop, glass.TintBottom }) {
+                var tile = ChartColorMath.CompositeOverOpaque(tint, backdrop);
+                Assert.True(ChartColorMath.ContrastRatio(ChartColorMath.CompositeOverOpaque(text, tile), tile) >= 4.5, "Run " + run);
+            }
+        }
+        Assert.True(raised > 100, "Checked " + raised);
+    }
+
+    [Fact]
+    public void AnUnpaintedGlowTakesNoRoom() {
+        var layers = ChartLineVisualLayers.Build(ChartColor.White, 2, ChartLineVisualStyle.Plain(), glow: new VisualGlow(32, .01));
+        Assert.DoesNotContain(layers, layer => layer.RoleSuffix == ChartLineVisualLayer.GlowSuffix && layer.IsVisible);
+        Assert.Contains(ChartLineVisualLayers.Build(ChartColor.White, 2, ChartLineVisualStyle.Plain(), glow: new VisualGlow(32, .1)), layer => layer.RoleSuffix == ChartLineVisualLayer.GlowSuffix && layer.IsVisible);
+    }
+
+    [Theory]
+    [InlineData(2500, 0, false)]
+    [InlineData(2500, 1250, true)]
+    [InlineData(2500, 2300, true)]
+    public void APolarLineReservesGlowWhenAnyOfItsRunsGlows(int count, int split, bool glows) {
+        Chart Polar(VisualGlow? glow) => Chart.Create().Size(420, 420).ThemeMode(ThemeMode.Dark)
+            .Theme(VisualTheme.Graphite().WithEffects(VisualThemeEffects.None, new VisualThemeEffects(glow: glow)))
+            .AddPolar("Line", Enumerable.Range(0, count).Select(index => new ChartPoint(index * 360d / count, 10, split > 0 && index == split)));
+        var svg = Polar(new VisualGlow(24, .4)).ToSvg();
+        Assert.Equal(glows, svg.Contains("polar-line-effect-glow"));
+        Assert.Equal(glows, VisualSeriesStroke.LayoutGlow(Polar(new VisualGlow(24, .4)), Polar(null).Series[0]) != null);
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

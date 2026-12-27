@@ -71,16 +71,18 @@ internal static class VisualCanvasEffects {
     /// <summary>Blurs what the canvas shows behind a tile and picks the lightest tint that keeps the tile text at 4.5:1.</summary>
     /// <remarks>A blur of sigma s holds no detail finer than about s, so the region is averaged down to cells of s / 3
     /// first. That makes even a full-canvas glass cheap, and its embedded PNG a few kilobytes. A fine blur over a very large
-    /// tile can still pass the raster limits; that tile is solid.</remarks>
+    /// tile can still pass the raster limits; that tile is solid. All tiles of a canvas share <paramref name="work"/>, which bounds their time and
+    /// the pixels an SVG holds on to; tiles past it are solid as well.</remarks>
     internal static VisualCanvasGlassSurface CaptureGlass(RgbaCanvas canvas, double canvasWidth, double canvasHeight, ChartRect tile,
-        ResolvedVisualCanvasStyle theme) {
+        ResolvedVisualCanvasStyle theme, ref long work) {
         var glass = theme.Effects.Glass!;
         var cell = Math.Max(1, Math.Min(8, Math.Floor(glass.Sigma / 3)));
         var margin = (int)Math.Ceiling(glass.Sigma * 3 / cell);
         var sigma = RasterEffectPlan.SigmaQ8(glass.Sigma / cell, nameof(glass));
         var plan = RasterEffectPlan.BlurWithinLimits(Math.Ceiling(tile.Right / cell) - Math.Floor(tile.X / cell) + 2 + margin * 2,
             Math.Ceiling(tile.Bottom / cell) - Math.Floor(tile.Y / cell) + 2 + margin * 2, sigma);
-        if (plan == null) return SolidGlass(tile, theme);
+        if (plan == null || plan.WorkSamples > work) return SolidGlass(tile, theme);
+        work -= plan.WorkSamples;
         int left = (int)Math.Floor(tile.X / cell) - 1, top = (int)Math.Floor(tile.Y / cell) - 1;
         int columns = (int)Math.Ceiling(tile.Right / cell) + 1 - left, rows = (int)Math.Ceiling(tile.Bottom / cell) + 1 - top;
         var source = canvas.BorrowDeviceSurfaceForEffects();
@@ -146,6 +148,11 @@ internal static class VisualCanvasEffects {
                 if (ChartColorMath.ContrastRatio(onLow, low) < MinimumTextContrast || ChartColorMath.ContrastRatio(onHigh, high) < MinimumTextContrast) return false;
                 // Text lighter than one end and darker than the other matches some shade in between.
                 if (ChartColorMath.Lightness(onLow) > ChartColorMath.Lightness(low) != ChartColorMath.Lightness(onHigh) > ChartColorMath.Lightness(high)) return false;
+                // Translucent text takes on the colour below it, so the mixes don't stand in for the colours that really occur.
+                foreach (var behind in new[] { darkest, lightest }) foreach (var paint in new[] { top, bottom }) {
+                    var actual = ChartColorMath.CompositeOverOpaque(paint.WithOpacity(tint), behind);
+                    if (ChartColorMath.ContrastRatio(ChartColorMath.CompositeOverOpaque(text, actual), actual) < MinimumTextContrast) return false;
+                }
             }
             return true;
         }
@@ -159,6 +166,9 @@ internal static class VisualCanvasEffects {
     /// <summary>A solid tile, for a backdrop that cannot be drawn or blurred here.</summary>
     internal static VisualCanvasGlassSurface SolidGlass(ChartRect tile, ResolvedVisualCanvasStyle theme) =>
         new(null, tile, (theme.Effects.Glass!.Tint ?? theme.TileGlassTop).WithOpacity(1), (theme.Effects.Glass.Tint ?? theme.TileGlassBottom).WithOpacity(1));
+
+    /// <summary>Whether a layer is a linked picture that an SVG draws fully transparent, while a PNG shows its placeholder.</summary>
+    internal static bool IsInvisibleLink(VisualCanvasLayer layer) => layer is VisualCanvasImageLayer { Rgba: null, Opacity: <= 0, Href.Length: > 0 };
 
     /// <summary>Whether a picture the library cannot read, because only its address is known, reaches the blur behind a tile.</summary>
     internal static bool HasUnreadableBackdrop(VisualCanvas canvas, int tileIndex, ChartRect tile, double sigma) {
