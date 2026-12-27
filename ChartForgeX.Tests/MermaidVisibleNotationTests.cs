@@ -118,6 +118,15 @@ public sealed class MermaidVisibleNotationTests {
     }
 
     [Fact]
+    public void GitGraph_TagOnALaterCommitInACrowdedGraphStaysInsideTheFrame() {
+        var graph = new GitGraphBlock { ShowCommitLabels = false }; graph.Options.Padding = new ChartPadding(0, 0, 0, 0); graph.Options.Size = new ChartSize(390, 240);
+        graph.AddBranch("main").AddCommit("c0", "main");
+        for (var index = 1; index < 50; index++) graph.AddCommit("c" + index, "main", new[] { "c" + (index - 1) }, tag: index == 1 ? new string('W', 100) : "");
+        var badge = XDocument.Parse(graph.ToSvg()).Descendants().Single(item => (string?)item.Attribute("data-cfx-role") == "git-tag");
+        Assert.True((double)badge.Attribute("x")! >= -.01);
+    }
+
+    [Fact]
     public void BlockHierarchy_DuplicateIdentityFailsBeforeMeasuring() {
         var block = new BlockLayoutBlock().AddComposite("A").AddComposite("A", parentId: "A");
         Assert.Throws<InvalidOperationException>(() => block.ToSvg());

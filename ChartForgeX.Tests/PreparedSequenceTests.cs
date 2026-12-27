@@ -183,7 +183,7 @@ public sealed class PreparedSequenceTests {
         Assert.Equal(count, roles.Count(value => value == role));
         // A plain line has no head of any kind, but the line itself is drawn.
         if (count == 0) Assert.DoesNotContain(roles, value => value.EndsWith("-arrow", StringComparison.Ordinal) || value.EndsWith("-cross", StringComparison.Ordinal));
-        Assert.Contains("sequence-message", roles);
+        Assert.Contains("sequence-message-line", roles);
         var message = Assert.Single(prepared.ToArtifact("operators", VisualArtifactKind.Sequence).ToInterchangeEnvelope().Edges);
         Assert.Equal(SequenceArtifactMessageKind.Call, message.Sequence!.Kind);
         Assert.Equal(notation, message.Extensions["mermaid.operator"]);

@@ -55,16 +55,22 @@ internal static partial class VisualBlockRendering {
         }
         var labelWidth = graph.ShowBranchLabels ? Math.Min(130, Math.Max(72, content.Width * 0.18)) : 18;
         var rightReserve = graph.ShowCommitLabels ? 38d : 0;
-        var columns = GitGraphColumns(graph, out var lastColumn);
+        var columns = GitGraphColumns(graph, out var lastColumn); var tagHalves = new double[graph.Commits.Count];
         for (var index = 0; index < graph.Commits.Count; index++) {
             if (graph.Commits[index].Tag.Length == 0) continue;
-            var half = GitTag(fontScale, graph.Options.ResolvedTheme, graph.Commits[index].Tag, 0, 0, 0, GitTagMaximumWidth).Bounds.Width / 2;
-            rightReserve = Math.Max(rightReserve, half);
-            if (columns[index] == 0) labelWidth = Math.Max(labelWidth, half);
+            tagHalves[index] = GitTag(fontScale, graph.Options.ResolvedTheme, graph.Commits[index].Tag, 0, 0, 0, GitTagMaximumWidth).Bounds.Width / 2;
+            rightReserve = Math.Max(rightReserve, tagHalves[index]);
         }
         rightReserve = Math.Max(rightReserve, markerReserve);
         labelWidth = Math.Max(labelWidth, markerReserve);
         if (!graph.ShowBranchLabels) labelWidth = Math.Max(labelWidth, rightReserve);
+        // Close columns can leave a wide tag past the frame even after the first commit, so the gutter grows until every tag fits.
+        var tagGutter = labelWidth;
+        for (var index = 0; index < tagHalves.Length; index++) {
+            var along = lastColumn == 0 ? 0 : columns[index] / (double)lastColumn;
+            if (tagHalves[index] > 0 && along < 1) tagGutter = Math.Max(tagGutter, (tagHalves[index] - along * (content.Width - rightReserve)) / (1 - along));
+        }
+        labelWidth = tagGutter;
         var plotX = content.X + labelWidth;
         var plotWidth = Math.Max(1, content.Width - labelWidth - rightReserve);
         var laneGap = orderedBranches.Count <= 1 ? 0 : Math.Min(68 * Math.Max(1, fontScale), Math.Max(34, availableHeight / orderedBranches.Count));

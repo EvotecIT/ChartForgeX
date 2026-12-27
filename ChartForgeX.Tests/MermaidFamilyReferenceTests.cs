@@ -92,18 +92,28 @@ public sealed class MermaidFamilyReferenceTests {
                     range.selectNodeContents(node); const box=range.getBoundingClientRect(); if(!(box.width>0&&box.height>0)) continue;
                     const owner=parent.closest('text,foreignObject')??parent; owners.set(owner,[...(owners.get(owner)??[]),node.textContent]);
                 }
-                return [...owners.values()].map(pieces=>pieces.join(' '));
+                return [...owners.values()];
             };
             // Mermaid gives commits without an id a random hash after their sequence number.
-            const reference=captions(document.querySelector('#reference svg')).map(text=>text.replace(/\b\d+-[0-9a-f]{7}\b/g,'<commit>'));
+            const reference=captions(document.querySelector('#reference svg')).map(pieces=>pieces.map(text=>text.replace(/\b\d+-[0-9a-f]{7}\b/g,'<commit>')));
             // Styled captions are painted as captured glyphs, so their text comes from the shared ink-checked observer.
             await window.cfxCaptionPrepareRaster(document.querySelector('#native'));
             const nativeRoot=document.querySelector('#native svg');
-            const native=[...captions(nativeRoot),...[...nativeRoot.querySelectorAll('[data-cfx-caption]')].map(window.cfxReferenceLabelText)];
+            const native=[...captions(nativeRoot),...[...nativeRoot.querySelectorAll('[data-cfx-caption]')].map(node=> { window.cfxReferenceLabelText(node); return node.dataset.cfxCaption.split('\n'); })];
             const words=text=>text.split(/[^\p{L}\p{N}_.%$€+-]+/u).filter(Boolean);
-            // Wrapping can split a word, so neighbouring pieces of one caption may spell it together; parts of longer words do not count.
-            const shows=(caption,word)=>caption.some((_,start)=> { let text=''; for(let i=start;i<caption.length&&text.length<word.length;i++) text+=caption[i]; return text===word; });
-            const only=(own,other)=> { const shown=other.map(words); return [...new Set(own.flatMap(words))].sort().filter(word=>!shown.some(caption=>shows(caption,word))); };
+            // Wrapping can split a word, so both sides may also spell one across neighbouring pieces of a caption. Parts of longer words do not count.
+            const spellings=pieces=> {
+                const parts=pieces.flatMap(piece=>words(piece).map((text,index)=>({text,starts:index===0}))), found=[];
+                parts.forEach((part,start)=> { let text=part.text; found.push({text,start,end:start});
+                    for(let end=start+1;end<parts.length&&end-start<8&&parts[end].starts;end++) found.push({text:text+=parts[end].text,start,end}); });
+                return {parts,found};
+            };
+            const only=(own,other)=> {
+                const shown=new Set(other.flatMap(caption=>spellings(caption).found.map(item=>item.text)));
+                return [...new Set(own.flatMap(caption=> { const {parts,found}=spellings(caption), covered=new Set();
+                    for(const item of found) if(shown.has(item.text)) for(let i=item.start;i<=item.end;i++) covered.add(i);
+                    return parts.filter((_,index)=>!covered.has(index)).map(part=>part.text); }))].sort();
+            };
             return {mermaidFails,onlyMermaid:mermaidFails.length?[]:only(reference,native),onlyNative:mermaidFails.length?[]:only(native,reference),
                 nativeScripts:document.querySelectorAll('#native script,#native foreignObject').length,pngWidth:image.naturalWidth};
         }

@@ -133,6 +133,7 @@
         "Events",
         "Number",
         "Processor",
+        "ReadModel",
         "String",
         "Ui",
         "reset"
@@ -147,6 +148,7 @@
         "04",
         "05",
         "Event",
+        "ReadModel",
         "String",
         "Ui"
       ]
@@ -485,6 +487,7 @@
     "pie-basic": {
       "reason": "Native slices show one decimal place; Mermaid rounds to a whole percent. Thousands get a separator.",
       "onlyMermaid": [
+        "1260",
         "5%",
         "94%"
       ],
