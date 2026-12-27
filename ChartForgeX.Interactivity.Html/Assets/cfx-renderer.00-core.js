@@ -59,6 +59,7 @@
       throw new TypeError("ChartForgeX: description must be a string of at most 1000000 characters.");
     captured.height = input.height ?? null;
     captured.showTitle = input.showTitle !== false;
+    captured.showLegend = input.showLegend !== false;
     captured.description = input.description || null;
     captured.paint = capturePaint(input.paint);
     return captured;
@@ -242,7 +243,8 @@
     if (data.paint) result.paint = data.paint;
     if (data.references) result.references = data.references;
     if (data.clock) result.clock = data.clock;
-    if (data.type === "scatter") for (const name of ["xTitle", "valueTitle", "formatX", "formatValue", "showLegend"]) result[name] = data[name];
+    if (!data.showLegend) result.showLegend = false;
+    if (data.type === "scatter") for (const name of ["xTitle", "valueTitle", "formatX", "formatValue"]) result[name] = data[name];
     return result;
   }
   function element(document, name, attributes, parent, content) {
@@ -352,7 +354,7 @@
     const captions = points ? tickCaptions(ticks, view ? null : data.valueLabels, data.formatValue, numbers) : data.valueLabels;
     const inset = compact ? { left: 4, top: 4, right: 4, bottom: 4 } :
       { left: horizontal || lanes ? Math.min(150, width * .3) : radial ? 24 : points ? Math.min(width * .4, Math.max(66, captionWidth(captions) + 14)) : 66,
-        top: 68 - head + (points ? (data.valueTitle ? 22 : 0) - (data.showTitle && !data.showLegend ? 22 : 0) : 0), right: 24, bottom: lanes ? 40 : radial ? 24 : 58 };
+        top: 68 - head + (points && data.valueTitle ? 22 : 0) - (data.showTitle && !data.showLegend ? 22 : 0), right: 24, bottom: lanes ? 40 : radial ? 24 : 58 };
     const plot = { x: inset.left, y: inset.top, width: Math.max(1, width - inset.left - inset.right),
       height: Math.max(1, height - inset.top - inset.bottom) };
     const count = data.categories.length, seriesCount = data.series.length;
@@ -411,9 +413,9 @@
       const titleLength = Math.max(1, Math.floor((plot.width - (resetWidth && resetWidth + 12)) / 9));
       if (data.showTitle) label(plot.x, 23, data.label.length > titleLength ? data.label.slice(0, titleLength) + "…" : data.label,
         "start", { "font-size": 16, "font-weight": 600 });
-      const entries = data.type === "donut" ? data.categories.map((category, index) => [category.label, color(index)])
+      const entries = !data.showLegend || data.type === "gauge" ? [] : data.type === "donut" ? data.categories.map((category, index) => [category.label, color(index)])
         : lanes ? data.states.map((state, index) => [state.label, stateColor(data, index)])
-        : data.type === "gauge" || points && !data.showLegend ? [] : data.series.map((series, index) => [series.name, ink(index)]);
+        : data.series.map((series, index) => [series.name, ink(index)]);
       const legendWidth = (plot.width - (head && resetWidth && resetWidth + 12)) / Math.max(1, entries.length);
       entries.forEach(([name, fill], index) => {
         const x = (radial ? 24 : plot.x) + index * (radial ? (width - 48) / entries.length : legendWidth);

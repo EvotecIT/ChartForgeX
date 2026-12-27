@@ -38,7 +38,7 @@ internal sealed partial class ChartDataBlock {
         if (chart.Series.Any(series => series.RenderPoints.Count > MaximumPathCategories) || chart.Series.Sum(series => (long)series.RenderPoints.Count) is 0 or > MaximumValues) return null;
         chart = WithPointTexts(chart);
         // What surrounds the points, and what the browser has no place for.
-        if (!string.IsNullOrWhiteSpace(chart.Subtitle) || !options.ShowAxes || !options.ShowGrid || options.IsSparkline || !options.ClipMarksToPlot
+        if (!options.ShowAxes || !options.ShowGrid || options.IsSparkline || !options.ClipMarksToPlot
             || options.Legend.ItemFormatter != null || options.Legend.Items.Count > 0 || options.Legend.ShowPoints) return null;
         if (!PointAxis(options.XAxis) || !PointAxis(options.YAxis) || options.YAxis.Scale != ChartScaleKind.Linear || options.XAxis.Labels.Count > 0) return null;
         if (!Fits(options.XAxis.Title) || !Fits(options.YAxis.Title) || !ReferencesDrawable(chart, ChartAxisSide.Primary)) return null;

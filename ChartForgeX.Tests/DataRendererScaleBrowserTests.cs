@@ -138,10 +138,14 @@ public sealed class DataRendererScaleBrowserTests {
               const chart = ChartForgeXRenderer.create(host, line(1)), flat = [span(0), span(10), span(-10)];
               chart.update({ type: 'scatter', label: 'Points', series: [{ id: 'a', name: 'A', x: [1, 2], values: [3, 4] }] });
               chart.batch(live => { live.update(line(5)); live.append({ categories: [{ id: 'C', label: 'C' }], values: { a: [6] } }); });
-              return [...flat, String(host.textContent.includes('C'))];
+              const appended = host.textContent.includes('C'), base = () => Math.min(...Array.from(host.querySelectorAll('svg line'), node => Number(node.getAttribute('y1'))));
+              const top = base();
+              chart.update({ ...line(5), series: [{ id: 'a', name: 'Load', values: [1, 2] }], showLegend: false });
+              chart.append({ categories: [{ id: 'C', label: 'C' }], values: { a: [6] } });
+              return [...flat, String(appended), String(Array.from(host.querySelectorAll('svg text')).filter(node => node.textContent.startsWith('Load')).length), String(top - base())];
             }
             """);
-        Assert.Equal(new[] { "0,1", "0,10", "-10,0", "true" }, state);
+        Assert.Equal(new[] { "0,1", "0,10", "-10,0", "true", "0", "22" }, state);
         AssertNoConsoleErrors(session);
     }
 

@@ -27,7 +27,7 @@
     const [low, high] = spread(series.map(item => item.x));
     if (!Number.isFinite(high - low)) throw new RangeError("ChartForgeX: the numeric domain exceeds the supported finite range.");
     const captured = captureValueAxis(input, { type: "scatter", label: text(input.label, "chart label"), temporal: false, step: null,
-      categories: Object.freeze([]), series: Object.freeze(series), clock: captureClock(input.clock), showLegend: input.showLegend !== false });
+      categories: Object.freeze([]), series: Object.freeze(series), clock: captureClock(input.clock) });
     [captured.xTicks, captured.xLabels] = captureTicks(input.xTicks, input.xLabels, "x");
     for (const name of ["xDomain", "valueDomain"]) {
       const ends = input[name] ?? null;

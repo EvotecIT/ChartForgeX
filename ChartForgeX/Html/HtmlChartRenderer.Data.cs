@@ -26,7 +26,7 @@ public sealed partial class HtmlChartRenderer {
     /// secondary, additional, hidden, reversed, logarithmic or crossed axes, named positions, authored grid styles, axis lines, minor ticks, tick spacing, caption density, angles or groups;
     /// authored tick formats, counts or spacing over time; a subtitle, a hidden grid, a sparkline, marks outside the plot, and custom, per-point or partial legends.</remarks>
     /// <param name="chart">The chart.</param>
-    /// <returns>False for every other chart, and for charts with mark options, item styles or point colours, other annotations, plot regions, additional value axes, uneven category
+    /// <returns>False for every other chart, and for charts with a subtitle, mark options, item styles or point colours, series charts with visible data labels, tooltip formatters, hidden axes or grids, sparklines or custom or partial legends, other annotations, plot regions, additional value axes, uneven category
     /// positions, a logarithmic or bounded category axis, a reversed axis, a value axis that isn't linear or has set bounds, smooth, dashed or restyled lines, series that step differently, ordinal or session time spacing, normalized stacks, more than one stacked-area group,
     /// aligned stacked-area missing-data policies with a missing value, horizontal bars stacked by the bar mode,
     /// text longer than 2,000 characters, links with control characters, line breaks or skipped samples the data doesn't mark, samples out of row order, time samples between two milliseconds, more than 32 series, 10,000 categories (250,000 for lines and areas) or 1,000,000 values, or a

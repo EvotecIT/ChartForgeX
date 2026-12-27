@@ -422,7 +422,7 @@
     }
     const labels = packed => packed ? list(packed).map(reference => dictionary[reference]) : null, id = (series, index) => series.key || String(index);
     const common = { type: draw.type, ...named, clock, references: draw.refs ? draw.refs.map(item => ({ value: item[0], to: item[1], label: item[2], paint: item[3], opacity: item[4], showLabel: !item[5] })) : null,
-      valueTicks: draw.vv || null, valueLabels: labels(draw.vt) };
+      valueTicks: draw.vv || null, valueLabels: labels(draw.vt), showLegend: !draw.nolegend };
     if (draw.type === "scatter") {
       // Zoomed ticks are written as the axis writes its own, with the decimals their step needs.
       const format = rule => rule && ((value, step) => {
@@ -432,7 +432,7 @@
       });
       common.paint.surface = ink[3];
       return { ...common, xDomain: draw.xd, xTicks: draw.xv, xLabels: labels(draw.xt), valueDomain: draw.yd, xTitle: draw.xn, valueTitle: draw.yn,
-        formatX: format(draw.xf), formatValue: format(draw.yf), showLegend: !draw.nolegend, series: data.series.map((series, index) => {
+        formatX: format(draw.xf), formatValue: format(draw.yf), series: data.series.map((series, index) => {
           const { x, values, ids, label, text, tooltip } = data.samples(index);
           return { id: id(series, index), name: series.name || id(series, index), x, values, ids, labels: label, texts: text, tooltips: tooltip, radius: draw.r[index] };
         }) };

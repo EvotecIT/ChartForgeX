@@ -254,6 +254,20 @@ public sealed class ChartDataFormTests {
         foreach (var chart in new[] { logarithmic, bounded, broken, manyStates, Heatmap(251, 1000), skipped, belowZero, coloured, empty, linked,
                      normalized, reversed, steppedApart, stepAndStraight, twoStacks, alignedGap, descending, subMillisecond, fractionalMilliseconds, sameInstant, steppedBars, smooth, stackedAcross, longTooltip, longName, ordinal, dashed, longTitle, longLabel, controlLink, logCategories, boundedCategories })
             Assert.False(HtmlChartRenderer.CanRenderData(chart));
+        // Nothing the native drawing shows beside the marks is left out.
+        var beside = new Dictionary<string, Action<Chart>> {
+            ["subtitle"] = chart => chart.Subtitle("Last week"), ["chart labels"] = chart => chart.Options.DataLabels.Visible = true,
+            ["series labels"] = chart => chart.Series[0].ShowDataLabels = true, ["tooltips"] = chart => chart.Series[0].TooltipFormatter = _ => "Outage",
+            ["no axes"] = chart => chart.Options.ShowAxes = false, ["no grid"] = chart => chart.Options.ShowGrid = false,
+            ["sparkline"] = chart => chart.Options.IsSparkline = true, ["unnamed series"] = chart => chart.Series[0].ShowInLegend = false
+        };
+        foreach (var (name, change) in beside)
+            foreach (var chart in new[] { Lines(2, 30), Chart.Create().XLabels("A", "B").AddBar("Up", ChartPoints.FromValues(1, 2)).AddBar("Down", ChartPoints.FromValues(2, 1)) }) {
+                change(chart);
+                Assert.False(HtmlChartRenderer.CanRenderData(chart), name);
+            }
+        var titled = Heatmap(2, 3).Subtitle("Last week");
+        Assert.False(HtmlChartRenderer.CanRenderData(titled));
         // A missing value is a gap the data marks, and a zero minimum is fine while nothing is below it.
         var gap = Chart.Create().XLabels("A", "B", "C").AddLine("Gap", ChartPoints.FromXY(new[] { 1d, 2, 3 }, new double?[] { 1, null, 3 }));
         var fromZero = Chart.Create().XLabels("A", "B").AddLine("Count", ChartPoints.FromValues(1, 10));

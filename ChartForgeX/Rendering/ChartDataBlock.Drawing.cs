@@ -53,13 +53,14 @@ internal sealed partial class ChartDataBlock {
 
     /// <summary>
     /// Returns the browser renderer's type for the chart, or null when the renderer can't draw it as the native renderer does:
-    /// mixed or unsupported series kinds, smooth or differently stepped series, mark options, item styles or point colours, annotations, plot regions, additional value
+    /// mixed or unsupported series kinds, smooth or differently stepped series, a subtitle, visible data labels, tooltips, hidden axes or grids, mark options, item styles or point colours, annotations, plot regions, additional value
     /// axes, a value axis that isn't linear or has set bounds, line breaks the data doesn't mark, uneven category positions, or more
     /// rows, columns, cells, states or series than the renderer takes. A chart of scatters alone has rules of its own (<see cref="Scatter(Chart)"/>).
     /// </summary>
     internal static string? DrawingType(Chart chart) {
         var all = chart.Series;
-        if (all.Count == 0 || chart.PlotRegions.Count > 0) return null;
+        // The browser has no place for a subtitle.
+        if (all.Count == 0 || chart.PlotRegions.Count > 0 || !string.IsNullOrWhiteSpace(chart.Subtitle)) return null;
         // Mark options, item styles and point colours change single marks, which the data form draws alike.
         if (all.Any(item => item.MarkOptions != null || item.HasItemStyler || item.PointColors.Any(color => color.HasValue)
             || item.RenderPoints.Any(point => point.MarkOptions != null))) return null;
@@ -76,6 +77,12 @@ internal sealed partial class ChartDataBlock {
         // Each series as the native renderer draws it: authored settings, else the theme's defaults for its kind, such as a curve.
         var series = source.Series.Select(item => Effective(chart, item.Source)).ToArray();
         if (series.Length != all.Count) return null;
+        // What the native drawing shows beside the marks and the browser has no place for.
+        var options = chart.Options;
+        if (!options.ShowAxes || !options.ShowGrid || options.IsSparkline
+            || options.Legend.ItemFormatter != null || options.Legend.Items.Count > 0 || options.Legend.ShowPoints
+            || series.Any(item => (item.ShowDataLabels ?? options.DataLabels.Visible ?? false) || item.TooltipFormatter != null || item.PreparedTooltips.Any(text => text != null))
+            || !HidesLegend(chart) && series.Any(item => !item.ShowInLegend)) return null;
         var first = series[0];
         // The browser draws solid segments, straight or stepped alike in every series, stacks values as they are and spaces time
         // by elapsed time. Step lines and areas are lines and areas that step.
@@ -178,6 +185,9 @@ internal sealed partial class ChartDataBlock {
             && ChartCategoryGroupPlan.TryCreateMatrix(chart.Options.YAxis, Enumerable.Range(1, rows.Count).Select(index => (double)index), horizontal: true) == null;
     }
 
+    // Without a request the browser names every series, also a single one.
+    private static bool HidesLegend(Chart chart) => !chart.Options.Legend.Visible || chart.Series.All(series => !series.ShowInLegend);
+
     // Texts the browser renderer takes: at most 2,000 characters, and not blank where it needs one.
     private static bool Fits(string? text, bool required = false) =>
         text == null ? !required : text.Length <= 2000 && (!required || !string.IsNullOrWhiteSpace(text));
@@ -205,7 +215,11 @@ internal sealed partial class ChartDataBlock {
         if (drawing.Type == "heatmap") WriteHeatmap(json, drawing);
         else if (drawing.Type == "timeline") WriteTimeline(json, drawing);
         else {
-            if (drawing.Scatter != null) WriteScatter(json, drawing); else WriteValueTicks(json, drawing);
+            if (drawing.Scatter != null) WriteScatter(json, drawing);
+            else {
+                WriteValueTicks(json, drawing);
+                if (HidesLegend(_chart)) json.Name("nolegend").Number(1);
+            }
             WriteReferences(json, drawing);
         }
         if (drawing.Live.Points.HasValue || drawing.Live.Age.HasValue) {
@@ -261,9 +275,9 @@ internal sealed partial class ChartDataBlock {
         if (horizontal && ChartCartesianOrientation.UsesLegacyCategoryLabels(_chart)) policy.Labels.Clear();
         if (!ChartValueAxisRange.Applies(policy)) return null;
         if (high - low >= 2 && ChartValueAxisRange.IsCountData(_chart.Series.SelectMany(series => series.RenderPoints).Select(point => point.Y))) policy.IntegerTicks = true;
-        // The browser's plot is its height less the title or legend band above it and the category axis below (cfx-renderer drawing()).
+        // The browser's plot is its height less the title and legend above it and the category axis below (cfx-renderer drawing()).
         if (!horizontal && !policy.HasExplicitTickCount && !policy.IntegerTicks && !policy.HasFixedTicks)
-            policy.TickCount = VisualCartesianCompiler.VerticalStartCount(policy.TickCount, drawing.Height - (string.IsNullOrWhiteSpace(drawing.Title) ? 42 : 68) - 58);
+            policy.TickCount = VisualCartesianCompiler.VerticalStartCount(policy.TickCount, drawing.Height - (string.IsNullOrWhiteSpace(drawing.Title) ? 42 : HidesLegend(_chart) ? 46 : 68) - 58);
         double start = low, end = high;
         IReadOnlyList<double> ticks;
         try { ticks = ChartValueAxisRange.Snap(policy, ref start, ref end, ChartTicks.GenerateInside(policy, low, high)); }
