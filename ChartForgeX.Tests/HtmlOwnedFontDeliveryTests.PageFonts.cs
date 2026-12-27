@@ -2,6 +2,7 @@ using System.Text.Json;
 using ChartForgeX.Core;
 using ChartForgeX.Interactivity;
 using ChartForgeX.Interactivity.Html;
+using ChartForgeX.Rendering;
 using ChartForgeX.Themes;
 using ChartForgeX.Topology;
 using ChartForgeX.Typography;
@@ -37,16 +38,43 @@ public sealed partial class HtmlOwnedFontDeliveryTests {
         var topology = PageTopology();
         topology.Scenarios.Add(new TopologyScenario { Id = "call", Label = "Call", Steps = { new TopologyScenarioStep { Id = "a", Payload = "{ }" } } });
         Assert.Contains(mono, topology.ToInteractiveHtmlPage(), StringComparison.Ordinal);
-        // One role can use a different face from the rest of the drawing.
-        var sequence = PageSequence();
-        sequence.Typography = new SequenceTypography(message: new TextStyleOverride { FontFamily = "JetBrains Mono" });
-        Assert.Contains(mono, sequence.ToInteractiveHtmlPage(), StringComparison.Ordinal);
 
         // Another file registered under a bundled name is not the page's face.
         FontRegistry.Register("Archivo", ProductFont("JetBrainsMono", "ttf"));
         var overridden = Model("Archivo").ToInteractiveHtmlPage();
         Assert.DoesNotContain("data-cfx-font-family=\"Archivo\"", overridden, StringComparison.Ordinal);
         Assert.DoesNotContain(web, overridden, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("chart")]
+    [InlineData("dashboard")]
+    [InlineData("topology")]
+    [InlineData("chip")]
+    [InlineData("report")]
+    [InlineData("sequence")]
+    [InlineData("flow")]
+    public void PagesRegisterAFaceThatOnlyOneTextRoleUses(string kind) {
+        var role = new TextStyleOverride { FontFamily = "JetBrains Mono" };
+        var chart = Model("Archivo");
+        chart.Series[0].ShowDataLabels = true;
+        chart.Series[0].PointDataLabelStyles.Add(role);
+        var topology = PageTopology();
+        if (kind == "topology") topology.Nodes[0].TextStyle = role;
+        else topology.AddEdgeChip("ab", "12 ms");
+        var sequence = PageSequence();
+        sequence.Typography = new SequenceTypography(message: role);
+        var html = kind switch {
+            "chart" => chart.ToInteractiveHtmlPage(),
+            "dashboard" => new HtmlInteractiveDashboardRenderer().RenderPage(new[] { Model("Archivo"), chart }),
+            "report" => topology.PrepareReport(new TopologyReportOptions { MaximumNodesPerPage = 2 }).ToInteractiveHtmlPage(),
+            "sequence" => sequence.ToInteractiveHtmlPage(),
+            "flow" => FlowArtifact.Create("page-fonts").AddStep("a", "Gateway").ToInteractiveHtmlPage(new VisualRenderContext(font: new FontSpec { Family = "JetBrains Mono" })),
+            _ => topology.ToInteractiveHtmlPage()
+        };
+        // Reports keep their drawings as escaped text.
+        Assert.Matches("data-cfx-font-family=[^>]{1,8}JetBrains Mono", html);
+        Assert.Contains(Convert.ToBase64String(ProductFont("JetBrainsMono", "woff2")), html, StringComparison.Ordinal);
     }
 
     private const string TextFaces = "()=>[...document.querySelectorAll('svg [data-cfx-owned-font-text]')].map(node=>({shown:getComputedStyle(node).display!=='none',family:getComputedStyle(node).fontFamily.replaceAll('\"','').split(',')[0]}))";
