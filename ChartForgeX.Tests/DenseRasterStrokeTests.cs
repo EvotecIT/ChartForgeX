@@ -72,6 +72,25 @@ public sealed class DenseRasterStrokeTests {
     }
 
     [Fact]
+    public void ACrowdedFillChargesItsWorkBudgetRowByRow() {
+        // A tall shape on the left and a low one on the right, both crowded enough for bands.
+        var boxes = Enumerable.Range(0, 3_000).Select(i => i < 2_000 ? new[] { i % 180 / 2d, 1d, 38d } : new[] { 400 + i % 180 / 2d, 1d, 3d })
+            .Select(box => new List<ChartPoint> { new(box[0], box[1]), new(box[0] + 1, box[1]), new(box[0] + 1, box[2]), new(box[0], box[2]) }).ToList();
+        long Fill(long budget, out byte[] pixels) {
+            long charged = 0;
+            var canvas = new RgbaCanvas(500, 40, 1) { ReserveFillSamples = samples => { if ((charged += samples) > budget) throw new InvalidOperationException("spent"); } };
+            try { canvas.FillContours(boxes, ChartColor.Black, RasterFillRule.NonZero); }
+            catch (InvalidOperationException) { }
+            pixels = canvas.Pixels;
+            return charged;
+        }
+        // Half the budget covers the upper rows on both sides, not the left shape alone.
+        Fill(Fill(long.MaxValue, out _) / 2, out var half);
+        Assert.NotEqual(0, half[(500 + 420) * 4 + 3]);
+        Assert.Equal(0, half[(500 * 36 + 20) * 4 + 3]);
+    }
+
+    [Fact]
     public void CrowdedRowMergesItsSpansLikeSeparateFills() {
         // Touching, overlapping, nested and separate shapes, given out of order and more than one per eight pixels.
         var shapes = new[] { (40d, 44d), (2, 3), (3, 5), (10, 30), (12, 14), (29, 31), (33, 34), (60, 64), (50, 51), (5.5, 6.25), (0, 1), (45, 46) };

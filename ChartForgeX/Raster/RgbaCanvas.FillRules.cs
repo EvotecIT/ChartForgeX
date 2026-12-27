@@ -48,10 +48,12 @@ internal sealed partial class RgbaCanvas {
             return;
         }
 
+        // A work budget is charged row by row across the whole fill, so it always runs out at the same place.
+        var groupSize = ReserveFillSamples == null ? FillBandGroup : members.Length;
         void ScanGroup(int group, FillScratch scratch) {
             scratch.BandCount = 0;
-            var end = Math.Min(members.Length, (group + 1) * FillBandGroup);
-            for (var index = group * FillBandGroup; index < end; index++) {
+            var end = Math.Min(members.Length, (group + 1) * groupSize);
+            for (var index = group * groupSize; index < end; index++) {
                 if (members[index] == null) continue;
                 var left = index * FillBandWidth;
                 // A work budget counts what a full scan visits.
@@ -60,9 +62,8 @@ internal sealed partial class RgbaCanvas {
             ScanFillBands(scratch, fillRule, row, samples, solidRow);
         }
 
-        var groups = (members.Length + FillBandGroup - 1) / FillBandGroup;
-        // A work budget is charged in one order, so it always runs out at the same place.
-        var threads = ReserveFillSamples == null ? Math.Min(groups, FillThreads ?? Math.Min(MaximumFillThreads, Environment.ProcessorCount)) : 1;
+        var groups = (members.Length + groupSize - 1) / groupSize;
+        var threads = Math.Min(groups, FillThreads ?? Math.Min(MaximumFillThreads, Environment.ProcessorCount));
         if (threads < 2) {
             var scratch = _fillScratch ??= new FillScratch();
             for (var group = 0; group < groups; group++) ScanGroup(group, scratch);
