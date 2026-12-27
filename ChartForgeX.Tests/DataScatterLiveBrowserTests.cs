@@ -35,6 +35,31 @@ public sealed class DataScatterLiveBrowserTests {
     }
 
     [BrowserFact]
+    public async Task AReplacedPointDoesNotPassItsNameToAnother() {
+        await using var session = await OpenAsync(DataRendererStreamingBrowserTests.Page);
+        var states = await session.Page.EvaluateAsync<string[]>("""
+            () => {
+              const host = document.getElementById('chart'), fresh = { id: 'a', name: 'A', x: [10, 20, 30, 40], values: [6, 7, 8, 9] };
+              const names = () => Array.from(host.querySelectorAll('[data-cfx-category]'), node => node.dataset.cfxCategory).join();
+              const replaced = (moves, change) => {
+                const chart = ChartForgeXRenderer.create(host, { type: 'scatter', label: 'Points', series: [{ ...fresh, x: [1, 2, 3, 4] }] }, { onSelect() {}, live: { maximum: 4 } });
+                if (moves) chart.append({ points: { a: { x: [5], values: [5] } } });
+                host.querySelector("[data-cfx-category='2']").dispatchEvent(new MouseEvent('click', { bubbles: true }));
+                const before = chart.selection()?.x;
+                change(chart);
+                return [before, chart.selection()?.x ?? 'none', names()].join('|');
+              };
+              const single = chart => chart.replaceSeries(fresh), whole = chart => chart.update({ type: 'scatter', label: 'Points', series: [fresh] });
+              const batched = chart => chart.batch(() => { chart.append({ points: { a: { x: [6, 7, 8], values: [1, 1, 1] } } }); chart.replaceSeries(fresh); });
+              return [replaced(true, single), replaced(true, whole), replaced(true, batched), replaced(false, single)];
+            }
+            """);
+        // Before a window moves, a point without an id is named by its place.
+        Assert.Equal(new[] { "3|none|5,6,7,8", "3|none|5,6,7,8", "3|none|8,9,10,11", "3|30|0,1,2,3" }, states);
+        AssertNoConsoleErrors(session);
+    }
+
+    [BrowserFact]
     public async Task OverTimeTheEarliestPointsLeaveEvenWhenTheyCameLate() {
         await using var session = await OpenAsync(DataRendererStreamingBrowserTests.Page);
         var state = await session.Page.EvaluateAsync<string[]>("""
@@ -109,7 +134,7 @@ public sealed class DataScatterLiveBrowserTests {
               for (let step = 0; step < 100; step++) chart.append({ points: { a: points(5000 + step * 50, 50) } });
               const whole = ChartForgeXRenderer.create(Object.assign(document.body.appendChild(document.createElement('div')), { style: 'width:640px' }), { type: 'scatter', label: 'Feed', series: [{ id: 'a', name: 'A', ...points(5000, 5000) }] });
               const inked = scope => Array.from(scope.querySelectorAll('svg path'), node => node.getAttribute('d')).join();
-              return [Math.abs(nodes() - before) < 12, inked(host).length > 1000 && inked(host).includes(inked(document.body.lastElementChild).slice(0, 5000))].join();
+              return [Math.abs(nodes() - before) < 12, inked(host).length > 1000 && inked(host) === inked(document.body.lastElementChild)].join();
             }
             """);
         Assert.Equal("true,true", state);

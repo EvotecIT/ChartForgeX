@@ -40,7 +40,7 @@
       seriesIds.add(id);
       if (item.radius != null && !(item.radius > 0 && item.radius <= 100)) throw new RangeError("ChartForgeX: a point radius is a number up to 100.");
       // The numbers that name points without ids once a live window has moved.
-      const keys = item.keys instanceof Uint32Array ? { keys: item.keys, next: item.next } : null;
+      const keys = item.keys instanceof Float64Array ? { keys: item.keys, next: item.next } : null;
       return Object.freeze({ id, name, ...capturePoints(item), radius: item.radius ?? null, ...keys });
     });
     const captured = captureValueAxis(input, { type: "scatter", label: text(input.label, "chart label"), temporal: false, step: null,
@@ -72,6 +72,16 @@
   }
   const pointRadius = (data, series) => data.series[series].radius ?? surface.markerRadius;
   const pointId = (series, at) => series.ids ? series.ids[at] : String(series.keys ? series.keys[at] : at);
+  // Replacing points whose window has moved goes on counting, so a name never passes to another point.
+  function renamed(next, previous) {
+    if (next.type !== "scatter" || previous.type !== "scatter") return next;
+    const series = next.series.map(item => {
+      const before = previous.series.find(other => other.id === item.id)?.next;
+      if (before === undefined || item.keys) return item;
+      return Object.freeze({ ...item, keys: Float64Array.from(item.values, (_, at) => before + at), next: before + item.values.length });
+    });
+    return Object.freeze({ ...next, series: Object.freeze(series) });
+  }
   function pointIndex(series, id) {
     if (series.ids) return series.ids.indexOf(id);
     const at = Number(id);

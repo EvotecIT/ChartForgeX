@@ -169,6 +169,7 @@
     }
     // Validated changes draw immediately, or once when the enclosing `batch` finishes.
     function commit(next) {
+      next = renamed(next, pending || data);
       if (batching) {
         domain(next);
         pending = next;

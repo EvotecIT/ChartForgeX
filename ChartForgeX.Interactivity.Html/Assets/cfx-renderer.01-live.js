@@ -94,7 +94,7 @@
       if (ids && new Set(ids).size !== ids.length) throw new TypeError("ChartForgeX: point ids must be unique in their series.");
       return Object.freeze({ ...item, x: join(at => item.x[at], at => more.x[at]), values: join(at => item.values[at], at => more.values[at]), ids,
         labels: texts("labels"), texts: texts("texts"), tooltips: texts("tooltips"),
-        keys: Uint32Array.from(join(at => item.keys ? item.keys[at] : at, at => next + at)), next: next + count - before });
+        keys: Float64Array.from(join(at => item.keys ? item.keys[at] : at, at => next + at)), next: next + count - before });
     });
     checkPoints(series, data.clock, added);
     const [xDomain, valueDomain] = data.pinned.map(ends => ends.includes(null) ? null : ends);
