@@ -76,6 +76,7 @@ internal static partial class VisualSceneSvgRenderer {
                 var node = scene.Nodes[i];
                 var paintOptions = colorScopes == null ? options : colorScopes[i];
                 if (node is VisualSceneMark mark) Mark(mark);
+                else if (node is VisualSceneMarkerRun markers) foreach (var part in markers.Template) Mark(part);
                 else if (node is VisualSceneText text) {
                     writer.Write(ResolvePaint(text.Color, text.Paint, paintOptions));
                     writer.Write(ResolvePaint(text.Stroke, text.StrokePaint, paintOptions));

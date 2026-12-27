@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using ChartForgeX.Core;
@@ -21,20 +22,47 @@ internal static partial class VisualCartesianCompiler {
         && VisualSeriesStroke.SegmentStyles(series).All(segment => segment.Style?.Dash is not { Count: > 0 });
 
     /// <summary>
-    /// Whether a series can have plain points: observations without a marker, about which only the data says anything. Labels, mark
-    /// options, item styles, measured colours and histogram bins speak for every point of their series.
+    /// Whether a series can have plain points: observations about which only the data says anything, unmarked or drawn with the marker
+    /// of their series. Labels, mark options, item styles, measured colours and histogram bins speak for every point of their series.
     /// </summary>
-    private static bool MayOmitPlainPoints(Chart chart, ChartSeries series, ChartSeriesColorSurface? colors) =>
+    private static bool MayHavePlainPoints(Chart chart, ChartSeries series, ChartSeriesColorSurface? colors) =>
         series.HistogramBinLayout == null && series.SemanticRole != "point-callout" && series.MarkOptions == null && !series.HasItemStyler
         && !(series.ShowDataLabels ?? (chart.Options.DataLabels.Visible ?? false))
         && (colors == null || colors.Scale == null && !colors.HasValues);
 
-    private static bool IsPlainPoint(Chart chart, ChartSeries series, int index) {
+    private static bool IsPlainPoint(ChartSeries series, int index) {
         static bool Has<T>(IReadOnlyList<T?> overrides, int point) => point < overrides.Count && overrides[point] is not null;
-        return !ShowMarker(chart, series, index) && series.ObservationMarkOptions(index) == null
+        return ReferenceEquals(series.ResolvePointMarkers(index), series.Markers) && series.ObservationMarkOptions(index) == null
             && !Has(series.PreparedLabels, index) && !Has(series.PreparedTooltips, index) && !Has(series.PointDataLabelStyles, index)
             && !Has(series.PointColors, index) && !Has(series.PointStrokeColors, index)
             && !Has(series.PointFillPatterns, index) && !series.PointFillOverrides.ContainsKey(index)
             && !series.ObservationIds.ContainsKey(index < series.SourcePointIndices.Count ? series.SourcePointIndices[index] : index);
+    }
+
+    /// <summary>
+    /// The consecutive plain markers of a scatter, drawn together. A point with facts of its own ends the run before it is drawn,
+    /// so markers keep their order.
+    /// </summary>
+    private sealed class PlainMarkers {
+        private readonly VisualSceneBuilder _builder;
+        private readonly IReadOnlyList<VisualSceneMark> _template;
+        private readonly bool _simple;
+        private readonly List<ChartPoint> _centers = new();
+        private PlainMarkers(VisualSceneBuilder builder, IReadOnlyList<VisualSceneMark> template, bool simple) { _builder = builder; _template = template; _simple = simple; }
+
+        /// <summary>Null when a marker is more than ellipses and paths, such as a hatched one, or takes its fill from its own bounds.</summary>
+        internal static PlainMarkers? Create(VisualSceneBuilder builder, ChartSeries series, Action<VisualSceneBuilder> draw) {
+            if (series.Fill != null) return null;
+            var nodes = builder.Capture(draw);
+            return nodes.Count == 0 || !nodes.All(VisualSceneMarkerRun.Supports) ? null : new PlainMarkers(builder, nodes.Cast<VisualSceneMark>().ToArray(),
+                series.Markers.CustomPath == null && series.Markers.Shape != ChartMarkerShape.Pin);
+        }
+
+        internal void Add(ChartPoint center) => _centers.Add(new ChartPoint(center.X, center.Y));
+
+        internal void Flush() {
+            if (_centers.Count > 0) _builder.MarkerRun(new VisualSceneMarkerRun(_template, _centers, _simple));
+            _centers.Clear();
+        }
     }
 }

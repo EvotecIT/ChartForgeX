@@ -90,6 +90,17 @@ internal sealed partial class VisualSceneBuilder {
         _nodes.Add(new VisualSceneSlice(cx, cy, outerRadius, innerRadius, start, Math.Min(sweep, Math.PI * 2), fill, stroke, strokeWidth, role, id, paint, opacity));
     }
 
+    internal void MarkerRun(VisualSceneMarkerRun run) => _nodes.Add(run ?? throw new ArgumentNullException(nameof(run)));
+
+    /// <summary>The nodes a drawing step adds, without adding them.</summary>
+    internal IReadOnlyList<VisualSceneNode> Capture(Action<VisualSceneBuilder> draw) {
+        var first = _nodes.Count;
+        draw(this);
+        var captured = _nodes.GetRange(first, _nodes.Count - first);
+        _nodes.RemoveRange(first, captured.Count);
+        return captured;
+    }
+
     internal TextMetrics MeasureText(string text, double size, int weight = 400) => Face(weight).Prepare(text, size).Metrics;
     internal TextMetrics MeasureText(string text, TextStyle style) => StyleFace(style).Prepare(text, style.EffectiveFontSize).Metrics;
     internal double TextAscent(double size, int weight = 400) => Face(weight).Ascent(size);

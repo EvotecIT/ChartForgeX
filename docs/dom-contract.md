@@ -51,7 +51,9 @@ Read marks, `data-cfx-prepared-chart` or their accessible names after the chart'
 
 ### Dense series in static drawings
 
-`chart.ToSvg()`, `chart.ToCompactSvg()`, `chart.ToHtmlFragment()`, `chart.ToHtmlPage()`, their file variants and the same exports of chart grids and artifacts draw a series of 4,096 or more points without an element for each plain point. A plain point has no marker, colour, pattern, label, tooltip, observation ID or mark options of its own; all others keep their element and attributes. A marker keeps the element of its own point, so a line that marks only its last point keeps that one. A series keeps every point when it marks each of them, shows data labels, has series mark options or an item style, maps values to colours, or is a histogram. The series group still states its point counts.
+`chart.ToSvg()`, `chart.ToCompactSvg()`, `chart.ToHtmlFragment()`, `chart.ToHtmlPage()`, their file variants and the same exports of chart grids and artifacts draw a series of 4,096 or more points without an element for each plain point. A plain point has no marker settings, colour, pattern, label, tooltip, observation ID or mark options of its own; all others keep their element and attributes. A marker on a line keeps the element of its point, so a line that marks only its last point keeps that one, and a line that marks each point keeps them all. A series also keeps every point when it shows data labels, has series mark options or an item style, maps values to colours, or is a histogram. The series group still states its point counts.
+
+A scatter still draws every plain marker at its place, but writes neighbouring ones together. Opaque markers without an outline, ring or hole are one `<path data-cfx-role="marker">` with a subpath each; only markers at exactly the same place become one. Markers whose overlaps show, and those of a drawing with a fluid width, are one `<use>` each of a shared marker in `<defs>`. A point with an element of its own ends the path before it and starts another after it, so markers keep their painting order.
 
 Straight and stepped lines and areas of such a series keep the first, lowest, highest and last point of each eighth of a pixel along the axis, so nothing moves by as much as that. Smooth and dashed lines keep every vertex.
 
@@ -140,7 +142,7 @@ Keyboard-enabled HTML charts, SVGs with enhance hooks, and SVG scenes containing
 
 ## Migration
 
-- `chart.ToSvg()` and static HTML no longer write an element for each plain point of a series with 4,096 or more points (see [dense series in static drawings](#dense-series-in-static-drawings)). Code that reads those points should use `chart.ToSvg(new VisualSvgOptions().WithEnhanceHooks(), idScope)`, or the chart's own data. Shorter series are unchanged.
+- `chart.ToSvg()` and static HTML no longer write an element for each plain point of a series with 4,096 or more points, scatters included (see [dense series in static drawings](#dense-series-in-static-drawings)). Code that reads those points should use `chart.ToSvg(new VisualSvgOptions().WithEnhanceHooks(), idScope)`, or the chart's own data. Shorter series are unchanged.
 - Long mark runs in interactive HTML arrive packed (see [marks on interactive pages](#marks-on-interactive-pages)). Code that reads marks from the HTML text on a server, or in a page before the runtime has run, finds none in those runs. Read the marks from the bound chart, or from an SVG [with every point](#dense-series-in-static-drawings). The HTML and the runtime must come from the same ChartForgeX version.
 - HtmlForgeX selected `[data-cfx-role="state-lane-label"]` for lane links. ChartForgeX has emitted `schedule-row-label` since the shared schedule layout, so those links never attached. Select `[data-cfx-role="schedule-row"]` and read `data-cfx-lane-id` instead of matching lanes by position.
 - Topology legends use their own `legend-item` role, which is not part of this contract yet.

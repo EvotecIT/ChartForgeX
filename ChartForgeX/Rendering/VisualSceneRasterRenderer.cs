@@ -75,7 +75,13 @@ internal static partial class VisualSceneRasterRenderer {
 
     /// <summary>One native mark/text/image painter shared by ordinary and isolated group/element passes.</summary>
     private static void PaintNativeNode(VisualScene scene, RgbaCanvas canvas, VisualSceneNode node, int nodeIndex, VisualSceneTransform transform, TextHinting? textHinting) {
-if (node is VisualSceneImage image) PaintImage(canvas, image, transform);
+        if (node is VisualSceneMarkerRun markers) {
+            foreach (var center in markers.Centers) foreach (var mark in markers.Template) {
+                if (mark is VisualSceneEllipse circle && transform.IsIdentity) PaintEllipse(canvas, circle, center.X + circle.Cx, center.Y + circle.Cy);
+                else PaintNativeNode(scene, canvas, VisualSceneMarkerRun.At(mark, center), nodeIndex, transform, textHinting);
+            }
+        }
+        else if (node is VisualSceneImage image) PaintImage(canvas, image, transform);
         else if (node is VisualSceneGradient gradient) PaintGradient(canvas, gradient, transform);
         else if (!transform.IsIdentity && node is VisualSceneMark transformedMark) PaintContours(canvas, transform.Apply(Contours(transformedMark, canvas.PixelsPerUnit)), transformedMark);
         else if (node is VisualSceneRectangle partial && partial.HasPartialCorners) PaintContours(canvas, Contours(partial, canvas.PixelsPerUnit), partial);
@@ -88,10 +94,8 @@ if (node is VisualSceneImage image) PaintImage(canvas, image, transform);
             }
             if (rect.Fill.HasValue) canvas.FillRoundedRect(b.X, b.Y, b.Width, b.Height, rect.Radius, rect.Fill.Value);
             if (rect.Stroke.HasValue && rect.StrokeWidth > 0) canvas.StrokeRoundedRectCentered(b.X, b.Y, b.Width, b.Height, rect.Radius, rect.Stroke.Value, rect.StrokeWidth);
-        } else if (node is VisualSceneEllipse ellipse) {
-            if (ellipse.Fill.HasValue) canvas.FillEllipse(ellipse.Cx, ellipse.Cy, ellipse.Rx, ellipse.Ry, ellipse.Fill.Value);
-            if (ellipse.Stroke.HasValue && ellipse.StrokeWidth > 0) canvas.StrokeEllipse(ellipse.Cx, ellipse.Cy, ellipse.Rx, ellipse.Ry, ellipse.Stroke.Value, ellipse.StrokeWidth);
-        } else if (node is VisualSceneLine line) {
+        } else if (node is VisualSceneEllipse ellipse) PaintEllipse(canvas, ellipse, ellipse.Cx, ellipse.Cy);
+        else if (node is VisualSceneLine line) {
             if (line.StrokeWidth > 0) canvas.StrokePolylines(new IReadOnlyList<ChartPoint>[] { new[] { line.Start, line.End } },
                 line.Stroke!.Value, line.StrokeWidth, RasterLineCap.Round, RasterLineJoin.Round, line.Dash, dashOffset: line.DashOffset);
         } else if (node is VisualScenePath path) PaintContours(canvas, VisualSceneGeometry.Flatten(path, canvas.PixelsPerUnit), path);
@@ -100,6 +104,11 @@ if (node is VisualSceneImage image) PaintImage(canvas, image, transform);
             if (transform.IsIdentity && (!text.Stroke.HasValue || text.StrokeWidth <= 0)) PaintText(canvas, text, textHinting);
             else PaintTransformedText(canvas, text, transform, textHinting);
         }
+    }
+
+    private static void PaintEllipse(RgbaCanvas canvas, VisualSceneEllipse ellipse, double cx, double cy) {
+        if (ellipse.Fill.HasValue) canvas.FillEllipse(cx, cy, ellipse.Rx, ellipse.Ry, ellipse.Fill.Value);
+        if (ellipse.Stroke.HasValue && ellipse.StrokeWidth > 0) canvas.StrokeEllipse(cx, cy, ellipse.Rx, ellipse.Ry, ellipse.Stroke.Value, ellipse.StrokeWidth);
     }
 
     private static bool ReplacesCanvas(VisualScene scene, RgbaCanvas canvas, VisualSceneRectangle rect) =>

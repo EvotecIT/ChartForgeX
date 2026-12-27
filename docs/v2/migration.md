@@ -486,7 +486,7 @@ A line, area, stacked-area or column chart created without `valueTicks` ends its
 
 ## Plain points of dense series in static SVG
 
-`chart.ToSvg()` and static HTML draw a series of 4,096 or more points without an element for each point that has no marker or authored facts. Shorter series are unchanged. To read every point from the SVG, use `chart.ToSvg(new VisualSvgOptions().WithEnhanceHooks(), idScope)`, which draws the same chart; `Prepare(context)` also describes every point. See [dense series in static drawings](https://chartforgex.com/docs/dom-contract/#dense-series-in-static-drawings).
+`chart.ToSvg()` and static HTML draw a series of 4,096 or more points without an element for each point that has no authored facts. The markers of such a scatter share a path, or are a `<use>` each where their overlaps show. Shorter series are unchanged. To read every point from the SVG, use `chart.ToSvg(new VisualSvgOptions().WithEnhanceHooks(), idScope)`, which draws the same chart; `Prepare(context)` also describes every point. See [dense series in static drawings](https://chartforgex.com/docs/dom-contract/#dense-series-in-static-drawings).
 
 ## Marks in interactive HTML
 

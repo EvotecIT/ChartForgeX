@@ -74,6 +74,7 @@ internal static partial class VisualSceneSvgRenderer {
             WriteText(writer, text, prefix, index, options, pngText, capturePngText, fonts, textImages, explorable);
             writer.EndElement(); writer.EndElement(); return true;
         }
+        if (node is VisualSceneMarkerRun markers) { WriteMarkerRun(writer, markers, prefix, index, options, transform, layout.Width); return true; }
         var gradient = node as VisualSceneGradient;
         var mark = gradient?.Shape ?? (VisualSceneMark)node;
         var fill = gradient == null ? null : "url(#" + GradientId(prefix, index) + ")";
@@ -209,7 +210,7 @@ internal static partial class VisualSceneSvgRenderer {
                     }
                 } else {
                     if (node is VisualSceneImage || node is VisualSceneProceduralSource) throw FluidUnsupported("images or procedural sources");
-                    if (!(node is VisualSceneMark) && !(node is VisualSceneGradient) && !(node is VisualSceneText)) throw FluidUnsupported("unknown scene commands");
+                    if (!(node is VisualSceneMark) && !(node is VisualSceneMarkerRun) && !(node is VisualSceneGradient) && !(node is VisualSceneText)) throw FluidUnsupported("unknown scene commands");
                     if (rotated && !(node is VisualSceneText)) throw FluidUnsupported("rotated non-text geometry");
                     var mark = (node as VisualSceneGradient)?.Shape ?? node as VisualSceneMark;
                     if (mark is VisualSceneSlice) throw FluidUnsupported("polar slices");

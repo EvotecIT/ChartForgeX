@@ -92,9 +92,16 @@ internal static partial class VisualCartesianCompiler {
         // Pixels carry no captions for points without a visible label, and an unmarked point without mark options paints nothing.
         var captionless = builder.PixelsOnly && series.SemanticRole != "point-callout"
             && !(series.ShowDataLabels ?? (chart.Options.DataLabels.Visible ?? false));
-        var omitsPlainPoints = dense && MayOmitPlainPoints(chart, series, colorSurface);
+        var hasPlainPoints = (dense || builder.PixelsOnly) && MayHavePlainPoints(chart, series, colorSurface);
+        var backdrop = ChartStateMark.Backdrop(chart.Options, colors, context.Frame);
+        var markerRole = series.Kind == ChartSeriesKind.Scatter && !string.IsNullOrWhiteSpace(series.SemanticRole) ? series.SemanticRole! : "marker";
+        var plainMarkers = !hasPlainPoints || series.Kind != ChartSeriesKind.Scatter || zoom != null ? null
+            : PlainMarkers.Create(builder, series, target => VisualMarkerScene.Draw(target, series, -1, 0, 0, seriesRadius, color,
+                VisualChartPaint.Series(series, color), markerRole, pattern: series.FillPattern, backdrop: backdrop, patternRole: "marker-pattern",
+                quantitativeOutline: quantitativeOutline, markerOptions: series.Markers, crowded: crowded));
         for (var pointIndex = 0; pointIndex < points.Count; pointIndex++) {
-            if (omitsPlainPoints && IsPlainPoint(chart, series, pointIndex)) continue;
+            var plain = hasPlainPoints && IsPlainPoint(series, pointIndex);
+            if (plain && !ShowMarker(chart, series, pointIndex)) continue;
             var point = points[pointIndex];
             var markers = series.ResolvePointMarkers(pointIndex);
             var radius = ReferenceEquals(markers, series.Markers) ? seriesRadius : VisualMarkerScene.Radius(series, context, markers);
@@ -105,6 +112,13 @@ internal static partial class VisualCartesianCompiler {
             var inside = point.X >= plot.Left && point.X <= plot.Right && point.Y >= plot.Top && point.Y <= plot.Bottom;
             var visible = radius > 0 && insideSourceX && (!clipMarks || inside)
                 && ShowMarker(chart, series, pointIndex);
+            if (plain && plainMarkers != null) {
+                if (!visible) continue;
+                plainMarkers.Add(point);
+                obstacles.Add(new LabelObstacle(SeriesId(index) + "-point", bounds));
+                continue;
+            }
+            plainMarkers?.Flush();
             if (captionless && !visible && series.MarkOptions == null && series.ObservationMarkOptions(pointIndex) == null) continue;
             var resolvedLabel = captionless ? default : pointLabels?[pointIndex] ?? ((CartesianLabels)labels).PointLabel(chart, series, pointIndex, labelStyle);
             var ownColor = ChartSeriesColours.PointOverride(series, pointIndex);
@@ -119,8 +133,7 @@ internal static partial class VisualCartesianCompiler {
                         ? series.PointFillPatterns[pointIndex]!.Value : series.FillPattern;
                     VisualMarkerScene.Draw(builder, series, pointIndex, point.X, point.Y, radius, pointColor,
                         pointPaint,
-                        series.Kind == ChartSeriesKind.Scatter && !string.IsNullOrWhiteSpace(series.SemanticRole) ? series.SemanticRole! : "marker",
-                        pattern: pattern, backdrop: ChartStateMark.Backdrop(chart.Options, colors, context.Frame), patternRole: "marker-pattern",
+                        markerRole, pattern: pattern, backdrop: backdrop, patternRole: "marker-pattern",
                         quantitativeOutline: quantitativeOutline, markerOptions: markers, crowded: crowded);
                 }
             }
@@ -136,6 +149,7 @@ internal static partial class VisualCartesianCompiler {
                 horizontal: horizontal, markFill: fill?.Color, markFillPaint: fill?.Paint);
             if (zoom != null) for (var label = previousLabels; label < labels.Count; label++) ((CartesianLabels)labels).SourceX[labels[label]] = sourceX;
         }
+        plainMarkers?.Flush();
     }
 
     private static void DrawBars(Chart chart, VisualRenderContext context, VisualSceneBuilder builder, ChartRect plot, ChartBarCoordinateMap coordinates,

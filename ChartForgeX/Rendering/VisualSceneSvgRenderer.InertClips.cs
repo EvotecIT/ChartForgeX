@@ -120,6 +120,8 @@ internal static partial class VisualSceneSvgRenderer {
                 void Extend(double x, double y) {
                     left = Math.Min(left, x); right = Math.Max(right, x); top = Math.Min(top, y); bottom = Math.Max(bottom, y);
                 }
+            case VisualSceneMarkerRun markers:
+                ink = MarkerRunBounds(markers); return ink.HasValue;
             case VisualSceneSlice slice:
                 ink = Inflate(new ChartRect(slice.Cx - slice.Outer, slice.Cy - slice.Outer, slice.Outer * 2, slice.Outer * 2), Half(slice)); return true;
             case VisualSceneImage image:

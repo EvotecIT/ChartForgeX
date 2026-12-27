@@ -83,10 +83,8 @@ public sealed class StaticDenseSeriesTests {
     [InlineData("identities")]
     [InlineData("labels")]
     [InlineData("series-options")]
-    [InlineData("scatter")]
     public void SeriesThatSpeakForEveryPointKeepThemAll(string authored) {
-        var chart = Chart.Create().Size(800, 400).Legend(false);
-        if (authored == "scatter") chart.AddScatter("Signal", Signal(Dense)); else chart.AddLine("Signal", Signal(Dense));
+        var chart = Line(Dense);
         var series = chart.Series[0];
         if (authored == "markers") chart.Options.Lines.MarkerMode = ChartLineMarkerMode.All;
         if (authored == "identities") series.ObservationIds(Enumerable.Range(0, Dense).Select(index => new ChartObservationId("row-" + index)));
