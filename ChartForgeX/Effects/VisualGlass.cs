@@ -4,7 +4,8 @@ namespace ChartForgeX.Effects;
 
 /// <summary>Immutable frosted-glass surface: a blurred copy of what lies behind a tile, a tint and a light inner edge.</summary>
 /// <remarks>The tint is a minimum. A renderer raises it where the blurred backdrop would leave the surface's own text
-/// below a 4.5:1 contrast ratio, up to a solid surface. Text colours that miss the ratio on the tint itself still miss it.</remarks>
+/// below a 4.5:1 contrast ratio, up to a solid surface. Text colours that miss the ratio on the tint itself still miss it.
+/// A colour backed by a CSS variable is checked by its fallback channels, so a page that sets the variable keeps the contrast itself.</remarks>
 public sealed class VisualGlass {
     /// <summary>Creates a glass surface.</summary>
     /// <param name="sigma">Gaussian blur of the backdrop, 1 to 64 logical pixels.</param>

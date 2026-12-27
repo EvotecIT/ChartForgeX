@@ -65,9 +65,9 @@ A card shadow needs room. It uses at most half of the frame padding and shrinks 
 
 ## Canvas backdrops
 
-Glass captures what is behind a tile, blurs it, and lays a tint over it. The tint starts at the opacity you ask for and rises until the tile's label, value and detail text reach a contrast of 4.5:1 against the darkest and brightest colours behind them. If the text colours can't reach that on the tint itself, the tile ends up solid and the contrast is the one you chose: pick a darker or lighter tint. Tiles in the Raised and Outline styles stay as they are.
+Glass captures what is behind a tile, blurs it, and lays a tint over it. The tint starts at the opacity you ask for and rises until the tile's label, value and detail text reach a contrast of 4.5:1 against the darkest and brightest colours behind them. If the text colours can't reach that on the tint itself, the tile ends up solid and the contrast is the one you chose: pick a darker or lighter tint. A colour backed by a CSS variable is checked by its fallback, so a page that sets the variable has to keep the contrast itself. Tiles in the Raised and Outline styles stay as they are.
 
-An SVG can show a picture that the library only knows by its address, so there is nothing to blur. A tile over such a picture gets a solid tint in the SVG, and so does every glass tile on a canvas too large to rasterize.
+An SVG can show a picture that the library only knows by its address, so there is nothing to blur. A tile over such a picture gets a solid tint in the SVG, and so does every glass tile on a canvas too large to rasterize. A fine blur across a very large tile, such as a sigma of 3 over a whole 3840 by 2160 canvas, passes the raster limits, and that tile is solid in both formats.
 
 Grain is a repeating 128 by 128 tile made from a seed, so the same theme gives the same pixels every time. Its job is to hide banding in wide dark gradients. Grain and vignette cover the backdrop and any image that fills the canvas, never text or marks. On a transparent canvas they are left out, because the picture underneath belongs to someone else.
 

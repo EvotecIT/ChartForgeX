@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using ChartForgeX.Core;
+using ChartForgeX.Effects;
 using ChartForgeX.Primitives;
 using ChartForgeX.Themes;
 
@@ -76,6 +77,13 @@ internal static class VisualSeriesStroke {
     // Glow repeats the path, which a line of thousands of points would pay for in file size and show as a smear.
     private const int MaximumGlowCommands = 2000;
 
+    private static VisualGlow? Glow(Chart chart, bool glows, double[]? pattern, int commands) =>
+        !glows || pattern is { Length: > 0 } || commands > MaximumGlowCommands ? null : chart.Options.Theme.ResolveEffects(chart.Options.ThemeMode).Glow;
+
+    /// <summary>The glow a connected series line will get, for a layout that has to leave room for it before the path exists.</summary>
+    internal static VisualGlow? LayoutGlow(Chart chart, ChartSeries series) =>
+        Glow(chart, !IsFilled(series), Style(series)?.ResolveDash(Array.Empty<double>()), series.RenderPoints.Count);
+
     private static void DrawPath(Chart chart, VisualSceneBuilder builder, ChartStrokeStyle? style, bool glows, ChartPath path,
         ChartColor color, SvgPaint paint, double fallbackWidth, string role, double[]? dash = null, bool close = false, bool layered = true) {
         var width = style?.Width ?? fallbackWidth;
@@ -88,7 +96,7 @@ internal static class VisualSeriesStroke {
             return;
         }
         foreach (var layer in ChartLineVisualLayers.Build(actual.Color, width, chart.Options.Lines.ResolvePreparedVisualStyle(),
-                     glow: !glows || pattern is { Length: > 0 } || path.Commands.Count > MaximumGlowCommands ? null : chart.Options.Theme.ResolveEffects(chart.Options.ThemeMode).Glow))
+                     glow: Glow(chart, glows, pattern, path.Commands.Count)))
             if (layer.IsVisible) builder.Path(path, stroke: layer.ColorWithOpacity(), strokeWidth: layer.StrokeWidth,
                 role: role + layer.RoleSuffix, close: close, dash: pattern,
                 paint: VisualChartPaint.Stroke(layer.HasOwnColor ? SvgPaint.Literal(layer.ColorWithOpacity())

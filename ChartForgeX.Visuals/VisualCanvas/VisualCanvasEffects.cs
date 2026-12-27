@@ -70,12 +70,17 @@ internal static class VisualCanvasEffects {
 
     /// <summary>Blurs what the canvas shows behind a tile and picks the lightest tint that keeps the tile text at 4.5:1.</summary>
     /// <remarks>A blur of sigma s holds no detail finer than about s, so the region is averaged down to cells of s / 3
-    /// first. That makes even a full-canvas glass cheap, and its embedded PNG a few kilobytes.</remarks>
+    /// first. That makes even a full-canvas glass cheap, and its embedded PNG a few kilobytes. A fine blur over a very large
+    /// tile can still pass the raster limits; that tile is solid.</remarks>
     internal static VisualCanvasGlassSurface CaptureGlass(RgbaCanvas canvas, double canvasWidth, double canvasHeight, ChartRect tile,
         ResolvedVisualCanvasStyle theme) {
         var glass = theme.Effects.Glass!;
         var cell = Math.Max(1, Math.Min(8, Math.Floor(glass.Sigma / 3)));
         var margin = (int)Math.Ceiling(glass.Sigma * 3 / cell);
+        var sigma = RasterEffectPlan.SigmaQ8(glass.Sigma / cell, nameof(glass));
+        var plan = RasterEffectPlan.BlurWithinLimits(Math.Ceiling(tile.Right / cell) - Math.Floor(tile.X / cell) + 2 + margin * 2,
+            Math.Ceiling(tile.Bottom / cell) - Math.Floor(tile.Y / cell) + 2 + margin * 2, sigma);
+        if (plan == null) return SolidGlass(tile, theme);
         int left = (int)Math.Floor(tile.X / cell) - 1, top = (int)Math.Floor(tile.Y / cell) - 1;
         int columns = (int)Math.Ceiling(tile.Right / cell) + 1 - left, rows = (int)Math.Ceiling(tile.Bottom / cell) + 1 - top;
         var source = canvas.BorrowDeviceSurfaceForEffects();
@@ -89,8 +94,6 @@ internal static class VisualCanvasEffects {
                 Average(source, x0, y0, x1, y1, cells, (row * wide + column) * 4);
             }
         }
-        var sigma = RasterEffectPlan.SigmaQ8(glass.Sigma / cell, nameof(glass));
-        var plan = RasterEffectPlan.Blur(new RasterEffectRegion(0, 0, wide, high), sigma, sigma);
         var blurred = RasterEffects.Execute(RasterEffectPreflight.Prepare(new[] { plan }, new[] { new RgbaImage(wide, high, cells) }), 0, false, CancellationToken.None);
         var pixels = new byte[columns * rows * 4];
         for (var row = 0; row < rows; row++)
@@ -153,17 +156,25 @@ internal static class VisualCanvasEffects {
         }
     }
 
-    /// <summary>A solid tile, for an SVG whose backdrop cannot be drawn here.</summary>
+    /// <summary>A solid tile, for a backdrop that cannot be drawn or blurred here.</summary>
     internal static VisualCanvasGlassSurface SolidGlass(ChartRect tile, ResolvedVisualCanvasStyle theme) =>
         new(null, tile, (theme.Effects.Glass!.Tint ?? theme.TileGlassTop).WithOpacity(1), (theme.Effects.Glass.Tint ?? theme.TileGlassBottom).WithOpacity(1));
 
     /// <summary>Whether a picture the library cannot read, because only its address is known, reaches the blur behind a tile.</summary>
     internal static bool HasUnreadableBackdrop(VisualCanvas canvas, int tileIndex, ChartRect tile, double sigma) {
         var reach = sigma * 3;
-        for (var index = 0; index < tileIndex; index++)
-            if (canvas.Layers[index] is VisualCanvasImageLayer { Rgba: null, Opacity: > 0 } image && !string.IsNullOrWhiteSpace(image.Href)
-                && image.X < tile.Right + reach && image.X + image.Width > tile.X - reach
-                && image.Y < tile.Bottom + reach && image.Y + image.Height > tile.Y - reach) return true;
+        for (var index = 0; index < tileIndex; index++) {
+            var layer = canvas.Layers[index];
+            if (layer is VisualCanvasImageLayer { Rgba: null, Opacity: > 0 } image && !string.IsNullOrWhiteSpace(image.Href)
+                && Reaches(image.X, image.Y, image.Width, image.Height)) return true;
+            // Without the picture's pixels a PNG badge shows its symbol, which the SVG leaves out even under an invisible picture.
+            if (layer is VisualCanvasHeroBadgeLayer { ImageHref.Length: > 0 } badge
+                && (badge.ImageRgba == null || badge.ImageSourceWidth <= 0 || badge.ImageSourceHeight <= 0)
+                && Reaches(badge.X, badge.Y, badge.Width, badge.Height)) return true;
+        }
         return false;
+
+        bool Reaches(double x, double y, double width, double height) => x < tile.Right + reach && x + width > tile.X - reach
+            && y < tile.Bottom + reach && y + height > tile.Y - reach;
     }
 }

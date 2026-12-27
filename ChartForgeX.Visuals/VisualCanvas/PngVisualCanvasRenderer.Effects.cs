@@ -15,16 +15,19 @@ internal sealed partial class PngVisualCanvasRenderer {
         var surfaces = new Dictionary<int, VisualCanvasGlassSurface>();
         if (last < 0) return surfaces;
         // The backdrop is averaged into coarse cells before the blur, so finer sampling would not show.
-        var drawable = RasterAllocationGuard.Fits(canvas.DesignWidth, canvas.DesignHeight);
-        if (drawable) PaintCanvas(canvas, theme, 1, last, surfaces, supersampling: 1);
-        for (var index = 0; index <= last; index++) {
-            if (!VisualCanvasEffects.UsesGlass(canvas.Layers[index], theme)) continue;
-            var metrics = VisualCanvasInfoTileTextLayout.CalculateLayout((VisualCanvasInfoTileLayer)canvas.Layers[index], theme).Metrics;
-            var tile = new ChartRect(metrics.X, metrics.Y, metrics.Width, metrics.Height);
-            if (!drawable || VisualCanvasEffects.HasUnreadableBackdrop(canvas, index, tile, theme.Effects.Glass!.Sigma))
-                surfaces[index] = VisualCanvasEffects.SolidGlass(tile, theme);
+        if (RasterAllocationGuard.Fits(canvas.DesignWidth, canvas.DesignHeight)) {
+            PaintCanvas(canvas, theme, 1, last, surfaces, supersampling: 1);
+            return surfaces;
         }
+        for (var index = 0; index <= last; index++)
+            if (canvas.Layers[index] is VisualCanvasInfoTileLayer tile && VisualCanvasEffects.UsesGlass(tile, theme))
+                surfaces[index] = VisualCanvasEffects.SolidGlass(TileBounds(tile, theme), theme);
         return surfaces;
+    }
+
+    private static ChartRect TileBounds(VisualCanvasInfoTileLayer tile, ResolvedVisualCanvasStyle theme) {
+        var metrics = VisualCanvasInfoTileTextLayout.CalculateLayout(tile, theme).Metrics;
+        return new ChartRect(metrics.X, metrics.Y, metrics.Width, metrics.Height);
     }
 
     private static void DrawBackdropEffects(RgbaCanvas output, VisualCanvas canvas, ResolvedVisualCanvasStyle theme) {

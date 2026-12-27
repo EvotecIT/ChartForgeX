@@ -60,6 +60,91 @@ public sealed class VisualThemeEffectsEdgeCaseTests {
     }
 
     [Fact]
+    public void ABlurBeyondTheRasterLimitsLeavesASolidTile() {
+        VisualCanvas Large(double sigma) => VisualCanvas.Create(3840, 2160).RasterScale(1).Theme(GlassTheme(new VisualGlass(sigma, .3, ChartColor.FromHex("#204060"))))
+            .ThemeMode(ThemeMode.Dark).AddInfoTile(20, 20, 3800, 2120, "PC", "A", "B");
+        var solid = Large(2);
+        Assert.Matches("effect-glass-tint\"[^>]* fill-opacity=\"1\"", solid.ToSvg());
+        var image = solid.ToRgbaImage();
+        Assert.Equal(new byte[] { 0x20, 0x40, 0x60, 255 }, image.Pixels.Skip((image.Width * 1500 + 1900) * 4).Take(4));
+        Assert.Contains("data-cfx-effect=\"glass\"", Large(12).ToSvg());
+        // A tile far larger than its canvas has no representable backdrop at all.
+        Assert.Matches("effect-glass-tint\"[^>]* fill-opacity=\"1\"", Glass(new VisualGlass(1, .3)).AddInfoTile(0, 0, 1e12, 1e12, "PC", "A", "B").ToSvg());
+    }
+
+    [Fact]
+    public void ALaterTileBlursTheSolidTileThatTheSvgShows() {
+        VisualCanvas Tiles(double secondLeft) {
+            var canvas = VisualCanvas.Create(600, 300).Theme(GlassTheme(new VisualGlass(1, .6, ChartColor.White))).ThemeMode(ThemeMode.Dark)
+                .BackdropStyle(VisualCanvasBackdropStyle.Plain)
+                .AddLayer(new VisualCanvasImageLayer(0, 0, 100, 300) { Href = "https://example.com/wallpaper.png" })
+                .AddInfoTile(80, 40, 220, 160, "PC", "", "").AddInfoTile(secondLeft, 40, 220, 160, "PC", "", "");
+            canvas.BackgroundTop = canvas.BackgroundBottom = ChartColor.Black;
+            canvas.Style.TileValueColor = canvas.Style.TileLabelColor = canvas.Style.TileDetailColor = ChartColor.Black;
+            return canvas;
+        }
+        var svg = Tiles(200).ToSvg();
+        var glass = Regex.Match(svg, "<image x=\"([^\"]+)\" y=\"([^\"]+)\" width=\"([^\"]+)\" [^>]*href=\"data:image/png;base64,([^\"]+)\"[^>]*data-cfx-effect=\"glass\"");
+        Assert.True(glass.Success);
+        var pixels = PngReader.Decode(Convert.FromBase64String(glass.Groups[4].Value));
+        // The strip at the bottom of the overlap holds no text, so the first tile shows as its plain white tint.
+        var at = (pixels.Width * (190 - (int)double.Parse(glass.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture))
+            + 250 - (int)double.Parse(glass.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture)) * 4;
+        Assert.Equal(new byte[] { 255, 255, 255, 255 }, pixels.Pixels.Skip(at).Take(4));
+    }
+
+    [Fact]
+    public void ALinkedBadgePictureCountsAsUnreadable() {
+        string Svg(double left, byte[]? rgba) => Glass(new VisualGlass(12, .3))
+            .AddHeroBadge(left, 60, 60, 60, "PS", null, "https://example.com/logo.png", rgba, rgba == null ? 0 : 1, rgba == null ? 0 : 1)
+            .AddInfoTile(40, 40, 200, 100, "PC", "A", "B").ToSvg();
+        Assert.DoesNotContain("data-cfx-effect=\"glass\"", Svg(100, null));
+        Assert.Contains("data-cfx-effect=\"glass\"", Svg(100, new byte[] { 1, 2, 3, 255 }));
+        Assert.Contains("data-cfx-effect=\"glass\"", Svg(330, null));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void RoundChartsLeaveRoomForTheGlow(bool radar) {
+        const double radius = 24;
+        double Reach(VisualGlow? glow, bool dashed = false) {
+            var chart = Chart.Create().Size(420, 420).ThemeMode(ThemeMode.Dark)
+                .Theme(VisualTheme.Graphite().WithEffects(VisualThemeEffects.None, new VisualThemeEffects(glow: glow)));
+            var points = Enumerable.Range(0, 6).Select(index => new ChartPoint(radar ? index : index * 60, 10)).ToArray();
+            if (radar) chart.AddRadarLine("Line", points); else chart.AddPolar("Line", points);
+            if (dashed) chart.Series[0].StrokeStyle = new ChartStrokeStyle(dash: new[] { 4d, 4d });
+            var path = Regex.Match(chart.ToSvg(), "<path[^>]*data-cfx-role=\"" + (radar ? "radar-outline" : "polar-line") + "\"[^>]*>").Value;
+            var numbers = Regex.Matches(Regex.Match(path, " d=\"([^\"]+)\"").Groups[1].Value, "-?\\d+(\\.\\d+)?").Cast<Match>()
+                .Select(match => double.Parse(match.Value, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+            var across = numbers.Where((_, index) => index % 2 == 0).ToArray();
+            return (across.Max() - across.Min()) / 2;
+        }
+        var plain = Reach(null);
+        Assert.InRange(Reach(new VisualGlow(radius, .4)), 1, plain - radius / 2);
+        Assert.Equal(plain, Reach(new VisualGlow(radius, .4), dashed: true), 6);
+    }
+
+    [Fact]
+    public void ASplitGlassFillIsTheSameOnAnyNumberOfThreads() {
+        // Only crowded outlines are split, never a tile's own, so slanted slivers stand in for one here.
+        var slivers = Enumerable.Range(0, 3000).Select(index => {
+            double x = 4 + index * .16, y = 5 + index % 7;
+            return new List<ChartPoint> { new(x, y), new(x + 1.5, y), new(x + 2.5, y + 90), new(x + 1, y + 90) };
+        }).ToList();
+        var image = new RgbaImage(6, 4, Enumerable.Range(0, 24).SelectMany(cell => new[] { (byte)(cell * 10), (byte)(255 - cell * 9), (byte)(cell * 37), (byte)(120 + cell * 5) }).ToArray());
+        byte[] Fill(int threads) {
+            var canvas = new RgbaCanvas(500, 110, 1) { FillThreads = threads };
+            canvas.Clear(ChartColor.FromHex("#203040"));
+            canvas.FillContoursStretched(slivers, image, new ChartRect(0, 0, 500, 110));
+            return canvas.ToRgbaImage().Pixels;
+        }
+        var single = Fill(1);
+        Assert.True(single.Where((_, at) => at % 4 == 0).Distinct().Count() > 50);
+        for (var run = 0; run < 5; run++) Assert.Equal(single, Fill(4));
+    }
+
+    [Fact]
     public void AMiddleWidthPeaksHalfwayWhereverThePointsAre() {
         foreach (var points in new[] { new[] { 20d, 280 }, new[] { 20d, 30, 280 }, new[] { 20d, 150, 280 } }) {
             var image = Overlay().AddLayer(new VisualCanvasStrokeLayer(points.Select(x => new ChartPoint(x, 50)), 0, 0, ChartColor.Black, ChartColor.Black) { MiddleWidth = 40 }).ToRgbaImage();

@@ -47,8 +47,10 @@ internal sealed partial class PngVisualCanvasRenderer {
             if (index == canvas.Layers.Count) break;
             VisualCanvasGlassSurface? glass = null;
             if (canvas.Layers[index] is VisualCanvasInfoTileLayer tile && VisualCanvasEffects.UsesGlass(tile, theme)) {
-                var metrics = VisualCanvasInfoTileTextLayout.CalculateLayout(tile, theme).Metrics;
-                glass = VisualCanvasEffects.CaptureGlass(output, width, height, new ChartRect(metrics.X, metrics.Y, metrics.Width, metrics.Height), theme);
+                var bounds = TileBounds(tile, theme);
+                // An SVG shows linked pictures that are missing here. Later tiles then have to see this one solid, as the SVG draws it.
+                glass = surfaces != null && VisualCanvasEffects.HasUnreadableBackdrop(canvas, index, bounds, theme.Effects.Glass!.Sigma)
+                    ? VisualCanvasEffects.SolidGlass(bounds, theme) : VisualCanvasEffects.CaptureGlass(output, width, height, bounds, theme);
                 if (surfaces != null) surfaces[index] = glass;
             }
             if (index < count) RenderLayer(output, canvas.Layers[index], theme, glass);
