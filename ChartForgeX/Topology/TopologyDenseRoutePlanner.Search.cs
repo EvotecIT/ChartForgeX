@@ -66,6 +66,9 @@ internal static partial class TopologyDenseRoutePlanner {
     /// The search is written for speed but keeps the exact arithmetic and expansion order of the plain A*: every cost is
     /// the same expression evaluated in the same order, the heap orders states by priority and then state index, and the
     /// heuristic of a grid point is computed once per search instead of once per push. Routes are therefore unchanged.
+    /// A state that cannot lie on a cheapest route is left out: <see cref="RemainingCosts"/> knows what finishing from
+    /// it costs. Every state that reaches a cheapest route at its lowest cost lies on one itself, so the states that are left
+    /// keep their costs, their predecessors and their order among each other.
     /// </remarks>
     private static PlannedRoute? Search(Grid grid, Request request, Dictionary<(TopologyNode Node, TopologyEdgePort Side), int> sideUse, double sharedRunCost = SharedRunCost) {
         double Penalty(Terminal terminal) => terminal.Penalty + (sideUse.TryGetValue((terminal.Node, terminal.Side), out var used) ? used * SideUseCost : 0);
@@ -83,32 +86,67 @@ internal static partial class TopologyDenseRoutePlanner {
 
         if (starts.Count == 0 || ends.Count == 0) return null;
         var search = grid.BeginSearch();
+        var targets = new SearchTarget[ends.Count];
+        var slot = 0;
+        foreach (var end in ends) {
+            grid.Buffers.EndStamp[end.Key] = search;
+            grid.Buffers.EndSlot[end.Key] = slot;
+            targets[slot++] = new SearchTarget(end.Value, Penalty(end.Value));
+        }
+
+        var origins = new SearchOrigin[starts.Count];
+        slot = 0;
+        foreach (var start in starts) {
+            var direction = OutwardDirection(start.Value.Side);
+            origins[slot++] = new SearchOrigin(start.Key, start.Value.Stub, direction,
+                Penalty(start.Value) + Length(start.Value.Port, start.Value.Stub) + grid.CrossingsAt(start.Key, direction) * CrossingCost);
+        }
+
+        var remaining = new RemainingCosts(grid, search, origins, sharedRunCost);
+        slot = 0;
+        foreach (var end in ends) {
+            var target = targets[slot++];
+            remaining.AddEnd(end.Key, target.Inward, target.Penalty + target.Length);
+        }
+
+        remaining.Settle(0);
+        if (double.IsPositiveInfinity(remaining.Cheapest)) return null;
+        var limit = remaining.Cheapest + CostTolerance;
+        var goal = Expand(grid, search, origins, targets, sharedRunCost, limit, out var goalCost, out var goalTerminal);
+        if (!(goalCost <= limit)) {
+            // The measured costs allow a route to reverse and the cheapest one relies on that. A dearer route that was
+            // found is still a limit no cheapest route exceeds; without one, try a little further, then search everything.
+            limit = goal >= 0 ? goalCost + CostTolerance : limit + 4 * BendPenalty;
+            remaining.Settle(limit);
+            goal = Expand(grid, search, origins, targets, sharedRunCost, limit, out goalCost, out goalTerminal);
+            if (!(goalCost <= limit)) goal = Expand(grid, search, origins, targets, sharedRunCost, double.PositiveInfinity, out goalCost, out goalTerminal);
+        }
+
+        if (goal < 0 || goalTerminal == null) return null;
+        var cells = new List<int>();
+        for (var state = goal; state >= 0; state = grid.PreviousOf(state)) cells.Add(state / 4);
+        cells.Reverse();
+        var startTerminal = starts[cells[0]];
+        var points = new List<ChartPoint>(cells.Count + 2) { startTerminal.Port };
+        foreach (var cell in cells) points.Add(new ChartPoint(grid.Xs[cell % grid.Width], grid.Ys[cell / grid.Width]));
+        points.Add(goalTerminal.Port);
+        return new PlannedRoute(request, startTerminal, goalTerminal, Simplify(points));
+    }
+
+    /// <summary>
+    /// Expands states in priority order until the cheapest end is reached and returns its state, or -1. States whose
+    /// remaining cost puts every route through them above <paramref name="limit"/> are left out.
+    /// </summary>
+    private static int Expand(Grid grid, int search, SearchOrigin[] origins, SearchTarget[] targets, double sharedRunCost, double limit,
+        out double goalCost, out Terminal? goalTerminal) {
+        var expansion = grid.BeginSearch();
         var buffers = grid.Buffers;
         var endStamp = buffers.EndStamp;
         var endSlot = buffers.EndSlot;
         var heuristic = buffers.Heuristic;
         var heuristicStamp = buffers.HeuristicStamp;
-        var endTerminals = new Terminal[ends.Count];
-        var endX = new double[ends.Count];
-        var endY = new double[ends.Count];
-        var endHeuristicPenalty = new double[ends.Count];
-        var endPenalty = new double[ends.Count];
-        var endLength = new double[ends.Count];
-        var endInward = new int[ends.Count];
-        var slot = 0;
-        foreach (var end in ends) {
-            endStamp[end.Key] = search;
-            endSlot[end.Key] = slot;
-            endTerminals[slot] = end.Value;
-            endX[slot] = end.Value.Stub.X;
-            endY[slot] = end.Value.Stub.Y;
-            endHeuristicPenalty[slot] = end.Value.Penalty;
-            endPenalty[slot] = Penalty(end.Value);
-            endLength[slot] = Length(end.Value.Port, end.Value.Stub);
-            endInward[slot] = InwardDirection(end.Value.Side);
-            slot++;
-        }
-
+        var remaining = buffers.Remaining;
+        var bounded = !double.IsPositiveInfinity(limit);
         var width = grid.Width;
         var height = grid.Height;
         var xs = grid.Xs;
@@ -120,7 +158,7 @@ internal static partial class TopologyDenseRoutePlanner {
             var x = xs[cell % width];
             var y = ys[cell / width];
             var best = double.PositiveInfinity;
-            for (var i = 0; i < endX.Length; i++) best = Math.Min(best, Math.Abs(endX[i] - x) + Math.Abs(endY[i] - y) + endHeuristicPenalty[i]);
+            foreach (var target in targets) best = Math.Min(best, Math.Abs(target.Stub.X - x) + Math.Abs(target.Stub.Y - y) + target.OwnPenalty);
             heuristicStamp[cell] = search;
             heuristic[cell] = best;
             return best;
@@ -128,12 +166,11 @@ internal static partial class TopologyDenseRoutePlanner {
 
         var queue = buffers.Queue;
         queue.Clear();
-        foreach (var start in starts) {
-            var state = start.Key * 4 + OutwardDirection(start.Value.Side);
-            var cost = Penalty(start.Value) + Length(start.Value.Port, start.Value.Stub) + grid.CrossingsAt(start.Key, OutwardDirection(start.Value.Side)) * CrossingCost;
-            if (cost >= grid.CostOf(state)) continue;
-            grid.SetCost(state, cost, -1);
-            queue.Push(state, cost + Heuristic(start.Key), cost);
+        foreach (var origin in origins) {
+            var state = origin.Cell * 4 + origin.Direction;
+            if (origin.Cost >= grid.CostOf(state)) continue;
+            grid.SetCost(state, origin.Cost, -1);
+            queue.Push(state, origin.Cost + Heuristic(origin.Cell), origin.Cost);
         }
 
         var nodes = buffers.Nodes;
@@ -145,8 +182,8 @@ internal static partial class TopologyDenseRoutePlanner {
         var gapX = grid.GapX;
         var gapY = grid.GapY;
         var goal = -1;
-        var goalCost = double.PositiveInfinity;
-        Terminal? goalTerminal = null;
+        goalCost = double.PositiveInfinity;
+        goalTerminal = null;
         while (queue.Count > 0) {
             queue.Pop(out var state, out var priority, out var pushedCost);
             if (priority >= goalCost) break;
@@ -156,13 +193,13 @@ internal static partial class TopologyDenseRoutePlanner {
             var cell = state >> 2;
             var direction = state & 3;
             if (endStamp[cell] == search) {
-                var end = endSlot[cell];
+                var end = targets[endSlot[cell]];
                 // Arriving straight into the card costs nothing; any other approach needs one more bend.
-                var arrival = current + endPenalty[end] + endLength[end] + (direction == endInward[end] ? 0 : BendPenalty);
+                var arrival = current + end.Penalty + end.Length + (direction == end.Inward ? 0 : BendPenalty);
                 if (arrival < goalCost) {
                     goalCost = arrival;
                     goal = state;
-                    goalTerminal = endTerminals[end];
+                    goalTerminal = end.Terminal;
                 }
             }
 
@@ -225,9 +262,14 @@ internal static partial class TopologyDenseRoutePlanner {
                     + (crossings + fixedCrossings) * CrossingCost;
                 var nextState = nextCell * 4 + next;
                 var total = current + step;
+                if (bounded) {
+                    ref var rest = ref remaining[nextCell * 2 + (next >> 1)];
+                    if (rest.Stamp != search || total + rest.Cost > limit) continue;
+                }
+
                 ref var node = ref nodes[nextState];
-                if (node.Stamp == search && total >= node.Cost) continue;
-                node.Stamp = search;
+                if (node.Stamp == expansion && total >= node.Cost) continue;
+                node.Stamp = expansion;
                 node.Cost = total;
                 node.Previous = state;
                 // goalCost only falls, and the search stops at the first entry whose priority reaches it, so an entry at
@@ -237,15 +279,28 @@ internal static partial class TopologyDenseRoutePlanner {
             }
         }
 
-        if (goal < 0 || goalTerminal == null) return null;
-        var cells = new List<int>();
-        for (var state = goal; state >= 0; state = grid.PreviousOf(state)) cells.Add(state / 4);
-        cells.Reverse();
-        var startTerminal = starts[cells[0]];
-        var points = new List<ChartPoint>(cells.Count + 2) { startTerminal.Port };
-        foreach (var cell in cells) points.Add(new ChartPoint(xs[cell % width], ys[cell / width]));
-        points.Add(goalTerminal.Port);
-        return new PlannedRoute(request, startTerminal, goalTerminal, Simplify(points));
+        return goal;
+    }
+
+    /// <summary>Where a route can end and what ending there costs.</summary>
+    private readonly struct SearchTarget {
+        public SearchTarget(Terminal terminal, double penalty) {
+            Terminal = terminal;
+            Stub = terminal.Stub;
+            OwnPenalty = terminal.Penalty;
+            Penalty = penalty;
+            Length = TopologyDenseRoutePlanner.Length(terminal.Port, terminal.Stub);
+            Inward = InwardDirection(terminal.Side);
+        }
+
+        public Terminal Terminal { get; }
+        public ChartPoint Stub { get; }
+        /// <summary>The penalty of the terminal alone, which the distance estimate uses.</summary>
+        public double OwnPenalty { get; }
+        /// <summary>The penalty including the routes already attached to the same card side.</summary>
+        public double Penalty { get; }
+        public double Length { get; }
+        public int Inward { get; }
     }
 
     private static int OutwardDirection(TopologyEdgePort side) => side switch {

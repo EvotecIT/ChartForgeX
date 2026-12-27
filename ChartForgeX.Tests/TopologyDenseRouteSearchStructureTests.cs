@@ -57,6 +57,39 @@ public sealed class TopologyDenseRouteSearchStructureTests {
     }
 
     [Fact]
+    public void CostBuckets_InterleavedAddsAndTakes_ReturnEveryStateWithinTheLimitByBucket() {
+        const double size = 8;
+        var random = new Random(20261227);
+        var buckets = new TopologyDenseRoutePlanner.CostBuckets();
+        for (var run = 0; run < 3; run++) {
+            buckets.Reset(size);
+            var costs = new Dictionary<int, double>();
+            var next = 0;
+            var reached = 0;
+            for (var round = 0; round < 6000; round++) {
+                if (random.Next(5) < 3) {
+                    // Costs before the bucket being emptied and far past the first allocation both occur.
+                    var cost = random.Next(10) == 0 ? random.NextDouble() * 100 : reached * size + random.NextDouble() * 6000;
+                    costs.Add(next, cost);
+                    buckets.Add(next++, cost);
+                } else if (buckets.TryTake(double.PositiveInfinity, out var state)) {
+                    var bucket = Math.Max(reached, (int)(costs[state] / size));
+                    Assert.All(costs.Values, cost => Assert.True(Math.Max(reached, (int)(cost / size)) >= bucket));
+                    costs.Remove(state);
+                    reached = bucket;
+                } else {
+                    Assert.Empty(costs);
+                }
+            }
+
+            var limit = (reached + 100) * size + 1;
+            while (buckets.TryTake(limit, out var state)) Assert.True(costs.Remove(state));
+            Assert.NotEmpty(costs);
+            Assert.All(costs.Values, cost => Assert.True(cost > limit));
+        }
+    }
+
+    [Fact]
     public void GridBuffers_ReusedForSmallerGrid_ClearsBlocksAndOccupancyAndKeepsStampsCounting() {
         var buffers = new TopologyDenseRoutePlanner.GridBuffers();
         var first = new object();

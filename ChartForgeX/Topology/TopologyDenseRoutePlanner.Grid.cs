@@ -274,7 +274,9 @@ internal static partial class TopologyDenseRoutePlanner {
         public int[] HeuristicStamp = Array.Empty<int>();
         public int[] EndStamp = Array.Empty<int>();
         public int[] EndSlot = Array.Empty<int>();
+        public RemainingNode[] Remaining = Array.Empty<RemainingNode>();
         public MinHeap Queue { get; } = new();
+        public CostBuckets Buckets { get; } = new();
         public int Search;
         public object? Owner;
 
@@ -282,6 +284,8 @@ internal static partial class TopologyDenseRoutePlanner {
         public void Prepare(object owner, int points) {
             Owner = owner;
             if (Flags.Length < points) {
+                // Repair grids differ by a few lines, so a little room keeps one slightly larger grid from replacing everything.
+                points = Math.Max(points, Math.Min(MaximumGridPoints, points + points / 4));
                 Flags = new byte[points];
                 UsedRight = new int[points];
                 UsedDown = new int[points];
@@ -292,6 +296,7 @@ internal static partial class TopologyDenseRoutePlanner {
                 EndStamp = new int[points];
                 EndSlot = new int[points];
                 Nodes = new SearchNode[checked(points * 4)];
+                Remaining = new RemainingNode[checked(points * 2)];
                 return;
             }
 
