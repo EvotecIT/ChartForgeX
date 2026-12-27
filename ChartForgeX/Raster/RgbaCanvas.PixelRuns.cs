@@ -51,15 +51,36 @@ internal sealed partial class RgbaCanvas {
 
     public byte[] ToOutputPixels() {
         if (_scale == 1) return Pixels;
+        var output = new byte[OutputWidth * 4 * OutputHeight];
+        WriteOutputPixels(output);
+        return output;
+    }
+
+    /// <summary>Finishes a pooled canvas: its working samples go back to the pool and the canvas can no longer be drawn on.</summary>
+    /// <param name="poolOutput">Whether the returned pixels are pooled too, for a caller that gives them back.</param>
+    internal byte[] DetachOutputPixels(bool poolOutput) {
+        if (!_pooled) throw new InvalidOperationException("Only a pooled canvas can be detached.");
+        var samples = Pixels;
+        var output = samples;
+        if (_scale != 1 || !poolOutput) {
+            var length = OutputWidth * 4 * OutputHeight;
+            output = poolOutput ? RasterBufferPool.Rent(length, clear: true) : new byte[length];
+            if (_scale == 1) Buffer.BlockCopy(samples, 0, output, 0, length);
+            else WriteOutputPixels(output);
+            RasterBufferPool.Return(samples);
+        }
+        Pixels = Array.Empty<byte>();
+        return output;
+    }
+
+    // Fully transparent pixels are not written, so the output arrives zeroed.
+    private void WriteOutputPixels(byte[] output) {
         var rowBytes = OutputWidth * 4;
-        var output = new byte[rowBytes * OutputHeight];
         for (var y = 0; y < OutputHeight; y++) {
             // A flat area repeats whole rows, and equal samples average to an equal output row.
             if (y > 0 && RepeatsPreviousSamples(y)) Buffer.BlockCopy(output, (y - 1) * rowBytes, output, y * rowBytes, rowBytes);
             else AverageSamples(output, y);
         }
-
-        return output;
     }
 
     private bool RepeatsPreviousSamples(int outputRow) {

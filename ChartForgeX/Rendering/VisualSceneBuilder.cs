@@ -19,6 +19,8 @@ internal sealed partial class VisualSceneBuilder {
     internal ChartDataProjection? DataProjection { get; set; }
     // Chart preparation sets this logical-size floor; document/diagram scenes retain their authored text sizes.
     internal double MinimumTextSize { get; set; }
+    /// <summary>Whether only pixels leave this scene; see <see cref="VisualRenderContext.PixelsOnly"/>. Facts that decide paint are still captured.</summary>
+    internal bool PixelsOnly { get; set; }
 
     private readonly VisualSceneTextCapture? _textCapture;
     internal VisualSceneBuilder(VisualSize size, FontSpec font) : this(size, font, null) { }

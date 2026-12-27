@@ -111,7 +111,7 @@ public static partial class ChartExtensions {
     /// </summary>
     /// <param name="chart">The chart to render.</param>
     /// <returns>A PNG image.</returns>
-    public static byte[] ToPng(this Chart chart) { var request = VisualExportRequest.ForChart(chart); return chart.Prepare(request.Context).ToPng(request.RasterOptions); }
+    public static byte[] ToPng(this Chart chart) => RasterRenderer.RenderPng(chart);
 
     /// <summary>
     /// Resolves the font that would be used when rendering the chart to PNG.
@@ -183,7 +183,7 @@ public static partial class ChartExtensions {
     /// </summary>
     /// <param name="grid">The chart grid to render.</param>
     /// <returns>A PNG image.</returns>
-    public static byte[] ToPng(this ChartGrid grid) { var request = VisualExportRequest.ForGrid(grid); return grid.Prepare(request.Context).ToPng(request.RasterOptions); }
+    public static byte[] ToPng(this ChartGrid grid) => RasterRenderer.RenderPng(grid);
 
     /// <summary>
     /// Saves a chart grid as an SVG file.

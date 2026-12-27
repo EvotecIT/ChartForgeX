@@ -11,7 +11,7 @@ namespace ChartForgeX.Rendering;
 internal static partial class VisualCartesianCompiler {
     private static void DrawPoints(Chart chart, VisualRenderContext context, VisualSceneBuilder builder, ChartRect plot, ChartMapper map,
         ChartStackLayout stacks, int index, VisualThemeColors colors, List<LabelPlacementRequest> labels, List<LabelObstacle> obstacles, ChartSeriesColorSurface? colorSurface = null, bool clipMarks = true,
-        ChartAxisWindow? xViewport = null, ChartAxisWindow? yViewport = null, IReadOnlyList<ResolvedPointLabel>? pointLabels = null, CartesianXZoomLayers? zoom = null) {
+        ChartAxisWindow? xViewport = null, ChartAxisWindow? yViewport = null, IReadOnlyList<ResolvedPointLabel>? pointLabels = null, CartesianXZoomLayers? zoom = null, bool crowded = false) {
         var series = chart.Series[index];
         var horizontal = ChartCartesianOrientation.IsHorizontalLine(chart, series);
         var points = new List<ChartPoint>(series.RenderPoints.Count);
@@ -81,6 +81,8 @@ internal static partial class VisualCartesianCompiler {
         var seriesRadius = ResolveMarkerRadius(series, context);
         var quantitativeOutline = VisualMarkerScene.QuantitativeOutline(series, colors);
         var labelStyle = SeriesLabelStyle(chart, context, series, colors);
+        // Points without their own colour share one resolved series paint.
+        SvgPaint? seriesPaint = null;
         for (var pointIndex = 0; pointIndex < points.Count; pointIndex++) {
             var point = points[pointIndex];
             var markers = series.ResolvePointMarkers(pointIndex);
@@ -88,13 +90,15 @@ internal static partial class VisualCartesianCompiler {
             var sourceX = series.RenderPoints[pointIndex].X;
             var sourceY = horizontal ? sourceX : stacks.Point(index, pointIndex).End;
             var insideSourceX = ViewportObservationVisible(xViewport, yViewport, horizontal ? series.RenderPoints[pointIndex].Y : sourceX, sourceY, sourceY, map);
-            var bounds = VisualMarkerScene.Bounds(series, point.X, point.Y, radius, markers);
+            var bounds = VisualMarkerScene.Bounds(series, point.X, point.Y, radius, markers, crowded);
             var inside = point.X >= plot.Left && point.X <= plot.Right && point.Y >= plot.Top && point.Y <= plot.Bottom;
             var visible = radius > 0 && insideSourceX && (!clipMarks || inside)
                 && ShowMarker(chart, series, pointIndex);
             var resolvedLabel = pointLabels?[pointIndex] ?? ((CartesianLabels)labels).PointLabel(chart, series, pointIndex, labelStyle);
-            var pointColor = PointColor(series, index, pointIndex, colors);
-            var pointPaint = VisualChartPaint.Series(series, pointColor, pointIndex);
+            var ownColor = ChartSeriesColours.PointOverride(series, pointIndex);
+            var pointColor = ownColor ?? color;
+            var pointPaint = ownColor.HasValue ? VisualChartPaint.Series(series, pointColor, pointIndex)
+                : seriesPaint ??= VisualChartPaint.Series(series, color, pointIndex);
             if (colorSurface != null) (pointColor, pointPaint) = colorSurface.Paint(series, index, pointIndex, colors);
             using (PointGroup(builder, series, index, pointIndex, bounds, resolvedLabel, chart.Options.Labels, stacks.IsStacked(index) ? stacks.Point(index, pointIndex) : null, colorSurface, visible: insideSourceX)) {
                 using var sourcePaint = zoom == null ? null : builder.PushSourceX(CartesianXSourceAdmission.Point(sourceX));
@@ -105,7 +109,7 @@ internal static partial class VisualCartesianCompiler {
                         pointPaint,
                         series.Kind == ChartSeriesKind.Scatter && !string.IsNullOrWhiteSpace(series.SemanticRole) ? series.SemanticRole! : "marker",
                         pattern: pattern, backdrop: ChartStateMark.Backdrop(chart.Options, colors, context.Frame), patternRole: "marker-pattern",
-                        quantitativeOutline: quantitativeOutline, markerOptions: markers);
+                        quantitativeOutline: quantitativeOutline, markerOptions: markers, crowded: crowded);
                 }
             }
             if (visible && radius > 0) obstacles.Add(new LabelObstacle(PointId(index, pointIndex), bounds));

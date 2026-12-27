@@ -60,7 +60,7 @@ public sealed partial class Chart : IVisualRenderable {
             if (attempt == 4 || height > 32768) return prepared;
             var layout = new VisualLayoutOptions(new VisualSize(context.Layout.Size.Width, height), context.Layout.PaddingEdges);
             context = new VisualRenderContext(layout, context.Theme, context.ThemeMode, context.Frame, context.Font)
-                .WithNativeTextCapture(context.NativeTextCapture).WithNativeValueSource(context.CaptureNativeValueSource);
+                .WithNativeTextCapture(context.NativeTextCapture).WithNativeValueSource(context.CaptureNativeValueSource).WithPixelsOnly(context.PixelsOnly);
             view.Options = Options.PresentationView(context, captionNamesTimeZone);
         }
         throw new InvalidOperationException("Heatmap natural height preparation did not converge.");
@@ -82,7 +82,7 @@ public sealed partial class Chart : IVisualRenderable {
         var captureCompleteCartesian = family == VisualChartFamily.Cartesian && viewport == null && VisualCartesianCompiler.NeedsCompleteCartesianValues(this);
         var textCapture = context.NativeTextCapture ?? (family == VisualChartFamily.Radial || captureHierarchy || captureCompleteCartesian || captureBubble || captureRange || captureError || captureFinancial ? new VisualSceneTextCapture() : null);
         context = new VisualRenderContext(context.Layout, context.Theme, context.ThemeMode, frame, context.Font).WithNativeTextCapture(textCapture).WithRequestsOf(context);
-        var builder = new VisualSceneBuilder(context.Layout.Size, context.Font, textCapture) { MinimumTextSize = context.Theme.Typography.MinimumTextSize };
+        var builder = new VisualSceneBuilder(context.Layout.Size, context.Font, textCapture) { MinimumTextSize = context.Theme.Typography.MinimumTextSize, PixelsOnly = context.PixelsOnly };
         var colors = context.Theme.Resolve(context.ThemeMode);
         var mapLegendInset = family == VisualChartFamily.Map && !sourceFrame.HasExplicitLegendPosition && !Options.Legend.HasExplicitPosition
             ? VisualMapCompiler.ResolveTileLegendInset(this, context, builder, entries, colorScales.Map) : null;

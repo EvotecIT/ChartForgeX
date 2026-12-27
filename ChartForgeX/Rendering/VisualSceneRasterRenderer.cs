@@ -9,13 +9,33 @@ namespace ChartForgeX.Rendering;
 /// <summary>Paints compiled scene decisions through the existing dependency-free raster engine.</summary>
 internal static partial class VisualSceneRasterRenderer {
     internal static RgbaImage Render(VisualScene scene, int scale = 1, int supersampling = 2, long pixelBudget = 64000000, TextHinting? textHinting = null) {
+        if (RenderIsolated(scene, scale, supersampling, pixelBudget, textHinting) is { } isolated) return isolated;
+        var canvas = PaintScene(scene, scale, supersampling, textHinting);
+        return new RgbaImage(canvas.OutputWidth, canvas.OutputHeight, canvas.DetachOutputPixels(poolOutput: false));
+    }
+
+    /// <summary>Encodes a scene whose pixels nobody keeps, so every buffer of the export is reused by the next one.</summary>
+    internal static byte[] RenderPng(VisualScene scene, int scale, int supersampling, long pixelBudget, TextHinting? textHinting) {
+        if (RenderIsolated(scene, scale, supersampling, pixelBudget, textHinting) is { } isolated) return PngWriter.WriteRgba(isolated);
+        var canvas = PaintScene(scene, scale, supersampling, textHinting);
+        var pixels = canvas.DetachOutputPixels(poolOutput: true);
+        try { return PngWriter.WriteRgba(canvas.OutputWidth, canvas.OutputHeight, pixels); }
+        finally { RasterBufferPool.Return(pixels); }
+    }
+
+    /// <summary>Validates the allocation, then draws a scene that needs isolated surfaces. Those own their buffers and are never pooled.</summary>
+    private static RgbaImage? RenderIsolated(VisualScene scene, int scale, int supersampling, long pixelBudget, TextHinting? textHinting) {
         if (scene == null) throw new ArgumentNullException(nameof(scene));
         var allocation = CalculateAllocation(scene.Size, scale, supersampling, pixelBudget);
         var opacity = PrepareOpacity(scene, allocation, density: scale, coverage: supersampling, pixelBudget: pixelBudget, textHinting: textHinting);
-        if (opacity?.RootMask != null) return opacity.RootMask.Capture(System.Threading.CancellationToken.None);
-        if (opacity != null) return RenderOpacity(scene, allocation, opacity, scale, supersampling, textHinting);
+        if (opacity == null) return null;
+        return opacity.RootMask != null ? opacity.RootMask.Capture(System.Threading.CancellationToken.None)
+            : RenderOpacity(scene, allocation, opacity, scale, supersampling, textHinting);
+    }
+
+    private static RgbaCanvas PaintScene(VisualScene scene, int scale, int supersampling, TextHinting? textHinting) {
         // Fonts are already retained by each text run. Do not resolve a canvas default font at export.
-        var canvas = new RgbaCanvas(scene.Size.Width, scene.Size.Height, supersampling, null, scale, useDefaultOutlineFont: false);
+        var canvas = new RgbaCanvas(scene.Size.Width, scene.Size.Height, supersampling, null, scale, useDefaultOutlineFont: false, pooled: true);
         var groups = new Stack<IDisposable?>();
         var transforms = new Stack<VisualSceneTransform>();
         var transform = VisualSceneTransform.Identity;
@@ -34,7 +54,7 @@ internal static partial class VisualSceneRasterRenderer {
         } finally {
             while (groups.Count > 0) groups.Pop()?.Dispose();
         }
-        return canvas.ToRgbaImage();
+        return canvas;
     }
 
     /// <summary>Observes operation cancellation without retaining its token in the scene.</summary>

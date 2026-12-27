@@ -5,11 +5,11 @@ using ChartForgeX.Primitives;
 namespace ChartForgeX.Rendering;
 
 internal static partial class VisualMarkerScene {
-    private static double OutlineExtent(ChartSeries series, ChartMarkerOptions markers) {
+    private static double OutlineExtent(ChartSeries series, ChartMarkerOptions markers, bool crowded = false) {
         var width = FamilyStrokeWidth(series);
         var outline = StrokeWidth(series, width > 0, width > 0 ? width : 1, markers) / 2;
         // An unoutlined marker paints its surface ring (design rule 5); padding and label obstacles include it.
-        return outline > 0 || !HasSurfaceRing(series, markers, true, 0) ? outline : ChartMarkSurface.MarkerRing;
+        return outline > 0 || crowded || !HasSurfaceRing(series, markers, true, 0) ? outline : ChartMarkSurface.MarkerRing;
     }
 
     /// <summary>Keeps hidden source footprints while measuring custom geometry rather than its normalization multiplier.</summary>
@@ -19,9 +19,9 @@ internal static partial class VisualMarkerScene {
     }
 
     /// <summary>Shares actual numeric custom-marker bounds between semantics, label obstacles and static painting.</summary>
-    internal static ChartRect Bounds(ChartSeries series, double x, double y, double radius, ChartMarkerOptions? markerOptions = null) {
+    internal static ChartRect Bounds(ChartSeries series, double x, double y, double radius, ChartMarkerOptions? markerOptions = null, bool crowded = false) {
         var markers = markerOptions ?? series.Markers;
-        return ResolvedBounds(markers, x, y, radius, OutlineExtent(series, markers));
+        return ResolvedBounds(markers, x, y, radius, OutlineExtent(series, markers, crowded));
     }
 
     internal static ChartRect ResolvedBounds(ChartMarkerOptions markers, double x, double y, double radius, double outlineExtent) {

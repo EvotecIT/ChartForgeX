@@ -112,7 +112,7 @@ internal static class ChartSeriesColours {
     internal static ChartColor Point(ChartSeries series, int pointIndex, VisualThemeColors colors, ChartColor fallback) =>
         PointOverride(series, pointIndex) ?? series.Color ?? State(series.StateRole, colors, fallback);
 
-    private static ChartColor? PointOverride(ChartSeries series, int pointIndex) =>
+    internal static ChartColor? PointOverride(ChartSeries series, int pointIndex) =>
         series.PreparedItemStyle(pointIndex)?.Color ?? (pointIndex >= 0 && pointIndex < series.PointColors.Count ? series.PointColors[pointIndex] : null);
 
     internal static ChartColor Resolve(Chart chart, int index) {
@@ -135,13 +135,18 @@ internal static class ChartSeriesColours {
     internal static int PaletteIndex(ChartSeries series, int index, int count) {
         if (series.Owner?.Options.SeriesColorAssignment != ChartSeriesColorAssignment.Identity
             || series.AutomaticIdentityOwner != null || !series.HasIdentity) return index;
+        return IdentityPaletteIndex(series, count);
+    }
+
+    // Separate, so the ordinary ordinal path above does not allocate these closures for every point.
+    private static int IdentityPaletteIndex(ChartSeries series, int count) {
         // FNV-1a over UTF-16 code units is stable across runtimes and platforms, unlike string.GetHashCode().
         uint Hash(ChartSeries candidate) {
             var hash = 2166136261u;
             foreach (var value in candidate.Id.Value) hash = unchecked((hash ^ value) * 16777619u);
             return hash;
         }
-        var automatic = series.Owner.Series.Where(s => !s.Color.HasValue && s.StateRole == ChartSeriesState.None).ToArray();
+        var automatic = series.Owner!.Series.Where(s => !s.Color.HasValue && s.StateRole == ChartSeriesState.None).ToArray();
         var occupied = new HashSet<int>(automatic.Where(s => s.AutomaticIdentityOwner != null || !s.HasIdentity)
             .Select(s => series.Owner.IndexOfSeries(s)));
         foreach (var candidate in automatic.Where(s => s.AutomaticIdentityOwner == null && s.HasIdentity)

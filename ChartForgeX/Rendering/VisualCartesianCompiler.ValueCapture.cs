@@ -12,7 +12,8 @@ internal static partial class VisualCartesianCompiler {
     private static void CaptureCartesianValues(Chart chart, VisualRenderContext context, VisualSceneBuilder builder, ChartRect plot,
         ChartRange range, ChartRange? secondaryRange, ChartRange fullRange, ChartRange? fullSecondaryRange, ChartMapper map, ChartMapper? secondaryMap,
         ChartBarCoordinateMap coordinates, ChartStackLayout stacks, AxisLabelCache labels,
-        VisualSceneBuilder.VisualValueBoundary first, VisualSceneBuilder.VisualValueBoundary last, ChartCartesianViewport? viewport) {
+        VisualSceneBuilder.VisualValueBoundary first, VisualSceneBuilder.VisualValueBoundary last, ChartCartesianViewport? viewport, bool crowded) {
+        if (builder.PixelsOnly) return;
         // This is an optional finite capture, not a new ordinary-render admission rule. Unsupported charts still render normally.
         if (viewport != null || chart.Options.IsSparkline || chart.UsesAdditionalValueAxes || ChartCartesianOrientation.IsHorizontal(chart) || chart.Series.Count == 0 || NeedsCompleteCartesianValues(chart)
             || chart.Annotations.Count != 0 || chart.PlotRegions.Count != 0 || chart.Options.Legend.ShowPoints
@@ -51,10 +52,10 @@ internal static partial class VisualCartesianCompiler {
                 points[point] = new CartesianValuePoint(source.ObservationIds[point].Value, value, nativeMap.X(value.X), nativeMap.Y(value.Y),
                     point < source.PreparedLabels.Count ? source.PreparedLabels[point] : null, pointStyle.TextCase, radius, ShowMarker(chart, source, point),
                     VisualMarkerScene.CapturePaint(source, point, color, VisualChartPaint.Series(source, color, point), source.Kind == ChartSeriesKind.Scatter && !string.IsNullOrWhiteSpace(source.SemanticRole) ? source.SemanticRole! : "marker", pattern,
-                        ChartStateMark.Backdrop(chart.Options, colors, context.Frame), "marker-pattern", marker),
+                        ChartStateMark.Backdrop(chart.Options, colors, context.Frame), "marker-pattern", marker, crowded && source.Kind == ChartSeriesKind.Scatter),
                     new BarSurfacePolicy(chart, context, source, point, colors), color,
                     source.Kind == ChartSeriesKind.Bar ? nativeMap.X(value.X) + slot.Item2 - slot.Item1 / 2 : 0, slot.Item1,
-                    VisualMarkerScene.Bounds(source, nativeMap.X(value.X), nativeMap.Y(value.Y), radius, marker));
+                    VisualMarkerScene.Bounds(source, nativeMap.X(value.X), nativeMap.Y(value.Y), radius, marker, crowded && source.Kind == ChartSeriesKind.Scatter));
             }
             rows.Add(new CartesianValueSeries(source.Id.Value, source.Name, source.Kind, source.ValueAxis, source.Interpolation, source.StepPosition, capturedMap,
                 nativeMap.YBaseline(), capturedAxis, Readout, capturedTicks, paintedReadouts, AxisValueKey(capturedAxis), points, chart.Options.ValueUnit, chart.Options.ValueFormat));
