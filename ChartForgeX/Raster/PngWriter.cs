@@ -41,16 +41,20 @@ internal static partial class PngWriter {
                 Buffer.BlockCopy(rgba, src, raw, dst, width * 4);
                 src += width * 4; dst += width * 4;
             }
-            PngBinary.WriteChunk(target, "IDAT", ZlibDeflate(raw, options, maximumBytes.HasValue ? maximumBytes.Value - 57 : (long?)null,
-                maximumBytes.HasValue ? observed => overflow!(observed + 57) : overflow));
+            using var compressed = ZlibDeflate(raw, options, maximumBytes.HasValue ? maximumBytes.Value - 57 : (long?)null,
+                maximumBytes.HasValue ? observed => overflow!(observed + 57) : overflow);
+            var length = (int)compressed.Length;
+            // Two more chunks frame the file, so its size is known and the stream's own array can be the result.
+            ms.Capacity = checked((int)ms.Length + length + 2 * PngBinary.ChunkOverhead);
+            PngBinary.WriteChunk(target, "IDAT", compressed.GetBuffer(), length);
         } finally { RasterBufferPool.Return(raw); }
         PngBinary.WriteChunk(target, "IEND", Array.Empty<byte>());
-        return ms.ToArray();
+        return ms.Length == ms.Capacity ? ms.GetBuffer() : ms.ToArray();
     }
 
-    private static byte[] ZlibDeflate(byte[] data, RasterImageOptions? options, long? maximumBytes = null, Func<long, Exception>? overflow = null) {
+    private static MemoryStream ZlibDeflate(byte[] data, RasterImageOptions? options, long? maximumBytes = null, Func<long, Exception>? overflow = null) {
         var compressionLevel = options?.PngCompressionLevel ?? 6;
-        using var ms = new MemoryStream();
+        var ms = new MemoryStream();
         Stream target = maximumBytes.HasValue ? new BoundedWriteStream(ms, maximumBytes.Value, overflow!) : ms;
         WriteZlibHeader(target, compressionLevel);
         using (var deflate = new DeflateStream(target, ToCompressionLevel(compressionLevel), true)) {
@@ -58,7 +62,7 @@ internal static partial class PngWriter {
         }
 
         PngBinary.WriteUInt32(target, PngBinary.Adler32(data, 0, data.Length));
-        return ms.ToArray();
+        return ms;
     }
 
     /// <summary>Maps the shared PNG level contract to the compression modes available on every supported target.</summary>

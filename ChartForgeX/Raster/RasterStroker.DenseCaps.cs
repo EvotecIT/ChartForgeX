@@ -12,7 +12,7 @@ internal static partial class RasterStroker {
     /// </summary>
     private static bool TryAppendDenseCapOutline(IReadOnlyList<ChartPoint> source, IReadOnlyList<double> pattern,
         double width, RasterLineCap cap, RasterLineJoin join, double miter, double offset, double pixelsPerUnit,
-        double left, double top, double right, double bottom, List<List<ChartPoint>> output) {
+        double left, double top, double right, double bottom, RasterContours output) {
         if (cap == RasterLineCap.Butt || !TryDashPattern(pattern, out var lengths, out double total)) return false;
         if (CoarsenedDashPeriod(source, total, pixelsPerUnit, width, cap, left, top, right, bottom) == 0) return false;
         double gap = 0;

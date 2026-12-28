@@ -17,7 +17,7 @@ internal static partial class RasterStroker {
     /// Appends the outline of one polyline. A polyline whose last point repeats its first is closed
     /// and gets a join there instead of caps. <paramref name="pixelsPerUnit"/> sizes round joins and caps.
     /// </summary>
-    internal static void AppendOutline(IReadOnlyList<ChartPoint> points, double width, RasterLineCap cap, RasterLineJoin join, double miterLimit, double pixelsPerUnit, List<List<ChartPoint>> output) {
+    internal static void AppendOutline(IReadOnlyList<ChartPoint> points, double width, RasterLineCap cap, RasterLineJoin join, double miterLimit, double pixelsPerUnit, RasterContours output) {
         if (points == null || !(width > 0) || double.IsInfinity(width)) return;
         var path = Distinct(points);
         if (path.Count == 0) return;
@@ -25,8 +25,14 @@ internal static partial class RasterStroker {
         var closed = path.Count >= 3 && Same(path[0], path[path.Count - 1]);
         if (closed) path.RemoveAt(path.Count - 1);
         if (path.Count == 1) {
-            if (cap == RasterLineCap.Round) AddPiece(output, ChartCurveFlattening.Ellipse(path[0].X, path[0].Y, half, half, pixelsPerUnit));
-            else if (cap == RasterLineCap.Square) AddPiece(output, new List<ChartPoint> { new ChartPoint(path[0].X - half, path[0].Y - half), new ChartPoint(path[0].X + half, path[0].Y - half), new ChartPoint(path[0].X + half, path[0].Y + half), new ChartPoint(path[0].X - half, path[0].Y + half) });
+            if (cap == RasterLineCap.Round) foreach (var point in ChartCurveFlattening.Ellipse(path[0].X, path[0].Y, half, half, pixelsPerUnit)) output.Add(point.X, point.Y);
+            else if (cap == RasterLineCap.Square) {
+                output.Add(path[0].X - half, path[0].Y - half);
+                output.Add(path[0].X + half, path[0].Y - half);
+                output.Add(path[0].X + half, path[0].Y + half);
+                output.Add(path[0].X - half, path[0].Y + half);
+            }
+            FinishPiece(output);
             return;
         }
 
@@ -42,7 +48,11 @@ internal static partial class RasterStroker {
             directions[i] = direction;
             var nx = -direction.Y * half;
             var ny = direction.X * half;
-            AddPiece(output, new List<ChartPoint> { new ChartPoint(a.X + nx, a.Y + ny), new ChartPoint(b.X + nx, b.Y + ny), new ChartPoint(b.X - nx, b.Y - ny), new ChartPoint(a.X - nx, a.Y - ny) });
+            output.Add(a.X + nx, a.Y + ny);
+            output.Add(b.X + nx, b.Y + ny);
+            output.Add(b.X - nx, b.Y - ny);
+            output.Add(a.X - nx, a.Y - ny);
+            FinishPiece(output);
         }
 
         if (closed) {
@@ -55,7 +65,7 @@ internal static partial class RasterStroker {
         AddCap(output, path[count - 1], directions[segments - 1], half, cap, pixelsPerUnit);
     }
 
-    private static void AddJoin(List<List<ChartPoint>> output, ChartPoint vertex, ChartPoint incoming, ChartPoint outgoing, double half, RasterLineJoin join, double miterLimit, double pixelsPerUnit) {
+    private static void AddJoin(RasterContours output, ChartPoint vertex, ChartPoint incoming, ChartPoint outgoing, double half, RasterLineJoin join, double miterLimit, double pixelsPerUnit) {
         var cross = incoming.X * outgoing.Y - incoming.Y * outgoing.X;
         var dot = incoming.X * outgoing.X + incoming.Y * outgoing.Y;
         if (Math.Abs(cross) <= Epsilon) {
@@ -69,65 +79,70 @@ internal static partial class RasterStroker {
         var inY = incoming.X * side;
         var outX = -outgoing.Y * side;
         var outY = outgoing.X * side;
-        var first = new ChartPoint(vertex.X + inX * half, vertex.Y + inY * half);
-        List<ChartPoint> piece;
+        output.Add(vertex.X, vertex.Y);
+        output.Add(vertex.X + inX * half, vertex.Y + inY * half);
         if (join == RasterLineJoin.Round) {
             var start = Math.Atan2(inY, inX);
             var sweep = Math.Atan2(outY, outX) - start;
             if (sweep > Math.PI) sweep -= Math.PI * 2;
             else if (sweep < -Math.PI) sweep += Math.PI * 2;
             var steps = ChartCurveFlattening.ArcSegments(half * pixelsPerUnit, sweep);
-            piece = new List<ChartPoint>(steps + 2) { vertex, first };
             for (var i = 1; i < steps; i++) {
                 var angle = start + sweep * i / steps;
-                piece.Add(new ChartPoint(vertex.X + Math.Cos(angle) * half, vertex.Y + Math.Sin(angle) * half));
+                output.Add(vertex.X + Math.Cos(angle) * half, vertex.Y + Math.Sin(angle) * half);
             }
-        } else piece = new List<ChartPoint>(4) { vertex, first };
+        }
         if (join == RasterLineJoin.Miter) {
             var cosHalf = Math.Sqrt(Math.Max(0, (1 + dot) / 2));
             if (cosHalf > Epsilon && 1 / cosHalf <= miterLimit) {
                 var mx = inX + outX;
                 var my = inY + outY;
                 var length = Math.Sqrt(mx * mx + my * my);
-                piece.Add(new ChartPoint(vertex.X + mx / length * half / cosHalf, vertex.Y + my / length * half / cosHalf));
+                output.Add(vertex.X + mx / length * half / cosHalf, vertex.Y + my / length * half / cosHalf);
             }
         }
 
-        piece.Add(new ChartPoint(vertex.X + outX * half, vertex.Y + outY * half));
-        AddPiece(output, piece);
+        output.Add(vertex.X + outX * half, vertex.Y + outY * half);
+        FinishPiece(output);
     }
 
     /// <summary>Adds the cap at an end point; <paramref name="outward"/> is the unit direction pointing away from the line.</summary>
-    private static void AddCap(List<List<ChartPoint>> output, ChartPoint end, ChartPoint outward, double half, RasterLineCap cap, double pixelsPerUnit) {
+    private static void AddCap(RasterContours output, ChartPoint end, ChartPoint outward, double half, RasterLineCap cap, double pixelsPerUnit) {
         if (cap == RasterLineCap.Butt) return;
         var nx = -outward.Y * half;
         var ny = outward.X * half;
         if (cap == RasterLineCap.Square) {
             var ox = outward.X * half;
             var oy = outward.Y * half;
-            AddPiece(output, new List<ChartPoint> { new ChartPoint(end.X + nx, end.Y + ny), new ChartPoint(end.X + nx + ox, end.Y + ny + oy), new ChartPoint(end.X - nx + ox, end.Y - ny + oy), new ChartPoint(end.X - nx, end.Y - ny) });
+            output.Add(end.X + nx, end.Y + ny);
+            output.Add(end.X + nx + ox, end.Y + ny + oy);
+            output.Add(end.X - nx + ox, end.Y - ny + oy);
+            output.Add(end.X - nx, end.Y - ny);
+            FinishPiece(output);
             return;
         }
 
         // The normal turned a quarter turn backwards is the outward direction, so the half disc sweeps that way.
         var start = Math.Atan2(ny, nx);
         var steps = Math.Max(2, ChartCurveFlattening.ArcSegments(half * pixelsPerUnit, Math.PI));
-        var piece = new List<ChartPoint>(steps + 1);
         for (var i = 0; i <= steps; i++) {
             var angle = start - Math.PI * i / steps;
-            piece.Add(new ChartPoint(end.X + Math.Cos(angle) * half, end.Y + Math.Sin(angle) * half));
+            output.Add(end.X + Math.Cos(angle) * half, end.Y + Math.Sin(angle) * half);
         }
 
-        AddPiece(output, piece);
+        FinishPiece(output);
     }
 
-    private static void AddPiece(List<List<ChartPoint>> output, List<ChartPoint> piece) {
-        if (piece.Count < 3) return;
+    /// <summary>Finishes the piece whose points were just added, or drops it when it has no area.</summary>
+    private static void FinishPiece(RasterContours output) {
+        var points = output.Points;
+        var start = output.PointCount;
+        var end = start + output.OpenCount;
         var area = 0.0;
-        for (int i = 0, j = piece.Count - 1; i < piece.Count; j = i++) area += piece[j].X * piece[i].Y - piece[i].X * piece[j].Y;
-        if (double.IsNaN(area) || Math.Abs(area) <= Epsilon * Epsilon) return;
-        if (area < 0) piece.Reverse();
-        output.Add(piece);
+        for (int i = start, j = end - 1; i < end; j = i++) area += points[j].X * points[i].Y - points[i].X * points[j].Y;
+        if (end - start < 3 || double.IsNaN(area) || Math.Abs(area) <= Epsilon * Epsilon) { output.Discard(); return; }
+        if (area < 0) output.Reverse();
+        output.Finish();
     }
 
     private static List<ChartPoint> Distinct(IReadOnlyList<ChartPoint> points) {
