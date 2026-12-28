@@ -39,8 +39,66 @@ internal static partial class TopologyLayoutEngine {
 
         /// <summary>Places automatic nodes in their authored shells first, so no shell grows towards where they were ranked.</summary>
         internal void FillAuthoredShells() {
-            foreach (var shell in _chart.Groups.Where(group => _pinnedGroups.Contains(group.Id)))
-                MoveInside(shell, _nodes[shell.Id].Select(node => new Item(this, node)).ToList());
+            foreach (var shell in _chart.Groups.Where(group => _pinnedGroups.Contains(group.Id))) {
+                var members = _nodes[shell.Id].Where(node => !_pinnedNodes.Contains(node.Id)).ToList();
+                if (members.Count == 0) continue;
+                MoveInside(shell, members.Select(node => new Item(this, node)).ToList());
+                MoveRanksAround(shell, members);
+            }
+        }
+
+        // An authored shell keeps its place, so whole ranks leading to its members move ahead of it and ranks following them behind it.
+        private void MoveRanksAround(TopologyGroup shell, List<TopologyNode> members) {
+            var outside = _chart.Nodes.Where(node => !_pinnedNodes.Contains(node.Id) && !InAuthoredShell(node.GroupId)).ToList();
+            var upstream = Linked(members, forward: false);
+            var downstream = Linked(members, forward: true);
+            var leading = outside.Where(node => upstream.Contains(node.Id) && !downstream.Contains(node.Id)).Select(GetLayer).DefaultIfEmpty(int.MinValue).Max();
+            var following = outside.Where(node => downstream.Contains(node.Id) && !upstream.Contains(node.Id)).Select(GetLayer).DefaultIfEmpty(int.MaxValue).Min();
+            if (leading >= following) {
+                // Ranks interleaved with the members cannot all pass; only those entirely before or after them move.
+                leading = Math.Min(leading, members.Min(GetLayer) - 1);
+                following = Math.Max(following, members.Max(GetLayer) + 1);
+            }
+            var reversed = _chart.LayoutDirection is TopologyLayoutDirection.RightToLeft or TopologyLayoutDirection.BottomToTop;
+            var shellBounds = new ChartRect(shell.X, shell.Y, shell.Width, shell.Height);
+            var block = Union(members.Select(node => new Item(this, node).Bounds));
+            var first = Math.Min(Along(shellBounds).Start, Along(block).Start - Gap);
+            var last = Math.Max(Along(shellBounds).End, Along(block).End + Gap);
+            var before = outside.Where(node => leading != int.MinValue && GetLayer(node) <= leading).ToList();
+            var after = outside.Where(node => following != int.MaxValue && GetLayer(node) >= following).ToList();
+            if (before.Count > 0) Shift(before, Math.Min(0, first - before.Max(node => Along(new Item(this, node).Bounds).End + Clearance(node, atStart: false))));
+            if (after.Count > 0) Shift(after, Math.Max(0, last - after.Min(node => Along(new Item(this, node).Bounds).Start - Clearance(node, atStart: true))));
+
+            (double Start, double End) Along(ChartRect bounds) {
+                var start = Start(bounds, along: true); var end = start + Length(bounds, along: true);
+                return reversed ? (-end, -start) : (start, end);
+            }
+            // A grouped node also needs room for its own shell, and for the title where the flow meets it.
+            double Clearance(TopologyNode node, bool atStart) {
+                var group = node.GroupId == null ? null : _chart.Groups.FirstOrDefault(candidate => candidate.Id == node.GroupId);
+                return group == null ? Gap : Gap * 2 + (!_horizontal && atStart != reversed ? AutomaticShellHeader(_chart, group, _options) : 0);
+            }
+            void Shift(List<TopologyNode> nodes, double distance) {
+                if (Math.Abs(distance) <= Tolerance) return;
+                var delta = reversed ? -distance : distance;
+                foreach (var node in nodes) if (_horizontal) node.X += delta; else node.Y += delta;
+            }
+        }
+
+        private bool InAuthoredShell(string? groupId) {
+            while (groupId != null) {
+                if (_pinnedGroups.Contains(groupId)) return true;
+                groupId = _chart.Groups.FirstOrDefault(group => group.Id == groupId)?.ParentGroupId;
+            }
+            return false;
+        }
+
+        private HashSet<string> Linked(IEnumerable<TopologyNode> members, bool forward) {
+            var links = _chart.Edges.ToLookup(edge => forward ? RankSource(edge) : RankTarget(edge), edge => forward ? RankTarget(edge) : RankSource(edge), StringComparer.Ordinal);
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            var pending = new Stack<string>(members.Select(node => node.Id));
+            while (pending.Count > 0) foreach (var id in links[pending.Pop()]) if (seen.Add(id)) pending.Push(id);
+            return seen;
         }
 
         private void Settle(string containerId, TopologyGroup? container) {
@@ -80,6 +138,7 @@ internal static partial class TopologyLayoutEngine {
                     var neighbours = placed.Where(other => Start(bounds, true) < Start(other, true) + Length(other, true) + gap - Tolerance
                         && Start(bounds, true) + Length(bounds, true) + gap - Tolerance > Start(other, true)).ToArray();
                     var target = neighbours.SelectMany(other => new[] { Start(other, false) - gap - length, Start(other, false) + Length(other, false) + gap })
+                        .Concat(double.IsNegativeInfinity(floor) ? Array.Empty<double>() : new[] { floor })
                         .Where(start => start >= floor - Tolerance && neighbours.All(other => start + length <= Start(other, false) - gap + Tolerance
                             || start >= Start(other, false) + Length(other, false) + gap - Tolerance))
                         .OrderBy(start => Math.Abs(start - origin)).ThenByDescending(start => start).First();

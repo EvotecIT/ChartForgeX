@@ -109,6 +109,37 @@ public sealed class LayeredSizedGroupLayoutTests {
 
     [Theory]
     [MemberData(nameof(Directions))]
+    public void AutomaticNodesStayOnTheirSideOfAnAuthoredGroup(TopologyLayoutDirection direction) {
+        var chart = Create(direction)
+            .AddGroup("pinned", "Pinned", 0, 0, 190, 160).AddAutoGroup("next", "Next")
+            .AddAutoNode("source", "Source").AddAutoNode("member", "Member", groupId: "pinned")
+            .AddAutoNode("target", "Target", groupId: "next").AddAutoNode("last", "Last")
+            .AddEdge("in", "source", "member").AddEdge("out", "member", "target").AddEdge("on", "target", "last");
+        chart.Groups[0].X = 0;
+
+        var prepared = TopologyLayoutEngine.Prepare(chart);
+
+        AssertConsistent(prepared);
+        AssertFlow(prepared);
+    }
+
+    [Fact]
+    public void ContentOfAnAuthoredGroupClearsAChildPinnedBesideItsTitle() {
+        var chart = Create(TopologyLayoutDirection.LeftToRight)
+            .AddGroup("parent", "Parent", 0, 100, 500, 200).AddGroup("child", "Child", 24, 124, 120, 24)
+            .AddNode("anchor", "Anchor", 340, 200, groupId: "parent").AddAutoNode("member", "Member", groupId: "parent");
+        chart.Groups[1].ParentGroupId = "parent";
+
+        var prepared = TopologyLayoutEngine.Prepare(chart);
+
+        var child = prepared.Groups.Single(group => group.Id == "child");
+        var member = prepared.Nodes.Single(node => node.Id == "member");
+        AssertInside(member.Id, member.X, member.Y, member.Width, member.Height, prepared.Groups.Single(group => group.Id == "parent"));
+        Assert.True(member.Y >= child.Y + child.Height || member.X >= child.X + child.Width);
+    }
+
+    [Theory]
+    [MemberData(nameof(Directions))]
     public void CyclesBetweenSizedGroupsKeepTheirShellsApart(TopologyLayoutDirection direction) {
         var chart = Create(direction)
             .AddGroup("left", "Left", 0, 0, 260, 160).AddGroup("right", "Right", 0, 0, 260, 160).AddGroup("empty", "Empty", 0, 0, 260, 160)
