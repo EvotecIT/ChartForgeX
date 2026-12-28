@@ -6,19 +6,13 @@ namespace ChartForgeX.Mermaid;
 internal static partial class MermaidEntityRelationshipParser {
     public static void ParseStatements(MermaidEntityRelationshipDocument document, string[] lines, int startLine, MermaidParseResult<MermaidDocument> result) {
         var entities = new Dictionary<string, MermaidEntityNode>(StringComparer.Ordinal);
-        MermaidEntityNode? activeEntity = null;
+        MermaidEntityNode? activeEntity = null; var open = false;
         var activeEntityOpening = default(MermaidSourceSpan);
         var subgraphs = new Stack<MermaidEntityGroup>();
-        foreach (var (trimmed, span) in Statements(lines, startLine)) {
-            if (activeEntity != null) {
-                if (trimmed == "}") {
-                    activeEntity = null;
-                    continue;
-                }
-
-                ParseAttribute(activeEntity, trimmed, span, result);
-                continue;
-            }
+        foreach (var statement in Statements(lines, startLine, result)) {
+            var trimmed = statement.Text; var span = statement.Span;
+            if (statement.Part == TablePart.Attribute) { activeEntity?.Attributes.Add(statement.Attribute!); continue; }
+            if (statement.Part == TablePart.Close) { open = false; activeEntity = null; continue; }
 
             if (MermaidParserUtilities.TryReadDirection(trimmed, span, result, out var direction, ignoreCase: true)) {
                 if (subgraphs.Count == 0) document.Direction = direction;
@@ -38,7 +32,8 @@ internal static partial class MermaidEntityRelationshipParser {
             }
             if (TryStyle(document, entities, trimmed, span, result)) continue;
 
-            if (trimmed.EndsWith("{", StringComparison.Ordinal)) {
+            if (statement.Part == TablePart.Open) {
+                open = true;
                 activeEntity = EnsureEntity(document, entities, trimmed.Substring(0, trimmed.Length - 1).Trim(), span, result, allowGroupEndpoint: false);
                 GroupMember(activeEntity, subgraphs);
                 activeEntityOpening = span;
@@ -57,7 +52,7 @@ internal static partial class MermaidEntityRelationshipParser {
             }
         }
 
-        if (activeEntity != null) MermaidParserUtilities.Add(result, activeEntityOpening, MermaidDiagnosticSeverity.Error,
+        if (open) MermaidParserUtilities.Add(result, activeEntityOpening, MermaidDiagnosticSeverity.Error,
             "ER entity definitions must close with '}'.", MermaidDiagnosticCodes.InvalidStatement);
         foreach (var opening in subgraphs) MermaidParserUtilities.Add(result, opening.Span, MermaidDiagnosticSeverity.Error,
             "ER subgraphs must close with 'end'.", MermaidDiagnosticCodes.InvalidStatement);
@@ -95,24 +90,6 @@ internal static partial class MermaidEntityRelationshipParser {
         }
         relationship = new MermaidEntityRelationship(left, right, connector, label, span);
         return true;
-    }
-
-    private static void ParseAttribute(MermaidEntityNode entity, string text, MermaidSourceSpan span, MermaidParseResult<MermaidDocument> result) {
-        string? comment = null;
-        var quoteIndex = text.IndexOf('"');
-        if (quoteIndex >= 0 && text.EndsWith("\"", StringComparison.Ordinal)) {
-            comment = text.Substring(quoteIndex + 1, text.Length - quoteIndex - 2);
-            text = text.Substring(0, quoteIndex).Trim();
-        }
-
-        var parts = text.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
-        if (parts.Length == 0) return;
-        if (text.IndexOf('\\') >= 0)
-            MermaidParserUtilities.Add(result, span, MermaidDiagnosticSeverity.Error, "ER attributes can't contain a backslash outside their comment, and a comment ends at its next quote.", MermaidDiagnosticCodes.InvalidStatement);
-        var type = parts[0];
-        var name = parts.Length > 1 ? parts[1] : string.Empty;
-        var key = parts.Length > 2 ? string.Join(" ", parts, 2, parts.Length - 2) : null;
-        entity.Attributes.Add(new MermaidEntityAttribute(type, name, key, comment, span));
     }
 
     private static MermaidEntityNode? EnsureEntity(MermaidEntityRelationshipDocument document, Dictionary<string, MermaidEntityNode> entities, string id, MermaidSourceSpan span, MermaidParseResult<MermaidDocument> result, bool allowGroupEndpoint = true) {

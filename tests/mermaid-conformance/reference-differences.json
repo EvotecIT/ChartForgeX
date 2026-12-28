@@ -76,6 +76,15 @@
         "Type"
       ]
     },
+    "er-comment-lines": {
+      "reason": "The native entity table has a header row that names its columns.",
+      "onlyNative": [
+        "Description",
+        "Key",
+        "Name",
+        "Type"
+      ]
+    },
     "er-inline-attributes": {
       "reason": "The native entity table has a header row that names its columns.",
       "onlyNative": [
