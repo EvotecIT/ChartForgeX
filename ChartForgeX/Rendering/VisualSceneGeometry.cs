@@ -71,10 +71,14 @@ internal static partial class VisualSceneGeometry {
         var contours = new List<List<ChartPoint>>();
         List<ChartPoint>? current = null;
         var point = default(ChartPoint);
-        foreach (var command in path.Commands) {
+        for (var index = 0; index < path.Commands.Count; index++) {
+            var command = path.Commands[index];
             if (command.Kind == ChartPathCommandKind.MoveTo) {
                 Finish(current, path.Close);
-                current = new List<ChartPoint>(); contours.Add(current);
+                var next = index + 1;
+                while (next < path.Commands.Count && path.Commands[next].Kind != ChartPathCommandKind.MoveTo) next++;
+                // One more point closes the contour. Curves need more room than their command.
+                current = new List<ChartPoint>(next - index + (path.Close ? 1 : 0)); contours.Add(current);
                 point = new ChartPoint(command.X, command.Y); current.Add(point);
             } else if (current != null && command.Kind == ChartPathCommandKind.LineTo) {
                 point = new ChartPoint(command.X, command.Y); current.Add(point);

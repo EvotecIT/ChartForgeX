@@ -17,11 +17,15 @@ public readonly struct ChartPoint {
     /// </summary>
     public readonly double Y;
 
+    // A long series copies its points several times on the way to a drawing, and nearly all of them are two coordinates.
+    // Whatever else a point says is one reference, which copies share.
+    private readonly Facts? _facts;
+
     /// <summary>Gets whether a new disconnected line or area segment starts at this point.</summary>
-    public bool BreakBefore { get; }
+    public bool BreakBefore => _facts != null && _facts.BreakBefore;
 
     /// <summary>Gets the independent numeric color measurement, or null when no measurement is supplied.</summary>
-    public double? ColorValue { get; }
+    public double? ColorValue => _facts?.ColorValue;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ChartPoint"/> struct.
@@ -39,8 +43,13 @@ public readonly struct ChartPoint {
         if (colorValue.HasValue) ChartPrimitiveGuards.Finite(colorValue.Value, nameof(colorValue));
         X = x;
         Y = y;
-        BreakBefore = breakBefore;
-        ColorValue = colorValue;
+        _facts = Facts.Create(breakBefore, colorValue, null, null);
+    }
+
+    private ChartPoint(ChartPoint source, Facts? facts) {
+        X = source.X;
+        Y = source.Y;
+        _facts = facts;
     }
 
     /// <summary>
@@ -66,20 +75,18 @@ public readonly struct ChartPoint {
     /// <summary>Returns an independent point with the same coordinates and segment boundary and a replacement color measurement.</summary>
     /// <param name="value">The finite numeric color measurement, or null to clear it.</param>
     /// <returns>A new point. The current point is unchanged.</returns>
-    public ChartPoint WithColorValue(double? value) => new ChartPoint(X, Y, BreakBefore, value).WithMarkOptions(MarkOptions).WithMissingSlots(MissingSlots);
+    public ChartPoint WithColorValue(double? value) {
+        if (value.HasValue) ChartPrimitiveGuards.Finite(value.Value, "colorValue");
+        return new ChartPoint(this, Facts.Create(BreakBefore, value, MarkOptions, MissingSlots));
+    }
 
     /// <summary>Gets optional immutable navigation, accessibility and host metadata.</summary>
-    public ChartMarkOptions? MarkOptions { get; }
+    public ChartMarkOptions? MarkOptions => _facts?.MarkOptions;
 
     /// <summary>Returns a copy with replacement mark metadata, retaining all authored values.</summary>
     /// <param name="options">Immutable metadata, or null to clear it.</param>
     /// <returns>A new observation. The current observation is unchanged.</returns>
-    public ChartPoint WithMarkOptions(ChartMarkOptions? options) => new(this, options);
-
-    private ChartPoint(ChartPoint source, ChartMarkOptions? options) {
-        this = source;
-        MarkOptions = options;
-    }
+    public ChartPoint WithMarkOptions(ChartMarkOptions? options) => new(this, Facts.Create(BreakBefore, ColorValue, options, MissingSlots));
 
     /// <inheritdoc/>
     public override bool Equals(object? obj) => obj is ChartPoint other && X.Equals(other.X) && Y.Equals(other.Y)
@@ -90,12 +97,29 @@ public readonly struct ChartPoint {
         * 397 ^ ColorValue.GetHashCode()) * 397 ^ (MarkOptions?.GetHashCode() ?? 0));
 
     // Missing observations are not points. Their positions stay with the neighbouring point, so data tables can list them.
-    internal ChartMissingSlots? MissingSlots { get; }
+    internal ChartMissingSlots? MissingSlots => _facts?.MissingSlots;
 
-    internal ChartPoint WithMissingSlots(ChartMissingSlots? slots) => new(this, slots);
+    internal ChartPoint WithMissingSlots(ChartMissingSlots? slots) => new(this, Facts.Create(BreakBefore, ColorValue, MarkOptions, slots));
 
-    private ChartPoint(ChartPoint source, ChartMissingSlots? slots) {
-        this = source;
-        MissingSlots = slots;
+    /// <summary>What a point says besides its coordinates.</summary>
+    private sealed class Facts {
+        private static readonly Facts OnlyBreak = new(true, null, null, null);
+
+        private Facts(bool breakBefore, double? colorValue, ChartMarkOptions? markOptions, ChartMissingSlots? missingSlots) {
+            BreakBefore = breakBefore;
+            ColorValue = colorValue;
+            MarkOptions = markOptions;
+            MissingSlots = missingSlots;
+        }
+
+        internal bool BreakBefore { get; }
+        internal double? ColorValue { get; }
+        internal ChartMarkOptions? MarkOptions { get; }
+        internal ChartMissingSlots? MissingSlots { get; }
+
+        /// <summary>Null for a point without facts, and one shared instance for a point that only starts a segment.</summary>
+        internal static Facts? Create(bool breakBefore, double? colorValue, ChartMarkOptions? markOptions, ChartMissingSlots? missingSlots) =>
+            colorValue.HasValue || markOptions != null || missingSlots != null ? new Facts(breakBefore, colorValue, markOptions, missingSlots)
+                : breakBefore ? OnlyBreak : null;
     }
 }

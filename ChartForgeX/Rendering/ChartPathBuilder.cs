@@ -25,6 +25,12 @@ internal static class ChartPathBuilder {
     public static ChartPath FromPoints(IReadOnlyList<ChartPoint> points, ChartInterpolation interpolation = ChartInterpolation.Linear, ChartStepPosition stepPosition = ChartStepPosition.End, bool preserveXIntervals = false) =>
         FromPoints(points, interpolation, stepPosition, preserveXIntervals, null);
 
+    /// <summary>Builds the path of points nobody changes afterwards, so straight lines read them instead of copying them.</summary>
+    internal static ChartPath FromFixedPoints(IReadOnlyList<ChartPoint> points, ChartInterpolation interpolation = ChartInterpolation.Linear,
+        ChartStepPosition stepPosition = ChartStepPosition.End, (double Minimum, double Maximum)? treadRange = null) =>
+        interpolation == ChartInterpolation.Linear && PolylineCommands.Create(points) is { } lines ? new ChartPath(lines)
+            : FromPoints(points, interpolation, stepPosition, false, treadRange);
+
     /// <summary>
     /// Builds a series path. With <paramref name="treadRange"/>, a step series closes the outer tread its transitions do not draw
     /// (the first value for Start steps, the last for End steps): half its neighbouring interval, kept inside the range.
@@ -32,7 +38,9 @@ internal static class ChartPathBuilder {
     internal static ChartPath FromPoints(IReadOnlyList<ChartPoint> points, ChartInterpolation interpolation, ChartStepPosition stepPosition,
         bool preserveXIntervals, (double Minimum, double Maximum)? treadRange) {
         if (points == null) throw new ArgumentNullException(nameof(points));
-        var commands = new List<ChartPathCommand>();
+        // A straight line and a curve take a command for each point, and a step between two points two or three.
+        var commands = new List<ChartPathCommand>(interpolation != ChartInterpolation.Step ? points.Count
+            : points.Count * (stepPosition == ChartStepPosition.Middle ? 3 : 2));
         if (points.Count == 0) return new ChartPath(commands);
 
         var segments = ChartPointSegments.Split(points).ToList();

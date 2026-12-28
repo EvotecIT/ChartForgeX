@@ -23,7 +23,7 @@ internal sealed class ChartBarCoordinateMap {
     }
 
     internal static ChartBarCoordinateMap Create(Chart chart) {
-        var keys = chart.Series.Select(series => new ChartBarCoordinateKey[series.RenderPoints.Count]).ToArray();
+        var keys = chart.Series.Select(series => HasCategoryKeys(series) ? new ChartBarCoordinateKey[series.RenderPoints.Count] : Array.Empty<ChartBarCoordinateKey>()).ToArray();
         var nodes = CreateNodes(chart).OrderBy(node => node.Coordinate).ThenBy(node => node.SeriesIndex).ThenBy(node => node.PointIndex).ToArray();
         var activeGroups = new List<CoordinateGroup>();
         var allGroups = new List<CoordinateGroup>();
@@ -77,11 +77,13 @@ internal sealed class ChartBarCoordinateMap {
         return false;
     }
 
+    private static bool HasCategoryKeys(ChartSeries series) =>
+        series.Kind is ChartSeriesKind.Bar or ChartSeriesKind.RadialBar or ChartSeriesKind.RadialColumn or ChartSeriesKind.Radar;
+
     private static IEnumerable<CoordinateNode> CreateNodes(Chart chart) {
         for (var seriesIndex = 0; seriesIndex < chart.Series.Count; seriesIndex++) {
             var series = chart.Series[seriesIndex];
-            if (series.Kind != ChartSeriesKind.Bar && series.Kind != ChartSeriesKind.RadialBar && series.Kind != ChartSeriesKind.RadialColumn
-                && series.Kind != ChartSeriesKind.Radar) continue;
+            if (!HasCategoryKeys(series)) continue;
             for (var pointIndex = 0; pointIndex < series.RenderPoints.Count; pointIndex++) {
                 var layout = series.HistogramBinLayout;
                 var isHistogramBin = layout != null && layout.Minimum != layout.Maximum && pointIndex < layout.Count;

@@ -11,10 +11,10 @@ namespace ChartForgeX.Rendering;
 /// </summary>
 internal sealed class VisualSceneMarkerRun : VisualSceneNode {
     /// <param name="template">One marker's marks in painting order, drawn around the origin.</param>
-    /// <param name="centers">Where the marker is drawn.</param>
+    /// <param name="centers">Where the marker is drawn. The run keeps this list, so nothing may change it afterwards.</param>
     /// <param name="simpleContour">Whether the marker is one contour without holes or crossings.</param>
     internal VisualSceneMarkerRun(IReadOnlyList<VisualSceneMark> template, IReadOnlyList<ChartPoint> centers, bool simpleContour) : base(template[0].Role, null) {
-        Template = Array.AsReadOnly(template.ToArray()); Centers = Array.AsReadOnly(centers.ToArray());
+        Template = Array.AsReadOnly(template.ToArray()); Centers = centers;
         // Opaque markers of one paint without an outline cover the same area together as one after another.
         IsOneArea = simpleContour && Template.Count == 1 && Template[0] is { Opacity: 1, Fill: { A: 255 } } mark && (!mark.Stroke.HasValue || mark.StrokeWidth <= 0)
             && (mark is VisualScenePath || mark is VisualSceneEllipse ellipse && ellipse.Rx == ellipse.Ry);
