@@ -505,12 +505,21 @@ body {
   position: absolute;
   z-index: 10;
   border: 1px solid var(--cfx-default-host-accent);
-  background: var(--cfx-default-host-accent);
+  background: color-mix(in srgb, var(--cfx-default-host-accent) 14%, transparent);
   pointer-events: none;
 }
 
 .cfx-brush-box[hidden] {
   display: none;
+}
+
+/* Forced colours would paint the tint as an opaque Canvas. */
+@media (forced-colors: active) {
+  .cfx-brush-box {
+    forced-color-adjust: none;
+    border-color: Highlight;
+    background: color-mix(in srgb, Highlight 20%, transparent);
+  }
 }
 
 .cfx-crosshair {
