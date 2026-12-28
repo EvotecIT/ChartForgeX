@@ -28,8 +28,7 @@ internal sealed partial class SequencePreparedLayout {
         _blockSpans = new ChartRect[model.Blocks.Count];
         _branchOwners = model.Branches.Select(branch => BranchOwner(model, branch)).ToArray();
         if (model.Blocks.Count == 0) return;
-        var activated = new HashSet<string>(model.Activations.Select(item => item.ParticipantId)
-            .Concat(model.Messages.Where(item => item.ActivatesTarget).Select(item => item.TargetId)), StringComparer.Ordinal);
+        var activated = ActivationDepths(model);
         var margin = Presentation.Layout?.FragmentMargin ?? gap;
         var nestingMargin = Presentation.Layout?.FragmentMargin ?? 10;
         var clearance = Math.Max(8, margin);
@@ -80,14 +79,15 @@ internal sealed partial class SequencePreparedLayout {
         }
     }
 
-    private void IncludeMessage(SequenceArtifact model, VisualSceneBuilder builder, HashSet<string> activated, int step, double size, double laneWidth,
+    private void IncludeMessage(SequenceArtifact model, VisualSceneBuilder builder, Dictionary<string, int> activated, int step, double size, double laneWidth,
         double minimumLabelWidth, double clearance, ref double left, ref double right) {
         var message = model.Messages[step];
         double from = Lanes[message.SourceId], to = Lanes[message.TargetId];
-        // The clearance starts at the edge of an activation bar, or the frame would hug it.
-        double Side(string id) => clearance + (activated.Contains(id) ? (Presentation.Layout?.ActivationWidth ?? 10) / 2 : 0);
-        left = Math.Min(left, Math.Min(from - Side(message.SourceId), to - Side(message.TargetId)));
-        right = Math.Max(right, Math.Max(from + Side(message.SourceId), to + Side(message.TargetId)));
+        // The clearance starts at the edge of an activation bar, or the frame would hug it. Nested bars step to the right.
+        var half = (Presentation.Layout?.ActivationWidth ?? 10) / 2;
+        int Depth(string id) => activated.TryGetValue(id, out var depth) ? depth : 0;
+        left = Math.Min(left, Math.Min(from - half * Math.Min(1, Depth(message.SourceId)), to - half * Math.Min(1, Depth(message.TargetId))) - clearance);
+        right = Math.Max(right, Math.Max(from + half * Depth(message.SourceId), to + half * Depth(message.TargetId)) + clearance);
         // A participant that starts or ends here draws its whole header inside the fragment.
         var ending = 0d;
         foreach (var item in Participants) {
@@ -110,6 +110,27 @@ internal sealed partial class SequencePreparedLayout {
         var shift = Presentation.Layout?.MessageAlignment switch { TextAlignment.Center => slack / 2, TextAlignment.Right => slack, _ => 0 };
         left = Math.Min(left, from - boxWidth / 2);
         right = Math.Max(right, from + Math.Max(boxWidth / 2, ending + badge + Math.Max(reach, 8 + shift + caption) + clearance));
+    }
+
+    /// <summary>The most activations each participant has open at once, in the order <c>LayoutActivations</c> opens and closes them.</summary>
+    private static Dictionary<string, int> ActivationDepths(SequenceArtifact model) {
+        var open = new Dictionary<string, int>(StringComparer.Ordinal); var deepest = new Dictionary<string, int>(StringComparer.Ordinal);
+        var changes = model.Activations.ToLookup(item => Step(item.StepIndex));
+        var deaths = model.Participants.Where(item => item.DestroyedAtMessageIndex.HasValue).ToLookup(item => item.DestroyedAtMessageIndex!.Value);
+        var steps = Math.Max(model.Messages.Count, model.Activations.Select(item => Step(item.StepIndex) + 1).DefaultIfEmpty(0).Max());
+        for (var step = 0; step < steps; step++) {
+            foreach (var change in changes[step]) Change(change.ParticipantId, change.Active ? 1 : -1);
+            if (step >= model.Messages.Count) continue;
+            var message = model.Messages[step];
+            if (message.ActivatesTarget) Change(message.TargetId, 1);
+            if (message.Deactivates) Change(message.SourceId, -1);
+            foreach (var participant in deaths[step]) open.Remove(participant.Id);
+        }
+        return deepest;
+        void Change(string id, int by) {
+            open.TryGetValue(id, out var depth); open[id] = depth = Math.Max(0, depth + by);
+            if (!deepest.TryGetValue(id, out var most) || depth > most) deepest[id] = depth;
+        }
     }
 
     private double CaptionMinimum(SequenceArtifact model, SequenceArtifactBlock block, IEnumerable<int> branches, VisualSceneBuilder builder, double size, double limit) {

@@ -92,6 +92,13 @@ public sealed class SequenceFragmentSpanTests {
     }
 
     [Fact]
+    public void AFrameHoldsNestedActivationBars() {
+        var prepared = Prepare(Participants + "loop Audit\nA->>+B: One\nA->>+B: Two\nA->>+B: Three\nA->>+B: Four\nA->>+B: Five\nend\nA->>D: Done");
+        var frame = Region(prepared, "sequence-block", "Audit").Bounds; var bars = prepared.Regions.Where(region => region.Role == "sequence-activation").ToArray(); Assert.Equal(5, bars.Length);
+        Assert.All(bars, bar => Assert.True(bar.Bounds.Right + 8 <= frame.Right, bar.Bounds.Right + " against " + frame.Right));
+    }
+
+    [Fact]
     public void AFrameHoldsTheSelfMessageOfAWideParticipant() {
         var artifact = new SequenceArtifact { Id = "wide", Width = 1200, Layout = new SequenceLayoutPolicy(selfMessageRouting: SequenceSelfMessageRouting.Orthogonal) }
             .AddParticipant("a", "Alpha").AddParticipant("b", "Beta");
