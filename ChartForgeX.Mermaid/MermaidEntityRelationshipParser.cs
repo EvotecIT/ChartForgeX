@@ -9,13 +9,7 @@ internal static partial class MermaidEntityRelationshipParser {
         MermaidEntityNode? activeEntity = null;
         var activeEntityOpening = default(MermaidSourceSpan);
         var subgraphs = new Stack<MermaidEntityGroup>();
-        for (var line = Math.Max(1, startLine); line <= lines.Length; line++) {
-            MermaidResourceGuard.Checkpoint();
-            var raw = lines[line - 1];
-            var trimmed = MermaidParserUtilities.StripInlineComment(raw.Trim());
-            if (MermaidParserUtilities.IsSkippable(trimmed)) continue;
-            var span = new MermaidSourceSpan(line, MermaidParserUtilities.LeadingWhitespace(raw) + 1, trimmed.Length);
-
+        foreach (var (trimmed, span) in Statements(lines, startLine)) {
             if (activeEntity != null) {
                 if (trimmed == "}") {
                     activeEntity = null;
