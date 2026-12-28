@@ -25,6 +25,7 @@ public sealed partial class HtmlInteractiveChartRenderer {
                 : horizontal ? chart.Options.XAxis : chart.Options.YAxis;
             var preserve = !ReferenceEquals(chart.Options.ValueFormat, ChartValueFormat.ExistingValue) || axis.ValueFormat != null;
             json.Append("{\"preserveFormatted\":").Append(preserve ? "true" : "false");
+            if ((series.AdditionalValueAxis?.Axis ?? axis).Reversed) json.Append(",\"reversed\":true");
             if (!preserve) {
                 var decimals = 0; var hasValues = false;
                 void Observe(double value) {

@@ -120,5 +120,34 @@ public sealed partial class InteractiveNativeXViewportBrowserTests {
         Assert.Empty(await page.EvaluateAsync<string[]>("()=>nativeErrors.map(error=>error.message)")); AssertNoConsoleErrors(session);
     }
 
+    [BrowserTheory]
+    [InlineData(false, 0)]
+    [InlineData(false, 1)]
+    [InlineData(true, 0)]
+    [InlineData(true, 1)]
+    public async Task ReturningToTheFullViewRestoresALinkedChartsOwnCategoryRange(bool cartesian, int source) {
+        if (!Enabled) return;
+        var first = new NativeHost(id: "own-first", group: "own-ranges");
+        var peer = new NativeHost(id: "own-peer", group: "own-ranges", configureChart: chart => chart.XAxis(x => x.Bounds(-1, 13)));
+        await using var session = await OpenAsync(first.Page(peer), 1000, 1500);
+        var page = session.Page; await ConnectAsync(page, first, peer); if (cartesian) await ConnectCartesianAsync(page, "x,y");
+        async Task OwnRangesAsync() {
+            var windows = (await page.EvaluateAsync<JsonElement>("()=>chartControllers.map(controller=>controller.getXWindow())")).EnumerateArray().ToArray();
+            AssertWindow(windows[0], 0, 12); AssertWindow(windows[1], -1, 13);
+            Assert.Equal(new[] { true, true }, await page.EvaluateAsync<bool[]>("()=>chartControllers.map(controller=>controller.root.querySelector('[data-cfx-reset]').hidden)"));
+        }
+        await OwnRangesAsync();
+        await page.EvaluateAsync("source=>chartControllers[source].setXWindow(3,9)", source); await WaitForChangesAsync(page, 2);
+        var linked = (await page.EvaluateAsync<JsonElement>("()=>chartControllers.map(controller=>controller.getXWindow())")).EnumerateArray().ToArray();
+        Assert.All(linked, window => AssertWindow(window, 3, 9));
+        await page.Locator(Root).Nth(source).HoverAsync();
+        await page.Locator(Root).Nth(source).Locator("[data-cfx-reset]").First.ClickAsync(); await WaitForChangesAsync(page, 4);
+        await OwnRangesAsync();
+        await page.EvaluateAsync("source=>chartControllers[source].setXWindow(3,9)", source); await WaitForChangesAsync(page, 6);
+        await page.EvaluateAsync("source=>source?chartControllers[1].setXWindow(-1,13):chartControllers[0].setXWindow(0,12)", source); await WaitForChangesAsync(page, 8);
+        await OwnRangesAsync();
+        Assert.Empty(await page.EvaluateAsync<string[]>("()=>nativeErrors.map(error=>error.message)")); AssertNoConsoleErrors(session);
+    }
+
     private static Task ConnectCartesianAsync(IPage page, string axes) => page.EvaluateAsync("axes=>chartControllers.forEach(controller=>controller.connectViewport(nativeCallbacks.get(controller),{axes:axes.split(',')}))", axes);
 }
