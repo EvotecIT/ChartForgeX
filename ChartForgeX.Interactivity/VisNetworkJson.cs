@@ -6,15 +6,19 @@ using System.Text;
 namespace ChartForgeX.Interactivity;
 
 /// <summary>
-/// A small strict JSON reader for vis-network option documents. The package has no JSON dependency on .NET Framework
-/// and .NET Standard, and the migration only needs an ordered tree of objects, arrays, strings, numbers and booleans.
+/// A small strict JSON reader for vis-network option documents and saved physics settings. The package has no JSON dependency on .NET Framework
+/// and .NET Standard, and these documents only need an ordered tree of objects, arrays, strings, numbers and booleans.
 /// </summary>
 internal static class VisNetworkJson {
     private const int MaximumDepth = 64;
 
-    internal static object? Parse(string json, string documentName) {
+    internal static object? Parse(string json, string documentName) =>
+        Parse(json, "vis-network " + documentName, " JavaScript functions and expressions can't be migrated; pass them as typed cluster commands or C# predicates instead.");
+
+    /// <summary>Reads any strict JSON document, naming <paramref name="subject"/> in errors and ending them with <paramref name="advice"/>.</summary>
+    internal static object? Parse(string json, string subject, string advice) {
         if (json == null) throw new ArgumentNullException(nameof(json));
-        var reader = new Reader(json, documentName);
+        var reader = new Reader(json, subject, advice);
         reader.SkipWhitespace();
         var value = reader.ReadValue(0);
         reader.SkipWhitespace();
@@ -42,17 +46,19 @@ internal static class VisNetworkJson {
 
     private sealed class Reader {
         private readonly string _text;
-        private readonly string _documentName;
+        private readonly string _subject;
+        private readonly string _advice;
         private int _position;
 
-        public Reader(string text, string documentName) {
+        public Reader(string text, string subject, string advice) {
             _text = text;
-            _documentName = documentName;
+            _subject = subject;
+            _advice = advice;
         }
 
         public bool End => _position >= _text.Length;
 
-        public FormatException Error(string message) => new($"The vis-network {_documentName} JSON is invalid at character {_position.ToString(CultureInfo.InvariantCulture)}: {message}. JavaScript functions and expressions can't be migrated; pass them as typed cluster commands or C# predicates instead.");
+        public FormatException Error(string message) => new($"The {_subject} JSON is invalid at character {_position.ToString(CultureInfo.InvariantCulture)}: {message}.{_advice}");
 
         public void SkipWhitespace() {
             while (!End && IsWhitespace(_text[_position])) _position++;

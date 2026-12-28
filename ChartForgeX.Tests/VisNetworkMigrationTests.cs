@@ -94,7 +94,8 @@ public sealed class VisNetworkMigrationTests {
         AssertOutcome(result, "options.physics.forceAtlas2Based.gravitationalConstant", VisNetworkMigrationOutcome.Mapped);
         AssertOutcome(result, "options.physics.stabilization.onlyDynamicEdges", VisNetworkMigrationOutcome.Unsupported);
         AssertOutcome(result, "options.physics.wind", VisNetworkMigrationOutcome.Unsupported);
-        AssertOutcome(result, "options.layout.randomSeed", VisNetworkMigrationOutcome.Unsupported);
+        AssertOutcome(result, "options.layout.randomSeed", VisNetworkMigrationOutcome.Approximated);
+        Assert.Equal(42, result.Scene.Options.Layout.Seed);
         AssertOutcome(result, "options.layout.improvedLayout", VisNetworkMigrationOutcome.NotNeeded);
         AssertOutcome(result, "options.interaction.multiselect", VisNetworkMigrationOutcome.Mapped);
         AssertOutcome(result, "options.interaction.keyboard", VisNetworkMigrationOutcome.Approximated);

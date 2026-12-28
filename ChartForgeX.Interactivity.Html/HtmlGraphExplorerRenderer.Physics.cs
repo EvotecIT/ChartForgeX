@@ -8,9 +8,9 @@ public sealed partial class HtmlGraphExplorerRenderer {
     private static void WritePhysicsAttributes(StringBuilder writer, GraphScene scene) {
         var physics = scene.Options.Physics;
         Attribute(writer, "data-cfx-graph-physics", PhysicsSolverName(physics.Solver));
-        Attribute(writer, "data-cfx-physics-min-velocity", Number(physics.MinVelocity));
-        Attribute(writer, "data-cfx-physics-max-velocity", Number(physics.MaxVelocity));
-        Attribute(writer, "data-cfx-physics-timestep", Number(physics.Timestep));
+        Attribute(writer, "data-cfx-physics-min-velocity", PhysicsNumber(physics.MinVelocity));
+        Attribute(writer, "data-cfx-physics-max-velocity", PhysicsNumber(physics.MaxVelocity));
+        Attribute(writer, "data-cfx-physics-timestep", PhysicsNumber(physics.Timestep));
         Attribute(writer, "data-cfx-physics-adaptive-timestep", physics.AdaptiveTimestep ? "true" : "false");
         Attribute(writer, "data-cfx-physics-stabilization-enabled", physics.Stabilization.Enabled ? "true" : "false");
         Attribute(writer, "data-cfx-physics-stabilization-iterations", physics.Stabilization.Iterations.ToString(CultureInfo.InvariantCulture));
@@ -32,16 +32,19 @@ public sealed partial class HtmlGraphExplorerRenderer {
     }
 
     private static void WriteSolverAttributes(StringBuilder writer, string prefix, GraphPhysicsSolverOptions options, double? theta, double? gravitationalConstant, double? nodeDistance, double? strength) {
-        Attribute(writer, "data-cfx-physics-" + prefix + "-central-gravity", Number(options.CentralGravity));
-        Attribute(writer, "data-cfx-physics-" + prefix + "-spring-length", Number(options.SpringLength));
-        Attribute(writer, "data-cfx-physics-" + prefix + "-spring-constant", Number(options.SpringConstant));
-        Attribute(writer, "data-cfx-physics-" + prefix + "-damping", Number(options.Damping));
-        Attribute(writer, "data-cfx-physics-" + prefix + "-avoid-overlap", Number(options.AvoidOverlap));
-        if (theta.HasValue) Attribute(writer, "data-cfx-physics-" + prefix + "-theta", Number(theta.Value));
-        if (gravitationalConstant.HasValue) Attribute(writer, "data-cfx-physics-" + prefix + "-gravitational-constant", Number(gravitationalConstant.Value));
-        if (nodeDistance.HasValue) Attribute(writer, "data-cfx-physics-" + prefix + "-node-distance", Number(nodeDistance.Value));
-        if (strength.HasValue) Attribute(writer, "data-cfx-physics-" + prefix + "-strength", Number(strength.Value));
+        Attribute(writer, "data-cfx-physics-" + prefix + "-central-gravity", PhysicsNumber(options.CentralGravity));
+        Attribute(writer, "data-cfx-physics-" + prefix + "-spring-length", PhysicsNumber(options.SpringLength));
+        Attribute(writer, "data-cfx-physics-" + prefix + "-spring-constant", PhysicsNumber(options.SpringConstant));
+        Attribute(writer, "data-cfx-physics-" + prefix + "-damping", PhysicsNumber(options.Damping));
+        Attribute(writer, "data-cfx-physics-" + prefix + "-avoid-overlap", PhysicsNumber(options.AvoidOverlap));
+        if (theta.HasValue) Attribute(writer, "data-cfx-physics-" + prefix + "-theta", PhysicsNumber(theta.Value));
+        if (gravitationalConstant.HasValue) Attribute(writer, "data-cfx-physics-" + prefix + "-gravitational-constant", PhysicsNumber(gravitationalConstant.Value));
+        if (nodeDistance.HasValue) Attribute(writer, "data-cfx-physics-" + prefix + "-node-distance", PhysicsNumber(nodeDistance.Value));
+        if (strength.HasValue) Attribute(writer, "data-cfx-physics-" + prefix + "-strength", PhysicsNumber(strength.Value));
     }
+
+    // The browser solves with these values, so they keep full precision instead of the three decimals used for geometry.
+    private static string PhysicsNumber(double value) => value.ToString("R", CultureInfo.InvariantCulture);
 
     private static void WritePhysicsConfigurator(StringBuilder writer, GraphScene scene, HtmlGraphExplorerOptions options) {
         if (!options.IncludePhysicsConfigurator || !CanRunRuntimePhysics(scene)) return;

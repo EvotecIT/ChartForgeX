@@ -6,29 +6,30 @@
   };
   const physicsProfileAttribute = (solver, field) => `data-cfx-physics-${physicsSolverPrefix(solver)}-${field}`;
   const physicsProfileValue = (root, solver, field, fallback) => num(root, physicsProfileAttribute(solver, field), fallback);
+  // Settings are checked when they are written, so the solver uses the values that capturePhysics reports.
   const profile = (root) => {
     const solver = attr(root, 'data-cfx-graph-physics');
     const common = {
       solver,
-      iterations: Math.max(1, num(root, 'data-cfx-physics-stabilization-iterations', 1000)),
-      progressInterval: Math.max(1, num(root, 'data-cfx-physics-stabilization-update-interval', 4)),
+      iterations: num(root, 'data-cfx-physics-stabilization-iterations', 1000),
+      progressInterval: num(root, 'data-cfx-physics-stabilization-update-interval', 4),
       stabilizationFit: attr(root, 'data-cfx-physics-stabilization-fit') !== 'false',
-      minVelocity: Math.max(0.001, num(root, 'data-cfx-physics-min-velocity', 0.1)),
-      maxVelocity: Math.max(0.01, num(root, 'data-cfx-physics-max-velocity', 50)),
-      timestep: Math.max(0.01, num(root, 'data-cfx-physics-timestep', 0.5)),
+      minVelocity: num(root, 'data-cfx-physics-min-velocity', 0.1),
+      maxVelocity: num(root, 'data-cfx-physics-max-velocity', 50),
+      timestep: num(root, 'data-cfx-physics-timestep', 0.5),
       adaptiveTimestep: attr(root, 'data-cfx-physics-adaptive-timestep') === 'true'
     };
     const shared = {
       ...common,
-      centerGravity: Math.max(0, physicsProfileValue(root, solver, 'central-gravity', 0.01)),
-      springLength: Math.max(1, physicsProfileValue(root, solver, 'spring-length', 100)),
-      springConstant: Math.max(0.0001, physicsProfileValue(root, solver, 'spring-constant', 0.04)),
-      damping: Math.min(1, Math.max(0, physicsProfileValue(root, solver, 'damping', 0.09))),
-      avoidOverlap: Math.min(1, Math.max(0, physicsProfileValue(root, solver, 'avoid-overlap', 0))),
-      theta: Math.max(0.05, physicsProfileValue(root, solver, 'theta', 0.5)),
-      gravitationalConstant: Math.min(-0.01, physicsProfileValue(root, solver, 'gravitational-constant', solver === 'ForceAtlas2' ? -50 : -2000)),
-      nodeDistance: Math.max(1, physicsProfileValue(root, solver, 'node-distance', solver === 'HierarchicalRepulsion' ? 120 : 100)),
-      repulsionStrength: Math.max(0.01, physicsProfileValue(root, solver, 'strength', 1))
+      centerGravity: physicsProfileValue(root, solver, 'central-gravity', 0.01),
+      springLength: physicsProfileValue(root, solver, 'spring-length', 100),
+      springConstant: physicsProfileValue(root, solver, 'spring-constant', 0.04),
+      damping: physicsProfileValue(root, solver, 'damping', 0.09),
+      avoidOverlap: physicsProfileValue(root, solver, 'avoid-overlap', 0),
+      theta: physicsProfileValue(root, solver, 'theta', 0.5),
+      gravitationalConstant: physicsProfileValue(root, solver, 'gravitational-constant', solver === 'ForceAtlas2' ? -50 : -2000),
+      nodeDistance: physicsProfileValue(root, solver, 'node-distance', solver === 'HierarchicalRepulsion' ? 120 : 100),
+      repulsionStrength: physicsProfileValue(root, solver, 'strength', 1)
     };
     return { ...shared, linkDistance: shared.springLength, repulsion: Math.abs(shared.gravitationalConstant) };
   };

@@ -75,12 +75,13 @@ public sealed class GraphLayoutScaleBrowserTests {
 
     /// <summary>Opens the scene split into asset files on one origin, so physics runs in the shipped worker file.</summary>
     internal static async Task<HtmlBrowserSession> OpenWorkerPageAsync(GraphScene scene, HtmlGraphRenderBackend backend, string? initScript = null, bool headless = true, Func<IPage, Task>? beforeNavigation = null,
-        HtmlGraphPhysicsThread thread = HtmlGraphPhysicsThread.Automatic) {
+        HtmlGraphPhysicsThread thread = HtmlGraphPhysicsThread.Automatic, Action<HtmlGraphExplorerOptions>? configure = null) {
         var html = scene.ToGraphExplorerHtmlPage(options => {
             options.RenderBackend = backend;
             options.PhysicsThread = thread;
             options.AllowCanvasFallback = backend != HtmlGraphRenderBackend.Svg;
             options.PersistThemePreference = false;
+            configure?.Invoke(options);
         });
         var page = HtmlExternalAssets.Split(html, new HtmlAssetReferences("assets/"));
         var files = page.Files.Concat(HtmlInteractiveAssetFiles.GraphExplorer()).GroupBy(file => file.FileName)

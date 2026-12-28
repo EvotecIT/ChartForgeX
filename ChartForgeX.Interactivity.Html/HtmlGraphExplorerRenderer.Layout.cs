@@ -26,9 +26,10 @@ public sealed partial class HtmlGraphExplorerRenderer {
         var adjacency = BuildAdjacency(scene);
         var clusterMembership = BuildClusterMembership(scene, clusters);
         var components = ConnectedComponents(nodes, adjacency);
-        var centers = ComponentCenters(components);
+        var seed = new PreparedLayoutSeed(scene.Options.Layout.Seed);
+        var centers = ComponentCenters(components, seed);
         for (var i = 0; i < components.Count; i++) {
-            PlaceComponent(components[i], centers[i], adjacency, positions, clusterMembership);
+            PlaceComponent(components[i], centers[i], adjacency, positions, clusterMembership, seed);
         }
 
         if (generated.All(node => positions.ContainsKey(node.Id))) {
@@ -277,15 +278,16 @@ public sealed partial class HtmlGraphExplorerRenderer {
             .ToList();
     }
 
-    private static List<Point> ComponentCenters(IReadOnlyList<List<GraphSceneNode>> components) {
+    private static List<Point> ComponentCenters(IReadOnlyList<List<GraphSceneNode>> components, PreparedLayoutSeed seed) {
         var centers = new List<Point>(components.Count);
+        var phase = seed.Phase("components");
         for (var i = 0; i < components.Count; i++) {
             if (i == 0) {
                 centers.Add(new Point(Width / 2, Height / 2));
                 continue;
             }
 
-            var angle = GoldenAngle(i - 1) - Math.PI / 2;
+            var angle = GoldenAngle(i - 1) - Math.PI / 2 + phase;
             var ring = Math.Min(260, 132 + 70 * Math.Sqrt(i));
             centers.Add(new Point(Width / 2 + Math.Cos(angle) * ring, Height / 2 + Math.Sin(angle) * ring * 0.68));
         }
@@ -293,7 +295,7 @@ public sealed partial class HtmlGraphExplorerRenderer {
         return centers;
     }
 
-    private static void PlaceComponent(IReadOnlyList<GraphSceneNode> component, Point fallbackCenter, IReadOnlyDictionary<string, List<string>> adjacency, IDictionary<string, Point> positions, IReadOnlyDictionary<string, string> clusterMembership) {
+    private static void PlaceComponent(IReadOnlyList<GraphSceneNode> component, Point fallbackCenter, IReadOnlyDictionary<string, List<string>> adjacency, IDictionary<string, Point> positions, IReadOnlyDictionary<string, string> clusterMembership, PreparedLayoutSeed seed) {
         if (component.Count == 0) return;
         var explicitMembers = component.Where(node => node.HasExplicitPosition && positions.ContainsKey(node.Id)).ToArray();
         var center = explicitMembers.Length == 0
@@ -305,23 +307,24 @@ public sealed partial class HtmlGraphExplorerRenderer {
         if (generated.Length == 1) {
             var generatedNode = generated[0];
             var spacing = explicitMembers.Length == 0 ? 36 : Math.Max(72, PreparedNodeRadius(generatedNode) + explicitRadius + 36);
-            var angle = -Math.PI / 2 + StableUnit(generatedNode.Id + ":explicit-neighbor") * Math.PI;
+            var angle = -Math.PI / 2 + seed.Unit(generatedNode.Id + ":explicit-neighbor") * Math.PI;
             positions[generatedNode.Id] = new Point(center.X + Math.Cos(angle) * spacing, center.Y + Math.Sin(angle) * spacing * 0.74);
             return;
         }
 
         var depths = NodeDepths(component, adjacency);
         var hubs = ComponentHubs(component, adjacency);
-        var communityCenters = CommunityCenters(component, center, clusterMembership, adjacency);
+        var communityCenters = CommunityCenters(component, center, clusterMembership, adjacency, seed);
+        var hubPhase = seed.Phase("hubs:" + component[0].Id);
         var communityRanks = new Dictionary<string, int>(StringComparer.Ordinal);
-        foreach (var node in generated.OrderByDescending(node => hubs.Any(hub => string.Equals(hub.Id, node.Id, StringComparison.Ordinal))).ThenBy(node => depths[node.Id]).ThenByDescending(node => Degree(node.Id, adjacency)).ThenBy(node => node.Id, StringComparer.Ordinal)) {
+        foreach (var node in generated.OrderByDescending(node => hubs.Any(hub => string.Equals(hub.Id, node.Id, StringComparison.Ordinal))).ThenBy(node => depths[node.Id]).ThenByDescending(node => Degree(node.Id, adjacency)).ThenBy(node => seed.Order(node.Id)).ThenBy(node => node.Id, StringComparer.Ordinal)) {
             var hubIndex = Array.FindIndex(hubs, hub => string.Equals(hub.Id, node.Id, StringComparison.Ordinal));
             if (hubIndex >= 0) {
                 var explicitSpacingFloor = explicitMembers.Length == 0 ? 0 : Math.Max(72, PreparedNodeRadius(node) + explicitRadius + 36);
                 var hubRadius = hubs.Length == 1
                     ? explicitSpacingFloor
                     : Math.Max(24 + hubIndex * 8, explicitSpacingFloor);
-                var hubAngle = GoldenAngle(hubIndex);
+                var hubAngle = GoldenAngle(hubIndex) + hubPhase;
                 positions[node.Id] = new Point(center.X + Math.Cos(hubAngle) * hubRadius, center.Y + Math.Sin(hubAngle) * hubRadius * 0.72);
                 continue;
             }
@@ -331,8 +334,8 @@ public sealed partial class HtmlGraphExplorerRenderer {
             communityRanks[key] = rank + 1;
             var community = communityCenters[key];
             var depth = Math.Max(1, depths[node.Id]);
-            var localAngle = GoldenAngle(rank) + StableOffset(node.Id + ":angle", 0.18);
-            var localRadius = 18 + Math.Sqrt(rank + 1) * 14 + Math.Min(86, depth * 12) + StableOffset(node.Id + ":radius", 8);
+            var localAngle = GoldenAngle(rank) + seed.Offset(node.Id + ":angle", 0.18) + seed.Phase("community:" + key);
+            var localRadius = 18 + Math.Sqrt(rank + 1) * 14 + Math.Min(86, depth * 12) + seed.Offset(node.Id + ":radius", 8);
             if (explicitMembers.Length > 0) localRadius = Math.Max(localRadius, PreparedNodeRadius(node) + explicitRadius + 36);
             positions[node.Id] = new Point(community.X + Math.Cos(localAngle) * localRadius, community.Y + Math.Sin(localAngle) * localRadius * 0.74);
         }
@@ -365,12 +368,13 @@ public sealed partial class HtmlGraphExplorerRenderer {
         }
     }
 
-    private static Dictionary<string, Point> CommunityCenters(IReadOnlyList<GraphSceneNode> component, Point center, IReadOnlyDictionary<string, string> clusterMembership, IReadOnlyDictionary<string, List<string>> adjacency) {
+    private static Dictionary<string, Point> CommunityCenters(IReadOnlyList<GraphSceneNode> component, Point center, IReadOnlyDictionary<string, string> clusterMembership, IReadOnlyDictionary<string, List<string>> adjacency, PreparedLayoutSeed seed) {
         var groups = component
             .GroupBy(node => CommunityKey(node, clusterMembership), StringComparer.Ordinal)
             .Select(group => new { Key = group.Key, Count = group.Count(), Degree = group.Sum(node => Degree(node.Id, adjacency)) })
             .OrderByDescending(group => group.Count)
             .ThenByDescending(group => group.Degree)
+            .ThenBy(group => seed.Order(group.Key))
             .ThenBy(group => group.Key, StringComparer.Ordinal)
             .ToArray();
         var centers = new Dictionary<string, Point>(StringComparer.Ordinal);
@@ -380,8 +384,9 @@ public sealed partial class HtmlGraphExplorerRenderer {
         }
 
         var ring = Math.Min(Math.Min(Width, Height) * 0.39, Math.Max(112, Math.Sqrt(component.Count) * 24));
+        var phase = seed.Phase("communities:" + component[0].Id);
         for (var i = 0; i < groups.Length; i++) {
-            var angle = -Math.PI / 2 + Math.PI * 2 * i / groups.Length;
+            var angle = -Math.PI / 2 + phase + Math.PI * 2 * i / groups.Length;
             var sizeBias = Math.Min(1.18, Math.Max(0.86, Math.Sqrt(groups[i].Count / (double)Math.Max(1, component.Count / groups.Length))));
             centers[groups[i].Key] = new Point(center.X + Math.Cos(angle) * ring * sizeBias, center.Y + Math.Sin(angle) * ring * 0.72 * sizeBias);
         }
@@ -557,8 +562,6 @@ public sealed partial class HtmlGraphExplorerRenderer {
     private static int Degree(string nodeId, IReadOnlyDictionary<string, List<string>> adjacency) => adjacency.TryGetValue(nodeId, out var neighbors) ? neighbors.Count : 0;
 
     private static double GoldenAngle(int index) => index * 2.39996322972865332;
-
-    private static double StableOffset(string value, double amplitude) => (StableUnit(value) - 0.5) * 2 * amplitude;
 
     private static double StableUnit(string value) {
         unchecked {
