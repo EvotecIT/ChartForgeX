@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant A
+    participant B
+    A->>A: Think
+    loop Outer
+      opt Inner
+        A->>B: One
+      end
+      B->>B: Two
+    end

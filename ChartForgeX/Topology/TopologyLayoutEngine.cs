@@ -76,6 +76,7 @@ internal static partial class TopologyLayoutEngine {
                 break;
             case TopologyLayoutMode.Swimlane:
                 ApplySwimlane(copy, options);
+                TopologyEdgeRouter.AvoidUnrelatedNodes(copy);
                 break;
             case TopologyLayoutMode.Layered:
                 compoundLayout = TryApplyCompoundLayered(copy, options, !constrained, compactCompoundLayout);

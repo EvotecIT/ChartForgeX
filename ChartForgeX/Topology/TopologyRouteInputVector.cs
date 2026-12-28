@@ -35,7 +35,7 @@ internal sealed class TopologyRouteInputVector : IEquatable<TopologyRouteInputVe
         }
         void Marker(TopologyMarkerStyle? style) {
             n.Add(style == null ? 0 : 1); if (style == null) return;
-            Number(style.Scale); Number(style.Offset); Optional(style.StrokeWidth);
+            Number(style.Scale); Number(style.Offset); Optional(style.StrokeWidth); Number(style.Width);
         }
         Number(chart.Viewport.Width); Number(chart.Viewport.Height); Number(chart.Viewport.Padding);
         n.Add((long)chart.LayoutMode); n.Add((long)chart.LayoutDirection); n.Add(chart.UsesPreparedSceneCoordinates ? 1 : 0); n.Add((long)chart.RankPlacement);

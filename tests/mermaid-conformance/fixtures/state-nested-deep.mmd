@@ -1,0 +1,15 @@
+stateDiagram-v2
+    [*] --> Outer
+    state Outer {
+        [*] --> Middle
+        state Middle {
+            [*] --> inner
+            inner --> [*]
+        }
+        Middle --> Tail
+    }
+    Outer --> Other
+    state Other {
+        [*] --> fo
+        fo --> fi
+    }

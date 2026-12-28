@@ -1,0 +1,14 @@
+requirementDiagram
+    direction LR
+    requirement styled:::important {
+        id: 1
+        text: "styled text"
+        risk: low
+        verifymethod: test
+    }
+    element "Quoted element" {
+        type: "simulation"
+    }
+    "Quoted element" - satisfies -> styled
+    classDef important fill:#fee2e2,stroke:#b91c1c,color:#7f1d1d
+    style "Quoted element" fill:#dcfce7,stroke:#15803d,color:#14532d

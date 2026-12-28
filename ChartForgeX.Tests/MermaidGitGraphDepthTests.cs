@@ -120,7 +120,10 @@ public sealed class MermaidGitGraphDepthTests {
     internal static MermaidRenderOptions Options(int width, bool dark) => new() { WarningPolicy = MermaidWarningPolicy.Reject,
         GitGraph = new MermaidGitGraphRenderOptions { Width = width, Height = 620, Title = "Native commit ancestry", Presentation = new MermaidPresentationOptions { Theme = VisualTheme.Graphite(), ThemeMode = dark ? ThemeMode.Dark : ThemeMode.Light } } };
     internal static XElement Marker(XDocument xml, string id) => xml.Descendants().Single(node => (string?)node.Attribute("data-cfx-role") == "git-commit" && (string?)node.Attribute("data-commit-id") == id);
-    internal static double Number(XElement node, string attribute) => double.Parse(node.Attribute(attribute)!.Value, CultureInfo.InvariantCulture);
+    // A highlighted commit is a square, so its centre and half width stand in for the circle attributes.
+    internal static double Number(XElement node, string attribute) => node.Name.LocalName == "rect" && attribute is "cx" or "cy" or "r" && node.Attribute(attribute) == null
+        ? attribute == "r" ? Number(node, "width") / 2 : attribute == "cx" ? Number(node, "x") + Number(node, "width") / 2 : Number(node, "y") + Number(node, "height") / 2
+        : double.Parse(node.Attribute(attribute)!.Value, CultureInfo.InvariantCulture);
     internal static void Capture(string name, VisualArtifact artifact) {
         if (Environment.GetEnvironmentVariable("CFX_BROWSER_CAPTURE_DIRECTORY") is not { Length: > 0 } output) return;
         if (!Path.IsPathRooted(output)) throw new InvalidOperationException("Captures require an absolute task-owned directory.");

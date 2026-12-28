@@ -29,7 +29,7 @@ public sealed class MermaidRemainingCaptionRolesTests {
             Assert.True(Assert.Single(chart.Groups).LabelContent.IsStructured);
             Assert.True(Assert.Single(chart.Edges).LabelContent!.IsStructured);
         } else {
-            Assert.Equal("satisfies", Assert.Single(chart.Edges).Label);
+            Assert.Equal("«satisfies»", Assert.Single(chart.Edges).Label);
             Assert.False(Assert.Single(chart.Edges).LabelContent?.IsStructured ?? false);
             Assert.Equal("Review **carefully**", chart.Nodes[0].Id);
         }

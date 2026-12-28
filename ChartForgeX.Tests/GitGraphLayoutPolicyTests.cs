@@ -87,9 +87,9 @@ public sealed class GitGraphLayoutPolicyTests {
             var commit = Assert.Single(graph.Commits, commit => commit.Id == id);
             var cx = MermaidGitGraphDepthTests.Number(marker, "cx"); var cy = MermaidGitGraphDepthTests.Number(marker, "cy");
             var radius = MermaidGitGraphDepthTests.Number(marker, "r");
-            // The cherry-pick glyph intentionally overpaints its circle center. Sample its real
+            // The cherry-pick glyph and the reverse cross intentionally overpaint their circle center. Sample its real
             // circle interior, then prove the sample excludes all placed text and the stroke.
-            var x = (int)Math.Round(cx - (commit.Type == GitGraphCommitType.CherryPick ? radius * .6 : 0)); var y = (int)Math.Round(cy);
+            var x = (int)Math.Round(cx - (commit.Type == GitGraphCommitType.CherryPick ? radius * .6 : commit.Type == GitGraphCommitType.Reverse ? radius * .55 : 0)); var y = (int)Math.Round(cy);
             Assert.True(PixelInsideMarkerFill(x, y, marker));
             if (commit.Type == GitGraphCommitType.CherryPick) {
                 foreach (var label in xml.Descendants().Where(label => label.Attribute("data-cfx-label-x") != null && (string?)label.Attribute("display") != "none")) {

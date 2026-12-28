@@ -96,11 +96,10 @@ public sealed partial class MermaidC4PresentationDepthTests {
     }
 
     [Fact]
-    public void UnsupportedSpriteShadowAndUnrecognizedCommandsStayLocatedAndNeverFetchArtwork() {
-        var parsed = new MermaidParser().ParseC4("C4Context\nSystem(app, \"App\", $sprite=\"https://example.test/remote.svg\")\nUpdateElementStyle(app,$shadowing=\"true\",$shape=\"unknown\",$legendSprite=\"external:logo\")\nShowLegend()\nAddElementTag(critical, \"red\")");
+    public void UnsupportedSpriteAndShadowStayLocatedAndNeverFetchArtwork() {
+        var parsed = new MermaidParser().ParseC4("C4Context\nSystem(app, \"App\", $sprite=\"https://example.test/remote.svg\")\nUpdateElementStyle(app,$shadowing=\"true\",$shape=\"unknown\",$legendSprite=\"external:logo\")");
         Assert.False(parsed.HasErrors); Assert.Contains(parsed.Diagnostics, item => item.Severity == MermaidDiagnosticSeverity.Warning && item.Span.Line == 2);
-        Assert.Contains(parsed.Document!.RetainedStatements, item => item.Text.StartsWith("ShowLegend", StringComparison.Ordinal));
-        var chart = parsed.Document.ToTopologyChart(); Assert.Null(Assert.Single(chart.Nodes).Shape); Assert.Equal("https://example.test/remote.svg", parsed.Document.Elements[0].Sprite);
+        var chart = parsed.Document!.ToTopologyChart(); Assert.Null(Assert.Single(chart.Nodes).Shape); Assert.Equal("https://example.test/remote.svg", parsed.Document!.Elements[0].Sprite);
         Assert.DoesNotContain(XDocument.Parse(chart.Prepare().ToSvg()).Descendants(), node => node.Name.LocalName is "image" or "script" or "foreignObject");
     }
 

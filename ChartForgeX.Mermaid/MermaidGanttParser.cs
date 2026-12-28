@@ -48,7 +48,8 @@ internal static partial class MermaidGanttParser {
                 currentSection = trimmed.Substring(7).Trim();
                 if (currentSection.Length == 0) Add(result, span.Line, span.Column, span.Length, MermaidDiagnosticSeverity.Error, "Gantt section names must not be empty.");
                 else document.Sections.Add(new MermaidGanttSection(currentSection, span));
-            } else taskStatements.Add((statement, currentSection));
+            } else if (StartsWithKeyword(trimmed, "click")) ParseClick(document, trimmed, span, result);
+            else taskStatements.Add((statement, currentSection));
         }
         var maximumCommas = MaximumDateCommas(document.DateFormat);
         foreach (var declaration in taskStatements) {

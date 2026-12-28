@@ -1571,6 +1571,1494 @@
         "12": "accepted"
       },
       "provenance": "Authored native shape and style regression. Syntax checked with pinned Mermaid 10.9.8, 11.17.2 and 12.3.0; expectations record their actual parse results. No semantic or render comparison is implied."
+    },
+    "fixtures/accessibility-statements.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature accessibility example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "invalid/agentflow-missing-target.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "rejected",
+        "12": "rejected"
+      },
+      "provenance": "Authored malformed agentflow source; every listed outcome was recorded from the pinned official parser."
+    },
+    "invalid/agentflow-unclosed-flow.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "rejected",
+        "12": "rejected"
+      },
+      "provenance": "Authored malformed agentflow source; every listed outcome was recorded from the pinned official parser."
+    },
+    "fixtures/architecture-edges.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature architecture example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/architecture-group-edges.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature architecture example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/architecture-junctions.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature architecture example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "invalid/architecture-missing-side.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "rejected",
+        "12": "rejected"
+      },
+      "provenance": "Authored malformed architecture source; every listed outcome was recorded from the pinned official parser."
+    },
+    "fixtures/architecture-simple.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature architecture example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "invalid/architecture-unclosed-title.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "rejected",
+        "12": "rejected"
+      },
+      "provenance": "Authored malformed architecture source; every listed outcome was recorded from the pinned official parser."
+    },
+    "invalid/architecture-unknown-parent.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "rejected",
+        "12": "rejected"
+      },
+      "provenance": "Authored malformed architecture source; every listed outcome was recorded from the pinned official parser."
+    },
+    "fixtures/block-columns-spans.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature block example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/block-edge-kinds.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature block example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/block-links-styles.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature block example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "invalid/block-missing-target.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "rejected",
+        "12": "rejected"
+      },
+      "provenance": "Authored malformed block source; every listed outcome was recorded from the pinned official parser."
+    },
+    "fixtures/block-shapes-arrows.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature block example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/block-simple-row.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature block example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "invalid/block-unclosed-composite.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "rejected",
+        "12": "rejected"
+      },
+      "provenance": "Authored malformed block source; every listed outcome was recorded from the pinned official parser."
+    },
+    "fixtures/c4-component-dynamic.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature c4 example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/c4-container.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature c4 example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/c4-context-boundaries.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature c4 example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/c4-deployment-nodes.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature c4 example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "invalid/c4-unclosed-boundary.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "rejected",
+        "12": "rejected"
+      },
+      "provenance": "Authored malformed c4 source; every listed outcome was recorded from the pinned official parser."
+    },
+    "invalid/c4-unclosed-element.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "rejected",
+        "12": "rejected"
+      },
+      "provenance": "Authored malformed c4 source; every listed outcome was recorded from the pinned official parser."
+    },
+    "invalid/c4-unknown-statement.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "rejected",
+        "12": "rejected"
+      },
+      "provenance": "Authored malformed c4 source; every listed outcome was recorded from the pinned official parser."
+    },
+    "fixtures/class-annotations-labels.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature class example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/class-cardinality.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature class example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/class-generic-return.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature class example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/class-links-styles.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature class example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/class-lollipop-callbacks.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature class example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/class-members-visibility.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature class example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "invalid/class-missing-target.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "rejected",
+        "12": "rejected"
+      },
+      "provenance": "Authored malformed class source; every listed outcome was recorded from the pinned official parser."
+    },
+    "fixtures/class-namespaces-notes.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature class example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/class-relationships-all.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature class example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/class-two-way-markers.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature class example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/cynefin-items.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature cynefin example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "invalid/cynefin-unknown-domain.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "rejected",
+        "12": "rejected"
+      },
+      "provenance": "Authored malformed cynefin source; every listed outcome was recorded from the pinned official parser."
+    },
+    "invalid/cynefin-unquoted-item.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "rejected",
+        "12": "rejected"
+      },
+      "provenance": "Authored malformed cynefin source; every listed outcome was recorded from the pinned official parser."
+    },
+    "fixtures/er-attributes-keys.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature er example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/er-cardinalities.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature er example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/er-class-styles.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature er example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/er-dense.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature er example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "invalid/er-missing-label-target.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "rejected",
+        "12": "rejected"
+      },
+      "provenance": "Authored malformed er source; every listed outcome was recorded from the pinned official parser."
+    },
+    "fixtures/er-names-direction.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature er example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/er-no-attributes-only.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature er example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/er-word-cardinalities.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature er example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/eventmodeling-frames.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature eventmodeling example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/eventmodeling-gwt.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature eventmodeling example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "invalid/eventmodeling-missing-frame.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "rejected",
+        "12": "rejected"
+      },
+      "provenance": "Authored malformed eventmodeling source; every listed outcome was recorded from the pinned official parser."
+    },
+    "invalid/eventmodeling-unknown-type.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "rejected",
+        "12": "rejected"
+      },
+      "provenance": "Authored malformed eventmodeling source; every listed outcome was recorded from the pinned official parser."
+    },
+    "fixtures/flowchart-chained-ampersand.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature flowchart example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/flowchart-click-interactions.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature flowchart example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/flowchart-comments-entities.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature flowchart example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/flowchart-default-class.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature flowchart example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/flowchart-edge-animation.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature flowchart example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/flowchart-icons-html.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature flowchart example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/flowchart-links-text.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature flowchart example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/flowchart-mixed-chains.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature flowchart example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/flowchart-self-loop-parallel.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature flowchart example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/flowchart-semicolons-direction.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature flowchart example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/flowchart-shape-text-variants.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature flowchart example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/flowchart-subgraph-edges.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature flowchart example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "invalid/flowchart-unclosed-node.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "rejected",
+        "12": "rejected"
+      },
+      "provenance": "Authored malformed flowchart source; every listed outcome was recorded from the pinned official parser."
+    },
+    "fixtures/gantt-click-links.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature gantt example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/gantt-compact-sections.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature gantt example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "invalid/gantt-empty-metadata.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "rejected",
+        "12": "rejected"
+      },
+      "provenance": "Authored malformed gantt source; every listed outcome was recorded from the pinned official parser."
+    },
+    "fixtures/gantt-status.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature gantt example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "invalid/gantt-task-without-metadata.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "rejected",
+        "12": "rejected"
+      },
+      "provenance": "Authored malformed gantt source; every listed outcome was recorded from the pinned official parser."
+    },
+    "fixtures/gantt-tasks-tags.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature gantt example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/gantt-weekday-ticks.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature gantt example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/gitgraph-branches-merge.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature gitgraph example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "invalid/gitgraph-duplicate-branch.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "rejected",
+        "12": "rejected"
+      },
+      "provenance": "Authored malformed gitgraph source; every listed outcome was recorded from the pinned official parser."
+    },
+    "fixtures/gitgraph-hidden-labels.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature gitgraph example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/gitgraph-order-options.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature gitgraph example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/gitgraph-parallel.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature gitgraph example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/gitgraph-top-down.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature gitgraph example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "invalid/gitgraph-unknown-checkout.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "rejected",
+        "12": "rejected"
+      },
+      "provenance": "Authored malformed gitgraph source; every listed outcome was recorded from the pinned official parser."
+    },
+    "fixtures/ishikawa-causes.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature ishikawa example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/ishikawa-short.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature ishikawa example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "invalid/journey-missing-score.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "rejected",
+        "12": "rejected"
+      },
+      "provenance": "Authored malformed journey source; every listed outcome was recorded from the pinned official parser."
+    },
+    "fixtures/journey-no-sections.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature journey example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/journey-sections-actors.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature journey example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "invalid/journey-unknown-statement.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "rejected",
+        "12": "rejected"
+      },
+      "provenance": "Authored malformed journey source; every listed outcome was recorded from the pinned official parser."
+    },
+    "fixtures/kanban-metadata.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature kanban example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/kanban-simple.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature kanban example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "invalid/kanban-unclosed-column.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "rejected",
+        "12": "rejected"
+      },
+      "provenance": "Authored malformed kanban source; every listed outcome was recorded from the pinned official parser."
+    },
+    "invalid/kanban-unclosed-metadata.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "rejected",
+        "12": "rejected"
+      },
+      "provenance": "Authored malformed kanban source; every listed outcome was recorded from the pinned official parser."
+    },
+    "fixtures/mindmap-deep-text.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature mindmap example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/mindmap-markdown-icons.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature mindmap example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/mindmap-shapes.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature mindmap example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/mindmap-simple.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature mindmap example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "invalid/mindmap-two-roots.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "rejected",
+        "12": "rejected"
+      },
+      "provenance": "Authored malformed mindmap source; every listed outcome was recorded from the pinned official parser."
+    },
+    "invalid/mindmap-unclosed-shape.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "rejected",
+        "12": "rejected"
+      },
+      "provenance": "Authored malformed mindmap source; every listed outcome was recorded from the pinned official parser."
+    },
+    "fixtures/packet-bit-counts.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature packet example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/packet-ranges.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature packet example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "invalid/packet-reversed-range.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "rejected",
+        "12": "rejected"
+      },
+      "provenance": "Authored malformed packet source; every listed outcome was recorded from the pinned official parser."
+    },
+    "fixtures/packet-single-bits.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature packet example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "invalid/pie-missing-value.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "rejected",
+        "12": "rejected"
+      },
+      "provenance": "Authored malformed pie source; every listed outcome was recorded from the pinned official parser."
+    },
+    "invalid/pie-negative-value.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "rejected",
+        "12": "rejected"
+      },
+      "provenance": "Authored malformed pie source; every listed outcome was recorded from the pinned official parser."
+    },
+    "fixtures/pie-show-data.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature pie example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/pie-text-position.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature pie example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/pie-title-inline.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature pie example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "invalid/pie-unquoted-label.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "rejected",
+        "12": "rejected"
+      },
+      "provenance": "Authored malformed pie source; every listed outcome was recorded from the pinned official parser."
+    },
+    "invalid/quadrant-axis-without-text.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "rejected",
+        "12": "rejected"
+      },
+      "provenance": "Authored malformed quadrant source; every listed outcome was recorded from the pinned official parser."
+    },
+    "fixtures/quadrant-minimal.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature quadrant example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "invalid/quadrant-out-of-range.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "rejected",
+        "12": "rejected"
+      },
+      "provenance": "Authored malformed quadrant source; every listed outcome was recorded from the pinned official parser."
+    },
+    "fixtures/quadrant-points-styles.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature quadrant example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "invalid/quadrant-unclosed-point.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "rejected",
+        "12": "rejected"
+      },
+      "provenance": "Authored malformed quadrant source; every listed outcome was recorded from the pinned official parser."
+    },
+    "fixtures/radar-minimal.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature radar example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "invalid/radar-missing-axis-value.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "rejected",
+        "12": "rejected"
+      },
+      "provenance": "Authored malformed radar source; every listed outcome was recorded from the pinned official parser."
+    },
+    "fixtures/radar-multi-curves.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature radar example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/radar-options.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature radar example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "invalid/radar-unclosed-curve.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "rejected",
+        "12": "rejected"
+      },
+      "provenance": "Authored malformed radar source; every listed outcome was recorded from the pinned official parser."
+    },
+    "invalid/railroad-abnf-missing-expression.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "rejected",
+        "12": "rejected"
+      },
+      "provenance": "Authored malformed railroad source; every listed outcome was recorded from the pinned official parser."
+    },
+    "invalid/railroad-ebnf-missing-expression.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "rejected",
+        "12": "rejected"
+      },
+      "provenance": "Authored malformed railroad source; every listed outcome was recorded from the pinned official parser."
+    },
+    "invalid/railroad-ebnf-unclosed-group.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "rejected",
+        "12": "rejected"
+      },
+      "provenance": "Authored malformed railroad source; every listed outcome was recorded from the pinned official parser."
+    },
+    "invalid/railroad-ir-missing-expression.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "rejected",
+        "12": "rejected"
+      },
+      "provenance": "Authored malformed railroad source; every listed outcome was recorded from the pinned official parser."
+    },
+    "invalid/railroad-peg-unclosed-group.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "rejected",
+        "12": "rejected"
+      },
+      "provenance": "Authored malformed railroad source; every listed outcome was recorded from the pinned official parser."
+    },
+    "fixtures/requirement-direction-styles.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature requirement example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/requirement-simple.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature requirement example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/requirement-types-relations.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature requirement example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "invalid/requirement-unclosed-body.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "rejected",
+        "12": "rejected"
+      },
+      "provenance": "Authored malformed requirement source; every listed outcome was recorded from the pinned official parser."
+    },
+    "invalid/requirement-unknown-relation.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "rejected",
+        "12": "rejected"
+      },
+      "provenance": "Authored malformed requirement source; every listed outcome was recorded from the pinned official parser."
+    },
+    "invalid/requirement-unknown-risk.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "rejected",
+        "12": "rejected"
+      },
+      "provenance": "Authored malformed requirement source; every listed outcome was recorded from the pinned official parser."
+    },
+    "fixtures/sankey-basic-flow.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature sankey example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/sankey-csv-quotes.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature sankey example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "invalid/sankey-extra-column.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "rejected",
+        "12": "rejected"
+      },
+      "provenance": "Authored malformed sankey source; every listed outcome was recorded from the pinned official parser."
+    },
+    "invalid/sankey-missing-value.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "rejected",
+        "12": "rejected"
+      },
+      "provenance": "Authored malformed sankey source; every listed outcome was recorded from the pinned official parser."
+    },
+    "fixtures/sequence-activations.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature sequence example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/sequence-alias-breaks.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature sequence example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/sequence-arrows.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature sequence example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/sequence-autonumber-steps.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature sequence example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/sequence-boxes-colors.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature sequence example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/sequence-control-blocks.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature sequence example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/sequence-create-destroy.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature sequence example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/sequence-links-menus.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature sequence example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "invalid/sequence-missing-receiver.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "rejected",
+        "12": "rejected"
+      },
+      "provenance": "Authored malformed sequence source; every listed outcome was recorded from the pinned official parser."
+    },
+    "fixtures/sequence-notes.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature sequence example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/sequence-participant-kinds.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature sequence example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/sequence-rect-entities.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature sequence example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/sequence-self-nested.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature sequence example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "invalid/sequence-unclosed-loop.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "rejected",
+        "12": "rejected"
+      },
+      "provenance": "Authored malformed sequence source; every listed outcome was recorded from the pinned official parser."
+    },
+    "fixtures/sequence-wrap.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature sequence example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/state-basics.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature state example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/state-classes-dense.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature state example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/state-comments-spaces.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature state example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/state-composite-choice-fork.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature state example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/state-descriptions.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature state example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/state-direction-br.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature state example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "invalid/state-missing-target.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "rejected",
+        "12": "rejected"
+      },
+      "provenance": "Authored malformed state source; every listed outcome was recorded from the pinned official parser."
+    },
+    "fixtures/state-nested-deep.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature state example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/state-notes-concurrency.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature state example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/state-old-header.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature state example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/swimlane-labels.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature swimlane example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "invalid/swimlane-missing-target.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "rejected",
+        "12": "rejected"
+      },
+      "provenance": "Authored malformed swimlane source; every listed outcome was recorded from the pinned official parser."
+    },
+    "fixtures/swimlane-process.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature swimlane example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "invalid/swimlane-unclosed-lane.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "rejected",
+        "12": "rejected"
+      },
+      "provenance": "Authored malformed swimlane source; every listed outcome was recorded from the pinned official parser."
+    },
+    "invalid/timeline-event-in-section.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "rejected",
+        "12": "rejected"
+      },
+      "provenance": "Authored malformed timeline source; every listed outcome was recorded from the pinned official parser."
+    },
+    "fixtures/timeline-multiple-events.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature timeline example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "invalid/timeline-orphan-event.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "rejected",
+        "12": "rejected"
+      },
+      "provenance": "Authored malformed timeline source; every listed outcome was recorded from the pinned official parser."
+    },
+    "fixtures/timeline-plain.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature timeline example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/timeline-sections-breaks.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature timeline example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/timeline-top-down.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature timeline example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/treemap-classes-format.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature treemap example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/treemap-flat.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature treemap example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/treemap-hierarchy.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature treemap example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "invalid/treemap-text-value.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "rejected",
+        "12": "rejected"
+      },
+      "provenance": "Authored malformed treemap source; every listed outcome was recorded from the pinned official parser."
+    },
+    "invalid/treemap-unquoted-name.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "rejected",
+        "12": "rejected"
+      },
+      "provenance": "Authored malformed treemap source; every listed outcome was recorded from the pinned official parser."
+    },
+    "fixtures/treeview-basic-tree.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature treeview example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/treeview-icons.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature treeview example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "invalid/treeview-unclosed-label.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "rejected",
+        "12": "rejected"
+      },
+      "provenance": "Authored malformed treeview source; every listed outcome was recorded from the pinned official parser."
+    },
+    "fixtures/usecase-core.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "rejected",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature usecase example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "invalid/usecase-missing-target.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "rejected",
+        "12": "rejected"
+      },
+      "provenance": "Authored malformed usecase source; every listed outcome was recorded from the pinned official parser."
+    },
+    "invalid/usecase-unclosed-boundary.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "rejected",
+        "12": "rejected"
+      },
+      "provenance": "Authored malformed usecase source; every listed outcome was recorded from the pinned official parser."
+    },
+    "invalid/venn-missing-set.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "rejected",
+        "12": "rejected"
+      },
+      "provenance": "Authored malformed venn source; every listed outcome was recorded from the pinned official parser."
+    },
+    "fixtures/venn-styles.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature venn example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/venn-three.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature venn example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/venn-two-set-text.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature venn example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "invalid/venn-unknown-union.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "rejected",
+        "12": "rejected"
+      },
+      "provenance": "Authored malformed venn source; every listed outcome was recorded from the pinned official parser."
+    },
+    "invalid/wardley-bad-coordinates.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "rejected",
+        "12": "rejected"
+      },
+      "provenance": "Authored malformed wardley source; every listed outcome was recorded from the pinned official parser."
+    },
+    "fixtures/wardley-tea-shop.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature wardley example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "invalid/wardley-unclosed-coordinates.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "rejected",
+        "12": "rejected"
+      },
+      "provenance": "Authored malformed wardley source; every listed outcome was recorded from the pinned official parser."
+    },
+    "fixtures/xychart-line-only.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature xychart example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/xychart-mixed.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature xychart example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/xychart-numeric-negative.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Per-feature xychart example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "invalid/xychart-text-value.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "rejected",
+        "12": "rejected"
+      },
+      "provenance": "Authored malformed xychart source; every listed outcome was recorded from the pinned official parser."
+    },
+    "invalid/xychart-unclosed-series.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "rejected",
+        "12": "rejected"
+      },
+      "provenance": "Authored malformed xychart source; every listed outcome was recorded from the pinned official parser."
     }
   }
 }

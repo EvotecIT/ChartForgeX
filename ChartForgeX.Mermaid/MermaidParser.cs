@@ -264,6 +264,8 @@ public sealed partial class MermaidParser {
         };
 
         MermaidGanttParser.ParseStatements(document, lines, header.Line + 1, result);
+        if (ReadFrontMatterScalar(document.FrontMatter, "displayMode") is { } displayMode && displayMode != "gantt")
+            Add(result, 1, 1, 3, MermaidDiagnosticSeverity.Warning, "Mermaid Gantt displayMode '" + displayMode + "' is retained; every task keeps its own row.", MermaidDiagnosticCodes.UnsupportedConfiguration);
         return document;
     }
 
@@ -493,8 +495,10 @@ public sealed partial class MermaidParser {
             case "xychart":
             case "xychartbeta":
                 return new DiagramDescriptor(MermaidDiagramKind.XYChart, tokens[0], direction);
+            case "block":
             case "blockbeta":
                 return new DiagramDescriptor(MermaidDiagramKind.Block, tokens[0], string.Empty);
+            case "packet":
             case "packetbeta":
                 return new DiagramDescriptor(MermaidDiagramKind.Packet, tokens[0], string.Empty);
             case "architecturebeta":
@@ -503,6 +507,7 @@ public sealed partial class MermaidParser {
                 return new DiagramDescriptor(MermaidDiagramKind.Kanban, tokens[0], string.Empty);
             case "radarbeta":
                 return new DiagramDescriptor(MermaidDiagramKind.Radar, tokens[0], string.Empty);
+            case "treemap":
             case "treemapbeta":
                 return new DiagramDescriptor(MermaidDiagramKind.Treemap, tokens[0], string.Empty);
             case "c4context":
@@ -526,6 +531,7 @@ public sealed partial class MermaidParser {
                 return new DiagramDescriptor(MermaidDiagramKind.TreeView, tokens[0], string.Empty);
             case "zenuml":
                 return new DiagramDescriptor(MermaidDiagramKind.ZenUml, tokens[0], string.Empty);
+            case "agentflow":
             case "agentflowbeta":
                 return new DiagramDescriptor(MermaidDiagramKind.Agentflow, tokens[0], direction);
             case "railroadbeta":

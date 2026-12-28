@@ -42,7 +42,9 @@ public sealed class MermaidFlowchartLabelDepthTests {
     [Theory]
     [InlineData("Ready #amp; done #35;", "Ready & done #", false)]
     [InlineData("&lt;br&gt; #lt;script#gt;", "<br> <script>", false)]
-    [InlineData("<b>Plain</b>", "<b>Plain</b>", true)]
+    [InlineData("<b>Plain</b> <em>text</em>", "Plain text", false)]
+    [InlineData("<b>Open", "<b>Open", true)]
+    [InlineData("<u>Plain</u>", "<u>Plain</u>", true)]
     [InlineData("$$x^2$$", "$$x^2$$", true)]
     public void EntityEscapesAreInertTextAndUnsupportedMarkupIsDiagnosed(string label, string displayed, bool warning) {
         var result = MermaidRenderer.Render("flowchart LR\nA[\"" + label + "\"] --> B");
@@ -65,10 +67,10 @@ public sealed class MermaidFlowchartLabelDepthTests {
 
     [Theory]
     [InlineData("  A[\"`[Review](x)`\"]", "`[Review](x)`", MermaidDiagnosticCodes.UnsupportedStatement, 3, 1)]
-    [InlineData("  A[\"<b>Review</b>\"]", "<b>Review</b>", MermaidDiagnosticCodes.UnsupportedStatement, 3, 1)]
+    [InlineData("  A[\"<u>Review</u>\"]", "<u>Review</u>", MermaidDiagnosticCodes.UnsupportedStatement, 3, 1)]
     [InlineData("  A[\"$$x^2$$\"]", "$$x^2$$", MermaidDiagnosticCodes.UnsupportedStatement, 3, 1)]
     [InlineData("  A@{ label: \"`[Review](x)`\" }", "`[Review](x)`", MermaidDiagnosticCodes.UnsupportedStatement, 14, 15)]
-    [InlineData("  A@{ label: \"<b>Review</b>\" }", "<b>Review</b>", MermaidDiagnosticCodes.UnsupportedStatement, 14, 15)]
+    [InlineData("  A@{ label: \"<u>Review</u>\" }", "<u>Review</u>", MermaidDiagnosticCodes.UnsupportedStatement, 14, 15)]
     [InlineData("  A@{ label: \"$$x^2$$\" }", "$$x^2$$", MermaidDiagnosticCodes.UnsupportedStatement, 14, 9)]
     public void ReplacedLabelDiagnosticsLocateTheDeclarationWithoutMovingTheOriginalNodeReference(
         string declaration, string label, string code, int column, int length) {

@@ -1,0 +1,12 @@
+swimlane-beta LR
+    subgraph Customer
+        order[Place order]
+        receive[Receive goods]
+    end
+    subgraph Warehouse
+        pick[Pick items]
+        ship[Ship]
+    end
+    order --> pick
+    pick --> ship
+    ship --> receive

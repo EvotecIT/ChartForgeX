@@ -50,6 +50,16 @@ public sealed class TopologyPaletteTrunkTests {
         Assert.Equal(fresh.ToPng(), changed.ToPng());
     }
 
+    [Fact]
+    public void ADifferentMarkerWidthLeavesTheSharedTrunk() {
+        TopologyDenseRoutePlanner.ClearPlanCache();
+        var chart = FanIn(false); foreach (var edge in chart.Edges) { edge.PaletteIndex = 0; edge.TargetMarkerStyle = new TopologyMarkerStyle(); }
+        var options = Options(); Assert.Equal(1, Count(XDocument.Parse(chart.Prepare(options).ToSvg()), "topology-marker"));
+        chart.Edges[1].TargetMarkerStyle!.Width = 2;
+        var svg = XDocument.Parse(chart.Prepare(options).ToSvg());
+        Assert.Null(Owner(svg, "e1").Attribute("data-trunk-owner-id")); Assert.Equal(2, Count(svg, "topology-marker"));
+    }
+
     [Theory]
     [InlineData("default")]
     [InlineData("explicit")]

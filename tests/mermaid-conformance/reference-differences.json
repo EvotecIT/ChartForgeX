@@ -1,0 +1,917 @@
+{
+  "fixtures": {
+    "c4-context-boundaries": {
+      "reason": "A native card without a sprite carries a one-letter symbol for its kind.",
+      "onlyNative": [
+        "S"
+      ]
+    },
+    "c4-style-shapes-native": {
+      "reason": "Mermaid stores legend text without drawing it; the native diagram shows a legend. A native card without a sprite carries a one-letter symbol for its kind.",
+      "onlyNative": [
+        "C",
+        "Data",
+        "Legend",
+        "tier"
+      ]
+    },
+    "class-namespaces-notes": {
+      "reason": "A backslash-n in a note starts a new line natively; Mermaid shows it as typed.",
+      "onlyMermaid": [
+        "nand"
+      ],
+      "onlyNative": [
+        "and"
+      ]
+    },
+    "class-native-notes-generics": {
+      "reason": "A backslash-n in a note starts a new line natively; Mermaid shows it as typed.",
+      "onlyMermaid": [
+        "nTyped"
+      ],
+      "onlyNative": [
+        "Typed"
+      ]
+    },
+    "cynefin-source-semantics": {
+      "reason": "Mermaid shows three items per domain and a \"+1 more\" line; the native map shows every item.",
+      "onlyMermaid": [
+        "+1",
+        "more"
+      ],
+      "onlyNative": [
+        "Four"
+      ]
+    },
+    "er-alias-attributes": {
+      "reason": "The native entity table has a header row that names its columns.",
+      "onlyNative": [
+        "Description",
+        "Key",
+        "Name",
+        "Type"
+      ]
+    },
+    "er-attributes-keys": {
+      "reason": "The native entity table has a header row that names its columns.",
+      "onlyNative": [
+        "Description",
+        "Key",
+        "Name",
+        "Type"
+      ]
+    },
+    "er-basic": {
+      "reason": "The native entity table has a header row that names its columns.",
+      "onlyNative": [
+        "Key",
+        "Name",
+        "Type"
+      ]
+    },
+    "er-class-styles": {
+      "reason": "The native entity table has a header row that names its columns.",
+      "onlyNative": [
+        "Name",
+        "Type"
+      ]
+    },
+    "er-names-direction": {
+      "reason": "The native entity table has a header row that names its columns.",
+      "onlyNative": [
+        "Name",
+        "Type"
+      ]
+    },
+    "er-native-groups": {
+      "reason": "Mermaid's own ELK layout fails on relationships that end at a group; the native renderer draws them.",
+      "mermaidFails": [
+        "org.eclipse.elk.graph.json.JsonImportException: Referenced shape does not exist: entity-Domain-1"
+      ]
+    },
+    "er-native-styles": {
+      "reason": "The native entity table has a header row that names its columns.",
+      "onlyNative": [
+        "Description",
+        "Key",
+        "Name",
+        "Type"
+      ]
+    },
+    "er-no-attributes-only": {
+      "reason": "The native entity table has a header row that names its columns.",
+      "onlyNative": [
+        "Name",
+        "Type"
+      ]
+    },
+    "er-notation": {
+      "reason": "The native entity table has a header row that names its columns.",
+      "onlyNative": [
+        "Description",
+        "Key",
+        "Name",
+        "Type"
+      ]
+    },
+    "eventmodeling-basic": {
+      "reason": "Native cards show the frame number and the entity type written in the source. Mermaid spells out the read-model and stream lanes and hides the data body the native card lists.",
+      "onlyMermaid": [
+        "C",
+        "RM",
+        "Stream"
+      ],
+      "onlyNative": [
+        "-",
+        "01",
+        "02",
+        "03",
+        "04",
+        "05",
+        "06",
+        "Event",
+        "Events",
+        "Number",
+        "Processor",
+        "ReadModel",
+        "String",
+        "Ui",
+        "reset"
+      ]
+    },
+    "eventmodeling-frames": {
+      "reason": "Native cards show the frame number and the entity type written in the source.",
+      "onlyNative": [
+        "01",
+        "02",
+        "03",
+        "04",
+        "05",
+        "Event",
+        "ReadModel",
+        "String",
+        "Ui"
+      ]
+    },
+    "eventmodeling-gwt": {
+      "reason": "Native cards show the frame number and the entity type written in the source.",
+      "onlyNative": [
+        "01",
+        "02",
+        "Event"
+      ]
+    },
+    "flowchart-native-shape-catalog-a": {
+      "reason": "Mermaid writes the console prompt as text; the native shape draws it.",
+      "onlyMermaid": [
+        "_"
+      ]
+    },
+    "gantt-axis-format": {
+      "reason": "The native time axis picks its own tick dates for the available width; the tasks and date format are the same.",
+      "onlyMermaid": [
+        "Fri",
+        "Tue"
+      ]
+    },
+    "gantt-basic": {
+      "reason": "The native time axis picks its own tick dates for the available width; the tasks and date format are the same.",
+      "onlyMermaid": [
+        "02",
+        "04",
+        "06",
+        "08",
+        "10",
+        "12"
+      ]
+    },
+    "gantt-clock-precision": {
+      "reason": "The native time axis picks its own tick dates for the available width; the tasks and date format are the same.",
+      "onlyMermaid": [
+        "1975-01-01",
+        "1985-01-01",
+        "1995-01-01",
+        "2005-01-01",
+        "2015-01-01",
+        "2025-01-01"
+      ]
+    },
+    "gantt-duration-calendar": {
+      "reason": "The native time axis picks its own tick dates for the available width; the tasks and date format are the same.",
+      "onlyMermaid": [
+        "2026-02-01",
+        "2026-02-08",
+        "2026-02-15",
+        "2026-02-22",
+        "2026-03-01",
+        "2026-03-08"
+      ],
+      "onlyNative": [
+        "2026-01-31",
+        "2026-02-07",
+        "2026-02-14",
+        "2026-02-21",
+        "2026-02-28",
+        "2026-03-07"
+      ]
+    },
+    "gantt-duration-units": {
+      "reason": "The native time axis picks its own tick dates for the available width; the tasks and date format are the same.",
+      "onlyMermaid": [
+        "2024-04-01",
+        "2024-10-01",
+        "2025-04-01",
+        "2025-10-01"
+      ]
+    },
+    "gantt-input-dates": {
+      "reason": "The native time axis picks its own tick dates for the available width; the tasks and date format are the same.",
+      "onlyMermaid": [
+        "2026-04-05",
+        "2026-04-12",
+        "2026-04-19",
+        "2026-04-26",
+        "2026-05-03",
+        "2026-05-10",
+        "2026-05-17",
+        "2026-05-24",
+        "2026-05-31",
+        "2026-06-07",
+        "2026-06-14",
+        "2026-06-21",
+        "2026-06-28"
+      ],
+      "onlyNative": [
+        "2026-04-01",
+        "2026-04-15",
+        "2026-04-29",
+        "2026-05-13",
+        "2026-05-27",
+        "2026-06-10",
+        "2026-06-24"
+      ]
+    },
+    "gantt-repeated-calendar": {
+      "reason": "The native time axis picks its own tick dates for the available width; the tasks and date format are the same.",
+      "onlyMermaid": [
+        "2026-01-06"
+      ]
+    },
+    "gantt-status": {
+      "reason": "The native time axis picks its own tick dates for the available width; the tasks and date format are the same.",
+      "onlyMermaid": [
+        "06",
+        "08",
+        "10",
+        "12",
+        "14",
+        "16"
+      ]
+    },
+    "gantt-tasks-tags": {
+      "reason": "The native time axis picks its own tick dates for the available width; the tasks and date format are the same.",
+      "onlyMermaid": [
+        "2014-01-07",
+        "2014-01-09",
+        "2014-01-11",
+        "2014-01-13",
+        "2014-01-15",
+        "2014-01-17",
+        "2014-01-19",
+        "2014-01-21",
+        "2014-01-23",
+        "2014-01-25",
+        "2014-01-27"
+      ],
+      "onlyNative": [
+        "2014-01-06",
+        "2014-01-10",
+        "2014-01-14",
+        "2014-01-18",
+        "2014-01-22",
+        "2014-01-26"
+      ]
+    },
+    "gantt-unix-seconds": {
+      "reason": "Mermaid also shows today on a task from 1970 and stretches the axis; the native axis covers the authored seconds.",
+      "onlyMermaid": [
+        "1975-01-01",
+        "1980-01-01",
+        "1985-01-01",
+        "1990-01-01",
+        "1995-01-01",
+        "2000-01-01",
+        "2005-01-01",
+        "2010-01-01",
+        "2015-01-01",
+        "2020-01-01",
+        "2025-01-01"
+      ],
+      "onlyNative": [
+        "2026-01-02",
+        "2026-01-03",
+        "2026-01-04"
+      ]
+    },
+    "gantt-until": {
+      "reason": "The native time axis picks its own tick dates for the available width; the tasks and date format are the same.",
+      "onlyMermaid": [
+        "2026-01-06",
+        "2026-01-08",
+        "2026-01-10",
+        "2026-01-12",
+        "2026-01-14"
+      ]
+    },
+    "gitgraph-basic": {
+      "reason": "The native cherry-pick marker carries the letter c where Mermaid draws a cherry.",
+      "onlyNative": [
+        "c"
+      ]
+    },
+    "gitgraph-branches-merge": {
+      "reason": "Commits without an authored id are numbered; Mermaid makes up a new random id on every render.",
+      "onlyMermaid": [
+        "commit"
+      ],
+      "onlyNative": [
+        "commit-1",
+        "commit-3",
+        "commit-5",
+        "commit-7"
+      ]
+    },
+    "gitgraph-cherry-pick-parent": {
+      "reason": "The native cherry-pick marker carries the letter c where Mermaid draws a cherry.",
+      "onlyNative": [
+        "c"
+      ]
+    },
+    "gitgraph-order-options": {
+      "reason": "The native cherry-pick marker carries the letter c where Mermaid draws a cherry.",
+      "onlyNative": [
+        "c"
+      ]
+    },
+    "gitgraph-parallel": {
+      "reason": "The native graph shows the authored commit message; Mermaid only shows the id.",
+      "onlyMermaid": [
+        "4"
+      ],
+      "onlyNative": [
+        "message",
+        "with"
+      ]
+    },
+    "journey-actors-sections": {
+      "reason": "The native score axis labels its five levels; Mermaid shows a face for each score.",
+      "onlyNative": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ]
+    },
+    "journey-basic": {
+      "reason": "The native score axis labels its five levels; Mermaid shows a face for each score.",
+      "onlyNative": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ]
+    },
+    "journey-no-sections": {
+      "reason": "The native score axis labels its five levels; Mermaid shows a face for each score.",
+      "onlyNative": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ]
+    },
+    "journey-sections-actors": {
+      "reason": "The native score axis labels its five levels; Mermaid shows a face for each score.",
+      "onlyNative": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ]
+    },
+    "kanban-basic": {
+      "reason": "Native columns count their cards, and card metadata names each field.",
+      "onlyNative": [
+        "0",
+        "1",
+        "Assigned",
+        "High",
+        "Priority",
+        "Ticket",
+        "Very",
+        "tasks"
+      ]
+    },
+    "kanban-metadata": {
+      "reason": "Native columns count their cards, and card metadata names each field.",
+      "onlyNative": [
+        "1",
+        "2",
+        "Assigned",
+        "High",
+        "Low",
+        "Priority",
+        "Ticket",
+        "Very",
+        "tasks"
+      ]
+    },
+    "kanban-simple": {
+      "reason": "Native columns count their cards, and card metadata names each field.",
+      "onlyNative": [
+        "1",
+        "2",
+        "tasks"
+      ]
+    },
+    "kanban-source-geometry": {
+      "reason": "Native columns count their cards, and card metadata names each field. Mermaid also draws the accessibility lines of this source as cards.",
+      "onlyMermaid": [
+        "An",
+        "Source-sized",
+        "accDescr",
+        "accTitle",
+        "and",
+        "board",
+        "cards",
+        "completed",
+        "delivery",
+        "dense",
+        "empty",
+        "facts.",
+        "full",
+        "lane",
+        "one",
+        "ordered",
+        "retain",
+        "source",
+        "task",
+        "twelve"
+      ],
+      "onlyNative": [
+        "0",
+        "Assigned",
+        "High",
+        "Normal",
+        "Priority",
+        "Ticket",
+        "lanes",
+        "tasks"
+      ]
+    },
+    "mindmap-basic": {
+      "reason": "Class and icon modifiers may follow a node on its line natively; Mermaid shows them as text and needs a line of their own.",
+      "onlyMermaid": [
+        "fa",
+        "fa-table",
+        "important"
+      ],
+      "onlyNative": [
+        "TableArtifact"
+      ]
+    },
+    "pie-basic": {
+      "reason": "Native slices show one decimal place; Mermaid rounds to a whole percent. Thousands get a separator.",
+      "onlyMermaid": [
+        "1260",
+        "5%",
+        "94%"
+      ],
+      "onlyNative": [
+        "0.7%",
+        "1",
+        "260",
+        "5.1%",
+        "94.2%"
+      ]
+    },
+    "pie-show-data": {
+      "reason": "Native slices show one decimal place; Mermaid rounds to a whole percent.",
+      "onlyMermaid": [
+        "40%",
+        "46%",
+        "5%",
+        "9%"
+      ],
+      "onlyNative": [
+        "39.8%",
+        "4.6%",
+        "46.3%",
+        "9.3%"
+      ]
+    },
+    "pie-text-position": {
+      "reason": "Native slices show one decimal place; Mermaid rounds to a whole percent.",
+      "onlyMermaid": [
+        "17%",
+        "3%",
+        "79%"
+      ],
+      "onlyNative": [
+        "15",
+        "17.5%",
+        "3.1%",
+        "386",
+        "79.4%",
+        "85"
+      ]
+    },
+    "pie-title-inline": {
+      "reason": "The native legend lists the value beside its share, and a slice shows its shortened name where it fits.",
+      "onlyNative": [
+        "10",
+        "90",
+        "m"
+      ]
+    },
+    "quadrant-basic": {
+      "reason": "The native axes label their 0 and 1 ends.",
+      "onlyNative": [
+        "0",
+        "1"
+      ]
+    },
+    "quadrant-minimal": {
+      "reason": "The native axes label their 0 and 1 ends.",
+      "onlyNative": [
+        "1"
+      ]
+    },
+    "quadrant-no-points": {
+      "reason": "The native axes label their 0 and 1 ends.",
+      "onlyNative": [
+        "0",
+        "1"
+      ]
+    },
+    "quadrant-points-styles": {
+      "reason": "The native axes label their 0 and 1 ends.",
+      "onlyNative": [
+        "0",
+        "1"
+      ]
+    },
+    "radar-basic": {
+      "reason": "Native rings show the value they stand for.",
+      "onlyNative": [
+        "20",
+        "40",
+        "60",
+        "80"
+      ]
+    },
+    "radar-capped-circle": {
+      "reason": "Native rings show the value they stand for.",
+      "onlyNative": [
+        "15.63",
+        "25",
+        "3.13",
+        "34.38",
+        "43.75",
+        "53.13",
+        "6.25",
+        "62.5",
+        "71.88",
+        "81.25",
+        "90.63"
+      ]
+    },
+    "radar-capped-polygon": {
+      "reason": "Native rings show the value they stand for.",
+      "onlyNative": [
+        "15.63",
+        "25",
+        "3.13",
+        "34.38",
+        "43.75",
+        "53.13",
+        "6.25",
+        "62.5",
+        "71.88",
+        "81.25",
+        "90.63"
+      ]
+    },
+    "radar-circle": {
+      "reason": "Native rings show the value they stand for.",
+      "onlyNative": [
+        "33.33",
+        "66.67"
+      ]
+    },
+    "radar-curve-tension": {
+      "reason": "Native rings show the value they stand for.",
+      "onlyNative": [
+        "20",
+        "40",
+        "60",
+        "80"
+      ]
+    },
+    "radar-fractional-guides": {
+      "reason": "Native rings show the value they stand for.",
+      "onlyNative": [
+        "40",
+        "80"
+      ]
+    },
+    "radar-layout": {
+      "reason": "Native rings show the value they stand for.",
+      "onlyNative": [
+        "20",
+        "40",
+        "80"
+      ]
+    },
+    "radar-minimal": {
+      "reason": "Native rings show the value they stand for.",
+      "onlyNative": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ]
+    },
+    "radar-multi-curves": {
+      "reason": "Native rings show the value they stand for.",
+      "onlyNative": [
+        "20",
+        "40",
+        "60",
+        "80"
+      ]
+    },
+    "radar-options": {
+      "reason": "Native rings show the value they stand for.",
+      "onlyNative": [
+        "1.25",
+        "2.5",
+        "3.75"
+      ]
+    },
+    "radar-theme": {
+      "reason": "Native rings show the value they stand for.",
+      "onlyNative": [
+        "20",
+        "40",
+        "60",
+        "80"
+      ]
+    },
+    "railroad-abnf-native": {
+      "reason": "The native diagram names repetition limits, rule kinds and predicates in words.",
+      "onlyMermaid": [
+        "%x2E-2F"
+      ],
+      "onlyNative": [
+        "0..unbounded",
+        "1..unbounded",
+        "2..4",
+        "Address",
+        "U+002E",
+        "U+002F",
+        "case",
+        "grammar",
+        "ignore"
+      ]
+    },
+    "railroad-ebnf-native": {
+      "reason": "The native diagram names repetition limits, rule kinds and predicates in words.",
+      "onlyMermaid": [
+        "-"
+      ],
+      "onlyNative": [
+        "0..unbounded",
+        "Identifier",
+        "alternative",
+        "an",
+        "except",
+        "grammar",
+        "not"
+      ]
+    },
+    "railroad-ir-native": {
+      "reason": "The native diagram names repetition limits, rule kinds and predicates in words.",
+      "onlyNative": [
+        "0..unbounded",
+        "1..unbounded",
+        "Expression",
+        "grammar"
+      ]
+    },
+    "railroad-peg-native": {
+      "reason": "The native diagram names repetition limits, rule kinds and predicates in words.",
+      "onlyMermaid": [
+        "."
+      ],
+      "onlyNative": [
+        "0..unbounded",
+        "2",
+        "3",
+        "Identifier",
+        "any",
+        "assert",
+        "character",
+        "consumption",
+        "grammar",
+        "next",
+        "no",
+        "not"
+      ]
+    },
+    "sankey-basic-flow": {
+      "reason": "Native labels keep the authored value precision; Mermaid rounds to two decimals.",
+      "onlyMermaid": [
+        "0.6",
+        "124.73",
+        "26.86",
+        "280.32",
+        "307.78"
+      ],
+      "onlyNative": [
+        "0.597",
+        "124.729",
+        "26.862",
+        "280.322",
+        "307.781"
+      ]
+    },
+    "sankey-csv-quotes": {
+      "reason": "Native labels keep the authored value precision; Mermaid rounds to two decimals.",
+      "onlyMermaid": [
+        "193.03",
+        "263.7",
+        "342.17",
+        "382.17",
+        "70.67"
+      ],
+      "onlyNative": [
+        "193.026",
+        "263.698",
+        "342.165",
+        "382.165",
+        "70.672"
+      ]
+    },
+    "sequence-basic": {
+      "reason": "Mermaid 12.4.1 fails to draw this accepted source.",
+      "mermaidFails": [
+        "Cannot read properties of null (reading 'class')"
+      ]
+    },
+    "sequence-control-blocks": {
+      "reason": "Native fragments name each branch keyword, such as else and option, before its condition.",
+      "onlyNative": [
+        "and",
+        "else",
+        "option"
+      ]
+    },
+    "sequence-links-menus": {
+      "reason": "Participant links stay in the source and report a warning; there is no native menu.",
+      "onlyMermaid": [
+        "Dashboard",
+        "Wiki"
+      ]
+    },
+    "sequence-native-depth": {
+      "reason": "Native fragments name each branch keyword, such as else and option, before its condition.",
+      "onlyNative": [
+        "and",
+        "option"
+      ]
+    },
+    "sequence-rich": {
+      "reason": "Native fragments name each branch keyword, such as else and option, before its condition.",
+      "onlyMermaid": [
+        "Dashboard"
+      ],
+      "onlyNative": [
+        "else"
+      ]
+    },
+    "state-floating-note": {
+      "reason": "Mermaid accepts a floating note and draws nothing; the native diagram shows it.",
+      "onlyNative": [
+        "--",
+        "Phantom",
+        "Remember"
+      ]
+    },
+    "treemap-classes-format": {
+      "reason": "Tiles too small for Mermaid's text keep their value in the native map.",
+      "onlyNative": [
+        "$100"
+      ]
+    },
+    "treemap-grouped-values": {
+      "reason": "The smallest tile shows its name without its value; Mermaid shortens the name instead.",
+      "onlyMermaid": [
+        "...",
+        "123.5"
+      ]
+    },
+    "xychart-basic": {
+      "reason": "The native chart has a legend and picks its own ticks; thousands are shortened.",
+      "onlyMermaid": [
+        "10",
+        "30",
+        "50",
+        "70",
+        "90"
+      ],
+      "onlyNative": [
+        "1",
+        "Bar",
+        "Line"
+      ]
+    },
+    "xychart-horizontal": {
+      "reason": "The native chart has a legend and picks its own ticks; thousands are shortened.",
+      "onlyNative": [
+        "1",
+        "Bar",
+        "Line"
+      ]
+    },
+    "xychart-mixed": {
+      "reason": "The native chart has a legend and picks its own ticks; thousands are shortened.",
+      "onlyMermaid": [
+        "10000",
+        "10500",
+        "11000",
+        "4000",
+        "4500",
+        "5000",
+        "5500",
+        "6000",
+        "6500",
+        "7000",
+        "7500",
+        "8000",
+        "8500",
+        "9000",
+        "9500"
+      ],
+      "onlyNative": [
+        "1",
+        "10k",
+        "11k",
+        "4k",
+        "5k",
+        "6k",
+        "7k",
+        "8k",
+        "9k",
+        "Bar",
+        "Line"
+      ]
+    },
+    "xychart-numeric-negative": {
+      "reason": "The native chart has a legend and picks its own ticks; thousands are shortened.",
+      "onlyMermaid": [
+        "-0.2",
+        "0.2",
+        "0.4",
+        "0.6",
+        "0.8",
+        "1.2",
+        "1.4",
+        "1.6",
+        "1.8",
+        "2.2",
+        "2.4"
+      ],
+      "onlyNative": [
+        "-0.5",
+        "0.5",
+        "1.5",
+        "2.5"
+      ]
+    },
+    "xychart-stable": {
+      "reason": "The native chart has a legend and picks its own ticks; thousands are shortened.",
+      "onlyMermaid": [
+        "15",
+        "25",
+        "35",
+        "45",
+        "5"
+      ]
+    }
+  }
+}

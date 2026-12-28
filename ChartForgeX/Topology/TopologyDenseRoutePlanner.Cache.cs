@@ -214,7 +214,8 @@ internal static partial class TopologyDenseRoutePlanner {
             (int?)edge.TargetMarker, edge.TargetPortId?.Length + ":" + edge.TargetPortId,
             selected ?? options.SelectedEdgeIds.Contains(edge.Id), highlighted ?? highlight.IsEdgeHighlighted(edge))
         + (edge.TargetMarkerStyle == null ? string.Empty : "|marker:" + edge.TargetMarkerStyle.Scale.ToString("R", CultureInfo.InvariantCulture)
-            + ":" + edge.TargetMarkerStyle.Offset.ToString("R", CultureInfo.InvariantCulture) + ":" + edge.TargetMarkerStyle.StrokeWidth?.ToString("R", CultureInfo.InvariantCulture))
+            + ":" + edge.TargetMarkerStyle.Offset.ToString("R", CultureInfo.InvariantCulture) + ":" + edge.TargetMarkerStyle.StrokeWidth?.ToString("R", CultureInfo.InvariantCulture)
+            + ":" + edge.TargetMarkerStyle.Width.ToString("R", CultureInfo.InvariantCulture))
         + (edge.Interpolation.HasValue ? "|interpolation:" + (int)edge.Interpolation.Value
             + ":" + edge.InterpolationCornerBlendLength?.ToString("R", CultureInfo.InvariantCulture) : string.Empty)
         + (TopologyPreparedEdgePlan.Units(edge) != 1 ? "|preparedUnits:" + TopologyPreparedEdgePlan.Units(edge).ToString("R", CultureInfo.InvariantCulture) : string.Empty)

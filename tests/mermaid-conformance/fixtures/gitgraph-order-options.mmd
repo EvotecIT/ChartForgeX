@@ -1,0 +1,16 @@
+---
+config:
+  gitGraph:
+    mainBranchName: trunk
+    rotateCommitLabel: false
+---
+gitGraph LR:
+    commit id: "one"
+    branch hotfix order: 3
+    commit id: "fix"
+    switch trunk
+    branch feature order: 1
+    commit id: "feature work"
+    checkout trunk
+    merge hotfix
+    cherry-pick id: "feature work"

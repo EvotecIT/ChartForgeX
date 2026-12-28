@@ -1,0 +1,29 @@
+sequenceDiagram
+    actor User
+    participant API
+    participant DB
+    loop Every minute
+        User->>API: Poll
+    end
+    alt Found
+        API->>DB: Read
+        DB-->>API: Row
+    else Missing
+        API-->>User: 404
+    end
+    opt Cached
+        API->>API: Store
+    end
+    par Notify
+        API->>User: Mail
+    and Log
+        API->>DB: Append
+    end
+    critical Commit
+        API->>DB: Commit
+    option Timeout
+        API->>API: Roll back
+    end
+    break When it fails
+        API-->>User: Error
+    end

@@ -397,9 +397,9 @@ public sealed class VisualArtifactInterchangeTopologyEdge {
     public TopologyEdgeRouting Routing { get; set; }
     /// <summary>Gets or sets the emphasis.</summary>
     public TopologyEdgeEmphasis Emphasis { get; set; }
-    /// <summary>Gets or sets the optional source marker.</summary>
+    /// <summary>Gets or sets the optional source marker. Containment requires version 3.</summary>
     public TopologyMarkerKind? SourceMarker { get; set; }
-    /// <summary>Gets or sets the optional target marker.</summary>
+    /// <summary>Gets or sets the optional target marker. Containment requires version 3.</summary>
     public TopologyMarkerKind? TargetMarker { get; set; }
     /// <summary>Gets or sets the optional stroke width.</summary>
     public double? StrokeWidth { get; set; }

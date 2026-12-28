@@ -169,7 +169,8 @@ public sealed class PreparedSequenceTests {
     }
 
     [Theory]
-    [InlineData("->", "sequence-async-arrow", 1)]
+    [InlineData("->", "sequence-async-arrow", 0)]
+    [InlineData("-)", "sequence-async-arrow", 1)]
     [InlineData("->>", "sequence-call-arrow", 1)]
     [InlineData("--x", "sequence-event-cross", 2)]
     [InlineData("<<->>", "sequence-call-arrow", 2)]
@@ -178,7 +179,11 @@ public sealed class PreparedSequenceTests {
         model.Messages[0].Metadata["mermaid.operator"] = notation;
         var prepared = model.Prepare(Context());
         var xml = XDocument.Parse(prepared.ToSvg());
-        Assert.Equal(count, xml.Descendants().Count(e => (string?)e.Attribute("data-cfx-role") == role));
+        var roles = xml.Descendants().Select(e => (string?)e.Attribute("data-cfx-role") ?? string.Empty).ToArray();
+        Assert.Equal(count, roles.Count(value => value == role));
+        // A plain line has no head of any kind, but the line itself is drawn.
+        if (count == 0) Assert.DoesNotContain(roles, value => value.EndsWith("-arrow", StringComparison.Ordinal) || value.EndsWith("-cross", StringComparison.Ordinal));
+        Assert.Contains("sequence-message-line", roles);
         var message = Assert.Single(prepared.ToArtifact("operators", VisualArtifactKind.Sequence).ToInterchangeEnvelope().Edges);
         Assert.Equal(SequenceArtifactMessageKind.Call, message.Sequence!.Kind);
         Assert.Equal(notation, message.Extensions["mermaid.operator"]);

@@ -15,7 +15,7 @@ public static class MermaidTimelineRendering {
         options ??= new MermaidTimelineRenderOptions();
         var block = TimelineDiagramBlock.Create().Title(MermaidHeading.Title(document, options.Title, document.Title))
             .Subtitle(MermaidHeading.Subtitle(options.Subtitle)).Size(options.Width, options.Height);
-        for (var index = 0; index < document.Sections.Count; index++) block.AddSection("section-" + index.ToString(CultureInfo.InvariantCulture), document.Sections[index].Name);
+        for (var index = 0; index < document.Sections.Count; index++) block.AddSection("section-" + index.ToString(CultureInfo.InvariantCulture), NormalizeBreaks(document.Sections[index].Name));
         block.Direction = document.Direction == MermaidTimelineDirection.TopDown ? TimelineDiagramDirection.TopToBottom : TimelineDiagramDirection.LeftToRight;
         for (var index = 0; index < document.Periods.Count; index++) {
             var item = document.Periods[index];
@@ -49,7 +49,7 @@ public static class MermaidTimelineRendering {
     public static string ToSvg(this MermaidTimelineDocument document, MermaidTimelineRenderOptions? options = null) => document.ToVisualArtifact(options).ToSvg();
     /// <summary>Renders native PNG from the same composed scene.</summary>
     public static byte[] ToPng(this MermaidTimelineDocument document, MermaidTimelineRenderOptions? options = null) => document.ToVisualArtifact(options).ToPng();
-    private static string NormalizeBreaks(string value) => value.Replace("<br/>", "\n").Replace("<br />", "\n").Replace("<br>", "\n");
+    private static string NormalizeBreaks(string value) => MermaidLabelText.DisplayCaption(value);
 }
 
 /// <summary>Defines the natural native diagram frame and shared presentation.</summary>

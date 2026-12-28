@@ -82,7 +82,7 @@ public sealed class MermaidClassEntityStyleTests {
     }
 
     [Theory]
-    [InlineData("classDiagram\nclass A", "style A font-weight:bold", "font-weight")]
+    [InlineData("classDiagram\nclass A", "style A filter:url(#shade)", "filter")]
     [InlineData("erDiagram\nA", "style A fill:javascript:alert(1)", "fill")]
     public void UnsupportedDeclarationsRemainLocatedAndCannotReachNativePaint(string body, string statement, string property) {
         var rendered = MermaidRenderer.Render(body + "\n  " + statement);

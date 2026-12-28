@@ -117,16 +117,17 @@ public static partial class MermaidC4Rendering {
 
 
     private static string? BoundarySubtitle(MermaidC4Boundary boundary) {
-        if (!string.IsNullOrWhiteSpace(boundary.Type) && !string.IsNullOrWhiteSpace(boundary.Description)) return boundary.Type + " - " + boundary.Description;
-        if (!string.IsNullOrWhiteSpace(boundary.Description)) return boundary.Description;
-        if (!string.IsNullOrWhiteSpace(boundary.Type)) return boundary.Type!;
-        return null;
+        var type = !string.IsNullOrWhiteSpace(boundary.Type) ? boundary.Type : Has(boundary.Kind, "enterprise") ? "ENTERPRISE"
+            : Has(boundary.Kind, "system") ? "SYSTEM" : Has(boundary.Kind, "container") ? "CONTAINER" : null;
+        if (type == null) return string.IsNullOrWhiteSpace(boundary.Description) ? null : boundary.Description;
+        return string.IsNullOrWhiteSpace(boundary.Description) ? "[" + type + "]" : "[" + type + "] " + boundary.Description;
     }
 
     private static string? ElementSubtitle(MermaidC4Element element) {
-        if (!string.IsNullOrWhiteSpace(element.Technology) && !string.IsNullOrWhiteSpace(element.Description)) return element.Technology + " - " + element.Description;
-        if (!string.IsNullOrWhiteSpace(element.Technology)) return element.Technology;
-        return element.Description;
+        var type = Has(element.Kind, "person") ? "Person" : Has(element.Kind, "container") ? "Container"
+            : Has(element.Kind, "component") ? "Component" : "Software System";
+        var stereotype = "[" + type + (string.IsNullOrWhiteSpace(element.Technology) ? string.Empty : ": " + element.Technology) + "]";
+        return string.IsNullOrWhiteSpace(element.Description) ? stereotype : stereotype + "\n" + element.Description;
     }
 
     private static TopologyNodeKind NodeKind(MermaidC4Element element) {

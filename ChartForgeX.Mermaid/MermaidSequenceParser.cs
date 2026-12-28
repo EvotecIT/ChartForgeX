@@ -121,7 +121,8 @@ internal static partial class MermaidSequenceParser {
         }
 
         if (placement.Length == 0 || ids.Length == 0) return false;
-        var note = new MermaidSequenceNote(placement, span) { Text = noteText };
+        var note = new MermaidSequenceNote(placement, span) { Wrap = ReadWrap(ref noteText) };
+        note.Text = noteText;
         foreach (var id in SplitCsv(ids)) {
             note.ParticipantIds.Add(id);
             GetOrAddParticipant(document, participants, id, span);
@@ -161,7 +162,9 @@ internal static partial class MermaidSequenceParser {
                 return true;
             }
         }
+        var blockWrap = ReadWrap(ref body);
         var block = new MermaidSequenceBlock(kind.Value, span) {
+            Wrap = blockWrap,
             Text = body.Length == 0 ? null : body,
             Depth = branch ? blockStack.Count - 1 : blockStack.Count
         };
@@ -204,11 +207,13 @@ internal static partial class MermaidSequenceParser {
         }
 
         if (targetId.Length == 0) return false;
+        var wrap = messageText == null ? null : ReadWrap(ref messageText);
         GetOrAddParticipant(document, participants, sourceId, span);
         if (!central) GetOrAddParticipant(document, participants, targetId, span);
 
         document.Messages.Add(new MermaidSequenceMessage(sourceId, targetId, messageOperator, span) {
             Text = string.IsNullOrWhiteSpace(messageText) ? null : messageText,
+            Wrap = wrap,
             IsCentralConnection = central,
             ActivatesTarget = activates,
             Deactivates = deactivates

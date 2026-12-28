@@ -24,7 +24,7 @@ public sealed class MermaidKanbanColumn : MermaidAstNode {
     }
 
     /// <summary>Gets the column id.</summary>
-    public string Id { get; }
+    public string Id { get; internal set; }
 
     /// <summary>Gets the column title.</summary>
     public string Title { get; }
@@ -64,7 +64,7 @@ public sealed class MermaidKanbanTask : MermaidAstNode {
     }
 
     /// <summary>Gets the task id.</summary>
-    public string Id { get; }
+    public string Id { get; internal set; }
 
     /// <summary>Gets the task title.</summary>
     public string Title { get; }

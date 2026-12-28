@@ -1,0 +1,11 @@
+erDiagram
+    direction LR
+    p[Person] {
+        string firstName
+    }
+    a["Customer Account"] {
+        string email
+    }
+    "Weird name" ||--|| p : quoted
+    p ||--o| a : has
+    a ||--o{ a : parent

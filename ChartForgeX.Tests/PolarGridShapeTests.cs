@@ -152,10 +152,9 @@ public sealed class PolarGridShapeTests {
     }
 
     [Theory]
-    [InlineData("c{A: -30, B: -10}", 0)]
     [InlineData("c{A: -30, B: -10, C: -20}", -10)]
     [InlineData("c{-30, -10, -20}", -10)]
-    public void AutomaticRadarBoundsIncludeRenderedMissingValues(string curve, double expectedMaximum) {
+    public void AutomaticRadarBoundsMatchTheSameExplicitBounds(string curve, double expectedMaximum) {
         var source = "radar-beta\naxis A, B, C\ncurve " + curve + "\nmin -40\nticks 4";
         var parsed = new MermaidParser().ParseRadar(source);
         Assert.False(parsed.HasErrors);

@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant A@{ "type": "actor" }
+    participant B@{ "type": "boundary" }
+    participant C@{ "type": "control" }
+    participant E@{ "type": "entity" }
+    participant D@{ "type": "database" } as Store
+    participant K@{ "type": "collections" }
+    participant Q@{ "type": "queue" }
+    A->>B: Open
+    B->>C: Route
+    C->>E: Load
+    E->>D: Read
+    C->>K: List
+    C->>Q: Enqueue

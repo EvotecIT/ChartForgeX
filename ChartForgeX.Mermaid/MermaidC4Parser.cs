@@ -26,7 +26,7 @@ internal static partial class MermaidC4Parser {
             if (TryParseTitle(document, trimmed)) continue;
             if (TryParseDirection(document, trimmed)) continue;
             if (!TryParseCall(trimmed, out var call)) {
-                Retain(document, result, trimmed, span, "Unrecognized C4 statement was retained but not rendered exactly: ");
+                MermaidParserUtilities.Add(result, span, MermaidDiagnosticSeverity.Error, "Unrecognized C4 statement: " + trimmed);
                 continue;
             }
 
@@ -57,7 +57,7 @@ internal static partial class MermaidC4Parser {
                 continue;
             }
 
-            Retain(document, result, trimmed, span, "Unrecognized C4 statement was retained but not rendered exactly: ");
+            MermaidParserUtilities.Add(result, span, MermaidDiagnosticSeverity.Error, "Unrecognized C4 statement: " + trimmed);
         }
 
         if (boundaryStack.Count > 0) MermaidParserUtilities.Add(result, document.HeaderSpan, MermaidDiagnosticSeverity.Error, "C4 boundary block was not closed.");

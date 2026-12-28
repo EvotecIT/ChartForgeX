@@ -222,8 +222,8 @@ internal static partial class MermaidArchitectureParser {
     }
 
     private static void ValidateEndpoint(MermaidArchitectureEndpoint endpoint, Dictionary<string, MermaidArchitectureService> services, Dictionary<string, MermaidArchitectureJunction> junctions, MermaidSourceSpan span, MermaidParseResult<MermaidDocument> result) {
-        if (endpoint.Side != null && endpoint.Side != "L" && endpoint.Side != "R" && endpoint.Side != "T" && endpoint.Side != "B")
-            MermaidParserUtilities.Add(result, span, MermaidDiagnosticSeverity.Error, "Architecture endpoint side must be L, R, T or B.");
+        if (endpoint.Side != "L" && endpoint.Side != "R" && endpoint.Side != "T" && endpoint.Side != "B")
+            MermaidParserUtilities.Add(result, span, MermaidDiagnosticSeverity.Error, "Architecture edge endpoints need a side: L, R, T or B, as in 'a:R -- L:b'.");
         if (services.ContainsKey(endpoint.Id) || junctions.ContainsKey(endpoint.Id)) return;
         MermaidParserUtilities.Add(result, span, MermaidDiagnosticSeverity.Error, "Architecture edge endpoint '" + endpoint.Id + "' must refer to a previously declared service or junction.");
     }

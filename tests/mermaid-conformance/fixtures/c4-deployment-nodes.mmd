@@ -1,0 +1,11 @@
+C4Deployment
+    title Deployment Diagram
+    Deployment_Node(mob, "Customer's mobile device", "iOS or Android"){
+        Container(mobile, "Mobile App", "Xamarin", "Limited banking functions.")
+    }
+    Deployment_Node(plc, "Big Bank plc", "Data center"){
+        Deployment_Node(dn, "bigbank-api*** x8", "Ubuntu 16.04 LTS"){
+            Container(api, "API Application", "Java", "Provides banking functions.")
+        }
+    }
+    Rel(mobile, api, "Makes API calls to", "json/HTTPS")

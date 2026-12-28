@@ -1,8 +1,16 @@
 namespace ChartForgeX.VisualArtifacts;
 
 internal static partial class VisualArtifactInterchangeValidation {
+    // Released version-2 readers reject endpoint markers they do not know, so newer markers need their own version.
+    private static bool RequiresVersion3Data(VisualArtifactInterchangeEnvelope envelope) {
+        foreach (var edge in envelope.Edges) if (edge?.Topology?.SourceMarker == ChartForgeX.Topology.TopologyMarkerKind.Containment
+            || edge?.Topology?.TargetMarker == ChartForgeX.Topology.TopologyMarkerKind.Containment) return true;
+        return false;
+    }
+
     // Keep additive version-2 payloads in one predicate so other typed native data can compose here.
     internal static int RequiredVersion(VisualArtifactInterchangeEnvelope envelope) =>
+        RequiresVersion3Data(envelope) || (envelope.Topology?.Hierarchy != null && RequiresVersion3Data(envelope.Topology.Hierarchy.Source)) ? 3 :
         RequiresVersion2Data(envelope) || (envelope.Topology?.Hierarchy != null && RequiresVersion2Data(envelope.Topology.Hierarchy.Source)) ? 2 : 1;
 
     private static bool RequiresVersion2Data(VisualArtifactInterchangeEnvelope envelope) {

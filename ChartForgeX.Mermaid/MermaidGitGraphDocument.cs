@@ -99,6 +99,9 @@ public sealed class MermaidGitGraphCommit {
     /// <summary>Gets or sets the display label.</summary>
     public string Label { get => _label; set => _label = value ?? throw new ArgumentNullException(nameof(value)); }
 
+    /// <summary>Gets or sets whether the commit draws its caption. Merges without an authored id and cherry-picks draw none.</summary>
+    public bool ShowLabel { get; set; } = true;
+
     /// <summary>Gets or sets the optional tag label.</summary>
     public string Tag { get => _tag; set => _tag = value ?? throw new ArgumentNullException(nameof(value)); }
 

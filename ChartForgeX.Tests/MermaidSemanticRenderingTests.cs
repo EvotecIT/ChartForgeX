@@ -54,7 +54,7 @@ public sealed class MermaidSemanticRenderingTests {
         Assert.Equal("Domain", chart.Nodes[0].GroupId);
         var svg = document.ToSvg();
         Assert.Contains("+string SentinelName", svg);
-        Assert.Contains("+SentinelLogin() bool", svg);
+        Assert.Contains("+SentinelLogin() : bool", svg);
         Assert.Contains("interface", svg);
         var relationship = Assert.Single(XDocument.Parse(svg).Descendants(), element => (string?)element.Attribute("data-cfx-role") == "topology-edge");
         Assert.Equal("OpenTriangle", (string?)relationship.Attribute("data-source-marker"));

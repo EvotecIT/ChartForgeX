@@ -1,0 +1,15 @@
+wardley-beta
+    title Tea Shop
+    size [1100, 800]
+    anchor Business [0.95, 0.63]
+    component Cup of Tea [0.79, 0.61] label [19, -4]
+    component Tea [0.63, 0.81]
+    component Kettle [0.43, 0.35] (build)
+    component Power [0.1, 0.7] (inertia)
+    Business -> Cup of Tea
+    Cup of Tea -> Tea
+    Cup of Tea -> Kettle
+    Kettle -> Power
+    evolve Kettle 0.62
+    evolve Power 0.89
+    note "Standardising power" [0.30, 0.49]

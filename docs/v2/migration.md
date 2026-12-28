@@ -888,7 +888,7 @@ Topology surface tints use premultiplied sRGB mixing, preserving the authored ac
 
 The typed snapshot is copied during preparation, before lazy JSON serialization. Mutating an original semantic DTO or its nested collections after `Prepare` cannot change a later artifact or interchange export. Portable JSON size/depth/collection limits apply when that interchange is requested, including `ToArtifact(...)`; they do not prevent static SVG/PNG rendering of the prepared scene. If you need editable native semantics, test the portable JSON as well as the picture export.
 
-Portable topology paths, subtitle-role overrides and captured nondefault topology title sizes require interchange version 2. The writer selects the minimum required version; ordinary envelopes with those fields absent remain byte-identical version 1. The reader accepts version 1 or 2, requires version 2 when those typed fields are present, and rejects future versions. `CurrentVersion` is the highest supported version rather than a promise that every writer emits it. Consumers that previously compared every payload to `CurrentVersion` should use the reader's version check and check the typed fields they support. Rebuild package/process/PowerShell consumers against the matching assembly before accepting version-2 snapshots. No separate visual-artifact JSON schema or second version service is introduced.
+Portable topology paths, subtitle-role overrides and captured nondefault topology title sizes require interchange version 2. The writer selects the minimum required version; ordinary envelopes with those fields absent remain byte-identical version 1. A `TopologyMarkerKind.Containment` endpoint requires version 3, because earlier readers do not know the marker. The reader accepts versions 1 to 3, requires the matching version when those typed values are present, and rejects future versions. `CurrentVersion` is the highest supported version rather than a promise that every writer emits it. Consumers that previously compared every payload to `CurrentVersion` should use the reader's version check and check the typed fields they support. Rebuild package/process/PowerShell consumers against the matching assembly before accepting version-2 snapshots. No separate visual-artifact JSON schema or second version service is introduced.
 
 `TopologyPathDecoration.PathData` is a lossless public view of captured M/L/C numbers. JSON uses the existing G17 number writer and retains path order, IDs, closure, fill/stroke/dashes and logical stroke widths. Prepared snapshots transform commands, widths, dashes and explicit caption-role font sizes consistently. A retained raw hierarchy source keeps its authored values. Null styles, empty path collections and Graphite/omitted title sizes preserve ordinary renderer and wire output. A nondefault topology title size is captured as nullable `Presentation.Theme.TitleSize`, including Report/dashboard presets that previously lost it. This intentionally selects version 2 for those presets; other theme role sizes and explicit frame-style capture remain outside this addition.
 
@@ -1270,3 +1270,19 @@ rehydration format. New APIs require recompilation; no obsolete mask-list alias 
 `VisualBlendMode` keeps Normal=0, Multiply=1, Screen=2 and PlusLighter=3. Standard separable modes append at4–12; Hue, Saturation, Color and Luminosity append at13–16. Update exhaustive application switches or serialized application-owned enum allowlists before selecting a new mode. Existing native and three-argument layer-composition calls keep their arithmetic. The new enum membership does not add retained blend replay or a blend field to the common interchange envelope.
 
 Finite source `feBlend` now lowers the standard names only for the existing explicit user-space flood/SourceGraphic shape in computed sRGB. Null filter options retain unsupported-filter behavior; implicit/linearRGB filter space, `no-composite`, unknown input references and `plus-lighter` remain explicit boundaries. Color-font composition keeps its existing linear-light input/output and float precision even though the normalized channel helpers are shared.
+
+## Mermaid notation that follows Mermaid 12
+
+These sources now draw what Mermaid 12.4.1 draws. Check diagrams that relied on the earlier reading.
+
+- Mindmap `id)Caption(` is a cloud and `id))Caption((` is the burst. Double the parentheses to keep the burst.
+- Sequence `->` and `-->` draw a line without an arrowhead. Use `->>` or `-->>` for an arrow.
+- Pie slices keep their source order and are never merged into an "Other" slice.
+- Kanban accepts plain and `[Title]` declarations, and deeper indentation adds a card instead of failing.
+- Requirement cards write `ID`, `Text`, `Risk` and `Verification`, relationship captions carry guillemets, and `contains` marks its owner with the new `TopologyMarkerKind.Containment`. Exports that contain it use interchange version 3, which earlier releases refuse to read.
+- C4 cards and boundaries show their type, for example `[Container: Java]`.
+- Class methods show ` : ` before the return type.
+- Architecture groups fit their services instead of filling the frame, and junctions are points instead of cards marked `J`.
+- `GitGraphCommit.ShowLabel` and `MermaidGitGraphCommit.ShowLabel` are new and default to `true`. The parser turns them off for merges without an id and for cherry-picks.
+
+Sources that Mermaid rejects no longer render partly. Architecture edges without a side, unknown C4 or Requirement statements, a second Mindmap root, a Quadrant axis without text and a keyed Radar curve that skips an axis report `CFXM008`, and an unquoted ER entity name with spaces does too. Update exhaustive switches over `TopologyMarkerKind`.

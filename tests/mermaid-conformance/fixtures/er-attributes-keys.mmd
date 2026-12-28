@@ -1,0 +1,18 @@
+erDiagram
+    CAR ||--o{ NAMED-DRIVER : allows
+    CAR {
+        string registrationNumber PK
+        string make
+        string[] parts
+        varchar(5) code "Short code"
+    }
+    PERSON {
+        string driversLicense PK "The license #"
+        string(99) firstName "Only 99 characters"
+        string phone UK
+    }
+    NAMED-DRIVER {
+        string carRegistrationNumber PK, FK
+        string driverLicence PK, FK
+    }
+    PERSON ||--o{ NAMED-DRIVER : is

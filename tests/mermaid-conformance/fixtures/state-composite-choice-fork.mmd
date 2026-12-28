@@ -1,0 +1,18 @@
+stateDiagram-v2
+    [*] --> First
+    state First {
+        [*] --> second
+        second --> [*]
+    }
+    state if_state <<choice>>
+    First --> if_state
+    if_state --> False: if n < 0
+    if_state --> True : if n >= 0
+    state fork_state <<fork>>
+    True --> fork_state
+    fork_state --> S1
+    fork_state --> S2
+    state join_state <<join>>
+    S1 --> join_state
+    S2 --> join_state
+    join_state --> [*]

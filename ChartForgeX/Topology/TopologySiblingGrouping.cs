@@ -305,7 +305,7 @@ internal static class TopologySiblingGroupingLayout {
 
     private static string? MarkerKey(TopologyMarkerStyle? style) => style == null ? null
         : string.Join(":", style.Scale.ToString("R", System.Globalization.CultureInfo.InvariantCulture), style.Offset.ToString("R", System.Globalization.CultureInfo.InvariantCulture),
-            style.StrokeWidth?.ToString("R", System.Globalization.CultureInfo.InvariantCulture) ?? "-");
+            style.StrokeWidth?.ToString("R", System.Globalization.CultureInfo.InvariantCulture) ?? "-", style.Width.ToString("R", System.Globalization.CultureInfo.InvariantCulture));
 
     private static T? SharedValue<T>(IEnumerable<TopologyEdge> edges, Func<TopologyEdge, T?> value) where T : struct {
         var values = edges.Select(value).Distinct().ToArray();

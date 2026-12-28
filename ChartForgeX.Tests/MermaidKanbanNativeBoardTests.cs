@@ -94,7 +94,6 @@ public sealed class MermaidKanbanNativeBoardTests {
     [InlineData("todo[A]\n  task[B] @{assigned: [One,Two]}")]
     [InlineData("todo[A]\n  task[B] @{assigned: 'Unclosed}")]
     [InlineData("todo[A]\n  task[B] @{assigned: 'One',}")]
-    [InlineData("todo[A]\n  task[B]\n    nested[C]")]
     public void MalformedDeclarationsAreLocatedAndProduceNoPartialDirectOrFenceArtifact(string body) {
         var source = "kanban\n" + body; var rendered = MermaidRenderer.Render(source);
         Assert.True(rendered.HasErrors); Assert.Null(rendered.Artifact);

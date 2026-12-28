@@ -25,8 +25,7 @@ public static class MermaidArchitectureRendering {
             .Title(MermaidHeading.Title(document, options.Title, null))
             .Subtitle(MermaidHeading.Subtitle(options.Subtitle))
             .Viewport(new TopologyViewport(options.Width, options.Height, options.Padding))
-            .LayoutMode(document.Alignments.Count > 0 || document.Groups.Any(group => !string.IsNullOrWhiteSpace(group.ParentId))
-                ? TopologyLayoutMode.Layered : TopologyLayoutMode.DenseGrouped).LayoutDirection(TopologyLayoutDirection.LeftToRight);
+            .LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(TopologyLayoutDirection.LeftToRight);
 
         foreach (var group in document.Groups) {
             chart.AddAutoGroup(group.Id, string.IsNullOrWhiteSpace(group.Title) ? group.Id : group.Title, TopologyHealthStatus.Unknown, cssClass: "cfx-mermaid-architecture-group", iconId: MermaidArchitectureIcons.NativeId(group.Icon));
@@ -51,8 +50,11 @@ public static class MermaidArchitectureRendering {
         }
 
         foreach (var junction in document.Junctions) {
-            chart.AddAutoNode(junction.Id, junction.Id, TopologyNodeKind.Gateway, TopologyHealthStatus.Unknown, groupId: junction.GroupId, width: 58, height: 44, symbol: "J", cssClass: "cfx-mermaid-architecture-junction");
+            chart.AddAutoNode(junction.Id, junction.Id, TopologyNodeKind.Gateway, TopologyHealthStatus.Unknown, groupId: junction.GroupId, width: 12, height: 12, cssClass: "cfx-mermaid-architecture-junction");
             var node = chart.Nodes[chart.Nodes.Count - 1];
+            // A junction is only the point where edges meet; its id is not a caption.
+            node.Shape = TopologyNodeShape.Circle; node.PreserveDisplayModeSize = true;
+            node.ShowLabel = false; node.ShowStatusBadge = false;
             node.Metadata["mermaid.kind"] = "junction";
             if (!string.IsNullOrWhiteSpace(junction.GroupId)) node.Metadata["mermaid.group"] = junction.GroupId!;
         }
@@ -161,6 +163,8 @@ public static class MermaidArchitectureRendering {
         "database" => TopologyNodeKind.Database,
         "server" => TopologyNodeKind.Server,
         "cloud" => TopologyNodeKind.Cloud,
+        "disk" => TopologyNodeKind.Storage,
+        "internet" => TopologyNodeKind.Network,
         _ => TopologyNodeKind.Service
     };
 }

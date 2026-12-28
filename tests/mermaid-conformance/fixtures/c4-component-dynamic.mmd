@@ -1,0 +1,11 @@
+C4Dynamic
+    title Dynamic diagram for the API
+    ContainerDb(c4, "Database", "Relational Schema", "Stores user records.")
+    Container(c1, "Single-Page Application", "JavaScript", "Provides banking functions.")
+    Container_Boundary(b, "API Application") {
+        Component(c3, "Security Component", "Bean", "Signs people in.")
+        Component(c2, "Sign In Controller", "Rest Controller", "Lets people sign in.")
+    }
+    Rel(c1, c2, "Submits credentials to", "JSON/HTTPS")
+    Rel(c2, c3, "Calls isAuthenticated() on")
+    Rel(c3, c4, "Selects from users", "JDBC")

@@ -1,0 +1,7 @@
+sequenceDiagram
+    participant Alice
+    participant John
+    link Alice: Dashboard @ https://example.org/alice
+    link Alice: Wiki @ https://example.org/wiki
+    links John: {"Dashboard": "https://example.org/john"}
+    Alice->>John: Hello

@@ -320,6 +320,19 @@ internal sealed partial class VisualTopologyCompiler {
                 _builder.Ellipse(center.X, center.Y, radius, radius, null, color, strokeWidth, "topology-marker",
                     paint: new VisualScenePaintBinding(stroke: sourcePaint ?? ColorPaint(color, colorRole)));
                 break;
+            case TopologyMarkerKind.Containment:
+                // The ring goes through the same mapping as its cross, so a marker width stretches both.
+                const double k = 5 * 0.5522847498307936;
+                var ring = new List<ChartPathCommand>(); var start = P(0, 0); ring.Add(ChartPathCommand.MoveTo(start.X, start.Y));
+                void Arc(double x1, double y1, double x2, double y2, double x, double y) {
+                    var first = P(x1, y1); var second = P(x2, y2); var end = P(x, y);
+                    ring.Add(ChartPathCommand.CubicTo(first.X, first.Y, second.X, second.Y, end.X, end.Y));
+                }
+                Arc(0, k, -5 + k, 5, -5, 5); Arc(-5 - k, 5, -10, k, -10, 0); Arc(-10, -k, -5 - k, -5, -5, -5); Arc(-5 + k, -5, 0, -k, 0, 0);
+                _builder.Path(new ChartPath(ring), _colors.Surface, color, strokeWidth, "topology-marker", close: true,
+                    paint: new VisualScenePaintBinding(CardPaint(_colors.Surface), sourcePaint ?? ColorPaint(color, colorRole)));
+                Stroke(-10, 0, 0, 0); Stroke(-5, -5, -5, 5);
+                break;
             case TopologyMarkerKind.OpenNotchedArrow: Polygon(false, 0, 0, -10, -5, -7.5, 0, -10, 5); break;
         }
     }
