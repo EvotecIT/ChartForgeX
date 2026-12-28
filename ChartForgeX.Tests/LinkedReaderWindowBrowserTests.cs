@@ -117,6 +117,62 @@ public sealed class LinkedReaderWindowBrowserTests {
         AssertNoConsoleErrors(session);
     }
 
+    [BrowserTheory]
+    [InlineData("cfxstate")]
+    [InlineData("cfxstateapplied")]
+    public async Task AListenerThatResetsTheChartDoesNotChangeTheBookmarkLinkedChartsReceive(string notification) {
+        if (!Enabled) return;
+        await using var session = await OpenSavedAsync(Lines(), Lines()); var page = session.Page;
+        await page.EvaluateAsync("""
+            notification=>{const root=charts[0].root,reset=()=>root.querySelector('[data-cfx-reset]').click();
+                charts[0].setXWindow(2,6);
+                if(notification==='cfxstate'){
+                    root.addEventListener(notification,reset,{once:true});
+                    root.dispatchEvent(new CustomEvent('cfx-capture-state',{detail:{sync:true}}));return;
+                }
+                root.dispatchEvent(new CustomEvent('cfx-capture-state',{detail:{sync:false}}));
+                const snapshot=JSON.parse(root.dataset.cfxInteractionSnapshot);root.addEventListener(notification,reset,{once:true});
+                root.dispatchEvent(new CustomEvent('cfx-apply-state',{detail:{snapshot,sync:true}}));}
+            """, notification);
+        await SettlePresentationAsync(page);
+        await AssertViewAsync(page, 0, 1, 8, 0, 80); await AssertViewAsync(page, 1, 2, 6, 0, 80);
+        AssertNoConsoleErrors(session);
+    }
+
+    [BrowserFact]
+    public async Task ABookmarkWithoutACategoryWindowLeavesTheLinkedChartsZoomAlone() {
+        if (!Enabled) return;
+        await using var session = await OpenSavedAsync(Lines(), Lines().YAxis(y => y.Bounds(0, 90))); var page = session.Page;
+        await page.EvaluateAsync("""
+            ()=>{const apply=(chart,nativeViewport,sync)=>chart.root.dispatchEvent(new CustomEvent('cfx-apply-state',{detail:{snapshot:{version:2,nativeViewport},sync}}));
+                apply(charts[1],{x:{minimum:3,maximum:6}},false);apply(charts[0],{y:{minimum:20,maximum:60}},true);}
+            """);
+        await SettlePresentationAsync(page);
+        await AssertViewAsync(page, 0, 1, 8, 20, 60); await AssertViewAsync(page, 1, 3, 6, 0, 90);
+        AssertNoConsoleErrors(session);
+    }
+
+    [BrowserFact]
+    public async Task ALateReplyForAnOlderBookmarkKeepsTheNewerSelection() {
+        if (!Enabled) return;
+        // The horizontal chart shares neither axis with its peer, so its bookmark applies there without a host request.
+        await using var session = await OpenConnectedAsync(true, "x,y", "x,y"); var page = session.Page;
+        await page.EvaluateAsync("""
+            ()=>{window.target=index=>({seriesKey:'readings',seriesScope:'shared',targetKind:'point',observationId:'reading-'+index});
+                window.selected=()=>[...new Set([...charts[1].root.querySelectorAll('.cfx-stage .cfx-selected')].map(node=>node.dataset.cfxObservationId))].join();
+                window.held=new Promise(resolve=>window.release=resolve);
+                charts[1].root.dispatchEvent(new CustomEvent('cfx-apply-state',{detail:{sync:false,snapshot:{version:2,selectedTargets:[target(2)],nativeViewport:{x:{minimum:2,maximum:6}}}}}));
+                charts[0].root.dispatchEvent(new CustomEvent('cfx-apply-state',{detail:{sync:true,snapshot:{version:2,selectedTargets:[target(4)],nativeViewport:{x:{minimum:20,maximum:50}}}}}));}
+            """);
+        await page.WaitForFunctionAsync("()=>settled===1||failures.length");
+        Assert.Equal("reading-4", await page.EvaluateAsync<string>("()=>selected()"));
+        await RunAsync(page, "()=>release()", 2);
+        Assert.Equal("reading-4", await page.EvaluateAsync<string>("()=>selected()"));
+        var view = (await ViewAsync(page, 1)).GetProperty("x");
+        Assert.Equal(2, view.GetProperty("minimum").GetDouble(), 6); Assert.Equal(6, view.GetProperty("maximum").GetDouble(), 6);
+        AssertNoConsoleErrors(session);
+    }
+
     private static async Task<HtmlTinkerX.HtmlBrowserSession> OpenSavedAsync(Chart first, Chart second) {
         var session = await OpenAsync(new[] { first, second }.ToInteractiveHtmlDashboardPage(options => {
             options.Runtime = HtmlChartRuntime.Full; options.Columns = 1; options.Interaction.GroupName = "reader-windows";
@@ -126,8 +182,9 @@ public sealed class LinkedReaderWindowBrowserTests {
         return session;
     }
 
-    private static async Task<HtmlTinkerX.HtmlBrowserSession> OpenConnectedAsync(params string[] axes) {
-        var host = new Host();
+    private static Task<HtmlTinkerX.HtmlBrowserSession> OpenConnectedAsync(params string[] axes) => OpenConnectedAsync(false, axes);
+    private static async Task<HtmlTinkerX.HtmlBrowserSession> OpenConnectedAsync(bool horizontalFirst, params string[] axes) {
+        var host = new Host(horizontalFirst);
         var session = await OpenAsync(host.Page, 980, 1400); var page = session.Page;
         await page.ExposeFunctionAsync("prepareLinked", (JsonElement request) => host.Prepare(request));
         await page.EvaluateAsync("""
@@ -138,7 +195,7 @@ public sealed class LinkedReaderWindowBrowserTests {
                     chart.root.addEventListener('cfxviewportrequest',()=>requests++);
                     chart.root.addEventListener('cfxviewportchange',()=>settled++);
                     chart.root.addEventListener('cfxviewporterror',event=>failures.push(event.detail.message));
-                    chart.connectNative(request=>prepareLinked({...request,chart:index}),{basis:'initial-'+index,axes:axes[index].split(',')});
+                    chart.connectNative(async request=>{if(index===1)await window.held;return prepareLinked({...request,chart:index});},{basis:'initial-'+index,axes:axes[index].split(',')});
                 });
             }
             """, axes);
@@ -175,7 +232,8 @@ public sealed class LinkedReaderWindowBrowserTests {
     private sealed class Host {
         private readonly HtmlInteractiveChartRenderer _renderer = new();
         private readonly Dictionary<string, HtmlChartSection> _sections = new();
-        internal Host() { for (var chart = 0; chart < 2; chart++) _sections.Add("initial-" + chart, Section(chart, null)); }
+        private readonly bool _horizontalFirst;
+        internal Host(bool horizontalFirst) { _horizontalFirst = horizontalFirst; for (var chart = 0; chart < 2; chart++) _sections.Add("initial-" + chart, Section(chart, null)); }
         internal string Page => "<!doctype html><html><head><style>" + HtmlInteractiveChartRenderer.StyleSheet + "</style></head><body style='margin:12px'>"
             + _sections["initial-0"].Html + _sections["initial-1"].Html
             + "<script>" + HtmlInteractiveChartRenderer.FeatureScript + "</script><script>" + HtmlInteractiveChartRenderer.Script + "</script></body></html>";
@@ -195,7 +253,12 @@ public sealed class LinkedReaderWindowBrowserTests {
                 return new { html = _sections[token].Html, basis = token };
             }
         }
-        private HtmlChartSection Section(int chart, ChartCartesianViewport? viewport) => _renderer.PrepareSection(Chart.Create().Size(680, 340).AddSeries(Shared(chart == 1)), viewport, options => {
+        private Chart Source(int chart) {
+            var source = Chart.Create().Size(680, 340).AddSeries(Shared(chart == 1));
+            if (_horizontalFirst && chart == 0) source.Options.Lines.Orientation = ChartOrientation.Horizontal;
+            return source;
+        }
+        private HtmlChartSection Section(int chart, ChartCartesianViewport? viewport) => _renderer.PrepareSection(Source(chart), viewport, options => {
             options.IdScope = "linked-reader-" + chart; options.Interaction.ChartId = "linked-reader-" + chart; options.Interaction.GroupName = "reader-windows";
             options.Interaction.Enable(ChartInteractionFeatures.Zoom | ChartInteractionFeatures.StateBookmarks | ChartInteractionFeatures.SynchronizedCharts);
         });

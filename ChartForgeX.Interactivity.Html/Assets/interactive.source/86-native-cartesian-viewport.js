@@ -60,6 +60,7 @@
     for (const name of cartesianAxisNames) {
       const axis = own[name], link = links?.[name];
       if (!axis || !bookmark && !gestures.includes(name) && !(whole && axis.set)) continue;
+      if (bookmark && link && !source[name]) continue; // The bookmark leaves this axis alone.
       const full = () => view ? nativeProjectionWindow(standaloneSourceAxis(view, name)) : { minimum: axis.minimum, maximum: axis.maximum };
       let window = source[name];
       if (whole) window = full();

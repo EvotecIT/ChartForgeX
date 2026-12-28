@@ -93,7 +93,7 @@
       delete root._cfxSharedHover;
     } else if (['hover', 'crosshair', 'navigate'].includes(payload.action)) root._cfxSharedHover = true;
     const detail = Object.assign({ chartId: root.dataset.cfxChartId || '', group: root.dataset.cfxInteractionGroup }, payload);
-    if (['viewport', 'state'].includes(payload.action)) detail.axes = linkedAxes(root);
+    if (['viewport', 'state'].includes(payload.action)) detail.axes ||= linkedAxes(root);
     root.dispatchEvent(new CustomEvent('cfxsync', { bubbles: true, composed: true, detail }));
     document.querySelectorAll('.cfx-interactive-chart').forEach((peer) => {
       if (chartLifetimes.get(peer)?.disposed === false && sameGroup(root, peer) && hasFeature(peer, 'SynchronizedCharts')) applySync(peer, detail);
@@ -171,17 +171,21 @@
   };
   const publishInteractionState = (root, source, sync) => {
     if (!hasFeature(root, 'StateBookmarks')) return null;
-    const snapshot = captureInteractionState(root, source || 'host');
+    // The axes describe the captured view, which a listener may change before linked charts hear of it.
+    const snapshot = captureInteractionState(root, source || 'host'), axes = linkedAxes(root);
     emitHostEvent(root, 'cfxstate', { source: source || 'host', snapshot });
-    if (sync !== false) emitSync(root, { action: 'state', state: snapshot });
+    if (sync !== false) emitSync(root, { action: 'state', state: snapshot, axes });
     return snapshot;
   };
   const applyInteractionState = (root, snapshot, emit, sync, nativeAccepted = false) => {
     if (!snapshot || !hasFeature(root, 'StateBookmarks') || snapshot.xWindow || snapshot.yWindow) return;
     if ([snapshot.nativeHierarchy, snapshot.nativeViewport, snapshot.nativePolarViewport].filter(Boolean).length > 1) return;
+    // A newer bookmark can apply without waiting for a host, so an older one that is still waiting then brings only its view.
+    const lifetime = chartLifetimes.get(root), latest = lifetime.appliedState;
+    const replay = captured => { if (lifetime.appliedState === latest) applyInteractionState(root, captured, emit, sync, true); };
     if (!nativeAccepted && snapshot.nativePolarViewport) {
       const captured = copyHostValue(snapshot);
-      requestNativePolarWindow(root, captured.nativePolarViewport, false, () => applyInteractionState(root, captured, emit, sync, true));
+      requestNativePolarWindow(root, captured.nativePolarViewport, false, () => replay(captured));
       return;
     }
     if (!nativeAccepted && snapshot.nativeHierarchy) {
@@ -191,12 +195,12 @@
       const hierarchyView = current.kind === 'topology' ? { collapsedNodeIds: requested.collapsedNodeIds, nodeOrder: requested.nodeOrder, layoutDirection: requested.layoutDirection }
         : requested.rootId === null ? null : { rootId: requested.rootId };
       requestNativeHierarchy(root, hierarchyView, false,
-        () => applyInteractionState(root, captured, emit, sync, true));
+        () => replay(captured));
       return;
     }
     if (!nativeAccepted && snapshot.nativeViewport) {
       const captured = copyHostValue(snapshot);
-      const accepted = () => applyInteractionState(root, captured, emit, sync, true);
+      const accepted = () => replay(captured);
       if (cartesianViewportConnected(root) || standaloneViewport(root))
         requestNativeCartesianWindow(root, captured.nativeViewport, false, accepted);
       else if (captured.nativeViewport.x && !cartesianAxisNames.some(name => name !== 'x' && captured.nativeViewport[name]) && connectedXViewport(root))
@@ -204,6 +208,7 @@
 
       return;
     }
+    lifetime.appliedState = {};
     const previousSelection = selectedTargets(root).map(targetKey).join('\n');
     if (!nativeAccepted && snapshot.viewport) applyViewport(root, Object.assign({}, snapshot.viewport));
     if (snapshot.mode !== undefined) applyMode(root, snapshot.mode || '');
@@ -226,11 +231,12 @@
     syncResetControl(root);
     storeInteractionState(root, snapshot);
     syncSelectionAppearance(root);
+    const axes = linkedAxes(root);
     if (emit !== false) {
       if (previousSelection !== selectedTargets(root).map(targetKey).join('\n')) publishSelectionChange(root, 'command');
       emitHostEvent(root, 'cfxstateapplied', { snapshot });
     }
-    if (sync !== false) emitSync(root, { action: 'state', state: { ...snapshot, selectedTargets: selectedTargets(root) } });
+    if (sync !== false) emitSync(root, { action: 'state', state: { ...snapshot, selectedTargets: selectedTargets(root) }, axes });
   };
   const zoomBy = (root, factor, logicalX, logicalY, animate = false) => {
     if (!hasFeature(root, 'Zoom') || standaloneZoomDeclined(root)) return;
