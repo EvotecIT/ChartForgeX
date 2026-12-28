@@ -43,6 +43,7 @@ internal static partial class TopologyLayoutEngine {
                 var members = _nodes[shell.Id].Where(node => !_pinnedNodes.Contains(node.Id)).ToList();
                 if (members.Count == 0) continue;
                 MoveInside(shell, members.Select(node => new Item(this, node)).ToList());
+                ClearAuthoredNodes(members, shell);
                 MoveRanksAround(shell, members);
             }
         }
@@ -68,7 +69,7 @@ internal static partial class TopologyLayoutEngine {
             var after = outside.Where(node => following != int.MaxValue && GetLayer(node) >= following).ToList();
             if (before.Count > 0) Shift(before, Math.Min(0, first - before.Max(node => Along(new Item(this, node).Bounds).End + Clearance(node, atStart: false))));
             if (after.Count > 0) Shift(after, Math.Max(0, last - after.Min(node => Along(new Item(this, node).Bounds).Start - Clearance(node, atStart: true))));
-            ClearAuthoredNodes(before.Concat(after));
+            ClearAuthoredNodes(before.Concat(after), null);
 
             (double Start, double End) Along(ChartRect bounds) {
                 var start = Start(bounds, along: true); var end = start + Length(bounds, along: true);
@@ -87,12 +88,12 @@ internal static partial class TopologyLayoutEngine {
         }
 
         // Row spacing would push an authored node away from an automatic one that landed on it, so the automatic one steps aside.
-        private void ClearAuthoredNodes(IEnumerable<TopologyNode> moved) {
+        private void ClearAuthoredNodes(IEnumerable<TopologyNode> moved, TopologyGroup? container) {
             const double gap = TopologyLayoutNormalizer.NodeGap;
             foreach (var peers in moved.GroupBy(node => _nodes[node.GroupId ?? string.Empty])) {
                 var authored = peers.Key.Where(node => _pinnedNodes.Contains(node.Id)).Select(node => new Item(this, node)).ToList();
                 if (peers.Any(node => authored.Any(item => Overlaps(new Item(this, node).Bounds, item.Bounds, gap))))
-                    Separate(peers.Key.Select(node => new Item(this, node)).ToList(), null, gap);
+                    Separate(peers.Key.Select(node => new Item(this, node)).ToList(), container, gap);
             }
         }
 

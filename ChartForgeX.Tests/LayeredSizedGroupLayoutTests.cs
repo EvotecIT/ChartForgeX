@@ -170,6 +170,21 @@ public sealed class LayeredSizedGroupLayoutTests {
 
     [Theory]
     [MemberData(nameof(Directions))]
+    public void MembersPlacedInAnAuthoredGroupLeaveItsAuthoredNodesInPlace(TopologyLayoutDirection direction) {
+        var chart = Create(direction).AddGroup("shell", "Shell", 300, 200, 300, 300)
+            .AddNode("fixed", "Fixed", 400, 330, groupId: "shell").AddAutoNode("member", "Member", groupId: "shell");
+
+        var prepared = TopologyLayoutEngine.Prepare(chart);
+
+        var shell = prepared.Groups.Single();
+        var held = prepared.Nodes.Single(node => node.Id == "fixed");
+        Assert.Equal(100, direction == TopologyLayoutDirection.RightToLeft ? shell.X + 300 - held.X - held.Width : held.X - shell.X, 2);
+        Assert.Equal(130, direction == TopologyLayoutDirection.BottomToTop ? shell.Y + 300 - held.Y - held.Height : held.Y - shell.Y, 2);
+        AssertConsistent(prepared);
+    }
+
+    [Theory]
+    [MemberData(nameof(Directions))]
     public void CyclesBetweenSizedGroupsKeepTheirShellsApart(TopologyLayoutDirection direction) {
         var chart = Create(direction)
             .AddGroup("left", "Left", 0, 0, 260, 160).AddGroup("right", "Right", 0, 0, 260, 160).AddGroup("empty", "Empty", 0, 0, 260, 160)
