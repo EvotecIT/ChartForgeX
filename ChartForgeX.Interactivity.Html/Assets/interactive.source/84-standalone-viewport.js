@@ -21,7 +21,7 @@
     if (!svg || !standaloneReprojects(metadata, svg)) return null;
     const horizontal = metadata.orientation === 'horizontal';
     // Horizontal charts keep categories on the vertical axis and values on X; physical paint maps stay x/y.
-    const view = { svg, source: copyHostValue(metadata), windows: {}, geometry: [], labels: [], axes: [], points: [], frames: [],
+    const view = { svg, source: copyHostValue(metadata), windows: {}, fits: {}, geometry: [], labels: [], axes: [], points: [], frames: [],
       annotations: captureStandaloneAnnotations(svg), horizontal, categoryAxis: horizontal ? 'y' : 'x' };
     const valueAxis = secondary => horizontal ? secondary ? 'secondaryX' : 'x' : secondary ? 'secondaryY' : 'y';
     const seriesAxis = owner => valueAxis(owner?.querySelector('[data-cfx-point][data-cfx-axis]')?.dataset.cfxAxis === 'secondary');

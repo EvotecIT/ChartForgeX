@@ -170,6 +170,26 @@ public sealed class LinkedReaderWindowBrowserTests {
         AssertNoConsoleErrors(session);
     }
 
+    // Connecting a host drops the saved view; after disconnecting, the chart builds a new one while it is linked.
+    [BrowserTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task EveryLinkedChartReturnsToItsFullViewAfterAHostDisconnects(bool reset) {
+        if (!Enabled) return;
+        await using var session = await OpenAsync(new[] { Lines(), Lines(), Lines() }.ToInteractiveHtmlDashboardPage(options => {
+            options.Runtime = HtmlChartRuntime.Full; options.Columns = 1; options.Interaction.GroupName = "reader-windows";
+            options.Interaction.Features = ChartInteractionFeatures.Zoom | ChartInteractionFeatures.SynchronizedCharts;
+        }), 980, 1400);
+        var page = session.Page;
+        await page.EvaluateAsync("()=>{window.charts=[...document.querySelectorAll('.cfx-interactive-chart')].map(root=>ChartForgeXCharts.get(root));charts[1].connectViewport(async()=>null).connectViewport(null);charts[0].setXWindow(2,6);}");
+        await SettlePresentationAsync(page);
+        for (var chart = 0; chart < 3; chart++) await AssertViewAsync(page, chart, 2, 6, 0, 80);
+        await page.EvaluateAsync(reset ? "()=>charts[0].root.querySelector('[data-cfx-reset]').click()" : "()=>charts[0].setXWindow(1,8)");
+        await SettlePresentationAsync(page);
+        for (var chart = 0; chart < 3; chart++) await AssertViewAsync(page, chart, 1, 8, 0, 80);
+        AssertNoConsoleErrors(session);
+    }
+
     [BrowserFact]
     public async Task ALateReplyForAnOlderBookmarkKeepsTheNewerSelection() {
         if (!Enabled) return;
