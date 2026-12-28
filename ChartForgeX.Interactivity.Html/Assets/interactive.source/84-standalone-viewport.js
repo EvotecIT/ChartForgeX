@@ -473,10 +473,12 @@
       const lo = transformedAxisBound(axis, axis.fullMinimum ?? axis.minimum, false), hi = transformedAxisBound(axis, axis.fullMaximum ?? axis.maximum, true);
       const span = axis.transformedMaximum - axis.transformedMinimum;
       const start = clamp(axis.transformedMinimum - shift * span, lo, hi - span);
-      // An axis already at its limit stays as it is, so a fitted window is not taken for the reader's own.
+      // An axis at its limit stays as it is; rounding on a logarithmic axis would otherwise pass for a zoom.
       if (Math.abs(start - axis.transformedMinimum) <= span * 1e-9) continue;
       const full = { ...axis, transformedMinimum: lo, transformedMaximum: hi, reversed: false };
-      windows[name] = { minimum: standaloneAxisValue(full, (start - lo) / (hi - lo), false), maximum: standaloneAxisValue(full, (start + span - lo) / (hi - lo), true) };
+      windows[name] = { minimum: standaloneAxisValue(full, (start - lo) / (hi - lo), false), maximum: standaloneAxisValue(full, (start + span - lo) / (hi - lo), true),
+        // A pan moves a fitted window without choosing its size, so linked charts keep their own value range.
+        ...(fittedAxis(root, name) ? { fitted: true } : {}) };
     }
     return !Object.keys(windows).length || requestStandaloneWindow(root, windows);
   };

@@ -170,35 +170,6 @@ public sealed class LinkedReaderWindowBrowserTests {
         AssertNoConsoleErrors(session);
     }
 
-    // The legend fits the first chart to 0..41, and a drag that drifts upward cannot move a range that starts at the bottom.
-    [BrowserFact]
-    public async Task ASidewaysPanOfAFittedChartLeavesTheLinkedValuesInView() {
-        if (!Enabled) return;
-        var source = Chart.Create().Size(680, 340).YAxis(y => y.Bounds(0, 80))
-            .AddArea("Small", Points(7, 20, 33, 28, 41, 25, 30, 22)).AddArea("Large", Points(50, 60, 70, 75, 72, 66, 58, 61));
-        await using var session = await OpenAsync(new[] { source, Lines() }.ToInteractiveHtmlDashboardPage(options => {
-            options.Runtime = HtmlChartRuntime.Full; options.Columns = 1; options.Interaction.GroupName = "reader-windows";
-            options.Interaction.Features = Enum.GetValues<ChartInteractionFeatures>().Aggregate((all, feature) => all | feature);
-        }), 980, 1400);
-        var page = session.Page;
-        await page.EvaluateAsync("()=>{window.charts=[...document.querySelectorAll('.cfx-interactive-chart')].map(root=>ChartForgeXCharts.get(root));}");
-        var first = page.Locator(".cfx-interactive-chart").First;
-        await first.GetByRole(Microsoft.Playwright.AriaRole.Button, new() { NameRegex = new System.Text.RegularExpressions.Regex("Large") }).First.ClickAsync();
-        await page.EvaluateAsync("()=>charts[0].setXWindow(2,6)");
-        await SettlePresentationAsync(page);
-        await AssertViewAsync(page, 0, 2, 6, 0, 41);
-        await first.GetByRole(Microsoft.Playwright.AriaRole.Button, new() { Name = "Pan chart" }).ClickAsync();
-        var box = await first.Locator(".cfx-stage svg").First.BoundingBoxAsync();
-        float x = box!.X + box.Width / 2, y = box.Y + box.Height / 2;
-        await page.Mouse.MoveAsync(x, y); await page.Mouse.DownAsync();
-        await page.Mouse.MoveAsync(x - 80, y - 6, new() { Steps = 4 }); await page.Mouse.UpAsync();
-        await SettlePresentationAsync(page);
-        var panned = await page.EvaluateAsync<double[]>("()=>charts.flatMap(chart=>[chart.getXWindow().minimum,chart.getYWindow().minimum,chart.getYWindow().maximum])");
-        Assert.True(panned[0] > 2.1); Assert.Equal(panned[0], panned[3], 6);
-        Assert.Equal(new double[] { 0, 41, 0, 80 }, new[] { panned[1], panned[2], panned[4], panned[5] });
-        AssertNoConsoleErrors(session);
-    }
-
     // Connecting a host drops the saved view; after disconnecting, the chart builds a new one while it is linked.
     [BrowserTheory]
     [InlineData(true)]

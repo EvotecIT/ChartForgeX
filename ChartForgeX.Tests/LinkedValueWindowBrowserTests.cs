@@ -142,6 +142,67 @@ public sealed class LinkedValueWindowBrowserTests {
         AssertNoConsoleErrors(session);
     }
 
+    // The fitted range of a line chart starts above zero, so the smallest drift of a sideways drag moves it.
+    [BrowserTheory]
+    [InlineData(HtmlChartRuntime.Standalone, false, 6)]
+    [InlineData(HtmlChartRuntime.Standalone, false, -6)]
+    [InlineData(HtmlChartRuntime.Standalone, true, 6)]
+    [InlineData(HtmlChartRuntime.Standalone, true, -6)]
+    [InlineData(HtmlChartRuntime.Full, false, -6)]
+    public async Task PanningAFittedChartLeavesTheLinkedValuesInView(HtmlChartRuntime runtime, bool horizontal, int drift) {
+        if (!Enabled) return;
+        await using var session = await OpenPairAsync(Fitted(horizontal, true), Fitted(horizontal, false), runtime);
+        var page = session.Page; var (category, value) = horizontal ? ("y", "x") : ("x", "y");
+        await ToggleHighAsync(page, 0);
+        await ZoomInAsync(page); await ZoomInAsync(page);
+        var (before, peer) = await WindowsAsync(page);
+        AssertWindow(peer, value, 0, 80);
+
+        await PanAsync(page, horizontal ? drift : -60, horizontal ? -60 : drift);
+        var (panned, pannedPeer) = await WindowsAsync(page);
+        Assert.NotEqual(Minimum(before, category), Minimum(panned, category), 3);
+        Assert.NotEqual(Minimum(before, value), Minimum(panned, value), 3);
+        Assert.Equal(Maximum(before, value) - Minimum(before, value), Maximum(panned, value) - Minimum(panned, value), 6);
+        AssertWindow(pannedPeer, category, Minimum(panned, category), Maximum(panned, category));
+        AssertWindow(pannedPeer, value, 0, 80);
+
+        await page.EvaluateAsync("()=>{window.saved=JSON.parse(roots[0].dataset.cfxInteractionSnapshot);}");
+        await ToggleHighAsync(page, 0);
+        AssertWindow((await WindowsAsync(page)).First, value, 0, 80);
+        AssertWindow((await WindowsAsync(page)).Peer, value, 0, 80);
+        await page.Locator(Root).First.Locator("[data-cfx-reset]").First.ClickAsync();
+        await SettlePresentationAsync(page);
+        var (full, fullPeer) = await WindowsAsync(page);
+        foreach (var view in new[] { full, fullPeer }) { AssertWindow(view, category, 1, 8); AssertWindow(view, value, 0, 80); }
+
+        await page.EvaluateAsync("()=>{roots[0].dispatchEvent(new CustomEvent('cfx-apply-state',{detail:{snapshot:saved,sync:true}}));}");
+        await SettlePresentationAsync(page);
+        var (restored, restoredPeer) = await WindowsAsync(page);
+        AssertWindow(restored, value, Minimum(panned, value), Maximum(panned, value));
+        AssertWindow(restoredPeer, category, Minimum(panned, category), Maximum(panned, category));
+        AssertWindow(restoredPeer, value, 0, 80);
+        AssertNoConsoleErrors(session);
+    }
+
+    // 10^log10(90) is not quite 90, which must not pass for a value zoom.
+    [BrowserFact]
+    public async Task PanningAFullLogarithmicAxisKeepsTheLinkedChartsFit() {
+        if (!Enabled) return;
+        Chart Logarithmic() => Chart.Create().Size(680, 340).YAxis(y => y.Scale(ChartScaleKind.Logarithmic).Bounds(2, 90))
+            .AddLine("Low", Points(7, 20, 33, 38, 41, 25, 27, 32)).AddLine("High", Points(52, 67, 60, 76, 64, 61, 55, 70));
+        await using var session = await OpenPairAsync(Logarithmic(), Logarithmic(), HtmlChartRuntime.Standalone);
+        var page = session.Page;
+        await ToggleHighAsync(page, 1);
+        await ZoomInAsync(page);
+        var fit = (await WindowsAsync(page)).Peer;
+        Assert.True(Maximum(fit, "y") < 60);
+        await PanAsync(page, -60, 6);
+        var (panned, peer) = await WindowsAsync(page);
+        AssertWindow(peer, "x", Minimum(panned, "x"), Maximum(panned, "x"));
+        AssertWindow(peer, "y", Minimum(fit, "y"), Maximum(fit, "y"));
+        AssertNoConsoleErrors(session);
+    }
+
     [BrowserFact]
     public async Task AChartWithAnAxisBreakStillDeclinesAPeersZoom() {
         if (!Enabled) return;
@@ -176,6 +237,21 @@ public sealed class LinkedValueWindowBrowserTests {
         await SettlePresentationAsync(page);
     }
 
+    private static async Task ToggleHighAsync(IPage page, int chart) {
+        await page.EvaluateAsync("chart=>roots[chart].querySelector('[data-cfx-role=legend-item][data-cfx-series=\"1\"]').dispatchEvent(new MouseEvent('click',{bubbles:true}))", chart);
+        await SettlePresentationAsync(page);
+    }
+
+    private static async Task PanAsync(IPage page, int deltaX, int deltaY) {
+        var chart = page.Locator(Root).First;
+        await chart.GetByRole(AriaRole.Button, new() { Name = "Pan chart" }).ClickAsync();
+        var box = await chart.Locator(".cfx-stage svg").First.BoundingBoxAsync();
+        float x = box!.X + box.Width / 2, y = box.Y + box.Height / 2;
+        await page.Mouse.MoveAsync(x, y); await page.Mouse.DownAsync();
+        await page.Mouse.MoveAsync(x + deltaX, y + deltaY, new() { Steps = 4 }); await page.Mouse.UpAsync();
+        await SettlePresentationAsync(page);
+    }
+
     private static async Task WheelValuesAsync(IPage page, int chart, float delta) {
         await page.Locator(Root).Nth(chart).Locator(".cfx-stage").HoverAsync();
         await page.Keyboard.DownAsync("Shift");
@@ -197,6 +273,15 @@ public sealed class LinkedValueWindowBrowserTests {
     private static void AssertWindow(JsonElement view, string axis, double minimum, double maximum) {
         Assert.Equal(minimum, Minimum(view, axis), 6);
         Assert.Equal(maximum, Maximum(view, axis), 6);
+    }
+
+    private static Chart Fitted(bool horizontal, bool low) {
+        var chart = Chart.Create().Size(680, 340);
+        chart = horizontal ? chart.XAxis(x => x.Bounds(0, 80)) : chart.YAxis(y => y.Bounds(0, 80));
+        if (low) chart = chart.AddLine("Low", Points(7, 20, 33, 38, 41, 25, 27, 32));
+        chart = chart.AddLine("High", Points(52, 67, 60, 76, 64, 61, 55, 70));
+        if (horizontal) chart.Options.Lines.Orientation = ChartOrientation.Horizontal;
+        return chart;
     }
 
     private static Chart Lines(double top) => Frame(top).AddLine("Lines", Points(Low));
