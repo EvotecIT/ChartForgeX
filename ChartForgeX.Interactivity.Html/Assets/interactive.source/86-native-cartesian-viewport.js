@@ -39,8 +39,9 @@
           : nativeAxisChanged(axis) && !(value && fitted && !root._cfxValueRequests?.has(name)) }];
     }));
   };
-  // A linked chart takes the category window. A value window carries over only when the reader set it and both charts
-  // share that value domain; otherwise the chart keeps fitting its own values.
+  // A linked chart takes the category window, and returns to its own full range once the source shows all of its own.
+  // A value window carries over only when the reader set it and both charts share that value domain; otherwise the
+  // chart keeps fitting its own values.
   const linkedViewport = (root, source, links) => {
     const view = standaloneViewport(root), own = linkedAxes(root), viewport = {};
     const whole = links && !Object.values(links).some(axis => axis.set);
@@ -48,17 +49,19 @@
     for (const name of nativePreparationBinding(root, 'viewport')?.axes || cartesianAxisNames) {
       const axis = own[name], link = links?.[name];
       if (!axis) continue;
+      const full = () => view ? standaloneSourceAxis(view, name) : { minimum: axis.minimum, maximum: axis.maximum };
       let window = source[name];
-      if (links && (axis.value || link?.value)) {
+      if (whole) window = full();
+      else if (links && (axis.value || link?.value)) {
         const shared = link && ['minimum', 'maximum', 'scale', 'value'].every(key => link[key] === axis[key]);
-        if (!shared && !whole) continue;
-        if (!shared || !link.set) {
-          if (!whole && !axis.set) continue;
-          const fit = !whole && view?.fits?.[name];
-          window = view && !fit ? standaloneSourceAxis(view, name) : { minimum: axis.minimum, maximum: axis.maximum };
+        if (!shared) continue;
+        if (!link.set) {
+          if (!axis.set) continue;
+          const fit = view?.fits?.[name];
+          window = full();
           if (fit) view.fits[name] = window = { minimum: Math.max(window.minimum, fit.minimum), maximum: Math.min(window.maximum, fit.maximum) };
         }
-      }
+      } else if (link && !link.set) window = full();
       if (validSourceAxisWindow(window, chartAxisProjection(root, name))) viewport[name] = window;
     }
     if (source.valueDomain !== undefined) viewport.valueDomain = source.valueDomain;

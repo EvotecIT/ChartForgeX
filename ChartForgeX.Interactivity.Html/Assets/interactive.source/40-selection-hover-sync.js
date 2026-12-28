@@ -445,7 +445,7 @@
       if (standaloneViewport(root)) requestStandaloneWindow(root, viewport, false, undefined, false);
       else requestNativeCartesianWindow(root, viewport, false);
     }
-    else if (detail.action === 'viewport' && detail.xWindow && connectedXViewport(root)) requestNativeXWindow(root, detail.xWindow, false);
+    else if (detail.action === 'viewport' && detail.xWindow && connectedXViewport(root)) requestNativeXWindow(root, linkedViewport(root, { x: detail.xWindow }, detail.axes).x, false);
     else if (detail.action === 'viewport' && detail.state && !connectedXViewport(root)) applyViewport(root, detail.state);
     else if (detail.action === 'brush') {
       if (detail.clear) clearBrush(root);

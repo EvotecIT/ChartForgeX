@@ -72,6 +72,44 @@ public sealed class LinkedValueWindowBrowserTests {
         AssertNoConsoleErrors(session);
     }
 
+    // The line charts span 1 to 8 and the bar charts 0.5 to 8.5, so neither range may stand in for the other.
+    [BrowserTheory]
+    [InlineData(HtmlChartRuntime.Standalone, false, false)]
+    [InlineData(HtmlChartRuntime.Standalone, false, true)]
+    [InlineData(HtmlChartRuntime.Standalone, true, false)]
+    [InlineData(HtmlChartRuntime.Standalone, true, true)]
+    [InlineData(HtmlChartRuntime.Full, false, false)]
+    [InlineData(HtmlChartRuntime.Full, true, false)]
+    public async Task ReturningToTheFullViewRestoresEachChartsOwnRanges(HtmlChartRuntime runtime, bool horizontal, bool fromBars) {
+        if (!Enabled) return;
+        var lines = Lines(60); var bars = Bars(80);
+        if (horizontal) {
+            lines = Chart.Create().Size(680, 340).XAxis(x => x.Bounds(0, 60)).AddLine("Lines", Points(Low));
+            lines.Options.Lines.Orientation = ChartOrientation.Horizontal;
+            bars = Chart.Create().Size(680, 340).XAxis(x => x.Bounds(0, 80)).AddHorizontalBar("Bars", Points(High));
+        }
+        await using var session = fromBars ? await OpenPairAsync(bars, lines, runtime) : await OpenPairAsync(lines, bars, runtime);
+        var page = session.Page; var category = horizontal ? "y" : "x";
+        var (first, peer) = await WindowsAsync(page);
+        Assert.NotEqual(Minimum(first, category), Minimum(peer, category));
+
+        foreach (var reset in new[] { true, false }) {
+            await ZoomInAsync(page);
+            Assert.True(Minimum((await WindowsAsync(page)).Peer, category) > Minimum(peer, category));
+            Assert.Equal(new[] { true, true }, await ZoomedAsync(page));
+            if (reset) await page.Locator(Root).First.Locator("[data-cfx-reset]").First.ClickAsync();
+            else for (var step = 0; step < 3; step++) await page.Locator(Root).First.Locator("[data-cfx-zoom=out]").ClickAsync();
+            await SettlePresentationAsync(page);
+            var (after, peerAfter) = await WindowsAsync(page);
+            foreach (var axis in new[] { "x", "y" }) {
+                AssertWindow(after, axis, Minimum(first, axis), Maximum(first, axis));
+                AssertWindow(peerAfter, axis, Minimum(peer, axis), Maximum(peer, axis));
+            }
+            Assert.Equal(new[] { false, false }, await ZoomedAsync(page));
+        }
+        AssertNoConsoleErrors(session);
+    }
+
     [BrowserFact]
     public async Task ASharedBookmarkKeepsThePeersValueAxis() {
         if (!Enabled) return;
@@ -149,6 +187,9 @@ public sealed class LinkedValueWindowBrowserTests {
         var windows = (await page.EvaluateAsync<JsonElement>("()=>views()")).EnumerateArray().ToArray();
         return (windows[0], windows[1]);
     }
+
+    // A chart offers its reset control only while its view differs from the full one.
+    private static Task<bool[]> ZoomedAsync(IPage page) => page.EvaluateAsync<bool[]>("()=>roots.map(root=>!root.querySelector('[data-cfx-reset]').hidden)");
 
     private static double Minimum(JsonElement view, string axis) => view.GetProperty(axis).GetProperty("minimum").GetDouble();
     private static double Maximum(JsonElement view, string axis) => view.GetProperty(axis).GetProperty("maximum").GetDouble();

@@ -234,7 +234,8 @@ brush or a controller call) and both charts have the same full value domain and
 scale. Otherwise each chart keeps fitting its own values, so zooming a chart
 that ends at 60 never cuts bars on a linked chart that ends at 80. A value axis
 that a legend toggle or the `visibleCategories` policy fitted isn't shared
-either. Resetting a chart to its full view restores every linked axis.
+either. Resetting a chart, or zooming it out to its full view, returns every
+linked axis to that chart's own full range, even where the ranges differ.
 Bookmarks applied with `sync: true` follow the same rule in peers.
 
 Saved windows retain their captured value-domain policy, including in peer sync
