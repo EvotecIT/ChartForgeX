@@ -42,17 +42,20 @@ public sealed partial class HtmlInteractiveDashboardRenderer {
         var (surfaceStyle, surfaceTheme) = HtmlInteractivePage.ChartSurface(chartArray[0]);
         var legend = options.SharedLegend ? SharedLegend(chartArray) : Array.Empty<ChartGridLegend.Shared>();
         var covered = new HashSet<int>(legend.SelectMany(item => item.Members).Select(member => member.Panel));
-        var writer = HtmlInteractivePage.StartDocument(title, options.ExternalAssets, surfaceStyle,
-            options.Localization.ResolveLanguage(chartArray[0].Accessibility.Language), options.Localization.DirectionAttribute,
-            ChartForgeX.Typography.ChartFontAssets.StyleSheetForHost(options.HostFontHashes), surfaceTheme);
-        writer.StartElement("main").Attribute("class", "cfx-shell").Attribute("style", surfaceStyle).EndStartElement().Line();
-        WriteLegend(writer, options, legend);
-        writer.StartElement("div").Attribute("class", "cfx-dashboard").Attribute("style", DashboardStyle(options, chartArray)).EndStartElement().Line();
+        var sections = new string[chartArray.Length];
         for (var i = 0; i < chartArray.Length; i++) {
             var childOptions = CreateChildOptions(options, scope, groupName, i);
             if (covered.Contains(i)) childOptions.SharedLegendPanel = i;
-            writer.RawTrusted(HtmlInteractiveChartRenderer.BuildChartSection(chartArray[i], childOptions, title, "document")).Line();
+            sections[i] = HtmlPageFonts.Share(HtmlInteractiveChartRenderer.BuildChartSection(chartArray[i], childOptions, title, "document"));
         }
+        var monospace = HtmlPageFonts.NamesMonospace(surfaceStyle) || sections.Any(HtmlPageFonts.UsesMonospace);
+        var writer = HtmlInteractivePage.StartDocument(title, options.ExternalAssets, surfaceStyle,
+            options.Localization.ResolveLanguage(chartArray[0].Accessibility.Language), options.Localization.DirectionAttribute,
+            ChartForgeX.Typography.ChartFontAssets.StyleSheetForPage(options.HostFontHashes, monospace), surfaceTheme);
+        writer.StartElement("main").Attribute("class", "cfx-shell").Attribute("style", surfaceStyle).EndStartElement().Line();
+        WriteLegend(writer, options, legend);
+        writer.StartElement("div").Attribute("class", "cfx-dashboard").Attribute("style", DashboardStyle(options, chartArray)).EndStartElement().Line();
+        foreach (var section in sections) writer.RawTrusted(section).Line();
 
         writer.EndElement().Line()
             .EndElement().Line();

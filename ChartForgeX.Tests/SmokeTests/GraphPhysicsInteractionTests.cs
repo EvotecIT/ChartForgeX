@@ -40,7 +40,8 @@ internal static partial class SmokeTests {
         scene.Options.Enable(GraphSceneFeatures.RuntimePhysics | GraphSceneFeatures.Stabilization | GraphSceneFeatures.DragNodes | GraphSceneFeatures.IncrementalUpdates | GraphSceneFeatures.HierarchyNavigation);
         scene.Options.Physics.Solver = GraphPhysicsSolver.ForceAtlas2;
         scene.Options.Interaction.NodeDragBehavior = GraphNodeDragBehavior.ReleaseAndReheat;
-        var html = scene.ToGraphExplorerHtmlPage(options => options.IncludePhysicsConfigurator = true);
+        var html = CompactAssetSources.Expand(scene.ToGraphExplorerHtmlPage(options => options.IncludePhysicsConfigurator = true));
+        html = CompactAssetSources.Expand(html);
 
         Assert(html.Contains("data-cfx-graph-drag-behavior=\"release-and-reheat\"", StringComparison.Ordinal) && html.Contains("data-cfx-graph-drag-live-physics=\"true\"", StringComparison.Ordinal), "HTML graph explorers should serialize release-and-reheat drag behavior explicitly.");
         Assert(html.Contains("data-cfx-role=\"graph-physics-configurator\"", StringComparison.Ordinal) && html.Contains("data-cfx-physics-field=\"springConstant\"", StringComparison.Ordinal) && html.Contains("Physics lab", StringComparison.Ordinal), "The optional physics configurator should expose solver and spring tuning without external dependencies.");

@@ -121,26 +121,10 @@ public sealed class InteractiveBundleTests {
     }
 
     // Topology and graph Explorer pages inline their own runtimes, so each gets a budget that makes growth a deliberate change.
-    // Measured on 9 November 2026: topology 156.8 KiB raw / 32.7 KiB gzip, Explorer 427.9 KiB raw / 95.8 KiB gzip.
-    // Node and edge hover text plus edge arrow shapes, middle arrows and hover/selection widths raised the Explorer from 422.5 / 93.9 KiB.
-    // Collapsible sibling cards, edge chips and evidence in the selection panel raised topology to 165.3 KiB raw on 16 November 2026.
-    // Card node images and the initial layout progress bar raised the Explorer to 433.2 KiB raw / 97.1 KiB gzip (Windows CRLF checkout) on 19 November 2026.
+    // The compact runtimes measured 100 KiB raw / 28 KiB gzip for topology and 246 KiB / 74 KiB for the explorer in December 2026.
     [Theory]
-    // Strict-CSP style restoration, including adaptive templates: about 1.1 KiB raw and 0.3 KiB gzip in the unoptimized
-    // topology runtime, 1.4 KiB raw in the explorer once imported sheets and host inline values are handled. Placement and
-    // legacy scenario keys add about 0.6 KiB raw to the topology runtime, and following node links by keyboard and pointer hit areas about 2.6 KiB; keeping groups and edges out of the tab order
-    // and cycling a node's related items about 2.6 KiB. Carrying selection across cluster collapse and the host cluster
-    // command add about 2.6 KiB raw to the explorer.
-    // Preserving split page styles adds about 0.9 KiB raw to topology exports and 1.3 KiB to graph exports.
-    // Letting the physics worker run ahead, painting its batches once per frame, pacing slow paints and moving only the changed
-    // SVG nodes and their edges add about 5.5 KiB raw and 1.1 KiB gzip to the explorer. Running main-thread solver ticks
-    // in a per-frame budget with one paced paint per frame adds about 6 KiB raw.
-    // Narrow layouts that share scenario links with the authored drawing and export it with the narrow drawing's state
-    // raise topology to about 184.1 KiB raw and 40.3 KiB gzip.
-    // Saving, checking and restoring physics settings, and resetting them or the layout, add about 13 KiB raw and
-    // 3.5 KiB gzip to the explorer.
-    [InlineData("topology", 186 * 1024, 41 * 1024)]
-    [InlineData("explorer", 470 * 1024, 108 * 1024)]
+    [InlineData("topology", 104 * 1024, 30 * 1024)]
+    [InlineData("explorer", 256 * 1024, 78 * 1024)]
     public void TopologyAndExplorerRuntimesFitRawAndGzipBudgetsAsShipped(string runtime, int rawBudget, int gzipBudget) {
         var topology = TopologyChart.Create().Id("budget").AddAutoNode("a", "Edge").AddAutoNode("b", "Core").AddEdge("a-b", "a", "b");
         var (script, page) = runtime == "topology"

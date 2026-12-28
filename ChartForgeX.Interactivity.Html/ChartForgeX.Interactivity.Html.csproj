@@ -82,10 +82,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="Assets\interactive.alignment.css" LogicalName="ChartForgeX.Interactivity.Html.Assets.interactive.alignment.css" />
-    <EmbeddedResource Include="Assets\interactive.annotations.css" LogicalName="ChartForgeX.Interactivity.Html.Assets.interactive.annotations.css" />
-    <EmbeddedResource Include="Assets\interactive.css" LogicalName="ChartForgeX.Interactivity.Html.Assets.interactive.css" />
-    <EmbeddedResource Include="Assets\interactive.chrome.css" LogicalName="ChartForgeX.Interactivity.Html.Assets.interactive.chrome.css" />
+    <!-- Compact files written by Build/CompactAssets from the readable sources in Assets. -->
+    <EmbeddedResource Include="Assets\compact\*" LogicalName="ChartForgeX.Interactivity.Html.Assets.compact.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Assets\interactive.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.interactive.js" />
     <EmbeddedResource Include="Assets\interactive.core.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.interactive.core.js" />
     <EmbeddedResource Include="Assets\interactive.standalone.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.interactive.standalone.js" />
@@ -99,74 +97,8 @@
     <EmbeddedResource Include="Assets\interactive.feature.schedule.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.interactive.feature.schedule.js" />
     <EmbeddedResource Include="Assets\interactive.feature.schedule-edit.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.interactive.feature.schedule-edit.js" />
     <EmbeddedResource Include="Assets\interactive.feature.shared-legend.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.interactive.feature.shared-legend.js" />
-    <EmbeddedResource Include="Assets\interactive.schedule.css" LogicalName="ChartForgeX.Interactivity.Html.Assets.interactive.schedule.css" />
-    <EmbeddedResource Include="Assets\adapter-shared.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.adapter-shared.js" />
-    <EmbeddedResource Include="Assets\adapter-lifetime.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.adapter-lifetime.js" />
-    <EmbeddedResource Include="Assets\adapter-native-text-export.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.adapter-native-text-export.js" />
-    <EmbeddedResource Include="Assets\graph-explorer.00-lifetime.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.00-lifetime.js" />
-    <EmbeddedResource Include="Assets\topology-interaction.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.topology-interaction.js" />
-    <EmbeddedResource Include="Assets\diagram-interaction.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.diagram-interaction.js" />
-    <EmbeddedResource Include="Assets\diagram-interaction.css" LogicalName="ChartForgeX.Interactivity.Html.Assets.diagram-interaction.css" />
     <EmbeddedResource Include="Assets\topology-icon-stencil-browser.css" LogicalName="ChartForgeX.Interactivity.Html.Assets.topology-icon-stencil-browser.css" />
     <EmbeddedResource Include="Assets\topology-icon-stencil-browser.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.topology-icon-stencil-browser.js" />
-    <EmbeddedResource Include="Assets\graph-explorer.css" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.css" />
-    <EmbeddedResource Include="Assets\graph-explorer.chrome.css" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.chrome.css" />
-    <EmbeddedResource Include="Assets\graph-explorer.editor.css" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.editor.css" />
-    <EmbeddedResource Include="Assets\graph-explorer.print.css" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.print.css" />
-    <EmbeddedResource Include="Assets\graph-explorer.runtime.css" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.runtime.css" />
-    <EmbeddedResource Include="Assets\graph-explorer.00-core.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.00-core.js" />
-    <EmbeddedResource Include="Assets\graph-explorer.01-document.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.01-document.js" />
-    <EmbeddedResource Include="Assets\graph-explorer.02-geometry.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.02-geometry.js" />
-    <EmbeddedResource Include="Assets\graph-explorer.02-edge-labels.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.02-edge-labels.js" />
-    <EmbeddedResource Include="Assets\graph-explorer.02-label-obstacles.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.02-label-obstacles.js" />
-    <EmbeddedResource Include="Assets\graph-explorer.03-canvas-nodes.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.03-canvas-nodes.js" />
-    <EmbeddedResource Include="Assets\graph-explorer.03-canvas-details.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.03-canvas-details.js" />
-    <EmbeddedResource Include="Assets\graph-explorer.03-canvas-clusters.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.03-canvas-clusters.js" />
-    <EmbeddedResource Include="Assets\graph-explorer.03-canvas-edges.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.03-canvas-edges.js" />
-    <EmbeddedResource Include="Assets\graph-explorer.04-webgl-geometry.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.04-webgl-geometry.js" />
-    <EmbeddedResource Include="Assets\graph-explorer.04-webgl-details.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.04-webgl-details.js" />
-    <EmbeddedResource Include="Assets\graph-explorer.04-webgl-nodes.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.04-webgl-nodes.js" />
-    <EmbeddedResource Include="Assets\graph-explorer.04-webgl-cache.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.04-webgl-cache.js" />
-    <EmbeddedResource Include="Assets\graph-explorer.04-webgl.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.04-webgl.js" />
-    <EmbeddedResource Include="Assets\graph-explorer.05-viewport.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.05-viewport.js" />
-    <EmbeddedResource Include="Assets\graph-explorer.06-theme.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.06-theme.js" />
-    <EmbeddedResource Include="Assets\graph-explorer.09-performance.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.09-performance.js" />
-    <EmbeddedResource Include="Assets\graph-explorer.09-edge-bundles.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.09-edge-bundles.js" />
-    <EmbeddedResource Include="Assets\graph-explorer.10-layout.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.10-layout.js" />
-    <EmbeddedResource Include="Assets\graph-explorer.10-layout-frames.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.10-layout-frames.js" />
-    <EmbeddedResource Include="Assets\graph-explorer.10-cluster-selection.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.10-cluster-selection.js" />
-    <EmbeddedResource Include="Assets\graph-explorer.10-neighborhood-plan.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.10-neighborhood-plan.js" />
-    <EmbeddedResource Include="Assets\graph-explorer.10-neighborhood.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.10-neighborhood.js" />
-    <EmbeddedResource Include="Assets\graph-explorer.11-state-sync.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.11-state-sync.js" />
-    <EmbeddedResource Include="Assets\graph-explorer.12-overview.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.12-overview.js" />
-    <EmbeddedResource Include="Assets\graph-explorer.13-hierarchy.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.13-hierarchy.js" />
-    <EmbeddedResource Include="Assets\graph-explorer.14-state-history.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.14-state-history.js" />
-    <EmbeddedResource Include="Assets\graph-explorer.15-edge-hit-index.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.15-edge-hit-index.js" />
-    <EmbeddedResource Include="Assets\graph-explorer.15-hit-testing.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.15-hit-testing.js" />
-    <EmbeddedResource Include="Assets\graph-explorer.17-physics-profile.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.17-physics-profile.js" />
-    <EmbeddedResource Include="Assets\graph-explorer.18-structural-physics.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.18-structural-physics.js" />
-    <EmbeddedResource Include="Assets\graph-explorer.19-physics-telemetry.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.19-physics-telemetry.js" />
-    <EmbeddedResource Include="Assets\graph-explorer.20-physics.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.20-physics.js" />
-    <EmbeddedResource Include="Assets\graph-explorer.21-physics-worker.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.21-physics-worker.js" />
-    <EmbeddedResource Include="Assets\graph-explorer.21-physics-runtime.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.21-physics-runtime.js" />
-    <EmbeddedResource Include="Assets\graph-explorer.21-physics-main.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.21-physics-main.js" />
-    <EmbeddedResource Include="Assets\graph-explorer.22-layout-progress.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.22-layout-progress.js" />
-    <EmbeddedResource Include="Assets\graph-explorer.25-layout-metrics.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.25-layout-metrics.js" />
-    <EmbeddedResource Include="Assets\graph-explorer.25-layout-quality.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.25-layout-quality.js" />
-    <EmbeddedResource Include="Assets\graph-explorer.26-box-selection.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.26-box-selection.js" />
-    <EmbeddedResource Include="Assets\graph-explorer.27-pointer-interactions.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.27-pointer-interactions.js" />
-    <EmbeddedResource Include="Assets\graph-explorer.28-svg-export.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.28-svg-export.js" />
-    <EmbeddedResource Include="Assets\graph-explorer.29-export-styles.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.29-export-styles.js" />
-    <EmbeddedResource Include="Assets\graph-explorer.29-selection.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.29-selection.js" />
-    <EmbeddedResource Include="Assets\graph-explorer.29-print.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.29-print.js" />
-    <EmbeddedResource Include="Assets\graph-explorer.30-bindings.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.30-bindings.js" />
-    <EmbeddedResource Include="Assets\graph-explorer.31-physics-configurator.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.31-physics-configurator.js" />
-    <EmbeddedResource Include="Assets\graph-explorer.31-physics-settings.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.31-physics-settings.js" />
-    <EmbeddedResource Include="Assets\graph-explorer.32-manipulation.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.32-manipulation.js" />
-    <EmbeddedResource Include="Assets\graph-explorer.36-host-commands.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.36-host-commands.js" />
-    <EmbeddedResource Include="Assets\graph-explorer.37-hover-tip.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.37-hover-tip.js" />
-    <EmbeddedResource Include="Assets\graph-explorer.39-patch-validation.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.39-patch-validation.js" />
-    <EmbeddedResource Include="Assets\graph-explorer.40-api.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.graph-explorer.40-api.js" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="PowerForge.Generators" Version="$(PowerForgeGeneratorsVersion)" PrivateAssets="all" />

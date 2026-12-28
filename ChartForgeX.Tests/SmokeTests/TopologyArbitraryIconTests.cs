@@ -97,7 +97,7 @@ internal static partial class SmokeTests {
         var htmlOptions = TopologyRenderOptions.FromPreset(TopologyViewPreset.RelationshipOverview);
         htmlOptions.IconCatalog = catalog;
         htmlOptions.Html.Interactions = true;
-        var html = chart.ToInteractiveHtmlPage(htmlOptions);
+        var html = CompactAssetSources.Expand(chart.ToInteractiveHtmlPage(htmlOptions));
         Assert(html.Contains("artworkSource: attr(element, 'data-node-artwork-source')", StringComparison.Ordinal), "Interactive topology payloads should include artwork source metadata.");
         Assert(html.Contains("obstacleCount: attr(element, 'data-route-obstacle-count')", StringComparison.Ordinal), "Interactive topology payloads should include route obstacle count metadata.");
         Assert(TopologyIconArtwork.IsSafeSvgFragment("<defs><symbol id=\"safe\"><path d=\"M0 0h1v1z\"/></symbol></defs><use href=\"#safe\"/>"),

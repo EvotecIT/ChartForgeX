@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using PowerForge.Fluent;
 
 namespace ChartForgeX.Interactivity.Html;
@@ -24,10 +25,14 @@ public sealed class HtmlInteractiveDiagramOptions {
     /// in a card of its own turns this off. Default: true.</summary>
     public bool ShowCard { get; set; } = true;
 
-    /// <summary>Gets or sets how the HTML supplies the drawing's text. Automatic carries a copy of each eligible font in every
-    /// diagram, often about 1 MB each; Browser uses the fonts of the page and its reader and adds none.
+    /// <summary>Gets or sets how the HTML supplies the drawing's text. Automatic uses the bundled faces of a complete page. Fragments
+    /// and other fonts carry a copy in every diagram, often about 1 MB each; Browser uses the fonts of the page and its reader and adds none.
     /// Default: <see cref="HtmlChartTextPresentation.Automatic"/>.</summary>
     public HtmlChartTextPresentation TextPresentation { get; set; } = HtmlChartTextPresentation.Automatic;
+
+    /// <summary>Gets or sets the WOFF2 file names and SHA-256 hex digests already supplied by the host of complete pages.</summary>
+    /// <remarks>Only matching faces are omitted. See <see cref="ChartForgeX.Typography.ChartFontAssets.WebFontHashes"/>.</remarks>
+    public IReadOnlyDictionary<string, string>? HostFontHashes { get; set; }
 
     /// <summary>Gets or sets the content security policy nonce. The script element carries it, and the output has no
     /// <c>style</c> attributes: inline styles and style elements move into one <c>style</c> element with this nonce

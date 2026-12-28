@@ -9,17 +9,24 @@ namespace ChartForgeX.Tests;
 
 public sealed partial class WordCloudTargetOwnershipBrowserTests {
     [BrowserTheory]
-    [InlineData("loaded")]
-    [InlineData("unsupported")]
-    [InlineData("rejected")]
-    public async Task LoadedAndFallbackGlyphsKeepSelectionPaintPointerKeyboardAndAvailability(string delivery) {
+    [InlineData("loaded", false)]
+    [InlineData("unsupported", false)]
+    [InlineData("rejected", false)]
+    [InlineData("loaded", true)]
+    [InlineData("unsupported", true)]
+    [InlineData("rejected", true)]
+    public async Task LoadedAndFallbackGlyphsKeepSelectionPaintPointerKeyboardAndAvailability(string delivery, bool ownBytes) {
         if (!Enabled) return;
         var chart = Frame().Theme(VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family)).ThemeMode(ThemeMode.Dark)
             .AddWordCloud("Topics", new[] { new ChartWordCloudItem("Visible", 100), new ChartWordCloudItem("Companion", 50) });
-        var html = chart.ToInteractiveHtmlPage(options => Options(options, false));
+        // A complete page loads the face its stylesheet registers. A fragment registers the bytes it carries.
+        var html = ownBytes ? "<!doctype html><html><head><title>Word cloud</title></head><body>" + chart.ToInteractiveHtmlFragment(options => Options(options, false)) + "</body></html>"
+            : chart.ToInteractiveHtmlPage(options => Options(options, false));
         await using var session = await OpenAsync(html, 800, 600, configurePageAsync: async page => {
-            if (delivery == "unsupported") await page.EvaluateAsync("()=>window.FontFace=undefined");
-            if (delivery == "rejected") await page.EvaluateAsync("()=>{const Actual=FontFace;window.FontFace=function(...args){const face=new Actual(...args);face.load=()=>Promise.reject(new Error('Intentional owned-font rejection'));return face;};}");
+            if (delivery == "unsupported") await page.EvaluateAsync(ownBytes ? "()=>window.FontFace=undefined" : "()=>document.fonts.load=undefined");
+            if (delivery == "rejected") await page.EvaluateAsync(ownBytes
+                ? "()=>{const Actual=FontFace;window.FontFace=function(...args){const face=new Actual(...args);face.load=()=>Promise.reject(new Error('Intentional owned-font rejection'));return face;};}"
+                : "()=>document.fonts.load=()=>Promise.reject(new Error('Intentional page-font rejection'))");
         }, waitForOwnedFonts: delivery == "loaded");
         var page = session.Page;
         if (delivery == "loaded") await page.WaitForFunctionAsync("()=>[...document.fonts].some(face=>face.status==='loaded')");
@@ -34,7 +41,7 @@ public sealed partial class WordCloudTargetOwnershipBrowserTests {
         var output = Environment.GetEnvironmentVariable("CFX_BROWSER_CAPTURE_DIRECTORY");
         if (!string.IsNullOrWhiteSpace(output)) {
             Directory.CreateDirectory(output);
-            await page.ScreenshotAsync(new PageScreenshotOptions { Path = Path.Combine(output, "word-cloud-" + delivery + "-selection.png"), FullPage = true });
+            await page.ScreenshotAsync(new PageScreenshotOptions { Path = Path.Combine(output, "word-cloud-" + delivery + (ownBytes ? "-fragment" : string.Empty) + "-selection.png"), FullPage = true });
         }
         // Removing all real glyph paint must still make the target unavailable.
         await term.EvaluateAsync("node=>node.querySelectorAll('[data-cfx-native-text-ink],[data-cfx-owned-font-text]').forEach(ink=>ink.style.visibility='hidden')");

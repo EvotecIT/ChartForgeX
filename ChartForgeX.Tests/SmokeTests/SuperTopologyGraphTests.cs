@@ -49,6 +49,7 @@ internal static partial class SmokeTests {
         Assert(html.Contains("data-cfx-graph-id=\"super-topology\"", StringComparison.Ordinal), "Topology graph explorer output should expose the original topology id.");
         Assert(html.Contains("data-cfx-graph-renderer=\"canvas\"", StringComparison.Ordinal), "Topology graph explorer output should allow Canvas large-scene rendering.");
         Assert(html.Contains("data-cfx-graph-cluster-mode=\"Hybrid\"", StringComparison.Ordinal) && html.Contains("data-cfx-graph-cluster-adaptive=\"true\"", StringComparison.Ordinal), "Topology graph explorer output should expose hybrid adaptive clustering policy.");
+        html = CompactAssetSources.Expand(html);
         Assert(html.Contains("data-cfx-graph-manipulation=\"true\"", StringComparison.Ordinal) && html.Contains("persistPositions", StringComparison.Ordinal), "Topology graph explorer output should expose opt-in manipulation capabilities.");
         Assert(html.Contains("clustering: {", StringComparison.Ordinal) && html.Contains("minimumClusterSize", StringComparison.Ordinal) && html.Contains("data-cfx-graph-cluster-count", StringComparison.Ordinal), "Topology graph JSON export should preserve clustering policy and runtime cluster state.");
         Assert(html.Contains("manipulation: {", StringComparison.Ordinal) && html.Contains("data-cfx-graph-manipulation-capabilities", StringComparison.Ordinal), "Topology graph JSON export should preserve opt-in manipulation capability policy.");
@@ -76,7 +77,7 @@ internal static partial class SmokeTests {
         anchored.UpdateNode("anchor", n => n.DisplayMode(TopologyNodeDisplayMode.Hidden).Badge(null));
         var anchoredScene = anchored.ToGraphScene();
         Assert(anchoredScene.Nodes.Single(node => node.Id == "anchor").Hidden && anchoredScene.Edges.Single(edge => edge.Id == "anchor-target").SourceArrow && anchoredScene.Edges.Single(edge => edge.Id == "anchor-target").TargetArrow, "Topology graph bridge should preserve hidden routing anchors and bidirectional edge markers.");
-        var anchoredHtml = anchored.ToGraphExplorerHtmlFragment();
+        var anchoredHtml = CompactAssetSources.Expand(anchored.ToGraphExplorerHtmlFragment());
         Assert(anchoredHtml.Contains("data-node-id=\"anchor\"", StringComparison.Ordinal) && anchoredHtml.Contains("data-node-hidden=\"true\"", StringComparison.Ordinal) && anchoredHtml.Contains("endpointVisible(edgeVisualNode", StringComparison.Ordinal) && anchoredHtml.Contains("endpointAvailable(attr(edge, 'data-source-node-id'))", StringComparison.Ordinal) && anchoredHtml.Contains("data-edge-source-arrow=\"true\"", StringComparison.Ordinal), "Graph explorer output should keep hidden topology anchors available for Canvas, PNG, overview, and filter routing without drawing visible node marks.");
 
         var dashedTopology = TopologyChart.Create()
@@ -98,7 +99,7 @@ internal static partial class SmokeTests {
         Assert(!dashedScene.Edges.Single(edge => edge.Id == "queue-api").Dashed && dashedScene.Edges.Single(edge => edge.Id == "db-queue").Label == "dotted / queue 7 / 3m ago", "Topology graph bridge should keep muted auto-dash edges solid while preserving secondary and tertiary edge facts by default.");
         var compactLabels = dashedTopology.ToGraphScene(options => options.IncludeEdgeDetailInLabels = false);
         Assert(compactLabels.Edges.Single(edge => edge.Id == "db-queue").Label == "dotted", "Topology graph consumers should be able to opt into compact primary-only edge labels when their surface keeps detail in an inspector.");
-        var dashedHtml = dashedTopology.ToGraphExplorerHtmlFragment();
+        var dashedHtml = CompactAssetSources.Expand(dashedTopology.ToGraphExplorerHtmlFragment());
         Assert(dashedHtml.Contains("data-edge-dash-pattern=\"8 5\"", StringComparison.Ordinal) && dashedHtml.Contains("data-edge-dash-pattern=\"2 5\"", StringComparison.Ordinal) && dashedHtml.Contains("stroke-dasharray:2 5", StringComparison.Ordinal) && dashedHtml.Contains("dashPattern: dashPattern(attr(el, 'data-edge-dash-pattern'), [8, 6])", StringComparison.Ordinal), "Graph explorer output should carry topology dash patterns into SVG and Canvas/PNG rendering state.");
 
         dashedTopology.UpdateEdge("db-queue", e => e.Emphasis(TopologyEdgeEmphasis.Subtle));
@@ -198,15 +199,15 @@ internal static partial class SmokeTests {
         Assert(embedded.Contains("data-edge-source-arrow=\"true\"", StringComparison.Ordinal) && embedded.Contains("data-edge-target-arrow=\"true\"", StringComparison.Ordinal), "Bidirectional relationships should preserve both arrowheads in the explorer contract.");
         var externalLabel = ExtractGraphEdgeLabelPoint(embedded, "a-c");
         Assert(!EdgeLabelBoundsOverlapCard(externalLabel, "External · Outbound", smallScene.Nodes.Single(node => node.Id == "a")) && !EdgeLabelBoundsOverlapCard(externalLabel, "External · Outbound", smallScene.Nodes.Single(node => node.Id == "c")), "Relationship labels should move away from endpoint cards when their readable bounds would overlap a node.");
-        Assert(embedded.Contains("graphReadableNodeColors", StringComparison.Ordinal) && embedded.Contains("--cfx-node-label-halo", StringComparison.Ordinal) && embedded.Contains("--cfx-node-secondary-adaptive", StringComparison.Ordinal), "Node card typography should derive readable primary, secondary, and halo colors from each node surface across light and dark themes.");
-        Assert(embedded.Contains("graphOverviewMinimumItems", StringComparison.Ordinal) && embedded.Contains("cfx-graph-overview-unneeded", StringComparison.Ordinal), "Compact relationship maps should suppress an unnecessary overview overlay while dense expanded graphs retain it.");
+        Assert(CompactAssetSources.Expand(embedded).Contains("graphReadableNodeColors", StringComparison.Ordinal) && embedded.Contains("--cfx-node-label-halo", StringComparison.Ordinal) && embedded.Contains("--cfx-node-secondary-adaptive", StringComparison.Ordinal), "Node card typography should derive readable primary, secondary, and halo colors from each node surface across light and dark themes.");
+        Assert(CompactAssetSources.Expand(embedded).Contains("graphOverviewMinimumItems", StringComparison.Ordinal) && embedded.Contains("cfx-graph-overview-unneeded", StringComparison.Ordinal), "Compact relationship maps should suppress an unnecessary overview overlay while dense expanded graphs retain it.");
 
         var medium = BuildScaleTopology("medium", 40).ToGraphScene();
         var large = BuildScaleTopology("large", 120).ToGraphScene();
         Assert(medium.Nodes.Count == 40 && medium.Nodes.All(node => node.HasExplicitPosition), "Medium topologies should open from deterministic prepared coordinates.");
         Assert(medium.Options.Cluster.CollapseOnLoad && medium.GetEffectiveClusters().Count == 5 && medium.GetEffectiveClusters().All(cluster => cluster.Collapsed), "Medium grouped topologies should open as readable site summaries that users can expand for controller details.");
         Assert(medium.Options.LevelOfDetail.HideEdgeLabelsThreshold == 32, "Dense topology overviews should hide repetitive relationship labels while preserving them for focus, selection, and inspection.");
-        var mediumHtml = BuildScaleTopology("medium-html", 40).ToGraphExplorerHtmlFragment();
+        var mediumHtml = CompactAssetSources.Expand(BuildScaleTopology("medium-html", 40).ToGraphExplorerHtmlFragment());
         Assert(mediumHtml.Contains("data-cfx-status=\"healthy\"", StringComparison.Ordinal) && mediumHtml.Contains("graphClusterColors", StringComparison.Ordinal) && mediumHtml.Contains("graphPatchClusterStatus", StringComparison.Ordinal), "Collapsed topology group summaries should carry health through SVG, Canvas, WebGL, overview, export, and runtime patch rendering.");
         Assert(mediumHtml.Contains("data-cluster-node-count=\"8\"", StringComparison.Ordinal) && mediumHtml.Contains(">8 objects</text>", StringComparison.Ordinal) && mediumHtml.Contains("if (!visible(item)) return false", StringComparison.Ordinal) && mediumHtml.Contains("graphItemAccessible(root, item)", StringComparison.Ordinal), "Collapsed topology groups should show their object counts and keep visible cross-site routes keyboard reachable while hidden member relationships remain inaccessible.");
         Assert(mediumHtml.Contains("role === 'graph-cluster' && attr(item, 'data-cluster-collapsed') === 'true'", StringComparison.Ordinal) && mediumHtml.Contains("toggleGraphCluster(root, attr(item, 'data-cluster-id'))", StringComparison.Ordinal) && mediumHtml.Contains("reheatPhysics(root, 'cluster-drill', { rebuild: true, fit: true })", StringComparison.Ordinal) && mediumHtml.Contains("fitViewport(root);", StringComparison.Ordinal), "Cluster summaries should support keyboard drill-down, resolve visible-card collisions, and refit the investigation scope after stabilization.");
@@ -236,7 +237,7 @@ internal static partial class SmokeTests {
 
         var genericBox = GraphScene.Create("generic-box", "Generic box");
         genericBox.Nodes.Add(new GraphSceneNode { Id = "box", Label = "Large generic box", Shape = GraphNodeShape.Box, Size = 60 });
-        var genericBoxHtml = genericBox.ToGraphExplorerHtmlFragment();
+        var genericBoxHtml = CompactAssetSources.Expand(genericBox.ToGraphExplorerHtmlFragment());
         Assert(genericBoxHtml.Contains("height=\"126\" rx=\"6\"", StringComparison.Ordinal) && genericBoxHtml.Contains("data-node-card=\"false\"", StringComparison.Ordinal), "Generic large box nodes should retain their public half-size geometry instead of implicitly becoming topology cards.");
         Assert(genericBoxHtml.Contains("rx: node.shape === 'square' ? 4 : node.card ? 10 : 6", StringComparison.Ordinal), "Accelerated and exported SVG should preserve the ordinary box radius while reserving the larger radius for cards.");
     }

@@ -57,7 +57,7 @@ var theme = VisualTheme.Graphite().WithEffects(
 | `Glass` | Canvas tiles in the Glass style |
 | `Grain`, `Vignette` | The canvas backdrop, under text and tiles |
 
-Mermaid diagrams get `CardElevation`, and those drawn as a topology also get `TileElevation` and `Glow`. The slots are saved in theme JSON under `light.effects` and `dark.effects`, only when they are set. Like every colour in theme JSON, effect colours are saved as plain hex, so a CSS variable has to be set again after loading. Versions without theme effects read such a theme, but drop the effects when they save it again.
+Mermaid diagrams get `CardElevation`, and those drawn as a topology also get `TileElevation` and `Glow`. The slots are saved in theme JSON under `light.effects` and `dark.effects`, only when they are set. Like every colour in theme JSON, effect colours are saved as plain hex, so an effect colour that follows a CSS variable needs `WithCssVariable` again after the theme is loaded. Versions without theme effects read such a theme, but drop the effects when they save it again.
 
 A drawing with `ThemeMode.Auto`, which follows the page it sits on, uses the light slots in both modes.
 

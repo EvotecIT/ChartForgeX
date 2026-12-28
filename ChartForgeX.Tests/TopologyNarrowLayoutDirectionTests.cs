@@ -116,8 +116,8 @@ public sealed class TopologyNarrowLayoutDirectionTests {
     public void StyleSheet_AdaptiveChart_SwitchesVariantsOnScreenOnlyAndPrintsTheAuthoredDrawing() {
         string css = TopologyHtmlRenderer.StyleSheet(Options());
 
-        Assert.Contains("@media screen{@container (max-width:640px){.cfx-topology-adaptive>[data-cfx-layout-variant='wide']{display:none}", css, StringComparison.Ordinal);
-        Assert.Contains("@media print{.cfx-topology-adaptive>[data-cfx-layout-variant='wide']{display:block!important}.cfx-topology-adaptive>[data-cfx-layout-variant='narrow']{display:none!important}}", css, StringComparison.Ordinal);
+        Assert.Contains("@media screen{@container (max-width:640px){.cfx-topology-adaptive>[data-cfx-layout-variant=wide]{display:none}", css, StringComparison.Ordinal);
+        Assert.Contains("@media print{.cfx-topology-adaptive>[data-cfx-layout-variant=wide]{display:block!important}.cfx-topology-adaptive>[data-cfx-layout-variant=narrow]{display:none!important}}", css, StringComparison.Ordinal);
     }
 
     [Theory]

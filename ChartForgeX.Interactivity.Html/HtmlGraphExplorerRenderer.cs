@@ -26,6 +26,7 @@ public sealed partial class HtmlGraphExplorerRenderer {
         if (scene == null) throw new ArgumentNullException(nameof(scene));
         var options = BuildOptions(configure);
         var title = string.IsNullOrWhiteSpace(options.PageTitle) ? scene.Title : options.PageTitle!;
+        var graph = RenderGraph(scene, options);
         var writer = new StringBuilder();
         writer.Append("<!doctype html><html");
         Attribute(writer, "lang", options.Localization.ResolveLanguage(null));
@@ -33,13 +34,13 @@ public sealed partial class HtmlGraphExplorerRenderer {
         writer.Append("><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><link rel=\"icon\" href=\"data:,\"><title>");
         writer.Append(Text(title));
         writer.Append("</title>");
-        if (options.ExternalAssets == null) writer.Append("<style>").Append(StyleSheet).Append("</style>");
+        if (options.ExternalAssets == null) writer.Append("<style>").Append(HtmlGraphExplorerAssets.StyleFor(options.HostFontHashes)).Append("</style>");
         else writer.Append(ExternalAssetMarkup(markup => HtmlInteractiveAssetFiles.WriteStylesheet(markup, options.ExternalAssets, HtmlInteractiveAssetFiles.GraphExplorerStyle, graphExplorer: true)));
         writer.Append("</head><body class=\"cfx-graph-shell");
         if (options.ThemeMode == ThemeMode.Dark) writer.Append(" cfx-graph-page-dark");
         if (options.FillAvailableHeight) writer.Append(" cfx-graph-shell-embedded");
         writer.Append("\">");
-        writer.Append(RenderGraph(scene, options));
+        writer.Append(graph);
         if (options.ExternalAssets == null) AppendScript(writer, options);
         else writer.Append(ExternalAssetMarkup(markup => HtmlInteractiveAssetFiles.WriteScript(markup, options.ExternalAssets, HtmlInteractiveAssetFiles.GraphExplorerScript, Nonce(options))));
         writer.Append("</body></html>");
@@ -55,11 +56,12 @@ public sealed partial class HtmlGraphExplorerRenderer {
     public string RenderFragment(GraphScene scene, Action<HtmlGraphExplorerOptions>? configure = null) {
         if (scene == null) throw new ArgumentNullException(nameof(scene));
         var options = BuildOptions(configure);
+        var graph = RenderGraph(scene, options);
         var writer = new StringBuilder();
         writer.Append("<style data-cfx-graph-assets=\"true\">");
-        writer.Append(StyleSheet);
+        writer.Append(HtmlGraphExplorerAssets.StyleFor(options.HostFontHashes));
         writer.Append("</style>");
-        writer.Append(RenderGraph(scene, options));
+        writer.Append(graph);
         AppendScript(writer, options);
         return HtmlStrictStyles.Apply(writer.ToString(), Nonce(options));
     }

@@ -19,33 +19,17 @@
       node.vx = positions[offset + 2]; node.vy = positions[offset + 3]; node.fixed = positions[offset + 4] === 1;
     });
   };
-  const workerPhysicsSource = () => `
-const physicsNodeRadius = ${physicsNodeRadius.toString()};
-const physicsMass = ${physicsMass.toString()};
-const physicsDistance = ${physicsDistance.toString()};
-const applyPhysicsForce = ${applyPhysicsForce.toString()};
-const gravitationalRepulsion = ${gravitationalRepulsion.toString()};
-const limitedRepulsion = ${limitedRepulsion.toString()};
-const pairwiseRepulsion = ${pairwiseRepulsion.toString()};
-const gridRepulsion = ${gridRepulsion.toString()};
-const barnesHutTree = ${barnesHutTree.toString()};
-const insertBarnesNode = ${insertBarnesNode.toString()};
-const splitBarnesQuad = ${splitBarnesQuad.toString()};
-const barnesChild = ${barnesChild.toString()};
-const barnesHutRepulsion = ${barnesHutRepulsion.toString()};
-const applyBarnesForce = ${applyBarnesForce.toString()};
-const physicsAcceleration = ${physicsAcceleration.toString()};
-const physicsLayout = ${physicsLayout.toString()};
-const applyHierarchyAxis = ${applyHierarchyAxis.toString()};
-const physicsCommunityKey = ${physicsCommunityKey.toString()};
-const physicsCommunityAnchors = ${physicsCommunityAnchors.toString()};
-const applyCommunityPacking = ${applyCommunityPacking.toString()};
-const applyStructuralForces = ${applyStructuralForces.toString()};
-const applyOverlapPressure = ${applyOverlapPressure.toString()};
-const updateAdaptiveTimestep = ${updateAdaptiveTimestep.toString()};
-const simulatePhysicsStep = ${simulatePhysicsStep.toString()};
-const installGraphPhysicsWorker = ${installGraphPhysicsWorker.toString()};
-installGraphPhysicsWorker(self);`;
+  // The inline worker runs these functions in a scope of its own. Reading each name from the function keeps the calls
+  // between them valid when the compact runtime shortens the names.
+  const workerPhysicsFunctions = () => [
+    physicsNodeRadius, physicsMass, physicsDistance, applyPhysicsForce, gravitationalRepulsion, limitedRepulsion,
+    pairwiseRepulsion, gridRepulsion, barnesHutTree, insertBarnesNode, splitBarnesQuad, barnesChild,
+    barnesHutRepulsion, applyBarnesForce, physicsAcceleration, physicsLayout, applyHierarchyAxis,
+    physicsCommunityKey, physicsCommunityAnchors, applyCommunityPacking, applyStructuralForces, applyOverlapPressure,
+    updateAdaptiveTimestep, simulatePhysicsStep, installGraphPhysicsWorker
+  ];
+  const workerPhysicsSource = () => workerPhysicsFunctions().map(part => `const ${part.name} = ${part.toString()};`).join('\n')
+    + `\n${installGraphPhysicsWorker.name}(self);`;
   const recordStaleWorkerBatch = (root, active, message) => {
     if (!message || message.countedStale || message.generation === active.generation) return;
     message.countedStale = true;

@@ -33,6 +33,7 @@ Charts already look professional; topology-laid-out diagrams don't yet. The defe
 
 - Done when the atlas renders for every family pass a side-by-side review against Mermaid and the visual baselines are refreshed deliberately.
 - [x] **Readable minimum for card rows.** Readable dense layouts keep tile captions, subtitle chips and group headers at the readable floor (`Typography.MinimumReadableTextSize`, capped at `DataLabelSize`), but card subtitle and detail rows still derive from the caption size (`* .85`, `* .8`) and can fall below it. Floor them at the same capped value in `VisualTopologyCompiler.ShapeContent` and grow the card height allocation to match. Done when a readable dense chart of cards has no text below that floor and no card overflows.
+- [ ] **Very narrow Git graphs.** In a Git graph narrower than about 160 pixels, a tag too long to fit is cut off at the edge. Below about 98 pixels, commits can fall outside the frame too. Done when both stay inside the frame.
 
 ## 4. One look across HtmlForgeX, ChartForgeX and CanopyX
 
@@ -77,7 +78,6 @@ Financial indicators (moving averages, Bollinger, MACD, RSI); map label placemen
 
 - [ ] **Inverted and broken axes.** Transpose supported Cartesian families on purpose and show numeric or time breaks. Done when ticks, inverse mapping, clipping and hover are right in SVG, PNG and the browser.
 - [ ] **Accelerated dense charts.** Browser-drawn lines, areas and scatters take 250,000 points a series and 1,000,000 in all. Go further only when a real report needs it. Done when supported traces keep picking, selection, keyboard access and export, with SVG as the fallback.
-- [ ] **Smaller offline pages.** Let a host that already serves the same fonts opt out of embedding them, load feature scripts per chart, and start the Office export code on demand.
 - [ ] **Sonification.** Map a chart's values to sound for readers who prefer listening.
 
 ## Quality gates

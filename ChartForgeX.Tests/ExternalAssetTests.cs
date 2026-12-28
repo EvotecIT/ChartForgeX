@@ -64,7 +64,7 @@ public sealed class ExternalAssetTests {
         Assert.Contains("href=\"../shared/" + HtmlInteractiveAssetFiles.GraphExplorerStyle.FileName + "\"", external, StringComparison.Ordinal);
         Assert.Contains("data-cfx-graph-assets=\"true\"", external, StringComparison.Ordinal);
         Assert.DoesNotContain(RuntimeSnippet(script), external, StringComparison.Ordinal);
-        Assert.Contains("applyGraphExportStyles(root, svg, clone)", script.Content, StringComparison.Ordinal);
+        Assert.Contains("applyGraphExportStyles(root, svg, clone)", CompactAssetSources.Expand(script.Content), StringComparison.Ordinal);
     }
 
     [Fact]

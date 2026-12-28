@@ -649,6 +649,7 @@ $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 Push-Location $root
 try {
     & (Join-Path $root 'Build/Test-DesignTokenDrift.ps1')
+    & (Join-Path $root 'Build/Test-CompactAssets.ps1')
     if ([string]::IsNullOrWhiteSpace($TestDiagnosticsDirectory)) {
         $TestDiagnosticsDirectory = $null
     } else {

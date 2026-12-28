@@ -88,7 +88,7 @@ internal static partial class SmokeTests {
                 node.Image = "data:image/svg+xml,%3Csvg viewBox='0 0 10 10'%3E%3Ccircle cx='5' cy='5' r='5' fill='%2300f'/%3E%3C/svg%3E";
             });
         var imageShapeScene = imageShapes.ToGraphScene("image-shapes", "Image shapes");
-        var imageShapeHtml = imageShapeScene.ToGraphExplorerHtmlFragment();
+        var imageShapeHtml = CompactAssetSources.Expand(imageShapeScene.ToGraphExplorerHtmlFragment());
         Assert(imageShapeScene.Nodes.Single(node => node.Id == "rect").Shape == GraphNodeShape.RectangularImage && imageShapeScene.Nodes.Single(node => node.Id == "circle").Shape == GraphNodeShape.Image, "Vis-network compatibility should keep image and circularImage as distinct graph node shapes.");
         Assert(imageShapeHtml.Contains("data-node-shape=\"imageRect\"", StringComparison.Ordinal) && imageShapeHtml.Contains("data-node-shape=\"image\"", StringComparison.Ordinal) && imageShapeHtml.Contains(".cfx-graph-node image {", StringComparison.Ordinal) && imageShapeHtml.Contains(".cfx-graph-node .cfx-graph-node-image-rect", StringComparison.Ordinal), "Graph explorer output should serialize and render rectangular and circular vis image nodes distinctly.");
 
@@ -96,13 +96,14 @@ internal static partial class SmokeTests {
         noNavigation.Options.Interaction.NavigationButtons = false;
         noNavigation.AddNode("a", "A").AddNode("b", "B").AddEdge("a-b", "a", "b");
         var noNavigationScene = noNavigation.ToGraphScene("no-navigation-scene", "No navigation");
-        var noNavigationHtml = noNavigationScene.ToGraphExplorerHtmlFragment();
+        var noNavigationHtml = CompactAssetSources.Expand(noNavigationScene.ToGraphExplorerHtmlFragment());
         Assert(noNavigationScene.Options.HasFeature(GraphSceneFeatures.Viewport) && noNavigationScene.Metadata["vis.interaction.navigationButtons"] == "false" && !noNavigationHtml.Contains("data-cfx-graph-action=\"fit\"", StringComparison.Ordinal) && noNavigationHtml.Contains("hasFeature(root, 'Viewport')", StringComparison.Ordinal), "Vis-network navigationButtons=false should suppress toolbar buttons without disabling viewport pan and zoom behavior.");
     }
 
     private static void VisNetworkCompatRendersHierarchicalStyledHtml() {
         var scene = SampleVisNetworkCompatGraph().ToGraphScene("vis-parity-html", "Vis parity HTML");
-        var html = scene.ToGraphExplorerHtmlFragment(options => options.IdScope = "vis-parity-html");
+        var html = CompactAssetSources.Expand(scene.ToGraphExplorerHtmlFragment(options => options.IdScope = "vis-parity-html"));
+        html = CompactAssetSources.Expand(html);
 
         Assert(html.Contains("data-cfx-graph-layout=\"hierarchical\"", StringComparison.Ordinal) && html.Contains("data-cfx-graph-layout-direction=\"LeftToRight\"", StringComparison.Ordinal), "Graph explorer output should expose the hierarchical layout requested through the compatibility layer.");
         Assert(html.Contains("data-node-id=\"identity\" data-node-label=\"Identity\" data-node-kind=\"service\" data-node-group=\"identity\" data-node-cluster=\"identity\"", StringComparison.Ordinal), "Graph explorer output should preserve converted vis-network node grouping.");
@@ -126,7 +127,7 @@ internal static partial class SmokeTests {
         Assert(html.Contains("data-edge-shape=\"continuous\"", StringComparison.Ordinal) && html.Contains("(edge.shape === 'line' || edge.shape === 'polyline') && Math.abs(edge.curvature) < 0.001", StringComparison.Ordinal), "Graph explorer runtime paths should keep vis-network smoothed edges curved after Canvas redraws, physics, or dragging while empty polylines stay straight.");
         Assert(html.Contains("const targetArrow = edge.targetArrow || edge.directed", StringComparison.Ordinal), "Graph explorer Canvas and PNG endpoints should shorten targets whenever the reusable graph contract renders a target arrow.");
         Assert(html.Contains("data-node-shape=\"database\"", StringComparison.Ordinal) && html.Contains(" Z M ", StringComparison.Ordinal), "Graph explorer SVG should render database nodes with cylinder-like geometry instead of a plain ellipse.");
-        Assert(HtmlGraphExplorerRenderer.StyleSheet.Contains("@media (max-width: 520px)", StringComparison.Ordinal) && HtmlGraphExplorerRenderer.StyleSheet.Contains(".cfx-graph-overview", StringComparison.Ordinal) && HtmlGraphExplorerRenderer.StyleSheet.Contains("display: none !important", StringComparison.Ordinal), "Graph explorer responsive CSS should hide the overview on narrow embeds so hierarchy examples remain inspectable.");
+        Assert(CompactAssetSources.GraphStyleSheet.Contains("@media (max-width: 520px)", StringComparison.Ordinal) && CompactAssetSources.GraphStyleSheet.Contains(".cfx-graph-overview", StringComparison.Ordinal) && CompactAssetSources.GraphStyleSheet.Contains("display: none !important", StringComparison.Ordinal), "Graph explorer responsive CSS should hide the overview on narrow embeds so hierarchy examples remain inspectable.");
 
         var rootX = GetAttribute(html, "data-node-id=\"identity\"", "data-node-x");
         var apiX = GetAttribute(html, "data-node-id=\"api\"", "data-node-x");
@@ -194,8 +195,8 @@ internal static partial class SmokeTests {
         var visHierarchyHtml = visHierarchy.ToGraphScene("vis-hierarchy", "Vis hierarchy").ToGraphExplorerHtmlFragment();
         Assert(GetAttribute(visHierarchyHtml, "data-node-id=\"root\"", "data-node-x") < GetAttribute(visHierarchyHtml, "data-node-id=\"child\"", "data-node-x"), "Vis-network hierarchical layouts should infer levels from from/to edges without requiring visible arrows.");
 
-        var textNodeHtml = GraphScene.Create("text-node", "Text node").AddNode("note", "Anchor note", node => { node.Shape = GraphNodeShape.Text; node.Style.LabelBackgroundColor = "#E0F2FE"; }).ToGraphExplorerHtmlFragment();
-        Assert(textNodeHtml.Contains("data-node-shape=\"text\"", StringComparison.Ordinal) && textNodeHtml.Contains("class=\"cfx-graph-node-label-bg\" x=\"-41.8\" y=\"-9\"", StringComparison.Ordinal) && textNodeHtml.Contains("<text class=\"cfx-graph-node-label\" y=\"4\">Anchor note</text>", StringComparison.Ordinal) && HtmlGraphExplorerRenderer.Script.Contains("const labelY = node.shape === 'text' ? node.y", StringComparison.Ordinal) && HtmlGraphExplorerRenderer.StyleSheet.Contains(".cfx-graph-lod-compact .cfx-graph-node:not([data-node-shape=\"text\"]) text", StringComparison.Ordinal), "Graph explorer should render text-shaped nodes as premium label marks anchored at the node coordinates across SVG, Canvas, and compact modes.");
+        var textNodeHtml = CompactAssetSources.Expand(GraphScene.Create("text-node", "Text node").AddNode("note", "Anchor note", node => { node.Shape = GraphNodeShape.Text; node.Style.LabelBackgroundColor = "#E0F2FE"; }).ToGraphExplorerHtmlFragment());
+        Assert(textNodeHtml.Contains("data-node-shape=\"text\"", StringComparison.Ordinal) && textNodeHtml.Contains("class=\"cfx-graph-node-label-bg\" x=\"-41.8\" y=\"-9\"", StringComparison.Ordinal) && textNodeHtml.Contains("<text class=\"cfx-graph-node-label\" y=\"4\">Anchor note</text>", StringComparison.Ordinal) && CompactAssetSources.GraphScript.Contains("const labelY = node.shape === 'text' ? node.y", StringComparison.Ordinal) && CompactAssetSources.GraphStyleSheet.Contains(".cfx-graph-lod-compact .cfx-graph-node:not([data-node-shape=\"text\"]) text", StringComparison.Ordinal), "Graph explorer should render text-shaped nodes as premium label marks anchored at the node coordinates across SVG, Canvas, and compact modes.");
     }
 
     private static VisNetworkGraph SampleVisNetworkCompatGraph() {
