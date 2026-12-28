@@ -254,11 +254,31 @@
   };
   const acquiredTooltipPoint = (root, candidates) => candidates && (tooltipAcquiresPoint(root, candidates.observation)
     ? candidates.observation : tooltipAcquiresPoint(root, candidates.native) ? candidates.native : null);
+  // A bar reads at the end that carries its value, not at its middle: the end away from its baseline, a stacked
+  // segment's own outer end, a waterfall step's running level, the start a range bar's value pill names, and a
+  // lollipop's marker, or its stem where markers are off.
+  const barValueEnd = (root, { node }) => {
+    const data = node.dataset, kind = (data.cfxKind || '').toLowerCase(), range = kind === 'rangebar';
+    if (!range && !['bar', 'horizontalbar', 'waterfall', 'lollipop'].includes(kind)) return null;
+    // A bar still growing in would leave the guide where its end was at that moment.
+    for (const motion of node.getAnimations?.() || []) if (motion.id === 'cfx-enter') motion.finish();
+    const horizontal = root._cfxDataProjection?.horizontal, dot = node.querySelector('[data-cfx-role="lollipop-marker"]')?.getBoundingClientRect();
+    if (dot) return horizontal ? { x: dot.left + dot.width / 2 } : { y: dot.top + dot.height / 2 };
+    const box = node.querySelector('[data-cfx-role="lollipop-stem"]')?.getBoundingClientRect() || nativeRegionScreenBox(node) || node.getBoundingClientRect();
+    const base = Number(data.cfxStart ?? data.cfxBase ?? 0), rises = Number(data.cfxEnd ?? data.cfxStackEnd ?? data.cfxValue ?? data.cfxY) >= base;
+    const high = (rises !== range) !== !!tooltipMetadata(node).series?.[Number(data.cfxSeries)]?.reversed;
+    return horizontal ? { x: high ? box.right : box.left } : { y: high ? box.top : box.bottom };
+  };
   const showCrosshair = (root, crosshair, point, event, nativeTarget = event.target) => {
     if (!crosshair || !point) return;
     const stage = root.querySelector('.cfx-stage');
     if (!stage) return;
-    const bounds = visibleCartesianPlot(root, stage), local = stagePoint(stage, point);
+    const bounds = visibleCartesianPlot(root, stage), end = barValueEnd(root, point), local = stagePoint(stage, { x: point.x, y: point.y, ...end });
+    // A zoomed window can cut a bar short of its value; the guide then waits at the plot edge the bar runs through.
+    if (bounds && end) {
+      if (end.x !== undefined) local.x = clamp(local.x, bounds.left, bounds.left + bounds.width);
+      else local.y = clamp(local.y, bounds.top, bounds.top + bounds.height);
+    }
     if (!bounds || !Number.isFinite(local.x) || !Number.isFinite(local.y)
       || local.x < bounds.left - bounds.precisionX || local.x > bounds.left + bounds.width + bounds.precisionX
       || local.y < bounds.top - bounds.precisionY || local.y > bounds.top + bounds.height + bounds.precisionY) {
