@@ -82,6 +82,8 @@ In installed-font mode, for Arial and recognized DejaVu or Liberation bold compa
 
 Regions use `TopologyGroup`: a stable ID, title (`Label`), subtitle, health and optional position. Use `AddAutoGroup` with `GroupGrid` or `DenseGrouped` to pack nodes automatically. Assign `X` and `Y` on individual nodes to keep authored positions. Node dimensions, subtitles, symbols, icons and `Badge` remain caller-owned facts.
 
+In a `Layered` layout a group's width and height are its smallest size, and only its coordinates fix it in place. A group added at `0, 0` with a size is therefore placed automatically; set `X` and `Y` on the group to pin it there. Every group encloses its nodes and child groups, and sibling groups never overlap unless authored positions make them. Nodes without a position follow the direction of their edges, also when other nodes in the chart are positioned.
+
 Set `node.ShowHealthRing = true` or call `chart.UpdateNode(id, n => n.ShowHealthRing())` for a semantic health ring inside the node bounds. The ring follows `Status` and the shared theme's health tokens independently of the node's accent, badge or icon colour. Circular shapes and icon nodes work particularly well. SVG and PNG use the same scene geometry; rings are opt-in and do not change existing diagrams. Set `AccessibleName` for a localized node name, or retain the default full label, subtitle, badge and health summary. Visual truncation does not truncate that name.
 
 ### Labelled trees

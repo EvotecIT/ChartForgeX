@@ -110,6 +110,8 @@ internal static partial class TopologyLayoutEngine {
             if (compoundLayout) InferCompoundRoutes(copy, copy.Groups.ToDictionary(group => group.Id, StringComparer.Ordinal), preserveRouting: true);
             TopologyLayoutNormalizer.FitViewport(copy, options);
         } else {
+            var settlesGroups = copy.LayoutMode == TopologyLayoutMode.Layered && copy.Groups.Count > 0 && options?.IncludeGroups != false;
+            if (settlesGroups && !compoundLayout) SettleLayeredGroups(copy, chart, options, authoredEdges, authoredShellsOnly: true);
             if (copy.LayoutMode == TopologyLayoutMode.Layered && !compoundLayout) PlaceAutomaticLayeredGroups(copy, chart, options, authoredEdges);
             if (copy.Alignments.Count > 0) TopologyAlignmentLayout.ValidateManual(copy, options);
             // A restored Manual scene already carries measured output-space bounds and route hints.
@@ -118,6 +120,7 @@ internal static partial class TopologyLayoutEngine {
             if (!copy.UsesPreparedSceneCoordinates || copy.LayoutMode != TopologyLayoutMode.Manual) {
                 if (copy.PreservesAuthoredGeometry || (copy.Alignments.Count > 0 && copy.LayoutMode == TopologyLayoutMode.Manual))
                     TopologyLayoutNormalizer.FitViewport(copy, options);
+                else if (settlesGroups) TopologyLayoutNormalizer.Normalize(copy, options, () => SettleLayeredGroups(copy, chart, options, authoredEdges));
                 else TopologyLayoutNormalizer.Normalize(copy, options);
             }
         }

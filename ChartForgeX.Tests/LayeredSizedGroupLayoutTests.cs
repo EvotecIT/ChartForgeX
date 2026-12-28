@@ -1,0 +1,197 @@
+using System.Xml.Linq;
+using ChartForgeX.Markup;
+using ChartForgeX.Topology;
+using Xunit;
+
+namespace ChartForgeX.Tests;
+
+public sealed class LayeredSizedGroupLayoutTests {
+    private const double Tolerance = 0.01;
+
+    public static TheoryData<TopologyLayoutDirection> Directions => new() {
+        TopologyLayoutDirection.LeftToRight, TopologyLayoutDirection.RightToLeft,
+        TopologyLayoutDirection.TopToBottom, TopologyLayoutDirection.BottomToTop
+    };
+
+    [Theory]
+    [MemberData(nameof(Directions))]
+    public void MarkupGroupsFollowTheirEdgesAsSeparateReadableShells(TopologyLayoutDirection direction) {
+        var parsed = new MarkupTopologyParser().Parse("""
+            id service-map
+            title Service Map
+            viewport 1120x620
+            layout layered left-to-right
+
+            groups:
+            | id | label |
+            | --- | --- |
+            | data | Data |
+            | core | Core |
+            | edge | Edge |
+
+            nodes:
+            | id | label | kind | group |
+            | --- | --- | --- | --- |
+            | portal | Portal | application | edge |
+            | api | API | service | core |
+            | worker | Worker | process | core |
+            | db | Database | database | data |
+
+            edges:
+            | from | to | label |
+            | --- | --- | --- |
+            | portal | api | HTTPS |
+            | api | worker | async |
+            | worker | db | write |
+            | api | db | read |
+            """);
+        Assert.False(parsed.HasErrors);
+        var chart = parsed.Document!.ToTopologyChart();
+        chart.LayoutDirection = direction;
+
+        var prepared = TopologyLayoutEngine.Prepare(chart, options: new TopologyRenderOptions());
+
+        AssertConsistent(prepared);
+        AssertFlow(prepared);
+        var groups = prepared.Groups.ToDictionary(group => group.Id, StringComparer.Ordinal);
+        AssertShellFollows(groups["edge"], groups["core"], direction);
+        AssertShellFollows(groups["core"], groups["data"], direction);
+        Assert.All(prepared.Groups, group => Assert.True(group.Width >= 260 && group.Height >= 160, $"Group '{group.Id}' must keep its authored size as a minimum."));
+
+        var svg = XDocument.Parse(chart.ToSvg());
+        Assert.All(prepared.Groups, group => Assert.Contains(svg.Descendants(), element => element.Name.LocalName == "text" && element.Value == group.Label));
+    }
+
+    [Theory]
+    [MemberData(nameof(Directions))]
+    public void NestedSizedGroupsStayInsideTheirParents(TopologyLayoutDirection direction) {
+        var chart = Create(direction)
+            .AddGroup("site", "Site", 0, 0, 260, 160).AddGroup("rack", "Rack", 0, 0, 260, 160)
+            .AddGroup("shelf", "Shelf", 0, 0, 300, 180).AddGroup("cloud", "Cloud", 0, 0, 260, 160)
+            .AddAutoNode("router", "Router", groupId: "site").AddAutoNode("switch", "Switch", groupId: "rack")
+            .AddAutoNode("disk", "Disk", groupId: "shelf").AddAutoNode("backup", "Backup", groupId: "cloud")
+            .AddEdge("a", "router", "switch").AddEdge("b", "switch", "disk").AddEdge("c", "disk", "backup");
+        chart.Groups.Single(group => group.Id == "rack").ParentGroupId = "site";
+        chart.Groups.Single(group => group.Id == "shelf").ParentGroupId = "rack";
+
+        var prepared = TopologyLayoutEngine.Prepare(chart);
+
+        AssertConsistent(prepared);
+        AssertFlow(prepared);
+        var shelf = prepared.Groups.Single(group => group.Id == "shelf");
+        Assert.True(shelf.Width >= 300 && shelf.Height >= 180);
+    }
+
+    [Theory]
+    [MemberData(nameof(Directions))]
+    public void AuthoredPositionsHoldWhileAutomaticGroupsMoveAroundThem(TopologyLayoutDirection direction) {
+        var chart = Create(direction)
+            .AddGroup("pinned", "Pinned", 420, 200, 320, 220)
+            .AddGroup("first", "First", 0, 0, 260, 160).AddGroup("inner", "Inner", 0, 0, 200, 120).AddAutoGroup("last", "Last")
+            .AddAutoNode("inside", "Inside", groupId: "pinned")
+            .AddAutoNode("a", "A", groupId: "first").AddAutoNode("b", "B", groupId: "inner").AddAutoNode("c", "C", groupId: "last")
+            .AddNode("anchor", "Anchor", 60, 480)
+            .AddEdge("one", "a", "b").AddEdge("two", "b", "c").AddEdge("three", "a", "inside");
+        chart.Groups.Single(group => group.Id == "inner").ParentGroupId = "first";
+
+        var prepared = TopologyLayoutEngine.Prepare(chart);
+
+        AssertConsistent(prepared);
+        var pinned = prepared.Groups.Single(group => group.Id == "pinned");
+        var anchor = prepared.Nodes.Single(node => node.Id == "anchor");
+        Assert.Equal((320d, 220d), (pinned.Width, pinned.Height));
+        // The finished drawing may be translated or mirrored as a whole, so the authored distance is what holds.
+        var mirroredX = direction == TopologyLayoutDirection.RightToLeft;
+        var mirroredY = direction == TopologyLayoutDirection.BottomToTop;
+        Assert.Equal(360, mirroredX ? anchor.X + anchor.Width - pinned.X - pinned.Width : pinned.X - anchor.X, 2);
+        Assert.Equal(-280, mirroredY ? anchor.Y + anchor.Height - pinned.Y - pinned.Height : pinned.Y - anchor.Y, 2);
+    }
+
+    [Theory]
+    [MemberData(nameof(Directions))]
+    public void CyclesBetweenSizedGroupsKeepTheirShellsApart(TopologyLayoutDirection direction) {
+        var chart = Create(direction)
+            .AddGroup("left", "Left", 0, 0, 260, 160).AddGroup("right", "Right", 0, 0, 260, 160).AddGroup("empty", "Empty", 0, 0, 260, 160)
+            .AddAutoNode("a", "A", groupId: "left").AddAutoNode("b", "B", groupId: "right")
+            .AddAutoNode("c", "C", groupId: "left").AddAutoNode("d", "D", groupId: "right")
+            .AddEdge("ab", "a", "b").AddEdge("bc", "b", "c").AddEdge("ca", "c", "a").AddEdge("cd", "c", "d");
+
+        var prepared = TopologyLayoutEngine.Prepare(chart);
+
+        AssertConsistent(prepared);
+        var nodes = prepared.Nodes.ToDictionary(node => node.Id, StringComparer.Ordinal);
+        AssertBefore(nodes["c"], nodes["d"], direction);
+    }
+
+    [Theory]
+    [MemberData(nameof(Directions))]
+    public void WaypointsDoNotLeaveAutomaticShellsAtTheOrigin(TopologyLayoutDirection direction) {
+        var chart = Create(direction)
+            .AddAutoGroup("a", "A").AddAutoGroup("b", "B")
+            .AddAutoNode("source", "Source", groupId: "a").AddAutoNode("target", "Target", groupId: "b")
+            .AddEdge("link", "source", "target");
+        chart.Edges[0].Waypoints.Add(new ChartForgeX.Primitives.ChartPoint(300, 300));
+
+        var prepared = TopologyLayoutEngine.Prepare(chart);
+
+        AssertConsistent(prepared);
+        AssertFlow(prepared);
+    }
+
+    [Theory]
+    [MemberData(nameof(Directions))]
+    public void ChartsWithoutGroupsFollowTheirEdges(TopologyLayoutDirection direction) {
+        var chart = Create(direction)
+            .AddAutoNode("db", "Database", TopologyNodeKind.Namespace).AddAutoNode("api", "API", TopologyNodeKind.Service)
+            .AddAutoNode("portal", "Portal", TopologyNodeKind.Endpoint)
+            .AddEdge("a", "portal", "api").AddEdge("b", "api", "db");
+
+        AssertFlow(TopologyLayoutEngine.Prepare(chart));
+    }
+
+    private static TopologyChart Create(TopologyLayoutDirection direction) =>
+        TopologyChart.Create().Viewport(new TopologyViewport(1100, 640)).LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(direction);
+
+    private static void AssertConsistent(TopologyChart chart) {
+        var groups = chart.Groups.ToDictionary(group => group.Id, StringComparer.Ordinal);
+        for (var i = 0; i < chart.Groups.Count; i++) for (var j = i + 1; j < chart.Groups.Count; j++) {
+            var a = chart.Groups[i]; var b = chart.Groups[j];
+            if (a.ParentGroupId != b.ParentGroupId) continue;
+            Assert.False(a.X < b.X + b.Width - Tolerance && b.X < a.X + a.Width - Tolerance && a.Y < b.Y + b.Height - Tolerance && b.Y < a.Y + a.Height - Tolerance,
+                $"Sibling groups '{a.Id}' and '{b.Id}' overlap.");
+        }
+        foreach (var node in chart.Nodes.Where(node => node.GroupId != null)) {
+            var group = groups[node.GroupId!];
+            AssertInside(node.Id, node.X, node.Y, node.Width, node.Height, group);
+            var header = TopologyGroupHeader.ReservedBounds(chart, group, new TopologyRenderOptions());
+            Assert.True(node.Y >= header.Bottom - Tolerance, $"Node '{node.Id}' covers the title of '{group.Id}'.");
+        }
+        foreach (var child in chart.Groups.Where(group => group.ParentGroupId != null))
+            AssertInside(child.Id, child.X, child.Y, child.Width, child.Height, groups[child.ParentGroupId!]);
+    }
+
+    private static void AssertInside(string id, double x, double y, double width, double height, TopologyGroup group) =>
+        Assert.True(x >= group.X - Tolerance && y >= group.Y - Tolerance && x + width <= group.X + group.Width + Tolerance && y + height <= group.Y + group.Height + Tolerance,
+            $"'{id}' lies outside its group '{group.Id}'.");
+
+    private static void AssertFlow(TopologyChart chart) {
+        var nodes = chart.Nodes.ToDictionary(node => node.Id, StringComparer.Ordinal);
+        foreach (var edge in chart.Edges) AssertBefore(nodes[edge.SourceNodeId], nodes[edge.TargetNodeId], chart.LayoutDirection);
+    }
+
+    private static void AssertBefore(TopologyNode source, TopologyNode target, TopologyLayoutDirection direction) =>
+        Assert.True(direction switch {
+            TopologyLayoutDirection.LeftToRight => source.X + source.Width < target.X,
+            TopologyLayoutDirection.RightToLeft => target.X + target.Width < source.X,
+            TopologyLayoutDirection.TopToBottom => source.Y + source.Height < target.Y,
+            _ => target.Y + target.Height < source.Y
+        }, $"'{target.Id}' must follow '{source.Id}'.");
+
+    private static void AssertShellFollows(TopologyGroup first, TopologyGroup second, TopologyLayoutDirection direction) =>
+        Assert.True(direction switch {
+            TopologyLayoutDirection.LeftToRight => first.X + first.Width < second.X,
+            TopologyLayoutDirection.RightToLeft => second.X + second.Width < first.X,
+            TopologyLayoutDirection.TopToBottom => first.Y + first.Height < second.Y,
+            _ => second.Y + second.Height < first.Y
+        }, $"Group '{second.Id}' must follow '{first.Id}'.");
+}

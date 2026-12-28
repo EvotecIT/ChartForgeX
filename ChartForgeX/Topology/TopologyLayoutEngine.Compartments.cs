@@ -22,10 +22,10 @@ internal static partial class TopologyLayoutEngine {
             : EstimateTextWidth(parent.Label, 12, true, chart.TextMeasurement) + padding * 2;
         parent.X = 0;
         parent.Y = 0;
-        parent.Width = Math.Max(Math.Max(190, contentWidth + padding * 2), labelWidth);
+        parent.Width = Math.Max(Math.Max(Math.Max(190, contentWidth + padding * 2), labelWidth), parent.Width);
         var insetY = parent.Presentation != TopologyGroupPresentation.Compartment && TopologyGroupHeader.IsDrawn(options)
             ? TopologyGroupHeader.ReservedBounds(chart, parent, options).Bottom + 12 : padding;
-        parent.Height = Math.Max(80, contentHeight + insetY + padding);
+        parent.Height = Math.Max(Math.Max(80, contentHeight + insetY + padding), parent.Height);
         var cursor = horizontalFlow ? insetY : padding;
         foreach (var child in children) {
             // Reversing flow reverses ranks within each compartment, never their authored order.
