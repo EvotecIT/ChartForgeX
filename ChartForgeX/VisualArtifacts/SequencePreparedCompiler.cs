@@ -187,6 +187,7 @@ internal static partial class SequencePreparedCompiler {
             var node = semantics.Nodes[item.Index];
             node.X = item.Bounds.X; node.Y = item.Bounds.Y; node.Width = item.Bounds.Width; node.Height = item.Bounds.Height;
         }
+        Menus(builder, model, layout, colors, context.Theme, paint);
         PaintParticipantFooters(builder, model, layout, colors, context.Theme, paint);
         foreach (var item in layout.Messages) {
             var message = model.Messages[item.Index];

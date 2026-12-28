@@ -53,6 +53,7 @@ public static partial class MermaidSequenceRendering {
             (id, key, value) => FindParticipant(sequence, id)!.Metadata[key] = value,
             (id, href) => FindParticipant(sequence, id)!.Href = href,
             navigation:(id,links)=>FindParticipant(sequence,id)!.NavigationLinks=links);
+        sequence.ShowNavigationLinks = document.Configuration.SequenceForceMenus == true;
 
         foreach (var message in document.Messages) {
             sequence.AddMessage(message.SourceId, message.TargetId, message.Text == null ? null : MermaidLabelText.DisplayCaption(message.Text), ToLineStyle(message.Operator), ToMessageKind(message.Operator));

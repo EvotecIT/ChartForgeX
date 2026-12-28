@@ -812,7 +812,7 @@
       ]
     },
     "sequence-links-menus": {
-      "reason": "Participant links stay in the source and report a warning; there is no native menu.",
+      "reason": "A participant menu that isn't forced open stays out of the picture; Mermaid hides it until it is clicked.",
       "onlyMermaid": [
         "Dashboard",
         "Wiki"

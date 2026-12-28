@@ -93,14 +93,15 @@ internal sealed partial class SequencePreparedLayout {
         count = Math.Max(1, count);
         layout.Steps = new double[count]; layout.Ends = new double[count];
         layout.MeasureFragmentSpans(model, builder, plot, size, gap, noteWidth, boxWidth, laneWidth, minimumLabelWidth);
-        double y = layout.LifelineTop + gap * 2;
+        layout.MeasureMenus(model, builder, laneWidth, participantSpacing, size);
+        double y = layout.LifelineTop + layout.MenuSpace(model, null) + gap * 2;
         for (int step = 0; step < count; step++) {
             layout.PlaceAnnotations(model, semantics, builder, plot, step, size, gap, noteWidth, boxWidth, ref y);
             layout.Steps[step] = y;
             if (step < model.Messages.Count) {
                 foreach (var participant in births[step])
                     participant.Bounds = new ChartRect(participant.Bounds.X, y, participant.Bounds.Width, participant.Bounds.Height);
-                if (births[step].Any()) y += participantHeight + gap;
+                if (births[step].Any()) y += participantHeight + layout.MenuSpace(model, step) + gap;
                 var message = model.Messages[step];
                 double x1 = layout.Lanes[message.SourceId], x2 = layout.Lanes[message.TargetId];
                 double width = x1 == x2 ? Math.Min(laneWidth - 8, Math.Max(160, minimumLabelWidth)) : Math.Abs(x2 - x1) - wrapSides * 2;
@@ -162,6 +163,7 @@ internal sealed partial class SequencePreparedLayout {
         if (allowHeightOverflow) plot = new ChartRect(plot.X, plot.Y, plot.Width, Math.Max(plot.Height, layout.Bottom - plot.Y + stroke));
         foreach (var item in layout.Participants.Concat(layout.Messages).Concat(layout.Notes).Concat(layout.Blocks).Concat(layout.Branches).Concat(layout.ParticipantGroups))
             VisualDiagramPrimitives.RequireInside(item.Bounds, plot, item.Id);
+        foreach (var menu in layout.Menus) VisualDiagramPrimitives.RequireInside(menu.Bounds, plot, menu.Owner.Id);
         layout.LayoutActivations(model, semantics);
         if (layout.Presentation.MirrorsParticipants) {
             layout.PlaceParticipantFooters(model, gap);
