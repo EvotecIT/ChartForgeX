@@ -135,6 +135,14 @@
       },
       "provenance": "Authored ChartForgeX conformance example; verified with the pinned official Mermaid parser."
     },
+    "fixtures/er-dense-shop.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Authored example; every listed outcome was recorded from the pinned official parser."
+    },
     "fixtures/er-inline-attributes.mmd": {
       "syntax": {
         "10": "accepted",
@@ -2747,6 +2755,14 @@
         "12": "accepted"
       },
       "provenance": "Per-feature state example following the syntax in the official Mermaid documentation; outcomes recorded from the pinned official parsers."
+    },
+    "fixtures/state-dense-order.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Authored example; every listed outcome was recorded from the pinned official parser."
     },
     "fixtures/state-descriptions.mmd": {
       "syntax": {

@@ -224,6 +224,28 @@ public sealed class TopologyAlignedRankLayoutTests {
         Assert.False(free.Left < held.Right && free.Right > held.Left && free.Top < held.Bottom && free.Bottom > held.Top, free + " covers " + held);
     }
 
+    /// <summary>A captioned link can be followed from end to end, because no other link runs on top of it.</summary>
+    [Theory]
+    [InlineData("er-dense")]
+    [InlineData("er-dense-shop")]
+    [InlineData("state-classes-dense")]
+    [InlineData("state-dense-order")]
+    public void CaptionedEdges_NeverShareALine(string fixture) {
+        var chart = Assert.IsType<TopologyChart>(MermaidRenderer.Render(File.ReadAllText(Path.Combine(TestRepository.Root, "tests", "mermaid-conformance", "fixtures", fixture + ".mmd"))).Artifact!.Model).Prepare().LayoutChart;
+        var routes = chart.Edges.Select(edge => (edge, Legs: Segments(Route(chart, edge)).ToArray())).ToArray();
+        var shared = from first in routes.Where(route => !string.IsNullOrEmpty(route.edge.Label)) from second in routes
+            where first.edge != second.edge && first.Legs.Any(a => second.Legs.Any(b => Shared(a, b) > 2))
+            select first.edge.Label + " / " + (second.edge.Label ?? second.edge.Id);
+        Assert.Empty(shared);
+    }
+
+    [Fact]
+    public void EdgesWithoutCaptions_StillShareTheTrunkOfTheirFan() {
+        var chart = Prepared("flowchart TB\nA --> B\nA --> C\nA --> D\nA --> E");
+        var bends = chart.Edges.SelectMany(edge => Segments(Route(chart, edge))).Where(leg => Math.Abs(leg.A.Y - leg.B.Y) < .01 && Math.Abs(leg.A.X - leg.B.X) > 1).Select(leg => Math.Round(leg.A.Y, 1));
+        Assert.Single(bends.Distinct());
+    }
+
     /// <summary>In every sample source a label lies on its own edge, or beside it and nearer to it than to any other.</summary>
     [Fact]
     public void SampleSources_KeepEveryLabelOnItsOwnEdge() {

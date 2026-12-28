@@ -54,7 +54,7 @@ Grammar coverage is broad; the remaining work is fidelity. The reference is Merm
 
 Every row of the [support matrix](docs/mermaid-support-matrix.md) lists its accepted and rejected fixtures, and the browser comparison covers every family in light and dark.
 
-- [ ] **Remaining approximations.** Dense State and ER routing stays listed as a limit in the matrix until it renders natively.
+- [ ] **Links that leave a group with its own direction.** The general topology router draws them, and one can start on top of another line at the same box (`er-retained-subgraph`). Done when each link has its own place on the box, without changing other topology pictures.
 
 ## Diagram interchange
 

@@ -107,14 +107,14 @@ internal sealed partial class AlignedRankGraph {
         foreach (var node in _nodes) node.Main = _rankMain[node.Rank];
     }
 
-    /// <summary>Gives the runs of one gap their tracks. Edges that fan out from one end share a run; others stay apart, in the
-    /// order that crosses least and never draws one edge along another's stub.</summary>
+    /// <summary>Gives the runs of one gap their tracks. Edges without captions that fan out from one end share a run; others stay
+    /// apart, in the order that crosses least and never draws one edge along another's stub.</summary>
     private static List<Bundle> AssignTracks(List<Link> links, out int trackCount) {
         var bundles = new Dictionary<(object Hub, bool IsReversed), Bundle>();
         var ordered = new List<Bundle>();
         foreach (var link in links) {
-            // Edges that meet a border at places of their own have nothing to share there.
-            object hub = link.LowOffset == null && (link.Low.Next.Count > 1 || link.High.Previous.Count <= 1) ? link.Low
+            // Edges that meet a border at places of their own have nothing to share there, and a caption names one line alone.
+            object hub = link.Path.Edge.LabelCross > 0 ? link : link.LowOffset == null && (link.Low.Next.Count > 1 || link.High.Previous.Count <= 1) ? link.Low
                 : link.HighOffset == null && link.High.Previous.Count > 1 ? link.High : link;
             // An edge that runs back never shares a run with one that runs forward, or a pair of opposite edges would read as one.
             var key = (hub, link.Path.Edge.IsReversed);

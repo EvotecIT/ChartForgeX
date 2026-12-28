@@ -1,0 +1,25 @@
+stateDiagram-v2
+    [*] --> New
+    New --> Validating: submit
+    Validating --> Rejected: invalid
+    Validating --> AwaitingPayment: valid
+    AwaitingPayment --> Paid: payment received
+    AwaitingPayment --> Cancelled: timeout
+    AwaitingPayment --> AwaitingPayment: retry
+    Paid --> Picking: allocate
+    Paid --> Refunding: cancel
+    Picking --> Backordered: no stock
+    Backordered --> Picking: restocked
+    Backordered --> Refunding: give up
+    Picking --> Shipped: dispatch
+    Shipped --> Delivered: confirm
+    Shipped --> Lost: no scan
+    Lost --> Refunding: claim
+    Lost --> Picking: resend
+    Delivered --> Returning: return
+    Returning --> Refunding: received
+    Refunding --> Refunded: settled
+    Rejected --> New: edit
+    Refunded --> [*]
+    Cancelled --> [*]
+    Delivered --> [*]
