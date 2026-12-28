@@ -334,7 +334,14 @@ Line and Area readouts choose the nearest X category across the plot. Scatter
 and Bubble keep two-dimensional nearest-point selection. A pointer inside a
 painted Bar chooses that bar before a nearby line, and Radar reads the nearest
 spoke across its visible series. Crosshair values sit at the axis edges and use
-the same formatted values as the tooltip. Keyboard focus on a Cartesian point shows
+the same formatted values as the tooltip. On a bar the guide marks the value end,
+so 124 reads beside 124 on the axis for vertical, horizontal, negative and
+reversed bars and lollipops alike. A stacked segment is marked at its own outer end, where the
+stack has reached, while its label still names the segment's own value; the
+tooltip gives the stack total. A waterfall step is marked at the running level it
+reaches and labelled with its change. A range bar is marked and labelled at its
+start, and the tooltip gives both ends. When a zoomed window cuts a bar short of
+its value, the guide waits at the plot edge. Keyboard focus on a Cartesian point shows
 the same guide and values, and the core reader supports both. On Radar and Polar
 observations the guide is a ring at the observation's radius and a spoke from the
 centre. The angle (category) value sits beyond the outer edge and the radius value
