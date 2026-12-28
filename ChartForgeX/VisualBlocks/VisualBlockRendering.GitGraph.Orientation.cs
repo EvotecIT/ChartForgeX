@@ -30,6 +30,7 @@ internal static partial class VisualBlockRendering {
         var scale = Math.Min(graph.Options.ResolvedTheme.DataLabelFontSize / Themes.ResolvedVisualTheme.DefaultDataLabelFontSize,
             Math.Min(content.Width / Math.Max(1, branches.Count * 112), height / 96));
         var reserve = Math.Max(12, (graph.RotateCommitLabels ? 64 : 14) * scale);
+        reserve = Math.Min(reserve, Math.Max(0, (content.Width - 1) / 2));
         var laneGap = Math.Max(1, content.Width - reserve * 2) / branches.Count;
         var lanes = new Dictionary<string, double>(StringComparer.Ordinal);
         for (var index = 0; index < branches.Count; index++) lanes[branches[index].Name] = content.X + reserve + (index + .5) * laneGap;
