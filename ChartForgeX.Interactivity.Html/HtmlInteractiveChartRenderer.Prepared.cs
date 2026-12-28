@@ -126,14 +126,14 @@ public sealed partial class HtmlInteractiveChartRenderer {
         AppendViewportAxis(json, axis.FullMinimum, axis.FullMaximum, axis.Minimum, axis.Maximum,
             axis.TransformedFullMinimum, axis.TransformedFullMaximum, axis.TransformedMinimum, axis.TransformedMaximum,
             axis.Scale, axis.Threshold, axis.Reversed, axis.PlotBounds, axis.TimeSessions, axis.LogarithmBase, axis.LogarithmicDomain, axis.TimeDomain, axis.MaximumInclusive,
-            ticks: axis.TickFacts);
+            ticks: axis.TickFacts, breaks: axis.BreakMap);
     }
 
     private static void AppendViewportAxis(StringBuilder json, double fullMinimum, double fullMaximum, double minimum, double maximum,
         double transformedFullMinimum, double transformedFullMaximum, double transformedMinimum, double transformedMaximum,
         ChartScaleKind scale, double threshold, bool reversed, ChartForgeX.Primitives.ChartRect plot, ChartTimeSessionDomain? sessions,
         double logarithmBase = 10, ChartLogarithmicDomain logarithmicDomain = ChartLogarithmicDomain.Positive, ChartTimeSpacingDomain? timeDomain = null, bool maximumInclusive = true,
-        double? innerRadius = null, double? outerRadius = null, ChartAxisTickFacts? ticks = null) {
+        double? innerRadius = null, double? outerRadius = null, ChartAxisTickFacts? ticks = null, ChartAxisBreakMap? breaks = null) {
         json.Append("{\"fullMinimum\":").Append(fullMinimum.ToString("R", CultureInfo.InvariantCulture))
             .Append(",\"fullMaximum\":").Append(fullMaximum.ToString("R", CultureInfo.InvariantCulture))
             .Append(",\"minimum\":").Append(minimum.ToString("R", CultureInfo.InvariantCulture))
@@ -152,6 +152,7 @@ public sealed partial class HtmlInteractiveChartRenderer {
         AppendLogarithmicPolicy(json, logarithmBase, logarithmicDomain);
         AppendTimeSessions(json, sessions);
         AppendTimeSpacing(json, timeDomain);
+        AppendAxisBreaks(json, breaks);
         AppendTickFacts(json, ticks);
         json.Append(",\"plotBounds\":{\"x\":").Append(plot.X.ToString("R", CultureInfo.InvariantCulture))
             .Append(",\"y\":").Append(plot.Y.ToString("R", CultureInfo.InvariantCulture))
@@ -179,6 +180,7 @@ public sealed partial class HtmlInteractiveChartRenderer {
         AppendLogarithmicPolicy(json, axis.LogarithmBase, axis.LogarithmicDomain);
         AppendTimeSessions(json, axis.TimeSessions);
         AppendTimeSpacing(json, axis.TimeDomain);
+        AppendAxisBreaks(json, axis.BreakMap);
         AppendTickFacts(json, axis.TickFacts);
         json.Append(",\"displayTicks\":[");
         for (var index = 0; index < axis.DisplayTicks.Count; index++) {
@@ -258,6 +260,19 @@ public sealed partial class HtmlInteractiveChartRenderer {
         for (var index = 0; index < domain.Instants.Count; index++) {
             if (index > 0) json.Append(',');
             json.Append(domain.Instants[index].ToString("R", CultureInfo.InvariantCulture));
+        }
+        json.Append("]}");
+    }
+
+    private static void AppendAxisBreaks(StringBuilder json, ChartAxisBreakMap? breaks) {
+        if (breaks == null || breaks.IsEmpty) return;
+        json.Append(",\"axisBreaks\":{\"gap\":").Append(breaks.Gap.ToString("R", CultureInfo.InvariantCulture)).Append(",\"ranges\":[");
+        var separator = string.Empty;
+        foreach (var (range, start, end, closed) in breaks.Ranges()) {
+            json.Append(separator).Append("{\"from\":").Append(range.From.ToString("R", CultureInfo.InvariantCulture)).Append(",\"to\":").Append(range.To.ToString("R", CultureInfo.InvariantCulture))
+                .Append(",\"start\":").Append(start.ToString("R", CultureInfo.InvariantCulture)).Append(",\"end\":").Append(end.ToString("R", CultureInfo.InvariantCulture))
+                .Append(",\"closed\":").Append(closed.ToString("R", CultureInfo.InvariantCulture)).Append('}');
+            separator = ",";
         }
         json.Append("]}");
     }

@@ -44,6 +44,11 @@ public sealed class ChartAxisProjection {
     public double LogarithmBase => _axis.LogarithmBase;
     /// <summary>Gets the captured logarithmic sign policy.</summary>
     public ChartLogarithmicDomain LogarithmicDomain => _axis.LogarithmicDomain;
+    /// <summary>Gets the ranges cut out of the axis, in ascending order.</summary>
+    /// <remarks>Projection closes each range to its drawn gap; a coordinate inside a gap inverts to the nearer kept end.</remarks>
+    public System.Collections.Generic.IReadOnlyList<ChartAxisBreak> Breaks => _axis.Breaks;
+    internal double BreakGap => _axis.BreakGap;
+    internal ChartAxisBreakMap? BreakMap => _axis.BreakMap;
     /// <summary>Gets the immutable included-time policy, or null for continuous coordinates.</summary>
     public ChartTimeSessionDomain? TimeSessions => _axis.TimeSessions;
     /// <summary>Gets captured ordinal or calendar-band time spacing, or null for elapsed time.</summary>

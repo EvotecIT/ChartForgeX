@@ -95,13 +95,19 @@ internal readonly struct ChartStateMark {
     /// Resolves a prepared mark backdrop from the shared frame and tokens. A transparent frame assumes the host
     /// uses the selected theme background, unless the caller selects its card or plot token explicitly.
     /// </summary>
-    internal static ChartColor Backdrop(ChartOptions options, VisualThemeColors colors, VisualFrame frame) {
+    internal static ChartColor Backdrop(ChartOptions options, VisualThemeColors colors, VisualFrame frame) => Backdrop(options.MarkBackdrop, colors, frame);
+
+    /// <summary>Resolves the colour painted behind the plot. Only a frame that paints nothing falls back to the selected backdrop.</summary>
+    internal static ChartColor PaintedBackdrop(ChartOptions options, VisualThemeColors colors, VisualFrame frame) =>
+        Backdrop(frame.TransparentBackground && !frame.ShowCard && !frame.ShowSurface ? options.MarkBackdrop : ChartMarkBackdrop.Layered, colors, frame);
+
+    private static ChartColor Backdrop(ChartMarkBackdrop selected, VisualThemeColors colors, VisualFrame frame) {
         var opaqueBase = ChartColorMath.RelativeLuminance(colors.Foreground) > .5 ? ChartColor.Black : ChartColor.White;
-        if (options.MarkBackdrop == ChartMarkBackdrop.Card) return Over(colors.ElevatedSurface, opaqueBase);
-        if (options.MarkBackdrop == ChartMarkBackdrop.Plot) return Over(colors.Surface, opaqueBase);
+        if (selected == ChartMarkBackdrop.Card) return Over(colors.ElevatedSurface, opaqueBase);
+        if (selected == ChartMarkBackdrop.Plot) return Over(colors.Surface, opaqueBase);
         var background = Over(colors.Background, opaqueBase);
-        if (options.MarkBackdrop == ChartMarkBackdrop.Layered && frame.ShowCard) background = Over(colors.ElevatedSurface, background);
-        return options.MarkBackdrop == ChartMarkBackdrop.Layered && frame.ShowSurface ? Over(colors.Surface, background) : background;
+        if (selected == ChartMarkBackdrop.Layered && frame.ShowCard) background = Over(colors.ElevatedSurface, background);
+        return selected == ChartMarkBackdrop.Layered && frame.ShowSurface ? Over(colors.Surface, background) : background;
     }
 
     private static ChartColor Over(ChartColor top, ChartColor bottom) {

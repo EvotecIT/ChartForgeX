@@ -57,4 +57,31 @@ public static partial class ChartAxisFluent {
     /// <returns>The current axis.</returns>
     public static global::ChartForgeX.Core.ChartAxis TickValues(this global::ChartForgeX.Core.ChartAxis chartAxis, global::System.Collections.Generic.IEnumerable<double> values)
         => (chartAxis ?? throw new System.ArgumentNullException(nameof(chartAxis))).SetTickValues(values);
+
+    /// <summary>Cuts the range between two values out of the axis and marks the gap in the drawing.</summary>
+    /// <param name="chartAxis">The instance to configure.</param>
+    /// <param name="from">The last value kept before the break.</param>
+    /// <param name="to">The first value kept after the break.</param>
+    /// <returns>The current axis. Breaks add up, up to <see cref="ChartAxis.MaximumBreaks"/>, and must not overlap.</returns>
+    public static global::ChartForgeX.Core.ChartAxis Break(this global::ChartForgeX.Core.ChartAxis chartAxis, double from, double to)
+        => (chartAxis ?? throw new System.ArgumentNullException(nameof(chartAxis))).AddBreak(new ChartAxisBreak(from, to));
+
+    /// <summary>Cuts the time between two instants out of the axis and marks the gap in the drawing.</summary>
+    /// <remarks>Selects a time scale unless another scale was chosen. Use <see cref="TimeSessions"/> or <see cref="TimeSpacing"/> for
+    /// recurring closures such as nights and weekends, which are closed without a mark.</remarks>
+    /// <param name="chartAxis">The instance to configure.</param>
+    /// <param name="from">The last instant kept before the break.</param>
+    /// <param name="to">The first instant kept after the break.</param>
+    /// <returns>The current axis.</returns>
+    public static global::ChartForgeX.Core.ChartAxis Break(this global::ChartForgeX.Core.ChartAxis chartAxis, DateTime from, DateTime to) {
+        (chartAxis ?? throw new System.ArgumentNullException(nameof(chartAxis))).AddBreak(new ChartAxisBreak(from, to));
+        chartAxis.UseTimeScaleByDefault();
+        return chartAxis;
+    }
+
+    /// <summary>Removes every break and restores the complete axis.</summary>
+    /// <param name="chartAxis">The instance to configure.</param>
+    /// <returns>The current axis.</returns>
+    public static global::ChartForgeX.Core.ChartAxis ClearBreaks(this global::ChartForgeX.Core.ChartAxis chartAxis)
+        => (chartAxis ?? throw new System.ArgumentNullException(nameof(chartAxis))).RemoveBreaks();
 }

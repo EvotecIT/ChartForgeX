@@ -261,6 +261,10 @@ These stay declined, each for a stated reason:
   bands.** The calendar fit above does not take an authored step, and bands are
   painted between the prepared ticks; the page does not repaint either.
 
+- **Axes with breaks.** The gap keeps its width on paper, so its size in axis
+  units depends on the visible window, and the breaks inside that window decide
+  the ticks. Hover, crosshair and brushing read the broken axis correctly (see
+  [axis breaks](axes.md#axis-breaks)).
 - **Session and discretely spaced time axes.** Their positions come from the
   session closures or the ordinal/unit spacing of the source instants, and
   their ticks are fitted inside that compressed domain; the page does not

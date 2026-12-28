@@ -24,6 +24,9 @@ public sealed partial class ChartOptions {
 
     internal bool HasPreparedGridStrokeWidth => _hasExplicitGridStyle || _gridLineStyle.HasExplicitStrokeWidth;
 
+    /// <summary>Replaces the grid treatment without marking it as set by hand, so a theme's line width stays in use.</summary>
+    internal void ReplaceGridLineStyle(ChartGridLineStyle style) => _gridLineStyle = style;
+
     internal void ConfigureGridLineStyle(Action<ChartGridLineStyle> configure) =>
         _gridLineStyle = ChartOptionConfiguration.Configure(_gridLineStyle, configure, style => style.Clone());
 }

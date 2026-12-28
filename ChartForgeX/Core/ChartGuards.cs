@@ -59,6 +59,7 @@ internal static partial class ChartGuards {
         chart.ValidatePlotRegions();
         chart.ValidateAdditionalValueAxes();
         ValidateAxisRuleCrossings(chart);
+        ChartAxisBreakValidation.Validate(chart);
         chart.Options.XAxis.ValidateTickPolicy("The X axis"); chart.Options.YAxis.ValidateTickPolicy("The Y axis");
         chart.Options.SecondaryXAxis.ValidateTickPolicy("The secondary X axis"); chart.Options.SecondaryYAxis.ValidateTickPolicy("The secondary Y axis");
         if (chart.Options.Map.ColorDimension.HasOverrides && chart.Series.Any(series => series.Kind != ChartSeriesKind.RegionMap && series.Kind != ChartSeriesKind.TileMap && series.Kind != ChartSeriesKind.DottedMap))

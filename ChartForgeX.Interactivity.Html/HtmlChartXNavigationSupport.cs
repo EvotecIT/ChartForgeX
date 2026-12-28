@@ -26,7 +26,9 @@ public enum HtmlChartXNavigationIssue {
     /// <summary>Source annotations or plot regions need native preparation to follow the selected window.</summary>
     UnsupportedSourceOverlays,
     /// <summary>The numeric X axis uses a custom label formatter that runs in the native host.</summary>
-    UnsupportedNumericXFormatter
+    UnsupportedNumericXFormatter,
+    /// <summary>An axis has breaks, whose gap width native preparation resolves for each window.</summary>
+    AxisBreaks
 }
 
 /// <summary>One reason a saved page shows no X navigation without a connected host.</summary>
@@ -97,6 +99,11 @@ public static class HtmlChartXNavigationSupport {
             ("x", prepared.XProjection, data.HasX ? data.X : null), ("y", prepared.YProjection, data.Y),
             ("secondaryX", prepared.SecondaryXProjection, null), ("secondaryY", prepared.SecondaryYProjection, null) }) {
             if (captured == null && axis == null) continue;
+            if ((captured != null ? captured.BreakMap : axis!.BreakMap) != null) {
+                issues.Add(new HtmlChartXNavigationDiagnostic(HtmlChartXNavigationIssue.AxisBreaks,
+                    "The " + name + " axis has breaks, which need a connected host to follow the window."));
+                continue;
+            }
             if ((captured != null ? captured.TickFacts : axis!.TickFacts)?.Static == true)
                 issues.Add(new HtmlChartXNavigationDiagnostic(HtmlChartXNavigationIssue.StaticTicks,
                     "The " + name + " axis uses a calendar tick step or grid bands, which a saved page cannot repaint."));

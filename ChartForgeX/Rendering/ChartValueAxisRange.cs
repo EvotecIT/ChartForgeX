@@ -23,6 +23,7 @@ internal static class ChartValueAxisRange {
     /// </summary>
     internal static IReadOnlyList<double> Snap(ChartAxis axis, ref double minimum, ref double maximum, IReadOnlyList<double> ticks) {
         if (Applies(axis) && (axis.TickValues.Count > 0 || axis.Scale == ChartScaleKind.Logarithmic)) return SnapAuthored(axis, ref minimum, ref maximum, ticks);
+        if (Applies(axis) && axis.HasBreaks) return ChartAxisBreakTicks.Snap(axis, ref minimum, ref maximum, ChartAxisBreakTicks.Step(axis, minimum, maximum, axis.TickCount));
         if (!Applies(axis) || ticks.Count < 2 || !ChartMath.IsFinite(minimum) || !ChartMath.IsFinite(maximum) || maximum <= minimum) return ticks;
         var step = ticks[1] - ticks[0];
         if (!(step > 0) || !ChartMath.IsFinite(step)) return ticks;
