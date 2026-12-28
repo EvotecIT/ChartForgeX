@@ -16,10 +16,10 @@ internal sealed class ChartAxisBreakMap {
     private readonly ChartAxisBreak[] _breaks;
     private readonly double[] _from;
     private readonly double[] _to;
+    private readonly double _minimum;
 
-    private ChartAxisBreakMap(ChartAxis axis, double gap) {
-        Gap = gap;
-        var breaks = axis.Breaks;
+    private ChartAxisBreakMap(ChartAxis axis, IReadOnlyList<ChartAxisBreak> breaks, double gap, double minimum = double.NegativeInfinity) {
+        Gap = gap; _minimum = minimum;
         _breaks = new ChartAxisBreak[breaks.Count]; _from = new double[breaks.Count]; _to = new double[breaks.Count];
         for (var index = 0; index < breaks.Count; index++) {
             _breaks[index] = breaks[index];
@@ -30,24 +30,33 @@ internal sealed class ChartAxisBreakMap {
     /// <summary>Gets the width of one closed break in scale coordinates.</summary>
     internal double Gap { get; }
 
+    /// <summary>Gets whether no break changes this domain.</summary>
+    internal bool IsEmpty => _breaks.Length == 0;
+
     /// <summary>Lists each break with its ends in scale coordinates, for a browser that repeats the mapping.</summary>
     internal IEnumerable<(ChartAxisBreak Range, double Start, double End)> Ranges() {
         for (var index = 0; index < _breaks.Length; index++) yield return (_breaks[index], _from[index], _to[index]);
     }
 
     /// <summary>Returns the map of the current layout. An axis outside a layout closes its breaks completely.</summary>
-    internal static ChartAxisBreakMap For(ChartAxis axis) => axis.PreparedBreaks ?? new ChartAxisBreakMap(axis, 0);
+    internal static ChartAxisBreakMap For(ChartAxis axis) => axis.PreparedBreaks ?? new ChartAxisBreakMap(axis, axis.Breaks, 0);
 
     /// <summary>Gives every visible break its drawn width for one domain and axis length.</summary>
     internal static void Prepare(ChartAxis axis, double minimum, double maximum, double length) {
         if (!axis.HasBreaks) return;
-        var closed = new ChartAxisBreakMap(axis, 0);
-        var visible = 0;
-        foreach (var item in axis.Breaks) if (item.Within(minimum, maximum)) visible++;
+        // A break outside the domain moves nothing and could only cost precision. A window keeps the breaks of its full
+        // domain, so that moving it past one crosses a closed gap.
+        var breaks = new List<ChartAxisBreak>(); var visible = 0;
+        foreach (var item in axis.PreparedViewportWindow == null ? axis.Breaks : axis.PreparedBreaks?._breaks ?? axis.Breaks) {
+            var within = item.Within(minimum, maximum);
+            if (within) visible++;
+            if (within || axis.PreparedViewportWindow != null) breaks.Add(item);
+        }
+        var closed = new ChartAxisBreakMap(axis, breaks, 0, minimum);
         var kept = closed.Close(ChartScaleTransform.Scale(maximum, axis)) - closed.Close(ChartScaleTransform.Scale(minimum, axis));
         if (visible == 0 || !(length > 0) || !(kept > 0) || !ChartMath.IsFinite(kept)) { axis.PreparedBreaks = closed; return; }
         var pixels = Math.Min(GapLength, length * MaximumGapShare / visible);
-        axis.PreparedBreaks = new ChartAxisBreakMap(axis, pixels * kept / (length - visible * pixels));
+        axis.PreparedBreaks = new ChartAxisBreakMap(axis, breaks, kept * (pixels / (length - visible * pixels)), minimum);
     }
 
     /// <summary>
@@ -110,6 +119,8 @@ internal sealed class ChartAxisBreakMap {
         for (var index = 0; index < _from.Length; index++) {
             var start = _from[index] - removed;
             if (value < start) break;
+            // Without a width both ends share one coordinate; a domain that starts after the break reads its own end.
+            if (Gap == 0 && value == start && _breaks[index].To <= _minimum) return _breaks[index].To;
             if (value <= start + Gap) return value - start <= Gap / 2 ? _breaks[index].From : _breaks[index].To;
             removed += _to[index] - _from[index] - Gap;
         }

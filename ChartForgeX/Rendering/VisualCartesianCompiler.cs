@@ -177,6 +177,8 @@ internal static partial class VisualCartesianCompiler {
             builder.Append(axes);
             CaptureAxisTextObstacles(axes, obstacles);
         }
+        var axisBreaks = PlaceAxisBreaks(chart, range, map, secondaryRange, secondaryMap, horizontal);
+        ReserveAxisBreaks(axisBreaks, builder, plot, obstacles);
         // The owned viewport starts after the measured frame and legend. Its upper
         // title strip can hold a complete guide caption without moving either axis.
         var annotationBounds = new ChartRect(plot.Left, viewport.Top,
@@ -220,7 +222,6 @@ internal static partial class VisualCartesianCompiler {
                     labelBounds: annotationBounds, clipGeometry: clipMarks, secondaryMap: secondaryMap);
                 builder.Append(seriesBuilder);
             }
-            DrawAxisBreaks(chart, context, builder, plot, range, map, secondaryRange, secondaryMap, colors, horizontal, obstacles);
             DrawAnnotations(chart, context, builder, plot, map, colors, false, obstacles, constrainXToPlot: xViewport != null,
                 xViewport: xViewport, yViewport: yViewport, secondaryYViewport: sourceViewport?.SecondaryY, secondaryThresholdWindow: secondaryAnnotationWindow,
                 labelBounds: annotationBounds, clipGeometry: clipMarks, secondaryMap: secondaryMap);
@@ -231,6 +232,7 @@ internal static partial class VisualCartesianCompiler {
         }
         if (HasCompleteAxisCrossing(chart))
             DrawCrossingAxes(chart, context, builder, plot, viewport, range, map, secondaryRange, secondaryMap, colors, axisLabels, obstacles);
+        DrawAxisBreaks(axisBreaks, chart, context, builder, plot, colors);
         DrawPlotRegionLabels(context, builder, plotRegions, colors, obstacles);
         using (sourceViewport != null ? builder.PushClip(plot) : null)
             DrawDataLabels(context, builder, labelBounds, labels, obstacles);

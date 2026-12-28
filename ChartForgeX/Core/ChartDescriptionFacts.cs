@@ -168,7 +168,7 @@ public sealed class ChartDescriptionFacts {
                 case ChartDescriptionKind.NoSeries:
                     return _plotRegionLabels.Count > 0 ? title + " with " + PlotRegions() : title + " with no data series.";
                 case ChartDescriptionKind.NoPoints:
-                    return _plotRegionLabels.Count > 0 ? title + " with " + PlotRegions() : title + " with no data points.";
+                    return (_plotRegionLabels.Count > 0 ? title + " with " + PlotRegions() : title + " with no data points.") + AxisBreakSentence();
                 case ChartDescriptionKind.CalendarHeatmap:
                     return title + " calendar heatmap for " + series + " from " + Date(FirstDate) + " to " + Date(LastDate) + " with " + CalendarDays() + ".";
                 case ChartDescriptionKind.DottedMap:
@@ -192,10 +192,12 @@ public sealed class ChartDescriptionFacts {
                 default:
                     return title + " with " + Number(Count) + " data series: " + string.Join(", ", _seriesNames) + "."
                         + (_plotRegionLabels.Count > 0 ? " Plot regions: " + string.Join(", ", _plotRegionLabels) + "." : string.Empty)
-                        + (_axisBreaks.Count > 0 ? " Axis breaks: " + AxisBreakText() + "." : string.Empty);
+                        + AxisBreakSentence();
             }
         }
     }
+
+    private string AxisBreakSentence() => _axisBreaks.Count > 0 ? " Axis breaks: " + AxisBreakText() + "." : string.Empty;
 
     private string AxisBreakText() {
         var texts = new List<string>();

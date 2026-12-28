@@ -7,7 +7,8 @@ public static class AxisBreakRecipe {
     public static Chart Create(string variant = "axis-break", ThemeMode mode = ThemeMode.Light) {
         var option = variant.StartsWith("compact-", StringComparison.Ordinal) ? variant.Substring(8) : variant;
         return option switch {
-            "axis-break" => Requests(),
+            // The snippet runner asks every recipe for its "wide" form.
+            "axis-break" or "wide" => Requests(),
             // The same chart on its side: the categories, the break and the axis title move with their axes.
             "axis-transposed" => Requests().Transpose(),
             "axis-break-time" => Readings(),

@@ -68,11 +68,12 @@ internal static class ChartAxisBreakValidation {
                 string Point() => "point " + (point + 1).ToString(CultureInfo.InvariantCulture) + " of " + owner;
                 if (category.BreakAt(series.RenderPoints[point].X) != null) Require(category, categoryName, series.RenderPoints[point].X, Point());
                 if (!value.HasBreaks) continue;
-                if (series.Kind != ChartSeriesKind.Waterfall && value.BreakAt(series.RenderPoints[point].Y) != null) Require(value, valueName, series.RenderPoints[point].Y, Point());
-                if (!stacks.IsStacked(index)) continue;
-                var stack = stacks.Point(index, point);
-                if (value.BreakAt(stack.Base) != null) Require(value, valueName, stack.Base, "the start of the stacked " + Point());
-                if (value.BreakAt(stack.End) != null) Require(value, valueName, stack.End, "the end of the stacked " + Point());
+                if (series.Kind != ChartSeriesKind.Waterfall && !series.HistogramEncoding.HasValue && value.BreakAt(series.RenderPoints[point].Y) != null) Require(value, valueName, series.RenderPoints[point].Y, Point());
+                // A histogram bar is drawn at its normalized height, which its count does not show.
+                if (!stacks.IsStacked(index) && !series.HistogramEncoding.HasValue) continue;
+                var stack = stacks.Point(index, point); var part = stacks.IsStacked(index) ? "the stacked " : string.Empty;
+                if (value.BreakAt(stack.Base) != null) Require(value, valueName, stack.Base, "the start of " + part + Point());
+                if (value.BreakAt(stack.End) != null) Require(value, valueName, stack.End, "the end of " + part + Point());
             }
             if (!value.HasBreaks) continue;
             foreach (var distribution in series.BoxPlotDistributions) {
@@ -117,24 +118,6 @@ internal static class ChartAxisBreakValidation {
         if (axis.BreakAt(value) is not { } item) return;
         throw new InvalidOperationException("The " + name + " break " + Range(axis, item) + " cuts out " + subject + " at " + Text(axis, value)
             + ". Move the break so that every drawn value stays on the axis.");
-    }
-
-    /// <summary>Lists the breaks that the drawing shows, with the axis they belong to.</summary>
-    internal static IReadOnlyList<ChartAxisBreakFacts> Visible(Chart chart) {
-        if (!HasBreaks(chart) || chart.Series.Count == 0 || !VisualCartesianCompiler.SupportsXViewport(chart)) return Array.Empty<ChartAxisBreakFacts>();
-        var result = new List<ChartAxisBreakFacts>();
-        var range = ChartRange.FromChart(chart);
-        Add(chart.Options.XAxis, ChartAxisDimension.X, range.MinX, range.MaxX); Add(chart.Options.YAxis, ChartAxisDimension.Y, range.MinY, range.MaxY);
-        if (chart.Options.SecondaryXAxis.HasBreaks || chart.Options.SecondaryYAxis.HasBreaks) {
-            var secondary = ChartRange.FromSecondaryValueAxis(chart, range);
-            Add(chart.Options.SecondaryXAxis, ChartAxisDimension.X, secondary.MinX, secondary.MaxX);
-            Add(chart.Options.SecondaryYAxis, ChartAxisDimension.Y, secondary.MinY, secondary.MaxY);
-        }
-        return result;
-
-        void Add(ChartAxis axis, ChartAxisDimension dimension, double minimum, double maximum) {
-            foreach (var item in axis.Breaks) if (item.Within(minimum, maximum)) result.Add(Facts(axis, dimension, item));
-        }
     }
 
     internal static ChartAxisBreakFacts Facts(ChartAxis axis, ChartAxisDimension dimension, ChartAxisBreak item) => new(dimension, item, Text(axis, item.From), Text(axis, item.To));

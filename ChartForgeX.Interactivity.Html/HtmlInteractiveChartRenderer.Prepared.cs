@@ -265,7 +265,7 @@ public sealed partial class HtmlInteractiveChartRenderer {
     }
 
     private static void AppendAxisBreaks(StringBuilder json, ChartAxisBreakMap? breaks) {
-        if (breaks == null) return;
+        if (breaks == null || breaks.IsEmpty) return;
         json.Append(",\"axisBreaks\":{\"gap\":").Append(breaks.Gap.ToString("R", CultureInfo.InvariantCulture)).Append(",\"ranges\":[");
         var separator = string.Empty;
         foreach (var (range, start, end) in breaks.Ranges()) {

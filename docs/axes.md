@@ -103,8 +103,8 @@ source Y the value. Axis settings, titles, breaks, reference lines and bands, an
 axis. Named categories of a horizontal chart read from the top. A second call restores the first direction.
 
 A chart with any other family is refused with that series' name, and nothing changes. So are histogram bars,
-sparklines, additional value axes, time sessions and spacing, highlighted X labels, annotations drawn between
-data points, and references on the secondary Y axis.
+time buckets, a logarithmic category axis, sparklines, additional value axes, time sessions and spacing,
+highlighted X labels, annotations drawn between data points, and references on the secondary Y axis.
 
 ## Axis breaks
 
@@ -139,7 +139,7 @@ and labels inside a break are left out. A break outside the visible range draws 
 | Break on the value axis | Every Cartesian family except trend lines and difference areas |
 | Break on the category or time axis | Line, step line, area, stacked area, scatter, bubble, error bar, range band and range area. Bars, candles and other marks with a width are refused |
 | Weekends and nights | Use `TimeSessions` or `TimeSpacing`; they close repeated gaps for every family and can't be combined with breaks |
-| Several value axes in use | Refused: one gap would mean a different range on each axis |
+| A value-axis break with several value axes in use | Refused: one gap would mean a different range on each axis. The category axis can still have breaks |
 | Sparklines, and annotations drawn between data points | Refused |
 | Prepared X zoom | Refused. A native viewport window works, and re-applies the breaks inside it |
 | Saved interactive page | Hover, crosshair and brushing work. Zoom, pan and the navigator are declined |

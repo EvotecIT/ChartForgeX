@@ -63,42 +63,56 @@ internal static partial class VisualCartesianCompiler {
             var low = minimum; var high = maximum;
             var step = ChartAxisBreakTicks.Step(policy, minimum, maximum, count);
             ticks = snap && !labels.FreezeDomains ? ChartAxisBreakTicks.Snap(policy, ref low, ref high, step) : ChartAxisBreakTicks.Stepped(policy, minimum, maximum, step);
-            if (snap && !labels.FreezeDomains) { labels.SnappedDomains[axis] = (low, high); axis.PreparedValueTickStep = step > 0 ? step : null; }
+            if (snap && !labels.FreezeDomains) { labels.SnappedDomains[axis] = (low, high); axis.PreparedValueTickStep = step > 0 ? step : null; ChartAxisBreakMap.Prepare(axis, low, high, length); }
             if (TickSpacingFits(axis, ticks, SnappedPosition) && AxisLabelSequenceFits(builder, axis, ticks, SnappedPosition, horizontal, style, gap, fallback, labels)) break;
             double SnappedPosition(double value) => ChartScaleTransform.Normalize(value, low, high, axis) * length;
         }
         labels.SetFittedTicks(axis, ticks);
     }
 
-    /// <summary>Interrupts everything drawn so far at each visible break with a gap in the plot's own background, edged by two zigzag lines.</summary>
-    private static void DrawAxisBreaks(Chart chart, VisualRenderContext context, VisualSceneBuilder builder, ChartRect plot, ChartRange range, ChartMapper map,
-        ChartRange? secondaryRange, ChartMapper? secondaryMap, VisualThemeColors colors, bool horizontal, List<LabelObstacle> obstacles) {
-        if (!ChartAxisBreakValidation.HasBreaks(chart)) return;
+    /// <summary>Locates each visible break in the plot.</summary>
+    private static List<PlacedAxisBreak> PlaceAxisBreaks(Chart chart, ChartRange range, ChartMapper map, ChartRange? secondaryRange, ChartMapper? secondaryMap, bool horizontal) {
+        var result = new List<PlacedAxisBreak>();
+        if (!ChartAxisBreakValidation.HasBreaks(chart)) return result;
         var options = chart.Options;
-        var surface = ChartStateMark.Backdrop(options, colors, context.Frame);
-        Draw(options.XAxis, ChartAxisDimension.X, "x", range.MinX, range.MaxX, map.X);
-        Draw(options.YAxis, ChartAxisDimension.Y, "y", range.MinY, range.MaxY, map.Y);
-        if (secondaryRange == null || secondaryMap == null) return;
-        if (horizontal) Draw(options.SecondaryXAxis, ChartAxisDimension.X, "secondary-x", secondaryRange.MinX, secondaryRange.MaxX, secondaryMap.X);
-        else Draw(options.SecondaryYAxis, ChartAxisDimension.Y, "secondary-y", secondaryRange.MinY, secondaryRange.MaxY, secondaryMap.Y);
+        Add(options.XAxis, ChartAxisDimension.X, "x", range.MinX, range.MaxX, map.X);
+        Add(options.YAxis, ChartAxisDimension.Y, "y", range.MinY, range.MaxY, map.Y);
+        if (secondaryRange == null || secondaryMap == null) return result;
+        if (horizontal) Add(options.SecondaryXAxis, ChartAxisDimension.X, "secondary-x", secondaryRange.MinX, secondaryRange.MaxX, secondaryMap.X);
+        else Add(options.SecondaryYAxis, ChartAxisDimension.Y, "secondary-y", secondaryRange.MinY, secondaryRange.MaxY, secondaryMap.Y);
+        return result;
 
-        void Draw(ChartAxis axis, ChartAxisDimension dimension, string name, double minimum, double maximum, Func<double, double> project) {
+        void Add(ChartAxis axis, ChartAxisDimension dimension, string name, double minimum, double maximum, Func<double, double> project) {
             foreach (var item in axis.Breaks) {
                 if (!item.Within(minimum, maximum)) continue;
-                var start = Math.Min(project(item.From), project(item.To)); var end = Math.Max(project(item.From), project(item.To));
-                var facts = ChartAxisBreakValidation.Facts(axis, dimension, item);
-                var caption = options.Labels.Describe(new ChartDescriptionFacts(ChartDescriptionKind.AxisBreak, chart.Title, Array.Empty<string>(), 1, axisBreaks: new[] { facts }));
-                using (builder.PushGroup(null, "axis-break", new Dictionary<string, string> {
-                    ["data-cfx-axis"] = name, ["data-cfx-break-from"] = Number(item.From), ["data-cfx-break-to"] = Number(item.To), ["role"] = "img", ["aria-label"] = caption })) {
-                    var tooth = Math.Min(BreakTooth, (end - start) / 4);
-                    var vertical = dimension == ChartAxisDimension.X;
-                    var first = Edge(vertical, start, start + tooth); var last = Edge(vertical, end - tooth, end);
-                    builder.Path(Outline(first.Concat(last.Reverse())), fill: surface, role: "axis-break-gap", paint: VisualChartPaint.Fill(surface, SvgColorRole.Surface));
-                    foreach (var edge in new[] { first, last })
-                        builder.Path(Outline(edge), stroke: colors.MutedForeground, strokeWidth: 1, role: "axis-break-edge", paint: VisualChartPaint.Stroke(colors.MutedForeground, SvgColorRole.Axis));
-                }
-                obstacles.Add(new LabelObstacle("axis-break-" + name + "-" + Number(item.From), dimension == ChartAxisDimension.X
-                    ? new ChartRect(start, plot.Top, end - start, plot.Height) : new ChartRect(plot.Left, start, plot.Width, end - start)));
+                var from = project(item.From); var to = project(item.To);
+                result.Add(new PlacedAxisBreak(ChartAxisBreakValidation.Facts(axis, dimension, item), name, item, Math.Min(from, to), Math.Max(from, to)));
+            }
+        }
+    }
+
+    /// <summary>Keeps captions out of the gaps, which are painted after everything that crosses them.</summary>
+    private static void ReserveAxisBreaks(List<PlacedAxisBreak> breaks, VisualSceneBuilder builder, ChartRect plot, List<LabelObstacle> obstacles) {
+        builder.AxisBreaks = breaks.Select(item => item.Facts).ToArray();
+        foreach (var item in breaks)
+            obstacles.Add(new LabelObstacle("axis-break-" + item.Name + "-" + Number(item.Range.From), item.Facts.Axis == ChartAxisDimension.X
+                ? new ChartRect(item.Start, plot.Top, item.End - item.Start, plot.Height) : new ChartRect(plot.Left, item.Start, plot.Width, item.End - item.Start)));
+    }
+
+    /// <summary>Interrupts everything drawn so far at each visible break with a gap in the plot's own background, edged by two zigzag lines.</summary>
+    private static void DrawAxisBreaks(List<PlacedAxisBreak> breaks, Chart chart, VisualRenderContext context, VisualSceneBuilder builder, ChartRect plot, VisualThemeColors colors) {
+        if (breaks.Count == 0) return;
+        var surface = ChartStateMark.PaintedBackdrop(chart.Options, colors, context.Frame);
+        foreach (var item in breaks) {
+            var caption = chart.Options.Labels.Describe(new ChartDescriptionFacts(ChartDescriptionKind.AxisBreak, chart.Title, Array.Empty<string>(), 1, axisBreaks: new[] { item.Facts }));
+            using (builder.PushGroup(null, "axis-break", new Dictionary<string, string> {
+                ["data-cfx-axis"] = item.Name, ["data-cfx-break-from"] = Number(item.Range.From), ["data-cfx-break-to"] = Number(item.Range.To), ["role"] = "img", ["aria-label"] = caption })) {
+                var tooth = Math.Min(BreakTooth, (item.End - item.Start) / 4);
+                var vertical = item.Facts.Axis == ChartAxisDimension.X;
+                var first = Edge(vertical, item.Start, item.Start + tooth); var last = Edge(vertical, item.End - tooth, item.End);
+                builder.Path(Outline(first.Concat(last.Reverse())), fill: surface, role: "axis-break-gap", paint: VisualChartPaint.Fill(surface, SvgColorRole.Surface));
+                foreach (var edge in new[] { first, last })
+                    builder.Path(Outline(edge), stroke: colors.MutedForeground, strokeWidth: 1, role: "axis-break-edge", paint: VisualChartPaint.Stroke(colors.MutedForeground, SvgColorRole.Axis));
             }
         }
 
@@ -114,5 +128,17 @@ internal static partial class VisualCartesianCompiler {
                 return vertical ? new ChartPoint(across, along) : new ChartPoint(along, across);
             }).ToArray();
         }
+    }
+
+    /// <summary>One visible break with its extent across the plot.</summary>
+    private sealed class PlacedAxisBreak {
+        internal PlacedAxisBreak(ChartAxisBreakFacts facts, string name, ChartAxisBreak range, double start, double end) {
+            Facts = facts; Name = name; Range = range; Start = start; End = end;
+        }
+        internal ChartAxisBreakFacts Facts { get; }
+        internal string Name { get; }
+        internal ChartAxisBreak Range { get; }
+        internal double Start { get; }
+        internal double End { get; }
     }
 }
