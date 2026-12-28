@@ -62,6 +62,12 @@ internal static partial class TopologyLayoutEngine {
         if (placeFacingPorts) AddFacingPortAlignments(copy);
         if (options != null) copy.Legend = options.IncludeLegend ? TopologyLegend.Resolve(copy, options.LegendMode) : null;
         var constrained = copy.Alignments.Count > 0 && copy.LayoutMode == TopologyLayoutMode.Layered;
+        var settlesGroups = copy.LayoutMode == TopologyLayoutMode.Layered && !constrained && copy.Groups.Count > 0 && options?.IncludeGroups != false;
+        if (settlesGroups) {
+            // Settling follows the parent tree by group id, so an ambiguous or cyclic tree is reported before it is walked.
+            var tree = TopologyChartValidator.ValidateGroupTree(copy);
+            if (!tree.IsValid) throw new TopologyValidationException(tree);
+        }
         var compoundLayout = false;
         switch (copy.LayoutMode) {
             case TopologyLayoutMode.Regions:
@@ -110,13 +116,7 @@ internal static partial class TopologyLayoutEngine {
             if (compoundLayout) InferCompoundRoutes(copy, copy.Groups.ToDictionary(group => group.Id, StringComparer.Ordinal), preserveRouting: true);
             TopologyLayoutNormalizer.FitViewport(copy, options);
         } else {
-            var settlesGroups = copy.LayoutMode == TopologyLayoutMode.Layered && copy.Groups.Count > 0 && options?.IncludeGroups != false;
-            if (settlesGroups && !compoundLayout) {
-                // Settling follows the parent tree, so an invalid tree is reported before it is walked.
-                var hierarchy = TopologyGroupHierarchy.Validate(copy.Groups.Select(group => (group.Id, group.ParentGroupId)));
-                if (!hierarchy.IsValid) throw new TopologyValidationException(hierarchy);
-                SettleLayeredGroups(copy, chart, options, authoredEdges, authoredShellsOnly: true);
-            }
+            if (settlesGroups && !compoundLayout) SettleLayeredGroups(copy, chart, options, authoredEdges, authoredShellsOnly: true);
             if (copy.LayoutMode == TopologyLayoutMode.Layered && !compoundLayout) PlaceAutomaticLayeredGroups(copy, chart, options, authoredEdges);
             if (copy.Alignments.Count > 0) TopologyAlignmentLayout.ValidateManual(copy, options);
             // A restored Manual scene already carries measured output-space bounds and route hints.

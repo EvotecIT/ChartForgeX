@@ -68,6 +68,7 @@ internal static partial class TopologyLayoutEngine {
             var after = outside.Where(node => following != int.MaxValue && GetLayer(node) >= following).ToList();
             if (before.Count > 0) Shift(before, Math.Min(0, first - before.Max(node => Along(new Item(this, node).Bounds).End + Clearance(node, atStart: false))));
             if (after.Count > 0) Shift(after, Math.Max(0, last - after.Min(node => Along(new Item(this, node).Bounds).Start - Clearance(node, atStart: true))));
+            ClearAuthoredNodes(before.Concat(after));
 
             (double Start, double End) Along(ChartRect bounds) {
                 var start = Start(bounds, along: true); var end = start + Length(bounds, along: true);
@@ -82,6 +83,16 @@ internal static partial class TopologyLayoutEngine {
                 if (Math.Abs(distance) <= Tolerance) return;
                 var delta = reversed ? -distance : distance;
                 foreach (var node in nodes) if (_horizontal) node.X += delta; else node.Y += delta;
+            }
+        }
+
+        // Row spacing would push an authored node away from an automatic one that landed on it, so the automatic one steps aside.
+        private void ClearAuthoredNodes(IEnumerable<TopologyNode> moved) {
+            const double gap = TopologyLayoutNormalizer.NodeGap;
+            foreach (var peers in moved.GroupBy(node => _nodes[node.GroupId ?? string.Empty])) {
+                var authored = peers.Key.Where(node => _pinnedNodes.Contains(node.Id)).Select(node => new Item(this, node)).ToList();
+                if (peers.Any(node => authored.Any(item => Overlaps(new Item(this, node).Bounds, item.Bounds, gap))))
+                    Separate(peers.Key.Select(node => new Item(this, node)).ToList(), null, gap);
             }
         }
 
@@ -125,13 +136,13 @@ internal static partial class TopologyLayoutEngine {
         }
 
         // Moving only across the flow keeps every node on its rank.
-        private void Separate(List<Item> items, TopologyGroup? container) {
+        private void Separate(List<Item> items, TopologyGroup? container, double clearance = 0) {
             var floor = container != null && _pinnedGroups.Contains(container.Id)
                 ? _horizontal ? Content(container).Top : Content(container).Left : double.NegativeInfinity;
             var placed = items.Where(item => item.Anchored).Select(item => item.Bounds).ToList();
             foreach (var item in items.Where(item => !item.Anchored).OrderBy(item => item.IsNode).ThenBy(item => Start(item.Bounds, along: true))) {
                 var bounds = item.Bounds;
-                if (placed.Any(other => Overlaps(bounds, other, 0))) {
+                if (placed.Any(other => Overlaps(bounds, other, clearance))) {
                     var length = Length(bounds, along: false);
                     var origin = Start(bounds, along: false);
                     var gap = item.IsNode ? TopologyLayoutNormalizer.NodeGap : Gap;

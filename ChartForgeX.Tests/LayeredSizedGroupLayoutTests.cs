@@ -139,6 +139,36 @@ public sealed class LayeredSizedGroupLayoutTests {
     }
 
     [Theory]
+    [InlineData(TopologyLayoutDirection.LeftToRight, true, 0, 100, 600, 192)]
+    [InlineData(TopologyLayoutDirection.LeftToRight, false, 500, 100, 280, 192)]
+    [InlineData(TopologyLayoutDirection.RightToLeft, true, 0, 100, 600, 192)]
+    [InlineData(TopologyLayoutDirection.RightToLeft, false, 500, 100, 280, 192)]
+    [InlineData(TopologyLayoutDirection.TopToBottom, true, 250, 0, 470, 230)]
+    [InlineData(TopologyLayoutDirection.TopToBottom, false, 250, 300, 470, 206)]
+    [InlineData(TopologyLayoutDirection.BottomToTop, true, 250, 0, 470, 230)]
+    [InlineData(TopologyLayoutDirection.BottomToTop, false, 250, 300, 470, 206)]
+    public void RanksMovedPastAnAuthoredGroupLeaveAuthoredNodesInPlace(
+        TopologyLayoutDirection direction, bool behind, double x, double y, double fixedX, double fixedY) {
+        var chart = TopologyChart.Create().Viewport(new TopologyViewport(1000, 448, 24)).LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(direction)
+            .AddGroup("shell", "Shell", x, y, 500, 200).AddAutoNode("member", "Member", groupId: "shell")
+            .AddAutoNode("moved", "Moved").AddNode("fixed", "Fixed", fixedX, fixedY);
+        if (behind) chart.AddEdge("a", "member", "moved").AddEdge("b", "moved", "fixed");
+        else chart.AddEdge("a", "fixed", "moved").AddEdge("b", "moved", "member");
+
+        var prepared = TopologyLayoutEngine.Prepare(chart);
+
+        var shell = prepared.Groups.Single();
+        var nodes = prepared.Nodes.ToDictionary(node => node.Id, StringComparer.Ordinal);
+        var moved = nodes["moved"]; var held = nodes["fixed"];
+        // A reversed direction mirrors the finished drawing, authored positions included.
+        Assert.Equal(fixedX - x, direction == TopologyLayoutDirection.RightToLeft ? shell.X + shell.Width - held.X - held.Width : held.X - shell.X, 2);
+        Assert.Equal(fixedY - y, direction == TopologyLayoutDirection.BottomToTop ? shell.Y + shell.Height - held.Y - held.Height : held.Y - shell.Y, 2);
+        AssertBefore(behind ? nodes["member"] : moved, behind ? moved : nodes["member"], direction);
+        Assert.False(moved.X < held.X + held.Width - Tolerance && held.X < moved.X + moved.Width - Tolerance
+            && moved.Y < held.Y + held.Height - Tolerance && held.Y < moved.Y + moved.Height - Tolerance, "The moved node covers the authored one.");
+    }
+
+    [Theory]
     [MemberData(nameof(Directions))]
     public void CyclesBetweenSizedGroupsKeepTheirShellsApart(TopologyLayoutDirection direction) {
         var chart = Create(direction)
@@ -194,6 +224,23 @@ public sealed class LayeredSizedGroupLayoutTests {
 
         var exception = await Assert.ThrowsAsync<TopologyValidationException>(() => layout.WaitAsync(TimeSpan.FromSeconds(20)));
         Assert.Contains(exception.Result.Errors, issue => issue.Code == "group-parent-cycle");
+    }
+
+    // Settling these trees without the check overflows the stack, which ends the test host.
+    [Theory]
+    [InlineData("a", "duplicate-group-id")]
+    [InlineData("", "group-id-empty")]
+    public void AmbiguousGroupIdsAreRejectedBeforeTheirTreeIsWalked(string lastId, string expected) {
+        var chart = Create(TopologyLayoutDirection.LeftToRight)
+            .AddGroup("pinned", "Pinned", 40, 40, 260, 160).AddAutoGroup("a", "A").AddAutoGroup("b", "B").AddAutoGroup("last", "Last")
+            .AddAutoNode("member", "Member", groupId: "pinned").AddAutoNode("inner", "Inner", groupId: "b");
+        chart.Groups[2].ParentGroupId = "a";
+        chart.Groups[3].ParentGroupId = lastId == "a" ? "b" : null;
+        chart.Groups[3].Id = lastId;
+
+        var exception = Assert.Throws<TopologyValidationException>(() => TopologyLayoutEngine.Prepare(chart));
+
+        Assert.Contains(exception.Result.Errors, issue => issue.Code == expected);
     }
 
     private static TopologyChart Create(TopologyLayoutDirection direction) =>

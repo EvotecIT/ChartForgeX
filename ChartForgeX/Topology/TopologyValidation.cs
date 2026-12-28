@@ -108,10 +108,20 @@ public sealed partial class TopologyChartValidator {
         if (!IsFinite(chart.Viewport.Padding) || chart.Viewport.Padding < 0) Add(result, "viewport-padding", "Viewport padding must be a non-negative finite number.", null);
     }
 
-    private static void ValidateGroups(TopologyChart chart, TopologyValidationResult result, bool allowAutomaticGroupDimensions) {
-        result.Errors.AddRange(TopologyGroupHierarchy.Validate(chart.Groups.Select(group => (group.Id, group.ParentGroupId))).Errors);
-        foreach (var group in chart.Groups) {
+    /// <summary>Checks that every group has its own id and a finite chain of parents.</summary>
+    internal static TopologyValidationResult ValidateGroupTree(TopologyChart chart) {
+        var result = TopologyGroupHierarchy.Validate(chart.Groups.Select(group => (group.Id, group.ParentGroupId)));
+        foreach (var group in chart.Groups)
             if (string.IsNullOrWhiteSpace(group.Id)) Add(result, "group-id-empty", "Group id is required.", null);
+        foreach (var duplicate in chart.Groups.Where(group => !string.IsNullOrWhiteSpace(group.Id)).GroupBy(group => group.Id, StringComparer.Ordinal).Where(group => group.Count() > 1)) {
+            Add(result, "duplicate-group-id", "Duplicate group id '" + duplicate.Key + "'.", duplicate.Key);
+        }
+        return result;
+    }
+
+    private static void ValidateGroups(TopologyChart chart, TopologyValidationResult result, bool allowAutomaticGroupDimensions) {
+        result.Errors.AddRange(ValidateGroupTree(chart).Errors);
+        foreach (var group in chart.Groups) {
             if (group.ShowLabel && string.IsNullOrWhiteSpace(group.Label))
                 Add(result, "group-label-empty", "A visible group label is required; hidden labels may be empty.", group.Id);
             if (group.Presentation == TopologyGroupPresentation.Compartment && group.ParentGroupId == null)
@@ -129,9 +139,6 @@ public sealed partial class TopologyChartValidator {
             if (children.Any(group => group.Presentation != TopologyGroupPresentation.Compartment)
                 || chart.Nodes.Any(node => node.GroupId == parent.Id))
                 Add(result, "compartment-membership", "A compartmented group contains only ordered compartments; put nodes and other groups inside them.", parent.Id);
-        }
-        foreach (var duplicate in chart.Groups.Where(group => !string.IsNullOrWhiteSpace(group.Id)).GroupBy(group => group.Id, StringComparer.Ordinal).Where(group => group.Count() > 1)) {
-            Add(result, "duplicate-group-id", "Duplicate group id '" + duplicate.Key + "'.", duplicate.Key);
         }
     }
 
