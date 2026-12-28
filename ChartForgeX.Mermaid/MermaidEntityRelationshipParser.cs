@@ -16,7 +16,7 @@ internal static partial class MermaidEntityRelationshipParser {
                     continue;
                 }
 
-                ParseAttribute(activeEntity, trimmed, span);
+                ParseAttribute(activeEntity, trimmed, span, result);
                 continue;
             }
 
@@ -97,7 +97,7 @@ internal static partial class MermaidEntityRelationshipParser {
         return true;
     }
 
-    private static void ParseAttribute(MermaidEntityNode entity, string text, MermaidSourceSpan span) {
+    private static void ParseAttribute(MermaidEntityNode entity, string text, MermaidSourceSpan span, MermaidParseResult<MermaidDocument> result) {
         string? comment = null;
         var quoteIndex = text.IndexOf('"');
         if (quoteIndex >= 0 && text.EndsWith("\"", StringComparison.Ordinal)) {
@@ -107,6 +107,8 @@ internal static partial class MermaidEntityRelationshipParser {
 
         var parts = text.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
         if (parts.Length == 0) return;
+        if (text.IndexOf('\\') >= 0)
+            MermaidParserUtilities.Add(result, span, MermaidDiagnosticSeverity.Error, "ER attributes can't contain a backslash outside their comment, and a comment ends at its next quote.", MermaidDiagnosticCodes.InvalidStatement);
         var type = parts[0];
         var name = parts.Length > 1 ? parts[1] : string.Empty;
         var key = parts.Length > 2 ? string.Join(" ", parts, 2, parts.Length - 2) : null;
