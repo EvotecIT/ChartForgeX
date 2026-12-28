@@ -180,6 +180,22 @@ public sealed class LayeredSizedGroupLayoutTests {
         AssertFlow(TopologyLayoutEngine.Prepare(chart));
     }
 
+    [Theory]
+    [InlineData("b")]
+    [InlineData("a")]
+    public async Task CyclicParentsBesideAnAuthoredGroupAreRejected(string parentOfA) {
+        var chart = Create(TopologyLayoutDirection.LeftToRight)
+            .AddGroup("pinned", "Pinned", 40, 40, 260, 160).AddAutoGroup("a", "A").AddAutoGroup("b", "B")
+            .AddAutoNode("member", "Member", groupId: "pinned").AddAutoNode("inner", "Inner", groupId: "a");
+        chart.Groups[1].ParentGroupId = parentOfA;
+        chart.Groups[2].ParentGroupId = "a";
+
+        var layout = Task.Run(() => TopologyLayoutEngine.Prepare(chart));
+
+        var exception = await Assert.ThrowsAsync<TopologyValidationException>(() => layout.WaitAsync(TimeSpan.FromSeconds(20)));
+        Assert.Contains(exception.Result.Errors, issue => issue.Code == "group-parent-cycle");
+    }
+
     private static TopologyChart Create(TopologyLayoutDirection direction) =>
         TopologyChart.Create().Viewport(new TopologyViewport(1100, 640)).LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(direction);
 

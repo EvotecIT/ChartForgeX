@@ -111,7 +111,12 @@ internal static partial class TopologyLayoutEngine {
             TopologyLayoutNormalizer.FitViewport(copy, options);
         } else {
             var settlesGroups = copy.LayoutMode == TopologyLayoutMode.Layered && copy.Groups.Count > 0 && options?.IncludeGroups != false;
-            if (settlesGroups && !compoundLayout) SettleLayeredGroups(copy, chart, options, authoredEdges, authoredShellsOnly: true);
+            if (settlesGroups && !compoundLayout) {
+                // Settling follows the parent tree, so an invalid tree is reported before it is walked.
+                var hierarchy = TopologyGroupHierarchy.Validate(copy.Groups.Select(group => (group.Id, group.ParentGroupId)));
+                if (!hierarchy.IsValid) throw new TopologyValidationException(hierarchy);
+                SettleLayeredGroups(copy, chart, options, authoredEdges, authoredShellsOnly: true);
+            }
             if (copy.LayoutMode == TopologyLayoutMode.Layered && !compoundLayout) PlaceAutomaticLayeredGroups(copy, chart, options, authoredEdges);
             if (copy.Alignments.Count > 0) TopologyAlignmentLayout.ValidateManual(copy, options);
             // A restored Manual scene already carries measured output-space bounds and route hints.
