@@ -87,6 +87,43 @@ public sealed class GraphCardLabelTests {
         AssertNoConsoleErrors(session);
     }
 
+    /// <summary>The browser and the server estimate text width separately, so each kind of character has to shorten alike.</summary>
+    [BrowserFact]
+    public async Task EveryKindOfCharacterShortensLikeTheServer() {
+        // Full-width and ASCII letters and digits, Latin, Cyrillic and Georgian capitals, combining marks, CJK, spaces and surrogate pairs.
+        var samples = new[] {
+            "\uFF21", "\uFF41", "\uFF11", "\uA640", "\u01C5", "\u0141", "\u0142", "\u0416", "\u10A0", "\u0130", "e\u0301", "e\uFE20", "e\u20D7",
+            "\u4E2D", "\u2E7F", "\u2E80", "\u3000x", "\u00A0x", "\U0001F600", "\U0001D400", "\U00010400",
+            "A", "M", "m", "w", "i", "1", "7", "a", ".", "-", "x "
+        };
+        var scene = GraphScene.Create("card-characters", "Card characters");
+        for (var index = 0; index < samples.Length; index++) {
+            var (sample, column, row) = (samples[index], index % 6, index / 6);
+            scene.AddNode("n" + index, string.Concat(Enumerable.Repeat(sample, 60)), node => {
+                node.Shape = GraphNodeShape.Card; node.X = column * 220; node.Y = row * 120; node.SecondaryLabel = node.Label;
+            });
+        }
+        scene.Options.Features = GraphSceneFeatures.Viewport | GraphSceneFeatures.Export | GraphSceneFeatures.IncrementalUpdates;
+
+        var html = scene.ToGraphExplorerHtmlPage(options => { options.RenderBackend = HtmlGraphRenderBackend.Svg; options.PersistThemePreference = false; });
+        await using var session = await OpenAsync(html, 1100, 760);
+        await session.Page.WaitForFunctionAsync("()=>+document.querySelector('.cfx-graph-explorer').dataset.cfxGraphFitScale>0");
+        var server = CardTexts(scene.ToGraphSvg());
+        Assert.Equal(samples.Length * 2, server.Length);
+        Assert.All(server, text => Assert.EndsWith("…", text, StringComparison.Ordinal));
+        // The page opens with the server's captions, so clear them and send every node again to have the browser fit them.
+        var measured = await session.Page.EvaluateAsync<int>("""
+            ()=>{const root=document.querySelector('.cfx-graph-explorer'),nodes=[...root.querySelectorAll('[data-cfx-role=graph-node]')];
+                const texts=()=>[...root.querySelectorAll('.cfx-graph-node-card-label,.cfx-graph-node-card-secondary')];
+                texts().forEach(text=>text.textContent='');
+                ChartForgeXGraphExplorer.update(root,{upsertNodes:nodes.map(n=>({id:n.dataset.nodeId,label:n.dataset.nodeLabel,secondaryLabel:n.dataset.nodeLabel,shape:'box',card:true,x:+n.dataset.nodeX,y:+n.dataset.nodeY}))});
+                return texts().filter(text=>text.textContent).length;}
+            """);
+        Assert.Equal(server.Length, measured);
+        Assert.Equal(server, CardTexts(await ExportAsync(session.Page)));
+        AssertNoConsoleErrors(session);
+    }
+
     [BrowserFact]
     public async Task HoveringAShortenedCardShowsItsFullName() {
         var html = Scene().ToGraphExplorerHtmlPage(options => { options.RenderBackend = HtmlGraphRenderBackend.Svg; options.PersistThemePreference = false; });
@@ -125,12 +162,22 @@ public sealed class GraphCardLabelTests {
         return (await page.EvaluateAsync<string[]>(backend == HtmlGraphRenderBackend.Svg ? svg : canvas)).OrderBy(text => text, StringComparer.Ordinal).ToArray();
     }
 
-    private static async Task<string[]> ExportedAsync(Microsoft.Playwright.IPage page) => (await page.EvaluateAsync<string[]>("""
+    private static async Task<string[]> ExportedAsync(Microsoft.Playwright.IPage page) => Captions(await ExportAsync(page))
+        .Select(label => label.Value + "|" + Math.Round((double)label.Attribute("x")!, 3).ToString(System.Globalization.CultureInfo.InvariantCulture))
+        .OrderBy(text => text, StringComparer.Ordinal).ToArray();
+
+    private static Task<string> ExportAsync(Microsoft.Playwright.IPage page) => page.EvaluateAsync<string>("""
         async()=>{const root=document.querySelector('.cfx-graph-explorer');let svg;
             root.addEventListener('cfxgraphexport',e=>{svg=e.detail.content;e.preventDefault();},{once:true});
             await ChartForgeXGraphExplorer.export(root,'svg');
-            return [...new DOMParser().parseFromString(svg,'image/svg+xml').querySelectorAll('.cfx-graph-node-card-label')].map(t=>t.textContent+'|'+Math.round(t.getAttribute('x')*1000)/1000);}
-        """)).OrderBy(text => text, StringComparer.Ordinal).ToArray();
+            return svg;}
+        """);
+
+    /// <summary>Reads each card's title and subtitle, keyed by its full text so the drawing order does not matter.</summary>
+    private static string[] CardTexts(string svg) => XDocument.Parse(svg).Descendants()
+        .Where(element => ((string?)element.Attribute("class"))?.Contains("cfx-graph-node-card-", StringComparison.Ordinal) == true && element.Attribute("data-cfx-full-label") != null)
+        .OrderBy(Full, StringComparer.Ordinal).ThenBy(element => (string)element.Attribute("class")!, StringComparer.Ordinal)
+        .Select(element => element.Value).ToArray();
 
     private static void AssertShortenedAtEnd(string full, string shown, int minimumCharacters) {
         Assert.EndsWith("…", shown, StringComparison.Ordinal);

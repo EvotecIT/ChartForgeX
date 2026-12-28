@@ -20,6 +20,7 @@
   };
   const graphBadgedCardCaptionClearance = 4;
   const graphCardCaptionBaseline = node => -5 + ((node.badge || attr(node.el, 'data-node-badge')) ? graphBadgedCardCaptionClearance : 0);
+  // The server estimates the same classes in the same order, so wide capitals count as wide on both sides.
   const graphEstimatedCardTextWidth = (value, secondary = false) => {
     let width = 0;
     Array.from(String(value || '')).forEach(character => {
@@ -29,10 +30,12 @@
           : '-_/\\()[]'.includes(character) ? 5
             : 'IJLTfijlt1'.includes(character) ? 5.4
               : 'MWQO@%&…w'.includes(character) ? 10 : character === 'm' ? 11
-                : /\p{Lu}/u.test(character) ? 8.2
+                : /[A-Z]/.test(character) ? 8.2
                   : /[0-9]/.test(character) ? 7.2
-                    : /[\u0300-\u036f]/.test(character) ? 0 : character >= '\u2e80' ? 12.5
-                    : 6.8;
+                    : /[\u0300-\u036f]/.test(character) ? 0
+                      : character >= '\u2e80' ? 12.5
+                        : /\p{Lu}/u.test(character) ? 8.2
+                          : 6.8;
     });
     return width * (secondary ? .8 : 1);
   };
