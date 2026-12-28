@@ -5,19 +5,21 @@ Checks that the compact scripts and stylesheets still match their readable sourc
 Compares the sources listed in CompactAssets/bundles.json and the checked-in compact files with the digests in
 CompactAssets/manifest.json. It needs neither Node nor npm and changes nothing. Packaging runs it first, so a
 package can't ship compact files from an older source.
+.PARAMETER Root
+The ChartForgeX checkout to check. Defaults to the one this script belongs to.
 .EXAMPLE
 ./Build/Test-CompactAssets.ps1
 .OUTPUTS
 A verification message; throws and names the files that are out of date.
 #>
 [CmdletBinding()]
-param()
+param([string] $Root = (Split-Path -Parent $PSScriptRoot))
 
 $ErrorActionPreference = 'Stop'
-$root = Split-Path -Parent $PSScriptRoot
-$tool = Join-Path $PSScriptRoot 'CompactAssets'
+$Root = (Resolve-Path -LiteralPath $Root).ProviderPath
+$tool = Join-Path $Root 'Build/CompactAssets'
 
-function Read-Asset([string] $Path) { [IO.File]::ReadAllText((Join-Path $root $Path)).Replace("`r`n", "`n").Replace("`r", "`n") }
+function Read-Asset([string] $Path) { [IO.File]::ReadAllText((Join-Path $Root $Path)).Replace("`r`n", "`n").Replace("`r", "`n") }
 function Get-Digest([string] $Text) {
     $sha = [Security.Cryptography.SHA256]::Create()
     try { [BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($Text))).Replace('-', '').ToLowerInvariant() } finally { $sha.Dispose() }

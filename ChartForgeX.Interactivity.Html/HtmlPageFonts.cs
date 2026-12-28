@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
+using System.Text.RegularExpressions;
 using ChartForgeX.Typography;
 
 namespace ChartForgeX.Interactivity.Html;
@@ -12,6 +13,9 @@ internal static class HtmlPageFonts {
     private const string RootPrefix = "<template data-cfx-font-root=\"";
     private const string RecordEnd = "</template>";
     private const string MonospaceFamily = "JetBrains Mono";
+    // A shared font record, a drawing's font attribute or a CSS declaration. Label text that only mentions the font doesn't match.
+    private static readonly Regex MonospaceUse = new Regex("font-family(?:=\"[^\"<>]*|:[^\"<>{}]*)" + MonospaceFamily,
+        RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
 
     /// <summary>Replaces captured copies of the bundled faces with references to the faces the page registers.</summary>
     internal static string Share(string html) {
@@ -26,12 +30,13 @@ internal static class HtmlPageFonts {
 
     /// <summary>Gets the faces the page's drawings and its own style need and the host doesn't already supply.</summary>
     internal static string StyleSheet(string content, string style, IReadOnlyDictionary<string, string>? hostFontHashes) =>
-        ChartFontAssets.StyleSheetForPage(hostFontHashes, UsesMonospace(content) || UsesMonospace(style));
+        ChartFontAssets.StyleSheetForPage(hostFontHashes, UsesMonospace(content) || NamesMonospace(style));
 
-    /// <summary>Whether a style or drawing uses the monospace face. A drawing's shared records name its faces, so a label may mention one.</summary>
-    internal static bool UsesMonospace(string content) => content.IndexOf(RootPrefix, StringComparison.Ordinal) >= 0
-        ? content.IndexOf(" data-cfx-font-family=\"" + MonospaceFamily + "\">", StringComparison.Ordinal) >= 0
-        : content.IndexOf(MonospaceFamily, StringComparison.OrdinalIgnoreCase) >= 0;
+    /// <summary>Whether page content uses the monospace face, through captured records or browser text.</summary>
+    internal static bool UsesMonospace(string content) => MonospaceUse.IsMatch(content);
+
+    /// <summary>Whether a font stack or page style names the monospace face.</summary>
+    internal static bool NamesMonospace(string style) => style.IndexOf(MonospaceFamily, StringComparison.OrdinalIgnoreCase) >= 0;
 
     private static string Share(string html, string start, string reference) {
         var offset = html.IndexOf(start, StringComparison.Ordinal);

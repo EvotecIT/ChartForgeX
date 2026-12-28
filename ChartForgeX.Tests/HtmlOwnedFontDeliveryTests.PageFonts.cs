@@ -42,12 +42,45 @@ public sealed partial class HtmlOwnedFontDeliveryTests {
         Assert.DoesNotContain(mono, Model("Archivo").Title("JetBrains Mono").ToInteractiveHtmlPage(), StringComparison.Ordinal);
         Assert.DoesNotContain(mono, PageSequence().AddMessage("a", "b", "JetBrains Mono").ToInteractiveHtmlPage(), StringComparison.Ordinal);
         Assert.DoesNotContain(mono, PageTopology().Title("JetBrains Mono").ToInteractiveHtmlPage(), StringComparison.Ordinal);
+        Assert.DoesNotContain(mono, new HtmlGraphExplorerRenderer().RenderPage(GraphScene.Create("map", "Map").AddNode("a", "JetBrains Mono")), StringComparison.Ordinal);
+        // Browser text carries no captured record, also when the drawing around it does.
+        void AddChild(HtmlChartInteractionOptions options, string family) => options.Drilldown.Add("H", Model(family),
+            configure: child => child.TextPresentation = HtmlChartTextPresentation.Browser);
+        Assert.Contains(mono, chart.ToInteractiveHtmlPage(options => AddChild(options, "'JetBrains Mono', Archivo")), StringComparison.Ordinal);
+        Assert.DoesNotContain(mono, chart.ToInteractiveHtmlPage(options => AddChild(options, "Archivo")), StringComparison.Ordinal);
 
         // Another file registered under a bundled name is not the page's face.
         FontRegistry.Register("Archivo", ProductFont("JetBrainsMono", "ttf"));
         var overridden = Model("Archivo").ToInteractiveHtmlPage();
         Assert.DoesNotContain("data-cfx-font-family=\"Archivo\"", overridden, StringComparison.Ordinal);
         Assert.DoesNotContain(web, overridden, StringComparison.Ordinal);
+    }
+
+    [Trait("Category", "Browser")]
+    [Theory]
+    [InlineData(360, HtmlChartTextPresentation.Automatic)]
+    [InlineData(1000, HtmlChartTextPresentation.Automatic)]
+    [InlineData(360, HtmlChartTextPresentation.Browser)]
+    [InlineData(1000, HtmlChartTextPresentation.Browser)]
+    public async Task CardAndHeadingArePlacedAgainOnceThePageFontShows(int width, HtmlChartTextPresentation text) {
+        if (!InteractiveChartBrowser.Enabled) return;
+        const string Frames = "for(let i=0;i<4;i++)await new Promise(requestAnimationFrame);";
+        const string Card = "return document.querySelector('.cfx-frame').style.cssText+document.querySelector('.cfx-responsive-heading').style.cssText;";
+        var chart = Chart.Create().Title("Checks").Size(640, 360).XLabels("Mon", "Tue").AddLine("Passed", ChartPoints.FromValues(4, 6));
+        // The host serves the page font, and it arrives after the chart has been placed.
+        var html = chart.ToInteractiveHtmlPage(options => {
+            options.TextPresentation = text; options.IncludeResetButton = true; options.HostFontHashes = ChartFontAssets.WebFontHashes;
+        }).Replace("</head>", "<style>@font-face{font-family:Archivo;font-weight:100 900;src:url(http://127.0.0.1/archivo.woff2)}</style></head>", StringComparison.Ordinal);
+        var early = string.Empty;
+        await using var session = await InteractiveChartBrowser.OpenAsync(html, width, 700, waitForOwnedFonts: false, configurePageAsync: page =>
+            page.RouteAsync("**/archivo.woff2", async route => {
+                await page.WaitForFunctionAsync("()=>document.querySelector('.cfx-frame')?.style.getPropertyValue('--cfx-card-pad-top')");
+                early = await page.EvaluateAsync<string>("()=>{" + Card + "}");
+                await route.FulfillAsync(new() { BodyBytes = ProductFont("Archivo", "woff2"), ContentType = "font/woff2", Headers = new Dictionary<string, string> { ["Access-Control-Allow-Origin"] = "*" } });
+            }));
+        var placed = await session.Page.EvaluateAsync<string>("async()=>{await document.fonts.ready;" + Frames + Card + "}");
+        Assert.NotEqual(early, placed);
+        Assert.Equal(await session.Page.EvaluateAsync<string>("async()=>{dispatchEvent(new Event('resize'));" + Frames + Card + "}"), placed);
     }
 
     [Theory]

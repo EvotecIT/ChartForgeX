@@ -12,7 +12,13 @@ $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
 # A plan only lists what a release would do.
-if (-not $Plan) { & "$PSScriptRoot\Test-CompactAssets.ps1" }
+if (-not $Plan) {
+    # The configuration chooses the checkout to pack, which may not be the one this script belongs to.
+    $configFile = Get-Item -LiteralPath $ConfigPath
+    $settings = [IO.File]::ReadAllText($configFile.FullName) | ConvertFrom-Json
+    $rootPath = if ($settings.PSObject.Properties['RootPath'] -and $settings.RootPath) { $settings.RootPath } else { '.' }
+    & "$PSScriptRoot\Test-CompactAssets.ps1" -Root ([IO.Path]::GetFullPath([IO.Path]::Combine($configFile.DirectoryName, $rootPath)))
+}
 
 Import-Module PSPublishModule -MinimumVersion 3.0.168 -Force -ErrorAction Stop
 

@@ -48,7 +48,7 @@ public sealed partial class HtmlInteractiveDashboardRenderer {
             if (covered.Contains(i)) childOptions.SharedLegendPanel = i;
             sections[i] = HtmlPageFonts.Share(HtmlInteractiveChartRenderer.BuildChartSection(chartArray[i], childOptions, title, "document"));
         }
-        var monospace = HtmlPageFonts.UsesMonospace(surfaceStyle) || sections.Any(HtmlPageFonts.UsesMonospace);
+        var monospace = HtmlPageFonts.NamesMonospace(surfaceStyle) || sections.Any(HtmlPageFonts.UsesMonospace);
         var writer = HtmlInteractivePage.StartDocument(title, options.ExternalAssets, surfaceStyle,
             options.Localization.ResolveLanguage(chartArray[0].Accessibility.Language), options.Localization.DirectionAttribute,
             ChartForgeX.Typography.ChartFontAssets.StyleSheetForPage(options.HostFontHashes, monospace), surfaceTheme);

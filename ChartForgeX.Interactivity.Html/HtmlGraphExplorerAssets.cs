@@ -13,9 +13,9 @@ internal static class HtmlGraphExplorerAssets {
 
     internal static string Style => StaticStyle + RuntimeStyleResource.Value;
 
-    /// <summary>Gets the stylesheet for inline output, with only the bundled fonts its content needs.</summary>
-    internal static string StyleFor(string content, System.Collections.Generic.IReadOnlyDictionary<string, string>? hostFontHashes) =>
-        HtmlPageFonts.StyleSheet(content, string.Empty, hostFontHashes) + "\n" + StyleResource.Value + RuntimeStyleResource.Value;
+    /// <summary>Gets the stylesheet for inline output, without the fonts the host supplies. The explorer sets all of its text in Archivo.</summary>
+    internal static string StyleFor(System.Collections.Generic.IReadOnlyDictionary<string, string>? hostFontHashes) =>
+        ChartForgeX.Typography.ChartFontAssets.StyleSheetForPage(hostFontHashes, monospace: false) + "\n" + StyleResource.Value + RuntimeStyleResource.Value;
 
     // Script-free SVG and PNG exports never contain runtime-created elements such as hover tooltips.
     internal static string StaticStyle => ChartForgeX.Typography.ChartFontAssets.StyleSheet + "\n" + StyleResource.Value;

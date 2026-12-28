@@ -34,7 +34,7 @@ public sealed partial class HtmlGraphExplorerRenderer {
         writer.Append("><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><link rel=\"icon\" href=\"data:,\"><title>");
         writer.Append(Text(title));
         writer.Append("</title>");
-        if (options.ExternalAssets == null) writer.Append("<style>").Append(HtmlGraphExplorerAssets.StyleFor(graph, options.HostFontHashes)).Append("</style>");
+        if (options.ExternalAssets == null) writer.Append("<style>").Append(HtmlGraphExplorerAssets.StyleFor(options.HostFontHashes)).Append("</style>");
         else writer.Append(ExternalAssetMarkup(markup => HtmlInteractiveAssetFiles.WriteStylesheet(markup, options.ExternalAssets, HtmlInteractiveAssetFiles.GraphExplorerStyle, graphExplorer: true)));
         writer.Append("</head><body class=\"cfx-graph-shell");
         if (options.ThemeMode == ThemeMode.Dark) writer.Append(" cfx-graph-page-dark");
@@ -59,7 +59,7 @@ public sealed partial class HtmlGraphExplorerRenderer {
         var graph = RenderGraph(scene, options);
         var writer = new StringBuilder();
         writer.Append("<style data-cfx-graph-assets=\"true\">");
-        writer.Append(HtmlGraphExplorerAssets.StyleFor(graph, options.HostFontHashes));
+        writer.Append(HtmlGraphExplorerAssets.StyleFor(options.HostFontHashes));
         writer.Append("</style>");
         writer.Append(graph);
         AppendScript(writer, options);
