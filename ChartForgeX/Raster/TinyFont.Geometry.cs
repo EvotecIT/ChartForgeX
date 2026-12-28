@@ -70,9 +70,9 @@ internal static partial class TinyFont {
     internal static List<List<ChartPoint>> Ink(char character, double size, bool italic, double boldOffset) {
         var scale = ScaleForFontSize(size);
         var thickness = Math.Min(scale, Math.Max(1.4 / 2, scale * .8));
-        var outlines = new List<List<ChartPoint>>();
+        var outlines = new RasterContours();
         foreach (var path in Strokes(0, 0, character, scale, italic, boldOffset))
             RasterStroker.AppendOutline(path, thickness, RasterLineCap.Round, RasterLineJoin.Round, 4, 2, outlines);
-        return outlines;
+        return outlines.ToLists();
     }
 }

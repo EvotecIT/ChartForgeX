@@ -357,6 +357,8 @@ public sealed partial class HtmlGraphExplorerRenderer {
             Attribute(writer, "data-node-y", Number(point.Y));
             Attribute(writer, "transform", "translate(" + Number(point.X) + " " + Number(point.Y) + ")");
             writer.Append('>');
+            // Script-free exports have no runtime tooltip, so a shortened card carries its full caption as a title.
+            if (labeledNodeIds?.Contains(node.Id) == true && ShortenedCardName(node, size) is { } fullName) writer.Append("<title>").Append(Text(fullName)).Append("</title>");
             if (!acceleratedMarkup) WriteNodeMark(writer, node);
             writer.Append("</g>");
         }

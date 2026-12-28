@@ -10,8 +10,7 @@ internal static partial class VisualSceneSvgRenderer {
         var fill = node.AuthoredFill!;
         var id = GradientId(prefix, index);
         if (fill.ImageData is { } image) {
-            var width = fill.Kind == ChartFillKind.Pattern ? fill.TileWidth / node.FillBounds.Width : 1;
-            var height = fill.Kind == ChartFillKind.Pattern ? fill.TileHeight / node.FillBounds.Height : 1;
+            var (width, height) = ImageFillSize(node);
             writer.StartElement("pattern").Attribute("id", id).Attribute("patternUnits", "objectBoundingBox")
                 .Attribute("patternContentUnits", "objectBoundingBox").Attribute("x", 0).Attribute("y", 0)
                 .Attribute("width", width).Attribute("height", height).EndStartElement();
@@ -29,6 +28,9 @@ internal static partial class VisualSceneSvgRenderer {
         }
         writer.EndElement();
     }
+
+    private static (double Width, double Height) ImageFillSize(VisualSceneGradient node) => node.AuthoredFill!.Kind == ChartFillKind.Pattern
+        ? (node.AuthoredFill.TileWidth / node.FillBounds.Width, node.AuthoredFill.TileHeight / node.FillBounds.Height) : (1, 1);
 
     private static void WriteChartFillIdentity(BinaryWriter writer, VisualSceneGradient node) {
         if (node.AuthoredFill is not { } fill) return;

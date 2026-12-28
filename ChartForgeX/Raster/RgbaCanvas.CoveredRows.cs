@@ -1,6 +1,4 @@
 using System;
-using System.Collections.Generic;
-using ChartForgeX.Primitives;
 
 namespace ChartForgeX.Raster;
 
@@ -10,24 +8,26 @@ internal sealed partial class RgbaCanvas {
     /// and wind the same way, so whatever columns a piece covers at the top and at the bottom of a row it covers in between, and no
     /// other piece takes them away. In a crowded stroke these are most rows, and scanning them would visit every edge to learn that.
     /// </summary>
-    private bool FindCoveredRows(FillScratch scratch, FillBand band, IReadOnlyList<List<ChartPoint>> pieces) {
+    private bool FindCoveredRows(FillScratch scratch, FillBand band, RasterContours pieces, FillBandMembers members, int index) {
         int left = band.Left, right = band.Right;
         var size = _pixelHeight + 1;
         var lefts = scratch.CoveredLefts ??= new double[size]; var rights = scratch.CoveredRights ??= new double[size];
         var pieceLefts = scratch.PieceLefts ??= new double[size]; var pieceRights = scratch.PieceRights ??= new double[size];
         for (var y = 0; y < size; y++) { lefts[y] = double.PositiveInfinity; rights[y] = double.NegativeInfinity; }
-        foreach (var piece in pieces) {
+        var points = pieces.Points;
+        for (var member = members.Starts[index]; member < members.Starts[index + 1]; member++) {
+            var piece = pieces.Start(members.Contours[member]);
             // Segment bodies; joins and caps are too small to span a row of a band by themselves.
-            if (piece.Count != 4) continue;
-            var top = Math.Min(Math.Min(piece[0].Y, piece[1].Y), Math.Min(piece[2].Y, piece[3].Y));
-            var bottom = Math.Max(Math.Max(piece[0].Y, piece[1].Y), Math.Max(piece[2].Y, piece[3].Y));
+            if (pieces.End(members.Contours[member]) - piece != 4) continue;
+            var top = Math.Min(Math.Min(points[piece].Y, points[piece + 1].Y), Math.Min(points[piece + 2].Y, points[piece + 3].Y));
+            var bottom = Math.Max(Math.Max(points[piece].Y, points[piece + 1].Y), Math.Max(points[piece + 2].Y, points[piece + 3].Y));
             if (!(bottom - top >= 1) || !(bottom >= 0) || !(top <= _pixelHeight)) continue;
             var first = (int)Math.Ceiling(Math.Max(0, top));
             var last = (int)Math.Floor(Math.Min(_pixelHeight, bottom));
             if (last <= first) continue;
             for (var y = first; y <= last; y++) { pieceLefts[y] = double.PositiveInfinity; pieceRights[y] = double.NegativeInfinity; }
             for (var i = 0; i < 4; i++) {
-                var a = piece[i]; var b = piece[(i + 1) % 4];
+                var a = points[piece + i]; var b = points[piece + (i + 1) % 4];
                 if (a.Y == b.Y) continue;
                 if (a.Y > b.Y) (a, b) = (b, a);
                 var slope = (b.X - a.X) / (b.Y - a.Y);

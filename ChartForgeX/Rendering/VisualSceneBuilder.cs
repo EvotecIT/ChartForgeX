@@ -67,8 +67,9 @@ internal sealed partial class VisualSceneBuilder {
         if (!Enum.IsDefined(typeof(VisualStrokeCap), cap)) throw new ArgumentOutOfRangeException(nameof(cap));
         if (!Enum.IsDefined(typeof(VisualStrokeJoin), join)) throw new ArgumentOutOfRangeException(nameof(join));
         if (dash != null) foreach (var length in dash) VisualSize.Positive(length, nameof(dash));
-        foreach (var command in path.Commands) {
-            if (!Enum.IsDefined(typeof(ChartPathCommandKind), command.Kind)) throw new ArgumentException("Unknown path command.", nameof(path));
+        // Points are finite already.
+        if (path.Commands is not PolylineCommands) foreach (var command in path.Commands) {
+            if (command.Kind is not (ChartPathCommandKind.MoveTo or ChartPathCommandKind.LineTo or ChartPathCommandKind.CubicTo)) throw new ArgumentException("Unknown path command.", nameof(path));
             ChartGuards.Finite(command.X, nameof(path)); ChartGuards.Finite(command.Y, nameof(path));
             ChartGuards.Finite(command.Control1X, nameof(path)); ChartGuards.Finite(command.Control1Y, nameof(path));
             ChartGuards.Finite(command.Control2X, nameof(path)); ChartGuards.Finite(command.Control2Y, nameof(path));

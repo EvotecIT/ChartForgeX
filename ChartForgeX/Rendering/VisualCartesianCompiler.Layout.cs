@@ -118,9 +118,9 @@ internal static partial class VisualCartesianCompiler {
         void Include(double markerX, double markerY, double markerRadius, ChartAxisSide side) {
             var secondary = side == ChartAxisSide.Secondary;
             (horizontal && secondary ? secondaryX : x).Include(markerX, markerRadius,
-                horizontal ? ChartCartesianOrientation.ValueAxis(chart, side) : chart.Options.XAxis);
+                horizontal ? ChartCartesianOrientation.ValueAxis(chart, side, horizontal) : chart.Options.XAxis);
             (horizontal || !secondary ? primaryY : secondaryY).Include(markerY, markerRadius,
-                horizontal ? primaryAxis : ChartCartesianOrientation.ValueAxis(chart, side));
+                horizontal ? primaryAxis : ChartCartesianOrientation.ValueAxis(chart, side, horizontal));
         }
     }
 

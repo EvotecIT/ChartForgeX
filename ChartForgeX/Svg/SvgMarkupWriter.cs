@@ -29,6 +29,12 @@ internal sealed class SvgMarkupWriter {
         _maximumCharacters = int.MaxValue;
     }
 
+    /// <summary>
+    /// Writes the markup as an XML writer serializes the parsed document: a space before <c>/&gt;</c>, hexadecimal references
+    /// for attribute whitespace and the platform's line ends in text.
+    /// </summary>
+    internal bool WritesParsedForm { get; set; }
+
     public SvgMarkupWriter StartElement(string name) {
         EnsureNoPendingStartTag();
         ValidateName(name, nameof(name));
@@ -49,8 +55,8 @@ internal sealed class SvgMarkupWriter {
 
     public SvgMarkupWriter EndEmptyElement() {
         EnsurePendingStartTag();
-        ReserveCharacters(_builder, _maximumCharacters, 2);
-        _builder.Append("/>");
+        ReserveCharacters(_builder, _maximumCharacters, WritesParsedForm ? 3 : 2);
+        _builder.Append(WritesParsedForm ? " />" : "/>");
         _elements.Pop();
         _pendingElement = null;
         return this;
@@ -94,6 +100,14 @@ internal sealed class SvgMarkupWriter {
         return this;
     }
 
+    /// <summary>Writes an attribute whose value this writer has already escaped.</summary>
+    internal SvgMarkupWriter EscapedAttribute(string name, string value) {
+        AppendAttributeName(name);
+        ReserveCharacters(_builder, _maximumCharacters, value.Length + 3L);
+        _builder.Append("=\"").Append(value).Append('"');
+        return this;
+    }
+
     public SvgMarkupWriter Attribute(string name, double value) {
         EnsureFinite(value, nameof(value));
         AppendAttributeName(name);
@@ -127,7 +141,7 @@ internal sealed class SvgMarkupWriter {
 
     public SvgMarkupWriter Text(string? value) {
         EnsureTextCanBeWritten();
-        if (value != null) AppendEscapedText(value);
+        if (value != null) AppendEscapedText(WritesParsedForm ? ParsedLineEnds(value) : value);
         return this;
     }
 
@@ -191,6 +205,19 @@ internal sealed class SvgMarkupWriter {
         return builder.ToString();
     }
 
+    /// <summary>The text a reader gets back after this writer escaped it: characters markup cannot hold become U+FFFD.</summary>
+    internal static string MarkupText(string value) {
+        StringBuilder? kept = null;
+        for (var i = 0; i < value.Length; i++) {
+            var pair = char.IsHighSurrogate(value[i]) && i + 1 < value.Length && char.IsLowSurrogate(value[i + 1]);
+            var valid = IsMarkupScalar(pair ? char.ConvertToUtf32(value[i], value[i + 1]) : value[i]);
+            if (!valid && kept == null) kept = new StringBuilder(value.Length).Append(value, 0, i);
+            if (valid) kept?.Append(value, i, pair ? 2 : 1); else kept!.Append('\uFFFD');
+            if (pair) i++;
+        }
+        return kept?.ToString() ?? value;
+    }
+
     internal static string FormatNumber(double value) {
         EnsureFinite(value, nameof(value));
         return value.ToString("0.###", CultureInfo.InvariantCulture);
@@ -207,13 +234,17 @@ internal sealed class SvgMarkupWriter {
         _builder.Append(' ').Append(name);
     }
 
+    private static string ParsedLineEnds(string value) => value.IndexOfAny(LineEnds) < 0 ? value
+        : value.Replace("\r\n", "\n").Replace('\r', '\n').Replace("\n", Environment.NewLine);
+    private static readonly char[] LineEnds = { '\r', '\n' };
+
     private void AppendEscapedText(string value) =>
         AppendEscapedText(_builder, value, escapeQuotes: false, _maximumCharacters, _overflowFactory);
 
     private void AppendEscapedAttribute(string value) =>
-        AppendEscapedText(_builder, value, escapeQuotes: true, _maximumCharacters, _overflowFactory);
+        AppendEscapedText(_builder, value, escapeQuotes: true, _maximumCharacters, _overflowFactory, WritesParsedForm);
 
-    private static void AppendEscapedText(StringBuilder builder, string value, bool escapeQuotes, int maximumCharacters = int.MaxValue, Func<long, Exception>? overflowFactory = null) {
+    private static void AppendEscapedText(StringBuilder builder, string value, bool escapeQuotes, int maximumCharacters = int.MaxValue, Func<long, Exception>? overflowFactory = null, bool parsedForm = false) {
         void Reserve(long count) => ReserveCharactersCore(builder, maximumCharacters, count, overflowFactory);
         var run = 0;
         for (var i = 0; i < value.Length; i++) {
@@ -247,13 +278,13 @@ internal sealed class SvgMarkupWriter {
             switch (ch) {
                 // XML normalizes literal attribute whitespace; references preserve source alternatives exactly.
                 case '\t' when escapeQuotes:
-                    AppendBounded(builder, "&#9;", maximumCharacters, overflowFactory);
+                    AppendBounded(builder, parsedForm ? "&#x9;" : "&#9;", maximumCharacters, overflowFactory);
                     break;
                 case '\n' when escapeQuotes:
-                    AppendBounded(builder, "&#10;", maximumCharacters, overflowFactory);
+                    AppendBounded(builder, parsedForm ? "&#xA;" : "&#10;", maximumCharacters, overflowFactory);
                     break;
                 case '\r' when escapeQuotes:
-                    AppendBounded(builder, "&#13;", maximumCharacters, overflowFactory);
+                    AppendBounded(builder, parsedForm ? "&#xD;" : "&#13;", maximumCharacters, overflowFactory);
                     break;
                 case '&':
                     AppendBounded(builder, "&amp;", maximumCharacters, overflowFactory);

@@ -186,9 +186,7 @@ internal sealed class VisualScenePath : VisualSceneMark {
         VisualStrokeCap cap, VisualStrokeJoin join,
         VisualScenePaintBinding? paint, double dashOffset, double opacity)
         : base(fill, stroke, strokeWidth, role, id, paint, opacity) {
-        var copy = new ChartPathCommand[path.Commands.Count];
-        for (var i = 0; i < copy.Length; i++) copy[i] = path.Commands[i];
-        Commands = Array.AsReadOnly(copy); Close = close;
+        Commands = path.Snapshot(); Close = close;
         Dash = dash == null ? null : Array.AsReadOnly((double[])dash.Clone()); Cap = cap; Join = join;
         DashOffset = dashOffset;
     }

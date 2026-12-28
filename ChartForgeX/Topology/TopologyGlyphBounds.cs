@@ -59,10 +59,10 @@ internal static class TopologyGlyphBounds {
                         if (mark.Filled) continue;
                         var path = contour.Points.ToList();
                         if (contour.IsClosed && path.Count > 1) path.Add(path[0]);
-                        var outline = new List<List<ChartPoint>>();
+                        var outline = new RasterContours();
                         RasterStroker.AppendOutline(path, mark.StrokeWidth, mark.RoundCap ? RasterLineCap.Round : RasterLineCap.Butt,
                             mark.RoundJoin ? RasterLineJoin.Round : RasterLineJoin.Miter, 4, 1, outline);
-                        foreach (var piece in outline) points.AddRange(piece);
+                        for (var i = 0; i < outline.PointCount; i++) points.Add(new ChartPoint(outline.Points[i].X, outline.Points[i].Y));
                         overflow = Math.Max(overflow, mark.StrokeWidth / 2);
                     }
                 }

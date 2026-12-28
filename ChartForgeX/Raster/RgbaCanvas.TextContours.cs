@@ -10,18 +10,9 @@ internal sealed partial class RgbaCanvas {
 
     internal void FillTextContours(IReadOnlyList<List<ChartPoint>> contours, ChartColor color, double boldOffset) {
         if (boldOffset == 0) { FillContours(contours, color, RasterFillRule.NonZero); return; }
-        var scaled = new List<List<ChartPoint>>(contours.Count * 2);
-        foreach (List<ChartPoint> contour in contours) {
-            var points = new List<ChartPoint>(contour.Count);
-            foreach (ChartPoint point in contour) points.Add(new ChartPoint(point.X * _scale, point.Y * _scale));
-            scaled.Add(points);
-        }
+        var scaled = ScaledContours(contours, 0);
         int second = scaled.Count;
-        foreach (List<ChartPoint> contour in contours) {
-            var points = new List<ChartPoint>(contour.Count);
-            foreach (ChartPoint point in contour) points.Add(new ChartPoint((point.X + boldOffset) * _scale, point.Y * _scale));
-            scaled.Add(points);
-        }
+        foreach (List<ChartPoint> contour in contours) scaled.Append(contour, _scale, boldOffset);
         FillContoursPixels(scaled, color, RasterFillRule.NonZero, secondContourStart: second);
     }
 }
