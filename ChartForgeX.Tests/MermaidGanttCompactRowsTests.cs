@@ -79,7 +79,8 @@ public sealed class MermaidGanttCompactRowsTests {
 
     [Fact]
     public void AnExclusionWithATimeShadesTheDayItMoves() {
-        var xml = Svg("gantt\ndateFormat YYYY-MM-DD HH:mm\nexcludes 2028-02-15 12:00\nWork :2028-02-14 12:00, 3d", out var chart);
+        // The first task never reaches the excluded time; the second one skips that day.
+        var xml = Svg("gantt\ndateFormat YYYY-MM-DD HH:mm\nexcludes 2028-02-15 12:00\nEarly :2028-02-13 09:00, 1d\nWork :2028-02-14 12:00, 3d", out var chart);
         var band = Assert.Single(chart.Annotations, item => item.Kind == ChartAnnotationKind.VerticalBand);
         Assert.Equal(new DateTime(2028, 2, 15).ToOADate(), band.Value); Assert.Equal(new DateTime(2028, 2, 16).ToOADate(), band.EndValue);
         Assert.Single(xml.Descendants(), node => Role(node) == "annotation-band");

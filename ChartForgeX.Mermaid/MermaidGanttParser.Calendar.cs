@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 
 namespace ChartForgeX.Mermaid;
 
@@ -78,12 +79,15 @@ internal static partial class MermaidGanttParser {
         var excluded = CalendarTokens(document.Excludes, document.DateFormat, document.DateAnchor);
         if (excluded.Count == 0 || first.Year < 9990 && first.AddYears(6) <= last) return ranges;
         var isExcluded = ExcludedDays(document, excluded); DateTime? start = null; var end = first.Date;
-        // Each day is asked about at the time the schedule starts, so an exclusion that names a time shades the days it moves.
-        for (var day = first; day.Date < last; day = day.AddDays(1)) {
+        // A task meets every day at its own time, so an exclusion that names a time shades the day when it can move any task.
+        var times = new HashSet<TimeSpan> { first.TimeOfDay };
+        if (excluded.Any(token => !token.StartsWith("iso:", StringComparison.Ordinal) && !IsCalendarKeyword(token)))
+            foreach (var task in document.Tasks) times.Add(task.Start.TimeOfDay);
+        for (var day = first.Date; day < last; day = day.AddDays(1)) {
             MermaidResourceGuard.Checkpoint();
             var lastDay = day.Date == DateTime.MaxValue.Date;
             end = lastDay ? DateTime.MaxValue : day.Date.AddDays(1);
-            if (isExcluded(day)) start ??= day.Date;
+            if (times.Any(time => isExcluded(day + time))) start ??= day.Date;
             else {
                 if (start.HasValue) ranges.Add((start.Value, day.Date));
                 start = null;
