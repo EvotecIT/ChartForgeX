@@ -43,9 +43,9 @@ public static partial class MermaidFlowchartRendering {
 
         for (var index = 0; index < document.Subgraphs.Count; index++) {
             var subgraph = document.Subgraphs[index];
-            var title = MermaidInlineCaption.OrIdentity(subgraph.Title, subgraph.Id);
             // Lane headings read Markdown without the backtick wrapper; subgraph headings need it.
             var markdown = document.Kind is MermaidDiagramKind.Swimlane or MermaidDiagramKind.UseCase;
+            var title = MermaidInlineCaption.OrIdentity(subgraph.Title, subgraph.Id, markdown, html);
             chart.AddAutoGroup(
                 subgraph.Id,
                 MermaidInlineCaption.Plain(title, markdown, html),
@@ -74,7 +74,7 @@ public static partial class MermaidFlowchartRendering {
         for (var index = 0; index < document.Nodes.Count; index++) {
             var node = document.Nodes[index];
             var sourceLabel = document.Kind == MermaidDiagramKind.Flowchart && MermaidFlowchartAssets.HasAsset(node)
-                ? node.Text ?? node.Id : MermaidInlineCaption.OrIdentity(node.Text, node.Id);
+                ? node.Text ?? node.Id : MermaidInlineCaption.OrIdentity(node.Text, node.Id, html: html);
             var label = MermaidInlineCaption.Plain(sourceLabel, html: html);
             var nodeWidth = options.FitContent && node.Shape == MermaidFlowchartNodeShape.Actor ? ActorNodeWidth(label) : BaseNodeWidth(node.Shape);
             // Mermaid shapes carry the node meaning; an implicit kind would add a glyph Mermaid never draws.

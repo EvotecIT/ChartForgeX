@@ -13,7 +13,8 @@ internal static class MermaidInlineCaption {
     internal static string Plain(string source, bool markdownByDefault = false, bool html = true) => Content(source, markdownByDefault, html).PlainText;
 
     /// <summary>Returns the caption, or the identity when nothing visible remains of the caption.</summary>
-    internal static string OrIdentity(string? source, string id) => string.IsNullOrWhiteSpace(source) || string.IsNullOrWhiteSpace(Plain(source!)) ? id : source!;
+    internal static string OrIdentity(string? source, string id, bool markdownByDefault = false, bool html = true) =>
+        string.IsNullOrWhiteSpace(source) || string.IsNullOrWhiteSpace(Plain(source!, markdownByDefault, html)) ? id : source!;
 
     /// <param name="source">Authored caption.</param>
     /// <param name="markdownByDefault">Whether the family reads Markdown without the backtick wrapper.</param>

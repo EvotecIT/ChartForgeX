@@ -190,8 +190,7 @@ internal static partial class MermaidArchitectureParser {
     private static bool TryParseEdge(string text, MermaidSourceSpan span, out MermaidArchitectureEdge edge) {
         edge = null!; string? label = null;
         if (EdgeLabel.Match(text) is { Success: true } caption) {
-            label = caption.Groups["label"].Value.Trim();
-            label = label.Length > 1 && label[0] == '\'' && label[label.Length - 1] == '\'' ? label.Substring(1, label.Length - 2) : Clean(label);
+            label = Caption(caption.Groups["label"].Value);
             text = text.Substring(0, caption.Index) + "--" + text.Substring(caption.Index + caption.Length);
         }
         foreach (var op in EdgeOperators) {

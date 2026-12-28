@@ -28,7 +28,7 @@ public static partial class MermaidC4Rendering {
             chart.GridLayout = new TopologyGridLayout(document.MaximumShapesPerRow ?? 4, document.MaximumBoundariesPerRow ?? 2);
         }
         foreach (var boundary in document.Boundaries) {
-            chart.AddAutoGroup(boundary.Id, MermaidLabelText.Breaks(boundary.Label), TopologyHealthStatus.Unknown, subtitle: BoundarySubtitle(boundary), cssClass: "cfx-mermaid-c4-boundary", symbol: BoundarySymbol(boundary), iconId: "mermaid:c4-boundary");
+            chart.AddAutoGroup(boundary.Id, MermaidLabelText.Breaks(boundary.Label, boundary.Id), TopologyHealthStatus.Unknown, subtitle: BoundarySubtitle(boundary), cssClass: "cfx-mermaid-c4-boundary", symbol: BoundarySymbol(boundary), iconId: "mermaid:c4-boundary");
             var group = chart.Groups[chart.Groups.Count - 1];
             group.ParentGroupId = boundary.ParentId;
             group.Href = boundary.Link;
@@ -43,7 +43,7 @@ public static partial class MermaidC4Rendering {
         }
 
         foreach (var element in document.Elements) {
-            chart.AddAutoNode(element.Alias, MermaidLabelText.Breaks(element.Label), NodeKind(element), TopologyHealthStatus.Unknown, groupId: element.BoundaryId, subtitle: ElementSubtitle(element), width: NodeWidth(element), height: 76, symbol: NodeSymbol(element), cssClass: "cfx-mermaid-c4-element", iconId: IconId(element));
+            chart.AddAutoNode(element.Alias, MermaidLabelText.Breaks(element.Label, element.Alias), NodeKind(element), TopologyHealthStatus.Unknown, groupId: element.BoundaryId, subtitle: ElementSubtitle(element), width: NodeWidth(element), height: 76, symbol: NodeSymbol(element), cssClass: "cfx-mermaid-c4-element", iconId: IconId(element));
             var node = chart.Nodes[chart.Nodes.Count - 1];
             node.FitLabelToContent = true;
             var fontSize = options.Presentation?.FontSize ?? document.Configuration.FontSize

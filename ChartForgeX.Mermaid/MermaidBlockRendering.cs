@@ -70,7 +70,8 @@ public static class MermaidBlockRendering {
 
     /// <summary>Block captions read emphasis tags and line breaks, never Markdown. Plain captions keep the ordinary label path.</summary>
     private static TextContent? Structured(string source, out string plain) {
-        var content = MermaidInlineCaption.Content(source);
+        // Mermaid's block grammar has no Markdown string, so its backticks stay as written.
+        var content = MermaidLabelText.IsMarkdown(source) ? TextContent.Plain(MermaidLabelText.Breaks(source)) : MermaidInlineCaption.Content(source);
         plain = content.PlainText;
         return content.IsStructured || plain.IndexOf('\n') >= 0 ? TextContent.FromRuns(content.Runs) : null;
     }

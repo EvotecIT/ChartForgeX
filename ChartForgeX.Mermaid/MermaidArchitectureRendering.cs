@@ -133,7 +133,7 @@ public static class MermaidArchitectureRendering {
 
     // Architecture reads Markdown and line breaks; HTML emphasis tags stay literal, as in Mermaid.
     private static TextContent Caption(string? title, string id) =>
-        MermaidInlineCaption.Content(string.IsNullOrWhiteSpace(title) ? id : title!, markdownByDefault: true, html: false);
+        MermaidInlineCaption.Content(MermaidInlineCaption.OrIdentity(title, id, markdownByDefault: true, html: false), markdownByDefault: true, html: false);
 
     private static MermaidArchitectureEndpoint ResolveSource(MermaidArchitectureEdge edge) => edge.Operator.StartsWith("<", StringComparison.Ordinal) && !edge.Operator.EndsWith(">", StringComparison.Ordinal) ? edge.Right : edge.Left;
 
