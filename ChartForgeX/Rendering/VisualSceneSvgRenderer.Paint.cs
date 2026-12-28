@@ -24,7 +24,7 @@ internal static partial class VisualSceneSvgRenderer {
         }
     }
 
-    private static void WriteGradientShape(SvgMarkupWriter writer, VisualSceneGradient gradient, string prefix, int index, VisualSvgOptions? options) {
+    private static void WriteGradientShape(SvgMarkupWriter writer, VisualSceneGradient gradient, string prefix, int index, VisualSvgOptions? options, ResponsivePlan? responsive = null) {
         var shape = gradient.Shape;
         if (shape is VisualSceneRectangle partial && partial.HasPartialCorners) writer.StartElement("path").Attribute("d", RectanglePathData(partial));
         else if (shape is VisualSceneRectangle rect) writer.StartElement("rect").Attribute("x", rect.Bounds.X).Attribute("y", rect.Bounds.Y)
@@ -33,7 +33,9 @@ internal static partial class VisualSceneSvgRenderer {
         else if (shape is VisualSceneEllipse ellipse) writer.StartElement("ellipse").Attribute("cx", ellipse.Cx).Attribute("cy", ellipse.Cy).Attribute("rx", ellipse.Rx).Attribute("ry", ellipse.Ry);
         else if (shape is VisualSceneSlice slice) writer.StartElement("path").Attribute("d", ChartSlicePathGeometry.BuildPath(slice.Cx, slice.Cy, slice.Outer, slice.Inner, slice.Start, slice.Start + slice.Sweep));
         else throw new System.NotSupportedException("Unsupported gradient shape.");
-        Paint(writer, shape, prefix, index, "url(#" + GradientId(prefix, index) + ")", options);
+        var fill = responsive != null && responsive.SharedFills.TryGetValue(index, out var shared) ? shared : index;
+        Paint(writer, shape, prefix, index, "url(#" + GradientId(prefix, fill) + ")", options,
+            unstrokedWidth: responsive?.LinkedShapes.Contains(index) != true);
         writer.EndEmptyElement();
     }
 
