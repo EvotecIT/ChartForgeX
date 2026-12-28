@@ -90,7 +90,7 @@ var graph = GraphScene.Create("directory", "Directory estate")
     .AddEdge("dc01-warsaw", "dc01", "warsaw");
 ```
 
-`Size` sets the card width (2.9 × `Size`); sizes below 62 use 62, which is a 180 px card. Long titles and subtitles are shortened with an ellipsis and keep their full text for search and screen readers. Patches can add cards with `shape: 'box'` and `card: true`.
+`Size` sets the card width (2.9 × `Size`); sizes below 62 use 62, which is a 180 px card. Without an image or icon, the text starts at the left edge and uses the whole card. Titles and subtitles that still don't fit end with an ellipsis; the tooltip, search and screen readers keep the full text. Patches can add cards with `shape: 'box'` and `card: true`.
 
 Coming from vis-network HTML nodes (`VisNetworkHtmlNode` in HtmlForgeX): the card's header text becomes `Label`, the body or caption becomes `SecondaryLabel`, an image becomes `ImageUrl`, a badge becomes `BadgeText`, and a status colour becomes `Status`. Lists, tables and progress bars inside a node belong in the tooltip or a side panel instead.
 

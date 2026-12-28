@@ -62,8 +62,8 @@
       context.strokeStyle = nodeColors.halo;
       context.fillStyle = nodeColors.label;
       const fullLabel = node.label || attr(node.el, 'data-node-label');
-      const label = card ? graphCardText(fullLabel, node.size) : fullLabel;
-      const labelX = card ? node.x - cardHalfWidth + 52 : node.x;
+      const label = card ? graphCardText(fullLabel, node) : fullLabel;
+      const labelX = card ? node.x - cardHalfWidth + graphCardTextInset(node) : node.x;
       const labelY = node.shape === 'text' ? node.y : card ? node.y + graphCardCaptionBaseline(node) : node.y + node.size + 8;
       if (node.labelBackgroundColor) {
         if (!card) {
@@ -86,7 +86,7 @@
         context.font = `${card ? '10px' : '9.5px'} ${fontFamily}`;
         context.fillStyle = nodeColors.secondary;
         context.lineWidth = 3;
-        const secondaryLabel = card ? graphCardText(node.secondaryLabel, node.size, true) : node.secondaryLabel;
+        const secondaryLabel = card ? graphCardText(node.secondaryLabel, node, true) : node.secondaryLabel;
         context.strokeText(secondaryLabel, labelX, card ? labelY + 19 : labelY + 15);
         context.fillText(secondaryLabel, labelX, card ? labelY + 19 : labelY + 15);
       }

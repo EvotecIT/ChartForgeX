@@ -100,7 +100,7 @@
     if (!details) { details = svgElement(root, 'g'); details.classList.add('cfx-graph-node-details'); details.setAttribute('data-cfx-role', 'graph-node-details'); layer?.appendChild(details); }
     while (details.firstChild) details.removeChild(details.firstChild);
     const size = Math.max(4, Number(node.size) || 8); const shape = node.shape || 'circle';
-    const card = node.card === true; const cardX = -size * 1.45 + 52; const cardHalfHeight = Math.min(size * 1.05, 36);
+    const card = node.card === true; const cardX = -size * 1.45 + graphCardTextInset(node); const cardHalfHeight = Math.min(size * 1.05, 36);
     details.setAttribute('data-node-details-for', node.id); details.setAttribute('data-cfx-status', node.status || ''); details.setAttribute('transform', `translate(${x} ${y})`);
     const labelText = node.label || node.id;
     if (node.style?.labelBackgroundColor && !card) {
@@ -108,13 +108,13 @@
     }
     const label = svgElement(root, 'text'); label.classList.add('cfx-graph-node-label');
     if (card) { label.classList.add('cfx-graph-node-card-label'); label.setAttribute('x', String(cardX)); label.setAttribute('data-cfx-full-label', labelText); }
-    label.setAttribute('y', card ? String(graphCardCaptionBaseline(node)) : shape === 'text' ? '4' : String(size + 18)); label.textContent = card ? graphCardText(labelText, size) : labelText;
+    label.setAttribute('y', card ? String(graphCardCaptionBaseline(node)) : shape === 'text' ? '4' : String(size + 18)); label.textContent = card ? graphCardText(labelText, { ...node, size }) : labelText;
     if (node.style?.labelColor) label.style.cssText = `--cfx-node-label-explicit:${node.style.labelColor}`;
     details.appendChild(label);
     if (node.secondaryLabel) {
       const secondary = svgElement(root, 'text'); secondary.classList.add('cfx-graph-node-secondary');
       if (card) { secondary.classList.add('cfx-graph-node-card-secondary'); secondary.setAttribute('x', String(cardX)); secondary.setAttribute('data-cfx-full-label', node.secondaryLabel); }
-      secondary.setAttribute('y', String(card ? graphCardCaptionBaseline(node) + 19 : shape === 'text' ? 18 : size + 32)); secondary.textContent = card ? graphCardText(node.secondaryLabel, size, true) : node.secondaryLabel; details.appendChild(secondary);
+      secondary.setAttribute('y', String(card ? graphCardCaptionBaseline(node) + 19 : shape === 'text' ? 18 : size + 32)); secondary.textContent = card ? graphCardText(node.secondaryLabel, { ...node, size }, true) : node.secondaryLabel; details.appendChild(secondary);
     }
     if (node.badge) {
       const geometry = graphBadgeGeometry({ ...node, size }, root);
