@@ -189,6 +189,28 @@ public sealed class LayeredSizedGroupLayoutTests {
     }
 
     [Theory]
+    [InlineData(TopologyLayoutDirection.LeftToRight, 1280, 192)]
+    [InlineData(TopologyLayoutDirection.RightToLeft, 1130, 192)]
+    [InlineData(TopologyLayoutDirection.TopToBottom, 450, 854)]
+    [InlineData(TopologyLayoutDirection.BottomToTop, 450, 854)]
+    public void RanksSpreadForLargeGroupsLeaveAuthoredNodesInPlace(TopologyLayoutDirection direction, double x, double y) {
+        var chart = TopologyChart.Create().Viewport(new TopologyViewport(1000, 448, 24)).LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(direction)
+            .AddGroup("a", "A", 0, 0, 1000, 700).AddGroup("b", "B", 0, 0, 1000, 700)
+            .AddAutoNode("first", "First", groupId: "a").AddAutoNode("second", "Second", groupId: "b").AddAutoNode("moved", "Moved")
+            .AddNode("fixed", "Fixed", x, y).AddNode("reference", "Reference", 2000, 400)
+            .AddEdge("ab", "first", "second").AddEdge("on", "second", "moved");
+        chart.Legend = null;
+
+        var prepared = TopologyLayoutEngine.Prepare(chart);
+
+        AssertConsistent(prepared);
+        AssertFlow(prepared);
+        var nodes = prepared.Nodes.ToDictionary(node => node.Id, StringComparer.Ordinal);
+        Assert.Equal(x - 2000, (nodes["fixed"].X - nodes["reference"].X) * (direction == TopologyLayoutDirection.RightToLeft ? -1 : 1), 2);
+        Assert.Equal(y - 400, (nodes["fixed"].Y - nodes["reference"].Y) * (direction == TopologyLayoutDirection.BottomToTop ? -1 : 1), 2);
+    }
+
+    [Theory]
     [MemberData(nameof(Directions))]
     public void AnExplicitOriginHoldsAGroupWithoutASize(TopologyLayoutDirection direction) {
         var chart = Create(direction).AddAutoGroup("shell", "Shell").AddAutoNode("member", "Member", groupId: "shell")

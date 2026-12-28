@@ -97,7 +97,7 @@ internal static partial class TopologyLayoutEngine {
         }
 
         // Row spacing would push an authored node away from an automatic one that landed on it, so the automatic one steps aside.
-        private void ClearAuthoredNodes(IEnumerable<TopologyNode> moved, TopologyGroup? container) {
+        internal void ClearAuthoredNodes(IEnumerable<TopologyNode> moved, TopologyGroup? container) {
             const double gap = TopologyLayoutNormalizer.NodeGap;
             foreach (var peers in moved.GroupBy(node => _nodes[node.GroupId ?? string.Empty])) {
                 var authored = peers.Key.Where(node => _pinnedNodes.Contains(node.Id)).Select(node => new Item(this, node)).ToList();

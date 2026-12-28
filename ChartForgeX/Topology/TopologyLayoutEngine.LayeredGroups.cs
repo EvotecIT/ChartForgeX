@@ -199,8 +199,10 @@ internal static partial class TopologyLayoutEngine {
             foreach (var node in members[group.Id]) { node.X += delta.Dx; node.Y += delta.Dy; }
             placed.Add(group);
         }
-        var membersMoved = chart.Nodes.Any(node => positionsBeforePacking.TryGetValue(node.Id, out var before)
-            && (Math.Abs(node.X - before.X) > .001 || Math.Abs(node.Y - before.Y) > .001));
+        var movedNodes = chart.Nodes.Where(node => positionsBeforePacking.TryGetValue(node.Id, out var before)
+            && (Math.Abs(node.X - before.X) > .001 || Math.Abs(node.Y - before.Y) > .001)).ToList();
+        var membersMoved = movedNodes.Count > 0;
+        new LayeredGroupSettling(chart, authored, options ?? new TopologyRenderOptions()).ClearAuthoredNodes(movedNodes, null);
         ReplanMovedRoutes(chart, authoredEdges, horizontal, membersMoved, groups.Count > 0,
             node => node.GroupId != null && shiftedGroupIds.Contains(node.GroupId));
     }
