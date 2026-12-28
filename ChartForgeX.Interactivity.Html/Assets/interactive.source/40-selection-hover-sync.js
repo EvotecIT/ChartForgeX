@@ -441,11 +441,7 @@
     }
     else if (detail.action === 'viewport' && (detail.viewport || detail.xWindow || detail.yWindow) && (cartesianViewportConnected(root) || standaloneViewport(root))) {
 
-      const source = detail.viewport || { x: detail.xWindow, y: detail.yWindow };
-      const binding = nativePreparationBinding(root, 'viewport');
-      const viewport = Object.fromEntries((binding?.axes || cartesianAxisNames).filter(name => validSourceAxisWindow(source[name], chartAxisProjection(root, name)))
-        .map(name => [name, source[name]]));
-      if (source.valueDomain !== undefined) viewport.valueDomain = source.valueDomain;
+      const viewport = linkedViewport(root, detail.viewport || { x: detail.xWindow, y: detail.yWindow }, detail.axes);
       if (standaloneViewport(root)) requestStandaloneWindow(root, viewport, false, undefined, false);
       else requestNativeCartesianWindow(root, viewport, false);
     }
@@ -487,7 +483,10 @@
     else if (detail.action === 'trail') applyFocusTrail(root, detail.trail || []);
     else if (detail.action === 'reveal') revealTargets(root, detail.targets || [], false, false, detail.source || '');
     else if (detail.action === 'reveal-clear') clearReveals(root, detail.source || '');
-    else if (detail.action === 'state') applyInteractionState(root, detail.state, false, false);
+    else if (detail.action === 'state') {
+      const state = detail.state, linked = state?.nativeViewport && detail.axes && (cartesianViewportConnected(root) || standaloneViewport(root));
+      applyInteractionState(root, linked ? { ...state, nativeViewport: linkedViewport(root, state.nativeViewport, detail.axes) } : state, false, false);
+    }
     else if (detail.action === 'series') {
       const target = resolveSeriesTarget(root, detail.target);
       if (target) setSeriesMuted(root, target, detail.muted === true);

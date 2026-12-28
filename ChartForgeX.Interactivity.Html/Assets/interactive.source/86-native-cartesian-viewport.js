@@ -27,6 +27,43 @@
   const nativeViewportWindows = (root, connectedOnly = false) => ({ ...Object.fromEntries(
     (connectedOnly ? cartesianAxisNames.filter(name => chartAxisProjection(root, name)) : cartesianAxisNames).map(name => [name, nativeAxisWindow(root, name)])),
     ...(capturedCartesianMetadata(root).valueDomain ? { valueDomain: capturedCartesianMetadata(root).valueDomain } : {}) });
+  // What a linked chart needs to know about each axis: its full domain, whether it carries values, and whether the
+  // reader set its window. A window that native preparation or a legend change fitted to the data is not the reader's.
+  const linkedAxes = root => {
+    const view = standaloneViewport(root), horizontal = !!root._cfxDataProjection?.horizontal;
+    const fitted = capturedCartesianMetadata(root).valueDomain === 'visibleCategories';
+    return Object.fromEntries(cartesianAxisNames.map(name => [name, chartAxisProjection(root, name)]).filter(([, axis]) => axis).map(([name, axis]) => {
+      const value = horizontal === name.toLowerCase().endsWith('x'), window = view && (view.motionTarget || view.windows)[name], fit = view?.fits?.[name];
+      return [name, { minimum: axis.fullMinimum ?? axis.minimum, maximum: axis.fullMaximum ?? axis.maximum, scale: axis.scale, value,
+        set: view ? !!window && !(fit && fit.minimum === window.minimum && fit.maximum === window.maximum)
+          : nativeAxisChanged(axis) && !(value && fitted && !root._cfxValueRequests?.has(name)) }];
+    }));
+  };
+  // A linked chart takes the category window. A value window carries over only when the reader set it and both charts
+  // share that value domain; otherwise the chart keeps fitting its own values.
+  const linkedViewport = (root, source, links) => {
+    const view = standaloneViewport(root), own = linkedAxes(root), viewport = {};
+    const whole = links && !Object.values(links).some(axis => axis.set);
+    if (view && whole) view.fits = {};
+    for (const name of nativePreparationBinding(root, 'viewport')?.axes || cartesianAxisNames) {
+      const axis = own[name], link = links?.[name];
+      if (!axis) continue;
+      let window = source[name];
+      if (links && (axis.value || link?.value)) {
+        const shared = link && ['minimum', 'maximum', 'scale', 'value'].every(key => link[key] === axis[key]);
+        if (!shared && !whole) continue;
+        if (!shared || !link.set) {
+          if (!whole && !axis.set) continue;
+          const fit = !whole && view?.fits?.[name];
+          window = view && !fit ? standaloneSourceAxis(view, name) : { minimum: axis.minimum, maximum: axis.maximum };
+          if (fit) view.fits[name] = window = { minimum: Math.max(window.minimum, fit.minimum), maximum: Math.min(window.maximum, fit.maximum) };
+        }
+      }
+      if (validSourceAxisWindow(window, chartAxisProjection(root, name))) viewport[name] = window;
+    }
+    if (source.valueDomain !== undefined) viewport.valueDomain = source.valueDomain;
+    return viewport;
+  };
   const logicalChartPointer = (root, event) => {
     const matrix = svgScreenMatrix(root.querySelector('.cfx-stage svg'));
     if (!matrix) return null;
@@ -60,6 +97,7 @@
       },
       beforeCommit: () => payload.kind === 'reset' ? selectionSignature(root) : '',
       committed: (_, previousSelection) => {
+        root._cfxValueRequests = new Set(payload.kind === 'reset' ? [] : [...(root._cfxValueRequests || []), ...payload.axes]);
         if (payload.kind === 'reset') { emitHostEvent(root, 'cfxreset', {}); publishResetSelection(root, previousSelection); }
         if (sync) emitSync(root, { action: 'viewport', state: getState(root), xWindow: nativeXWindow(root), yWindow: nativeYWindow(root), viewport: nativeViewportWindows(root, true) });
       }

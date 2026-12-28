@@ -482,7 +482,7 @@
     if (nativePreparationBinding(root, 'viewport')) return false;
     const view = root._cfxStandaloneViewport; if (!view) return false;
     const previous = beginStandaloneChange(view);
-    view.windows = {}; presentStandaloneViewport(root, view, previous, true); return true;
+    view.windows = {}; view.fits = {}; presentStandaloneViewport(root, view, previous, true); return true;
   };
   const restoreStandaloneGeometry = view => {
     settleStandaloneGlide(view); view.glideTouched = true; view.moved = false;
@@ -536,7 +536,7 @@
     // Only hidden data counts; legend paint can keep a stale isolation class until its own sync.
     const hidden = view.points.some(point => point.node.closest('.cfx-series-muted,.cfx-series-isolated-out'));
     const previous = beginStandaloneChange(view);
-    restackStandaloneView(view);
+    restackStandaloneView(view); view.fits = {};
     for (const name of view.horizontal ? ['x', 'secondaryX'] : ['y', 'secondaryY']) {
       const axis = standaloneAxis(root, name); if (!axis) continue;
       if (!hidden) { delete view.windows[name]; continue; }
@@ -551,7 +551,7 @@
       if (axis.scale === 'logarithmic') { minimum = Math.max(axis.fullMinimum, minimum); maximum = Math.min(axis.fullMaximum, maximum); }
       if (minimum === maximum) { const pad = Math.abs(minimum) * .05 || 1; minimum -= pad; maximum += pad; }
       else if (!values.includes(0)) { const pad = (maximum - minimum) * .05; minimum -= pad; maximum += pad; }
-      view.windows[name] = { minimum, maximum };
+      view.windows[name] = view.fits[name] = { minimum, maximum };
     }
     view.moved = true;
     view.points.forEach(point => { point.node.style.visibility = point.node.closest('.cfx-series-muted,.cfx-series-isolated-out') ? 'hidden' : ''; });

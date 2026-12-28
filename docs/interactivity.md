@@ -69,9 +69,9 @@ bundle needs it. They exclude the drawing, font payloads and stylesheet:
 
 | Bundle | Raw budget | Gzip budget |
 | --- | ---: | ---: |
-| Core reader (tooltips, keyboard, crosshair) | 108 KiB | 35 KiB |
-| Standalone reader | 315 KiB + 128 bytes | 97 KiB + 704 bytes |
-| Full controller/native host | 385 KiB | 117 KiB + 512 bytes |
+| Core reader (tooltips, keyboard, crosshair) | 112 KiB | 36 KiB |
+| Standalone reader | 321 KiB + 512 bytes | 100 KiB + 448 bytes |
+| Full controller/native host | 391 KiB + 512 bytes | 120 KiB + 512 bytes |
 
 Optional behaviour ships in separate feature bundles, so the runtimes above do
 not grow with it. A page carries only the bundles its options need, and the core
@@ -227,6 +227,15 @@ heading inside the card, and the drawing's own heading and legend bands are
 clipped away so no empty strip remains above the plot. At phone widths a page
 with a context menu keeps only the navigation icons in the toolbar; SVG and PNG
 downloads stay in the menu.
+
+Synchronized charts share the category window: X, or Y on horizontal charts. A
+value window carries over only when the reader set it (Shift-wheel, pinch, pan,
+brush or a controller call) and both charts have the same full value domain and
+scale. Otherwise each chart keeps fitting its own values, so zooming a chart
+that ends at 60 never cuts bars on a linked chart that ends at 80. A value axis
+that a legend toggle or the `visibleCategories` policy fitted isn't shared
+either. Resetting a chart to its full view restores every linked axis.
+Bookmarks applied with `sync: true` follow the same rule in peers.
 
 Saved windows retain their captured value-domain policy, including in peer sync
 and bookmarks. Changing that policy requires native preparation.
@@ -1755,7 +1764,7 @@ const inset = (current.maximum - current.minimum) / 4;
 controller.setXWindow(current.minimum + inset, current.maximum - inset);
 ```
 
-Bookmarks captured from a connected chart use version 2 with one `nativeViewport` containing physical axis windows. Applying one requests that source domain through the native callback; wait for `cfxviewportchange` before treating its native scene as committed. Connected synchronized peers exchange source bounds with a matching scale, so different plot sizes and reversed X directions retain the same source window. Each host constrains the request against its own full domain. Link charts whose source coordinates have the same meaning and units.
+Bookmarks captured from a connected chart use version 2 with one `nativeViewport` containing physical axis windows. Applying one requests that source domain through the native callback; wait for `cfxviewportchange` before treating its native scene as committed. Connected synchronized peers exchange source bounds with a matching scale, so different plot sizes and reversed X directions retain the same source window. Each host constrains the request against its own full domain. A value window is exchanged only when the reader set it and both charts share the same full value domain. Link charts whose source coordinates have the same meaning and units.
 
 ### Native Y and XY windows
 
@@ -1777,7 +1786,7 @@ Connect with `controller.connectNative(callback, { basis: initialNativeToken, ax
 
 Prepared metadata exposes `xProjection`, `yProjection`, `secondaryXProjection` and `secondaryYProjection` independently. Each captures full/window source and transformed bounds, scale, reversal and plot bounds, plus nondefault logarithm and time-session policy. A general brush omits an ambiguous value coordinate when two slots are populated; explicit physical projections remain available. Logarithmic axes can select a positive or negative domain and a configured base; the browser uses the accepted native transform rather than guessing it.
 
-Adaptive drawings enclose every captured physical axis in one full-domain envelope before preparing their windows. A narrow drawing's fitted edge remains portable to its wide counterpart. Authored axis ends remain exact. Bookmarks carry the complete available physical window state in `nativeViewport`; linked peers apply compatible selected physical slots. Hosts retain the paired native section and accepted basis through the existing lifetime.
+Adaptive drawings enclose every captured physical axis in one full-domain envelope before preparing their windows. A narrow drawing's fitted edge remains portable to its wide counterpart. Authored axis ends remain exact. Bookmarks carry the complete available physical window state in `nativeViewport`; linked peers apply compatible selected physical slots, with value slots following the [peer rule for saved pages](#standalone-report-viewports). Hosts retain the paired native section and accepted basis through the existing lifetime.
 
 ### Navigator, presets and trading sessions
 
