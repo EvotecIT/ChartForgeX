@@ -47,8 +47,8 @@ public sealed partial class HtmlOwnedFontDeliveryTests {
         Assert.Contains(mono, new HtmlInteractiveTopologyRenderer { TextPresentation = HtmlChartTextPresentation.NativeContours }
             .RenderPage(PageTopology().Theme(VisualTheme.Graphite().WithFontFamily("JetBrains Mono"))), StringComparison.Ordinal);
         // So do the tooltips of drill-down children and diagrams.
-        var themed = Model("'JetBrains Mono', Archivo");
-        Assert.Contains(mono, chart.ToInteractiveHtmlPage(options => options.Drilldown.Add("H", themed, configure: child => child.TextPresentation = HtmlChartTextPresentation.NativeContours)), StringComparison.Ordinal);
+        foreach (var family in new[] { "'JetBrains Mono', Archivo", "\"JetBrains Mono\", Archivo", "\"Archivo\", \"JetBrains Mono\"" })
+            Assert.Contains(mono, chart.ToInteractiveHtmlPage(options => options.Drilldown.Add("H", Model(family), configure: child => child.TextPresentation = HtmlChartTextPresentation.NativeContours)), StringComparison.Ordinal);
         Assert.Contains(mono, FlowArtifact.Create("page-fonts").AddStep("a", "Gateway").ToInteractiveHtmlPage(new VisualRenderContext(
             theme: VisualTheme.Graphite().WithFontFamily("JetBrains Mono"), font: new FontSpec { Family = "Archivo" })), StringComparison.Ordinal);
         // Browser text carries no captured record, also when the drawing around it does.

@@ -14,7 +14,8 @@ internal static class HtmlPageFonts {
     private const string RecordEnd = "</template>";
     private const string MonospaceFamily = "JetBrains Mono";
     // A shared font record, a drawing's font attribute, a CSS declaration or a control's font variable. Label text that only mentions the font doesn't match.
-    private static readonly Regex MonospaceUse = new Regex("(?:font-family|-font)(?:=\"[^\"<>]*|:[^\"<>{}]*)" + MonospaceFamily,
+    // A quote opens a family name only at the start of a CSS value; anywhere else it ends the HTML attribute.
+    private static readonly Regex MonospaceUse = new Regex("(?:font-family|-font)(?:=\"[^\"<>]*|:(?:[^\"<>{}]|(?<=[:,(\\s])\"[^\"<>{}]*\")*(?:(?<=[:,(\\s])\")?)" + MonospaceFamily,
         RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
 
     /// <summary>Replaces captured copies of the bundled faces with references to the faces the page registers.</summary>
