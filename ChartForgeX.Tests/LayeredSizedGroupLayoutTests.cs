@@ -265,12 +265,46 @@ public sealed class LayeredSizedGroupLayoutTests {
             .AddAutoGroup("a", "A").AddAutoGroup("b", "B")
             .AddAutoNode("source", "Source", groupId: "a").AddAutoNode("target", "Target", groupId: "b")
             .AddEdge("link", "source", "target");
+        chart.AddNode("reference", "Reference", 900, 500);
         chart.Edges[0].Waypoints.Add(new ChartForgeX.Primitives.ChartPoint(300, 300));
 
         var prepared = TopologyLayoutEngine.Prepare(chart);
 
         AssertConsistent(prepared);
         AssertFlow(prepared);
+        var waypoint = Assert.Single(prepared.Edges.Single().Waypoints);
+        var reference = prepared.Nodes.Single(node => node.Id == "reference");
+        Assert.Equal(600, direction == TopologyLayoutDirection.RightToLeft ? waypoint.X - reference.X - reference.Width : reference.X - waypoint.X, 2);
+        Assert.Equal(200, direction == TopologyLayoutDirection.BottomToTop ? waypoint.Y - reference.Y - reference.Height : reference.Y - waypoint.Y, 2);
+    }
+
+    [Theory]
+    [InlineData(TopologyLayoutDirection.LeftToRight, null, 235)]
+    [InlineData(TopologyLayoutDirection.RightToLeft, null, 235)]
+    [InlineData(TopologyLayoutDirection.TopToBottom, null, 77)]
+    [InlineData(TopologyLayoutDirection.LeftToRight, "Subtitle", 215)]
+    [InlineData(TopologyLayoutDirection.RightToLeft, "Subtitle", 215)]
+    [InlineData(TopologyLayoutDirection.TopToBottom, "Subtitle", 57)]
+    public void MembersRankedJustBelowAnAuthoredTitleMoveClearOfIt(TopologyLayoutDirection direction, string? subtitle, double y) {
+        var chart = Create(direction).AddGroup("shell", "Shell", 10, y, 1400, 700).AddAutoNode("start", "Start")
+            .AddNode("reference", "Reference", 40, 40).AddAutoNode("member", "Member", groupId: "shell").AddEdge("on", "start", "member");
+        chart.Groups[0].Subtitle = subtitle;
+
+        AssertConsistent(TopologyLayoutEngine.Prepare(chart));
+    }
+
+    [Theory]
+    [InlineData(TopologyLayoutDirection.LeftToRight, 231)]
+    [InlineData(TopologyLayoutDirection.TopToBottom, 218)]
+    public void AutomaticGroupsMakeRoomForTheirTitleAboveNestedGroups(TopologyLayoutDirection direction, double y) {
+        var chart = Create(direction).AddAutoGroup("shell", "Shell").AddAutoGroup("inner", "Inner")
+            .AddAutoNode("start", "Start").AddNode("reference", "Reference", 40, 40).AddAutoNode("deep", "Deep", groupId: "inner")
+            .AddAutoNode("member", "Member", groupId: "shell").AddNode("held", "Held", 300, y, groupId: "shell")
+            .AddEdge("in", "start", "deep").AddEdge("on", "start", "member");
+        chart.Groups[0].Subtitle = "Subtitle";
+        chart.Groups[1].ParentGroupId = "shell";
+
+        AssertConsistent(TopologyLayoutEngine.Prepare(chart));
     }
 
     [Theory]
@@ -342,8 +376,11 @@ public sealed class LayeredSizedGroupLayoutTests {
             var header = TopologyGroupHeader.ReservedBounds(chart, group, new TopologyRenderOptions());
             Assert.True(node.Y >= header.Bottom - Tolerance, $"Node '{node.Id}' covers the title of '{group.Id}'.");
         }
-        foreach (var child in chart.Groups.Where(group => group.ParentGroupId != null))
-            AssertInside(child.Id, child.X, child.Y, child.Width, child.Height, groups[child.ParentGroupId!]);
+        foreach (var child in chart.Groups.Where(group => group.ParentGroupId != null)) {
+            var parent = groups[child.ParentGroupId!];
+            AssertInside(child.Id, child.X, child.Y, child.Width, child.Height, parent);
+            Assert.True(child.Y >= TopologyGroupHeader.ReservedBounds(chart, parent, new TopologyRenderOptions()).Bottom - Tolerance, $"Group '{child.Id}' covers the title of '{parent.Id}'.");
+        }
     }
 
     private static void AssertInside(string id, double x, double y, double width, double height, TopologyGroup group) =>

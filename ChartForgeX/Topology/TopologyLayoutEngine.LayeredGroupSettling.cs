@@ -138,7 +138,7 @@ internal static partial class TopologyLayoutEngine {
             if (movable.Count == 0) return;
             var block = Union(movable.Select(item => item.Bounds));
             var content = Content(shell);
-            if (block.Left >= shell.X - Tolerance && block.Top >= content.Top - Gap - Tolerance
+            if (block.Left >= shell.X - Tolerance && block.Top >= HighestContent(shell) - Tolerance
                 && block.Right <= shell.X + shell.Width + Tolerance && block.Bottom <= shell.Y + shell.Height + Tolerance) return;
             var x = content.Left + Math.Max(0, (content.Width - block.Width) / 2);
             var y = content.Top + Math.Max(0, (content.Height - block.Height) / 2);
@@ -175,7 +175,9 @@ internal static partial class TopologyLayoutEngine {
             var top = available.Top - shell.Y;
             var pinned = _pinnedGroups.Contains(shell.Id);
             // A shell that has not been placed yet starts at its content instead of stretching there from the origin.
-            var contained = content.Left >= shell.X - Tolerance && content.Top >= available.Top - Gap - Tolerance
+            // Growing an authored shell cannot clear its title, so only an automatic one reacts to content in it.
+            var highest = pinned ? available.Top - Gap : HighestContent(shell);
+            var contained = content.Left >= shell.X - Tolerance && content.Top >= highest - Tolerance
                 && content.Right <= shell.X + shell.Width + Tolerance && content.Bottom <= shell.Y + shell.Height + Tolerance;
             if (contained) return;
             if (!pinned) {
@@ -196,6 +198,10 @@ internal static partial class TopologyLayoutEngine {
                 top = Math.Max(top, TopologyGroupHeader.ReservedBounds(_chart, shell, _options).Bottom + TopologyLayoutNormalizer.GroupHeaderBottomGap);
             return new ChartRect(shell.X + Gap, top, Math.Max(0, shell.Width - Gap * 2), Math.Max(0, shell.Y + shell.Height - Gap - top));
         }
+
+        /// <summary>Content may use the padding of its shell, but not the area its title reserves.</summary>
+        private double HighestContent(TopologyGroup shell) => TopologyGroupHeader.IsDrawn(_options)
+            ? Math.Max(shell.Y, TopologyGroupHeader.ReservedBounds(_chart, shell, _options).Bottom) : shell.Y;
 
         private double Start(ChartRect bounds, bool along) => along == _horizontal ? bounds.Left : bounds.Top;
         private double Length(ChartRect bounds, bool along) => along == _horizontal ? bounds.Width : bounds.Height;
