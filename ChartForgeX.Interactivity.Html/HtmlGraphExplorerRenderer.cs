@@ -126,6 +126,7 @@ public sealed partial class HtmlGraphExplorerRenderer {
         Attribute(writer, "data-cfx-graph-features", scene.Options.Features.ToString());
         WritePhysicsAttributes(writer, scene);
         Attribute(writer, "data-cfx-graph-layout", LayoutMode(scene.Options.Layout.Mode));
+        if (scene.Options.Layout.Seed.HasValue) Attribute(writer, "data-cfx-graph-layout-seed", scene.Options.Layout.Seed.Value.ToString(CultureInfo.InvariantCulture));
         Attribute(writer, "data-cfx-graph-layout-direction", scene.Options.Layout.Direction.ToString());
         Attribute(writer, "data-cfx-graph-layout-level-separation", Number(scene.Options.Layout.LevelSeparation));
         Attribute(writer, "data-cfx-graph-layout-node-spacing", Number(scene.Options.Layout.NodeSpacing));

@@ -72,7 +72,7 @@ public sealed partial class HtmlChartRenderer {
         var variables = auto?.Variables ?? chart.Options.SvgColorVariables;
         var drawing = new ChartDataDrawing(type, height, string.IsNullOrWhiteSpace(chart.Title) ? null : chart.Title, description) { Variables = variables };
         if (type == "scatter") drawing.Scatter = ChartDataBlock.Scatter(chart);
-        if (type is "line" or "area" or "stacked-area") drawing.Live = (options.LiveMaximumPoints, new ChartDataSource(chart).IsTime ? options.LiveMaximumAge?.TotalMilliseconds : null);
+        if (type is "line" or "area" or "stacked-area" or "scatter") drawing.Live = (options.LiveMaximumPoints, new ChartDataSource(chart).IsTime ? options.LiveMaximumAge?.TotalMilliseconds : null);
         if (options.RangeNavigation && (type == "timeline" || drawing.Scatter?.Zooms == true || type is "line" or "area" or "stacked-area" && new ChartDataSource(chart).IsTime))
             drawing.Range = (type == "scatter" ? null : options.RangeGroup, chart.Options.Labels.ResetRange);
         var block = new ChartDataBlock(chart, options.MaxRows) { Drawing = drawing };

@@ -188,6 +188,7 @@ public sealed partial class HtmlGraphExplorerRenderer {
         if (visibleEdges != null && projected.Edges.Count != visibleEdges.Count) throw new InvalidOperationException("Graph scene stage contains an unavailable relationship or an endpoint outside the view.");
         projected.Options.Layout.Mode = scene.Options.Layout.Mode;
         projected.Options.Layout.Direction = scene.Options.Layout.Direction;
+        projected.Options.Layout.Seed = scene.Options.Layout.Seed;
         projected.Options.Layout.LevelSeparation = scene.Options.Layout.LevelSeparation;
         projected.Options.Layout.NodeSpacing = scene.Options.Layout.NodeSpacing;
         projected.Options.Layout.ComponentSpacing = scene.Options.Layout.ComponentSpacing;

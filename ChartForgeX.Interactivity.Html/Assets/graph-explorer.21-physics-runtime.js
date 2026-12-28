@@ -51,6 +51,7 @@
     stopWorkerPhysics(root, true); stopMainPhysics(root, true);
     finishLayoutProgress(root);
     if (typeof syncPhysicsControls === 'function') syncPhysicsControls(root);
+    if (typeof syncPhysicsConfigurator === 'function') syncPhysicsConfigurator(root);
   };
   const completePhysics = (root, state, ticks, velocity, thread, timestamp) => {
     const measureFrame = timestamp !== undefined;
@@ -69,7 +70,7 @@
       recordFramePerformance(root, timestamp, performanceClock() - started, thread, true);
       if (!isCurrent()) return;
     }
-    if (fit && root.__cfxGraphViewportTouched !== true) fitViewport(root);
+    if (fit && root.__cfxGraphViewportTouched !== true) fitViewport(root, { automatic: true });
     if (!isCurrent()) return;
     if (typeof syncPhysicsControls === 'function') syncPhysicsControls(root);
     if (typeof syncPhysicsConfigurator === 'function') syncPhysicsConfigurator(root);
@@ -150,6 +151,12 @@
     const nodes = fullState.nodes.filter(node => visible(node.el)), byId = new Map(nodes.map(node => [node.id, node]));
     return { ...fullState, nodes, byId, edges: fullState.edges.filter(edge => visible(edge.el) && byId.has(edge.source.id) && byId.has(edge.target.id)), clusters: fullState.clusters.filter(cluster => visible(cluster.el)), fullState };
   };
+  const readerPhysicsRuns = new Set(['manual', 'drag-start', 'drag-end', 'group-drag', 'cluster-change', 'cluster-drill', 'bundle-expand', 'hierarchy-change', 'configuration', 'configuration-reset', 'configurator', 'layout-reset', 'graph-edit']);
+  // Only a run that a reader's change started saves its result. A host update that lands during one doesn't take that away.
+  const setPhysicsReason = (root, reason) => {
+    root.__cfxGraphReaderRun = readerPhysicsRuns.has(reason) || reason === 'graph-patch' && root.dataset.cfxGraphPhysicsState === 'running' && root.__cfxGraphReaderRun === true;
+    root.dataset.cfxGraphPhysicsReason = reason;
+  };
   const startPhysics = (root, options) => {
     stopWorkerPhysics(root); stopMainPhysics(root);
     // Any later run ends the first layout's report, even if a guard below declines to restart.
@@ -167,14 +174,14 @@
     };
     if (!hasFeature(root, 'RuntimePhysics') || settings.solver === 'None' || settings.solver === 'StaticPrepared' || performanceGate(root)) return false;
     root.__cfxGraphAutoFitOnStabilize = settings.stabilizationFit && options?.fit !== false && hasFeature(root, 'Viewport') && root.__cfxGraphViewportTouched !== true;
-    root.dataset.cfxGraphPhysicsState = 'running'; root.dataset.cfxGraphPhysicsReason = options?.reason || 'manual';
+    setPhysicsReason(root, options?.reason || 'manual'); root.dataset.cfxGraphPhysicsState = 'running';
     if (options?.reason === 'initial-stabilization') beginLayoutProgress(root, settings.iterations);
     if (canUseWorkerPhysics(root, state) && startWorkerPhysics(root, state, settings)) return true;
     startMainPhysics(root, state, settings); return true;
   };
   const reheatPhysics = (root, reason, options) => {
     if (!hasFeature(root, 'RuntimePhysics')) return false;
-    root.dataset.cfxGraphPhysicsReason = reason || 'reheat';
+    setPhysicsReason(root, reason);
     if (options?.rebuild) return startPhysics(root, { reason, fit: options.fit });
     // End first-layout reporting before a drag restarts its ticks.
     finishLayoutProgress(root);

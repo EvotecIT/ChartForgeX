@@ -23,6 +23,7 @@ public sealed partial class VisualTheme {
     /// omitted effects keep the default flat frame. Shadows use available authored padding without moving content.
     /// Optional <c>series</c> holds defaults per series kind, keyed by camel-case kind name such as <c>line</c> or
     /// <c>bar</c>: <c>strokeWidth</c>, <c>dash</c>, <c>curve</c>, <c>cornerRadius</c>, <c>marker</c> and <c>dataLabel</c>.
+    /// Optional <c>light.effects</c> and <c>dark.effects</c> hold the <see cref="VisualThemeEffects"/> slots of each mode.
     /// </remarks>
     /// <param name="json">The case-sensitive versioned theme document, at most one MiB of characters.</param>
     /// <returns>An immutable theme snapshot.</returns>
@@ -58,7 +59,8 @@ public sealed partial class VisualTheme {
             effects.TryGetValue("cardShadowColor", out var shadow) ? Hex(shadow.AsString("effects.cardShadowColor"), "cardShadowColor") : null,
             OptionalNumber(geometry, "gaugeStrokeWidth", "geometry", 14), OptionalNumber(geometry, "gaugeBandWidth", "geometry", 4),
             OptionalNumber(geometry, "plotRadius", "geometry", Number(geometry, "barRadius", "geometry")),
-            OptionalNumber(geometry, "maximumBarWidth", "geometry", 64)).AttachSeriesDefaults(ReadSeriesDefaults(root));
+            OptionalNumber(geometry, "maximumBarWidth", "geometry", 64)).AttachSeriesDefaults(ReadSeriesDefaults(root))
+            .AttachEffects(ReadEffects(root, "light"), ReadEffects(root, "dark"));
     }
 
     /// <summary>Exports the complete paired color, typography and geometry theme using schemaVersion 1.</summary>
@@ -68,8 +70,8 @@ public sealed partial class VisualTheme {
         var writer = new VisualArtifactInterchangeJsonWriter();
         writer.StartObject();
         writer.Property("schemaVersion"); writer.Number(1);
-        WriteThemeColors(writer, "light", _light.ToTokens());
-        WriteThemeColors(writer, "dark", _dark.ToTokens());
+        WriteThemeColors(writer, "light", _light.ToTokens(), _lightEffects);
+        WriteThemeColors(writer, "dark", _dark.ToTokens(), _darkEffects);
         writer.Property("typography"); writer.StartObject();
         writer.Property("family"); writer.String(Typography.Family);
         writer.Property("monospaceFamily"); writer.String(Typography.MonospaceFamily);
@@ -124,7 +126,7 @@ public sealed partial class VisualTheme {
         return tokens;
     }
 
-    private static void WriteThemeColors(VisualArtifactInterchangeJsonWriter writer, string mode, VisualDesignTokens tokens) {
+    private static void WriteThemeColors(VisualArtifactInterchangeJsonWriter writer, string mode, VisualDesignTokens tokens, VisualThemeEffects effects) {
         writer.Property(mode); writer.StartObject();
         WriteColor(writer, "other", tokens.Other);
         writer.Property("surface"); writer.StartObject();
@@ -165,7 +167,9 @@ public sealed partial class VisualTheme {
         WriteColor(writer, "info", tokens.Info); WriteColor(writer, "quiet", tokens.Quiet); WriteColor(writer, "quietLine", tokens.QuietLine);
         WriteColor(writer, "neutral", tokens.Neutral); WriteColor(writer, "neutral2", tokens.Neutral2); WriteColor(writer, "neutral3", tokens.Neutral3);
         WriteNumber(writer, "childLightnessOffset", tokens.ChildLightnessOffset);
-        writer.EndObject(); writer.EndObject();
+        writer.EndObject();
+        WriteEffects(writer, effects);
+        writer.EndObject();
     }
 
     private static void WritePair(VisualArtifactInterchangeJsonWriter writer, string name, VisualTokenColor pair) {

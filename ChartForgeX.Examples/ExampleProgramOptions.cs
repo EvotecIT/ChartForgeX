@@ -75,6 +75,11 @@ internal static class ExampleProgramOptions {
             Console.WriteLine("Generated baked composition effect examples in: " + output);
             return true;
         }
+        if (HasArg(args, "--visual-effects-only")) {
+            VisualEffectsExamples.Write(output);
+            Console.WriteLine("Generated theme effect examples in: " + output);
+            return true;
+        }
         if (HasArg(args, "--composition-only")) {
             CompositionShapeExamples.Write(output);
             Console.WriteLine("Generated image composition examples in: " + output);

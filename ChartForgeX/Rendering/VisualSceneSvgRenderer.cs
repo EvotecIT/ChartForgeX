@@ -82,6 +82,7 @@ internal static partial class VisualSceneSvgRenderer {
         if (!decorative && !string.IsNullOrEmpty(title)) writer.StartElement("title").Attribute("id", prefix + "-title").Text(title!).EndElement();
         if (!decorative && !string.IsNullOrEmpty(description)) writer.StartElement("desc").Attribute("id", prefix + "-description").Text(description!).EndElement();
         WriteEnhanceData(writer, scene, options);
+        if (!compact) WriteThemeEffectFallback(writer, scene);
         var colorScopes = ColorScopeOptions(scene, options);
         var inertClips = fluid == null && options?.OmitsInertClips == true && !capturePngText ? PlanInertClips(scene, options, fittedText, fittedLegend) : null;
         var clipAliases = fluid == null ? WriteClips(writer, scene, prefix, options, colorScopes, inertClips)

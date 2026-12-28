@@ -59,7 +59,7 @@ the same order. A node option replaces the whole corresponding group option. Lab
 | `layout.hierarchical.treeSpacing`, `sortMethod` | `ComponentSpacing`, `InferLevelsFromEdges` | Approximated |
 | `layout.hierarchical.blockShifting`, `edgeMinimization`, `parentCentralization` | The layered layout's own passes | Approximated |
 | `layout.hierarchical.shakeTowards` | | Unsupported |
-| `layout.randomSeed` | No seed; the prepared layout is deterministic | Unsupported |
+| `layout.randomSeed` | `GraphLayoutOptions.Seed`; text and fractions map to a stable whole number. See [layout seeds](#layout-seeds). | Approximated |
 | `layout.improvedLayout`, `layout.clusterThreshold` | The prepared layout always runs first | NotNeeded |
 | `interaction.dragNodes`, `selectable`, `multiselect` | `DragNodes`, `Selection`, `MultiSelection` and `BoxSelection` features | Mapped |
 | `interaction.dragView`, `zoomView` | `Viewport` feature, off only when both are off | Approximated |
@@ -91,6 +91,25 @@ the same order. A node option replaces the whole corresponding group option. Lab
 | edges `smooth` (boolean, `dynamic`, `continuous`) | `DynamicCurve`, `ContinuousCurve` or `Line` | Mapped |
 | edges `smooth.type` (`cubicBezier`, `curvedCW` and others) | A fixed `Curve` | Approximated |
 | edges `smooth.roundness`, `forceDirection`, `shadow`, `scaling`, `endPointOffset`, `arrowStrikethrough` | | Unsupported |
+
+## Layout seeds
+
+vis-network picks a random seed on every load unless `layout.randomSeed` is set, and pages often read `getSeed()` once
+and store it to keep a layout they like. Graph Explorer doesn't need that step: without a seed the prepared layout is
+already the same on every load, so leave `Seed` unset unless you want another arrangement.
+
+| vis-network | Graph Explorer |
+| --- | --- |
+| No `layout.randomSeed`: a different layout on each load | The same standard layout on each load |
+| `layout.randomSeed: value` | `scene.Options.Layout.Seed`, or `VisNetworkLayoutOptions.RandomSeed` in the typed model |
+| `network.getSeed()` | `ChartForgeXGraphExplorer.getSeed(id)`, which is `null` without a seed |
+| `layout.improvedLayout: true` (Kamada-Kawai before physics), `layout.clusterThreshold` | Always on: the prepared layout places nodes before physics, at any size |
+| `layout.improvedLayout: false` (nodes start on a random circle) | No equivalent |
+
+A migrated seed repeats the same Graph Explorer layout every time, but it isn't the picture vis-network draws for that
+seed. To keep that exact picture, pass the coordinates from `network.getPositions()` as node `x` and `y`, and also set
+`physics: false` or make those nodes `fixed`; otherwise physics moves them from there. See
+[repeatable layouts](graph-explorer.md#repeatable-layouts) for saving physics settings and resetting a layout.
 
 ## Clustering calls
 

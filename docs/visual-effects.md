@@ -12,6 +12,7 @@ ChartForgeX can add drop shadows, inner shadows, glow, outlines, bloom, blur, ma
 - **Keep the vectors.** `prepared.WithDropShadow`, `WithInnerShadow`, `WithOutline`, `WithBloom` and `WithMask` wrap the whole view without flattening it. Text, links and source IDs stay live, and the effects can be saved to portable JSON and replayed later.
 - **Shadows on sequence diagrams.** Participants, notes, fragment tabs and backgrounds accept a `VisualDropShadow` directly.
 - **Blend and composite.** In `ChartForgeX.Visuals`, `ImageComposition.DrawLayer` blends a captured layer with every standard blend mode plus `PlusLighter`, or with Porter–Duff operators such as `SourceIn`, `DestinationOut` and `Xor`, and supports a local backdrop blur.
+- **Style a whole theme.** `VisualTheme.WithEffects` adds elevation, glow, halo, glass, grain and vignette to every family at once. See [theme effects](#theme-effects).
 - **Import simple SVG filters.** `SvgRasterFilterOptions` lets the PNG renderer draw a bounded set of SVG filters: Gaussian blur, drop and inner shadows built from morphology, offset, flood and composite, and flood/composite stencils. Anything outside that set reports `SFR002`.
 
 Two SVG export profiles are available through `VisualSvgOptions.EffectProfile`:
@@ -19,15 +20,117 @@ Two SVG export profiles are available through `VisualSvgOptions.EffectProfile`:
 - `Baked` (the default) embeds the effect as a PNG behind or in place of the vectors. It looks the same everywhere an SVG image is shown.
 - `NativeFilters` writes a script-free SVG `<filter>` or `<mask>` on the original vectors, so the file stays small and text stays selectable. Browsers blur and round a little differently from the native PNG renderer, so expect small pixel differences.
 
-## What's planned
+## Theme effects
 
-I want one effects vocabulary for every family: a chart series, a Mermaid node, a topology path, a canvas tile, a story surface and a wallpaper background should all take the same effect definitions, resolve them through the theme, and render through the same SVG writer and PNG kernels. The next steps are:
+`VisualTheme.WithEffects` turns effects on for a whole theme. Charts, diagrams, tables, canvases and stories read the slots that fit them, so there is nothing to set per chart. A theme without effects draws exactly what it always drew.
 
-- **Theme effect presets.** `VisualThemeEffects` slots such as card elevation, tile elevation, glow, text halo, glass and grain, so one theme restyles every family without per-chart code.
-- **Backdrop effects.** Frosted glass, grain, vignette, light streaks, tapered and gradient strokes, and generators for perspective grids, particles and dot-matrix maps.
-- **Family adoption.** Series glow and card elevation on charts, highlight and shadow mapping for Mermaid, elevation and path glow for topology, glass tiles on canvases and backgrounds for stories, followed by PowerBGInfo and ImagePlayground moving onto the shared effects.
+```csharp
+var theme = VisualTheme.Graphite().WithEffects(VisualThemeEffects.Elevated);
+chart.Theme(theme);
+topology.Theme(theme);
+canvas.Theme(theme);
+story.Theme(theme);
+```
 
-Existing outputs won't change: the current card shadow, canvas glow, terminal shadow and line halo recipes keep their exact appearance, and new looks are opt-in. Effects will degrade sensibly per target: email and Office hosts get PNG, standalone SVG files bake what viewers can't draw, and reduced-motion and forced-colours settings drop glass and animated glow.
+Three presets ship with the library. Each has a light and a dark recipe:
+
+- `Elevated` puts soft shadows under cards and tiles, and nothing on the data. Start here.
+- `Luminous` adds a glow to solid lines and highlighted routes on dark surfaces, and a vignette on canvases. Its light recipe is the same as `Elevated`, because a pale halo on white only blurs the line.
+- `Frosted` is meant for wallpapers and story covers: frosted tiles, haloed titles, fine grain and a quiet vignette.
+
+To write your own, fill the slots you need. Leave a slot empty to keep that part flat.
+
+```csharp
+var theme = VisualTheme.Graphite().WithEffects(
+    light: VisualThemeEffects.Elevated(ThemeMode.Light),
+    dark: new VisualThemeEffects(
+        cardElevation: new VisualDropShadow(ChartColor.Black, 0, 4, 10, opacity: .5),
+        glow: new VisualGlow(radius: 6, opacity: .25)));
+```
+
+| Slot | Where it shows |
+| --- | --- |
+| `CardElevation` | Chart, diagram and table frames, and story panels |
+| `TileElevation` | Diagram node cards with a rectangular shape, and canvas tiles in the Glass style |
+| `Glow` | Solid chart lines and highlighted diagram routes. Dashed lines, lines drawn with more than 2,000 path steps, bars and the edges of areas and bands stay plain |
+| `TextHalo` | Canvas text that sits on the backdrop, and story titles |
+| `Glass` | Canvas tiles in the Glass style |
+| `Grain`, `Vignette` | The canvas backdrop, under text and tiles |
+
+Mermaid diagrams get `CardElevation`, and those drawn as a topology also get `TileElevation` and `Glow`. The slots are saved in theme JSON under `light.effects` and `dark.effects`, only when they are set. Like every colour in theme JSON, effect colours are saved as plain hex, so an effect colour that follows a CSS variable needs `WithCssVariable` again after the theme is loaded. Versions without theme effects read such a theme, but drop the effects when they save it again.
+
+A drawing with `ThemeMode.Auto`, which follows the page it sits on, uses the light slots in both modes.
+
+A card shadow needs room. It uses at most half of the frame padding and shrinks to fit; a frame without padding keeps its flat card and reports `frame.card-shadow-no-room`.
+
+## Canvas backdrops
+
+Glass captures what is behind a tile, blurs it, and lays a tint over it. The tint starts at the opacity you ask for and rises until the tile's label, value and detail text reach a contrast of 4.5:1 against the darkest and brightest colours behind them. If the text colours can't reach that on the tint itself, the tile ends up solid and the contrast is the one you chose: pick a darker or lighter tint. A colour backed by a CSS variable is checked by its fallback, so a page that sets the variable has to keep the contrast itself. Tiles in the Raised and Outline styles stay as they are.
+
+An SVG can show a picture that the library only knows by its address, so there is nothing to blur. A tile over such a picture gets a solid tint in the SVG, and so does every glass tile on a canvas too large to rasterize. A fine blur across a very large tile, such as a sigma of 3 over a whole 3840 by 2160 canvas, passes the raster limits, and that tile is solid in both formats. All glass tiles of a canvas share that limit, so a canvas with a great many large ones draws the last ones solid.
+
+Grain is a repeating 128 by 128 tile made from a seed, so the same theme gives the same pixels every time. Its job is to hide banding in wide dark gradients. Grain and vignette cover the backdrop and any image that fills the canvas, never text or marks. On a transparent canvas they are left out, because the picture underneath belongs to someone else.
+
+`AddTaperedStroke` draws a line whose width and colour change along its length, and `AddLightStreak` draws one that fades at both ends. A perspective grid is a few dozen of these; the wallpaper example in `ChartForgeX.Examples/VisualEffectsExamples.cs` builds one in ten lines.
+
+```csharp
+canvas.AddLightStreak(780, 860, 2600, 320, width: 14, accent)
+    .AddTaperedStroke(points, startWidth: 20, endWidth: 0, accent, accent.WithAlpha(0), smooth: true);
+```
+
+## How effects degrade
+
+| Target | What happens |
+| --- | --- |
+| Any SVG viewer | Elevation, glow and strokes are plain shapes, and glass, grain and halo use images and outlines. No SVG filter is needed |
+| Email and Office | Use PNG |
+| Forced colours, or a request for less transparency | Elevation, glow, glass, grain and vignette are hidden, and a glass tile becomes solid |
+| Reduced motion | Nothing to drop: no theme effect moves |
+
+Compact SVG leaves out the roles that the forced-colours rule needs, so there the effects stay visible.
+
+## Cost and budgets
+
+Approximate processor time on one core, on .NET 10 (Arm64) at 2560 by 1440:
+
+| Work | Time | Budget |
+| --- | --- | --- |
+| Blur, sigma 2 to 40 | about 130 to 150 ms | 200 ms |
+| Drop shadow, sigma 20 | about 75 ms | 100 ms |
+| Every effect in the wallpaper example, PNG | about 200 ms | 250 ms |
+| Every effect in the wallpaper example, SVG | about 120 ms | 200 ms |
+
+The blur time hardly depends on sigma. Bloom at this size is refused by the raster limits; at 1920 by 1080 it takes about 90 ms. .NET Framework 4.7.2 hasn't been measured.
+
+These are targets for the library's own work, checked by hand when a renderer changes. The limits that a render enforces are the raster preflight limits described below, and they are unchanged.
+
+Theme effects are designed to stay away from full-frame blurs. Glass averages the backdrop down to cells of a third of sigma before blurring, and elevation is up to about 25 rounded rectangles, so a diagram with hundreds of nodes needs no filter and no bitmap.
+
+## How close SVG and PNG are
+
+Largest and mean difference per colour channel, out of 255, between a browser's own filter and the PNG renderer:
+
+| | Chromium and Firefox | WebKit | resvg 0.48.1 |
+| --- | --- | --- | --- |
+| Blur, sigma 2 | 13 / 0.3 | 26 / 0.6 | 4 |
+| Blur, sigma 6 and 18 | 7 / 0.6 | 7 / 0.5 | 3 |
+| Shadow, sigma 3 | 11 / 0.1 | 11 / 0.3 | 18 |
+| Shadow, sigma 12 | 3 / 0.2 | 3 / 0.2 | 6 |
+| Screen, multiply, overlay | 1 | 1 | 1 |
+| Soft light | 1 | 14 / 0.9 | 1 |
+| Canvas with glass, grain, vignette and strokes | 30 / 0.6 | 26 / 0.7 | not measured |
+
+The three browser engines are held to these values by a test. WebKit here is the Playwright build, not Safari itself. Safari and Office haven't been measured. The blur, shadow and blend rows only concern `NativeFilters`; the default `Baked` profile embeds the PNG renderer's own pixels. The canvas row leaves out the tile outline, which SVG and PNG place about a pixel apart with or without effects.
+
+## Decisions
+
+- **`Baked` stays the default** and `NativeFilters` stays a choice, because an SVG file can end up in a viewer without filter support.
+- **Theme elevation and glow are shapes, not filters.** They match in every viewer, scale with zoom, and don't count against the raster limits. At 50% black, a card shadow is within 16 of 255 of a true Gaussian, with a mean below 3.
+- **Raster effects stay on one thread.** A caller that renders many images already uses its cores.
+- **Presets live in the core package**, next to the theme they belong to.
+- **No generators for particles or dot-matrix maps.** Particles add nothing to a report, and a dot-matrix map needs land data, so it belongs with the maps when a report asks for one. A perspective grid is short enough to write with tapered strokes.
+- **No animated glow.** Movement that says nothing about the data only distracts.
+- **No glow on bars or areas**, where it lowers contrast at the edge a reader measures. The presets leave it out on light surfaces for the same reason, but a glow you put in the light slot yourself is drawn.
 
 ## Shadows on vector surfaces
 

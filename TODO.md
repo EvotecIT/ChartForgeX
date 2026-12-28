@@ -62,11 +62,10 @@ Grammar coverage is broad; the remaining work is fidelity and honest results. Th
 
 ## Visual effects
 
-The [visual effects reference](docs/visual-effects.md) describes the effects available today and what comes next.
+The [visual effects reference](docs/visual-effects.md) describes the effects, their budgets and how close SVG and PNG are.
 
-- [ ] Measure blur cost at 2560×1440 on net472 and net10, and SVG parity for blur, shadow and blend in browsers, Office, Safari and resvg; settle the design's open decisions and per-render budgets.
-- [ ] Ship reusable effect presets through `VisualThemeEffects`, then the remaining backdrop effects (frosted glass, tapered strokes, grain, vignette and the rest of the proposal).
-- [ ] Adopt effects in charts, diagrams, canvas and stories, then move PowerBGInfo and ImagePlayground onto them. Done when the HUD-wallpaper example renders in SVG and PNG within budget and existing defaults are unchanged.
+- [ ] Move PowerBGInfo and ImagePlayground onto the shared effects.
+- [ ] Measure the blur budget on .NET Framework 4.7.2, and SVG parity in Safari and Office.
 
 ## Later, driven by real consumers
 
@@ -77,9 +76,7 @@ Financial indicators (moving averages, Bollinger, MACD, RSI); map label placemen
 ### From the comparison with other chart libraries
 
 - [ ] **Inverted and broken axes.** Transpose supported Cartesian families on purpose and show numeric or time breaks. Done when ticks, inverse mapping, clipping and hover are right in SVG, PNG and the browser.
-- [ ] **Repeatable graph physics.** Choose an initial layout seed and save physics settings. Done when the same seed and settings give the same starting layout, with a documented policy for resetting it.
 - [ ] **Accelerated dense charts.** Browser-drawn lines, areas and scatters take 250,000 points a series and 1,000,000 in all. Go further only when a real report needs it. Done when supported traces keep picking, selection, keyboard access and export, with SVG as the fallback.
-- [ ] **Live scatters.** Browser scatters change with `update` and `replaceSeries`. Add `append` with a sliding window when a consumer streams points.
 - [ ] **Sonification.** Map a chart's values to sound for readers who prefer listening.
 
 ## Quality gates

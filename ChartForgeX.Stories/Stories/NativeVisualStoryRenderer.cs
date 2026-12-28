@@ -14,6 +14,7 @@ namespace ChartForgeX.Stories;
 internal static partial class NativeVisualStoryRenderer {
     internal static PreparedVisual Prepare(VisualStory story, int sceneIndex, double? elapsed, int outputScale, string transcript) {
         var scene = story.Scenes[sceneIndex]; var theme = story.ResolvedStyle;
+        var effects = story.Theme.ResolveEffects(story.ThemeMode);
         var builder = new VisualSceneBuilder(new VisualSize(story.Width, story.Height), FontSpec.FromFamily(theme.FontFamily));
         if (theme.BackgroundEnd.HasValue) {
             builder.RectGradient(new ChartRect(0, 0, story.Width, story.Height), new ChartPoint(0, 0), new ChartPoint(story.Width, story.Height),
@@ -22,13 +23,14 @@ internal static partial class NativeVisualStoryRenderer {
         builder.Ellipse(story.Width * 0.15, 0, story.Width * 0.38, story.Height * 0.28, theme.Accent.WithOpacity(0.04));
         var padding = VisualStoryLayout.OuterPadding;
         var titleWidth = story.Width - padding * 2;
-        FitText(builder, story.Title, padding, 45, titleWidth, 25, theme.Text, 700);
-        FitText(builder, scene.Title, padding, 74, titleWidth, 15, theme.Muted);
+        FitText(builder, story.Title, padding, 45, titleWidth, 25, theme.Text, 700, Halo(effects, theme));
+        FitText(builder, scene.Title, padding, 74, titleWidth, 15, theme.Muted, halo: Halo(effects, theme));
         var bounds = VisualStoryLayout.Panels(story, scene);
         for (var i = 0; i < scene.Panels.Count; i++) {
             var panel = scene.Panels[i]; var box = Rect(bounds[i]);
             using (builder.PushGroup(panel.Id, "story-panel", new Dictionary<string, string> { ["data-cfx-panel"] = panel.Id })) {
-                builder.Rect(new ChartRect(box.X + 3, box.Y + 7, box.Width, box.Height), ChartColor.Black.WithOpacity(0.16), radius: 18);
+                if (effects.CardElevation != null) VisualElevation.Paint(builder, effects.CardElevation, box, 18);
+                else builder.Rect(new ChartRect(box.X + 3, box.Y + 7, box.Width, box.Height), ChartColor.Black.WithOpacity(0.16), radius: 18);
                 builder.Rect(box, theme.Panel, theme.Border, radius: 18);
                 if (panel.Title.Length > 0) FitText(builder, panel.Title, box.X + 20, box.Y + 34, box.Width - 40, 13, theme.Muted, 700);
                 var content = Rect(VisualStoryLayout.PanelContent(panel, bounds[i]));
@@ -70,9 +72,14 @@ internal static partial class NativeVisualStoryRenderer {
 
     private static ChartRect Rect(VisualStoryBounds bounds) => new(bounds.X, bounds.Y, bounds.Width, bounds.Height);
     private static void FitText(VisualSceneBuilder builder, string text, double x, double baseline, double width,
-        double size, ChartColor color, int weight = 400) {
-        builder.Text(TerminalTextWidth.Fit(text, width, value => builder.MeasureText(value, size, weight).Width), x, baseline, size, color, weight);
+        double size, ChartColor color, int weight = 400, (ChartColor Color, double Width)? halo = null) {
+        builder.Text(TerminalTextWidth.Fit(text, width, value => builder.MeasureText(value, size, weight).Width), x, baseline, size, color, weight,
+            stroke: halo?.Color, strokeWidth: halo?.Width ?? 0);
     }
+    // Titles sit on the story backdrop. The outline is centred on the glyph edge, so half of it lies under the glyph.
+    private static (ChartColor Color, double Width)? Halo(Themes.VisualThemeEffects effects, ResolvedVisualStoryStyle style) =>
+        effects.TextHalo is { Width: > 0, Opacity: > 0 } halo
+            ? ((halo.Color ?? style.Background.WithAlpha(255)).WithOpacity(halo.Opacity * (halo.Color?.A ?? 255) / 255d), halo.Width * 2) : null;
     private static void DrawProse(VisualSceneBuilder builder, VisualStory story, VisualStoryTextSurface surface, ChartRect bounds) {
         var style = TextStyle.Create(surface.Emphasized ? 28 : 21, surface.Emphasized ? story.ResolvedStyle.Text : story.ResolvedStyle.Muted);
         style.Font = FontSpec.FromFamily(story.ResolvedStyle.FontFamily); style.Font.Weight = surface.Emphasized ? 700 : 400;

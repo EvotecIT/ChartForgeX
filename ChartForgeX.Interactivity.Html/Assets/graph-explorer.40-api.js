@@ -256,6 +256,7 @@
     root.setAttribute('data-cfx-graph-node-count', String(items(root, '[data-cfx-role="graph-node"]').length)); root.setAttribute('data-cfx-graph-edge-count', String(items(root, '[data-cfx-role="graph-edge"]').length)); root.setAttribute('data-cfx-graph-cluster-count', String(items(root, '[data-cfx-role="graph-cluster"]').length));
     const state = (!graphChanged && root.__cfxGraphState) || graphState(root);
     root.__cfxGraphState = state;
+    if (graphChanged) syncGraphLayoutStart(root, state, patch, removeNodes, options);
     if (hasFeature(root, 'LevelOfDetail')) applyLod(root);
     performanceGate(root);
     const clustered = hasFeature(root, 'Clustering');
@@ -265,12 +266,19 @@
     else if (patch.fit === true && hasFeature(root, 'Viewport')) fitViewport(root);
     syncGraphItemTabStops(root);
     if (graphChanged && options?.reheat === false && hasFeature(root, 'RuntimePhysics')) { root.dataset.cfxGraphPhysicsReason = options.reason || 'graph-patch'; pausePhysics(root); }
-    else if (graphChanged && attr(root, 'data-cfx-graph-reheat-patch') !== 'false' && hasFeature(root, 'RuntimePhysics')) reheatPhysics(root, 'graph-patch', { rebuild: true, fit: false });
+    else if (graphChanged && attr(root, 'data-cfx-graph-reheat-patch') !== 'false' && hasFeature(root, 'RuntimePhysics')) reheatPhysics(root, options?.hostUpdate === true ? 'graph-patch' : 'graph-edit', { rebuild: true, fit: false });
     // A patch that stops physics without restarting it also ends the first layout's progress report.
     else if (graphChanged && typeof finishLayoutProgress === 'function') finishLayoutProgress(root);
     if (resetHistory) emit(root, 'cfxgraphhistory', { graphId: attr(root, 'data-cfx-graph-id'), action: 'host-update', undoCount: 0, redoCount: 0 });
     emit(root, 'cfxgraphpatch', { graphId: attr(root, 'data-cfx-graph-id'), nodeCount: state.nodes.length, edgeCount: state.edges.length, clusterCount: state.clusters.length });
     return { nodeCount: state.nodes.length, edgeCount: state.edges.length, clusterCount: state.clusters.length };
+  };
+  // The events of a host update aren't the reader's changes, so they don't save the view.
+  const applyGraphHostUpdate = (target, patch) => {
+    const root = graphApiRoot(target), nested = root?.__cfxGraphHostUpdating === true;
+    if (root) root.__cfxGraphHostUpdating = true;
+    try { return applyGraphRuntimePatch(root, patch, { hostUpdate: true }); }
+    finally { if (root) root.__cfxGraphHostUpdating = nested; }
   };
   const graphExplorerApi = {
     mount: target => { const host = typeof target === 'string' ? graphApiRoot(target, true) : target || document; return host ? mountGraph(host) : []; },
@@ -280,7 +288,7 @@
     highlight: (target, requested, options) => { const root = graphApiRoot(target); return root ? highlightGraphItems(root, requested, options) : false; },
     clearHighlight: target => { const root = graphApiRoot(target); return root ? highlightGraphItems(root, []) : false; },
     get: target => { const root = graphApiRoot(target); return root ? exportGraphJson(root) : null; },
-    update: (target, patch) => applyGraphRuntimePatch(target, patch, { hostUpdate: true }),
+    update: applyGraphHostUpdate,
     change: (target, patch, source, label) => { const root = graphApiRoot(target); return root ? requestGraphChange(root, patch, source || 'api', label || 'Graph change') : false; },
     captureState: (target, source) => { const root = graphApiRoot(target); return root ? captureGraphInteractionState(root, source || 'api') : null; },
     applyState: (target, state) => { const root = graphApiRoot(target); return root ? applyGraphInteractionState(root, state, { source: 'api', persist: true }) : false; },
@@ -293,6 +301,12 @@
     focusPage: (target, direction) => { const root = graphApiRoot(target); return root && (direction === -1 || direction === 1) ? pageGraphNeighborhood(root, direction) : false; },
     focusBack: target => { const root = graphApiRoot(target); return root ? backGraphNeighborhood(root) : false; },
     physics: (target, configuration) => { const root = graphApiRoot(target); return root ? applyPhysicsConfiguration(root, configuration) : null; },
+    // Capture, restore and reset; see "Repeatable layouts" in docs/graph-explorer.md.
+    capturePhysics: target => { const root = graphApiRoot(target); return root ? captureGraphPhysics(root) : null; },
+    applyPhysics: (target, settings) => { const root = graphApiRoot(target); if (!root) return false; applyGraphPhysics(root, readGraphPhysics(root, settings), 'configuration'); return true; },
+    resetPhysics: target => { const root = graphApiRoot(target); return root ? resetGraphPhysics(root) : false; },
+    resetLayout: target => { const root = graphApiRoot(target); return root ? resetGraphLayout(root) : false; },
+    getSeed: target => { const root = graphApiRoot(target); return root ? graphLayoutSeed(root) : null; },
     theme: (target, mode) => { const root = graphApiRoot(target); return root ? (mode === undefined ? { mode: graphThemeMode(root), active: attr(root, 'data-cfx-graph-theme-active') } : setGraphTheme(root, mode)) : null; },
     fit: target => { const root = graphApiRoot(target); if (!root) return false; fitViewport(root); return true; },
     export: (target, format) => { const root = graphApiRoot(target); return root ? exportGraph(root, format || 'json') : Promise.resolve(); }

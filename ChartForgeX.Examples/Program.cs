@@ -589,6 +589,7 @@ SaveChart(latencyRanges, "endpoint-latency-range-light");
 
 StatisticalExamples.Write(output, DemoPngOutputScale);
 CompositionShapeExamples.Write(output);
+VisualEffectsExamples.Write(output);
 GraphiteExamples.Write(output, DemoPngOutputScale);
 GalleryWriter.Write(output);
 Console.WriteLine("Generated files in: " + output);

@@ -1,15 +1,15 @@
 {
   "ChartForgeX.Interactivity.Html/Assets/compact/graph-explorer.js": {
-    "source": "d5db7986dde5e5c39463f0bd00806d034d6a7635a02fe2374a561e26c430587b",
-    "output": "6502437c88525c963cdd09c743d4e99bfa969d988a6b9fb770b3bdb44ac9dbab"
+    "source": "03c55e72d2232606f4700eb2181df539d5b17f9de1191d90846af33b14fd6e77",
+    "output": "6fed646856454742064beda736a1488b80b3469e97124ffb038ba34ce66c3e1d"
   },
   "ChartForgeX.Interactivity.Html/Assets/compact/graph-physics-worker.js": {
-    "source": "e07e1fdb5843fd18db9d3eb524cc440ec8ec976810ea54ba9f329e5c485645e3",
-    "output": "5d90b6c6d34a8973c00f57c1598ed363c156610c1663fd285c7b8e74a90b2ea3"
+    "source": "7bb6b1aa8e00d1b1ff28f2e4356bf1b207d1135d4e74698890dca61fa6053cae",
+    "output": "95b3ec788f0956500f6e3cefe7455cca714d3c58984ae79b8791ce91961c5b34"
   },
   "ChartForgeX.Interactivity.Html/Assets/compact/graph-explorer.css": {
-    "source": "53e31a37332a5aab84a203fd25dd36ef63dff8185af549c8b52dbd57f3c5f878",
-    "output": "7e856ba176c7743b5637ee1159fcda6354aa302f0ed052b5de0c8797678e73da"
+    "source": "38ac2ee7976798e317b3d2a62ee1bd6b52cbf1df99a98a5ee054e26dc89c3e3d",
+    "output": "123fc63535714a18c48dcf5946b3609ee31a150bd16831634c7c356128fd94bd"
   },
   "ChartForgeX.Interactivity.Html/Assets/compact/graph-explorer.runtime.css": {
     "source": "7fe244f5f46507a86d8f9c82306e9b83a97bc63b0f19c97fa9cb04b1f97aaa26",

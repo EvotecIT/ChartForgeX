@@ -122,22 +122,79 @@ internal static partial class RasterEffects {
         }
     }
 
+    // A 1024-value strip keeps the column sums in the first-level cache and their buffer at a constant 4 KiB.
+    private const int ColumnStrip = 1024;
+
     /// <summary>Fixed-denominator running sums implement transparent edges, with round-half-up after each one-dimensional pass.</summary>
+    /// <remarks>The largest sum is 65,535 times a box of at most 263 samples, so sums fit 32 bits and
+    /// the 40-bit reciprocal in <see cref="RoundedMean"/> equals the integer division for every reachable sum.</remarks>
     private static void BoxPass(ushort[] source, ushort[] target, int width, int height, int channels, int radius,
         bool horizontal, CancellationToken cancellation) {
-        int lines = horizontal ? height : width, length = horizontal ? width : height, divisor = radius * 2 + 1;
-        for (int line = 0; line < lines; line++) {
+        var divisor = radius * 2 + 1;
+        var reciprocal = ((1UL << 40) + (ulong)divisor - 1) / (ulong)divisor;
+        if (horizontal) HorizontalBoxPass(source, target, width, height, channels, radius, reciprocal, cancellation);
+        else VerticalBoxPass(source, target, checked(width * channels), height, radius, reciprocal, cancellation);
+    }
+
+    internal static ushort RoundedMean(uint sum, int radius, ulong reciprocal) => (ushort)(((sum + (uint)radius) * reciprocal) >> 40);
+
+    private static void HorizontalBoxPass(ushort[] source, ushort[] target, int width, int height, int channels, int radius,
+        ulong reciprocal, CancellationToken cancellation) {
+        for (int y = 0; y < height; y++) {
             cancellation.ThrowIfCancellationRequested();
+            if (channels == 4) { HorizontalColorRow(source, target, y * width * 4, width, radius, reciprocal); continue; }
             for (int channel = 0; channel < channels; channel++) {
-                long sum = 0;
-                for (int sample = 0; sample < length && sample <= radius; sample++) sum += source[At(line, sample, channel)];
-                for (int sample = 0; sample < length; sample++) {
-                    target[At(line, sample, channel)] = (ushort)((sum + divisor / 2) / divisor);
-                    int remove = sample - radius, add = sample + radius + 1;
-                    if (remove >= 0) sum -= source[At(line, remove, channel)];
-                    if (add < length) sum += source[At(line, add, channel)];
+                int start = y * width * channels + channel, end = start + width * channels;
+                int reach = radius * channels, add = start;
+                uint sum = 0;
+                for (; add < end && add <= start + reach; add += channels) sum += source[add];
+                for (int at = start; at < end; at += channels, add += channels) {
+                    target[at] = RoundedMean(sum, radius, reciprocal);
+                    if (at - reach >= start) sum -= source[at - reach];
+                    if (add < end) sum += source[add];
                 }
-                int At(int row, int column, int component) => ((horizontal ? row * width + column : column * width + row) * channels) + component;
+            }
+        }
+    }
+
+    /// <summary>Carries the four premultiplied sums together, so a colour row is read once instead of four times.</summary>
+    private static void HorizontalColorRow(ushort[] source, ushort[] target, int start, int width, int radius, ulong reciprocal) {
+        int end = start + width * 4, reach = radius * 4, add = start;
+        uint r = 0, g = 0, b = 0, a = 0;
+        for (; add < end && add <= start + reach; add += 4) {
+            r += source[add]; g += source[add + 1]; b += source[add + 2]; a += source[add + 3];
+        }
+        for (int at = start; at < end; at += 4, add += 4) {
+            target[at] = RoundedMean(r, radius, reciprocal); target[at + 1] = RoundedMean(g, radius, reciprocal);
+            target[at + 2] = RoundedMean(b, radius, reciprocal); target[at + 3] = RoundedMean(a, radius, reciprocal);
+            var remove = at - reach;
+            if (remove >= start) { r -= source[remove]; g -= source[remove + 1]; b -= source[remove + 2]; a -= source[remove + 3]; }
+            if (add < end) { r += source[add]; g += source[add + 1]; b += source[add + 2]; a += source[add + 3]; }
+        }
+    }
+
+    /// <summary>Walks rows in memory order and keeps one running sum per column, instead of one cache miss per sample.</summary>
+    private static void VerticalBoxPass(ushort[] source, ushort[] target, int stride, int height, int radius,
+        ulong reciprocal, CancellationToken cancellation) {
+        var sums = new uint[Math.Min(stride, ColumnStrip)];
+        for (int left = 0; left < stride; left += ColumnStrip) {
+            var count = Math.Min(ColumnStrip, stride - left);
+            Array.Clear(sums, 0, count);
+            for (int y = 0; y < height && y <= radius; y++) AddRow(y);
+            for (int y = 0; y < height; y++) {
+                cancellation.ThrowIfCancellationRequested();
+                var output = y * stride + left;
+                for (int i = 0; i < count; i++) target[output + i] = RoundedMean(sums[i], radius, reciprocal);
+                if (y - radius >= 0) {
+                    var remove = (y - radius) * stride + left;
+                    for (int i = 0; i < count; i++) sums[i] -= source[remove + i];
+                }
+                if (y + radius + 1 < height) AddRow(y + radius + 1);
+            }
+
+            void AddRow(int row) {
+                var input = row * stride + left;
+                for (int i = 0; i < count; i++) sums[i] += source[input + i];
             }
         }
     }

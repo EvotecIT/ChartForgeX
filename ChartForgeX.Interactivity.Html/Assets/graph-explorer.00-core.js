@@ -156,7 +156,7 @@ if (window[Symbol.for('ChartForgeX.graphRuntime')]) {
     y: num(root, 'data-cfx-viewport-y', 0),
     scale: Math.min(4, Math.max(0.2, num(root, 'data-cfx-viewport-scale', 1)))
   });
-  const setViewport = (root, next, { notifyUnchanged = true } = {}) => {
+  const setViewport = (root, next, { notifyUnchanged = true, automatic = false } = {}) => {
     const state = {
       x: Number.isFinite(next.x) ? next.x : 0,
       y: Number.isFinite(next.y) ? next.y : 0,
@@ -175,7 +175,7 @@ if (window[Symbol.for('ChartForgeX.graphRuntime')]) {
     if (typeof applySemanticZoom === 'function') applySemanticZoom(root, state.scale);
     if ((renderer === 'canvas' || renderer === 'webgl') && currentState) drawCanvas(root, currentState);
     if (typeof updateOverview === 'function') updateOverview(root, currentState);
-    if (notify) emit(root, 'cfxgraphviewport', { graphId: attr(root, 'data-cfx-graph-id'), ...state });
+    if (notify) emit(root, 'cfxgraphviewport', { graphId: attr(root, 'data-cfx-graph-id'), ...state, ...(automatic && { automatic }) });
   };
   const zoomViewport = (root, factor, anchor) => {
     const current = viewport(root);

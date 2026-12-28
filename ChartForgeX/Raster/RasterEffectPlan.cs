@@ -85,6 +85,17 @@ internal sealed partial class RasterEffectPlan {
     }
 
     internal static RasterEffectPlan Blur(RasterEffectRegion source, int sigmaXQ8, int sigmaYQ8) => new(source, sigmaXQ8, sigmaYQ8, 0, 0, null);
+
+    /// <summary>Plans a blur of a whole image, or returns null when it would pass a size, work or live-buffer limit.</summary>
+    internal static RasterEffectPlan? BlurWithinLimits(double width, double height, int sigmaQ8) {
+        var support = 0;
+        foreach (var radius in BoxRadii(sigmaQ8)) support += radius;
+        double outputWidth = width + support * 2, outputHeight = height + support * 2;
+        if (!(outputWidth <= MaximumDeviceDimension && outputHeight <= MaximumDeviceDimension && outputWidth * outputHeight <= MaximumPixels)) return null;
+        var plan = Blur(new RasterEffectRegion(0, 0, (int)width, (int)height), sigmaQ8, sigmaQ8);
+        return plan.WorkSamples <= RasterEffectPreflight.MaximumWorkSamples
+            && plan.AllocatedBytes + (long)width * (long)height * 4 <= RasterEffectPreflight.MaximumLiveBytes ? plan : null;
+    }
     internal static RasterEffectPlan AlphaShadow(RasterEffectRegion source, int sigmaXQ8, int sigmaYQ8, int offsetX, int offsetY, ChartColor color) =>
         new(source, sigmaXQ8, sigmaYQ8, offsetX, offsetY, color);
 

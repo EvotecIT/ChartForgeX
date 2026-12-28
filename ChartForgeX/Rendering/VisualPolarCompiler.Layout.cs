@@ -21,7 +21,7 @@ internal static partial class VisualPolarCompiler {
         var gap = context.Theme.Spacing;
         var colors = context.Theme.Resolve(context.ThemeMode);
         var markExtent = chart.Series.Select((series, index) => Math.Max(VisualMarkerScene.MaximumExtent(series, context),
-            VisualPolarSeriesScene.StrokeExtent(chart, context, series, ChartSeriesColours.Resolve(series, index, colors)) / 2)).Max();
+            VisualPolarSeriesScene.StrokeExtent(chart, context, series, ChartSeriesColours.Resolve(series, index, colors), glow: true) / 2)).Max();
         if (chart.Options.ShowGrid) markExtent = Math.Max(markExtent, Math.Max(
             VisualReferenceStroke.PaintedWidth(chart.Options.Polar.AxisStroke, colors.Axis, context.Theme.AxisStrokeWidth),
             VisualReferenceStroke.PaintedWidth(chart.Options.Polar.GridStroke, colors.Grid, context.Theme.GridStrokeWidth)) / 2);
