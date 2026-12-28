@@ -28,24 +28,25 @@
   const nativeViewportWindows = (root, connectedOnly = false) => ({ ...Object.fromEntries(
     (connectedOnly ? cartesianAxisNames.filter(name => chartAxisProjection(root, name)) : cartesianAxisNames).map(name => [name, nativeAxisWindow(root, name)])),
     ...(capturedCartesianMetadata(root).valueDomain ? { valueDomain: capturedCartesianMetadata(root).valueDomain } : {}) });
+  // A prepared section names the value axes it fitted to the data, and a saved page marks the windows a legend change fitted.
+  const fittedAxis = (root, name) => {
+    const view = standaloneViewport(root), window = view && (view.motionTarget || view.windows)[name];
+    return window ? !!window.fitted : (capturedCartesianMetadata(root).fittedAxes || []).includes(name);
+  };
   // What a linked chart needs to know about each axis: its full domain, whether it carries values, and whether the
-  // reader set its window. A prepared section names the value axes it fitted to the data, and a saved page marks the
-  // windows a legend change fitted; neither is the reader's.
+  // reader set its window. A fitted window is not the reader's, nor is the one a saved page was drawn with.
   const linkedAxes = root => {
     const view = standaloneViewport(root), horizontal = !!root._cfxDataProjection?.horizontal;
-    const fitted = capturedCartesianMetadata(root).fittedAxes || [];
     return Object.fromEntries(cartesianAxisNames.map(name => [name, chartAxisProjection(root, name)]).filter(([, axis]) => axis).map(([name, axis]) => {
       const value = horizontal === name.toLowerCase().endsWith('x');
-      const window = view && (view.motionTarget || view.windows)[name];
-      const set = view ? !!window && !window.fitted : nativeAxisChanged(axis) && !fitted.includes(name);
+      const set = (view ? !!(view.motionTarget || view.windows)[name] : nativeAxisChanged(axis)) && !fittedAxis(root, name);
       return [name, { ...fullAxisWindow(axis), scale: axis.scale, value, set }];
     }));
   };
   // Windows to replay later. A value window fitted to the data says so, and stays fitted when it returns.
   const capturedViewportWindows = root => {
     const windows = nativeViewportWindows(root, true);
-    for (const [name, axis] of Object.entries(linkedAxes(root))) if (axis.value && !axis.set
-      && (windows[name].minimum !== axis.minimum || windows[name].maximum !== axis.maximum)) windows[name].fitted = true;
+    for (const name of cartesianAxisNames) if (fittedAxis(root, name) && nativeAxisChanged(chartAxisProjection(root, name))) windows[name].fitted = true;
     return windows;
   };
   // A linked chart takes the category window, and returns to its own full range once the source shows all of its own.

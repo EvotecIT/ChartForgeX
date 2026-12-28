@@ -173,6 +173,36 @@ public sealed class LinkedReaderWindowBrowserTests {
         AssertNoConsoleErrors(session);
     }
 
+    // A saved page starts with the value window its author prepared. Linked charts don't take it, and a bookmark doesn't call it fitted.
+    [BrowserTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ABookmarkOfAPreparedValueWindowAsksTheHostForThatWindow(bool twoValueAxes) {
+        if (!Enabled) return;
+        HtmlChartSection Section(int chart) {
+            var source = Lines();
+            if (twoValueAxes) { source.AddLine("Rate", Points(1, 2, 3, 4, 3, 2, 1, 2)); source.Series[1].ValueAxis = ChartAxisSide.Secondary; }
+            return new HtmlInteractiveChartRenderer().PrepareSection(source, chart == 0 ? new ChartCartesianViewport(y: new ChartAxisWindow(20, 50)) : null, options => {
+                options.IdScope = "authored-" + chart; options.Interaction.ChartId = "authored-" + chart; options.Interaction.GroupName = "reader-windows";
+                options.Interaction.Enable(ChartInteractionFeatures.Zoom | ChartInteractionFeatures.StateBookmarks | ChartInteractionFeatures.SynchronizedCharts);
+            });
+        }
+        await using var session = await OpenAsync("<!doctype html><html><head><style>" + HtmlInteractiveChartRenderer.StyleSheet + "</style></head><body>" + Section(0).Html + Section(1).Html
+            + "<script>" + HtmlInteractiveChartRenderer.FeatureScript + "</script><script>" + HtmlInteractiveChartRenderer.Script + "</script></body></html>", 980, 1400);
+        var page = session.Page;
+        await page.EvaluateAsync("()=>{window.charts=[...document.querySelectorAll('.cfx-interactive-chart')].map(root=>ChartForgeXCharts.get(root));charts[0].setXWindow(2,6);}");
+        await SettlePresentationAsync(page);
+        await AssertViewAsync(page, 0, 2, 6, 20, 50); await AssertViewAsync(page, 1, 2, 6, 0, 80);
+        var requested = await page.EvaluateAsync<JsonElement>("""
+            ()=>new Promise(resolve=>{const root=charts[0].root;root.dispatchEvent(new CustomEvent('cfx-capture-state',{detail:{sync:false}}));
+                const snapshot=JSON.parse(root.dataset.cfxInteractionSnapshot);
+                charts[0].connectNative(request=>{resolve(request.sourceViewport.y);return new Promise(()=>{});},{basis:'authored',axes:['x','y']});
+                root.dispatchEvent(new CustomEvent('cfx-apply-state',{detail:{snapshot,sync:false}}));})
+            """);
+        Assert.Equal(20, requested.GetProperty("minimum").GetDouble(), 6); Assert.Equal(50, requested.GetProperty("maximum").GetDouble(), 6);
+        AssertNoConsoleErrors(session);
+    }
+
     private static async Task<HtmlTinkerX.HtmlBrowserSession> OpenSavedAsync(Chart first, Chart second) {
         var session = await OpenAsync(new[] { first, second }.ToInteractiveHtmlDashboardPage(options => {
             options.Runtime = HtmlChartRuntime.Full; options.Columns = 1; options.Interaction.GroupName = "reader-windows";
