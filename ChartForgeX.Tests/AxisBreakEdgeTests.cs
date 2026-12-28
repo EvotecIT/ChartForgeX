@@ -141,6 +141,41 @@ public sealed class AxisBreakEdgeTests {
     }
 
     [Theory]
+    [InlineData(ChartSeriesKind.Bar, false)]
+    [InlineData(ChartSeriesKind.Bar, true)]
+    [InlineData(ChartSeriesKind.HorizontalBar, false)]
+    [InlineData(ChartSeriesKind.HorizontalBar, true)]
+    [InlineData(ChartSeriesKind.StackedArea, false)]
+    [InlineData(ChartSeriesKind.StackedArea, true)]
+    public void AStackIsReadAtItsDrawnBoundaries(ChartSeriesKind kind, bool normalized) {
+        // Plain: 0, 100, 160. Normalized to 100: 0, 25, 100. The own values 60 and 50 are never drawn as heights.
+        var values = normalized ? new[] { 50d, 150d } : new[] { 100d, 60d };
+        Chart Stack(double from, double to) {
+            var chart = Chart.Create().Size(640, 360).DataLabels();
+            foreach (var value in values) {
+                chart.AddBar("S" + value, new[] { new ChartPoint(1, value), new ChartPoint(2, value) });
+                chart.Series[chart.Series.Count - 1].Kind = kind;
+            }
+            if (kind != ChartSeriesKind.StackedArea) chart.Options.Bars.Mode = ChartBarMode.Stacked;
+            if (normalized) foreach (var series in chart.Series) series.NormalizedTo = 100;
+            return kind == ChartSeriesKind.HorizontalBar ? chart.XAxis(axis => axis.Break(from, to)) : chart.YAxis(axis => axis.Break(from, to));
+        }
+        var (start, end) = normalized ? (40d, 60d) : (50d, 70d); var boundary = normalized ? 25d : 100d;
+        var prepared = Prepare(Stack(start, end)); var horizontal = kind == ChartSeriesKind.HorizontalBar;
+        var axis = horizontal ? prepared.XProjection! : prepared.YProjection!;
+        var low = Math.Min(axis.Project(start), axis.Project(end)); var high = Math.Max(axis.Project(start), axis.Project(end));
+        if (kind != ChartSeriesKind.StackedArea) {
+            var ends = prepared.Scene.Nodes.OfType<VisualSceneRectangle>().Where(mark => mark.Role is "bar" or "horizontal-bar").Select(mark => horizontal ? mark.Bounds.Right : mark.Bounds.Top).ToArray();
+            // Stacked segments leave half a unit each for the line between them.
+            Assert.Contains(ends, position => Math.Abs(position - axis.Project(boundary)) < .51);
+        }
+        Assert.DoesNotContain(prepared.Regions.Where(region => region.Role is "data-label" or "point"), region =>
+            (horizontal ? region.Bounds.Left + region.Bounds.Width / 2 : region.Bounds.Top + region.Bounds.Height / 2) is var center && center > low && center < high);
+        var refused = Assert.Throws<InvalidOperationException>(() => Prepare(Stack(boundary - 5, boundary + 5)));
+        Assert.Contains("of the stacked point", refused.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
     [InlineData(0, 1e18 + 1024, 20, 1e18)]
     [InlineData(-1.5e308, 1.5e308, -1e308, 1e308)]
     [InlineData(1e-9, 5e15 + 1, 1, 5e15)]

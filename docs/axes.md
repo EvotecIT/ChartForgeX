@@ -116,8 +116,8 @@ chart.XAxis(axis => axis.Break(shutdownStart, shutdownEnd));        // time
 ```
 
 The range closes to a gap 12 drawing units wide (less when several gaps would take over 40% of the axis), marked by two zigzag lines across the plot. The mark can't be
-turned off, and the accessible description names every break. Both ends stay on the axis; only values strictly
-between them are cut. The scale is the same on both sides, and automatic ticks use one step throughout.
+turned off. The automatic accessible description names every visible break; a custom one replaces it
+and has to mention them itself. Both ends stay on the axis; only values strictly between them are cut. The scale is the same on both sides, and automatic ticks use one step throughout.
 An axis takes up to 20 breaks that don't touch each other. They work on linear, logarithmic, symmetric
 logarithmic and time scales, and together with `Reversed()`. `ClearBreaks()` removes them.
 
@@ -130,6 +130,9 @@ when a break would cut out:
 - a reference line, the end of a band, the edge of a plot region, or an axis crossing;
 - an authored axis minimum or maximum.
 
+These checks cover the whole chart, not only its visible range. A stacked value is checked where its segment starts
+and ends, not at its own size.
+
 What passes over a break is drawn and interrupted by the mark: a tall bar, a band, or the straight line between
 two points on either side. The slope of such a line says nothing about the time or values left out. Authored ticks
 and labels inside a break are left out. A break outside the visible range draws nothing.
@@ -137,8 +140,8 @@ and labels inside a break are left out. A break outside the visible range draws 
 | Combination | What happens |
 | --- | --- |
 | Break on the value axis | Every Cartesian family except trend lines and difference areas |
-| Break on the category or time axis | Line, step line, area, stacked area, scatter, bubble, error bar, range band and range area. Bars, candles and other marks with a width are refused |
-| Weekends and nights | Use `TimeSessions` or `TimeSpacing`; they close repeated gaps for every family and can't be combined with breaks |
+| Break on the category or time axis | Line, step line, area, step area, stacked area, scatter, bubble, error bar, range band and range area. Bars, candles and other marks with a width are refused |
+| Weekends and nights | Use `TimeSessions`, which keep only the hours you include, or `ChartTimeSpacing.Ordinal`, which closes dates without data. `ChartTimeSpacing.Unit` keeps a band for every calendar unit, weekends included. Time sessions don't accept bars, range bars, box plots or waterfalls. None of them can be combined with breaks |
 | A value-axis break with several value axes in use | Refused: one gap would mean a different range on each axis. The category axis can still have breaks |
 | Sparklines, and annotations drawn between data points | Refused |
 | Prepared X zoom | Refused. A native viewport window works, and re-applies the breaks inside it |

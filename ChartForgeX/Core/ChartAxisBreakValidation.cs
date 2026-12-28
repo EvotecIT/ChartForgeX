@@ -72,7 +72,8 @@ internal static class ChartAxisBreakValidation {
                 string Point() => "point " + (point + 1).ToString(CultureInfo.InvariantCulture) + " of " + owner;
                 if (category.BreakAt(series.RenderPoints[point].X) != null) Require(category, categoryName, series.RenderPoints[point].X, Point());
                 if (!value.HasBreaks) continue;
-                if (series.Kind != ChartSeriesKind.Waterfall && !series.HistogramEncoding.HasValue && value.BreakAt(series.RenderPoints[point].Y) != null) Require(value, valueName, series.RenderPoints[point].Y, Point());
+                // A stacked value is a share of its stack, drawn between the boundaries checked below.
+                if (series.Kind != ChartSeriesKind.Waterfall && !series.HistogramEncoding.HasValue && !stacks.IsStacked(index) && value.BreakAt(series.RenderPoints[point].Y) != null) Require(value, valueName, series.RenderPoints[point].Y, Point());
                 // A histogram bar is drawn at its normalized height, which its count does not show.
                 if (!stacks.IsStacked(index) && !series.HistogramEncoding.HasValue) continue;
                 var stack = stacks.Point(index, point); var part = stacks.IsStacked(index) ? "the stacked " : string.Empty;
