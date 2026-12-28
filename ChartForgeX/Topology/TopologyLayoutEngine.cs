@@ -63,8 +63,8 @@ internal static partial class TopologyLayoutEngine {
         if (options != null) copy.Legend = options.IncludeLegend ? TopologyLegend.Resolve(copy, options.LegendMode) : null;
         var constrained = copy.Alignments.Count > 0 && copy.LayoutMode == TopologyLayoutMode.Layered;
         var settlesGroups = copy.LayoutMode == TopologyLayoutMode.Layered && !constrained && copy.Groups.Count > 0 && options?.IncludeGroups != false;
-        if (settlesGroups) {
-            // Settling follows the parent tree by group id, so an ambiguous or cyclic tree is reported before it is walked.
+        if (copy.LayoutMode == TopologyLayoutMode.Layered && copy.Groups.Count > 0) {
+            // Nested layout and settling follow the parent tree by group id, so an ambiguous or cyclic tree is reported before it is walked.
             var tree = TopologyChartValidator.ValidateGroupTree(copy);
             if (!tree.IsValid) throw new TopologyValidationException(tree);
         }

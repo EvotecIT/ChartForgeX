@@ -29,13 +29,22 @@ internal static partial class TopologyLayoutEngine {
             _options = options;
             _horizontal = chart.LayoutDirection is TopologyLayoutDirection.LeftToRight or TopologyLayoutDirection.RightToLeft;
             _pinnedNodes = new HashSet<string>(authored.Nodes.Where(node => !IsUnset(node.X) || !IsUnset(node.Y)).Select(node => node.Id), StringComparer.Ordinal);
-            _pinnedGroups = new HashSet<string>(authored.Groups.Where(HasAuthoredShellPosition).Select(group => group.Id), StringComparer.Ordinal);
+            _pinnedGroups = new HashSet<string>(authored.Groups.Where(HasExplicitGroupPlacement).Select(group => group.Id), StringComparer.Ordinal);
             var ids = new HashSet<string>(chart.Groups.Select(group => group.Id), StringComparer.Ordinal);
             _nodes = chart.Nodes.ToLookup(node => node.GroupId != null && ids.Contains(node.GroupId) ? node.GroupId : string.Empty, StringComparer.Ordinal);
             _children = chart.Groups.ToLookup(group => group.ParentGroupId != null && ids.Contains(group.ParentGroupId) ? group.ParentGroupId : string.Empty, StringComparer.Ordinal);
         }
 
-        internal void Apply() => Settle(string.Empty, null);
+        internal void Apply() {
+            Settle(string.Empty, null);
+            if (_pinnedGroups.Count == 0) return;
+            // Packing and nested content can carry nodes past an authored shell, so its place in the flow is restored last.
+            foreach (var shell in _chart.Groups.Where(group => _pinnedGroups.Contains(group.Id))) {
+                var members = _nodes[shell.Id].Where(node => !_pinnedNodes.Contains(node.Id)).ToList();
+                if (members.Count > 0) MoveRanksAround(shell, members);
+            }
+            Settle(string.Empty, null);
+        }
 
         /// <summary>Places automatic nodes in their authored shells first, so no shell grows towards where they were ranked.</summary>
         internal void FillAuthoredShells() {
@@ -241,10 +250,6 @@ internal static partial class TopologyLayoutEngine {
         ReplanMovedRoutes(chart, authoredEdges, chart.LayoutDirection is TopologyLayoutDirection.LeftToRight or TopologyLayoutDirection.RightToLeft,
             membersMoved: true, resetHierarchyRoutes: true);
     }
-
-    /// <summary>A group is authored in place by its coordinates; a size without coordinates is only its smallest size.</summary>
-    private static bool HasAuthoredShellPosition(TopologyGroup group) =>
-        !IsUnset(group.X) || !IsUnset(group.Y) || group.HasPositionOverride && (group.Width > 0 || group.Height > 0);
 
     /// <summary>Spreads the ranks of a chart with sized groups so shells that follow each other fit along the flow.</summary>
     private static void SpreadRanksForSizedGroups(TopologyChart chart, IReadOnlyList<TopologyGroup> groups,

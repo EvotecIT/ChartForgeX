@@ -87,7 +87,7 @@ internal static partial class TopologyLayoutEngine {
     private static void PlaceAutomaticLayeredGroups(TopologyChart chart, TopologyChart authored, TopologyRenderOptions? options,
         IReadOnlyDictionary<TopologyEdge, TopologyEdge> authoredEdges) {
         if (options?.IncludeGroups == false) return;
-        var automatic = new HashSet<string>(authored.Groups.Where(g => !HasAuthoredShellPosition(g)).Select(g => g.Id), StringComparer.Ordinal);
+        var automatic = new HashSet<string>(authored.Groups.Where(g => !HasExplicitGroupPlacement(g)).Select(g => g.Id), StringComparer.Ordinal);
         if (automatic.Count == 0) return;
         automatic.RemoveWhere(id => authored.Nodes.Any(n => n.GroupId == id && (!IsUnset(n.X) || !IsUnset(n.Y))));
         if (automatic.Count == 0) return;
@@ -154,7 +154,7 @@ internal static partial class TopologyLayoutEngine {
         }
         TopologyLayoutNormalizer.PrepareGroupShellsForPacking(chart, options);
         // Shells without a position or size of their own are bounded later and hold no place yet.
-        var authoredShells = new HashSet<string>(authored.Groups.Where(g => HasAuthoredShellPosition(g) || g.Width > 0 && g.Height > 0).Select(g => g.Id), StringComparer.Ordinal);
+        var authoredShells = new HashSet<string>(authored.Groups.Where(g => HasExplicitGroupPlacement(g) || g.Width > 0 && g.Height > 0).Select(g => g.Id), StringComparer.Ordinal);
         var placed = chart.Groups.Where(g => !automatic.Contains(g.Id) && authoredShells.Contains(g.Id)).ToList();
         // Moving along the flow could carry a member past an ungrouped node it is linked to.
         var ungrouped = new HashSet<string>(chart.Nodes.Where(node => node.GroupId == null).Select(node => node.Id), StringComparer.Ordinal);
