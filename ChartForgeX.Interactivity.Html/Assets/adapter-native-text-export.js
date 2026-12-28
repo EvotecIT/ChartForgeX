@@ -115,16 +115,30 @@
   };
   // A complete page already carries the product faces for its own text, so its records name the family instead of repeating
   // the bytes. A constructed stylesheet binds the captured alias to that face without touching the drawing.
-  const pageFamilies = ['Archivo', 'JetBrains Mono'], pageRoots = new Map(), pageAliases = new Set();
-  let pageSheet;
-  const pageFace = ({ alias, weight, style }, family) => ({ release: () => {}, ready: Promise.resolve()
+  const pageFamilies = ['Archivo', 'JetBrains Mono'], pageRoots = new Map(), pageAliases = new Set(), pageDrawings = new Set();
+  let pageSheet, pageMoves, pageTrees = new WeakSet();
+  // A stylesheet reaches one tree, so a drawing that a host moves into a shadow root takes the sheet along.
+  const adoptPageSheet = root => {
+    const tree = root.getRootNode();
+    if (!root.isConnected || root.ownerDocument !== document) return;
+    if (!tree.adoptedStyleSheets.includes(pageSheet)) tree.adoptedStyleSheets = [...tree.adoptedStyleSheets, pageSheet];
+    pageMoves ||= new MutationObserver(records => {
+      if (records.some(record => record.removedNodes.length)) for (const drawing of pageDrawings) adoptPageSheet(drawing.root);
+    });
+    if (!pageTrees.has(tree)) { pageTrees.add(tree); pageMoves.observe(tree, { childList: true, subtree: true }); }
+  };
+  const releasePageDrawing = drawing => {
+    pageDrawings.delete(drawing);
+    if (!pageDrawings.size) { pageMoves?.disconnect(); pageTrees = new WeakSet(); }
+  };
+  const pageFace = (root, { alias, weight, style }, family, drawing = { root, active: true }) => ({
+    release: () => { drawing.active = false; releasePageDrawing(drawing); }, ready: Promise.resolve()
     .then(() => document.fonts.load(style + ' ' + weight + ' 16px "' + family + '"')).then(faces => {
       if (!faces.length) throw new TypeError('The page does not register ' + family + '.');
+      if (!drawing.active) return;
+      pageSheet ||= new CSSStyleSheet();
+      pageDrawings.add(drawing); adoptPageSheet(root);
       if (pageAliases.has(alias)) return;
-      if (!pageSheet) {
-        const sheet = new CSSStyleSheet();
-        document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet]; pageSheet = sheet;
-      }
       pageSheet.insertRule('[data-cfx-owned-font-text="' + alias + '"]{font-family:"' + family + '",sans-serif}'); pageAliases.add(alias);
     }) });
   const records = root => Array.from(root.querySelectorAll('template[data-cfx-font-root],template[data-cfx-font-face]'));
@@ -229,7 +243,7 @@
           const entry = registrations.get(identity); entry.rootId = resource.id; entry.payload = resource.payload;
           return accept(binding, handle);
         }).catch(() => {}));
-        else if (pageRoots.has(resource.id)) pending.push(accept(binding, pageFace(binding, pageRoots.get(resource.id))).catch(() => {}));
+        else if (pageRoots.has(resource.id)) pending.push(accept(binding, pageFace(root, binding, pageRoots.get(resource.id))).catch(() => {}));
         // Missing bytes or an unavailable new face leave the canonical native ink visible.
       }
     } catch { release(); }

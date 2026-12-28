@@ -111,8 +111,9 @@ public sealed partial class HtmlInteractiveTopologyRenderer {
         options = Prepare(options ?? chart.DefaultRenderOptions);
         var content = HtmlPageFonts.Share(_staticRenderer.RenderInteractiveFragment(chart, options, includeAssets: false, assetSource: "document",
             renderSvg: renderSvg ?? DefaultSvg(chart, options), htmlText: Localization.ForTopology(chart.Accessibility.Language)));
-        // The scenario panel is the only control that shows monospace text, and only for steps with a payload.
-        var monospace = HtmlPageFonts.UsesMonospace(content) || chart.Scenarios.Any(scenario => scenario.Steps.Any(step => !string.IsNullOrEmpty(step.Payload)));
+        // Controls take the theme's font. Only the scenario panel shows monospace text of its own, for steps with a payload.
+        var monospace = HtmlPageFonts.UsesMonospace(content) || HtmlPageFonts.NamesMonospace(chart.ResolvedTheme.FontFamily)
+            || chart.Scenarios.Any(scenario => scenario.Steps.Any(step => !string.IsNullOrEmpty(step.Payload)));
         var (page, pageStyle) = TopologyHtmlRenderer.PageTheme(chart, options, ChartForgeX.Typography.ChartFontAssets.StyleSheetForPage(HostFontHashes, monospace));
         var title = string.IsNullOrWhiteSpace(chart.Title) ? chart.Labels.UntitledTopology : chart.Title!;
         var writer = new HtmlMarkupWriter();

@@ -43,6 +43,14 @@ public sealed partial class HtmlOwnedFontDeliveryTests {
         Assert.DoesNotContain(mono, PageSequence().AddMessage("a", "b", "JetBrains Mono").ToInteractiveHtmlPage(), StringComparison.Ordinal);
         Assert.DoesNotContain(mono, PageTopology().Title("JetBrains Mono").ToInteractiveHtmlPage(), StringComparison.Ordinal);
         Assert.DoesNotContain(mono, new HtmlGraphExplorerRenderer().RenderPage(GraphScene.Create("map", "Map").AddNode("a", "JetBrains Mono")), StringComparison.Ordinal);
+        // The controls around a drawing with fixed glyphs still take the theme's font.
+        Assert.Contains(mono, new HtmlInteractiveTopologyRenderer { TextPresentation = HtmlChartTextPresentation.NativeContours }
+            .RenderPage(PageTopology().Theme(VisualTheme.Graphite().WithFontFamily("JetBrains Mono"))), StringComparison.Ordinal);
+        // So do the tooltips of drill-down children and diagrams.
+        var themed = Model("'JetBrains Mono', Archivo");
+        Assert.Contains(mono, chart.ToInteractiveHtmlPage(options => options.Drilldown.Add("H", themed, configure: child => child.TextPresentation = HtmlChartTextPresentation.NativeContours)), StringComparison.Ordinal);
+        Assert.Contains(mono, FlowArtifact.Create("page-fonts").AddStep("a", "Gateway").ToInteractiveHtmlPage(new VisualRenderContext(
+            theme: VisualTheme.Graphite().WithFontFamily("JetBrains Mono"), font: new FontSpec { Family = "Archivo" })), StringComparison.Ordinal);
         // Browser text carries no captured record, also when the drawing around it does.
         void AddChild(HtmlChartInteractionOptions options, string family) => options.Drilldown.Add("H", Model(family),
             configure: child => child.TextPresentation = HtmlChartTextPresentation.Browser);
@@ -130,6 +138,30 @@ public sealed partial class HtmlOwnedFontDeliveryTests {
         Assert.All(faces.EnumerateArray(), face => Assert.Equal("Archivo", face.GetProperty("family").GetString()));
         // The face is the page's own, not a second copy registered for the drawing.
         Assert.False(await session.Page.EvaluateAsync<bool>("()=>[...document.fonts].some(face=>face.family.includes('cfx-owned-'))"));
+        InteractiveChartBrowser.AssertNoConsoleErrors(session);
+    }
+
+    [BrowserTheory]
+    [InlineData("chart")]
+    [InlineData("topology")]
+    [InlineData("sequence")]
+    public async Task DrawingsKeepThePageFaceWhenAHostMovesThemIntoShadowRoots(string kind) {
+        if (!InteractiveChartBrowser.Enabled) return;
+        await using var session = await InteractiveChartBrowser.OpenAsync(PageHtml(kind), 1000, 760, waitForOwnedFonts: false);
+        await session.Page.WaitForFunctionAsync("()=>{const nodes=[...document.querySelectorAll('svg [data-cfx-owned-font-text]')];return nodes.length>0&&nodes.every(node=>getComputedStyle(node).display!=='none')}");
+        // The second move starts in a shadow root, and the closed one can't be found from the document.
+        var families = await session.Page.EvaluateAsync<string[][]>("""
+            async()=>{
+                const root=document.querySelector('svg [data-cfx-owned-font-text]').closest('body>*'),seen=[];
+                for(const mode of ['open','closed']){
+                    const host=document.createElement('div');document.body.append(host);host.attachShadow({mode}).append(root);
+                    await new Promise(requestAnimationFrame);
+                    seen.push([...new Set([...root.querySelectorAll('svg [data-cfx-owned-font-text]')].map(node=>getComputedStyle(node).fontFamily.replaceAll('"','').split(',')[0]))]);
+                }
+                return seen;
+            }
+            """);
+        Assert.Equal(new[] { new[] { "Archivo" }, new[] { "Archivo" } }, families);
         InteractiveChartBrowser.AssertNoConsoleErrors(session);
     }
 

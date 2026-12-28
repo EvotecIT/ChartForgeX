@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Linq;
 using System.Text.Json;
 using Xunit;
@@ -16,5 +17,11 @@ public sealed class CompactAssetTests {
             || recorded.GetProperty(bundle.Target).GetProperty("output").GetString() != CompactAssetSources.Hash(CompactAssetSources.ReadFile(bundle.Target)))
             .Select(bundle => bundle.Target).ToArray();
         Assert.True(stale.Length == 0, "Run \"npm ci && npm run build\" in Build/CompactAssets; out of date: " + string.Join(", ", stale));
+        // The packages embed whole folders, so a file left behind by a renamed bundle would ship as well.
+        var targets = bundles.Select(bundle => bundle.Target).OrderBy(name => name, StringComparer.Ordinal);
+        var root = TestRepository.Root;
+        Assert.Equal(targets, bundles.Select(bundle => Path.GetDirectoryName(bundle.Target)!.Replace('\\', '/')).Distinct()
+            .SelectMany(folder => Directory.EnumerateFileSystemEntries(Path.Combine(root, folder)).Select(file => folder + "/" + Path.GetFileName(file)))
+            .OrderBy(name => name, StringComparer.Ordinal));
     }
 }

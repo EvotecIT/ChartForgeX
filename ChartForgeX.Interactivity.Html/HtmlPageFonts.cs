@@ -13,8 +13,8 @@ internal static class HtmlPageFonts {
     private const string RootPrefix = "<template data-cfx-font-root=\"";
     private const string RecordEnd = "</template>";
     private const string MonospaceFamily = "JetBrains Mono";
-    // A shared font record, a drawing's font attribute or a CSS declaration. Label text that only mentions the font doesn't match.
-    private static readonly Regex MonospaceUse = new Regex("font-family(?:=\"[^\"<>]*|:[^\"<>{}]*)" + MonospaceFamily,
+    // A shared font record, a drawing's font attribute, a CSS declaration or a control's font variable. Label text that only mentions the font doesn't match.
+    private static readonly Regex MonospaceUse = new Regex("(?:font-family|-font)(?:=\"[^\"<>]*|:[^\"<>{}]*)" + MonospaceFamily,
         RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
 
     /// <summary>Replaces captured copies of the bundled faces with references to the faces the page registers.</summary>

@@ -3,7 +3,7 @@
 //   npm run check              compares them without writing
 // Ordinary .NET builds use the checked-in files and never run this tool.
 import { createHash } from 'node:crypto';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { transform } from 'esbuild';
@@ -39,6 +39,16 @@ for (const { target, sources, prefix = '', suffix = '' } of JSON.parse(read('Bui
   const output = code.trimEnd() + '\n';
   manifest[target] = { source: hash(input), output: hash(output) };
   write(target, output);
+}
+// The packages embed whole folders, so a file left behind by a renamed bundle would ship as well.
+for (const folder of new Set(Object.keys(manifest).map(target => path.posix.dirname(target)))) {
+  for (const name of readdirSync(path.join(root, folder))) {
+    const file = folder + '/' + name;
+    if (manifest[file]) continue;
+    if (check) { stale.push(file); continue; }
+    rmSync(path.join(root, file));
+    console.log('removed ' + file);
+  }
 }
 // The tests compare these digests, so a source edited without this step fails without needing Node or npm.
 write('Build/CompactAssets/manifest.json', JSON.stringify(manifest, null, 2) + '\n');
