@@ -70,6 +70,7 @@ public static partial class MermaidSequenceRendering {
         foreach (var activation in document.Activations) {
             sequence.AddActivation(activation.ParticipantId, activation.Active, CountMessagesBefore(document, activation.Span));
             var target = sequence.Activations[sequence.Activations.Count - 1];
+            target.SourceOrder = SequenceOrder(activation.Span);
             target.Metadata["mermaid.source.line"] = activation.Span.Line.ToString(CultureInfo.InvariantCulture);
             target.Metadata["mermaid.source.column"] = activation.Span.Column.ToString(CultureInfo.InvariantCulture);
         }

@@ -109,6 +109,48 @@ public sealed class SequenceFragmentSpanTests {
         Assert.True(message.Right <= frame.Right && message.Left >= frame.Left, message.Right + " against " + frame.Right);
     }
 
+    [Fact]
+    public void AFrameHoldsASelfMessageBesideNestedActivationBars() {
+        var artifact = new SequenceArtifact { Id = "nested", Width = 1200, Layout = new SequenceLayoutPolicy(selfMessageRouting: SequenceSelfMessageRouting.Orthogonal) }
+            .AddParticipant("a", "Alpha").AddParticipant("b", "Beta");
+        artifact.Participants[0].MinimumWidth = 320;
+        for (var bar = 0; bar < 8; bar++) artifact.AddActivation("a", true, 0);
+        artifact.AddMessage("a", "a", "Check").AddBlock(SequenceArtifactBlockKind.Loop, "Retry", 0, 0);
+        var prepared = SequencePreparedCompiler.PrepareDefault(artifact); var frame = Region(prepared, "sequence-block", "Retry").Bounds;
+        var route = Assert.Single(prepared.Regions, region => region.Role == "sequence-message").Bounds;
+        Assert.True(route.Right <= frame.Right, route.Right + " against " + frame.Right);
+    }
+
+    [Theory]
+    [InlineData("loop Work\nactivate C\nA->>B: Go\ndeactivate C\nend\nA->>D: Done", true)]
+    [InlineData("activate C\nloop Work\nA->>B: Go\nend\ndeactivate C\nA->>D: Done", false)]
+    public void AFrameReachesTheActivationsWrittenInsideIt(string body, bool inside) {
+        var prepared = Prepare(Participants + body); var frame = Region(prepared, "sequence-block", "Work").Bounds;
+        var bar = prepared.Regions.First(region => region.Role == "sequence-activation").Bounds;
+        Assert.Equal(inside, frame.Right >= bar.Right + 8); Assert.True(frame.Right < Lane(prepared, "D"));
+        // The bar also starts and ends on the rows where it is written, not below the frame.
+        Assert.Equal(inside, frame.Top <= bar.Top && frame.Bottom >= bar.Bottom);
+    }
+
+    [Fact]
+    public void ALongSelfCaptionBesideTheLastLifelineWrapsInsideTheFrame() {
+        var artifact = new SequenceArtifact { Id = "edge", Layout = new SequenceLayoutPolicy(messageAlignment: TextAlignment.Right, fragmentMargin: 24) };
+        foreach (var id in new[] { "a", "b", "c", "d", "e" }) artifact.AddParticipant(id, id);
+        artifact.AddMessage("e", "e", "Writes a rather long audit record for the bank and waits for its answer").AddBlock(SequenceArtifactBlockKind.Loop, "Audit", 0, 0);
+        var prepared = SequencePreparedCompiler.PrepareDefault(artifact); var frame = Region(prepared, "sequence-block", "Audit").Bounds;
+        var message = Assert.Single(prepared.Regions, region => region.Role == "sequence-message").Bounds;
+        Assert.True(message.Right <= frame.Right, message.Right + " against " + frame.Right);
+    }
+
+    [Fact]
+    public void ATightlySpacedNoteEndsInsideItsFrame() {
+        var parsed = new MermaidParser().ParseSequence(Participants + "opt Audit\nNote over A: Kept\nend\nA->>D: Done"); var artifact = parsed.Document!.ToSequenceArtifact();
+        artifact.Layout = new SequenceLayoutPolicy(noteSpacing: 0);
+        var prepared = SequencePreparedCompiler.PrepareDefault(artifact); var frame = Region(prepared, "sequence-block", "Audit").Bounds;
+        var note = Assert.Single(prepared.Regions, region => region.Role == "sequence-note").Bounds;
+        Assert.True(note.Bottom <= frame.Bottom, note.Bottom + " against " + frame.Bottom);
+    }
+
     private static string? Role(XElement node) => (string?)node.Attribute("data-cfx-role");
     private static PreparedVisual Prepare(string source) {
         var parsed = new MermaidParser().ParseSequence(source); Assert.Empty(parsed.Diagnostics);

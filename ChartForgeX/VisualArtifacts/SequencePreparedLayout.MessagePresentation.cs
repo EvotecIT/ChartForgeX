@@ -6,7 +6,7 @@ using ChartForgeX.Typography;
 namespace ChartForgeX.VisualArtifacts;
 
 internal sealed partial class SequencePreparedLayout {
-    private void PlaceMessagePresentation(SequenceArtifact model, VisualSceneBuilder builder, ChartRect plot) {
+    private void PlaceMessagePresentation(SequenceArtifact model, VisualSceneBuilder builder) {
         foreach (var item in Messages) {
             if (item.NumberBadgeRadius <= 0) continue;
             var message = model.Messages[item.Index];var self=message.SourceId==message.TargetId;
@@ -21,7 +21,6 @@ internal sealed partial class SequencePreparedLayout {
             item.NumberBadgeBounds=badge;item.NumberTextBounds=new ChartRect(center-metrics.Width/2,item.Y-metrics.Height/2+VisualSceneTextFace.BaselineOffset(style),metrics.Width,metrics.Height);
             if(!self && Math.Abs(item.X2-item.X1)<Presentation.WrapSides*2+item.LabelBounds.Width)
                 throw new NotSupportedException("The mapped native message span cannot contain its badge and complete caption.");
-            VisualDiagramPrimitives.RequireInside(badge,plot,item.Id);
         }
     }
     private double AlignedMessageLeft(Item item, double ordinary, bool self) {

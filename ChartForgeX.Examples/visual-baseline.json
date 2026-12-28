@@ -12197,7 +12197,7 @@
         "outputScale": 1,
         "minVisiblePixels": 143220,
         "minTransparentPixels": 0,
-        "minDistinctColors": 466,
+        "minDistinctColors": 465,
         "maxEdgeInkPixels": 0
       }
     },
@@ -12247,7 +12247,7 @@
         "outputScale": 1,
         "minVisiblePixels": 310000,
         "minTransparentPixels": 0,
-        "minDistinctColors": 433,
+        "minDistinctColors": 435,
         "maxEdgeInkPixels": 0
       }
     },
@@ -12522,7 +12522,7 @@
         "outputScale": 1,
         "minVisiblePixels": 582241,
         "minTransparentPixels": 0,
-        "minDistinctColors": 715,
+        "minDistinctColors": 716,
         "maxEdgeInkPixels": 0
       }
     },

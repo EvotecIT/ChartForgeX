@@ -8,7 +8,7 @@ using ChartForgeX.Typography;
 namespace ChartForgeX.VisualArtifacts;
 
 internal sealed partial class SequencePreparedLayout {
-    // Something a fragment has to surround: a note, a nested fragment or a reference. Messages are read from their steps.
+    // Something a fragment has to surround: a note, a written activation, a nested fragment or a reference. Messages are read from their steps.
     private readonly struct SpanOccurrence {
         internal SpanOccurrence(long? order, double left, double right) { Order = order; Left = left; Right = right; }
         internal long? Order { get; }
@@ -24,11 +24,10 @@ internal sealed partial class SequencePreparedLayout {
     /// it holds, is never narrower than a readable caption, and never leaves the room its depth has in the diagram.
     /// </summary>
     private void MeasureFragmentSpans(SequenceArtifact model, VisualSceneBuilder builder, ChartRect plot, double size, double gap,
-        double noteWidth, double boxWidth, double laneWidth, double minimumLabelWidth) {
+        double noteWidth, double boxWidth, double minimumLabelWidth) {
         _blockSpans = new ChartRect[model.Blocks.Count];
         _branchOwners = model.Branches.Select(branch => BranchOwner(model, branch)).ToArray();
         if (model.Blocks.Count == 0) return;
-        var activated = ActivationDepths(model);
         var margin = Presentation.Layout?.FragmentMargin ?? gap;
         var nestingMargin = Presentation.Layout?.FragmentMargin ?? 10;
         var clearance = Math.Max(8, margin);
@@ -38,6 +37,11 @@ internal sealed partial class SequencePreparedLayout {
             var (x, width) = NoteSpan(note, noteWidth, boxWidth, gap);
             Occur(occurrences, Step(note.StepIndex), new SpanOccurrence(note.SourceOrder, x - clearance, x + width + clearance));
         }
+        for (var index = 0; index < model.Activations.Count; index++) {
+            var activation = model.Activations[index]; var bar = _writtenBars[index];
+            Occur(occurrences, Step(activation.StepIndex), new SpanOccurrence(activation.SourceOrder, bar.Left - clearance, bar.Right + clearance));
+        }
+        var messages = MeasureMessageReach(model, clearance);
         foreach (var depth in Enumerable.Range(0, model.Blocks.Count).GroupBy(index => model.Blocks[index].Depth).OrderByDescending(group => group.Key)) {
             foreach (var index in depth) {
                 var block = model.Blocks[index];
@@ -50,8 +54,9 @@ internal sealed partial class SequencePreparedLayout {
                     }
                 } else {
                     if (!block.IsEmpty)
-                        for (var step = Step(block.StartStepIndex); step <= End(block.StartStepIndex, block.EndStepIndex) && step < model.Messages.Count; step++)
-                            IncludeMessage(model, builder, activated, step, size, laneWidth, minimumLabelWidth, clearance, ref left, ref right);
+                        for (var step = Step(block.StartStepIndex); step <= End(block.StartStepIndex, block.EndStepIndex) && step < model.Messages.Count; step++) {
+                            left = Math.Min(left, messages[step].Left); right = Math.Max(right, messages[step].Right);
+                        }
                     var last = End(block.StartStepIndex, block.EndStepIndex);
                     for (var step = Step(block.StartStepIndex); step <= last + 1; step++) {
                         if (!occurrences.TryGetValue(step, out var found)) continue;
@@ -65,7 +70,9 @@ internal sealed partial class SequencePreparedLayout {
                 if (left > right) { left = room.Left; right = room.Right; }
                 left = Math.Max(room.Left, left); right = Math.Min(room.Right, right);
                 if (!IsInstant(block.Kind)) {
-                    var shortfall = CaptionMinimum(model, block, branches[index], builder, size, Math.Max(160, minimumLabelWidth)) - (right - left);
+                    // A caption that may not wrap needs its whole line.
+                    var limit = Presentation.Layout?.WrapLabels == false ? double.PositiveInfinity : Math.Max(160, minimumLabelWidth);
+                    var shortfall = CaptionMinimum(model, block, branches[index], builder, size, limit) - (right - left);
                     if (shortfall > 0) {
                         var grown = Math.Min(shortfall, room.Right - right);
                         right += grown; left = Math.Max(room.Left, left - (shortfall - grown));
@@ -79,57 +86,31 @@ internal sealed partial class SequencePreparedLayout {
         }
     }
 
-    private void IncludeMessage(SequenceArtifact model, VisualSceneBuilder builder, Dictionary<string, int> activated, int step, double size, double laneWidth,
-        double minimumLabelWidth, double clearance, ref double left, ref double right) {
-        var message = model.Messages[step];
-        double from = Lanes[message.SourceId], to = Lanes[message.TargetId];
-        // The clearance starts at the edge of an activation bar, or the frame would hug it. Nested bars step to the right.
-        var half = (Presentation.Layout?.ActivationWidth ?? 10) / 2;
-        int Depth(string id) => activated.TryGetValue(id, out var depth) ? depth : 0;
-        left = Math.Min(left, Math.Min(from - half * Math.Min(1, Depth(message.SourceId)), to - half * Math.Min(1, Depth(message.TargetId))) - clearance);
-        right = Math.Max(right, Math.Max(from + half * Depth(message.SourceId), to + half * Depth(message.TargetId)) + clearance);
-        // A participant that starts or ends here draws its whole header inside the fragment.
-        var ending = 0d;
-        foreach (var item in Participants) {
-            var participant = model.Participants[item.Index];
-            if (participant.CreatedAtMessageIndex != step && participant.DestroyedAtMessageIndex != step) continue;
-            left = Math.Min(left, item.Bounds.Left - clearance); right = Math.Max(right, item.Bounds.Right + clearance);
-            if (participant.DestroyedAtMessageIndex == step && Presentation.MirrorsParticipants) ending = item.Bounds.Width / 2;
+    /// <summary>
+    /// How far each message reaches across the page with everything drawn beside it: its line or loop, its caption and badge,
+    /// the bars it meets, and the header and open links of a participant that starts or ends there.
+    /// </summary>
+    private (double Left, double Right)[] MeasureMessageReach(SequenceArtifact model, double clearance) {
+        var reach = new (double Left, double Right)[model.Messages.Count];
+        for (var step = 0; step < reach.Length; step++) {
+            var item = Messages[step]; var bars = _barsBesideMessage[step];
+            double left = Math.Min(bars.Left, Math.Min(item.X1, item.X2)), right = Math.Max(bars.Right, Math.Max(item.X1, item.X2));
+            if (item.Text.Length > 0) { left = Math.Min(left, item.LabelBounds.Left); right = Math.Max(right, item.LabelBounds.Right); }
+            if (item.CapturedRoute != null) right = Math.Max(right, item.CapturedRoute.Bounds.Right);
+            if (item.NumberBadgeBounds is ChartRect badge) { left = Math.Min(left, badge.Left); right = Math.Max(right, badge.Right); }
+            reach[step] = (left - clearance, right + clearance);
         }
-        if (message.SourceId != message.TargetId) return;
-        // The loop is as wide as its own header asks, which an authored minimum width can make wider than the others.
-        var boxWidth = Participants.First(item => model.Participants[item.Index].Id == message.SourceId).Bounds.Width;
-        var number = Presentation.Measure(Number(model, step), builder, SequenceTextRole.Number, size).Width;
-        var badge = Presentation.UsesNumberBadges && number > 0
-            ? Presentation.BadgeRadius(SequencePreparedPresentation.NumberLabel(Number(model, step)), builder) * 2 + Presentation.BadgeClearance * 2 + Presentation.WrapSides : 0;
-        var available = Math.Min(laneWidth - 8, Math.Max(160, minimumLabelWidth));
-        var caption = Math.Min(available, Presentation.Measure(message.Text, builder, SequenceTextRole.Message, size).Width + number);
-        var reach = SequenceSelfRoutePlan.Create(Presentation.Layout, boxWidth, caption, null).Reach;
-        // An aligned caption moves inside the slot the message reserves beside its lifeline.
-        var slack = Math.Max(0, available - caption);
-        var shift = Presentation.Layout?.MessageAlignment switch { TextAlignment.Center => slack / 2, TextAlignment.Right => slack, _ => 0 };
-        left = Math.Min(left, from - boxWidth / 2);
-        right = Math.Max(right, from + Math.Max(boxWidth / 2, ending + badge + Math.Max(reach, 8 + shift + caption) + clearance));
-    }
-
-    /// <summary>The most activations each participant has open at once, in the order <c>LayoutActivations</c> opens and closes them.</summary>
-    private static Dictionary<string, int> ActivationDepths(SequenceArtifact model) {
-        var open = new Dictionary<string, int>(StringComparer.Ordinal); var deepest = new Dictionary<string, int>(StringComparer.Ordinal);
-        var changes = model.Activations.ToLookup(item => Step(item.StepIndex));
-        var deaths = model.Participants.Where(item => item.DestroyedAtMessageIndex.HasValue).ToLookup(item => item.DestroyedAtMessageIndex!.Value);
-        var steps = Math.Max(model.Messages.Count, model.Activations.Select(item => Step(item.StepIndex) + 1).DefaultIfEmpty(0).Max());
-        for (var step = 0; step < steps; step++) {
-            foreach (var change in changes[step]) Change(change.ParticipantId, change.Active ? 1 : -1);
-            if (step >= model.Messages.Count) continue;
-            var message = model.Messages[step];
-            if (message.ActivatesTarget) Change(message.TargetId, 1);
-            if (message.Deactivates) Change(message.SourceId, -1);
-            foreach (var participant in deaths[step]) open.Remove(participant.Id);
+        foreach (var header in Participants) {
+            var participant = model.Participants[header.Index];
+            Cover(participant.CreatedAtMessageIndex, header.Bounds, clearance); Cover(participant.DestroyedAtMessageIndex, header.Bounds, clearance);
         }
-        return deepest;
-        void Change(string id, int by) {
-            open.TryGetValue(id, out var depth); open[id] = depth = Math.Max(0, depth + by);
-            if (!deepest.TryGetValue(id, out var most) || depth > most) deepest[id] = depth;
+        foreach (var menu in Menus) Cover(model.Participants[menu.Owner.Index].CreatedAtMessageIndex, menu.Bounds, clearance);
+        // A loop stands beside its own header, so the frame is at least that wide.
+        var people = Participants.ToDictionary(item => model.Participants[item.Index].Id, StringComparer.Ordinal);
+        for (var step = 0; step < reach.Length; step++) if (Messages[step].SelfRoute != null) Cover(step, people[model.Messages[step].SourceId].Bounds, 0);
+        return reach;
+        void Cover(int? step, ChartRect bounds, double margin) {
+            if (step is int index) reach[index] = (Math.Min(reach[index].Left, bounds.Left - margin), Math.Max(reach[index].Right, bounds.Right + margin));
         }
     }
 

@@ -81,7 +81,7 @@ internal sealed partial class SequencePreparedLayout {
                 var height = Math.Max(36, Presentation.Measure(text, builder, SequenceTextRole.Note, size).Height + (notePadding.HasValue ? notePadding.Value * 2 : 20));
                 Notes.Add(new Item { Id = Annotation(semantics, VisualArtifactInterchangeAnnotationRole.SequenceNote, occurrence.Index),
                     Index = occurrence.Index, Text = text, Bounds = new ChartRect(x, y + 4, width, height) });
-                y += height + noteSpacing;
+                y += height + Math.Max(4, noteSpacing);
             }
             if(occurrence.Kind==3) { _activationOccurrenceY[occurrence.Index]=y; if(!model.Activations[occurrence.Index].Active)y+=4; }
             RecordFragmentContent(y);
