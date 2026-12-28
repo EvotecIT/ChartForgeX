@@ -39,6 +39,15 @@ public sealed class GitGraphNarrowFrameTests {
         void Inside(double left, double right, string what) => Assert.True(left >= -.5 && right <= frame + .5, what + " spans " + left + " to " + right + " in " + frame);
     }
 
+    [Theory]
+    [InlineData(GitGraphDirection.TopToBottom)]
+    [InlineData(GitGraphDirection.BottomToTop)]
+    public void ANarrowFrameKeepsTheRoomAboveAndBelowTheCommits(GitGraphDirection direction) {
+        var graph = GitGraphBlock.Create().Direction(direction).Size(48, 260).Padding(18, 0, 18, 0).AddBranch("main").AddCommit("a", "main").AddCommit("b", "main", new[] { "a" });
+        var commits = XDocument.Parse(graph.ToSvg()).Descendants().Where(node => Role(node) == "git-commit" && node.Attribute("cy") != null).ToArray(); Assert.Equal(2, commits.Length);
+        Assert.All(commits, commit => Assert.True(Number(commit, "cy") - Number(commit, "r") >= 0 && Number(commit, "cy") + Number(commit, "r") <= 260, commit.ToString()));
+    }
+
     private static string? Role(XElement node) => (string?)node.Attribute("data-cfx-role");
     private static double Number(XElement node, string name) => double.Parse((string)node.Attribute(name)!, CultureInfo.InvariantCulture);
 }

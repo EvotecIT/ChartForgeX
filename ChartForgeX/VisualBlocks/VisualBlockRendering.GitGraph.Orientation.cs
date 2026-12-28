@@ -30,10 +30,11 @@ internal static partial class VisualBlockRendering {
         var scale = Math.Min(graph.Options.ResolvedTheme.DataLabelFontSize / Themes.ResolvedVisualTheme.DefaultDataLabelFontSize,
             Math.Min(content.Width / Math.Max(1, branches.Count * 112), height / 96));
         var reserve = Math.Max(12, (graph.RotateCommitLabels ? 64 : 14) * scale);
-        reserve = Math.Min(reserve, Math.Max(0, (content.Width - 1) / 2));
-        var laneGap = Math.Max(1, content.Width - reserve * 2) / branches.Count;
+        // A narrow canvas gives up room beside the lanes; the room above and below the first and last commit stays.
+        var side = Math.Min(reserve, Math.Max(0, (content.Width - 1) / 2));
+        var laneGap = Math.Max(1, content.Width - side * 2) / branches.Count;
         var lanes = new Dictionary<string, double>(StringComparer.Ordinal);
-        for (var index = 0; index < branches.Count; index++) lanes[branches[index].Name] = content.X + reserve + (index + .5) * laneGap;
+        for (var index = 0; index < branches.Count; index++) lanes[branches[index].Name] = content.X + side + (index + .5) * laneGap;
         var top = y + reserve + (graph.ShowBranchLabels && graph.Direction == GitGraphDirection.TopToBottom ? 22 * scale : 0);
         var bottom = y + height - reserve - (graph.ShowBranchLabels && graph.Direction == GitGraphDirection.BottomToTop ? 22 * scale : 0);
         var columns = GitGraphColumns(graph, out var lastColumn); var step = lastColumn == 0 ? 0 : Math.Max(1, bottom - top) / lastColumn;
