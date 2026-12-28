@@ -152,7 +152,7 @@
       source: source || '',
       viewport: getState(root),
       ...(polarViewportConnected(root) ? { nativePolarViewport: nativePolarViewport(root) } : {}),
-      nativeViewport: polarViewportConnected(root) ? null : cartesianViewportConnected(root) || standaloneViewport(root) ? nativeViewportWindows(root, true)
+      nativeViewport: polarViewportConnected(root) ? null : cartesianViewportConnected(root) || standaloneViewport(root) ? capturedViewportWindows(root)
         : connectedXViewport(root) ? { x: nativeXWindow(root) } : null,
       nativeHierarchy: hierarchyConnected(root) ? hierarchySnapshot(root) : null,
       mode: root.dataset.cfxMode || '',

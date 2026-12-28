@@ -431,7 +431,7 @@
       const axis = standaloneAxis(root, name), requested = windows[name];
       const window = { minimum: Math.max(axis.fullMinimum ?? axis.minimum, requested.minimum),
         maximum: Math.min(axis.fullMaximum ?? axis.maximum, requested.maximum),
-        ...(requested.maximumInclusive === false ? { maximumInclusive: false } : {}) };
+        ...(requested.maximumInclusive === false ? { maximumInclusive: false } : {}), ...(requested.fitted ? { fitted: true } : {}) };
       const source = standaloneSourceAxis(view, name);
       if (window.minimum === source.minimum && window.maximum === source.maximum
         && (window.maximumInclusive !== false) === (source.maximumInclusive !== false)) delete view.windows[name];
@@ -468,7 +468,7 @@
     const view = standaloneViewport(root); if (!view) return false;
     const plot = view.source.dataProjection.plotBounds, windows = {};
     for (const [name, delta, size] of [['x', deltaX, plot.width], ['secondaryX', deltaX, plot.width], ['y', -deltaY, plot.height], ['secondaryY', -deltaY, plot.height]]) {
-      const axis = standaloneAxis(root, name, true); if (!axis) continue;
+      const axis = standaloneAxis(root, name, true); if (!axis || !delta) continue;
       const shift = delta / size * (axis.reversed ? -1 : 1);
       const lo = transformedAxisBound(axis, axis.fullMinimum ?? axis.minimum, false), hi = transformedAxisBound(axis, axis.fullMaximum ?? axis.maximum, true);
       const span = axis.transformedMaximum - axis.transformedMinimum;
@@ -476,7 +476,7 @@
       const full = { ...axis, transformedMinimum: lo, transformedMaximum: hi, reversed: false };
       windows[name] = { minimum: standaloneAxisValue(full, (start - lo) / (hi - lo), false), maximum: standaloneAxisValue(full, (start + span - lo) / (hi - lo), true) };
     }
-    return requestStandaloneWindow(root, windows);
+    return !Object.keys(windows).length || requestStandaloneWindow(root, windows);
   };
   const resetStandaloneViewport = root => {
     if (nativePreparationBinding(root, 'viewport')) return false;
@@ -551,7 +551,7 @@
       if (axis.scale === 'logarithmic') { minimum = Math.max(axis.fullMinimum, minimum); maximum = Math.min(axis.fullMaximum, maximum); }
       if (minimum === maximum) { const pad = Math.abs(minimum) * .05 || 1; minimum -= pad; maximum += pad; }
       else if (!values.includes(0)) { const pad = (maximum - minimum) * .05; minimum -= pad; maximum += pad; }
-      view.windows[name] = view.fits[name] = { minimum, maximum };
+      view.windows[name] = view.fits[name] = { minimum, maximum, fitted: true };
     }
     view.moved = true;
     view.points.forEach(point => { point.node.style.visibility = point.node.closest('.cfx-series-muted,.cfx-series-isolated-out') ? 'hidden' : ''; });

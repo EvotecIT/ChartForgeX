@@ -484,8 +484,11 @@
     else if (detail.action === 'reveal') revealTargets(root, detail.targets || [], false, false, detail.source || '');
     else if (detail.action === 'reveal-clear') clearReveals(root, detail.source || '');
     else if (detail.action === 'state') {
-      const state = detail.state, linked = state?.nativeViewport && detail.axes && (cartesianViewportConnected(root) || standaloneViewport(root));
-      applyInteractionState(root, linked ? { ...state, nativeViewport: linkedViewport(root, state.nativeViewport, detail.axes) } : state, false, false);
+      const state = detail.state, linked = state?.nativeViewport && detail.axes && (cartesianViewportConnected(root) || standaloneViewport(root))
+        && linkedViewport(root, state.nativeViewport, detail.axes, true);
+      // With no window left for this chart its own view stays, and the rest of the bookmark still applies.
+      const kept = linked && !cartesianAxisNames.some(name => linked[name]);
+      applyInteractionState(root, linked ? { ...state, nativeViewport: kept ? null : linked } : state, false, false, kept);
     }
     else if (detail.action === 'series') {
       const target = resolveSeriesTarget(root, detail.target);

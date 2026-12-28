@@ -1772,7 +1772,7 @@ const inset = (current.maximum - current.minimum) / 4;
 controller.setXWindow(current.minimum + inset, current.maximum - inset);
 ```
 
-Bookmarks captured from a connected chart use version 2 with one `nativeViewport` containing physical axis windows. Applying one requests that source domain through the native callback; wait for `cfxviewportchange` before treating its native scene as committed. Connected synchronized peers exchange source bounds with a matching scale, so different plot sizes and reversed X directions retain the same source window. Each host constrains the request against its own full domain. A value window is exchanged only when the reader set it and both charts share the same full value domain. Link charts whose source coordinates have the same meaning and units.
+Bookmarks captured from a connected chart use version 2 with one `nativeViewport` containing physical axis windows. Applying one requests that source domain through the native callback; wait for `cfxviewportchange` before treating its native scene as committed. Connected synchronized peers exchange source bounds with a matching scale, so different plot sizes and reversed X directions retain the same source window. Each host constrains the request against its own full domain. A value window is exchanged only when the reader set it and both charts share the same full value domain. A bookmark marks a value window that was fitted to the data with `fitted: true`, so replaying it does not turn the fit into a reader's zoom. A linked chart that can take none of a bookmark's windows keeps its own view and still restores the selection, mode and scenario. Link charts whose source coordinates have the same meaning and units.
 
 ### Native Y and XY windows
 

@@ -109,8 +109,14 @@ public sealed partial class HtmlInteractiveChartRenderer {
                 .Append(",\"height\":").Append(plot.Height.ToString("R", CultureInfo.InvariantCulture)).Append("}}");
         }
         if (prepared.CartesianOrientation == ChartOrientation.Horizontal) json.Append(",\"orientation\":\"horizontal\"");
-        if (prepared.CartesianViewport?.ValueDomain == ChartValueDomain.VisibleCategories)
-            json.Append(",\"valueDomain\":\"visibleCategories\"");
+        if (prepared.CartesianViewport is { ValueDomain: ChartValueDomain.VisibleCategories } viewport) {
+            // Value axes without a requested window were fitted, so linked charts don't take their range for a zoom.
+            var horizontal = prepared.CartesianOrientation == ChartOrientation.Horizontal;
+            var fitted = new System.Collections.Generic.List<string>();
+            if ((horizontal ? viewport.X : viewport.Y) == null) fitted.Add(horizontal ? "\"x\"" : "\"y\"");
+            if ((horizontal ? viewport.SecondaryX : viewport.SecondaryY) == null) fitted.Add(horizontal ? "\"secondaryX\"" : "\"secondaryY\"");
+            json.Append(",\"valueDomain\":\"visibleCategories\",\"fittedAxes\":[").Append(string.Join(",", fitted)).Append(']');
+        }
         AppendPreparedPolar(json, prepared);
         AppendCapturedAxis(json, "xProjection", prepared.XProjection);
         AppendCapturedAxis(json, "yProjection", prepared.YProjection);

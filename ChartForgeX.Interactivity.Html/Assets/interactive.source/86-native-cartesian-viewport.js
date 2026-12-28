@@ -18,6 +18,7 @@
     ...(axis.maximumInclusive === false ? { maximumInclusive: false } : {}) } : null;
   const nativeAxisWindow = (root, name) => nativeProjectionWindow(chartAxisProjection(root, name));
   const nativeAxisChanged = axis => !!axis && (axis.minimum !== axis.fullMinimum || axis.maximum !== axis.fullMaximum || axis.maximumInclusive === false);
+  const fullAxisWindow = axis => ({ minimum: axis.fullMinimum ?? axis.minimum, maximum: axis.fullMaximum ?? axis.maximum });
   const nativeYWindow = root => nativeAxisWindow(root, 'y');
   const nativeViewportChanged = root => cartesianAxisNames.some(name => nativeAxisChanged(chartAxisProjection(root, name)));
   const cartesianViewportConnected = root => {
@@ -28,28 +29,38 @@
     (connectedOnly ? cartesianAxisNames.filter(name => chartAxisProjection(root, name)) : cartesianAxisNames).map(name => [name, nativeAxisWindow(root, name)])),
     ...(capturedCartesianMetadata(root).valueDomain ? { valueDomain: capturedCartesianMetadata(root).valueDomain } : {}) });
   // What a linked chart needs to know about each axis: its full domain, whether it carries values, and whether the
-  // reader set its window. A window that native preparation or a legend change fitted to the data is not the reader's.
+  // reader set its window. A prepared section names the value axes it fitted to the data, and a saved page marks the
+  // windows a legend change fitted; neither is the reader's.
   const linkedAxes = root => {
     const view = standaloneViewport(root), horizontal = !!root._cfxDataProjection?.horizontal;
-    const fitted = capturedCartesianMetadata(root).valueDomain === 'visibleCategories';
+    const fitted = capturedCartesianMetadata(root).fittedAxes || [];
     return Object.fromEntries(cartesianAxisNames.map(name => [name, chartAxisProjection(root, name)]).filter(([, axis]) => axis).map(([name, axis]) => {
-      const value = horizontal === name.toLowerCase().endsWith('x'), window = view && (view.motionTarget || view.windows)[name], fit = view?.fits?.[name];
-      return [name, { minimum: axis.fullMinimum ?? axis.minimum, maximum: axis.fullMaximum ?? axis.maximum, scale: axis.scale, value,
-        set: view ? !!window && !(fit && fit.minimum === window.minimum && fit.maximum === window.maximum)
-          : nativeAxisChanged(axis) && !(value && fitted && !root._cfxValueRequests?.has(name)) }];
+      const value = horizontal === name.toLowerCase().endsWith('x');
+      const window = view && (view.motionTarget || view.windows)[name];
+      const set = view ? !!window && !window.fitted : nativeAxisChanged(axis) && !fitted.includes(name);
+      return [name, { ...fullAxisWindow(axis), scale: axis.scale, value, set }];
     }));
+  };
+  // Windows to replay later. A value window fitted to the data says so, and stays fitted when it returns.
+  const capturedViewportWindows = root => {
+    const windows = nativeViewportWindows(root, true);
+    for (const [name, axis] of Object.entries(linkedAxes(root))) if (axis.value && !axis.set
+      && (windows[name].minimum !== axis.minimum || windows[name].maximum !== axis.maximum)) windows[name].fitted = true;
+    return windows;
   };
   // A linked chart takes the category window, and returns to its own full range once the source shows all of its own.
   // A value window carries over only when the reader set it and both charts share that value domain; otherwise the
-  // chart keeps fitting its own values.
-  const linkedViewport = (root, source, links) => {
+  // chart keeps fitting its own values. A bookmark also reaches axes without gestures, and keeps a window this chart
+  // cannot show so that the whole bookmark is declined.
+  const linkedViewport = (root, source, links, bookmark = false) => {
     const view = standaloneViewport(root), own = linkedAxes(root), viewport = {};
     const whole = links && !Object.values(links).some(axis => axis.set);
     if (view && whole) view.fits = {};
-    for (const name of nativePreparationBinding(root, 'viewport')?.axes || cartesianAxisNames) {
+    const gestures = nativePreparationBinding(root, 'viewport')?.axes || cartesianAxisNames;
+    for (const name of cartesianAxisNames) {
       const axis = own[name], link = links?.[name];
-      if (!axis) continue;
-      const full = () => view ? standaloneSourceAxis(view, name) : { minimum: axis.minimum, maximum: axis.maximum };
+      if (!axis || !bookmark && !gestures.includes(name) && !(whole && axis.set)) continue;
+      const full = () => view ? nativeProjectionWindow(standaloneSourceAxis(view, name)) : { minimum: axis.minimum, maximum: axis.maximum };
       let window = source[name];
       if (whole) window = full();
       else if (links && (axis.value || link?.value)) {
@@ -58,11 +69,10 @@
         if (!link.set) {
           if (!axis.set) continue;
           const fit = view?.fits?.[name];
-          window = full();
-          if (fit) view.fits[name] = window = { minimum: Math.max(window.minimum, fit.minimum), maximum: Math.min(window.maximum, fit.maximum) };
+          window = fit || full();
         }
       } else if (link && !link.set) window = full();
-      if (validSourceAxisWindow(window, chartAxisProjection(root, name))) viewport[name] = window;
+      if (bookmark ? window : validSourceAxisWindow(window, chartAxisProjection(root, name))) viewport[name] = window;
     }
     if (source.valueDomain !== undefined) viewport.valueDomain = source.valueDomain;
     return viewport;
@@ -100,7 +110,6 @@
       },
       beforeCommit: () => payload.kind === 'reset' ? selectionSignature(root) : '',
       committed: (_, previousSelection) => {
-        root._cfxValueRequests = new Set(payload.kind === 'reset' ? [] : [...(root._cfxValueRequests || []), ...payload.axes]);
         if (payload.kind === 'reset') { emitHostEvent(root, 'cfxreset', {}); publishResetSelection(root, previousSelection); }
         if (sync) emitSync(root, { action: 'viewport', state: getState(root), xWindow: nativeXWindow(root), yWindow: nativeYWindow(root), viewport: nativeViewportWindows(root, true) });
       }
@@ -116,8 +125,9 @@
     if (!axes.length || axes.some(name => !validSourceAxisWindow(viewport[name], chartAxisProjection(root, name)))) return false;
     const valueDomain = viewportValuePolicy(root, viewport.valueDomain);
     if (!valueDomain) return false;
+    // A fitted window asks for the full range again, so the host fits it afresh instead of keeping the old bounds.
     const sourceViewport = Object.freeze(Object.fromEntries(axes.map(name => [name,
-      nativeSourceWindow(viewport[name])])));
+      nativeSourceWindow(viewport[name].fitted ? fullAxisWindow(chartAxisProjection(root, name)) : viewport[name])])));
     return requestCartesianViewport(root, { kind: 'window', axes: Object.freeze(axes), sourceViewport, valueDomain }, sync, accepted);
   };
   const requestViewportReset = root => {

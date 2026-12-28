@@ -42,11 +42,11 @@
     drillTemplate: (root, id) => [root, chartLifetimes.get(root)?.adaptive?.wide].map(owner => owner && Array.from(owner.children)
       .find(node => node instanceof HTMLTemplateElement && node.dataset.cfxDrillChild === id)).find(Boolean) || null,
     captureView: root => ({ selected: selectedTargets(root), state: getState(root),
-      windows: standaloneViewport(root) ? nativeViewportWindows(root, true) : null }),
+      windows: standaloneViewport(root) ? capturedViewportWindows(root) : null }),
     restoreView: (root, view) => {
       refreshKeyboardNavigation(root); refreshTooltipPosition(root);
       if (view.windows && standaloneViewport(root)) {
-        if (JSON.stringify(nativeViewportWindows(root, true)) !== JSON.stringify(view.windows)) requestNativeCartesianWindow(root, view.windows, false);
+        if (JSON.stringify(capturedViewportWindows(root)) !== JSON.stringify(view.windows)) requestNativeCartesianWindow(root, view.windows, false);
       } else applyViewport(root, Object.assign({}, view.state));
       if (selectedTargets(root).map(targetKey).join('\n') !== view.selected.map(targetKey).join('\n')) {
         applySelectionSetByTargets(root, view.selected, true); syncSelectionAppearance(root);
