@@ -348,7 +348,7 @@ internal static partial class VisualArtifactInterchangeJson {
     private static VisualArtifactInterchangeSequenceArtifact? ReadSequenceArtifact(Dictionary<string, GeoJsonValue> root) {
         var item = OptionalObject(root, "sequence");
         return item == null ? null : new VisualArtifactInterchangeSequenceArtifact {
-            LifelineStroke=ReadSequenceLifelineStroke(item),
+            LifelineStroke=ReadSequenceLifelineStroke(item), ShowNavigationLinks = OptionalBool(item, "showNavigationLinks") == true,
             NoteShadow = ReadDropShadow(item,"noteShadow"),
             FragmentTabShadow = ReadDropShadow(item,"fragmentTabShadow"),
             BackgroundShadow = ReadDropShadow(item,"backgroundShadow"), Layout = ReadSequenceLayout(item), Typography = ReadSequenceTypography(item),

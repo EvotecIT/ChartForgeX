@@ -118,6 +118,8 @@ public sealed class VisualArtifactInterchangeSequenceArtifact {
     public ChartForgeX.Effects.VisualDropShadow? FragmentTabShadow { get; set; }
     /// <summary>Gets or sets immutable rect-background shadow facts.</summary>
     public ChartForgeX.Effects.VisualDropShadow? BackgroundShadow { get; set; }
+    /// <summary>Gets or sets whether SVG and PNG draw participant links as open lists; true requires version 2.</summary>
+    public bool ShowNavigationLinks { get; set; }
     /// <summary>Gets or sets the immutable native lifeline stroke, independently of source metadata and geometry.</summary>
     public ChartForgeX.Core.ChartStrokeStyle? LifelineStroke {get;set;}
     /// <summary>Gets or sets the immutable native theme captured only with a nonempty sequence presentation policy.</summary>

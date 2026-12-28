@@ -18,6 +18,11 @@ public sealed partial class SequenceArtifact {
     /// </summary>
     public bool ShowNavigationLinks { get; set; }
 
+    /// <summary>The same sequence for one preparation that leaves the open lists out. It shares every record with this one.</summary>
+    internal SequenceArtifact WithoutDrawnNavigationLinks() {
+        var copy = (SequenceArtifact)MemberwiseClone(); copy.ShowNavigationLinks = false; return copy;
+    }
+
     private VisualTheme _theme = VisualTheme.Graphite();
     private ThemeMode _themeMode;
 

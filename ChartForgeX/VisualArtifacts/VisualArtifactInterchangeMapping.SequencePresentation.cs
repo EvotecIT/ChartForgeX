@@ -17,7 +17,6 @@ public static partial class VisualArtifactInterchangeMapping {
         ||source.Participants.Any(item=>item.Card!=null||item.Stereotype!=null||item.Symbol!=null||item.Fill.HasValue||item.MinimumWidth.HasValue)
         ||source.Blocks.Any(item=>SequencePreparedLayout.IsInstant(item.Kind));
     private static void MapSequenceNativePresentation(VisualArtifactInterchangeEnvelope target,SequenceArtifact source,VisualRenderContext? context=null) {
-        if(source.ShowNavigationLinks)target.Extensions["chartforgex.sequence.showNavigationLinks"]="true";
         if(!HasSequenceNativePresentation(source))return;
         if(context!=null&&HasSequenceCapturedPolicy(source)) {
             var captured = new SequencePreparedPresentation(source,context);

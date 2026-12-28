@@ -45,6 +45,32 @@ public sealed class SequenceMenuPictureTests {
         Assert.DoesNotContain(restored.Metadata.Keys, key => key.Contains("showNavigationLinks"));
     }
 
+    [Fact]
+    public void TheSettingLeavesTheMetadataOfTheCallerAlone() {
+        const string Key = "chartforgex.sequence.showNavigationLinks";
+        var sequence = Sequence(); sequence.Metadata[Key] = "mine"; sequence.ShowNavigationLinks = true;
+        var restored = VisualArtifactInterchangeEnvelope.FromJson(sequence.ToVisualArtifact().ToInterchangeJson()).ToSequenceArtifact();
+        Assert.True(restored.ShowNavigationLinks); Assert.Equal("mine", restored.Metadata[Key]);
+        sequence.ShowNavigationLinks = false; sequence.Metadata[Key] = "true";
+        Assert.False(VisualArtifactInterchangeEnvelope.FromJson(sequence.ToVisualArtifact().ToInterchangeJson()).ToSequenceArtifact().ShowNavigationLinks);
+    }
+
+    [Fact]
+    public void TheNavigationPageKeepsThePaddingOfTheSequence() {
+        var sequence = Sequence(); sequence.Padding = 80; var closed = sequence.ToNavigationHtmlPage();
+        sequence.ShowNavigationLinks = true; Assert.Equal(closed, sequence.ToNavigationHtmlPage()); Assert.True(sequence.ShowNavigationLinks);
+    }
+
+    [Fact]
+    public void AnUnwrappedMenuEntryWidensItsLane() {
+        const string Label = "The dashboard with every open order of the last thirty days, by region and by customer";
+        var sequence = Sequence(); sequence.Layout = new SequenceLayoutPolicy(wrapLabels: false); sequence.ShowNavigationLinks = true;
+        sequence.Participants[0].NavigationLinks = new[] { new VisualNavigationLink(Label, "https://example.invalid/d") };
+        Assert.Contains(XDocument.Parse(sequence.ToSvg()).Descendants(), node => node.Name.LocalName == "text" && node.Value == Label); Assert.NotEmpty(sequence.ToPng());
+    }
+
+    private static SequenceArtifact Sequence() => new SequenceArtifact { Id = "s" }.AddParticipant("a", "A").AddParticipant("b", "B").AddMessage("a", "b", "Save");
+
     private static bool Role(XElement node, string role) => node.DescendantsAndSelf().Any(item => (string?)item.Attribute("data-cfx-role") == role)
         || node.Ancestors().Take(2).Any(item => (string?)item.Attribute("data-cfx-role") == role);
     private static VisualArtifact Render(string source) {

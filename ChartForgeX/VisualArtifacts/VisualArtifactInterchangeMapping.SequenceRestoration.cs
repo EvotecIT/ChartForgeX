@@ -33,7 +33,7 @@ public static partial class VisualArtifactInterchangeMapping {
         var sequence=SequenceArtifact.Create(envelope.Id).Title(envelope.Title).Subtitle(envelope.Subtitle)
             .Width(SourceBound(envelope,"width",envelope.Width)).Height(SourceBound(envelope,"height",envelope.Height));
         sequence.Padding=NativeNumber(envelope.Extensions,"padding",sequence.Padding,false);
-        sequence.ShowNavigationLinks=envelope.Extensions.TryGetValue("chartforgex.sequence.showNavigationLinks",out var shown)&&shown=="true";
+        sequence.ShowNavigationLinks=envelope.Sequence.ShowNavigationLinks;
         sequence.Layout=envelope.Sequence.Layout;sequence.Typography=envelope.Sequence.Typography;
         if(envelope.Sequence.Theme!=null) {
             sequence.Theme=envelope.Sequence.Theme;sequence.ThemeMode=envelope.Sequence.ThemeMode!.Value;
@@ -47,7 +47,7 @@ public static partial class VisualArtifactInterchangeMapping {
         }
         sequence.Accessibility.Name=envelope.AccessibleName;sequence.Accessibility.Description=envelope.AccessibleDescription;
         sequence.Accessibility.Language=envelope.Language;sequence.Accessibility.IsDecorative=envelope.IsDecorative;
-        CopyFacts(envelope.Extensions,sequence.Metadata);sequence.Metadata.Remove("chartforgex.sequence.showNavigationLinks");RestoreSequencePaint(sequence,envelope.Extensions);
+        CopyFacts(envelope.Extensions,sequence.Metadata);RestoreSequencePaint(sequence,envelope.Extensions);
         sequence.Paint.LifelineStroke=envelope.Sequence.LifelineStroke;
         sequence.Paint.NoteShadow = envelope.Sequence.NoteShadow;
         sequence.Paint.FragmentTabShadow = envelope.Sequence.FragmentTabShadow;
