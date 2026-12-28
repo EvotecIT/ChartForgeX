@@ -77,14 +77,20 @@ internal static partial class MermaidGanttParser {
         var ranges = new List<(DateTime Start, DateTime End)>();
         var excluded = CalendarTokens(document.Excludes, document.DateFormat, document.DateAnchor);
         if (excluded.Count == 0 || first.Year < 9990 && first.AddYears(6) <= last) return ranges;
-        var isExcluded = ExcludedDays(document, excluded); DateTime? start = null; var day = first.Date;
-        for (; day < last; day = day.AddDays(1)) {
+        var isExcluded = ExcludedDays(document, excluded); DateTime? start = null; var end = first.Date;
+        // Each day is asked about at the time the schedule starts, so an exclusion that names a time shades the days it moves.
+        for (var day = first; day.Date < last; day = day.AddDays(1)) {
             MermaidResourceGuard.Checkpoint();
-            if (isExcluded(day)) { start ??= day; continue; }
-            if (start.HasValue) ranges.Add((start.Value, day));
-            start = null;
+            var lastDay = day.Date == DateTime.MaxValue.Date;
+            end = lastDay ? DateTime.MaxValue : day.Date.AddDays(1);
+            if (isExcluded(day)) start ??= day.Date;
+            else {
+                if (start.HasValue) ranges.Add((start.Value, day.Date));
+                start = null;
+            }
+            if (lastDay) break;
         }
-        if (start.HasValue) ranges.Add((start.Value, day));
+        if (start.HasValue) ranges.Add((start.Value, end));
         return ranges;
     }
 

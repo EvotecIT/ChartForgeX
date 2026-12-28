@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Linq;
 using System.Xml.Linq;
 using ChartForgeX.Core;
+using ChartForgeX.Interactivity.Html;
 using ChartForgeX.Mermaid;
 using ChartForgeX.VisualArtifacts;
 using ChartForgeX.Rendering;
@@ -67,6 +68,46 @@ public sealed class MermaidGanttCompactRowsTests {
         chart.Options.Gantt.CompactRows = true;
         var tops = Tops(); Assert.Equal(tops[0], tops[1]); Assert.NotEqual(tops[0], tops[2]);
         Assert.NotEmpty(chart.ToPng());
+    }
+
+    [Fact]
+    public void NothingThatStartsAtAMilestoneCoversIt() {
+        var xml = Svg("---\ndisplayMode: compact\n---\ngantt\ndateFormat YYYY-MM-DD\nBuild :2028-01-03, 2d\nReview :milestone, 2028-01-05, 0d\nSign off :milestone, 2028-01-05, 0d\nShip :2028-01-05, 2d", out _);
+        // A covered milestone has no room for its name.
+        foreach (var name in new[] { "Build", "Review", "Sign off", "Ship" }) Assert.Contains(xml.Descendants(), node => node.Name.LocalName == "text" && node.Value == name);
+    }
+
+    [Fact]
+    public void AnExclusionWithATimeShadesTheDayItMoves() {
+        var xml = Svg("gantt\ndateFormat YYYY-MM-DD HH:mm\nexcludes 2028-02-15 12:00\nWork :2028-02-14 12:00, 3d", out var chart);
+        var band = Assert.Single(chart.Annotations, item => item.Kind == ChartAnnotationKind.VerticalBand);
+        Assert.Equal(new DateTime(2028, 2, 15).ToOADate(), band.Value); Assert.Equal(new DateTime(2028, 2, 16).ToOADate(), band.EndValue);
+        Assert.Single(xml.Descendants(), node => Role(node) == "annotation-band");
+    }
+
+    [Fact]
+    public void TheLastDayOfTheCalendarCanBeExcluded() {
+        Svg("gantt\ndateFormat YYYY-MM-DD HH:mm\nexcludes friday\nWork :9999-12-30 00:00, 9999-12-31 12:00", out var chart);
+        Assert.Contains(chart.Annotations, item => item.Kind == ChartAnnotationKind.VerticalBand && item.Label == "Excluded 9999-12-31");
+    }
+
+    [Fact]
+    public void WithoutRowNamesADataLabelStaysOnTheTask() {
+        var day = new DateTime(2028, 2, 7); var chart = Chart.Create().Size(800, 320).AddGanttTask("One", day, day.AddDays(4), .5);
+        chart.Options.Gantt.CompactRows = true; chart.Options.YAxis.Visible = false; chart.Series[0].ShowDataLabels = true;
+        Assert.Contains(XDocument.Parse(chart.ToSvg()).Descendants(), node => node.Name.LocalName == "text" && node.Value == "50%");
+    }
+
+    [Fact]
+    public void AnEditablePageKeepsTheRowHeightWhenEveryTaskGetsItsRow() {
+        const string Header = "---\ndisplayMode: compact\n---\n";
+        var source = "gantt\ndateFormat YYYY-MM-DD\n" + string.Join("\n", Enumerable.Range(1, 9).Select(day => "Task " + day + " :2028-03-0" + day + ", 1d"));
+        double[] Heights(string text) {
+            Svg(text, out var chart); var html = chart.ToInteractiveHtmlFragment(options => options.ScheduleEditing.Enabled = true); var start = html.IndexOf("<svg", StringComparison.Ordinal);
+            var svg = XDocument.Parse(html.Substring(start, html.IndexOf("</svg>", start, StringComparison.Ordinal) + 6 - start));
+            return svg.Descendants().Where(node => Role(node) == "gantt-task-shape").Select(node => Number(node.DescendantsAndSelf().First(item => item.Attribute("height") != null), "height")).ToArray();
+        }
+        var own = Heights(source); Assert.Equal(9, own.Length); Assert.Equal(own, Heights(Header + source));
     }
 
     [Theory]

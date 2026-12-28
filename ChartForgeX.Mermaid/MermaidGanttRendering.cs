@@ -70,8 +70,9 @@ public static class MermaidGanttRendering {
         var color = document.Configuration.Last("themeVariables.excludeBkgColor") is { } setting && setting.IsString && MermaidStyleValues.IsColor(setting.Value!)
             ? ChartColorText.Parse(setting.Value!) : (ChartColor?)null;
         foreach (var (start, end) in MermaidGanttParser.ExcludedRanges(document, first, last)) {
+            var final = end.AddTicks(-1).Date;
             var label = "Excluded " + start.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
-                + (end.AddDays(-1) > start ? " to " + end.AddDays(-1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : string.Empty);
+                + (final > start ? " to " + final.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : string.Empty);
             chart.AddAnnotation(new ChartAnnotation(ChartAnnotationKind.VerticalBand, start.ToOADate(), end.ToOADate(), label,
                 color ?? ChartColor.Black, color.HasValue ? 1 : ExcludedDayOpacity, showLabel: false) { UsesThemeColor = !color.HasValue });
         }

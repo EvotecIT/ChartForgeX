@@ -25,10 +25,12 @@ internal static partial class VisualScheduleCompiler {
     private static int PackRangeRows(Chart chart, IReadOnlyList<RangeItem> items) {
         var rows = 0;
         foreach (var run in SectionRuns(chart, items)) {
-            var ends = new List<double>();
+            var ends = new List<double>(); var instants = new List<bool>();
             foreach (var item in run.OrderBy(item => item.Start).ThenBy(item => item.Index)) {
-                var row = ends.FindIndex(end => item.Start >= end);
-                if (row < 0) { row = ends.Count; ends.Add(item.End); } else ends[row] = item.End;
+                // An item that starts where a milestone stands would cover it.
+                var instant = item.End == item.Start; var row = 0;
+                while (row < ends.Count && (item.Start < ends[row] || instants[row] && item.Start == ends[row])) row++;
+                if (row == ends.Count) { ends.Add(item.End); instants.Add(instant); } else { ends[row] = item.End; instants[row] = instant; }
                 item.Row = rows + row;
             }
             rows += ends.Count;
@@ -40,7 +42,6 @@ internal static partial class VisualScheduleCompiler {
     private static Dictionary<int, PlacedLabel> CompactCaptions(Chart chart, VisualRenderContext context, VisualSceneBuilder builder, ChartRect plot,
         IReadOnlyList<(RangeItem Item, ChartRect Bounds)> marks, ChartValueFormat completion) {
         var captions = new Dictionary<int, PlacedLabel>();
-        if (!chart.Options.ShowAxes || !chart.Options.YAxis.Visible) return captions;
         var obstacles = marks.Select(mark => new LabelObstacle(VisualStateSceneTools.SourceId(mark.Item.Index, 0), mark.Bounds)).ToList();
         var requests = marks.Select(mark => {
             var series = chart.Series[mark.Item.Index]; var style = VisualStateSceneTools.TickStyle(chart, context); var text = series.Name;

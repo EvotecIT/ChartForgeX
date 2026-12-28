@@ -126,7 +126,8 @@ internal static partial class VisualScheduleCompiler {
                 if (context.CaptureScheduleRows) builder.AddRegion(new VisualSemanticRegion("schedule-lane-" + item.Index, "schedule-lane",
                     new ChartRect(plot.Left, center - slot / 2, plot.Width, slot), chart.Series[item.Index].Name));
             }
-            var captions = compact ? CompactCaptions(chart, context, builder, plot, items.Where(item => !item.Marker && item.End >= min && item.Start <= max)
+            // Without row names the tasks keep their ordinary data labels.
+            var captions = compact && chart.Options.ShowAxes && chart.Options.YAxis.Visible ? CompactCaptions(chart, context, builder, plot, items.Where(item => !item.Marker && item.End >= min && item.Start <= max)
                 .Select(item => (item, RangeBounds(chart, item, plot, Project, slot, height))).ToArray(), completionFormat) : null;
             foreach (var item in items) {
                 if (item.Marker) continue;
