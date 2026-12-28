@@ -153,6 +153,24 @@ public sealed class LinkedReaderWindowBrowserTests {
     }
 
     [BrowserFact]
+    public async Task ABookmarkWithoutAValueWindowLeavesTheLinkedChartsFitAlone() {
+        if (!Enabled) return;
+        await using var session = await OpenSavedAsync(Lines(), Lines().AddLine("Large", Points(70, 75, 78, 71, 79, 74, 72, 76))); var page = session.Page;
+        await page.EvaluateAsync("()=>charts[1].root.querySelector('[data-cfx-role=legend-item][data-cfx-series=\"1\"]').dispatchEvent(new MouseEvent('click',{bubbles:true}))");
+        await SettlePresentationAsync(page);
+        var fit = (await ViewAsync(page, 1)).GetProperty("y"); var low = fit.GetProperty("minimum").GetDouble(); var high = fit.GetProperty("maximum").GetDouble();
+        Assert.True(high < 79);
+        await page.EvaluateAsync("""
+            ()=>{const apply=(chart,nativeViewport,sync)=>chart.root.dispatchEvent(new CustomEvent('cfx-apply-state',{detail:{snapshot:{version:2,nativeViewport},sync}}));
+                apply(charts[1],{y:{minimum:20,maximum:40}},false);apply(charts[0],{x:{minimum:1,maximum:8}},true);}
+            """);
+        await AssertViewAsync(page, 1, 1, 8, 20, 40);
+        await page.EvaluateAsync("()=>charts[0].setXWindow(2,7)");
+        await AssertViewAsync(page, 1, 2, 7, low, high);
+        AssertNoConsoleErrors(session);
+    }
+
+    [BrowserFact]
     public async Task ALateReplyForAnOlderBookmarkKeepsTheNewerSelection() {
         if (!Enabled) return;
         // The horizontal chart shares neither axis with its peer, so its bookmark applies there without a host request.

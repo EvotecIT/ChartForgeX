@@ -18,6 +18,7 @@ public sealed class BarCrosshairBrowserTests {
     [InlineData("horizontal", true, new double[] { 124, -60, 90 })]
     [InlineData("secondary", true, new double[] { 124, -60, 90 })]
     [InlineData("lollipop", false, new double[] { 124, -60, 90 })]
+    [InlineData("unmarked lollipop", false, new double[] { 124, -60, 90 })]
     // A stacked segment is marked at its own outer end: 40 on top of 30, and -30 below the baseline.
     [InlineData("stacked", false, new double[] { 70, -30, 60 })]
     // A waterfall step is marked at the running level it reaches.
@@ -107,6 +108,10 @@ public sealed class BarCrosshairBrowserTests {
         switch (shape) {
             case "horizontal": return chart.AddHorizontalBar("Readings", Points(124, -60, 90));
             case "lollipop": return chart.AddLollipop("Readings", Points(124, -60, 90));
+            case "unmarked lollipop":
+                chart.AddLollipop("Readings", Points(124, -60, 90));
+                chart.Series[0].Markers.Enabled = false;
+                return chart;
             case "waterfall": return chart.AddWaterfall("Steps", Points(50, 30, -20));
             case "range": return chart.AddRangeBar("Ranges", new[] { new ChartInterval(1, 10, 30), new ChartInterval(2, 20, 60), new ChartInterval(3, 35, 90) });
             case "stacked":

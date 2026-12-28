@@ -56,12 +56,12 @@
   const linkedViewport = (root, source, links, bookmark = false) => {
     const view = standaloneViewport(root), own = linkedAxes(root), viewport = {};
     const whole = links && !Object.values(links).some(axis => axis.set);
-    if (view && whole) view.fits = {};
     const gestures = nativePreparationBinding(root, 'viewport')?.axes || cartesianAxisNames;
     for (const name of cartesianAxisNames) {
       const axis = own[name], link = links?.[name];
       if (!axis || !bookmark && !gestures.includes(name) && !(whole && axis.set)) continue;
       if (bookmark && link && !source[name]) continue; // The bookmark leaves this axis alone.
+      if (view && whole) delete view.fits[name];
       const full = () => view ? nativeProjectionWindow(standaloneSourceAxis(view, name)) : { minimum: axis.minimum, maximum: axis.maximum };
       let window = source[name];
       if (whole) window = full();

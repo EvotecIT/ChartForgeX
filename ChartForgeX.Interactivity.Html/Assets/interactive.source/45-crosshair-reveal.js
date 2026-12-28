@@ -256,7 +256,7 @@
     ? candidates.observation : tooltipAcquiresPoint(root, candidates.native) ? candidates.native : null);
   // A bar reads at the end that carries its value, not at its middle: the end away from its baseline, a stacked
   // segment's own outer end, a waterfall step's running level, the start a range bar's value pill names, and a
-  // lollipop's marker.
+  // lollipop's marker, or its stem where markers are off.
   const barValueEnd = (root, { node }) => {
     const data = node.dataset, kind = (data.cfxKind || '').toLowerCase(), range = kind === 'rangebar';
     if (!range && !['bar', 'horizontalbar', 'waterfall', 'lollipop'].includes(kind)) return null;
@@ -264,8 +264,8 @@
     for (const motion of node.getAnimations?.() || []) if (motion.id === 'cfx-enter') motion.finish();
     const horizontal = root._cfxDataProjection?.horizontal, dot = node.querySelector('[data-cfx-role="lollipop-marker"]')?.getBoundingClientRect();
     if (dot) return horizontal ? { x: dot.left + dot.width / 2 } : { y: dot.top + dot.height / 2 };
-    const box = nativeRegionScreenBox(node) || node.getBoundingClientRect(), base = Number(data.cfxStart ?? data.cfxBase ?? 0);
-    const rises = Number(data.cfxEnd ?? data.cfxStackEnd ?? data.cfxValue ?? data.cfxY) >= base;
+    const box = node.querySelector('[data-cfx-role="lollipop-stem"]')?.getBoundingClientRect() || nativeRegionScreenBox(node) || node.getBoundingClientRect();
+    const base = Number(data.cfxStart ?? data.cfxBase ?? 0), rises = Number(data.cfxEnd ?? data.cfxStackEnd ?? data.cfxValue ?? data.cfxY) >= base;
     const high = (rises !== range) !== !!tooltipMetadata(node).series?.[Number(data.cfxSeries)]?.reversed;
     return horizontal ? { x: high ? box.right : box.left } : { y: high ? box.top : box.bottom };
   };
