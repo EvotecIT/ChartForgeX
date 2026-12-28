@@ -163,7 +163,7 @@ Core commands:
 | `subtitle <text>` | Sets topology subtitle. |
 | `viewport <width>x<height> [padding]` | Sets viewport. |
 | `layout <mode> [direction]` | Sets topology layout. |
-| `group <id> <label> [status:<status>] [color:<hex>] [icon:<id>]` | Adds a group. |
+| `group <id> <label> [status:<status>] [color:<hex>] [icon:<id>] [width:<number>] [height:<number>]` | Adds a group. Width and height default to 260 and 160; a layered layout treats them as the smallest size. |
 | `node <id> <label> [kind:<kind>] [status:<status>] [group:<id>] [subtitle:<text>] [icon:<id>] [symbol:<text>] [badge:<text>]` | Adds a node. |
 | `edge <source> -> <target> [label] [kind:<kind>] [status:<status>] [direction:<direction>]` | Adds an edge. |
 

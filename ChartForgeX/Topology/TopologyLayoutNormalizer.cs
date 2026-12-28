@@ -24,12 +24,14 @@ internal static class TopologyLayoutNormalizer {
     internal static void FitViewport(TopologyChart chart, TopologyRenderOptions? options) =>
         FitViewportForRenderedContent(chart, options ?? new TopologyRenderOptions());
 
-    public static void Normalize(TopologyChart chart, TopologyRenderOptions? options = null) {
+    /// <summary>Finishes a layout; <paramref name="settleGroups"/> runs once nodes and shells have their final sizes.</summary>
+    public static void Normalize(TopologyChart chart, TopologyRenderOptions? options = null, Action? settleGroups = null) {
         options ??= new TopologyRenderOptions();
         ExpandGroupsForNodes(chart);
         ResolveGroupHeaderOverlaps(chart, options);
         ResolveNodeOverlaps(chart);
         ExpandGroupsForNodes(chart);
+        settleGroups?.Invoke();
         FitViewportForRenderedContent(chart, options);
     }
 

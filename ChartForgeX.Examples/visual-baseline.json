@@ -6609,9 +6609,9 @@
         "frameFontRequest": "Archivo, \"Segoe UI Variable Text\", \"Segoe UI\", system-ui, -apple-system, sans-serif|400|normal|\nArchivo, \"Segoe UI Variable Text\", \"Segoe UI\", system-ui, -apple-system, sans-serif|400|normal|13|\nArchivo, \"Segoe UI Variable Text\", \"Segoe UI\", system-ui, -apple-system, sans-serif|600|normal|\nArchivo, \"Segoe UI Variable Text\", \"Segoe UI\", system-ui, -apple-system, sans-serif|600|normal|17|",
         "frameFontFingerprint": "DAA5877E87BF7509ED49F265A6447744E1AC70B663CDC9C99776C9207784E7A7"
       },
-      "width": 1120,
+      "width": 1157,
       "height": 620,
-      "logicalWidth": 1120.0,
+      "logicalWidth": 1157.0,
       "logicalHeight": 620.0,
       "svg": {
         "minVisualNodes": 36,
@@ -6620,9 +6620,9 @@
       },
       "png": {
         "outputScale": 1,
-        "minVisiblePixels": 347200,
+        "minVisiblePixels": 358670,
         "minTransparentPixels": 0,
-        "minDistinctColors": 1002,
+        "minDistinctColors": 1036,
         "maxEdgeInkPixels": 0
       }
     },

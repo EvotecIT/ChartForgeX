@@ -18,7 +18,7 @@ internal static partial class TopologyLayoutEngine {
         // Explicitly positioned diagrams keep their authored geometry. Compound automatic
         // layout applies only while the entire layout tree is automatic.
         if (chart.Nodes.Any(node => node.HasPositionOverride || !IsUnset(node.X) || !IsUnset(node.Y))
-            || chart.Groups.Any(group => group.HasPositionOverride || group.X != 0 || group.Y != 0 || group.Width > 0 || group.Height > 0)) return false;
+            || chart.Groups.Any(group => group.HasPositionOverride || group.X != 0 || group.Y != 0)) return false;
         var hierarchy = TopologyGroupHierarchy.Validate(chart.Groups.Select(group => (group.Id, group.ParentGroupId)));
         if (!hierarchy.IsValid) throw new TopologyValidationException(hierarchy);
         var groups = chart.Groups.ToDictionary(group => group.Id, StringComparer.Ordinal);
@@ -119,14 +119,17 @@ internal static partial class TopologyLayoutEngine {
                 var parent = groups[parentId];
                 var compartment = parent.Presentation == TopologyGroupPresentation.Compartment;
                 var labelWidth = compartment || !parent.ShowLabel ? 0 : EstimateTextWidth(parent.Label, 12, true, chart.TextMeasurement) + 48;
-                parent.Width = Math.Max(Math.Max(190, width + 48), labelWidth);
-                parent.Height = Math.Max(80, height + 48);
+                // An authored size without a position is the smallest shell.
+                var minimumWidth = parent.Width; var minimumHeight = parent.Height;
+                parent.Width = Math.Max(Math.Max(Math.Max(190, width + 48), labelWidth), minimumWidth);
+                parent.Height = Math.Max(Math.Max(80, height + 48), minimumHeight);
                 if (!compartment && TopologyGroupHeader.IsDrawn(localOptions)) {
                     insetY = TopologyGroupHeader.ReservedBounds(chart, parent, localOptions).Bottom - parent.Y + 12;
-                    parent.Height = Math.Max(80, height + insetY + 24);
+                    parent.Height = Math.Max(Math.Max(80, height + insetY + 24), minimumHeight);
                 }
                 // A shell wider than its content, because of its title or least width, keeps the content in the middle.
-                if (aligned) insetX = (parent.Width - width) / 2;
+                if (aligned || minimumWidth > 0) insetX = (parent.Width - width) / 2;
+                if (minimumHeight > 0) insetY += Math.Max(0, parent.Height - height - insetY - 24) / 2;
                 parent.X = 0; parent.Y = 0;
             } else {
                 insetX = chart.Viewport.Padding;

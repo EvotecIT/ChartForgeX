@@ -8,10 +8,9 @@ namespace ChartForgeX.Topology;
 
 internal static partial class TopologyLayoutEngine {
     private static void ApplyLayered(TopologyChart chart, TopologyRenderOptions? options, bool inferRoutes = true, bool ranksPrepared = false, LayeredResponsibilityBands? responsibilityBands = null, ISet<string>? regionItems = null) {
-        // Fully automatic grouped diagrams follow their dependency graph before shells are packed;
-        // otherwise unrelated kind defaults can put a database before the service that calls it.
-        var automaticLayout = chart.Groups.All(group => group.X == 0 && group.Y == 0 && group.Width <= 0 && group.Height <= 0)
-            && chart.Nodes.All(node => IsUnset(node.X) && IsUnset(node.Y));
+        // Automatic nodes follow their dependency graph before shells are packed; otherwise
+        // unrelated kind defaults can put a database before the service that calls it.
+        var automaticLayout = chart.Nodes.Any(node => IsUnset(node.X) && IsUnset(node.Y));
         if (!ranksPrepared) ApplyEdgeRankHints(chart, force: automaticLayout || options?.LayeredOptimizeRanksByCrossings == true,
             preserveAuthoredRanks: options?.LayeredOptimizeRanksByCrossings == true, optimizeCrossings: options?.LayeredOptimizeRanksByCrossings == true);
         var nodes = chart.Nodes;

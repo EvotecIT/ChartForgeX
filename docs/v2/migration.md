@@ -182,6 +182,8 @@ Shared SVG categorical bindings use `--hfx-color-chart-series-1..10` and `--hfx-
 
 ## Layout and authoring changes
 
+In Layered layouts a `TopologyGroup` with a width and height but no coordinates is now placed automatically, with that size as its minimum. Earlier versions drew every such group at the origin, on top of each other. Set `X` and `Y` on the group to fix it in place. Automatic nodes also follow their edges when only part of the chart has authored coordinates.
+
 Automatic Swimlane layouts now honor existing `TopologyGroup.LayoutDirection` when it differs from the inherited direction. Such diagrams use the existing recursive native group composer: the local region follows its authored direction and preserves membership/containment, while process ranks are no longer globally aligned across every responsibility. Leave the direction null, or equal to its inherited/global direction, to retain the incumbent shared-rank lane path. Source links from a member to outside the group retain the existing parent-direction inheritance; a shell-to-shell handoff does not erase a local direction.
 
 `TopologyRenderOptions.LayeredNodeSpacing` and `LayeredRankSpacing` now apply to automatic Swimlane layouts as well as Layered layouts; null retains the old Swimlane 24/96 spacing constants. The new nullable `SwimlaneIgnoreCrossLaneRankConstraints` changes ranking only when true, through the existing native rank owner, and preserves real edges/ports and authored rank minima. It is host render policy, not a new portable editable-layout protocol. Use the source-owned `swimlane-native-layout-depth.mmd` and complete downloadable program for a before/after consumer example.
