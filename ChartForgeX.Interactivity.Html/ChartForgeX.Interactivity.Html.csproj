@@ -97,6 +97,7 @@
     <EmbeddedResource Include="Assets\interactive.feature.schedule.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.interactive.feature.schedule.js" />
     <EmbeddedResource Include="Assets\interactive.feature.schedule-edit.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.interactive.feature.schedule-edit.js" />
     <EmbeddedResource Include="Assets\interactive.feature.shared-legend.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.interactive.feature.shared-legend.js" />
+    <EmbeddedResource Include="Assets\interactive.feature.sonification.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.interactive.feature.sonification.js" />
     <EmbeddedResource Include="Assets\topology-icon-stencil-browser.css" LogicalName="ChartForgeX.Interactivity.Html.Assets.topology-icon-stencil-browser.css" />
     <EmbeddedResource Include="Assets\topology-icon-stencil-browser.js" LogicalName="ChartForgeX.Interactivity.Html.Assets.topology-icon-stencil-browser.js" />
   </ItemGroup>

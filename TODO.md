@@ -75,7 +75,6 @@ Financial indicators (moving averages, Bollinger, MACD, RSI); map label placemen
 ### From the comparison with other chart libraries
 
 - [ ] **Accelerated dense charts.** Browser-drawn lines, areas and scatters take 250,000 points a series and 1,000,000 in all. Go further only when a real report needs it. Done when supported traces keep picking, selection, keyboard access and export, with SVG as the fallback.
-- [ ] **Sonification.** Map a chart's values to sound for readers who prefer listening.
 
 ## Quality gates
 

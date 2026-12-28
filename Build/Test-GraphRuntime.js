@@ -51,6 +51,7 @@ const tests = [
   'tests/interactive-runtime/highlight-intent.test.js',
   'tests/chart-runtime/readable-values.test.js',
   'tests/chart-runtime/brush-scale.test.js',
+  'tests/chart-sonification/notes.test.js',
   'tests/chart-runtime/time-spacing.test.js',
   'tests/chart-runtime/native-physical-axes.test.js',
   'tests/chart-runtime/native-hierarchy.test.js',

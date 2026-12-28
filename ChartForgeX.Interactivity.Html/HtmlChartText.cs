@@ -685,4 +685,22 @@ public enum HtmlChartText {
     WheelZoomHintApple,
     /// <summary>Accessible name for a legend outside the chart drawing.</summary>
     Legend,
+    /// <summary>Accessible name for the button that plays the chart's values as sound.</summary>
+    SonificationListen,
+    /// <summary>Accessible name for the same button while the chart plays.</summary>
+    SonificationStop,
+    /// <summary>Accessible name for the list that picks which series to play.</summary>
+    SonificationSeries,
+    /// <summary>The list entry that plays every shown series, one after another.</summary>
+    SonificationAll,
+    /// <summary>Announced for each series that starts playing, using {series}, {count}, {first}, {last}, {low}, {lowAt}, {high} and {highAt}.</summary>
+    SonificationSummary,
+    /// <summary>Announced instead of a summary per series when many series play, using {count}, {first} and {last}.</summary>
+    SonificationManySeries,
+    /// <summary>Announced when the chart has played to its end.</summary>
+    SonificationFinished,
+    /// <summary>Announced when the reader stops the sound.</summary>
+    SonificationStopped,
+    /// <summary>Announced when no shown value can be played.</summary>
+    SonificationEmpty,
 }

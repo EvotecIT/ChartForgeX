@@ -30,6 +30,9 @@ internal static class GraphiteExamples {
             var sharedLegendName = "graphite-" + suffix + "-shared-legend.html";
             File.WriteAllText(Path.Combine(output, sharedLegendName), SharedLegendExamples.CreateDashboard(dark));
             gallery.Append("<p><a href='").Append(sharedLegendName).Append("'>One legend that shows or hides series across a dashboard</a></p>");
+            var listenName = "graphite-" + suffix + "-listen.html";
+            File.WriteAllText(Path.Combine(output, listenName), HtmlSonificationExamples.CreatePage(dark));
+            gallery.Append("<p><a href='").Append(listenName).Append("'>Listen to line, column, scatter and bar charts</a></p>");
             foreach (var anchor in Enum.GetValues<HtmlChartTooltipAnchor>()) {
                 var name = "graphite-" + suffix + "-tooltip-" + anchor.ToString().ToLowerInvariant();
                 File.WriteAllText(Path.Combine(output, name + ".html"), HtmlTooltipPositionExamples.CreatePage(anchor, dark));

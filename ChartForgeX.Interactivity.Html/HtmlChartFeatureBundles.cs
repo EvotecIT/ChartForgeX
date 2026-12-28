@@ -23,5 +23,7 @@ internal enum HtmlChartFeatureBundles {
     /// <summary>Opt-in schedule editing.</summary>
     ScheduleEdit = 128,
     /// <summary>One dashboard legend that shows or hides series in every chart.</summary>
-    SharedLegend = 256
+    SharedLegend = 256,
+    /// <summary>Playing the visible values as sound.</summary>
+    Sonification = 512
 }
