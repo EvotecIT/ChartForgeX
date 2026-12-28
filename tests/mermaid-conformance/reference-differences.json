@@ -196,6 +196,22 @@
         "2025-01-01"
       ]
     },
+    "gantt-compact-exclusions": {
+      "reason": "The native time axis picks its own tick dates for the available width; the tasks and date format are the same.",
+      "onlyMermaid": [
+        "2028-02-09",
+        "2028-02-11",
+        "2028-02-15",
+        "2028-02-17",
+        "2028-02-21",
+        "2028-02-23"
+      ],
+      "onlyNative": [
+        "2028-02-10",
+        "2028-02-16",
+        "2028-02-22"
+      ]
+    },
     "gantt-duration-calendar": {
       "reason": "The native time axis picks its own tick dates for the available width; the tasks and date format are the same.",
       "onlyMermaid": [

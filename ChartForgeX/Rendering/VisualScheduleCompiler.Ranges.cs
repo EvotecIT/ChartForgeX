@@ -33,6 +33,8 @@ internal static partial class VisualScheduleCompiler {
             items.Add(new RangeItem(index, marker ? -1 : frame?.Model.RowOffset(index) ?? row++, start, end, progress, sourceGantt && task.IsMilestone, marker, sourceGantt));
         }
         if (items.Count == 0) return;
+        var compact = gantt && frame == null && !context.CaptureScheduleRows && chart.Options.Gantt.CompactRows;
+        if (compact) row = PackRangeRows(chart, items);
         var bySeries = items.ToDictionary(item => item.Index);
         var links = gantt ? chart.ResolveGanttDependencies() : new List<ChartGanttOrdinalDependency>();
         var renderedLinks = links.Where(link => bySeries.TryGetValue(link.PredecessorIndex, out var predecessor)
@@ -79,10 +81,10 @@ internal static partial class VisualScheduleCompiler {
             ticks = fixedTicks ?? ChartTicks.ForAxis(axis, min, max);
         }
         var sectionWidth = gantt && frame == null ? RangeSectionWidth(chart, context, builder, items) : default;
-        var layout = frame?.Layout ?? LaneLayout(chart, context, builder, viewport, items.Where(item => !item.Marker).Select(item => chart.Series[item.Index].Name), Array.Empty<string>(), false,
+        var layout = frame?.Layout ?? LaneLayout(chart, context, builder, viewport, compact ? Array.Empty<string>() : items.Where(item => !item.Marker).Select(item => chart.Series[item.Index].Name), Array.Empty<string>(), false,
             now.HasValue && now.Value >= min && now.Value <= max, ticks, Format, hasFixedTicks: fixedTicks != null, units: row, leadingWidth: sectionWidth.Name);
         var plot = layout.Plot; var colors = context.Theme.Resolve(context.ThemeMode);
-        var sectionColumn = RangeSectionColumn(context, viewport, plot, sectionWidth, sectionWidth.Name <= 0 ? 0
+        var sectionColumn = RangeSectionColumn(context, viewport, plot, sectionWidth, compact || sectionWidth.Name <= 0 ? 0
             : items.Where(item => !item.Marker).Select(item => builder.MeasureText(chart.Series[item.Index].Name, layout.TickStyle).Width).DefaultIfEmpty(0).Max());
         var slot = frame?.Model.UnitHeight(plot) ?? plot.Height / Math.Max(1, row); var height = Math.Max(0, Math.Min(gantt ? 30 : 34, slot * .65));
         // Linked rows need a gutter at least as wide as the connector's painted stroke. Keep the ordinary
@@ -106,7 +108,7 @@ internal static partial class VisualScheduleCompiler {
         var projection = frame?.Projection ?? GuideProjection(chart, context, plot, min, max, minimumExtent, maximumExtent, now);
         if (frame == null) builder.DataProjection = ChartDataProjection.TryCreate(projection, min, max, axis);
         double Project(double value) => ScheduleX(axis, value, min, max, projection);
-        var collapsible = context.CaptureScheduleSections && sectionColumn > 0;
+        var collapsible = context.CaptureScheduleSections && sectionColumn > 0 && !compact;
         var window = Window(min, max);
         if (context.CaptureScheduleRows) LinkLayoutMetadata(window, context, plot, slot, height);
         using (builder.PushGroup(gantt ? "gantt" : "timeline", gantt ? "gantt-chart" : "timeline", window)) {
@@ -117,13 +119,15 @@ internal static partial class VisualScheduleCompiler {
                 minimum: gantt ? min : null, maximum: gantt ? max : null, calendarAnchor: gantt ? items.Min(item => item.Start) : null);
             var completionFormat = ChartValueFormat.Percentages(chart.Options.ValueFormat, items.Where(item => item.Gantt).Select(item => item.Progress));
             foreach (var item in items) {
-                if (item.Marker || frame != null) continue;
+                if (item.Marker || frame != null || compact) continue;
                 var center = ScheduleRowCenter(chart, plot, (item.Row + .5) * slot);
                 LaneText(chart, context, builder, viewport, layout, chart.Series[item.Index].Name, null, center - height / 2, height, item.Index,
                     collapsible ? chart.Series[item.Index].LaneGroup : null, slot, sectionColumn, collapsible ? plot.Top + item.Row * slot : null, section: collapsible);
                 if (context.CaptureScheduleRows) builder.AddRegion(new VisualSemanticRegion("schedule-lane-" + item.Index, "schedule-lane",
                     new ChartRect(plot.Left, center - slot / 2, plot.Width, slot), chart.Series[item.Index].Name));
             }
+            var captions = compact ? CompactCaptions(chart, context, builder, plot, items.Where(item => !item.Marker && item.End >= min && item.Start <= max)
+                .Select(item => (item, RangeBounds(chart, item, plot, Project, slot, height))).ToArray(), completionFormat) : null;
             foreach (var item in items) {
                 if (item.Marker) continue;
                 var series = chart.Series[item.Index]; var center = ScheduleRowCenter(chart, plot, (item.Row + .5) * slot);
@@ -199,7 +203,11 @@ internal static partial class VisualScheduleCompiler {
                             paint: SvgPaint.Of(colors.Surface, SvgColorRole.Surface).WithOpacity(colors.Surface.WithOpacity(.45), .45));
                     }
                     var label = series.PreparedLabels.Count > 0 && series.PreparedLabels[0] != null ? series.PreparedLabels[0]! : item.Gantt ? completion : duration;
-                    DataLabel(chart, context, builder, series, 0, label, bounds, viewport, colors, ink);
+                    if (captions == null) DataLabel(chart, context, builder, series, 0, label, bounds, viewport, colors, ink);
+                    else if (captions.TryGetValue(item.Index, out var caption)) {
+                        if (!caption.IsDropped) obstacles.Add(new LabelObstacle(id + "-caption", caption.Bounds));
+                        CompactCaption(chart, builder, series, id, caption, bounds, colors, ink);
+                    }
                 }
             }
             Markers(chart, context, builder, plot, items, Project, Format, min, max, colors, obstacles, predecessors);
@@ -232,6 +240,6 @@ internal static partial class VisualScheduleCompiler {
             Index = index; Row = row; Start = start; End = end; Progress = progress; Milestone = milestone; Marker = marker; Gantt = gantt;
         }
         internal int Index { get; } internal double Start { get; } internal double End { get; }
-        internal double Row { get; } internal double Progress { get; } internal bool Milestone { get; } internal bool Marker { get; } internal bool Gantt { get; }
+        internal double Row { get; set; } internal double Progress { get; } internal bool Milestone { get; } internal bool Marker { get; } internal bool Gantt { get; }
     }
 }

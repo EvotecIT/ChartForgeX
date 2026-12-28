@@ -1085,7 +1085,9 @@ var png = document.ToPng();
 
 ## Gantt Diagrams
 
-Gantt diagrams are parsed into `MermaidGanttDocument` and converted to native ChartForgeX Gantt charts. Tasks tagged `crit` use the theme's negative colour. `click` statements are kept with `CFXM007`, and the `displayMode: compact` front-matter setting warns because every task keeps its own row.
+Gantt diagrams are parsed into `MermaidGanttDocument` and converted to native ChartForgeX Gantt charts. Tasks tagged `crit` use the theme's negative colour. `click` statements are kept with `CFXM007`.
+
+`displayMode: compact`, in front matter or as `gantt.displayMode`, lets the tasks of one section share a row when their times don't overlap. Each task takes the first free row, so its caption moves onto the bar, or beside it when the bar is too short. Charts built in code set `Chart.Options.Gantt.CompactRows`. Days that `excludes` removes are shaded behind the tasks as one band per run of days; `themeVariables.excludeBkgColor` sets the colour. Schedules longer than five years aren't shaded, as in Mermaid.
 
 Input `dateFormat` fields include `YYYY`/`YY`, numeric and English named months, `D`/`DD`/`Do`, quarter `Q`, day-of-year `DDD`/`DDDD`, 12/24-hour clocks, `a`/`A`, and one to three fractional-second digits. Brackets quote literal text: `YYYY-[Q]Q` accepts `2026-Q2`, and `Do-MMMM-YYYY` accepts `2nd-January-2026`. Fully specified formats use an invariant English calendar; two-digit years `00` through `68` mean 2000 through 2068, and `69` through `99` mean 1969 through 1999. The same fields format dates for exclusion/inclusion matching. Input format text is limited to 256 characters.
 

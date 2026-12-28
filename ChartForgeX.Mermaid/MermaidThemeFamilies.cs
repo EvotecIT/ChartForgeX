@@ -32,7 +32,7 @@ internal static class MermaidThemeFamilies {
         [MermaidDiagramKind.GitGraph] = List(Common + " nodeBorder git0 git1 git2 git3 git4 git5 git6 git7"),
         [MermaidDiagramKind.Pie] = List(Common + " pie1 pie2 pie3 pie4 pie5 pie6 pie7 pie8 pie9 pie10 pie11 pie12 pieTitleTextColor pieLegendTextColor pieStrokeColor"),
         [MermaidDiagramKind.Venn] = List(Common + " venn1 venn2 venn3 vennTitleTextColor vennSetTextColor"),
-        [MermaidDiagramKind.Gantt] = List(Common + " taskBkgColor activeTaskBkgColor doneTaskBkgColor critBkgColor todayLineColor vertLineColor gridColor titleColor"),
+        [MermaidDiagramKind.Gantt] = List(Common + " taskBkgColor activeTaskBkgColor doneTaskBkgColor critBkgColor todayLineColor vertLineColor gridColor titleColor excludeBkgColor"),
         [MermaidDiagramKind.Block] = List(Common + " mainBkg nodeBorder nodeTextColor"),
         [MermaidDiagramKind.Packet] = List(Common + " packet.blockStrokeColor packet.labelColor"),
         [MermaidDiagramKind.TreeView] = List(Common + " treeView.labelColor treeView.lineColor treeView.descriptionColor treeView.highlightStroke"),

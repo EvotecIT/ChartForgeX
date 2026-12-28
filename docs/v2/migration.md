@@ -1286,3 +1286,8 @@ These sources now draw what Mermaid 12.4.1 draws. Check diagrams that relied on 
 - `GitGraphCommit.ShowLabel` and `MermaidGitGraphCommit.ShowLabel` are new and default to `true`. The parser turns them off for merges without an id and for cherry-picks.
 
 Sources that Mermaid rejects no longer render partly. Architecture edges without a side, unknown C4 or Requirement statements, a second Mindmap root, a Quadrant axis without text and a keyed Radar curve that skips an axis report `CFXM008`, and an unquoted ER entity name with spaces does too. Update exhaustive switches over `TopologyMarkerKind`.
+
+### Captions, fragments, menus and compact schedules
+
+- `displayMode: compact` no longer warns: tasks of a section share rows. Charts built in code set `ChartGanttOptions.CompactRows`, which is off by default. A vertical marker in the middle of a section no longer splits its band.
+- Days removed by `excludes` are shaded. Set `themeVariables.excludeBkgColor` to the background colour to hide the shading.

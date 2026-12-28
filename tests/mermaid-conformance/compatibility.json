@@ -3059,6 +3059,14 @@
         "12": "rejected"
       },
       "provenance": "Authored malformed xychart source; every listed outcome was recorded from the pinned official parser."
+    },
+    "fixtures/gantt-compact-exclusions.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Authored example; every listed outcome was recorded from the pinned official parser."
     }
   }
 }

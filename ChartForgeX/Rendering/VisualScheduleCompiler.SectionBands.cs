@@ -71,22 +71,20 @@ internal static partial class VisualScheduleCompiler {
         ChartRect viewport, ChartRect plot, IReadOnlyList<RangeItem> items, double slot, double column, bool collapsible) {
         var colors = context.Theme.Resolve(context.ThemeMode);
         var section = 0;
-        for (var index = 0; index < items.Count; index++) {
-            var first = items[index];
-            var group = chart.Series[first.Index].LaneGroup;
-            if (first.Marker || string.IsNullOrWhiteSpace(group)) continue;
-            var last = first;
-            while (index + 1 < items.Count && !items[index + 1].Marker && chart.Series[items[index + 1].Index].LaneGroup == group)
-                last = items[++index];
-            var a = ScheduleRowCenter(chart, plot, (first.Row + .5) * slot);
-            var b = ScheduleRowCenter(chart, plot, (last.Row + .5) * slot);
+        foreach (var run in SectionRuns(chart, items)) {
+            var group = chart.Series[run[0].Index].LaneGroup;
+            if (string.IsNullOrWhiteSpace(group)) continue;
+            // Compact tasks share rows, so the last task of a section isn't always on its last row.
+            var first = run.Min(item => item.Row);
+            var a = ScheduleRowCenter(chart, plot, (first + .5) * slot);
+            var b = ScheduleRowCenter(chart, plot, (run.Max(item => item.Row) + .5) * slot);
             var fill = DiagramTheme.SectionBandFill(colors, section);
             var paint = DiagramTheme.SectionBandPaint(colors, section++);
             var band = new ChartRect(viewport.Left, Math.Min(a, b) - slot / 2, viewport.Width, Math.Abs(b - a) + slot);
             using (builder.PushGroup("gantt-section-" + section, "gantt-section", new Dictionary<string, string> { ["data-section"] = group! })) {
                 builder.Rect(band, fill, role: "gantt-section-band", paint: VisualChartPaint.Fill(paint));
                 if (column <= 0) continue;
-                using (collapsible ? builder.PushGroup(null, null, SectionMetadata(chart, context, group!, plot.Top + first.Row * slot, slot)) : null)
+                using (collapsible ? builder.PushGroup(null, null, SectionMetadata(chart, context, group!, plot.Top + first * slot, slot)) : null)
                     SectionLabel(chart, context, builder, SectionName(chart, group!), new ChartRect(viewport.Left, band.Top, column, band.Height), section);
             }
         }

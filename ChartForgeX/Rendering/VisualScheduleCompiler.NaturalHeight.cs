@@ -11,7 +11,9 @@ internal static partial class VisualScheduleCompiler {
         var context = VisualExportRequest.ForChart(chart).Context;
         var builder = new VisualSceneBuilder(context.Layout.Size, context.Font);
         var plot = VisualFrameLayout.Build(builder, context, VisualChartCompiler.LegendEntries(VisualChartFamily.Schedule, chart, context.Theme.Resolve(context.ThemeMode)));
-        var rows = chart.Series.Count(series => series.GanttItems.Count > 0 && !IsMarker(series));
+        var items = chart.Series.Select((series, index) => new { Series = series, Index = index }).Where(item => item.Series.GanttItems.Count > 0)
+            .Select(item => new RangeItem(item.Index, 0, item.Series.GanttItems[0].Start, item.Series.GanttItems[0].End, 0, false, IsMarker(item.Series), true)).ToArray();
+        var rows = chart.Options.Gantt.CompactRows ? PackRangeRows(chart, items) : items.Count(item => !item.Marker);
         var frame = context.Layout.Size.Height - plot.Height;
         var style = VisualStateSceneTools.TickStyle(chart, context);
         var axis = builder.MeasureText("Ag", style).LineHeight + context.Theme.Spacing;

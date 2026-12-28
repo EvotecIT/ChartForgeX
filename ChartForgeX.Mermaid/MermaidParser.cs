@@ -264,8 +264,10 @@ public sealed partial class MermaidParser {
         };
 
         MermaidGanttParser.ParseStatements(document, lines, header.Line + 1, result);
-        if (ReadFrontMatterScalar(document.FrontMatter, "displayMode") is { } displayMode && displayMode != "gantt")
-            Add(result, 1, 1, 3, MermaidDiagnosticSeverity.Warning, "Mermaid Gantt displayMode '" + displayMode + "' is retained; every task keeps its own row.", MermaidDiagnosticCodes.UnsupportedConfiguration);
+        var displayMode = ReadFrontMatterScalar(document.FrontMatter, "displayMode");
+        document.CompactRows = displayMode == "compact";
+        if (displayMode != null && displayMode is not ("compact" or "gantt" or ""))
+            Add(result, 1, 1, 3, MermaidDiagnosticSeverity.Warning, "Mermaid Gantt has no displayMode '" + displayMode + "'; every task keeps its own row.", MermaidDiagnosticCodes.UnsupportedConfiguration);
         return document;
     }
 
