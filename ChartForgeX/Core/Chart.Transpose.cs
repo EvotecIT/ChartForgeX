@@ -46,13 +46,16 @@ public sealed partial class Chart {
                 or ChartSeriesKind.RangeBar or ChartSeriesKind.BoxPlot or ChartSeriesKind.Lollipop or ChartSeriesKind.Dumbbell or ChartSeriesKind.Slope))
                 throw new NotSupportedException("Transpose does not support " + series.Kind + " series ('" + series.Name + "'), which have one direction.");
             if (series.HistogramEncoding.HasValue) throw new NotSupportedException("Transpose does not support histogram bars ('" + series.Name + "'), whose bins lie on the X axis.");
+            if (series.TimeBucketInterval != null) throw new NotSupportedException("Transpose does not support time buckets ('" + series.Name + "'), which lie on a time X axis.");
             if (ChartCartesianOrientation.IsHorizontal(this, series) != horizontal)
                 throw new InvalidOperationException("Transpose needs every series in one direction, but the chart mixes vertical and horizontal series.");
         }
         if (Options.IsSparkline) throw new NotSupportedException("Transpose does not support sparklines.");
         if (UsesAdditionalValueAxes || AdditionalValueAxes.Count > 0) throw new NotSupportedException("Transpose does not support additional value axes, which stand beside a vertical plot.");
-        if (Options.XAxis.TimeSessions != null || Options.XAxis.TimeSpacing != null)
+        if (new[] { Options.XAxis, Options.YAxis, Options.SecondaryXAxis, Options.SecondaryYAxis }.Any(axis => axis.TimeSessions != null || axis.TimeSpacing != null))
             throw new NotSupportedException("Transpose does not support time sessions or time spacing, which belong to a horizontal time axis.");
+        if (ChartCartesianOrientation.CategoryAxis(this).Scale is ChartScaleKind.Logarithmic or ChartScaleKind.SymmetricLogarithmic)
+            throw new NotSupportedException("Transpose does not support a logarithmic category axis: horizontal charts place their categories on a linear or time axis.");
         if (Options.XAxisLabelHighlights.Count > 0 || Options.XAxisFocusGuideAnnotations.Count > 0)
             throw new NotSupportedException("Transpose does not support highlighted X-axis labels or focus guides.");
         if (_annotations.Any(annotation => annotation.HasSourceGeometry)) throw new NotSupportedException("Transpose does not support annotations drawn between data points.");
@@ -69,12 +72,12 @@ public sealed partial class Chart {
         (grid.HorizontalOpacity, grid.VerticalOpacity) = (style.VerticalOpacity, style.HorizontalOpacity);
         if (!horizontal && !style.ShowHorizontalLines && style.ShowVerticalLines) {
             // Category lines alone would read as the default style of a horizontal chart, so their axis asks for them itself.
-            grid.ShowVerticalLines = false; Options.GridLineStyle = grid;
+            grid.ShowVerticalLines = false; Options.ReplaceGridLineStyle(grid);
             var lines = Options.XAxis.Grid?.Clone() ?? new ChartAxisGridStyle();
             lines.ShowLines ??= true; Options.XAxis.Grid = lines;
             return;
         }
         (grid.ShowHorizontalLines, grid.ShowVerticalLines) = (style.ShowVerticalLines, style.ShowHorizontalLines);
-        Options.GridLineStyle = grid;
+        Options.ReplaceGridLineStyle(grid);
     }
 }

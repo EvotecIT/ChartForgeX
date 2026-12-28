@@ -1,6 +1,7 @@
 using ChartForgeX.Core;
 using ChartForgeX.Primitives;
 using ChartForgeX.Svg;
+using ChartForgeX.Themes;
 using Xunit;
 
 namespace ChartForgeX.Tests;
@@ -23,6 +24,7 @@ public sealed class ChartTransposeTests {
         { "bar", () => Base().AddBar("A", Data).AddBar("B", Data) },
         { "bar and line", () => Base().AddBar("A", Data).AddLine("B", Data) },
         { "category grid", () => Base().AddBar("A", Data).GridLineStyle(grid => grid.ShowHorizontalLines(false).ShowVerticalLines()) },
+        { "theme grid", () => Base().Theme(VisualTheme.Graphite().Configure(theme => theme.GridStrokeWidth = 3)).AddBar("A", Data).GridLineStyle(grid => grid.ShowVerticalLines()) },
         { "broken", () => Base().AddBar("A", new[] { new ChartPoint(1, 20), new ChartPoint(2, 900) }).YAxis(axis => axis.Break(40, 860)) },
         { "waterfall", () => Base().AddWaterfall("A", Data) },
         { "lollipop", () => Base().AddLollipop("A", Data) },
@@ -52,6 +54,27 @@ public sealed class ChartTransposeTests {
         Assert.Equal(before, chart.ToSvg());
         Assert.Throws<InvalidOperationException>(() => Base().Transpose());
         Assert.Throws<InvalidOperationException>(() => Base().AddHorizontalBar("A", Data).AddBar("B", Data).Transpose());
+    }
+
+    public static TheoryData<string, Func<Chart>> OneDirection() => new() {
+        { "time buckets", Buckets },
+        { "time spacing", () => Base().AddHorizontalBar("A", new[] { new ChartPoint(45000, 4), new ChartPoint(45004, 6) }).YAxis(axis => axis.TimeScale().TimeSpacing(ChartTimeSpacing.Ordinal)) },
+        { "logarithmic", () => Base().AddLine("A", new[] { new ChartPoint(1, 4), new ChartPoint(100, 6) }).XAxis(axis => axis.Scale(ChartScaleKind.Logarithmic)) }
+    };
+
+    [Theory]
+    [MemberData(nameof(OneDirection))]
+    public void ASettingWithOneDirectionIsRefusedBeforeAnythingChanges(string setting, Func<Chart> create) {
+        var chart = create(); var before = chart.ToSvg();
+        var error = Assert.Throws<NotSupportedException>(() => chart.Transpose());
+        Assert.Contains(setting, error.Message, StringComparison.Ordinal);
+        Assert.Equal(before, chart.ToSvg());
+    }
+
+    private static Chart Buckets() {
+        var chart = Base().AddBar("A", new[] { new ChartPoint(45000, 4), new ChartPoint(45001, 6) }).XAxis(axis => axis.TimeScale());
+        chart.Series[0].TimeBuckets(new ChartTimeTickInterval(ChartTimeTickUnit.Day));
+        return chart;
     }
 
     private static Chart Base() => Chart.Create().Size(640, 360);
