@@ -82,9 +82,8 @@ internal static partial class MermaidKanbanParser {
 
     private static void Diagnose(string title, Dictionary<string, string> values, MermaidSourceSpan span, MermaidParseResult<MermaidDocument> result) {
         var caption = MermaidKanbanMetadata.Get(values, "label") ?? title;
-        MermaidLabelText.Diagnose(caption, span, result, "Kanban");
-        if (string.IsNullOrWhiteSpace(MermaidLabelText.DisplayCaption(caption))) Invalid(span, result, "Kanban display captions must not be empty.");
-
+        MermaidInlineCaption.Diagnose(caption, span, result, "Kanban", markdownByDefault: true);
+        if (string.IsNullOrWhiteSpace(MermaidInlineCaption.Plain(caption, markdownByDefault: true))) Invalid(span, result, "Kanban display captions must not be empty.");
     }
 
     private static void Invalid(MermaidSourceSpan span, MermaidParseResult<MermaidDocument> result, string message) =>

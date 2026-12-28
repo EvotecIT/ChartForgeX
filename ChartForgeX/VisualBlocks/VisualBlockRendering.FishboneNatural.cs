@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using ChartForgeX.Primitives;
 using ChartForgeX.Themes;
 using ChartForgeX.Typography;
@@ -54,7 +55,7 @@ internal static partial class VisualBlockRendering {
 
     private static FishboneNaturalLabel FishboneLabel(string text, ResolvedVisualTheme theme, double size, int weight) {
         var style = new TextStyle { Font = new FontSpec { Family = theme.FontFamily, Weight = weight }, FontSize = Math.Max(.001, Math.Round(BodyFontSize(theme, size), 3)), LineHeight = 1.2 };
-        var normalized = SingleLineText(text);
+        var normalized = string.Join("\n", AuthoredLines(text).Select(SingleLineText));
         var preferredWrapWidth = Math.Max(180, style.FontSize * 12);
         var measuredWidth = TextLayoutEngine.Measure(normalized, style).Width;
         var width = Math.Max(1, Math.Max(DiagramWordWidth(normalized, style), Math.Min(preferredWrapWidth, measuredWidth)));
@@ -86,6 +87,7 @@ internal static partial class VisualBlockRendering {
     // A deeper occurrence needs real parent routing; the former flattening cannot represent it.
     internal static bool FishboneNeedsNaturalLayout(FishboneDiagramBlock block) {
         ValidateFishboneSource(block);
+        if (HasBreaks(block.Effect) || block.Causes.Any(CauseBreaks)) return true;
         var options = block.Options; var theme = options.ResolvedTheme; var content = ContentRect(options);
         var headings = Headings(block); var y = content.Top + headings.TitleAdvance + headings.SubtitleAdvance;
         var layout = BuildFishboneLayout(block, content, y, options.Padding.Bottom, options.Size.Height);
@@ -116,6 +118,10 @@ internal static partial class VisualBlockRendering {
             captions.Add(rect); return true;
         }
     }
+
+    private static string[] AuthoredLines(string text) => text.Replace("\r\n", "\n").Replace('\r', '\n').Trim('\n').Split('\n');
+    private static bool HasBreaks(string text) => AuthoredLines(text).Length > 1;
+    private static bool CauseBreaks(FishboneCause cause) => HasBreaks(cause.Label) || cause.Children.Any(CauseBreaks);
 
     internal sealed class FishboneNaturalPlan {
         internal FishboneNaturalPlan(IReadOnlyList<FishboneNaturalPair> pairs, FishboneNaturalLabel effect, double gap, double gutter,

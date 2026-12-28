@@ -512,6 +512,7 @@ Supported architecture parsing includes:
 - Optional `in parent` placement for services, junctions, and nested groups.
 - `junction id` declarations.
 - Edges using `-->`, `<--`, `<-->`, and `--`.
+- Edge captions such as `web:R -[reads]-> L:database`, drawn beside the connector. An unclosed caption is an error.
 - Native endpoint ports such as `service:R --> L:database`, with the authored `L`, `R`, `T` or `B` side preserved when an arrow is reversed.
 - Group-boundary edge modifiers such as `database{group}`.
 - Source spans and raw statements for diagnostics and future fidelity work.

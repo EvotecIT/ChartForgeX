@@ -1,0 +1,10 @@
+agentflow-beta LR
+flow review["<b>Review</b> team"]
+  brief["Read the <i>brief</i>"]
+  check["`**Check** the policy`"]
+  brief e1@-->|"<b>clear</b> scope"| check
+end
+publish["Publish"]
+check e2@--> publish
+classDef urgent stroke:#cc2200,stroke-width:3px
+class e2 urgent

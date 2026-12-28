@@ -446,6 +446,14 @@
         "tasks"
       ]
     },
+    "kanban-rich-captions": {
+      "reason": "Native columns count their cards, and card metadata names each field.",
+      "onlyNative": [
+        "1",
+        "2",
+        "tasks"
+      ]
+    },
     "kanban-simple": {
       "reason": "Native columns count their cards, and card metadata names each field.",
       "onlyNative": [

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using ChartForgeX.Core;
@@ -19,6 +20,7 @@ internal sealed partial class SvgVisualBlockRenderer {
         if (paletteRules.Length > 0) writer.StartElement("style").Text(paletteRules).EndElement();
         // Containers paint before connectors; leaf marks then cover only the line interior.
         foreach (var cell in plan.Cells.Where(cell => cell.Item.IsComposite).OrderBy(cell => cell.Depth)) WriteHierarchyCell(writer, cell, theme, id);
+        var captions = new List<(BlockLayoutEdge Edge, ChartPoint Center)>();
         if (block.ShowEdges) foreach (var edge in block.Edges) {
             if (!edge.Visible) continue;
             var stroke = edge.Stroke; var edgeColor = stroke?.Color ?? theme.Axis;
@@ -41,14 +43,22 @@ internal sealed partial class SvgVisualBlockRenderer {
                 .EndEmptyElement().Line();
             if (edge.Directed && (stroke?.Width ?? 1.6) > 0)
                 WriteBlockArrowHead(writer, route, edgeColor.WithAlpha((byte)Math.Round(edgeColor.A * (stroke?.Opacity ?? 1))));
-            if (edge.Label.Length > 0) {
-                var style = VisualBlockRendering.BlockLayoutText(theme, edge.Label, 10.5, 90, 16);
-                WriteText(writer, edge.Label, (start.X + end.X) / 2 - 45,
-                    VisualBlockRendering.BlockLayoutBaseline(style, (start.Y + end.Y) / 2 - 7), 90,
-                    TextAlignment.Center, theme.MutedText, theme.FontFamily, style.FontSize, "700", "block-layout-connector-label");
-            }
+            if (edge.LabelContent != null || edge.Label.Length > 0) captions.Add((edge, new ChartPoint((start.X + end.X) / 2, (start.Y + end.Y) / 2)));
         }
         foreach (var cell in plan.Cells) if (!cell.Item.IsSpace && !cell.Item.IsComposite) WriteHierarchyCell(writer, cell, theme, id);
+        foreach (var (edge, center) in captions) WriteBlockEdgeCaption(writer, block, edge, center);
+    }
+
+    /// <summary>Draws an edge caption just above the middle of its connector. It paints last, because neighbouring blocks are often closer than the caption is wide.</summary>
+    private static void WriteBlockEdgeCaption(SvgMarkupWriter writer, BlockLayoutBlock block, BlockLayoutEdge edge, ChartPoint center) {
+        var theme = block.Options.ResolvedTheme;
+        var content = edge.LabelContent; var plain = VisualBlockRendering.BlockLayoutText(theme, content == null ? edge.Label : "Mg", 10.5, 90, 16);
+        var style = plain.Clone(); style.Color = theme.MutedText; style.Font.Weight = content == null ? 700 : 400; style.LineHeight = InlineCaptionLineHeight;
+        var height = content == null ? style.FontSize * InlineCaptionLineHeight : 15.0 * VisualBlockRendering.CaptionLines(content);
+        center = new ChartPoint(center.X, center.Y - height / 2 - 1);
+        if (content != null) WriteInlineCaption(writer, content, style, new ChartRect(center.X - 45, center.Y - height / 2, 90, height), "block-layout-connector-label");
+        else WriteText(writer, edge.Label, center.X - 45, VisualBlockRendering.BlockLayoutBaseline(plain, center.Y), 90, TextAlignment.Center,
+            theme.MutedText, theme.FontFamily, plain.FontSize, "700", "block-layout-connector-label");
     }
 
     private static void WriteHierarchyCell(SvgMarkupWriter writer, VisualBlockRendering.BlockHierarchyCell cell, ResolvedVisualTheme theme, string id) {
@@ -89,15 +99,22 @@ internal sealed partial class SvgVisualBlockRenderer {
             PaintStroke(); writer.EndEmptyElement().Line();
         }
         if (item.Label.Length > 0) {
-            ChartRect caption;
+            ChartRect caption; var lines = VisualBlockRendering.CaptionLines(item.LabelContent);
             if (item.IsComposite) {
                 var inset = Math.Min(12, Math.Min(bounds.Width, bounds.Height) * .1);
-                caption = new ChartRect(bounds.Left + inset, bounds.Top + inset, Math.Max(0, bounds.Width - 2 * inset), Math.Min(22, bounds.Height * .25));
+                caption = new ChartRect(bounds.Left + inset, bounds.Top + inset, Math.Max(0, bounds.Width - 2 * inset), Math.Min(22 + 18 * (lines - 1), bounds.Height * .25 * lines));
             } else if (item.Shape == BlockLayoutShape.Arrow) {
                 var directions = item.ArrowDirections;
                 caption = TopologyNodeShapeGeometry.DirectionalArrowCaption(bounds,
                     (directions & BlockLayoutArrowDirections.Horizontal) != 0, (directions & BlockLayoutArrowDirections.Vertical) != 0);
-            } else caption = TopologyNodeShapeGeometry.CaptionBounds(BlockCellNode(cell), Math.Min(26, bounds.Height * .5));
+            } else caption = TopologyNodeShapeGeometry.CaptionBounds(BlockCellNode(cell), Math.Min(26 + 18 * (lines - 1), bounds.Height * (lines == 1 ? .5 : .85)));
+            if (item.LabelContent != null) {
+                // Structured captions keep a regular face, so authored emphasis stands out.
+                var fallback = new TextStyle { Font = new FontSpec { Family = theme.FontFamily }, FontSize = VisualBlockRendering.BodyFontSize(theme, 14), Color = theme.Text };
+                WriteInlineCaption(writer, item.LabelContent, item.TextStyle.Resolve(fallback), caption, "block-layout-node-label", item.Id);
+                writer.EndElement().Line();
+                return;
+            }
             var clipId = id + "-block-caption-" + cell.SourceIndex.ToString(CultureInfo.InvariantCulture);
             writer.StartElement("defs").EndStartElement().StartElement("clipPath").Attribute("id", clipId).EndStartElement()
                 .StartElement("rect").Attribute("x", F(caption.X)).Attribute("y", F(caption.Y)).Attribute("width", F(caption.Width)).Attribute("height", F(caption.Height))

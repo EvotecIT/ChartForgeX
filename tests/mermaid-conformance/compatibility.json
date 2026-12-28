@@ -3060,6 +3060,38 @@
       },
       "provenance": "Authored malformed xychart source; every listed outcome was recorded from the pinned official parser."
     },
+    "fixtures/agentflow-rich-captions.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "rejected",
+        "12": "accepted"
+      },
+      "provenance": "Authored example; every listed outcome was recorded from the pinned official parser."
+    },
+    "fixtures/architecture-captioned-edges.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Authored example; every listed outcome was recorded from the pinned official parser."
+    },
+    "fixtures/block-rich-captions.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Authored example; every listed outcome was recorded from the pinned official parser."
+    },
+    "fixtures/c4-line-breaks.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Authored example; every listed outcome was recorded from the pinned official parser."
+    },
     "fixtures/gantt-compact-exclusions.mmd": {
       "syntax": {
         "10": "accepted",
@@ -3067,6 +3099,38 @@
         "12": "accepted"
       },
       "provenance": "Authored example; every listed outcome was recorded from the pinned official parser."
+    },
+    "fixtures/ishikawa-line-breaks.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Authored example; every listed outcome was recorded from the pinned official parser."
+    },
+    "fixtures/kanban-rich-captions.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Authored example; every listed outcome was recorded from the pinned official parser."
+    },
+    "fixtures/swimlane-rich-lanes.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Authored example; every listed outcome was recorded from the pinned official parser."
+    },
+    "invalid/architecture-unclosed-edge-caption.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "rejected",
+        "12": "rejected"
+      },
+      "provenance": "Authored malformed source; every listed outcome was recorded from the pinned official parser."
     }
   }
 }

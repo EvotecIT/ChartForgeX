@@ -10,15 +10,17 @@ namespace ChartForgeX.Mermaid;
 /// <summary>Bounded safe emphasis lowering; it does not evaluate HTML, math, links, images or code.</summary>
 internal static class MermaidInlineCaption {
     /// <summary>Gets the caption without emphasis, for accessible names and plain-text facts.</summary>
-    internal static string Plain(string source, bool markdownByDefault = false) => Content(source, markdownByDefault).PlainText;
+    internal static string Plain(string source, bool markdownByDefault = false, bool html = true) => Content(source, markdownByDefault, html).PlainText;
 
     /// <summary>Returns the caption, or the identity when nothing visible remains of the caption.</summary>
     internal static string OrIdentity(string? source, string id) => string.IsNullOrWhiteSpace(source) || string.IsNullOrWhiteSpace(Plain(source!)) ? id : source!;
 
-    internal static TextContent Content(string source, bool markdownByDefault = false) {
+    /// <param name="source">Authored caption.</param>
+    /// <param name="markdownByDefault">Whether the family reads Markdown without the backtick wrapper.</param>
+    /// <param name="html">Whether the family reads emphasis tags; without it they stay literal.</param>
+    internal static TextContent Content(string source, bool markdownByDefault = false, bool html = true) {
         source = MermaidLabelText.WithoutIconTokens(source);
-        var html = HtmlEmphasis(source);
-        if (html != null) return html;
+        if (html && HtmlEmphasis(source) is TextContent tagged) return tagged;
         var wrapped = MermaidLabelText.IsMarkdown(source);
         if (!wrapped && !markdownByDefault) return TextContent.Plain(MermaidLabelText.DisplayCaption(source));
         var text = wrapped ? source.Substring(1, source.Length - 2) : source;
@@ -120,10 +122,10 @@ internal static class MermaidInlineCaption {
     }
     private static bool HasActiveNotation(string text) => Regex.IsMatch(text, "(?<!<)</?[a-zA-Z][^>]*>(?!>)")
         || text.IndexOf("$$", StringComparison.Ordinal) >= 0;
-    internal static void Diagnose(string source, MermaidSourceSpan span, MermaidParseResult<MermaidDocument> result, string family, bool markdownByDefault = false) {
+    internal static void Diagnose(string source, MermaidSourceSpan span, MermaidParseResult<MermaidDocument> result, string family, bool markdownByDefault = false, bool html = true) {
         var text = MermaidLabelText.IsMarkdown(source) ? source.Substring(1, source.Length - 2) : source;
         var withoutBreaks = Regex.Replace(text, "<br\\s*/?>", "", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
-        if (HasActiveNotation(withoutBreaks) && HtmlEmphasis(source) == null)
+        if (HasActiveNotation(withoutBreaks) && (!html || HtmlEmphasis(source) == null))
             MermaidParserUtilities.Add(result, span, MermaidDiagnosticSeverity.Warning,
                 family + " HTML and math captions are retained and displayed as literal text.", MermaidDiagnosticCodes.UnsupportedStatement);
         if ((markdownByDefault || MermaidLabelText.IsMarkdown(source)) && Unsupported(text))

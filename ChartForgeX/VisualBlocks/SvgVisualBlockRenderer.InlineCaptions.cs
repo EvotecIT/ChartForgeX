@@ -1,0 +1,48 @@
+using System;
+using ChartForgeX.Core;
+using ChartForgeX.Primitives;
+using ChartForgeX.Rendering;
+using ChartForgeX.Svg;
+using ChartForgeX.Typography;
+
+namespace ChartForgeX.VisualBlocks;
+
+internal sealed partial class SvgVisualBlockRenderer {
+    private const double InlineCaptionLineHeight = 1.25;
+
+    /// <summary>
+    /// Draws a structured caption centered in its box. The size shrinks until every authored line fits; a caption that is still too
+    /// wide at the smallest readable size ends in an ellipsis.
+    /// </summary>
+    private static void WriteInlineCaption(SvgMarkupWriter writer, TextContent content, TextStyle style, ChartRect box, string role, string? ownerId = null) {
+        style = style.Clone(); style.LineHeight = InlineCaptionLineHeight;
+        content = content.Transform(style.TextCase); style.TextCase = TextCaseTransform.None;
+        var size = ChartTextFitting.FitFontSize(Math.Min(8, style.FontSize), style.FontSize, candidate => {
+            style.FontSize = candidate;
+            var metrics = TextLayoutEngine.Measure(content, style);
+            return metrics.Width <= box.Width && metrics.Height <= box.Height;
+        });
+        style.FontSize = Math.Max(.001, size);
+        var layout = TextLayoutEngine.Layout(content, Math.Max(1, box.Width), style, TextWrapMode.NoWrap);
+        var lineHeight = layout.Metrics.LineHeight;
+        var baseline = box.Top + box.Height / 2 - lineHeight * layout.Lines.Count / 2 + (lineHeight - style.FontSize) / 2
+            + VisualBlockRendering.TextAscent(new TextStyle { Font = style.Font, FontSize = style.FontSize, LineHeight = 1 });
+        foreach (var line in layout.Lines) {
+            if (line.Text.Length > 0) {
+                writer.StartElement("text").Attribute("data-cfx-role", role).Attribute("data-block-id", ownerId)
+                    .Attribute("x", F(box.Left + box.Width / 2)).Attribute("y", F(baseline)).Attribute("text-anchor", "middle")
+                    .Attribute("fill", style.Color.ToCss()).Attribute("font-family", style.Font.Family)
+                    .Attribute("font-size", F(style.FontSize)).Attribute("font-weight", style.Font.Weight)
+                    .Attribute("font-style", style.Font.Italic ? "italic" : null).Attribute("xml:space", "preserve").EndStartElement();
+                foreach (var run in line.Content.Runs) {
+                    var face = TextContentStyle.Resolve(style, run.Emphasis).Font;
+                    if (face.Weight == style.Font.Weight && face.Italic == style.Font.Italic) { writer.Text(run.Text); continue; }
+                    writer.StartElement("tspan").Attribute("font-weight", face.Weight == style.Font.Weight ? null : F(face.Weight))
+                        .Attribute("font-style", face.Italic == style.Font.Italic ? null : "italic").EndStartElement().Text(run.Text).EndElement();
+                }
+                writer.EndElement().Line();
+            }
+            baseline += lineHeight;
+        }
+    }
+}

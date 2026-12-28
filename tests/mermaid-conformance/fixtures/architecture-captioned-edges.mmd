@@ -1,0 +1,7 @@
+architecture-beta
+  group api(cloud)["**Payments**<br/>region"]
+  service gateway(server)["**Edge** gateway"] in api
+  service ledger(database)["Ledger<br/>store"] in api
+  service archive(disk)[Archive] in api
+  gateway:R -["*writes* to"]-> L:ledger
+  ledger:R -[nightly]- L:archive

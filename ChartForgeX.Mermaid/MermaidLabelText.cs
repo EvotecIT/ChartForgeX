@@ -24,6 +24,9 @@ internal static class MermaidLabelText {
         return DecodeEntities(text);
     }
 
+    /// <summary>Caption of a family whose text is literal apart from HTML line breaks and entities.</summary>
+    internal static string Breaks(string source) => DecodeEntities(Regex.Replace(source, "<br\\s*/?>", "\n", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant));
+
     private static readonly Regex IconToken = new(@"(?<![\w-])fa[bklrs]?:fa-(?<name>[\w-]+)", RegexOptions.CultureInvariant, System.TimeSpan.FromSeconds(1));
 
     internal static bool HasIconTokens(string text) => text.IndexOf(":fa-", StringComparison.Ordinal) > 0 && IconToken.IsMatch(text);
