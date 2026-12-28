@@ -21,7 +21,7 @@
     if (!svg || !standaloneReprojects(metadata, svg)) return null;
     const horizontal = metadata.orientation === 'horizontal';
     // Horizontal charts keep categories on the vertical axis and values on X; physical paint maps stay x/y.
-    const view = { svg, source: copyHostValue(metadata), windows: {}, geometry: [], labels: [], axes: [], points: [], frames: [],
+    const view = { svg, source: copyHostValue(metadata), windows: {}, fits: {}, geometry: [], labels: [], axes: [], points: [], frames: [],
       annotations: captureStandaloneAnnotations(svg), horizontal, categoryAxis: horizontal ? 'y' : 'x' };
     const valueAxis = secondary => horizontal ? secondary ? 'secondaryX' : 'x' : secondary ? 'secondaryY' : 'y';
     const seriesAxis = owner => valueAxis(owner?.querySelector('[data-cfx-point][data-cfx-axis]')?.dataset.cfxAxis === 'secondary');
@@ -431,7 +431,7 @@
       const axis = standaloneAxis(root, name), requested = windows[name];
       const window = { minimum: Math.max(axis.fullMinimum ?? axis.minimum, requested.minimum),
         maximum: Math.min(axis.fullMaximum ?? axis.maximum, requested.maximum),
-        ...(requested.maximumInclusive === false ? { maximumInclusive: false } : {}) };
+        ...(requested.maximumInclusive === false ? { maximumInclusive: false } : {}), ...(requested.fitted ? { fitted: true } : {}) };
       const source = standaloneSourceAxis(view, name);
       if (window.minimum === source.minimum && window.maximum === source.maximum
         && (window.maximumInclusive !== false) === (source.maximumInclusive !== false)) delete view.windows[name];
@@ -468,21 +468,25 @@
     const view = standaloneViewport(root); if (!view) return false;
     const plot = view.source.dataProjection.plotBounds, windows = {};
     for (const [name, delta, size] of [['x', deltaX, plot.width], ['secondaryX', deltaX, plot.width], ['y', -deltaY, plot.height], ['secondaryY', -deltaY, plot.height]]) {
-      const axis = standaloneAxis(root, name, true); if (!axis) continue;
+      const axis = standaloneAxis(root, name, true); if (!axis || !delta) continue;
       const shift = delta / size * (axis.reversed ? -1 : 1);
       const lo = transformedAxisBound(axis, axis.fullMinimum ?? axis.minimum, false), hi = transformedAxisBound(axis, axis.fullMaximum ?? axis.maximum, true);
       const span = axis.transformedMaximum - axis.transformedMinimum;
       const start = clamp(axis.transformedMinimum - shift * span, lo, hi - span);
+      // An axis at its limit stays as it is; rounding on a logarithmic axis would otherwise pass for a zoom.
+      if (Math.abs(start - axis.transformedMinimum) <= span * 1e-9) continue;
       const full = { ...axis, transformedMinimum: lo, transformedMaximum: hi, reversed: false };
-      windows[name] = { minimum: standaloneAxisValue(full, (start - lo) / (hi - lo), false), maximum: standaloneAxisValue(full, (start + span - lo) / (hi - lo), true) };
+      windows[name] = { minimum: standaloneAxisValue(full, (start - lo) / (hi - lo), false), maximum: standaloneAxisValue(full, (start + span - lo) / (hi - lo), true),
+        // A pan moves a fitted window without choosing its size, so linked charts keep their own value range.
+        ...(fittedAxis(root, name) ? { fitted: true } : {}) };
     }
-    return requestStandaloneWindow(root, windows);
+    return !Object.keys(windows).length || requestStandaloneWindow(root, windows);
   };
   const resetStandaloneViewport = root => {
     if (nativePreparationBinding(root, 'viewport')) return false;
     const view = root._cfxStandaloneViewport; if (!view) return false;
     const previous = beginStandaloneChange(view);
-    view.windows = {}; presentStandaloneViewport(root, view, previous, true); return true;
+    view.windows = {}; view.fits = {}; presentStandaloneViewport(root, view, previous, true); return true;
   };
   const restoreStandaloneGeometry = view => {
     settleStandaloneGlide(view); view.glideTouched = true; view.moved = false;
@@ -536,7 +540,7 @@
     // Only hidden data counts; legend paint can keep a stale isolation class until its own sync.
     const hidden = view.points.some(point => point.node.closest('.cfx-series-muted,.cfx-series-isolated-out'));
     const previous = beginStandaloneChange(view);
-    restackStandaloneView(view);
+    restackStandaloneView(view); view.fits = {};
     for (const name of view.horizontal ? ['x', 'secondaryX'] : ['y', 'secondaryY']) {
       const axis = standaloneAxis(root, name); if (!axis) continue;
       if (!hidden) { delete view.windows[name]; continue; }
@@ -551,7 +555,7 @@
       if (axis.scale === 'logarithmic') { minimum = Math.max(axis.fullMinimum, minimum); maximum = Math.min(axis.fullMaximum, maximum); }
       if (minimum === maximum) { const pad = Math.abs(minimum) * .05 || 1; minimum -= pad; maximum += pad; }
       else if (!values.includes(0)) { const pad = (maximum - minimum) * .05; minimum -= pad; maximum += pad; }
-      view.windows[name] = { minimum, maximum };
+      view.windows[name] = view.fits[name] = { minimum, maximum, fitted: true };
     }
     view.moved = true;
     view.points.forEach(point => { point.node.style.visibility = point.node.closest('.cfx-series-muted,.cfx-series-isolated-out') ? 'hidden' : ''; });

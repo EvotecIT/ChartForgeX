@@ -69,9 +69,9 @@ bundle needs it. They exclude the drawing, font payloads and stylesheet:
 
 | Bundle | Raw budget | Gzip budget |
 | --- | ---: | ---: |
-| Core reader (tooltips, keyboard, crosshair) | 108 KiB | 35 KiB |
-| Standalone reader | 315 KiB + 128 bytes | 97 KiB + 704 bytes |
-| Full controller/native host | 385 KiB | 117 KiB + 512 bytes |
+| Core reader (tooltips, keyboard, crosshair) | 112 KiB | 36 KiB |
+| Standalone reader | 321 KiB + 512 bytes | 100 KiB + 448 bytes |
+| Full controller/native host | 391 KiB + 512 bytes | 120 KiB + 512 bytes |
 
 Optional behaviour ships in separate feature bundles, so the runtimes above do
 not grow with it. A page carries only the bundles its options need, and the core
@@ -228,6 +228,16 @@ clipped away so no empty strip remains above the plot. At phone widths a page
 with a context menu keeps only the navigation icons in the toolbar; SVG and PNG
 downloads stay in the menu.
 
+Synchronized charts share the category window: X, or Y on horizontal charts. A
+value window carries over only when the reader set it (Shift-wheel, pinch, pan,
+brush or a controller call) and both charts have the same full value domain and
+scale. Otherwise each chart keeps fitting its own values, so zooming a chart
+that ends at 60 never cuts bars on a linked chart that ends at 80. A value axis
+that a legend toggle or the `visibleCategories` policy fitted isn't shared
+either. Resetting a chart, or zooming it out to its full view, returns every
+linked axis to that chart's own full range, even where the ranges differ.
+Bookmarks applied with `sync: true` follow the same rule in peers.
+
 Saved windows retain their captured value-domain policy, including in peer sync
 and bookmarks. Changing that policy requires native preparation.
 
@@ -325,7 +335,14 @@ Line and Area readouts choose the nearest X category across the plot. Scatter
 and Bubble keep two-dimensional nearest-point selection. A pointer inside a
 painted Bar chooses that bar before a nearby line, and Radar reads the nearest
 spoke across its visible series. Crosshair values sit at the axis edges and use
-the same formatted values as the tooltip. Keyboard focus on a Cartesian point shows
+the same formatted values as the tooltip. On a bar the guide marks the value end,
+so 124 reads beside 124 on the axis for vertical, horizontal, negative and
+reversed bars and lollipops alike. A stacked segment is marked at its own outer end, where the
+stack has reached, while its label still names the segment's own value; the
+tooltip gives the stack total. A waterfall step is marked at the running level it
+reaches and labelled with its change. A range bar is marked and labelled at its
+start, and the tooltip gives both ends. When a zoomed window cuts a bar short of
+its value, the guide waits at the plot edge. Keyboard focus on a Cartesian point shows
 the same guide and values, and the core reader supports both. On Radar and Polar
 observations the guide is a ring at the observation's radius and a spoke from the
 centre. The angle (category) value sits beyond the outer edge and the radius value
@@ -751,7 +768,7 @@ With `ChartInteractionFeatures.LegendToggles` enabled, each actionable entry off
 
 Zoom, pan, brush and export controls appear as a compact icon toolbar inside the chart frame's top-right corner. Pointer hover or keyboard focus reveals it; it stays visible while a pan or brush mode is active or the data window is zoomed, and coarse-pointer layouts keep it visible. The active mode button is pressed and tinted with the accent colour. The optional band layout stays in normal page flow. `IncludeResetButton` (on by default) adds one **Reset view** control. On a chart with a toolbar it leads the toolbar, so no empty row sits beneath the plot and the other controls never move when it appears; on a chart without one it is a ghost button below the chart whose row is reserved, so selecting a mark does not move the report content below it. With `IncludeResetButton` off, a zoomable toolbar keeps a **Reset zoom** icon that restores just the data window. Reset view appears only while the view differs from its initial state (zoomed, panned, brushed, a point selected, or a series muted or isolated) and hides again after reset, returning keyboard focus to the chart. The optional compare tray also reserves one row; its chips scroll horizontally, including when reached by keyboard. Hosts that supply their own controls can disable `IncludeResetButton` and `CompareMarkers`. Resetting also clears selections, focus trails, and pinned tooltips. Hosts can set `--cfx-host-accent` on the interactive container to align that outline with their own controls. Control geometry comes from chrome roles declared once on `.cfx-interactive-chart`: `--cfx-control-radius` (6 px), `--cfx-tooltip-radius` (8 px), `--cfx-chip-radius`, `--cfx-axis-label-radius`, `--cfx-toolbar-control-size` (28 px, 36 px for coarse pointers) and `--cfx-toolbar-icon-size` (16 px). Override them on the chart container to match a host design system. Static exports retain the same flat marks and colour roles without browser behavior.
 
-A cancelled brush gesture restores the previous brush presentation without committing new bounds or changing the existing selection.
+A finished brush stays on the chart as a light accent tint with an accent border, or the system highlight colour in forced-colours mode, so the marks under it remain readable. A cancelled brush gesture restores the previous brush presentation without committing new bounds or changing the existing selection.
 
 ## Tooltip modes
 
@@ -1755,7 +1772,7 @@ const inset = (current.maximum - current.minimum) / 4;
 controller.setXWindow(current.minimum + inset, current.maximum - inset);
 ```
 
-Bookmarks captured from a connected chart use version 2 with one `nativeViewport` containing physical axis windows. Applying one requests that source domain through the native callback; wait for `cfxviewportchange` before treating its native scene as committed. Connected synchronized peers exchange source bounds with a matching scale, so different plot sizes and reversed X directions retain the same source window. Each host constrains the request against its own full domain. Link charts whose source coordinates have the same meaning and units.
+Bookmarks captured from a connected chart use version 2 with one `nativeViewport` containing physical axis windows. Applying one requests that source domain through the native callback; wait for `cfxviewportchange` before treating its native scene as committed. Connected synchronized peers exchange source bounds with a matching scale, so different plot sizes and reversed X directions retain the same source window. Each host constrains the request against its own full domain. A value window is exchanged only when the reader set it and both charts share the same full value domain. A bookmark marks a value window that was fitted to the data with `fitted: true`, so replaying it does not turn the fit into a reader's zoom. When the linking rules leave a chart none of a bookmark's windows, it keeps its own view and still restores the selection, mode and scenario. A window that does apply but that the chart cannot show, such as a linear window on a logarithmic axis, declines the whole bookmark. Link charts whose source coordinates have the same meaning and units.
 
 ### Native Y and XY windows
 
@@ -1777,7 +1794,7 @@ Connect with `controller.connectNative(callback, { basis: initialNativeToken, ax
 
 Prepared metadata exposes `xProjection`, `yProjection`, `secondaryXProjection` and `secondaryYProjection` independently. Each captures full/window source and transformed bounds, scale, reversal and plot bounds, plus nondefault logarithm and time-session policy. A general brush omits an ambiguous value coordinate when two slots are populated; explicit physical projections remain available. Logarithmic axes can select a positive or negative domain and a configured base; the browser uses the accepted native transform rather than guessing it.
 
-Adaptive drawings enclose every captured physical axis in one full-domain envelope before preparing their windows. A narrow drawing's fitted edge remains portable to its wide counterpart. Authored axis ends remain exact. Bookmarks carry the complete available physical window state in `nativeViewport`; linked peers apply compatible selected physical slots. Hosts retain the paired native section and accepted basis through the existing lifetime.
+Adaptive drawings enclose every captured physical axis in one full-domain envelope before preparing their windows. A narrow drawing's fitted edge remains portable to its wide counterpart. Authored axis ends remain exact. Bookmarks carry the complete available physical window state in `nativeViewport`; linked peers apply compatible selected physical slots, with value slots following the [peer rule for saved pages](#standalone-report-viewports). Hosts retain the paired native section and accepted basis through the existing lifetime.
 
 ### Navigator, presets and trading sessions
 

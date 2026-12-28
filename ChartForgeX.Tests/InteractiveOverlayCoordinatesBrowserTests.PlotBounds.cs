@@ -40,6 +40,8 @@ public sealed partial class InteractiveOverlayCoordinatesBrowserTests {
             var native = new double[] { mark.X + mark.Width / 2, mark.Y + mark.Height / 2 };
             await page.Mouse.MoveAsync((float)native[0], (float)native[1]);
             var guide = await GuideGeometryAsync(page);
+            // A bar is marked at its value end, held at the visible plot edge when the end is scrolled out of view.
+            if (horizontal) native[0] = Math.Min(mark.X + mark.Width, guide.GetProperty("plot").GetProperty("right").GetDouble());
             AssertGuideGeometry(guide, native);
             Assert.Contains(guide.GetProperty("axisLabels").EnumerateArray(), label => label.GetProperty("text").GetString()!.Contains(name, StringComparison.Ordinal));
             Assert.Equal("reading-source:" + index, guide.GetProperty("targetId").GetString());
