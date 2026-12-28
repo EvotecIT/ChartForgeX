@@ -24,11 +24,14 @@ internal static class HtmlPageFonts {
         return html;
     }
 
-    /// <summary>Gets the faces the page's content needs and the host doesn't already supply.</summary>
-    internal static string StyleSheet(string content, IReadOnlyDictionary<string, string>? hostFontHashes) =>
-        ChartFontAssets.StyleSheetForPage(hostFontHashes, UsesMonospace(content));
+    /// <summary>Gets the faces the page's drawings and its own style need and the host doesn't already supply.</summary>
+    internal static string StyleSheet(string content, string style, IReadOnlyDictionary<string, string>? hostFontHashes) =>
+        ChartFontAssets.StyleSheetForPage(hostFontHashes, UsesMonospace(content) || UsesMonospace(style));
 
-    internal static bool UsesMonospace(string content) => content.IndexOf(MonospaceFamily, StringComparison.OrdinalIgnoreCase) >= 0;
+    /// <summary>Whether a style or drawing uses the monospace face. A drawing's shared records name its faces, so a label may mention one.</summary>
+    internal static bool UsesMonospace(string content) => content.IndexOf(RootPrefix, StringComparison.Ordinal) >= 0
+        ? content.IndexOf(" data-cfx-font-family=\"" + MonospaceFamily + "\">", StringComparison.Ordinal) >= 0
+        : content.IndexOf(MonospaceFamily, StringComparison.OrdinalIgnoreCase) >= 0;
 
     private static string Share(string html, string start, string reference) {
         var offset = html.IndexOf(start, StringComparison.Ordinal);

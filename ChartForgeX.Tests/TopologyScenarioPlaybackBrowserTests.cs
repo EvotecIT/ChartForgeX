@@ -102,6 +102,8 @@ public sealed class TopologyScenarioPlaybackBrowserTests {
         var chart = TopologyScenarioPlaybackTests.ReplicationChart()
             .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light);
         chart.Scenarios[0].Color = color;
+        // Playback must still be running when its captions are checked, so each step gets the longest delay.
+        chart.Scenarios[0].PlaybackDelayMilliseconds = 60_000;
         await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(
             new TopologyRenderOptions { ActiveScenarioId = "replicate" }.Html(html => html.ScenarioPanel())), 390, 900);
         var page = session.Page;

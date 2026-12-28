@@ -11,7 +11,8 @@ param(
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
-& "$PSScriptRoot\Test-CompactAssets.ps1"
+# A plan only lists what a release would do.
+if (-not $Plan) { & "$PSScriptRoot\Test-CompactAssets.ps1" }
 
 Import-Module PSPublishModule -MinimumVersion 3.0.168 -Force -ErrorAction Stop
 

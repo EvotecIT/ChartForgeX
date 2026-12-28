@@ -38,6 +38,10 @@ public sealed partial class HtmlOwnedFontDeliveryTests {
         var topology = PageTopology();
         topology.Scenarios.Add(new TopologyScenario { Id = "call", Label = "Call", Steps = { new TopologyScenarioStep { Id = "a", Payload = "{ }" } } });
         Assert.Contains(mono, topology.ToInteractiveHtmlPage(), StringComparison.Ordinal);
+        // A label may mention a font without using it.
+        Assert.DoesNotContain(mono, Model("Archivo").Title("JetBrains Mono").ToInteractiveHtmlPage(), StringComparison.Ordinal);
+        Assert.DoesNotContain(mono, PageSequence().AddMessage("a", "b", "JetBrains Mono").ToInteractiveHtmlPage(), StringComparison.Ordinal);
+        Assert.DoesNotContain(mono, PageTopology().Title("JetBrains Mono").ToInteractiveHtmlPage(), StringComparison.Ordinal);
 
         // Another file registered under a bundled name is not the page's face.
         FontRegistry.Register("Archivo", ProductFont("JetBrainsMono", "ttf"));

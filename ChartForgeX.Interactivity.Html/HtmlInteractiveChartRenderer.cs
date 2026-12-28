@@ -38,7 +38,7 @@ public sealed partial class HtmlInteractiveChartRenderer {
         var writer = HtmlInteractivePage.StartDocument(title, options.ExternalAssets, surfaceStyle,
             options.Localization.ResolveLanguage(chart.Accessibility.Language), options.Localization.DirectionAttribute,
             options.TextPresentation == HtmlChartTextPresentation.NativeContours && !section.DrilldownAssets.BrowserFonts
-                ? null : HtmlPageFonts.StyleSheet(content + surfaceStyle, options.HostFontHashes), surfaceTheme, section.UsesFrameAlignment);
+                ? null : HtmlPageFonts.StyleSheet(content, surfaceStyle, options.HostFontHashes), surfaceTheme, section.UsesFrameAlignment);
         writer.StartElement("main").Attribute("class", "cfx-shell").Attribute("style", surfaceStyle).EndStartElement().Line()
             .RawTrusted(content).Line()
             .EndElement().Line();

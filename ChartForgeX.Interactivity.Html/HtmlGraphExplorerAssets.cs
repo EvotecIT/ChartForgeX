@@ -15,7 +15,7 @@ internal static class HtmlGraphExplorerAssets {
 
     /// <summary>Gets the stylesheet for inline output, with only the bundled fonts its content needs.</summary>
     internal static string StyleFor(string content, System.Collections.Generic.IReadOnlyDictionary<string, string>? hostFontHashes) =>
-        HtmlPageFonts.StyleSheet(content, hostFontHashes) + "\n" + StyleResource.Value + RuntimeStyleResource.Value;
+        HtmlPageFonts.StyleSheet(content, string.Empty, hostFontHashes) + "\n" + StyleResource.Value + RuntimeStyleResource.Value;
 
     // Script-free SVG and PNG exports never contain runtime-created elements such as hover tooltips.
     internal static string StaticStyle => ChartForgeX.Typography.ChartFontAssets.StyleSheet + "\n" + StyleResource.Value;

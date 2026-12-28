@@ -66,7 +66,7 @@ internal sealed class HtmlInteractiveDiagramRenderer {
                 .StartElement("html").Attribute("lang", language).Attribute("dir", Localization.DirectionAttribute).EndStartElement().Line()
                 .StartElement("head").EndStartElement().Line();
             // A full page registers the product faces for its HTML heading, as chart pages do; fragments leave fonts to the host.
-            HtmlChartRenderer.WriteDocumentHead(writer, name, HtmlPageFonts.StyleSheet(svg.Svg + fonts + fontFamily, Options.HostFontHashes) + HtmlDiagramAssets.Style
+            HtmlChartRenderer.WriteDocumentHead(writer, name, HtmlPageFonts.StyleSheet(svg.Svg + fonts, fontFamily, Options.HostFontHashes) + HtmlDiagramAssets.Style
                 + "body{margin:0;background:" + (pageTheme == null ? Background(mode) : AutoThemeStyle.Var(AutoThemeStyle.PageBackground, Background(mode)))
                 + ";" + HtmlSurfacePolish.BrowserTextPolishCss + "}" + pageTheme?.StyleSheet);
             writer.EndElement().Line()
