@@ -102,7 +102,8 @@ internal static partial class VisualCartesianCompiler {
         // Plain points show their markers together, except that the last one can have a marker of its own.
         // One name for all of them: nothing tells plain points apart.
         var plainObstacle = plainMarkers == null ? null : SeriesId(index) + "-point";
-        if (plainMarkers != null && obstacles.Capacity < obstacles.Count + points.Count) obstacles.Capacity = obstacles.Count + points.Count;
+        // Every series adds to the same list, so it at least doubles: a chart of many scatters must not copy it for each one.
+        if (plainMarkers != null && obstacles.Capacity < obstacles.Count + points.Count) obstacles.Capacity = Math.Max(obstacles.Count + points.Count, obstacles.Capacity * 2);
         var firstMarked = points.Count > 1 && hasPlainPoints && HasOnlyPlainPoints(series) && !ShowMarker(chart, series, 0) ? points.Count - 1 : 0;
         for (var pointIndex = firstMarked; pointIndex < points.Count; pointIndex++) {
             var plain = hasPlainPoints && IsPlainPoint(series, pointIndex);

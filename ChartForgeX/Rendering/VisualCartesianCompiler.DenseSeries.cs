@@ -71,6 +71,8 @@ internal static partial class VisualCartesianCompiler {
 
         internal void Flush() {
             if (_centers == null) return;
+            // A run that ends early, or has most markers outside the plot, must not keep room for the whole series.
+            if (_centers.Capacity / 2 > _centers.Count) _centers.TrimExcess();
             _builder.MarkerRun(new VisualSceneMarkerRun(_template, _centers, _simple));
             // The run keeps the list. Most series have one run; in one that points with marks of their own interrupt, the others grow as needed.
             _centers = null;
