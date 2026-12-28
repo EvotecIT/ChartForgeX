@@ -30,7 +30,8 @@ internal static partial class RasterEffectPixels {
         target[offset + 2] = Quantize(Unpremultiply(b, a), bias); target[offset + 3] = alpha;
     }
 
-    private static int Unpremultiply(int color, int alpha) => color >= alpha ? 65535 : (int)(((long)color * 65535 + alpha / 2) / alpha);
+    // An opaque sample is its own quotient, so full coverage skips three 64-bit divisions.
+    private static int Unpremultiply(int color, int alpha) => color >= alpha ? 65535 : alpha == 65535 ? color : (int)(((long)color * 65535 + alpha / 2) / alpha);
     private static byte Quantize(int value, int bias) {
         var result = (value + bias) / 257; return (byte)(result > 255 ? 255 : result);
     }

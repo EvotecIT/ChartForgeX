@@ -12,7 +12,7 @@ namespace ChartForgeX.Composition;
 /// <summary>
 /// Renders visual canvases to self-contained SVG.
 /// </summary>
-internal sealed class SvgVisualCanvasRenderer {
+internal sealed partial class SvgVisualCanvasRenderer {
 
     /// <summary>Renders a visual canvas to SVG markup.</summary>
     public string Render(VisualCanvas canvas) => Render(canvas, string.Empty);
@@ -87,17 +87,23 @@ internal sealed class SvgVisualCanvasRenderer {
             writer.StartElement("feDropShadow").Attribute("dx", 0).Attribute("dy", 0).Attribute("stdDeviation", 6).Attribute("flood-color", theme.SecondaryAccent.ToCss()).Attribute("flood-opacity", 0.24).EndEmptyElement().Line();
             writer.EndElement().Line();
         }
+        var glass = PngVisualCanvasRenderer.CaptureGlass(canvas);
+        WriteEffectDefinitions(writer, canvas, id, theme, glass);
         writer.EndElement().Line();
         if (canvas.BackdropStyle != VisualCanvasBackdropStyle.Transparent) {
             writer.StartElement("rect").Attribute("data-cfx-role", "visual-canvas-background").Attribute("width", "100%").Attribute("height", "100%").Attribute("fill", "url(#" + id + "-background)").EndEmptyElement().Line();
         }
         if (canvas.BackdropStyle == VisualCanvasBackdropStyle.TechHorizon) RenderTechBackdrop(writer, canvas, id, theme);
-        for (var i = 0; i < canvas.Layers.Count; i++) RenderLayer(writer, canvas.Layers[i], id, theme, i);
+        var backdropLayers = VisualCanvasEffects.BackdropLayers(canvas);
+        for (var i = 0; i <= canvas.Layers.Count; i++) {
+            if (i == backdropLayers) WriteBackdropEffects(writer, canvas, id, theme);
+            if (i < canvas.Layers.Count) RenderLayer(writer, canvas.Layers[i], id, theme, i, glass.TryGetValue(i, out var surface) ? surface : null);
+        }
         writer.EndElement().Line();
         return writer.Build();
     }
 
-    private static void RenderLayer(SvgMarkupWriter writer, VisualCanvasLayer layer, string id, ResolvedVisualCanvasStyle theme, int layerIndex) {
+    private static void RenderLayer(SvgMarkupWriter writer, VisualCanvasLayer layer, string id, ResolvedVisualCanvasStyle theme, int layerIndex, VisualCanvasGlassSurface? glass) {
         if (layer is VisualCanvasTextLayer text) {
             RenderText(writer, text, theme, id + "-text-" + layerIndex);
         } else if (layer is VisualCanvasHeroTitleLayer hero) {
@@ -105,13 +111,15 @@ internal sealed class SvgVisualCanvasRenderer {
         } else if (layer is VisualCanvasKeyValueBlockLayer keyValue) {
             RenderKeyValueBlock(writer, keyValue, theme);
         } else if (layer is VisualCanvasInfoTileLayer tile) {
-            RenderInfoTile(writer, tile, id, theme);
+            RenderInfoTile(writer, tile, id, theme, layerIndex, glass);
         } else if (layer is VisualCanvasHeroBadgeLayer badge) {
             RenderHeroBadge(writer, badge, id, theme, layerIndex);
         } else if (layer is VisualCanvasImageLayer image) {
             RenderImage(writer, image, id, layerIndex, theme);
         } else if (layer is VisualCanvasFeatureStripLayer strip) {
             RenderFeatureStrip(writer, strip, theme);
+        } else if (layer is VisualCanvasStrokeLayer stroke) {
+            RenderStroke(writer, stroke, id, layerIndex);
         } else {
             throw new NotSupportedException("Unsupported visual canvas layer: " + layer.GetType().FullName);
         }
@@ -176,6 +184,7 @@ internal sealed class SvgVisualCanvasRenderer {
             .Attribute("font-family", theme.FontFamily)
             .Attribute("font-size", text.FontSize)
             .Attribute("font-weight", VisualCanvasFontWeights.Css(weight))
+            .TextHalo(theme)
             .Text(fitted)
             .EndElement()
             .Line();
@@ -197,6 +206,7 @@ internal sealed class SvgVisualCanvasRenderer {
             .Attribute("font-size", fontSize)
             .Attribute("font-weight", VisualCanvasFontWeights.Css(VisualCanvasFontWeights.HeroTitle))
             .Attribute("letter-spacing", "0")
+            .TextHalo(theme)
             .EndStartElement();
         foreach (var run in hero.Runs) writer.StartElement("tspan").Attribute("fill", run.Color.ToCss()).Text(run.Text).EndElement();
         writer.EndElement().Line();
@@ -217,6 +227,7 @@ internal sealed class SvgVisualCanvasRenderer {
                 .Attribute("font-family", fontFamily)
                 .Attribute("font-size", block.LabelFontSize)
                 .Attribute("font-weight", VisualCanvasFontWeights.Css(block.LabelEmphasized ? VisualCanvasFontWeights.Emphasized : VisualCanvasFontWeights.Regular))
+                .TextHalo(theme)
                 .Text(row.LabelText)
                 .EndElement()
                 .Line();
@@ -229,6 +240,7 @@ internal sealed class SvgVisualCanvasRenderer {
                         .Attribute("font-family", fontFamily)
                         .Attribute("font-size", block.ValueFontSize)
                         .Attribute("font-weight", VisualCanvasFontWeights.Css(block.ValueEmphasized ? VisualCanvasFontWeights.KeyValueEmphasizedValue : VisualCanvasFontWeights.Regular))
+                        .TextHalo(theme)
                         .Text(row.ValueLines[i])
                         .EndElement()
                         .Line();
@@ -241,7 +253,7 @@ internal sealed class SvgVisualCanvasRenderer {
         writer.EndElement().Line();
     }
 
-    private static void RenderInfoTile(SvgMarkupWriter writer, VisualCanvasInfoTileLayer tile, string id, ResolvedVisualCanvasStyle theme) {
+    private static void RenderInfoTile(SvgMarkupWriter writer, VisualCanvasInfoTileLayer tile, string id, ResolvedVisualCanvasStyle theme, int layerIndex, VisualCanvasGlassSurface? glass) {
         VisualCanvas.ValidateEnum(tile.SurfaceStyle, nameof(tile.SurfaceStyle));
         VisualCanvas.ValidateEnum(tile.MiniChartKind, nameof(tile.MiniChartKind));
         VisualCanvas.ValidateEnum(tile.TextFitPolicy, nameof(tile.TextFitPolicy));
@@ -264,9 +276,11 @@ internal sealed class SvgVisualCanvasRenderer {
             writer.StartElement("rect").Attribute("x", x - 2).Attribute("y", y - 2).Attribute("width", width + 4).Attribute("height", height + 4).Attribute("rx", radius + 2).Attribute("fill", "none").Attribute("stroke", accent.WithOpacity(0.42).ToCss()).Attribute("stroke-width", 3.2).EndEmptyElement().Line();
             writer.StartElement("path").Attribute("d", "M " + F(x + radius) + " " + F(y + 3) + " L " + F(x + width - radius) + " " + F(y + 3) + " M " + F(x + radius) + " " + F(y + height - 2) + " L " + F(x + width - radius) + " " + F(y + height - 2)).Attribute("fill", "none").Attribute("stroke", ChartColor.White.WithOpacity(0.26).ToCss()).Attribute("stroke-width", 1.4).EndEmptyElement().Line();
         }
-        writer.StartElement("rect").Attribute("x", x + 0.5).Attribute("y", y + 0.5).Attribute("width", Math.Max(1, width - 1)).Attribute("height", Math.Max(1, height - 1)).Attribute("rx", radius).Attribute("fill", isFilled ? "url(#" + id + "-tile-glass)" : "none").Attribute("stroke", accent.WithOpacity(isRaised ? 0.92 : 0.72).ToCss()).Attribute("stroke-width", isRaised ? 2.2 : 1.4).EndEmptyElement().Line();
+        if (isFilled && !isRaised) WriteElevation(writer, theme, new ChartRect(x, y, width, height), radius);
+        if (glass != null) WriteGlass(writer, glass, id + "-glass-" + F(layerIndex), new ChartRect(x, y, width, height), radius);
+        writer.StartElement("rect").Attribute("x", x + 0.5).Attribute("y", y + 0.5).Attribute("width", Math.Max(1, width - 1)).Attribute("height", Math.Max(1, height - 1)).Attribute("rx", radius).Attribute("fill", isFilled && glass == null ? "url(#" + id + "-tile-glass)" : "none").Attribute("stroke", accent.WithOpacity(isRaised ? 0.92 : 0.72).ToCss()).Attribute("stroke-width", isRaised ? 2.2 : 1.4).EndEmptyElement().Line();
         if (isFilled) {
-            writer.StartElement("rect").Attribute("x", x + 2.5).Attribute("y", y + 2.5).Attribute("width", Math.Max(1, width - 5)).Attribute("height", Math.Max(1, height - 5)).Attribute("rx", Math.Max(1, radius - 2)).Attribute("fill", "none").Attribute("stroke", theme.TileInnerStroke.ToCss()).EndEmptyElement().Line();
+            writer.StartElement("rect").Attribute("x", x + 2.5).Attribute("y", y + 2.5).Attribute("width", Math.Max(1, width - 5)).Attribute("height", Math.Max(1, height - 5)).Attribute("rx", Math.Max(1, radius - 2)).Attribute("fill", "none").Attribute("stroke", (glass != null ? ChartColor.White.WithOpacity(theme.Effects.Glass!.EdgeOpacity) : theme.TileInnerStroke).ToCss()).EndEmptyElement().Line();
         }
         var padX = metrics.PadX;
         var iconBox = metrics.IconBox;
@@ -523,8 +537,8 @@ internal sealed class SvgVisualCanvasRenderer {
             var item = strip.Items[i];
             var cx = strip.X + slot * i + slot / 2;
             if (i > 0) writer.StartElement("line").Attribute("x1", strip.X + slot * i).Attribute("y1", strip.Y + 4).Attribute("x2", strip.X + slot * i).Attribute("y2", strip.Y + strip.Height - 4).Attribute("stroke", theme.FeatureDividerColor.ToCss()).EndEmptyElement().Line();
-            writer.StartElement("text").Attribute("x", cx).Attribute("y", strip.Y + 26).Attribute("text-anchor", "middle").Attribute("fill", strip.Accent.ToCss()).Attribute("font-family", theme.FontFamily).Attribute("font-size", 22).Attribute("font-weight", VisualCanvasFontWeights.Css(VisualCanvasFontWeights.Emphasized)).Text(iconFace.Fit(item.Icon, 22, Math.Max(8, slot - 12))).EndElement().Line();
-            writer.StartElement("text").Attribute("x", cx).Attribute("y", strip.Y + 58).Attribute("text-anchor", "middle").Attribute("fill", theme.FeatureLabelColor.ToCss()).Attribute("font-family", theme.FontFamily).Attribute("font-size", 15).Attribute("font-weight", VisualCanvasFontWeights.Css(VisualCanvasFontWeights.FeatureLabel)).Text(labelFace.Fit(item.Label, 15, Math.Max(8, slot - 12))).EndElement().Line();
+            writer.StartElement("text").Attribute("x", cx).Attribute("y", strip.Y + 26).Attribute("text-anchor", "middle").Attribute("fill", strip.Accent.ToCss()).Attribute("font-family", theme.FontFamily).Attribute("font-size", 22).Attribute("font-weight", VisualCanvasFontWeights.Css(VisualCanvasFontWeights.Emphasized)).TextHalo(theme).Text(iconFace.Fit(item.Icon, 22, Math.Max(8, slot - 12))).EndElement().Line();
+            writer.StartElement("text").Attribute("x", cx).Attribute("y", strip.Y + 58).Attribute("text-anchor", "middle").Attribute("fill", theme.FeatureLabelColor.ToCss()).Attribute("font-family", theme.FontFamily).Attribute("font-size", 15).Attribute("font-weight", VisualCanvasFontWeights.Css(VisualCanvasFontWeights.FeatureLabel)).TextHalo(theme).Text(labelFace.Fit(item.Label, 15, Math.Max(8, slot - 12))).EndElement().Line();
         }
 
         writer.EndElement().Line();

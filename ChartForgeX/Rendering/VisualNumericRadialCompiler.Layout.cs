@@ -38,7 +38,7 @@ internal static partial class VisualNumericRadialCompiler {
         radius = Math.Max(0, radius - lane);
         var radarExtent = chart.Series.Select((series, index) => series.Kind == ChartSeriesKind.Radar && series.RenderPoints.Count > 0
             ? Math.Max(VisualMarkerScene.MaximumExtent(series, context),
-                VisualPolarSeriesScene.StrokeExtent(chart, context, series, ChartSeriesColours.Resolve(series, index, context.Theme.Resolve(context.ThemeMode))) / 2)
+                VisualPolarSeriesScene.StrokeExtent(chart, context, series, ChartSeriesColours.Resolve(series, index, context.Theme.Resolve(context.ThemeMode)), glow: true) / 2)
             : 0).DefaultIfEmpty(0).Max();
         radius = Math.Max(0, radius - radarExtent);
         return new RadialSeriesGeometry(plot.Left + plot.Width / 2, plot.Top + plot.Height / 2, radius,

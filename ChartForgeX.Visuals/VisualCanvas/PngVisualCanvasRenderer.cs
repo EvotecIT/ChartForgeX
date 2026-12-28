@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using ChartForgeX.Core;
 using ChartForgeX.Primitives;
 using ChartForgeX.Raster;
@@ -9,7 +10,7 @@ namespace ChartForgeX.Composition;
 /// <summary>
 /// Renders visual canvases to dependency-free PNG images.
 /// </summary>
-internal sealed class PngVisualCanvasRenderer {
+internal sealed partial class PngVisualCanvasRenderer {
     /// <summary>Renders a visual canvas to PNG bytes.</summary>
     public byte[] Render(VisualCanvas canvas) => PngWriter.WriteRgba(RenderImage(canvas));
 
@@ -27,38 +28,59 @@ internal sealed class PngVisualCanvasRenderer {
     internal RgbaCanvas RenderCanvas(VisualCanvas canvas) {
         if (canvas == null) throw new ArgumentNullException(nameof(canvas));
         VisualCanvas.ValidateEnum(canvas.BackdropStyle, nameof(canvas.BackdropStyle));
+        return PaintCanvas(canvas, canvas.ResolveStyle(), canvas.RasterScale, canvas.Layers.Count, null);
+    }
+
+    /// <summary>Paints the first <paramref name="count"/> layers. With <paramref name="surfaces"/>, also captures the backdrop of every glass tile up to that index.</summary>
+    private static RgbaCanvas PaintCanvas(VisualCanvas canvas, ResolvedVisualCanvasStyle theme, int scale, int count, IDictionary<int, VisualCanvasGlassSurface>? surfaces, int supersampling = 2) {
         var width = canvas.DesignWidth;
         var height = canvas.DesignHeight;
-        var output = new RgbaCanvas(width, height, 2, null, canvas.RasterScale);
+        var output = new RgbaCanvas(width, height, supersampling, null, scale);
         output.Clear(ChartColor.Transparent);
         if (canvas.BackdropStyle != VisualCanvasBackdropStyle.Transparent) {
             output.FillRoundedRectVerticalGradient(0, 0, width, height, 0, canvas.BackgroundTop, canvas.BackgroundBottom);
         }
-        var theme = canvas.ResolveStyle();
         if (canvas.BackdropStyle == VisualCanvasBackdropStyle.TechHorizon) RenderTechBackdrop(output, width, height, theme);
-        foreach (var layer in canvas.Layers) RenderLayer(output, layer, theme);
+        var backdropLayers = VisualCanvasEffects.BackdropLayers(canvas);
+        var blurWork = RasterEffectPreflight.MaximumWorkSamples;
+        for (var index = 0; index <= count; index++) {
+            if (index == backdropLayers) DrawBackdropEffects(output, canvas, theme);
+            if (index == canvas.Layers.Count) break;
+            VisualCanvasGlassSurface? glass = null;
+            if (canvas.Layers[index] is VisualCanvasInfoTileLayer tile && VisualCanvasEffects.UsesGlass(tile, theme)) {
+                var bounds = TileBounds(tile, theme);
+                // An SVG shows linked pictures that are missing here. Later tiles then have to see this one solid, as the SVG draws it.
+                glass = surfaces != null && VisualCanvasEffects.HasUnreadableBackdrop(canvas, index, bounds, theme.Effects.Glass!.Sigma)
+                    ? VisualCanvasEffects.SolidGlass(bounds, theme) : VisualCanvasEffects.CaptureGlass(output, width, height, bounds, theme, ref blurWork);
+                if (surfaces != null) surfaces[index] = glass;
+            }
+            if (surfaces != null && VisualCanvasEffects.IsInvisibleLink(canvas.Layers[index])) continue;
+            if (index < count) RenderLayer(output, canvas.Layers[index], theme, glass);
+        }
         return output;
     }
 
-    private static void RenderLayer(RgbaCanvas canvas, VisualCanvasLayer layer, ResolvedVisualCanvasStyle theme) {
+    private static void RenderLayer(RgbaCanvas canvas, VisualCanvasLayer layer, ResolvedVisualCanvasStyle theme, VisualCanvasGlassSurface? glass) {
         if (layer is VisualCanvasTextLayer text) {
             if (VisualCanvasStyledText.Requested(text.TextStyle)) {
                 VisualSceneRasterRenderer.PaintPreparedTextScene(canvas, VisualCanvasStyledText.Plain(text, theme), text.X, text.Y); return;
             }
             var face = VisualCanvasTextFace.Resolve(theme.FontFamily, text.Emphasized ? VisualCanvasFontWeights.Emphasized : VisualCanvasFontWeights.Regular, theme.TextMeasurementMode);
-            DrawText(canvas, text.X, text.Y, text.Width, text.Text, text.FontSize, text.ResolveColor(theme), text.Alignment, face);
+            DrawText(canvas, text.X, text.Y, text.Width, text.Text, text.FontSize, text.ResolveColor(theme), text.Alignment, face, theme);
         } else if (layer is VisualCanvasHeroTitleLayer hero) {
             DrawHeroTitle(canvas, hero, theme);
         } else if (layer is VisualCanvasKeyValueBlockLayer keyValue) {
             DrawKeyValueBlock(canvas, keyValue, theme);
         } else if (layer is VisualCanvasInfoTileLayer tile) {
-            DrawInfoTile(canvas, tile, theme);
+            DrawInfoTile(canvas, tile, theme, glass);
         } else if (layer is VisualCanvasHeroBadgeLayer badge) {
             DrawHeroBadge(canvas, badge, theme);
         } else if (layer is VisualCanvasImageLayer image) {
             DrawImage(canvas, image, theme);
         } else if (layer is VisualCanvasFeatureStripLayer strip) {
             DrawFeatureStrip(canvas, strip, theme);
+        } else if (layer is VisualCanvasStrokeLayer stroke) {
+            DrawStroke(canvas, stroke);
         } else {
             throw new NotSupportedException("Unsupported visual canvas layer: " + layer.GetType().FullName);
         }
@@ -82,9 +104,10 @@ internal sealed class PngVisualCanvasRenderer {
     }
 
     // The same family and weight the SVG renderer writes, fitted, measured, and drawn with one face.
-    private static void DrawText(RgbaCanvas canvas, double x, double y, double width, string text, double fontSize, ChartColor color, TextAlignment alignment, VisualCanvasTextFace face) {
+    private static void DrawText(RgbaCanvas canvas, double x, double y, double width, string text, double fontSize, ChartColor color, TextAlignment alignment, VisualCanvasTextFace face, ResolvedVisualCanvasStyle? halo = null) {
         var fitted = face.Fit(text, fontSize, Math.Max(4, width));
         var drawX = AlignedX(x, width, face.DrawAdvance(fitted, fontSize), alignment);
+        if (halo != null) face.DrawHalo(canvas, drawX, y, fitted, fontSize, halo);
         face.Draw(canvas, drawX, y, fitted, color, fontSize);
     }
 
@@ -99,6 +122,10 @@ internal sealed class PngVisualCanvasRenderer {
         var x = AlignedX(hero.X, hero.Width, totalWidth, hero.Alignment);
         // A title shrunk to fit stays centered on the line it was placed on.
         var y = hero.Y + (hero.FontSize - fontSize) / 2;
+        if (theme.TextHaloColor.HasValue) {
+            var start = x;
+            foreach (var run in hero.Runs) { face.DrawHalo(canvas, start, y, run.Text, fontSize, theme); start += face.DrawAdvance(run.Text, fontSize); }
+        }
         foreach (var run in hero.Runs) {
             face.Draw(canvas, x, y, run.Text, run.Color, fontSize);
             x += face.DrawAdvance(run.Text, fontSize);
@@ -113,18 +140,20 @@ internal sealed class PngVisualCanvasRenderer {
         var defaultValue = block.ValueColorOverride ?? theme.TileValueColor;
         foreach (var row in layout.Rows) {
             var labelColor = row.Item.LabelColor ?? defaultLabel;
+            labelFace.DrawHalo(canvas, row.LabelX, row.Y, row.LabelText, block.LabelFontSize, theme);
             labelFace.Draw(canvas, row.LabelX, row.Y, row.LabelText, labelColor, block.LabelFontSize);
             if (row.LabelOnly) continue;
 
             var valueColor = row.Item.ValueColor ?? defaultValue;
             for (var i = 0; i < row.ValueLines.Count; i++) {
                 var lineY = row.Y + row.ValueLineHeight * i;
+                valueFace.DrawHalo(canvas, row.ValueX, lineY, row.ValueLines[i], block.ValueFontSize, theme);
                 valueFace.Draw(canvas, row.ValueX, lineY, row.ValueLines[i], valueColor, block.ValueFontSize);
             }
         }
     }
 
-    private static void DrawInfoTile(RgbaCanvas canvas, VisualCanvasInfoTileLayer tile, ResolvedVisualCanvasStyle theme) {
+    private static void DrawInfoTile(RgbaCanvas canvas, VisualCanvasInfoTileLayer tile, ResolvedVisualCanvasStyle theme, VisualCanvasGlassSurface? glass) {
         VisualCanvas.ValidateEnum(tile.SurfaceStyle, nameof(tile.SurfaceStyle));
         VisualCanvas.ValidateEnum(tile.MiniChartKind, nameof(tile.MiniChartKind));
         VisualCanvas.ValidateEnum(tile.TextFitPolicy, nameof(tile.TextFitPolicy));
@@ -144,7 +173,10 @@ internal sealed class PngVisualCanvasRenderer {
             canvas.FillRoundedRect(x - 5, y - 5, width + 10, height + 10, radius + 5, accent.WithOpacity(0.11));
             canvas.FillRoundedRect(x - 2, y - 2, width + 4, height + 4, radius + 2, accent.WithOpacity(0.13));
         }
-        if (isFilled) {
+        if (isFilled && !isRaised) DrawElevation(canvas, theme, new ChartRect(x, y, width, height), radius);
+        if (glass != null) {
+            DrawGlass(canvas, glass, new ChartRect(x, y, width, height), radius);
+        } else if (isFilled) {
             canvas.FillRoundedRectVerticalGradient(x, y, width, height, radius, theme.TileGlassTop, theme.TileGlassBottom);
         }
         if (isRaised) {
@@ -155,7 +187,7 @@ internal sealed class PngVisualCanvasRenderer {
         }
         canvas.StrokeRoundedRect(x + 0.5, y + 0.5, Math.Max(1, width - 1), Math.Max(1, height - 1), radius, accent.WithOpacity(isRaised ? 0.92 : 0.72), isRaised ? 2.2 : 1.4);
         if (isFilled) {
-            canvas.StrokeRoundedRect(x + 2.5, y + 2.5, Math.Max(1, width - 5), Math.Max(1, height - 5), Math.Max(1, radius - 2), theme.TileInnerStroke, 1);
+            canvas.StrokeRoundedRect(x + 2.5, y + 2.5, Math.Max(1, width - 5), Math.Max(1, height - 5), Math.Max(1, radius - 2), glass != null ? ChartColor.White.WithOpacity(theme.Effects.Glass!.EdgeOpacity) : theme.TileInnerStroke, 1);
         }
         var padX = metrics.PadX;
         var iconBox = metrics.IconBox;
@@ -383,8 +415,8 @@ internal sealed class PngVisualCanvasRenderer {
             var item = strip.Items[i];
             var slotX = strip.X + slot * i;
             if (i > 0) canvas.DrawLine(slotX, strip.Y + 4, slotX, strip.Y + strip.Height - 4, theme.FeatureDividerColor, 1);
-            DrawText(canvas, slotX, strip.Y + 26 - 22, slot, item.Icon, 22, strip.Accent, TextAlignment.Center, iconFace);
-            DrawText(canvas, slotX + 6, strip.Y + 58 - 15, slot - 12, item.Label, 15, theme.FeatureLabelColor, TextAlignment.Center, labelFace);
+            DrawText(canvas, slotX, strip.Y + 26 - 22, slot, item.Icon, 22, strip.Accent, TextAlignment.Center, iconFace, theme);
+            DrawText(canvas, slotX + 6, strip.Y + 58 - 15, slot - 12, item.Label, 15, theme.FeatureLabelColor, TextAlignment.Center, labelFace, theme);
         }
     }
 

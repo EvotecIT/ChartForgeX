@@ -36,12 +36,14 @@ internal static class VisualPolarSeriesScene {
     }
 
     /// <summary>Measures only painted stroke layers so standalone and mixed radar fit the same outline overrides.</summary>
-    internal static double StrokeExtent(Chart chart, VisualRenderContext context, ChartSeries series, ChartColor color) {
+    /// <remarks>The perimeter also makes room for the glow. Labels inside the plot may sit on that light.</remarks>
+    internal static double StrokeExtent(Chart chart, VisualRenderContext context, ChartSeries series, ChartColor color, bool glow = false) {
         var stroke = VisualSeriesStroke.Style(series);
         var width = VisualReferenceStroke.PaintedWidth(stroke, color, VisualSeriesStroke.Width(series, context.Theme.SeriesStrokeWidth));
         if (width <= 0) return 0;
         var actual = ChartColorMath.WithOpacity(stroke?.Color ?? color, stroke?.Opacity ?? 1);
-        return ChartLineVisualLayers.Build(actual, width, chart.Options.Lines.VisualStyle).Where(layer => layer.IsVisible)
+        return ChartLineVisualLayers.Build(actual, width, chart.Options.Lines.VisualStyle,
+                glow: glow ? VisualSeriesStroke.LayoutGlow(chart, series) : null).Where(layer => layer.IsVisible)
             .Select(layer => layer.StrokeWidth).DefaultIfEmpty(0).Max();
     }
 }

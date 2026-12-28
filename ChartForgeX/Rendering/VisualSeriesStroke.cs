@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using ChartForgeX.Core;
+using ChartForgeX.Effects;
 using ChartForgeX.Primitives;
 using ChartForgeX.Themes;
 
@@ -30,14 +31,14 @@ internal static class VisualSeriesStroke {
 
     internal static void DrawPath(Chart chart, VisualSceneBuilder builder, ChartSeries series, ChartPath path,
         ChartColor color, SvgPaint paint, double fallbackWidth, string role, double[]? dash = null, bool close = false, bool layered = true) =>
-        DrawPath(chart, builder, Style(series), path, color, paint, fallbackWidth, role, dash, close, layered);
+        DrawPath(chart, builder, Style(series), !IsFilled(series), path, color, paint, fallbackWidth, role, dash, close, layered);
 
     // Strokes a connected series path, restyling each stroke segment from its source X onward. sourceX projects a source X
     // onto the physical category axis: X for vertical charts, Y for horizontal ones.
     internal static void DrawSegmentedPath(Chart chart, VisualSceneBuilder builder, ChartSeries series, ChartPath path,
         ChartColor color, SvgPaint paint, double fallbackWidth, string role, Func<double, double> sourceX, bool horizontal) {
         var styles = SegmentStyles(series);
-        if (styles.Length == 1) { DrawPath(chart, builder, styles[0].Style, path, color, paint, fallbackWidth, role); return; }
+        if (styles.Length == 1) { DrawPath(chart, builder, styles[0].Style, !IsFilled(series), path, color, paint, fallbackWidth, role); return; }
         var boundaries = new double[styles.Length - 1];
         for (var index = 1; index < styles.Length; index++) boundaries[index - 1] = sourceX(styles[index].FromX);
         var origin = styles[1].FromX;
@@ -46,7 +47,7 @@ internal static class VisualSeriesStroke {
         var pieces = (horizontal ? path.Transpose() : path).PartitionX(boundaries, descending);
         for (var index = 0; index < pieces.Length; index++)
             if (pieces[index].Commands.Count > 0)
-                DrawPath(chart, builder, styles[index].Style, horizontal ? pieces[index].Transpose() : pieces[index], color, paint, fallbackWidth, role);
+                DrawPath(chart, builder, styles[index].Style, !IsFilled(series), horizontal ? pieces[index].Transpose() : pieces[index], color, paint, fallbackWidth, role);
     }
 
     /// <summary>Returns the series style followed by each segment's merged style in source order.</summary>
@@ -64,20 +65,51 @@ internal static class VisualSeriesStroke {
         return result;
     }
 
-    private static void DrawPath(Chart chart, VisualSceneBuilder builder, ChartStrokeStyle? style, ChartPath path,
+    // The edge of a filled shape is what a reader measures, so it stays plain.
+    private static bool IsFilled(ChartSeries series) => series.Kind switch {
+        ChartSeriesKind.Area or ChartSeriesKind.StepArea or ChartSeriesKind.StackedArea or ChartSeriesKind.RangeArea
+            or ChartSeriesKind.RangeBand or ChartSeriesKind.DifferenceArea => true,
+        ChartSeriesKind.Radar => series.Radar.Form == ChartLineAreaForm.Area,
+        ChartSeriesKind.Polar => series.Polar.Form == ChartLineAreaForm.Area,
+        _ => false
+    };
+
+    // Glow repeats the path, which a line of thousands of points would pay for in file size and show as a smear.
+    private const int MaximumGlowCommands = 2000;
+
+    private static VisualGlow? Glow(Chart chart, bool glows, double[]? pattern, int commands) =>
+        !glows || pattern is { Length: > 0 } || commands > MaximumGlowCommands ? null : chart.Options.Theme.ResolveEffects(chart.Options.ThemeMode).Glow;
+
+    /// <summary>The glow a polar or radar line will get, for a layout that has to leave room for it before the paths exist.</summary>
+    internal static VisualGlow? LayoutGlow(Chart chart, ChartSeries series) {
+        var glow = Glow(chart, !IsFilled(series), Style(series)?.ResolveDash(Array.Empty<double>()), 0);
+        return glow != null && ShortestRun(series) <= MaximumGlowCommands ? glow : null;
+    }
+
+    // Every run of a line glows or stays plain on its own, so the shortest one that draws anything decides.
+    private static int ShortestRun(ChartSeries series) {
+        if (series.Kind == ChartSeriesKind.Polar)
+            return ChartPolarPathGeometry.Paths(series.Polar, series.RenderPoints).Select(run => run.Path.Commands.Count).Where(count => count > 1).DefaultIfEmpty(int.MaxValue).Min();
+        // Which categories are missing is known later, so a radar line that may break leaves the room.
+        return series.Radar.MissingCategoryPolicy == ChartRadarMissingCategoryPolicy.Gap ? 0 : series.RenderPoints.Count;
+    }
+
+    private static void DrawPath(Chart chart, VisualSceneBuilder builder, ChartStrokeStyle? style, bool glows, ChartPath path,
         ChartColor color, SvgPaint paint, double fallbackWidth, string role, double[]? dash = null, bool close = false, bool layered = true) {
         var width = style?.Width ?? fallbackWidth;
         if (width <= 0 || style?.Opacity == 0) return;
         var actual = Resolve(style, color, paint);
+        var pattern = style?.ResolveDash(dash ?? Array.Empty<double>()) ?? dash;
         if (!layered) {
             builder.Path(path, stroke: actual.Color, strokeWidth: width, role: role, close: close,
-                dash: style?.ResolveDash(dash ?? Array.Empty<double>()) ?? dash, paint: VisualChartPaint.Stroke(actual.Paint));
+                dash: pattern, paint: VisualChartPaint.Stroke(actual.Paint));
             return;
         }
-        foreach (var layer in ChartLineVisualLayers.Build(actual.Color, width, chart.Options.Lines.ResolvePreparedVisualStyle()))
+        foreach (var layer in ChartLineVisualLayers.Build(actual.Color, width, chart.Options.Lines.ResolvePreparedVisualStyle(),
+                     glow: Glow(chart, glows, pattern, path.Commands.Count)))
             if (layer.IsVisible) builder.Path(path, stroke: layer.ColorWithOpacity(), strokeWidth: layer.StrokeWidth,
-                role: role + layer.RoleSuffix, close: close, dash: style?.ResolveDash(dash ?? Array.Empty<double>()) ?? dash,
-                paint: VisualChartPaint.Stroke(layer.IsHighlight ? SvgPaint.Literal(layer.ColorWithOpacity())
+                role: role + layer.RoleSuffix, close: close, dash: pattern,
+                paint: VisualChartPaint.Stroke(layer.HasOwnColor ? SvgPaint.Literal(layer.ColorWithOpacity())
                     : actual.Paint.WithOpacity(layer.ColorWithOpacity(), layer.Opacity)));
     }
 

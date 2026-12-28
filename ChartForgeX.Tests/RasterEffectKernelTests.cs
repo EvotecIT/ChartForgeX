@@ -21,6 +21,50 @@ public sealed class RasterEffectKernelTests {
     }
 
     [Fact]
+    public void ReciprocalMeanEqualsRoundedIntegerDivisionOnBothSidesOfEveryQuotientStep() {
+        for (var radius = 1; radius <= 131; radius++) {
+            var divisor = (uint)(radius * 2 + 1);
+            var reciprocal = ((1UL << 40) + divisor - 1) / divisor;
+            for (uint mean = 1; mean <= ushort.MaxValue; mean += mean < 512 || mean > 65000 ? 1u : 97u) {
+                var step = mean * divisor - (uint)radius;
+                Assert.Equal((ushort)(mean - 1), RasterEffects.RoundedMean(step - 1, radius, reciprocal));
+                Assert.Equal((ushort)mean, RasterEffects.RoundedMean(step, radius, reciprocal));
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData(1, 90)] [InlineData(90, 1)] [InlineData(300, 7)] [InlineData(7, 300)] [InlineData(270, 41)]
+    public void RowOrderedPassesEqualTheDefiningBoxSumsAcrossStripAndEdgeBoundaries(int width, int height) {
+        var pixels = new byte[width * height * 4]; var state = 2463534242u;
+        for (var index = 0; index < pixels.Length; index++) { state ^= state << 13; state ^= state >> 17; state ^= state << 5; pixels[index] = (byte)state; }
+        var source = new RgbaImage(width, height, pixels);
+        foreach (var plan in new[] { RasterEffectPlan.Blur(new RasterEffectRegion(0, 0, width, height), 900, 2100),
+            RasterEffectPlan.AlphaShadow(new RasterEffectRegion(0, 0, width, height), 2100, 900, 0, 0, ChartColor.FromRgba(0, 0, 0, 255)) }) {
+            var region = plan.OutputRegion; var values = new int[region.Width, region.Height];
+            for (var y = 0; y < height; y++) for (var x = 0; x < width; x++) values[x - region.X, y - region.Y] = pixels[(y * width + x) * 4 + 3] * 257;
+            foreach (var radius in plan.HorizontalRadii) values = Box(values, radius, true);
+            foreach (var radius in plan.VerticalRadii) values = Box(values, radius, false);
+            var actual = RasterEffects.Execute(RasterEffectPreflight.Prepare(new[] { plan }, new[] { source }), 0, false, CancellationToken.None).Image;
+            for (var y = 0; y < region.Height; y++) for (var x = 0; x < region.Width; x++)
+                Assert.Equal(Math.Min(255, (values[x, y] + 128) / 257), actual.Pixels[(y * region.Width + x) * 4 + 3]);
+        }
+
+        static int[,] Box(int[,] input, int radius, bool horizontal) {
+            int w = input.GetLength(0), h = input.GetLength(1); var output = new int[w, h];
+            for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
+                var sum = 0L;
+                for (var offset = -radius; offset <= radius; offset++) {
+                    int sx = horizontal ? x + offset : x, sy = horizontal ? y : y + offset;
+                    if (sx >= 0 && sx < w && sy >= 0 && sy < h) sum += input[sx, sy];
+                }
+                output[x, y] = (int)((sum + radius) / (radius * 2 + 1));
+            }
+            return output;
+        }
+    }
+
+    [Fact]
     public void ExplicitCaptureOmitsNeighbourPaintAndHiddenTransparentRgbCannotBleed() {
         var source = new RgbaImage(3, 1, new byte[] { 0, 0, 255, 255, 255, 0, 0, 255, 0, 255, 0, 255 });
         var selected = RasterEffectPlan.Blur(new RasterEffectRegion(1, 0, 1, 1), 256, 256);

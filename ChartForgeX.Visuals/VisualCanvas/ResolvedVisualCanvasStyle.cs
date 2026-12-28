@@ -68,6 +68,14 @@ internal sealed class ResolvedVisualCanvasStyle {
     /// <summary>Gets or sets the tech backdrop horizon fill color.</summary>
     public ChartColor TechHorizonFill { get; set; } = ChartColor.FromRgba(6, 18, 37, 198);
 
+    /// <summary>Gets or sets the theme effect slots for the canvas mode.</summary>
+    public Themes.VisualThemeEffects Effects { get; set; } = Themes.VisualThemeEffects.None;
+    /// <summary>Gets or sets the opaque base colour of a text halo without an explicit colour.</summary>
+    public ChartColor TextHaloBase { get; set; } = ChartColor.Black;
+    /// <summary>Gets the resolved text halo colour, or null when text has no halo.</summary>
+    public ChartColor? TextHaloColor => Effects.TextHalo is { Width: > 0, Opacity: > 0 } halo
+        ? (halo.Color ?? TextHaloBase).WithOpacity(halo.Opacity * (halo.Color?.A ?? 255) / 255d) : null;
+
     /// <summary>Creates a shallow copy of this theme.</summary>
     public ResolvedVisualCanvasStyle Clone() => (ResolvedVisualCanvasStyle)MemberwiseClone();
 }
