@@ -92,6 +92,7 @@ internal sealed partial class SequencePreparedLayout {
         foreach (var branch in model.Branches) count = Math.Max(count, End(branch.StartStepIndex, branch.EndStepIndex) + 1);
         count = Math.Max(1, count);
         layout.Steps = new double[count]; layout.Ends = new double[count];
+        layout.MeasureFragmentSpans(model, builder, plot, size, gap, noteWidth, boxWidth, laneWidth, minimumLabelWidth);
         double y = layout.LifelineTop + gap * 2;
         for (int step = 0; step < count; step++) {
             layout.PlaceAnnotations(model, semantics, builder, plot, step, size, gap, noteWidth, boxWidth, ref y);

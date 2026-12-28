@@ -805,6 +805,12 @@
         "option"
       ]
     },
+    "sequence-fragment-spans": {
+      "reason": "Native fragments name each branch keyword, such as else and option, before its condition.",
+      "onlyNative": [
+        "else"
+      ]
+    },
     "sequence-links-menus": {
       "reason": "Participant links stay in the source and report a warning; there is no native menu.",
       "onlyMermaid": [

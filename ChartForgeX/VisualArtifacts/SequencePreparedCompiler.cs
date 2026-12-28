@@ -140,16 +140,10 @@ internal static partial class SequencePreparedCompiler {
             }
             if (!backgroundOnly) using (Group(builder, item, "sequence-block", model.Blocks[item.Index].Text)) {
                 builder.Rect(item.Bounds, null, paint.FragmentBorder ?? LifelineInk(colors), stroke, role: "sequence-fragment-frame");
-                if(item.FragmentTabBounds is ChartRect tab) FragmentHeader(builder,item,layout,tab,colors,paint,stroke);
-                else {
-                var header = new ChartRect(item.Bounds.X, item.Bounds.Y, item.Bounds.Width, item.Y);
-                using (Surface(builder, paint.FragmentTabShadow, header, stroke)) {
-                    builder.Rect(header, paint.FragmentFill ?? colors.Surface, paint.FragmentBorder ?? LifelineInk(colors), stroke);
-                }
-                var labelPadding = layout.Presentation.Layout?.FragmentLabelPadding;
-                Text(builder, item.Text, new ChartRect(item.Bounds.X + (labelPadding ?? 8), item.Bounds.Y + (labelPadding ?? 6),
-                    item.Bounds.Width - (labelPadding.HasValue ? labelPadding.Value * 2 : 16), item.Y - (labelPadding.HasValue ? labelPadding.Value * 2 : 10)),
-                    layout, SequenceTextRole.Fragment, paint.FragmentText ?? InkOn(paint.FragmentFill ?? colors.Surface, colors));
+                if (!item.FragmentTabBounds.HasValue) {
+                    var header = new ChartRect(item.Bounds.X, item.Bounds.Y, item.Bounds.Width, item.Y);
+                    using (Surface(builder, paint.FragmentTabShadow, header, stroke))
+                        builder.Rect(header, paint.FragmentFill ?? colors.Surface, paint.FragmentBorder ?? LifelineInk(colors), stroke);
                 }
             }
             Region(builder, item, "sequence-block", model.Blocks[item.Index].Text); AnnotationBounds(semantics, item);
@@ -158,14 +152,11 @@ internal static partial class SequencePreparedCompiler {
             if (item.Y > 0) using (Group(builder, item, "sequence-branch", model.Branches[item.Index].Text)) {
                 builder.Line(item.Bounds.X, item.Bounds.Y, item.Bounds.Right, item.Bounds.Y, paint.FragmentBorder ?? LifelineInk(colors), stroke, dash: new[] { 5d, 4d });
                 builder.Rect(new ChartRect(item.Bounds.X, item.Bounds.Y + 1, item.Bounds.Width, item.Y - 2), paint.FragmentFill ?? colors.Surface);
-                var labelPadding = layout.Presentation.Layout?.FragmentLabelPadding;
-                Text(builder, item.Text, new ChartRect(item.Bounds.X + (labelPadding ?? 6), item.Bounds.Y + (labelPadding ?? 5),
-                    item.Bounds.Width - (labelPadding.HasValue ? labelPadding.Value * 2 : 12), item.Y - (labelPadding.HasValue ? labelPadding.Value * 2 : 8)),
-                    layout, SequenceTextRole.Fragment, paint.FragmentTitleText ?? paint.FragmentText ?? InkOn(paint.FragmentFill ?? colors.Surface, colors));
             }
             Region(builder, item, "sequence-branch", model.Branches[item.Index].Text); AnnotationBounds(semantics, item);
         }
-        var captions = BareCaptions(model, layout, colors);
+        var fragmentCaptions = FragmentCaptions(model, layout, builder);
+        var captions = BareCaptions(model, layout, colors, fragmentCaptions);
         foreach (var item in layout.Participants) {
             var participant = model.Participants[item.Index]; double x = layout.Lanes[participant.Id];
             double bottom = layout.ParticipantLifelineEnd(model, item);
@@ -184,6 +175,7 @@ internal static partial class SequencePreparedCompiler {
             Region(builder, item, "sequence-activation", item.Text);
             if (item.Index >= 0) AnnotationBounds(semantics, item);
         }
+        PaintFragmentCaptions(builder, layout, fragmentCaptions, colors, paint, stroke);
         foreach (var item in layout.Participants) {
             var participant = model.Participants[item.Index];
             using (Group(builder, item, "sequence-participant", participant.Label)) {
