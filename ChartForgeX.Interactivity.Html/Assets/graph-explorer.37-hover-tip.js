@@ -6,10 +6,21 @@
     if (tip) tip.hidden = true;
     root.__cfxGraphTipOwner?.removeAttribute('aria-describedby');
   };
+  // A card that shortens a caption shows the complete one above the authored hover text.
+  const graphHoverText = (root, item) => {
+    const authored = attr(item, 'data-cfx-hover-text');
+    if (attr(item, 'data-node-card') !== 'true') return authored;
+    const node = (root.__cfxGraphState || graphState(root)).byId.get(attr(item, 'data-node-id'));
+    if (!node) return authored;
+    const label = graphCardText(node.label, node) !== node.label;
+    const secondary = node.secondaryLabel && graphCardText(node.secondaryLabel, node, true) !== node.secondaryLabel;
+    return [(label || secondary) && node.label, secondary && node.secondaryLabel, authored]
+      .filter((text, index) => text && (index === 2 || !authored.includes(text))).join('\n');
+  };
   // A pointer event anchors edge text at the pointer; keyboard focus passes none and anchors at the item.
   const syncGraphHoverTip = (root, item, event) => {
     hideGraphTip(root);
-    const text = item && attr(item, 'data-cfx-hover-text');
+    const text = item && graphHoverText(root, item);
     if (!text) return;
     let tip = root.querySelector('.cfx-graph-hover-tip');
     if (!tip) {

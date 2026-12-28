@@ -69,7 +69,7 @@
     group.style.setProperty('--cfx-node-label-halo', colors.halo);
     const textShape = node.shape === 'text';
     const card = node.card === true;
-    const cardX = -node.size * 1.45 + 52;
+    const cardX = -node.size * 1.45 + graphCardTextInset(node);
     const cardHalfHeight = Math.min(node.size * 1.05, 36);
     if (node.labelBackgroundColor && !card) {
       group.appendChild(svgNode(document, 'rect', {
@@ -83,11 +83,11 @@
       }));
     }
     const label = svgNode(document, 'text', { class: card ? 'cfx-graph-node-label cfx-graph-node-card-label' : 'cfx-graph-node-label', x: card ? cardX : 0, y: card ? graphCardCaptionBaseline(node) : textShape ? 4 : node.size + 18, ...(card ? { 'data-cfx-full-label': node.label } : {}) });
-    label.textContent = card ? graphCardText(node.label, node.size) : node.label;
+    label.textContent = card ? graphCardText(node.label, node) : node.label;
     group.appendChild(label);
     if (node.secondaryLabel) {
       const secondary = svgNode(document, 'text', { class: card ? 'cfx-graph-node-secondary cfx-graph-node-card-secondary' : 'cfx-graph-node-secondary', x: card ? cardX : 0, y: card ? graphCardCaptionBaseline(node) + 19 : textShape ? 18 : node.size + 32, ...(card ? { 'data-cfx-full-label': node.secondaryLabel } : {}) });
-      secondary.textContent = card ? graphCardText(node.secondaryLabel, node.size, true) : node.secondaryLabel;
+      secondary.textContent = card ? graphCardText(node.secondaryLabel, node, true) : node.secondaryLabel;
       group.appendChild(secondary);
     }
     if (node.badge) {

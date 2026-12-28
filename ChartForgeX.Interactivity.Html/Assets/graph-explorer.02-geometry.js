@@ -11,9 +11,16 @@
     if (node?.shape === 'text') return { x: Math.max(size, ((attr(node.el, 'data-node-label') || node.id || '').length * 6) / 2), y: Math.max(size * .75, 8) };
     return { x: size, y: size };
   };
-  const graphCardTextAvailableWidth = size => Math.max(28, size * 2.9 - 78);
+  // Card captions start after an image or icon, or at the card padding without one; the server markup uses the same rule.
+  const graphCardTextInset = node => graphLabelText(node.imageUrl) || graphLabelText(node.icon) ? 52 : 14;
+  const graphCardTextAvailableWidth = node => {
+    const status = String(node.status || attr(node.el, 'data-cfx-status')).toLowerCase();
+    const cornerMark = graphLabelText(node.badge) || graphLabelText(status) && status !== 'unknown';
+    return Math.max(28, node.size * 2.9 - graphCardTextInset(node) - (cornerMark ? 26 : 14));
+  };
   const graphBadgedCardCaptionClearance = 4;
   const graphCardCaptionBaseline = node => -5 + ((node.badge || attr(node.el, 'data-node-badge')) ? graphBadgedCardCaptionClearance : 0);
+  // The server estimates the same classes in the same order, so wide capitals count as wide on both sides.
   const graphEstimatedCardTextWidth = (value, secondary = false) => {
     let width = 0;
     Array.from(String(value || '')).forEach(character => {
@@ -22,29 +29,27 @@
         : '.,:;!|'.includes(character) ? 4
           : '-_/\\()[]'.includes(character) ? 5
             : 'IJLTfijlt1'.includes(character) ? 5.4
-              : 'MWQO@%&…'.includes(character) ? 10
+              : 'MWQO@%&…w'.includes(character) ? 10 : character === 'm' ? 11
                 : /[A-Z]/.test(character) ? 8.2
                   : /[0-9]/.test(character) ? 7.2
-                    : 6.8;
+                    : /[\u0300-\u036f]/.test(character) ? 0
+                      : character >= '\u2e80' ? 12.5
+                        : /\p{Lu}/u.test(character) ? 8.2
+                          : 6.8;
     });
     return width * (secondary ? .8 : 1);
   };
-  const graphMiddleEllipsis = (value, maximumWidth, measure) => {
-    const text = String(value || '');
-    if (!text || measure(text) <= maximumWidth) return text;
-    for (let retained = Array.from(text).length - 1; retained > 1; retained--) {
-      const characters = Array.from(text);
-      const head = Math.ceil(retained * .58);
-      const tail = retained - head;
-      const candidate = `${characters.slice(0, head).join('')}…${characters.slice(characters.length - tail).join('')}`;
-      if (measure(candidate) <= maximumWidth) return candidate;
+  // Keeps as much of the beginning as fits; the full caption stays in the tooltip and accessible name.
+  const graphCardText = (value, node, secondary = false) => {
+    const text = String(value || ''), available = graphCardTextAvailableWidth(node);
+    if (graphEstimatedCardTextWidth(text, secondary) <= available) return text;
+    const characters = Array.from(text);
+    for (let retained = characters.length - 1; retained > 0; retained--) {
+      const candidate = `${characters.slice(0, retained).join('').trimEnd()}…`;
+      if (graphEstimatedCardTextWidth(candidate, secondary) <= available) return candidate;
     }
     return '…';
   };
-  const graphCardText = (value, size, secondary = false) => graphMiddleEllipsis(
-    value,
-    graphCardTextAvailableWidth(size),
-    text => graphEstimatedCardTextWidth(text, secondary));
   let graphNodeMeasureContext = null;
   const graphBadgeGeometry = (node, root = node.root || node.el?.closest?.('.cfx-graph-explorer')) => {
     const text = String(node.badge || attr(node.el, 'data-node-badge') || '');
