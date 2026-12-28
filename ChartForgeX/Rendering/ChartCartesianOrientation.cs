@@ -34,7 +34,7 @@ internal static class ChartCartesianOrientation {
     internal static ChartAxis CategoryAxis(Chart chart) => IsHorizontal(chart) ? chart.Options.YAxis : chart.Options.XAxis;
 
     internal static bool UsesLegacyCategoryLabels(Chart chart) {
-        if (!IsHorizontal(chart)) return false;
+        if (!IsHorizontal(chart) || chart.Options.XAxis.OwnsValueLabels) return false;
         var hasObservations = chart.Series.Any(series => series.RenderPoints.Count > 0);
         return !chart.Series.Any(series => IsHorizontalLine(chart, series) && (series.RenderPoints.Count > 0 || !hasObservations));
     }

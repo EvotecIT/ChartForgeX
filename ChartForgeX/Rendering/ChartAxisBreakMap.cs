@@ -16,6 +16,7 @@ internal sealed class ChartAxisBreakMap {
     private readonly ChartAxisBreak[] _breaks;
     private readonly double[] _from;
     private readonly double[] _to;
+    private readonly double[] _closed;
     private readonly double _minimum;
 
     private ChartAxisBreakMap(ChartAxis axis, IReadOnlyList<ChartAxisBreak> breaks, double gap, double minimum = double.NegativeInfinity) {
@@ -25,6 +26,13 @@ internal sealed class ChartAxisBreakMap {
             _breaks[index] = breaks[index];
             _from[index] = ChartScaleTransform.Scale(breaks[index].From, axis); _to[index] = ChartScaleTransform.Scale(breaks[index].To, axis);
         }
+        // Coordinates stay as they are around zero, where they are finest, and add up the kept distances from there.
+        _closed = new double[breaks.Count]; var first = 0;
+        while (first < breaks.Count && _to[first] <= 0) first++;
+        for (var index = first; index < breaks.Count; index++)
+            _closed[index] = index == first ? _from[index] : _closed[index - 1] + gap + (_from[index] - _to[index - 1]);
+        for (var index = first - 1; index >= 0; index--)
+            _closed[index] = (index == first - 1 ? _to[index] : _closed[index + 1] - (_from[index + 1] - _to[index])) - gap;
     }
 
     /// <summary>Gets the width of one closed break in scale coordinates.</summary>
@@ -33,9 +41,9 @@ internal sealed class ChartAxisBreakMap {
     /// <summary>Gets whether no break changes this domain.</summary>
     internal bool IsEmpty => _breaks.Length == 0;
 
-    /// <summary>Lists each break with its ends in scale coordinates, for a browser that repeats the mapping.</summary>
-    internal IEnumerable<(ChartAxisBreak Range, double Start, double End)> Ranges() {
-        for (var index = 0; index < _breaks.Length; index++) yield return (_breaks[index], _from[index], _to[index]);
+    /// <summary>Lists each break with its ends in scale coordinates and the closed coordinate of its start, for a browser that repeats the mapping.</summary>
+    internal IEnumerable<(ChartAxisBreak Range, double Start, double End, double Closed)> Ranges() {
+        for (var index = 0; index < _breaks.Length; index++) yield return (_breaks[index], _from[index], _to[index], _closed[index]);
     }
 
     /// <summary>Returns the map of the current layout. An axis outside a layout closes its breaks completely.</summary>
@@ -102,28 +110,27 @@ internal sealed class ChartAxisBreakMap {
         return span;
     }
 
-    /// <summary>Closes the breaks below a scale coordinate.</summary>
+    /// <summary>Closes the breaks around a scale coordinate.</summary>
     internal double Close(double value) {
-        var removed = 0d;
-        for (var index = 0; index < _from.Length; index++) {
-            if (value <= _from[index]) break;
-            if (value < _to[index]) return _from[index] - removed + (value - _from[index]) / (_to[index] - _from[index]) * Gap;
-            removed += _to[index] - _from[index] - Gap;
-        }
-        return value - removed;
+        var index = 0;
+        while (index < _from.Length && value >= _to[index]) index++;
+        // Halves keep the share of a cut range finite whatever its ends are.
+        if (index < _from.Length && value > _from[index])
+            return _closed[index] + (value / 2 - _from[index] / 2) / (_to[index] / 2 - _from[index] / 2) * Gap;
+        return index > 0 ? Move(value, _to[index - 1], _closed[index - 1] + Gap) : _from.Length > 0 ? Move(value, _from[0], _closed[0]) : value;
     }
 
     /// <summary>Returns the source value of a closed coordinate; the ends of a break come back exactly.</summary>
     internal double Source(double value, ChartAxis axis) {
-        var removed = 0d;
-        for (var index = 0; index < _from.Length; index++) {
-            var start = _from[index] - removed;
-            if (value < start) break;
+        var index = 0;
+        for (; index < _from.Length && value >= _closed[index]; index++) {
             // Without a width both ends share one coordinate; a domain that starts after the break reads its own end.
-            if (Gap == 0 && value == start && _breaks[index].To <= _minimum) return _breaks[index].To;
-            if (value <= start + Gap) return value - start <= Gap / 2 ? _breaks[index].From : _breaks[index].To;
-            removed += _to[index] - _from[index] - Gap;
+            if (Gap == 0 && value == _closed[index] && _breaks[index].To <= _minimum) return _breaks[index].To;
+            if (value <= _closed[index] + Gap) return value - _closed[index] <= Gap / 2 ? _breaks[index].From : _breaks[index].To;
         }
-        return ChartScaleTransform.Unscale(value + removed, axis);
+        return ChartScaleTransform.Unscale(index > 0 ? Move(value, _closed[index - 1] + Gap, _to[index - 1]) : _from.Length > 0 ? Move(value, _closed[0], _from[0]) : value, axis);
     }
+
+    /// <summary>Carries the distance from one known position to another, so the size of a cut range never enters the result.</summary>
+    private static double Move(double value, double origin, double target) => origin == target ? value : target + (value - origin);
 }

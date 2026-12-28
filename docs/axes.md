@@ -100,7 +100,7 @@ var chart = Chart.Create()
 Call it after adding the series. Bar, HorizontalBar, Line, StepLine, Waterfall, RangeBar, BoxPlot, Lollipop,
 Dumbbell and Slope series work in both directions. The data stays as it was: source X is still the category and
 source Y the value. Axis settings, titles, breaks, reference lines and bands, and plot regions move with their
-axis. Named categories of a horizontal chart read from the top. A second call restores the first direction.
+axis. Names written for values stay on the value axis. Named categories of a horizontal chart read from the top. A second call restores the first direction.
 
 A chart with any other family is refused with that series' name, and nothing changes. So are histogram bars,
 time buckets, a logarithmic category axis, sparklines, additional value axes, time sessions and spacing,

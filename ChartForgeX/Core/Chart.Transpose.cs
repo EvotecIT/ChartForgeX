@@ -22,6 +22,8 @@ public sealed partial class Chart {
             Options.YAxis.Labels.AddRange(Options.XAxis.Labels);
             Options.XAxis.Labels.Clear();
         }
+        // Names and formats written for the values must not turn into the categories' own.
+        if (!horizontal) foreach (var axis in new[] { Options.YAxis, Options.SecondaryYAxis }) axis.OwnsValueLabels = axis.Labels.Count > 0 || axis.ValueFormat != null;
         TransposeGrid(horizontal);
         foreach (var series in Series)
             if (series.Kind == ChartSeriesKind.Bar) series.Kind = ChartSeriesKind.HorizontalBar;
@@ -68,6 +70,14 @@ public sealed partial class Chart {
     private void TransposeGrid(bool horizontal) {
         var style = Options.GridLineStyle;
         if (style.ShowHorizontalLines && !style.ShowVerticalLines) return;
+        if (!style.ShowHorizontalLines && !style.ShowVerticalLines) {
+            // Only an axis's own setting draws lines here. The value axis keeps the horizontal opacity in both directions, so the categories keep theirs.
+            var category = horizontal ? Options.YAxis : Options.XAxis;
+            if (category.Grid is { ShowLines: true, Opacity: null } own) {
+                var kept = own.Clone(); kept.Opacity = horizontal ? style.HorizontalOpacity : style.VerticalOpacity; category.Grid = kept;
+            }
+            return;
+        }
         var grid = style.Clone();
         (grid.HorizontalOpacity, grid.VerticalOpacity) = (style.VerticalOpacity, style.HorizontalOpacity);
         if (!horizontal && !style.ShowHorizontalLines && style.ShowVerticalLines) {

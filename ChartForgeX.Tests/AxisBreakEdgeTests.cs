@@ -140,5 +140,40 @@ public sealed class AxisBreakEdgeTests {
         Assert.Equal(ChartColor.FromRgb(0, 0, 255), gap.Fill);
     }
 
+    [Theory]
+    [InlineData(0, 1e18 + 1024, 20, 1e18)]
+    [InlineData(-1.5e308, 1.5e308, -1e308, 1e308)]
+    [InlineData(1e-9, 5e15 + 1, 1, 5e15)]
+    public void AnEnormousBreakKeepsTheDistancesBesideIt(double minimum, double maximum, double from, double to) {
+        var chart = Chart.Create().Size(640, 360).AddLine("Load", new[] { new ChartPoint(minimum, 1), new ChartPoint(maximum, 2) }).XAxis(axis => axis.Bounds(minimum, maximum).TickValues(minimum, maximum).Break(from, to));
+        var projection = Prepare(chart).XProjection!;
+        var places = new[] { minimum, from, to, maximum }.Select(projection.Project).ToArray();
+        Assert.True(places[0] < places[1] && places[2] < places[3], string.Join(", ", places));
+        Assert.Equal(12, places[2] - places[1], 4);
+        Assert.Equal(from, projection.Unproject(places[1]), 9); Assert.Equal(to, projection.Unproject(places[2]), 9);
+    }
+
+    [Fact]
+    public void AWindowBesideAnEnormousBreakStaysEven() {
+        var points = new[] { new ChartPoint(-1e18, 1), new ChartPoint(0, 1), new ChartPoint(5, 2), new ChartPoint(10, 3) };
+        var chart = Chart.Create().Size(640, 360).AddLine("Load", points).XAxis(axis => axis.Bounds(-1e18, 10).Break(-1e18, -1));
+        var x = chart.Prepare(VisualExportRequest.ForChart(chart).Context, new ChartCartesianViewport(x: new ChartAxisWindow(0, 10))).XProjection!;
+        Assert.True(x.Project(0) < x.Project(10)); Assert.Equal((x.Project(0) + x.Project(10)) / 2, x.Project(5), 6);
+    }
+
+    [Fact]
+    public void AFixedLogarithmicStepWalksOnlyTheKeptRanges() {
+        var axis = new ChartAxis { Scale = ChartScaleKind.Logarithmic, LogarithmBase = 2 }.TickStep(1).Break(Math.Pow(2, -999), Math.Pow(2, 999));
+        var expected = new[] { -1000, -999, 999, 1000 }.Select(power => Math.Pow(2, power)).ToArray();
+        Assert.All(ChartTicks.GenerateInside(axis, expected[0], expected[3]), tick => Assert.Contains(tick, expected));
+        Assert.True(ChartTicks.GenerateInside(axis, expected[0], expected[3]).Count >= 2);
+    }
+
+    [Fact]
+    public void ABreakOutsideTheDomainLeavesTheTicksAlone() {
+        Chart Line() => Chart.Create().Size(640, 360).AddLine("Load", new[] { new ChartPoint(1.1, 1), new ChartPoint(2.1, 2) }).XAxis(axis => { axis.Bounds(1.1, 2.1); axis.TickCount = 2; });
+        Assert.Equal(Line().ToSvg(), Line().XAxis(axis => axis.Break(3, 4)).ToSvg());
+    }
+
     private static PreparedVisual Prepare(Chart chart) => chart.Prepare(VisualExportRequest.ForChart(chart).Context);
 }

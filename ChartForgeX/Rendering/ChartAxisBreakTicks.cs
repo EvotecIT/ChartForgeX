@@ -12,13 +12,21 @@ internal static class ChartAxisBreakTicks {
         if (minimum > maximum) (minimum, maximum) = (maximum, minimum);
         if (axis.Scale == ChartScaleKind.Linear && axis.TickValues.Count == 0)
             return Stepped(axis, minimum, maximum, Step(axis, minimum, maximum, axis.TickCount));
-        return Kept(axis, ChartTicks.GenerateInside(Unbroken(axis), minimum, maximum));
+        return Kept(axis, PowerSteps(axis, minimum, maximum, true) ?? ChartTicks.GenerateInside(Unbroken(axis), minimum, maximum));
     }
 
     /// <summary>Generates the authored ticks of a domain including the next one outside each end.</summary>
     internal static IReadOnlyList<double> GenerateOuter(ChartAxis axis, double minimum, double maximum) =>
         axis.Scale == ChartScaleKind.Linear && axis.TickValues.Count == 0 ? Snap(axis, ref minimum, ref maximum, Step(axis, minimum, maximum, axis.TickCount))
-            : Kept(axis, ChartTicks.Generate(Unbroken(axis), minimum, maximum));
+            : Kept(axis, PowerSteps(axis, minimum, maximum, false) ?? ChartTicks.Generate(Unbroken(axis), minimum, maximum));
+
+    /// <summary>Places a fixed logarithmic step in the kept ranges only, so a cut range costs no ticks.</summary>
+    private static IReadOnlyList<double>? PowerSteps(ChartAxis axis, double minimum, double maximum, bool inside) {
+        if (axis.Scale != ChartScaleKind.Logarithmic || axis.TickStep == null || axis.TickValues.Count > 0) return null;
+        var whole = Unbroken(axis);
+        return ChartAxisBreakMap.Segments(axis, minimum, maximum).SelectMany(range => ChartAxisTickPolicy.Generate(whole, range.Minimum, range.Maximum, inside)!)
+            .Distinct().OrderBy(tick => tick).ToArray();
+    }
 
     /// <summary>Returns the fixed step, or the nice step that places about the requested number of ticks across the kept ranges.</summary>
     internal static double Step(ChartAxis axis, double minimum, double maximum, int count) {
@@ -46,7 +54,9 @@ internal static class ChartAxisBreakTicks {
             foreach (var (low, high) in ChartAxisBreakMap.Segments(axis, minimum, maximum))
                 foreach (var tick in ChartAxisTickPolicy.Linear(low, high, step, inside: true))
                     ticks.Add(Math.Max(low, Math.Min(high, tick)));
-        return ticks.Count > 0 ? Thin(axis, ticks) : new[] { minimum, maximum };
+        // Without a break in the domain one tick alone gives no scale, as on an ordinary axis.
+        var sparse = ticks.Count == 0 || ticks.Count == 1 && minimum < maximum && !axis.Breaks.Any(item => item.Within(minimum, maximum));
+        return sparse ? new[] { minimum, maximum } : Thin(axis, ticks);
     }
 
     /// <summary>Drops ticks inside breaks and thins the pairs that a break brings together.</summary>

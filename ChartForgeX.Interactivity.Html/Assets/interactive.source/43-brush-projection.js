@@ -45,28 +45,21 @@
         && session.offset === sessions[index - 1].offset + (sessions[index - 1].maximum - sessions[index - 1].minimum)));
   const validAxisBreaks = breaks => breaks === undefined || !!breaks && Number.isFinite(breaks.gap) && breaks.gap >= 0
     && Array.isArray(breaks.ranges) && breaks.ranges.length > 0 && breaks.ranges.length <= 20
-    && breaks.ranges.every((range, index, ranges) => range && [range.from, range.to, range.start, range.end].every(Number.isFinite)
+    && breaks.ranges.every((range, index, ranges) => range && [range.from, range.to, range.start, range.end, range.closed].every(Number.isFinite)
       && range.to > range.from && range.end > range.start && (index === 0 || range.start > ranges[index - 1].end));
-  // Closes each cut range to its drawn gap, as native layout does.
-  const closedAxisValue = (breaks, value) => {
-    let removed = 0;
-    for (const range of breaks.ranges) {
-      if (value <= range.start) break;
-      if (value < range.end) return range.start - removed + (value - range.start) / (range.end - range.start) * breaks.gap;
-      removed += range.end - range.start - breaks.gap;
-    }
-    return value - removed;
+  // Closes each cut range to its drawn gap, as native layout does: distances count from the nearest break.
+  const movedAxisValue = (value, origin, target) => origin === target ? value : target + (value - origin);
+  const closedAxisValue = ({ gap, ranges }, value) => {
+    const index = ranges.findIndex(range => value < range.end), range = ranges[index], below = ranges[index < 0 ? ranges.length - 1 : index - 1];
+    if (range && value > range.start) return range.closed + (value / 2 - range.start / 2) / (range.end / 2 - range.start / 2) * gap;
+    return below ? movedAxisValue(value, below.end, below.closed + gap) : movedAxisValue(value, range.start, range.closed);
   };
   // A coordinate inside a gap has no value of its own and reads the nearer kept end.
-  const openedAxisValue = (breaks, value) => {
-    let removed = 0;
-    for (const range of breaks.ranges) {
-      const start = range.start - removed;
-      if (value < start) break;
-      if (value <= start + breaks.gap) return { end: value - start <= breaks.gap / 2 ? range.from : range.to };
-      removed += range.end - range.start - breaks.gap;
-    }
-    return { value: value + removed };
+  const openedAxisValue = ({ gap, ranges }, value) => {
+    const below = ranges.filter(range => value >= range.closed).at(-1);
+    if (!below) return { value: movedAxisValue(value, ranges[0].closed, ranges[0].start) };
+    return value <= below.closed + gap ? { end: value - below.closed <= gap / 2 ? below.from : below.to }
+      : { value: movedAxisValue(value, below.closed + gap, below.end) };
   };
   const timeSessionIndex = (sessions, value, field) => {
     let low = 0, high = sessions.length - 1;

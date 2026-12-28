@@ -1,5 +1,6 @@
 using ChartForgeX.Core;
 using ChartForgeX.Primitives;
+using ChartForgeX.Rendering;
 using ChartForgeX.Svg;
 using ChartForgeX.Themes;
 using Xunit;
@@ -69,6 +70,58 @@ public sealed class ChartTransposeTests {
         var error = Assert.Throws<NotSupportedException>(() => chart.Transpose());
         Assert.Contains(setting, error.Message, StringComparison.Ordinal);
         Assert.Equal(before, chart.ToSvg());
+    }
+
+    [Fact]
+    public void NamesOfTheValueAxisStayOnTheValues() {
+        static Chart Levels() {
+            var chart = Base().AddBar("Risk", new[] { new ChartPoint(1, 3), new ChartPoint(2, 1), new ChartPoint(3, 2) }).YAxis(axis => axis.Bounds(0, 3).TickStep(1));
+            chart.Options.YAxis.Labels.AddRange(new[] { new ChartAxisLabel(1, "Low"), new ChartAxisLabel(2, "Medium"), new ChartAxisLabel(3, "High") });
+            return chart;
+        }
+        var chart = Levels().Transpose();
+        var labels = chart.Prepare(VisualExportRequest.ForChart(chart).Context).Regions;
+        Assert.Equal(new[] { "Low (1)", "Medium (2)", "High (3)" }, labels.Where(region => region.Role == "axis-x-label" && !region.Label!.StartsWith("0", StringComparison.Ordinal)).Select(region => region.Label));
+        Assert.DoesNotContain(labels, region => region.Role == "axis-y-label" && region.Label!.Contains("Low", StringComparison.Ordinal));
+        chart.Transpose();
+        Assert.Equal(new[] { "Low", "Medium", "High" }, chart.Options.YAxis.Labels.Select(label => label.Text)); Assert.Empty(chart.Options.XAxis.Labels);
+        Assert.Equal(Levels().ToSvg(), chart.ToSvg());
+    }
+
+    [Theory]
+    [InlineData(50, false)]
+    [InlineData(50, true)]
+    [InlineData(2, false)]
+    [InlineData(2, true)]
+    public void ACaptionOnTheValuesNeverNamesACategory(double value, bool named) {
+        Chart Load() {
+            var chart = Base().AddBar("A", new[] { new ChartPoint(1, 42), new ChartPoint(2, 88), new ChartPoint(3, 61) }).YAxis(axis => axis.Labels.Add(new ChartAxisLabel(value, "Target")));
+            return named ? chart.XLabels("North", "South", "West") : chart;
+        }
+        static string[] Captions(Chart chart, string role) => chart.Prepare(VisualExportRequest.ForChart(chart).Context).Regions.Where(region => region.Role == role).Select(region => region.Label!).ToArray();
+        var original = Load(); var names = Captions(original, "axis-x-label"); var turned = Load().Transpose();
+        Assert.Contains(Captions(turned, "axis-x-label"), label => label.StartsWith("Target", StringComparison.Ordinal));
+        Assert.Equal(names.OrderBy(name => name), Captions(turned, "axis-y-label").OrderBy(name => name));
+        // A caption at 2 has no room beside the 0 of this scale, in either direction.
+        Assert.Equal(original.ToSvg().Contains(">Target<", StringComparison.Ordinal), turned.ToSvg().Contains(">Target<", StringComparison.Ordinal));
+        if (value == 50) Assert.Contains(">Target<", turned.ToSvg(), StringComparison.Ordinal);
+        Assert.Equal(original.ToSvg(), turned.Transpose().ToSvg());
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void LinesAskedForByOneAxisKeepTheirStrength(bool horizontal) {
+        var chart = (horizontal ? Base().AddHorizontalBar("A", Data) : Base().AddBar("A", Data)).GridLineStyle(grid => grid.ShowHorizontalLines(false).ShowVerticalLines(false))
+            .XAxis(axis => axis.Grid = new ChartAxisGridStyle { ShowLines = true }).YAxis(axis => axis.Grid = new ChartAxisGridStyle { ShowLines = true });
+        // Value and category lines, wherever their axis stands.
+        static (byte, byte) Strengths(Chart chart, bool across) {
+            byte Alpha(string role) => chart.Prepare(VisualExportRequest.ForChart(chart).Context).Scene.Nodes.OfType<VisualSceneLine>().First(line => line.Role == role).Stroke!.Value.A;
+            var x = Alpha("grid-x"); var y = Alpha("grid-y"); return across ? (x, y) : (y, x);
+        }
+        var before = Strengths(chart, horizontal); var svg = chart.ToSvg();
+        Assert.Equal(before, Strengths(chart.Transpose(), !horizontal));
+        Assert.Equal(svg, chart.Transpose().ToSvg());
     }
 
     private static Chart Buckets() {

@@ -268,9 +268,10 @@ public sealed partial class HtmlInteractiveChartRenderer {
         if (breaks == null || breaks.IsEmpty) return;
         json.Append(",\"axisBreaks\":{\"gap\":").Append(breaks.Gap.ToString("R", CultureInfo.InvariantCulture)).Append(",\"ranges\":[");
         var separator = string.Empty;
-        foreach (var (range, start, end) in breaks.Ranges()) {
+        foreach (var (range, start, end, closed) in breaks.Ranges()) {
             json.Append(separator).Append("{\"from\":").Append(range.From.ToString("R", CultureInfo.InvariantCulture)).Append(",\"to\":").Append(range.To.ToString("R", CultureInfo.InvariantCulture))
-                .Append(",\"start\":").Append(start.ToString("R", CultureInfo.InvariantCulture)).Append(",\"end\":").Append(end.ToString("R", CultureInfo.InvariantCulture)).Append('}');
+                .Append(",\"start\":").Append(start.ToString("R", CultureInfo.InvariantCulture)).Append(",\"end\":").Append(end.ToString("R", CultureInfo.InvariantCulture))
+                .Append(",\"closed\":").Append(closed.ToString("R", CultureInfo.InvariantCulture)).Append('}');
             separator = ",";
         }
         json.Append("]}");
