@@ -10,7 +10,7 @@ public sealed partial class HtmlGraphExplorerRenderer {
     private static void WriteNodeDetails(StringBuilder writer, GraphSceneNode node, double size, bool includeText = true) {
         var textShape = node.Shape == GraphNodeShape.Text;
         var cardNode = IsCardNode(node);
-        var cardTextX = -BoxHalfWidth(size) + 52;
+        var cardTextX = -BoxHalfWidth(size) + CardTextInset(node);
         var cardTextY = CardCaptionBaseline(node);
         if (includeText && !cardNode && !string.IsNullOrWhiteSpace(node.Style.LabelBackgroundColor)) {
             writer.Append("<rect class=\"cfx-graph-node-label-bg\" x=\"");
@@ -34,7 +34,7 @@ public sealed partial class HtmlGraphExplorerRenderer {
             var labelStyle = NodeLabelStyle(node);
             if (!string.IsNullOrWhiteSpace(labelStyle)) Attribute(writer, "style", labelStyle);
             writer.Append('>');
-            writer.Append(Text(cardNode ? CardText(node.Label, size) : node.Label));
+            writer.Append(Text(cardNode ? CardText(node.Label, node, size) : node.Label));
             writer.Append("</text>");
         }
 
@@ -46,7 +46,7 @@ public sealed partial class HtmlGraphExplorerRenderer {
             if (cardNode) Attribute(writer, "data-cfx-full-label", node.SecondaryLabel);
             Attribute(writer, "y", Number(cardNode ? cardTextY + 19 : textShape ? 18 : size + 32));
             writer.Append('>');
-            writer.Append(Text(cardNode ? CardText(node.SecondaryLabel!, size, true) : node.SecondaryLabel!));
+            writer.Append(Text(cardNode ? CardText(node.SecondaryLabel!, node, size, true) : node.SecondaryLabel!));
             writer.Append("</text>");
         }
 
@@ -65,7 +65,7 @@ public sealed partial class HtmlGraphExplorerRenderer {
             writer.Append("</text></g>");
         }
 
-        if (!string.IsNullOrWhiteSpace(node.Status) && !string.Equals(node.Status, "unknown", StringComparison.OrdinalIgnoreCase)) {
+        if (HasStatusMark(node)) {
             var statusRadius = Math.Min(4.5, Math.Max(1.35, size * 0.28));
             writer.Append("<circle class=\"cfx-graph-node-status\" cx=\"");
             writer.Append(Number(cardNode ? BoxHalfWidth(size) - 15 : -size * 0.8));
