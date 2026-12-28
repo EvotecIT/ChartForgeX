@@ -54,7 +54,7 @@ public sealed class GraphCardLabelTests {
         await using var session = await OpenAsync(html, 1100, 760);
         await session.Page.WaitForFunctionAsync("()=>+document.querySelector('.cfx-graph-explorer').dataset.cfxGraphFitScale>0");
         var ends = await session.Page.EvaluateAsync<double[]>("()=>[...document.querySelectorAll('.cfx-graph-node-card-label')].map(t=>{const box=t.getBBox();return box.x+box.width;})");
-        Assert.All(ends, end => Assert.True(end < -CardLeft, "A caption ends at " + end));
+        Assert.All(ends, end => Assert.True(end < -CardLeft, FormattableString.Invariant($"A caption ends at {end}")));
         AssertNoConsoleErrors(session);
     }
 
@@ -71,17 +71,17 @@ public sealed class GraphCardLabelTests {
         var page = session.Page;
         await page.WaitForFunctionAsync("()=>+document.querySelector('.cfx-graph-explorer').dataset.cfxGraphFitScale>0");
 
-        var expected = Captions(scene.ToGraphSvg()).Select(label => label.Value + "|" + (double)label.Attribute("x")!).OrderBy(text => text, StringComparer.Ordinal).ToArray();
+        var expected = Captions(scene.ToGraphSvg()).Select(label => label.Value + "|" + (string)label.Attribute("x")!).OrderBy(text => text, StringComparer.Ordinal).ToArray();
         Assert.Equal(expected, await PaintedAsync(page, backend));
         Assert.Equal(expected, await ExportedAsync(page));
 
         // Removing an icon moves the caption to the edge; adding one moves it back beside the icon.
         await UpdateAsync(page, """{id:'icon',label:'Storage',shape:'box',card:true,x:620,y:80}""");
-        Assert.Contains("Storage|" + (CardLeft + 14), await PaintedAsync(page, backend));
-        Assert.Contains("Storage|" + (CardLeft + 14), await ExportedAsync(page));
+        Assert.Contains(StorageAt(14), await PaintedAsync(page, backend));
+        Assert.Contains(StorageAt(14), await ExportedAsync(page));
         await UpdateAsync(page, """{id:'icon',label:'Storage',icon:'S',shape:'box',card:true,x:620,y:80}""");
-        Assert.Contains("Storage|" + (CardLeft + 52), await PaintedAsync(page, backend));
-        Assert.Contains("Storage|" + (CardLeft + 52), await ExportedAsync(page));
+        Assert.Contains(StorageAt(52), await PaintedAsync(page, backend));
+        Assert.Contains(StorageAt(52), await ExportedAsync(page));
 
         Assert.Equal(LongName, await page.EvaluateAsync<string>("()=>document.querySelector('[data-cfx-role=graph-node][data-node-id=long]').getAttribute('aria-label')"));
         AssertNoConsoleErrors(session);
@@ -101,6 +101,8 @@ public sealed class GraphCardLabelTests {
         AssertNoConsoleErrors(session);
     }
 
+    private static string StorageAt(double inset) => "Storage|" + Math.Round(CardLeft + inset, 3).ToString(System.Globalization.CultureInfo.InvariantCulture);
+
     private static async Task HoverAsync(Microsoft.Playwright.IPage page, string id) {
         var box = (await page.Locator("[data-cfx-role=graph-node][data-node-id=" + id + "]").BoundingBoxAsync())!;
         await page.Mouse.MoveAsync(box.X + box.Width / 2, box.Y + box.Height / 2);
@@ -111,7 +113,7 @@ public sealed class GraphCardLabelTests {
 
     /// <summary>Reads each painted title with its offset from the card centre.</summary>
     private static async Task<string[]> PaintedAsync(Microsoft.Playwright.IPage page, HtmlGraphRenderBackend backend) {
-        const string svg = "()=>[...document.querySelectorAll('.cfx-graph-node-card-label')].map(t=>t.textContent+'|'+(+t.getAttribute('x')))";
+        const string svg = "()=>[...document.querySelectorAll('.cfx-graph-node-card-label')].map(t=>t.textContent+'|'+Math.round(t.getAttribute('x')*1000)/1000)";
         const string canvas = """
             async()=>{await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
                 const nodes=[...document.querySelectorAll('[data-cfx-role=graph-node]')].map(n=>({x:+n.dataset.nodeX,y:+n.dataset.nodeY}));
@@ -127,7 +129,7 @@ public sealed class GraphCardLabelTests {
         async()=>{const root=document.querySelector('.cfx-graph-explorer');let svg;
             root.addEventListener('cfxgraphexport',e=>{svg=e.detail.content;e.preventDefault();},{once:true});
             await ChartForgeXGraphExplorer.export(root,'svg');
-            return [...new DOMParser().parseFromString(svg,'image/svg+xml').querySelectorAll('.cfx-graph-node-card-label')].map(t=>t.textContent+'|'+(+t.getAttribute('x')));}
+            return [...new DOMParser().parseFromString(svg,'image/svg+xml').querySelectorAll('.cfx-graph-node-card-label')].map(t=>t.textContent+'|'+Math.round(t.getAttribute('x')*1000)/1000);}
         """)).OrderBy(text => text, StringComparer.Ordinal).ToArray();
 
     private static void AssertShortenedAtEnd(string full, string shown, int minimumCharacters) {
