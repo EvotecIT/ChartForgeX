@@ -22,7 +22,7 @@ internal static partial class VisualBlockRendering {
             if (item.Id.Length == 0) throw new InvalidOperationException("Block layout items must define ids.");
             if (ids.ContainsKey(item.Id)) throw new InvalidOperationException("Block layout item ids must be unique: " + item.Id + ".");
             ids.Add(item.Id, item);
-            if (!item.IsSpace && !item.IsComposite && item.Label.Length == 0) throw new InvalidOperationException("Block layout items must define labels.");
+            if (!item.IsSpace && !item.IsComposite && CaptionText(item).Length == 0) throw new InvalidOperationException("Block layout items must define labels.");
             if (!Enum.IsDefined(typeof(BlockLayoutShape), item.Shape)) throw new InvalidOperationException("Unknown block layout shape.");
             if (item.IsSpace && item.IsComposite) throw new InvalidOperationException("A spacer cannot be a composite.");
             if (!item.IsComposite && (item.Columns.HasValue || item.AutoColumns)) throw new InvalidOperationException("Only composite items have local columns.");
@@ -86,6 +86,7 @@ internal static partial class VisualBlockRendering {
         internal int SourceIndex;
         internal int Depth;
         internal ChartRect Bounds;
+        internal double HeadingHeight;
         internal ChartRect? ParentBounds;
     }
 
@@ -127,7 +128,7 @@ internal static partial class VisualBlockRendering {
             if (rows.Count == 0) return measured[id] = 48;
             var heights = new double[rows[rows.Count - 1].Row + 1];
             foreach (var row in rows) heights[row.Row] = Math.Max(heights[row.Row], row.Cell.Item.IsComposite
-                ? Measure(row.Cell.Item.Id, row.Cell.Item.Columns ?? columns, row.Cell.Item.AutoColumns) + 28 + (row.Cell.Item.Label.Length > 0 ? 22 + CaptionGrowth(row.Cell.Item) : 0) : 66 + CaptionGrowth(row.Cell.Item));
+                ? Measure(row.Cell.Item.Id, row.Cell.Item.Columns ?? columns, row.Cell.Item.AutoColumns) + 28 + HeadingNeed(row.Cell.Item) : 66 + CaptionGrowth(row.Cell.Item));
             return measured[id] = heights.Sum() + 14 * Math.Max(0, heights.Length - 1);
         }
         void Arrange(string id, int inherited, bool auto, ChartRect bounds, ChartRect? parentBounds, int depth) {
@@ -135,7 +136,7 @@ internal static partial class VisualBlockRendering {
             if (rows.Count == 0) return;
             var heights = new double[rows[rows.Count - 1].Row + 1];
             foreach (var row in rows) heights[row.Row] = Math.Max(heights[row.Row], row.Cell.Item.IsComposite
-                ? Measure(row.Cell.Item.Id, row.Cell.Item.Columns ?? columns, row.Cell.Item.AutoColumns) + 28 + (row.Cell.Item.Label.Length > 0 ? 22 + CaptionGrowth(row.Cell.Item) : 0) : 66 + CaptionGrowth(row.Cell.Item));
+                ? Measure(row.Cell.Item.Id, row.Cell.Item.Columns ?? columns, row.Cell.Item.AutoColumns) + 28 + HeadingNeed(row.Cell.Item) : 66 + CaptionGrowth(row.Cell.Item));
             var rowGap = Math.Min(14, bounds.Height / Math.Max(1, heights.Length * 5));
             var columnGap = Math.Min(14, bounds.Width / Math.Max(1, columns * 5));
             var scale = Math.Min(1, Math.Max(0, bounds.Height - rowGap * (heights.Length - 1)) / heights.Sum());
@@ -152,7 +153,11 @@ internal static partial class VisualBlockRendering {
                 plan.Cells.Add(cell); if (!item.IsSpace) plan.ById.Add(item.Id, cell);
                 if (!item.IsComposite) continue;
                 var inset = Math.Min(12, Math.Min(cell.Bounds.Width, cell.Bounds.Height) * .1);
-                var heading = item.Label.Length == 0 ? 0 : Math.Min(22 + CaptionGrowth(item), cell.Bounds.Height * .25 * CaptionLines(item.LabelContent));
+                // A frame too small for everything shrinks the caption and the children alike, so a long caption leaves them their share.
+                var need = HeadingNeed(item); var inner = cell.Bounds.Height - 2 * inset;
+                var heading = need == 0 ? 0 : Math.Min(need, Math.Max(cell.Bounds.Height * .25,
+                    inner * need / (need + Measure(item.Id, item.Columns ?? columns, item.AutoColumns))));
+                cell.HeadingHeight = heading;
                 var child = new ChartRect(cell.Bounds.Left + inset, cell.Bounds.Top + inset + heading,
                     Math.Max(0, cell.Bounds.Width - 2 * inset), Math.Max(0, cell.Bounds.Height - 2 * inset - heading));
                 Arrange(item.Id, item.Columns ?? columns, item.AutoColumns, child, cell.Bounds, depth + 1);

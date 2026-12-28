@@ -74,7 +74,7 @@ internal sealed partial class SvgVisualBlockRenderer {
             .Attribute("data-source-column", item.Metadata.TryGetValue("mermaid.source.column", out var column) ? column : null)
             .Attribute("data-x", F(bounds.X)).Attribute("data-y", F(bounds.Y)).Attribute("data-width", F(bounds.Width)).Attribute("data-height", F(bounds.Height))
             .EndStartElement();
-        writer.StartElement("title").Text(item.Label.Length == 0 ? item.Id : item.Label).EndElement();
+        writer.StartElement("title").Text(VisualBlockRendering.CaptionText(item) is { Length: > 0 } name ? name : item.Id).EndElement();
         writer.StartElement("g").Attribute("data-cfx-role", "block-layout-node").Attribute("data-block-id", item.Id)
             .Attribute("data-shape", item.Shape.ToString()).EndStartElement();
         if (item.Shape is BlockLayoutShape.Circle or BlockLayoutShape.DoubleCircle) {
@@ -98,11 +98,11 @@ internal sealed partial class SvgVisualBlockRenderer {
                 .Attribute("r", F(radius)).Attribute("fill", paint?.ToCss() ?? "none");
             PaintStroke(); writer.EndEmptyElement().Line();
         }
-        if (item.Label.Length > 0) {
+        if (VisualBlockRendering.CaptionText(item).Length > 0) {
             ChartRect caption; var lines = VisualBlockRendering.CaptionLines(item.LabelContent);
             if (item.IsComposite) {
                 var inset = Math.Min(12, Math.Min(bounds.Width, bounds.Height) * .1);
-                caption = new ChartRect(bounds.Left + inset, bounds.Top + inset, Math.Max(0, bounds.Width - 2 * inset), Math.Min(22 + 18 * (lines - 1), bounds.Height * .25 * lines));
+                caption = new ChartRect(bounds.Left + inset, bounds.Top + inset, Math.Max(0, bounds.Width - 2 * inset), cell.HeadingHeight);
             } else if (item.Shape == BlockLayoutShape.Arrow) {
                 var directions = item.ArrowDirections;
                 caption = TopologyNodeShapeGeometry.DirectionalArrowCaption(bounds,

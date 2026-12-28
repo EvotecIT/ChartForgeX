@@ -20,6 +20,12 @@ public sealed partial class BlockLayoutEdge {
 }
 
 internal static partial class VisualBlockRendering {
+    /// <summary>The caption as plain text: the label, or the text of the content when there is no label.</summary>
+    internal static string CaptionText(BlockLayoutItem item) => item.Label.Length > 0 ? item.Label : item.LabelContent?.PlainText ?? string.Empty;
+
+    /// <summary>The height a composite asks for its own caption; nothing without one.</summary>
+    private static double HeadingNeed(BlockLayoutItem item) => item.IsComposite && CaptionText(item).Length > 0 ? 22 + CaptionGrowth(item) : 0;
+
     /// <summary>Number of authored lines in a caption; a caption without content has one.</summary>
     internal static int CaptionLines(TextContent? content) {
         if (content == null) return 1;
