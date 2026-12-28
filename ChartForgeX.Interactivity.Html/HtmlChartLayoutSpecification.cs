@@ -2,10 +2,10 @@ using System;
 using System.Globalization;
 using System.Linq;
 using System.Text;
-using System.Xml.Linq;
 using ChartForgeX.Core;
 using ChartForgeX.Primitives;
 using ChartForgeX.Rendering;
+using ChartForgeX.Svg;
 
 namespace ChartForgeX.Interactivity.Html;
 
@@ -23,9 +23,7 @@ internal static class HtmlChartLayoutSpecification {
         if (HtmlRadialLayoutSpecification.Supports(chart)) context = HtmlRadialLayoutSpecification.SourceContext(chart, context);
         var prepared = chart.Prepare(context);
         height = (int)Math.Ceiling(prepared.Size.Height);
-        var options = new VisualSvgOptions(HtmlCompactSvg.ShortNamespace(VisualSvgOptions.NamespaceFromExternalId(scope == null ? null : scope + "|spec")), chart.Options.SvgColorVariables).WithPatternTiles().WithoutProductFonts().WithBrowserRowText();
-        var root = HtmlCompactSvg.Compact(prepared.ToSvg(options), printWidth);
-        svg = root.ToString(SaveOptions.DisableFormatting);
+        svg = prepared.ToSvg(DrawingOptions(chart, scope).ForResponsiveLayout(printWidth));
         // A declared plot band stretches with the container while gutters before it stay fixed and gutters after it move
         // with the right edge. Drawings without a plot band stay centred; only their heading keeps its left inset.
         // Only state timelines stretch their schedule plot: Gantt marks (open ends, milestones, item captions) are not yet
@@ -34,7 +32,7 @@ internal static class HtmlChartLayoutSpecification {
         var region = prepared.Regions.FirstOrDefault(item => item.Role is "cartesian-plot" or "matrix-plot" || stateLanes && item.Role == "schedule-plot");
         var plot = region?.Bounds ?? new ChartRect(24, 24, Math.Max(1, maximum - 48), Math.Max(1, height - 48));
         var matrix = chart.Series.Count > 0 && chart.Series.All(series => series.Kind == ChartSeriesKind.Heatmap);
-        var matrixNode = matrix ? root.Descendants().FirstOrDefault(e => (string?)e.Attribute("data-cfx-role") == "heatmap") : null;
+        var matrixNode = matrix ? prepared.Scene.Nodes.OfType<VisualSceneGroup>().FirstOrDefault(group => group.Role == "heatmap") : null;
         var output = new StringBuilder("{\"schema\":\"chartforgex/layout-" + (HtmlRadialLayoutSpecification.Supports(chart) ? "4" : matrix ? "3" : "2") + "\",\"width\":").Append(maximum)
             .Append(",\"height\":").Append(height).Append(",\"minimum\":").Append(minimum).Append(",\"maximum\":").Append(maximum)
             .Append(",\"printWidth\":").Append(printWidth).Append(",\"plot\":[").Append(N(plot.X)).Append(',').Append(N(plot.Y)).Append(',').Append(N(plot.Width)).Append(',').Append(N(plot.Height)).Append(']')
@@ -49,27 +47,39 @@ internal static class HtmlChartLayoutSpecification {
         // Reflow uses the native drawing and the bar slots. Only host data readers need a second point catalogue.
         if (!includeSeriesData) return output.Append('}').ToString();
         output.Append(",\"series\":["); var first = true;
-        foreach (var series in root.Descendants().Where(e => (string?)e.Attribute("data-cfx-role") == "series")) {
+        var nodes = prepared.Scene.Nodes;
+        for (var index = 0; index < nodes.Count; index++) {
+            if (nodes[index] is not VisualSceneGroup { Role: "series" } series) continue;
             if (!first) output.Append(','); first = false;
-            output.Append("{\"kind\":").Append(HtmlJsonString.Encode((string?)series.Attribute("data-cfx-kind") ?? ""))
-                .Append(",\"name\":").Append(HtmlJsonString.Encode((string?)series.Attribute("data-cfx-series-name") ?? "")).Append(",\"points\":[");
+            output.Append("{\"kind\":").Append(HtmlJsonString.Encode(Text(series, "data-cfx-kind")))
+                .Append(",\"name\":").Append(HtmlJsonString.Encode(Text(series, "data-cfx-series-name"))).Append(",\"points\":[");
             var pointFirst = true;
-            foreach (var point in series.Descendants().Where(e => (string?)e.Attribute("data-cfx-role") == "point")) {
-                var x = (string?)point.Attribute("data-cfx-x"); var y = (string?)point.Attribute("data-cfx-y");
-                if (!double.TryParse(x, NumberStyles.Float, CultureInfo.InvariantCulture, out var xv) || !double.TryParse(y, NumberStyles.Float, CultureInfo.InvariantCulture, out var yv)) continue;
+            var depth = 1;
+            for (var inner = index + 1; depth > 0; inner++) {
+                if (nodes[inner] is VisualSceneEndGroup) depth--;
+                if (nodes[inner] is not VisualSceneGroup point) continue;
+                depth++;
+                if (point.Role != "point" || !double.TryParse(Text(point, "data-cfx-x"), NumberStyles.Float, CultureInfo.InvariantCulture, out var xv)
+                    || !double.TryParse(Text(point, "data-cfx-y"), NumberStyles.Float, CultureInfo.InvariantCulture, out var yv)) continue;
                 if (!pointFirst) output.Append(','); pointFirst = false;
                 output.Append("{\"x\":").Append(N(xv)).Append(",\"y\":").Append(N(yv)).Append(",\"label\":")
-                    .Append(HtmlJsonString.Encode((string?)point.Attribute("data-cfx-display-label") ?? "")).Append('}');
+                    .Append(HtmlJsonString.Encode(Text(point, "data-cfx-display-label"))).Append('}');
             }
             output.Append("]}");
         }
         return output.Append("]}").ToString();
     }
-    private static string MatrixSettings(Chart chart, XElement matrix, System.Collections.Generic.IEnumerable<VisualSemanticRegion> regions, ChartRect plot, ChartHeatmapColumnWindow window) {
+    /// <summary>The static drawing's export policy. A scope of any length becomes a short namespace of its own.</summary>
+    internal static VisualSvgOptions DrawingOptions(Chart chart, string? scope) =>
+        new VisualSvgOptions(scope == null ? null : VisualSceneSvgRenderer.ContentNamespace(scope + "|spec"), chart.Options.SvgColorVariables)
+            .WithPatternTiles().WithoutProductFonts().WithBrowserRowText();
+    // A fact as the drawing writes it, where characters markup cannot hold are replaced.
+    private static string Text(VisualSceneGroup group, string key) => group.Metadata.TryGetValue(key, out var value) ? SvgMarkupWriter.MarkupText(value) : "";
+    private static string MatrixSettings(Chart chart, VisualSceneGroup matrix, System.Collections.Generic.IEnumerable<VisualSemanticRegion> regions, ChartRect plot, ChartHeatmapColumnWindow window) {
         var labels = regions.Where(item => item.Role == "heatmap-row-label").ToArray();
         var start = labels.Length == 0 ? plot.Left : labels.Min(item => item.Bounds.Left);
-        var columns = (string?)matrix.Attribute("data-cfx-column-count") ?? "0";
-        var gap = (string?)matrix.Attribute("data-cfx-cell-gap") ?? "0";
+        var columns = matrix.Metadata.TryGetValue("data-cfx-column-count", out var count) ? count : "0";
+        var gap = matrix.Metadata.TryGetValue("data-cfx-cell-gap", out var space) ? space : "0";
         var rowLayout = ChartHeatmapRowLayout.Build(chart.Series.ToArray(), plot.Height, chart.Options.Theme.Typography.AxisSize);
         var cellGap = double.Parse(gap, CultureInfo.InvariantCulture);
         var cellHeight = (plot.Height - rowLayout.HeadersHeight - cellGap * (chart.Series.Count - 1)) / chart.Series.Count;

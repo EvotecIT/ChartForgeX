@@ -7,20 +7,22 @@ using ChartForgeX.Svg;
 namespace ChartForgeX.Rendering;
 
 internal static partial class VisualSceneSvgRenderer {
+    private const string PatternKind = "data-cfx-pattern-kind", PatternSpacing = "data-cfx-pattern-spacing";
+
     // The same native brush and clip as raster export, with a stable tile instead of a width-dependent line count.
     // Equal tiles (same pattern, spacing and brush paint) are written once and shared by every clip that uses them.
-    private static bool WritePatternTile(SvgMarkupWriter writer, VisualScene scene, VisualSceneGroup group, string prefix, ref int index, VisualSvgOptions? options, PatternTileCache tiles) {
-        if (group.PathClip == null || !group.Metadata.TryGetValue("data-cfx-pattern-kind", out var kind)
+    private static bool WritePatternTile(SvgMarkupWriter writer, VisualScene scene, VisualSceneGroup group, string prefix, ref int index, VisualSvgOptions? options, PatternTileCache tiles, bool outlined) {
+        if (group.PathClip == null || !group.Metadata.TryGetValue(PatternKind, out var kind)
             || !Enum.TryParse<ChartFillPattern>(kind, out var pattern) || index + 1 >= scene.Nodes.Count
             || !(scene.Nodes[index + 1] is VisualSceneLine brush)) return false;
-        var spacing = Math.Max(4, double.Parse(group.Metadata["data-cfx-pattern-spacing"], CultureInfo.InvariantCulture));
+        var spacing = Math.Max(4, double.Parse(group.Metadata[PatternSpacing], CultureInfo.InvariantCulture));
         var lines = tiles.Scratch();
         foreach (var line in ChartPatternLineGeometry.BuildUserSpace(pattern, -spacing, -spacing, spacing * 3, spacing * 3, 0, spacing, 0)) {
             lines.StartElement("line").Attribute("x1", line.X1).Attribute("y1", line.Y1).Attribute("x2", line.X2).Attribute("y2", line.Y2);
             Paint(lines, brush, prefix, index + 1, options: options); lines.EndEmptyElement();
         }
         var content = lines.Build();
-        var key = spacing.ToString("R", CultureInfo.InvariantCulture) + "|" + content;
+        var key = tiles.Spacing(spacing) + "|" + content;
         if (!tiles.Ids.TryGetValue(key, out var id)) {
             id = prefix + "-pattern-tile-" + index.ToString(CultureInfo.InvariantCulture);
             tiles.Ids.Add(key, id);
@@ -35,7 +37,8 @@ internal static partial class VisualSceneSvgRenderer {
         if (RoundedRectangle(group.PathClip) is { } cell) {
             writer.StartElement("rect").Attribute("x", cell.Bounds.X).Attribute("y", cell.Bounds.Y).Attribute("width", cell.Bounds.Width).Attribute("height", cell.Bounds.Height);
             if (cell.Radius > 0) writer.Attribute("rx", cell.Radius);
-        } else writer.StartElement("path").Attribute("d", PathData(group.PathClip));
+        } else if (outlined) writer.StartElement("use").Attribute("href", "#" + OutlineId(prefix, index));
+        else writer.StartElement("path").Attribute("d", PathData(group.PathClip));
         writer.Attribute("fill", "url(#" + id + ")").Attribute("stroke", "none").EndEmptyElement();
         while (index + 1 < scene.Nodes.Count && scene.Nodes[index + 1] is VisualSceneLine) index++;
         return true;
@@ -43,9 +46,12 @@ internal static partial class VisualSceneSvgRenderer {
 
     /// <summary>The rounded rectangle a pattern tile group at <paramref name="index"/> fills, when the tile is drawn as one.</summary>
     private static (ChartRect Bounds, double Radius)? TiledCell(VisualScene scene, int index, VisualSvgOptions? options) =>
-        options?.PatternTiles == true && scene.Nodes[index] is VisualSceneGroup { PathClip: { } outline } group
-            && group.Metadata.TryGetValue("data-cfx-pattern-kind", out var kind) && Enum.TryParse<ChartFillPattern>(kind, out _)
-            && index + 1 < scene.Nodes.Count && scene.Nodes[index + 1] is VisualSceneLine ? RoundedRectangle(outline) : null;
+        IsPatternTile(scene, index, options) ? RoundedRectangle(((VisualSceneGroup)scene.Nodes[index]).PathClip!) : null;
+
+    private static bool IsPatternTile(VisualScene scene, int index, VisualSvgOptions? options) =>
+        options?.PatternTiles == true && scene.Nodes[index] is VisualSceneGroup { PathClip: not null } group
+            && group.Metadata.TryGetValue(PatternKind, out var kind) && Enum.TryParse<ChartFillPattern>(kind, out _)
+            && index + 1 < scene.Nodes.Count && scene.Nodes[index + 1] is VisualSceneLine;
 
     // The bounds and corner radius of a closed outline that ChartPathBuilder.RoundedRectangle drew with one radius, or null
     // for any other outline. The rect draws the corners as arcs, which the outline's cubic curves approximate to 0.03%.
@@ -77,7 +83,13 @@ internal static partial class VisualSceneSvgRenderer {
     private sealed class PatternTileCache {
         private readonly System.Text.StringBuilder _buffer = new(256);
         private readonly SvgMarkupWriter _writer;
-        internal PatternTileCache() => _writer = new SvgMarkupWriter(_buffer);
+        private readonly bool _parsedForm;
+        internal PatternTileCache(bool parsedForm) {
+            _parsedForm = parsedForm;
+            _writer = new SvgMarkupWriter(_buffer) { WritesParsedForm = parsedForm };
+        }
+        // A responsive drawing shares the tiles that are written alike.
+        internal string Spacing(double value) => _parsedForm ? N(value) : value.ToString("R", CultureInfo.InvariantCulture);
         internal Dictionary<string, string> Ids { get; } = new(StringComparer.Ordinal);
         internal SvgMarkupWriter Scratch() { _buffer.Clear(); return _writer; }
     }

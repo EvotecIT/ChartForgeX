@@ -8,8 +8,16 @@ internal static partial class RasterStroker {
     internal static List<List<ChartPoint>> CreateOutline(IReadOnlyList<IReadOnlyList<ChartPoint>> paths,
         double width, RasterLineCap cap, RasterLineJoin join, double miter, IReadOnlyList<double>? pattern,
         double offset, double pixelsPerUnit, double left, double top, double right, double bottom, DashBudget? budget = null) {
-        var outline = new List<List<ChartPoint>>();
-        if (!(width > 0) || double.IsInfinity(width)) return outline;
+        var outline = new RasterContours();
+        AppendOutlines(outline, paths, width, cap, join, miter, pattern, offset, pixelsPerUnit, left, top, right, bottom, budget);
+        return outline.ToLists();
+    }
+
+    /// <summary>Appends the pieces of every path, dashed or solid, that can reach the given bounds.</summary>
+    internal static void AppendOutlines(RasterContours outline, IReadOnlyList<IReadOnlyList<ChartPoint>> paths,
+        double width, RasterLineCap cap, RasterLineJoin join, double miter, IReadOnlyList<double>? pattern,
+        double offset, double pixelsPerUnit, double left, double top, double right, double bottom, DashBudget? budget = null) {
+        if (!(width > 0) || double.IsInfinity(width)) return;
         if (!(miter >= 1) || double.IsInfinity(miter)) miter = 4;
         double padding = DashPadding(width, miter);
         var dashPieces = 0;
@@ -28,6 +36,5 @@ internal static partial class RasterStroker {
                 AppendOutline(dash, width, cap, join, miter, pixelsPerUnit, outline);
             }
         }
-        return outline;
     }
 }

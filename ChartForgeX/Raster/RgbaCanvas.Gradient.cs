@@ -23,13 +23,7 @@ internal enum RasterGradientSpreadMethod {
 internal sealed partial class RgbaCanvas {
     internal void FillContoursLinearGradient(IReadOnlyList<List<ChartPoint>> contours, ChartPoint start, ChartPoint end, IReadOnlyList<RasterGradientStop> stops, RasterGradientSpreadMethod spreadMethod, RasterFillRule fillRule = RasterFillRule.EvenOdd, double opacity = 1) {
         if (contours.Count == 0 || stops.Count == 0) return;
-        var scaledContours = new List<List<ChartPoint>>(contours.Count);
-        foreach (var contour in contours) {
-            if (contour.Count < 3) continue;
-            var scaled = new List<ChartPoint>(contour.Count);
-            foreach (var point in contour) scaled.Add(new ChartPoint(point.X * _scale, point.Y * _scale));
-            scaledContours.Add(scaled);
-        }
+        var scaledContours = ScaledContours(contours, 3);
 
         if (scaledContours.Count == 0) return;
         FillContoursLinearGradientPixels(scaledContours, new ChartPoint(start.X * _scale, start.Y * _scale), new ChartPoint(end.X * _scale, end.Y * _scale), stops, spreadMethod, fillRule, opacity);
@@ -37,13 +31,7 @@ internal sealed partial class RgbaCanvas {
 
     internal void FillContoursRadialGradient(IReadOnlyList<List<ChartPoint>> contours, ChartPoint center, ChartPoint radiusX, ChartPoint radiusY, IReadOnlyList<RasterGradientStop> stops, RasterGradientSpreadMethod spreadMethod, RasterFillRule fillRule = RasterFillRule.EvenOdd, double opacity = 1) {
         if (contours.Count == 0 || stops.Count == 0) return;
-        var scaledContours = new List<List<ChartPoint>>(contours.Count);
-        foreach (var contour in contours) {
-            if (contour.Count < 3) continue;
-            var scaled = new List<ChartPoint>(contour.Count);
-            foreach (var point in contour) scaled.Add(new ChartPoint(point.X * _scale, point.Y * _scale));
-            scaledContours.Add(scaled);
-        }
+        var scaledContours = ScaledContours(contours, 3);
 
         if (scaledContours.Count == 0) return;
         FillContoursRadialGradientPixels(
@@ -57,7 +45,7 @@ internal sealed partial class RgbaCanvas {
             opacity);
     }
 
-    private void FillContoursLinearGradientPixels(IReadOnlyList<List<ChartPoint>> contours, ChartPoint start, ChartPoint end, IReadOnlyList<RasterGradientStop> stops, RasterGradientSpreadMethod spreadMethod, RasterFillRule fillRule, double opacity) {
+    private void FillContoursLinearGradientPixels(RasterContours contours, ChartPoint start, ChartPoint end, IReadOnlyList<RasterGradientStop> stops, RasterGradientSpreadMethod spreadMethod, RasterFillRule fillRule, double opacity) {
         var gradientX = end.X - start.X;
         var gradientY = end.Y - start.Y;
         var gradientLengthSquared = gradientX * gradientX + gradientY * gradientY;
@@ -75,7 +63,7 @@ internal sealed partial class RgbaCanvas {
         });
     }
 
-    private void FillContoursRadialGradientPixels(IReadOnlyList<List<ChartPoint>> contours, ChartPoint center, ChartPoint radiusX, ChartPoint radiusY, IReadOnlyList<RasterGradientStop> stops, RasterGradientSpreadMethod spreadMethod, RasterFillRule fillRule, double opacity) {
+    private void FillContoursRadialGradientPixels(RasterContours contours, ChartPoint center, ChartPoint radiusX, ChartPoint radiusY, IReadOnlyList<RasterGradientStop> stops, RasterGradientSpreadMethod spreadMethod, RasterFillRule fillRule, double opacity) {
         var axisXX = radiusX.X - center.X;
         var axisXY = radiusX.Y - center.Y;
         var axisYX = radiusY.X - center.X;
@@ -106,9 +94,10 @@ internal sealed partial class RgbaCanvas {
     /// Precomputes the gradient ramp for a fill large enough to repay it, so each pixel costs one
     /// lookup instead of a stop search and two color mixes. Small fills return null and sample directly.
     /// </summary>
-    private static ChartColor[]? GradientTable(IReadOnlyList<List<ChartPoint>> contours, IReadOnlyList<RasterGradientStop> stops, RasterGradientSpreadMethod spreadMethod, double opacity) {
+    private static ChartColor[]? GradientTable(RasterContours contours, IReadOnlyList<RasterGradientStop> stops, RasterGradientSpreadMethod spreadMethod, double opacity) {
         double minX = double.PositiveInfinity, minY = double.PositiveInfinity, maxX = double.NegativeInfinity, maxY = double.NegativeInfinity;
-        foreach (var contour in contours) foreach (var point in contour) {
+        for (var i = 0; i < contours.PointCount; i++) {
+            var point = contours.Points[i];
             minX = Math.Min(minX, point.X);
             maxX = Math.Max(maxX, point.X);
             minY = Math.Min(minY, point.Y);

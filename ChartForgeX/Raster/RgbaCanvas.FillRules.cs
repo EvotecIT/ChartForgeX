@@ -1,8 +1,6 @@
 using System;
 using System.Collections.Generic;
-using System.Threading;
 using System.Threading.Tasks;
-using ChartForgeX.Primitives;
 
 namespace ChartForgeX.Raster;
 
@@ -37,43 +35,56 @@ internal sealed partial class RgbaCanvas {
     /// A crowded fill is scanned in groups of columns, on several threads where there are any. The groups share no pixel, so
     /// <paramref name="row"/> and <paramref name="solidRow"/> may only touch the pixels they are given, and the result is the same however the groups run.
     /// </summary>
-    private void ScanFillCoverage(IReadOnlyList<List<ChartPoint>> contours, RasterFillRule fillRule, FillCoverageRow row, int subScanlines = 0, int secondContourStart = int.MaxValue, FillSolidRow? solidRow = null, bool strokePieces = false) {
+    private void ScanFillCoverage(RasterContours contours, RasterFillRule fillRule, FillCoverageRow row, int subScanlines = 0, int secondContourStart = int.MaxValue, FillSolidRow? solidRow = null, bool strokePieces = false) {
         var samples = subScanlines > 0 ? subScanlines : _scale == 1 ? UnscaledFillSubScanlines : 1;
         var members = SplitIntoBands(contours, secondContourStart);
         if (members == null) {
-            var scratch = _fillScratch ??= new FillScratch();
+            var scratch = TakeFillScratch();
             scratch.BandCount = 0;
-            AddFillBand(scratch, contours, fillRule, secondContourStart, 0, _pixelWidth, false);
+            AddFillBand(scratch, contours, null, 0, fillRule, secondContourStart, 0, _pixelWidth, false);
             ScanFillBands(scratch, fillRule, row, samples, solidRow);
+            KeepFillScratch(scratch);
             return;
         }
 
         // A work budget is charged row by row across the whole fill, so it always runs out at the same place.
-        var groupSize = ReserveFillSamples == null ? FillBandGroup : members.Length;
+        var groupSize = ReserveFillSamples == null ? FillBandGroup : members.BandCount;
         void ScanGroup(int group, FillScratch scratch) {
             scratch.BandCount = 0;
-            var end = Math.Min(members.Length, (group + 1) * groupSize);
+            var end = Math.Min(members.BandCount, (group + 1) * groupSize);
             for (var index = group * groupSize; index < end; index++) {
-                if (members[index] == null) continue;
+                if (members.Starts[index] == members.Starts[index + 1]) continue;
                 var left = index * FillBandWidth;
                 // A work budget counts what a full scan visits.
-                AddFillBand(scratch, members[index]!, fillRule, int.MaxValue, left, Math.Min(_pixelWidth, left + FillBandWidth), strokePieces && ReserveFillSamples == null);
+                AddFillBand(scratch, contours, members, index, fillRule, int.MaxValue, left, Math.Min(_pixelWidth, left + FillBandWidth), strokePieces && ReserveFillSamples == null);
             }
             ScanFillBands(scratch, fillRule, row, samples, solidRow);
         }
 
-        var groups = (members.Length + groupSize - 1) / groupSize;
+        var groups = (members.BandCount + groupSize - 1) / groupSize;
         var threads = Math.Min(groups, FillThreads ?? Math.Min(MaximumFillThreads, Environment.ProcessorCount));
         if (threads < 2) {
-            var scratch = _fillScratch ??= new FillScratch();
+            var scratch = TakeFillScratch();
             for (var group = 0; group < groups; group++) ScanGroup(group, scratch);
+            KeepFillScratch(scratch);
             return;
         }
 
         Parallel.For(0, groups, new ParallelOptions { MaxDegreeOfParallelism = threads },
-            () => Interlocked.Exchange(ref _fillScratch, null) ?? new FillScratch(),
+            TakeFillScratch,
             (group, _, scratch) => { ScanGroup(group, scratch); return scratch; },
-            scratch => Interlocked.CompareExchange(ref _fillScratch, scratch, null));
+            KeepFillScratch);
+    }
+
+    /// <summary>Work buffers no fill is using. There are at most as many as fills of this canvas ran threads at once, and they go with it.</summary>
+    private readonly Stack<FillScratch> _fillScratch = new(1);
+
+    private FillScratch TakeFillScratch() {
+        lock (_fillScratch) return _fillScratch.Count > 0 ? _fillScratch.Pop() : new FillScratch();
+    }
+
+    private void KeepFillScratch(FillScratch scratch) {
+        lock (_fillScratch) _fillScratch.Push(scratch);
     }
 
     /// <summary>Paints the bands prepared in <paramref name="scratch"/> row by row.</summary>
@@ -327,21 +338,24 @@ internal sealed partial class RgbaCanvas {
         spans.Add(first, last);
     }
 
-    /// <summary>Gives a band the edges of its contours, sorted by their upper end.</summary>
-    private static void BuildFillEdges(FillScratch scratch, FillBand band, IReadOnlyList<List<ChartPoint>> contours, RasterFillRule fillRule, int secondContourStart, int[]? coveredRowsAbove) {
+    /// <summary>Gives a band the edges of its contours, sorted by their upper end. Without <paramref name="members"/> those are all contours.</summary>
+    private static void BuildFillEdges(FillScratch scratch, FillBand band, RasterContours contours, FillBandMembers? members, int index, RasterFillRule fillRule, int secondContourStart, int[]? coveredRowsAbove) {
         var maxY = double.NegativeInfinity;
-        var count = 0;
-        foreach (var contour in contours) count += contour.Count;
+        var points = contours.Points;
+        int firstMember = members == null ? 0 : members.Starts[index], endMember = members == null ? contours.Count : members.Starts[index + 1];
+        var count = members == null ? contours.PointCount : 0;
+        if (members != null) for (var member = firstMember; member < endMember; member++) count += contours.End(members.Contours[member]) - contours.Start(members.Contours[member]);
         // Small shapes, such as the markers of a dense scatter, share their scratch arrays between fills.
         var edges = scratch.Edges;
         edges.Clear();
         if (edges.Capacity < count) edges.Capacity = count;
-        int contourIndex = 0;
-        foreach (var contour in contours) {
-            bool secondShape = contourIndex++ >= secondContourStart;
-            for (var i = 0; i < contour.Count; i++) {
-                var a = contour[i];
-                var b = contour[i + 1 == contour.Count ? 0 : i + 1];
+        for (var member = firstMember; member < endMember; member++) {
+            var contour = members == null ? member : members.Contours[member];
+            bool secondShape = contour >= secondContourStart;
+            int start = contours.Start(contour), end = contours.End(contour);
+            for (var i = start; i < end; i++) {
+                var a = points[i];
+                var b = points[i + 1 == end ? start : i + 1];
                 var sum = a.X + a.Y + b.X + b.Y;
                 if (a.Y == b.Y || double.IsNaN(sum) || double.IsInfinity(sum)) continue;
                 var downward = b.Y > a.Y;

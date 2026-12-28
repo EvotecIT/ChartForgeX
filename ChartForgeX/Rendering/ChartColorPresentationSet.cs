@@ -56,22 +56,28 @@ internal sealed class ChartColorPresentationSet {
 
 /// <summary>A detached color dimension; manual paint and marker visibility do not alter its inferred extent.</summary>
 internal sealed class ChartSeriesColorSurface {
+    // Empty when no observation has a colour value.
     private readonly double?[] _values;
+    private readonly int _count;
     private readonly bool _bubble;
 
     internal ChartSeriesColorSurface(ChartSeries series, ChartColorPresentation presentation) {
         Scale = series.ColorScale; Presentation = presentation; SeriesName = series.Name;
         _bubble = series.Kind == ChartSeriesKind.Bubble;
         var stride = _bubble ? 2 : 1;
-        _values = Enumerable.Range(0, series.RenderPoints.Count / stride).Select(index => series.RenderPoints[index * stride].ColorValue).ToArray();
+        _count = series.RenderPoints.Count / stride;
+        var any = false;
+        for (var index = 0; index < _count && !any; index++) any = series.RenderPoints[index * stride].ColorValue.HasValue;
+        _values = any ? Enumerable.Range(0, _count).Select(index => series.RenderPoints[index * stride].ColorValue).ToArray() : Array.Empty<double?>();
         var values = _values.Where(value => value.HasValue).Select(value => value!.Value).ToArray();
-        HasValues = values.Length > 0; Missing = values.Length < _values.Length;
+        HasValues = values.Length > 0; Missing = values.Length < _count;
         Minimum = HasValues ? values.Min() : 0; Maximum = HasValues ? values.Max() : 0;
     }
     internal ChartColorScale? Scale { get; }
     internal ChartColorPresentation Presentation { get; }
     internal string SeriesName { get; }
-    internal int Count => _values.Length;
+    internal int Count => _count;
+    private double? Value(int point) => _values.Length == 0 ? null : _values[point];
     internal bool HasValues { get; }
     internal bool Missing { get; }
     internal double Minimum { get; }
@@ -80,7 +86,7 @@ internal sealed class ChartSeriesColorSurface {
 
     internal (ChartColor Color, SvgPaint Paint) Paint(ChartSeries series, int seriesIndex, int point, VisualThemeColors colors) {
         if (Scale != null && !(point < series.PointColors.Count && series.PointColors[point].HasValue)) {
-            var blend = _values[point].HasValue ? Scale.BlendFor(_values[point]!.Value, Minimum, Maximum) : ChartColorScaleSurface.NoData(Scale, colors);
+            var blend = Value(point) is double value ? Scale.BlendFor(value, Minimum, Maximum) : ChartColorScaleSurface.NoData(Scale, colors);
             return (blend.Color, blend.Paint);
         }
         var color = ChartSeriesColours.Point(series, seriesIndex, point, colors);
@@ -88,10 +94,10 @@ internal sealed class ChartSeriesColorSurface {
     }
 
     internal string AddFacts(Dictionary<string, string> metadata, int point, string description) {
-        if (Scale == null && !_values[point].HasValue) return description;
+        if (Scale == null && !Value(point).HasValue) return description;
         metadata["data-cfx-label-color"] = Presentation.Name;
         metadata["data-cfx-label-no-data"] = Presentation.NoData;
-        if (_values[point] is double value) {
+        if (Value(point) is double value) {
             metadata["data-cfx-color-value"] = VisualStateSceneTools.Number(value);
             if (Presentation.HasFormat) metadata["data-cfx-formatted-color-value"] = Presentation.Value(value);
             description += "; " + Presentation.Name + ": " + Presentation.Value(value);

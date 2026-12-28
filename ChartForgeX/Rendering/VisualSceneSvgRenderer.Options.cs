@@ -102,6 +102,12 @@ internal static partial class VisualSceneSvgRenderer {
     private static string ContentNamespace(byte[] hash) =>
         "cfx-" + System.Convert.ToBase64String(hash, 0, 12).Replace('+', '-').Replace('/', '_');
 
+    /// <summary>Names a drawing after a host identifier of any length, in the form of a content name.</summary>
+    internal static string ContentNamespace(string externalId) {
+        using var hash = SHA256.Create();
+        return ContentNamespace(hash.ComputeHash(Encoding.UTF8.GetBytes(externalId)));
+    }
+
     // Scope resolution is shared by paint attributes, gradient definitions and deterministic export identity.
     // Ordinary scenes keep the existing allocation-free path. Scope mappings were detached during preparation.
     private static VisualSvgOptions?[]? ColorScopeOptions(VisualScene scene, VisualSvgOptions? options) {

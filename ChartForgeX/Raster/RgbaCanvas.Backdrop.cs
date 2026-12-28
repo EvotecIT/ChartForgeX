@@ -45,12 +45,7 @@ internal sealed partial class RgbaCanvas {
     /// <summary>Fills contours with a small image stretched over <paramref name="bounds"/>, sampled between its cell centres.</summary>
     /// <remarks>Edge cells repeat outwards. Only the shape's own pixels are visited, so a surface full of tiles stays cheap.</remarks>
     internal void FillContoursStretched(IReadOnlyList<List<ChartPoint>> contours, RgbaImage image, ChartRect bounds) {
-        var scaled = new List<List<ChartPoint>>(contours.Count);
-        foreach (var contour in contours) {
-            var points = new List<ChartPoint>(contour.Count);
-            foreach (var point in contour) points.Add(new ChartPoint(point.X * _scale, point.Y * _scale));
-            scaled.Add(points);
-        }
+        var scaled = ScaledContours(contours, 0);
         var pixels = image.Pixels;
         double stepX = image.Width / (bounds.Width * _scale), stepY = image.Height / (bounds.Height * _scale);
         ScanFillCoverage(scaled, RasterFillRule.NonZero, (y, start, end, coverage) => {

@@ -118,15 +118,7 @@ internal sealed partial class RgbaCanvas {
 
     public void FillCompoundPolygon(IReadOnlyList<List<ChartPoint>> rings, ChartColor color) {
         if (rings.Count == 0) return;
-        var scaled = new List<List<ChartPoint>>(rings.Count);
-        foreach (var ring in rings) {
-            if (ring.Count < 3) continue;
-            var scaledRing = new List<ChartPoint>(ring.Count);
-            foreach (var point in ring) scaledRing.Add(new ChartPoint(point.X * _scale, point.Y * _scale));
-            scaled.Add(scaledRing);
-        }
-
-        FillContoursPixels(scaled, color, RasterFillRule.EvenOdd);
+        FillContoursPixels(ScaledContours(rings, 3), color, RasterFillRule.EvenOdd);
     }
 
     public void FillPolygonVerticalGradient(IReadOnlyList<ChartPoint> points, ChartColor topColor, ChartColor bottomColor) {
@@ -314,15 +306,7 @@ internal sealed partial class RgbaCanvas {
 
     internal void FillContours(IReadOnlyList<List<ChartPoint>> contours, ChartColor color, RasterFillRule fillRule = RasterFillRule.EvenOdd, int subScanlines = 0) {
         if (contours.Count == 0) return;
-        var scaled = new List<List<ChartPoint>>(contours.Count);
-        foreach (var contour in contours) {
-            if (contour.Count < 3) continue;
-            var points = new List<ChartPoint>(contour.Count);
-            foreach (var point in contour) points.Add(new ChartPoint(point.X * _scale, point.Y * _scale));
-            scaled.Add(points);
-        }
-
-        FillContoursPixels(scaled, color, fillRule, subScanlines);
+        FillContoursPixels(ScaledContours(contours, 3), color, fillRule, subScanlines);
     }
 
     private void FillRectPixels(double x, double y, double width, double height, ChartColor color) {
@@ -374,7 +358,23 @@ internal sealed partial class RgbaCanvas {
         return inside;
     }
 
-    private void FillContoursPixels(IReadOnlyList<List<ChartPoint>> contours, ChartColor color, RasterFillRule fillRule, int subScanlines = 0, int secondContourStart = int.MaxValue, bool strokePieces = false) {
+    // The contours of the fill that is running. Every fill of a canvas uses them in turn.
+    private RasterContours? _contours;
+
+    private RasterContours ClearedContours() {
+        var contours = _contours ??= new RasterContours();
+        contours.Clear();
+        return contours;
+    }
+
+    /// <summary>Contours in device pixels, without those of fewer points than <paramref name="minimumPoints"/>. The next fill reuses them.</summary>
+    private RasterContours ScaledContours(IReadOnlyList<List<ChartPoint>> contours, int minimumPoints) {
+        var scaled = ClearedContours();
+        foreach (var contour in contours) if (contour.Count >= minimumPoints) scaled.Append(contour, _scale);
+        return scaled;
+    }
+
+    private void FillContoursPixels(RasterContours contours, ChartColor color, RasterFillRule fillRule, int subScanlines = 0, int secondContourStart = int.MaxValue, bool strokePieces = false) {
         if (contours.Count == 0) return;
         ScanFillCoverage(contours, fillRule, (y, xStart, xEnd, rowCoverage) => {
             for (var x = xStart; x <= xEnd; x++) {

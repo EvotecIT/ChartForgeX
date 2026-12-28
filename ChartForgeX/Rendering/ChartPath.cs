@@ -12,6 +12,14 @@ internal sealed partial class ChartPath {
 
     public IReadOnlyList<ChartPathCommand> Commands { get; }
 
+    /// <summary>The commands as they are now. Straight lines over fixed points cannot change and are shared; anything else is copied.</summary>
+    internal IReadOnlyList<ChartPathCommand> Snapshot() {
+        if (Commands is PolylineCommands) return Commands;
+        var copy = new ChartPathCommand[Commands.Count];
+        for (var i = 0; i < copy.Length; i++) copy[i] = Commands[i];
+        return Array.AsReadOnly(copy);
+    }
+
     /// <summary>Swaps physical axes while preserving command order and disconnected subpaths.</summary>
     internal ChartPath Transpose() {
         var commands = new List<ChartPathCommand>(Commands.Count);
@@ -66,7 +74,7 @@ internal sealed partial class ChartPath {
 
     public List<ChartPoint> Flatten(double maxSegmentLength = 18, int maximumPoints = int.MaxValue) {
         if (maximumPoints < 2) throw new ArgumentOutOfRangeException(nameof(maximumPoints));
-        var points = new List<ChartPoint>();
+        var points = new List<ChartPoint>(Commands.Count);
         var current = default(ChartPoint);
         var hasCurrent = false;
         maxSegmentLength = Math.Max(1, maxSegmentLength);
