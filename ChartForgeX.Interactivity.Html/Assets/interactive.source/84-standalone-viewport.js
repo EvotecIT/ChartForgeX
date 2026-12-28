@@ -432,6 +432,8 @@
       const window = { minimum: Math.max(axis.fullMinimum ?? axis.minimum, requested.minimum),
         maximum: Math.min(axis.fullMaximum ?? axis.maximum, requested.maximum),
         ...(requested.maximumInclusive === false ? { maximumInclusive: false } : {}), ...(requested.fitted ? { fitted: true } : {}) };
+      // A peer's full view retires the fit once it applies; a bookmark's fitted window brings back one that a reset dropped.
+      if (requested.unfit) delete view.fits[name]; else if (requested.fitted) view.fits[name] ||= window;
       const source = standaloneSourceAxis(view, name);
       if (window.minimum === source.minimum && window.maximum === source.maximum
         && (window.maximumInclusive !== false) === (source.maximumInclusive !== false)) delete view.windows[name];

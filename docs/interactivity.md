@@ -234,7 +234,7 @@ brush or a controller call) and both charts have the same full value domain and
 scale. Otherwise each chart keeps fitting its own values, so zooming a chart
 that ends at 60 never cuts bars on a linked chart that ends at 80. A value axis
 that a legend toggle or the `visibleCategories` policy fitted isn't shared
-either. Resetting a chart, or zooming it out to its full view, returns every
+either, also after a pan has moved it. Resetting a chart, or zooming it out to its full view, returns every
 linked axis to that chart's own full range, even where the ranges differ.
 Bookmarks applied with `sync: true` follow the same rule in peers.
 
@@ -1772,7 +1772,7 @@ const inset = (current.maximum - current.minimum) / 4;
 controller.setXWindow(current.minimum + inset, current.maximum - inset);
 ```
 
-Bookmarks captured from a connected chart use version 2 with one `nativeViewport` containing physical axis windows. Applying one requests that source domain through the native callback; wait for `cfxviewportchange` before treating its native scene as committed. Connected synchronized peers exchange source bounds with a matching scale, so different plot sizes and reversed X directions retain the same source window. Each host constrains the request against its own full domain. A value window is exchanged only when the reader set it and both charts share the same full value domain. A bookmark marks a value window that was fitted to the data with `fitted: true`, so replaying it does not turn the fit into a reader's zoom. When the linking rules leave a chart none of a bookmark's windows, it keeps its own view and still restores the selection, mode and scenario. A window that does apply but that the chart cannot show, such as a linear window on a logarithmic axis, declines the whole bookmark. Link charts whose source coordinates have the same meaning and units.
+Bookmarks captured from a connected chart use version 2 with one `nativeViewport` containing physical axis windows. Applying one requests that source domain through the native callback; wait for `cfxviewportchange` before treating its native scene as committed. Connected synchronized peers exchange source bounds with a matching scale, so different plot sizes and reversed X directions retain the same source window. Each host constrains the request against its own full domain. A value window is exchanged only when the reader set it and both charts share the same full value domain. A bookmark marks a value window that was fitted to the data with `fitted: true`, so replaying it does not turn the fit into a reader's zoom. A pan moves a fitted window without making it the reader's: the pan request still names every gesture axis, and the next request for a category window asks for the full value range again so the host can fit the new categories. When the linking rules leave a chart none of a bookmark's windows, it keeps its own view and still restores the selection, mode and scenario. A window that does apply but that the chart cannot show, such as a linear window on a logarithmic axis, declines the whole bookmark. Link charts whose source coordinates have the same meaning and units.
 
 ### Native Y and XY windows
 

@@ -120,6 +120,7 @@
       }
       next = adaptive[adaptive.current].cloneNode(true);
     }
+    if (!nativeKind && !adaptiveDrawing) delete root._cfxMovedFits;
     const queuedProgress = nativeKind && lifetime.preparationPending?.channel === 'progress' ? takeProgressCadenceQueue(lifetime) : null;
     const state = chartUpdateState(root, !!adaptiveDrawing);
     const schedule = adaptiveDrawing && chartFeature('schedule-edit');

@@ -170,6 +170,44 @@ public sealed class LinkedReaderWindowBrowserTests {
         AssertNoConsoleErrors(session);
     }
 
+    // The first chart keeps another value policy, so the second one declines its bookmark of the view it was drawn with.
+    [BrowserTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ALegendFitOutlivesADeclinedBookmarkAndReturnsWithItsOwn(bool declined) {
+        if (!Enabled) return;
+        HtmlChartSection Section(int chart) => new HtmlInteractiveChartRenderer().PrepareSection(
+            chart == 1 ? Lines().AddLine("Large", Points(70, 75, 78, 71, 79, 74, 72, 76)) : Lines(),
+            chart == 0 ? new ChartCartesianViewport(x: new ChartAxisWindow(2, 7), valueDomain: ChartValueDomain.VisibleCategories) : null, options => {
+                options.IdScope = "legend-fit-" + chart; options.Interaction.ChartId = "legend-fit-" + chart; options.Interaction.GroupName = "reader-windows";
+                options.Interaction.Features = Enum.GetValues<ChartInteractionFeatures>().Aggregate((all, feature) => all | feature);
+            });
+        await using var session = await OpenAsync("<!doctype html><html><head><style>" + HtmlInteractiveChartRenderer.StyleSheet + "</style></head><body>" + Section(0).Html + Section(1).Html + Section(2).Html
+            + "<script>" + HtmlInteractiveChartRenderer.FeatureScript + "</script><script>" + HtmlInteractiveChartRenderer.Script + "</script></body></html>", 980, 1800);
+        var page = session.Page;
+        await page.EvaluateAsync("""
+            ()=>{window.charts=[...document.querySelectorAll('.cfx-interactive-chart')].map(root=>ChartForgeXCharts.get(root));
+                window.apply=(chart,snapshot,sync)=>chart.root.dispatchEvent(new CustomEvent('cfx-apply-state',{detail:{snapshot,sync}}));
+                charts[1].root.querySelector('[data-cfx-role=legend-item][data-cfx-series="1"]').dispatchEvent(new MouseEvent('click',{bubbles:true}));}
+            """);
+        await SettlePresentationAsync(page);
+        var fit = (await ViewAsync(page, 1)).GetProperty("y"); var low = fit.GetProperty("minimum").GetDouble(); var high = fit.GetProperty("maximum").GetDouble();
+        Assert.True(high < 79);
+        await page.EvaluateAsync(declined ? """
+            ()=>{const root=charts[0].root;root.dispatchEvent(new CustomEvent('cfx-capture-state',{detail:{sync:false}}));
+                apply(charts[0],JSON.parse(root.dataset.cfxInteractionSnapshot),true);}
+            """ : """
+            ()=>{const root=charts[1].root;root.dispatchEvent(new CustomEvent('cfx-capture-state',{detail:{sync:false}}));
+                const snapshot=JSON.parse(root.dataset.cfxInteractionSnapshot);charts[2].setXWindow(2,7).setXWindow(1,8);window.full=charts[1].getViewport().y.maximum;apply(charts[1],snapshot,false);}
+            """);
+        await SettlePresentationAsync(page);
+        if (!declined) Assert.Equal(80, await page.EvaluateAsync<double>("()=>full"), 6);
+        await AssertViewAsync(page, 1, 1, 8, low, high);
+        await page.EvaluateAsync("()=>{apply(charts[1],{version:2,nativeViewport:{y:{minimum:20,maximum:40}}},false);charts[2].setXWindow(2,7);}");
+        await AssertViewAsync(page, 1, 2, 7, low, high);
+        AssertNoConsoleErrors(session);
+    }
+
     // Connecting a host drops the saved view; after disconnecting, the chart builds a new one while it is linked.
     [BrowserTheory]
     [InlineData(true)]
@@ -208,6 +246,52 @@ public sealed class LinkedReaderWindowBrowserTests {
         Assert.Equal("reading-4", await page.EvaluateAsync<string>("()=>selected()"));
         var view = (await ViewAsync(page, 1)).GetProperty("x");
         Assert.Equal(2, view.GetProperty("minimum").GetDouble(), 6); Assert.Equal(6, view.GetProperty("maximum").GetDouble(), 6);
+        AssertNoConsoleErrors(session);
+    }
+
+    // The first chart falls while the linked one climbs, so its fitted range holds none of the linked chart's values.
+    // Both span the same readings, which gives them one full value domain.
+    [BrowserTheory]
+    [InlineData(false, 0)]
+    [InlineData(false, 6)]
+    [InlineData(false, -6)]
+    [InlineData(true, 0)]
+    [InlineData(true, 6)]
+    [InlineData(true, -6)]
+    public async Task DraggingAConnectedChartLeavesTheLinkedValuesInView(bool horizontal, int drift) {
+        if (!Enabled) return;
+        await using var session = await OpenDraggableAsync(horizontal); var page = session.Page;
+        var (category, value) = horizontal ? ("y", "x") : ("x", "y");
+        await RunAsync(page, $"()=>charts[0].setViewport({{{category}:{{minimum:3,maximum:6}},valueDomain:'visibleCategories'}})", 2);
+        var before = await ViewAsync(page, 0);
+        await DragAsync(page, 0, horizontal, drift, 4);
+        var panned = await ViewAsync(page, 0); var peer = await ViewAsync(page, 1);
+        Assert.NotEqual(Bound(before, category, "minimum"), Bound(panned, category, "minimum"), 3);
+        Assert.Equal(Span(before, value), Span(panned, value), 6);
+        if (drift != 0) Assert.NotEqual(Bound(before, value, "minimum"), Bound(panned, value, "minimum"), 3);
+        Assert.Equal(Bound(panned, category, "minimum"), Bound(peer, category, "minimum"), 6);
+        await AssertValuesInViewAsync(page, 1, category, value);
+
+        // Dragging the linked chart as well pins nothing: each chart fits the next categories again.
+        await DragAsync(page, 1, horizontal, drift, 6);
+        await AssertValuesInViewAsync(page, 0, category, value);
+        await DragAsync(page, 0, horizontal, drift, 8);
+        await AssertValuesInViewAsync(page, 1, category, value);
+
+        // A bookmark of the dragged view restores it without handing its value range to the linked chart.
+        await RunAsync(page, """
+            ()=>{const root=charts[0].root;root.dispatchEvent(new CustomEvent('cfx-capture-state',{detail:{sync:false}}));
+                root.dispatchEvent(new CustomEvent('cfx-apply-state',{detail:{snapshot:JSON.parse(root.dataset.cfxInteractionSnapshot),sync:true}}));}
+            """, 10);
+        await AssertValuesInViewAsync(page, 1, category, value);
+
+        // A value window the reader asks for is still shared, and stays shared through a drag.
+        await RunAsync(page, $"()=>charts[0].setViewport({{{value}:{{minimum:30,maximum:70}}}})", 12);
+        Assert.Equal(30, Bound(await ViewAsync(page, 1), value, "minimum"), 6);
+        await DragAsync(page, 0, horizontal, 6, 14);
+        panned = await ViewAsync(page, 0); peer = await ViewAsync(page, 1);
+        Assert.NotEqual(30, Bound(panned, value, "minimum"), 3);
+        foreach (var side in new[] { "minimum", "maximum" }) Assert.Equal(Bound(panned, value, side), Bound(peer, value, side), 6);
         AssertNoConsoleErrors(session);
     }
 
@@ -250,6 +334,49 @@ public sealed class LinkedReaderWindowBrowserTests {
         return session;
     }
 
+    // Low-level connections return only the section, so the page keeps each chart's basis.
+    private static async Task<HtmlTinkerX.HtmlBrowserSession> OpenDraggableAsync(bool horizontal) {
+        var host = new Host(horizontal, horizontal, new double[] { 76, 70, 43, 36, 28, 18, 9, 5 }, new double[] { 5, 9, 60, 64, 69, 72, 76, 74 });
+        var session = await OpenAsync(host.Page, 980, 1400); var page = session.Page;
+        await page.ExposeFunctionAsync("prepareLinked", (JsonElement request) => host.Prepare(request));
+        await page.EvaluateAsync("""
+            ()=>{
+                window.charts=[...document.querySelectorAll('.cfx-interactive-chart')].map(root=>ChartForgeXCharts.get(root));
+                window.requests=0;window.settled=0;window.failures=[];
+                charts.forEach((chart,index)=>{
+                    let basis='initial-'+index;
+                    chart.root.addEventListener('cfxviewportrequest',()=>requests++);
+                    chart.root.addEventListener('cfxviewportchange',()=>settled++);
+                    chart.root.addEventListener('cfxviewporterror',event=>failures.push(event.detail.message));
+                    chart.connectViewport(async request=>{const reply=await prepareLinked({...request,basis,chart:index});basis=reply.basis;return reply.html;});
+                });
+            }
+            """);
+        return session;
+    }
+
+    private static async Task DragAsync(IPage page, int chart, bool horizontal, int drift, int commits) {
+        var root = page.Locator(".cfx-interactive-chart").Nth(chart);
+        await root.HoverAsync();
+        var pan = root.Locator("[data-cfx-mode-button=pan]");
+        if (await pan.GetAttributeAsync("aria-pressed") != "true") await pan.ClickAsync();
+        var box = await root.Locator(".cfx-stage svg").First.BoundingBoxAsync();
+        float x = box!.X + box.Width / 2, y = box.Y + box.Height / 2;
+        await page.Mouse.MoveAsync(x, y); await page.Mouse.DownAsync();
+        await page.Mouse.MoveAsync(x + (horizontal ? drift : -70), y + (horizontal ? 40 : drift), new() { Steps = 4 }); await page.Mouse.UpAsync();
+        await RunAsync(page, "()=>{}", commits);
+    }
+
+    private static double Bound(JsonElement view, string axis, string side) => view.GetProperty(axis).GetProperty(side).GetDouble();
+    private static double Span(JsonElement view, string axis) => Bound(view, axis, "maximum") - Bound(view, axis, "minimum");
+    private static async Task AssertValuesInViewAsync(IPage page, int chart, string category, string value) {
+        var view = await ViewAsync(page, chart);
+        var readings = chart == 0 ? new double[] { 76, 70, 43, 36, 28, 18, 9, 5 } : new double[] { 5, 9, 60, 64, 69, 72, 76, 74 };
+        var visible = readings.Where((_, index) => index + 1 >= Bound(view, category, "minimum") && index + 1 <= Bound(view, category, "maximum")).ToArray();
+        Assert.NotEmpty(visible);
+        Assert.All(visible, reading => Assert.InRange(reading, Bound(view, value, "minimum"), Bound(view, value, "maximum")));
+    }
+
     private static Task<HtmlTinkerX.HtmlBrowserSession> OpenConnectedAsync(params string[] axes) => OpenConnectedAsync(false, axes);
     private static async Task<HtmlTinkerX.HtmlBrowserSession> OpenConnectedAsync(bool horizontalFirst, params string[] axes) {
         var host = new Host(horizontalFirst);
@@ -289,8 +416,9 @@ public sealed class LinkedReaderWindowBrowserTests {
 
     private static Chart Lines() => Chart.Create().Size(680, 340).YAxis(y => y.Bounds(0, 80)).AddSeries(Shared());
     // Linked charts match a selection by series and observation identity.
-    private static ChartSeries Shared(bool reversed = false) {
-        var series = new ChartSeries(new ChartSeriesId("readings"), "Readings", ChartSeriesKind.Line, Points(reversed ? Readings.Reverse().ToArray() : Readings));
+    private static ChartSeries Shared(bool reversed = false) => Series(reversed ? Readings.Reverse().ToArray() : Readings);
+    private static ChartSeries Series(double[] readings) {
+        var series = new ChartSeries(new ChartSeriesId("readings"), "Readings", ChartSeriesKind.Line, Points(readings));
         for (var index = 0; index < Readings.Length; index++) series.ObservationId(index, new ChartObservationId("reading-" + index));
         return series;
     }
@@ -300,8 +428,12 @@ public sealed class LinkedReaderWindowBrowserTests {
     private sealed class Host {
         private readonly HtmlInteractiveChartRenderer _renderer = new();
         private readonly Dictionary<string, HtmlChartSection> _sections = new();
-        private readonly bool _horizontalFirst;
-        internal Host(bool horizontalFirst) { _horizontalFirst = horizontalFirst; for (var chart = 0; chart < 2; chart++) _sections.Add("initial-" + chart, Section(chart, null)); }
+        private readonly bool[] _horizontal;
+        private readonly double[][]? _readings;
+        internal Host(bool horizontalFirst, bool horizontalSecond = false, params double[][] readings) {
+            _horizontal = new[] { horizontalFirst, horizontalSecond }; _readings = readings.Length == 0 ? null : readings;
+            for (var chart = 0; chart < 2; chart++) _sections.Add("initial-" + chart, Section(chart, null));
+        }
         internal string Page => "<!doctype html><html><head><style>" + HtmlInteractiveChartRenderer.StyleSheet + "</style></head><body style='margin:12px'>"
             + _sections["initial-0"].Html + _sections["initial-1"].Html
             + "<script>" + HtmlInteractiveChartRenderer.FeatureScript + "</script><script>" + HtmlInteractiveChartRenderer.Script + "</script></body></html>";
@@ -311,9 +443,12 @@ public sealed class LinkedReaderWindowBrowserTests {
                 ChartCartesianViewport? viewport = null;
                 if (request.GetProperty("kind").GetString() != "reset") {
                     var basis = _sections[request.GetProperty("basis").GetString()!].PreparedVisual;
-                    var source = request.GetProperty("sourceViewport");
-                    var x = source.TryGetProperty("x", out var category) ? basis.XProjection!.ConstrainViewport(NativeWindowTransport.Read(category)) : basis.CartesianViewport?.X;
-                    var y = source.TryGetProperty("y", out var value) ? basis.YProjection!.ConstrainViewport(NativeWindowTransport.Read(value)) : basis.CartesianViewport?.Y;
+                    var windows = request.TryGetProperty("sourceViewport", out var source); JsonElement window;
+                    double Position(string side) => request.GetProperty(side).GetDouble();
+                    var x = !windows ? basis.XProjection!.ConstrainViewport(Position("left"), Position("right"))
+                        : source.TryGetProperty("x", out window) ? basis.XProjection!.ConstrainViewport(NativeWindowTransport.Read(window)) : basis.CartesianViewport?.X;
+                    var y = !windows ? basis.YProjection!.ConstrainViewport(Position("top"), Position("bottom"))
+                        : source.TryGetProperty("y", out window) ? basis.YProjection!.ConstrainViewport(NativeWindowTransport.Read(window)) : basis.CartesianViewport?.Y;
                     var policy = request.TryGetProperty("valueDomain", out var domain) && domain.GetString() == "visibleCategories" ? ChartValueDomain.VisibleCategories : ChartValueDomain.FullData;
                     if (x != null || y != null) viewport = new ChartCartesianViewport(x, y, valueDomain: policy);
                 }
@@ -322,13 +457,13 @@ public sealed class LinkedReaderWindowBrowserTests {
             }
         }
         private Chart Source(int chart) {
-            var source = Chart.Create().Size(680, 340).AddSeries(Shared(chart == 1));
-            if (_horizontalFirst && chart == 0) source.Options.Lines.Orientation = ChartOrientation.Horizontal;
+            var source = Chart.Create().Size(680, 340).AddSeries(_readings == null ? Shared(chart == 1) : Series(_readings[chart]));
+            if (_horizontal[chart]) source.Options.Lines.Orientation = ChartOrientation.Horizontal;
             return source;
         }
         private HtmlChartSection Section(int chart, ChartCartesianViewport? viewport) => _renderer.PrepareSection(Source(chart), viewport, options => {
             options.IdScope = "linked-reader-" + chart; options.Interaction.ChartId = "linked-reader-" + chart; options.Interaction.GroupName = "reader-windows";
-            options.Interaction.Enable(ChartInteractionFeatures.Zoom | ChartInteractionFeatures.StateBookmarks | ChartInteractionFeatures.SynchronizedCharts);
+            options.Interaction.Enable(ChartInteractionFeatures.Zoom | ChartInteractionFeatures.Pan | ChartInteractionFeatures.StateBookmarks | ChartInteractionFeatures.SynchronizedCharts);
         });
     }
 }
