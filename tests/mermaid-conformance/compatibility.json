@@ -3140,7 +3140,47 @@
       },
       "provenance": "Authored example; every listed outcome was recorded from the pinned official parser."
     },
+    "fixtures/usecase-named-edges.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "rejected",
+        "12": "accepted"
+      },
+      "provenance": "Authored example; every listed outcome was recorded from the pinned official parser."
+    },
     "invalid/architecture-unclosed-edge-caption.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "rejected",
+        "12": "rejected"
+      },
+      "provenance": "Authored malformed source; every listed outcome was recorded from the pinned official parser."
+    },
+    "invalid/block-link-style.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "rejected",
+        "12": "rejected"
+      },
+      "provenance": "Authored malformed source; every listed outcome was recorded from the pinned official parser."
+    },
+    "invalid/class-edge-id.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "rejected",
+        "12": "rejected"
+      },
+      "provenance": "Authored malformed source; every listed outcome was recorded from the pinned official parser."
+    },
+    "invalid/er-edge-id.mmd": {
+      "syntax": {
+        "10": "rejected",
+        "11": "rejected",
+        "12": "rejected"
+      },
+      "provenance": "Authored malformed source; every listed outcome was recorded from the pinned official parser."
+    },
+    "invalid/requirement-edge-id.mmd": {
       "syntax": {
         "10": "rejected",
         "11": "rejected",

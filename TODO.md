@@ -54,7 +54,7 @@ Grammar coverage is broad; the remaining work is fidelity. The reference is Merm
 
 Every row of the [support matrix](docs/mermaid-support-matrix.md) lists its accepted and rejected fixtures, and the browser comparison covers every family in light and dark.
 
-- [ ] **Remaining approximations.** These stay listed as limits in the matrix until they render natively: edge IDs and styles beyond Flowchart, Class, ER and Requirement; rich text in the families that still show it literally; sequence fragments that span only their participants; participant menus; compact Gantt rows and shading of excluded days; and dense State and ER routing.
+- [ ] **Remaining approximations.** Dense State and ER routing stays listed as a limit in the matrix until it renders natively.
 
 ## Diagram interchange
 

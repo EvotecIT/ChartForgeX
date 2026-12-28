@@ -1,0 +1,9 @@
+usecase-beta
+actor Customer
+Browse("Browse products")
+Pay("`Pay for **order**`")
+Customer e1@--> Browse
+Customer e2@--> Pay
+classDef urgent stroke:#cc2200,stroke-width:3px
+class e1 urgent
+style e2 stroke:#117733,stroke-width:3px

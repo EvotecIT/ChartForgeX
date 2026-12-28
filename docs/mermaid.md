@@ -307,7 +307,7 @@ A["`**Review** the
 *request*`"] -->|"`Send **now**`"| B["Ready<br>to ship"]
 ```
 
-In flowcharts and Agentflow, declare an edge ID before styling it. For example, `A reads@-->|Reads| B` followed by `style reads stroke:#7c3aed,stroke-width:4px,color:#be123c` sets the connector and its label independently. ChartForgeX resolves edge classes first, then `linkStyle default`, then named `style` declarations and finally indexed `linkStyle`. Later named declarations overwrite only the properties they specify.
+In flowcharts, swimlanes, use cases and Agentflow, declare an edge ID before styling it. For example, `A reads@-->|Reads| B` followed by `style reads stroke:#7c3aed,stroke-width:4px,color:#be123c` sets the connector and its label independently. ChartForgeX resolves edge classes first, then `linkStyle default`, then named `style` declarations and finally indexed `linkStyle`. Later named declarations overwrite only the properties they specify.
 
 Repeated `linkStyle` declarations replace the earlier declaration for the same selector. Explicit edge selectors override the default declaration. This matches the pinned upstream engines; it does not use CSS property merging across separate linkStyle statements.
 
