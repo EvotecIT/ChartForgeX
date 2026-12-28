@@ -76,7 +76,8 @@ internal static partial class VisualSceneRasterRenderer {
     /// <summary>One native mark/text/image painter shared by ordinary and isolated group/element passes.</summary>
     private static void PaintNativeNode(VisualScene scene, RgbaCanvas canvas, VisualSceneNode node, int nodeIndex, VisualSceneTransform transform, TextHinting? textHinting) {
         if (node is VisualSceneMarkerRun markers) {
-            foreach (var center in markers.Centers) foreach (var mark in markers.Template) {
+            foreach (var center in markers.Centers) for (var part = 0; part < markers.Template.Count; part++) {
+                var mark = markers.Template[part];
                 if (mark is VisualSceneEllipse circle && transform.IsIdentity) PaintEllipse(canvas, circle, center.X + circle.Cx, center.Y + circle.Cy);
                 else PaintNativeNode(scene, canvas, VisualSceneMarkerRun.At(mark, center), nodeIndex, transform, textHinting);
             }

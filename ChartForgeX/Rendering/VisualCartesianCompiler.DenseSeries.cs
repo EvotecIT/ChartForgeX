@@ -55,22 +55,28 @@ internal static partial class VisualCartesianCompiler {
         private readonly VisualSceneBuilder _builder;
         private readonly IReadOnlyList<VisualSceneMark> _template;
         private readonly bool _simple;
-        private readonly List<ChartPoint> _centers = new();
-        private PlainMarkers(VisualSceneBuilder builder, IReadOnlyList<VisualSceneMark> template, bool simple) { _builder = builder; _template = template; _simple = simple; }
+        private List<ChartPoint>? _centers;
+        private int _expected;
+        private PlainMarkers(VisualSceneBuilder builder, IReadOnlyList<VisualSceneMark> template, bool simple, int expected) { _builder = builder; _template = template; _simple = simple; _expected = expected; }
 
         /// <summary>Null when a marker is more than ellipses and paths, such as a hatched one, or takes its fill from its own bounds.</summary>
         internal static PlainMarkers? Create(VisualSceneBuilder builder, ChartSeries series, Action<VisualSceneBuilder> draw) {
             if (series.Fill != null) return null;
             var nodes = builder.Capture(draw);
             return nodes.Count == 0 || !nodes.All(VisualSceneMarkerRun.Supports) ? null : new PlainMarkers(builder, nodes.Cast<VisualSceneMark>().ToArray(),
-                series.Markers.CustomPath == null && series.Markers.Shape != ChartMarkerShape.Pin);
+                series.Markers.CustomPath == null && series.Markers.Shape != ChartMarkerShape.Pin, series.RenderPoints.Count);
         }
 
-        internal void Add(ChartPoint center) => _centers.Add(new ChartPoint(center.X, center.Y));
+        internal void Add(ChartPoint center) => (_centers ??= new List<ChartPoint>(_expected)).Add(new ChartPoint(center.X, center.Y));
 
         internal void Flush() {
-            if (_centers.Count > 0) _builder.MarkerRun(new VisualSceneMarkerRun(_template, _centers, _simple));
-            _centers.Clear();
+            if (_centers == null) return;
+            // A run that ends early, or has most markers outside the plot, must not keep room for the whole series.
+            if (_centers.Capacity / 2 > _centers.Count) _centers.TrimExcess();
+            _builder.MarkerRun(new VisualSceneMarkerRun(_template, _centers, _simple));
+            // The run keeps the list. Most series have one run; in one that points with marks of their own interrupt, the others grow as needed.
+            _centers = null;
+            _expected = 0;
         }
     }
 }

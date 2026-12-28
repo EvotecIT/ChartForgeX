@@ -5,10 +5,13 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
-namespace ChartForgeX.Interactivity.Html;
+namespace ChartForgeX.Tests;
 
-// Compacts responsive paint while retaining the ordinary static SVG contract.
-internal static class HtmlCompactSvg {
+/// <summary>
+/// Rewrites a static drawing into the form a responsive layout reads, by parsing it. The renderer writes that form directly;
+/// this slower and independent pass says what it has to write.
+/// </summary>
+internal static class ReferenceCompactSvg {
     private static readonly XName Role = "data-cfx-role";
     private static readonly HashSet<XName> RedundantCellAttributes = new() {
         "id", "aria-label", "role", "data-cfx-source-id", "data-cfx-meta-state", "data-cfx-state-label",
@@ -68,12 +71,6 @@ internal static class HtmlCompactSvg {
 
     private static readonly Regex GeneratedNamespace = new(@"^cfx-scope-([0-9a-f]{24})[0-9a-f]{40}(?=-)", RegexOptions.CultureInvariant);
     private static readonly Regex UrlReference = new(@"url\(#([^)]*)\)", RegexOptions.CultureInvariant);
-    // The compact form of a generated namespace: its first 96 bits as URL-safe base64.
-    internal static string? ShortNamespace(string? generated) {
-        if (generated == null) return null;
-        var match = GeneratedNamespace.Match(generated + "-");
-        return match.Success && match.Length == generated.Length ? CompactHex(match.Groups[1].Value) : generated;
-    }
     private static string CompactHex(string hex) {
         var bytes = new byte[12];
         for (var i = 0; i < bytes.Length; i++) bytes[i] = byte.Parse(hex.Substring(i * 2, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture);

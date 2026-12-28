@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using ChartForgeX.Primitives;
 
 namespace ChartForgeX.Raster;
 
@@ -24,9 +23,6 @@ internal sealed partial class RgbaCanvas {
     // Banding stops paying off once wide contours repeat across many bands.
     private const int MaximumBandRepeats = 4;
 
-    // Reused by every fill on this canvas.
-    private FillScratch? _fillScratch;
-
     /// <summary>Fixes how many threads a crowded fill may use; otherwise the processor count decides.</summary>
     internal int? FillThreads { get; set; }
 
@@ -35,55 +31,86 @@ internal sealed partial class RgbaCanvas {
     /// points beside its bounds, so a band keeps the contours whose bounds reach it and clips its coverage to its own columns. Small fills, fills of two winding shapes and
     /// fills of wide contours return null and keep one band across the canvas.
     /// </summary>
-    private List<List<ChartPoint>>?[]? SplitIntoBands(IReadOnlyList<List<ChartPoint>> contours, int secondContourStart) {
-        if (secondContourStart != int.MaxValue || _pixelWidth < FillBandWidth * 2) return null;
-        long points = 0;
+    private FillBandMembers? SplitIntoBands(RasterContours contours, int secondContourStart) {
+        if (secondContourStart != int.MaxValue || _pixelWidth < FillBandWidth * 2 || contours.PointCount < BandedFillPoints) return null;
+        var points = contours.Points;
         var top = double.PositiveInfinity;
         var bottom = double.NegativeInfinity;
-        foreach (var contour in contours) {
-            points += contour.Count;
-            foreach (var point in contour) {
-                top = Math.Min(top, point.Y);
-                bottom = Math.Max(bottom, point.Y);
-            }
+        for (var i = 0; i < contours.PointCount; i++) {
+            top = Math.Min(top, points[i].Y);
+            bottom = Math.Max(bottom, points[i].Y);
         }
 
-        if (points < BandedFillPoints || !(points > BandedRowPoints * Math.Max(1, bottom - top))) return null;
+        if (!(contours.PointCount > BandedRowPoints * Math.Max(1, bottom - top))) return null;
 
         var bandCount = (_pixelWidth + FillBandWidth - 1) / FillBandWidth;
-        var members = new List<List<ChartPoint>>?[bandCount];
+        var members = _bandMembers ??= new FillBandMembers(bandCount);
+        members.Clear(contours.Count);
         long assigned = 0;
-        foreach (var contour in contours) {
-            if (contour.Count == 0) continue;
+        for (var contour = 0; contour < contours.Count; contour++) {
             var minX = double.PositiveInfinity;
             var maxX = double.NegativeInfinity;
-            foreach (var point in contour) {
-                minX = Math.Min(minX, point.X);
-                maxX = Math.Max(maxX, point.X);
+            for (var i = contours.Start(contour); i < contours.End(contour); i++) {
+                minX = Math.Min(minX, points[i].X);
+                maxX = Math.Max(maxX, points[i].X);
             }
 
-            // A contour with an unusable point loses edges and no longer closes, so every band keeps it.
-            var finite = !double.IsNaN(minX) && !double.IsNaN(maxX) && !double.IsInfinity(minX) && !double.IsInfinity(maxX);
-            var firstBand = finite ? Math.Floor((minX - FillBandMargin) / FillBandWidth) : 0;
-            var lastBand = finite ? Math.Floor((maxX + FillBandMargin) / FillBandWidth) : bandCount - 1;
-            // A contour wholly beside the canvas adds no winding inside it.
-            if (lastBand < 0 || firstBand >= bandCount) continue;
+            var firstBand = Math.Floor((minX - FillBandMargin) / FillBandWidth);
+            var lastBand = Math.Floor((maxX + FillBandMargin) / FillBandWidth);
+            // A contour wholly beside the canvas adds no winding inside it, and one without points has no bounds.
+            if (!(lastBand >= 0) || !(firstBand < bandCount)) continue;
             var first = (int)Math.Max(0, firstBand);
             var last = (int)Math.Min(bandCount - 1, lastBand);
-            for (var index = first; index <= last; index++) (members[index] ??= new List<List<ChartPoint>>()).Add(contour);
-            assigned += (long)contour.Count * (last - first + 1);
-            if (assigned > points * MaximumBandRepeats) return null;
+            members.Assign(contour, first, last);
+            assigned += (long)(contours.End(contour) - contours.Start(contour)) * (last - first + 1);
+            if (assigned > contours.PointCount * (long)MaximumBandRepeats) return null;
         }
 
+        members.Arrange();
         return members;
     }
 
-    private void AddFillBand(FillScratch scratch, IReadOnlyList<List<ChartPoint>> contours, RasterFillRule fillRule, int secondContourStart, int left, int right, bool findCoveredRows) {
+    // Reused by every crowded fill on this canvas.
+    private FillBandMembers? _bandMembers;
+
+    /// <summary>The contours that reach each band, in their order.</summary>
+    private sealed class FillBandMembers {
+        // Where the contours of a band start in Contours; the entry after it is where they end.
+        public readonly int[] Starts;
+        public int[] Contours = Array.Empty<int>();
+        // The bands each contour reaches, from its first through its last.
+        private int[] _firsts = Array.Empty<int>(), _lasts = Array.Empty<int>();
+        private int _count;
+
+        public FillBandMembers(int bandCount) => Starts = new int[bandCount + 1];
+
+        public int BandCount => Starts.Length - 1;
+
+        public void Clear(int contours) {
+            _count = contours;
+            if (_firsts.Length < contours) { _firsts = new int[contours]; _lasts = new int[contours]; }
+            for (var i = 0; i < contours; i++) { _firsts[i] = 0; _lasts[i] = -1; }
+        }
+
+        public void Assign(int contour, int first, int last) { _firsts[contour] = first; _lasts[contour] = last; }
+
+        public void Arrange() {
+            Array.Clear(Starts, 0, Starts.Length);
+            for (var i = 0; i < _count; i++) for (var band = _firsts[i]; band <= _lasts[i]; band++) Starts[band]++;
+            var total = 0;
+            for (var band = 0; band < Starts.Length; band++) { total += Starts[band]; Starts[band] = total; }
+            if (Contours.Length < total) Contours = new int[total];
+            // Every start is still its band's end. Filling from the last contour backwards leaves each at its first contour.
+            for (var i = _count - 1; i >= 0; i--) for (var band = _firsts[i]; band <= _lasts[i]; band++) Contours[--Starts[band]] = i;
+        }
+    }
+
+    private void AddFillBand(FillScratch scratch, RasterContours contours, FillBandMembers? members, int index, RasterFillRule fillRule, int secondContourStart, int left, int right, bool findCoveredRows) {
         if (scratch.BandCount == scratch.Bands.Count) scratch.Bands.Add(new FillBand());
         var band = scratch.Bands[scratch.BandCount];
         band.Reset(left, right);
-        var covered = findCoveredRows && FindCoveredRows(scratch, band, contours);
-        BuildFillEdges(scratch, band, contours, fillRule, secondContourStart, covered ? scratch.CoveredRowsAbove : null);
+        var covered = findCoveredRows && FindCoveredRows(scratch, band, contours, members!, index);
+        BuildFillEdges(scratch, band, contours, members, index, fillRule, secondContourStart, covered ? scratch.CoveredRowsAbove : null);
         if (band.EdgeCount == 0 && !covered) return;
         band.Top = band.EdgeCount > 0 ? band.Edges[0].Top : double.PositiveInfinity;
         if (covered) {

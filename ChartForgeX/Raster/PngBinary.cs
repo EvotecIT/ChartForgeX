@@ -32,13 +32,18 @@ internal static class PngBinary {
         stream.WriteByte((byte)(value & 255));
     }
 
-    internal static void WriteChunk(Stream stream, string type, byte[] payload) {
+    /// <summary>What a chunk takes besides its payload: the length, the type and the checksum.</summary>
+    internal const int ChunkOverhead = 12;
+
+    internal static void WriteChunk(Stream stream, string type, byte[] payload) => WriteChunk(stream, type, payload, payload.Length);
+
+    internal static void WriteChunk(Stream stream, string type, byte[] payload, int length) {
         var typeBytes = Encoding.ASCII.GetBytes(type);
-        WriteUInt32(stream, (uint)payload.Length);
+        WriteUInt32(stream, (uint)length);
         stream.Write(typeBytes, 0, typeBytes.Length);
-        stream.Write(payload, 0, payload.Length);
+        stream.Write(payload, 0, length);
         uint typeCrc = AppendCrc32(uint.MaxValue, typeBytes, 0, typeBytes.Length);
-        WriteUInt32(stream, ~AppendCrc32(typeCrc, payload, 0, payload.Length));
+        WriteUInt32(stream, ~AppendCrc32(typeCrc, payload, 0, length));
     }
 
 #if NET8_0_OR_GREATER

@@ -72,8 +72,6 @@ The [visual effects reference](docs/visual-effects.md) describes the effects, th
 
 Financial indicators (moving averages, Bollinger, MACD, RSI); map label placement, clustering and callouts; org chart collapse/expand; topology ports, self/parallel edges and obstacle-aware labels; font fallback and colour fonts with reference fonts; animated WebP/MP4 behind optional adapters. I'll pick these up when a consumer needs them.
 
-- [ ] **Compact responsive SVG at the source.** `HtmlCompactSvg` still parses and writes every responsive drawing as XML to relink heatmap cells and drop clips that pattern tiles replace, about a fifth of a large report's fragment time. Emit that form from `VisualSceneSvgRenderer` under a responsive SVG option instead. Done when the Charts suite's `Responsive` operation stays byte-identical without the XML pass.
-
 ### From the comparison with other chart libraries
 
 - [ ] **Accelerated dense charts.** Browser-drawn lines, areas and scatters take 250,000 points a series and 1,000,000 in all. Go further only when a real report needs it. Done when supported traces keep picking, selection, keyboard access and export, with SVG as the fallback.

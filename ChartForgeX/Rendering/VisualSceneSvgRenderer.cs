@@ -61,13 +61,18 @@ internal static partial class VisualSceneSvgRenderer {
         var writer = maximumCharacters.HasValue
             ? new SvgMarkupWriter(4096, maximumCharacters.Value, observed => new VisualResourceLimitException("MaximumOutputBytes", maximumCharacters.Value, observed, resourceOwner))
             : new SvgMarkupWriter(4096);
+        var responsive = options?.ResponsivePrintWidth is not null ? PlanResponsive(scene, options, effects) : null;
+        writer.WritesParsedForm = responsive != null;
         writer.StartElement("svg").Attribute("xmlns", "http://www.w3.org/2000/svg");
         if (fluid != null) WriteFluidRootAttributes(writer, scene);
         else writer.Attribute("width", scene.Size.Width).Attribute("height", scene.Size.Height)
             .Attribute("viewBox", "0 0 " + N(scene.Size.Width) + " " + N(scene.Size.Height));
         writer.Attribute("stroke-linecap", "round").Attribute("stroke-linejoin", "round").Attribute("font-variant-numeric", "tabular-nums")
             .Attribute("lang", language).Attribute("xml:lang", language);
-        if (fluid == null && options?.Responsive == true) writer.Attribute("style", "max-width:100%;height:auto;display:block");
+        var layoutStyle = responsive == null ? null
+            : "display:block;width:100%;max-width:" + options!.ResponsivePrintWidth!.Value.ToString(CultureInfo.InvariantCulture) + "px;height:auto";
+        // The layout's sizing takes the place of the ordinary one, or comes last.
+        if (fluid == null && options?.Responsive == true) writer.Attribute("style", layoutStyle ?? "max-width:100%;height:auto;display:block");
         if (decorative) writer.Attribute("aria-hidden", true).Attribute("focusable", false);
         else {
             writer.Attribute("role", explorable ? "graphics-document" : "img").Attribute("aria-label", title);
@@ -75,6 +80,7 @@ internal static partial class VisualSceneSvgRenderer {
             if (!string.IsNullOrEmpty(description)) writer.Attribute("aria-describedby", prefix + "-description");
         }
         var enhancePlan = WriteEnhanceRootAttributes(writer, scene, options, prefix);
+        if (options?.Responsive != true) writer.Attribute("style", layoutStyle);
         writer.EndStartElement();
         if (options?.IncludeProductFonts != false && options?.PageOwnsFonts != true
             && options?.TextPresentation is not (VisualSvgTextPresentation.Automatic or VisualSvgTextPresentation.NativeContours))
@@ -85,7 +91,7 @@ internal static partial class VisualSceneSvgRenderer {
         if (!compact) WriteThemeEffectFallback(writer, scene);
         var colorScopes = ColorScopeOptions(scene, options);
         var inertClips = fluid == null && options?.OmitsInertClips == true && !capturePngText ? PlanInertClips(scene, options, fittedText, fittedLegend) : null;
-        var clipAliases = fluid == null ? WriteClips(writer, scene, prefix, options, colorScopes, inertClips)
+        var clipAliases = fluid == null ? WriteClips(writer, scene, prefix, options, colorScopes, inertClips, responsive)
             : WriteFluidClips(writer, scene, prefix, options, colorScopes, fluid);
         WriteSurfaceFilters(writer, surfaces, prefix, options);
         WriteRetainedEffects(writer, effects, prefix, cancellation);
@@ -95,6 +101,7 @@ internal static partial class VisualSceneSvgRenderer {
         var pngText = capturePngText || nativeInk || options?.TextPresentation is VisualSvgTextPresentation.Automatic or VisualSvgTextPresentation.NativeContours ? new PngTextResources(prefix) : null;
         for (var i = 0; i < scene.Nodes.Count; i++) {
             cancellation.ThrowIfCancellationRequested();
+            if (responsive?.Omitted.Contains(i) == true) continue;
             var node = scene.Nodes[i];
             var paintOptions = colorScopes == null ? options : colorScopes[i];
             if (node is VisualSceneGroup group) {
@@ -102,42 +109,9 @@ internal static partial class VisualSceneSvgRenderer {
                     resourceOwners.Push(resourceOwner);
                     if (group.Metadata.TryGetValue("data-node-id", out var nodeIdentity)) resourceOwner = nodeIdentity;
                 }
-                writer.StartElement(group.Href == null ? "g" : "a"); Semantics(writer, group, prefix, i);
-                WriteGroupNavigation(writer, group, decorative, options);
-                string? regionLabel = null;
-                var semanticTarget = group.Id != null && regionLabels != null && regionLabels.TryGetValue(group.Id, out regionLabel);
-                WriteGroupMetadata(writer, group, explorable, decorative, semanticTarget, regionLabel, options?.ForWidthSet == true);
-                WriteEnhanceGroupHooks(writer, group, i, enhancePlan);
-                if (group.Opacity != 1) writer.Attribute("opacity", group.Opacity);
-                if (group.Metadata.TryGetValue("data-cfx-passive-overlay", out var passive) && passive == "true") writer.Attribute("pointer-events", "none");
-                if (group.Metadata.TryGetValue("data-cfx-pin-state-colors", out var pin) && pin == "true") writer.Attribute("style", "forced-color-adjust:none");
-                if (group.Clip.HasValue && inertClips?.Groups.Contains(i) != true) {
-                    var clipIndex = clipAliases.TryGetValue(i, out var canonicalIndex) ? canonicalIndex : i;
-                    writer.Attribute("clip-path", "url(#" + prefix + "-clip-" + clipIndex.ToString(CultureInfo.InvariantCulture) + ")");
-                }
-                if (group.PathClip != null && TiledCell(scene, i, options) == null) {
-                    var clipIndex = fluid != null && clipAliases.TryGetValue(i, out var canonicalIndex) ? canonicalIndex : i;
-                    writer.Attribute("clip-path", "url(#" + prefix + "-clip-" + clipIndex.ToString(CultureInfo.InvariantCulture) + ")");
-                }
-                if (fluid == null && (group.Rotation.HasValue || group.Translation.HasValue)) {
-                    var transform = new StringBuilder();
-                    if (group.Rotation.HasValue) {
-                    var rotation = group.Rotation.Value;
-                    transform.Append("rotate(" + N(rotation.Degrees) + " " + N(rotation.X) + " " + N(rotation.Y) + ")");
-                    }
-                    if (group.Translation.HasValue) {
-                        if (transform.Length > 0) transform.Append(' ');
-                        var offset = group.Translation.Value;
-                        transform.Append("translate(" + N(offset.X) + " " + N(offset.Y) + ")");
-                    }
-                    writer.Attribute("transform", transform.ToString());
-                }
-                if (surfaces != null && surfaces.ContainsKey(i) && options?.EffectProfile == VisualSvgEffectProfile.NativeFilters)
-                    writer.Attribute("filter", "url(#" + SurfaceFilterId(prefix, i) + ")");
-                if (effects != null && effects.NativeMasks.ContainsKey(i))
-                    writer.Attribute("mask", "url(#" + RetainedEffectId(prefix, i) + ")");
-                if (effects != null && effects.NativeAppearance.TryGetValue(i, out var appearance) && appearance.Effect != null)
-                    writer.Attribute("filter", "url(#" + RetainedAppearanceId(prefix, i, appearance.Scope.Effect) + ")");
+                writer.StartElement(group.Href == null ? "g" : "a");
+                if (responsive != null && responsive.LinkedCells.TryGetValue(i, out var cell)) WriteCellLinkAttributes(writer, cell, i);
+                else WriteGroupAttributes(writer, group, i);
                 writer.EndStartElement();
                 if (effects != null && effects.BakedMasks.TryGetValue(i, out var masked)) {
                     WriteBakedRetainedEffect(writer, masked, cancellation);
@@ -147,7 +121,7 @@ internal static partial class VisualSceneSvgRenderer {
                 }
                 if (surfaces != null && surfaces.TryGetValue(i, out var surface) && options?.EffectProfile != VisualSvgEffectProfile.NativeFilters)
                     WriteBakedSurfaceShadow(writer, surface, cancellation);
-                if (options?.PatternTiles == true && WritePatternTile(writer, scene, group, prefix, ref i, paintOptions, patternTiles ??= new PatternTileCache())) continue;
+                if (options?.PatternTiles == true && WritePatternTile(writer, scene, group, prefix, ref i, paintOptions, patternTiles ??= new PatternTileCache(responsive != null), responsive?.Outlines.Contains(i) == true)) continue;
                 if (group.Tooltip != null) writer.StartElement("title").Text(group.Tooltip).EndElement();
                 if (group.ImageResource != null) {
                     WriteImageResource(writer, group.ImageResource, images, prefix, i);
@@ -164,7 +138,7 @@ internal static partial class VisualSceneSvgRenderer {
                 if (rect.HasPartialCorners) writer.StartElement("path").Attribute("d", RectanglePathData(rect));
                 else writer.StartElement("rect").Attribute("x", rect.Bounds.X).Attribute("y", rect.Bounds.Y)
                     .Attribute("width", rect.Bounds.Width).Attribute("height", rect.Bounds.Height).Attribute("rx", rect.Radius);
-                Paint(writer, rect, prefix, i, options: paintOptions); writer.EndEmptyElement();
+                Paint(writer, rect, prefix, i, options: paintOptions, unstrokedWidth: responsive?.LinkedShapes.Contains(i) != true); writer.EndEmptyElement();
             } else if (node is VisualSceneEllipse ellipse) {
                 writer.StartElement("ellipse").Attribute("cx", ellipse.Cx).Attribute("cy", ellipse.Cy).Attribute("rx", ellipse.Rx).Attribute("ry", ellipse.Ry);
                 Paint(writer, ellipse, prefix, i, options: paintOptions); writer.EndEmptyElement();
@@ -196,7 +170,7 @@ internal static partial class VisualSceneSvgRenderer {
                 WriteImageAlphaBounds(writer, image);
                 if (image.Opacity != 1) writer.Attribute("opacity", image.Opacity);
                 Semantics(writer, image, prefix, i); writer.EndEmptyElement();
-            } else if (node is VisualSceneGradient gradient) WriteGradientShape(writer, gradient, prefix, i, paintOptions);
+            } else if (node is VisualSceneGradient gradient) WriteGradientShape(writer, gradient, prefix, i, paintOptions, responsive);
             else if (node is VisualSceneText text) WriteText(writer, text, prefix, i, paintOptions, pngText, capturePngText, fonts, textImages, explorable, FittedTextRight(scene, i, fittedText, fittedLegend));
         }
         pngText?.Write(writer);
@@ -204,16 +178,64 @@ internal static partial class VisualSceneSvgRenderer {
         writer.EndElement();
         var svg = writer.Build();
         return compact ? CompactSvgDrawing.CreateStandalone(svg, VisualSvgOptions.CompactNamespace(svg, options!.CompactFragment)) : svg;
+
+        void WriteGroupAttributes(SvgMarkupWriter target, VisualSceneGroup group, int i) {
+            Semantics(target, group, prefix, i);
+            WriteGroupNavigation(target, group, decorative, options);
+            string? regionLabel = null;
+            var semanticTarget = group.Id != null && regionLabels != null && regionLabels.TryGetValue(group.Id, out regionLabel);
+            WriteGroupMetadata(target, group, explorable, decorative, semanticTarget, regionLabel, options?.ForWidthSet == true, responsive?.Outlines.Contains(i) == true);
+            WriteEnhanceGroupHooks(target, group, i, enhancePlan);
+            if (group.Opacity != 1) target.Attribute("opacity", group.Opacity);
+            if (group.Metadata.TryGetValue("data-cfx-passive-overlay", out var passive) && passive == "true") target.Attribute("pointer-events", "none");
+            if (group.Metadata.TryGetValue("data-cfx-pin-state-colors", out var pin) && pin == "true") target.Attribute("style", "forced-color-adjust:none");
+            if (group.Clip.HasValue && inertClips?.Groups.Contains(i) != true) {
+                var clipIndex = clipAliases.TryGetValue(i, out var canonicalIndex) ? canonicalIndex : i;
+                target.Attribute("clip-path", "url(#" + ClipId(prefix, clipIndex) + ")");
+            }
+            if (group.PathClip != null && TiledCell(scene, i, options) == null) {
+                var clipIndex = fluid != null && clipAliases.TryGetValue(i, out var canonicalIndex) ? canonicalIndex : i;
+                target.Attribute("clip-path", "url(#" + ClipId(prefix, clipIndex) + ")");
+            }
+            if (fluid == null && (group.Rotation.HasValue || group.Translation.HasValue)) {
+                var transform = new StringBuilder();
+                if (group.Rotation.HasValue) {
+                var rotation = group.Rotation.Value;
+                transform.Append("rotate(" + N(rotation.Degrees) + " " + N(rotation.X) + " " + N(rotation.Y) + ")");
+                }
+                if (group.Translation.HasValue) {
+                    if (transform.Length > 0) transform.Append(' ');
+                    var offset = group.Translation.Value;
+                    transform.Append("translate(" + N(offset.X) + " " + N(offset.Y) + ")");
+                }
+                target.Attribute("transform", transform.ToString());
+            }
+            if (surfaces != null && surfaces.ContainsKey(i) && options?.EffectProfile == VisualSvgEffectProfile.NativeFilters)
+                target.Attribute("filter", "url(#" + SurfaceFilterId(prefix, i) + ")");
+            if (effects != null && effects.NativeMasks.ContainsKey(i))
+                target.Attribute("mask", "url(#" + RetainedEffectId(prefix, i) + ")");
+            if (effects != null && effects.NativeAppearance.TryGetValue(i, out var appearance) && appearance.Effect != null)
+                target.Attribute("filter", "url(#" + RetainedAppearanceId(prefix, i, appearance.Scope.Effect) + ")");
+        }
+        void WriteCellLinkAttributes(SvgMarkupWriter target, int cell, int link) {
+            string Written(int index) {
+                var scratch = new SvgMarkupWriter(256) { WritesParsedForm = true };
+                scratch.StartElement("g"); WriteGroupAttributes(scratch, (VisualSceneGroup)scene.Nodes[index], index);
+                return scratch.ToString();
+            }
+            foreach (var attribute in MergeCellLink(Written(cell), Written(link))) target.EscapedAttribute(attribute.Key, attribute.Value);
+        }
     }
 
     private static Dictionary<int, int> WriteClips(SvgMarkupWriter writer, VisualScene scene, string prefix, VisualSvgOptions? options,
-        VisualSvgOptions?[]? colorScopes, InertClipPlan? inertClips) {
+        VisualSvgOptions?[]? colorScopes, InertClipPlan? inertClips, ResponsivePlan? responsive) {
         var opened = false;
         var rectangleClips = new Dictionary<(double X, double Y, double Width, double Height), int>();
         var aliases = new Dictionary<int, int>();
         for (var i = 0; i < scene.Nodes.Count; i++) {
             var node = scene.Nodes[i];
             if (node is VisualSceneGradient gradient) {
+                if (responsive?.SharedFills.ContainsKey(i) == true) continue;
                 if (!opened) { writer.StartElement("defs").EndStartElement(); opened = true; }
                 WriteGradientDefinition(writer, gradient, prefix, i, colorScopes == null ? options : colorScopes[i]);
                 continue;
@@ -230,9 +252,17 @@ internal static partial class VisualSceneSvgRenderer {
                 }
                 rectangleClips.Add(key, i);
             }
+            if (responsive?.Clips.Contains(i) == false) continue;
             if (!opened) { writer.StartElement("defs").EndStartElement(); opened = true; }
-            writer.StartElement("clipPath").Attribute("id", prefix + "-clip-" + i.ToString(CultureInfo.InvariantCulture)).Attribute("clipPathUnits", "userSpaceOnUse").EndStartElement();
-            if (group.PathClip != null) writer.StartElement("path").Attribute("d", PathData(group.PathClip)).Attribute("clip-rule", "evenodd").EndEmptyElement();
+            writer.StartElement("clipPath").Attribute("id", ClipId(prefix, i));
+            // userSpaceOnUse is the default.
+            if (responsive == null) writer.Attribute("clipPathUnits", "userSpaceOnUse");
+            writer.EndStartElement();
+            if (group.PathClip != null) {
+                writer.StartElement("path").Attribute("d", PathData(group.PathClip)).Attribute("clip-rule", "evenodd");
+                if (responsive?.Outlines.Contains(i) == true) writer.Attribute("id", OutlineId(prefix, i));
+                writer.EndEmptyElement();
+            }
             else {
                 var clip = group.Clip!.Value;
                 writer.StartElement("rect").Attribute("x", clip.X).Attribute("y", clip.Y).Attribute("width", clip.Width).Attribute("height", clip.Height).EndEmptyElement();
@@ -243,15 +273,16 @@ internal static partial class VisualSceneSvgRenderer {
         return aliases;
     }
 
-    private static void Paint(SvgMarkupWriter writer, VisualSceneMark mark, string prefix, int index, string? fillOverride = null, VisualSvgOptions? options = null) {
+    private static void Paint(SvgMarkupWriter writer, VisualSceneMark mark, string prefix, int index, string? fillOverride = null, VisualSvgOptions? options = null, bool unstrokedWidth = true) {
         if (mark.Opacity != 1) writer.Attribute("opacity", mark.Opacity);
         Semantics(writer, mark, prefix, index);
         // A collapsed filled slice can still have a visible separator stroke; describe fill independently.
         if (mark is VisualSceneSlice slice && !ChartSlicePathGeometry.HasEncodedFillArea(slice.Cx, slice.Cy, slice.Outer, slice.Inner, slice.Start, slice.Sweep))
             writer.Attribute("data-cfx-fill-area", "false");
         var fill = fillOverride ?? ResolvePaint(mark.Fill, mark.Paint?.Fill, options);
-        writer.Attribute("fill", fill)
-            .Attribute("stroke", ResolvePaint(mark.Stroke, mark.Paint?.Stroke, options)).Attribute("stroke-width", mark.StrokeWidth);
+        var stroke = ResolvePaint(mark.Stroke, mark.Paint?.Stroke, options);
+        writer.Attribute("fill", fill).Attribute("stroke", stroke);
+        if (unstrokedWidth || stroke != "none") writer.Attribute("stroke-width", mark.StrokeWidth);
         if ((mark is VisualScenePath || mark is VisualSceneSlice) && fill != "none") writer.Attribute("fill-rule", "evenodd");
         if (mark is VisualScenePath path && path.Cap != VisualStrokeCap.Round) writer.Attribute("stroke-linecap", path.Cap.ToString().ToLowerInvariant());
         if (mark is VisualScenePath joined && joined.Join != VisualStrokeJoin.Round) writer.Attribute("stroke-linejoin", joined.Join.ToString().ToLowerInvariant());

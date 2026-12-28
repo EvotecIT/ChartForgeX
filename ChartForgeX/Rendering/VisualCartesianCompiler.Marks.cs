@@ -15,13 +15,14 @@ internal static partial class VisualCartesianCompiler {
         var series = chart.Series[index];
         var horizontal = ChartCartesianOrientation.IsHorizontalLine(chart, series);
         var points = new List<ChartPoint>(series.RenderPoints.Count);
-        var lower = new List<ChartPoint>(series.RenderPoints.Count);
+        var isArea = series.Kind is ChartSeriesKind.Area or ChartSeriesKind.StepArea or ChartSeriesKind.StackedArea;
+        var lower = new List<ChartPoint>(isArea ? series.RenderPoints.Count : 0);
         for (var pointIndex = 0; pointIndex < series.RenderPoints.Count; pointIndex++) {
             var point = series.RenderPoints[pointIndex];
             var stack = stacks.Point(index, pointIndex);
             points.Add(horizontal ? new ChartPoint(map.X(point.Y), map.Y(point.X), point.BreakBefore)
                 : new ChartPoint(map.X(point.X), map.Y(stack.End), point.BreakBefore));
-            if (series.Kind == ChartSeriesKind.Area || series.Kind == ChartSeriesKind.StepArea || series.Kind == ChartSeriesKind.StackedArea)
+            if (isArea)
                 lower.Add(new ChartPoint(map.X(point.X), series.Kind == ChartSeriesKind.StackedArea ? map.YOrBaseline(stack.Base) : map.YBaseline(), point.BreakBefore));
         }
         var contour = points;
@@ -39,12 +40,12 @@ internal static partial class VisualCartesianCompiler {
         (double, double)? treads = (plot.Left, plot.Right);
         if (series.Kind != ChartSeriesKind.Scatter && contour.Count > 0) {
             using (clipMarks ? builder.PushClip(plot) : null) {
-                if (series.Kind == ChartSeriesKind.Area || series.Kind == ChartSeriesKind.StepArea || series.Kind == ChartSeriesKind.StackedArea) {
+                if (isArea) {
                     // Each disconnected segment closes independently; smoothing uses the existing path algorithm.
                     var offset = 0; var segmentIndex = 0;
                     var segmentCount = ChartPointSegments.Split(contour).Count();
                     foreach (var segment in ChartPointSegments.Split(contour)) {
-                        var baseline = lower.GetRange(offset, segment.Count);
+                        var baseline = segment.Count == lower.Count ? lower : lower.GetRange(offset, segment.Count);
                         // Only the series' outer ends close a tread; a segment edge at a gap stays open.
                         var outer = series.StepPosition == ChartStepPosition.Start ? segmentIndex == 0
                             : series.StepPosition == ChartStepPosition.End && segmentIndex == segmentCount - 1;
@@ -52,14 +53,13 @@ internal static partial class VisualCartesianCompiler {
                         var segmentTreads = outer ? treads : null;
                         IReadOnlyList<ChartPoint> upper = condenses ? DensePolyline.Condense(segment, StaticDenseColumn) : segment;
                         if (condenses) baseline = DensePolyline.Condense(baseline, StaticDenseColumn);
-                        var upperPath = ChartPathBuilder.FromPoints(upper, series.Interpolation, series.StepPosition, false, segmentTreads).Flatten(12);
-                        var lowerPath = ChartPathBuilder.FromPoints(baseline, series.Interpolation, series.StepPosition, false, segmentTreads).Flatten(12);
-                        var commands = new List<ChartPathCommand>();
+                        var upperPath = ChartPathBuilder.FromFixedPoints(upper, series.Interpolation, series.StepPosition, segmentTreads).Flatten(12);
+                        var lowerPath = ChartPathBuilder.FromFixedPoints(baseline, series.Interpolation, series.StepPosition, segmentTreads).Flatten(12);
                         if (upperPath.Count > 0) {
-                            commands.Add(ChartPathCommand.MoveTo(upperPath[0].X, upperPath[0].Y));
-                            for (var point = 1; point < upperPath.Count; point++) commands.Add(ChartPathCommand.LineTo(upperPath[point].X, upperPath[point].Y));
-                            for (var point = lowerPath.Count - 1; point >= 0; point--) commands.Add(ChartPathCommand.LineTo(lowerPath[point].X, lowerPath[point].Y));
-                            var area = new ChartPath(commands);
+                            var outline = new ChartPoint[upperPath.Count + lowerPath.Count];
+                            for (var point = 0; point < upperPath.Count; point++) outline[point] = new ChartPoint(upperPath[point].X, upperPath[point].Y);
+                            for (var point = 0; point < lowerPath.Count; point++) outline[outline.Length - 1 - point] = new ChartPoint(lowerPath[point].X, lowerPath[point].Y);
+                            var area = ChartPathBuilder.FromFixedPoints(outline);
                             var fill = ChartColorMath.WithOpacity(color, context.Theme.AreaWash(context.ThemeMode));
                             using (aligned == null ? FillSegment(builder, offset, segment.Count) : AlignedAreaSegment(builder, aligned, offset, segment.Count)) {
                                 builder.Path(area, fill, role: "area", close: true, paint: VisualChartPaint.Fill(VisualChartPaint.Series(series, color).WithOpacity(fill, context.Theme.AreaWash(context.ThemeMode))));
@@ -72,7 +72,7 @@ internal static partial class VisualCartesianCompiler {
                 ChartPath LinePath(IReadOnlyList<ChartPoint> vertices) => horizontal && series.Interpolation == ChartInterpolation.Step
                     ? ChartPathBuilder.FromPoints(vertices.Select(point => new ChartPoint(point.Y, point.X, point.BreakBefore)).ToArray(),
                         series.Interpolation, series.StepPosition, false, (plot.Top, plot.Bottom)).Transpose()
-                    : ChartPathBuilder.FromPoints(vertices, series.Interpolation, series.StepPosition, false, treads);
+                    : ChartPathBuilder.FromFixedPoints(vertices, series.Interpolation, series.StepPosition, treads);
                 var linePath = LinePath(condenses ? DensePolyline.Condense(contour, StaticDenseColumn, horizontal) : contour);
                 VisualSeriesStroke.DrawSegmentedPath(chart, builder, series, linePath, color, VisualChartPaint.Series(series, color), stroke, "line",
                     horizontal ? map.Y : map.X, horizontal);
@@ -100,6 +100,10 @@ internal static partial class VisualCartesianCompiler {
                 VisualChartPaint.Series(series, color), markerRole, pattern: series.FillPattern, backdrop: backdrop, patternRole: "marker-pattern",
                 quantitativeOutline: quantitativeOutline, markerOptions: series.Markers, crowded: crowded));
         // Plain points show their markers together, except that the last one can have a marker of its own.
+        // One name for all of them: nothing tells plain points apart.
+        var plainObstacle = plainMarkers == null ? null : SeriesId(index) + "-point";
+        // Every series adds to the same list, so it at least doubles: a chart of many scatters must not copy it for each one.
+        if (plainMarkers != null && obstacles.Capacity < obstacles.Count + points.Count) obstacles.Capacity = Math.Max(obstacles.Count + points.Count, obstacles.Capacity * 2);
         var firstMarked = points.Count > 1 && hasPlainPoints && HasOnlyPlainPoints(series) && !ShowMarker(chart, series, 0) ? points.Count - 1 : 0;
         for (var pointIndex = firstMarked; pointIndex < points.Count; pointIndex++) {
             var plain = hasPlainPoints && IsPlainPoint(series, pointIndex);
@@ -117,7 +121,7 @@ internal static partial class VisualCartesianCompiler {
             if (plain && plainMarkers != null) {
                 if (!visible) continue;
                 plainMarkers.Add(point);
-                obstacles.Add(new LabelObstacle(SeriesId(index) + "-point", bounds));
+                obstacles.Add(new LabelObstacle(plainObstacle!, bounds));
                 continue;
             }
             plainMarkers?.Flush();

@@ -20,6 +20,20 @@ public sealed partial class VisualSvgOptions {
         var copy = Copy(); copy.ForWidthSet = true; return copy;
     }
 
+    /// <summary>The widest a responsive layout's own drawing may show, or null for every other SVG.</summary>
+    internal int? ResponsivePrintWidth { get; private set; }
+
+    /// <summary>
+    /// Returns a policy for the drawing a responsive layout reads: it fills its host up to <paramref name="printWidth"/> pixels, a linked
+    /// heatmap cell is one link, and clips and image fills that nothing needs are left out. The IDs stay those of the static drawing.
+    /// </summary>
+    internal VisualSvgOptions ForResponsiveLayout(int printWidth) {
+        var copy = Copy(); copy.ResponsivePrintWidth = printWidth; copy._patternTiles = true;
+        // Both of these leave out clips by a rule of their own.
+        copy.ForWidthSet = copy._compactMarkup = false;
+        return copy;
+    }
+
     /// <summary>Gets whether the SVG leaves out what only scripts read.</summary>
     public bool CompactMarkup => _compactMarkup;
 
