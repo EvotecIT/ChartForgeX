@@ -28,6 +28,8 @@ internal sealed partial class SequencePreparedLayout {
         _blockSpans = new ChartRect[model.Blocks.Count];
         _branchOwners = model.Branches.Select(branch => BranchOwner(model, branch)).ToArray();
         if (model.Blocks.Count == 0) return;
+        var activated = new HashSet<string>(model.Activations.Select(item => item.ParticipantId)
+            .Concat(model.Messages.Where(item => item.ActivatesTarget).Select(item => item.TargetId)), StringComparer.Ordinal);
         var margin = Presentation.Layout?.FragmentMargin ?? gap;
         var nestingMargin = Presentation.Layout?.FragmentMargin ?? 10;
         var clearance = Math.Max(8, margin);
@@ -50,7 +52,7 @@ internal sealed partial class SequencePreparedLayout {
                 } else {
                     if (!block.IsEmpty)
                         for (var step = Step(block.StartStepIndex); step <= End(block.StartStepIndex, block.EndStepIndex) && step < model.Messages.Count; step++)
-                            IncludeMessage(model, builder, step, size, boxWidth, laneWidth, minimumLabelWidth, clearance, ref left, ref right);
+                            IncludeMessage(model, builder, activated, step, size, laneWidth, minimumLabelWidth, clearance, ref left, ref right);
                     var last = End(block.StartStepIndex, block.EndStepIndex);
                     for (var step = Step(block.StartStepIndex); step <= last + 1; step++) {
                         if (!occurrences.TryGetValue(step, out var found)) continue;
@@ -78,13 +80,12 @@ internal sealed partial class SequencePreparedLayout {
         }
     }
 
-    private void IncludeMessage(SequenceArtifact model, VisualSceneBuilder builder, int step, double size, double boxWidth, double laneWidth,
+    private void IncludeMessage(SequenceArtifact model, VisualSceneBuilder builder, HashSet<string> activated, int step, double size, double laneWidth,
         double minimumLabelWidth, double clearance, ref double left, ref double right) {
         var message = model.Messages[step];
         double from = Lanes[message.SourceId], to = Lanes[message.TargetId];
         // The clearance starts at the edge of an activation bar, or the frame would hug it.
-        double Side(string id) => clearance + (model.Activations.Any(item => item.ParticipantId == id) || model.Messages.Any(item => item.ActivatesTarget && item.TargetId == id)
-            ? (Presentation.Layout?.ActivationWidth ?? 10) / 2 : 0);
+        double Side(string id) => clearance + (activated.Contains(id) ? (Presentation.Layout?.ActivationWidth ?? 10) / 2 : 0);
         left = Math.Min(left, Math.Min(from - Side(message.SourceId), to - Side(message.TargetId)));
         right = Math.Max(right, Math.Max(from + Side(message.SourceId), to + Side(message.TargetId)));
         // A participant that starts or ends here draws its whole header inside the fragment.
@@ -96,6 +97,8 @@ internal sealed partial class SequencePreparedLayout {
             if (participant.DestroyedAtMessageIndex == step && Presentation.MirrorsParticipants) ending = item.Bounds.Width / 2;
         }
         if (message.SourceId != message.TargetId) return;
+        // The loop is as wide as its own header asks, which an authored minimum width can make wider than the others.
+        var boxWidth = Participants.First(item => model.Participants[item.Index].Id == message.SourceId).Bounds.Width;
         var number = Presentation.Measure(Number(model, step), builder, SequenceTextRole.Number, size).Width;
         var badge = Presentation.UsesNumberBadges && number > 0
             ? Presentation.BadgeRadius(SequencePreparedPresentation.NumberLabel(Number(model, step)), builder) * 2 + Presentation.BadgeClearance * 2 + Presentation.WrapSides : 0;

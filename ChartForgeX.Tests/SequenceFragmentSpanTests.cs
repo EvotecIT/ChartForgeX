@@ -91,6 +91,17 @@ public sealed class SequenceFragmentSpanTests {
         Assert.Equal(Beside(plain) + bar.Width / 2, Beside(active), 3);
     }
 
+    [Fact]
+    public void AFrameHoldsTheSelfMessageOfAWideParticipant() {
+        var artifact = new SequenceArtifact { Id = "wide", Width = 1200, Layout = new SequenceLayoutPolicy(selfMessageRouting: SequenceSelfMessageRouting.Orthogonal) }
+            .AddParticipant("a", "Alpha").AddParticipant("b", "Beta");
+        artifact.Participants[0].MinimumWidth = 320;
+        artifact.AddMessage("a", "a", "Check").AddBlock(SequenceArtifactBlockKind.Loop, "Retry", 0, 0);
+        var prepared = SequencePreparedCompiler.PrepareDefault(artifact);
+        var frame = Assert.Single(prepared.Regions, region => region.Role == "sequence-block").Bounds; var message = Assert.Single(prepared.Regions, region => region.Role == "sequence-message").Bounds;
+        Assert.True(message.Right <= frame.Right && message.Left >= frame.Left, message.Right + " against " + frame.Right);
+    }
+
     private static string? Role(XElement node) => (string?)node.Attribute("data-cfx-role");
     private static PreparedVisual Prepare(string source) {
         var parsed = new MermaidParser().ParseSequence(source); Assert.Empty(parsed.Diagnostics);
