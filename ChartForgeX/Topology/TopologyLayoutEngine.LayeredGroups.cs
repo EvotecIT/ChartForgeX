@@ -26,7 +26,7 @@ internal static partial class TopologyLayoutEngine {
     }
 
     /// <summary>Reserves a complete automatic edge badge between ranks before label placement.</summary>
-    private static double LayeredRankGap(TopologyChart chart, TopologyRenderOptions? options, bool horizontal) {
+    private static double LayeredRankGap(TopologyChart chart, TopologyRenderOptions? options, bool horizontal, bool reserveGroups = true) {
         if (options?.LayeredRankSpacing is { } authored) return authored;
         var chips = EdgeChipRankGap(chart, horizontal, options ?? new TopologyRenderOptions());
         if (options?.IncludeEdgeLabels == false) return Math.Max(42, chips);
@@ -39,7 +39,7 @@ internal static partial class TopologyLayoutEngine {
             if (EdgeLabelBadge(chart, edge, labelOptions) is not { } size) continue;
             var extent = horizontal ? size.Width : size.Height;
             var groupReserve = 0d;
-            if (options?.IncludeGroups != false && source.GroupId != target.GroupId) {
+            if (reserveGroups && options?.IncludeGroups != false && source.GroupId != target.GroupId) {
                 if (source.GroupId != null) groupReserve += horizontal ? Math.Max(24, TopologyLayoutNormalizer.MinimumAutoGroupWidth - source.Width - TopologyLayoutNormalizer.GroupPadding) : 24;
                 if (target.GroupId != null) groupReserve += 24;
                 if (!horizontal && target.GroupId != null) {
@@ -87,7 +87,7 @@ internal static partial class TopologyLayoutEngine {
     private static void PlaceAutomaticLayeredGroups(TopologyChart chart, TopologyChart authored, TopologyRenderOptions? options,
         IReadOnlyDictionary<TopologyEdge, TopologyEdge> authoredEdges) {
         if (options?.IncludeGroups == false) return;
-        var automatic = new HashSet<string>(authored.Groups.Where(g => g.Width <= 0 && g.Height <= 0 && g.X == 0 && g.Y == 0).Select(g => g.Id), StringComparer.Ordinal);
+        var automatic = new HashSet<string>(authored.Groups.Where(g => !HasExplicitGroupPlacement(g)).Select(g => g.Id), StringComparer.Ordinal);
         if (automatic.Count == 0) return;
         automatic.RemoveWhere(id => authored.Nodes.Any(n => n.GroupId == id && (!IsUnset(n.X) || !IsUnset(n.Y))));
         if (automatic.Count == 0) return;
@@ -102,6 +102,8 @@ internal static partial class TopologyLayoutEngine {
             .ToDictionary(g => g.Key, g => g.ToList(), StringComparer.Ordinal);
         var groups = chart.Groups.Where(g => automatic.Contains(g.Id) && members.ContainsKey(g.Id)).ToList();
         var automaticNodeIds = new HashSet<string>(authored.Nodes.Where(node => IsUnset(node.X) && IsUnset(node.Y)).Select(node => node.Id), StringComparer.Ordinal);
+        SpreadRanksForSizedGroups(chart, groups, members, new HashSet<string>(chart.Nodes.Where(node => automaticNodeIds.Contains(node.Id)
+            && (node.GroupId == null || automatic.Contains(node.GroupId))).Select(node => node.Id), StringComparer.Ordinal), options, horizontal);
         var rankPositions = chart.Nodes.Where(node => automaticNodeIds.Contains(node.Id)
             && (node.GroupId == null || automatic.Contains(node.GroupId))).GroupBy(GetLayer).ToDictionary(group => group.Key,
             group => group.Min(node => horizontal ? node.X : node.Y));
@@ -124,14 +126,16 @@ internal static partial class TopologyLayoutEngine {
                     cursor += (horizontal ? LayeredNodeHeight(chart, node) : LayeredNodeWidth(chart, node)) + nodeSpacing;
                 }
             }
+            var (minimumWidth, minimumHeight) = (group.Width, group.Height);
             group.X = nodes.Min(n => n.X + (n.Width - LayeredNodeWidth(chart, n)) / 2) - 24;
             group.Width = Math.Max(TopologyLayoutNormalizer.MinimumAutoGroupWidth, nodes.Max(n => n.X + (n.Width + LayeredNodeWidth(chart, n)) / 2) - group.X + 24);
             group.Y = nodes.Min(n => n.Y) - 24;
             group.Height = Math.Max(80, nodes.Max(n => n.Y + LayeredNodeHeight(chart, n)) - group.Y + 24);
-            var header = options == null || TopologyGroupHeader.IsDrawn(options)
-                ? Math.Max(0, TopologyGroupHeader.ReservedBounds(chart, group, options ?? new TopologyRenderOptions()).Height
-                    + TopologyLayoutNormalizer.GroupHeaderBottomGap - TopologyLayoutNormalizer.GroupPadding) : 0;
+            var header = AutomaticShellHeader(chart, group, options);
             group.Y -= header; group.Height += header;
+            // An authored size is the smallest shell; the members stay in its middle, below the title.
+            if (minimumWidth > group.Width) { group.X -= (minimumWidth - group.Width) / 2; group.Width = minimumWidth; }
+            if (minimumHeight > group.Height) { group.Y -= (minimumHeight - group.Height) / 2; group.Height = minimumHeight; }
 
             double ReserveUngroupedRankPeers(int rankIndex, double preferred, double groupLength) {
                 var peers = chart.Nodes.Where(node => node.GroupId == null && GetLayer(node) == rankIndex)
@@ -149,8 +153,12 @@ internal static partial class TopologyLayoutEngine {
             }
         }
         TopologyLayoutNormalizer.PrepareGroupShellsForPacking(chart, options);
-        var placed = chart.Groups.Where(g => !automatic.Contains(g.Id)).ToList();
-        var packSingleGroupAlongFlow = groups.Count == 1;
+        // Shells without a position or size of their own are bounded later and hold no place yet.
+        var authoredShells = new HashSet<string>(authored.Groups.Where(g => HasExplicitGroupPlacement(g) || g.Width > 0 && g.Height > 0).Select(g => g.Id), StringComparer.Ordinal);
+        var placed = chart.Groups.Where(g => !automatic.Contains(g.Id) && authoredShells.Contains(g.Id)).ToList();
+        // Moving along the flow could carry a member past an ungrouped node it is linked to.
+        var ungrouped = new HashSet<string>(chart.Nodes.Where(node => node.GroupId == null).Select(node => node.Id), StringComparer.Ordinal);
+        var packSingleGroupAlongFlow = groups.Count == 1 && !chart.Edges.Any(edge => ungrouped.Contains(edge.SourceNodeId) != ungrouped.Contains(edge.TargetNodeId));
         var shiftedGroupIds = new HashSet<string>(StringComparer.Ordinal);
         foreach (var group in groups.OrderBy(g => horizontal ? g.X : g.Y)) {
             var x = group.X; var y = group.Y;
@@ -191,16 +199,24 @@ internal static partial class TopologyLayoutEngine {
             foreach (var node in members[group.Id]) { node.X += delta.Dx; node.Y += delta.Dy; }
             placed.Add(group);
         }
+        var movedNodes = chart.Nodes.Where(node => positionsBeforePacking.TryGetValue(node.Id, out var before)
+            && (Math.Abs(node.X - before.X) > .001 || Math.Abs(node.Y - before.Y) > .001)).ToList();
+        var membersMoved = movedNodes.Count > 0;
+        new LayeredGroupSettling(chart, authored, options ?? new TopologyRenderOptions()).ClearAuthoredNodes(movedNodes, null);
+        ReplanMovedRoutes(chart, authoredEdges, horizontal, membersMoved, groups.Count > 0,
+            node => node.GroupId != null && shiftedGroupIds.Contains(node.GroupId));
+    }
+
+    /// <summary>Replaces routes inferred before nodes moved with obstacle-aware routes between their final positions.</summary>
+    private static void ReplanMovedRoutes(TopologyChart chart, IReadOnlyDictionary<TopologyEdge, TopologyEdge> authoredEdges, bool horizontal,
+        bool membersMoved, bool resetHierarchyRoutes, Func<TopologyNode, bool>? shellMoved = null) {
         var nodesById = chart.Nodes.ToDictionary(n => n.Id, StringComparer.Ordinal);
-        var membersMoved = chart.Nodes.Any(node => positionsBeforePacking.TryGetValue(node.Id, out var before)
-            && (Math.Abs(node.X - before.X) > .001 || Math.Abs(node.Y - before.Y) > .001));
         foreach (var edge in chart.Edges) {
             if (!nodesById.TryGetValue(edge.SourceNodeId, out var source) || !nodesById.TryGetValue(edge.TargetNodeId, out var target)) continue;
             // Compaction can move a member inside an unchanged shell. Its old corridor is
             // just as stale as a translated shell's corridor, including the final target leg.
-            var moved = shiftedGroupIds.Contains(source.GroupId ?? "") || shiftedGroupIds.Contains(target.GroupId ?? "")
-                || membersMoved;
-            if (!moved || !edge.Metadata.TryGetValue("layout.route", out var route) || route is not ("long-edge-lane" or "wrapped-rank-channel")) continue;
+            var moved = membersMoved || shellMoved != null && (shellMoved(source) || shellMoved(target));
+            if (!moved || !edge.Metadata.TryGetValue("layout.route", out var route) || route is not ("long-edge-lane" or "wrapped-rank-channel" or "aligned-ranks")) continue;
             // These corridors, and the channels around wrapped ranks, were inferred before packing. Replan against the final node and header
             // obstacles through the shared obstacle-aware router instead of retaining stale coordinates.
             if (!authoredEdges.TryGetValue(edge, out var original)) continue;
@@ -216,7 +232,7 @@ internal static partial class TopologyLayoutEngine {
             edge.Routing = TopologyEdgeRouting.ObstacleAvoidingOrthogonal;
             edge.Metadata["layout.route"] = "packed-group-obstacle-route";
         }
-        if (groups.Count > 0) {
+        if (resetHierarchyRoutes) {
             // The hierarchy bus planner ran before automatic group shells were packed. Rebuild
             // its generated fan-out routes against the final node positions and group obstacles.
             foreach (var edge in chart.Edges) {

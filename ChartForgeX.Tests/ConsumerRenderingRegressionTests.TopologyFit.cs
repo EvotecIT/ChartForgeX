@@ -474,6 +474,7 @@ public sealed partial class ConsumerRenderingRegressionTests {
             .AddAutoNode("fixed-node", "Fixed member", groupId: "fixed")
             .AddAutoNode("automatic-node", "Automatic member", groupId: "automatic")
             .AddEdge("link", "fixed-node", "automatic-node");
+        chart.Groups[0].X = 0; // Assigning a coordinate pins the shell, also at the origin.
         var prepared = TopologyLayoutEngine.Prepare(chart);
         var groups = prepared.Groups.ToDictionary(group => group.Id, StringComparer.Ordinal);
         var fixedGroup = groups["fixed"];
@@ -495,6 +496,7 @@ public sealed partial class ConsumerRenderingRegressionTests {
             .AddAutoNode("automatic-source", "Automatic source", groupId: "automatic")
             .AddAutoNode("explicit-target", "Explicit target", groupId: "explicit")
             .AddEdge("dependency", "automatic-source", "explicit-target");
+        chart.Groups[0].X = 0; // Assigning a coordinate pins the shell, also at the origin.
         var prepared = TopologyLayoutEngine.Prepare(chart);
         var groups = prepared.Groups.ToDictionary(group => group.Id, StringComparer.Ordinal);
         var nodes = prepared.Nodes.ToDictionary(node => node.Id, StringComparer.Ordinal);
@@ -515,6 +517,7 @@ public sealed partial class ConsumerRenderingRegressionTests {
             .AddAutoGroup("automatic", "Automatic shell")
             .AddAutoNode("fixed-node", "Fixed member", groupId: "fixed")
             .AddAutoNode("automatic-node", "Automatic member", groupId: "automatic");
+        chart.Groups[0].X = 0; // Assigning a coordinate pins the shell, also at the origin.
         var prepared = TopologyLayoutEngine.Prepare(chart);
         var groups = prepared.Groups.ToDictionary(group => group.Id, StringComparer.Ordinal);
         var fixedGroup = groups["fixed"];

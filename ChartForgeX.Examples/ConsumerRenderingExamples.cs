@@ -181,11 +181,13 @@ public static class ConsumerRenderingExamples {
             .LayoutDirection(TopologyLayoutDirection.LeftToRight).AddGroup("fixed", "Fixed shell", 0, 0, 520, 360)
             .AddAutoGroup("automatic", "Automatic shell").AddAutoNode("fixed-node", "Fixed member", groupId: "fixed")
             .AddAutoNode("automatic-node", "Automatic member", groupId: "automatic").AddEdge("link", "fixed-node", "automatic-node");
+        packedGroup.Groups[0].X = 0; // Pins the shell; a size alone is only a minimum.
         SaveExample("topology-layered-single-automatic-group", packedGroup.ToSvg(), packedGroup.ToPng());
         var reverseFlowGroup = TopologyChart.Create().Viewport(new TopologyViewport(1000, 520)).LayoutMode(TopologyLayoutMode.Layered)
             .LayoutDirection(TopologyLayoutDirection.RightToLeft)
             .AddGroup("fixed", "Fixed shell", 0, 0, 520, 360).AddAutoGroup("automatic", "Automatic shell")
             .AddAutoNode("fixed-node", "Fixed member", groupId: "fixed").AddAutoNode("automatic-node", "Automatic member", groupId: "automatic");
+        reverseFlowGroup.Groups[0].X = 0; // Pins the shell; a size alone is only a minimum.
         SaveExample("topology-layered-rtl-automatic-group", reverseFlowGroup.ToSvg(), reverseFlowGroup.ToPng());
         var interleavedGroup = TopologyChart.Create().Viewport(new TopologyViewport(1200, 620)).Legend((TopologyLegend?)null).LayoutMode(TopologyLayoutMode.Layered)
             .LayoutDirection(TopologyLayoutDirection.LeftToRight)
