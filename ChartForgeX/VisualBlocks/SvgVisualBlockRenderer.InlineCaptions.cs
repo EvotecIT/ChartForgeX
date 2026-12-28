@@ -15,6 +15,8 @@ internal sealed partial class SvgVisualBlockRenderer {
     /// large at the smallest readable size ends in an ellipsis: on the line that is too wide, or on the last line there is room for.
     /// </summary>
     private static void WriteInlineCaption(SvgMarkupWriter writer, TextContent content, TextStyle style, ChartRect box, string role, string? ownerId = null) {
+        // A small arrow can leave its caption no height at all. The block's accessible title still names it.
+        if (box.Width <= 0 || box.Height <= 0) return;
         style = style.Clone(); style.LineHeight = InlineCaptionLineHeight;
         content = content.Transform(style.TextCase); style.TextCase = TextCaseTransform.None;
         var size = ChartTextFitting.FitFontSize(Math.Min(8, style.FontSize), style.FontSize, candidate => {

@@ -39,6 +39,15 @@ public sealed class BlockCaptionLayoutTests {
         Assert.Equal("3", (string?)Assert.Single(Captions(XDocument.Parse(block.ToSvg()), "a")).Attribute("letter-spacing"));
     }
 
+    [Fact]
+    public void ACaptionWithoutRoomIsOnlyInTheTitle() {
+        var block = BlockLayoutBlock.Create().Size(200, 24).Padding(0).Columns(1).AddItem("go", "Go", 1, BlockLayoutShape.Arrow); block.Items[0].LabelContent = Bold("Go");
+        var xml = XDocument.Parse(block.ToSvg());
+        Assert.Empty(Captions(xml, "go"));
+        Assert.Contains(xml.Descendants(), node => node.Name.LocalName == "title" && node.Value.Contains("Go"));
+        Assert.NotEmpty(block.ToPng());
+    }
+
     private static TextContent Bold(string text) => TextContent.FromRuns(new[] { new TextContentRun(text, TextInlineEmphasis.Bold) });
     private static XElement Cell(XDocument xml, string id) => xml.Descendants().Single(node => (string?)node.Attribute("data-block-id") == id && node.Attribute("data-height") != null);
     private static XElement[] Captions(XDocument xml, string id) => xml.Descendants().Where(node => node.Name.LocalName == "text" && (string?)node.Attribute("data-block-id") == id).ToArray();

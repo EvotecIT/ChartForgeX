@@ -17,6 +17,8 @@ public sealed class MermaidCaptionFallbackTests {
     [InlineData("classDiagram\nnamespace N {\nclass A[\"<br/>\"]\n}", "N", "A")]
     [InlineData("erDiagram\nA[\"<br/>\"]", null, "A")]
     [InlineData("swimlane-beta LR\nsubgraph lane[\"**#32;**\"]\na[\"<br/>\"]\nend", "lane", "a")]
+    [InlineData("agentflow-beta LR\nflow review[\"<br/>\"]\nwork[\"<br/>\"]\nend", "review", "work")]
+    [InlineData("agentflow-beta LR\nflow review[\"<br/>\"]\nwork[\"Work\"]\nend\nreview@{ view: collapsed }", null, "review")]
     public void ACaptionWithNothingVisibleShowsTheIdentity(string source, string? group, string node) {
         var artifact = Render(source); var chart = Assert.IsType<TopologyChart>(artifact.Model);
         if (group != null) Assert.Equal(group, Assert.Single(chart.Groups).Label);
@@ -24,9 +26,11 @@ public sealed class MermaidCaptionFallbackTests {
         Assert.NotEmpty(artifact.ToSvg()); Assert.NotEmpty(artifact.ToPng());
     }
 
-    [Fact]
-    public void ACauseWithNothingVisibleKeepsItsSource() {
-        var artifact = Render("ishikawa-beta\n    Late\n    People\n        <br/>");
+    [Theory]
+    [InlineData("ishikawa-beta\n    Late\n    People\n        <br/>")]
+    [InlineData("ishikawa-beta\n    <br/>\n    People\n        Training")]
+    public void AnIshikawaCaptionWithNothingVisibleKeepsItsSource(string source) {
+        var artifact = Render(source);
         Assert.Contains("&lt;br/&gt;", artifact.ToSvg()); Assert.NotEmpty(artifact.ToPng());
     }
 
