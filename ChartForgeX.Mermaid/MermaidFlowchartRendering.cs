@@ -41,13 +41,14 @@ public static partial class MermaidFlowchartRendering {
 
         for (var index = 0; index < document.Subgraphs.Count; index++) {
             var subgraph = document.Subgraphs[index];
+            var title = MermaidInlineCaption.OrIdentity(subgraph.Title, subgraph.Id);
             chart.AddAutoGroup(
                 subgraph.Id,
-                MermaidLabelText.DisplayCaption(subgraph.Title),
+                MermaidInlineCaption.Plain(title),
                 TopologyHealthStatus.Unknown,
                 cssClass: "cfx-mermaid-subgraph");
             var target = chart.Groups[chart.Groups.Count - 1];
-            target.LabelContent = MermaidInlineCaption.Content(subgraph.Title);
+            target.LabelContent = MermaidInlineCaption.Content(title);
             target.ParentGroupId = subgraph.ParentSubgraphId;
             if (subgraph.Direction != MermaidFlowchartDirection.None)
                 target.LayoutDirection = ToVisualLinkDirection(EffectiveSubgraphDirection(document, subgraph));
@@ -69,8 +70,8 @@ public static partial class MermaidFlowchartRendering {
         for (var index = 0; index < document.Nodes.Count; index++) {
             var node = document.Nodes[index];
             var sourceLabel = document.Kind == MermaidDiagramKind.Flowchart && MermaidFlowchartAssets.HasAsset(node)
-                ? node.Text ?? node.Id : string.IsNullOrWhiteSpace(node.Text) ? node.Id : node.Text!;
-            var label = MermaidLabelText.DisplayCaption(sourceLabel);
+                ? node.Text ?? node.Id : MermaidInlineCaption.OrIdentity(node.Text, node.Id);
+            var label = MermaidInlineCaption.Plain(sourceLabel);
             var nodeWidth = options.FitContent && node.Shape == MermaidFlowchartNodeShape.Actor ? ActorNodeWidth(label) : BaseNodeWidth(node.Shape);
             // Mermaid shapes carry the node meaning; an implicit kind would add a glyph Mermaid never draws.
             var nodeHeight = node.Shape is MermaidFlowchartNodeShape.Circle or MermaidFlowchartNodeShape.DoubleCircle ? nodeWidth : ToNodeHeight(node.Shape, label);
@@ -137,7 +138,7 @@ public static partial class MermaidFlowchartRendering {
                 edgeId,
                 edge.SourceId,
                 edge.TargetId,
-                edge.Label == null ? null : MermaidLabelText.DisplayCaption(edge.Label),
+                edge.Label == null ? null : MermaidInlineCaption.Plain(edge.Label),
                 TopologyEdgeKind.Dependency,
                 TopologyHealthStatus.Unknown,
                 MermaidFlowchartOperators.Direction(edge.Operator),

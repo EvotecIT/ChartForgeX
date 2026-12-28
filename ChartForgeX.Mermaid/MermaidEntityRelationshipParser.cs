@@ -4,13 +4,6 @@ using System.Collections.Generic;
 namespace ChartForgeX.Mermaid;
 
 internal static partial class MermaidEntityRelationshipParser {
-    private static readonly string[] RelationshipConnectors = {
-        "||--||", "||--|{", "||--o{", "||--o|", "|o--||", "|o--|{", "|o--o{", "|o--o|",
-        "}o--||", "}o--|{", "}o--o{", "}o--o|", "}|--||", "}|--|{", "}|--o{", "}|--o|",
-        "||..||", "||..|{", "||..o{", "||..o|", "|o..||", "|o..|{", "|o..o{", "|o..o|",
-        "}o..||", "}o..|{", "}o..o{", "}o..o|", "}|..||", "}|..|{", "}|..o{", "}|..o|"
-    };
-
     public static void ParseStatements(MermaidEntityRelationshipDocument document, string[] lines, int startLine, MermaidParseResult<MermaidDocument> result) {
         var entities = new Dictionary<string, MermaidEntityNode>(StringComparer.Ordinal);
         MermaidEntityNode? activeEntity = null;
@@ -90,16 +83,10 @@ internal static partial class MermaidEntityRelationshipParser {
         out MermaidEntityRelationship? relationship, out string sourceText, out string targetText) {
         relationship = null;
         sourceText = targetText = string.Empty;
-        var connector = string.Empty;
-        var index = -1;
-        foreach (var candidate in RelationshipConnectors) {
-            var found = RelationshipConnectorIndex(text, candidate);
-            if (found >= 0 && (index < 0 || found < index)) { index = found; connector = candidate; }
-        }
-        if (index < 0) return false;
+        if (!TryReadConnector(text, out var index, out var length, out var connector)) return false;
         sourceText = text.Substring(0, index).Trim();
         var left = EndpointId(sourceText);
-        targetText = text.Substring(index + connector.Length).Trim();
+        targetText = text.Substring(index + length).Trim();
         var colon = RelationshipLabelSeparator(targetText);
         var label = string.Empty;
         if (colon >= 0) {
@@ -152,6 +139,11 @@ internal static partial class MermaidEntityRelationshipParser {
                 "ER declarations require an identity before aliases or inline classes.", MermaidDiagnosticCodes.InvalidStatement);
             return null;
         }
+        if (id == original.Trim() && id.IndexOfAny(new[] { ' ', '\t' }) >= 0) {
+            MermaidParserUtilities.Add(result, span, MermaidDiagnosticSeverity.Error,
+                "ER entity names containing spaces must be double-quoted; a relationship needs a supported cardinality on both ends.", MermaidDiagnosticCodes.InvalidStatement);
+            return null;
+        }
         var group = document.Groups.Find(candidate => candidate.Id == id);
         if (allowGroupEndpoint && group != null && label == null) {
             MermaidResourceGuard.ReserveElements(classes.Count, span);
@@ -176,24 +168,6 @@ internal static partial class MermaidEntityRelationshipParser {
         text = ReadInlineClasses(text, out _);
         return MermaidParserUtilities.TryBracketed(text, out var id, out _, out _)
             ? MermaidParserUtilities.Unquote(id) : MermaidParserUtilities.Unquote(text);
-    }
-
-    private static int RelationshipConnectorIndex(string text, string connector) {
-        var quote = '\0';
-        var brackets = 0;
-        for (var index = 0; index <= text.Length - connector.Length; index++) {
-            var ch = text[index];
-            if (quote != '\0') {
-                if (ch == '\\' && index + 1 < text.Length) index++;
-                else if (ch == quote) quote = '\0';
-                continue;
-            }
-            if (ch is '"' or '`') { quote = ch; continue; }
-            if (ch == '[') brackets++;
-            else if (ch == ']') brackets--;
-            else if (brackets == 0 && string.CompareOrdinal(text, index, connector, 0, connector.Length) == 0) return index;
-        }
-        return -1;
     }
 
     private static bool MissingEntityIdentity(string id) => string.IsNullOrWhiteSpace(id);

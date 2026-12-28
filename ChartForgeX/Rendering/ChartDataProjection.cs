@@ -18,7 +18,7 @@ internal sealed class ChartDataProjection {
         var projectedX = ChartDataAxisProjection.TryCreate(range.MinX, range.MaxX, x);
         if (!UsablePlot(plot) || projectedX == null) return null;
         var projectedY = includeY ? ChartDataAxisProjection.TryCreate(range.MinY, range.MaxY, horizontal
-            ? y.Scale == ChartScaleKind.Time ? y.Clone() : new ChartAxis { Reversed = y.Reversed, PreparedViewportWindow = y.PreparedViewportWindow } : y) : null;
+            ? y.Scale == ChartScaleKind.Time ? y.Clone() : new ChartAxis { Reversed = y.Reversed, PreparedViewportWindow = y.PreparedViewportWindow }.CopyBreaks(y) : y) : null;
         return new ChartDataProjection(plot, projectedX, projectedY, horizontal, includeX: includeX);
     }
 
@@ -58,6 +58,7 @@ internal sealed class ChartDataAxisProjection {
         LogarithmBase = axis.LogarithmBase; LogarithmicDomain = axis.LogarithmicDomain;
         TimeSessions = axis.TimeSessions; TimeDomain = axis.PreparedTimeDomain;
         TransformedMinimum = transformedMinimum; TransformedMaximum = transformedMaximum;
+        BreakMap = axis.HasBreaks ? ChartAxisBreakMap.For(axis) : null;
         IntegerTicks = axis.IntegerTicks; TickFacts = ChartAxisTickFacts.Capture(axis);
         // Browser re-ticking can reproduce only the default invariant compact captions.
         DefaultCaptions = axis.LabelFormatter == null && axis.Labels.Count == 0 && axis.Scale != ChartScaleKind.Time;
@@ -65,7 +66,7 @@ internal sealed class ChartDataAxisProjection {
         // offsets are captured, with invariant captions or a culture whose patterns and names are captured.
         var calendar = axis.Scale == ChartScaleKind.Time && axis.LabelFormatter == null && axis.Labels.Count == 0 && axis.ValueFormat == null
             && axis.TimeSessions == null && axis.TimeSpacing == null && axis.PreparedTimeDomain == null
-            && !axis.HasExplicitTickCount && !axis.HasTickPolicy && axis.LabelDensity == ChartLabelDensity.Auto && axis.LabelAngle == 0;
+            && !axis.HasBreaks && !axis.HasExplicitTickCount && !axis.HasTickPolicy && axis.LabelDensity == ChartLabelDensity.Auto && axis.LabelAngle == 0;
         if (calendar && axis.TimeZone != null && axis.TimeZone != System.TimeZoneInfo.Utc) {
             TimeZone = ChartTimeZoneFacts.TryCapture(axis.TimeZone, minimum, maximum);
             calendar = TimeZone != null;
@@ -104,6 +105,7 @@ internal sealed class ChartDataAxisProjection {
     internal ChartTimeSessionDomain? TimeSessions { get; }
     internal ChartTimeSpacingDomain? TimeDomain { get; }
     internal bool Reversed { get; }
+    internal ChartAxisBreakMap? BreakMap { get; }
     internal IReadOnlyList<ChartDataAxisCaption> DisplayTicks { get; private set; } = System.Array.Empty<ChartDataAxisCaption>();
     internal IReadOnlyList<ChartDataAxisCaption> DisplayBounds { get; private set; } = System.Array.Empty<ChartDataAxisCaption>();
     internal ChartDataAxisProjection WithDisplayTicks(IReadOnlyList<ChartAxisLabel> ticks, System.Func<double, string>? format, double? labelGap = null) {

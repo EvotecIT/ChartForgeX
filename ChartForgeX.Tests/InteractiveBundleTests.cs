@@ -36,14 +36,15 @@ public sealed class InteractiveBundleTests {
     // added about 0.6 KiB raw (0.2 KiB gzip) to every runtime; each had under 0.1 KiB raw left, so the three raw budgets and the full gzip budget moved up 1 KiB.
     // Rebuilding long mark runs from columns (04-packed-marks.js) added 1.8 KiB raw (0.8 KiB gzip) to every runtime and removes about 230 bytes of
     // markup per point, so the three raw budgets moved up 2 KiB and the gzip budgets 1 KiB.
+    // Reading values across axis breaks added about 0.8 KiB raw to the report runtimes, so both report raw budgets moved up 1 KiB.
     [InlineData(HtmlChartRuntime.Standalone, ChartInteractionFeatures.Tooltips, 111 * 1024, 36 * 1024)]
     // The report runtimes also include the saved navigator and viewport guides, drill-down hooks,
     // and detached export styles. PDF capture, dialog support and schedule editing share these readers.
     // Leave room for gzip encoder differences across .NET runtimes and runner platforms.
-    [InlineData(HtmlChartRuntime.Standalone, ChartInteractionFeatures.ReportReview, 318 * 1024 + 512, 99 * 1024 + 448)]
+    [InlineData(HtmlChartRuntime.Standalone, ChartInteractionFeatures.ReportReview, 319 * 1024 + 512, 99 * 1024 + 448)]
     // Lane-group setup, focus and expanded downloads also add about 0.6 KiB to the full runtime, and host PDF faces add 0.5 KiB raw.
     // Copied colours that follow a theme switch, except where a host stylesheet overrides them, add about 0.1 KiB to both.
-    [InlineData(HtmlChartRuntime.Full, ChartInteractionFeatures.ReportReview, 388 * 1024 + 512, 119 * 1024 + 512)]
+    [InlineData(HtmlChartRuntime.Full, ChartInteractionFeatures.ReportReview, 389 * 1024 + 512, 119 * 1024 + 512)]
     public void EmittedRuntimeFitsRawAndGzipBudgets(HtmlChartRuntime runtime, ChartInteractionFeatures features, int rawBudget, int gzipBudget) {
         var asset = HtmlInteractiveAssetFiles.ChartScriptFor(runtime, features);
         var bytes = Encoding.UTF8.GetBytes(asset.Content);
@@ -121,24 +122,10 @@ public sealed class InteractiveBundleTests {
     }
 
     // Topology and graph Explorer pages inline their own runtimes, so each gets a budget that makes growth a deliberate change.
-    // Measured on 9 November 2026: topology 156.8 KiB raw / 32.7 KiB gzip, Explorer 427.9 KiB raw / 95.8 KiB gzip.
-    // Node and edge hover text plus edge arrow shapes, middle arrows and hover/selection widths raised the Explorer from 422.5 / 93.9 KiB.
-    // Collapsible sibling cards, edge chips and evidence in the selection panel raised topology to 165.3 KiB raw on 16 November 2026.
-    // Card node images and the initial layout progress bar raised the Explorer to 433.2 KiB raw / 97.1 KiB gzip (Windows CRLF checkout) on 19 November 2026.
+    // The compact runtimes measured 100 KiB raw / 28 KiB gzip for topology and 246 KiB / 74 KiB for the explorer in December 2026.
     [Theory]
-    // Strict-CSP style restoration, including adaptive templates: about 1.1 KiB raw and 0.3 KiB gzip in the unoptimized
-    // topology runtime, 1.4 KiB raw in the explorer once imported sheets and host inline values are handled. Placement and
-    // legacy scenario keys add about 0.6 KiB raw to the topology runtime, and following node links by keyboard and pointer hit areas about 2.6 KiB; keeping groups and edges out of the tab order
-    // and cycling a node's related items about 2.6 KiB. Carrying selection across cluster collapse and the host cluster
-    // command add about 2.6 KiB raw to the explorer.
-    // Preserving split page styles adds about 0.9 KiB raw to topology exports and 1.3 KiB to graph exports.
-    // Letting the physics worker run ahead, painting its batches once per frame, pacing slow paints and moving only the changed
-    // SVG nodes and their edges add about 5.5 KiB raw and 1.1 KiB gzip to the explorer. Running main-thread solver ticks
-    // in a per-frame budget with one paced paint per frame adds about 6 KiB raw.
-    // Narrow layouts that share scenario links with the authored drawing and export it with the narrow drawing's state
-    // raise topology to about 184.1 KiB raw and 40.3 KiB gzip.
-    [InlineData("topology", 186 * 1024, 41 * 1024)]
-    [InlineData("explorer", 456 * 1024, 103 * 1024)]
+    [InlineData("topology", 104 * 1024, 30 * 1024)]
+    [InlineData("explorer", 256 * 1024, 78 * 1024)]
     public void TopologyAndExplorerRuntimesFitRawAndGzipBudgetsAsShipped(string runtime, int rawBudget, int gzipBudget) {
         var topology = TopologyChart.Create().Id("budget").AddAutoNode("a", "Edge").AddAutoNode("b", "Core").AddEdge("a-b", "a", "b");
         var (script, page) = runtime == "topology"

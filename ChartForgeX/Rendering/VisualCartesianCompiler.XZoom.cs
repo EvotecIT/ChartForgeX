@@ -12,6 +12,7 @@ namespace ChartForgeX.Rendering;
 internal static partial class VisualCartesianCompiler {
     internal static void ValidatePreparedXZoom(Chart chart) {
         ValidateXViewport(chart);
+        if (ChartAxisBreakValidation.HasBreaks(chart)) throw new NotSupportedException("Prepared X zoom does not support axis breaks, whose gap keeps its width at every magnification.");
         if (ChartCartesianOrientation.IsHorizontal(chart) || chart.Options.XAxis.Scale != ChartScaleKind.Linear
             || chart.Series.Any(series => series.Kind is not (ChartSeriesKind.Line or ChartSeriesKind.StepLine)
                 || series.Interpolation is not (ChartInterpolation.Linear or ChartInterpolation.Step))

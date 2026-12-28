@@ -21,7 +21,16 @@ internal static class ChartScaleTransform {
     internal static double InverseBound(double value, ChartAxis axis, bool maximum) => axis.Scale == ChartScaleKind.Time && axis.PreparedTimeDomain is { } domain
         ? domain.InverseBound(value, maximum) : Inverse(value, axis);
 
-    public static double Forward(double value, ChartAxis axis) {
+    /// <summary>Maps a source value to the axis's evenly spaced coordinate, with every break closed to its marked gap.</summary>
+    public static double Forward(double value, ChartAxis axis) => axis.HasBreaks
+        ? ChartAxisBreakMap.For(axis).Close(Scale(value, axis)) : Scale(value, axis);
+
+    /// <summary>Returns the source value of a coordinate. A coordinate inside a break gap reads its nearer kept end.</summary>
+    public static double Inverse(double value, ChartAxis axis) => axis.HasBreaks
+        ? ChartAxisBreakMap.For(axis).Source(value, axis) : Unscale(value, axis);
+
+    /// <summary>Applies the scale alone, without breaks.</summary>
+    internal static double Scale(double value, ChartAxis axis) {
         if (axis.Scale == ChartScaleKind.Time && axis.PreparedTimeDomain is { } domain) return domain.Forward(value);
         if (axis.Scale == ChartScaleKind.Time && axis.TimeSessions != null) return axis.TimeSessions.Forward(value);
         switch (axis.Scale) {
@@ -35,7 +44,7 @@ internal static class ChartScaleTransform {
         }
     }
 
-    public static double Inverse(double value, ChartAxis axis) {
+    internal static double Unscale(double value, ChartAxis axis) {
         if (axis.Scale == ChartScaleKind.Time && axis.PreparedTimeDomain is { } domain) return domain.Inverse(value);
         if (axis.Scale == ChartScaleKind.Time && axis.TimeSessions != null) return axis.TimeSessions.Inverse(value);
         switch (axis.Scale) {

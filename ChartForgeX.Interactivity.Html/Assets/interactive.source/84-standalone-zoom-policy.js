@@ -19,7 +19,7 @@
   };
   // A saved report zooms only what it can re-project with native-consistent ticks. Matrices, maps,
   // polar, hierarchy, flow and diagram scenes, and Cartesian charts outside the families above
-  // (formatted, zoned, session or spaced time axes, calendar tick steps or tick policies on time axes, alternating grid bands,
+  // (axes with breaks, formatted, zoned, session or spaced time axes, calendar tick steps or tick policies on time axes, alternating grid bands,
   // symmetric-logarithmic axes, a secondary X axis,
   // stacked areas whose members miss each other's X, lollipop, dumbbell, range-bar and
   // timeline marks) have no window it can redraw faithfully. Scaling their whole drawing would only

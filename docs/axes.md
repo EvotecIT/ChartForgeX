@@ -1,7 +1,7 @@
-# Axis ticks and grids
+# Axis ticks, grids and breaks
 
 Axes choose readable "nice" ticks on their own. These options fix or steer the ticks, add minor
-grid lines and style each axis's grid. Configure them on the axis, usually through
+grid lines, style each axis's grid, and invert, transpose or break an axis. Configure them on the axis, usually through
 `chart.XAxis(...)`, `chart.YAxis(...)` or `chart.SecondaryYAxis(...)`. Every option paints the same
 geometry in SVG, HTML and native PNG, and an axis without them keeps its automatic ticks unchanged.
 
@@ -81,6 +81,72 @@ chart.YAxis(axis => axis.Grid(grid => grid
 visibility, colour, opacity, width, dash and minor-line opacity. Unset values inherit the chart style.
 `ShowBands()` fills every other interval between adjacent major ticks, starting with the first, with a
 neutral tint of the theme grid colour; `BandColor(color)` and `BandOpacity(opacity)` use an authored colour instead. The chart's `ShowGrid` switch still hides every grid.
+
+## Inverted and transposed axes
+
+`Reversed()` turns one axis around: ranks can start with 1 at the top, or depth can grow downward. Ticks, bars,
+bands and reference lines turn with it, and hover and brushing in the browser still read source values.
+
+`Transpose()` puts a complete chart on its side:
+
+```csharp
+var chart = Chart.Create()
+    .XLabels("Search", "Orders", "Billing")
+    .AddBar("Requests", points)
+    .YAxis(axis => axis.Title("Requests per second"))
+    .Transpose();                         // categories down the left side, values across
+```
+
+Call it after adding the series. Bar, HorizontalBar, Line, StepLine, Waterfall, RangeBar, BoxPlot, Lollipop,
+Dumbbell and Slope series work in both directions. The data stays as it was: source X is still the category and
+source Y the value. Axis settings, titles, breaks, reference lines and bands, and plot regions move with their
+axis. Names written for values stay on the value axis. Named categories of a horizontal chart read from the top. A second call restores the first direction.
+
+A chart with any other family is refused with that series' name, and nothing changes. So are histogram bars,
+time buckets, a logarithmic category axis, sparklines, additional value axes, time sessions and spacing,
+highlighted X labels, annotations drawn between data points, and references on the secondary Y axis.
+
+## Axis breaks
+
+A break cuts a range out of an axis, so one very large value or a long pause doesn't flatten everything else:
+
+```csharp
+chart.YAxis(axis => axis.Break(120, 1100));                         // numeric
+chart.XAxis(axis => axis.Break(shutdownStart, shutdownEnd));        // time
+```
+
+The range closes to a gap 12 drawing units wide (less when several gaps would take over 40% of the axis), marked by two zigzag lines across the plot. The mark can't be
+turned off. The automatic accessible description names every visible break; a custom one replaces it
+and has to mention them itself. Both ends stay on the axis; only values strictly between them are cut. The scale is the same on both sides, and automatic ticks use one step throughout.
+An axis takes up to 20 breaks that don't touch each other. They work on linear, logarithmic, symmetric
+logarithmic and time scales, and together with `Reversed()`. `ClearBreaks()` removes them.
+
+Nothing that carries a value may disappear, so a chart is refused, with the axis, range and value in the message,
+when a break would cut out:
+
+- an observation, a range or box-plot value, or an outlier;
+- the zero baseline of bars or areas, unless the scale is logarithmic;
+- the start or end of a stacked segment, or a running total of a waterfall;
+- a reference line, the end of a band, the edge of a plot region, or an axis crossing;
+- an authored axis minimum or maximum.
+
+These checks cover the whole chart, not only its visible range. A stacked value is checked where its segment starts
+and ends, not at its own size.
+
+What passes over a break is drawn and interrupted by the mark: a tall bar, a band, or the straight line between
+two points on either side. The slope of such a line says nothing about the time or values left out. Authored ticks
+and labels inside a break are left out. A break outside the visible range draws nothing.
+
+| Combination | What happens |
+| --- | --- |
+| Break on the value axis | Every Cartesian family except trend lines and difference areas |
+| Break on the category or time axis | Line, step line, area, step area, stacked area, scatter, bubble, error bar, range band and range area. Bars, candles and other marks with a width are refused |
+| Weekends and nights | Use `TimeSessions`, which keep only the hours you include, or `ChartTimeSpacing.Ordinal`, which closes dates without data. `ChartTimeSpacing.Unit` keeps a band for every calendar unit, weekends included. Time sessions don't accept bars, range bars, box plots or waterfalls. None of them can be combined with breaks |
+| A value-axis break with several value axes in use | Refused: one gap would mean a different range on each axis. The category axis can still have breaks |
+| Sparklines, and annotations drawn between data points | Refused |
+| Prepared X zoom | Refused. A native viewport window works, and re-applies the breaks inside it |
+| Saved interactive page | Hover, crosshair and brushing work. Zoom, pan and the navigator are declined |
+| `HtmlChartRenderer.TryRenderData` | Returns `false`; use the ordinary drawing |
 
 ## More value axes on one side
 

@@ -25,6 +25,8 @@ public static class MermaidPieRendering {
         if (document.ShowData) chart.DataLabels().Pie(p => p.SliceLabelContent(ChartPieSliceLabelContent.LabelAndValue));
         else chart.DataLabels().Pie(p => p.SliceLabelContent(ChartPieSliceLabelContent.LabelAndPercent));
         chart.AddPie(string.IsNullOrWhiteSpace(options.SeriesName) ? "Slices" : options.SeriesName!, GetPoints(document));
+        // Mermaid draws every authored slice in source order; the native default groups small slices and sorts by value.
+        chart.Pie(p => p.PreserveSourceOrder(true).MaxSlices(Math.Max(2, document.Slices.Count)));
         return MermaidPresentation.Apply(chart, document, options.Presentation);
     }
 

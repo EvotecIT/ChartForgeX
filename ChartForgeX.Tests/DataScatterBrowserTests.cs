@@ -144,7 +144,15 @@ public sealed class DataScatterBrowserTests {
         await page.Locator("#chart .cfx-h-stop").FocusAsync();
         await page.Keyboard.PressAsync("0");
         Assert.Null(await RangeAsync(page));
-        Assert.Equal("1,2,2|true", await page.EvaluateAsync<string>(Stop));
+        // The same while a value is being read from the keyboard.
+        await page.Keyboard.PressAsync("ArrowLeft");
+        Assert.Equal(new[] { "1", "Load", "1" }, await page.EvaluateAsync<string[]>("() => tip()"));
+        await page.EvaluateAsync("() => { chart.setRange({ from: 1.5, to: 2.5, low: 1.5, high: 2.5 }); }");
+        Assert.Equal("0,0,0|false", await page.EvaluateAsync<string>(Stop));
+        Assert.Empty(await page.EvaluateAsync<string[]>("() => tip()"));
+        await page.Keyboard.PressAsync("0");
+        // The slider is back on the point that was being read.
+        Assert.Equal("1,1,2|true", await page.EvaluateAsync<string>(Stop));
         AssertNoConsoleErrors(session);
     }
 

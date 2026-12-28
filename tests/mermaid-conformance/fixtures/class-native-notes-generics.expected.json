@@ -12,7 +12,7 @@
           "+List<Item> items"
         ],
         [
-          "+find() Item"
+          "+find() : Item"
         ]
       ],
       [

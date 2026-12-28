@@ -24,7 +24,7 @@ public static class MermaidWardleyRendering {
             .Padding(document.Configuration.Wardley?.Padding ?? options.Padding);
 
         block.ShowGrid = document.Configuration.Wardley?.ShowGrid ?? false;
-        block.Stages(document.Stages);
+        block.Stages(document.Stages.Count > 0 ? document.Stages : new[] { "Genesis", "Custom Built", "Product", "Commodity" });
         if (document.Stages.Count > 0) {
             if (document.StageBoundaries.Count == document.Stages.Count) block.StageBoundaries(document.StageBoundaries);
             else {

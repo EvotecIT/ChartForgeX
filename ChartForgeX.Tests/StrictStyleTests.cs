@@ -320,8 +320,8 @@ public sealed class StrictStyleTests {
             if (policy != null) headers["Content-Security-Policy"] = policy;
             await session.Page.RouteAsync(Url, route => route.FulfillAsync(new() { Body = html, Headers = headers }));
             await session.Page.GotoAsync(Url, new() { WaitUntil = Microsoft.Playwright.WaitUntilState.Load, Timeout = 15000 });
-            // The page font swaps in when it has loaded; a snapshot taken before that measures the fallback font's layout.
-            await session.Page.EvaluateAsync("async()=>{await document.fonts.ready;await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));}");
+            // The page font and the drawing's live text swap in when the font has loaded; a snapshot taken before that measures the fallback font's layout.
+            await session.Page.EvaluateAsync("async()=>{await Promise.all([...document.fonts].map(face=>face.load()));await document.fonts.ready;while(!window.__cfxViolations&&document.querySelector('.cfx-stage [data-cfx-owned-font-text][display]'))await new Promise(requestAnimationFrame);await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));}");
             await InteractiveChartBrowser.SettlePresentationAsync(session.Page);
             return session;
         } catch {

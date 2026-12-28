@@ -1,0 +1,5 @@
+flowchart LR
+    A[Poll] --> A
+    A --> B[Queue]
+    A -->|retry| B
+    B --> A

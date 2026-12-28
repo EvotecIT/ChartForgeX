@@ -33,6 +33,7 @@ Charts already look professional; topology-laid-out diagrams don't yet. The defe
 
 - Done when the atlas renders for every family pass a side-by-side review against Mermaid and the visual baselines are refreshed deliberately.
 - [x] **Readable minimum for card rows.** Readable dense layouts keep tile captions, subtitle chips and group headers at the readable floor (`Typography.MinimumReadableTextSize`, capped at `DataLabelSize`), but card subtitle and detail rows still derive from the caption size (`* .85`, `* .8`) and can fall below it. Floor them at the same capped value in `VisualTopologyCompiler.ShapeContent` and grow the card height allocation to match. Done when a readable dense chart of cards has no text below that floor and no card overflows.
+- [ ] **Very narrow Git graphs.** In a Git graph narrower than about 160 pixels, a tag too long to fit is cut off at the edge. Below about 98 pixels, commits can fall outside the frame too. Done when both stay inside the frame.
 
 ## 4. One look across HtmlForgeX, ChartForgeX and CanopyX
 
@@ -50,11 +51,11 @@ Gallery cards open their live page (chart grids as an interactive dashboard, top
 
 ## Mermaid
 
-Grammar coverage is broad; the remaining work is fidelity and honest results. The reference is Mermaid.js 12.4.1, with 10.9.8 and 11.17.2 kept as compatibility lanes.
+Grammar coverage is broad; the remaining work is fidelity. The reference is Mermaid.js 12.4.1, with 10.9.8 and 11.17.2 kept as compatibility lanes.
 
-- [ ] **Feature coverage per family.** The conformance corpus grows from representative examples to per-feature fixtures, with malformed-source cases for every family. Done when each matrix row lists its positive and negative fixtures.
-- [ ] **Remaining approximations.** Retained-only or approximate features (styles and edge IDs beyond Flowchart/Class/ER/Requirement, safe rich text in the other families, sequence spacing and participant presentation, dense State/ER routing) either render natively or stay listed as limits in the matrix.
-- [ ] **Reference comparisons.** Extend the browser comparison against upstream Mermaid from Flowchart to every family, recording intentional differences rather than chasing pixel equality. Each completed contract reaches `MermaidRenderer`, the typed APIs, `ChartForgeX.Markup.Mermaid`, examples and host paths.
+Every row of the [support matrix](docs/mermaid-support-matrix.md) lists its accepted and rejected fixtures, and the browser comparison covers every family in light and dark.
+
+- [ ] **Remaining approximations.** These stay listed as limits in the matrix until they render natively: edge IDs and styles beyond Flowchart, Class, ER and Requirement; rich text in the families that still show it literally; sequence fragments that span only their participants; participant menus; compact Gantt rows and shading of excluded days; and dense State and ER routing.
 
 ## Diagram interchange
 
@@ -62,11 +63,10 @@ Grammar coverage is broad; the remaining work is fidelity and honest results. Th
 
 ## Visual effects
 
-The [visual effects reference](docs/visual-effects.md) describes the effects available today and what comes next.
+The [visual effects reference](docs/visual-effects.md) describes the effects, their budgets and how close SVG and PNG are.
 
-- [ ] Measure blur cost at 2560×1440 on net472 and net10, and SVG parity for blur, shadow and blend in browsers, Office, Safari and resvg; settle the design's open decisions and per-render budgets.
-- [ ] Ship reusable effect presets through `VisualThemeEffects`, then the remaining backdrop effects (frosted glass, tapered strokes, grain, vignette and the rest of the proposal).
-- [ ] Adopt effects in charts, diagrams, canvas and stories, then move PowerBGInfo and ImagePlayground onto them. Done when the HUD-wallpaper example renders in SVG and PNG within budget and existing defaults are unchanged.
+- [ ] Move PowerBGInfo and ImagePlayground onto the shared effects.
+- [ ] Measure the blur budget on .NET Framework 4.7.2, and SVG parity in Safari and Office.
 
 ## Later, driven by real consumers
 
@@ -76,12 +76,7 @@ Financial indicators (moving averages, Bollinger, MACD, RSI); map label placemen
 
 ### From the comparison with other chart libraries
 
-- [ ] **Inverted and broken axes.** Transpose supported Cartesian families on purpose and show numeric or time breaks. Done when ticks, inverse mapping, clipping and hover are right in SVG, PNG and the browser.
-- [ ] **Repeatable graph physics.** Choose an initial layout seed and save physics settings. Done when the same seed and settings give the same starting layout, with a documented policy for resetting it.
 - [ ] **Accelerated dense charts.** Browser-drawn lines, areas and scatters take 250,000 points a series and 1,000,000 in all. Go further only when a real report needs it. Done when supported traces keep picking, selection, keyboard access and export, with SVG as the fallback.
-- [ ] **Faster long lines in PNG.** A 100,000-point line takes about 1.4 times as long as ScottPlot, most of it stroking. Decide between narrower stroke bands, which change some edge pixels, and drawing bands on several threads. Done when it matches ScottPlot in `Benchmarks/Comparison`.
-- [ ] **Live scatters.** Browser scatters change with `update` and `replaceSeries`. Add `append` with a sliding window when a consumer streams points.
-- [ ] **Smaller offline pages.** Let a host that already serves the same fonts opt out of embedding them, load feature scripts per chart, and start the Office export code on demand.
 - [ ] **Sonification.** Map a chart's values to sound for readers who prefer listening.
 
 ## Quality gates

@@ -73,7 +73,8 @@
       svg = result.svg; marks = result.marks; data = next; renderedWidth = width;
       if (!kept) area = null;
       drawn = { ...result, height: svg.getAttribute("height") };
-      hoverDrawing = hover && hoverData.count ? { svg, h: hoverPlot(next, result, hoverData, width), data: hoverData } : null;
+      // A scatter that has lost its last reading keeps the keyboard's place for the next one.
+      hoverDrawing = hover && (hoverData.count || hoverDrawing && flat(next)) ? { svg, h: hoverPlot(next, result, hoverData, width), data: hoverData } : null;
       if (!result.body) target = remembered && (marks.find(mark => same(mark.detail, remembered))
         || marks.find(mark => mark.detail.seriesId === remembered.seriesId)) || marks[0];
       stop = marks[0] || null;
@@ -162,13 +163,18 @@
     function reading() {
       const active = host.getRootNode().activeElement, mark = marks.some(mark => mark.node === active) && stop?.detail;
       const id = !mark && active?.classList.contains("cfx-h-stop") && host.contains(active) ? active.dataset.cfxX : undefined;
-      if (!mark && id === undefined) return null;
+      if (!mark && !id) return null;
       if (!flat(data)) { const at = data.categories.find(category => category.id === (mark ? mark.categoryId : id)); return at ? [at.instant] : null; }
       const [seriesId, categoryId] = mark ? [mark.seriesId, mark.categoryId] : JSON.parse(id), found = locate(data, { seriesId, categoryId });
       return found && [data.series[found[0]].x[found[1]], data.series[found[0]].values[found[1]]];
     }
     // Validated changes draw immediately, or once when the enclosing `batch` finishes.
+    // Kept for the length of a batch: the numbers points have reached, and the ids that left their series.
+    let counted = null, departed = null;
     function commit(next) {
+      const counters = counted || new Map();
+      for (const series of (pending || data).series || []) if (series.next !== undefined) counters.set(series.id, series.next);
+      next = renamed(next, counters);
       if (batching) {
         domain(next);
         pending = next;
@@ -258,12 +264,29 @@
       append(change, settings = live) {
         requireActive();
         const current = pending || data;
-        if (grids.has(current.type) || current.type === "scatter") throw new TypeError("ChartForgeX: heatmaps, timelines and scatters are replaced with update.");
+        if (grids.has(current.type)) throw new TypeError("ChartForgeX: heatmaps and timelines are replaced with update.");
+        const known = values => {
+          for (const key of Object.keys(values)) if (!current.series.some(series => series.id === key)) throw new TypeError("ChartForgeX: unknown series id " + key + ".");
+        };
+        // A scatter takes points by series id, and its window counts the points of each series.
+        if (current.type === "scatter") {
+          if (!change?.points || typeof change.points !== "object") throw new TypeError("ChartForgeX: append to a scatter requires points by series id.");
+          known(change.points);
+          const next = appendPoints(current, change.points, captureWindow(settings));
+          // A batch draws once, so the chart wouldn't see that an id left and came back as another point.
+          if (batching) current.series.forEach((series, index) => {
+            if (!series.ids || next.series[index] === series) return;
+            const gone = departed.get(series.id) || new Set(), kept = new Set(next.series[index].ids);
+            if (change.points[series.id]?.ids?.some(id => gone.has(id))) throw new TypeError("ChartForgeX: point ids must be unique in their series.");
+            for (const id of series.ids) if (!kept.has(id)) gone.add(id);
+            departed.set(series.id, gone);
+          });
+          return commit(next);
+        }
         if (!change || !Array.isArray(change.categories) || !change.values || typeof change.values !== "object")
           throw new TypeError("ChartForgeX: append requires categories and values by series id.");
         const window = captureWindow(settings), { maximum, span } = window;
-        for (const key of Object.keys(change.values))
-          if (!current.series.some(series => series.id === key)) throw new TypeError("ChartForgeX: unknown series id " + key + ".");
+        known(change.values);
         if (paths.has(current.type)) return commit(appendPath(current, change, window));
         const next = descriptor(current), added = change.categories.length;
         next.categories.push(...change.categories);
@@ -313,10 +336,10 @@
         requireActive();
         if (typeof callback !== "function") throw new TypeError("ChartForgeX: batch requires a function.");
         if (batching) { callback(controller); return controller; }
-        batching = true; pending = null;
+        batching = true; pending = null; counted = new Map(); departed = new Map();
         try { callback(controller); }
         catch (error) { pending = null; throw error; }
-        finally { batching = false; }
+        finally { batching = false; counted = null; departed = null; }
         const next = pending; pending = null;
         if (next && !disposed) { render(next); release(); }
         return controller;

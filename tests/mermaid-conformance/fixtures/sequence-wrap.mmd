@@ -1,0 +1,5 @@
+sequenceDiagram
+    participant A as A participant with a fairly long alias
+    participant B
+    A->>B: wrap: A long message that wraps when the source asks for wrapping between the two lifelines
+    Note over A,B: wrap: A long note that also asks for wrapping and should not run past the lifelines it covers

@@ -38,7 +38,11 @@ public static class MermaidGitGraphRendering {
         var ranks = new System.Collections.Generic.Dictionary<string, int>(StringComparer.Ordinal);
         for (var index = 0; index < ordered.Count; index++) ranks[ordered[index].Branch.Name] = index;
         foreach (var branch in document.Branches) block.AddBranch(branch.Name, ranks[branch.Name]);
-        foreach (var commit in document.Commits) block.AddCommit(commit.Id, commit.BranchName, commit.ParentIds, commit.Type, commit.Label, commit.Tag, commit.SourceCommitId);
+        foreach (var commit in document.Commits) {
+            block.AddCommit(commit.Id, commit.BranchName, commit.ParentIds, commit.Type, commit.Label, commit.Tag, commit.SourceCommitId);
+            // A merge without an authored id and every cherry-pick are identified by their marker and tag.
+            block.Commits[block.Commits.Count - 1].ShowLabel = commit.ShowLabel;
+        }
         return MermaidPresentation.Apply(block, document, options.Presentation).NaturalSize();
     }
 

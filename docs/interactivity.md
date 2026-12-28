@@ -43,7 +43,7 @@ Radar's default `Zero` missing-category policy fills missing categories with zer
 
 ## Product fonts in pages and fragments
 
-Self-contained pages (`ToInteractiveHtmlPage`, `SaveInteractiveHtml`, dashboards) carry the product fonts in their head. Embeddable fragments, like artifact SVG, leave fonts to the host: register `ChartFontAssets.StyleSheet` once on the page, inline or as a shared linked stylesheet. Fragments therefore work under a strict `font-src 'self'` policy; their owned chart text still loads from binary snapshots, and native glyph ink stays visible if the host supplies no fonts.
+Self-contained pages (`ToInteractiveHtmlPage`, `SaveInteractiveHtml`, dashboards) carry the product fonts in their head. Every drawing on the page uses that copy: complete charts, dashboards, drill-down views, topologies, diagrams and topology reports no longer add a second one, and JetBrains Mono is included only when the page has monospace text. A host that already serves these files can [leave them out](embedding.md#page-colours-and-fonts). Embeddable fragments, like artifact SVG, leave fonts to the host: register `ChartFontAssets.StyleSheet` once on the page, inline or as a shared linked stylesheet. Fragments therefore work under a strict `font-src 'self'` policy; their owned chart text still loads from binary snapshots, and native glyph ink stays visible if the host supplies no fonts.
 
 ## Selecting an offline runtime
 
@@ -89,15 +89,14 @@ tooltip reader never carries any:
 | `schedule-edit` | `ScheduleEditing.Enabled` with a lane or task to edit | 27 KiB | 10.5 KiB |
 | `shared-legend` | Dashboards with `SharedLegend` and `LegendToggles`, or the full runtime | 1.75 KiB | 896 bytes |
 
-Topology and graph Explorer pages inline their own runtimes, measured from
+Topology and graph Explorer pages inline their own compact runtimes, measured from
 `HtmlInteractiveTopologyRenderer.Script()` and
-`HtmlGraphExplorerRenderer.Script`. Their stylesheets, which
-carry the owned font payloads, are not counted:
+`HtmlGraphExplorerRenderer.Script`. Fonts and stylesheets are not counted:
 
-| Runtime | Raw budget | Gzip budget |
+| Runtime | Raw size | Gzip size |
 | --- | ---: | ---: |
-| Interactive topology | 157 KiB | 33 KiB |
-| Graph Explorer | 429 KiB | 97 KiB |
+| Interactive topology | 102 KB | 28 KB |
+| Graph Explorer | 252 KB | 76 KB |
 
 Self-contained pages embed the declared bundles before the runtime. Pages with
 shared assets name each bundle's file on the runtime's script tag instead; the
@@ -262,6 +261,10 @@ These stay declined, each for a stated reason:
   bands.** The calendar fit above does not take an authored step, and bands are
   painted between the prepared ticks; the page does not repaint either.
 
+- **Axes with breaks.** The gap keeps its width on paper, so its size in axis
+  units depends on the visible window, and the breaks inside that window decide
+  the ticks. Hover, crosshair and brushing read the broken axis correctly (see
+  [axis breaks](axes.md#axis-breaks)).
 - **Session and discretely spaced time axes.** Their positions come from the
   session closures or the ordinal/unit spacing of the source instants, and
   their ticks are fitted inside that compressed domain; the page does not
@@ -706,7 +709,7 @@ series isolation.
 
 ## HTML font delivery
 
-`HtmlChartInteractionOptions.TextPresentation` defaults to `Automatic`. The adapter takes eligible single-face fonts from the prepared native drawing and registers their copied bytes with `FontFace`. It loads no font URL and sends no caller font path. A selected TTC member, mixed fallback run, synthetic style, nondefault variation/palette, explicit OpenType language, or unavailable browser font stays on captured native ink. Supported monochrome runs use the existing glyph contours. Ordinary color or embedded-bitmap text that cannot use that outline transport stays as a bounded native raster image. Its prepared faces, shaping, baseline and bitmap/color paint are retained; it is not vector zoom equivalence. A multiline text node is captured together so overlapping lines and strokes keep their native composition. These non-outline images do not switch to a browser face merely because a font loads.
+`HtmlChartInteractionOptions.TextPresentation` defaults to `Automatic`. The adapter takes eligible single-face fonts from the prepared native drawing and registers their copied bytes with `FontFace`. In a complete page, the drawing uses the page's own copy of Archivo and JetBrains Mono instead, so a Content-Security-Policy must let the page load them: `font-src data:` for embedded fonts, or the address your host serves them from. Without that the drawn glyphs stay; an embeddable fragment doesn't need it, because it carries the bytes. The adapter loads no font URL and sends no caller font path. A selected TTC member, mixed fallback run, synthetic style, nondefault variation/palette, explicit OpenType language, or unavailable browser font stays on captured native ink. Supported monochrome runs use the existing glyph contours. Ordinary color or embedded-bitmap text that cannot use that outline transport stays as a bounded native raster image. Its prepared faces, shaping, baseline and bitmap/color paint are retained; it is not vector zoom equivalence. A multiline text node is captured together so overlapping lines and strokes keep their native composition. These non-outline images do not switch to a browser face merely because a font loads.
 
 ```csharp
 chart.SaveInteractiveHtml("report.html", options => {
@@ -720,7 +723,7 @@ Structured native captions use outline resources where available. When automatic
 
 Delivery snapshots admit up to 32 distinct roots, 2 MiB per root and 4 MiB of distinct decoded roots across the wide/narrow pair. An additional view that cannot be delivered retains native contours. These are transport limits; they do not bound all browser memory. `NativeContours` rejects glyphs without that outline transport; ordinary text-line capture in `Automatic` uses the captured native image fallback described above. Caller fonts must be licensed for distribution in the generated document.
 
-`HtmlInteractiveTopologyRenderer.TextPresentation` and `HtmlInteractiveDiagramOptions.TextPresentation` offer the same choice for topologies, flows and sequences, and also default to `Automatic`. Each drawing carries its own copy of the fonts, often about 1 MB per face, so choose `Browser` for a page with several drawings or one that loads its own fonts. Topology reports use `Automatic`. Explicit `RenderPresentation*` callbacks retain the caller's SVG. Configurable prepared chart and hierarchy sections expose the three choices through `HtmlChartInteractionOptions`. The Website playground uses the same binary registration asset with its existing same-origin shipped-face map. Live registration uses no data/blob font source and requires no CSP relaxation.
+`HtmlInteractiveTopologyRenderer.TextPresentation` and `HtmlInteractiveDiagramOptions.TextPresentation` offer the same choice for topologies, flows and sequences, and also default to `Automatic`. A complete page shares its bundled Archivo and JetBrains Mono faces with the drawings. A fragment, or a drawing that uses another font, carries its own copy, often about 1 MB per face, so choose `Browser` for a page with several of those or one that loads its own fonts. Topology reports use `Automatic`. Explicit `RenderPresentation*` callbacks retain the caller's SVG. Configurable prepared chart and hierarchy sections expose the three choices through `HtmlChartInteractionOptions`. The Website playground uses the same binary registration asset with its existing same-origin shipped-face map. Live registration uses no data/blob font source and requires no CSP relaxation.
 
 Migration: automatic HTML now carries bounded font bindings and native contour fallback resources. Select `Browser` when retaining the previous live browser-text representation is part of the host's contract. Native/static defaults, source IDs, layout, measurements, and portable font admission remain independent.
 

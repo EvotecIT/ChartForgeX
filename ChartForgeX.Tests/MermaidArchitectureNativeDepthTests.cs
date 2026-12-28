@@ -65,7 +65,7 @@ public sealed partial class MermaidArchitectureNativeDepthTests {
         var text = "architecture-beta\ngroup one[One]\ngroup two[Two]\nservice a[A] in one\nservice b[B] in two\na{group}:R " + op + " L:b{group}";
         var parsed = new MermaidParser().ParseArchitecture(text); Assert.Empty(parsed.Diagnostics);
         var document = parsed.Document!; Assert.Equal("a", document.Edges[0].Left.Id); Assert.Equal("b", document.Edges[0].Right.Id);
-        var chart = document.ToTopologyChart(); Assert.Equal(TopologyLayoutMode.DenseGrouped, chart.LayoutMode);
+        var chart = document.ToTopologyChart(); Assert.Equal(TopologyLayoutMode.Layered, chart.LayoutMode);
         var edge = Assert.Single(chart.Edges); Assert.Equal(source, edge.SourceNodeId); Assert.Equal(target, edge.TargetNodeId);
         Assert.Equal(sourcePort, edge.SourcePort); Assert.Equal(targetPort, edge.TargetPort); Assert.Equal(direction, edge.Direction);
         var saved = chart.Prepare().ToInterchangeEnvelope(); Assert.Equal(2, saved.Nodes.Count);
@@ -140,12 +140,15 @@ public sealed partial class MermaidArchitectureNativeDepthTests {
         Assert.Equal(4, artifact.ToInterchangeEnvelope().Edges.Count); Assert.True(png.Length > 64);
     }
 
+    /// <summary>Groups fit their services instead of filling the frame, and a junction is a point where lines meet.</summary>
     [Fact]
-    public void ShallowDefaultControlsRetainDenseGroupedAndOptionalAutomaticPorts() {
-        var parsed = new MermaidParser().ParseArchitecture("architecture-beta\ngroup scope[Scope]\nservice a[A] in scope\nservice b[B]\na -- b"); Assert.Empty(parsed.Diagnostics);
-        var chart = parsed.Document!.ToTopologyChart(); Assert.Equal(TopologyLayoutMode.DenseGrouped, chart.LayoutMode);
-        Assert.All(chart.Groups, group => Assert.Null(group.ParentGroupId));
-        Assert.Equal(TopologyEdgePort.Auto, chart.Edges[0].SourcePort); Assert.Equal(TopologyEdgePort.Auto, chart.Edges[0].TargetPort);
+    public void GroupsFitTheirServicesAndJunctionsAreUnlabelledPoints() {
+        var parsed = new MermaidParser().ParseArchitecture("architecture-beta\ngroup scope[Scope]\nservice a[A] in scope\nservice b[B]\njunction hub\na:R -- L:hub\nhub:R -- L:b"); Assert.Empty(parsed.Diagnostics);
+        var chart = parsed.Document!.ToTopologyChart(); Assert.Equal(TopologyLayoutMode.Layered, chart.LayoutMode);
+        var layout = chart.Prepare().LayoutChart; var group = Assert.Single(layout.Groups); var service = layout.Nodes.Single(node => node.Id == "a");
+        Assert.InRange(group.Width, service.Width, service.Width * 2); Assert.InRange(group.Height, service.Height, service.Height * 2.5);
+        var junction = layout.Nodes.Single(node => node.Id == "hub"); Assert.Equal(junction.Width, junction.Height); Assert.InRange(junction.Width, 1, 20);
+        Assert.Equal(new[] { "A", "B", "Scope" }, XDocument.Parse(chart.ToSvg()).Descendants().Where(node => node.Name.LocalName == "text").Select(node => node.Value).OrderBy(value => value, StringComparer.Ordinal));
     }
 
     private static void CapturePrepared(PreparedTopology prepared, string name) {

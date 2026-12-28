@@ -15,6 +15,7 @@ internal sealed partial class VisualSeriesVisibilityCapture {
             || first.Threshold != last.Threshold || first.LogarithmBase != last.LogarithmBase || first.LogarithmicDomain != last.LogarithmicDomain
             || first.TransformedMinimum != last.TransformedMinimum || first.TransformedMaximum != last.TransformedMaximum
             || first.TransformedFullMinimum != last.TransformedFullMinimum || first.TransformedFullMaximum != last.TransformedFullMaximum) return false;
+        if (first.BreakGap != last.BreakGap || !first.Breaks.Select(row => (row.From, row.To)).SequenceEqual(last.Breaks.Select(row => (row.From, row.To)))) return false;
         var a = first.TimeSessions; var b = last.TimeSessions;
         if ((a == null) != (b == null) || a != null && !a.Sessions.Select(row => (row.Minimum, row.Maximum)).SequenceEqual(b!.Sessions.Select(row => (row.Minimum, row.Maximum)))) return false;
         var x = first.TimeDomain; var y = last.TimeDomain;

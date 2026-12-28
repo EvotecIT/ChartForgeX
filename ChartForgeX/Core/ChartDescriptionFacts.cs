@@ -55,7 +55,10 @@ public enum ChartDescriptionKind {
     /// <see cref="ChartDescriptionFacts.Count"/> nodes, <see cref="ChartDescriptionFacts.GroupCount"/> groups, and
     /// <see cref="ChartDescriptionFacts.EdgeCount"/> edges.
     /// </summary>
-    Topology
+    Topology,
+
+    /// <summary>Accessible name of one break mark: <see cref="ChartDescriptionFacts.AxisBreaks"/> holds that break.</summary>
+    AxisBreak
 }
 
 /// <summary>
@@ -66,6 +69,7 @@ public enum ChartDescriptionKind {
 public sealed class ChartDescriptionFacts {
     private readonly ReadOnlyCollection<string> _seriesNames;
     private readonly ReadOnlyCollection<string> _plotRegionLabels;
+    private readonly ReadOnlyCollection<ChartAxisBreakFacts> _axisBreaks;
 
     /// <summary>Initializes the facts of one sentence, for example to test a formatter.</summary>
     /// <param name="kind">Which sentence is described.</param>
@@ -80,7 +84,8 @@ public sealed class ChartDescriptionFacts {
     /// <param name="edgeCount">The number of edges, for topology descriptions; zero or greater.</param>
     /// <param name="zeroCount">The number of calendar days at zero, for calendar sentences; zero or greater.</param>
     /// <param name="plotRegionLabels">The authored Cartesian plot region captions, including regions without points.</param>
-    public ChartDescriptionFacts(ChartDescriptionKind kind, string? title, IEnumerable<string> seriesNames, int count, int missingCount = 0, DateTime? firstDate = null, DateTime? lastDate = null, string? mapName = null, int groupCount = 0, int edgeCount = 0, int zeroCount = 0, IEnumerable<string>? plotRegionLabels = null) {
+    /// <param name="axisBreaks">The axis breaks the drawing shows.</param>
+    public ChartDescriptionFacts(ChartDescriptionKind kind, string? title, IEnumerable<string> seriesNames, int count, int missingCount = 0, DateTime? firstDate = null, DateTime? lastDate = null, string? mapName = null, int groupCount = 0, int edgeCount = 0, int zeroCount = 0, IEnumerable<string>? plotRegionLabels = null, IEnumerable<ChartAxisBreakFacts>? axisBreaks = null) {
         if (seriesNames == null) throw new ArgumentNullException(nameof(seriesNames));
         if (count < 0) throw new ArgumentOutOfRangeException(nameof(count), count, "Counts must be zero or greater.");
         if (missingCount < 0) throw new ArgumentOutOfRangeException(nameof(missingCount), missingCount, "Counts must be zero or greater.");
@@ -96,6 +101,7 @@ public sealed class ChartDescriptionFacts {
         if (plotRegionLabels != null) foreach (var label in plotRegionLabels)
             if (!string.IsNullOrWhiteSpace(label)) regionLabels.Add(label);
         _plotRegionLabels = regionLabels.AsReadOnly();
+        _axisBreaks = new List<ChartAxisBreakFacts>(axisBreaks ?? Array.Empty<ChartAxisBreakFacts>()).AsReadOnly();
         Count = count;
         MissingCount = missingCount;
         FirstDate = firstDate;
@@ -117,6 +123,9 @@ public sealed class ChartDescriptionFacts {
 
     /// <summary>Gets authored Cartesian plot region captions for automatic and host-localized descriptions.</summary>
     public IReadOnlyList<string> PlotRegionLabels => _plotRegionLabels;
+
+    /// <summary>Gets the axis breaks the drawing shows, so a description says which values are cut out.</summary>
+    public IReadOnlyList<ChartAxisBreakFacts> AxisBreaks => _axisBreaks;
 
     /// <summary>
     /// Gets the main count: described series, calendar days with a value, highlighted map points, filled map regions,
@@ -159,7 +168,7 @@ public sealed class ChartDescriptionFacts {
                 case ChartDescriptionKind.NoSeries:
                     return _plotRegionLabels.Count > 0 ? title + " with " + PlotRegions() : title + " with no data series.";
                 case ChartDescriptionKind.NoPoints:
-                    return _plotRegionLabels.Count > 0 ? title + " with " + PlotRegions() : title + " with no data points.";
+                    return (_plotRegionLabels.Count > 0 ? title + " with " + PlotRegions() : title + " with no data points.") + AxisBreakSentence();
                 case ChartDescriptionKind.CalendarHeatmap:
                     return title + " calendar heatmap for " + series + " from " + Date(FirstDate) + " to " + Date(LastDate) + " with " + CalendarDays() + ".";
                 case ChartDescriptionKind.DottedMap:
@@ -176,13 +185,24 @@ public sealed class ChartDescriptionFacts {
                     return series + " region map with " + Number(Count) + " filled regions and " + Number(MissingCount) + " missing regions";
                 case ChartDescriptionKind.Topology:
                     return (Title ?? "Topology chart") + " with " + Number(GroupCount) + " groups, " + Number(Count) + " nodes, and " + Number(EdgeCount) + " edges.";
+                case ChartDescriptionKind.AxisBreak:
+                    return "Axis break: " + AxisBreakText();
                 case ChartDescriptionKind.TileMapGroup:
                     return series + " tile map with " + Number(Count) + " filled regions and " + Number(MissingCount) + " missing regions";
                 default:
                     return title + " with " + Number(Count) + " data series: " + string.Join(", ", _seriesNames) + "."
-                        + (_plotRegionLabels.Count > 0 ? " Plot regions: " + string.Join(", ", _plotRegionLabels) + "." : string.Empty);
+                        + (_plotRegionLabels.Count > 0 ? " Plot regions: " + string.Join(", ", _plotRegionLabels) + "." : string.Empty)
+                        + AxisBreakSentence();
             }
         }
+    }
+
+    private string AxisBreakSentence() => _axisBreaks.Count > 0 ? " Axis breaks: " + AxisBreakText() + "." : string.Empty;
+
+    private string AxisBreakText() {
+        var texts = new List<string>();
+        foreach (var item in _axisBreaks) texts.Add(item.EnglishText);
+        return string.Join(", ", texts.ToArray());
     }
 
     private string PlotRegions() => Number(_plotRegionLabels.Count) + " labeled plot "

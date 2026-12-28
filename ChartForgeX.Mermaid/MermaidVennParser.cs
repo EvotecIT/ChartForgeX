@@ -101,7 +101,16 @@ internal static partial class MermaidVennParser {
             return;
         }
 
-        if (!TryReadIdentifierListToken(text, out var setToken, out var rest) || rest.Length == 0) {
+        // Inside a set or union, 'text <textId>[label]' belongs to that region.
+        var hasToken = TryReadIdentifierListToken(text, out var setToken, out var rest);
+        if (hasToken && rest.Length == 0 && currentRegion != null && ParseIdentifierList(setToken).Count == 1) {
+            if (!CanAddTextNode(document, span, result)) return;
+            var regionTextId = ParseIdentifierList(setToken)[0];
+            document.TextNodes.Add(new MermaidVennTextNode(currentRegion, regionTextId, label.Length == 0 ? regionTextId : label, span));
+            return;
+        }
+
+        if (!hasToken || rest.Length == 0) {
             MermaidParserUtilities.Add(result, span, MermaidDiagnosticSeverity.Error, "Mermaid Venn text statements must use 'text <id,id> <textId> [label]'.");
             return;
         }

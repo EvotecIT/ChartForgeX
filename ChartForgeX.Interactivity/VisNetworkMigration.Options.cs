@@ -64,7 +64,7 @@ internal static class VisNetworkMigrationOptions {
                     hierarchical = ApplyHierarchical(scene, entry.Value, scope);
                     break;
                 case "randomSeed":
-                    scope.Unsupported(entry.Key, "There's no layout seed; the prepared layout is deterministic without one.");
+                    ApplyRandomSeed(scene, entry.Value, scope);
                     break;
                 case "improvedLayout":
                 case "clusterThreshold":
@@ -77,6 +77,26 @@ internal static class VisNetworkMigrationOptions {
         }
 
         return hierarchical;
+    }
+
+    private static void ApplyRandomSeed(GraphScene scene, object? value, VisNetworkMigrationScope scope) {
+        // getSeed() returns text in current vis-network releases, so text and fractions map to a stable whole number.
+        scene.Options.Layout.Seed = value switch {
+            double number when number >= int.MinValue && number <= int.MaxValue && Math.Floor(number) == number => (int)number,
+            double number => StableSeed(number.ToString("R", System.Globalization.CultureInfo.InvariantCulture)),
+            string text when text.Length > 0 => StableSeed(text),
+            _ => null
+        };
+        if (scene.Options.Layout.Seed == null) scope.Invalid("randomSeed", value, "a number or non-empty text");
+        else scope.Approximated("randomSeed", "Layout Seed. The same seed repeats the same Graph Explorer layout, which isn't the picture vis-network draws for it. Hierarchical layouts don't use it.");
+    }
+
+    private static int StableSeed(string text) {
+        unchecked {
+            var hash = 2166136261u;
+            foreach (var ch in text) hash = (hash ^ ch) * 16777619u;
+            return (int)hash;
+        }
     }
 
     private static bool ApplyHierarchical(GraphScene scene, object? value, VisNetworkMigrationScope scope) {

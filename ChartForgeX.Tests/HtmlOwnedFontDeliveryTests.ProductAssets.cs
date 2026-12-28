@@ -69,7 +69,8 @@ public sealed partial class HtmlOwnedFontDeliveryTests {
     public void DocumentedHostRegistrationSuppliesProductFontsWhileFragmentsStayAssetFree(string path) {
         var (html, fragment) = ProductHost(path);
         Assert.Contains("@font-face{font-family:'Archivo'", html, StringComparison.Ordinal);
-        Assert.Contains("@font-face{font-family:'JetBrains Mono'", html, StringComparison.Ordinal);
+        // A graph page holds no monospace text, so it leaves that face out.
+        Assert.Equal(path != "graph-page", html.Contains("@font-face{font-family:'JetBrains Mono'", StringComparison.Ordinal));
         if (fragment != null) {
             Assert.DoesNotContain("@font-face", fragment, StringComparison.Ordinal);
             Assert.DoesNotContain("<style", fragment, StringComparison.Ordinal);
@@ -82,8 +83,8 @@ public sealed partial class HtmlOwnedFontDeliveryTests {
         FontRegistry.Register("Archivo", ProductFont("JetBrainsMono", "ttf"));
         var renderer = new HtmlInteractiveChartRenderer();
         var chart = Model().Title("11118888");
+        Assert.DoesNotContain("@font-face", renderer.RenderPage(chart, value => value.TextPresentation = HtmlChartTextPresentation.Browser), StringComparison.Ordinal);
         foreach (var html in new[] {
-            renderer.RenderPage(chart, value => value.TextPresentation = HtmlChartTextPresentation.Browser),
             ChartFontAssets.StyleSheet,
             HtmlGraphExplorerRenderer.StyleSheet
         }) {
@@ -121,7 +122,8 @@ public sealed partial class HtmlOwnedFontDeliveryTests {
         var (html, _) = ProductHost(path);
         await using var session = await InteractiveChartBrowser.OpenAsync(html, 800, 560, waitForOwnedFonts: false);
         Assert.True(await session.Page.EvaluateAsync<bool>("async()=>{const faces=await document.fonts.load('600 16px Archivo');await document.fonts.ready;return faces.length>0&&faces.every(face=>face.status==='loaded')}"));
-        Assert.True(await session.Page.EvaluateAsync<bool>("async()=>{const faces=await document.fonts.load('500 16px \"JetBrains Mono\"');return faces.length>0&&faces.every(face=>face.status==='loaded')}"));
+        if (path != "graph-page")
+            Assert.True(await session.Page.EvaluateAsync<bool>("async()=>{const faces=await document.fonts.load('500 16px \"JetBrains Mono\"');return faces.length>0&&faces.every(face=>face.status==='loaded')}"));
         if (path is "graph-page" or "sequence-page")
             Assert.StartsWith("Archivo", await session.Page.EvaluateAsync<string>("()=>getComputedStyle(document.body).fontFamily"), StringComparison.Ordinal);
         Assert.True(await session.Page.EvaluateAsync<bool>("()=>[...document.querySelectorAll('svg text')].some(node=>node.getBoundingClientRect().width>0&&node.getComputedTextLength()>0)"));

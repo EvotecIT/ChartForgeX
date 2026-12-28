@@ -113,6 +113,7 @@ public static partial class ExampleRecipes {
         ["findings"] = new(nameof(FindingsRecipe), FindingsRecipe.Create),
         ["x-zoom"] = new(nameof(XZoomRecipe), XZoomRecipe.Create),
         ["axis-control"] = new(nameof(AxisControlRecipe), AxisControlRecipe.Create),
+        ["axis-break"] = new(nameof(AxisBreakRecipe), AxisBreakRecipe.Create),
         ["legend-control"] = new(nameof(LegendControlRecipe), LegendControlRecipe.Create),
         ["line-viewport"] = new(nameof(LineViewportRecipe), LineViewportRecipe.Create),
         ["step-line-viewport"] = new(nameof(StepLineViewportRecipe), StepLineViewportRecipe.Create),

@@ -8,6 +8,7 @@ internal static partial class MermaidStateParser {
     private static readonly Regex Note = new(@"^note\s+(?<side>left|right)\s+of\s+(?<id>[^\s:]+)\s*(?::\s*(?<text>.*))?$", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
     public static void ParseStatements(MermaidStateDocument document, string[] lines, int startLine, MermaidParseResult<MermaidDocument> result) {
         var states = new Dictionary<string, MermaidStateNode>(StringComparer.Ordinal);
+        var descriptions = new Dictionary<MermaidStateNode, List<string>>();
         var composites = new Stack<StateScope>();
         var pseudoStates = new Dictionary<string, string>(StringComparer.Ordinal);
         var specialIndex = 0;
@@ -93,11 +94,23 @@ internal static partial class MermaidStateParser {
                 continue;
             }
             var state = EnsureState(document, states, trimmed, span, composites.Count == 0 ? null : composites.Peek().Id, composites.Count == 0 ? null : composites.Peek().Region.Id);
-            if (label != null) state.Label = MermaidParserUtilities.Unquote(label);
+            // Mermaid adds each 'id : text' line to the state; a later line never replaces an earlier one.
+            if (label != null) {
+                label = MermaidParserUtilities.Unquote(label);
+                if (state.Label == null && !descriptions.ContainsKey(state)) state.Label = label;
+                else {
+                    // A label set since the last description replaces the text collected so far.
+                    if (state.Label != null || !descriptions.TryGetValue(state, out var parts)) descriptions[state] = parts = new List<string> { state.Label! };
+                    parts.Add(label); state.Label = null;
+                }
+            }
             AddInlineAssignment(assignments, state.Id, classes, span);
         }
 
+        foreach (var pair in descriptions) if (pair.Key.Label == null) pair.Key.Label = string.Join("<br/>", pair.Value);
         ApplyStyles(document, states, assignments, result);
+        foreach (var state in document.States) if (state.Label != null) MermaidInlineCaption.Diagnose(state.Label, state.Span, result, "State");
+        foreach (var transition in document.Transitions) if (transition.Label != null) MermaidInlineCaption.Diagnose(transition.Label, transition.Span, result, "State");
         foreach (var composite in composites) MermaidParserUtilities.Add(result, composite.Span, MermaidDiagnosticSeverity.Error,
             "Composite state definitions must close with '}'.", MermaidDiagnosticCodes.InvalidStatement);
         foreach (var note in document.Notes) if (note.NodeId != null && !states.ContainsKey(note.NodeId))

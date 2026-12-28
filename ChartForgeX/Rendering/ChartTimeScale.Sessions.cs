@@ -17,11 +17,28 @@ internal static partial class ChartTimeScale {
         return PreserveFormatting(ticks, selected);
     }
     private static double VisibleTimeSpan(ChartAxis axis, double minimum, double maximum) => axis.TimeSessions is { } domain
-        ? domain.Forward(maximum) - domain.Forward(minimum) : maximum - minimum;
+        ? domain.Forward(maximum) - domain.Forward(minimum) : ChartAxisBreakMap.KeptSpan(axis, minimum, maximum);
 
     private static IReadOnlyList<double> GenerateInterval(ChartAxis axis, double minimum, double maximum, bool inside, TimeInterval interval) =>
-        axis.TimeSessions == null ? GenerateContinuousInterval(axis, minimum, maximum, inside, interval)
+        axis.HasBreaks ? GenerateBrokenInterval(axis, minimum, maximum, interval)
+            : axis.TimeSessions == null ? GenerateContinuousInterval(axis, minimum, maximum, inside, interval)
             : GenerateSessionInterval(axis, minimum, maximum, interval);
+
+    /// <summary>Walks the calendar through each kept range; clock times name their day once the ranges span more than one.</summary>
+    private static IReadOnlyList<double> GenerateBrokenInterval(ChartAxis axis, double minimum, double maximum, TimeInterval interval) {
+        var ticks = new List<double>();
+        foreach (var (low, high) in ChartAxisBreakMap.Segments(axis, minimum, maximum)) {
+            if (high <= low) continue;
+            foreach (var tick in GenerateContinuousInterval(axis, low, high, true, interval))
+                if (ticks.Count == 0 || tick > ticks[ticks.Count - 1]) ticks.Add(tick);
+            if (ticks.Count >= MaximumTicks) break;
+        }
+        var selected = ChartAxisBreakTicks.Kept(axis, ticks);
+        if (interval.Unit >= TimeUnit.Day) return selected;
+        var first = ToDisplayTime(axis, minimum); var last = ToDisplayTime(axis, maximum);
+        return first.HasValue && last.HasValue && first.Value.Date != last.Value.Date
+            ? new CompactDateTicks(selected, DayPattern(axis, first.Value.Year != last.Value.Year) + " " + TimePattern(axis, interval.Unit == TimeUnit.Second)) : selected;
+    }
 
     private static IReadOnlyList<double> GenerateSessionInterval(ChartAxis axis, double minimum, double maximum, TimeInterval interval) {
         var domain = axis.TimeSessions!;

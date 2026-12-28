@@ -610,5 +610,7 @@ public enum TopologyMarkerKind {
     /// <summary>Two strokes meeting at the arrow tip, with no back edge.</summary>
     OpenArrow,
     /// <summary>A circular endpoint with an unfilled center.</summary>
-    OpenCircle
+    OpenCircle,
+    /// <summary>An open circle containing a plus, marking the owner of a containment relationship.</summary>
+    Containment
 }

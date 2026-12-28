@@ -55,10 +55,23 @@ internal static partial class VisualBlockRendering {
         }
         var labelWidth = graph.ShowBranchLabels ? Math.Min(130, Math.Max(72, content.Width * 0.18)) : 18;
         var rightReserve = graph.ShowCommitLabels ? 38d : 0;
-        foreach (var commit in graph.Commits) if (commit.Tag.Length > 0) rightReserve = Math.Max(rightReserve, 48);
+        var columns = GitGraphColumns(graph, out var lastColumn); var tagHalves = new double[graph.Commits.Count];
+        for (var index = 0; index < graph.Commits.Count; index++) {
+            if (graph.Commits[index].Tag.Length == 0) continue;
+            tagHalves[index] = GitTag(fontScale, graph.Options.ResolvedTheme, graph.Commits[index].Tag, 0, 0, 0, GitTagMaximumWidth).Bounds.Width / 2;
+            rightReserve = Math.Max(rightReserve, tagHalves[index]);
+        }
         rightReserve = Math.Max(rightReserve, markerReserve);
         labelWidth = Math.Max(labelWidth, markerReserve);
         if (!graph.ShowBranchLabels) labelWidth = Math.Max(labelWidth, rightReserve);
+        // Close columns can leave a wide tag past the frame even after the first commit, so the gutter grows until every tag fits.
+        // A tag wider than the whole block cannot fit, and moving the commits for it would push them out of the frame.
+        var tagGutter = labelWidth; var tagRoom = content.Width - rightReserve;
+        for (var index = 0; index < tagHalves.Length; index++) {
+            var along = lastColumn == 0 ? 0 : columns[index] / (double)lastColumn;
+            if (tagHalves[index] > 0 && tagHalves[index] <= tagRoom && along < 1) tagGutter = Math.Max(tagGutter, (tagHalves[index] - along * tagRoom) / (1 - along));
+        }
+        labelWidth = tagGutter;
         var plotX = content.X + labelWidth;
         var plotWidth = Math.Max(1, content.Width - labelWidth - rightReserve);
         var laneGap = orderedBranches.Count <= 1 ? 0 : Math.Min(68 * Math.Max(1, fontScale), Math.Max(34, availableHeight / orderedBranches.Count));
@@ -67,7 +80,6 @@ internal static partial class VisualBlockRendering {
 
         var placements = new List<GitGraphCommitPlacement>(graph.Commits.Count);
         var byId = new Dictionary<string, GitGraphCommitPlacement>(StringComparer.Ordinal);
-        var columns = GitGraphColumns(graph, out var lastColumn);
         var step = lastColumn == 0 ? 0 : plotWidth / lastColumn;
         for (var index = 0; index < graph.Commits.Count; index++) {
             var commit = graph.Commits[index];
@@ -87,8 +99,11 @@ internal static partial class VisualBlockRendering {
         _ => 6.5
     };
 
-    public static double GitFontSize(GitGraphLayout layout, ResolvedVisualTheme theme, string text, double defaultSize, double width) {
-        var preferred = defaultSize * layout.FontScale;
+    public static double GitFontSize(GitGraphLayout layout, ResolvedVisualTheme theme, string text, double defaultSize, double width) =>
+        GitFontSize(layout.FontScale, theme, text, defaultSize, width);
+
+    private static double GitFontSize(double fontScale, ResolvedVisualTheme theme, string text, double defaultSize, double width) {
+        var preferred = defaultSize * fontScale;
         var style = new TextStyle { Font = new FontSpec { Family = theme.FontFamily, Weight = 700 }, FontSize = preferred, LineHeight = 1 };
         var normalized = SingleLineText(text);
         return ChartTextFitting.FitFontSize(Math.Min(defaultSize, preferred), preferred, size => {
@@ -97,8 +112,15 @@ internal static partial class VisualBlockRendering {
         });
     }
 
-    public static GitTagMetrics GitTag(GitGraphLayout layout, ResolvedVisualTheme theme, string tag, double x, double y, double radius, double maximumWidth = 96) {
-        var font = GitFontSize(layout, theme, tag, 9.5, Math.Max(1, maximumWidth - 10));
+    // Wide enough for a cherry-pick tag, which names the commit it copies.
+    internal const double GitTagMaximumWidth = 160;
+
+    public static GitTagMetrics GitTag(GitGraphLayout layout, ResolvedVisualTheme theme, string tag, double x, double y, double radius, double maximumWidth = 96) =>
+        GitTag(layout.FontScale, theme, tag, x, y, radius, maximumWidth);
+
+    // The layout reserves room from the same measured badge that is drawn, including its minimum width.
+    private static GitTagMetrics GitTag(double fontScale, ResolvedVisualTheme theme, string tag, double x, double y, double radius, double maximumWidth) {
+        var font = GitFontSize(fontScale, theme, tag, 9.5, Math.Max(1, maximumWidth - 10));
         var scale = font / 9.5;
         var inset = Math.Min(5, 5 * scale);
         var style = new TextStyle { Font = new FontSpec { Family = theme.FontFamily, Weight = 700 }, FontSize = font, LineHeight = 1 };

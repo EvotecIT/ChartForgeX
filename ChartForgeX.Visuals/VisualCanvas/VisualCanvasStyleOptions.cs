@@ -72,6 +72,7 @@ public sealed partial class VisualCanvas {
         var colors = theme.Resolve(mode);
         style ??= new VisualCanvasStyleOptions();
         return new ResolvedVisualCanvasStyle {
+            Effects = theme.ResolveEffects(mode), TextHaloBase = colors.Background,
             FontFamily = theme.Typography.Family, MonospaceFontFamily = theme.Typography.MonospaceFamily,
             TileLabelSize = theme.Typography.TileLabelSize, TileValueSize = theme.Typography.TileValueSize,
             TileDetailSize = theme.Typography.TileDetailSize, TileTextScale = style.TileTextScale,

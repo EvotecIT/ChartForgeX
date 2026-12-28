@@ -1,0 +1,14 @@
+C4Container
+    title Container diagram
+    System_Ext(email_system, "E-Mail System", "The internal system", $tags="v1.0")
+    Person(customer, Customer, "A customer of the bank", $tags="v1.0")
+    Container_Boundary(c1, "Internet Banking") {
+        Container(spa, "Single-Page App", "JavaScript, Angular", "Provides the functions")
+        ContainerDb(database, "Database", "SQL Database", "Stores user records")
+        Container_Ext(backend_api, "API Application", "Java, Docker Container", "Provides via API")
+    }
+    Rel(customer, spa, "Uses", "HTTPS")
+    Rel(spa, backend_api, "Uses", "async, JSON/HTTPS")
+    Rel_Back(database, backend_api, "Reads from and writes to", "sync, JDBC")
+    Rel_Back(customer, email_system, "Sends e-mails to")
+    UpdateRelStyle(spa, backend_api, $textColor="red", $lineColor="red", $offsetX="-40", $offsetY="60")

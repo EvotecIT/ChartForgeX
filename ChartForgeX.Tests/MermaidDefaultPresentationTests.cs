@@ -100,7 +100,7 @@ public sealed class MermaidDefaultPresentationTests {
     [InlineData("classDiagram\nclass Repository~Item~ {\n +List~Item~ items\n +find() Item\n}", "Repository<Item>", 200)]
     [InlineData("classDiagram\nclass Store[\"Customer account with billing history and open invoices\"]", "Customer account with", 330)]
     [InlineData("classDiagram\nclass Store[\"Customer account with billing history, open invoices, payment reminders, delivery addresses and every contact who may place an order\"]", "Customer account with", 330)]
-    [InlineData("classDiagram\nclass Store[\"Orders\"] {\n +CalculateSomethingVeryLongAndDetailed(first, second, third, fourth) Task\n}", "+CalculateSomethingVeryLongAndDetailed(first, second, third, fourth) Task", 480)]
+    [InlineData("classDiagram\nclass Store[\"Orders\"] {\n +CalculateSomethingVeryLongAndDetailed(first, second, third, fourth) Task\n}", "+CalculateSomethingVeryLongAndDetailed(first, second, third, fourth) : Task", 480)]
     public void ClassAndEntityText_FitsItsBoxUpToABoundedWidth(string source, string whole, double widest) {
         foreach (var mode in new[] { ThemeMode.Light, ThemeMode.Dark }) {
             var artifact = Render(source, mode); var svg = XDocument.Parse(artifact.ToSvg());

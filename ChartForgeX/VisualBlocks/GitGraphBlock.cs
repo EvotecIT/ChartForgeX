@@ -100,6 +100,9 @@ public sealed class GitGraphCommit {
     /// <summary>Gets or sets the optional display label.</summary>
     public string Label { get => _label; set => _label = value ?? throw new ArgumentNullException(nameof(value)); }
 
+    /// <summary>Gets or sets whether this commit draws its caption when the graph shows commit labels.</summary>
+    public bool ShowLabel { get; set; } = true;
+
     /// <summary>Gets or sets the optional tag label.</summary>
     public string Tag { get => _tag; set => _tag = value ?? throw new ArgumentNullException(nameof(value)); }
 

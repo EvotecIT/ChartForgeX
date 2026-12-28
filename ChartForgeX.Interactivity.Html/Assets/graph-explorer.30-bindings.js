@@ -220,6 +220,7 @@
     root.setAttribute('data-cfx-graph-bound', 'true');
     bindGraphTheme(root);
     indexHitTesting(root, graphState(root));
+    rememberGraphStart(root);
     if (hasFeature(root, 'LevelOfDetail')) applyLod(root);
     else {
       const configured = attr(root, 'data-cfx-graph-renderer');
@@ -243,7 +244,7 @@
     syncClusterControls(root);
     syncFocusControls(root);
     if (hasFeature(root, 'HierarchyNavigation')) applyHierarchyView(root, attr(root, 'data-cfx-graph-hierarchy-root'), num(root, 'data-cfx-graph-hierarchy-depth', 2), { fit: false, restartPhysics: false });
-    if (hasFeature(root, 'Viewport')) fitViewport(root);
+    if (hasFeature(root, 'Viewport')) fitViewport(root, { automatic: true });
     bindGraphSurfaceResize(root);
     bindCanvasHitTesting(root);
     bindWebGlHitTesting(root);
@@ -315,7 +316,7 @@
     updateSelectionState(root);
     const restoredInteractionState = initializeGraphInteractionState(root);
     bindGraphStatePersistence(root);
-    if (!restoredInteractionState && hasFeature(root, 'RuntimePhysics') && hasFeature(root, 'Stabilization') && attr(root, 'data-cfx-physics-stabilization-enabled') !== 'false') startPhysics(root, { reason: 'initial-stabilization' });
+    if (!restoredInteractionState) startInitialPhysics(root, 'initial-stabilization');
     syncPhysicsControls(root);
     syncPhysicsConfigurator(root);
     bindGraphPrint(root);

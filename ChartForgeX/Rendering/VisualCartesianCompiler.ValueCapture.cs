@@ -13,7 +13,8 @@ internal static partial class VisualCartesianCompiler {
         ChartRange range, ChartRange? secondaryRange, ChartRange fullRange, ChartRange? fullSecondaryRange, ChartMapper map, ChartMapper? secondaryMap,
         ChartBarCoordinateMap coordinates, ChartStackLayout stacks, AxisLabelCache labels,
         VisualSceneBuilder.VisualValueBoundary first, VisualSceneBuilder.VisualValueBoundary last, ChartCartesianViewport? viewport, bool crowded) {
-        if (builder.PixelsOnly) return;
+        // Moving values would need their own gap width at every reading, so a chart with breaks keeps its drawn values.
+        if (builder.PixelsOnly || ChartAxisBreakValidation.HasBreaks(chart)) return;
         // This is an optional finite capture, not a new ordinary-render admission rule. Unsupported charts still render normally.
         if (viewport != null || chart.Options.IsSparkline || chart.UsesAdditionalValueAxes || ChartCartesianOrientation.IsHorizontal(chart) || chart.Series.Count == 0 || NeedsCompleteCartesianValues(chart)
             || chart.Annotations.Count != 0 || chart.PlotRegions.Count != 0 || chart.Options.Legend.ShowPoints

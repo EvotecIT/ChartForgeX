@@ -19,7 +19,7 @@ export function classFacts(db) {
   return {
     nodes: values(db.getClasses()).map(node => [node.id, node.label + (node.type ? `<${node.type}>` : ''),
       node.members.map(member => genericText((member.visibility ?? '') + member.id)),
-      node.methods.map(member => genericText((member.visibility ?? '') + member.id + '(' + (member.parameters ?? '') + ')' + (member.returnType ? ' ' + member.returnType : '')))]),
+      node.methods.map(member => genericText((member.visibility ?? '') + member.id + '(' + (member.parameters ?? '') + ')' + (member.returnType ? ' : ' + member.returnType : '')))]),
     relationships: db.getRelations().map(item => [item.relation.type1 === 4 ? '@interface' : item.id1,
       item.relation.type2 === 4 ? '@interface' : item.id2, marker(item.relation.type1), marker(item.relation.type2),
       item.relation.lineType === 0 ? 'Solid' : 'Dashed', item.title ?? '', multiplicity(item.relationTitle1), multiplicity(item.relationTitle2)]),

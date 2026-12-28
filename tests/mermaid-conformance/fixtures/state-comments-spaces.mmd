@@ -1,0 +1,8 @@
+stateDiagram-v2
+    %% comment
+    state "Waiting for approval" as Wait
+    [*] --> Wait
+    Wait --> Wait : tick
+    state Decision <<choice>>
+    Wait --> Decision
+    Decision --> [*]

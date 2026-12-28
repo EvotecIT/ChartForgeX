@@ -38,7 +38,7 @@ internal static partial class SmokeTests {
         Assert(svg.Contains("data-group-icon-id=\"microsoft-ad:site\"", StringComparison.Ordinal), "Topology SVG should expose group icon ids.");
         Assert(svg.Contains("data-node-kind=\"Server\"", StringComparison.Ordinal), "Icon nodes should inherit their generic node kind from the icon definition.");
 
-        var html = chart.ToInteractiveHtmlPage(options);
+        var html = CompactAssetSources.Expand(chart.ToInteractiveHtmlPage(options));
         Assert(html.Contains("iconId: attr(element, 'data-node-icon-id')", StringComparison.Ordinal), "Topology HTML selection payloads should include node icon ids.");
         Assert(html.Contains("iconShape: attr(element, 'data-group-icon-shape')", StringComparison.Ordinal), "Topology HTML selection payloads should include group icon shapes.");
         Assert(chart.ToPng(options).Length > 64, "Topology PNG should render built-in and vendor icon nodes.");
@@ -76,7 +76,7 @@ internal static partial class SmokeTests {
         Assert(!svg.Contains(">DOM<", StringComparison.Ordinal), "Domain icons should use renderer-owned glyphs instead of fallback text.");
         Assert(!svg.Contains(">FSW<", StringComparison.Ordinal), "Vendor switch icons should use renderer-owned switch glyphs instead of fallback text.");
 
-        var html = palette.ToInteractiveHtmlPage(options);
+        var html = CompactAssetSources.Expand(palette.ToInteractiveHtmlPage(options));
         Assert(html.Contains("iconId: attr(element, 'data-node-icon-id')", StringComparison.Ordinal), "Interactive palette HTML should expose selected icon ids.");
         Assert(palette.ToPng(options).Length > 64, "Palette charts should render to PNG.");
     }
@@ -106,7 +106,7 @@ internal static partial class SmokeTests {
         Assert(svg.Contains("href=\"data:image/png;base64,", StringComparison.Ordinal), "SVG should embed the detached vendor artwork shared with native PNG output.");
         Assert(!svg.Contains(">ADF<", StringComparison.Ordinal), "Artwork-backed icons should not fall back to compact text symbols in SVG.");
 
-        var html = palette.ToInteractiveHtmlPage(renderOptions);
+        var html = CompactAssetSources.Expand(palette.ToInteractiveHtmlPage(renderOptions));
         Assert(html.Contains("iconArtwork: attr(element, 'data-node-icon-artwork')", StringComparison.Ordinal), "Interactive palette payloads should include artwork type metadata.");
 
         var json = pack.ToJsonManifest();

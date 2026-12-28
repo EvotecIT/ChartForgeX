@@ -64,6 +64,8 @@ public sealed partial class MermaidArchitectureCaptionTests {
     [InlineData("database", "common:database", TopologyNodeKind.Database)]
     [InlineData("server", "common:server", TopologyNodeKind.Server)]
     [InlineData("cloud", "cloud:cloud", TopologyNodeKind.Cloud)]
+    [InlineData("disk", "common:storage", TopologyNodeKind.Storage)]
+    [InlineData("internet", "network:wan-link", TopologyNodeKind.Network)]
     public void ExactBuiltinsReachExistingGroupAndNodeGlyphOwnersAndPortableCatalogIdentity(string token, string id, TopologyNodeKind kind) {
         var source = "architecture-beta\ngroup g(" + token + ")[Group]\nservice a(" + token + ")[Node] in g";
         var rendered = MermaidRenderer.Render(source); Assert.Empty(rendered.Diagnostics);
@@ -78,8 +80,8 @@ public sealed partial class MermaidArchitectureCaptionTests {
     }
 
     [Theory]
-    [InlineData("disk")] [InlineData("internet")] [InlineData("logos:custom")]
-    public void UnmappedBuiltinsAndPacksRemainRawDiagnosedAndInert(string token) {
+    [InlineData("unknown")] [InlineData("logos:custom")]
+    public void UnmappedNamesAndPacksRemainRawDiagnosedAndInert(string token) {
         var source = "architecture-beta\ngroup g(" + token + ")[Group]\nservice a(" + token + ")[Node] in g";
         var parsed = new MermaidParser().ParseArchitecture(source); Assert.False(parsed.HasErrors);
         Assert.Equal(new[] { 2, 3 }, parsed.Diagnostics.Select(diagnostic => diagnostic.Span.Line));

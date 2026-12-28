@@ -1,0 +1,13 @@
+{
+  "name": "chartforgex-compact-assets",
+  "private": true,
+  "description": "Build-only tool that writes the compact runtimes and stylesheets embedded in ChartForgeX packages.",
+  "type": "module",
+  "scripts": {
+    "build": "node compact.mjs",
+    "check": "node compact.mjs --check"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

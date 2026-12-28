@@ -3,7 +3,7 @@
     const projection = chartXProjection(root), axis = root._cfxDataProjection?.x || root._cfxStandaloneViewport && projection;
     return projection && axis ? { ...axis, minimum: projection.fullMinimum, maximum: projection.fullMaximum,
       transformedMinimum: projection.transformedFullMinimum, transformedMaximum: projection.transformedFullMaximum,
-      timeSessions: projection.timeSessions, maximumInclusive: true, reversed: false } : null;
+      timeSessions: projection.timeSessions, axisBreaks: projection.axisBreaks, maximumInclusive: true, reversed: false } : null;
   };
   const xNavigationWindow = (root, axis, minimum, maximum, maximumInclusive) => {
 

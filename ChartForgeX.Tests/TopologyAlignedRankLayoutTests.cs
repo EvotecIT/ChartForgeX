@@ -240,7 +240,9 @@ public sealed class TopologyAlignedRankLayoutTests {
     }
 
     private static int AssertLabelsNameTheirOwnEdge(PreparedTopology prepared, string name) {
-        var report = prepared.Analyze(); var labels = report.EdgeLabels;
+        // A label with an authored offset stands where its source put it.
+        var offset = new HashSet<string>(prepared.LayoutChart.Edges.Where(edge => edge.LabelOffsetX != 0 || edge.LabelOffsetY != 0).Select(edge => edge.Id), StringComparer.Ordinal);
+        var report = prepared.Analyze(); var labels = report.EdgeLabels.Where(label => !offset.Contains(label.EdgeId)).ToArray();
         var routes = report.Edges.Where(edge => edge.Points.Count > 1).ToDictionary(edge => edge.Id, edge => Segments(edge.Points).ToArray());
         foreach (var label in labels) {
             var centre = new ChartPoint(label.Bounds.X + label.Bounds.Width / 2, label.Bounds.Y + label.Bounds.Height / 2);
@@ -256,7 +258,7 @@ public sealed class TopologyAlignedRankLayoutTests {
             var own = (string)caption.Attribute("data-edge-id")!; var other = routes.Keys.Where(edge => edge != own).Select(edge => routes[edge].Min(leg => Distance(at, leg))).DefaultIfEmpty(double.MaxValue).Min();
             Assert.True(routes[own].Min(leg => Distance(at, leg)) < other - 1, name + ": a caption at an end of " + own + " is as near to another edge");
         }
-        return labels.Count;
+        return labels.Length;
     }
 
     private static ChartRect Box(TopologyGroup group) => new(group.X, group.Y, group.Width, group.Height);

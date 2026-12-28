@@ -17,6 +17,8 @@ internal sealed partial class VisualSceneBuilder {
     private readonly List<VisualDiagnostic> _diagnostics = new();
     private readonly List<VisualSemanticRegion> _regions = new();
     internal ChartDataProjection? DataProjection { get; set; }
+    /// <summary>Gets or sets the axis breaks this drawing shows, for its description.</summary>
+    internal IReadOnlyList<ChartAxisBreakFacts>? AxisBreaks { get; set; }
     // Chart preparation sets this logical-size floor; document/diagram scenes retain their authored text sizes.
     internal double MinimumTextSize { get; set; }
     /// <summary>Whether only pixels leave this scene; see <see cref="VisualRenderContext.PixelsOnly"/>. Facts that decide paint are still captured.</summary>

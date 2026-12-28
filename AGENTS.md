@@ -51,6 +51,10 @@ Release-only: `Build/Build-Project.ps1` (packages via `Build/project.build.json`
   `ChartForgeX.Interactivity.Html/Assets/` are built from the `*.source`
   fragments by `./Build/Sync-InteractiveAssets.ps1 -PowerForgeCliPath
   <PowerForge.Web.Cli.dll>` (`-Check` compares only). Edit the fragments.
+- `Assets/compact/*` in `ChartForgeX.Interactivity.Html/` and
+  `ChartForgeX/Topology/` are the files that ship. After changing any graph,
+  topology, diagram or adapter script or stylesheet, run `npm ci && npm run build`
+  in `Build/CompactAssets` (sources are listed in `bundles.json`).
 - `ChartForgeX.Examples/visual-baseline.json` is the SVG/PNG baseline; refresh
   it only through `-UpdateVisualBaseline`.
 - Website gallery and visuals are generated; see `Website/AGENTS.md`.

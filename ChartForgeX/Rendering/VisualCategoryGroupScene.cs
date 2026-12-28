@@ -26,7 +26,7 @@ internal static class VisualCategoryGroupScene {
         for (var depth = depthCount - 1; depth >= 0; depth--) {
             var extent = 0d;
             foreach (var span in spans.Where(span => span.Run.Depth == depth)) {
-                if (!TryVisibleGroupSpan(span, minimum, maximum, value =>
+                if (!TryVisibleGroupSpan(axis, span, minimum, maximum, value =>
                     ChartScaleTransform.Normalize(value, minimum, maximum, axis) * trackLength, out var start, out var end)) continue;
                 var source = span.Run.Path[depth];
                 if (horizontal) {
@@ -78,7 +78,7 @@ internal static class VisualCategoryGroupScene {
             var entries = new List<(ChartCategoryGroupSpan Span, string Id, ChartRect Bounds, string Text, bool Shortened)>();
             foreach (var span in spans.Where(span => span.Run.Depth == depth)) {
                 var id = role + "-" + Number(depth) + "-" + Number(index++);
-                var visible = TryVisibleGroupSpan(span, minimum, maximum, coordinate, out var start, out var end);
+                var visible = TryVisibleGroupSpan(axis, span, minimum, maximum, coordinate, out var start, out var end);
                 hasVisibleGroup |= visible;
                 var bounds = !visible ? default : horizontal
                     ? new ChartRect(tier.Left, start, tier.Width, end - start)
@@ -155,14 +155,17 @@ internal static class VisualCategoryGroupScene {
         return string.Join("\n", fitted);
     }
 
-    private static bool TryVisibleGroupSpan(ChartCategoryGroupSpan span, double minimum, double maximum,
+    private static bool TryVisibleGroupSpan(ChartAxis axis, ChartCategoryGroupSpan span, double minimum, double maximum,
         Func<double, double> coordinate, out double start, out double end) {
         start = end = 0;
         var clippedStart = Math.Max(span.Start, minimum); var clippedEnd = Math.Min(span.End, maximum);
+        // An end inside a break stops at the kept side, and a group that lies in the break is not drawn.
+        if (axis.BreakAt(clippedStart) is { } first) clippedStart = first.To;
+        if (axis.BreakAt(clippedEnd) is { } last) clippedEnd = last.From;
         if (clippedEnd <= clippedStart) return false;
-        var first = coordinate(clippedStart); var last = coordinate(clippedEnd);
-        if (!ChartMath.IsFinite(first) || !ChartMath.IsFinite(last)) return false;
-        start = Math.Min(first, last); end = Math.Max(first, last);
+        var low = coordinate(clippedStart); var high = coordinate(clippedEnd);
+        if (!ChartMath.IsFinite(low) || !ChartMath.IsFinite(high)) return false;
+        start = Math.Min(low, high); end = Math.Max(low, high);
         return end > start;
     }
 

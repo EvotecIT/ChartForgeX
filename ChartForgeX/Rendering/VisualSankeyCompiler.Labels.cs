@@ -18,11 +18,20 @@ internal static partial class VisualSankeyCompiler {
             var nodes = model.Nodes.Where(n => n.Layer == layer).OrderBy(n => n.Y).ToArray(); if (nodes.Length == 0) continue;
             var column = columns[layer]; var bounds = column.Bounds;
             if (bounds.Width < 1) { builder.AddDiagnostic(new VisualDiagnostic("sankey.label-overflow", "No label column remains; full text is retained in node semantics.")); continue; }
-            foreach (var node in nodes) {
+            for (int index = 0; index < nodes.Length; index++) {
+                var node = nodes[index];
                 var anchor = new ChartPoint(column.Anchor, node.Y + node.Height / 2);
                 var text = labels[node.Index]; var style = styles[node.Index];
                 var height = Math.Min(bounds.Height, node.Height) - padding * 2;
                 var width = bounds.Width - padding * 2;
+                if (height <= 0) {
+                    // A bar thinner than its caption outline borrows the empty space up to its neighbours; placement still rejects collisions.
+                    var above = index == 0 ? bounds.Top : (nodes[index - 1].Y + nodes[index - 1].Height + node.Y) / 2;
+                    var below = index == nodes.Length - 1 ? bounds.Bottom : (node.Y + node.Height + nodes[index + 1].Y) / 2;
+                    height = Math.Min(anchor.Y - above, below - anchor.Y) * 2 - padding * 2;
+                    // At the plot edge the caption may sit wholly on the free side of its bar.
+                    if (index == 0 || index == nodes.Length - 1) height = Math.Max(height, below - above - padding * 2);
+                }
                 if (padding > 0 && (height <= 0 || width <= 0)) {
                     builder.AddDiagnostic(new VisualDiagnostic("sankey.label-overflow", "No outlined label interior remains; full text is retained in node semantics."));
                     continue;

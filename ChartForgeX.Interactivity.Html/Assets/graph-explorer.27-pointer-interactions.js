@@ -45,11 +45,11 @@
         const cluster = hitItem.nodeIds ? hitItem : state.clusters.find(item => item.el === (hitItem.el || hitItem));
         const members = state.nodes.filter(item => cluster && cluster.nodeIds.includes(item.id)).map(item => ({ node: item, x: item.x, y: item.y }));
         event.preventDefault(); stage.setPointerCapture?.(event.pointerId); root.dataset.cfxGraphLastPointerMode = 'group';
-        active = { mode: 'group', pointerId: event.pointerId, clusterId: cluster.id, startX: point.x, startY: point.y, members, moved: false, snapshot: captureGraphInteractionState(root, 'drag-start') };
+        active = { mode: 'group', pointerId: event.pointerId, clusterId: cluster.id, startX: point.x, startY: point.y, members, moved: false, snapshot: captureGraphInteractionState(root, 'drag-start'), starts: new Map(root.__cfxGraphLayoutStart) };
         select(root, cluster.el, { additive: event.ctrlKey || event.metaKey || event.shiftKey, toggle: false });
       } else if (node && hasFeature(root, 'DragNodes')) {
         event.preventDefault(); stage.setPointerCapture?.(event.pointerId); root.dataset.cfxGraphLastPointerMode = 'node';
-        active = { mode: 'node', pointerId: event.pointerId, nodeId: node.id, startX: point.x, startY: point.y, lastX: point.x, lastY: point.y, lastAt: performanceClock(), vx: 0, vy: 0, fixed: attr(node.el, 'data-node-fixed'), movingFixed: node.fixed, moved: false, snapshot: hasFeature(root, 'History') ? captureGraphInteractionState(root, 'drag-start') : null };
+        active = { mode: 'node', pointerId: event.pointerId, nodeId: node.id, startX: point.x, startY: point.y, lastX: point.x, lastY: point.y, lastAt: performanceClock(), vx: 0, vy: 0, fixed: attr(node.el, 'data-node-fixed'), movingFixed: node.fixed, moved: false, snapshot: hasFeature(root, 'History') ? captureGraphInteractionState(root, 'drag-start') : null, starts: new Map(root.__cfxGraphLayoutStart) };
         select(root, node.el, { additive: event.ctrlKey || event.metaKey || event.shiftKey, toggle: event.ctrlKey || event.metaKey || event.shiftKey });
         root.__cfxGraphPointerSelectionTick = Date.now(); root.__cfxGraphPointerSelectionId = node.id; root.__cfxGraphSuppressClickId = node.id;
       } else if (runtimeOverlay && (hitCanSelect || hitCanExpandBundle) && hitItem.el) {
@@ -107,7 +107,9 @@
         if (active.moved && event.type !== 'pointercancel') selectGraphItemsInBox(root, active.start, active.current, active.additive);
       }
       if (active.mode === 'group' && active.moved) {
-        checkpointGraphState(root, `Move cluster ${active.clusterId}`, active.snapshot);
+        checkpointGraphState(root, `Move cluster ${active.clusterId}`, active.snapshot, active.starts);
+        // The reader's arrangement ends the first layout, which would otherwise repeat without it.
+        setPhysicsReason(root, 'group-drag');
         persistGraphInteractionState(root, 'group-drag');
         emit(root, 'cfxgraphchange', { graphId: attr(root, 'data-cfx-graph-id'), source: 'group-drag', label: `Move cluster ${active.clusterId}`, nodeIds: active.members.map(member => member.node.id) });
       }
@@ -122,7 +124,7 @@
           releaseDraggedPhysicsNode(root, node);
           if (!graphPrefersReducedMotion(root) && attr(root, 'data-cfx-graph-reheat-drag') !== 'false' && hasFeature(root, 'RuntimePhysics')) reheatPhysics(root, 'drag-end', { fit: false });
           emit(root, 'cfxgraphdragend', { graphId: attr(root, 'data-cfx-graph-id'), nodeId: active.nodeId, fixed: node.fixed, behavior: release ? 'release-and-reheat' : 'pin-on-drop', vx: node.vx, vy: node.vy });
-          checkpointGraphState(root, `Move node ${active.nodeId}`, active.snapshot);
+          checkpointGraphState(root, `Move node ${active.nodeId}`, active.snapshot, active.starts);
           persistGraphInteractionState(root, 'node-drag');
           emit(root, 'cfxgraphchange', { graphId: attr(root, 'data-cfx-graph-id'), source: 'node-drag', label: `Move node ${active.nodeId}`, nodeId: active.nodeId, x: node.x, y: node.y });
         }

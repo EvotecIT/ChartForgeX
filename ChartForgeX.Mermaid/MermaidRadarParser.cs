@@ -105,6 +105,13 @@ internal static class MermaidRadarParser {
                 foreach (var axisId in curve.ValuesByAxisId.Keys) {
                     if (!axisIds.Contains(axisId)) Add(result, curve.Span.Line, curve.Span.Column, curve.Span.Length, MermaidDiagnosticSeverity.Error, "Radar curve '" + curve.Id + "' references unknown axis '" + axisId + "'.");
                 }
+                foreach (var axis in document.Axes) {
+                    MermaidResourceGuard.Checkpoint();
+                    if (curve.ValuesByAxisId.ContainsKey(axis.Id)) continue;
+                    // One error per curve keeps a large incomplete chart from producing axes x curves diagnostics.
+                    Add(result, curve.Span.Line, curve.Span.Column, curve.Span.Length, MermaidDiagnosticSeverity.Error, "Radar curve '" + curve.Id + "' has no value for axis '" + axis.Id + "'.");
+                    break;
+                }
             } else if (curve.OrderedValues.Count != document.Axes.Count) {
                 Add(result, curve.Span.Line, curve.Span.Column, curve.Span.Length, MermaidDiagnosticSeverity.Error, "Radar curve '" + curve.Id + "' must provide one ordered value per axis.");
             }

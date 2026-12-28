@@ -37,6 +37,11 @@ internal static partial class MermaidMindMapParser {
             MermaidResourceGuard.CheckDepth(stack.Count + 1, span);
             var node = ParseNode(text, document.Nodes.Count, stack.Count, span, result, nativeIconNodes);
             if (node == null) { document.RawStatements.Add(new MermaidRawStatement(text, span)); continue; }
+            if (stack.Count == 0 && document.Nodes.Count > 0) {
+                Invalid(span, result, "Mindmaps have one root; indent this node below it.");
+                document.RawStatements.Add(new MermaidRawStatement(text, span));
+                continue;
+            }
             MermaidResourceGuard.ReserveElements(1, span);
             node.ParentId = stack.Count == 0 ? null : stack[stack.Count - 1].Id;
             if (node.ParentId != null) MermaidResourceGuard.ReserveEdges(1, span);

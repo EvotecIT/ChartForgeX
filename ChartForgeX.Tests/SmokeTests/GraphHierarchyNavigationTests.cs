@@ -17,7 +17,8 @@ internal static partial class SmokeTests {
         scene.Options.Hierarchy.InitialDepth = 1;
         scene.Validate();
 
-        var html = scene.ToGraphExplorerHtmlFragment(options => options.RenderBackend = HtmlGraphRenderBackend.WebGl);
+        var html = CompactAssetSources.Expand(scene.ToGraphExplorerHtmlFragment(options => options.RenderBackend = HtmlGraphRenderBackend.WebGl));
+        html = CompactAssetSources.Expand(html);
         Assert(html.Contains("data-cfx-graph-renderer=\"webgl\"", StringComparison.Ordinal) && html.Contains("data-cfx-role=\"graph-webgl\"", StringComparison.Ordinal), "WebGL graph scenes should advertise and render a dedicated WebGL surface instead of silently routing to Canvas.");
         Assert(html.Contains("data-node-parent=\"identity\"", StringComparison.Ordinal) && html.Contains("data-cfx-graph-hierarchy-root=\"identity\"", StringComparison.Ordinal) && html.Contains("data-cfx-role=\"graph-breadcrumbs\"", StringComparison.Ordinal), "Hierarchy graph scenes should serialize parent links, initial view state, and breadcrumb navigation.");
         Assert(html.Contains("data-node-secondary-label=\"Core capability\"", StringComparison.Ordinal) && html.Contains("data-node-badge=\"12\"", StringComparison.Ordinal) && html.Contains("cfx-graph-node-status", StringComparison.Ordinal), "Detailed graph nodes should carry secondary labels, badges, and semantic status marks.");

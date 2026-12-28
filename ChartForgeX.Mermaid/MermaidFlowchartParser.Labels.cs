@@ -1,6 +1,3 @@
-using System;
-using System.Text.RegularExpressions;
-
 namespace ChartForgeX.Mermaid;
 
 internal static partial class MermaidFlowchartParser {

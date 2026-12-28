@@ -62,7 +62,7 @@ internal static partial class VisualCartesianCompiler {
         }
         internal IReadOnlyList<double> Ticks(ChartAxis axis, double minimum, double maximum) {
             var ticks = _fittedTicks.TryGetValue(axis, out var fitted) ? fitted
-                : _ticks.TryGetValue(axis, out var authored) ? ChartTicks.PreserveFormatting(authored, authored.Where(value => value >= minimum && value <= maximum).ToArray())
+                : _ticks.TryGetValue(axis, out var authored) ? ChartTicks.PreserveFormatting(authored, authored.Where(value => value >= minimum && value <= maximum && axis.BreakAt(value) == null).ToArray())
                 : ChartTicks.ForAxis(axis, minimum, maximum);
             ticks = ChartTimeScale.UniqueSessionTicks(axis, ticks);
             RefreshFormatter(axis, ticks);

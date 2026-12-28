@@ -1,0 +1,6 @@
+architecture-beta
+    service web(internet)[Web]
+    service app(server)[App]
+    service data(database)[Data]
+    web:R --> L:app
+    app:R --> L:data

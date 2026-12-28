@@ -125,7 +125,7 @@ public sealed class TopologyPathDecorationInterchangeTests {
     public void VersionOneCannotSilentlyDropPathsAndFutureVersionsStillFailWhileEmptyOutputKeepsVersionOne() {
         var json = JsonWithPath();
         Assert.Throws<NotSupportedException>(() => VisualArtifactInterchangeEnvelope.FromJson(json.Replace("\"version\":2", "\"version\":1")));
-        Assert.Throws<NotSupportedException>(() => VisualArtifactInterchangeEnvelope.FromJson(json.Replace("\"version\":2", "\"version\":3")));
+        Assert.Throws<NotSupportedException>(() => VisualArtifactInterchangeEnvelope.FromJson(json.Replace("\"version\":2", "\"version\":" + (VisualArtifactInterchangeEnvelope.CurrentVersion + 1))));
         var ordinaryChart = TopologyPathDecorationRecipe.Create("plain");
         ordinaryChart.Viewport.Padding = new TopologyViewport().Padding;
         var ordinaryPrepared = ordinaryChart.Prepare(); var ordinary = ordinaryPrepared.ToInterchangeEnvelope();

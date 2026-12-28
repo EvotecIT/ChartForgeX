@@ -14,7 +14,7 @@ public static partial class GalleryWriter {
         var hasWatermark = html.Contains("data-cfx-watermark", StringComparison.Ordinal);
         var hasExpectedOverflow = hasWatermark
             ? html.Contains("overflow:hidden", StringComparison.Ordinal)
-            : html.Contains("overflow:visible", StringComparison.Ordinal) || HasUnclippedNativeGrid(html, css)
+            : WithoutControlRules(html).Contains("overflow:visible", StringComparison.Ordinal) || HasUnclippedNativeGrid(html, css)
                 || HasClippedStaticArtifact(html, css) || HasBoundedInteractiveChart(html, css);
         var hasFlatBody = Regex.Matches(css, "(?:^|})\\s*body\\s*\\{(?<body>[^{}]*)}", RegexOptions.IgnoreCase)
             .Select(match => Regex.Match(match.Groups["body"].Value, "(?:^|;)\\s*background(?:-color)?\\s*:\\s*(?<color>[^;]+)", RegexOptions.IgnoreCase))
@@ -36,6 +36,10 @@ public static partial class GalleryWriter {
             (html.Contains("data-cfx-role=\"frame-card\"", StringComparison.Ordinal) || hasFlatBody || hasSceneBackground)
                 && !css.Contains("linear-gradient(", StringComparison.Ordinal) && !css.Contains("radial-gradient(", StringComparison.Ordinal));
     }
+
+    // Overflow on a crosshair, legend icon, graph or diagram control says nothing about the page or the chart's host.
+    private static string WithoutControlRules(string html) =>
+        Regex.Replace(html, "\\.cfx-(?:crosshair|dashboard-legend__item|diagram-stage|graph-)[^{}<]*\\{[^{}]*}", string.Empty);
 
     // Auto pages write colours as custom properties with a literal fallback: var(--name, #rrggbb) is a solid paint too.
     private static bool IsPaint(string value) {
@@ -126,22 +130,23 @@ public static partial class GalleryWriter {
             || !double.TryParse(nativeHeight.Groups["size"].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out var height)
             || !double.IsFinite(width) || !double.IsFinite(height) || width <= 0 || height <= 0
             || width != double.Parse(bounds[2], CultureInfo.InvariantCulture) || height != double.Parse(bounds[3], CultureInfo.InvariantCulture)) return false;
-        var selector = ".cfx-interactive-chart[data-cfx-responsive-layout=\"" + layout.Groups["layout"].Value + "\"] .cfx-stage svg";
+        var selector = ".cfx-interactive-chart[data-cfx-responsive-layout=" + layout.Groups["layout"].Value + "] .cfx-stage svg";
         var sizing = InteractiveCssRuleBodies(css, selector).FirstOrDefault(body => HasInteractiveCssDeclaration(body, "width", "100%"));
         if (sizing == null) return false;
         if (layout.Groups["layout"].Value != "readable")
             return HasInteractiveCssDeclaration(sizing, "max-width", "100%") && HasInteractiveCssDeclaration(sizing, "height", "auto");
-        return sizing.Contains("min-width: min(var(--cfx-native-width, 640px), 38rem)", StringComparison.Ordinal)
-            && InteractiveCssRuleBodies(css, ".cfx-interactive-chart[data-cfx-responsive-layout=\"readable\"] .cfx-stage")
+        return Regex.IsMatch(sizing, "(?:^|;)\\s*min-width\\s*:\\s*min\\(var\\(--cfx-native-width,\\s*640px\\),\\s*38rem\\)")
+            && InteractiveCssRuleBodies(css, ".cfx-interactive-chart[data-cfx-responsive-layout=readable] .cfx-stage")
                 .Any(body => HasInteractiveCssDeclaration(body, "overflow-x", "auto"));
     }
 
     private static string InteractiveAttribute(string element, string name) =>
         Regex.Match(element, "(?:^|\\s)" + Regex.Escape(name) + "=\"(?<value>[^\"]+)\"").Groups["value"].Value;
 
+    // Compact stylesheets drop the quotes around simple attribute values.
     private static IEnumerable<string> InteractiveCssRuleBodies(string css, string selector) =>
         Regex.Matches(Regex.Replace(css, "/\\*[\\s\\S]*?\\*/", string.Empty), "(?<selectors>[^{}]+)\\{(?<body>[^{}]*)}")
-            .Where(rule => rule.Groups["selectors"].Value.Split(',').Any(item => item.Trim() == selector))
+            .Where(rule => rule.Groups["selectors"].Value.Split(',').Any(item => item.Trim().Replace("\"", string.Empty, StringComparison.Ordinal) == selector))
             .Select(rule => rule.Groups["body"].Value);
 
     private static bool HasInteractiveCssDeclaration(string body, string property, string value) =>

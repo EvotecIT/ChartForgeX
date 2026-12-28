@@ -213,8 +213,8 @@ public sealed class TopologyScenarioPlaybackTests {
         Assert.Contains("&quot;interaction&quot;:&quot;response&quot;", html, StringComparison.Ordinal);
         Assert.Contains("&quot;source&quot;:&quot;DC02&quot;", html, StringComparison.Ordinal);
         Assert.Contains("&quot;payloadFormat&quot;:&quot;json&quot;", html, StringComparison.Ordinal);
-        Assert.Contains("renderScenarioPayload", html, StringComparison.Ordinal);
-        Assert.Contains("syncScenarioSequence", html, StringComparison.Ordinal);
+        Assert.Contains("renderScenarioPayload", CompactAssetSources.Expand(html), StringComparison.Ordinal);
+        Assert.Contains("syncScenarioSequence", CompactAssetSources.Expand(html), StringComparison.Ordinal);
         Assert.DoesNotContain("data-cfx-scenario-sequence=", ReplicationChart().ToInteractiveHtmlPage(), StringComparison.Ordinal);
     }
 
@@ -232,7 +232,7 @@ public sealed class TopologyScenarioPlaybackTests {
         Assert.Equal(topologyWidth * 0.875, Minimum("cfx-topology-min-width"), 1);
         Assert.Equal(sequenceWidth * 0.875, Minimum("cfx-sequence-min-width"), 1);
         Assert.Contains("max-width:" + Math.Max(topologyWidth, sequenceWidth).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + "px", html, StringComparison.Ordinal);
-        Assert.Contains("[data-cfx-text-size='kept'] .cfx-topology-viewport{overflow-x:auto", html, StringComparison.Ordinal);
+        Assert.Contains("[data-cfx-text-size=kept] .cfx-topology-viewport{overflow-x:auto", html, StringComparison.Ordinal);
         Assert.DoesNotContain("data-cfx-text-size=\"", chart.ToInteractiveHtmlPage(new TopologyRenderOptions().Html(html => html.ScenarioPanel())), StringComparison.Ordinal);
     }
     [Fact]

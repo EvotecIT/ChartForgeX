@@ -3,9 +3,10 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const adapter = path.resolve(__dirname, '../../ChartForgeX.Interactivity.Html');
-const manifest = fs.readFileSync(path.join(adapter, 'HtmlGraphExplorerAssets.cs'), 'utf8');
-const resources = [...manifest.matchAll(/"ChartForgeX\.Interactivity\.Html\.Assets\.([^"\r\n]+\.js)"/g)]
-  .map(match => ({ name: match[1], source: fs.readFileSync(path.join(adapter, 'Assets', match[1]), 'utf8') }));
+const bundles = require('../../Build/CompactAssets/bundles.json');
+const runtime = bundles.find(bundle => bundle.target.endsWith('/compact/graph-explorer.js'));
+const resources = runtime.sources
+  .map(file => ({ name: path.basename(file), source: fs.readFileSync(path.resolve(adapter, '..', file), 'utf8') }));
 
 // Probe private helpers inside their actual runtime owner. Loading manifest order
 // retains the shared adapter lifetime and every real helper dependency; no product

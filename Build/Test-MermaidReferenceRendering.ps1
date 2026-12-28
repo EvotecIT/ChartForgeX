@@ -39,6 +39,11 @@ try {
         $_.testName -like 'ChartForgeX.Tests.MermaidNotationReferenceRenderingTests.CurrentPinnedQuadrantUsesTheSameClassCascadeAndIndependentCaptionCoordinates*' -and $_.outcome -eq 'Passed'
     })
     if ($quadrantRows.Count -ne 4) { throw 'Quadrant source reference proof must execute compact/wide Light/Dark against the current pinned runtime.' }
+    $families = @(Get-ChildItem -LiteralPath (Join-Path $conformance 'fixtures') -Filter '*.mmd' | ForEach-Object { $_.BaseName.Split('-')[0] } | Sort-Object -Unique)
+    $familyRows = @($results.TestRun.Results.UnitTestResult | Where-Object {
+        $_.testName -like 'ChartForgeX.Tests.MermaidFamilyReferenceTests.VisibleWordsMatchCurrentMermaidExceptForRecordedDifferences*' -and $_.outcome -eq 'Passed'
+    })
+    if ($familyRows.Count -ne $families.Count * 2) { throw "The word comparison must cover all $($families.Count) fixture families in light and dark; $($familyRows.Count) rows passed." }
 } finally {
     foreach ($name in $variables) { [Environment]::SetEnvironmentVariable($name, $saved[$name]) }
 }

@@ -20,7 +20,7 @@ public sealed class MermaidClassSemanticNotationTests {
         var owner = document.Classes.Single(item => item.Id == "Store");
         Assert.Equal("Store<Item>", owner.Label);
         Assert.Equal("Domain.Core", owner.Namespace);
-        Assert.Equal(new[] { "+List<List<int>> values", "+lookup(int id, string key) Item", "+create() Item", "+int count", "+reset()" }, owner.Members.Select(item => item.DisplayText));
+        Assert.Equal(new[] { "+List<List<int>> values", "+lookup(int id, string key) : Item", "+create() : Item", "+int count", "+reset()" }, owner.Members.Select(item => item.DisplayText));
         Assert.True(owner.Members[1].IsMethod);
         Assert.True(owner.Members[1].IsAbstract);
         Assert.Equal('+', owner.Members[1].Visibility);
@@ -32,7 +32,7 @@ public sealed class MermaidClassSemanticNotationTests {
         Assert.Equal("Customer, account", document.Classes.Single(item => item.Id == "Customer").Label);
         var chart = Assert.IsType<TopologyChart>(direct.Artifact!.Model);
         var details = chart.Nodes.Single(node => node.Id == "Store").Details;
-        Assert.Equal(new[] { "+List<List<int>> values", "+int count", "+lookup(int id, string key) Item", "+create() Item", "+reset()" }, details.Select(detail => detail.Text));
+        Assert.Equal(new[] { "+List<List<int>> values", "+int count", "+lookup(int id, string key) : Item", "+create() : Item", "+reset()" }, details.Select(detail => detail.Text));
         Assert.True(details[2].StartsSection);
         Assert.True(details[2].TextStyle!.Italic);
         Assert.True(details[3].TextStyle!.Italic);
@@ -40,10 +40,10 @@ public sealed class MermaidClassSemanticNotationTests {
         Assert.True(details[4].TextStyle!.Underline);
         var prepared = chart.Prepare();
         var texts = prepared.Visual.Scene.Nodes.OfType<VisualSceneText>().Where(item => item.Role == "topology-node-detail").ToArray();
-        Assert.Contains(texts, item => item.Text.Style.Font.Italic && item.Text.Lines.Any(line => line.Text == "+lookup(int id, string key) Item"));
+        Assert.Contains(texts, item => item.Text.Style.Font.Italic && item.Text.Lines.Any(line => line.Text == "+lookup(int id, string key) : Item"));
         Assert.Equal(2, prepared.Visual.Scene.Nodes.Count(item => item.Role == "text-decoration"));
         var svg = XDocument.Parse(direct.Artifact.ToSvg());
-        Assert.Contains(svg.Descendants(), item => item.Name.LocalName == "text" && item.Value == "+lookup(int id, string key) Item" && (string?)item.Attribute("font-style") == "italic");
+        Assert.Contains(svg.Descendants(), item => item.Name.LocalName == "text" && item.Value == "+lookup(int id, string key) : Item" && (string?)item.Attribute("font-style") == "italic");
         Assert.DoesNotContain(svg.Descendants().Where(item => item.Name.LocalName == "text"), item => item.Value.EndsWith('*') || item.Value.EndsWith('$'));
         var fence = new MermaidVisualMarkupParser(BrowserProofFonts.MermaidOptions()).Parse("```mermaid\n" + source + "\n```");
         Assert.False(fence.HasErrors);

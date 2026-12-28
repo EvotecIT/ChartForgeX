@@ -83,6 +83,9 @@ public sealed class ChartDataFormLayoutTests {
         var plain = Drawing(chart);
         Assert.False(plain.TryGetProperty("live", out _) || plain.TryGetProperty("range", out _));
         // A chart over names has no period to zoom into and no age to trim by.
+        var numbers = Drawing(ChartDataScatterTests.Latency(20), new HtmlWidthSetOptions { LiveMaximumPoints = 40, LiveMaximumAge = TimeSpan.FromMinutes(1) }).GetProperty("live");
+        Assert.True(numbers.GetProperty("max").GetInt32() == 40 && !numbers.TryGetProperty("span", out _));
+
         var names = Drawing(Chart.Create().XLabels("A", "B").AddLine("Calls", ChartPoints.FromValues(1, 2)), new HtmlWidthSetOptions { LiveMaximumAge = TimeSpan.FromMinutes(1), RangeNavigation = true });
         Assert.False(names.TryGetProperty("live", out _) || names.TryGetProperty("range", out _));
         Assert.Throws<ArgumentOutOfRangeException>(() => new HtmlWidthSetOptions { LiveMaximumPoints = 0 });

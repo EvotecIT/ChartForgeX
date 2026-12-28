@@ -88,7 +88,7 @@ internal static partial class TopologyDenseRoutePlanner {
                 hash = hash * 31 + (edge.SourcePortId == null ? 0 : RuntimeHelpers.GetHashCode(edge.SourcePortId));
                 hash = hash * 31 + (edge.TargetPortId == null ? 0 : RuntimeHelpers.GetHashCode(edge.TargetPortId));
                 foreach (var point in edge.Waypoints) hash = Mix(Mix(hash, point.X), point.Y);
-                if (edge.TargetMarkerStyle != null) hash = Mix(Mix(Mix(hash, edge.TargetMarkerStyle.Scale), edge.TargetMarkerStyle.Offset), edge.TargetMarkerStyle.StrokeWidth ?? -1);
+                if (edge.TargetMarkerStyle != null) hash = Mix(Mix(Mix(Mix(hash, edge.TargetMarkerStyle.Scale), edge.TargetMarkerStyle.Offset), edge.TargetMarkerStyle.StrokeWidth ?? -1), edge.TargetMarkerStyle.Width);
 
             }
 

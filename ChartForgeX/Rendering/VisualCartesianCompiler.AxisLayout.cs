@@ -33,6 +33,7 @@ internal static partial class VisualCartesianCompiler {
         ChartStackLayout stacks, ChartBarCoordinateMap coordinates, ChartBubbleSizeScale? bubbleScale, VisualThemeColors colors,
         ChartAxisValueFormatter.Cache? categoryLabels, CartesianLabels labels, CategoryGroupSource? categoryGroups, bool expandMarkers,
         IReadOnlyList<AdditionalAxisState>? additional = null) {
+        PrepareAxisBreaks(chart, null, plot, range, secondaryRange, ChartCartesianOrientation.IsHorizontal(chart), range.Copy(), secondaryRange?.Copy());
         var dataRange = range.Copy();
         var secondaryDataRange = secondaryRange?.Copy();
         categoryLabels ??= new ChartAxisValueFormatter.Cache();
@@ -114,9 +115,11 @@ internal static partial class VisualCartesianCompiler {
                 }
             }
             RefreshCategoryDisplay(chart, context, builder, plot, viewport, range, colors, axisLabels);
+            PrepareAxisBreaks(chart, axisLabels, plot, range, secondaryRange, horizontal, dataRange, secondaryDataRange);
             FitCartesianTicks(chart, context, builder, plot, range, secondaryRange, colors, axisLabels, horizontal);
             // The full pass settles the clean value domain; a source viewport reuses it rather than re-snapping a window.
             if (expandMarkers) SnapValueDomains(chart, range, secondaryRange, axisLabels, horizontal);
+            PrepareAxisBreaks(chart, axisLabels, plot, range, secondaryRange, horizontal, dataRange, secondaryDataRange);
             if (!measureAxes || pass == maximumAxisPasses) break;
             var measured = horizontal ? MeasureHorizontalPlot(chart, context, builder, viewport, range, secondaryRange, colors, axisLabels)
                 : MeasurePlot(chart, context, builder, viewport, range, secondaryRange, colors, axisLabels);

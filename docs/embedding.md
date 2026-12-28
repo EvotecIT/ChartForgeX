@@ -99,12 +99,15 @@ Fluid output does not select fewer ticks, wrap labels again or change the number
 
 ## Page colours and fonts
 
-Interactive chart and dashboard pages embed Archivo and JetBrains Mono by
-default. If your host already registers either face, set `HostFontHashes`
-on the page options. Key the dictionary by `Archivo.woff2` and
+Self-contained pages embed Archivo, and JetBrains Mono when their text uses it.
+If your host already registers either face, set `HostFontHashes`
+on the chart, dashboard, graph explorer or diagram page options, or on
+`HtmlInteractiveTopologyRenderer`. Topology reports take the same dictionary as the last argument of
+`ToInteractiveHtmlPage(configureLocalization, hostFontHashes)`. Key the dictionary by `Archivo.woff2` and
 `JetBrainsMono.woff2` and supply the SHA-256 hex digest of each hosted file.
 ChartForgeX still embeds missing or different files. The host supplies the
-matching font rules and license notices.
+matching font rules and license notices. If the host doesn't register a font it
+promised, labels keep their drawn glyphs.
 
 ```csharp
 var fonts = new Dictionary<string, string> {

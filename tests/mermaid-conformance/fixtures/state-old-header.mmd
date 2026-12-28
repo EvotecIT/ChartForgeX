@@ -1,0 +1,5 @@
+stateDiagram
+    [*] --> Idle
+    Idle --> Busy : work
+    note right of Busy : Working
+    Busy --> [*]

@@ -114,7 +114,7 @@ public sealed partial class Chart : IVisualRenderable {
         var accessibility = Accessibility.Clone();
         accessibility.Name ??= !string.IsNullOrWhiteSpace(frame.Title) ? frame.Title
             : !string.IsNullOrWhiteSpace(Title) ? Title : Options.Labels.UntitledChart;
-        accessibility.Description ??= Options.Labels.Describe(ChartAccessibleDescription.Facts(this));
+        accessibility.Description ??= Options.Labels.Describe(ChartAccessibleDescription.Facts(this, builder.AxisBreaks));
         return new PreparedVisual(builder.Build(), accessibility,
             svgOptions: new VisualSvgOptions(colorVariables: Options.SvgColorVariables), xProjection: projection?.X, yProjection: projection?.Y,
             secondaryXProjection: projection?.SecondaryX, secondaryYProjection: projection?.SecondaryY, viewport: viewport,

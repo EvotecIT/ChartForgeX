@@ -1,0 +1,13 @@
+classDiagram
+    class Shape["Shape with a label"]
+    <<interface>> Shape
+    Shape : noOfVertices
+    Shape : draw()
+    class Color {
+        <<enumeration>>
+        RED
+        BLUE
+    }
+    class `Odd name!`
+    Shape --> Color
+    Color --> `Odd name!`

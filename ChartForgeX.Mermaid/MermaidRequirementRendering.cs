@@ -49,14 +49,18 @@ public static class MermaidRequirementRendering {
             if (!string.IsNullOrWhiteSpace(element.ElementType)) node.Metadata["mermaid.elementType"] = element.ElementType!;
             if (!string.IsNullOrWhiteSpace(element.DocumentReference)) node.Metadata["mermaid.docref"] = element.DocumentReference!;
             node.FitLabelToContent = true;
-            if (element.ElementType != null) node.Details.Add(new TopologyNodeDetail { Label = "type", Value = element.ElementType });
-            if (element.DocumentReference != null) node.Details.Add(new TopologyNodeDetail { Label = "docref", Value = element.DocumentReference });
+            if (element.ElementType != null) node.Details.Add(new TopologyNodeDetail { Label = "Type", Value = element.ElementType });
+            if (element.DocumentReference != null) node.Details.Add(new TopologyNodeDetail { Label = "Doc Ref", Value = element.DocumentReference });
             MermaidTopologyRendering.ApplyNodeStyle(node, element.Classes, MermaidStyleParser.Resolve(definitions, element.Classes, element.Styles, element.Span));
         }
 
         for (var index = 0; index < document.Relationships.Count; index++) {
             var relationship = document.Relationships[index];
-            chart.AddEdge("mermaid-requirement-edge-" + index.ToString(CultureInfo.InvariantCulture), relationship.SourceName, relationship.TargetName, relationship.RelationshipType, ToEdgeKind(relationship.RelationshipType), TopologyHealthStatus.Unknown, VisualLinkDirection.Forward, TopologyEdgeRouting.Orthogonal);
+            chart.AddEdge("mermaid-requirement-edge-" + index.ToString(CultureInfo.InvariantCulture), relationship.SourceName, relationship.TargetName, "«" + relationship.RelationshipType + "»", ToEdgeKind(relationship.RelationshipType), TopologyHealthStatus.Unknown, VisualLinkDirection.Forward, TopologyEdgeRouting.Orthogonal);
+            if (string.Equals(relationship.RelationshipType, "contains", StringComparison.OrdinalIgnoreCase)) {
+                chart.Edges[chart.Edges.Count - 1].Direction = VisualLinkDirection.None;
+                chart.Edges[chart.Edges.Count - 1].SourceMarker = TopologyMarkerKind.Containment;
+            }
             // Requirement notation: containment is solid, every traced relationship is dashed.
             chart.Edges[chart.Edges.Count - 1].LineStyle = string.Equals(relationship.RelationshipType, "contains", StringComparison.OrdinalIgnoreCase)
                 ? TopologyEdgeLineStyle.Solid : TopologyEdgeLineStyle.Dashed;
@@ -92,16 +96,22 @@ public static class MermaidRequirementRendering {
 
     private static string RequirementLabel(MermaidRequirementNode requirement) => requirement.Name;
 
-    private static string? RequirementSubtitle(MermaidRequirementNode requirement) => "«" + requirement.RequirementType + "»";
+    private static string? RequirementSubtitle(MermaidRequirementNode requirement) => "«" + Words(requirement.RequirementType) + "»";
 
     private static void AddRequirementDetails(TopologyNode node, MermaidRequirementNode requirement) {
-        if (requirement.RequirementId != null) node.Details.Add(new TopologyNodeDetail { Label = "id", Value = requirement.RequirementId });
-        if (requirement.Text != null) node.Details.Add(new TopologyNodeDetail { Label = "text", ValueContent = MermaidInlineCaption.Content(requirement.Text, markdownByDefault: true) });
-        if (requirement.Risk != null) node.Details.Add(new TopologyNodeDetail { Label = "risk", Value = requirement.Risk });
-        if (requirement.VerifyMethod != null) node.Details.Add(new TopologyNodeDetail { Label = "verifymethod", Value = requirement.VerifyMethod });
+        if (requirement.RequirementId != null) node.Details.Add(new TopologyNodeDetail { Label = "ID", Value = requirement.RequirementId });
+        if (requirement.Text != null) node.Details.Add(new TopologyNodeDetail { Label = "Text", ValueContent = MermaidInlineCaption.Content(requirement.Text, markdownByDefault: true) });
+        if (requirement.Risk != null) node.Details.Add(new TopologyNodeDetail { Label = "Risk", Value = Words(requirement.Risk) });
+        if (requirement.VerifyMethod != null) node.Details.Add(new TopologyNodeDetail { Label = "Verification", Value = Words(requirement.VerifyMethod) });
     }
 
-    private static string? ElementSubtitle(MermaidRequirementElement element) => "«element»";
+    // Source keywords such as functionalRequirement are identifiers; the card shows their names.
+    private static string Words(string keyword) {
+        var words = System.Text.RegularExpressions.Regex.Replace(keyword, "(?<=[a-z])(?=[A-Z])", " ");
+        return words.Length == 0 ? words : char.ToUpperInvariant(words[0]) + words.Substring(1);
+    }
+
+    private static string? ElementSubtitle(MermaidRequirementElement element) => "«Element»";
 
     private static TopologyLayoutDirection ToLayoutDirection(string? direction) {
         if (string.Equals(direction, "LR", StringComparison.OrdinalIgnoreCase)) return TopologyLayoutDirection.LeftToRight;

@@ -1,0 +1,146 @@
+[
+  {
+    "target": "ChartForgeX.Interactivity.Html/Assets/compact/graph-explorer.js",
+    "sources": [
+      "ChartForgeX.Interactivity.Html/Assets/adapter-lifetime.js",
+      "ChartForgeX.Interactivity.Html/Assets/adapter-shared.js",
+      "ChartForgeX.Interactivity.Html/Assets/graph-explorer.00-core.js",
+      "ChartForgeX.Interactivity.Html/Assets/graph-explorer.00-lifetime.js",
+      "ChartForgeX.Interactivity.Html/Assets/graph-explorer.01-document.js",
+      "ChartForgeX.Interactivity.Html/Assets/graph-explorer.02-geometry.js",
+      "ChartForgeX.Interactivity.Html/Assets/graph-explorer.02-edge-labels.js",
+      "ChartForgeX.Interactivity.Html/Assets/graph-explorer.02-label-obstacles.js",
+      "ChartForgeX.Interactivity.Html/Assets/graph-explorer.03-canvas-nodes.js",
+      "ChartForgeX.Interactivity.Html/Assets/graph-explorer.03-canvas-details.js",
+      "ChartForgeX.Interactivity.Html/Assets/graph-explorer.03-canvas-clusters.js",
+      "ChartForgeX.Interactivity.Html/Assets/graph-explorer.03-canvas-edges.js",
+      "ChartForgeX.Interactivity.Html/Assets/graph-explorer.04-webgl-geometry.js",
+      "ChartForgeX.Interactivity.Html/Assets/graph-explorer.04-webgl-details.js",
+      "ChartForgeX.Interactivity.Html/Assets/graph-explorer.04-webgl-nodes.js",
+      "ChartForgeX.Interactivity.Html/Assets/graph-explorer.04-webgl-cache.js",
+      "ChartForgeX.Interactivity.Html/Assets/graph-explorer.04-webgl.js",
+      "ChartForgeX.Interactivity.Html/Assets/graph-explorer.05-viewport.js",
+      "ChartForgeX.Interactivity.Html/Assets/graph-explorer.06-theme.js",
+      "ChartForgeX.Interactivity.Html/Assets/graph-explorer.09-performance.js",
+      "ChartForgeX.Interactivity.Html/Assets/graph-explorer.09-edge-bundles.js",
+      "ChartForgeX.Interactivity.Html/Assets/graph-explorer.10-layout.js",
+      "ChartForgeX.Interactivity.Html/Assets/graph-explorer.10-layout-frames.js",
+      "ChartForgeX.Interactivity.Html/Assets/graph-explorer.10-cluster-selection.js",
+      "ChartForgeX.Interactivity.Html/Assets/graph-explorer.10-neighborhood-plan.js",
+      "ChartForgeX.Interactivity.Html/Assets/graph-explorer.10-neighborhood.js",
+      "ChartForgeX.Interactivity.Html/Assets/graph-explorer.11-state-sync.js",
+      "ChartForgeX.Interactivity.Html/Assets/graph-explorer.12-overview.js",
+      "ChartForgeX.Interactivity.Html/Assets/graph-explorer.13-hierarchy.js",
+      "ChartForgeX.Interactivity.Html/Assets/graph-explorer.14-state-history.js",
+      "ChartForgeX.Interactivity.Html/Assets/graph-explorer.15-edge-hit-index.js",
+      "ChartForgeX.Interactivity.Html/Assets/graph-explorer.15-hit-testing.js",
+      "ChartForgeX.Interactivity.Html/Assets/graph-explorer.17-physics-profile.js",
+      "ChartForgeX.Interactivity.Html/Assets/graph-explorer.18-structural-physics.js",
+      "ChartForgeX.Interactivity.Html/Assets/graph-explorer.19-physics-telemetry.js",
+      "ChartForgeX.Interactivity.Html/Assets/graph-explorer.20-physics.js",
+      "ChartForgeX.Interactivity.Html/Assets/graph-explorer.21-physics-worker.js",
+      "ChartForgeX.Interactivity.Html/Assets/graph-explorer.21-physics-runtime.js",
+      "ChartForgeX.Interactivity.Html/Assets/graph-explorer.21-physics-main.js",
+      "ChartForgeX.Interactivity.Html/Assets/graph-explorer.22-layout-progress.js",
+      "ChartForgeX.Interactivity.Html/Assets/graph-explorer.25-layout-metrics.js",
+      "ChartForgeX.Interactivity.Html/Assets/graph-explorer.25-layout-quality.js",
+      "ChartForgeX.Interactivity.Html/Assets/graph-explorer.26-box-selection.js",
+      "ChartForgeX.Interactivity.Html/Assets/graph-explorer.27-pointer-interactions.js",
+      "ChartForgeX.Interactivity.Html/Assets/graph-explorer.28-svg-export.js",
+      "ChartForgeX.Interactivity.Html/Assets/graph-explorer.29-export-styles.js",
+      "ChartForgeX.Interactivity.Html/Assets/graph-explorer.29-selection.js",
+      "ChartForgeX.Interactivity.Html/Assets/graph-explorer.29-print.js",
+      "ChartForgeX.Interactivity.Html/Assets/graph-explorer.31-physics-configurator.js",
+      "ChartForgeX.Interactivity.Html/Assets/graph-explorer.31-physics-settings.js",
+      "ChartForgeX.Interactivity.Html/Assets/graph-explorer.32-manipulation.js",
+      "ChartForgeX.Interactivity.Html/Assets/graph-explorer.36-host-commands.js",
+      "ChartForgeX.Interactivity.Html/Assets/graph-explorer.37-hover-tip.js",
+      "ChartForgeX.Interactivity.Html/Assets/graph-explorer.39-patch-validation.js",
+      "ChartForgeX.Interactivity.Html/Assets/graph-explorer.40-api.js",
+      "ChartForgeX.Interactivity.Html/Assets/graph-explorer.30-bindings.js"
+    ]
+  },
+  {
+    "target": "ChartForgeX.Interactivity.Html/Assets/compact/graph-physics-worker.js",
+    "prefix": "(() => {\n",
+    "suffix": "  installGraphPhysicsWorker(self);\n})();\n",
+    "sources": [
+      "ChartForgeX.Interactivity.Html/Assets/graph-explorer.17-physics-profile.js",
+      "ChartForgeX.Interactivity.Html/Assets/graph-explorer.18-structural-physics.js",
+      "ChartForgeX.Interactivity.Html/Assets/graph-explorer.20-physics.js",
+      "ChartForgeX.Interactivity.Html/Assets/graph-explorer.21-physics-worker.js"
+    ]
+  },
+  {
+    "target": "ChartForgeX.Interactivity.Html/Assets/compact/graph-explorer.css",
+    "sources": [
+      "ChartForgeX.Interactivity.Html/Assets/graph-explorer.css",
+      "ChartForgeX.Interactivity.Html/Assets/graph-explorer.chrome.css",
+      "ChartForgeX.Interactivity.Html/Assets/graph-explorer.editor.css",
+      "ChartForgeX.Interactivity.Html/Assets/graph-explorer.print.css"
+    ]
+  },
+  {
+    "target": "ChartForgeX.Interactivity.Html/Assets/compact/graph-explorer.runtime.css",
+    "sources": [
+      "ChartForgeX.Interactivity.Html/Assets/graph-explorer.runtime.css"
+    ]
+  },
+  {
+    "target": "ChartForgeX.Interactivity.Html/Assets/compact/adapter-lifetime.js",
+    "sources": [
+      "ChartForgeX.Interactivity.Html/Assets/adapter-lifetime.js"
+    ]
+  },
+  {
+    "target": "ChartForgeX.Interactivity.Html/Assets/compact/adapter-native-text-export.js",
+    "sources": [
+      "ChartForgeX.Interactivity.Html/Assets/adapter-native-text-export.js"
+    ]
+  },
+  {
+    "target": "ChartForgeX.Interactivity.Html/Assets/compact/adapter-shared.js",
+    "sources": [
+      "ChartForgeX.Interactivity.Html/Assets/adapter-shared.js"
+    ]
+  },
+  {
+    "target": "ChartForgeX.Interactivity.Html/Assets/compact/topology-interaction.js",
+    "sources": [
+      "ChartForgeX.Interactivity.Html/Assets/topology-interaction.js"
+    ]
+  },
+  {
+    "target": "ChartForgeX.Interactivity.Html/Assets/compact/diagram-interaction.js",
+    "sources": [
+      "ChartForgeX.Interactivity.Html/Assets/diagram-interaction.js"
+    ]
+  },
+  {
+    "target": "ChartForgeX.Interactivity.Html/Assets/compact/diagram-interaction.css",
+    "sources": [
+      "ChartForgeX.Interactivity.Html/Assets/diagram-interaction.css"
+    ]
+  },
+  {
+    "target": "ChartForgeX.Interactivity.Html/Assets/compact/interactive.alignment.css",
+    "sources": [
+      "ChartForgeX.Interactivity.Html/Assets/interactive.alignment.css"
+    ]
+  },
+  {
+    "target": "ChartForgeX.Interactivity.Html/Assets/compact/interactive.css",
+    "sources": [
+      "ChartForgeX.Interactivity.Html/Assets/interactive.css",
+      "ChartForgeX.Interactivity.Html/Assets/interactive.chrome.css",
+      "ChartForgeX.Interactivity.Html/Assets/interactive.annotations.css",
+      "ChartForgeX.Interactivity.Html/Assets/interactive.schedule.css"
+    ]
+  },
+  {
+    "target": "ChartForgeX/Topology/Assets/compact/topology.css",
+    "sources": [
+      "ChartForgeX/Topology/Assets/topology.css"
+    ]
+  }
+]

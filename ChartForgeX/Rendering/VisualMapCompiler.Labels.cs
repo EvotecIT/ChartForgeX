@@ -85,7 +85,7 @@ internal static partial class VisualMapCompiler {
             if (!layer.IsVisible) continue;
             builder.Line(start.X, start.Y, end.X, end.Y, layer.ColorWithOpacity(), layer.StrokeWidth,
                 role: "dotted-map-label-leader" + layer.RoleSuffix,
-                paint: VisualChartPaint.Stroke(layer.IsHighlight ? SvgPaint.Literal(layer.ColorWithOpacity()) : paint.WithOpacity(layer.ColorWithOpacity(), layer.Opacity)));
+                paint: VisualChartPaint.Stroke(layer.HasOwnColor ? SvgPaint.Literal(layer.ColorWithOpacity()) : paint.WithOpacity(layer.ColorWithOpacity(), layer.Opacity)));
         }
     }
     private sealed class MapLabel {

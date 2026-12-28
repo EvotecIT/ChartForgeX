@@ -39,6 +39,10 @@ internal static partial class VisualCartesianCompiler {
             labels.SetFittedTicks(axis, timeTicks);
             return;
         }
+        if (axis.HasBreaks && axis.Scale == ChartScaleKind.Linear) {
+            FitBrokenAxisTicks(builder, axis, minimum, maximum, length, horizontal, style, gap, fallback, labels);
+            return;
+        }
         // Count data (every observation a whole number) reads in whole-number steps: no "2.5 incidents".
         if (labels.CountAxes.Contains(axis) && axis.Scale == ChartScaleKind.Linear && maximum - minimum >= 2) policy.IntegerTicks = true;
         // A snapped value axis (design rule 1) checks the captions it will actually paint: the candidate's clean ends

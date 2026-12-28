@@ -106,7 +106,7 @@ public sealed class MermaidStateStyleTests {
     }
 
     [Theory]
-    [InlineData("style A font-weight:bold", "font-weight")]
+    [InlineData("style A filter:url(#shade)", "filter")]
     [InlineData("style A fill:javascript:alert(1)", "fill")]
     [InlineData("classDef marked fill:url(https://example.test/paint)\nclass A marked", "fill")]
     public void UnsupportedOrUnsafeDeclarationsAreLocatedAndRetainedWithoutNativeApplication(string statement, string property) {

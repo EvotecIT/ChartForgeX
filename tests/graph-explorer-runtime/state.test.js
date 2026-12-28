@@ -24,8 +24,8 @@ function fixture() {
 test('snapshots preserve role-qualified selection and ignore selected decorative layers', () => {
   const {node,edge,root}=fixture(); node.classList.add('cfx-graph-selected');
   const decoration=element('graph-node-details',''); decoration.classList.add('cfx-graph-selected'); root.elements.push(decoration);
-  const runtime=new Function('items','attr','viewport','graphFocusSnapshot','hasFeature','graphState','syncSelectedEdgeLabels','emit','syncSelectionTooltip',source(['10-layout','10-cluster-selection','14-state-history'])+'\nreturn {captureGraphInteractionState,restoreGraphSelection,selectedItems};')(
-    items,attr,()=>({x:0,y:0,scale:1}),()=>null,()=>false,root=>root.state,()=>{},()=>{},()=>{});
+  const runtime=new Function('items','attr','viewport','graphFocusSnapshot','hasFeature','graphState','syncSelectedEdgeLabels','emit','syncSelectionTooltip','captureGraphPhysics',source(['10-layout','10-cluster-selection','14-state-history'])+'\nreturn {captureGraphInteractionState,restoreGraphSelection,selectedItems};')(
+    items,attr,()=>({x:0,y:0,scale:1}),()=>null,()=>false,root=>root.state,()=>{},()=>{},()=>{},()=>null);
   assert.deepEqual(runtime.selectedItems(root).map(({role,id})=>({role,id})),[{role:'graph-node',id:'shared'}]);
   const snapshot=runtime.captureGraphInteractionState(root);
   node.classList.remove('cfx-graph-selected'); runtime.restoreGraphSelection(root,snapshot.selection);
@@ -41,7 +41,7 @@ test('successful host document updates clear stale undo snapshots and rejected u
   const events=[];
   const apiSource=source(['40-api']);
   const patchSource=apiSource.slice(apiSource.indexOf('  const syncGraphEdgeAccessibleNames ='),apiSource.indexOf('  const graphExplorerApi ='));
-  const ignored=['stopWorkerPhysics','stopMainPhysics','upsertGraphCluster','upsertGraphEdge','syncSvgThemeColors','performanceGate','applyLayout','syncGraphItemTabStops'];
+  const ignored=['stopWorkerPhysics','stopMainPhysics','upsertGraphCluster','upsertGraphEdge','syncSvgThemeColors','performanceGate','applyLayout','syncGraphItemTabStops','syncGraphLayoutStart'];
   let observeHostUpdate=false;
   const environment={...graphMessageHelpers(),...Object.fromEntries(ignored.map(name=>[name,()=>{}])),graphApiRoot:target=>target,
     items,attr,setGraphAttribute:(item,name,value)=>{ if(value===undefined || value===null || value==='') delete item.attributes[name]; else item.setAttribute(name,value); },

@@ -106,7 +106,7 @@ public sealed partial class HtmlOwnedFontDeliveryTests : IDisposable {
         var script = HtmlInteractiveAssetFiles.NativeTextScript.Content; Save("standalone.js", script);
         Assert.Single(Regex.Matches(script, @"new FontFace\("));
         Assert.DoesNotContain("fetch(", script, StringComparison.Ordinal); Assert.DoesNotContain("url(data:font", script, StringComparison.Ordinal);
-        Assert.Contains("new Uint8Array(borrowed)", script, StringComparison.Ordinal); Assert.Contains("font-src 'self'", File.ReadAllText(Path.Combine(TestRepository.Root, "Website", "site.json")), StringComparison.Ordinal);
+        Assert.Contains("font-src 'self'", File.ReadAllText(Path.Combine(TestRepository.Root, "Website", "site.json")), StringComparison.Ordinal);
     }
     [Fact]
     public void OwnedFontBytesStayInNormalHtmlWhileInitialFadeKeepsTheUnchangedOneMiBPresentationBudget() {

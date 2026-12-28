@@ -56,6 +56,22 @@ public sealed class StaticDenseSeriesTests {
     }
 
     [Fact]
+    public void DenseLineKeepsAPointWithOnlyMarkOptions() {
+        var points = Signal(Dense);
+        points[700] = points[700].WithMarkOptions(new ChartMarkOptions(href: "/incident"));
+        var kept = Assert.Single(Points(Chart.Create().Size(800, 400).Legend(false).AddLine("Signal", points).ToSvg()));
+        Assert.Equal("700", (string?)kept.Attribute("data-cfx-point"));
+    }
+
+    [Fact]
+    public void DenseLineKeepsTheMarkerOfItsLastPoint() {
+        var chart = Line(Dense);
+        chart.Options.Lines.MarkerMode = ChartLineMarkerMode.Last;
+        var kept = Assert.Single(Points(chart.ToSvg()));
+        Assert.Equal((Dense - 1).ToString(CultureInfo.InvariantCulture), (string?)kept.Attribute("data-cfx-point"));
+    }
+
+    [Fact]
     public void DenseLineKeepsEveryAuthoredPoint() {
         var points = Signal(Dense);
         points[700] = points[700].WithMarkOptions(new ChartMarkOptions(href: "/incident", tooltip: "Outage"));

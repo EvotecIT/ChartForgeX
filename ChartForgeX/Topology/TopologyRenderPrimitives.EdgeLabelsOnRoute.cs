@@ -22,7 +22,7 @@ internal static partial class TopologyRenderPrimitives {
         edge.PathGeometry == null;
 
     /// <summary>The cards, tile captions, and group headers a label on a planned route must not cover.</summary>
-    private static List<LabelBox> RouteLabelObstacles(TopologyChart chart, TopologyRenderOptions options) {
+    private static List<LabelBox> RouteLabelObstacles(TopologyChart chart, TopologyRenderOptions options, bool groupBorders = true) {
         var boxes = new List<LabelBox>(chart.Nodes.Count * 2 + chart.Groups.Count);
         foreach (var node in chart.Nodes) {
             if (EffectiveNodeDisplayMode(node, options) == TopologyNodeDisplayMode.Hidden) continue;
@@ -39,7 +39,7 @@ internal static partial class TopologyRenderPrimitives {
         foreach (var group in chart.Groups) {
             foreach (var header in TopologyGroupHeader.PaintedParts(chart, group, options))
                 boxes.Add(LabelBox.FromBounds(header.Left - 2, header.Top - 2, header.Right + 2, header.Bottom + 2));
-            if (TopologyLayoutEngine.UsesReadableDenseLayout(chart)) continue;
+            if (!groupBorders || TopologyLayoutEngine.UsesReadableDenseLayout(chart)) continue;
             boxes.Add(LabelBox.FromBounds(group.X - 2, group.Y - 2, group.X + group.Width + 2, group.Y + 2));
             boxes.Add(LabelBox.FromBounds(group.X - 2, group.Y + group.Height - 2, group.X + group.Width + 2, group.Y + group.Height + 2));
             boxes.Add(LabelBox.FromBounds(group.X - 2, group.Y, group.X + 2, group.Y + group.Height));

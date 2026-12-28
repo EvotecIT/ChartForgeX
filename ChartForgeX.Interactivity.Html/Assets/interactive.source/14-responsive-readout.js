@@ -111,7 +111,14 @@
     });
     observer?.observe(root); listenChart(root, window, 'resize', queue);
     if (toolbar) observer?.observe(toolbar);
+    // Live text replaces the heading's drawn glyphs once its font has loaded, and its box places the card and heading.
+    const swap = typeof MutationObserver === 'undefined' || !headings.length ? null : new MutationObserver(records => {
+      if (records.some(record => record.target.getAttribute('display') !== record.oldValue)) queue();
+    });
+    headings.forEach(node => swap?.observe(node, { subtree: true, attributeFilter: ['display'], attributeOldValue: true }));
     if (printMedia?.addEventListener) listenChart(root, printMedia, 'change', refresh);
-    ownChartWork(root, () => { if (frame) cancelAnimationFrame(frame); observer?.disconnect(); heading.remove(); clearCard(); headings.forEach(node => node.style.visibility = visibility.get(node)); if (toolbarHeight) root.style.setProperty('--cfx-toolbar-height', toolbarHeight); else root.style.removeProperty('--cfx-toolbar-height'); });
+    ownChartWork(root, () => { if (frame) cancelAnimationFrame(frame); observer?.disconnect(); swap?.disconnect(); heading.remove(); clearCard(); headings.forEach(node => node.style.visibility = visibility.get(node)); if (toolbarHeight) root.style.setProperty('--cfx-toolbar-height', toolbarHeight); else root.style.removeProperty('--cfx-toolbar-height'); });
     refresh();
+    // Browser text and the toolbar take their final size when the page font arrives, without any of the changes above.
+    if (document.fonts?.status === 'loading') document.fonts.ready.then(queue);
   };
