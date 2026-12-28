@@ -120,6 +120,8 @@ public sealed class AxisBreakTests {
         { "axis maximum", chart => chart.YAxis(axis => axis.Break(1300, 1500).Bounds(0, 1400)) },
         { "have a width", chart => chart.XAxis(axis => axis.Break(1.2, 1.8)) },
         { "time spacing", chart => chart.XAxis(axis => axis.TimeScale().Break(5, 6).TimeSpacing(ChartTimeSpacing.Ordinal)) },
+        { "too narrow", chart => chart.XAxis(axis => axis.Scale = ChartScaleKind.Logarithmic).XAxis(axis => axis.Break(1e18, 1e18 + 128)).Series[0].Kind = ChartSeriesKind.Line },
+        { "every series uses the secondary one", chart => chart.YAxis(axis => axis.Break(120, 1100)).Series[0].ValueAxis = ChartAxisSide.Secondary },
         { "sparkline", chart => chart.YAxis(axis => axis.Break(120, 1100)).Sparkline() },
         { "every series", chart => chart.YAxis(axis => axis.Break(120, 1100)).AddLine("Rate", new[] { new ChartPoint(1, 2), new ChartPoint(2, 3) }).Series[1].ValueAxis = ChartAxisSide.Secondary }
     };

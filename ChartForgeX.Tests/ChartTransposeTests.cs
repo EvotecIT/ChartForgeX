@@ -109,10 +109,12 @@ public sealed class ChartTransposeTests {
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void LinesAskedForByOneAxisKeepTheirStrength(bool horizontal) {
-        var chart = (horizontal ? Base().AddHorizontalBar("A", Data) : Base().AddBar("A", Data)).GridLineStyle(grid => grid.ShowHorizontalLines(false).ShowVerticalLines(false))
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public void LinesAskedForByOneAxisKeepTheirStrength(bool horizontal, bool defaultGrid) {
+        var chart = (horizontal ? Base().AddHorizontalBar("A", Data) : Base().AddBar("A", Data)).GridLineStyle(grid => grid.ShowHorizontalLines(defaultGrid).ShowVerticalLines(false))
             .XAxis(axis => axis.Grid = new ChartAxisGridStyle { ShowLines = true }).YAxis(axis => axis.Grid = new ChartAxisGridStyle { ShowLines = true });
         // Value and category lines, wherever their axis stands.
         static (byte, byte) Strengths(Chart chart, bool across) {

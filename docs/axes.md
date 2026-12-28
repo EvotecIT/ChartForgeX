@@ -115,7 +115,7 @@ chart.YAxis(axis => axis.Break(120, 1100));                         // numeric
 chart.XAxis(axis => axis.Break(shutdownStart, shutdownEnd));        // time
 ```
 
-The range closes to a gap 12 drawing units wide, marked by two zigzag lines across the plot. The mark can't be
+The range closes to a gap 12 drawing units wide (less when several gaps would take over 40% of the axis), marked by two zigzag lines across the plot. The mark can't be
 turned off, and the accessible description names every break. Both ends stay on the axis; only values strictly
 between them are cut. The scale is the same on both sides, and automatic ticks use one step throughout.
 An axis takes up to 20 breaks that don't touch each other. They work on linear, logarithmic, symmetric

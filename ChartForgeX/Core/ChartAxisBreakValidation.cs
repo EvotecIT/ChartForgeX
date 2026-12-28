@@ -23,6 +23,8 @@ internal static class ChartAxisBreakValidation {
         if (horizontal && chart.Options.SecondaryYAxis.HasBreaks || !horizontal && chart.Options.SecondaryXAxis.HasBreaks || !secondary && (chart.Options.SecondaryXAxis.HasBreaks || chart.Options.SecondaryYAxis.HasBreaks))
             throw new InvalidOperationException("A secondary axis has breaks, but no series uses that axis. Break the axis the series use.");
         var primaryValue = ChartCartesianOrientation.ValueAxis(chart, ChartAxisSide.Primary); var secondaryValue = ChartCartesianOrientation.ValueAxis(chart, ChartAxisSide.Secondary);
+        if (primaryValue.HasBreaks && secondary && chart.Series.All(series => series.ValueAxis == ChartAxisSide.Secondary))
+            throw new InvalidOperationException("The primary value axis has breaks, but every series uses the secondary one, whose values the gap would hide. Break the axis the series use.");
         if ((primaryValue.HasBreaks || secondaryValue.HasBreaks) && (chart.UsesAdditionalValueAxes
             || secondary && chart.Series.Any(series => series.ValueAxis == ChartAxisSide.Primary)))
             throw new NotSupportedException("A value axis can be broken only when every series uses it: one gap across the plot would mean a different range on every value axis.");
@@ -51,6 +53,8 @@ internal static class ChartAxisBreakValidation {
                 throw new InvalidOperationException("The break " + Range(axis, item) + " of the " + name + " must belong to the axis's " + axis.LogarithmicDomainName + " logarithmic domain.");
             else if (axis.Scale == ChartScaleKind.Time && item.From < 0)
                 throw new InvalidOperationException("Breaks of a time axis require instants on or after 1899-12-30.");
+            else if (!(ChartScaleTransform.Scale(item.To, axis) > ChartScaleTransform.Scale(item.From, axis)))
+                throw new InvalidOperationException("The break " + Range(axis, item) + " of the " + name + " is too narrow for the axis's scale to tell its ends apart.");
         if (axis.Min is double minimum) Require(axis, name, minimum, "the axis minimum");
         if (axis.Max is double maximum) Require(axis, name, maximum, "the axis maximum");
     }

@@ -69,9 +69,8 @@ public sealed partial class Chart {
     // The default grid follows the value axis in both directions. An authored combination moves with its axes.
     private void TransposeGrid(bool horizontal) {
         var style = Options.GridLineStyle;
-        if (style.ShowHorizontalLines && !style.ShowVerticalLines) return;
-        if (!style.ShowHorizontalLines && !style.ShowVerticalLines) {
-            // Only an axis's own setting draws lines here. The value axis keeps the horizontal opacity in both directions, so the categories keep theirs.
+        if (!style.ShowVerticalLines) {
+            // Only its own setting draws category lines here. The value axis keeps the horizontal opacity in both directions, so the categories keep theirs.
             var category = horizontal ? Options.YAxis : Options.XAxis;
             if (category.Grid is { ShowLines: true, Opacity: null } own) {
                 var kept = own.Clone(); kept.Opacity = horizontal ? style.HorizontalOpacity : style.VerticalOpacity; category.Grid = kept;
