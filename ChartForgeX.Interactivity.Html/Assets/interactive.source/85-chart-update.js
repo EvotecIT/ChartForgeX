@@ -90,7 +90,7 @@
       highlight: captureHostHighlight(root, sameSource),
       ownedFocus: !!active && root.contains(active), comparePage: root._cfxComparePage,
       legendOverflow: captureLegendOverflow(root, sameSource), viewport: getState(root),
-      mode: root.dataset.cfxMode, scenario: hasFeature(root, 'Scenarios') ? capturedScenario(root) : null
+      mode: root.dataset.cfxMode, scenario: hasFeature(root, 'Scenarios') ? capturedScenario(root) : null, movedFits: movedFits(root)
     };
   };
   const installChartSection = (root, next) => {

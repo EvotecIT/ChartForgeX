@@ -108,7 +108,7 @@
     if (payload.kind === 'reset') suspendPointerReadout(root);
     let moved;
     return requestNativePreparation(root, 'viewport', { ...payload, ...(valueDomain === 'visibleCategories' ? { valueDomain } : {}) }, {
-      eventPrefix: 'cfxviewport', resetView: payload.kind === 'reset', accepted,
+      eventPrefix: 'cfxviewport', resetView: payload.kind === 'reset',
       validate: next => {
         if (payload.axes.some(name => !chartAxisProjection(next, name)))
           throw new TypeError('Native reply: requested axis lost.');
@@ -117,8 +117,12 @@
         moved = cartesianAxisNames.filter(name => fittedAxis(root, name) && (payload.kind === 'pan' || !payload.axes.includes(name)));
         return payload.kind === 'reset' ? selectionSignature(root) : '';
       },
-      committed: (_, previousSelection) => {
+      // A bookmark replays from here, and tells linked charts which windows are the reader's.
+      accepted: () => {
         root._cfxMovedFits = moved.filter(name => nativeAxisChanged(chartAxisProjection(root, name)) && !preparedFit(root, name));
+        accepted?.();
+      },
+      committed: (_, previousSelection) => {
         if (payload.kind === 'reset') { emitHostEvent(root, 'cfxreset', {}); publishResetSelection(root, previousSelection); }
         if (sync) emitSync(root, { action: 'viewport', state: getState(root), xWindow: nativeXWindow(root), yWindow: nativeYWindow(root), viewport: nativeViewportWindows(root, true) });
       }

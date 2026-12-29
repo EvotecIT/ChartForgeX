@@ -295,6 +295,47 @@ public sealed class LinkedReaderWindowBrowserTests {
         AssertNoConsoleErrors(session);
     }
 
+    // Between two drags the drawing is replaced by something other than a viewport reply.
+    [BrowserTheory]
+    [InlineData("annotation")]
+    [InlineData("layout")]
+    public async Task ADraggedFitStaysFittedWhenTheDrawingIsReplaced(string replacement) {
+        if (!Enabled) return;
+        await using var session = await OpenDraggableAsync(false, replacement == "layout"); var page = session.Page;
+        await RunAsync(page, "()=>charts[0].setViewport({x:{minimum:3,maximum:6},valueDomain:'visibleCategories'})", 2);
+        await DragAsync(page, 0, false, 6, 4);
+        if (replacement == "annotation") {
+            await page.EvaluateAsync("()=>charts[0].applyAnnotationChange({operation:'remove',id:'note'})");
+            await page.WaitForFunctionAsync("()=>!charts[0].root.querySelector('.cfx-stage [data-cfx-annotation-id=note]')");
+        } else {
+            Assert.Equal("wide", await page.EvaluateAsync<string>("()=>charts[0].root.dataset.cfxAdaptiveDrawing"));
+            await page.SetViewportSizeAsync(420, 1400);
+            await page.WaitForFunctionAsync("()=>charts.every(chart=>chart.root.dataset.cfxAdaptiveDrawing==='narrow')");
+            await SettlePresentationAsync(page);
+        }
+        await DragAsync(page, 0, false, 6, 6);
+        await AssertValuesInViewAsync(page, 1, "x", "y");
+        AssertNoConsoleErrors(session);
+    }
+
+    // The drag kept the values fitted, but the bookmark names its own.
+    [BrowserFact]
+    public async Task ADraggedFitGivesWayToTheValuesOfABookmark() {
+        if (!Enabled) return;
+        await using var session = await OpenDraggableAsync(false); var page = session.Page;
+        await RunAsync(page, "()=>charts[0].setViewport({x:{minimum:3,maximum:6},valueDomain:'visibleCategories'})", 2);
+        await DragAsync(page, 0, false, 6, 4);
+        await RunAsync(page, """
+            ()=>charts[0].root.dispatchEvent(new CustomEvent('cfx-apply-state',{detail:{sync:true,snapshot:{version:2,
+                nativeViewport:{y:{minimum:20,maximum:60},valueDomain:'visibleCategories'}}}}))
+            """, 6);
+        foreach (var chart in new[] { 0, 1 }) {
+            Assert.Equal(20, Bound(await ViewAsync(page, chart), "y", "minimum"), 6);
+            Assert.Equal(60, Bound(await ViewAsync(page, chart), "y", "maximum"), 6);
+        }
+        AssertNoConsoleErrors(session);
+    }
+
     // A saved page zooms the categories with its buttons and wheel, and the values only with Shift.
     [BrowserTheory]
     [InlineData(false, "button")]

@@ -149,6 +149,7 @@
     // Retain reset dismissal.
     if (suspended) suspendPointerReadout(root);
     prepareAdaptiveRoot(root, lifetime);
+    if (keep) root._cfxMovedFits = state.movedFits;
     bindChart(root); window[Symbol.for('ChartForgeX.nativeTextExport')].mount(root, release => ownChartWork(root, release));
     if (edits) schedule.restore(root, edits);
     watchChartLifetimes(); restoreChartUpdateState(root, state, !!nativeKind && !preserveViewport);
