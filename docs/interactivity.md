@@ -864,7 +864,7 @@ var html = chart.ToInteractiveHtmlPage(options => {
 });
 ```
 
-Keyboard focus and explicit pins appear immediately and cancel pending pointer readouts. Escape closes the tooltip and guide without moving focus or the pointer, and the next mark shows them again. Pinned values close when Escape is pressed inside their chart. A dialog around the chart stays open while Escape closes the values of a focused mark. Hover emphasis, crosshair guides and dashboard synchronization remain immediate. The dashboard tooltip options apply the same delay to each child. Configuring a delay does not enable the `Tooltips` feature or affect native SVG and PNG exports.
+Keyboard focus and explicit pins appear immediately and cancel pending pointer readouts. Escape closes the tooltip and guide without moving focus or the pointer, and the next mark shows them again. Pinned values close when Escape is pressed inside their chart. While focus is inside the chart, a dialog around it stays open when Escape closes its values. Hover emphasis, crosshair guides and dashboard synchronization remain immediate. The dashboard tooltip options apply the same delay to each child. Configuring a delay does not enable the `Tooltips` feature or affect native SVG and PNG exports.
 
 The [light Graphite example](../Website/static/examples/generated/graphite-light-line-interactive.html) and [dark Graphite example](../Website/static/examples/generated/graphite-dark-line-interactive.html) use a 360 ms delay with shared readouts. Generate both with `dotnet run --project ChartForgeX.Examples -c Release -- --graphite-only`.
 ## Tooltip position
