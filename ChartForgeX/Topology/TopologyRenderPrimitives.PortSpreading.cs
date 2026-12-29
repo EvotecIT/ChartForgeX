@@ -65,13 +65,12 @@ internal static partial class TopologyRenderPrimitives {
         // UML markers are wider than the fine lines on ordinary topology cards.
         var units = TopologyPreparedNodeBasis.Units(node);
         var spacing = (node.Shape.HasValue ? 16 : EdgePortFanSpacing) * units;
-        var offset = FanOffset(related, index, spacing, node.Id, port, point);
         var maximum = port is TopologyEdgePort.Top or TopologyEdgePort.Bottom
             ? Math.Max(0, node.Width / 2 - EdgeEndpointSidePadding * units)
             : Math.Max(0, node.Height / 2 - EdgeEndpointSidePadding * units);
         if (TopologyNodeShapeGeometry.IsActor(node)) maximum = Math.Min(maximum,
             (port is TopologyEdgePort.Top or TopologyEdgePort.Bottom ? 14 : 26) * TopologyNodeShapeGeometry.ActorScale(node));
-        offset = Clamp(offset, -maximum, maximum);
+        var offset = Clamp(FanOffset(related, index, spacing, maximum, node.Id, port, point), -maximum, maximum);
         var spread = port switch {
             TopologyEdgePort.Top or TopologyEdgePort.Bottom => new ChartPoint(point.X + offset, point.Y),
             TopologyEdgePort.Left or TopologyEdgePort.Right => new ChartPoint(point.X, point.Y + offset),
@@ -81,7 +80,8 @@ internal static partial class TopologyRenderPrimitives {
     }
 
     // A planned route keeps its own end, so a fan that would land closer to one than its spacing opens on both sides of it instead.
-    private static double FanOffset(List<TopologyEdge> related, int index, double spacing, string nodeId, TopologyEdgePort port, ChartPoint point) {
+    // On a crowded side the ends share the room that is left, so none of them is pushed onto another at the side's limit.
+    private static double FanOffset(List<TopologyEdge> related, int index, double spacing, double room, string nodeId, TopologyEdgePort port, ChartPoint point) {
         double Even(int position) => (position - (related.Count - 1) / 2.0) * spacing;
         if (related[index].HasRouteEnds) return Even(index);
         var alongX = port is TopologyEdgePort.Top or TopologyEdgePort.Bottom;
@@ -96,8 +96,13 @@ internal static partial class TopologyRenderPrimitives {
         }
 
         if (!related.Where((candidate, i) => !candidate.HasRouteEnds && held.Any(place => Math.Abs(place - Even(i)) < spacing - 0.01)).Any()) return Even(index);
-        if (index < firstHeld) return held.Min() - (firstHeld - index) * spacing;
-        return held.Max() + related.Take(index + 1).Skip(firstHeld).Count(candidate => !candidate.HasRouteEnds) * spacing;
+        var free = related.Count - held.Count;
+        var roomBefore = held.Min() + room;
+        var roomAfter = room - held.Max();
+        double Step(int before) => Math.Min(spacing, Math.Min(before == 0 ? spacing : roomBefore / before, before == free ? spacing : roomAfter / (free - before)));
+        var split = Enumerable.Range(0, free + 1).OrderByDescending(before => Math.Round(Step(before), 3)).ThenBy(before => Math.Abs(before - firstHeld)).ThenBy(before => before).First();
+        var rank = related.Take(index).Count(candidate => !candidate.HasRouteEnds);
+        return rank < split ? held.Min() - (split - rank) * Step(split) : held.Max() + (rank - split + 1) * Step(split);
     }
 
     private static void PreserveOrthogonalEndpointLeg(TopologyEdge edge, List<ChartPoint> points, int adjacentIndex, TopologyEdgePort port, ChartPoint original, ChartPoint spread) {
