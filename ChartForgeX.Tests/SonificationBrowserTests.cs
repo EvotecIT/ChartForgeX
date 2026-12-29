@@ -394,16 +394,20 @@ public sealed class SonificationBrowserTests {
     }
 
     [BrowserTheory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task ANormalizedStackAnnouncesTheSharesThatSound(bool area) {
+    [InlineData(false, "en")]
+    [InlineData(true, "en")]
+    [InlineData(false, "en_US")]
+    public async Task ANormalizedStackAnnouncesTheSharesThatSound(bool area, string language) {
         if (!Enabled) return;
         // The larger value is the smaller share: 100 of 1000 against 2 of 2.
         var chart = Chart.Create().Size(640, 380).XLabels("Mon", "Tue");
         if (area) chart.AddStackedArea("A", ChartPoints.FromValues(100, 2)).AddStackedArea("B", ChartPoints.FromValues(900, 0));
         else chart.AddBar("A", ChartPoints.FromValues(100, 2)).AddBar("B", ChartPoints.FromValues(900, 0)).Bars(bars => bars.Mode = ChartBarMode.Stacked);
         foreach (var series in chart.Series) series.NormalizedTo = 100;
-        await using var session = await OpenPageAsync(Page(chart));
+        await using var session = await OpenPageAsync(chart.ToInteractiveHtmlPage(options => {
+            options.Localization.Language = language; // Intl rejects the underscore.
+            options.Interaction.Enable(ChartInteractionFeatures.Sonification);
+        }));
         await PressListenAsync(session.Page);
         await session.Page.WaitForFunctionAsync("() => tones().length >= 2");
         var tones = await TonesAsync(session.Page);

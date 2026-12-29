@@ -107,8 +107,10 @@
   };
   // A normalized stack sounds shares, whose order can differ from the values behind them, so the summary names the share first.
   const spokenValue = ({ root, k }, { node, y }) => {
-    const whole = Number(node.dataset.cfxNormalizedTo), value = k.valueText(node);
-    return whole ? new Intl.NumberFormat(root.lang || 'en', { style: 'percent', maximumFractionDigits: 1 }).format(y / whole) + ' (' + value + ')' : value;
+    const whole = node.dataset.cfxNormalizedTo, value = k.valueText(node);
+    if (!whole) return value;
+    const spoken = language => new Intl.NumberFormat(language, { style: 'percent', maximumFractionDigits: 1 }).format(y / whole) + ' (' + value + ')';
+    try { return spoken(root.lang); } catch { return spoken('en'); } // A page may name a language that Intl rejects, such as en_US.
   };
   const summarize = (view, plan, list, index) => {
     const { k } = view, category = point => k.categoryText(point.node);
