@@ -42,6 +42,7 @@ public sealed class MermaidGanttCalendarDateTests {
     [InlineData("YYYY-MM-DD HH:mm", "2028-02-14 12:00", "2028-02-15 12:00 2028-02-16 09:00", 5)]
     [InlineData("YYYY-MM-DD HH:mm", "2028-02-14 12:00", "2028-02-15 thursday 12:00", 5)]
     [InlineData("YYYY-MM-DD HH:mm Z", "2028-02-14 12:00 +00:00", "2028-02-15 00:30 +14:00", 4)]
+    [InlineData("YYYY-MM-DD X", "2028-02-14 1834142400", "2028-02-15 0", 4)]
     [InlineData("YYYY-MM-DD", "2028-02-14", "2028-02-15 12:00", 4)]
     [InlineData("DD/MM/YYYY HH:mm", "14/02/2028 12:00", "2028-02-15 09:00", 4)]
     [InlineData("YYYY-MM-DD HH:mm", "2028-02-14 12:00", "2028-02-15T12:00", 3)]
@@ -50,6 +51,8 @@ public sealed class MermaidGanttCalendarDateTests {
     // Mermaid ignores a whole date in any other format; the native reader takes the day it names.
     [InlineData("DD/MM/YYYY HH:mm", "14/02/2028 12:00", "15/02/2028 09:00", 4)]
     [InlineData("YYYY-MM-DDTHH:mm", "2028-02-14T12:00", "2028-02-15T09:00", 4)]
+    [InlineData("YYYY-MM-DD[T]HH:mm", "2028-02-14T12:00", "2028-02-15 2028-02-16T09:00", 5)]
+    [InlineData("YYYY-MM-DD[T]HH:mmZ", "2028-02-14T12:00Z", "2028-02-15T00:30+14:00", 4)]
     public void AnExclusionWithATimeRemovesTheWholeDay(string format, string start, string excluded, int days) {
         MermaidGanttDocument Read(string calendar) {
             var parsed = new MermaidParser().ParseGantt("gantt\ndateFormat " + format + "\n" + calendar + "\nWork :work," + start + ",3d\nNext :next,after work,1d\nGate :milestone,gate,after work,0d");
