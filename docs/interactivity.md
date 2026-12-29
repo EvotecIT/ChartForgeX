@@ -173,6 +173,8 @@ Use windows within the captured full domain. Zoom buttons change the category
 window (X, or Y on a horizontal bar chart); the wheel zooms around the pointer,
 and Shift-wheel targets the value axis. A two-finger pinch zooms both directions
 around the gesture center. Pan mode moves the window within the captured domain.
+Charts connected to a host zoom the same way, apart from the pinch. A connection
+that covers only one direction zooms that one with either gesture.
 With both Brush and Zoom enabled, a rectangular brush becomes an X/Y window.
 Reset restores the captured full domain. Legend toggles rescale the value axis
 to the remaining visible series, including range, box and error-bar extents;
@@ -234,8 +236,9 @@ brush or a controller call) and both charts have the same full value domain and
 scale. Otherwise each chart keeps fitting its own values, so zooming a chart
 that ends at 60 never cuts bars on a linked chart that ends at 80. A value axis
 that a legend toggle or the `visibleCategories` policy fitted isn't shared
-either, also after a pan has moved it. Resetting a chart, or zooming it out to its full view, returns every
-linked axis to that chart's own full range, even where the ranges differ.
+either, also after a pan has moved it or a pinch has zoomed the whole view.
+Resetting a chart, or zooming it out to its full view, returns every linked
+axis to that chart's own full range, even where the ranges differ.
 Bookmarks applied with `sync: true` follow the same rule in peers.
 
 Saved windows retain their captured value-domain policy, including in peer sync
@@ -1748,7 +1751,7 @@ While this policy has active or queued work, relative zoom/pan and other non-res
 The generated `--native-preparation-backpressure-only` examples show numeric and typed sections at compact/wide sizes in both themes. Their finite catalog is prepared by .NET before display and demonstrates callback admission and release; it is not a live data collector or a performance measurement. Hosts retain responsibility for ingestion cadence, data queues, native section tokens and retirement of old candidates.
 
 
-Zoom and pan contain logical `left` and `right`; explicit windows use `sourceViewport.x`, and reset omits bounds. Constrain logical positions through the committed drawing's `XProjection`. For explicit source bounds, call `ConstrainViewport(new ChartAxisWindow(minimum, maximum, maximumInclusive))` directly, then wrap the returned X window in `ChartCartesianViewport`, preserving null for full view. Toolbar zoom uses the plot centre; wheel zoom keeps the source coordinate beneath the pointer as its anchor.
+Zoom and pan contain logical `left` and `right`; explicit windows use `sourceViewport.x`, and reset omits bounds. Constrain logical positions through the committed drawing's `XProjection`. For explicit source bounds, call `ConstrainViewport(new ChartAxisWindow(minimum, maximum, maximumInclusive))` directly, then wrap the returned X window in `ChartCartesianViewport`, preserving null for full view. Toolbar zoom uses the plot centre; wheel zoom keeps the source coordinate beneath the pointer as its anchor. A zoom request's `axes` names the category axes among the connected ones, or the value axes for Shift-wheel, and only those change. After a pan it can also name the moved value axis with bounds beyond the full range, so `ConstrainViewport` returns null and the host fits that axis again.
 
 An external replacement on a managed connection must carry the replacement's matching native basis. A missing or empty token rejects before changing the committed section:
 
@@ -1786,7 +1789,7 @@ var viewport = new ChartCartesianViewport(
 var section = renderer.PrepareSection(chart, viewport, Configure);
 ```
 
-Connect with `controller.connectNative(callback, { basis: initialNativeToken, axes: ['x', 'secondaryY'] })`. Gesture axes must be a nonempty array of distinct exact physical names. Logical zoom/pan requests include that frozen array and the applicable `left/right` and/or `top/bottom` logical positions. Select the matching detached `XProjection`, `YProjection`, `SecondaryXProjection` or `SecondaryYProjection`; every slot uses `ChartAxisProjection`. Do not map a secondary value request through a primary inverse. Reset omits bounds and restores all full domains. Preserve each unrequested axis's committed request when preparing an ordinary reply.
+Connect with `controller.connectNative(callback, { basis: initialNativeToken, axes: ['x', 'secondaryY'] })`. Gesture axes must be a nonempty array of distinct exact physical names. Pan requests include that frozen array, zoom requests the axes they change, and both the applicable `left/right` and/or `top/bottom` logical positions. Select the matching detached `XProjection`, `YProjection`, `SecondaryXProjection` or `SecondaryYProjection`; every slot uses `ChartAxisProjection`. Do not map a secondary value request through a primary inverse. Reset omits bounds and restores all full domains. Preserve each unrequested axis's committed request when preparing an ordinary reply.
 
 `getViewport()` returns detached `x`, `y`, `secondaryX` and `secondaryY` windows, null for unavailable projections, and the optional `valueDomain`. `setViewport({ x: { minimum, maximum }, secondaryY: { minimum, maximum }, valueDomain: 'visibleCategories' })` requests source windows; either physical slot can be omitted. `getXWindow`/`setXWindow` and `getYWindow`/`setYWindow` remain primary physical-axis conveniences. Programmatic windows are explicit independently of gesture selection. Unsupported secondary slots reject without changing the committed scene.
 

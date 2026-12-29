@@ -295,6 +295,65 @@ public sealed class LinkedReaderWindowBrowserTests {
         AssertNoConsoleErrors(session);
     }
 
+    // A saved page zooms the categories with its buttons and wheel, and the values only with Shift.
+    [BrowserTheory]
+    [InlineData(false, "button")]
+    [InlineData(true, "button")]
+    [InlineData(false, "keyboard")]
+    [InlineData(false, "wheel")]
+    [InlineData(true, "wheel")]
+    [InlineData(false, "shift")]
+    [InlineData(true, "shift")]
+    public async Task ZoomingAConnectedChartSharesValuesOnlyWhenTheReaderAimsAtThem(bool horizontal, string input) {
+        if (!Enabled) return;
+        await using var session = await OpenDraggableAsync(horizontal); var page = session.Page;
+        var (category, value) = horizontal ? ("y", "x") : ("x", "y"); var values = input == "shift";
+        await RunAsync(page, $"()=>charts[0].setViewport({{{category}:{{minimum:2.5,maximum:6.5}},valueDomain:'visibleCategories'}})", 2);
+        var before = await ViewAsync(page, 0);
+        var chart = page.Locator(".cfx-interactive-chart").First; await chart.HoverAsync();
+        if (input == "button") await chart.Locator("[data-cfx-zoom=in]").ClickAsync();
+        else if (input == "keyboard") { await chart.Locator("[data-cfx-zoom=in]").FocusAsync(); await page.Keyboard.PressAsync("Enter"); }
+        else {
+            var box = await chart.Locator(".cfx-stage svg").First.BoundingBoxAsync();
+            await page.Mouse.MoveAsync(box!.X + box.Width / 2, box.Y + box.Height / 2);
+            if (values) await page.Keyboard.DownAsync("Shift");
+            await page.Mouse.WheelAsync(0, -240);
+            if (values) await page.Keyboard.UpAsync("Shift");
+        }
+        await RunAsync(page, "()=>{}", 4);
+        var zoomed = await ViewAsync(page, 0); var peer = await ViewAsync(page, 1);
+        if (values) {
+            Assert.Equal(Span(before, category), Span(zoomed, category), 6);
+            Assert.True(Span(zoomed, value) < Span(before, value));
+            Assert.Equal(Bound(zoomed, value, "minimum"), Bound(peer, value, "minimum"), 6);
+        } else {
+            Assert.True(Span(zoomed, category) < Span(before, category));
+            Assert.Equal(Bound(zoomed, category, "minimum"), Bound(peer, category, "minimum"), 6);
+            await AssertValuesInViewAsync(page, 0, category, value); await AssertValuesInViewAsync(page, 1, category, value);
+        }
+        AssertNoConsoleErrors(session);
+    }
+
+    [BrowserTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ZoomingOutAfterADragReturnsBothChartsToTheirFullView(bool horizontal) {
+        if (!Enabled) return;
+        await using var session = await OpenDraggableAsync(horizontal); var page = session.Page;
+        var (category, value) = horizontal ? ("y", "x") : ("x", "y"); var full = (await ViewAsync(page, 0)).GetRawText();
+        await RunAsync(page, $"()=>charts[0].setViewport({{{category}:{{minimum:2.5,maximum:6.5}},valueDomain:'visibleCategories'}})", 2);
+        await DragAsync(page, 0, horizontal, 6, 4);
+        var zoomOut = page.Locator(".cfx-interactive-chart").First.Locator("[data-cfx-zoom=out]");
+        await zoomOut.ClickAsync(); await RunAsync(page, "()=>{}", 6);
+        await AssertValuesInViewAsync(page, 0, category, value);
+        for (var commits = 8; commits <= 12; commits += 2) { await zoomOut.ClickAsync(); await RunAsync(page, "()=>{}", commits); }
+        foreach (var axis in new[] { category, value }) for (var chart = 0; chart < 2; chart++) {
+            var view = await ViewAsync(page, chart); using var whole = JsonDocument.Parse(full);
+            foreach (var side in new[] { "minimum", "maximum" }) Assert.Equal(Bound(whole.RootElement, axis, side), Bound(view, axis, side), 6);
+        }
+        AssertNoConsoleErrors(session);
+    }
+
     // A saved page starts with the value window its author prepared. Linked charts don't take it, and a bookmark doesn't call it fitted.
     [BrowserTheory]
     [InlineData(false)]
@@ -335,8 +394,8 @@ public sealed class LinkedReaderWindowBrowserTests {
     }
 
     // Low-level connections return only the section, so the page keeps each chart's basis.
-    private static async Task<HtmlTinkerX.HtmlBrowserSession> OpenDraggableAsync(bool horizontal) {
-        var host = new Host(horizontal, horizontal, new double[] { 76, 70, 43, 36, 28, 18, 9, 5 }, new double[] { 5, 9, 60, 64, 69, 72, 76, 74 });
+    private static async Task<HtmlTinkerX.HtmlBrowserSession> OpenDraggableAsync(bool horizontal, bool adaptive = false) {
+        var host = new Host(horizontal, horizontal, adaptive, new double[] { 76, 70, 43, 36, 28, 18, 9, 5 }, new double[] { 5, 9, 60, 64, 69, 72, 76, 74 });
         var session = await OpenAsync(host.Page, 980, 1400); var page = session.Page;
         await page.ExposeFunctionAsync("prepareLinked", (JsonElement request) => host.Prepare(request));
         await page.EvaluateAsync("""
@@ -348,18 +407,19 @@ public sealed class LinkedReaderWindowBrowserTests {
                     chart.root.addEventListener('cfxviewportrequest',()=>requests++);
                     chart.root.addEventListener('cfxviewportchange',()=>settled++);
                     chart.root.addEventListener('cfxviewporterror',event=>failures.push(event.detail.message));
-                    chart.connectViewport(async request=>{const reply=await prepareLinked({...request,basis,chart:index});basis=reply.basis;return reply.html;});
+                    const prepare=async request=>{const reply=await prepareLinked({...request,basis,chart:index});basis=reply.basis;return reply.html;};
+                    chart.connectViewport(prepare).connectAnnotations(prepare);
                 });
             }
             """);
         return session;
     }
 
-    private static async Task DragAsync(IPage page, int chart, bool horizontal, int drift, int commits) {
+    private static async Task DragAsync(IPage page, int chart, bool horizontal, int drift, int commits, bool choosePan = true) {
         var root = page.Locator(".cfx-interactive-chart").Nth(chart);
         await root.HoverAsync();
         var pan = root.Locator("[data-cfx-mode-button=pan]");
-        if (await pan.GetAttributeAsync("aria-pressed") != "true") await pan.ClickAsync();
+        if (choosePan && await pan.GetAttributeAsync("aria-pressed") != "true") await pan.ClickAsync();
         var box = await root.Locator(".cfx-stage svg").First.BoundingBoxAsync();
         float x = box!.X + box.Width / 2, y = box.Y + box.Height / 2;
         await page.Mouse.MoveAsync(x, y); await page.Mouse.DownAsync();
@@ -430,7 +490,9 @@ public sealed class LinkedReaderWindowBrowserTests {
         private readonly Dictionary<string, HtmlChartSection> _sections = new();
         private readonly bool[] _horizontal;
         private readonly double[][]? _readings;
-        internal Host(bool horizontalFirst, bool horizontalSecond = false, params double[][] readings) {
+        private readonly bool _adaptive;
+        internal Host(bool horizontalFirst, bool horizontalSecond = false, bool adaptive = false, params double[][] readings) {
+            _adaptive = adaptive;
             _horizontal = new[] { horizontalFirst, horizontalSecond }; _readings = readings.Length == 0 ? null : readings;
             for (var chart = 0; chart < 2; chart++) _sections.Add("initial-" + chart, Section(chart, null));
         }
@@ -441,29 +503,38 @@ public sealed class LinkedReaderWindowBrowserTests {
             lock (_sections) {
                 var chart = request.GetProperty("chart").GetInt32();
                 ChartCartesianViewport? viewport = null;
-                if (request.GetProperty("kind").GetString() != "reset") {
-                    var basis = _sections[request.GetProperty("basis").GetString()!].PreparedVisual;
+                var kind = request.GetProperty("kind").GetString();
+                if (kind == "remove") viewport = _sections[request.GetProperty("basis").GetString()!].PreparedVisual.CartesianViewport;
+                else if (kind is not ("reset" or "plain")) {
+                    var section = _sections[request.GetProperty("basis").GetString()!];
+                    var basis = request.TryGetProperty("drawing", out var drawing) && drawing.GetString() == "narrow" ? section.NarrowPreparedVisual! : section.PreparedVisual;
                     var windows = request.TryGetProperty("sourceViewport", out var source); JsonElement window;
                     double Position(string side) => request.GetProperty(side).GetDouble();
-                    var x = !windows ? basis.XProjection!.ConstrainViewport(Position("left"), Position("right"))
-                        : source.TryGetProperty("x", out window) ? basis.XProjection!.ConstrainViewport(NativeWindowTransport.Read(window)) : basis.CartesianViewport?.X;
-                    var y = !windows ? basis.YProjection!.ConstrainViewport(Position("top"), Position("bottom"))
-                        : source.TryGetProperty("y", out window) ? basis.YProjection!.ConstrainViewport(NativeWindowTransport.Read(window)) : basis.CartesianViewport?.Y;
+                    var x = request.TryGetProperty("left", out _) ? basis.XProjection!.ConstrainViewport(Position("left"), Position("right"))
+                        : windows && source.TryGetProperty("x", out window) ? basis.XProjection!.ConstrainViewport(NativeWindowTransport.Read(window)) : basis.CartesianViewport?.X;
+                    var y = request.TryGetProperty("top", out _) ? basis.YProjection!.ConstrainViewport(Position("top"), Position("bottom"))
+                        : windows && source.TryGetProperty("y", out window) ? basis.YProjection!.ConstrainViewport(NativeWindowTransport.Read(window)) : basis.CartesianViewport?.Y;
                     var policy = request.TryGetProperty("valueDomain", out var domain) && domain.GetString() == "visibleCategories" ? ChartValueDomain.VisibleCategories : ChartValueDomain.FullData;
                     if (x != null || y != null) viewport = new ChartCartesianViewport(x, y, valueDomain: policy);
                 }
-                var token = "prepared-" + _sections.Count; _sections.Add(token, Section(chart, viewport));
+                var token = "prepared-" + _sections.Count; _sections.Add(token, Section(chart, viewport, kind == "plain", kind != "remove"));
                 return new { html = _sections[token].Html, basis = token };
             }
         }
-        private Chart Source(int chart) {
+        private Chart Source(int chart, bool noted) {
             var source = Chart.Create().Size(680, 340).AddSeries(_readings == null ? Shared(chart == 1) : Series(_readings[chart]));
+            if (noted && _readings != null && !_horizontal[chart]) source.AddAnnotation(ChartAnnotation.Note(new ChartPoint(4, 40), "Note", ChartForgeX.Primitives.ChartColor.FromRgb(37, 99, 235), new ChartAnnotationId("note")));
             if (_horizontal[chart]) source.Options.Lines.Orientation = ChartOrientation.Horizontal;
             return source;
         }
-        private HtmlChartSection Section(int chart, ChartCartesianViewport? viewport) => _renderer.PrepareSection(Source(chart), viewport, options => {
+        private HtmlChartSection Section(int chart, ChartCartesianViewport? viewport, bool plain = false, bool noted = true) => _renderer.PrepareSection(Source(chart, noted), viewport, options => {
+            if (_adaptive) options.ResponsiveLayout = HtmlChartResponsiveLayout.Adaptive;
             options.IdScope = "linked-reader-" + chart; options.Interaction.ChartId = "linked-reader-" + chart; options.Interaction.GroupName = "reader-windows";
-            options.Interaction.Enable(ChartInteractionFeatures.Zoom | ChartInteractionFeatures.Pan | ChartInteractionFeatures.StateBookmarks | ChartInteractionFeatures.SynchronizedCharts);
+            options.Interaction.Enable(ChartInteractionFeatures.Zoom | ChartInteractionFeatures.StateBookmarks | ChartInteractionFeatures.SynchronizedCharts);
+            if (plain) return;
+            options.Interaction.Enable(ChartInteractionFeatures.Pan | ChartInteractionFeatures.StepPlayback);
+            options.Interaction.AddScenario("review", "Review readings", scenario => scenario
+                .AddSeriesStep(new ChartSeriesId("readings"), "Readings").AddSeriesStep(new ChartSeriesId("readings"), "Readings again"));
         });
     }
 }

@@ -36,14 +36,14 @@
   const preparedFit = (root, name) => (capturedCartesianMetadata(root).fittedAxes || []).includes(name);
   // A pan asks the host for explicit windows, so its reply no longer names the axes that were fitted before they moved.
   const movedFits = root => root._cfxMovedFits || [];
+  const valueAxis = (root, name) => !!root._cfxDataProjection?.horizontal === name.toLowerCase().endsWith('x');
   // What a linked chart needs to know about each axis: its full domain, whether it carries values, and whether the
   // reader set its window. A fitted window is not the reader's, nor is the one a saved page was drawn with.
   const linkedAxes = root => {
-    const view = standaloneViewport(root), horizontal = !!root._cfxDataProjection?.horizontal;
+    const view = standaloneViewport(root);
     return Object.fromEntries(cartesianAxisNames.map(name => [name, chartAxisProjection(root, name)]).filter(([, axis]) => axis).map(([name, axis]) => {
-      const value = horizontal === name.toLowerCase().endsWith('x');
       const set = (view ? !!(view.motionTarget || view.windows)[name] : nativeAxisChanged(axis)) && !fittedAxis(root, name);
-      return [name, { ...fullAxisWindow(axis), scale: axis.scale, value, set }];
+      return [name, { ...fullAxisWindow(axis), scale: axis.scale, value: valueAxis(root, name), set }];
     }));
   };
   // Windows to replay later. A value window fitted to the data says so, and stays fitted when it returns.
@@ -136,8 +136,7 @@
     if (!valueDomain) return false;
     // A fitted window asks for the full range again, so the host fits it afresh instead of keeping the old bounds.
     // So does a fitted window that a pan moved, once the categories change.
-    const across = root._cfxDataProjection?.horizontal ? 'y' : 'x';
-    if (axes.some(name => name.toLowerCase().endsWith(across))) axes.push(...movedFits(root).filter(name => !axes.includes(name)));
+    if (axes.some(name => !valueAxis(root, name))) axes.push(...movedFits(root).filter(name => !axes.includes(name)));
     const sourceViewport = Object.freeze(Object.fromEntries(axes.map(name => [name,
       nativeSourceWindow(!viewport[name] || viewport[name].fitted ? fullAxisWindow(chartAxisProjection(root, name)) : viewport[name])])));
     return requestCartesianViewport(root, { kind: 'window', axes: Object.freeze(axes), sourceViewport, valueDomain }, sync, accepted);
@@ -149,15 +148,28 @@
     const axes = cartesianAxisNames.filter(name => chartAxisProjection(root, name));
     return axes.length ? requestCartesianViewport(root, { kind: 'reset', axes: Object.freeze(axes), valueDomain: 'fullData' }) : false;
   };
-  const requestCartesianViewportZoom = (root, factor, logicalX, logicalY) => {
+  // As on a saved page, a zoom changes the categories, and one aimed at the values changes only those. A connection
+  // that covers one direction zooms that one.
+  const requestCartesianViewportZoom = (root, factor, logicalX, logicalY, values = false) => {
     const binding = nativePreparationBinding(root, 'viewport'), plot = chartXProjection(root)?.plotBounds;
     if (!plot || !binding || !Number.isFinite(factor) || factor <= 0) return;
     const x = Number.isFinite(logicalX) ? clamp(logicalX, plot.x, plot.x + plot.width) : plot.x + plot.width / 2;
     const y = Number.isFinite(logicalY) ? clamp(logicalY, plot.y, plot.y + plot.height) : plot.y + plot.height / 2;
-    const axes = binding.axes;
-    requestCartesianViewport(root, { kind: 'zoom', axes,
-      ...(axes.some(name => name === 'x' || name === 'secondaryX') ? { left: x - (x - plot.x) / factor, right: x + (plot.x + plot.width - x) / factor } : {}),
-      ...(axes.some(name => name === 'y' || name === 'secondaryY') ? { top: y - (y - plot.y) / factor, bottom: y + (plot.y + plot.height - y) / factor } : {})
+    const aimed = binding.axes.filter(name => valueAxis(root, name) === values), axes = aimed.length ? aimed : [...binding.axes];
+    const across = [x - (x - plot.x) / factor, x + (plot.x + plot.width - x) / factor];
+    const down = [y - (y - plot.y) / factor, y + (plot.y + plot.height - y) / factor];
+    // A fitted value window that a pan moved asks for its full range, so the host fits the new categories.
+    const refits = axes.some(name => valueAxis(root, name)) ? [] : movedFits(root).filter(name => chartAxisProjection(root, name));
+    for (const name of refits) {
+      const axis = chartAxisProjection(root, name), vertical = standaloneVertical(name), size = vertical ? plot.height : plot.width;
+      const beyond = size * (axis.transformedFullMaximum - axis.transformedFullMinimum) / (axis.transformedMaximum - axis.transformedMinimum);
+      const start = vertical ? plot.y : plot.x, span = vertical ? down : across;
+      span[0] = Math.min(span[0], start - beyond); span[1] = Math.max(span[1], start + size + beyond);
+      axes.push(name);
+    }
+    requestCartesianViewport(root, { kind: 'zoom', axes: Object.freeze(axes),
+      ...(axes.some(name => !standaloneVertical(name)) ? { left: across[0], right: across[1] } : {}),
+      ...(axes.some(standaloneVertical) ? { top: down[0], bottom: down[1] } : {})
     });
   };
   const requestNativeViewportPan = (root, deltaX, deltaY) => {

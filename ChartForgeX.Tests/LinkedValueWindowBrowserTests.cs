@@ -184,6 +184,33 @@ public sealed class LinkedValueWindowBrowserTests {
         AssertNoConsoleErrors(session);
     }
 
+    // Without a legend fit the pinch chooses the value range itself, and both charts share one value domain.
+    [BrowserTheory]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public async Task PinchingAFittedChartLeavesTheLinkedValuesInView(bool horizontal, bool fitted) {
+        if (!Enabled || Engine != HtmlTinkerX.HtmlBrowserEngine.Chromium) return;
+        await using var session = await OpenPairAsync(Fitted(horizontal, true), Fitted(horizontal, false), HtmlChartRuntime.Standalone);
+        var page = session.Page; var (category, value) = horizontal ? ("y", "x") : ("x", "y");
+        if (fitted) await ToggleHighAsync(page, 0);
+        var before = (await WindowsAsync(page)).First;
+        var box = await page.Locator(Root).First.Locator(".cfx-stage svg").First.BoundingBoxAsync();
+        float x = box!.X + box.Width / 2, y = box.Y + box.Height / 2;
+        var cdp = await page.Context.NewCDPSessionAsync(page);
+        Task TouchAsync(string type, params float[] reach) => cdp.SendAsync("Input.dispatchTouchEvent", new Dictionary<string, object> {
+            ["type"] = type, ["touchPoints"] = reach.SelectMany(offset => new object[] { new { id = 1, x = x - offset, y }, new { id = 2, x = x + offset, y } }).ToArray()
+        });
+        await TouchAsync("touchStart", 40); await TouchAsync("touchMove", 60); await TouchAsync("touchMove", 80); await TouchAsync("touchEnd");
+        await SettlePresentationAsync(page); await cdp.DetachAsync();
+        var (pinched, peer) = await WindowsAsync(page);
+        foreach (var axis in new[] { category, value }) Assert.True(Maximum(pinched, axis) - Minimum(pinched, axis) < (Maximum(before, axis) - Minimum(before, axis)) * .7);
+        AssertWindow(peer, category, Minimum(pinched, category), Maximum(pinched, category));
+        if (fitted) AssertWindow(peer, value, 0, 80);
+        else AssertWindow(peer, value, Minimum(pinched, value), Maximum(pinched, value));
+        AssertNoConsoleErrors(session);
+    }
+
     // 10^log10(90) is not quite 90, which must not pass for a value zoom.
     [BrowserFact]
     public async Task PanningAFullLogarithmicAxisKeepsTheLinkedChartsFit() {

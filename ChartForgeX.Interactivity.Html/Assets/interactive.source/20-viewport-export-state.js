@@ -238,11 +238,11 @@
     }
     if (sync !== false) emitSync(root, { action: 'state', state: { ...snapshot, selectedTargets: selectedTargets(root) }, axes });
   };
-  const zoomBy = (root, factor, logicalX, logicalY, animate = false) => {
+  const zoomBy = (root, factor, logicalX, logicalY, animate = false, values = false) => {
     if (!hasFeature(root, 'Zoom') || standaloneZoomDeclined(root)) return;
-    if (zoomStandaloneViewport(root, factor, logicalX, logicalY, ['x'], animate)) return;
+    if (zoomStandaloneViewport(root, factor, logicalX, logicalY, [values ? 'y' : 'x'], animate)) return;
     if (connectedXViewport(root)) {
-      requestXViewportZoom(root, factor, logicalX, logicalY);
+      requestXViewportZoom(root, factor, logicalX, logicalY, values);
       return;
     }
     const state = getState(root);

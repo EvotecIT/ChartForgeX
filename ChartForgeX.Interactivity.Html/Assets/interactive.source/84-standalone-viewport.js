@@ -462,7 +462,8 @@
       const ratio = Number.isFinite(value) ? clamp((value - first) / size, 0, 1) : .5;
       const a = standaloneAxisValue(axis, vertical ? 1 - ratio - (1 - ratio) / factor : ratio - ratio / factor, false);
       const b = standaloneAxisValue(axis, vertical ? 1 - ratio + ratio / factor : ratio + (1 - ratio) / factor, true);
-      windows[name] = { minimum: Math.min(a, b), maximum: Math.max(a, b) };
+      // A pinch zooms the whole view, so a fitted value range stays fitted; only a zoom aimed at the values chooses one.
+      windows[name] = { minimum: Math.min(a, b), maximum: Math.max(a, b), ...(axes.length > 1 && fittedAxis(root, name) ? { fitted: true } : {}) };
     }
     return requestStandaloneWindow(root, windows, true, undefined, true, animate);
   };

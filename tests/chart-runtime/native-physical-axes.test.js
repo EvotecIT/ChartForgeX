@@ -13,9 +13,10 @@ function runtime(axes = ['x', 'y', 'secondaryY']) {
   const root = {dataset:{cfxPreparedChart:JSON.stringify(meta)}};
   const binding = {axes:Object.freeze([...axes]),legacy:false}, requests = [];
   const api = new Function('nativePreparationBinding','requestNativePreparation','chartXProjection','suspendPointerReadout',
-    'emitSync','getState','clamp',source + '\nreturn {nativeViewportAxes,requestNativeCartesianWindow,requestCartesianViewportZoom,requestViewportReset,nativeViewportChanged,nativeViewportWindows};')(
+    'emitSync','getState','clamp','standaloneVertical',source + '\nreturn {nativeViewportAxes,requestNativeCartesianWindow,requestCartesianViewportZoom,requestViewportReset,nativeViewportChanged,nativeViewportWindows};')(
       () => binding, (_,channel,payload,hooks) => {requests.push({channel,payload,hooks});return true;}, () => meta.xProjection,
-      () => {}, () => {}, () => ({}), (value,minimum,maximum) => Math.max(minimum,Math.min(maximum,value)));
+      () => {}, () => {}, () => ({}), (value,minimum,maximum) => Math.max(minimum,Math.min(maximum,value)),
+      name => name === 'y' || name === 'secondaryY');
   return {api,root,binding,meta,requests};
 }
 
