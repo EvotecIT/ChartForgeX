@@ -104,8 +104,7 @@ public sealed partial class InteractiveNativeXViewportBrowserTests {
         var projection = (await SceneAsync(page)).GetProperty("projection");
         Assert.Equal(reversed ? 2.4 : 0, projection.GetProperty("minimum").GetDouble(), 8);
         Assert.Equal(reversed ? 12 : 9.6, projection.GetProperty("maximum").GetDouble(), 8);
-        await page.Locator(Root).HoverAsync();
-        await page.Locator("[data-cfx-mode-button=pan]").ClickAsync();
+        Assert.Equal("true", await page.Locator("[data-cfx-mode-button=pan]").GetAttributeAsync("aria-pressed"));
         await page.EvaluateAsync("""
             () => {
                 const stage=chartController.root.querySelector('.cfx-stage'), box=stage.getBoundingClientRect();

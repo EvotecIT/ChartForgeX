@@ -222,7 +222,9 @@ public sealed partial class InteractiveChartLifecycleBrowserTests {
                 const a=new DOMPoint(p.x+p.width*.25,p.y+p.height*.25).matrixTransform(m),b=new DOMPoint(p.x+p.width*.75,p.y+p.height*.75).matrixTransform(m);
                 return[a.x,a.y,b.x,b.y]}
             """);
-        await page.Locator("[data-cfx-mode-button=brush]").ClickAsync();
+        // An update keeps the brush switched on.
+        var brush = page.Locator("[data-cfx-mode-button=brush]");
+        if (await brush.GetAttributeAsync("aria-pressed") != "true") await brush.ClickAsync();
         await page.Mouse.MoveAsync((float)positions[0], (float)positions[1]); await page.Mouse.DownAsync();
         await page.Mouse.MoveAsync((float)positions[2], (float)positions[3], new MouseMoveOptions { Steps = 4 }); await page.Mouse.UpAsync();
         return await page.EvaluateAsync<JsonElement>("()=>JSON.parse(JSON.stringify(projectionBrush))");

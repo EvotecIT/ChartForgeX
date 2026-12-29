@@ -432,6 +432,8 @@
       const window = { minimum: Math.max(axis.fullMinimum ?? axis.minimum, requested.minimum),
         maximum: Math.min(axis.fullMaximum ?? axis.maximum, requested.maximum),
         ...(requested.maximumInclusive === false ? { maximumInclusive: false } : {}), ...(requested.fitted ? { fitted: true } : {}) };
+      // A peer's full view retires the fit once it applies; a bookmark's fitted window brings back one that a reset dropped.
+      if (requested.unfit) delete view.fits[name]; else if (requested.fitted) view.fits[name] ||= window;
       const source = standaloneSourceAxis(view, name);
       if (window.minimum === source.minimum && window.maximum === source.maximum
         && (window.maximumInclusive !== false) === (source.maximumInclusive !== false)) delete view.windows[name];
@@ -460,7 +462,8 @@
       const ratio = Number.isFinite(value) ? clamp((value - first) / size, 0, 1) : .5;
       const a = standaloneAxisValue(axis, vertical ? 1 - ratio - (1 - ratio) / factor : ratio - ratio / factor, false);
       const b = standaloneAxisValue(axis, vertical ? 1 - ratio + ratio / factor : ratio + (1 - ratio) / factor, true);
-      windows[name] = { minimum: Math.min(a, b), maximum: Math.max(a, b) };
+      // A pinch zooms the whole view, so a fitted value range stays fitted; only a zoom aimed at the values chooses one.
+      windows[name] = { minimum: Math.min(a, b), maximum: Math.max(a, b), ...(axes.length > 1 && fittedAxis(root, name) ? { fitted: true } : {}) };
     }
     return requestStandaloneWindow(root, windows, true, undefined, true, animate);
   };

@@ -262,7 +262,7 @@
     }
   };
   const stopScenarioPlayback = (root, state, emit) => {
-    if (root._cfxScenarioPlayback) window.clearTimeout(root._cfxScenarioPlayback);
+    window.clearTimeout(root._cfxScenarioPlayback?.timer);
     root._cfxScenarioPlayback = null;
     setScenarioPlaybackState(root, state || 'idle', scenarioRoute(root, root.dataset.cfxActiveScenario || ''), emit);
   };
@@ -279,10 +279,13 @@
   };
   const startScenarioPlayback = (root, route, stepIndex, emit, advanceNow) => {
     if (!route || !route.steps.length) return;
+    const run = root._cfxScenarioPlayback = {};
     setScenarioPlaybackState(root, 'playing', route, emit);
+    if (root._cfxScenarioPlayback !== run) return;
     let index = Number(stepIndex);
     if (!Number.isFinite(index) || index < 0) index = 0;
     if (index >= route.steps.length && route.loopPlayback) index = 0;
+    const schedule = current => { run.timer = window.setTimeout(advance, scenarioPlaybackDelay(root, route, current)); };
     const advance = () => {
       if (!root.isConnected || chartLifetimes.get(root)?.disposed !== false) { stopScenarioPlayback(root, 'paused', false); return; }
       if (index >= route.steps.length) {
@@ -294,10 +297,11 @@
       }
       const current = index++;
       setScenarioStep(root, current, true, true);
-      root._cfxScenarioPlayback = window.setTimeout(advance, scenarioPlaybackDelay(root, route, current));
+      // A listener may have paused the playback, or updated the chart, which then plays on by itself.
+      if (root._cfxScenarioPlayback === run) schedule(current);
     };
     if (advanceNow !== false) advance();
-    else root._cfxScenarioPlayback = window.setTimeout(advance, scenarioPlaybackDelay(root, route, Number(root.dataset.cfxActiveScenarioStep || '0')));
+    else schedule(Number(root.dataset.cfxActiveScenarioStep || '0'));
   };
   const copyScenarioLink = (root) => {
     syncScenarioUrl(root, root.dataset.cfxActiveScenario || '', root.dataset.cfxActiveScenarioStep || '');
