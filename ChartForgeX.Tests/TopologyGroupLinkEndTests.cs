@@ -9,6 +9,7 @@ public sealed class TopologyGroupLinkEndTests {
     private const string Er = "erDiagram\ndirection LR\nsubgraph Domain\ndirection BT\nA ||--o{ B : contains\nend\nB ||--o{ C : follows";
     private const string Opposed = "erDiagram\ndirection LR\nsubgraph Domain\ndirection RL\nA ||--o{ B : contains\nend\nB ||--o{ C : follows\nB ||--o{ D : also";
     private const string Crowded = "erDiagram\ndirection LR\nsubgraph Domain\ndirection RL\nA ||--o{ B : c\nB ||--o{ K : k\nend\nB ||--o{ N0 : n\nM0 ||--o{ B : m\nM1 ||--o{ B : m\nM2 ||--o{ B : m";
+    private const string Between = "erDiagram\ndirection LR\nsubgraph Domain\ndirection RL\nA ||--o{ B : l\nK0 ||--o{ B : l\nB ||--o{ K1 : l\nK2 ||--o{ B : l\nend\nB ||--o{ N0 : l\nB ||--o{ N1 : l";
     private const string State = "stateDiagram-v2\ndirection LR\nstate Domain {\ndirection BT\nA --> B : contains\n}\nB --> C : follows";
     private const string Flowchart = "flowchart LR\nsubgraph Domain\ndirection BT\nA -->|contains| B\nend\nB -->|follows| C";
     private const string Returning = "erDiagram\ndirection LR\nsubgraph Domain\ndirection TB\nA ||--o{ B : contains\nend\nB ||--o{ C : follows\nB ||--o{ D : also\nD ||--o{ A : back";
@@ -59,6 +60,10 @@ public sealed class TopologyGroupLinkEndTests {
     public void ManyLinksBesideAPlannedOneShareTheRoomOnASmallBox() =>
         AssertSeparateEnds(Assert.IsType<TopologyChart>(MermaidRenderer.Render(Crowded).Artifact!.Model), 3);
 
+    [Fact]
+    public void LinksThatWouldPassTheEndOfASmallBoxUseTheRoomBetweenPlannedOnes() =>
+        AssertSeparateEnds(Assert.IsType<TopologyChart>(MermaidRenderer.Render(Between).Artifact!.Model), 3.9);
+
     [Theory]
     [InlineData(TopologyEdgePort.Right, 3, 0, 16)]
     [InlineData(TopologyEdgePort.Right, 3, 1, 16)]
@@ -94,6 +99,38 @@ public sealed class TopologyGroupLinkEndTests {
         Assert.All(ends, end => Assert.InRange(end, -32.001, 32.001));
         var sorted = ends.OrderBy(end => end).ToArray();
         Assert.All(sorted.Skip(1).Zip(sorted, (next, end) => next - end), gap => Assert.InRange(gap, apart - 0.01, 16.01));
+    }
+
+    [Theory]
+    [InlineData(TopologyEdgePort.Right, new[] { -28.0, 28.0 }, 3, 14)]
+    [InlineData(TopologyEdgePort.Bottom, new[] { -28.0, 28.0 }, 3, 14)]
+    [InlineData(TopologyEdgePort.Right, new[] { -30.0, 0.0, 30.0 }, 2, 15)]
+    [InlineData(TopologyEdgePort.Right, new[] { -30.0, 10.0 }, 4, 10)]
+    public void LinksUseTheRoomBetweenPlannedOnesOnASmallBox(TopologyEdgePort side, double[] planned, int others, double apart) {
+        var right = side == TopologyEdgePort.Right;
+        var chart = TopologyChart.Create().AddNode("box", "Box", right ? 0 : 460, right ? 460 : 0, width: 80, height: 80);
+        chart.Nodes[0].Shape = TopologyNodeShape.Rectangle;
+        for (var i = 0; i < planned.Length + others; i++) {
+            var across = 120.0 * i;
+            chart.AddNode("n" + i, "N", right ? 400 : across, right ? across : 400, width: 80, height: 80);
+            chart.AddEdge("e" + i, "box", "n" + i, null);
+            var edge = chart.Edges[i];
+            (edge.Routing, edge.SourcePort, edge.TargetPort) = (TopologyEdgeRouting.Orthogonal, side, right ? TopologyEdgePort.Left : TopologyEdgePort.Top);
+            if (i >= planned.Length) continue;
+            var start = 500 + planned[i];
+            foreach (var (along, cross) in new[] { (80.0, start), (240, start), (240, across + 40), (400, across + 40) })
+                edge.Waypoints.Add(right ? new ChartPoint(along, cross) : new ChartPoint(cross, along));
+            edge.LayoutInference |= TopologyEdgeLayoutInference.RouteEnds;
+        }
+
+        var nodes = TopologyGroupEndpoints.Resolve(chart);
+        var ends = chart.Edges.Select(edge => TopologyRenderPrimitives.EdgePoints(chart, edge, nodes)[0]).Select(end => (right ? end.Y : end.X) - 500).ToArray();
+
+        for (var i = 0; i < planned.Length; i++) Assert.Equal(planned[i], ends[i], 3);
+        Assert.All(ends, end => Assert.InRange(end, -32.001, 32.001));
+        Assert.Equal(ends.Skip(planned.Length).OrderBy(end => end), ends.Skip(planned.Length));
+        var sorted = ends.OrderBy(end => end).ToArray();
+        Assert.All(sorted.Skip(1).Zip(sorted, (next, end) => next - end), gap => Assert.True(gap >= apart - 0.01, $"Two links are {gap} px apart."));
     }
 
     private static void AssertSeparateEnds(TopologyChart chart, double apart = 8) {

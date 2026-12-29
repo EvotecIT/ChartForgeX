@@ -95,14 +95,55 @@ internal static partial class TopologyRenderPrimitives {
             held.Add(alongX ? end.X - point.X : end.Y - point.Y);
         }
 
-        if (!related.Where((candidate, i) => !candidate.HasRouteEnds && held.Any(place => Math.Abs(place - Even(i)) < spacing - 0.01)).Any()) return Even(index);
+        // An even place beyond the side's limit would be drawn at the limit, so it is never free.
+        bool Taken(int position) => held.Any(place => Math.Abs(place - Even(position)) < spacing - 0.01) || Math.Abs(Even(position)) > room + 0.01;
+        if (held.Count == 0 || !related.Where((candidate, i) => !candidate.HasRouteEnds && Taken(i)).Any()) return Even(index);
         var free = related.Count - held.Count;
         var roomBefore = held.Min() + room;
         var roomAfter = room - held.Max();
         double Step(int before) => Math.Min(spacing, Math.Min(before == 0 ? spacing : roomBefore / before, before == free ? spacing : roomAfter / (free - before)));
         var split = Enumerable.Range(0, free + 1).OrderByDescending(before => Math.Round(Step(before), 3)).ThenBy(before => Math.Abs(before - firstHeld)).ThenBy(before => before).First();
         var rank = related.Take(index).Count(candidate => !candidate.HasRouteEnds);
+        if (Step(split) < spacing - 0.01 && GapOffset(related, rank, held, spacing, roomBefore, roomAfter, Step(split)) is { } between) return between;
         return rank < split ? held.Min() - (split - rank) * Step(split) : held.Max() + (rank - split + 1) * Step(split);
+    }
+
+    // When the ends outside the planned ones would sit closer than their spacing, the gaps between planned ends take some of them
+    // if that leaves every end more room. Each link stays as near to its own place in the order as the room allows.
+    private static double? GapOffset(List<TopologyEdge> related, int rank, List<double> held, double spacing, double roomBefore, double roomAfter, double outerStep) {
+        var places = held.OrderBy(place => place).ToArray();
+        var free = related.Count - places.Length;
+        int Capacity(int slot, double step) {
+            if (slot == 0) return Whole(roomBefore / step);
+            if (slot == places.Length) return Whole(roomAfter / step);
+            return Math.Max(0, Whole((places[slot] - places[slot - 1]) / step) - 1);
+        }
+        static int Whole(double value) => Math.Max(0, (int)Math.Floor(value + 0.000001));
+
+        var steps = Enumerable.Range(1, free).SelectMany(count => new[] { roomBefore / count, roomAfter / count })
+            .Concat(places.Skip(1).Zip(places, (next, place) => next - place).SelectMany(gap => Enumerable.Range(2, free).Select(parts => gap / parts)))
+            .Select(step => Math.Min(step, spacing)).Where(step => step > Math.Max(0, outerStep) + 0.01).Distinct().OrderByDescending(step => step);
+        foreach (var step in steps) {
+            var capacity = Enumerable.Range(0, places.Length + 1).Select(slot => Capacity(slot, step)).ToArray();
+            if (capacity.Sum() < free) continue;
+            var used = new int[capacity.Length];
+            int current = 0, chosen = 0, order = 0, seen = 0;
+            foreach (var candidate in related) {
+                if (candidate.HasRouteEnds) { seen++; continue; }
+                current = Math.Max(current, seen);
+                while (current > 0 && capacity.Skip(current).Sum() - used[current] < free - order) current--;
+                while (used[current] == capacity[current]) current++;
+                used[current]++;
+                if (order++ == rank) chosen = current;
+            }
+
+            var position = rank - used.Take(chosen).Sum();
+            if (chosen == 0) return places[0] - (used[0] - position) * Math.Min(spacing, roomBefore / used[0]);
+            if (chosen == places.Length) return places[places.Length - 1] + (position + 1) * Math.Min(spacing, roomAfter / used[chosen]);
+            return places[chosen - 1] + (position + 1) * (places[chosen] - places[chosen - 1]) / (used[chosen] + 1);
+        }
+
+        return null;
     }
 
     private static void PreserveOrthogonalEndpointLeg(TopologyEdge edge, List<ChartPoint> points, int adjacentIndex, TopologyEdgePort port, ChartPoint original, ChartPoint spread) {
