@@ -1,0 +1,10 @@
+erDiagram
+    USER { int id PK
+      string email UK "Sign-in name"
+      string name }
+    ROLE { int id PK string title "Shown {as is}" } TEAM { int id
+      PK }
+    MEMBERSHIP{int user_id PK, FK int role_id PK,FK}
+    USER ||--o{ MEMBERSHIP : has
+    ROLE ||--o{ MEMBERSHIP : grants
+    TEAM }o--|| USER : "led by"

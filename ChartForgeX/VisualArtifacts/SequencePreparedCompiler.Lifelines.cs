@@ -22,11 +22,13 @@ internal static partial class SequencePreparedCompiler {
         builder.AddRegion(new VisualSemanticRegion(item.Id,"sequence-lifeline",new ChartRect(x-extent/2,item.Bounds.Bottom,extent,System.Math.Max(0,bottom-item.Bounds.Bottom)),item.Id));
     }
     // The captions a lifeline would show through. Only an opaque fill behind the words hides the line, and a number alone gets no fill.
-    private static List<ChartRect> BareCaptions(SequenceArtifact model,SequencePreparedLayout layout,VisualThemeColors colors) {
+    // The line runs up to an opaque keyword tab, which covers it.
+    private static List<ChartRect> BareCaptions(SequenceArtifact model,SequencePreparedLayout layout,VisualThemeColors colors,IEnumerable<FragmentCaption> fragments) {
         var fill=model.Paint.MessageLabelFill??(model.ParticipantGroups.Count>0?colors.Surface:(ChartColor?)null);
-        return layout.Messages.Where(item=>item.Text.Length>0?fill?.A!=255:item.NumberText.Length>0&&!item.NumberBadgeBounds.HasValue).Select(item=>item.LabelBounds).OrderBy(bounds=>bounds.Y).ToList();
+        return layout.Messages.Where(item=>item.Text.Length>0?fill?.A!=255:item.NumberText.Length>0&&!item.NumberBadgeBounds.HasValue).Select(item=>item.LabelBounds)
+            .Concat(fragments.Where(caption=>!caption.Tab||(model.Paint.FragmentFill??colors.Surface).A!=255).Select(caption=>caption.Bounds)).OrderBy(bounds=>bounds.Y).ToList();
     }
-    // A lifeline breaks around the captions of messages that pass it, on any background, instead of crossing their words.
+    // A lifeline breaks around the captions of messages and fragments that pass it, on any background, instead of crossing their words.
     private static IReadOnlyList<(double Top,double End)> LifelineParts(IReadOnlyList<ChartRect> captions,double x,double top,double bottom,double width) {
         // Round caps reach half the line's width past its ends.
         var margin=System.Math.Max(3,width/2+2);
@@ -34,7 +36,7 @@ internal static partial class SequencePreparedCompiler {
         foreach(var caption in captions) {
             if(x<=caption.X-margin||x>=caption.Right+margin||caption.Bottom+margin<=start||caption.Y-margin>=bottom)continue;
             if(caption.Y-margin>start)parts.Add((start,caption.Y-margin));
-            start=caption.Bottom+margin;
+            start=System.Math.Max(start,caption.Bottom+margin);
         }
         if(start<bottom)parts.Add((start,bottom));
         return parts;

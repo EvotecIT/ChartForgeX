@@ -37,6 +37,9 @@ public sealed class MermaidGanttDocument : MermaidDocument {
     /// <summary>Gets or sets the first weekend day, friday or saturday.</summary>
     public string Weekend { get; set; } = "saturday";
 
+    /// <summary>Gets or sets whether tasks of a section that don't overlap share a row, from <c>displayMode: compact</c>.</summary>
+    public bool CompactRows { get; set; }
+
     /// <summary>Gets or sets the optional Mermaid todayMarker directive.</summary>
     public string? TodayMarker { get; set; }
 

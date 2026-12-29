@@ -33,6 +33,7 @@ public static partial class VisualArtifactInterchangeMapping {
         var sequence=SequenceArtifact.Create(envelope.Id).Title(envelope.Title).Subtitle(envelope.Subtitle)
             .Width(SourceBound(envelope,"width",envelope.Width)).Height(SourceBound(envelope,"height",envelope.Height));
         sequence.Padding=NativeNumber(envelope.Extensions,"padding",sequence.Padding,false);
+        sequence.ShowNavigationLinks=envelope.Sequence.ShowNavigationLinks;
         sequence.Layout=envelope.Sequence.Layout;sequence.Typography=envelope.Sequence.Typography;
         if(envelope.Sequence.Theme!=null) {
             sequence.Theme=envelope.Sequence.Theme;sequence.ThemeMode=envelope.Sequence.ThemeMode!.Value;

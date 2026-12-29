@@ -1,0 +1,13 @@
+swimlane-beta LR
+subgraph shop["**Shop** desk"]
+  order["Take the <b>order</b>"]
+end
+subgraph store["Store<br/>room"]
+  pack["`**Pack** it`"]
+  send["Send it"]
+end
+order e1@--> pack
+pack e2@--> send
+classDef urgent stroke:#cc2200,stroke-width:3px
+class e1 urgent
+linkStyle 1 stroke:#117733,stroke-width:3px

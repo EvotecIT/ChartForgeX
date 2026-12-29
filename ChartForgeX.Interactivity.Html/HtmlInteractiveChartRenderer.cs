@@ -209,6 +209,7 @@ public sealed partial class HtmlInteractiveChartRenderer {
         var context = (drawingContext ?? request.Context).WithNativeValueSource(options.CaptureNativeValueSource)
             .WithEditableProgress(options.ProgressEditing.Enabled)
             .WithScheduleRows(options.ScheduleEditing.Supports(chart)).WithScheduleSections(true);
+        if (drawingContext == null) context = VisualScheduleCompiler.WithEditableRowHeight(chart, context);
         var adaptive = options.ResponsiveLayout == HtmlChartResponsiveLayout.Adaptive;
         if (adaptive) ValidateAdaptiveOptions(options.Adaptive);
         if (adaptive && !narrow && preparedDrawing == null) {

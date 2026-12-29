@@ -40,12 +40,6 @@ public sealed class MermaidVisibleNotationTests {
         Assert.Contains(chart.Options.Theme.Resolve(chart.Options.ThemeMode).Negative.ToHex(), svg, StringComparison.OrdinalIgnoreCase);
     }
 
-    [Fact]
-    public void Gantt_CompactDisplayModeWarnsThatEveryTaskKeepsItsRow() {
-        var result = MermaidRenderer.Render("---\ndisplayMode: compact\n---\ngantt\ndateFormat YYYY-MM-DD\nTask :a, 2026-01-05, 2d");
-        Assert.False(result.HasErrors); Assert.Contains("displayMode", Assert.Single(result.Diagnostics).Message, StringComparison.Ordinal);
-    }
-
     [Theory]
     [InlineData("A[\"fa:fa-car Garage\"]", "Garage")]
     [InlineData("A[\"fa:fa-car\"]", "car")]

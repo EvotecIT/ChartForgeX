@@ -69,13 +69,14 @@ public sealed class MermaidZenUmlTests {
         var tryGroup = Assert.Single(xml.Descendants(), item => (string?)item.Attribute("data-cfx-role") == "sequence-block"
             && (string?)item.Attribute("data-cfx-source-id") == tryFact.Id);
         Assert.Equal(string.Empty, (string?)tryGroup.Attribute("data-label"));
-        Assert.Contains(tryGroup.Descendants(), item => item.Name.LocalName == "text" && item.Value.Trim() == "try");
+        var captions = xml.Descendants().Where(item => (string?)item.Attribute("data-cfx-role") == "sequence-fragment-caption").ToArray();
+        Assert.Contains(captions, item => (string?)item.Attribute("data-source-id") == tryFact.Id && item.Value.Trim() == "try");
         var branchGroups = xml.Descendants().Where(item => (string?)item.Attribute("data-cfx-role") == "sequence-branch").ToArray();
         Assert.Contains(branchGroups, group => (string?)group.Attribute("data-label") == "StorageError error"
-            && group.Descendants().Any(item => item.Name.LocalName == "text" && item.Value.Contains("catch", StringComparison.Ordinal)
-                && item.Value.Contains("StorageError error", StringComparison.Ordinal)));
+            && captions.Any(item => (string?)item.Attribute("data-source-id") == (string?)group.Attribute("data-cfx-source-id")
+                && item.Value.Contains("catch", StringComparison.Ordinal) && item.Value.Contains("StorageError error", StringComparison.Ordinal)));
         Assert.Contains(branchGroups, group => (string?)group.Attribute("data-label") == string.Empty
-            && group.Descendants().Any(item => item.Name.LocalName == "text" && item.Value.Trim() == "finally"));
+            && captions.Any(item => (string?)item.Attribute("data-source-id") == (string?)group.Attribute("data-cfx-source-id") && item.Value.Trim() == "finally"));
         Assert.DoesNotContain(sequence.Blocks, item => item.Kind == SequenceArtifactBlockKind.Break);
         Assert.True(png.Length > 64);
         var fence = new MermaidVisualMarkupParser().Parse("```mermaid\n" + source + "\n```");

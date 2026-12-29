@@ -46,6 +46,35 @@ internal static partial class VisualScheduleCompiler {
         return DependencyPaintFits(bypass, surfaces, plot, halfStroke) ? (bypass, start, end) : null;
     }
 
+    /// <summary>Takes a link around the names of a shared row: it leaves its bar toward the gap between the rows, runs there,
+    /// and enters the successor from above or below. Null when a mark or a name is in the way there too.</summary>
+    private static (ChartPathCommand[] Route, ChartPoint Start, ChartPoint End, int Entry)? GutterDependencyRoute(
+        ChartRect source, ChartRect target, bool sourceMilestone, bool targetMilestone, ChartRect plot, double slot,
+        DependencySurfaces surfaces, DependencySurfaces captions, double arrow, double halfStroke, double terminal, double clearance, double radius) {
+        var sameRow = Math.Abs(source.Top - target.Top) < .5; var down = target.Top > source.Top && !sameRow;
+        var entry = down || sameRow ? 1 : -1;
+        double Inset(ChartRect bar, double minimum) => Math.Min(bar.Width / 2, Math.Max(minimum, Math.Min(radius, bar.Height / 2)));
+        double Gutter(ChartRect bar, bool below) => bar.Top + bar.Height / 2 + (below ? 1 : -1) * (slot / 2 - terminal);
+        var start = new ChartPoint(sourceMilestone ? source.X + source.Width / 2 : source.Right - Inset(source, 0), down ? source.Bottom + terminal : source.Top - terminal);
+        var end = new ChartPoint(targetMilestone ? target.X + target.Width / 2 : target.Left + Inset(target, arrow), entry > 0 ? target.Top - terminal : target.Bottom + terminal);
+        double near = Gutter(source, down), far = Gutter(target, entry < 0);
+        // The straight way drops onto the successor; the other passes every mark of the rows between on the right.
+        var side = Math.Max(surfaces.Right, captions.Right) + clearance;
+        foreach (var corridor in new[] { end.X, side }) {
+            if (corridor > plot.Right - halfStroke) continue;
+            var route = new[] { ChartPathCommand.MoveTo(start.X, start.Y), ChartPathCommand.LineTo(start.X, near), ChartPathCommand.LineTo(corridor, near),
+                ChartPathCommand.LineTo(corridor, far), ChartPathCommand.LineTo(end.X, far), ChartPathCommand.LineTo(end.X, end.Y) };
+            if (DependencyPaintFits(route, surfaces, plot, halfStroke) && DependencyRouteClears(route, captions, halfStroke)
+                && DependencyRouteClears(DependencyArrow(end, arrow, entry), captions, halfStroke)) return (route, start, end, entry);
+        }
+        return null;
+    }
+
+    /// <summary>The arrowhead of a link that enters from the left (0), from above (1) or from below (-1).</summary>
+    private static ChartPathCommand[] DependencyArrow(ChartPoint end, double arrow, int entry) => new[] {
+        ChartPathCommand.MoveTo(end.X - arrow, entry < 0 ? end.Y + arrow : end.Y - arrow), ChartPathCommand.LineTo(end.X, end.Y),
+        ChartPathCommand.LineTo(entry == 0 ? end.X - arrow : end.X + arrow, entry > 0 ? end.Y - arrow : end.Y + arrow) };
+
     /// <summary>Keeps short finish-to-start links when clear, and bypasses occupied rows before the final left approach.</summary>
     private static ChartPathCommand[]? DependencyRoute(ChartPoint start, ChartPoint end, ChartRect plot, double slot,
         double arrow, double stub, double clearance, double halfStroke, DependencySurfaces surfaces) {

@@ -9,7 +9,7 @@ namespace ChartForgeX.Rendering;
 
 internal static partial class VisualScheduleCompiler {
     private static void Dependencies(Chart chart, VisualRenderContext context, VisualSceneBuilder builder, ChartRect plot,
-        IReadOnlyDictionary<int, RangeItem> items, IReadOnlyList<ChartGanttOrdinalDependency> links, Func<double, double> project, double slot, double height, double minimum, double maximum, IReadOnlyList<ChartRect>? otherSurfaces = null, bool collapsible = false) {
+        IReadOnlyDictionary<int, RangeItem> items, IReadOnlyList<ChartGanttOrdinalDependency> links, Func<double, double> project, double slot, double height, double minimum, double maximum, IReadOnlyList<ChartRect>? otherSurfaces = null, bool collapsible = false, IReadOnlyList<ChartRect>? captions = null) {
         // Connectors are context, not data: a light 1px secondary-ink route with a small chevron, so bars stay the subject.
         var ink = context.Theme.Resolve(context.ThemeMode).MutedForeground;
         var color = ChartColorMath.WithOpacity(ink, DependencyOpacity);
@@ -17,6 +17,8 @@ internal static partial class VisualScheduleCompiler {
         var surfaces = new DependencySurfaces(items.Values.Where(item => !item.Marker && item.End >= minimum && item.Start <= maximum)
             .Select(item => RangeBounds(chart, item, plot, project, slot, height)).Concat(otherSurfaces ?? Array.Empty<ChartRect>())
             .Select(surface => ScheduleCanonicalX(chart, plot, surface)).ToArray());
+        // Compact rows keep names beside their bars, so a link has text to pass as well as marks.
+        var captionSurfaces = captions == null ? null : new DependencySurfaces(captions.Select(surface => ScheduleCanonicalX(chart, plot, surface)).ToArray());
         using (builder.PushClip(plot)) foreach (var link in links) {
             var previous = items[link.PredecessorIndex];
             var item = items[link.SuccessorIndex];
@@ -33,13 +35,19 @@ internal static partial class VisualScheduleCompiler {
             var end = new ChartPoint(target.Left - terminal, target.Top + target.Height / 2);
             var commands = DependencyRoute(start, end, plot, slot, arrow, DependencyStubLength(context, arrow),
                 DependencyClearance(context), halfStroke, surfaces);
-            var topApproach = false;
+            var entry = 0;
             if (ForwardDependencyRoute(source, target, previous.Milestone, item.Milestone, plot, surfaces,
                 arrow, halfStroke, terminal, DependencyClearance(context), context.Theme.BarRadius) is { } forward) {
-                commands = forward.Route; start = forward.Start; end = forward.End; topApproach = true;
+                commands = forward.Route; start = forward.Start; end = forward.End; entry = 1;
             }
-            var arrowCommands = new[] { ChartPathCommand.MoveTo(end.X - arrow, end.Y - arrow), ChartPathCommand.LineTo(end.X, end.Y),
-                ChartPathCommand.LineTo(topApproach ? end.X + arrow : end.X - arrow, topApproach ? end.Y - arrow : end.Y + arrow) };
+            var arrowCommands = DependencyArrow(end, arrow, entry);
+            if (captionSurfaces != null && (commands == null ? target.Left > source.Right + arrow * 2
+                    : !DependencyRouteClears(commands, captionSurfaces, halfStroke) || !DependencyRouteClears(arrowCommands, captionSurfaces, halfStroke))
+                && GutterDependencyRoute(source, target, previous.Milestone, item.Milestone, plot, slot, surfaces, captionSurfaces,
+                    arrow, halfStroke, terminal, DependencyClearance(context), context.Theme.BarRadius) is { } detour) {
+                commands = detour.Route; start = detour.Start; end = detour.End; entry = detour.Entry;
+                arrowCommands = DependencyArrow(end, arrow, entry);
+            }
             if (!DependencyPaintFits(arrowCommands, surfaces, plot, halfStroke)) commands = null;
             if (commands != null) commands = SchedulePhysicalPath(chart, plot, commands);
             arrowCommands = SchedulePhysicalPath(chart, plot, arrowCommands);

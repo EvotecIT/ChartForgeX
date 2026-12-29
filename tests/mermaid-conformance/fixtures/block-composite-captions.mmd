@@ -1,0 +1,10 @@
+block-beta
+  columns 2
+  block:shop["Shop <b>front</b>"]:2
+    cart["Cart"] pay["Payment"]
+  end
+  block:store["Warehouse"]
+    stock
+  end
+  ledger["Ledger"]
+  cart --> stock
