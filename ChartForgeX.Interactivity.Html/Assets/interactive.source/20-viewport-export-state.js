@@ -145,6 +145,24 @@
       root.removeAttribute('data-cfx-interaction-snapshot');
     }
   };
+  const capturedScenario = root => ({
+    id: root.dataset.cfxActiveScenario || '',
+    stepIndex: root.dataset.cfxActiveScenarioStep || '',
+    progress: root.dataset.cfxScenarioProgress || '',
+    playback: root.dataset.cfxScenarioPlayback || ''
+  });
+  const restoreScenario = (root, scenario) => {
+    setScenario(root, scenario.id || '', false, false);
+    if (scenario.id && scenario.stepIndex !== undefined && scenario.stepIndex !== '') setScenarioStep(root, scenario.stepIndex, false, false);
+    const route = scenarioRoute(root, root.dataset.cfxActiveScenario || '');
+    if (scenario.playback === 'playing' && route && route.steps.length) {
+      const current = Number(root.dataset.cfxActiveScenarioStep || '-1');
+      const next = Number.isFinite(current) ? current + 1 : 0;
+      startScenarioPlayback(root, route, next, false, false);
+    } else if (scenario.playback) {
+      setScenarioPlaybackState(root, scenario.playback, route, false);
+    }
+  };
   const captureInteractionState = (root, source) => {
     const snapshot = {
       version: 2,
@@ -159,12 +177,7 @@
       brush: root.dataset.cfxBrush || '',
       selectedTargets: selectedTargets(root),
       compareCount: Number(root.dataset.cfxCompareCount || '0'),
-      scenario: {
-        id: root.dataset.cfxActiveScenario || '',
-        stepIndex: root.dataset.cfxActiveScenarioStep || '',
-        progress: root.dataset.cfxScenarioProgress || '',
-        playback: root.dataset.cfxScenarioPlayback || ''
-      }
+      scenario: capturedScenario(root)
     };
     storeInteractionState(root, snapshot);
     return snapshot;
@@ -214,18 +227,7 @@
     if (snapshot.mode !== undefined) applyMode(root, snapshot.mode || '');
     if (snapshot.brush !== undefined) root.dataset.cfxBrush = snapshot.brush || '';
     const scenario = snapshot.scenario || {};
-    if (scenario.id !== undefined) {
-      setScenario(root, scenario.id || '', false, false);
-      if (scenario.id && scenario.stepIndex !== undefined && scenario.stepIndex !== '') setScenarioStep(root, scenario.stepIndex, false, false);
-      const route = scenarioRoute(root, root.dataset.cfxActiveScenario || '');
-      if (scenario.playback === 'playing' && route && route.steps.length) {
-        const current = Number(root.dataset.cfxActiveScenarioStep || '-1');
-        const next = Number.isFinite(current) ? current + 1 : 0;
-        startScenarioPlayback(root, route, next, false, false);
-      } else if (scenario.playback) {
-        setScenarioPlaybackState(root, scenario.playback, route, false);
-      }
-    }
+    if (scenario.id !== undefined) restoreScenario(root, scenario);
     applySelectionSetByTargets(root, snapshot.selectedTargets || [], true);
     renderCompare(root);
     syncResetControl(root);

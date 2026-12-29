@@ -120,7 +120,6 @@
       }
       next = adaptive[adaptive.current].cloneNode(true);
     }
-    if (!nativeKind && !adaptiveDrawing) delete root._cfxMovedFits;
     const queuedProgress = nativeKind && lifetime.preparationPending?.channel === 'progress' ? takeProgressCadenceQueue(lifetime) : null;
     const state = chartUpdateState(root, !!adaptiveDrawing);
     const schedule = adaptiveDrawing && chartFeature('schedule-edit');
@@ -133,7 +132,10 @@
     const suspended = nativeKind === 'reset' || !!adaptiveDrawing && pointerReadoutSuspended(root);
     // Keep pending through validation.
     if (nativeKind) lifetime.preparationPending = null;
-    if (nativeKind === 'reset') { state.selected = []; state.muted = []; state.isolated = []; state.focused = null; }
+    if (nativeKind === 'reset') { state.selected = []; state.muted = []; state.isolated = []; state.focused = null; state.mode = ''; state.scenario = null; }
+    // An ordinary update brings its own value windows, and its own scenario unless the reader has one open.
+    const keep = !!nativeKind || !!adaptiveDrawing;
+    if (!keep && !state.scenario?.id) state.scenario = null;
     releaseChartLifetime(root, true, !!adaptiveDrawing);
     installChartSection(root, next);
     // Retain root/connections.

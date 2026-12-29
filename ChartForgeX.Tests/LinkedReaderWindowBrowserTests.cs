@@ -354,6 +354,38 @@ public sealed class LinkedReaderWindowBrowserTests {
         AssertNoConsoleErrors(session);
     }
 
+    [BrowserFact]
+    public async Task HostRepliesAndUpdatesKeepTheReadersModeAndScenario() {
+        if (!Enabled) return;
+        await using var session = await OpenConnectedAsync("x,y", "x,y"); var page = session.Page;
+        const string state = "()=>{const data=charts[0].root.dataset;return [data.cfxMode,data.cfxActiveScenario,data.cfxActiveScenarioStep,data.cfxScenarioPlayback].map(value=>value||'').join()+','+(charts[0].root.querySelector('[data-cfx-mode-button=pan]')?.getAttribute('aria-pressed')||'');}";
+        await RunAsync(page, "()=>charts[0].setXWindow(2,6)", 2);
+        await page.EvaluateAsync("()=>charts[0].root.querySelector('[data-cfx-scenario=review]').click()");
+        await page.EvaluateAsync("()=>charts[0].root.dispatchEvent(new CustomEvent('cfx-set-scenario-step',{detail:{index:1}}))");
+        // Two drags in a row need Pan switched on once.
+        await DragAsync(page, 0, false, 0, 4);
+        Assert.Equal("pan,review,1,idle,true", await page.EvaluateAsync<string>(state));
+        await DragAsync(page, 0, false, 0, 6, false);
+        Assert.Equal("pan,review,1,idle,true", await page.EvaluateAsync<string>(state));
+        Assert.NotEqual(0, await page.Locator(".cfx-interactive-chart").First.Locator(".cfx-scenario-step-active").CountAsync());
+
+        // A bookmark applied while an older request is waiting keeps its mode and scenario when the reply arrives.
+        await RunAsync(page, """
+            ()=>{charts[0].setXWindow(3,5);charts[0].root.dispatchEvent(new CustomEvent('cfx-apply-state',{detail:{sync:false,
+                snapshot:{version:2,mode:'',scenario:{id:'review',stepIndex:'0',playback:'paused'},selectedTargets:[]}}}));}
+            """, 8);
+        Assert.Equal(",review,0,paused,false", await page.EvaluateAsync<string>(state));
+
+        // An ordinary update keeps them too; a drawing without Pan or the scenario falls back to its own.
+        const string update = "async kind=>{const reply=await prepareLinked({chart:0,kind,basis:''});charts[0].update(reply.html,{basis:reply.basis});}";
+        await page.EvaluateAsync("()=>charts[0].root.querySelector('[data-cfx-mode-button=pan]').click()");
+        await page.EvaluateAsync(update, "reset");
+        Assert.Equal("pan,review,0,paused,true", await page.EvaluateAsync<string>(state));
+        await page.EvaluateAsync(update, "plain");
+        Assert.Equal(",,,,", await page.EvaluateAsync<string>(state));
+        AssertNoConsoleErrors(session);
+    }
+
     // A saved page starts with the value window its author prepared. Linked charts don't take it, and a bookmark doesn't call it fitted.
     [BrowserTheory]
     [InlineData(false)]
