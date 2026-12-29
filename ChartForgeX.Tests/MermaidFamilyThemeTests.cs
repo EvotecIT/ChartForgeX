@@ -34,7 +34,7 @@ public sealed class MermaidFamilyThemeTests {
         [MermaidDiagramKind.GitGraph] = "gitGraph\ncommit id: \"m\"\n" + string.Concat(Enumerable.Range(1, 7).Select(index => "branch b" + index + "\ncommit\ncheckout main\n")),
         [MermaidDiagramKind.Pie] = "pie title T\n" + string.Concat(Enumerable.Range(0, 5).Select(index => "\"S" + index + "\" : 10\n")),
         [MermaidDiagramKind.Venn] = "venn-beta\ntitle T\n" + string.Concat(Enumerable.Range(0, 3).Select(index => "set S" + index + " [\"S" + index + "\"] : 10\n")),
-        [MermaidDiagramKind.Gantt] = "gantt\ntitle T\ndateFormat YYYY-MM-DD\nsection S\nPlain : a, 2026-01-01, 5d\nActive : active, b, 2026-01-02, 5d\nDone : done, c, 2026-01-03, 5d\nCritical : crit, d, 2026-01-04, 5d\nMark : vert, v, 2026-01-05, 0d",
+        [MermaidDiagramKind.Gantt] = "gantt\ntitle T\ndateFormat YYYY-MM-DD\nexcludes 2026-01-07\nsection S\nPlain : a, 2026-01-01, 5d\nActive : active, b, 2026-01-02, 5d\nDone : done, c, 2026-01-03, 5d\nCritical : crit, d, 2026-01-04, 5d\nMark : vert, v, 2026-01-05, 0d",
         [MermaidDiagramKind.Block] = "block-beta\ncolumns 2\na b\na --> b",
         [MermaidDiagramKind.Packet] = "packet-beta\n0-7: \"A\"\n8-15: \"B\"",
         [MermaidDiagramKind.TreeView] = "treeView-beta\n\"Repository\"\n        \"ChartForgeX\"\n        \"README.md\" :::highlight ## Entry point",

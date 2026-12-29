@@ -1,0 +1,22 @@
+sequenceDiagram
+  participant A as Browser
+  participant B as Gateway
+  participant C as Orders
+  participant D as Ledger
+  A->>B: Checkout
+  loop Every retry until the bank answers
+    B->>C: Reserve
+    alt Stock is there
+      C->>D: Book
+      D-->>C: Booked
+    else Sold out
+      C-->>B: Reject
+    end
+  end
+  opt Audit
+    D->>D: Write the audit record
+    Note right of D: Kept for a year
+  end
+  rect rgb(200, 220, 240)
+    A->>B: Close
+  end

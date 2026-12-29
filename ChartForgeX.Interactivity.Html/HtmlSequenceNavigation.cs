@@ -14,6 +14,8 @@ public static class HtmlSequenceNavigation {
     /// <returns>Native script-free SVG plus escaped details/link controls, or the ordinary static page when no visible participant has links.</returns>
     public static string ToNavigationHtmlPage(this SequenceArtifact sequence,HtmlSequenceNavigationOptions? options=null,VisualRenderContext? context=null) {
         if(sequence==null)throw new ArgumentNullException(nameof(sequence));
+        // The page offers the links as disclosures, so its picture leaves the drawn lists out.
+        if(sequence.ShowNavigationLinks)sequence=sequence.WithoutDrawnNavigationLinks();
         var expanded=options?.InitiallyExpanded==true;
         var prepared=context==null?SequencePreparedCompiler.PrepareDefault(sequence):sequence.Prepare(context);
         var envelope=prepared.ToArtifact(sequence.Id,VisualArtifactKind.Sequence).ToInterchangeEnvelope();

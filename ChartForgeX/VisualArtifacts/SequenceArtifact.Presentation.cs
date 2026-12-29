@@ -12,6 +12,17 @@ public sealed partial class SequenceArtifact {
     /// <summary>Gets or sets immutable role typography; explicit styles resolve over the active context.</summary>
     public SequenceTypography? Typography { get; set; }
 
+    /// <summary>
+    /// Gets or sets whether each participant's <see cref="SequenceArtifactParticipant.NavigationLinks"/> are drawn as a list open under its header.
+    /// The entries are links in SVG and text in PNG, and messages start below the lists. The default leaves them out of the picture.
+    /// </summary>
+    public bool ShowNavigationLinks { get; set; }
+
+    /// <summary>The same sequence for one preparation that leaves the open lists out. It shares every record with this one.</summary>
+    internal SequenceArtifact WithoutDrawnNavigationLinks() {
+        var copy = (SequenceArtifact)MemberwiseClone(); copy.ShowNavigationLinks = false; return copy;
+    }
+
     private VisualTheme _theme = VisualTheme.Graphite();
     private ThemeMode _themeMode;
 

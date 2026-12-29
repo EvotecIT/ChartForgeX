@@ -7,8 +7,8 @@ namespace ChartForgeX.Mermaid;
 public sealed class MermaidSourceConfiguration {
     private readonly List<MermaidConfigurationSetting> _settings = new();
     internal MermaidSequenceSettings? Sequence { get; set; }
-    /// <summary>Gets the validated authored sequence forceMenus source fact; a source-aware HTML host may select initially expanded participant navigation.</summary>
-    /// <remarks>Null means omitted. Static rendering remains menu-free and does not interpret this value.</remarks>
+    /// <summary>Gets whether the source asks for open participant menus; true sets <c>SequenceArtifact.ShowNavigationLinks</c>.</summary>
+    /// <remarks>Null means omitted. An HTML host can also use it to expand its participant navigation from the start.</remarks>
     public bool? SequenceForceMenus { get; internal set; }
     internal MermaidPacketSettings? Packet { get; set; }
     internal MermaidRadarSettings? Radar { get; set; }

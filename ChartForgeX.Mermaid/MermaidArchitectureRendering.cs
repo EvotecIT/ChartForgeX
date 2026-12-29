@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using ChartForgeX.Themes;
 using ChartForgeX.Topology;
+using ChartForgeX.Typography;
 using ChartForgeX.VisualArtifacts;
 
 namespace ChartForgeX.Mermaid;
@@ -28,8 +29,9 @@ public static class MermaidArchitectureRendering {
             .LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(TopologyLayoutDirection.LeftToRight);
 
         foreach (var group in document.Groups) {
-            chart.AddAutoGroup(group.Id, string.IsNullOrWhiteSpace(group.Title) ? group.Id : group.Title, TopologyHealthStatus.Unknown, cssClass: "cfx-mermaid-architecture-group", iconId: MermaidArchitectureIcons.NativeId(group.Icon));
+            chart.AddAutoGroup(group.Id, Caption(group.Title, group.Id).PlainText, TopologyHealthStatus.Unknown, cssClass: "cfx-mermaid-architecture-group", iconId: MermaidArchitectureIcons.NativeId(group.Icon));
             var topologyGroup = chart.Groups[chart.Groups.Count - 1];
+            topologyGroup.LabelContent = Caption(group.Title, group.Id);
             topologyGroup.ShowLabel = !string.IsNullOrWhiteSpace(group.Title);
             topologyGroup.LayoutPolicy = TopologyGroupLayoutPolicy.Grid;
             topologyGroup.ParentGroupId = group.ParentId;
@@ -39,8 +41,9 @@ public static class MermaidArchitectureRendering {
         }
 
         foreach (var service in document.Services) {
-            chart.AddAutoNode(service.Id, string.IsNullOrWhiteSpace(service.Title) ? service.Id : service.Title, ServiceKind(service.Icon), TopologyHealthStatus.Unknown, groupId: service.GroupId, width: 150, height: 72, cssClass: "cfx-mermaid-architecture-service", iconId: MermaidArchitectureIcons.NativeId(service.Icon));
+            chart.AddAutoNode(service.Id, Caption(service.Title, service.Id).PlainText, ServiceKind(service.Icon), TopologyHealthStatus.Unknown, groupId: service.GroupId, width: 150, height: 72, cssClass: "cfx-mermaid-architecture-service", iconId: MermaidArchitectureIcons.NativeId(service.Icon));
             var node = chart.Nodes[chart.Nodes.Count - 1];
+            node.LabelContent = Caption(service.Title, service.Id);
             node.ShowLabel = !string.IsNullOrWhiteSpace(service.Title);
             // Same card as C4: icon beside a centered, content-fitted caption.
             node.Shape = TopologyNodeShape.Rounded; node.CornerRadius = DiagramTheme.CardCornerRadius; node.FitLabelToContent = true;
@@ -68,8 +71,10 @@ public static class MermaidArchitectureRendering {
             var target = ResolveTarget(item);
             var sourceId = ResolveEndpointNodeId(source, groupLookup, serviceGroups, junctionGroups);
             var targetId = ResolveEndpointNodeId(target, groupLookup, serviceGroups, junctionGroups);
-            chart.AddEdge("mermaid-architecture-edge-" + index.ToString(CultureInfo.InvariantCulture), sourceId, targetId, null, TopologyEdgeKind.Connectivity, TopologyHealthStatus.Unknown, Direction(item.Operator), TopologyEdgeRouting.Orthogonal);
+            var caption = item.Label == null ? null : Caption(item.Label, string.Empty);
+            chart.AddEdge("mermaid-architecture-edge-" + index.ToString(CultureInfo.InvariantCulture), sourceId, targetId, caption?.PlainText, TopologyEdgeKind.Connectivity, TopologyHealthStatus.Unknown, Direction(item.Operator), TopologyEdgeRouting.Orthogonal);
             var edge = chart.Edges[chart.Edges.Count - 1];
+            edge.LabelContent = caption;
             edge.SourcePort = Port(source.Side); edge.TargetPort = Port(target.Side);
             edge.Metadata["mermaid.operator"] = item.Operator;
             ApplyEndpointMetadata(edge.Metadata, "source", source);
@@ -125,6 +130,10 @@ public static class MermaidArchitectureRendering {
             if (id == "mermaid-architecture-alignment-" + index.ToString(CultureInfo.InvariantCulture)) return document.Alignments[index].Span;
         return document.Alignments.Count == 0 ? document.HeaderSpan : document.Alignments[0].Span;
     }
+
+    // Architecture reads Markdown and line breaks; HTML emphasis tags stay literal, as in Mermaid.
+    private static TextContent Caption(string? title, string id) =>
+        MermaidInlineCaption.Content(MermaidInlineCaption.OrIdentity(title, id, markdownByDefault: true, html: false), markdownByDefault: true, html: false);
 
     private static MermaidArchitectureEndpoint ResolveSource(MermaidArchitectureEdge edge) => edge.Operator.StartsWith("<", StringComparison.Ordinal) && !edge.Operator.EndsWith(">", StringComparison.Ordinal) ? edge.Right : edge.Left;
 

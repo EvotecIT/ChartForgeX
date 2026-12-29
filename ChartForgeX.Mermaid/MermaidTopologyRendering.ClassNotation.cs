@@ -11,8 +11,9 @@ public static partial class MermaidTopologyRendering {
     private static void AddClassNamespaceGroups(TopologyChart chart, MermaidClassDocument document) {
         var declared = new HashSet<string>(StringComparer.Ordinal);
         foreach (var item in document.Namespaces) {
-            chart.AddAutoGroup(item.Id, MermaidLabelText.DisplayCaption(item.Label));
-            chart.Groups[chart.Groups.Count - 1].LabelContent = MermaidInlineCaption.Content(item.Label);
+            var caption = MermaidInlineCaption.OrIdentity(item.Label, item.Id);
+            chart.AddAutoGroup(item.Id, MermaidLabelText.DisplayCaption(caption));
+            chart.Groups[chart.Groups.Count - 1].LabelContent = MermaidInlineCaption.Content(caption);
             chart.Groups[chart.Groups.Count - 1].Metadata["mermaid.source.label"] = item.Label;
             chart.Groups[chart.Groups.Count - 1].ParentGroupId = item.ParentId;
             declared.Add(item.Id);

@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
+using System.Text.RegularExpressions;
 
 namespace ChartForgeX.Mermaid;
 
 internal static partial class MermaidArchitectureParser {
     private static readonly string[] EdgeOperators = { "<-->", "-->", "<--", "--" };
+    private static readonly Regex EdgeLabel = new("-\\[(?<label>\"(?:[^\"\\\\]|\\\\.)*\"|'(?:[^'\\\\]|\\\\.)*'|[^\\[\\]]+)\\]-", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
 
     public static void ParseStatements(MermaidArchitectureDocument document, string[] lines, int startLine, MermaidParseResult<MermaidDocument> result) {
         var groups = new Dictionary<string, MermaidArchitectureGroup>(StringComparer.Ordinal);
@@ -43,6 +45,11 @@ internal static partial class MermaidArchitectureParser {
                 ValidateEndpoint(edge.Right, services, junctions, span, result);
                 ValidateBoundary(edge, services, junctions, span, result);
                 document.Edges.Add(edge);
+                continue;
+            }
+
+            if (trimmed.IndexOf("-[", StringComparison.Ordinal) > 0) {
+                MermaidParserUtilities.Add(result, span, MermaidDiagnosticSeverity.Error, "Architecture edge captions use the form 'a:R -[caption]- L:b'.", MermaidDiagnosticCodes.InvalidStatement);
                 continue;
             }
 
@@ -181,14 +188,18 @@ internal static partial class MermaidArchitectureParser {
     }
 
     private static bool TryParseEdge(string text, MermaidSourceSpan span, out MermaidArchitectureEdge edge) {
-        edge = null!;
+        edge = null!; string? label = null;
+        if (EdgeLabel.Match(text) is { Success: true } caption) {
+            label = Caption(caption.Groups["label"].Value);
+            text = text.Substring(0, caption.Index) + "--" + text.Substring(caption.Index + caption.Length);
+        }
         foreach (var op in EdgeOperators) {
             var index = text.IndexOf(op, StringComparison.Ordinal);
             if (index <= 0) continue;
             var leftText = text.Substring(0, index).Trim();
             var rightText = text.Substring(index + op.Length).Trim();
             if (!TryParseEndpoint(leftText, rightSide: false, out var left) || !TryParseEndpoint(rightText, rightSide: true, out var right)) return false;
-            edge = new MermaidArchitectureEdge(left, right, op, span);
+            edge = new MermaidArchitectureEdge(left, right, op, span) { Label = string.IsNullOrWhiteSpace(label) ? null : label };
             return true;
         }
 

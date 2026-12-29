@@ -16,9 +16,9 @@ public static partial class MermaidTopologyRendering {
         var chart = CreateTopology(options, "mermaid-class", ResolveTitle(document, options), TopologyLayoutMode.Layered, DiagramDirection(document.Direction));
         AddClassNamespaceGroups(chart, document);
         foreach (var item in document.Classes) {
-            chart.AddAutoNode(item.Id, MermaidLabelText.DisplayCaption(item.Label ?? item.Id), TopologyNodeKind.Generic, TopologyHealthStatus.Unknown, groupId: item.Namespace, subtitle: item.Annotations.Count == 0 ? null : string.Join(", ", item.Annotations), width: 110, height: 36, cssClass: "cfx-mermaid-class");
+            chart.AddAutoNode(item.Id, MermaidLabelText.DisplayCaption(MermaidInlineCaption.OrIdentity(item.Label, item.Id)), TopologyNodeKind.Generic, TopologyHealthStatus.Unknown, groupId: item.Namespace, subtitle: item.Annotations.Count == 0 ? null : string.Join(", ", item.Annotations), width: 110, height: 36, cssClass: "cfx-mermaid-class");
             var node = chart.Nodes[chart.Nodes.Count - 1];
-            node.LabelContent = MermaidInlineCaption.Content(item.Label ?? item.Id);
+            node.LabelContent = MermaidInlineCaption.Content(MermaidInlineCaption.OrIdentity(item.Label, item.Id));
             node.Metadata["mermaid.id"] = item.Id;
             node.ShowStatusBadge = false;
             node.Shape = TopologyNodeShape.Rectangle;
@@ -74,9 +74,9 @@ public static partial class MermaidTopologyRendering {
         options ??= new MermaidTopologyRenderOptions();
         var chart = CreateTopology(options, "mermaid-er", ResolveTitle(document, options), TopologyLayoutMode.Layered, DiagramDirection(document.Direction));
         foreach (var item in document.Entities) {
-            chart.AddAutoNode(item.Id, MermaidLabelText.EntityCaption(item.Label ?? item.Id), TopologyNodeKind.Generic, TopologyHealthStatus.Unknown, width: 110, height: 36, cssClass: "cfx-mermaid-er-entity");
+            chart.AddAutoNode(item.Id, MermaidLabelText.EntityCaption(MermaidInlineCaption.OrIdentity(item.Label, item.Id, markdownByDefault: true)), TopologyNodeKind.Generic, TopologyHealthStatus.Unknown, width: 110, height: 36, cssClass: "cfx-mermaid-er-entity");
             var node = chart.Nodes[chart.Nodes.Count - 1];
-            node.LabelContent = MermaidInlineCaption.Content(item.Label ?? item.Id, markdownByDefault: true);
+            node.LabelContent = MermaidInlineCaption.Content(MermaidInlineCaption.OrIdentity(item.Label, item.Id, markdownByDefault: true), markdownByDefault: true);
             node.Metadata["mermaid.id"] = item.Id;
             node.ShowStatusBadge = false;
             node.Shape = TopologyNodeShape.Rectangle;

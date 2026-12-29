@@ -1,0 +1,6 @@
+block-beta
+  columns 2
+  request["<b>Request</b><br/>from the shop"] review["<i>Manual</i> review"]
+  refund["Refund"] ledger["Ledger<br/>Archive<br/>Report"]
+  request -- "<b>new</b>" --> review
+  refund --> ledger

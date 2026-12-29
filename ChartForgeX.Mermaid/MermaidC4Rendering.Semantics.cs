@@ -8,7 +8,7 @@ namespace ChartForgeX.Mermaid;
 public static partial class MermaidC4Rendering {
     private static string? RelationshipLabel(MermaidC4Document document, MermaidC4Relationship relationship, int index) =>
         string.Equals(document.DiagramType, "C4Dynamic", StringComparison.OrdinalIgnoreCase) || relationship.Kind == "relindex"
-            ? (index + 1).ToString(CultureInfo.InvariantCulture) + ": " + relationship.Label : relationship.Label;
+            ? (index + 1).ToString(CultureInfo.InvariantCulture) + ": " + MermaidLabelText.Breaks(relationship.Label ?? "") : relationship.Label == null ? null : MermaidLabelText.Breaks(relationship.Label);
 
     private static void ApplyC4Styles(TopologyChart chart, MermaidC4Document document) {
         foreach (var style in document.ElementStyles) {

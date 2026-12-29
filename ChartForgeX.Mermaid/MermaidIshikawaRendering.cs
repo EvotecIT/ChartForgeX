@@ -17,13 +17,13 @@ public static class MermaidIshikawaRendering {
         if (document == null) throw new ArgumentNullException(nameof(document));
         if (document.Root == null) throw new InvalidOperationException("Mermaid Ishikawa diagrams require a root effect line.");
         options ??= new MermaidIshikawaRenderOptions();
-        var block = FishboneDiagramBlock.Create(document.Root.Text)
+        var block = FishboneDiagramBlock.Create(MermaidLabelText.Breaks(document.Root.Text, document.Root.Text))
             .Title(ResolveTitle(document, options))
             .Subtitle(MermaidHeading.Subtitle(options.Subtitle))
             .Size(options.Width ?? MermaidIshikawaRenderOptions.PreviewWidth, options.Height ?? MermaidIshikawaRenderOptions.PreviewHeight)
             .Padding(document.Configuration.Ishikawa?.Padding ?? options.Padding);
 
-        foreach (var child in document.Root.Children) CopyCause(child, block.AddCause(child.Text));
+        foreach (var child in document.Root.Children) CopyCause(child, block.AddCause(MermaidLabelText.Breaks(child.Text, child.Text)));
         MermaidPresentation.Apply(block, document, options.Presentation);
         // Without a host frame the diagram measures its cause lanes and trims to them.
         var hostFrame = options.Width.HasValue || options.Height.HasValue;
@@ -66,7 +66,7 @@ public static class MermaidIshikawaRendering {
         document.ToVisualArtifact(options).ToPng();
 
     private static void CopyCause(MermaidIshikawaNode source, FishboneCause target) {
-        foreach (var child in source.Children) CopyCause(child, target.AddChild(child.Text));
+        foreach (var child in source.Children) CopyCause(child, target.AddChild(MermaidLabelText.Breaks(child.Text, child.Text)));
     }
 
     private static int CountNodes(MermaidIshikawaNode? node) {

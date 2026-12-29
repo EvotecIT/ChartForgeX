@@ -250,7 +250,7 @@ internal static partial class VisualArtifactInterchangeSnapshot {
     private static VisualArtifactInterchangeSequenceArtifact? Copy(VisualArtifactInterchangeSequenceArtifact? source) {
         if (source == null) return null;
         var copy = new VisualArtifactInterchangeSequenceArtifact {
-            LifelineStroke=source.LifelineStroke,
+            LifelineStroke=source.LifelineStroke, ShowNavigationLinks = source.ShowNavigationLinks,
             NoteShadow = source.NoteShadow,
             FragmentTabShadow = source.FragmentTabShadow,
             BackgroundShadow = source.BackgroundShadow, Layout = source.Layout, Typography = source.Typography, Theme = source.Theme, ThemeMode = source.ThemeMode };

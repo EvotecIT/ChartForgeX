@@ -23,10 +23,13 @@ internal sealed partial class SvgVisualBlockRenderer {
 
         var geometry = CreateBlockLayoutGeometry(block, placements, content, y, options.Padding.Bottom, options.Size.Height);
         var rects = BlockLayoutRects(block, placements, geometry);
+        var captions = new List<(BlockLayoutEdge Edge, ChartPoint Center)>();
         if (block.ShowEdges) {
             foreach (var edge in block.Edges) {
                 if (!rects.TryGetValue(edge.SourceId, out var source) || !rects.TryGetValue(edge.TargetId, out var target)) continue;
                 WriteBlockLayoutEdge(writer, edge, source, target, theme);
+                var route = BlockEdgeRoute(source, target);
+                if (edge.Label.Length > 0) captions.Add((edge, new ChartPoint((route.X1 + route.X2) / 2, (route.Y1 + route.Y2) / 2)));
             }
         }
 
@@ -35,6 +38,7 @@ internal sealed partial class SvgVisualBlockRenderer {
             if (placement.Item.IsSpace || !rects.TryGetValue(placement.Item.Id, out var rect)) continue;
             WriteBlockLayoutNode(writer, placement.Item, index, rect, theme);
         }
+        foreach (var (edge, center) in captions) WriteBlockEdgeCaption(writer, block, edge, center);
     }
 
     private static void WriteBlockLayoutNode(SvgMarkupWriter writer, BlockLayoutItem item, int index, BlockLayoutRect rect, ChartForgeX.Themes.ResolvedVisualTheme theme) {
@@ -98,9 +102,6 @@ internal sealed partial class SvgVisualBlockRenderer {
             .Line();
 
         if (edge.Directed) WriteBlockArrowHead(writer, route, theme.Axis);
-        if (edge.Label.Length == 0) return;
-        var style = VisualBlockRendering.BlockLayoutText(theme, edge.Label, 10.5, 90, Math.Min(16, Math.Min(source.Height, target.Height) * .4));
-        WriteText(writer, edge.Label, (route.X1 + route.X2) / 2 - 45, VisualBlockRendering.BlockLayoutBaseline(style, (route.Y1 + route.Y2) / 2 - 7), 90, TextAlignment.Center, theme.MutedText, theme.FontFamily, style.FontSize, "700", "block-layout-connector-label");
     }
 
     private static void WriteBlockArrowHead(SvgMarkupWriter writer, VisualBlockRendering.BlockLayoutEdgeRoute route, ChartColor color) {

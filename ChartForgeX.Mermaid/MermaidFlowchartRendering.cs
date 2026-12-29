@@ -26,6 +26,8 @@ public static partial class MermaidFlowchartRendering {
         MermaidFlowchartIdentities.Validate(document, (_, message) => throw new ArgumentException(message, nameof(document)));
         var artifactId = string.IsNullOrWhiteSpace(options.Id) ? "mermaid-flowchart" : options.Id!.Trim();
         var swimlane = document.Kind == MermaidDiagramKind.Swimlane ? document.Configuration.Swimlane : null;
+        // Use case captions show tags as typed, as in Mermaid.
+        var html = document.Kind != MermaidDiagramKind.UseCase;
         var sourcePadding = document.Configuration.Graph?.Padding ?? document.Configuration.UseCase?.Padding;
         var padding = sourcePadding.HasValue && !options.HasExplicitPadding ? sourcePadding.Value : options.Padding;
         var chart = TopologyChart.Create()
@@ -41,14 +43,16 @@ public static partial class MermaidFlowchartRendering {
 
         for (var index = 0; index < document.Subgraphs.Count; index++) {
             var subgraph = document.Subgraphs[index];
-            var title = MermaidInlineCaption.OrIdentity(subgraph.Title, subgraph.Id);
+            // Lane headings read Markdown without the backtick wrapper; subgraph headings need it.
+            var markdown = document.Kind is MermaidDiagramKind.Swimlane or MermaidDiagramKind.UseCase;
+            var title = MermaidInlineCaption.OrIdentity(subgraph.Title, subgraph.Id, markdown, html);
             chart.AddAutoGroup(
                 subgraph.Id,
-                MermaidInlineCaption.Plain(title),
+                MermaidInlineCaption.Plain(title, markdown, html),
                 TopologyHealthStatus.Unknown,
                 cssClass: "cfx-mermaid-subgraph");
             var target = chart.Groups[chart.Groups.Count - 1];
-            target.LabelContent = MermaidInlineCaption.Content(title);
+            target.LabelContent = MermaidInlineCaption.Content(title, markdown, html);
             target.ParentGroupId = subgraph.ParentSubgraphId;
             if (subgraph.Direction != MermaidFlowchartDirection.None)
                 target.LayoutDirection = ToVisualLinkDirection(EffectiveSubgraphDirection(document, subgraph));
@@ -70,8 +74,8 @@ public static partial class MermaidFlowchartRendering {
         for (var index = 0; index < document.Nodes.Count; index++) {
             var node = document.Nodes[index];
             var sourceLabel = document.Kind == MermaidDiagramKind.Flowchart && MermaidFlowchartAssets.HasAsset(node)
-                ? node.Text ?? node.Id : MermaidInlineCaption.OrIdentity(node.Text, node.Id);
-            var label = MermaidInlineCaption.Plain(sourceLabel);
+                ? node.Text ?? node.Id : MermaidInlineCaption.OrIdentity(node.Text, node.Id, html: html);
+            var label = MermaidInlineCaption.Plain(sourceLabel, html: html);
             var nodeWidth = options.FitContent && node.Shape == MermaidFlowchartNodeShape.Actor ? ActorNodeWidth(label) : BaseNodeWidth(node.Shape);
             // Mermaid shapes carry the node meaning; an implicit kind would add a glyph Mermaid never draws.
             var nodeHeight = node.Shape is MermaidFlowchartNodeShape.Circle or MermaidFlowchartNodeShape.DoubleCircle ? nodeWidth : ToNodeHeight(node.Shape, label);
@@ -87,7 +91,7 @@ public static partial class MermaidFlowchartRendering {
                 groupId: node.SubgraphId, href: node.Href, tooltip: node.Tooltip, width: nodeWidth, height: nodeHeight, color: ChartColorText.Parse(color), cssClass: cssClass);
 
             var target = chart.Nodes[chart.Nodes.Count - 1];
-            target.LabelContent = MermaidInlineCaption.Content(sourceLabel);
+            target.LabelContent = MermaidInlineCaption.Content(sourceLabel, html: html);
             target.Shape = node.Shape == MermaidFlowchartNodeShape.Rhombus ? TopologyNodeShape.Diamond :
                 node.Shape == MermaidFlowchartNodeShape.Default ? TopologyNodeShape.Rectangle :
                 (TopologyNodeShape)Enum.Parse(typeof(TopologyNodeShape), node.Shape.ToString());
@@ -138,14 +142,14 @@ public static partial class MermaidFlowchartRendering {
                 edgeId,
                 edge.SourceId,
                 edge.TargetId,
-                edge.Label == null ? null : MermaidInlineCaption.Plain(edge.Label),
+                edge.Label == null ? null : MermaidInlineCaption.Plain(edge.Label, html: html),
                 TopologyEdgeKind.Dependency,
                 TopologyHealthStatus.Unknown,
                 MermaidFlowchartOperators.Direction(edge.Operator),
                 TopologyEdgeRouting.Orthogonal);
 
             var target = chart.Edges[chart.Edges.Count - 1];
-            target.LabelContent = edge.Label == null ? null : MermaidInlineCaption.Content(edge.Label);
+            target.LabelContent = edge.Label == null ? null : MermaidInlineCaption.Content(edge.Label, html: html);
             target.SourceMarker = MermaidFlowchartOperators.Marker(edge.Operator, true);
             target.TargetMarker = MermaidFlowchartOperators.Marker(edge.Operator, false);
             target.LineStyle = ToLineStyle(edge.Operator);

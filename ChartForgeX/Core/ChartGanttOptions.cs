@@ -28,6 +28,12 @@ public sealed class ChartGanttOptions {
     /// Explicit axis labels take precedence; windows without a boundary have no tick labels.</summary>
     public ChartTimeTickInterval? TickInterval { get; set; }
 
+    /// <summary>Gets or sets whether tasks of one section that don't overlap in time share a row. Default: false.</summary>
+    /// <remarks>Shared rows have no single name, so each name is written on its bar, or beside it when the bar is too short.
+    /// Applies to classic Gantt tasks. Lane items always share rows, and charts that combine schedule families or are edited
+    /// in the browser keep one row per task.</remarks>
+    public bool CompactRows { get; set; }
+
     private ChartGanttOpenEndStyle _ganttOpenEndStyle;
 
     /// <summary>Gets or sets the continuation style for open classic tasks and Gantt-lane items.</summary>

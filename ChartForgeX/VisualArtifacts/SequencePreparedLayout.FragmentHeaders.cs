@@ -10,7 +10,7 @@ internal sealed partial class SequencePreparedLayout {
     }
     private FragmentHeaderAllocation? AllocateFragmentHeader(SequenceArtifactBlock block,ChartRect bounds,VisualSceneBuilder builder,double size) {
         var policy=Presentation.Layout;if(policy?.FragmentTabMinimumWidth==null&&policy?.FragmentTabMinimumHeight==null)return null;
-        var padding=policy?.FragmentLabelPadding??6;var keyword=block.Kind==SequenceArtifactBlockKind.ParOver?"par":block.Kind.ToString().ToLowerInvariant();
+        var padding=policy?.FragmentLabelPadding??6;var keyword=FragmentKeyword(block);
         var label=Presentation.Measure(keyword,builder,SequenceTextRole.Fragment,size);var width=Math.Max(policy?.FragmentTabMinimumWidth??0,label.Width+padding*2);
         var tabHeight=Math.Max(policy?.FragmentTabMinimumHeight??0,label.Height+padding*2);var available=bounds.Width-width-padding*2;
         if(width>bounds.Width||block.Text.Length>0&&available<=0)throw new NotSupportedException("A measured fragment tab requires a wider native allocation for its complete title.");

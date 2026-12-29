@@ -66,6 +66,11 @@ internal sealed class SequencePreparedPresentation {
                 while (elements.MoveNext()) width = Math.Max(width, builder.MeasureText(elements.GetTextElement(), style).Width);
             }
         }
+        if (model.ShowNavigationLinks) {
+            foreach (var link in VisibleParticipantIndices.SelectMany(index => model.Participants[index].NavigationLinks)) Include(link.Label, SequenceTextRole.Participant);
+            // An open list keeps its own padding, which a header may set narrower.
+            if (width > 0) width += Math.Max(0, SequencePreparedLayout.MenuPadding - WrapSides) * 2;
+        }
         foreach (var item in VisibleParticipantIndices.Select(index => model.Participants[index])) { Include(SequencePreparedLayout.ParticipantCaption(item), SequenceTextRole.Participant); if (!string.IsNullOrEmpty(item.Stereotype)) Include("«" + item.Stereotype + "»", SequenceTextRole.Participant, .85); }
         for (var index = 0; index < model.Messages.Count; index++) {
             var prefix = SequencePreparedLayout.Number(model, index);

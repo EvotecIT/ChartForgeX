@@ -30,6 +30,17 @@ internal sealed partial class SequencePreparedLayout {
         internal SequenceParticipantBandAllocation? BandAllocation;
         internal double X1, X2, Y;
         internal double? ClosingY;
+        internal double Following;
+
+        /// <summary>Moves a message laid out from zero to its place in the diagram and returns where its drawing ends.</summary>
+        internal double MoveDown(double y) {
+            ChartRect Down(ChartRect rect) => new(rect.X, rect.Y + y, rect.Width, rect.Height);
+            Bounds = Down(Bounds); LabelBounds = Down(LabelBounds); Y += y;
+            if (NumberBadgeBounds is ChartRect badge) NumberBadgeBounds = Down(badge);
+            if (NumberTextBounds is ChartRect number) NumberTextBounds = Down(number);
+            CapturedRoute = SelfRoute?.Capture(X1, X2, Y, PresentedLoopX);
+            return y + Following;
+        }
     }
     internal readonly List<Item> Participants = new(), Messages = new(), Notes = new(), Blocks = new(), Branches = new(), Activations = new(), ParticipantGroups = new(), ParticipantFooters = new();
     internal readonly Dictionary<string, double> Lanes = new(StringComparer.Ordinal);
@@ -92,52 +103,20 @@ internal sealed partial class SequencePreparedLayout {
         foreach (var branch in model.Branches) count = Math.Max(count, End(branch.StartStepIndex, branch.EndStepIndex) + 1);
         count = Math.Max(1, count);
         layout.Steps = new double[count]; layout.Ends = new double[count];
-        double y = layout.LifelineTop + gap * 2;
+        layout.MeasureMenus(model, builder, laneWidth, participantSpacing, size);
+        layout.PlanActivations(model, laneWidth);
+        layout.PlanMessages(model, semantics, builder, plot, fragmentMargin, nestingMargin, laneWidth, minimumLabelWidth);
+        layout.PlaceMessagesAcross(model, builder);
+        layout.MeasureFragmentSpans(model, builder, plot, size, gap, noteWidth, boxWidth, minimumLabelWidth);
+        double y = layout.LifelineTop + layout.MenuSpace(model, null) + gap * 2;
         for (int step = 0; step < count; step++) {
             layout.PlaceAnnotations(model, semantics, builder, plot, step, size, gap, noteWidth, boxWidth, ref y);
             layout.Steps[step] = y;
             if (step < model.Messages.Count) {
                 foreach (var participant in births[step])
                     participant.Bounds = new ChartRect(participant.Bounds.X, y, participant.Bounds.Width, participant.Bounds.Height);
-                if (births[step].Any()) y += participantHeight + gap;
-                var message = model.Messages[step];
-                double x1 = layout.Lanes[message.SourceId], x2 = layout.Lanes[message.TargetId];
-                double width = x1 == x2 ? Math.Min(laneWidth - 8, Math.Max(160, minimumLabelWidth)) : Math.Abs(x2 - x1) - wrapSides * 2;
-                var terminalHalfHeight = 0d;
-                if (layout.Presentation.MirrorsParticipants) {
-                    var dying = layout.Participants.Where(item => model.Participants[item.Index].DestroyedAtMessageIndex == step).ToArray();
-                    terminalHalfHeight = dying.Select(item => item.Bounds.Height / 2).DefaultIfEmpty(0).Max();
-                    if (x1 != x2) {
-                        width -= dying.Sum(item => item.Bounds.Width / 2);
-                        if (width <= 0) throw new NotSupportedException("Mirrored terminal headers require wider native participant lanes for the message caption.");
-                    }
-                }
-                string prefix = Number(model, step);
-                var badgeLabel = layout.Presentation.UsesNumberBadges ? SequencePreparedPresentation.NumberLabel(prefix) : string.Empty;
-                var badgeRadius = badgeLabel.Length == 0 ? 0 : layout.Presentation.BadgeRadius(badgeLabel, builder);
-                var badgeGutter = badgeRadius == 0 ? 0 : badgeRadius * 2 + layout.Presentation.BadgeClearance * 2;
-                SequenceSelfRoutePlan? selfRoute = null;
-                var selfDrop = message.SourceId == message.TargetId ? SequenceSelfRoutePlan.ReturnDrop(policy,badgeRadius == 0 ? null : badgeRadius * 2 + wrapSides) : 24;
-                if (badgeGutter > 0 && message.SourceId != message.TargetId && width - badgeGutter < minimumLabelWidth)
-                    throw new NotSupportedException("The explicit native message span cannot contain its number badge and complete caption.");
-                if (badgeGutter > 0 && message.SourceId == message.TargetId)
-                    width = Math.Min(laneWidth - 8, Math.Max(160, minimumLabelWidth + badgeGutter + wrapSides * 2));
-                bool separateNumber = !layout.Presentation.UsesNumberBadges && layout.Presentation.SeparateNumber && prefix.Length > 0;
-                var numberWidth = separateNumber ? layout.Presentation.Measure(prefix, builder, SequenceTextRole.Number, size).Width : 0;
-                string text = layout.Presentation.Wrap(separateNumber || badgeLabel.Length > 0 ? message.Text : prefix + message.Text,
-                    Math.Max(32, width) - numberWidth - badgeGutter, builder, SequenceTextRole.Message, size);
-                var metrics = layout.Presentation.Measure(text, builder, SequenceTextRole.Message, size);
-                double height = separateNumber ? Math.Max(metrics.Height, layout.Presentation.Measure(prefix, builder, SequenceTextRole.Number, size).Height) : metrics.Height;
-                if (message.SourceId == message.TargetId) selfRoute = SequenceSelfRoutePlan.Create(policy,
-                    layout.Participants.First(item => model.Participants[item.Index].Id == message.SourceId).Bounds.Width,
-                    metrics.Width, badgeRadius == 0 ? null : badgeRadius * 2 + wrapSides);
-                var rise = selfRoute?.MinimumY ?? 0;
-                double lineY = y + Math.Max(Math.Max(height + 12 - rise, terminalHalfHeight), badgeRadius);
-                bool loop = x1 == x2;
-                layout.Messages.Add(new Item { Id = semantics.Edges[step].Id, Index = step, Text = text, NumberText = badgeLabel.Length > 0 ? badgeLabel : separateNumber ? prefix : string.Empty, NumberWidth = numberWidth, NumberBadgeRadius = badgeRadius, SelfDrop = selfDrop, SelfRoute = selfRoute, X1 = x1, X2 = x2, Y = lineY,
-                    LabelBounds = new ChartRect(0, y, metrics.Width + numberWidth, height),
-                    Bounds = new ChartRect(loop ? x1 : Math.Min(x1, x2), y, loop ? width + 8 : Math.Abs(x2 - x1), badgeRadius > 0 ? Math.Max(height + (loop ? selfDrop + 18 : 20), lineY - y + badgeRadius) : height + (loop ? 42 : 20)) });
-                y = lineY + Math.Max(Math.Max(loop ? (selfRoute?.MaximumY + 10 ?? 34) : 12, terminalHalfHeight + (loop && terminalHalfHeight > 0 ? selfDrop : 0)), badgeRadius) + (policy?.MessageSpacing ?? gap);
+                if (births[step].Any()) y += participantHeight + layout.MenuSpace(model, step) + gap;
+                y = layout.Messages[step].MoveDown(y) + (policy?.MessageSpacing ?? gap);
             } else y += gap * 2;
             layout.RecordFragmentContent(y);
             layout.Ends[step] = y;
@@ -161,6 +140,7 @@ internal sealed partial class SequencePreparedLayout {
         if (allowHeightOverflow) plot = new ChartRect(plot.X, plot.Y, plot.Width, Math.Max(plot.Height, layout.Bottom - plot.Y + stroke));
         foreach (var item in layout.Participants.Concat(layout.Messages).Concat(layout.Notes).Concat(layout.Blocks).Concat(layout.Branches).Concat(layout.ParticipantGroups))
             VisualDiagramPrimitives.RequireInside(item.Bounds, plot, item.Id);
+        foreach (var menu in layout.Menus) VisualDiagramPrimitives.RequireInside(menu.Bounds, plot, menu.Owner.Id);
         layout.LayoutActivations(model, semantics);
         if (layout.Presentation.MirrorsParticipants) {
             layout.PlaceParticipantFooters(model, gap);
@@ -171,19 +151,7 @@ internal sealed partial class SequencePreparedLayout {
             foreach (var item in layout.ParticipantGroups) item.Bounds = new ChartRect(item.Bounds.X, groupsTop, item.Bounds.Width, layout.Bottom - groupsTop);
         }
         layout.CaptureParticipantBands(model,builder);
-        layout.PlaceMessagePresentation(model, builder, plot);
-        layout.CaptureSelfRoutes(plot);
-        foreach (var item in layout.Messages) {
-            bool loop = model.Messages[item.Index].SourceId == model.Messages[item.Index].TargetId;
-            double x = loop ? layout.SelfLabelLeft(model, item) : (layout.Presentation.MirrorsParticipants || layout.Presentation.UsesNumberBadges)
-                ? Math.Min(item.X1, item.X2) + (Math.Abs(item.X2 - item.X1) - item.LabelBounds.Width) / 2
-                : item.Bounds.X + (item.Bounds.Width - item.LabelBounds.Width) / 2;
-            x = layout.AlignedMessageLeft(item, x, loop);
-            item.LabelBounds = new ChartRect(x, item.LabelBounds.Y, item.LabelBounds.Width, item.LabelBounds.Height);
-            if (item.NumberBadgeBounds.HasValue || policy?.MessageAlignment != null) layout.CaptureMessageFootprint(item);
-        }
         foreach (var item in layout.Activations) VisualDiagramPrimitives.RequireInside(item.Bounds, plot, item.Id);
-        foreach (var item in layout.Messages) VisualDiagramPrimitives.RequireInside(item.Bounds, plot, item.Id);
         return layout;
     }
 
@@ -252,60 +220,5 @@ internal sealed partial class SequencePreparedLayout {
         var length = line.Length;
         while (length > 0 && TextLineBreak.IsBreakingSpace(line[length - 1].ToString())) length--;
         return line.Substring(0, length);
-    }
-
-    private void LayoutActivations(SequenceArtifact model, VisualArtifactInterchangeEnvelope envelope) {
-        var activationWidth = Presentation.Layout?.ActivationWidth ?? 10;
-        var halfWidth = activationWidth / 2;
-        var open = new Dictionary<string, Stack<Item>>(StringComparer.Ordinal);
-        var deaths = model.Participants.Where(participant => participant.DestroyedAtMessageIndex.HasValue)
-            .ToLookup(participant => participant.DestroyedAtMessageIndex!.Value);
-        foreach (var id in Lanes.Keys) open.Add(id, new Stack<Item>());
-        for (int step = 0; step < Steps.Length; step++) {
-            foreach (var activation in model.Activations.Select((value, index) => new { value, index }).Where(a => Step(a.value.StepIndex) == step))
-                Change(activation.value.ParticipantId, activation.value.Active, _activationOccurrenceY.TryGetValue(activation.index,out var occurrenceY)?occurrenceY:Steps[step], Annotation(envelope, VisualArtifactInterchangeAnnotationRole.SequenceActivation, activation.index), activation.index);
-            if (step < model.Messages.Count) {
-                var message = model.Messages[step]; var item = Messages[step];
-                int sourceDepth = open[message.SourceId].Count;
-                if (message.ActivatesTarget && Presentation.MirrorsParticipants && model.Participants.First(item => item.Id == message.TargetId).DestroyedAtMessageIndex == step)
-                    throw new NotSupportedException("A mirrored terminal participant cannot start an activation at the destroying message.");
-                if (message.ActivatesTarget) Change(message.TargetId, true, item.Y + (message.SourceId == message.TargetId ? item.SelfDrop : 0), item.Id + "-activation", -1);
-                int targetDepth = open[message.TargetId].Count;
-                bool self = message.SourceId == message.TargetId;
-                double sourceLane = Lanes[message.SourceId], targetLane = Lanes[message.TargetId];
-                item.X1 = sourceLane + (sourceDepth == 0 ? 0 : (sourceDepth - 1) * halfWidth + (self || targetLane > sourceLane ? halfWidth : -halfWidth));
-                item.X2 = targetLane + (targetDepth == 0 ? 0 : (targetDepth - 1) * halfWidth + (self || targetLane < sourceLane ? halfWidth : -halfWidth));
-                double left = Math.Min(item.Bounds.X, Math.Min(item.X1, item.X2));
-                double right = Math.Max(item.Bounds.Right, self ? Math.Max(item.X1, item.X2) + 56 : Math.Max(item.X1, item.X2));
-                item.Bounds = new ChartRect(left, item.Bounds.Y, right - left, item.Bounds.Height);
-                if (message.Deactivates) {
-                    var source = model.Participants.First(participant => participant.Id == message.SourceId);
-                    Change(message.SourceId, false, Presentation.MirrorsParticipants && source.DestroyedAtMessageIndex == step
-                        ? MirroredDeathTop(model, source.Id, step) : item.Y, item.Id + "-deactivation", -1);
-                }
-                foreach (var participant in deaths[step]) {
-                    var stack = open[participant.Id];
-                    while (stack.Count > 0) Finish(stack.Pop(), Presentation.MirrorsParticipants ? MirroredDeathTop(model, participant.Id, step) : item.Y + (self ? item.SelfDrop : 0));
-                }
-            }
-        }
-        foreach (var stack in open.Values) while (stack.Count > 0) Finish(stack.Pop(), Bottom);
-        void Change(string id, bool active, double y, string sourceId, int index) {
-            var stack = open[id];
-            if (active) {
-                double spacing = Lanes.Values.Where(x => x != Lanes[id]).Select(x => Math.Abs(x - Lanes[id])).DefaultIfEmpty(160).Min();
-                if (stack.Count * halfWidth > spacing / 3) throw new NotSupportedException("Sequence activation nesting exceeds the available participant lane width.");
-                stack.Push(new Item { Id = sourceId, Index = index, Bounds = new ChartRect(Lanes[id] - halfWidth + stack.Count * halfWidth, y, activationWidth, 0), ActivationParticipantId=id,Text = "activate " + id });
-            }
-            else {
-                if (stack.Count == 0) throw new InvalidOperationException("Sequence deactivation has no matching activation: " + id);
-                var item = stack.Pop(); Finish(item, y);
-                Activations.Add(new Item { Id = sourceId, Index = index, Bounds = new ChartRect(item.Bounds.X, y - 2, activationWidth, 4), ActivationParticipantId=id,Text = "deactivate " + id });
-            }
-        }
-        void Finish(Item item, double y) {
-            item.Bounds = new ChartRect(item.Bounds.X, item.Bounds.Y, item.Bounds.Width, Math.Max(4, y - item.Bounds.Y));
-            Activations.Add(item);
-        }
     }
 }

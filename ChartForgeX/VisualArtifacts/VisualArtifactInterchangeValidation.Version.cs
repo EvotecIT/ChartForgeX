@@ -20,7 +20,7 @@ internal static partial class VisualArtifactInterchangeValidation {
         foreach(var node in envelope.Nodes)if(node?.Flow?.AuthoredWidth!=null||node?.Flow?.AuthoredHeight!=null)return true;
         foreach (var note in envelope.Annotations) if (note?.TopologyDefaultUnits != null || note?.TopologyRoutingViewport != null || note?.TopologyPlacement != null) return true;
         if (envelope.Sequence is { } surface &&
-            (surface.NoteShadow != null || surface.FragmentTabShadow != null || surface.BackgroundShadow != null)) return true;
+            (surface.ShowNavigationLinks || surface.NoteShadow != null || surface.FragmentTabShadow != null || surface.BackgroundShadow != null)) return true;
         foreach (var node in envelope.Nodes) if (node?.Sequence?.SurfaceShadow != null) return true;
         if(envelope.Extensions.ContainsKey("chartforgex.sequence.paint.fragmentTitleText"))return true;
         foreach(var node in envelope.Nodes)if(node?.Sequence is {} ink&&(ink.Border!=null||ink.ActivationFill!=null||ink.ActivationBorder!=null))return true;
