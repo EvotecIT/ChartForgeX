@@ -128,7 +128,7 @@ internal static partial class MermaidGanttParser {
                 tokenOffset = trimmed.IndexOf(token, tokenOffset, StringComparison.Ordinal);
                 var isDay = TryReadCalendarDay(token, format, dateAnchor, out day);
                 // The time after a date. A format of only clock fields would read it as the anchor's day.
-                if (afterDay && token.IndexOf(':') >= 0 && (!isDay || timeOnly)) { tokenOffset += token.Length; continue; }
+                if (afterDay && (!isDay || timeOnly) && StartsWithClock(token)) { tokenOffset += token.Length; continue; }
                 afterDay = isDay;
                 if (afterDay) { ReportUnknown(); rules.Days.Add(day); }
                 else if (IsCalendarKeyword(token)) { ReportUnknown(); rules.Keywords.Add(token); }
@@ -153,6 +153,14 @@ internal static partial class MermaidGanttParser {
         if (!DateTime.TryParseExact(timed ? text.Substring(0, 10) : text, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var iso)) return configured;
         day = iso;
         return true;
+    }
+
+    // A time or an offset, such as 9:00, 12:00:30Z or +02:00.
+    private static bool StartsWithClock(string token) {
+        var start = token[0] == '+' || token[0] == '-' ? 1 : 0;
+        var end = start;
+        while (end < token.Length && token[end] >= '0' && token[end] <= '9') end++;
+        return end > start && end - start <= 2 && end < token.Length && token[end] == ':';
     }
 
     private static bool StartsWithIsoDate(string format) => ToDotNetDateFormat(format.Trim()).StartsWith("yyyy-MM-dd", StringComparison.Ordinal);

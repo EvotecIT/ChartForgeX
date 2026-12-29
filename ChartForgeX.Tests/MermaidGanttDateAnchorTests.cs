@@ -137,6 +137,7 @@ public sealed class MermaidGanttDateAnchorTests {
     [InlineData("HH:mm", "excludes 13:00")]
     [InlineData("MM-dd", "includes 02-29")]
     [InlineData("%m/%d", "includes 02/29")]
+    [InlineData("[date:]DD", "excludes 2028-02-15 date:16")]
     public void CompleteTaskFallbackDoesNotHideAMissingCalendarAnchor(string format, string calendar) {
         var rendered = MermaidRenderer.Render("gantt\n" + calendar + "\ndateFormat " + format + "\nTask :task,2028-02-28,2d");
         Assert.True(rendered.HasErrors);
