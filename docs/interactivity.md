@@ -790,7 +790,7 @@ Graphite tooltips use 12 px text with an 18 px line height, 10 by 12 px padding 
 
 The 1 px crosshair uses the axis colour at half opacity: the vertical guide is solid and the horizontal guide has a 3 px dash and gap. Axis-edge labels show the corresponding values. Hovered adapter markers use a 4.5 px radius and a 2 px outline; quantitative native marker sizes stay intact. Categorical hover keeps the active series or point at full strength and dims unrelated marks to 40%. Continuous colour maps retain their colour scale without hover dimming. Over the plot background a shared readout keeps every series at full strength. The chart root exposes the current mode as `data-cfx-hover-mode` (`series` or `shared`).
 
-Legend tooltips summarize the series for readers: the name with its colour swatch, plus the latest value and its x label for trend series (line, area, step, slope), the total for bar and lollipop series, or the point's value for point legends. They never show renderer metadata such as role or kind.
+Legend tooltips summarize the series for readers: the name with its colour swatch, plus the latest value and its x label for trend series (line, area, step, slope), the total for bar and lollipop series, the number of points for scatter and bubble series, or the point's value for point legends. They never show renderer metadata such as role or kind. Translate the words with `HtmlChartText.LegendLatest`, `LegendLatestAt`, `LegendTotal` and `LegendPoints`.
 
 Muting a supported standalone Cartesian series removes its data ink and rescales the remaining value domain. Other retained render paths dim muted marks to 30%. The legend remains available with a hollow swatch and its label at 45% opacity. Keyboard targets use a 2 px focus outline in the host accent. Toggling a legend item clears the old tooltip, crosshair and hover dimming before presenting the new view.
 
@@ -864,7 +864,7 @@ var html = chart.ToInteractiveHtmlPage(options => {
 });
 ```
 
-Keyboard focus and explicit pins appear immediately and cancel pending pointer readouts. Hover emphasis, crosshair guides and dashboard synchronization remain immediate. The dashboard tooltip options apply the same delay to each child. Configuring a delay does not enable the `Tooltips` feature or affect native SVG and PNG exports.
+Keyboard focus and explicit pins appear immediately and cancel pending pointer readouts. Escape closes the tooltip and guide without moving focus or the pointer, and the next mark shows them again. Pinned values close when Escape is pressed inside their chart. A dialog around the chart stays open while Escape closes the values of a focused mark. Hover emphasis, crosshair guides and dashboard synchronization remain immediate. The dashboard tooltip options apply the same delay to each child. Configuring a delay does not enable the `Tooltips` feature or affect native SVG and PNG exports.
 
 The [light Graphite example](../Website/static/examples/generated/graphite-light-line-interactive.html) and [dark Graphite example](../Website/static/examples/generated/graphite-dark-line-interactive.html) use a 360 ms delay with shared readouts. Generate both with `dotnet run --project ChartForgeX.Examples -c Release -- --graphite-only`.
 ## Tooltip position

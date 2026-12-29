@@ -33,10 +33,18 @@
     applyViewport(root, getState(root));
     renderCompare(root);
     syncSelectionAppearance(root);
+    // Escape dismisses the readout without moving focus or the pointer, whichever of them opened it. Values pinned in
+    // the chart stay until the key is pressed inside it.
+    listenChart(root, root.ownerDocument, 'keydown', event => {
+      const inside = event.composedPath().includes(root), pinned = root.dataset.cfxTooltipPinned === 'true';
+      if (event.key !== 'Escape' || tip.hidden && crosshair?.hidden !== false || pinned && !inside) return;
+      // A dialog around the chart stays open while its reader only closes the values of a focused mark.
+      if (inside && keyboardReadoutOwnsPointer(root)) event.preventDefault();
+      if (pinned) unpinTooltip(root);
+      clearHover(root, true, true); hideCrosshair(root, crosshair); hideTip(root, tip, true);
+    }, true);
     listenChart(root, root, 'keydown', event => {
       if (event.key !== 'Escape') return;
-      // Escape dismisses a pinned readout as well as the selection it came from.
-      if (root.dataset.cfxTooltipPinned === 'true') unpinTooltip(root);
       clearBrushCommand(root, { emit: true, sync: true });
       if (!hasFeature(root, 'Selection') || !selectedTargets(root).length) return;
       clearSelections(root);

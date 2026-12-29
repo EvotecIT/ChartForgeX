@@ -106,7 +106,7 @@ public sealed partial class InteractiveChartLifecycleBrowserTests {
         Assert.Contains("17", await TooltipTextAsync(page));
         Assert.Contains("64", await TooltipTextAsync(page));
         await MoveToAsync(page, "[data-cfx-role=legend-item][data-cfx-series-key=samples]");
-        Assert.Equal("Updated samples", await TooltipTextAsync(page));
+        Assert.Equal("Updated samples\nPoints\n2", await TooltipTextAsync(page));
         await MoveAwayAsync(page);
         Assert.Contains("17", await TooltipTextAsync(page));
         await page.Locator(North).PressAsync("Space");

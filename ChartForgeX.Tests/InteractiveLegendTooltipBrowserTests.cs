@@ -1,4 +1,6 @@
+using ChartForgeX.Core;
 using ChartForgeX.Interactivity.Html;
+using ChartForgeX.Primitives;
 using Xunit;
 using static ChartForgeX.Tests.InteractiveChartBrowser;
 
@@ -39,6 +41,40 @@ public sealed class InteractiveLegendTooltipBrowserTests {
         await MoveToAsync(page, Legend(0));
         await MoveToAsync(page, Legend(0), 3);
         AssertSummary(await TooltipTextAsync(page), "Current", "Total", "450");
+    }
+
+    [BrowserTheory]
+    [InlineData(4)]
+    [InlineData(6_000)]
+    public async Task LegendTooltip_ScatterSeries_CountsEveryPoint(int count) {
+        if (!Enabled) return;
+        var points = Enumerable.Range(0, count).Select(index => new ChartPoint(index, index * 37 % 101)).ToArray();
+        var chart = Chart.Create().Size(640, 360).AddScatter("Findings", points)
+            .AddScatter("Resolved", new[] { new ChartPoint(1, 3), new ChartPoint(2, 6) });
+        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage());
+        var page = session.Page;
+        await page.Locator(Legend(0)).FocusAsync();
+        AssertSummary(await TooltipTextAsync(page), "Findings", "Points", count == 4 ? "4" : "6,000");
+        await page.Locator(Legend(1)).FocusAsync();
+        AssertSummary(await TooltipTextAsync(page), "Resolved", "Points", "2");
+        AssertNoConsoleErrors(session);
+    }
+
+    [BrowserFact]
+    public async Task LegendTooltip_Summaries_UseTheTranslatedWords() {
+        if (!Enabled) return;
+        static void Polish(HtmlChartInteractionOptions options) {
+            options.Localization[HtmlChartText.LegendTotal] = "Razem";
+            options.Localization[HtmlChartText.LegendLatestAt] = "Ostatnia ({label})";
+            options.Localization[HtmlChartText.LegendPoints] = "Punkty";
+        }
+        var scatter = Chart.Create().Size(640, 360).AddScatter("Wyniki", new[] { new ChartPoint(1, 3), new ChartPoint(2, 6) }).AddScatter("Plan", new[] { new ChartPoint(1, 5) });
+        foreach (var (chart, name, label, value) in new[] {
+            (SeverityBars(false), "Current", "Razem", "450"), (StatusLines(false), "Warnings", "Ostatnia (Sun)", "72"), (scatter, "Wyniki", "Punkty", "2") }) {
+            await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(Polish));
+            await session.Page.Locator(Legend(name == "Warnings" ? 1 : 0)).FocusAsync();
+            AssertSummary(await TooltipTextAsync(session.Page), name, label, value);
+        }
     }
 
     private static void AssertSummary(string tooltip, string name, string label, string value) {

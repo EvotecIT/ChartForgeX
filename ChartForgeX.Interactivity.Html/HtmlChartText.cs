@@ -703,4 +703,12 @@ public enum HtmlChartText {
     SonificationStopped,
     /// <summary>Announced when no shown value can be played.</summary>
     SonificationEmpty,
+    /// <summary>The row in a bar or lollipop legend tooltip that adds up the series.</summary>
+    LegendTotal,
+    /// <summary>The row in a trend legend tooltip with the last value, when that value has no label.</summary>
+    LegendLatest,
+    /// <summary>The row in a trend legend tooltip with the last value, using {label}.</summary>
+    LegendLatestAt,
+    /// <summary>The row in a scatter or bubble legend tooltip that counts the points of the series.</summary>
+    LegendPoints,
 }

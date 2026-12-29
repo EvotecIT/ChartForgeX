@@ -39,7 +39,9 @@ public sealed class InteractiveBundleTests {
     // Reading values across axis breaks added about 0.8 KiB raw to the report runtimes, so both report raw budgets moved up 1 KiB.
     // Reading a bar at its value end added about 0.8 KiB raw (0.3 KiB gzip) to every runtime, and deciding which axis windows a linked chart
     // may take 1.2 KiB more to the report runtimes, so the tooltip raw budget moved up 1 KiB, the report raw budgets 2 KiB and their gzip budgets 1 KiB.
-    [InlineData(HtmlChartRuntime.Standalone, ChartInteractionFeatures.Tooltips, 112 * 1024, 36 * 1024)]
+    // Closing the readout with Escape, counting scatter points in the legend and translating the legend summaries added about 0.9 KiB raw
+    // to every runtime, so the tooltip raw budget moved up 1 KiB.
+    [InlineData(HtmlChartRuntime.Standalone, ChartInteractionFeatures.Tooltips, 113 * 1024, 36 * 1024)]
     // The report runtimes also include the saved navigator and viewport guides, drill-down hooks,
     // and detached export styles. PDF capture, dialog support and schedule editing share these readers.
     // Leave room for gzip encoder differences across .NET runtimes and runner platforms.

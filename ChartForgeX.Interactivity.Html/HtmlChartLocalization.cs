@@ -83,6 +83,10 @@ public sealed partial class HtmlChartLocalization {
         [HtmlChartText.LegendMute] = "Mute {label}",
         [HtmlChartText.LegendIsolate] = "Isolate {label}",
         [HtmlChartText.LegendIsolateButton] = "Isolate",
+        [HtmlChartText.LegendTotal] = "Total",
+        [HtmlChartText.LegendLatest] = "Latest",
+        [HtmlChartText.LegendLatestAt] = "Latest ({label})",
+        [HtmlChartText.LegendPoints] = "Points",
         };
         foreach (var pair in HierarchyDefaults()) chart[pair.Key] = pair.Value;
         foreach (var pair in AnnotationDefaults()) chart[pair.Key] = pair.Value;

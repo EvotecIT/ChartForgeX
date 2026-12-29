@@ -177,6 +177,49 @@ public sealed class InteractiveFocusReadoutBrowserTests {
         AssertNoConsoleErrors(session);
     }
 
+    [BrowserFact]
+    public async Task EscapeClosesTheReadoutOfAFocusedMarkUntilTheNextMark() {
+        if (!Enabled) return;
+        await using var session = await OpenAsync(Page(ChartSeriesKind.Bar, dark: false), 820, 680);
+        var page = session.Page;
+        await page.EvaluateAsync("""
+            ()=>{const dialog=document.createElement('dialog');dialog.id='around';document.body.append(dialog);
+                dialog.append(document.querySelector('.cfx-interactive-chart'));dialog.showModal();}
+            """);
+        await TabToAsync(page, "Tab", Mark);
+        await AssertReadoutAsync(page, "focus");
+        await page.Keyboard.PressAsync("Escape");
+        Assert.Equal("closed", await ReadoutAsync(page));
+        Assert.True(await page.EvaluateAsync<bool>("mark=>document.activeElement.matches(mark)&&document.getElementById('around').open", Mark));
+        await page.EvaluateAsync("()=>{ChartForgeXCharts.get(document.querySelector('.cfx-interactive-chart')).resize();}");
+        await EasedAsync(page);
+        Assert.Equal("closed", await ReadoutAsync(page));
+        await page.Keyboard.PressAsync("ArrowRight");
+        await AssertReadoutAsync(page, "the next mark");
+        AssertNoConsoleErrors(session);
+    }
+
+    [BrowserFact]
+    public async Task EscapeClosesTheReadoutUnderAStillPointer() {
+        if (!Enabled) return;
+        await using var session = await OpenAsync(Page(ChartSeriesKind.Bar, dark: false), 820, 680);
+        var page = session.Page;
+        await MoveToAsync(page, Point(0, 1));
+        await page.WaitForFunctionAsync("()=>!document.querySelector('.cfx-tooltip').hidden&&!document.querySelector('.cfx-crosshair').hidden");
+        await page.Keyboard.PressAsync("Escape");
+        Assert.Equal("closed", await ReadoutAsync(page));
+        await MoveToAsync(page, Point(0, 2));
+        await page.WaitForFunctionAsync("()=>!document.querySelector('.cfx-tooltip').hidden");
+        AssertNoConsoleErrors(session);
+    }
+
+    private static Task<string> ReadoutAsync(IPage page) => page.EvaluateAsync<string>("""
+        async()=>{
+            for(let frame=0;frame<4;frame++)await new Promise(requestAnimationFrame);
+            return document.querySelector('.cfx-tooltip').hidden&&document.querySelector('.cfx-crosshair').hidden?'closed':'open';
+        }
+        """);
+
     private const string Root = ".cfx-interactive-chart";
     private const string Mark = ".cfx-stage [data-cfx-point]";
     private const string ZoomIn = "[data-cfx-zoom=in]";

@@ -29,10 +29,9 @@ Static HTML from reports and email has to feel interactive without a .NET host. 
 
 ## 3. Diagram appearance
 
-Charts already look professional; topology-laid-out diagrams don't yet. The defects below were seen on the published atlas renders.
+Charts already look professional; topology-laid-out diagrams don't yet.
 
 - Done when the atlas renders for every family pass a side-by-side review against Mermaid and the visual baselines are refreshed deliberately.
-- [x] **Readable minimum for card rows.** Readable dense layouts keep tile captions, subtitle chips and group headers at the readable floor (`Typography.MinimumReadableTextSize`, capped at `DataLabelSize`), but card subtitle and detail rows still derive from the caption size (`* .85`, `* .8`) and can fall below it. Floor them at the same capped value in `VisualTopologyCompiler.ShapeContent` and grow the card height allocation to match. Done when a readable dense chart of cards has no text below that floor and no card overflows.
 
 ## 4. One look across HtmlForgeX, ChartForgeX and CanopyX
 
@@ -40,7 +39,6 @@ HtmlForgeX's `evotec.tokens.json` is the source of truth. `Build/Test-DesignToke
 
 Token contract v2 has landed: ChartForgeX reads its font stack, typography roles, radius, elevation and interactive chrome from the shared export, and interactive CSS resolves `--hfx-*` roles before its literal fallbacks.
 
-- [x] **Host CSS check in HtmlForgeX.** Interactive CSS now reads `--hfx-*` first and no longer carries Tailwind slate fallbacks. Checked in an HtmlForgeX console page in light and dark: the surface and tooltip follow the page, and Auto charts now write their text in `var(--hfx-font-sans, <own family>)`, so axis text uses the page font too.
 - [ ] Coordinate with HtmlForgeX to theme its legacy ApexCharts/Chart.js output from the same tokens. (CanopyX colours already read the merged `--hfx-*` roles; its own `--cx-*` tokens cover only sizes and structure.)
 
 ## 5. Website showcase
@@ -56,7 +54,7 @@ Every row of the [support matrix](docs/mermaid-support-matrix.md) lists its acce
 
 ## Diagram interchange
 
-- [ ] **Follow up with editable Visio export.** Once the import profile is qualified, project it through the existing [OfficeIMO.ChartForgeX bridge](https://github.com/EvotecIT/OfficeIMO/tree/master/OfficeIMO.ChartForgeX). Verify that Visio reopens the result with editable shapes, groups, and connected edges.
+- [ ] **Confirm the Visio export in Visio.** The [OfficeIMO.ChartForgeX bridge](https://github.com/EvotecIT/OfficeIMO) already writes diagrams as editable shapes, groups and connectors, and its tests read the files back. What is left is opening one in desktop Visio and checking that connectors stay attached when shapes move.
 
 ## Visual effects
 
