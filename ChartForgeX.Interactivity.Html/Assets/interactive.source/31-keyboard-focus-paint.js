@@ -48,6 +48,8 @@
       if (!keyboardFocus || root._cfxRecoveringFocus) return;
       resumePointerReadout(root);
       root._cfxKeyboardReadout = node;
+      // A window that still eases would close the readout of a mark that has yet to arrive, so it ends first.
+      if (renderedTargetKind(node) !== 'legend') settleStandaloneChange(root);
       announceChartTarget(root, node);
       if (renderedTargetKind(node) === 'legend' && !legendEntryShown(root, node)) {
         clearLegendReadout(root); showTip(root, tip, node, event); return;

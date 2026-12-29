@@ -267,7 +267,7 @@
       setStandaloneClip(view, false);
       root._cfxDataProjection = view.source.dataProjection;
       paintStandaloneAxes(root, view, measure); syncXNavigation(root); syncResetControl(root); refreshKeyboardNavigation(root, undefined, false, standaloneMoved(view));
-      hideCrosshair(root, root.querySelector('.cfx-crosshair')); refreshTooltipPosition(root);
+      resetCrosshair(root); refreshTooltipPosition(root);
       return true;
     }
     setStandaloneClip(view, true); view.moved = true;
@@ -334,7 +334,7 @@
     }
     root.dataset.cfxPreparedChart = view.published.json; root._cfxDataProjection = view.published.projection;
     paintStandaloneAxes(root, view, measure); syncXNavigation(root); syncResetControl(root); refreshKeyboardNavigation(root, undefined, false, standaloneMoved(view));
-    hideCrosshair(root, root.querySelector('.cfx-crosshair')); refreshTooltipPosition(root);
+    resetCrosshair(root); refreshTooltipPosition(root);
     return true;
   };
   // Discrete changes (toolbar zoom, brush zoom, reset and legend rescaling) ease from the

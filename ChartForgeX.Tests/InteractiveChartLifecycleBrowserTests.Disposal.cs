@@ -24,6 +24,8 @@ public sealed partial class InteractiveChartLifecycleBrowserTests {
             await page.Locator("[data-cfx-mode-button=brush]").ClickAsync();
             var stage = page.Locator(".cfx-stage");
             await stage.ScrollIntoViewIfNeededAsync();
+            // Hiding the reference line eases the value axis to the samples, which moves the mark further than the brush reaches around it.
+            await SettlePresentationAsync(page);
             var mark = await BoxAsync(page, North);
             var centerX = mark.X + mark.Width / 2; var centerY = mark.Y + mark.Height / 2;
             var stageBox = await stage.BoundingBoxAsync() ?? throw new InvalidOperationException("The brush stage has no layout box.");
