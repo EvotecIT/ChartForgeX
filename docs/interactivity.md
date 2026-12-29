@@ -772,7 +772,7 @@ The button plays line, step line, area, step area, stacked area, scatter, bar an
 | Time | The position on the category axis, from the lowest visible category to the highest. Uneven dates keep their distances and a missing value leaves silence. |
 | Left and right | The horizontal position in the plot, including a reversed category axis. Horizontal bars play from the centre. |
 
-Only the visible window plays, so zoom in to hear a detail. Series play one after another on the same time scale, and hidden series stay silent. With two or more series a list beside the button picks a single one. A stacked mark sounds its own share, not the height of the stack.
+Only the visible window plays, so zoom in to hear a detail. Series play one after another on the same time scale, and hidden series stay silent. With two or more series a list beside the button picks a single one. A stacked mark sounds its own share, not the height of the stack. In a stack normalized to a fixed total the announcement gives that share and then the original value, such as "10% (100)".
 
 A series takes a quarter of a second per category, at most 10 seconds, and all series together at most 45 seconds. Notes are at least 0.08 seconds apart, so a full-length series has room for about 120 of them. Longer series are divided into equal stretches of the axis, and each stretch plays its lowest and its highest value in the order they occur. No peak or trough is averaged away. With very many series each one gets less time, but always both of its extremes. The point count that is announced covers every point in the window, not the number of tones. A series added with `AddDecimatedLine` or another decimating method plays and counts only the points it kept.
 

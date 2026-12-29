@@ -105,6 +105,11 @@
     oscillator.start(start); oscillator.stop(start + duration + release);
     return { oscillator, master };
   };
+  // A normalized stack sounds shares, whose order can differ from the values behind them, so the summary names the share first.
+  const spokenValue = ({ root, k }, { node, y }) => {
+    const whole = Number(node.dataset.cfxNormalizedTo), value = k.valueText(node);
+    return whole ? new Intl.NumberFormat(root.lang || 'en', { style: 'percent', maximumFractionDigits: 1 }).format(y / whole) + ' (' + value + ')' : value;
+  };
   const summarize = (view, plan, list, index) => {
     const { k } = view, category = point => k.categoryText(point.node);
     if (plan.series.length > 8) {
@@ -115,7 +120,7 @@
     }
     const item = plan.series[index];
     announce(view, text(view, 'SonificationSummary', { series: list[item.index].name, count: item.count, first: category(item.first), last: category(item.last),
-      low: k.valueText(item.low.node), lowAt: category(item.low), high: k.valueText(item.high.node), highAt: category(item.high) }));
+      low: spokenValue(view, item.low), lowAt: category(item.low), high: spokenValue(view, item.high), highAt: category(item.high) }));
   };
   const follow = run => {
     if (playing !== run) return;
