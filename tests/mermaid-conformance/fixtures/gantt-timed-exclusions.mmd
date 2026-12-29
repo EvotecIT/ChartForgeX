@@ -1,0 +1,9 @@
+gantt
+    title Release week
+    dateFormat YYYY-MM-DD HH:mm
+    axisFormat %d %b
+    excludes 2028-02-15 09:00, 2028-02-17 12:00
+    section Delivery
+    Build :build, 2028-02-14 12:00, 2d
+    Review :review, after build, 1d
+    Ship :milestone, ship, after review, 0d

@@ -14,11 +14,15 @@ internal static partial class MermaidGanttInputDateFormat {
         return !year;
     }
 
-    internal static string CalendarKey(DateTime value, string format, bool nativeFormat = false) => "format:" +
-        value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + "|" + FormatCalendarDate(value, format, nativeFormat);
-
-    internal static string? NativeCalendarKey(DateTime value, string format) => IsNativeStandardFormat(format.Trim())
-        && UsesMermaidFields(Parts(format.Trim())) ? CalendarKey(value, format, nativeFormat: true) : null;
+    /// <summary>Whether the format has clock fields only, so every value falls on the anchor's day.</summary>
+    internal static bool OmitsDate(string format) {
+        format = format.Trim();
+        if (!OmitsYear(format)) return false;
+        var fields = Parts(format);
+        if (UsesMermaidFields(fields)) return !fields.Exists(part => part.Token != null && (part.Token[0] == 'M' || part.Token[0] == 'D' || part.Token == "Q"));
+        DateFields(ExpandNativeFormat(MermaidGanttParser.ToDotNetDateFormat(format)), out _, out var month, out var day, out _);
+        return !month && !day;
+    }
 
     private static bool ApplyDateDefaults(StringBuilder input, StringBuilder format, DateTime? anchor) {
         DateFields(format.ToString(), out var year, out var month, out var day, out _);

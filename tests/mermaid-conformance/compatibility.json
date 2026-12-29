@@ -442,6 +442,20 @@
       },
       "provenance": "Authored complete ISO-date fallback examples with space-separated offsets, seconds and millisecond fractions; qualified with pinned official Mermaid parsers in UTC."
     },
+    "fixtures/gantt-timed-exclusions.mmd": {
+      "syntax": {
+        "10": "accepted",
+        "11": "accepted",
+        "12": "accepted"
+      },
+      "provenance": "Authored example; every listed outcome was recorded from the pinned official parser.",
+      "expectedByReference": {
+        "10": "gantt-timed-exclusions.expected.10.json"
+      },
+      "notes": {
+        "10": "Mermaid 10 never matches an exclusion that names a time when dateFormat has one. ChartForgeX follows Mermaid 11 and 12, which remove the whole day."
+      }
+    },
     "fixtures/gantt-render-calendar.mmd": {
       "syntax": {
         "10": "accepted",

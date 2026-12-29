@@ -116,6 +116,11 @@ public sealed class MermaidGanttDateAnchorTests {
     [InlineData("MM-DD", "excludes weekends\nincludes 01-03", "01-02", "1d", "2026-01-03")]
     [InlineData("MM-DD", "excludes 01-01", "2026-12-30", "3d", "2027-01-02")]
     [InlineData("HH:mm", "excludes 13:00", "13:00", "2d", "2026-01-04")]
+    [InlineData("HH:mm", "excludes 2026-01-08 13:00", "2026-01-01T13:00", "2d", "2026-01-03")]
+    [InlineData("HHmm", "excludes 2026-01-08 0900", "2026-01-01T13:00", "2d", "2026-01-03")]
+    [InlineData("HH", "excludes 2026-01-08 13", "2026-01-01T13:00", "2d", "2026-01-03")]
+    [InlineData("h:mm a", "excludes 2026-01-08 1:00 pm", "2026-01-01T13:00", "2d", "2026-01-03")]
+    [InlineData("HH", "excludes 2026-01-08 13 friday", "2026-01-01T13:00", "2d", "2026-01-04")]
     [InlineData("YYYY-MM", "excludes 2026-01", "2026-01-02", "2d", "2026-01-04")]
     [InlineData("YYYY-[Q]Q", "excludes 2026-Q1", "2026-01-02", "2d", "2026-01-04")]
     [InlineData("YYYY HH:mm", "excludes 2026 13:00", "2026-01-02T13:00", "2d", "2026-01-04")]
@@ -136,6 +141,7 @@ public sealed class MermaidGanttDateAnchorTests {
     [InlineData("HH:mm", "excludes 13:00")]
     [InlineData("MM-dd", "includes 02-29")]
     [InlineData("%m/%d", "includes 02/29")]
+    [InlineData("[date:]DD", "excludes 2028-02-15 date:16")]
     public void CompleteTaskFallbackDoesNotHideAMissingCalendarAnchor(string format, string calendar) {
         var rendered = MermaidRenderer.Render("gantt\n" + calendar + "\ndateFormat " + format + "\nTask :task,2028-02-28,2d");
         Assert.True(rendered.HasErrors);
