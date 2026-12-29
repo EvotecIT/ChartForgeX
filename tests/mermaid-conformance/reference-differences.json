@@ -76,6 +76,24 @@
         "Type"
       ]
     },
+    "er-comment-lines": {
+      "reason": "The native entity table has a header row that names its columns.",
+      "onlyNative": [
+        "Description",
+        "Key",
+        "Name",
+        "Type"
+      ]
+    },
+    "er-inline-attributes": {
+      "reason": "The native entity table has a header row that names its columns.",
+      "onlyNative": [
+        "Description",
+        "Key",
+        "Name",
+        "Type"
+      ]
+    },
     "er-names-direction": {
       "reason": "The native entity table has a header row that names its columns.",
       "onlyNative": [
@@ -194,6 +212,22 @@
         "2005-01-01",
         "2015-01-01",
         "2025-01-01"
+      ]
+    },
+    "gantt-compact-exclusions": {
+      "reason": "The native time axis picks its own tick dates for the available width; the tasks and date format are the same.",
+      "onlyMermaid": [
+        "2028-02-09",
+        "2028-02-11",
+        "2028-02-15",
+        "2028-02-17",
+        "2028-02-21",
+        "2028-02-23"
+      ],
+      "onlyNative": [
+        "2028-02-10",
+        "2028-02-16",
+        "2028-02-22"
       ]
     },
     "gantt-duration-calendar": {
@@ -427,6 +461,14 @@
         "Priority",
         "Ticket",
         "Very",
+        "tasks"
+      ]
+    },
+    "kanban-rich-captions": {
+      "reason": "Native columns count their cards, and card metadata names each field.",
+      "onlyNative": [
+        "1",
+        "2",
         "tasks"
       ]
     },
@@ -781,8 +823,14 @@
         "option"
       ]
     },
+    "sequence-fragment-spans": {
+      "reason": "Native fragments name each branch keyword, such as else and option, before its condition.",
+      "onlyNative": [
+        "else"
+      ]
+    },
     "sequence-links-menus": {
-      "reason": "Participant links stay in the source and report a warning; there is no native menu.",
+      "reason": "A participant menu that isn't forced open stays out of the picture; Mermaid hides it until it is clicked.",
       "onlyMermaid": [
         "Dashboard",
         "Wiki"

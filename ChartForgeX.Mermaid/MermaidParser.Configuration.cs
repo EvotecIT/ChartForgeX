@@ -193,6 +193,7 @@ public sealed partial class MermaidParser {
             configuration.TreeView = MermaidTreeViewSettings.Read(configuration, (setting, message) => ConfigurationError(result, setting.Span, message));
         foreach (var setting in configuration.Settings) {
             if (MermaidFlowchartCurves.Applies(kind) && setting.Path == "flowchart.curve" && setting.IsString && MermaidFlowchartCurves.TryKind(setting.Value, out _)) continue;
+            if (kind == MermaidDiagramKind.Gantt && setting.Path == "gantt.displayMode" && setting.IsString && setting.Value is "compact" or "") continue;
             if (configuration.Cynefin?.Handles(setting.Path) == true || configuration.Swimlane?.Handles(setting.Path) == true || configuration.Graph?.Handles(setting.Path) == true) continue;
             if (configuration.TreeView?.Handles(setting.Path) == true || configuration.Kanban?.Handles(setting.Path) == true || configuration.Ishikawa?.Handles(setting.Path) == true) continue;
             if (configuration.Sequence?.Handles(setting.Path) == true || configuration.C4?.Handles(setting.Path) == true || configuration.UseCase?.Handles(setting.Path) == true || configuration.Wardley?.Handles(setting.Path) == true || configuration.Quadrant?.Handles(setting.Path) == true || configuration.XYChart?.Handles(setting.Path) == true) continue;

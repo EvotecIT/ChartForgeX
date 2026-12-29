@@ -397,7 +397,7 @@
         "outputScale": 1,
         "minVisiblePixels": 120900,
         "minTransparentPixels": 0,
-        "minDistinctColors": 1666,
+        "minDistinctColors": 1671,
         "maxEdgeInkPixels": 0
       }
     },
@@ -422,7 +422,7 @@
         "outputScale": 1,
         "minVisiblePixels": 120900,
         "minTransparentPixels": 0,
-        "minDistinctColors": 1792,
+        "minDistinctColors": 1794,
         "maxEdgeInkPixels": 0
       }
     },
@@ -447,7 +447,7 @@
         "outputScale": 1,
         "minVisiblePixels": 310000,
         "minTransparentPixels": 0,
-        "minDistinctColors": 1504,
+        "minDistinctColors": 1509,
         "maxEdgeInkPixels": 0
       }
     },
@@ -472,7 +472,7 @@
         "outputScale": 1,
         "minVisiblePixels": 310000,
         "minTransparentPixels": 0,
-        "minDistinctColors": 1590,
+        "minDistinctColors": 1588,
         "maxEdgeInkPixels": 0
       }
     },
@@ -6547,7 +6547,7 @@
         "outputScale": 1,
         "minVisiblePixels": 268800,
         "minTransparentPixels": 0,
-        "minDistinctColors": 614,
+        "minDistinctColors": 612,
         "maxEdgeInkPixels": 0
       }
     },
@@ -8972,7 +8972,7 @@
         "outputScale": 1,
         "minVisiblePixels": 94080,
         "minTransparentPixels": 0,
-        "minDistinctColors": 282,
+        "minDistinctColors": 283,
         "maxEdgeInkPixels": 0
       }
     },
@@ -8989,7 +8989,7 @@
       "logicalWidth": 960.0,
       "logicalHeight": 259.0,
       "svg": {
-        "minVisualNodes": 14,
+        "minVisualNodes": 15,
         "maxClippedTextNodes": 0,
         "maxNearEdgeTextNodes": 0
       },
@@ -8997,7 +8997,7 @@
         "outputScale": 1,
         "minVisiblePixels": 124320,
         "minTransparentPixels": 0,
-        "minDistinctColors": 542,
+        "minDistinctColors": 545,
         "maxEdgeInkPixels": 0
       }
     },
@@ -9039,7 +9039,7 @@
       "logicalWidth": 960.0,
       "logicalHeight": 259.0,
       "svg": {
-        "minVisualNodes": 14,
+        "minVisualNodes": 15,
         "maxClippedTextNodes": 0,
         "maxNearEdgeTextNodes": 0
       },
@@ -9047,7 +9047,7 @@
         "outputScale": 1,
         "minVisiblePixels": 124320,
         "minTransparentPixels": 0,
-        "minDistinctColors": 517,
+        "minDistinctColors": 522,
         "maxEdgeInkPixels": 0
       }
     },
@@ -9639,7 +9639,7 @@
       "logicalWidth": 1234.0,
       "logicalHeight": 703.0,
       "svg": {
-        "minVisualNodes": 24,
+        "minVisualNodes": 32,
         "maxClippedTextNodes": 0,
         "maxNearEdgeTextNodes": 0
       },
@@ -9647,7 +9647,7 @@
         "outputScale": 1,
         "minVisiblePixels": 433751,
         "minTransparentPixels": 0,
-        "minDistinctColors": 852,
+        "minDistinctColors": 848,
         "maxEdgeInkPixels": 0
       }
     },
@@ -9664,7 +9664,7 @@
       "logicalWidth": 1234.0,
       "logicalHeight": 703.0,
       "svg": {
-        "minVisualNodes": 24,
+        "minVisualNodes": 32,
         "maxClippedTextNodes": 0,
         "maxNearEdgeTextNodes": 0
       },
@@ -9672,7 +9672,7 @@
         "outputScale": 1,
         "minVisiblePixels": 433751,
         "minTransparentPixels": 0,
-        "minDistinctColors": 909,
+        "minDistinctColors": 907,
         "maxEdgeInkPixels": 0
       }
     },
@@ -9689,7 +9689,7 @@
       "logicalWidth": 1379.0,
       "logicalHeight": 700.0,
       "svg": {
-        "minVisualNodes": 24,
+        "minVisualNodes": 32,
         "maxClippedTextNodes": 0,
         "maxNearEdgeTextNodes": 0
       },
@@ -9697,7 +9697,7 @@
         "outputScale": 1,
         "minVisiblePixels": 482650,
         "minTransparentPixels": 0,
-        "minDistinctColors": 848,
+        "minDistinctColors": 845,
         "maxEdgeInkPixels": 0
       }
     },
@@ -9714,7 +9714,7 @@
       "logicalWidth": 1379.0,
       "logicalHeight": 700.0,
       "svg": {
-        "minVisualNodes": 24,
+        "minVisualNodes": 32,
         "maxClippedTextNodes": 0,
         "maxNearEdgeTextNodes": 0
       },
@@ -9722,7 +9722,7 @@
         "outputScale": 1,
         "minVisiblePixels": 482650,
         "minTransparentPixels": 0,
-        "minDistinctColors": 887,
+        "minDistinctColors": 882,
         "maxEdgeInkPixels": 0
       }
     },
@@ -11964,7 +11964,7 @@
       "logicalWidth": 1032.0,
       "logicalHeight": 1021.692,
       "svg": {
-        "minVisualNodes": 38,
+        "minVisualNodes": 41,
         "maxClippedTextNodes": 0,
         "maxNearEdgeTextNodes": 0
       },
@@ -11972,7 +11972,7 @@
         "outputScale": 1,
         "minVisiblePixels": 527352,
         "minTransparentPixels": 0,
-        "minDistinctColors": 1597,
+        "minDistinctColors": 1581,
         "maxEdgeInkPixels": 0
       }
     },
@@ -11989,7 +11989,7 @@
       "logicalWidth": 1032.0,
       "logicalHeight": 1021.692,
       "svg": {
-        "minVisualNodes": 38,
+        "minVisualNodes": 41,
         "maxClippedTextNodes": 0,
         "maxNearEdgeTextNodes": 0
       },
@@ -11997,7 +11997,7 @@
         "outputScale": 1,
         "minVisiblePixels": 527352,
         "minTransparentPixels": 0,
-        "minDistinctColors": 1639,
+        "minDistinctColors": 1622,
         "maxEdgeInkPixels": 0
       }
     },
@@ -12014,7 +12014,7 @@
       "logicalWidth": 1100.0,
       "logicalHeight": 1021.692,
       "svg": {
-        "minVisualNodes": 38,
+        "minVisualNodes": 41,
         "maxClippedTextNodes": 0,
         "maxNearEdgeTextNodes": 0
       },
@@ -12022,7 +12022,7 @@
         "outputScale": 1,
         "minVisiblePixels": 562100,
         "minTransparentPixels": 0,
-        "minDistinctColors": 1718,
+        "minDistinctColors": 1706,
         "maxEdgeInkPixels": 0
       }
     },
@@ -12039,7 +12039,7 @@
       "logicalWidth": 1100.0,
       "logicalHeight": 1021.692,
       "svg": {
-        "minVisualNodes": 38,
+        "minVisualNodes": 41,
         "maxClippedTextNodes": 0,
         "maxNearEdgeTextNodes": 0
       },
@@ -12047,7 +12047,7 @@
         "outputScale": 1,
         "minVisiblePixels": 562100,
         "minTransparentPixels": 0,
-        "minDistinctColors": 1762,
+        "minDistinctColors": 1749,
         "maxEdgeInkPixels": 0
       }
     },
@@ -12172,7 +12172,7 @@
         "outputScale": 1,
         "minVisiblePixels": 143220,
         "minTransparentPixels": 0,
-        "minDistinctColors": 449,
+        "minDistinctColors": 452,
         "maxEdgeInkPixels": 0
       }
     },
@@ -12197,7 +12197,7 @@
         "outputScale": 1,
         "minVisiblePixels": 143220,
         "minTransparentPixels": 0,
-        "minDistinctColors": 466,
+        "minDistinctColors": 465,
         "maxEdgeInkPixels": 0
       }
     },
@@ -12247,7 +12247,7 @@
         "outputScale": 1,
         "minVisiblePixels": 310000,
         "minTransparentPixels": 0,
-        "minDistinctColors": 433,
+        "minDistinctColors": 435,
         "maxEdgeInkPixels": 0
       }
     },
@@ -12414,7 +12414,7 @@
       "logicalWidth": 390.0,
       "logicalHeight": 820.0,
       "svg": {
-        "minVisualNodes": 9,
+        "minVisualNodes": 11,
         "maxClippedTextNodes": 0,
         "maxNearEdgeTextNodes": 0
       },
@@ -12422,7 +12422,7 @@
         "outputScale": 1,
         "minVisiblePixels": 159900,
         "minTransparentPixels": 0,
-        "minDistinctColors": 239,
+        "minDistinctColors": 269,
         "maxEdgeInkPixels": 0
       }
     },
@@ -12439,7 +12439,7 @@
       "logicalWidth": 390.0,
       "logicalHeight": 820.0,
       "svg": {
-        "minVisualNodes": 9,
+        "minVisualNodes": 11,
         "maxClippedTextNodes": 0,
         "maxNearEdgeTextNodes": 0
       },
@@ -12447,7 +12447,7 @@
         "outputScale": 1,
         "minVisiblePixels": 159900,
         "minTransparentPixels": 0,
-        "minDistinctColors": 260,
+        "minDistinctColors": 294,
         "maxEdgeInkPixels": 0
       }
     },
@@ -12464,7 +12464,7 @@
       "logicalWidth": 1000.0,
       "logicalHeight": 820.0,
       "svg": {
-        "minVisualNodes": 9,
+        "minVisualNodes": 11,
         "maxClippedTextNodes": 0,
         "maxNearEdgeTextNodes": 0
       },
@@ -12472,7 +12472,7 @@
         "outputScale": 1,
         "minVisiblePixels": 410000,
         "minTransparentPixels": 0,
-        "minDistinctColors": 239,
+        "minDistinctColors": 269,
         "maxEdgeInkPixels": 0
       }
     },
@@ -12489,7 +12489,7 @@
       "logicalWidth": 1000.0,
       "logicalHeight": 820.0,
       "svg": {
-        "minVisualNodes": 9,
+        "minVisualNodes": 11,
         "maxClippedTextNodes": 0,
         "maxNearEdgeTextNodes": 0
       },
@@ -12497,7 +12497,7 @@
         "outputScale": 1,
         "minVisiblePixels": 410000,
         "minTransparentPixels": 0,
-        "minDistinctColors": 254,
+        "minDistinctColors": 290,
         "maxEdgeInkPixels": 0
       }
     },
@@ -12514,7 +12514,7 @@
       "logicalWidth": 902.0,
       "logicalHeight": 1290.116,
       "svg": {
-        "minVisualNodes": 46,
+        "minVisualNodes": 49,
         "maxClippedTextNodes": 0,
         "maxNearEdgeTextNodes": 0
       },
@@ -12522,7 +12522,7 @@
         "outputScale": 1,
         "minVisiblePixels": 582241,
         "minTransparentPixels": 0,
-        "minDistinctColors": 709,
+        "minDistinctColors": 716,
         "maxEdgeInkPixels": 0
       }
     },
@@ -12539,7 +12539,7 @@
       "logicalWidth": 902.0,
       "logicalHeight": 1290.116,
       "svg": {
-        "minVisualNodes": 46,
+        "minVisualNodes": 49,
         "maxClippedTextNodes": 0,
         "maxNearEdgeTextNodes": 0
       },
@@ -12547,7 +12547,7 @@
         "outputScale": 1,
         "minVisiblePixels": 582241,
         "minTransparentPixels": 0,
-        "minDistinctColors": 656,
+        "minDistinctColors": 661,
         "maxEdgeInkPixels": 0
       }
     },
@@ -12564,7 +12564,7 @@
       "logicalWidth": 1100.0,
       "logicalHeight": 1290.116,
       "svg": {
-        "minVisualNodes": 46,
+        "minVisualNodes": 49,
         "maxClippedTextNodes": 0,
         "maxNearEdgeTextNodes": 0
       },
@@ -12572,7 +12572,7 @@
         "outputScale": 1,
         "minVisiblePixels": 710050,
         "minTransparentPixels": 0,
-        "minDistinctColors": 712,
+        "minDistinctColors": 715,
         "maxEdgeInkPixels": 0
       }
     },
@@ -12589,7 +12589,7 @@
       "logicalWidth": 1100.0,
       "logicalHeight": 1290.116,
       "svg": {
-        "minVisualNodes": 46,
+        "minVisualNodes": 49,
         "maxClippedTextNodes": 0,
         "maxNearEdgeTextNodes": 0
       },
@@ -12597,7 +12597,7 @@
         "outputScale": 1,
         "minVisiblePixels": 710050,
         "minTransparentPixels": 0,
-        "minDistinctColors": 658,
+        "minDistinctColors": 661,
         "maxEdgeInkPixels": 0
       }
     },
@@ -12847,7 +12847,7 @@
         "outputScale": 1,
         "minVisiblePixels": 237360,
         "minTransparentPixels": 0,
-        "minDistinctColors": 547,
+        "minDistinctColors": 545,
         "maxEdgeInkPixels": 0
       }
     },
@@ -12872,7 +12872,7 @@
         "outputScale": 1,
         "minVisiblePixels": 237360,
         "minTransparentPixels": 0,
-        "minDistinctColors": 533,
+        "minDistinctColors": 538,
         "maxEdgeInkPixels": 0
       }
     },
@@ -12897,7 +12897,7 @@
         "outputScale": 1,
         "minVisiblePixels": 473000,
         "minTransparentPixels": 0,
-        "minDistinctColors": 549,
+        "minDistinctColors": 547,
         "maxEdgeInkPixels": 0
       }
     },
@@ -12922,7 +12922,7 @@
         "outputScale": 1,
         "minVisiblePixels": 473000,
         "minTransparentPixels": 0,
-        "minDistinctColors": 534,
+        "minDistinctColors": 539,
         "maxEdgeInkPixels": 0
       }
     },
@@ -13197,7 +13197,7 @@
         "outputScale": 1,
         "minVisiblePixels": 410000,
         "minTransparentPixels": 0,
-        "minDistinctColors": 402,
+        "minDistinctColors": 397,
         "maxEdgeInkPixels": 0
       }
     },
@@ -13222,7 +13222,7 @@
         "outputScale": 1,
         "minVisiblePixels": 410000,
         "minTransparentPixels": 0,
-        "minDistinctColors": 415,
+        "minDistinctColors": 409,
         "maxEdgeInkPixels": 0
       }
     },
@@ -13247,7 +13247,7 @@
         "outputScale": 1,
         "minVisiblePixels": 248400,
         "minTransparentPixels": 0,
-        "minDistinctColors": 343,
+        "minDistinctColors": 344,
         "maxEdgeInkPixels": 0
       }
     },
@@ -13322,7 +13322,7 @@
         "outputScale": 1,
         "minVisiblePixels": 495000,
         "minTransparentPixels": 0,
-        "minDistinctColors": 357,
+        "minDistinctColors": 358,
         "maxEdgeInkPixels": 0
       }
     },
@@ -15914,7 +15914,7 @@
       "logicalWidth": 960.0,
       "logicalHeight": 1383.844,
       "svg": {
-        "minVisualNodes": 70,
+        "minVisualNodes": 78,
         "maxClippedTextNodes": 0,
         "maxNearEdgeTextNodes": 0
       },
@@ -15922,7 +15922,7 @@
         "outputScale": 1,
         "minVisiblePixels": 664320,
         "minTransparentPixels": 0,
-        "minDistinctColors": 807,
+        "minDistinctColors": 792,
         "maxEdgeInkPixels": 0
       }
     },
@@ -15939,7 +15939,7 @@
       "logicalWidth": 960.0,
       "logicalHeight": 1383.844,
       "svg": {
-        "minVisualNodes": 70,
+        "minVisualNodes": 78,
         "maxClippedTextNodes": 0,
         "maxNearEdgeTextNodes": 0
       },
@@ -15947,7 +15947,7 @@
         "outputScale": 1,
         "minVisiblePixels": 664320,
         "minTransparentPixels": 0,
-        "minDistinctColors": 866,
+        "minDistinctColors": 841,
         "maxEdgeInkPixels": 0
       }
     },

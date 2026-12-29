@@ -196,7 +196,7 @@ public static partial class VisualArtifactInterchangeMapping {
     private static void MapSequence(VisualArtifactInterchangeEnvelope envelope, SequenceArtifact sequence, IReadOnlyDictionary<string, string> artifactMetadataKeys, VisualSize? preparedSize = null) {
         envelope.Family = VisualArtifactInterchangeFamily.Sequence;
         envelope.Sequence = new VisualArtifactInterchangeSequenceArtifact {
-            LifelineStroke = sequence.Paint.LifelineStroke,
+            LifelineStroke = sequence.Paint.LifelineStroke, ShowNavigationLinks = sequence.ShowNavigationLinks,
             NoteShadow = sequence.Paint.NoteShadow,
             FragmentTabShadow = sequence.Paint.FragmentTabShadow,
             BackgroundShadow = sequence.Paint.BackgroundShadow,

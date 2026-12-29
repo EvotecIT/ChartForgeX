@@ -52,8 +52,14 @@ internal static partial class MermaidBlockParser {
                 var itemSpan = 1;
                 if (token.Length == 0) token = "__cfx-composite-" + (++sequence).ToString(CultureInfo.InvariantCulture);
                 if (!ReadSpan(ref token, out itemSpan)) { Error(span, "Composite spans must be between one and twenty-four."); continue; }
+                var caption = "";
+                if (HasShape(token)) {
+                    // A caption brings a shape's brackets, but a composite is always drawn as a rectangle, as in Mermaid.
+                    if (!TryParseItem(token, span, ref sequence, out var captioned, out var problem)) { Error(span, problem); continue; }
+                    token = captioned.Id; caption = captioned.Label;
+                }
                 if (!ValidId(token)) { Error(span, "Composite declarations require one identifier and optional span."); continue; }
-                var item = new MermaidBlockItem(token, "", itemSpan, BlockLayoutShape.Rectangle, false, span) { IsComposite = true };
+                var item = new MermaidBlockItem(token, caption, itemSpan, BlockLayoutShape.Rectangle, false, span) { IsComposite = true };
                 if (!Add(item, span)) continue;
                 parents.Push(item); MermaidResourceGuard.CheckDepth(parents.Count, span); continue;
             }

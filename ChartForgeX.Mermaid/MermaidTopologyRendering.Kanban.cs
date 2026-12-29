@@ -26,6 +26,7 @@ public static partial class MermaidTopologyRendering {
             foreach (var field in KanbanFields(column.Metadata)) subtitle += "\n" + field;
             chart.AddAutoGroup(column.Id, label, TopologyHealthStatus.Unknown, subtitle: subtitle, cssClass: "cfx-mermaid-kanban-column");
             var group = chart.Groups[chart.Groups.Count - 1]; group.LayoutPolicy = TopologyGroupLayoutPolicy.VerticalStack;
+            group.LabelContent = MermaidInlineCaption.Content(column.Label ?? column.Title, markdownByDefault: true);
             if (settings?.SectionWidth is double requestedWidth) {
                 group.Width = requestedWidth;
                 group.Metadata["mermaid.config.kanban.sectionWidth"] = requestedWidth.ToString("R", CultureInfo.InvariantCulture);
@@ -41,6 +42,7 @@ public static partial class MermaidTopologyRendering {
                 chart.AddAutoNode(task.Id, caption, TopologyNodeKind.Generic, TopologyHealthStatus.Unknown, groupId: column.Id,
                     width: taskWidth, height: 64, cssClass: "cfx-mermaid-kanban-task");
                 var node = chart.Nodes[chart.Nodes.Count - 1]; node.Shape = TopologyNodeShape.Rounded;
+                node.LabelContent = MermaidInlineCaption.Content(task.Label ?? task.Title, markdownByDefault: true);
                 node.DisplayMode = TopologyNodeDisplayMode.Card; node.FitLabelToContent = true; node.PreserveDisplayModeSize = true;
                 node.MaximumLabelCharacters = caption.Length; node.ShowStatusBadge = false; node.PaletteIndex = columnIndex;
                 node.Href = document.Configuration.Kanban?.Link(task.Ticket);
@@ -54,7 +56,7 @@ public static partial class MermaidTopologyRendering {
         return MermaidPresentation.Apply(chart, document, options.Presentation);
     }
 
-    private static string KanbanCaption(string text) => MermaidLabelText.DisplayCaption(text);
+    private static string KanbanCaption(string text) => MermaidInlineCaption.Plain(text, markdownByDefault: true);
 
     private static IEnumerable<string> KanbanFields(Dictionary<string, string> values) {
         foreach (var key in new[] { "assigned", "priority", "ticket" }) if (values.TryGetValue(key, out var value))

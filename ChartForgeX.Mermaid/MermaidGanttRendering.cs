@@ -27,6 +27,7 @@ public static class MermaidGanttRendering {
         if (options.Today.HasValue && !string.Equals(document.TodayMarker, "off", StringComparison.OrdinalIgnoreCase)) chart.GanttToday(options.Today.Value);
         chart.Options.Gantt.TodayStyle = options.TodayStyle ?? MermaidGanttTodayStyle.Parse(document.TodayMarker, out _);
         chart.Gantt(g => g.TickInterval(MermaidGanttTicks.Parse(document.TickInterval, document.Weekday)));
+        chart.Options.Gantt.CompactRows = document.CompactRows || document.Configuration.Last("gantt.displayMode")?.Value == "compact";
         foreach (var task in document.Tasks) {
             // The section is named once beside its band; the row keeps the task's own title.
             var name = task.Title;
@@ -51,6 +52,7 @@ public static class MermaidGanttRendering {
             }
         }
 
+        ShadeExcludedDays(chart, document);
         MermaidPresentation.Apply(chart, document, options.Presentation);
         // Critical tasks read as critical; other tasks keep their row color.
         var critical = chart.Options.Theme.Resolve(chart.Options.ThemeMode).Negative;
@@ -59,6 +61,24 @@ public static class MermaidGanttRendering {
         VisualScheduleCompiler.FitNaturalHeight(chart);
         return chart;
     }
+
+    /// <summary>Shades the days that <c>excludes</c> takes out of the schedule, behind the tasks.</summary>
+    private static void ShadeExcludedDays(Chart chart, MermaidGanttDocument document) {
+        if (document.Tasks.Count == 0 || string.IsNullOrWhiteSpace(document.Excludes)) return;
+        var first = document.Tasks[0].Start; var last = document.Tasks[0].RenderEnd;
+        foreach (var task in document.Tasks) { if (task.Start < first) first = task.Start; if (task.RenderEnd > last) last = task.RenderEnd; }
+        var color = document.Configuration.Last("themeVariables.excludeBkgColor") is { } setting && setting.IsString && MermaidStyleValues.IsColor(setting.Value!)
+            ? ChartColorText.Parse(setting.Value!) : (ChartColor?)null;
+        foreach (var (start, end) in MermaidGanttParser.ExcludedRanges(document, first, last)) {
+            var final = end.AddTicks(-1).Date;
+            var label = "Excluded " + start.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
+                + (final > start ? " to " + final.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : string.Empty);
+            chart.AddAnnotation(new ChartAnnotation(ChartAnnotationKind.VerticalBand, start.ToOADate(), end.ToOADate(), label,
+                color ?? ChartColor.Black, color.HasValue ? 1 : ExcludedDayOpacity, showLabel: false) { UsesThemeColor = !color.HasValue });
+        }
+    }
+
+    private const double ExcludedDayOpacity = .12;
 
     /// <summary>
     /// Wraps a Mermaid Gantt document in a visual artifact envelope backed by a ChartForgeX chart.
@@ -85,6 +105,7 @@ public static class MermaidGanttRendering {
         if (!string.IsNullOrWhiteSpace(document.TickInterval)) artifact.Metadata["mermaid.tickInterval"] = document.TickInterval!;
         artifact.Metadata["mermaid.weekday"] = document.Weekday.ToString().ToLowerInvariant();
         if (!string.IsNullOrWhiteSpace(document.Excludes)) artifact.Metadata["mermaid.excludes"] = document.Excludes!;
+        if (document.CompactRows) artifact.Metadata["mermaid.displayMode"] = "compact";
         if (!string.IsNullOrWhiteSpace(document.TodayMarker)) artifact.Metadata["mermaid.todayMarker"] = document.TodayMarker!;
         artifact.Metadata["render.model"] = nameof(Chart);
         return MermaidPresentation.Apply(artifact, document);

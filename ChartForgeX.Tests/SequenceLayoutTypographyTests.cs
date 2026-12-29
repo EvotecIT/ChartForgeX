@@ -26,7 +26,7 @@ public sealed class SequenceLayoutTypographyTests {
         var model=SequencePolicyFixture.Styled();var prepared=model.Prepare(SequencePolicyFixture.Context());
         SequencePolicyFixture.Capture("sequence-policy-five-roles",prepared);
         AssertStyle("sequence-participant","Review",18,700);AssertStyle("sequence-message","Save",20,500);
-        AssertStyle("sequence-note","Note",16,400);AssertStyle("sequence-block","alt",15,600);AssertStyle("sequence-message","1.",13,700);
+        AssertStyle("sequence-note","Note",16,400);AssertStyle("sequence-fragment-caption","alt",15,600);AssertStyle("sequence-message","1.",13,700);
         var envelope=prepared.ToArtifact(model.Id,VisualArtifactKind.Sequence).ToInterchangeEnvelope();
         Assert.All(envelope.Nodes,item=>{Assert.True(item.Width>=132);Assert.True(item.Height>=72);});
         var bars=XDocument.Parse(prepared.ToSvg()).Descendants().Where(item=>(string?)item.Attribute("data-cfx-role")=="sequence-activation-bar").ToArray();

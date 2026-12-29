@@ -46,7 +46,7 @@ public sealed class MermaidKanbanNativeBoardTests {
         Assert.All(chart.Nodes, node => { Assert.Equal(TopologyHealthStatus.Unknown, node.Status); Assert.Null(node.Symbol); Assert.Null(node.IconId); });
         var prepared = chart.Prepare(); AssertBoard(prepared.ToInterchangeEnvelope());
         var svg = artifact.ToSvg(); var png = artifact.ToPng(); var xml = XDocument.Parse(svg);
-        var allText = string.Join("\n", xml.Descendants().Where(item => item.Name.LocalName == "text").Select(item => item.Value));
+        var allText = string.Join("\n", xml.Descendants().Select(item => (string?)item.Attribute("data-cfx-caption") ?? (item.Name.LocalName == "text" ? item.Value : null)).Where(item => item != null));
         foreach (var expected in new[] { "Plan", "next", "Review", "the request", "Assigned: Alex Morgan", "Ticket: CFX/7 ?", "Priority: High", "estimate: 2 points", "icon: fa:bug", "0 tasks" })
             Assert.Contains(expected, allText, StringComparison.Ordinal);
         Assert.DoesNotContain(xml.Descendants(), item => item.Name.LocalName is "script" or "foreignObject" or "image");

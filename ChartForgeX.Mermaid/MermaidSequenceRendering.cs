@@ -53,6 +53,7 @@ public static partial class MermaidSequenceRendering {
             (id, key, value) => FindParticipant(sequence, id)!.Metadata[key] = value,
             (id, href) => FindParticipant(sequence, id)!.Href = href,
             navigation:(id,links)=>FindParticipant(sequence,id)!.NavigationLinks=links);
+        sequence.ShowNavigationLinks = document.Configuration.SequenceForceMenus == true;
 
         foreach (var message in document.Messages) {
             sequence.AddMessage(message.SourceId, message.TargetId, message.Text == null ? null : MermaidLabelText.DisplayCaption(message.Text), ToLineStyle(message.Operator), ToMessageKind(message.Operator));
@@ -69,6 +70,7 @@ public static partial class MermaidSequenceRendering {
         foreach (var activation in document.Activations) {
             sequence.AddActivation(activation.ParticipantId, activation.Active, CountMessagesBefore(document, activation.Span));
             var target = sequence.Activations[sequence.Activations.Count - 1];
+            target.SourceOrder = SequenceOrder(activation.Span);
             target.Metadata["mermaid.source.line"] = activation.Span.Line.ToString(CultureInfo.InvariantCulture);
             target.Metadata["mermaid.source.column"] = activation.Span.Column.ToString(CultureInfo.InvariantCulture);
         }

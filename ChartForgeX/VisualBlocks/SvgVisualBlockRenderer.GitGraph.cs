@@ -38,13 +38,14 @@ internal sealed partial class SvgVisualBlockRenderer {
                 WriteText(writer, branch.Name, laneY - width / 2, baseline, width, TextAlignment.Center, theme.MutedText, theme.FontFamily, font, "700", "git-branch-label");
             } else if (graph.ShowBranchLabels) {
                 var width = layout.PlotX - content.X - 10;
+                if (width < 8) continue;
                 var font = VisualBlockRendering.GitFontSize(layout, theme, branch.Name, 11, width);
                 WriteText(writer, branch.Name, content.X, laneY + font * 4 / 11, width, TextAlignment.Right, theme.MutedText, theme.FontFamily, font, "700");
             }
         }
 
         for (var index = 0; index < layout.Placements.Count; index++) WriteGitGraphEdges(writer, layout, layout.Placements[index], theme);
-        for (var index = 0; index < layout.Placements.Count; index++) WriteGitGraphCommit(writer, graph, layout, layout.Placements[index], theme);
+        for (var index = 0; index < layout.Placements.Count; index++) WriteGitGraphCommit(writer, graph, content, layout, layout.Placements[index], theme);
     }
 
     private static void WriteGitGraphEdges(SvgMarkupWriter writer, VisualBlockRendering.GitGraphLayout layout, VisualBlockRendering.GitGraphCommitPlacement placement, ChartForgeX.Themes.ResolvedVisualTheme theme) {
@@ -68,7 +69,7 @@ internal sealed partial class SvgVisualBlockRenderer {
         }
     }
 
-    private static void WriteGitGraphCommit(SvgMarkupWriter writer, GitGraphBlock graph, VisualBlockRendering.GitGraphLayout layout, VisualBlockRendering.GitGraphCommitPlacement placement, ChartForgeX.Themes.ResolvedVisualTheme theme) {
+    private static void WriteGitGraphCommit(SvgMarkupWriter writer, GitGraphBlock graph, ChartRect content, VisualBlockRendering.GitGraphLayout layout, VisualBlockRendering.GitGraphCommitPlacement placement, ChartForgeX.Themes.ResolvedVisualTheme theme) {
         var commit = placement.Commit;
         var branchIndex = BranchIndex(layout, commit.BranchName);
         var color = VisualBlockRendering.PaletteAt(theme, branchIndex);
@@ -110,20 +111,25 @@ internal sealed partial class SvgVisualBlockRenderer {
 
         if (graph.ShowCommitLabels && commit.ShowLabel) {
             var label = commit.Label.Length == 0 ? commit.Id : commit.Label;
-            var width = layout.Vertical ? System.Math.Max(1, System.Math.Min(64 * layout.FontScale, layout.LaneSpacing / 2 - radius - 5 * layout.FontScale)) : 76;
+            var width = layout.Vertical ? System.Math.Max(1, System.Math.Min(64 * layout.FontScale, layout.LaneSpacing / 2 - radius - 5 * layout.FontScale)) : System.Math.Min(76, content.Width);
             var font = VisualBlockRendering.GitFontSize(layout, theme, label, 10.5, width);
+            if (graph.RotateCommitLabels && !layout.Vertical) width = VisualBlockRendering.GitTiltedLabelWidth(placement.X, radius, font, graph.Options.Size.Width);
+            var labelLeft = graph.RotateCommitLabels ? placement.X - width / 2 : VisualBlockRendering.GitInside(content, placement.X, width);
             if (graph.RotateCommitLabels) writer.StartElement("g").Attribute("transform", "rotate(-45 " + F(placement.X) + " " + F(placement.Y) + ")").EndStartElement();
-            else WriteGitCommitLabelBackplate(writer, graph, layout, placement, label, font, width, radius);
+            else WriteGitCommitLabelBackplate(writer, graph, layout, placement, label, font, width, radius, labelLeft + width / 2);
             if (layout.Vertical) WriteText(writer, label, placement.X + radius + 5 * layout.FontScale, placement.Y + font * .35, width, TextAlignment.Left, theme.Text, theme.FontFamily, font, "650", "git-commit-label");
-            else WriteText(writer, label, placement.X - 38, placement.Y + radius + font * 14 / 10.5, 76, TextAlignment.Center, theme.Text, theme.FontFamily, font, "650");
+            else WriteText(writer, label, labelLeft, placement.Y + radius + font * 14 / 10.5, width, TextAlignment.Center, theme.Text, theme.FontFamily, font, "650");
             if (graph.RotateCommitLabels) writer.EndElement().Line();
         }
 
         if (commit.Tag.Length > 0) {
-            var tag = VisualBlockRendering.GitTag(layout, theme, commit.Tag, placement.X, placement.Y, radius, layout.Vertical ? System.Math.Max(1, System.Math.Min(96, layout.LaneSpacing / 2 - radius - 5 * layout.FontScale)) : VisualBlockRendering.GitTagMaximumWidth);
+            var tag = VisualBlockRendering.GitTag(layout, theme, commit.Tag, placement.X, placement.Y, radius, layout.Vertical ? System.Math.Max(1, System.Math.Min(96, layout.LaneSpacing / 2 - radius - 5 * layout.FontScale)) : VisualBlockRendering.GitTagRoom(content));
             if (layout.Vertical) {
                 var bounds = tag.Bounds; var x = placement.X - radius - bounds.Width - 5 * layout.FontScale;
                 tag = new VisualBlockRendering.GitTagMetrics(new ChartRect(x, placement.Y - bounds.Height / 2, bounds.Width, bounds.Height), tag.FontSize, tag.Inset, placement.Y + tag.FontSize * .35);
+            } else {
+                var bounds = tag.Bounds;
+                tag = new VisualBlockRendering.GitTagMetrics(new ChartRect(VisualBlockRendering.GitInside(content, placement.X, bounds.Width), bounds.Y, bounds.Width, bounds.Height), tag.FontSize, tag.Inset, tag.Baseline);
             }
             WriteGitGraphTag(writer, tag, commit.Tag, theme);
         }
@@ -131,15 +137,16 @@ internal sealed partial class SvgVisualBlockRenderer {
 
     // A fork connector leaves its parent across the commit caption. The caption keeps a canvas-toned plate so the
     // connector passes behind it instead of striking through the text.
-    private static void WriteGitCommitLabelBackplate(SvgMarkupWriter writer, GitGraphBlock graph, VisualBlockRendering.GitGraphLayout layout, VisualBlockRendering.GitGraphCommitPlacement placement, string label, double font, double width, double radius) {
+    private static void WriteGitCommitLabelBackplate(SvgMarkupWriter writer, GitGraphBlock graph, VisualBlockRendering.GitGraphLayout layout, VisualBlockRendering.GitGraphCommitPlacement placement, string label, double font, double width, double radius, double center) {
         var background = VisualBlockRendering.SurfaceBackground(graph.Options);
         if (background.A == 0) return;
         var theme = graph.Options.ResolvedTheme;
         var fitted = VisualBlockRendering.FitMeasuredText(label, font, System.Math.Max(1, width), theme.FontFamily, 650);
         var textWidth = System.Math.Min(width, VisualBlockRendering.MeasureTextWidth(fitted, font, theme.FontFamily, 650));
+        if (textWidth < font * .4) return;
         var pad = 2 * System.Math.Max(.6, layout.FontScale);
         var baseline = layout.Vertical ? placement.Y + font * .35 : placement.Y + radius + font * 14 / 10.5;
-        var left = layout.Vertical ? placement.X + radius + 5 * layout.FontScale : placement.X - textWidth / 2;
+        var left = layout.Vertical ? placement.X + radius + 5 * layout.FontScale : center - textWidth / 2;
         writer.StartElement("rect").Attribute("data-cfx-role", "git-commit-label-surface")
             .Attribute("x", F(left - pad)).Attribute("y", F(baseline - font * .95)).Attribute("width", F(textWidth + pad * 2)).Attribute("height", F(font * 1.25))
             .Attribute("rx", F(pad)).Attribute("fill", background.ToCss()).EndEmptyElement().Line();

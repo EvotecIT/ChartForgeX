@@ -1,0 +1,16 @@
+---
+displayMode: compact
+---
+gantt
+    title Release plan
+    dateFormat YYYY-MM-DD
+    excludes weekends 2028-02-23
+    section Design
+    Research :done, a1, 2028-02-07, 3d
+    Wireframes :active, a2, after a1, 4d
+    Prototype review with stakeholders :a3, 2028-02-09, 1d
+    Sign-off :milestone, m1, after a2, 0d
+    section Build
+    API :crit, b1, 2028-02-14, 5d
+    Web client :b2, 2028-02-16, 6d
+    Docs :b3, after b1, 3d

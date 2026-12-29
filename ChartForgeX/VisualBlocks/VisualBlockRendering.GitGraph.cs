@@ -58,22 +58,32 @@ internal static partial class VisualBlockRendering {
         var columns = GitGraphColumns(graph, out var lastColumn); var tagHalves = new double[graph.Commits.Count];
         for (var index = 0; index < graph.Commits.Count; index++) {
             if (graph.Commits[index].Tag.Length == 0) continue;
-            tagHalves[index] = GitTag(fontScale, graph.Options.ResolvedTheme, graph.Commits[index].Tag, 0, 0, 0, GitTagMaximumWidth).Bounds.Width / 2;
+            tagHalves[index] = GitTag(fontScale, graph.Options.ResolvedTheme, graph.Commits[index].Tag, 0, 0, 0, GitTagRoom(content)).Bounds.Width / 2;
             rightReserve = Math.Max(rightReserve, tagHalves[index]);
         }
         rightReserve = Math.Max(rightReserve, markerReserve);
         labelWidth = Math.Max(labelWidth, markerReserve);
         if (!graph.ShowBranchLabels) labelWidth = Math.Max(labelWidth, rightReserve);
         // Close columns can leave a wide tag past the frame even after the first commit, so the gutter grows until every tag fits.
-        // A tag wider than the whole block cannot fit, and moving the commits for it would push them out of the frame.
         var tagGutter = labelWidth; var tagRoom = content.Width - rightReserve;
         for (var index = 0; index < tagHalves.Length; index++) {
             var along = lastColumn == 0 ? 0 : columns[index] / (double)lastColumn;
             if (tagHalves[index] > 0 && tagHalves[index] <= tagRoom && along < 1) tagGutter = Math.Max(tagGutter, (tagHalves[index] - along * tagRoom) / (1 - along));
         }
         labelWidth = tagGutter;
+        // A narrow block gives up the room beside the commits before the commits themselves: tags and captions slide along
+        // the lane to stay inside, and branch names shorten.
+        var wanted = lastColumn == 0 ? 0 : Math.Min(content.Width * .4, lastColumn * markerReserve * 2);
+        var missing = labelWidth + rightReserve + wanted - content.Width;
+        if (missing > 0) {
+            var fromRight = Math.Min(missing, rightReserve - markerReserve);
+            rightReserve -= fromRight; missing -= fromRight;
+            labelWidth -= Math.Min(missing, labelWidth - markerReserve);
+            var over = labelWidth + rightReserve - content.Width;
+            if (over > 0) { labelWidth -= over / 2; rightReserve -= over / 2; }
+        }
         var plotX = content.X + labelWidth;
-        var plotWidth = Math.Max(1, content.Width - labelWidth - rightReserve);
+        var plotWidth = Math.Max(0, content.Width - labelWidth - rightReserve);
         var laneGap = orderedBranches.Count <= 1 ? 0 : Math.Min(68 * Math.Max(1, fontScale), Math.Max(34, availableHeight / orderedBranches.Count));
         var startY = y + Math.Max(18, (availableHeight - laneGap * Math.Max(0, orderedBranches.Count - 1)) / 2);
         for (var index = 0; index < orderedBranches.Count; index++) laneYs[orderedBranches[index].Name] = startY + index * laneGap;
@@ -114,6 +124,19 @@ internal static partial class VisualBlockRendering {
 
     // Wide enough for a cherry-pick tag, which names the commit it copies.
     internal const double GitTagMaximumWidth = 160;
+    internal static double GitTagRoom(ChartRect content) => Math.Max(1, Math.Min(GitTagMaximumWidth, content.Width));
+
+    // The left edge that keeps something centered on a commit inside the block.
+    internal static double GitInside(ChartRect content, double center, double width) =>
+        Math.Max(content.X, Math.Min(center - width / 2, content.Right - width));
+
+    /// <summary>How much of a tilted caption's 76 pixels fits between a commit and the edges of the frame.</summary>
+    internal static double GitTiltedLabelWidth(double x, double radius, double fontSize, double frameWidth) {
+        var below = radius + fontSize * 14 / 10.5;
+        var right = 2 * ((frameWidth - x) * Math.Sqrt(2) - below - fontSize * .3);
+        var left = 2 * (x * Math.Sqrt(2) + below - fontSize);
+        return Math.Max(1, Math.Min(76, Math.Min(left, right)));
+    }
 
     public static GitTagMetrics GitTag(GitGraphLayout layout, ResolvedVisualTheme theme, string tag, double x, double y, double radius, double maximumWidth = 96) =>
         GitTag(layout.FontScale, theme, tag, x, y, radius, maximumWidth);

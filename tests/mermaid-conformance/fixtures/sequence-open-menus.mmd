@@ -1,0 +1,8 @@
+%%{init: {"sequence": {"forceMenus": true}}}%%
+sequenceDiagram
+  participant O as Orders
+  participant B as Billing
+  links O: {"Dashboard": "https://example.invalid/dashboard", "Runbook": "https://example.invalid/runbook"}
+  link B: Repository @ https://example.invalid/billing
+  O->>B: Charge
+  B-->>O: Paid

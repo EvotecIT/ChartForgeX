@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 
 namespace ChartForgeX.Mermaid;
 
@@ -35,7 +36,7 @@ internal static partial class MermaidGanttParser {
         try {
             var excluded = CalendarTokens(document.Excludes, document.DateFormat, document.DateAnchor);
             if (excluded.Count == 0 || end - start < TimeSpan.FromDays(1)) return true;
-            var included = CalendarTokens(document.Includes, document.DateFormat, document.DateAnchor);
+            var isExcluded = ExcludedDays(document, excluded);
             var cursor = start.AddDays(1);
             var extension = 0;
             var previousExcluded = false;
@@ -43,17 +44,7 @@ internal static partial class MermaidGanttParser {
                 // Mermaid keeps trailing excluded days for scheduling while the bar
                 // ends before that trailing run. Interior exclusions still extend it.
                 if (!previousExcluded) renderEnd = end;
-                var date = "iso:" + cursor.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-                var formatted = MermaidGanttInputDateFormat.CalendarKey(cursor, document.DateFormat);
-                var nativeFormatted = MermaidGanttInputDateFormat.NativeCalendarKey(cursor, document.DateFormat);
-                var weekday = cursor.DayOfWeek.ToString().ToLowerInvariant();
-                var weekend = document.Weekend == "friday"
-                    ? cursor.DayOfWeek == DayOfWeek.Friday || cursor.DayOfWeek == DayOfWeek.Saturday
-                    : cursor.DayOfWeek == DayOfWeek.Saturday || cursor.DayOfWeek == DayOfWeek.Sunday;
-                previousExcluded = !ContainsDate(included) &&
-                    (ContainsDate(excluded) || excluded.Contains(weekday) || (weekend && excluded.Contains("weekends")));
-                bool ContainsDate(HashSet<string> tokens) => tokens.Contains(date) || tokens.Contains(formatted)
-                    || nativeFormatted != null && tokens.Contains(nativeFormatted);
+                previousExcluded = isExcluded(cursor);
                 if (previousExcluded) {
                     if (++extension > 10000) return false;
                     end = end.AddDays(1);
@@ -64,6 +55,47 @@ internal static partial class MermaidGanttParser {
             return true;
         } catch (ArgumentOutOfRangeException) { return false; }
         catch (OverflowException) { return false; }
+    }
+
+    private static Func<DateTime, bool> ExcludedDays(MermaidGanttDocument document, HashSet<string> excluded) {
+        var included = CalendarTokens(document.Includes, document.DateFormat, document.DateAnchor);
+        return day => {
+            var date = "iso:" + day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            var formatted = MermaidGanttInputDateFormat.CalendarKey(day, document.DateFormat);
+            var nativeFormatted = MermaidGanttInputDateFormat.NativeCalendarKey(day, document.DateFormat);
+            var weekday = day.DayOfWeek.ToString().ToLowerInvariant();
+            var weekend = document.Weekend == "friday"
+                ? day.DayOfWeek == DayOfWeek.Friday || day.DayOfWeek == DayOfWeek.Saturday
+                : day.DayOfWeek == DayOfWeek.Saturday || day.DayOfWeek == DayOfWeek.Sunday;
+            return !ContainsDate(included) && (ContainsDate(excluded) || excluded.Contains(weekday) || (weekend && excluded.Contains("weekends")));
+            bool ContainsDate(HashSet<string> tokens) => tokens.Contains(date) || tokens.Contains(formatted)
+                || nativeFormatted != null && tokens.Contains(nativeFormatted);
+        };
+    }
+
+    /// <summary>Runs of excluded whole days between two dates. Like Mermaid, schedules longer than five years have none.</summary>
+    internal static List<(DateTime Start, DateTime End)> ExcludedRanges(MermaidGanttDocument document, DateTime first, DateTime last) {
+        var ranges = new List<(DateTime Start, DateTime End)>();
+        var excluded = CalendarTokens(document.Excludes, document.DateFormat, document.DateAnchor);
+        if (excluded.Count == 0 || first.Year < 9990 && first.AddYears(6) <= last) return ranges;
+        var isExcluded = ExcludedDays(document, excluded); DateTime? start = null; var end = first.Date;
+        // A task meets every day at its own time, so an exclusion that names a time shades the day when it can move any task.
+        var times = new HashSet<TimeSpan> { first.TimeOfDay };
+        if (excluded.Any(token => !token.StartsWith("iso:", StringComparison.Ordinal) && !IsCalendarKeyword(token)))
+            foreach (var task in document.Tasks) times.Add(task.Start.TimeOfDay);
+        for (var day = first.Date; day < last; day = day.AddDays(1)) {
+            MermaidResourceGuard.Checkpoint();
+            var lastDay = day.Date == DateTime.MaxValue.Date;
+            end = lastDay ? DateTime.MaxValue : day.Date.AddDays(1);
+            if (times.Any(time => isExcluded(day + time))) start ??= day.Date;
+            else {
+                if (start.HasValue) ranges.Add((start.Value, day.Date));
+                start = null;
+            }
+            if (lastDay) break;
+        }
+        if (start.HasValue) ranges.Add((start.Value, end));
+        return ranges;
     }
 
     private static HashSet<string> CalendarTokens(string? value, string format, DateTime? dateAnchor, Action<string, int>? unrecognized = null) {

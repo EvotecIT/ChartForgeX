@@ -45,13 +45,8 @@ internal sealed partial class SequencePreparedLayout {
             if (occurrence.Kind < 0) { CloseSourceFragment(model, occurrence.Kind, occurrence.Index, gap, ref y); continue; }
             if (occurrence.Kind == 0) {
                 var block = model.Blocks[occurrence.Index];
-                var bounds = new ChartRect(plot.X + margin + block.Depth * nestingMargin, y, plot.Width - margin * 2 - block.Depth * nestingMargin * 2, 0);
+                var span = _blockSpans[occurrence.Index]; var bounds = new ChartRect(span.X, y, span.Width, 0);
                 if (IsInstant(block.Kind)) {
-                    if (block.Kind == SequenceArtifactBlockKind.Reference && block.ParticipantIds.Count > 0) {
-                        var selected=block.ParticipantIds.Select(id=>Participants.First(item=>model.Participants[item.Index].Id==id));
-                        var left=selected.Min(item=>item.Bounds.Left); var right=selected.Max(item=>item.Bounds.Right);
-                        bounds=new ChartRect(left,y,right-left,0);
-                    }
                     var instantText=Presentation.Wrap(block.Text,Math.Max(16,bounds.Width-(block.Kind==SequenceArtifactBlockKind.Reference?ReferenceTabWidth(builder,size,bounds.Width, Presentation)+(labelPadding.HasValue?labelPadding.Value*2:24):(labelPadding.HasValue?labelPadding.Value*2:24))),builder,SequenceTextRole.Fragment,size);
                     var height=Math.Max(36,Presentation.Measure(instantText,builder,SequenceTextRole.Fragment,size).Height+(labelPadding.HasValue?labelPadding.Value*2:20));
                     if(block.Kind==SequenceArtifactBlockKind.Reference)height=Math.Max(height,Presentation.Measure("ref",builder,SequenceTextRole.Fragment,size).Height+(labelPadding.HasValue?labelPadding.Value*2:20));
@@ -61,7 +56,7 @@ internal sealed partial class SequencePreparedLayout {
                 }
                 var backgroundOnly = block.Kind == SequenceArtifactBlockKind.Rect && block.BackgroundColor.HasValue;
                 var tab = backgroundOnly ? null : AllocateFragmentHeader(block,bounds,builder,size);
-                var text = tab?.Title ?? (backgroundOnly ? string.Empty : Presentation.Wrap((block.Kind == SequenceArtifactBlockKind.ParOver ? "par" : block.Kind.ToString().ToLowerInvariant()) + "  " + block.Text, bounds.Width - (labelPadding.HasValue ? labelPadding.Value * 2 : 20), builder, SequenceTextRole.Fragment, size));
+                var text = tab?.Title ?? (backgroundOnly ? string.Empty : Presentation.Wrap(FragmentKeyword(block) + "  " + block.Text, bounds.Width - (labelPadding.HasValue ? labelPadding.Value * 2 : 20), builder, SequenceTextRole.Fragment, size));
                 var header = tab?.Height ?? (backgroundOnly ? 0 : Presentation.Measure(text, builder, SequenceTextRole.Fragment, size).Height + (labelPadding.HasValue ? labelPadding.Value * 2 : 14));
                 var item = new Item { Id = Annotation(semantics, VisualArtifactInterchangeAnnotationRole.SequenceBlock, occurrence.Index),
                     Index = occurrence.Index, Text = text, Bounds = bounds, Y = header,
@@ -70,12 +65,9 @@ internal sealed partial class SequencePreparedLayout {
                 y += header + (block.IsEmpty ? gap : 0);
             } else if (occurrence.Kind == 1) {
                 var branch = model.Branches[occurrence.Index];
-                var bounds = new ChartRect(plot.X + margin + branch.Depth * nestingMargin + 8, y, plot.Width - margin * 2 - branch.Depth * nestingMargin * 2 - 16, 0);
-                var primary = string.Equals(branch.Kind, "Primary", StringComparison.OrdinalIgnoreCase);
-                var implicitCaption = primary && model.Blocks.Any(block => block.Kind == branch.ParentKind && block.Depth == branch.Depth
-                    && block.StartStepIndex == branch.StartStepIndex && block.Text == branch.Text);
-                var caption = primary ? (implicitCaption || branch.Text.Length == 0 ? "" : "[" + branch.Text + "]")
-                    : branch.Kind.ToLowerInvariant() + (branch.Text.Length == 0 ? "" : "  [" + branch.Text + "]");
+                var owner = _branchOwners[occurrence.Index]; var span = owner >= 0 ? _blockSpans[owner] : FragmentRoom(plot, margin, nestingMargin, branch.Depth);
+                var bounds = new ChartRect(span.X + 8, y, span.Width - 16, 0);
+                var caption = BranchCaption(model, branch);
                 var text = Presentation.Wrap(caption, bounds.Width - (labelPadding.HasValue ? labelPadding.Value * 2 : 16), builder, SequenceTextRole.Fragment, size);
                 var header = text.Length == 0 ? 0 : Presentation.Measure(text, builder, SequenceTextRole.Fragment, size).Height + (labelPadding.HasValue ? labelPadding.Value * 2 : 12);
                 var item = new Item { Id = Annotation(semantics, VisualArtifactInterchangeAnnotationRole.SequenceBranch, occurrence.Index),
@@ -84,15 +76,12 @@ internal sealed partial class SequencePreparedLayout {
                 y += header + (branch.IsEmpty ? gap : 0);
             } else if(occurrence.Kind==2) {
                 var note = model.Notes[occurrence.Index];
-                var min = note.ParticipantIds.Min(id => Lanes[id]); var max = note.ParticipantIds.Max(id => Lanes[id]);
-                var width = note.Placement == SequenceArtifactNotePlacement.Over ? Math.Max(noteWidth, max - min + boxWidth) : noteWidth;
-                var x = note.Placement == SequenceArtifactNotePlacement.LeftOf ? min - width - noteSpacing
-                    : note.Placement == SequenceArtifactNotePlacement.RightOf ? max + noteSpacing : (min + max - width) / 2;
+                var (x, width) = NoteSpan(note, noteWidth, boxWidth, gap);
                 var text = Presentation.Wrap(note.Text, width - (notePadding.HasValue ? notePadding.Value * 2 + 14 : 24), builder, SequenceTextRole.Note, size);
                 var height = Math.Max(36, Presentation.Measure(text, builder, SequenceTextRole.Note, size).Height + (notePadding.HasValue ? notePadding.Value * 2 : 20));
                 Notes.Add(new Item { Id = Annotation(semantics, VisualArtifactInterchangeAnnotationRole.SequenceNote, occurrence.Index),
                     Index = occurrence.Index, Text = text, Bounds = new ChartRect(x, y + 4, width, height) });
-                y += height + noteSpacing;
+                y += height + Math.Max(4, noteSpacing);
             }
             if(occurrence.Kind==3) { _activationOccurrenceY[occurrence.Index]=y; if(!model.Activations[occurrence.Index].Active)y+=4; }
             RecordFragmentContent(y);

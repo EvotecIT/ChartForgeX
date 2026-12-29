@@ -7,6 +7,7 @@ namespace ChartForgeX.VisualArtifacts;
 
 internal static partial class VisualArtifactInterchangeJson {
     private static void SequencePresentation(VisualArtifactInterchangeJsonWriter writer, VisualArtifactInterchangeSequenceArtifact sequence) {
+        if (sequence.ShowNavigationLinks) Boolean(writer, "showNavigationLinks", true);
         SequenceLifelineStroke(writer,sequence.LifelineStroke);
         DropShadow(writer, "noteShadow", sequence.NoteShadow);
         DropShadow(writer, "fragmentTabShadow", sequence.FragmentTabShadow);

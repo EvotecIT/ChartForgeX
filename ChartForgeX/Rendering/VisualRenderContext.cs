@@ -179,7 +179,8 @@ public sealed class VisualRenderContext {
         if (ReferenceEquals(capture, NativeTextCapture)) return this;
         var copy = Copy(); copy.NativeTextCapture = capture; return copy;
     }
-    private VisualRenderContext Copy() => new(Layout, Theme, ThemeMode, Frame, _font) {
+    internal VisualRenderContext WithHeight(double height) => Copy(new VisualLayoutOptions(new VisualSize(Layout.Size.Width, height), Layout.PaddingEdges));
+    private VisualRenderContext Copy(VisualLayoutOptions? layout = null) => new(layout ?? Layout, Theme, ThemeMode, Frame, _font) {
         NativeTextCapture = NativeTextCapture, CaptureNativeValueSource = CaptureNativeValueSource, EditableProgress = EditableProgress,
         CaptureScheduleRows = CaptureScheduleRows, CaptureScheduleSections = CaptureScheduleSections, FollowsViewer = FollowsViewer, PixelsOnly = PixelsOnly,
         StaticDrawing = StaticDrawing

@@ -6,9 +6,10 @@ public static partial class MermaidTopologyRendering {
     private static void ApplyEntityGroups(TopologyChart chart, MermaidEntityRelationshipDocument document) {
         var fallback = DiagramDirection(document.Direction);
         foreach (var item in document.Groups) {
-            chart.AddAutoGroup(item.Id, MermaidLabelText.EntityCaption(item.Label));
+            var caption = MermaidInlineCaption.OrIdentity(item.Label, item.Id, markdownByDefault: true);
+            chart.AddAutoGroup(item.Id, MermaidLabelText.EntityCaption(caption));
             var group = chart.Groups[chart.Groups.Count - 1];
-            group.LabelContent = MermaidInlineCaption.Content(item.Label, markdownByDefault: true);
+            group.LabelContent = MermaidInlineCaption.Content(caption, markdownByDefault: true);
             group.ParentGroupId = item.ParentId;
             group.Metadata["mermaid.source.label"] = item.Label;
             group.LayoutDirection = item.Direction == null ? null : DiagramDirection(item.Direction, fallback);

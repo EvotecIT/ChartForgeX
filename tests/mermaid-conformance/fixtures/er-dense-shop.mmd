@@ -1,0 +1,22 @@
+erDiagram
+    CUSTOMER ||--o{ ORDER : places
+    CUSTOMER ||--o{ ADDRESS : has
+    CUSTOMER ||--o{ PAYMENT_METHOD : saves
+    CUSTOMER ||--o{ REVIEW : writes
+    CUSTOMER ||--o| CART : owns
+    CART ||--o{ CART_ITEM : holds
+    PRODUCT ||--o{ CART_ITEM : "added as"
+    ORDER ||--|{ ORDER_ITEM : contains
+    PRODUCT ||--o{ ORDER_ITEM : "sold as"
+    PRODUCT ||--o{ REVIEW : receives
+    CATEGORY ||--o{ PRODUCT : groups
+    SUPPLIER ||--o{ PRODUCT : supplies
+    WAREHOUSE ||--o{ STOCK : stores
+    PRODUCT ||--o{ STOCK : "kept as"
+    ORDER ||--o{ SHIPMENT : "sent in"
+    WAREHOUSE ||--o{ SHIPMENT : dispatches
+    ADDRESS ||--o{ SHIPMENT : receives
+    ORDER ||--o{ PAYMENT : "paid by"
+    PAYMENT_METHOD ||--o{ PAYMENT : funds
+    ORDER ||--o{ DISCOUNT : applies
+    CATEGORY ||--o{ CATEGORY : "parent of"

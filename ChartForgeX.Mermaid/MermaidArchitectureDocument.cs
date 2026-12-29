@@ -130,6 +130,9 @@ public sealed class MermaidArchitectureEdge : MermaidAstNode {
         _operator = string.IsNullOrWhiteSpace(edgeOperator) ? throw new ArgumentException("Edge operator is required.", nameof(edgeOperator)) : edgeOperator;
     }
 
+    /// <summary>Gets or sets the authored edge caption, written between the dashes as <c>a:R -[caption]- L:b</c>.</summary>
+    public string? Label { get; set; }
+
     /// <summary>Gets the left Mermaid endpoint.</summary>
     public MermaidArchitectureEndpoint Left { get; }
 

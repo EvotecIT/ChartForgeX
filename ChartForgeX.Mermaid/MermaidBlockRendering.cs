@@ -1,3 +1,4 @@
+using ChartForgeX.Typography;
 using ChartForgeX.Rendering;
 using System;
 using System.Globalization;
@@ -33,7 +34,7 @@ public static class MermaidBlockRendering {
             else if (item.IsSpace) { if (item.ParentId == null) block.AddSpace(item.ColumnSpan); else block.AddSpace(item.ParentId, item.ColumnSpan); }
             else if (item.ParentId == null) block.AddItem(item.Id, item.Label, item.ColumnSpan, item.Shape);
             else block.AddItem(item.Id, item.Label, item.ParentId, item.ColumnSpan, item.Shape);
-            var target = block.Items[block.Items.Count - 1]; target.ArrowDirections = item.ArrowDirections;
+            var target = block.Items[block.Items.Count - 1]; target.LabelContent = Structured(item.Label, out var plain); target.Label = plain; target.ArrowDirections = item.ArrowDirections;
             target.Metadata["mermaid.source.line"] = item.Span.Line.ToString(CultureInfo.InvariantCulture);
             target.Metadata["mermaid.source.column"] = item.Span.Column.ToString(CultureInfo.InvariantCulture);
             if (item.Classes.Count > 0) target.Metadata["mermaid.classes"] = string.Join(" ", item.Classes);
@@ -56,6 +57,7 @@ public static class MermaidBlockRendering {
 
         foreach (var edge in document.Edges) {
             block.AddEdge(edge.SourceId, edge.TargetId, edge.Label, edge.Directed);
+            block.Edges[block.Edges.Count - 1].LabelContent = Structured(edge.Label, out var caption); block.Edges[block.Edges.Count - 1].Label = caption;
             block.Edges[block.Edges.Count - 1].Visible = edge.Visible;
             block.Edges[block.Edges.Count - 1].Stroke = edge.Stroke;
         }
@@ -64,6 +66,14 @@ public static class MermaidBlockRendering {
         // Without a host height the frame ends where its rows stop growing.
         if (!options.Height.HasValue && SvgVisualBlockRenderer.BlockLayoutContentHeight(block) is int content) block.Size(options.Width, content);
         return block;
+    }
+
+    /// <summary>Block captions read emphasis tags and line breaks, never Markdown. Plain captions keep the ordinary label path.</summary>
+    private static TextContent? Structured(string source, out string plain) {
+        // Mermaid's block grammar has no Markdown string, so its backticks stay as written.
+        var content = MermaidLabelText.IsMarkdown(source) ? TextContent.Plain(MermaidLabelText.Breaks(source)) : MermaidInlineCaption.Content(source);
+        plain = content.PlainText;
+        return content.IsStructured || plain.IndexOf('\n') >= 0 ? TextContent.FromRuns(content.Runs) : null;
     }
 
     /// <summary>
