@@ -35,9 +35,15 @@
     view.mark = null;
     view.k.hideCrosshair(view.root, view.root.querySelector('.cfx-crosshair'));
   };
+  // Notes follow each other faster than a hovered marker fades, so the marker moves with the note instead.
+  const skipFade = node => {
+    for (const animation of node?.getAnimations?.({ subtree: true }) ?? []) if (animation.transitionProperty) animation.finish();
+  };
   const guide = (view, node) => {
+    const previous = view.mark;
     clearGuide(view);
     view.mark = node; node.classList.add('cfx-hovered');
+    skipFade(previous); skipFade(node);
     view.k.showFocusCrosshair(view.root, view.root.querySelector('.cfx-crosshair'), node);
   };
   const paintControls = view => {

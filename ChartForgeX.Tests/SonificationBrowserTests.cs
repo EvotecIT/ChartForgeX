@@ -137,6 +137,34 @@ public sealed class SonificationBrowserTests {
     }
 
     [BrowserFact]
+    public async Task TheMarkerMovesWithTheNoteInsteadOfFadingBehindIt() {
+        if (!Enabled) return;
+        await using var session = await OpenPageAsync(Page(Two()));
+        var page = session.Page;
+        // The keyboard starts it, so no marker is still fading from a pointer.
+        await page.Locator(Listen).FocusAsync();
+        await page.Keyboard.PressAsync("Enter");
+        await page.WaitForFunctionAsync("() => tones().length === 8");
+        // Read in the frame that moves the marker, before a fade could finish.
+        var markers = await page.EvaluateAsync<string[]>("""
+            async () => {
+              const frame = () => new Promise(requestAnimationFrame), seen = [];
+              const mark = () => document.querySelector('.cfx-hovered')?.dataset.cfxPoint;
+              for (const [seconds, point] of [[0, '0'], [.3, '1'], [.55, '2']]) {
+                moveClock(seconds);
+                for (let count = 0; mark() !== point && count < 600; count++) await frame();
+                seen.push([...document.querySelectorAll('[data-cfx-point] > .cfx-prepared-point-marker')]
+                  .map(node => [node.parentNode.dataset.cfxPoint, getComputedStyle(node)])
+                  .filter(([, style]) => style.visibility !== 'hidden' && Number(style.opacity) > 0)
+                  .map(([index, style]) => index + ':' + style.opacity).join());
+              }
+              return seen;
+            }
+            """);
+        Assert.Equal(new[] { "0:1", "1:1", "2:1" }, markers);
+    }
+
+    [BrowserFact]
     public async Task HiddenSeriesStaySilentAndOneSeriesCanBePicked() {
         if (!Enabled) return;
         await using var session = await OpenPageAsync(Page(Two()));
