@@ -86,7 +86,8 @@
     };
     let frame = 0;
     const refresh = () => {
-      frame = 0; if (!root.isConnected || chartLifetimes.get(root)?.disposed !== false) return;
+      // A font can load after another drawing took this one's place.
+      frame = 0; if (!stage.isConnected || chartLifetimes.get(root)?.disposed !== false) return;
       refreshedSize = root.clientWidth + 'x' + root.clientHeight + 'x' + toolbar?.offsetHeight;
       // The axes read the chart width before the heading and card writes, so painting them forces no second restyle.
       const axes = { compact: root.getBoundingClientRect().width < 560 };

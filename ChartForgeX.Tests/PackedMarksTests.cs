@@ -119,7 +119,7 @@ public sealed class PackedMarksTests {
         var page = session.Page;
         var log = new List<string>();
         await page.EmulateMediaAsync(new() { ReducedMotion = ReducedMotion.Reduce });
-        // The chart records its toolbar's height a frame after the toolbar takes its size.
+        // The chart records its toolbar's height a frame after the toolbar takes its size, and a narrow chart changes its drawing first.
         await page.WaitForFunctionAsync("""
             () => {
               const height = document.querySelector('.cfx-toolbar').offsetHeight;
