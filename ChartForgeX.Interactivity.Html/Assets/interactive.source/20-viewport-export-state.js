@@ -154,13 +154,15 @@
   const restoreScenario = (root, scenario) => {
     setScenario(root, scenario.id || '', false, false);
     if (scenario.id && scenario.stepIndex !== undefined && scenario.stepIndex !== '') setScenarioStep(root, scenario.stepIndex, false, false);
+    // A drawing without playback keeps the step and stands still.
+    const playback = scenario.playback === 'playing' && !hasFeature(root, 'StepPlayback') ? 'paused' : scenario.playback;
     const route = scenarioRoute(root, root.dataset.cfxActiveScenario || '');
-    if (scenario.playback === 'playing' && route && route.steps.length) {
+    if (playback === 'playing' && route && route.steps.length) {
       const current = Number(root.dataset.cfxActiveScenarioStep || '-1');
       const next = Number.isFinite(current) ? current + 1 : 0;
       startScenarioPlayback(root, route, next, false, false);
-    } else if (scenario.playback) {
-      setScenarioPlaybackState(root, scenario.playback, route, false);
+    } else if (playback) {
+      setScenarioPlaybackState(root, playback, route, false);
     }
   };
   const captureInteractionState = (root, source) => {
