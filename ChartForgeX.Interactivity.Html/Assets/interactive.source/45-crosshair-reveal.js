@@ -278,6 +278,11 @@
     if (bounds && end) {
       if (end.x !== undefined) local.x = clamp(local.x, bounds.left, bounds.left + bounds.width);
       else local.y = clamp(local.y, bounds.top, bounds.top + bounds.height);
+      // It can cut through the bar's width as well; the part that is still shown keeps the guide, at the edge beside it.
+      const box = point.node.getBoundingClientRect(), from = stagePoint(stage, { x: box.left, y: box.top }), to = stagePoint(stage, { x: box.right, y: box.bottom });
+      if (from.x < bounds.left + bounds.width && to.x > bounds.left && from.y < bounds.top + bounds.height && to.y > bounds.top) {
+        local.x = clamp(local.x, bounds.left, bounds.left + bounds.width); local.y = clamp(local.y, bounds.top, bounds.top + bounds.height);
+      }
     }
     if (!bounds || !Number.isFinite(local.x) || !Number.isFinite(local.y)
       || local.x < bounds.left - bounds.precisionX || local.x > bounds.left + bounds.width + bounds.precisionX
@@ -322,6 +327,15 @@
     const box = node.getBoundingClientRect(), x = box.left + box.width / 2, y = box.top + box.height / 2, event = { clientX: x, clientY: y, target: node };
     if (polar) showPolarCrosshair(root, crosshair, node, event, node);
     else showCrosshair(root, crosshair, { node, x, y }, event);
+  };
+  // The drawing or its stage changed under the guide. A pointer brings it back with its next move, but a focused mark
+  // gets no further event, so its guide returns here once the window has stopped easing.
+  const resetCrosshair = (root) => {
+    const crosshair = root.querySelector('.cfx-crosshair'), node = root._cfxKeyboardReadout;
+    hideCrosshair(root, crosshair);
+    if (!crosshair || !keyboardReadoutOwnsPointer(root) || !targetFocusNode(node).matches(':focus-visible') || root._cfxStandaloneViewport?.motionTarget
+      || root.dataset.cfxHoverKey !== targetKey(targetIdentity(node)) || !tooltipReadoutAvailable(node)) return;
+    showFocusCrosshair(root, crosshair, node);
   };
   const crosshairHoverMode = (event, node, nativeTarget = event && event.target) => {
     const hit = nativeTarget instanceof Element ? nativeTarget.closest('[data-cfx-series]') : null;
