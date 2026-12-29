@@ -10,11 +10,8 @@ internal static partial class MermaidGanttInputDateFormat {
     private static readonly CultureInfo English = CreateEnglishCalendar();
     private static readonly string[] Tokens = { "YYYY", "MMMM", "DDDD", "MMM", "DDD", "SSS", "YY", "MM", "DD", "Do", "HH", "hh", "mm", "ss", "SS", "ZZ", "Q", "M", "D", "H", "h", "m", "s", "S", "A", "a", "Z", "X", "x" };
 
-    internal static bool TryParseConfigured(string input, string format, out DateTime value, DateTime? dateAnchor = null) =>
-        TryParseConfigured(input, format, out value, out _, dateAnchor);
-
-    internal static bool TryParseConfigured(string input, string format, out DateTime value, out bool nativeFormat, DateTime? dateAnchor = null) {
-        value = default; nativeFormat = false;
+    internal static bool TryParseConfigured(string input, string format, out DateTime value, DateTime? dateAnchor = null) {
+        value = default;
         if (format.Length > 256) return false;
         try {
             format = format.Trim();
@@ -23,7 +20,6 @@ internal static partial class MermaidGanttInputDateFormat {
                 if (TryParseFields(input, format, out value, dateAnchor)) return true;
                 if (!IsNativeStandardFormat(format)) return false;
             }
-            nativeFormat = true;
             return TryParseNative(input, MermaidGanttParser.ToDotNetDateFormat(format), out value, dateAnchor);
         } catch (FormatException) { return false; }
     }
@@ -75,46 +71,18 @@ internal static partial class MermaidGanttInputDateFormat {
         return DateTime.TryParseExact(normalized.ToString(), nativeFormat.ToString(), English, DateTimeStyles.NoCurrentDateDefault, out value);
     }
 
-    internal static int CalendarCommaCount(string format) {
-        var sample = new DateTime(2000, 2, 29);
-        // Ambiguous standards retain both accepted interpretations. A native long date
-        // must remain one date even when the Mermaid field emits no literal comma.
-        return Math.Max(Count(FormatCalendarDate(sample, format)), Count(NativeCalendarKey(sample, format)));
-        int Count(string? value) {
-            var count = 0;
-            if (value != null) foreach (var character in value) if (character == ',') count++;
-            return count;
-        }
+    /// <summary>Throws <see cref="FormatException"/> for a format that neither language can use.</summary>
+    internal static void RequireValid(string format) {
+        format = format.Trim();
+        if (format != "X" && format != "x" && !UsesMermaidFields(Parts(format)))
+            _ = new DateTime(2000, 2, 29, 12, 34, 56, DateTimeKind.Utc).ToString(MermaidGanttParser.ToDotNetDateFormat(format), CultureInfo.InvariantCulture);
     }
 
-    internal static string FormatCalendarDate(DateTime value, string format, bool nativeFormat = false) {
-        format = format.Trim();
-        if (format == "X" || format == "x") return FormatUnix(value, format == "X");
-        var fields = Parts(format);
-        if (nativeFormat || !UsesMermaidFields(fields)) {
-            var platformFormat = MermaidGanttParser.ToDotNetDateFormat(format);
-            DateFields(ExpandNativeFormat(platformFormat), out _, out _, out _, out var offset);
-            // Schedule dates already represent UTC when an offset was authored. A zero-offset
-            // value also avoids the .NET Framework local-zone behavior of DateTime's z fields.
-            if (offset) return new DateTimeOffset(DateTime.SpecifyKind(value, DateTimeKind.Unspecified), TimeSpan.Zero)
-                .ToString(platformFormat, CultureInfo.InvariantCulture);
-            // Standard U converts to UTC; the schedule must never acquire the host timezone.
-            return DateTime.SpecifyKind(value, DateTimeKind.Utc).ToString(platformFormat, CultureInfo.InvariantCulture);
-        }
-        var result = new StringBuilder();
-        foreach (var part in fields) {
-            if (part.Token == null) result.Append(part.Text);
-            else if (part.Token == "X" || part.Token == "x") result.Append(FormatUnix(value, part.Token == "X"));
-            else if (part.Token == "Q") result.Append(((value.Month - 1) / 3 + 1).ToString(CultureInfo.InvariantCulture));
-            else if (part.Token == "Do") result.Append(value.Day.ToString(CultureInfo.InvariantCulture)).Append(Ordinal(value.Day));
-            else if (part.Token == "DDD" || part.Token == "DDDD") result.Append(value.DayOfYear.ToString(part.Token == "DDD" ? "0" : "000", CultureInfo.InvariantCulture));
-            else if (part.Token == "Z" || part.Token == "ZZ") result.Append(part.Token == "Z" ? "+00:00" : "+0000");
-            else {
-                var text = value.ToString(Native(part.Token).Length == 1 ? "%" + Native(part.Token) : Native(part.Token), English);
-                result.Append(part.Token == "a" ? text.ToLowerInvariant() : text);
-            }
-        }
-        return result.ToString();
+    /// <summary>The most commas one date in this format can hold, counting the long form of a native standard such as D.</summary>
+    internal static int CalendarCommaCount(string format) {
+        var count = 0;
+        foreach (var character in ExpandNativeFormat(format.Trim())) if (character == ',') count++;
+        return count;
     }
 
     // Mermaid fields identify the native language. Retained .NET/percent
@@ -143,12 +111,6 @@ internal static partial class MermaidGanttInputDateFormat {
             return true;
         } catch (ArgumentOutOfRangeException) { return false; }
         catch (OverflowException) { return false; }
-    }
-
-    private static string FormatUnix(DateTime value, bool seconds) {
-        var ticks = value.Ticks - new DateTime(1970, 1, 1).Ticks;
-        return (ticks / (decimal)(seconds ? TimeSpan.TicksPerSecond : TimeSpan.TicksPerMillisecond))
-            .ToString(seconds ? "0.#######" : "0.####", CultureInfo.InvariantCulture);
     }
 
     private static int Year(List<Part> fields, string[] texts, DateTime? dateAnchor) {

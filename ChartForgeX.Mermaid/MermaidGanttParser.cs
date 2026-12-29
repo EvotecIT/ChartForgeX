@@ -62,7 +62,7 @@ internal static partial class MermaidGanttParser {
             }
         }
 
-        // Complete task-date fallbacks remain available; calendar matching also formats the declared fields.
+        // Complete task-date fallbacks remain available; calendar rules also need the declared fields.
         if ((!string.IsNullOrWhiteSpace(document.Excludes) || !string.IsNullOrWhiteSpace(document.Includes))
             && !ValidateDateFormat(document, result)) return;
         if (!ValidateCalendarAnchor(document, result)) return;
@@ -73,7 +73,7 @@ internal static partial class MermaidGanttParser {
     private static bool ValidateDateFormat(MermaidGanttDocument document, MermaidParseResult<MermaidDocument> result) {
         try {
             if (document.DateFormat.Length <= 256) {
-                MermaidGanttInputDateFormat.FormatCalendarDate(new DateTime(2000, 2, 29, 12, 34, 56), document.DateFormat);
+                MermaidGanttInputDateFormat.RequireValid(document.DateFormat);
                 return true;
             }
         } catch (FormatException) { }
@@ -135,8 +135,7 @@ internal static partial class MermaidGanttParser {
         // Complete English timestamps can contain weekday, date and date/time commas.
         const int complete = 3;
         if (dateFormat.Length > 256) return complete;
-        try { return Math.Max(complete, MermaidGanttInputDateFormat.CalendarCommaCount(dateFormat)); }
-        catch (FormatException) { return complete; /* Complete-date fallbacks can still parse an unused invalid format. */ }
+        return Math.Max(complete, MermaidGanttInputDateFormat.CalendarCommaCount(dateFormat));
     }
 
     private static List<string> SplitMetadata(string text, MermaidGanttDocument document, int maximumCommas) {
