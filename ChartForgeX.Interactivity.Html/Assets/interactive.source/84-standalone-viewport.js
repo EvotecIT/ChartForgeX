@@ -383,6 +383,11 @@
     });
     view.cancelMotion = () => { cancel(); settleStandaloneGlide(view); };
   };
+  // Ends a running transition at its requested windows, for readers of the values on screen.
+  const settleStandaloneChange = root => {
+    const view = root._cfxStandaloneViewport;
+    if (view?.motionTarget) { beginStandaloneChange(view); paintStandaloneViewport(root); }
+  };
   // Nodes a glide moves or hides; while it runs the keyboard watch ignores those changes, which move no target for good.
   const standaloneGlideNodes = new WeakSet();
   const glideStandaloneViewport = (root, view) => {

@@ -31,6 +31,7 @@ public sealed partial class HtmlInteractiveChartRenderer {
         internal string? LegendKeys { get; set; }
         internal Func<HtmlChartSection>? PrepareNarrow { get; set; }
         internal DrilldownMarkup? Drilldown { get; set; }
+        internal bool CanSonify { get; set; }
     }
 
     // Center is the stylesheet default and emits nothing, so existing sections keep their exact markup.
@@ -137,7 +138,7 @@ public sealed partial class HtmlInteractiveChartRenderer {
             .EndElement().Line()
             .RawTrusted(BuildResetControl(options));
         // The toolbar follows the plot in focus order and floats over the frame's top-right corner.
-        var toolbar = BuildToolbar(options);
+        var toolbar = BuildToolbar(options, source.CanSonify);
         if (toolbar.Length > 0) {
             writer.StartElement("div").Attribute("class", "cfx-toolbar")
                 .Attribute("aria-label", options.Localization[HtmlChartText.ChartControls]).EndStartElement()

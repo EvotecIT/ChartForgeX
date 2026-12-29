@@ -80,6 +80,7 @@ public sealed class InteractiveBundleTests {
     [InlineData("schedule", 10 * 1024, 4 * 1024)] // Nested lane groups and classic Gantt sections
     [InlineData("schedule-edit", 27 * 1024, 10 * 1024 + 512)] // Lane items, classic tasks with connector routing, and state segments
     [InlineData("shared-legend", 1792, 896)]
+    [InlineData("sonification", 10 * 1024 + 512, 4 * 1024 + 640)] // Note mapping and the player with its controls, guide and announcements
     public void FeatureBundlesFitTheirOwnBudgetsAndShipOnlyWhenDeclared(string name, int rawBudget, int gzipBudget) {
         var asset = HtmlInteractiveAssetFiles.ChartFeatureScripts.Single(file => file.FileName.StartsWith("cfx-feature-" + name + ".", StringComparison.Ordinal));
         var bytes = Encoding.UTF8.GetBytes(asset.Content);
@@ -103,6 +104,7 @@ public sealed class InteractiveBundleTests {
                 options.Interaction.Enable(ChartInteractionFeatures.Export);
                 options.IncludeContextMenu = name == "data";
                 options.Motion.Enabled = name == "motion";
+                if (name == "sonification") options.Interaction.Enable(ChartInteractionFeatures.Sonification);
                 options.ScheduleEditing.Enabled = name == "schedule-edit";
                 if (name == "drilldown") options.Drilldown.AddOnDemand("Tue");
             });

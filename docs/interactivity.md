@@ -755,6 +755,35 @@ Muted data leaves the data component, while its legend stays reachable for unmut
 
 Moving to an offscreen target scrolls the chart's readable viewport locally. A target wider than the usable viewport keeps its current visible portion when focused; a fully offscreen target still scrolls into view. Native data links retain Enter navigation, while Space selects a data target when selection is enabled. Legend Space toggles muting and Shift+Space toggles series isolation. `cfxnavigate.index/count` refer to the active data or legend component. Disabling keyboard navigation leaves host key handling and authored links available without adding adapter navigation stops.
 
+## Listening to a chart
+
+`ChartInteractionFeatures.Sonification` adds a **Listen** button that plays the visible values as tones. It is off by default and not part of `ReportReview`.
+
+```csharp
+chart.SaveInteractiveHtml("requests.html", options =>
+    options.Interaction.Enable(ChartInteractionFeatures.Sonification));
+```
+
+The button plays line, step line, area, step area, stacked area, scatter, bar and horizontal bar series, alone or combined in one chart. A chart that contains any other series kind gets no button, because playing part of it would misreport the rest: ranges, candlesticks, box plots, bubbles, heatmaps, pie and radial families, schedules, hierarchies and maps have no single value per category position. The same goes for a series on an additional value axis. A primary or secondary value axis works.
+
+| What you hear | What it means |
+| --- | --- |
+| Pitch | The value on its own value axis, from 175 Hz at the axis minimum to 1400 Hz at its maximum. Equal steps on the axis are equal steps in pitch, so a logarithmic axis rises evenly per decade. A reversed axis still plays a higher value higher. |
+| Time | The position on the category axis, from the lowest visible category to the highest. Uneven dates keep their distances and a missing value leaves silence. |
+| Left and right | The horizontal position in the plot, including a reversed category axis. Horizontal bars play from the centre. |
+
+Only the visible window plays, so zoom in to hear a detail. Series play one after another on the same time scale, and hidden series stay silent. With two or more series a list beside the button picks a single one. A stacked mark sounds its own share, not the height of the stack. In a stack normalized to a fixed total the announcement gives that share and then the original value, such as "10% (100)".
+
+A series takes a quarter of a second per category, at most 10 seconds, and all series together at most 45 seconds. Notes are at least 0.08 seconds apart, so a full-length series has room for about 120 of them. Longer series are divided into equal stretches of the axis, and each stretch plays its lowest and its highest value in the order they occur. No peak or trough is averaged away. With very many series each one gets less time, but always both of its extremes. The point count that is announced covers every point in the window, not the number of tones. A series added with `AddDecimatedLine` or another decimating method plays and counts only the points it kept.
+
+S starts and stops the sound while focus is anywhere in the chart. The first Escape stops only the sound and leaves the selection and pinned values alone. Moving to a mark with the arrow keys also stops it, and the mark is read as usual. Sound starts only from the reader's own click or key press, never from a script. It ends when the page is hidden, another chart starts, the window or the visible series change, or the chart is updated or disposed.
+
+While a chart plays, the focus marker follows the sounding point, together with the crosshair if `Crosshair` is enabled. Moving the pointer over the plot gives the readout back to the pointer. With reduced motion the marker moves at most twice a second. A live region names each series as it starts, with its point count, category range and lowest and highest value; with more than eight series it gives one summary. It does not read every point.
+
+The sound comes from the browser's Web Audio API at a low level with a short fade on every note. There are no audio files or network requests. The feature ships in its own `sonification` bundle, which a page carries only if one of its charts can play. An empty chart of a supported kind counts, so Listen appears when an update brings its first values. The texts are the `HtmlChartText.Sonification…` entries of `Localization`. SVG and PNG output does not change.
+
+`HtmlSonificationExamples.CreatePage` and the Graphite gallery show daily readings with a gap, two series, a logarithmic scatter and bars with negative values.
+
 ## Graphite appearance
 
 Graphite tooltips use 12 px text with an 18 px line height, 10 by 12 px padding and a 1 px border. Surface, text, font, radius and shadow come from the shared chrome tokens. Shared readouts show the category above named series and formatted values in a right-aligned tabular column. Solid swatches follow the native painted colours, including patterned marks and host SVG properties. Stacked rows follow their visual stack order and include a total; other shared rows sort declared states before ordinary values.

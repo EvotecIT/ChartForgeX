@@ -66,7 +66,8 @@
     tooltipHierarchy, renderedTargetKind, isPassiveTarget, motionDuration, seriesKey, ownChartWork, clearHover, hideTip, hideCrosshair, setHover, showTip,
     toggleSelection, activateDataMark, runSelectionCommand, publishCompare, targetKey, pinTip, unpinTooltip,
     refreshKeyboardNavigation, focusAdjacentTarget, bindTargetFocus, syncResetControl, clearKeyboardFocusPaint, syncSeriesIsolation, livePaint,
-    legendEntryShown, toggleSeries,
+    legendEntryShown, toggleSeries, projectedAxisRatio, chartAxisProjection, showFocusCrosshair, settleViewport: settleStandaloneChange, valueText: tooltipValueText, categoryText: crosshairXText,
+    horizontalChart: root => root._cfxDataProjection?.horizontal === true,
     pdfFonts: root => chartLifetimes.get(root)?.pdfFonts || pagePdfFonts, pdfFontByteView,
     scheduleValidator: root => chartLifetimes.get(root)?.scheduleValidator,
     loadChartFeature, capturePdfSvg: (root, prepare) => serializeSvg(root, false, prepare),
@@ -105,6 +106,7 @@
     if (root.dataset.cfxDrill) bindChartFeature(root, 'drilldown');
     if (hasScheduleGroups(root)) bindChartFeature(root, 'schedule');
     if (root.dataset.cfxScheduleEdit) bindChartFeature(root, 'schedule-edit');
+    if (hasFeature(root, 'Sonification')) bindChartFeature(root, 'sonification');
   };
   if (!chartFeature('drilldown')) document.addEventListener('cfxdrilldownready', () => {
     for (const root of mountedCharts) if (root.dataset.cfxDrill) bindChartFeature(root, 'drilldown');

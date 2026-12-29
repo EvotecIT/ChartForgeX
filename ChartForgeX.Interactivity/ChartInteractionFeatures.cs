@@ -100,6 +100,9 @@ public enum ChartInteractionFeatures {
     /// <summary>Allows a connected native owner to prepare chart subtree views or organization hierarchy projections.</summary>
     HierarchyNavigation = 131072,
 
+    /// <summary>Allows an adapter to play a chart's visible values as sound, on the reader's request only.</summary>
+    Sonification = 262144,
+
     /// <summary>
     /// Enables the first report-friendly interaction set for generated dashboards.
     /// </summary>

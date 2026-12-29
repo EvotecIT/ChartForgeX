@@ -63,7 +63,8 @@ public sealed partial class HtmlInteractiveDashboardRenderer {
             options.Runtime, options.Interaction.Features, options.ResponsiveLayout == HtmlChartResponsiveLayout.Adaptive,
             HtmlInteractiveAssets.FeatureBundlesFor(options.Runtime, options.Interaction.Features,
                 options.ResponsiveLayout == HtmlChartResponsiveLayout.Adaptive, options.Motion.EffectiveDuration > 0, false, chartArray.Any(HtmlInteractiveAssets.HasHierarchy),
-                schedule: chartArray.Any(HtmlInteractiveAssets.HasScheduleLanes))
+                schedule: chartArray.Any(HtmlInteractiveAssets.HasScheduleLanes),
+                sonification: chartArray.Any(HtmlInteractiveChartRenderer.CanSonify))
                 | (covered.Count > 0 && (options.Runtime == HtmlChartRuntime.Full || options.Interaction.HasFeature(ChartInteractionFeatures.LegendToggles)) ? HtmlChartFeatureBundles.SharedLegend : HtmlChartFeatureBundles.None));
         return HtmlStrictStyles.Apply(writer.Build(), options.Nonce);
     }

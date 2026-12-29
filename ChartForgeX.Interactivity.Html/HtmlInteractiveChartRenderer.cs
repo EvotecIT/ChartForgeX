@@ -236,7 +236,7 @@ public sealed partial class HtmlInteractiveChartRenderer {
         var autoTheme = ChartAutoTheme(chart);
         var drilldown = BuildDrilldown(chart, options, identityScope, chartId, titleFallback, narrow);
         return BuildPreparedSceneSection(new PreparedSceneSectionSource {
-            Drilldown = drilldown,
+            Drilldown = drilldown, CanSonify = CanSonify(chart) && HasSonificationAxes(prepared),
             Drawing = prepared, Title = ChartTitle(chart, titleFallback), Language = chart.Accessibility.Language,
             MarkMetadata = (marks, interiors) => PreparedChartMetadata(chart, prepared, marks, interiors), AssetSource = assetSource, ChartId = chartId,
             Context = context, IntrinsicWidth = request.Context.Layout.Size.Width, Narrow = narrow,
@@ -475,7 +475,7 @@ public sealed partial class HtmlInteractiveChartRenderer {
         && (options.Interaction.Features & (ChartForgeX.Interactivity.ChartInteractionFeatures.Zoom | ChartForgeX.Interactivity.ChartInteractionFeatures.Pan
             | ChartForgeX.Interactivity.ChartInteractionFeatures.Brush | ChartForgeX.Interactivity.ChartInteractionFeatures.Export)) != 0;
 
-    private static string BuildToolbar(HtmlChartInteractionOptions options) {
+    private static string BuildToolbar(HtmlChartInteractionOptions options, bool canSonify) {
         var writer = new HtmlMarkupWriter();
         var text = options.Localization;
         if (ToolbarResetsView(options)) {
@@ -508,6 +508,7 @@ public sealed partial class HtmlInteractiveChartRenderer {
             AppendToolbarButton(writer, "PNG", ("data-cfx-export", "png"), ("title", text[HtmlChartText.DownloadPng]));
         }
 
+        if (canSonify && options.Interaction.HasFeature(ChartForgeX.Interactivity.ChartInteractionFeatures.Sonification)) AppendSonification(writer, text);
         return writer.Build();
     }
 

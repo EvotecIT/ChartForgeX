@@ -119,6 +119,13 @@ public sealed class PackedMarksTests {
         var page = session.Page;
         var log = new List<string>();
         await page.EmulateMediaAsync(new() { ReducedMotion = ReducedMotion.Reduce });
+        // The chart records its toolbar's height a frame after the toolbar takes its size, and a narrow chart changes its drawing first.
+        await page.WaitForFunctionAsync("""
+            () => {
+              const height = document.querySelector('.cfx-toolbar').offsetHeight;
+              return height > 0 && document.querySelector('.cfx-interactive-chart').style.getPropertyValue('--cfx-toolbar-height') === height + 'px';
+            }
+            """);
         var stage = await InteractiveChartBrowser.BoxAsync(page, ".cfx-stage svg");
         async Task Hover(double at) {
             await page.Mouse.MoveAsync((float)(stage.X + stage.Width * at), (float)(stage.Y + stage.Height * .6));
