@@ -381,6 +381,19 @@ public sealed class SonificationBrowserTests {
     }
 
     [BrowserFact]
+    public async Task AChartThatStartsEmptyCanPlayOnceAnUpdateFillsIt() {
+        if (!Enabled) return;
+        await using var session = await OpenPageAsync(Page(Chart.Create().Size(640, 380).AddLine("Requests", Array.Empty<ChartPoint>()), HtmlChartRuntime.Full));
+        var page = session.Page;
+        Assert.Equal(0, await page.Locator(Listen).CountAsync());
+        await page.Locator(".cfx-interactive-chart").EvaluateAsync("(root, html) => ChartForgeXCharts.get(root).update(html)",
+            Chart.Create().Size(640, 380).AddLine("Requests", ChartPoints.FromValues(2, 7, 4))
+                .ToInteractiveHtmlFragmentWithoutAssets(options => options.Interaction.Enable(ChartInteractionFeatures.Sonification)));
+        await PressListenAsync(page);
+        await page.WaitForFunctionAsync("() => tones().length === 3");
+    }
+
+    [BrowserFact]
     public async Task HiddenPagesUpdatesDisposalAndInterruptionsEndThePlayback() {
         if (!Enabled) return;
         await using var session = await OpenPageAsync(Page(Two(), HtmlChartRuntime.Full));

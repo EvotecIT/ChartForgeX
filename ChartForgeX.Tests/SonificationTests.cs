@@ -62,6 +62,18 @@ public sealed class SonificationTests {
         Assert.DoesNotContain("sonify", chart.ToSvg());
     }
 
+    [Theory]
+    [InlineData("Primary")]
+    [InlineData("Secondary")]
+    public void HidingAllSeriesOfOneValueAxisKeepsTheButtonForTheOther(string hidden) {
+        var chart = Chart.Create().AddSeries(new ChartSeries(new ChartSeriesId("Primary"), "Requests", ChartSeriesKind.Line, ChartPoints.FromValues(2, 7, 4)))
+            .AddSeries(new ChartSeries(new ChartSeriesId("Secondary"), "Rate", ChartSeriesKind.Line, ChartPoints.FromValues(200, 400, 300)).SecondaryAxis());
+        var section = new HtmlInteractiveChartRenderer().PrepareVisibilitySection(chart,
+            new ChartVisibilityView(new[] { new ChartSeriesId(hidden) }, ChartVisibilityLabelLayering.PreserveOverlay, ChartVisibilityLayout.Reflow),
+            configure: options => options.Interaction.Enable(ChartInteractionFeatures.Sonification));
+        Assert.Contains(Button, section.Html);
+    }
+
     [Fact]
     public void TranslatedTextTravelsOnTheButton() {
         var page = Chart.Create().AddLine("Żądania", ChartPoints.FromValues(2, 7, 4)).ToInteractiveHtmlPage(options => {

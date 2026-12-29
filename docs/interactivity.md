@@ -780,7 +780,7 @@ S starts and stops the sound while focus is anywhere in the chart. The first Esc
 
 While a chart plays, the focus marker follows the sounding point, together with the crosshair if `Crosshair` is enabled. Moving the pointer over the plot gives the readout back to the pointer. With reduced motion the marker moves at most twice a second. A live region names each series as it starts, with its point count, category range and lowest and highest value; with more than eight series it gives one summary. It does not read every point.
 
-The sound comes from the browser's Web Audio API at a low level with a short fade on every note. There are no audio files or network requests. The feature ships in its own `sonification` bundle, which pages without a playable chart don't carry. The texts are the `HtmlChartText.Sonification…` entries of `Localization`. SVG and PNG output does not change.
+The sound comes from the browser's Web Audio API at a low level with a short fade on every note. There are no audio files or network requests. The feature ships in its own `sonification` bundle, which a page carries only if one of its charts can play. An empty chart of a supported kind counts, so Listen appears when an update brings its first values. The texts are the `HtmlChartText.Sonification…` entries of `Localization`. SVG and PNG output does not change.
 
 `HtmlSonificationExamples.CreatePage` and the Graphite gallery show daily readings with a gap, two series, a logarithmic scatter and bars with negative values.
 
