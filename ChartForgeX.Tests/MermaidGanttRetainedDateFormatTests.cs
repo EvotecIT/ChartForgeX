@@ -60,7 +60,7 @@ public sealed class MermaidGanttRetainedDateFormatTests {
     [Theory]
     [InlineData("m", "February 29", 3)]
     [InlineData("s", "2028-02-29T13:25:30", 3)]
-    [InlineData("s", "2028-02-29T14:35:30", 2)]
+    [InlineData("s", "2028-02-29T14:35:30", 3)]
     public void AmbiguousStandardCalendarDatesRetainTheInterpretationSelectedWhileParsing(string format, string excluded, int days) {
         var result = new MermaidParser().ParseGantt("gantt\ndateFormat " + format + "\nexcludes " + excluded
             + "\nTask :2028-02-28T13:25:30,2d", new MermaidParseOptions { GanttDateAnchor = new DateTime(2028, 2, 20) });
@@ -72,8 +72,8 @@ public sealed class MermaidGanttRetainedDateFormatTests {
     [Theory]
     [InlineData("m", "February 29", 2)]
     [InlineData("s", "2028-02-29T13:25:30", 2)]
-    [InlineData("s", "2028-02-29T14:35:30", 3)]
-    public void AmbiguousStandardInclusionsKeepTheSelectedDateAndTimeSemantics(string format, string included, int days) {
+    [InlineData("s", "2028-02-29T14:35:30", 2)]
+    public void AmbiguousStandardInclusionsKeepTheSelectedDate(string format, string included, int days) {
         var result = new MermaidParser().ParseGantt("gantt\ndateFormat " + format + "\nexcludes 2028-02-29\nincludes " + included
             + "\nTask :2028-02-28T13:25:30,2d", new MermaidParseOptions { GanttDateAnchor = new DateTime(2028, 2, 20) });
         Assert.Empty(result.Diagnostics);

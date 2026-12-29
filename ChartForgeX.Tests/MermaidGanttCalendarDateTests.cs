@@ -33,29 +33,32 @@ public sealed class MermaidGanttCalendarDateTests {
     }
 
     [Theory]
-    [InlineData("YYYY-MM-DD HH:mm", "2026-01-02 13:02", "2026-01-03 14:02")]
-    [InlineData("YYYY-MM-DD HH:mm Z", "2026-01-02 13:02 +02:00", "2026-01-03 13:02 +01:00")]
-    public void AFormattedTimeCannotBecomeAnUnconditionalIsoDayExclusion(string format, string start, string excluded) {
-        var parsed = new MermaidParser().ParseGantt("gantt\ndateFormat " + format + "\nexcludes " + excluded + "\nTask :task," + start + ",2d");
-        Assert.Empty(parsed.Diagnostics);
-        var task = Assert.Single(parsed.Document!.Tasks);
-        Assert.Equal(task.Start.AddDays(2), task.End);
-    }
-
-    [Theory]
-    [InlineData("YYYY-MM-DD", "2026-01-02T13:02", "2026-01-03T14:02")]
-    [InlineData("YYYY-MM-DD HH:mm", "2026-01-02 13:02", "2026-01-03 13:02:03")]
-    public void TaskFallbackTimestampsDoNotLoseFieldsWhenUsedAsCalendarRules(string format, string start, string calendar) {
-        var parser = new MermaidParser();
-        var source = "gantt\ndateFormat " + format + "\nexcludes " + calendar + "\nTask :task," + start + ",2d";
-        var excluded = parser.ParseGantt(source);
-        Assert.Empty(excluded.Diagnostics);
-        var task = Assert.Single(excluded.Document!.Tasks);
-        Assert.Equal(task.Start.AddDays(2), task.End);
-        var included = parser.ParseGantt("gantt\ndateFormat " + format + "\nexcludes 2026-01-03\nincludes " + calendar + "\nTask :task," + start + ",2d");
-        Assert.Empty(included.Diagnostics);
-        task = Assert.Single(included.Document!.Tasks);
-        Assert.Equal(task.Start.AddDays(3), task.End);
+    // Mermaid 12.4.1 reads these the same way: the ISO date counts and the rest of the value doesn't.
+    [InlineData("YYYY-MM-DD HH:mm", "2028-02-14 12:00", "2028-02-15 12:00", 4)]
+    [InlineData("YYYY-MM-DD HH:mm", "2028-02-14 12:00", "2028-02-15 09:00", 4)]
+    [InlineData("YYYY-MM-DD HH:mm", "2028-02-14 12:00", "2028-02-15 12:00:30", 4)]
+    [InlineData("YYYY-MM-DD HH:mm", "2028-02-14 12:00", "2028-02-15 25:99", 4)]
+    [InlineData("YYYY-MM-DD HH:mm", "2028-02-14 12:00", "2028-02-15 noon", 4)]
+    [InlineData("YYYY-MM-DD HH:mm", "2028-02-14 12:00", "2028-02-15 12:00 2028-02-16 09:00", 5)]
+    [InlineData("YYYY-MM-DD HH:mm", "2028-02-14 12:00", "2028-02-15 thursday 12:00", 5)]
+    [InlineData("YYYY-MM-DD HH:mm Z", "2028-02-14 12:00 +00:00", "2028-02-15 00:30 +14:00", 4)]
+    [InlineData("YYYY-MM-DD", "2028-02-14", "2028-02-15 12:00", 4)]
+    [InlineData("DD/MM/YYYY HH:mm", "14/02/2028 12:00", "2028-02-15 09:00", 4)]
+    [InlineData("YYYY-MM-DD HH:mm", "2028-02-14 12:00", "2028-02-15T12:00", 3)]
+    [InlineData("YYYY-MM-DD", "2028-02-14", "2028-02-15T12:00", 3)]
+    [InlineData("YYYY-MM-DD HH:mm", "2028-02-14 12:00", "15.02.2028 12:00", 3)]
+    // Mermaid ignores a whole date in any other format; the native reader takes the day it names.
+    [InlineData("DD/MM/YYYY HH:mm", "14/02/2028 12:00", "15/02/2028 09:00", 4)]
+    [InlineData("YYYY-MM-DDTHH:mm", "2028-02-14T12:00", "2028-02-15T09:00", 4)]
+    public void AnExclusionWithATimeRemovesTheWholeDay(string format, string start, string excluded, int days) {
+        MermaidGanttDocument Read(string calendar) {
+            var parsed = new MermaidParser().ParseGantt("gantt\ndateFormat " + format + "\n" + calendar + "\nWork :work," + start + ",3d\nNext :next,after work,1d\nGate :milestone,gate,after work,0d");
+            Assert.Empty(parsed.Diagnostics); return parsed.Document!;
+        }
+        var tasks = Read("excludes " + excluded).Tasks; var end = tasks[0].Start.AddDays(days);
+        Assert.Equal(end, tasks[0].End); Assert.Equal(end, tasks[1].Start); Assert.Equal(end, tasks[2].Start);
+        // An inclusion with a time gives the whole day back.
+        if (days == 4) Assert.Equal(tasks[0].Start.AddDays(3), Read("excludes " + excluded + "\nincludes " + excluded).Tasks[0].End);
     }
 
     [Theory]
