@@ -1,5 +1,5 @@
   // One player for the page: starting a chart stops the one that plays.
-  let audio = null, playing = null, suspendTimer = 0;
+  let audio = null, playing = null, suspendTimer = 0, suspending = null;
   const picked = new WeakMap(); // The chosen series outlives a drawing that a host replaces.
   const listenIcon = 'M2 6v4h2.5L8 13V3L4.5 6zM10.5 5.75a3 3 0 0 1 0 4.5M12.5 3.75a6 6 0 0 1 0 8.5';
   const stopIcon = 'M4 4h8v8H4z';
@@ -20,7 +20,7 @@
       if (!playable.has(kind)) continue;
       const id = node.dataset.cfxSeries;
       let series = groups.get(id);
-      if (!series) groups.set(id, series = { id, name: k.seriesLabel(node), shown: false, points: [],
+      if (!series) groups.set(id, series = { id, node, name: k.seriesLabel(node), shown: false, points: [],
         axis: k.chartAxisProjection(root, node.dataset.cfxAxis === 'secondary' ? horizontal ? 'secondaryX' : 'secondaryY' : horizontal ? 'x' : 'y') });
       if (!shown(node)) continue;
       series.shown = true;
@@ -29,7 +29,8 @@
     }
     return [...groups.values()];
   };
-  const visibility = list => list.map(series => series.id + series.shown).join();
+  // Hiding a series marks all of its points, so one of them tells without reading a long series again.
+  const visibility = list => list.map(series => shown(series.node)).join();
   const clearGuide = view => {
     view.mark?.classList.remove('cfx-hovered');
     view.mark = null;
@@ -74,7 +75,10 @@
       voice.oscillator.onended = null; voice.oscillator.stop(now + release * 2);
     }
     // A suspended context stops using the sound device; the fade ends first.
-    suspendTimer = setTimeout(() => { if (!playing && audio?.state === 'running') audio.suspend(); }, 200);
+    suspendTimer = setTimeout(() => {
+      if (playing || audio.state === 'closed') return;
+      const pending = suspending = audio.suspend().catch(() => {}).then(() => { if (suspending === pending) suspending = null; });
+    }, 200);
     clearGuide(view); paintControls(view);
     const focused = view.root.getRootNode().activeElement?.closest?.('[data-cfx-point]');
     // A drawing on its way out gets no new guide.
@@ -154,7 +158,7 @@
     listen(stage, 'focusin', () => stop());
     // What plays is a snapshot: a changed window or a hidden series ends it rather than sounding values that are gone.
     const observer = new MutationObserver(() => {
-      if (playing === run && (root.dataset.cfxPreparedChart !== window_ || visibility(readSeries(view)) !== before)) stop();
+      if (playing === run && (root.dataset.cfxPreparedChart !== window_ || visibility(list) !== before)) stop();
     });
     observer.observe(root, { subtree: true, attributes: true, attributeFilter: ['data-cfx-prepared-chart', 'data-cfx-muted', 'data-cfx-isolated', 'data-cfx-isolated-series'] });
     run.releases.push(() => observer.disconnect());
@@ -164,6 +168,8 @@
   };
   const start = view => {
     stop();
+    // A window that still eases would give pitches between two axes, and its next frame would end the playback.
+    view.k.settleViewport(view.root);
     const { root, k, picker } = view, list = readSeries(view);
     syncChoices(view, list);
     const horizontal = k.horizontalChart(root);
@@ -177,7 +183,9 @@
     watch(run); paintControls(view);
     k.clearHover(root, true, true);
     k.hideTip(root, root.querySelector('.cfx-tooltip'), root.dataset.cfxTooltipPinned !== 'true');
-    Promise.resolve(audio.state === 'running' ? null : audio.resume()).then(() => {
+    // A suspend that was asked for still reads as running until it completes, and then silences what started meanwhile.
+    const ready = suspending ? suspending.then(() => run.context.resume()) : audio.state === 'running' ? null : audio.resume();
+    Promise.resolve(ready).then(() => {
       if (playing !== run) return;
       run.start = run.context.currentTime + .05;
       run.voice = schedule(run.context, run.notes, run.start, plan.duration);

@@ -66,7 +66,7 @@
     tooltipHierarchy, renderedTargetKind, isPassiveTarget, motionDuration, seriesKey, ownChartWork, clearHover, hideTip, hideCrosshair, setHover, showTip,
     toggleSelection, activateDataMark, runSelectionCommand, publishCompare, targetKey, pinTip, unpinTooltip,
     refreshKeyboardNavigation, focusAdjacentTarget, bindTargetFocus, syncResetControl, clearKeyboardFocusPaint, syncSeriesIsolation, livePaint,
-    legendEntryShown, toggleSeries, projectedAxisRatio, chartAxisProjection, showFocusCrosshair, valueText: tooltipValueText, categoryText: crosshairXText,
+    legendEntryShown, toggleSeries, projectedAxisRatio, chartAxisProjection, showFocusCrosshair, settleViewport: settleStandaloneChange, valueText: tooltipValueText, categoryText: crosshairXText,
     horizontalChart: root => root._cfxDataProjection?.horizontal === true,
     pdfFonts: root => chartLifetimes.get(root)?.pdfFonts || pagePdfFonts, pdfFontByteView,
     scheduleValidator: root => chartLifetimes.get(root)?.scheduleValidator,

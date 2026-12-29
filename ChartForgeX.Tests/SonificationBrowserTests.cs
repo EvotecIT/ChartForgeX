@@ -137,6 +137,39 @@ public sealed class SonificationBrowserTests {
     }
 
     [BrowserFact]
+    public async Task ALongSeriesPlaysItsOnlySpikeBesideAShortOne() {
+        if (!Enabled) return;
+        const int count = 20_000, spike = 12_345;
+        // The spike is the only value in the upper half of the axis.
+        var chart = Chart.Create().Size(640, 380).YAxis(axis => axis.Bounds(0, 100))
+            .AddLine("Load", Enumerable.Range(0, count).Select(index => new ChartPoint(index, index == spike ? 100 : 20 + 10 * Math.Sin(index / 40d))))
+            .AddLine("Limit", new[] { new ChartPoint(0, 30), new ChartPoint(10_000, 40), new ChartPoint(19_999, 35) });
+        var html = Page(chart);
+        Assert.Contains($"data-cfx-marks=\"{count}\"", html);
+        await using var session = await OpenPageAsync(html);
+        var page = session.Page;
+        await PressListenAsync(page);
+        await page.WaitForFunctionAsync("() => plays() === 1");
+        await page.EvaluateAsync("() => moveClock(.01)");
+        await page.WaitForFunctionAsync("() => document.querySelector('[data-cfx-live]').textContent.startsWith('Load')");
+        var load = await LiveAsync(page);
+        Assert.Contains("points: " + count, load);
+        Assert.True(System.Text.RegularExpressions.Regex.IsMatch(load, @"highest 100 at 12(\.\d+)?k"), load);
+        var tones = await TonesAsync(page);
+        Assert.Equal(1, tones.Count(tone => tone == 1400));
+        // 40 on the axis is 175 * 8^0.4 Hz, the highest tone of either series without the spike.
+        Assert.All(tones.Where(tone => tone != 1400), tone => Assert.InRange(tone, 175, 403));
+        Assert.InRange(tones.Length, 50, 130);
+
+        await page.EvaluateAsync("() => moveClock(10.6)");
+        await page.WaitForFunctionAsync("() => document.querySelector('[data-cfx-live]').textContent.startsWith('Limit')");
+        Assert.Contains("points: 3", await LiveAsync(page));
+        // A legend click during playback still ends it.
+        await page.Locator("[data-cfx-role=legend-item]").First.ClickAsync();
+        await PlayingAsync(page, false);
+    }
+
+    [BrowserFact]
     public async Task TheMarkerMovesWithTheNoteInsteadOfFadingBehindIt() {
         if (!Enabled) return;
         await using var session = await OpenPageAsync(Page(Two()));
@@ -191,6 +224,57 @@ public sealed class SonificationBrowserTests {
         await page.Locator("[data-cfx-sonify-series]").SelectOptionAsync(new SelectOptionValue { Label = "Warsaw" });
         await page.WaitForFunctionAsync("() => plays() === 4 && tones().length === 4");
         Assert.Equal(all.Take(4), await TonesAsync(page));
+    }
+
+    [BrowserFact]
+    public async Task ListeningWhileTheAxisStillEasesPlaysTheWindowItMovesTo() {
+        if (!Enabled) return;
+        await using var session = await OpenPageAsync(Page(Two()));
+        var page = session.Page;
+        await page.Locator(".cfx-interactive-chart").HoverAsync();
+        // Hiding a series eases the value axis; the transition is held at its first frame.
+        Assert.Equal(1, await page.EvaluateAsync<int>("""
+            () => {
+              document.querySelector('[data-cfx-role=legend-item]').dispatchEvent(new MouseEvent('click', { bubbles: true }));
+              const easing = document.getAnimations().filter(item => item.id === 'cfx-window');
+              easing.forEach(item => item.pause());
+              return easing.length;
+            }
+            """));
+        await PressListenAsync(page);
+        await page.WaitForFunctionAsync("() => tones().length === 4");
+        var easing = await TonesAsync(page);
+        await page.EvaluateAsync("() => { document.getAnimations().filter(item => item.id === 'cfx-window').forEach(item => item.finish()); return new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))); }");
+        await PlayingAsync(page, true);
+
+        await page.Keyboard.PressAsync("Escape");
+        await PressListenAsync(page);
+        await page.WaitForFunctionAsync("() => plays() === 2");
+        Assert.Equal(await TonesAsync(page), easing);
+    }
+
+    [BrowserFact]
+    public async Task StartingAgainWhileTheAudioIsStillSuspendingKeepsPlaying() {
+        if (!Enabled) return;
+        await using var session = await OpenPageAsync(Page(Two()));
+        var page = session.Page;
+        await PressListenAsync(page);
+        await page.WaitForFunctionAsync("() => plays() === 1");
+        await page.EvaluateAsync("""
+            () => {
+              const context = audioContexts[0], suspend = context.suspend;
+              context.suspend = () => new Promise(done => window.finishSuspend = () => done(suspend.call(context)));
+            }
+            """);
+        await page.Keyboard.PressAsync("Escape");
+        await page.WaitForFunctionAsync("() => window.finishSuspend");
+        Assert.Equal("running", await page.EvaluateAsync<string>("() => audioContexts[0].state"));
+        await PressListenAsync(page);
+        await PlayingAsync(page, true);
+        await page.EvaluateAsync("() => finishSuspend()");
+        await page.WaitForFunctionAsync("() => plays() === 2");
+        await PlayingAsync(page, true);
+        Assert.Equal("running", await page.EvaluateAsync<string>("() => audioContexts[0].state"));
     }
 
     [BrowserFact]
