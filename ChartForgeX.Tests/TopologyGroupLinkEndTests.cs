@@ -59,6 +59,43 @@ public sealed class TopologyGroupLinkEndTests {
     public void ManyLinksBesideAPlannedOneShareTheRoomOnASmallBox() =>
         AssertSeparateEnds(Assert.IsType<TopologyChart>(MermaidRenderer.Render(Crowded).Artifact!.Model), 3);
 
+    [Theory]
+    [InlineData(TopologyEdgePort.Right, 3, 0, 16)]
+    [InlineData(TopologyEdgePort.Right, 3, 1, 16)]
+    [InlineData(TopologyEdgePort.Right, 3, 3, 16)]
+    [InlineData(TopologyEdgePort.Bottom, 3, 0, 16)]
+    [InlineData(TopologyEdgePort.Bottom, 3, 1, 16)]
+    [InlineData(TopologyEdgePort.Bottom, 3, 3, 16)]
+    [InlineData(TopologyEdgePort.Right, 6, 0, 32 / 3.0)]
+    [InlineData(TopologyEdgePort.Bottom, 6, 6, 32 / 3.0)]
+    public void LinksBesideAPlannedOneStayApartOnAShapedBox(TopologyEdgePort side, int others, int plannedPosition, double apart) {
+        var right = side == TopologyEdgePort.Right;
+        var chart = TopologyChart.Create().AddNode("box", "Box", 0, 460, width: 80, height: 80);
+        chart.Nodes[0].Shape = TopologyNodeShape.Rectangle;
+        if (!right) (chart.Nodes[0].X, chart.Nodes[0].Y) = (460, 0);
+        for (var i = 0; i <= others; i++) {
+            var across = 120.0 * i;
+            chart.AddNode("n" + i, "N", right ? 400 : across, right ? across : 400, width: 80, height: 80);
+            chart.AddEdge("e" + i, "box", "n" + i, null);
+            var edge = chart.Edges[i];
+            (edge.Routing, edge.SourcePort, edge.TargetPort) = (TopologyEdgeRouting.Orthogonal, side, right ? TopologyEdgePort.Left : TopologyEdgePort.Top);
+            if (i != plannedPosition) continue;
+            foreach (var (along, cross) in new[] { (80.0, 500.0), (240, 500), (240, across + 40), (400, across + 40) })
+                edge.Waypoints.Add(right ? new ChartPoint(along, cross) : new ChartPoint(cross, along));
+            edge.LayoutInference |= TopologyEdgeLayoutInference.RouteEnds;
+        }
+
+        var nodes = TopologyGroupEndpoints.Resolve(chart);
+        var ends = chart.Edges.Select(edge => TopologyRenderPrimitives.EdgePoints(chart, edge, nodes)[0]).Select(end => (right ? end.Y : end.X) - 500).ToArray();
+
+        Assert.Equal(0, ends[plannedPosition], 3);
+        var links = ends.Where((_, i) => i != plannedPosition).ToArray();
+        Assert.Equal(links.OrderBy(end => end), links);
+        Assert.All(ends, end => Assert.InRange(end, -32.001, 32.001));
+        var sorted = ends.OrderBy(end => end).ToArray();
+        Assert.All(sorted.Skip(1).Zip(sorted, (next, end) => next - end), gap => Assert.InRange(gap, apart - 0.01, 16.01));
+    }
+
     private static void AssertSeparateEnds(TopologyChart chart, double apart = 8) {
         var ends = Routes(chart).SelectMany((route, index) => new[] {
             (Edge: index, Node: route.Source, End: route.Points[0]), (Edge: index, Node: route.Target, End: route.Points[^1])
