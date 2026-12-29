@@ -331,9 +331,11 @@
   // The drawing or its stage changed under the guide. A pointer brings it back with its next move, but a focused mark
   // gets no further event, so its guide returns here once the window has stopped easing.
   const resetCrosshair = (root) => {
-    const crosshair = root.querySelector('.cfx-crosshair'), node = root._cfxKeyboardReadout;
+    const crosshair = root.querySelector('.cfx-crosshair'), active = root.getRootNode().activeElement;
     hideCrosshair(root, crosshair);
-    if (!crosshair || !keyboardReadoutOwnsPointer(root) || !targetFocusNode(node).matches(':focus-visible') || root._cfxStandaloneViewport?.motionTarget
+    // A pointer that has visited the chart no longer leaves the readout to the keyboard, so the focused mark is looked up.
+    const node = crosshair && root.contains(active) && active.matches(':focus-visible') && interactiveTargets(root).find(node => targetFocusNode(node) === active);
+    if (!node || root._cfxStandaloneViewport?.motionTarget
       || root.dataset.cfxHoverKey !== targetKey(targetIdentity(node)) || !tooltipReadoutAvailable(node)) return;
     showFocusCrosshair(root, crosshair, node);
   };
