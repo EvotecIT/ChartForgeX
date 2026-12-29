@@ -325,6 +325,7 @@
         clearHover(root, true, true); showTip(root, tip, focused); return;
       }
       if (root.dataset.cfxHoverKey !== targetKey(targetIdentity(focused))) setHover(root, focused, true, true);
+      showFocusCrosshair(root, root.querySelector('.cfx-crosshair'), focused);
       showTip(root, tip, focused);
       return;
     }

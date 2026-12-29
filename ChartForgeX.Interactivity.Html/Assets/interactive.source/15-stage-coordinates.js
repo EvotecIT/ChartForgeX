@@ -61,10 +61,11 @@
           stage.removeEventListener('transitioncancel', finishViewport);
           return;
         }
-        if (width !== stage.clientWidth || height !== stage.clientHeight) hideGuide();
+        const resized = width !== stage.clientWidth || height !== stage.clientHeight;
         width = stage.clientWidth;
         height = stage.clientHeight;
         refreshKeyboardNavigation(root);
+        if (resized) resetCrosshair(root);
       });
     };
     listenChart(root, stage, 'scroll', hideGuide, { passive: true });
