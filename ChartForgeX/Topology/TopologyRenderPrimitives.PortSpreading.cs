@@ -104,18 +104,22 @@ internal static partial class TopologyRenderPrimitives {
         double Step(int before) => Math.Min(spacing, Math.Min(before == 0 ? spacing : roomBefore / before, before == free ? spacing : roomAfter / (free - before)));
         var split = Enumerable.Range(0, free + 1).OrderByDescending(before => Math.Round(Step(before), 3)).ThenBy(before => Math.Abs(before - firstHeld)).ThenBy(before => before).First();
         var rank = related.Take(index).Count(candidate => !candidate.HasRouteEnds);
-        if (Step(split) < spacing - 0.01 && GapOffset(related, rank, held, spacing, roomBefore, roomAfter, Step(split)) is { } between) return between;
+        if (Step(split) < spacing - 0.01 && GapOffset(related, rank, held, spacing, room, Step(split)) is { } between) return between;
         return rank < split ? held.Min() - (split - rank) * Step(split) : held.Max() + (rank - split + 1) * Step(split);
     }
 
     // When the ends outside the planned ones would sit closer than their spacing, the gaps between planned ends take some of them
     // if that leaves every end more room. Each link stays as near to its own place in the order as the room allows.
-    private static double? GapOffset(List<TopologyEdge> related, int rank, List<double> held, double spacing, double roomBefore, double roomAfter, double outerStep) {
+    private static double? GapOffset(List<TopologyEdge> related, int rank, List<double> held, double spacing, double room, double outerStep) {
         var places = held.OrderBy(place => place).ToArray();
+        var roomBefore = places[0] + room;
+        var roomAfter = room - places[places.Length - 1];
         var free = related.Count - places.Length;
         int Capacity(int slot, double step) {
             if (slot == 0) return Whole(roomBefore / step);
             if (slot == places.Length) return Whole(roomAfter / step);
+            // A planned end can lie past the room of a small curved side, where other links are not drawn.
+            if (places[slot - 1] < -room - 0.01 || places[slot] > room + 0.01) return 0;
             return Math.Max(0, Whole((places[slot] - places[slot - 1]) / step) - 1);
         }
         static int Whole(double value) => Math.Max(0, (int)Math.Floor(value + 0.000001));

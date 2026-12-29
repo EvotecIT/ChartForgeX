@@ -320,7 +320,8 @@
 
     const active = !force && hasFeature(root, 'Tooltips') && root.getRootNode().activeElement;
     const focused = active && root.contains(active) && interactiveTargets(root).find(node => targetFocusNode(node) === active);
-    if ((restoreKeyboardReadout || pinned) && focused && active.matches(':focus-visible') && tooltipReadoutAvailable(focused)) {
+    // A pinned tooltip has no part in the readout, so a guide the pointer still holds stays until the pointer lets it go.
+    if ((pinned ? root.querySelector('.cfx-crosshair')?.hidden !== false : restoreKeyboardReadout) && focused && active.matches(':focus-visible') && tooltipReadoutAvailable(focused)) {
       if (renderedTargetKind(focused) === 'legend' && (focused.dataset.cfxMuted === 'true'
         || root.dataset.cfxIsolatedSeries && focused.dataset.cfxIsolated !== 'true')) {
         clearHover(root, true, true); if (!pinned) showTip(root, tip, focused); return;

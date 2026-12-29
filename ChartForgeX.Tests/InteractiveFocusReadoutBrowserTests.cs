@@ -125,6 +125,24 @@ public sealed class InteractiveFocusReadoutBrowserTests {
         AssertNoConsoleErrors(session);
     }
 
+    [BrowserFact]
+    public async Task ThePointerKeepsItsGuideBesideAPinnedTooltipUntilItLeaves() {
+        if (!Enabled) return;
+        await using var session = await OpenAsync(Page(ChartSeriesKind.Bar, dark: false, exact: true), 820, 680);
+        var page = session.Page;
+        await TabToAsync(page, "Tab", Mark);
+        await page.Keyboard.PressAsync("ArrowRight");
+        await page.Keyboard.PressAsync("Enter");
+        // Above the first bar the pointer reads its category without hitting the bar itself.
+        var bar = await BoxAsync(page, Point(0, 0));
+        await MoveToAsync(page, Point(0, 0), offsetY: -bar.Height / 2 - 20);
+        await SettlePresentationAsync(page);
+        Assert.Equal("0", await page.Locator(Root).EvaluateAsync<string>("root=>root.querySelector('.cfx-crosshair').hidden?'hidden':root.dataset.cfxCrosshair.split('|').at(-3)"));
+        await MoveAwayAsync(page);
+        await AssertReadoutAsync(page, "after the pointer left");
+        AssertNoConsoleErrors(session);
+    }
+
     [BrowserTheory]
     [InlineData(ChartSeriesKind.Bar)]
     [InlineData(ChartSeriesKind.HorizontalBar)]
@@ -180,13 +198,13 @@ public sealed class InteractiveFocusReadoutBrowserTests {
             async()=>{
                 for(let frame=0;frame<4;frame++)await new Promise(requestAnimationFrame);
                 const root=document.querySelector('.cfx-interactive-chart'),mark=document.activeElement,tip=root.querySelector('.cfx-tooltip'),guide=root.querySelector('.cfx-crosshair');
-                return [mark.matches(':focus-visible')?'':'focus',!tip.hidden&&tip.textContent.includes(mark.dataset.cfxY)?'':'tooltip',guide.hidden?'guide':''].filter(Boolean).join(', ');
+                return [mark.matches(':focus-visible')?'':'focus',!tip.hidden&&tip.textContent.includes(mark.dataset.cfxY)?'':'tooltip',guide.hidden?'guide':root.dataset.cfxCrosshair.split('|').slice(-4,-2).join()===mark.dataset.cfxSeries+','+mark.dataset.cfxPoint?'':'the guide of this mark'].filter(Boolean).join(', ');
             }
             """);
         Assert.True(state.Length == 0, "Missing for " + moment + ": " + state + ".");
     }
 
-    private static string Page(ChartSeriesKind kind, bool dark) {
+    private static string Page(ChartSeriesKind kind, bool dark, bool exact = false) {
         var current = new[] { new ChartPoint(1, 4), new ChartPoint(2, 7), new ChartPoint(3, 5), new ChartPoint(4, 9) };
         var previous = new[] { new ChartPoint(1, 3), new ChartPoint(2, 6), new ChartPoint(3, 8), new ChartPoint(4, 2) };
         var chart = Chart.Create().Size(640, 360).Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
@@ -201,6 +219,7 @@ public sealed class InteractiveFocusReadoutBrowserTests {
         return chart.ToInteractiveHtmlPage(options => {
             options.ResponsiveLayout = HtmlChartResponsiveLayout.Fit;
             options.IncludeResetButton = true;
+            if (exact) options.Tooltip.Range = HtmlChartTooltipRange.Exact;
             options.Interaction.Enable(ChartInteractionFeatures.Zoom).Enable(ChartInteractionFeatures.Brush);
         });
     }
