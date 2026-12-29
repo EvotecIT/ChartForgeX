@@ -52,6 +52,7 @@ public sealed class MermaidGanttCalendarDateTests {
     [InlineData("DD/MM/YYYY HH:mm", "14/02/2028 12:00", "15/02/2028 09:00", 4)]
     [InlineData("YYYY-MM-DDTHH:mm", "2028-02-14T12:00", "2028-02-15T09:00", 4)]
     [InlineData("YYYY-MM-DD[T]HH:mm", "2028-02-14T12:00", "2028-02-15 2028-02-16T09:00", 5)]
+    [InlineData("DD:MM:YYYY", "14:02:2028", "15:02:2028 16:02:2028 09:00", 5)]
     [InlineData("YYYY-MM-DD[T]HH:mmZ", "2028-02-14T12:00Z", "2028-02-15T00:30+14:00", 4)]
     public void AnExclusionWithATimeRemovesTheWholeDay(string format, string start, string excluded, int days) {
         MermaidGanttDocument Read(string calendar) {

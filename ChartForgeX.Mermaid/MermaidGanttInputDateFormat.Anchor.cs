@@ -14,6 +14,16 @@ internal static partial class MermaidGanttInputDateFormat {
         return !year;
     }
 
+    /// <summary>Whether the format has clock fields only, so every value falls on the anchor's day.</summary>
+    internal static bool OmitsDate(string format) {
+        format = format.Trim();
+        if (!OmitsYear(format)) return false;
+        var fields = Parts(format);
+        if (UsesMermaidFields(fields)) return !fields.Exists(part => part.Token != null && (part.Token[0] == 'M' || part.Token[0] == 'D' || part.Token == "Q"));
+        DateFields(ExpandNativeFormat(MermaidGanttParser.ToDotNetDateFormat(format)), out _, out var month, out var day, out _);
+        return !month && !day;
+    }
+
     private static bool ApplyDateDefaults(StringBuilder input, StringBuilder format, DateTime? anchor) {
         DateFields(format.ToString(), out var year, out var month, out var day, out _);
         if (!year && !anchor.HasValue) return false;

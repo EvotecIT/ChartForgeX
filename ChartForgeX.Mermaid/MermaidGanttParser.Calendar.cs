@@ -100,6 +100,7 @@ internal static partial class MermaidGanttParser {
         if (string.IsNullOrWhiteSpace(value)) return rules;
         var chunkOffset = 0;
         var chunks = (value ?? string.Empty).Split(',');
+        var timeOnly = MermaidGanttInputDateFormat.OmitsDate(format);
         var literalCommas = MermaidGanttInputDateFormat.CalendarCommaCount(format);
         for (var index = 0; index < chunks.Length; index++) {
             var chunk = chunks[index];
@@ -125,8 +126,10 @@ internal static partial class MermaidGanttParser {
             }
             foreach (var token in trimmed.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries)) {
                 tokenOffset = trimmed.IndexOf(token, tokenOffset, StringComparison.Ordinal);
-                if (afterDay && IsClock(token)) { tokenOffset += token.Length; continue; }
-                afterDay = TryReadCalendarDay(token, format, dateAnchor, out day);
+                var isDay = TryReadCalendarDay(token, format, dateAnchor, out day);
+                // The time after a date. A format of only clock fields would read it as the anchor's day.
+                if (afterDay && token.IndexOf(':') >= 0 && (!isDay || timeOnly)) { tokenOffset += token.Length; continue; }
+                afterDay = isDay;
                 if (afterDay) { ReportUnknown(); rules.Days.Add(day); }
                 else if (IsCalendarKeyword(token)) { ReportUnknown(); rules.Keywords.Add(token); }
                 else {
@@ -144,16 +147,13 @@ internal static partial class MermaidGanttParser {
     private static bool TryReadCalendarDay(string text, string format, DateTime? dateAnchor, out DateTime day) {
         var configured = MermaidGanttInputDateFormat.TryParseConfigured(text, format, out day, dateAnchor);
         day = day.Date;
-        // In a format that starts with an ISO date, the written day counts even when an offset moves the instant to another one.
+        // In a format that starts with an ISO date, the written day counts even when the fields after it move the instant to another one.
         var timed = configured && text.Length > 10 && !char.IsDigit(text[10]) && StartsWithIsoDate(format);
         if (configured && !timed) return true;
         if (!DateTime.TryParseExact(timed ? text.Substring(0, 10) : text, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var iso)) return configured;
         day = iso;
         return true;
     }
-
-    // A clock or an offset, such as 9:00 or +02:00, but not a date that carries one, such as 2028-02-16T09:00.
-    private static bool IsClock(string token) => token.IndexOf(':') is var colon && colon >= 0 && colon <= 3;
 
     private static bool StartsWithIsoDate(string format) => ToDotNetDateFormat(format.Trim()).StartsWith("yyyy-MM-dd", StringComparison.Ordinal);
 
