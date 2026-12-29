@@ -309,6 +309,40 @@ public sealed class LayeredSizedGroupLayoutTests {
 
     [Theory]
     [MemberData(nameof(Directions))]
+    public void AnAutomaticParentMakesRoomForItsTitleAboveAnAuthoredChild(TopologyLayoutDirection direction) {
+        foreach (var subtitle in new[] { null, "Subtitle" }) foreach (var sized in new[] { false, true }) foreach (var members in new[] { 0, 2 })
+        foreach (var y in new[] { 10d, 40, 80, 120, 200, 320 }) {
+            var chart = Create(direction).AddGroup("parent", "Parent", 0, 0, sized ? 420 : 0, sized ? 260 : 0).AddGroup("child", "Child", 120, y, 200, 100)
+                .AddNode("reference", "Reference", 900, 500);
+            chart.Groups[0].Subtitle = subtitle;
+            chart.Groups[1].ParentGroupId = "parent";
+            for (var i = 0; i < members; i++) chart.AddAutoNode("m" + i, "Member", groupId: "parent");
+            if (members == 2) chart.AddEdge("link", "m0", "m1");
+
+            var prepared = TopologyLayoutEngine.Prepare(chart);
+
+            AssertConsistent(prepared);
+            AssertAuthoredDistance(prepared, "child", 900 - 120, 500 - y);
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(Directions))]
+    public void AnAuthoredChildOnTheTitleOfAnAuthoredParentStaysWhereItWasPut(TopologyLayoutDirection direction) {
+        var chart = Create(direction).AddGroup("parent", "Parent", 100, 100, 400, 300)
+            .AddGroup("child", "Child", 140, direction == TopologyLayoutDirection.BottomToTop ? 280 : 120, 200, 100)
+            .AddNode("reference", "Reference", 900, 500);
+        chart.Groups[1].ParentGroupId = "parent";
+
+        var prepared = TopologyLayoutEngine.Prepare(chart);
+
+        AssertAuthoredDistance(prepared, "parent", 800, 400);
+        AssertAuthoredDistance(prepared, "child", 760, 500 - chart.Groups[1].Y);
+        Assert.Equal((400d, 300d), (prepared.Groups[0].Width, prepared.Groups[0].Height));
+    }
+
+    [Theory]
+    [MemberData(nameof(Directions))]
     public void ChartsWithoutGroupsFollowTheirEdges(TopologyLayoutDirection direction) {
         var chart = Create(direction)
             .AddAutoNode("db", "Database", TopologyNodeKind.Namespace).AddAutoNode("api", "API", TopologyNodeKind.Service)
@@ -356,6 +390,14 @@ public sealed class LayeredSizedGroupLayoutTests {
 
     private static TopologyChart Create(TopologyLayoutDirection direction) =>
         TopologyChart.Create().Viewport(new TopologyViewport(1100, 640)).LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(direction);
+
+    // The finished drawing may be translated or mirrored as a whole, so the authored distance is what holds.
+    private static void AssertAuthoredDistance(TopologyChart chart, string groupId, double x, double y) {
+        var group = chart.Groups.Single(item => item.Id == groupId);
+        var reference = chart.Nodes.Single(node => node.Id == "reference");
+        Assert.Equal(x, chart.LayoutDirection == TopologyLayoutDirection.RightToLeft ? group.X + group.Width - reference.X - reference.Width : reference.X - group.X, 2);
+        Assert.Equal(y, chart.LayoutDirection == TopologyLayoutDirection.BottomToTop ? group.Y + group.Height - reference.Y - reference.Height : reference.Y - group.Y, 2);
+    }
 
     private static void AssertConsistent(TopologyChart chart) {
         var groups = chart.Groups.ToDictionary(group => group.Id, StringComparer.Ordinal);
