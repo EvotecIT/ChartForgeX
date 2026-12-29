@@ -1,6 +1,7 @@
 using ChartForgeX.Core;
 using ChartForgeX.Interactivity;
 using ChartForgeX.Interactivity.Html;
+using ChartForgeX.Rendering;
 using HtmlTinkerX;
 using Microsoft.Playwright;
 using Xunit;
@@ -291,5 +292,51 @@ public sealed class SonificationBrowserTests {
             """));
         if (Environment.GetEnvironmentVariable("CFX_BROWSER_CAPTURE_DIRECTORY") is { Length: > 0 } capture)
             await page.ScreenshotAsync(new() { Path = Path.Combine(capture, "listen-forced-" + scheme.ToString().ToLowerInvariant() + ".png") });
+    }
+
+    [BrowserFact]
+    public async Task AHostReplyThatReplacesTheDrawingEndsThePlaybackAndKeepsThePickedSeries() {
+        if (!Enabled) return;
+        static HtmlChartSection Section(ChartCartesianViewport? window) => new HtmlInteractiveChartRenderer().PrepareSection(
+            Chart.Create().Size(640, 380).AddLine("Warsaw", ChartPoints.FromValues(10, 40, 20, 30, 15, 35, 25, 5)).AddLine("Berlin", ChartPoints.FromValues(5, 15, 25, 35, 30, 20, 10, 0)),
+            window, options => {
+                options.IdScope = "listen-host"; options.Interaction.ChartId = "listen-host";
+                options.Interaction.Enable(ChartInteractionFeatures.Zoom | ChartInteractionFeatures.Sonification);
+            });
+        await using var session = await OpenPageAsync("<!doctype html><html><head><style>" + HtmlInteractiveChartRenderer.StyleSheet + "</style></head><body>" + Section(null).Html
+            + "<script>" + HtmlInteractiveChartRenderer.FeatureScript + "</script><script>" + HtmlInteractiveChartRenderer.Script + "</script></body></html>");
+        var page = session.Page;
+        await page.EvaluateAsync("""
+            html => {
+              window.chart = ChartForgeXCharts.get(document.querySelector('.cfx-interactive-chart')); window.failures = []; window.changed = 0;
+              chart.root.addEventListener('cfxviewportchange', () => changed++);
+              chart.root.addEventListener('cfxviewporterror', event => failures.push(event.detail.message));
+              chart.connectNative(() => new Promise(resolve => { window.reply = () => resolve({ html, basis: 'window' }); }), { basis: 'full', axes: ['x'] });
+            }
+            """, Section(new ChartCartesianViewport(new ChartAxisWindow(2, 6))).Html);
+        await page.Locator(".cfx-interactive-chart").HoverAsync();
+        await page.Locator("[data-cfx-sonify-series]").SelectOptionAsync(new SelectOptionValue { Label = "Berlin" });
+        // A focused mark is the case where a stopped guide returns to the reader's own position.
+        await page.Locator(".cfx-stage [data-cfx-role=point][tabindex=\"0\"]").First.FocusAsync();
+        await page.Keyboard.PressAsync("s");
+        await page.WaitForFunctionAsync("() => tones().length === 8");
+        await page.EvaluateAsync("() => moveClock(.3)");
+        await page.WaitForFunctionAsync("() => document.querySelector('.cfx-hovered[data-cfx-series=\"1\"][data-cfx-point=\"1\"]')");
+        await page.EvaluateAsync("() => chart.setXWindow(2, 6)");
+        await page.WaitForFunctionAsync("() => window.reply");
+        await PlayingAsync(page, true);
+
+        await page.EvaluateAsync("() => reply()");
+        await page.WaitForFunctionAsync("() => changed || failures.length");
+        Assert.Empty(await page.EvaluateAsync<string[]>("() => failures"));
+        await PlayingAsync(page, false);
+        Assert.True(await page.EvaluateAsync<bool>("() => audioContexts[0].voices[0].gains[1].at(-1).value === 0 && audioContexts[0].voices[0].stop <= audioContexts[0].currentTime + .1"));
+        Assert.Equal(0, await page.Locator(".cfx-hovered[data-cfx-series=\"1\"]").CountAsync());
+        Assert.Equal(1, await page.Locator(Listen).CountAsync());
+        Assert.Equal(1, await page.Locator("[data-cfx-sonify-series]").CountAsync());
+        Assert.Equal("", await page.EvaluateAsync<string>("() => document.querySelector('.cfx-toolbar').style.opacity"));
+        await PressListenAsync(page);
+        await page.WaitForFunctionAsync("() => plays() === 2");
+        Assert.Equal(5, (await TonesAsync(page)).Length);
     }
 }

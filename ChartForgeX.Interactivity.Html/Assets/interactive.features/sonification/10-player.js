@@ -1,5 +1,6 @@
   // One player for the page: starting a chart stops the one that plays.
   let audio = null, playing = null, suspendTimer = 0;
+  const picked = new WeakMap(); // The chosen series outlives a drawing that a host replaces.
   const listenIcon = 'M2 6v4h2.5L8 13V3L4.5 6zM10.5 5.75a3 3 0 0 1 0 4.5M12.5 3.75a6 6 0 0 1 0 8.5';
   const stopIcon = 'M4 4h8v8H4z';
   const playable = new Set(['line', 'stepline', 'area', 'steparea', 'stackedarea', 'scatter', 'bar', 'horizontalbar']);
@@ -48,13 +49,13 @@
     view.toolbar.style.opacity = active ? '1' : ''; view.toolbar.style.pointerEvents = active ? 'auto' : '';
   };
   const syncChoices = (view, list = readSeries(view)) => {
-    const { picker } = view, chosen = picker.value;
+    const { picker } = view, chosen = picked.get(view.root) ?? '';
     const option = (value, label, disabled) => { const node = document.createElement('option'); node.value = value; node.textContent = label; node.disabled = disabled; return node; };
     picker.replaceChildren(option('', text(view, 'SonificationAll'), false), ...list.map(series => option(series.id, series.name, !series.shown)));
     picker.value = list.some(series => series.id === chosen) ? chosen : '';
     picker.hidden = list.length < 2;
   };
-  const stop = message => {
+  const stop = (message, released = false) => {
     if (!playing) return;
     const { view, context, voice, frame, releases } = playing;
     playing = null;
@@ -70,7 +71,8 @@
     suspendTimer = setTimeout(() => { if (!playing && audio?.state === 'running') audio.suspend(); }, 200);
     clearGuide(view); paintControls(view);
     const focused = view.root.getRootNode().activeElement?.closest?.('[data-cfx-point]');
-    if (focused && view.root.contains(focused)) view.k.showFocusCrosshair(view.root, view.root.querySelector('.cfx-crosshair'), focused);
+    // A drawing on its way out gets no new guide.
+    if (!released && focused && view.root.contains(focused)) view.k.showFocusCrosshair(view.root, view.root.querySelector('.cfx-crosshair'), focused);
     if (message) announce(view, text(view, message));
   };
   // Everything is scheduled on the audio clock at once, so a busy page cannot make the rhythm uneven.
@@ -190,7 +192,7 @@
     syncChoices(view); paintControls(view); button.hidden = false;
     // Sound starts only from the reader's own click or key press, never from a script or while the page loads.
     k.listenChart(root, button, 'click', event => { if (event.isTrusted || playing?.view === view) toggle(view); });
-    k.listenChart(root, picker, 'change', () => { if (playing?.view === view) start(view); });
+    k.listenChart(root, picker, 'change', () => { picked.set(root, picker.value); if (playing?.view === view) start(view); });
     for (const name of ['pointerdown', 'focus']) k.listenChart(root, picker, name, () => syncChoices(view));
     k.listenChart(root, root, 'keydown', event => {
       if (event.key.toLowerCase() !== 's' || !event.isTrusted || event.repeat || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey
@@ -198,7 +200,7 @@
       event.preventDefault(); toggle(view);
     });
     k.ownChartWork(root, () => {
-      if (playing?.view === view) stop();
+      if (playing?.view === view) stop('', true);
       picker.remove(); button.hidden = true;
     });
   };
