@@ -154,7 +154,7 @@ public sealed class SonificationBrowserTests {
         await page.WaitForFunctionAsync("() => document.querySelector('[data-cfx-live]').textContent.startsWith('Load')");
         var load = await LiveAsync(page);
         Assert.Contains("points: " + count, load);
-        Assert.True(System.Text.RegularExpressions.Regex.IsMatch(load, @"highest 100 at 12(\.\d+)?k"), load);
+        Assert.Contains("highest 100.000 at 12.3k", load);
         var tones = await TonesAsync(page);
         Assert.Equal(1, tones.Count(tone => tone == 1400));
         // 40 on the axis is 175 * 8^0.4 Hz, the highest tone of either series without the spike.
