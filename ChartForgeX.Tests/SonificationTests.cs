@@ -16,7 +16,7 @@ public sealed class SonificationTests {
 
     public static TheoryData<string, bool> Families => new() {
         { "line", true }, { "stepline", true }, { "area", true }, { "steparea", true }, { "stackedarea", true }, { "scatter", true }, { "bar", true }, { "horizontalbar", true },
-        { "mixed", true }, { "pie", false }, { "candlestick", false }, { "bubble", false }, { "radar", false }, { "bar and range", false }, { "additional axis", false }
+        { "mixed", true }, { "both value axes", true }, { "both horizontal value axes", true }, { "pie", false }, { "candlestick", false }, { "bubble", false }, { "radar", false }, { "bar and range", false }, { "additional axis", false }
     };
 
     [Theory]
@@ -34,6 +34,8 @@ public sealed class SonificationTests {
             case "bar": chart.AddBar("A", points); break;
             case "horizontalbar": chart.AddHorizontalBar("A", points); break;
             case "mixed": chart.AddBar("A", points).AddLine("B", points); break;
+            case "both value axes": chart.AddLine("A", points).AddLine("B", points); chart.Series[1].SecondaryAxis(); break;
+            case "both horizontal value axes": chart.AddHorizontalBar("A", points).AddHorizontalBar("B", points); chart.Series[1].SecondaryAxis(); break;
             case "pie": chart.AddPie("A", points); break;
             case "candlestick": chart.AddCandlestick("A", new[] { new ChartCandlestick(1, 2, 5, 1, 4) }); break;
             case "bubble": chart.AddBubble("A", new[] { new ChartBubble(1, 2, 3) }); break;

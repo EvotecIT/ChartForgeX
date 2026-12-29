@@ -236,7 +236,7 @@ public sealed partial class HtmlInteractiveChartRenderer {
         var autoTheme = ChartAutoTheme(chart);
         var drilldown = BuildDrilldown(chart, options, identityScope, chartId, titleFallback, narrow);
         return BuildPreparedSceneSection(new PreparedSceneSectionSource {
-            Drilldown = drilldown, CanSonify = CanSonify(chart) && prepared.Scene.DataProjection?.Y != null,
+            Drilldown = drilldown, CanSonify = CanSonify(chart) && HasSonificationAxes(chart, prepared),
             Drawing = prepared, Title = ChartTitle(chart, titleFallback), Language = chart.Accessibility.Language,
             MarkMetadata = (marks, interiors) => PreparedChartMetadata(chart, prepared, marks, interiors), AssetSource = assetSource, ChartId = chartId,
             Context = context, IntrinsicWidth = request.Context.Layout.Size.Width, Narrow = narrow,

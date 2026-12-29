@@ -278,6 +278,90 @@ public sealed class SonificationBrowserTests {
     }
 
     [BrowserFact]
+    public async Task EachSeriesFollowsItsOwnValueAxis() {
+        if (!Enabled) return;
+        var chart = Chart.Create().Size(640, 380).YAxis(axis => axis.Bounds(0, 100)).SecondaryYAxis(axis => axis.Bounds(0, 1))
+            .AddLine("Requests", ChartPoints.FromValues(0, 50, 100)).AddLine("Rate", ChartPoints.FromValues(1, .5, 0));
+        chart.Series[1].SecondaryAxis();
+        await using var session = await OpenPageAsync(Page(chart));
+        await PressListenAsync(session.Page);
+        await session.Page.WaitForFunctionAsync("() => plays() === 1");
+        Assert.Equal(new[] { 175, 495, 1400, 1400, 495, 175 }, await TonesAsync(session.Page));
+    }
+
+    [BrowserFact]
+    public async Task HidingOnePointEndsThePlaybackAndLeavesThePointOut() {
+        if (!Enabled) return;
+        // The hidden value lies between the others, so the axis does not change.
+        var chart = Chart.Create().Size(640, 380).XLabels("North", "South", "East", "West").Legend().Legend(legend => legend.ShowPoints())
+            .AddScatter("Regions", ChartPoints.FromValues(0, 4, 5, 10));
+        await using var session = await OpenPageAsync(Page(chart));
+        var page = session.Page;
+        var legend = page.Locator("[data-cfx-role^=legend][data-cfx-point]");
+        await legend.Nth(1).ClickAsync();
+        await PressListenAsync(page);
+        await page.WaitForFunctionAsync("() => tones().length === 3");
+        await legend.Nth(2).ClickAsync();
+        await PlayingAsync(page, false);
+        await PressListenAsync(page);
+        await page.WaitForFunctionAsync("() => plays() === 2 && tones().length === 2");
+    }
+
+    [BrowserFact]
+    public async Task ThePickedSeriesStaysPickedWhenAnUpdateReordersTheSeriesAndABundleBindsTwice() {
+        if (!Enabled) return;
+        static Chart Sites(bool reversed) {
+            var sites = new[] { new ChartSeries(new ChartSeriesId("warsaw"), "Warsaw", ChartSeriesKind.Line, ChartPoints.FromValues(10, 40, 20, 30)),
+                new ChartSeries(new ChartSeriesId("berlin"), "Berlin", ChartSeriesKind.Line, ChartPoints.FromValues(5, 15, 25)) };
+            var chart = Chart.Create().Size(640, 380);
+            foreach (var site in reversed ? sites.Reverse() : sites) chart.AddSeries(site);
+            return chart;
+        }
+        await using var session = await OpenPageAsync(Page(Sites(false), HtmlChartRuntime.Full));
+        var page = session.Page;
+        await page.Locator(".cfx-interactive-chart").HoverAsync();
+        await page.Locator("[data-cfx-sonify-series]").SelectOptionAsync(new SelectOptionValue { Label = "Berlin" });
+        // Two callbacks that waited for the same bundle bind the same new button.
+        await page.Locator(".cfx-interactive-chart").EvaluateAsync("""
+            (root, html) => {
+              const features = window[Symbol.for('ChartForgeX.chartFeatures')], sound = features.sonification;
+              features.sonification = { bind: (...chart) => { sound.bind(...chart); sound.bind(...chart); } };
+              ChartForgeXCharts.get(root).update(html);
+            }
+            """, Sites(true).ToInteractiveHtmlFragmentWithoutAssets(options => options.Interaction.Enable(ChartInteractionFeatures.Sonification)));
+        Assert.Equal(1, await page.Locator("[data-cfx-sonify-series]").CountAsync());
+        Assert.Equal("Berlin", await page.EvaluateAsync<string>("() => document.querySelector('[data-cfx-sonify-series]').selectedOptions[0].textContent"));
+        await PressListenAsync(page);
+        await page.WaitForFunctionAsync("() => tones().length === 3");
+        await page.Locator(Listen).ClickAsync();
+        await PlayingAsync(page, false);
+    }
+
+    [BrowserFact]
+    public async Task TheFirstEscapeOnlyStopsTheSoundInsideAShadowRoot() {
+        if (!Enabled) return;
+        await using var session = await OpenPageAsync(Page(Two()));
+        var page = session.Page;
+        await page.EvaluateAsync("""
+            () => {
+              const root = document.querySelector('.cfx-interactive-chart'), host = document.createElement('div');
+              root.before(host);
+              host.attachShadow({ mode: 'open' }).append(...[...document.querySelectorAll('style')].map(style => style.cloneNode(true)), root);
+              window.selected = () => root.querySelectorAll('.cfx-stage .cfx-selected').length;
+              window.listenLabel = () => root.querySelector('[data-cfx-sonify]').getAttribute('aria-label');
+            }
+            """);
+        await page.Locator(".cfx-stage [data-cfx-role=point][data-cfx-series=\"0\"][data-cfx-point=\"0\"]").FocusAsync();
+        await page.Keyboard.PressAsync("Space");
+        Assert.True(await page.EvaluateAsync<int>("() => selected()") > 0);
+        await page.Keyboard.PressAsync("s");
+        await page.WaitForFunctionAsync("() => listenLabel() === 'Stop listening'");
+        await page.Keyboard.PressAsync("Escape");
+        Assert.Equal("Listen to chart", await page.EvaluateAsync<string>("() => listenLabel()"));
+        Assert.True(await page.EvaluateAsync<int>("() => selected()") > 0);
+    }
+
+    [BrowserFact]
     public async Task ZoomedWindowIsWhatPlaysAndZoomingEndsThePlayback() {
         if (!Enabled) return;
         var chart = Chart.Create().Size(640, 380).AddLine("Load", ChartPoints.FromValues(Enumerable.Range(0, 30).Select(value => (double)value)));

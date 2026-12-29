@@ -43,9 +43,14 @@ test('logarithmic values rise by equal steps per decade and values the scale can
 
 test('negative values sound below zero and a missing value leaves its time empty', () => {
   const result = plan([{ x: 0, y: -20 }, { x: 1, y: NaN }, { x: 2, y: 0 }, { x: 3, y: 20 }], linear(0, 3), linear(-20, 20));
-  assert.deepEqual(notes(result).map(note => Number(note.time.toFixed(6))), [0, 1 / 3, .5].map(time => Number(time.toFixed(6))));
+  assert.deepEqual(notes(result).map(note => Number(note.time.toFixed(6))), [0, .5, .75]);
   assert.ok(notes(result)[0].frequency < notes(result)[1].frequency);
   assert.equal(result.series[0].low.y, -20); assert.equal(result.series[0].high.y, 20); assert.equal(result.series[0].count, 3);
+});
+
+test('a category that no series draws keeps its quarter of a second', () => {
+  const result = plan([0, 1, 2, 4, 5].map(x => ({ x, y: x })), linear(0, 5), linear(0, 5));
+  assert.deepEqual(notes(result).map(note => Number(note.time.toFixed(6))), [0, .25, .5, 1, 1.25]);
 });
 
 test('uneven time steps keep their proportions', () => {

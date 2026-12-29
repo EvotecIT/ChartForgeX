@@ -1,6 +1,7 @@
   // One player for the page: starting a chart stops the one that plays.
   let audio = null, playing = null, suspendTimer = 0, suspending = null;
-  const picked = new WeakMap(); // The chosen series outlives a drawing that a host replaces.
+  const picked = new WeakMap(); // The chosen series, by its key, outlives a drawing that a host replaces or reorders.
+  const bound = new WeakSet();
   const listenIcon = 'M2 6v4h2.5L8 13V3L4.5 6zM10.5 5.75a3 3 0 0 1 0 4.5M12.5 3.75a6 6 0 0 1 0 8.5';
   const stopIcon = 'M4 4h8v8H4z';
   const playable = new Set(['line', 'stepline', 'area', 'steparea', 'stackedarea', 'scatter', 'bar', 'horizontalbar']);
@@ -20,17 +21,16 @@
       if (!playable.has(kind)) continue;
       const id = node.dataset.cfxSeries;
       let series = groups.get(id);
-      if (!series) groups.set(id, series = { id, node, name: k.seriesLabel(node), shown: false, points: [],
+      if (!series) groups.set(id, series = { id, key: k.seriesKey(node) || id, name: k.seriesLabel(node), shown: false, points: [],
         axis: k.chartAxisProjection(root, node.dataset.cfxAxis === 'secondary' ? horizontal ? 'secondaryX' : 'secondaryY' : horizontal ? 'x' : 'y') });
       if (!shown(node)) continue;
       series.shown = true;
       const y = node.dataset.cfxRenderedY ?? node.dataset.cfxY;
-      if (node.dataset.cfxVisible !== 'false' && y) series.points.push({ x: Number(node.dataset.cfxX), y: Number(y), node });
+      // A mark without a value still holds its place in time.
+      if (node.dataset.cfxVisible !== 'false') series.points.push({ x: Number(node.dataset.cfxX), y: y ? Number(y) : NaN, node });
     }
     return [...groups.values()];
   };
-  // Hiding a series marks all of its points, so one of them tells without reading a long series again.
-  const visibility = list => list.map(series => shown(series.node)).join();
   const clearGuide = view => {
     view.mark?.classList.remove('cfx-hovered');
     view.mark = null;
@@ -58,8 +58,8 @@
   const syncChoices = (view, list = readSeries(view)) => {
     const { picker } = view, chosen = picked.get(view.root) ?? '';
     const option = (value, label, disabled) => { const node = document.createElement('option'); node.value = value; node.textContent = label; node.disabled = disabled; return node; };
-    picker.replaceChildren(option('', text(view, 'SonificationAll'), false), ...list.map(series => option(series.id, series.name, !series.shown)));
-    picker.value = list.some(series => series.id === chosen) ? chosen : '';
+    picker.replaceChildren(option('', text(view, 'SonificationAll'), false), ...list.map(series => option(series.key, series.name, !series.shown)));
+    picker.value = list.some(series => series.key === chosen) ? chosen : '';
     picker.hidden = list.length < 2;
   };
   const stop = (message, released = false) => {
@@ -136,7 +136,7 @@
     run.frame = requestAnimationFrame(() => follow(run));
   };
   const watch = run => {
-    const { view, list } = run, { root } = view, before = visibility(list), window_ = root.dataset.cfxPreparedChart;
+    const { view } = run, { root } = view, window_ = root.dataset.cfxPreparedChart;
     const listen = (target, name, listener) => {
       target.addEventListener(name, listener, true);
       run.releases.push(() => target.removeEventListener(name, listener, true));
@@ -146,7 +146,7 @@
     listen(window, 'keydown', event => {
       if (event.key !== 'Escape') return;
       // The first Escape only stops the sound; selections, zoom and pinned values stay for the next one.
-      if (root.contains(event.target) || event.target === document.body) { event.preventDefault(); event.stopImmediatePropagation(); }
+      if (root.contains(root.getRootNode().activeElement) || event.target === document.body) { event.preventDefault(); event.stopImmediatePropagation(); }
       stop('SonificationStopped');
     });
     const stage = root.querySelector('.cfx-stage');
@@ -156,11 +156,13 @@
     });
     // Arrow keys read single values, so moving to a mark ends the playback instead of talking over it.
     listen(stage, 'focusin', () => stop());
-    // What plays is a snapshot: a changed window or a hidden series ends it rather than sounding values that are gone.
-    const observer = new MutationObserver(() => {
-      if (playing === run && (root.dataset.cfxPreparedChart !== window_ || visibility(list) !== before)) stop();
+    // What plays is a snapshot: a changed window or a hidden series or point ends it rather than sounding values that are gone.
+    const state = value => value === 'false' ? '' : value || '';
+    const observer = new MutationObserver(records => {
+      if (playing === run && (root.dataset.cfxPreparedChart !== window_ || records.some(({ target, attributeName: name, oldValue }) =>
+        name !== 'data-cfx-prepared-chart' && state(oldValue) !== state(target.getAttribute(name))))) stop();
     });
-    observer.observe(root, { subtree: true, attributes: true, attributeFilter: ['data-cfx-prepared-chart', 'data-cfx-muted', 'data-cfx-isolated', 'data-cfx-isolated-series'] });
+    observer.observe(root, { subtree: true, attributes: true, attributeOldValue: true, attributeFilter: ['data-cfx-prepared-chart', 'data-cfx-muted', 'data-cfx-isolated', 'data-cfx-isolated-series'] });
     run.releases.push(() => observer.disconnect());
     const interrupted = () => { if (playing === run && run.voice && run.context.state !== 'running') stop(); };
     run.context.addEventListener?.('statechange', interrupted);
@@ -174,7 +176,7 @@
     syncChoices(view, list);
     const horizontal = k.horizontalChart(root);
     const plan = planNotes({ category: k.chartAxisProjection(root, horizontal ? 'y' : 'x'), horizontal,
-      series: list.map(series => ({ axis: series.axis, points: !picker.value || picker.value === series.id ? series.points : [] })) }, k.projectedAxisRatio);
+      series: list.map(series => ({ axis: series.axis, points: !picker.value || picker.value === series.key ? series.points : [] })) }, k.projectedAxisRatio);
     if (!plan.series.length) { announce(view, text(view, 'SonificationEmpty')); return; }
     clearTimeout(suspendTimer);
     if (!audio || audio.state === 'closed') audio = new (audioClass())();
@@ -196,7 +198,9 @@
   const toggle = view => { if (playing?.view === view) stop('SonificationStopped'); else start(view); };
   const bind = (root, k) => {
     const button = root.querySelector('.cfx-toolbar > [data-cfx-sonify]');
-    if (!button || !audioClass()) return;
+    // Two updates can wait for the same lazily loaded bundle, and both then find the newest button.
+    if (!button || !audioClass() || bound.has(button)) return;
+    bound.add(button);
     let words = {};
     try { words = JSON.parse(button.dataset.cfxSonify) || {}; } catch (_) { /* The button keeps the name it was written with. */ }
     const picker = document.createElement('select'), view = { root, k, button, picker, words, toolbar: button.parentElement, mark: null };
@@ -215,7 +219,7 @@
     });
     k.ownChartWork(root, () => {
       if (playing?.view === view) stop('', true);
-      picker.remove(); button.hidden = true;
+      picker.remove(); button.hidden = true; bound.delete(button);
     });
   };
   registry.sonification = Object.freeze({ bind });
