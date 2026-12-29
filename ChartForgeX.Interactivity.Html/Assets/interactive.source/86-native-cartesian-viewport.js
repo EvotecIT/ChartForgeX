@@ -166,7 +166,7 @@
     const refits = axes.some(name => valueAxis(root, name)) ? [] : movedFits(root).filter(name => chartAxisProjection(root, name));
     for (const name of refits) {
       const axis = chartAxisProjection(root, name), vertical = standaloneVertical(name), size = vertical ? plot.height : plot.width;
-      const beyond = size * (axis.transformedFullMaximum - axis.transformedFullMinimum) / (axis.transformedMaximum - axis.transformedMinimum);
+      const beyond = size * ((axis.transformedFullMaximum - axis.transformedFullMinimum) / (axis.transformedMaximum - axis.transformedMinimum));
       const start = vertical ? plot.y : plot.x, span = vertical ? down : across;
       span[0] = Math.min(span[0], start - beyond); span[1] = Math.max(span[1], start + size + beyond);
       axes.push(name);
