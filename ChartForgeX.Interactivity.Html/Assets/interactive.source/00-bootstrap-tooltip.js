@@ -315,20 +315,22 @@
 
     const restoreKeyboardReadout = tip && (!tip.hidden || tooltipRequests.has(root));
     cancelTooltipRequest(root);
-    if (!tip || (!force && root.dataset.cfxTooltipPinned === 'true')) return;
+    const pinned = !force && root.dataset.cfxTooltipPinned === 'true';
+    if (!tip) return;
 
     const active = !force && hasFeature(root, 'Tooltips') && root.getRootNode().activeElement;
     const focused = active && root.contains(active) && interactiveTargets(root).find(node => targetFocusNode(node) === active);
-    if (restoreKeyboardReadout && focused && active.matches(':focus-visible') && tooltipReadoutAvailable(focused)) {
+    if ((restoreKeyboardReadout || pinned) && focused && active.matches(':focus-visible') && tooltipReadoutAvailable(focused)) {
       if (renderedTargetKind(focused) === 'legend' && (focused.dataset.cfxMuted === 'true'
         || root.dataset.cfxIsolatedSeries && focused.dataset.cfxIsolated !== 'true')) {
-        clearHover(root, true, true); showTip(root, tip, focused); return;
+        clearHover(root, true, true); if (!pinned) showTip(root, tip, focused); return;
       }
       if (root.dataset.cfxHoverKey !== targetKey(targetIdentity(focused))) setHover(root, focused, true, true);
       showFocusCrosshair(root, root.querySelector('.cfx-crosshair'), focused);
-      showTip(root, tip, focused);
+      if (!pinned) showTip(root, tip, focused);
       return;
     }
+    if (pinned) return;
     forgetTooltipPosition(tip);
     tip.hidden = true;
     tip.classList.remove('cfx-tooltip--pinned');

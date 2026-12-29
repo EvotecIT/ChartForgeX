@@ -81,6 +81,84 @@ public sealed class InteractiveFocusReadoutBrowserTests {
         AssertNoConsoleErrors(session);
     }
 
+    [BrowserTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AFocusedBarKeepsItsGuideWhenThePageResizesTheChart(bool pointerVisited) {
+        if (!Enabled) return;
+        await using var session = await OpenAsync(Page(ChartSeriesKind.Bar, dark: false), 820, 680);
+        var page = session.Page;
+        await TabToAsync(page, "Tab", Mark);
+        if (pointerVisited) {
+            await MoveToAsync(page, Point(0, 2));
+            await MoveAwayAsync(page);
+        }
+        await AssertReadoutAsync(page, "focus");
+        await page.EvaluateAsync("()=>{ChartForgeXCharts.get(document.querySelector('.cfx-interactive-chart')).resize();}");
+        await AssertReadoutAsync(page, "after resize() at the same size");
+        await page.EvaluateAsync("""
+            ()=>{const root=document.querySelector('.cfx-interactive-chart');root.style.width='560px';ChartForgeXCharts.get(root).resize();}
+            """);
+        await AssertReadoutAsync(page, "after resize() in a narrower page");
+        // A pinned tooltip closed with Escape stays closed.
+        await page.Keyboard.PressAsync("Enter");
+        await page.Keyboard.PressAsync("Escape");
+        await page.EvaluateAsync("()=>{ChartForgeXCharts.get(document.querySelector('.cfx-interactive-chart')).resize();}");
+        Assert.True(await page.Locator(".cfx-tooltip").EvaluateAsync<bool>("tip=>tip.hidden"));
+        AssertNoConsoleErrors(session);
+    }
+
+    [BrowserFact]
+    public async Task AFocusedBarRegainsItsGuideBesideAPinnedTooltipWhenThePointerLeaves() {
+        if (!Enabled) return;
+        await using var session = await OpenAsync(Page(ChartSeriesKind.Bar, dark: false), 820, 680);
+        var page = session.Page;
+        await TabToAsync(page, "Tab", Mark);
+        await page.Keyboard.PressAsync("ArrowRight");
+        await page.Keyboard.PressAsync("Enter");
+        var pinned = await TooltipTextAsync(page);
+        await MoveToAsync(page, Point(0, 3));
+        await MoveAwayAsync(page);
+        await AssertReadoutAsync(page, "after the pointer left a pinned chart");
+        Assert.Equal("true", await page.Locator(Root).GetAttributeAsync("data-cfx-tooltip-pinned"));
+        Assert.Equal(pinned, await TooltipTextAsync(page));
+        AssertNoConsoleErrors(session);
+    }
+
+    [BrowserTheory]
+    [InlineData(ChartSeriesKind.Bar)]
+    [InlineData(ChartSeriesKind.HorizontalBar)]
+    public async Task TheFocusOutlineOfACutBarStaysWithThePlot(ChartSeriesKind kind) {
+        if (!Enabled) return;
+        await using var session = await OpenAsync(Page(kind, dark: false), 820, 680);
+        var page = session.Page;
+        await TabToAsync(page, "Tab", ZoomIn);
+        for (var press = 0; press < 2; press++) await page.Keyboard.PressAsync("Enter");
+        await EasedAsync(page);
+        await TabToAsync(page, "Shift+Tab", Mark);
+        await page.Keyboard.PressAsync("Home");
+        var state = await page.EvaluateAsync<double[]>("""
+            async()=>{
+                let cut=0,past=0,seen=0;
+                for(const mark of document.querySelectorAll('.cfx-stage [data-cfx-point]')){
+                    mark.focus();
+                    for(let frame=0;frame<2;frame++)await new Promise(requestAnimationFrame);
+                    const outline=document.querySelector('[data-cfx-focus-ink]'),guide=document.querySelector('.cfx-crosshair');
+                    if(document.activeElement!==mark||!outline||guide.hidden)continue;
+                    seen++;
+                    const plot=guide.getBoundingClientRect(),line=outline.getBoundingClientRect(),bar=mark.getBoundingClientRect();
+                    const over=box=>Math.max(plot.left-box.left,box.right-plot.right,plot.top-box.top,box.bottom-plot.bottom);
+                    cut=Math.max(cut,over(bar));past=Math.max(past,over(line));
+                }
+                return [seen,cut,past];
+            }
+            """);
+        Assert.True(state[0] > 0, "No bar took focus with its guide.");
+        Assert.True(state[1] > 6, $"The zoom did not cut a bar, only {state[1]} px of {state[0]} bars.");
+        Assert.True(state[2] <= 5, $"The outline runs {state[2]} px past the plot.");
+        AssertNoConsoleErrors(session);
+    }
+
     private const string Root = ".cfx-interactive-chart";
     private const string Mark = ".cfx-stage [data-cfx-point]";
     private const string ZoomIn = "[data-cfx-zoom=in]";

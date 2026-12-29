@@ -150,8 +150,8 @@
         return controller;
       },
       resize: () => {
-        requireMounted(); settleChartUpdateMotion(root); hideCrosshair(root, root.querySelector('.cfx-crosshair'));
-        refreshKeyboardNavigation(root); refreshTooltipPosition(root); syncResetControl(root);
+        requireMounted(); settleChartUpdateMotion(root);
+        refreshKeyboardNavigation(root); resetCrosshair(root); refreshTooltipPosition(root); syncResetControl(root);
         return controller;
       },
       dispose: () => { if (!lifetime.disposed) releaseChartLifetime(root); }

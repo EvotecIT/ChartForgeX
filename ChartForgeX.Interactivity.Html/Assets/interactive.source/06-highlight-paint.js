@@ -74,7 +74,7 @@
     return outline;
   };
 
-  const interactionOutlineFootprint = (node) => {
+  const interactionOutlineFootprint = (node, painted = false) => {
     const svg = node?.ownerSVGElement, matrix = svgScreenMatrix(svg);
     if (!matrix) return null;
     let box;
@@ -86,6 +86,12 @@
     }
     box ||= nativeRegionScreenBox(node) || nativeRegionScreenBox(node, node.getBBox());
     if (!box || !Object.values(box).every(Number.isFinite)) return null;
+    // A mark cut by the plot, such as a bar in a zoomed window, is outlined only where it still shows.
+    if (painted) for (const { rect, matrix: own } of nativePaintClips(node) || []) {
+      const projection = svgScreenProjection(svg), clip = screenBounds(rect, projection ? projection.multiply(own) : own);
+      const cut = { left: Math.max(box.left, clip.left), right: Math.min(box.right, clip.right), top: Math.max(box.top, clip.top), bottom: Math.min(box.bottom, clip.bottom) };
+      if (cut.right >= cut.left && cut.bottom >= cut.top) box = cut;
+    }
     const centerX = (box.left + box.right) / 2, centerY = (box.top + box.bottom) / 2;
     const halfWidth = Math.max(5, (box.right - box.left) / 2 + 3), halfHeight = Math.max(5, (box.bottom - box.top) / 2 + 3);
     const inverse = matrix.inverse();

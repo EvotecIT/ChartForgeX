@@ -12,7 +12,7 @@
     if (!node || !focused.matches(':focus-visible') || !keyboardTargetAvailable(node)) {
       clearKeyboardFocusPaint(root); return;
     }
-    const footprint = interactionOutlineFootprint(node);
+    const footprint = interactionOutlineFootprint(node, true);
     if (!footprint) { clearKeyboardFocusPaint(root); return; }
     const { svg, path } = footprint;
     let paint = root._cfxKeyboardFocusPaint;
