@@ -19,6 +19,13 @@
     });
     return Array.from(values.values()).sort((a, b) => a.point - b.point);
   };
+  // Dense series draw fewer marks than they have points, so their own count wins over the drawn marks.
+  const legendPointCount = (item, drawn) => {
+    const series = Array.from(legendSvg(item)?.querySelectorAll('[data-cfx-role="series"]') || [])
+      .find((group) => group.dataset.cfxSeries === item.dataset.cfxSeries);
+    const source = Number(series?.dataset.cfxSourcePoints);
+    return source > 0 && (!drawn || series.dataset.cfxRenderedPoints !== series.dataset.cfxSourcePoints) ? source : drawn;
+  };
   const summaryValue = (value) => value.toLocaleString(undefined, { maximumFractionDigits: 12 });
   const comparisonLegendRows = (node) => {
     const data = node.dataset || {}, kind = (data.cfxKind || '').toLowerCase();
@@ -58,18 +65,23 @@
       const rows = facts.cfxEmpty === 'true' || value === undefined ? [] : [{ name: rowName(source, 'value', 'Value'), value }];
       return rows.concat(mark ? dimensionTooltipRows(mark) : []);
     }
-    const values = legendSeriesValues(item);
+    const values = legendSeriesValues(item), root = item.closest('.cfx-interactive-chart');
+    const kind = (data.cfxKind || '').toLowerCase();
+    // A sum or a latest value says nothing about a cloud of points; how many there are does.
+    if (data.cfxPoint === undefined && (kind === 'scatter' || kind === 'bubble')) {
+      const count = legendPointCount(item, values.length);
+      return count ? [{ name: uiText(root, 'LegendPoints', 'Points'), value: summaryValue(count) }] : [];
+    }
     if (!values.length) return [];
     if (data.cfxPoint !== undefined) {
       const entry = values.find((candidate) => String(candidate.point) === data.cfxPoint);
       return entry ? [{ name: entry.valueLabel, value: entry.formatted !== undefined ? entry.formatted : summaryValue(entry.value) }]
         .concat(mark ? dimensionTooltipRows(mark) : []) : [];
     }
-    const kind = (data.cfxKind || '').toLowerCase();
-    if (totalSeriesKinds.has(kind)) return [{ name: 'Total', value: summaryValue(values.reduce((sum, entry) => sum + entry.value, 0)) }];
+    if (totalSeriesKinds.has(kind)) return [{ name: uiText(root, 'LegendTotal', 'Total'), value: summaryValue(values.reduce((sum, entry) => sum + entry.value, 0)) }];
     if (!trendSeriesKinds.has(kind)) return [];
     const latest = values[values.length - 1];
-    return [{ name: latest.label ? 'Latest (' + latest.label + ')' : 'Latest',
+    return [{ name: latest.label ? uiText(root, 'LegendLatestAt', 'Latest ({label})', { label: latest.label }) : uiText(root, 'LegendLatest', 'Latest'),
       value: latest.formatted !== undefined ? latest.formatted : summaryValue(latest.value) }];
   };
   const renderLegendTip = (tip, item) => {

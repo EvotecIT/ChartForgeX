@@ -53,13 +53,8 @@ function fixture(channel = 'hierarchy', adaptiveScene = false) {
   };
   const section = options => adaptiveScene ? adaptive(options) : make(options);
   const root = section(); root.getBoundingClientRect = () => ({ x: 0, y: 0, left: 0, top: 0, right: 390, bottom: 260, width: 390, height: 260 });
-  document.body.append(root); window.eval(runtime);
-  const controller = window.ChartForgeXCharts.get(root), pending = [], changes = [], errors = [];
-  const callback = (request, signal) => new Promise(resolve => pending.push({ request, signal, resolve }));
-  controller.connectNative(callback, { basis: 'initial', axes: channel === 'hierarchy' ? null : ['x'], ...(channel === 'hierarchy' ? { hierarchy: true } : {}) });
-  root.addEventListener('cfx' + channel + 'change', event => changes.push(event.detail));
-  root.addEventListener('cfx' + channel + 'error', event => errors.push(event.detail));
-  // Observe actual pending listeners, without asserting their names or number.
+  // Observe actual listeners from before the chart mounts, without asserting their names. A chart keeps its own while it lives,
+  // so a request must leave as many as it found.
   const listenerSets = [];
   for (const target of [document, window]) {
     const listeners = new Set(), ids = new WeakMap(), add = target.addEventListener, remove = target.removeEventListener; let sequence = 0; listenerSets.push(listeners);
@@ -68,6 +63,14 @@ function fixture(channel = 'hierarchy', adaptiveScene = false) {
     target.addEventListener = function(type, listener, options) { if (tracked(type)) listeners.add(key(type, listener, options)); return add.call(this, type, listener, options); };
     target.removeEventListener = function(type, listener, options) { if (tracked(type)) listeners.delete(key(type, listener, options)); return remove.call(this, type, listener, options); };
   }
+  const listenerCount = () => listenerSets.reduce((count, listeners) => count + listeners.size, 0);
+  document.body.append(root); window.eval(runtime);
+  const controller = window.ChartForgeXCharts.get(root), pending = [], changes = [], errors = [];
+  const callback = (request, signal) => new Promise(resolve => pending.push({ request, signal, resolve }));
+  controller.connectNative(callback, { basis: 'initial', axes: channel === 'hierarchy' ? null : ['x'], ...(channel === 'hierarchy' ? { hierarchy: true } : {}) });
+  root.addEventListener('cfx' + channel + 'change', event => changes.push(event.detail));
+  root.addEventListener('cfx' + channel + 'error', event => errors.push(event.detail));
+  const resting = listenerCount();
   const control = () => root.querySelector(channel === 'hierarchy' ? '[data-cfx-hierarchy-node=engineering]' : '[data-cfx-x-control=full]');
   const flush = async () => { for (let index = 0; index < 12; index++) await Promise.resolve(); };
   const request = async () => {
@@ -80,7 +83,7 @@ function fixture(channel = 'hierarchy', adaptiveScene = false) {
     await flush();
   };
   return { dom, window, document, root, controller, pending, changes, errors, section, control, request, reply, flush,
-    listeners: () => listenerSets.reduce((count, listeners) => count + listeners.size, 0),
+    listeners: () => listenerCount() - resting, remaining: listenerCount,
     close() { controller.dispose(); dom.window.close(); } };
 }
 for (const adaptiveScene of [false, true]) test(`hierarchy retains the pre-disable control through ${adaptiveScene ? 'adaptive' : 'ordinary'} native commit without aborting its host signal`, async () => {
@@ -151,7 +154,7 @@ for (const disposition of ['disconnect', 'dispose']) test(`${disposition} detach
   try {
     const request = await f.request(), revision = f.controller.sceneRevision;
     if (disposition === 'disconnect') f.controller.connectNative(null, { axes: null }); else f.controller.dispose();
-    assert.equal(request.signal.aborted, true); assert.equal(f.listeners(), 0);
+    assert.equal(request.signal.aborted, true); assert.equal(disposition === 'dispose' ? f.remaining() : f.listeners(), 0);
     f.document.getElementById('elsewhere').focus(); await f.reply(request);
     assert.equal(f.document.activeElement.id, 'elsewhere'); assert.equal(f.controller.sceneRevision, revision); assert.equal(f.changes.length, 0);
   } finally { f.close(); }

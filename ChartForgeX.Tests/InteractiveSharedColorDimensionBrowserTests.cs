@@ -56,7 +56,8 @@ public sealed class InteractiveSharedColorDimensionBrowserTests {
         Assert.Equal(0, await page.Locator("[data-cfx-tooltip-observation='alerts-source']").CountAsync());
         await CaptureAsync(page, "shared-dimensions-missing-" + (bubble ? "bubble" : "scatter"));
         await page.Locator(Legend(0)).FocusAsync();
-        Assert.Equal(0, await page.Locator(".cfx-tooltip dt").CountAsync()); // A whole-series legend has no single size or color fact.
+        // A whole-series legend has no single size or color fact, only the number of its points.
+        Assert.Equal(new[] { "Points", "3" }, await page.Locator(".cfx-tooltip dt, .cfx-tooltip dd").AllInnerTextsAsync());
         AssertNoConsoleErrors(session);
     }
 
