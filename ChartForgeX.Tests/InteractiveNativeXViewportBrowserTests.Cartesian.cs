@@ -29,7 +29,9 @@ public sealed partial class InteractiveNativeXViewportBrowserTests {
         Assert.True(await page.EvaluateAsync<bool>("()=>nativeCallbackFrozen.every(Boolean)&&Object.isFrozen(nativeRequests[0].sourceViewport.y)"));
         await page.Locator(Root).HoverAsync(new LocatorHoverOptions { Position = new Position { X = 1, Y = 1 } });
         await page.Locator("[data-cfx-zoom=in]").ClickAsync(); await WaitForChangesAsync(page, 2);
-        AssertWindow(await page.EvaluateAsync<JsonElement>("()=>chartController.getYWindow()"), 26, 74);
+        // A zoom changes the categories, and the values only where the connection covers nothing else.
+        var (low, high) = axes == "x,y" ? (20d, 80d) : (26d, 74d);
+        AssertWindow(await page.EvaluateAsync<JsonElement>("()=>chartController.getYWindow()"), low, high);
         AssertWindow(await page.EvaluateAsync<JsonElement>("()=>chartController.getXWindow()"), axes == "x,y" ? 2.8 : 0, axes == "x,y" ? 9.2 : 12);
         var pointer = await page.EvaluateAsync<JsonElement>("""
             ()=>{const plot=JSON.parse(chartController.root.dataset.cfxPreparedChart).yProjection.plotBounds,
@@ -43,8 +45,9 @@ public sealed partial class InteractiveNativeXViewportBrowserTests {
         var ratio = (clientY - pointer.GetProperty("top").GetDouble()) / (pointer.GetProperty("bottom").GetDouble() - pointer.GetProperty("top").GetDouble());
         Assert.InRange(Math.Abs(clientY - pointer.GetProperty("y").GetDouble()), 0, 1);
         var anchor = reversed ? 26 + ratio * 48 : 74 - ratio * 48;
+        if (axes == "y") { low = anchor - (anchor - 26) / 1.08; high = anchor + (74 - anchor) / 1.08; }
         var bookmarkY = await page.EvaluateAsync<JsonElement>("()=>chartController.getYWindow()");
-        AssertWindow(bookmarkY, anchor - (anchor - 26) / 1.08, anchor + (74 - anchor) / 1.08);
+        AssertWindow(bookmarkY, low, high);
         var bookmarkX = await page.EvaluateAsync<JsonElement>("()=>chartController.getXWindow()");
         await page.EvaluateAsync("()=>{const root=chartController.root;root.dispatchEvent(new CustomEvent('cfx-capture-state',{detail:{sync:false}}));window.xyBookmark=JSON.parse(root.dataset.cfxInteractionSnapshot);}");
         await CaptureAsync(page, "cartesian-window-" + axes + "-" + width, await page.EvaluateAsync<JsonElement>("()=>({viewport:chartController.getViewport(),snapshot:xyBookmark})"));

@@ -9,6 +9,48 @@ using static ChartForgeX.Tests.InteractiveChartBrowser;
 namespace ChartForgeX.Tests;
 
 public sealed partial class InteractiveChartLifecycleBrowserTests {
+    // The page reacts to a step while the playback that announced it is still running.
+    [BrowserTheory]
+    [InlineData("update")]
+    [InlineData("pause")]
+    [InlineData("disable")]
+    public async Task APageThatAnswersAPlaybackStepStaysInControlOfIt(string answer) {
+        if (!Enabled) return;
+        void Configure(HtmlChartInteractionOptions options, bool playback) {
+            Fit(options);
+            options.Interaction.Enable(ChartInteractionFeatures.StepPlayback);
+            options.Interaction.AddScenario("review", "Measurement review", scenario => scenario.PlaybackDelayMilliseconds(250).LoopPlayback().AutoPlay(false)
+                .AddSeriesStep("samples", "Measured samples").AddSeriesStep("reference", "Reference line"));
+            if (!playback) options.Interaction.Disable(ChartInteractionFeatures.StepPlayback);
+        }
+        await using var session = await OpenAsync(Readings().ToInteractiveHtmlPage(options => Configure(options, true)), 820, 780);
+        var page = session.Page;
+        await BindControllerAsync(page);
+        await page.EvaluateAsync("""
+            ({html,answer})=>{
+                const root=chartController.root;window.playbackSteps=0;
+                root.addEventListener('cfxscenariostep',()=>{
+                    if(++playbackSteps!==1) return;
+                    if(answer==='pause') root.dispatchEvent(new CustomEvent('cfx-pause-scenario'));
+                    else chartController.update(html);
+                });
+            }
+            """, new { answer, html = Readings().ToInteractiveHtmlFragmentWithoutAssets(options => Configure(options, answer != "disable")) });
+        await ScenarioCommandAsync(page, "cfx-set-scenario", new { scenarioId = "review" });
+        await ScenarioCommandAsync(page, "cfx-play-scenario", new { scenarioId = "review" });
+        if (answer == "update") {
+            await page.WaitForFunctionAsync("()=>playbackSteps>=2");
+            await ScenarioCommandAsync(page, "cfx-pause-scenario");
+        }
+        var steps = await page.EvaluateAsync<int>("()=>playbackSteps");
+        await page.WaitForTimeoutAsync(800);
+        Assert.Equal(steps, await page.EvaluateAsync<int>("()=>playbackSteps"));
+        Assert.Equal("review", await page.Locator(Root).GetAttributeAsync("data-cfx-active-scenario"));
+        Assert.NotNull(await page.Locator(Root).GetAttributeAsync("data-cfx-active-scenario-step"));
+        Assert.Equal("paused", await page.Locator(Root).GetAttributeAsync("data-cfx-scenario-playback"));
+        AssertNoConsoleErrors(session);
+    }
+
     [BrowserFact]
     public async Task DocumentedScenarioCommandsDriveVisibleControlsAndRespectDisabledFeatures() {
         if (!Enabled) return;

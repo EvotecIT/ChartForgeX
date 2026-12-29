@@ -340,12 +340,12 @@
       listenChart(root, stage, 'wheel', (event) => {
         if (!hasFeature(root, 'Zoom') || standaloneZoomDeclined(root)) return;
         const point = logicalChartPointer(root, event);
-        if (standaloneViewport(root)) {
-          const plot = root._cfxDataProjection.plotBounds;
+        if (standaloneViewport(root) || cartesianViewportConnected(root) && chartXProjection(root)) {
+          const plot = chartXProjection(root).plotBounds;
           if (!point || point.x < plot.x || point.x > plot.x + plot.width || point.y < plot.y || point.y > plot.y + plot.height || !event.deltaY) return;
           if (wheelZoomNeedsModifier(root, event)) return;
           event.preventDefault();
-          zoomStandaloneViewport(root, event.deltaY < 0 ? 1.08 : 1 / 1.08, point.x, point.y, event.shiftKey ? ['y'] : ['x']);
+          zoomBy(root, event.deltaY < 0 ? 1.08 : 1 / 1.08, point.x, point.y, false, event.shiftKey);
           return;
         }
         // A polar plot leaves Ctrl and ⌘ to the browser, unless the page asked for them to zoom.

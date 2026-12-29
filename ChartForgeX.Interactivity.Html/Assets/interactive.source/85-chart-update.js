@@ -89,7 +89,8 @@
       laneFocus: chartFeature('schedule')?.captureFocus(root, active),
       highlight: captureHostHighlight(root, sameSource),
       ownedFocus: !!active && root.contains(active), comparePage: root._cfxComparePage,
-      legendOverflow: captureLegendOverflow(root, sameSource), viewport: getState(root)
+      legendOverflow: captureLegendOverflow(root, sameSource), viewport: getState(root),
+      mode: root.dataset.cfxMode, scenario: hasFeature(root, 'Scenarios') ? capturedScenario(root) : null, movedFits: movedFits(root)
     };
   };
   const installChartSection = (root, next) => {
@@ -110,7 +111,9 @@
     else chartFeature('shared-legend')?.sync(root, chartFeatureKernel);
   };
   const restoreChartUpdateState = (root, state, nativeCommit = false) => {
-
+    applyMode(root, state.mode);
+    // A scenario the new drawing no longer offers gives way to the drawing's own.
+    if (state.scenario && (!state.scenario.id || scenarioRoute(root, state.scenario.id))) restoreScenario(root, state.scenario);
     applySelectionSetByTargets(root, state.selected, true);
     root._cfxComparePage = state.comparePage;
     for (const target of state.muted) { const resolved = resolveSeriesTarget(root, target); if (resolved) setSeriesMuted(root, resolved, true); }

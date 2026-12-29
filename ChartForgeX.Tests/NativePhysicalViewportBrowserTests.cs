@@ -49,7 +49,8 @@ public sealed partial class NativePhysicalViewportBrowserTests {
         Window(window.GetProperty(horizontal ? "x" : "y"), 0, 100);
         await page.Locator(".cfx-interactive-chart").HoverAsync(new LocatorHoverOptions { Position = new Position { X = 1, Y = 1 } });
         await page.Locator("[data-cfx-zoom=in]").ClickAsync(); await Pending(page, 3);
-        Assert.Equal(new[] { horizontal ? "y" : "x", secondary }, (await page.EvaluateAsync<JsonElement>("()=>pendingPhysical[2].request.axes"))
+        // A zoom of the view asks for the categories only, whatever value axes the connection covers.
+        Assert.Equal(new[] { horizontal ? "y" : "x" }, (await page.EvaluateAsync<JsonElement>("()=>pendingPhysical[2].request.axes"))
             .EnumerateArray().Select(axis => axis.GetString()));
         var acceptedBasis = await page.EvaluateAsync<string>("()=>physicalReplies[1].basis");
         Assert.Equal(acceptedBasis, await page.EvaluateAsync<string>("()=>pendingPhysical[2].request.basis"));

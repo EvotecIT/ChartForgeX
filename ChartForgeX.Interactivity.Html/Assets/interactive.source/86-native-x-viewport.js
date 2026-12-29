@@ -44,9 +44,9 @@
       }
     });
   };
-  const requestXViewportZoom = (root, factor, logicalX, logicalY) => {
+  const requestXViewportZoom = (root, factor, logicalX, logicalY, values) => {
     if (polarViewportConnected(root)) { requestPolarViewportZoom(root, factor, logicalX, logicalY); return; }
-    if (cartesianViewportConnected(root)) { requestCartesianViewportZoom(root, factor, logicalX, logicalY); return; }
+    if (cartesianViewportConnected(root)) { requestCartesianViewportZoom(root, factor, logicalX, logicalY, values); return; }
     const plot = chartXProjection(root)?.plotBounds;
     if (!plot || !Number.isFinite(factor) || factor <= 0) return;
     const anchor = Number.isFinite(logicalX) ? clamp(logicalX, plot.x, plot.x + plot.width) : plot.x + plot.width / 2;

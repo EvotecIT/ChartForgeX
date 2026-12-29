@@ -13,9 +13,10 @@ function runtime(axes = ['x', 'y', 'secondaryY']) {
   const root = {dataset:{cfxPreparedChart:JSON.stringify(meta)}};
   const binding = {axes:Object.freeze([...axes]),legacy:false}, requests = [];
   const api = new Function('nativePreparationBinding','requestNativePreparation','chartXProjection','suspendPointerReadout',
-    'emitSync','getState','clamp',source + '\nreturn {nativeViewportAxes,requestNativeCartesianWindow,requestCartesianViewportZoom,requestViewportReset,nativeViewportChanged,nativeViewportWindows};')(
+    'emitSync','getState','clamp','standaloneVertical',source + '\nreturn {nativeViewportAxes,requestNativeCartesianWindow,requestCartesianViewportZoom,requestViewportReset,nativeViewportChanged,nativeViewportWindows};')(
       () => binding, (_,channel,payload,hooks) => {requests.push({channel,payload,hooks});return true;}, () => meta.xProjection,
-      () => {}, () => {}, () => ({}), (value,minimum,maximum) => Math.max(minimum,Math.min(maximum,value)));
+      () => {}, () => {}, () => ({}), (value,minimum,maximum) => Math.max(minimum,Math.min(maximum,value)),
+      name => name === 'y' || name === 'secondaryY');
   return {api,root,binding,meta,requests};
 }
 
@@ -34,6 +35,19 @@ test('a reversed secondary-Y gesture uses vertical logical bounds without opting
   assert.deepEqual(payload.axes,['secondaryY']); assert.equal(Object.isFrozen(payload.axes),true);
   assert.equal(payload.top,70); assert.equal(payload.bottom,170);
   assert.equal('left' in payload,false); assert.equal('right' in payload,false);
+});
+
+test('a category zoom asks for the full moved value range with finite bounds, even for very large values', () => {
+  const {api,root,meta,requests} = runtime(['x','y']);
+  for (const scale of [1,1e305]) {
+    Object.assign(meta.yProjection,{transformedMinimum:20*scale,transformedMaximum:30*scale,transformedFullMaximum:100*scale,
+      minimum:20*scale,maximum:30*scale,fullMaximum:100*scale});
+    root.dataset.cfxPreparedChart=JSON.stringify(meta); root._cfxMovedFits=['y'];
+    api.requestCartesianViewportZoom(root,2);
+    const payload=requests.pop().payload;
+    assert.deepEqual(payload.axes,['x','y']);
+    assert.ok(Math.abs(payload.top-(20-2000))<1e-6); assert.ok(Math.abs(payload.bottom-(220+2000))<1e-6);
+  }
 });
 
 test('secondary source windows use their own captured transform even with an ambiguous generic value projection', () => {
