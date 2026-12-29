@@ -50,7 +50,7 @@ internal static partial class TopologyEdgeRouter {
         var sourceCaption = CaptionBox(chart, source);
         var targetCaption = CaptionBox(chart, target);
         var obstacles = RouteObstacles(chart, source.Id, target.Id, routeIdentity, includeCaptions: true, additionalCaptionObstacles: additionalCaptionObstacles, routingUnits: routingUnits);
-        var existingSegments = RouteSegments(chart, routeIdentity, allowDensePlan, sharedTerminalsFanOut: true);
+        var existingSegments = RouteSegments(chart, routeIdentity, allowDensePlan, sourceFansOut: true, targetFansOut: true);
         var portedEdge = TopologyLayoutEngine.Clone(edge);
         if (portedEdge.SourcePort == TopologyEdgePort.Auto) portedEdge.SourcePort = BoundarySide(source, sourcePoint, routingUnits);
         if (portedEdge.TargetPort == TopologyEdgePort.Auto) portedEdge.TargetPort = BoundarySide(target, targetPoint, routingUnits);
@@ -95,13 +95,23 @@ internal static partial class TopologyEdgeRouter {
         return candidates
             .GroupBy(candidate => RouteKey(candidate.Points), StringComparer.Ordinal)
             .Select(group => group.OrderBy(candidate => candidate.Corridor, StringComparer.Ordinal).First())
-            .Select(candidate => BuildPlan("ObstacleAvoidingOrthogonal", candidate.Corridor, candidate.Points, obstacles, existingSegments, edge, candidates.Count, chart.TextMeasurement, includeLabels, chart.RenderOptions?.ResolvedEdgeLabelScale ?? 1))
+            .Select(candidate => BuildPlan("ObstacleAvoidingOrthogonal", candidate.Corridor, candidate.Points, obstacles, ComparedSegments(candidate), edge, candidates.Count, chart.TextMeasurement, includeLabels, chart.RenderOptions?.ResolvedEdgeLabelScale ?? 1))
             // Best-effort obstacle clearance must not prefer a route that runs beside either endpoint.
             .OrderBy(plan => EndpointAttachmentFailures(plan.Points, source, target))
             .ThenBy(plan => RouteScore(plan, IsSingleBend(plan.Diagnostics.Corridor) ? unported : portedEdge, readable, sourceCaption, targetCaption, routingUnits))
             .ThenBy(plan => RouteLength(plan.Points))
             .ThenBy(plan => RouteKey(plan.Points), StringComparer.Ordinal)
             .First();
+
+        // Ends fan out along their recorded port. A single bend may leave a recorded port for another side, where nothing
+        // moves it off a line that already meets the box there, so that end is compared with those lines too.
+        RouteSegmentSet ComparedSegments(RouteCandidate candidate) {
+            if (!IsSingleBend(candidate.Corridor)) return existingSegments;
+            var last = candidate.Points.Count - 1;
+            var sourceFansOut = PortSegmentPenalty(edge.SourcePort, candidate.Points, 0, 1, true) == 0;
+            var targetFansOut = PortSegmentPenalty(edge.TargetPort, candidate.Points, last, last - 1, false) == 0;
+            return sourceFansOut && targetFansOut ? existingSegments : RouteSegments(chart, routeIdentity, allowDensePlan, sourceFansOut, targetFansOut);
+        }
     }
 
     private const string SingleBendCorridor = "single-bend-";
@@ -445,9 +455,9 @@ internal static partial class TopologyEdgeRouter {
         }
     }
 
-    // Terminal legs that meet the routed edge at a shared card are fanned apart after routing, so they do not
+    // Terminal legs that meet an end of the routed edge that fans out are moved apart after routing, so they do not
     // make a straight approach look crowded when the corridor search compares candidates.
-    private static RouteSegmentSet RouteSegments(TopologyChart chart, TopologyEdge routedEdge, bool allowDensePlan = true, bool sharedTerminalsFanOut = false) {
+    private static RouteSegmentSet RouteSegments(TopologyChart chart, TopologyEdge routedEdge, bool allowDensePlan = true, bool sourceFansOut = false, bool targetFansOut = false) {
         var nodes = TopologyGroupEndpoints.ResolveShared(chart);
         var segments = new RouteSegmentSet.Builder(chart.Edges.Count);
         var plan = allowDensePlan ? TopologyDenseRoutePlanner.Plan(chart) : null;
@@ -456,16 +466,18 @@ internal static partial class TopologyEdgeRouter {
             if (!nodes.ContainsKey(edge.SourceNodeId) || !nodes.ContainsKey(edge.TargetNodeId)) continue;
             var points = ComparedRoute(chart, edge, nodes, plan);
             // Edges between the same two cards are parallel routes, not a fan, and still have to stay apart.
-            var fans = sharedTerminalsFanOut && !(SharesEndpoint(routedEdge, edge.SourceNodeId) && SharesEndpoint(routedEdge, edge.TargetNodeId));
-            var skipFirst = fans && SharesEndpoint(routedEdge, edge.SourceNodeId);
-            var skipLast = fans && SharesEndpoint(routedEdge, edge.TargetNodeId);
+            var parallel = SharesEndpoint(edge.SourceNodeId) && SharesEndpoint(edge.TargetNodeId);
+            var skipFirst = !parallel && FansOutAt(edge.SourceNodeId);
+            var skipLast = !parallel && FansOutAt(edge.TargetNodeId);
             segments.Add(points, skipFirst, skipLast);
         }
 
         return segments.Build();
 
-        static bool SharesEndpoint(TopologyEdge routed, string nodeId) =>
-            string.Equals(routed.SourceNodeId, nodeId, StringComparison.Ordinal) || string.Equals(routed.TargetNodeId, nodeId, StringComparison.Ordinal);
+        bool SharesEndpoint(string nodeId) => IsSource(nodeId) || IsTarget(nodeId);
+        bool FansOutAt(string nodeId) => sourceFansOut && IsSource(nodeId) || targetFansOut && IsTarget(nodeId);
+        bool IsSource(string nodeId) => string.Equals(routedEdge.SourceNodeId, nodeId, StringComparison.Ordinal);
+        bool IsTarget(string nodeId) => string.Equals(routedEdge.TargetNodeId, nodeId, StringComparison.Ordinal);
     }
 
     // Every edge is scored against every other edge, so a planned route is read in place instead of copied.

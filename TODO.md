@@ -54,8 +54,6 @@ Grammar coverage is broad; the remaining work is fidelity. The reference is Merm
 
 Every row of the [support matrix](docs/mermaid-support-matrix.md) lists its accepted and rejected fixtures, and the browser comparison covers every family in light and dark.
 
-- [ ] **Links that leave a group with its own direction.** The general topology router draws them, and one can start on top of another line at the same box (`er-retained-subgraph`). Done when each link has its own place on the box, without changing other topology pictures.
-
 ## Diagram interchange
 
 - [ ] **Follow up with editable Visio export.** Once the import profile is qualified, project it through the existing [OfficeIMO.ChartForgeX bridge](https://github.com/EvotecIT/OfficeIMO/tree/master/OfficeIMO.ChartForgeX). Verify that Visio reopens the result with editable shapes, groups, and connected edges.
