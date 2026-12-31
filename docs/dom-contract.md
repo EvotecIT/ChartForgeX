@@ -57,6 +57,8 @@ A scatter still draws every plain marker at its place, but writes neighbouring o
 
 Straight and stepped lines and areas of such a series keep the first, lowest, highest and last point of each eighth of a pixel along the axis, so nothing moves by as much as that. Smooth and dashed lines keep every vertex.
 
+Vertical and horizontal bars of such a series that are thinner than one pixel are one `<path data-cfx-role="bar">` (or `horizontal-bar`). Bars in the same eighth of a pixel become the area they cover together, so the lowest and highest values stay visible. Stacked bars, and bars with a pattern, a gradient or the solid or capsule style, keep an element each.
+
 Outputs made to be read describe every point at any length: `chart.ToSvg(new VisualSvgOptions().WithEnhanceHooks(), idScope)` at the chart's own size and theme, the SVG and regions of `Prepare(context)` for a chart or a grid, and interactive HTML.
 
 ### Enhance hooks

@@ -165,6 +165,9 @@ internal static partial class VisualCartesianCompiler {
         var width = layout.Width;
         var offset = layout.Offset;
         var labelStyle = SeriesLabelStyle(chart, context, series, colors);
+        var axis = ChartCartesianOrientation.ValueAxis(chart, series.ValueAxis);
+        var style = chart.Options.Bars.ResolvePreparedVisualStyle();
+        var plain = PlainBars.Create(chart, context, builder, stacks, index, colors, width, obstacles, horizontal: false);
         for (var pointIndex = 0; pointIndex < series.RenderPoints.Count; pointIndex++) {
             var point = series.RenderPoints[pointIndex];
             var stack = stacks.Point(index, pointIndex);
@@ -176,10 +179,10 @@ internal static partial class VisualCartesianCompiler {
                 left = histogramLeft;
                 barWidth = histogramWidth;
             }
-            var axis = ChartCartesianOrientation.ValueAxis(chart, series.ValueAxis);
             var direction = MappedBarDirection(axis, stack.Value, baseY, y);
             var bounds = series.IsHistogramDensity ? new ChartRect(left, Math.Min(y, baseY), barWidth, Math.Abs(baseY - y))
-                : VerticalBarBounds(chart.Options.Bars.ResolvePreparedVisualStyle(), left, barWidth, baseY, y, direction);
+                : VerticalBarBounds(style, left, barWidth, baseY, y, direction);
+            if (plain?.TryAdd(pointIndex, bounds) == true) continue;
             var resolvedLabel = ((CartesianLabels)labels).PointLabel(chart, series, pointIndex, labelStyle);
             using (PointGroup(builder, series, index, pointIndex, bounds, resolvedLabel, chart.Options.Labels, stack)) {
                 if (series.IsHistogramDensity) DrawDensityHistogramSurface(chart, context, builder, series, index, pointIndex, bounds, colors);
@@ -190,6 +193,7 @@ internal static partial class VisualCartesianCompiler {
             obstacles.Add(new LabelObstacle(PointId(index, pointIndex), bounds));
             AddLabel(chart, context, series, index, pointIndex, new ChartPoint(left + barWidth / 2, y), bounds, resolvedLabel, labels, barDirection: direction);
         }
+        plain?.Flush();
     }
 
     private static (double Width, double Offset, double CaptionWidth) ResolveBarLayout(Chart chart, VisualRenderContext context, ChartRect plot, ChartBarCoordinateMap coordinates, ChartMapper map, ChartStackLayout stacks, int index) {

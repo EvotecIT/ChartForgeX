@@ -14,12 +14,14 @@ internal static partial class VisualCartesianCompiler {
         var series = chart.Series[index];
         var layout = ResolveHorizontalBarLayout(chart, context, plot, map, stacks, index);
         var height = layout.Height; var offset = layout.Offset;
+        var plain = PlainBars.Create(chart, context, builder, stacks, index, colors, height, obstacles, horizontal: true);
         for (var item = 0; item < series.RenderPoints.Count; item++) {
             var point = series.RenderPoints[item]; var stack = stacks.Point(index, item);
             var startX = stack.Base == 0 ? map.XBaseline() : map.X(stack.Base); var endX = map.X(stack.End);
             var y = map.Y(point.X) + offset;
             var direction = MappedBarDirection(ChartCartesianOrientation.ValueAxis(chart, series.ValueAxis), stack.Value, startX, endX, horizontal: true);
             var bounds = VisibleSegmentBounds(chart, new ChartRect(Math.Min(startX, endX), y - height / 2, Math.Abs(endX - startX), height), direction, horizontal: true);
+            if (plain?.TryAdd(item, bounds) == true) continue;
             var label = ResolveObservationLabel(chart, context, series, item, colors, format => format("value", point.Y));
             using (ObservationGroup(builder, series, index, item, item, 1, bounds, label, stack, ("category", point.X), ("value", point.Y), ("base", stack.Base)))
                 DrawBarSurface(chart, context, builder, series, item, bounds, PointColor(series, index, item, colors), colors, "horizontal-bar", horizontal: true, direction: direction,
@@ -28,6 +30,7 @@ internal static partial class VisualCartesianCompiler {
             obstacles.Add(new LabelObstacle(PointId(index, item), bounds));
             AddHorizontalLabel(chart, context, series, index, item, new ChartPoint(endX, y), bounds, point.Y, direction, label, labels);
         }
+        plain?.Flush();
     }
 
     private static (double Height, double Offset, double Pitch) ResolveHorizontalBarLayout(Chart chart, VisualRenderContext context, ChartRect plot, ChartMapper map, ChartStackLayout stacks, int index) {
