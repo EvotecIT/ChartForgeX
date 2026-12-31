@@ -125,7 +125,7 @@ A standalone SVG embeds the font its text uses, which is most of the size of a s
 fonts, leave them out:
 
 ```csharp
-var svg = chart.ToSvg(new VisualSvgOptions("latency").WithoutProductFonts());
+var svg = chart.Prepare(context).ToSvg(new VisualSvgOptions("latency").WithoutProductFonts());
 ```
 
 The text still names Archivo, so register `ChartFontAssets.StyleSheet` once on the page. To use the page's own font instead, choose

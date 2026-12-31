@@ -249,7 +249,7 @@ Point-color ranges keep compact peak-window bar cards readable without one call 
 var peakHours = new Chart()
     .DashboardBarPanelStyle()
     .HighlightXAxisRange(7.5, 11.5, ChartColor.FromHex("#DE442F"), opacity: 0.08, label: "review-peak-window")
-    .Bar("Reviews", new[] { 3d, 1, 3, 1, 0, 0, 0, 9, 10, 9, 7 }, ChartColor.FromHex("#D9DCE3"));
+    .Bar("Reviews", ChartPoints.FromValues(3, 1, 3, 1, 0, 0, 0, 9, 10, 9, 7), ChartColor.FromHex("#D9DCE3"));
 
 peakHours.Series[0].PointColorRange(7, 4, ChartColor.FromHex("#DE442F"));
 ```
@@ -261,9 +261,9 @@ var departments = new Chart()
     .Title("Employer by Department")
     .DashboardStackedRowStyle(showTotals: true)
     .XLabels("Engineering", "Maintenance", "Human Resources", "IT")
-    .HorizontalBar("All employee", new[] { 68d, 62, 65, 70 }, ChartColor.FromHex("#7057E6"))
-    .HorizontalBar("Terminated", new[] { 25d, 28, 27, 25 }, ChartColor.FromHex("#5FD3D9"))
-    .HorizontalBar("New hires", new[] { 14d, 12, 13, 15 }, ChartColor.FromHex("#FFB05C"));
+    .HorizontalBar("All employee", ChartPoints.FromValues(68, 62, 65, 70), ChartColor.FromHex("#7057E6"))
+    .HorizontalBar("Terminated", ChartPoints.FromValues(25, 28, 27, 25), ChartColor.FromHex("#5FD3D9"))
+    .HorizontalBar("New hires", ChartPoints.FromValues(14, 12, 13, 15), ChartColor.FromHex("#FFB05C"));
 ```
 
 Multi-line trend cards can pair premium strokes with a reusable focus marker:
@@ -273,9 +273,9 @@ var attendance = new Chart()
     .Title("Attendance Rate")
     .DashboardTrendPanelStyle(showLegend: true)
     .XLabels("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul")
-    .SmoothLine("On-time", new[] { 21d, 23, 25, 37, 31, 28, 47 }, ChartColor.FromHex("#7057E6"))
-    .SmoothLine("Late attend", new[] { 24d, 20, 28, 22, 30, 34, 39 }, ChartColor.FromHex("#FFB05C"))
-    .SmoothLine("Absent", new[] { 18d, 22, 17, 14, 23, 20, 31 }, ChartColor.FromHex("#5FD3D9"))
+    .SmoothLine("On-time", ChartPoints.FromValues(21, 23, 25, 37, 31, 28, 47), ChartColor.FromHex("#7057E6"))
+    .SmoothLine("Late attend", ChartPoints.FromValues(24, 20, 28, 22, 30, 34, 39), ChartColor.FromHex("#FFB05C"))
+    .SmoothLine("Absent", ChartPoints.FromValues(18, 22, 17, 14, 23, 20, 31), ChartColor.FromHex("#5FD3D9"))
     .DashboardTrendFocus(4, 37, "Apr", ChartColor.FromHex("#7057E6"), ChartDataLabelPlacement.Right);
 ```
 

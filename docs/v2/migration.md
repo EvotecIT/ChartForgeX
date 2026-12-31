@@ -4,7 +4,7 @@ description: "Upgrade to the current ChartForgeX packages: what changed in prepa
 
 # ChartForgeX consumer migration
 
-Upgrading an existing project? Move every ChartForgeX package to the same version, build, and then work through the changes below. Each one names what changed and what to write instead. The newest changes come first.
+Upgrading an existing project? Move every ChartForgeX package to the same version, build, and then work through the changes below. Each one names what changed and what to write instead. The newest changes come first, and each section names the release that made the change, so skip the ones your project is already past. Samples use the current names, except those marked 4.x or 5.7.
 
 Coming from 4.x? Start with the [5.0 upgrade guide](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/v5/migration.md). It puts the changes most projects hit first, with 4.x and 5.0 code side by side, and lists the behaviour changes the compiler does not catch.
 
@@ -34,7 +34,7 @@ A child method is now named by its noun alone, in every package: charts, topolog
 
 5.7:
 
-```csharp
+```csharp 5.7
 topology.AddNode("db", "Orders", 60, 80, TopologyNodeKind.Database, TopologyHealthStatus.Healthy, groupId: "core", subtitle: "SQL")
     .AddAutoNode("api", "API", status: TopologyHealthStatus.Warning)
     .AddEdge("api-db", "api", "db", "reads", status: TopologyHealthStatus.Healthy);
@@ -56,7 +56,7 @@ topology.Node("db", "Orders", 60, 80, n => n.Kind(TopologyNodeKind.Database).Sta
 
 5.7:
 
-```csharp
+```csharp 5.7
 var chart = Chart.Create()
     .Title("CPU")
     .AddLine("web-01", points)
@@ -105,17 +105,24 @@ Text files are UTF-8 without a byte order mark, a missing folder is created inst
 
 ### Changes the compiler does not catch
 
-- **Forced colours.** SVG and HTML output now gives each categorical colour its own texture or dash when the reader uses a forced-colours mode such as Windows High Contrast. Files with two or more series colours contain an extra `<style>` rule set and pattern definitions. Nothing changes in ordinary light and dark rendering or in PNG. `ToCompactSvg()`, `RenderWidths` and stories leave them out.
-- **Theme character.** `VisualTheme` can now set the bar style and a pattern, marker and dash per series. The built-in themes set none, so existing charts look the same.
+- **Forced colours.** SVG and HTML output now gives each categorical colour its own texture or dash when the reader uses a forced-colours mode such as Windows High Contrast. Every family follows, also gauges, one-line charts, diagrams and visual blocks: surfaces take the page colour and the first series the text colour. SVG files contain an extra `<style>` rule set, and pattern definitions from the second colour on. Nothing changes in ordinary light and dark rendering or in PNG. `ToCompactSvg()`, `RenderWidths` and stories leave them out.
+- **Dates on an axis.** An axis nobody configured writes dates when all its points were made from `DateTime`; it used to write day numbers such as 46,040. A scale, value format, numeric tick step or label of your own still wins, and one numeric point keeps the axis numeric. `x.Scale(ChartScaleKind.Linear)` brings the numbers back.
+- **Theme character.** `VisualTheme` can now set the bar style, a pattern, marker and dash per series, the title alignment, the legend position and the size of a donut's hole. The built-in themes keep the earlier look.
+- **Markers of a themed line.** A marker shape from the theme or the series now shows on the line and in the legend. It used to show in the legend alone. `Lines(l => l.MarkerMode(ChartLineMarkerMode.None))` removes both.
+- **Card shadows** take at most half the padding, so titles keep their distance from the card's edge and the card is larger.
+- **Unfilled ranges.** The track of a gauge, ring or progress bar takes a tint of the text colour when the theme's neutral can hardly be told from what lies behind it. In Graphite this shows on light progress bars without a card.
+- **Two Paretos** in one chart draw their cumulative lines in different colours.
 - **Stored enum numbers.** `TopologyIconValidationSeverity` and `RasterImageFormat` members have other numbers in `VisualDiagnosticSeverity` and `OutputFormat`, so convert stored numbers to names before you upgrade.
 - **Local references on schedules.** Classic Gantt charts and timelines draw authored clock times. `VerticalLine`, `VerticalBand` and `XDateLabels` with `DateTimeKind.Local` values now do the same there, instead of being shifted to UTC. Other charts still treat them as instants. In timeline markup a date with an offset is read as UTC instead of the machine's time zone.
 - **References outside the axis.** A line or band wholly outside an authored axis range is no longer drawn at the edge of the plot. Its group stays, says so in its description, and preparation reports `annotation.outside-scale`. A band that crosses the edge is cut there.
 - **An authored maximum below the data** stays the upper end of the axis. The automatic minimum moves below it.
 - **A second Pareto** joins the categories already on the X axis by label. One with other categories throws `ArgumentException` before the chart changes.
 - **Equal values** draw a line at the mean instead of failing in `StandardDeviationBand`.
-- **Dense bars.** Static drawings write 4,096 or more bars thinner than a pixel as [one path](https://chartforgex.com/docs/dom-contract/#dense-series-in-static-drawings).
+- **Dense bars.** Static drawings write 4,096 or more bars thinner than a pixel as [one path](https://chartforgex.com/docs/dom-contract/#dense-series-in-static-drawings). They render darker than before, because the path covers a pixel once instead of blending many faint bars.
 
 ## Mermaid diagrams keep ranks on one line
+
+*Changed in 5.7.*
 
 Layered Mermaid diagrams now look the way Mermaid.js draws them. If a host relied on the earlier defaults:
 
@@ -132,6 +139,8 @@ Layered Mermaid diagrams now look the way Mermaid.js draws them. If a host relie
 - **Text on a node's own `BackgroundColor`** changes to black or white when the theme's text colour falls below 4.5:1 on that fill. So does an edge label on a group's own `BackgroundColor`. Set `LabelColor` to choose the colour yourself.
 
 ## Fluent methods named after properties
+
+*Changed in 5.0.*
 
 ChartForgeX 5.0 generates its fluent methods from the model properties, the way CanopyX, ConsoleMonster and HtmlForgeX do. A method has the property's name and no `With` prefix, settings that belong together live in one settings object you configure through a callback, and an object initializer or a plain assignment sets the same property. `Configure*` methods are gone: the callback method is named after the settings object.
 
@@ -177,6 +186,8 @@ What behaves differently:
 The [fluent API map](fluent-api-map.md) lists every renamed method and moved property.
 
 ## One name for each thing
+
+*Changed in 5.0.*
 
 5.0 also settles names and removes duplicate routes, so each task has one spelling. Rename as follows; the compiler finds every call.
 
@@ -229,6 +240,8 @@ The [fluent API map](fluent-api-map.md) lists every renamed method and moved pro
 
 ## Shared theme mode, tone and icon types
 
+*Changed in 5.0.*
+
 ChartForgeX now uses the `ThemeMode`, `Tone` and `Icon` types that every Evotec rendering engine shares. They live in the `ChartForgeX` namespace, so code in a `ChartForgeX.*` namespace needs no new `using`; other code adds `using ChartForgeX;`. Rename the old types and values:
 
 | Old | New |
@@ -254,6 +267,8 @@ What behaves differently:
 
 ## One diagram theme
 
+*Changed in 4.0.*
+
 Mermaid's `default` and `dark` themes now select the native Graphite theme in light or dark mode, the same as source without a theme. Flowcharts no longer turn lavender with yellow clusters, Sequence participants no longer pick up Mermaid's pastel and grey preset paints or drop shadows, and the dark preset's `#333` canvas is gone. The named alternatives `base`, `forest`, `neutral`, `neo`, `neo-dark` and the `redux` family remain explicit opt-ins and render as before. Authored `themeVariables`, `classDef`, `style` and host themes still take precedence over the defaults.
 
 Every diagram family draws on the theme's card surface, like a Graphite chart: white in light mode and the dark card in dark mode, instead of the page grey. Node surfaces step four percent from the card toward the ink, so cards read as raised in both modes. Diagram headings use the shared chart scale, 17 pixels wide and 15 compact, instead of a fixed 20-pixel minimum; node and edge captions keep their 13-pixel minimum.
@@ -268,6 +283,8 @@ Venn set captions slide into their set's exclusive region and keep clear of the 
 This is a visible change for any output that relied on the Mermaid presets or the fixed frames. Regenerate visual baselines deliberately after reviewing both modes.
 
 ## Product typography
+
+*Changed in 4.0.*
 
 The shared product face is Archivo, replacing the Calibri/Carlito chart defaults and the separate gallery font alias. JetBrains Mono supplies technical text. Use `ChartFontStacks.ProductSans` and `ChartFontStacks.ProductMono` for the complete stacks. The core package bundles native TrueType and matching browser WOFF2 faces; consumers no longer need to register gallery Carlito files to reproduce the default typography. Custom font requests remain explicit.
 
@@ -289,6 +306,8 @@ Shared SVG categorical bindings use `--hfx-color-chart-series-1..10` and `--hfx-
 
 ## Layout and authoring changes
 
+*Changed in 4.0.*
+
 In Layered layouts a `TopologyGroup` with a width and height but no coordinates is now placed automatically, with that size as its minimum. Earlier versions drew every such group at the origin, on top of each other. Set `X` and `Y` on the group to fix it in place. Automatic nodes also follow their edges when only part of the chart has authored coordinates.
 
 Automatic Swimlane layouts now honor existing `TopologyGroup.LayoutDirection` when it differs from the inherited direction. Such diagrams use the existing recursive native group composer: the local region follows its authored direction and preserves membership/containment, while process ranks are no longer globally aligned across every responsibility. Leave the direction null, or equal to its inherited/global direction, to retain the incumbent shared-rank lane path. Source links from a member to outside the group retain the existing parent-direction inheritance; a shell-to-shell handoff does not erase a local direction.
@@ -306,6 +325,8 @@ Word cloud terms are horizontal by default; the previous default tilted some ter
 Funnel and Pyramid charts now show their stage captions by default, because neither has a legend or axis to name its stages. This is a visible change: a chart that relied on the old opt-in default gains captions and gives its stages correspondingly less room. Call `DataLabels(false)` on the chart, or `ShowDataLabels(false)` on the series, to keep the previous caption-free output.
 
 ## Unified authoring contracts
+
+*Changed in 3.0.*
 
 ### Series paint and text callbacks
 
@@ -391,6 +412,8 @@ Connected hosts can also use `HtmlInteractiveChartRenderer.PrepareSection(chart,
 
 ## Cartesian viewport preparation
 
+*Changed in 3.0.*
+
 Native and HTML preparation accept one nullable `ChartCartesianViewport` input. Wrap an X-only window instead of passing `ChartAxisWindow` directly:
 
 ```csharp
@@ -419,6 +442,8 @@ An explicit topology node `LabelColor` applies to its title and subtitle, includ
 
 ## Explicit scale and time policies
 
+*Changed in 3.1.*
+
 `ChartAxis.LogarithmBase` applies to logarithmic and symmetric logarithmic transforms; base ten stays the default. `LogarithmicScale(base, ChartLogarithmicDomain.Negative)` explicitly selects a negative-only domain. Zero, opposite-sign values and incompatible bounds reject instead of disappearing under clipping. Clear old positive bounds before changing their sign. Source coordinates and reversal retain their existing meaning.
 
 `ChartAxis.TimeSpacing` opts a time axis into ordinal observations or explicit calendar bands. Null preserves existing elapsed spacing and output. Remove this policy before switching to another mathematical scale, and remove `TimeSessions` before selecting it. `ChartTimeTickUnit.Year` is now available through the existing calendar interval owner. Unit-time projections intentionally return a canonical calendar boundary when inverted; applications requiring exact arbitrary-instant inversion should retain elapsed or ordinal time.
@@ -427,11 +452,15 @@ An explicit topology node `LabelColor` applies to its title and subtitle, includ
 
 ## Explicit Pie and Donut composition
 
+*Changed in 3.1.*
+
 A single Pie or Donut with null `RadialBand` and null `RadialBandAllocation` keeps its existing output. Multiple Pie/Donut series use `RadialBand(new ChartRadialBand(innerRatio, outerRatio))` on every series, or `chart.RadialBandAllocation(new ChartRadialBandAllocation(innerRatio, gapRatio))` with all authored bands unset. Automatic bands follow source-series order, reserve empty rings and leave source `RadialBand` values null. Explicit bands must remain finite, positive-width, within zero through one, and disjoint. Each series retains its own total, IDs, labels and `MaximumPieSlices` aggregation. The innermost hole owns center text. Inner external captions now use shared measured lanes and haloed overlay leaders across enclosing bands. Positive slice offsets translate exact native sectors within one shared fitted frame; authored explosion may overlap another ring, retaining source-series paint order. Text or leaders that cannot fit without covering another caption are omitted with a diagnostic and complete source facts. Ordinary one-ring output is preserved.
 
 `PointSliceRadiusRatio(index, ratio)` selects a finite zero-through-one fraction of the resolved band thickness, rather than an absolute radius or a value-derived scale. `ResetPointSliceRadius(index)` clears it; structural edits follow source observations and complete replacement clears overrides. Clear automatic allocation and radius overrides to restore previous geometry. An actual `Other` aggregate rejects materially differing radius policies instead of inventing a radius. Mutable artifact common metadata now follows subsequent band/radius edits and reset; already captured envelopes remain detached. Pie/Donut common facts still do not provide typed numeric-chart import. See [bands and observation radius](api-conventions.md#explicit-pie-and-donut-bands) for usage and limits.
 
 ## Annotation membership
+
+*Changed in 3.0.*
 
 `Chart.Annotations` exposes a stable `IReadOnlyList<ChartAnnotation>` in paint order. Move direct collection mutation to the chart's fluent methods:
 
@@ -450,11 +479,15 @@ Anonymous guides remain supported through existing constructors, statistical/foc
 
 ## UseCase source captions and named associations
 
+*Changed in 3.2.*
+
 `MermaidUseCaseDocument.Notes` now holds attached source notes. Supported notes and stereotypes appear in native SVG/PNG through `TopologyAnnotation` and `TopologyNode.Subtitle`; callers that previously stored a nonempty Actor subtitle now see that caption, and its measured extent participates in sizing and automatic routes. Null or empty subtitles retain the existing Actor output.
 
 `MermaidFlowchartEdge.Id` is optional. Leave it null to keep the existing `mermaid-edge-N` native identities, or assign a unique authored ID before conversion. UseCase source selectors resolve actual named associations; do not target an anonymous generated ID or reuse a node/group/edge ID. Those cases report located errors instead of creating a node. Authored edge IDs, classes and bounded source-token facts survive native selection and portable export. The Core native `usecase-source-depth` recipe and the parsed-source program are separate public consumers.
 
 ## Mermaid flowchart shapes
+
+*Changed in 3.0.*
 
 Plain Mermaid flowchart nodes use `TopologyNodeKind.Generic` with an explicit `Shape`. Use `Shape` to inspect diagram geometry instead of inferring process, hub or database meaning from `Kind`. Native topology callers can still author an infrastructure kind, icon or symbol explicitly.
 
@@ -462,11 +495,15 @@ Captions without card details use measured, centered placement inside the shape.
 
 ## Mermaid headings and state notation
 
+*Changed in 3.0.*
+
 Mermaid renderers show a caller-supplied title first, then a supported diagram title statement, the top-level frontmatter `title`, or the family name. Pie titles may appear on the `pie [showData] title ...` header. The source keyword line no longer becomes a subtitle automatically. Set the family's render-option `Subtitle` explicitly when a subtitle is useful; the original header remains in `mermaid.header` metadata.
 
 State nodes use plain native shapes with solid transitions. Start and end states use filled and ringed dots, and choices use diamonds. Code that inspects converted state nodes should use `Shape` and `DisplayMode` instead of the former inferred infrastructure `Kind` or `S`/`E` symbols. Fork/join bars, concurrent regions and complete composite layout remain recorded in the support matrix.
 
 ## Maps and calendar observations
+
+*Changed in 3.0.*
 
 Use `ChartSeries.CreateDottedMap`, `CreateCalendarHeatmap`, `CreateRegionMap` or `CreateTileMap` with an explicit ID when retaining a configurable series. Attach it through `chart.AddSeries(series)`. Their `Points` view is empty and read-only; use complete `MapPoints`, `CalendarItems` or `RegionValues` instead of editing encoded numeric points and parallel labels, values or colors. `PointValues` is removed. An observation's optional color belongs to the typed item; `PointColor` remains a presentation override.
 
@@ -495,12 +532,14 @@ chart.Calendar(options => {
     options.MaximumCellSize = 18;
     options.Gap = 4;
 });
-chart.AddSeries(activity);
+chart.Series(activity);
 activity.UpdateCalendarItem(0,
     new ChartCalendarHeatmapItem(activity.CalendarItems[0].Date, 12));
 ```
 
 ## Typed configuration callbacks
+
+*Changed in 2.0.*
 
 Replace `With*` calls that accepted typed configuration callbacks with the method named after the settings object. Rebuild callers compiled against the former methods; there are no forwarding aliases. The overload that takes a complete value or object has the same name.
 
@@ -526,11 +565,15 @@ Configuration callbacks now have one ownership rule: edit an isolated copy, then
 
 ## Flow step sizing
 
+*Changed in 3.0.*
+
 Flow steps grow during preparation to keep their measured content inside their native shapes. `FlowArtifactStep.FitLabelToContent` defaults to `true`; `Width` and `Height` supply minimum dimensions. Growth happens on the detached rendering model before layout and connector routing, leaving the source step unchanged.
 
 Set `flow.UpdateStep("approve", step => step.FitLabelToContent = false)` when authored dimensions must stay fixed. Fixed shapes fit or shorten crowded captions within their outline and report `topology.shape-content-overflow` when complete content cannot fit. The sizing policy survives configuration copies and semantic JSON. Native flow markup accepts `fitLabelToContent:false` as a step attribute or table column.
 
 ## Gauge readings and presentation
+
+*Changed in 3.0.*
 
 Move `ChartOptions.Gauge.Target` into the reading's `ChartGaugeValue.Targets`. Each immutable `ChartGaugeTarget` holds a numeric value and an optional label, and the reading snapshots the supplied targets in order. Pass one target to preserve a single threshold, or several for a reading with multiple reference values:
 
@@ -540,7 +583,7 @@ var capacity = ChartSeries.CreateGauge(new ChartSeriesId("capacity"), "Capacity"
         new ChartGaugeTarget(75, "Plan"),
         new ChartGaugeTarget(90, "Limit")
     }));
-var gauge = Chart.Create().AddSeries(capacity)
+var gauge = new Chart().Series(capacity)
     .Gauge(options => options.Form = ChartGaugeForm.Needle);
 ```
 
@@ -551,6 +594,8 @@ Rebuild consuming projects against the changed Gauge contracts. The `ChartGaugeV
 Keep presentation in `chart.Gauge(...)`: `Orientation` selects horizontal or vertical linear gauges, while `StartAngleDegrees` and `SweepAngleDegrees` control Arc and Needle forms. Defaults remain horizontal, 150 degrees and 240 degrees. A null `TickCount` retains the form defaults of two radial ticks or five linear ticks. An explicit count is a preferred ceiling; crowded scales use fewer evenly spaced ticks, and full-circle scales avoid duplicating the seam tick. `TickLabels` accepts detached `ChartAxisLabel` values for authored tick text. Caption and semantic bands remain presentation options. See [gauge readings and scales](api-conventions.md#gauge-readings-and-scales) for ownership and formatting.
 
 ## Bubble size mapping
+
+*Changed in 2.0.*
 
 Bubble series share one chart-wide size domain. Previously, each series inferred its own domain, so equal source sizes could render at different radii. Single-series defaults retain their existing square-root radius mapping and responsive endpoints. A constant automatic domain retains the radius midpoint.
 
@@ -583,9 +628,13 @@ The key is off by default. Enabling it keeps categorical series entries and colo
 
 ## Graph image sizing
 
+*Changed in 3.0.*
+
 Graph image nodes stretch the complete source image to the configured image rectangle before circular clipping. Native SVG/PNG, accelerated SVG, browser PNG and patched nodes use the same scaling. Earlier SVG paths could letterbox or crop a non-square source while Canvas stretched it. Supply an image with the intended mark's aspect ratio when its original proportions must be preserved; exports no longer choose a different fit based on the backend.
 
 ## Dense browser data charts
+
+*Changed in 5.6.*
 
 `ChartForgeXRenderer` draws a line or area with more observations than its plot has room for as one shape per series. Code that looked up `[data-cfx-category="…"]` for an arbitrary observation of such a chart no longer finds an element; use `selection()`, `onSelect` or the data the page already holds. `append` and `replaceSeries` on these charts keep the same `<svg>` element, so a page that re-read it after each change can stop.
 
@@ -597,17 +646,25 @@ A line, area, stacked-area or column chart created without `valueTicks` ends its
 
 ## Plain points of dense series in static SVG
 
+*Changed in 5.8.*
+
 `chart.ToSvg()` and static HTML draw a series of 4,096 or more points without an element for each point that has no authored facts. The markers of such a scatter share a path, or are a `<use>` each where their overlaps show. Shorter series are unchanged. To read every point from the SVG, use `chart.ToSvg(new VisualSvgOptions().WithEnhanceHooks(), idScope)`, which draws the same chart; `Prepare(context)` also describes every point. See [dense series in static drawings](https://chartforgex.com/docs/dom-contract/#dense-series-in-static-drawings).
 
 ## Marks in interactive HTML
+
+*Changed in 5.7.*
 
 Interactive HTML carries long mark runs as columns, and the runtime rebuilds the mark elements when it mounts the chart. Bound charts and downloads are unchanged. Code that searches interactive HTML text for marks, or for the regions in `data-cfx-prepared-chart`, must read the bound chart or a static SVG instead. See [marks on interactive pages](../dom-contract.md#marks-on-interactive-pages).
 
 ## Interactive topology opening view
 
+*Changed in 4.0.*
+
 Interactive topology pages with `EnableHtmlViewportControls` no longer shrink a drawing until its node captions fall below 10 px. When the page width would do that, the viewport takes a bounded height inside a card and opens magnified at the top and reading-start edge of the diagram, with the title, subtitle and legend shown as an HTML heading above the plot instead of zooming with it; Fit gives the overview, and Reset now returns to this opening view rather than to zoom 1. The zoom ceiling grows with the opening zoom. Pages whose captions are already readable at their width open exactly as before. To keep a specific opening view, send `cfx-topology-set-viewport` after mount; a wrapper that already carries `data-cfx-topology-zoom` when the runtime mounts keeps that state. The viewport is now focusable with `+`, `-`, `0` and arrow-key shortcuts. Static SVG, PNG and non-interactive HTML are unchanged.
 
 ## HTML tooltip options
+
+*Changed in 2.0.*
 
 Configure tooltip content through `HtmlChartInteractionOptions.Tooltip.Mode` and `HtmlInteractiveDashboardOptions.Tooltip.Mode`; these replace the flat `TooltipMode` property. The existing `HtmlChartTooltipMode.Single` and `.SharedX` values are unchanged. Getter-owned `Tooltip` options also expose `Range`: `Exact`, `Nearest`, or `HtmlChartTooltipRange.WithinDistance(cssPixels)`.
 
@@ -615,11 +672,15 @@ The default range remains 120 CSS pixels. Enabling only `ChartInteractionFeature
 
 ## Range-bar endpoint captions
 
+*Changed in 3.0.*
+
 Existing range-bar models retain `LabelContent = Combined`, including custom point captions and lazy numeric formatting. Opt into `ChartRangeBarLabelContent.Endpoints` through `chart.RangeBar(...)` to render authored Start and End separately. Use `EndpointLabelFormatter` for endpoint-specific text or suppression; its readonly context carries the complete interval and the existing chart-formatted numeric value. This adds no ingestion or source-index migration.
 
 In endpoint mode, `PointLabel` remains the observation heading rather than replacing both endpoint captions. Both captions share the original observation target and inherited label typography; their SVG element IDs are distinct. Callbacks run once per endpoint during preparation, including when labels are hidden or cannot fit, and exceptions propagate. Prepared exports remain detached. See [endpoint captions](api-conventions.md#range-bar-endpoint-captions).
 
 ## Box plot grouping and orientation
+
+*Changed in 3.0.*
 
 Multiple box plot series at the same category now appear side by side instead of overlapping. Category pitch controls their thickness, so dense plots can use narrower bodies. Existing `AddBoxPlot` overloads and five-number summaries retain their values and source order; `ChartBarMode` does not stack them.
 
@@ -628,6 +689,8 @@ Set `BoxPlot(options => options.Orientation = ChartOrientation.Horizontal)` for 
 HTML tooltip rows now expose Category, Minimum, Q1, Median, Q3 and Maximum instead of a generic Y row containing only the minimum. Localize them through the corresponding `ChartLabels` properties. Default data labels still show the median, and custom point labels still win. Existing raw-sample overloads retain interpolated quartiles at `(n - 1) * p` and min/max whiskers. Grouped raw input uses `ChartBoxPlotSampleGroup`; opt into IQR whiskers/outliers through `ChartSeries.BoxPlotStatistics(...)`. Raw sample `ObservationIds` remain sample-indexed; identify derived summaries separately with `BoxPlotGroupIds`. To replace measurements while preserving provenance, use `UpdateBoxPlotSampleGroup` instead of `UpdateBoxPlot`; the latter converts the series to supplied summaries and clears source/group IDs. See [box plot conventions](api-conventions.md#grouped-box-plots-and-orientation).
 
 ## Waterfall opening balances and checkpoints
+
+*Changed in 2.0.*
 
 Keep `AddWaterfall(name, IEnumerable<ChartPoint>)` for signed deltas with an automatically appended final total. For an explicit opening balance or intermediate checkpoints, pass `ChartWaterfallItem.OpeningBalance(x, value)`, `.Delta(x, value)`, `.Subtotal(x)` and `.Total(x)` to the typed overload. Include every desired display position explicitly; typed input appends no extra total. Items accumulate in input order with distinct X coordinates. An opening balance must be first and may occur only once; positive, negative, zero and opening-only input are valid. Subtotals sum changes since the opening balance or preceding checkpoint without resetting the running balance; totals include the opening balance and all changes. Input without an opening item still starts at zero. Use existing axis labels, point labels, point colors, fill patterns and label styles.
 
@@ -644,6 +707,8 @@ Checkpoint metadata, including the legacy appended total, exposes a derived iden
 Vertical orientation remains the default. Set `Waterfall(options => options.Orientation = ChartOrientation.Horizontal)` to use the physical X value axis and Y category axis. Item `X` coordinates and source order retain their meaning. Move value bounds, scales and tick formatters to `XAxis`, and category bounds, reversal and formatters to `YAxis`. Explicit Y labels win; existing `XLabels` remains a category-caption fallback. Horizontal waterfalls support either X value-axis slot. Native `data-cfx-category-label` supplies the resolved axis caption to marks, point legends and HTML readouts.
 
 ## Hierarchy and flow identities
+
+*Changed in 2.0.*
 
 Replace the label-based relationship overloads with explicit nodes and links:
 
@@ -677,6 +742,8 @@ Node and link groups retain authored IDs, labels, owning series, and actual `dat
 
 ## Numeric radial series and progress rings
 
+*Changed in 2.0.*
+
 Replace former percent-ring `AddRadialBar` calls with `AddProgressRing`. The ring renderer retains its 0–100 values, independent ring paints and center average. Rename `WithRadialBarCenterLabel` / `ShowRadialBarCenterLabel` to `Progress(p => p.ShowRingCenterLabel(...))` / `Progress.ShowRingCenterLabel`. Radius and thickness settings become `Progress(p => p.RadialRadiusScale(...))` / `Progress.RadialRadiusScale` and `Progress(p => p.RadialStrokeScale(...))` / `Progress.RadialStrokeScale`; these also size layered radial progress charts. `ChartSeriesKind.ProgressRing` retains the former enum value 24. The appended `RadialBar = 50` and `RadialColumn = 51` members identify numeric series. SVG role names for percent rings use `progress-ring-*`.
 
 `AddRadialBar` now maps numeric values to angles in radial category bands. `AddRadialColumn` maps numeric values to radii in angular category bands. In both methods, `ChartPoint.X` identifies a category and `Y` holds the signed source value. Select `ValueAxis` on each series and configure the chart's `YAxis` or `SecondaryYAxis` for numeric bounds, scale and formatting; `XAxis` controls category labels and reversal. Categories are ordered by their numeric X identifiers; omitted observations remain absent, while authored zeros retain their identities and facts without painted sectors. Standalone numeric radial series retain distinct slots for repeated X observations.
@@ -697,6 +764,8 @@ Numeric radial axes honor each axis's existing `LabelDensity`. `Auto` preserves 
 
 Native compact exports prepare the chart at compact dimensions. Text that cannot fit may be shortened or omitted with `numeric-radial.label-overflow`; descriptive regions retain the full observation. The HTML adapter's `Readable` layout preserves a minimum width in a contained horizontal viewport. `Fit` scales a fixed design, including its text, and may require a larger host viewport for legibility.
 ## Numeric color presentation
+
+*Changed in 2.0.*
 
 Color-scaled Scatter and Bubble markers use a neutral theme-foreground outline, including at the scale midpoint and for missing measurements. Remove redundant same-fill outline configuration when the default is suitable. Explicit marker strokes and widths, including zero, retain precedence; Bubble keeps its existing family and series-width defaults. This changes the outline only: mapped fills, fill opacity, raw measurements and source identity are unchanged. See [point markers](api-conventions.md#point-markers-and-radial-forms) for configuration.
 
@@ -729,6 +798,8 @@ Numeric key visibility now belongs to that same instance:
 
 ## Hierarchical Treemap
 
+*Changed in 2.0.*
+
 Replace `ChartTreemapItem` with the shared `ChartHierarchyItem(id, label, parentId, value, colorValue)` without changing those facts. For the earlier label-only constructor, supply an explicit ID and `parentId: null`. There is no label-derived identity overload. Flat items remain roots when `ParentId` is null. Preserve input order to retain ordinal point-color, pattern, and label-style overrides.
 
 Add group items with null `Value` and reference their IDs from child items. A leaf requires finite `Value >= 0`; a group rejects supplied `Value` and aggregates its descendant leaves. IDs must be unique and non-empty, parent references must exist, and cycles, self-parenting, depth above 512, and non-finite group or forest sums are rejected before adding a series. Labels may repeat. Single leaves and multiple roots are supported. Zero sizes retain metadata without a fabricated positive area.
@@ -744,6 +815,8 @@ Captions follow the chart-level `DataLabels(...)` setting. A series-level `ShowD
 The Mermaid Treemap adapter retains section nodes and parent containment. Its language has no authored ID syntax, so it assigns distinct source-order IDs at the adapter boundary and keeps labels unchanged, including repeated labels.
 
 ## Sunburst parent values
+
+*Changed in 2.0.*
 
 Replace `AddSunburst(name, nodes, links, color)` with `AddSunburst(name, items, color)`. Each `ChartHierarchyItem` carries the existing node ID and label, its incoming link's `ParentId` and weight as `Value`, and an optional independent `ColorValue`. The root has null `ParentId`; a root without children requires a finite non-negative `Value`. Keep group values when preserving supplied facts. No node/link overload or compatibility adapter remains. Tree continues to accept `ChartNode` and `ChartTreeLink`.
 
@@ -786,6 +859,8 @@ These options affect browser presentation only. Native PNG bytes and native SVG 
 
 ## Numeric color scales
 
+*Changed in 2.0.*
+
 Replace `ChartMapColorScale` with `ChartColorScale`. `Map(m => m.ColorScale(scale))`, `ChartOptions.Map.ColorScale`, `AddRegionHeatmap` and `AddTileHeatmap` accept the generic scale. Design-token conversion uses `VisualDivergingRamp.ToColorScale(midpoint)` and `VisualDesignTokens.ToSequentialColorScale()`.
 
 `ChartColorScaleMode` distinguishes sequential, diverging, and discrete selection. Continuous factory and label calls retain their normal-domain interpolation and stop colors. Finite tiny ranges and extreme ranges keep their endpoints and midpoint without widening the domain. An inferred constant domain uses `LowColor` and reports that same constant throughout its legend; two fixed bounds still require the maximum to exceed the minimum. `ColorFor(value)` works with two fixed continuous endpoints or discrete bands, while partly or fully inferred continuous domains use `ColorFor(value, sourceMinimum, sourceMaximum)`. Values and source bounds must be finite and ordered.
@@ -800,11 +875,15 @@ Map, Sunburst and Treemap discrete legends use `ChartLabels.AllValues` for a sin
 
 ## Raster image inputs and animation delays
 
+*Changed in 2.0.*
+
 Pass `RgbaImage` directly to `VisualCanvas.AddImage` or the image overload of `AddHeroBadge` for an independent pixel snapshot used by SVG and raster output. `RgbaImage` itself retains the supplied array; the typed canvas call copies it. The raw paired SVG href and RGBA contract remains available for vector producers. See [Visual Canvas](../visual-canvas.md) for ownership and bounded file-input options.
 
 Explicit zero-duration image frames are preserved in GIF and APNG. Negative and excessive format durations fail instead of silently clamping through image-array `ToGif` or `ToApng` conveniences. Positive story transition timing is unchanged. `RasterAnimationOptions.PngCompressionLevel` controls APNG's stored, fastest, or optimal compression profile; [raster animation](../raster-animation.md) documents timing, limits, and caller-buffer lifetime.
 
 ## Shared visual defaults
+
+*Changed in 2.0.*
 
 Replace `VisualStoryTheme` and `TerminalTheme` with the shared immutable `VisualTheme` and an explicit mode, for example `.Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Dark)`. `VisualStoryThemes` and `TerminalThemes` provide authored paired palettes when a desktop or shell appearance is useful. Configure colors and typography with `theme.Configure(...)` and assign its returned snapshot; `tokens.ApplyTo(theme)` is removed. Move story window chrome, background gradients and syntax colors to `VisualStoryStyleOptions`, and terminal header and cursor overrides to `TerminalStyleOptions`. Desktop style factories such as `VisualStoryStyleOptions.MacOS(light: true)` configure local chrome separately from the theme's mode. Replay surfaces inherit the containing story's colors when their theme is null; pass a theme and `themeMode` for an independent replay palette. Prepared stories retain immutable themes and copy mutable styles. See [Stories](../stories.md) for current examples.
 
@@ -819,6 +898,8 @@ Pie and donut display lists descend by value, with an aggregate `Other` last. Or
 `PreparedTopology.Analyze()` reports the coordinates and dimensions of the exported canvas, including its common frame and any output fit. Diagnostic nodes, ports, routes and labels therefore align with SVG/PNG and the interchange envelope. Remove consumer offsets that compensated for the former content-local report. Standalone `TopologyLayoutDiagnostics.Analyze(...)` retains its content-local layout contract; analysis does not change authored node positions or rerun routing.
 
 ## Optional package migration
+
+*Changed in 2.0.*
 
 Package separation was introduced in `2.0.0`; the unified authoring contracts use the coordinated `3.0.0` package family. Rebuild compiled callers against the same package family. Domain namespaces stay stable for canvas, factual blocks, stories and terminal models; add the owning package reference rather than copying types or using forwarding shims.
 
@@ -881,6 +962,8 @@ The HTML interaction adapter accepts a trusted SVG factory through `topology.ToI
 
 ## Static HTML embedding
 
+*Changed in 2.0.*
+
 `chart.ToHtmlFragment()` and `grid.ToHtmlFragment()` embed a responsive prepared SVG. The inline SVG shrinks to the host's width and preserves its aspect ratio without a page stylesheet. Its logical `width`, `height` and `viewBox` remain the prepared viewport; proportional scaling does not perform a new compact layout.
 
 Prepared chart-grid children use the shared `data-cfx-role="panel"` group and a scoped `data-cfx-source-id="panel-N"` identity. Update selectors that used the legacy `grid-panel` role. Semantic panel regions retain the same source index and contain the translated child regions.
@@ -890,6 +973,8 @@ Hosts embedding a detached artifact can request the same policy explicitly: `pre
 Topology convenience SVG exports retain `TopologyRenderOptions.ResponsiveSvg`, which defaults to true. Turning it off preserves the fixed logical viewport. Neither mode changes the prepared diagram layout.
 
 ## Package selection
+
+*Changed in 2.0.*
 
 | Workflow | Target dependency |
 | --- | --- |
@@ -903,6 +988,8 @@ Visuals and Stories are peers. Stories consumes common renderable/static inputs;
 Do not move genuine diagrams solely because their current names end in `Block`. Wardley, Venn, packet, git graph, fishbone and block-layout diagrams remain core. Plain factual table layout belongs to Visuals; the neutral tabular semantic/interchange contract remains available to core adapters and markup parsers.
 
 ## Chart export and presentation changes
+
+*Changed in 2.0.*
 
 Native transition JSON uses a bounded destination observation. With Automatic owned-font delivery, normal section HTML contains the captured font bytes; the transition destination omits only the Base64 text inside its well-formed font-root templates. Root IDs, declared byte lengths, face aliases and weight/style/resource descriptors remain exact. The accepted destination section supplies the immutable bytes, and every other HTML field and captured SVG endpoint stays unchanged. Compare these bounded observations when inspecting transition payloads. The one MiB presentation limit remains in effect; this does not change PNG/SVG bytes or the scalar one-edit transition contract.
 
@@ -943,6 +1030,8 @@ Replace `ChartForgeX.Core.ChartRadarForm` and `ChartForgeX.VisualBlocks.MetricCa
 
 ## Shared static handoff
 
+*Changed in 2.0.*
+
 The target adapter flow is typed model → common renderable → immutable prepared output → SVG/PNG or semantic artifact. Compile once when producing both backends. Keep IDs, alternative text, semantic regions and family data with the artifact; the display scene and its SVG cannot replace native topology/flow/sequence data.
 
 Sequence `ToSvg()` and `ToPng()` use the shared native scene. Their default request uses the model's width and height as minimum dimensions, retains its padding, and expands the measured content to fit. Use `sequence.Prepare(context)` for an exact fixed viewport or a custom theme/font; insufficient space fails explicitly. Export both formats from that prepared result to reuse one layout.
@@ -970,12 +1059,12 @@ using ChartForgeX.Primitives;
 using ChartForgeX.Rendering;
 using ChartForgeX.VisualArtifacts;
 
-var chart = Chart.Create().Title("CPU load")
+var chart = Chart.Create("CPU load", c => c
     .Accessibility(a => a.TextAlternative(
         "CPU load", "Synthetic CPU utilization.", "pl-PL"))
-    .AddLine("CPU", new[] {
+    .Line("CPU", new[] {
         new ChartPoint(0, 20), new ChartPoint(1, 35), new ChartPoint(2, 28)
-    });
+    }));
 var context = new VisualRenderContext(
     layout: new VisualLayoutOptions(new VisualSize(320, 200), padding: 16),
     frame: new VisualFrame(title: "CPU load", showLegend: false));
@@ -1009,6 +1098,8 @@ When a host supplies its own envelope, pass it as the third argument to `prepare
 
 ## PowerBGInfo: preserve the wallpaper engine
 
+*Changed in 2.0.*
+
 `BgInfoRasterImage.cs` uses ImageComposition for the main image, text measurement/drawing, image placement, resizing, RGBA handoff and file encoding. Adding only a VisualCanvas package reference cannot migrate it. Reference Visuals for composition and retain shared core `ChartColor`, text/font/measurement and pixel types.
 
 Migrate the generic engine calls together: transparent/opaque surface creation and image loading; positioned images with fit/opacity; styled text and matching measurements; resize and RGBA export; still encoding with explicit JPEG background/quality. Preserve font weight, italic, underline/strikethrough, baseline and case rather than flattening text to plain strings. Keep extension dispatch such as `.jpe`/`.jfif` and `.pnm` in the consumer boundary or shared codec mapping as appropriate.
@@ -1027,6 +1118,8 @@ No menu, selection-checkbox, navigation-arrow or action-button use was observed 
 
 ## ImagePlayground: migrate types and the module together
 
+*Changed in 2.0.*
+
 The ChartForgeX integration belongs primarily to `ImagePlayground.PowerShell`; the base imaging library need not gain ChartForgeX references. Assign chart/diagram cmdlets to core, canvas/blocks/watermarks to Visuals and story/motion/animated-topology operations to Stories. Keep optional TreeSitter tokenization outside ChartForgeX: `ImagePlayground.Syntax.TreeSitter` follows the story tokenizer contract into Stories.
 
 `New-ImageStory` produces VisualStory; `New-ImageVisualStory` currently produces VisualGrid plus VisualMotionTimeline. Preserve both operator workflows while sharing timing/export ownership. `New-ImageConsoleStory` retains terminal tabs, commands, output, tables, pauses, playback and transcript. Route `New-ImageTopology` GIF/APNG output through Stories; static topology and actual HTML controls retain their own owners.
@@ -1041,6 +1134,8 @@ Apply ordered watermark decorators from Visuals before static export; core rende
 
 ## OfficeIMO: preserve pictures and editable semantics
 
+*Changed in 2.0.*
+
 Keep the base adapter dependent on the core common artifact and versioned interchange. Optional composition/story results arrive as common static artifacts or optional thin extensions. Office chart users should not acquire animation code through an overload.
 
 Retain `ToOfficeVisual`, portable `OfficeVisualSource`, `ToOfficeDrawing`, Word/Excel/PowerPoint/PDF placement and `ToOfficeVisio`. Preserve exact resolved dimensions and pixel-to-point/DPI behavior, alpha, SVG and PNG fallback payloads, alternative text/decorative state and fidelity reports. Native Visio projections must keep topology/flow/sequence nodes, edges, groups, routes and semantic metadata; a screenshot is not an equivalent migration.
@@ -1048,6 +1143,8 @@ Retain `ToOfficeVisual`, portable `OfficeVisualSource`, `ToOfficeDrawing`, Word/
 Existing fixtures cover SVG fidelity reject/rasterize/preserve policy, text/image watermarks, static tables, repeated placement, accessibility and exported document content. Reuse those observable contracts against packed v2 owner artifacts. Watermark application becomes a Visuals decoration step; native Visio must continue reporting presentation that it cannot project. Keep JSON ingestion across assembly load contexts; do not replace it with casts between consumer-local copies of moved types.
 
 ## Canonical visual-token import
+
+*Changed in 4.0.*
 
 HtmlForgeX supplies the canonical values; ChartForgeX owns its generic theme contract. Import the generated chart visual-token file, which has its own bounded contract:
 
@@ -1067,6 +1164,8 @@ Color intake alone does not establish universal status-treatment rendering. Hatc
 
 ## Financial mark options
 
+*Changed in 2.0.*
+
 Existing `AddCandlestick` and `AddOhlc` callers retain their default colors, body alpha, widths and legend appearance. Configure `ChartSeries.Financial.Rising` and `.Falling` through `Financial(...)` when body/wick or OHLC strokes need independent colors, alpha, widths or dash patterns and phase. Use `Rising.FillOpacity = 0` for hollow rising candles. Observation colors still override part colors; wick settings inherit the item stroke and item widths inherit an explicit series width. There is no new add-overload family or required caller migration. See [financial marks](api-conventions.md#financial-marks) for the inheritance and validation rules.
 
 `DashPattern` and `DashOffset` are available on the existing financial item and candlestick wick options. Patterns are copied on assignment; null resets inheritance and an empty wick pattern means solid. Wick pattern and phase inherit independently. Each emitted stem, tick or wick segment starts its own phase; a body outline keeps continuous phase around its closed contour. Prepared exports capture these values and scale them in financial legends. Unconfigured marks retain solid strokes.
@@ -1076,6 +1175,8 @@ Observation regions cover the painted union, including the minimum-height doji b
 The HTML adapter shows Open, High, Low and Close rows for financial targets in ordinary and pinned tooltips, including zero prices. Shared-X mode retains the single-target fallback for financial observations. Hosts consuming raw `data-cfx-y` still receive the opening tuple member; rendered readouts use the explicit financial facts rather than duplicating that value as a generic Y row.
 
 ## Mermaid notation and host policy
+
+*Changed in 3.0.*
 
 `MermaidStyleDefinition` replaces `MermaidFlowchartClassDefinition` as the shared class-definition type. Update explicit constructors, variables and collection types; `MermaidFlowchartDocument.ClassDefinitions` now exposes `List<MermaidStyleDefinition>`. The `(string name, MermaidSourceSpan span)` constructor, mutable `Name`, `Styles` dictionary and inherited `Span` remain available. Rebuild compiled consumers against the new type; there is no compatibility alias.
 
@@ -1089,11 +1190,15 @@ New default source/model/export limits reject excessive requests deterministical
 
 ## Native Mermaid journey and categorical timeline models
 
+*Changed in 3.1.*
+
 Replace `MermaidJourneyDocument.ToChart()` with `ToJourneyDiagramBlock()` and `MermaidTimelineDocument.ToChart()` with `ToTimelineDiagramBlock()`. `ToVisualArtifact()`, `ToSvg()` and `ToPng()` retain their shared export entrypoints; the artifact models now retain visible diagram semantics rather than numeric chart approximations. Journey `SeriesName` and timeline `ShowEventDurations` are removed. Journey task and timeline period `Section` properties reference their typed section objects, preserving repeated labels as distinct phases.
 
 Venn consumers can inspect `VennDiagramBlock.MeasureLayout()` before relying on quantitative overlap geometry. Invalid set memberships are rejected; arbitrary three-set fits expose their residual and may carry `CFXM009`. C4 nested boundaries now have real native parents, and supported color/label-offset updates affect native output.
 
 ## Mermaid directory-tree rendering
+
+*Changed in 3.2.*
 
 TreeView's default artifact model is `TreeViewBlock` with native directory rows. Replace `MermaidRenderOptions.TreeView = new MermaidTopologyRenderOptions(...)` and TreeView `ToVisualArtifact`/`ToSvg`/`ToPng` option arguments with `MermaidTreeViewRenderOptions`. Its integer `Width` is fixed; `Height` is a minimum natural height. Replace topology-node reads on the default artifact with `TreeViewBlock.Items` and immutable row metadata.
 
@@ -1101,6 +1206,8 @@ The explicit `MermaidTreeViewDocument.ToTopologyChart(MermaidTopologyRenderOptio
 
 
 ## Editable Waterfall data across process boundaries
+
+*Changed in 3.2.*
 
 Waterfall artifacts now emit the `Waterfall` family in the existing version-1 interchange envelope. Readers without that family reject it and may use the independently delivered SVG or PNG. Import through `VisualArtifactInterchangeEnvelope.FromUtf8Json(bytes).ToWaterfallChart()` rather than interpreting SVG rectangles or copying rendered totals into a new delta series.
 
@@ -1110,11 +1217,15 @@ Custom callbacks and process-local or unsupported presentation reject explicitly
 
 ## Event Modeling native timelines and data
 
+*Changed in 3.2.*
+
 Event Modeling now uses shared Swimlane ranks and measured generic factual cards. Source frame order controls X progression, including a return to an existing namespace lane; numbers retain identity rather than numeric ordering. A reset stops its own inferred incoming edge and remains a source for following frames. Repeated `->> number` sources replace default inference, and incompatible or unresolved explicit sources reject. Existing inferred/explicit edge IDs become stable `eventmodeling-edge-SOURCE-TARGET` identities; migrate code that inspected positional edge names. Reset state is a native badge instead of an inferred infrastructure shape/icon. Generated lane IDs now use `e` plus the band number (`0` for UI/Automation, `1` for Command/Read Model, `2` for Events) and the authored namespace; callers inspecting old lane names should use the retained namespace/band metadata.
 
 Data bodies now paint through the existing factual detail owner. `document.ToDataTable(frameNumber)` and `block.ToDataTable()` return detached Core `TableArtifact` views with Field/Type/Value facts and explicit kind/path metadata. JSON remains finite and nested; schema words remain text. Unsupported external formats render literally with located diagnostics, and shared source/row/native detail/output limits apply. Keep native topology for portable save/load/edit; no new table interchange family or host dashboard is introduced. See [supported Event Modeling](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/mermaid.md#event-modeling-diagrams).
 
 ## Combined gauge anatomy, Bullet axes and Progress rows
+
+*Changed in 3.2.*
 
 `ChartGaugeForm.ArcWithNeedle = 3` combines the existing arc and needle anatomy. Existing `Arc = 0`, `Needle = 1` and `Linear = 2` values retain their identities. `ChartGaugeBand` accepts optional `Color` and `Opacity` independently of semantic `State`; `BandGap = 0` and `NeedleColor = null` retain the existing paint defaults. Rebuild compiled consumers: the former three-parameter `ChartGaugeBand(double, double, ChartSeriesState)` constructor becomes a five-parameter constructor with optional color and opacity arguments. Existing source calls keep their defaults after recompilation.
 
@@ -1126,6 +1237,8 @@ HTML Progress editing is off by default. Enable `options.ProgressEditing.Enabled
 
 ## Editable topology from typed JSON
 
+*Changed in 3.2.*
+
 Parse with `VisualArtifactInterchangeEnvelope.FromJson(json)`, then call `envelope.ToTopologyChart()`. Edit the detached native groups, nodes, edges or detail rows and prepare/export again. There is no generic `envelope.ToArtifact()` rehydrator.
 
 The imported chart uses Manual layout and the prepared group/node bounds saved in the envelope. These are scene coordinates: default Manual preparation preserves their origin and does not add the title/subtitle frame again. Natural export retains the saved canvas and can extend its right or bottom edge for edited content. Explicit output fitting may transform the geometry; ordinary authored Manual charts keep their existing content-coordinate frame placement. Raw `ToTopologyHierarchySource()` restoration retains authored coordinates and does not use the prepared-scene origin. To rearrange it, explicitly choose a native `LayoutMode`, for example `chart.LayoutMode = envelope.Topology!.LayoutMode`. Authored waypoints, anchors and lanes are restored; sampled resolved routes stay diagnostic facts on the original envelope.
@@ -1134,11 +1247,15 @@ Envelope IDs remain exact. IDs normalized or discarded before export cannot be r
 
 ## Hierarchical rectangular Heatmap axes
 
+*Changed in 3.2.*
+
 Use the existing `ChartAxisLabel.Groups` on rectangular numeric or categorical Heatmap axes. X labels bind to actual column coordinates; Y labels bind to one-based source row slots. Source order and series identity remain independent of visual mirroring, so reordering rows deliberately changes slot membership while setting `Reversed` does not.
 
 Rectangular Heatmap now honors both axis reversal flags, including flat axes where those flags were previously ignored. Grouped Y captions cannot be combined with authored `LaneGroup` headers; grouped X plus `LaneGroup` remains supported. Numeric and categorical cells stay separate models. Missing cells do not become zero cells. Calendar and Hexbin Heatmap hierarchy is outside this contract.
 
 ## Categorical radial sector-area encoding
+
+*Changed in 3.2.*
 
 `ChartRadialGeometryOptions` appends the optional `ChartRadialValueEncoding valueEncoding` argument. Existing source calls keep `Radius` and the existing geometry after recompilation. Rebuild compiled consumers: the former six-parameter constructor becomes a seven-parameter CLR signature; replacing DLLs alone is insufficient.
 
@@ -1148,17 +1265,23 @@ Nominal sector area encodes the normalized visible interval. Raw-value proportio
 
 ## Canonical repeated Mermaid subgraphs
 
+*Changed in 3.2.*
+
 `MermaidFlowchartDocument.Subgraphs` contains one semantic group per ID in source first-ID order. The first actually completed declaration owns its title, direction and span; later declarations merge their raw node-reference lists in close order. A nested self declaration flattens, so its inner completed declaration owns those presentation facts. Inspect `SourceText` and `Statements` for every original header, direction and source occurrence. There is no second writable occurrence model or compatibility option.
 
 Node and group parents use the same first-closed claims, including references before a group declaration and later wrapper membership. Genuine cycles reject with a located invalid-statement diagnostic. Resource limits count repeated opening allocations without refunds, while portable required member metadata checks its existing text ceiling before materialization. Existing unique-ID inputs keep their semantic counting order and default native path. Source support and authored comparison contracts do not establish upstream version or visual outcomes until executed.
 
 ## Git graph source policy and host overrides
 
+*Changed in 3.2.*
+
 `MermaidGitGraphRenderOptions.ShowBranchLabels` and `ShowCommitLabels` are now nullable host overrides. Assigning `true` or `false` still explicitly overrides the source. Leaving them null uses source configuration, then the previous visible default; code that reads these options as a non-nullable `bool` should resolve its intended fallback explicitly. `Direction`, `ParallelCommits` and `RotateCommitLabels` follow the same override rule.
 
 Git graph `LR`/`TB`/`BT` headers now affect native geometry. Main-branch source configuration is applied before command intake, and source branch order is lowered to native display ranks while AST order remains authored. `GitGraphBlock.ShowBranchLabels = false` now honors its documented contract by hiding both lane lines and captions. Explicit source caption rotation is applied; absent rotation retains the native upright default. The direct native parallel mode requires parent-before-child source intake. Selected cherry-pick parents retain their existing AST and portable metadata representation; native placement continues to use the incumbent captured parent-edge list. Native commit constructors and `AddCommit` retain their existing signatures.
 
 ## Mermaid Architecture ordered alignment
+
+*Changed in 3.2.*
 
 Architecture `align row a b` and `align column a b` now map to one native `TopologyChart.Alignments` collection, including declarations before their services/junctions and repeated compatible occurrences. `MermaidArchitectureDocument.Alignments` retains typed kind, ordered members and the original span; raw `SourceText` and `Statements` retain every declaration. Shallow unaligned Architecture keeps its existing DenseGrouped path; an authored alignment selects Layered. Member IDs must name distinct services or junctions, rather than groups.
 
@@ -1175,6 +1298,8 @@ This is an additive native/AST/portable API. Empty alignment collections preserv
 For Mermaid block source, explicit `columns auto` now creates one source-ordered row. Omit the statement to retain the caller's `MermaidBlockRenderOptions.Columns` default. Explicit declarations stay in source order even when connectors reference their IDs earlier. Duplicate declarations, missing parents/end delimiters and local span overflow are diagnosed instead of silently flattened or clamped. Default/class/direct native style application replaces the old retained-only style warning; unsupported CSS is still diagnosed. Existing unstyled flat rendering remains on its incumbent output path.
 
 ## Kanban source dimensions
+
+*Changed in 3.2.*
 
 Authored `kanban.padding` now maps to native viewport padding and takes precedence over the generic topology host padding; omission keeps the existing host option and output path. `kanban.sectionWidth` initializes each native group width and the task interior. Any finite positive section width is accepted, including values smaller than the native content minimum. The existing group minimum, side clearances and measured complete captions/details may enlarge the final column; source width is not a command to crop content or reduce font floors. Both requested source dimensions remain inert facts in the existing group metadata after preparation and portable restoration. No layout engine, browser dependency or separate Kanban serializer is introduced.
 
@@ -1217,6 +1342,8 @@ Safe Markdown in Flowchart node captions, Mindmap node labels and Requirement te
 
 ## Explicit bounded Gaussian SVG import
 
+*Changed in 3.2.*
+
 `SvgRasterizer.Rasterize` now accepts the optional trailing `SvgRasterFilterOptions? filters = null` parameter. Existing source calls retain their default unsupported-filter diagnostics and pixels. The CLR method signature changes, so already-compiled consumers must rebuild against this version; there is no compatibility overload or automatic filter opt-in. `ToImage` and `ToPng` keep their current best-effort behavior.
 
 An explicit options instance enables only the finite, source-sRGB, user-space SourceGraphic Gaussian subset documented in [visual canvas](../visual-canvas.md). It uses the existing native three-box approximation and cumulative raster limits. Other filters, source scopes and unsupported input-edge cases retain `SFR002`; strict mode rejects them. This does not add a native SVG filter writer/profile or change the fixed pixels of an already-baked captured layer.
@@ -1224,12 +1351,16 @@ An explicit options instance enables only the finite, source-sRGB, user-space So
 
 ## Linked table content and UseCase JSON vertices
 
+*Changed in 3.2.*
+
 `TopologyNode.TableContent` is additive. Existing nodes without a table and ordinary authored Visuals tables retain their default path. Embedded finite table data requires typed envelope version 2; readers that support only version 1 must reject it and can use a separately delivered SVG/PNG. Restore with `ToTopologyChart()`, then edit the detached table through its ordinary Core API. Saved `PresentationScale` is captured table geometry, rather than an inferred source viewport or a general transform option.
 
 UseCase `json ID @ { ... }` now creates that actual native graph vertex instead of an unsupported-statement error. Notes and supported solid associations refer to the same source ID. The canonical native table uses Property/Value headings. Ordered JSON pointers identify rows; type, number spelling, complete original JSON and raw spans remain facts. Nested objects and complex arrays flatten into native rows, scalar arrays keep the first visible property label and accessible path on later rows, and empty objects/arrays remain visible facts. Duplicate keys, nonobject roots, conflicting graph declarations, unsupported JSON relationships and finite limits reject with source diagnostics. Advanced actor contours are described in the finite actor presentation section below.
 
 
 ## Finite actor presentation and retained native glyphs
+
+*Changed in 3.2.*
 
 `TopologyNodeShape` appends `ActorHollow`, `ActorBusiness`, `ActorBusinessHollow`, `ActorSilhouette`, `ActorIcon` and `BusinessEllipse`; all earlier numeric enum values remain unchanged. Existing plain Actor geometry and null/empty subtitle behavior retain their default path. The variants use the same external caption, attachment and measured obstacle owners. A silhouette contains filled native head/body contours rather than a Person glyph.
 
@@ -1239,6 +1370,8 @@ UseCase `type:hollow`, `type:awesome`, business actor/ellipse metadata and exact
 
 
 ## Sequence role policies and source margins
+
+*Changed in 3.2.*
 
 Sequence layout and role typography are optional immutable model policies. Existing callers that leave `Layout` and `Typography` null or empty keep their rendering and portable defaults. To edit a policy, construct a replacement; mutating a style passed to `SequenceTypography` or returned by its getter does not mutate the model. Rebuild consumers to use the new public members; existing signatures and enum values are retained.
 
@@ -1284,6 +1417,8 @@ Captured shadows return source-plus-shadow union bounds; the older imperative `I
 
 
 ## SVG luminance masks and explicit native blend selection
+
+*Changed in 3.2.*
 
 Ordinary SVG luminance masks now use the CSS Masking / Filter Effects luminance matrix 0.2126/0.7152/0.0722 on unassociated RGB, followed by mask alpha. Previously colored masks used the legacy 299/587/114 canvas luma rule. An opaque red mask over opaque white therefore changes from alpha 76 to 54; green 149 to 182; blue 29 to 18. The mask definition's inherited `color-interpolation` defaults to sRGB; linearRGB first decodes sRGB channels, so gray 128 yields coverage 55. The referencing object's space and `color-interpolation-filters` do not select mask coverage. This is an ordinary source correctness correction, not an opt-in native mode. Historical SVG1.1 coefficients differ slightly; no source-version detector is introduced.
 
@@ -1383,6 +1518,8 @@ rehydration format. New APIs require recompilation; no obsolete mask-list alias 
 Finite source `feBlend` now lowers the standard names only for the existing explicit user-space flood/SourceGraphic shape in computed sRGB. Null filter options retain unsupported-filter behavior; implicit/linearRGB filter space, `no-composite`, unknown input references and `plus-lighter` remain explicit boundaries. Color-font composition keeps its existing linear-light input/output and float precision even though the normalized channel helpers are shared.
 
 ## Mermaid notation that follows Mermaid 12
+
+*Changed in 5.8.*
 
 These sources now draw what Mermaid 12.4.1 draws. Check diagrams that relied on the earlier reading.
 

@@ -121,16 +121,20 @@ var press = VisualTheme.Graphite().Configure(t => {
 | --- | --- |
 | `Light.Palette`, `Dark.Palette` | Series colours per mode, in order. The other colours of a mode sit beside them on `Light` and `Dark` |
 | `Typography`, or `theme.WithFontFamily(family)` | Text family and the size of every role |
-| `BarStyle`, `BarRadius`, `MaximumBarWidth` | Solid, flat or segmented bars, their corners and their widest size |
+| `BarStyle`, `BarRadius`, `MaximumBarWidth` | Solid, flat or segmented bars, their corners and their widest size. Gantt bars take the solid and flat styles; a segmented cap marks where a value ends, and on a Gantt bar the shading already marks progress |
 | `SeriesStrokeWidth`, `MarkerRadius`, `AreaOpacity` | Line weight, marker size and area strength for all series |
 | `SeriesStyles` | A fill texture, marker shape and dash per palette slot. The list repeats like the palette; slices and other per-point colours take the slot of their colour |
 | `Series(kind, ...)` | Width, dash, curve, corners, markers and labels for one series kind, as described below |
 | `GridStrokeWidth`, `AxisStrokeWidth`, `CardRadius`, `PlotRadius`, `CardShadowOpacity` | Lines and surfaces around the plot |
+| `TitleAlignment` | Left, centred or right titles and subtitles on charts and chart grids. Override: `chart.Options.TitleAlignment`, `grid.TitleAlignment(...)` |
+| `LegendPosition` | Where the legend of a chart goes. Override: `chart.Legend(l => l.Position(...))` |
+| `DonutInnerRadiusRatio` | The size of a donut's hole, from 0 to below 1. Override: `chart.Pie(p => p.InnerRadiusRatio(...))` |
 | `LightEffects`, `DarkEffects` | Background, glow, glass and strokes. See [visual effects](visual-effects.md) |
 
 A setting on the series or chart wins over the theme. `SeriesStyles` comes next,
-and the defaults of the series kind come after it. In a theme file the new settings are
-`"barStyle": "flat"` and
+and the defaults of the series kind come after it. In a theme file the settings are
+`"barStyle": "flat"`, `"titleAlignment": "center"`, `"legendPosition": "bottom"`,
+`"donutInnerRadiusRatio": 0.8` and
 `"seriesStyles": [{ "fillPattern": "diagonalForward", "marker": "diamond", "dash": [6, 3] }]`.
 
 ## Theme defaults per series kind

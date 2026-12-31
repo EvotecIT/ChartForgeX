@@ -19,8 +19,8 @@ const SNIPPETS = {
       '',
       'var result = MermaidRenderer.Render(source);',
       'if (!result.HasErrors && result.Artifact != null) {',
-      '    result.Artifact.SaveSvg("diagram.svg");',
-      '    result.Artifact.SavePng("diagram.png");',
+      '    result.Artifact.Save("diagram.svg");',
+      '    result.Artifact.Save("diagram.png");',
       '}'
     ].join('\n')
   },
@@ -34,7 +34,7 @@ const SNIPPETS = {
       '',
       'var result = new MermaidVisualMarkupParser().Parse(markdown);',
       'for (var i = 0; i < result.Artifacts.Count; i++) {',
-      '    result.Artifacts[i].SaveSvg($"visual-{i + 1}.svg");',
+      '    result.Artifacts[i].Save($"visual-{i + 1}.svg");',
       '}'
     ].join('\n')
   }

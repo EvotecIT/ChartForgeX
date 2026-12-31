@@ -44,7 +44,7 @@ public sealed class MarkupTopologyCSharpTests {
         return "Sample " + property.Name;
     }
 
-    private static TopologyChart Run(string code) {
+    internal static TopologyChart Run(string code) {
         var references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator).Select(path => MetadataReference.CreateFromFile(path));
         var compilation = CSharpCompilation.Create("emitted-topology",
             new[] { CSharpSyntaxTree.ParseText(code + "Emitted.Chart = topology;\npublic static class Emitted { public static TopologyChart? Chart; }\n") },

@@ -380,6 +380,7 @@ Contributions are welcome. [Contributing](CONTRIBUTING.md) explains how to build
 ## Reference and support
 
 - [chartforgex.com](https://chartforgex.com): [gallery](https://chartforgex.com/gallery/), [documentation](https://chartforgex.com/docs/), [playground](https://chartforgex.com/playground/) and [API reference](https://chartforgex.com/api/)
+- [Common charts and diagrams](docs/recipes.md): dates on an axis, stacked bars, trend lines, Gantt, gauges and `Diagram.*`
 - [API conventions and chart options](docs/v2/api-conventions.md)
 - [Chart combinations, orientation and axes](docs/v2/chart-combinations.md)
 - [Region maps](docs/region-maps.md): built-in world, continent, United States and country maps with markers and routes

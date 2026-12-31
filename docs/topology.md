@@ -166,7 +166,7 @@ Use `TopologyScenario` when the full architecture should remain visible but a us
 using ChartForgeX.Interactivity.Html;
 
 chart.Scenario("client-request-europe", "Europe request", scenario => scenario
-    .Color(ChartColor.FromHex("#2563EB"))
+    .Color("#2563EB")
     .Metadata("request.type", "client")
     .NodeStep("fra-dc1", "Origin")
     .EdgeStep("fra-lon", "Route", configure: step => step.Metadata("transport", "WAN"))
@@ -189,8 +189,8 @@ For plain edge steps, adjacent node steps establish traversal direction when eve
 Edge steps can also describe a request flow: `MessageStep(edgeId, interaction, label, reverse)` (with `Request`, `Message`, `Response` or `Failure`) records what travels over the edge and in which direction, and `.Payload(text).PayloadFormat(format)` on the step attaches the request or response body. `chart.ResolveScenario(id)` resolves every step to its source, target, label and payload; `chart.ToSequenceArtifact(id)` projects the same scenario into a sequence diagram; `chart.PrepareScenarioStep(id, index)` renders one step highlighted on the unchanged layout; `HtmlScenarioSequence()` adds the payload panel's sequence diagram to interactive pages; and `TopologyCellLayout` draws the topology in terminal cells. [Architecture diagrams and use case playback](architecture-diagrams.md) covers these APIs and the `chartforgex architecture v1` markup that builds such charts from text.
 
 ```csharp
+using ChartForgeX;
 using ChartForgeX.Topology;
-using System.IO;
 
 var motion = TopologyMotionOptions.RoutePulseForScenario("client-request-europe")
     .DurationSeconds(4)
@@ -202,13 +202,9 @@ var staticOptions = new TopologyRenderOptions { IncludeLegend = false }
     .ActiveScenarioId("client-request-europe");
 var presentation = chart.Motion(motion, staticOptions);
 
-File.WriteAllText("route-tour.svg", presentation.ToSvg());
-File.WriteAllBytes("route-tour.gif", presentation.ToGif());
-File.WriteAllBytes("route-tour.apng", presentation.ToApng());
-using var gifStream = File.Create("route-tour.gif");
-chart.WriteGif(gifStream, staticOptions, motion);
-using var apngStream = File.Create("route-tour.apng");
-chart.WriteApng(apngStream, staticOptions, motion);
+presentation.Save("route-tour.svg");
+presentation.Save("route-tour.gif");
+presentation.Save("route-tour.apng");
 ```
 
 GIF export uses deterministic adaptive and exact local palettes, nearest-colour mapping without error diffusion, and cropped delta frames so brand colors, gradients, and soft route polish survive much better than a fixed web-safe palette without forcing every animation step to store the full canvas. GIF is still an 8-bit indexed format, so it remains a compatibility export for README, documentation, email, and chat surfaces. APNG preserves full RGBA color and crops unchanged frame regions for higher-fidelity animated raster output when the target surface supports it. Animated raster export refuses to sample more than `MaximumRasterFrames`. Sampled frames, render and encoder buffers, and returned encoded output share a 256 MiB ceiling. Both limits are checked against the prepared canvas before sampling frames or opening a destination file; lower the dimensions, output scale, supersampling, frame rate, or duration when an export exceeds them.
@@ -218,8 +214,8 @@ Motion can also target explicit edge ids, which keeps route animation reusable f
 ```csharp
 var mapMotion = TopologyMotionOptions.RoutePulseForEdges("emea-apac", "apac-amer");
 
-chart.SaveGif("wan-routes.gif", motion: mapMotion);
-chart.SaveApng("wan-routes.apng", motion: mapMotion);
+chart.Motion(mapMotion).Save("wan-routes.gif");
+chart.Motion(mapMotion).Save("wan-routes.apng");
 ```
 
 `TopologyLegend.Default()` is intentionally product-neutral and only adds health-status entries. Add node-kind and edge-kind legend entries explicitly for the domain being rendered, for example service dependencies, transport links, replication paths, mappings, ownership, or team relationships. Legend entries can also use `symbol` overrides.
@@ -271,9 +267,9 @@ For dense replication, subnet, and connectivity views, combine explicit ports wi
 
 ```csharp
 chart
-    .Edge("emea-apac", "emea-hub", "apac-hub", "82 ms", TopologyEdgeKind.Link, TopologyHealthStatus.Warning, VisualLinkDirection.Bidirectional)
+    .Edge("emea-apac", "emea-hub", "apac-hub", "82 ms", e => e.Kind(TopologyEdgeKind.Link).Status(TopologyHealthStatus.Warning).Direction(VisualLinkDirection.Bidirectional))
     .UpdateEdge("emea-apac", e => e.SourcePort(TopologyEdgePort.Right).TargetPort(TopologyEdgePort.Left))
-    .Edge("fra-sin", "fra-dc2", "sin-dc1", "238 ms", n => n.Kind(TopologyEdgeKind.Replication).Status(TopologyHealthStatus.Critical).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal))
+    .Edge("fra-sin", "fra-dc2", "sin-dc1", "238 ms", e => e.Kind(TopologyEdgeKind.Replication).Status(TopologyHealthStatus.Critical).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal))
     .UpdateEdge("fra-sin", e => e.SourcePort(TopologyEdgePort.Bottom).TargetPort(TopologyEdgePort.Top))
     .UpdateEdge("fra-sin", edge => edge.RouteLane(24));
 ```

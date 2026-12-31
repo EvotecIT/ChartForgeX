@@ -7,23 +7,22 @@ using ChartForgeX.VisualArtifacts;
 
 public static partial class V2Examples {
     private static readonly Lazy<IReadOnlyDictionary<string, string>> ApiSummaries = new(ReadApiSummaries);
-    private static readonly string[] CommonChartMembers = { "Title", "XLabels", "AddSeries", "Legend", "DataLabels", "ValueFormat", "XAxis", "YAxis" };
+    private static readonly string[] CommonChartMembers = { "Title", "XLabels", "Series", "Legend", "DataLabels", "ValueFormat", "XAxis", "YAxis" };
 
     /// <summary>Describes a family's option type or the builder methods for its model.</summary>
     private static object FamilyReference(string family) {
         var type = FamilyOptionsType(family);
         if (type == null) {
             var (model, names) = family switch {
-                "topology" or "org-chart" => (typeof(TopologyChart), new[] { "Title", "Theme", "LayoutMode", "AddNode", "AddEdge" }),
+                "topology" or "org-chart" => (typeof(TopologyChart), new[] { "Title", "Theme", "LayoutMode", "Node", "Edge" }),
                 "chart-grid" or "dashboard" => (typeof(ChartGrid), new[] { "Title", "Columns", "Gap", "PanelSize", "Theme", "Add", "ShareAxes" }),
-                "flow" => (typeof(FlowArtifact), new[] { "Title", "Width", "Height", "AddLane", "AddStep", "AddConnector" }),
-                "sequence" => (typeof(SequenceArtifact), new[] { "Title", "Width", "Height", "AddParticipant", "AddMessage", "AddBlock" }),
+                "flow" => (typeof(FlowArtifact), new[] { "Title", "Width", "Height", "Lane", "Step", "Connector" }),
+                "sequence" => (typeof(SequenceArtifact), new[] { "Title", "Width", "Height", "Participant", "Message", "Block" }),
                 _ => (typeof(Chart), CommonChartMembers)
             };
             return new {
                 type = model.Name, configure = (string?)null, api = ApiUrl(model),
-                options = names.Select(name => new { name, summary = MethodFor(model, name, null) is { } method ? Summary(DocumentationPrefix(method)) ?? string.Empty : string.Empty })
-                    .Where(row => row.summary.Length > 0).ToArray()
+                options = names.Select(name => new { name, summary = Described(model, name) }).ToArray()
             };
         }
         // Chart inlines its options, so the family's settings are configured by the generated chart.<Property>(o => ...) method.
@@ -32,9 +31,15 @@ public static partial class V2Examples {
         return new {
             type = type.Name, configure = configure?.Name, api = ApiUrl(type),
             options = type.GetProperties(BindingFlags.Public | BindingFlags.Instance).OrderBy(property => property.MetadataToken)
-                .Select(property => new { name = property.Name, summary = Summary("P:" + type.FullName + "." + property.Name) ?? string.Empty })
-                .Where(row => row.summary.Length > 0).Take(8).ToArray()
+                .Select(property => new { name = property.Name, summary = Summary("P:" + type.FullName + "." + property.Name) })
+                .Where(row => row.summary != null).Take(8).ToArray()
         };
+    }
+
+    // A renamed or undocumented member stops the generation instead of leaving the table a row short.
+    private static string Described(Type model, string name) {
+        var method = MethodFor(model, name, null) ?? throw new InvalidOperationException(model.Name + " has no member named " + name + " for the option table.");
+        return Summary(DocumentationPrefix(method)) ?? throw new InvalidOperationException(model.Name + "." + name + " has no summary for the option table.");
     }
 
     // A public instance method of the model, or a fluent extension method whose receiver is the model (generated methods are
@@ -56,9 +61,9 @@ public static partial class V2Examples {
     private static bool Receives(Type receiver, Type model) =>
         receiver == model || (receiver.IsGenericParameter && receiver.GetGenericParameterConstraints().Any(constraint => constraint.IsAssignableFrom(model)));
 
-    // The documentation ID prefix of a method: "M:Type.Name(" or, for a generic method, "M:Type.Name``".
+    // The documentation ID prefix of a method: "M:Type.Name(", "M:Type.Name``" for a generic method, or the whole ID when it takes no argument.
     private static string DocumentationPrefix(MethodInfo method) =>
-        "M:" + method.DeclaringType!.FullName + "." + method.Name + (method.IsGenericMethodDefinition ? "``" : "(");
+        "M:" + method.DeclaringType!.FullName + "." + method.Name + (method.IsGenericMethodDefinition ? "``" : method.GetParameters().Length == 0 ? "" : "(");
 
     private static Type? FamilyOptionsType(string family) => family switch {
         "box-plot" => typeof(ChartBoxPlotOptions), "bubble" => typeof(ChartBubbleOptions),
@@ -83,7 +88,7 @@ public static partial class V2Examples {
 
     private static IReadOnlyDictionary<string, string> ReadApiSummaries() {
         var path = Path.Combine(AppContext.BaseDirectory, "ChartForgeX.xml");
-        if (!File.Exists(path)) return new Dictionary<string, string>();
+        if (!File.Exists(path)) throw new FileNotFoundException("The option tables need the XML documentation of ChartForgeX.", path);
         return XDocument.Load(path).Descendants("member")
             .Select(member => (Key: (string?)member.Attribute("name"), Summary: member.Element("summary")))
             .Where(row => row.Key != null && row.Summary != null)
