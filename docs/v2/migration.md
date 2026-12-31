@@ -8,15 +8,15 @@ Upgrading an existing project? Move every ChartForgeX package to the same versio
 
 Coming from 4.x? Start with the [5.0 upgrade guide](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/v5/migration.md). It puts the changes most projects hit first, with 4.x and 5.0 code side by side, and lists the behaviour changes the compiler does not catch.
 
-## Upgrading from 5 to 6
+## Upgrading from 5.7 to 5.8
 
-ChartForgeX 6 finishes the naming that 5.0 started, and the compiler finds nearly all of it. Move every ChartForgeX package to 6 together and rebuild everything that references them. There are no forwarding aliases.
+**5.8 has breaking changes.** Move every ChartForgeX package to 5.8 together and rebuild everything built against 5.7. NuGet treats this as an ordinary minor update and does not warn you. There are no forwarding aliases, and the compiler finds nearly every change.
 
 ### Children drop `Add`
 
 A child method is now named by its noun alone, in every package: charts, topology, sequence and flow diagrams, tables, canvases, stories and graph scenes. Bare `Add(item)` stays where you put a finished object into a container, such as `grid.Add(chart)`.
 
-| 5.x | 6 |
+| 5.7 | 5.8 |
 | --- | --- |
 | `chart.AddLine("Used", points)`, `AddBar`, `AddPie`, `AddGanttTask` | `chart.Line("Used", points)`, `Bar`, `Pie`, `GanttTask` |
 | `chart.AddSeries(series)` | `chart.Series(series)` |
@@ -32,7 +32,7 @@ A child method is now named by its noun alone, in every package: charts, topolog
 
 `AddNode` had eighteen parameters. The identity and position stay as arguments and everything else is set by name.
 
-5.x:
+5.7:
 
 ```csharp
 topology.AddNode("db", "Orders", 60, 80, TopologyNodeKind.Database, TopologyHealthStatus.Healthy, groupId: "core", subtitle: "SQL")
@@ -40,7 +40,7 @@ topology.AddNode("db", "Orders", 60, 80, TopologyNodeKind.Database, TopologyHeal
     .AddEdge("api-db", "api", "db", "reads", status: TopologyHealthStatus.Healthy);
 ```
 
-6:
+5.8:
 
 ```csharp
 topology.Node("db", "Orders", 60, 80, n => n.Kind(TopologyNodeKind.Database).Status(TopologyHealthStatus.Healthy).GroupId("core").Subtitle("SQL"))
@@ -54,7 +54,7 @@ topology.Node("db", "Orders", 60, 80, n => n.Kind(TopologyNodeKind.Database).Sta
 
 `Create()` is gone from the models. `Chart`, `Diagram`, `Visual`, `Story` and `Graph` create titled models, and `new` creates an untitled one.
 
-5.x:
+5.7:
 
 ```csharp
 var chart = Chart.Create()
@@ -63,7 +63,7 @@ var chart = Chart.Create()
     .AddLine("web-02", others);
 ```
 
-6:
+5.8:
 
 ```csharp
 var chart = Chart.Line("CPU", c => c
@@ -71,7 +71,7 @@ var chart = Chart.Line("CPU", c => c
     .Series("web-02", others));
 ```
 
-| 5.x | 6 |
+| 5.7 | 5.8 |
 | --- | --- |
 | `Chart.Create().Title("Sales and target").AddBar(...).AddLine(...)` | `Chart.Create("Sales and target", c => c.Bar(...).Line(...))` |
 | `Chart.Create()` | `new Chart()` |
@@ -84,22 +84,30 @@ var chart = Chart.Line("CPU", c => c
 
 `Save` and `Render` replace the method per format on every model.
 
-| 5.x | 6 |
+| 5.7 | 5.8 |
 | --- | --- |
 | `chart.SaveSvg("cpu.svg")`, `SavePng`, `SaveHtml`, `SaveBmp`, `SaveTiff`, `SavePpm` | `chart.Save("cpu.svg")`, with the extension of the format you want |
 | `chart.SavePng("cpu.dat")` | `chart.Save("cpu.dat", OutputFormat.Png)` |
-| `chart.WritePng(stream)`, `WriteTiff(stream)` | `chart.Save(stream, OutputFormat.Png)`, `OutputFormat.Tiff` |
+| `chart.WriteTiff(stream)`, `WriteBmp`, `WritePpm`, `WriteRasterImage(stream, RasterImageFormat.Jpeg)` | `chart.Save(stream, OutputFormat.Tiff)`, `OutputFormat.Jpeg` |
 | `chart.ToBmp()`, `ToRasterImage(RasterImageFormat.Jpeg)` | `chart.Render(OutputFormat.Bmp).ToBytes()`, `OutputFormat.Jpeg` |
 | `chart.ToHtmlPage()` | `chart.ToHtml()` |
+| `chart.ToInteractiveHtmlPage()`, `charts.ToInteractiveHtmlDashboardPage()`, `scene.ToGraphExplorerHtmlPage()` | `chart.ToInteractiveHtml()`, `charts.ToInteractiveHtmlDashboard()`, `scene.ToGraphExplorerHtml()` |
+| `scene.ToGraphSvg()`, `ToGraphPng()` | `scene.ToSvg()`, `ToPng()` |
+| `topology.WithMotion(motion)` | `topology.Motion(motion)` |
 | `story.SaveGif("story.gif")`, `SaveApng(...)` | `story.Save("story.gif")`, `story.Save("story.apng")` |
+| `RasterImageFormat`, `format.GetMimeType()`, `format.IsSupported()` | `OutputFormat`, `format.GetMediaType()`, `format.IsRasterImage()` |
+| `RasterImageFormatExtensions.GetSupportedFormats()`, `GetFileExtensions()` | Removed; `GetFileExtension()` and `FromFileExtension(...)` stay, on `OutputFormatExtensions` |
+| `TopologyIconValidationSeverity`, `VisualCanvasLayoutDiagnosticSeverity` | `VisualDiagnosticSeverity` |
+| `TopologySeverity` | Removed; nothing used it |
+| Your own `IVisualBlock` class | Also implements `RenderedOutput Render(OutputFormat format, RasterImageOptions? options = null)`: return `new RenderedOutput(format, text)` or `new RenderedOutput(format, bytes)` |
 
-Two things change in the files themselves. Text files are written as UTF-8 without a byte order mark, and a missing folder is created instead of throwing.
+Text files are UTF-8 without a byte order mark, a missing folder is created instead of throwing, and a save that fails leaves the existing file as it was.
 
 ### Changes the compiler does not catch
 
 - **Forced colours.** SVG and HTML output now gives each categorical colour its own texture or dash when the reader uses a forced-colours mode such as Windows High Contrast. Files with two or more series colours contain an extra `<style>` rule set and pattern definitions. Nothing changes in ordinary light and dark rendering or in PNG. `ToCompactSvg()`, `RenderWidths` and stories leave them out.
 - **Theme character.** `VisualTheme` can now set the bar style and a pattern, marker and dash per series. The built-in themes set none, so existing charts look the same.
-- **Severity names.** `VisualDiagnosticSeverity` (`Info`, `Warning`, `Error`) replaces `VisualCanvasLayoutDiagnosticSeverity` and `TopologyIconValidationSeverity`, so the text `Information` in serialized diagnostics is now `Info`.
+- **Stored enum numbers.** `TopologyIconValidationSeverity` and `RasterImageFormat` members have other numbers in `VisualDiagnosticSeverity` and `OutputFormat`, so convert stored numbers to names before you upgrade.
 - **Local references on schedules.** Classic Gantt charts and timelines draw authored clock times. `VerticalLine`, `VerticalBand` and `XDateLabels` with `DateTimeKind.Local` values now do the same there, instead of being shifted to UTC. Other charts still treat them as instants. In timeline markup a date with an offset is read as UTC instead of the machine's time zone.
 - **References outside the axis.** A line or band wholly outside an authored axis range is no longer drawn at the edge of the plot. Its group stays, says so in its description, and preparation reports `annotation.outside-scale`. A band that crosses the edge is cut there.
 - **An authored maximum below the data** stays the upper end of the axis. The automatic minimum moves below it.
@@ -181,7 +189,7 @@ The [fluent API map](fluent-api-map.md) lists every renamed method and moved pro
 | `TopologyHtmlRenderer.BuildFragmentStyle(...)` | `TopologyHtmlRenderer.StyleSheet(...)`; the stylesheet for `ThemeMode.Auto` is `AutoThemeStyleSheet(...)` |
 | `HtmlResponsiveChartRenderer.InitializationScript`, `Stylesheet` | `HtmlResponsiveChartRenderer.Script`, `StyleSheet`; the stylesheet for `ThemeMode.Auto` is `AutoThemeStyleSheet(chart)` |
 | `HtmlEnhanceAssets.Style`, `StyleFile` | `HtmlEnhanceAssets.StyleSheet`, `StyleSheetFile` |
-| `flow.ToInteractiveHtmlPage(context, configureLocalization)` (and fragments, and sequences) | `flow.ToInteractiveHtmlPage(context, o => o.Localization...)` with `HtmlInteractiveDiagramOptions`, which also has `Nonce` |
+| `flow.ToInteractiveHtmlPage(context, configureLocalization)` (and fragments, and sequences) | `flow.ToInteractiveHtml(context, o => o.Localization...)` with `HtmlInteractiveDiagramOptions`, which also has `Nonce` |
 | `HtmlGraphExplorerTheme` and `options.Theme` on `HtmlGraphExplorerOptions` and `GraphSceneStaticRenderOptions` | `ThemeMode` and `options.ThemeMode`; `System` is `ThemeMode.Auto` |
 | `TerminalTextTone` | `Tone`: `Default` is `Tone.None`, `Accent` is `Tone.Info`, `Error` is `Tone.Danger` |
 | `TerminalTabIcon` | `Icon` keys from `TerminalTabIcons`; `TerminalTabIcon.None` is `Icon.None` |
@@ -217,7 +225,7 @@ The [fluent API map](fluent-api-map.md) lists every renamed method and moved pro
 | `VisualStoryStyleOptions.MacOS(bool light)`, `Windows(bool light)`, `Linux(bool light)` | `MacOS(ThemeMode mode)` and so on |
 | `ChartForgeXMarkdown.ExtractTopologyBlocks(...)` | `VisualMarkupScanner.ExtractBlocks(...)` filtered to `VisualMarkupKind.Topology` |
 | `ChartSeries.ConfigureTrendLine(...)` | `ChartSeries.TrendLine(...)` |
-| `SvgVisualBlockRenderer`, `PngVisualBlockRenderer`, `HtmlVisualBlockRenderer` and the grid, canvas, story, terminal and fact-block renderer classes | the `ToSvg`, `ToPng`, `ToRgbaImage`, `ToHtmlFragment` and `ToHtmlPage` extensions |
+| `SvgVisualBlockRenderer`, `PngVisualBlockRenderer`, `HtmlVisualBlockRenderer` and the grid, canvas, story, terminal and fact-block renderer classes | the `ToSvg`, `ToPng`, `ToRgbaImage`, `ToHtmlFragment` and `ToHtml` extensions |
 
 ## Shared theme mode, tone and icon types
 
@@ -818,12 +826,12 @@ Package separation was introduced in `2.0.0`; the unified authoring contracts us
 | --- | --- |
 | Charts, topology, flow, sequence and the six genuine block diagrams | `ChartForgeX`; existing source models and shared prepared export remain core |
 | `VisualCanvas`, `ImageComposition`, factual metric/table/list blocks and static `VisualGrid` | Add `ChartForgeX.Visuals`; keep the domain namespaces |
-| `VisualArtifactRenderOptions.Watermarks` | Use the Visuals `artifact.AddWatermarks(...)` decorator; semantic `Model` remains available |
+| `VisualArtifactRenderOptions.Watermarks` | Use the Visuals `artifact.Watermarks(...)` decorator; semantic `Model` remains available |
 | `VisualStory`, `TerminalStory`, transcripts and GIF/APNG output | Add `ChartForgeX.Stories`; existing story/terminal export extension names remain |
 | Timed RGBA animation frames | In 3.1, use core `RasterAnimationEncoder`, `RasterAnimationSource`, `RasterAnimationFrame`, `RasterAnimationFormat` and `RasterAnimationOptions`; the `ChartForgeX.Raster` namespace is unchanged. Rebuild consumers against 3.1.0; source calls still compile through Stories' dependency on core |
 | `ImageComposition.ToGif()` or core GIF format dispatch | Resolve pixels with `composition.ToRgbaImage()` or `chart.ToRgbaImage()`, then call the Stories `ToGif()` extension |
 | `VisualGrid.WithMotion(...)` | Keep static target IDs and create a Stories `VisualMotionPresentation` over the grid's common static output |
-| `TopologyRenderOptions.Motion` / `WithMotion(...)` | Use `chart.WithMotion(motion, staticOptions)` to create a Stories topology presentation; static topology options stay core |
+| `TopologyRenderOptions.Motion` / `WithMotion(...)` | Use `chart.Motion(motion, staticOptions)` to create a Stories topology presentation; static topology options stay core |
 | Decorative static menus, selection controls, navigation arrows and action buttons | Remove their configuration; preserve dates, trend text and status as ordinary content |
 
 Factual completion checks, activity completion, progress handles, selected-period emphasis and identity initials remain meaningful marks. Markup takes a Visuals reference for its existing table preview producer. Mermaid, core-only charts and static topology do not require either optional package.
@@ -838,7 +846,7 @@ For a still artifact, apply the decoration before choosing its output format:
 using ChartForgeX;
 using ChartForgeX.VisualArtifacts;
 
-artifact.AddWatermarks(VisualWatermark.FromText("Draft"));
+artifact.Watermarks(VisualWatermark.FromText("Draft"));
 byte[] png = artifact.ToPng();
 string svg = artifact.ToSvg();
 ```
@@ -855,17 +863,17 @@ For animated topology, create one presentation from the static request:
 using ChartForgeX.Topology;
 
 var motion = TopologyMotionOptions.RoutePulseForEdges("network");
-var presentation = topology.WithMotion(motion, staticOptions);
+var presentation = topology.Motion(motion, staticOptions);
 byte[] gif = presentation.ToGif();
 byte[] apng = presentation.ToApng();
-string animatedHtml = presentation.ToHtmlPage();
+string animatedHtml = presentation.ToHtml();
 ```
 
 The presentation keeps the detached prepared geometry. It does not add animation policy to `TopologyRenderOptions` or repeat layout for each output. For a one-frame GIF from a composition, import `ChartForgeX.Raster` and call `composition.ToRgbaImage().ToGif()`.
 
-For animated SVG with marks, use `VisualWatermarkDecoration.ApplyToSvg(presentation.ToSvg(), marks)`. Animated HTML accepts the same optional SVG transformation through `presentation.ToHtmlPage(svg => VisualWatermarkDecoration.ApplyToSvg(svg, marks))`. The decorator retains script-free SVG animation. A presentation's common static-source contract exports its configured progress sample; use its explicit animation exports when motion is required.
+For animated SVG with marks, use `VisualWatermarkDecoration.ApplyToSvg(presentation.ToSvg(), marks)`. Animated HTML accepts the same optional SVG transformation through `presentation.ToHtml(svg => VisualWatermarkDecoration.ApplyToSvg(svg, marks))`. The decorator retains script-free SVG animation. A presentation's common static-source contract exports its configured progress sample; use its explicit animation exports when motion is required.
 
-The HTML interaction adapter accepts a trusted SVG factory through `topology.ToInteractiveHtmlPage(staticOptions, prepared => prepared.WithMotion(motion, staticOptions.ActiveScenarioId).ToSvg())`. The detached topology includes the content needed by scenario and label/group controls; the original options retain their initial selection and visibility. Stories uses the preferred scenario for route selection independently of static highlighting, including its normal fallback when that scenario has no route. Supply producer-generated SVG rather than untrusted arbitrary markup.
+The HTML interaction adapter accepts a trusted SVG factory through `topology.ToInteractiveHtml(staticOptions, prepared => prepared.Motion(motion, staticOptions.ActiveScenarioId).ToSvg())`. The detached topology includes the content needed by scenario and label/group controls; the original options retain their initial selection and visibility. Stories uses the preferred scenario for route selection independently of static highlighting, including its normal fallback when that scenario has no route. Supply producer-generated SVG rather than untrusted arbitrary markup.
 
 `prepared.ToArtifact()` derives kind and identity from captured semantics; `prepared.ToArtifact("host-id")` supplies a new host identity. A scene without captured semantics has kind `Unknown`; the adapter does not infer editable diagram data from drawing commands. To embed several artifacts in one HTML document, pass a distinct scope to `artifact.ToSvg(options, scope)`.
 
@@ -976,7 +984,7 @@ VisualArtifact artifact = prepared.ToArtifact("cpu-load", VisualArtifactKind.Cha
 byte[] officeVisualSvg = Encoding.UTF8.GetBytes(artifact.ToSvg());
 byte[] officeVisualInterchangeJson = artifact.ToInterchangeUtf8Json();
 byte[] png = artifact.ToPng();
-string html = artifact.ToHtmlPage();
+string html = artifact.ToHtml();
 ```
 
 The artifact copies prepared region bounds and accessibility, and declares the prepared viewport as its natural size. Its title/accessibility/metadata remain editable host-envelope fields. Artifact SVG/HTML exports apply current host text alternatives, language and decorative state, with generated SVG IDs scoped to the artifact identity. These overrides leave the immutable prepared SVG snapshot, geometry and pixels unchanged. To change visual content or dimensions, prepare again. Replacing `NaturalSize` with dimensions different from the prepared viewport is rejected during rendering/interchange export.

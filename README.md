@@ -34,7 +34,7 @@ Charts use a shared Graphite appearance with light and dark themes, measured lab
 dotnet add package ChartForgeX
 ```
 
-This README describes ChartForgeX 6. It drops `Add` from child methods, adds titled factories such as `Chart.Line("CPU", c => ...)` and saves every format through one `Save`. Projects coming from 5.x can follow [upgrading from 5 to 6](docs/v2/migration.md#upgrading-from-5-to-6); from 4.x, read the [5.0 upgrade guide](docs/v5/migration.md) first.
+This README describes ChartForgeX 5.8. It drops `Add` from child methods, adds titled factories such as `Chart.Line("CPU", c => ...)` and saves every format through one `Save`. 5.8 has breaking changes, so move every ChartForgeX package together and rebuild what uses them. Projects coming from 5.7 can follow [upgrading from 5.7 to 5.8](docs/v2/migration.md#upgrading-from-57-to-58); from 4.x, read the [5.0 upgrade guide](docs/v5/migration.md) first.
 
 Supported targets are .NET Framework 4.7.2, .NET Standard 2.0, and .NET 10. The .NET 10 target enables trimming and Native AOT analysis; the repository includes an executable AOT smoke check.
 
@@ -371,7 +371,7 @@ For a page that refreshes data, prepare a new chart section in C# and pass it to
 | `ChartForgeX.Interactivity` | Host-neutral interaction contracts |
 | `ChartForgeX.Interactivity.Html` | Self-contained browser adapters for charts, stories, and topology exploration |
 
-Keep the ChartForgeX packages on the same coordinated version. The [migration notes](docs/v2/migration.md) cover [5 to 6](docs/v2/migration.md#upgrading-from-5-to-6) and earlier upgrades, and the [5.0 upgrade guide](docs/v5/migration.md) covers 4.x. Releases and downloadable artifacts are listed in [GitHub Releases](https://github.com/EvotecIT/ChartForgeX/releases).
+Keep the ChartForgeX packages on the same coordinated version. The [migration notes](docs/v2/migration.md) cover [5.7 to 5.8](docs/v2/migration.md#upgrading-from-57-to-58) and earlier upgrades, and the [5.0 upgrade guide](docs/v5/migration.md) covers 4.x. Releases and downloadable artifacts are listed in [GitHub Releases](https://github.com/EvotecIT/ChartForgeX/releases).
 
 ## Development and quality checks
 
