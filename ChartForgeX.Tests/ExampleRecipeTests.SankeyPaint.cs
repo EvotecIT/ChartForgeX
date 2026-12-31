@@ -22,7 +22,7 @@ public sealed partial class ExampleRecipeTests {
         Assert.Contains("ChartSankeyFlowColorMode.Gradient", source); Assert.Contains("ChartSankeyLabelStyle.Outlined", source);
         Assert.DoesNotContain("ChartForgeX.Examples", source); Assert.DoesNotContain("{{", source);
         var program = ExampleRecipeSource.EmitChart(recipe, "sankey-gradient", variant, mode);
-        Assert.Contains("SaveSvg", program); Assert.Contains("SavePng", program); Assert.Contains("SaveHtml", program); Assert.DoesNotContain("{{", program);
+        Assert.Contains(".svg\")", program); Assert.Contains(".png\")", program); Assert.Contains(".html\")", program); Assert.DoesNotContain("{{", program);
         var chart = Assert.IsType<Chart>(recipe.Create(variant, mode)); var width = variant.StartsWith("compact-", StringComparison.Ordinal) ? 390 : 1100;
         var context = new VisualRenderContext(new VisualLayoutOptions(new VisualSize(width, 460)), VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family), mode);
         var prepared = chart.Prepare(context); MermaidSankeyPaintTests.Capture("recipe-sankey-" + variant + "-" + mode, prepared);

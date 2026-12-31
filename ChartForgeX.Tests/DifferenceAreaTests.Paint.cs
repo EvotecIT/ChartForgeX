@@ -48,8 +48,8 @@ public sealed partial class DifferenceAreaTests {
     [InlineData(ThemeMode.Light)]
     [InlineData(ThemeMode.Dark)]
     public void BoundariesKeepDistinctColoursAndTheLegendNamesBothObservations(ThemeMode mode) {
-        var chart = Chart.Create().Size(600, 360).ShowHeader(false).Theme(VisualTheme.Graphite()).ThemeMode(mode)
-            .AddDifferenceArea("Requests", new[] { new ChartDifferencePoint(0, 8, 2), new ChartDifferencePoint(1, 2, 5), new ChartDifferencePoint(2, 6, 4) });
+        var chart = new Chart().Size(600, 360).ShowHeader(false).Theme(VisualTheme.Graphite()).ThemeMode(mode)
+            .DifferenceArea("Requests", new[] { new ChartDifferencePoint(0, 8, 2), new ChartDifferencePoint(1, 2, 5), new ChartDifferencePoint(2, 6, 4) });
         chart.Series[0].DifferenceArea(options => { options.FirstName = "Actual"; options.SecondName = "Forecast"; });
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         var first = Boundary(prepared, "difference-first").Stroke!.Value; var second = Boundary(prepared, "difference-second").Stroke!.Value;
@@ -66,9 +66,9 @@ public sealed partial class DifferenceAreaTests {
     [Fact]
     public void AutomaticSecondBoundaryUsesAnUnoccupiedPaletteWithoutRecoloringOrdinarySeries() {
         var green = ChartColor.FromHex("#189060");
-        var chart = Chart.Create().Theme(VisualTheme.Graphite().WithPalette(Red, Blue, green))
-            .AddDifferenceArea("Comparison", new[] { new ChartDifferencePoint(0, 8, 2), new ChartDifferencePoint(1, 2, 5) })
-            .AddLine("Other", new[] { new ChartPoint(0, 3), new ChartPoint(1, 4) });
+        var chart = new Chart().Theme(VisualTheme.Graphite().WithPalette(Red, Blue, green))
+            .DifferenceArea("Comparison", new[] { new ChartDifferencePoint(0, 8, 2), new ChartDifferencePoint(1, 2, 5) })
+            .Line("Other", new[] { new ChartPoint(0, 3), new ChartPoint(1, 4) });
         var prepared = Prepare(chart);
         Assert.Equal(Red, Boundary(prepared, "difference-first").Stroke);
         Assert.Equal(green, Boundary(prepared, "difference-second").Stroke);
@@ -81,9 +81,9 @@ public sealed partial class DifferenceAreaTests {
     [InlineData(false)]
     [InlineData(true)]
     public void ExhaustedPalettesDistinguishTheSecondBoundaryAndItsLegendWithDashes(bool twoColors) {
-        var chart = Chart.Create().Legend().Theme(VisualTheme.Graphite().WithPalette(twoColors ? new[] { Red, Blue } : new[] { Red }))
-            .AddDifferenceArea("Comparison", new[] { new ChartDifferencePoint(0, 8, 2), new ChartDifferencePoint(1, 2, 5) })
-            .AddLine("Other", new[] { new ChartPoint(0, 3), new ChartPoint(1, 4) });
+        var chart = new Chart().Legend().Theme(VisualTheme.Graphite().WithPalette(twoColors ? new[] { Red, Blue } : new[] { Red }))
+            .DifferenceArea("Comparison", new[] { new ChartDifferencePoint(0, 8, 2), new ChartDifferencePoint(1, 2, 5) })
+            .Line("Other", new[] { new ChartPoint(0, 3), new ChartPoint(1, 4) });
         var document = System.Xml.Linq.XDocument.Parse(Prepare(chart).ToSvg());
         var second = document.Descendants().Single(node => (string?)node.Attribute("data-cfx-role") == "difference-second");
         var lines = document.Descendants().Where(node => (string?)node.Attribute("data-cfx-role") == "legend-line").ToArray();
@@ -97,9 +97,9 @@ public sealed partial class DifferenceAreaTests {
     [InlineData(true)]
     public void DuplicateRgbPaletteSlotsRetainTheSelectedSecondBoundaryToken(bool explicitFirst) {
         var palette = new[] { Red, Blue, Red };
-        var chart = Chart.Create().Theme(VisualTheme.Graphite().WithPalette(palette))
-            .AddLine("Other", new[] { new ChartPoint(0, 3), new ChartPoint(1, 4) }, ChartColor.FromHex("#606060"))
-            .AddDifferenceArea("Comparison", new[] { new ChartDifferencePoint(0, 8, 2), new ChartDifferencePoint(1, 2, 5) });
+        var chart = new Chart().Theme(VisualTheme.Graphite().WithPalette(palette))
+            .Line("Other", new[] { new ChartPoint(0, 3), new ChartPoint(1, 4) }, ChartColor.FromHex("#606060"))
+            .DifferenceArea("Comparison", new[] { new ChartDifferencePoint(0, 8, 2), new ChartDifferencePoint(1, 2, 5) });
         if (explicitFirst) chart.Series[1].Color(Blue);
         var variables = new VisualDesignTokens { Palette = palette }.ToSvgColorVariables();
         var svg = Prepare(chart).ToSvg(new VisualSvgOptions(colorVariables: variables));
@@ -113,8 +113,8 @@ public sealed partial class DifferenceAreaTests {
     public void AutomaticSecondBoundariesReserveOtherPairsColors(bool authoredSecond) {
         var green = ChartColor.FromHex("#189060"); var purple = ChartColor.FromHex("#8450C0");
         var pairs = new[] { new ChartDifferencePoint(0, 8, 2), new ChartDifferencePoint(1, 2, 5) };
-        var chart = Chart.Create().Theme(VisualTheme.Graphite().WithPalette(Red, Blue, green, purple))
-            .AddDifferenceArea("North", pairs).AddDifferenceArea("South", pairs);
+        var chart = new Chart().Theme(VisualTheme.Graphite().WithPalette(Red, Blue, green, purple))
+            .DifferenceArea("North", pairs).DifferenceArea("South", pairs);
         if (authoredSecond) chart.Series[0].DifferenceArea.NegativeFill = green;
         var prepared = Prepare(chart);
         var first = prepared.Scene.Nodes.OfType<VisualScenePath>().Where(node => node.Role == "difference-first").ToArray();
@@ -126,7 +126,7 @@ public sealed partial class DifferenceAreaTests {
     [Fact]
     public void MultipleDifferenceLegendsIncludeTheirOwningSeriesNames() {
         var pairs = new[] { new ChartDifferencePoint(0, 8, 2), new ChartDifferencePoint(1, 2, 5) };
-        var chart = Chart.Create().Legend().AddDifferenceArea("North", pairs).AddDifferenceArea("South", pairs);
+        var chart = new Chart().Legend().DifferenceArea("North", pairs).DifferenceArea("South", pairs);
         var svg = Prepare(chart).ToSvg();
         foreach (var series in new[] { "North", "South" }) foreach (var boundary in new[] { "First", "Second" })
             Assert.Contains(">" + series + ": " + boundary + "<", svg);

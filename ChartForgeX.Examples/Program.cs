@@ -13,7 +13,7 @@ var passed = ChartSeries.CreateArea(new ChartSeriesId("passed"), "Passed", Point
 var warnings = ChartSeries.CreateLine(new ChartSeriesId("warnings"), "Warnings", Points(120, 138, 132, 110, 98, 86, 72, 68), ChartColor.FromRgb(251, 191, 36)).Smooth();
 var failed = ChartSeries.CreateLine(new ChartSeriesId("failed"), "Failed", Points(22, 30, 28, 21, 18, 15, 13, 10), ChartColor.FromRgb(248, 113, 113)).Smooth();
 var warningTarget = new ChartAnnotationId("warning-target");
-var dnssec = Chart.Create()
+var dnssec = new Chart()
     .Title("Domain Security Checks")
     .Subtitle("Dependency-free SVG, HTML and PNG chart rendering")
     .XAxis(x => x.Title("Run"))
@@ -22,11 +22,11 @@ var dnssec = Chart.Create()
     .Size(800, 434)
     .TransparentBackground(true)
     .XLabels("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun", "Next")
-    .AddSeries(passed)
-    .AddSeries(warnings)
-    .AddSeries(failed)
-    .AddHorizontalLine(warningTarget, 100, "warning target", ChartColor.FromRgb(251, 191, 36))
-    .AddVerticalBand(6, 7, "weekend", ChartColor.FromRgb(96, 165, 250), 0.10);
+    .Series(passed)
+    .Series(warnings)
+    .Series(failed)
+    .HorizontalLine(warningTarget, 100, "warning target", ChartColor.FromRgb(251, 191, 36))
+    .VerticalBand(6, 7, "weekend", ChartColor.FromRgb(96, 165, 250), 0.10);
 
 SaveChart(dnssec, "domain-security-dark");
 dnssec.SaveInteractiveHtml(Path.Combine(output, "domain-security-interactive.html"), options => {
@@ -36,7 +36,7 @@ dnssec.SaveInteractiveHtml(Path.Combine(output, "domain-security-interactive.htm
     options.Interaction.GroupName = "example-gallery";
     options.Interaction.Enable(ChartInteractionFeatures.Zoom | ChartInteractionFeatures.Pan | ChartInteractionFeatures.Brush | ChartInteractionFeatures.Export | ChartInteractionFeatures.SynchronizedCharts | ChartInteractionFeatures.FocusTrail | ChartInteractionFeatures.RevealLabels | ChartInteractionFeatures.StateBookmarks);
     ExampleInteractiveScenarios.ConfigureDomainSecurity(options.Interaction, passed.Id, warnings.Id, failed.Id);
-    options.Interaction.AddScenario("warning-target", "Warning target", scenario => scenario.AddAnnotationStep(warningTarget));
+    options.Interaction.Scenario("warning-target", "Warning target", scenario => scenario.AnnotationStep(warningTarget));
 });
 
 MermaidExamples.Write(output);
@@ -60,7 +60,7 @@ ServerRenderedChartExamples.Write(output);
 EnhanceExamples.Write(output);
 StoryPlaybackExamples.Write(output);
 StoryReplayExamples.Write(output);
-var bars = Chart.Create()
+var bars = new Chart()
     .Title("Certificate Transparency Volume")
     .Subtitle("Bar-line combo with a secondary y-axis and no JavaScript runtime")
     .XAxis(x => x.Title("Day"))
@@ -69,7 +69,7 @@ var bars = Chart.Create()
     .Theme(VisualTheme.Graphite())
     .Size(800, 434)
     .XLabels("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
-    .AddBarLineCombo(
+    .BarLineCombo(
         "Certificates",
         Points(4200, 5300, 6100, 5900, 7200, 8100, 7900),
         "Pass rate",
@@ -78,11 +78,11 @@ var bars = Chart.Create()
         ChartColor.FromRgb(14, 165, 233),
         smoothLine: true,
         lineAxis: ChartAxisSide.Secondary)
-    .AddHorizontalBand(7000, 8500, "high volume", ChartColor.FromRgb(16, 185, 129), 0.12);
+    .HorizontalBand(7000, 8500, "high volume", ChartColor.FromRgb(16, 185, 129), 0.12);
 
 SaveChart(bars, "ct-volume-light");
 
-var grouped = Chart.Create()
+var grouped = new Chart()
     .Title("Security Findings by Severity")
     .Subtitle("Grouped bar comparison across two report runs")
     .XAxis(x => x.Title("Severity"))
@@ -90,9 +90,9 @@ var grouped = Chart.Create()
     .Theme(VisualTheme.Graphite())
     .Size(800, 487)
     .XLabels("Critical", "High", "Medium", "Low", "Informational")
-    .AddBar("Current run", Points(8, 32, 84, 126, 210), ChartColor.FromRgb(37, 99, 235))
-    .AddBar("Previous run", Points(12, 41, 97, 118, 188), ChartColor.FromRgb(14, 165, 233))
-    .AddHorizontalLine(40, "review threshold", ChartColor.FromRgb(245, 158, 11));
+    .Bar("Current run", Points(8, 32, 84, 126, 210), ChartColor.FromRgb(37, 99, 235))
+    .Bar("Previous run", Points(12, 41, 97, 118, 188), ChartColor.FromRgb(14, 165, 233))
+    .HorizontalLine(40, "review threshold", ChartColor.FromRgb(245, 158, 11));
 
 SaveChart(grouped, "security-findings-grouped-light");
 // The dashboard shares one page, so its charts share the dark mode of the first chart.
@@ -105,7 +105,7 @@ new[] { dnssec, bars, grouped }.SaveInteractiveHtmlDashboard(Path.Combine(output
     options.Interaction.Enable(ChartInteractionFeatures.Zoom | ChartInteractionFeatures.Pan | ChartInteractionFeatures.Brush | ChartInteractionFeatures.Export | ChartInteractionFeatures.SynchronizedCharts | ChartInteractionFeatures.FocusTrail | ChartInteractionFeatures.RevealLabels | ChartInteractionFeatures.StateBookmarks);
 });
 
-var horizontal = Chart.Create()
+var horizontal = new Chart()
     .Title("Domain Control Composition")
     .Subtitle("Stacked horizontal bars keep long category labels readable")
     .XAxis(x => x.Title("Coverage"))
@@ -116,9 +116,9 @@ var horizontal = Chart.Create()
     .DataLabels()
     .FormatValuesBy(value => value.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + "%")
     .XLabels("SPF alignment", "DMARC policy enforcement", "DNSSEC coverage", "Certificate transparency monitoring", "MTA-STS deployment")
-    .AddHorizontalBar("Complete", Points(72, 64, 52, 78, 44), ChartColor.FromRgb(16, 185, 129))
-    .AddHorizontalBar("Partial", Points(24, 24, 22, 14, 19), ChartColor.FromRgb(245, 158, 11))
-    .AddHorizontalBar("Missing", Points(4, 12, 26, 8, 37), ChartColor.FromRgb(239, 68, 68));
+    .HorizontalBar("Complete", Points(72, 64, 52, 78, 44), ChartColor.FromRgb(16, 185, 129))
+    .HorizontalBar("Partial", Points(24, 24, 22, 14, 19), ChartColor.FromRgb(245, 158, 11))
+    .HorizontalBar("Missing", Points(4, 12, 26, 8, 37), ChartColor.FromRgb(239, 68, 68));
 
 SaveChart(horizontal, "domain-control-horizontal-light");
 
@@ -130,51 +130,51 @@ MapExamples.Write(output, DemoPngOutputScale, ExampleProgramOptions.HasArg(args,
 BrowserDataExamples.Write(output);
 if (!ExampleProgramOptions.HasArg(args, "--skip-topology")) { TopologyExamples.Write(output); ReadableTopologyExamples.Write(output); } MarkupExamples.Write(output); ArchitectureExamples.Write(output); GraphExplorerExamples.Write(output);
 
-var gauge = Chart.Create()
+var gauge = new Chart()
     .Title("Security Posture Score")
     .Subtitle("Single-value gauge for executive report summaries")
     .Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Dark)
     .Size(800, 484)
     .FormatValuesBy(value => value.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + "%")
-    .AddGauge("Overall domain readiness", 87, 0, 100, ChartColor.FromRgb(52, 211, 153));
+    .Gauge("Overall domain readiness", 87, 0, 100, ChartColor.FromRgb(52, 211, 153));
 
 SaveChart(gauge, "security-posture-gauge-dark");
 
-var policyReadinessCircle = Chart.Create()
+var policyReadinessCircle = new Chart()
     .Title("Policy Readiness Circle")
     .Subtitle("Circle charts keep single-value progress KPIs compact")
     .Theme(VisualTheme.Graphite())
     .Size(800, 484)
     .FormatValuesBy(value => value.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + "%")
-    .AddCircle("Ready", 87, 0, 100, ChartColor.FromRgb(16, 185, 129));
+    .Circle("Ready", 87, 0, 100, ChartColor.FromRgb(16, 185, 129));
 
 SaveChart(policyReadinessCircle, "policy-readiness-circle-light");
 
-var radialBar = Chart.Create()
+var radialBar = new Chart()
     .Title("Control Coverage Rings")
     .Subtitle("Progress rings compare core security control completion")
     .Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Dark)
     .Size(800, 484)
     .FormatValuesBy(value => value.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + "%")
     .XLabels("Mail auth", "DNSSEC", "Transport TLS", "Certificate CT")
-    .AddProgressRing("Average coverage", Points(92, 74, 88, 96));
+    .ProgressRing("Average coverage", Points(92, 74, 88, 96));
 
 SaveChart(radialBar, "control-coverage-radialbar-dark");
 
-var bullet = Chart.Create()
+var bullet = new Chart()
     .Title("Control Targets")
     .Subtitle("Bullet rows compare current posture against target thresholds")
     .Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Dark)
     .Size(800, 452)
     .FormatValuesBy(value => value.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + "%")
-    .AddBullet("DMARC enforcement", 88, 95, 0, 100, new[] { 60d, 80d }, ChartColor.FromRgb(52, 211, 153))
-    .AddBullet("DNSSEC coverage", 74, 90, 0, 100, new[] { 55d, 78d }, ChartColor.FromRgb(96, 165, 250))
-    .AddBullet("MTA-STS deployment", 63, 85, 0, 100, new[] { 50d, 75d }, ChartColor.FromRgb(251, 191, 36))
-    .AddBullet("TLS reporting", 58, 80, 0, 100, new[] { 45d, 70d }, ChartColor.FromRgb(34, 211, 238));
+    .Bullet("DMARC enforcement", 88, 95, 0, 100, new[] { 60d, 80d }, ChartColor.FromRgb(52, 211, 153))
+    .Bullet("DNSSEC coverage", 74, 90, 0, 100, new[] { 55d, 78d }, ChartColor.FromRgb(96, 165, 250))
+    .Bullet("MTA-STS deployment", 63, 85, 0, 100, new[] { 50d, 75d }, ChartColor.FromRgb(251, 191, 36))
+    .Bullet("TLS reporting", 58, 80, 0, 100, new[] { 45d, 70d }, ChartColor.FromRgb(34, 211, 238));
 
 SaveChart(bullet, "control-targets-bullet-dark");
 
-var waterfall = Chart.Create()
+var waterfall = new Chart()
     .Title("Remediation Impact")
     .Subtitle("Waterfall deltas show how findings changed during a cleanup cycle")
     .XAxis(x => x.Title("Change"))
@@ -183,25 +183,25 @@ var waterfall = Chart.Create()
     .Size(800, 470)
     .DataLabels()
     .XLabels("Opened", "Resolved", "Suppressed", "Accepted", "Regressed")
-    .AddWaterfall("Finding delta", Points(24, -68, -18, -9, 11), ChartColor.FromRgb(52, 211, 153));
+    .Waterfall("Finding delta", Points(24, -68, -18, -9, 11), ChartColor.FromRgb(52, 211, 153));
 
 SaveChart(waterfall, "remediation-impact-waterfall-dark");
 
-var radar = Chart.Create()
+var radar = new Chart()
     .Title("Security Posture Radar")
     .Subtitle("Radial comparison across major domain control areas")
     .Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Dark)
     .Size(800, 487)
     .FormatValuesBy(value => value.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + "%")
     .XLabels("Mail auth", "DNSSEC", "TLS", "CT", "Policy", "Monitoring")
-    .AddRadar("Current posture", Points(92, 74, 88, 96, 81, 84), ChartColor.FromRgb(96, 165, 250))
-    .AddRadar("Target posture", Points(96, 90, 94, 98, 92, 90), ChartColor.FromRgb(52, 211, 153));
+    .Radar("Current posture", Points(92, 74, 88, 96, 81, 84), ChartColor.FromRgb(96, 165, 250))
+    .Radar("Target posture", Points(96, 90, 94, 98, 92, 90), ChartColor.FromRgb(52, 211, 153));
 
 SaveChart(radar, "security-posture-radar-dark");
 
 SaveChart(PolarExamples.CreateIncidentDirection(), "incident-direction-polar-dark");
 
-var polarArea = Chart.Create()
+var polarArea = new Chart()
     .Title("Control Contribution")
     .Subtitle("Polar area segments compare major control contributions")
     .Theme(VisualTheme.Graphite())
@@ -209,11 +209,11 @@ var polarArea = Chart.Create()
     .DataLabels()
     .FormatValuesBy(value => value.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + "%")
     .XLabels("Mail auth", "DNSSEC", "TLS", "CT", "Policy", "Monitoring")
-    .AddPolarArea("Control share", Points(92, 74, 88, 96, 81, 84));
+    .PolarArea("Control share", Points(92, 74, 88, 96, 81, 84));
 
 SaveChart(polarArea, "control-contribution-polar-area-light");
 
-var controlScorecardGrid = ChartGrid.Create()
+var controlScorecardGrid = new ChartGrid()
     .Title("Control Scorecard Small Multiples")
     .Subtitle("Static report grid composed from existing dependency-free chart renderers")
     .Columns(2)
@@ -224,25 +224,25 @@ var controlScorecardGrid = ChartGrid.Create()
 
 ExampleArtifactWriter.SaveGrid(controlScorecardGrid, output, "control-scorecards-grid", DemoPngOutputScale);
 
-var sharedCoverageNorth = Chart.Create()
+var sharedCoverageNorth = new Chart()
     .Title("Primary Domains")
     .Subtitle("Shared y-axis small multiple")
     .Theme(VisualTheme.Graphite())
     .Size(600, 369)
     .FormatValuesBy(value => value.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + "%")
     .XLabels("SPF", "DMARC", "DNSSEC", "MTA-STS")
-    .AddBar("Coverage", Points(96, 88, 74, 63), ChartColor.FromRgb(37, 99, 235));
+    .Bar("Coverage", Points(96, 88, 74, 63), ChartColor.FromRgb(37, 99, 235));
 
-var sharedCoverageAcquired = Chart.Create()
+var sharedCoverageAcquired = new Chart()
     .Title("Acquired Domains")
     .Subtitle("Shared y-axis small multiple")
     .Theme(VisualTheme.Graphite())
     .Size(600, 369)
     .FormatValuesBy(value => value.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + "%")
     .XLabels("SPF", "DMARC", "DNSSEC", "MTA-STS")
-    .AddBar("Coverage", Points(72, 54, 46, 31), ChartColor.FromRgb(14, 165, 233));
+    .Bar("Coverage", Points(72, 54, 46, 31), ChartColor.FromRgb(14, 165, 233));
 
-var sharedAxisGrid = ChartGrid.Create()
+var sharedAxisGrid = new ChartGrid()
     .Title("Shared Axis Coverage Comparison")
     .Subtitle("Two panels keep shared x and y ranges for honest visual comparison")
     .Theme(VisualTheme.Graphite())
@@ -257,24 +257,24 @@ ExampleArtifactWriter.SaveGrid(sharedAxisGrid, output, "shared-axis-coverage-gri
 
 ExpressiveExamples.Write(output, DemoPngOutputScale); WellnessDashboardExamples.Write(output, DemoPngOutputScale); PremiumSurfaceExamples.Write(output, DemoPngOutputScale); VisualCanvasTypographyExamples.Write(output); DashboardPortfolioExamples.Write(output, DemoPngOutputScale); DashboardPatternExamples.Write(output, DemoPngOutputScale); AxisQualityExamples.Write(output, DemoPngOutputScale);
 
-var funnel = Chart.Create()
+var funnel = new Chart()
     .Title("Domain Remediation Funnel")
     .Subtitle("Stage retention from discovery to monitored remediation")
     .Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Dark)
     .Size(800, 487)
     .XLabels("Discovered", "Verified", "Prioritized", "Remediated", "Monitored")
-    .AddFunnel("Domains", Points(420, 318, 174, 96, 72));
+    .Funnel("Domains", Points(420, 318, 174, 96, 72));
 
 SaveChart(funnel, "domain-remediation-funnel-dark");
 
-var findingsTreemap = Chart.Create()
+var findingsTreemap = new Chart()
     .DataLabels()
     .Title("Findings Composition")
     .Subtitle("Treemap tiles show proportional contribution by category")
     .Theme(VisualTheme.Graphite())
     .Size(800, 487)
     .FormatValuesBy(value => value.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + "%")
-    .AddTreemap("Finding share", new[] {
+    .Treemap("Finding share", new[] {
         new ChartHierarchyItem("Authentication", "Authentication", value: 34),
         new ChartHierarchyItem("Certificate lifecycle", "Certificate lifecycle", value: 24),
         new ChartHierarchyItem("DNS hygiene", "DNS hygiene", value: 18),
@@ -284,7 +284,7 @@ var findingsTreemap = Chart.Create()
 
 SaveChart(findingsTreemap, "findings-composition-treemap-light");
 
-var timeline = Chart.Create()
+var timeline = new Chart()
     .Title("Domain Remediation Timeline")
     .Subtitle("Date-range items for certificate and policy rollout planning")
     .XAxis(x => x.Title("Schedule"))
@@ -292,14 +292,14 @@ var timeline = Chart.Create()
     .Theme(VisualTheme.Graphite())
     .Size(800, 457)
     .DataLabels()
-    .AddTimelineItem("Certificate renewal", new DateTime(2026, 1, 4), new DateTime(2026, 2, 10), ChartColor.FromRgb(37, 99, 235))
-    .AddTimelineItem("DMARC enforcement", new DateTime(2026, 1, 18), new DateTime(2026, 3, 5), ChartColor.FromRgb(14, 165, 233))
-    .AddTimelineItem("DNSSEC rollout", new DateTime(2026, 2, 1), new DateTime(2026, 3, 22), ChartColor.FromRgb(16, 185, 129))
-    .AddTimelineItem("MTA-STS monitoring", new DateTime(2026, 2, 14), new DateTime(2026, 4, 2), ChartColor.FromRgb(245, 158, 11));
+    .TimelineItem("Certificate renewal", new DateTime(2026, 1, 4), new DateTime(2026, 2, 10), ChartColor.FromRgb(37, 99, 235))
+    .TimelineItem("DMARC enforcement", new DateTime(2026, 1, 18), new DateTime(2026, 3, 5), ChartColor.FromRgb(14, 165, 233))
+    .TimelineItem("DNSSEC rollout", new DateTime(2026, 2, 1), new DateTime(2026, 3, 22), ChartColor.FromRgb(16, 185, 129))
+    .TimelineItem("MTA-STS monitoring", new DateTime(2026, 2, 14), new DateTime(2026, 4, 2), ChartColor.FromRgb(245, 158, 11));
 
 SaveChart(timeline, "domain-remediation-timeline-light");
 
-var gantt = Chart.Create()
+var gantt = new Chart()
     .Title("Domain Remediation Gantt")
     .Subtitle("Progress, task dependencies, milestones, and current schedule marker")
     .XAxis(x => x.Title("Schedule"))
@@ -308,22 +308,22 @@ var gantt = Chart.Create()
     .Size(800, 462)
     .DataLabels()
     .GanttToday(new DateTime(2026, 2, 18))
-    .AddGanttTask("Inventory scope", new DateTime(2026, 1, 5), new DateTime(2026, 1, 24), 0.90, color: ChartColor.FromRgb(37, 99, 235))
-    .AddGanttTask("Owner remediation", new DateTime(2026, 1, 20), new DateTime(2026, 2, 24), 0.62, color: ChartColor.FromRgb(16, 185, 129))
-    .AddGanttTask("Control retesting", new DateTime(2026, 2, 18), new DateTime(2026, 3, 12), 0.28, color: ChartColor.FromRgb(14, 165, 233))
-    .AddGanttTask("Monitoring handoff", new DateTime(2026, 3, 8), new DateTime(2026, 3, 26), 0.12, color: ChartColor.FromRgb(168, 85, 247))
-    .AddGanttMilestone("Executive sign-off", new DateTime(2026, 3, 30), color: ChartColor.FromRgb(245, 158, 11));
-for (var stage = 1; stage < gantt.Series.Count; stage++) gantt.AddGanttDependency(gantt.Series[stage - 1], gantt.Series[stage]);
+    .GanttTask("Inventory scope", new DateTime(2026, 1, 5), new DateTime(2026, 1, 24), 0.90, color: ChartColor.FromRgb(37, 99, 235))
+    .GanttTask("Owner remediation", new DateTime(2026, 1, 20), new DateTime(2026, 2, 24), 0.62, color: ChartColor.FromRgb(16, 185, 129))
+    .GanttTask("Control retesting", new DateTime(2026, 2, 18), new DateTime(2026, 3, 12), 0.28, color: ChartColor.FromRgb(14, 165, 233))
+    .GanttTask("Monitoring handoff", new DateTime(2026, 3, 8), new DateTime(2026, 3, 26), 0.12, color: ChartColor.FromRgb(168, 85, 247))
+    .GanttMilestone("Executive sign-off", new DateTime(2026, 3, 30), color: ChartColor.FromRgb(245, 158, 11));
+for (var stage = 1; stage < gantt.Series.Count; stage++) gantt.GanttDependency(gantt.Series[stage - 1], gantt.Series[stage]);
 
 SaveChart(gantt, "domain-remediation-gantt-light");
 
-var findingFlow = Chart.Create()
+var findingFlow = new Chart()
     .Title("Finding Flow Sankey")
     .Subtitle("Weighted paths from discovery through remediation outcomes")
     .Theme(VisualTheme.Graphite())
     .Size(800, 462)
     .DataLabels()
-    .AddSankey("Findings", new[] { new ChartNode("Discovered", "Discovered"), new ChartNode("Validated", "Validated"), new ChartNode("Accepted risk", "Accepted risk"), new ChartNode("Owner remediation", "Owner remediation"), new ChartNode("Monitoring", "Monitoring"), new ChartNode("Closed", "Closed"), new ChartNode("Retesting", "Retesting") }, new[] {
+    .Sankey("Findings", new[] { new ChartNode("Discovered", "Discovered"), new ChartNode("Validated", "Validated"), new ChartNode("Accepted risk", "Accepted risk"), new ChartNode("Owner remediation", "Owner remediation"), new ChartNode("Monitoring", "Monitoring"), new ChartNode("Closed", "Closed"), new ChartNode("Retesting", "Retesting") }, new[] {
         new ChartFlowLink("flow-1", "Discovered", "Validated", 72),
         new ChartFlowLink("flow-2", "Discovered", "Accepted risk", 18),
         new ChartFlowLink("flow-3", "Validated", "Owner remediation", 48),
@@ -336,13 +336,13 @@ var findingFlow = Chart.Create()
 
 SaveChart(findingFlow, "finding-flow-sankey-light");
 
-var controlHierarchy = Chart.Create()
+var controlHierarchy = new Chart()
     .DataLabels()
     .Title("Control Hierarchy Tree")
     .Subtitle("Static hierarchy map for ownership and remediation structure")
     .Theme(VisualTheme.Graphite())
     .Size(800, 462)
-    .AddTree("Control hierarchy", new[] { new ChartNode("Security posture", "Security posture"), new ChartNode("Mail authentication", "Mail authentication"), new ChartNode("Certificate lifecycle", "Certificate lifecycle"), new ChartNode("DNS hygiene", "DNS hygiene"), new ChartNode("SPF alignment", "SPF alignment"), new ChartNode("DKIM rotation", "DKIM rotation"), new ChartNode("Expiry monitoring", "Expiry monitoring"), new ChartNode("SAN inventory", "SAN inventory"), new ChartNode("DNSSEC rollout", "DNSSEC rollout"), new ChartNode("Stale record cleanup", "Stale record cleanup") }, new[] {
+    .Tree("Control hierarchy", new[] { new ChartNode("Security posture", "Security posture"), new ChartNode("Mail authentication", "Mail authentication"), new ChartNode("Certificate lifecycle", "Certificate lifecycle"), new ChartNode("DNS hygiene", "DNS hygiene"), new ChartNode("SPF alignment", "SPF alignment"), new ChartNode("DKIM rotation", "DKIM rotation"), new ChartNode("Expiry monitoring", "Expiry monitoring"), new ChartNode("SAN inventory", "SAN inventory"), new ChartNode("DNSSEC rollout", "DNSSEC rollout"), new ChartNode("Stale record cleanup", "Stale record cleanup") }, new[] {
         new ChartTreeLink("Security posture", "Mail authentication", 3),
         new ChartTreeLink("Security posture", "Certificate lifecycle", 2),
         new ChartTreeLink("Security posture", "DNS hygiene", 2),
@@ -356,7 +356,7 @@ var controlHierarchy = Chart.Create()
 
 SaveChart(controlHierarchy, "control-hierarchy-tree-light");
 
-var stacked = Chart.Create()
+var stacked = new Chart()
     .Title("Domain Findings Composition")
     .Subtitle("Stacked bar mode for report totals")
     .XAxis(x => x.Title("Run"))
@@ -365,14 +365,14 @@ var stacked = Chart.Create()
     .Size(800, 487)
     .Bars(b => b.Stacked().ShowTotals())
     .XLabels("Mon", "Tue", "Wed", "Thu", "Fri")
-    .AddBar("Passed", Points(180, 220, 245, 260, 280), ChartColor.FromRgb(52, 211, 153))
-    .AddBar("Warnings", Points(42, 38, 32, 28, 24), ChartColor.FromRgb(251, 191, 36))
-    .AddBar("Failed", Points(12, 10, 8, 6, 5), ChartColor.FromRgb(248, 113, 113))
-    .AddHorizontalLine(300, "capacity", ChartColor.FromRgb(96, 165, 250));
+    .Bar("Passed", Points(180, 220, 245, 260, 280), ChartColor.FromRgb(52, 211, 153))
+    .Bar("Warnings", Points(42, 38, 32, 28, 24), ChartColor.FromRgb(251, 191, 36))
+    .Bar("Failed", Points(12, 10, 8, 6, 5), ChartColor.FromRgb(248, 113, 113))
+    .HorizontalLine(300, "capacity", ChartColor.FromRgb(96, 165, 250));
 
 SaveChart(stacked, "domain-findings-stacked-dark");
 
-var signalMix = Chart.Create()
+var signalMix = new Chart()
     .Title("Domain Signal Mix")
     .Subtitle("Stacked areas show how checks contribute to total signal volume")
     .XAxis(x => x.Title("Run"))
@@ -380,14 +380,14 @@ var signalMix = Chart.Create()
     .Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Dark)
     .Size(800, 487)
     .XLabels("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
-    .AddSmoothStackedArea("Passed", Points(820, 940, 980, 1040, 1120, 1180, 1230), ChartColor.FromRgb(52, 211, 153))
-    .AddSmoothStackedArea("Warnings", Points(120, 138, 132, 110, 98, 86, 72), ChartColor.FromRgb(251, 191, 36))
-    .AddSmoothStackedArea("Failed", Points(22, 30, 28, 21, 18, 15, 13), ChartColor.FromRgb(248, 113, 113))
-    .AddHorizontalLine(1300, "review capacity", ChartColor.FromRgb(96, 165, 250));
+    .SmoothStackedArea("Passed", Points(820, 940, 980, 1040, 1120, 1180, 1230), ChartColor.FromRgb(52, 211, 153))
+    .SmoothStackedArea("Warnings", Points(120, 138, 132, 110, 98, 86, 72), ChartColor.FromRgb(251, 191, 36))
+    .SmoothStackedArea("Failed", Points(22, 30, 28, 21, 18, 15, 13), ChartColor.FromRgb(248, 113, 113))
+    .HorizontalLine(1300, "review capacity", ChartColor.FromRgb(96, 165, 250));
 
 SaveChart(signalMix, "domain-signal-mix-stacked-area-dark");
 
-var beforeAfter = Chart.Create()
+var beforeAfter = new Chart()
     .Title("Control Improvement Slope")
     .Subtitle("Endpoint comparisons make before/after movement easy to scan")
     .XAxis(x => x.Title("Review"))
@@ -396,43 +396,43 @@ var beforeAfter = Chart.Create()
     .Size(800, 484)
     .DataLabels()
     .FormatValuesBy(value => value.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + "%")
-    .AddSlope("DMARC enforcement", 58, 88, "Before", "After", ChartColor.FromRgb(37, 99, 235))
-    .AddSlope("DNSSEC coverage", 42, 74, ChartColor.FromRgb(16, 185, 129))
-    .AddSlope("MTA-STS deployment", 37, 63, ChartColor.FromRgb(245, 158, 11));
+    .Slope("DMARC enforcement", 58, 88, "Before", "After", ChartColor.FromRgb(37, 99, 235))
+    .Slope("DNSSEC coverage", 42, 74, ChartColor.FromRgb(16, 185, 129))
+    .Slope("MTA-STS deployment", 37, 63, ChartColor.FromRgb(245, 158, 11));
 
 SaveChart(beforeAfter, "control-improvement-slope-light");
 
-var sparkline = Chart.Create()
+var sparkline = new Chart()
     .Title("Warnings Sparkline")
     .Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Dark)
     .Size(360, 90)
     .Sparkline()
-    .AddSmoothArea("Warnings", Points(120, 138, 132, 110, 98, 86, 72, 68), ChartColor.FromRgb(251, 191, 36));
+    .SmoothArea("Warnings", Points(120, 138, 132, 110, 98, 86, 72, 68), ChartColor.FromRgb(251, 191, 36));
 
 SaveChart(sparkline, "warnings-sparkline");
 
-var donut = Chart.Create()
+var donut = new Chart()
     .Title("Domain Check Result Mix")
     .Subtitle("Static donut chart with zero JavaScript")
     .Theme(VisualTheme.Graphite())
     .Size(800, 449)
     .XLabels("Passed", "Warnings", "Failed")
-    .AddDonut("Checks", Points(1260, 68, 10));
+    .Donut("Checks", Points(1260, 68, 10));
 
 SaveChart(donut, "result-mix-donut");
 
-SaveChart(Chart.Create().Title("Domain Check Result Pie").Subtitle("Pie slices expose value and percentage metadata for static reports").Theme(VisualTheme.Graphite()).Size(800, 449).DataLabels().Pie(p => p.SliceLabelContent(ChartPieSliceLabelContent.LabelAndPercent)).XLabels("Passed", "Warnings", "Failed").AddPie("Checks", Points(1260, 68, 10)), "result-mix-pie-light");
-var zeroValueDonut = Chart.Create().Title("Zero-Value Donut").Subtitle("Zero slices stay out of the ring without shifting colors or labels").Theme(VisualTheme.Graphite()).Size(800, 449).XLabels("No findings", "Reviewed", "Escalated").AddDonut("Review mix", Points(0, 82, 18));
+SaveChart(new Chart().Title("Domain Check Result Pie").Subtitle("Pie slices expose value and percentage metadata for static reports").Theme(VisualTheme.Graphite()).Size(800, 449).DataLabels().Pie(p => p.SliceLabelContent(ChartPieSliceLabelContent.LabelAndPercent)).XLabels("Passed", "Warnings", "Failed").Pie("Checks", Points(1260, 68, 10)), "result-mix-pie-light");
+var zeroValueDonut = new Chart().Title("Zero-Value Donut").Subtitle("Zero slices stay out of the ring without shifting colors or labels").Theme(VisualTheme.Graphite()).Size(800, 449).XLabels("No findings", "Reviewed", "Escalated").Donut("Review mix", Points(0, 82, 18));
 zeroValueDonut.Series[0].PointColor(1, ChartColor.FromRgb(15, 118, 110)).PointSliceOffset(1, 0.08);
 SaveChart(zeroValueDonut, "zero-value-donut-light");
 
 SaveChart(PolarExamples.CreateZeroValueArea(), "zero-value-polar-area-light");
 
-var zeroValueFunnel = Chart.Create().Title("Zero-Value Funnel Stage").Subtitle("Zero stages stay visible and later stages avoid fake drop-off from zero").Theme(VisualTheme.Graphite()).Size(800, 487).XLabels("Opened", "Deferred", "Closed").AddFunnel("Review flow", Points(100, 0, 18));
+var zeroValueFunnel = new Chart().Title("Zero-Value Funnel Stage").Subtitle("Zero stages stay visible and later stages avoid fake drop-off from zero").Theme(VisualTheme.Graphite()).Size(800, 487).XLabels("Opened", "Deferred", "Closed").Funnel("Review flow", Points(100, 0, 18));
 zeroValueFunnel.Series[0].PointColor(2, ChartColor.FromRgb(124, 58, 237));
 SaveChart(zeroValueFunnel, "zero-value-funnel-stage-light");
 
-var monthly = Chart.Create()
+var monthly = new Chart()
     .Title("Monthly Security Posture")
     .Subtitle("Automatic label density with wrapped legend rows")
     .XAxis(x => x.Title("Month"))
@@ -441,15 +441,15 @@ var monthly = Chart.Create()
     .Size(800, 568)
     .XAxis(x => x.LabelDensity(ChartLabelDensity.Auto))
     .XLabels("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
-    .AddSmoothLine("Primary domain checks", Points(82, 84, 86, 87, 88, 89, 91, 92, 93, 94, 95, 96), ChartColor.FromRgb(96, 165, 250))
-    .AddSmoothLine("Certificate transparency drift", Points(78, 79, 81, 83, 85, 85, 86, 88, 89, 90, 91, 93), ChartColor.FromRgb(34, 211, 238))
-    .AddSmoothLine("Mail authentication alignment", Points(72, 73, 75, 76, 78, 80, 82, 83, 84, 86, 87, 89), ChartColor.FromRgb(52, 211, 153))
-    .AddSmoothLine("Dnssec policy posture", Points(69, 71, 73, 74, 76, 78, 79, 81, 83, 84, 86, 88), ChartColor.FromRgb(167, 139, 250))
-    .AddHorizontalLine(90, "target", ChartColor.FromRgb(251, 191, 36));
+    .SmoothLine("Primary domain checks", Points(82, 84, 86, 87, 88, 89, 91, 92, 93, 94, 95, 96), ChartColor.FromRgb(96, 165, 250))
+    .SmoothLine("Certificate transparency drift", Points(78, 79, 81, 83, 85, 85, 86, 88, 89, 90, 91, 93), ChartColor.FromRgb(34, 211, 238))
+    .SmoothLine("Mail authentication alignment", Points(72, 73, 75, 76, 78, 80, 82, 83, 84, 86, 87, 89), ChartColor.FromRgb(52, 211, 153))
+    .SmoothLine("Dnssec policy posture", Points(69, 71, 73, 74, 76, 78, 79, 81, 83, 84, 86, 88), ChartColor.FromRgb(167, 139, 250))
+    .HorizontalLine(90, "target", ChartColor.FromRgb(251, 191, 36));
 
 SaveChart(monthly, "monthly-posture-dark");
 
-var annotationEdge = Chart.Create()
+var annotationEdge = new Chart()
     .Title("Annotation Edge Handling")
     .Subtitle("Line labels clamp to the plot instead of overflowing")
     .XAxis(x => x.Title("Run"))
@@ -457,15 +457,15 @@ var annotationEdge = Chart.Create()
     .Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Dark)
     .Size(800, 484)
     .XLabels("Mon", "Tue", "Wed", "Thu", "Fri", "Sat")
-    .AddSmoothLine("Checks", Points(42, 68, 72, 95, 104, 118), ChartColor.FromRgb(96, 165, 250))
-    .AddVerticalLine(6, "right edge marker", ChartColor.FromRgb(251, 191, 36))
-    .AddHorizontalLine(100, "target", ChartColor.FromRgb(52, 211, 153));
+    .SmoothLine("Checks", Points(42, 68, 72, 95, 104, 118), ChartColor.FromRgb(96, 165, 250))
+    .VerticalLine(6, "right edge marker", ChartColor.FromRgb(251, 191, 36))
+    .HorizontalLine(100, "target", ChartColor.FromRgb(52, 211, 153));
 
 annotationEdge.Annotations[0].StrokeStyle = new ChartStrokeStyle(width: 28, dash: Array.Empty<double>());
 annotationEdge.Annotations[1].StrokeStyle = new ChartStrokeStyle(width: 12, opacity: .65);
 SaveChart(annotationEdge, "annotation-edge-dark");
 
-var labels = Chart.Create()
+var labels = new Chart()
     .Title("Data Label Readability")
     .Subtitle("Edge-aware labels with SVG text halos")
     .XAxis(x => x.Title("Day"))
@@ -474,12 +474,12 @@ var labels = Chart.Create()
     .Size(800, 484)
     .DataLabels()
     .XLabels("Mon", "Tue", "Wed", "Thu", "Fri", "Sat")
-    .AddSmoothLine("Detected", Points(980, 760, 880, 920, 1020, 990), ChartColor.FromRgb(96, 165, 250))
-    .AddBar("Escalated", Points(240, 320, 280, 410, 390, 450), ChartColor.FromRgb(251, 191, 36));
+    .SmoothLine("Detected", Points(980, 760, 880, 920, 1020, 990), ChartColor.FromRgb(96, 165, 250))
+    .Bar("Escalated", Points(240, 320, 280, 410, 390, 450), ChartColor.FromRgb(251, 191, 36));
 
 SaveChart(labels, "data-label-readability-dark");
 
-var latency = Chart.Create()
+var latency = new Chart()
     .Title("Endpoint Latency")
     .Subtitle("Custom value formatting for report units")
     .XAxis(x => x.Title("Probe"))
@@ -489,12 +489,12 @@ var latency = Chart.Create()
     .DataLabels()
     .FormatValuesBy(value => value.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + " ms")
     .XLabels("DNS", "TCP", "TLS", "HTTP", "Render")
-    .AddSmoothLine("P95", Points(28, 64, 118, 146, 182), ChartColor.FromRgb(37, 99, 235))
-    .AddHorizontalLine(150, "budget", ChartColor.FromRgb(245, 158, 11));
+    .SmoothLine("P95", Points(28, 64, 118, 146, 182), ChartColor.FromRgb(37, 99, 235))
+    .HorizontalLine(150, "budget", ChartColor.FromRgb(245, 158, 11));
 
 SaveChart(latency, "endpoint-latency-light");
 
-var stateChanges = Chart.Create()
+var stateChanges = new Chart()
     .Title("Policy State Changes")
     .Subtitle("Step lines show discrete report state transitions")
     .XAxis(x => x.Title("Stage"))
@@ -503,12 +503,12 @@ var stateChanges = Chart.Create()
     .Size(800, 484)
     .DataLabels()
     .XLabels("Draft", "Review", "Approved", "Published", "Monitored")
-    .AddStepLine("Required controls", Points(12, 18, 18, 26, 31), ChartColor.FromRgb(96, 165, 250))
-    .AddHorizontalLine(24, "release gate", ChartColor.FromRgb(251, 191, 36));
+    .StepLine("Required controls", Points(12, 18, 18, 26, 31), ChartColor.FromRgb(96, 165, 250))
+    .HorizontalLine(24, "release gate", ChartColor.FromRgb(251, 191, 36));
 
 SaveChart(stateChanges, "policy-state-step-line-dark");
 
-var policyBacklog = Chart.Create()
+var policyBacklog = new Chart()
     .Title("Policy Backlog Step Area")
     .Subtitle("Step areas fill discrete state changes without implying smooth interpolation")
     .XAxis(x => x.Title("Stage"))
@@ -517,8 +517,8 @@ var policyBacklog = Chart.Create()
     .Size(800, 484)
     .DataLabels()
     .XLabels("Draft", "Review", "Approved", "Published", "Monitored")
-    .AddStepArea("Open controls", Points(31, 26, 26, 18, 12), ChartColor.FromRgb(14, 165, 233))
-    .AddStepLine("Release gate", Points(24, 24, 20, 16, 12), ChartColor.FromRgb(37, 99, 235));
+    .StepArea("Open controls", Points(31, 26, 26, 18, 12), ChartColor.FromRgb(14, 165, 233))
+    .StepLine("Release gate", Points(24, 24, 20, 16, 12), ChartColor.FromRgb(37, 99, 235));
 
 SaveChart(policyBacklog, "policy-backlog-step-area-light");
 
@@ -526,7 +526,7 @@ var cost = LicenseCostRecipe.Create();
 
 SaveChart(cost, "license-cost-light");
 
-var regional = Chart.Create()
+var regional = new Chart()
     .Title("Certificate Transparency by Region")
     .Subtitle("Horizontal bars keep region names readable at catalog size")
     .XAxis(x => x.Title("Certificates"))
@@ -535,12 +535,12 @@ var regional = Chart.Create()
     .Size(800, 509)
     .FormatValuesBy(value => (value / 1000000d).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + "M")
     .XLabels("North America", "Western Europe", "Central Europe", "Asia Pacific", "Latin America", "Middle East")
-    .AddHorizontalBar("Logged certificates", Points(1200000, 2350000, 1840000, 3120000, 980000, 760000))
-    .AddVerticalLine(2000000, "2M benchmark", ChartColor.FromRgb(245, 158, 11));
+    .HorizontalBar("Logged certificates", Points(1200000, 2350000, 1840000, 3120000, 980000, 760000))
+    .VerticalLine(2000000, "2M benchmark", ChartColor.FromRgb(245, 158, 11));
 
 SaveChart(regional, "ct-regional-light");
 
-var latencyDistribution = Chart.Create()
+var latencyDistribution = new Chart()
     .Title("Endpoint Latency Distribution")
     .Subtitle("Histogram bins raw samples without caller-side preprocessing")
     .XAxis(x => x.Title("Latency"))
@@ -548,11 +548,11 @@ var latencyDistribution = Chart.Create()
     .Theme(VisualTheme.Graphite())
     .Size(800, 484)
     .DataLabels()
-    .AddHistogram("P95 samples", new[] { 28d, 31d, 36d, 42d, 47d, 58d, 64d, 72d, 86d, 91d, 118d, 146d, 182d }, ChartHistogramBinLayout.FromWidth(28, 182, 35), ChartColor.FromRgb(37, 99, 235));
+    .Histogram("P95 samples", new[] { 28d, 31d, 36d, 42d, 47d, 58d, 64d, 72d, 86d, 91d, 118d, 146d, 182d }, ChartHistogramBinLayout.FromWidth(28, 182, 35), ChartColor.FromRgb(37, 99, 235));
 
 SaveChart(latencyDistribution, "endpoint-latency-histogram-light");
 
-var readinessLollipop = Chart.Create()
+var readinessLollipop = new Chart()
     .Title("Control Readiness")
     .Subtitle("Lollipop markers keep category comparison lighter than bars")
     .XAxis(x => x.Title("Control"))
@@ -562,12 +562,12 @@ var readinessLollipop = Chart.Create()
     .DataLabels()
     .FormatValuesBy(value => value.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + "%")
     .XLabels("SPF", "DMARC", "DNSSEC", "MTA-STS", "TLS-RPT")
-    .AddLollipop("Coverage", Points(96, 88, 74, 63, 58), ChartColor.FromRgb(96, 165, 250))
-    .AddHorizontalLine(80, "target", ChartColor.FromRgb(251, 191, 36));
+    .Lollipop("Coverage", Points(96, 88, 74, 63, 58), ChartColor.FromRgb(96, 165, 250))
+    .HorizontalLine(80, "target", ChartColor.FromRgb(251, 191, 36));
 
 SaveChart(readinessLollipop, "control-readiness-lollipop-dark");
 
-var latencyRanges = Chart.Create()
+var latencyRanges = new Chart()
     .Title("Endpoint Latency Ranges")
     .Subtitle("Range bars show observed min/max values")
     .XAxis(x => x.Title("Probe"))
@@ -577,7 +577,7 @@ var latencyRanges = Chart.Create()
     .DataLabels()
     .FormatValuesBy(value => value.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + " ms")
     .XLabels("DNS", "TCP", "TLS", "HTTP", "Render")
-    .AddRangeBar("Observed", new[] {
+    .RangeBar("Observed", new[] {
         new ChartInterval(1, 18, 42),
         new ChartInterval(2, 44, 88),
         new ChartInterval(3, 96, 142),

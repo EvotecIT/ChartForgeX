@@ -217,8 +217,8 @@ public sealed class DesignRuleGuardTests {
         foreach (var surface in new[] { colors.Surface, colors.ElevatedSurface })
             Assert.True(ChartColorMath.ContrastRatio(ramp[0], surface) >= 1.5, mode + ": the weakest ramp step nearly vanishes into the surface.");
         Assert.True(ChartColorMath.ContrastRatio(ramp[0], ramp[ramp.Count - 1]) >= 3, mode + ": the ramp's ends are too close to tell apart.");
-        var chart = Chart.Create().XLabels("A", "B", "C", "D", "E", "F")
-            .AddHeatmapRow("R1", new[] { 1d, 4, 7, 10, 13, 17 }).AddHeatmapRow("R2", new[] { 2d, 5, 8, 11, 14, 16 });
+        var chart = new Chart().XLabels("A", "B", "C", "D", "E", "F")
+            .HeatmapRow("R1", new[] { 1d, 4, 7, 10, 13, 17 }).HeatmapRow("R2", new[] { 2d, 5, 8, 11, 14, 16 });
         var cells = Prepare(chart, mode).Scene.Nodes.OfType<VisualSceneRectangle>().Where(node => node.Role == "heatmap-cell-shape")
             .Select(node => node.Fill!.Value).ToArray();
         Assert.True(cells.Distinct().Count() >= 8, mode + ": count cells collapse to " + cells.Distinct().Count() + " fills.");

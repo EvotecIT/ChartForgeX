@@ -8,11 +8,11 @@ namespace ChartForgeX.Tests;
 
 internal static partial class SmokeTests {
     private static void TopologyFitsRenderedTileAdornmentsIntoViewport() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("tile-fit")
             .Viewport(new TopologyViewport(280, 180, 20))
             .Legend(TopologyLegend.Default())
-            .AddNode("site", "Long Site Name", 108, 120, TopologyNodeKind.Branch, TopologyHealthStatus.Warning, subtitle: "10.20.2.0/24", width: 64, height: 46, symbol: "S")
+            .Node("site", "Long Site Name", 108, 120, node => node.Kind(TopologyNodeKind.Branch).Status(TopologyHealthStatus.Warning).Subtitle("10.20.2.0/24").Width(64).Height(46).Symbol("S"))
             .UpdateNode("site", n => n.Badge("WAN"));
 
         var options = new TopologyRenderOptions {
@@ -29,15 +29,15 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyCanFitDenseContentIntoFixedViewport() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("fixed-fit")
             .Viewport(new TopologyViewport(320, 220, 20))
             .Legend((TopologyLegend?)null)
-            .AddGroup("region", "Very Wide Region", 40, 90, 620, 180, TopologyHealthStatus.Healthy, "many sites", symbol: "region")
-            .AddNode("a", "Left Branch", 80, 156, TopologyNodeKind.Branch, TopologyHealthStatus.Healthy, "region", width: 92, height: 52, symbol: "S")
-            .AddNode("b", "Middle Branch", 304, 156, TopologyNodeKind.Branch, TopologyHealthStatus.Warning, "region", width: 92, height: 52, symbol: "S")
-            .AddNode("c", "Right Branch", 528, 156, TopologyNodeKind.Branch, TopologyHealthStatus.Critical, "region", width: 92, height: 52, symbol: "S")
-            .AddEdge("a-c", "a", "c", "188 ms", TopologyEdgeKind.Link, TopologyHealthStatus.Warning, VisualLinkDirection.Forward, TopologyEdgeRouting.ObstacleAvoidingOrthogonal, "MPLS");
+            .Group("region", "Very Wide Region", 40, 90, 620, 180, n => n.Status(TopologyHealthStatus.Healthy).Subtitle("many sites").Symbol("region"))
+            .Node("a", "Left Branch", 80, 156, n => n.Kind(TopologyNodeKind.Branch).Status(TopologyHealthStatus.Healthy).GroupId("region").Width(92).Height(52).Symbol("S"))
+            .Node("b", "Middle Branch", 304, 156, n => n.Kind(TopologyNodeKind.Branch).Status(TopologyHealthStatus.Warning).GroupId("region").Width(92).Height(52).Symbol("S"))
+            .Node("c", "Right Branch", 528, 156, n => n.Kind(TopologyNodeKind.Branch).Status(TopologyHealthStatus.Critical).GroupId("region").Width(92).Height(52).Symbol("S"))
+            .Edge("a-c", "a", "c", "188 ms", n => n.Kind(TopologyEdgeKind.Link).Status(TopologyHealthStatus.Warning).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal).SecondaryLabel("MPLS"));
 
         var options = new TopologyRenderOptions { IncludeLegend = false, NodeDisplayMode = TopologyNodeDisplayMode.Tile, IncludeEdgeLabelBackplates = false }
             .MonitoringDashboardStyle()
@@ -60,22 +60,22 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyAutoPlacementHelpersBuildReusableRegionalLayouts() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("auto-regional")
             .Viewport(new TopologyViewport(820, 360, 24))
             .Legend((TopologyLegend?)null)
             .LayoutMode(TopologyLayoutMode.DenseGrouped).LayoutDirection(TopologyLayoutDirection.LeftToRight)
-            .AddAutoGroup("amer", "AMER", TopologyHealthStatus.Healthy, "47 sites", symbol: "region", color: ChartColor.FromHex("#16A34A"))
-            .AddAutoGroup("emea", "EMEA", TopologyHealthStatus.Healthy, "56 sites", symbol: "region", color: ChartColor.FromHex("#2563EB"))
-            .AddAutoGroup("apac", "APAC", TopologyHealthStatus.Critical, "39 sites", symbol: "region", color: ChartColor.FromHex("#8B5CF6"))
-            .AddAutoNode("amer-hub", "AMER Hub", TopologyNodeKind.Hub, TopologyHealthStatus.Healthy, "amer", "10.0.0.0/16", symbol: "H")
-            .AddAutoNode("amer-west", "NAM West", TopologyNodeKind.Branch, TopologyHealthStatus.Healthy, "amer", "10.1.0.0/24", symbol: "S")
-            .AddAutoNode("emea-hub", "EMEA Hub", TopologyNodeKind.Hub, TopologyHealthStatus.Healthy, "emea", "10.10.0.0/16", symbol: "H")
-            .AddAutoNode("emea-east", "EU East", TopologyNodeKind.Branch, TopologyHealthStatus.Warning, "emea", "10.10.3.0/24", symbol: "S")
-            .AddAutoNode("apac-hub", "APAC Hub", TopologyNodeKind.Hub, TopologyHealthStatus.Healthy, "apac", "10.20.0.0/16", symbol: "H")
-            .AddAutoNode("anz", "ANZ", TopologyNodeKind.Branch, TopologyHealthStatus.Critical, "apac", "10.20.2.0/24", symbol: "S")
-            .AddEdge("amer-emea", "amer-hub", "emea-hub", "24 ms", TopologyEdgeKind.Link, TopologyHealthStatus.Healthy, VisualLinkDirection.Bidirectional, TopologyEdgeRouting.ObstacleAvoidingOrthogonal)
-            .AddEdge("emea-apac", "emea-hub", "apac-hub", "82 ms", TopologyEdgeKind.Link, TopologyHealthStatus.Warning, VisualLinkDirection.Bidirectional, TopologyEdgeRouting.ObstacleAvoidingOrthogonal);
+            .Group("amer", "AMER", n => n.Status(TopologyHealthStatus.Healthy).Subtitle("47 sites").Symbol("region").Color(ChartColor.FromHex("#16A34A")))
+            .Group("emea", "EMEA", n => n.Status(TopologyHealthStatus.Healthy).Subtitle("56 sites").Symbol("region").Color(ChartColor.FromHex("#2563EB")))
+            .Group("apac", "APAC", n => n.Status(TopologyHealthStatus.Critical).Subtitle("39 sites").Symbol("region").Color(ChartColor.FromHex("#8B5CF6")))
+            .Node("amer-hub", "AMER Hub", n => n.Kind(TopologyNodeKind.Hub).Status(TopologyHealthStatus.Healthy).GroupId("amer").Subtitle("10.0.0.0/16").Symbol("H"))
+            .Node("amer-west", "NAM West", n => n.Kind(TopologyNodeKind.Branch).Status(TopologyHealthStatus.Healthy).GroupId("amer").Subtitle("10.1.0.0/24").Symbol("S"))
+            .Node("emea-hub", "EMEA Hub", n => n.Kind(TopologyNodeKind.Hub).Status(TopologyHealthStatus.Healthy).GroupId("emea").Subtitle("10.10.0.0/16").Symbol("H"))
+            .Node("emea-east", "EU East", n => n.Kind(TopologyNodeKind.Branch).Status(TopologyHealthStatus.Warning).GroupId("emea").Subtitle("10.10.3.0/24").Symbol("S"))
+            .Node("apac-hub", "APAC Hub", n => n.Kind(TopologyNodeKind.Hub).Status(TopologyHealthStatus.Healthy).GroupId("apac").Subtitle("10.20.0.0/16").Symbol("H"))
+            .Node("anz", "ANZ", n => n.Kind(TopologyNodeKind.Branch).Status(TopologyHealthStatus.Critical).GroupId("apac").Subtitle("10.20.2.0/24").Symbol("S"))
+            .Edge("amer-emea", "amer-hub", "emea-hub", "24 ms", n => n.Kind(TopologyEdgeKind.Link).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Bidirectional).Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal))
+            .Edge("emea-apac", "emea-hub", "apac-hub", "82 ms", n => n.Kind(TopologyEdgeKind.Link).Status(TopologyHealthStatus.Warning).Direction(VisualLinkDirection.Bidirectional).Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal));
 
         var options = new TopologyRenderOptions {
             IncludeLegend = false,

@@ -76,11 +76,11 @@ public sealed class TopologyGroupHeaderGeometryTests {
 
     [Fact]
     public void RoutesCanUseUnpaintedSpaceBetweenCaptionAndStatusDot() {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(400, 300, 16)).Legend((TopologyLegend?)null)
-            .AddGroup("service", "Service group", 32, 40, 300, 180)
-            .AddNode("a", "Source", 180, 40, width: 20, height: 40)
-            .AddNode("b", "Target", 240, 40, width: 20, height: 40)
-            .AddEdge("link", "a", "b", routing: TopologyEdgeRouting.ObstacleAvoidingOrthogonal);
+        var chart = new TopologyChart().Viewport(new TopologyViewport(400, 300, 16)).Legend((TopologyLegend?)null)
+            .Group("service", "Service group", 32, 40, 300, 180)
+            .Node("a", "Source", 180, 40, n => n.Width(20).Height(40))
+            .Node("b", "Target", 240, 40, n => n.Width(20).Height(40))
+            .Edge("link", "a", "b", n => n.Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal));
         var prepared = chart.Prepare(new TopologyRenderOptions { IncludeTitle = false, IncludeLegend = false, IncludeGroupStatusDots = true });
         var report = prepared.Analyze();
         var edge = Assert.Single(report.Edges);
@@ -91,9 +91,9 @@ public sealed class TopologyGroupHeaderGeometryTests {
         Assert.All(edge.Points, point => Assert.True(point.X > header.Left && point.X < header.Right && point.Y > header.Top && point.Y < header.Bottom));
     }
 
-    private static TopologyChart ManualGroup() => TopologyChart.Create().Viewport(new TopologyViewport(400, 300, 16)).Legend((TopologyLegend?)null)
-        .AddGroup("service", "Service group", 32, 40, 300, 180, subtitle: "Group description")
-        .AddNode("A", "A", 64, 49, TopologyNodeKind.Generic, groupId: "service", width: 80, height: 40);
+    private static TopologyChart ManualGroup() => new TopologyChart().Viewport(new TopologyViewport(400, 300, 16)).Legend((TopologyLegend?)null)
+        .Group("service", "Service group", 32, 40, 300, 180, n => n.Subtitle("Group description"))
+        .Node("A", "A", 64, 49, n => n.Kind(TopologyNodeKind.Generic).GroupId("service").Width(80).Height(40));
 
     private static VisualSceneText[] Captions(PreparedTopology prepared) => prepared.Visual.Scene.Nodes.OfType<VisualSceneText>()
         .Where(node => node.Role is "topology-group-label" or "topology-group-subtitle").ToArray();

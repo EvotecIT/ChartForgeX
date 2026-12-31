@@ -23,7 +23,7 @@ public sealed partial class InteractiveChartLifecycleBrowserTests {
         if (!Enabled) return;
         var chart = ChartLinkedProjectionContractsTests.ValueDomainsChart(domains)
             .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light);
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(ConfigureProjectionBrush), width, 650);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(ConfigureProjectionBrush), width, 650);
         var result = await NativeProjectionBrushAsync(session.Page);
         var range = result.GetProperty("range");
         Assert.InRange(range.GetProperty("x")[0].GetDouble(), 0, .77);
@@ -51,22 +51,22 @@ public sealed partial class InteractiveChartLifecycleBrowserTests {
     [InlineData(ChartSeriesKind.Waterfall)]
     public async Task HorizontalNativeBrushKeepsScreenValueAndCategoryDomains(ChartSeriesKind kind) {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(640, 360).XAxis(x => x.Bounds(0, 100)).YAxis(y => y.Bounds(.5, 3.5));
+        var chart = new Chart().Size(640, 360).XAxis(x => x.Bounds(0, 100)).YAxis(y => y.Bounds(.5, 3.5));
         chart.Options.YAxis.Labels.AddRange(new[] { new ChartAxisLabel(1, "A"), new ChartAxisLabel(2, "B"), new ChartAxisLabel(3, "C") });
         var points = new[] { new ChartPoint(1, 20), new ChartPoint(2, 50), new ChartPoint(3, 80) };
-        if (kind == ChartSeriesKind.HorizontalBar) chart.AddHorizontalBar("Values", points);
-        else if (kind == ChartSeriesKind.Line) { chart.AddLine("Values", points); chart.Options.Lines.Orientation = ChartOrientation.Horizontal; }
+        if (kind == ChartSeriesKind.HorizontalBar) chart.HorizontalBar("Values", points);
+        else if (kind == ChartSeriesKind.Line) { chart.Line("Values", points); chart.Options.Lines.Orientation = ChartOrientation.Horizontal; }
         else if (kind == ChartSeriesKind.RangeBar) {
-            chart.AddRangeBar("Values", new[] { new ChartInterval(1, 10, 20), new ChartInterval(2, 30, 50), new ChartInterval(3, 60, 80) });
+            chart.RangeBar("Values", new[] { new ChartInterval(1, 10, 20), new ChartInterval(2, 30, 50), new ChartInterval(3, 60, 80) });
             chart.Options.RangeBar.Orientation = ChartOrientation.Horizontal;
         } else if (kind == ChartSeriesKind.BoxPlot) {
-            chart.AddBoxPlot("Values", new[] { new ChartBoxPlot(1, 10, 12, 15, 18, 20), new ChartBoxPlot(2, 30, 35, 40, 45, 50), new ChartBoxPlot(3, 60, 65, 70, 75, 80) });
+            chart.BoxPlot("Values", new[] { new ChartBoxPlot(1, 10, 12, 15, 18, 20), new ChartBoxPlot(2, 30, 35, 40, 45, 50), new ChartBoxPlot(3, 60, 65, 70, 75, 80) });
             chart.Options.BoxPlot.Orientation = ChartOrientation.Horizontal;
         } else {
-            chart.AddWaterfall("Values", new[] { ChartWaterfallItem.OpeningBalance(1, 20), ChartWaterfallItem.Delta(2, 30), ChartWaterfallItem.Delta(3, 30) });
+            chart.Waterfall("Values", new[] { ChartWaterfallItem.OpeningBalance(1, 20), ChartWaterfallItem.Delta(2, 30), ChartWaterfallItem.Delta(3, 30) });
             chart.Options.Waterfall.Orientation = ChartOrientation.Horizontal;
         }
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(ConfigureProjectionBrush), 820, 650);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(ConfigureProjectionBrush), 820, 650);
         var result = await NativeProjectionBrushAsync(session.Page);
         var range = result.GetProperty("range");
         Assert.InRange(range.GetProperty("x")[0].GetDouble(), 0, 25.2);
@@ -92,7 +92,7 @@ public sealed partial class InteractiveChartLifecycleBrowserTests {
         var boundary = unit == ChartTimeTickUnit.Month ? start.AddMonths(1) : start.AddDays(unit == ChartTimeTickUnit.Week ? 7 : 1);
         var series = ChartSeries.CreateBar(new ChartSeriesId("buckets"), "Buckets", new[] { new ChartPoint(start, 5), new ChartPoint(boundary, 8) })
             .TimeBuckets(new ChartTimeTickInterval(unit)).ObservationIds(new[] { new ChartObservationId("first"), new ChartObservationId("second") });
-        await using var session = await OpenAsync(Chart.Create().Size(640, 360).XAxis(x => x.TimeScale()).AddSeries(series).ToInteractiveHtmlPage(Fit), 820, 650);
+        await using var session = await OpenAsync(new Chart().Size(640, 360).XAxis(x => x.TimeScale()).Series(series).ToInteractiveHtml(Fit), 820, 650);
         await BindLinkedEventsAsync(session.Page);
         var result = await session.Page.EvaluateAsync<JsonElement>("""
             boundary=>{
@@ -117,7 +117,7 @@ public sealed partial class InteractiveChartLifecycleBrowserTests {
     [InlineData(true)]
     public async Task UnusableProjectionStillMountsAWorkingPublicController(bool schedule) {
         if (!Enabled) return;
-        await using var session = await OpenAsync(ChartLinkedProjectionContractsTests.OverflowChart(schedule).ToInteractiveHtmlPage(Fit), 820, 650);
+        await using var session = await OpenAsync(ChartLinkedProjectionContractsTests.OverflowChart(schedule).ToInteractiveHtml(Fit), 820, 650);
         var result = await session.Page.EvaluateAsync<JsonElement>("""
             ()=>{const root=document.querySelector('.cfx-interactive-chart'),metadata=JSON.parse(root.dataset.cfxPreparedChart),controller=ChartForgeXCharts.get(root);
                 controller.select({seriesKeys:[metadata.series[0].key]});return{mounted:controller.root===root,projection:metadata.dataProjection??null,count:controller.getSelection().length}}
@@ -135,8 +135,8 @@ public sealed partial class InteractiveChartLifecycleBrowserTests {
     [InlineData(46000, 46002)]
     public async Task TimeRangesAndNativeBrushPairsKeepOneUnitAcrossTheOleEpoch(double start, double end) {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(640, 360).XAxis(x => x.TimeScale().Bounds(start, end)).AddTimelineItem("Interval", start, end);
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(ConfigureProjectionBrush), 820, 650);
+        var chart = new Chart().Size(640, 360).XAxis(x => x.TimeScale().Bounds(start, end)).TimelineItem("Interval", start, end);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(ConfigureProjectionBrush), 820, 650);
         await BindLinkedEventsAsync(session.Page);
         var target = await session.Page.EvaluateAsync<JsonElement>("()=>{chartController.select({seriesKeys:[JSON.parse(chartController.root.dataset.cfxPreparedChart).series[0].key]});return chartController.getSelection()[0]}");
         var brush = await NativeProjectionBrushAsync(session.Page);
@@ -150,8 +150,8 @@ public sealed partial class InteractiveChartLifecycleBrowserTests {
             Assert.All(brushRange.EnumerateArray(), value => Assert.EndsWith("Z", value.GetString()));
         }
         Assert.Equal(brushRange.GetRawText(), brush.GetProperty("displayRange").GetProperty("x").GetRawText());
-        await UpdateAsync(session.Page, Chart.Create().Size(640, 360).XAxis(x => x.TimeScale())
-            .AddLine("Point", new[] { new ChartPoint(start < 0 ? -1.5 : start, 5) }).ToInteractiveHtmlFragmentWithoutAssets(Fit));
+        await UpdateAsync(session.Page, new Chart().Size(640, 360).XAxis(x => x.TimeScale())
+            .Line("Point", new[] { new ChartPoint(start < 0 ? -1.5 : start, 5) }).ToInteractiveHtmlFragmentWithoutAssets(Fit));
         var point = await session.Page.EvaluateAsync<JsonElement>("()=>{chartController.select({seriesKeys:[JSON.parse(chartController.root.dataset.cfxPreparedChart).series[0].key]});return chartController.getSelection()[0]}");
         if (start < 0) Assert.Equal(-1.5, point.GetProperty("x").GetDouble());
         else Assert.EndsWith("Z", point.GetProperty("x").GetString());
@@ -169,7 +169,7 @@ public sealed partial class InteractiveChartLifecycleBrowserTests {
     [InlineData("state", -1, 1)]
     public async Task HalfOpenLegacyTimeRangesExcludeAdjacentNumericBoundaries(string family, double start, double boundary) {
         if (!Enabled) return;
-        await using var session = await OpenAsync(ChartLinkedProjectionContractsTests.HalfOpenLegacyTimeChart(family, start, boundary).ToInteractiveHtmlPage(Fit), 820, 650);
+        await using var session = await OpenAsync(ChartLinkedProjectionContractsTests.HalfOpenLegacyTimeChart(family, start, boundary).ToInteractiveHtml(Fit), 820, 650);
         await BindLinkedEventsAsync(session.Page);
         var result = await session.Page.EvaluateAsync<JsonElement>("""
             bounds=>{chartController.select({observationIds:['first']});const first=chartController.getSelection()[0];
@@ -197,10 +197,10 @@ public sealed partial class InteractiveChartLifecycleBrowserTests {
         if (!Enabled) return;
         var minimum = legacyDomain ? -3 : 10; var maximum = legacyDomain ? 3 : 16;
         var first = legacyDomain ? -1 : 12; var second = legacyDomain ? 1 : 14;
-        var chart = Chart.Create().Size(640, 360).XAxis(x => x.TimeScale().Bounds(minimum, maximum))
-            .AddSeries(ChartSeries.CreateLine(new ChartSeriesId("time-readings"), "Readings", new[] { new ChartPoint(first, 5), new ChartPoint(second, 8) })
+        var chart = new Chart().Size(640, 360).XAxis(x => x.TimeScale().Bounds(minimum, maximum))
+            .Series(ChartSeries.CreateLine(new ChartSeriesId("time-readings"), "Readings", new[] { new ChartPoint(first, 5), new ChartPoint(second, 8) })
                 .ObservationIds(new[] { new ChartObservationId("first"), new ChartObservationId("second") }));
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => { ConfigureProjectionBrush(options); options.Interaction.BrushAxis = ChartBrushAxis.X; }), 820, 650);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => { ConfigureProjectionBrush(options); options.Interaction.BrushAxis = ChartBrushAxis.X; }), 820, 650);
         await BindLinkedEventsAsync(session.Page);
         var brush = await NativeProjectionBrushAsync(session.Page);
         var result = await session.Page.EvaluateAsync<JsonElement>("""

@@ -18,8 +18,8 @@ public sealed partial class InteractiveTooltipPaintBrowserTests {
         if (!Enabled) return;
         const string caption = "Przypięte";
         var chart = Frame(dark).Title("Pinned observations")
-            .AddLine("Reading", new[] { new ChartPoint(0, 5), new ChartPoint(1, 8) });
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => {
+            .Line("Reading", new[] { new ChartPoint(0, 5), new ChartPoint(1, 8) });
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => {
             options.ResponsiveLayout = HtmlChartResponsiveLayout.Fit;
             options.Localization[HtmlChartText.Pinned] = caption;
         }), 700, 760);

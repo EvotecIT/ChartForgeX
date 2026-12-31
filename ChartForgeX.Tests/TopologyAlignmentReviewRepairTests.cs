@@ -84,13 +84,13 @@ public sealed partial class TopologyAlignmentReviewRepairTests {
     }
 
     internal static TopologyChart NarrowGapChart(bool horizontal, bool reverse, bool aligned, bool named) {
-        var chart = TopologyChart.Create().Title("").Viewport(new TopologyViewport(900, 700)).LayoutMode(TopologyLayoutMode.Manual)
-            .AddNode("source", "Source", horizontal ? 80 : 160, horizontal ? 160 : 80, width: 150, height: 72)
-            .AddNode("obstacle", "Audit", horizontal ? 246 : 160, horizontal ? 160 : 168, width: 150, height: 72)
-            .AddNode("target", "Bus", horizontal ? 412 : 206, horizontal ? 174 : 256, width: 58, height: 44);
+        var chart = new TopologyChart().Title("").Viewport(new TopologyViewport(900, 700)).LayoutMode(TopologyLayoutMode.Manual)
+            .Node("source", "Source", horizontal ? 80 : 160, horizontal ? 160 : 80, n => n.Width(150).Height(72))
+            .Node("obstacle", "Audit", horizontal ? 246 : 160, horizontal ? 160 : 168, n => n.Width(150).Height(72))
+            .Node("target", "Bus", horizontal ? 412 : 206, horizontal ? 174 : 256, n => n.Width(58).Height(44));
         foreach (var node in chart.Nodes) { node.DisplayMode = TopologyNodeDisplayMode.Card; node.PreserveDisplayModeSize = true; }
         var sourceId = reverse ? "target" : "source"; var targetId = reverse ? "source" : "target";
-        chart.AddEdge("handoff", sourceId, targetId, routing: aligned ? TopologyEdgeRouting.Orthogonal : TopologyEdgeRouting.ObstacleAvoidingOrthogonal);
+        chart.Edge("handoff", sourceId, targetId, n => n.Routing(aligned ? TopologyEdgeRouting.Orthogonal : TopologyEdgeRouting.ObstacleAvoidingOrthogonal));
         var edge = chart.Edges[0]; edge.SourcePort = horizontal ? reverse ? TopologyEdgePort.Left : TopologyEdgePort.Right : reverse ? TopologyEdgePort.Top : TopologyEdgePort.Bottom;
         edge.TargetPort = horizontal ? reverse ? TopologyEdgePort.Right : TopologyEdgePort.Left : reverse ? TopologyEdgePort.Bottom : TopologyEdgePort.Top;
         if (aligned) chart.Alignments.Add(new TopologyAlignment("order", horizontal ? TopologyAlignmentKind.Row : TopologyAlignmentKind.Column, new[] { "source", "obstacle", "target" }));
@@ -107,7 +107,7 @@ public sealed partial class TopologyAlignmentReviewRepairTests {
         var chart = TopologyAlignmentReviewCausalTests.CompartmentChart(global, local, kind);
         if (middleOverride) {
             chart.Groups.Single(group => group.Id == "outer").LayoutDirection = global;
-            chart.AddAutoGroup("middle", "Nearest authored direction"); var middle = chart.Groups.Last(); middle.ParentGroupId = "outer"; middle.LayoutDirection = local;
+            chart.Group("middle", "Nearest authored direction"); var middle = chart.Groups.Last(); middle.ParentGroupId = "outer"; middle.LayoutDirection = local;
             chart.Groups.Single(group => group.Id == "inner").ParentGroupId = "middle";
         }
         return chart;

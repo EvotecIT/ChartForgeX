@@ -10,9 +10,9 @@ public sealed class PolarOrientationDepthTests {
     [Theory]
     [InlineData(false, false)] [InlineData(false, true)] [InlineData(true, false)] [InlineData(true, true)]
     public void RadarAndPolarMarksAndSpokesRotateTogetherWithoutChangingSourceFacts(bool radar, bool reverse) {
-        var chart = Chart.Create().Size(600, 420).ShowHeader(false).Legend(false).DataLabels(false).Axes(false).YAxis(y => y.Bounds(0, 100));
+        var chart = new Chart().Size(600, 420).ShowHeader(false).Legend(false).DataLabels(false).Axes(false).YAxis(y => y.Bounds(0, 100));
         var points = Enumerable.Range(0, 4).Select(index => new ChartPoint(radar ? index + 1 : index * Math.PI / 2, 80)).ToArray();
-        if (radar) chart.AddRadarLine("Signal", points); else chart.AddPolar("Signal", points);
+        if (radar) chart.RadarLine("Signal", points); else chart.Polar("Signal", points);
         chart.Options.XAxis.Reversed = reverse;
         var before = PolarDepthContractTests.Prepare(chart); var old = Centres(before); var cx = old.Average(point => point.X); var cy = old.Average(point => point.Y);
         chart.Options.Polar.RotationDegrees = 90; var after = PolarDepthContractTests.Prepare(chart); var rotated = Centres(after);
@@ -29,8 +29,8 @@ public sealed class PolarOrientationDepthTests {
 
     [Fact]
     public void PolarAreaSlotsUseTheSameRotationWhileAllRawValuesRemainExact() {
-        var chart = Chart.Create().ShowHeader(false).Legend(false).DataLabels(false)
-            .AddPolarArea("Parts", new[] { new ChartPoint(1, 20), new ChartPoint(2, 0), new ChartPoint(3, 80) });
+        var chart = new Chart().ShowHeader(false).Legend(false).DataLabels(false)
+            .PolarArea("Parts", new[] { new ChartPoint(1, 20), new ChartPoint(2, 0), new ChartPoint(3, 80) });
         var before = PolarDepthContractTests.Prepare(chart); chart.Options.Polar.RotationDegrees = 90;
         var after = PolarDepthContractTests.Prepare(chart);
         var old = before.Scene.Nodes.OfType<VisualSceneSlice>().ToArray(); var actual = after.Scene.Nodes.OfType<VisualSceneSlice>().ToArray();
@@ -47,10 +47,10 @@ public sealed class PolarOrientationDepthTests {
         chart.Options.Polar.RotationDegrees = 450; var fullTurn = PolarDepthContractTests.Prepare(chart);
         Assert.Equal(450, chart.Options.Polar.RotationDegrees); chart.Options.Polar.RotationDegrees = 90;
         Assert.Equal(fullTurn.ToPng(), PolarDepthContractTests.Prepare(chart).ToPng());
-        var foreign = Chart.Create().AddLine("Signal", new[] { new ChartPoint(1, 1), new ChartPoint(2, 2) }); foreign.Options.Polar.RotationDegrees = 90;
+        var foreign = new Chart().Line("Signal", new[] { new ChartPoint(1, 1), new ChartPoint(2, 2) }); foreign.Options.Polar.RotationDegrees = 90;
         Assert.Throws<NotSupportedException>(() => PolarDepthContractTests.Prepare(foreign));
-        var mixed = Chart.Create().AddRadialColumn("Counts", new[] { new ChartPoint(1, 1), new ChartPoint(2, 2), new ChartPoint(3, 3) })
-            .AddRadarLine("Target", new[] { new ChartPoint(1, 1), new ChartPoint(2, 2), new ChartPoint(3, 3) });
+        var mixed = new Chart().RadialColumn("Counts", new[] { new ChartPoint(1, 1), new ChartPoint(2, 2), new ChartPoint(3, 3) })
+            .RadarLine("Target", new[] { new ChartPoint(1, 1), new ChartPoint(2, 2), new ChartPoint(3, 3) });
         mixed.Options.Polar.RotationDegrees = 90; Assert.Throws<NotSupportedException>(() => PolarDepthContractTests.Prepare(mixed));
     }
 

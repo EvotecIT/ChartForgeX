@@ -18,17 +18,17 @@ public sealed class InteractivePolarCrosshairBrowserTests {
     [InlineData("full", false, true)]
     public async Task PolarReaderShowsAngleAndRadiusForTheHoveredAndFocusedObservation(string runtime, bool radar, bool dark) {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(600, 420).Legend(false).DataLabels(false)
+        var chart = new Chart().Size(600, 420).Legend(false).DataLabels(false)
             .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light);
         if (radar) {
             chart.XLabels("Speed", "Reliability", "Comfort", "Safety", "Efficiency")
-                .AddRadar("Model A", new[] { new ChartPoint(1, 80), new ChartPoint(2, 65), new ChartPoint(3, 90), new ChartPoint(4, 70), new ChartPoint(5, 55) })
-                .AddRadar("Model B", new[] { new ChartPoint(1, 50), new ChartPoint(2, 85), new ChartPoint(3, 60), new ChartPoint(4, 95), new ChartPoint(5, 75) });
+                .Radar("Model A", new[] { new ChartPoint(1, 80), new ChartPoint(2, 65), new ChartPoint(3, 90), new ChartPoint(4, 70), new ChartPoint(5, 55) })
+                .Radar("Model B", new[] { new ChartPoint(1, 50), new ChartPoint(2, 85), new ChartPoint(3, 60), new ChartPoint(4, 95), new ChartPoint(5, 75) });
         } else {
             chart.YAxis(yAxis => yAxis.Bounds(0, 100)).XLabels("North", "East", "South", "West")
-                .AddPolar("Signal", new[] { new ChartPoint(1, 40), new ChartPoint(2, 85), new ChartPoint(3, 55), new ChartPoint(4, 70) });
+                .Polar("Signal", new[] { new ChartPoint(1, 40), new ChartPoint(2, 85), new ChartPoint(3, 55), new ChartPoint(4, 70) });
         }
-        var html = chart.ToInteractiveHtmlPage(options => {
+        var html = chart.ToInteractiveHtml(options => {
             options.Runtime = runtime == "full" ? HtmlChartRuntime.Full : HtmlChartRuntime.Standalone;
             if (runtime != "core") return;
             // The saved reader has no native text export, so it keeps browser text.

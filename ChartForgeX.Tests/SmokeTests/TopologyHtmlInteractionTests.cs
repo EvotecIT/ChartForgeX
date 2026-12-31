@@ -8,23 +8,23 @@ namespace ChartForgeX.Tests;
 internal static partial class SmokeTests {
     private static void TopologyHtmlPagesExposeScenarioInteractions() {
         var chart = CreateSampleTopologyChart()
-            .AddScenario("primary", "Primary flow", scenario => scenario
+            .Scenario("primary", "Primary flow", scenario => scenario
                 .Color("#2563EB")
                 .Description("Nominal request path")
                 .PlaybackDelayMilliseconds(1200).LoopPlayback().AutoPlay(false)
                 .Spotlight()
                 .Metadata("owner", "routing")
                 .Metadata("request.type", "interactive")
-                .AddNodeStep("amer-hub", "Start")
-                .AddEdgeStep("amer-emea", "WAN", configure: step => step.DurationMilliseconds(1600).Metadata("protocol", "https"))
-                .AddNodeStep("emea-hub", "Policy"))
-            .AddScenario("failover", "Failover flow", scenario => scenario
+                .NodeStep("amer-hub", "Start")
+                .EdgeStep("amer-emea", "WAN", configure: step => step.DurationMilliseconds(1600).Metadata("protocol", "https"))
+                .NodeStep("emea-hub", "Policy"))
+            .Scenario("failover", "Failover flow", scenario => scenario
                 .Color("#EF4444")
-                .AddNodeStep("emea-hub")
-                .AddEdgeStep("emea-tr")
-                .AddNodeStep("tr-branch"));
+                .NodeStep("emea-hub")
+                .EdgeStep("emea-tr")
+                .NodeStep("tr-branch"));
 
-        var staticHtml = chart.ToHtmlPage(new TopologyRenderOptions { Html = { Interactions = false } });
+        var staticHtml = chart.ToHtml(new TopologyRenderOptions { Html = { Interactions = false } });
         Assert(staticHtml.Contains("data-cfx-scenario-count=\"2\"", StringComparison.Ordinal), "Static topology SVG should expose scenario count as metadata.");
         Assert(staticHtml.Contains("data-cfx-scenario-ids=\"primary failover\"", StringComparison.Ordinal), "Static topology SVG should expose a root scenario id index.");
         Assert(staticHtml.Contains("data-cfx-scenarios=\"[{&quot;id&quot;:&quot;primary&quot;", StringComparison.Ordinal), "Static topology SVG should expose compact scenario summaries for host route panels.");
@@ -37,12 +37,12 @@ internal static partial class SmokeTests {
 
         var reusableOptions = new TopologyRenderOptions { IncludeLegend = false, Preset = TopologyViewPreset.Offenders };
         reusableOptions.HighlightStatuses.Add(TopologyHealthStatus.Healthy);
-        chart.ToInteractiveHtmlPage(reusableOptions);
+        chart.ToInteractiveHtml(reusableOptions);
         Assert(!reusableOptions.Html.Interactions, "Interactive topology rendering should not mutate caller-owned render options.");
         Assert(reusableOptions.HighlightStatuses.Count == 1 && reusableOptions.HighlightStatuses[0] == TopologyHealthStatus.Healthy, "Interactive topology preset expansion should not mutate caller-owned highlight collections.");
-        Assert(chart.ToHtmlPage(reusableOptions).Contains("data-cfx-interactive=\"false\"", StringComparison.Ordinal), "Caller options should remain reusable for a subsequent static topology render.");
+        Assert(chart.ToHtml(reusableOptions).Contains("data-cfx-interactive=\"false\"", StringComparison.Ordinal), "Caller options should remain reusable for a subsequent static topology render.");
 
-        var html = CompactAssetSources.Expand(chart.ToInteractiveHtmlPage(new TopologyRenderOptions { ActiveScenarioId = "failover" }));
+        var html = CompactAssetSources.Expand(chart.ToInteractiveHtml(new TopologyRenderOptions { ActiveScenarioId = "failover" }));
         Assert(html.Contains("data-cfx-scenario-controls=\"true\"", StringComparison.Ordinal), "Interactive topology HTML should enable scenario controls when scenarios are present.");
         Assert(html.Contains("data-cfx-scenario-panel=\"true\"", StringComparison.Ordinal), "Interactive topology HTML should enable scenario panels when scenarios are present.");
         Assert(html.Contains("data-cfx-scenario-url-state=\"false\"", StringComparison.Ordinal), "Interactive topology HTML should keep query-string scenario state opt-in.");
@@ -99,10 +99,10 @@ internal static partial class SmokeTests {
         Assert(html.Contains("route.focusMode === 'spotlight'", StringComparison.Ordinal) && html.Contains("cfx-topology-html-scenario-muted", StringComparison.Ordinal), "Scenario interactions should dim non-participating elements only for explicitly spotlighted routes.");
         Assert(html.Contains("cfx-topology-html-scenario-active", StringComparison.Ordinal), "Scenario interactions should mark participating elements for route emphasis.");
 
-        var fallbackHtml = chart.ToInteractiveHtmlPage(new TopologyRenderOptions { ActiveScenarioId = "missing" });
+        var fallbackHtml = chart.ToInteractiveHtml(new TopologyRenderOptions { ActiveScenarioId = "missing" });
         Assert(!fallbackHtml.Contains("data-cfx-active-scenario=\"primary\"", StringComparison.Ordinal), "Interactive topology HTML should default to All when no requested scenario resolves.");
 
-        var urlStateHtml = CompactAssetSources.Expand(chart.ToInteractiveHtmlPage(new TopologyRenderOptions { Html = { ScenarioUrlState = true } }));
+        var urlStateHtml = CompactAssetSources.Expand(chart.ToInteractiveHtml(new TopologyRenderOptions { Html = { ScenarioUrlState = true } }));
         Assert(urlStateHtml.Contains("data-cfx-scenario-url-state=\"true\"", StringComparison.Ordinal), "Interactive topology HTML should expose opt-in query-string scenario state.");
         Assert(urlStateHtml.Contains("scenarioUrlParam('scenario')", StringComparison.Ordinal), "Scenario URL state should allow links to open a specific scenario.");
         Assert(urlStateHtml.Contains("scenarioUrlParam('scenarioStep')", StringComparison.Ordinal), "Scenario URL state should allow links to open a specific route step.");
@@ -111,17 +111,17 @@ internal static partial class SmokeTests {
         Assert(urlStateHtml.Contains("syncScenarioUrl(route.scenarioId, index)", StringComparison.Ordinal), "Scenario step focus should keep URL state synchronized.");
         Assert(urlStateHtml.Contains("syncScenarioUrl(scenarioId, '')", StringComparison.Ordinal), "Scenario selection should keep URL state synchronized.");
 
-        var panelDisabledHtml = chart.ToInteractiveHtmlPage(new TopologyRenderOptions { Html = { ScenarioPanel = false } });
+        var panelDisabledHtml = chart.ToInteractiveHtml(new TopologyRenderOptions { Html = { ScenarioPanel = false } });
         Assert(panelDisabledHtml.Contains("data-cfx-scenario-panel=\"false\"", StringComparison.Ordinal), "Interactive topology HTML should allow hosts to disable the built-in scenario panel.");
         Assert(!panelDisabledHtml.Contains("data-cfx-topology-scenario-panel=\"true\"", StringComparison.Ordinal), "Disabled scenario panels should omit panel markup while keeping scenario controls available.");
 
-        var pickerDisabledHtml = CompactAssetSources.Expand(chart.ToInteractiveHtmlPage(new TopologyRenderOptions { Html = { ScenarioControls = false } }));
+        var pickerDisabledHtml = CompactAssetSources.Expand(chart.ToInteractiveHtml(new TopologyRenderOptions { Html = { ScenarioControls = false } }));
         Assert(pickerDisabledHtml.Contains("data-cfx-scenario-controls=\"true\"", StringComparison.Ordinal), "Interactive topology HTML should keep scenario runtime enabled when built-in picker controls are hidden.");
         Assert(!pickerDisabledHtml.Contains("data-cfx-topology-scenario=\"primary\"", StringComparison.Ordinal), "Hidden scenario controls should omit only the built-in picker buttons.");
         Assert(pickerDisabledHtml.Contains("cfx-topology-set-scenario", StringComparison.Ordinal), "Hidden scenario controls should keep host-driven scenario events active.");
         Assert(pickerDisabledHtml.Contains("findScenarioSummary(scenarioId)", StringComparison.Ordinal) && pickerDisabledHtml.Contains("data-cfx-scenarios=", StringComparison.Ordinal), "Hidden scenario controls should still resolve route metadata from the embedded topology SVG.");
 
-        var checkboxHtml = CompactAssetSources.Expand(chart.ToInteractiveHtmlPage(new TopologyRenderOptions { Html = { ScenarioControlMode = TopologyHtmlScenarioControlMode.Checkboxes, FullscreenControl = true, ControlPlacement = TopologyHtmlControlPlacement.LeftRail } }));
+        var checkboxHtml = CompactAssetSources.Expand(chart.ToInteractiveHtml(new TopologyRenderOptions { Html = { ScenarioControlMode = TopologyHtmlScenarioControlMode.Checkboxes, FullscreenControl = true, ControlPlacement = TopologyHtmlControlPlacement.LeftRail } }));
         Assert(checkboxHtml.Contains("data-cfx-scenario-control-mode=\"checkboxes\"", StringComparison.Ordinal), "Interactive topology HTML should expose checkbox scenario mode.");
         Assert(checkboxHtml.Contains("data-cfx-topology-scenario-toggle=\"primary\"", StringComparison.Ordinal), "Checkbox scenario mode should render independent route toggles.");
         Assert(checkboxHtml.Contains("data-cfx-fullscreen-control=\"true\"", StringComparison.Ordinal), "Interactive topology HTML should expose opt-in fullscreen controls.");
@@ -138,25 +138,25 @@ internal static partial class SmokeTests {
         Assert(checkboxHtml.Contains("initialScenarioStep && (scenarioControlMode !== 'checkboxes' || attr(wrapper, 'data-cfx-active-scenario'))", StringComparison.Ordinal), "Checkbox scenario mode should restore route step deep links only when the URL names one active route.");
         Assert(checkboxHtml.Contains("syncScenarioUrl(routes.map(route => route.scenarioId).join(','), '')", StringComparison.Ordinal), "Checkbox scenario mode should serialize route filters into URL state when enabled.");
 
-        var helperCheckboxHtml = chart.ToInteractiveHtmlPage(new TopologyRenderOptions().Html(html => html.ScenarioControlMode(TopologyHtmlScenarioControlMode.Checkboxes)));
+        var helperCheckboxHtml = chart.ToInteractiveHtml(new TopologyRenderOptions().Html(html => html.ScenarioControlMode(TopologyHtmlScenarioControlMode.Checkboxes)));
         Assert(helperCheckboxHtml.Contains("data-cfx-interactive=\"true\"", StringComparison.Ordinal), "Scenario checkbox helper should enable the topology HTML runtime.");
         Assert(helperCheckboxHtml.Contains("data-cfx-topology-scenario-toggle=\"primary\"", StringComparison.Ordinal), "Scenario checkbox helper should render checkbox controls without requiring a separate interaction toggle.");
 
-        var helperPanelHtml = chart.ToInteractiveHtmlPage(new TopologyRenderOptions().Html(html => html.ScenarioPanel()));
+        var helperPanelHtml = chart.ToInteractiveHtml(new TopologyRenderOptions().Html(html => html.ScenarioPanel()));
         Assert(helperPanelHtml.Contains("data-cfx-interactive=\"true\"", StringComparison.Ordinal), "Scenario panel helper should enable the topology HTML runtime.");
         Assert(helperPanelHtml.Contains("data-cfx-topology-scenario-panel=\"true\"", StringComparison.Ordinal), "Scenario panel helper should render the route panel without requiring a separate interaction toggle.");
 
-        var helperUrlStateHtml = chart.ToInteractiveHtmlPage(new TopologyRenderOptions().Html(html => html.ScenarioUrlState()));
+        var helperUrlStateHtml = chart.ToInteractiveHtml(new TopologyRenderOptions().Html(html => html.ScenarioUrlState()));
         Assert(helperUrlStateHtml.Contains("data-cfx-interactive=\"true\"", StringComparison.Ordinal), "Scenario URL-state helper should enable the topology HTML runtime.");
         Assert(helperUrlStateHtml.Contains("data-cfx-scenario-url-state=\"true\"", StringComparison.Ordinal), "Scenario URL-state helper should expose query-string route state.");
         Assert(helperUrlStateHtml.Contains("data-cfx-scenario-step-control=\"link\"", StringComparison.Ordinal), "Scenario URL-state helper should render copy-link controls without requiring a separate interaction toggle.");
     }
 
     private static void TopologyHtmlPagesExposeSelectionInteractions() {
-        var defaultHtml = CompactAssetSources.Expand(CreateSampleTopologyChart().ToHtmlPage(new TopologyRenderOptions { IncludeLegend = false }));
+        var defaultHtml = CompactAssetSources.Expand(CreateSampleTopologyChart().ToHtml(new TopologyRenderOptions { IncludeLegend = false }));
         Assert(defaultHtml.Contains("data-cfx-interactive=\"false\"", StringComparison.Ordinal), "Topology HTML pages should be static by default.");
         Assert(!defaultHtml.Contains("new CustomEvent('cfx-topology-select'", StringComparison.Ordinal), "Default topology HTML pages should omit the interaction script.");
-        AssertThrows<InvalidOperationException>(() => CreateSampleTopologyChart().ToHtmlPage(new TopologyRenderOptions { Html = { Interactions = true } }), "The core topology renderer should reject browser behavior and direct callers to ChartForgeX.Interactivity.Html.");
+        AssertThrows<InvalidOperationException>(() => CreateSampleTopologyChart().ToHtml(new TopologyRenderOptions { Html = { Interactions = true } }), "The core topology renderer should reject browser behavior and direct callers to ChartForgeX.Interactivity.Html.");
         Assert(defaultHtml.Contains("linear-gradient(180deg", StringComparison.Ordinal), "Topology HTML pages should use the shared polished page surface.");
         Assert(defaultHtml.Contains("-webkit-font-smoothing:antialiased", StringComparison.Ordinal) && defaultHtml.Contains("text-rendering:geometricPrecision", StringComparison.Ordinal), "Topology HTML pages should use the shared text polish.");
         Assert(defaultHtml.Contains("overflow:visible", StringComparison.Ordinal), "Topology HTML pages should keep exported topology strokes and labels visible.");
@@ -164,10 +164,10 @@ internal static partial class SmokeTests {
 
         var cssBackgroundChart = CreateSampleTopologyChart()
             .Theme(builder => builder.Light.Background = ChartColor.FromRgb(245, 247, 250));
-        var cssBackgroundHtml = cssBackgroundChart.ToHtmlPage(new TopologyRenderOptions { IncludeLegend = false });
+        var cssBackgroundHtml = cssBackgroundChart.ToHtml(new TopologyRenderOptions { IncludeLegend = false });
         Assert(cssBackgroundHtml.Contains("#F5F7FA", StringComparison.Ordinal), "Topology HTML pages should preserve authored theme background colors.");
 
-        var html = CompactAssetSources.Expand(CreateSampleTopologyChart().ToInteractiveHtmlPage(new TopologyRenderOptions { IncludeLegend = false }));
+        var html = CompactAssetSources.Expand(CreateSampleTopologyChart().ToInteractiveHtml(new TopologyRenderOptions { IncludeLegend = false }));
         Assert(html.Contains("data-cfx-interactive=\"true\"", StringComparison.Ordinal), "Topology HTML pages should mark interactive wrappers.");
         Assert(html.Contains("data-cfx-selection-panel=\"false\"", StringComparison.Ordinal), "Topology selection panels should be opt-in for embedders.");
         Assert(html.Contains("cfx-topology-select", StringComparison.Ordinal), "Topology HTML pages should dispatch host-friendly selection events.");
@@ -205,13 +205,13 @@ internal static partial class SmokeTests {
         Assert(html.Contains("cfx-topology-html-hover-related", StringComparison.Ordinal), "Topology HTML pages should mark hover-related elements.");
         Assert(html.Contains("pointerenter", StringComparison.Ordinal) && html.Contains("focus', () => hover(element)", StringComparison.Ordinal), "Topology HTML pages should support pointer and keyboard-focus hover highlighting.");
 
-        var staticHtml = CreateSampleTopologyChart().ToHtmlPage(new TopologyRenderOptions { Html = { Interactions = false } });
+        var staticHtml = CreateSampleTopologyChart().ToHtml(new TopologyRenderOptions { Html = { Interactions = false } });
         Assert(staticHtml.Contains("data-cfx-interactive=\"false\"", StringComparison.Ordinal), "Topology HTML interactions should be optional.");
         Assert(!staticHtml.Contains("new CustomEvent('cfx-topology-select'", StringComparison.Ordinal), "Static topology HTML pages should omit the interaction script.");
         Assert(!staticHtml.Contains("new CustomEvent('cfx-topology-hover'", StringComparison.Ordinal), "Static topology HTML pages should omit hover interaction hooks.");
         Assert(!staticHtml.Contains("cfx-topology-navigate", StringComparison.Ordinal), "Static topology HTML pages should omit keyboard navigation hooks.");
 
-        var selectionPanelHtml = CompactAssetSources.Expand(CreateSampleTopologyChart().ToInteractiveHtmlPage(new TopologyRenderOptions { IncludeLegend = false, Html = { SelectionPanel = true } }));
+        var selectionPanelHtml = CompactAssetSources.Expand(CreateSampleTopologyChart().ToInteractiveHtml(new TopologyRenderOptions { IncludeLegend = false, Html = { SelectionPanel = true } }));
         Assert(selectionPanelHtml.Contains("data-cfx-selection-panel=\"true\"", StringComparison.Ordinal), "Interactive topology HTML should expose opt-in selected-record panels.");
         Assert(selectionPanelHtml.Contains("data-cfx-topology-selection-panel=\"true\"", StringComparison.Ordinal), "Selection panels should render a host-independent detail surface.");
         Assert(selectionPanelHtml.Contains("data-cfx-selection-title=\"true\"", StringComparison.Ordinal), "Selection panels should expose a title target for runtime updates.");
@@ -219,11 +219,11 @@ internal static partial class SmokeTests {
         Assert(selectionPanelHtml.Contains("hydrateSelected(initiallySelected)", StringComparison.Ordinal), "Selection panels should hydrate server-selected elements without emitting startup events or dimming unrelated topology elements.");
         Assert(selectionPanelHtml.Contains("cfx-topology-selection-panel__row", StringComparison.Ordinal), "Selection panels should include compact fact rows for metadata, metrics, and related edges.");
         Assert(selectionPanelHtml.Contains(".cfx-topology-selection-panel,.cfx-topology-force-controls", StringComparison.Ordinal), "Viewport gestures should ignore selection panel interactions.");
-        var helperSelectionPanelHtml = CreateSampleTopologyChart().ToInteractiveHtmlPage(new TopologyRenderOptions().Html(html => html.SelectionPanel()));
+        var helperSelectionPanelHtml = CreateSampleTopologyChart().ToInteractiveHtml(new TopologyRenderOptions().Html(html => html.SelectionPanel()));
         Assert(helperSelectionPanelHtml.Contains("data-cfx-interactive=\"true\"", StringComparison.Ordinal), "Selection panel fluent helper should enable topology HTML interactions.");
         Assert(helperSelectionPanelHtml.Contains("data-cfx-topology-selection-panel=\"true\"", StringComparison.Ordinal), "Selection panel fluent helper should render the panel without requiring a separate interactions toggle.");
 
-        var viewportHtml = CompactAssetSources.Expand(CreateSampleTopologyChart().ToInteractiveHtmlPage(new TopologyRenderOptions { IncludeLegend = false, Html = { ViewportControls = true } }));
+        var viewportHtml = CompactAssetSources.Expand(CreateSampleTopologyChart().ToInteractiveHtml(new TopologyRenderOptions { IncludeLegend = false, Html = { ViewportControls = true } }));
         Assert(viewportHtml.Contains("data-cfx-viewport-controls=\"true\"", StringComparison.Ordinal), "Topology HTML pages should expose opt-in viewport controls.");
         Assert(viewportHtml.Contains("data-cfx-controls-placement=\"top-left\"", StringComparison.Ordinal), "Topology viewport controls should default to upper-left placement.");
         Assert(viewportHtml.Contains("data-cfx-topology-zoom=\"in\"", StringComparison.Ordinal) && viewportHtml.Contains("data-cfx-topology-zoom=\"out\"", StringComparison.Ordinal), "Topology viewport controls should include zoom actions.");
@@ -240,11 +240,11 @@ internal static partial class SmokeTests {
         Assert(viewportHtml.Contains("cfx-topology-viewport", StringComparison.Ordinal), "Topology viewport controls should dispatch host-friendly viewport events.");
         Assert(viewportHtml.Contains("data-cfx-topology-fit", StringComparison.Ordinal) && viewportHtml.Contains("cfx-topology-fit", StringComparison.Ordinal), "Topology viewport controls should support host-visible fit events.");
 
-        var staticViewportHtml = CreateSampleTopologyChart().ToHtmlPage(new TopologyRenderOptions { Html = { Interactions = false, ViewportControls = true } });
+        var staticViewportHtml = CreateSampleTopologyChart().ToHtml(new TopologyRenderOptions { Html = { Interactions = false, ViewportControls = true } });
         Assert(staticViewportHtml.Contains("data-cfx-viewport-controls=\"false\"", StringComparison.Ordinal), "Static topology HTML pages should not render viewport controls.");
         Assert(!staticViewportHtml.Contains("data-cfx-topology-zoom=\"in\"", StringComparison.Ordinal), "Static topology HTML pages should omit viewport control markup.");
 
-        var exportHtml = CompactAssetSources.Expand(CreateSampleTopologyChart().ToInteractiveHtmlPage(new TopologyRenderOptions { IncludeLegend = false, Html = { ExportControls = true } }));
+        var exportHtml = CompactAssetSources.Expand(CreateSampleTopologyChart().ToInteractiveHtml(new TopologyRenderOptions { IncludeLegend = false, Html = { ExportControls = true } }));
         Assert(exportHtml.Contains("data-cfx-export-controls=\"true\"", StringComparison.Ordinal), "Topology HTML pages should expose opt-in export controls.");
         Assert(exportHtml.Contains("data-cfx-topology-export=\"svg\"", StringComparison.Ordinal) && exportHtml.Contains("data-cfx-topology-export=\"png\"", StringComparison.Ordinal), "Topology export controls should include SVG and PNG actions.");
         Assert(exportHtml.Contains("new CustomEvent('cfx-topology-export'", StringComparison.Ordinal), "Topology export controls should dispatch host-friendly export events.");
@@ -274,31 +274,31 @@ internal static partial class SmokeTests {
         Assert(!assetlessScript.Contains(".cfx-topology-wrapper", StringComparison.Ordinal), "Host-registered topology runtime should not retain a default wrapper selector for a custom prefix.");
         Assert(!assetlessScript.Contains("<script>", StringComparison.Ordinal), "Host-registered topology runtime should return raw JavaScript for library registration.");
 
-        var staticExportHtml = CreateSampleTopologyChart().ToHtmlPage(new TopologyRenderOptions { Html = { Interactions = false, ExportControls = true } });
+        var staticExportHtml = CreateSampleTopologyChart().ToHtml(new TopologyRenderOptions { Html = { Interactions = false, ExportControls = true } });
         Assert(staticExportHtml.Contains("data-cfx-export-controls=\"false\"", StringComparison.Ordinal), "Static topology HTML pages should not render export controls.");
         Assert(!staticExportHtml.Contains("data-cfx-topology-export=\"svg\"", StringComparison.Ordinal), "Static topology HTML pages should omit export control markup.");
 
-        var syncHtml = CompactAssetSources.Expand(CreateSampleTopologyChart().ToInteractiveHtmlPage(new TopologyRenderOptions { IncludeLegend = false, Html = { SynchronizedState = true, SyncGroupName = "directory-topology" } }));
+        var syncHtml = CompactAssetSources.Expand(CreateSampleTopologyChart().ToInteractiveHtml(new TopologyRenderOptions { IncludeLegend = false, Html = { SynchronizedState = true, SyncGroupName = "directory-topology" } }));
         Assert(syncHtml.Contains("data-cfx-sync-enabled=\"true\"", StringComparison.Ordinal), "Topology HTML pages should expose opt-in synchronization state.");
         Assert(syncHtml.Contains("data-cfx-sync-group=\"directory-topology\"", StringComparison.Ordinal), "Topology HTML pages should expose the synchronization group name.");
         Assert(syncHtml.Contains("new CustomEvent('cfx-topology-sync'", StringComparison.Ordinal), "Topology HTML pages should dispatch host-friendly synchronization events.");
         Assert(syncHtml.Contains("cfx-topology-apply-sync", StringComparison.Ordinal), "Topology HTML pages should accept synchronized state from peer topology wrappers.");
         Assert(syncHtml.Contains("emitSync('selection'", StringComparison.Ordinal) && syncHtml.Contains("emitSync('viewport'", StringComparison.Ordinal), "Topology synchronization should cover selection and viewport state.");
 
-        var syncWithoutGroupHtml = CreateSampleTopologyChart().ToInteractiveHtmlPage(new TopologyRenderOptions { Html = { SynchronizedState = true } });
+        var syncWithoutGroupHtml = CreateSampleTopologyChart().ToInteractiveHtml(new TopologyRenderOptions { Html = { SynchronizedState = true } });
         Assert(syncWithoutGroupHtml.Contains("data-cfx-sync-enabled=\"false\"", StringComparison.Ordinal), "Topology synchronization should require an explicit group name.");
 
-        var staticSyncHtml = CreateSampleTopologyChart().ToHtmlPage(new TopologyRenderOptions { Html = { Interactions = false, SynchronizedState = true, SyncGroupName = "directory-topology" } });
+        var staticSyncHtml = CreateSampleTopologyChart().ToHtml(new TopologyRenderOptions { Html = { Interactions = false, SynchronizedState = true, SyncGroupName = "directory-topology" } });
         Assert(staticSyncHtml.Contains("data-cfx-sync-enabled=\"false\"", StringComparison.Ordinal), "Static topology HTML pages should not enable synchronization.");
         Assert(!staticSyncHtml.Contains("new CustomEvent('cfx-topology-sync'", StringComparison.Ordinal), "Static topology HTML pages should omit synchronization hooks.");
 
-        var prefixedHtml = CreateSampleTopologyChart().ToInteractiveHtmlPage(new TopologyRenderOptions { CssClassPrefix = "report-topology" });
+        var prefixedHtml = CreateSampleTopologyChart().ToInteractiveHtml(new TopologyRenderOptions { CssClassPrefix = "report-topology" });
         Assert(prefixedHtml.Contains("class=\"report-topology-wrapper\"", StringComparison.Ordinal), "Topology HTML wrappers should honor CssClassPrefix.");
         Assert(prefixedHtml.Contains(".report-topology-wrapper[data-cfx-interactive=\"true\"]", StringComparison.Ordinal), "Topology interaction selectors should honor CssClassPrefix.");
         Assert(prefixedHtml.Contains("report-topology-html-selected", StringComparison.Ordinal), "Topology interaction state classes should honor CssClassPrefix.");
         Assert(!prefixedHtml.Contains("class=\"cfx-topology-wrapper\"", StringComparison.Ordinal), "Prefixed topology HTML should not keep hardcoded wrapper class names.");
 
-        var sanitizedPrefixHtml = CreateSampleTopologyChart().ToInteractiveHtmlPage(new TopologyRenderOptions { CssClassPrefix = "123 report topology" });
+        var sanitizedPrefixHtml = CreateSampleTopologyChart().ToInteractiveHtml(new TopologyRenderOptions { CssClassPrefix = "123 report topology" });
         Assert(sanitizedPrefixHtml.Contains("class=\"cfx-123-report-topology-wrapper\"", StringComparison.Ordinal), "Topology HTML should sanitize wrapper CSS prefixes.");
         Assert(sanitizedPrefixHtml.Contains("class=\"cfx-123-report-topology\"", StringComparison.Ordinal), "Topology embedded SVG should use the same sanitized CSS prefix as the HTML wrapper.");
         Assert(!sanitizedPrefixHtml.Contains("123 report topology", StringComparison.Ordinal), "Topology HTML should not emit unsanitized CSS prefixes.");

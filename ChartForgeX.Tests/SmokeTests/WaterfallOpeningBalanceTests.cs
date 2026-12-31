@@ -11,7 +11,7 @@ namespace ChartForgeX.Tests;
 public sealed class WaterfallOpeningBalanceTests {
     [Fact]
     public void OpeningBalanceSeedsTheRunningBalanceAndSubtotalAnchorWithItsOwnSourceOrdinal() {
-        var chart = Chart.Create().AddWaterfall("Movement", new[] {
+        var chart = new Chart().Waterfall("Movement", new[] {
             ChartWaterfallItem.OpeningBalance(40, 100), ChartWaterfallItem.Subtotal(10), ChartWaterfallItem.Delta(30, 30),
             ChartWaterfallItem.Subtotal(20), ChartWaterfallItem.Delta(50, -160), ChartWaterfallItem.Total(60),
             ChartWaterfallItem.Total(70), ChartWaterfallItem.Delta(80, 10), ChartWaterfallItem.Subtotal(90)
@@ -40,7 +40,7 @@ public sealed class WaterfallOpeningBalanceTests {
     [InlineData(0d)]
     [InlineData(100d)]
     public void AnOpeningBalanceAloneIsDataWithNoInventedChangeOrTotal(double value) {
-        var chart = Chart.Create().DataLabels().AddWaterfall("Opening", new[] { ChartWaterfallItem.OpeningBalance(1, value) });
+        var chart = new Chart().DataLabels().Waterfall("Opening", new[] { ChartWaterfallItem.OpeningBalance(1, value) });
         Assert.Equal(1, chart.Series[0].SourcePointCount);
         var step = Assert.Single(ChartWaterfallSteps.Create(chart.Series[0]));
         Assert.Equal(0, step.Start); Assert.Equal(value, step.End); Assert.Equal(value, step.Value);
@@ -60,7 +60,7 @@ public sealed class WaterfallOpeningBalanceTests {
         var opening = ChartWaterfallItem.OpeningBalance(date, -25);
         Assert.Equal(new ChartPoint(date, -25).X, opening.X); Assert.Equal(-25, opening.Value);
         var items = new[] { opening, ChartWaterfallItem.Subtotal(date.AddDays(1)) };
-        var chart = Chart.Create().AddWaterfall("Opening", items);
+        var chart = new Chart().Waterfall("Opening", items);
         items[0] = ChartWaterfallItem.OpeningBalance(date, 999);
         Assert.Same(opening, chart.Series[0].WaterfallItems[0]);
         Assert.Throws<NotSupportedException>(() => ((IList<ChartWaterfallItem>)chart.Series[0].WaterfallItems)[0] = items[0]);
@@ -69,14 +69,14 @@ public sealed class WaterfallOpeningBalanceTests {
         Assert.Equal(JsonValueKind.Null, json[1].GetProperty("Value").ValueKind);
         Assert.Equal(3, json[0].GetProperty("Kind").GetInt32());
         Assert.False(json[0].TryGetProperty("DeltaValue", out _));
-        Assert.Throws<ArgumentException>(() => chart.AddWaterfall("Late", new[] { ChartWaterfallItem.Delta(1, 2), ChartWaterfallItem.OpeningBalance(2, 3) }));
-        Assert.Throws<ArgumentException>(() => chart.AddWaterfall("Repeated", new[] { ChartWaterfallItem.OpeningBalance(1, 2), ChartWaterfallItem.OpeningBalance(2, 3) }));
-        Assert.Throws<ArgumentException>(() => chart.AddWaterfall("After checkpoint", new[] { ChartWaterfallItem.Total(1), ChartWaterfallItem.OpeningBalance(2, 3) }));
+        Assert.Throws<ArgumentException>(() => chart.Waterfall("Late", new[] { ChartWaterfallItem.Delta(1, 2), ChartWaterfallItem.OpeningBalance(2, 3) }));
+        Assert.Throws<ArgumentException>(() => chart.Waterfall("Repeated", new[] { ChartWaterfallItem.OpeningBalance(1, 2), ChartWaterfallItem.OpeningBalance(2, 3) }));
+        Assert.Throws<ArgumentException>(() => chart.Waterfall("After checkpoint", new[] { ChartWaterfallItem.Total(1), ChartWaterfallItem.OpeningBalance(2, 3) }));
         Assert.Throws<ArgumentOutOfRangeException>(() => ChartWaterfallItem.OpeningBalance(1, double.NaN));
         Assert.Throws<ArgumentOutOfRangeException>(() => ChartWaterfallItem.OpeningBalance(1, double.PositiveInfinity));
         Assert.Throws<ArgumentOutOfRangeException>(() => ChartWaterfallItem.OpeningBalance(double.NegativeInfinity, 1));
         Assert.Single(chart.Series); Assert.Same(opening, chart.Series[0].WaterfallItems[0]);
-        var overflow = Chart.Create().AddWaterfall("Overflow", new[] {
+        var overflow = new Chart().Waterfall("Overflow", new[] {
             ChartWaterfallItem.OpeningBalance(1, double.MaxValue), ChartWaterfallItem.Delta(2, double.MaxValue)
         });
         Assert.Throws<InvalidOperationException>(() => overflow.Prepare(new VisualRenderContext()));
@@ -86,8 +86,8 @@ public sealed class WaterfallOpeningBalanceTests {
     [InlineData(false, 100d)]
     [InlineData(true, -100d)]
     public void OpeningMarksLegendsAndDetachedArtifactsShareLocalizedSourceFactsAndPointPaint(bool secondary, double value) {
-        var chart = Chart.Create().Size(700, 420).Legend(l => l.ShowPoints()).DataLabels().Bars(b => b.Style(ChartBarStyle.Flat))
-            .AddWaterfall("Movement", new[] { ChartWaterfallItem.OpeningBalance(1, value), ChartWaterfallItem.Delta(2, -value / 2), ChartWaterfallItem.Total(3) });
+        var chart = new Chart().Size(700, 420).Legend(l => l.ShowPoints()).DataLabels().Bars(b => b.Style(ChartBarStyle.Flat))
+            .Waterfall("Movement", new[] { ChartWaterfallItem.OpeningBalance(1, value), ChartWaterfallItem.Delta(2, -value / 2), ChartWaterfallItem.Total(3) });
         chart.Labels(labels => labels.OpeningBalance = "Initial balance");
         if (secondary) chart.Series[0].SecondaryAxis();
         (secondary ? chart.Options.SecondaryYAxis : chart.Options.YAxis).Reversed(); chart.Options.XAxis.Reversed();

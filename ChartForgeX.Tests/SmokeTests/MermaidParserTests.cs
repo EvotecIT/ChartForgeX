@@ -253,7 +253,7 @@ linkStyle 0 stroke:#f00,stroke-dasharray: 5 5";
         var png = document.ToPng(options);
         var artifact = document.ToVisualArtifact(options);
         var artifactSvg = artifact.ToSvg();
-        var artifactHtml = artifact.ToHtmlPage();
+        var artifactHtml = artifact.ToHtml();
         var artifactPng = artifact.ToPng();
 
         Assert(topology.Viewport.Width == 640 && topology.Viewport.Height == 360,
@@ -278,7 +278,7 @@ linkStyle 0 stroke:#f00,stroke-dasharray: 5 5";
             "Generic topology artifact rendering should honor the artifact natural size when it differs from the model viewport.");
         Assert(topology.Viewport.Width == 640 && topology.Viewport.Height == 360,
             "Generic artifact rendering should preserve the caller's topology model while applying an export-only natural size.");
-        var missingNaturalSize = VisualArtifact.Create("missing-natural-size", VisualArtifactKind.Mermaid, topology);
+        var missingNaturalSize = new VisualArtifact("missing-natural-size", VisualArtifactKind.Mermaid, topology);
         missingNaturalSize.PreserveNaturalSize = true;
         AssertThrows<InvalidOperationException>(() => missingNaturalSize.ToSvg(),
             "Generic artifact rendering should reject a preserve-natural-size request when no natural size is defined.");

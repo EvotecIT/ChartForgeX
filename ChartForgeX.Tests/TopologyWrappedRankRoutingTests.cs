@@ -31,7 +31,7 @@ public sealed class TopologyWrappedRankRoutingTests {
 
     [Fact]
     public void Analyze_WrappedRankInsideAnAutomaticGroup_ReplansChannelsAfterTheGroupIsPacked() {
-        var chart = Wrapped(TopologyLayoutDirection.TopToBottom, TopologyEdgeRouting.Curved).AddAutoGroup("roles", "Server roles");
+        var chart = Wrapped(TopologyLayoutDirection.TopToBottom, TopologyEdgeRouting.Curved).Group("roles", "Server roles");
         foreach (var node in chart.Nodes.Where(node => node.Id.StartsWith("role", StringComparison.Ordinal))) node.GroupId = "roles";
         var prepared = chart.Prepare(Options());
 
@@ -54,12 +54,12 @@ public sealed class TopologyWrappedRankRoutingTests {
     public void Analyze_ChannelsOfNarrowAndWideCardGuttersSharingACentre_KeepTheirTracksApart() {
         // The gutter between the narrow source cards and the one between the wide target cards are centred on the same
         // line; a channel in each used to take that centre and draw one edge on top of the other.
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(680, 1200, 24)).Legend((TopologyLegend?)null)
+        var chart = new TopologyChart().Viewport(new TopologyViewport(680, 1200, 24)).Legend((TopologyLegend?)null)
             .LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(TopologyLayoutDirection.TopToBottom);
-        for (var i = 0; i < 5; i++) chart.AddAutoNode("s" + i, "Source " + i, width: 160, height: 56);
-        for (var i = 0; i < 3; i++) chart.AddAutoNode("t" + i, "Target " + i, width: 240, height: 64);
+        for (var i = 0; i < 5; i++) chart.Node("s" + i, "Source " + i, n => n.Width(160).Height(56));
+        for (var i = 0; i < 3; i++) chart.Node("t" + i, "Target " + i, n => n.Width(240).Height(64));
         for (var i = 0; i < 5; i++) {
-            for (var j = 0; j < 3; j++) chart.AddEdge("s" + i + "t" + j, "s" + i, "t" + j, routing: TopologyEdgeRouting.Straight);
+            for (var j = 0; j < 3; j++) chart.Edge("s" + i + "t" + j, "s" + i, "t" + j, n => n.Routing(TopologyEdgeRouting.Straight));
         }
         var options = new TopologyRenderOptions { IncludeLegend = false, FitContentToViewport = true, LayeredRankSpacing = 200, LayeredNodeSpacing = 36 };
 
@@ -112,9 +112,9 @@ public sealed class TopologyWrappedRankRoutingTests {
             new("lead", "Lead") { LayoutPolicy = TopologyHierarchyLayoutPolicy.Vertical }
         };
         for (var i = 0; i < 3; i++) items.Add(new TopologyHierarchyItem("child-" + i, "Child " + i, "lead"));
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(360, 1600, 24)).Legend((TopologyLegend?)null)
-            .AddHierarchy(items, new TopologyHierarchyOptions { NodeWidth = 200, NodeHeight = 56 });
-        chart.AddEdge("audit-child", "audit", "child-2", routing: TopologyEdgeRouting.Orthogonal);
+        var chart = new TopologyChart().Viewport(new TopologyViewport(360, 1600, 24)).Legend((TopologyLegend?)null)
+            .Hierarchy(items, new TopologyHierarchyOptions { NodeWidth = 200, NodeHeight = 56 });
+        chart.Edge("audit-child", "audit", "child-2", n => n.Routing(TopologyEdgeRouting.Orthogonal));
         var prepared = chart.Prepare(new TopologyRenderOptions { IncludeLegend = false });
 
         Assert.True(WrappedRows(prepared, "child") > 1, "The children should stack for this test to mean anything.");
@@ -137,17 +137,17 @@ public sealed class TopologyWrappedRankRoutingTests {
         // Every rank wraps into two rows of one card at phone width and both cards link to both cards of the next rank.
         // The channels beside the cards serve different ranks, so a deeper chart must not push them further out.
         static double OuterReach(int ranks) {
-            var chart = TopologyChart.Create().Viewport(new TopologyViewport(360, 4000, 24)).Legend((TopologyLegend?)null)
+            var chart = new TopologyChart().Viewport(new TopologyViewport(360, 4000, 24)).Legend((TopologyLegend?)null)
                 .LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(TopologyLayoutDirection.TopToBottom);
             for (var rank = 0; rank < ranks; rank++) {
                 for (var card = 0; card < 2; card++) {
-                    chart.AddAutoNode("n" + rank + card, "Card " + rank + card, width: 200, height: 56);
+                    chart.Node("n" + rank + card, "Card " + rank + card, nodeOptions => nodeOptions.Width(200).Height(56));
                     chart.Nodes[chart.Nodes.Count - 1].Metadata["layer"] = rank.ToString(System.Globalization.CultureInfo.InvariantCulture);
                 }
             }
             for (var rank = 0; rank + 1 < ranks; rank++) {
                 for (var from = 0; from < 2; from++) {
-                    for (var to = 0; to < 2; to++) chart.AddEdge("e" + rank + from + to, "n" + rank + from, "n" + (rank + 1) + to, routing: TopologyEdgeRouting.Orthogonal);
+                    for (var to = 0; to < 2; to++) chart.Edge("e" + rank + from + to, "n" + rank + from, "n" + (rank + 1) + to, nodeOptions => nodeOptions.Routing(TopologyEdgeRouting.Orthogonal));
                 }
             }
             var prepared = chart.Prepare(new TopologyRenderOptions { IncludeLegend = false, LayeredRankSpacing = 120, LayeredNodeSpacing = 36 });
@@ -167,12 +167,12 @@ public sealed class TopologyWrappedRankRoutingTests {
     [InlineData(TopologyEdgeRouting.Orthogonal)]
     [InlineData(TopologyEdgeRouting.Straight)]
     public void Analyze_DirectEdgeAcrossTheBus_KeepsClearOfTheRoutedTracks(TopologyEdgeRouting routing) {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(360, 1600, 24)).Legend((TopologyLegend?)null)
+        var chart = new TopologyChart().Viewport(new TopologyViewport(360, 1600, 24)).Legend((TopologyLegend?)null)
             .LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(TopologyLayoutDirection.TopToBottom);
-        for (var i = 0; i < 3; i++) chart.AddAutoNode("s" + i, "Source " + i, width: 120, height: 56);
-        for (var i = 0; i < 3; i++) chart.AddAutoNode("t" + i, "Target " + i, width: 160, height: 64);
+        for (var i = 0; i < 3; i++) chart.Node("s" + i, "Source " + i, n => n.Width(120).Height(56));
+        for (var i = 0; i < 3; i++) chart.Node("t" + i, "Target " + i, n => n.Width(160).Height(64));
         foreach (var (source, target) in new[] { (0, 0), (0, 2), (1, 1), (2, 0), (2, 2) }) {
-            chart.AddEdge("s" + source + "t" + target, "s" + source, "t" + target, routing: routing);
+            chart.Edge("s" + source + "t" + target, "s" + source, "t" + target, n => n.Routing(routing));
         }
         var options = new TopologyRenderOptions { IncludeLegend = false, FitContentToViewport = true, LayeredRankSpacing = 200, LayeredNodeSpacing = 36 };
 
@@ -235,14 +235,14 @@ public sealed class TopologyWrappedRankRoutingTests {
     // Three source groups above five server roles that need two rows in a phone-shaped drawing.
     private static TopologyChart Wrapped(TopologyLayoutDirection direction, TopologyEdgeRouting routing) {
         var vertical = direction is TopologyLayoutDirection.TopToBottom or TopologyLayoutDirection.BottomToTop;
-        var chart = TopologyChart.Create().Viewport(vertical ? new TopologyViewport(680, 960, 24) : new TopologyViewport(960, 360, 24))
+        var chart = new TopologyChart().Viewport(vertical ? new TopologyViewport(680, 960, 24) : new TopologyViewport(960, 360, 24))
             .Legend((TopologyLegend?)null).LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(direction);
         foreach (var (id, name) in new[] { ("admins", "Administrators"), ("internal", "Internal networks"), ("other", "Other addresses") }) {
-            chart.AddAutoNode(id, name, TopologyNodeKind.NetworkSegment, TopologyHealthStatus.Healthy, null, null, null, width: 200, height: 56);
+            chart.Node(id, name, n => n.Kind(TopologyNodeKind.NetworkSegment).Status(TopologyHealthStatus.Healthy).Width(200).Height(56));
         }
         foreach (var (id, name) in new[] { ("role-dc", "Domain controllers"), ("role-ca", "Certificate authorities"), ("role-sync", "Directory sync"),
             ("role-mail", "Mail servers"), ("role-web", "Web servers") }) {
-            chart.AddAutoNode(id, name, TopologyNodeKind.Server, TopologyHealthStatus.Healthy, null, "host-1, host-2", null, width: 240, height: 64);
+            chart.Node(id, name, n => n.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Healthy).Subtitle("host-1, host-2").Width(240).Height(64));
         }
         var labels = new[] { "RDP", "LDAP, Kerberos", "RPC +3", "SMB", "HTTPS" };
         var edge = 0;
@@ -251,8 +251,7 @@ public sealed class TopologyWrappedRankRoutingTests {
             ("internal", new[] { "role-dc", "role-mail", "role-web" }),
             ("other", new[] { "role-ca", "role-web" }) }) {
             foreach (var target in targets) {
-                chart.AddEdge("e" + edge, source, target, labels[edge % labels.Length], TopologyEdgeKind.Connectivity, TopologyHealthStatus.Healthy,
-                    VisualLinkDirection.Forward, routing);
+                chart.Edge("e" + edge, source, target, labels[edge % labels.Length], n => n.Kind(TopologyEdgeKind.Connectivity).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Forward).Routing(routing));
                 edge++;
             }
         }

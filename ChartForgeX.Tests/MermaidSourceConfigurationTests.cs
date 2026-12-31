@@ -34,7 +34,7 @@ public sealed class MermaidSourceConfigurationTests {
         var rendered = MermaidRenderer.Render(source);
         Assert.Empty(rendered.Diagnostics);
         var artifact = rendered.Artifact!;
-        await using var session = await InteractiveChartBrowser.OpenAsync(artifact.ToHtmlPage(), width, 460);
+        await using var session = await InteractiveChartBrowser.OpenAsync(artifact.ToHtml(), width, 460);
         Assert.Equal(2, await session.Page.Locator("[data-cfx-role=\"topology-node\"]").CountAsync());
         Assert.Contains("API", await session.Page.Locator("body").InnerTextAsync());
         Assert.Contains("Database", await session.Page.Locator("body").InnerTextAsync());

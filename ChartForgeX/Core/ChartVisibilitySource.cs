@@ -72,7 +72,7 @@ internal sealed partial class ChartVisibilitySource {
         return CreateNativeView(null, values);
     }
     private Chart CreateNativeView(ChartVisibilityView? view, double[]? values) {
-        var chart = Chart.Create().Title(Title).Subtitle(Subtitle).Size(Width, Height);
+        var chart = new Chart().Title(Title).Subtitle(Subtitle).Size(Width, Height);
         VisualArtifactInterchangeMapping.RestoreVisibilityPresentation(chart, _presentation);
         chart.Options.Lines.VisualStyle = _line.Clone(); chart.Options.BoxPlot = _boxes.Clone(); chart.Options.Bars.Mode = BarMode;
         chart.Options.Legend = _legend.Clone();
@@ -89,7 +89,7 @@ internal sealed partial class ChartVisibilitySource {
             var count = row.NativeValueCount;
             // Single-source plans retain their incumbent array/default path; multiband readings are scoped to their captured series.
             var readings = values == null || _series.Count == 1 ? values : values.Skip(offset).Take(count).ToArray();
-            chart.AddSeries(ChartSeries.FromVisibilitySource(row, view, VisibleIndices(row, view), readings));
+            chart.Series(ChartSeries.FromVisibilitySource(row, view, VisibleIndices(row, view), readings));
             offset += count;
         }
         return chart;

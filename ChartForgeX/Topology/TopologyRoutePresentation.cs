@@ -15,7 +15,7 @@ internal sealed class TopologyRoutePresentation {
         TextMeasurementMode measurementMode, ChartLineVisualStyle? lineStyle, bool labelsOnRoute = false) {
         IncludeDirectionMarkers = directionMarkers; IncludeEdgeLabels = edgeLabels; IncludeEndpointLabels = endpointLabels;
         IncludeEdgeLabelBackplates = backplates; IncludeEdgeLabelLeaders = leaders; IncludeGroups = groups; IncludeGroupLabels = groupLabels;
-        ShareIncomingTrunks = trunks; UseForceGraphPresentation = force; VisualStyle = visualStyle;
+        ShareIncomingTrunks = trunks; ForceGraphPresentation = force; VisualStyle = visualStyle;
         ArrowMarkerStyle = arrow; EdgeCornerStyle = corners; EdgeCornerRadius = radius; TextMeasurementMode = measurementMode;
         _lineStyle = lineStyle?.Clone(); KeepEdgeLabelsOnRoute = labelsOnRoute;
     }
@@ -28,7 +28,7 @@ internal sealed class TopologyRoutePresentation {
     internal bool IncludeGroups { get; }
     internal bool IncludeGroupLabels { get; }
     internal bool ShareIncomingTrunks { get; }
-    internal bool UseForceGraphPresentation { get; }
+    internal bool ForceGraphPresentation { get; }
     internal TopologyVisualStyle VisualStyle { get; }
     internal TopologyArrowMarkerStyle ArrowMarkerStyle { get; }
     internal TopologyEdgeCornerStyle EdgeCornerStyle { get; }
@@ -42,20 +42,20 @@ internal sealed class TopologyRoutePresentation {
             && options.IncludeEndpointLabels == ordinary.IncludeEndpointLabels && options.IncludeEdgeLabelBackplates == ordinary.IncludeEdgeLabelBackplates
             && options.IncludeEdgeLabelLeaders == ordinary.IncludeEdgeLabelLeaders && options.IncludeGroups == ordinary.IncludeGroups
             && options.IncludeGroupLabels == ordinary.IncludeGroupLabels && options.ShareIncomingTrunks == ordinary.ShareIncomingTrunks
-            && options.UseForceGraphPresentation == ordinary.UseForceGraphPresentation && options.VisualStyle == ordinary.VisualStyle
+            && options.ForceGraphPresentation == ordinary.ForceGraphPresentation && options.VisualStyle == ordinary.VisualStyle
             && options.ArrowMarkerStyle == ordinary.ArrowMarkerStyle && options.EdgeCornerStyle == ordinary.EdgeCornerStyle
             && options.EdgeCornerRadius == ordinary.EdgeCornerRadius && options.TextMeasurementMode == ordinary.TextMeasurementMode && options.EdgeVisualStyle == null
             && options.KeepEdgeLabelsOnRoute == ordinary.KeepEdgeLabelsOnRoute) return null;
         return new TopologyRoutePresentation(options.IncludeDirectionMarkers, options.IncludeEdgeLabels, options.IncludeEndpointLabels,
             options.IncludeEdgeLabelBackplates, options.IncludeEdgeLabelLeaders, options.IncludeGroups, options.IncludeGroupLabels,
-            options.ShareIncomingTrunks, options.UseForceGraphPresentation, options.VisualStyle, options.ArrowMarkerStyle,
+            options.ShareIncomingTrunks, options.ForceGraphPresentation, options.VisualStyle, options.ArrowMarkerStyle,
             options.EdgeCornerStyle, options.EdgeCornerRadius, options.TextMeasurementMode, options.EdgeVisualStyle, options.KeepEdgeLabelsOnRoute);
     }
     internal void Apply(TopologyRenderOptions options) {
         options.IncludeDirectionMarkers = IncludeDirectionMarkers; options.IncludeEdgeLabels = IncludeEdgeLabels; options.IncludeEndpointLabels = IncludeEndpointLabels;
         options.IncludeEdgeLabelBackplates = IncludeEdgeLabelBackplates; options.IncludeEdgeLabelLeaders = IncludeEdgeLabelLeaders;
         options.IncludeGroups = IncludeGroups; options.IncludeGroupLabels = IncludeGroupLabels; options.ShareIncomingTrunks = ShareIncomingTrunks;
-        options.UseForceGraphPresentation = UseForceGraphPresentation; options.VisualStyle = VisualStyle; options.ArrowMarkerStyle = ArrowMarkerStyle;
+        options.ForceGraphPresentation = ForceGraphPresentation; options.VisualStyle = VisualStyle; options.ArrowMarkerStyle = ArrowMarkerStyle;
         options.EdgeCornerStyle = EdgeCornerStyle; options.EdgeCornerRadius = EdgeCornerRadius; options.TextMeasurementMode = TextMeasurementMode;
         options.EdgeVisualStyle = _lineStyle; options.KeepEdgeLabelsOnRoute = KeepEdgeLabelsOnRoute;
     }

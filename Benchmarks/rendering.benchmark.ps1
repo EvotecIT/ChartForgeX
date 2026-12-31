@@ -13,19 +13,19 @@ function New-ChartForgeXBenchmarkChart {
         $capacity[$index] = [ChartForgeX.Primitives.ChartPoint]::new($x, 84 + [Math]::Sin($index * 0.07) * 8)
     }
 
-    $chart = [ChartForgeX.Core.Chart]::Create()
+    $chart = [ChartForgeX.Core.Chart]::new()
     $chart.Title = 'Rendering benchmark'
     $chart.Subtitle = 'Three 72-point series at report size'
     $chart.Options.Size = [ChartForgeX.Primitives.ChartSize]::new(1200, 675)
     $chart.Options.Legend.Visible = $true
-    $chart.AddLine('Observed', $observed) | Out-Null
-    $chart.AddSmoothArea('Forecast', $forecast) | Out-Null
-    $chart.AddBar('Capacity', $capacity) | Out-Null
+    $chart.Line('Observed', $observed) | Out-Null
+    $chart.SmoothArea('Forecast', $forecast) | Out-Null
+    $chart.Bar('Capacity', $capacity) | Out-Null
     $chart
 }
 
 function New-ChartForgeXBenchmarkTopology {
-    $topology = [ChartForgeX.Topology.TopologyChart]::Create()
+    $topology = [ChartForgeX.Topology.TopologyChart]::new()
     $topology.Id = 'rendering-benchmark-topology'
     $topology.Title = 'Rendering benchmark topology'
     $topology.LayoutMode = [ChartForgeX.Topology.TopologyLayoutMode]::ForceDirected

@@ -9,8 +9,8 @@ using ChartForgeX.Themes;
 
 var chart = {{FACTORY}}.Create({{VARIANT}}, ThemeMode.{{MODE}});
 var name = {{NAME}};
-chart.SaveSvg(name + ".svg");
-chart.SavePng(name + ".png");
-chart.SaveHtml(name + ".html");
+chart.Save(name + ".svg");
+chart.Save(name + ".png");
+chart.Save(name + ".html");
 
 {{SOURCE}}

@@ -8,10 +8,10 @@ namespace ChartForgeX.Tests;
 internal static partial class SmokeTests {
     private static void DenseBarLabelsAvoidCollisions() {
         var values = Enumerable.Range(1, 14).Select(value => 40d + value).ToArray();
-        var vertical = Chart.Create()
+        var vertical = new Chart()
             .Size(320, 220)
             .DataLabels()
-            .AddBar("Values", Points(values));
+            .Bar("Values", Points(values));
         for (var index = 0; index < values.Length; index++) vertical.Series[0].PointLabel(index,
             "Remediation " + values[index].ToString("0", System.Globalization.CultureInfo.InvariantCulture));
         var verticalSvg = vertical.ToSvg();
@@ -20,10 +20,10 @@ internal static partial class SmokeTests {
         Assert(vertical.ToPng().Length > 64, "PNG vertical bar label collision avoidance should render valid output.");
         ScatterBubbleColorRenderingTests.Capture(vertical.Prepare(ChartForgeX.Rendering.VisualExportRequest.ForChart(vertical).Context), "smoke-dense-authored-bars-vertical");
 
-        var horizontal = Chart.Create()
+        var horizontal = new Chart()
             .Size(320, 220)
             .DataLabels()
-            .AddHorizontalBar("Coverage", Points(values));
+            .HorizontalBar("Coverage", Points(values));
         for (var index = 0; index < values.Length; index++) horizontal.Series[0].PointLabel(index,
             "Coverage " + values[index].ToString("0", System.Globalization.CultureInfo.InvariantCulture));
         var horizontalSvg = horizontal.ToSvg();
@@ -35,10 +35,10 @@ internal static partial class SmokeTests {
         var intervals = Enumerable.Range(1, 12)
             .Select(value => new ChartInterval(value, 20 + value, 48 + value))
             .ToArray();
-        var range = Chart.Create()
+        var range = new Chart()
             .Size(320, 220)
             .DataLabels()
-            .AddRangeBar("Ranges", intervals);
+            .RangeBar("Ranges", intervals);
         var rangeSvg = range.ToSvg();
         var rangeLabels = CountVisibleDataLabels(rangeSvg);
         Assert(rangeLabels > 0 && rangeLabels <= intervals.Length, "Dense range-bar labels should render a readable subset instead of overlapping every interval label.");

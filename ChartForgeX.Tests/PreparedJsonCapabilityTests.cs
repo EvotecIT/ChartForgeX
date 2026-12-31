@@ -60,7 +60,7 @@ public sealed class PreparedJsonCapabilityTests {
     }
     [Fact]
     public void OrdinaryNonpreparedDeclarationsKeepTheirExistingFlagContract() {
-        var artifact = VisualArtifact.Create("ordinary", VisualArtifactKind.Unknown, new object()); artifact.ExportFormats = VisualArtifactExportFormat.Json | VisualArtifactExportFormat.Svg;
+        var artifact = new VisualArtifact("ordinary", VisualArtifactKind.Unknown, new object()); artifact.ExportFormats = VisualArtifactExportFormat.Json | VisualArtifactExportFormat.Svg;
         Assert.True(artifact.SupportsExport(VisualArtifactExportFormat.Json)); Assert.True(artifact.SupportsExport(VisualArtifactExportFormat.Json | VisualArtifactExportFormat.Svg)); Assert.False(artifact.SupportsExport(VisualArtifactExportFormat.Json | VisualArtifactExportFormat.Png)); Assert.False(artifact.SupportsExport(VisualArtifactExportFormat.None));
     }
     [Fact]

@@ -20,9 +20,9 @@ public sealed class SlopeStagesBrowserTests {
     [InlineData(900, ThemeMode.Light)]
     public async Task HorizontalStagesUseNativePhysicalWindowsAndKeepMiddleIdentityInCurrentExports(int width, ThemeMode mode) {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(width, 400).FontFamily(BrowserProofFonts.Family).Theme(VisualTheme.Graphite()).ThemeMode(mode)
+        var chart = new Chart().Size(width, 400).FontFamily(BrowserProofFonts.Family).Theme(VisualTheme.Graphite()).ThemeMode(mode)
             .Legend(false).XLabels("First", "Second", "Third", "Fourth")
-            .AddSlope("Recorded", new[] { new ChartPoint(1, 20), new ChartPoint(2, 45), new ChartPoint(3, 35, true), new ChartPoint(4, 70) });
+            .Slope("Recorded", new[] { new ChartPoint(1, 20), new ChartPoint(2, 45), new ChartPoint(3, 35, true), new ChartPoint(4, 70) });
         chart.Series[0].SecondaryAxis().ObservationIds(new[] { "first", "second", "third", "fourth" }.Select(id => new ChartObservationId(id)));
         chart.Options.SlopeOrientation = ChartOrientation.Horizontal;
         chart.XAxis(x => x.Bounds(0, 100)).YAxis(y => y.Bounds(0, 5)).SecondaryXAxis(s => s.Bounds(0, 100));

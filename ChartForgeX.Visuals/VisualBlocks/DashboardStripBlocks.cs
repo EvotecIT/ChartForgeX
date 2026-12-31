@@ -24,13 +24,10 @@ public sealed class DateStripBlock : FactualVisualBlock<DateStripBlock> {
 
 
 
-    /// <summary>Creates a new date strip block.</summary>
-    public static DateStripBlock Create() => new();
-
 
 
     /// <summary>Adds a date item.</summary>
-    public DateStripBlock AddItem(string label, string value, bool selected = false, ChartColor? color = null) {
+    public DateStripBlock Item(string label, string value, bool selected = false, ChartColor? color = null) {
         _items.Add(new DateStripItem(label, value) { Selected = selected, Color = color });
         return this;
     }
@@ -77,11 +74,8 @@ public sealed class EntityStripBlock : FactualVisualBlock<EntityStripBlock> {
 
 
 
-    /// <summary>Creates a new entity strip block.</summary>
-    public static EntityStripBlock Create() => new();
-
     /// <summary>Adds one entity item.</summary>
-    public EntityStripBlock AddItem(string label, string? avatarText = null, ChartColor? color = null, Tone tone = default) {
+    public EntityStripBlock Item(string label, string? avatarText = null, ChartColor? color = null, Tone tone = default) {
         _items.Add(new EntityStripItem(label, avatarText) { Color = color, Tone = tone });
         return this;
     }
@@ -125,8 +119,5 @@ public sealed class SectionHeaderBlock : FactualVisualBlock<SectionHeaderBlock> 
 
 
 
-
-    /// <summary>Creates a new section header block.</summary>
-    public static SectionHeaderBlock Create() => new();
 
 }

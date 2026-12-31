@@ -37,7 +37,7 @@ public sealed class ChartDataBlockTests {
     [InlineData(false)]
     [InlineData(true)]
     public void TheDrawingsAreTheSameWithAndWithoutTheBlock(bool hover) {
-        foreach (var chart in new[] { Lines(3, 40), Timeline(2, 24), Incidents(), Chart.Create().AddPie("Share", Points(1, 2)) }) {
+        foreach (var chart in new[] { Lines(3, 40), Timeline(2, 24), Incidents(), new Chart().Pie("Share", Points(1, 2)) }) {
             var plain = new HtmlChartRenderer().RenderWidths(chart, "chart");
             Assert.DoesNotContain("data-cfx-chart-data", plain, StringComparison.Ordinal);
             Assert.Equal(plain, new HtmlChartRenderer().RenderWidths(chart, "chart", null!));
@@ -75,7 +75,7 @@ public sealed class ChartDataBlockTests {
     [Fact]
     public void HostileTextStaysData() {
         const string hostile = "</script><script>alert(1)</script><!-- \"'&\\ \u2028 \ud800 ok \U0001F600";
-        var chart = Chart.Create().Title(hostile).AddLine(hostile, Points(1, 2, 3));
+        var chart = new Chart().Title(hostile).Line(hostile, Points(1, 2, 3));
         chart.Options.XAxis.Title = hostile;
         chart.Options.YAxis.LabelFormatter = value => value + hostile;
         var html = Render(chart);
@@ -84,7 +84,7 @@ public sealed class ChartDataBlockTests {
         using var json = JsonDocument.Parse(block.Replace("\\ud800", string.Empty));
         Assert.Equal(hostile.Replace("\ud800", string.Empty), json.RootElement.GetProperty("s")[0].GetProperty("name").GetString());
         Assert.Contains("\\ud800 ok \U0001F600", block, StringComparison.Ordinal);
-        var lane = Chart.Create().AddStateTimelineLane(hostile, new[] { new ChartStateTimelineSegment(Start, Start.AddHours(1), hostile, hostile) }, hostile);
+        var lane = new Chart().StateTimelineLane(hostile, new[] { new ChartStateTimelineSegment(Start, Start.AddHours(1), hostile, hostile) }, hostile);
         Assert.DoesNotContain("<", Block(Render(lane)), StringComparison.Ordinal);
     }
 
@@ -135,7 +135,7 @@ public sealed class ChartDataBlockTests {
         var thousand = Block(Render(Lines(1, 1000)));
         _output.WriteLine($"1,000 points: {Encoding.UTF8.GetByteCount(thousand)} bytes, {Gzip(thousand)} gzip");
         Assert.True(Encoding.UTF8.GetByteCount(thousand) < 5 * 1000, thousand.Length + " bytes for 1,000 points.");
-        var precise = Chart.Create().AddLine("Precise", Enumerable.Range(0, 1000).Select(index => new ChartPoint(Start.AddMinutes(index), Math.Sqrt(index + 1) * 7)));
+        var precise = new Chart().Line("Precise", Enumerable.Range(0, 1000).Select(index => new ChartPoint(Start.AddMinutes(index), Math.Sqrt(index + 1) * 7)));
         precise.Options.XAxis.TimeScale();
         precise.Options.ValueFormat = ChartValueFormat.Number("0.0");
         _output.WriteLine($"1,000 points with 15 digits: {Encoding.UTF8.GetByteCount(Block(Render(precise)))} bytes, {Gzip(Block(Render(precise)))} gzip");

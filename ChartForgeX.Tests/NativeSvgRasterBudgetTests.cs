@@ -29,7 +29,7 @@ public sealed class NativeSvgRasterBudgetTests {
 
     [Fact]
     public void JpegInSvgIsBoundedByItsActualPngExpansionAndARejectedAttemptDoesNotPoisonTheResource() {
-        var jpeg = RasterImageEncoder.Encode(Noise(128, 128), RasterImageFormat.Jpeg);
+        var jpeg = RasterImageEncoder.Encode(Noise(128, 128), OutputFormat.Jpeg);
         var decoded = RasterImageDecoder.Decode(jpeg); var resource = new VisualSceneImageData(decoded);
         var sourceUriCharacters = "data:image/jpeg;base64,".Length + (jpeg.Length + 2) / 3 * 4;
         var bounded = Observe("jpeg-png-expansion.bound", () => resource.BoundedDataUri(sourceUriCharacters,
@@ -69,7 +69,7 @@ public sealed class NativeSvgRasterBudgetTests {
         // The ordinary public host model replacement keeps this real source export policy; no new source binding API is needed here.
         var artifact = SourceArtifact(document);
         var svg = Observe("source-output-budget.svg", () => artifact.ToSvg());
-        var html = Observe("source-output-budget.html", () => artifact.ToHtmlPage());
+        var html = Observe("source-output-budget.html", () => artifact.ToHtml());
         var png = Observe("source-output-budget.png", () => artifact.ToPng());
         Write("source-output-budget.input.mmd", source);
         Write("source-output-budget.input.json", JsonSerializer.Serialize(new { budget, pngBytes = nativePng.Length, svgBytes = Encoding.UTF8.GetByteCount(nativeSvg) }));
@@ -131,7 +131,7 @@ public sealed class NativeSvgRasterBudgetTests {
     }
 
     private static TopologyChart Chart(TopologyIconArtwork image, int count) {
-        var chart = TopologyChart.Create().Title("").Viewport(new TopologyViewport(320, 240, 12)).Legend((TopologyLegend?)null); chart.Id = "source-budget"; chart.LayoutMode = TopologyLayoutMode.Manual;
+        var chart = new TopologyChart().Title("").Viewport(new TopologyViewport(320, 240, 12)).Legend((TopologyLegend?)null); chart.Id = "source-budget"; chart.LayoutMode = TopologyLayoutMode.Manual;
         for (var index = 0; index < count; index++) chart.Nodes.Add(new TopologyNode { Id = index == 0 ? "image" : "image_" + index, Label = "Image", X = 72, Y = 48, Width = 64, Height = 64,
             DisplayMode = TopologyNodeDisplayMode.Artwork, Artwork = image, ShowLabel = false, ShowStatusBadge = false, PreserveDisplayModeSize = true });
         return chart;

@@ -157,7 +157,7 @@ internal sealed partial class ChartDataBlock {
     }
 
     // The series with the theme's defaults for its kind resolved, as chart preparation resolves them (Chart.PresentationView).
-    private static ChartSeries Effective(Chart chart, ChartSeries series) => series.WithThemeDefaults(chart.Options.Theme, chart.Options);
+    private static ChartSeries Effective(Chart chart, ChartSeries series) => series.WithThemeDefaults(chart.Options.Theme, chart.Options, chart.Series.ToList().IndexOf(series));
 
     private static ChartSeriesKind Family(ChartSeriesKind kind) => kind switch {
         ChartSeriesKind.StepLine => ChartSeriesKind.Line,

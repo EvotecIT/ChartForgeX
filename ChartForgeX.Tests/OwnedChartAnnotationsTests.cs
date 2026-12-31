@@ -16,7 +16,7 @@ public sealed class OwnedChartAnnotationsTests {
         var view = chart.Annotations;
         var first = Guide(2, "First");
         var last = Guide(8, "Last");
-        Assert.Same(chart, chart.AddAnnotation(first).AddAnnotation(last));
+        Assert.Same(chart, chart.Annotation(first).Annotation(last));
         Assert.Same(view, chart.Annotations);
         Assert.Equal(new[] { first, last }, view);
         var list = Assert.IsAssignableFrom<IList<ChartAnnotation>>(view);
@@ -30,7 +30,7 @@ public sealed class OwnedChartAnnotationsTests {
         Assert.Same(replacement, Assert.Single(view));
         Assert.Same(chart, chart.ClearAnnotations());
         Assert.Empty(view);
-        chart.AddHorizontalLine(4, "Anonymous after clear");
+        chart.HorizontalLine(4, "Anonymous after clear");
         Assert.Null(Assert.Single(view).Id);
     }
 
@@ -39,12 +39,12 @@ public sealed class OwnedChartAnnotationsTests {
         var chart = Create();
         var first = Guide(2, "Anonymous");
         var authored = Guide(4, "Authored", new ChartAnnotationId("threshold"));
-        chart.AddAnnotation(first).AddAnnotation(authored);
+        chart.Annotation(first).Annotation(authored);
         var before = chart.Annotations.ToArray();
         var svg = chart.Prepare(new VisualRenderContext()).ToSvg();
-        Assert.Throws<ArgumentNullException>(() => chart.AddAnnotation(null!));
-        Assert.Throws<InvalidOperationException>(() => chart.AddAnnotation(first));
-        Assert.Throws<InvalidOperationException>(() => chart.AddAnnotation(Guide(6, "Duplicate", new ChartAnnotationId("threshold"))));
+        Assert.Throws<ArgumentNullException>(() => chart.Annotation(null!));
+        Assert.Throws<InvalidOperationException>(() => chart.Annotation(first));
+        Assert.Throws<InvalidOperationException>(() => chart.Annotation(Guide(6, "Duplicate", new ChartAnnotationId("threshold"))));
         Assert.Throws<ArgumentException>(() => chart.ReplaceAnnotation(Guide(6, "No key")));
         Assert.Throws<ArgumentException>(() => chart.ReplaceAnnotation(Guide(6, "Missing", new ChartAnnotationId("missing"))));
         Assert.Throws<ArgumentException>(() => chart.ReplaceAnnotation(first, authored));
@@ -62,9 +62,9 @@ public sealed class OwnedChartAnnotationsTests {
 
     [Fact]
     public void ExplicitSourceCommandsKeepPaintOrderAndDetachedPreparedGeometryStyleAndSemantics() {
-        var chart = Create().AddVerticalLine(1, "Anonymous guide")
-            .AddLineSegment(new ChartPoint(3, 4), new ChartPoint(7, 5), "Before review", id: new ChartAnnotationId("review"))
-            .AddLineSegment(new ChartPoint(2, 2), new ChartPoint(8, 6), "Plan", id: new ChartAnnotationId("plan"));
+        var chart = Create().VerticalLine(1, "Anonymous guide")
+            .LineSegment(new ChartPoint(3, 4), new ChartPoint(7, 5), "Before review", id: new ChartAnnotationId("review"))
+            .LineSegment(new ChartPoint(2, 2), new ChartPoint(8, 6), "Plan", id: new ChartAnnotationId("plan"));
         var current = chart.Annotations[1];
         current.StrokeStyle = new ChartStrokeStyle(Ink, 2);
         var prepared = chart.Prepare(new VisualRenderContext());
@@ -90,7 +90,7 @@ public sealed class OwnedChartAnnotationsTests {
 
     [Fact]
     public void FocusGuideOwnershipSurvivesReplacementRemovalAndClearWithoutRemovingManualGuides() {
-        var chart = Create().AddVerticalLine(4.5, "Manual guide").FocusXAxisCategory(5);
+        var chart = Create().VerticalLine(4.5, "Manual guide").FocusXAxisCategory(5);
         var manual = chart.Annotations[0];
         var focus = chart.Annotations[1];
         chart.ReplaceAnnotation(focus, Guide(4.5, "Updated focus"));
@@ -106,10 +106,10 @@ public sealed class OwnedChartAnnotationsTests {
     public void SourceAnnotationEditingAllowsStagedAuthoringAndUsesCanonicalPreparationCompatibilityChecks() {
         var chart = Create();
         var id = new ChartAnnotationId("secondary-review");
-        chart.AddAnnotation(ChartAnnotation.Note(new ChartPoint(3, 4), "Before series", Ink, id, ChartAxisSide.Secondary));
+        chart.Annotation(ChartAnnotation.Note(new ChartPoint(3, 4), "Before series", Ink, id, ChartAxisSide.Secondary));
         Assert.Throws<InvalidOperationException>(() => chart.Prepare(new VisualRenderContext()));
         chart.ReplaceAnnotation(ChartAnnotation.Note(new ChartPoint(4, 5), "After replacement", Ink, id, ChartAxisSide.Secondary));
-        chart.AddLine("Secondary", new[] { new ChartPoint(0, 1), new ChartPoint(10, 8) });
+        chart.Line("Secondary", new[] { new ChartPoint(0, 1), new ChartPoint(10, 8) });
         chart.Series[1].SecondaryAxis();
         var prepared = chart.Prepare(new VisualRenderContext());
         Assert.Equal(id.Value, Assert.Single(prepared.Scene.Annotations).AnnotationId);
@@ -122,6 +122,6 @@ public sealed class OwnedChartAnnotationsTests {
         ? new ChartAnnotation(id.Value, ChartAnnotationKind.VerticalLine, value, null, caption, Ink, 1)
         : new ChartAnnotation(ChartAnnotationKind.VerticalLine, value, null, caption, Ink, 1);
 
-    private static Chart Create() => Chart.Create().Size(480, 300).Legend(false)
-        .AddLine("Readings", new[] { new ChartPoint(0, 2), new ChartPoint(10, 8) });
+    private static Chart Create() => new Chart().Size(480, 300).Legend(false)
+        .Line("Readings", new[] { new ChartPoint(0, 2), new ChartPoint(10, 8) });
 }

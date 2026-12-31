@@ -57,11 +57,8 @@ public sealed class PacketLayoutBlock : VisualBlock<PacketLayoutBlock> {
     /// <summary>Gets a concise accessibility label.</summary>
     public override string AccessibleName => Options.Accessibility.Name ?? (Title.Length == 0 ? "Packet layout" : Title);
 
-    /// <summary>Creates a packet layout block.</summary>
-    public static PacketLayoutBlock Create() => new();
-
     /// <summary>Adds one contiguous field.</summary>
-    public PacketLayoutBlock AddField(int startBit, int endBit, string label) {
+    public PacketLayoutBlock Field(int startBit, int endBit, string label) {
         _fields.Add(new PacketLayoutField(startBit, endBit, label));
         return this;
     }

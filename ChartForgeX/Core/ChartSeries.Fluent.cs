@@ -25,7 +25,7 @@ public static partial class ChartSeriesFluent {
         => (chartSeries ?? throw new System.ArgumentNullException(nameof(chartSeries))).SetColorDimension(configure);
 
     /// <summary>
-    /// Draws the series against an additional value axis created by <see cref="Chart.AddValueAxis"/>.
+    /// Draws the series against an additional value axis created by <see cref="Chart.ValueAxis"/>.
     /// </summary>
     /// <param name="chartSeries">The instance to configure.</param>
     /// <param name="axis">The additional axis of the chart this series belongs to.</param>

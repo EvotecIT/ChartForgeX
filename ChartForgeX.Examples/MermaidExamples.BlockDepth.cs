@@ -8,8 +8,8 @@ internal static partial class MermaidExamples {
         foreach (var variant in new[] { "wide", "compact" }) foreach (var mode in new[] { ThemeMode.Light, ThemeMode.Dark }) {
             var block = BlockLayoutDepthRecipe.Create(variant, mode).Theme(VisualTheme.Graphite().WithFontFamily(ExampleTypography.FontFamily)).ThemeMode(mode);
             var name = "block-native-" + variant + "-" + mode.ToString().ToLowerInvariant();
-            block.SaveSvg(Path.Combine(output, name + ".svg")); block.SavePng(Path.Combine(output, name + ".png"));
-            File.WriteAllText(Path.Combine(output, name + ".html"), block.ToHtmlPage().Replace("</head>", ExampleTypography.EmbeddedStyle + "</head>", StringComparison.Ordinal));
+            block.Save(Path.Combine(output, name + ".svg")); block.Save(Path.Combine(output, name + ".png"));
+            File.WriteAllText(Path.Combine(output, name + ".html"), block.ToHtml().Replace("</head>", ExampleTypography.EmbeddedStyle + "</head>", StringComparison.Ordinal));
             File.WriteAllText(Path.Combine(output, name + ".csharp.txt"), ExampleRecipeSource.EmitBlockLayout(variant, mode, galleryTypography: true));
         }
     }

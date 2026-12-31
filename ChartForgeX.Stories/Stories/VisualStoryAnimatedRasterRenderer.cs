@@ -6,7 +6,7 @@ namespace ChartForgeX.Stories;
 internal sealed class VisualStoryAnimatedRasterRenderer {
     public byte[] Render(VisualStory story, VisualStoryAnimationOptions? options, AnimatedRasterFormat format) {
         if (story == null) throw new ArgumentNullException(nameof(story));
-        var animation = options ?? VisualStoryAnimationOptions.Create();
+        var animation = options ?? new VisualStoryAnimationOptions();
         var prepared = story.Prepare(animation.Playback());
         return format == AnimatedRasterFormat.Gif ? prepared.ToGif(animation.Sampling()) : prepared.ToApng(animation.Sampling());
     }

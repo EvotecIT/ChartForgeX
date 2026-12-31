@@ -13,7 +13,7 @@ public sealed class TopologyBoundaryLaneTests {
     [InlineData(3)]
     public void BoundaryCorridorSeparatesRoutesInwardWithoutAWholeObstacleDetour(int rotation) {
         const double width = 700, height = 600;
-        var chart = TopologyChart.Create().Legend((TopologyLegend?)null).Viewport(new TopologyViewport(rotation % 2 == 0 ? width : height, rotation % 2 == 0 ? height : width));
+        var chart = new TopologyChart().Legend((TopologyLegend?)null).Viewport(new TopologyViewport(rotation % 2 == 0 ? width : height, rotation % 2 == 0 ? height : width));
         void Node(string id, double x, double y, double w, double h) {
             var rect = rotation switch {
                 1 => new ChartRect(height - y - h, x, h, w),
@@ -21,7 +21,7 @@ public sealed class TopologyBoundaryLaneTests {
                 3 => new ChartRect(y, width - x - w, h, w),
                 _ => new ChartRect(x, y, w, h)
             };
-            chart.AddNode(id, id, rect.X, rect.Y, width: rect.Width, height: rect.Height);
+            chart.Node(id, id, rect.X, rect.Y, n => n.Width(rect.Width).Height(rect.Height));
         }
         Node("a1", 80, 80, 80, 40); Node("b1", 500, 80, 80, 40);
         Node("a2", 80, 140, 80, 40); Node("b2", 500, 140, 80, 40);
@@ -30,7 +30,7 @@ public sealed class TopologyBoundaryLaneTests {
         Node("wall", 250, 35, 180, 500);
         var source = new[] { TopologyEdgePort.Right, TopologyEdgePort.Bottom, TopologyEdgePort.Left, TopologyEdgePort.Top }[rotation];
         var target = new[] { TopologyEdgePort.Left, TopologyEdgePort.Top, TopologyEdgePort.Right, TopologyEdgePort.Bottom }[rotation];
-        for (var i = 1; i <= 2; i++) chart.AddEdge("e" + i, "a" + i, "b" + i, routing: TopologyEdgeRouting.ObstacleAvoidingOrthogonal)
+        for (var i = 1; i <= 2; i++) chart.Edge("e" + i, "a" + i, "b" + i, n => n.Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal))
             .UpdateEdge("e" + i, e => e.SourcePort(source).TargetPort(target));
         var report = chart.Prepare(new TopologyRenderOptions {
             ReadableDenseLayout = true, IncludeTitle = false, IncludeLegend = false, IncludeNodeLabels = false, IncludeGroups = false

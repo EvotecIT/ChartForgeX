@@ -13,19 +13,19 @@ public sealed class GraphClusterRuleBrowserTests {
     [InlineData(HtmlGraphRenderBackend.Canvas, true)]
     public async Task RuleClustersKeepIdsSelectionLayoutAndExportsWhenTheyOpenAndClose(HtmlGraphRenderBackend backend, bool dark) {
         if (!Enabled) return;
-        var graph = GraphScene.Create("cluster-rules", "Directory sites")
-            .AddNode("dc01", "DC01", node => Place(node, 240, 220))
-            .AddNode("core", "Core", node => Place(node, 560, 220));
+        var graph = new GraphScene("cluster-rules", "Directory sites")
+            .Node("dc01", "DC01", node => Place(node, 240, 220))
+            .Node("core", "Core", node => Place(node, 560, 220));
         for (var index = 1; index <= 4; index++) {
             var site = "s" + index;
-            graph.AddNode(site, "Site " + index, node => Place(node, 120 + index * 50, 380)).AddEdge("dc01-" + site, "dc01", site);
+            graph.Node(site, "Site " + index, node => Place(node, 120 + index * 50, 380)).Edge("dc01-" + site, "dc01", site);
         }
 
-        graph.AddNode("printer", "Printer", node => Place(node, 640, 380)).AddEdge("core-printer", "core", "printer").AddEdge("s1-core", "s1", "core");
+        graph.Node("printer", "Printer", node => Place(node, 640, 380)).Edge("core-printer", "core", "printer").Edge("s1-core", "s1", "core");
         graph.Options.Features = GraphSceneFeatures.Selection | GraphSceneFeatures.Clustering | GraphSceneFeatures.Export | GraphSceneFeatures.StateSnapshots;
         graph.Options.Cluster.Rules.Add(GraphClusterRule.Hubs(4));
         graph.Options.Cluster.Rules.Add(GraphClusterRule.Outliers());
-        var html = graph.ToGraphExplorerHtmlPage(options => {
+        var html = graph.ToGraphExplorerHtml(options => {
             options.RenderBackend = backend;
             options.ThemeMode = dark ? ThemeMode.Dark : ThemeMode.Light;
             options.PersistThemePreference = false;

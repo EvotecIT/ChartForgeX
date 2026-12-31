@@ -5,10 +5,10 @@ public static class SequenceSurfaceShadowRecipe {
         if (variant is not ("compact" or "wide")) throw new ArgumentOutOfRangeException(nameof(variant));
         var compact = variant == "compact";
         var dark = mode == ThemeMode.Dark;
-        var model = SequenceArtifact.Create("sequence-surface-shadows").Width(compact ? 390 : 1100).Height(900)
-            .AddParticipant("A", "Review", SequenceArtifactParticipantKind.Actor)
-            .AddParticipant("B", "Archive", SequenceArtifactParticipantKind.Control)
-            .AddMessage("A", "B", "Save").AddMessage("B", "A", "Stored");
+        var model = new SequenceArtifact("sequence-surface-shadows").Width(compact ? 390 : 1100).Height(900)
+            .Participant("A", "Review", SequenceArtifactParticipantKind.Actor)
+            .Participant("B", "Archive", SequenceArtifactParticipantKind.Control)
+            .Message("A", "B", "Save").Message("B", "A", "Stored");
         model.ThemeMode = mode;
         model.Layout = new SequenceLayoutPolicy(participantBands: new SequenceParticipantBands(),
             participantMinimumWidth: compact ? 64 : 150, participantSpacing: compact ? 8 : 50,
@@ -21,9 +21,9 @@ public static class SequenceSurfaceShadowRecipe {
         model.Paint.NoteShadow = style;
         model.Paint.FragmentTabShadow = style;
         model.Paint.BackgroundShadow = style;
-        model.AddNote(SequenceArtifactNotePlacement.Over, new[] { "A", "B" }, "Retain audit facts");
+        model.Note(SequenceArtifactNotePlacement.Over, new[] { "A", "B" }, "Retain audit facts");
         model.Notes[0].StepIndex = 1;
-        model.AddBlock(SequenceArtifactBlockKind.Loop, "Audit", 0, 1);
+        model.Block(SequenceArtifactBlockKind.Loop, "Audit", 0, 1);
         return model;
     }
 }

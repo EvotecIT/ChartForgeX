@@ -37,16 +37,16 @@ internal static partial class SmokeTests {
         Assert(polished.Contains("data-cfx-value-text-mode=\"Always\"", System.StringComparison.Ordinal), "Heatmaps should expose value text mode metadata.");
         Assert(polished.Contains(">80<", System.StringComparison.Ordinal), "Heatmap value text mode should allow values without enabling general data labels.");
         Assert(HeatmapSample().Heatmap(h => h.CellGap(5).CellRadius(7).ValueTextMode(ChartHeatmapValueTextMode.Always)).ToPng().Length > 64, "Polished heatmap options should render valid PNG output.");
-        AssertThrows<System.ArgumentOutOfRangeException>(() => Chart.Create().Heatmap(h => h.CellGap(-1)), "Heatmap cell gaps should reject negative values.");
-        AssertThrows<System.ArgumentOutOfRangeException>(() => Chart.Create().Heatmap(h => h.CellRadius(25)), "Heatmap cell radius should stay bounded.");
-        AssertThrows<System.ArgumentOutOfRangeException>(() => Chart.Create().Heatmap(h => h.ValueTextMode((ChartHeatmapValueTextMode)999)), "Heatmap value text mode should reject unknown enum values.");
+        AssertThrows<System.ArgumentOutOfRangeException>(() => new Chart().Heatmap(h => h.CellGap(-1)), "Heatmap cell gaps should reject negative values.");
+        AssertThrows<System.ArgumentOutOfRangeException>(() => new Chart().Heatmap(h => h.CellRadius(25)), "Heatmap cell radius should stay bounded.");
+        AssertThrows<System.ArgumentOutOfRangeException>(() => new Chart().Heatmap(h => h.ValueTextMode((ChartHeatmapValueTextMode)999)), "Heatmap value text mode should reject unknown enum values.");
     }
 
     private static void HeatmapRowsCanMaskCells() {
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Size(420, 280)
             .XLabels("Mon", "Tue", "Wed", "Thu")
-            .AddHeatmapRows(new[] {
+            .HeatmapRows(new[] {
                 ChartHeatmapRow.CreateMasked("Morning", null, 52, 61, null),
                 ChartHeatmapRow.CreateMasked("Afternoon", null, 88, null, 57)
             });
@@ -61,10 +61,10 @@ internal static partial class SmokeTests {
     }
 
     private static void HeatmapRowsAcceptMatrixValues() {
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Size(420, 280)
             .XLabels("SPF", "DMARC", "DNSSEC")
-            .AddHeatmapRows(new[] {
+            .HeatmapRows(new[] {
                 ChartHeatmapRow.Create("Primary", 80, 70, 64),
                 ChartHeatmapRow.Create("Acquired", 45, 60, 74)
             });
@@ -76,17 +76,17 @@ internal static partial class SmokeTests {
         Assert(svg.Contains("data-cfx-min=\"45\"", System.StringComparison.Ordinal) && svg.Contains("data-cfx-max=\"80\"", System.StringComparison.Ordinal), "Heatmaps should expose value-range metadata.");
         Assert(svg.Contains("<title>Primary, SPF: 80</title>", System.StringComparison.Ordinal), "Heatmap matrix overloads should preserve one-based x-axis label lookup.");
         Assert(chart.ToPng().Length > 64, "Heatmap matrix overloads should render PNG output.");
-        AssertThrows<System.ArgumentException>(() => Chart.Create().AddHeatmapRows(System.Array.Empty<ChartHeatmapRow>()), "Heatmap row overloads should require at least one row.");
-        AssertThrows<System.ArgumentException>(() => Chart.Create().AddHeatmapRows(new ChartHeatmapRow?[] { null! }!), "Heatmap row overloads should reject null rows.");
-        AssertThrows<System.ArgumentException>(() => Chart.Create().AddHeatmapRows(new[] { "Only" }, new[] { new[] { 1d }, new[] { 2d } }), "Heatmap matrix overloads should require matching row name and value counts.");
-        AssertThrows<System.ArgumentException>(() => Chart.Create().AddHeatmapRows(System.Array.Empty<string>(), System.Array.Empty<double[]>()), "Heatmap matrix overloads should require at least one row.");
+        AssertThrows<System.ArgumentException>(() => new Chart().HeatmapRows(System.Array.Empty<ChartHeatmapRow>()), "Heatmap row overloads should require at least one row.");
+        AssertThrows<System.ArgumentException>(() => new Chart().HeatmapRows(new ChartHeatmapRow?[] { null! }!), "Heatmap row overloads should reject null rows.");
+        AssertThrows<System.ArgumentException>(() => new Chart().HeatmapRows(new[] { "Only" }, new[] { new[] { 1d }, new[] { 2d } }), "Heatmap matrix overloads should require matching row name and value counts.");
+        AssertThrows<System.ArgumentException>(() => new Chart().HeatmapRows(System.Array.Empty<string>(), System.Array.Empty<double[]>()), "Heatmap matrix overloads should require at least one row.");
     }
 
-    private static Chart HeatmapSample() => Chart.Create()
+    private static Chart HeatmapSample() => new Chart()
         .Size(520, 320)
         .XAxis(x => x.Title("Control"))
         .YAxis(y => y.Title("Group"))
         .XLabels("SPF", "DMARC")
-        .AddHeatmapRow("Primary", Points(80, 70))
-        .AddHeatmapRow("Acquired", Points(45, 60));
+        .HeatmapRow("Primary", Points(80, 70))
+        .HeatmapRow("Acquired", Points(45, 60));
 }

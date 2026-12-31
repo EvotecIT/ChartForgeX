@@ -51,7 +51,7 @@ internal sealed class AutoThemeStyle {
         var lightColors = theme.Resolve(ThemeMode.Light); var darkColors = theme.Resolve(ThemeMode.Dark);
         foreach (var (token, path, color) in TokenPaths) {
             var name = AutoName(path)!;
-            Variables.AddThemeToken(token, name);
+            Variables.ThemeToken(token, name);
             if (!seen.Add(name)) continue;
             var shared = SharedPrefix + name.Substring(AutoPrefix.Length);
             light.Append(name).Append(":var(").Append(shared).Append(',').Append(color(lightColors).ToCss()).Append(");");

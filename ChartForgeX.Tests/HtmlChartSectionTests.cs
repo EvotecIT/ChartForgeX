@@ -96,8 +96,8 @@ public sealed class HtmlChartSectionTests {
 
     [Fact]
     public void UnsupportedAndEmptySectionsRemainRenderableWithoutAdvertisingANativeProjection() {
-        var empty = Chart.Create().AddLine("Empty", Array.Empty<ChartPoint>());
-        var nonCartesian = Chart.Create().AddPie("Slices", new[] { new ChartPoint(0, 2), new ChartPoint(10, 8) });
+        var empty = new Chart().Line("Empty", Array.Empty<ChartPoint>());
+        var nonCartesian = new Chart().Pie("Slices", new[] { new ChartPoint(0, 2), new ChartPoint(10, 8) });
         var horizontal = Line(); horizontal.Options.Lines.Orientation = ChartOrientation.Horizontal;
         var sparkline = Line(); sparkline.Options.IsSparkline = true;
         var renderer = new HtmlInteractiveChartRenderer();
@@ -115,9 +115,9 @@ public sealed class HtmlChartSectionTests {
         Assert.Throws<ArgumentNullException>(() => renderer.PrepareSection(null!));
     }
 
-    private static Chart Line() => Chart.Create().Title("Captured observations").Size(520, 320).Legend(false)
+    private static Chart Line() => new Chart().Title("Captured observations").Size(520, 320).Legend(false)
         .XAxis(x => x.Bounds(0, 10))
-        .AddSeries(ChartSeries.CreateLine(new ChartSeriesId("observations"), "Observed", new[] { new ChartPoint(0, -100), new ChartPoint(5, 4), new ChartPoint(10, 100) }));
+        .Series(ChartSeries.CreateLine(new ChartSeriesId("observations"), "Observed", new[] { new ChartPoint(0, -100), new ChartPoint(5, 4), new ChartPoint(10, 100) }));
 
     private static string?[] AxisLabels(PreparedVisual visual, string role) => visual.Regions.Where(region => region.Role == role).Select(region => region.Label).ToArray();
     private static JsonDocument Metadata(string html) {

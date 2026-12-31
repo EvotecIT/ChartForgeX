@@ -19,7 +19,7 @@ public sealed class MermaidFlowchartNativeAliasDepthBrowserTests {
         var rendered = MermaidRenderer.Render(source);
         Assert.Empty(rendered.Diagnostics);
         var artifact = rendered.Artifact!;
-        var html = artifact.ToHtmlPage(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.PreserveSize });
+        var html = artifact.ToHtml(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.PreserveSize });
         await using var session = await BrowserProofFonts.OpenAsync(html, width, 720);
         Assert.Equal(4, await session.Page.Locator("[data-cfx-role=topology-node]").CountAsync());
         Assert.Equal(3, await session.Page.Locator("[data-cfx-role=topology-edge]").CountAsync());

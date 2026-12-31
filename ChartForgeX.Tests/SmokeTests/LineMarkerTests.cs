@@ -12,10 +12,10 @@ internal static partial class SmokeTests {
     private static void ZeroMarkerRadiusSuppressesOptionalLineMarkers() {
         var color = ChartColor.FromRgb(37, 99, 235);
         var points = new[] { new ChartPoint(1, 10), new ChartPoint(2, 30), new ChartPoint(3, 20) };
-        var referenceSvg = Chart.Create().Theme(VisualTheme.Graphite())
+        var referenceSvg = new Chart().Theme(VisualTheme.Graphite())
             .Size(320, 200).Lines(l => l.MarkerMode(ChartLineMarkerMode.All)).YAxis(y => y.Bounds(0, 40))
             .Theme(builder => builder.MarkerRadius = 4)
-            .AddLine("Values", points, color)
+            .Line("Values", points, color)
             .ToSvg();
         var referenceMarkers = SvgDocument.Parse(referenceSvg).Root
             .FindByTag("ellipse")
@@ -23,10 +23,10 @@ internal static partial class SmokeTests {
             .ToArray();
         Assert(referenceMarkers.Length == points.Length, "Positive marker radii should preserve one SVG marker per line point.");
 
-        var markerless = Chart.Create().Theme(VisualTheme.Graphite())
+        var markerless = new Chart().Theme(VisualTheme.Graphite())
             .Size(320, 200).Lines(l => l.MarkerMode(ChartLineMarkerMode.All)).YAxis(y => y.Bounds(0, 40))
             .Theme(builder => builder.MarkerRadius = 0)
-            .AddLine("Values", points, color);
+            .Line("Values", points, color);
         var markerlessSvg = markerless.ToSvg();
         Assert(!markerlessSvg.Contains("data-cfx-role=\"marker\"", StringComparison.Ordinal), "A zero marker radius should omit optional SVG line markers.");
         Assert(!SvgDocument.Parse(markerlessSvg).Root.FindByTag("ellipse").Any(), "A markerless line should not advertise a point marker in its SVG legend.");
@@ -43,16 +43,16 @@ internal static partial class SmokeTests {
         Assert(Math.Abs(pixels[offset] - color.R) <= 48 && Math.Abs(pixels[offset + 1] - color.G) <= 48 && Math.Abs(pixels[offset + 2] - color.B) <= 48,
             "A zero marker radius should not punch marker-outline holes through PNG line paths.");
 
-        var markedArea = Chart.Create().Theme(VisualTheme.Graphite())
+        var markedArea = new Chart().Theme(VisualTheme.Graphite())
             .Legend(true)
             .Size(320, 200).Lines(l => l.MarkerMode(ChartLineMarkerMode.All)).YAxis(y => y.Bounds(0, 40))
             .Theme(builder => builder.MarkerRadius = 4)
-            .AddArea("Area", points, color);
-        var markerlessArea = Chart.Create().Theme(VisualTheme.Graphite())
+            .Area("Area", points, color);
+        var markerlessArea = new Chart().Theme(VisualTheme.Graphite())
             .Legend(true)
             .Size(320, 200).Lines(l => l.MarkerMode(ChartLineMarkerMode.All)).YAxis(y => y.Bounds(0, 40))
             .Theme(builder => builder.MarkerRadius = 0)
-            .AddArea("Area", points, color);
+            .Area("Area", points, color);
         Assert(!SvgDocument.Parse(markerlessArea.ToSvg()).Root.FindByTag("ellipse").Any(), "A markerless area should not advertise a point marker in its SVG legend.");
         Assert(SvgDocument.Parse(markedArea.ToSvg()).Root.FindByTag("ellipse").Count(element => element.GetAttribute("data-cfx-role") == "marker") == points.Length, "Area series should preserve explicitly enabled point markers.");
         Assert(!markedArea.ToPng().SequenceEqual(markerlessArea.ToPng()), "A zero radius should remove area point markers from native PNG output.");

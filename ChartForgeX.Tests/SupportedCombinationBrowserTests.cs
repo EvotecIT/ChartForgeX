@@ -26,7 +26,7 @@ public sealed class SupportedCombinationBrowserTests {
         var mode = dark ? ThemeMode.Dark : ThemeMode.Light;
         var chart = SupportedCombinationRecipe.Create(layout, mode);
         var pageErrors = new List<string>();
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(Configure), width, 760,
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(Configure), width, 760,
             configurePage: page => page.PageError += (_, error) => pageErrors.Add(error));
         var page = session.Page;
         await page.EvaluateAsync("""

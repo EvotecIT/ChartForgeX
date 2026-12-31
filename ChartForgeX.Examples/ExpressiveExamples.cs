@@ -36,7 +36,7 @@ internal static partial class ExpressiveExamples {
         SaveChart(CreateSupportThemesWordCloud(), output, "support-themes-word-cloud-editorial", pngOutputScale);
     }
 
-    private static Chart CreateDashboardSegmentedColumnPreview() => Chart.Create()
+    private static Chart CreateDashboardSegmentedColumnPreview() => new Chart()
         .ShowHeader(false)
         .TransparentBackground(false)
         .DashboardBarPanelStyle()
@@ -48,12 +48,12 @@ internal static partial class ExpressiveExamples {
         .Bars(b => b.Stacked())
         .YAxis(y => y.Bounds(0, 120))
         .FocusXAxisCategory(4, paletteIndex: 3)
-        .AddBar("Applied", Points(20, 25, 31, 37, 20, 31, 20))
-        .AddBar("Screened", Points(30, 21, 12, 18, 18, 27, 21))
-        .AddBar("Saved", Points(39, 25, 20, 25, 11, 20, 35))
-        .AddBar("Outreach", Points(21, 24, 18, 41, 21, 15, 25));
+        .Bar("Applied", Points(20, 25, 31, 37, 20, 31, 20))
+        .Bar("Screened", Points(30, 21, 12, 18, 18, 27, 21))
+        .Bar("Saved", Points(39, 25, 20, 25, 11, 20, 35))
+        .Bar("Outreach", Points(21, 24, 18, 41, 21, 15, 25));
 
-    private static Chart CreateDashboardSegmentedHorizontalPreview() => Chart.Create()
+    private static Chart CreateDashboardSegmentedHorizontalPreview() => new Chart()
         .ShowHeader(false)
         .TransparentBackground(false)
         .Theme(VisualTheme.Graphite())
@@ -64,10 +64,10 @@ internal static partial class ExpressiveExamples {
         .XLabels("Software engineer", "Product designer", "Project manager", "Finance")
         .Bars(b => b.Stacked())
         .XAxis(x => x.Bounds(0, 100).Visible(false))
-        .AddHorizontalBar("Applied", Points(24, 18, 20, 28))
-        .AddHorizontalBar("Screened", Points(28, 34, 24, 22))
-        .AddHorizontalBar("Saved", Points(30, 25, 36, 24))
-        .AddHorizontalBar("Outreach", Points(18, 23, 20, 26));
+        .HorizontalBar("Applied", Points(24, 18, 20, 28))
+        .HorizontalBar("Screened", Points(28, 34, 24, 22))
+        .HorizontalBar("Saved", Points(30, 25, 36, 24))
+        .HorizontalBar("Outreach", Points(18, 23, 20, 26));
 
 
 
@@ -85,7 +85,7 @@ internal static partial class ExpressiveExamples {
             ChartPictorialShape.PersonDress
         };
         var palette = ChartPalettes.Pastel;
-        var grid = ChartGrid.Create()
+        var grid = new ChartGrid()
             .Title("Pictorial Symbol Showcase")
             .Subtitle("Built-in pictorial symbols for scorecards, ratings, audience mixes, and friendly summaries")
             .Theme(VisualTheme.Graphite().Configure(builder => { builder.CardRadius = 8; builder.PlotRadius = builder.BarRadius = 4; }))
@@ -99,7 +99,7 @@ internal static partial class ExpressiveExamples {
         return grid;
     }
 
-    private static Chart CreatePictorialShapePreview(ChartPictorialShape shape, ChartColor color) => Chart.Create()
+    private static Chart CreatePictorialShapePreview(ChartPictorialShape shape, ChartColor color) => new Chart()
         .Title(shape.ToString())
         .Subtitle("Built-in symbol")
         .Theme(VisualTheme.Graphite().Configure(builder => { builder.CardRadius = 8; builder.PlotRadius = builder.BarRadius = 4; }))
@@ -108,10 +108,10 @@ internal static partial class ExpressiveExamples {
         .Padding(44, 30, 24, 34)
         .FormatValuesBy(value => value.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + "/5")
         .Pictorial(p => p.Columns(5).Max(5).SymbolScale(1.36))
-        .AddPictorial("Shape", new[] { new ChartPictorialItem(shape.ToString(), 4.5, color) }, shape);
+        .Pictorial("Shape", new[] { new ChartPictorialItem(shape.ToString(), 4.5, color) }, shape);
 
     private static ChartGrid CreatePictorialIsotypeShowcaseGrid() {
-        return ChartGrid.Create()
+        return new ChartGrid()
             .Title("Pictorial Isotype Showcase")
             .Subtitle("One-icon-per-unit rows and population-scale icon rows inspired by classic Isotype charts")
             .Theme(VisualTheme.Graphite())
@@ -122,26 +122,26 @@ internal static partial class ExpressiveExamples {
             .Add(CreatePopulationPeopleIsotype());
     }
 
-    private static Chart CreateSimplePeopleIsotype() => Chart.Create()
+    private static Chart CreateSimplePeopleIsotype() => new Chart()
         .Title("Audience Groups")
         .Subtitle("Each person icon represents one respondent")
         .Theme(VisualTheme.Graphite())
         .Size(600, 391)
         .Pictorial(p => p.Columns(25).ValuePerSymbol(1).ShowValues(false))
-        .AddPictorial("Groups", new[] {
+        .Pictorial("Groups", new[] {
             new ChartPictorialItem("A", 24, ChartColor.FromRgb(220, 38, 38)),
             new ChartPictorialItem("B", 4, ChartColor.FromRgb(220, 38, 38)),
             new ChartPictorialItem("C", 1, ChartColor.FromRgb(220, 38, 38))
         }, ChartPictorialShape.Person);
 
-    private static Chart CreatePopulationPeopleIsotype() => Chart.Create()
+    private static Chart CreatePopulationPeopleIsotype() => new Chart()
         .Title("Population of Barrie")
         .Subtitle("Each person icon represents 5,000 residents")
         .Theme(VisualTheme.Graphite())
         .Size(600, 391)
         .FormatValuesBy(value => value.ToString("N0", System.Globalization.CultureInfo.InvariantCulture))
         .Pictorial(p => p.Columns(26).ValuePerSymbol(5000).ShowValues(false))
-        .AddPictorial("Population", new[] {
+        .Pictorial("Population", new[] {
             new ChartPictorialItem("1981", 38900, ChartColor.FromRgb(14, 165, 233)),
             new ChartPictorialItem("1991", 62000, ChartColor.FromRgb(239, 68, 68)),
             new ChartPictorialItem("1996", 82800, ChartColor.FromRgb(14, 165, 233)),
@@ -155,7 +155,7 @@ internal static partial class ExpressiveExamples {
         const int panelHeight = 320;
         const int gap = 18;
         const int widePanelWidth = panelWidth * 2 + gap;
-        return ChartGrid.Create()
+        return new ChartGrid()
             .Title("People Infographic Showcase")
             .Subtitle("Demographic panels using pictorial people, donut split, rings, horizontal bars, and trend lines")
             .TitleStyle(style => style.Color(ChartColor.FromHex("#0F172A")).FontWeight(900))
@@ -176,7 +176,7 @@ internal static partial class ExpressiveExamples {
             .Add(CreateInfographicCompletionBars());
     }
 
-    private static Chart CreateDemographicDonut() => Chart.Create()
+    private static Chart CreateDemographicDonut() => new Chart()
         .Title("Demographic Split")
         .Subtitle("60.5% male / 39.5% female")
         .Theme(VisualTheme.Graphite())
@@ -187,9 +187,9 @@ internal static partial class ExpressiveExamples {
         .ShowPlotBackground(false)
         .FormatValuesBy(Percent)
         .XLabels("Male", "Female")
-        .AddDonut("Audience", Points(60.5, 39.5));
+        .Donut("Audience", Points(60.5, 39.5));
 
-    private static Chart CreateGenderPictorialSplit(int width, int height) => Chart.Create()
+    private static Chart CreateGenderPictorialSplit(int width, int height) => new Chart()
         .Title("Audience Icons")
         .Subtitle("Each icon represents 5%")
         .Theme(VisualTheme.Graphite())
@@ -197,36 +197,36 @@ internal static partial class ExpressiveExamples {
         .Legend(false)
         .Pictorial(p => p.Columns(10).ValuePerSymbol(5).ShowValues(true).SymbolScale(1.0).EmptyOpacity(0.12))
         .FormatValuesBy(Percent)
-        .AddPictorial("Audience", new[] {
+        .Pictorial("Audience", new[] {
             new ChartPictorialItem("Male", 40, ChartColor.FromRgb(6, 182, 212)),
             new ChartPictorialItem("Female", 60, ChartColor.FromRgb(219, 39, 119)),
             new ChartPictorialItem("Other", 17.5, ChartColor.FromRgb(45, 212, 191)),
             new ChartPictorialItem("Prefer not", 7.5, ChartColor.FromRgb(124, 58, 237))
         }, ChartPictorialShape.Person);
 
-    private static Chart CreatePopulationRows(int width, int height) => Chart.Create()
+    private static Chart CreatePopulationRows(int width, int height) => new Chart()
         .Title("People Rows")
         .Subtitle("One icon equals one respondent")
         .Theme(VisualTheme.Graphite())
         .Size(width, height)
         .Legend(false)
         .Pictorial(p => p.Columns(20).ValuePerSymbol(1).ShowValues(false).SymbolScale(0.96).EmptyOpacity(0.08))
-        .AddPictorial("Rows", new[] {
+        .Pictorial("Rows", new[] {
             new ChartPictorialItem("50/100", 50, ChartColor.FromRgb(6, 182, 212)),
             new ChartPictorialItem("25/100", 25, ChartColor.FromRgb(219, 39, 119))
         }, ChartPictorialShape.Person);
 
-    private static Chart CreateAgeHorizontalBars(int width, int height) => Chart.Create()
+    private static Chart CreateAgeHorizontalBars(int width, int height) => new Chart()
         .Title("Age Bands")
         .Subtitle("Segment response by cohort")
         .Theme(VisualTheme.Graphite())
         .Size(width, height)
         .XLabels("18-24", "25-34", "35-44", "45-54", "55+")
         .FormatValuesBy(Percent)
-        .AddHorizontalBar("Male", Points(30, 64, 82, 55, 41), ChartColor.FromRgb(6, 182, 212))
-        .AddHorizontalBar("Female", Points(24, 58, 76, 61, 45), ChartColor.FromRgb(219, 39, 119));
+        .HorizontalBar("Male", Points(30, 64, 82, 55, 41), ChartColor.FromRgb(6, 182, 212))
+        .HorizontalBar("Female", Points(24, 58, 76, 61, 45), ChartColor.FromRgb(219, 39, 119));
 
-    private static Chart CreateSurveyTrend(int width, int height) => Chart.Create()
+    private static Chart CreateSurveyTrend(int width, int height) => new Chart()
         .Title("Survey Trend")
         .Subtitle("Two audience groups over time")
         .Theme(VisualTheme.Graphite())
@@ -235,10 +235,10 @@ internal static partial class ExpressiveExamples {
         .YAxis(y => y.Title("Share"))
         .XLabels("2016", "2017", "2018", "2019", "2020")
         .FormatValuesBy(Percent)
-        .AddSmoothLine("Male", Points(22, 35, 33, 48, 64), ChartColor.FromRgb(6, 182, 212))
-        .AddSmoothLine("Female", Points(35, 32, 44, 41, 72), ChartColor.FromRgb(219, 39, 119));
+        .SmoothLine("Male", Points(22, 35, 33, 48, 64), ChartColor.FromRgb(6, 182, 212))
+        .SmoothLine("Female", Points(35, 32, 44, 41, 72), ChartColor.FromRgb(219, 39, 119));
 
-    private static Chart CreateInfographicRings() => Chart.Create()
+    private static Chart CreateInfographicRings() => new Chart()
         .Title("Awareness Ring")
         .Subtitle("Single KPI using the circle chart")
         .Theme(VisualTheme.Graphite())
@@ -249,9 +249,9 @@ internal static partial class ExpressiveExamples {
         .ShowPlotBackground(false)
         .Circle(c => c.RadiusScale(1.18).StrokeScale(1.32))
         .FormatValuesBy(Percent)
-        .AddCircle("Awareness", 75, 0, 100, ChartColor.FromRgb(6, 182, 212));
+        .Circle("Awareness", 75, 0, 100, ChartColor.FromRgb(6, 182, 212));
 
-    private static Chart CreateInfographicSliderBars() => Chart.Create()
+    private static Chart CreateInfographicSliderBars() => new Chart()
         .Title("Preference Sliders")
         .Subtitle("Slider-style progress controls")
         .Theme(VisualTheme.Graphite())
@@ -259,12 +259,12 @@ internal static partial class ExpressiveExamples {
         .Legend(false)
         .Progress(p => p.BarThicknessRatio(0.28).TrackOpacity(0.20))
         .FormatValuesBy(Percent)
-        .AddProgressBars("Preference", new[] {
+        .ProgressBars("Preference", new[] {
             new ChartProgressItem("Male", 40, ChartColor.FromRgb(6, 182, 212)),
             new ChartProgressItem("Female", 60, ChartColor.FromRgb(219, 39, 119))
         });
 
-    private static Chart CreateDressIconRows() => Chart.Create()
+    private static Chart CreateDressIconRows() => new Chart()
         .Title("Dress Icons")
         .Subtitle("Alternate built-in person silhouette")
         .Theme(VisualTheme.Graphite())
@@ -272,12 +272,12 @@ internal static partial class ExpressiveExamples {
         .Legend(false)
         .Pictorial(p => p.Columns(12).ValuePerSymbol(5).ShowValues(true).SymbolScale(1.0).EmptyOpacity(0.10))
         .FormatValuesBy(Percent)
-        .AddPictorial("Audience", new[] {
+        .Pictorial("Audience", new[] {
             new ChartPictorialItem("Group A", 32.5, ChartColor.FromRgb(219, 39, 119)),
             new ChartPictorialItem("Group B", 27.5, ChartColor.FromRgb(244, 114, 182))
         }, ChartPictorialShape.PersonDress);
 
-    private static Chart CreateInfographicCompletionBars() => Chart.Create()
+    private static Chart CreateInfographicCompletionBars() => new Chart()
         .Title("Completion Bars")
         .Subtitle("Compact progress rows")
         .Theme(VisualTheme.Graphite())
@@ -285,18 +285,18 @@ internal static partial class ExpressiveExamples {
         .Legend(false)
         .Progress(p => p.ShowHandles(false).BarThicknessRatio(0.46).TrackOpacity(0.14))
         .FormatValuesBy(Percent)
-        .AddProgressBars("Completion", new[] {
+        .ProgressBars("Completion", new[] {
             new ChartProgressItem("Awareness", 75, ChartColor.FromRgb(6, 182, 212)),
             new ChartProgressItem("Preference", 55, ChartColor.FromRgb(219, 39, 119)),
             new ChartProgressItem("Retention", 25, ChartColor.FromRgb(45, 212, 191))
         });
 
     private static ChartGrid CreateWordCloudControlShowcaseGrid() {
-        return ChartGrid.Create()
+        return new ChartGrid()
             .Title("Word Cloud Control Showcase")
             .Subtitle("Term limits and density controls tune clouds from calm editorial summaries to dense poster layouts")
             .Theme(VisualTheme.Graphite())
-            .UsePanelThemes()
+            .PanelThemes()
             .Columns(2)
             .Padding(28)
             .PanelSize(600, 391)
@@ -317,7 +317,7 @@ internal static partial class ExpressiveExamples {
     }
 
     private static ChartGrid CreateDataLabelPlacementShowcaseGrid() {
-        return ChartGrid.Create()
+        return new ChartGrid()
             .Title("Callout Label Placement")
             .Subtitle("Tuned lanes keep labels readable without crowding the marks")
             .Theme(VisualTheme.Graphite())
@@ -329,7 +329,7 @@ internal static partial class ExpressiveExamples {
     }
 
     private static Chart CreateOutsideDonutLabelPreview() {
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Title("Audience Mix Callouts")
             .Subtitle("Offset slices and tuned leaders highlight key segments")
             .Theme(VisualTheme.Graphite())
@@ -342,13 +342,13 @@ internal static partial class ExpressiveExamples {
             .Pie(p => p.SliceLabelContent(ChartPieSliceLabelContent.LabelAndPercent).SliceLabelBy(slice => slice.Label + ": " + slice.FormattedPercent).OutsideLabelDistanceRatio(1.18).CenterValue("100%").CenterLabel("Audience").InnerRadiusRatio(0.60))
             .FormatValuesBy(Percent)
             .XLabels("New", "Returning", "Trial", "Advocates")
-            .AddDonut("Audience", Points(42, 28, 18, 12));
+            .Donut("Audience", Points(42, 28, 18, 12));
         chart.Series[0].PointSliceOffset(1, 0.12);
         return chart;
     }
 
     private static Chart CreateSideBarLabelPreview() {
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Title("Scorecard Side Labels")
             .Subtitle("Values sit outside each bar with reserved label lanes")
             .Theme(VisualTheme.Graphite())
@@ -364,7 +364,7 @@ internal static partial class ExpressiveExamples {
             .XAxis(x => x.Title("Score"))
             .FormatValuesBy(Percent)
             .XLabels("Advocacy", "Retention", "Preference", "Awareness")
-            .AddHorizontalBar("Score", Points(31, 48, 64, 82), ChartColor.FromRgb(20, 184, 166));
+            .HorizontalBar("Score", Points(31, 48, 64, 82), ChartColor.FromRgb(20, 184, 166));
         chart.Series[0]
             .PointColor(0, ChartColor.FromHex("#F97316"))
             .PointColor(1, ChartColor.FromHex("#F59E0B"))
@@ -374,7 +374,7 @@ internal static partial class ExpressiveExamples {
     }
 
     private static ChartGrid CreatePointColorCustomizationGrid() {
-        return ChartGrid.Create()
+        return new ChartGrid()
             .Title("Point Color Customization Showcase")
             .Subtitle("One API highlights individual intervals, comparisons, summaries, windows, and endpoints")
             .Theme(VisualTheme.Accessible())
@@ -390,7 +390,7 @@ internal static partial class ExpressiveExamples {
     }
 
     private static Chart CreatePointColoredRangeBarPreview() {
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Title("Range Intervals")
             .Subtitle("Highlight one observed window")
             .Theme(VisualTheme.Graphite())
@@ -399,7 +399,7 @@ internal static partial class ExpressiveExamples {
             .DataLabels()
             .FormatValuesBy(value => value.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + " ms")
             .XLabels("DNS", "TCP", "TLS", "HTTP")
-            .AddRangeBar("Observed", new[] {
+            .RangeBar("Observed", new[] {
                 new ChartInterval(1, 18, 42),
                 new ChartInterval(2, 44, 88),
                 new ChartInterval(3, 96, 142),
@@ -410,7 +410,7 @@ internal static partial class ExpressiveExamples {
     }
 
     private static Chart CreatePointColoredDumbbellPreview() {
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Title("Before / After")
             .Subtitle("Color a comparison without a new chart type")
             .Theme(VisualTheme.Graphite())
@@ -419,7 +419,7 @@ internal static partial class ExpressiveExamples {
             .DataLabels()
             .FormatValuesBy(Percent)
             .XLabels("SPF", "DMARC", "DNSSEC", "MTA")
-            .AddDumbbell("Coverage", new[] {
+            .Dumbbell("Coverage", new[] {
                 new ChartDumbbell(1, 32, 44),
                 new ChartDumbbell(2, 38, 58),
                 new ChartDumbbell(3, 51, 72),
@@ -430,7 +430,7 @@ internal static partial class ExpressiveExamples {
     }
 
     private static Chart CreatePointColoredBoxPlotPreview() {
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Title("Spread Summary")
             .Subtitle("Quartile boxes can carry point emphasis")
             .Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Dark)
@@ -439,7 +439,7 @@ internal static partial class ExpressiveExamples {
             .DataLabels()
             .FormatValuesBy(value => value.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + " ms")
             .XLabels("DNS", "TCP", "TLS")
-            .AddBoxPlot("Latency", new[] {
+            .BoxPlot("Latency", new[] {
                 new ChartBoxPlot(1, 18, 24, 31, 38, 48),
                 new ChartBoxPlot(2, 42, 56, 64, 82, 104),
                 new ChartBoxPlot(3, 86, 102, 118, 146, 188)
@@ -449,7 +449,7 @@ internal static partial class ExpressiveExamples {
     }
 
     private static Chart CreatePointColoredCandlestickPreview() {
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Title("Candlestick Windows")
             .Subtitle("Override semantic color for a notable window")
             .Theme(VisualTheme.Graphite())
@@ -457,13 +457,13 @@ internal static partial class ExpressiveExamples {
             .Legend(false)
             .DataLabels()
             .XLabels("W1", "W2", "W3", "W4")
-            .AddCandlestick("Signal", SignalWindows());
+            .Candlestick("Signal", SignalWindows());
         chart.Series[0].PointColor(2, ChartColor.FromHex("#DB2777")).PointDataLabelStyle(2, style => style.Color(ChartColor.FromHex("#BE123C")).FontWeight(900));
         return chart;
     }
 
     private static Chart CreatePointColoredOhlcPreview() {
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Title("OHLC Ticks")
             .Subtitle("Compact finance marks keep the same override")
             .Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Dark)
@@ -471,13 +471,13 @@ internal static partial class ExpressiveExamples {
             .Legend(false)
             .DataLabels()
             .XLabels("W1", "W2", "W3", "W4")
-            .AddOhlc("Signal", SignalWindows());
+            .Ohlc("Signal", SignalWindows());
         chart.Series[0].PointColor(1, ChartColor.FromHex("#22D3EE")).PointColor(3, ChartColor.FromHex("#F59E0B"));
         return chart;
     }
 
     private static Chart CreatePointColoredSlopePreview() {
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Title("Endpoint Emphasis")
             .Subtitle("Start and end markers can differ")
             .Theme(VisualTheme.Graphite())
@@ -485,7 +485,7 @@ internal static partial class ExpressiveExamples {
             .Legend(false)
             .DataLabels()
             .FormatValuesBy(Percent)
-            .AddSlope("Readiness", 46, 82, "Before", "After", ChartColor.FromRgb(20, 184, 166));
+            .Slope("Readiness", 46, 82, "Before", "After", ChartColor.FromRgb(20, 184, 166));
         chart.Series[0]
             .PointColor(0, ChartColor.FromHex("#F97316"))
             .PointColor(1, ChartColor.FromHex("#14B8A6"))
@@ -500,21 +500,21 @@ internal static partial class ExpressiveExamples {
         new ChartCandlestick(4, 72, 84, 67, 76)
     };
 
-    private static Chart CreateWordCloudControlPreview(string title, string subtitle, VisualTheme theme, int maximumTerms, double density, double[] angles) => Chart.Create()
+    private static Chart CreateWordCloudControlPreview(string title, string subtitle, VisualTheme theme, int maximumTerms, double density, double[] angles) => new Chart()
         .Title(title)
         .Subtitle(subtitle)
         .Theme(theme)
         .Size(600, 391)
         .WordCloud(w => w.FontRange(12, 42).MaxTerms(maximumTerms).Density(density).Angles(angles))
-        .AddWordCloud("Themes", WordCloudTerms());
+        .WordCloud("Themes", WordCloudTerms());
 
-    private static Chart CreateControlPartition() => Chart.Create()
+    private static Chart CreateControlPartition() => new Chart()
         .DataLabels()
         .Title("Control Coverage Partition")
         .Subtitle("Sunburst hierarchy chart using the Aurora theme")
         .Theme(VisualTheme.Graphite())
         .Size(800, 487)
-        .AddSunburst("Controls", new[] {
+        .Sunburst("Controls", new[] {
             new ChartHierarchyItem("Security posture", "Security posture"),
             new ChartHierarchyItem("Mail auth", "Mail auth", "Security posture", 42),
             new ChartHierarchyItem("Certificates", "Certificates", "Security posture", 30),
@@ -527,27 +527,27 @@ internal static partial class ExpressiveExamples {
             new ChartHierarchyItem("DNSSEC rollout", "DNSSEC rollout", "DNS hygiene", 16),
             new ChartHierarchyItem("Stale DNS", "Stale DNS", "DNS hygiene", 12)
         });
-    private static Chart CreateAudiencePictorial() => Chart.Create()
+    private static Chart CreateAudiencePictorial() => new Chart()
         .Title("Audience Mix")
         .Subtitle("Pictorial stars turn proportions into a quick visual count")
         .Theme(VisualTheme.Graphite())
         .Size(800, 465)
         .FormatValuesBy(value => value.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + "%")
         .Pictorial(p => p.Columns(10).Max(100).SvgPath("M12 2 L15 9 L22 9 L17 14 L19 22 L12 17 L5 22 L7 14 L2 9 L9 9 Z"))
-        .AddPictorial("Segments", new[] {
+        .Pictorial("Segments", new[] {
             new ChartPictorialItem("New users", 84, ChartColor.FromRgb(14, 165, 233)),
             new ChartPictorialItem("Returning users", 62, ChartColor.FromRgb(236, 72, 153)),
             new ChartPictorialItem("Trial users", 48, ChartColor.FromRgb(168, 85, 247)),
             new ChartPictorialItem("Advocates", 29, ChartColor.FromRgb(20, 184, 166))
         }, ChartPictorialShape.Star);
 
-    private static Chart CreateSupportThemesWordCloud() => Chart.Create()
+    private static Chart CreateSupportThemesWordCloud() => new Chart()
         .Title("Support Themes")
         .Subtitle("Word cloud terms use deterministic placement across renderers")
         .Theme(VisualTheme.Graphite())
         .Size(800, 465)
         .WordCloud(w => w.FontRange(13, 50).Angles(new double[] { -18, 0, 10 }))
-        .AddWordCloud("Themes", new[] {
+        .WordCloud("Themes", new[] {
             new ChartWordCloudItem("Automation", 100, ChartColor.FromRgb(30, 64, 175)),
             new ChartWordCloudItem("Onboarding", 82),
             new ChartWordCloudItem("Billing", 70, ChartColor.FromRgb(190, 18, 60)),
@@ -585,16 +585,16 @@ internal static partial class ExpressiveExamples {
 
     private static void SaveChart(Chart chart, string output, string name, ChartRasterScale pngOutputScale) {
         chart.Raster(p => p.OutputScale((int)pngOutputScale));
-        chart.SaveSvg(Path.Combine(output, name + ".svg"));
-        chart.SaveHtml(Path.Combine(output, name + ".html"));
-        chart.SavePng(Path.Combine(output, name + ".png"));
+        chart.Save(Path.Combine(output, name + ".svg"));
+        chart.Save(Path.Combine(output, name + ".html"));
+        chart.Save(Path.Combine(output, name + ".png"));
     }
 
     private static void SaveGrid(ChartGrid grid, string output, string name, ChartRasterScale pngOutputScale) {
         grid.RasterScale((int)pngOutputScale);
-        grid.SaveSvg(Path.Combine(output, name + ".svg"));
-        grid.SaveHtml(Path.Combine(output, name + ".html"));
-        grid.SavePng(Path.Combine(output, name + ".png"));
+        grid.Save(Path.Combine(output, name + ".svg"));
+        grid.Save(Path.Combine(output, name + ".html"));
+        grid.Save(Path.Combine(output, name + ".png"));
     }
 
     private static IEnumerable<ChartPoint> Points(params double[] y) {

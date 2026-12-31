@@ -1,4 +1,5 @@
 using System.Xml.Linq;
+using ChartForgeX.Core;
 using ChartForgeX.Raster;
 using ChartForgeX.VisualBlocks;
 using Xunit;
@@ -11,8 +12,8 @@ public sealed class CompactBlockExportTests {
     [InlineData(false)]
     public void PrintCopiesKeepTextAndAccessibleReferencesWithSeparateScopes(bool diagram) {
         IVisualBlock block = diagram
-            ? RailroadDiagramBlock.Create().AddRule("state", RailroadExpression.Terminal("Ready & waiting")).NaturalSize()
-            : ChartTable.Create().Size(480, 180).Columns("Name", "Status").AddRow("Site A", "Ready & waiting");
+            ? new RailroadDiagramBlock().Rule("state", RailroadExpression.Terminal("Ready & waiting")).NaturalSize()
+            : new ChartTable().Size(480, 180).Columns("Name", "Status").Row("Site A", "Ready & waiting");
         var ordinary = block.ToSvg("left");
         var compact = block.ToCompactSvg("left");
         Assert.Equal(ordinary, block.ToSvg("left"));
@@ -35,8 +36,8 @@ public sealed class CompactBlockExportTests {
 
     [Fact]
     public void RailroadReferencesStillNavigateWithinTheirOwnCopy() {
-        var block = RailroadDiagramBlock.Create().AddRule("start", RailroadExpression.Reference("state"))
-            .AddRule("state", RailroadExpression.Terminal("ready")).NaturalSize();
+        var block = new RailroadDiagramBlock().Rule("start", RailroadExpression.Reference("state"))
+            .Rule("state", RailroadExpression.Terminal("ready")).NaturalSize();
         var left = XElement.Parse(block.ToCompactSvg("left"));
         var right = XElement.Parse(block.ToCompactSvg("right"));
         var link = Assert.Single(left.Descendants(), node => node.Name.LocalName == "a");
@@ -64,6 +65,7 @@ public sealed class CompactBlockExportTests {
     }
 
     private sealed class CustomBlock : IVisualBlock {
+        public RenderedOutput Render(OutputFormat format, RasterImageOptions? options = null) => VisualBlockOutput.Render(this, format, options);
         public string Title => "Custom";
         public string Subtitle => "";
         public string AccessibleName => Title;

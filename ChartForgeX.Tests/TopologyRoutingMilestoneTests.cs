@@ -47,13 +47,12 @@ public sealed class TopologyRoutingMilestoneTests {
 
     [Fact]
     public void SharedTrunksDoNotIntroduceSiblingCrossingsOrPrefixOverdraw() {
-        var chart = TopologyChart.Create().Id("sibling-trunks").Viewport(new TopologyViewport(1200, 760)).Legend((TopologyLegend?)null)
-            .AddNode("target", "Service", 1000, 300, width: 100, height: 44);
+        var chart = new TopologyChart().Id("sibling-trunks").Viewport(new TopologyViewport(1200, 760)).Legend((TopologyLegend?)null)
+            .Node("target", "Service", 1000, 300, n => n.Width(100).Height(44));
         var positions = new[] { (640, 500), (640, 324), (220, 324), (780, 324), (780, 148), (500, 324) };
         for (var i = 0; i < positions.Length; i++) {
-            chart.AddNode("n" + i, "Input " + i, positions[i].Item1, positions[i].Item2, width: 100, height: 44)
-                .AddEdge("e" + i, "n" + i, "target", kind: TopologyEdgeKind.Dependency, status: TopologyHealthStatus.Healthy,
-                    direction: VisualLinkDirection.Forward, routing: TopologyEdgeRouting.ObstacleAvoidingOrthogonal)
+            chart.Node("n" + i, "Input " + i, positions[i].Item1, positions[i].Item2, node => node.Width(100).Height(44))
+                .Edge("e" + i, "n" + i, "target", node => node.Kind(TopologyEdgeKind.Dependency).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal))
                 .UpdateEdge("e" + i, e => e.SourcePort(TopologyEdgePort.Right).TargetPort(TopologyEdgePort.Left));
         }
         var plain = Options();
@@ -108,7 +107,7 @@ public sealed class TopologyRoutingMilestoneTests {
         var png = ChartForgeX.Raster.PngReader.Decode(artifact.ToPng());
         Assert.Equal((int)expectedWidth, png.Width);
         Assert.Equal((int)expectedHeight, png.Height);
-        var html = artifact.ToHtmlPage();
+        var html = artifact.ToHtml();
         var start = html.IndexOf("<svg", StringComparison.Ordinal);
         var end = html.IndexOf("</svg>", start, StringComparison.Ordinal) + 6;
         var embedded = XDocument.Parse(html.Substring(start, end - start));

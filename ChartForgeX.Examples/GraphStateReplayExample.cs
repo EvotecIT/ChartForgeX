@@ -3,15 +3,15 @@ using ChartForgeX.Interactivity.Html;
 
 internal static class GraphStateReplayExample {
     public static void Write(string output) {
-        var graph = GraphScene.Create("state-replay", "Graph state replay")
-            .AddNode("shared", "API", node => { node.X = 240; node.Y = 220; })
-            .AddNode("db", "Database", node => { node.X = 680; node.Y = 220; })
-            .AddEdge("shared", "shared", "db", "queries");
+        var graph = new GraphScene("state-replay", "Graph state replay")
+            .Node("shared", "API", node => { node.X = 240; node.Y = 220; })
+            .Node("db", "Database", node => { node.X = 680; node.Y = 220; })
+            .Edge("shared", "shared", "db", "queries");
         graph.Options.Enable(GraphSceneFeatures.IncrementalUpdates | GraphSceneFeatures.History | GraphSceneFeatures.Manipulation);
         graph.Options.Manipulation.CanEditNodes = true;
         graph.Subtitle = "Select the API, capture its state, and restore it. The node and edge share an id; the edge inherits its default width.";
         foreach (var backend in new[] { HtmlGraphRenderBackend.Svg, HtmlGraphRenderBackend.Canvas, HtmlGraphRenderBackend.WebGl }) {
-            var html = graph.ToGraphExplorerHtmlPage(options => options.RenderBackend = backend);
+            var html = graph.ToGraphExplorerHtml(options => options.RenderBackend = backend);
             File.WriteAllText(Path.Combine(output, "graph-state-replay-" + backend.ToString().ToLowerInvariant() + ".html"), html.Replace("</body>", Controls + "</body>"));
         }
     }

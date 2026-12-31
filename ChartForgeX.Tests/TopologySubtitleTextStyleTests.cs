@@ -46,8 +46,8 @@ public sealed class TopologySubtitleTextStyleTests {
     }
 
     private static TopologyChart Source() {
-        var chart = TopologyChart.Create().Theme(ChartForgeX.Themes.VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family)).Id("subtitle-role").Viewport(new TopologyViewport(760, 480, 24)).Legend((TopologyLegend?)null)
-            .AddNode("service", "Service", 40, 60, width: 560, height: 300);
+        var chart = new TopologyChart().Theme(ChartForgeX.Themes.VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family)).Id("subtitle-role").Viewport(new TopologyViewport(760, 480, 24)).Legend((TopologyLegend?)null)
+            .Node("service", "Service", 40, 60, n => n.Width(560).Height(300));
         chart.Nodes[0].Subtitle = "Resilient service"; chart.Nodes[0].ShowStatusBadge = false;
         chart.Nodes[0].PreserveDisplayModeSize = true;
         chart.Nodes[0].TextStyle = new TextStyleOverride { FontFamily = BrowserProofFonts.Family };

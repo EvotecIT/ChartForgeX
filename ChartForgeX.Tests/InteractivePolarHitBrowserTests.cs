@@ -17,14 +17,14 @@ public sealed class InteractivePolarHitBrowserTests {
     [InlineData(true, false, true)]
     public async Task NativeSectorHitRetainsObservationAndEmptyPolarSpaceHasNoInferredTarget(bool donut, bool dark, bool compact) {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(compact ? 320 : 600, 340)
+        var chart = new Chart().Size(compact ? 320 : 600, 340)
             .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
             .Legend(false).DataLabels(false).XLabels("North", "South");
         var points = new[] { new ChartPoint(1, 1200), new ChartPoint(2, 300) };
-        chart.AddSeries(new ChartSeries(new ChartSeriesId("requests"), "Requests", donut ? ChartSeriesKind.Donut : ChartSeriesKind.Pie, points));
+        chart.Series(new ChartSeries(new ChartSeriesId("requests"), "Requests", donut ? ChartSeriesKind.Donut : ChartSeriesKind.Pie, points));
         var mark = chart.Prepare(VisualExportRequest.ForChart(chart).Context).Scene.Nodes.OfType<VisualSceneSlice>().First();
         // Existing producers supply the fixture; the explicit coordinate contract keeps this adapter test independent of new Core APIs.
-        await using var session = await OpenAsync(PolarContract(chart.ToInteractiveHtmlPage()), compact ? 360 : 680, 480);
+        await using var session = await OpenAsync(PolarContract(chart.ToInteractiveHtml()), compact ? 360 : 680, 480);
         var page = session.Page;
         var targetId = await page.Locator("[data-cfx-role='radial-point'][data-cfx-point='0']").GetAttributeAsync("data-cfx-target-id");
         Assert.False(string.IsNullOrWhiteSpace(targetId));
@@ -54,9 +54,9 @@ public sealed class InteractivePolarHitBrowserTests {
         if (!Enabled) return;
         var first = new ChartSeries(new ChartSeriesId("first"), "First", ChartSeriesKind.Polar, new[] { new ChartPoint(0, 40), new ChartPoint(1, 50) });
         var second = new ChartSeries(new ChartSeriesId("second"), "Second", ChartSeriesKind.Polar, new[] { new ChartPoint(2, 80), new ChartPoint(3, 70) });
-        var chart = Chart.Create().Size(600, 360).Legend(false).DataLabels(false)
-            .AddSeries(first).AddSeries(second).YAxis(y => y.Bounds(0, 100));
-        await using var session = await OpenAsync(PolarContract(chart.ToInteractiveHtmlPage()));
+        var chart = new Chart().Size(600, 360).Legend(false).DataLabels(false)
+            .Series(first).Series(second).YAxis(y => y.Bounds(0, 100));
+        await using var session = await OpenAsync(PolarContract(chart.ToInteractiveHtml()));
         var page = session.Page;
         var target = page.Locator("[data-cfx-role='polar-series'][data-cfx-series='1'] [data-cfx-point='0']");
         Assert.Equal("second:0", await target.GetAttributeAsync("data-cfx-target-id"));
@@ -72,9 +72,9 @@ public sealed class InteractivePolarHitBrowserTests {
     [BrowserFact]
     public async Task NativeAnnotationTargetRetainsItsTooltipWithoutNearestPointGeometry() {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(600, 360).Legend(false).YAxis(y => y.Bounds(0, 100))
-            .AddLine("Counts", new[] { new ChartPoint(1, 0), new ChartPoint(2, 0) }).AddHorizontalBand(80, 90, "Target");
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage());
+        var chart = new Chart().Size(600, 360).Legend(false).YAxis(y => y.Bounds(0, 100))
+            .Line("Counts", new[] { new ChartPoint(1, 0), new ChartPoint(2, 0) }).HorizontalBand(80, 90, "Target");
+        await using var session = await OpenAsync(chart.ToInteractiveHtml());
         await MoveToAsync(session.Page, "[data-cfx-role='annotation-band']");
         Assert.Contains("80", await TooltipTextAsync(session.Page));
         AssertNoConsoleErrors(session);

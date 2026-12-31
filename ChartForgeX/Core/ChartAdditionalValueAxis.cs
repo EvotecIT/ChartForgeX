@@ -8,7 +8,7 @@ namespace ChartForgeX.Core;
 
 /// <summary>
 /// An additional vertical value axis that stacks outward beside the primary (start) or secondary (end) axis.
-/// Create one with <see cref="Chart.AddValueAxis"/> and bind series to it with <see cref="ChartSeries.ValueAxis"/>.
+/// Create one with <see cref="Chart.ValueAxis"/> and bind series to it with <see cref="ChartSeries.ValueAxis"/>.
 /// </summary>
 /// <remarks>
 /// The axis owns its own domain, ticks, formatter and grid policy through <see cref="Axis"/>. It draws no grid lines

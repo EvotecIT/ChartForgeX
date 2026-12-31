@@ -15,7 +15,7 @@ public sealed partial class Chart {
 
     /// <summary>Attaches a configured series, preserving its stable identity and data ownership.</summary>
     /// <remarks>A series can belong to only one chart at a time. IDs must be unique within the chart.</remarks>
-    public Chart AddSeries(ChartSeries series) {
+    internal Chart SetSeries(ChartSeries series) {
         if (series == null) throw new ArgumentNullException(nameof(series));
         EnsureCanAddSeries();
         if (series.Owner != null) throw new InvalidOperationException("The series is already attached to a chart. Remove it before attaching it elsewhere.");
@@ -68,7 +68,7 @@ public sealed partial class Chart {
         if (series.Owner != null || series.AutomaticIdentityOwner != null)
             throw new InvalidOperationException("Restored automatic identities require a newly constructed series.");
         series.AssignAutomaticIdentity(ChartSeriesId.Automatic(sequence), this);
-        AddSeries(series);
+        SetSeries(series);
         _nextAutomaticSeriesId = Math.Max(_nextAutomaticSeriesId, sequence);
     }
 

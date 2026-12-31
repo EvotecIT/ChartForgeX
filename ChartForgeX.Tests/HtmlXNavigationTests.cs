@@ -19,7 +19,7 @@ public sealed class HtmlXNavigationTests {
 
     [Fact]
     public void NavigatorIsOptInAndContainsAnIsolatedNativeFullDomainImage() {
-        var chart = Chart.Create().XAxis(x => x.Bounds(0, 10)).AddLine("Readings", new[] { new ChartPoint(0, 2), new ChartPoint(5, 8), new ChartPoint(10, 3) });
+        var chart = new Chart().XAxis(x => x.Bounds(0, 10)).Line("Readings", new[] { new ChartPoint(0, 2), new ChartPoint(5, 8), new ChartPoint(10, 3) });
         var renderer = new HtmlInteractiveChartRenderer();
         Assert.DoesNotContain("data-cfx-x-navigation", renderer.PrepareSection(chart).Html);
         var full = renderer.PrepareSection(chart, configure: Configure);
@@ -47,12 +47,12 @@ public sealed class HtmlXNavigationTests {
 
     [Fact]
     public void UnsupportedChartsOmitNativeNavigationAndControlMessagesAreLocalizable() {
-        var chart = Chart.Create().AddPie("Categories", new[] { new ChartPoint(0, 2), new ChartPoint(1, 3) });
+        var chart = new Chart().Pie("Categories", new[] { new ChartPoint(0, 2), new ChartPoint(1, 3) });
         var renderer = new HtmlInteractiveChartRenderer();
         var unsupported = renderer.PrepareSection(chart, configure: Configure);
         Assert.Null(unsupported.PreparedVisual.XProjection);
         Assert.DoesNotContain("data-cfx-x-navigation", unsupported.Html);
-        var supported = Chart.Create().AddLine("Readings", new[] { new ChartPoint(0, 2), new ChartPoint(1, 3) });
+        var supported = new Chart().Line("Readings", new[] { new ChartPoint(0, 2), new ChartPoint(1, 3) });
         var html = renderer.PrepareSection(supported, configure: options => {
             Configure(options); options.Localization[HtmlChartText.XNavigation] = "Zakres danych";
             options.Localization[HtmlChartText.XRangeStart] = "Początek";
@@ -62,16 +62,16 @@ public sealed class HtmlXNavigationTests {
 
     private static Chart DailyReadings(Action<ChartAxis>? x = null) {
         var first = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
-        return Chart.Create().Size(800, 440).XAxis(axis => { axis.TimeScale(); x?.Invoke(axis); })
-            .AddLine("Readings", Enumerable.Range(0, 60).Select(day => new ChartPoint(first.AddDays(day), 40 + day % 7)));
+        return new Chart().Size(800, 440).XAxis(axis => { axis.TimeScale(); x?.Invoke(axis); })
+            .Line("Readings", Enumerable.Range(0, 60).Select(day => new ChartPoint(first.AddDays(day), 40 + day % 7)));
     }
 
     [Fact]
     public void SavedNavigatorSupportsAutomaticCalendarSeriesAndNamesEachDeclinedPolicy() {
         Assert.Empty(HtmlChartXNavigationSupport.DiagnoseStandalone(DailyReadings()));
-        Assert.Empty(HtmlChartXNavigationSupport.DiagnoseStandalone(Chart.Create().AddBar("Counts", new[] { new ChartPoint(0, 2), new ChartPoint(1, 3) })));
+        Assert.Empty(HtmlChartXNavigationSupport.DiagnoseStandalone(new Chart().Bar("Counts", new[] { new ChartPoint(0, 2), new ChartPoint(1, 3) })));
 
-        var pie = Assert.Single(HtmlChartXNavigationSupport.DiagnoseStandalone(Chart.Create().AddPie("Share", new[] { new ChartPoint(0, 2), new ChartPoint(1, 3) })));
+        var pie = Assert.Single(HtmlChartXNavigationSupport.DiagnoseStandalone(new Chart().Pie("Share", new[] { new ChartPoint(0, 2), new ChartPoint(1, 3) })));
         Assert.Equal(HtmlChartXNavigationIssue.UnsupportedSeriesKind, pie.Issue);
         Assert.Equal("Share", pie.SeriesName);
 
@@ -79,8 +79,8 @@ public sealed class HtmlXNavigationTests {
         Assert.Equal(HtmlChartXNavigationIssue.UnsupportedTimeAxis, Assert.Single(formatted).Issue);
         Assert.Contains("x time axis", formatted[0].Message);
 
-        var numeric = Chart.Create().XAxis(axis => axis.LabelBy(value => "USD " + value))
-            .AddLine("Prices", new[] { new ChartPoint(0, 2), new ChartPoint(10, 3) });
+        var numeric = new Chart().XAxis(axis => axis.LabelBy(value => "USD " + value))
+            .Line("Prices", new[] { new ChartPoint(0, 2), new ChartPoint(10, 3) });
         Assert.Equal(HtmlChartXNavigationIssue.UnsupportedNumericXFormatter,
             Assert.Single(HtmlChartXNavigationSupport.DiagnoseStandalone(numeric)).Issue);
         Assert.Contains("data-cfx-x-standalone-issues=\"UnsupportedNumericXFormatter\"",
@@ -90,7 +90,7 @@ public sealed class HtmlXNavigationTests {
         Assert.Contains(banded, issue => issue.Issue == HtmlChartXNavigationIssue.StaticTicks);
 
         var extra = DailyReadings();
-        var extraAxis = extra.AddValueAxis(ChartAxisPlacement.End, "Pressure", axis => axis.Bounds(0, 100));
+        var extraAxis = extra.ValueAxis(ChartAxisPlacement.End, "Pressure", axis => axis.Bounds(0, 100));
         Assert.Empty(HtmlChartXNavigationSupport.DiagnoseStandalone(extra));
         extra.Series[0].ValueAxis(extraAxis);
         Assert.Contains(HtmlChartXNavigationSupport.DiagnoseStandalone(extra), issue => issue.Issue == HtmlChartXNavigationIssue.AdditionalValueAxes);
@@ -103,7 +103,7 @@ public sealed class HtmlXNavigationTests {
     [Fact]
     public void SavedNavigatorSelectsTheStandaloneReaderAndMarksDeclinedCharts() {
         var renderer = new HtmlInteractiveChartRenderer();
-        var page = DailyReadings().ToInteractiveHtmlPage(options => {
+        var page = DailyReadings().ToInteractiveHtml(options => {
             options.Runtime = HtmlChartRuntime.Standalone;
             options.Interaction.Features = ChartInteractionFeatures.Tooltips | ChartInteractionFeatures.KeyboardNavigation;
             Configure(options);
@@ -111,7 +111,7 @@ public sealed class HtmlXNavigationTests {
         Assert.Contains(HtmlInteractiveAssetFiles.ChartScriptFor(HtmlChartRuntime.Standalone, ChartInteractionFeatures.ReportReview).Content, page);
         Assert.DoesNotContain("data-cfx-x-standalone-issues=\"", page);
         // Without the navigator the same tooltip page keeps the smaller core reader.
-        var reader = DailyReadings().ToInteractiveHtmlPage(options => {
+        var reader = DailyReadings().ToInteractiveHtml(options => {
             options.Runtime = HtmlChartRuntime.Standalone; options.Interaction.Features = ChartInteractionFeatures.Tooltips;
         });
         Assert.Contains(HtmlInteractiveAssetFiles.ChartScriptFor(HtmlChartRuntime.Standalone, ChartInteractionFeatures.Tooltips).Content, reader);

@@ -20,7 +20,7 @@ public static partial class VisualArtifactInterchangeMapping {
 
     internal static TimelineDiagramBlock CreateTimelineDiagramBlock(VisualArtifactInterchangeEnvelope envelope) {
         var source = envelope.Timeline!;
-        var block = TimelineDiagramBlock.Create().Title(envelope.Title).Subtitle(envelope.Subtitle)
+        var block = new TimelineDiagramBlock().Title(envelope.Title).Subtitle(envelope.Subtitle)
             .Theme(source.Theme).ThemeMode(source.ThemeMode).TransparentBackground(source.TransparentBackground)
             .ShowCard(source.ShowCard).RasterScale(source.RasterScale);
         block.Options.Padding = source.Padding; block.Options.HostOwnsFrame = source.HostOwnsFrame;
@@ -29,8 +29,8 @@ public static partial class VisualArtifactInterchangeMapping {
         block.Options.Accessibility.Language = envelope.Language;
         block.Options.Accessibility.IsDecorative = envelope.IsDecorative;
         block.Direction = source.Direction;
-        foreach (var section in source.Sections) block.AddSection(section.Id, section.Label);
-        foreach (var item in source.Periods) block.AddPeriod(item.Id, item.Label, item.Events, item.SectionId);
+        foreach (var section in source.Sections) block.Section(section.Id, section.Label);
+        foreach (var item in source.Periods) block.Period(item.Id, item.Label, item.Events, item.SectionId);
         if (envelope.Width.HasValue) block.Options.Size = new ChartSize((int)envelope.Width.Value, (int)envelope.Height!.Value);
         return block;
     }

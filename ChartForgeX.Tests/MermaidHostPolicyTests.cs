@@ -67,9 +67,9 @@ public sealed class MermaidHostPolicyTests {
         var artifact = output.Artifact!;
         Assert.False(artifact.PreserveNaturalSize);
         Assert.Equal(VisualArtifactHtmlSizing.PreserveSize, artifact.HtmlSizing);
-        var html = artifact.ToHtmlPage();
+        var html = artifact.ToHtml();
         Assert.Contains("data-cfx-html-sizing=\"preserve-size\"", html);
-        Assert.DoesNotContain("data-cfx-html-sizing=\"preserve-size\"", artifact.ToHtmlPage(new() { HtmlSizing = VisualArtifactHtmlSizing.FitToWidth }));
+        Assert.DoesNotContain("data-cfx-html-sizing=\"preserve-size\"", artifact.ToHtml(new() { HtmlSizing = VisualArtifactHtmlSizing.FitToWidth }));
         var clone = artifact.Clone();
         Assert.Equal(artifact.HtmlSizing, clone.HtmlSizing);
         Assert.True(artifact.ToPng().Length > 64);
@@ -154,7 +154,7 @@ public sealed class MermaidHostPolicyTests {
         const string source = "flowchart LR\nA[First]-->B[Second]";
         var reference = MermaidRenderer.Render(source).Artifact!;
         var pngBytes = reference.ToPng().LongLength;
-        var htmlBytes = System.Text.Encoding.UTF8.GetByteCount(reference.ToHtmlPage());
+        var htmlBytes = System.Text.Encoding.UTF8.GetByteCount(reference.ToHtml());
         var pngBounded = MermaidRenderer.Render(source, new() { ParseOptions = new() {
             ResourceLimits = new() { MaximumOutputBytes = pngBytes - 1 }
         } }).Artifact!;
@@ -166,7 +166,7 @@ public sealed class MermaidHostPolicyTests {
         var htmlBounded = MermaidRenderer.Render(source, new() { ParseOptions = new() {
             ResourceLimits = new() { MaximumOutputBytes = htmlBytes - 1 }
         } }).Artifact!;
-        Assert.Equal(nameof(MermaidResourceLimits.MaximumOutputBytes), Assert.Throws<MermaidResourceLimitException>(() => htmlBounded.ToHtmlPage()).LimitName);
+        Assert.Equal(nameof(MermaidResourceLimits.MaximumOutputBytes), Assert.Throws<MermaidResourceLimitException>(() => htmlBounded.ToHtml()).LimitName);
     }
     [Theory]
     [InlineData("flowchart LR\nA-->B")]

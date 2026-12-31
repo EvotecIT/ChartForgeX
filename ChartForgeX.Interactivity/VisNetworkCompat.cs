@@ -22,15 +22,9 @@ public sealed class VisNetworkGraph {
     public VisNetworkOptions Options { get; } = new();
 
     /// <summary>
-    /// Creates a new compatibility graph.
-    /// </summary>
-    /// <returns>A graph that can be converted to <see cref="GraphScene"/>.</returns>
-    public static VisNetworkGraph Create() => new();
-
-    /// <summary>
     /// Adds a node to the compatibility graph.
     /// </summary>
-    public VisNetworkGraph AddNode(string id, string label, Action<VisNetworkNode>? configure = null) {
+    public VisNetworkGraph Node(string id, string label, Action<VisNetworkNode>? configure = null) {
         var node = new VisNetworkNode { Id = id, Label = label };
         configure?.Invoke(node);
         Nodes.Add(node);
@@ -40,7 +34,7 @@ public sealed class VisNetworkGraph {
     /// <summary>
     /// Adds an edge to the compatibility graph.
     /// </summary>
-    public VisNetworkGraph AddEdge(string id, string from, string to, string? label = null, Action<VisNetworkEdge>? configure = null) {
+    public VisNetworkGraph Edge(string id, string from, string to, string? label = null, Action<VisNetworkEdge>? configure = null) {
         var edge = new VisNetworkEdge { Id = id, From = from, To = to, Label = label };
         configure?.Invoke(edge);
         Edges.Add(edge);
@@ -51,7 +45,7 @@ public sealed class VisNetworkGraph {
     /// Converts this compatibility graph into the reusable ChartForgeX graph scene model.
     /// </summary>
     public GraphScene ToGraphScene(string id, string title) {
-        var scene = GraphScene.Create(id, title);
+        var scene = new GraphScene(id, title);
         ApplyOptions(scene);
         var ids = VisNetworkGraphIdMap.Create(this);
         ApplyGroups(scene, ids);
@@ -122,7 +116,7 @@ public sealed class VisNetworkGraph {
             Groups.TryGetValue(groupId, out var group);
             var members = Nodes.Where(node => string.Equals(node.Group, groupId, StringComparison.Ordinal)).Select(node => ids.NodeId(node.Id)).ToArray();
             if (members.Length == 0) continue;
-            scene.AddCluster(ids.GroupId(groupId), group?.Label ?? groupId, members, cluster => {
+            scene.Cluster(ids.GroupId(groupId), group?.Label ?? groupId, members, cluster => {
                 cluster.Kind = "group";
                 cluster.Metadata["vis.group"] = groupId;
             });

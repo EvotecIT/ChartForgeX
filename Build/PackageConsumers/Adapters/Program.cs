@@ -61,8 +61,8 @@ internal static partial class Program {
             new[] { new ChartPoint(1, 2), new ChartPoint(2, 3) });
         var bubble = ChartSeries.CreateBubble(new ChartSeriesId("0"), "Values", new[] { new ChartBubble(1.5, 2.5, 7) })
             .ObservationId(0, new ChartObservationId("package-bubble"));
-        var chart = Chart.Create().Title("Package smoke").Size(320, 180)
-            .AddSeries(values).AddSeries(bubble);
+        var chart = new Chart().Title("Package smoke").Size(320, 180)
+            .Series(values).Series(bubble);
         PackageAssertions.Require(ReferenceEquals(chart.Series[0], values) && ReferenceEquals(chart.Series[1], bubble),
             "Packed chart attachment did not retain the authored series handles.");
         PackageAssertions.Require(bubble.Id.Value == "0" && bubble.Bubbles.Count == 1 && bubble.SourcePointCount == 1 && bubble.Points.Count == 0,
@@ -80,11 +80,11 @@ internal static partial class Program {
             "Packed Bubble SVG lost typed observation facts or mapped the stable series ID to its numeric ordinal.");
         if (!chart.ToHtmlFragment().Contains("<svg", StringComparison.Ordinal)) throw new InvalidOperationException("HTML render failed.");
         if (chart.ToPng().Length <= 64) throw new InvalidOperationException("PNG render failed.");
-        var html = chart.ToInteractiveHtmlPage(options => {
+        var html = chart.ToInteractiveHtml(options => {
             options.Localization.Language = "pl-PL";
             options.Localization[HtmlChartText.Pinned] = "Przypięte";
             options.Interaction.Enable(ChartInteractionFeatures.Zoom | ChartInteractionFeatures.Pan | ChartInteractionFeatures.Brush | ChartInteractionFeatures.Export | ChartInteractionFeatures.SynchronizedCharts);
-            options.Interaction.AddScenario("package-series", "Selected series", scenario => scenario.AddSeriesStep(bubble.Id, "Bubble observation"));
+            options.Interaction.Scenario("package-series", "Selected series", scenario => scenario.SeriesStep(bubble.Id, "Bubble observation"));
             options.Interaction.ActiveScenario("package-series");
         });
         PackageAssertions.Require(html.Contains("lang=\"pl-PL\"", StringComparison.Ordinal)
@@ -99,7 +99,7 @@ internal static partial class Program {
         if (!html.Contains("data-cfx-export=\"png\"", StringComparison.Ordinal)) throw new InvalidOperationException("Interactive HTML PNG export controls missing.");
         if (!html.Contains("ChartForgeXCharts", StringComparison.Ordinal)) throw new InvalidOperationException("Interactive HTML controller runtime missing.");
         if (!html.Contains("cfxsync", StringComparison.Ordinal)) throw new InvalidOperationException("Interactive HTML sync protocol missing.");
-        var dashboard = new[] { chart, chart }.ToInteractiveHtmlDashboardPage(options => {
+        var dashboard = new[] { chart, chart }.ToInteractiveHtmlDashboard(options => {
             options.IdScope = "package-dashboard";
             options.Interaction.GroupName = "package-group";
             options.Interaction.Enable(ChartInteractionFeatures.Zoom | ChartInteractionFeatures.SynchronizedCharts);
@@ -107,20 +107,20 @@ internal static partial class Program {
         if (!dashboard.Contains("class=\"cfx-dashboard\"", StringComparison.Ordinal)) throw new InvalidOperationException("Interactive dashboard surface missing.");
         if (!dashboard.Contains("data-cfx-chart-id=\"package-dashboard-2\"", StringComparison.Ordinal)) throw new InvalidOperationException("Interactive dashboard child chart IDs missing.");
 
-        var graph = GraphScene.Create("package-graph", "Package graph")
-            .AddNode("api", "API", node => {
+        var graph = new GraphScene("package-graph", "Package graph")
+            .Node("api", "API", node => {
                 node.Kind = "service";
                 node.Status = "healthy";
             })
-            .AddNode("db", "Database", node => {
+            .Node("db", "Database", node => {
                 node.Kind = "database";
                 node.Status = "warning";
             })
-            .AddEdge("api-db", "api", "db", "queries", edge => edge.Kind = "dependency");
+            .Edge("api-db", "api", "db", "queries", edge => edge.Kind = "dependency");
         graph.Options.Enable(GraphSceneFeatures.RuntimePhysics | GraphSceneFeatures.Stabilization | GraphSceneFeatures.IncrementalUpdates | GraphSceneFeatures.Manipulation | GraphSceneFeatures.History);
         graph.Options.Manipulation.EnableEditing();
         graph.Options.Physics.Solver = GraphPhysicsSolver.Repulsion;
-        var graphHtml = graph.ToGraphExplorerHtmlPage();
+        var graphHtml = graph.ToGraphExplorerHtml();
         if (!graphHtml.Contains("data-cfx-graph-id=\"package-graph\"", StringComparison.Ordinal)) throw new InvalidOperationException("Graph explorer package surface missing.");
         if (!graphHtml.Contains("data-cfx-graph-physics=\"Repulsion\"", StringComparison.Ordinal)) throw new InvalidOperationException("Graph explorer physics profile missing.");
 #if CFX_PACKAGE_BROWSER
@@ -238,7 +238,7 @@ internal static partial class Program {
         var observations = ChartSeries.CreateLine(new ChartSeriesId("native-values"), "Native values",
             new[] { new ChartPoint(0, -100), new ChartPoint(5, 4), new ChartPoint(10, 100) })
             .ObservationId(1, new ChartObservationId("native-middle"));
-        var chart = Chart.Create().Size(520, 320).Legend(false).XAxis(x => x.Bounds(0, 10)).AddSeries(observations);
+        var chart = new Chart().Size(520, 320).Legend(false).XAxis(x => x.Bounds(0, 10)).Series(observations);
         var renderer = new HtmlInteractiveChartRenderer();
         var full = renderer.PrepareSection(chart, null);
         var projection = full.PreparedVisual.XProjection ?? throw new InvalidOperationException("Packed HTML section omitted its native X projection.");
@@ -260,12 +260,12 @@ internal static partial class Program {
             "Packed native reset did not recover the full section or mutated authored bounds.");
     }
     private static void NativeCartesianAndDrawingSection() {
-        var chart = Chart.Create().Size(800, 480).Title("Packed native exploration")
+        var chart = new Chart().Size(800, 480).Title("Packed native exploration")
             .XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 100)).Legend(false)
-            .AddSeries(ChartSeries.CreateLine(new ChartSeriesId("measurements"), "Measurements",
+            .Series(ChartSeries.CreateLine(new ChartSeriesId("measurements"), "Measurements",
                 new[] { new ChartPoint(0, 10), new ChartPoint(5, 40), new ChartPoint(10, 90) })
                 .ObservationIds(new[] { new ChartObservationId("first"), new ChartObservationId("middle"), new ChartObservationId("last") }))
-            .AddNote(new ChartPoint(5, 40), "Review", id: new ChartAnnotationId("review"));
+            .Note(new ChartPoint(5, 40), "Review", id: new ChartAnnotationId("review"));
         void Configure(HtmlChartInteractionOptions options) {
             options.Interaction.ChartId = "packed-depth";
             options.Interaction.Enable(ChartInteractionFeatures.Zoom | ChartInteractionFeatures.Pan | ChartInteractionFeatures.Export);
@@ -304,12 +304,12 @@ internal static partial class Program {
         PackageAssertions.Require(window.PreparedVisual.ToSvg() == chart.Prepare(context, requested).ToSvg(),
             "Packed HTML XY Cartesian input disagreed with Core native preparation.");
         var windowSvg = window.PreparedVisual.ToSvg();
-        var initialHtml = chart.ToInteractiveHtmlPage(Configure);
+        var initialHtml = chart.ToInteractiveHtml(Configure);
         var annotations = chart.Annotations;
         var review = annotations.Single();
         var anonymous = new ChartAnnotation(ChartAnnotationKind.HorizontalLine, 50, null, "Anonymous guide", review.Color, 1, showLabel: false);
         var changedAnonymous = new ChartAnnotation(ChartAnnotationKind.HorizontalLine, 55, null, "Changed guide", review.Color, 1, showLabel: false);
-        chart.AddAnnotation(anonymous).ReplaceAnnotation(anonymous, changedAnonymous).RemoveAnnotation(changedAnonymous);
+        chart.Annotation(anonymous).ReplaceAnnotation(anonymous, changedAnonymous).RemoveAnnotation(changedAnonymous);
         PackageAssertions.Require(ReferenceEquals(annotations, chart.Annotations) && annotations.Count == 1 && ReferenceEquals(annotations[0], review),
             "Packed anonymous annotation operations detached the read-only view or changed a keyed neighbor.");
         var reviewed = ChartAnnotation.Note(new ChartPoint(6, 45), "Reviewed", review.Color, id: new ChartAnnotationId("review"));

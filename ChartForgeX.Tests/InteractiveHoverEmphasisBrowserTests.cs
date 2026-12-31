@@ -14,7 +14,7 @@ public sealed class InteractiveHoverEmphasisBrowserTests {
     [InlineData(true)]
     public async Task PointHover_PointedSeries_StaysFullWhileOtherSeriesDim(bool dark) {
         if (!Enabled) return;
-        await using var session = await OpenAsync(StatusLines(dark).ToInteractiveHtmlPage());
+        await using var session = await OpenAsync(StatusLines(dark).ToInteractiveHtml());
         var page = session.Page;
         await page.EvaluateAsync("() => document.body.addEventListener('cfxhover', event => window.hoverEmphasisTarget = event.detail.target)");
 
@@ -53,7 +53,7 @@ public sealed class InteractiveHoverEmphasisBrowserTests {
     [InlineData(true)]
     public async Task KeyboardFocus_ChartTargets_KeepsFocusRingAndArrowTraversal(bool dark) {
         if (!Enabled) return;
-        await using var session = await OpenAsync(StatusLines(dark).ToInteractiveHtmlPage());
+        await using var session = await OpenAsync(StatusLines(dark).ToInteractiveHtml());
         var page = session.Page;
 
         await page.Keyboard.PressAsync("Tab");

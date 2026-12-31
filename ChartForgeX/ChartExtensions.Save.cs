@@ -5,38 +5,6 @@ using ChartForgeX.VisualBlocks;
 namespace ChartForgeX;
 
 public static partial class ChartExtensions {
-    /// <summary>
-    /// Saves a chart using the output path extension to choose SVG, HTML, PNG, or another raster image format.
-    /// </summary>
-    /// <param name="chart">The chart to render.</param>
-    /// <param name="path">The output file path.</param>
-    /// <param name="rasterOptions">Optional raster export options.</param>
-    public static void Save(this Chart chart, string path, RasterImageOptions? rasterOptions = null) {
-        if (TrySaveSvgOrHtmlOutput(path, () => chart.SaveSvg(path), () => chart.SaveHtml(path))) return;
-        chart.SaveRasterImage(path, rasterOptions);
-    }
-
-    /// <summary>
-    /// Saves a chart grid using the output path extension to choose SVG, HTML, PNG, or another raster image format.
-    /// </summary>
-    /// <param name="grid">The chart grid to render.</param>
-    /// <param name="path">The output file path.</param>
-    /// <param name="rasterOptions">Optional raster export options.</param>
-    public static void Save(this ChartGrid grid, string path, RasterImageOptions? rasterOptions = null) {
-        if (TrySaveSvgOrHtmlOutput(path, () => grid.SaveSvg(path), () => grid.SaveHtml(path))) return;
-        grid.SaveRasterImage(path, rasterOptions);
-    }
-
-    /// <summary>
-    /// Saves a visual block using the output path extension to choose SVG, HTML, PNG, or another raster image format.
-    /// </summary>
-    /// <param name="block">The visual block to render.</param>
-    /// <param name="path">The output file path.</param>
-    /// <param name="rasterOptions">Optional raster export options.</param>
-    public static void Save(this IVisualBlock block, string path, RasterImageOptions? rasterOptions = null) {
-        if (TrySaveSvgOrHtmlOutput(path, () => block.SaveSvg(path), () => block.SaveHtml(path))) return;
-        block.SaveRasterImage(path, rasterOptions);
-    }
 
     internal static bool TrySaveSvgOrHtmlOutput(string path, Action saveSvg, Action saveHtml) {
         var extension = GetExportExtension(path);

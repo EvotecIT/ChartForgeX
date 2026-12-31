@@ -186,15 +186,15 @@ public sealed class CartesianCategoryCaptionLayoutTests {
     }
 
     private static Chart Create(ChartSeriesKind kind, int width, bool legacyWaterfall = false) {
-        var chart = Chart.Create().Size(width, 480).Theme(VisualTheme.Graphite()).ThemeMode(width == 390 ? ThemeMode.Light : ThemeMode.Dark)
+        var chart = new Chart().Size(width, 480).Theme(VisualTheme.Graphite()).ThemeMode(width == 390 ? ThemeMode.Light : ThemeMode.Dark)
             .Title("Timing deviation by region").Legend(false).DataLabels(false).XLabels(Names)
             .ValueFormat(ChartValueFormat.Number("0.## 'ms'")).TickLabelStyle(style => style.FontSize = 12);
         switch (kind) {
             case ChartSeriesKind.Bar:
-                chart.AddBar("Change", new[] { new ChartPoint(1, 12), new ChartPoint(2, 20), new ChartPoint(3, 0), new ChartPoint(4, -3) });
+                chart.Bar("Change", new[] { new ChartPoint(1, 12), new ChartPoint(2, 20), new ChartPoint(3, 0), new ChartPoint(4, -3) });
                 break;
             case ChartSeriesKind.RangeBar:
-                chart.AddRangeBar("Range", new[] { new ChartInterval(1, 8, 16), new ChartInterval(2, 19, 21), new ChartInterval(3, -3, 3), new ChartInterval(4, 1, 10) });
+                chart.RangeBar("Range", new[] { new ChartInterval(1, 8, 16), new ChartInterval(2, 19, 21), new ChartInterval(3, -3, 3), new ChartInterval(4, 1, 10) });
                 break;
             case ChartSeriesKind.BoxPlot:
                 var groups = new[] {
@@ -203,18 +203,18 @@ public sealed class CartesianCategoryCaptionLayoutTests {
                     new ChartBoxPlotSampleGroup(3, new[] { -30d, -3, -2, -1, 0, 1, 2, 3, 30 }),
                     new ChartBoxPlotSampleGroup(4, new[] { 1d, 4, 7, 10 })
                 };
-                chart.AddSeries(ChartSeries.CreateBoxPlot(new ChartSeriesId("observed-regions"), "Observed", groups)
+                chart.Series(ChartSeries.CreateBoxPlot(new ChartSeriesId("observed-regions"), "Observed", groups)
                     .BoxPlotStatistics(options => options.WhiskerPolicy = ChartBoxPlotWhiskerPolicy.Iqr)
                     .BoxPlotGroupIds(Identifiers.Select(value => new ChartObservationId("region-" + value)))
                     .ObservationIds(Enumerable.Range(0, 27).Select(index => new ChartObservationId("sample-" + index.ToString(CultureInfo.InvariantCulture)))))
-                    .AddSeries(ChartSeries.CreateBoxPlot(new ChartSeriesId("reference-regions"), "Reference", new[] {
+                    .Series(ChartSeries.CreateBoxPlot(new ChartSeriesId("reference-regions"), "Reference", new[] {
                         new ChartBoxPlot(1, 9, 11, 13, 15, 17), new ChartBoxPlot(2, 18, 19, 20, 21, 22),
                         new ChartBoxPlot(3, -4, -2, 0, 2, 4), new ChartBoxPlot(4, 2, 4, 6, 8, 10)
                     }).ObservationIds(Identifiers.Select(value => new ChartObservationId("reference-" + value))));
                 return chart;
             case ChartSeriesKind.Waterfall:
-                if (legacyWaterfall) chart.AddWaterfall("Change", new[] { new ChartPoint(1, 12), new ChartPoint(2, -4), new ChartPoint(3, 7), new ChartPoint(4, -3) });
-                else chart.AddSeries(ChartSeries.CreateWaterfall(new ChartSeriesId("region-waterfall"), "Change", new[] {
+                if (legacyWaterfall) chart.Waterfall("Change", new[] { new ChartPoint(1, 12), new ChartPoint(2, -4), new ChartPoint(3, 7), new ChartPoint(4, -3) });
+                else chart.Series(ChartSeries.CreateWaterfall(new ChartSeriesId("region-waterfall"), "Change", new[] {
                     ChartWaterfallItem.Delta(1, 12), ChartWaterfallItem.Delta(2, -4), ChartWaterfallItem.Delta(3, 7), ChartWaterfallItem.Delta(4, -3)
                 }));
                 break;

@@ -20,7 +20,7 @@ public sealed class MermaidXYChartSourceDepthBrowserTests {
         var parsed = new ChartForgeX.Mermaid.MermaidParser().ParseXYChart(MermaidXYChartSourceDepthTests.Source(horizontal)); Assert.Empty(parsed.Diagnostics);
         var chart = ChartForgeX.Mermaid.MermaidXYChartRendering.ToChart(parsed.Document!, MermaidXYChartSourceDepthTests.Options(width, dark).XYChart);
         chart.Lines(l => l.MarkerMode(ChartLineMarkerMode.All));
-        var html = chart.ToInteractiveHtmlPage(options => options.Interaction.Enable(ChartInteractionFeatures.ReportReview | ChartInteractionFeatures.Export));
+        var html = chart.ToInteractiveHtml(options => options.Interaction.Enable(ChartInteractionFeatures.ReportReview | ChartInteractionFeatures.Export));
         await using var session = await BrowserProofFonts.OpenAsync(html, width + 24, 800); var page = session.Page;
         var errors = new List<string>(); page.PageError += (_, message) => errors.Add(message);
         await page.WaitForSelectorAsync(Point(1, 0));

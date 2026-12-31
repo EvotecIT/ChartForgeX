@@ -15,10 +15,10 @@ public sealed class SunburstBranchHighlightTests {
             new ChartHierarchyItem("leaf", "Repeated", "a", 1), new ChartHierarchyItem("zero", "Repeated", "a", 0),
             new ChartHierarchyItem("tiny", "Repeated", "a", double.Epsilon), new ChartHierarchyItem("b", "Repeated", "center", 1)
         };
-        var first = Chart.Create().AddSunburst("Work", items);
+        var first = new Chart().Sunburst("Work", items);
         var prepared = SunburstHierarchyTests.Prepare(first);
         var nodes = SunburstHierarchyTests.Nodes(prepared);
-        var reordered = SunburstHierarchyTests.Nodes(SunburstHierarchyTests.Prepare(Chart.Create().AddSunburst("Work", items.AsEnumerable().Reverse())));
+        var reordered = SunburstHierarchyTests.Nodes(SunburstHierarchyTests.Prepare(new Chart().Sunburst("Work", items.AsEnumerable().Reverse())));
         Assert.Null(nodes["center"].Attribute("data-cfx-branch-root"));
         foreach (var id in new[] { "a", "leaf", "zero", "tiny", "b" }) {
             var expected = id == "b" ? "b" : "a";
@@ -30,28 +30,28 @@ public sealed class SunburstBranchHighlightTests {
         Assert.Empty(nodes["zero"].Elements()); Assert.Empty(nodes["tiny"].Elements());
         first.Sunburst(options => options.ParentValuePolicy = ChartHierarchyValuePolicy.AuthoredTotal);
         Assert.Equal("a", SunburstHierarchyTests.Nodes(prepared)["leaf"].Attribute("data-cfx-branch-root")?.Value);
-        var only = SunburstHierarchyTests.Nodes(SunburstHierarchyTests.Prepare(Chart.Create().AddSunburst("Only", new[] { new ChartHierarchyItem("only", "Only", value: 1) })));
+        var only = SunburstHierarchyTests.Nodes(SunburstHierarchyTests.Prepare(new Chart().Sunburst("Only", new[] { new ChartHierarchyItem("only", "Only", value: 1) })));
         Assert.Null(only["only"].Attribute("data-cfx-branch-root"));
     }
 
     [Fact]
     public void SparseHighlightOptionsReachAllHtmlSurfacesAndDoNotChangeNativeExports() {
-        var chart = Chart.Create().Size(360, 300).AddSunburst("Work", new[] {
+        var chart = new Chart().Size(360, 300).Sunburst("Work", new[] {
             new ChartHierarchyItem("root", "All"), new ChartHierarchyItem("child", "Child", "root", 1)
         });
         var svg = chart.ToSvg(); var png = chart.ToPng();
         Assert.Equal(HtmlChartHighlightMode.Default, new HtmlChartInteractionOptions().Highlight.Mode);
         Assert.Equal(HtmlChartHighlightMode.Default, new HtmlInteractiveDashboardOptions().Highlight.Mode);
-        var defaultRoot = RootSections(chart.ToInteractiveHtmlPage()).Single();
+        var defaultRoot = RootSections(chart.ToInteractiveHtml()).Single();
         Assert.DoesNotContain("data-cfx-highlight-", defaultRoot, StringComparison.Ordinal);
         var culture = CultureInfo.CurrentCulture;
         try {
             CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("pl-PL");
             void Configure(HtmlChartInteractionOptions options) => ConfigureHighlight(options.Highlight);
             var surfaces = new[] {
-                chart.ToInteractiveHtmlPage(Configure), chart.ToInteractiveHtmlFragment(Configure), chart.ToInteractiveHtmlFragmentWithoutAssets(Configure),
-                chart.ToInteractiveHtmlPage(options => { Configure(options); options.ExternalAssets = new HtmlAssetReferences("assets/"); }),
-                new[] { chart, chart }.ToInteractiveHtmlDashboardPage(options => ConfigureHighlight(options.Highlight))
+                chart.ToInteractiveHtml(Configure), chart.ToInteractiveHtmlFragment(Configure), chart.ToInteractiveHtmlFragmentWithoutAssets(Configure),
+                chart.ToInteractiveHtml(options => { Configure(options); options.ExternalAssets = new HtmlAssetReferences("assets/"); }),
+                new[] { chart, chart }.ToInteractiveHtmlDashboard(options => ConfigureHighlight(options.Highlight))
             };
             foreach (var html in surfaces) foreach (var root in RootSections(html)) {
                 Assert.Contains("data-cfx-highlight-mode=\"root-branch\"", root, StringComparison.Ordinal);
@@ -81,11 +81,11 @@ public sealed class SunburstBranchHighlightTests {
         style.Opacity = 1; style.StrokeWidth = double.MaxValue;
         style.Opacity = null; style.StrokeWidth = null; style.Stroke = null;
         Assert.Throws<ArgumentOutOfRangeException>(() => style.Opacity = 1.01);
-        var chart = Chart.Create().AddLine("Readings", ChartPoints.FromValues(1, 2));
-        Assert.Throws<ArgumentOutOfRangeException>(() => chart.ToInteractiveHtmlPage(options => options.Highlight.Mode = (HtmlChartHighlightMode)123));
+        var chart = new Chart().Line("Readings", ChartPoints.FromValues(1, 2));
+        Assert.Throws<ArgumentOutOfRangeException>(() => chart.ToInteractiveHtml(options => options.Highlight.Mode = (HtmlChartHighlightMode)123));
         Assert.Throws<ArgumentOutOfRangeException>(() => chart.ToInteractiveHtmlFragment(options => options.Highlight.Mode = (HtmlChartHighlightMode)123));
         Assert.Throws<ArgumentOutOfRangeException>(() => chart.ToInteractiveHtmlFragmentWithoutAssets(options => options.Highlight.Mode = (HtmlChartHighlightMode)123));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new[] { chart }.ToInteractiveHtmlDashboardPage(options => options.Highlight.Mode = (HtmlChartHighlightMode)123));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new[] { chart }.ToInteractiveHtmlDashboard(options => options.Highlight.Mode = (HtmlChartHighlightMode)123));
     }
 
     private static IEnumerable<string> RootSections(string html) => Regex.Matches(html, "<section[^>]*class=\"cfx-interactive-chart\"[^>]*>").Cast<Match>().Select(match => match.Value);

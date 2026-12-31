@@ -11,19 +11,19 @@ public sealed partial class BlockLayoutBlock {
     public bool AutoColumns { get; set; }
 
     /// <summary>Adds a visible item inside a named composite. Parent references may be declared later and are validated before rendering.</summary>
-    public BlockLayoutBlock AddItem(string id, string label, string parentId, int columnSpan = 1, BlockLayoutShape shape = BlockLayoutShape.Rectangle) {
+    public BlockLayoutBlock Item(string id, string label, string parentId, int columnSpan = 1, BlockLayoutShape shape = BlockLayoutShape.Rectangle) {
         _items.Add(new BlockLayoutItem(id, label, columnSpan, shape) { ParentId = parentId });
         return this;
     }
 
     /// <summary>Adds a composite without replacing or aggregating its source children. Null local columns inherits the parent grid.</summary>
-    public BlockLayoutBlock AddComposite(string id, string label = "", int columnSpan = 1, int? columns = null, string? parentId = null, bool autoColumns = false) {
+    public BlockLayoutBlock Composite(string id, string label = "", int columnSpan = 1, int? columns = null, string? parentId = null, bool autoColumns = false) {
         _items.Add(new BlockLayoutItem(id, label, columnSpan) { ParentId = parentId, IsComposite = true, Columns = columns, AutoColumns = autoColumns });
         return this;
     }
 
     /// <summary>Adds a source-ordered invisible spacer inside a composite.</summary>
-    public BlockLayoutBlock AddSpace(string parentId, int columnSpan = 1) {
+    public BlockLayoutBlock Space(string parentId, int columnSpan = 1) {
         _items.Add(new BlockLayoutItem("space-" + _items.Count.ToString(System.Globalization.CultureInfo.InvariantCulture), "", columnSpan, isSpace: true) { ParentId = parentId });
         return this;
     }

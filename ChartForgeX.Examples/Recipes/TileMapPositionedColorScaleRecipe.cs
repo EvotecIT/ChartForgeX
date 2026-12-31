@@ -13,7 +13,7 @@ public static class TileMapPositionedColorScaleRecipe {
         }, new ChartColorStop(0, ChartColor.FromHex("#D1D5DB")), new[] {
             new ChartColorStop(5, ChartColor.FromHex("#D9A441")), new ChartColorStop(40, ChartColor.FromHex("#B2182B"))
         }).WithLabels("Cold", "Freezing", "Warm").WithNoDataColor(colors.Border);
-        return Chart.Create().AddTileMap("Temperature", ChartTileMapCatalog.Get("us-states"),
+        return new Chart().TileMap("Temperature", ChartTileMapCatalog.Get("us-states"),
                 codes.Select((code, index) => new ChartRegionMapItem(code, values[index])), id: new ChartSeriesId("state-temperatures"))
             .Map(m => m.ShowLabels().ColorScale(scale));
     }

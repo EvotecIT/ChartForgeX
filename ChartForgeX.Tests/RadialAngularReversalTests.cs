@@ -19,7 +19,7 @@ public sealed class RadialAngularReversalTests {
         var points = angles.Select((angle, index) => new ChartPoint(angle, 25 + index * 10)).ToArray();
         var chart = Bare().Polar(p => p.GridShape(radar ? ChartPolarGridShape.Circle : ChartPolarGridShape.Polygon));
         chart.Options.ShowAxes = false; chart.Options.Polar.GridRingCount = 1; chart.Options.XAxis.TickCount = 4;
-        if (radar) chart.AddRadarLine("Signal", points); else chart.AddPolar("Signal", points);
+        if (radar) chart.RadarLine("Signal", points); else chart.Polar("Signal", points);
         chart.Series[0].PointColor(1, color).Markers(markers => markers.Radius = 6);
         var normal = Prepare(chart); chart.Options.XAxis.Reversed(); var reversed = Prepare(chart);
         var role = radar ? "radar-ring" : "polar-ring";
@@ -57,8 +57,8 @@ public sealed class RadialAngularReversalTests {
     public void RadarFormsReverseCategorySpokesCaptionsAndPointsTogether(bool reverseSecondaryRadius) {
         var color = ChartColor.FromHex("#2468AC");
         var chart = Bare().XLabels("North", "East", "South", "West").SecondaryYAxis(s => s.Bounds(0, 10))
-            .AddRadar("Observed", new[] { new ChartPoint(3, 60), new ChartPoint(1, 80), new ChartPoint(2, 50), new ChartPoint(4, 70) })
-            .AddRadarLine("Target", new[] { new ChartPoint(4, reverseSecondaryRadius ? 3 : 7), new ChartPoint(1, reverseSecondaryRadius ? 2 : 8), new ChartPoint(2, 5) });
+            .Radar("Observed", new[] { new ChartPoint(3, 60), new ChartPoint(1, 80), new ChartPoint(2, 50), new ChartPoint(4, 70) })
+            .RadarLine("Target", new[] { new ChartPoint(4, reverseSecondaryRadius ? 3 : 7), new ChartPoint(1, reverseSecondaryRadius ? 2 : 8), new ChartPoint(2, 5) });
         chart.Series[0].PointColor(0, color).PointLabel(0, "South source").Markers(markers => markers.Radius = 6);
         chart.Series[1].SecondaryAxis(); chart.Options.SecondaryYAxis.Reversed(reverseSecondaryRadius);
         var normal = Prepare(chart);
@@ -96,8 +96,8 @@ public sealed class RadialAngularReversalTests {
     public void ContinuousPolarMirrorsAuthoredRadiansWhileKeepingRawAnglesAndSelectedRadii(bool reverseSecondaryRadius) {
         var color = ChartColor.FromHex("#AB2345");
         var points = new[] { new ChartPoint(0, 80), new ChartPoint(Math.PI / 2, 60), new ChartPoint(-.7, 40), new ChartPoint(Math.PI * 2 + .35, 70) };
-        var chart = Bare().SecondaryYAxis(s => s.Bounds(0, 10)).AddPolar("Observed", points)
-            .AddPolar("Target", new[] { new ChartPoint(Math.PI / 2, reverseSecondaryRadius ? 4 : 6) });
+        var chart = Bare().SecondaryYAxis(s => s.Bounds(0, 10)).Polar("Observed", points)
+            .Polar("Target", new[] { new ChartPoint(Math.PI / 2, reverseSecondaryRadius ? 4 : 6) });
         chart.Options.XAxis.TickCount = 8;
         chart.Options.XAxis.LabelFormatter = angle => (angle * 180 / Math.PI).ToString("0", CultureInfo.InvariantCulture) + "°";
         chart.Series[0].PointColor(2, color).PointLabel(2, "Negative-angle source").Markers(markers => markers.Radius = 6);
@@ -133,8 +133,8 @@ public sealed class RadialAngularReversalTests {
             .RadialGeometry(new ChartRadialGeometryOptions(15, 375, .25));
         var columns = new[] { new ChartPoint(1, 60), new ChartPoint(3, 80), new ChartPoint(4, 40) };
         var radar = new[] { new ChartPoint(2, reverseSecondaryRadius ? 3 : 7), new ChartPoint(1, reverseSecondaryRadius ? 4 : 6), new ChartPoint(4, reverseSecondaryRadius ? 6 : 4) };
-        if (radarFirst) chart.AddRadarLine("Target", radar).AddRadialColumn("Observed", columns);
-        else chart.AddRadialColumn("Observed", columns).AddRadarLine("Target", radar);
+        if (radarFirst) chart.RadarLine("Target", radar).RadialColumn("Observed", columns);
+        else chart.RadialColumn("Observed", columns).RadarLine("Target", radar);
         var radarIndex = radarFirst ? 0 : 1;
         chart.Series[radarIndex].SecondaryAxis(); chart.Options.SecondaryYAxis.Reversed(reverseSecondaryRadius);
         chart.Options.XAxis.Reversed();
@@ -155,7 +155,7 @@ public sealed class RadialAngularReversalTests {
     public void PolarAreaReversesSlotsPatternsAndCaptionsWhileRetainingSquareRootRadiiAndZeroIdentity() {
         var color = ChartColor.FromHex("#2468AC");
         var chart = Bare().DataLabels().DataLabels(d => d.Placement(ChartDataLabelPlacement.Inside)).XLabels("North", "East", "South", "West")
-            .AddPolarArea("Revenue", new[] { new ChartPoint(4, 100), new ChartPoint(1, 25), new ChartPoint(3, 0), new ChartPoint(2, 64) });
+            .PolarArea("Revenue", new[] { new ChartPoint(4, 100), new ChartPoint(1, 25), new ChartPoint(3, 0), new ChartPoint(2, 64) });
         chart.Series[0].PointColor(0, color).PointLabel(1, "Small source").PointFillPattern(3, ChartFillPattern.Crosshatch);
         var normal = Prepare(chart); chart.Options.XAxis.Reversed(); var reversed = Prepare(chart);
         var before = normal.Scene.Nodes.OfType<VisualSceneSlice>().ToArray();
@@ -188,7 +188,7 @@ public sealed class RadialAngularReversalTests {
     [InlineData(1)]
     [InlineData(2)]
     public void PolarAreaAngularOrderDoesNotRequireRadarCategoryCount(int count) {
-        var chart = Bare().AddPolarArea("Revenue", Enumerable.Range(1, count).Select(index => new ChartPoint(index, index * 25)))
+        var chart = Bare().PolarArea("Revenue", Enumerable.Range(1, count).Select(index => new ChartPoint(index, index * 25)))
             .XAxis(axis => axis.Reversed());
         var slices = Prepare(chart).Scene.Nodes.OfType<VisualSceneSlice>().ToArray();
         Assert.Equal(count, slices.Length);
@@ -199,12 +199,12 @@ public sealed class RadialAngularReversalTests {
     [InlineData(false)]
     [InlineData(true)]
     public void PolarAreaRadiusReversalStillRejectsIndependentlyOfAngularOrder(bool reverseAngular) {
-        var chart = Bare().AddPolarArea("Revenue", new[] { new ChartPoint(1, 25), new ChartPoint(2, 100) });
+        var chart = Bare().PolarArea("Revenue", new[] { new ChartPoint(1, 25), new ChartPoint(2, 100) });
         chart.Options.XAxis.Reversed(reverseAngular); chart.Options.YAxis.Reversed();
         Assert.Throws<NotSupportedException>(() => Prepare(chart));
     }
 
-    private static Chart Bare() => Chart.Create().Size(600, 480).ShowHeader(false).Legend(false).DataLabels(false).YAxis(y => y.Bounds(0, 100));
+    private static Chart Bare() => new Chart().Size(600, 480).ShowHeader(false).Legend(false).DataLabels(false).YAxis(y => y.Bounds(0, 100));
     private static PreparedVisual Prepare(Chart chart) {
         var context = VisualExportRequest.ForChart(chart).Context;
         return chart.Prepare(new VisualRenderContext(context.Layout, context.Theme, context.ThemeMode,

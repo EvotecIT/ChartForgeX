@@ -11,8 +11,8 @@ public sealed class UnifiedThemeContractTests {
     public void ReusedThemeAndRetainedBuilderCannotMutateAnotherChart() {
         var original = VisualTheme.Graphite();
         var originalJson = original.ToJson();
-        var first = Chart.Create().Theme(original);
-        var second = Chart.Create().Theme(original);
+        var first = new Chart().Theme(original);
+        var second = new Chart().Theme(original);
         VisualThemeBuilder? retained = null;
         var authored = ChartColor.FromHex("#12345678");
 
@@ -65,8 +65,8 @@ public sealed class UnifiedThemeContractTests {
         Assert.Equal(ChartColor.FromHex("#34567890"), imported.Resolve(ThemeMode.Dark).Positive);
         Assert.Equal(ChartColor.FromHex("#10203040"), imported.Resolve(ThemeMode.Dark).Status.Pass.Fill);
         Assert.Equal(ChartColor.FromHex("#50607080"), imported.Resolve(ThemeMode.Dark).Status.Pass.Ink);
-        var chart = Chart.Create().Size(360, 240).Theme(imported)
-            .AddBar("Observed", new[] { new ChartPoint(1, 12), new ChartPoint(2, 18) });
+        var chart = new Chart().Size(360, 240).Theme(imported)
+            .Bar("Observed", new[] { new ChartPoint(1, 12), new ChartPoint(2, 18) });
         chart.Options.ShowPlotBackground = true;
         var scene = chart.Prepare(VisualExportRequest.ForChart(chart).Context).Scene;
         var surface = Assert.Single(scene.Nodes.OfType<VisualSceneRectangle>(), node => node.Role == "content-surface");
@@ -87,8 +87,8 @@ public sealed class UnifiedThemeContractTests {
             builder.Dark.Palette = new[] { ChartColor.FromHex("#33CCFF") };
             builder.Typography = new VisualTypography("serif", axisSize: 12, axisTitleSize: 18);
         });
-        var chart = Chart.Create().Title("Traffic").Size(360, 240).Theme(theme).ThemeMode(mode)
-            .DataLabels(false).AddBar("Observed", new[] { new ChartPoint(1, 12), new ChartPoint(2, 18) }, authored);
+        var chart = new Chart().Title("Traffic").Size(360, 240).Theme(theme).ThemeMode(mode)
+            .DataLabels(false).Bar("Observed", new[] { new ChartPoint(1, 12), new ChartPoint(2, 18) }, authored);
         var request = VisualExportRequest.ForChart(chart);
         var prepared = chart.Prepare(request.Context);
         var svg = prepared.ToSvg();

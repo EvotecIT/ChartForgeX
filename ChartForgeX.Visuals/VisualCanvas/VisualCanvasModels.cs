@@ -242,7 +242,10 @@ public sealed partial class VisualCanvas {
     private int _pngOutputScale = 1;
     private string _title = "ChartForgeX visual canvas";
 
-    private VisualCanvas(int width, int height) {
+    /// <summary>Creates a canvas of the given pixel size.</summary>
+    /// <param name="width">The canvas width.</param>
+    /// <param name="height">The canvas height.</param>
+    public VisualCanvas(int width, int height) {
         Width = width;
         Height = height;
     }
@@ -293,17 +296,8 @@ public sealed partial class VisualCanvas {
     /// <summary>Gets the ordered visual canvas layers.</summary>
     public IReadOnlyList<VisualCanvasLayer> Layers => _layers;
 
-    /// <summary>Creates a fixed-size visual canvas.</summary>
-    public static VisualCanvas Create(int width, int height) => new(width, height);
-
-    /// <summary>Creates a 1200 by 630 social preview canvas.</summary>
-    public static VisualCanvas CreateSocialPreview() => new(1200, 630);
-
-    /// <summary>Creates a 1920 by 1080 desktop wallpaper canvas.</summary>
-    public static VisualCanvas CreateDesktopWallpaper() => new(1920, 1080);
-
     /// <summary>Adds a layer to the canvas.</summary>
-    public VisualCanvas AddLayer(VisualCanvasLayer layer) {
+    public VisualCanvas Layer(VisualCanvasLayer layer) {
         if (layer == null) throw new ArgumentNullException(nameof(layer));
         _layers.Add(layer);
         return this;
@@ -316,37 +310,37 @@ public sealed partial class VisualCanvas {
     public VisualCanvasLayoutReport AnalyzeLayout() => VisualCanvasLayoutAnalyzer.Analyze(this);
 
     /// <summary>Adds a plain text layer using the canvas primary foreground at render time.</summary>
-    public VisualCanvas AddText(double x, double y, double width, string text, double fontSize, TextAlignment alignment = TextAlignment.Left, bool emphasized = false) =>
-        AddLayer(new VisualCanvasTextLayer(x, y, width, text, fontSize) { Alignment = alignment, Emphasized = emphasized });
+    public VisualCanvas Text(double x, double y, double width, string text, double fontSize, TextAlignment alignment = TextAlignment.Left, bool emphasized = false) =>
+        Layer(new VisualCanvasTextLayer(x, y, width, text, fontSize) { Alignment = alignment, Emphasized = emphasized });
 
     /// <summary>Adds a plain text layer with an explicit color.</summary>
-    public VisualCanvas AddText(double x, double y, double width, string text, double fontSize, ChartColor color, TextAlignment alignment = TextAlignment.Left, bool emphasized = false) =>
-        AddLayer(new VisualCanvasTextLayer(x, y, width, text, fontSize, color) { Alignment = alignment, Emphasized = emphasized });
+    public VisualCanvas Text(double x, double y, double width, string text, double fontSize, ChartColor color, TextAlignment alignment = TextAlignment.Left, bool emphasized = false) =>
+        Layer(new VisualCanvasTextLayer(x, y, width, text, fontSize, color) { Alignment = alignment, Emphasized = emphasized });
 
     /// <summary>Adds a plain text layer using anchor-based placement and the canvas primary foreground.</summary>
-    public VisualCanvas AddText(VisualCanvasPlacement placement, double width, string text, double fontSize, TextAlignment alignment = TextAlignment.Left, bool emphasized = false) {
+    public VisualCanvas Text(VisualCanvasPlacement placement, double width, string text, double fontSize, TextAlignment alignment = TextAlignment.Left, bool emphasized = false) {
         var bounds = ResolvePlacement(placement, width, Math.Max(1, fontSize * 1.25));
-        return AddText(bounds.X, bounds.Y, bounds.Width, text, fontSize, alignment, emphasized);
+        return Text(bounds.X, bounds.Y, bounds.Width, text, fontSize, alignment, emphasized);
     }
 
     /// <summary>Adds a plain text layer using anchor-based placement and an explicit color.</summary>
-    public VisualCanvas AddText(VisualCanvasPlacement placement, double width, string text, double fontSize, ChartColor color, TextAlignment alignment = TextAlignment.Left, bool emphasized = false) {
+    public VisualCanvas Text(VisualCanvasPlacement placement, double width, string text, double fontSize, ChartColor color, TextAlignment alignment = TextAlignment.Left, bool emphasized = false) {
         var bounds = ResolvePlacement(placement, width, Math.Max(1, fontSize * 1.25));
-        return AddText(bounds.X, bounds.Y, bounds.Width, text, fontSize, color, alignment, emphasized);
+        return Text(bounds.X, bounds.Y, bounds.Width, text, fontSize, color, alignment, emphasized);
     }
 
     /// <summary>Adds a multi-color hero title layer.</summary>
-    public VisualCanvas AddHeroTitle(double x, double y, double width, double fontSize, IEnumerable<VisualCanvasTextRun> runs, TextAlignment alignment = TextAlignment.Center) =>
-        AddLayer(new VisualCanvasHeroTitleLayer(x, y, width, fontSize, runs) { Alignment = alignment });
+    public VisualCanvas HeroTitle(double x, double y, double width, double fontSize, IEnumerable<VisualCanvasTextRun> runs, TextAlignment alignment = TextAlignment.Center) =>
+        Layer(new VisualCanvasHeroTitleLayer(x, y, width, fontSize, runs) { Alignment = alignment });
 
     /// <summary>Adds a multi-color hero title layer using anchor-based placement.</summary>
-    public VisualCanvas AddHeroTitle(VisualCanvasPlacement placement, double width, double fontSize, IEnumerable<VisualCanvasTextRun> runs, TextAlignment alignment = TextAlignment.Center) {
+    public VisualCanvas HeroTitle(VisualCanvasPlacement placement, double width, double fontSize, IEnumerable<VisualCanvasTextRun> runs, TextAlignment alignment = TextAlignment.Center) {
         var bounds = ResolvePlacement(placement, width, Math.Max(1, fontSize * 1.25));
-        return AddHeroTitle(bounds.X, bounds.Y, bounds.Width, fontSize, runs, alignment);
+        return HeroTitle(bounds.X, bounds.Y, bounds.Width, fontSize, runs, alignment);
     }
 
     /// <summary>Adds a key/value text block with measured columns and wrapped values.</summary>
-    public VisualCanvas AddKeyValueBlock(double x, double y, double width, IEnumerable<VisualCanvasKeyValueItem> items, double labelFontSize = 16, double valueFontSize = 16, double columnGap = 24, double rowGap = 4, double? labelWidth = null, double? valueWrapWidth = null, ChartColor? labelColor = null, ChartColor? valueColor = null, string? fontFamilyName = null) {
+    public VisualCanvas KeyValueBlock(double x, double y, double width, IEnumerable<VisualCanvasKeyValueItem> items, double labelFontSize = 16, double valueFontSize = 16, double columnGap = 24, double rowGap = 4, double? labelWidth = null, double? valueWrapWidth = null, ChartColor? labelColor = null, ChartColor? valueColor = null, string? fontFamilyName = null) {
         var layer = new VisualCanvasKeyValueBlockLayer(x, y, width, 1, items) {
             LabelFontSize = labelFontSize,
             ValueFontSize = valueFontSize,
@@ -359,11 +353,11 @@ public sealed partial class VisualCanvas {
             FontFamilyName = fontFamilyName ?? string.Empty
         };
         layer.Height = layer.MeasureHeight(this);
-        return AddLayer(layer);
+        return Layer(layer);
     }
 
     /// <summary>Adds a key/value text block with measured columns and wrapped values using anchor-based placement.</summary>
-    public VisualCanvas AddKeyValueBlock(VisualCanvasPlacement placement, double width, IEnumerable<VisualCanvasKeyValueItem> items, double labelFontSize = 16, double valueFontSize = 16, double columnGap = 24, double rowGap = 4, double? labelWidth = null, double? valueWrapWidth = null, ChartColor? labelColor = null, ChartColor? valueColor = null, string? fontFamilyName = null) {
+    public VisualCanvas KeyValueBlock(VisualCanvasPlacement placement, double width, IEnumerable<VisualCanvasKeyValueItem> items, double labelFontSize = 16, double valueFontSize = 16, double columnGap = 24, double rowGap = 4, double? labelWidth = null, double? valueWrapWidth = null, ChartColor? labelColor = null, ChartColor? valueColor = null, string? fontFamilyName = null) {
         var layer = new VisualCanvasKeyValueBlockLayer(0, 0, width, 1, items) {
             LabelFontSize = labelFontSize,
             ValueFontSize = valueFontSize,
@@ -379,21 +373,21 @@ public sealed partial class VisualCanvas {
         layer.X = bounds.X;
         layer.Y = bounds.Y;
         layer.Height = bounds.Height;
-        return AddLayer(layer);
+        return Layer(layer);
     }
 
     /// <summary>Adds a reusable information tile.</summary>
-    public VisualCanvas AddInfoTile(double x, double y, double width, double height, string iconText, string label, string value, string? detail = null, ChartColor? accent = null, double? progress = null, VisualCanvasInfoTileSurfaceStyle surfaceStyle = VisualCanvasInfoTileSurfaceStyle.Glass, Icon? icon = null, VisualCanvasInfoTileMiniChartKind miniChartKind = VisualCanvasInfoTileMiniChartKind.None, IEnumerable<double>? miniChartValues = null, double? miniChartMaximum = null, VisualCanvasTextFitPolicy textFitPolicy = VisualCanvasTextFitPolicy.Auto, VisualCanvasInfoTileTextOptions? textOptions = null) =>
+    public VisualCanvas InfoTile(double x, double y, double width, double height, string iconText, string label, string value, string? detail = null, ChartColor? accent = null, double? progress = null, VisualCanvasInfoTileSurfaceStyle surfaceStyle = VisualCanvasInfoTileSurfaceStyle.Glass, Icon? icon = null, VisualCanvasInfoTileMiniChartKind miniChartKind = VisualCanvasInfoTileMiniChartKind.None, IEnumerable<double>? miniChartValues = null, double? miniChartMaximum = null, VisualCanvasTextFitPolicy textFitPolicy = VisualCanvasTextFitPolicy.Auto, VisualCanvasInfoTileTextOptions? textOptions = null) =>
         AddInfoTileLayer(x, y, width, height, iconText, label, value, detail, accent, progress, surfaceStyle, icon, miniChartKind, miniChartValues, miniChartMaximum, textFitPolicy, textOptions);
 
     /// <summary>Adds a reusable information tile using anchor-based placement.</summary>
-    public VisualCanvas AddInfoTile(VisualCanvasPlacement placement, double width, double height, string iconText, string label, string value, string? detail = null, ChartColor? accent = null, double? progress = null, VisualCanvasInfoTileSurfaceStyle surfaceStyle = VisualCanvasInfoTileSurfaceStyle.Glass, Icon? icon = null, VisualCanvasInfoTileMiniChartKind miniChartKind = VisualCanvasInfoTileMiniChartKind.None, IEnumerable<double>? miniChartValues = null, double? miniChartMaximum = null, VisualCanvasTextFitPolicy textFitPolicy = VisualCanvasTextFitPolicy.Auto, VisualCanvasInfoTileTextOptions? textOptions = null) {
+    public VisualCanvas InfoTile(VisualCanvasPlacement placement, double width, double height, string iconText, string label, string value, string? detail = null, ChartColor? accent = null, double? progress = null, VisualCanvasInfoTileSurfaceStyle surfaceStyle = VisualCanvasInfoTileSurfaceStyle.Glass, Icon? icon = null, VisualCanvasInfoTileMiniChartKind miniChartKind = VisualCanvasInfoTileMiniChartKind.None, IEnumerable<double>? miniChartValues = null, double? miniChartMaximum = null, VisualCanvasTextFitPolicy textFitPolicy = VisualCanvasTextFitPolicy.Auto, VisualCanvasInfoTileTextOptions? textOptions = null) {
         var bounds = ResolvePlacement(placement, width, height);
-        return AddInfoTile(bounds.X, bounds.Y, bounds.Width, bounds.Height, iconText, label, value, detail, accent, progress, surfaceStyle, icon, miniChartKind, miniChartValues, miniChartMaximum, textFitPolicy, textOptions);
+        return InfoTile(bounds.X, bounds.Y, bounds.Width, bounds.Height, iconText, label, value, detail, accent, progress, surfaceStyle, icon, miniChartKind, miniChartValues, miniChartMaximum, textFitPolicy, textOptions);
     }
 
     private VisualCanvas AddInfoTileLayer(double x, double y, double width, double height, string iconText, string label, string value, string? detail, ChartColor? accent, double? progress, VisualCanvasInfoTileSurfaceStyle surfaceStyle, Icon? icon, VisualCanvasInfoTileMiniChartKind miniChartKind, IEnumerable<double>? miniChartValues, double? miniChartMaximum, VisualCanvasTextFitPolicy textFitPolicy, VisualCanvasInfoTileTextOptions? textOptions) {
-        return AddLayer(new VisualCanvasInfoTileLayer(x, y, width, height, iconText, label, value) {
+        return Layer(new VisualCanvasInfoTileLayer(x, y, width, height, iconText, label, value) {
             Detail = detail ?? string.Empty,
             Accent = accent,
             Progress = progress,
@@ -408,15 +402,15 @@ public sealed partial class VisualCanvas {
     }
 
     /// <summary>Adds a central icon or logo badge.</summary>
-    public VisualCanvas AddHeroBadge(double x, double y, double width, double height, string symbol, ChartColor? accent = null) =>
-        AddHeroBadge(x, y, width, height, symbol, accent, null, null, 0, 0, VisualCanvasImageFit.Contain, 10, 1);
+    public VisualCanvas HeroBadge(double x, double y, double width, double height, string symbol, ChartColor? accent = null) =>
+        HeroBadge(x, y, width, height, symbol, accent, null, null, 0, 0, VisualCanvasImageFit.Contain, 10, 1);
 
     /// <summary>Adds a central icon or logo badge with optional image content.</summary>
     /// <remarks>Pixel arrays are borrowed. With paired imageHref and imageRgba inputs, the caller maintains SVG/PNG equivalence. An imageHref alone is never fetched for PNG output; use the typed RGBA overload for an independent bitmap snapshot.</remarks>
-    public VisualCanvas AddHeroBadge(double x, double y, double width, double height, string symbol, ChartColor? accent, string? imageHref, byte[]? imageRgba = null, int imageSourceWidth = 0, int imageSourceHeight = 0, VisualCanvasImageFit imageFit = VisualCanvasImageFit.Contain, double imagePadding = 10, double imageOpacity = 1) {
+    public VisualCanvas HeroBadge(double x, double y, double width, double height, string symbol, ChartColor? accent, string? imageHref, byte[]? imageRgba = null, int imageSourceWidth = 0, int imageSourceHeight = 0, VisualCanvasImageFit imageFit = VisualCanvasImageFit.Contain, double imagePadding = 10, double imageOpacity = 1) {
         ValidateEnum(imageFit, nameof(imageFit));
         if (imageRgba != null && (imageSourceWidth <= 0 || imageSourceHeight <= 0)) throw new ArgumentOutOfRangeException(nameof(imageSourceWidth), "Hero badge image layers require positive imageSourceWidth and imageSourceHeight.");
-        return AddLayer(new VisualCanvasHeroBadgeLayer(x, y, width, height, symbol) {
+        return Layer(new VisualCanvasHeroBadgeLayer(x, y, width, height, symbol) {
             Accent = accent,
             ImageHref = imageHref ?? string.Empty,
             ImageRgba = imageRgba,
@@ -429,39 +423,39 @@ public sealed partial class VisualCanvas {
     }
 
     /// <summary>Adds a central icon or logo badge using anchor-based placement.</summary>
-    public VisualCanvas AddHeroBadge(VisualCanvasPlacement placement, double width, double height, string symbol, ChartColor? accent = null) {
+    public VisualCanvas HeroBadge(VisualCanvasPlacement placement, double width, double height, string symbol, ChartColor? accent = null) {
         var bounds = ResolvePlacement(placement, width, height);
-        return AddHeroBadge(bounds.X, bounds.Y, bounds.Width, bounds.Height, symbol, accent);
+        return HeroBadge(bounds.X, bounds.Y, bounds.Width, bounds.Height, symbol, accent);
     }
 
     /// <summary>Adds a central icon or logo badge with optional image content using anchor-based placement.</summary>
-    public VisualCanvas AddHeroBadge(VisualCanvasPlacement placement, double width, double height, string symbol, ChartColor? accent, string? imageHref, byte[]? imageRgba = null, int imageSourceWidth = 0, int imageSourceHeight = 0, VisualCanvasImageFit imageFit = VisualCanvasImageFit.Contain, double imagePadding = 10, double imageOpacity = 1) {
+    public VisualCanvas HeroBadge(VisualCanvasPlacement placement, double width, double height, string symbol, ChartColor? accent, string? imageHref, byte[]? imageRgba = null, int imageSourceWidth = 0, int imageSourceHeight = 0, VisualCanvasImageFit imageFit = VisualCanvasImageFit.Contain, double imagePadding = 10, double imageOpacity = 1) {
         var bounds = ResolvePlacement(placement, width, height);
-        return AddHeroBadge(bounds.X, bounds.Y, bounds.Width, bounds.Height, symbol, accent, imageHref, imageRgba, imageSourceWidth, imageSourceHeight, imageFit, imagePadding, imageOpacity);
+        return HeroBadge(bounds.X, bounds.Y, bounds.Width, bounds.Height, symbol, accent, imageHref, imageRgba, imageSourceWidth, imageSourceHeight, imageFit, imagePadding, imageOpacity);
     }
 
     /// <summary>Adds an image layer from an SVG resource reference, borrowed RGBA pixels, or an explicit pair of vector and raster representations.</summary>
     /// <remarks>RGBA-only input is embedded as PNG in SVG output. With both inputs, SVG uses <paramref name="href"/> and PNG uses <paramref name="rgba"/>; the caller maintains their equivalence. Href-only input is an SVG resource path and produces a PNG placeholder; renderers never fetch it. Use the typed RGBA overload for an independent bitmap snapshot.</remarks>
-    public VisualCanvas AddImage(double x, double y, double width, double height, string? href = null, byte[]? rgba = null, int sourceWidth = 0, int sourceHeight = 0, double opacity = 1, VisualCanvasImageFit fit = VisualCanvasImageFit.Stretch) {
+    public VisualCanvas Image(double x, double y, double width, double height, string? href = null, byte[]? rgba = null, int sourceWidth = 0, int sourceHeight = 0, double opacity = 1, VisualCanvasImageFit fit = VisualCanvasImageFit.Stretch) {
         if (rgba != null && (sourceWidth <= 0 || sourceHeight <= 0)) throw new ArgumentOutOfRangeException(nameof(sourceWidth), "RGBA image layers require positive sourceWidth and sourceHeight.");
         ValidateEnum(fit, nameof(fit));
-        return AddLayer(new VisualCanvasImageLayer(x, y, width, height) { Href = href ?? string.Empty, Rgba = rgba, SourceWidth = sourceWidth, SourceHeight = sourceHeight, Opacity = opacity, Fit = fit });
+        return Layer(new VisualCanvasImageLayer(x, y, width, height) { Href = href ?? string.Empty, Rgba = rgba, SourceWidth = sourceWidth, SourceHeight = sourceHeight, Opacity = opacity, Fit = fit });
     }
 
     /// <summary>Adds an image layer using anchor-based placement.</summary>
-    public VisualCanvas AddImage(VisualCanvasPlacement placement, double width, double height, string? href = null, byte[]? rgba = null, int sourceWidth = 0, int sourceHeight = 0, double opacity = 1, VisualCanvasImageFit fit = VisualCanvasImageFit.Stretch) {
+    public VisualCanvas Image(VisualCanvasPlacement placement, double width, double height, string? href = null, byte[]? rgba = null, int sourceWidth = 0, int sourceHeight = 0, double opacity = 1, VisualCanvasImageFit fit = VisualCanvasImageFit.Stretch) {
         var bounds = ResolvePlacement(placement, width, height);
-        return AddImage(bounds.X, bounds.Y, bounds.Width, bounds.Height, href, rgba, sourceWidth, sourceHeight, opacity, fit);
+        return Image(bounds.X, bounds.Y, bounds.Width, bounds.Height, href, rgba, sourceWidth, sourceHeight, opacity, fit);
     }
 
     /// <summary>Adds a compact feature strip.</summary>
-    public VisualCanvas AddFeatureStrip(double x, double y, double width, double height, IEnumerable<VisualCanvasFeatureItem> items) =>
-        AddLayer(new VisualCanvasFeatureStripLayer(x, y, width, height, items));
+    public VisualCanvas FeatureStrip(double x, double y, double width, double height, IEnumerable<VisualCanvasFeatureItem> items) =>
+        Layer(new VisualCanvasFeatureStripLayer(x, y, width, height, items));
 
     /// <summary>Adds a compact feature strip using anchor-based placement.</summary>
-    public VisualCanvas AddFeatureStrip(VisualCanvasPlacement placement, double width, double height, IEnumerable<VisualCanvasFeatureItem> items) {
+    public VisualCanvas FeatureStrip(VisualCanvasPlacement placement, double width, double height, IEnumerable<VisualCanvasFeatureItem> items) {
         var bounds = ResolvePlacement(placement, width, height);
-        return AddFeatureStrip(bounds.X, bounds.Y, bounds.Width, bounds.Height, items);
+        return FeatureStrip(bounds.X, bounds.Y, bounds.Width, bounds.Height, items);
     }
 
     internal static void ValidateEnum<TEnum>(TEnum value, string parameterName) where TEnum : struct, Enum {

@@ -27,7 +27,7 @@ public sealed class ArtifactHtmlSizingTests {
         if (route == "decorated") artifact = artifact.ToWatermarkedArtifact(VisualWatermark.FromText("REVIEW"));
         var html = route == "trusted-svg"
             ? artifact.ToWatermarkedHtmlPage(artifact.ToSvg(), VisualWatermark.FromText("REVIEW"))
-            : artifact.ToHtmlPage();
+            : artifact.ToHtml();
         await using var session = await InteractiveChartBrowser.OpenAsync(html, width, 620);
         var host = session.Page.Locator(".chartforgex-visual-artifact");
         Assert.Equal("region", await host.GetAttributeAsync("role"));
@@ -59,15 +59,15 @@ public sealed class ArtifactHtmlSizingTests {
     public async Task HostCanPreserveAnotherFamilyWithoutChangingItsAutomaticSizing(string family, bool trustedWatermarkedSvg) {
         if (!InteractiveChartBrowser.Enabled) return;
         var artifact = family == "topology"
-            ? TopologyChart.Create().Viewport(new TopologyViewport(960, 560)).Title("Service path")
-                .AddAutoNode("A", "Receive").AddAutoNode("B", "Store").AddEdge("link", "A", "B").ToVisualArtifact()
-            : Chart.Create().Size(960, 560).Title("Results")
-                .AddBar("Counts", new[] { new ChartPoint(1, 2), new ChartPoint(2, 3) }).ToVisualArtifact();
-        var defaultHtml = artifact.ToHtmlPage();
+            ? new TopologyChart().Viewport(new TopologyViewport(960, 560)).Title("Service path")
+                .Node("A", "Receive").Node("B", "Store").Edge("link", "A", "B").ToVisualArtifact()
+            : new Chart().Size(960, 560).Title("Results")
+                .Bar("Counts", new[] { new ChartPoint(1, 2), new ChartPoint(2, 3) }).ToVisualArtifact();
+        var defaultHtml = artifact.ToHtml();
         var options = new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.PreserveSize };
         var html = trustedWatermarkedSvg
             ? artifact.ToWatermarkedHtmlPage(options, artifact.ToSvg(), VisualWatermark.FromText("REVIEW"))
-            : artifact.ToHtmlPage(options);
+            : artifact.ToHtml(options);
         await using var session = await InteractiveChartBrowser.OpenAsync(html, 320, 620);
         Assert.True(await session.Page.Locator(".chartforgex-visual-artifact").EvaluateAsync<bool>("element => element.scrollWidth > element.clientWidth"));
         Assert.True(await session.Page.EvaluateAsync<bool>("() => document.documentElement.scrollWidth <= innerWidth"));
@@ -77,7 +77,7 @@ public sealed class ArtifactHtmlSizingTests {
         await session.Page.EmulateMediaAsync(new PageEmulateMediaOptions { Media = Media.Screen });
         await session.Page.SetContentAsync(defaultHtml);
         Assert.True(await session.Page.Locator("svg").EvaluateAsync<bool>("element => element.getBoundingClientRect().width <= innerWidth"));
-        Assert.Equal(defaultHtml, artifact.ToHtmlPage());
+        Assert.Equal(defaultHtml, artifact.ToHtml());
         InteractiveChartBrowser.AssertNoConsoleErrors(session);
     }
 
@@ -86,7 +86,7 @@ public sealed class ArtifactHtmlSizingTests {
     [InlineData(VisualArtifactHtmlSizing.FitToWidth)]
     public async Task HostSizingLeavesNestedSvgConstraintsIntact(VisualArtifactHtmlSizing sizing) {
         if (!InteractiveChartBrowser.Enabled) return;
-        var artifact = Chart.Create().Size(960, 560).AddBar("Counts", new[] { new ChartPoint(1, 2) }).ToVisualArtifact();
+        var artifact = new Chart().Size(960, 560).Bar("Counts", new[] { new ChartPoint(1, 2) }).ToVisualArtifact();
         const string svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"960\" height=\"560\" viewBox=\"0 0 960 560\" style=\"max-width:100%\"><svg id=\"nested\" x=\"20\" y=\"20\" width=\"200\" height=\"100\" style=\"max-width:60px\"><rect width=\"200\" height=\"100\" fill=\"#2563eb\"/></svg></svg>";
         var html = artifact.ToWatermarkedHtmlPage(new VisualArtifactRenderOptions { HtmlSizing = sizing }, svg, VisualWatermark.FromText("REVIEW"));
         await using var session = await InteractiveChartBrowser.OpenAsync(html, 320, 620);
@@ -110,7 +110,7 @@ public sealed class ArtifactHtmlSizingTests {
         var png = artifact.ToPng();
         var options = new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.FitToWidth };
         var mark = VisualWatermark.FromText("REVIEW");
-        var html = trustedWatermarkedSvg ? artifact.ToWatermarkedHtmlPage(options, svg, mark) : artifact.ToHtmlPage(options);
+        var html = trustedWatermarkedSvg ? artifact.ToWatermarkedHtmlPage(options, svg, mark) : artifact.ToHtml(options);
         Assert.Equal(svg, artifact.ToSvg(options));
         Assert.Equal(png, artifact.ToPng(options));
         Assert.Contains(trustedWatermarkedSvg ? artifact.ToWatermarkedSvg(svg, mark) : svg, html);

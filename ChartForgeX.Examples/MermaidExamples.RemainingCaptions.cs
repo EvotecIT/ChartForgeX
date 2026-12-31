@@ -7,8 +7,8 @@ internal static partial class MermaidExamples {
             foreach (var variant in new[] { "compact", "wide" }) foreach (var mode in new[] { ThemeMode.Light, ThemeMode.Dark }) {
                 var artifact = MermaidRemainingCaptionRolesExample.Create(family, variant, mode, ExampleTypography.FontFamily);
                 var stem = Path.Combine(output, "remaining-caption-" + family + "-" + variant + "-" + mode.ToString().ToLowerInvariant());
-                artifact.SaveSvg(stem + ".svg"); File.WriteAllBytes(stem + ".png", artifact.ToPng());
-                File.WriteAllText(stem + ".html", ExampleTypography.EmbedInHtml(artifact.ToHtmlPage(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.PreserveSize })));
+                artifact.Save(stem + ".svg"); File.WriteAllBytes(stem + ".png", artifact.ToPng());
+                File.WriteAllText(stem + ".html", ExampleTypography.EmbedInHtml(artifact.ToHtml(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.PreserveSize })));
                 File.WriteAllText(stem + ".json", artifact.ToInterchangeJson());
                 File.WriteAllText(stem + ".csharp.txt", ExampleRecipeSource.EmitRemainingCaptionRoles(family, variant, mode));
                 File.WriteAllText(stem + ".mmd", MermaidRemainingCaptionRolesExample.Source(family));

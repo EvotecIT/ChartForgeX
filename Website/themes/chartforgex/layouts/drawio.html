@@ -31,8 +31,8 @@ var diagram = DrawioDocument.Load(input);
 var rendered = diagram.Pages[0].Render(
     new DrawioRenderOptions { RequireLossless = true });
 
-rendered.Artifact.SaveSvg("release-review.svg");
-rendered.Artifact.SavePng("release-review.png");</code></pre>
+rendered.Artifact.Save("release-review.svg");
+rendered.Artifact.Save("release-review.png");</code></pre>
     </figure>
     <figure class="cfx-output cfx-pair__output">
       <figcaption><span class="cfx-output__file">release-review.svg</span><span>{{ d.kb }} KB, rendered by ChartForgeX</span></figcaption>

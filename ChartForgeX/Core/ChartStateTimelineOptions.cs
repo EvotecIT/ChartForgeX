@@ -36,7 +36,7 @@ public sealed class ChartStateTimelineOptions {
     /// <summary>
     /// Gets the nested lane groups shared by state timeline and Gantt lanes, in registration order. A lane whose group matches a
     /// registered ID is listed under that group and every ancestor; any other group text keeps the single-level header.
-    /// Use <see cref="Chart.AddLaneGroup(string, string, string, bool)"/> so parents are validated.
+    /// Use <see cref="Chart.LaneGroup(string, string, string, bool)"/> so parents are validated.
     /// </summary>
     public List<ChartLaneGroup> Groups { get; private set; } = new();
 

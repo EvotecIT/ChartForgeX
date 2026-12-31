@@ -187,8 +187,6 @@ internal sealed class SvgElement : SvgNode {
         return true;
     }
 
-    public SvgElement AddElement(SvgElement? element) => Add(element);
-
     public SvgElement Element(string name, Action<SvgElement>? configure = null) {
         var element = new SvgElement(name);
         configure?.Invoke(element);

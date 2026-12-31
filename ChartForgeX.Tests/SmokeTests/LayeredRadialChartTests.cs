@@ -10,10 +10,10 @@ namespace ChartForgeX.Tests;
 
 internal static partial class SmokeTests {
     private static void LayeredRadialSeriesRenderIndependentArcLayers() {
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Size(560, 560)
             .FormatValuesBy(value => value.ToString("0", CultureInfo.InvariantCulture) + " kcal")
-            .AddLayeredRadial("Calories left", layers => layers
+            .LayeredRadial("Calories left", layers => layers
                 .Add("Available area", 100, color: ChartColor.FromHex("#F1F2F6"), configure: layer => layer
                     .RadiusRatio(1).StrokeRatio(0.18)
                     .LineCap(ChartRadialLayerCap.Butt))

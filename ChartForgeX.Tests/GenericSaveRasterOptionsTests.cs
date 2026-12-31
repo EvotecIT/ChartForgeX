@@ -53,15 +53,15 @@ public sealed class GenericSaveRasterOptionsTests {
     }
 
     private static Action<string, RasterImageOptions> CreateSave(string surface) {
-        var chart = Chart.Create().Size(320, 220).Title("Ready")
-            .AddLine("Results", new[] { new ChartPoint(0, 1), new ChartPoint(1, 3) });
-        IVisualBlock block = MetricCard.Create().Size(180, 100).Metric("Ready", 42);
+        var chart = new Chart().Size(320, 220).Title("Ready")
+            .Line("Results", new[] { new ChartPoint(0, 1), new ChartPoint(1, 3) });
+        IVisualBlock block = new MetricCard().Size(180, 100).Metric("Ready", 42);
         return surface switch {
             "chart" => chart.Save,
-            "chart-grid" => ChartGrid.Create().Add(chart).Save,
+            "chart-grid" => new ChartGrid().Add(chart).Save,
             "block" => block.Save,
-            "visual-grid" => VisualGrid.Create().PanelSize(180, 100).Add(block).Save,
-            "canvas" => VisualCanvas.Create(180, 100).Save,
+            "visual-grid" => new VisualGrid().PanelSize(180, 100).Add(block).Save,
+            "canvas" => new VisualCanvas(180, 100).Save,
             _ => throw new ArgumentOutOfRangeException(nameof(surface))
         };
     }

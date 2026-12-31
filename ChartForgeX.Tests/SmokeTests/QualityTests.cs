@@ -11,7 +11,7 @@ namespace ChartForgeX.Tests;
 
 internal static partial class SmokeTests {
     private static void HtmlPageIsStatic() {
-        var html = SampleChart().ToHtmlPage();
+        var html = SampleChart().ToHtml();
         Assert(html.Contains("<!doctype html>", StringComparison.OrdinalIgnoreCase), "HTML page should include a document type.");
         Assert(html.Contains("<svg", StringComparison.Ordinal), "HTML page should include inline SVG.");
         Assert(!html.Contains("<script", StringComparison.OrdinalIgnoreCase), "Static HTML renderer should not emit JavaScript.");
@@ -20,10 +20,10 @@ internal static partial class SmokeTests {
     private static void RenderedMarkupStaysSelfContained() {
         var chart = SampleChart();
         AssertSelfContainedMarkup(chart.ToSvg(), "SVG output");
-        AssertSelfContainedMarkup(chart.ToHtmlPage(), "HTML page output");
+        AssertSelfContainedMarkup(chart.ToHtml(), "HTML page output");
         AssertSelfContainedMarkup(chart.ToHtmlFragment(), "HTML fragment output");
-        AssertSelfContainedMarkup(Chart.Create().Title("Radar").XLabels("A", "B", "C").AddRadar("Values", Points(80, 60, 90)).ToSvg(), "radar SVG output");
-        AssertSelfContainedMarkup(Chart.Create().Title("Funnel").XLabels("A", "B", "C").AddFunnel("Values", Points(90, 60, 30)).ToHtmlPage(), "funnel HTML output");
+        AssertSelfContainedMarkup(new Chart().Title("Radar").XLabels("A", "B", "C").Radar("Values", Points(80, 60, 90)).ToSvg(), "radar SVG output");
+        AssertSelfContainedMarkup(new Chart().Title("Funnel").XLabels("A", "B", "C").Funnel("Values", Points(90, 60, 30)).ToHtml(), "funnel HTML output");
     }
 
     private static void PngIsValid() {
@@ -42,40 +42,40 @@ internal static partial class SmokeTests {
     private static void SvgAndPngPreserveRequestedDimensionsAcrossChartKinds() {
         var timelineStart = new DateTime(2026, 1, 1);
         var charts = new[] {
-            Chart.Create().Size(640, 360).AddLine("Line", Points(10, 20, 16)),
-            Chart.Create().Size(640, 360).AddStepArea("Step area", Points(10, 20, 16)),
-            Chart.Create().Size(640, 360).XLabels("A", "B", "C").AddBar("Bar", Points(10, 20, 16)),
-            Chart.Create().Size(640, 360).AddScatter("Scatter", Points(10, 20, 16)).AddTrendLine("Trend", Points(10, 20, 16)),
-            Chart.Create().Size(640, 360).XLabels("A", "B", "C").AddHorizontalBar("Horizontal", Points(10, 20, 16)),
-            Chart.Create().Size(640, 360).AddBubble("Bubble", new[] { new ChartBubble(1, 10, 6), new ChartBubble(2, 20, 16), new ChartBubble(3, 16, 28) }),
-            Chart.Create().Size(640, 360).AddErrorBar("Error", new[] { new ChartErrorBar(1, 10, yBounds: new ChartErrorBounds(8, 14)), new ChartErrorBar(2, 20, yBounds: new ChartErrorBounds(17, 23)), new ChartErrorBar(3, 16, yBounds: new ChartErrorBounds(13, 22)) }),
-            Chart.Create().Size(640, 360).AddCandlestick("Candles", new[] { new ChartCandlestick(1, 10, 14, 8, 12), new ChartCandlestick(2, 20, 23, 17, 18), new ChartCandlestick(3, 16, 22, 13, 21) }),
-            Chart.Create().Size(640, 360).AddOhlc("OHLC", new[] { new ChartCandlestick(1, 10, 14, 8, 12), new ChartCandlestick(2, 20, 23, 17, 18), new ChartCandlestick(3, 16, 22, 13, 21) }),
-            Chart.Create().Size(640, 360).AddRangeBand("Band", new[] { new ChartRangeBand(1, 8, 14), new ChartRangeBand(2, 17, 23), new ChartRangeBand(3, 13, 22) }),
-            Chart.Create().Size(640, 360).AddRangeArea("Area", new[] { new ChartRangeBand(1, 8, 14), new ChartRangeBand(2, 17, 23), new ChartRangeBand(3, 13, 22) }),
-            Chart.Create().Size(640, 360).AddStackedArea("Passed", Points(10, 20, 16)).AddStackedArea("Warnings", Points(2, 4, 3)),
-            Chart.Create().Size(640, 360).AddSlope("Current", 42, 88).AddSlope("Target", 58, 94),
-            Chart.Create().Size(640, 360).AddDumbbell("Dumbbell", new[] { new ChartDumbbell(1, 8, 14), new ChartDumbbell(2, 17, 23), new ChartDumbbell(3, 13, 22) }),
-            Chart.Create().Size(640, 360).AddPareto("Pareto", new[] { new ChartParetoItem("A", 50), new ChartParetoItem("B", 30), new ChartParetoItem("C", 20) }),
-            Chart.Create().Size(640, 360).XLabels("A", "B", "C").AddHeatmapRow("Heat", Points(96, 82, 74)),
-            Chart.Create().Size(640, 360).AddGauge("Gauge", 87),
-            Chart.Create().Size(640, 360).AddCircle("Circle", 87),
-            Chart.Create().Size(640, 360).XLabels("A", "B", "C").AddProgressRing("Radial", Points(96, 82, 74)),
-            Chart.Create().Size(640, 360).AddBullet("Bullet", 82, 90),
-            Chart.Create().Size(640, 360).AddWaterfall("Waterfall", Points(18, -42, 9)),
-            Chart.Create().Size(640, 360).XLabels("A", "B", "C").AddRadar("Radar", Points(92, 74, 88)),
-            Chart.Create().Size(640, 360).XLabels("A", "B", "C").AddPolarArea("Polar", Points(92, 74, 88)),
-            Chart.Create().Size(640, 360).XLabels("A", "B", "C").AddFunnel("Funnel", Points(420, 318, 174)),
-            Chart.Create().Size(640, 360).AddTreemap("Treemap", new[] { new ChartHierarchyItem("A", "A", value: 50), new ChartHierarchyItem("B", "B", value: 30), new ChartHierarchyItem("C", "C", value: 20) }),
-            Chart.Create().Size(640, 360).AddPictorial("Pictorial", new[] { new ChartPictorialItem("A", 50), new ChartPictorialItem("B", 30), new ChartPictorialItem("C", 20) }, ChartPictorialShape.Diamond),
-            Chart.Create().Size(640, 360).AddWordCloud("WordCloud", new[] { new ChartWordCloudItem("Alpha", 50), new ChartWordCloudItem("Beta", 30), new ChartWordCloudItem("Gamma", 20) }),
-            Chart.Create().Size(640, 360).AddTimelineItem("Timeline", timelineStart, timelineStart.AddDays(14)),
-            Chart.Create().Size(640, 360).GanttToday(timelineStart.AddDays(8)).AddGanttTask("Gantt", timelineStart, timelineStart.AddDays(14), 0.5),
-            Chart.Create().Size(640, 360).AddSankey("Sankey", new[] { new ChartNode("A", "A"), new ChartNode("B", "B"), new ChartNode("C", "C") }, new[] { new ChartFlowLink("flow-1", "A", "B", 10), new ChartFlowLink("flow-2", "B", "C", 7) }),
-            Chart.Create().Size(640, 360).AddTree("Tree", new[] { new ChartNode("A", "A"), new ChartNode("B", "B"), new ChartNode("C", "C") }, new[] { new ChartTreeLink("A", "B"), new ChartTreeLink("A", "C") }),
-            Chart.Create().Size(640, 360).AddSunburst("Sunburst", new[] { new ChartHierarchyItem("A", "A"), new ChartHierarchyItem("B", "B", "A", 10), new ChartHierarchyItem("C", "C", "A", 7), new ChartHierarchyItem("D", "D", "B", 4) }),
-            Chart.Create().Size(640, 360).XLabels("Passed", "Warnings", "Failed").AddDonut("Donut", Points(70, 20, 10)),
-            Chart.Create().Size(360, 90).Sparkline().AddSmoothArea("Spark", Points(10, 14, 13, 19))
+            new Chart().Size(640, 360).Line("Line", Points(10, 20, 16)),
+            new Chart().Size(640, 360).StepArea("Step area", Points(10, 20, 16)),
+            new Chart().Size(640, 360).XLabels("A", "B", "C").Bar("Bar", Points(10, 20, 16)),
+            new Chart().Size(640, 360).Scatter("Scatter", Points(10, 20, 16)).TrendLine("Trend", Points(10, 20, 16)),
+            new Chart().Size(640, 360).XLabels("A", "B", "C").HorizontalBar("Horizontal", Points(10, 20, 16)),
+            new Chart().Size(640, 360).Bubble("Bubble", new[] { new ChartBubble(1, 10, 6), new ChartBubble(2, 20, 16), new ChartBubble(3, 16, 28) }),
+            new Chart().Size(640, 360).ErrorBar("Error", new[] { new ChartErrorBar(1, 10, yBounds: new ChartErrorBounds(8, 14)), new ChartErrorBar(2, 20, yBounds: new ChartErrorBounds(17, 23)), new ChartErrorBar(3, 16, yBounds: new ChartErrorBounds(13, 22)) }),
+            new Chart().Size(640, 360).Candlestick("Candles", new[] { new ChartCandlestick(1, 10, 14, 8, 12), new ChartCandlestick(2, 20, 23, 17, 18), new ChartCandlestick(3, 16, 22, 13, 21) }),
+            new Chart().Size(640, 360).Ohlc("OHLC", new[] { new ChartCandlestick(1, 10, 14, 8, 12), new ChartCandlestick(2, 20, 23, 17, 18), new ChartCandlestick(3, 16, 22, 13, 21) }),
+            new Chart().Size(640, 360).RangeBand("Band", new[] { new ChartRangeBand(1, 8, 14), new ChartRangeBand(2, 17, 23), new ChartRangeBand(3, 13, 22) }),
+            new Chart().Size(640, 360).RangeArea("Area", new[] { new ChartRangeBand(1, 8, 14), new ChartRangeBand(2, 17, 23), new ChartRangeBand(3, 13, 22) }),
+            new Chart().Size(640, 360).StackedArea("Passed", Points(10, 20, 16)).StackedArea("Warnings", Points(2, 4, 3)),
+            new Chart().Size(640, 360).Slope("Current", 42, 88).Slope("Target", 58, 94),
+            new Chart().Size(640, 360).Dumbbell("Dumbbell", new[] { new ChartDumbbell(1, 8, 14), new ChartDumbbell(2, 17, 23), new ChartDumbbell(3, 13, 22) }),
+            new Chart().Size(640, 360).Pareto("Pareto", new[] { new ChartParetoItem("A", 50), new ChartParetoItem("B", 30), new ChartParetoItem("C", 20) }),
+            new Chart().Size(640, 360).XLabels("A", "B", "C").HeatmapRow("Heat", Points(96, 82, 74)),
+            new Chart().Size(640, 360).Gauge("Gauge", 87),
+            new Chart().Size(640, 360).Circle("Circle", 87),
+            new Chart().Size(640, 360).XLabels("A", "B", "C").ProgressRing("Radial", Points(96, 82, 74)),
+            new Chart().Size(640, 360).Bullet("Bullet", 82, 90),
+            new Chart().Size(640, 360).Waterfall("Waterfall", Points(18, -42, 9)),
+            new Chart().Size(640, 360).XLabels("A", "B", "C").Radar("Radar", Points(92, 74, 88)),
+            new Chart().Size(640, 360).XLabels("A", "B", "C").PolarArea("Polar", Points(92, 74, 88)),
+            new Chart().Size(640, 360).XLabels("A", "B", "C").Funnel("Funnel", Points(420, 318, 174)),
+            new Chart().Size(640, 360).Treemap("Treemap", new[] { new ChartHierarchyItem("A", "A", value: 50), new ChartHierarchyItem("B", "B", value: 30), new ChartHierarchyItem("C", "C", value: 20) }),
+            new Chart().Size(640, 360).Pictorial("Pictorial", new[] { new ChartPictorialItem("A", 50), new ChartPictorialItem("B", 30), new ChartPictorialItem("C", 20) }, ChartPictorialShape.Diamond),
+            new Chart().Size(640, 360).WordCloud("WordCloud", new[] { new ChartWordCloudItem("Alpha", 50), new ChartWordCloudItem("Beta", 30), new ChartWordCloudItem("Gamma", 20) }),
+            new Chart().Size(640, 360).TimelineItem("Timeline", timelineStart, timelineStart.AddDays(14)),
+            new Chart().Size(640, 360).GanttToday(timelineStart.AddDays(8)).GanttTask("Gantt", timelineStart, timelineStart.AddDays(14), 0.5),
+            new Chart().Size(640, 360).Sankey("Sankey", new[] { new ChartNode("A", "A"), new ChartNode("B", "B"), new ChartNode("C", "C") }, new[] { new ChartFlowLink("flow-1", "A", "B", 10), new ChartFlowLink("flow-2", "B", "C", 7) }),
+            new Chart().Size(640, 360).Tree("Tree", new[] { new ChartNode("A", "A"), new ChartNode("B", "B"), new ChartNode("C", "C") }, new[] { new ChartTreeLink("A", "B"), new ChartTreeLink("A", "C") }),
+            new Chart().Size(640, 360).Sunburst("Sunburst", new[] { new ChartHierarchyItem("A", "A"), new ChartHierarchyItem("B", "B", "A", 10), new ChartHierarchyItem("C", "C", "A", 7), new ChartHierarchyItem("D", "D", "B", 4) }),
+            new Chart().Size(640, 360).XLabels("Passed", "Warnings", "Failed").Donut("Donut", Points(70, 20, 10)),
+            new Chart().Size(360, 90).Sparkline().SmoothArea("Spark", Points(10, 14, 13, 19))
         };
 
         foreach (var chart in charts) {
@@ -93,37 +93,37 @@ internal static partial class SmokeTests {
     private static void PngUsesReadableAxisLayout() {
         var labels = Enumerable.Range(1, 20).Select(value => "Checkpoint " + value.ToString("00", System.Globalization.CultureInfo.InvariantCulture)).ToArray();
         var values = Points(Enumerable.Range(1, 20).Select(value => (double)value).ToArray());
-        var auto = Chart.Create().Size(420, 280).XLabels(labels).AddLine("Values", values).ToPng();
+        var auto = new Chart().Size(420, 280).XLabels(labels).Line("Values", values).ToPng();
         values = Points(Enumerable.Range(1, 20).Select(value => (double)value).ToArray());
-        var all = Chart.Create().Size(420, 280).XAxis(x => x.LabelDensity(ChartLabelDensity.All)).XLabels(labels).AddLine("Values", values).ToPng();
+        var all = new Chart().Size(420, 280).XAxis(x => x.LabelDensity(ChartLabelDensity.All)).XLabels(labels).Line("Values", values).ToPng();
         Assert(!auto.SequenceEqual(all), "PNG renderer should honor x-axis label density when explicit labels are crowded.");
 
-        var longAxis = Chart.Create()
+        var longAxis = new Chart()
             .Size(420, 280)
             .XAxis(x => x.Title("Month"))
             .YAxis(y => y.Title("Latency"))
             .FormatValuesBy(value => "$" + value.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + " ms")
-            .AddLine("Latency budget", Points(1000000, 1120000, 1080000))
+            .Line("Latency budget", Points(1000000, 1120000, 1080000))
             .ToPng();
         Assert(longAxis.Length > 64, "PNG renderer should handle long formatted axis labels and axis titles.");
         Assert(ReadBigEndianInt32(longAxis, 16) == 420 && ReadBigEndianInt32(longAxis, 20) == 280, "PNG axis layout should preserve the requested output dimensions.");
 
-        var rotatedAxis = Chart.Create()
+        var rotatedAxis = new Chart()
             .Size(420, 280)
             .XAxis(x => x.Title("Region"))
             .YAxis(y => y.Title("Certificates"))
             .XAxis(x => x.LabelDensity(ChartLabelDensity.All).LabelAngle(-35))
             .XLabels("North America", "Western Europe", "Central Europe", "Asia Pacific")
-            .AddBar("Logged", Points(1200000, 2350000, 1840000, 3120000))
+            .Bar("Logged", Points(1200000, 2350000, 1840000, 3120000))
             .ToPng();
         Assert(rotatedAxis.Length > 64, "PNG renderer should support rotated category labels and vertical axis titles.");
         Assert(ReadBigEndianInt32(rotatedAxis, 16) == 420 && ReadBigEndianInt32(rotatedAxis, 20) == 280, "PNG rotated axis layout should preserve the requested output dimensions.");
     }
 
     private static void PngUsesSupersampledEdges() {
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Size(140, 90)
-            .AddLine("Diagonal", new[] { new ChartPoint(1, 1), new ChartPoint(3, 3) }, ChartColor.FromRgb(96, 165, 250));
+            .Line("Diagonal", new[] { new ChartPoint(1, 1), new ChartPoint(3, 3) }, ChartColor.FromRgb(96, 165, 250));
         chart.Options.ShowAxes = false;
         chart.Options.ShowCard = false;
         chart.Options.ShowGrid = false;
@@ -145,14 +145,14 @@ internal static partial class SmokeTests {
     }
 
     private static void PngSupersamplingScaleIsConfigurable() {
-        var low = Chart.Create()
+        var low = new Chart()
             .Size(180, 120)
             .Raster(p => p.SupersamplingScale(1))
-            .AddLine("Diagonal", new[] { new ChartPoint(1, 1), new ChartPoint(3, 3) }, ChartColor.FromRgb(96, 165, 250));
-        var high = Chart.Create()
+            .Line("Diagonal", new[] { new ChartPoint(1, 1), new ChartPoint(3, 3) }, ChartColor.FromRgb(96, 165, 250));
+        var high = new Chart()
             .Size(180, 120)
             .Raster(p => p.SupersamplingScale(4))
-            .AddLine("Diagonal", new[] { new ChartPoint(1, 1), new ChartPoint(3, 3) }, ChartColor.FromRgb(96, 165, 250));
+            .Line("Diagonal", new[] { new ChartPoint(1, 1), new ChartPoint(3, 3) }, ChartColor.FromRgb(96, 165, 250));
         foreach (var chart in new[] { low, high }) {
             chart.Options.ShowAxes = false;
             chart.Options.ShowCard = false;
@@ -167,18 +167,18 @@ internal static partial class SmokeTests {
         Assert(ReadBigEndianInt32(lowPng, 16) == 180 && ReadBigEndianInt32(lowPng, 20) == 120, "PNG supersampling should not alter low-quality output dimensions.");
         Assert(ReadBigEndianInt32(highPng, 16) == 180 && ReadBigEndianInt32(highPng, 20) == 120, "PNG supersampling should not alter high-quality output dimensions.");
         Assert(!lowPng.SequenceEqual(highPng), "Changing PNG supersampling should affect raster output.");
-        AssertThrows<ArgumentOutOfRangeException>(() => Chart.Create().Raster(p => p.SupersamplingScale(0)), "PNG supersampling should reject values below one.");
-        AssertThrows<ArgumentOutOfRangeException>(() => Chart.Create().Options.Raster.SupersamplingScale = 5, "PNG supersampling should reject values above four.");
+        AssertThrows<ArgumentOutOfRangeException>(() => new Chart().Raster(p => p.SupersamplingScale(0)), "PNG supersampling should reject values below one.");
+        AssertThrows<ArgumentOutOfRangeException>(() => new Chart().Options.Raster.SupersamplingScale = 5, "PNG supersampling should reject values above four.");
     }
 
     private static void PngSmoothSeriesUseCurvedRasterPaths() {
         var points = new[] { new ChartPoint(1, 10), new ChartPoint(2, 90), new ChartPoint(3, 20), new ChartPoint(4, 82), new ChartPoint(5, 24) };
-        var straight = Chart.Create()
+        var straight = new Chart()
             .Size(260, 160)
-            .AddLine("Values", points, ChartColor.FromRgb(96, 165, 250));
-        var smooth = Chart.Create()
+            .Line("Values", points, ChartColor.FromRgb(96, 165, 250));
+        var smooth = new Chart()
             .Size(260, 160)
-            .AddSmoothLine("Values", points, ChartColor.FromRgb(96, 165, 250));
+            .SmoothLine("Values", points, ChartColor.FromRgb(96, 165, 250));
         foreach (var chart in new[] { straight, smooth }) {
             chart.Options.ShowAxes = false;
             chart.Options.ShowCard = false;
@@ -192,12 +192,12 @@ internal static partial class SmokeTests {
     }
 
     private static void PngRendersReportChrome() {
-        var chart = Chart.Create().Theme(VisualTheme.Graphite())
+        var chart = new Chart().Theme(VisualTheme.Graphite())
             .Size(360, 220)
             .Title("Chrome")
             .Subtitle("Subtitle")
-            .AddLine("Primary", Points(10, 20, 30), ChartColor.FromRgb(37, 99, 235))
-            .AddLine("Secondary", Points(12, 18, 26), ChartColor.FromRgb(16, 185, 129));
+            .Line("Primary", Points(10, 20, 30), ChartColor.FromRgb(37, 99, 235))
+            .Line("Secondary", Points(12, 18, 26), ChartColor.FromRgb(16, 185, 129));
         chart.Options.ShowAxes = false;
         chart.Options.ShowCard = false;
         chart.Options.ShowGrid = false;
@@ -220,10 +220,10 @@ internal static partial class SmokeTests {
     }
 
     private static void PngOutlineFontsUseEmSizedText() {
-        var chart = Chart.Create().Theme(VisualTheme.Graphite())
+        var chart = new Chart().Theme(VisualTheme.Graphite())
             .Size(360, 150)
             .Title("ChartForgeX")
-            .AddLine("Hidden", Points(1, 1), ChartColor.Transparent);
+            .Line("Hidden", Points(1, 1), ChartColor.Transparent);
         chart.Options.ShowAxes = false;
         chart.Options.ShowCard = false;
         chart.Options.ShowGrid = false;
@@ -242,18 +242,18 @@ internal static partial class SmokeTests {
 
     private static void PngFontPathFallsBackGracefully() {
         var missingFont = Path.Combine(Path.GetTempPath(), "ChartForgeX-missing-font-" + Guid.NewGuid().ToString("N", System.Globalization.CultureInfo.InvariantCulture) + ".ttf");
-        var baseline = Chart.Create()
+        var baseline = new Chart()
             .Size(360, 220)
             .Title("PNG font")
             .Subtitle("Automatic fallback")
-            .AddLine("Primary", Points(10, 20, 30), ChartColor.FromRgb(37, 99, 235))
+            .Line("Primary", Points(10, 20, 30), ChartColor.FromRgb(37, 99, 235))
             .ToPng();
-        var fallback = Chart.Create()
+        var fallback = new Chart()
             .Size(360, 220)
             .Title("PNG font")
             .Subtitle("Automatic fallback")
             .Raster(p => p.FontPath(missingFont))
-            .AddLine("Primary", Points(10, 20, 30), ChartColor.FromRgb(37, 99, 235))
+            .Line("Primary", Points(10, 20, 30), ChartColor.FromRgb(37, 99, 235))
             .ToPng();
 
         Assert(baseline.SequenceEqual(fallback), "PNG renderer should fall back to automatic font discovery when a preferred font path cannot be loaded.");
@@ -261,46 +261,46 @@ internal static partial class SmokeTests {
 
     private static void PngFontPathSupportsTrueTypeCollections() {
         var collectionPath = "/System/Library/Fonts/HelveticaNeue.ttc";
-        var baseline = Chart.Create()
+        var baseline = new Chart()
             .Size(360, 220)
             .Title("PNG collection")
             .Subtitle("TrueType collection")
-            .AddLine("Primary", Points(10, 20, 30), ChartColor.FromRgb(37, 99, 235))
+            .Line("Primary", Points(10, 20, 30), ChartColor.FromRgb(37, 99, 235))
             .ToPng();
-        var collection = Chart.Create()
+        var collection = new Chart()
             .Size(360, 220)
             .Title("PNG collection")
             .Subtitle("TrueType collection")
             .Raster(p => p.FontPath(collectionPath))
-            .AddLine("Primary", Points(10, 20, 30), ChartColor.FromRgb(37, 99, 235))
+            .Line("Primary", Points(10, 20, 30), ChartColor.FromRgb(37, 99, 235))
             .ToPng();
-        var indexedCollection = Chart.Create()
+        var indexedCollection = new Chart()
             .Size(360, 220)
             .Title("PNG collection")
             .Subtitle("TrueType collection")
             .Raster(p => p.FontPath(collectionPath).FontCollectionIndex(0))
-            .AddLine("Primary", Points(10, 20, 30), ChartColor.FromRgb(37, 99, 235))
+            .Line("Primary", Points(10, 20, 30), ChartColor.FromRgb(37, 99, 235))
             .ToPng();
-        var namedCollection = Chart.Create()
+        var namedCollection = new Chart()
             .Size(360, 220)
             .Title("PNG collection")
             .Subtitle("TrueType collection")
             .Raster(p => p.FontPath(collectionPath).FontFaceName("Helvetica Neue"))
-            .AddLine("Primary", Points(10, 20, 30), ChartColor.FromRgb(37, 99, 235))
+            .Line("Primary", Points(10, 20, 30), ChartColor.FromRgb(37, 99, 235))
             .ToPng();
-        var missingFace = Chart.Create()
+        var missingFace = new Chart()
             .Size(360, 220)
             .Title("PNG collection")
             .Subtitle("TrueType collection")
             .Raster(p => p.FontPath(collectionPath).FontFaceName("Definitely Missing Face"))
-            .AddLine("Primary", Points(10, 20, 30), ChartColor.FromRgb(37, 99, 235))
+            .Line("Primary", Points(10, 20, 30), ChartColor.FromRgb(37, 99, 235))
             .ToPng();
-        var outOfRangeIndex = Chart.Create()
+        var outOfRangeIndex = new Chart()
             .Size(360, 220)
             .Title("PNG collection")
             .Subtitle("TrueType collection")
             .Raster(p => p.FontPath(collectionPath).FontCollectionIndex(9999))
-            .AddLine("Primary", Points(10, 20, 30), ChartColor.FromRgb(37, 99, 235))
+            .Line("Primary", Points(10, 20, 30), ChartColor.FromRgb(37, 99, 235))
             .ToPng();
 
         Assert(collection.Length > 64, "PNG renderer should remain valid when a TrueType collection path is configured.");
@@ -315,19 +315,19 @@ internal static partial class SmokeTests {
 
     private static void PngTrueTypeRendererHandlesCompositeGlyphs() {
         var collectionPath = "/System/Library/Fonts/HelveticaNeue.ttc";
-        var fallback = Chart.Create()
+        var fallback = new Chart()
             .Size(420, 240)
             .Title("München Łódź Café")
             .Subtitle("Zażółć gęślą jaźń")
             .Raster(p => p.FontPath(collectionPath).FontFaceName("Definitely Missing Face"))
-            .AddLine("Żółć", Points(10, 20, 30), ChartColor.FromRgb(37, 99, 235))
+            .Line("Żółć", Points(10, 20, 30), ChartColor.FromRgb(37, 99, 235))
             .ToPng();
-        var configured = Chart.Create()
+        var configured = new Chart()
             .Size(420, 240)
             .Title("München Łódź Café")
             .Subtitle("Zażółć gęślą jaźń")
             .Raster(p => p.FontPath(collectionPath).FontFaceName("Helvetica Neue"))
-            .AddLine("Żółć", Points(10, 20, 30), ChartColor.FromRgb(37, 99, 235))
+            .Line("Żółć", Points(10, 20, 30), ChartColor.FromRgb(37, 99, 235))
             .ToPng();
 
         Assert(configured.Length > 64, "PNG renderer should produce valid output for labels containing composite glyphs.");
@@ -335,9 +335,9 @@ internal static partial class SmokeTests {
     }
 
     private static void PngSurfacesUseRoundedCorners() {
-        var chart = Chart.Create().Theme(VisualTheme.Graphite())
+        var chart = new Chart().Theme(VisualTheme.Graphite())
             .Size(160, 100)
-            .AddLine("Invisible", new[] { new ChartPoint(1, 1), new ChartPoint(2, 2) }, ChartColor.Transparent);
+            .Line("Invisible", new[] { new ChartPoint(1, 1), new ChartPoint(2, 2) }, ChartColor.Transparent);
         chart.Options.ShowAxes = false;
         chart.Options.ShowGrid = false;
         chart.Options.ShowHeader = false;
@@ -354,11 +354,11 @@ internal static partial class SmokeTests {
     }
 
     private static void PngAnnotationsUseReadableRasterStyling() {
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Size(260, 180)
             .Padding(20, 20, 20, 24)
-            .AddLine("Hidden", new[] { new ChartPoint(1, 0), new ChartPoint(3, 20) }, ChartColor.Transparent)
-            .AddHorizontalLine(10, "target", ChartColor.FromRgb(251, 191, 36));
+            .Line("Hidden", new[] { new ChartPoint(1, 0), new ChartPoint(3, 20) }, ChartColor.Transparent)
+            .HorizontalLine(10, "target", ChartColor.FromRgb(251, 191, 36));
         // Fix the coordinate domain: automatic nice domains may expand beyond the data.
         chart.Options.YAxis.Min = 0;
         chart.Options.YAxis.Max = 20;
@@ -385,11 +385,11 @@ internal static partial class SmokeTests {
     }
 
     private static void PngPieLikeChartsUseReadableDetails() {
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Size(260, 180)
             .DataLabels()
             .XLabels("Passed", "Warning", "Failed")
-            .AddDonut("Checks", Points(70, 20, 10));
+            .Donut("Checks", Points(70, 20, 10));
         chart.Options.ShowCard = false;
         chart.Options.ShowHeader = false;
         chart.Options.Legend.Visible = false;
@@ -404,10 +404,10 @@ internal static partial class SmokeTests {
     }
 
     private static void PngDataLabelsUseReadableHalos() {
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Size(220, 140)
             .DataLabels()
-            .AddLine("Values", new[] { new ChartPoint(1, 12), new ChartPoint(2, 18), new ChartPoint(3, 15) }, ChartColor.FromRgb(37, 99, 235));
+            .Line("Values", new[] { new ChartPoint(1, 12), new ChartPoint(2, 18), new ChartPoint(3, 15) }, ChartColor.FromRgb(37, 99, 235));
         chart.Options.ShowAxes = false;
         chart.Options.ShowCard = false;
         chart.Options.ShowGrid = false;
@@ -426,11 +426,11 @@ internal static partial class SmokeTests {
     }
 
     private static void PngReadableLabelsFitInsidePlotBounds() {
-        var chart = Chart.Create().Theme(VisualTheme.Graphite())
+        var chart = new Chart().Theme(VisualTheme.Graphite())
             .Size(180, 120)
             .Padding(24, 16, 18, 24)
             .DataLabels()
-            .AddBar("Values", Points(72), ChartColor.FromRgb(37, 99, 235));
+            .Bar("Values", Points(72), ChartColor.FromRgb(37, 99, 235));
         chart.Series[0].PointLabel(0, "Extremely long remediation status label that must fit");
         chart.Options.ShowAxes = false;
         chart.Options.ShowCard = false;
@@ -469,15 +469,15 @@ internal static partial class SmokeTests {
     }
 
     private static void PngHeatmapsRenderCellValueLabels() {
-        var chart = Chart.Create().Theme(VisualTheme.Graphite())
+        var chart = new Chart().Theme(VisualTheme.Graphite())
             .Size(720, 420)
             .Padding(70, 44, 52, 72)
             .DataLabels()
             .Heatmap(h => h.Scale(ChartHeatmapScale.Semantic))
             .FormatValuesBy(value => value.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + "%")
             .XLabels("SPF", "DMARC", "DNSSEC")
-            .AddHeatmapRow("Primary", Points(96, 0, 0))
-            .AddHeatmapRow("Parked", Points(82, 0, 25));
+            .HeatmapRow("Primary", Points(96, 0, 0))
+            .HeatmapRow("Parked", Points(82, 0, 25));
         chart.Options.ShowCard = false;
         chart.Options.ShowHeader = false;
         chart.Options.Legend.Visible = false;
@@ -531,15 +531,15 @@ internal static partial class SmokeTests {
     }
 
     private static void PngTimelinesRenderReadableRasterDetails() {
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Size(360, 220)
             .Padding(70, 24, 24, 50)
             .Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Dark)
             .XAxis(x => x.Title("Schedule"))
             .YAxis(y => y.Title("Workstream"))
             .DataLabels()
-            .AddTimelineItem("Alpha", 10, 90, ChartColor.FromRgb(37, 99, 235))
-            .AddTimelineItem("Beta", 24, 70, ChartColor.FromRgb(16, 185, 129));
+            .TimelineItem("Alpha", 10, 90, ChartColor.FromRgb(37, 99, 235))
+            .TimelineItem("Beta", 24, 70, ChartColor.FromRgb(16, 185, 129));
         chart.Options.ShowCard = false;
         chart.Options.ShowHeader = false;
         chart.Options.Legend.Visible = false;
@@ -561,24 +561,24 @@ internal static partial class SmokeTests {
         var output = Path.Combine(Path.GetTempPath(), "ChartForgeX-gallery-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(output);
         try {
-            var alpha = Chart.Create().Theme(VisualTheme.Graphite()).Size(320, 180).Title("Alpha & Beta").AddLine("Values", Points(1, 2, 3));
-            File.WriteAllText(Path.Combine(output, "alpha.html"), alpha.ToHtmlPage());
+            var alpha = new Chart().Theme(VisualTheme.Graphite()).Size(320, 180).Title("Alpha & Beta").Line("Values", Points(1, 2, 3));
+            File.WriteAllText(Path.Combine(output, "alpha.html"), alpha.ToHtml());
             File.WriteAllText(Path.Combine(output, "alpha.svg"), alpha.ToSvg());
             File.WriteAllBytes(Path.Combine(output, "alpha.png"), alpha.ToPng());
-            File.WriteAllText(Path.Combine(output, "alpha 2.html"), alpha.ToHtmlPage());
+            File.WriteAllText(Path.Combine(output, "alpha 2.html"), alpha.ToHtml());
             File.WriteAllText(Path.Combine(output, "alpha 2.svg"), alpha.ToSvg());
             File.WriteAllBytes(Path.Combine(output, "alpha 2.png"), alpha.ToPng());
-            var zeta = Chart.Create().Theme(VisualTheme.Graphite()).Size(640, 360).Title("Zeta").AddBar("Values", Points(1, 2, 3));
-            File.WriteAllText(Path.Combine(output, "zeta.html"), zeta.ToHtmlPage());
+            var zeta = new Chart().Theme(VisualTheme.Graphite()).Size(640, 360).Title("Zeta").Bar("Values", Points(1, 2, 3));
+            File.WriteAllText(Path.Combine(output, "zeta.html"), zeta.ToHtml());
             File.WriteAllText(Path.Combine(output, "zeta.svg"), zeta.ToSvg());
             File.WriteAllBytes(Path.Combine(output, "zeta.png"), zeta.ToPng());
             File.WriteAllText(Path.Combine(output, "zeta.static-only"), "Static output may omit HTML.");
-            File.WriteAllText(Path.Combine(output, "dashboard-chart-portfolio-grid.html"), alpha.ToHtmlPage());
+            File.WriteAllText(Path.Combine(output, "dashboard-chart-portfolio-grid.html"), alpha.ToHtml());
             File.WriteAllText(Path.Combine(output, "dashboard-chart-portfolio-grid.svg"), alpha.ToSvg());
             File.WriteAllBytes(Path.Combine(output, "dashboard-chart-portfolio-grid.png"), alpha.ToPng());
             File.WriteAllText(Path.Combine(output, "travel-dotted-map-dark.html"), "<!doctype html><title>Travel Dotted Map</title><svg></svg>");
             File.WriteAllText(Path.Combine(output, "report.html"), "<!doctype html><title>Report</title><svg></svg>");
-            File.WriteAllText(Path.Combine(output, "alpha.csharp.txt"), "var chart = Chart.Create().Theme(VisualTheme.Graphite()).Title(\"Alpha & Beta\");");
+            File.WriteAllText(Path.Combine(output, "alpha.csharp.txt"), "var chart = new Chart().Theme(VisualTheme.Graphite()).Title(\"Alpha & Beta\");");
             File.WriteAllText(Path.Combine(output, "visual-baseline.json"), "{\"version\":1,\"charts\":[{\"name\":\"alpha\",\"width\":320,\"height\":180,\"svg\":{\"minVisualNodes\":2,\"maxClippedTextNodes\":0,\"maxNearEdgeTextNodes\":999},\"png\":{\"outputScale\":1,\"minVisiblePixels\":64,\"minDistinctColors\":8,\"maxEdgeInkPixels\":0}},{\"name\":\"zeta\",\"width\":640,\"height\":360,\"svg\":{\"minVisualNodes\":2,\"maxClippedTextNodes\":0,\"maxNearEdgeTextNodes\":999},\"png\":{\"outputScale\":1,\"minVisiblePixels\":64,\"minDistinctColors\":8,\"maxEdgeInkPixels\":0}}]}");
 
             GalleryWriter.Write(output);
@@ -666,7 +666,7 @@ internal static partial class SmokeTests {
             Assert(comparison.Contains(".wipe-frame>.wipe-25:checked~.media", StringComparison.Ordinal), "Comparison page should avoid flex-stretching wipe labels at wide viewport sizes.");
             Assert(comparison.Contains("SVG 25%", StringComparison.Ordinal) && comparison.Contains("SVG 75%", StringComparison.Ordinal), "Comparison page should offer fixed wipe positions without requiring JavaScript.");
             Assert(comparison.Contains("clip-path:inset(0 calc(100% - var(--wipe)) 0 0)", StringComparison.Ordinal), "Comparison page should keep SVG and PNG framed together while moving the wipe split.");
-            Assert(comparison.Contains("C# example code", StringComparison.Ordinal) && comparison.Contains("var chart = Chart.Create().Theme(VisualTheme.Graphite()).Title(&quot;Alpha &amp; Beta&quot;);", StringComparison.Ordinal), "Comparison page should carry readable C# source snippets when examples provide them.");
+            Assert(comparison.Contains("C# example code", StringComparison.Ordinal) && comparison.Contains("var chart = new Chart().Theme(VisualTheme.Graphite()).Title(&quot;Alpha &amp; Beta&quot;);", StringComparison.Ordinal), "Comparison page should carry readable C# source snippets when examples provide them.");
             Assert(comparison.Contains(".pair{display:grid;grid-template-columns:repeat(2", StringComparison.Ordinal), "Comparison page should avoid squeezing SVG, PNG, and wipe panes into three narrow columns.");
             Assert(comparison.Contains("href=\"catalog.html\"", StringComparison.Ordinal), "Comparison page should link the grouped catalog page.");
             Assert(comparison.Contains("href=\"quality-dashboard.html\"", StringComparison.Ordinal), "Comparison page should link the artifact quality dashboard.");

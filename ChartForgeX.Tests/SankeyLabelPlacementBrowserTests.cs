@@ -36,7 +36,7 @@ public sealed class SankeyLabelPlacementBrowserTests {
                     : placement == ChartSankeyLabelPlacement.Right ? ChartSankeyEdgeLabelPlacement.Inside : ChartSankeyEdgeLabelPlacement.Outside;
             });
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
-        var html = chart.ToInteractiveHtmlPage(options => options.ResponsiveLayout = HtmlChartResponsiveLayout.Fit);
+        var html = chart.ToInteractiveHtml(options => options.ResponsiveLayout = HtmlChartResponsiveLayout.Fit);
         await using var session = await OpenAsync(html, width + 24, width < 500 ? 630 : 640);
         var page = session.Page; var errors = new List<string>(); page.PageError += (_, error) => errors.Add(error);
         string name = "sankey-label-" + placement + "-" + width + "-" + (dark ? "dark" : "light");

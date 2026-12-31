@@ -14,9 +14,9 @@ public sealed class SvgDerivedInkTests {
     [InlineData(ThemeMode.Dark)]
     public void DivergingCellLabelsContrastWithActualFillsInEitherHostTheme(ThemeMode sourceMode) {
         var theme = VisualTheme.Graphite();
-        Chart ChartFor(ThemeMode mode) => Chart.Create().Size(960, 240).Theme(theme).ThemeMode(mode).DataLabels()
+        Chart ChartFor(ThemeMode mode) => new Chart().Size(960, 240).Theme(theme).ThemeMode(mode).DataLabels()
             .Heatmap(h => h.ColorScale(theme.Resolve(mode).DivergingRamp!.ToColorScale(0)))
-            .AddHeatmapRow("Change", new double?[] { -3, -2, -1, 0, 1, 2, 3 });
+            .HeatmapRow("Change", new double?[] { -3, -2, -1, 0, 1, 2, 3 });
         XElement[] Cells(string svg) => XDocument.Parse(svg).Descendants()
             .Where(element => (string?)element.Attribute("data-cfx-role") == "heatmap-cell").ToArray();
         var bound = ChartFor(sourceMode).SvgColorVariables(SvgColorVariables.SharedRoles(theme, sourceMode)).ToSvg();

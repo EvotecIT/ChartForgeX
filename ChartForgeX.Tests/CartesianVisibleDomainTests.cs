@@ -8,10 +8,10 @@ namespace ChartForgeX.Tests;
 public sealed class CartesianVisibleDomainTests {
     [Fact]
     public void FinancialHighLowAndCrossingXUncertaintyContributeTheirWholeValueIntervals() {
-        var financial = Chart.Create().Legend(false).AddCandlestick("Price", new[] {
+        var financial = new Chart().Legend(false).Candlestick("Price", new[] {
             new ChartCandlestick(0, 900, 1000, 800, 950), new ChartCandlestick(5, 25, 40, 20, 30), new ChartCandlestick(10, 900, 1000, 800, 950)
         });
-        var crossing = Chart.Create().Legend(false).AddErrorBar("Uncertainty", new[] {
+        var crossing = new Chart().Legend(false).ErrorBar("Uncertainty", new[] {
             new ChartErrorBar(0,30,new ChartErrorBounds(-10,10),new ChartErrorBounds(20,40)),
             new ChartErrorBar(100,900,yBounds:new ChartErrorBounds(800,1000))
         });
@@ -32,10 +32,10 @@ public sealed class CartesianVisibleDomainTests {
     [InlineData(ChartSeriesKind.RangeArea)]
     [InlineData(ChartSeriesKind.DifferenceArea)]
     public void PairedCrossingsFitBothBoundariesEvenWhenNoAuthoredEndpointIsInside(ChartSeriesKind kind) {
-        var chart = Chart.Create().Legend(false);
-        if (kind == ChartSeriesKind.DifferenceArea) chart.AddDifferenceArea("Pair", new[] { new ChartDifferencePoint(0,30,10), new ChartDifferencePoint(10,130,110) });
-        else if (kind == ChartSeriesKind.RangeArea) chart.AddRangeArea("Pair", new[] { new ChartRangeBand(0,10,30), new ChartRangeBand(10,110,130) });
-        else chart.AddRangeBand("Pair", new[] { new ChartRangeBand(0,10,30), new ChartRangeBand(10,110,130) });
+        var chart = new Chart().Legend(false);
+        if (kind == ChartSeriesKind.DifferenceArea) chart.DifferenceArea("Pair", new[] { new ChartDifferencePoint(0,30,10), new ChartDifferencePoint(10,130,110) });
+        else if (kind == ChartSeriesKind.RangeArea) chart.RangeArea("Pair", new[] { new ChartRangeBand(0,10,30), new ChartRangeBand(10,110,130) });
+        else chart.RangeBand("Pair", new[] { new ChartRangeBand(0,10,30), new ChartRangeBand(10,110,130) });
         var prepared = Prepare(chart,new ChartAxisWindow(4,6));
         Assert.InRange(prepared.YProjection!.Minimum,40,50); Assert.InRange(prepared.YProjection.Maximum,90,100);
         var facts = XDocument.Parse(prepared.ToSvg()).Descendants().Where(node => (string?)node.Attribute("data-cfx-role") == "point").ToArray();
@@ -50,9 +50,9 @@ public sealed class CartesianVisibleDomainTests {
     public void FullDataStacksRemainAuthoritativeWhenOnlyOneCategoryIsVisible(bool horizontal) {
         var first = new[] { new ChartPoint(1,10),new ChartPoint(2,500) };
         var second = new[] { new ChartPoint(1,90),new ChartPoint(2,500) };
-        var chart = Chart.Create().Legend(false).Bars(b => b.Stacked());
-        if (horizontal) chart.AddHorizontalBar("First",first).AddHorizontalBar("Second",second);
-        else chart.AddBar("First",first).AddBar("Second",second);
+        var chart = new Chart().Legend(false).Bars(b => b.Stacked());
+        if (horizontal) chart.HorizontalBar("First",first).HorizontalBar("Second",second);
+        else chart.Bar("First",first).Bar("Second",second);
         var request = horizontal ? new ChartCartesianViewport(y:new ChartAxisWindow(.9,1.1),valueDomain:ChartValueDomain.VisibleCategories)
             : new ChartCartesianViewport(x:new ChartAxisWindow(.9,1.1),valueDomain:ChartValueDomain.VisibleCategories);
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context,request);
@@ -66,13 +66,13 @@ public sealed class CartesianVisibleDomainTests {
 
     [Fact]
     public void SmoothAndStepCrossingsFollowTheirPaintedInterpolationInsteadOfEndpointOnlySelection() {
-        var smooth = Chart.Create().Legend(false).AddLine("Smooth",new[] {
+        var smooth = new Chart().Legend(false).Line("Smooth",new[] {
             new ChartPoint(0,0),new ChartPoint(3,100),new ChartPoint(7,-100),new ChartPoint(10,0)
         });
         smooth.Series[0].Smooth();
         var prepared = Prepare(smooth,new ChartAxisWindow(4,6));
         Assert.InRange(prepared.YProjection!.Minimum,-95,-55); Assert.InRange(prepared.YProjection.Maximum,55,95);
-        var step = Chart.Create().Legend(false).AddStepLine("Held",new[] { new ChartPoint(0,10),new ChartPoint(10,1000) });
+        var step = new Chart().Legend(false).StepLine("Held",new[] { new ChartPoint(0,10),new ChartPoint(10,1000) });
         var end = Prepare(step,new ChartAxisWindow(2,4));
         Assert.InRange(end.YProjection!.Minimum,9,10); Assert.InRange(end.YProjection.Maximum,11,12);
         step.Series[0].Interpolation(ChartInterpolation.Step,ChartStepPosition.Start);
@@ -82,7 +82,7 @@ public sealed class CartesianVisibleDomainTests {
 
     [Fact]
     public void VisibleNegativeLogarithmicDomainRetainsItsSignBaseAndAuthoredBound() {
-        var chart = Chart.Create().Legend(false).AddLine("Negative",new[] {
+        var chart = new Chart().Legend(false).Line("Negative",new[] {
             new ChartPoint(0,-1024),new ChartPoint(5,-8),new ChartPoint(10,-2)
         });
         chart.YAxis(axis=>axis.LogarithmicScale(2,ChartLogarithmicDomain.Negative));

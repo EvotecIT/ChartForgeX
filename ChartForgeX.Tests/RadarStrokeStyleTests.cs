@@ -100,9 +100,9 @@ public sealed class RadarStrokeStyleTests {
 
     private static Chart Create(bool mixed) {
         var values = Enumerable.Range(1, 4).Select(index => new ChartPoint(index, 65)).ToArray();
-        var chart = Chart.Create().Size(520, 380).ShowHeader(false).Legend(true).DataLabels(false).YAxis(y => y.Bounds(0, 100));
-        if (mixed) chart.AddRadialColumn("Count", values);
-        chart.AddRadar("Target", values); chart.Series.Last().Radar.CurveTension = .25;
+        var chart = new Chart().Size(520, 380).ShowHeader(false).Legend(true).DataLabels(false).YAxis(y => y.Bounds(0, 100));
+        if (mixed) chart.RadialColumn("Count", values);
+        chart.Radar("Target", values); chart.Series.Last().Radar.CurveTension = .25;
         return chart;
     }
     private static PreparedVisual Prepare(Chart chart) => chart.Prepare(VisualExportRequest.ForChart(chart).Context);

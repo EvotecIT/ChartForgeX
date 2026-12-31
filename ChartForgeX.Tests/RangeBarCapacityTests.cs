@@ -12,10 +12,10 @@ public sealed class RangeBarCapacityTests {
     [InlineData(false)]
     [InlineData(true)]
     public void DenseFlatGroupsRejectOversizedStrokesAndKeepAllObservationsWhenTheStrokeFits(bool horizontal) {
-        var chart = Chart.Create().ShowHeader(false).Axes(false).Legend(false).DataLabels(false).Bars(b => b.Style(ChartBarStyle.Flat))
+        var chart = new Chart().ShowHeader(false).Axes(false).Legend(false).DataLabels(false).Bars(b => b.Style(ChartBarStyle.Flat))
             .RangeBar(options => options.Orientation = horizontal ? ChartOrientation.Horizontal : ChartOrientation.Vertical);
         for (var series = 0; series < 2; series++) {
-            chart.AddRangeBar("Group " + series, Enumerable.Range(1, 30).Select(category => new ChartInterval(category, 10, 20)));
+            chart.RangeBar("Group " + series, Enumerable.Range(1, 30).Select(category => new ChartInterval(category, 10, 20)));
             chart.Series[series].StrokeWidth = 8;
         }
         var context = new VisualRenderContext(new VisualLayoutOptions(new VisualSize(horizontal ? 800 : 400, horizontal ? 400 : 800), 0));

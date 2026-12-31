@@ -19,12 +19,12 @@ public static class NativeVectorGlassExample {
                 ChartColor.FromHex(dark ? "#102338" : "#FFFFFF").WithAlpha(144))
             .StrokeRoundedRectangle(24, 24, width - 48, 352, 18, accent.WithAlpha(200));
         // Only the explicitly authored backdrop is a bitmap. Foreground captions use the incumbent native text owner.
-        return ChartForgeX.Composition.VisualCanvas.Create(width, 400)
+        return new ChartForgeX.Composition.VisualCanvas(width, 400)
             .RasterScale(1).BackdropStyle(ChartForgeX.Composition.VisualCanvasBackdropStyle.Transparent)
-            .Theme(VisualTheme.Graphite()).ThemeMode(mode).AddImage(backdrop.ToRgbaImage(), 0, 0, width, 400)
-            .AddText(44, 52, width - 88, "Service window", 24, ink, emphasized: true)
-            .AddText(44, 106, width - 88, "Explicit local backdrop", 16, ink)
-            .AddText(44, 176, width - 88, "34 ready", 40, accent, emphasized: true)
-            .AddText(44, 252, width - 88, "Foreground remains native text", 15, ink);
+            .Theme(VisualTheme.Graphite()).ThemeMode(mode).Image(backdrop.ToRgbaImage(), 0, 0, width, 400)
+            .Text(44, 52, width - 88, "Service window", 24, ink, emphasized: true)
+            .Text(44, 106, width - 88, "Explicit local backdrop", 16, ink)
+            .Text(44, 176, width - 88, "34 ready", 40, accent, emphasized: true)
+            .Text(44, 252, width - 88, "Foreground remains native text", 15, ink);
     }
 }

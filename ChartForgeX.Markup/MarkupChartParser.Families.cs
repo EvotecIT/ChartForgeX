@@ -7,7 +7,7 @@ namespace ChartForgeX.Markup;
 
 public sealed partial class MarkupChartParser {
     private static Chart BuildChart(ChartState state) {
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Title(state.Title)
             .Subtitle(state.Subtitle)
             .Size(state.Width, state.Height);
@@ -44,97 +44,97 @@ public sealed partial class MarkupChartParser {
         var before = chart.Series.Count;
         switch (NormalizeKey(type)) {
             case "line":
-                chart.AddLine(name, points, ParseColor(color));
+                chart.Line(name, points, ParseColor(color));
                 break;
             case "smoothline":
-                chart.AddSmoothLine(name, points, ParseColor(color));
+                chart.SmoothLine(name, points, ParseColor(color));
                 break;
             case "stepline":
-                chart.AddStepLine(name, points, ParseColor(color));
+                chart.StepLine(name, points, ParseColor(color));
                 break;
             case "area":
-                chart.AddArea(name, points, ParseColor(color));
+                chart.Area(name, points, ParseColor(color));
                 break;
             case "smootharea":
-                chart.AddSmoothArea(name, points, ParseColor(color));
+                chart.SmoothArea(name, points, ParseColor(color));
                 break;
             case "steparea":
-                chart.AddStepArea(name, points, ParseColor(color));
+                chart.StepArea(name, points, ParseColor(color));
                 break;
             case "percentstackedarea":
-                chart.AddStackedArea(name, points, ParseColor(color));
+                chart.StackedArea(name, points, ParseColor(color));
                 chart.Series[chart.Series.Count - 1].NormalizedTo(100);
                 break;
             case "smoothpercentstackedarea":
-                chart.AddSmoothStackedArea(name, points, ParseColor(color));
+                chart.SmoothStackedArea(name, points, ParseColor(color));
                 chart.Series[chart.Series.Count - 1].NormalizedTo(100);
                 break;
             case "stackedbar":
             case "percentstackedbar":
-                chart.Bars(b => b.Stacked()).AddBar(name, points, ParseColor(color));
+                chart.Bars(b => b.Stacked()).Bar(name, points, ParseColor(color));
                 if (NormalizeKey(type) == "percentstackedbar") chart.Series[chart.Series.Count - 1].NormalizedTo(100);
                 break;
             case "stackedhorizontalbar":
             case "percentstackedhorizontalbar":
-                chart.Bars(b => b.Stacked()).AddHorizontalBar(name, points, ParseColor(color));
+                chart.Bars(b => b.Stacked()).HorizontalBar(name, points, ParseColor(color));
                 if (NormalizeKey(type) == "percentstackedhorizontalbar") chart.Series[chart.Series.Count - 1].NormalizedTo(100);
                 break;
             case "heatmap":
-                chart.AddHeatmapRow(name, points, ParseColor(color));
+                chart.HeatmapRow(name, points, ParseColor(color));
                 break;
             case "gauge":
             case "lineargauge":
                 var values = points.ToArray();
                 if (values.Length != 1) throw new ArgumentException("Gauge series must declare exactly one numeric value.");
-                if (NormalizeKey(type) == "lineargauge") chart.AddLinearGauge(name, values[0].Y, state.GaugeMinimum, state.GaugeMaximum, ParseColor(color));
-                else chart.AddGauge(name, values[0].Y, state.GaugeMinimum, state.GaugeMaximum, ParseColor(color));
+                if (NormalizeKey(type) == "lineargauge") chart.LinearGauge(name, values[0].Y, state.GaugeMinimum, state.GaugeMaximum, ParseColor(color));
+                else chart.Gauge(name, values[0].Y, state.GaugeMinimum, state.GaugeMaximum, ParseColor(color));
                 break;
             case "stackedarea":
-                chart.AddStackedArea(name, points, ParseColor(color));
+                chart.StackedArea(name, points, ParseColor(color));
                 break;
             case "smoothstackedarea":
-                chart.AddSmoothStackedArea(name, points, ParseColor(color));
+                chart.SmoothStackedArea(name, points, ParseColor(color));
                 break;
             case "scatter":
-                chart.AddScatter(name, points, ParseColor(color));
+                chart.Scatter(name, points, ParseColor(color));
                 break;
             case "lollipop":
-                chart.AddLollipop(name, points, ParseColor(color));
+                chart.Lollipop(name, points, ParseColor(color));
                 break;
             case "dumbbell":
                 AddDumbbellMarkupSeries(chart, name, points, color);
                 break;
             case "radar":
-                chart.AddRadar(name, points, ParseColor(color));
+                chart.Radar(name, points, ParseColor(color));
                 break;
             case "funnel":
-                chart.AddFunnel(name, points, ParseColor(color));
+                chart.Funnel(name, points, ParseColor(color));
                 break;
             case "pyramid":
-                chart.AddPyramid(name, points, ParseColor(color));
+                chart.Pyramid(name, points, ParseColor(color));
                 break;
             case "polararea":
-                chart.AddPolarArea(name, points);
+                chart.PolarArea(name, points);
                 break;
             case "polar":
-                chart.AddPolar(name, points, ParseColor(color));
+                chart.Polar(name, points, ParseColor(color));
                 break;
             case "donut":
-                chart.Legend(l => l.ShowPoints()).DataLabels().Pie(p => p.SliceLabelContent(ChartPieSliceLabelContent.LabelAndPercent)).AddDonut(name, points);
+                chart.Legend(l => l.ShowPoints()).DataLabels().Pie(p => p.SliceLabelContent(ChartPieSliceLabelContent.LabelAndPercent)).Donut(name, points);
                 break;
             case "pie":
-                chart.Legend(l => l.ShowPoints()).DataLabels().Pie(p => p.SliceLabelContent(ChartPieSliceLabelContent.LabelAndPercent)).AddPie(name, points);
+                chart.Legend(l => l.ShowPoints()).DataLabels().Pie(p => p.SliceLabelContent(ChartPieSliceLabelContent.LabelAndPercent)).Pie(name, points);
                 break;
             case "horizontalbar":
             case "hbar":
-                chart.AddHorizontalBar(name, points, ParseColor(color));
+                chart.HorizontalBar(name, points, ParseColor(color));
                 break;
             case "waterfall":
-                chart.AddWaterfall(name, points, ParseColor(color));
+                chart.Waterfall(name, points, ParseColor(color));
                 break;
             case "bar":
             case "column":
-                chart.AddBar(name, points, ParseColor(color));
+                chart.Bar(name, points, ParseColor(color));
                 break;
             default:
                 throw new ArgumentException("Unknown chart type '" + type + "'.");

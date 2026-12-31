@@ -9,8 +9,8 @@ using ChartForgeX.Rendering;
 internal static partial class Program {
     private static void SlopeStageContracts() {
         var source = new[] { new ChartPoint(1, 20), new ChartPoint(2, 45), new ChartPoint(3, 35, true), new ChartPoint(4, 70) };
-        var chart = Chart.Create().Size(640, 360).Legend(false).XLabels("First", "Second", "Third", "Fourth")
-            .AddSlope("Recorded", source);
+        var chart = new Chart().Size(640, 360).Legend(false).XLabels("First", "Second", "Third", "Fourth")
+            .Slope("Recorded", source);
         var series = chart.Series[0].SecondaryAxis().ObservationIds(new[] {
             new ChartObservationId("first"), new ChartObservationId("second"), new ChartObservationId("third"), new ChartObservationId("fourth")
         });

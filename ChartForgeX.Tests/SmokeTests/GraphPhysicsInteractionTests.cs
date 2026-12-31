@@ -40,7 +40,7 @@ internal static partial class SmokeTests {
         scene.Options.Enable(GraphSceneFeatures.RuntimePhysics | GraphSceneFeatures.Stabilization | GraphSceneFeatures.DragNodes | GraphSceneFeatures.IncrementalUpdates | GraphSceneFeatures.HierarchyNavigation);
         scene.Options.Physics.Solver = GraphPhysicsSolver.ForceAtlas2;
         scene.Options.Interaction.NodeDragBehavior = GraphNodeDragBehavior.ReleaseAndReheat;
-        var html = CompactAssetSources.Expand(scene.ToGraphExplorerHtmlPage(options => options.IncludePhysicsConfigurator = true));
+        var html = CompactAssetSources.Expand(scene.ToGraphExplorerHtml(options => options.IncludePhysicsConfigurator = true));
         html = CompactAssetSources.Expand(html);
 
         Assert(html.Contains("data-cfx-graph-drag-behavior=\"release-and-reheat\"", StringComparison.Ordinal) && html.Contains("data-cfx-graph-drag-live-physics=\"true\"", StringComparison.Ordinal), "HTML graph explorers should serialize release-and-reheat drag behavior explicitly.");
@@ -50,7 +50,7 @@ internal static partial class SmokeTests {
         Assert(html.Contains("physicsMass", StringComparison.Ordinal) && html.Contains("settings.solver === 'ForceAtlas2'", StringComparison.Ordinal) && html.Contains("settings.theta", StringComparison.Ordinal), "Runtime physics should implement degree-weighted ForceAtlas2-style behavior and configurable Barnes-Hut approximation.");
         Assert(html.Contains("physics: (target, configuration)", StringComparison.Ordinal) && html.Contains("cfxgraphphysicschange", StringComparison.Ordinal), "The host API should support programmatic live physics tuning.");
 
-        var staticSvg = scene.ToGraphSvg();
-        Assert(!staticSvg.Contains("<script", StringComparison.OrdinalIgnoreCase) && string.Equals(staticSvg, scene.ToGraphSvg(), StringComparison.Ordinal), "Physics-enabled scenes should still produce deterministic script-free static SVG output.");
+        var staticSvg = scene.ToSvg();
+        Assert(!staticSvg.Contains("<script", StringComparison.OrdinalIgnoreCase) && string.Equals(staticSvg, scene.ToSvg(), StringComparison.Ordinal), "Physics-enabled scenes should still produce deterministic script-free static SVG output.");
     }
 }

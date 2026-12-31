@@ -23,7 +23,7 @@ public sealed class HtmlChartGridRenderer {
         // Panels with their own themes paint inside their own colour scope. An Auto panel whose theme gives the grid's Auto
         // colours shares the grid's properties for the render; other panels keep their own colours.
         var bound = new List<Chart>();
-        if (auto != null && grid.UsePanelThemes)
+        if (auto != null && grid.PanelThemes)
             foreach (var chart in grid.Charts)
                 if (chart.Options.SvgColorVariables == null && AutoThemeStyle.ForHtml(chart.Options.Theme, chart.Options.ThemeMode, null)?.Id == auto.Id) {
                     chart.Options.SvgColorVariables = auto.Variables; bound.Add(chart);

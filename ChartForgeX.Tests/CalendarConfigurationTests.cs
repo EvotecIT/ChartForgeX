@@ -10,7 +10,7 @@ public sealed class CalendarConfigurationTests {
 
     [Fact]
     public void CallbackFailureOrInvalidNamesPreserveEveryInstalledSetting() {
-        var chart = Chart.Create().Calendar(options => {
+        var chart = new Chart().Calendar(options => {
             options.FirstDayOfWeek = DayOfWeek.Monday; options.DayNames = Days; options.MonthNames = Months;
             options.CellSize = 12; options.MaximumCellSize = 30; options.Gap = 2;
         });
@@ -39,7 +39,7 @@ public sealed class CalendarConfigurationTests {
     public void NamesAndOptionHandlesRemainDetachedAndExplicitDefaultsSurviveCloning() {
         var dayNames = Days.ToList();
         var monthNames = (string[])Months.Clone();
-        var chart = Chart.Create().Calendar(options => {
+        var chart = new Chart().Calendar(options => {
             options.FirstDayOfWeek = DayOfWeek.Monday; options.DayNames = dayNames; options.MonthNames = monthNames;
             options.CellSize = 12; options.MaximumCellSize = 30; options.Gap = 2;
         });
@@ -68,7 +68,7 @@ public sealed class CalendarConfigurationTests {
     [InlineData(true)]
     [InlineData(false)]
     public void WhitespaceNamesAreRejectedWithoutChangingPresentation(bool weekdays) {
-        var chart = Chart.Create().Calendar(options => { options.DayNames = Days; options.MonthNames = Months; });
+        var chart = new Chart().Calendar(options => { options.DayNames = Days; options.MonthNames = Months; });
         var names = (string[])(weekdays ? Days : Months).Clone();
         names[1] = " ";
         Assert.Throws<ArgumentException>(() => chart.Calendar(options => {

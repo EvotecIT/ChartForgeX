@@ -30,7 +30,7 @@ public static partial class MermaidFlowchartRendering {
         var html = document.Kind != MermaidDiagramKind.UseCase;
         var sourcePadding = document.Configuration.Graph?.Padding ?? document.Configuration.UseCase?.Padding;
         var padding = sourcePadding.HasValue && !options.HasExplicitPadding ? sourcePadding.Value : options.Padding;
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id(artifactId)
             .Title(ResolveTitle(document, options))
             .Subtitle(MermaidHeading.Subtitle(options.Subtitle))
@@ -46,11 +46,7 @@ public static partial class MermaidFlowchartRendering {
             // Lane headings read Markdown without the backtick wrapper; subgraph headings need it.
             var markdown = document.Kind is MermaidDiagramKind.Swimlane or MermaidDiagramKind.UseCase;
             var title = MermaidInlineCaption.OrIdentity(subgraph.Title, subgraph.Id, markdown, html);
-            chart.AddAutoGroup(
-                subgraph.Id,
-                MermaidInlineCaption.Plain(title, markdown, html),
-                TopologyHealthStatus.Unknown,
-                cssClass: "cfx-mermaid-subgraph");
+            chart.Group(subgraph.Id, MermaidInlineCaption.Plain(title, markdown, html), n => n.Status(TopologyHealthStatus.Unknown).CssClass("cfx-mermaid-subgraph"));
             var target = chart.Groups[chart.Groups.Count - 1];
             target.LabelContent = MermaidInlineCaption.Content(title, markdown, html);
             target.ParentGroupId = subgraph.ParentSubgraphId;
@@ -87,8 +83,7 @@ public static partial class MermaidFlowchartRendering {
                 chart.Nodes.Add(new TopologyNode { Id = node.Id, Label = label, ShowLabel = false, Kind = TopologyNodeKind.Generic,
                     Status = TopologyHealthStatus.Unknown, GroupId = node.SubgraphId, Href = node.Href, Tooltip = node.Tooltip,
                     Width = nodeWidth, Height = nodeHeight, Color = ChartColorText.Parse(color), CssClass = cssClass });
-            } else chart.AddAutoNode(node.Id, label, TopologyNodeKind.Generic, TopologyHealthStatus.Unknown,
-                groupId: node.SubgraphId, href: node.Href, tooltip: node.Tooltip, width: nodeWidth, height: nodeHeight, color: ChartColorText.Parse(color), cssClass: cssClass);
+            } else chart.Node(node.Id, label, n => n.Kind(TopologyNodeKind.Generic).Status(TopologyHealthStatus.Unknown).GroupId(node.SubgraphId).Width(nodeWidth).Height(nodeHeight).Color(ChartColorText.Parse(color)).Href(node.Href).Tooltip(node.Tooltip).CssClass(cssClass));
 
             var target = chart.Nodes[chart.Nodes.Count - 1];
             target.LabelContent = MermaidInlineCaption.Content(sourceLabel, html: html);
@@ -138,15 +133,7 @@ public static partial class MermaidFlowchartRendering {
         for (var index = 0; index < document.Edges.Count; index++) {
             var edge = document.Edges[index];
             var edgeId = MermaidFlowchartIdentities.EdgeId(edge, index);
-            chart.AddEdge(
-                edgeId,
-                edge.SourceId,
-                edge.TargetId,
-                edge.Label == null ? null : MermaidInlineCaption.Plain(edge.Label, html: html),
-                TopologyEdgeKind.Dependency,
-                TopologyHealthStatus.Unknown,
-                MermaidFlowchartOperators.Direction(edge.Operator),
-                TopologyEdgeRouting.Orthogonal);
+            chart.Edge(edgeId, edge.SourceId, edge.TargetId, edge.Label == null ? null : MermaidInlineCaption.Plain(edge.Label, html: html), n => n.Kind(TopologyEdgeKind.Dependency).Status(TopologyHealthStatus.Unknown).Direction(MermaidFlowchartOperators.Direction(edge.Operator)).Routing(TopologyEdgeRouting.Orthogonal));
 
             var target = chart.Edges[chart.Edges.Count - 1];
             target.LabelContent = edge.Label == null ? null : MermaidInlineCaption.Content(edge.Label, html: html);

@@ -8,13 +8,13 @@ namespace ChartForgeX.Tests;
 public sealed class GraphNeighborhoodTests {
     [Fact]
     public void HierarchyFooterCountsRenderedObjectsInsteadOfHiddenMembers() {
-        var scene = GraphScene.Create("hidden-hierarchy", "Hidden hierarchy")
-            .AddNode("root", "Root").AddNode("visible", "Visible", node => node.ParentId = "root")
-            .AddNode("hidden", "Hidden", node => { node.ParentId = "root"; node.Hidden = true; })
-            .AddEdge("visible-edge", "root", "visible")
-            .AddEdge("hidden-edge", "root", "hidden", configure: edge => edge.Style.Hidden = true);
+        var scene = new GraphScene("hidden-hierarchy", "Hidden hierarchy")
+            .Node("root", "Root").Node("visible", "Visible", node => node.ParentId = "root")
+            .Node("hidden", "Hidden", node => { node.ParentId = "root"; node.Hidden = true; })
+            .Edge("visible-edge", "root", "visible")
+            .Edge("hidden-edge", "root", "hidden", configure: edge => edge.Style.Hidden = true);
         var stage = scene.CreateStages(options => options.Depths.Add(1)).Last();
-        var svg = XDocument.Parse(scene.ToGraphSvg(stage));
+        var svg = XDocument.Parse(scene.ToSvg(stage));
         Assert.Contains(svg.Descendants().Where(element => element.Name.LocalName == "text"),
             element => element.Value.Contains("2 nodes · 1 relationships shown; 1 nodes · 1 relationships omitted"));
     }
@@ -25,13 +25,13 @@ public sealed class GraphNeighborhoodTests {
         scene.Options.Neighborhood.MaximumNodes = 7;
         scene.Options.Neighborhood.MaximumEdges = 9;
         scene.Options.Neighborhood.Hops = 2;
-        var html = scene.ToGraphExplorerHtmlPage();
+        var html = scene.ToGraphExplorerHtml();
         Assert.Contains("data-cfx-neighborhood-max-nodes=\"7\"", html);
         Assert.Contains("data-cfx-neighborhood-max-edges=\"9\"", html);
         Assert.Contains("data-cfx-neighborhood-hops=\"2\"", html);
         Assert.Contains("aria-label=\"Neighborhood navigation\"", html);
         scene.Options.Neighborhood.MaximumNodes = 1;
-        Assert.Throws<ArgumentOutOfRangeException>(() => scene.ToGraphExplorerHtmlPage());
+        Assert.Throws<ArgumentOutOfRangeException>(() => scene.ToGraphExplorerHtml());
     }
 
     [Fact]
@@ -51,10 +51,10 @@ public sealed class GraphNeighborhoodTests {
 
     [Fact]
     public void DiscoveryCanTraverseHiddenIntermediateObjects() {
-        var scene = GraphScene.Create("hidden-bridge", "Hidden bridge traversal").AddNode("root", "Root")
-            .AddNode("bridge", "Hidden bridge", node => node.Hidden = true).AddNode("leaf", "Visible leaf")
-            .AddEdge("first", "root", "bridge", configure: edge => edge.Style.Hidden = true)
-            .AddEdge("second", "bridge", "leaf");
+        var scene = new GraphScene("hidden-bridge", "Hidden bridge traversal").Node("root", "Root")
+            .Node("bridge", "Hidden bridge", node => node.Hidden = true).Node("leaf", "Visible leaf")
+            .Edge("first", "root", "bridge", configure: edge => edge.Style.Hidden = true)
+            .Edge("second", "bridge", "leaf");
         var stage = scene.CreateNeighborhood("root", options => { options.Hops = 2; options.MaximumNodes = 2; });
         Assert.Equal(new[] { "leaf", "root" }, stage.VisibleNodeIds);
         Assert.Empty(stage.VisibleEdgeIds);
@@ -69,7 +69,7 @@ public sealed class GraphNeighborhoodTests {
     public void LargeExplicitNeighborhoodBudgetFitsAllNodeCenters(int neighbors) {
         var scene = Hub(neighbors);
         var stage = scene.CreateNeighborhood("root", options => { options.MaximumNodes = neighbors + 1; options.MaximumEdges = 0; });
-        var document = XDocument.Parse(scene.ToGraphSvg(stage));
+        var document = XDocument.Parse(scene.ToSvg(stage));
         var viewport = document.Descendants().Single(element => (string?)element.Attribute("data-cfx-role") == "graph-viewport");
         var transform = System.Text.RegularExpressions.Regex.Match((string)viewport.Attribute("transform")!, @"translate\(([^ ]+) ([^)]+)\) scale\(([^)]+)\)");
         double Parse(string value) => double.Parse(value, System.Globalization.CultureInfo.InvariantCulture);
@@ -87,7 +87,7 @@ public sealed class GraphNeighborhoodTests {
     public void LargeStarSpokesDoNotPassThroughOtherNodes() {
         var scene = Hub(1000);
         var stage = scene.CreateNeighborhood("root", options => { options.MaximumNodes = 40; options.MaximumEdges = 80; });
-        var document = XDocument.Parse(scene.ToGraphSvg(stage));
+        var document = XDocument.Parse(scene.ToSvg(stage));
         var nodes = document.Descendants().Where(element => (string?)element.Attribute("data-cfx-role") == "graph-node")
             .ToDictionary(element => (string)element.Attribute("data-node-id")!, element => (
                 X: double.Parse((string)element.Attribute("data-node-x")!, System.Globalization.CultureInfo.InvariantCulture),
@@ -129,28 +129,28 @@ public sealed class GraphNeighborhoodTests {
     [Fact]
     public void EdgeBudgetIsAppliedByBothPlannerAndStaticExporter() {
         var scene = Hub(6);
-        scene.AddEdge("parallel", "root", "n0000", configure: edge => edge.Directed = true);
-        scene.AddEdge("self", "root", "root");
+        scene.Edge("parallel", "root", "n0000", configure: edge => edge.Directed = true);
+        scene.Edge("self", "root", "root");
         var stage = scene.CreateNeighborhood("root", options => options.MaximumEdges = 2);
         Assert.Equal(2, stage.VisibleEdgeIds.Count);
         Assert.Equal(6, stage.HiddenEdgeCount);
         Assert.Equal(0, stage.BoundaryEdgeCount);
         Assert.False(stage.IsFullScene);
-        var svg = XDocument.Parse(scene.ToGraphSvg(stage));
+        var svg = XDocument.Parse(scene.ToSvg(stage));
         var edges = svg.Descendants().Where(element => (string?)element.Attribute("data-cfx-role") == "graph-edge")
             .Select(element => (string?)element.Attribute("data-edge-id")).OrderBy(id => id).ToArray();
         Assert.Equal(stage.VisibleEdgeIds.OrderBy(id => id), edges);
         Assert.Contains("6 relationships omitted", svg.Root!.Value);
-        Assert.Equal(new byte[] { 137, 80, 78, 71 }, scene.ToGraphPng(stage).Take(4));
+        Assert.Equal(new byte[] { 137, 80, 78, 71 }, scene.ToPng(stage).Take(4));
         scene.Edges.RemoveAll(edge => edge.Id == stage.VisibleEdgeIds[0]);
-        Assert.Throws<InvalidOperationException>(() => scene.ToGraphSvg(stage));
+        Assert.Throws<InvalidOperationException>(() => scene.ToSvg(stage));
     }
 
     [Fact]
     public void TraversalAndPagesAreIndependentOfInputOrder() {
         var scene = Hub(6);
-        scene.AddNode("next", "Next").AddNode("disconnected", "Disconnected");
-        scene.AddEdge("inbound", "next", "n0000", configure: edge => edge.Directed = true);
+        scene.Node("next", "Next").Node("disconnected", "Disconnected");
+        scene.Edge("inbound", "next", "n0000", configure: edge => edge.Directed = true);
         var stage = scene.CreateNeighborhood("root", options => { options.Hops = 2; options.MaximumNodes = 5; });
         scene.Nodes.Reverse();
         scene.Edges.Reverse();
@@ -172,10 +172,10 @@ public sealed class GraphNeighborhoodTests {
     }
 
     private static GraphScene Hub(int neighbors) {
-        var scene = GraphScene.Create("hub", "Service neighborhood").AddNode("root", "Gateway");
+        var scene = new GraphScene("hub", "Service neighborhood").Node("root", "Gateway");
         for (var i = 0; i < neighbors; i++) {
             var id = "n" + i.ToString("D4");
-            scene.AddNode(id, "Service " + i).AddEdge("e" + id, "root", id);
+            scene.Node(id, "Service " + i).Edge("e" + id, "root", id);
         }
         return scene;
     }

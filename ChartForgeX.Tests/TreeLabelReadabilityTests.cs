@@ -139,6 +139,6 @@ public sealed class TreeLabelReadabilityTests {
                 links.Add(new(groupId, id));
             }
         }
-        return Chart.Create().Legend(false).DataLabels().AddSeries(ChartSeries.CreateTree(new ChartSeriesId("tree-source"), "Processing structure", nodes, links));
+        return new Chart().Legend(false).DataLabels().Series(ChartSeries.CreateTree(new ChartSeriesId("tree-source"), "Processing structure", nodes, links));
     }
 }

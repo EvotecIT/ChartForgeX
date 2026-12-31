@@ -75,7 +75,7 @@ public sealed class MermaidEventModelingDepthTests {
         var edited = ((MermaidEventModelingDocument)direct.Document!).ToTopologyChart(options.EventModeling);
         edited.Nodes.Single(node => node.Id == "20").Details[0].Value = "String: EDITED";
         Assert.Contains("EDITED", edited.ToSvg()); Assert.NotEmpty(edited.ToPng()); Assert.DoesNotContain("EDITED", artifact.ToSvg());
-        Assert.DoesNotContain("<script", artifact.ToHtmlPage(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.PreserveSize }), StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("<script", artifact.ToHtml(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.PreserveSize }), StringComparison.OrdinalIgnoreCase);
         Capture(artifact, "event-native-" + width + (dark ? "-dark" : "-light"));
     }
 

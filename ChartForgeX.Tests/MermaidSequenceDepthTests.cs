@@ -132,7 +132,7 @@ public sealed partial class MermaidSequenceDepthTests {
 
     [Fact]
     public void ExplicitRolePaintsRemainAuthoredWhileNullRolesUseTheHostAndPreparedSnapshotsDetach() {
-        var sequence = SequenceArtifact.Create("paint").AddParticipant("A").AddParticipant("B").AddMessage("A", "B", "Message");
+        var sequence = new SequenceArtifact("paint").Participant("A").Participant("B").Message("A", "B", "Message");
         sequence.Paint.ParticipantFill = ChartColor.FromRgb(255, 0, 0);
         var context = new VisualRenderContext(new VisualLayoutOptions(new VisualSize(720, 400)), VisualTheme.Graphite(), ThemeMode.Dark);
         var prepared = sequence.Prepare(context);

@@ -26,15 +26,15 @@ public sealed class InteractiveNativeCaptionBrowserTests {
     public async Task NestedNativeCaptionUsesItsOwnerThroughPointerPinAndAvailability(string family, string range, int delay) {
         if (!Enabled) return;
         var tile = family == "tile"; var gauge = family == "gauge";
-        var chart = Chart.Create().Size(800, 440).ShowHeader(false).Legend(false)
+        var chart = new Chart().Size(800, 440).ShowHeader(false).Legend(false)
             .Map(m => m.ShowLabels()).Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Dark);
         if (!gauge) chart.Map(map => map.ColorDimension(options => options.ShowLegend = false));
-        if (gauge) chart.AddSeries(ChartSeries.CreateGauge(new ChartSeriesId("coverage"), "Coverage", 55));
-        else if (tile) chart.AddTileMap("Coverage", ChartTileMapCatalog.Get("us-states"), new[] { new ChartRegionMapItem("CO", 55) });
-        else chart.AddRegionMap("Coverage", new ChartMapDefinition("regions", "Regions", 100, 100, new[] {
+        if (gauge) chart.Series(ChartSeries.CreateGauge(new ChartSeriesId("coverage"), "Coverage", 55));
+        else if (tile) chart.TileMap("Coverage", ChartTileMapCatalog.Get("us-states"), new[] { new ChartRegionMapItem("CO", 55) });
+        else chart.RegionMap("Coverage", new ChartMapDefinition("regions", "Regions", 100, 100, new[] {
             new ChartMapRegion("CO", "Colorado", "M10 10H90V90H10Z")
         }), new[] { new ChartRegionMapItem("CO", 55) });
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => {
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => {
             options.Tooltip.Mode = HtmlChartTooltipMode.Single;
             options.Tooltip.Range = range == "exact" ? HtmlChartTooltipRange.Exact
                 : range == "nearest" ? HtmlChartTooltipRange.Nearest : HtmlChartTooltipRange.WithinDistance(120);

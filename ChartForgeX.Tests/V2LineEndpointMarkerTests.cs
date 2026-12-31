@@ -22,7 +22,7 @@ public sealed class V2LineEndpointMarkerTests {
             new[] { new ChartPoint(1, 3), new ChartPoint(2, 9), new ChartPoint(3, 5) });
         if (kind is ChartSeriesKind.StepLine or ChartSeriesKind.StepArea) series.Interpolation(ChartInterpolation.Step, position);
         series.PointLabel(2, "Final observation").ShowDataLabels(true);
-        var chart = Chart.Create().Size(640, 360).ShowHeader(false).Legend(false).AddSeries(series);
+        var chart = new Chart().Size(640, 360).ShowHeader(false).Legend(false).Series(series);
         var context = new VisualRenderContext(new VisualLayoutOptions(new VisualSize(640, 360)));
         var prepared = chart.Prepare(context); var scene = prepared.Scene;
         var marker = Assert.Single(scene.Nodes.OfType<VisualSceneEllipse>(), node => node.Role == "marker");

@@ -37,7 +37,7 @@ public sealed class HorizontalWaterfallTests {
         var chart = Horizontal().Axes(false).Legend(false).Bars(b => b.Style(ChartBarStyle.Flat));
         chart.Options.XAxis.Bounds(-50, 150).Reversed(reverseValue);
         chart.Options.YAxis.Bounds(0, 9).Reversed(reverseCategory);
-        chart.AddVerticalLine(25).AddHorizontalLine(4.5);
+        chart.VerticalLine(25).HorizontalLine(4.5);
         var scene = Scene(chart);
         var regions = scene.Regions.Where(region => region.Role is "point" or "waterfall-subtotal" or "waterfall-total").ToArray();
         var coordinates = new[] { 4d, 1, 3, 2, 5, 6, 7, 8 };
@@ -99,13 +99,13 @@ public sealed class HorizontalWaterfallTests {
         AssertCaptions(chart, new[] { "4", "Stage sum", "3", "Stage sum", "Stage sum", "6", "Balance", "8" });
 
         var date = new DateTime(2026, 10, 1, 12, 0, 0, DateTimeKind.Utc);
-        var time = Chart.Create().Legend(l => l.ShowPoints()).Waterfall(options => options.Orientation = ChartOrientation.Horizontal)
-            .AddWaterfall("Dates", new[] { ChartWaterfallItem.Delta(date, 20), ChartWaterfallItem.Total(date.AddDays(1)) });
+        var time = new Chart().Legend(l => l.ShowPoints()).Waterfall(options => options.Orientation = ChartOrientation.Horizontal)
+            .Waterfall("Dates", new[] { ChartWaterfallItem.Delta(date, 20), ChartWaterfallItem.Total(date.AddDays(1)) });
         time.Options.YAxis.TimeScale(TimeZoneInfo.Utc);
         AssertCaptions(time, new[] { ChartTimeScale.Format(time.Options.YAxis, date.ToOADate()), "Total" });
-        var fallback = Chart.Create().Legend(l => l.ShowPoints()).XLabels("Income", "Balance")
+        var fallback = new Chart().Legend(l => l.ShowPoints()).XLabels("Income", "Balance")
             .Waterfall(options => options.Orientation = ChartOrientation.Horizontal)
-            .AddWaterfall("Movement", new[] { ChartWaterfallItem.Delta(1, 20), ChartWaterfallItem.Total(2) });
+            .Waterfall("Movement", new[] { ChartWaterfallItem.Delta(1, 20), ChartWaterfallItem.Total(2) });
         AssertCaptions(fallback, new[] { "Income", "Balance" });
     }
 
@@ -178,12 +178,12 @@ public sealed class HorizontalWaterfallTests {
     [Fact]
     public void LegendVisibilityCountsAuthoredItemsWithoutFormattingCategoriesOrCountingLegacyTotals() {
         var cases = new[] {
-            (Chart.Create().AddWaterfall("Only total", new[] { ChartWaterfallItem.Total(1) }), 1, 0, 0),
-            (Chart.Create().AddWaterfall("Checkpoints", new[] { ChartWaterfallItem.Subtotal(1), ChartWaterfallItem.Total(2) }), 2, 0, 2),
-            (Chart.Create().AddWaterfall("Typed", new[] { ChartWaterfallItem.Delta(1, 20), ChartWaterfallItem.Total(2) }), 2, 1, 2),
-            (Chart.Create().AddWaterfall("Legacy one", new[] { new ChartPoint(1, 20) }), 2, 1, 0),
-            (Chart.Create().AddWaterfall("Legacy two", new[] { new ChartPoint(1, 20), new ChartPoint(2, -5) }), 3, 2, 2),
-            (Chart.Create().AddHorizontalBar("Bars", new[] { new ChartPoint(1, 20), new ChartPoint(2, 15) }), 2, 2, 2)
+            (new Chart().Waterfall("Only total", new[] { ChartWaterfallItem.Total(1) }), 1, 0, 0),
+            (new Chart().Waterfall("Checkpoints", new[] { ChartWaterfallItem.Subtotal(1), ChartWaterfallItem.Total(2) }), 2, 0, 2),
+            (new Chart().Waterfall("Typed", new[] { ChartWaterfallItem.Delta(1, 20), ChartWaterfallItem.Total(2) }), 2, 1, 2),
+            (new Chart().Waterfall("Legacy one", new[] { new ChartPoint(1, 20) }), 2, 1, 0),
+            (new Chart().Waterfall("Legacy two", new[] { new ChartPoint(1, 20), new ChartPoint(2, -5) }), 3, 2, 2),
+            (new Chart().HorizontalBar("Bars", new[] { new ChartPoint(1, 20), new ChartPoint(2, 15) }), 2, 2, 2)
         };
         foreach (var (chart, markCount, sourceCount, legendCount) in cases) {
             chart.Legend(l => l.ShowPoints()).Waterfall(options => options.Orientation = ChartOrientation.Horizontal);
@@ -208,9 +208,9 @@ public sealed class HorizontalWaterfallTests {
     [InlineData(ChartScaleKind.SymmetricLogarithmic)]
     [InlineData(ChartScaleKind.Logarithmic)]
     public void HorizontalValueTransformsAndLegacyTotalRetainTheirBaselineContracts(ChartScaleKind scale) {
-        var chart = Chart.Create().Axes(false).Legend(false).Bars(b => b.Style(ChartBarStyle.Flat))
+        var chart = new Chart().Axes(false).Legend(false).Bars(b => b.Style(ChartBarStyle.Flat))
             .Waterfall(options => options.Orientation = ChartOrientation.Horizontal)
-            .AddWaterfall("Movement", new[] { new ChartPoint(1, 10), new ChartPoint(2, 90), new ChartPoint(3, -80) });
+            .Waterfall("Movement", new[] { new ChartPoint(1, 10), new ChartPoint(2, 90), new ChartPoint(3, -80) });
         chart.Options.XAxis.Scale(scale);
         var range = ChartRange.FromChart(chart);
         if (scale == ChartScaleKind.Logarithmic) { Assert.Equal(1, range.MinX); Assert.Equal(100, range.MaxX); }
@@ -236,10 +236,10 @@ public sealed class HorizontalWaterfallTests {
     [InlineData(false)]
     [InlineData(true)]
     public void ReversedCapsAndAutomaticLabelsFollowMappedEndsAndContainedInkUsesActualPaint(bool reverse) {
-        var chart = Chart.Create().Size(800, 400).ShowHeader(false).Axes(false).Legend(false).ShowGrid(false)
+        var chart = new Chart().Size(800, 400).ShowHeader(false).Axes(false).Legend(false).ShowGrid(false)
             .DataLabels().Bars(b => b.Style(ChartBarStyle.SegmentedCapsule))
             .Waterfall(options => options.Orientation = ChartOrientation.Horizontal)
-            .AddWaterfall("Movement", new[] { ChartWaterfallItem.Delta(1, 40), ChartWaterfallItem.Delta(2, -20), ChartWaterfallItem.Total(3) }, ChartColor.FromHex("#172554"));
+            .Waterfall("Movement", new[] { ChartWaterfallItem.Delta(1, 40), ChartWaterfallItem.Delta(2, -20), ChartWaterfallItem.Total(3) }, ChartColor.FromHex("#172554"));
         chart.Options.XAxis.Bounds(-100, 100).Reversed(reverse);
         var scene = Scene(chart);
         var marks = scene.Regions.Where(region => region.Role is "point" or "waterfall-total").ToArray();
@@ -279,9 +279,9 @@ public sealed class HorizontalWaterfallTests {
     [InlineData(false)]
     [InlineData(true)]
     public void CollapsedNonzeroCapsulesKeepTheirMappedDirectionWithoutInventingCheckpointValues(bool reverse) {
-        var chart = Chart.Create().Axes(false).Legend(false).Bars(b => b.Style(ChartBarStyle.SegmentedCapsule))
+        var chart = new Chart().Axes(false).Legend(false).Bars(b => b.Style(ChartBarStyle.SegmentedCapsule))
             .Waterfall(options => options.Orientation = ChartOrientation.Horizontal)
-            .AddWaterfall("Movement", new[] { ChartWaterfallItem.Delta(1, 1e20), ChartWaterfallItem.Delta(2, -1),
+            .Waterfall("Movement", new[] { ChartWaterfallItem.Delta(1, 1e20), ChartWaterfallItem.Delta(2, -1),
                 ChartWaterfallItem.Subtotal(3), ChartWaterfallItem.Subtotal(4) });
         chart.Options.XAxis.Bounds(0, 1e21).Reversed(reverse);
         var scene = Scene(chart);
@@ -314,13 +314,13 @@ public sealed class HorizontalWaterfallTests {
 
     private static Chart Horizontal() => Sample().Waterfall(options => options.Orientation = ChartOrientation.Horizontal);
 
-    private static Chart Opening(double value) => Chart.Create().Size(900, 500).Legend(l => l.ShowPoints())
-        .Waterfall(options => options.Orientation = ChartOrientation.Horizontal).AddWaterfall("Movement", new[] {
+    private static Chart Opening(double value) => new Chart().Size(900, 500).Legend(l => l.ShowPoints())
+        .Waterfall(options => options.Orientation = ChartOrientation.Horizontal).Waterfall("Movement", new[] {
             ChartWaterfallItem.OpeningBalance(1, value), ChartWaterfallItem.Delta(2, value > 0 ? -30 : 30), ChartWaterfallItem.Subtotal(3),
             ChartWaterfallItem.Delta(4, value > 0 ? -130 : 130), ChartWaterfallItem.Subtotal(5), ChartWaterfallItem.Total(6)
         });
 
-    private static Chart Sample() => Chart.Create().Size(900, 500).AddWaterfall("Movement", new[] {
+    private static Chart Sample() => new Chart().Size(900, 500).Waterfall("Movement", new[] {
         ChartWaterfallItem.Delta(4, 100), ChartWaterfallItem.Subtotal(1), ChartWaterfallItem.Delta(3, -140),
         ChartWaterfallItem.Subtotal(2), ChartWaterfallItem.Subtotal(5), ChartWaterfallItem.Delta(6, 25),
         ChartWaterfallItem.Total(7), ChartWaterfallItem.Delta(8, 10)

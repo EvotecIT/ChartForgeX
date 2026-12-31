@@ -91,7 +91,7 @@ public sealed partial class VisualDesignTokens {
         {
             void Ink(string path, ChartColor color, SvgColorRole role) {
                 var variable = name(path + ".ink");
-                if (variable != null) variables.AddInk(variable, color, ChartColorMath.AccessibleTextOnBackground(color), role);
+                if (variable != null) variables.Ink(variable, color, ChartColorMath.AccessibleTextOnBackground(color), role);
             }
             for (var i = 0; i < _palette.Length; i++) Ink("series." + (i + 1).ToString(CultureInfo.InvariantCulture), _palette[i], SvgColorRole.Series);
             if (_sequentialRamp != null)

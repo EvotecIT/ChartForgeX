@@ -18,32 +18,32 @@ internal static partial class SmokeTests {
     private const long TopologyTimeBudgetMilliseconds = 15_000;
 
     private static void RepresentativeRenderingStaysWithinReleaseBudgets() {
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Title("Release performance chart")
             .Subtitle("Representative line, area, and bar marks")
             .Size(960, 540)
             .Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Dark)
             .Legend()
-            .AddLine("Observed", PerformancePoints(72, 48, 19))
-            .AddSmoothArea("Forecast", PerformancePoints(72, 42, 13), ChartColor.FromHex("#38BDF8"))
-            .AddBar("Capacity", PerformancePoints(72, 56, 7), ChartColor.FromHex("#A78BFA"));
+            .Line("Observed", PerformancePoints(72, 48, 19))
+            .SmoothArea("Forecast", PerformancePoints(72, 42, 13), ChartColor.FromHex("#38BDF8"))
+            .Bar("Capacity", PerformancePoints(72, 56, 7), ChartColor.FromHex("#A78BFA"));
         var chartMeasurement = MeasureRender(() => {
             var svg = chart.ToSvg();
             var png = chart.ToPng();
             Assert(svg.Length > 1_000 && png.Length > 1_000, "Representative chart workload should produce substantive SVG and PNG output.");
         });
 
-        var wallpaper = VisualCanvas.CreateDesktopWallpaper()
+        var wallpaper = new VisualCanvas(1920, 1080)
             .RasterScale((int)ChartRasterScale.Retina)
             .BackgroundTop(ChartColor.FromHex("#020617")).BackgroundBottom(ChartColor.FromHex("#0B2447"))
             .BackdropStyle(VisualCanvasBackdropStyle.TechHorizon)
-            .AddHeroTitle(520, 354, 880, 78, new[] {
+            .HeroTitle(520, 354, 880, 78, new[] {
                 new VisualCanvasTextRun("DEV-WKS-", ChartColor.FromHex("#F8FAFC")),
                 new VisualCanvasTextRun("01", ChartColor.FromHex("#38BDF8"))
             })
-            .AddInfoTile(70, 146, 390, 118, "OS", "OPERATING SYSTEM", "Windows 11 Enterprise", "24H2 / build 26100", ChartColor.FromHex("#38BDF8"))
-            .AddInfoTile(1460, 146, 390, 118, "CPU", "PROCESSOR", "Intel Core i7", "Average load 23%", ChartColor.FromHex("#38BDF8"), 0.23)
-            .AddFeatureStrip(540, 906, 840, 70, new[] {
+            .InfoTile(70, 146, 390, 118, "OS", "OPERATING SYSTEM", "Windows 11 Enterprise", "24H2 / build 26100", ChartColor.FromHex("#38BDF8"))
+            .InfoTile(1460, 146, 390, 118, "CPU", "PROCESSOR", "Intel Core i7", "Average load 23%", ChartColor.FromHex("#38BDF8"), 0.23)
+            .FeatureStrip(540, 906, 840, 70, new[] {
                 new VisualCanvasFeatureItem("OK", "COMPLIANT"),
                 new VisualCanvasFeatureItem("VPN", "CONNECTED"),
                 new VisualCanvasFeatureItem("EDR", "HEALTHY"),

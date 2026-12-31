@@ -17,7 +17,7 @@ public sealed class PairedAreaInterpolationTests {
             : ChartSeries.CreateRangeBand(new ChartSeriesId("range"), "Range", pairs);
         series.BoundaryInterpolation(new(ChartInterpolation.Linear), new(ChartInterpolation.Step, ChartStepPosition.Start))
             .ObservationId(1, new ChartObservationId("resumed"));
-        var chart = Chart.Create().Axes(false).Legend(false).AddSeries(series);
+        var chart = new Chart().Axes(false).Legend(false).Series(series);
         var prepared = Prepare(chart);
         var paths = prepared.Scene.Nodes.OfType<VisualScenePath>().ToArray();
         var lower = paths.Where(path => path.Role == "range-lower").ToArray();
@@ -63,10 +63,10 @@ public sealed class PairedAreaInterpolationTests {
     public void InheritedDefaultsAndInvalidIndependentPoliciesHaveClearBoundaries() {
         Assert.Equal(ChartStepPosition.End, default(ChartBoundaryInterpolation).StepPosition);
         Assert.Throws<ArgumentException>(() => new ChartBoundaryInterpolation(ChartInterpolation.Smooth, ChartStepPosition.Middle));
-        var line = Chart.Create().AddLine("Line", new[] { new ChartPoint(0, 1) });
+        var line = new Chart().Line("Line", new[] { new ChartPoint(0, 1) });
         line.Series[0].FirstBoundaryInterpolation = new(ChartInterpolation.Smooth);
         Assert.Throws<InvalidOperationException>(() => Prepare(line));
-        var range = Chart.Create().AddRangeArea("Range", new[] { new ChartRangeBand(0, 1, 5), new ChartRangeBand(1, 2, 6), new ChartRangeBand(3, 0, 8) });
+        var range = new Chart().RangeArea("Range", new[] { new ChartRangeBand(0, 1, 5), new ChartRangeBand(1, 2, 6), new ChartRangeBand(3, 0, 8) });
         Assert.Equal(ChartInterpolation.Smooth, range.Series[0].Interpolation);
         Assert.Null(range.Series[0].FirstBoundaryInterpolation); Assert.Null(range.Series[0].SecondBoundaryInterpolation);
         Assert.Contains(Prepare(range).Scene.Nodes.OfType<VisualScenePath>().Single(path => path.Role == "range-upper").Commands,
@@ -80,8 +80,8 @@ public sealed class PairedAreaInterpolationTests {
             ? ChartSeries.CreateRangeArea(new ChartSeriesId("pair"), "Pair", new[] { new ChartRangeBand(0, 10, 30), new ChartRangeBand(10, 110, 130) }, smooth: false)
             : ChartSeries.CreateDifferenceArea(new ChartSeriesId("pair"), "Pair", new[] { new ChartDifferencePoint(0, 10, 30), new ChartDifferencePoint(10, 110, 130) });
         series.SecondaryAxis().BoundaryInterpolation(null, new(ChartInterpolation.Step, ChartStepPosition.End));
-        var chart = Chart.Create().Legend(false).AddSeries(series)
-            .AddLine("Primary reference", new[] { new ChartPoint(0, 1000), new ChartPoint(10, 2000) });
+        var chart = new Chart().Legend(false).Series(series)
+            .Line("Primary reference", new[] { new ChartPoint(0, 1000), new ChartPoint(10, 2000) });
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context,
             new ChartCartesianViewport(x: new ChartAxisWindow(4, 6), valueDomain: ChartValueDomain.VisibleCategories));
         Assert.InRange(prepared.SecondaryYProjection!.Minimum, 25, 30);

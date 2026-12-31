@@ -34,8 +34,8 @@ internal sealed class ChartGridLegend {
         show ? Create(grid, context.Theme, context.ThemeMode) : None;
 
     internal static ChartGridLegend Create(ChartGrid grid, VisualTheme theme, ThemeMode mode) => !grid.SharedLegend ? None
-        : new ChartGridLegend(Merge(grid.Charts, chart => grid.UsePanelThemes ? PanelContext(chart, chart.Options.ThemeMode) : Context(chart, theme, mode),
-            ownColors: grid.UsePanelThemes), grid.UsePanelThemes ? grid : null);
+        : new ChartGridLegend(Merge(grid.Charts, chart => grid.PanelThemes ? PanelContext(chart, chart.Options.ThemeMode) : Context(chart, theme, mode),
+            ownColors: grid.PanelThemes), grid.PanelThemes ? grid : null);
 
     /// <summary>The context a chart's own keys are drawn in.</summary>
     internal static VisualRenderContext PanelContext(Chart chart, ThemeMode mode) => Context(chart, chart.Options.Theme, mode);

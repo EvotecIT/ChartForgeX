@@ -79,8 +79,8 @@ public sealed class RangeBarLayoutTests {
 
     [Fact]
     public void HorizontalDomainsIncludeBothEndpointsAndRespectLogarithmicValuesWithoutAnInventedBaseline() {
-        var chart = Chart.Create().RangeBar(options => options.Orientation = ChartOrientation.Horizontal)
-            .AddRangeBar("Range", new[] { new ChartInterval(2, 100, 10), new ChartInterval(5, 20, 40) });
+        var chart = new Chart().RangeBar(options => options.Orientation = ChartOrientation.Horizontal)
+            .RangeBar("Range", new[] { new ChartInterval(2, 100, 10), new ChartInterval(5, 20, 40) });
         var range = ChartRange.FromChart(chart);
         Assert.Equal(10, range.MinX); Assert.Equal(100, range.MaxX);
         Assert.Equal(.5, range.MinY); Assert.Equal(6.5, range.MaxY);
@@ -100,19 +100,19 @@ public sealed class RangeBarLayoutTests {
         var secondary = chart.Prepare(new VisualRenderContext());
         Assert.NotNull(secondary.SecondaryXProjection); Assert.NotEmpty(secondary.ToPng());
         chart.Series[1].ValueAxis = ChartAxisSide.Primary;
-        chart.AddHorizontalBar("Scalar", new[] { new ChartPoint(1, 3) });
+        chart.HorizontalBar("Scalar", new[] { new ChartPoint(1, 3) });
         Assert.Contains(chart.Prepare(new VisualRenderContext()).Scene.Nodes.OfType<VisualSceneRectangle>(), node => node.Role == "horizontal-bar");
         chart.RemoveSeries(chart.Series[2]);
         chart.RangeBar(options => options.Orientation = ChartOrientation.Vertical);
-        chart.AddLine("Target", new[] { new ChartPoint(1, 5), new ChartPoint(3, 6) });
+        chart.Line("Target", new[] { new ChartPoint(1, 5), new ChartPoint(3, 6) });
         Assert.NotEmpty(chart.Prepare(new VisualRenderContext()).Regions);
     }
 
     [Fact]
     public void VerticalGroupedIntervalsKeepIndependentPrimaryAndSecondaryValueProjection() {
-        var chart = Chart.Create().Axes(false).Legend(false).Bars(b => b.Style(ChartBarStyle.Flat))
-            .AddRangeBar("Primary", new[] { new ChartInterval(1, 2, 8) })
-            .AddRangeBar("Secondary", new[] { new ChartInterval(1, 300, 150) });
+        var chart = new Chart().Axes(false).Legend(false).Bars(b => b.Style(ChartBarStyle.Flat))
+            .RangeBar("Primary", new[] { new ChartInterval(1, 2, 8) })
+            .RangeBar("Secondary", new[] { new ChartInterval(1, 300, 150) });
         chart.Series[1].SecondaryAxis();
         chart.Options.YAxis.Bounds(0, 10); chart.Options.SecondaryYAxis.Bounds(100, 500);
         var bodies = Scene(chart).Nodes.OfType<VisualSceneRectangle>().Where(node => node.Role == "range-bar").ToArray();
@@ -123,9 +123,9 @@ public sealed class RangeBarLayoutTests {
 
     [Fact]
     public void HorizontalCategoryCaptionsAndLocalizedReadoutNamesAgreeAcrossAxesMarksAndPointLegends() {
-        var chart = Chart.Create().Legend(l => l.ShowPoints()).XLabels("Fallback", "Other")
+        var chart = new Chart().Legend(l => l.ShowPoints()).XLabels("Fallback", "Other")
             .RangeBar(options => options.Orientation = ChartOrientation.Horizontal)
-            .AddRangeBar("Range", new[] { new ChartInterval(1, 2, 8), new ChartInterval(2, 10, 4) });
+            .RangeBar("Range", new[] { new ChartInterval(1, 2, 8), new ChartInterval(2, 10, 4) });
         chart.Options.YAxis.Labels.Add(new ChartAxisLabel(1, "First"));
         var calls = 0;
         chart.Options.YAxis.LabelBy(value => { calls++; return "Category " + value; });
@@ -149,9 +149,9 @@ public sealed class RangeBarLayoutTests {
         Assert.Contains("data-cfx-category-label=\"Fallback\"", fallback);
     }
 
-    private static Chart Fixture() => Chart.Create().Axes(false).Legend(false).Bars(b => b.Style(ChartBarStyle.Flat))
-        .AddRangeBar("Expected", new[] { new ChartInterval(3, 8, -5), new ChartInterval(1, -12, 6), new ChartInterval(2, -3, 9) })
-        .AddRangeBar("Observed", new[] { new ChartInterval(3, 4, 12), new ChartInterval(1, 10, -8) });
+    private static Chart Fixture() => new Chart().Axes(false).Legend(false).Bars(b => b.Style(ChartBarStyle.Flat))
+        .RangeBar("Expected", new[] { new ChartInterval(3, 8, -5), new ChartInterval(1, -12, 6), new ChartInterval(2, -3, 9) })
+        .RangeBar("Observed", new[] { new ChartInterval(3, 4, 12), new ChartInterval(1, 10, -8) });
 
     private static VisualScene Scene(Chart chart) {
         var context = new VisualRenderContext();

@@ -15,7 +15,7 @@ public sealed class ChartSeriesIdentityTests {
     public void RetainedHandlesKeepIdentityWhenDisplayNamesAndPaintOrderChange() {
         var first = ChartSeries.CreateLine(new ChartSeriesId("actual"), "Reading", Points(2, 4));
         var second = ChartSeries.CreateLine(new ChartSeriesId("target"), "Reading", Points(3, 5));
-        var chart = Chart.Create().AddSeries(first).AddSeries(second);
+        var chart = new Chart().Series(first).Series(second);
         first.StateRole = ChartSeriesState.Warning;
         chart.MoveSeries(first, 1);
         first.Name("Localized reading");
@@ -32,15 +32,15 @@ public sealed class ChartSeriesIdentityTests {
     [Fact]
     public void AttachmentRejectsDuplicateIdsAndSharedMutableHandlesBeforeChangingEitherChart() {
         var handle = ChartSeries.CreateLine(new ChartSeriesId("source"), "Reading", Points(2, 4));
-        var chart = Chart.Create().AddSeries(handle);
-        var peer = Chart.Create();
-        Assert.Throws<InvalidOperationException>(() => chart.AddSeries(handle));
-        Assert.Throws<InvalidOperationException>(() => peer.AddSeries(handle));
-        Assert.Throws<ArgumentException>(() => chart.AddSeries(ChartSeries.CreateLine(new ChartSeriesId("source"), "Other", Points(1))));
+        var chart = new Chart().Series(handle);
+        var peer = new Chart();
+        Assert.Throws<InvalidOperationException>(() => chart.Series(handle));
+        Assert.Throws<InvalidOperationException>(() => peer.Series(handle));
+        Assert.Throws<ArgumentException>(() => chart.Series(ChartSeries.CreateLine(new ChartSeriesId("source"), "Other", Points(1))));
         Assert.Same(handle, Assert.Single(chart.Series));
         Assert.Empty(peer.Series);
         chart.RemoveSeries(handle);
-        peer.AddSeries(handle);
+        peer.Series(handle);
         Assert.Empty(chart.Series);
         Assert.Same(handle, Assert.Single(peer.Series));
         Assert.Equal("source", handle.Id.Value);
@@ -48,25 +48,25 @@ public sealed class ChartSeriesIdentityTests {
 
     [Fact]
     public void AutomaticIdsAreDeterministicLocalAndNeverRenumberedOrReused() {
-        var first = Chart.Create().AddLine("Repeated", Points(1)).AddLine("Repeated", Points(2));
-        var equivalent = Chart.Create().AddLine("Repeated", Points(1)).AddLine("Repeated", Points(2));
+        var first = new Chart().Line("Repeated", Points(1)).Line("Repeated", Points(2));
+        var equivalent = new Chart().Line("Repeated", Points(1)).Line("Repeated", Points(2));
         Assert.Equal(first.Series.Select(series => series.Id), equivalent.Series.Select(series => series.Id));
         Assert.Equal(first.Prepare(new VisualRenderContext()).ToSvg(), equivalent.Prepare(new VisualRenderContext()).ToSvg());
         var removed = first.Series[0]; var retained = first.Series[1]; var id = retained.Id;
         Assert.True(removed.Id.IsAutomatic);
-        first.RemoveSeries(removed).AddLine("Repeated", Points(3)).MoveSeries(retained, 1);
+        first.RemoveSeries(removed).Line("Repeated", Points(3)).MoveSeries(retained, 1);
         Assert.Equal(id, retained.Id);
         Assert.NotEqual(removed.Id, first.Series[0].Id);
-        first.AddSeries(removed);
+        first.Series(removed);
         Assert.Equal(removed.Id, first.Series[2].Id);
         first.RemoveSeries(removed);
-        Assert.Throws<InvalidOperationException>(() => Chart.Create().AddSeries(removed));
+        Assert.Throws<InvalidOperationException>(() => new Chart().Series(removed));
         Assert.Throws<ArgumentException>(() => new ChartSeriesId("cfx:auto:1"));
     }
 
     [Fact]
     public void ReadOnlySeriesViewCannotBypassAttachmentRules() {
-        var chart = Chart.Create().AddLine("Reading", Points(1));
+        var chart = new Chart().Line("Reading", Points(1));
         var view = Assert.IsAssignableFrom<IList<ChartSeries>>(chart.Series);
         Assert.Throws<NotSupportedException>(() => view.Clear());
         Assert.Throws<NotSupportedException>(() => view.Add(ChartSeries.CreateLine(new ChartSeriesId("other"), "Other", Points(2))));
@@ -80,7 +80,7 @@ public sealed class ChartSeriesIdentityTests {
     public void PreparationCapturesSeriesAndObservationIdsBeforeLaterHandleEdits() {
         var series = ChartSeries.CreateScatter(new ChartSeriesId("readings"), "Reading", Points(5, 8))
             .ObservationId(0, new ChartObservationId("north:primary"));
-        var chart = Chart.Create().AddSeries(series);
+        var chart = new Chart().Series(series);
         var prepared = chart.Prepare(new VisualRenderContext());
         var svg = prepared.ToSvg();
         var point = XDocument.Parse(svg).Descendants().Single(node => (string?)node.Attribute("data-cfx-source-id") == "series-0-point-0");
@@ -126,13 +126,13 @@ public sealed class ChartSeriesIdentityTests {
         Assert.Equal(12, line.ObservationCount);
         Assert.Equal(0, line.SourcePointIndices[0]);
         Assert.Equal(0, line.Points[0].Y);
-        Assert.Contains("data-cfx-series-key=\"line\"", Chart.Create().AddSeries(line).Prepare(new VisualRenderContext()).ToSvg());
+        Assert.Contains("data-cfx-series-key=\"line\"", new Chart().Series(line).Prepare(new VisualRenderContext()).ToSvg());
     }
 
     [Fact]
     public void ArtifactEnvelopeCloneAndJsonCarryExplicitAndAutomaticSeriesIdentities() {
-        var chart = Chart.Create().AddSeries(ChartSeries.CreateBar(new ChartSeriesId("actual"), "Reading", Points(2, 4)))
-            .AddLine("Reading", Points(3, 5));
+        var chart = new Chart().Series(ChartSeries.CreateBar(new ChartSeriesId("actual"), "Reading", Points(2, 4)))
+            .Line("Reading", Points(3, 5));
         var artifact = chart.ToVisualArtifact();
         var clone = artifact.Clone();
         var envelope = VisualArtifactInterchangeEnvelope.FromJson(clone.ToInterchangeEnvelope().ToJson());

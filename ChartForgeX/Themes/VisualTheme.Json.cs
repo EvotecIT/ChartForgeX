@@ -23,6 +23,8 @@ public sealed partial class VisualTheme {
     /// omitted effects keep the default flat frame. Shadows use available authored padding without moving content.
     /// Optional <c>series</c> holds defaults per series kind, keyed by camel-case kind name such as <c>line</c> or
     /// <c>bar</c>: <c>strokeWidth</c>, <c>dash</c>, <c>curve</c>, <c>cornerRadius</c>, <c>marker</c> and <c>dataLabel</c>.
+    /// Optional <c>barStyle</c> names the bar surface, and optional <c>seriesStyles</c> lists <c>fillPattern</c>, <c>marker</c> and
+    /// <c>dash</c> per palette slot.
     /// Optional <c>light.effects</c> and <c>dark.effects</c> hold the <see cref="VisualThemeEffects"/> slots of each mode.
     /// </remarks>
     /// <param name="json">The case-sensitive versioned theme document, at most one MiB of characters.</param>
@@ -60,7 +62,7 @@ public sealed partial class VisualTheme {
             OptionalNumber(geometry, "gaugeStrokeWidth", "geometry", 14), OptionalNumber(geometry, "gaugeBandWidth", "geometry", 4),
             OptionalNumber(geometry, "plotRadius", "geometry", Number(geometry, "barRadius", "geometry")),
             OptionalNumber(geometry, "maximumBarWidth", "geometry", 64)).AttachSeriesDefaults(ReadSeriesDefaults(root))
-            .AttachEffects(ReadEffects(root, "light"), ReadEffects(root, "dark"));
+            .AttachEffects(ReadEffects(root, "light"), ReadEffects(root, "dark")).ReadCharacter(root);
     }
 
     /// <summary>Exports the complete paired color, typography and geometry theme using schemaVersion 1.</summary>
@@ -98,6 +100,7 @@ public sealed partial class VisualTheme {
         WriteNumber(writer, "cardShadowOpacity", CardShadowOpacity); WriteColor(writer, "cardShadowColor", CardShadowColor);
         writer.EndObject();
         WriteSeriesDefaults(writer);
+        WriteCharacter(writer);
         writer.EndObject();
         string json = writer.ToString();
         if (json.Length > MaximumThemeJsonCharacters) throw new ArgumentException("Theme JSON exceeds the maximum supported size.");

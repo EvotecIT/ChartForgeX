@@ -13,7 +13,7 @@ public sealed class OptionIntentTests {
 
     [Fact]
     public void CanonicalStyleGettersDescribeTheActualPreparedDefaultsAndApplyDirectAssignments() {
-        var chart = Chart.Create().AddBar("Counts", Values);
+        var chart = new Chart().Bar("Counts", Values);
         Assert.Equal(ChartBarStyle.Flat, chart.Options.Bars.VisualStyle.Kind);
         Assert.False(chart.Options.GridLineStyle.ShowVerticalLines);
         Assert.Equal(0, chart.Options.Lines.VisualStyle.HaloOpacity);
@@ -34,7 +34,7 @@ public sealed class OptionIntentTests {
     [InlineData(false)]
     [InlineData(true)]
     public void ExplicitZeroRadiusAndUnitGridWidthOverrideThemeThroughDirectAndCallbackConfiguration(bool callback) {
-        var chart = Chart.Create().AddBar("Counts", Values);
+        var chart = new Chart().Bar("Counts", Values);
         var theme = VisualTheme.Graphite().Configure(builder => { builder.BarRadius = 7; builder.GridStrokeWidth = 3; });
         var context = new VisualRenderContext(theme: theme);
         var inherited = chart.Prepare(context);
@@ -90,20 +90,20 @@ public sealed class OptionIntentTests {
 
     [Fact]
     public void DefaultValuedFamilyAssignmentsRemainAuthoredForCompatibilityValidation() {
-        var mapOptionsOnLine = Chart.Create().AddLine("Trend", Values);
+        var mapOptionsOnLine = new Chart().Line("Trend", Values);
         mapOptionsOnLine.Map(map => map.ColorDimension(options => options.ShowLegend = true));
         Assert.Throws<InvalidOperationException>(() => mapOptionsOnLine.Prepare(new VisualRenderContext()));
-        var colorOptionsOnLine = Chart.Create().AddLine("Trend", Values);
+        var colorOptionsOnLine = new Chart().Line("Trend", Values);
         colorOptionsOnLine.Series[0].ColorDimension.ValueFormat = null;
         Assert.Throws<InvalidOperationException>(() => colorOptionsOnLine.Prepare(new VisualRenderContext()));
-        var financialOptionsOnLine = Chart.Create().AddLine("Trend", Values);
+        var financialOptionsOnLine = new Chart().Line("Trend", Values);
         financialOptionsOnLine.Series[0].Financial(options => options.Rising.Stroke = null);
         Assert.Throws<InvalidOperationException>(() => financialOptionsOnLine.Prepare(new VisualRenderContext()));
     }
 
     [Fact]
     public void PaginationPreservesUnspecifiedAndExplicitFalseTypography() {
-        var grid = ChartGrid.Create().Add(Chart.Create().AddLine("Trend", Values));
+        var grid = new ChartGrid().Add(new Chart().Line("Trend", Values));
         grid.SubtitleStyle(style => style.Italic = false);
         var page = Assert.Single(grid.Paginate()).Grid;
         Assert.False(page.TitleStyle.HasOverrides);

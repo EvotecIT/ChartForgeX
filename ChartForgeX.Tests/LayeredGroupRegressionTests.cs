@@ -8,12 +8,12 @@ namespace ChartForgeX.Tests;
 public sealed class LayeredGroupRegressionTests {
     [Fact]
     public void AutomaticLeftToRightChainFollowsEdgesAcrossNodeKinds() {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(1100, 260)).LayoutMode(TopologyLayoutMode.Layered)
+        var chart = new TopologyChart().Viewport(new TopologyViewport(1100, 260)).LayoutMode(TopologyLayoutMode.Layered)
             .LayoutDirection(TopologyLayoutDirection.LeftToRight)
-            .AddAutoNode("client", "Client", TopologyNodeKind.Endpoint)
-            .AddAutoNode("api", "Application API", TopologyNodeKind.Service)
-            .AddAutoNode("cluster", "Database cluster", TopologyNodeKind.Group)
-            .AddEdge("call", "client", "api").AddEdge("store", "api", "cluster");
+            .Node("client", "Client", n => n.Kind(TopologyNodeKind.Endpoint))
+            .Node("api", "Application API", n => n.Kind(TopologyNodeKind.Service))
+            .Node("cluster", "Database cluster", n => n.Kind(TopologyNodeKind.Group))
+            .Edge("call", "client", "api").Edge("store", "api", "cluster");
 
         var prepared = TopologyLayoutEngine.Prepare(chart);
         var nodes = prepared.Nodes.ToDictionary(node => node.Id, StringComparer.Ordinal);
@@ -28,10 +28,10 @@ public sealed class LayeredGroupRegressionTests {
     [InlineData(TopologyLayoutDirection.TopToBottom)]
     [InlineData(TopologyLayoutDirection.BottomToTop)]
     public void GroupDeclarationOrderDoesNotReverseDependencyFlow(TopologyLayoutDirection direction) {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(300, 330)).LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(direction)
-            .AddAutoGroup("b", "B").AddAutoGroup("a", "A")
-            .AddAutoNode("source", "Source", groupId: "a").AddAutoNode("target", "Target", groupId: "b")
-            .AddEdge("link", "source", "target");
+        var chart = new TopologyChart().Viewport(new TopologyViewport(300, 330)).LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(direction)
+            .Group("b", "B").Group("a", "A")
+            .Node("source", "Source", n => n.GroupId("a")).Node("target", "Target", n => n.GroupId("b"))
+            .Edge("link", "source", "target");
         var prepared = TopologyLayoutEngine.Prepare(chart);
         var source = prepared.Nodes[0]; var target = prepared.Nodes[1];
         Assert.True(direction switch {
@@ -44,12 +44,12 @@ public sealed class LayeredGroupRegressionTests {
 
     [Fact]
     public void InterleavedGroupPackingKeepsEveryDependencyInRankOrder() {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(1200, 500)).LayoutMode(TopologyLayoutMode.Layered)
+        var chart = new TopologyChart().Viewport(new TopologyViewport(1200, 500)).LayoutMode(TopologyLayoutMode.Layered)
             .LayoutDirection(TopologyLayoutDirection.LeftToRight)
-            .AddAutoGroup("a", "Group A").AddAutoGroup("b", "Group B")
-            .AddAutoNode("a1", "A1", groupId: "a").AddAutoNode("b1", "B1", groupId: "b")
-            .AddAutoNode("a2", "A2", groupId: "a")
-            .AddEdge("first", "a1", "b1").AddEdge("second", "b1", "a2");
+            .Group("a", "Group A").Group("b", "Group B")
+            .Node("a1", "A1", n => n.GroupId("a")).Node("b1", "B1", n => n.GroupId("b"))
+            .Node("a2", "A2", n => n.GroupId("a"))
+            .Edge("first", "a1", "b1").Edge("second", "b1", "a2");
 
         var prepared = TopologyLayoutEngine.Prepare(chart);
         var nodes = prepared.Nodes.ToDictionary(node => node.Id, StringComparer.Ordinal);
@@ -62,12 +62,12 @@ public sealed class LayeredGroupRegressionTests {
 
     [Fact]
     public void GroupCompactionKeepsWideUngroupedRanksBetweenGroupMembers() {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(1600, 600)).LayoutMode(TopologyLayoutMode.Layered)
+        var chart = new TopologyChart().Viewport(new TopologyViewport(1600, 600)).LayoutMode(TopologyLayoutMode.Layered)
             .LayoutDirection(TopologyLayoutDirection.LeftToRight)
-            .AddAutoGroup("a", "Group A").AddAutoGroup("b", "Group B")
-            .AddAutoNode("a1", "A1", groupId: "a").AddAutoNode("middle", "Wide ungrouped service")
-            .AddAutoNode("a2", "A2", groupId: "a").AddAutoNode("other", "Other", groupId: "b")
-            .AddEdge("first", "a1", "middle").AddEdge("second", "middle", "a2");
+            .Group("a", "Group A").Group("b", "Group B")
+            .Node("a1", "A1", n => n.GroupId("a")).Node("middle", "Wide ungrouped service")
+            .Node("a2", "A2", n => n.GroupId("a")).Node("other", "Other", n => n.GroupId("b"))
+            .Edge("first", "a1", "middle").Edge("second", "middle", "a2");
         chart.Nodes.Single(node => node.Id == "middle").Width = 480;
 
         var prepared = TopologyLayoutEngine.Prepare(chart);
@@ -79,16 +79,16 @@ public sealed class LayeredGroupRegressionTests {
 
     [Fact]
     public void GroupRankCompactionDoesNotOverlapUngroupedPeersWithReversedCrossOrder() {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(1400, 620)).LayoutMode(TopologyLayoutMode.Layered)
+        var chart = new TopologyChart().Viewport(new TopologyViewport(1400, 620)).LayoutMode(TopologyLayoutMode.Layered)
             .LayoutDirection(TopologyLayoutDirection.LeftToRight)
-            .AddAutoGroup("group", "Grouped services")
-            .AddAutoNode("source-a", "Source A").AddAutoNode("source-b", "Source B")
-            .AddAutoNode("group-one", "Grouped one", groupId: "group").AddAutoNode("peer-one", "Peer one")
-            .AddAutoNode("group-two", "Grouped two", groupId: "group").AddAutoNode("peer-two", "Peer two")
-            .AddAutoNode("target-a", "Target A").AddAutoNode("target-b", "Target B")
-            .AddEdge("source-a-group", "source-a", "group-one").AddEdge("source-b-peer", "source-b", "peer-one")
-            .AddEdge("group-to-peer", "group-one", "peer-two").AddEdge("peer-to-group", "peer-one", "group-two")
-            .AddEdge("group-target", "group-two", "target-a").AddEdge("peer-target", "peer-two", "target-b");
+            .Group("group", "Grouped services")
+            .Node("source-a", "Source A").Node("source-b", "Source B")
+            .Node("group-one", "Grouped one", n => n.GroupId("group")).Node("peer-one", "Peer one")
+            .Node("group-two", "Grouped two", n => n.GroupId("group")).Node("peer-two", "Peer two")
+            .Node("target-a", "Target A").Node("target-b", "Target B")
+            .Edge("source-a-group", "source-a", "group-one").Edge("source-b-peer", "source-b", "peer-one")
+            .Edge("group-to-peer", "group-one", "peer-two").Edge("peer-to-group", "peer-one", "group-two")
+            .Edge("group-target", "group-two", "target-a").Edge("peer-target", "peer-two", "target-b");
 
         var prepared = TopologyLayoutEngine.Prepare(chart);
         var nodes = prepared.Nodes.ToDictionary(node => node.Id, StringComparer.Ordinal);
@@ -105,14 +105,14 @@ public sealed class LayeredGroupRegressionTests {
 
     [Fact]
     public void ThreeInterleavedGroupShellsAreRecheckedUntilAllAreSeparated() {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(1300, 700)).LayoutMode(TopologyLayoutMode.Layered)
+        var chart = new TopologyChart().Viewport(new TopologyViewport(1300, 700)).LayoutMode(TopologyLayoutMode.Layered)
             .LayoutDirection(TopologyLayoutDirection.LeftToRight)
-            .AddAutoGroup("a", "Group A").AddAutoGroup("b", "Group B").AddAutoGroup("c", "Group C")
-            .AddAutoNode("a1", "A1", groupId: "a").AddAutoNode("b1", "B1", groupId: "b")
-            .AddAutoNode("c1", "C1", groupId: "c").AddAutoNode("a2", "A2", groupId: "a")
-            .AddAutoNode("c2", "C2", groupId: "c")
-            .AddEdge("a-to-b", "a1", "b1").AddEdge("b-to-a", "b1", "a2")
-            .AddEdge("c-to-b", "c1", "b1").AddEdge("b-to-c", "b1", "c2");
+            .Group("a", "Group A").Group("b", "Group B").Group("c", "Group C")
+            .Node("a1", "A1", n => n.GroupId("a")).Node("b1", "B1", n => n.GroupId("b"))
+            .Node("c1", "C1", n => n.GroupId("c")).Node("a2", "A2", n => n.GroupId("a"))
+            .Node("c2", "C2", n => n.GroupId("c"))
+            .Edge("a-to-b", "a1", "b1").Edge("b-to-a", "b1", "a2")
+            .Edge("c-to-b", "c1", "b1").Edge("b-to-c", "b1", "c2");
 
         var prepared = TopologyLayoutEngine.Prepare(chart);
         var groups = prepared.Groups.Where(group => group.Id is "a" or "b" or "c").ToArray();
@@ -134,16 +134,16 @@ public sealed class LayeredGroupRegressionTests {
 
     [Fact]
     public void AutomaticGroupPackingFindsAFreeIntervalBetweenReversedExplicitShells() {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(1200, 620)).LayoutMode(TopologyLayoutMode.Layered)
+        var chart = new TopologyChart().Viewport(new TopologyViewport(1200, 620)).LayoutMode(TopologyLayoutMode.Layered)
             .LayoutDirection(TopologyLayoutDirection.LeftToRight)
-            .AddGroup("before", "Explicit before", 300, 0, 220, 300)
-            .AddAutoGroup("middle", "Automatic middle")
-            .AddGroup("after", "Explicit after", 0, 0, 220, 300)
-            .AddNode("before-node", "Before", 350, 90, width: 120, height: 64, groupId: "before")
-            .AddAutoNode("middle-node", "Middle", groupId: "middle")
-            .AddNode("after-node", "After", 50, 90, width: 120, height: 64, groupId: "after")
-            .AddEdge("first", "before-node", "middle-node")
-            .AddEdge("second", "middle-node", "after-node");
+            .Group("before", "Explicit before", 300, 0, 220, 300)
+            .Group("middle", "Automatic middle")
+            .Group("after", "Explicit after", 0, 0, 220, 300)
+            .Node("before-node", "Before", 350, 90, n => n.GroupId("before").Width(120).Height(64))
+            .Node("middle-node", "Middle", n => n.GroupId("middle"))
+            .Node("after-node", "After", 50, 90, n => n.GroupId("after").Width(120).Height(64))
+            .Edge("first", "before-node", "middle-node")
+            .Edge("second", "middle-node", "after-node");
 
         var prepared = TopologyLayoutEngine.Prepare(chart);
         var groups = prepared.Groups.ToDictionary(group => group.Id, StringComparer.Ordinal);
@@ -155,11 +155,11 @@ public sealed class LayeredGroupRegressionTests {
 
     [Fact]
     public void AutomaticGroupRankOriginIgnoresExplicitNodeCoordinates() {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(1000, 500)).LayoutMode(TopologyLayoutMode.Layered)
+        var chart = new TopologyChart().Viewport(new TopologyViewport(1000, 500)).LayoutMode(TopologyLayoutMode.Layered)
             .LayoutDirection(TopologyLayoutDirection.LeftToRight)
-            .AddAutoGroup("automatic", "Automatic group")
-            .AddAutoNode("member", "Automatic member", groupId: "automatic")
-            .AddAutoNode("fixed", "Explicit node");
+            .Group("automatic", "Automatic group")
+            .Node("member", "Automatic member", n => n.GroupId("automatic"))
+            .Node("fixed", "Explicit node");
         chart.Nodes.Single(node => node.Id == "fixed").X = -200;
         chart.Nodes.Single(node => node.Id == "fixed").Y = 40;
 
@@ -173,11 +173,11 @@ public sealed class LayeredGroupRegressionTests {
     [Fact]
     public void SameRankRelationshipLabelDoesNotWidenLayeredRankGaps() {
         static TopologyChart Create(bool longSameRankLabel) {
-            var chart = TopologyChart.Create().Viewport(new TopologyViewport(900, 320)).LayoutMode(TopologyLayoutMode.Layered)
+            var chart = new TopologyChart().Viewport(new TopologyViewport(900, 320)).LayoutMode(TopologyLayoutMode.Layered)
                 .LayoutDirection(TopologyLayoutDirection.LeftToRight)
-                .AddAutoNode("a", "A").AddAutoNode("peer", "Peer").AddAutoNode("target", "Target")
-                .AddEdge("forward", "a", "target", "short");
-            if (longSameRankLabel) chart.AddEdge("peer-link", "peer", "peer", new string('L', 80));
+                .Node("a", "A").Node("peer", "Peer").Node("target", "Target")
+                .Edge("forward", "a", "target", "short");
+            if (longSameRankLabel) chart.Edge("peer-link", "peer", "peer", new string('L', 80));
             return chart;
         }
 
@@ -188,11 +188,11 @@ public sealed class LayeredGroupRegressionTests {
 
     [Fact]
     public void SeparatedGroupsKeepHierarchyRoutesClearAfterAutomaticLayout() {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(1000, 700)).LayoutMode(TopologyLayoutMode.Layered)
+        var chart = new TopologyChart().Viewport(new TopologyViewport(1000, 700)).LayoutMode(TopologyLayoutMode.Layered)
             .LayoutDirection(TopologyLayoutDirection.LeftToRight)
-            .AddAutoGroup("parent-group", "Parent group").AddAutoGroup("child-group", "Child group")
-            .AddAutoNode("peer", "Peer", groupId: "child-group")
-            .AddHierarchy(new[] {
+            .Group("parent-group", "Parent group").Group("child-group", "Child group")
+            .Node("peer", "Peer", n => n.GroupId("child-group"))
+            .Hierarchy(new[] {
                 new TopologyHierarchyItem("root", "Root") { GroupId = "parent-group" },
                 new TopologyHierarchyItem("child-1", "Child 1", "root") { GroupId = "child-group" },
                 new TopologyHierarchyItem("child-2", "Child 2", "root") { GroupId = "child-group" },
@@ -214,11 +214,11 @@ public sealed class LayeredGroupRegressionTests {
 
     [Fact]
     public void WaypointEdgeWithMissingEndpointReachesTopologyValidation() {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(800, 420)).LayoutMode(TopologyLayoutMode.Layered)
+        var chart = new TopologyChart().Viewport(new TopologyViewport(800, 420)).LayoutMode(TopologyLayoutMode.Layered)
             .LayoutDirection(TopologyLayoutDirection.LeftToRight)
-            .AddAutoGroup("a", "Group A").AddAutoGroup("b", "Group B")
-            .AddAutoNode("source", "Source", groupId: "a").AddAutoNode("target", "Target", groupId: "b")
-            .AddEdge("broken", "source", "missing", "invalid");
+            .Group("a", "Group A").Group("b", "Group B")
+            .Node("source", "Source", n => n.GroupId("a")).Node("target", "Target", n => n.GroupId("b"))
+            .Edge("broken", "source", "missing", "invalid");
         chart.Edges[0].Waypoints.Add(new ChartPoint(160, 100));
 
         var exception = Assert.Throws<TopologyValidationException>(() => chart.ToSvg());
@@ -228,14 +228,14 @@ public sealed class LayeredGroupRegressionTests {
 
     [Fact]
     public void ViewFilteredEdgesRetainTheirAuthoredRouteAndPortsAfterGroupPacking() {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(1200, 700)).LayoutMode(TopologyLayoutMode.Layered)
+        var chart = new TopologyChart().Viewport(new TopologyViewport(1200, 700)).LayoutMode(TopologyLayoutMode.Layered)
             .LayoutDirection(TopologyLayoutDirection.LeftToRight)
-            .AddAutoGroup("a", "Group A").AddAutoGroup("b", "Group B")
-            .AddAutoNode("a0", "A0", groupId: "a").AddAutoNode("b1", "B1", groupId: "b")
-            .AddAutoNode("a2", "A2", groupId: "a").AddAutoNode("b3", "B3", groupId: "b")
-            .AddEdge("omitted", "a0", "b1")
-            .AddEdge("first", "a0", "b1").AddEdge("second", "b1", "a2")
-            .AddEdge("third", "a2", "b3").AddEdge("skip", "b1", "b3");
+            .Group("a", "Group A").Group("b", "Group B")
+            .Node("a0", "A0", n => n.GroupId("a")).Node("b1", "B1", n => n.GroupId("b"))
+            .Node("a2", "A2", n => n.GroupId("a")).Node("b3", "B3", n => n.GroupId("b"))
+            .Edge("omitted", "a0", "b1")
+            .Edge("first", "a0", "b1").Edge("second", "b1", "a2")
+            .Edge("third", "a2", "b3").Edge("skip", "b1", "b3");
         chart.Edges[0].SourcePort = TopologyEdgePort.Top;
         chart.Edges[0].TargetPort = TopologyEdgePort.Bottom;
         chart.Edges[^1].SourcePort = TopologyEdgePort.Left;
@@ -256,11 +256,11 @@ public sealed class LayeredGroupRegressionTests {
     [InlineData(TopologyLayoutDirection.LeftToRight)]
     [InlineData(TopologyLayoutDirection.TopToBottom)]
     public void GroupCompactionPreservesAuthoredRankAndNodeSpacing(TopologyLayoutDirection direction) {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(500, 500)).LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(direction)
-            .AddAutoGroup("a", "A").AddAutoGroup("b", "B")
-            .AddAutoNode("one", "One", groupId: "a").AddAutoNode("peer", "Peer", groupId: "a")
-            .AddAutoNode("far", "Far", groupId: "a").AddAutoNode("other", "Other", groupId: "b")
-            .AddEdge("span", "one", "far");
+        var chart = new TopologyChart().Viewport(new TopologyViewport(500, 500)).LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(direction)
+            .Group("a", "A").Group("b", "B")
+            .Node("one", "One", n => n.GroupId("a")).Node("peer", "Peer", n => n.GroupId("a"))
+            .Node("far", "Far", n => n.GroupId("a")).Node("other", "Other", n => n.GroupId("b"))
+            .Edge("span", "one", "far");
         chart.Edges[0].MinimumRankSpan = 20;
         var prepared = TopologyLayoutEngine.Prepare(chart, options: new TopologyRenderOptions { LayeredNodeSpacing = 80, LayeredRankSpacing = 50 });
         var one = prepared.Nodes[0]; var peer = prepared.Nodes[1]; var far = prepared.Nodes[2];
@@ -277,11 +277,11 @@ public sealed class LayeredGroupRegressionTests {
     [InlineData(TopologyLayoutDirection.LeftToRight)]
     [InlineData(TopologyLayoutDirection.TopToBottom)]
     public void PackedGroupLongEdgeAvoidsItsIntermediateNode(TopologyLayoutDirection direction) {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(1200, 800)).LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(direction)
-            .AddAutoGroup("a", "A").AddAutoGroup("b", "B")
-            .AddAutoNode("one", "One", groupId: "a").AddAutoNode("middle", "Middle", groupId: "a")
-            .AddAutoNode("last", "Last", groupId: "a").AddAutoNode("other", "Other", groupId: "b")
-            .AddEdge("first", "one", "middle").AddEdge("second", "middle", "last").AddEdge("skip", "one", "last");
+        var chart = new TopologyChart().Viewport(new TopologyViewport(1200, 800)).LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(direction)
+            .Group("a", "A").Group("b", "B")
+            .Node("one", "One", node => node.GroupId("a")).Node("middle", "Middle", node => node.GroupId("a"))
+            .Node("last", "Last", node => node.GroupId("a")).Node("other", "Other", node => node.GroupId("b"))
+            .Edge("first", "one", "middle").Edge("second", "middle", "last").Edge("skip", "one", "last");
         var prepared = TopologyLayoutEngine.Prepare(chart);
         var edge = prepared.Edges.Single(e => e.Id == "skip");
         var middle = prepared.Nodes.Single(n => n.Id == "middle");
@@ -299,13 +299,13 @@ public sealed class LayeredGroupRegressionTests {
 
     [Fact]
     public void PackedGroupRouteRepairPreservesSupportedDuplicateEdgeIds() {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(1200, 800)).LayoutMode(TopologyLayoutMode.Layered)
+        var chart = new TopologyChart().Viewport(new TopologyViewport(1200, 800)).LayoutMode(TopologyLayoutMode.Layered)
             .LayoutDirection(TopologyLayoutDirection.LeftToRight)
-            .AddAutoGroup("a", "A").AddAutoGroup("b", "B")
-            .AddAutoNode("one", "One", groupId: "a").AddAutoNode("middle", "Middle", groupId: "a")
-            .AddAutoNode("last", "Last", groupId: "a").AddAutoNode("other", "Other", groupId: "b")
-            .AddEdge("shared", "one", "middle").AddEdge("shared", "middle", "last")
-            .AddEdge("skip", "one", "last");
+            .Group("a", "A").Group("b", "B")
+            .Node("one", "One", n => n.GroupId("a")).Node("middle", "Middle", n => n.GroupId("a"))
+            .Node("last", "Last", n => n.GroupId("a")).Node("other", "Other", n => n.GroupId("b"))
+            .Edge("shared", "one", "middle").Edge("shared", "middle", "last")
+            .Edge("skip", "one", "last");
 
         var prepared = TopologyLayoutEngine.Prepare(chart);
 
@@ -315,11 +315,11 @@ public sealed class LayeredGroupRegressionTests {
 
     [Fact]
     public void OrthogonalSkipEdgesRouteAroundIntermediateCards() {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(900, 300, 0)).Legend((TopologyLegend?)null)
-            .AddNode("source", "Source", 30, 110, width: 110, height: 64)
-            .AddNode("middle", "Intermediate", 380, 92, width: 150, height: 100)
-            .AddNode("target", "Target", 740, 110, width: 110, height: 64)
-            .AddEdge("skip", "source", "target", routing: TopologyEdgeRouting.Orthogonal);
+        var chart = new TopologyChart().Viewport(new TopologyViewport(900, 300, 0)).Legend((TopologyLegend?)null)
+            .Node("source", "Source", 30, 110, n => n.Width(110).Height(64))
+            .Node("middle", "Intermediate", 380, 92, n => n.Width(150).Height(100))
+            .Node("target", "Target", 740, 110, n => n.Width(110).Height(64))
+            .Edge("skip", "source", "target", n => n.Routing(TopologyEdgeRouting.Orthogonal));
         var nodes = chart.Nodes.ToDictionary(node => node.Id, StringComparer.Ordinal);
 
         var route = TopologyEdgeRouter.Route(chart, chart.Edges[0], nodes["source"], nodes["target"]);

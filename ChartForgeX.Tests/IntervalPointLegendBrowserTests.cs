@@ -16,14 +16,14 @@ public sealed class IntervalPointLegendBrowserTests {
     [InlineData(true, true)]
     public async Task PointLegendAndMarkReadoutsRetainLocalizedTupleAndActualSeriesName(bool boxPlot, bool horizontal) {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(360, 440).Title("Delivery observations")
+        var chart = new Chart().Size(360, 440).Title("Delivery observations")
             .Theme(VisualTheme.Graphite()).ThemeMode(horizontal ? ThemeMode.Dark : ThemeMode.Light)
             .XLabels("Express", "Standard").Legend(l => l.ShowPoints()).Legend();
         var seriesName = boxPlot ? "Distribution" : "Delivery window";
-        if (boxPlot) chart.AddSeries(ChartSeries.CreateBoxPlot(new ChartSeriesId("delivery"), seriesName, new[] {
+        if (boxPlot) chart.Series(ChartSeries.CreateBoxPlot(new ChartSeriesId("delivery"), seriesName, new[] {
             new ChartBoxPlot(1, 0, 10, 15, 25, 35), new ChartBoxPlot(2, 2, 6, 9, 11, 15)
         }));
-        else chart.AddSeries(ChartSeries.CreateRangeBar(new ChartSeriesId("delivery"), seriesName, new[] { new ChartInterval(1, 30, 0), new ChartInterval(2, 10, 35) }));
+        else chart.Series(ChartSeries.CreateRangeBar(new ChartSeriesId("delivery"), seriesName, new[] { new ChartInterval(1, 30, 0), new ChartInterval(2, 10, 35) }));
         chart.Series[0].PointLabel(1, "Promised observation");
         if (horizontal) {
             if (boxPlot) chart.BoxPlot(options => options.Orientation = ChartOrientation.Horizontal);
@@ -34,7 +34,7 @@ public sealed class IntervalPointLegendBrowserTests {
             labels.Minimum = "Minimum"; labels.Q1 = "Dolny kwartyl"; labels.Median = "Mediana";
             labels.Q3 = "Górny kwartyl"; labels.Maximum = "Maksimum";
         });
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(), 384, 640);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(), 384, 640);
         var page = session.Page; var pageErrors = new List<string>();
         page.PageError += (_, error) => pageErrors.Add(error);
         var expected = boxPlot
@@ -83,10 +83,10 @@ public sealed class IntervalPointLegendBrowserTests {
     [InlineData(true)]
     public async Task ComparisonPointLegendsRetainBothEndpointsOrUncertaintyBounds(bool errorBar) {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(400, 360).XLabels("Express", "Standard").Legend(l => l.ShowPoints()).Legend();
-        if (errorBar) chart.AddErrorBar("Uncertainty", new[] { new ChartErrorBar(1, 15, yBounds: new ChartErrorBounds(0, 35.04)), new ChartErrorBar(2, 20, yBounds: new ChartErrorBounds(10, 25.04)) });
-        else chart.AddDumbbell("Change", new[] { new ChartDumbbell(1, 30, 0), new ChartDumbbell(2, 10, 35) });
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(), 450, 460);
+        var chart = new Chart().Size(400, 360).XLabels("Express", "Standard").Legend(l => l.ShowPoints()).Legend();
+        if (errorBar) chart.ErrorBar("Uncertainty", new[] { new ChartErrorBar(1, 15, yBounds: new ChartErrorBounds(0, 35.04)), new ChartErrorBar(2, 20, yBounds: new ChartErrorBounds(10, 25.04)) });
+        else chart.Dumbbell("Change", new[] { new ChartDumbbell(1, 30, 0), new ChartDumbbell(2, 10, 35) });
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(), 450, 460);
         var page = session.Page;
         var expected = errorBar ? new[] { "Category", "Express", "Value", "15", "Y lower", "0", "Y upper", "35.04" }
             : new[] { "Category", "Express", "Start", "30", "End", "0", "Delta", "-30" };
@@ -112,10 +112,10 @@ public sealed class IntervalPointLegendBrowserTests {
     [InlineData(true)]
     public async Task CapturedEmptyUncertaintyBoundsRemainBlankInMarkAndLegendReadouts(bool legend) {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(400, 360).XLabels("Express").Legend(l => l.ShowPoints()).Legend()
-            .AddErrorBar("Uncertainty", new[] { new ChartErrorBar(1, 15, yBounds: new ChartErrorBounds(10.02, 20.04)) });
+        var chart = new Chart().Size(400, 360).XLabels("Express").Legend(l => l.ShowPoints()).Legend()
+            .ErrorBar("Uncertainty", new[] { new ChartErrorBar(1, 15, yBounds: new ChartErrorBounds(10.02, 20.04)) });
         chart.Options.YAxis.LabelFormatter = value => value == 10.02 || value == 20.04 ? string.Empty : "Observed " + value;
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => options.Tooltip.Mode = HtmlChartTooltipMode.Single), 450, 460);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => options.Tooltip.Mode = HtmlChartTooltipMode.Single), 450, 460);
         var page = session.Page;
         var point = page.Locator(Point(0, 0));
         Assert.Equal(string.Empty, await point.GetAttributeAsync("data-cfx-formatted-y-lower"));

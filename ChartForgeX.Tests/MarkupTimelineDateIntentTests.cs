@@ -89,9 +89,9 @@ public sealed class MarkupTimelineDateIntentTests {
     public void NumericSchedulesRetainTheirNativeAxisAndPixels(bool gantt) {
         var source = "title Numeric\ntype " + (gantt ? "gantt\ntoday 3\ntask Work 1 5 progress=0.5\nmilestone Ship 7 dependsOn=0" : "timeline\nitem Work 1 5\nmilestone Ship 7");
         var (chart, _) = Parse(source, false);
-        var native = Chart.Create().Title("Numeric").Size(900, 460);
-        if (gantt) native.Gantt(g => g.Today(3.0)).AddGanttTask("Work", 1, 5, .5).AddGanttMilestone("Ship", 7, native.Series[0]);
-        else native.AddTimelineItem("Work", 1, 5).AddTimelineItem("Ship", 7, 7);
+        var native = new Chart().Title("Numeric").Size(900, 460);
+        if (gantt) native.Gantt(g => g.Today(3.0)).GanttTask("Work", 1, 5, .5).GanttMilestone("Ship", 7, native.Series[0]);
+        else native.TimelineItem("Work", 1, 5).TimelineItem("Ship", 7, 7);
         Assert.Equal(ChartScaleKind.Linear, chart.Options.XAxis.Scale);
         Assert.Equal(TickLabels(XDocument.Parse(native.ToSvg())), TickLabels(XDocument.Parse(chart.ToSvg())));
         Assert.Equal(native.ToPng(), chart.ToPng());
@@ -150,11 +150,11 @@ public sealed class MarkupTimelineDateIntentTests {
     }
 
     private static Chart NativeLaunch() {
-        var chart = Chart.Create().Title("Launch plan").Size(900, 460).GanttToday(Start.AddDays(11));
-        chart.AddGanttTask("Design", Start, Start.AddDays(7), 1);
-        chart.AddGanttTask("Build engine", Start.AddDays(5), Start.AddDays(19), .6, chart.Series[0]);
-        chart.AddGanttTask("Playground UI", Start.AddDays(13), Start.AddDays(23), .2, chart.Series[1]);
-        return chart.AddGanttMilestone("Launch", Start.AddDays(26), chart.Series[2]);
+        var chart = new Chart().Title("Launch plan").Size(900, 460).GanttToday(Start.AddDays(11));
+        chart.GanttTask("Design", Start, Start.AddDays(7), 1);
+        chart.GanttTask("Build engine", Start.AddDays(5), Start.AddDays(19), .6, chart.Series[0]);
+        chart.GanttTask("Playground UI", Start.AddDays(13), Start.AddDays(23), .2, chart.Series[1]);
+        return chart.GanttMilestone("Launch", Start.AddDays(26), chart.Series[2]);
     }
 
     private static string[] TickLabels(XDocument document) => document.Descendants()

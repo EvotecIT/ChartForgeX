@@ -18,7 +18,7 @@ public sealed partial class InteractiveTooltipDelayBrowserTests {
     [InlineData("foreignObject", "distance", Delay)]
     public async Task HostSvgVeilCannotInferCoveredObservations(string element, string range, int delay) {
         if (!Enabled) return;
-        await using var session = await OpenAsync(Observations(false).ToInteractiveHtmlPage(options => {
+        await using var session = await OpenAsync(Observations(false).ToInteractiveHtml(options => {
             ConfigureDelay(options, range); options.Tooltip.DelayMilliseconds = delay;
         }), 950, 760);
         var page = session.Page;
@@ -89,7 +89,7 @@ public sealed partial class InteractiveTooltipDelayBrowserTests {
         var chart = Observations(false);
         chart.Options.TransparentBackground = transparent;
         chart.Options.HostOwnsFrame = false; chart.Options.ShowCard = false; chart.Options.ShowPlotBackground = false;
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => {
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => {
             ConfigureDelay(options, range); options.Tooltip.DelayMilliseconds = delay;
         }), 950, 760);
         var page = session.Page;

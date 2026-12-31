@@ -38,8 +38,8 @@ public sealed class WallpaperOwnerTests {
     [InlineData(VisualCanvasInfoTileMiniChartKind.Bars)]
     public void TileMiniChartsHandleZeroSamplesAndRespectAnExplicitMaximum(VisualCanvasInfoTileMiniChartKind kind) {
         foreach (var samples in new[] { new[] { 0d, 0d, 0d }, new[] { 0d, 10d, 20d } }) {
-            var canvas = VisualCanvas.Create(480, 180).BackdropStyle(VisualCanvasBackdropStyle.Transparent)
-                .AddInfoTile(20, 20, 440, 140, "CPU", "PROCESSOR", "20%", miniChartKind: kind,
+            var canvas = new VisualCanvas(480, 180).BackdropStyle(VisualCanvasBackdropStyle.Transparent)
+                .InfoTile(20, 20, 440, 140, "CPU", "PROCESSOR", "20%", miniChartKind: kind,
                     miniChartValues: samples, miniChartMaximum: 100);
             var svg = XDocument.Parse(canvas.ToSvg());
             var mini = Assert.Single(svg.Descendants(), element => (string?)element.Attribute("data-cfx-role") == "visual-canvas-info-tile-mini-chart");
@@ -71,7 +71,7 @@ public sealed class WallpaperOwnerTests {
         Assert.Equal(0, image.Pixels[3]);
         Assert.Contains(image.Pixels.Where((_, index) => index % 4 == 3), alpha => alpha > 0);
         var background = ChartColor.FromRgb(23, 41, 67);
-        var flattened = RasterImageDecoder.Decode(image.ToJpeg(new RasterImageOptions { Background = background, JpegQuality = 95 }));
+        var flattened = RasterImageDecoder.Decode(image.Render(OutputFormat.Jpeg, new RasterImageOptions { Background = background, JpegQuality = 95 }).ToBytes());
         Assert.Equal(560, flattened.Width); Assert.Equal(310, flattened.Height);
         Assert.InRange((int)flattened.Pixels[0], background.R - 4, background.R + 4);
         Assert.InRange((int)flattened.Pixels[1], background.G - 4, background.G + 4);

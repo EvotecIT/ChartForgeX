@@ -16,7 +16,7 @@ public sealed class V2MapTests {
         var definition = new ChartMapDefinition("hole", "Hole", 100, 100, new[] {
             new ChartMapRegion("A", "Ring", "M0 0H100V100H0Z M30 30H70V70H30Z") });
         var color = ChartColor.FromHex("#123456");
-        var chart = Chart.Create().AddRegionMap("Values", definition, new[] { new ChartRegionMapItem("A", 10, color) })
+        var chart = new Chart().RegionMap("Values", definition, new[] { new ChartRegionMapItem("A", 10, color) })
             .Map(m => m.ShowLabels(false)).Map(map => map.ColorDimension(options => options.ShowLegend = false)).Map(m => m.RegionStrokeColor(null).RegionStrokeWidth(0).ShowSurface(false));
         var scene = Compile(chart, 400, 240);
         var path = Assert.Single(scene.Nodes.OfType<VisualScenePath>(), node => node.Role == "region-map-region");
@@ -32,7 +32,7 @@ public sealed class V2MapTests {
     public void RegionCropAndOpenOverlayKeepSharedCoordinatesAndLayerOrder() {
         var definition = Definition();
         var overlay = new ChartMapDefinition("road", "Road", 100, 100, new[] { new ChartMapRegion("R", "Route", "M0 0Q50 100 100 0") });
-        var chart = Chart.Create().AddRegionMap("Crop", definition, new[] { new ChartRegionMapItem("Alpha", 40) })
+        var chart = new Chart().RegionMap("Crop", definition, new[] { new ChartRegionMapItem("Alpha", 40) })
             .Map(m => m.RegionBounds(new ChartRect(20, 10, 50, 60)).ShowLabels(false)).Map(map => map.ColorDimension(options => options.ShowLegend = false));
         chart.Options.Map.BaseLayers.Add(new ChartMapLayer(definition, ChartColor.FromHex("#ABCDEF"), null, 0, "base-land"));
         chart.Options.Map.OverlayLayers.Add(new ChartMapLayer(overlay, null, ChartColor.FromHex("#123456"), 2, "road"));
@@ -54,7 +54,7 @@ public sealed class V2MapTests {
         var low = ChartColor.FromHex("#123456"); var middle = ChartColor.FromHex("#ABCDEF"); var high = ChartColor.FromHex("#654321");
         var missing = ChartColor.FromHex("#CCCCCC"); var explicitPoint = ChartColor.FromHex("#987654");
         var scale = ChartColorScale.Diverging(low, middle, high, 20).WithValueRange(0, 100).WithNoDataColor(missing).WithLabels("Low", "Mid", "High");
-        var chart = Chart.Create().AddRegionMap("Rate", Definition(), new[] { new ChartRegionMapItem("A", 20), new ChartRegionMapItem("B", 80, explicitPoint) })
+        var chart = new Chart().RegionMap("Rate", Definition(), new[] { new ChartRegionMapItem("A", 20), new ChartRegionMapItem("B", 80, explicitPoint) })
             .Map(m => m.ColorScale(scale).ScaleLegendPosition(position).ShowLabels(false));
         chart.Options.ValueFormatter = value => value.ToString("0.0", CultureInfo.GetCultureInfo("pl-PL")) + " %";
         var scene = Compile(chart);
@@ -72,7 +72,7 @@ public sealed class V2MapTests {
     [InlineData(false)]
     [InlineData(true)]
     public void MapScaleHonorsExplicitChartAndHostLegendVisibility(bool host) {
-        var chart = Chart.Create().AddRegionMap("Values", Definition(), new[] { new ChartRegionMapItem("A", 10) }).Map(m => m.ShowLabels(false));
+        var chart = new Chart().RegionMap("Values", Definition(), new[] { new ChartRegionMapItem("A", 10) }).Map(m => m.ShowLabels(false));
         var visible = Compile(chart);
         Assert.Contains(visible.Nodes, node => node.Role == "map-scale");
         var hiddenContext = new VisualRenderContext(new VisualLayoutOptions(new VisualSize(440, 330)),
@@ -91,7 +91,7 @@ public sealed class V2MapTests {
         const string full = "A very long canonical region code retained in artifact descriptions";
         var definition = new ChartTileMapDefinition("tiles", "Tiles", new[] {
             new ChartTileMapRegion(full, "Complete name", 0, 0), new ChartTileMapRegion("B", "Second", 1, 0), new ChartTileMapRegion("C", "Third", 0, 1) });
-        var chart = Chart.Create().AddTileMap("Long scale title", definition, new[] { new ChartRegionMapItem(full, 0), new ChartRegionMapItem("B", 70) });
+        var chart = new Chart().TileMap("Long scale title", definition, new[] { new ChartRegionMapItem(full, 0), new ChartRegionMapItem("B", 70) });
         chart.Series[0].PointFillPattern(0, ChartFillPattern.Crosshatch);
         var scene = Compile(chart, width, height);
         foreach (var path in scene.Nodes.OfType<VisualScenePath>().Where(path => path.Role == "tile-map-region")) {
@@ -114,7 +114,7 @@ public sealed class V2MapTests {
     [Fact]
     public void DottedLabelLeadersJoinTheirMarkerToMeasuredTextWithSharedHaloAndNativeInk() {
         var color = ChartColor.FromHex("#DC2626");
-        var chart = Chart.Create().AddDottedMap("Cities", new[] { new ChartMapPoint("Warsaw", 19.1451, 51.9194, 142, color) })
+        var chart = new Chart().DottedMap("Cities", new[] { new ChartMapPoint("Warsaw", 19.1451, 51.9194, 142, color) })
             .Map(m => m.Viewport(ChartMapViewport.Europe())).DataLabels();
         var scene = Compile(chart);
         var point = Assert.Single(scene.Nodes.OfType<VisualSceneEllipse>(), node => node.Role == "dotted-map-point");
@@ -141,7 +141,7 @@ public sealed class V2MapTests {
     [Fact]
     public void DottedWeightsUseSeparateMagnitudeValuesAndRetainInvisibleSourceIdentity() {
         var color = ChartColor.FromHex("#123456"); var calls = 0;
-        var chart = Chart.Create().AddDottedMap("Cities", new[] { new ChartMapPoint("Small", 15, 50, 10), new ChartMapPoint("Large", 20, 52, 100, color),
+        var chart = new Chart().DottedMap("Cities", new[] { new ChartMapPoint("Small", 15, 50, 10), new ChartMapPoint("Large", 20, 52, 100, color),
             new ChartMapPoint("Outside", -100, 30, 40) }).Map(m => m.Viewport(ChartMapViewport.Poland())).DataLabels();
         chart.Options.ValueFormatter = value => { calls++; return value.ToString(CultureInfo.InvariantCulture) + " observations"; };
         var scene = Compile(chart); var points = scene.Nodes.OfType<VisualSceneEllipse>().Where(node => node.Role == "dotted-map-point").ToArray();
@@ -153,7 +153,7 @@ public sealed class V2MapTests {
 
     [Fact]
     public void DottedArcAndWaypointRoutesAreNativeTrimmedAndDetachedFromMutableWaypoints() {
-        var chart = Chart.Create().AddDottedMap("Route", new[] { new ChartMapPoint("Start", 0, 0), new ChartMapPoint("End", 20, 20) }).DataLabels();
+        var chart = new Chart().DottedMap("Route", new[] { new ChartMapPoint("Start", 0, 0), new ChartMapPoint("End", 20, 20) }).DataLabels();
         chart.Options.Map.Viewport = new ChartMapViewport("Custom", -10, 30, -10, 30);
         var waypoints = new[] { new ChartMapPoint("A", 0, 0), new ChartMapPoint("Via", 12, 3), new ChartMapPoint("B", 20, 20) };
         var route = new ChartMapConnector("A complete waypoint route label retained after fitting", waypoints);
@@ -176,7 +176,7 @@ public sealed class V2MapTests {
         const string geoJson = "{\"type\":\"Feature\",\"properties\":{\"code\":\"A\",\"name\":\"Area\"},\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[[0,0],[10,0],[10,60],[0,60],[0,0]]]}}";
         var linear = ChartMapDefinition.FromGeoJson("linear", "Linear", geoJson);
         var mercator = ChartMapDefinition.FromGeoJson("mercator", "Mercator", geoJson, new ChartMapGeoJsonOptions { Projection = ChartMapGeoJsonProjection.WebMercator });
-        VisualScene CompileDefinition(ChartMapDefinition definition) => Compile(Chart.Create().AddRegionMap("Value", definition, new[] { new ChartRegionMapItem("A", 50) }).Map(m => m.ShowLabels(false)).Map(map => map.ColorDimension(options => options.ShowLegend = false)));
+        VisualScene CompileDefinition(ChartMapDefinition definition) => Compile(new Chart().RegionMap("Value", definition, new[] { new ChartRegionMapItem("A", 50) }).Map(m => m.ShowLabels(false)).Map(map => map.ColorDimension(options => options.ShowLegend = false)));
         var linearPath = Assert.Single(CompileDefinition(linear).Nodes.OfType<VisualScenePath>(), path => path.Role == "region-map-region");
         var mercatorPath = Assert.Single(CompileDefinition(mercator).Nodes.OfType<VisualScenePath>(), path => path.Role == "region-map-region");
         var linearWidth = linearPath.Commands.Max(command => command.X) - linearPath.Commands.Min(command => command.X);
@@ -188,7 +188,7 @@ public sealed class V2MapTests {
     [InlineData(ThemeMode.Light)]
     [InlineData(ThemeMode.Dark)]
     public void CanonicalThemeStateAndFractionalWeightsRemainVisibleAcrossModes(ThemeMode mode) {
-        var chart = Chart.Create().AddDottedMap("Fractional observations", new[] { new ChartMapPoint("Low", -20, 20, .1), new ChartMapPoint("High", 20, 30, .2) });
+        var chart = new Chart().DottedMap("Fractional observations", new[] { new ChartMapPoint("Low", -20, 20, .1), new ChartMapPoint("High", 20, 30, .2) });
         chart.Series[0].StateRole = ChartSeriesState.Warning;
         var context = new VisualRenderContext(themeMode: mode); var scene = Compile(chart, context: context);
         var points = scene.Nodes.OfType<VisualSceneEllipse>().Where(point => point.Role == "dotted-map-point").ToArray();
@@ -203,12 +203,12 @@ public sealed class V2MapTests {
 
     [Fact]
     public void MutatedInvalidMapInputsFailBeforeExportAndScaleVisibilityIsIndependent() {
-        var chart = Chart.Create().AddDottedMap("Point", new[] { new ChartMapPoint("A", 0, 0) });
+        var chart = new Chart().DottedMap("Point", new[] { new ChartMapPoint("A", 0, 0) });
         chart.Options.Map.Viewport = default; Assert.Throws<InvalidOperationException>(() => Compile(chart));
         chart.Options.Map.Viewport = ChartMapViewport.World();
         Assert.Throws<ArgumentException>(() => chart.Series[0].UpdateMapPoint(0, default));
         Assert.Equal(0, chart.Series[0].MapPoints[0].Longitude);
-        var region = Chart.Create().AddRegionMap("Area", Definition(), new[] { new ChartRegionMapItem("A", 20) }).Map(m => m.ShowLabels(false)).Map(map => map.ColorDimension(options => options.ShowLegend = false));
+        var region = new Chart().RegionMap("Area", Definition(), new[] { new ChartRegionMapItem("A", 20) }).Map(m => m.ShowLabels(false)).Map(map => map.ColorDimension(options => options.ShowLegend = false));
         Assert.DoesNotContain(Compile(region).Nodes, node => node.Role is "region-map-label" or "map-scale-step");
         Assert.Throws<ArgumentException>(() => region.Series[0].UpdateRegionValue(0, new ChartRegionMapItem("Unknown", 1)));
         Assert.NotEmpty(Compile(region).Nodes);

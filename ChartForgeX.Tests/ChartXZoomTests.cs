@@ -19,13 +19,13 @@ public sealed partial class ChartXZoomTests {
         Assert.Throws<ArgumentException>(() => new ChartXZoomLevels(2));
         Assert.Throws<ArgumentException>(() => new ChartXZoomLevels(1, 2, 2));
         Assert.Throws<ArgumentOutOfRangeException>(() => new ChartXZoomLevels(1, double.PositiveInfinity));
-        var bank = Bare().XAxis(x => x.Bounds(0, 10)).AddLine("Observed", new[] { new ChartPoint(0, 2), new ChartPoint(10, 8) }).PrepareXZoom(Context(), levels);
+        var bank = Bare().XAxis(x => x.Bounds(0, 10)).Line("Observed", new[] { new ChartPoint(0, 2), new ChartPoint(10, 8) }).PrepareXZoom(Context(), levels);
         Assert.Throws<ArgumentOutOfRangeException>(() => bank.At(-1));
         Assert.Throws<ArgumentOutOfRangeException>(() => bank.At(3));
         Assert.Throws<ArgumentOutOfRangeException>(() => bank.At(1, double.NaN));
         Assert.Throws<ArgumentOutOfRangeException>(() => bank.At(1, -.1));
         Assert.Throws<ArgumentOutOfRangeException>(() => bank.At(1, 1.1));
-        var unsupported = Bare().AddLine("Smooth", new[] { new ChartPoint(0, 2), new ChartPoint(10, 8) });
+        var unsupported = Bare().Line("Smooth", new[] { new ChartPoint(0, 2), new ChartPoint(10, 8) });
         unsupported.Series[0].Interpolation(ChartInterpolation.Smooth);
         Assert.Throws<NotSupportedException>(() => unsupported.PrepareXZoom(Context(), levels));
     }
@@ -40,7 +40,7 @@ public sealed partial class ChartXZoomTests {
     public void ContainedPanRetainsNativeCrossingsGapsAndSourceIdentities(bool step, bool reversed, ChartStepPosition position) {
         var chart = Bare().XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 10));
         var points = new[] { new ChartPoint(0, 2), new ChartPoint(10, 8) };
-        if (step) chart.AddStepLine("Observed", points, Blue); else chart.AddLine("Observed", points, Blue);
+        if (step) chart.StepLine("Observed", points, Blue); else chart.Line("Observed", points, Blue);
         chart.Series[0].Markers.Enabled = false;
         if (step) chart.Series[0].Interpolation(ChartInterpolation.Step, position);
         chart.Options.XAxis.Reversed = reversed;
@@ -74,9 +74,9 @@ public sealed partial class ChartXZoomTests {
 
     [Fact]
     public void FinalBankPlotOwnsAutomaticMarkerPaddingAndFixedPrimaryAndSecondaryY() {
-        var chart = Chart.Create().Legend(false).XAxis(x => x.Title("Sample")).YAxis(y => y.Title("Primary"))
-            .AddLine("Primary", new[] { new ChartPoint(0, -100), new ChartPoint(5, 4), new ChartPoint(10, 100) })
-            .AddStepLine("Secondary", new[] { new ChartPoint(0, 1), new ChartPoint(5, 10), new ChartPoint(10, 1000) });
+        var chart = new Chart().Legend(false).XAxis(x => x.Title("Sample")).YAxis(y => y.Title("Primary"))
+            .Line("Primary", new[] { new ChartPoint(0, -100), new ChartPoint(5, 4), new ChartPoint(10, 100) })
+            .StepLine("Secondary", new[] { new ChartPoint(0, 1), new ChartPoint(5, 10), new ChartPoint(10, 1000) });
         chart.Series[1].SecondaryAxis(); chart.Options.SecondaryYAxis.Scale = ChartScaleKind.Logarithmic;
         chart.Options.XAxis.LabelAngle = 45;
         chart.Options.XAxis.LabelFormatter = value => "Anchored " + value.ToString("G4", System.Globalization.CultureInfo.InvariantCulture);
@@ -99,8 +99,8 @@ public sealed partial class ChartXZoomTests {
 
     [Fact]
     public void NativePreparationIsDetachedAndAtNeverInvokesFormattersOrRetainsTheModel() {
-        var chart = Chart.Create().Legend(false).DataLabels().XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 10))
-            .AddLine("Observed", new[] { new ChartPoint(0, 2), new ChartPoint(5, 5), new ChartPoint(10, 8) }, Blue);
+        var chart = new Chart().Legend(false).DataLabels().XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 10))
+            .Line("Observed", new[] { new ChartPoint(0, 2), new ChartPoint(5, 5), new ChartPoint(10, 8) }, Blue);
         var xCalls = new Dictionary<double, int>(); var valueCalls = 0;
         chart.Options.XAxis.LabelFormatter = value => { xCalls[value] = xCalls.GetValueOrDefault(value) + 1; return "X " + value; };
         chart.Options.ValueFormatter = value => { valueCalls++; return "Value " + value; };
@@ -126,11 +126,11 @@ public sealed partial class ChartXZoomTests {
     [Fact]
     public void SourceCaptionsAndReferenceFactsSurviveWithExplicitOffWindowReasons() {
         var chart = Bare().DataLabels().XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 10))
-            .AddLine("Observed", new[] { new ChartPoint(1, 5), new ChartPoint(5, 5), new ChartPoint(9, 5) }, Blue)
-            .AddVerticalLine(1, "X reference")
-            .AddHorizontalLine(2, "Y reference")
-            .AddPlotRegion(new(new ChartColor(220, 180, 40), xMinimum: 1, xMaximum: 4, yMinimum: 1, yMaximum: 3, label: "X region", showLabel: true))
-            .AddPlotRegion(new(new ChartColor(100, 180, 40), yMinimum: 7, yMaximum: 9, label: "Y region", showLabel: true));
+            .Line("Observed", new[] { new ChartPoint(1, 5), new ChartPoint(5, 5), new ChartPoint(9, 5) }, Blue)
+            .VerticalLine(1, "X reference")
+            .HorizontalLine(2, "Y reference")
+            .PlotRegion(new(new ChartColor(220, 180, 40), xMinimum: 1, xMaximum: 4, yMinimum: 1, yMaximum: 3, label: "X region", showLabel: true))
+            .PlotRegion(new(new ChartColor(100, 180, 40), yMinimum: 7, yMaximum: 9, label: "Y region", showLabel: true));
         chart.Series[0].Markers.Enabled = false;
         chart.Series[0].PointLabel(0, "Left").PointLabel(1, "Middle").PointLabel(2, "Right");
         var bank = chart.PrepareXZoom(Context(), new ChartXZoomLevels(1, 2));
@@ -150,8 +150,8 @@ public sealed partial class ChartXZoomTests {
     [Fact]
     public void FixedReferenceCaptionUsesCoreIntervalsToAvoidMovingNativeInk() {
         var chart = Bare().XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 10))
-            .AddLine("Observed", new[] { new ChartPoint(0, 2), new ChartPoint(5, 8), new ChartPoint(10, 2) }, Blue)
-            .AddHorizontalLine(5, "Fixed reference");
+            .Line("Observed", new[] { new ChartPoint(0, 2), new ChartPoint(5, 8), new ChartPoint(10, 2) }, Blue)
+            .HorizontalLine(5, "Fixed reference");
         chart.Series[0].Markers.Enabled = false;
         var bank = chart.PrepareXZoom(Context(), new ChartXZoomLevels(1, 2));
         var level = bank.Bank[1];
@@ -172,8 +172,8 @@ public sealed partial class ChartXZoomTests {
     public void MagnificationPreservesMarkerContoursPointPaintHatchesAndGuideDashes() {
         var green = new ChartColor(20, 160, 60); var red = new ChartColor(180, 40, 20);
         var chart = Bare().XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 10))
-            .AddStepLine("Observed", new[] { new ChartPoint(0, 2), new ChartPoint(5, 5), new ChartPoint(10, 8) }, Blue)
-            .AddVerticalLine(5, "Reference");
+            .StepLine("Observed", new[] { new ChartPoint(0, 2), new ChartPoint(5, 5), new ChartPoint(10, 8) }, Blue)
+            .VerticalLine(5, "Reference");
         chart.Series[0].Markers(markers => { markers.Enabled = true; markers.Radius = 6; markers.Shape = ChartMarkerShape.Diamond; markers.Stroke = red; markers.StrokeWidth = 3; });
         chart.Series[0].PointColor(1, green).PointFillPattern(1, ChartFillPattern.Crosshatch);
         var bank = chart.PrepareXZoom(Context(), new ChartXZoomLevels(1, 2, 4));
@@ -204,13 +204,13 @@ public sealed partial class ChartXZoomTests {
     [Fact]
     public void ExtremeFiniteDomainsUseStableContainedWindowsAndUnrepresentableLevelsFail() {
         var chart = Bare().XAxis(x => x.Bounds(-1e308, 1e308)).YAxis(y => y.Bounds(0, 10))
-            .AddLine("Observed", new[] { new ChartPoint(-1e308, 2), new ChartPoint(1e308, 8) });
+            .Line("Observed", new[] { new ChartPoint(-1e308, 2), new ChartPoint(1e308, 8) });
         chart.Series[0].Markers.Enabled = false;
         var bank = chart.PrepareXZoom(Context(), new ChartXZoomLevels(1, 2));
         var middle = bank.At(1, .5).XProjection!;
         Assert.Equal(-5e307, middle.Minimum); Assert.Equal(5e307, middle.Maximum);
         Assert.Equal(bank.PlotBounds.Left + bank.PlotBounds.Width / 2, middle.Project(0), 9);
-        var narrow = Bare().XAxis(x => x.Bounds(1e15, 1e15 + 1)).AddLine("Narrow", new[] { new ChartPoint(1e15, 2), new ChartPoint(1e15 + 1, 8) });
+        var narrow = Bare().XAxis(x => x.Bounds(1e15, 1e15 + 1)).Line("Narrow", new[] { new ChartPoint(1e15, 2), new ChartPoint(1e15 + 1, 8) });
         narrow.Series[0].Markers.Enabled = false;
         Assert.Throws<ArgumentOutOfRangeException>(() => narrow.PrepareXZoom(Context(), new ChartXZoomLevels(1, 100)));
     }
@@ -233,8 +233,8 @@ public sealed partial class ChartXZoomTests {
             (X: maximum, Y: 8d, Label: "Boundary upper") };
         for (var i = 0; i < observations.Length; i++) {
             var point = observations[i];
-            if (step) chart.AddStepLine(point.Label, new[] { new ChartPoint(point.X, point.Y) });
-            else chart.AddLine(point.Label, new[] { new ChartPoint(point.X, point.Y) });
+            if (step) chart.StepLine(point.Label, new[] { new ChartPoint(point.X, point.Y) });
+            else chart.Line(point.Label, new[] { new ChartPoint(point.X, point.Y) });
             var series = chart.Series[i];
             series.PointLabel(0, point.Label);
             series.Markers.Enabled = markers;
@@ -260,7 +260,7 @@ public sealed partial class ChartXZoomTests {
             Assert.Contains(view.Scene.Nodes.OfType<VisualSceneText>(), node => node.Role == "data-label" && node.Text.Lines.Any(line => line.Text == text));
     }
 
-    private static Chart Bare() => Chart.Create().Axes(false).ShowGrid(false).Legend(false);
+    private static Chart Bare() => new Chart().Axes(false).ShowGrid(false).Legend(false);
     private static VisualRenderContext Context() => new(new VisualLayoutOptions(new VisualSize(420, 280)), VisualTheme.Graphite(),
         frame: new VisualFrame(showLegend: false), font: FontSpec.FromFile(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Fonts", "Carlito", "Carlito-Regular.ttf")));
     private static XElement[] PointFacts(PreparedVisual visual) => XDocument.Parse(visual.ToSvg()).Descendants().Where(node => (string?)node.Attribute("data-cfx-role") == "point").ToArray();

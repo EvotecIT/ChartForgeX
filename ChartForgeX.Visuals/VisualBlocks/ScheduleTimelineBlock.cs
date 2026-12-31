@@ -37,12 +37,9 @@ public sealed class ScheduleTimelineBlock : FactualVisualBlock<ScheduleTimelineB
     /// <summary>Gets or sets whether vertical time grid lines are shown.</summary>
     public bool ShowGrid { get; set; } = true;
 
-    /// <summary>Creates a new schedule timeline block.</summary>
-    public static ScheduleTimelineBlock Create() => new();
-
 
     /// <summary>Adds a schedule event.</summary>
-    public ScheduleTimelineBlock AddEvent(string title, double start, double end, int lane = 0, ChartColor? color = null, Tone? tone = null, string? badge = null, string[]? avatars = null) {
+    public ScheduleTimelineBlock Event(string title, double start, double end, int lane = 0, ChartColor? color = null, Tone? tone = null, string? badge = null, string[]? avatars = null) {
         _events.Add(new ScheduleTimelineEvent(title, start, end, lane, color, tone, badge, avatars));
         return this;
     }
@@ -94,7 +91,7 @@ public sealed class ScheduleTimelineEvent {
     public IReadOnlyList<string> Avatars => _avatars;
 
     /// <summary>Adds an avatar label.</summary>
-    public ScheduleTimelineEvent AddAvatar(string label) {
+    public ScheduleTimelineEvent Avatar(string label) {
         _avatars.Add(label ?? throw new ArgumentNullException(nameof(label)));
         return this;
     }

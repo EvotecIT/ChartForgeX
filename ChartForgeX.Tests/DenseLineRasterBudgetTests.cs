@@ -30,8 +30,8 @@ public sealed class DenseLineRasterBudgetTests {
     [Fact]
     public void DenseRawLineRendersToPng() => Assert.True(Prepare().ToPng().Length > 1_000);
 
-    private static PreparedVisual Prepare() => Chart.Create().Size(1200, 600).Title("Dense raw line").Legend(false)
-        .AddLine("Signal", Signal(80_000))
+    private static PreparedVisual Prepare() => new Chart().Size(1200, 600).Title("Dense raw line").Legend(false)
+        .Line("Signal", Signal(80_000))
         .Prepare(new VisualRenderContext(new VisualLayoutOptions(new VisualSize(1200, 600))));
 
     private static IEnumerable<ChartPoint> Signal(int count) {

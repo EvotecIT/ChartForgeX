@@ -4,8 +4,8 @@ public static class CalendarHeatmapColorScaleRecipe {
     public static Chart Create(string variant = "color-scale", ThemeMode mode = ThemeMode.Light) {
         if (variant is not ("color-scale" or "compact-color-scale")) throw new ArgumentOutOfRangeException(nameof(variant));
         var colors = VisualTheme.Graphite().Resolve(mode);
-        return Chart.Create().Calendar(options => options.FirstDayOfWeek = DayOfWeek.Monday)
-            .AddCalendarHeatmap("Daily observations", Enumerable.Range(0, 120)
+        return new Chart().Calendar(options => options.FirstDayOfWeek = DayOfWeek.Monday)
+            .CalendarHeatmap("Daily observations", Enumerable.Range(0, 120)
                 .Where(index => index % 7 != 0 && index % 9 != 0)
                 .Select(index => new ChartCalendarHeatmapItem(new DateTime(2026, 1, 1).AddDays(index), index * 7 % 13)),
                 id: new ChartSeriesId("daily-observations"))

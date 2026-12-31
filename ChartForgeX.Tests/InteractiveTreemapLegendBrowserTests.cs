@@ -24,8 +24,8 @@ public sealed class InteractiveTreemapLegendBrowserTests {
         if (missing) items = items.Where(item => item.Id != FirstId);
         if (reordered) items = items.Reverse().Select(item => new ChartHierarchyItem(item.Id,
             item.Id == FirstId ? "Customer care" : item.Label, item.ParentId, item.Value, item.ColorValue));
-        var chart = Chart.Create().Legend(l => l.ShowPoints()).Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
-            .Title("Work by team").AddSeries(ChartSeries.CreateTreemap(new ChartSeriesId("allocation-source"), "Allocation", items));
+        var chart = new Chart().Legend(l => l.ShowPoints()).Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
+            .Title("Work by team").Series(ChartSeries.CreateTreemap(new ChartSeriesId("allocation-source"), "Allocation", items));
         return chart;
     }
 
@@ -37,7 +37,7 @@ public sealed class InteractiveTreemapLegendBrowserTests {
     public async Task RepeatedLeafKeysReadRawFactsAndMuteOrIsolateOnlyTheirAuthoredNode(bool dark, int width) {
         if (!Enabled) return;
         var chart = Model(dark).Size(width, 360);
-        var html = chart.ToInteractiveHtmlPage(); await using var session = await OpenAsync(html, width + 24, 490);
+        var html = chart.ToInteractiveHtml(); await using var session = await OpenAsync(html, width + 24, 490);
         var page = session.Page; var key = page.Locator(Key(FirstId));
         var identities = await page.Locator("[data-cfx-role=legend-item]").EvaluateAllAsync<string[]>("nodes => nodes.map(node => node.dataset.cfxTargetId)");
         Assert.Equal(3, identities.Distinct().Count());
@@ -86,7 +86,7 @@ public sealed class InteractiveTreemapLegendBrowserTests {
     public async Task SyncedLeafKeysResolveIDsAcrossReorderAndRenameAndSkipAbsentItems(bool dark) {
         if (!Enabled) return;
         var html = new[] { Model(dark), Model(dark, reordered: true), Model(dark, missing: true) }
-            .Select(chart => chart.Size(360, 330)).ToInteractiveHtmlDashboardPage(options => {
+            .Select(chart => chart.Size(360, 330)).ToInteractiveHtmlDashboard(options => {
                 options.Interaction.GroupName = "allocation-peers";
                 options.Interaction.Enable(ChartInteractionFeatures.SynchronizedCharts);
             });
@@ -118,7 +118,7 @@ public sealed class InteractiveTreemapLegendBrowserTests {
     [BrowserFact]
     public async Task LeafKeysHonorTheLegendToggleFeatureGate() {
         if (!Enabled) return;
-        var html = Model(false).Size(540, 350).ToInteractiveHtmlPage(options => options.Interaction.Features =
+        var html = Model(false).Size(540, 350).ToInteractiveHtml(options => options.Interaction.Features =
             ChartInteractionFeatures.Tooltips | ChartInteractionFeatures.KeyboardNavigation | ChartInteractionFeatures.Selection);
         await using var session = await OpenAsync(html);
         var key = session.Page.Locator(Key(FirstId)); await key.FocusAsync();
@@ -132,12 +132,12 @@ public sealed class InteractiveTreemapLegendBrowserTests {
     [InlineData(true)]
     public async Task LeafKeysKeepZeroAndTinyRawValuesWithoutInventingPaintedArea(bool dark) {
         if (!Enabled) return;
-        var chart = Chart.Create().DataLabels().Legend(l => l.ShowPoints()).Size(540, 350)
-            .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light).AddTreemap("Sizes", new[] {
+        var chart = new Chart().DataLabels().Legend(l => l.ShowPoints()).Size(540, 350)
+            .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light).Treemap("Sizes", new[] {
                 new ChartHierarchyItem("large", "Large", value: 1e308),
                 new ChartHierarchyItem("tiny", "Tiny", value: 1e-310), new ChartHierarchyItem("zero", "Zero", value: 0)
             });
-        var html = chart.ToInteractiveHtmlPage(); await using var session = await OpenAsync(html);
+        var html = chart.ToInteractiveHtml(); await using var session = await OpenAsync(html);
         foreach (var id in new[] { "tiny", "zero" }) {
             var node = session.Page.Locator(Node(id)); var key = session.Page.Locator(Key(id));
             Assert.Equal(0, await node.Locator("rect,path,circle").CountAsync());
@@ -172,7 +172,7 @@ public sealed class InteractiveTreemapLegendBrowserTests {
     public async Task LeafKeysOutsideTheNativeLegendBudgetRemainDescriptiveWithoutKeyboardTargets() {
         if (!Enabled) return;
         var chart = Model(false).Size(360, 360); chart.Options.Legend.MaxHeightFraction = .03;
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage());
+        await using var session = await OpenAsync(chart.ToInteractiveHtml());
         var omitted = session.Page.Locator("[data-cfx-role=legend-entry-omitted]");
         Assert.Equal(3, await omitted.CountAsync());
         Assert.Equal(3, await session.Page.Locator("[data-cfx-role=legend-entry-omitted][data-cfx-legend-target-kind=node]").CountAsync());
@@ -187,8 +187,8 @@ public sealed class InteractiveTreemapLegendBrowserTests {
         if (!Enabled) return;
         var red = ChartColor.FromRgb(255, 0, 0); var blue = ChartColor.FromRgb(0, 0, 255);
         var missing = ChartColor.FromRgb(13, 47, 81);
-        var chart = Chart.Create().Legend(l => l.ShowPoints()).Size(width, 360)
-            .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light).AddTreemap("Colors", new[] {
+        var chart = new Chart().Legend(l => l.ShowPoints()).Size(width, 360)
+            .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light).Treemap("Colors", new[] {
                 new ChartHierarchyItem("low", "Low", value: 4, colorValue: 0),
                 new ChartHierarchyItem("explicit", "Explicit", value: 3, colorValue: 100),
                 new ChartHierarchyItem("missing", "Missing", value: 2)
@@ -199,7 +199,7 @@ public sealed class InteractiveTreemapLegendBrowserTests {
         chart.Series[0].PointColor(1, blue);
         chart.Options.SvgColorVariables = new SvgColorVariables().Add("--host-low", red, SvgColorRole.Ramp)
             .Add("--host-explicit", blue, SvgColorRole.Series).Add("--host-missing", missing, SvgColorRole.Ramp);
-        var html = chart.ToInteractiveHtmlPage(); await using var session = await OpenAsync(html, width + 24, 490);
+        var html = chart.ToInteractiveHtml(); await using var session = await OpenAsync(html, width + 24, 490);
         var page = session.Page;
         await page.EvaluateAsync("() => { const root = document.querySelector('.cfx-interactive-chart'); root.style.setProperty('--host-low', '#00ff00'); root.style.setProperty('--host-explicit', '#ff00ff'); root.style.setProperty('--host-missing', '#ffff00'); }");
         foreach (var (id, expected) in new[] { ("low", "rgb(0, 255, 0)"), ("explicit", "rgb(255, 0, 255)"), ("missing", "rgb(255, 255, 0)") }) {

@@ -20,7 +20,7 @@ public sealed class MermaidCynefinNativeDepthBrowserTests {
         var result = MermaidRenderer.Render(source);
         Assert.Empty(result.Diagnostics);
         var artifact = result.Artifact!;
-        await using (var session = await InteractiveChartBrowser.OpenAsync(artifact.ToHtmlPage(), width, 760)) {
+        await using (var session = await InteractiveChartBrowser.OpenAsync(artifact.ToHtml(), width, 760)) {
             Assert.Equal(8, await session.Page.Locator("[data-path-decoration-id]").CountAsync());
             Assert.Contains("Disorder", await session.Page.Locator("body").InnerTextAsync());
             Assert.Contains("Investigate context", await session.Page.Locator("body").InnerTextAsync());
@@ -29,7 +29,7 @@ public sealed class MermaidCynefinNativeDepthBrowserTests {
             InteractiveChartBrowser.AssertNoConsoleErrors(session);
         }
         var ordinary = TopologyPathDecorationRecipe.Create("wide", dark ? ThemeMode.Dark : ThemeMode.Light).ToVisualArtifact();
-        await using (var session = await InteractiveChartBrowser.OpenAsync(ordinary.ToHtmlPage(), width, 500)) {
+        await using (var session = await InteractiveChartBrowser.OpenAsync(ordinary.ToHtml(), width, 500)) {
             Assert.Equal(1, await session.Page.Locator("[data-path-decoration-id=\"maintenance-zone\"]").CountAsync());
             Assert.Contains("Gateway", await session.Page.Locator("body").InnerTextAsync());
             await Capture(session.Page, ordinary, "topology-boundary-" + width + (dark ? "-dark" : "-light"));
@@ -45,7 +45,7 @@ public sealed class MermaidCynefinNativeDepthBrowserTests {
         var result = MermaidRenderer.Render(source, BrowserProofFonts.MermaidOptions()); Assert.Empty(result.Diagnostics);
         var saved = result.Artifact!.ToInterchangeEnvelope();
         var restored = VisualArtifactInterchangeEnvelope.FromUtf8Json(saved.ToUtf8Json()).ToTopologyChart().ToVisualArtifact();
-        await using var session = await BrowserProofFonts.OpenAsync(restored.ToHtmlPage(), width, 800);
+        await using var session = await BrowserProofFonts.OpenAsync(restored.ToHtml(), width, 800);
         Assert.Equal(8, await session.Page.Locator("[data-path-decoration-id]").CountAsync());
         Assert.Equal(0, await session.Page.Locator("script, image, foreignObject").CountAsync());
         Assert.True(await session.Page.EvaluateAsync<bool>("" +

@@ -12,7 +12,7 @@ public static class SequenceArtifactRendering {
     /// <returns>A lazy source envelope; prepare explicitly before ToArtifact when a detached display snapshot is required.</returns>
     public static VisualArtifact ToVisualArtifact(this SequenceArtifact sequence, VisualArtifactSourceLanguage sourceLanguage = VisualArtifactSourceLanguage.Native) {
         if (sequence == null) throw new ArgumentNullException(nameof(sequence));
-        var artifact = VisualArtifact.Create(sequence.Id, VisualArtifactKind.Sequence, sequence);
+        var artifact = new VisualArtifact(sequence.Id, VisualArtifactKind.Sequence, sequence);
         artifact.SourceLanguage = sourceLanguage;
         artifact.Accessibility.Name = sequence.Accessibility.Name;
         artifact.Accessibility.Description = sequence.Accessibility.Description;
@@ -40,6 +40,12 @@ public static class SequenceArtifactRendering {
     /// <param name="sequence">The source model; its width, height and padding supply the default request.</param>
     /// <returns>Script-free SVG from a native prepared scene.</returns>
     public static string ToSvg(this SequenceArtifact sequence) => SequencePreparedCompiler.PrepareDefault(sequence).ToSvg();
+
+    /// <summary>Renders the sequence diagram as a complete static HTML page.</summary>
+    /// <param name="sequence">The sequence to render.</param>
+    /// <returns>The HTML document.</returns>
+    public static string ToHtml(this SequenceArtifact sequence) =>
+        SequencePreparedCompiler.PrepareDefault(sequence).ToArtifact(sequence.Id, VisualArtifactKind.Sequence).ToHtml();
 
     /// <summary>Renders the same native measured sequence scene directly to PNG.</summary>
     /// <param name="sequence">The source model; its width, height and padding supply the default request.</param>

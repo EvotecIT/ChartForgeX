@@ -14,5 +14,5 @@ if (rendered.HasErrors || rendered.Artifact == null) throw new System.InvalidOpe
 var artifact = rendered.Artifact;
 File.WriteAllText("shapes.svg", artifact.ToSvg());
 File.WriteAllBytes("shapes.png", artifact.ToPng());
-File.WriteAllText("shapes.html", artifact.ToHtmlPage(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.PreserveSize }));
+File.WriteAllText("shapes.html", artifact.ToHtml(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.PreserveSize }));
 File.WriteAllText("shapes.json", artifact.ToInterchangeJson());

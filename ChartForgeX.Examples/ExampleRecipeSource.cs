@@ -31,9 +31,9 @@ public static partial class ExampleRecipeSource {
                 ? "if ((object)model is TopologyChart topology && topology.DefaultRenderOptions?.FitContentToViewport == false) {\n" +
                     "    var natural = topology.Title(" + JsonSerializer.Serialize(title) + ").Subtitle(" + JsonSerializer.Serialize(subtitle) + ")" +
                     ".Theme(theme" + (galleryTypography ? ".WithFontFamily(ChartFontStacks.ProductSans)" : "") + ").ThemeMode(mode).ToVisualArtifact();\n" +
-                    "    natural.SaveSvg(\"visual.svg\");\n" +
+                    "    natural.Save(\"visual.svg\");\n" +
                     "    File.WriteAllBytes(\"visual.png\", natural.ToPng());\n" +
-                    "    File.WriteAllText(\"visual.html\", natural.ToHtmlPage(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.PreserveSize }));\n" +
+                    "    File.WriteAllText(\"visual.html\", natural.ToHtml(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.PreserveSize }));\n" +
                     "    return;\n}\n" : ""
         };
         // Imports a recipe adds are placed before the template; keep them inside the Setup region that viewers fold away.

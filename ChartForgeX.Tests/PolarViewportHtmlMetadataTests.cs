@@ -14,7 +14,7 @@ public sealed class PolarViewportHtmlMetadataTests {
     [Fact]
     public void AdaptiveDrawingsCaptureTheSameIndependentDomainsAndDetachedPolarPolicy() {
         var chart = PolarViewportContractTests.Create().SecondaryYAxis(s => s.Bounds(1, 1000))
-            .AddPolar("Secondary", new[] { new ChartPoint(0, 1), new ChartPoint(1, 10), new ChartPoint(2, 1000) });
+            .Polar("Secondary", new[] { new ChartPoint(0, 1), new ChartPoint(1, 10), new ChartPoint(2, 1000) });
         chart.Series[1].SecondaryAxis(); chart.Options.SecondaryYAxis.Scale = ChartScaleKind.Logarithmic;
         chart.Options.SecondaryYAxis.Reversed = true; chart.Options.XAxis.Reversed = true; chart.Options.Polar.RotationDegrees = 25;
         var request = new ChartPolarViewport(new ChartAxisWindow(5.5, 6.8), new ChartAxisWindow(20, 80, false), new ChartAxisWindow(10, 100));

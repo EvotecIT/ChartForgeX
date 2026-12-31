@@ -9,11 +9,11 @@ using ChartForgeX.Themes;
 public static class ResponsiveRadialExamples {
     /// <summary>Creates six licence categories, optionally grouping the three smallest into Other.</summary>
     public static Chart Create(ThemeMode mode, bool other = false) {
-        var chart = Chart.Create().Size(800, 305).Theme(VisualTheme.Graphite()).ThemeMode(mode)
+        var chart = new Chart().Size(800, 305).Theme(VisualTheme.Graphite()).ThemeMode(mode)
             .Title("Licences by product").Subtitle("Assigned seats, October 2026")
             .XLabels("Microsoft 365 E3", "Microsoft 365 E5", "Exchange Online Plan 1", "Power BI Pro", "Visio Plan 2", "Project Plan 3");
         var values = new double[] { 412, 268, 190, 120, 64, 31 };
-        chart.AddSeries(new ChartSeries(new ChartSeriesId("licences"), "Licences", other ? ChartSeriesKind.Pie : ChartSeriesKind.Donut,
+        chart.Series(new ChartSeries(new ChartSeriesId("licences"), "Licences", other ? ChartSeriesKind.Pie : ChartSeriesKind.Donut,
             values.Select((value, index) => new ChartPoint(index + 1, value))));
         chart.Options.Pie.CenterLabel = "Licences";
         if (other) chart.Options.Pie.MaxSlices = 4;

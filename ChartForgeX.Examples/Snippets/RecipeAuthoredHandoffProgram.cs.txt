@@ -12,7 +12,7 @@ var artifact = chart.ToVisualArtifact();
 Directory.CreateDirectory("output");
 File.WriteAllText("output/handoff.svg", artifact.ToSvg());
 File.WriteAllBytes("output/handoff.png", artifact.ToPng());
-File.WriteAllText("output/handoff.html", artifact.ToHtmlPage());
+File.WriteAllText("output/handoff.html", artifact.ToHtml());
 File.WriteAllText("output/handoff.json", artifact.ToInterchangeJson());
 
 {{SOURCE}}

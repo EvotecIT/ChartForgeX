@@ -6,18 +6,18 @@ namespace ChartForgeX.Tests;
 
 internal static partial class SmokeTests {
     private static void TopologyRelationshipOverviewSupportsMultilineLabels() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("relationship-overview")
             .Viewport(new TopologyViewport(1000, 300, 20))
-            .Legend(TopologyLegend.Create("Links")
-                .AddNodeKind("Certificate", TopologyNodeKind.Certificate, ChartColor.FromHex("#2563EB"), "TLS")
-                .AddEdgeKind("Verified", TopologyEdgeKind.CertificateChain, ChartColor.FromHex("#16A34A"), TopologyEdgeLineStyle.Solid)
-                .AddEdgeKind("Risk", TopologyEdgeKind.Mapping, ChartColor.FromHex("#EF4444"), TopologyEdgeLineStyle.Dotted))
-            .AddNode("domain", "ad.evotec.xyz\nPrimary Domain", 380, 96, TopologyNodeKind.Namespace, TopologyHealthStatus.Healthy, subtitle: "Confidence 92%\n24 linked records", width: 240, height: 86, symbol: "D", iconId: "chartforgex-identity-directory:domain")
-            .AddNode("cert", "CN: ad.evotec.xyz\nLet's Encrypt R3", 40, 64, TopologyNodeKind.Certificate, TopologyHealthStatus.Healthy, subtitle: "Valid\n62 days left", width: 260, height: 88, symbol: "TLS", iconId: "chartforgex-identity-directory:certificate")
-            .AddNode("finding", "Finding Bundle\n3 Critical + 4 High", 730, 64, TopologyNodeKind.Process, TopologyHealthStatus.Critical, subtitle: "TLSv1.0 observed\nEvidence linked", width: 230, height: 88, symbol: "!", color: ChartColor.FromHex("#EF4444"))
-            .AddEdge("cert-domain", "cert", "domain", "Certificate", TopologyEdgeKind.CertificateChain, TopologyHealthStatus.Healthy, VisualLinkDirection.Forward, TopologyEdgeRouting.ObstacleAvoidingOrthogonal, "SAN match")
-            .AddEdge("domain-finding", "domain", "finding", "Observed", TopologyEdgeKind.Mapping, TopologyHealthStatus.Critical, VisualLinkDirection.Forward, TopologyEdgeRouting.ObstacleAvoidingOrthogonal, "3 sources")
+            .Legend(new TopologyLegend("Links")
+                .NodeKind("Certificate", TopologyNodeKind.Certificate, ChartColor.FromHex("#2563EB"), "TLS")
+                .EdgeKind("Verified", TopologyEdgeKind.CertificateChain, ChartColor.FromHex("#16A34A"), TopologyEdgeLineStyle.Solid)
+                .EdgeKind("Risk", TopologyEdgeKind.Mapping, ChartColor.FromHex("#EF4444"), TopologyEdgeLineStyle.Dotted))
+            .Node("domain", "ad.evotec.xyz\nPrimary Domain", 380, 96, n => n.Kind(TopologyNodeKind.Namespace).Status(TopologyHealthStatus.Healthy).Subtitle("Confidence 92%\n24 linked records").Width(240).Height(86).Symbol("D").IconId("chartforgex-identity-directory:domain"))
+            .Node("cert", "CN: ad.evotec.xyz\nLet's Encrypt R3", 40, 64, n => n.Kind(TopologyNodeKind.Certificate).Status(TopologyHealthStatus.Healthy).Subtitle("Valid\n62 days left").Width(260).Height(88).Symbol("TLS").IconId("chartforgex-identity-directory:certificate"))
+            .Node("finding", "Finding Bundle\n3 Critical + 4 High", 730, 64, n => n.Kind(TopologyNodeKind.Process).Status(TopologyHealthStatus.Critical).Subtitle("TLSv1.0 observed\nEvidence linked").Width(230).Height(88).Symbol("!").Color(ChartColor.FromHex("#EF4444")))
+            .Edge("cert-domain", "cert", "domain", "Certificate", n => n.Kind(TopologyEdgeKind.CertificateChain).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal).SecondaryLabel("SAN match"))
+            .Edge("domain-finding", "domain", "finding", "Observed", n => n.Kind(TopologyEdgeKind.Mapping).Status(TopologyHealthStatus.Critical).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal).SecondaryLabel("3 sources"))
             .UpdateEdge("cert-domain", e => e.LineStyle(TopologyEdgeLineStyle.Dashed))
             .UpdateEdge("domain-finding", e => e.LineStyle(TopologyEdgeLineStyle.Dotted))
             .UpdateEdge("domain-finding", e => e.Color(ChartColor.FromHex("#DC2626")));
@@ -51,12 +51,12 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyRelationshipOverviewLabelLeadersPointBackToEdges() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("relationship-label-leaders")
             .Viewport(new TopologyViewport(460, 240, 20))
-            .AddNode("source", "Source", 52, 92, TopologyNodeKind.Service, TopologyHealthStatus.Healthy, width: 112, height: 62)
-            .AddNode("target", "Target", 292, 92, TopologyNodeKind.Service, TopologyHealthStatus.Healthy, width: 112, height: 62)
-            .AddEdge("source-target", "source", "target", "publishes", TopologyEdgeKind.DataFlow, TopologyHealthStatus.Healthy, VisualLinkDirection.Forward, TopologyEdgeRouting.Orthogonal, "exports")
+            .Node("source", "Source", 52, 92, n => n.Kind(TopologyNodeKind.Service).Status(TopologyHealthStatus.Healthy).Width(112).Height(62))
+            .Node("target", "Target", 292, 92, n => n.Kind(TopologyNodeKind.Service).Status(TopologyHealthStatus.Healthy).Width(112).Height(62))
+            .Edge("source-target", "source", "target", "publishes", n => n.Kind(TopologyEdgeKind.DataFlow).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.Orthogonal).SecondaryLabel("exports"))
             .UpdateEdge("source-target", e => e.LabelOffsetX(0).LabelOffsetY(-78))
             .UpdateEdge("source-target", e => e.Color(ChartColor.FromHex("#2563EB")));
 
@@ -70,12 +70,12 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyRelationshipOverviewLabelLeadersSupportAnnotationAnchors() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("relationship-label-anchor-node")
             .Viewport(new TopologyViewport(520, 260, 20))
-            .AddNode("source", "Source", 54, 92, TopologyNodeKind.Service, TopologyHealthStatus.Healthy, width: 122, height: 64)
-            .AddNode("target", "Target", 330, 92, TopologyNodeKind.Service, TopologyHealthStatus.Healthy, width: 122, height: 64)
-            .AddEdge("source-target", "source", "target", "publishes", TopologyEdgeKind.DataFlow, TopologyHealthStatus.Healthy, VisualLinkDirection.Forward, TopologyEdgeRouting.Orthogonal, "exports")
+            .Node("source", "Source", 54, 92, n => n.Kind(TopologyNodeKind.Service).Status(TopologyHealthStatus.Healthy).Width(122).Height(64))
+            .Node("target", "Target", 330, 92, n => n.Kind(TopologyNodeKind.Service).Status(TopologyHealthStatus.Healthy).Width(122).Height(64))
+            .Edge("source-target", "source", "target", "publishes", n => n.Kind(TopologyEdgeKind.DataFlow).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.Orthogonal).SecondaryLabel("exports"))
             .UpdateEdge("source-target", e => e.LabelOffsetX(0).LabelOffsetY(-86))
             .UpdateEdge("source-target", edge => edge.LabelAnchorNodeId("target"));
 
@@ -97,13 +97,13 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyRelationshipOverviewLabelAnchorsFollowLayoutTransforms() {
-        var shifted = TopologyChart.Create()
+        var shifted = new TopologyChart()
             .Id("relationship-label-anchor-shift")
             .Title("Shifted Anchor")
             .Viewport(new TopologyViewport(360, 230, 20))
-            .AddNode("source", "Source", 0, 0, TopologyNodeKind.Service, TopologyHealthStatus.Healthy, width: 92, height: 54)
-            .AddNode("target", "Target", 180, 0, TopologyNodeKind.Service, TopologyHealthStatus.Healthy, width: 92, height: 54)
-            .AddEdge("source-target", "source", "target", "observes", TopologyEdgeKind.Link, TopologyHealthStatus.Healthy, VisualLinkDirection.Forward, TopologyEdgeRouting.Straight)
+            .Node("source", "Source", 0, 0, n => n.Kind(TopologyNodeKind.Service).Status(TopologyHealthStatus.Healthy).Width(92).Height(54))
+            .Node("target", "Target", 180, 0, n => n.Kind(TopologyNodeKind.Service).Status(TopologyHealthStatus.Healthy).Width(92).Height(54))
+            .Edge("source-target", "source", "target", "observes", n => n.Kind(TopologyEdgeKind.Link).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.Straight))
             .UpdateEdge("source-target", e => e.LabelOffsetX(0).LabelOffsetY(-64))
             .UpdateEdge("source-target", edge => edge.LabelAnchor(new ChartPoint(100, 30)));
 
@@ -112,13 +112,13 @@ internal static partial class SmokeTests {
         var shiftedAnchorY = GetAttribute(shiftedSvg, "data-cfx-role=\"topology-edge-label\" data-edge-id=\"source-target\"", "data-label-anchor-y");
         Assert(shiftedAnchorY > 90, "Explicit edge-label anchors should shift with normalized chart content.");
 
-        var mirrored = TopologyChart.Create()
+        var mirrored = new TopologyChart()
             .Id("relationship-label-anchor-mirror")
             .Viewport(new TopologyViewport(420, 260, 20))
             .LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(TopologyLayoutDirection.RightToLeft)
-            .AddAutoNode("source", "Source", TopologyNodeKind.Namespace, TopologyHealthStatus.Healthy, width: 92, height: 54)
-            .AddAutoNode("target", "Target", TopologyNodeKind.Endpoint, TopologyHealthStatus.Healthy, width: 92, height: 54)
-            .AddEdge("source-target", "source", "target", "observes", TopologyEdgeKind.Link, TopologyHealthStatus.Healthy, VisualLinkDirection.Forward, TopologyEdgeRouting.Orthogonal)
+            .Node("source", "Source", n => n.Kind(TopologyNodeKind.Namespace).Status(TopologyHealthStatus.Healthy).Width(92).Height(54))
+            .Node("target", "Target", n => n.Kind(TopologyNodeKind.Endpoint).Status(TopologyHealthStatus.Healthy).Width(92).Height(54))
+            .Edge("source-target", "source", "target", "observes", n => n.Kind(TopologyEdgeKind.Link).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.Orthogonal))
             .UpdateEdge("source-target", e => e.LabelOffsetX(0).LabelOffsetY(-64))
             .UpdateEdge("source-target", edge => edge.LabelAnchor(new ChartPoint(90, 120)));
         mirrored.Nodes[0].Metadata["layer"] = "0";

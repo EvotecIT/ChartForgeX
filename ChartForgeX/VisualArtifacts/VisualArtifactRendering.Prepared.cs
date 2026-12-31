@@ -56,7 +56,7 @@ public static partial class VisualArtifactRendering {
                 throw new ArgumentException("Semantic dimensions must match the prepared viewport.", nameof(semanticInterchange));
         }
         var accessibility = prepared.Accessibility;
-        var artifact = VisualArtifact.Create(id, kind, prepared);
+        var artifact = new VisualArtifact(id, kind, prepared);
         artifact.Title = title ?? semantics?.Title ?? accessibility.Name ?? string.Empty;
         artifact.Subtitle = subtitle ?? semantics?.Subtitle ?? string.Empty;
         artifact.SourceLanguage = semantics?.SourceLanguage ?? VisualArtifactSourceLanguage.Native;

@@ -19,7 +19,7 @@ internal static class MermaidEventModelingData {
     internal static TableArtifact Create(string id, string? type, string content, MermaidSourceSpan span) {
         var table = NewTable(id);
         // The first pass reserves every parsed value and visible row before constructing rows.
-        Visit(type, content, span, (path, kind, value) => table.AddRow(path, path, kind, value));
+        Visit(type, content, span, (path, kind, value) => table.Row(path, path, kind, value));
         Facts(table.Metadata, type, content, span);
         foreach (var row in table.Rows) {
             row.Metadata["mermaid.data.path"] = row.Key; row.Metadata["mermaid.data.kind"] = row.Cells[1].DisplayText;
@@ -27,8 +27,8 @@ internal static class MermaidEventModelingData {
         }
         return table;
     }
-    internal static TableArtifact NewTable(string id) => TableArtifact.Create(id).AddColumn("field", "Field")
-        .AddColumn("type", "Type").AddColumn("value", "Value");
+    internal static TableArtifact NewTable(string id) => new TableArtifact(id).Column("field", "Field")
+        .Column("type", "Type").Column("value", "Value");
 
     private static void Visit(string? type, string content, MermaidSourceSpan span, Action<string, string, string>? row) {
         MermaidResourceGuard.ValidateSource(content);

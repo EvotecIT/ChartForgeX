@@ -19,11 +19,11 @@ public sealed class HorizontalLineFormattingOverlayTests {
         if (!InteractiveChartBrowser.Enabled) return;
         var chart = Model(step).Size(width - 32, 420).XAxis(x => x.Title("Latency")).YAxis(y => y.Title("Run"))
             .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light);
-        chart.AddMeanLine("Mean", chart.Series[0].Points).AddStandardDeviationBand("Deviation", chart.Series[0].Points);
+        chart.MeanLine("Mean", chart.Series[0].Points).StandardDeviationBand("Deviation", chart.Series[0].Points);
         chart.Options.Lines.Orientation = ChartOrientation.Horizontal;
         chart.Options.XAxis.ValueFormat(ChartValueFormat.Number("0' ms'"));
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
-        var html = chart.ToInteractiveHtmlPage();
+        var html = chart.ToInteractiveHtml();
         await using var session = await InteractiveChartBrowser.OpenAsync(html, width, 540);
         var page = session.Page;
         var values = await BrowserProofCaptions.TextsAsync(page.Locator("[data-cfx-role=axis-x-label]"));
@@ -102,8 +102,8 @@ public sealed class HorizontalLineFormattingOverlayTests {
         var chart = Model(step);
         if (configureFirst) chart.Options.Lines.Orientation = ChartOrientation.Horizontal;
         var points = chart.Series[0].Points;
-        chart.AddStandardDeviationBand("Deviation", points, color: HorizontalRasterAssertions.Band, opacity: 1)
-            .AddMeanLine("Mean", points, HorizontalRasterAssertions.Guide).AddMedianLine("Median", points, HorizontalRasterAssertions.Guide);
+        chart.StandardDeviationBand("Deviation", points, color: HorizontalRasterAssertions.Band, opacity: 1)
+            .MeanLine("Mean", points, HorizontalRasterAssertions.Guide).MedianLine("Median", points, HorizontalRasterAssertions.Guide);
         chart.Options.Lines.Orientation = ChartOrientation.Horizontal;
         var range = ChartRange.FromChart(chart);
         Assert.Equal(1, range.MinY); Assert.Equal(4, range.MaxY);
@@ -138,7 +138,7 @@ public sealed class HorizontalLineFormattingOverlayTests {
     public void ExplicitHorizontalAnnotationsRemainOnPhysicalY() {
         var chart = Model(false);
         chart.Options.Lines.Orientation = ChartOrientation.Horizontal;
-        chart.AddHorizontalLine(8, "Category guide").AddHorizontalBand(5, 6, "Category band");
+        chart.HorizontalLine(8, "Category guide").HorizontalBand(5, 6, "Category band");
         Assert.Equal(8, ChartRange.FromChart(chart).MaxY);
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         Assert.All(prepared.Regions.Where(region => region.Role == "annotation"), guide => Assert.True(guide.Bounds.Width > 200));
@@ -150,11 +150,11 @@ public sealed class HorizontalLineFormattingOverlayTests {
     [InlineData(true)]
     public void HorizontalBarAndWaterfallStatisticsUseTheirSharedValueAxis(bool waterfall) {
         var points = new[] { new ChartPoint(1, 10), new ChartPoint(2, 20), new ChartPoint(3, 30), new ChartPoint(4, 40) };
-        var chart = Chart.Create().Size(700, 450).Legend(false).ShowHeader(false);
-        if (waterfall) chart.AddWaterfall("Readings", points).Waterfall(options => options.Orientation = ChartOrientation.Horizontal);
-        else chart.AddHorizontalBar("Readings", points);
+        var chart = new Chart().Size(700, 450).Legend(false).ShowHeader(false);
+        if (waterfall) chart.Waterfall("Readings", points).Waterfall(options => options.Orientation = ChartOrientation.Horizontal);
+        else chart.HorizontalBar("Readings", points);
         var initial = ChartRange.FromChart(chart);
-        chart.AddMeanLine("Mean", points).AddStandardDeviationBand("Deviation", points);
+        chart.MeanLine("Mean", points).StandardDeviationBand("Deviation", points);
         var range = ChartRange.FromChart(chart);
         Assert.Equal(initial.MinY, range.MinY); Assert.Equal(initial.MaxY, range.MaxY);
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
@@ -163,9 +163,9 @@ public sealed class HorizontalLineFormattingOverlayTests {
     }
 
     private static Chart Model(bool step) {
-        var chart = Chart.Create().Size(700, 450).Legend(false).ShowHeader(false).Lines(l => l.MarkerMode(ChartLineMarkerMode.None));
+        var chart = new Chart().Size(700, 450).Legend(false).ShowHeader(false).Lines(l => l.MarkerMode(ChartLineMarkerMode.None));
         var points = new[] { new ChartPoint(1, 10), new ChartPoint(2, 20), new ChartPoint(3, 30), new ChartPoint(4, 40) };
-        return step ? chart.AddStepLine("Readings", points) : chart.AddLine("Readings", points);
+        return step ? chart.StepLine("Readings", points) : chart.Line("Readings", points);
     }
 
     private static string Capture(Dictionary<double, int> calls, double value, string prefix) {

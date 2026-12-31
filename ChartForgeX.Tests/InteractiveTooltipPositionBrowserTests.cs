@@ -19,7 +19,7 @@ public sealed partial class InteractiveTooltipPositionBrowserTests {
     public async Task NativeAnchorAppliesEachDirectionAndSignedOffsets(HtmlChartTooltipPlacement placement) {
         if (!Enabled) return;
         var placements = new[] { placement };
-        await using var session = await OpenAsync(Observations(false).ToInteractiveHtmlPage(options => {
+        await using var session = await OpenAsync(Observations(false).ToInteractiveHtml(options => {
             options.Tooltip.Mode = HtmlChartTooltipMode.Single;
             options.Tooltip.Position.Anchor = HtmlChartTooltipAnchor.Node;
             options.Tooltip.Position.Placements = placements;
@@ -44,7 +44,7 @@ public sealed partial class InteractiveTooltipPositionBrowserTests {
     public async Task AnchorsFollowScreenGeometryAcrossThemesAndResponsiveLayouts(HtmlChartTooltipAnchor anchor, HtmlChartResponsiveLayout layout, int width, bool dark) {
         if (!Enabled) return;
         var placements = new[] { HtmlChartTooltipPlacement.BottomRight, HtmlChartTooltipPlacement.TopLeft };
-        await using var session = await OpenAsync(Observations(dark).ToInteractiveHtmlPage(options => {
+        await using var session = await OpenAsync(Observations(dark).ToInteractiveHtml(options => {
             options.ResponsiveLayout = layout;
             options.Tooltip.Mode = HtmlChartTooltipMode.Single;
             options.Tooltip.Position.Anchor = anchor;
@@ -67,7 +67,7 @@ public sealed partial class InteractiveTooltipPositionBrowserTests {
         if (!Enabled) return;
         var placements = new[] { HtmlChartTooltipPlacement.BottomRight, HtmlChartTooltipPlacement.BottomLeft, HtmlChartTooltipPlacement.TopLeft };
         var x = noneFit ? 10000 : -2.5; var y = noneFit ? -10000 : 3.5;
-        await using var session = await OpenAsync(Observations(true).ToInteractiveHtmlPage(options => {
+        await using var session = await OpenAsync(Observations(true).ToInteractiveHtml(options => {
             options.ResponsiveLayout = HtmlChartResponsiveLayout.Fit;
             options.Tooltip.Position.Placements = placements;
             options.Tooltip.Position.OffsetX = x;
@@ -89,7 +89,7 @@ public sealed partial class InteractiveTooltipPositionBrowserTests {
     [InlineData(HtmlChartResponsiveLayout.Readable, 950, false)]
     public async Task DefaultScatterPlacementTriesAboveBeforeClampingToTheViewport(HtmlChartResponsiveLayout layout, int width, bool dark) {
         if (!Enabled) return;
-        var html = Observations(dark).ToInteractiveHtmlPage(options => options.ResponsiveLayout = layout);
+        var html = Observations(dark).ToInteractiveHtml(options => options.ResponsiveLayout = layout);
         await using var session = await OpenAsync(html, width, 760);
         var page = session.Page;
         await CentreReadableTargetAsync(page);

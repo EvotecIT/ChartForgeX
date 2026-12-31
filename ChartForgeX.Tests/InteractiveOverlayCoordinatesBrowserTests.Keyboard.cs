@@ -13,7 +13,7 @@ public sealed partial class InteractiveOverlayCoordinatesBrowserTests {
     [InlineData(true, HtmlChartResponsiveLayout.Readable, 340, "Enter")]
     public async Task KeyboardActivationPinsTheFocusedReadoutAtItsNativeMark(bool graphite, HtmlChartResponsiveLayout layout, int width, string key) {
         if (!Enabled) return;
-        var html = CoordinateChart(graphite).ToInteractiveHtmlPage(options => {
+        var html = CoordinateChart(graphite).ToInteractiveHtml(options => {
             options.ResponsiveLayout = layout;
             options.Interaction.Features = ChartInteractionFeatures.Tooltips | ChartInteractionFeatures.Selection | ChartInteractionFeatures.KeyboardNavigation;
             options.IncludeResetButton = false;

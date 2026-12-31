@@ -21,11 +21,11 @@ public sealed class RadialOverflowBrowserTests {
         var series = new ChartSeries(new ChartSeriesId("parts"), "Parts", donut ? ChartSeriesKind.Donut : ChartSeriesKind.Pie,
             new[] { new ChartPoint(1, 1e308), new ChartPoint(2, 1e308), new ChartPoint(3, 1e308) });
         for (var index = 0; index < 3; index++) series.ObservationId(index, new ChartObservationId("part-" + index));
-        var chart = Chart.Create().Size(640, 400).XLabels("First", "Second", "Third").AddSeries(series)
+        var chart = new Chart().Size(640, 400).XLabels("First", "Second", "Third").Series(series)
             .Theme(VisualTheme.Graphite()).ThemeMode(donut ? ThemeMode.Dark : ThemeMode.Light)
             .DataLabels().Legend();
         chart.Options.Pie.MaxSlices = 2;
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(Configure),
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(Configure),
             donut ? 390 : 760, 720);
         var page = session.Page;
         var aggregate = page.Locator("[data-cfx-role=radial-point][data-cfx-point='-1']");

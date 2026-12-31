@@ -258,7 +258,7 @@ internal static partial class SmokeTests {
         var graphRenderer = File.ReadAllText(Path.Combine(FindRepositoryRoot(), "ChartForgeX.Interactivity.Html", "HtmlGraphExplorerRenderer.cs"));
         Assert(!graphRenderer.Contains("WriteFilter(writer, \"status\", scene.Nodes.Select(node => node.Status).Concat(scene.Edges.Select(edge => edge.Status)).Concat(scene.Clusters.Select(cluster => cluster.Kind)))", StringComparison.Ordinal), "Graph explorer status filters should not mix cluster kinds into the status facet.");
         var scenarios = File.ReadAllText(Path.Combine(FindRepositoryRoot(), "ChartForgeX.Examples", "ExampleInteractiveScenarios.cs"));
-        Assert(program.Contains("ExampleInteractiveScenarios.ConfigureDomainSecurity", StringComparison.Ordinal) && scenarios.Contains(".AddScenario(\"healthy-trend\"", StringComparison.Ordinal) && scenarios.Contains(".DeepLinkState()", StringComparison.Ordinal), "Interactive example should visibly exercise reusable scenario and deep-link controls.");
+        Assert(program.Contains("ExampleInteractiveScenarios.ConfigureDomainSecurity", StringComparison.Ordinal) && scenarios.Contains(".Scenario(\"healthy-trend\"", StringComparison.Ordinal) && scenarios.Contains(".DeepLinkState()", StringComparison.Ordinal), "Interactive example should visibly exercise reusable scenario and deep-link controls.");
         var topologyExamples = File.ReadAllText(Path.Combine(FindRepositoryRoot(), "ChartForgeX.Examples", "TopologyExamples.cs"));
         Assert(topologyExamples.Contains("Scenario Route Explorer", StringComparison.Ordinal) && topologyExamples.Contains("visual-replication-mesh-explorer.html?scenario=client-request-europe&amp;scenarioStep=4", StringComparison.Ordinal), "Topology examples should surface the scenario route explorer as an easy deep-linkable demo.");
         Assert(topologyExamples.Contains("topology-demo.html", StringComparison.Ordinal), "Topology examples should copy their focused demo index into the root generated artifact set.");
@@ -298,10 +298,10 @@ internal static partial class SmokeTests {
     private static void EuropeRevenueMapRoutesTargetRenderedMarkers() {
         var maps = File.ReadAllText(Path.Combine(FindRepositoryRoot(), "ChartForgeX.Examples", "MapExamples.cs"));
         Assert(!maps.Contains("London to Warsaw", StringComparison.Ordinal) && !maps.Contains("Madrid to Berlin", StringComparison.Ordinal), "Europe revenue map routes should not use capital-city coordinates when the rendered markers are country market points.");
-        Assert(maps.Contains(".AddMapConnectorBetweenPoints(\"United Kingdom to Poland\", \"United Kingdom\", \"Poland\"", StringComparison.Ordinal), "Europe revenue map should route from the United Kingdom marker to the Poland marker.");
-        Assert(maps.Contains(".AddMapConnectorBetweenPoints(\"Spain to Germany\", \"Spain\", \"Germany\"", StringComparison.Ordinal), "Europe revenue map should route from the Spain marker to the Germany marker.");
-        Assert(!maps.Contains(".AddMapConnector(route.Label", StringComparison.Ordinal), "Viewport map examples should use point-bound route helpers instead of duplicating raw route coordinates.");
-        Assert(maps.Contains(".AddMapConnectorBetweenPoints(route.Label, route.FromPointLabel, route.ToPointLabel", StringComparison.Ordinal), "Viewport map examples should bind route overlays to the rendered dotted-map markers.");
+        Assert(maps.Contains(".MapConnectorBetweenPoints(\"United Kingdom to Poland\", \"United Kingdom\", \"Poland\"", StringComparison.Ordinal), "Europe revenue map should route from the United Kingdom marker to the Poland marker.");
+        Assert(maps.Contains(".MapConnectorBetweenPoints(\"Spain to Germany\", \"Spain\", \"Germany\"", StringComparison.Ordinal), "Europe revenue map should route from the Spain marker to the Germany marker.");
+        Assert(!maps.Contains(".MapConnector(route.Label", StringComparison.Ordinal), "Viewport map examples should use point-bound route helpers instead of duplicating raw route coordinates.");
+        Assert(maps.Contains(".MapConnectorBetweenPoints(route.Label, route.FromPointLabel, route.ToPointLabel", StringComparison.Ordinal), "Viewport map examples should bind route overlays to the rendered dotted-map markers.");
     }
 
     private static void NuGetPackageMetadataStaysPublishReady() {

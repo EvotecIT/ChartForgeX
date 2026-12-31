@@ -16,7 +16,7 @@ public sealed class InteractivePolarIdentityBrowserTests {
     public async Task PolarFamilyPointsRetainSeriesIdentityAndIndependentLegendMuting(bool radar, bool compactDark) {
         if (!Enabled) return;
         var chart = CreateChart(radar, compactDark);
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(), compactDark ? 390 : 700, compactDark ? 620 : 550);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(), compactDark ? 390 : 700, compactDark ? 620 : 550);
         var page = session.Page;
         var role = radar ? "radar-point-source" : "polar-point-source";
         var pointSelector = "[data-cfx-role='" + role + "']";
@@ -89,7 +89,7 @@ public sealed class InteractivePolarIdentityBrowserTests {
     }
 
     private static Chart CreateChart(bool radar, bool dark) {
-        var chart = Chart.Create().Size(596, 420).Legend()
+        var chart = new Chart().Size(596, 420).Legend()
             .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
             .Title(radar ? "Radar series identities" : "Polar series identities")
             .Subtitle("Actual and Target have distinct source identities");
@@ -103,7 +103,7 @@ public sealed class InteractivePolarIdentityBrowserTests {
             chart.XLabels("Availability", "Latency", "Capacity", "Recovery");
             targetSeries.Radar(options => options.Form = ChartLineAreaForm.Line);
         }
-        chart.AddSeries(actualSeries).AddSeries(targetSeries);
+        chart.Series(actualSeries).Series(targetSeries);
         return chart;
     }
 

@@ -10,79 +10,79 @@ namespace ChartForgeX.Tests;
 
 internal static partial class SmokeTests {
     private static void TimelineAndGanttSeriesDataLabelOverridesAreHonored() {
-        var timelineVisible = Chart.Create()
+        var timelineVisible = new Chart()
             .Size(640, 360)
-            .AddTimelineItem("Visible", 1, 5)
-            .AddTimelineItem("Hidden", 1, 4);
+            .TimelineItem("Visible", 1, 5)
+            .TimelineItem("Hidden", 1, 4);
         timelineVisible.Series[0].ShowDataLabels(true);
         var timelineVisibleSvg = timelineVisible.ToSvg();
         Assert(CountOccurrences(timelineVisibleSvg, "data-cfx-role=\"data-label\"") == 1, "Timeline series overrides should enable labels for one item without enabling every timeline row.");
 
-        var timelineHidden = Chart.Create()
+        var timelineHidden = new Chart()
             .Size(640, 360)
             .DataLabels()
-            .AddTimelineItem("Hidden", 1, 5);
+            .TimelineItem("Hidden", 1, 5);
         timelineHidden.Series[0].ShowDataLabels(false);
         Assert(!timelineHidden.ToSvg().Contains("data-cfx-role=\"data-label\"", System.StringComparison.Ordinal), "Timeline series overrides should hide labels even when chart-level labels are enabled.");
 
-        var ganttVisible = Chart.Create()
+        var ganttVisible = new Chart()
             .Size(640, 360)
-            .AddGanttTask("Visible", 1, 5, 0.5);
+            .GanttTask("Visible", 1, 5, 0.5);
         ganttVisible.Series[0].ShowDataLabels(true);
         Assert(ganttVisible.ToSvg().Contains("data-cfx-role=\"data-label\"", System.StringComparison.Ordinal), "Gantt series overrides should enable progress labels.");
 
-        var ganttHidden = Chart.Create()
+        var ganttHidden = new Chart()
             .Size(640, 360)
             .DataLabels()
-            .AddGanttTask("Hidden", 1, 5, 0.5);
+            .GanttTask("Hidden", 1, 5, 0.5);
         ganttHidden.Series[0].ShowDataLabels(false);
         Assert(!ganttHidden.ToSvg().Contains("data-cfx-role=\"data-label\"", System.StringComparison.Ordinal), "Gantt series overrides should hide progress labels even when chart-level labels are enabled.");
         Assert(timelineVisible.ToPng().Length > 64 && ganttVisible.ToPng().Length > 64, "Timeline and Gantt label overrides should render valid PNG output.");
     }
 
     private static void SpecializedSeriesDataLabelOverridesAreHonored() {
-        var pie = Chart.Create().AddPie("Pie", Points(60, 40));
+        var pie = new Chart().Pie("Pie", Points(60, 40));
         pie.Series[0].ShowDataLabels(true);
         Assert(CountOccurrences(pie.ToSvg(), "data-cfx-role=\"data-label\"") == 2, "Pie series overrides should enable slice labels without chart-level labels.");
 
-        var polar = Chart.Create().DataLabels().AddPolarArea("Polar", Points(30, 50, 80));
+        var polar = new Chart().DataLabels().PolarArea("Polar", Points(30, 50, 80));
         polar.Series[0].ShowDataLabels(false);
         Assert(!polar.ToSvg().Contains("data-cfx-role=\"polar-area-label\"", System.StringComparison.Ordinal), "Polar-area series overrides should hide labels when chart-level labels are enabled.");
 
-        var heatmap = Chart.Create().DataLabels().AddHeatmapRow("A", Points(10, 20)).AddHeatmapRow("B", Points(30, 40));
+        var heatmap = new Chart().DataLabels().HeatmapRow("A", Points(10, 20)).HeatmapRow("B", Points(30, 40));
         heatmap.Series[1].ShowDataLabels(false);
         Assert(CountOccurrences(heatmap.ToSvg(), "data-cfx-role=\"data-label\"") == 2, "Heatmap row overrides should hide labels for one row only.");
 
-        var sankey = Chart.Create().AddSankey("Flow", new[] { new ChartNode("A", "A"), new ChartNode("B", "B") }, new[] { new ChartFlowLink("flow-1", "A", "B", 10) });
+        var sankey = new Chart().Sankey("Flow", new[] { new ChartNode("A", "A"), new ChartNode("B", "B") }, new[] { new ChartFlowLink("flow-1", "A", "B", 10) });
         sankey.Series[0].ShowDataLabels(true);
         Assert(sankey.ToSvg().Contains("data-cfx-role=\"sankey-node-label\"", System.StringComparison.Ordinal), "Sankey series overrides should enable node labels without chart-level labels.");
         Assert(pie.ToPng().Length > 64 && polar.ToPng().Length > 64 && heatmap.ToPng().Length > 64 && sankey.ToPng().Length > 64, "Specialized label overrides should render valid PNG output.");
     }
 
     private static void IntrinsicSpecializedLabelsCanBeSuppressed() {
-        var gauge = Chart.Create().AddGauge("Score", 87);
+        var gauge = new Chart().Gauge("Score", 87);
         gauge.Series[0].ShowDataLabels(false);
         var gaugeSvg = gauge.ToSvg();
         Assert(!gaugeSvg.Contains("data-cfx-role=\"gauge-label\"", System.StringComparison.Ordinal), "Gauge series overrides should hide intrinsic value labels.");
         Assert(!gaugeSvg.Contains("data-cfx-role=\"gauge-status-label\"", System.StringComparison.Ordinal), "Gauge series overrides should hide intrinsic status labels.");
         Assert(gaugeSvg.Contains("data-cfx-role=\"gauge-min-label\"", System.StringComparison.Ordinal), "Gauge axis labels should remain visible by default.");
-        Assert(!Chart.Create().Axes(false).AddGauge("Score", 87).ToSvg().Contains("data-cfx-role=\"gauge-min-label\"", System.StringComparison.Ordinal), "Gauge axis labels should honor axes visibility.");
+        Assert(!new Chart().Axes(false).Gauge("Score", 87).ToSvg().Contains("data-cfx-role=\"gauge-min-label\"", System.StringComparison.Ordinal), "Gauge axis labels should honor axes visibility.");
 
-        var circle = Chart.Create().AddCircle("Progress", 72);
+        var circle = new Chart().Circle("Progress", 72);
         circle.Series[0].ShowDataLabels(false);
         Assert(!circle.ToSvg().Contains("data-cfx-role=\"circle-label\"", System.StringComparison.Ordinal), "Circle series overrides should hide intrinsic labels.");
 
-        var radial = Chart.Create().Legend(false).AddProgressRing("Coverage", Points(90, 75, 66));
+        var radial = new Chart().Legend(false).ProgressRing("Coverage", Points(90, 75, 66));
         radial.Series[0].ShowDataLabels(false);
         Assert(!radial.ToSvg().Contains("data-cfx-role=\"progress-ring-value\"", System.StringComparison.Ordinal), "Radial bar series overrides should hide center labels.");
 
-        var funnel = Chart.Create().AddFunnel("Pipeline", Points(100, 74, 51));
+        var funnel = new Chart().Funnel("Pipeline", Points(100, 74, 51));
         funnel.Series[0].ShowDataLabels(false);
         var funnelSvg = funnel.ToSvg();
         Assert(!funnelSvg.Contains("data-cfx-role=\"funnel-label\"", System.StringComparison.Ordinal), "Funnel series overrides should hide segment labels.");
         Assert(!funnelSvg.Contains("data-cfx-role=\"funnel-retention\"", System.StringComparison.Ordinal), "Funnel series overrides should hide retention metrics.");
 
-        var donut = Chart.Create().AddDonut("Checks", Points(70, 30));
+        var donut = new Chart().Donut("Checks", Points(70, 30));
         donut.Series[0].ShowDataLabels(false);
         var donutSvg = donut.ToSvg();
         Assert(donutSvg.Contains("data-cfx-role=\"donut-slice\"", System.StringComparison.Ordinal), "Donut slices should still render when labels are suppressed.");
@@ -92,7 +92,7 @@ internal static partial class SmokeTests {
     }
 
     private static void HierarchyLabelsCanBeSuppressed() {
-        var treemap = Chart.Create().AddTreemap("Findings", new[] {
+        var treemap = new Chart().Treemap("Findings", new[] {
             new ChartHierarchyItem("Spoofing", "Spoofing", value: 42),
             new ChartHierarchyItem("Policy gaps", "Policy gaps", value: 28)
         });
@@ -102,7 +102,7 @@ internal static partial class SmokeTests {
         Assert(!treemapSvg.Contains("data-cfx-role=\"treemap-label\"", System.StringComparison.Ordinal), "Treemap series overrides should hide tile labels.");
         Assert(!treemapSvg.Contains("data-cfx-role=\"treemap-value\"", System.StringComparison.Ordinal), "Treemap series overrides should hide tile values.");
 
-        var tree = Chart.Create().AddTree("Hierarchy", new[] { new ChartNode("Root", "Root"), new ChartNode("A", "A"), new ChartNode("B", "B") }, new[] {
+        var tree = new Chart().Tree("Hierarchy", new[] { new ChartNode("Root", "Root"), new ChartNode("A", "A"), new ChartNode("B", "B") }, new[] {
             new ChartTreeLink("Root", "A"),
             new ChartTreeLink("Root", "B")
         });
@@ -114,12 +114,12 @@ internal static partial class SmokeTests {
     }
 
     private static void BulletLabelsCanBeSuppressed() {
-        var full = Chart.Create().Theme(VisualTheme.Graphite())
+        var full = new Chart().Theme(VisualTheme.Graphite())
             .Size(560, 260)
-            .AddBullet("Long control label", 82, 90);
-        var compact = Chart.Create().Theme(VisualTheme.Graphite())
+            .Bullet("Long control label", 82, 90);
+        var compact = new Chart().Theme(VisualTheme.Graphite())
             .Size(560, 260)
-            .AddBullet("Long control label", 82, 90);
+            .Bullet("Long control label", 82, 90);
         compact.Series[0].ShowDataLabels(false);
 
         var fullSvg = full.ToSvg();
@@ -135,13 +135,13 @@ internal static partial class SmokeTests {
     }
 
     private static void HorizontalSeriesDataLabelOverridesReserveLayout() {
-        var noLabelsSvg = Chart.Create()
+        var noLabelsSvg = new Chart()
             .Size(420, 260)
-            .AddHorizontalBar("No labels", Points(98, 72))
+            .HorizontalBar("No labels", Points(98, 72))
             .ToSvg();
-        var labels = Chart.Create()
+        var labels = new Chart()
             .Size(420, 260)
-            .AddHorizontalBar("Labels", Points(98, 72));
+            .HorizontalBar("Labels", Points(98, 72));
         labels.Series[0].ShowDataLabels(true);
 
         var labelsSvg = labels.ToSvg();
@@ -157,19 +157,19 @@ internal static partial class SmokeTests {
     }
 
     private static void PointLabelOverridesReachSpecializedDataLabels() {
-        var vertical = Chart.Create().DataLabels().AddBar("Vertical", Points(12, 24));
+        var vertical = new Chart().DataLabels().Bar("Vertical", Points(12, 24));
         vertical.Series[0].PointLabel(1, "Custom vertical");
         Assert(vertical.ToSvg().Contains(">Custom vertical</text>", System.StringComparison.Ordinal), "SVG vertical bar labels should honor point-label overrides.");
 
-        var horizontal = Chart.Create().DataLabels().AddHorizontalBar("Horizontal", Points(12, 24));
+        var horizontal = new Chart().DataLabels().HorizontalBar("Horizontal", Points(12, 24));
         horizontal.Series[0].PointLabel(1, "Custom horizontal");
         Assert(horizontal.ToSvg().Contains(">Custom horizontal</text>", System.StringComparison.Ordinal), "SVG horizontal bar labels should honor point-label overrides.");
 
-        var heatmap = Chart.Create().DataLabels().AddHeatmapRow("Heat", Points(12, 24));
+        var heatmap = new Chart().DataLabels().HeatmapRow("Heat", Points(12, 24));
         heatmap.Series[0].PointLabel(1, "Custom heat");
         Assert(heatmap.ToSvg().Contains(">Custom heat</text>", System.StringComparison.Ordinal), "SVG heatmap labels should honor point-label overrides.");
 
-        var range = Chart.Create().DataLabels().AddRangeBar("Window", new[] { new ChartInterval(1, 10, 25) });
+        var range = new Chart().DataLabels().RangeBar("Window", new[] { new ChartInterval(1, 10, 25) });
         range.Series[0].PointLabel(0, "Custom range");
         Assert(range.ToSvg().Contains(">Custom range</text>", System.StringComparison.Ordinal), "SVG range-bar labels should honor interval point-label overrides.");
         Assert(vertical.ToPng().Length > 64 && horizontal.ToPng().Length > 64 && heatmap.ToPng().Length > 64 && range.ToPng().Length > 64, "Point-label override chart variants should render valid PNG output.");
@@ -177,19 +177,19 @@ internal static partial class SmokeTests {
 
     private static void IntrinsicSpecializedDataLabelStylesRenderAcrossFormats() {
         var cases = new (Func<Chart> Create, string Role, string Name)[] {
-            (() => Chart.Create().Theme(VisualTheme.Graphite()).Size(560, 320).DataLabels().AddSankey("Flow", new[] { new ChartNode("Found", "Found"), new ChartNode("Fixed", "Fixed") }, new[] { new ChartFlowLink("flow-2", "Found", "Fixed", 10) }), "sankey-node-label", "Sankey"),
-            (() => Chart.Create().Theme(VisualTheme.Graphite()).Size(420, 280).DataLabels().AddGauge("Score", 87), "gauge-label", "gauge"),
-            (() => Chart.Create().Theme(VisualTheme.Graphite()).Size(420, 280).DataLabels().AddCircle("Progress", 72), "circle-label", "circle"),
-            (() => Chart.Create().Theme(VisualTheme.Graphite()).Size(460, 320).Legend(false).DataLabels().AddProgressRing("Coverage", Points(90, 75, 66)), "progress-ring-value", "progress ring"),
-            (() => Chart.Create().Theme(VisualTheme.Graphite()).Size(460, 320).DataLabels().AddFunnel("Pipeline", Points(100, 74, 51)), "funnel-label", "funnel"),
-            (() => Chart.Create().Theme(VisualTheme.Graphite()).Size(420, 300).DataLabels().AddDonut("Checks", Points(70, 30)), "donut-total-label", "donut center"),
-            (() => Chart.Create().Theme(VisualTheme.Graphite()).Size(520, 340).DataLabels().AddTreemap("Findings", new[] { new ChartHierarchyItem("Spoofing", "Spoofing", value: 42), new ChartHierarchyItem("Policy", "Policy", value: 28) }), "treemap-label", "treemap"),
-            (() => Chart.Create().Theme(VisualTheme.Graphite()).Size(560, 320).DataLabels().AddTree("Hierarchy", new[] { new ChartNode("Root", "Root"), new ChartNode("Mail", "Mail"), new ChartNode("Web", "Web") }, new[] { new ChartTreeLink("Root", "Mail"), new ChartTreeLink("Root", "Web") }), "tree-node-label", "tree"),
-            (() => Chart.Create().Theme(VisualTheme.Graphite()).Size(520, 360).DataLabels().AddSunburst("Hierarchy", new[] { new ChartHierarchyItem("Root", "Root"), new ChartHierarchyItem("Mail", "Mail", "Root", 3), new ChartHierarchyItem("Web", "Web", "Root", 2) }), "sunburst-label", "sunburst"),
-            (() => Chart.Create().Theme(VisualTheme.Graphite()).Size(460, 460).DataLabels().AddLayeredRadial("Capacity", layers => layers.Add("Limit", 100).Add("Used", 72, maximum: 100)), "layered-radial-value", "layered radial"),
-            (() => Chart.Create().Theme(VisualTheme.Graphite()).Size(560, 260).DataLabels().AddBullet("Control", 82, 90), "bullet-row-label", "bullet"),
-            (() => Chart.Create().Theme(VisualTheme.Graphite()).Size(640, 360).DataLabels().AddTimelineItem("Migration", 1, 5), "data-label", "timeline"),
-            (() => Chart.Create().Theme(VisualTheme.Graphite()).Size(640, 360).DataLabels().AddGanttTask("Migration", 1, 5, 0.5), "data-label", "Gantt")
+            (() => new Chart().Theme(VisualTheme.Graphite()).Size(560, 320).DataLabels().Sankey("Flow", new[] { new ChartNode("Found", "Found"), new ChartNode("Fixed", "Fixed") }, new[] { new ChartFlowLink("flow-2", "Found", "Fixed", 10) }), "sankey-node-label", "Sankey"),
+            (() => new Chart().Theme(VisualTheme.Graphite()).Size(420, 280).DataLabels().Gauge("Score", 87), "gauge-label", "gauge"),
+            (() => new Chart().Theme(VisualTheme.Graphite()).Size(420, 280).DataLabels().Circle("Progress", 72), "circle-label", "circle"),
+            (() => new Chart().Theme(VisualTheme.Graphite()).Size(460, 320).Legend(false).DataLabels().ProgressRing("Coverage", Points(90, 75, 66)), "progress-ring-value", "progress ring"),
+            (() => new Chart().Theme(VisualTheme.Graphite()).Size(460, 320).DataLabels().Funnel("Pipeline", Points(100, 74, 51)), "funnel-label", "funnel"),
+            (() => new Chart().Theme(VisualTheme.Graphite()).Size(420, 300).DataLabels().Donut("Checks", Points(70, 30)), "donut-total-label", "donut center"),
+            (() => new Chart().Theme(VisualTheme.Graphite()).Size(520, 340).DataLabels().Treemap("Findings", new[] { new ChartHierarchyItem("Spoofing", "Spoofing", value: 42), new ChartHierarchyItem("Policy", "Policy", value: 28) }), "treemap-label", "treemap"),
+            (() => new Chart().Theme(VisualTheme.Graphite()).Size(560, 320).DataLabels().Tree("Hierarchy", new[] { new ChartNode("Root", "Root"), new ChartNode("Mail", "Mail"), new ChartNode("Web", "Web") }, new[] { new ChartTreeLink("Root", "Mail"), new ChartTreeLink("Root", "Web") }), "tree-node-label", "tree"),
+            (() => new Chart().Theme(VisualTheme.Graphite()).Size(520, 360).DataLabels().Sunburst("Hierarchy", new[] { new ChartHierarchyItem("Root", "Root"), new ChartHierarchyItem("Mail", "Mail", "Root", 3), new ChartHierarchyItem("Web", "Web", "Root", 2) }), "sunburst-label", "sunburst"),
+            (() => new Chart().Theme(VisualTheme.Graphite()).Size(460, 460).DataLabels().LayeredRadial("Capacity", layers => layers.Add("Limit", 100).Add("Used", 72, maximum: 100)), "layered-radial-value", "layered radial"),
+            (() => new Chart().Theme(VisualTheme.Graphite()).Size(560, 260).DataLabels().Bullet("Control", 82, 90), "bullet-row-label", "bullet"),
+            (() => new Chart().Theme(VisualTheme.Graphite()).Size(640, 360).DataLabels().TimelineItem("Migration", 1, 5), "data-label", "timeline"),
+            (() => new Chart().Theme(VisualTheme.Graphite()).Size(640, 360).DataLabels().GanttTask("Migration", 1, 5, 0.5), "data-label", "Gantt")
         };
 
         foreach (var item in cases) {
@@ -210,17 +210,17 @@ internal static partial class SmokeTests {
 
     private static void CenterDataLabelFontSizesDriveLayout() {
         AssertCenterDataLabelSpacing(
-            () => Chart.Create().Size(420, 300).DataLabels().AddDonut("Checks", Points(70, 30)),
+            () => new Chart().Size(420, 300).DataLabels().Donut("Checks", Points(70, 30)),
             "donut-total-label",
             "donut-title",
             "donut");
         AssertCenterDataLabelSpacing(
-            () => Chart.Create().Size(460, 360).Legend(false).DataLabels().AddProgressRing("Coverage", Points(90, 75, 66)),
+            () => new Chart().Size(460, 360).Legend(false).DataLabels().ProgressRing("Coverage", Points(90, 75, 66)),
             "progress-ring-value",
             "progress-ring-title",
             "progress ring");
         AssertCenterDataLabelSpacing(
-            () => Chart.Create().Size(460, 460).DataLabels().AddLayeredRadial("Capacity", layers => layers.Add("Limit", 100).Add("Used", 72, maximum: 100)),
+            () => new Chart().Size(460, 460).DataLabels().LayeredRadial("Capacity", layers => layers.Add("Limit", 100).Add("Used", 72, maximum: 100)),
             "layered-radial-value",
             "layered-radial-title",
             "layered radial");

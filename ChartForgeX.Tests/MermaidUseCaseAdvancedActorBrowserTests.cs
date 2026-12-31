@@ -15,7 +15,7 @@ public sealed class MermaidUseCaseAdvancedActorBrowserTests {
         var source = UseCaseAdvancedActorFixture.Read(width == 390);
         var result = MermaidRenderer.Render(source, UseCaseAdvancedActorFixture.Options(width, dark)); Assert.Empty(result.Diagnostics);
         var artifact = result.Artifact!; var nativePng = artifact.ToPng();
-        await using var session = await BrowserProofFonts.OpenAsync(artifact.ToHtmlPage(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.PreserveSize }), width + 24, width == 390 ? 1220 : 800);
+        await using var session = await BrowserProofFonts.OpenAsync(artifact.ToHtml(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.PreserveSize }), width + 24, width == 390 ? 1220 : 800);
         var errors = new List<string>(); session.Page.PageError += (_, message) => errors.Add(message);
         var observed = await session.Page.EvaluateAsync<JsonElement>("""
             () => {

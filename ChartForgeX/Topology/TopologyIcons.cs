@@ -18,11 +18,11 @@ public sealed partial class TopologyIconCatalog {
     /// <returns>A catalog containing the built-in icon packs.</returns>
     public static TopologyIconCatalog Default() {
         return new TopologyIconCatalog()
-            .AddPack(BuiltInCommon())
-            .AddPack(BuiltInNetwork())
-            .AddPack(BuiltInActiveDirectory())
-            .AddPack(BuiltInCloud())
-            .AddPack(BuiltInPeople());
+            .Pack(BuiltInCommon())
+            .Pack(BuiltInNetwork())
+            .Pack(BuiltInActiveDirectory())
+            .Pack(BuiltInCloud())
+            .Pack(BuiltInPeople());
     }
 
     /// <summary>Gets the registered icon packs.</summary>
@@ -33,7 +33,7 @@ public sealed partial class TopologyIconCatalog {
     /// </summary>
     /// <param name="pack">The pack to add.</param>
     /// <returns>The current catalog.</returns>
-    public TopologyIconCatalog AddPack(TopologyIconPack pack) {
+    public TopologyIconCatalog Pack(TopologyIconPack pack) {
         if (pack == null) throw new ArgumentNullException(nameof(pack));
         if (_packs.Any(existing => string.Equals(existing.Id, pack.Id, StringComparison.OrdinalIgnoreCase))) {
             throw new ArgumentException("Topology icon pack '" + pack.Id + "' is already registered.", nameof(pack));
@@ -48,7 +48,7 @@ public sealed partial class TopologyIconCatalog {
     /// </summary>
     /// <param name="pack">The pack to add or replace.</param>
     /// <returns>The current catalog.</returns>
-    public TopologyIconCatalog AddOrReplacePack(TopologyIconPack pack) {
+    public TopologyIconCatalog ReplacePack(TopologyIconPack pack) {
         if (pack == null) throw new ArgumentNullException(nameof(pack));
         RemovePack(pack.Id);
         _packs.Add(pack);
@@ -95,68 +95,68 @@ public sealed partial class TopologyIconCatalog {
 
     private static TopologyIconPack BuiltInCommon() {
         return new TopologyIconPack("common", "Common Infrastructure", isBuiltIn: true)
-            .AddTags("common", "infrastructure")
-            .AddIcon("server", "Server", TopologyNodeKind.Server, TopologyIconShape.Server, "SRV", ChartColor.FromHex("#2563EB"), "Compute")
-            .AddIcon("database", "Database", TopologyNodeKind.Database, TopologyIconShape.Database, "DB", ChartColor.FromHex("#0F766E"), "Data")
-            .AddIcon("storage", "Storage", TopologyNodeKind.Storage, TopologyIconShape.Storage, "ST", ChartColor.FromHex("#64748B"), "Data")
-            .AddIcon("application", "Application", TopologyNodeKind.Application, TopologyIconShape.Application, "APP", ChartColor.FromHex("#7C3AED"), "Application")
-            .AddIcon("service", "Service", TopologyNodeKind.Service, TopologyIconShape.Service, "SVC", ChartColor.FromHex("#2563EB"), "Application")
-            .AddIcon("endpoint", "Endpoint", TopologyNodeKind.Endpoint, TopologyIconShape.Desktop, "EP", ChartColor.FromHex("#475569"), "Endpoint")
-            .AddIcon("laptop", "Laptop", TopologyNodeKind.Endpoint, TopologyIconShape.Laptop, "PC", ChartColor.FromHex("#475569"), "Endpoint")
-            .AddIcon("desktop", "Desktop", TopologyNodeKind.Endpoint, TopologyIconShape.Desktop, "PC", ChartColor.FromHex("#475569"), "Endpoint")
-            .AddIcon("certificate", "Certificate", TopologyNodeKind.Certificate, TopologyIconShape.Certificate, "TLS", ChartColor.FromHex("#D97706"), "Security");
+            .Tags("common", "infrastructure")
+            .Icon("server", "Server", TopologyNodeKind.Server, TopologyIconShape.Server, "SRV", ChartColor.FromHex("#2563EB"), "Compute")
+            .Icon("database", "Database", TopologyNodeKind.Database, TopologyIconShape.Database, "DB", ChartColor.FromHex("#0F766E"), "Data")
+            .Icon("storage", "Storage", TopologyNodeKind.Storage, TopologyIconShape.Storage, "ST", ChartColor.FromHex("#64748B"), "Data")
+            .Icon("application", "Application", TopologyNodeKind.Application, TopologyIconShape.Application, "APP", ChartColor.FromHex("#7C3AED"), "Application")
+            .Icon("service", "Service", TopologyNodeKind.Service, TopologyIconShape.Service, "SVC", ChartColor.FromHex("#2563EB"), "Application")
+            .Icon("endpoint", "Endpoint", TopologyNodeKind.Endpoint, TopologyIconShape.Desktop, "EP", ChartColor.FromHex("#475569"), "Endpoint")
+            .Icon("laptop", "Laptop", TopologyNodeKind.Endpoint, TopologyIconShape.Laptop, "PC", ChartColor.FromHex("#475569"), "Endpoint")
+            .Icon("desktop", "Desktop", TopologyNodeKind.Endpoint, TopologyIconShape.Desktop, "PC", ChartColor.FromHex("#475569"), "Endpoint")
+            .Icon("certificate", "Certificate", TopologyNodeKind.Certificate, TopologyIconShape.Certificate, "TLS", ChartColor.FromHex("#D97706"), "Security");
     }
 
     private static TopologyIconPack BuiltInNetwork() {
         return new TopologyIconPack("network", "Network", isBuiltIn: true)
-            .AddTags("network", "connectivity")
-            .AddIcon("switch", "Switch", TopologyNodeKind.Network, TopologyIconShape.NetworkSwitch, "SW", ChartColor.FromHex("#0891B2"), "Network")
-            .AddIcon("router", "Router", TopologyNodeKind.Gateway, TopologyIconShape.Router, "RTR", ChartColor.FromHex("#2563EB"), "Network")
-            .AddIcon("firewall", "Firewall", TopologyNodeKind.Gateway, TopologyIconShape.Firewall, "FW", ChartColor.FromHex("#EA580C"), "Security")
-            .AddIcon("load-balancer", "Load Balancer", TopologyNodeKind.Gateway, TopologyIconShape.LoadBalancer, "LB", ChartColor.FromHex("#7C3AED"), "Network")
-            .AddIcon("subnet", "Subnet", TopologyNodeKind.NetworkSegment, TopologyIconShape.NetworkSegment, "NET", ChartColor.FromHex("#0891B2"), "Network")
-            .AddIcon("wan-link", "WAN Link", TopologyNodeKind.Network, TopologyIconShape.Network, "WAN", ChartColor.FromHex("#2563EB"), "Network")
-            .AddIconTags("load-balancer", "loadbalancer", "lb")
-            .AddIconTags("subnet", "cidr", "network-segment");
+            .Tags("network", "connectivity")
+            .Icon("switch", "Switch", TopologyNodeKind.Network, TopologyIconShape.NetworkSwitch, "SW", ChartColor.FromHex("#0891B2"), "Network")
+            .Icon("router", "Router", TopologyNodeKind.Gateway, TopologyIconShape.Router, "RTR", ChartColor.FromHex("#2563EB"), "Network")
+            .Icon("firewall", "Firewall", TopologyNodeKind.Gateway, TopologyIconShape.Firewall, "FW", ChartColor.FromHex("#EA580C"), "Security")
+            .Icon("load-balancer", "Load Balancer", TopologyNodeKind.Gateway, TopologyIconShape.LoadBalancer, "LB", ChartColor.FromHex("#7C3AED"), "Network")
+            .Icon("subnet", "Subnet", TopologyNodeKind.NetworkSegment, TopologyIconShape.NetworkSegment, "NET", ChartColor.FromHex("#0891B2"), "Network")
+            .Icon("wan-link", "WAN Link", TopologyNodeKind.Network, TopologyIconShape.Network, "WAN", ChartColor.FromHex("#2563EB"), "Network")
+            .IconTags("load-balancer", "loadbalancer", "lb")
+            .IconTags("subnet", "cidr", "network-segment");
     }
 
     private static TopologyIconPack BuiltInActiveDirectory() {
         return new TopologyIconPack("microsoft-ad", "Microsoft Active Directory", vendor: "Microsoft", isBuiltIn: true)
-            .AddTags("active-directory", "directory", "microsoft", "ad")
-            .AddIcon("forest", "Forest", TopologyNodeKind.Namespace, TopologyIconShape.Forest, "FOR", ChartColor.FromHex("#16A34A"), "Directory")
-            .AddIcon("domain", "Domain", TopologyNodeKind.Namespace, TopologyIconShape.Domain, "DOM", ChartColor.FromHex("#2563EB"), "Directory")
-            .AddIcon("domain-controller", "Domain Controller", TopologyNodeKind.Server, TopologyIconShape.DomainController, "DC", ChartColor.FromHex("#2563EB"), "Directory")
-            .AddIcon("read-only-domain-controller", "Read Only Domain Controller", TopologyNodeKind.Server, TopologyIconShape.ReadOnlyDomainController, "RODC", ChartColor.FromHex("#7C3AED"), "Directory")
-            .AddIcon("global-catalog", "Global Catalog", TopologyNodeKind.Server, TopologyIconShape.DomainController, "GC", ChartColor.FromHex("#0F766E"), "Directory")
-            .AddIcon("site", "AD Site", TopologyNodeKind.Location, TopologyIconShape.Site, "SITE", ChartColor.FromHex("#16A34A"), "Directory")
-            .AddIcon("site-link", "AD Site Link", TopologyNodeKind.Network, TopologyIconShape.Network, "LINK", ChartColor.FromHex("#2563EB"), "Directory")
-            .AddIcon("ad-subnet", "AD Subnet", TopologyNodeKind.NetworkSegment, TopologyIconShape.NetworkSegment, "NET", ChartColor.FromHex("#0891B2"), "Directory")
-            .AddIcon("bridgehead", "Bridgehead Server", TopologyNodeKind.Server, TopologyIconShape.DomainController, "BH", ChartColor.FromHex("#0F766E"), "Directory")
-            .AddIconTags("domain-controller", "dc", "ldap", "kerberos")
-            .AddIconTags("read-only-domain-controller", "rodc", "read-only")
-            .AddIconTags("global-catalog", "gc")
-            .AddIconTags("site-link", "replication", "transport")
-            .AddIconTags("ad-subnet", "subnet", "cidr", "network-segment")
-            .AddIconTags("bridgehead", "replication", "inter-site");
+            .Tags("active-directory", "directory", "microsoft", "ad")
+            .Icon("forest", "Forest", TopologyNodeKind.Namespace, TopologyIconShape.Forest, "FOR", ChartColor.FromHex("#16A34A"), "Directory")
+            .Icon("domain", "Domain", TopologyNodeKind.Namespace, TopologyIconShape.Domain, "DOM", ChartColor.FromHex("#2563EB"), "Directory")
+            .Icon("domain-controller", "Domain Controller", TopologyNodeKind.Server, TopologyIconShape.DomainController, "DC", ChartColor.FromHex("#2563EB"), "Directory")
+            .Icon("read-only-domain-controller", "Read Only Domain Controller", TopologyNodeKind.Server, TopologyIconShape.ReadOnlyDomainController, "RODC", ChartColor.FromHex("#7C3AED"), "Directory")
+            .Icon("global-catalog", "Global Catalog", TopologyNodeKind.Server, TopologyIconShape.DomainController, "GC", ChartColor.FromHex("#0F766E"), "Directory")
+            .Icon("site", "AD Site", TopologyNodeKind.Location, TopologyIconShape.Site, "SITE", ChartColor.FromHex("#16A34A"), "Directory")
+            .Icon("site-link", "AD Site Link", TopologyNodeKind.Network, TopologyIconShape.Network, "LINK", ChartColor.FromHex("#2563EB"), "Directory")
+            .Icon("ad-subnet", "AD Subnet", TopologyNodeKind.NetworkSegment, TopologyIconShape.NetworkSegment, "NET", ChartColor.FromHex("#0891B2"), "Directory")
+            .Icon("bridgehead", "Bridgehead Server", TopologyNodeKind.Server, TopologyIconShape.DomainController, "BH", ChartColor.FromHex("#0F766E"), "Directory")
+            .IconTags("domain-controller", "dc", "ldap", "kerberos")
+            .IconTags("read-only-domain-controller", "rodc", "read-only")
+            .IconTags("global-catalog", "gc")
+            .IconTags("site-link", "replication", "transport")
+            .IconTags("ad-subnet", "subnet", "cidr", "network-segment")
+            .IconTags("bridgehead", "replication", "inter-site");
     }
 
     private static TopologyIconPack BuiltInCloud() {
         return new TopologyIconPack("cloud", "Cloud", isBuiltIn: true)
-            .AddTags("cloud")
-            .AddIcon("cloud", "Cloud", TopologyNodeKind.Cloud, TopologyIconShape.Cloud, "CLD", ChartColor.FromHex("#2563EB"), "Cloud")
-            .AddIcon("microsoft-365", "Microsoft 365", TopologyNodeKind.Cloud, TopologyIconShape.Cloud, "M365", ChartColor.FromHex("#2563EB"), "Cloud")
-            .AddIcon("azure", "Azure", TopologyNodeKind.Cloud, TopologyIconShape.Cloud, "AZ", ChartColor.FromHex("#2563EB"), "Cloud")
-            .AddIcon("aws", "AWS", TopologyNodeKind.Cloud, TopologyIconShape.Cloud, "AWS", ChartColor.FromHex("#EA580C"), "Cloud")
-            .AddIcon("tenant", "Tenant", TopologyNodeKind.Namespace, TopologyIconShape.Domain, "TEN", ChartColor.FromHex("#7C3AED"), "Cloud");
+            .Tags("cloud")
+            .Icon("cloud", "Cloud", TopologyNodeKind.Cloud, TopologyIconShape.Cloud, "CLD", ChartColor.FromHex("#2563EB"), "Cloud")
+            .Icon("microsoft-365", "Microsoft 365", TopologyNodeKind.Cloud, TopologyIconShape.Cloud, "M365", ChartColor.FromHex("#2563EB"), "Cloud")
+            .Icon("azure", "Azure", TopologyNodeKind.Cloud, TopologyIconShape.Cloud, "AZ", ChartColor.FromHex("#2563EB"), "Cloud")
+            .Icon("aws", "AWS", TopologyNodeKind.Cloud, TopologyIconShape.Cloud, "AWS", ChartColor.FromHex("#EA580C"), "Cloud")
+            .Icon("tenant", "Tenant", TopologyNodeKind.Namespace, TopologyIconShape.Domain, "TEN", ChartColor.FromHex("#7C3AED"), "Cloud");
     }
 
     private static TopologyIconPack BuiltInPeople() {
         return new TopologyIconPack("people", "People and Teams", isBuiltIn: true)
-            .AddTags("people", "team")
-            .AddIcon("person", "Person", TopologyNodeKind.Person, TopologyIconShape.Person, "USR", ChartColor.FromHex("#475569"), "People")
-            .AddIcon("team", "Team", TopologyNodeKind.Team, TopologyIconShape.Team, "TEAM", ChartColor.FromHex("#2563EB"), "People")
-            .AddIcon("operator", "Operator", TopologyNodeKind.Person, TopologyIconShape.Person, "OPS", ChartColor.FromHex("#0F766E"), "People")
-            .AddIcon("owner", "Owner", TopologyNodeKind.Person, TopologyIconShape.Person, "OWN", ChartColor.FromHex("#7C3AED"), "People");
+            .Tags("people", "team")
+            .Icon("person", "Person", TopologyNodeKind.Person, TopologyIconShape.Person, "USR", ChartColor.FromHex("#475569"), "People")
+            .Icon("team", "Team", TopologyNodeKind.Team, TopologyIconShape.Team, "TEAM", ChartColor.FromHex("#2563EB"), "People")
+            .Icon("operator", "Operator", TopologyNodeKind.Person, TopologyIconShape.Person, "OPS", ChartColor.FromHex("#0F766E"), "People")
+            .Icon("owner", "Owner", TopologyNodeKind.Person, TopologyIconShape.Person, "OWN", ChartColor.FromHex("#7C3AED"), "People");
     }
 }
 
@@ -207,20 +207,20 @@ public sealed class TopologyIconPack {
     /// <summary>
     /// Adds an icon definition to the pack.
     /// </summary>
-    public TopologyIconPack AddIcon(string id, string label, TopologyNodeKind nodeKind, TopologyIconShape shape = TopologyIconShape.Auto, string? symbol = null, ChartColor? color = null, string? category = null, TopologyNodeDisplayMode? displayMode = null) {
+    public TopologyIconPack Icon(string id, string label, TopologyNodeKind nodeKind, TopologyIconShape shape = TopologyIconShape.Auto, string? symbol = null, ChartColor? color = null, string? category = null, TopologyNodeDisplayMode? displayMode = null) {
         var icon = new TopologyIconDefinition(Id, id, label, nodeKind, shape) {
             Symbol = symbol,
             Color = color,
             Category = category,
             DisplayMode = displayMode
         };
-        return AddIcon(icon);
+        return Icon(icon);
     }
 
     /// <summary>
     /// Adds a pre-built icon definition to the pack.
     /// </summary>
-    public TopologyIconPack AddIcon(TopologyIconDefinition icon) {
+    public TopologyIconPack Icon(TopologyIconDefinition icon) {
         if (icon == null) throw new ArgumentNullException(nameof(icon));
         if (!string.Equals(icon.PackId, Id, StringComparison.OrdinalIgnoreCase)) {
             throw new ArgumentException("Topology icon pack id '" + icon.PackId + "' does not match pack '" + Id + "'.", nameof(icon));
@@ -247,7 +247,7 @@ public sealed class TopologyIconPack {
     /// <summary>
     /// Adds pack-level search tags and returns the current pack.
     /// </summary>
-    public TopologyIconPack AddTags(params string[] tags) {
+    internal TopologyIconPack SetTags(params string[] tags) {
         AddTags(Tags, tags);
         return this;
     }
@@ -255,11 +255,11 @@ public sealed class TopologyIconPack {
     /// <summary>
     /// Adds search tags to an icon inside this pack.
     /// </summary>
-    public TopologyIconPack AddIconTags(string iconId, params string[] tags) {
+    public TopologyIconPack IconTags(string iconId, params string[] tags) {
         var id = RequiredText(iconId, nameof(iconId));
         var icon = ResolveLocal(id);
         if (icon == null) throw new ArgumentException("Topology icon '" + id + "' was not found in pack '" + Id + "'.", nameof(iconId));
-        icon.AddTags(tags);
+        icon.Tags(tags);
         return this;
     }
 
@@ -382,7 +382,7 @@ public sealed class TopologyIconDefinition {
     /// <summary>
     /// Adds icon-level search tags and returns the current icon definition.
     /// </summary>
-    public TopologyIconDefinition AddTags(params string[] tags) {
+    internal TopologyIconDefinition SetTags(params string[] tags) {
         AddTags(Tags, tags);
         return this;
     }

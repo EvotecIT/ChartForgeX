@@ -17,7 +17,7 @@ public sealed partial class InteractiveChartLifecycleBrowserTests {
             options.Adaptive.NarrowWidth = 360;
             options.Interaction.ChartId = "adaptive-auto-host";
         }
-        await using var session = await OpenAsync(Readings(dark).Size(800, 420).ToInteractiveHtmlPage(Configure), 950, 720);
+        await using var session = await OpenAsync(Readings(dark).Size(800, 420).ToInteractiveHtml(Configure), 950, 720);
         var page = session.Page;
         await BindControllerAsync(page);
         await page.EvaluateAsync("""

@@ -21,7 +21,7 @@ public static partial class MermaidSequenceRendering {
         MermaidResourceGuard.ValidateDocument(document);
         options ??= new MermaidSequenceRenderOptions();
         var artifactId = string.IsNullOrWhiteSpace(options.Id) ? "mermaid-sequence" : options.Id!.Trim();
-        var sequence = SequenceArtifact.Create(artifactId)
+        var sequence = new SequenceArtifact(artifactId)
             .Title(ResolveTitle(document, options))
             .Subtitle(MermaidHeading.Subtitle(options.Subtitle))
             .Width(options.Width).Height(options.Height);
@@ -36,7 +36,7 @@ public static partial class MermaidSequenceRendering {
 
 
         foreach (var participant in document.Participants) {
-            sequence.AddParticipant(participant.Id, MermaidLabelText.DisplayCaption(string.IsNullOrWhiteSpace(participant.Alias) ? participant.Id : participant.Alias!), participant.Kind);
+            sequence.Participant(participant.Id, MermaidLabelText.DisplayCaption(string.IsNullOrWhiteSpace(participant.Alias) ? participant.Id : participant.Alias!), participant.Kind);
             var target = sequence.Participants[sequence.Participants.Count - 1];
             target.IsImplicit = participant.IsImplicit;
             target.Metadata["mermaid.id"] = participant.Id;
@@ -56,7 +56,7 @@ public static partial class MermaidSequenceRendering {
         sequence.ShowNavigationLinks = document.Configuration.SequenceForceMenus == true;
 
         foreach (var message in document.Messages) {
-            sequence.AddMessage(message.SourceId, message.TargetId, message.Text == null ? null : MermaidLabelText.DisplayCaption(message.Text), ToLineStyle(message.Operator), ToMessageKind(message.Operator));
+            sequence.Message(message.SourceId, message.TargetId, message.Text == null ? null : MermaidLabelText.DisplayCaption(message.Text), ToLineStyle(message.Operator), ToMessageKind(message.Operator));
             var target = sequence.Messages[sequence.Messages.Count - 1];
             target.ActivatesTarget = message.ActivatesTarget;
             target.Deactivates = message.Deactivates;
@@ -68,7 +68,7 @@ public static partial class MermaidSequenceRendering {
         }
 
         foreach (var activation in document.Activations) {
-            sequence.AddActivation(activation.ParticipantId, activation.Active, CountMessagesBefore(document, activation.Span));
+            sequence.Activation(activation.ParticipantId, activation.Active, CountMessagesBefore(document, activation.Span));
             var target = sequence.Activations[sequence.Activations.Count - 1];
             target.SourceOrder = SequenceOrder(activation.Span);
             target.Metadata["mermaid.source.line"] = activation.Span.Line.ToString(CultureInfo.InvariantCulture);
@@ -76,7 +76,7 @@ public static partial class MermaidSequenceRendering {
         }
 
         foreach (var note in document.Notes) {
-            sequence.AddNote(ToNotePlacement(note.Placement), note.ParticipantIds, MermaidLabelText.DisplayCaption(note.Text ?? string.Empty));
+            sequence.Note(ToNotePlacement(note.Placement), note.ParticipantIds, MermaidLabelText.DisplayCaption(note.Text ?? string.Empty));
             sequence.Notes[sequence.Notes.Count - 1].StepIndex = CountMessagesBefore(document, note.Span);
             sequence.Notes[sequence.Notes.Count - 1].SourceOrder = SequenceOrder(note.Span);
         }
@@ -141,7 +141,7 @@ public static partial class MermaidSequenceRendering {
                 int boundary = CountMessagesBefore(document, block.Span);
                 start.CompleteBranch(sequence, boundary, SequenceOrder(block.Span));
                 bool isEmpty = boundary <= start.StepIndex;
-                sequence.AddBlock(start.Kind, start.Text, start.StepIndex, isEmpty ? start.StepIndex : boundary - 1, isEmpty, start.Depth);
+                sequence.Block(start.Kind, start.Text, start.StepIndex, isEmpty ? start.StepIndex : boundary - 1, isEmpty, start.Depth);
                 var target = sequence.Blocks[sequence.Blocks.Count - 1];
                 target.SourceOrder = start.SourceOrder;
                 target.EndSourceOrder = SequenceOrder(block.Span);
@@ -265,7 +265,7 @@ public static partial class MermaidSequenceRendering {
         public void CompleteBranch(SequenceArtifact sequence, int exclusiveEndStepIndex, long endOrder) {
             if (!IsBranching) return;
             bool isEmpty = exclusiveEndStepIndex <= BranchStepIndex;
-            sequence.AddBranch(Kind, BranchKind, BranchText, BranchStepIndex, isEmpty ? BranchStepIndex : exclusiveEndStepIndex - 1, Depth, isEmpty);
+            sequence.Branch(Kind, BranchKind, BranchText, BranchStepIndex, isEmpty ? BranchStepIndex : exclusiveEndStepIndex - 1, Depth, isEmpty);
             var target = sequence.Branches[sequence.Branches.Count - 1];
             target.SourceOrder = BranchOrder;
             target.EndSourceOrder = endOrder;

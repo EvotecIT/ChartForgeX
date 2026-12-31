@@ -48,7 +48,7 @@ public sealed class StackedAreaLogarithmicMissingDataTests {
     [InlineData(false)] [InlineData(true)]
     public void EmptyAlignedMemberHasNoInventedLogarithmicObservation(bool negative) {
         var chart = Model(negative, false, ChartStackedAreaMissingDataPolicy.Zero);
-        chart.AddSeries(new ChartSeries(new ChartSeriesId("empty"), "Empty", ChartSeriesKind.StackedArea, Array.Empty<ChartPoint>())
+        chart.Series(new ChartSeries(new ChartSeriesId("empty"), "Empty", ChartSeriesKind.StackedArea, Array.Empty<ChartPoint>())
             .StackedAreaMissingData(ChartStackedAreaMissingDataPolicy.Zero));
         var prepared = Prepare(chart); Assert.NotEmpty(prepared.ToSvg()); Assert.NotEmpty(prepared.ToPng());
         Assert.Equal(6, prepared.Regions.Count(region => region.Role == "point"));
@@ -64,13 +64,13 @@ public sealed class StackedAreaLogarithmicMissingDataTests {
 
     private static Chart Model(bool negative, bool secondary, ChartStackedAreaMissingDataPolicy policy) {
         var sign = negative ? -1 : 1;
-        var chart = Chart.Create().Size(600, 400).ShowHeader(false).Legend(false).Axes(false).ShowGrid(false).DataLabels(false);
-        chart.AddSeries(new ChartSeries(new ChartSeriesId("lower"), "Lower", ChartSeriesKind.StackedArea,
+        var chart = new Chart().Size(600, 400).ShowHeader(false).Legend(false).Axes(false).ShowGrid(false).DataLabels(false);
+        chart.Series(new ChartSeries(new ChartSeriesId("lower"), "Lower", ChartSeriesKind.StackedArea,
             new[] { new ChartPoint(0, sign * 2), new ChartPoint(1, sign * 3), new ChartPoint(2, sign * 4) }).StackedAreaMissingData(policy));
-        chart.AddSeries(new ChartSeries(new ChartSeriesId("upper"), "Upper", ChartSeriesKind.StackedArea,
+        chart.Series(new ChartSeries(new ChartSeriesId("upper"), "Upper", ChartSeriesKind.StackedArea,
             new[] { new ChartPoint(0, sign * 3), new ChartPoint(1, sign * 5), new ChartPoint(2, sign * 6) }).StackedAreaMissingData(policy));
         foreach (var series in chart.Series) { if (secondary) series.SecondaryAxis(); series.Markers(markers => markers.Enabled = false); }
-        if (secondary) chart.AddLine("Primary context", new[] { new ChartPoint(0, 1), new ChartPoint(2, 2) });
+        if (secondary) chart.Line("Primary context", new[] { new ChartPoint(0, 1), new ChartPoint(2, 2) });
         var axis = secondary ? chart.Options.SecondaryYAxis : chart.Options.YAxis;
         axis.LogarithmicScale(10, negative ? ChartLogarithmicDomain.Negative : ChartLogarithmicDomain.Positive)
             .Bounds(negative ? -32 : 1, negative ? -1 : 32).Reversed(negative == secondary);

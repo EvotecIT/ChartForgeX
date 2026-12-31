@@ -13,8 +13,8 @@ public sealed class MermaidXYChartRecipeSourceTests {
     public void DownloadPackagesTheExactCompiledSourceFactoryAsAnOrdinaryPublicProgram(string variant, ThemeMode mode) {
         var source = ExampleRecipeSource.EmitXYChart(variant, mode); var chart = MermaidXYChartDepthRecipe.Create(variant, mode);
         Assert.Contains("var chart = MermaidXYChartDepthRecipe.Create(\"" + variant + "\", ThemeMode." + mode + ");", source);
-        Assert.Contains("public static class MermaidXYChartDepthRecipe", source); Assert.Contains("chart.AddLine(\"Completed\"", source);
-        Assert.Contains("chart.SaveSvg", source); Assert.Contains("chart.SavePng", source); Assert.Contains("chart.SaveHtml", source);
+        Assert.Contains("public static class MermaidXYChartDepthRecipe", source); Assert.Contains("chart.Line(\"Completed\"", source);
+        Assert.Contains("chart.Save(", source);
         Assert.DoesNotContain("ChartForgeX.Mermaid", source); Assert.DoesNotContain("ParseXYChart", source);
         Assert.DoesNotContain("ChartForgeX.Examples", source); Assert.DoesNotContain("{{", source); Assert.DoesNotContain("FontRegistry.Register", source);
         Assert.Equal(variant.StartsWith("compact", StringComparison.Ordinal) ? 390 : 1100, chart.Options.Size.Width);

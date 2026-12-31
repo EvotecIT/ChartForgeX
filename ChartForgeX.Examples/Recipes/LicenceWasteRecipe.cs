@@ -7,8 +7,8 @@ public static class LicenceWasteRecipe {
             ChartWaterfallItem.OpeningBalance(1, 1200), ChartWaterfallItem.Delta(2, -86), ChartWaterfallItem.Delta(3, -142),
             ChartWaterfallItem.Delta(4, -57), ChartWaterfallItem.Total(5), ChartWaterfallItem.Delta(6, -38), ChartWaterfallItem.Total(7)
         });
-        var chart = Chart.Create().XLabels("Purchased", "Unassigned", "Inactive", "Disabled", "In use", "Duplicates", "Effective")
-            .AddSeries(bridge).DataLabels().ValueFormat(ChartValueFormat.Number("0", CultureInfo.InvariantCulture));
+        var chart = new Chart().XLabels("Purchased", "Unassigned", "Inactive", "Disabled", "In use", "Duplicates", "Effective")
+            .Series(bridge).DataLabels().ValueFormat(ChartValueFormat.Number("0", CultureInfo.InvariantCulture));
         // Seven named steps read better as rows on a phone than as shortened column captions.
         if (variant == "compact-licence-waste") {
             chart.Waterfall(options => options.Orientation = ChartOrientation.Horizontal).XAxis(x => x.Title("Licences"));

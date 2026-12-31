@@ -12,13 +12,13 @@ public sealed partial class StandaloneAdapterLifecycleBrowserTests {
     [InlineData(HtmlGraphRenderBackend.WebGl)]
     public async Task AcceleratedGraphRemountPreservesDraggedPositionsSelectionAndExportsAndClearsHostHover(HtmlGraphRenderBackend backend) {
         if (!Enabled) return;
-        var graph = GraphScene.Create("dragged-lifetime", "Dragged positions")
-            .AddNode("a", "API", node => { node.Fixed = true; node.X = 200; node.Y = 180; node.Size = 24; })
-            .AddNode("b", "Database", node => { node.Fixed = true; node.X = 500; node.Y = 180; node.Size = 24; });
+        var graph = new GraphScene("dragged-lifetime", "Dragged positions")
+            .Node("a", "API", node => { node.Fixed = true; node.X = 200; node.Y = 180; node.Size = 24; })
+            .Node("b", "Database", node => { node.Fixed = true; node.X = 500; node.Y = 180; node.Size = 24; });
         graph.Options.Features = GraphSceneFeatures.Selection | GraphSceneFeatures.Viewport | GraphSceneFeatures.DragNodes
             | GraphSceneFeatures.LevelOfDetail | GraphSceneFeatures.IncrementalUpdates | GraphSceneFeatures.Export;
         graph.Options.LevelOfDetail.CanvasPreferredNodeThreshold = 2;
-        await using var session = await OpenAsync(graph.ToGraphExplorerHtmlPage(options => {
+        await using var session = await OpenAsync(graph.ToGraphExplorerHtml(options => {
             options.RenderBackend = backend; options.PersistInteractionState = false; options.PersistThemePreference = false;
         }), 900, 720);
         var page = session.Page;
@@ -83,11 +83,11 @@ public sealed partial class StandaloneAdapterLifecycleBrowserTests {
     [BrowserFact]
     public async Task GraphBadgeMeasurementsReusePaintWorkAndRefreshWithFontLoadingAndRemount() {
         if (!Enabled) return;
-        var graph = GraphScene.Create("measured-badges", "Measured badges")
-            .AddNode("a", "API", node => { node.Fixed = true; node.X = 200; node.Y = 180; node.BadgeText = "+1234567890"; })
-            .AddNode("b", "Database", node => { node.Fixed = true; node.X = 500; node.Y = 180; node.BadgeText = "+1234567890"; });
+        var graph = new GraphScene("measured-badges", "Measured badges")
+            .Node("a", "API", node => { node.Fixed = true; node.X = 200; node.Y = 180; node.BadgeText = "+1234567890"; })
+            .Node("b", "Database", node => { node.Fixed = true; node.X = 500; node.Y = 180; node.BadgeText = "+1234567890"; });
         graph.Options.Features = GraphSceneFeatures.Selection | GraphSceneFeatures.Viewport;
-        var html = graph.ToGraphExplorerHtmlPage(options => { options.RenderBackend = HtmlGraphRenderBackend.Canvas; options.PersistThemePreference = false; });
+        var html = graph.ToGraphExplorerHtml(options => { options.RenderBackend = HtmlGraphRenderBackend.Canvas; options.PersistThemePreference = false; });
         const string probe = """
             window.badgeMeasurements=0;
             const measureBadgeText=CanvasRenderingContext2D.prototype.measureText;
@@ -128,12 +128,12 @@ public sealed partial class StandaloneAdapterLifecycleBrowserTests {
     [BrowserFact]
     public async Task GraphHierarchyDoubleClickAndBreadcrumbsRemainOperableAfterRemount() {
         if (!Enabled) return;
-        var graph = GraphScene.Create("reused-hierarchy", "Service hierarchy")
-            .AddNode("a", "Platform", node => { node.Fixed = true; node.X = 200; node.Y = 150; })
-            .AddNode("b", "API", node => { node.Fixed = true; node.X = 400; node.Y = 250; node.ParentId = "a"; })
-            .AddNode("c", "Database", node => { node.Fixed = true; node.X = 600; node.Y = 350; node.ParentId = "b"; });
+        var graph = new GraphScene("reused-hierarchy", "Service hierarchy")
+            .Node("a", "Platform", node => { node.Fixed = true; node.X = 200; node.Y = 150; })
+            .Node("b", "API", node => { node.Fixed = true; node.X = 400; node.Y = 250; node.ParentId = "a"; })
+            .Node("c", "Database", node => { node.Fixed = true; node.X = 600; node.Y = 350; node.ParentId = "b"; });
         graph.Options.Features = GraphSceneFeatures.Selection | GraphSceneFeatures.HierarchyNavigation;
-        var html = graph.ToGraphExplorerHtmlPage().Replace("<head>", "<head><script>" + BreadcrumbProbe + "</script>", StringComparison.Ordinal);
+        var html = graph.ToGraphExplorerHtml().Replace("<head>", "<head><script>" + BreadcrumbProbe + "</script>", StringComparison.Ordinal);
         await using var session = await OpenAsync(html, 900, 720);
         var page = session.Page;
         await page.EvaluateAsync("()=>{ChartForgeXGraphExplorer.dispose('reused-hierarchy');ChartForgeXGraphExplorer.mount('reused-hierarchy');}");

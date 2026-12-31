@@ -20,7 +20,7 @@ public sealed class InteractiveSharedColorDimensionBrowserTests {
         Add(chart, bubble, "Samples", new[] { 1d, 1, 2 }, new[] { 18d, 0, 24 }, new[] { 9d, 36, 81 }, new double?[] { -12, 0, null });
         Add(chart, bubble, "Alerts", new[] { 1d, 2 }, new[] { 2d, 30 }, new[] { 4d, 16 }, new double?[] { null, -8 });
         chart.Series[1].StateRole = ChartSeriesState.Danger;
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => options.Tooltip.Mode = HtmlChartTooltipMode.SharedX), width + 24, 600);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => options.Tooltip.Mode = HtmlChartTooltipMode.SharedX), width + 24, 600);
         var page = session.Page; var root = page.Locator(".cfx-interactive-chart");
         Assert.Equal("shared-x", await root.GetAttributeAsync("data-cfx-tooltip-mode"));
         await page.EvaluateAsync("() => document.querySelector('.cfx-interactive-chart').addEventListener('cfxselect', event => window.dimensionSelection = event.detail.target)");
@@ -68,7 +68,7 @@ public sealed class InteractiveSharedColorDimensionBrowserTests {
         if (!Enabled) return;
         var chart = Model(800).Legend(l => l.ShowPoints());
         Add(chart, bubble, "Samples", new[] { 1d, 2 }, new[] { 0d, 24 }, new[] { 9d, 81 }, new double?[] { 0, null });
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(), 824, 600);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(), 824, 600);
         var page = session.Page;
         foreach (var point in new[] { 0, 1 }) {
             await page.Locator("[data-cfx-role='legend-item'][data-cfx-point='" + point + "']").FocusAsync();
@@ -80,7 +80,7 @@ public sealed class InteractiveSharedColorDimensionBrowserTests {
         AssertNoConsoleErrors(session);
     }
 
-    private static Chart Model(int width) => Chart.Create().Size(width, 500).DataLabels(false)
+    private static Chart Model(int width) => new Chart().Size(width, 500).DataLabels(false)
         .Theme(VisualTheme.Graphite()).Labels(labels => { labels.Color = "Temperature (°C)"; labels.Size = "Volume (m³)"; labels.NoData = "Not sampled"; });
 
     private static void Add(Chart chart, bool bubble, string name, double[] x, double[] y, double[] size, double?[] color) {
@@ -88,7 +88,7 @@ public sealed class InteractiveSharedColorDimensionBrowserTests {
         var series = bubble ? ChartSeries.CreateBubble(id, name, Enumerable.Range(0, x.Length).Select(index => new ChartBubble(x[index], y[index], size[index]).WithColorValue(color[index])))
             : ChartSeries.CreateScatter(id, name, Enumerable.Range(0, x.Length).Select(index => new ChartPoint(x[index], y[index]).WithColorValue(color[index])));
         series.ColorScale(ChartColorScale.Sequential(Low, High));
-        chart.AddSeries(series);
+        chart.Series(series);
     }
 
     private static async Task AssertDimensionAsync(IPage page, string series, string dimension, string label, string value, string source) {

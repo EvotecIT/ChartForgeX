@@ -74,8 +74,8 @@ public sealed class LabelPlacementGalleryTests {
 
     [Fact]
     public void DroppedLabelsRetainEverySourceValueAndAssociatedMarkAccessibility() {
-        var chart = Chart.Create().Size(260, 180).DataLabels().Legend(false)
-            .AddScatter("Measurements", Enumerable.Range(0, 80).Select(index => new Primitives.ChartPoint(index % 5, index % 7)));
+        var chart = new Chart().Size(260, 180).DataLabels().Legend(false)
+            .Scatter("Measurements", Enumerable.Range(0, 80).Select(index => new Primitives.ChartPoint(index % 5, index % 7)));
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         Assert.Contains(prepared.Diagnostics, diagnostic => diagnostic.Code == "cartesian.data-label-overflow");
         Assert.True(prepared.Scene.Nodes.Count(node => node.Role == "data-label") < 80);

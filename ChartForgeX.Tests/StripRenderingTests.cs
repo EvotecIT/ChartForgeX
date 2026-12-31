@@ -19,8 +19,8 @@ public sealed class StripRenderingTests {
         var origin = time ? new DateTime(2026, 1, 1).ToOADate() : 0;
         var axis = new ChartAxis { Min = origin, Max = origin + 10, Scale = time ? ChartScaleKind.Time : ChartScaleKind.Linear, Reversed = reversed };
         var scale = new ChartStripScale(axis);
-        var chart = Chart.Create().Title("Host title").Subtitle("Host subtitle")
-            .AddGanttTask("A long row label belongs in HTML", origin + 2, origin + 6);
+        var chart = new Chart().Title("Host title").Subtitle("Host subtitle")
+            .GanttTask("A long row label belongs in HTML", origin + 2, origin + 6);
         chart.Options.DataLabels.Visible = false;
 
         var prepared = chart.PrepareStrip(Context(), scale);
@@ -43,7 +43,7 @@ public sealed class StripRenderingTests {
     public void NumericStripKeepsTheExplicitValueDomainAcrossRows() {
         var scale = new ChartStripScale(new ChartAxis { Min = 0, Max = 100 });
         foreach (var value in new[] { 20d, 60d }) {
-            var chart = Chart.Create().AddHorizontalBar("Capacity", new[] { new ChartPoint(1, value) });
+            var chart = new Chart().HorizontalBar("Capacity", new[] { new ChartPoint(1, value) });
             var prepared = chart.PrepareStrip(Context(), scale);
             var plot = Assert.Single(prepared.Regions, region => region.Role == "cartesian-plot").Bounds;
             Assert.Equal(0, plot.Left);
@@ -82,7 +82,7 @@ public sealed class StripRenderingTests {
     public void StripScaleRejectsMissingOrCollapsedDomainsAndUnsupportedFamilies() {
         Assert.Throws<ArgumentException>(() => new ChartStripScale(new ChartAxis()));
         var scale = new ChartStripScale(new ChartAxis { Min = 0, Max = 100 });
-        var pie = Chart.Create().AddPie("Share", new[] { new ChartPoint(1, 20) });
+        var pie = new Chart().Pie("Share", new[] { new ChartPoint(1, 20) });
         Assert.Throws<NotSupportedException>(() => pie.PrepareStrip(Context(), scale));
     }
 

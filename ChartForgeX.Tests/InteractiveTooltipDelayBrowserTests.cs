@@ -16,7 +16,7 @@ public sealed partial class InteractiveTooltipDelayBrowserTests {
     [BrowserFact]
     public async Task ZeroDefaultShowsDuringNativeEntryWithoutQueuing() {
         if (!Enabled) return;
-        await using var session = await OpenAsync(Observations(false).ToInteractiveHtmlPage(options => options.Tooltip.Mode = HtmlChartTooltipMode.Single), 950, 760);
+        await using var session = await OpenAsync(Observations(false).ToInteractiveHtml(options => options.Tooltip.Mode = HtmlChartTooltipMode.Single), 950, 760);
         var page = session.Page;
         await TraceAsync(page);
         await PointerAsync(page, Point(0, 0));
@@ -35,7 +35,7 @@ public sealed partial class InteractiveTooltipDelayBrowserTests {
     [InlineData(HtmlChartResponsiveLayout.Readable, 950, true, "distance", true)]
     public async Task StableAcquisitionShowsOnceAtLatestPointerWithoutPostponing(HtmlChartResponsiveLayout layout, int width, bool dark, string range, bool guide) {
         if (!Enabled) return;
-        await using var session = await OpenAsync(Observations(dark).ToInteractiveHtmlPage(options => {
+        await using var session = await OpenAsync(Observations(dark).ToInteractiveHtml(options => {
             ConfigureDelay(options, range);
             options.Tooltip.Mode = HtmlChartTooltipMode.SharedX;
             options.ResponsiveLayout = layout;
@@ -70,7 +70,7 @@ public sealed partial class InteractiveTooltipDelayBrowserTests {
     [BrowserFact]
     public async Task SwitchingTargetsCancelsOldDeadlineAndLeavingCancelsTheNewReadout() {
         if (!Enabled) return;
-        await using var session = await OpenAsync(Observations(false).ToInteractiveHtmlPage(options => { ConfigureDelay(options, "exact"); options.Tooltip.Mode = HtmlChartTooltipMode.Single; }), 950, 760);
+        await using var session = await OpenAsync(Observations(false).ToInteractiveHtml(options => { ConfigureDelay(options, "exact"); options.Tooltip.Mode = HtmlChartTooltipMode.Single; }), 950, 760);
         var page = session.Page;
         var clockStart = DateTime.UtcNow;
         await page.Clock.InstallAsync(new ClockInstallOptions { TimeDate = clockStart });
@@ -105,7 +105,7 @@ public sealed partial class InteractiveTooltipDelayBrowserTests {
     [InlineData(true)]
     public async Task KeyboardFocusAndExplicitPinAreImmediateAndCannotBeOverwritten(bool keyboard) {
         if (!Enabled) return;
-        await using var session = await OpenAsync(Observations(true).ToInteractiveHtmlPage(options => {
+        await using var session = await OpenAsync(Observations(true).ToInteractiveHtml(options => {
             ConfigureDelay(options, "exact"); options.Tooltip.Mode = HtmlChartTooltipMode.Single;
             if (!keyboard) options.Interaction.Disable(ChartInteractionFeatures.KeyboardNavigation);
         }), 950, 760);
@@ -141,8 +141,8 @@ public sealed partial class InteractiveTooltipDelayBrowserTests {
     [BrowserFact]
     public async Task KeyboardOnlyZeroFactBypassesPointerDelay() {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(596, 338).Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Dark).AddGauge("Capacity", 0);
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => ConfigureDelay(options, "exact")), 340, 620);
+        var chart = new Chart().Size(596, 338).Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Dark).Gauge("Capacity", 0);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => ConfigureDelay(options, "exact")), 340, 620);
         await session.Page.Locator("[data-cfx-role=gauge]").FocusAsync();
         Assert.Contains("Capacity", await TooltipTextAsync(session.Page), StringComparison.Ordinal);
         Assert.Contains("0%", await TooltipTextAsync(session.Page), StringComparison.Ordinal);

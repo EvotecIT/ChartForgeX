@@ -26,12 +26,12 @@ public sealed class NativeErrorComponentBeforeControls {
         Assert.Equal(form.Contains('x'), chart.Series[0].ErrorBars[0].XBounds.HasValue); Assert.Equal(form.Contains('y'), chart.Series[0].ErrorBars[0].YBounds.HasValue); Assert.False(NativeRawValueSourceMotionTests.Metadata(first).TryGetProperty("nativeValueSource", out _));
     }
     internal static Chart Model(string form, bool labels, double y = 30, double xLower = .5, double xUpper = 1.5, double yLower = 20, double yUpper = 40, int width = 760, bool dark = false) {
-        var chart = Chart.Create().Title("Actual uncertainty components").Size(width, 420).Theme(VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family)).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light).Legend(true).DataLabels(labels);
+        var chart = new Chart().Title("Actual uncertainty components").Size(width, 420).Theme(VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family)).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light).Legend(true).DataLabels(labels);
         foreach (var key in new[] { "delivery", "comparison" }) {
             var first = new ChartErrorBar(1, key == "delivery" ? y : 30, form.Contains('x') ? new ChartErrorBounds(key == "delivery" ? xLower : .5, key == "delivery" ? xUpper : 1.5) : null,
                 form.Contains('y') ? new ChartErrorBounds(key == "delivery" ? yLower : 20, key == "delivery" ? yUpper : 40) : null);
             var later = new ChartErrorBar(3, 45, form.Contains('x') ? new ChartErrorBounds(2.5, 3.5) : null, form.Contains('y') ? new ChartErrorBounds(35, 55) : null);
-            chart.AddSeries(ChartSeries.CreateErrorBar(new ChartSeriesId(key), key, new[] { first, later }).ObservationIds(new[] { new ChartObservationId("current"), new ChartObservationId("later") }));
+            chart.Series(ChartSeries.CreateErrorBar(new ChartSeriesId(key), key, new[] { first, later }).ObservationIds(new[] { new ChartObservationId("current"), new ChartObservationId("later") }));
         }
         chart.XAxis(axis => { axis.Min = 0; axis.Max = 4; }); chart.YAxis(axis => { axis.Min = 0; axis.Max = 100; }); return chart;
     }

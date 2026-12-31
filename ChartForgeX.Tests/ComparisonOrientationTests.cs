@@ -17,8 +17,8 @@ public sealed class ComparisonOrientationTests {
     [MemberData(nameof(PhysicalCases))]
     public void AuthoredComparisonsMapThroughTheirPhysicalValueAxisWithoutSortingOrChangingIdentity(bool dumbbell, bool horizontal, bool reversed, bool secondary) {
         var chart = Bare();
-        if (dumbbell) chart.AddDumbbell("Comparison", new[] { new ChartDumbbell(1, -10, 20), new ChartDumbbell(3, 25, -15) });
-        else chart.AddLollipop("Comparison", new[] { new ChartPoint(1, 20), new ChartPoint(3, -15) });
+        if (dumbbell) chart.Dumbbell("Comparison", new[] { new ChartDumbbell(1, -10, 20), new ChartDumbbell(3, 25, -15) });
+        else chart.Lollipop("Comparison", new[] { new ChartPoint(1, 20), new ChartPoint(3, -15) });
         chart.Options.LollipopOrientation = chart.Options.DumbbellOrientation = horizontal ? ChartOrientation.Horizontal : ChartOrientation.Vertical;
         var series = chart.Series[0]; series.ObservationIds(new[] { new ChartObservationId("north"), new ChartObservationId("south") });
         if (secondary) series.SecondaryAxis();
@@ -50,7 +50,7 @@ public sealed class ComparisonOrientationTests {
 
     [Fact]
     public void EndpointOverridesInheritSharedMarkersAndCaptureCallbackAndPreparedState() {
-        var chart = Bare().AddDumbbell("Comparison", new[] { new ChartDumbbell(1, 10, 30) });
+        var chart = Bare().Dumbbell("Comparison", new[] { new ChartDumbbell(1, 10, 30) });
         var series = chart.Series[0]; var red = ChartColor.FromHex("#D02030"); var blue = ChartColor.FromHex("#2040C0");
         series.Markers(marker => { marker.Shape = ChartMarkerShape.Triangle; marker.Radius = 9; marker.StrokeWidth = 2; });
         ChartDumbbellOptions? captured = null;
@@ -72,7 +72,7 @@ public sealed class ComparisonOrientationTests {
     [InlineData(false, 390)]
     [InlineData(true, 1200)]
     public void UnequalEndpointGeometryPaintAndVisibilityRemainIndependentAndContained(bool dark, int width) {
-        var chart = Bare().Legend().AddDumbbell("Comparison", new[] { new ChartDumbbell(1, 10, 30), new ChartDumbbell(2, 25, 15) });
+        var chart = Bare().Legend().Dumbbell("Comparison", new[] { new ChartDumbbell(1, 10, 30), new ChartDumbbell(2, 25, 15) });
         chart.Options.DumbbellOrientation = ChartOrientation.Horizontal;
         var series = chart.Series[0]; var red = ChartColor.FromHex("#D02030"); var blue = ChartColor.FromHex("#2040C0");
         series.Dumbbell(options => {
@@ -106,7 +106,7 @@ public sealed class ComparisonOrientationTests {
     [InlineData(true, false)]
     [InlineData(true, true)]
     public void HorizontalLollipopCaptionsStayBeyondTheirOwnMappedValueEndpoints(bool reversed, bool secondary) {
-        var chart = Bare().DataLabels().AddLollipop("Changes", new[] { new ChartPoint(1, 40), new ChartPoint(2, -60) });
+        var chart = Bare().DataLabels().Lollipop("Changes", new[] { new ChartPoint(1, 40), new ChartPoint(2, -60) });
         chart.Options.LollipopOrientation = ChartOrientation.Horizontal;
         if (secondary) chart.Series[0].SecondaryAxis();
         chart.Options.XAxis.Bounds(-100, 100).Reversed(reversed);
@@ -127,8 +127,8 @@ public sealed class ComparisonOrientationTests {
     [InlineData(true)]
     public void PhysicalSecondaryWindowsClipWithoutLosingTuplesAndResetDetachedFullDomains(bool dumbbell) {
         var chart = Bare();
-        if (dumbbell) chart.AddDumbbell("Comparison", new[] { new ChartDumbbell(1, 10, 30), new ChartDumbbell(2, 40, 70), new ChartDumbbell(3, 80, 90) });
-        else chart.AddLollipop("Comparison", new[] { new ChartPoint(1, 20), new ChartPoint(2, 50), new ChartPoint(3, 85) });
+        if (dumbbell) chart.Dumbbell("Comparison", new[] { new ChartDumbbell(1, 10, 30), new ChartDumbbell(2, 40, 70), new ChartDumbbell(3, 80, 90) });
+        else chart.Lollipop("Comparison", new[] { new ChartPoint(1, 20), new ChartPoint(2, 50), new ChartPoint(3, 85) });
         chart.Options.LollipopOrientation = chart.Options.DumbbellOrientation = ChartOrientation.Horizontal; chart.Series[0].SecondaryAxis();
         var full = chart.Prepare(Context()); var window = new ChartCartesianViewport(y: new ChartAxisWindow(1.5, 2.5), secondaryX: new ChartAxisWindow(35, 75));
         var view = chart.Prepare(Context(), window); Assert.Equal(ChartOrientation.Horizontal, view.CartesianOrientation);
@@ -154,8 +154,8 @@ public sealed class ComparisonOrientationTests {
     [InlineData(true, true)]
     public void HorizontalNegativeLogComparisonsKeepDomainSignAndMappedEndpointOrder(bool dumbbell, bool reversed) {
         var chart = Bare();
-        if (dumbbell) chart.AddDumbbell("Comparison", new[] { new ChartDumbbell(1, -100, -10), new ChartDumbbell(2, -5, -50) });
-        else chart.AddLollipop("Comparison", new[] { new ChartPoint(1, -100), new ChartPoint(2, -10) });
+        if (dumbbell) chart.Dumbbell("Comparison", new[] { new ChartDumbbell(1, -100, -10), new ChartDumbbell(2, -5, -50) });
+        else chart.Lollipop("Comparison", new[] { new ChartPoint(1, -100), new ChartPoint(2, -10) });
         chart.Options.LollipopOrientation = chart.Options.DumbbellOrientation = ChartOrientation.Horizontal;
         chart.Options.XAxis.LogarithmicScale(domain: ChartLogarithmicDomain.Negative).Reversed(reversed);
         var prepared = chart.Prepare(Context()); Assert.True(prepared.XProjection!.FullMaximum < 0); Assert.True(prepared.XProjection.FullMinimum < 0);
@@ -171,20 +171,20 @@ public sealed class ComparisonOrientationTests {
 
     [Fact]
     public void UnsupportedComparisonDirectionsAndMarkerDimensionsFailAtTheirOwningBoundary() {
-        var chart = Bare().AddDumbbell("Comparison", new[] { new ChartDumbbell(1, 1, 2) });
+        var chart = Bare().Dumbbell("Comparison", new[] { new ChartDumbbell(1, 1, 2) });
         Assert.Equal(ChartOrientation.Vertical, chart.Options.DumbbellOrientation); Assert.Equal(ChartOrientation.Vertical, chart.Options.LollipopOrientation);
         Assert.Throws<ArgumentOutOfRangeException>(() => chart.Options.DumbbellOrientation = (ChartOrientation)42);
         Assert.Throws<ArgumentOutOfRangeException>(() => chart.Options.LollipopOrientation = (ChartOrientation)42);
         Assert.Throws<ArgumentOutOfRangeException>(() => chart.Series[0].Dumbbell.StartMarker.Radius = -1);
         Assert.Throws<ArgumentNullException>(() => chart.Series[0].Dumbbell(null!));
-        Assert.Throws<InvalidOperationException>(() => Chart.Create().AddLollipop("Single", new[] { new ChartPoint(1, 1) }).Series[0].Dumbbell(_ => { }));
-        chart.Options.DumbbellOrientation = ChartOrientation.Horizontal; chart.AddLine("Vertical", new[] { new ChartPoint(1, 2) });
+        Assert.Throws<InvalidOperationException>(() => new Chart().Lollipop("Single", new[] { new ChartPoint(1, 1) }).Series[0].Dumbbell(_ => { }));
+        chart.Options.DumbbellOrientation = ChartOrientation.Horizontal; chart.Line("Vertical", new[] { new ChartPoint(1, 2) });
         Assert.Throws<NotSupportedException>(() => chart.Prepare(Context()));
         chart.RemoveSeries(chart.Series[1]); chart.Options.YAxis.Scale(ChartScaleKind.Logarithmic);
         Assert.Throws<NotSupportedException>(() => chart.Prepare(Context()));
     }
 
-    private static Chart Bare() => Chart.Create().Size(800, 400).ShowHeader(false).Legend(false).Axes(false).ShowGrid(false);
+    private static Chart Bare() => new Chart().Size(800, 400).ShowHeader(false).Legend(false).Axes(false).ShowGrid(false);
     private static VisualRenderContext Context(int width = 800, bool dark = false) => new(layout: new VisualLayoutOptions(new VisualSize(width, 400)),
         theme: VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family), themeMode: dark ? ThemeMode.Dark : ThemeMode.Light);
     private static VisualScene Scene(Chart chart) {

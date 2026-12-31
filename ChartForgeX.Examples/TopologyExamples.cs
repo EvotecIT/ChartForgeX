@@ -44,10 +44,10 @@ internal static class TopologyExamples {
 
         foreach (var demo in demos) {
             var options = DemoRenderOptions(demo.Item1, iconCatalog);
-            demo.Item2.SaveSvg(Path.Combine(target, demo.Item1 + ".svg"), options);
+            demo.Item2.Save(Path.Combine(target, demo.Item1 + ".svg"), options);
             if (options?.Html.Interactions == true) demo.Item2.SaveInteractiveHtml(Path.Combine(target, demo.Item1 + ".html"), options);
-            else demo.Item2.SaveHtml(Path.Combine(target, demo.Item1 + ".html"), options);
-            demo.Item2.SavePng(Path.Combine(target, demo.Item1 + ".png"), options);
+            else demo.Item2.Save(Path.Combine(target, demo.Item1 + ".html"), options);
+            demo.Item2.Save(Path.Combine(target, demo.Item1 + ".png"), options);
         }
 
         AdvancedTopologyExample.Write(target);
@@ -95,30 +95,30 @@ internal static class TopologyExamples {
 
     private static TopologyIconCatalog BuildDemoIconCatalog() {
         return TopologyIconCatalog.Default()
-            .AddPack(new TopologyIconPack("azure-example", "Azure Example Icons", vendor: "Microsoft", version: "sample")
+            .Pack(new TopologyIconPack("azure-example", "Azure Example Icons", vendor: "Microsoft", version: "sample")
                 .Metadata("licensing", "Sample artwork; hosts can replace these with approved official vendor assets.")
-                .AddTags("azure", "cloud", "vendor", "sample")
-                .AddIcon(new TopologyIconDefinition("azure-example", "data-factory", "Data Factory", TopologyNodeKind.Process, TopologyIconShape.Application) {
+                .Tags("azure", "cloud", "vendor", "sample")
+                .Icon(new TopologyIconDefinition("azure-example", "data-factory", "Data Factory", TopologyNodeKind.Process, TopologyIconShape.Application) {
                     Symbol = "ADF",
                     Color = ChartColor.FromHex("#0078D4"),
                     Category = "Azure",
                     DisplayMode = TopologyNodeDisplayMode.Tile,
                     Artwork = TopologyIconArtwork.InlineSvg("<rect x=\"7\" y=\"10\" width=\"13\" height=\"28\" rx=\"2\" fill=\"#0078D4\"/><rect x=\"28\" y=\"6\" width=\"13\" height=\"32\" rx=\"2\" fill=\"#50E6FF\"/><path d=\"M20 17 H28 M20 31 H28\" stroke=\"#243A5E\" stroke-width=\"3\" stroke-linecap=\"round\"/><circle cx=\"13.5\" cy=\"17\" r=\"2.6\" fill=\"#FFFFFF\"/><circle cx=\"34.5\" cy=\"17\" r=\"2.6\" fill=\"#FFFFFF\"/><circle cx=\"34.5\" cy=\"29\" r=\"2.6\" fill=\"#FFFFFF\"/>", "0 0 48 48")
-                }.AddTags("data-factory", "pipeline", "etl"))
-                .AddIcon(new TopologyIconDefinition("azure-example", "key-vault", "Key Vault", TopologyNodeKind.Certificate, TopologyIconShape.Certificate) {
+                }.Tags("data-factory", "pipeline", "etl"))
+                .Icon(new TopologyIconDefinition("azure-example", "key-vault", "Key Vault", TopologyNodeKind.Certificate, TopologyIconShape.Certificate) {
                     Symbol = "KV",
                     Color = ChartColor.FromHex("#0078D4"),
                     Category = "Security",
                     DisplayMode = TopologyNodeDisplayMode.Tile,
                     Artwork = TopologyIconArtwork.InlineSvg("<circle cx=\"24\" cy=\"16\" r=\"9\" fill=\"#50E6FF\"/><rect x=\"13\" y=\"21\" width=\"22\" height=\"18\" rx=\"3\" fill=\"#0078D4\"/><path d=\"M20 21 v-5 a4 4 0 0 1 8 0 v5\" fill=\"none\" stroke=\"#243A5E\" stroke-width=\"3\" stroke-linecap=\"round\"/><circle cx=\"24\" cy=\"30\" r=\"3\" fill=\"#FFFFFF\"/><path d=\"M24 33 v4\" stroke=\"#FFFFFF\" stroke-width=\"2.5\" stroke-linecap=\"round\"/>", "0 0 48 48")
-                }.AddTags("key-vault", "secret", "certificate"))
-                .AddIcon(new TopologyIconDefinition("azure-example", "resource-group", "Resource Group", TopologyNodeKind.Group, TopologyIconShape.Network) {
+                }.Tags("key-vault", "secret", "certificate"))
+                .Icon(new TopologyIconDefinition("azure-example", "resource-group", "Resource Group", TopologyNodeKind.Group, TopologyIconShape.Network) {
                     Symbol = "RG",
                     Color = ChartColor.FromHex("#0078D4"),
                     Category = "Azure",
                     DisplayMode = TopologyNodeDisplayMode.Tile,
                     Artwork = TopologyIconArtwork.InlineSvg("<rect x=\"7\" y=\"8\" width=\"13\" height=\"13\" rx=\"2\" fill=\"#0078D4\"/><rect x=\"28\" y=\"8\" width=\"13\" height=\"13\" rx=\"2\" fill=\"#50E6FF\"/><rect x=\"17\" y=\"27\" width=\"14\" height=\"13\" rx=\"2\" fill=\"#7FBA00\"/><path d=\"M20 14.5 H28 M24 21 V27\" stroke=\"#243A5E\" stroke-width=\"2.6\" stroke-linecap=\"round\"/>", "0 0 48 48")
-                }.AddTags("resource-group", "group", "azure")));
+                }.Tags("resource-group", "group", "azure")));
     }
 
     private static void WriteView(TopologyChart chart, string pathWithoutExtension, TopologyView view) {
@@ -127,9 +127,9 @@ internal static class TopologyExamples {
     }
 
     private static void WriteRenderedView(TopologyChart chart, string pathWithoutExtension, TopologyRenderOptions options) {
-        chart.SaveSvg(pathWithoutExtension + ".svg", options);
-        chart.SaveHtml(pathWithoutExtension + ".html", options);
-        chart.SavePng(pathWithoutExtension + ".png", options);
+        chart.Save(pathWithoutExtension + ".svg", options);
+        chart.Save(pathWithoutExtension + ".html", options);
+        chart.Save(pathWithoutExtension + ".png", options);
     }
 
     private static string BuildIndex((string Name, TopologyChart Chart)[] demos, TopologyIconCatalog iconCatalog) {
@@ -161,65 +161,65 @@ internal static class TopologyExamples {
     }
 
     private static TopologyChart BuildSiteTopologyChart() {
-        return TopologyChart.Create()
+        return new TopologyChart()
             .Id("site-topology")
             .Title("Site Topology")
             .Subtitle("Sample regional site topology with hubs, branches, bridgeheads, and site-link health.")
             .Viewport(new TopologyViewport(1200, 680, 28))
             .Theme(VisualTheme.Graphite())
             .Legend(TopologyLegend.Default()
-                .AddNodeKind("Hub site", TopologyNodeKind.Hub, symbol: "H")
-                .AddNodeKind("Branch site", TopologyNodeKind.Branch, symbol: "B")
-                .AddNodeKind("Bridgehead", TopologyNodeKind.Server, symbol: "BH")
-                .AddEdgeKind("Site link", TopologyEdgeKind.Link))
-            .AddGroup("AMER", "AMER", 60, 110, 310, 330, TopologyHealthStatus.Healthy, "47 sites", "/topology/regions/amer", "AMER topology group")
-            .AddGroup("EMEA", "EMEA", 435, 110, 330, 330, TopologyHealthStatus.Warning, "56 sites", "/topology/regions/emea", "EMEA topology group")
-            .AddGroup("APAC", "APAC", 835, 110, 310, 330, TopologyHealthStatus.Critical, "39 sites", "/topology/regions/apac", "APAC topology group")
-            .AddNode("amer-hub", "AMER Hub", 160, 170, TopologyNodeKind.Hub, TopologyHealthStatus.Healthy, "AMER", "Hub site", "/topology/sites/amer-hub", "AMER Hub (Healthy)", 128, 62)
-            .AddNode("nva-east", "NVA East", 95, 275, TopologyNodeKind.Branch, TopologyHealthStatus.Healthy, "AMER", "Branch", "/topology/sites/nva-east", null, 128, 62)
-            .AddNode("chi-dc", "CHI DC", 230, 275, TopologyNodeKind.Server, TopologyHealthStatus.Warning, "AMER", "Bridgehead", "/topology/sites/chi-dc", null, 128, 62, "BH")
-            .AddNode("lon-hub", "EMEA Hub", 540, 170, TopologyNodeKind.Hub, TopologyHealthStatus.Healthy, "EMEA", "Hub site", "/topology/sites/lon-hub", null, 128, 62)
-            .AddNode("eu-west", "EU West", 465, 275, TopologyNodeKind.Branch, TopologyHealthStatus.Healthy, "EMEA", "Branch", "/topology/sites/eu-west", null, 128, 62)
-            .AddNode("tr-branch", "TR Branch", 615, 275, TopologyNodeKind.Branch, TopologyHealthStatus.Warning, "EMEA", "High latency", "/topology/sites/tr-branch", null, 128, 62)
-            .AddNode("apac-hub", "APAC Hub", 930, 170, TopologyNodeKind.Hub, TopologyHealthStatus.Healthy, "APAC", "Hub site", "/topology/sites/apac-hub", null, 128, 62)
-            .AddNode("anz", "ANZ", 875, 275, TopologyNodeKind.Branch, TopologyHealthStatus.Critical, "APAC", "Critical", "/topology/sites/anz", null, 128, 62)
-            .AddNode("in-india", "IN India", 1010, 275, TopologyNodeKind.Branch, TopologyHealthStatus.Unknown, "APAC", "Unknown", "/topology/sites/in-india", null, 128, 62)
-            .AddNode("bh-1", "Bridgehead DC 1", 415, 510, TopologyNodeKind.Server, TopologyHealthStatus.Healthy, null, "Healthy", "/topology/bridgeheads/bh-1", null, 128, 62, "BH")
-            .AddNode("bh-2", "Bridgehead DC 2", 650, 510, TopologyNodeKind.Server, TopologyHealthStatus.Critical, null, "Degraded", "/topology/bridgeheads/bh-2", null, 128, 62, "BH")
-            .AddEdge("amer-emea", "amer-hub", "lon-hub", "24 ms", TopologyEdgeKind.Link, TopologyHealthStatus.Healthy, VisualLinkDirection.Bidirectional, TopologyEdgeRouting.Straight, href: "/topology/links/amer-emea")
-            .AddEdge("emea-apac", "lon-hub", "apac-hub", "82 ms", TopologyEdgeKind.Link, TopologyHealthStatus.Warning, VisualLinkDirection.Bidirectional, TopologyEdgeRouting.Straight, href: "/topology/links/emea-apac")
-            .AddEdge("apac-anz", "apac-hub", "anz", "142 ms", TopologyEdgeKind.Link, TopologyHealthStatus.Critical, VisualLinkDirection.Forward, TopologyEdgeRouting.Orthogonal, href: "/topology/links/apac-anz")
-            .AddEdge("amer-bh", "nva-east", "bh-1", "32 ms", TopologyEdgeKind.Replication, TopologyHealthStatus.Healthy, VisualLinkDirection.Forward, TopologyEdgeRouting.Orthogonal, "bridgehead", "/topology/links/amer-bh")
-            .AddEdge("bh-path", "bh-1", "bh-2", "68 ms", TopologyEdgeKind.Replication, TopologyHealthStatus.Warning, VisualLinkDirection.Forward, TopologyEdgeRouting.Straight, "queue 44", "/topology/links/bh-path");
+                .NodeKind("Hub site", TopologyNodeKind.Hub, symbol: "H")
+                .NodeKind("Branch site", TopologyNodeKind.Branch, symbol: "B")
+                .NodeKind("Bridgehead", TopologyNodeKind.Server, symbol: "BH")
+                .EdgeKind("Site link", TopologyEdgeKind.Link))
+            .Group("AMER", "AMER", 60, 110, 310, 330, n => n.Status(TopologyHealthStatus.Healthy).Subtitle("47 sites").Href("/topology/regions/amer").Tooltip("AMER topology group"))
+            .Group("EMEA", "EMEA", 435, 110, 330, 330, n => n.Status(TopologyHealthStatus.Warning).Subtitle("56 sites").Href("/topology/regions/emea").Tooltip("EMEA topology group"))
+            .Group("APAC", "APAC", 835, 110, 310, 330, n => n.Status(TopologyHealthStatus.Critical).Subtitle("39 sites").Href("/topology/regions/apac").Tooltip("APAC topology group"))
+            .Node("amer-hub", "AMER Hub", 160, 170, n => n.Kind(TopologyNodeKind.Hub).Status(TopologyHealthStatus.Healthy).GroupId("AMER").Subtitle("Hub site").Width(128).Height(62).Href("/topology/sites/amer-hub").Tooltip("AMER Hub (Healthy)"))
+            .Node("nva-east", "NVA East", 95, 275, n => n.Kind(TopologyNodeKind.Branch).Status(TopologyHealthStatus.Healthy).GroupId("AMER").Subtitle("Branch").Width(128).Height(62).Href("/topology/sites/nva-east"))
+            .Node("chi-dc", "CHI DC", 230, 275, n => n.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Warning).GroupId("AMER").Subtitle("Bridgehead").Width(128).Height(62).Symbol("BH").Href("/topology/sites/chi-dc"))
+            .Node("lon-hub", "EMEA Hub", 540, 170, n => n.Kind(TopologyNodeKind.Hub).Status(TopologyHealthStatus.Healthy).GroupId("EMEA").Subtitle("Hub site").Width(128).Height(62).Href("/topology/sites/lon-hub"))
+            .Node("eu-west", "EU West", 465, 275, n => n.Kind(TopologyNodeKind.Branch).Status(TopologyHealthStatus.Healthy).GroupId("EMEA").Subtitle("Branch").Width(128).Height(62).Href("/topology/sites/eu-west"))
+            .Node("tr-branch", "TR Branch", 615, 275, n => n.Kind(TopologyNodeKind.Branch).Status(TopologyHealthStatus.Warning).GroupId("EMEA").Subtitle("High latency").Width(128).Height(62).Href("/topology/sites/tr-branch"))
+            .Node("apac-hub", "APAC Hub", 930, 170, n => n.Kind(TopologyNodeKind.Hub).Status(TopologyHealthStatus.Healthy).GroupId("APAC").Subtitle("Hub site").Width(128).Height(62).Href("/topology/sites/apac-hub"))
+            .Node("anz", "ANZ", 875, 275, n => n.Kind(TopologyNodeKind.Branch).Status(TopologyHealthStatus.Critical).GroupId("APAC").Subtitle("Critical").Width(128).Height(62).Href("/topology/sites/anz"))
+            .Node("in-india", "IN India", 1010, 275, n => n.Kind(TopologyNodeKind.Branch).Status(TopologyHealthStatus.Unknown).GroupId("APAC").Subtitle("Unknown").Width(128).Height(62).Href("/topology/sites/in-india"))
+            .Node("bh-1", "Bridgehead DC 1", 415, 510, n => n.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Healthy).Subtitle("Healthy").Width(128).Height(62).Symbol("BH").Href("/topology/bridgeheads/bh-1"))
+            .Node("bh-2", "Bridgehead DC 2", 650, 510, n => n.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Critical).Subtitle("Degraded").Width(128).Height(62).Symbol("BH").Href("/topology/bridgeheads/bh-2"))
+            .Edge("amer-emea", "amer-hub", "lon-hub", "24 ms", n => n.Kind(TopologyEdgeKind.Link).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Bidirectional).Routing(TopologyEdgeRouting.Straight).Href("/topology/links/amer-emea"))
+            .Edge("emea-apac", "lon-hub", "apac-hub", "82 ms", n => n.Kind(TopologyEdgeKind.Link).Status(TopologyHealthStatus.Warning).Direction(VisualLinkDirection.Bidirectional).Routing(TopologyEdgeRouting.Straight).Href("/topology/links/emea-apac"))
+            .Edge("apac-anz", "apac-hub", "anz", "142 ms", n => n.Kind(TopologyEdgeKind.Link).Status(TopologyHealthStatus.Critical).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.Orthogonal).Href("/topology/links/apac-anz"))
+            .Edge("amer-bh", "nva-east", "bh-1", "32 ms", n => n.Kind(TopologyEdgeKind.Replication).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.Orthogonal).SecondaryLabel("bridgehead").Href("/topology/links/amer-bh"))
+            .Edge("bh-path", "bh-1", "bh-2", "68 ms", n => n.Kind(TopologyEdgeKind.Replication).Status(TopologyHealthStatus.Warning).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.Straight).SecondaryLabel("queue 44").Href("/topology/links/bh-path"));
     }
 
     private static TopologyChart BuildReplicationMeshChart() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("replication-mesh")
             .Title("Replication Mesh")
             .Subtitle("Sample deterministic replication paths with lag, queue, and last-success labels.")
             .Viewport(new TopologyViewport(1200, 680, 28))
-            .Legend(TopologyLegend.Default().AddNodeKind("Domain controller", TopologyNodeKind.Server, symbol: "DC").AddEdgeKind("Replication", TopologyEdgeKind.Replication))
-            .AddGroup("HQ-NYC", "HQ-NYC", 55, 120, 205, 135, TopologyHealthStatus.Healthy, "2 DCs", "/replication/sites/hq-nyc")
-            .AddGroup("LON-LON", "LON-LON", 350, 120, 205, 135, TopologyHealthStatus.Healthy, "2 DCs", "/replication/sites/lon-lon")
-            .AddGroup("FRA-FRA", "FRA-FRA", 645, 120, 205, 135, TopologyHealthStatus.Warning, "2 DCs", "/replication/sites/fra-fra")
-            .AddGroup("SFO-SFO", "SFO-SFO", 180, 410, 225, 135, TopologyHealthStatus.Healthy, "2 DCs", "/replication/sites/sfo-sfo")
-            .AddGroup("SIN-SIN", "SIN-SIN", 650, 410, 225, 135, TopologyHealthStatus.Critical, "2 DCs", "/replication/sites/sin-sin")
-            .AddNode("nyc-dc1", "NYC-DC1", 83, 178, TopologyNodeKind.Server, TopologyHealthStatus.Healthy, "HQ-NYC", "DC", "/replication/nodes/nyc-dc1", null, 128, 62, "DC")
-            .AddNode("nyc-dc2", "NYC-DC2", 171, 178, TopologyNodeKind.Server, TopologyHealthStatus.Healthy, "HQ-NYC", "DC", "/replication/nodes/nyc-dc2", null, 128, 62, "DC")
-            .AddNode("lon-dc1", "LON-DC1", 378, 178, TopologyNodeKind.Server, TopologyHealthStatus.Healthy, "LON-LON", "DC", "/replication/nodes/lon-dc1", null, 128, 62, "DC")
-            .AddNode("lon-dc2", "LON-DC2", 466, 178, TopologyNodeKind.Server, TopologyHealthStatus.Healthy, "LON-LON", "DC", "/replication/nodes/lon-dc2", null, 128, 62, "DC")
-            .AddNode("fra-dc1", "FRA-DC1", 673, 178, TopologyNodeKind.Server, TopologyHealthStatus.Healthy, "FRA-FRA", "DC", "/replication/nodes/fra-dc1", null, 128, 62, "DC")
-            .AddNode("fra-dc2", "FRA-DC2", 761, 178, TopologyNodeKind.Server, TopologyHealthStatus.Healthy, "FRA-FRA", "DC", "/replication/nodes/fra-dc2", null, 128, 62, "DC")
-            .AddNode("sfo-dc1", "SFO-DC1", 215, 468, TopologyNodeKind.Server, TopologyHealthStatus.Healthy, "SFO-SFO", "DC", "/replication/nodes/sfo-dc1", null, 128, 62, "DC")
-            .AddNode("sfo-dc2", "SFO-DC2", 303, 468, TopologyNodeKind.Server, TopologyHealthStatus.Healthy, "SFO-SFO", "DC", "/replication/nodes/sfo-dc2", null, 128, 62, "DC")
-            .AddNode("sin-dc1", "SIN-DC1", 685, 468, TopologyNodeKind.Server, TopologyHealthStatus.Healthy, "SIN-SIN", "DC", "/replication/nodes/sin-dc1", null, 128, 62, "DC")
-            .AddNode("sin-dc2", "SIN-DC2", 773, 468, TopologyNodeKind.Server, TopologyHealthStatus.Healthy, "SIN-SIN", "DC", "/replication/nodes/sin-dc2", null, 128, 62, "DC")
-            .AddEdge("nyc-lon", "nyc-dc1", "lon-dc1", "105 ms", TopologyEdgeKind.Replication, TopologyHealthStatus.Healthy, VisualLinkDirection.Forward, TopologyEdgeRouting.Straight, "Q:312; 12m ago", "/replication/paths/nyc-lon")
-            .AddEdge("lon-fra", "lon-dc2", "fra-dc1", "156 ms", TopologyEdgeKind.Replication, TopologyHealthStatus.Warning, VisualLinkDirection.Forward, TopologyEdgeRouting.Straight, "Q:842; 3m ago", "/replication/paths/lon-fra")
-            .AddEdge("fra-sin", "fra-dc2", "sin-dc1", "238 ms", TopologyEdgeKind.Replication, TopologyHealthStatus.Critical, VisualLinkDirection.Forward, TopologyEdgeRouting.Orthogonal, "Q:1124; 2m ago", "/replication/paths/fra-sin")
-            .AddEdge("sfo-sin", "sfo-dc2", "sin-dc1", "214 ms", TopologyEdgeKind.Replication, TopologyHealthStatus.Critical, VisualLinkDirection.Forward, TopologyEdgeRouting.Straight, "Q:1552; 1m ago", "/replication/paths/sfo-sin")
-            .AddEdge("lon-sfo", "lon-dc1", "sfo-dc1", "118 ms", TopologyEdgeKind.Replication, TopologyHealthStatus.Healthy, VisualLinkDirection.Bidirectional, TopologyEdgeRouting.Orthogonal, "Q:301; 10m ago", "/replication/paths/lon-sfo");
+            .Legend(TopologyLegend.Default().NodeKind("Domain controller", TopologyNodeKind.Server, symbol: "DC").EdgeKind("Replication", TopologyEdgeKind.Replication))
+            .Group("HQ-NYC", "HQ-NYC", 55, 120, 205, 135, n => n.Status(TopologyHealthStatus.Healthy).Subtitle("2 DCs").Href("/replication/sites/hq-nyc"))
+            .Group("LON-LON", "LON-LON", 350, 120, 205, 135, n => n.Status(TopologyHealthStatus.Healthy).Subtitle("2 DCs").Href("/replication/sites/lon-lon"))
+            .Group("FRA-FRA", "FRA-FRA", 645, 120, 205, 135, n => n.Status(TopologyHealthStatus.Warning).Subtitle("2 DCs").Href("/replication/sites/fra-fra"))
+            .Group("SFO-SFO", "SFO-SFO", 180, 410, 225, 135, n => n.Status(TopologyHealthStatus.Healthy).Subtitle("2 DCs").Href("/replication/sites/sfo-sfo"))
+            .Group("SIN-SIN", "SIN-SIN", 650, 410, 225, 135, n => n.Status(TopologyHealthStatus.Critical).Subtitle("2 DCs").Href("/replication/sites/sin-sin"))
+            .Node("nyc-dc1", "NYC-DC1", 83, 178, n => n.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Healthy).GroupId("HQ-NYC").Subtitle("DC").Width(128).Height(62).Symbol("DC").Href("/replication/nodes/nyc-dc1"))
+            .Node("nyc-dc2", "NYC-DC2", 171, 178, n => n.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Healthy).GroupId("HQ-NYC").Subtitle("DC").Width(128).Height(62).Symbol("DC").Href("/replication/nodes/nyc-dc2"))
+            .Node("lon-dc1", "LON-DC1", 378, 178, n => n.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Healthy).GroupId("LON-LON").Subtitle("DC").Width(128).Height(62).Symbol("DC").Href("/replication/nodes/lon-dc1"))
+            .Node("lon-dc2", "LON-DC2", 466, 178, n => n.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Healthy).GroupId("LON-LON").Subtitle("DC").Width(128).Height(62).Symbol("DC").Href("/replication/nodes/lon-dc2"))
+            .Node("fra-dc1", "FRA-DC1", 673, 178, n => n.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Healthy).GroupId("FRA-FRA").Subtitle("DC").Width(128).Height(62).Symbol("DC").Href("/replication/nodes/fra-dc1"))
+            .Node("fra-dc2", "FRA-DC2", 761, 178, n => n.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Healthy).GroupId("FRA-FRA").Subtitle("DC").Width(128).Height(62).Symbol("DC").Href("/replication/nodes/fra-dc2"))
+            .Node("sfo-dc1", "SFO-DC1", 215, 468, n => n.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Healthy).GroupId("SFO-SFO").Subtitle("DC").Width(128).Height(62).Symbol("DC").Href("/replication/nodes/sfo-dc1"))
+            .Node("sfo-dc2", "SFO-DC2", 303, 468, n => n.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Healthy).GroupId("SFO-SFO").Subtitle("DC").Width(128).Height(62).Symbol("DC").Href("/replication/nodes/sfo-dc2"))
+            .Node("sin-dc1", "SIN-DC1", 685, 468, n => n.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Healthy).GroupId("SIN-SIN").Subtitle("DC").Width(128).Height(62).Symbol("DC").Href("/replication/nodes/sin-dc1"))
+            .Node("sin-dc2", "SIN-DC2", 773, 468, n => n.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Healthy).GroupId("SIN-SIN").Subtitle("DC").Width(128).Height(62).Symbol("DC").Href("/replication/nodes/sin-dc2"))
+            .Edge("nyc-lon", "nyc-dc1", "lon-dc1", "105 ms", n => n.Kind(TopologyEdgeKind.Replication).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.Straight).SecondaryLabel("Q:312; 12m ago").Href("/replication/paths/nyc-lon"))
+            .Edge("lon-fra", "lon-dc2", "fra-dc1", "156 ms", n => n.Kind(TopologyEdgeKind.Replication).Status(TopologyHealthStatus.Warning).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.Straight).SecondaryLabel("Q:842; 3m ago").Href("/replication/paths/lon-fra"))
+            .Edge("fra-sin", "fra-dc2", "sin-dc1", "238 ms", n => n.Kind(TopologyEdgeKind.Replication).Status(TopologyHealthStatus.Critical).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.Orthogonal).SecondaryLabel("Q:1124; 2m ago").Href("/replication/paths/fra-sin"))
+            .Edge("sfo-sin", "sfo-dc2", "sin-dc1", "214 ms", n => n.Kind(TopologyEdgeKind.Replication).Status(TopologyHealthStatus.Critical).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.Straight).SecondaryLabel("Q:1552; 1m ago").Href("/replication/paths/sfo-sin"))
+            .Edge("lon-sfo", "lon-dc1", "sfo-dc1", "118 ms", n => n.Kind(TopologyEdgeKind.Replication).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Bidirectional).Routing(TopologyEdgeRouting.Orthogonal).SecondaryLabel("Q:301; 10m ago").Href("/replication/paths/lon-sfo"));
         AddReplicationMetrics(chart);
         chart
             .UpdateEdge("nyc-lon", e => e.SourcePort(TopologyEdgePort.Right).TargetPort(TopologyEdgePort.Left))
@@ -238,27 +238,27 @@ internal static class TopologyExamples {
     }
 
     private static TopologyChart BuildSubnetsSiteLinksChart() {
-        return TopologyChart.Create()
+        return new TopologyChart()
             .Id("subnets-site-links")
             .Title("Subnets and Site Links")
             .Subtitle("Sample mapping of sites, subnet groups, bridgeheads, costs, transport, and mapping issues.")
             .Viewport(new TopologyViewport(1200, 680, 28))
-            .Legend(TopologyLegend.Default().AddNodeKind("Subnet", TopologyNodeKind.NetworkSegment, symbol: "NET").AddNodeKind("Subnet group", TopologyNodeKind.Network, symbol: "NW").AddEdgeKind("Subnet mapping", TopologyEdgeKind.Mapping))
-            .AddGroup("AMER", "AMER", 55, 120, 315, 335, TopologyHealthStatus.Healthy, "47 sites", "/subnets/regions/amer")
-            .AddGroup("EMEA", "EMEA", 435, 120, 315, 335, TopologyHealthStatus.Warning, "56 sites", "/subnets/regions/emea")
-            .AddGroup("APAC", "APAC", 815, 120, 315, 335, TopologyHealthStatus.Critical, "39 sites", "/subnets/regions/apac")
-            .AddNode("amer-hub", "AMER Hub", 145, 175, TopologyNodeKind.Hub, TopologyHealthStatus.Healthy, "AMER", "10.0.0.0/16", "/subnets/sites/amer-hub", null, 128, 62)
-            .AddNode("na-west", "NA-West", 90, 290, TopologyNodeKind.Network, TopologyHealthStatus.Healthy, "AMER", "10.1.0.0/24", "/subnets/10.1.0.0-24", null, 128, 62)
-            .AddNode("emea-hub", "EMEA Hub", 525, 175, TopologyNodeKind.Hub, TopologyHealthStatus.Healthy, "EMEA", "10.10.0.0/16", "/subnets/sites/emea-hub", null, 128, 62)
-            .AddNode("eu-east", "EU East", 605, 290, TopologyNodeKind.Network, TopologyHealthStatus.Warning, "EMEA", "10.10.3.0/24", "/subnets/10.10.3.0-24", null, 128, 62)
-            .AddNode("apac-hub", "APAC Hub", 905, 175, TopologyNodeKind.Hub, TopologyHealthStatus.Healthy, "APAC", "10.20.0.0/16", "/subnets/sites/apac-hub", null, 128, 62)
-            .AddNode("anz-subnet", "10.20.2.0/24", 855, 290, TopologyNodeKind.NetworkSegment, TopologyHealthStatus.Critical, "APAC", "Overlapping", "/subnets/10.20.2.0-24", null, 128, 62)
-            .AddNode("orphan", "172.31.50.0/24", 515, 520, TopologyNodeKind.NetworkSegment, TopologyHealthStatus.Warning, null, "Orphaned", "/subnets/172.31.50.0-24", null, 128, 62)
-            .AddNode("bridgehead", "Bridgehead DC", 745, 520, TopologyNodeKind.Server, TopologyHealthStatus.Healthy, null, "172.16.0.0/16", "/subnets/bridgeheads/1", null, 128, 62, "BH")
-            .AddEdge("amer-emea", "amer-hub", "emea-hub", "MPLS $1.20", TopologyEdgeKind.Link, TopologyHealthStatus.Healthy, VisualLinkDirection.Bidirectional, TopologyEdgeRouting.Straight, "24 ms", "/subnets/links/amer-emea")
-            .AddEdge("emea-apac", "emea-hub", "apac-hub", "MPLS $1.35", TopologyEdgeKind.Link, TopologyHealthStatus.Warning, VisualLinkDirection.Bidirectional, TopologyEdgeRouting.Straight, "82 ms", "/subnets/links/emea-apac")
-            .AddEdge("apac-anz", "apac-hub", "anz-subnet", "MPLS $1.10", TopologyEdgeKind.Mapping, TopologyHealthStatus.Critical, VisualLinkDirection.Forward, TopologyEdgeRouting.Orthogonal, "62 ms", "/subnets/links/apac-anz")
-            .AddEdge("orphan-bh", "orphan", "bridgehead", "unmapped", TopologyEdgeKind.Mapping, TopologyHealthStatus.Unknown, VisualLinkDirection.None, TopologyEdgeRouting.Straight, "needs owner", "/subnets/issues/orphan-bh")
+            .Legend(TopologyLegend.Default().NodeKind("Subnet", TopologyNodeKind.NetworkSegment, symbol: "NET").NodeKind("Subnet group", TopologyNodeKind.Network, symbol: "NW").EdgeKind("Subnet mapping", TopologyEdgeKind.Mapping))
+            .Group("AMER", "AMER", 55, 120, 315, 335, n => n.Status(TopologyHealthStatus.Healthy).Subtitle("47 sites").Href("/subnets/regions/amer"))
+            .Group("EMEA", "EMEA", 435, 120, 315, 335, n => n.Status(TopologyHealthStatus.Warning).Subtitle("56 sites").Href("/subnets/regions/emea"))
+            .Group("APAC", "APAC", 815, 120, 315, 335, n => n.Status(TopologyHealthStatus.Critical).Subtitle("39 sites").Href("/subnets/regions/apac"))
+            .Node("amer-hub", "AMER Hub", 145, 175, n => n.Kind(TopologyNodeKind.Hub).Status(TopologyHealthStatus.Healthy).GroupId("AMER").Subtitle("10.0.0.0/16").Width(128).Height(62).Href("/subnets/sites/amer-hub"))
+            .Node("na-west", "NA-West", 90, 290, n => n.Kind(TopologyNodeKind.Network).Status(TopologyHealthStatus.Healthy).GroupId("AMER").Subtitle("10.1.0.0/24").Width(128).Height(62).Href("/subnets/10.1.0.0-24"))
+            .Node("emea-hub", "EMEA Hub", 525, 175, n => n.Kind(TopologyNodeKind.Hub).Status(TopologyHealthStatus.Healthy).GroupId("EMEA").Subtitle("10.10.0.0/16").Width(128).Height(62).Href("/subnets/sites/emea-hub"))
+            .Node("eu-east", "EU East", 605, 290, n => n.Kind(TopologyNodeKind.Network).Status(TopologyHealthStatus.Warning).GroupId("EMEA").Subtitle("10.10.3.0/24").Width(128).Height(62).Href("/subnets/10.10.3.0-24"))
+            .Node("apac-hub", "APAC Hub", 905, 175, n => n.Kind(TopologyNodeKind.Hub).Status(TopologyHealthStatus.Healthy).GroupId("APAC").Subtitle("10.20.0.0/16").Width(128).Height(62).Href("/subnets/sites/apac-hub"))
+            .Node("anz-subnet", "10.20.2.0/24", 855, 290, n => n.Kind(TopologyNodeKind.NetworkSegment).Status(TopologyHealthStatus.Critical).GroupId("APAC").Subtitle("Overlapping").Width(128).Height(62).Href("/subnets/10.20.2.0-24"))
+            .Node("orphan", "172.31.50.0/24", 515, 520, n => n.Kind(TopologyNodeKind.NetworkSegment).Status(TopologyHealthStatus.Warning).Subtitle("Orphaned").Width(128).Height(62).Href("/subnets/172.31.50.0-24"))
+            .Node("bridgehead", "Bridgehead DC", 745, 520, n => n.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Healthy).Subtitle("172.16.0.0/16").Width(128).Height(62).Symbol("BH").Href("/subnets/bridgeheads/1"))
+            .Edge("amer-emea", "amer-hub", "emea-hub", "MPLS $1.20", n => n.Kind(TopologyEdgeKind.Link).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Bidirectional).Routing(TopologyEdgeRouting.Straight).SecondaryLabel("24 ms").Href("/subnets/links/amer-emea"))
+            .Edge("emea-apac", "emea-hub", "apac-hub", "MPLS $1.35", n => n.Kind(TopologyEdgeKind.Link).Status(TopologyHealthStatus.Warning).Direction(VisualLinkDirection.Bidirectional).Routing(TopologyEdgeRouting.Straight).SecondaryLabel("82 ms").Href("/subnets/links/emea-apac"))
+            .Edge("apac-anz", "apac-hub", "anz-subnet", "MPLS $1.10", n => n.Kind(TopologyEdgeKind.Mapping).Status(TopologyHealthStatus.Critical).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.Orthogonal).SecondaryLabel("62 ms").Href("/subnets/links/apac-anz"))
+            .Edge("orphan-bh", "orphan", "bridgehead", "unmapped", n => n.Kind(TopologyEdgeKind.Mapping).Status(TopologyHealthStatus.Unknown).Direction(VisualLinkDirection.None).Routing(TopologyEdgeRouting.Straight).SecondaryLabel("needs owner").Href("/subnets/issues/orphan-bh"))
             .UpdateEdge("amer-emea", e => e.SourcePort(TopologyEdgePort.Right).TargetPort(TopologyEdgePort.Left))
             .UpdateEdge("emea-apac", e => e.SourcePort(TopologyEdgePort.Right).TargetPort(TopologyEdgePort.Left))
             .UpdateEdge("apac-anz", e => e.SourcePort(TopologyEdgePort.Bottom).TargetPort(TopologyEdgePort.Top))
@@ -266,28 +266,28 @@ internal static class TopologyExamples {
     }
 
     private static TopologyChart BuildGeographicTopologyChart() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("geographic-topology")
             .Title("Geographic Topology")
             .Subtitle("Abstract region placement with clustered child sites and WAN latency labels.")
             .LayoutMode(TopologyLayoutMode.Geographic)
             .MapViewport(ChartMapViewport.World())
             .Viewport(new TopologyViewport(1200, 680, 28))
-            .Legend(TopologyLegend.Default().AddNodeKind("Region", TopologyNodeKind.Location, symbol: "R").AddEdgeKind("Connectivity", TopologyEdgeKind.Connectivity))
-            .AddNode("amer", "AMER", 180, 270, TopologyNodeKind.Location, TopologyHealthStatus.Healthy, null, "47 sites", "/geo/regions/amer", null, 128, 62)
-            .AddNode("emea", "EMEA", 520, 210, TopologyNodeKind.Location, TopologyHealthStatus.Healthy, null, "56 sites", "/geo/regions/emea", null, 128, 62)
-            .AddNode("apac", "APAC", 860, 330, TopologyNodeKind.Location, TopologyHealthStatus.Critical, null, "39 sites", "/geo/regions/apac", null, 128, 62)
-            .AddNode("nva", "NVA East", 120, 410, TopologyNodeKind.Branch, TopologyHealthStatus.Healthy, null, "Healthy", "/geo/sites/nva", null, 128, 62)
-            .AddNode("chi", "CHI DC", 250, 415, TopologyNodeKind.Server, TopologyHealthStatus.Warning, null, "Warning", "/geo/sites/chi", null, 128, 62, "DC")
-            .AddNode("uk", "UK DC", 490, 360, TopologyNodeKind.Server, TopologyHealthStatus.Healthy, null, "Healthy", "/geo/sites/uk", null, 128, 62, "DC")
-            .AddNode("de", "DE Branch", 625, 355, TopologyNodeKind.Branch, TopologyHealthStatus.Warning, null, "Warning", "/geo/sites/de", null, 128, 62)
-            .AddNode("sg", "SG DC", 815, 485, TopologyNodeKind.Server, TopologyHealthStatus.Healthy, null, "Healthy", "/geo/sites/sg", null, 128, 62, "DC")
-            .AddNode("anz", "ANZ", 960, 485, TopologyNodeKind.Branch, TopologyHealthStatus.Critical, null, "Down", "/geo/sites/anz", null, 128, 62)
-            .AddEdge("amer-emea", "amer", "emea", "68 ms", TopologyEdgeKind.Connectivity, TopologyHealthStatus.Healthy, VisualLinkDirection.Bidirectional, TopologyEdgeRouting.Curved, "WAN", "/geo/links/amer-emea")
-            .AddEdge("emea-apac", "emea", "apac", "92 ms", TopologyEdgeKind.Connectivity, TopologyHealthStatus.Critical, VisualLinkDirection.Bidirectional, TopologyEdgeRouting.Curved, "WAN", "/geo/links/emea-apac")
-            .AddEdge("amer-apac", "amer", "apac", "142 ms", TopologyEdgeKind.Connectivity, TopologyHealthStatus.Warning, VisualLinkDirection.Bidirectional, TopologyEdgeRouting.Curved, "backup", "/geo/links/amer-apac")
-            .AddEdge("amer-nva", "amer", "nva", "local", TopologyEdgeKind.Dependency, TopologyHealthStatus.Healthy, routing: TopologyEdgeRouting.Curved, href: "/geo/links/amer-nva")
-            .AddEdge("apac-anz", "apac", "anz", "down", TopologyEdgeKind.Dependency, TopologyHealthStatus.Critical, routing: TopologyEdgeRouting.Curved, href: "/geo/links/apac-anz")
+            .Legend(TopologyLegend.Default().NodeKind("Region", TopologyNodeKind.Location, symbol: "R").EdgeKind("Connectivity", TopologyEdgeKind.Connectivity))
+            .Node("amer", "AMER", 180, 270, nodeOptions => nodeOptions.Kind(TopologyNodeKind.Location).Status(TopologyHealthStatus.Healthy).Subtitle("47 sites").Width(128).Height(62).Href("/geo/regions/amer"))
+            .Node("emea", "EMEA", 520, 210, nodeOptions => nodeOptions.Kind(TopologyNodeKind.Location).Status(TopologyHealthStatus.Healthy).Subtitle("56 sites").Width(128).Height(62).Href("/geo/regions/emea"))
+            .Node("apac", "APAC", 860, 330, nodeOptions => nodeOptions.Kind(TopologyNodeKind.Location).Status(TopologyHealthStatus.Critical).Subtitle("39 sites").Width(128).Height(62).Href("/geo/regions/apac"))
+            .Node("nva", "NVA East", 120, 410, nodeOptions => nodeOptions.Kind(TopologyNodeKind.Branch).Status(TopologyHealthStatus.Healthy).Subtitle("Healthy").Width(128).Height(62).Href("/geo/sites/nva"))
+            .Node("chi", "CHI DC", 250, 415, nodeOptions => nodeOptions.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Warning).Subtitle("Warning").Width(128).Height(62).Symbol("DC").Href("/geo/sites/chi"))
+            .Node("uk", "UK DC", 490, 360, nodeOptions => nodeOptions.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Healthy).Subtitle("Healthy").Width(128).Height(62).Symbol("DC").Href("/geo/sites/uk"))
+            .Node("de", "DE Branch", 625, 355, nodeOptions => nodeOptions.Kind(TopologyNodeKind.Branch).Status(TopologyHealthStatus.Warning).Subtitle("Warning").Width(128).Height(62).Href("/geo/sites/de"))
+            .Node("sg", "SG DC", 815, 485, nodeOptions => nodeOptions.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Healthy).Subtitle("Healthy").Width(128).Height(62).Symbol("DC").Href("/geo/sites/sg"))
+            .Node("anz", "ANZ", 960, 485, nodeOptions => nodeOptions.Kind(TopologyNodeKind.Branch).Status(TopologyHealthStatus.Critical).Subtitle("Down").Width(128).Height(62).Href("/geo/sites/anz"))
+            .Edge("amer-emea", "amer", "emea", "68 ms", nodeOptions => nodeOptions.Kind(TopologyEdgeKind.Connectivity).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Bidirectional).Routing(TopologyEdgeRouting.Curved).SecondaryLabel("WAN").Href("/geo/links/amer-emea"))
+            .Edge("emea-apac", "emea", "apac", "92 ms", nodeOptions => nodeOptions.Kind(TopologyEdgeKind.Connectivity).Status(TopologyHealthStatus.Critical).Direction(VisualLinkDirection.Bidirectional).Routing(TopologyEdgeRouting.Curved).SecondaryLabel("WAN").Href("/geo/links/emea-apac"))
+            .Edge("amer-apac", "amer", "apac", "142 ms", nodeOptions => nodeOptions.Kind(TopologyEdgeKind.Connectivity).Status(TopologyHealthStatus.Warning).Direction(VisualLinkDirection.Bidirectional).Routing(TopologyEdgeRouting.Curved).SecondaryLabel("backup").Href("/geo/links/amer-apac"))
+            .Edge("amer-nva", "amer", "nva", "local", nodeOptions => nodeOptions.Kind(TopologyEdgeKind.Dependency).Status(TopologyHealthStatus.Healthy).Routing(TopologyEdgeRouting.Curved).Href("/geo/links/amer-nva"))
+            .Edge("apac-anz", "apac", "anz", "down", nodeOptions => nodeOptions.Kind(TopologyEdgeKind.Dependency).Status(TopologyHealthStatus.Critical).Routing(TopologyEdgeRouting.Curved).Href("/geo/links/apac-anz"))
             .UpdateNode("amer", n => n.Longitude(-98.5795).Latitude(39.8283))
             .UpdateNode("emea", n => n.Longitude(12.4964).Latitude(41.9028))
             .UpdateNode("apac", n => n.Longitude(105).Latitude(18))
@@ -306,31 +306,31 @@ internal static class TopologyExamples {
     }
 
     private static TopologyChart BuildDcConnectivityChart() {
-        return TopologyChart.Create()
+        return new TopologyChart()
             .Id("dc-connectivity")
             .Title("Domain Controller Connectivity")
             .Subtitle("Sample selected-domain-controller connectivity, connection objects, and service health.")
             .LayoutMode(TopologyLayoutMode.HubAndSpoke)
             .Viewport(new TopologyViewport(1200, 620, 28))
             .Legend(TopologyLegend.Default()
-                .AddNodeKind("Domain controller", TopologyNodeKind.Server, symbol: "DC")
-                .AddNodeKind("Global catalog", TopologyNodeKind.Server, symbol: "GC")
-                .AddNodeKind("RODC", TopologyNodeKind.Server, symbol: "RO")
-                .AddEdgeKind("Connection object", TopologyEdgeKind.Connectivity)
-                .AddEdgeKind("Authentication path", TopologyEdgeKind.AuthenticationPath))
-            .AddGroup("selected", "Selected DC", 455, 160, 290, 250, TopologyHealthStatus.Healthy, "NA-DC01", "/directory/dcs/na-dc01")
-            .AddGroup("partners", "Connection Partners", 70, 120, 1060, 330, TopologyHealthStatus.Warning, "Inbound and outbound")
-            .AddNode("na-dc01", "NA-DC01", 540, 250, TopologyNodeKind.Server, TopologyHealthStatus.Healthy, "selected", "PDC, RID", "/directory/dcs/na-dc01", width: 136, symbol: "GC")
-            .AddNode("na-dc02", "NA-DC02", 150, 150, TopologyNodeKind.Server, TopologyHealthStatus.Healthy, "partners", "Inbound", "/directory/dcs/na-dc02", symbol: "DC")
-            .AddNode("na-rodc01", "NA-RODC01", 150, 270, TopologyNodeKind.Server, TopologyHealthStatus.Unknown, "partners", "Branch", "/directory/dcs/na-rodc01", symbol: "RO")
-            .AddNode("eu-dc01", "EU-DC01", 905, 150, TopologyNodeKind.Server, TopologyHealthStatus.Healthy, "partners", "Schema Master", "/directory/dcs/eu-dc01", symbol: "GC")
-            .AddNode("ap-dc01", "AP-DC01", 905, 270, TopologyNodeKind.Server, TopologyHealthStatus.Warning, "partners", "High lag", "/directory/dcs/ap-dc01", symbol: "DC")
-            .AddNode("na-dc04", "NA-DC04", 560, 395, TopologyNodeKind.Server, TopologyHealthStatus.Critical, "partners", "LDAP down", "/directory/dcs/na-dc04", symbol: "DC")
-            .AddEdge("na-dc02-na-dc01", "na-dc02", "na-dc01", "LDAP OK", TopologyEdgeKind.Connectivity, TopologyHealthStatus.Healthy, VisualLinkDirection.Forward, TopologyEdgeRouting.Straight, "Kerberos OK", "/directory/connections/na-dc02-na-dc01")
-            .AddEdge("na-rodc01-na-dc01", "na-rodc01", "na-dc01", "RODC", TopologyEdgeKind.AuthenticationPath, TopologyHealthStatus.Unknown, VisualLinkDirection.Forward, TopologyEdgeRouting.Straight, "No recent bind", "/directory/connections/na-rodc01-na-dc01")
-            .AddEdge("na-dc01-eu-dc01", "na-dc01", "eu-dc01", "72 ms", TopologyEdgeKind.Connectivity, TopologyHealthStatus.Healthy, VisualLinkDirection.Bidirectional, TopologyEdgeRouting.Straight, "RPC", "/directory/connections/na-dc01-eu-dc01")
-            .AddEdge("na-dc01-ap-dc01", "na-dc01", "ap-dc01", "168 ms", TopologyEdgeKind.Connectivity, TopologyHealthStatus.Warning, VisualLinkDirection.Bidirectional, TopologyEdgeRouting.Straight, "Queue 18", "/directory/connections/na-dc01-ap-dc01")
-            .AddEdge("na-dc01-na-dc04", "na-dc01", "na-dc04", "LDAP fail", TopologyEdgeKind.Connectivity, TopologyHealthStatus.Critical, VisualLinkDirection.Forward, TopologyEdgeRouting.Orthogonal, "DNS OK", "/directory/connections/na-dc01-na-dc04");
+                .NodeKind("Domain controller", TopologyNodeKind.Server, symbol: "DC")
+                .NodeKind("Global catalog", TopologyNodeKind.Server, symbol: "GC")
+                .NodeKind("RODC", TopologyNodeKind.Server, symbol: "RO")
+                .EdgeKind("Connection object", TopologyEdgeKind.Connectivity)
+                .EdgeKind("Authentication path", TopologyEdgeKind.AuthenticationPath))
+            .Group("selected", "Selected DC", 455, 160, 290, 250, n => n.Status(TopologyHealthStatus.Healthy).Subtitle("NA-DC01").Href("/directory/dcs/na-dc01"))
+            .Group("partners", "Connection Partners", 70, 120, 1060, 330, n => n.Status(TopologyHealthStatus.Warning).Subtitle("Inbound and outbound"))
+            .Node("na-dc01", "NA-DC01", 540, 250, n => n.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Healthy).GroupId("selected").Subtitle("PDC, RID").Width(136).Symbol("GC").Href("/directory/dcs/na-dc01"))
+            .Node("na-dc02", "NA-DC02", 150, 150, n => n.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Healthy).GroupId("partners").Subtitle("Inbound").Symbol("DC").Href("/directory/dcs/na-dc02"))
+            .Node("na-rodc01", "NA-RODC01", 150, 270, n => n.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Unknown).GroupId("partners").Subtitle("Branch").Symbol("RO").Href("/directory/dcs/na-rodc01"))
+            .Node("eu-dc01", "EU-DC01", 905, 150, n => n.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Healthy).GroupId("partners").Subtitle("Schema Master").Symbol("GC").Href("/directory/dcs/eu-dc01"))
+            .Node("ap-dc01", "AP-DC01", 905, 270, n => n.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Warning).GroupId("partners").Subtitle("High lag").Symbol("DC").Href("/directory/dcs/ap-dc01"))
+            .Node("na-dc04", "NA-DC04", 560, 395, n => n.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Critical).GroupId("partners").Subtitle("LDAP down").Symbol("DC").Href("/directory/dcs/na-dc04"))
+            .Edge("na-dc02-na-dc01", "na-dc02", "na-dc01", "LDAP OK", n => n.Kind(TopologyEdgeKind.Connectivity).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.Straight).SecondaryLabel("Kerberos OK").Href("/directory/connections/na-dc02-na-dc01"))
+            .Edge("na-rodc01-na-dc01", "na-rodc01", "na-dc01", "RODC", n => n.Kind(TopologyEdgeKind.AuthenticationPath).Status(TopologyHealthStatus.Unknown).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.Straight).SecondaryLabel("No recent bind").Href("/directory/connections/na-rodc01-na-dc01"))
+            .Edge("na-dc01-eu-dc01", "na-dc01", "eu-dc01", "72 ms", n => n.Kind(TopologyEdgeKind.Connectivity).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Bidirectional).Routing(TopologyEdgeRouting.Straight).SecondaryLabel("RPC").Href("/directory/connections/na-dc01-eu-dc01"))
+            .Edge("na-dc01-ap-dc01", "na-dc01", "ap-dc01", "168 ms", n => n.Kind(TopologyEdgeKind.Connectivity).Status(TopologyHealthStatus.Warning).Direction(VisualLinkDirection.Bidirectional).Routing(TopologyEdgeRouting.Straight).SecondaryLabel("Queue 18").Href("/directory/connections/na-dc01-ap-dc01"))
+            .Edge("na-dc01-na-dc04", "na-dc01", "na-dc04", "LDAP fail", n => n.Kind(TopologyEdgeKind.Connectivity).Status(TopologyHealthStatus.Critical).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.Orthogonal).SecondaryLabel("DNS OK").Href("/directory/connections/na-dc01-na-dc04"));
     }
 
     private static void AddReplicationMetrics(TopologyChart chart) {
@@ -351,28 +351,28 @@ internal static class TopologyExamples {
     }
 
     private static TopologyChart BuildServiceDependencyChart() {
-        return TopologyChart.Create()
+        return new TopologyChart()
             .Id("service-dependency")
             .Title("Service Dependency")
             .Subtitle("Generic service, database, queue, and team ownership topology using product-neutral node kinds.")
             .LayoutMode(TopologyLayoutMode.Layered)
             .Viewport(new TopologyViewport(1200, 640, 28))
             .Legend((TopologyLegend?)null)
-            .AddGroup("edge", "Edge Tier", 55, 120, 250, 300, TopologyHealthStatus.Healthy, "Gateways")
-            .AddGroup("app", "Application Tier", 365, 120, 310, 300, TopologyHealthStatus.Warning, "Services")
-            .AddGroup("data", "Data Tier", 735, 120, 330, 300, TopologyHealthStatus.Critical, "Stores")
-            .AddNode("gateway", "Public Gateway", 110, 190, TopologyNodeKind.Gateway, TopologyHealthStatus.Healthy, "edge", "TLS 1.3", "/services/gateway", symbol: "GW")
-            .AddNode("api", "Orders API", 430, 160, TopologyNodeKind.Service, TopologyHealthStatus.Healthy, "app", "API", "/services/orders-api", symbol: "API")
-            .AddNode("worker", "Billing Worker", 430, 285, TopologyNodeKind.Process, TopologyHealthStatus.Warning, "app", "Queue lag", "/services/billing-worker", symbol: "JOB")
-            .AddNode("queue", "Orders Queue", 775, 145, TopologyNodeKind.Queue, TopologyHealthStatus.Warning, "data", "1,284 pending", "/services/orders-queue", symbol: "Q")
-            .AddNode("sql", "Orders SQL", 820, 285, TopologyNodeKind.Database, TopologyHealthStatus.Critical, "data", "P95 412 ms", "/services/orders-sql", symbol: "SQL")
-            .AddNode("team", "Payments Team", 500, 500, TopologyNodeKind.Team, TopologyHealthStatus.Healthy, null, "Owner", "/teams/payments", symbol: "TM")
-            .AddEdge("gateway-api", "gateway", "api", "18 ms", TopologyEdgeKind.Connectivity, TopologyHealthStatus.Healthy, VisualLinkDirection.Forward, TopologyEdgeRouting.Straight, "HTTPS", "/service-map/gateway-api")
-            .AddEdge("api-queue", "api", "queue", "34 ms", TopologyEdgeKind.DataFlow, TopologyHealthStatus.Warning, VisualLinkDirection.Forward, TopologyEdgeRouting.Orthogonal, "publish", "/service-map/api-queue")
-            .AddEdge("worker-queue", "worker", "queue", "lag 9m", TopologyEdgeKind.Dependency, TopologyHealthStatus.Warning, VisualLinkDirection.Bidirectional, TopologyEdgeRouting.Orthogonal, "consume", "/service-map/worker-queue")
-            .AddEdge("worker-sql", "worker", "sql", "412 ms", TopologyEdgeKind.Dependency, TopologyHealthStatus.Critical, VisualLinkDirection.Forward, TopologyEdgeRouting.Straight, "P95", "/service-map/worker-sql")
-            .AddEdge("team-api", "team", "api", "owns", TopologyEdgeKind.Ownership, TopologyHealthStatus.Healthy, VisualLinkDirection.Forward, TopologyEdgeRouting.Curved, href: "/service-map/team-api")
-            .AddEdge("team-worker", "team", "worker", "owns", TopologyEdgeKind.Ownership, TopologyHealthStatus.Healthy, VisualLinkDirection.Forward, TopologyEdgeRouting.Curved, href: "/service-map/team-worker");
+            .Group("edge", "Edge Tier", 55, 120, 250, 300, n => n.Status(TopologyHealthStatus.Healthy).Subtitle("Gateways"))
+            .Group("app", "Application Tier", 365, 120, 310, 300, n => n.Status(TopologyHealthStatus.Warning).Subtitle("Services"))
+            .Group("data", "Data Tier", 735, 120, 330, 300, n => n.Status(TopologyHealthStatus.Critical).Subtitle("Stores"))
+            .Node("gateway", "Public Gateway", 110, 190, n => n.Kind(TopologyNodeKind.Gateway).Status(TopologyHealthStatus.Healthy).GroupId("edge").Subtitle("TLS 1.3").Symbol("GW").Href("/services/gateway"))
+            .Node("api", "Orders API", 430, 160, n => n.Kind(TopologyNodeKind.Service).Status(TopologyHealthStatus.Healthy).GroupId("app").Subtitle("API").Symbol("API").Href("/services/orders-api"))
+            .Node("worker", "Billing Worker", 430, 285, n => n.Kind(TopologyNodeKind.Process).Status(TopologyHealthStatus.Warning).GroupId("app").Subtitle("Queue lag").Symbol("JOB").Href("/services/billing-worker"))
+            .Node("queue", "Orders Queue", 775, 145, n => n.Kind(TopologyNodeKind.Queue).Status(TopologyHealthStatus.Warning).GroupId("data").Subtitle("1,284 pending").Symbol("Q").Href("/services/orders-queue"))
+            .Node("sql", "Orders SQL", 820, 285, n => n.Kind(TopologyNodeKind.Database).Status(TopologyHealthStatus.Critical).GroupId("data").Subtitle("P95 412 ms").Symbol("SQL").Href("/services/orders-sql"))
+            .Node("team", "Payments Team", 500, 500, n => n.Kind(TopologyNodeKind.Team).Status(TopologyHealthStatus.Healthy).Subtitle("Owner").Symbol("TM").Href("/teams/payments"))
+            .Edge("gateway-api", "gateway", "api", "18 ms", n => n.Kind(TopologyEdgeKind.Connectivity).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.Straight).SecondaryLabel("HTTPS").Href("/service-map/gateway-api"))
+            .Edge("api-queue", "api", "queue", "34 ms", n => n.Kind(TopologyEdgeKind.DataFlow).Status(TopologyHealthStatus.Warning).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.Orthogonal).SecondaryLabel("publish").Href("/service-map/api-queue"))
+            .Edge("worker-queue", "worker", "queue", "lag 9m", n => n.Kind(TopologyEdgeKind.Dependency).Status(TopologyHealthStatus.Warning).Direction(VisualLinkDirection.Bidirectional).Routing(TopologyEdgeRouting.Orthogonal).SecondaryLabel("consume").Href("/service-map/worker-queue"))
+            .Edge("worker-sql", "worker", "sql", "412 ms", n => n.Kind(TopologyEdgeKind.Dependency).Status(TopologyHealthStatus.Critical).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.Straight).SecondaryLabel("P95").Href("/service-map/worker-sql"))
+            .Edge("team-api", "team", "api", "owns", n => n.Kind(TopologyEdgeKind.Ownership).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.Curved).Href("/service-map/team-api"))
+            .Edge("team-worker", "team", "worker", "owns", n => n.Kind(TopologyEdgeKind.Ownership).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.Curved).Href("/service-map/team-worker"));
     }
 
     private static string Escape(string value) => value.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;");

@@ -61,8 +61,8 @@ public sealed class BoxPlotStatisticLabelTests {
     public void IqrFormatterCapturesRenderedWhiskersOnceAndPreservesSourceExtremaHeadingsAndDetachedExports() {
         var series = ChartSeries.CreateBoxPlot(new ChartSeriesId("latency"), "Latency", 1, new[] { 0d, 100, 101, 102 })
             .BoxPlotStatistics(options => options.WhiskerPolicy = ChartBoxPlotWhiskerPolicy.Iqr).PointLabel(0, "Raw measurements");
-        var chart = Chart.Create().Size(850, 480).ShowHeader(false).Legend(false).Axes(false).DataLabels()
-            .XLabels("Service A").ValueFormat(ChartValueFormat.Number("0.##", CultureInfo.InvariantCulture)).AddSeries(series);
+        var chart = new Chart().Size(850, 480).ShowHeader(false).Legend(false).Axes(false).DataLabels()
+            .XLabels("Service A").ValueFormat(ChartValueFormat.Number("0.##", CultureInfo.InvariantCulture)).Series(series);
         var calls = new List<ChartBoxPlotStatisticLabelContext>();
         chart.BoxPlot(options => {
             options.LabelContent = ChartBoxPlotLabelContent.Statistics; options.MinimumLabel.Visible = false;
@@ -157,10 +157,10 @@ public sealed class BoxPlotStatisticLabelTests {
     }
 
     internal static Chart Fixture(bool horizontal = false) {
-        var chart = Chart.Create().Size(850, 480).ShowHeader(false).Legend(false).Axes(false).DataLabels()
+        var chart = new Chart().Size(850, 480).ShowHeader(false).Legend(false).Axes(false).DataLabels()
             .XLabels("Service A").ValueFormat(ChartValueFormat.Number("0.##", CultureInfo.InvariantCulture))
             .BoxPlot(options => options.Orientation = horizontal ? ChartOrientation.Horizontal : ChartOrientation.Vertical)
-            .AddSeries(ChartSeries.CreateBoxPlot(new ChartSeriesId("summary"), "Delivery", new[] { new ChartBoxPlot(1, -30, -10, 10, 30, 50) }));
+            .Series(ChartSeries.CreateBoxPlot(new ChartSeriesId("summary"), "Delivery", new[] { new ChartBoxPlot(1, -30, -10, 10, 30, 50) }));
         chart.Options.ShowGrid = false; (horizontal ? chart.Options.XAxis : chart.Options.YAxis).Bounds(-50, 70);
         (horizontal ? chart.Options.YAxis : chart.Options.XAxis).Bounds(0, 2); RoundedRadialSeriesTests.UseFixtureFont(chart); return chart;
     }

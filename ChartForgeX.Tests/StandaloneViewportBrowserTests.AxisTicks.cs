@@ -13,7 +13,7 @@ public sealed partial class StandaloneViewportBrowserTests {
     [BrowserFact]
     public async Task ZoomedWindowsKeepTheAuthoredStepExplicitValuesAndMinorGrid() {
         if (!Enabled) return;
-        var html = AxisPolicyChart(bands: false).ToInteractiveHtmlPage(options => {
+        var html = AxisPolicyChart(bands: false).ToInteractiveHtml(options => {
             options.ResponsiveLayout = HtmlChartResponsiveLayout.Fit;
             options.Interaction.Enable(ChartInteractionFeatures.Zoom | ChartInteractionFeatures.Export);
         });
@@ -64,9 +64,9 @@ public sealed partial class StandaloneViewportBrowserTests {
     }
 
     private static Chart AxisPolicyChart(bool bands) {
-        var chart = Chart.Create().Size(800, 440).Title("Saved axis policy")
+        var chart = new Chart().Size(800, 440).Title("Saved axis policy")
             .XAxis(x => x.Bounds(0, 12)).YAxis(y => y.Bounds(0, 100))
-            .AddLine("Samples", Enumerable.Range(0, 13).Select(index => new ChartPoint(index, 10 + index * 6)).ToArray())
+            .Line("Samples", Enumerable.Range(0, 13).Select(index => new ChartPoint(index, 10 + index * 6)).ToArray())
             .XAxis(axis => axis.TickValues(0, 3, 6, 9, 12))
             .YAxis(axis => axis.TickStep(10).MinorTickCount(1));
         if (bands) chart.Options.YAxis.Grid(grid => grid.BandOpacity(null).BandColor(ChartColor.FromHex("#3979C6")).ShowBands());

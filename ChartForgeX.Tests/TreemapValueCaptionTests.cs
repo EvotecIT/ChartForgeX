@@ -7,7 +7,7 @@ namespace ChartForgeX.Tests;
 public sealed class TreemapValueCaptionTests {
     [Fact]
     public void ValueVisibilityPreservesLabelsSemanticValuesAndPreparedSnapshots() {
-        var chart = Chart.Create().DataLabels().AddTreemap("Allocation", new[] {
+        var chart = new Chart().DataLabels().Treemap("Allocation", new[] {
             new ChartHierarchyItem("root", "All"),
             new ChartHierarchyItem("alpha", "Alpha", "root", 7),
             new ChartHierarchyItem("beta", "Beta", "root", 3)

@@ -33,7 +33,7 @@ public sealed class JourneyTimelineInterchangeTests {
                 Assert.Equal(new[] { 2d, 4d, 5d }, journey.Tasks.Select(task => task.Score));
                 Assert.Equal(new[] { "Customer", "Agent" }, journey.Tasks[0].Actors);
                 Assert.NotEqual(journey.Tasks[0].SectionId, journey.Tasks[2].SectionId);
-                journey.AddTask("added", "Confirm imported edit", 3, new[] { "Reviewer" });
+                journey.Task("added", "Confirm imported edit", 3, new[] { "Reviewer" });
                 Assert.Equal(3, envelope.Journey!.Tasks.Count); Assert.Equal(3, ((JourneyDiagramBlock)original).Tasks.Count);
             } else {
                 var timeline = Assert.IsType<TimelineDiagramBlock>(restored);
@@ -41,7 +41,7 @@ public sealed class JourneyTimelineInterchangeTests {
                 Assert.Equal(new[] { "Interview users", "Review findings" }, timeline.Periods[0].Events);
                 Assert.Equal("Ship product\nand docs", timeline.Periods[1].Events[0]);
                 Assert.NotEqual(timeline.Periods[0].SectionId, timeline.Periods[2].SectionId);
-                timeline.AddPeriod("added", "After imported edit", new[] { "Confirm imported edit" });
+                timeline.Period("added", "After imported edit", new[] { "Confirm imported edit" });
                 Assert.Equal(3, envelope.Timeline!.Periods.Count); Assert.Equal(3, ((TimelineDiagramBlock)original).Periods.Count);
             }
             var editedSvg = restored.RenderSvg("portable-categorical"); var editedPng = restored.ToPng();
@@ -59,16 +59,16 @@ public sealed class JourneyTimelineInterchangeTests {
     public void HostCollectionsOptionsThemeAndBorrowedChildListsStayDetachedAfterCaptureAndImport(bool timeline) {
         var actors = new List<string> { "Avery", "Morgan" }; var events = new List<string> { "Accepted", "Documented" };
         IVisualBlock source = timeline
-            ? TimelineDiagramBlock.Create().AddSection("phase", "Phase").AddPeriod("p", "Not a date", events, "phase")
-            : JourneyDiagramBlock.Create().AddSection("phase", "Phase").AddTask("t", "Review", 3.5, actors, "phase");
+            ? new TimelineDiagramBlock().Section("phase", "Phase").Period("p", "Not a date", events, "phase")
+            : new JourneyDiagramBlock().Section("phase", "Phase").Task("t", "Review", 3.5, actors, "phase");
         source.Options.Padding = new ChartForgeX.Primitives.ChartPadding(31, 17, 23, 19); source.Options.ThemeMode = ThemeMode.Dark;
         source.Options.Theme = VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family);
         source.Options.ShowCard = false; source.Options.TransparentBackground = true; source.Options.RasterScale = 2;
         source.Options.HostOwnsFrame = true; source.Options.Accessibility.IsDecorative = true;
-        var envelope = VisualArtifact.Create("detached-categorical", VisualArtifactKind.VisualBlock, source).ToInterchangeEnvelope();
+        var envelope = new VisualArtifact("detached-categorical", VisualArtifactKind.VisualBlock, source).ToInterchangeEnvelope();
         actors.Clear(); events.Clear(); source.Options.RasterScale = 1; source.Options.ShowCard = true;
-        if (source is TimelineDiagramBlock producerTimeline) producerTimeline.AddPeriod("later", "Later", new[] { "Only producer" });
-        else ((JourneyDiagramBlock)source).AddTask("later", "Only producer", 4);
+        if (source is TimelineDiagramBlock producerTimeline) producerTimeline.Period("later", "Later", new[] { "Only producer" });
+        else ((JourneyDiagramBlock)source).Task("later", "Only producer", 4);
         var imported = Import(envelope); var svg = imported.RenderSvg("detached"); var png = imported.ToPng();
         Assert.Equal(2, imported.Options.RasterScale); Assert.False(imported.Options.ShowCard);
         if (imported is TimelineDiagramBlock timelineBlock) Assert.Single(timelineBlock.Periods);

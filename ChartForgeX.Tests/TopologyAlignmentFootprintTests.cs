@@ -9,10 +9,10 @@ public sealed class TopologyAlignmentFootprintTests {
     [Theory]
     [InlineData(TopologyNodeDisplayMode.Icon)] [InlineData(TopologyNodeDisplayMode.Tile)]
     public void ExternalCaptionFootprintsAndMeasuredAncestorHeadersParticipateInTheSameSolve(TopologyNodeDisplayMode mode) {
-        var chart = TopologyChart.Create().Title("").Viewport(new TopologyViewport(700, 500)).LayoutMode(TopologyLayoutMode.Layered)
-            .AddAutoGroup("scope", "First line\nSecond line", subtitle: "Measured context", iconId: "common:server")
-            .AddAutoNode("first", "Receive all requests", groupId: "scope", subtitle: "Ready", width: 64, height: 46)
-            .AddAutoNode("second", "Verify the complete request", groupId: "scope", subtitle: "Review", width: 64, height: 46);
+        var chart = new TopologyChart().Title("").Viewport(new TopologyViewport(700, 500)).LayoutMode(TopologyLayoutMode.Layered)
+            .Group("scope", "First line\nSecond line", n => n.Subtitle("Measured context").IconId("common:server"))
+            .Node("first", "Receive all requests", n => n.GroupId("scope").Subtitle("Ready").Width(64).Height(46))
+            .Node("second", "Verify the complete request", n => n.GroupId("scope").Subtitle("Review").Width(64).Height(46));
         foreach (var node in chart.Nodes) node.DisplayMode = mode;
         chart.Alignments.Add(new TopologyAlignment("row", TopologyAlignmentKind.Row, new[] { "first", "second" }));
         var prepared = chart.Prepare(new TopologyRenderOptions { IncludeLegend = false, IncludeIconLabels = true, IncludeTileSubtitles = true, AllowMultilineNodeLabels = true, WrapNodeLabels = true });

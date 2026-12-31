@@ -105,18 +105,18 @@ public sealed class CustomMarkerFamilyBoundsTests {
     }
 
     private static Chart Family(ChartSeriesKind kind) {
-        var chart = Chart.Create().Size(400, 360).ShowHeader(false).Legend(true).Axes(false).ShowGrid(false).DataLabels(false);
+        var chart = new Chart().Size(400, 360).ShowHeader(false).Legend(true).Axes(false).ShowGrid(false).DataLabels(false);
         var points = new[] { new ChartPoint(1, 20), new ChartPoint(3, 30), new ChartPoint(5, 40) };
         return kind switch {
-            ChartSeriesKind.Line => chart.AddLine("Samples", points), ChartSeriesKind.Scatter => chart.AddScatter("Samples", points),
-            ChartSeriesKind.Bubble => chart.AddBubble("Samples", new[] { new ChartBubble(1, 20, 2), new ChartBubble(3, 30, 10) }),
-            ChartSeriesKind.ErrorBar => chart.AddErrorBar("Samples", new[] { new ChartErrorBar(1, 20, yBounds: new ChartErrorBounds(10, 30)) }),
-            ChartSeriesKind.Dumbbell => chart.AddDumbbell("Samples", new[] { new ChartDumbbell(1, 10, 30) }),
-            ChartSeriesKind.Lollipop => chart.AddLollipop("Samples", points), ChartSeriesKind.Slope => chart.AddSlope("Samples", 20, 40),
-            ChartSeriesKind.RangeBand => chart.AddRangeBand("Samples", new[] { new ChartRangeBand(1, 10, 30), new ChartRangeBand(3, 20, 40) }),
-            ChartSeriesKind.RangeArea => chart.AddRangeArea("Samples", new[] { new ChartRangeBand(1, 10, 30), new ChartRangeBand(3, 20, 40) }, smooth: false),
-            ChartSeriesKind.DifferenceArea => chart.AddDifferenceArea("Samples", new[] { new ChartDifferencePoint(1, 10, 30), new ChartDifferencePoint(3, 20, 40) }),
-            ChartSeriesKind.Radar => chart.AddRadar("Samples", points), ChartSeriesKind.Polar => chart.AddPolar("Samples", points),
+            ChartSeriesKind.Line => chart.Line("Samples", points), ChartSeriesKind.Scatter => chart.Scatter("Samples", points),
+            ChartSeriesKind.Bubble => chart.Bubble("Samples", new[] { new ChartBubble(1, 20, 2), new ChartBubble(3, 30, 10) }),
+            ChartSeriesKind.ErrorBar => chart.ErrorBar("Samples", new[] { new ChartErrorBar(1, 20, yBounds: new ChartErrorBounds(10, 30)) }),
+            ChartSeriesKind.Dumbbell => chart.Dumbbell("Samples", new[] { new ChartDumbbell(1, 10, 30) }),
+            ChartSeriesKind.Lollipop => chart.Lollipop("Samples", points), ChartSeriesKind.Slope => chart.Slope("Samples", 20, 40),
+            ChartSeriesKind.RangeBand => chart.RangeBand("Samples", new[] { new ChartRangeBand(1, 10, 30), new ChartRangeBand(3, 20, 40) }),
+            ChartSeriesKind.RangeArea => chart.RangeArea("Samples", new[] { new ChartRangeBand(1, 10, 30), new ChartRangeBand(3, 20, 40) }, smooth: false),
+            ChartSeriesKind.DifferenceArea => chart.DifferenceArea("Samples", new[] { new ChartDifferencePoint(1, 10, 30), new ChartDifferencePoint(3, 20, 40) }),
+            ChartSeriesKind.Radar => chart.Radar("Samples", points), ChartSeriesKind.Polar => chart.Polar("Samples", points),
             _ => throw new ArgumentOutOfRangeException(nameof(kind))
         };
     }

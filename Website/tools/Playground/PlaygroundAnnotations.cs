@@ -70,18 +70,18 @@ public static class PlaygroundAnnotations {
     };
 
     private static Chart Create(IEnumerable<Drawing> drawings, ThemeMode mode) {
-        var chart = Chart.Create().Size(800, 480)
+        var chart = new Chart().Size(800, 480)
             .Theme(VisualTheme.Graphite().WithFontFamily("Carlito, sans-serif")).ThemeMode(mode)
             .Title("Review a measured trend").Subtitle("Add, move or delete drawings; the engine re-prepares the chart")
             .XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 100)).Legend(false)
-            .AddLine("Observed", new[] { new ChartPoint(0, 10), new ChartPoint(2, 24), new ChartPoint(3, 40), new ChartPoint(5, 46),
+            .Line("Observed", new[] { new ChartPoint(0, 10), new ChartPoint(2, 24), new ChartPoint(3, 40), new ChartPoint(5, 46),
                 new ChartPoint(7, 58), new ChartPoint(8, 61), new ChartPoint(10, 70) });
         // Theme-owned colours keep each drawing readable after a theme switch.
         foreach (var drawing in drawings) {
             switch (drawing.Kind) {
-                case "Note": chart.AddNote(drawing.Start, drawing.Label, id: drawing.Id); break;
-                case "LineSegment": chart.AddLineSegment(drawing.Start, drawing.End, drawing.Label, id: drawing.Id); break;
-                default: chart.AddParallelChannel(drawing.Start, drawing.End, drawing.YOffset, drawing.Label, id: drawing.Id); break;
+                case "Note": chart.Note(drawing.Start, drawing.Label, id: drawing.Id); break;
+                case "LineSegment": chart.LineSegment(drawing.Start, drawing.End, drawing.Label, id: drawing.Id); break;
+                default: chart.ParallelChannel(drawing.Start, drawing.End, drawing.YOffset, drawing.Label, id: drawing.Id); break;
             }
         }
 

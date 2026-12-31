@@ -69,7 +69,7 @@ public sealed class SequenceMenuPictureTests {
         Assert.Contains(XDocument.Parse(sequence.ToSvg()).Descendants(), node => node.Name.LocalName == "text" && node.Value == Label); Assert.NotEmpty(sequence.ToPng());
     }
 
-    private static SequenceArtifact Sequence() => new SequenceArtifact { Id = "s" }.AddParticipant("a", "A").AddParticipant("b", "B").AddMessage("a", "b", "Save");
+    private static SequenceArtifact Sequence() => new SequenceArtifact { Id = "s" }.Participant("a", "A").Participant("b", "B").Message("a", "b", "Save");
 
     private static bool Role(XElement node, string role) => node.DescendantsAndSelf().Any(item => (string?)item.Attribute("data-cfx-role") == role)
         || node.Ancestors().Take(2).Any(item => (string?)item.Attribute("data-cfx-role") == role);

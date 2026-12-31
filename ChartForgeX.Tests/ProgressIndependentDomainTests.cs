@@ -34,16 +34,16 @@ public sealed class ProgressIndependentDomainTests {
         series.UpdateProgressItem(0, new ChartProgressItem("Temperature", 3, -20, 20)); Assert.Equal("one", series.ObservationIds[0].Value);
         Assert.Throws<ArgumentNullException>(() => series.ReplaceProgressItems(new[] { default(ChartProgressItem) }));
         Assert.Equal(3, series.ProgressItems[0].Value); Assert.Equal("one", series.ObservationIds[0].Value);
-        var chart = Chart.Create().AddSeries(series); var envelope = chart.ToVisualArtifact("progress").ToInterchangeEnvelope();
+        var chart = new Chart().Series(series); var envelope = chart.ToVisualArtifact("progress").ToInterchangeEnvelope();
         var facts = envelope.Extensions["chart.series.0.scalar.sourceFacts"]; Assert.Contains("minimum", facts, StringComparison.Ordinal);
         series.ReplaceProgressItems(Array.Empty<ChartProgressItem>()); Assert.Empty(series.ObservationIds); Assert.Equal(facts, envelope.Extensions["chart.series.0.scalar.sourceFacts"]);
     }
 
     [Fact]
     public void SharedFactoryPreservesTheNumericSharedDomainDrawing() {
-        var typed = Chart.Create().Legend(false).AddProgressBars("Rows", new[] { new ChartProgressItem("First", 40), new ChartProgressItem("Second", 120) });
-        var numeric = Chart.Create().Legend(false).XLabels("First", "Second")
-            .AddSeries(new ChartSeries("Rows", ChartSeriesKind.ProgressBar, new[] { new ChartPoint(1, 40), new ChartPoint(2, 120) }));
+        var typed = new Chart().Legend(false).ProgressBars("Rows", new[] { new ChartProgressItem("First", 40), new ChartProgressItem("Second", 120) });
+        var numeric = new Chart().Legend(false).XLabels("First", "Second")
+            .Series(new ChartSeries("Rows", ChartSeriesKind.ProgressBar, new[] { new ChartPoint(1, 40), new ChartPoint(2, 120) }));
         var context = new VisualRenderContext(); var first = typed.Prepare(context); var second = numeric.Prepare(context);
         Assert.Equal(first.ToSvg("same"), second.ToSvg("same"));
         Assert.Equal(first.ToPng(new VisualRenderOptions(supersampling: 1)), second.ToPng(new VisualRenderOptions(supersampling: 1)));

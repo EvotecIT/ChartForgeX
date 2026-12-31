@@ -4,7 +4,7 @@ using ChartForgeX.Primitives;
 using ChartForgeX.Themes;
 using ChartForgeX.Typography;
 internal static partial class ExpressiveExamples {
-    private static Chart CreateFallbackFontShowcase() => Chart.Create()
+    private static Chart CreateFallbackFontShowcase() => new Chart()
         .Title("Mixed-script report labels")
         .Subtitle("Fallback glyphs retain their shaped advances and the requested bold text policy")
         .Theme(VisualTheme.Graphite())
@@ -13,9 +13,9 @@ internal static partial class ExpressiveExamples {
         .YAxis(y => y.Title("Samples"))
         .TickLabelStyle(style => style.FontFamily("'Segoe UI Black', 'Segoe UI', 'Noto Sans Arabic', sans-serif").FontWeight(900).FontSize(28))
         .XLabels("Report", "مرحبا", "بِبّ", "Value 123")
-        .AddBar("Observed", Points(32, 48, 43, 66), ChartColor.FromHex("#2563eb"));
+        .Bar("Observed", Points(32, 48, 43, 66), ChartColor.FromHex("#2563eb"));
     private static Chart CreateEmbeddedBitmapShowcase() {
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Title("Authored small-text strikes")
             .Subtitle("Full fitting uses exact-size embedded pixels when supplied by the selected font")
             .Theme(VisualTheme.Graphite())
@@ -24,11 +24,11 @@ internal static partial class ExpressiveExamples {
             .YAxis(y => y.Title("Samples"))
             .TickLabelStyle(style => style.FontFamily("Calibri, 'Noto Sans', sans-serif").FontSize(12))
             .XLabels("Report 12", "Chart AV", "office", "Value 123")
-            .AddBar("Observed", Points(32, 48, 43, 66), ChartColor.FromHex("#2563eb"));
+            .Bar("Observed", Points(32, 48, 43, 66), ChartColor.FromHex("#2563eb"));
         chart.Options.Raster.TextHinting = TextHinting.Full;
         return chart;
     }
-    private static Chart CreateFontPaletteShowcase() => Chart.Create()
+    private static Chart CreateFontPaletteShowcase() => new Chart()
         .Title("Colour-font palettes in report labels")
         .Subtitle("Palette 3 uses the font's alternate colours; fonts without that palette keep their default")
         .Theme(VisualTheme.Graphite())
@@ -37,8 +37,8 @@ internal static partial class ExpressiveExamples {
         .YAxis(y => y.Title("Samples"))
         .TickLabelStyle(style => style.FontFamily("Nabla, system-ui, sans-serif").ColorPaletteIndex(3).FontSize(28))
         .XLabels("Report", "Chart", "Value", "Label")
-        .AddBar("Observed", Points(32, 48, 43, 66), ChartColor.FromHex("#2563eb"));
-    private static Chart CreateVariableFontShowcase() => Chart.Create()
+        .Bar("Observed", Points(32, 48, 43, 66), ChartColor.FromHex("#2563eb"));
+    private static Chart CreateVariableFontShowcase() => new Chart()
         .Title("Variable font report labels")
         .Subtitle("Explicit weight and optical size share the font's outlines, advances and attached marks")
         .Theme(VisualTheme.Graphite())
@@ -47,9 +47,9 @@ internal static partial class ExpressiveExamples {
         .YAxis(y => y.Title("Samples"))
         .TickLabelStyle(style => style.FontFamily("'Segoe UI Variable', 'Source Serif 4', sans-serif").Variation("wght", 650).Variation("opsz", 20).FontSize(26))
         .XLabels("Variable AV", "office", "Hé xÁ", "Report 123")
-        .AddBar("Observed", Points(32, 48, 43, 66), ChartColor.FromHex("#2563eb"));
+        .Bar("Observed", Points(32, 48, 43, 66), ChartColor.FromHex("#2563eb"));
     private static Chart CreateSmallTextLayoutShowcase() {
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Title("Small report labels and attached marks")
             .Subtitle("Font-defined positioning follows the logical text size when export resolution changes")
             .Theme(VisualTheme.Graphite())
@@ -60,13 +60,13 @@ internal static partial class ExpressiveExamples {
             .DataLabelStyle(style => style.FontSize(10))
             .XLabels("a\u0301", "i\u0307", "a\u0301\u0300", "بِبّ")
             .DataLabels()
-            .AddBar("Observed", Points(32, 48, 43, 66), ChartColor.FromHex("#2563eb"));
+            .Bar("Observed", Points(32, 48, 43, 66), ChartColor.FromHex("#2563eb"));
         // Full fitting is visible at 1x export; 2x labels exceed the small-text pixel-size threshold.
         chart.Options.Raster.TextHinting = TextHinting.Full;
         return chart;
     }
 
-    private static Chart CreateLanguageFormsShowcase() => Chart.Create()
+    private static Chart CreateLanguageFormsShowcase() => new Chart()
         .Title("Localized font forms in report labels")
         .Subtitle("An explicit Serbian language system selects the font's localized Cyrillic forms")
         .Theme(VisualTheme.Graphite())
@@ -75,9 +75,9 @@ internal static partial class ExpressiveExamples {
         .YAxis(y => y.Title("Samples"))
         .TickLabelStyle(style => style.FontFamily("Calibri, 'Segoe UI', 'Noto Sans', sans-serif").Italic().OpenTypeLanguageTag("SRB").FontSize(28))
         .XLabels("бгдпт", "Београд", "Нови Сад", "Крагујевац")
-        .AddBar("Observed", Points(32, 48, 43, 66), ChartColor.FromHex("#2563eb"));
+        .Bar("Observed", Points(32, 48, 43, 66), ChartColor.FromHex("#2563eb"));
 
-    private static Chart CreateSinhalaMyanmarShowcase() => Chart.Create()
+    private static Chart CreateSinhalaMyanmarShowcase() => new Chart()
         .Title("Sinhala and Myanmar report labels")
         .Subtitle("Split vowels, explicit joining and kinzi use the selected font's forms")
         .Theme(VisualTheme.Graphite())
@@ -86,9 +86,9 @@ internal static partial class ExpressiveExamples {
         .YAxis(y => y.Title("Samples"))
         .TickLabelStyle(style => style.FontFamily("'Nirmala UI', 'Myanmar Text', 'Noto Sans Sinhala', 'Noto Sans Myanmar', sans-serif").FontSize(28))
         .XLabels("සිංහල", "ශ්‍රී ලංකාව", "မြန်မာ", "မင်္ဂလာပါ")
-        .AddBar("Observed", Points(32, 48, 43, 66), ChartColor.FromHex("#2563eb"));
+        .Bar("Observed", Points(32, 48, 43, 66), ChartColor.FromHex("#2563eb"));
 
-    private static Chart CreateColourEmojiShowcase() => Chart.Create()
+    private static Chart CreateColourEmojiShowcase() => new Chart()
         .Title("Colour emoji in report labels")
         .Subtitle("Font palettes, joined sequences and bitmap strikes use the same glyph layout")
         .Theme(VisualTheme.Graphite())
@@ -97,9 +97,9 @@ internal static partial class ExpressiveExamples {
         .YAxis(y => y.Title("Samples"))
         .TickLabelStyle(style => style.FontFamily("'Segoe UI Emoji', 'Noto Color Emoji', 'Apple Color Emoji', sans-serif").FontSize(32))
         .XLabels("😀", "❤️", "👩‍💻", "👨‍👩‍👧‍👦", "🏳️‍🌈")
-        .AddBar("Observed", Points(32, 48, 43, 66, 51), ChartColor.FromHex("#2563eb"));
+        .Bar("Observed", Points(32, 48, 43, 66, 51), ChartColor.FromHex("#2563eb"));
 
-    private static Chart CreateFontLayoutShowcase() => Chart.Create()
+    private static Chart CreateFontLayoutShowcase() => new Chart()
         .Title("Font substitutions and attached marks")
         .Subtitle("One glyph layout for measurement and PNG painting")
         .Theme(VisualTheme.Graphite())
@@ -108,9 +108,9 @@ internal static partial class ExpressiveExamples {
         .YAxis(y => y.Title("Samples"))
         .TickLabelStyle(style => style.FontFamily("Arial, 'Leelawadee UI', sans-serif").FontSize(24))
         .XLabels("office", "affine", "بِبّ", "สวัสดี")
-        .AddBar("Observed", Points(32, 48, 43, 66), ChartColor.FromHex("#2563eb"));
+        .Bar("Observed", Points(32, 48, 43, 66), ChartColor.FromHex("#2563eb"));
 
-    private static Chart CreateScriptShapingShowcase() => Chart.Create()
+    private static Chart CreateScriptShapingShowcase() => new Chart()
         .Title("Syllables in the selected font")
         .Subtitle("Conjuncts, pre-base vowels and attached marks share one text layout")
         .Theme(VisualTheme.Graphite())
@@ -119,10 +119,10 @@ internal static partial class ExpressiveExamples {
         .YAxis(y => y.Title("Samples"))
         .TickLabelStyle(style => style.FontFamily("'Nirmala UI', 'Leelawadee UI', 'Noto Sans Devanagari', 'Noto Sans Bengali', 'Noto Sans Tamil', 'Noto Sans Thai', 'Noto Sans Khmer', sans-serif").FontSize(28))
         .XLabels("क्षेत्र", "ক্ষেত্র", "தமிழ்", "น้ำ", "ខ្មែរ")
-        .AddBar("Observed", Points(32, 48, 43, 66, 51), ChartColor.FromHex("#2563eb"));
+        .Bar("Observed", Points(32, 48, 43, 66, 51), ChartColor.FromHex("#2563eb"));
 
     private static ChartGrid CreateThemeShowcaseGrid() {
-        var auroraThemePreview = Chart.Create()
+        var auroraThemePreview = new Chart()
             .Title("Aurora")
             .Subtitle("Geometric sans with vivid dark-mode color")
             .XAxis(x => x.Title("Week"))
@@ -130,9 +130,9 @@ internal static partial class ExpressiveExamples {
             .Theme(VisualTheme.Graphite())
             .Size(420, 260)
             .XLabels("W1", "W2", "W3", "W4")
-            .AddSmoothArea("Observed", Points(32, 48, 43, 66));
+            .SmoothArea("Observed", Points(32, 48, 43, 66));
 
-        var editorialThemePreview = Chart.Create()
+        var editorialThemePreview = new Chart()
             .Title("Editorial")
             .Subtitle("Serif typography for publication-style output")
             .XAxis(x => x.Title("Issue"))
@@ -140,9 +140,9 @@ internal static partial class ExpressiveExamples {
             .Theme(VisualTheme.Graphite())
             .Size(420, 260)
             .XLabels("A", "B", "C", "D")
-            .AddBar("Readership", Points(44, 58, 51, 72));
+            .Bar("Readership", Points(44, 58, 51, 72));
 
-        var candyThemePreview = Chart.Create()
+        var candyThemePreview = new Chart()
             .Title("Candy")
             .Subtitle("Rounded type and playful contrast")
             .XAxis(x => x.Title("Cohort"))
@@ -150,9 +150,9 @@ internal static partial class ExpressiveExamples {
             .Theme(VisualTheme.Graphite())
             .Size(420, 260)
             .XLabels("New", "Trial", "Paid", "Fans")
-            .AddSmoothLine("Score", Points(48, 64, 70, 88));
+            .SmoothLine("Score", Points(48, 64, 70, 88));
 
-        var terminalThemePreview = Chart.Create()
+        var terminalThemePreview = new Chart()
             .Title("Terminal")
             .Subtitle("Monospace operations dashboard styling")
             .XAxis(x => x.Title("Run"))
@@ -160,12 +160,12 @@ internal static partial class ExpressiveExamples {
             .Theme(VisualTheme.Graphite())
             .Size(420, 260)
             .XLabels("01", "02", "03", "04")
-            .AddStepArea("Passed", Points(55, 61, 58, 74));
+            .StepArea("Passed", Points(55, 61, 58, 74));
 
-        return ChartGrid.Create()
+        return new ChartGrid()
             .Title("Theme and Font Showcase")
             .Subtitle("Built-in themes combine palettes, typography, strokes, and radii")
-            .UsePanelThemes()
+            .PanelThemes()
             .Columns(2)
             .Padding(28)
             .PanelSize(420, 260)
@@ -176,7 +176,7 @@ internal static partial class ExpressiveExamples {
     }
 
     private static Chart CreateTextStyleShowcase() {
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Title("Styled Report Typography")
             .Subtitle("Color, family, size, weight, italic, decoration, baseline, and casing share one renderer contract")
             .Theme(VisualTheme.Graphite())
@@ -193,8 +193,8 @@ internal static partial class ExpressiveExamples {
             .LegendStyle(style => style.Color(ChartColor.FromHex("#15803d")).Underline())
             .DataLabelStyle(style => style.Color(ChartColor.FromHex("#b45309")).FontWeight(800).FontSize(15))
             .XLabels("Trial", "First value", "Power user", "Advocate")
-            .AddBar("Activation share", Points(38, 54, 72, 84), ChartColor.FromHex("#f472b6"))
-            .AddSmoothLine("Referral lift", Points(20, 36, 55, 69), ChartColor.FromHex("#14b8a6"));
+            .Bar("Activation share", Points(38, 54, 72, 84), ChartColor.FromHex("#f472b6"))
+            .SmoothLine("Referral lift", Points(20, 36, 55, 69), ChartColor.FromHex("#14b8a6"));
         chart.Series[0].PointDataLabelStyle(2, style => style.FontSize(15).Baseline(TextBaseline.Superscript));
         chart.Series[1].DataLabelStyle(style => style.Color(ChartColor.FromHex("#0f766e")).FontWeight(900).FontSize(15).UnderlineStyle(TextDecorationStyle.Dotted).StrikethroughStyle(TextDecorationStyle.Single).Baseline(TextBaseline.Subscript));
         return chart;

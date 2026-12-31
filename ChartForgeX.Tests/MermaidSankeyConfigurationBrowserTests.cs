@@ -16,7 +16,7 @@ public sealed class MermaidSankeyConfigurationBrowserTests {
         var rendered = MermaidRenderer.Render(source);
         Assert.Empty(rendered.Diagnostics);
         var artifact = rendered.Artifact!;
-        await using var session = await InteractiveChartBrowser.OpenAsync(artifact.ToHtmlPage(), width, 600);
+        await using var session = await InteractiveChartBrowser.OpenAsync(artifact.ToHtml(), width, 600);
         Assert.Equal(6, await session.Page.Locator("[data-cfx-role='sankey-node']").CountAsync());
         var labels = string.Join(" ", await session.Page.Locator("[data-cfx-role='sankey-node-label']").AllTextContentsAsync());
         if (showValues) Assert.Contains("$8 units", labels);

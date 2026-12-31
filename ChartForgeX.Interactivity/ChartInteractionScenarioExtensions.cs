@@ -14,7 +14,7 @@ public static class ChartInteractionScenarioExtensions {
     /// <param name="label">The scenario label.</param>
     /// <param name="configure">Optional scenario configuration.</param>
     /// <returns>The current interaction options.</returns>
-    public static ChartInteractionOptions AddScenario(this ChartInteractionOptions options, string id, string label, Action<ChartInteractionScenario>? configure = null) {
+    public static ChartInteractionOptions Scenario(this ChartInteractionOptions options, string id, string label, Action<ChartInteractionScenario>? configure = null) {
         if (options == null) throw new ArgumentNullException(nameof(options));
         var scenario = new ChartInteractionScenario {
             Id = id,
@@ -77,7 +77,7 @@ public static class ChartInteractionScenarioExtensions {
     /// <param name="description">The optional step description.</param>
     /// <param name="configure">Optional step configuration.</param>
     /// <returns>The current scenario.</returns>
-    public static ChartInteractionScenario AddStep(this ChartInteractionScenario scenario, string targetKind, string targetId, string? label = null, string? description = null, Action<ChartInteractionScenarioStep>? configure = null) {
+    public static ChartInteractionScenario Step(this ChartInteractionScenario scenario, string targetKind, string targetId, string? label = null, string? description = null, Action<ChartInteractionScenarioStep>? configure = null) {
         if (scenario == null) throw new ArgumentNullException(nameof(scenario));
         var step = new ChartInteractionScenarioStep {
             TargetKind = targetKind,
@@ -99,8 +99,8 @@ public static class ChartInteractionScenarioExtensions {
     /// <param name="description">The optional step description.</param>
     /// <param name="configure">Optional step configuration.</param>
     /// <returns>The current scenario.</returns>
-    public static ChartInteractionScenario AddSeriesStep(this ChartInteractionScenario scenario, string seriesId, string? label = null, string? description = null, Action<ChartInteractionScenarioStep>? configure = null) {
-        return AddStep(scenario, ChartInteractionTargetKinds.Series, seriesId, label, description, configure);
+    public static ChartInteractionScenario SeriesStep(this ChartInteractionScenario scenario, string seriesId, string? label = null, string? description = null, Action<ChartInteractionScenarioStep>? configure = null) {
+        return Step(scenario, ChartInteractionTargetKinds.Series, seriesId, label, description, configure);
     }
 
     /// <summary>
@@ -112,8 +112,8 @@ public static class ChartInteractionScenarioExtensions {
     /// <param name="description">The optional step description.</param>
     /// <param name="configure">Optional step configuration.</param>
     /// <returns>The current scenario.</returns>
-    public static ChartInteractionScenario AddPointStep(this ChartInteractionScenario scenario, string pointId, string? label = null, string? description = null, Action<ChartInteractionScenarioStep>? configure = null) {
-        return AddStep(scenario, ChartInteractionTargetKinds.Point, pointId, label, description, configure);
+    public static ChartInteractionScenario PointStep(this ChartInteractionScenario scenario, string pointId, string? label = null, string? description = null, Action<ChartInteractionScenarioStep>? configure = null) {
+        return Step(scenario, ChartInteractionTargetKinds.Point, pointId, label, description, configure);
     }
 
     /// <summary>
@@ -125,28 +125,28 @@ public static class ChartInteractionScenarioExtensions {
     /// <param name="description">The optional step description.</param>
     /// <param name="configure">Optional step configuration.</param>
     /// <returns>The current scenario.</returns>
-    public static ChartInteractionScenario AddAnnotationStep(this ChartInteractionScenario scenario, string annotationId, string? label = null, string? description = null, Action<ChartInteractionScenarioStep>? configure = null) {
-        return AddStep(scenario, ChartInteractionTargetKinds.Annotation, annotationId, label, description, configure);
+    public static ChartInteractionScenario AnnotationStep(this ChartInteractionScenario scenario, string annotationId, string? label = null, string? description = null, Action<ChartInteractionScenarioStep>? configure = null) {
+        return Step(scenario, ChartInteractionTargetKinds.Annotation, annotationId, label, description, configure);
     }
 
     /// <summary>Adds an ordered step that targets a rendered map, matrix, or categorical region.</summary>
-    public static ChartInteractionScenario AddRegionStep(this ChartInteractionScenario scenario, string regionId, string? label = null, string? description = null, Action<ChartInteractionScenarioStep>? configure = null) {
-        return AddStep(scenario, ChartInteractionTargetKinds.Region, regionId, label, description, configure);
+    public static ChartInteractionScenario RegionStep(this ChartInteractionScenario scenario, string regionId, string? label = null, string? description = null, Action<ChartInteractionScenarioStep>? configure = null) {
+        return Step(scenario, ChartInteractionTargetKinds.Region, regionId, label, description, configure);
     }
 
     /// <summary>Adds an ordered step that targets a rendered hierarchy, flow, or relationship node.</summary>
-    public static ChartInteractionScenario AddNodeStep(this ChartInteractionScenario scenario, string nodeId, string? label = null, string? description = null, Action<ChartInteractionScenarioStep>? configure = null) {
-        return AddStep(scenario, ChartInteractionTargetKinds.Node, nodeId, label, description, configure);
+    public static ChartInteractionScenario NodeStep(this ChartInteractionScenario scenario, string nodeId, string? label = null, string? description = null, Action<ChartInteractionScenarioStep>? configure = null) {
+        return Step(scenario, ChartInteractionTargetKinds.Node, nodeId, label, description, configure);
     }
 
     /// <summary>Adds an ordered step that targets a rendered hierarchy, flow, route, or relationship link.</summary>
-    public static ChartInteractionScenario AddLinkStep(this ChartInteractionScenario scenario, string linkId, string? label = null, string? description = null, Action<ChartInteractionScenarioStep>? configure = null) {
-        return AddStep(scenario, ChartInteractionTargetKinds.Link, linkId, label, description, configure);
+    public static ChartInteractionScenario LinkStep(this ChartInteractionScenario scenario, string linkId, string? label = null, string? description = null, Action<ChartInteractionScenarioStep>? configure = null) {
+        return Step(scenario, ChartInteractionTargetKinds.Link, linkId, label, description, configure);
     }
 
     /// <summary>Adds an ordered step that targets a rendered legend entry.</summary>
-    public static ChartInteractionScenario AddLegendStep(this ChartInteractionScenario scenario, string legendId, string? label = null, string? description = null, Action<ChartInteractionScenarioStep>? configure = null) {
-        return AddStep(scenario, ChartInteractionTargetKinds.Legend, legendId, label, description, configure);
+    public static ChartInteractionScenario LegendStep(this ChartInteractionScenario scenario, string legendId, string? label = null, string? description = null, Action<ChartInteractionScenarioStep>? configure = null) {
+        return Step(scenario, ChartInteractionTargetKinds.Legend, legendId, label, description, configure);
     }
 
     /// <summary>
@@ -158,8 +158,8 @@ public static class ChartInteractionScenarioExtensions {
     /// <param name="description">The optional step description.</param>
     /// <param name="configure">Optional step configuration.</param>
     /// <returns>The current scenario.</returns>
-    public static ChartInteractionScenario AddElementStep(this ChartInteractionScenario scenario, string elementId, string? label = null, string? description = null, Action<ChartInteractionScenarioStep>? configure = null) {
-        return AddStep(scenario, ChartInteractionTargetKinds.Element, elementId, label, description, configure);
+    public static ChartInteractionScenario ElementStep(this ChartInteractionScenario scenario, string elementId, string? label = null, string? description = null, Action<ChartInteractionScenarioStep>? configure = null) {
+        return Step(scenario, ChartInteractionTargetKinds.Element, elementId, label, description, configure);
     }
 
     /// <summary>
@@ -172,8 +172,8 @@ public static class ChartInteractionScenarioExtensions {
     /// <param name="description">The optional step description.</param>
     /// <param name="configure">Optional step configuration.</param>
     /// <returns>The current scenario.</returns>
-    public static ChartInteractionScenario AddRoleStep(this ChartInteractionScenario scenario, string role, string valueOrLabel, string? label = null, string? description = null, Action<ChartInteractionScenarioStep>? configure = null) {
-        return AddStep(scenario, role, valueOrLabel, label, description, configure);
+    public static ChartInteractionScenario RoleStep(this ChartInteractionScenario scenario, string role, string valueOrLabel, string? label = null, string? description = null, Action<ChartInteractionScenarioStep>? configure = null) {
+        return Step(scenario, role, valueOrLabel, label, description, configure);
     }
 
     /// <summary>

@@ -12,13 +12,13 @@ namespace ChartForgeX.Tests;
 public sealed class ExplorerLocalizationApiTests {
     [Fact]
     public void GraphChromeKeepsAuthoredFactsAndLiteralPlaceholderText() {
-        var graph = GraphScene.Create("localized-graph", "Authored title")
-            .AddNode("a", "Source {target}", node => { node.Status = "Healthy"; node.X = 180; node.Y = 180; })
-            .AddNode("b", "Target", node => { node.X = 480; node.Y = 180; })
-            .AddEdge("flow", "a", "b");
+        var graph = new GraphScene("localized-graph", "Authored title")
+            .Node("a", "Source {target}", node => { node.Status = "Healthy"; node.X = 180; node.Y = 180; })
+            .Node("b", "Target", node => { node.X = 480; node.Y = 180; })
+            .Edge("flow", "a", "b");
         graph.Options.Physics.Repulsion.NodeDistance = 137;
         var native = new HtmlGraphExplorerRenderer().RenderStaticSvg(graph);
-        var html = graph.ToGraphExplorerHtmlPage(options => {
+        var html = graph.ToGraphExplorerHtml(options => {
             options.Localization.Language = "pl-PL";
             options.Localization.Direction = HtmlChartTextDirection.RightToLeft;
             options.Localization[HtmlChartText.GraphSearchPlaceholder] = "Znajd <węzeł>";
@@ -40,23 +40,23 @@ public sealed class ExplorerLocalizationApiTests {
         var options = new TopologyRenderOptions { Html = { SelectionPanel = true, ViewportControls = true } };
         var interactions = options.Html.Interactions;
         var native = chart.ToSvg();
-        Assert.Contains("Topology controls", chart.ToInteractiveHtmlPage());
-        Assert.Contains("Topology controls", chart.ToInteractiveHtmlPage(options));
-        Assert.Contains("Topology controls", chart.ToInteractiveHtmlPage(options: null));
-        Assert.Throws<ArgumentNullException>(() => chart.ToInteractiveHtmlPage(options, (Func<PreparedTopology, string>)null!));
+        Assert.Contains("Topology controls", chart.ToInteractiveHtml());
+        Assert.Contains("Topology controls", chart.ToInteractiveHtml(options));
+        Assert.Contains("Topology controls", chart.ToInteractiveHtml(options: null));
+        Assert.Throws<ArgumentNullException>(() => chart.ToInteractiveHtml(options, (Func<PreparedTopology, string>)null!));
         var presentations = 0;
         Func<PreparedTopology, string> presentation = prepared => { presentations++; return prepared.ToSvg(); };
-        _ = chart.ToInteractiveHtmlPage(options, presentation);
+        _ = chart.ToInteractiveHtml(options, presentation);
         Assert.Equal(1, presentations);
         void Configure(HtmlChartLocalization ui) {
             ui.Language = "pl-PL";
             ui[HtmlChartText.TopologyControls] = "Sterowanie topologią";
             ui[HtmlChartText.ExplorerNoItemSelected] = "Brak wyboru";
         }
-        var html = chart.ToInteractiveHtmlPage(options, configureLocalization: Configure);
+        var html = chart.ToInteractiveHtml(options, configureLocalization: Configure);
         Assert.Contains("aria-label=\"" + WebUtility.HtmlEncode("Sterowanie topologią") + "\"", html);
         Assert.Contains("Brak wyboru", html);
-        _ = chart.ToInteractiveHtmlPage(options, presentation, Configure);
+        _ = chart.ToInteractiveHtml(options, presentation, Configure);
         Assert.Equal(2, presentations);
         Assert.Contains("Brak wyboru", chart.ToInteractiveHtmlFragment(options, Configure));
         var fragment = chart.ToInteractiveHtmlFragmentWithoutAssets(options, Configure);
@@ -73,7 +73,7 @@ public sealed class ExplorerLocalizationApiTests {
 
     [Fact]
     public void OrdinaryMessageProjectionDoesNotAcquireExplorerMessages() {
-        var html = Chart.Create().ToInteractiveHtmlPage(options => options.Localization[HtmlChartText.GraphSearch] = "Explorer-only sentinel");
+        var html = new Chart().ToInteractiveHtml(options => options.Localization[HtmlChartText.GraphSearch] = "Explorer-only sentinel");
         var raw = Regex.Match(html, "data-cfx-ui=\"([^\"]*)\"").Groups[1].Value;
         using var bundle = JsonDocument.Parse(WebUtility.HtmlDecode(raw));
         Assert.True(bundle.RootElement.TryGetProperty("ZoomIn", out _));
@@ -84,7 +84,7 @@ public sealed class ExplorerLocalizationApiTests {
     public void ReportMessagesDoNotChangePreparedPagesOrAuthoredObjectRecords() {
         var report = Topology().PrepareReport(new TopologyReportOptions { MaximumNodesPerPage = 1 });
         var native = report.Pages.Select(page => page.ToSvg()).Prepend(report.Overview.ToSvg()).ToArray();
-        var html = report.ToInteractiveHtmlPage(ui => {
+        var html = report.ToInteractiveHtml(ui => {
             ui.Language = "ar";
             ui.Direction = HtmlChartTextDirection.RightToLeft;
             ui[HtmlChartText.ReportFindPlaceholder] = "اسم <معرّف>";
@@ -101,8 +101,8 @@ public sealed class ExplorerLocalizationApiTests {
         Assert.Contains("Authored source", WebUtility.HtmlDecode(html));
     }
 
-    private static TopologyChart Topology() => TopologyChart.Create().Id("localized-topology").Title("Authored title")
-        .AddNode("source-a", "Authored source", 40, 60, status: TopologyHealthStatus.Healthy)
-        .AddNode("source-b", "Authored target", 280, 60)
-        .AddEdge("authored-link", "source-a", "source-b", "Raw relationship");
+    private static TopologyChart Topology() => new TopologyChart().Id("localized-topology").Title("Authored title")
+        .Node("source-a", "Authored source", 40, 60, n => n.Status(TopologyHealthStatus.Healthy))
+        .Node("source-b", "Authored target", 280, 60)
+        .Edge("authored-link", "source-a", "source-b", "Raw relationship");
 }

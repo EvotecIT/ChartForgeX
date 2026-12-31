@@ -24,45 +24,45 @@ internal static class VisualCanvasTypographyExamples {
         }
 
         var tooSmall = CreateCanvas(1920, 1080, ThemeMode.Dark)
-            .AddInfoTile(48, 64, 320, 72, "PC", "HOSTNAME", "A very long workstation name", "Windows 11 Enterprise workstation", textOptions: new VisualCanvasInfoTileTextOptions(textScale: 1.5));
-        tooSmall.SavePng(Path.Combine(output, "tile-text-too-small-1.5-dark.png"));
-        tooSmall.SaveSvg(Path.Combine(output, "tile-text-too-small-1.5-dark.svg"));
+            .InfoTile(48, 64, 320, 72, "PC", "HOSTNAME", "A very long workstation name", "Windows 11 Enterprise workstation", textOptions: new VisualCanvasInfoTileTextOptions(textScale: 1.5));
+        tooSmall.Save(Path.Combine(output, "tile-text-too-small-1.5-dark.png"));
+        tooSmall.Save(Path.Combine(output, "tile-text-too-small-1.5-dark.svg"));
     }
 
     private static void Save(string output, ThemeMode mode) {
         var canvas = CreateCanvas(1200, 630, mode)
-            .AddInfoTile(48, 100, 520, 164, "PC", "WORKSTATION", "DEV-WKS-01", "Windows 11 Enterprise",
+            .InfoTile(48, 100, 520, 164, "PC", "WORKSTATION", "DEV-WKS-01", "Windows 11 Enterprise",
                 ChartColor.FromHex("#2F80FF"), surfaceStyle: VisualCanvasInfoTileSurfaceStyle.Raised)
-            .AddInfoTile(632, 100, 520, 164, "CPU", "PROCESSOR", "Intel Core i7", "Average load 23%", ChartColor.FromHex("#22A7FF"), surfaceStyle: VisualCanvasInfoTileSurfaceStyle.Raised, miniChartKind: VisualCanvasInfoTileMiniChartKind.Sparkline, miniChartValues: new[] { 18d, 26d, 22d, 37d, 29d, 23d }, textOptions: new VisualCanvasInfoTileTextOptions(textScale: 1.25));
+            .InfoTile(632, 100, 520, 164, "CPU", "PROCESSOR", "Intel Core i7", "Average load 23%", ChartColor.FromHex("#22A7FF"), surfaceStyle: VisualCanvasInfoTileSurfaceStyle.Raised, miniChartKind: VisualCanvasInfoTileMiniChartKind.Sparkline, miniChartValues: new[] { 18d, 26d, 22d, 37d, 29d, 23d }, textOptions: new VisualCanvasInfoTileTextOptions(textScale: 1.25));
         var suffix = mode == ThemeMode.Dark ? "dark" : "light";
-        canvas.SaveSvg(Path.Combine(output, "visual-canvas-tile-text-" + suffix + ".svg"));
-        canvas.SavePng(Path.Combine(output, "visual-canvas-tile-text-" + suffix + ".png"));
-        canvas.SaveHtml(Path.Combine(output, "visual-canvas-tile-text-" + suffix + ".html"));
+        canvas.Save(Path.Combine(output, "visual-canvas-tile-text-" + suffix + ".svg"));
+        canvas.Save(Path.Combine(output, "visual-canvas-tile-text-" + suffix + ".png"));
+        canvas.Save(Path.Combine(output, "visual-canvas-tile-text-" + suffix + ".html"));
     }
 
     private static void SaveProof(string output, int width, int height, ThemeMode mode,
         double scale) {
         var canvas = CreateCanvas(width, height, mode)
-            .AddInfoTile(48, 64, 680, 168, "CPU", "PROCESSOR", "Intel Core i7 14700K", "20 cores, average load 23%", ChartColor.FromHex("#2F80FF"), 0.23, surfaceStyle: VisualCanvasInfoTileSurfaceStyle.Raised, miniChartKind: VisualCanvasInfoTileMiniChartKind.Sparkline, miniChartValues: new[] { 18d, 26d, 22d, 37d, 29d, 23d }, textOptions: new VisualCanvasInfoTileTextOptions(textScale: scale));
+            .InfoTile(48, 64, 680, 168, "CPU", "PROCESSOR", "Intel Core i7 14700K", "20 cores, average load 23%", ChartColor.FromHex("#2F80FF"), 0.23, surfaceStyle: VisualCanvasInfoTileSurfaceStyle.Raised, miniChartKind: VisualCanvasInfoTileMiniChartKind.Sparkline, miniChartValues: new[] { 18d, 26d, 22d, 37d, 29d, 23d }, textOptions: new VisualCanvasInfoTileTextOptions(textScale: scale));
         var suffix = mode == ThemeMode.Dark ? "dark" : "light";
         var name = "tile-text-" + scale.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)
             + "-" + width + "x" + height + "-" + suffix;
-        canvas.SavePng(Path.Combine(output, name + ".png"));
-        canvas.SaveSvg(Path.Combine(output, name + ".svg"));
+        canvas.Save(Path.Combine(output, name + ".png"));
+        canvas.Save(Path.Combine(output, name + ".svg"));
     }
 
     private static void SaveFallback(string output, ThemeMode mode) {
         var canvas = CreateCanvas(420, 100, mode)
-            .AddInfoTile(48, 26, 320, 48, string.Empty, "HOSTNAME", "WORKSTATION-01", "Windows desktop", ChartColor.FromHex("#38BDF8"), surfaceStyle: VisualCanvasInfoTileSurfaceStyle.Outline, icon: VisualCanvasIcons.Computer, textOptions: new VisualCanvasInfoTileTextOptions(textScale: 4));
+            .InfoTile(48, 26, 320, 48, string.Empty, "HOSTNAME", "WORKSTATION-01", "Windows desktop", ChartColor.FromHex("#38BDF8"), surfaceStyle: VisualCanvasInfoTileSurfaceStyle.Outline, icon: VisualCanvasIcons.Computer, textOptions: new VisualCanvasInfoTileTextOptions(textScale: 4));
         var suffix = mode == ThemeMode.Dark ? "dark" : "light";
         var name = "visual-canvas-tile-text-fallback-" + suffix;
-        canvas.SaveSvg(Path.Combine(output, name + ".svg"));
-        canvas.SavePng(Path.Combine(output, name + ".png"));
-        canvas.SaveHtml(Path.Combine(output, name + ".html"));
+        canvas.Save(Path.Combine(output, name + ".svg"));
+        canvas.Save(Path.Combine(output, name + ".png"));
+        canvas.Save(Path.Combine(output, name + ".html"));
     }
 
     private static VisualCanvas CreateCanvas(int width, int height, ThemeMode mode) =>
-        VisualCanvas.Create(width, height)
+        new VisualCanvas(width, height)
             .Theme(VisualTheme.Graphite()).ThemeMode(mode)
             .BackdropStyle(VisualCanvasBackdropStyle.Plain)
             .BackgroundTop(mode == ThemeMode.Dark ? ChartColor.FromHex("#071426") : ChartColor.FromHex("#EAF1FA")).BackgroundBottom(mode == ThemeMode.Dark ? ChartColor.FromHex("#020713") : ChartColor.FromHex("#F8FAFC"));

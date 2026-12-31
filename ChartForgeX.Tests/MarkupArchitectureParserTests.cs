@@ -59,7 +59,7 @@ public sealed class MarkupArchitectureParserTests {
     [Fact]
     public void StaticHtml_DiagramWiderThanItsViewport_WrapperFollowsTheSvgWidth() {
         var chart = TopologyCellLayoutTests.Example("ad-replication");
-        var html = chart.ToHtmlPage();
+        var html = chart.ToHtml();
         var svgWidth = double.Parse(System.Text.RegularExpressions.Regex.Match(html, "<svg[^>]*?\\swidth=\"([0-9.]+)\"").Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
 
         Assert.True(svgWidth > chart.Viewport.Width);

@@ -14,12 +14,12 @@ public sealed class TopologyAuthoredDashTangentTests {
     [InlineData(false, false)] [InlineData(false, true)]
     [InlineData(true, false)] [InlineData(true, true)]
     public void AuthoredDashConnectorsUseThePaintPathEndpointDirectionThroughFitAndPortableReplay(bool cubic, bool fit) {
-        var chart = TopologyChart.Create().Id("authored-dash-tangent").Title("").Legend((TopologyLegend?)null)
+        var chart = new TopologyChart().Id("authored-dash-tangent").Title("").Legend((TopologyLegend?)null)
             .Viewport(new TopologyViewport(760, 440, 24)).Theme(VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family))
             .LayoutMode(TopologyLayoutMode.Manual)
-            .AddNode("from", "From", 50, 160, width: 150, height: 70)
-            .AddNode("to", "To", 540, 160, width: 150, height: 70)
-            .AddEdge("route", "from", "to", direction: VisualLinkDirection.Forward);
+            .Node("from", "From", 50, 160, n => n.Width(150).Height(70))
+            .Node("to", "To", 540, 160, n => n.Width(150).Height(70))
+            .Edge("route", "from", "to", n => n.Direction(VisualLinkDirection.Forward));
         foreach (var node in chart.Nodes) { node.ShowLabel = false; node.ShowStatusBadge = false; }
         var edge = chart.Edges[0];
         edge.PathGeometry = new TopologyPathGeometry(cubic ? "M 200 195 C 300 25 440 25 540 195" : "M 200 195 L 540 195");

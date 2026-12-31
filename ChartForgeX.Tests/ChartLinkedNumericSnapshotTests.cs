@@ -69,10 +69,10 @@ public sealed class ChartLinkedNumericSnapshotTests {
     [InlineData("dumbbell", "start", "end")]
     [InlineData("rangearea", "lower", "upper")]
     public void EqualTupleMembersRetainTheirOwnCapturedFormatterResults(string family, string firstKey, string secondKey) {
-        var chart = Chart.Create().Axes(false).Legend(false).ShowHeader(false).DataLabels(false);
-        if (family == "rangebar") chart.AddRangeBar("Interval", new[] { new ChartInterval(1, 10.25, 10.25) });
-        else if (family == "dumbbell") chart.AddDumbbell("Comparison", new[] { new ChartDumbbell(1, 10.25, 10.25) });
-        else chart.AddRangeArea("Envelope", new[] { new ChartRangeBand(1, 10.25, 10.25) });
+        var chart = new Chart().Axes(false).Legend(false).ShowHeader(false).DataLabels(false);
+        if (family == "rangebar") chart.RangeBar("Interval", new[] { new ChartInterval(1, 10.25, 10.25) });
+        else if (family == "dumbbell") chart.Dumbbell("Comparison", new[] { new ChartDumbbell(1, 10.25, 10.25) });
+        else chart.RangeArea("Envelope", new[] { new ChartRangeBand(1, 10.25, 10.25) });
         var calls = 0;
         chart.FormatValuesBy(value => value.ToString("0.00", CultureInfo.GetCultureInfo("pl-PL")) + " ms #" + ++calls);
         var prepared = chart.Prepare(new VisualRenderContext());
@@ -89,21 +89,21 @@ public sealed class ChartLinkedNumericSnapshotTests {
     }
 
     private static Chart CreateChart(string family) {
-        var chart = Chart.Create().Axes(false).Legend(false).ShowHeader(false).DataLabels(false);
+        var chart = new Chart().Axes(false).Legend(false).ShowHeader(false).DataLabels(false);
         chart.Options.ShowGrid = false;
         return family switch {
-            "bar" => chart.AddBar("Requests", new[] { new ChartPoint(1, 10.25) }),
-            "horizontalbar" => chart.AddHorizontalBar("Requests", new[] { new ChartPoint(1, 10.25) }),
-            "scatter" => chart.AddScatter("Samples", new[] { new ChartPoint(1, 10.25) }),
-            "histogram" => chart.AddSeries(ChartSeries.CreateHistogram(new ChartSeriesId("duration"), "Duration", new[] { 1d, 1.5 },
+            "bar" => chart.Bar("Requests", new[] { new ChartPoint(1, 10.25) }),
+            "horizontalbar" => chart.HorizontalBar("Requests", new[] { new ChartPoint(1, 10.25) }),
+            "scatter" => chart.Scatter("Samples", new[] { new ChartPoint(1, 10.25) }),
+            "histogram" => chart.Series(ChartSeries.CreateHistogram(new ChartSeriesId("duration"), "Duration", new[] { 1d, 1.5 },
                 ChartHistogramBinLayout.FromBoundaries(new[] { 0d, 2 }))),
-            "boxplot" => chart.AddSeries(ChartSeries.CreateBoxPlot(new ChartSeriesId("latency"), "Latency", new[] { new ChartBoxPlot(1, 1, 2, 3.25, 4, 5) })),
-            "rangebar" => chart.AddRangeBar("Interval", new[] { new ChartInterval(1, 10.25, 24.75) }),
-            "rangebarendpoints" => chart.AddRangeBar("Interval", new[] { new ChartInterval(1, 10.25, 24.75) })
+            "boxplot" => chart.Series(ChartSeries.CreateBoxPlot(new ChartSeriesId("latency"), "Latency", new[] { new ChartBoxPlot(1, 1, 2, 3.25, 4, 5) })),
+            "rangebar" => chart.RangeBar("Interval", new[] { new ChartInterval(1, 10.25, 24.75) }),
+            "rangebarendpoints" => chart.RangeBar("Interval", new[] { new ChartInterval(1, 10.25, 24.75) })
                 .RangeBar(options => options.LabelContent = ChartRangeBarLabelContent.Endpoints),
-            "dumbbell" => chart.AddDumbbell("Comparison", new[] { new ChartDumbbell(1, 10.25, 24.75) }),
-            "rangearea" => chart.AddRangeArea("Envelope", new[] { new ChartRangeBand(1, 10.25, 24.75) }),
-            "waterfall" => chart.AddWaterfall("Net change", new[] { ChartWaterfallItem.OpeningBalance(1, 10.25) }),
+            "dumbbell" => chart.Dumbbell("Comparison", new[] { new ChartDumbbell(1, 10.25, 24.75) }),
+            "rangearea" => chart.RangeArea("Envelope", new[] { new ChartRangeBand(1, 10.25, 24.75) }),
+            "waterfall" => chart.Waterfall("Net change", new[] { ChartWaterfallItem.OpeningBalance(1, 10.25) }),
             _ => throw new ArgumentOutOfRangeException(nameof(family))
         };
     }

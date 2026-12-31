@@ -14,11 +14,11 @@ public sealed class InteractiveTooltipRegressionBrowserTests {
     [BrowserFact]
     public async Task SharedDuplicateXUsesTheInteractedObservationAndDeterministicCounterparts() {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(596, 338).Theme(VisualTheme.Graphite()).Title("Observations sharing X")
-            .AddSeries(ChartSeries.CreateScatter(new ChartSeriesId("observations"), "Observed", new[] { new ChartPoint(1, 10), new ChartPoint(1, 20), new ChartPoint(2, 15) }))
-            .AddScatter("Comparison", new[] { new ChartPoint(1, 30), new ChartPoint(1, 40), new ChartPoint(2, 25) });
+        var chart = new Chart().Size(596, 338).Theme(VisualTheme.Graphite()).Title("Observations sharing X")
+            .Series(ChartSeries.CreateScatter(new ChartSeriesId("observations"), "Observed", new[] { new ChartPoint(1, 10), new ChartPoint(1, 20), new ChartPoint(2, 15) }))
+            .Scatter("Comparison", new[] { new ChartPoint(1, 30), new ChartPoint(1, 40), new ChartPoint(2, 25) });
         chart.Series[0].PointColor(1, ChartColor.FromHex("#7b61e8"));
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => {
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => {
             options.Interaction.Disable(ChartInteractionFeatures.Crosshair);
             options.Tooltip.Mode = HtmlChartTooltipMode.SharedX;
         }));
@@ -48,11 +48,11 @@ public sealed class InteractiveTooltipRegressionBrowserTests {
     [InlineData(true, HtmlChartTooltipMode.SharedX, 700)]
     public async Task SolidBarSwatchesUseThePaintedGradientInsteadOfWhiteDecoration(bool dark, HtmlChartTooltipMode mode, int width) {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(596, 338).Bars(b => b.Style(ChartBarStyle.Solid)).Title("Decorated bar observations")
+        var chart = new Chart().Size(596, 338).Bars(b => b.Style(ChartBarStyle.Solid)).Title("Decorated bar observations")
             .Theme(VisualTheme.Graphite().WithPalette(ChartPalettes.FromHex("#176eaf", "#df4263"))).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
-            .AddBar("Current", ChartPoints.FromValues(3, 7, 5)).AddBar("Previous", ChartPoints.FromValues(1, 2, 1));
+            .Bar("Current", ChartPoints.FromValues(3, 7, 5)).Bar("Previous", ChartPoints.FromValues(1, 2, 1));
         chart.Series[0].PointColor(1, ChartColor.FromHex("#7b61e8")).PointFillPattern(1, ChartFillPattern.Crosshatch);
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => options.Tooltip.Mode = mode), width, 560);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => options.Tooltip.Mode = mode), width, 560);
         var page = session.Page;
         await page.Locator(Point(0, 1)).FocusAsync();
         var swatch = mode == HtmlChartTooltipMode.SharedX ? "dt[data-cfx-tooltip-series='0'] .cfx-tooltip__swatch" : ".cfx-tooltip dt:text-is('Value') .cfx-tooltip__swatch";
@@ -74,12 +74,12 @@ public sealed class InteractiveTooltipRegressionBrowserTests {
     [InlineData(true)]
     public async Task HorizontalAndRangeBarGradientsRemainAuthoritativeWithoutALegend(bool range) {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(596, 338).Legend(false).Theme(VisualTheme.Graphite())
+        var chart = new Chart().Size(596, 338).Legend(false).Theme(VisualTheme.Graphite())
             .Bars(b => b.Style(ChartBarStyle.Solid));
-        if (range) chart.AddRangeBar("Expected", new[] { new ChartInterval(1, 2, 8), new ChartInterval(2, 3, 9) });
-        else chart.AddHorizontalBar("Expected", ChartPoints.FromValues(3, 7, 5));
+        if (range) chart.RangeBar("Expected", new[] { new ChartInterval(1, 2, 8), new ChartInterval(2, 3, 9) });
+        else chart.HorizontalBar("Expected", ChartPoints.FromValues(3, 7, 5));
         chart.Series[0].PointColor(0, ChartColor.FromHex("#7b61e8")).PointFillPattern(0, ChartFillPattern.DiagonalForward);
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => options.Tooltip.Mode = HtmlChartTooltipMode.Single));
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => options.Tooltip.Mode = HtmlChartTooltipMode.Single));
         var page = session.Page;
         var mark = Point(0, 0) + " [data-cfx-role='" + (range ? "range-bar" : "horizontal-bar") + "']";
         await page.Locator(mark).EvaluateAsync("node => document.getElementById(node.getAttribute('fill').slice(5, -1)).querySelector('stop').setAttribute('stop-opacity', '0')");

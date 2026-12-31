@@ -26,7 +26,7 @@ public sealed partial class V2PreparedFamilyPaintTests {
     [InlineData(ChartSeriesKind.Pictorial, "pictorial-fill", "fill")]
     [InlineData(ChartSeriesKind.WordCloud, "word-cloud-text", "fill")]
     public void PreparedMarksKeepStateAndAuthoredSeriesDistinctWithEqualRgb(ChartSeriesKind kind, string role, string attribute) {
-        var chart = kind == ChartSeriesKind.Treemap ? Chart.Create().AddTreemap("Values", new[] {
+        var chart = kind == ChartSeriesKind.Treemap ? new Chart().Treemap("Values", new[] {
             new ChartHierarchyItem("first", "First", value: 3), new ChartHierarchyItem("second", "Second", value: 2)
         }) : V2GalleryModels.Create(kind, kind == ChartSeriesKind.Sankey ? "sparse" : "wide");
         foreach (var series in chart.Series) series.StateRole = ChartSeriesState.Danger;
@@ -52,8 +52,8 @@ public sealed partial class V2PreparedFamilyPaintTests {
 
     [Fact]
     public void DottedDefaultsAreStatusesAndExplicitPointOverridesRetainSeriesRole() {
-        var chart = Chart.Create().AddDottedMap("Locations", new[] { new ChartMapPoint("First", 0, 20), new ChartMapPoint("Second", 10, 30) })
-            .AddMapConnectorBetweenPoints("Connection", "First", "Second");
+        var chart = new Chart().DottedMap("Locations", new[] { new ChartMapPoint("First", 0, 20), new ChartMapPoint("Second", 10, 30) })
+            .MapConnectorBetweenPoints("Connection", "First", "Second");
         chart.Series[0].PointColor(0, Shared);
         var prepared = chart.Prepare(Context()); var variables = Variables();
         var points = Paints(prepared, variables, "dotted-map-point", "fill");
@@ -76,7 +76,7 @@ public sealed partial class V2PreparedFamilyPaintTests {
         nodePaints = Paints(sankey.Prepare(Context()), Variables(), "sankey-node-mark", "fill");
         Assert.Contains("var(--status,", nodePaints[0]); Assert.Contains("var(--series,", nodePaints[1]);
         var funnel = V2GalleryModels.Create(ChartSeriesKind.Funnel).DataLabels(); funnel.Series[0].Color = Shared;
-        var variables = Variables().AddInk("--series-ink", Shared, ChartColor.White, SvgColorRole.Series);
+        var variables = Variables().Ink("--series-ink", Shared, ChartColor.White, SvgColorRole.Series);
         Assert.All(Paints(funnel.Prepare(Context()), variables, "funnel-label", "fill"), paint => Assert.Contains("var(--series-ink,", paint));
         funnel.Options.DataLabelStyle.Color = Shared;
         Assert.All(Paints(funnel.Prepare(Context()), variables, "funnel-label", "fill"), paint => Assert.Contains("var(--text,", paint));

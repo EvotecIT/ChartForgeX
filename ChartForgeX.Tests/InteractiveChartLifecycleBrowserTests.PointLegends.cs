@@ -26,7 +26,7 @@ public sealed partial class InteractiveChartLifecycleBrowserTests {
             : "[data-cfx-role='legend-item'][data-cfx-observation-id='north']";
         var initial = PointLegendChart(kind, dark, reversed: false);
         var updated = PointLegendChart(kind, dark, reversed: true);
-        await using var session = await OpenAsync(initial.ToInteractiveHtmlPage(Fit), dark ? 420 : 820, 680);
+        await using var session = await OpenAsync(initial.ToInteractiveHtml(Fit), dark ? 420 : 820, 680);
         var page = session.Page;
         await BindControllerAsync(page);
         var north = page.Locator(selector);
@@ -88,9 +88,9 @@ public sealed partial class InteractiveChartLifecycleBrowserTests {
             : new ChartSeries(new ChartSeriesId("regions-source"), "Regions", kind, ordered);
         for (var index = 0; index < ordered.Length; index++)
             series.ObservationId(index, new ChartObservationId(ids[(int)ordered[index].X - 1]));
-        return Chart.Create().Size(640, 380).Title("Regional measurements")
+        return new Chart().Size(640, 380).Title("Regional measurements")
             .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
-            .XLabels(labels).Legend().Legend(l => l.ShowPoints()).DataLabels(false).AddSeries(series);
+            .XLabels(labels).Legend().Legend(l => l.ShowPoints()).DataLabels(false).Series(series);
     }
 
     private static Task<JsonElement> PointLegendStateAsync(IPage page, string selector) => page.Locator(Root).EvaluateAsync<JsonElement>("""

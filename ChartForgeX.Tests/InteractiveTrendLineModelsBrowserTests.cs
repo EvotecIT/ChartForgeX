@@ -21,10 +21,10 @@ public sealed class InteractiveTrendLineModelsBrowserTests {
         var series = ChartSeries.CreateTrendLine(new ChartSeriesId("fitted-source"), "Native polynomial fit",
             new[] { new ChartPoint(-2, 10), new ChartPoint(-1, -2), new ChartPoint(0, 7), new ChartPoint(1, 2), new ChartPoint(2, 18) })
             .TrendLine(options => { options.Model = ChartTrendLineModel.Polynomial; options.Interval = ChartTrendLineIntervalKind.Prediction; });
-        var chart = Chart.Create().Size(900, 500).Legend(false).Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light).AddSeries(series);
+        var chart = new Chart().Size(900, 500).Legend(false).Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light).Series(series);
         var svg = System.Xml.Linq.XDocument.Parse(chart.ToSvg());
         var curve = svg.Descendants().Single(element => (string?)element.Attribute("data-cfx-role") == "trend-line");
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(), width, 650);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(), width, 650);
         var page = session.Page;
         Assert.Equal((string?)curve.Attribute("d"), await page.Locator("[data-cfx-role='trend-line']").First.GetAttributeAsync("d"));
         Assert.Equal(1, await page.Locator("[data-cfx-role='trend-line-interval']").CountAsync());

@@ -137,12 +137,12 @@ public sealed class TopologyReadablePanelTests {
     [Fact]
     public void UnequalPanels_WrapWhenTheEqualColumnRowWouldOverflow() {
         // One wide and one narrow panel: their own widths fit 1,000 px, but an equal-column row would not.
-        var chart = TopologyChart.Create().Id("unequal").Viewport(new TopologyViewport(1000, 600, 24))
+        var chart = new TopologyChart().Id("unequal").Viewport(new TopologyViewport(1000, 600, 24))
             .LayoutMode(TopologyLayoutMode.DenseGrouped).LayoutDirection(TopologyLayoutDirection.LeftToRight)
             .DefaultRenderOptions(new TopologyRenderOptions { ReadableDenseLayout = true, NodeDisplayMode = TopologyNodeDisplayMode.Tile, IncludeLegend = false });
-        chart.AddAutoGroup("wide", "Wide").AddAutoGroup("narrow", "Narrow");
-        for (var i = 0; i < 4; i++) chart.AddAutoNode("w" + i, "Wide " + i, TopologyNodeKind.Server, TopologyHealthStatus.Healthy, "wide", width: 64, height: 40);
-        chart.AddAutoNode("n0", "Narrow", TopologyNodeKind.Server, TopologyHealthStatus.Healthy, "narrow", width: 64, height: 40);
+        chart.Group("wide", "Wide").Group("narrow", "Narrow");
+        for (var i = 0; i < 4; i++) chart.Node("w" + i, "Wide " + i, n => n.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Healthy).GroupId("wide").Width(64).Height(40));
+        chart.Node("n0", "Narrow", n => n.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Healthy).GroupId("narrow").Width(64).Height(40));
         chart.Groups[0].Width = 700;
         var (prepared, svg) = Render(chart, save: false);
 

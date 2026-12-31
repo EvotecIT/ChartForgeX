@@ -15,11 +15,11 @@ public sealed partial class StandaloneViewportBrowserTests {
     [InlineData(true, 375)]
     public async Task WrappedLegendButtonsOwnTheirLabelAndDoNotOverlap(bool dark, int width) {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(400, 400).Legend(l => l.ShowPoints()).DataLabels(false)
+        var chart = new Chart().Size(400, 400).Legend(l => l.ShowPoints()).DataLabels(false)
             .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
             .XLabels("Subscriptions", "Professional services", "Platform support", "Other")
-            .AddSeries(new ChartSeries(new ChartSeriesId("revenue"), "Revenue", ChartSeriesKind.Donut, ChartPoints.FromValues(55, 25, 15, 5)));
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(), width, 812);
+            .Series(new ChartSeries(new ChartSeriesId("revenue"), "Revenue", ChartSeriesKind.Donut, ChartPoints.FromValues(55, 25, 15, 5)));
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(), width, 812);
         var page = session.Page;
         var subscriptions = page.Locator("[data-cfx-role=legend-item]:visible[data-cfx-label='Subscriptions']");
         var other = page.Locator("[data-cfx-role=legend-item]:visible[data-cfx-label='Other']");
@@ -53,8 +53,8 @@ public sealed partial class StandaloneViewportBrowserTests {
             new ChartHierarchyItem("operations", "Operations", "all", .5) };
         var series = sunburst ? ChartSeries.CreateSunburst(new ChartSeriesId("work"), "Allocation", items)
             : ChartSeries.CreateTreemap(new ChartSeriesId("work"), "Allocation", items);
-        var chart = Chart.Create().Size(800, 440).Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Light).AddSeries(series);
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(), 980, 800);
+        var chart = new Chart().Size(800, 440).Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Light).Series(series);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(), 980, 800);
         var page = session.Page;
         await MountAsync(page);
         var original = await page.Locator(".cfx-stage > svg").GetAttributeAsync("viewBox");
@@ -112,7 +112,7 @@ public sealed partial class StandaloneViewportBrowserTests {
     public async Task AnOpenedHierarchyLevelFollowsAThemeSwitch(ChartSeriesKind kind) {
         if (!Enabled) return;
         var html = HierarchyViewPreparationTests.Source(kind, dark: false).ThemeMode(ThemeMode.Auto)
-            .ToInteractiveHtmlPage(options => options.Interaction.Enable(ChartInteractionFeatures.Zoom | ChartInteractionFeatures.HierarchyNavigation));
+            .ToInteractiveHtml(options => options.Interaction.Enable(ChartInteractionFeatures.Zoom | ChartInteractionFeatures.HierarchyNavigation));
         await using var session = await OpenAsync(html, 980, 800);
         var page = session.Page;
         await page.EmulateMediaAsync(new PageEmulateMediaOptions { ColorScheme = ColorScheme.Light });
@@ -146,7 +146,7 @@ public sealed partial class StandaloneViewportBrowserTests {
     public async Task AnOpenedHierarchyLevelKeepsAHostStylesheetsColor(ChartSeriesKind kind) {
         if (!Enabled) return;
         var html = HierarchyViewPreparationTests.Source(kind, dark: false).ThemeMode(ThemeMode.Auto)
-            .ToInteractiveHtmlPage(options => options.Interaction.Enable(ChartInteractionFeatures.Zoom | ChartInteractionFeatures.HierarchyNavigation))
+            .ToInteractiveHtml(options => options.Interaction.Enable(ChartInteractionFeatures.Zoom | ChartInteractionFeatures.HierarchyNavigation))
             .Replace("</head>", "<style>[data-cfx-role$='-mark'] { fill: #7b61e8; }</style></head>", StringComparison.Ordinal);
         await using var session = await OpenAsync(html, 980, 800);
         var page = session.Page;
@@ -164,8 +164,8 @@ public sealed partial class StandaloneViewportBrowserTests {
         if (!Enabled) return;
         var series = new ChartSeries(new ChartSeriesId("requests"), "=Requests", ChartSeriesKind.Line, ChartPoints.FromValues(-2, 7, 4));
         series.ObservationId(1, new ChartObservationId("tuesday"));
-        var chart = Chart.Create().Size(640, 360).XLabels("=1+1", "\t@Tuesday", "-Wednesday").AddSeries(series);
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => {
+        var chart = new Chart().Size(640, 360).XLabels("=1+1", "\t@Tuesday", "-Wednesday").Series(series);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => {
             options.IncludeContextMenu = true; options.Interaction.Enable(ChartInteractionFeatures.Export | ChartInteractionFeatures.Zoom);
         }), 980, 800);
         var page = session.Page;

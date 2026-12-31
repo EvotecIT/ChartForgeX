@@ -13,7 +13,7 @@ public sealed class GraphiteHeatmapLegendTests {
     [InlineData(800, true)]
     public void NumericCaptionsStayWithTheCompactRampAtEachViewport(int width, bool zero) {
         var values = zero ? new[] { 0d, 2, 20, 120 } : new[] { 2d, 20, 120 };
-        var chart = Chart.Create().Size(width, 320).AddHeatmapRow("Events", values)
+        var chart = new Chart().Size(width, 320).HeatmapRow("Events", values)
             .FormatValuesBy(value => value.ToString("0", CultureInfo.InvariantCulture) + " events");
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         var steps = prepared.Regions.Where(region => region.Role == "heatmap-scale-step").ToArray();
@@ -39,10 +39,10 @@ public sealed class GraphiteHeatmapLegendTests {
     [InlineData(false)]
     [InlineData(true)]
     public void ZeroPrecedesRampAndObservedNonZeroRangeUsesValueFormat(bool dark) {
-        var chart = Chart.Create().Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
+        var chart = new Chart().Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
             .Size(640, 320)
             .FormatValuesBy(value => value.ToString("0", CultureInfo.InvariantCulture) + (value == 120 ? "+ events" : " events"))
-            .AddHeatmapRow("Count", new[] { 0d, 2, 20, 120 });
+            .HeatmapRow("Count", new[] { 0d, 2, 20, 120 });
         chart.Options.Heatmap.RelativeScale = true;
         var document = XDocument.Parse(chart.ToSvg());
         var legend = Assert.Single(document.Descendants(), element => (string?)element.Attribute("data-cfx-role") == "heatmap-scale");
@@ -64,7 +64,7 @@ public sealed class GraphiteHeatmapLegendTests {
     [InlineData(0, 0)]
     [InlineData(5, 1)]
     public void LegendDoesNotInventNonZeroBoundsForConstantData(double value, int steps) {
-        var chart = Chart.Create().Size(640, 320).AddHeatmapRow("Count", new[] { value, value });
+        var chart = new Chart().Size(640, 320).HeatmapRow("Count", new[] { value, value });
         var legend = Assert.Single(XDocument.Parse(chart.ToSvg()).Descendants(), element => (string?)element.Attribute("data-cfx-role") == "heatmap-scale");
         var swatches = legend.Descendants().Where(element => (string?)element.Attribute("data-cfx-role") == "heatmap-scale-step").ToArray();
         Assert.Equal(steps, swatches.Length);

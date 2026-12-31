@@ -7,7 +7,7 @@ using ChartForgeX.Primitives;
 
 internal static partial class Program {
     private static void SankeyPaintContracts() {
-        var chart = Chart.Create().Size(390, 460).ShowHeader(false).Legend(false).AddSankey("Packed flows", new[] {
+        var chart = new Chart().Size(390, 460).ShowHeader(false).Legend(false).Sankey("Packed flows", new[] {
             new ChartNode("a", "Received"), new ChartNode("b", "Reviewed")
         }, new[] { new ChartFlowLink("flow", "a", "b", 7) }).Sankey(options => {
             options.FlowColorMode = ChartSankeyFlowColorMode.Gradient; options.LabelStyle = ChartSankeyLabelStyle.Outlined;

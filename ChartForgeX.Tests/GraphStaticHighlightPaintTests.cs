@@ -14,19 +14,19 @@ public sealed class GraphStaticHighlightPaintTests {
     [InlineData(false, 960, 560)]
     [InlineData(true, 1600, 900)]
     public void UnhighlightedFullAndNeighborhoodExportsKeepPlainOutlinesAndWhitePerimeters(bool neighborhood, int width, int height) {
-        var graph = GraphScene.Create("plain-static-graph", "Service connections")
-            .AddNode("a", "API", node => { node.Shape = GraphNodeShape.Box; node.X = 180; node.Y = 180; })
-            .AddNode("b", "Database", node => { node.Shape = GraphNodeShape.Ellipse; node.X = 480; node.Y = 180; })
-            .AddNode("c", "Queue", node => { node.Shape = GraphNodeShape.Diamond; node.X = 680; node.Y = 340; })
-            .AddEdge("ab", "a", "b").AddEdge("bc", "b", "c");
+        var graph = new GraphScene("plain-static-graph", "Service connections")
+            .Node("a", "API", node => { node.Shape = GraphNodeShape.Box; node.X = 180; node.Y = 180; })
+            .Node("b", "Database", node => { node.Shape = GraphNodeShape.Ellipse; node.X = 480; node.Y = 180; })
+            .Node("c", "Queue", node => { node.Shape = GraphNodeShape.Diamond; node.X = 680; node.Y = 340; })
+            .Edge("ab", "a", "b").Edge("bc", "b", "c");
         var stage = neighborhood ? graph.CreateNeighborhood("b") : null;
         void Configure(GraphSceneStaticRenderOptions options) { options.Width = width; options.Height = height; }
-        var svg = graph.ToGraphSvg(stage, Configure);
+        var svg = graph.ToSvg(stage, Configure);
         var background = XDocument.Parse(svg).Descendants().Single(element => (string?)element.Attribute("class") == "cfx-graph-bg");
         Assert.Equal("fill:var(--cfx-color-paper,#ffffff)", (string?)background.Attribute("style"));
         Assert.Null(background.Attribute("stroke"));
         Assert.DoesNotContain("<script", svg, StringComparison.OrdinalIgnoreCase);
-        var raster = RasterImageDecoder.Decode(graph.ToGraphPng(stage, Configure));
+        var raster = RasterImageDecoder.Decode(graph.ToPng(stage, Configure));
         Assert.Equal(width, raster.Width);
         Assert.Equal(height, raster.Height);
         var coloredPerimeter = 0;

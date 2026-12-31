@@ -96,7 +96,7 @@ public sealed partial class VisualTheme {
         typography ?? throw new ArgumentNullException(nameof(typography)), Spacing, SeriesStrokeWidth, MarkerRadius,
         AreaOpacity, BarRadius, GridStrokeWidth, AxisStrokeWidth, CardRadius, CardShadowOpacity, CardShadowColor,
         GaugeStrokeWidth, GaugeBandWidth, PlotRadius, MaximumBarWidth).AttachSeriesDefaults(CopySeriesDefaults())
-        .AttachEffects(_lightEffects, _darkEffects);
+        .AttachEffects(_lightEffects, _darkEffects).AttachCharacter(BarStyle, SeriesStyles);
     /// <summary>Creates a new immutable theme by configuring an independent builder.</summary>
     /// <remarks>The callback cannot mutate this theme. Invalid or throwing callbacks leave the original snapshot intact.</remarks>
     public VisualTheme Configure(Action<VisualThemeBuilder> configure) {

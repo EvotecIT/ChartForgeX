@@ -14,7 +14,7 @@ public sealed class V2CartesianMigrationTests {
     [InlineData(ThemeMode.Light)]
     [InlineData(ThemeMode.Dark)]
     public void StatePaintAndDrawingPriority_PreserveExplicitOverridesAndSeriesIdentity(ThemeMode mode) {
-        var chart = Chart.Create().AddScatter("Danger", Points(3)).AddScatter("Quiet", Points(4)).AddSeries(ChartSeries.CreateScatter(new ChartSeriesId("forecast-data"), "Warning", Points(5)));
+        var chart = new Chart().Scatter("Danger", Points(3)).Scatter("Quiet", Points(4)).Series(ChartSeries.CreateScatter(new ChartSeriesId("forecast-data"), "Warning", Points(5)));
         chart.Series[0].StateRole = ChartSeriesState.Danger;
         chart.Series[1].StateRole = ChartSeriesState.Quiet;
         chart.Series[2].StateRole = ChartSeriesState.Warning;
@@ -44,7 +44,7 @@ public sealed class V2CartesianMigrationTests {
     [InlineData(ChartBarStyle.SegmentedCapsule)]
     public void ExplicitBarTreatments_KeepGeometryPatternsAlphaAndDetachedStyles(ChartBarStyle treatment) {
         var color = ChartColor.FromRgba(60, 120, 180, 128);
-        var chart = Chart.Create().AddBar("Observed", Points(6, -4), color).Axes(false);
+        var chart = new Chart().Bar("Observed", Points(6, -4), color).Axes(false);
         chart.Options.ShowGrid = false;
         chart.Options.Bars.Style = treatment;
         chart.Options.Bars.VisualStyle.CornerRadius = 3;
@@ -76,7 +76,7 @@ public sealed class V2CartesianMigrationTests {
 
     [Fact]
     public void ExplicitLineLayers_UseOnePathAndRetainAlphaAcrossThemeChanges() {
-        var chart = Chart.Create().AddLine("Observed", Points(3, 8, 4), ChartColor.FromRgba(50, 100, 150, 128));
+        var chart = new Chart().Line("Observed", Points(3, 8, 4), ChartColor.FromRgba(50, 100, 150, 128));
         chart.Theme(VisualTheme.Graphite());
         chart.Options.Lines.VisualStyle = ChartLineVisualStyle.Luminous();
         chart.Series[0].StrokeWidth = 4;
@@ -93,7 +93,7 @@ public sealed class V2CartesianMigrationTests {
 
     [Fact]
     public void DirectLineStyleMutation_PreservesAuthoredHaloAcrossThemeChanges() {
-        var chart = Chart.Create().AddLine("Observed", Points(3, 8)).Theme(VisualTheme.Graphite());
+        var chart = new Chart().Line("Observed", Points(3, 8)).Theme(VisualTheme.Graphite());
         chart.Options.Lines.VisualStyle.HaloOpacity = .4;
         chart.Options.Lines.VisualStyle.HaloStrokeExtra = 5;
         var scene = Compile(chart);
@@ -112,8 +112,8 @@ public sealed class V2CartesianMigrationTests {
 
     [Fact]
     public void SecondaryBarStacks_KeepSeparateRangesBaselinesAndFormattedTotals() {
-        var chart = Chart.Create().AddBar("Primary A", Points(4, -3)).AddBar("Secondary A", Points(20, -15))
-            .AddBar("Primary B", Points(6, -7)).AddBar("Secondary B", Points(30, -35)).Axes(false);
+        var chart = new Chart().Bar("Primary A", Points(4, -3)).Bar("Secondary A", Points(20, -15))
+            .Bar("Primary B", Points(6, -7)).Bar("Secondary B", Points(30, -35)).Axes(false);
         chart.Series[1].SecondaryAxis(); chart.Series[3].SecondaryAxis();
         chart.Options.ShowGrid = false;
         chart.Options.Bars.Mode = ChartBarMode.Stacked;
@@ -144,8 +144,8 @@ public sealed class V2CartesianMigrationTests {
 
     [Fact]
     public void SecondaryStackedAreas_StackOnlyTheirOwnAxis_AndPreserveDisconnectedSegments() {
-        var chart = Chart.Create().AddStackedArea("Primary", Points(100, 200)).AddStackedArea("Secondary A", Points(2, -3))
-            .AddStackedArea("Secondary B", new[] { new ChartPoint(1, 4), new ChartPoint(2, -5, true), new ChartPoint(3, -2) }).Axes(false);
+        var chart = new Chart().StackedArea("Primary", Points(100, 200)).StackedArea("Secondary A", Points(2, -3))
+            .StackedArea("Secondary B", new[] { new ChartPoint(1, 4), new ChartPoint(2, -5, true), new ChartPoint(3, -2) }).Axes(false);
         chart.Series[1].SecondaryAxis(); chart.Series[2].SecondaryAxis();
         chart.Options.ShowGrid = false;
         var primary = ChartRange.FromChart(chart);
@@ -167,7 +167,7 @@ public sealed class V2CartesianMigrationTests {
     [InlineData(45)]
     [InlineData(90)]
     public void RotatedExplicitTicks_UseMeasuredSharedSceneTransforms_AndAllKeepsEveryLabel(double angle) {
-        var chart = Chart.Create().AddScatter("Observed", new[] { new ChartPoint(0, 1), new ChartPoint(2, 3) });
+        var chart = new Chart().Scatter("Observed", new[] { new ChartPoint(0, 1), new ChartPoint(2, 3) });
         chart.Options.YAxis.Visible = false;
         chart.Options.XAxis.Bounds(0, 2);
         chart.Options.XAxis.Labels.AddRange(new[] { new ChartAxisLabel(0, "Zero"), new ChartAxisLabel(1, "One"), new ChartAxisLabel(2, "Two") });
@@ -186,7 +186,7 @@ public sealed class V2CartesianMigrationTests {
 
     [Fact]
     public void AllDensity_AllowsExplicitLabelOverlaps_WhileAutomaticDensityReducesThem() {
-        var chart = Chart.Create().AddScatter("Observed", new[] { new ChartPoint(0, 1), new ChartPoint(11, 3) });
+        var chart = new Chart().Scatter("Observed", new[] { new ChartPoint(0, 1), new ChartPoint(11, 3) });
         chart.Options.YAxis.Visible = false;
         chart.Options.XAxis.Bounds(0, 11);
         chart.Options.XAxis.Labels.AddRange(Enumerable.Range(0, 12).Select(index => new ChartAxisLabel(index, "A" + index)));
@@ -204,7 +204,7 @@ public sealed class V2CartesianMigrationTests {
         var series = kind == ChartSeriesKind.Bar
             ? ChartSeries.CreateBar(new ChartSeriesId("observed-data"), "Observed", Points(3, 5))
             : ChartSeries.CreateScatter(new ChartSeriesId("observed-data"), "Observed", Points(3, 5));
-        var chart = Chart.Create().AddSeries(series);
+        var chart = new Chart().Series(series);
         chart.Options.Legend.ShowPoints = true;
         chart.Options.XAxis.Labels.Add(new ChartAxisLabel(1, "First observation"));
         chart.Series[0].PointColor(0, ChartColor.FromHex("#AD376A")).PointFillPattern(0, ChartFillPattern.Crosshatch);
@@ -222,11 +222,11 @@ public sealed class V2CartesianMigrationTests {
 
     [Fact]
     public void HighlightedTicksAndAnnotationLayers_RetainFullSourceDescriptions() {
-        var chart = Chart.Create().AddBar("Observed", Points(3, 6));
+        var chart = new Chart().Bar("Observed", Points(3, 6));
         var highlight = ChartColor.FromHex("#AF356A");
         chart.Options.XAxis.Labels.AddRange(new[] { new ChartAxisLabel(1, "First"), new ChartAxisLabel(2, "Second") });
         chart.HighlightXAxisLabel(1, highlight).HighlightXAxisRange(1, 2, highlight, label: "Full selected interval description");
-        chart.AddAnnotation(new ChartAnnotation(ChartAnnotationKind.HorizontalLine, 4, null, "Complete target description", highlight, 1));
+        chart.Annotation(new ChartAnnotation(ChartAnnotationKind.HorizontalLine, 4, null, "Complete target description", highlight, 1));
         var scene = Compile(chart, measured: true);
         Assert.Contains(scene.Nodes.OfType<VisualSceneText>(), text => text.Role == "axis-x-label" && text.Color.Equals(highlight));
         var bands = scene.Nodes.Select((node, index) => (node, index)).Where(item => item.node is VisualSceneRectangle && item.node.Role == "annotation-band").ToArray();
@@ -240,7 +240,7 @@ public sealed class V2CartesianMigrationTests {
 
     [Fact]
     public void MarkerModesAndSparkline_KeepSourceSemanticsWhenVisibleMarkersAreSuppressed() {
-        var chart = Chart.Create().AddLine("Observed", Points(3, 8, 4));
+        var chart = new Chart().Line("Observed", Points(3, 8, 4));
         // No lone last-point dot unless that point is labelled (design rule 5).
         Assert.Empty(Compile(chart).Nodes.OfType<VisualSceneEllipse>());
         chart.Options.Lines.MarkerMode = ChartLineMarkerMode.All;

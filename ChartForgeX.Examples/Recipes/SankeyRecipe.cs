@@ -28,6 +28,6 @@ public static class SankeyRecipe {
                 .NodeState("review", ChartSeriesState.Warning)
                 .NodeState("rejected", ChartSeriesState.Danger);
         }
-        return Chart.Create().AddSeries(requests);
+        return new Chart().Series(requests);
     }
 }

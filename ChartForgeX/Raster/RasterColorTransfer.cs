@@ -2,7 +2,7 @@ using System;
 
 namespace ChartForgeX.Raster;
 
-/// <summary>The incumbent sRGB decode table, shared without changing COLR conversion or final rounding.</summary>
+/// <summary>The one sRGB transfer function, shared by compositing, colour fonts and contrast.</summary>
 internal static class RasterColorTransfer {
     private static readonly double[] Table = CreateLinearTable();
     private static double[] CreateLinearTable() {

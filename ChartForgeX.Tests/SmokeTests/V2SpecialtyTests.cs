@@ -56,8 +56,8 @@ public sealed class V2SpecialtyTests {
     [Fact]
     public void PictorialWrapsUnitsRetainsStylesAndReportsFixedViewportOverflowWithoutLosingValues() {
         var color = ChartColor.FromHex("#2468AC");
-        var chart = Chart.Create().Pictorial(p => p.Columns(2).ValuePerSymbol(1).EmptyOpacity(.3))
-            .AddPictorial("People", new[] { new ChartPictorialItem("A", 3.5, color) }, ChartPictorialShape.Person);
+        var chart = new Chart().Pictorial(p => p.Columns(2).ValuePerSymbol(1).EmptyOpacity(.3))
+            .Pictorial("People", new[] { new ChartPictorialItem("A", 3.5, color) }, ChartPictorialShape.Person);
         chart.Series[0].PointFillPattern(0, ChartFillPattern.DiagonalForward);
         chart.Series[0].PointDataLabelStyle(0, style => style.Color(ChartColor.FromHex("#AB1234")));
         var scene = Compile(chart);
@@ -80,8 +80,8 @@ public sealed class V2SpecialtyTests {
 
     [Fact]
     public void RotatedWordCloudUsesActualStyledMetricsAndRetainsLimitedAndZeroWeightTerms() {
-        var chart = Chart.Create().WordCloud(w => w.Angles(new double[] { 90 }).MaxTerms(1).FontRange(16, 40))
-            .AddWordCloud("Words", new[] { new ChartWordCloudItem("office ffi", 80), new ChartWordCloudItem("Limited", 40), new ChartWordCloudItem("Zero", 0) });
+        var chart = new Chart().WordCloud(w => w.Angles(new double[] { 90 }).MaxTerms(1).FontRange(16, 40))
+            .WordCloud("Words", new[] { new ChartWordCloudItem("office ffi", 80), new ChartWordCloudItem("Limited", 40), new ChartWordCloudItem("Zero", 0) });
         chart.Series[0].PointDataLabelStyle(0, style => style.FontWeight(900).Italic().TextCase(TextCaseTransform.Uppercase));
         var scene = Compile(chart);
         var text = Assert.Single(scene.Nodes.OfType<VisualSceneText>(), node => node.Role == "word-cloud-text");
@@ -100,7 +100,7 @@ public sealed class V2SpecialtyTests {
     [Fact]
     public void CompactWordCloudReportsUnplacedSourceAndPreparedExportsDetachFromMutableInputs() {
         var full = new string('W', 120);
-        var chart = Chart.Create().WordCloud(w => w.FontRange(12, 18)).AddWordCloud("Words", new[] { new ChartWordCloudItem(full, 8) });
+        var chart = new Chart().WordCloud(w => w.FontRange(12, 18)).WordCloud("Words", new[] { new ChartWordCloudItem(full, 8) });
         var scene = Compile(chart, new ChartRect(0, 0, 60, 40));
         Assert.Empty(scene.Nodes.OfType<VisualSceneText>());
         Assert.Contains(scene.Diagnostics, diagnostic => diagnostic.Code == "word-cloud.overflow");
@@ -116,8 +116,8 @@ public sealed class V2SpecialtyTests {
 
     [Fact]
     public void FunnelZeroSlotsAndRatiosRetainTheirSourceSemanticsAndExplicitStyle() {
-        var chart = Chart.Create().DataLabels().XLabels("Initial", "Empty", "Reopened")
-            .AddFunnel("Stages", new[] { new ChartPoint(1, 100), new ChartPoint(2, 0), new ChartPoint(3, 40) });
+        var chart = new Chart().DataLabels().XLabels("Initial", "Empty", "Reopened")
+            .Funnel("Stages", new[] { new ChartPoint(1, 100), new ChartPoint(2, 0), new ChartPoint(3, 40) });
         var color = ChartColor.FromHex("#2468AC"); chart.Series[0].PointColor(0, color);
         var scene = Compile(chart);
         var stages = scene.Nodes.OfType<VisualSceneGroup>().Where(group => group.Role == "funnel-stage").ToArray();
@@ -136,8 +136,8 @@ public sealed class V2SpecialtyTests {
         Assert.DoesNotContain(Compile(chart).Nodes, node => node.Role is "funnel-label" or "funnel-ratio");
     }
 
-    private static Chart Pictorial(ChartPictorialShape shape, double value) => Chart.Create().Pictorial(p => p.Columns(1).Max(1).ShowValues(false).EmptyOpacity(0))
-        .AddPictorial("Symbols", new[] { new ChartPictorialItem("", value, ChartColor.FromHex("#DE2738")) }, shape);
+    private static Chart Pictorial(ChartPictorialShape shape, double value) => new Chart().Pictorial(p => p.Columns(1).Max(1).ShowValues(false).EmptyOpacity(0))
+        .Pictorial("Symbols", new[] { new ChartPictorialItem("", value, ChartColor.FromHex("#DE2738")) }, shape);
 
     private static VisualScene Compile(Chart chart, ChartRect? bounds = null) {
         var plot = bounds ?? new ChartRect(0, 0, 320, 180); var context = new VisualRenderContext();

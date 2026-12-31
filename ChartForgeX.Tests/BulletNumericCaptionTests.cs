@@ -85,9 +85,9 @@ public sealed class BulletNumericCaptionTests {
     private static string Format(double value) => value.ToString("0.0000", CultureInfo.InvariantCulture);
 
     private static Chart Create() {
-        var chart = Chart.Create().DataLabels().ValueFormat(ChartValueFormat.Number("0.0000", CultureInfo.InvariantCulture));
+        var chart = new Chart().DataLabels().ValueFormat(ChartValueFormat.Number("0.0000", CultureInfo.InvariantCulture));
         for (var index = 0; index < Values.Length; index++)
-            chart.AddBullet("Regional service " + (index + 1), Values[index], 9500.125, 0, 10000, new[] { 4000d, 8000 });
+            chart.Bullet("Regional service " + (index + 1), Values[index], 9500.125, 0, 10000, new[] { 4000d, 8000 });
         return chart;
     }
 

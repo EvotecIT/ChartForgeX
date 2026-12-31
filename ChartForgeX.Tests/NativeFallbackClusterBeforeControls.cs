@@ -40,9 +40,9 @@ public sealed class NativeFallbackClusterBeforeControls : IDisposable {
         var series = new ChartSeries(new ChartSeriesId("parts"), "H", donut ? ChartSeriesKind.Donut : ChartSeriesKind.Pie,
             new[] { new ChartPoint(1, value), new ChartPoint(2, 25), new ChartPoint(3, 10) })
             .ObservationIds(new[] { new ChartObservationId("primary"), new ChartObservationId("second"), new ChartObservationId("third") });
-        var chart = Chart.Create().Size(760, 420).FontFamily(Primary + ", " + Fallback).Legend(false).DataLabels(true)
+        var chart = new Chart().Size(760, 420).FontFamily(Primary + ", " + Fallback).Legend(false).DataLabels(true)
             .Pie(p => p.ShowCenterLabel(false).SliceLabelContent(ChartPieSliceLabelContent.Label)).DataLabels(d => d.Placement(ChartDataLabelPlacement.Inside))
-            .XLabels(fallback ? "H" + char.ConvertFromUtf32(OpenTypeTestFonts.PrivateUseCharacter) : "HH", "OH", "HO").AddSeries(series);
+            .XLabels(fallback ? "H" + char.ConvertFromUtf32(OpenTypeTestFonts.PrivateUseCharacter) : "HH", "OH", "HO").Series(series);
         chart.Options.Pie.MaxSlices = 8; return chart;
     }
     public void Dispose() { FontRegistry.Clear(); _ = BrowserProofFonts.Family; }

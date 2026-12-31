@@ -14,10 +14,10 @@ public sealed class NativeTopologyCssPaintTests {
     [InlineData("#CC224400", 0, "0%", 0)]
     [InlineData("#CC224400", .5, "50%", 0)]
     public void VariableOpacityUsesTheAuthoredFactorIndependentlyOfFallbackAlpha(string fallback, double opacity, string percentage, int expectedAlpha) {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(480, 240, 20)).Legend((TopologyLegend?)null)
-            .AddNode("source", "Source", 40, 90, width: 80, height: 50)
-            .AddNode("target", "Target", 340, 90, width: 80, height: 50)
-            .AddEdge("route", "source", "target", routing: TopologyEdgeRouting.Straight)
+        var chart = new TopologyChart().Viewport(new TopologyViewport(480, 240, 20)).Legend((TopologyLegend?)null)
+            .Node("source", "Source", 40, 90, n => n.Width(80).Height(50))
+            .Node("target", "Target", 340, 90, n => n.Width(80).Height(50))
+            .Edge("route", "source", "target", n => n.Routing(TopologyEdgeRouting.Straight))
             .UpdateEdge("route", e => e.Color(ChartColorText.Parse("var(--relationship, " + fallback + ")")))
             .EdgeStroke("route", opacity: opacity);
         var prepared = chart.Prepare(new TopologyRenderOptions { IncludeLegend = false, IncludeNodeLabels = false }.EdgeVisualStyle(ChartLineVisualStyle.Plain()));
@@ -31,10 +31,10 @@ public sealed class NativeTopologyCssPaintTests {
 
     [Fact]
     public void AuthoredVariablePaintRetainsItsLiteralRasterFallbackOnRoutesAndMarkers() {
-        var chart = TopologyChart.Create().Id("variable-route").Viewport(new TopologyViewport(480, 240, 20)).Legend((TopologyLegend?)null)
-            .AddNode("source", "Source", 40, 90, width: 80, height: 50)
-            .AddNode("target", "Target", 340, 90, width: 80, height: 50)
-            .AddEdge("route", "source", "target", routing: TopologyEdgeRouting.Straight)
+        var chart = new TopologyChart().Id("variable-route").Viewport(new TopologyViewport(480, 240, 20)).Legend((TopologyLegend?)null)
+            .Node("source", "Source", 40, 90, n => n.Width(80).Height(50))
+            .Node("target", "Target", 340, 90, n => n.Width(80).Height(50))
+            .Edge("route", "source", "target", n => n.Routing(TopologyEdgeRouting.Straight))
             .UpdateEdge("route", e => e.Color(ChartColorText.Parse("var(--relationship, #CC224480)")))
             .EdgeStroke("route", opacity: .5)
             .UpdateEdge("route", e => e.SourceMarker(TopologyMarkerKind.Circle).TargetMarker(TopologyMarkerKind.Diamond));

@@ -24,7 +24,7 @@ public static class VisNetworkMigration {
         var options = ReadObject(input.OptionsJson, "options", report);
         var nodes = ReadArray(input.NodesJson, "nodes", report);
         var edges = ReadArray(input.EdgesJson, "edges", report);
-        var graph = VisNetworkGraph.Create();
+        var graph = new VisNetworkGraph();
         var items = VisNetworkMigrationItems.Read(graph, nodes, edges, options, report);
         var scene = graph.ToGraphScene(id, title);
         items.ApplyTo(scene);

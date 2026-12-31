@@ -98,7 +98,7 @@ public sealed class RadialFiniteFractionTests {
 
     [Fact]
     public void AutomaticExtremeCaptionsStayBoundedWhileAuthoredFormatsRemainAuthoritative() {
-        var options = Chart.Create().Options;
+        var options = new Chart().Options;
         foreach (var value in new[] { 1e308, -1e308, double.MaxValue }) {
             var text = options.ValueFormat.Format(value);
             Assert.InRange(text.Length, 1, 24);
@@ -113,10 +113,10 @@ public sealed class RadialFiniteFractionTests {
 
     private static Chart Create(ChartSeriesKind kind, params double[] values) {
         var points = values.Select((value, index) => new ChartPoint(index + 1, value)).ToArray();
-        var chart = Chart.Create().Size(500, 340);
-        if (kind == ChartSeriesKind.Pie) return chart.AddPie("Parts", points);
-        if (kind == ChartSeriesKind.Donut) return chart.AddDonut("Parts", points);
-        return chart.AddPolarArea("Parts", points);
+        var chart = new Chart().Size(500, 340);
+        if (kind == ChartSeriesKind.Pie) return chart.Pie("Parts", points);
+        if (kind == ChartSeriesKind.Donut) return chart.Donut("Parts", points);
+        return chart.PolarArea("Parts", points);
     }
 
     private static XElement Center(XDocument document) => document.Descendants().Single(element => (string?)element.Attribute("data-cfx-role") == "donut-center");

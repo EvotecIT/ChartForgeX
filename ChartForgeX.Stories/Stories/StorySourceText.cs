@@ -105,11 +105,11 @@ public sealed class StorySourceText {
         new StorySourceText(text) { Language = language ?? string.Empty };
 
     /// <summary>Adds one ordered syntax span.</summary>
-    public StorySourceText AddSpan(int start, int length, StorySyntaxKind kind) =>
-        AddSpan(new StorySourceSpan(start, length, kind));
+    public StorySourceText Span(int start, int length, StorySyntaxKind kind) =>
+        Span(new StorySourceSpan(start, length, kind));
 
     /// <summary>Adds one ordered syntax span.</summary>
-    public StorySourceText AddSpan(StorySourceSpan span) {
+    public StorySourceText Span(StorySourceSpan span) {
         if (span.End > Text.Length) throw new ArgumentOutOfRangeException(nameof(span), "Syntax spans must stay within the source text.");
         if (_spans.Count > 0 && span.Start < _spans[_spans.Count - 1].End) {
             throw new ArgumentException("Syntax spans must be ordered and cannot overlap.", nameof(span));

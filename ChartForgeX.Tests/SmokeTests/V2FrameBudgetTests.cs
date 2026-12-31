@@ -40,7 +40,7 @@ public sealed class V2FrameBudgetTests {
 
     [Fact]
     public void AsymmetricPaddingControlsEachFrameEdgeAndScalarLayoutsRemainEquivalent() {
-        var chart = Chart.Create().AddLine("Values", new[] { new ChartPoint(0, 1), new ChartPoint(1, 2) });
+        var chart = new Chart().Line("Values", new[] { new ChartPoint(0, 1), new ChartPoint(1, 2) });
         var edges = new ChartPadding(11, 17, 29, 37);
         var layout = new VisualLayoutOptions(new VisualSize(320, 240), edges);
         var prepared = chart.Prepare(new VisualRenderContext(layout, frame: new VisualFrame(showLegend: false, showSurface: true)));
@@ -61,7 +61,7 @@ public sealed class V2FrameBudgetTests {
         var headings = frame.WithHeadings("Other", "Subtitle");
         Assert.Equal(1, headings.LegendMaximumRows); Assert.Equal(.4, headings.LegendMaximumHeightFraction);
         Assert.True(headings.ShowCard);
-        var grid = ChartGrid.Create().Columns(1).Add(ManySeries());
+        var grid = new ChartGrid().Columns(1).Add(ManySeries());
         var prepared = grid.Prepare(new VisualRenderContext(new VisualLayoutOptions(new VisualSize(320, 300), new ChartPadding(10, 20, 30, 40)), frame: frame));
         Assert.Single(ByRole(XDocument.Parse(prepared.ToSvg()), "legend-entry"));
         Assert.Contains(prepared.Regions, region => region.Label != null && region.Label.Contains("6 more entries"));
@@ -73,7 +73,7 @@ public sealed class V2FrameBudgetTests {
     [InlineData(false, true)]
     [InlineData(true, true)]
     public void ExplicitCardAndContentSurfaceRemainIndependentOnTransparentCanvas(bool card, bool surface) {
-        var chart = Chart.Create().AddLine("Value", new[] { new ChartPoint(0, 1), new ChartPoint(1, 2) });
+        var chart = new Chart().Line("Value", new[] { new ChartPoint(0, 1), new ChartPoint(1, 2) });
         var context = new VisualRenderContext(new VisualLayoutOptions(new VisualSize(320, 240)),
             frame: new VisualFrame(showLegend: false, showSurface: surface, transparentBackground: true, showCard: card));
         var prepared = chart.Prepare(context); var document = XDocument.Parse(prepared.ToSvg());
@@ -97,8 +97,8 @@ public sealed class V2FrameBudgetTests {
     }
 
     private static Chart ManySeries() {
-        var chart = Chart.Create();
-        for (var index = 0; index < 6; index++) chart.AddLine("A long descriptive series label " + index, new[] { new ChartPoint(0, index), new ChartPoint(1, index + 1) });
+        var chart = new Chart();
+        for (var index = 0; index < 6; index++) chart.Line("A long descriptive series label " + index, new[] { new ChartPoint(0, index), new ChartPoint(1, index + 1) });
         return chart;
     }
     private static XElement[] ByRole(XDocument document, string role) => document.Descendants().Where(element => (string?)element.Attribute("data-cfx-role") == role).ToArray();

@@ -14,12 +14,12 @@ public sealed class InteractiveNestedTargetBrowserTests {
     [InlineData(true, 360)]
     public async Task NestedAuthoredTargetsSelectOnceWhileTheirDecorationsStayWithTheirOwner(bool dark, int width) {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(width, 320).Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
-            .AddTree("Teams", new[] { new ChartNode("teams", "All teams"), new ChartNode("north", "Support"), new ChartNode("south", "Support") },
+        var chart = new Chart().Size(width, 320).Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
+            .Tree("Teams", new[] { new ChartNode("teams", "All teams"), new ChartNode("north", "Support"), new ChartNode("south", "Support") },
                 new[] { new ChartTreeLink("teams", "north", 5), new ChartTreeLink("teams", "south", 8) });
         // A host can retain nested source groups in its SVG. Keep the actual renderer's marks,
         // geometry and facts; only put the children beneath their authored parent before binding.
-        var html = chart.ToInteractiveHtmlPage();
+        var html = chart.ToInteractiveHtml();
         var start = html.IndexOf("<svg", StringComparison.Ordinal); var end = html.IndexOf("</svg>", start, StringComparison.Ordinal) + 6;
         var svg = XElement.Parse(html.Substring(start, end - start));
         var nodes = svg.Descendants().Where(node => node.Attribute("data-cfx-node") != null).ToDictionary(node => (string)node.Attribute("data-cfx-node")!);

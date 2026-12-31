@@ -60,7 +60,7 @@ foreach (var mode in modes) foreach (var variant in new[] { "wide", "compact" })
         if (ReadInt32(png, 16) != block.Options.Size.Width || ReadInt32(png, 20) != block.Options.Size.Height)
             throw new InvalidOperationException("Native Wardley recipe changed its output dimensions.");
         File.WriteAllText(Path.Combine(output, id + ".svg"), svg); File.WriteAllBytes(Path.Combine(output, id + ".png"), png);
-        File.WriteAllText(Path.Combine(output, id + ".html"), block.ToHtmlPage()); File.WriteAllText(Path.Combine(output, id + ".csharp.txt"), ExampleRecipeSource.EmitWardley(variant, mode));
+        File.WriteAllText(Path.Combine(output, id + ".html"), block.ToHtml()); File.WriteAllText(Path.Combine(output, id + ".csharp.txt"), ExampleRecipeSource.EmitWardley(variant, mode));
         results.Add(new(id, nameof(WardleyDepthRecipe), variant, mode.ToString(), block.Options.Size.Width, block.Options.Size.Height, true, 0, Array.Empty<RecipeSeries>(), null));
     } catch (Exception error) { results.Add(new(id, nameof(WardleyDepthRecipe), variant, mode.ToString(), 0, 0, false, 0, Array.Empty<RecipeSeries>(), error.Message)); }
 }

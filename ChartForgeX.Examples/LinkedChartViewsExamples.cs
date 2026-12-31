@@ -19,8 +19,8 @@ public static class LinkedChartViewsExamples {
         var path = Path.Combine(output, "graphite-" + (dark ? "dark" : "light") + "-linked-chart-views");
         File.WriteAllText(path + ".html", CreatePage(dark));
         var chart = CreateTimeChart(dark);
-        chart.SaveSvg(path + ".svg");
-        chart.SavePng(path + ".png");
+        chart.Save(path + ".svg");
+        chart.Save(path + ".png");
     }
 
     /// <summary>Creates a self-contained time-range and service-summary example.</summary>
@@ -48,7 +48,7 @@ public static class LinkedChartViewsExamples {
         windows["empty"] = CreateTotalsChart(0, -1, dark).ToInteractiveHtmlFragmentWithoutAssets(options =>
             Configure(options, "linked-totals", "linked-totals-empty"));
         var days = Enumerable.Range(0, Api.Length).Select(day => FirstDay.AddDays(day).ToString("O")).ToArray();
-        var page = CreateTimeChart(dark).ToInteractiveHtmlPage(ConfigureTime);
+        var page = CreateTimeChart(dark).ToInteractiveHtml(ConfigureTime);
         var timeDrawing = CreateTimeChart(dark).ToInteractiveHtmlFragmentWithoutAssets(ConfigureTime);
         var summary = CreateTotalsChart(0, Api.Length - 1, dark).ToInteractiveHtmlFragmentWithoutAssets(ConfigureTotals);
         var controls = "<div class='linked-controls'><button type='button' id='linked-reset'>Show every day</button>"
@@ -118,7 +118,7 @@ public static class LinkedChartViewsExamples {
         return Frame(dark).Title("Requests over time")
             .Subtitle("Choose Brush, then drag across the dates to update the totals")
             .XAxis(x => x.TimeScale(timeZone: TimeZoneInfo.Utc, showTimeZone: true, label: "UTC"))
-            .AddSeries(Series("api", "API", Api)).AddSeries(Series("worker", "Worker", Worker));
+            .Series(Series("api", "API", Api)).Series(Series("worker", "Worker", Worker));
     }
 
     private static Chart CreateTotalsChart(int first, int last, bool dark) {
@@ -130,10 +130,10 @@ public static class LinkedChartViewsExamples {
             .ObservationId(1, new ChartObservationId("worker-total"));
         return Frame(dark).Title("Requests by service")
             .Subtitle("Select a service to highlight its readings above; Escape clears the selection")
-            .XLabels("API", "Worker").AddSeries(series);
+            .XLabels("API", "Worker").Series(series);
     }
 
-    private static Chart Frame(bool dark) => Chart.Create().Size(800, 360)
+    private static Chart Frame(bool dark) => new Chart().Size(800, 360)
         .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
         .FontFamily(ExampleTypography.FontFamily)
         .YAxis(y => y.Title("Requests")).DataLabels(false);

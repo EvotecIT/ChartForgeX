@@ -17,8 +17,8 @@ public sealed class TimeAxisFormatterClosureTests {
     public void AuthoredFormatterExceptionsFromFineCalendarCandidatesEscapePreparation(bool overflow) {
         var failure = overflow ? (Exception)new OverflowException("Authored clock overflow") : new ArgumentException("Authored clock argument");
         var failed = false;
-        var chart = Chart.Create().Size(960, 360).ShowHeader(false).Legend(false).XAxis(x => x.TimeScale())
-            .AddLine("Readings", new[] { new ChartPoint(Start, 10), new ChartPoint(Start.AddDays(4), 20) })
+        var chart = new Chart().Size(960, 360).ShowHeader(false).Legend(false).XAxis(x => x.TimeScale())
+            .Line("Readings", new[] { new ChartPoint(Start, 10), new ChartPoint(Start.AddDays(4), 20) })
             .XAxis(axis => {
                 axis.Bounds(Start.ToOADate(), Start.AddDays(4).ToOADate());
                 axis.LabelDensity = ChartLabelDensity.Dense;
@@ -45,8 +45,8 @@ public sealed class TimeAxisFormatterClosureTests {
     [InlineData(true)]
     public void GanttClockCallbacksRetainSubdayTicksAcrossMultiDayWindows(bool useValueFormat) {
         Func<double, string> clock = value => DateTime.FromOADate(value).ToString("HH:mm", CultureInfo.InvariantCulture);
-        var chart = Chart.Create().Size(960, 360).ShowHeader(false).Legend(false)
-            .Raster(p => p.FontPath(Font())).AddGanttTask("Window", Start, Start.AddDays(2)).XAxis(axis => {
+        var chart = new Chart().Size(960, 360).ShowHeader(false).Legend(false)
+            .Raster(p => p.FontPath(Font())).GanttTask("Window", Start, Start.AddDays(2)).XAxis(axis => {
                 if (useValueFormat) axis.ValueFormat(ChartValueFormat.Custom(clock));
                 else axis.LabelBy(clock);
             });
@@ -97,8 +97,8 @@ public sealed class TimeAxisFormatterClosureTests {
     [InlineData(ThemeMode.Light)]
     [InlineData(ThemeMode.Dark)]
     public void CartesianDateCallbacksUseTheSameAutomaticPrecisionPolicy(ThemeMode mode) {
-        var chart = Chart.Create().Size(960, 360).ShowHeader(false).Legend(false).Raster(p => p.FontPath(Font())).ThemeMode(mode)
-            .XAxis(x => x.TimeScale()).AddLine("Readings", new[] { new ChartPoint(Start, 10), new ChartPoint(Start.AddDays(4), 20) })
+        var chart = new Chart().Size(960, 360).ShowHeader(false).Legend(false).Raster(p => p.FontPath(Font())).ThemeMode(mode)
+            .XAxis(x => x.TimeScale()).Line("Readings", new[] { new ChartPoint(Start, 10), new ChartPoint(Start.AddDays(4), 20) })
             .XAxis(axis => {
                 axis.Bounds(Start.ToOADate(), Start.AddDays(4).ToOADate());
                 axis.LabelBy(value => DateTime.FromOADate(value).ToString("ddd dd MMM", CultureInfo.InvariantCulture));
@@ -116,8 +116,8 @@ public sealed class TimeAxisFormatterClosureTests {
     [InlineData(false)]
     [InlineData(true)]
     public void AuthoredFixedIntervalsAndAllDensityKeepTheirRepeatedDateCaptions(bool fixedInterval) {
-        var chart = Chart.Create().Size(1600, 360).ShowHeader(false).Legend(false).Raster(p => p.FontPath(Font()))
-            .AddGanttTask("Window", Start, Start.AddDays(2))
+        var chart = new Chart().Size(1600, 360).ShowHeader(false).Legend(false).Raster(p => p.FontPath(Font()))
+            .GanttTask("Window", Start, Start.AddDays(2))
             .XAxis(axis => axis.LabelBy(value => DateTime.FromOADate(value).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)));
         if (fixedInterval) chart.Gantt(g => g.TickInterval(new ChartTimeTickInterval(ChartTimeTickUnit.Hour, 12)));
         else chart.XAxis(axis => axis.LabelDensity = ChartLabelDensity.All);

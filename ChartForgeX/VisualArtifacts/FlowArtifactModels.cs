@@ -147,18 +147,22 @@ public sealed partial class FlowArtifact {
     /// <summary>Gets metadata for host adapters and exporters.</summary>
     public Dictionary<string, string> Metadata { get; } = new(StringComparer.Ordinal);
 
-    /// <summary>Creates a new flow artifact.</summary>
-    public static FlowArtifact Create(string id) => new() { Id = id };
+    /// <summary>Creates an empty instance to fill in.</summary>
+    public FlowArtifact() { }
+
+    /// <summary>Creates a flow with a stable identifier.</summary>
+    /// <param name="id">The identifier.</param>
+    public FlowArtifact(string id) { Id = id; }
 
     /// <summary>Adds a flow lane.</summary>
-    public FlowArtifact AddLane(string id, string label, Tone tone = default, ChartColor? color = null) {
+    public FlowArtifact Lane(string id, string label, Tone tone = default, ChartColor? color = null) {
         if (ContainsLane(id)) throw new ArgumentException("Flow lane ids must be unique.", nameof(id));
         _lanes.Add(new FlowArtifactLane(id, label) { Tone = tone, Color = color });
         return this;
     }
 
     /// <summary>Adds a flow step.</summary>
-    public FlowArtifact AddStep(string id, string label, FlowArtifactStepKind kind = FlowArtifactStepKind.Step, string? laneId = null, Tone tone = default) {
+    public FlowArtifact Step(string id, string label, FlowArtifactStepKind kind = FlowArtifactStepKind.Step, string? laneId = null, Tone tone = default) {
         if (ContainsStep(id)) throw new ArgumentException("Flow step ids must be unique.", nameof(id));
         _steps.Add(new FlowArtifactStep(id, label, kind) { LaneId = laneId, Tone = tone });
         return this;
@@ -175,7 +179,7 @@ public sealed partial class FlowArtifact {
     }
 
     /// <summary>Adds a flow connector.</summary>
-    public FlowArtifact AddConnector(string sourceId, string targetId, string label = "", FlowArtifactConnectorKind kind = FlowArtifactConnectorKind.Flow, VisualLinkDirection direction = VisualLinkDirection.Forward, Tone tone = default, ChartColor? color = null) {
+    public FlowArtifact Connector(string sourceId, string targetId, string label = "", FlowArtifactConnectorKind kind = FlowArtifactConnectorKind.Flow, VisualLinkDirection direction = VisualLinkDirection.Forward, Tone tone = default, ChartColor? color = null) {
         if (!ContainsStep(sourceId)) throw new ArgumentException("Flow connector source step does not exist: " + sourceId + ".", nameof(sourceId));
         if (!ContainsStep(targetId)) throw new ArgumentException("Flow connector target step does not exist: " + targetId + ".", nameof(targetId));
         var id = sourceId + "-" + targetId + "-" + (_connectors.Count + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);

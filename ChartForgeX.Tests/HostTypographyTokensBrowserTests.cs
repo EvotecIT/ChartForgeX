@@ -19,10 +19,10 @@ public sealed class HostTypographyTokensBrowserTests {
     [InlineData(true)]
     public async Task OpenTooltipFollowsCanonicalHostLineHeightWhenLegacyAliasRemainsUnchanged(bool dark) {
         if (!BrowserTestPrerequisites.IsEnabled()) return;
-        var chart = Chart.Create().Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
+        var chart = new Chart().Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
             .Size(600, 320).XLabels("Monday", "Tuesday")
-            .AddLine("Requests", ChartPoints.FromValues(11d, 18d));
-        var html = chart.ToInteractiveHtmlPage().Replace("</head>", """
+            .Line("Requests", ChartPoints.FromValues(11d, 18d));
+        var html = chart.ToInteractiveHtml().Replace("</head>", """
             <style>:root {
               --hfx-type-small-size:13px;
               --hfx-type-small-line-height:1.4;

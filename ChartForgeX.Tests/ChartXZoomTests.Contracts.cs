@@ -9,10 +9,10 @@ public sealed partial class ChartXZoomTests {
     [Fact]
     public void PreparedXZoomKeepsSecondaryThresholdsOnTheirOwnScale() {
         var chart = Bare().YAxis(y => y.Bounds(0, 20)).SecondaryYAxis(y => y.Bounds(0, 200))
-            .AddLine("Requests", new[] { new ChartPoint(0, 2), new ChartPoint(10, 8) })
-            .AddLine("Latency", new[] { new ChartPoint(0, 40), new ChartPoint(10, 60) })
-            .AddHorizontalLine(100, ChartAxisSide.Secondary, "Latency limit")
-            .AddHorizontalBand(120, 160, ChartAxisSide.Secondary, "Critical latency");
+            .Line("Requests", new[] { new ChartPoint(0, 2), new ChartPoint(10, 8) })
+            .Line("Latency", new[] { new ChartPoint(0, 40), new ChartPoint(10, 60) })
+            .HorizontalLine(100, ChartAxisSide.Secondary, "Latency limit")
+            .HorizontalBand(120, 160, ChartAxisSide.Secondary, "Critical latency");
         chart.Series[1].SecondaryAxis();
 
         var view = chart.PrepareXZoom(Context(), new ChartXZoomLevels(1, 2)).At(1, .5);
@@ -44,7 +44,7 @@ public sealed partial class ChartXZoomTests {
             .ObservationIds(new[] { new ChartObservationId("zero"), new ChartObservationId("five"), new ChartObservationId("ten") })
             .MarkOptions(new ChartMarkOptions(href: "#series", cssClass: "series-hooks"));
         if (step) series.Interpolation(ChartInterpolation.Step);
-        var chart = Bare().XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 10)).AddSeries(series);
+        var chart = Bare().XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 10)).Series(series);
         chart.Options.XAxis.Reversed = step;
         var bank = chart.PrepareXZoom(Context(), new ChartXZoomLevels(1, 2));
         chart.ClearSeries();
@@ -73,8 +73,8 @@ public sealed partial class ChartXZoomTests {
     [InlineData("secondary-y")]
     public void BankRejectsInteriorRuleCrossingsRatherThanFreezingTheirMotion(string slot) {
         var chart = Bare().XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 10))
-            .AddLine("Primary", new[] { new ChartPoint(0, 2), new ChartPoint(10, 8) })
-            .AddLine("Secondary", new[] { new ChartPoint(0, 4), new ChartPoint(10, 6) });
+            .Line("Primary", new[] { new ChartPoint(0, 2), new ChartPoint(10, 8) })
+            .Line("Secondary", new[] { new ChartPoint(0, 4), new ChartPoint(10, 6) });
         chart.Series[1].SecondaryAxis();
         var axis = slot == "x" ? chart.Options.XAxis : slot == "y" ? chart.Options.YAxis : chart.Options.SecondaryYAxis;
         axis.RuleCrossAt = 5;
@@ -87,7 +87,7 @@ public sealed partial class ChartXZoomTests {
     [InlineData(4)]
     public void MagnifiedTrackRetainsIntegerTickPositions(double factor) {
         var chart = Bare().XAxis(x => x.Bounds(0, 1).IntegerTicks())
-            .AddLine("Counts", new[] { new ChartPoint(0, 2), new ChartPoint(1, 8) });
+            .Line("Counts", new[] { new ChartPoint(0, 2), new ChartPoint(1, 8) });
         var bank = chart.PrepareXZoom(Context(), factor == 1 ? new ChartXZoomLevels(1) : new ChartXZoomLevels(1, factor));
         Assert.All(bank.Bank[^1].Ticks, tick => Assert.Equal(Math.Truncate(tick), tick));
         Assert.Equal(new[] { 0d, 1d }, bank.Bank[^1].Ticks);
@@ -114,7 +114,7 @@ public sealed partial class ChartXZoomTests {
             _ => ChartFill.Pattern(image, 2, 2)
         };
         var chart = Bare().XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 10))
-            .AddLine("Observed", new[] { new ChartPoint(5, 5) }, Blue).AddHorizontalLine(5, "Fixed reference");
+            .Line("Observed", new[] { new ChartPoint(5, 5) }, Blue).HorizontalLine(5, "Fixed reference");
         chart.Series[0].Color = ChartColor.Transparent;
         chart.Series[0].Fill(fill).Markers(marker => { marker.Enabled = true; marker.Radius = 24; marker.StrokeWidth = 0; });
         var bank = chart.PrepareXZoom(Context(), new ChartXZoomLevels(1, 2));

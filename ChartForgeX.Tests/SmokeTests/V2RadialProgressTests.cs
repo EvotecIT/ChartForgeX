@@ -9,7 +9,7 @@ namespace ChartForgeX.Tests;
 public sealed class V2RadialProgressTests {
     [Fact]
     public void ProgressRings_PreserveZeroFullAndPartialRingsWithPointPaintAndAverage() {
-        var chart = Chart.Create().AddProgressRing("Uptime", new[] { new ChartPoint(1, 0), new ChartPoint(2, 100), new ChartPoint(3, 50) }).XLabels("A", "B", "C");
+        var chart = new Chart().ProgressRing("Uptime", new[] { new ChartPoint(1, 0), new ChartPoint(2, 100), new ChartPoint(3, 50) }).XLabels("A", "B", "C");
         var paint = ChartColor.FromHex("#456789"); chart.Series[0].PointColor(1, paint);
         var scene = Compile(chart);
         var rings = scene.Nodes.OfType<VisualSceneSlice>().Where(slice => slice.Role == "progress-ring-ring").ToArray();
@@ -28,7 +28,7 @@ public sealed class V2RadialProgressTests {
         var color = ChartColor.FromHex("#2468AC");
         var lower = ChartRadialLayer.Create("Base", 80).RadiusRatio(1).StrokeRatio(.12).StartAngleDegrees(30).SweepAngleDegrees(270).LineCap(ChartRadialLayerCap.Butt).SeparatorCount(3).SeparatorColor(null).SeparatorStrokeWidth(3).SeparatorInsetRatio(0.06);
         var upper = ChartRadialLayer.Create("Overlay", 15, 10, 20, color).RadiusRatio(.6).StrokeRatio(.2).StartAngleDegrees(-90).SweepAngleDegrees(180).Opacity(.5);
-        var chart = Chart.Create().AddLayeredRadial("Layers", new[] { lower, upper });
+        var chart = new Chart().LayeredRadial("Layers", new[] { lower, upper });
         var scene = Compile(chart);
         var arcs = scene.Nodes.OfType<VisualSceneSlice>().Where(slice => slice.Role == "layered-radial-layer").ToArray();
         Assert.Equal(2, arcs.Length); Assert.Equal(Math.PI / 6, arcs[0].Start, 10); Assert.Equal(Math.PI * 1.2, arcs[0].Sweep, 10);
@@ -47,7 +47,7 @@ public sealed class V2RadialProgressTests {
 
     [Fact]
     public void RadiusAndStrokeScalingHaveVisibleEffectsWithoutEscapingTheFixedPlot() {
-        var chart = Chart.Create().AddLayeredRadial("Scaled", new[] { ChartRadialLayer.Create("A", 75).RadiusRatio(1.5).StrokeRatio(.8) });
+        var chart = new Chart().LayeredRadial("Scaled", new[] { ChartRadialLayer.Create("A", 75).RadiusRatio(1.5).StrokeRatio(.8) });
         chart.Series[0].ShowDataLabels = false;
         var first = Assert.Single(Compile(chart).Nodes.OfType<VisualSceneSlice>(), slice => slice.Role == "layered-radial-layer");
         chart.Options.Progress.RadialStrokeScale = 1.8;
@@ -60,11 +60,11 @@ public sealed class V2RadialProgressTests {
     [InlineData(false)]
     [InlineData(true)]
     public void MeasuredCenterRowsPaintTheirValueAndCaptionInsideTheRealRingHole(bool layered) {
-        var chart = layered ? Chart.Create().AddLayeredRadial("Completion", new[] {
+        var chart = layered ? new Chart().LayeredRadial("Completion", new[] {
             new ChartRadialLayer("Reviewed", 76) { RadiusRatio = 1, StrokeRatio = .13 },
             new ChartRadialLayer("Verified", 58) { RadiusRatio = .7, StrokeRatio = .13 },
             new ChartRadialLayer("Complete", 42) { RadiusRatio = .4, StrokeRatio = .13 }
-        }) : Chart.Create().AddProgressRing("Completion", new[] { 20d, 40, 60, 80, 90, 70 }
+        }) : new Chart().ProgressRing("Completion", new[] { 20d, 40, 60, 80, 90, 70 }
             .Select((value, index) => new ChartPoint(index + 1, value)));
         var scene = Compile(chart);
         var role = layered ? "layered-radial" : "progress-ring";

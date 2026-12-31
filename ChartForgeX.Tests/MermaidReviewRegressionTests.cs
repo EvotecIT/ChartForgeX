@@ -76,10 +76,10 @@ public sealed class MermaidReviewRegressionTests {
     [InlineData(210, 130, TopologyEdgeRouting.Curved)]
     public void AssociationsAttachToPaintedSurfacesInTheirFinalRouteDirection(int dx, int dy, TopologyEdgeRouting routing) {
         foreach (var shape in new[] { TopologyNodeShape.Actor, TopologyNodeShape.Ellipse, TopologyNodeShape.Diamond }) {
-            var chart = TopologyChart.Create().Viewport(new TopologyViewport(800, 700, 20))
-                .AddNode("a", "A", 300, 300, width: 180, height: 108)
-                .AddNode("b", "B", 300 + dx, 300 + dy, width: 180, height: 108)
-                .AddEdge("ab", "a", "b");
+            var chart = new TopologyChart().Viewport(new TopologyViewport(800, 700, 20))
+                .Node("a", "A", 300, 300, n => n.Width(180).Height(108))
+                .Node("b", "B", 300 + dx, 300 + dy, n => n.Width(180).Height(108))
+                .Edge("ab", "a", "b");
             foreach (var node in chart.Nodes) node.Shape = shape;
             chart.Edges[0].Routing = routing;
             var nodes = chart.Nodes.ToDictionary(node => node.Id, StringComparer.Ordinal);
@@ -135,10 +135,10 @@ public sealed class MermaidReviewRegressionTests {
     public void ShortActorAssociationsKeepCaptionsClearAndApproachBothPaintedEndpoints(int gap, TopologyEdgeRouting routing) {
         foreach (var incoming in new[] { false, true }) {
             foreach (var caption in new[] { "User", "Project administrator" }) {
-                var chart = TopologyChart.Create().Viewport(new TopologyViewport(800, 700, 20))
-                    .AddNode("actor", caption, 300, 300, width: 180, height: 108)
-                    .AddNode("action", "Do work", 300, 408 + gap, width: 180, height: 70)
-                    .AddEdge("association", incoming ? "action" : "actor", incoming ? "actor" : "action");
+                var chart = new TopologyChart().Viewport(new TopologyViewport(800, 700, 20))
+                    .Node("actor", caption, 300, 300, n => n.Width(180).Height(108))
+                    .Node("action", "Do work", 300, 408 + gap, n => n.Width(180).Height(70))
+                    .Edge("association", incoming ? "action" : "actor", incoming ? "actor" : "action");
                 chart.Nodes[0].Shape = TopologyNodeShape.Actor;
                 chart.Nodes[1].Shape = TopologyNodeShape.Ellipse;
                 foreach (var node in chart.Nodes) { node.PreserveDisplayModeSize = true; node.ShowStatusBadge = false; }
@@ -177,7 +177,7 @@ public sealed class MermaidReviewRegressionTests {
         Assert.False(result.HasErrors, string.Join("; ", result.Diagnostics.Select(diagnostic => diagnostic.Message)));
         var block = Assert.IsAssignableFrom<IVisualBlock>(result.Artifact!.Model);
         Assert.Equal("Authored name", block.AccessibleName);
-        foreach (var output in new[] { result.Artifact.ToSvg(), result.Artifact.ToHtmlPage() }) {
+        foreach (var output in new[] { result.Artifact.ToSvg(), result.Artifact.ToHtml() }) {
             Assert.Contains(">Authored name</title>", output);
             Assert.Contains(">Authored description</desc>", output);
         }

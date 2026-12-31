@@ -18,7 +18,7 @@ public sealed partial class InteractiveSelectionDockBrowserTests {
     public async Task ForcedPaletteReducedMotionAndHostZoomKeepControlsReadoutsFocusAndPrintUsable(bool dark, int width, bool translucentFocus) {
         if (!Enabled) return;
         var captureSuffix = dark.ToString() + (translucentFocus ? "-translucent" : "");
-        await using var session = await OpenAsync(PagedReadings(dark).ToInteractiveHtmlPage(options => {
+        await using var session = await OpenAsync(PagedReadings(dark).ToInteractiveHtml(options => {
             options.ResponsiveLayout = HtmlChartResponsiveLayout.Fit;
             options.Interaction.Enable(ChartInteractionFeatures.Zoom | ChartInteractionFeatures.Pan);
         }), width, 900);

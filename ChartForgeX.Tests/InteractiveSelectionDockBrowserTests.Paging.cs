@@ -25,7 +25,7 @@ public sealed partial class InteractiveSelectionDockBrowserTests {
             options.Localization[HtmlChartText.ComparePrevious] = "Poprzednie wybrane obserwacje";
             options.Localization[HtmlChartText.CompareRange] = "{first}–{last} z {count}";
         }
-        await using var session = await OpenAsync(PagedReadings(dark).ToInteractiveHtmlPage(Configure), width, 760);
+        await using var session = await OpenAsync(PagedReadings(dark).ToInteractiveHtml(Configure), width, 760);
         var page = session.Page;
         await page.EvaluateAsync("""
             ()=>{
@@ -93,10 +93,10 @@ public sealed partial class InteractiveSelectionDockBrowserTests {
         var series = ChartSeries.CreateLine(new ChartSeriesId("paged-readings"), "Readings",
             Enumerable.Range(0, count).Select(index => new ChartPoint(index + 1, (index % 4 + 1) * (updated ? 3 : 2))).ToArray());
         for (var index = 0; index < count; index++) series.ObservationId(index, new ChartObservationId("reading-" + index));
-        return Chart.Create().Size(680, 380).Title("Selected observations")
+        return new Chart().Size(680, 380).Title("Selected observations")
             .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
             .XLabels(Enumerable.Range(1, count).Select(index => "Observation " + index.ToString("00")).ToArray())
-            .Legend(false).AddSeries(series);
+            .Legend(false).Series(series);
     }
 
     private static async Task<string> DownloadPagedSvgAsync(IPage page) {

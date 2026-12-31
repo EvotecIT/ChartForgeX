@@ -12,9 +12,9 @@ namespace ChartForgeX.Tests;
 internal static partial class SmokeTests {
     internal static void VisualStoriesRevealDeclaredOutcomesAcrossPortableFormats() {
         var source = StorySourceText.Create("Write-Output \"ready\"", "powershell")
-            .AddSpan(0, 12, StorySyntaxKind.Command)
-            .AddSpan(13, 7, StorySyntaxKind.String);
-        var story = VisualStory.Create("Portable story")
+            .Span(0, 12, StorySyntaxKind.Command)
+            .Span(13, 7, StorySyntaxKind.String);
+        var story = new VisualStory("Portable story")
             .Description("A resolved source-to-result presentation.")
             .Size(480, 320);
         story.Scene("source", "Run the example", 0.25)
@@ -32,9 +32,9 @@ internal static partial class SmokeTests {
 
         var transcript = story.ToTranscript();
         var svg = story.ToSvg("portable");
-        var html = story.ToHtmlPage();
+        var html = story.ToHtml();
         var png = story.ToPng();
-        var options = VisualStoryAnimationOptions.Create()
+        var options = new VisualStoryAnimationOptions()
             .FramesPerSecond(4)
             .EndHoldSeconds(0)
             .Loop(false)
@@ -88,14 +88,14 @@ internal static partial class SmokeTests {
         Assert(ReadImageDescriptors(gif).Length == 2 && ReadApngFrameControls(apng).Length == 2,
             "Animated story frame quantization should retain the completed endpoint without adding a full extra frame interval.");
 
-        var longTransition = VisualStoryAnimationOptions.Create()
+        var longTransition = new VisualStoryAnimationOptions()
             .FramesPerSecond(4)
             .TransitionSeconds(1)
             .EndHoldSeconds(0)
             .Loop(false)
             .MaximumFrames(4);
         var firstAnimatedFrame = GifReader.Decode(story.ToGif(longTransition));
-        var noTransition = VisualStoryAnimationOptions.Create()
+        var noTransition = new VisualStoryAnimationOptions()
             .FramesPerSecond(4)
             .TransitionSeconds(0)
             .EndHoldSeconds(0)

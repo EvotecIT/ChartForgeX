@@ -12,7 +12,7 @@ public sealed class TopologyInterchangeDashRangeTests {
     [InlineData(double.NaN)]
     [InlineData(double.PositiveInfinity)]
     public void NonPositiveOrNonFiniteEdgeDashLengthsKeepTheRangeExceptionContract(double invalid) {
-        var chart = TopologyChart.Create();
+        var chart = new TopologyChart();
         chart.Nodes.Add(new TopologyNode { Id = "source", Label = "Source" });
         chart.Nodes.Add(new TopologyNode { Id = "target", Label = "Target" });
         chart.Edges.Add(new TopologyEdge { Id = "edge", SourceNodeId = "source", TargetNodeId = "target" });

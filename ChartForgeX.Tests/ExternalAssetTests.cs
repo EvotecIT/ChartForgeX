@@ -11,7 +11,7 @@ namespace ChartForgeX.Tests;
 public sealed class ExternalAssetTests {
     [Fact]
     public void RenderPage_Default_KeepsRuntimeInline() {
-        var html = CreateChart().ToInteractiveHtmlPage();
+        var html = CreateChart().ToInteractiveHtml();
         Assert.Contains(RuntimeSnippet(HtmlInteractiveAssetFiles.ChartScript), html, StringComparison.Ordinal);
         Assert.DoesNotMatch(@"<script\b[^>]*\bsrc\s*=", html);
         Assert.DoesNotContain("<link rel=\"stylesheet\"", html, StringComparison.Ordinal);
@@ -20,8 +20,8 @@ public sealed class ExternalAssetTests {
     [Fact]
     public void RenderPage_ExternalAssets_ReferencesSharedFilesInsteadOfInlining() {
         var assets = new HtmlAssetReferences("assets");
-        var page = CreateChart().ToInteractiveHtmlPage(options => { options.ExternalAssets = assets; options.Nonce = "n0nce"; });
-        var dashboard = new[] { CreateChart(), CreateChart() }.ToInteractiveHtmlDashboardPage(options => { options.ExternalAssets = assets; options.Nonce = "d4sh"; });
+        var page = CreateChart().ToInteractiveHtml(options => { options.ExternalAssets = assets; options.Nonce = "n0nce"; });
+        var dashboard = new[] { CreateChart(), CreateChart() }.ToInteractiveHtmlDashboard(options => { options.ExternalAssets = assets; options.Nonce = "d4sh"; });
         var script = HtmlInteractiveAssetFiles.ChartScript;
         var style = HtmlInteractiveAssetFiles.ChartStyle;
 
@@ -39,13 +39,13 @@ public sealed class ExternalAssetTests {
         Assert.Contains("<script src=\"assets/" + script.FileName + "\" nonce=\"d4sh\" data-cfx-features=", dashboard, StringComparison.Ordinal);
         Assert.Contains("assets/" + HtmlInteractiveAssetFiles.ChartFeatureScripts[0].FileName, page, StringComparison.Ordinal);
         Assert.Equal(HtmlInteractiveChartRenderer.Script, script.Content);
-        Assert.True(page.Length < CreateChart().ToInteractiveHtmlPage().Length - script.Content.Length / 2);
+        Assert.True(page.Length < CreateChart().ToInteractiveHtml().Length - script.Content.Length / 2);
     }
 
     [Fact]
     public void RenderPage_WithIntegrity_EmitsSha384OfUtf8Content() {
         var assets = new HtmlAssetReferences("https://reports.example.test/cfx/") { IncludeIntegrity = true };
-        var html = CreateChart().ToInteractiveHtmlPage(options => options.ExternalAssets = assets);
+        var html = CreateChart().ToInteractiveHtml(options => options.ExternalAssets = assets);
         var script = HtmlInteractiveAssetFiles.ChartScript;
         using var sha384 = SHA384.Create();
         var expected = "sha384-" + Convert.ToBase64String(sha384.ComputeHash(new UTF8Encoding(false).GetBytes(script.Content)));
@@ -55,7 +55,7 @@ public sealed class ExternalAssetTests {
 
     [Fact]
     public void GraphExplorerPage_ExternalAssets_MatchesInlineRuntime() {
-        var scene = GraphScene.Create("g", "Graph").AddNode("a", "A").AddNode("b", "B").AddEdge("ab", "a", "b");
+        var scene = new GraphScene("g", "Graph").Node("a", "A").Node("b", "B").Edge("ab", "a", "b");
         var inline = new HtmlGraphExplorerRenderer().RenderPage(scene);
         var external = new HtmlGraphExplorerRenderer().RenderPage(scene, options => { options.ExternalAssets = new HtmlAssetReferences("../shared"); options.Nonce = "abc"; });
         var script = HtmlInteractiveAssetFiles.GraphExplorerScript;
@@ -147,7 +147,7 @@ public sealed class ExternalAssetTests {
     [InlineData("http://:81/assets")]
     public void AssetReferences_RejectUnsafeBasePath(string input) => Assert.Throws<ArgumentException>(() => new HtmlAssetReferences(input));
 
-    private static Chart CreateChart() => Chart.Create().Size(480, 240).AddLine("Series", new[] { new ChartPoint(0, 1), new ChartPoint(1, 3) });
+    private static Chart CreateChart() => new Chart().Size(480, 240).Line("Series", new[] { new ChartPoint(0, 1), new ChartPoint(1, 3) });
 
     private static string RuntimeSnippet(HtmlAssetFile file) {
         var content = file.Content.Trim();

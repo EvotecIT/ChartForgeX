@@ -11,8 +11,8 @@ public sealed class V2LegendTitleTests {
     [InlineData(ChartLegendPosition.Bottom)]
     [InlineData(ChartLegendPosition.Right)]
     public void LegendHeadingReservesMeasuredSpaceAndRetainsItsSourceAlternative(ChartLegendPosition position) {
-        var chart = Chart.Create().AddLine("First", new[] { new ChartPoint(0, 1), new ChartPoint(1, 2) })
-            .AddLine("Second", new[] { new ChartPoint(0, 2), new ChartPoint(1, 3) });
+        var chart = new Chart().Line("First", new[] { new ChartPoint(0, 1), new ChartPoint(1, 2) })
+            .Line("Second", new[] { new ChartPoint(0, 2), new ChartPoint(1, 3) });
         var frame = new VisualFrame(legendPosition: position, legendTitle: "Legend heading");
         var prepared = chart.Prepare(new VisualRenderContext(new VisualLayoutOptions(new VisualSize(480, 320)), frame: frame));
         var title = Assert.Single(prepared.Regions, region => region.Role == "legend-title");
@@ -30,7 +30,7 @@ public sealed class V2LegendTitleTests {
     [Fact]
     public void BoundedLegendKeepsFullHeadingWhenItCannotBePainted() {
         const string title = "Complete legend heading retained in a compact viewport";
-        var chart = Chart.Create().AddLine("Data", new[] { new ChartPoint(0, 1), new ChartPoint(1, 2) });
+        var chart = new Chart().Line("Data", new[] { new ChartPoint(0, 1), new ChartPoint(1, 2) });
         var prepared = chart.Prepare(new VisualRenderContext(new VisualLayoutOptions(new VisualSize(180, 100)),
             frame: new VisualFrame(showLegend: true, legendTitle: title, legendMaximumHeightFraction: .1)));
         Assert.Equal(title, Assert.Single(prepared.Regions, region => region.Role == "legend-title").Label);

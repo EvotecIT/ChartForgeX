@@ -14,11 +14,11 @@ public sealed class TopologyTableAllocationRegressionTests {
     [InlineData(false)] [InlineData(true)]
     public void AutomaticTableWidthFitsUnequalFlexibleContentAndPreservesAuthoredFixedColumns(bool fixedColumn) {
         var chart = Source(null);
-        var table = TableArtifact.Create("owners");
-        if (fixedColumn) table.AddColumn("id", "ID", width: 80);
-        table.AddColumn("owner", "Exception handling ownership").AddColumn("count", "N");
-        if (fixedColumn) table.AddRow("/release", "R7", "Release coordination", "0");
-        else table.AddRow("/release", "Release coordination", "0");
+        var table = new TableArtifact("owners");
+        if (fixedColumn) table.Column("id", "ID", width: 80);
+        table.Column("owner", "Exception handling ownership").Column("count", "N");
+        if (fixedColumn) table.Row("/release", "R7", "Release coordination", "0");
+        else table.Row("/release", "Release coordination", "0");
         chart.Nodes[0].TableContent = table;
         chart.Nodes[0].Width = 40; chart.Nodes[0].Height = 40;
         var prepared = chart.Prepare().Visual;
@@ -70,19 +70,19 @@ public sealed class TopologyTableAllocationRegressionTests {
     }
 
     private static TopologyChart Source(double? fontSize) {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(1000, 700, 24)).Legend((TopologyLegend?)null)
+        var chart = new TopologyChart().Viewport(new TopologyViewport(1000, 700, 24)).Legend((TopologyLegend?)null)
             .Theme(VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family))
             .LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(TopologyLayoutDirection.LeftToRight)
-            .AddAutoNode("facts", "Facts", width: 300, height: 240)
-            .AddAutoNode("next", "Continue", width: 260, height: 100).AddEdge("next-step", "facts", "next");
+            .Node("facts", "Facts", n => n.Width(300).Height(240))
+            .Node("next", "Continue", n => n.Width(260).Height(100)).Edge("next-step", "facts", "next");
         foreach (var item in chart.Nodes) {
             item.Kind = TopologyNodeKind.Generic; item.Shape = TopologyNodeShape.Rectangle;
             item.PreserveDisplayModeSize = true; item.ShowStatusBadge = false;
         }
         chart.Nodes[0].TextStyle = fontSize.HasValue ? new TextStyleOverride { FontSize = fontSize, FontFamily = BrowserProofFonts.Family } : null;
         chart.Nodes[0].FitLabelToContent = true;
-        var table = TableArtifact.Create("readings").Title("Readings").Subtitle("Source values")
-            .AddColumn("field", "Property").AddColumn("value", "Value").AddRow("/count", "count", "0").AddRow("/active", "active", "false");
+        var table = new TableArtifact("readings").Title("Readings").Subtitle("Source values")
+            .Column("field", "Property").Column("value", "Value").Row("/count", "count", "0").Row("/active", "active", "false");
         table.Rows[0].Cells[1].Metadata["raw.type"] = "Number";
         chart.Nodes[0].TableContent = table;
         return chart;

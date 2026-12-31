@@ -38,7 +38,7 @@ public sealed class TreeViewInterchangeTests {
         Assert.Equal("Source and documentation", imported.Options.Accessibility.Description); Assert.Equal("en", imported.Options.Accessibility.Language);
         var before = original.RenderSvg("portable-tree"); var originalPng = original.ToPng();
         Assert.Equal(before, imported.RenderSvg("portable-tree")); Assert.Equal(originalPng, imported.ToPng());
-        imported.AddItem("added", "Integration.cs", imported.Items[0].Id, "An editable imported row").NaturalSize(width, 320);
+        imported.Item("added", "Integration.cs", imported.Items[0].Id, "An editable imported row").NaturalSize(width, 320);
         var edited = imported.RenderSvg("portable-tree"); var editedPng = imported.ToPng();
         Save("treeview-portable", dark, width, edited, editedPng);
         Assert.NotEqual(before, edited); Assert.Contains("Integration.cs", edited);
@@ -50,21 +50,21 @@ public sealed class TreeViewInterchangeTests {
     [Fact]
     public void EveryRowKindIconAndInertMetadataValueRetainsItsAuthoredMeaningAndPresentation() {
         var classes = new List<string> { "external", "highlight" };
-        var block = TreeViewBlock.Create().Title("Native rows").Subtitle("Portable semantics").Padding(27, 19, 31, 17)
+        var block = new TreeViewBlock().Title("Native rows").Subtitle("Portable semantics").Padding(27, 19, 31, 17)
             .Theme(VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family)).ThemeMode(ThemeMode.Dark)
             .TransparentBackground().ShowCard(false).RasterScale(2);
         block.ShowIcons = true; block.RowIndent = 25; block.RowPadding = 7;
         block.Options.Accessibility.Name = "Native tree"; block.Options.Accessibility.Description = "Complete values";
         block.Options.Accessibility.Language = "pl"; block.Options.Accessibility.IsDecorative = true;
-        block.AddItem(new TreeViewItem("root", "Root/", kind: TreeViewItemKind.Directory, icon: TreeViewIcons.Folder));
-        block.AddItem(new TreeViewItem("auto", "Automatic.txt", "root", "", iconReference: null));
-        block.AddItem(new TreeViewItem("file", "Data<&\"😀.txt", "root", "A <complete> description", TreeViewItemKind.File, TreeViewIcons.File));
-        block.AddItem(new TreeViewItem("none", "Hidden icon", "root", icon: Icon.None, iconReference: ""));
-        block.AddItem(new TreeViewItem("unknown", "External icon", "root", "Inert URL", TreeViewItemKind.File,
+        block.Item(new TreeViewItem("root", "Root/", kind: TreeViewItemKind.Directory, icon: TreeViewIcons.Folder));
+        block.Item(new TreeViewItem("auto", "Automatic.txt", "root", "", iconReference: null));
+        block.Item(new TreeViewItem("file", "Data<&\"😀.txt", "root", "A <complete> description", TreeViewItemKind.File, TreeViewIcons.File));
+        block.Item(new TreeViewItem("none", "Hidden icon", "root", icon: Icon.None, iconReference: ""));
+        block.Item(new TreeViewItem("unknown", "External icon", "root", "Inert URL", TreeViewItemKind.File,
             Icon.Named("unknown"), true, "https://example.invalid/icon.svg", classes));
         classes.Clear(); block.NaturalSize(900, 400);
-        var artifact = VisualArtifact.Create("typed-tree", VisualArtifactKind.VisualBlock, block);
-        var envelope = artifact.ToInterchangeEnvelope(); block.AddItem("later", "Later.txt", "root");
+        var artifact = new VisualArtifact("typed-tree", VisualArtifactKind.VisualBlock, block);
+        var envelope = artifact.ToInterchangeEnvelope(); block.Item("later", "Later.txt", "root");
         Assert.Equal(5, envelope.TreeView!.Items.Count);
         var imported = VisualArtifactInterchangeEnvelope.FromJson(envelope.ToJson()).ToTreeViewBlock();
         Equal(envelope.TreeView.Items, imported.Items);
@@ -97,10 +97,10 @@ public sealed class TreeViewInterchangeTests {
 
     [Fact]
     public void FlatRowsRetainNativeDepthWithoutChangingTheCommonJsonDepthLimit() {
-        var block = TreeViewBlock.Create().Theme(VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family));
-        for (var index = 0; index < 128; index++) block.AddItem("n" + index, "Node", index == 0 ? null : "n" + (index - 1));
+        var block = new TreeViewBlock().Theme(VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family));
+        for (var index = 0; index < 128; index++) block.Item("n" + index, "Node", index == 0 ? null : "n" + (index - 1));
         block.NaturalSize(3000);
-        var envelope = VisualArtifact.Create("deep-tree", VisualArtifactKind.VisualBlock, block).ToInterchangeEnvelope();
+        var envelope = new VisualArtifact("deep-tree", VisualArtifactKind.VisualBlock, block).ToInterchangeEnvelope();
         var json = envelope.ToJson(); var imported = VisualArtifactInterchangeEnvelope.FromJson(json).ToTreeViewBlock();
         Assert.Equal(128, imported.Items.Count); Equal(block.Items, imported.Items);
         envelope.TreeView!.Items.Add(new TreeViewItem("overflow", "Too deep", "n127"));
@@ -108,9 +108,9 @@ public sealed class TreeViewInterchangeTests {
     }
 
     internal static VisualArtifactInterchangeEnvelope Native() {
-        var block = TreeViewBlock.Create().Theme(VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family))
-            .AddItem("root", "Root/").AddItem("child", "Child.txt", "root").NaturalSize(520, 300);
-        return VisualArtifact.Create("tree", VisualArtifactKind.VisualBlock, block).ToInterchangeEnvelope();
+        var block = new TreeViewBlock().Theme(VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family))
+            .Item("root", "Root/").Item("child", "Child.txt", "root").NaturalSize(520, 300);
+        return new VisualArtifact("tree", VisualArtifactKind.VisualBlock, block).ToInterchangeEnvelope();
     }
     internal static void Equal(IReadOnlyList<TreeViewItem> expected, IReadOnlyList<TreeViewItem> actual) {
         Assert.Equal(expected.Count, actual.Count);

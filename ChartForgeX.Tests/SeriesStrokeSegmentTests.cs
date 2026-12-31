@@ -45,8 +45,8 @@ public sealed class SeriesStrokeSegmentTests {
 
     [Fact]
     public void NativePngAndSvgRasterChangeOnlyAfterTheSegmentStarts() {
-        var chart = Chart.Create().Size(420, 90).Sparkline().YAxis(y => y.Bounds(0, 100)).Lines(l => l.VisualStyle(ChartLineVisualStyle.Plain()))
-            .AddLine("Signal", new[] { new ChartPoint(0, 50), new ChartPoint(100, 50) }, Stroke);
+        var chart = new Chart().Size(420, 90).Sparkline().YAxis(y => y.Bounds(0, 100)).Lines(l => l.VisualStyle(ChartLineVisualStyle.Plain()))
+            .Line("Signal", new[] { new ChartPoint(0, 50), new ChartPoint(100, 50) }, Stroke);
         var series = chart.Series[0].MarkerRadius(0).StrokeStyle(new ChartStrokeStyle(width: 4));
         var solid = Prepare(chart);
         series.StrokeStyleFrom(40, new ChartStrokeStyle(dash: new[] { 9d, 15d }));
@@ -67,8 +67,8 @@ public sealed class SeriesStrokeSegmentTests {
         var points = new[] { new ChartPoint(1, 30), new ChartPoint(2, 60), new ChartPoint(3, 40) };
         var series = ChartSeries.CreateLine(new ChartSeriesId("demand"), "Demand", points, Stroke)
             .StrokeStyleFrom(2, new ChartStrokeStyle(dash: Dash));
-        var chart = Chart.Create().Size(420, 300).ShowHeader(false).DataLabels(false).AddSeries(series)
-            .AddSeries(ChartSeries.CreateLine(new ChartSeriesId("other"), "Other", points, Stroke));
+        var chart = new Chart().Size(420, 300).ShowHeader(false).DataLabels(false).Series(series)
+            .Series(ChartSeries.CreateLine(new ChartSeriesId("other"), "Other", points, Stroke));
         var keys = Prepare(chart).Scene.Nodes.OfType<VisualSceneLine>().Where(line => line.Role == "legend-line").ToArray();
         Assert.Equal(2, keys.Length);
         Assert.Null(keys[0].Dash);
@@ -122,13 +122,13 @@ public sealed class SeriesStrokeSegmentTests {
     private static PreparedVisual Prepare(Chart chart) => chart.Prepare(VisualExportRequest.ForChart(chart).Context);
 
     private static Chart Create(ChartSeriesKind kind, ChartInterpolation interpolation, bool horizontal) {
-        var chart = Chart.Create().Size(420, 300).ShowHeader(false).Legend(false).DataLabels(false)
+        var chart = new Chart().Size(420, 300).ShowHeader(false).Legend(false).DataLabels(false)
             .Lines(l => l.VisualStyle(ChartLineVisualStyle.Plain()));
         if (horizontal) chart.Options.Lines.Orientation = ChartOrientation.Horizontal;
         var points = new[] { new ChartPoint(1, 30), new ChartPoint(2, 60), new ChartPoint(3, 40), new ChartPoint(4, 70) };
-        if (kind == ChartSeriesKind.StepLine) chart.AddStepLine("Series", points, Stroke);
-        else if (kind == ChartSeriesKind.Area) chart.AddArea("Series", points, Stroke);
-        else chart.AddLine("Series", points, Stroke);
+        if (kind == ChartSeriesKind.StepLine) chart.StepLine("Series", points, Stroke);
+        else if (kind == ChartSeriesKind.Area) chart.Area("Series", points, Stroke);
+        else chart.Line("Series", points, Stroke);
         if (kind == ChartSeriesKind.Line) chart.Series[0].Interpolation(interpolation);
         chart.Series[0].MarkerRadius(4);
         return chart;

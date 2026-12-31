@@ -147,10 +147,10 @@ public sealed partial class NativePhysicalViewportBrowserTests {
             var secondary = new ChartSeries(new ChartSeriesId("secondary"), "Duration", ChartSeriesKind.Line,
                 new[] { new ChartPoint(1, 100), new ChartPoint(2, 500), new ChartPoint(3, 900) }).SecondaryAxis();
             for (var item = 0; item < 3; item++) secondary.ObservationId(item, new ChartObservationId("secondary-" + item));
-            var chart = Chart.Create().Size(_width, 440).FontFamily(BrowserProofFonts.Family).Theme(VisualTheme.Graphite()).ThemeMode(_mode)
+            var chart = new Chart().Size(_width, 440).FontFamily(BrowserProofFonts.Family).Theme(VisualTheme.Graphite()).ThemeMode(_mode)
                 .Legend(false);
-            if (!_secondaryOnly) chart.AddSeries(primary);
-            chart.AddSeries(secondary);
+            if (!_secondaryOnly) chart.Series(primary);
+            chart.Series(secondary);
             if (_horizontal) { chart.Options.Lines.Orientation = ChartOrientation.Horizontal; chart.XAxis(x => x.Bounds(0, 100)).YAxis(y => y.Bounds(0, 4)).SecondaryXAxis(s => s.Bounds(0, 1000)); }
             else chart.XAxis(x => x.Bounds(0, 4)).YAxis(y => y.Bounds(0, 100)).SecondaryYAxis(s => s.Bounds(0, 1000));
             return chart;

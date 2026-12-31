@@ -12,7 +12,7 @@ public sealed class ChartCategoricalProjectionContractsTests {
     [InlineData(true, true)]
     public void PartialNumericTickAliasesKeepThePreparedCategoryDomainContinuous(bool horizontal, bool middleAlias) {
         var points = new[] { new ChartPoint(20, 2), new ChartPoint(40, 4), new ChartPoint(60, 6), new ChartPoint(80, 8) };
-        var chart = Frame(horizontal, 0, 100).AddLine("Readings", points);
+        var chart = Frame(horizontal, 0, 100).Line("Readings", points);
         var axis = horizontal ? chart.Options.YAxis : chart.Options.XAxis;
         axis.Labels.Add(new ChartAxisLabel(0, "Low")); axis.Labels.Add(new ChartAxisLabel(100, "High"));
         if (middleAlias) axis.Labels.Add(new ChartAxisLabel(40, "Middle"));
@@ -29,10 +29,10 @@ public sealed class ChartCategoricalProjectionContractsTests {
     [InlineData(false, true)]
     [InlineData(true, true)]
     public void CompleteSparseNamesBindOnlyActualCategoryCoordinatesAndIgnoreEmptyLineCompanions(bool horizontal, bool emptyCompanion) {
-        var chart = Frame(horizontal, 0, 6).AddLine("Readings", new[] { new ChartPoint(1, 2), new ChartPoint(3, 8) });
+        var chart = Frame(horizontal, 0, 6).Line("Readings", new[] { new ChartPoint(1, 2), new ChartPoint(3, 8) });
         var axis = horizontal ? chart.Options.YAxis : chart.Options.XAxis;
         axis.Labels.AddRange(new[] { new ChartAxisLabel(1, "North"), new ChartAxisLabel(3, "South"), new ChartAxisLabel(5, "Unused alias") });
-        if (emptyCompanion) chart.AddLine("Empty", Array.Empty<ChartPoint>());
+        if (emptyCompanion) chart.Line("Empty", Array.Empty<ChartPoint>());
         var projection = Projection(chart);
         Assert.NotNull(projection.CategoryLabels);
         Assert.Equal(new[] { 1d, 3d }, projection.CategoryLabels!.Select(label => label.Value));
@@ -46,17 +46,17 @@ public sealed class ChartCategoricalProjectionContractsTests {
     [InlineData(ChartSeriesKind.BoxPlot)]
     [InlineData(ChartSeriesKind.Waterfall)]
     public void IntrinsicCategoryBindingsCaptureEachActualCaptionOnceWithoutFormattingPaddingBounds(ChartSeriesKind kind) {
-        var chart = Chart.Create().Size(700, 380).ShowHeader(false).Legend(false).DataLabels(false)
+        var chart = new Chart().Size(700, 380).ShowHeader(false).Legend(false).DataLabels(false)
             .XAxis(x => x.Bounds(0, 100)).YAxis(y => y.Bounds(.5, 2.5));
-        if (kind == ChartSeriesKind.HorizontalBar) chart.AddHorizontalBar("Readings", new[] { new ChartPoint(1, 20), new ChartPoint(2, 40) });
+        if (kind == ChartSeriesKind.HorizontalBar) chart.HorizontalBar("Readings", new[] { new ChartPoint(1, 20), new ChartPoint(2, 40) });
         else if (kind == ChartSeriesKind.RangeBar) {
-            chart.AddRangeBar("Readings", new[] { new ChartInterval(1, 10, 20), new ChartInterval(2, 30, 40) });
+            chart.RangeBar("Readings", new[] { new ChartInterval(1, 10, 20), new ChartInterval(2, 30, 40) });
             chart.Options.RangeBar.Orientation = ChartOrientation.Horizontal;
         } else if (kind == ChartSeriesKind.BoxPlot) {
-            chart.AddBoxPlot("Readings", new[] { new ChartBoxPlot(1, 10, 12, 15, 18, 20), new ChartBoxPlot(2, 30, 32, 35, 38, 40) });
+            chart.BoxPlot("Readings", new[] { new ChartBoxPlot(1, 10, 12, 15, 18, 20), new ChartBoxPlot(2, 30, 32, 35, 38, 40) });
             chart.Options.BoxPlot.Orientation = ChartOrientation.Horizontal;
         } else {
-            chart.AddWaterfall("Readings", new[] { ChartWaterfallItem.OpeningBalance(1, 20), ChartWaterfallItem.Delta(2, 20) });
+            chart.Waterfall("Readings", new[] { ChartWaterfallItem.OpeningBalance(1, 20), ChartWaterfallItem.Delta(2, 20) });
             chart.Options.Waterfall.Orientation = ChartOrientation.Horizontal;
         }
         var calls = new Dictionary<double, int>();
@@ -75,17 +75,17 @@ public sealed class ChartCategoricalProjectionContractsTests {
 
     [Fact]
     public void HistogramAndTimeBucketBarsKeepContinuousProjectionSemantics() {
-        var histogram = Chart.Create().AddSeries(ChartSeries.CreateHistogram(new ChartSeriesId("duration"), "Duration", new[] { 30d, 45 },
+        var histogram = new Chart().Series(ChartSeries.CreateHistogram(new ChartSeriesId("duration"), "Duration", new[] { 30d, 45 },
             ChartHistogramBinLayout.FromBoundaries(new[] { 0d, 20, 40, 60, 80, 100 })));
         Assert.Null(Projection(histogram).CategoryLabels);
         var start = new DateTime(2026, 9, 1, 0, 0, 0, DateTimeKind.Utc);
-        var buckets = Chart.Create().XAxis(x => x.TimeScale()).AddSeries(ChartSeries.CreateBar(new ChartSeriesId("opened"), "Opened",
+        var buckets = new Chart().XAxis(x => x.TimeScale()).Series(ChartSeries.CreateBar(new ChartSeriesId("opened"), "Opened",
             new[] { new ChartPoint(start, 2), new ChartPoint(start.AddDays(1), 4) }).TimeBuckets(new ChartTimeTickInterval(ChartTimeTickUnit.Day)));
         Assert.Null(Projection(buckets).CategoryLabels);
     }
 
     private static Chart Frame(bool horizontal, double minimum, double maximum) {
-        var chart = Chart.Create().Size(700, 380).ShowHeader(false).Legend(false).DataLabels(false);
+        var chart = new Chart().Size(700, 380).ShowHeader(false).Legend(false).DataLabels(false);
         if (horizontal) {
             chart.Options.Lines.Orientation = ChartOrientation.Horizontal;
             chart.XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(minimum, maximum));

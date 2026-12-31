@@ -45,8 +45,8 @@ public sealed class SunburstSecondaryLabelTests {
             new ChartHierarchyItem("zero", "Reserve", "operations", 0),
             new ChartHierarchyItem("tiny", "Tiny", "operations", 1e-20)
         };
-        var chart = Chart.Create().Size(500, 400).DataLabels(false).Legend(false)
-            .ValueFormat(ChartValueFormat.Number("0.0", CultureInfo.GetCultureInfo("pl-PL"))).AddSunburst("Teams", items);
+        var chart = new Chart().Size(500, 400).DataLabels(false).Legend(false)
+            .ValueFormat(ChartValueFormat.Number("0.0", CultureInfo.GetCultureInfo("pl-PL"))).Sunburst("Teams", items);
         RoundedRadialSeriesTests.UseFixtureFont(chart);
         var contexts = new Dictionary<string, ChartSunburstLabelContext>();
         var descriptions = items.ToDictionary(item => item.Id, item => "Authored <&> " + item.Id);
@@ -178,7 +178,7 @@ public sealed class SunburstSecondaryLabelTests {
         var options = new ChartSunburstOptions(); Assert.Equal(2, options.SecondaryLabelSpacing); options.SecondaryLabelSpacing = 0;
         foreach (var invalid in new[] { -1, double.NaN, double.NegativeInfinity, double.PositiveInfinity })
             Assert.Throws<ArgumentOutOfRangeException>(() => options.SecondaryLabelSpacing = invalid);
-        var bar = Chart.Create().AddBar("Size", new[] { new ChartPoint(1, 5) });
+        var bar = new Chart().Bar("Size", new[] { new ChartPoint(1, 5) });
         bar.Sunburst(sunburst => { sunburst.SecondaryLabelStyle.FontSize(10); sunburst.SecondaryLabelSpacing = 0; });
         _ = Prepare(bar);
         bar.Options.Sunburst.SecondaryLabelFormatter = _ => "Caption";

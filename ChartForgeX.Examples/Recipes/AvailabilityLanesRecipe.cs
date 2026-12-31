@@ -5,7 +5,7 @@ public static class AvailabilityLanesRecipe {
         if (variant is not ("availability" or "compact-availability")) throw new ArgumentOutOfRangeException(nameof(variant));
         var colors = VisualTheme.Graphite().Resolve(mode);
         var start = new DateTime(2026, 10, 27, 0, 0, 0, DateTimeKind.Utc);
-        var chart = Chart.Create().XAxis(x => x.TimeScale(timeZone: TimeZoneInfo.Utc))
+        var chart = new Chart().XAxis(x => x.TimeScale(timeZone: TimeZoneInfo.Utc))
             .StateCategories(new ChartStateCategory("up", "Up", colors.Status.Pass.Fill),
                 new ChartStateCategory("degraded", "Degraded", colors.Status.Medium.Fill, ChartStatePattern.Hatched),
                 new ChartStateCategory("down", "Down", colors.Status.Critical.Fill, ChartStatePattern.CrossHatched));
@@ -30,7 +30,7 @@ public static class AvailabilityLanesRecipe {
             }
             segments.Add(new ChartStateTimelineSegment(cursor, start.AddHours(24), "up"));
             var available = 1 - down / (24 * 60);
-            chart.AddSeries(ChartSeries.CreateStateTimelineLane(new ChartSeriesId("target-" + index.ToString(CultureInfo.InvariantCulture)), name, segments, site, available.ToString("0.0%", CultureInfo.InvariantCulture)));
+            chart.Series(ChartSeries.CreateStateTimelineLane(new ChartSeriesId("target-" + index.ToString(CultureInfo.InvariantCulture)), name, segments, site, available.ToString("0.0%", CultureInfo.InvariantCulture)));
         }
         return chart;
     }

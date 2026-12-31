@@ -7,25 +7,25 @@ public static class MixedScheduleRecipe {
         var compact = variant.StartsWith("compact", StringComparison.Ordinal); var time = variant.Contains("time", StringComparison.Ordinal);
         var reversed = variant.EndsWith("reversed", StringComparison.Ordinal);
         var origin = time ? new DateTime(2026, 10, 20, 0, 0, 0, DateTimeKind.Utc).ToOADate() : 0;
-        var chart = Chart.Create().Size(compact ? 390 : 900, 660).Theme(VisualTheme.Graphite()).ThemeMode(mode)
+        var chart = new Chart().Size(compact ? 390 : 900, 660).Theme(VisualTheme.Graphite()).ThemeMode(mode)
             .Title("One release, several kinds of schedule evidence").Subtitle("Reversal changes presentation; source instants and resource identities remain unchanged")
             .XAxis(x => x.Bounds(origin, origin + 10)).DataLabels().StateCategories(
                 new ChartStateCategory("ready", "Ready", ChartColor.FromHex("#218A63")),
                 new ChartStateCategory("review", "Review", ChartColor.FromHex("#BD771C"), ChartStatePattern.Outlined));
         if (time) chart.XAxis(x => x.TimeScale(timeZone: TimeZoneInfo.Utc));
-        chart.AddSeries(new ChartSeries(new ChartSeriesId("window"), "Delivery window", ChartSeriesKind.Timeline,
+        chart.Series(new ChartSeries(new ChartSeriesId("window"), "Delivery window", ChartSeriesKind.Timeline,
             new[] { new ChartPoint(origin + 1, origin + 9) }).ObservationId(0, new ChartObservationId("delivery-window")));
         var build = ChartSeries.CreateGanttTask(new ChartSeriesId("build"), "Implementation", origin + 2, origin + 4, .65)
-            .ObservationId(0, new ChartObservationId("implementation")); chart.AddSeries(build);
-        chart.AddSeries(ChartSeries.CreateStateTimelineLane(new ChartSeriesId("service"), "Service state", new[] {
+            .ObservationId(0, new ChartObservationId("implementation")); chart.Series(build);
+        chart.Series(ChartSeries.CreateStateTimelineLane(new ChartSeriesId("service"), "Service state", new[] {
             new ChartStateTimelineSegment(origin + 1, origin + 3, "ready"), new ChartStateTimelineSegment(origin + 4, origin + 7, "review") },
             summary: "One source gap", group: "Resources").ObservationId(0, new ChartObservationId("ready-period")));
-        chart.AddSeries(ChartSeries.CreateGanttLane(new ChartSeriesId("reviewers"), "Review activity", new[] {
+        chart.Series(ChartSeries.CreateGanttLane(new ChartSeriesId("reviewers"), "Review activity", new[] {
             new ChartGanttLaneItem(origin + 2, origin + 6, "review", "Review"), new ChartGanttLaneItem(origin + 3, null, "ready", "Follow-up") },
             group: "Resources", summary: "Two overlapping items").ObservationId(0, new ChartObservationId("review-item")));
         var gate = ChartSeries.CreateGanttMilestone(new ChartSeriesId("gate"), "Acceptance", origin + 8)
-            .ObservationId(0, new ChartObservationId("acceptance")); chart.AddSeries(gate).AddGanttDependency(build, gate);
-        chart.AddSeries(ChartSeries.CreateGanttMarker(new ChartSeriesId("checkpoint"), "Current checkpoint", origin + 9));
+            .ObservationId(0, new ChartObservationId("acceptance")); chart.Series(gate).GanttDependency(build, gate);
+        chart.Series(ChartSeries.CreateGanttMarker(new ChartSeriesId("checkpoint"), "Current checkpoint", origin + 9));
         chart.Gantt(g => g.Today(origin + 9));
         chart.XAxis(axis => axis.Reversed = reversed); chart.YAxis(axis => axis.Reversed = reversed);
         return chart;

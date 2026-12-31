@@ -35,10 +35,10 @@ public sealed class TopologyExternalCaptionRoutingTests {
     }
 
     internal static TopologyChart Source(bool top) {
-        var chart=TopologyChart.Create().Id("external-caption-obstacle").Title("").Viewport(new TopologyViewport(640, 400, 24)).LayoutMode(TopologyLayoutMode.Manual)
-            .Theme(VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family)).AddNode("source","Start",40,150,width:80,height:60)
-            .AddNode("captioned","Review request\nAudit record",250,top?220:80,width:100,height:60).AddNode("target","Finish",480,150,width:80,height:60)
-            .AddEdge("request","source","target",routing:TopologyEdgeRouting.ObstacleAvoidingOrthogonal);
+        var chart=new TopologyChart().Id("external-caption-obstacle").Title("").Viewport(new TopologyViewport(640, 400, 24)).LayoutMode(TopologyLayoutMode.Manual)
+            .Theme(VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family)).Node("source", "Start", 40, 150, n => n.Width(80).Height(60))
+            .Node("captioned", "Review request\nAudit record", 250, top?220:80, n => n.Width(100).Height(60)).Node("target", "Finish", 480, 150, n => n.Width(80).Height(60))
+            .Edge("request", "source", "target", n => n.Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal));
         foreach(var node in chart.Nodes){node.Shape=TopologyNodeShape.Rectangle;node.PreserveDisplayModeSize=true;node.ShowStatusBadge=false;node.ShowLabel=false;}
         var captioned=chart.Nodes[1];captioned.DisplayMode=TopologyNodeDisplayMode.Icon;captioned.IconShape=TopologyIconShape.Router;captioned.ShowLabel=true;
         captioned.CaptionPlacement=top?TopologyCaptionPlacement.Top:TopologyCaptionPlacement.Bottom;captioned.CaptionGap=8;captioned.CaptionSurface=TopologyCaptionSurface.Plain;captioned.MaximumTextWidth=160;

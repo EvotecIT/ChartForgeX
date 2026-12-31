@@ -14,7 +14,7 @@ public sealed class FlowchartAssetRecipeTests {
         var mode=dark?ThemeMode.Dark:ThemeMode.Light;
         var artifact=FlowchartAssetRecipe.Create(variant,mode,BrowserProofFonts.Family);
         var svg=artifact.ToSvg();var png=artifact.ToPng();var json=artifact.ToInterchangeJson();
-        var html=artifact.ToHtmlPage(new VisualArtifactRenderOptions{HtmlSizing=VisualArtifactHtmlSizing.PreserveSize});
+        var html=artifact.ToHtml(new VisualArtifactRenderOptions{HtmlSizing=VisualArtifactHtmlSizing.PreserveSize});
         var program=ExampleRecipeSource.EmitFlowchartAssets(variant,mode);
         var restored=VisualArtifactInterchangeEnvelope.FromJson(json).ToTopologyChart();var after=restored.Prepare();
         Capture("asset-program-"+variant+"-"+dark,svg,png,json,html,program);

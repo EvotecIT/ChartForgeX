@@ -11,7 +11,7 @@ public sealed class VisualCanvasBackdropParityTests {
     [InlineData(1)]
     [InlineData(2)]
     public void NativeTechnologyHorizonFollowsItsAuthoredCubicOutline(int outputScale) {
-        var canvas = VisualCanvas.Create(800, 400).BackgroundTop(ChartColor.White).BackgroundBottom(ChartColor.White)
+        var canvas = new VisualCanvas(800, 400).BackgroundTop(ChartColor.White).BackgroundBottom(ChartColor.White)
             .BackdropStyle(VisualCanvasBackdropStyle.TechHorizon).RasterScale(outputScale)
             .Style(style => style.TechHorizonFill = ChartColor.Black);
         var svg = XDocument.Parse(canvas.ToSvg());
@@ -30,8 +30,8 @@ public sealed class VisualCanvasBackdropParityTests {
     [Fact]
     public void ExplicitHeroHaloPaintReachesBothStaticOutputsAndCanBeDisabled() {
         var halo = ChartColor.FromHex("#D01BCC");
-        var canvas = VisualCanvas.Create(200, 160).BackdropStyle(VisualCanvasBackdropStyle.Transparent)
-            .AddHeroBadge(40, 30, 120, 90, string.Empty)
+        var canvas = new VisualCanvas(200, 160).BackdropStyle(VisualCanvasBackdropStyle.Transparent)
+            .HeroBadge(40, 30, 120, 90, string.Empty)
             .Style(style => style.HeroBadgeGlowColor = halo);
         var colored = canvas.ToSvg();
         Assert.Contains(XDocument.Parse(colored).Descendants(), element => (string?)element.Attribute("flood-color") == halo.ToCss());

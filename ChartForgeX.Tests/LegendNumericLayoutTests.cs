@@ -74,9 +74,9 @@ public sealed class LegendNumericLayoutTests {
     [InlineData(600, ChartLegendPosition.Top)]
     public void ValueAndPercentageColumnsAlignAcrossLegendRowsOfDifferentWidths(int width, ChartLegendPosition position) {
         // Short and long names, one- to three-digit values and percentages of different widths, beside, above or below the ring.
-        var chart = Chart.Create().Size(width, 400).Legend(l => l.Position(position))
+        var chart = new Chart().Size(width, 400).Legend(l => l.Position(position))
             .XLabels("Subscriptions and renewals", "Consulting", "Support", "Licenses", "Training", "Other")
-            .AddDonut("Revenue", new[] { 612d, 241, 87, 33, 19, 8 }.Select((value, index) => new ChartPoint(index + 1, value)).ToArray());
+            .Donut("Revenue", new[] { 612d, 241, 87, 33, 19, 8 }.Select((value, index) => new ChartPoint(index + 1, value)).ToArray());
         var prepared = Prepare(chart);
         var texts = prepared.Scene.Nodes.OfType<VisualSceneText>().ToArray();
         var values = texts.Where(node => node.Role == "legend-value").ToArray();
@@ -117,8 +117,8 @@ public sealed class LegendNumericLayoutTests {
     private static double Right(VisualSceneText text) => Left(text) + Assert.Single(text.Text.Lines).Width;
     private static PreparedVisual Prepare(Chart chart) => chart.Prepare(VisualExportRequest.ForChart(chart).Context);
     private static Chart Create(bool donut, int width, ChartLegendPosition position, params double[] values) {
-        var chart = Chart.Create().Size(width, 400).XLabels("First", "Second", "Third").Legend(l => l.Position(position));
+        var chart = new Chart().Size(width, 400).XLabels("First", "Second", "Third").Legend(l => l.Position(position));
         var points = values.Select((value, index) => new ChartPoint(index + 1, value)).ToArray();
-        return donut ? chart.AddDonut("Parts", points) : chart.AddPie("Parts", points);
+        return donut ? chart.Donut("Parts", points) : chart.Pie("Parts", points);
     }
 }

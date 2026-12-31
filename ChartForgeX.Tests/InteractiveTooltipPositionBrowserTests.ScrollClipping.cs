@@ -15,7 +15,7 @@ public sealed partial class InteractiveTooltipPositionBrowserTests {
     public async Task PinnedReadableScrollDismissesOutOfViewSourceAndKeyboardRecovers() {
         if (!Enabled) return;
         var chart = StatusLines(true);
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(), 390, 844);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(), 390, 844);
         var page = session.Page;
         var first = page.Locator(Point(0, 0));
         await page.EvaluateAsync("() => document.querySelector('.cfx-interactive-chart').addEventListener('cfxselect', event => window.scrollSelection = event.detail.target)");
@@ -57,7 +57,7 @@ public sealed partial class InteractiveTooltipPositionBrowserTests {
     [Trait("BrowserSuite", "Compatibility")]
     public async Task PointerReadoutDismissesWhenReadableViewportClipsItsSource() {
         if (!Enabled) return;
-        await using var session = await OpenAsync(StatusLines(false).ToInteractiveHtmlPage(options => {
+        await using var session = await OpenAsync(StatusLines(false).ToInteractiveHtml(options => {
             options.Tooltip.Position.Anchor = HtmlChartTooltipAnchor.Node;
         }), 390, 844);
         var page = session.Page;
@@ -100,7 +100,7 @@ public sealed partial class InteractiveTooltipPositionBrowserTests {
         await using var session = await OpenAsync("<html><body></body></html>", 390, 844);
         var page = session.Page;
         await InstallListenerProbeAsync(page);
-        await page.SetContentAsync(StatusLines(true).ToInteractiveHtmlPage());
+        await page.SetContentAsync(StatusLines(true).ToInteractiveHtml());
         await MountPositionFocusChartAsync(page, true);
         await page.EvaluateAsync("() => window.positionFocusChart.getRootNode().host.style.width = '362px'");
         Assert.True(await page.EvaluateAsync<bool>("() => { const stage = window.positionFocusChart.querySelector('.cfx-stage'); return stage.scrollWidth > stage.clientWidth; }"));
@@ -148,8 +148,8 @@ public sealed partial class InteractiveTooltipPositionBrowserTests {
     [BrowserFact]
     public async Task PairedNativeExtentDismissesEvenWhileTransparentHitAreaStillOverlaps() {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(596, 338).Theme(VisualTheme.Graphite()).ShowHeader(false).Legend(false)
-            .DataLabels(false).XAxis(x => x.Bounds(0, 2)).YAxis(y => y.Bounds(0, 10)).AddDifferenceArea("Envelope", new[] {
+        var chart = new Chart().Size(596, 338).Theme(VisualTheme.Graphite()).ShowHeader(false).Legend(false)
+            .DataLabels(false).XAxis(x => x.Bounds(0, 2)).YAxis(y => y.Bounds(0, 10)).DifferenceArea("Envelope", new[] {
                 new ChartDifferencePoint(0, 8, 8.01), new ChartDifferencePoint(1, 8, 8.01), new ChartDifferencePoint(2, 8, 8.01)
             });
         chart.Series[0].Color(ChartColor.Transparent).Markers(markers => markers.Enabled = false)

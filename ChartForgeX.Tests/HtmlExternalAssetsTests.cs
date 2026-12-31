@@ -32,8 +32,8 @@ public sealed class HtmlExternalAssetsTests {
 
     [Fact]
     public void SplitUsesTheSharedRuntimeFilesAndTheGraphPhysicsWorker() {
-        var scene = GraphScene.Create("map", "Map").AddNode("a", "A").AddNode("b", "B").AddEdge("ab", "a", "b");
-        var page = HtmlExternalAssets.Split(scene.ToGraphExplorerHtmlPage(), new HtmlAssetReferences("assets/") { IncludeIntegrity = true });
+        var scene = new GraphScene("map", "Map").Node("a", "A").Node("b", "B").Edge("ab", "a", "b");
+        var page = HtmlExternalAssets.Split(scene.ToGraphExplorerHtml(), new HtmlAssetReferences("assets/") { IncludeIntegrity = true });
         var runtime = HtmlInteractiveAssetFiles.GraphExplorerScript;
         var worker = HtmlInteractiveAssetFiles.GraphExplorerPhysicsWorker;
         Assert.Contains(runtime, page.Files);
@@ -48,8 +48,8 @@ public sealed class HtmlExternalAssetsTests {
     [InlineData(true)]
     public void SplittingSelectsTheSameOriginGraphWorkerEvenWithIntegrityEnabled(bool integrity) {
         var assets = new HtmlAssetReferences("assets/") { IncludeIntegrity = integrity };
-        var scene = GraphScene.Create("map", "Map").AddNode("a", "A");
-        var html = scene.ToGraphExplorerHtmlPage(options => options.ExternalAssets = assets);
+        var scene = new GraphScene("map", "Map").Node("a", "A");
+        var html = scene.ToGraphExplorerHtml(options => options.ExternalAssets = assets);
         var worker = HtmlInteractiveAssetFiles.GraphExplorerPhysicsWorker;
         var attribute = "data-cfx-graph-physics-worker-src=\"assets/" + worker.FileName + "\"";
         Assert.DoesNotContain("data-cfx-graph-physics-worker-src=\"", html, StringComparison.Ordinal);
@@ -62,8 +62,8 @@ public sealed class HtmlExternalAssetsTests {
     [InlineData(ChartInteractionFeatures.Tooltips)]
     [InlineData(ChartInteractionFeatures.Export)]
     public void SplitReusesTheStandaloneRuntimeAndItsFeatureFiles(ChartInteractionFeatures features) {
-        var chart = Chart.Create().AddLine("Checks", ChartPoints.FromValues(2, 3));
-        var html = chart.ToInteractiveHtmlPage(options => {
+        var chart = new Chart().Line("Checks", ChartPoints.FromValues(2, 3));
+        var html = chart.ToInteractiveHtml(options => {
             options.Runtime = HtmlChartRuntime.Standalone;
             options.Interaction.Features = features;
         });
@@ -78,7 +78,7 @@ public sealed class HtmlExternalAssetsTests {
 
     [Fact]
     public void SplitKeepsTheRestOfThePageAfterAnEmptySvgStyle() {
-        var chart = TopologyChart.Create().AddAutoNode("node", "Node");
+        var chart = new TopologyChart().Node("node", "Node");
         var html = new HtmlInteractiveTopologyRenderer().RenderPresentationPage(chart,
             prepared => prepared.ToSvg().Replace("</svg>", "<style /></svg>", StringComparison.Ordinal));
         var split = HtmlExternalAssets.Split(html, Assets);

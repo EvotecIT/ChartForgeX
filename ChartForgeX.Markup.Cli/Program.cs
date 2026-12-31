@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Globalization;
+using ChartForgeX;
 using ChartForgeX.Mermaid;
 using System.Linq;
 using System.Net;
@@ -85,21 +86,13 @@ internal static partial class Program {
         var result = ParseRequiredVisuals(source, args);
         var output = Option(args, "--output") ?? Option(args, "-o");
         if (string.IsNullOrWhiteSpace(output)) throw new ArgumentException("Export requires --output <path>.");
-        var extension = Path.GetExtension(output).ToLowerInvariant();
-        EnsureOutputDirectory(output);
-        switch (extension) {
-            case ".svg":
-                File.WriteAllText(output, OnlyArtifact(result).ToSvg(), System.Text.Encoding.UTF8);
+        switch (OutputFormatExtensions.FromFileExtension(output)) {
+            case OutputFormat.Html:
+                new RenderedOutput(OutputFormat.Html, ArtifactsToHtml(result.Artifacts)).Save(output);
                 break;
-            case ".html":
-            case ".htm":
-                File.WriteAllText(output, ArtifactsToHtmlPage(result.Artifacts), System.Text.Encoding.UTF8);
+            case var format:
+                OnlyArtifact(result).Save(output, format);
                 break;
-            case ".png":
-                File.WriteAllBytes(output, OnlyArtifact(result).ToPng());
-                break;
-            default:
-                throw new ArgumentException("Unsupported export extension '" + extension + "'. Use .svg, .html, or .png.");
         }
 
         Console.WriteLine("Wrote " + output);
@@ -108,7 +101,7 @@ internal static partial class Program {
 
     private static int Preview(string source, string[] args) {
         var result = ParseRequiredVisuals(source, args);
-        var html = ArtifactsToHtmlPage(result.Artifacts);
+        var html = ArtifactsToHtml(result.Artifacts);
         var output = Option(args, "--output") ?? Option(args, "-o");
         if (string.IsNullOrWhiteSpace(output)) {
             Console.Write(html);
@@ -164,7 +157,7 @@ internal static partial class Program {
         throw new InvalidOperationException("This export format requires exactly one visual artifact. Use .html to export a multi-artifact preview.");
     }
 
-    private static string ArtifactsToHtmlPage(System.Collections.Generic.IReadOnlyList<VisualArtifact> artifacts) {
+    private static string ArtifactsToHtml(System.Collections.Generic.IReadOnlyList<VisualArtifact> artifacts) {
         var title = artifacts.Count == 1 && !string.IsNullOrWhiteSpace(artifacts[0].Title) ? artifacts[0].Title : "ChartForgeX Markup Preview";
         var writer = new System.Text.StringBuilder();
         writer.Append("<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>");

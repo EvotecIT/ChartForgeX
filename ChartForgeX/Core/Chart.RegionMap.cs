@@ -13,14 +13,14 @@ public sealed partial class Chart {
     /// <param name="color">An optional high-intensity region color.</param>
     /// <param name="id">Optional stable identity assigned before attachment.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddRegionMap(string name, ChartMapDefinition definition, IEnumerable<ChartRegionMapItem> regions, ChartColor? color = null, ChartSeriesId? id = null) {
+    public Chart RegionMap(string name, ChartMapDefinition definition, IEnumerable<ChartRegionMapItem> regions, ChartColor? color = null, ChartSeriesId? id = null) {
         var series = id.HasValue ? ChartSeries.CreateRegionMap(id.Value, name, definition, regions, color) : ChartSeries.CreateRegionMap(name, definition, regions, color);
-        return AddSeries(series);
+        return SetSeries(series);
     }
 
     /// <summary>Adds a region map with an optional chart-owned numeric color scale.</summary>
-    public Chart AddRegionHeatmap(string name, ChartMapDefinition definition, IEnumerable<ChartRegionMapItem> regions, ChartColorScale? scale = null, ChartSeriesId? id = null) {
-        AddRegionMap(name, definition, regions, id: id);
+    public Chart RegionHeatmap(string name, ChartMapDefinition definition, IEnumerable<ChartRegionMapItem> regions, ChartColorScale? scale = null, ChartSeriesId? id = null) {
+        RegionMap(name, definition, regions, id: id);
         if (scale != null) Options.Map.ColorScale = scale;
         return this;
     }

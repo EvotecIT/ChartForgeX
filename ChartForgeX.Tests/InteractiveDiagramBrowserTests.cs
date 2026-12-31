@@ -18,7 +18,7 @@ public sealed class InteractiveDiagramBrowserTests {
     [InlineData(ThemeMode.Dark)]
     public async Task FlowStepsAndConnectorsAreExploredByKeyboardAndPointer(ThemeMode mode) {
         if (!Enabled) return;
-        var html = FlowRecipe.Create("expanded").ToInteractiveHtmlPage(Context(mode, "Assessment workflow", "Typed lanes, decisions and branched routes", 900, 600));
+        var html = FlowRecipe.Create("expanded").ToInteractiveHtml(Context(mode, "Assessment workflow", "Typed lanes, decisions and branched routes", 900, 600));
         await using var session = await OpenDiagramAsync(html);
         var page = session.Page; var root = page.Locator(".cfx-diagram");
 
@@ -48,7 +48,7 @@ public sealed class InteractiveDiagramBrowserTests {
     [InlineData(ThemeMode.Dark)]
     public async Task SequenceMessagesHighlightTheirParticipantsAndPlayInOrder(ThemeMode mode) {
         if (!Enabled) return;
-        var html = SequenceRecipe.Create("expanded").ToInteractiveHtmlPage(Context(mode, "Request processing sequence", "Participant notation, self calls, fragments and activation", 960, 760));
+        var html = SequenceRecipe.Create("expanded").ToInteractiveHtml(Context(mode, "Request processing sequence", "Participant notation, self calls, fragments and activation", 960, 760));
         await using var session = await OpenDiagramAsync(html);
         var page = session.Page; var root = page.Locator(".cfx-diagram");
         var progress = root.Locator("[data-cfx-diagram-progress]");
@@ -90,7 +90,7 @@ public sealed class InteractiveDiagramBrowserTests {
     [BrowserFact]
     public async Task AnAutoSequenceFollowsTheViewerAndTheHostPage() {
         if (!Enabled) return;
-        await using var session = await OpenDiagramAsync(Reset(numbered: true).ToInteractiveHtmlPage());
+        await using var session = await OpenDiagramAsync(Reset(numbered: true).ToInteractiveHtml());
         var page = session.Page; var svg = page.Locator(".cfx-diagram svg");
         await page.EmulateMediaAsync(new() { ColorScheme = ColorScheme.Light, ReducedMotion = ReducedMotion.Reduce });
         Assert.Equal(new[] { "rgb(37, 87, 214)", "rgb(22, 24, 28)" }, await Paint(svg));
@@ -106,10 +106,10 @@ public sealed class InteractiveDiagramBrowserTests {
     [BrowserFact]
     public async Task TheKeyboardReachesANoteBesideTheLastParticipant() {
         if (!Enabled) return;
-        var sequence = SequenceArtifact.Create("note").AddParticipant("api", "API").AddParticipant("mail", "Mail")
-            .AddNote(SequenceArtifactNotePlacement.RightOf, new[] { "mail" }, "Messages wait here until the mailbox accepts them again");
+        var sequence = new SequenceArtifact("note").Participant("api", "API").Participant("mail", "Mail")
+            .Note(SequenceArtifactNotePlacement.RightOf, new[] { "mail" }, "Messages wait here until the mailbox accepts them again");
         sequence.Title = "Mail delivery";
-        await using var session = await OpenDiagramAsync(sequence.ToInteractiveHtmlPage());
+        await using var session = await OpenDiagramAsync(sequence.ToInteractiveHtml());
         var page = session.Page; var root = page.Locator(".cfx-diagram");
         await page.SetViewportSizeAsync(240, 700);
         var right = root.Locator("[data-cfx-diagram-side=\"right\"]");
@@ -132,7 +132,7 @@ public sealed class InteractiveDiagramBrowserTests {
     [BrowserFact]
     public async Task ANarrowSequenceStaysReadableAndScrollsToTheItemsReachedByKeyboard() {
         if (!Enabled) return;
-        await using var session = await OpenDiagramAsync(Reset(numbered: true).ToInteractiveHtmlPage());
+        await using var session = await OpenDiagramAsync(Reset(numbered: true).ToInteractiveHtml());
         var page = session.Page; var root = page.Locator(".cfx-diagram");
         await page.SetViewportSizeAsync(390, 844);
         var left = root.Locator("[data-cfx-diagram-side=\"left\"]"); var right = root.Locator("[data-cfx-diagram-side=\"right\"]");
@@ -179,8 +179,8 @@ public sealed class InteractiveDiagramBrowserTests {
     }
 
     private static SequenceArtifact Reset(bool numbered = false) {
-        var sequence = SequenceArtifact.Create("reset").AddParticipant("user", "User").AddParticipant("portal", "Portal").AddParticipant("mail", "Mail")
-            .AddMessage("user", "portal", "Forgot password").AddMessage("portal", "mail", "Send link").AddMessage("mail", "user", "Reset link");
+        var sequence = new SequenceArtifact("reset").Participant("user", "User").Participant("portal", "Portal").Participant("mail", "Mail")
+            .Message("user", "portal", "Forgot password").Message("portal", "mail", "Send link").Message("mail", "user", "Reset link");
         sequence.Title = "Password reset";
         if (numbered) sequence.Layout = new SequenceLayoutPolicy().WithNumberPresentation(SequenceNumberPresentation.Badge);
         return sequence;

@@ -27,7 +27,7 @@ public sealed class ChartDialogTopLayerBrowserTests {
     [InlineData(false)]
     public async Task ContextMenuOpensAboveModalDialogAndKeepsKeyboardInsideIt(bool popover) {
         if (!Enabled) return;
-        var html = InDialog(SeverityBars(false).ToInteractiveHtmlPage(options => {
+        var html = InDialog(SeverityBars(false).ToInteractiveHtml(options => {
             options.IncludeContextMenu = true; options.Interaction.Features |= ChartInteractionFeatures.Export; options.Tooltip.PinOnSelect = false;
         }));
         await using var session = await OpenAsync(html, 900, 720);
@@ -110,7 +110,7 @@ public sealed class ChartDialogTopLayerBrowserTests {
     public async Task DeferredMenuOpensOnlyIfItsDialogsStayedOpen(string change) {
         if (!Enabled) return;
         const string assetsPath = "http://127.0.0.1/late-menu-assets/";
-        var html = InDialog(SeverityBars(false).ToInteractiveHtmlPage(options => {
+        var html = InDialog(SeverityBars(false).ToInteractiveHtml(options => {
             options.ExternalAssets = new(assetsPath);
             options.IncludeContextMenu = true; options.Interaction.Features |= ChartInteractionFeatures.Export;
         }));
@@ -169,7 +169,7 @@ public sealed class ChartDialogTopLayerBrowserTests {
     [BrowserFact]
     public async Task SlottedChartMenuCopiesWithTheModalSelectionAndClosesWithTheDialog() {
         if (!Enabled) return;
-        var html = SeverityBars(false).ToInteractiveHtmlPage(options => {
+        var html = SeverityBars(false).ToInteractiveHtml(options => {
             options.IncludeContextMenu = true; options.Interaction.Features |= ChartInteractionFeatures.Export;
         });
         await using var session = await OpenAsync(html, 900, 720);
@@ -302,8 +302,8 @@ public sealed class ChartDialogTopLayerBrowserTests {
         AssertNoConsoleErrors(session);
     }
 
-    private static string EnhancedSvg(string id) => Chart.Create()
-        .AddBar("Updates", new[] { new ChartPoint(1, 3), new ChartPoint(2, 2), new ChartPoint(3, 4) })
+    private static string EnhancedSvg(string id) => new Chart()
+        .Bar("Updates", new[] { new ChartPoint(1, 3), new ChartPoint(2, 2), new ChartPoint(3, 4) })
         .Prepare(new VisualRenderContext(new VisualLayoutOptions(new VisualSize(520, 260), 8)))
         .ToSvg(new VisualSvgOptions(id).WithEnhanceHooks());
 }

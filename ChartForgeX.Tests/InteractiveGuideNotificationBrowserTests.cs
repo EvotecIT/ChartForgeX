@@ -69,11 +69,11 @@ public sealed class InteractiveGuideNotificationBrowserTests {
     public async Task AGuideFromAnotherSeriesKeepsItsSharedModeIndependentFromTheNativeSummary() {
         if (!Enabled) return;
         var source = Frame(false, "Native line and nearby observation")
-            .AddSeries(ChartSeries.CreateLine(new ChartSeriesId("line-source"), "Line reading", new[] { new ChartPoint(3, 5), new ChartPoint(7, 5) }))
-            .AddSeries(ChartSeries.CreateScatter(new ChartSeriesId("nearby-source"), "Nearby reading", new[] { new ChartPoint(5, 5.15) }));
+            .Series(ChartSeries.CreateLine(new ChartSeriesId("line-source"), "Line reading", new[] { new ChartPoint(3, 5), new ChartPoint(7, 5) }))
+            .Series(ChartSeries.CreateScatter(new ChartSeriesId("nearby-source"), "Nearby reading", new[] { new ChartPoint(5, 5.15) }));
         var peer = Frame(false, "Reordered native peer")
-            .AddSeries(ChartSeries.CreateScatter(new ChartSeriesId("nearby-source"), "Peer nearby reading", new[] { new ChartPoint(5, 5.15) }))
-            .AddSeries(ChartSeries.CreateLine(new ChartSeriesId("line-source"), "Peer line reading", new[] { new ChartPoint(3, 5), new ChartPoint(7, 5) }));
+            .Series(ChartSeries.CreateScatter(new ChartSeriesId("nearby-source"), "Peer nearby reading", new[] { new ChartPoint(5, 5.15) }))
+            .Series(ChartSeries.CreateLine(new ChartSeriesId("line-source"), "Peer line reading", new[] { new ChartPoint(3, 5), new ChartPoint(7, 5) }));
         await using var session = await OpenAsync(RenderDashboard(source, peer, true), 950, 1300);
         var page = session.Page;
         var root = page.Locator(".cfx-interactive-chart").Nth(0);
@@ -112,19 +112,19 @@ public sealed class InteractiveGuideNotificationBrowserTests {
         AssertNoConsoleErrors(session);
     }
 
-    private static Chart Frame(bool dark, string title) => Chart.Create().Size(800, 540).Title(title)
+    private static Chart Frame(bool dark, string title) => new Chart().Size(800, 540).Title(title)
         .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light).Lines(l => l.MarkerMode(ChartLineMarkerMode.None))
         .XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 10));
 
     private static string Dashboard(bool tooltips, bool dark) {
         var points = new[] { new ChartPoint(3, 5), new ChartPoint(5, 5), new ChartPoint(7, 5) };
-        var source = Frame(dark, "Independent native guide").AddSeries(ChartSeries.CreateLine(new ChartSeriesId("reading-source"), "Reading", points));
-        var peer = Frame(dark, "Reordered peer").AddSeries(ChartSeries.CreateLine(new ChartSeriesId("other-source"), "Other", new[] { new ChartPoint(3, 2), new ChartPoint(7, 2) }))
-            .AddSeries(ChartSeries.CreateLine(new ChartSeriesId("reading-source"), "Peer reading", points));
+        var source = Frame(dark, "Independent native guide").Series(ChartSeries.CreateLine(new ChartSeriesId("reading-source"), "Reading", points));
+        var peer = Frame(dark, "Reordered peer").Series(ChartSeries.CreateLine(new ChartSeriesId("other-source"), "Other", new[] { new ChartPoint(3, 2), new ChartPoint(7, 2) }))
+            .Series(ChartSeries.CreateLine(new ChartSeriesId("reading-source"), "Peer reading", points));
         return RenderDashboard(source, peer, tooltips);
     }
 
-    private static string RenderDashboard(Chart source, Chart peer, bool tooltips) => new[] { source, peer }.ToInteractiveHtmlDashboardPage(options => {
+    private static string RenderDashboard(Chart source, Chart peer, bool tooltips) => new[] { source, peer }.ToInteractiveHtmlDashboard(options => {
         options.Columns = 1;
         options.ResponsiveLayout = HtmlChartResponsiveLayout.Fit;
         options.Interaction.Features = ChartInteractionFeatures.Crosshair | ChartInteractionFeatures.SynchronizedCharts

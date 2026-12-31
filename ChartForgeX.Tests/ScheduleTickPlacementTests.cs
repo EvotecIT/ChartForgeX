@@ -207,9 +207,9 @@ public sealed class ScheduleTickPlacementTests {
 
     [Fact]
     public void OverBudgetFixedIntervalsUseMeasuredAutomaticTicksWithoutChangingTheConfiguredInterval() {
-        var chart = Chart.Create().Size(240, 360).Legend(false).ShowHeader(false).Raster(p => p.FontPath(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Fonts", "Carlito", "Carlito-Regular.ttf")))
+        var chart = new Chart().Size(240, 360).Legend(false).ShowHeader(false).Raster(p => p.FontPath(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Fonts", "Carlito", "Carlito-Regular.ttf")))
             .GridLineStyle(style => style.ShowVerticalLines = true)
-            .AddGanttTask("Window", Start, Start.AddDays(7))
+            .GanttTask("Window", Start, Start.AddDays(7))
             .Gantt(g => g.TickInterval(new ChartTimeTickInterval(ChartTimeTickUnit.Millisecond, 100)));
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         ScatterBubbleColorRenderingTests.Capture(prepared, "schedule-fixed-budget-fallback");
@@ -246,14 +246,14 @@ public sealed class ScheduleTickPlacementTests {
         var font = Path.Combine(AppContext.BaseDirectory, "Fixtures", "Fonts", "Carlito", "Carlito-Regular.ttf");
         Assert.True(File.Exists(font), "The licensed Carlito fixture must be available for repeatable edge-label measurements.");
         var end = Start.AddHours(12);
-        var chart = Chart.Create().Size(360, 360).Theme(VisualTheme.Graphite()).Raster(p => p.FontPath(font))
+        var chart = new Chart().Size(360, 360).Theme(VisualTheme.Graphite()).Raster(p => p.FontPath(font))
             .Legend(false).XAxis(x => x.TimeScale()).GridLineStyle(style => style.ShowVerticalLines = true)
             .TickLabelStyle(style => style.FontSize(fontSize).FontWeight(700).Color(TickColor));
         switch (kind) {
-            case ChartSeriesKind.StateTimeline: chart.AddStateTimelineLane("Primary", new[] { new ChartStateTimelineSegment(Start, end, "up") }); break;
-            case ChartSeriesKind.GanttLane: chart.AddGanttLane("Primary", new[] { new ChartGanttLaneItem(Start, end, "up") }); break;
-            case ChartSeriesKind.Timeline: chart.AddTimelineItem("Primary", Start, end); break;
-            case ChartSeriesKind.Gantt: chart.AddGanttTask("Primary", Start, end, .5); break;
+            case ChartSeriesKind.StateTimeline: chart.StateTimelineLane("Primary", new[] { new ChartStateTimelineSegment(Start, end, "up") }); break;
+            case ChartSeriesKind.GanttLane: chart.GanttLane("Primary", new[] { new ChartGanttLaneItem(Start, end, "up") }); break;
+            case ChartSeriesKind.Timeline: chart.TimelineItem("Primary", Start, end); break;
+            case ChartSeriesKind.Gantt: chart.GanttTask("Primary", Start, end, .5); break;
             default: throw new ArgumentOutOfRangeException(nameof(kind));
         }
         chart.XAxis(axis => {

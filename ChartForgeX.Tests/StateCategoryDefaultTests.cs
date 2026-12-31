@@ -63,15 +63,15 @@ public sealed class StateCategoryDefaultTests {
     }
 
     private static Chart Chart(string family) {
-        var chart = Core.Chart.Create().Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Light).Size(760, 320);
+        var chart = new Core.Chart().Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Light).Size(760, 320);
         string[] keys = { "up", "down", "critical", "custom" };
         switch (family) {
             case "timeline":
-                return chart.AddStateTimelineLane("A", keys.Select((key, i) => new ChartStateTimelineSegment(Day.AddHours(i * 4), Day.AddHours(i * 4 + 4), key)));
+                return chart.StateTimelineLane("A", keys.Select((key, i) => new ChartStateTimelineSegment(Day.AddHours(i * 4), Day.AddHours(i * 4 + 4), key)));
             case "gantt":
-                return chart.AddGanttLane("A", keys.Select((key, i) => new ChartGanttLaneItem(Day.AddHours(i * 4), Day.AddHours(i * 4 + 3), key)));
+                return chart.GanttLane("A", keys.Select((key, i) => new ChartGanttLaneItem(Day.AddHours(i * 4), Day.AddHours(i * 4 + 3), key)));
             default:
-                return chart.XLabels("One", "Two", "Three", "Four").AddHeatmapCategoryRow("A", keys.Select(key => (ChartHeatmapCell?)new ChartHeatmapCell(key)).ToArray());
+                return chart.XLabels("One", "Two", "Three", "Four").HeatmapCategoryRow("A", keys.Select(key => (ChartHeatmapCell?)new ChartHeatmapCell(key)).ToArray());
         }
     }
 

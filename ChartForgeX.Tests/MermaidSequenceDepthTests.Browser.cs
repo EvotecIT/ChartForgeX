@@ -41,7 +41,7 @@ public sealed partial class MermaidSequenceDepthTests {
 
     private static async Task ObserveDepthAsync(VisualArtifact artifact, string fixture, bool dark, int width, string surface) {
         var svg = artifact.ToSvg(); var png = artifact.ToPng();
-        var html = artifact.ToHtmlPage(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.PreserveSize });
+        var html = artifact.ToHtml(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.PreserveSize });
         await using var session = await BrowserProofFonts.OpenAsync(html, width, 800);
         var host = session.Page.Locator("[data-cfx-html-sizing='preserve-size']");
         var name = fixture + "-" + surface + "-" + width.ToString(CultureInfo.InvariantCulture) + (dark ? "-dark" : "-light");

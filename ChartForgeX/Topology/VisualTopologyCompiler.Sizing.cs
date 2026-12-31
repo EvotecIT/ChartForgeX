@@ -300,8 +300,8 @@ internal sealed partial class VisualTopologyCompiler {
         var units = TopologyPreparedEdgePlan.Units(edge);
         var width = edge.StrokeWidth ?? _context.Theme.SeriesStrokeWidth * units;
         if (edge.Emphasis == TopologyEdgeEmphasis.Strong) width *= 1.6;
-        if (edge.Emphasis == TopologyEdgeEmphasis.Subtle && !_options.UseForceGraphPresentation && !IsMonitoringDashboardStyle(_options)) width *= .7;
-        if (_options.UseForceGraphPresentation || IsMonitoringDashboardStyle(_options)) width = EdgeStrokeWidth(edge, selected, _options);
+        if (edge.Emphasis == TopologyEdgeEmphasis.Subtle && !_options.ForceGraphPresentation && !IsMonitoringDashboardStyle(_options)) width *= .7;
+        if (_options.ForceGraphPresentation || IsMonitoringDashboardStyle(_options)) width = EdgeStrokeWidth(edge, selected, _options);
         else if (selected) width *= 1.5;
         var layers = ChartLineVisualLayers.Build(_colors.Foreground, width, EdgeVisualStyle(edge, selected, _options), units);
         var maximum = layers.Where(layer => layer.IsVisible).Select(layer => layer.StrokeWidth).DefaultIfEmpty(width).Max();

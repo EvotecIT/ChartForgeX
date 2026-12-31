@@ -7,9 +7,9 @@ namespace ChartForgeX.Tests;
 
 internal static partial class SmokeTests {
     private static void GraphAdaptiveClustersMaterializeDeterministically() {
-        var scene = GraphScene.Create("adaptive", "Adaptive communities");
-        for (var index = 0; index < 18; index++) scene.AddNode("node-" + index, "Node " + index);
-        for (var index = 0; index < 17; index++) scene.AddEdge("edge-" + index, "node-" + index, "node-" + (index + 1));
+        var scene = new GraphScene("adaptive", "Adaptive communities");
+        for (var index = 0; index < 18; index++) scene.Node("node-" + index, "Node " + index);
+        for (var index = 0; index < 17; index++) scene.Edge("edge-" + index, "node-" + index, "node-" + (index + 1));
         scene.Options.Cluster.Mode = GraphClusterMode.Adaptive;
         scene.Options.Cluster.Adaptive = true;
         scene.Options.Cluster.MinimumClusterSize = 2;
@@ -27,8 +27,8 @@ internal static partial class SmokeTests {
         var html = scene.ToGraphExplorerHtmlFragment();
         Assert(html.Contains("data-cluster-id=\"adaptive-1\"", StringComparison.Ordinal) && html.Contains("data-cfx-graph-cluster-count=\"", StringComparison.Ordinal), "The HTML adapter should render materialized adaptive communities as normal per-cluster summaries.");
 
-        var isolated = GraphScene.Create("adaptive-isolated", "Adaptive isolated nodes");
-        for (var index = 0; index < 1000; index++) isolated.AddNode("isolated-" + index, "Isolated " + index);
+        var isolated = new GraphScene("adaptive-isolated", "Adaptive isolated nodes");
+        for (var index = 0; index < 1000; index++) isolated.Node("isolated-" + index, "Isolated " + index);
         isolated.Options.Cluster.Mode = GraphClusterMode.Adaptive;
         isolated.Options.Cluster.Adaptive = true;
         isolated.Options.Cluster.MinimumClusterSize = 3;

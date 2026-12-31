@@ -18,9 +18,9 @@ internal static class CompositionPanelExamples {
                 var panel = ImageComposition.CreatePanel(width - 48, height - 48,
                     ChartColor.FromHex(dark ? "#132239E8" : "#FFFFFFE8"), accent.WithAlpha(120), cornerRadius: 20);
                 var bodyWidth = panel.Width - 40;
-                var titleStyle = TextStyle.Create(22, foreground);
+                var titleStyle = new TextStyle(22, foreground);
                 titleStyle.Font.Weight = 600;
-                var noteStyle = TextStyle.Create(13, muted);
+                var noteStyle = new TextStyle(13, muted);
                 var titleHeight = panel.DrawTextHeader(20, 22, bodyWidth, "Service overview", "Updated 10:42", titleStyle, noteStyle);
                 var top = 22 + titleHeight + 22;
                 panel.DrawLine(20, top, panel.Width - 20, top, accent.WithAlpha(70))

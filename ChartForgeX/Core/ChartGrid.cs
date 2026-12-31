@@ -131,7 +131,7 @@ public sealed partial class ChartGrid {
     /// <summary>Gets or sets whether each panel retains its chart's authored theme, mode and font request.</summary>
     /// <remarks>False shares the grid render context's presentation across panels. True reserves that context's
     /// theme and font for the outer frame; panel visibility and legend limits still follow the common frame.</remarks>
-    public bool UsePanelThemes { get; set; }
+    public bool PanelThemes { get; set; }
 
     /// <summary>Gets or sets whether the grid draws one legend for all its panels. The default is false.</summary>
     /// <remarks>Entries that read the same (name, colour, key and line style) appear once, and panels no longer repeat them.
@@ -177,12 +177,6 @@ public sealed partial class ChartGrid {
     /// Gets the panel spans for charts included in the grid.
     /// </summary>
     public IReadOnlyList<ChartGridPanelSpan> PanelSpans => _panelSpans;
-
-    /// <summary>
-    /// Creates a new chart grid.
-    /// </summary>
-    /// <returns>A new chart grid instance.</returns>
-    public static ChartGrid Create() => new();
 
     /// <summary>
     /// Sets a fixed panel size for composed SVG and PNG grid exports.

@@ -27,7 +27,7 @@ public sealed class PieDonutRadiusBrowserTests {
             id = mark.Id, cx = mark.Cx, cy = mark.Cy, radius = mark.Outer, inner = mark.Inner, angle = mark.Start
         }).ToArray();
         Assert.Equal(automatic ? 9 : 3, rows.Length);
-        var html = chart.ToVisualArtifact().ToHtmlPage(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.PreserveSize });
+        var html = chart.ToVisualArtifact().ToHtml(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.PreserveSize });
         await using var session = await BrowserProofFonts.OpenAsync(html, width, 720);
         Assert.Equal(0, await session.Page.Locator("script, image, foreignObject").CountAsync());
         Assert.True(await session.Page.EvaluateAsync<bool>("""

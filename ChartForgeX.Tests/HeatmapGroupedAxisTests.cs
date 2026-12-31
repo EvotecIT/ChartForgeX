@@ -85,7 +85,7 @@ public sealed class HeatmapGroupedAxisTests {
     public void EmptyRefillAndRowReorderingKeepAuthoredSlotsSeparateFromRetainedSeriesIdentity(bool categorical) {
         var chart = Model(categorical, false, 1000); var rows = chart.Series.ToArray(); var svg = chart.ToSvg(); var png = chart.ToPng();
         chart.ClearSeries(); Assert.Contains(chart.Options.Labels.NoData, chart.ToSvg()); Assert.NotEmpty(chart.ToPng());
-        foreach (var row in rows) chart.AddSeries(row);
+        foreach (var row in rows) chart.Series(row);
         Assert.Equal(svg, chart.ToSvg()); Assert.Equal(png, chart.ToPng());
         chart.MoveSeries(rows[2], 0);
         var moved = Cells(XDocument.Parse(chart.ToSvg())).First(cell => (string?)cell.Attribute("data-cfx-series-key") == "east");
@@ -94,20 +94,20 @@ public sealed class HeatmapGroupedAxisTests {
     }
 
     internal static Chart Model(bool categorical, bool dark, int width, bool grouped = true) {
-        var chart = Chart.Create().Size(width, 560).Theme(VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family)).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
+        var chart = new Chart().Size(width, 560).Theme(VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family)).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
             .Title("Grouped matrix axes").XAxis(x => x.Title("Work windows")).YAxis(y => y.Title("Service slots")).DataLabels(false);
         var colors = chart.Options.Theme.Resolve(dark ? ThemeMode.Dark : ThemeMode.Light);
         if (categorical) {
             chart.StateCategories(new ChartStateCategory("pass", "Pass", colors.Status.Pass.Fill), new ChartStateCategory("warning", "Review", colors.Status.Medium.Fill));
-            chart.AddSeries(StateRow("west", "West source", new[] { "pass", null, "warning", "pass" }));
-            chart.AddSeries(StateRow("unknown", "Unknown source", new string?[] { null, null, null, null }));
-            chart.AddSeries(StateRow("east", "East source", new[] { "warning", "pass", "pass", "warning" }));
-            chart.AddSeries(StateRow("return", "Return source", new[] { null, "pass", "warning", "pass" }));
+            chart.Series(StateRow("west", "West source", new[] { "pass", null, "warning", "pass" }));
+            chart.Series(StateRow("unknown", "Unknown source", new string?[] { null, null, null, null }));
+            chart.Series(StateRow("east", "East source", new[] { "warning", "pass", "pass", "warning" }));
+            chart.Series(StateRow("return", "Return source", new[] { null, "pass", "warning", "pass" }));
         } else {
-            chart.AddHeatmapRow("West source", new[] { new ChartPoint(10, 0), new ChartPoint(70, 10), new ChartPoint(90, 20) }, id: new ChartSeriesId("west"));
-            chart.AddHeatmapRow("Unknown source", Array.Empty<ChartPoint>(), id: new ChartSeriesId("unknown"));
-            chart.AddHeatmapRow("East source", new[] { new ChartPoint(10, 20), new ChartPoint(30, 10), new ChartPoint(70, 0), new ChartPoint(90, 5) }, id: new ChartSeriesId("east"));
-            chart.AddHeatmapRow("Return source", new[] { new ChartPoint(30, 2), new ChartPoint(70, 3), new ChartPoint(90, 4) }, id: new ChartSeriesId("return"));
+            chart.HeatmapRow("West source", new[] { new ChartPoint(10, 0), new ChartPoint(70, 10), new ChartPoint(90, 20) }, id: new ChartSeriesId("west"));
+            chart.HeatmapRow("Unknown source", Array.Empty<ChartPoint>(), id: new ChartSeriesId("unknown"));
+            chart.HeatmapRow("East source", new[] { new ChartPoint(10, 20), new ChartPoint(30, 10), new ChartPoint(70, 0), new ChartPoint(90, 5) }, id: new ChartSeriesId("east"));
+            chart.HeatmapRow("Return source", new[] { new ChartPoint(30, 2), new ChartPoint(70, 3), new ChartPoint(90, 4) }, id: new ChartSeriesId("return"));
             foreach (var row in chart.Series) row.ObservationIds(row.Points.Select(point => new ChartObservationId(row.Id.Value + "-" + (point.X == 10 ? "a" : point.X == 30 ? "b" : point.X == 70 ? "c" : "d"))));
             chart.Heatmap(h => h.ColorScale(ChartColorScale.Sequential(colors.Surface, colors.Accent).WithValueRange(0, 20)));
         }

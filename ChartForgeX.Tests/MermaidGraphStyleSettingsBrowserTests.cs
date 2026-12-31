@@ -19,7 +19,7 @@ public sealed class MermaidGraphStyleSettingsBrowserTests {
             var rendered=MermaidRenderer.Render(source,new MermaidRenderOptions{Presentation=new MermaidPresentationOptions{ThemeMode=dark?ThemeMode.Dark:ThemeMode.Light}});
             MermaidGraphStyleSettingsCausalTests.Capture(rendered,family+"-browser-source-"+width+(dark?"-dark":"-light"));Assert.Empty(rendered.Diagnostics);
             var artifact=rendered.Artifact!;
-            await using var session=await BrowserProofFonts.OpenAsync(artifact.ToHtmlPage(new VisualArtifactRenderOptions{HtmlSizing=VisualArtifactHtmlSizing.PreserveSize}),width,700);
+            await using var session=await BrowserProofFonts.OpenAsync(artifact.ToHtml(new VisualArtifactRenderOptions{HtmlSizing=VisualArtifactHtmlSizing.PreserveSize}),width,700);
             var observed=await session.Page.EvaluateAsync<string>("""
                 () => {
                     const svg=document.querySelector('svg'),frame=svg.getBoundingClientRect(),clipped=[];

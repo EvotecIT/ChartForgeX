@@ -17,13 +17,13 @@ public sealed class ChartAxisWindowLabelTests {
     [InlineData(true, true, false)]
     [InlineData(true, true, true)]
     public void OffWindowLabelsCannotMoveIntoThePlotButInclusiveBoundaryLabelsRemain(bool step, bool reversed, bool markers) {
-        var chart = Chart.Create().Size(420, 280).Axes(false).ShowGrid(false).Legend(false)
+        var chart = new Chart().Size(420, 280).Axes(false).ShowGrid(false).Legend(false)
             .XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 10)).DataLabels();
         var points = new[] {
             new ChartPoint(2.99, 2), new ChartPoint(3, 4, true), new ChartPoint(5, 5, true),
             new ChartPoint(7, 6, true), new ChartPoint(7.01, 8, true)
         };
-        if (step) chart.AddStepLine("Observed", points); else chart.AddLine("Observed", points);
+        if (step) chart.StepLine("Observed", points); else chart.Line("Observed", points);
         var series = chart.Series[0];
         series.Markers(options => { options.Enabled = markers; options.Radius = 4; });
         var captions = new[] { "HiddenLeft", "L", "M", "R", "HiddenRight" };
@@ -59,10 +59,10 @@ public sealed class ChartAxisWindowLabelTests {
     [InlineData(true, true)]
     public void SourceAdmissionPreventsOffWindowGuidesAndMarkersRoundingOntoTheBoundary(bool step, bool reversed) {
         const double outside = 2.9999999999999996;
-        var chart = Chart.Create().Size(420, 280).Axes(false).ShowGrid(false).Legend(false)
+        var chart = new Chart().Size(420, 280).Axes(false).ShowGrid(false).Legend(false)
             .XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 10));
         var points = new[] { new ChartPoint(0, 2), new ChartPoint(outside, 5), new ChartPoint(10, 8) };
-        if (step) chart.AddStepLine("Observed", points); else chart.AddLine("Observed", points);
+        if (step) chart.StepLine("Observed", points); else chart.Line("Observed", points);
         chart.Series[0].Markers(options => { options.Enabled = true; options.Radius = 4; });
         chart.Options.XAxis.Reversed = reversed;
         var context = VisualExportRequest.ForChart(chart).Context;
@@ -70,7 +70,7 @@ public sealed class ChartAxisWindowLabelTests {
         var withoutReference = chart.Prepare(context, new ChartCartesianViewport(x: viewport));
         Assert.DoesNotContain(withoutReference.Scene.Nodes, node => node.Role == "marker");
         Assert.Equal(3, withoutReference.Regions.Count(region => region.Role == "point"));
-        chart.AddVerticalLine(outside, "Outside");
+        chart.VerticalLine(outside, "Outside");
         var prepared = chart.Prepare(context, new ChartCartesianViewport(x: viewport));
         Assert.DoesNotContain(prepared.Scene.Nodes, node => node.Role == "annotation-line"
             || node.Role == "annotation-label" || node.Role == "annotation-label-backplate");

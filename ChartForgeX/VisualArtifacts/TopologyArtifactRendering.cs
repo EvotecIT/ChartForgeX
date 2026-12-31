@@ -20,7 +20,7 @@ public static class TopologyArtifactRendering {
     public static VisualArtifact ToVisualArtifact(this TopologyChart topology, VisualArtifactSourceLanguage sourceLanguage) {
         if (topology == null) throw new ArgumentNullException(nameof(topology));
         var id = string.IsNullOrWhiteSpace(topology.Id) ? "topology" : topology.Id!.Trim();
-        var artifact = VisualArtifact.Create(id, VisualArtifactKind.Topology, topology);
+        var artifact = new VisualArtifact(id, VisualArtifactKind.Topology, topology);
         artifact.SourceLanguage = sourceLanguage;
         artifact.Title = topology.Title ?? string.Empty;
         artifact.Subtitle = topology.Subtitle ?? string.Empty;

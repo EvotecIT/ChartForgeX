@@ -22,7 +22,7 @@ public sealed class InteractiveChartLocalizationBrowserTests {
         void Configure(HtmlChartInteractionOptions options) => options.Localization.Direction = direction;
         var html = fragment ? "<!doctype html><html dir='" + (rtlHost ? "rtl" : "ltr")
             + "'><head></head><body>" + chart.ToInteractiveHtmlFragment(Configure) + "</body></html>"
-            : chart.ToInteractiveHtmlPage(Configure);
+            : chart.ToInteractiveHtml(Configure);
         await using var session = await OpenAsync(html, 700, 560);
         var page = session.Page;
         var root = page.Locator(".cfx-interactive-chart");
@@ -49,8 +49,8 @@ public sealed class InteractiveChartLocalizationBrowserTests {
     [InlineData(980)]
     public async Task TranslatedChromeAndDynamicAnnouncementsFollowNativeUpdatesWithoutReversingAxes(int width) {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(680, 380).Title("القياسات")
-            .AddSeries(ChartSeries.CreateLine(new ChartSeriesId("readings"), "القراءات",
+        var chart = new Chart().Size(680, 380).Title("القياسات")
+            .Series(ChartSeries.CreateLine(new ChartSeriesId("readings"), "القراءات",
                 new[] { new ChartPoint(0, 4), new ChartPoint(1, 8) }).ObservationId(0, new ChartObservationId("north")));
         void Configure(HtmlChartInteractionOptions options) {
             options.Interaction.ChartId = "localized";
@@ -64,7 +64,7 @@ public sealed class InteractiveChartLocalizationBrowserTests {
             options.Localization[HtmlChartText.Pinned] = "مثبت";
             options.Localization[HtmlChartText.Highlighted] = "تمييز {count}";
         }
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(Configure), width, 720);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(Configure), width, 720);
         var page = session.Page;
         Assert.Equal("ar", await page.Locator("html").GetAttributeAsync("lang"));
         Assert.Equal("rtl", await page.Locator(".cfx-interactive-chart").GetAttributeAsync("dir"));

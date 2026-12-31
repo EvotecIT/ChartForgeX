@@ -59,10 +59,10 @@ public sealed class RadarCurveGuideIntegrationTests {
     }
 
     private static Chart Native(double count, bool grid) {
-        var chart = Chart.Create().Size(320, 240).ShowHeader(false).Legend(false).Axes(false).ShowGrid(grid).DataLabels(false)
+        var chart = new Chart().Size(320, 240).ShowHeader(false).Legend(false).Axes(false).ShowGrid(grid).DataLabels(false)
             .YAxis(y => y.Bounds(0, 100)).Polar(p => p.GridShape(ChartPolarGridShape.Circle))
-            .AddRadarLine("Maximum", Enumerable.Range(1, 4).Select(index => new ChartPoint(index, 100)))
-            .AddRadarLine("Half", Enumerable.Range(1, 4).Select(index => new ChartPoint(index, 50)));
+            .RadarLine("Maximum", Enumerable.Range(1, 4).Select(index => new ChartPoint(index, 100)))
+            .RadarLine("Half", Enumerable.Range(1, 4).Select(index => new ChartPoint(index, 50)));
         chart.Options.Polar.GridRingCount = count;
         return chart;
     }

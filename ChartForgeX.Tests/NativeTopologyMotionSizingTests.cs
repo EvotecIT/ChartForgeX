@@ -14,10 +14,10 @@ public sealed class NativeTopologyMotionSizingTests {
     [InlineData(false)]
     [InlineData(true)]
     public void AnimationBudgetIncludesSupersampledRenderBuffersBeforeStreamWrites(bool apng) {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(1200, 800, 20))
-            .AddNode("source", "Source", 20, 80)
-            .AddNode("target", "Target", 280, 180)
-            .AddEdge("route", "source", "target", routing: TopologyEdgeRouting.Straight);
+        var chart = new TopologyChart().Viewport(new TopologyViewport(1200, 800, 20))
+            .Node("source", "Source", 20, 80)
+            .Node("target", "Target", 280, 180)
+            .Edge("route", "source", "target", n => n.Routing(TopologyEdgeRouting.Straight));
         var options = new TopologyRenderOptions {
             FitContentToViewport = true,
             RasterSupersampling = 8
@@ -25,7 +25,7 @@ public sealed class NativeTopologyMotionSizingTests {
         var motion = TopologyMotionOptions.RoutePulseForEdges("route").DurationSeconds(.8).FramesPerSecond(10).MaximumRasterFrames(8);
         using var output = new MemoryStream();
         var error = Assert.Throws<InvalidOperationException>(() => {
-            if (apng) chart.WriteApng(output, options, motion); else chart.WriteGif(output, options, motion);
+            if (apng) chart.Motion(motion, options).Save(output, OutputFormat.Apng); else chart.Motion(motion, options).Save(output, OutputFormat.Gif);
         });
         Assert.Contains("256 MiB", error.Message);
         Assert.Equal(0, output.Length);
@@ -35,29 +35,29 @@ public sealed class NativeTopologyMotionSizingTests {
     [InlineData(false)]
     [InlineData(true)]
     public void OversizedAnimationFailsBeforeWritingOrReplacingExistingFiles(bool apng) {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(640, 360, 20))
-            .AddNode("source", "Source", 20, 80)
-            .AddNode("target", "Target", 280, 180)
-            .AddEdge("route", "source", "target", routing: TopologyEdgeRouting.Straight);
+        var chart = new TopologyChart().Viewport(new TopologyViewport(640, 360, 20))
+            .Node("source", "Source", 20, 80)
+            .Node("target", "Target", 280, 180)
+            .Edge("route", "source", "target", n => n.Routing(TopologyEdgeRouting.Straight));
         var options = new TopologyRenderOptions {
             FitContentToViewport = true,
             RasterSupersampling = 1
         };
         var motion = TopologyMotionOptions.RoutePulseForEdges("route").DurationSeconds(200).FramesPerSecond(10).MaximumRasterFrames(2000);
         var error = Assert.Throws<InvalidOperationException>(() => {
-            if (apng) chart.ToApng(options, motion); else chart.ToGif(options, motion);
+            if (apng) chart.Motion(motion, options).ToApng(); else chart.Motion(motion, options).ToGif();
         });
         Assert.Contains("256 MiB", error.Message);
         using var output = new MemoryStream();
         Assert.Throws<InvalidOperationException>(() => {
-            if (apng) chart.WriteApng(output, options, motion); else chart.WriteGif(output, options, motion);
+            if (apng) chart.Motion(motion, options).Save(output, OutputFormat.Apng); else chart.Motion(motion, options).Save(output, OutputFormat.Gif);
         });
         Assert.Equal(0, output.Length);
         var path = Path.Combine(Path.GetTempPath(), "chartforge-animation-budget-" + Guid.NewGuid().ToString("N"));
         try {
             File.WriteAllText(path, "existing content");
             Assert.Throws<InvalidOperationException>(() => {
-                if (apng) chart.SaveApng(path, options, motion); else chart.SaveGif(path, options, motion);
+                if (apng) chart.Motion(motion, options).Save(path, OutputFormat.Apng); else chart.Motion(motion, options).Save(path, OutputFormat.Gif);
             });
             Assert.Equal("existing content", File.ReadAllText(path));
         } finally { File.Delete(path); }
@@ -67,13 +67,13 @@ public sealed class NativeTopologyMotionSizingTests {
     [InlineData(false)]
     [InlineData(true)]
     public void AnimatedConvenienceExportsShareNaturalOrFittedCommonFrameWithoutMutatingSource(bool fit) {
-        var chart = TopologyChart.Create().Id("motion-frame").Viewport(new TopologyViewport(420, 240, 20))
+        var chart = new TopologyChart().Id("motion-frame").Viewport(new TopologyViewport(420, 240, 20))
             .Title("Service route").Subtitle("A shared heading and legend surround the complete route")
-            .Legend(TopologyLegend.Create("Route health").AddStatus("Healthy", TopologyHealthStatus.Healthy))
-            .AddNode("source", "Source", 20, 80, width: 100, height: 60)
-            .AddNode("target", "Target", 280, 210, width: 100, height: 60)
-            .AddEdge("route", "source", "target", routing: TopologyEdgeRouting.Straight)
-            .AddScenario("delivery", "Delivery", scenario => scenario.AddEdgeStep("route"));
+            .Legend(new TopologyLegend("Route health").Status("Healthy", TopologyHealthStatus.Healthy))
+            .Node("source", "Source", 20, 80, n => n.Width(100).Height(60))
+            .Node("target", "Target", 280, 210, n => n.Width(100).Height(60))
+            .Edge("route", "source", "target", n => n.Routing(TopologyEdgeRouting.Straight))
+            .Scenario("delivery", "Delivery", scenario => scenario.EdgeStep("route"));
         var options = new TopologyRenderOptions {
             FitContentToViewport = fit, RasterSupersampling = 1,
             LegendMode = TopologyLegendMode.Explicit
@@ -81,7 +81,7 @@ public sealed class NativeTopologyMotionSizingTests {
         var motion = new TopologyMotionOptions {
             ScenarioId = "delivery", DurationSeconds = .2, FramesPerSecond = 10, MaximumRasterFrames = 2, Progress = .375
         };
-        var presentation = chart.WithMotion(motion, options);
+        var presentation = chart.Motion(motion, options);
         var prepared = chart.Prepare(options);
         if (fit) {
             Assert.Equal(420, prepared.Width);

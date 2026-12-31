@@ -89,6 +89,8 @@ public sealed class VisualStoryMediaSurface : VisualStorySurface {
 
     private static string RequireSvg(string? svg, int rasterWidth, int rasterHeight) {
         if (string.IsNullOrWhiteSpace(svg)) return string.Empty;
+        // A story shows the same frame to everyone, so a chart loses the textures it would take in forced colours.
+        svg = VisualSceneSvgRenderer.WithoutTextures(svg!);
         try {
             var settings = new XmlReaderSettings {
                 DtdProcessing = DtdProcessing.Prohibit,

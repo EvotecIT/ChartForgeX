@@ -15,15 +15,15 @@ internal static class VisualStoryExamples {
 
     private static void WriteFiveLineChart(string output) {
         var chart = FiveLineChartExample.Create();
-        chart.SavePng(Path.Combine(output, "weekly-builds.png"));
-        var console = TerminalStory.Create()
+        chart.Save(Path.Combine(output, "weekly-builds.png"));
+        var console = new TerminalStory()
             .Title("dotnet run — five-line-chart")
             .Dialect(TerminalDialect.CSharp)
             .Width(900)
             .ShowFinalPrompt(false)
             .Command("dotnet run")
             .Output("Saved weekly-builds.png", Tone.Success);
-        var story = VisualStory.Create("Create a chart in five lines")
+        var story = new VisualStory("Create a chart in five lines")
             .Description("Source, execution transcript, and the generated chart stay together.")
             .Size(800, 450);
         story.Scene("source", "Start with five lines", 2.8)
@@ -41,7 +41,7 @@ internal static class VisualStoryExamples {
     private static void WriteApiStory(string output) {
         const string request = "GET /api/projects/chartforgex\nAccept: application/json";
         const string response = "{\n  \"name\": \"ChartForgeX\",\n  \"status\": \"ready\",\n  \"formats\": [\"svg\", \"png\", \"gif\"]\n}";
-        var story = VisualStory.Create("Explain an API in one visual story")
+        var story = new VisualStory("Explain an API in one visual story")
             .Description("The request, response, and useful result are presented as one resolved narrative.")
             .Size(800, 450);
         story.Scene("request", "Send the request", 2)
@@ -67,7 +67,7 @@ internal static class VisualStoryExamples {
             .DrawText(60, 132, 520, "after", 44, ChartColor.FromHex("#F1F5FB"), alignment: TextAlignment.Center, emphasized: true)
             .DrawText(60, 198, 520, "clean · sharp · ready", 20, ChartColor.FromHex("#55D6A9"), alignment: TextAlignment.Center)
             .ToRgbaImage();
-        var story = VisualStory.Create("Show an image transformation")
+        var story = new VisualStory("Show an image transformation")
             .Description("Generic media surfaces make before-and-after demos first-class.")
             .Size(800, 450);
         story.Scene("before", "Begin with the source image", 2)
@@ -80,13 +80,13 @@ internal static class VisualStoryExamples {
     }
 
     private static void WriteAll(VisualStory story, string output, string name) {
-        story.SaveSvg(Path.Combine(output, name + ".svg"));
-        File.WriteAllText(Path.Combine(output, name + ".html"), story.ToHtmlPage());
-        story.SavePng(Path.Combine(output, name + ".png"));
-        story.SaveTranscript(Path.Combine(output, name + ".txt"));
-        var animation = VisualStoryAnimationOptions.Create().FramesPerSecond(6).EndHoldSeconds(1.5);
-        story.SaveGif(Path.Combine(output, name + ".gif"), animation);
-        story.SaveApng(Path.Combine(output, name + ".apng"), animation);
+        story.Save(Path.Combine(output, name + ".svg"));
+        File.WriteAllText(Path.Combine(output, name + ".html"), story.ToHtml());
+        story.Save(Path.Combine(output, name + ".png"));
+        story.Save(Path.Combine(output, name + ".txt"), OutputFormat.Text);
+        var animation = new VisualStoryAnimationOptions().FramesPerSecond(6).EndHoldSeconds(1.5);
+        story.Save(Path.Combine(output, name + ".gif"), animation);
+        story.Save(Path.Combine(output, name + ".apng"), animation);
     }
 }
 
@@ -94,13 +94,13 @@ internal static class FiveLineChartExample {
     internal static readonly string Source = ReadSource();
 
     internal static Chart Create() {
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Title("Weekly builds")
             .Subtitle("A real outcome, not a console promise")
             .Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Dark)
             .Size(800, 444)
             .XLabels("Mon", "Tue", "Wed", "Thu", "Fri");
-        chart.AddSmoothArea(
+        chart.SmoothArea(
             "Builds",
             new[] {
                 new ChartPoint(1, 12),

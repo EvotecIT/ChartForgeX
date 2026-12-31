@@ -4,14 +4,14 @@ using ChartForgeX.Interactivity.Html;
 internal static class GraphExplorerExamples {
     public static void Write(string output) {
         var graph = BuildIdentityRiskGraph();
-        graph.ToGraphExplorerHtmlPage(options => {
+        graph.ToGraphExplorerHtml(options => {
             options.PageTitle = "Identity Risk Graph Explorer";
             options.RenderBackend = HtmlGraphRenderBackend.Svg;
             options.IncludePhysicsConfigurator = true;
         }).SaveText(Path.Combine(output, "identity-risk-graph-explorer.html"));
 
         var visParity = BuildVisNetworkParityHierarchy();
-        visParity.ToGraphExplorerHtmlPage(options => {
+        visParity.ToGraphExplorerHtml(options => {
             options.PageTitle = "Vis-Network Parity Hierarchy";
             options.RenderBackend = HtmlGraphRenderBackend.Svg;
             options.PersistInteractionState = true;
@@ -19,7 +19,7 @@ internal static class GraphExplorerExamples {
         }).SaveText(Path.Combine(output, "vis-network-parity-hierarchy.html"));
 
         var benchmark = BuildEnterpriseAccessBenchmark();
-        benchmark.ToGraphExplorerHtmlPage(options => {
+        benchmark.ToGraphExplorerHtml(options => {
             options.PageTitle = "Enterprise Access Graph Benchmark";
             options.RenderBackend = HtmlGraphRenderBackend.Svg;
         }).SaveText(Path.Combine(output, "enterprise-access-graph-benchmark.html"));
@@ -35,7 +35,7 @@ internal static class GraphExplorerExamples {
     private static GraphScene BuildEnterpriseAccessBenchmark() {
         const int clusters = 12;
         const int nodesPerCluster = 30;
-        var graph = GraphScene.Create("enterprise-access-graph-benchmark", "Enterprise Access Graph Benchmark");
+        var graph = new GraphScene("enterprise-access-graph-benchmark", "Enterprise Access Graph Benchmark");
         graph.Subtitle = "Large dependency-free Canvas fallback benchmark with 360 nodes, 720 directed edges, image/icon nodes, drag, pan, zoom, LOD, and performance telemetry.";
         graph.Options.Enable(GraphSceneFeatures.RuntimePhysics | GraphSceneFeatures.Stabilization | GraphSceneFeatures.DragNodes | GraphSceneFeatures.Export | GraphSceneFeatures.PerformanceTelemetry);
         graph.Options.Physics.Solver = GraphPhysicsSolver.BarnesHut;
@@ -58,14 +58,14 @@ internal static class GraphExplorerExamples {
         for (var cluster = 0; cluster < clusters; cluster++) {
             var clusterId = "access-zone-" + cluster.ToString("00");
             var nodeIds = Enumerable.Range(0, nodesPerCluster).Select(index => NodeId(cluster, index)).ToArray();
-            graph.AddCluster(clusterId, "Access zone " + (cluster + 1).ToString("00"), nodeIds, item => {
+            graph.Cluster(clusterId, "Access zone " + (cluster + 1).ToString("00"), nodeIds, item => {
                 item.Kind = "community";
                 item.Collapsed = false;
             });
 
             for (var index = 0; index < nodesPerCluster; index++) {
                 var kind = KindFor(index);
-                graph.AddNode(NodeId(cluster, index), Label(kind, cluster, index), node => {
+                graph.Node(NodeId(cluster, index), Label(kind, cluster, index), node => {
                     node.Kind = kind;
                     node.ClusterId = clusterId;
                     node.GroupId = clusterId;
@@ -95,7 +95,7 @@ internal static class GraphExplorerExamples {
     }
 
     private static GraphScene BuildVisNetworkParityHierarchy() {
-        var graph = VisNetworkGraph.Create();
+        var graph = new VisNetworkGraph();
         graph.Options.Layout.Hierarchical.Enabled = true;
         graph.Options.Layout.Hierarchical.Direction = GraphLayoutDirection.LeftToRight;
         graph.Options.Layout.Hierarchical.LevelSeparation = 150;
@@ -123,25 +123,25 @@ internal static class GraphExplorerExamples {
         graph.Groups["risk"].Style.BorderColor = "#EA580C";
         graph.Groups["risk"].Style.LabelBackgroundColor = "#FFFFFF";
 
-        graph.AddNode("entra", "Entra ID", node => { node.Group = "identity"; node.Level = 0; node.Shape = VisNetworkNodeShape.Star; node.Style.BackgroundColor = "#2563EB"; node.Style.BorderColor = "#1E3A8A"; node.Style.LabelColor = "#0F172A"; node.Style.Shadow = true; });
-        graph.AddNode("adfs", "AD FS", node => { node.Group = "identity"; node.Level = 1; });
-        graph.AddNode("portal", "Portal", node => { node.Group = "apps"; node.Level = 2; });
-        graph.AddNode("crm", "CRM", node => { node.Group = "apps"; node.Level = 2; });
-        graph.AddNode("sql", "SQL", node => { node.Group = "data"; node.Level = 3; });
-        graph.AddNode("vault", "Vault", node => { node.Group = "data"; node.Level = 3; });
-        graph.AddNode("stale-admin", "Stale admin", node => { node.Group = "risk"; node.Level = 1; node.Shape = VisNetworkNodeShape.TriangleDown; node.Style.BackgroundColor = "#F97316"; });
+        graph.Node("entra", "Entra ID", node => { node.Group = "identity"; node.Level = 0; node.Shape = VisNetworkNodeShape.Star; node.Style.BackgroundColor = "#2563EB"; node.Style.BorderColor = "#1E3A8A"; node.Style.LabelColor = "#0F172A"; node.Style.Shadow = true; });
+        graph.Node("adfs", "AD FS", node => { node.Group = "identity"; node.Level = 1; });
+        graph.Node("portal", "Portal", node => { node.Group = "apps"; node.Level = 2; });
+        graph.Node("crm", "CRM", node => { node.Group = "apps"; node.Level = 2; });
+        graph.Node("sql", "SQL", node => { node.Group = "data"; node.Level = 3; });
+        graph.Node("vault", "Vault", node => { node.Group = "data"; node.Level = 3; });
+        graph.Node("stale-admin", "Stale admin", node => { node.Group = "risk"; node.Level = 1; node.Shape = VisNetworkNodeShape.TriangleDown; node.Style.BackgroundColor = "#F97316"; });
 
-        graph.AddEdge("entra-adfs", "entra", "adfs", "trusts", edge => { edge.Smooth = VisNetworkSmoothType.Continuous; edge.Style.Color = "#2563EB"; edge.Style.Width = 2.4; });
-        graph.AddEdge("adfs-portal", "adfs", "portal", "auth", edge => { edge.Smooth = VisNetworkSmoothType.Dynamic; edge.Style.Color = "#059669"; edge.Style.Width = 2.2; });
-        graph.AddEdge("portal-crm", "portal", "crm", "delegates", edge => { edge.Dashes = true; edge.Style.Color = "#64748B"; });
-        graph.AddEdge("crm-sql", "crm", "sql", "queries", edge => { edge.Kind = "dataflow"; edge.Style.Color = "#7C3AED"; edge.Style.Width = 3; edge.Style.Physics = false; });
-        graph.AddEdge("portal-vault", "portal", "vault", "secrets", edge => { edge.Kind = "dependency"; edge.Style.Color = "#0F766E"; });
-        graph.AddEdge("risk-adfs", "stale-admin", "adfs", "affects", edge => { edge.ArrowsFrom = true; edge.Smooth = VisNetworkSmoothType.Continuous; edge.Style.Color = "#DC2626"; edge.Style.Width = 3.2; });
+        graph.Edge("entra-adfs", "entra", "adfs", "trusts", edge => { edge.Smooth = VisNetworkSmoothType.Continuous; edge.Style.Color = "#2563EB"; edge.Style.Width = 2.4; });
+        graph.Edge("adfs-portal", "adfs", "portal", "auth", edge => { edge.Smooth = VisNetworkSmoothType.Dynamic; edge.Style.Color = "#059669"; edge.Style.Width = 2.2; });
+        graph.Edge("portal-crm", "portal", "crm", "delegates", edge => { edge.Dashes = true; edge.Style.Color = "#64748B"; });
+        graph.Edge("crm-sql", "crm", "sql", "queries", edge => { edge.Kind = "dataflow"; edge.Style.Color = "#7C3AED"; edge.Style.Width = 3; edge.Style.Physics = false; });
+        graph.Edge("portal-vault", "portal", "vault", "secrets", edge => { edge.Kind = "dependency"; edge.Style.Color = "#0F766E"; });
+        graph.Edge("risk-adfs", "stale-admin", "adfs", "affects", edge => { edge.ArrowsFrom = true; edge.Smooth = VisNetworkSmoothType.Continuous; edge.Style.Color = "#DC2626"; edge.Style.Width = 3.2; });
         return graph.ToGraphScene("vis-network-parity-hierarchy", "Vis-Network Parity Hierarchy");
     }
 
     private static GraphScene BuildIdentityRiskGraph() {
-        var graph = GraphScene.Create("identity-risk-graph-explorer", "Identity Risk Graph Explorer");
+        var graph = new GraphScene("identity-risk-graph-explorer", "Identity Risk Graph Explorer");
         graph.Subtitle = "Product-real service, identity, owner, finding, and evidence relationships with runtime physics, clusters, LOD, and performance telemetry.";
         graph.Options.Enable(GraphSceneFeatures.RuntimePhysics | GraphSceneFeatures.Stabilization | GraphSceneFeatures.DragNodes | GraphSceneFeatures.Export | GraphSceneFeatures.PerformanceTelemetry);
         graph.Options.Physics.Solver = GraphPhysicsSolver.ForceAtlas2;
@@ -208,14 +208,14 @@ internal static class GraphExplorerExamples {
     }
 
     private static void AddCluster(GraphScene graph, string id, string label, string kind, params string[] nodeIds) {
-        graph.AddCluster(id, label, nodeIds, cluster => {
+        graph.Cluster(id, label, nodeIds, cluster => {
             cluster.Kind = "community";
             cluster.Collapsed = false;
         });
 
         for (var index = 0; index < nodeIds.Length; index++) {
             var nodeId = nodeIds[index];
-            graph.AddNode(nodeId, Label(nodeId), node => {
+            graph.Node(nodeId, Label(nodeId), node => {
                 node.Kind = kind;
                 node.ClusterId = id;
                 node.GroupId = id;
@@ -233,7 +233,7 @@ internal static class GraphExplorerExamples {
     }
 
     private static void Link(GraphScene graph, string source, string target, string label, string kind, string status, double weight) {
-        graph.AddEdge(source + "-" + target + "-" + kind, source, target, label, edge => {
+        graph.Edge(source + "-" + target + "-" + kind, source, target, label, edge => {
             edge.Kind = kind;
             edge.Status = status;
             edge.Weight = weight;

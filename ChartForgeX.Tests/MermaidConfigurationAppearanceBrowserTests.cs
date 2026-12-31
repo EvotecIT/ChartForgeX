@@ -21,7 +21,7 @@ public sealed class MermaidConfigurationAppearanceBrowserTests {
         Assert.Equal(ThemeMode.Dark, topology.ThemeMode);
         var global = MermaidRenderer.Render("---\nconfig:\n  theme: dark\n  look: classic\n---\nflowchart LR\nA[Start] --> B[Done]");
         Assert.Equal(global.Artifact!.ToPng(), artifact.ToPng());
-        await using var session = await InteractiveChartBrowser.OpenAsync(artifact.ToHtmlPage(), width, 460);
+        await using var session = await InteractiveChartBrowser.OpenAsync(artifact.ToHtml(), width, 460);
         Assert.Equal(2, await session.Page.Locator("[data-cfx-role=topology-node]").CountAsync());
         await BrowserProofCaptions.InstallNativeAsync(session.Page);
         var captions = await session.Page.Locator("svg").EvaluateAsync<string>("node=>window.cfxCaptionText(node)");

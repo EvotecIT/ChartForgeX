@@ -23,7 +23,7 @@ public sealed class RangeBarEndpointLabelBrowserTests {
             await File.WriteAllTextAsync(Path.Combine(directory, "range-bar-endpoint-captions.svg"), chart.ToSvg());
             await File.WriteAllBytesAsync(Path.Combine(directory, "range-bar-endpoint-captions.native.png"), chart.ToPng());
         }
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => {
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => {
             options.Tooltip.Mode = HtmlChartTooltipMode.SharedX;
             options.Interaction.Disable(ChartInteractionFeatures.Crosshair);
         }), 390, 620);

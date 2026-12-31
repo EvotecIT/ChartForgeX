@@ -33,7 +33,7 @@ public sealed class VisualStorySourceSurface : VisualStorySurface {
 
     internal VisualStorySourceSurface Capture() {
         var source = StorySourceText.Create(Source.Text, Source.Language);
-        foreach (var span in Source.Spans) source.AddSpan(span);
+        foreach (var span in Source.Spans) source.Span(span);
         return Timeline == null ? new VisualStorySourceSurface(source, _caption, Options)
             : new VisualStorySourceSurface(Timeline.Capture(), _caption, Options);
     }

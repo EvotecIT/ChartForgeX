@@ -17,7 +17,7 @@ public sealed class TopologyMotionVisualParityTests {
     public void AnimatedMarkerColorStopsMatchNativeSamplesAtResolvedRouteBoundaries(double lastX) {
         var prepared = Diagram(lastX).Prepare(Options());
         var motion = Motion(loop: false);
-        var presentation = prepared.WithMotion(motion);
+        var presentation = prepared.Motion(motion);
         var animated = XDocument.Parse(presentation.ToSvg());
         var marker = Role(animated, "topology-motion-marker");
         var fill = marker.Elements().Single(e => (string?)e.Attribute("attributeName") == "fill");
@@ -43,11 +43,11 @@ public sealed class TopologyMotionVisualParityTests {
     [InlineData(null, "#2563EB")]
     [InlineData("#a855f7", "#A855F7")]
     public void ScenarioAndExplicitMarkerPaintRemainAuthoritativeAcrossEveryRoute(string? markerOverride, string expected) {
-        var chart = Diagram(620).AddScenario("tour", "Tour", scenario => scenario.AddEdgeStep("first").AddEdgeStep("second"));
+        var chart = Diagram(620).Scenario("tour", "Tour", scenario => scenario.EdgeStep("first").EdgeStep("second"));
         chart.Scenarios[0].Color = "#2563eb";
         var motion = TopologyMotionOptions.RoutePulseForScenario("tour").MarkerColor(markerOverride);
         motion.Loop = false;
-        var presentation = chart.WithMotion(motion, Options());
+        var presentation = chart.Motion(motion, Options());
         Assert.Equal(expected, (string?)Role(XDocument.Parse(presentation.ToSvg()), "topology-motion-marker").Attribute("fill"));
         foreach (var progress in new[] { 0d, .5, 1 })
             Assert.Equal(expected, (string?)Role(XDocument.Parse(presentation.Sample(progress).ToSvg()), "topology-motion-marker").Attribute("fill"));
@@ -58,7 +58,7 @@ public sealed class TopologyMotionVisualParityTests {
     [InlineData(false)]
     [InlineData(true)]
     public void EndpointPulsesArePresentOnlyWhenEnabledAndShareTheSvgPhase(bool enabled) {
-        var presentation = Diagram(620).WithMotion(Motion(loop: false).PulseRouteEndpoints(enabled), Options());
+        var presentation = Diagram(620).Motion(Motion(loop: false).PulseRouteEndpoints(enabled), Options());
         var animated = XDocument.Parse(presentation.ToSvg());
         var svgNodes = animated.Descendants().Where(e => (string?)e.Attribute("data-cfx-role") == "topology-motion-node").ToArray();
         Assert.Equal(enabled ? 3 : 0, svgNodes.Length);
@@ -77,7 +77,7 @@ public sealed class TopologyMotionVisualParityTests {
                 Assert.Equal((string?)svgNodes[i].Attribute("data-node-id"), (string?)nativeNodes[i].Parent!.Attribute("data-node-id"));
             }
         }
-        var other = Diagram(620).WithMotion(Motion(loop: false).PulseRouteEndpoints(!enabled), Options());
+        var other = Diagram(620).Motion(Motion(loop: false).PulseRouteEndpoints(!enabled), Options());
         Assert.NotEqual(presentation.Sample(.5).ToPng(), other.Sample(.5).ToPng());
     }
 
@@ -87,7 +87,7 @@ public sealed class TopologyMotionVisualParityTests {
     public void DashSamplesAndCompletedOrLoopingSeamsPreserveDetachedBaseScene(bool loop) {
         var chart = Diagram(620); var motion = Motion(loop);
         var prepared = chart.Prepare(Options()); var original = prepared.ToSvg();
-        var presentation = prepared.WithMotion(motion);
+        var presentation = prepared.Motion(motion);
         var animated = presentation.ToSvg();
         var start = XDocument.Parse(presentation.Sample(0).ToSvg());
         var middle = XDocument.Parse(presentation.Sample(.75).ToSvg());
@@ -118,10 +118,10 @@ public sealed class TopologyMotionVisualParityTests {
     [InlineData(false)]
     [InlineData(true)]
     public void LongAuthoredRoutesRejectExcessiveNativeDashGeometryBeforeProducingCommands(bool fit) {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(640, 240, 20)).LayoutMode(TopologyLayoutMode.Manual).Legend((TopologyLegend?)null)
-            .AddNode("a", "Near", 20, 80, width: 100, height: 60)
-            .AddNode("b", "Far", 400, 80, width: 100, height: 60)
-            .AddEdge("long", "a", "b", routing: TopologyEdgeRouting.Straight, color: ChartColor.FromHex("#EF4444"));
+        var chart = new TopologyChart().Viewport(new TopologyViewport(640, 240, 20)).LayoutMode(TopologyLayoutMode.Manual).Legend((TopologyLegend?)null)
+            .Node("a", "Near", 20, 80, n => n.Width(100).Height(60))
+            .Node("b", "Far", 400, 80, n => n.Width(100).Height(60))
+            .Edge("long", "a", "b", n => n.Routing(TopologyEdgeRouting.Straight).Color(ChartColor.FromHex("#EF4444")));
         chart.Edges[0].Waypoints.Add(new ChartPoint(1e12, 110));
         var options = Options(); options.FitContentToViewport = fit;
         var prepared = chart.Prepare(options);
@@ -130,18 +130,18 @@ public sealed class TopologyMotionVisualParityTests {
             Assert.True(prepared.Width > 1e12, "Natural preparation reserves the complete authored route.");
             Assert.ThrowsAny<ArgumentException>(() => prepared.ToPng());
         }
-        var presentation = prepared.WithMotion(TopologyMotionOptions.RoutePulseForEdges("long").PulseRouteEndpoints(false));
+        var presentation = prepared.Motion(TopologyMotionOptions.RoutePulseForEdges("long").PulseRouteEndpoints(false));
         var error = Assert.Throws<InvalidOperationException>(() => presentation.Sample(.25));
         Assert.Contains("visible route geometry budget", error.Message);
     }
 
-    private static TopologyChart Diagram(double lastX) => TopologyChart.Create().Viewport(new TopologyViewport(800, 240, 20))
+    private static TopologyChart Diagram(double lastX) => new TopologyChart().Viewport(new TopologyViewport(800, 240, 20))
         .LayoutMode(TopologyLayoutMode.Manual).Legend((TopologyLegend?)null)
-        .AddNode("a", "API", 20, 80, width: 100, height: 60)
-        .AddNode("b", "Worker", 220, 80, width: 100, height: 60)
-        .AddNode("c", "Data", lastX, 80, width: 100, height: 60)
-        .AddEdge("first", "a", "b", routing: TopologyEdgeRouting.Straight, color: ChartColor.FromHex("#EF4444"))
-        .AddEdge("second", "b", "c", routing: TopologyEdgeRouting.Straight, color: ChartColor.FromHex("#22C55E"));
+        .Node("a", "API", 20, 80, n => n.Width(100).Height(60))
+        .Node("b", "Worker", 220, 80, n => n.Width(100).Height(60))
+        .Node("c", "Data", lastX, 80, n => n.Width(100).Height(60))
+        .Edge("first", "a", "b", n => n.Routing(TopologyEdgeRouting.Straight).Color(ChartColor.FromHex("#EF4444")))
+        .Edge("second", "b", "c", n => n.Routing(TopologyEdgeRouting.Straight).Color(ChartColor.FromHex("#22C55E")));
     private static TopologyRenderOptions Options() => new() { IncludeLegend = false, RasterSupersampling = 1 };
     private static TopologyMotionOptions Motion(bool loop) {
         var motion = TopologyMotionOptions.RoutePulseForEdges("first", "second").DurationSeconds(2).FramesPerSecond(10);

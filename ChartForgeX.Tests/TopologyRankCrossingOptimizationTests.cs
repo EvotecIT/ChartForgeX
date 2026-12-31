@@ -35,7 +35,7 @@ public sealed class TopologyRankCrossingOptimizationTests {
     public void RetainedMinimumSpansBackwardEdgesAndStrongComponentsRemainAuthoritative(bool reverse) {
         var chart=TopologyRankOptimizationCausalTests.Chart(TopologyLayoutDirection.LeftToRight,TopologyLayoutMode.Swimlane);
         chart.Edges[0].MinimumRankSpan=3;chart.Edges[0].Direction=reverse?VisualLinkDirection.Backward:VisualLinkDirection.Forward;
-        chart.AddEdge("cycle-one","C","E").AddEdge("cycle-two","E","C");
+        chart.Edge("cycle-one", "C", "E").Edge("cycle-two", "E", "C");
         var prepared=chart.Prepare(new TopologyRenderOptions {IncludeTitle=false,IncludeLegend=false,LayeredOptimizeRanksByCrossings=true,SwimlaneIgnoreCrossLaneRankConstraints=true});
         var saved=prepared.ToInterchangeEnvelope();Assert.Equal(4,saved.Edges.Count);Assert.Equal(3,saved.Edges.Single(edge=>edge.Id=="ad").Topology!.MinimumRankSpan);
         var c=saved.Nodes.Single(node=>node.Id=="C");var e=saved.Nodes.Single(node=>node.Id=="E");Assert.Equal(c.X,e.X);
@@ -43,9 +43,9 @@ public sealed class TopologyRankCrossingOptimizationTests {
     }
     [Fact]
     public void EffectiveLocalCompositionReusesTheSameBoundedRankOwnerAndFilteredConstraints() {
-        var chart=TopologyRankOptimizationCausalTests.Chart(TopologyLayoutDirection.LeftToRight,TopologyLayoutMode.Swimlane).AddAutoGroup("root","Root").AddAutoGroup("local","Local").AddAutoGroup("other","Other");
+        var chart=TopologyRankOptimizationCausalTests.Chart(TopologyLayoutDirection.LeftToRight,TopologyLayoutMode.Swimlane).Group("root", "Root").Group("local", "Local").Group("other", "Other");
         chart.Groups[1].ParentGroupId="root";chart.Groups[1].LayoutDirection=TopologyLayoutDirection.TopToBottom;
-        foreach(var node in chart.Nodes)node.GroupId="local";chart.AddAutoNode("outside","Outside",groupId:"other",width:120,height:56).AddEdge("handoff","D","outside");
+        foreach(var node in chart.Nodes)node.GroupId="local";chart.Node("outside", "Outside", n => n.GroupId("other").Width(120).Height(56)).Edge("handoff", "D", "outside");
         var options=new TopologyRenderOptions {IncludeTitle=false,IncludeLegend=false,LayeredOptimizeRanksByCrossings=true,SwimlaneIgnoreCrossLaneRankConstraints=true,SwimlaneAutomaticLaneOrdering=true};
         var saved=chart.Prepare(options).ToInterchangeEnvelope();Assert.Equal(0,TopologyRankOptimizationCausalTests.Crossings(saved));MermaidNestedSwimlaneTests.AssertContainment(saved);Assert.Contains(saved.Edges,edge=>edge.Id=="handoff");
     }

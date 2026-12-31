@@ -16,7 +16,7 @@ public sealed class SequenceNavigationBeforeTests {
         var artifact = result.Artifact ?? throw new InvalidOperationException("The primary-link source did not produce an artifact.");
         Assert.Contains("#guide", artifact.ToSvg());
         Assert.DoesNotContain("<script", artifact.ToSvg());
-        Assert.DoesNotContain("<details", artifact.ToHtmlPage());
+        Assert.DoesNotContain("<details", artifact.ToHtml());
     }
     [Theory] [InlineData("javascript:alert(1)")] [InlineData("data:text/html,unsafe")]
     public void UnsafeSourceNavigationKeepsLocatedWarningAndNeverCreatesAnAnchor(string href) {

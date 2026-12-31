@@ -36,22 +36,22 @@ internal static partial class SmokeTests {
             new MetricRow("All", 3, 31),
             new MetricRow("All", 4, 42)
         });
-        var chart = Chart.Create()
-            .AddLine("Latency", rows, row => row.Order, row => row.Value)
-            .AddHistogram("Distribution", rows.Bin(row => row.Value, 3));
+        var chart = new Chart()
+            .Line("Latency", rows, row => row.Order, row => row.Value)
+            .Histogram("Distribution", rows.Bin(row => row.Value, 3));
 
         Assert(chart.Series.Count == 2, "Typed source rows should map directly into native chart series.");
         Assert(chart.Series[0].Points[2].Y == 31, "Mapped series should preserve selected values.");
         Assert(chart.Series[1].Points.Sum(point => point.Y) == rows.Count, "Histogram bins should account for every source row exactly once.");
         Assert(chart.ToPng().Length > 200, "Typed data pipelines should render through the native PNG path.");
         AssertThrows<ArgumentException>(
-            () => Chart.Create().AddSeries("Invalid", ChartSeriesKind.Bubble, rows, row => row.Order, row => row.Value),
+            () => new Chart().Series("Invalid", ChartSeriesKind.Bubble, rows, row => row.Order, row => row.Value),
             "Typed point mapping should reject tuple-encoded specialized series that need richer contracts.");
         AssertThrows<ArgumentException>(
-            () => Chart.Create().AddSeries("Invalid slope", ChartSeriesKind.Slope, rows, row => row.Order, row => row.Value),
+            () => new Chart().Series("Invalid slope", ChartSeriesKind.Slope, rows, row => row.Order, row => row.Value),
             "Typed point mapping should reject slope series that require the dedicated slope factory.");
         AssertThrows<ArgumentException>(
-            () => Chart.Create().AddSeries("Invalid trend", ChartSeriesKind.TrendLine, rows, row => row.Order, row => row.Value),
+            () => new Chart().Series("Invalid trend", ChartSeriesKind.TrendLine, rows, row => row.Order, row => row.Value),
             "Typed point mapping should reject derived trend lines that require least-squares calculation.");
 
         var emptyRows = rows.Filter(_ => false);
@@ -59,8 +59,8 @@ internal static partial class SmokeTests {
         var emptyPoints = ChartPoints.FromXY(emptyRows.Select(row => row.Order), emptyValues);
         Assert(emptyPoints.Length == 0, "A matching filtered-empty X/Y pipeline retains no observations.");
         var emptyCharts = new[] {
-            Chart.Create().AddLine("Filtered", ChartPoints.FromValues(emptyValues)),
-            Chart.Create().AddBubble("Filtered", ChartBubbles.FromXYSize(emptyValues, emptyValues, emptyValues))
+            new Chart().Line("Filtered", ChartPoints.FromValues(emptyValues)),
+            new Chart().Bubble("Filtered", ChartBubbles.FromXYSize(emptyValues, emptyValues, emptyValues))
         };
         foreach (var emptyChart in emptyCharts) {
             var series = emptyChart.Series[0]; var id = series.Id;
@@ -93,7 +93,7 @@ internal static partial class SmokeTests {
         var grid = ChartGrid.FromFacets(
             rows,
             row => row.Region,
-            (region, facet) => Chart.Create().Title(region).AddLine("Value", facet, row => row.Order, row => row.Value),
+            (region, facet) => new Chart().Title(region).Line("Value", facet, row => row.Order, row => row.Value),
             columns: 2);
 
         Assert(grid.Charts.Count == 2, "Faceting should create one native chart per dataset group.");

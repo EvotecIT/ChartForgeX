@@ -20,37 +20,37 @@ public sealed class ScheduleEditTaskStateTests {
     private static string N(double days) => Day.AddDays(days).ToOADate().ToString("R", CultureInfo.InvariantCulture);
 
     internal static Chart Tasks(bool sections = true, bool reversed = false) {
-        var chart = Chart.Create().Size(900, 460).Title("Release plan");
+        var chart = new Chart().Size(900, 460).Title("Release plan");
         chart.XAxis(axis => axis.Bounds(Day.AddDays(-2).ToOADate(), Day.AddDays(40).ToOADate()));
         chart.Options.YAxis.Reversed = reversed;
         ChartSeriesId Id(string value) => new(value);
         string? Section(string value) => sections ? value : null;
-        chart.AddGanttTask("Discovery", Day, Day.AddDays(5), 1, group: Section("Plan"), id: Id("discovery"));
-        chart.AddGanttTask("Design", Day.AddDays(5), Day.AddDays(12), .6, chart.Series[^1], ChartColor.FromHex("#7048E8"), Section("Plan"), Id("design"));
-        chart.AddGanttTask("Build", Day.AddDays(12), Day.AddDays(24), .25, chart.Series[^1], group: Section("Deliver"), id: Id("build"));
-        chart.AddGanttTask("Test", Day.AddDays(20), Day.AddDays(28), 0, chart.Series[^1], group: Section("Deliver"), id: Id("test"));
-        chart.AddGanttMilestone("Ship", Day.AddDays(30), chart.Series[^1], group: Section("Deliver"), id: Id("ship"));
+        chart.GanttTask("Discovery", Day, Day.AddDays(5), 1, group: Section("Plan"), id: Id("discovery"));
+        chart.GanttTask("Design", Day.AddDays(5), Day.AddDays(12), .6, chart.Series[^1], ChartColor.FromHex("#7048E8"), Section("Plan"), Id("design"));
+        chart.GanttTask("Build", Day.AddDays(12), Day.AddDays(24), .25, chart.Series[^1], group: Section("Deliver"), id: Id("build"));
+        chart.GanttTask("Test", Day.AddDays(20), Day.AddDays(28), 0, chart.Series[^1], group: Section("Deliver"), id: Id("test"));
+        chart.GanttMilestone("Ship", Day.AddDays(30), chart.Series[^1], group: Section("Deliver"), id: Id("ship"));
         return chart;
     }
 
     // "up" runs from midnight to 08:00 in two source segments, so the drawing joins them into one bar.
-    internal static Chart States() => Chart.Create().Size(900, 340).Title("Service health").StateCategories(Categories)
+    internal static Chart States() => new Chart().Size(900, 340).Title("Service health").StateCategories(Categories)
         .XAxis(axis => axis.Bounds(Day.ToOADate(), Day.AddDays(1).ToOADate()))
-        .AddStateTimelineLane("API", new[] {
+        .StateTimelineLane("API", new[] {
             new ChartStateTimelineSegment(Day, Day.AddHours(6), "up", "Probe"), new ChartStateTimelineSegment(Day.AddHours(6), Day.AddHours(8), "up", "Probe"),
             new ChartStateTimelineSegment(Day.AddHours(8), Day.AddHours(10), "down", "Timeout"), new ChartStateTimelineSegment(Day.AddHours(12), Day.AddHours(24), "up")
         }, id: new ChartSeriesId("api"))
-        .AddStateTimelineLane("DB", new[] { new ChartStateTimelineSegment(Day.AddHours(1), Day.AddHours(9), "up") }, id: new ChartSeriesId("db"));
+        .StateTimelineLane("DB", new[] { new ChartStateTimelineSegment(Day.AddHours(1), Day.AddHours(9), "up") }, id: new ChartSeriesId("db"));
 
     // The connector's stroke is wider than a row, so it only fits when the bars leave it a clear run between them.
     internal static Chart Blocked() {
-        var chart = Chart.Create().Size(700, 340).Title("Handover").Theme(VisualTheme.Graphite().Configure(theme => theme.AxisStrokeWidth = 44));
+        var chart = new Chart().Size(700, 340).Title("Handover").Theme(VisualTheme.Graphite().Configure(theme => theme.AxisStrokeWidth = 44));
         chart.XAxis(axis => axis.Bounds(Day.ToOADate(), Day.AddDays(20).ToOADate()));
-        chart.AddGanttTask("First", Day, Day.AddDays(.5));
-        chart.AddGanttTask("Prepare", Day.AddDays(2), Day.AddDays(4), id: new ChartSeriesId("prepare"));
-        chart.AddGanttTask("Between", Day, Day.AddDays(.5));
-        chart.AddGanttTask("Switch", Day.AddDays(1), Day.AddDays(4), dependsOn: chart.Series[1], id: new ChartSeriesId("switch"));
-        return chart.AddGanttTask("Last", Day, Day.AddDays(.5));
+        chart.GanttTask("First", Day, Day.AddDays(.5));
+        chart.GanttTask("Prepare", Day.AddDays(2), Day.AddDays(4), id: new ChartSeriesId("prepare"));
+        chart.GanttTask("Between", Day, Day.AddDays(.5));
+        chart.GanttTask("Switch", Day.AddDays(1), Day.AddDays(4), dependsOn: chart.Series[1], id: new ChartSeriesId("switch"));
+        return chart.GanttTask("Last", Day, Day.AddDays(.5));
     }
 
     [Fact]
@@ -81,7 +81,7 @@ public sealed class ScheduleEditTaskStateTests {
         Assert.Equal(chart.ToPng(), scene.ToPng(request.RasterOptions));
         var bar = Assert.Single(XDocument.Parse(chart.ToSvg()).Descendants(), node => (string?)node.Attribute("data-cfx-role") == "gantt-task" && (string?)node.Attribute("data-cfx-series-key") == "design");
         Assert.Equal(N(8), (string?)bar.Attribute("data-cfx-start"));
-        Assert.Contains("data-cfx-start=\"" + N(8) + "\"", chart.ToInteractiveHtmlPage(), StringComparison.Ordinal);
+        Assert.Contains("data-cfx-start=\"" + N(8) + "\"", chart.ToInteractiveHtml(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -117,7 +117,7 @@ public sealed class ScheduleEditTaskStateTests {
 
     // The state an untouched page exports, with its version.
     private static HtmlScheduleEditState Rendered(Chart chart) {
-        var html = chart.ToInteractiveHtmlPage(options => options.ScheduleEditing.Enabled = true);
+        var html = chart.ToInteractiveHtml(options => options.ScheduleEditing.Enabled = true);
         var source = System.Net.WebUtility.HtmlDecode(html.Split("data-cfx-schedule-source=\"")[1].Split('"')[0]);
         using var json = System.Text.Json.JsonDocument.Parse(source);
         var lanes = json.RootElement.GetProperty("lanes").EnumerateArray().Select(lane => {
@@ -151,8 +151,8 @@ public sealed class ScheduleEditTaskStateTests {
 
         // The same dates and category in another kind of row aren't the same items.
         static Chart Row(bool lane) => lane
-            ? Chart.Create().Size(700, 300).AddGanttLane("API", new[] { new ChartGanttLaneItem(Day, Day.AddHours(6), "up") }, id: new ChartSeriesId("api"))
-            : Chart.Create().Size(700, 300).AddStateTimelineLane("API", new[] { new ChartStateTimelineSegment(Day, Day.AddHours(6), "up") }, id: new ChartSeriesId("api"));
+            ? new Chart().Size(700, 300).GanttLane("API", new[] { new ChartGanttLaneItem(Day, Day.AddHours(6), "up") }, id: new ChartSeriesId("api"))
+            : new Chart().Size(700, 300).StateTimelineLane("API", new[] { new ChartStateTimelineSegment(Day, Day.AddHours(6), "up") }, id: new ChartSeriesId("api"));
         Assert.False(Rendered(Row(lane: true)).Matches(Row(lane: false)));
 
         // Neither is another item with the same dates and its own ID.
@@ -165,7 +165,7 @@ public sealed class ScheduleEditTaskStateTests {
         renamed.Series[0].Name = "Research"; renamed.Series[0].Color = ChartColor.FromHex("#7048E8");
         var build = renamed.Series[2].GanttItems[0];
         renamed.Series[2].UpdateGanttItem(0, new ChartGanttItem(build.Start, build.End, .9));
-        renamed.AddGanttTask("Review", Day.AddDays(31), Day.AddDays(33), id: new ChartSeriesId("review"));
+        renamed.GanttTask("Review", Day.AddDays(31), Day.AddDays(33), id: new ChartSeriesId("review"));
         tasks.ApplyTo(renamed);
         Assert.Equal(.9, renamed.Series[2].GanttItems[0].Progress);
         Assert.Equal(6, renamed.Series.Count);
@@ -175,7 +175,7 @@ public sealed class ScheduleEditTaskStateTests {
     public void TheEditorsDataLeavesTooltipTextToTheDrawing() {
         var chart = Tasks();
         chart.Series[2].UpdateGanttItem(0, chart.Series[2].GanttItems[0].WithMarkOptions(new ChartMarkOptions(tooltip: "Needs a sign-off")));
-        var html = chart.ToInteractiveHtmlPage(options => options.ScheduleEditing.Enabled = true);
+        var html = chart.ToInteractiveHtml(options => options.ScheduleEditing.Enabled = true);
         Assert.DoesNotContain("sign-off", html.Split("data-cfx-schedule-source=\"")[1].Split('"')[0], StringComparison.Ordinal);
     }
 
@@ -196,7 +196,7 @@ public sealed class ScheduleEditTaskStateTests {
 
     [Fact]
     public void TargetsLimitWhatTheEditorMayChange() {
-        static string Page(Chart chart, HtmlChartScheduleEditingTargets targets) => chart.ToInteractiveHtmlPage(options => {
+        static string Page(Chart chart, HtmlChartScheduleEditingTargets targets) => chart.ToInteractiveHtml(options => {
             options.ScheduleEditing.Enabled = true;
             options.ScheduleEditing.Targets = targets;
         });

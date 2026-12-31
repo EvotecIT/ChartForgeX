@@ -22,7 +22,7 @@ public sealed class SingleObservationPointLegendTests {
         Assert.Equal(1, series.ObservationCount);
         Assert.Equal(1, series.SourcePointCount);
         series.ObservationId(0, new ChartObservationId("north"));
-        var chart = Chart.Create().Size(640, 400).XLabels("North").Legend(l => l.ShowPoints()).Legend().AddSeries(series);
+        var chart = new Chart().Size(640, 400).XLabels("North").Legend(l => l.ShowPoints()).Legend().Series(series);
         var prepared = chart.Prepare(new VisualRenderContext());
         var nodes = XDocument.Parse(prepared.ToSvg()).Descendants().ToArray();
         var legend = Assert.Single(nodes, node => (string?)node.Attribute("data-cfx-role") == "legend-entry");

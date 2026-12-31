@@ -16,7 +16,7 @@ public sealed class CartesianPlotRegionDepthBrowserTests {
     public async Task BorderedPivotRegionsRetainDeliberateCaptionsSourceNavigationAndNativeResponsiveReplacement(bool dark, bool narrow) {
         if (!Enabled) return;
         var chart = QuadrantRegionDepthRecipe.Create("pivot-quadrants", dark ? ThemeMode.Dark : ThemeMode.Light);
-        var html = chart.ToInteractiveHtmlPage(options => {
+        var html = chart.ToInteractiveHtml(options => {
             options.Interaction.Enable(ChartForgeX.Interactivity.ChartInteractionFeatures.Export);
             options.ResponsiveLayout = HtmlChartResponsiveLayout.Adaptive;
             options.Adaptive.NarrowWidth = 360; options.Adaptive.NarrowHeight = 440;

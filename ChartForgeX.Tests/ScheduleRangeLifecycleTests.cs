@@ -19,10 +19,10 @@ public sealed class ScheduleRangeLifecycleTests {
     [InlineData(1, ThemeMode.Dark)]
     [InlineData(2, ThemeMode.Dark)]
     public void EmptyTimelinePeersKeepSourceIdentitiesAndPackOnlyObservedRows(int emptyIndex, ThemeMode mode) {
-        var chart = Chart.Create().Size(520, 320).ShowHeader(false).Legend(false).DataLabels(false)
+        var chart = new Chart().Size(520, 320).ShowHeader(false).Legend(false).DataLabels(false)
             .Bars(b => b.Style(ChartBarStyle.Flat));
         for (var index = 0; index < 3; index++) {
-            chart.AddTimelineItem("Task " + index, index + 1, index + 4, Paint);
+            chart.TimelineItem("Task " + index, index + 1, index + 4, Paint);
             chart.Series[index].ObservationId(0, new ChartObservationId("task-" + index));
         }
         var series = chart.Series.ToArray();

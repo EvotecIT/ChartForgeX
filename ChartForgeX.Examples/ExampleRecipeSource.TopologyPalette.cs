@@ -8,7 +8,7 @@ public static partial class ExampleRecipeSource {
         var split = recipe.IndexOf("/// <summary>", StringComparison.Ordinal);
         return "using System;\nusing System.IO;\nusing ChartForgeX.Mermaid;\nusing ChartForgeX.Themes;\nusing ChartForgeX.VisualArtifacts;\n"
             + "var artifact=TopologySourcePaletteRecipe.Create(\"" + family + "\",\"" + variant + "\",ThemeMode." + mode + ");\n"
-            + "Directory.CreateDirectory(\"output\");artifact.SaveSvg(\"output/workflow.svg\");File.WriteAllBytes(\"output/workflow.png\",artifact.ToPng());File.WriteAllText(\"output/workflow.html\",artifact.ToHtmlPage());File.WriteAllText(\"output/workflow.json\",artifact.ToInterchangeJson());\n"
+            + "Directory.CreateDirectory(\"output\");artifact.Save(\"output/workflow.svg\");File.WriteAllBytes(\"output/workflow.png\",artifact.ToPng());File.WriteAllText(\"output/workflow.html\",artifact.ToHtml());File.WriteAllText(\"output/workflow.json\",artifact.ToInterchangeJson());\n"
             + recipe.Substring(split);
     }
 }

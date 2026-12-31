@@ -19,12 +19,12 @@ public sealed partial class InteractiveChartLifecycleBrowserTests {
     public async Task NativePeerSelectionReconcilesRepresentedIdentitiesWithoutClearingUnrelatedRawOrDerivedFacts(ChartSelectionMode mode, bool compare) {
         if (!Enabled) return;
         var values = new[] { new ChartPoint(0, 2), new ChartPoint(1, 5), new ChartPoint(2, 3), new ChartPoint(3, 7) };
-        Chart Raw() => Chart.Create().Size(640, 360).AddSeries(
+        Chart Raw() => new Chart().Size(640, 360).Series(
             ChartSeries.CreateLine(new ChartSeriesId("observations"), "Raw", values)
                 .ObservationIds(new[] { new ChartObservationId("north"), new ChartObservationId("south"), new ChartObservationId("west"), new ChartObservationId("east") }));
-        Chart Summary() => Chart.Create().Size(640, 360).AddSeries(
+        Chart Summary() => new Chart().Size(640, 360).Series(
             ChartSeries.CreateTrendLine(new ChartSeriesId("observations"), "Summary", values));
-        var html = new[] { Raw(), Raw(), Summary(), Summary() }.ToInteractiveHtmlDashboardPage(options => {
+        var html = new[] { Raw(), Raw(), Summary(), Summary() }.ToInteractiveHtmlDashboard(options => {
             options.Columns = 1; options.Interaction.GroupName = "scoped-native-selection";
             options.Interaction.SelectionMode = mode;
             options.Interaction.Features = ChartInteractionFeatures.Tooltips | ChartInteractionFeatures.Selection

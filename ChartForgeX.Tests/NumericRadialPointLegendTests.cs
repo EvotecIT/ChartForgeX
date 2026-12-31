@@ -50,7 +50,7 @@ public sealed class NumericRadialPointLegendTests {
     }
 
     internal static Chart Create(bool bars, Dictionary<double, int> calls, bool authored) {
-        var chart = Chart.Create().Size(760, 480).ShowHeader(false).Legend().Legend(l => l.ShowPoints()).DataLabels(false)
+        var chart = new Chart().Size(760, 480).ShowHeader(false).Legend().Legend(l => l.ShowPoints()).DataLabels(false)
             .ShowGrid(false).YAxis(y => y.Bounds(0, 100));
         NumericRadialSeriesTests.Add(chart, bars, "Observations", new[] { new ChartPoint(1, 30), new ChartPoint(2, 50), new ChartPoint(3, 70) });
         chart.Options.YAxis.Visible = false;

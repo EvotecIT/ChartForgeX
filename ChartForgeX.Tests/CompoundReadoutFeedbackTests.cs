@@ -133,7 +133,7 @@ public sealed class CompoundReadoutFeedbackTests {
             .Theme(VisualTheme.Graphite()).ThemeMode(compact ? ThemeMode.Dark : ThemeMode.Light)
             .FormatValuesBy(NativeCaption);
         ValueAxis(chart, family).LabelFormatter = value => AxisCaption(family, value);
-        var html = chart.ToInteractiveHtmlPage(options => options.Tooltip.Mode = HtmlChartTooltipMode.Single);
+        var html = chart.ToInteractiveHtml(options => options.Tooltip.Mode = HtmlChartTooltipMode.Single);
         chart.FormatValuesBy(_ => throw new InvalidOperationException("The browser consumes captured native captions."));
         ValueAxis(chart, family).LabelFormatter = _ => throw new InvalidOperationException("The browser consumes captured member captions.");
         await using var session = await OpenAsync(html, compact ? 340 : 700, 500);
@@ -185,7 +185,7 @@ public sealed class CompoundReadoutFeedbackTests {
         if (!Enabled) return;
         var chart = CreateChart("dumbbell").Size(396, 338).Legend(l => l.ShowPoints()).Legend();
         chart.Options.YAxis.LabelFormatter = value => AxisCaption("dumbbell", value);
-        var html = chart.ToInteractiveHtmlPage(options => options.Tooltip.Mode = HtmlChartTooltipMode.Single);
+        var html = chart.ToInteractiveHtml(options => options.Tooltip.Mode = HtmlChartTooltipMode.Single);
         chart.Options.YAxis.LabelFormatter = _ => throw new InvalidOperationException("The browser consumes the captured delta.");
         await using var session = await OpenAsync(html, 420, 500);
         var page = session.Page;
@@ -203,17 +203,17 @@ public sealed class CompoundReadoutFeedbackTests {
     }
 
     private static Chart CreateChart(string family) {
-        var chart = Chart.Create().Axes(false).Legend(false).ShowHeader(false).DataLabels(false)
+        var chart = new Chart().Axes(false).Legend(false).ShowHeader(false).DataLabels(false)
             .XLabels(new[] { new ChartAxisLabel(.025, "Próbka") });
         chart.Options.ShowGrid = false;
         if (IsBoxPlot(family)) {
-            chart.AddSeries(ChartSeries.CreateBoxPlot(new ChartSeriesId("compound"), "Compound", new[] { new ChartBoxPlot(.025, 1.025, 2.05, 3.15, 4.25, 5.35) }));
+            chart.Series(ChartSeries.CreateBoxPlot(new ChartSeriesId("compound"), "Compound", new[] { new ChartBoxPlot(.025, 1.025, 2.05, 3.15, 4.25, 5.35) }));
             if (family == "horizontal-boxplot") chart.BoxPlot(options => options.Orientation = ChartOrientation.Horizontal);
         } else if (family == "dumbbell") {
-            chart.AddSeries(ChartSeries.CreateDumbbell(new ChartSeriesId("compound"), "Compound", new[] { new ChartDumbbell(.025, 2.05, 4.25) }));
+            chart.Series(ChartSeries.CreateDumbbell(new ChartSeriesId("compound"), "Compound", new[] { new ChartDumbbell(.025, 2.05, 4.25) }));
         } else {
             var prices = new[] { new ChartCandlestick(.025, 2.05, 5.35, 1.025, 4.25) };
-            chart.AddSeries(family == "candlestick"
+            chart.Series(family == "candlestick"
                 ? ChartSeries.CreateCandlestick(new ChartSeriesId("compound"), "Compound", prices)
                 : ChartSeries.CreateOhlc(new ChartSeriesId("compound"), "Compound", prices));
         }

@@ -18,11 +18,11 @@ public sealed partial class InteractiveOverlayCoordinatesBrowserTests {
     [InlineData(false, 1, true)]
     public async Task KeyboardNavigationRevealsNativeMarksThroughScaledHorizontalAndVerticalStageScroll(bool graphite, double scale, bool verticalScroll) {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(596, 338).Title("Keyboard reveal coordinates").Legend(false)
+        var chart = new Chart().Size(596, 338).Title("Keyboard reveal coordinates").Legend(false)
             .Theme(VisualTheme.Graphite())
             .XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 10))
-            .AddSeries(ChartSeries.CreateScatter(new ChartSeriesId("reading-source"), "Reading", new[] { new ChartPoint(1, 9), new ChartPoint(5, 5), new ChartPoint(9, 1) }))
-            .AddSeries(ChartSeries.CreateScatter(new ChartSeriesId("secondary-source"), "Secondary", new[] { new ChartPoint(1, 1), new ChartPoint(5, 1), new ChartPoint(9, 9) }));
+            .Series(ChartSeries.CreateScatter(new ChartSeriesId("reading-source"), "Reading", new[] { new ChartPoint(1, 9), new ChartPoint(5, 5), new ChartPoint(9, 1) }))
+            .Series(ChartSeries.CreateScatter(new ChartSeriesId("secondary-source"), "Secondary", new[] { new ChartPoint(1, 1), new ChartPoint(5, 1), new ChartPoint(9, 9) }));
         var html = Host(graphite, HtmlChartResponsiveLayout.Readable, 340, scale, verticalScroll,
             ChartInteractionFeatures.KeyboardNavigation | ChartInteractionFeatures.Tooltips, chart)
             .Replace("<main id='host'", "<button id='before-chart'>Before chart</button><main id='host'", StringComparison.Ordinal);

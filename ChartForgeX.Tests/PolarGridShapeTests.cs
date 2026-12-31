@@ -48,9 +48,9 @@ public sealed class PolarGridShapeTests {
     [InlineData(false, ChartPolarGridShape.Polygon, false)]
     public void SharedPolarGuidesSelectShapesWithoutChangingObservedPoints(bool radar, ChartPolarGridShape shape, bool circles) {
         var values = new[] { new ChartPoint(1, 15), new ChartPoint(2, 35), new ChartPoint(3, 25), new ChartPoint(4, 45) };
-        var chart = Chart.Create().Size(520, 380).ShowHeader(false).Legend(false).DataLabels(false).YAxis(y => y.Bounds(0, 50));
-        if (radar) chart.AddRadarLine("Signal", values);
-        else chart.AddPolar("Signal", values);
+        var chart = new Chart().Size(520, 380).ShowHeader(false).Legend(false).DataLabels(false).YAxis(y => y.Bounds(0, 50));
+        if (radar) chart.RadarLine("Signal", values);
+        else chart.Polar("Signal", values);
         var original = Prepare(chart);
         chart.Polar(p => p.GridShape(shape));
         var prepared = Prepare(chart);
@@ -120,9 +120,9 @@ public sealed class PolarGridShapeTests {
     [InlineData(ChartScaleKind.Linear, false, 1)]
     [InlineData(ChartScaleKind.Linear, false, 0)]
     public void ExactGuideCountsPreserveScaleAndSourceCoordinates(ChartScaleKind kind, bool reversed, int count) {
-        var chart = Chart.Create().Size(520, 380).ShowHeader(false).Legend(false).DataLabels(false)
+        var chart = new Chart().Size(520, 380).ShowHeader(false).Legend(false).DataLabels(false)
             .YAxis(y => y.Bounds(10, 1000)).Polar(p => p.GridShape(ChartPolarGridShape.Circle))
-            .AddRadarLine("Signal", new[] { new ChartPoint(1, 10), new ChartPoint(2, 100), new ChartPoint(3, 1000) });
+            .RadarLine("Signal", new[] { new ChartPoint(1, 10), new ChartPoint(2, 100), new ChartPoint(3, 1000) });
         chart.Options.YAxis.Scale = kind;
         chart.Options.YAxis.Reversed = reversed;
         var original = Prepare(chart);

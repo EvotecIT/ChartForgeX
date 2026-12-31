@@ -19,19 +19,19 @@ public sealed class ExtremeAxisTickLayoutTests {
     [InlineData("horizontal-value", true)]
     public void FiniteSignedDomainsRetainUsableInteriorTicksAtTheirPaintedCoordinates(string axisRole, bool reversed) {
         const double minimum = -1e308, maximum = 1e308;
-        var chart = Chart.Create().Size(1000, 600).ShowHeader(false).Legend(false)
+        var chart = new Chart().Size(1000, 600).ShowHeader(false).Legend(false)
             .Padding(20, 20, 20, 20)
             .Raster(p => p.FontPath(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Fonts", "Carlito", "Carlito-Regular.ttf")));
         ChartAxis axis;
         var horizontal = axisRole is "x" or "horizontal-value";
         if (axisRole == "horizontal-value") {
-            chart.AddHorizontalBar("Values", new[] { new ChartPoint(1, minimum), new ChartPoint(2, maximum) });
+            chart.HorizontalBar("Values", new[] { new ChartPoint(1, minimum), new ChartPoint(2, maximum) });
             axis = chart.Options.XAxis;
         } else if (axisRole == "x") {
-            chart.AddLine("Values", new[] { new ChartPoint(minimum, 1), new ChartPoint(0, 2), new ChartPoint(maximum, 3) });
+            chart.Line("Values", new[] { new ChartPoint(minimum, 1), new ChartPoint(0, 2), new ChartPoint(maximum, 3) });
             axis = chart.Options.XAxis;
         } else {
-            chart.AddLine("Values", new[] { new ChartPoint(1, minimum), new ChartPoint(2, 0), new ChartPoint(3, maximum) });
+            chart.Line("Values", new[] { new ChartPoint(1, minimum), new ChartPoint(2, 0), new ChartPoint(3, maximum) });
             axis = axisRole == "secondary-y" ? chart.Options.SecondaryYAxis : chart.Options.YAxis;
             if (axisRole == "secondary-y") { chart.Series[0].SecondaryAxis(); chart.Options.YAxis.Visible = false; }
         }

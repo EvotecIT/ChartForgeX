@@ -8,11 +8,11 @@ namespace ChartForgeX.Tests;
 
 internal static partial class SmokeTests {
     private static void TopologyHierarchyBuilderCreatesLevelFilteredDiagrams() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("hierarchy-builder")
             .Viewport(new TopologyViewport(640, 420, 24))
             .Legend((TopologyLegend?)null)
-            .AddHierarchy(new[] {
+            .Hierarchy(new[] {
                 new TopologyHierarchyItem("forest", "evotec.xyz") { Kind = TopologyNodeKind.Namespace, IconId = "forest", Symbol = "FOR" },
                 new TopologyHierarchyItem("domain", "ad.evotec.xyz", "forest") { Kind = TopologyNodeKind.Namespace, IconId = "domain", Symbol = "DOM" },
                 new TopologyHierarchyItem("admins", "Domain Admins", "domain") { Kind = TopologyNodeKind.Team, IconId = "team", Symbol = "DA" },
@@ -29,11 +29,11 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyHierarchyBuilderCopiesBackgroundColors() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("hierarchy-background")
             .Viewport(new TopologyViewport(480, 300, 24))
             .Legend((TopologyLegend?)null)
-            .AddHierarchy(new[] {
+            .Hierarchy(new[] {
                 new TopologyHierarchyItem("root", "Root") { Kind = TopologyNodeKind.Team, BackgroundColor = ChartColor.FromHex("#F5F3FF") },
                 new TopologyHierarchyItem("child", "Child", "root") { Kind = TopologyNodeKind.Person, BackgroundColor = ChartColor.FromHex("#DCFCE7") }
             });
@@ -59,7 +59,7 @@ internal static partial class SmokeTests {
         child.Metadata["hierarchy.layoutPolicy"] = TopologyHierarchyLayoutPolicy.Vertical.ToString();
         child.Metadata["hierarchy.parentId"] = "invented";
 
-        var chart = TopologyChart.Create().AddHierarchy(new[] { root, child });
+        var chart = new TopologyChart().Hierarchy(new[] { root, child });
         var rootNode = chart.Nodes.Single(node => node.Id == "root");
         var childNode = chart.Nodes.Single(node => node.Id == "child");
 
@@ -75,11 +75,11 @@ internal static partial class SmokeTests {
     private static void TopologyLayeredLayoutWrapsCrowdedLevels() {
         var items = new List<TopologyHierarchyItem> { new("root", "Root") { Kind = TopologyNodeKind.Team, IconId = "team" } };
         for (var i = 0; i < 18; i++) items.Add(new TopologyHierarchyItem("member-" + i.ToString("00", CultureInfo.InvariantCulture), "Member " + i.ToString("00", CultureInfo.InvariantCulture), "root") { Kind = TopologyNodeKind.Person, IconId = "person" });
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("crowded-level")
             .Viewport(new TopologyViewport(520, 360, 24))
             .Legend((TopologyLegend?)null)
-            .AddHierarchy(items, new TopologyHierarchyOptions { NodeDisplayMode = TopologyNodeDisplayMode.Tile, NodeWidth = 72, NodeHeight = 54 });
+            .Hierarchy(items, new TopologyHierarchyOptions { NodeDisplayMode = TopologyNodeDisplayMode.Tile, NodeWidth = 72, NodeHeight = 54 });
 
         var prepared = TopologyLayoutEngine.Prepare(chart, options: new TopologyRenderOptions { IncludeLegend = false });
         var children = prepared.Nodes.Where(node => node.Metadata.TryGetValue("hierarchy.parentId", out var parent) && parent == "root").ToList();
@@ -103,11 +103,11 @@ internal static partial class SmokeTests {
             items.Add(new TopologyHierarchyItem("vertical-" + suffix, "Vertical " + suffix, "vertical") { Kind = TopologyNodeKind.Person });
         }
 
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("hierarchy-layout-policies")
             .Viewport(new TopologyViewport(1800, 900, 24))
             .Legend((TopologyLegend?)null)
-            .AddHierarchy(items, new TopologyHierarchyOptions { NodeDisplayMode = TopologyNodeDisplayMode.Tile, NodeWidth = 88, NodeHeight = 48 });
+            .Hierarchy(items, new TopologyHierarchyOptions { NodeDisplayMode = TopologyNodeDisplayMode.Tile, NodeWidth = 88, NodeHeight = 48 });
         var prepared = TopologyLayoutEngine.Prepare(chart, options: new TopologyRenderOptions { IncludeLegend = false });
         var standard = ChildrenOf(prepared, "standard");
         var compact = ChildrenOf(prepared, "compact");
@@ -124,11 +124,11 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyHierarchyAutoPolicyKeepsSmallSiblingBandsStandard() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("hierarchy-auto-standard")
             .Viewport(new TopologyViewport(720, 360, 24))
             .Legend((TopologyLegend?)null)
-            .AddHierarchy(new[] {
+            .Hierarchy(new[] {
                 new TopologyHierarchyItem("root", "Root") { Kind = TopologyNodeKind.Team },
                 new TopologyHierarchyItem("one", "One", "root") { Kind = TopologyNodeKind.Person },
                 new TopologyHierarchyItem("two", "Two", "root") { Kind = TopologyNodeKind.Person },
@@ -149,11 +149,11 @@ internal static partial class SmokeTests {
             };
             for (var i = 0; i < 7; i++) items.Add(new TopologyHierarchyItem("child-" + i, "Child " + i, "root") { Kind = TopologyNodeKind.Person });
 
-            var chart = TopologyChart.Create()
+            var chart = new TopologyChart()
                 .Id("hierarchy-direction-" + direction)
                 .Viewport(new TopologyViewport(900, 700, 24))
                 .Legend((TopologyLegend?)null)
-                .AddHierarchy(items, new TopologyHierarchyOptions { LayoutDirection = direction, NodeDisplayMode = TopologyNodeDisplayMode.Tile, NodeWidth = 88, NodeHeight = 48 });
+                .Hierarchy(items, new TopologyHierarchyOptions { LayoutDirection = direction, NodeDisplayMode = TopologyNodeDisplayMode.Tile, NodeWidth = 88, NodeHeight = 48 });
             var prepared = TopologyLayoutEngine.Prepare(chart, options: new TopologyRenderOptions { IncludeLegend = false });
             var children = ChildrenOf(prepared, "root");
 
@@ -166,11 +166,11 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyTeamBuilderCreatesOrgDiagrams() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("team-builder")
             .Viewport(new TopologyViewport(540, 380, 24))
             .Legend((TopologyLegend?)null)
-            .AddTeam("team", "Team", new[] {
+            .Team("team", "Team", new[] {
                 new TopologyTeamMember("lead", "Marcel", "Founder"),
                 new TopologyTeamMember("pm", "Deniz", "Project Manager") { ParentId = "lead" },
                 new TopologyTeamMember("designer", "Ersad", "Product Designer") { ParentId = "lead" }
@@ -185,11 +185,11 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyHierarchyBuilderSupportsLevelWindowsWithAncestors() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("hierarchy-window")
             .Viewport(new TopologyViewport(720, 440, 24))
             .Legend((TopologyLegend?)null)
-            .AddHierarchy(SampleDirectoryHierarchy(), new TopologyHierarchyOptions { MinLevel = 2, MaxLevel = 3, IncludeAncestorContext = true, NodeDisplayMode = TopologyNodeDisplayMode.Tile });
+            .Hierarchy(SampleDirectoryHierarchy(), new TopologyHierarchyOptions { MinLevel = 2, MaxLevel = 3, IncludeAncestorContext = true, NodeDisplayMode = TopologyNodeDisplayMode.Tile });
 
         Assert(chart.Nodes.Any(node => node.Id == "forest" && node.Metadata["hierarchy.context"] == "ancestor"), "Level windows should keep root ancestors as context when requested.");
         Assert(chart.Nodes.Any(node => node.Id == "domain" && node.Metadata["hierarchy.context"] == "ancestor"), "Level windows should keep intermediate ancestors as context when requested.");
@@ -201,11 +201,11 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyHierarchyBuilderCanRenderExactLevelRanges() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("hierarchy-exact-window")
             .Viewport(new TopologyViewport(600, 320, 24))
             .Legend((TopologyLegend?)null)
-            .AddHierarchy(SampleDirectoryHierarchy(), new TopologyHierarchyOptions { MinLevel = 2, MaxLevel = 2, IncludeAncestorContext = false, NodeDisplayMode = TopologyNodeDisplayMode.Pill });
+            .Hierarchy(SampleDirectoryHierarchy(), new TopologyHierarchyOptions { MinLevel = 2, MaxLevel = 2, IncludeAncestorContext = false, NodeDisplayMode = TopologyNodeDisplayMode.Pill });
 
         Assert(chart.Nodes.Select(node => node.Id).OrderBy(id => id, StringComparer.Ordinal).SequenceEqual(new[] { "admins", "operators" }, StringComparer.Ordinal), "Exact level windows should render only the requested levels when ancestor context is disabled.");
         Assert(chart.Edges.Count == 0, "Exact level windows without ancestors should not create edges to hidden parents.");
@@ -213,11 +213,11 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyLayeredLayoutKeepsChildrenNearParents() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("parent-child-order")
             .Viewport(new TopologyViewport(560, 360, 24))
             .Legend((TopologyLegend?)null)
-            .AddHierarchy(new[] {
+            .Hierarchy(new[] {
                 new TopologyHierarchyItem("root", "Root") { Kind = TopologyNodeKind.Team },
                 new TopologyHierarchyItem("parent-a", "Parent A", "root") { Kind = TopologyNodeKind.Team },
                 new TopologyHierarchyItem("parent-b", "Parent B", "root") { Kind = TopologyNodeKind.Team },
@@ -237,11 +237,11 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyLayeredLayoutCentersHierarchyBuckets() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("parent-child-buckets")
             .Viewport(new TopologyViewport(760, 420, 24))
             .Legend((TopologyLegend?)null)
-            .AddHierarchy(new[] {
+            .Hierarchy(new[] {
                 new TopologyHierarchyItem("root", "Root") { Kind = TopologyNodeKind.Team },
                 new TopologyHierarchyItem("parent-a", "Parent A", "root") { Kind = TopologyNodeKind.Team },
                 new TopologyHierarchyItem("parent-b", "Parent B", "root") { Kind = TopologyNodeKind.Team },
@@ -265,11 +265,11 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyLayeredHierarchyRoutesUseSharedBuses() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("shared-hierarchy-bus")
             .Viewport(new TopologyViewport(720, 420, 24))
             .Legend((TopologyLegend?)null)
-            .AddTeam("team", "Team", new[] {
+            .Team("team", "Team", new[] {
                 new TopologyTeamMember("lead", "Lead", "Manager"),
                 new TopologyTeamMember("a", "A", "Engineer") { ParentId = "lead" },
                 new TopologyTeamMember("b", "B", "Engineer") { ParentId = "lead" },
@@ -286,13 +286,13 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyHierarchyBuilderRejectsInvalidOptions() {
-        AssertThrows<ArgumentOutOfRangeException>(() => TopologyChart.Create().AddHierarchy(SampleDirectoryHierarchy(), new TopologyHierarchyOptions { MinLevel = 3, MaxLevel = 2 }), "Hierarchy builders should reject inverted level windows.");
-        AssertThrows<ArgumentOutOfRangeException>(() => TopologyChart.Create().AddHierarchy(SampleDirectoryHierarchy(), new TopologyHierarchyOptions { NodeWidth = 0 }), "Hierarchy builders should reject invalid default node widths.");
-        AssertThrows<ArgumentException>(() => TopologyChart.Create().AddHierarchy(SampleDirectoryHierarchy(), new TopologyHierarchyOptions { EdgeIdPrefix = " " }), "Hierarchy builders should reject empty edge id prefixes.");
-        AssertThrows<ArgumentException>(() => TopologyChart.Create().AddHierarchy(new[] { new TopologyHierarchyItem("child", "Child", "missing") }), "Hierarchy builders should reject missing parents close to the caller.");
-        AssertThrows<ArgumentException>(() => TopologyChart.Create().AddHierarchy(new[] { new TopologyHierarchyItem("a", "A", "b"), new TopologyHierarchyItem("b", "B", "a") }), "Hierarchy builders should reject parent cycles close to the caller.");
-        AssertThrows<ArgumentOutOfRangeException>(() => TopologyChart.Create().AddHierarchy(new[] { new TopologyHierarchyItem("root", "Root") { LayoutPolicy = (TopologyHierarchyLayoutPolicy)99 } }), "Hierarchy builders should reject undefined item layout policies.");
-        AssertThrows<ArgumentOutOfRangeException>(() => TopologyChart.Create().AddHierarchy(SampleDirectoryHierarchy(), new TopologyHierarchyOptions { LayoutPolicy = (TopologyHierarchyLayoutPolicy)99 }), "Hierarchy builders should reject undefined default layout policies.");
+        AssertThrows<ArgumentOutOfRangeException>(() => new TopologyChart().Hierarchy(SampleDirectoryHierarchy(), new TopologyHierarchyOptions { MinLevel = 3, MaxLevel = 2 }), "Hierarchy builders should reject inverted level windows.");
+        AssertThrows<ArgumentOutOfRangeException>(() => new TopologyChart().Hierarchy(SampleDirectoryHierarchy(), new TopologyHierarchyOptions { NodeWidth = 0 }), "Hierarchy builders should reject invalid default node widths.");
+        AssertThrows<ArgumentException>(() => new TopologyChart().Hierarchy(SampleDirectoryHierarchy(), new TopologyHierarchyOptions { EdgeIdPrefix = " " }), "Hierarchy builders should reject empty edge id prefixes.");
+        AssertThrows<ArgumentException>(() => new TopologyChart().Hierarchy(new[] { new TopologyHierarchyItem("child", "Child", "missing") }), "Hierarchy builders should reject missing parents close to the caller.");
+        AssertThrows<ArgumentException>(() => new TopologyChart().Hierarchy(new[] { new TopologyHierarchyItem("a", "A", "b"), new TopologyHierarchyItem("b", "B", "a") }), "Hierarchy builders should reject parent cycles close to the caller.");
+        AssertThrows<ArgumentOutOfRangeException>(() => new TopologyChart().Hierarchy(new[] { new TopologyHierarchyItem("root", "Root") { LayoutPolicy = (TopologyHierarchyLayoutPolicy)99 } }), "Hierarchy builders should reject undefined item layout policies.");
+        AssertThrows<ArgumentOutOfRangeException>(() => new TopologyChart().Hierarchy(SampleDirectoryHierarchy(), new TopologyHierarchyOptions { LayoutPolicy = (TopologyHierarchyLayoutPolicy)99 }), "Hierarchy builders should reject undefined default layout policies.");
     }
 
     private static List<TopologyNode> ChildrenOf(TopologyChart chart, string parentId) => chart.Nodes

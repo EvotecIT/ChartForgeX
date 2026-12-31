@@ -237,7 +237,7 @@ public sealed class MermaidWardleyPipeline {
     public IReadOnlyList<MermaidWardleyPipelineComponent> Components => _components;
 
     /// <summary>Adds a parsed pipeline child component.</summary>
-    public void AddComponent(MermaidWardleyPipelineComponent component) {
+    internal void AddComponent(MermaidWardleyPipelineComponent component) {
         if (component == null) throw new ArgumentNullException(nameof(component));
         _components.Add(component);
     }

@@ -7,7 +7,7 @@ using Xunit;
 namespace ChartForgeX.Tests;
 
 public sealed class CategoricalObservationLifecycleTests {
-    private static Chart ChartWithStates() => Chart.Create().Size(640, 320).StateCategories(
+    private static Chart ChartWithStates() => new Chart().Size(640, 320).StateCategories(
         new ChartStateCategory("up", "Available", ChartColor.FromHex("#168257")),
         new ChartStateCategory("down", "Unavailable", ChartColor.FromHex("#BE3455")));
 
@@ -16,7 +16,7 @@ public sealed class CategoricalObservationLifecycleTests {
         var series = ChartSeries.CreateStateTimelineLane(new ChartSeriesId("service"), "Service", new[] {
             new ChartStateTimelineSegment(1, 2, "up", "First"), new ChartStateTimelineSegment(3, 4, "up", "Second")
         }).ObservationId(0, new ChartObservationId("first"));
-        var chart = ChartWithStates().AddSeries(series);
+        var chart = ChartWithStates().Series(series);
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         var before = prepared.ToSvg();
         series.UpdateStateTimelineSegment(0, new ChartStateTimelineSegment(5, 6, "down", "Current detail"));
@@ -35,7 +35,7 @@ public sealed class CategoricalObservationLifecycleTests {
 
     [Fact]
     public void TimelineRunsRetainOnlyTheirActualContributors() {
-        var chart = ChartWithStates().AddStateTimelineLane("Service", new[] {
+        var chart = ChartWithStates().StateTimelineLane("Service", new[] {
             new ChartStateTimelineSegment(1, 2, "up", "Separate detail"),
             new ChartStateTimelineSegment(1, 2, "up", "Shared detail"),
             new ChartStateTimelineSegment(2, 3, "up", "Shared detail")
@@ -55,7 +55,7 @@ public sealed class CategoricalObservationLifecycleTests {
         var series = ChartSeries.CreateGanttLane(new ChartSeriesId("incidents"), "Incidents", new[] {
             new ChartGanttLaneItem(1, 2, "down", "First"), new ChartGanttLaneItem(3, 4, "up", "Second")
         }).ObservationId(0, new ChartObservationId("first"));
-        var chart = ChartWithStates().AddSeries(series);
+        var chart = ChartWithStates().Series(series);
         series.UpdateGanttLaneItem(0, new ChartGanttLaneItem(5, 6, "up", "Updated", "Reordered detail"));
         var row = Assert.Single(ChartGanttLaneModel.Build(chart).Rows);
         Assert.Equal(1, row.SubRows);
@@ -73,7 +73,7 @@ public sealed class CategoricalObservationLifecycleTests {
         var cells = new ChartHeatmapCell?[] { new("up", "A"), null, new("down", "C", "Current detail", "#details") };
         var series = ChartSeries.CreateHeatmapCategoryRow(new ChartSeriesId("checks"), "Checks", cells)
             .ObservationId(1, new ChartObservationId("middle")).ObservationId(2, new ChartObservationId("last"));
-        var chart = ChartWithStates().AddSeries(series);
+        var chart = ChartWithStates().Series(series);
         cells[2] = null;
         series.UpdateHeatmapCell(0, null);
         var last = Assert.Single(Marks(chart, "heatmap-cell"));
@@ -93,7 +93,7 @@ public sealed class CategoricalObservationLifecycleTests {
         var series = ChartSeries.CreateStateTimelineLane(new ChartSeriesId("service"), "Service",
             new[] { new ChartStateTimelineSegment(1, 2, "up") })
             .ObservationId(0, new ChartObservationId("first")).PointColor(0, ChartColor.FromHex("#123456"));
-        var chart = ChartWithStates().AddSeries(series);
+        var chart = ChartWithStates().Series(series);
         var before = chart.ToSvg();
         Assert.Throws<ArgumentException>(() => series.ReplaceStateTimelineSegments(new[] { new ChartStateTimelineSegment(3, 4, "down"), default }));
         Assert.Equal(before, chart.ToSvg());

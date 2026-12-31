@@ -178,7 +178,7 @@ public sealed class FontPaletteTests {
     }
     [Fact]
     public void SeriesAndPointLabelStylesEmitTheirEffectivePaletteDefinitions() {
-        var chart = Chart.Create().DataLabels().AddBar("Observed", new[] { new ChartPoint(1, 5), new ChartPoint(2, 4) });
+        var chart = new Chart().DataLabels().Bar("Observed", new[] { new ChartPoint(1, 5), new ChartPoint(2, 4) });
         chart.Series[0].DataLabelStyle(s => s.FontFamily("CFX Series").ColorPaletteIndex(3));
         chart.Series[0].PointDataLabelStyle(0, s => s.FontFamily("CFX Point").ColorPaletteIndex(4));
         var svg = chart.ToSvg();
@@ -230,7 +230,7 @@ public sealed class FontPaletteTests {
     [Fact]
     public void ChartGridPaginationAndHtmlExportNativePaletteRules() {
         WithRegisteredFont(_ => {
-            var chart = Chart.Create().Title("😀").TitleStyle(s => s.FontFamily("CFX Palette").ColorPaletteIndex(1));
+            var chart = new Chart().Title("😀").TitleStyle(s => s.FontFamily("CFX Palette").ColorPaletteIndex(1));
             var svg = chart.ToSvg();
             Assert.Contains("@font-palette-values --cfx-font-palette-1", svg);
             Assert.Contains("font-palette:--cfx-font-palette-1", svg);

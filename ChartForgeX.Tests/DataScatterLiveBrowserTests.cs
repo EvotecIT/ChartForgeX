@@ -154,7 +154,7 @@ public sealed class DataScatterLiveBrowserTests {
     [BrowserFact]
     public async Task ANativeScatterTakesPointsWithTheWindowItWasWrittenWith() {
         if (!Enabled) return;
-        var data = Chart.Create().Title("Latency").Size(640, 380).AddScatter("Load", new[] { new ChartPoint(1, 10), new ChartPoint(2, 20), new ChartPoint(3, 30) });
+        var data = new Chart().Title("Latency").Size(640, 380).Scatter("Load", new[] { new ChartPoint(1, 10), new ChartPoint(2, 20), new ChartPoint(3, 30) });
         data.Options.ValueUnit = "ms";
         data.Options.YAxis.Min = 0;
         var options = new HtmlWidthSetOptions { Hover = true, RangeNavigation = true, LiveMaximumPoints = 3 };

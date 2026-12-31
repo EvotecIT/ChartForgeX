@@ -16,9 +16,9 @@ public sealed class InteractiveChartTouchScrollingBrowserTests {
     [InlineData(HtmlChartResponsiveLayout.Adaptive)]
     public async Task NativeTouchScrollsTheReportAndExplicitBrushRetainsItsGesture(HtmlChartResponsiveLayout layout) {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(680, 400).Title("Touch report observations").Legend(false)
-            .AddLine("Readings", new[] { new ChartPoint(0, 2), new ChartPoint(1, 8), new ChartPoint(2, 5) });
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => {
+        var chart = new Chart().Size(680, 400).Title("Touch report observations").Legend(false)
+            .Line("Readings", new[] { new ChartPoint(0, 2), new ChartPoint(1, 8), new ChartPoint(2, 5) });
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => {
             options.ResponsiveLayout = layout;
             options.Interaction.Enable(ChartInteractionFeatures.Brush | ChartInteractionFeatures.Pan);
         }), 390, 720, touch: true);

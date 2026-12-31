@@ -109,11 +109,11 @@ public sealed partial class StandaloneAdapterLifecycleBrowserTests {
     [InlineData(HtmlGraphRenderBackend.WebGl)]
     public async Task GraphRemovalReleasesPreferencesAndRemountRestoresOneSelectionHandler(HtmlGraphRenderBackend backend) {
         if (!Enabled) return;
-        var graph = GraphScene.Create("graph-lifetime", "Graph lifetime")
-            .AddNode("a", "API", node => { node.Fixed = true; node.X = 200; node.Y = 180; node.BadgeText = "+1234567890"; })
-            .AddNode("b", "Database", node => { node.Fixed = true; node.X = 500; node.Y = 180; });
+        var graph = new GraphScene("graph-lifetime", "Graph lifetime")
+            .Node("a", "API", node => { node.Fixed = true; node.X = 200; node.Y = 180; node.BadgeText = "+1234567890"; })
+            .Node("b", "Database", node => { node.Fixed = true; node.X = 500; node.Y = 180; });
         graph.Options.Features = GraphSceneFeatures.Selection | GraphSceneFeatures.Viewport;
-        var html = graph.ToGraphExplorerHtmlPage(options => { options.RenderBackend = backend; options.PersistThemePreference = false; });
+        var html = graph.ToGraphExplorerHtml(options => { options.RenderBackend = backend; options.PersistThemePreference = false; });
         await using var session = await OpenAsync(Instrument(html), 900, 720);
         var page = session.Page;
         await page.EvaluateAsync("()=>lifetimeProbe.recordObservers=false");
@@ -169,9 +169,9 @@ public sealed partial class StandaloneAdapterLifecycleBrowserTests {
         AssertNoConsoleErrors(session);
     }
 
-    private static TopologyChart Topology() => TopologyChart.Create().Id("loop-lifetime").Viewport(new TopologyViewport(720, 400))
-        .AddNode("a", "API", 100, 130).AddNode("b", "Database", 430, 130)
-        .AddScenario("route", "Request route", route => route.PlaybackDelayMilliseconds(200).LoopPlayback().AutoPlay(false).AddNodeStep("a").AddNodeStep("b"));
+    private static TopologyChart Topology() => new TopologyChart().Id("loop-lifetime").Viewport(new TopologyViewport(720, 400))
+        .Node("a", "API", 100, 130).Node("b", "Database", 430, 130)
+        .Scenario("route", "Request route", route => route.PlaybackDelayMilliseconds(200).LoopPlayback().AutoPlay(false).NodeStep("a").NodeStep("b"));
 
     private static async Task AssertReleasedAsync(IPage page, string name) {
         var result = await page.EvaluateAsync<JsonElement>("""

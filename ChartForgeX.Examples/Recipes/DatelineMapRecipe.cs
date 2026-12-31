@@ -17,8 +17,8 @@ public static class DatelineMapRecipe {
             new ChartMapConnector("Clipped window-edge route", new[] { new ChartMapPoint("West outside", 168, -22), new ChartMapPoint("Inside", 175, -20), new ChartMapPoint("East outside", -168, -18) }),
             new ChartMapConnector("Opposite meridian is outside", -10, 0, 10, 0)
         });
-        return Chart.Create().Size(width, 520).Theme(VisualTheme.Graphite()).ThemeMode(mode).Legend().DataLabels()
+        return new Chart().Size(width, 520).Theme(VisualTheme.Graphite()).ThemeMode(mode).Legend().DataLabels()
             .Title("One window across the dateline").Subtitle("Raw bearings and IDs remain intact; native curves are clipped to the view")
-            .Map(m => m.Viewport(window)).AddSeries(series);
+            .Map(m => m.Viewport(window)).Series(series);
     }
 }

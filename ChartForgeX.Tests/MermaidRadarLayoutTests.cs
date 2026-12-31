@@ -112,7 +112,7 @@ public sealed class MermaidRadarLayoutTests {
         Assert.Equal(overrideSource ? 520 : 460, model.Options.Size.Width); Assert.Equal(350, model.Options.Size.Height);
         Assert.Equal(overrideSource ? 1.4 : .8, model.Options.Polar.AxisScaleFactor);
         if (!InteractiveChartBrowser.Enabled) return;
-        await using var session = await InteractiveChartBrowser.OpenAsync(artifact.ToHtmlPage(), viewport, 460);
+        await using var session = await InteractiveChartBrowser.OpenAsync(artifact.ToHtml(), viewport, 460);
         Assert.Equal(4, await session.Page.Locator("[data-cfx-role=radar-axis-label]").CountAsync());
         Assert.Equal(0, await session.Page.Locator("script").CountAsync());
         Assert.True(await session.Page.EvaluateAsync<bool>("() => document.documentElement.scrollWidth <= innerWidth"));

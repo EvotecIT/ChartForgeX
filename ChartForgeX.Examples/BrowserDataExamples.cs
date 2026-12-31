@@ -69,10 +69,10 @@ internal static class BrowserDataExamples {
 
     private static string NetScatter() {
         var random = new Random(7);
-        var chart = Chart.Create().Title("Response time by payload").Size(1040, 420).XAxis(x => x.Title("Payload (MB)")).YAxis(y => y.Title("Response"));
+        var chart = new Chart().Title("Response time by payload").Size(1040, 420).XAxis(x => x.Title("Payload (MB)")).YAxis(y => y.Title("Response"));
         chart.Options.ValueUnit = "ms";
         foreach (var (name, slope) in new[] { ("Warsaw", 2), ("Berlin", 3) })
-            chart.AddScatter(name, Enumerable.Range(0, 50_000).Select(_ => {
+            chart.Scatter(name, Enumerable.Range(0, 50_000).Select(_ => {
                 var payload = Math.Round(random.NextDouble() * 64, 2);
                 return new ChartPoint(payload, Math.Round(20 + payload * slope + random.NextDouble() * 60, 1));
             }).ToArray());
@@ -84,15 +84,15 @@ internal static class BrowserDataExamples {
     // A monitoring page: .NET writes the first hour as data, the page appends results, and both charts show the same period.
     private static void WriteLiveConsole(string output) {
         var start = new DateTime(2026, 9, 21, 8, 0, 0, DateTimeKind.Utc);
-        var latency = Chart.Create().Title("Response time").Size(800, 300).XAxis(x => x.TimeScale()).YAxis(y => y.Title("ms"))
-            .AddLine("DC1", Enumerable.Range(0, 3600).Select(second => new ChartPoint(start.AddSeconds(second), Math.Round(40 + Math.Sin(second / 90d) * 12 + second % 7, 1))).ToArray())
-            .AddLine("DC2", Enumerable.Range(0, 3600).Select(second => new ChartPoint(start.AddSeconds(second), Math.Round(55 + Math.Cos(second / 140d) * 15 + second % 5, 1))).ToArray())
-            .AddHorizontalLine(80, "Limit");
-        var health = Chart.Create().Title("Service health").Size(800, 260)
+        var latency = new Chart().Title("Response time").Size(800, 300).XAxis(x => x.TimeScale()).YAxis(y => y.Title("ms"))
+            .Line("DC1", Enumerable.Range(0, 3600).Select(second => new ChartPoint(start.AddSeconds(second), Math.Round(40 + Math.Sin(second / 90d) * 12 + second % 7, 1))).ToArray())
+            .Line("DC2", Enumerable.Range(0, 3600).Select(second => new ChartPoint(start.AddSeconds(second), Math.Round(55 + Math.Cos(second / 140d) * 15 + second % 5, 1))).ToArray())
+            .HorizontalLine(80, "Limit");
+        var health = new Chart().Title("Service health").Size(800, 260)
             .StateCategories(new ChartStateCategory("up", "Up", ChartColor.FromHex("#2F9E44")), new ChartStateCategory("down", "Down", ChartColor.FromHex("#D6336C"), ChartStatePattern.Hatched))
-            .AddLaneGroup("eu", "Europe").AddLaneGroup("eu/dc", "Domain controllers", "eu")
-            .AddStateTimelineLane("DC1", new[] { new ChartStateTimelineSegment(start, start.AddMinutes(60), "up") }, "eu/dc", "100%")
-            .AddStateTimelineLane("DC2", new[] { new ChartStateTimelineSegment(start, start.AddMinutes(20), "up"), new ChartStateTimelineSegment(start.AddMinutes(20), start.AddMinutes(26), "down", "Restart"),
+            .LaneGroup("eu", "Europe").LaneGroup("eu/dc", "Domain controllers", "eu")
+            .StateTimelineLane("DC1", new[] { new ChartStateTimelineSegment(start, start.AddMinutes(60), "up") }, "eu/dc", "100%")
+            .StateTimelineLane("DC2", new[] { new ChartStateTimelineSegment(start, start.AddMinutes(20), "up"), new ChartStateTimelineSegment(start.AddMinutes(20), start.AddMinutes(26), "down", "Restart"),
                 new ChartStateTimelineSegment(start.AddMinutes(26), start.AddMinutes(60), "up") }, "eu/dc", "90%");
         var options = new HtmlWidthSetOptions { Hover = true, LiveMaximumPoints = 3600, RangeNavigation = true, RangeGroup = "servers" };
         var renderer = new HtmlChartRenderer();

@@ -20,7 +20,7 @@ public sealed class RuntimeLinkedEmphasisBrowserTests {
     [InlineData(ChartSeriesKind.StepArea, true, 390)]
     public async Task LinkedEmphasisPaintsConnectedSeriesAndSelectedPointWithoutHoverReset(ChartSeriesKind kind, bool dark, int width) {
         if (!Enabled) return;
-        await using var session = await OpenAsync(Create(kind, dark).ToInteractiveHtmlPage(Options), width, 680);
+        await using var session = await OpenAsync(Create(kind, dark).ToInteractiveHtml(Options), width, 680);
         var page = session.Page;
         await page.EvaluateAsync("() => { window.linkedRoot=document.querySelector('.cfx-interactive-chart'); window.linkedController=ChartForgeXCharts.get(linkedRoot); linkedController.highlight({observationIds:['a-1']},{dim:true}); }");
         var highlighted = await Paint(page);
@@ -51,7 +51,7 @@ public sealed class RuntimeLinkedEmphasisBrowserTests {
     [InlineData(true)]
     public async Task SelectedConnectedSeriesKeepsExplicitLegendMuteUntilRestored(bool dark) {
         if (!Enabled) return;
-        await using var session = await OpenAsync(Create(ChartSeriesKind.Line, dark).ToInteractiveHtmlPage(Options), 740, 680);
+        await using var session = await OpenAsync(Create(ChartSeriesKind.Line, dark).ToInteractiveHtml(Options), 740, 680);
         var page = session.Page;
         await page.EvaluateAsync("() => { window.linkedRoot=document.querySelector('.cfx-interactive-chart'); ChartForgeXCharts.get(linkedRoot).select({observationIds:['a-1']}); }");
         var legend = page.Locator("[data-cfx-role='legend-item'][data-cfx-series='0']");
@@ -70,7 +70,7 @@ public sealed class RuntimeLinkedEmphasisBrowserTests {
     [InlineData(true, true)]
     public async Task LinkedForegroundKeepsExplicitSeriesIsolationUntilRestored(bool dark, bool highlight) {
         if (!Enabled) return;
-        await using var session = await OpenAsync(Create(ChartSeriesKind.Line, dark).ToInteractiveHtmlPage(Options), dark ? 390 : 1440, 680);
+        await using var session = await OpenAsync(Create(ChartSeriesKind.Line, dark).ToInteractiveHtml(Options), dark ? 390 : 1440, 680);
         var page = session.Page;
         await page.EvaluateAsync("highlight => { window.linkedRoot=document.querySelector('.cfx-interactive-chart'); const controller=ChartForgeXCharts.get(linkedRoot); if(highlight)controller.highlight({observationIds:['a-1']},{dim:true});else controller.select({observationIds:['a-1']}); }", highlight);
         var legend = page.Locator("[data-cfx-role='legend-item'][data-cfx-series='1']");
@@ -89,7 +89,7 @@ public sealed class RuntimeLinkedEmphasisBrowserTests {
     [InlineData(true, 390)]
     public async Task HoverPreservesOtherDimmedBarsDuringHostHighlightAndSelection(bool dark, int width) {
         if (!Enabled) return;
-        await using var session = await OpenAsync(Create(ChartSeriesKind.Bar, dark).ToInteractiveHtmlPage(Options), width, 680);
+        await using var session = await OpenAsync(Create(ChartSeriesKind.Bar, dark).ToInteractiveHtml(Options), width, 680);
         var page = session.Page;
         await page.EvaluateAsync("() => { window.linkedRoot=document.querySelector('.cfx-interactive-chart'); window.linkedController=ChartForgeXCharts.get(linkedRoot); linkedController.highlight({observationIds:['a-1']},{dim:true}); }");
         await MoveToAsync(page, "[data-cfx-observation-id='b-1']");
@@ -110,12 +110,12 @@ public sealed class RuntimeLinkedEmphasisBrowserTests {
     [InlineData(true, 390)]
     public async Task CartesianPointLegendsKeepObservationForegroundAndExplicitIsolation(bool dark, int width) {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(640, 360).Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
+        var chart = new Chart().Size(640, 360).Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
             .Title("Requests over time").XLabels("Mon", "Tue", "Wed").Legend(l => l.ShowPoints())
-            .AddSeries(new ChartSeries(new ChartSeriesId("api"), "API", ChartSeriesKind.Bar,
+            .Series(new ChartSeries(new ChartSeriesId("api"), "API", ChartSeriesKind.Bar,
                 new[] { new ChartPoint(1, 17), new ChartPoint(2, 24), new ChartPoint(3, 21) })
                 .ObservationIds(new[] { new ChartObservationId("a-1"), new ChartObservationId("a-2"), new ChartObservationId("a-3") }));
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(Options), width, 680);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(Options), width, 680);
         var page = session.Page;
         await page.EvaluateAsync("() => { window.linkedRoot=document.querySelector('.cfx-interactive-chart'); window.linkedController=ChartForgeXCharts.get(linkedRoot); linkedController.highlight({observationIds:['a-1']},{dim:true}); }");
         var first = page.Locator("[data-cfx-role='legend-item'][data-cfx-series='0'][data-cfx-point='0']");
@@ -152,11 +152,11 @@ public sealed class RuntimeLinkedEmphasisBrowserTests {
     }
 
     private static Chart Create(ChartSeriesKind kind, bool dark) {
-        var chart = Chart.Create().Size(640, 360).Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
+        var chart = new Chart().Size(640, 360).Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
             .Title("Requests over time").XLabels("Mon", "Tue", "Wed");
-        chart.AddSeries(new ChartSeries(new ChartSeriesId("api"), "API", kind, new[] { new ChartPoint(1, 17), new ChartPoint(2, 24), new ChartPoint(3, 21) })
+        chart.Series(new ChartSeries(new ChartSeriesId("api"), "API", kind, new[] { new ChartPoint(1, 17), new ChartPoint(2, 24), new ChartPoint(3, 21) })
             .ObservationIds(new[] { new ChartObservationId("a-1"), new ChartObservationId("a-2"), new ChartObservationId("a-3") }));
-        chart.AddSeries(new ChartSeries(new ChartSeriesId("worker"), "Worker", kind, new[] { new ChartPoint(1, 8), new ChartPoint(2, 12), new ChartPoint(3, 9) })
+        chart.Series(new ChartSeries(new ChartSeriesId("worker"), "Worker", kind, new[] { new ChartPoint(1, 8), new ChartPoint(2, 12), new ChartPoint(3, 9) })
             .ObservationIds(new[] { new ChartObservationId("b-1"), new ChartObservationId("b-2"), new ChartObservationId("b-3") }));
         return chart;
     }

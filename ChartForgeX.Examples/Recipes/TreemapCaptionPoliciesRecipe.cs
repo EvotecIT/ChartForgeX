@@ -3,8 +3,8 @@ public static class TreemapCaptionPoliciesRecipe {
     /// <summary>Creates the complete source model; layout and exports use the existing Treemap owner.</summary>
     public static Chart Create(string variant = "caption-policies", ThemeMode mode = ThemeMode.Light) {
         if (variant is not ("caption-policies" or "compact-caption-policies")) throw new ArgumentOutOfRangeException(nameof(variant));
-        var chart = Chart.Create().Legend(false).DataLabels().TransparentBackground(false)
-            .AddTreemap("Reconciliation", new[] {
+        var chart = new Chart().Legend(false).DataLabels().TransparentBackground(false)
+            .Treemap("Reconciliation", new[] {
                 new ChartHierarchyItem("all", "International reconciliation, settlement and regional ownership — complete source caption"),
                 new ChartHierarchyItem("processing", "Regional processing reconciliation and settlement allocation", "all", 55),
                 new ChartHierarchyItem("regional", "North America processing", "all", 30),

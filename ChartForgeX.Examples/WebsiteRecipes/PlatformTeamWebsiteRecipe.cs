@@ -33,12 +33,12 @@ public static class PlatformTeamWebsiteRecipe {
         };
 #endregion
 #region chart
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .ThemeMode(mode)
             .Title("Platform team")
             .Subtitle("Standard, compact and vertical branches")
             .Viewport(new TopologyViewport(1180, 620, 28))
-            .AddTeam("platform", "Platform team", members,
+            .Team("platform", "Platform team", members,
                 new TopologyTeamOptions { MaxLevel = 3 });
 #endregion
         return chart;
@@ -47,8 +47,8 @@ public static class PlatformTeamWebsiteRecipe {
     /// <summary>Writes the ordinary standalone example outputs.</summary>
     public static void Save(TopologyChart chart) {
 #region save
-        chart.SaveSvg("platform-team.svg");
-        chart.SavePng("platform-team.png");
+        chart.Save("platform-team.svg");
+        chart.Save("platform-team.png");
 #endregion
     }
 

@@ -45,25 +45,6 @@ public static partial class TopologyChartExtensions {
     }
 
     /// <summary>
-    /// Adds an auto-placed node from a reusable icon definition.
-    /// </summary>
-    public static TopologyChart AddAutoIconNode(this TopologyChart chart, string id, string label, string iconId, TopologyHealthStatus status = TopologyHealthStatus.Unknown, string? groupId = null, string? subtitle = null, string? href = null, string? tooltip = null, double width = 120, double height = 64, string? cssClass = null, TopologyIconCatalog? catalog = null) {
-        return AddIconNode(chart, id, label, iconId, 0, 0, status, groupId, subtitle, href, tooltip, width, height, cssClass, catalog);
-    }
-
-    /// <summary>
-    /// Adds a positioned node from a reusable icon definition.
-    /// </summary>
-    public static TopologyChart AddIconNode(this TopologyChart chart, string id, string label, string iconId, double x, double y, TopologyHealthStatus status = TopologyHealthStatus.Unknown, string? groupId = null, string? subtitle = null, string? href = null, string? tooltip = null, double width = 120, double height = 64, string? cssClass = null, TopologyIconCatalog? catalog = null) {
-        if (chart == null) throw new ArgumentNullException(nameof(chart));
-        var icon = ResolveIcon(iconId, catalog);
-        chart.AddNode(id, label, x, y, icon.NodeKind, status, groupId, subtitle, href, tooltip, width, height, icon.Symbol, cssClass, null, icon.QualifiedId);
-        var node = chart.Nodes[chart.Nodes.Count - 1];
-        if (icon.DisplayMode.HasValue) node.DisplayMode = icon.DisplayMode.Value;
-        return chart;
-    }
-
-    /// <summary>
     /// Applies a reusable icon definition to a group.
     /// </summary>
     /// <param name="chart">The topology chart.</param>

@@ -76,7 +76,7 @@ public sealed class SequenceLayoutTypographyTests {
     }
     [Fact]
     public void MessageAndNoteMarginsChangeActualRowsAndMeasuredNoteInterior() {
-        var model=SequencePolicyFixture.Basic();model.AddNote(SequenceArtifactNotePlacement.Over,new[]{"A","B"},"Note");model.Notes[0].StepIndex=1;
+        var model=SequencePolicyFixture.Basic();model.Note(SequenceArtifactNotePlacement.Over,new[]{"A","B"},"Note");model.Notes[0].StepIndex=1;
         model.Layout=new SequenceLayoutPolicy(messageSpacing:8,noteSpacing:4);var small=model.Prepare(SequencePolicyFixture.Context());
         model.Layout=new SequenceLayoutPolicy(messageSpacing:32,noteSpacing:20);var large=model.Prepare(SequencePolicyFixture.Context());
         SequencePolicyFixture.Capture("sequence-policy-small-margins",small);SequencePolicyFixture.Capture("sequence-policy-large-margins",large);
@@ -144,10 +144,10 @@ public sealed class SequenceLayoutTypographyTests {
     }
     [Fact]
     public void EmptyMessageSourceCanBeAppendedWithoutChangingExistingPreparedIdentity() {
-        var model=SequenceArtifact.Create("refill").Width(800).Height(600);model.Layout=new SequenceLayoutPolicy(messageSpacing:24);
+        var model=new SequenceArtifact("refill").Width(800).Height(600);model.Layout=new SequenceLayoutPolicy(messageSpacing:24);
         Assert.Throws<InvalidOperationException>(()=>model.Prepare(SequencePolicyFixture.Context()));
-        model.AddParticipant("A","Review");var empty=model.Prepare(SequencePolicyFixture.Context());var old=empty.ToSvg();
-        model.AddParticipant("B","Store").AddMessage("A","B","Save");var filled=model.Prepare(SequencePolicyFixture.Context());
+        model.Participant("A","Review");var empty=model.Prepare(SequencePolicyFixture.Context());var old=empty.ToSvg();
+        model.Participant("B","Store").Message("A","B","Save");var filled=model.Prepare(SequencePolicyFixture.Context());
         SequencePolicyFixture.Capture("sequence-policy-empty-messages",empty);SequencePolicyFixture.Capture("sequence-policy-refilled",filled);
         Assert.Equal(old,empty.ToSvg());Assert.Equal("A",Assert.Single(empty.ToArtifact(model.Id,VisualArtifactKind.Sequence).ToInterchangeEnvelope().Nodes).Id);
         Assert.Equal(new[]{"A","B"},filled.ToArtifact(model.Id,VisualArtifactKind.Sequence).ToInterchangeEnvelope().Nodes.Select(item=>item.Id));
@@ -192,14 +192,14 @@ public sealed class SequenceLayoutTypographyTests {
 }
 
 internal static class SequencePolicyFixture {
-    internal static SequenceArtifact Basic()=>SequenceArtifact.Create("m02-policy").Width(960).Height(700).AddParticipant("A","Review").AddParticipant("B","Store")
-        .AddMessage("A","B","Save").AddMessage("B","A","Ready",SequenceArtifactMessageLineStyle.Dashed,SequenceArtifactMessageKind.Return);
+    internal static SequenceArtifact Basic()=>new SequenceArtifact("m02-policy").Width(960).Height(700).Participant("A","Review").Participant("B","Store")
+        .Message("A","B","Save").Message("B","A","Ready",SequenceArtifactMessageLineStyle.Dashed,SequenceArtifactMessageKind.Return);
     internal static SequenceArtifact Styled() {
         var model=Basic();model.Layout=new SequenceLayoutPolicy(participantMinimumWidth:132,participantMinimumHeight:72,participantSpacing:32,messageSpacing:24,noteSpacing:14,fragmentMargin:10,fragmentLabelPadding:6,activationWidth:14,wrapPadding:10);
         model.Typography=new SequenceTypography(new TextStyleOverride{FontSize=18,FontWeight=700},new TextStyleOverride{FontSize=20,FontWeight=500},
             new TextStyleOverride{FontSize=16,FontWeight=400},new TextStyleOverride{FontSize=15,FontWeight=600},new TextStyleOverride{FontSize=13,FontWeight=700});
-        model.Metadata["mermaid.autonumber"]="true";model.AddNote(SequenceArtifactNotePlacement.Over,new[]{"A","B"},"Note");model.Notes[0].StepIndex=1;
-        model.AddBlock(SequenceArtifactBlockKind.Alt,"Accepted",0,1);model.AddActivation("B",true,0).AddActivation("B",false,2);return model;
+        model.Metadata["mermaid.autonumber"]="true";model.Note(SequenceArtifactNotePlacement.Over,new[]{"A","B"},"Note");model.Notes[0].StepIndex=1;
+        model.Block(SequenceArtifactBlockKind.Alt,"Accepted",0,1);model.Activation("B",true,0).Activation("B",false,2);return model;
     }
     internal static VisualRenderContext Context(VisualTheme? theme=null,double width=1000)=>new(new VisualLayoutOptions(new VisualSize(width,900),24),theme);
     internal static XElement Text(PreparedVisual prepared,string role,string contains)=>XDocument.Parse(prepared.ToSvg()).Descendants()

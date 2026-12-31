@@ -21,29 +21,29 @@ public sealed partial class ColorScalePositionedNativeTests {
     private static Chart Create(string family, ChartColorScale scale, int width = 800, bool dark = false) {
         const string font = "CFX Positioned Native Carlito";
         FontRegistry.Register(font, Path.Combine(AppContext.BaseDirectory, "Fixtures", "Fonts", "Carlito", "Carlito-Regular.ttf"));
-        var chart = Chart.Create().Size(width, 480).DataLabels(false).Raster(p => p.SupersamplingScale(1))
+        var chart = new Chart().Size(width, 480).DataLabels(false).Raster(p => p.SupersamplingScale(1))
             .Theme(VisualTheme.Graphite().WithFontFamily(font)).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light);
         chart.Options.TransparentBackground = false; chart.Options.ShowCard = false; chart.Options.ShowPlotBackground = false; chart.Options.ShowGrid = false;
         var values = new double?[] { 0, 2.5, 5, 100, null };
         if (family is "scatter" or "bubble") {
-            if (family == "bubble") chart.AddBubble("Observations", values.Select((value, index) => new ChartBubble(index + 1, 10 + index * 4, (index + 1) * (index + 1)).WithColorValue(value)));
-            else chart.AddScatter("Observations", values.Select((value, index) => new ChartPoint(index + 1, 10 + index * 4).WithColorValue(value)));
+            if (family == "bubble") chart.Bubble("Observations", values.Select((value, index) => new ChartBubble(index + 1, 10 + index * 4, (index + 1) * (index + 1)).WithColorValue(value)));
+            else chart.Scatter("Observations", values.Select((value, index) => new ChartPoint(index + 1, 10 + index * 4).WithColorValue(value)));
             chart.XAxis(x => x.Bounds(0, 6)).YAxis(y => y.Bounds(0, 40));
         } else if (family is "heatmap" or "hexbin") {
             var rows = new[] { ChartHeatmapRow.CreateMasked("Observations", values) };
-            if (family == "heatmap") chart.AddHeatmapRows(rows); else chart.AddHexbinHeatmapRows(rows);
-        } else if (family == "calendar") chart.AddCalendarHeatmap("Observations", values.Where(value => value.HasValue)
+            if (family == "heatmap") chart.HeatmapRows(rows); else chart.HexbinHeatmapRows(rows);
+        } else if (family == "calendar") chart.CalendarHeatmap("Observations", values.Where(value => value.HasValue)
             .Select((value, index) => new ChartCalendarHeatmapItem(new DateTime(2026, 1, 5).AddDays(index), value!.Value)));
         else if (family is "treemap" or "sunburst") {
             var leaves = values.Select((value, index) => new ChartHierarchyItem("leaf-" + index, "Observation " + index,
                 family == "sunburst" ? "root" : null, index + 1, value));
-            if (family == "sunburst") chart.AddSunburst("Observations", new[] { new ChartHierarchyItem("root", "All", colorValue: 0) }.Concat(leaves));
-            else chart.AddTreemap("Observations", leaves);
+            if (family == "sunburst") chart.Sunburst("Observations", new[] { new ChartHierarchyItem("root", "All", colorValue: 0) }.Concat(leaves));
+            else chart.Treemap("Observations", leaves);
         } else {
             var items = new[] { new ChartRegionMapItem("CA", 0), new ChartRegionMapItem("NY", 2.5), new ChartRegionMapItem("TX", 5), new ChartRegionMapItem("WA", 100) };
             chart.Map(m => m.ShowLabels(false));
-            if (family == "region-map") chart.AddRegionMap("Observations", ChartMapCatalog.Get("us-states"), items);
-            else chart.AddTileMap("Observations", ChartTileMapCatalog.Get("us-states"), items);
+            if (family == "region-map") chart.RegionMap("Observations", ChartMapCatalog.Get("us-states"), items);
+            else chart.TileMap("Observations", ChartTileMapCatalog.Get("us-states"), items);
         }
         SetScale(chart, family, scale);
         return chart;

@@ -33,7 +33,7 @@ public sealed class SequencePresentationTests {
     [InlineData(ThemeMode.Light)]
     [InlineData(ThemeMode.Dark)]
     public void AuthoredSequencePresentationReachesEveryConvenienceExportAndPortableEnvelope(ThemeMode mode) {
-        var model = SequenceArtifact.Create("presentation").AddParticipant("a").AddParticipant("b").AddMessage("a", "b", "Request");
+        var model = new SequenceArtifact("presentation").Participant("a").Participant("b").Message("a", "b", "Request");
         model.Theme = VisualTheme.Graphite().WithTypography(new VisualTypography("Georgia, serif", dataLabelSize: 18));
         model.ThemeMode = mode;
         var artifact = model.ToVisualArtifact();
@@ -45,7 +45,7 @@ public sealed class SequencePresentationTests {
         Assert.Equal(svg, artifact.ToSvg());
         var pixels = RasterImageDecoder.Decode(model.ToPng()).Pixels;
         Assert.Equal(new[] { expected.R, expected.G, expected.B, expected.A }, pixels.Take(4));
-        Assert.Contains("Georgia", artifact.ToHtmlPage());
+        Assert.Contains("Georgia", artifact.ToHtml());
         var envelope = VisualArtifactInterchangeEnvelope.FromJson(artifact.ToInterchangeJson());
         Assert.Equal(expected.ToCss(), envelope.Presentation!.Theme!.Background);
         Assert.Equal("Georgia, serif", envelope.Presentation.Theme.FontFamily);
@@ -55,7 +55,7 @@ public sealed class SequencePresentationTests {
 
     [Fact]
     public void ExplicitHostContextOverridesAuthoredDefaultsAndDetachesTheResolvedPresentation() {
-        var model = SequenceArtifact.Create("host").AddParticipant("a").AddParticipant("b").AddMessage("a", "b", "Request");
+        var model = new SequenceArtifact("host").Participant("a").Participant("b").Message("a", "b", "Request");
         model.Theme = VisualTheme.Graphite().WithTypography(new VisualTypography("Georgia, serif"));
         model.ThemeMode = ThemeMode.Dark;
         var context = new VisualRenderContext(new VisualLayoutOptions(new VisualSize(640, 400)),
@@ -106,7 +106,7 @@ public sealed class SequencePresentationTests {
         var rendered = MermaidRenderer.Render(Source(theme));
         Assert.Empty(rendered.Diagnostics);
         var artifact = rendered.Artifact!;
-        await using var session = await InteractiveChartBrowser.OpenAsync(artifact.ToHtmlPage(), width, 620);
+        await using var session = await InteractiveChartBrowser.OpenAsync(artifact.ToHtml(), width, 620);
         Assert.Equal(2, await session.Page.Locator("[data-cfx-role=\"sequence-participant\"]").CountAsync());
         Assert.Contains("Georgia", await session.Page.Locator("svg text").First.EvaluateAsync<string>("element => getComputedStyle(element).fontFamily"));
         Assert.Contains("Stored record", await session.Page.Locator("body").InnerTextAsync());

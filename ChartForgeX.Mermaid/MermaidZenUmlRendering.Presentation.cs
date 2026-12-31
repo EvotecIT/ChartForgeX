@@ -16,7 +16,7 @@ public static partial class MermaidZenUmlRendering {
         }
         private void Presentation(MermaidZenUmlStatement statement,SequenceArtifactBlockKind kind,int depth,long? order) {
             var step=_sequence.Messages.Count;
-            _sequence.AddBlock(kind,statement.Text,step,step,true,depth);
+            _sequence.Block(kind,statement.Text,step,step,true,depth);
             var block=_sequence.Blocks[_sequence.Blocks.Count-1];block.SourceOrder=order;
             foreach(var id in statement.ReferenceParticipantIds)block.ParticipantIds.Add(id);
             var prefix="mermaid.zenuml.fragment."+(++_fragment).ToString(CultureInfo.InvariantCulture);

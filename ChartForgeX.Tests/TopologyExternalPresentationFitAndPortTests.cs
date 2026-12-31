@@ -39,9 +39,9 @@ public sealed class TopologyExternalPresentationFitAndPortTests {
 
     [Theory] [InlineData(10d,10d)] [InlineData(1000d,30d)]
     public void NamedPortsAndCaptionAllocationUseTheSameClampedRoundedBody(double authored,double resolved) {
-        var chart=TopologyChart.Create().Id("rounded-external-port").Title("").Viewport(new TopologyViewport(640, 400, 24)).LayoutMode(TopologyLayoutMode.Manual)
-            .AddNode("source","Review",150,170,width:100,height:60).AddNode("target","Publish",400,40,width:100,height:60)
-            .AddNodePort("source","exit",TopologyEdgePort.Top,0).AddEdge("request","source","target",routing:TopologyEdgeRouting.Orthogonal);
+        var chart=new TopologyChart().Id("rounded-external-port").Title("").Viewport(new TopologyViewport(640, 400, 24)).LayoutMode(TopologyLayoutMode.Manual)
+            .Node("source", "Review", 150, 170, n => n.Width(100).Height(60)).Node("target", "Publish", 400, 40, n => n.Width(100).Height(60))
+            .NodePort("source","exit",TopologyEdgePort.Top,0).Edge("request", "source", "target", n => n.Routing(TopologyEdgeRouting.Orthogonal));
         foreach(var node in chart.Nodes){node.ShowStatusBadge=false;node.Shape=TopologyNodeShape.Rectangle;node.PreserveDisplayModeSize=true;}chart.Nodes[0].CornerRadius=authored;chart.Edges[0].SourcePortId="exit";
         chart.DefaultRenderOptions(new TopologyRenderOptions{IncludeLegend=false,FitContentToViewport=false});var prepared=chart.Prepare();Capture("radius-port-"+authored,prepared);
         var envelope=prepared.ToInterchangeEnvelope();var route=envelope.Edges[0].ResolvedRoute;var source=envelope.Nodes[0];

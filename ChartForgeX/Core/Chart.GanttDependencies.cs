@@ -19,7 +19,7 @@ public sealed partial class Chart {
     /// <remarks>Both handles must belong to this chart. Reordering retains the relationship; removing either series removes it.
     /// Temporarily clearing observations suppresses the connector until both endpoints have data again. Links involving a
     /// vertical marker retain metadata without painting a row connector. A task can have several predecessors. Links do not reschedule dates.</remarks>
-    public Chart AddGanttDependency(ChartSeries predecessor, ChartSeries successor) {
+    public Chart GanttDependency(ChartSeries predecessor, ChartSeries successor) {
         EnsureCanAddSeries();
         ValidateGanttEndpoint(predecessor, nameof(predecessor)); ValidateGanttEndpoint(successor, nameof(successor));
         RequireGanttDependencyRows();

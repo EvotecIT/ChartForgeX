@@ -12,10 +12,10 @@ public static class MermaidRailroadRendering {
     public static RailroadDiagramBlock ToRailroadDiagramBlock(this MermaidRailroadDocument document, MermaidRailroadRenderOptions? options = null) {
         if (document == null) throw new ArgumentNullException(nameof(document)); options ??= new MermaidRailroadRenderOptions();
         if (!Enum.IsDefined(typeof(MermaidRailroadDialect), document.Dialect)) throw new ArgumentOutOfRangeException(nameof(document), "Unknown railroad source dialect.");
-        var block = RailroadDiagramBlock.Create().Title(MermaidHeading.Title(document, options.Title, document.Title))
+        var block = new RailroadDiagramBlock().Title(MermaidHeading.Title(document, options.Title, document.Title))
             .Subtitle(MermaidHeading.Subtitle(options.Subtitle));
         block.RuleComparison = document.Dialect == MermaidRailroadDialect.Abnf ? RailroadRuleComparison.OrdinalIgnoreCase : RailroadRuleComparison.Ordinal;
-        foreach (var rule in document.Rules) block.AddRule(rule.Id, rule.Definition.Expression);
+        foreach (var rule in document.Rules) block.Rule(rule.Id, rule.Definition.Expression);
         MermaidPresentation.Apply(block, document, options.Presentation);
         return block.NaturalSize(options.Width ?? 0, options.Height ?? 0);
     }
@@ -23,7 +23,7 @@ public static class MermaidRailroadRendering {
     public static VisualArtifact ToVisualArtifact(this MermaidRailroadDocument document, MermaidRailroadRenderOptions? options = null) {
         if (document == null) throw new ArgumentNullException(nameof(document)); options ??= new MermaidRailroadRenderOptions();
         var block = document.ToRailroadDiagramBlock(options);
-        var artifact = VisualArtifact.Create(string.IsNullOrWhiteSpace(options.Id) ? "mermaid-railroad" : options.Id!.Trim(), VisualArtifactKind.Mermaid, block);
+        var artifact = new VisualArtifact(string.IsNullOrWhiteSpace(options.Id) ? "mermaid-railroad" : options.Id!.Trim(), VisualArtifactKind.Mermaid, block);
         artifact.Title = block.Title; artifact.Subtitle = block.Subtitle; artifact.SourceLanguage = VisualArtifactSourceLanguage.Mermaid;
         artifact.ExportFormats = VisualArtifactExportFormat.Svg | VisualArtifactExportFormat.Png;
         artifact.NaturalSize = new VisualSize(block.Options.Size.Width, block.Options.Size.Height); artifact.HtmlSizing = VisualArtifactHtmlSizing.PreserveSize;

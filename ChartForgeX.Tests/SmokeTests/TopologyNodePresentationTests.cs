@@ -7,12 +7,12 @@ namespace ChartForgeX.Tests;
 
 internal static partial class SmokeTests {
     private static void TopologyTextFitsIconRowsAndCards() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("text-fit")
             .Viewport(new TopologyViewport(420, 240, 20))
             .Legend((TopologyLegend?)null)
-            .AddGroup("app", "Application Tier", 48, 70, 190, 120, TopologyHealthStatus.Warning, "Services", symbol: "service")
-            .AddNode("team", "Payments Team With Extra Label", 92, 126, TopologyNodeKind.Team, TopologyHealthStatus.Healthy, "app", "Owner", width: 120, height: 58, symbol: "TM");
+            .Group("app", "Application Tier", 48, 70, 190, 120, n => n.Status(TopologyHealthStatus.Warning).Subtitle("Services").Symbol("service"))
+            .Node("team", "Payments Team With Extra Label", 92, 126, n => n.Kind(TopologyNodeKind.Team).Status(TopologyHealthStatus.Healthy).GroupId("app").Subtitle("Owner").Width(120).Height(58).Symbol("TM"));
 
         var options = new TopologyRenderOptions { IncludeLegend = false };
         var svg = chart.ToSvg(options);
@@ -22,11 +22,11 @@ internal static partial class SmokeTests {
         Assert(svg.Contains("Pay", StringComparison.Ordinal), "Trimmed node labels should keep their useful prefix.");
         Assert(chart.ToPng(options).Length > 64, "Icon row and fitted-card text should render as PNG.");
 
-        var wrapped = TopologyChart.Create()
+        var wrapped = new TopologyChart()
             .Id("wrapped-text-fit")
             .Viewport(new TopologyViewport(320, 200, 20))
             .Legend((TopologyLegend?)null)
-            .AddNode("wrapped", "Authentication Relationship Service", 84, 96, TopologyNodeKind.Service, TopologyHealthStatus.Healthy, width: 180, height: 64, symbol: "S");
+            .Node("wrapped", "Authentication Relationship Service", 84, 96, n => n.Kind(TopologyNodeKind.Service).Status(TopologyHealthStatus.Healthy).Width(180).Height(64).Symbol("S"));
         var wrappedSvg = wrapped.ToSvg(new TopologyRenderOptions { IncludeLegend = false, WrapNodeLabels = true, MaxNodeLabelLines = 2 });
         var wrappedLabels = TopologyRoleTexts(wrappedSvg, "topology-node-label");
         Assert(wrappedLabels.Length == 2 && wrappedLabels.All(label => (double?)label.Attribute("font-size") == 11),
@@ -34,13 +34,13 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyIconLabelsRemainReusableAndFitted() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("icon-labels")
             .Viewport(new TopologyViewport(220, 150, 20))
             .Legend((TopologyLegend?)null)
-            .AddNode("dc1", "NYC-DC1", 60, 70, TopologyNodeKind.Server, TopologyHealthStatus.Healthy, width: 46, height: 42, symbol: "DC")
-            .AddNode("dc2", "LON-DC2-VeryLongName", 140, 70, TopologyNodeKind.Server, TopologyHealthStatus.Warning, width: 46, height: 42, symbol: "DC")
-            .AddEdge("rep", "dc1", "dc2", "105 ms", TopologyEdgeKind.Replication, TopologyHealthStatus.Healthy, VisualLinkDirection.Forward, TopologyEdgeRouting.Straight);
+            .Node("dc1", "NYC-DC1", 60, 70, n => n.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Healthy).Width(46).Height(42).Symbol("DC"))
+            .Node("dc2", "LON-DC2-VeryLongName", 140, 70, n => n.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Warning).Width(46).Height(42).Symbol("DC"))
+            .Edge("rep", "dc1", "dc2", "105 ms", n => n.Kind(TopologyEdgeKind.Replication).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.Straight));
 
         var options = new TopologyRenderOptions {
             IncludeLegend = false,
@@ -55,13 +55,13 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyMonitoringStyleSupportsNeutralGroupSurfaces() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("neutral-groups")
             .Viewport(new TopologyViewport(360, 220, 20))
             .Legend((TopologyLegend?)null)
-            .AddGroup("site", "HQ-NYC (32 DCs)", 64, 72, 220, 92, TopologyHealthStatus.Healthy, symbol: "globe")
-            .AddNode("dc1", "DC 1", 96, 118, TopologyNodeKind.Server, TopologyHealthStatus.Healthy, "site", width: 14, height: 14)
-            .UpdateNode("dc1", n => n.DisplayMode(TopologyNodeDisplayMode.Dot).Badge(null));
+            .Group("site", "HQ-NYC (32 DCs)", 64, 72, 220, 92, node => node.Status(TopologyHealthStatus.Healthy).Symbol("globe"))
+            .Node("dc1", "DC 1", 96, 118, node => node.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Healthy).GroupId("site").Width(14).Height(14))
+            .UpdateNode("dc1", n => n.DisplayMode(TopologyNodeDisplayMode.Dot).Badge((string?)null));
 
         var options = new TopologyRenderOptions { IncludeLegend = false, NodeDisplayMode = TopologyNodeDisplayMode.Dot }
             .MonitoringDashboardStyle()
@@ -79,13 +79,13 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyGroupStatusDotsUseHealthStatusColor() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("group-status-color")
             .Viewport(new TopologyViewport(360, 220, 20))
             .Legend((TopologyLegend?)null)
-            .AddGroup("site", "Blue Warning Site", 64, 72, 220, 92, TopologyHealthStatus.Warning, symbol: "globe", color: ChartColor.FromHex("#2563EB"))
-            .AddNode("dc1", "DC 1", 96, 118, TopologyNodeKind.Server, TopologyHealthStatus.Healthy, "site", width: 14, height: 14)
-            .UpdateNode("dc1", n => n.DisplayMode(TopologyNodeDisplayMode.Dot).Badge(null));
+            .Group("site", "Blue Warning Site", 64, 72, 220, 92, node => node.Status(TopologyHealthStatus.Warning).Symbol("globe").Color(ChartColor.FromHex("#2563EB")))
+            .Node("dc1", "DC 1", 96, 118, node => node.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Healthy).GroupId("site").Width(14).Height(14))
+            .UpdateNode("dc1", n => n.DisplayMode(TopologyNodeDisplayMode.Dot).Badge((string?)null));
 
         var options = new TopologyRenderOptions { IncludeLegend = false, NodeDisplayMode = TopologyNodeDisplayMode.Dot }
             .MonitoringDashboardStyle()
@@ -101,12 +101,12 @@ internal static partial class SmokeTests {
 
     private static void TopologyGroupHeadersReserveIconAndStatusSpace() {
         const string longTitle = "Application Tier With Extremely Long Service Owner Title";
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("group-header-fit")
             .Viewport(new TopologyViewport(360, 220, 20))
             .Legend((TopologyLegend?)null)
-            .AddGroup("app", longTitle, 52, 72, 260, 92, TopologyHealthStatus.Critical, subtitle: "Services", symbol: "application", color: ChartColor.FromHex("#F97316"))
-            .AddNode("svc", "Payments Team", 112, 126, TopologyNodeKind.Service, TopologyHealthStatus.Healthy, "app", width: 76, height: 44, symbol: "TM");
+            .Group("app", longTitle, 52, 72, 260, 92, n => n.Status(TopologyHealthStatus.Critical).Subtitle("Services").Symbol("application").Color(ChartColor.FromHex("#F97316")))
+            .Node("svc", "Payments Team", 112, 126, n => n.Kind(TopologyNodeKind.Service).Status(TopologyHealthStatus.Healthy).GroupId("app").Width(76).Height(44).Symbol("TM"));
 
         var options = new TopologyRenderOptions { IncludeLegend = false }
             .MonitoringDashboardStyle()
@@ -121,13 +121,13 @@ internal static partial class SmokeTests {
 
     private static void TopologyGroupHeadersFitMediumTitlesBeforeTrimming() {
         const string mediumTitle = "SFO-SanFrancisco (11 DCs)";
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("group-header-medium-fit")
             .Viewport(new TopologyViewport(520, 220, 20))
             .Legend((TopologyLegend?)null)
-            .AddGroup("sfo", mediumTitle, 72, 72, 330, 100, TopologyHealthStatus.Healthy, symbol: "globe")
-            .AddNode("dc1", "DC 1", 112, 124, TopologyNodeKind.Server, TopologyHealthStatus.Healthy, "sfo", width: 18, height: 18)
-            .UpdateNode("dc1", n => n.DisplayMode(TopologyNodeDisplayMode.Dot).Badge(null));
+            .Group("sfo", mediumTitle, 72, 72, 330, 100, node => node.Status(TopologyHealthStatus.Healthy).Symbol("globe"))
+            .Node("dc1", "DC 1", 112, 124, node => node.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Healthy).GroupId("sfo").Width(18).Height(18))
+            .UpdateNode("dc1", n => n.DisplayMode(TopologyNodeDisplayMode.Dot).Badge((string?)null));
 
         var options = new TopologyRenderOptions { IncludeLegend = false, NodeDisplayMode = TopologyNodeDisplayMode.Dot }
             .MonitoringDashboardStyle()
@@ -139,12 +139,12 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyMonitoringDotNodesRenderCompactSymbols() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("dot-symbols")
             .Viewport(new TopologyViewport(240, 160, 20))
             .Legend((TopologyLegend?)null)
-            .AddNode("dc1", "DC 1", 90, 70, TopologyNodeKind.Server, TopologyHealthStatus.Healthy, width: 18, height: 18, symbol: "DC")
-            .UpdateNode("dc1", n => n.DisplayMode(TopologyNodeDisplayMode.Dot).Badge(null));
+            .Node("dc1", "DC 1", 90, 70, node => node.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Healthy).Width(18).Height(18).Symbol("DC"))
+            .UpdateNode("dc1", n => n.DisplayMode(TopologyNodeDisplayMode.Dot).Badge((string?)null));
 
         var options = new TopologyRenderOptions { IncludeLegend = false, NodeDisplayMode = TopologyNodeDisplayMode.Dot }
             .MonitoringDashboardStyle();
@@ -155,15 +155,15 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyHiddenNodesWorkAsReusableEdgeAnchors() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("hidden-anchors")
             .Viewport(new TopologyViewport(320, 160, 20))
             .Legend((TopologyLegend?)null)
-            .AddNode("source", "Source", 42, 64, TopologyNodeKind.Cloud, TopologyHealthStatus.Healthy, width: 44, height: 44, symbol: "CL")
-            .AddNode("anchor", "Group Edge Anchor", 238, 84, TopologyNodeKind.Generic, TopologyHealthStatus.Unknown, width: 1, height: 1)
-            .AddEdge("source-anchor", "source", "anchor", null, TopologyEdgeKind.Replication, TopologyHealthStatus.Healthy, VisualLinkDirection.Forward, TopologyEdgeRouting.Straight)
-            .UpdateNode("source", n => n.DisplayMode(TopologyNodeDisplayMode.Icon).Badge(null))
-            .UpdateNode("anchor", n => n.DisplayMode(TopologyNodeDisplayMode.Hidden).Badge(null));
+            .Node("source", "Source", 42, 64, node => node.Kind(TopologyNodeKind.Cloud).Status(TopologyHealthStatus.Healthy).Width(44).Height(44).Symbol("CL"))
+            .Node("anchor", "Group Edge Anchor", 238, 84, node => node.Kind(TopologyNodeKind.Generic).Status(TopologyHealthStatus.Unknown).Width(1).Height(1))
+            .Edge("source-anchor", "source", "anchor", node => node.Kind(TopologyEdgeKind.Replication).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.Straight))
+            .UpdateNode("source", n => n.DisplayMode(TopologyNodeDisplayMode.Icon).Badge((string?)null))
+            .UpdateNode("anchor", n => n.DisplayMode(TopologyNodeDisplayMode.Hidden).Badge((string?)null));
 
         var options = new TopologyRenderOptions { IncludeLegend = false }
             .MonitoringDashboardStyle();

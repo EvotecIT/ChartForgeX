@@ -87,7 +87,7 @@ public sealed partial class HtmlOwnedFontDeliveryTests : IDisposable {
         var chart = TopologyOwnedFontPortableTests.Source(); chart.Theme = VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family); chart.ThemeMode = mode;
         chart.Nodes[0].TextStyle = new TextStyleOverride { FontWeight = 400 };
         var sequence = new SequenceArtifact { Id = "renewal", Theme = chart.Theme, ThemeMode = mode };
-        sequence.AddParticipant("agent", "Agent").AddParticipant("ca", "Authority").AddMessage("agent", "ca", "Renew");
+        sequence.Participant("agent", "Agent").Participant("ca", "Authority").Message("agent", "ca", "Renew");
         string Topology(HtmlChartTextPresentation text) => new HtmlInteractiveTopologyRenderer { TextPresentation = text }.RenderFragmentWithoutAssets(chart);
         string Sequence(HtmlChartTextPresentation text) => sequence.ToInteractiveHtmlFragment(configure: options => options.TextPresentation = text);
         foreach (var render in new Func<HtmlChartTextPresentation, string>[] { Topology, Sequence }) {
@@ -166,8 +166,8 @@ public sealed partial class HtmlOwnedFontDeliveryTests : IDisposable {
         Assert.Equal(records[1].Value.Replace(records[1].Groups[1].Value, string.Empty, StringComparison.Ordinal), observed[1].Value);
     }
 
-    internal static Chart Model(string? family = null) => Chart.Create().Size(720,420).Title("Owned native text").XLabels("H", "O")
-        .Theme(VisualTheme.Graphite().WithFontFamily(family ?? BrowserProofFonts.Family)).AddBar("Observed", new[] { new ChartPoint(1, 12), new ChartPoint(2, 18) });
+    internal static Chart Model(string? family = null) => new Chart().Size(720,420).Title("Owned native text").XLabels("H", "O")
+        .Theme(VisualTheme.Graphite().WithFontFamily(family ?? BrowserProofFonts.Family)).Bar("Observed", new[] { new ChartPoint(1, 12), new ChartPoint(2, 18) });
     private static void Capture(string name, HtmlChartSection section) {
         Save(name + ".html", section.Html); Save(name + ".svg", section.PreparedVisual.ToSvg());
         if (Environment.GetEnvironmentVariable("CFX_BROWSER_CAPTURE_DIRECTORY") is {Length:>0} output) { Directory.CreateDirectory(output); File.WriteAllBytes(Path.Combine(output,"owned-html-"+name+".png"), section.PreparedVisual.ToPng()); }

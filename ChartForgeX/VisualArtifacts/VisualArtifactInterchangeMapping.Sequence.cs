@@ -40,7 +40,7 @@ public static partial class VisualArtifactInterchangeMapping {
 
     /// <summary>Projects authored sequence semantics without invoking the legacy preview layout.</summary>
     internal static VisualArtifactInterchangeEnvelope FromPreparedSequence(SequenceArtifact sequence, VisualRenderContext context) {
-        var artifact = VisualArtifact.Create(sequence.Id, VisualArtifactKind.Sequence, sequence);
+        var artifact = new VisualArtifact(sequence.Id, VisualArtifactKind.Sequence, sequence);
         var envelope = Common(artifact, out var metadataKeys);
         MapSequence(envelope, sequence, metadataKeys, new VisualSize(context.Layout.Size.Width, context.Layout.Size.Height));
         envelope.Presentation = new VisualArtifactInterchangePresentation {

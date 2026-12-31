@@ -12,13 +12,13 @@ public static class NativeRetainedMaskExample {
         if (!Enum.IsDefined(typeof(ThemeMode), mode)) throw new ArgumentOutOfRangeException(nameof(mode));
         var width = variant == "compact" ? 390 : 1100;
         var theme = VisualTheme.Graphite();
-        var sequence = SequenceArtifact.Create("native-retained-mask").Width(width).Height(620)
-            .AddParticipant("review", "Review").AddParticipant("archive", "Archive")
-            .AddMessage("review", "archive", "Save").AddMessage("archive", "review", "Stored");
+        var sequence = new SequenceArtifact("native-retained-mask").Width(width).Height(620)
+            .Participant("review", "Review").Participant("archive", "Archive")
+            .Message("review", "archive", "Save").Message("archive", "review", "Stored");
         sequence.Theme = theme;
         sequence.ThemeMode = mode;
         sequence.Participants[0].Href = "#guide";
-        sequence.AddNote(SequenceArtifactNotePlacement.Over, new[] { "review", "archive" }, "Retain source facts");
+        sequence.Note(SequenceArtifactNotePlacement.Over, new[] { "review", "archive" }, "Retain source facts");
         sequence.Notes[0].StepIndex = 1;
         return sequence.Prepare(Context(width, theme, mode));
     }

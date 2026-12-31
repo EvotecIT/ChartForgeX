@@ -27,7 +27,7 @@ public sealed partial class CapturedVisualLayer {
         var size = new VisualSize(Bounds.Width, Bounds.Height);
         var node = new VisualSceneImage(_pixels, new ChartRect(0, 0, size.Width, size.Height), "captured-native-layer", null);
         var diagnostics = new List<VisualDiagnostic>(source.Diagnostics) {
-            new("effects.layer-baked", "This explicit layer uses one captured native image. Native SVG filters and arbitrary group/profile effects are not emitted.", VisualDiagnosticSeverity.Information)
+            new("effects.layer-baked", "This explicit layer uses one captured native image. Native SVG filters and arbitrary group/profile effects are not emitted.", VisualDiagnosticSeverity.Info)
         };
         var regions = new List<VisualSemanticRegion>();
         foreach (var region in source.Regions) regions.Add(new VisualSemanticRegion(region.Id, region.Role,

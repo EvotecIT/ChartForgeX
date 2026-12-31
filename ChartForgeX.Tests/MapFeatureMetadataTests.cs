@@ -40,7 +40,7 @@ public sealed class MapFeatureMetadataTests {
         series.UpdateMapPoint(0, series.MapPoints[0].WithColorValue(-5));
         Assert.Same(source[0].Feature, series.MapPoints[0].Feature); Assert.Same(route.Feature, series.MapConnectors[0].Feature);
         Assert.Equal("west", series.ObservationIds[0].Value);
-        var chart = Chart.Create().Size(640, 420).Legend(false).Map(m => m.Viewport(ChartMapViewport.Europe())).AddSeries(series);
+        var chart = new Chart().Size(640, 420).Legend(false).Map(m => m.Viewport(ChartMapViewport.Europe())).Series(series);
         var prepared = MapCompositionDepthTests.Prepare(chart); var svg = prepared.ToSvg(); var png = prepared.ToPng();
         var target = MapCompositionDepthTests.Source(prepared, "dotted-map-point-source", "ports", "west");
         Assert.Equal(source[0].Feature!.PropertiesJson, (string?)target.Attribute("data-cfx-feature-properties"));
@@ -63,7 +63,7 @@ public sealed class MapFeatureMetadataTests {
         var feature = new ChartMapFeature(value, json);
         var series = ChartSeries.CreateDottedMap(new ChartSeriesId("controls"), "Controls", new[] { new ChartMapPoint("Point", 0, 0).WithFeature(feature) })
             .ObservationId(0, new ChartObservationId("source"));
-        var prepared = MapCompositionDepthTests.Prepare(Chart.Create().AddSeries(series));
+        var prepared = MapCompositionDepthTests.Prepare(new Chart().Series(series));
         var node = MapCompositionDepthTests.Source(prepared, "dotted-map-point-source", "controls", "source");
         Assert.Null(node.Attribute("data-cfx-feature-id"));
         Assert.Equal(value, JsonDocument.Parse(node.Attribute("data-cfx-feature-id-json")!.Value).RootElement.GetString());
@@ -76,7 +76,7 @@ public sealed class MapFeatureMetadataTests {
         var points = ChartMapGeoJson.ToMapPoints(Features);
         var series = ChartSeries.CreateDottedMap(new ChartSeriesId("ports"), "Ports", points)
             .ObservationIds(new[] { new ChartObservationId("west"), new ChartObservationId("east") });
-        var chart = Chart.Create().Size(640, 420).Legend().Legend(l => l.ShowPoints()).AddSeries(series);
+        var chart = new Chart().Size(640, 420).Legend().Legend(l => l.ShowPoints()).Series(series);
         var legends = XDocument.Parse(MapCompositionDepthTests.Prepare(chart).ToSvg()).Descendants()
             .Where(node => (string?)node.Attribute("data-cfx-role") == "legend-entry" && node.Attribute("data-cfx-feature-id") != null).ToArray();
         Assert.Equal(2, legends.Length);

@@ -52,10 +52,10 @@ internal static partial class SmokeTests {
         Assert(!script.Contains("'add', 'package', '" + retiredGraphPackageId + "'", StringComparison.Ordinal), "Build script should not install a duplicate graph explorer package; graph explorer should ship in the HTML interactivity package.");
         Assert(script.Contains("function Join-ProcessArguments", StringComparison.Ordinal), "Build script should keep a Windows PowerShell compatible argument fallback.");
         Assert(script.Contains("$startInfo.Arguments = Join-ProcessArguments", StringComparison.Ordinal), "Build script should support ProcessStartInfo on runtimes without ArgumentList.");
-        Assert(consumerProgram.Contains("ToInteractiveHtmlPage", StringComparison.Ordinal), "Build script should verify interactive HTML package consumption from a clean project.");
-        Assert(consumerProgram.Contains("ToInteractiveHtmlDashboardPage", StringComparison.Ordinal), "Build script should verify interactive dashboard package consumption from a clean project.");
-        Assert(consumerProgram.Contains("GraphScene.Create", StringComparison.Ordinal), "Build script should verify graph scene package consumption from a clean project.");
-        Assert(consumerProgram.Contains("ToGraphExplorerHtmlPage", StringComparison.Ordinal), "Build script should verify graph explorer adapter package consumption from a clean project.");
+        Assert(consumerProgram.Contains("ToInteractiveHtml", StringComparison.Ordinal), "Build script should verify interactive HTML package consumption from a clean project.");
+        Assert(consumerProgram.Contains("ToInteractiveHtmlDashboard", StringComparison.Ordinal), "Build script should verify interactive dashboard package consumption from a clean project.");
+        Assert(consumerProgram.Contains("GraphScene", StringComparison.Ordinal), "Build script should verify graph scene package consumption from a clean project.");
+        Assert(consumerProgram.Contains("ToGraphExplorerHtml", StringComparison.Ordinal), "Build script should verify graph explorer adapter package consumption from a clean project.");
         Assert(script.Contains("<dependency\\s", StringComparison.Ordinal), "Build script should verify dependency-free package invariants.");
         Assert(script.Contains("svg-png-comparison.json", StringComparison.Ordinal), "Build script should verify generated SVG/PNG comparison health.");
         Assert(script.Contains("function Assert-VisualComparisonHealth", StringComparison.Ordinal), "Build script should keep visual comparison health checks isolated.");

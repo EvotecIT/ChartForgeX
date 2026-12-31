@@ -7,10 +7,10 @@ namespace ChartForgeX.Tests;
 
 internal static partial class SmokeTests {
     private static void SecondaryAxisBubbleRangeIgnoresBubbleSizes() {
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Size(640, 360)
             .SecondaryYAxis(s => s.Title("Risk score"))
-            .AddBubble("Risk clusters", new[] {
+            .Bubble("Risk clusters", new[] {
                 new ChartBubble(1, 18, 800),
                 new ChartBubble(2, 34, 1200)
             });

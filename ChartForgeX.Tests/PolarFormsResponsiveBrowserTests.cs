@@ -17,7 +17,7 @@ public sealed class PolarFormsResponsiveBrowserTests {
         if (!Enabled) return;
         var chart = PolarDisconnectedCurveTests.Create(800, dark).Axes().ShowHeader(true).Title("Directional observations");
         chart.Options.XAxis.LabelOrientation = ChartAxisLabelOrientation.Parallel;
-        var html = chart.ToInteractiveHtmlPage(options => {
+        var html = chart.ToInteractiveHtml(options => {
             options.Interaction.Enable(ChartInteractionFeatures.Export);
             options.ResponsiveLayout = HtmlChartResponsiveLayout.Adaptive;
             options.Adaptive.NarrowWidth = 360; options.Adaptive.NarrowHeight = 380;

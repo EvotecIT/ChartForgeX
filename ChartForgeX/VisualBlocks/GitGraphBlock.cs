@@ -28,17 +28,14 @@ public sealed partial class GitGraphBlock : VisualBlock<GitGraphBlock> {
     /// <summary>Gets a concise accessibility label.</summary>
     public override string AccessibleName => Options.Accessibility.Name ?? (Title.Length == 0 ? "Git graph" : Title);
 
-    /// <summary>Creates a git graph block.</summary>
-    public static GitGraphBlock Create() => new();
-
     /// <summary>Adds a branch lane.</summary>
-    public GitGraphBlock AddBranch(string name, int? order = null) {
+    public GitGraphBlock Branch(string name, int? order = null) {
         _branches.Add(new GitGraphBranch(name, order));
         return this;
     }
 
     /// <summary>Adds a commit on a branch.</summary>
-    public GitGraphBlock AddCommit(string id, string branchName, IEnumerable<string>? parentIds = null, GitGraphCommitType type = GitGraphCommitType.Normal, string label = "", string tag = "", string sourceCommitId = "") {
+    public GitGraphBlock Commit(string id, string branchName, IEnumerable<string>? parentIds = null, GitGraphCommitType type = GitGraphCommitType.Normal, string label = "", string tag = "", string sourceCommitId = "") {
         _commits.Add(new GitGraphCommit(id, branchName, parentIds, type, label, tag, sourceCommitId));
         return this;
     }

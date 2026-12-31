@@ -13,13 +13,13 @@ public sealed class GraphSelectionPolicyBrowserTests {
     [InlineData(HtmlGraphRenderBackend.Canvas, true, 390)]
     public async Task SingleSelectionHostCommandsReachRenderedGraphWithoutConstrainingHighlights(HtmlGraphRenderBackend backend, bool dark, int width) {
         if (!Enabled) return;
-        var graph = GraphScene.Create("selection-policy", "Service connections")
-            .AddNode("shared", "API", node => { node.Fixed = true; node.X = 180; node.Y = 180; node.Size = 20; })
-            .AddNode("peer", "Database", node => { node.Fixed = true; node.X = 480; node.Y = 180; node.Size = 20; })
-            .AddNode("queue", "Queue", node => { node.Fixed = true; node.X = 680; node.Y = 340; node.Size = 20; })
-            .AddEdge("shared", "shared", "peer", "Stores");
+        var graph = new GraphScene("selection-policy", "Service connections")
+            .Node("shared", "API", node => { node.Fixed = true; node.X = 180; node.Y = 180; node.Size = 20; })
+            .Node("peer", "Database", node => { node.Fixed = true; node.X = 480; node.Y = 180; node.Size = 20; })
+            .Node("queue", "Queue", node => { node.Fixed = true; node.X = 680; node.Y = 340; node.Size = 20; })
+            .Edge("shared", "shared", "peer", "Stores");
         graph.Options.Features = GraphSceneFeatures.Selection;
-        await using var session = await OpenAsync(graph.ToGraphExplorerHtmlPage(options => {
+        await using var session = await OpenAsync(graph.ToGraphExplorerHtml(options => {
             options.RenderBackend = backend;
             options.ThemeMode = dark ? ThemeMode.Dark : ThemeMode.Light;
             options.PersistThemePreference = false;

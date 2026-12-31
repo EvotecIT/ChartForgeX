@@ -38,9 +38,9 @@ public sealed class TopologyHiddenLabelAndTranslationRegressionTests {
 
     [Fact]
     public void UnitScalePlainEdgePaintRetainsItsActualLineLayersWhileTheOrdinaryRequestStaysVersionOne() {
-        var chart = TopologyChart.Create().Id("plain-route-capture").Title("").Viewport(new TopologyViewport(640, 400, 24)).LayoutMode(TopologyLayoutMode.Manual)
-            .AddNode("from","From",80,120,width:100,height:60).AddNode("to","To",380,120,width:100,height:60)
-            .AddEdge("link","from","to",routing:TopologyEdgeRouting.Orthogonal);
+        var chart = new TopologyChart().Id("plain-route-capture").Title("").Viewport(new TopologyViewport(640, 400, 24)).LayoutMode(TopologyLayoutMode.Manual)
+            .Node("from", "From", 80, 120, n => n.Width(100).Height(60)).Node("to", "To", 380, 120, n => n.Width(100).Height(60))
+            .Edge("link", "from", "to", n => n.Routing(TopologyEdgeRouting.Orthogonal));
         foreach (var node in chart.Nodes) { node.Shape=TopologyNodeShape.Rectangle; node.ShowStatusBadge=false; node.PreserveDisplayModeSize=true; }
         chart.DefaultRenderOptions(new TopologyRenderOptions { IncludeTitle=false, IncludeLegend=false, FitContentToViewport=false });
         var ordinary = chart.Prepare(); var ordinaryJson=ordinary.ToInterchangeEnvelope().ToJson(); Capture("ordinary-route", ordinary);
@@ -57,8 +57,8 @@ public sealed class TopologyHiddenLabelAndTranslationRegressionTests {
     }
 
     private static TopologyChart Source(TopologyIconShape icon) {
-        var chart=TopologyChart.Create().Id("hidden-glyph-and-unit-pose").Title("").Viewport(new TopologyViewport(640, 400, 24)).LayoutMode(TopologyLayoutMode.Manual)
-            .AddNode("node","Native caption",111.1875,83.46770833333333,width:63,height:63);
+        var chart=new TopologyChart().Id("hidden-glyph-and-unit-pose").Title("").Viewport(new TopologyViewport(640, 400, 24)).LayoutMode(TopologyLayoutMode.Manual)
+            .Node("node", "Native caption", 111.1875, 83.46770833333333, n => n.Width(63).Height(63));
         chart.Theme=VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family);
         var node=chart.Nodes[0];node.DisplayMode=TopologyNodeDisplayMode.Icon;node.Shape=TopologyNodeShape.Rounded;node.IconShape=icon;
         node.PreserveDisplayModeSize=true;node.ShowStatusBadge=false;node.GlyphScale=48d/26;

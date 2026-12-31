@@ -27,7 +27,7 @@ public sealed class RadialLabelEligibilityBrowserTests {
     public async Task LegendMuteRejectsCaptionHoverSelectionAndPinUntilItsNativeObservationIsRestored(ChartSeriesKind kind, bool crosshair) {
         if (!Enabled) return;
         var chart = RadialLabelTargetBrowserTests.Create(kind, true).Legend();
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => {
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => {
             if (!crosshair) options.Interaction.Disable(ChartInteractionFeatures.Crosshair);
         }), 800, 560);
         AssertNoConsoleErrors(session);
@@ -89,7 +89,7 @@ public sealed class RadialLabelEligibilityBrowserTests {
     [InlineData(ChartSeriesKind.Pie, "clip")]
     public async Task PaintedCaptionCannotActivateAHiddenUnpaintedOrClippedNativeObservation(ChartSeriesKind kind, string state) {
         if (!Enabled) return;
-        await using var session = await OpenAsync(RadialLabelTargetBrowserTests.Create(kind, true).ToInteractiveHtmlPage(), 800, 560);
+        await using var session = await OpenAsync(RadialLabelTargetBrowserTests.Create(kind, true).ToInteractiveHtml(), 800, 560);
         AssertNoConsoleErrors(session);
         var page = session.Page;
         await RecordEventsAsync(page);
@@ -134,7 +134,7 @@ public sealed class RadialLabelEligibilityBrowserTests {
     public async Task RetainedNativeFactsKeepTheirKeyboardReadoutAndSelectionWithoutPointerPaint(bool bars, string status) {
         if (!Enabled) return;
         var (chart, series) = NumericRadialOwnerClosureTests.RetainedFact(bars, status);
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(), 700, 520);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(), 700, 520);
         AssertNoConsoleErrors(session);
         var page = session.Page;
         await RecordEventsAsync(page);

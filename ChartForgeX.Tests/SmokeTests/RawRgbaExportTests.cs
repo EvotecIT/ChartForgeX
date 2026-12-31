@@ -14,20 +14,20 @@ internal static partial class SmokeTests {
         var chart = SampleChart();
         AssertRgbaParity(chart.ToRgbaImage(), chart.ToPng(), "Chart");
 
-        var chartGrid = ChartGrid.Create()
+        var chartGrid = new ChartGrid()
             .PanelSize(180, 120)
-            .Add(Chart.Create().Size(180, 120).AddLine("Values", Points(1, 2, 3)));
+            .Add(new Chart().Size(180, 120).Line("Values", Points(1, 2, 3)));
         AssertRgbaParity(chartGrid.ToRgbaImage(), chartGrid.ToPng(), "ChartGrid");
 
-        var metric = MetricCard.Create().Size(180, 100).Metric("CPU", "42%");
+        var metric = new MetricCard().Size(180, 100).Metric("CPU", "42%");
         AssertRgbaParity(metric.ToRgbaImage(), metric.ToPng(), "IVisualBlock");
 
-        var visualGrid = VisualGrid.CreateMetricStrip("Endpoint", new[] { metric });
+        var visualGrid = Visual.MetricStrip("Endpoint", new[] { metric });
         AssertRgbaParity(visualGrid.ToRgbaImage(), visualGrid.ToPng(), "VisualGrid");
 
-        var canvas = VisualCanvas.Create(240, 120)
+        var canvas = new VisualCanvas(240, 120)
             .BackdropStyle(VisualCanvasBackdropStyle.Transparent)
-            .AddText(20, 32, 200, "Direct RGBA", 20, ChartColor.FromHex("#60A5FA"));
+            .Text(20, 32, 200, "Direct RGBA", 20, ChartColor.FromHex("#60A5FA"));
         AssertRgbaParity(canvas.ToRgbaImage(), canvas.ToPng(), "VisualCanvas");
 
         var topology = CreateSampleTopologyChart();

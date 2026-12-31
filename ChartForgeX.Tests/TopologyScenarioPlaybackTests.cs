@@ -8,24 +8,24 @@ namespace ChartForgeX.Tests;
 
 /// <summary>Protects the request-flow playback model shared by topology frames, sequence diagrams, HTML and terminals.</summary>
 public sealed class TopologyScenarioPlaybackTests {
-    internal static TopologyChart ReplicationChart() => TopologyChart.Create()
+    internal static TopologyChart ReplicationChart() => new TopologyChart()
         .Id("replication")
         .Title("Replicate a change")
         .LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(TopologyLayoutDirection.LeftToRight)
-        .AddGroup("hq", "HQ site", 0, 0, 0, 0)
-        .AddNode("admin", "Admin", 0, 0, TopologyNodeKind.Person)
-        .AddNode("dc01", "DC01", 0, 0, TopologyNodeKind.Server, TopologyHealthStatus.Healthy, "hq", "PDC emulator")
-        .AddNode("dc02", "DC02", 0, 0, TopologyNodeKind.Database, TopologyHealthStatus.Warning, "hq")
-        .AddEdge("ldap", "admin", "dc01", "LDAP", direction: VisualLinkDirection.Forward)
-        .AddEdge("rpc", "dc01", "dc02", "RPC", direction: VisualLinkDirection.Forward)
-        .AddScenario("replicate", "Replicate a change", scenario => scenario
+        .Group("hq", "HQ site", 0, 0, 0, 0)
+        .Node("admin", "Admin", 0, 0, n => n.Kind(TopologyNodeKind.Person))
+        .Node("dc01", "DC01", 0, 0, n => n.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Healthy).GroupId("hq").Subtitle("PDC emulator"))
+        .Node("dc02", "DC02", 0, 0, n => n.Kind(TopologyNodeKind.Database).Status(TopologyHealthStatus.Warning).GroupId("hq"))
+        .Edge("ldap", "admin", "dc01", "LDAP", n => n.Direction(VisualLinkDirection.Forward))
+        .Edge("rpc", "dc01", "dc02", "RPC", n => n.Direction(VisualLinkDirection.Forward))
+        .Scenario("replicate", "Replicate a change", scenario => scenario
             .Description("A title change reaches DC02")
-            .AddMessageStep("ldap", TopologyScenarioInteraction.Request, "Modify user", configure: step => step.Payload("{\n  \"title\": \"Site manager\"\n}").PayloadFormat(TopologyScenarioPayloadFormat.Json))
-            .AddNodeStep("dc01", "Commit locally")
-            .AddMessageStep("rpc", TopologyScenarioInteraction.Message, "Change notification")
-            .AddMessageStep("rpc", TopologyScenarioInteraction.Request, "GetNCChanges", reverse: true)
-            .AddMessageStep("rpc", TopologyScenarioInteraction.Response, "1 object")
-            .AddMessageStep("ldap", TopologyScenarioInteraction.Failure, "Timeout"));
+            .MessageStep("ldap", TopologyScenarioInteraction.Request, "Modify user", configure: step => step.Payload("{\n  \"title\": \"Site manager\"\n}").PayloadFormat(TopologyScenarioPayloadFormat.Json))
+            .NodeStep("dc01", "Commit locally")
+            .MessageStep("rpc", TopologyScenarioInteraction.Message, "Change notification")
+            .MessageStep("rpc", TopologyScenarioInteraction.Request, "GetNCChanges", reverse: true)
+            .MessageStep("rpc", TopologyScenarioInteraction.Response, "1 object")
+            .MessageStep("ldap", TopologyScenarioInteraction.Failure, "Timeout"));
 
     [Fact]
     public void ResolveScenario_EdgeAndNodeSteps_ResolveTravelDirectionLabelsAndPayloads() {
@@ -48,8 +48,8 @@ public sealed class TopologyScenarioPlaybackTests {
 
     [Fact]
     public void ResolveScenario_PlainRouteBetweenTargetAndSourceNodeSteps_TravelsBackwardLikeMotion() {
-        var chart = ReplicationChart().AddScenario("legacy", "Legacy route", scenario => scenario
-            .AddNodeStep("dc02").AddEdgeStep("rpc").AddNodeStep("dc01"));
+        var chart = ReplicationChart().Scenario("legacy", "Legacy route", scenario => scenario
+            .NodeStep("dc02").EdgeStep("rpc").NodeStep("dc01"));
         var step = chart.ResolveScenario("legacy").Steps[1];
 
         Assert.True(step.TravelsBackward);
@@ -68,7 +68,7 @@ public sealed class TopologyScenarioPlaybackTests {
     [Fact]
     public void InteractiveHtml_NonAsciiChartId_RendersSequenceFigures() {
         var chart = ReplicationChart().Id("zamówienia-łódź");
-        var html = chart.ToInteractiveHtmlPage(new TopologyRenderOptions().Html(html => html.ScenarioPanel()).Html(html => html.ScenarioSequence()));
+        var html = chart.ToInteractiveHtml(new TopologyRenderOptions().Html(html => html.ScenarioPanel()).Html(html => html.ScenarioSequence()));
 
         Assert.Contains("data-cfx-scenario-sequence=\"replicate\"", html, StringComparison.Ordinal);
     }
@@ -204,7 +204,7 @@ public sealed class TopologyScenarioPlaybackTests {
     [Fact]
     public void InteractiveHtml_ScenarioSequence_RendersPayloadPanelSequenceFiguresAndStepData() {
         var options = new TopologyRenderOptions { ActiveScenarioId = "replicate" }.Html(html => html.ScenarioPanel()).Html(html => html.ScenarioSequence());
-        var html = ReplicationChart().ToInteractiveHtmlPage(options);
+        var html = ReplicationChart().ToInteractiveHtml(options);
 
         Assert.Contains("data-cfx-scenario-payload=\"true\"", html, StringComparison.Ordinal);
         Assert.Contains("data-cfx-scenario-payload-body=\"true\"", html, StringComparison.Ordinal);
@@ -215,14 +215,14 @@ public sealed class TopologyScenarioPlaybackTests {
         Assert.Contains("&quot;payloadFormat&quot;:&quot;json&quot;", html, StringComparison.Ordinal);
         Assert.Contains("renderScenarioPayload", CompactAssetSources.Expand(html), StringComparison.Ordinal);
         Assert.Contains("syncScenarioSequence", CompactAssetSources.Expand(html), StringComparison.Ordinal);
-        Assert.DoesNotContain("data-cfx-scenario-sequence=", ReplicationChart().ToInteractiveHtmlPage(), StringComparison.Ordinal);
+        Assert.DoesNotContain("data-cfx-scenario-sequence=", ReplicationChart().ToInteractiveHtml(), StringComparison.Ordinal);
     }
 
     [Fact]
     public void InteractiveHtml_ScenarioSequence_KeepsTheTopologyAndSequenceTypeScale() {
         var chart = ReplicationChart();
         var options = new TopologyRenderOptions { ActiveScenarioId = "replicate" }.Html(html => html.ScenarioPanel()).Html(html => html.ScenarioSequence());
-        var html = chart.ToInteractiveHtmlPage(options);
+        var html = chart.ToInteractiveHtml(options);
         var topologyWidth = chart.Prepare().Width;
         var sequenceWidth = VisualArtifacts.SequencePreparedCompiler.PrepareDefault(chart.ToSequenceArtifact("replicate")).Size.Width;
         double Minimum(string name) => double.Parse(System.Text.RegularExpressions.Regex.Match(html, "--" + name + ":([0-9.]+)px").Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
@@ -233,7 +233,7 @@ public sealed class TopologyScenarioPlaybackTests {
         Assert.Equal(sequenceWidth * 0.875, Minimum("cfx-sequence-min-width"), 1);
         Assert.Contains("max-width:" + Math.Max(topologyWidth, sequenceWidth).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + "px", html, StringComparison.Ordinal);
         Assert.Contains("[data-cfx-text-size=kept] .cfx-topology-viewport{overflow-x:auto", html, StringComparison.Ordinal);
-        Assert.DoesNotContain("data-cfx-text-size=\"", chart.ToInteractiveHtmlPage(new TopologyRenderOptions().Html(html => html.ScenarioPanel())), StringComparison.Ordinal);
+        Assert.DoesNotContain("data-cfx-text-size=\"", chart.ToInteractiveHtml(new TopologyRenderOptions().Html(html => html.ScenarioPanel())), StringComparison.Ordinal);
     }
     [Fact]
     public void ScenarioStory_OneScenePerStep_RendersEveryChapter() {

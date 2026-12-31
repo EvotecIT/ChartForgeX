@@ -14,7 +14,7 @@ public sealed class ColorDimensionApiTests {
         options.LegendStyle = ChartColorLegendStyle.Gradient;
         Assert.Throws<ArgumentOutOfRangeException>(() => options.LegendStyle = (ChartColorLegendStyle)999);
         Assert.Equal(ChartColorLegendStyle.Gradient, options.LegendStyle);
-        var chart = Chart.Create().AddHeatmapRow("Values", new[] { 1d, 2 });
+        var chart = new Chart().HeatmapRow("Values", new[] { 1d, 2 });
         chart.Options.Heatmap.ColorDimension.LegendStyle = ChartColorLegendStyle.Swatches;
         Assert.Contains("resolved ChartColorScale", Assert.Throws<InvalidOperationException>(() => Prepare(chart)).Message);
         chart.Options.Heatmap.ColorDimension.LegendStyle = ChartColorLegendStyle.Auto;
@@ -23,7 +23,7 @@ public sealed class ColorDimensionApiTests {
 
     [Fact]
     public void ConfigurationOwnsDetachedSnapshotsAndResetsEachPolicyIndependently() {
-        var chart = Chart.Create().AddScatter("Samples", new[] { new ChartPoint(1, 2) });
+        var chart = new Chart().Scatter("Samples", new[] { new ChartPoint(1, 2) });
         var series = chart.Series[0];
         var options = new[] { series.ColorDimension, chart.Options.Map.ColorDimension, chart.Options.Heatmap.ColorDimension,
             chart.Options.Treemap.ColorDimension, chart.Options.Sunburst.ColorDimension };
@@ -65,7 +65,7 @@ public sealed class ColorDimensionApiTests {
     [InlineData("treemap")]
     [InlineData("sunburst")]
     public void ExplicitPresentationRejectsUnsupportedFamiliesAtPreparation(string owner) {
-        var chart = Chart.Create().AddLine("Line", new[] { new ChartPoint(1, 2), new ChartPoint(2, 3) });
+        var chart = new Chart().Line("Line", new[] { new ChartPoint(1, 2), new ChartPoint(2, 3) });
         if (owner == "series") {
             var invoked = false;
             Assert.Throws<InvalidOperationException>(() => chart.Series[0].ColorDimension(_ => invoked = true));
@@ -80,12 +80,12 @@ public sealed class ColorDimensionApiTests {
         Assert.Throws<InvalidOperationException>(() => Prepare(chart));
         options.Name = null;
         Assert.Throws<InvalidOperationException>(() => Prepare(chart));
-        Assert.NotNull(Prepare(Chart.Create().AddLine("Unconfigured", new[] { new ChartPoint(1, 2), new ChartPoint(2, 3) })));
+        Assert.NotNull(Prepare(new Chart().Line("Unconfigured", new[] { new ChartPoint(1, 2), new ChartPoint(2, 3) })));
     }
 
     [Fact]
     public void CategoricalHeatmapCannotAcquireNumericColorPresentation() {
-        var chart = Chart.Create().AddHeatmapCategoryRow("State", new ChartHeatmapCell("pass"));
+        var chart = new Chart().HeatmapCategoryRow("State", new ChartHeatmapCell("pass"));
         chart.Options.StateTimeline.Categories.Add(new ChartStateCategory("pass", "Passed", ChartColor.Black));
         chart.Heatmap(heatmap => heatmap.ColorDimension(options => options.ValueFormat = ChartValueFormat.Number()));
         Assert.Throws<InvalidOperationException>(() => Prepare(chart));

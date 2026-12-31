@@ -20,7 +20,7 @@ internal static partial class SmokeTests {
             return group;
         }
 
-        var polar = PreparedFamily(Chart.Create().XLabels("Coverage", "Policy", "Alerts").AddPolarArea("Control share", Points(60, 30, 10)));
+        var polar = PreparedFamily(new Chart().XLabels("Coverage", "Policy", "Alerts").PolarArea("Control share", Points(60, 30, 10)));
         var polarSource = Source(polar, "polar-area-point-source", "series-0-point-0");
         Verify.Equal("Coverage", polarSource.Metadata["data-cfx-label"]);
         Verify.Equal(60, FamilyNumber(polarSource, "data-cfx-value"));
@@ -30,7 +30,7 @@ internal static partial class SmokeTests {
         Verify.All(sectors, sector => Verify.Equal(Math.PI * 2 / 3, sector.Sweep, 10));
         Verify.Equal(.5, Math.Pow(sectors[1].Outer / sectors[0].Outer, 2), 10);
 
-        var funnel = PreparedFamily(Chart.Create().XLabels("Discovered", "Validated", "Fixed").AddFunnel("Pipeline", Points(100, 70, 35)));
+        var funnel = PreparedFamily(new Chart().XLabels("Discovered", "Validated", "Fixed").Funnel("Pipeline", Points(100, 70, 35)));
         var stage = Source(funnel, "funnel-stage", "series-0-point-1");
         Verify.Equal("Validated", stage.Metadata["data-cfx-label"]);
         Verify.Equal(70, FamilyNumber(stage, "data-cfx-value"));
@@ -38,7 +38,7 @@ internal static partial class SmokeTests {
         Verify.Equal(.3, FamilyNumber(stage, "data-cfx-dropoff"), 10);
         Verify.Equal(3, funnel.Scene.Nodes.OfType<VisualScenePath>().Count(mark => mark.Role == "funnel-segment" && mark.Close));
 
-        var radial = PreparedFamily(Chart.Create().XLabels("Identity", "Device", "Network").AddProgressRing("Coverage", Points(92, 74, 66)));
+        var radial = PreparedFamily(new Chart().XLabels("Identity", "Device", "Network").ProgressRing("Coverage", Points(92, 74, 66)));
         var radialSource = Source(radial, "progress-ring-point", "series-0-point-0");
         Verify.Equal("Identity", radialSource.Metadata["data-cfx-label"]);
         Verify.Equal(92, FamilyNumber(radialSource, "data-cfx-value"));
@@ -46,14 +46,14 @@ internal static partial class SmokeTests {
         Verify.Equal(100, FamilyNumber(radialSource, "data-cfx-max"));
         var ring = radial.Scene.Nodes.OfType<VisualSceneSlice>().First(mark => mark.Role == "progress-ring-ring");
         Verify.Equal(.92, ring.Sweep / (Math.PI * 2), 10);
-        var positionedRadial = PreparedFamily(Chart.Create().Legend(l => l.Position(ChartLegendPosition.TopRight))
-            .XLabels("Identity", "Device", "Network").AddProgressRing("Coverage", Points(92, 74, 66)));
+        var positionedRadial = PreparedFamily(new Chart().Legend(l => l.Position(ChartLegendPosition.TopRight))
+            .XLabels("Identity", "Device", "Network").ProgressRing("Coverage", Points(92, 74, 66)));
         Verify.Equal(new[] { "Identity", "Device", "Network" }, FamilyLabels(positionedRadial, "legend-label").Select(FamilyContent));
         var firstRing = positionedRadial.Scene.Nodes.OfType<VisualSceneSlice>().First(mark => mark.Role == "progress-ring-ring");
         Verify.True(positionedRadial.Regions.Where(region => region.Role == "legend").Max(region => region.Bounds.Bottom) < firstRing.Cy);
         Verify.NotEmpty(positionedRadial.ToPng());
 
-        var gauge = PreparedFamily(Chart.Create().AddGauge("Score", 84, 0, 100));
+        var gauge = PreparedFamily(new Chart().Gauge("Score", 84, 0, 100));
         var gaugeSource = Source(gauge, "gauge", "series-0");
         Verify.Equal(84, FamilyNumber(gaugeSource, "data-cfx-value"));
         Verify.Equal(0, FamilyNumber(gaugeSource, "data-cfx-min"));
@@ -64,7 +64,7 @@ internal static partial class SmokeTests {
         var gaugeArc = Verify.Single(gauge.Scene.Nodes.OfType<VisualSceneSlice>(), mark => mark.Role == "gauge-value");
         Verify.Equal(.84, gaugeArc.Sweep / (Math.PI * 4 / 3), 10);
 
-        var circle = PreparedFamily(Chart.Create().AddCircle("Readiness", 72, 0, 100));
+        var circle = PreparedFamily(new Chart().Circle("Readiness", 72, 0, 100));
         var circleSource = Source(circle, "circle-chart", "series-0");
         Verify.Equal(72, FamilyNumber(circleSource, "data-cfx-value"));
         Verify.Equal(.72, FamilyNumber(circleSource, "data-cfx-percent"));
@@ -72,7 +72,7 @@ internal static partial class SmokeTests {
         var circleArc = Verify.Single(circle.Scene.Nodes.OfType<VisualSceneSlice>(), mark => mark.Role == "circle-value");
         Verify.Equal(.72, circleArc.Sweep / (Math.PI * 2), 10);
 
-        var bullet = PreparedFamily(Chart.Create().AddBullet("DMARC", 82, 90, 0, 100, new[] { 60d, 80d }));
+        var bullet = PreparedFamily(new Chart().Bullet("DMARC", 82, 90, 0, 100, new[] { 60d, 80d }));
         var bulletSource = Source(bullet, "bullet-row", "series-0");
         Verify.Equal("DMARC", bulletSource.Metadata["data-cfx-label"]);
         Verify.Equal("below-target", bulletSource.Metadata["data-cfx-status"]);
@@ -85,7 +85,7 @@ internal static partial class SmokeTests {
         var bulletTarget = Verify.Single(bullet.Scene.Nodes.OfType<VisualSceneLine>(), mark => mark.Role == "bullet-target");
         Verify.True(bulletValue.Bounds.Right < bulletTarget.Start.X);
 
-        var waterfall = PreparedFamily(Chart.Create().XLabels("Opened", "Closed").AddWaterfall("Findings", Points(18, -7)));
+        var waterfall = PreparedFamily(new Chart().XLabels("Opened", "Closed").Waterfall("Findings", Points(18, -7)));
         var waterfallSource = Source(waterfall, "point", "series-0-point-1");
         Verify.Equal(18, FamilyNumber(waterfallSource, "data-cfx-start"));
         Verify.Equal(11, FamilyNumber(waterfallSource, "data-cfx-end"));

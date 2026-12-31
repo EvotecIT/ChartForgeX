@@ -12,8 +12,8 @@ public sealed class MapPointSizeTests {
     [InlineData(true, false)]
     [InlineData(false, true)]
     public void AuthoredWeightDomainClampsOnlyRadiusAndRetainsIndependentRawColor(bool reversed, bool fixedRadius) {
-        var chart = Chart.Create().Size(640, 460).Legend(true).Map(m => m.Viewport(ChartMapViewport.Europe()))
-            .AddDottedMap("Traffic", new[] {
+        var chart = new Chart().Size(640, 460).Legend(true).Map(m => m.Viewport(ChartMapViewport.Europe()))
+            .DottedMap("Traffic", new[] {
                 new ChartMapPoint("Zero", 0, 50, 0).WithColorValue(-20), new ChartMapPoint("Quarter", 5, 52, 25).WithColorValue(-10),
                 new ChartMapPoint("Full", 10, 54, 100).WithColorValue(30), new ChartMapPoint("Beyond", 15, 56, 200).WithColorValue(80)
             });
@@ -68,11 +68,11 @@ public sealed class MapPointSizeTests {
     public void ConfiguredSizeOptionsKeepEmptyAndUnweightedPointsDistinctAndRejectWrongFamilies() {
         var series = ChartSeries.CreateDottedMap(new ChartSeriesId("sites"), "Sites", new[] { new ChartMapPoint("Unweighted", 1, 2) });
         series.MapPointSize(options => options.SizeDimension.ShowLegend = true);
-        var chart = Chart.Create().AddSeries(series);
+        var chart = new Chart().Series(series);
         Assert.DoesNotContain(Prepare(chart).Scene.Nodes, node => node.Role == "map-size-key-0");
         series.ReplaceMapPoints(Array.Empty<ChartMapPoint>());
         Assert.Contains(Prepare(chart).Scene.Diagnostics, diagnostic => diagnostic.Code == "map.no-data");
-        var line = Chart.Create().AddLine("Line", new[] { new ChartPoint(1, 2) }).Series[0];
+        var line = new Chart().Line("Line", new[] { new ChartPoint(1, 2) }).Series[0];
         Assert.Throws<InvalidOperationException>(() => line.MapPointSize(options => options.MinimumRadius = 2));
         Assert.Throws<ArgumentOutOfRangeException>(() => new ChartMapPointSizeOptions().SizeDomain(10, 10));
     }
@@ -82,8 +82,8 @@ public sealed class MapPointSizeTests {
     [InlineData(1200, 2d)]
     [InlineData(1200, 0d)]
     public void MaximumRadiusAloneCapsTheResponsiveMinimumForMarksAndSizeKeys(int width, double maximumRadius) {
-        var chart = Chart.Create().Size(width, 800).Map(m => m.Viewport(ChartMapViewport.Europe())).Legend(true)
-            .AddDottedMap("Traffic", new[] { new ChartMapPoint("Low", 0, 50, 0), new ChartMapPoint("High", 10, 60, 100) });
+        var chart = new Chart().Size(width, 800).Map(m => m.Viewport(ChartMapViewport.Europe())).Legend(true)
+            .DottedMap("Traffic", new[] { new ChartMapPoint("Low", 0, 50, 0), new ChartMapPoint("High", 10, 60, 100) });
         chart.Series[0].MapPointSize(options => {
             options.MaximumRadius = maximumRadius;
             options.SizeDimension.ShowLegend = true;
@@ -105,8 +105,8 @@ public sealed class MapPointSizeTests {
 
     [Fact]
     public void MinimumOnlyCanRaiseTheResponsiveDefaultWhileExplicitReversedBoundsStillReject() {
-        var chart = Chart.Create().Size(640, 460).Legend(false).Map(m => m.Viewport(ChartMapViewport.Europe()))
-            .AddDottedMap("Traffic", new[] { new ChartMapPoint("Low", 0, 50, 0), new ChartMapPoint("High", 10, 60, 100) });
+        var chart = new Chart().Size(640, 460).Legend(false).Map(m => m.Viewport(ChartMapViewport.Europe()))
+            .DottedMap("Traffic", new[] { new ChartMapPoint("Low", 0, 50, 0), new ChartMapPoint("High", 10, 60, 100) });
         var series = chart.Series[0];
         series.MapPointSize(options => options.MinimumRadius = 8);
         var prepared = Prepare(chart);

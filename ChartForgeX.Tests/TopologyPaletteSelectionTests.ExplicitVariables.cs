@@ -50,9 +50,9 @@ public sealed partial class TopologyPaletteSelectionTests {
     [Fact]
     public void ArtworkSelectionAndExternalFallbackKeepExplicitVariableStatusPixels() {
         var png = PngWriter.WriteRgba(new RgbaImage(1, 1, new byte[] { 125, 180, 225, 255 }));
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(420, 180, 20)).Legend((TopologyLegend?)null).Theme(Theme())
-            .AddArtworkNode("embedded", "Embedded", TopologyIconArtwork.Image("data:image/png;base64," + Convert.ToBase64String(png)), 40, 50, width: 100, height: 70)
-            .AddArtworkNode("external", "External", TopologyIconArtwork.Image("/assets/owner.png"), 250, 50, width: 100, height: 70);
+        var chart = new TopologyChart().Viewport(new TopologyViewport(420, 180, 20)).Legend((TopologyLegend?)null).Theme(Theme())
+            .Node("embedded", "Embedded", 40, 50, n => n.Artwork(TopologyIconArtwork.Image("data:image/png;base64," + Convert.ToBase64String(png)), TopologyNodeDisplayMode.Artwork).Width(100).Height(70))
+            .Node("external", "External", 250, 50, n => n.Artwork(TopologyIconArtwork.Image("/assets/owner.png"), TopologyNodeDisplayMode.Artwork).Width(100).Height(70));
         var status = chart.Theme.Resolve(ThemeMode.Light).Status.Pass.Fill;
         foreach (var node in chart.Nodes) { node.Color = status.WithCssVariable("--custom"); node.PaletteIndex = 1; node.Status = TopologyHealthStatus.Healthy; }
         var options = Options(); options.SelectedNodeIds.Add("embedded"); options.SelectedNodeIds.Add("external");
@@ -78,8 +78,8 @@ public sealed partial class TopologyPaletteSelectionTests {
         var custom = chart.Theme.Resolve(ThemeMode.Light).Status.Pass.Fill.WithCssVariable("--custom");
         if (source == "node") chart.Nodes[0].Color = custom;
         else {
-            options.IconCatalog = TopologyIconCatalog.Default().AddPack(new TopologyIconPack("variable", "Variable")
-                .AddIcon(new TopologyIconDefinition("variable", "owner", "Owner", TopologyNodeKind.Service, TopologyIconShape.Application) { Color = custom }));
+            options.IconCatalog = TopologyIconCatalog.Default().Pack(new TopologyIconPack("variable", "Variable")
+                .Icon(new TopologyIconDefinition("variable", "owner", "Owner", TopologyNodeKind.Service, TopologyIconShape.Application) { Color = custom }));
             chart.Nodes[0].IconId = "variable:owner";
         }
         return (chart, options);

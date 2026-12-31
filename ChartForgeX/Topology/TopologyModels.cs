@@ -17,12 +17,6 @@ public sealed partial class TopologyChart {
     private TopologyRankPlacement _rankPlacement;
     private TopologyViewport _viewport = new();
 
-    /// <summary>
-    /// Creates a new topology chart.
-    /// </summary>
-    /// <returns>A new topology chart.</returns>
-    public static TopologyChart Create() => new();
-
     /// <summary>Gets or sets a stable chart identifier. Ids are trimmed and must not be empty.</summary>
     public string? Id {
         get => _id;

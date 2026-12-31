@@ -33,7 +33,7 @@ public sealed partial class ChartGrid {
                 PanelFit = PanelFit,
                 Theme = Theme,
                 ThemeMode = ThemeMode,
-                UsePanelThemes = UsePanelThemes,
+                PanelThemes = PanelThemes,
                 SharedLegend = SharedLegend,
                 SharedLegendPosition = SharedLegendPosition
             };

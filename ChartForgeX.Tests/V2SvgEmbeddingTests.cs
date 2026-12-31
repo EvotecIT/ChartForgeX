@@ -131,7 +131,7 @@ public sealed class V2SvgEmbeddingTests {
     }
 
     private static string[] Ids(XElement root) => root.DescendantsAndSelf().Attributes("id").Select(attribute => attribute.Value).ToArray();
-    private static Chart Chart(string seriesName = "Observed") => ChartForgeX.Core.Chart.Create().AddLine(seriesName, new[] { new ChartPoint(1, 3), new ChartPoint(2, 5) });
+    private static Chart Chart(string seriesName = "Observed") => new ChartForgeX.Core.Chart().Line(seriesName, new[] { new ChartPoint(1, 3), new ChartPoint(2, 5) });
     private static VisualRenderContext Context(string title) => new(new VisualLayoutOptions(new VisualSize(360, 240)),
         VisualTheme.Graphite(), frame: new VisualFrame(title: title, showLegend: false));
 }

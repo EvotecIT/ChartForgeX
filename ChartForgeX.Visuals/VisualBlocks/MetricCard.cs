@@ -176,9 +176,6 @@ public sealed partial class MetricCard : FactualVisualBlock<MetricCard> {
     /// <summary>Gets a concise accessibility label.</summary>
     public override string AccessibleName => Options.Accessibility.Name ?? (Label.Length == 0 ? base.AccessibleName : Label);
 
-    /// <summary>Creates a new metric card.</summary>
-    public static MetricCard Create() => new();
-
     /// <summary>Sets the primary metric label and value.</summary>
     public MetricCard Metric(string label, object? value, string? format = null, string? unit = null) {
         Label = label ?? throw new ArgumentNullException(nameof(label));
@@ -188,7 +185,7 @@ public sealed partial class MetricCard : FactualVisualBlock<MetricCard> {
     }
 
     /// <summary>Adds a compact detail row to the card.</summary>
-    public MetricCard AddDetail(string label, object? value, Tone? tone = null, string? format = null) {
+    public MetricCard Detail(string label, object? value, Tone? tone = null, string? format = null) {
         _details.Add(new MetricCardDetail(label, ChartTableCell.FromValue(value, format).Text, tone));
         return this;
     }

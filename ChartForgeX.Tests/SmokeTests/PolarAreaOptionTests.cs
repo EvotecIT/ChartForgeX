@@ -26,8 +26,8 @@ internal static partial class SmokeTests {
         Assert(positionedLegend.ToPng().Length > 64, "Polar-area positioned legends should render valid PNG output.");
     }
 
-    private static Chart PolarAreaSample() => Chart.Create()
+    private static Chart PolarAreaSample() => new Chart()
         .Size(520, 340)
         .XLabels("Coverage", "Policy", "Alerts", "Response")
-        .AddPolarArea("Control share", Points(92, 74, 88, 96));
+        .PolarArea("Control share", Points(92, 74, 88, 96));
 }

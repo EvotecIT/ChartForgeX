@@ -15,9 +15,9 @@ public sealed class ChartGridPaginationTests {
     [InlineData(int.MaxValue)]
     public void PagesPreserveOrderedFacetsAndGlobalAxisBounds(int capacity) {
         var rows = ChartDataset<int>.From(Enumerable.Range(0, 1001));
-        var grid = ChartGrid.FromFacets(rows, value => value, (key, _) => Chart.Create()
+        var grid = ChartGrid.FromFacets(rows, value => value, (key, _) => new Chart()
             .Title("Site " + key).Size(320, 200)
-            .AddLine("Value", new[] { new ChartPoint(0, key), new ChartPoint(1, key + 1) }))
+            .Line("Value", new[] { new ChartPoint(0, key), new ChartPoint(1, key + 1) }))
             .ShareAxes();
         var pages = grid.Paginate(capacity);
         Assert.Equal((1000L / capacity) + 1, pages.Count);
@@ -40,13 +40,13 @@ public sealed class ChartGridPaginationTests {
 
     [Fact]
     public void PagesCopySettingsAndStylesWithoutSharingGridMutation() {
-        var grid = ChartGrid.Create().Title("Fleet").Subtitle("Daily")
+        var grid = new ChartGrid().Title("Fleet").Subtitle("Daily")
             .Columns(3).Gap(12).Padding(20).RasterScale(2)
             .PanelSize(320, 200).PanelFit(VisualPanelFit.Contain)
-            .UsePanelThemes()
+            .PanelThemes()
             .TitleStyle(style => style.FontSize(21).Italic().UnderlineStyle(TextDecorationStyle.Double))
             .SubtitleStyle(style => style.FontWeight(600).Baseline(TextBaseline.Superscript).Strikethrough());
-        for (var i = 0; i < 7; i++) grid.Add(Chart.Create().Size(320, 200).AddLine("Value", new[] { new ChartPoint(0, i), new ChartPoint(1, i + 1) }), i == 6 ? 2 : 1, i == 6 ? 2 : 1);
+        for (var i = 0; i < 7; i++) grid.Add(new Chart().Size(320, 200).Line("Value", new[] { new ChartPoint(0, i), new ChartPoint(1, i + 1) }), i == 6 ? 2 : 1, i == 6 ? 2 : 1);
         var pages = grid.Paginate(6);
         var last = pages[1].Grid;
         Assert.Equal("Fleet", last.Title);
@@ -58,7 +58,7 @@ public sealed class ChartGridPaginationTests {
         Assert.Equal(2, last.RasterScale);
         Assert.Equal(grid.PanelSize, last.PanelSize);
         Assert.Equal(grid.PanelFit, last.PanelFit);
-        Assert.True(last.UsePanelThemes);
+        Assert.True(last.PanelThemes);
         Assert.Same(grid.Charts[0].Options.Theme, last.Theme);
         Assert.Equal(2, last.PanelSpans[0].ColumnSpan);
         Assert.Equal(2, last.PanelSpans[0].RowSpan);
@@ -82,11 +82,11 @@ public sealed class ChartGridPaginationTests {
 
     [Fact]
     public void InvalidCapacityAndSpansDoNotCorruptSourceGrid() {
-        var grid = ChartGrid.Create();
+        var grid = new ChartGrid();
         Assert.Empty(grid.Paginate());
         Assert.Throws<ArgumentOutOfRangeException>(() => grid.Paginate(0));
         Assert.Throws<ArgumentOutOfRangeException>(() => grid.Paginate(-1));
-        var chart = Chart.Create();
+        var chart = new Chart();
         Assert.Throws<ArgumentOutOfRangeException>(() => grid.Add(chart, 0));
         Assert.Empty(grid.Charts);
         Assert.Empty(grid.PanelSpans);

@@ -18,14 +18,14 @@ public sealed partial class InteractiveOverlayCoordinatesBrowserTests {
     [InlineData(true, HtmlChartResponsiveLayout.Readable)]
     public async Task CompactHorizontalAndSecondaryAxisGuidesExcludeTheTitleAndContainLongLabels(bool horizontal, HtmlChartResponsiveLayout layout) {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(596, 338).Title("Guides stay below this heading")
+        var chart = new Chart().Size(596, 338).Title("Guides stay below this heading")
             .XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 10));
         var values = new[] { new ChartPoint(1, 5), new ChartPoint(5, 5), new ChartPoint(9, 9) };
         const string name = "Reading with a long observation label that must fit the plot";
         chart.XLabels(values.Select(point => new ChartAxisLabel(point.X, name + " " + point.X)));
-        if (horizontal) chart.AddSeries(new ChartSeries(new ChartSeriesId("reading-source"), name, ChartSeriesKind.HorizontalBar, values));
+        if (horizontal) chart.Series(new ChartSeries(new ChartSeriesId("reading-source"), name, ChartSeriesKind.HorizontalBar, values));
         else {
-            chart.AddSeries(ChartSeries.CreateScatter(new ChartSeriesId("reading-source"), name, values)).AddLine("Secondary", new[] { new ChartPoint(1, 2000), new ChartPoint(9, 8000) });
+            chart.Series(ChartSeries.CreateScatter(new ChartSeriesId("reading-source"), name, values)).Line("Secondary", new[] { new ChartPoint(1, 2000), new ChartPoint(9, 8000) });
             chart.Series[1].SecondaryAxis();
             chart.SecondaryYAxis(s => s.Bounds(0, 10000));
         }

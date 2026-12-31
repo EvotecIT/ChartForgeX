@@ -22,7 +22,7 @@ public sealed partial class Chart {
     /// <param name="configure">An optional axis configuration.</param>
     /// <returns>The new axis, which series bind to with <see cref="ChartSeries.ValueAxis"/>.</returns>
     /// <remarks>An axis without bound series draws nothing. Line, step line, area, step area, scatter and unstacked bar series can bind to it.</remarks>
-    public ChartAdditionalValueAxis AddValueAxis(ChartAxisPlacement placement, string title, Action<ChartAxis>? configure = null) {
+    public ChartAdditionalValueAxis ValueAxis(ChartAxisPlacement placement, string title, Action<ChartAxis>? configure = null) {
         var axis = new ChartAdditionalValueAxis(this, placement, title);
         if (configure != null) axis.Axis(configure);
         _additionalValueAxes.Add(axis);

@@ -31,7 +31,7 @@ public sealed class InteractivePositionedColorScaleBrowserTests {
             : kind == ChartSeriesKind.Heatmap ? chart.Options.Heatmap.ColorScale! : chart.Series[0].ColorScale!;
         var prefix = kind == ChartSeriesKind.TileMap ? "map-scale" : kind == ChartSeriesKind.Heatmap ? "heatmap-scale" : "color-scale-0";
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => options.Tooltip.Mode = HtmlChartTooltipMode.Single), width + 24, 600);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => options.Tooltip.Mode = HtmlChartTooltipMode.Single), width + 24, 600);
         var page = session.Page; var errors = new List<string>(); page.PageError += (_, error) => errors.Add(error);
         var root = page.Locator(".cfx-interactive-chart");
         var stops = page.Locator("[data-cfx-role='" + prefix + "-stops']");

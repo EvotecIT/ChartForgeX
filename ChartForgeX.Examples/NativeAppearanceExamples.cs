@@ -38,8 +38,8 @@ internal static class NativeAppearanceExamples {
                 }
                 var glass = NativeGlassCompositionExample.Create(variant, mode);
                 var image = glass.ToRgbaImage();
-                var canvas = VisualCanvas.Create(image.Width, image.Height).BackdropStyle(VisualCanvasBackdropStyle.Transparent)
-                    .AddImage(image, 0, 0, image.Width, image.Height);
+                var canvas = new VisualCanvas(image.Width, image.Height).BackdropStyle(VisualCanvasBackdropStyle.Transparent)
+                    .Image(image, 0, 0, image.Width, image.Height);
                 var glassStem = Path.Combine(output, "native-glass-" + variant + "-" + mode);
                 File.WriteAllText(glassStem + ".svg", canvas.ToSvg());
                 File.WriteAllBytes(glassStem + ".png", glass.ToPng());

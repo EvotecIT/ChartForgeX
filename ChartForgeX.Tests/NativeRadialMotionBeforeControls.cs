@@ -29,7 +29,7 @@ public sealed class NativeRadialMotionBeforeControls {
         if (state == "multi") {
             var comparisonSeries = new ChartSeries(new ChartSeriesId("comparison"), "Comparison", donut ? ChartSeriesKind.Donut : ChartSeriesKind.Pie, chart.Series[0].Points.ToArray()).ShowDataLabels(false);
             comparisonSeries.ObservationIds(new[] { new ChartObservationId("primary"), new ChartObservationId("part-1"), new ChartObservationId("part-2") });
-            chart.RadialBandAllocation(new ChartRadialBandAllocation(.15, .04)).AddSeries(comparisonSeries);
+            chart.RadialBandAllocation(new ChartRadialBandAllocation(.15, .04)).Series(comparisonSeries);
         }
         var renderer = new HtmlInteractiveChartRenderer(); var first = renderer.PrepareSection(chart); var second = renderer.PrepareSection(chart);
         Capture(first, "radial-motion-before-ordinary-" + donut + "-" + state);
@@ -44,8 +44,8 @@ public sealed class NativeRadialMotionBeforeControls {
             : new[] { new ChartPoint(1, value), new ChartPoint(2, 25), new ChartPoint(3, 10) };
         var series = new ChartSeries(new ChartSeriesId("parts"), "Parts", donut ? ChartSeriesKind.Donut : ChartSeriesKind.Pie, points);
         series.ObservationIds(Enumerable.Range(0, points.Length).Select(index => new ChartObservationId(index == 0 ? "primary" : "part-" + index)));
-        var chart = Chart.Create().Size(width, 420).Theme(VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family)).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light).Legend(true).DataLabels(labels != "hidden")
-            .DataLabels(d => d.Placement(labels == "outside" ? ChartDataLabelPlacement.Outside : ChartDataLabelPlacement.Inside)).AddSeries(series);
+        var chart = new Chart().Size(width, 420).Theme(VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family)).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light).Legend(true).DataLabels(labels != "hidden")
+            .DataLabels(d => d.Placement(labels == "outside" ? ChartDataLabelPlacement.Outside : ChartDataLabelPlacement.Inside)).Series(series);
         chart.Options.Pie.MaxSlices = other ? 3 : 8; chart.Pie(p => p.SliceLabelContent(ChartPieSliceLabelContent.LabelAndPercent));
         chart.XAxis(axis => { for (var index = 0; index < points.Length; index++) axis.Labels.Add(new ChartAxisLabel(index + 1, "Part " + (index + 1))); });
         return chart;

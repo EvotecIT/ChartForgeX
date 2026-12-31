@@ -13,9 +13,9 @@ public sealed class ScatterBubbleColorRenderingTests {
     internal static readonly ChartColor Low = ChartColor.FromHex("#2166AC"), High = ChartColor.FromHex("#B2182B"), Empty = ChartColor.FromHex("#9CA3AF");
     internal static Chart Create(bool bubble, params double?[] colors) => Create(new ChartSeriesId("samples"), bubble, colors);
     private static Chart Create(ChartSeriesId id, bool bubble, params double?[] colors) {
-        var chart = Chart.Create().Size(800, 500).DataLabels(false).Labels(labels => labels.Color = "Temperature (°C)");
-        if (bubble) chart.AddSeries(ChartSeries.CreateBubble(id, "Samples", colors.Select((value, i) => new ChartBubble(i + 1, 10 + i * 4, (i + 1) * (i + 1)).WithColorValue(value))));
-        else chart.AddSeries(ChartSeries.CreateScatter(id, "Samples", colors.Select((value, i) => new ChartPoint(i + 1, 10 + i * 4).WithColorValue(value))));
+        var chart = new Chart().Size(800, 500).DataLabels(false).Labels(labels => labels.Color = "Temperature (°C)");
+        if (bubble) chart.Series(ChartSeries.CreateBubble(id, "Samples", colors.Select((value, i) => new ChartBubble(i + 1, 10 + i * 4, (i + 1) * (i + 1)).WithColorValue(value))));
+        else chart.Series(ChartSeries.CreateScatter(id, "Samples", colors.Select((value, i) => new ChartPoint(i + 1, 10 + i * 4).WithColorValue(value))));
         return chart;
     }
     internal static PreparedVisual Prepare(Chart chart) => chart.Prepare(VisualExportRequest.ForChart(chart).Context);
@@ -86,7 +86,7 @@ public sealed class ScatterBubbleColorRenderingTests {
         chart.Series[0].Markers.Enabled = false;
         var first = XDocument.Parse(Prepare(chart).ToSvg());
         Assert.Equal("100", (string?)Role(first, "color-scale-0").Single().Attribute("data-cfx-max-value"));
-        chart.AddScatter("Samples", new[] { new ChartPoint(1, 30).WithColorValue(900), new ChartPoint(2, 35).WithColorValue(1000) });
+        chart.Scatter("Samples", new[] { new ChartPoint(1, 30).WithColorValue(900), new ChartPoint(2, 35).WithColorValue(1000) });
         chart.Series[1].ColorScale(chart.Series[0].ColorScale); chart.Series[1].ValueAxis = ChartAxisSide.Secondary;
         var document = XDocument.Parse(Prepare(chart).ToSvg());
         Assert.Equal("-10", (string?)Role(document, "color-scale-0").Single().Attribute("data-cfx-min-value"));
@@ -99,7 +99,7 @@ public sealed class ScatterBubbleColorRenderingTests {
         var scale = ChartColorScale.Sequential(Low, High);
         first.Series[0].ColorScale(scale);
         second.Series[0].ColorScale(scale);
-        var grid = ChartGrid.Create().Columns(2).Add(first).Add(second);
+        var grid = new ChartGrid().Columns(2).Add(first).Add(second);
         var prepared = grid.Prepare(new VisualRenderContext(new VisualLayoutOptions(new VisualSize(1200, 500))));
         var document = XDocument.Parse(prepared.ToSvg()); var keys = Role(document, "color-scale-0");
         Assert.Equal(new[] { "-10", "900" }, keys.Select(key => (string?)key.Attribute("data-cfx-min-value")));
@@ -166,11 +166,11 @@ public sealed class ScatterBubbleColorRenderingTests {
     public void NativeDecimatedFactsAndInferredKeysUseRetainedLogicalObservations(ChartDecimationMode mode, bool adaptive) {
         var source = Enumerable.Range(0, 16).Select(index => new ChartPoint(index, Math.Sin(index), index == 8)
             .WithColorValue(index % 4 == 0 ? null : index * 10)).ToArray();
-        var chart = Chart.Create().Size(800, 500).DataLabels(false);
-        if (adaptive) chart.AddAdaptiveScatter("Retained", source, 4, new ChartResolutionPolicy {
+        var chart = new Chart().Size(800, 500).DataLabels(false);
+        if (adaptive) chart.AdaptiveScatter("Retained", source, 4, new ChartResolutionPolicy {
             MinimumPointCount = 8, MaximumPointCount = 8, PointsPerPixel = 1, DecimationMode = mode
         });
-        else chart.AddDecimatedScatter("Retained", source, 8, mode);
+        else chart.DecimatedScatter("Retained", source, 8, mode);
         var series = chart.Series[0]; series.ColorScale(ChartColorScale.Sequential(Low, High));
         var document = XDocument.Parse(Prepare(chart).ToSvg()); var points = Role(document, "point");
         Assert.Equal(series.Points.Count, points.Length);

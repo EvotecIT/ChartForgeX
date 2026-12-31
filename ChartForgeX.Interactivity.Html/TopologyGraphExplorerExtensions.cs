@@ -29,7 +29,7 @@ public static class TopologyGraphExplorerExtensions {
             : chart;
         var ids = TopologyGraphIdMap.Create(source);
         var iconCatalog = options.IconCatalog ?? TopologyIconCatalog.Default();
-        var scene = GraphScene.Create(ids.ChartId, TopologySceneTitle(source));
+        var scene = new GraphScene(ids.ChartId, TopologySceneTitle(source));
         scene.Subtitle = source.Subtitle;
         if (options.AccentSource == TopologyAccentSource.Status) {
             foreach (ChartForgeX.ThemeMode mode in new[] { ChartForgeX.ThemeMode.Light, ChartForgeX.ThemeMode.Dark }) {
@@ -38,7 +38,7 @@ public static class TopologyGraphExplorerExtensions {
                     scene.Metadata["topology.statusAccent." + Token(status) + "." + mode.ToString().ToLowerInvariant()] = paints.StatusColor(status);
             }
         }
-        if (options.UseSuperTopologyDefaults) scene.Options.SuperTopologyDefaults(options.EnableManipulation);
+        if (options.SuperTopologyDefaults) scene.Options.SuperTopologyDefaults(options.EnableManipulation);
         if (seededLayout) scene.Options.Physics.Stabilization.Enabled = options.StabilizePreparedLayoutOnLoad;
         if (source.Nodes.Count <= 20) scene.Options.LevelOfDetail.DetailScaleThreshold = Math.Min(scene.Options.LevelOfDetail.DetailScaleThreshold, 0.72);
         ApplyLayoutOptions(scene, source);
@@ -105,8 +105,8 @@ public static class TopologyGraphExplorerExtensions {
     /// <param name="configureScene">Optional topology-to-graph projection configuration.</param>
     /// <param name="configureHtml">Optional graph explorer HTML configuration.</param>
     /// <returns>A complete self-contained HTML document.</returns>
-    public static string ToGraphExplorerHtmlPage(this TopologyChart chart, Action<TopologyGraphSceneOptions>? configureScene = null, Action<HtmlGraphExplorerOptions>? configureHtml = null) {
-        return chart.ToGraphScene(configureScene).ToGraphExplorerHtmlPage(configureHtml);
+    public static string ToGraphExplorerHtml(this TopologyChart chart, Action<TopologyGraphSceneOptions>? configureScene = null, Action<HtmlGraphExplorerOptions>? configureHtml = null) {
+        return chart.ToGraphScene(configureScene).ToGraphExplorerHtml(configureHtml);
     }
 
     /// <summary>
@@ -148,7 +148,7 @@ public static class TopologyGraphExplorerExtensions {
             Hidden = display == TopologyNodeDisplayMode.Hidden
         };
         ApplyHierarchy(node, graphNode, options, ids);
-        if (options.IncludeGroupsAsClusters && options.UseGroupsAsClusterIds && !string.IsNullOrWhiteSpace(groupId) && groupIds.Contains(groupId!)) graphNode.ClusterId = groupId;
+        if (options.IncludeGroupsAsClusters && options.GroupsAsClusterIds && !string.IsNullOrWhiteSpace(groupId) && groupIds.Contains(groupId!)) graphNode.ClusterId = groupId;
         if (seededLayout || ShouldPreserveCoordinates(chart, node, options)) {
             graphNode.X = node.X + node.Width / 2;
             graphNode.Y = node.Y + node.Height / 2;

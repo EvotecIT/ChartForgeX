@@ -37,7 +37,7 @@ public sealed class PolarDepthContractTests {
             Assert.Throws<ArgumentOutOfRangeException>(() => options.CurveTension = value);
         }
         options.FillOpacity = .2; Assert.Throws<InvalidOperationException>(() => Prepare(chart));
-        var foreign = Chart.Create().AddScatter("Points", Values()); foreign.Series[0].Polar.ClosePath = true;
+        var foreign = new Chart().Scatter("Points", Values()); foreign.Series[0].Polar.ClosePath = true;
         Assert.Throws<InvalidOperationException>(() => Prepare(foreign));
     }
 
@@ -64,8 +64,8 @@ public sealed class PolarDepthContractTests {
         Assert.Single(Prepare(chart).Regions, region => region.Role == "polar-point");
     }
 
-    internal static Chart Fixture() => Chart.Create().Size(400, 320).ShowHeader(false).Legend(false)
-        .DataLabels(false).Axes(false).ShowGrid(false).YAxis(y => y.Bounds(0, 100)).AddPolar("Signal", Values());
+    internal static Chart Fixture() => new Chart().Size(400, 320).ShowHeader(false).Legend(false)
+        .DataLabels(false).Axes(false).ShowGrid(false).YAxis(y => y.Bounds(0, 100)).Polar("Signal", Values());
     private static ChartPoint[] Values() => new[] { new ChartPoint(0, 30), new ChartPoint(1, 80), new ChartPoint(2, 60) };
     internal static PreparedVisual Prepare(Chart chart) => chart.Prepare(VisualExportRequest.ForChart(chart).Context);
 }

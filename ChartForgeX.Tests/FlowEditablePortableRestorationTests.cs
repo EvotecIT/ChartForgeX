@@ -78,11 +78,11 @@ public sealed class FlowEditablePortableRestorationTests : IDisposable {
         Assert.Equal(json,VisualArtifactInterchangeEnvelope.FromJson(json).ToJson());
     }
     private static FlowArtifact Source() {
-        var flow=FlowArtifact.Create("flow-restoration").Title("Source H").Subtitle("Source O").Width(900).Height(620).Padding(24)
-            .AddLane("lane_a","H",Tone.Success,ChartColor.FromHex("#287A5F")).AddLane("lane_b","O",Tone.Warning,ChartColor.FromHex("#B58422"))
-            .AddStep("start","H",FlowArtifactStepKind.Start,"lane_a").AddStep("process","O",FlowArtifactStepKind.Process,"lane_a").AddStep("end","H",FlowArtifactStepKind.End,"lane_b")
-            .AddConnector("start","process","H",FlowArtifactConnectorKind.Data,VisualLinkDirection.Forward,Tone.Success,ChartColor.FromHex("#245C86"))
-            .AddConnector("process","end","O",FlowArtifactConnectorKind.Flow,VisualLinkDirection.Bidirectional);
+        var flow=new FlowArtifact("flow-restoration").Title("Source H").Subtitle("Source O").Width(900).Height(620).Padding(24)
+            .Lane("lane_a","H",Tone.Success,ChartColor.FromHex("#287A5F")).Lane("lane_b","O",Tone.Warning,ChartColor.FromHex("#B58422"))
+            .Step("start","H",FlowArtifactStepKind.Start,"lane_a").Step("process","O",FlowArtifactStepKind.Process,"lane_a").Step("end","H",FlowArtifactStepKind.End,"lane_b")
+            .Connector("start","process","H",FlowArtifactConnectorKind.Data,VisualLinkDirection.Forward,Tone.Success,ChartColor.FromHex("#245C86"))
+            .Connector("process","end","O",FlowArtifactConnectorKind.Flow,VisualLinkDirection.Bidirectional);
         flow.UpdateStep("start",step=>{step.Width=160;step.Height=74;step.FitLabelToContent=false;step.Metadata["step-key"]="step-value";});
         flow.UpdateStep("process",step=>{step.Width=200;step.Height=100;step.Subtitle="H";});flow.UpdateConnector(0,edge=>{edge.Id="source_edge";edge.Metadata["edge-key"]="edge-value";});
         flow.Metadata["flow-key"]="flow-value";flow.ExportFormats=VisualArtifactExportFormat.Svg|VisualArtifactExportFormat.Png|VisualArtifactExportFormat.Json;return flow;

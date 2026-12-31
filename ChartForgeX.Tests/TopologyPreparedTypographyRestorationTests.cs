@@ -104,10 +104,10 @@ public sealed class TopologyPreparedTypographyRestorationTests {
     }
 
     private static TopologyChart Source() {
-        var chart = TopologyChart.Create().Theme(ChartForgeX.Themes.VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family)).Viewport(new TopologyViewport(1100, 700, 28)).Legend((TopologyLegend?)null)
+        var chart = new TopologyChart().Theme(ChartForgeX.Themes.VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family)).Viewport(new TopologyViewport(1100, 700, 28)).Legend((TopologyLegend?)null)
             .LayoutMode(TopologyLayoutMode.GroupGrid)
-            .AddAutoNode("first", "Publication preparation preserves every complete source word", width: 200, height: 76)
-            .AddAutoNode("second", "Delivery coordination retains the complete measured caption", width: 200, height: 76);
+            .Node("first", "Publication preparation preserves every complete source word", n => n.Width(200).Height(76))
+            .Node("second", "Delivery coordination retains the complete measured caption", n => n.Width(200).Height(76));
         foreach (var node in chart.Nodes) {
             node.Shape = TopologyNodeShape.Rounded; node.PreserveDisplayModeSize = true;
             node.FitLabelToContent = true; node.MaximumTextWidth = 160; node.ContentPadding = 10;

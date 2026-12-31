@@ -10,10 +10,10 @@ public sealed class TreeViewPaddingInterchangeTests {
     [InlineData(false)]
     [InlineData(true)]
     public void TreeConfiguredPaddingSurvivesSerializationAndLaterFrameOwnershipChanges(bool hostOwnsFrame) {
-        var original = TreeViewBlock.Create().Title("Portable tree").Padding(31, 17, 47, 13)
+        var original = new TreeViewBlock().Title("Portable tree").Padding(31, 17, 47, 13)
             .Theme(VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family)).HostOwnsFrame(hostOwnsFrame)
-            .AddItem("root", "Root/").AddItem("child", "Child.txt", "root").NaturalSize(520, 300);
-        var envelope = VisualArtifact.Create("tree-padding", VisualArtifactKind.VisualBlock, original).ToInterchangeEnvelope();
+            .Item("root", "Root/").Item("child", "Child.txt", "root").NaturalSize(520, 300);
+        var envelope = new VisualArtifact("tree-padding", VisualArtifactKind.VisualBlock, original).ToInterchangeEnvelope();
         var imported = VisualArtifactInterchangeEnvelope.FromJson(envelope.ToJson()).ToTreeViewBlock();
         Assert.Equal(original.Options.HostOwnsFrame, imported.Options.HostOwnsFrame);
         Assert.Equal(original.RenderSvg("portable"), imported.RenderSvg("portable"));

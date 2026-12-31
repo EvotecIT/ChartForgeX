@@ -41,6 +41,15 @@ internal static class ReferenceCompactSvg {
             if ((string?)element.Attribute(Role) == "heatmap-cell") cells.Add(element);
         }
         RewriteReferences(root, aliases, true);
+        // The forced-colours rules name the drawing's namespace in their scope and in the textures they paint with.
+        if (root.Attribute("data-cfx-textures") is { } textures) {
+            var scope = GeneratedNamespace.Match(textures.Value);
+            if (scope.Success) {
+                var shortened = CompactHex(scope.Groups[1].Value);
+                foreach (var style in root.Elements().Where(element => element.Name.LocalName == "style")) style.Value = style.Value.Replace(scope.Value, shortened);
+                textures.Value = textures.Value.Replace(scope.Value, shortened);
+            }
+        }
         root.SetAttributeValue("style", "display:block;width:100%;max-width:" + printWidth.ToString(CultureInfo.InvariantCulture) + "px;height:auto");
         foreach (var cell in cells) PromoteCellLink(cell);
         // An image role makes its descendants presentational; linked marks must remain exposed as links.

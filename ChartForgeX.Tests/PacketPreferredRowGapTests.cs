@@ -23,9 +23,9 @@ public sealed class PacketPreferredRowGapTests {
         Assert.Empty(markup.Diagnostics);
         var fenced = Assert.IsType<PacketLayoutBlock>(Assert.Single(markup.Artifacts).Model);
         Assert.Equal(converted.ToSvg(), fenced.ToSvg());
-        var native = PacketLayoutBlock.Create().Size(520, 400).Padding(20).BitsPerRow(8)
+        var native = new PacketLayoutBlock().Size(520, 400).Padding(20).BitsPerRow(8)
             .ShowBitNumbers(numbers).RowHeight(20).RowGap(100)
-            .AddField(0, 7, "Header").AddField(8, 15, "Payload");
+            .Field(0, 7, "Header").Field(8, 15, "Payload");
         var labelTop = Number(Fields(native)[0], "y") - 20;
         foreach (var block in new[] { native, converted, fenced }) {
             var fields = Fields(block);
@@ -52,9 +52,9 @@ public sealed class PacketPreferredRowGapTests {
     [InlineData(false)]
     [InlineData(true)]
     public void OversizedGapUsesOnlySpaceLeftAfterPreferredRowsAndBitLabels(bool numbers) {
-        var block = PacketLayoutBlock.Create().Size(520, 400).Padding(20).BitsPerRow(8)
+        var block = new PacketLayoutBlock().Size(520, 400).Padding(20).BitsPerRow(8)
             .ShowBitNumbers(numbers).RowHeight(20).RowGap(400)
-            .AddField(0, 7, "Header").AddField(8, 15, "Payload");
+            .Field(0, 7, "Header").Field(8, 15, "Payload");
         var fields = Fields(block);
         var labelTop = Number(fields[0], "y") - 20;
         var expectedGap = 320 - 2 * labelTop;
@@ -77,9 +77,9 @@ public sealed class PacketPreferredRowGapTests {
         var markup = new MermaidVisualMarkupParser(new MermaidRenderOptions { Packet = options }).Parse("```mermaid\n" + source + "\n```");
         Assert.Empty(markup.Diagnostics);
         var fenced = Assert.IsType<PacketLayoutBlock>(Assert.Single(markup.Artifacts).Model).Title("").Subtitle("");
-        var native = PacketLayoutBlock.Create().Size(520, 400).Padding(20).BitsPerRow(512)
+        var native = new PacketLayoutBlock().Size(520, 400).Padding(20).BitsPerRow(512)
             .ShowBitNumbers(numbers).RowHeight(20).RowGap(300)
-            .AddField(0, 1, "Tag").AddField(2, 511, "Payload").AddField(512, 513, "Footer");
+            .Field(0, 1, "Tag").Field(2, 511, "Payload").Field(512, 513, "Footer");
         foreach (var block in new[] { native, converted, fenced }) {
             var fields = Fields(block);
             Assert.Equal(3, fields.Length);

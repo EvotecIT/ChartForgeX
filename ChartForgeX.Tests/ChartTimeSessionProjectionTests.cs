@@ -24,7 +24,7 @@ public sealed class ChartTimeSessionProjectionTests {
         Assert.Throws<ArgumentException>(() => new ChartTimeSessionDomain(Array.Empty<ChartTimeSession>()));
         Assert.Throws<ArgumentException>(() => new ChartTimeSessionDomain(new[] { new ChartTimeSession(Monday, Monday.AddHours(8)), new ChartTimeSession(Friday, Friday.AddHours(8)) }));
         Assert.Throws<ArgumentOutOfRangeException>(() => new ChartTimeSession(-2, -1));
-        var continuous = Chart.Create().XAxis(x => x.Scale(ChartScaleKind.Time)).AddLine("Historic numeric time", new[] { new ChartPoint(-2, 4), new ChartPoint(-1, 8) });
+        var continuous = new Chart().XAxis(x => x.Scale(ChartScaleKind.Time)).Line("Historic numeric time", new[] { new ChartPoint(-2, 4), new ChartPoint(-1, 8) });
         Assert.NotEmpty(continuous.Prepare(Context()).ToPng());
     }
 
@@ -84,15 +84,15 @@ public sealed class ChartTimeSessionProjectionTests {
     [Fact]
     public void ClosedGapObservationsAndPointAnchorsRejectWhileSourceRangeBoundsRemainTruthful() {
         var chart = Mixed(); var closed = Oa(Friday.AddDays(1));
-        chart.AddLine("Closed observation", new[] { new ChartPoint(closed, 40) });
+        chart.Line("Closed observation", new[] { new ChartPoint(closed, 40) });
         Assert.Contains("Closed observation", Assert.Throws<InvalidOperationException>(() => chart.Prepare(Context())).Message);
-        var regression = Mixed().AddSeries(ChartSeries.CreateTrendLine(new ChartSeriesId("regression"), "Closed regression source",
+        var regression = Mixed().Series(ChartSeries.CreateTrendLine(new ChartSeriesId("regression"), "Closed regression source",
             new[] { new ChartPoint(Oa(Friday), 20), new ChartPoint(closed, 25), new ChartPoint(Oa(Monday), 30) }));
         Assert.Contains("Closed regression source", Assert.Throws<InvalidOperationException>(() => regression.Prepare(Context())).Message);
-        var anchored = Mixed().AddNote(new ChartPoint(closed, 40), "Closed anchor");
+        var anchored = Mixed().Note(new ChartPoint(closed, 40), "Closed anchor");
         Assert.Contains("Source annotation", Assert.Throws<InvalidOperationException>(() => anchored.Prepare(Context())).Message);
         var range = Mixed();
-        range.AddAnnotation(new ChartAnnotation(ChartAnnotationKind.VerticalBand, closed, Oa(Monday.AddHours(4)), "Window", new ChartColor(40, 90, 180), .15));
+        range.Annotation(new ChartAnnotation(ChartAnnotationKind.VerticalBand, closed, Oa(Monday.AddHours(4)), "Window", new ChartColor(40, 90, 180), .15));
         Assert.NotEmpty(range.Prepare(Context()).ToPng());
         var incompatible = Mixed(); incompatible.Options.YAxis.TimeSessions = Domain();
         Assert.Throws<NotSupportedException>(() => incompatible.Prepare(Context()));
@@ -109,10 +109,10 @@ public sealed class ChartTimeSessionProjectionTests {
 
     private static Chart Mixed() {
         var x = new[] { Friday, Friday.AddHours(8), Monday, Monday.AddHours(8) };
-        var chart = Chart.Create().Legend(false).XAxis(xAxis => xAxis.Bounds(Oa(Friday), Oa(Monday.AddHours(8)))).YAxis(y => y.Bounds(0, 100))
-            .AddSeries(ChartSeries.CreateCandlestick(new ChartSeriesId("prices"), "Prices", x.Select((time, index) => new ChartCandlestick(time, 30 + index, 50 + index, 20 + index, 40 + index))))
-            .AddSeries(new ChartSeries(new ChartSeriesId("reference"), "Reference", ChartSeriesKind.Line, x.Select((time, index) => new ChartPoint(Oa(time), 60 + index))))
-            .AddSeries(ChartSeries.CreateRangeArea(new ChartSeriesId("range"), "Range", x.Select((time, index) => new ChartRangeBand(time, 65 + index, 75 + index))));
+        var chart = new Chart().Legend(false).XAxis(xAxis => xAxis.Bounds(Oa(Friday), Oa(Monday.AddHours(8)))).YAxis(y => y.Bounds(0, 100))
+            .Series(ChartSeries.CreateCandlestick(new ChartSeriesId("prices"), "Prices", x.Select((time, index) => new ChartCandlestick(time, 30 + index, 50 + index, 20 + index, 40 + index))))
+            .Series(new ChartSeries(new ChartSeriesId("reference"), "Reference", ChartSeriesKind.Line, x.Select((time, index) => new ChartPoint(Oa(time), 60 + index))))
+            .Series(ChartSeries.CreateRangeArea(new ChartSeriesId("range"), "Range", x.Select((time, index) => new ChartRangeBand(time, 65 + index, 75 + index))));
         chart.XAxis(axis => axis.TimeSessions(Domain()));
         return chart;
     }

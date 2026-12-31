@@ -16,9 +16,9 @@ public sealed partial class NativePhysicalViewportBrowserTests {
     [InlineData(true, 900, ThemeMode.Light)]
     public async Task AdaptivePhysicalAndLegacyRepliesRequireEveryAlternateProjectionBeforeAcceptance(bool legacy, int width, ThemeMode mode) {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(900, 440).FontFamily(BrowserProofFonts.Family).Theme(VisualTheme.Graphite()).ThemeMode(mode)
+        var chart = new Chart().Size(900, 440).FontFamily(BrowserProofFonts.Family).Theme(VisualTheme.Graphite()).ThemeMode(mode)
             .XAxis(x => x.Bounds(0, 4)).YAxis(y => y.Bounds(0, 100))
-            .AddLine("Observed", new[] { new ChartPoint(1, 20), new ChartPoint(2, 40), new ChartPoint(3, 80) });
+            .Line("Observed", new[] { new ChartPoint(1, 20), new ChartPoint(2, 40), new ChartPoint(3, 80) });
         void Configure(HtmlChartInteractionOptions options) {
             options.Interaction.ChartId = "adaptive-physical-acceptance";
             options.ResponsiveLayout = HtmlChartResponsiveLayout.Adaptive;

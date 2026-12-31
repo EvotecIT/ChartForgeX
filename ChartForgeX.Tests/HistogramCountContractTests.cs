@@ -22,7 +22,7 @@ public sealed class HistogramCountContractTests {
         Assert.Equal(layout.Maximum, layout.GetUpperBound(0));
         Assert.Equal(layout.Maximum - layout.Minimum, layout.GetWidth(0));
 
-        var chart = Chart.Create().AddHistogram("Samples", new[] { minimum, 0.5 * minimum + 0.5 * maximum, maximum }, layout);
+        var chart = new Chart().Histogram("Samples", new[] { minimum, 0.5 * minimum + 0.5 * maximum, maximum }, layout);
         Assert.Equal(3, Assert.Single(chart.Series[0].Points).Y);
         var prepared = chart.Prepare(new VisualRenderContext());
         var svg = XDocument.Parse(prepared.ToSvg());
@@ -41,7 +41,7 @@ public sealed class HistogramCountContractTests {
                 Assert.True(layout.Minimum <= bounds.Item1);
                 Assert.True(layout.Maximum >= bounds.Item2);
                 var values = new[] { bounds.Item1, 0.5 * bounds.Item1 + 0.5 * bounds.Item2, bounds.Item2 };
-                var chart = Chart.Create().AddHistogram("Samples", values, layout);
+                var chart = new Chart().Histogram("Samples", values, layout);
                 Assert.Equal(values.Length, chart.Series[0].Points.Sum(point => point.Y));
                 Assert.Equal(2, ChartHistogramBinLayout.FromCount(bounds.Item1, bounds.Item2, 2).Count);
             }

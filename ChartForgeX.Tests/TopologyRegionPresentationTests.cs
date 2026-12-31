@@ -35,8 +35,8 @@ public sealed class TopologyRegionPresentationTests {
         var chart = TopologyHierarchyExamples.CreateTopology(1440, false);
         var node = chart.Nodes[0];
         node.StatusText = "Healthy <fresh>";
-        node.AddBadge(new TopologyNodeBadge("lock", "Protected <key>", true));
-        node.AddBadge(new TopologyNodeBadge("star", "Third badge"));
+        node.Badge(new TopologyNodeBadge("lock", "Protected <key>", true));
+        node.Badge(new TopologyNodeBadge("star", "Third badge"));
         node.Subtitle = "A long subtitle with {{literal}} template-looking text";
         var prepared = chart.Prepare();
         var restored = VisualArtifactInterchangeEnvelope.FromJson(prepared.ToInterchangeEnvelope().ToJson());
@@ -101,7 +101,7 @@ public sealed class TopologyRegionPresentationTests {
     [Fact]
     public void ReverseParallelRelationshipsUseDistinctPreparedArcsAndPreserveInformationalTone() {
         var chart = TopologyHierarchyExamples.CreateTopology(1440, false);
-        chart.AddEdge("ack", "worker", "gateway", "Ack");
+        chart.Edge("ack", "worker", "gateway", "Ack");
         chart.Edges.Last().Tone = Tone.Info;
         var envelope = chart.Prepare().ToInterchangeEnvelope();
         var forward = envelope.Edges.Single(edge => edge.Id == "process").ResolvedRoute;
@@ -116,8 +116,8 @@ public sealed class TopologyRegionPresentationTests {
         var chart = TopologyHierarchyExamples.CreateTopology(1440, false);
         chart.Nodes[0].Tone = Tone.Info;
         var policy = new TopologyRenderOptions { SvgColorVariables = new ChartForgeX.Themes.SvgColorVariables()
-            .AddThemeToken(ChartForgeX.Themes.VisualThemeColorToken.Info, "--host-info")
-            .AddThemeToken(ChartForgeX.Themes.VisualThemeColorToken.ElevatedSurface, "--host-surface") };
+            .ThemeToken(ChartForgeX.Themes.VisualThemeColorToken.Info, "--host-info")
+            .ThemeToken(ChartForgeX.Themes.VisualThemeColorToken.ElevatedSurface, "--host-surface") };
         var svg = chart.ToSvg(policy);
         Assert.Contains("var(--host-info,", svg);
         Assert.Contains("var(--host-surface,", svg);

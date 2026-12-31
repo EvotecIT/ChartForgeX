@@ -67,10 +67,10 @@ internal static partial class SmokeTests {
     }
 
     private static void RadarNegativeExplicitMaximumInfersCompatibleMinimum() {
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Size(520, 360)
             .XLabels("A", "B", "C")
-            .AddRadar("Debt", Points(-12, -10.5, -11));
+            .Radar("Debt", Points(-12, -10.5, -11));
         chart.Options.YAxis.Max = -10;
 
         var svg = chart.ToSvg();
@@ -81,8 +81,8 @@ internal static partial class SmokeTests {
         Assert(chart.ToPng().Length > 64, "Radar charts with negative explicit maximums should render valid PNG output.");
     }
 
-    private static Chart RadarSample() => Chart.Create()
+    private static Chart RadarSample() => new Chart()
         .Size(520, 360)
         .XLabels("Coverage", "Policy", "Alerts", "Response")
-        .AddRadar("Current", Points(92, 74, 88, 81));
+        .Radar("Current", Points(92, 74, 88, 81));
 }

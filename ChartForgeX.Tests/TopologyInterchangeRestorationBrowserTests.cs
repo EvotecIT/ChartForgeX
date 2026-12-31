@@ -17,7 +17,7 @@ public sealed class TopologyInterchangeRestorationBrowserTests {
         var json = original.ToInterchangeJson(); var envelope = VisualArtifactInterchangeEnvelope.FromJson(json);
         var chart = envelope.ToTopologyChart(); chart.Nodes.Single(node => node.Id == "20").Details[0].Value = "String: RESTORED EDIT";
         var artifact = chart.ToVisualArtifact(); var svg = artifact.ToSvg(); var png = artifact.ToPng();
-        await using var session = await BrowserProofFonts.OpenAsync(artifact.ToHtmlPage(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.PreserveSize }), width, 760);
+        await using var session = await BrowserProofFonts.OpenAsync(artifact.ToHtml(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.PreserveSize }), width, 760);
         Assert.Equal(0, await session.Page.Locator("script, image, foreignObject").CountAsync());
         Assert.Equal(9, await session.Page.Locator("[data-cfx-role=topology-node]").CountAsync());
         Assert.True(await session.Page.EvaluateAsync<bool>("""

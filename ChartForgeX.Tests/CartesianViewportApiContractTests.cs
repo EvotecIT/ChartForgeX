@@ -86,7 +86,7 @@ public sealed class CartesianViewportApiContractTests {
         chart.XAxis(x => x.Bounds(-100, 100)).YAxis(y => y.Bounds(-1000, 1000)).Title("Changed");
         chart.Options.XAxis.Reversed = true;
         chart.Options.YAxis.Reversed = true;
-        chart.AddLine("Later", new[] { new ChartPoint(-100, -1000), new ChartPoint(100, 1000) });
+        chart.Line("Later", new[] { new ChartPoint(-100, -1000), new ChartPoint(100, 1000) });
         Assert.Equal(svg, native.ToSvg());
         Assert.Equal(png, native.ToPng());
         Assert.Equal(svg, section.PreparedVisual.ToSvg());
@@ -101,8 +101,8 @@ public sealed class CartesianViewportApiContractTests {
 
     [Fact]
     public void FullDomainNullDoesNotImposeCartesianEligibilityOnOtherChartFamilies() {
-        var chart = Chart.Create().ShowHeader(false).Legend(false)
-            .AddPie("Categories", new[] { new ChartPoint(1, 2), new ChartPoint(3, 4) });
+        var chart = new Chart().ShowHeader(false).Legend(false)
+            .Pie("Categories", new[] { new ChartPoint(1, 2), new ChartPoint(3, 4) });
         var context = VisualExportRequest.ForChart(chart).Context;
         var renderer = new HtmlInteractiveChartRenderer();
         Assert.Equal(chart.Prepare(context).ToSvg(), chart.Prepare(context, null).ToSvg());
@@ -115,7 +115,7 @@ public sealed class CartesianViewportApiContractTests {
 
     [Fact]
     public void SecondaryAxisChartsKeepIndependentPrimaryAndSecondaryPhysicalWindows() {
-        var chart = Model().AddLine("Secondary", new[] { new ChartPoint(0, 1000), new ChartPoint(10, 2000) });
+        var chart = Model().Line("Secondary", new[] { new ChartPoint(0, 1000), new ChartPoint(10, 2000) });
         chart.Series[1].SecondaryAxis();
         var context = VisualExportRequest.ForChart(chart).Context;
         var renderer = new HtmlInteractiveChartRenderer();
@@ -160,7 +160,7 @@ public sealed class CartesianViewportApiContractTests {
         Assert.Equal("chart", Assert.Throws<ArgumentNullException>(() => new HtmlInteractiveChartRenderer().PrepareSection(null!, null)).ParamName);
     }
 
-    private static Chart Model() => Chart.Create().Size(640, 360).ShowHeader(false).Legend(false)
+    private static Chart Model() => new Chart().Size(640, 360).ShowHeader(false).Legend(false)
         .XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 100))
-        .AddLine("Observed", new[] { new ChartPoint(0, 0), new ChartPoint(5, 50), new ChartPoint(10, 100) });
+        .Line("Observed", new[] { new ChartPoint(0, 0), new ChartPoint(5, 50), new ChartPoint(10, 100) });
 }

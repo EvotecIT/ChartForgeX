@@ -10,9 +10,9 @@ public static class NativeCompleteCartesianValueRecipe {
         var values = new[] { new ChartPoint(0, 20), new ChartPoint(1, reading), new ChartPoint(2, 40) };
         var series = new ChartSeries(new ChartSeriesId("delivery"), "Delivery", kind, values)
             .ObservationIds(new[] { new ChartObservationId("earlier"), new ChartObservationId("current"), new ChartObservationId("later") });
-        var chart = Chart.Create().Title("Captured native area, stacks and labels").Size(width, 420)
+        var chart = new Chart().Title("Captured native area, stacks and labels").Size(width, 420)
             .Theme(VisualTheme.Graphite()).ThemeMode(mode).FontFamily(family).DataLabels(true).Legend(true)
-            .Lines(l => l.MarkerMode(ChartLineMarkerMode.All)).AddSeries(series);
+            .Lines(l => l.MarkerMode(ChartLineMarkerMode.All)).Series(series);
         chart.XAxis(axis => { axis.Min = -.5; axis.Max = 2.5; });
         chart.YAxis(axis => { axis.Min = 0; axis.Max = 160; });
         if (variant.StartsWith("stacked-", StringComparison.Ordinal) || variant == "normalized-bar") {
@@ -27,7 +27,7 @@ public static class NativeCompleteCartesianValueRecipe {
                 var missing = variant.EndsWith("-zero", StringComparison.Ordinal) ? ChartStackedAreaMissingDataPolicy.Zero : ChartStackedAreaMissingDataPolicy.Gap;
                 series.StackedAreaMissingData(missing); sibling.StackedAreaMissingData(missing);
             } else chart.Options.Bars.ShowTotals = true;
-            chart.AddSeries(sibling);
+            chart.Series(sibling);
         }
         return chart;
     }

@@ -31,7 +31,7 @@ public sealed class SeamPolygonMapBrowserTests {
             var point = ChartGeographicProjection.Project(longitude, latitude, projection, viewport);
             return new[] { map.Left + (point.X - source.Left) / source.Width * map.Width, map.Top + (point.Y - source.Top) / source.Height * map.Height };
         }
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(Options), width + 24, 900);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(Options), width + 24, 900);
         var page = session.Page; var errors = new List<string>(); page.PageError += (_, error) => errors.Add(error);
         await page.EvaluateAsync("() => { window.seamPolygonChart = ChartForgeXCharts.get(document.querySelector('.cfx-interactive-chart')); }");
         var hidden = page.Locator(Region("outside-observation"));

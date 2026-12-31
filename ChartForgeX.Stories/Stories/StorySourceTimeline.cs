@@ -108,14 +108,14 @@ public sealed class StorySourceTimeline {
     }
     private static StorySourceText Copy(StorySourceText source) {
         var copy = StorySourceText.Create(source.Text, source.Language);
-        foreach (var span in source.Spans) copy.AddSpan(span);
+        foreach (var span in source.Spans) copy.Span(span);
         return copy;
     }
     private static StorySourceText Prefix(StorySourceText source, int length) {
         var result = StorySourceText.Create(source.Text.Substring(0, length), source.Language);
         foreach (var span in source.Spans) {
             if (span.Start >= length) break;
-            result.AddSpan(span.Start, Math.Min(span.Length, length - span.Start), span.Kind);
+            result.Span(span.Start, Math.Min(span.Length, length - span.Start), span.Kind);
         }
         return result;
     }
@@ -134,12 +134,12 @@ public sealed class StorySourceTimeline {
             while (spanIndex < spans.Count && spans[spanIndex].End <= offset) spanIndex++;
             var nextKind = spanIndex < spans.Count && spans[spanIndex].Start <= offset ? spans[spanIndex].Kind : StorySyntaxKind.Plain;
             if (nextKind != kind) {
-                if (kind != StorySyntaxKind.Plain) result.AddSpan(runStart, offset - runStart, kind);
+                if (kind != StorySyntaxKind.Plain) result.Span(runStart, offset - runStart, kind);
                 runStart = offset; kind = nextKind;
             }
             offset = TerminalTextWidth.NextElementBoundary(result.Text, offset);
         }
-        if (kind != StorySyntaxKind.Plain) result.AddSpan(runStart, result.Text.Length - runStart, kind);
+        if (kind != StorySyntaxKind.Plain) result.Span(runStart, result.Text.Length - runStart, kind);
         return result;
     }
     private static int CaretBoundary(string text, int position) {

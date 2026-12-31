@@ -24,9 +24,9 @@ public static class MapNavigationDepthRecipe {
             .ColorScale(ChartColorScale.Sequential(ChartColor.FromHex("#CCFBF1"), ChartColor.FromHex("#0D9488")).WithValueRange(-10, 80))
             .ReplaceMapConnectors(new[] { new ChartMapConnector("Gateway to northern services", -3.7, 40.4, 21, 52.2).WithEndpointClearance(4) });
         sites.MapPointSize(options => { options.MinimumRadius = 3; options.MaximumRadius = 9; });
-        var chart = Chart.Create().Size(width, 600).Theme(VisualTheme.Graphite()).ThemeMode(mode).Legend().Map(m => m.ShowLabels()).DataLabels()
+        var chart = new Chart().Size(width, 600).Theme(VisualTheme.Graphite()).ThemeMode(mode).Legend().Map(m => m.ShowLabels()).DataLabels()
             .Title("Source sites, shared geography").Subtitle("Grid badges count sites; source weights, colors and identities remain available")
-            .Map(m => m.Viewport(new ChartMapViewport("Service window", -10, 30, 35, 65))).AddSeries(coverage).AddSeries(sites);
+            .Map(m => m.Viewport(new ChartMapViewport("Service window", -10, 30, 35, 65))).Series(coverage).Series(sites);
         chart.Options.Map.Callouts = new ChartMapCallouts(48, ChartMapRegionLabel.Name);
         return chart;
     }

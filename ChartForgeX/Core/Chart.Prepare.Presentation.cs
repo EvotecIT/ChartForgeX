@@ -11,8 +11,8 @@ public sealed partial class Chart {
         view.Options = Options.PresentationView(context, captionNamesTimeZone);
         // Theme defaults per series kind resolve here, once, so every renderer reads ordinary series settings.
         var theme = context.Theme;
-        if (Series.Any(series => series.HasPresentationCallbacks || theme.HasSeriesDefaults(series.Kind)))
-            view._preparationSeries = Array.AsReadOnly(Series.Select(series => series.PrepareItemStyles().WithThemeDefaults(theme, view.Options)).ToArray());
+        if (Series.Any(series => series.HasPresentationCallbacks || theme.SeriesStyles.Count > 0 || theme.HasSeriesDefaults(series.Kind)))
+            view._preparationSeries = Array.AsReadOnly(Series.Select((series, index) => series.PrepareItemStyles().WithThemeDefaults(theme, view.Options, index)).ToArray());
         return view;
     }
 

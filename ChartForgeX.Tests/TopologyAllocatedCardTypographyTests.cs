@@ -16,9 +16,9 @@ public sealed class TopologyAllocatedCardTypographyTests {
     [InlineData("Inter, Segoe UI, system-ui, sans-serif")]
     public async Task CompactPillSubtitleRetainsReadableOrdinaryTypography(string font) {
         var theme = VisualTheme.Graphite(); theme = theme.WithTypography(new VisualTypography(font, dataLabelSize: 12));
-        var chart = TopologyChart.Create().Theme(theme).Viewport(new TopologyViewport(240, 160, 16))
-            .AddNode("region", "AMER", 50, 60, kind: TopologyNodeKind.Hub, width: 104, height: 34, subtitle: "47 sites")
-            .UpdateNode("region", n => n.DisplayMode(TopologyNodeDisplayMode.Pill).Badge(null));
+        var chart = new TopologyChart().Theme(theme).Viewport(new TopologyViewport(240, 160, 16))
+            .Node("region", "AMER", 50, 60, node => node.Kind(TopologyNodeKind.Hub).Subtitle("47 sites").Width(104).Height(34))
+            .UpdateNode("region", n => n.DisplayMode(TopologyNodeDisplayMode.Pill).Badge((string?)null));
         var options = new TopologyRenderOptions { IncludeTitle = false, IncludeLegend = false };
         var svg = chart.ToSvg(options); var xml = XDocument.Parse(svg);
         var subtitle = Assert.Single(RoleText(xml, "topology-node-subtitle"));
@@ -33,11 +33,11 @@ public sealed class TopologyAllocatedCardTypographyTests {
     [InlineData(256)]
     public async Task GeographicCalloutsRetainTheirFixedHeightText(int size) {
         var theme = VisualTheme.Graphite(); theme = theme.WithTypography(new VisualTypography("Arial", dataLabelSize: size));
-        var chart = TopologyChart.Create().Theme(theme).Viewport(new TopologyViewport(720, 420, 24))
+        var chart = new TopologyChart().Theme(theme).Viewport(new TopologyViewport(720, 420, 24))
             .LayoutMode(TopologyLayoutMode.Geographic).MapViewport(ChartMapViewport.World())
-            .AddGroup("region", "Europe", 0, 0, 100, 80, subtitle: "One site")
+            .Group("region", "Europe", 0, 0, 100, 80, node => node.Subtitle("One site"))
             .UpdateGroup("region", g => g.Longitude(10).Latitude(50))
-            .AddNode("site", "Site", 0, 0, groupId: "region").UpdateNode("site", n => n.Longitude(10).Latitude(50));
+            .Node("site", "Site", 0, 0, node => node.GroupId("region")).UpdateNode("site", n => n.Longitude(10).Latitude(50));
         var options = new TopologyRenderOptions { IncludeTitle = false, IncludeLegend = false, IncludeGroups = false, Geography = { IncludeCallouts = true } };
         var svg = chart.ToSvg(options); var xml = XDocument.Parse(svg);
         Assert.Contains(RoleText(xml, "topology-callout-title"), element => element.Value == "Europe");
@@ -85,8 +85,8 @@ public sealed class TopologyAllocatedCardTypographyTests {
     public async Task ThemeDrivenExportsFitTheCompleteBadgeAndNodeSymbol(TopologyNodeDisplayMode mode, int size) {
         var theme = VisualTheme.Graphite();
         theme = theme.WithTypography(new VisualTypography("Arial", dataLabelSize: size));
-        var chart = TopologyChart.Create().Theme(theme).Viewport(new TopologyViewport(360, 240, 16))
-            .AddNode("api", "API", 80, 60, width: 120, height: 64, symbol: "A").UpdateNode("api", n => n.DisplayMode(mode).Badge(null));
+        var chart = new TopologyChart().Theme(theme).Viewport(new TopologyViewport(360, 240, 16))
+            .Node("api", "API", 80, 60, node => node.Width(120).Height(64).Symbol("A")).UpdateNode("api", n => n.DisplayMode(mode).Badge((string?)null));
         chart.Nodes[0].Badge = "42";
         var options = new TopologyRenderOptions { IncludeTitle = false, IncludeLegend = false };
         var svg = chart.ToSvg(options);

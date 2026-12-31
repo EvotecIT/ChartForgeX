@@ -21,7 +21,7 @@ public sealed class PairedObservationClipBrowserTests {
     public async Task VisiblePairedBoundaryRetainsBothValuesAndOnePointerKeyboardIdentity(ChartSeriesKind kind, bool negative) {
         if (!Enabled) return;
         var chart = Create(kind, negative ? 1 : 100, negative ? 100 : 1);
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(), 800, 600);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(), 800, 600);
         var page = session.Page; var point = page.Locator(Point(0, 0));
         var role = kind == ChartSeriesKind.DifferenceArea ? negative ? "difference-first" : "difference-second" : "range-lower";
         var position = await page.Locator("[data-cfx-role='" + role + "']").EvaluateAsync<double[]>("""
@@ -63,14 +63,14 @@ public sealed class PairedObservationClipBrowserTests {
     [BrowserFact]
     public async Task LogarithmicRangeMidlineKeepsItsNativeCapReadout() {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(600, 380).Title("Logarithmic paired midpoint")
+        var chart = new Chart().Size(600, 380).Title("Logarithmic paired midpoint")
             .Theme(VisualTheme.Graphite()).Legend(false).DataLabels(false)
             .XAxis(x => x.Bounds(0, 1)).YAxis(y => y.Bounds(10, 1000)).YAxis(axis => axis.Scale = ChartScaleKind.Logarithmic)
             .Lines(l => l.VisualStyle(ChartLineVisualStyle.Plain()));
-        chart.AddSeries(ChartSeries.CreateRangeArea(new ChartSeriesId("paired"), "Pair", new[] { new ChartRangeBand(.5, 1, 1800) }));
+        chart.Series(ChartSeries.CreateRangeArea(new ChartSeriesId("paired"), "Pair", new[] { new ChartRangeBand(.5, 1, 1800) }));
         chart.Series[0].StrokeWidth(6).Markers(markers => markers.Enabled = false);
         var directory = Environment.GetEnvironmentVariable("CFX_BROWSER_CAPTURE_DIRECTORY");
-        var html = chart.ToInteractiveHtmlPage();
+        var html = chart.ToInteractiveHtml();
         if (!string.IsNullOrWhiteSpace(directory)) {
             var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
             await File.WriteAllTextAsync(Path.Combine(directory, "log-midline.svg"), prepared.ToSvg());
@@ -105,7 +105,7 @@ public sealed class PairedObservationClipBrowserTests {
         if (!Enabled) return;
         var chart = Create(ChartSeriesKind.DifferenceArea, 100, 1, visibleSibling: true, firstX: -.001);
         var directory = Environment.GetEnvironmentVariable("CFX_BROWSER_CAPTURE_DIRECTORY");
-        var html = chart.ToInteractiveHtmlPage();
+        var html = chart.ToInteractiveHtml();
         if (!string.IsNullOrWhiteSpace(directory)) {
             var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
             await File.WriteAllTextAsync(Path.Combine(directory, "offplot-x-cap.svg"), prepared.ToSvg());
@@ -146,7 +146,7 @@ public sealed class PairedObservationClipBrowserTests {
         var chart = Create(ChartSeriesKind.DifferenceArea, 8, 2, visibleSibling: true, firstX: -.001);
         // Keep enough endpoint ink inside the clip for a native DOM hit across browser pixel rounding.
         chart.Series[0].StrokeWidth(6);
-        var html = chart.ToInteractiveHtmlPage(options => options.Interaction.Features =
+        var html = chart.ToInteractiveHtml(options => options.Interaction.Features =
             ChartInteractionFeatures.Tooltips | ChartInteractionFeatures.Selection |
             ChartInteractionFeatures.KeyboardNavigation | ChartInteractionFeatures.Crosshair);
         var directory = Environment.GetEnvironmentVariable("CFX_BROWSER_CAPTURE_DIRECTORY");
@@ -244,7 +244,7 @@ public sealed class PairedObservationClipBrowserTests {
             await File.WriteAllTextAsync(Path.Combine(directory, "negative-" + kind + "-" + unavailable + ".svg"), prepared.ToSvg());
             await File.WriteAllBytesAsync(Path.Combine(directory, "negative-" + kind + "-" + unavailable + ".native.png"), prepared.ToPng());
         }
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(), 800, 600);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(), 800, 600);
         var page = session.Page; var point = page.Locator(Point(0, 0));
         Assert.Equal("-1", await point.GetAttributeAsync("tabindex"));
         // The source is beyond its stroke footprint; the minimum eight-unit browser hit rectangle still intersects the clip.
@@ -278,19 +278,19 @@ public sealed class PairedObservationClipBrowserTests {
     }
 
     private static Chart Create(ChartSeriesKind kind, double first, double second, bool visibleSibling = false, double firstX = .25) {
-        var chart = Chart.Create().Size(600, 380).Title("Clipped paired observations")
+        var chart = new Chart().Size(600, 380).Title("Clipped paired observations")
             .Theme(VisualTheme.Graphite()).Legend(false).DataLabels(false)
             .XAxis(x => x.Bounds(0, 1)).YAxis(y => y.Bounds(0, 10)).Lines(l => l.VisualStyle(ChartLineVisualStyle.Plain()));
         chart.Options.ClipMarksToPlot = true;
         var nextFirst = visibleSibling ? 8 : first; var nextSecond = visibleSibling ? 1 : second;
-        if (kind == ChartSeriesKind.DifferenceArea) chart.AddSeries(ChartSeries.CreateDifferenceArea(new ChartSeriesId("paired"), "Pair", new[] {
+        if (kind == ChartSeriesKind.DifferenceArea) chart.Series(ChartSeries.CreateDifferenceArea(new ChartSeriesId("paired"), "Pair", new[] {
             new ChartDifferencePoint(firstX, first, second), new ChartDifferencePoint(.75, nextFirst, nextSecond)
         }));
         else {
             var ranges = new[] { new ChartRangeBand(firstX, Math.Min(first, second), Math.Max(first, second)),
                 new ChartRangeBand(.75, Math.Min(nextFirst, nextSecond), Math.Max(nextFirst, nextSecond)) };
-            if (kind == ChartSeriesKind.RangeArea) chart.AddSeries(ChartSeries.CreateRangeArea(new ChartSeriesId("paired"), "Pair", ranges));
-            else chart.AddSeries(ChartSeries.CreateRangeBand(new ChartSeriesId("paired"), "Pair", ranges));
+            if (kind == ChartSeriesKind.RangeArea) chart.Series(ChartSeries.CreateRangeArea(new ChartSeriesId("paired"), "Pair", ranges));
+            else chart.Series(ChartSeries.CreateRangeBand(new ChartSeriesId("paired"), "Pair", ranges));
         }
         chart.Series[0].Markers(markers => markers.Enabled = false);
         return chart;

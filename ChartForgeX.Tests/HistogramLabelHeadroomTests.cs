@@ -42,8 +42,8 @@ public sealed class HistogramLabelHeadroomTests {
     [InlineData(true, false)]
     [InlineData(true, true)]
     public void SignedNearBoundaryCaptionsReserveBothLanesAfterFinalMapping(bool reversed, bool secondary) {
-        var chart = Chart.Create().ShowHeader(false).Legend(false).DataLabels()
-            .AddBar("Upper", new[] { new ChartPoint(1, 90) }).AddBar("Lower", new[] { new ChartPoint(1, -90) });
+        var chart = new Chart().ShowHeader(false).Legend(false).DataLabels()
+            .Bar("Upper", new[] { new ChartPoint(1, 90) }).Bar("Lower", new[] { new ChartPoint(1, -90) });
         var axis = secondary ? chart.Options.SecondaryYAxis : chart.Options.YAxis;
         axis.Bounds(-100, 100).Reversed(reversed);
         for (var index = 0; index < 2; index++) {
@@ -80,8 +80,8 @@ public sealed class HistogramLabelHeadroomTests {
     [Fact]
     public void MeasuringBarCaptionLanesDoesNotRepeatFormattingDuringPaintingOrDetachedExports() {
         var calls = 0;
-        var chart = Chart.Create().Axes(false).DataLabels()
-            .AddBar("Requests", ChartPoints.FromValues(3, 4))
+        var chart = new Chart().Axes(false).DataLabels()
+            .Bar("Requests", ChartPoints.FromValues(3, 4))
             .ValueFormat(ChartValueFormat.Custom(value => { calls++; return value + " requests"; }));
         var prepared = chart.Prepare(Context(ThemeMode.Light));
         Assert.Equal(2, calls);
@@ -96,7 +96,7 @@ public sealed class HistogramLabelHeadroomTests {
         var observations = ChartSeries.CreateHistogram(new ChartSeriesId("observations"), "Observations",
             new[] { .2, .4, .8, 1.2, 1.8, 2.5, 6.1, 7.5, 9 }, ChartHistogramBinLayout.FromBoundaries(new[] { 0d, 1, 3, 6, 10 }));
         foreach (var bin in observations.HistogramBins) if (bin.Count > 0) observations.PointLabel(bin.Index, bin.Count + " obs");
-        var chart = Chart.Create().XAxis(x => x.Title("Measurement")).YAxis(y => y.Title("Observation count")).DataLabels().AddSeries(observations);
+        var chart = new Chart().XAxis(x => x.Title("Measurement")).YAxis(y => y.Title("Observation count")).DataLabels().Series(observations);
         chart.Options.XAxis.Bounds(0, 10);
         return chart;
     }

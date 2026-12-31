@@ -29,14 +29,14 @@ public sealed class MermaidFinalTypographyOwnerTests {
         var theme = VisualTheme.Graphite();
         var mode = dark ? ThemeMode.Dark : ThemeMode.Light;
         theme = theme.WithFontFamily("Arial"); theme = theme.Configure(builder => { builder.Typography = new VisualTypography(family: builder.Typography.Family, titleSize: builder.Typography.TitleSize, subtitleSize: builder.Typography.SubtitleSize, axisSize: builder.Typography.AxisSize, legendSize: builder.Typography.LegendSize, dataLabelSize: fontSize, axisTitleSize: builder.Typography.AxisTitleSize, scalarValueSize: builder.Typography.ScalarValueSize, centerValueSize: builder.Typography.CenterValueSize, monospaceFamily: builder.Typography.MonospaceFamily); });
-        var map = WardleyMapBlock.Create().Size(width, 320).Theme(theme).ThemeMode(mode);
+        var map = new WardleyMapBlock().Size(width, 320).Theme(theme).ThemeMode(mode);
         map.Options.HostOwnsFrame = hostOwnsFrame;
-        map.AddNode("api", "API", .5, .5);
-        map.AddAnnotation(1, "", 1, 1);
-        map.AddAnnotation(2, "", 1, 0);
-        map.AddAnnotation(3, "", 0, 1);
-        map.AddAnnotation(4, "", 0, 0);
-        map.AddAnnotation(5, "", 0, .125);
+        map.Node("api", "API", .5, .5);
+        map.Annotation(1, "", 1, 1);
+        map.Annotation(2, "", 1, 0);
+        map.Annotation(3, "", 0, 1);
+        map.Annotation(4, "", 0, 0);
+        map.Annotation(5, "", 0, .125);
         var svg = map.ToSvg(); var png = map.ToPng();
         await Capture(svg, png, "wardley-boundary-" + fontSize + "-" + width + "-" + hostOwnsFrame + "-" + dark, width, 320);
         var circles = XDocument.Parse(svg).Descendants().Where(e => (string?)e.Attribute("data-cfx-role") == "wardley-annotation").ToArray();
@@ -86,10 +86,10 @@ public sealed class MermaidFinalTypographyOwnerTests {
     [InlineData(360, 320, ChartDataLabelPlacement.Inside, true)]
     [InlineData(760, 420, ChartDataLabelPlacement.Inside, true)]
     public async Task OversizedPieCaptionsFitTheirNativePlacement(int width, int height, ChartDataLabelPlacement placement, bool donut) {
-        var chart = Chart.Create().Size(width, height).Legend(false).ShowHeader(false)
+        var chart = new Chart().Size(width, height).Legend(false).ShowHeader(false)
             .XLabels("Saved", "Failed");
         var points = new[] { new ChartPoint(1, 8), new ChartPoint(2, 2) };
-        if (donut) chart.AddDonut("Results", points); else chart.AddPie("Results", points);
+        if (donut) chart.Donut("Results", points); else chart.Pie("Results", points);
         chart.Options.DataLabels.Visible = true; chart.Options.DataLabels.Placement = placement;
         chart.Options.DataLabelStyle.FontFamily("Arial").FontSize(256);
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
@@ -158,12 +158,12 @@ public sealed class MermaidFinalTypographyOwnerTests {
     [InlineData(TopologyEdgeRouting.Curved)]
     [InlineData(TopologyEdgeRouting.Straight)]
     public async Task EndpointCaptionsReserveTheirPaintedRouteBounds(TopologyEdgeRouting routing) {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(420, 220, 20)).Legend((TopologyLegend?)null)
-            .AddNode("source", "Source", 40, 90, width: 60, height: 40)
-            .AddNode("target", "Target", 320, 90, width: 60, height: 40)
-            .AddNodePort("source", "top", TopologyEdgePort.Top)
-            .AddNodePort("target", "top", TopologyEdgePort.Top)
-            .AddEdge("route", "source", "target", routing: routing)
+        var chart = new TopologyChart().Viewport(new TopologyViewport(420, 220, 20)).Legend((TopologyLegend?)null)
+            .Node("source", "Source", 40, 90, n => n.Width(60).Height(40))
+            .Node("target", "Target", 320, 90, n => n.Width(60).Height(40))
+            .NodePort("source", "top", TopologyEdgePort.Top)
+            .NodePort("target", "top", TopologyEdgePort.Top)
+            .Edge("route", "source", "target", n => n.Routing(routing))
             .UpdateEdge("route", e => e.SourcePortId("top").TargetPortId("top"))
             .UpdateEdge("route", e => e.SourceLabel("outgoing records").TargetLabel("incoming records"));
         var prepared = chart.Prepare(new TopologyRenderOptions { IncludeLegend = false, IncludeNodeLabels = false });

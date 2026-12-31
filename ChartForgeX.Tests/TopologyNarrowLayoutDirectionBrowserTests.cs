@@ -12,11 +12,11 @@ public sealed class TopologyNarrowLayoutDirectionBrowserTests {
     [BrowserFact]
     public async Task ExportAndPrint_NarrowVariantOnAPhone_UseTheAuthoredDrawing() {
         if (!Enabled) return;
-        var chart = TopologyChart.Create().Id("narrow-export").Viewport(new TopologyViewport(960, 360)).Legend((TopologyLegend?)null)
+        var chart = new TopologyChart().Id("narrow-export").Viewport(new TopologyViewport(960, 360)).Legend((TopologyLegend?)null)
             .LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(TopologyLayoutDirection.LeftToRight)
-            .AddAutoNode("admins", "Administrators").AddAutoNode("internal", "Internal networks")
-            .AddAutoNode("dc", "Domain controllers").AddAutoNode("ca", "Certificate authorities")
-            .AddEdge("a-dc", "admins", "dc", "RDP").AddEdge("i-dc", "internal", "dc", "LDAP").AddEdge("i-ca", "internal", "ca", "RPC");
+            .Node("admins", "Administrators").Node("internal", "Internal networks")
+            .Node("dc", "Domain controllers").Node("ca", "Certificate authorities")
+            .Edge("a-dc", "admins", "dc", "RDP").Edge("i-dc", "internal", "dc", "LDAP").Edge("i-ca", "internal", "ca", "RPC");
         var options = new TopologyRenderOptions { FitContentToViewport = true, IncludeLegend = false, Html = { ViewportControls = true, ExportControls = true } };
         options.Html.NarrowLayoutDirection = TopologyLayoutDirection.TopToBottom;
         await using var session = await OpenAsync(new HtmlInteractiveTopologyRenderer().RenderPage(chart, options), 390, 850);
@@ -38,16 +38,16 @@ public sealed class TopologyNarrowLayoutDirectionBrowserTests {
     [BrowserFact]
     public async Task NarrowVariant_WideCardsOnAPhone_KeepsLabelsReadable() {
         if (!Enabled) return;
-        var chart = TopologyChart.Create().Id("narrow-text").Viewport(new TopologyViewport(960, 680, 24)).Legend((TopologyLegend?)null)
+        var chart = new TopologyChart().Id("narrow-text").Viewport(new TopologyViewport(960, 680, 24)).Legend((TopologyLegend?)null)
             .LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(TopologyLayoutDirection.LeftToRight);
         foreach (var (id, name) in new[] { ("admins", "Administrators"), ("internal", "Internal networks"), ("other", "Other addresses") }) {
-            chart.AddAutoNode(id, name, width: 200, height: 56);
+            chart.Node(id, name, n => n.Width(200).Height(56));
         }
         foreach (var (id, name) in new[] { ("dc", "Domain controllers"), ("ca", "Certificate authorities"), ("sync", "Directory sync"), ("mail", "Mail servers") }) {
-            chart.AddAutoNode(id, name, width: 240, height: 64);
-            chart.AddEdge("admins-" + id, "admins", id, "RDP, WinRM", routing: TopologyEdgeRouting.Curved);
+            chart.Node(id, name, n => n.Width(240).Height(64));
+            chart.Edge("admins-" + id, "admins", id, "RDP, WinRM", n => n.Routing(TopologyEdgeRouting.Curved));
         }
-        chart.AddEdge("internal-dc", "internal", "dc", "LDAP", routing: TopologyEdgeRouting.Curved).AddEdge("other-mail", "other", "mail", "SMTP", routing: TopologyEdgeRouting.Curved);
+        chart.Edge("internal-dc", "internal", "dc", "LDAP", n => n.Routing(TopologyEdgeRouting.Curved)).Edge("other-mail", "other", "mail", "SMTP", n => n.Routing(TopologyEdgeRouting.Curved));
         var options = new TopologyRenderOptions {
             NodeDisplayMode = TopologyNodeDisplayMode.Card, FitContentToViewport = true, IncludeLegend = false, LayeredRankSpacing = 360, LayeredNodeSpacing = 36,
             KeepEdgeLabelsOnRoute = true, Html = { ViewportControls = true }
@@ -71,7 +71,7 @@ public sealed class TopologyNarrowLayoutDirectionBrowserTests {
         options.Html.ScenarioUrlState = true;
         options.Html.ScenarioControls = true;
         options.Html.NarrowLayoutDirection = TopologyLayoutDirection.TopToBottom;
-        return TopologyScenarioPlaybackTests.ReplicationChart().ToInteractiveHtmlPage(options);
+        return TopologyScenarioPlaybackTests.ReplicationChart().ToInteractiveHtml(options);
     }
 
     [BrowserTheory]

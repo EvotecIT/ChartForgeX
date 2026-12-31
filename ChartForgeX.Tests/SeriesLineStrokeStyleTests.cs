@@ -85,8 +85,8 @@ public sealed class SeriesLineStrokeStyleTests {
         var points = new[] { new ChartPoint(1, 30), new ChartPoint(2, 60), new ChartPoint(3, 40) };
         var series = ChartSeries.CreateLine(new ChartSeriesId("signal"), "Signal", points, Fill)
             .StrokeWidth(9).StrokeStyle(new ChartStrokeStyle(Stroke, 4, .5, new[] { 7d, 13d }));
-        var chart = Chart.Create().Size(420, 300).ShowHeader(false).Legend(false).DataLabels(false).AddSeries(series)
-            .AddSeries(ChartSeries.CreateLine(new ChartSeriesId("other"), "Other", points, Fill));
+        var chart = new Chart().Size(420, 300).ShowHeader(false).Legend(false).DataLabels(false).Series(series)
+            .Series(ChartSeries.CreateLine(new ChartSeriesId("other"), "Other", points, Fill));
         var context = VisualExportRequest.ForChart(chart).Context;
         var prepared = chart.PrepareVisibility(context, new ChartVisibilityView(new[] { ChartVisibilityTarget.Series(new ChartSeriesId("other")) }, layout: ChartVisibilityLayout.Reflow));
         var line = Assert.IsType<VisualScenePath>(Foreground(prepared, "line"));
@@ -117,8 +117,8 @@ public sealed class SeriesLineStrokeStyleTests {
 
     [Fact]
     public void DecodedNativePngAndSvgRasterAgreeOnTranslucentDashCoverageAndGaps() {
-        var chart = Chart.Create().Size(420, 90).Sparkline().YAxis(y => y.Bounds(0, 100)).Lines(l => l.VisualStyle(ChartLineVisualStyle.Plain()))
-            .AddLine("Signal", new[] { new ChartPoint(0, 50), new ChartPoint(100, 50) }, Fill);
+        var chart = new Chart().Size(420, 90).Sparkline().YAxis(y => y.Bounds(0, 100)).Lines(l => l.VisualStyle(ChartLineVisualStyle.Plain()))
+            .Line("Signal", new[] { new ChartPoint(0, 50), new ChartPoint(100, 50) }, Fill);
         var series = chart.Series[0].MarkerRadius(0).StrokeStyle(new ChartStrokeStyle(Stroke, 4, .5, new[] { 9d, 15d }));
         var prepared = Prepare(chart);
         var path = Assert.IsType<VisualScenePath>(Foreground(prepared, "line"));
@@ -166,28 +166,28 @@ public sealed class SeriesLineStrokeStyleTests {
     private static PreparedVisual Prepare(Chart chart) => chart.Prepare(VisualExportRequest.ForChart(chart).Context);
 
     private static Chart Create(ChartSeriesKind kind) {
-        var chart = Chart.Create().Size(420, 300).ShowHeader(false).Legend(false).DataLabels(false)
+        var chart = new Chart().Size(420, 300).ShowHeader(false).Legend(false).DataLabels(false)
             .Lines(l => l.VisualStyle(ChartLineVisualStyle.Plain()));
         var points = new[] { new ChartPoint(1, 30), new ChartPoint(2, 60), new ChartPoint(3, 40), new ChartPoint(4, 70) };
         var ranges = new[] { new ChartRangeBand(1, 20, 50), new ChartRangeBand(2, 35, 70), new ChartRangeBand(3, 25, 60) };
         switch (kind) {
-            case ChartSeriesKind.Line: chart.AddLine("Series", points, Fill); break;
-            case ChartSeriesKind.StepLine: chart.AddStepLine("Series", points, Fill); break;
-            case ChartSeriesKind.Area: chart.AddArea("Series", points, Fill); break;
-            case ChartSeriesKind.StepArea: chart.AddStepArea("Series", points, Fill); break;
-            case ChartSeriesKind.StackedArea: chart.AddStackedArea("Series", points, Fill); break;
-            case ChartSeriesKind.RangeBand: chart.AddRangeBand("Series", ranges, Fill); break;
-            case ChartSeriesKind.RangeArea: chart.AddRangeArea("Series", ranges, Fill); break;
+            case ChartSeriesKind.Line: chart.Line("Series", points, Fill); break;
+            case ChartSeriesKind.StepLine: chart.StepLine("Series", points, Fill); break;
+            case ChartSeriesKind.Area: chart.Area("Series", points, Fill); break;
+            case ChartSeriesKind.StepArea: chart.StepArea("Series", points, Fill); break;
+            case ChartSeriesKind.StackedArea: chart.StackedArea("Series", points, Fill); break;
+            case ChartSeriesKind.RangeBand: chart.RangeBand("Series", ranges, Fill); break;
+            case ChartSeriesKind.RangeArea: chart.RangeArea("Series", ranges, Fill); break;
             case ChartSeriesKind.DifferenceArea:
-                chart.AddDifferenceArea("Series", new[] { new ChartDifferencePoint(1, 30, 50), new ChartDifferencePoint(2, 60, 40), new ChartDifferencePoint(3, 40, 70) }, Fill); break;
-            case ChartSeriesKind.Radar: chart.AddRadar("Series", points, Fill); break;
-            case ChartSeriesKind.Polar: chart.AddPolar("Series", points, Fill); break;
-            case ChartSeriesKind.Slope: chart.AddSlope("Series", points, Fill); break;
-            case ChartSeriesKind.TrendLine: chart.AddTrendLine("Series", points, Fill); break;
-            case ChartSeriesKind.Dumbbell: chart.AddDumbbell("Series", new[] { new ChartDumbbell(1, 20, 65), new ChartDumbbell(2, 35, 80) }, Fill); break;
-            case ChartSeriesKind.Lollipop: chart.AddLollipop("Series", points, Fill); break;
-            case ChartSeriesKind.ErrorBar: chart.AddErrorBar("Series", new[] { new ChartErrorBar(2, 50, new ChartErrorBounds(1, 3), new ChartErrorBounds(30, 70)) }, Fill); break;
-            case ChartSeriesKind.BoxPlot: chart.AddBoxPlot("Series", new[] { new ChartBoxPlot(1, 10, 25, 45, 60, 80) }, Fill); break;
+                chart.DifferenceArea("Series", new[] { new ChartDifferencePoint(1, 30, 50), new ChartDifferencePoint(2, 60, 40), new ChartDifferencePoint(3, 40, 70) }, Fill); break;
+            case ChartSeriesKind.Radar: chart.Radar("Series", points, Fill); break;
+            case ChartSeriesKind.Polar: chart.Polar("Series", points, Fill); break;
+            case ChartSeriesKind.Slope: chart.Slope("Series", points, Fill); break;
+            case ChartSeriesKind.TrendLine: chart.TrendLine("Series", points, Fill); break;
+            case ChartSeriesKind.Dumbbell: chart.Dumbbell("Series", new[] { new ChartDumbbell(1, 20, 65), new ChartDumbbell(2, 35, 80) }, Fill); break;
+            case ChartSeriesKind.Lollipop: chart.Lollipop("Series", points, Fill); break;
+            case ChartSeriesKind.ErrorBar: chart.ErrorBar("Series", new[] { new ChartErrorBar(2, 50, new ChartErrorBounds(1, 3), new ChartErrorBounds(30, 70)) }, Fill); break;
+            case ChartSeriesKind.BoxPlot: chart.BoxPlot("Series", new[] { new ChartBoxPlot(1, 10, 25, 45, 60, 80) }, Fill); break;
             default: throw new ArgumentOutOfRangeException(nameof(kind));
         }
         return chart;

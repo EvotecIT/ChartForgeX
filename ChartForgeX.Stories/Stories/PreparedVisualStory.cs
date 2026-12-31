@@ -220,7 +220,7 @@ public sealed partial class PreparedVisualStory {
     }
 
     private static VisualStory Capture(VisualStory story, out long assetBytes) {
-        var copy = VisualStory.Create(story.Title).Size(story.Width, story.Height).Theme(story.Theme).ThemeMode(story.ThemeMode).Style(story.Style.Clone());
+        var copy = new VisualStory(story.Title).Size(story.Width, story.Height).Theme(story.Theme).ThemeMode(story.ThemeMode).Style(story.Style.Clone());
         copy.ReflowPanels(story.ReflowPanels);
         if (story.Description.Length > 0) copy.Description(story.Description);
         var surfaces = new Dictionary<VisualStorySurface, VisualStorySurface>();

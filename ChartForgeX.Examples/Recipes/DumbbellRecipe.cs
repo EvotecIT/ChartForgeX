@@ -8,6 +8,6 @@ public static class DumbbellRecipe {
         var changes = Enumerable.Range(1, count).Select(index => new ChartDumbbell(index, 20 + index * 2, 40 + index * 3));
         var change = ChartSeries.CreateDumbbell(new ChartSeriesId("change"), "Change", changes);
         if (variant != "sparse") change.PointLabel(2, "Premium regional service capacity").ShowDataLabels(true);
-        return Chart.Create().XLabels("Standard", "Express", "Premium", "Bulk", "Return").AddSeries(change);
+        return new Chart().XLabels("Standard", "Express", "Premium", "Bulk", "Return").Series(change);
     }
 }

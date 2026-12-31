@@ -35,7 +35,7 @@ public sealed partial class InteractiveTooltipPositionBrowserTests {
         await using var session = await OpenAsync("<html><body></body></html>", 950, 760);
         var page = session.Page;
         await InstallListenerProbeAsync(page);
-        await page.SetContentAsync(Observations(false).ToInteractiveHtmlPage(options => {
+        await page.SetContentAsync(Observations(false).ToInteractiveHtml(options => {
             options.Tooltip.Position.Anchor = anchor;
             options.Tooltip.Position.Placements = new[] { HtmlChartTooltipPlacement.BottomRight };
             options.Tooltip.Mode = HtmlChartTooltipMode.Single;

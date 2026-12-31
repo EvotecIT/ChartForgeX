@@ -48,7 +48,7 @@ public static class TopologyScenarioStoryExtensions {
                 " steps; a story holds at most " + MaximumSteps.ToString(CultureInfo.InvariantCulture) + ". Split the scenario.", nameof(scenarioId));
         }
 
-        var story = VisualStory.Create(chart.Title is { Length: > 0 } title ? title + " · " + resolved.Label : resolved.Label)
+        var story = new VisualStory(chart.Title is { Length: > 0 } title ? title + " · " + resolved.Label : resolved.Label)
             .Description(string.IsNullOrWhiteSpace(resolved.Scenario.Description) ? resolved.Label : resolved.Scenario.Description!.Trim());
         PreparedTopology? first = null;
         var digits = resolved.Steps.Count.ToString(CultureInfo.InvariantCulture).Length;

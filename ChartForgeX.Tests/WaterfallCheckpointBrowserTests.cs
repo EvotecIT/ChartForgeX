@@ -62,7 +62,7 @@ public sealed class WaterfallCheckpointBrowserTests {
             await File.WriteAllTextAsync(Path.Combine(capture, name + ".native.svg"), prepared.ToSvg());
             await File.WriteAllBytesAsync(Path.Combine(capture, name + ".native.png"), prepared.ToPng());
         }
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(), width + 24, 540);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(), width + 24, 540);
         var page = session.Page; var errors = new List<string>(); page.PageError += (_, error) => errors.Add(error);
         var fontDirectory = Path.GetDirectoryName(chart.Options.Raster.FontPath)!;
         await page.AddStyleTagAsync(new PageAddStyleTagOptions { Content =
@@ -222,11 +222,11 @@ public sealed class WaterfallCheckpointBrowserTests {
 
     private static Chart Create(int width, bool dark, bool horizontal, double? opening) {
         var sign = opening < 0 ? -1 : 1;
-        var chart = Chart.Create().Size(width, 440).Title(opening.HasValue ? "Waterfall opening balance" : "Waterfall checkpoints")
+        var chart = new Chart().Size(width, 440).Title(opening.HasValue ? "Waterfall opening balance" : "Waterfall checkpoints")
             .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light).FontFamily("Carlito")
             .Legend(l => l.ShowPoints()).DataLabels().DataLabels(d => d.Placement(ChartDataLabelPlacement.Inside)).Bars(b => b.Style(ChartBarStyle.Flat))
             .XLabels("Open", "Adjust", "Stage", "Cost", "Costs", "Recover", "Balance", "Late", "Late sum")
-            .AddSeries(ChartSeries.CreateWaterfall(new ChartSeriesId("movement"), "Movement", new[] {
+            .Series(ChartSeries.CreateWaterfall(new ChartSeriesId("movement"), "Movement", new[] {
                 opening.HasValue ? ChartWaterfallItem.OpeningBalance(1, opening.Value) : ChartWaterfallItem.Delta(1, 120),
                 ChartWaterfallItem.Delta(2, -30 * sign), ChartWaterfallItem.Subtotal(3),
                 ChartWaterfallItem.Delta(4, -130 * sign), ChartWaterfallItem.Subtotal(5), ChartWaterfallItem.Delta(6, 70 * sign),

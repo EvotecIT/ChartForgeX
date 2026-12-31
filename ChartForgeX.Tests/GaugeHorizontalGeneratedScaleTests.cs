@@ -22,7 +22,7 @@ public sealed class GaugeHorizontalGeneratedScaleTests {
         FontRegistry.Register(family, Path.Combine(fonts, "Carlito-Bold.ttf"), 700);
         var targets = new[] { new ChartGaugeTarget(1800, "Baseline"), new ChartGaugeTarget(9500, "Expected"),
             new ChartGaugeTarget(10500, "Goal"), new ChartGaugeTarget(19000, "Limit") };
-        var chart = Chart.Create().AddSeries(ChartSeries.CreateGauge(new ChartSeriesId("capacity"), "Capacity",
+        var chart = new Chart().Series(ChartSeries.CreateGauge(new ChartSeriesId("capacity"), "Capacity",
                 new ChartGaugeValue(12500.125, 0, 20000, targets)))
             .ValueFormat(ChartValueFormat.Number("0.000", CultureInfo.InvariantCulture))
             .Gauge(options => { options.Form = ChartGaugeForm.Linear; options.TickCount = 11; options.Caption = "Processed requests"; });

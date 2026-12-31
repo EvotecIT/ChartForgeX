@@ -13,8 +13,8 @@ namespace ChartForgeX.Tests;
 public sealed class HtmlAnnotationIdentityTests {
     [Fact]
     public void HtmlCatalogMatchesTheDetachedNativeBindingsWithoutChangingAnonymousSections() {
-        var chart = Create().AddHorizontalLine(new ChartAnnotationId("warning: β \"quoted\""), 4, "Limit")
-            .AddVerticalBand(new ChartAnnotationId("range"), 1, 2, "Limit").AddVerticalLine(2, "Limit");
+        var chart = Create().HorizontalLine(new ChartAnnotationId("warning: β \"quoted\""), 4, "Limit")
+            .VerticalBand(new ChartAnnotationId("range"), 1, 2, "Limit").VerticalLine(2, "Limit");
         var section = new HtmlInteractiveChartRenderer().PrepareSection(chart);
         using var metadata = PreparedMetadata(section.Html);
         var annotations = metadata.RootElement.GetProperty("annotations").EnumerateArray().ToArray();
@@ -28,22 +28,22 @@ public sealed class HtmlAnnotationIdentityTests {
         }
         chart.ClearAnnotations();
         Assert.Equal(2, section.PreparedVisual.Scene.Annotations.Count);
-        using var fresh = PreparedMetadata(new HtmlInteractiveChartRenderer().PrepareSection(Create().AddHorizontalLine(4, "Limit")).Html);
+        using var fresh = PreparedMetadata(new HtmlInteractiveChartRenderer().PrepareSection(Create().HorizontalLine(4, "Limit")).Html);
         Assert.False(fresh.RootElement.TryGetProperty("annotations", out _));
     }
 
     [Fact]
     public void TypedScenarioUsesTheNativeFormatterAndSurvivesDashboardCloning() {
         var id = new ChartAnnotationId("annotation-0");
-        var chart = Create().AddHorizontalLine(id, 4, "Limit").AddVerticalLine(2, "Limit");
+        var chart = Create().HorizontalLine(id, 4, "Limit").VerticalLine(2, "Limit");
         var native = new HtmlInteractiveChartRenderer().PrepareSection(chart).PreparedVisual.Scene.Annotations.Single();
         var scenario = new ChartInteractionScenario { Id = "thresholds", Label = "Thresholds" };
-        scenario.AddAnnotationStep(id).AddAnnotationStep("Limit");
+        scenario.AnnotationStep(id).AnnotationStep("Limit");
         Assert.Equal(native.SourceId, scenario.Steps[0].TargetId);
         Assert.Equal("Limit", scenario.Steps[1].TargetId);
-        Assert.Throws<InvalidOperationException>(() => scenario.AddAnnotationStep(default(ChartAnnotationId)));
+        Assert.Throws<InvalidOperationException>(() => scenario.AnnotationStep(default(ChartAnnotationId)));
         Assert.Equal(2, scenario.Steps.Count);
-        var page = new[] { chart, Create().AddVerticalLine(id, 2, "Translated") }.ToInteractiveHtmlDashboardPage(options => {
+        var page = new[] { chart, Create().VerticalLine(id, 2, "Translated") }.ToInteractiveHtmlDashboard(options => {
             options.Interaction.Features = ChartInteractionFeatures.Scenarios;
             options.Interaction.Scenarios.Add(scenario);
         });
@@ -57,7 +57,7 @@ public sealed class HtmlAnnotationIdentityTests {
         }
     }
 
-    private static Chart Create() => Chart.Create().AddLine("Readings", new[] { new ChartPoint(0, 2), new ChartPoint(3, 8) });
+    private static Chart Create() => new Chart().Line("Readings", new[] { new ChartPoint(0, 2), new ChartPoint(3, 8) });
     private static JsonDocument PreparedMetadata(string html) => JsonDocument.Parse(WebUtility.HtmlDecode(
         Regex.Match(html, "data-cfx-prepared-chart=\"([^\"]+)\"").Groups[1].Value));
 }

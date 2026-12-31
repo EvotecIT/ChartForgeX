@@ -12,8 +12,8 @@ using ChartForgeX.VisualArtifacts;
 internal static class Program {
     private static void Main() {
         Directory.CreateDirectory("ordered-filter-output");
-        var model = Chart.Create().Size(160, 120).ShowHeader(false).Legend(false).Axes(false).ShowGrid(false).ClipMarksToPlot(false).DataLabels(false)
-            .AddLine("Source", new[] { new ChartPoint(0, 2), new ChartPoint(1, 5) });
+        var model = new Chart().Size(160, 120).ShowHeader(false).Legend(false).Axes(false).ShowGrid(false).ClipMarksToPlot(false).DataLabels(false)
+            .Line("Source", new[] { new ChartPoint(0, 2), new ChartPoint(1, 5) });
         var context = new VisualRenderContext(new VisualLayoutOptions(new VisualSize(160, 120), 12), frame: new VisualFrame(showLegend: false, transparentBackground: true));
         var source = model.Prepare(context);
         var options = new VisualSvgOptions(effectProfile: VisualSvgEffectProfile.NativeFilters);

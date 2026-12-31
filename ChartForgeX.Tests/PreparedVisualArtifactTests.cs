@@ -38,13 +38,13 @@ public sealed class PreparedVisualArtifactTests {
         Assert.Same(prepared, artifact.Model);
         Assert.Equal(PaintGeometry(prepared.ToSvg()), PaintGeometry(artifact.ToSvg()));
         Assert.Equal(prepared.ToPng(), artifact.ToPng());
-        Assert.Contains(artifact.ToSvg(new VisualArtifactRenderOptions { EmbedProductFonts = true }), artifact.ToHtmlPage());
-        Assert.Contains("<html lang=\"pl-PL\">", artifact.ToHtmlPage());
-        Assert.DoesNotContain("<script", artifact.ToHtmlPage());
-        Assert.Contains("-webkit-font-smoothing:antialiased", artifact.ToHtmlPage());
-        Assert.Contains("text-rendering:geometricPrecision", artifact.ToHtmlPage());
-        Assert.Contains("overflow:visible", artifact.ToHtmlPage());
-        Assert.Contains("@media print", artifact.ToHtmlPage());
+        Assert.Contains(artifact.ToSvg(new VisualArtifactRenderOptions { EmbedProductFonts = true }), artifact.ToHtml());
+        Assert.Contains("<html lang=\"pl-PL\">", artifact.ToHtml());
+        Assert.DoesNotContain("<script", artifact.ToHtml());
+        Assert.Contains("-webkit-font-smoothing:antialiased", artifact.ToHtml());
+        Assert.Contains("text-rendering:geometricPrecision", artifact.ToHtml());
+        Assert.Contains("overflow:visible", artifact.ToHtml());
+        Assert.Contains("@media print", artifact.ToHtml());
         Assert.Equal(320, artifact.NaturalSize!.Value.Width);
         Assert.Equal(200, artifact.NaturalSize.Value.Height);
         Assert.True(artifact.PreserveNaturalSize);
@@ -88,7 +88,7 @@ public sealed class PreparedVisualArtifactTests {
         Assert.Contains("aria-label=\"Host accessible name\"", artifact.ToSvg());
         Assert.Contains("Host description", artifact.ToSvg());
         Assert.Contains("lang=\"de-DE\"", artifact.ToSvg());
-        Assert.Contains("<html lang=\"de-DE\">", artifact.ToHtmlPage());
+        Assert.Contains("<html lang=\"de-DE\">", artifact.ToHtml());
         Assert.Equal(png, artifact.ToPng());
         Assert.NotEqual("Host region label", prepared.Regions[0].Label);
 
@@ -176,7 +176,7 @@ public sealed class PreparedVisualArtifactTests {
 
     private static (PreparedVisual Prepared, VisualArtifactInterchangeEnvelope Semantics) CreateDiagram(bool topology) {
         if (topology) {
-            var chart = TopologyChart.Create().Viewport(new TopologyViewport(640, 400));
+            var chart = new TopologyChart().Viewport(new TopologyViewport(640, 400));
             chart.Id = "native-topology";
             chart.Title = "Service dependency";
             chart.LayoutMode = TopologyLayoutMode.Manual;
@@ -187,8 +187,8 @@ public sealed class PreparedVisualArtifactTests {
             var semantics = chart.ToVisualArtifact().ToInterchangeEnvelope();
             return (chart.Prepare(DiagramContext(semantics)), semantics);
         }
-        var sequence = SequenceArtifact.Create("native-sequence").Title("Service request").Width(640).Height(400)
-            .AddParticipant("api", "API").AddParticipant("worker", "Worker").AddMessage("api", "worker", "request");
+        var sequence = new SequenceArtifact("native-sequence").Title("Service request").Width(640).Height(400)
+            .Participant("api", "API").Participant("worker", "Worker").Message("api", "worker", "request");
         sequence.Accessibility.TextAlternative("Service request", "API calls worker.");
         var envelope = sequence.ToVisualArtifact().ToInterchangeEnvelope();
         return (sequence.Prepare(DiagramContext(envelope)), envelope);
@@ -198,9 +198,9 @@ public sealed class PreparedVisualArtifactTests {
         layout: new VisualLayoutOptions(new VisualSize(semantics.Width!.Value, semantics.Height!.Value)),
         frame: new VisualFrame(showLegend: false));
 
-    private static Chart CreateChart() => Chart.Create().Title("CPU load")
+    private static Chart CreateChart() => new Chart().Title("CPU load")
         .Accessibility(accessibility => accessibility.TextAlternative("CPU load", "Synthetic CPU utilization.", "pl-PL"))
-        .AddLine("CPU", new[] { new ChartPoint(0, 20), new ChartPoint(1, 35), new ChartPoint(2, 28) });
+        .Line("CPU", new[] { new ChartPoint(0, 20), new ChartPoint(1, 35), new ChartPoint(2, 28) });
 
     private static VisualRenderContext Context() => new(
         layout: new VisualLayoutOptions(new VisualSize(320, 200), padding: 16),

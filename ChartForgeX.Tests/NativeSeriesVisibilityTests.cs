@@ -97,7 +97,7 @@ public sealed class NativeSeriesVisibilityTests {
             new ChartVisibilityView(new[] { new ChartSeriesId("observed") })), 3));
         var rejected = NativeSeriesVisibilityDefaultControls.Model("mixed");
         Assert.Throws<ArgumentException>(() => rejected.PrepareVisibility(VisualExportRequest.ForChart(rejected).Context, new ChartVisibilityView(new[] { new ChartSeriesId("unknown") })));
-        Assert.Throws<NotSupportedException>(() => Chart.Create().AddLine("Automatic", ChartPoints.FromValues(1, 2, 3)).PrepareVisibility(context, new ChartVisibilityView()));
+        Assert.Throws<NotSupportedException>(() => new Chart().Line("Automatic", ChartPoints.FromValues(1, 2, 3)).PrepareVisibility(context, new ChartVisibilityView()));
         Assert.Throws<ArgumentException>(() => new ChartVisibilityView(new[] { new ChartSeriesId("same"), new ChartSeriesId("same") }));
     }
     [Theory, InlineData(390, true), InlineData(760, false)]

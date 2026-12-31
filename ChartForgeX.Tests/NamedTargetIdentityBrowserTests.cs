@@ -20,7 +20,7 @@ public sealed class NamedTargetIdentityBrowserTests {
             Model("shared-A", "Source"), Model("shared-A", "Intended peer"),
             Model("unrelated-B", "Unrelated explicit peer"), Model(null, "Unrelated automatic peer")
         };
-        var html = charts.ToInteractiveHtmlDashboardPage(options => {
+        var html = charts.ToInteractiveHtmlDashboard(options => {
             options.Columns = 2;
             options.Interaction.GroupName = "named-target-series-ownership";
             options.Interaction.Features = ChartInteractionFeatures.Tooltips | ChartInteractionFeatures.Selection
@@ -165,8 +165,8 @@ public sealed class NamedTargetIdentityBrowserTests {
     private static Chart Model(string? seriesId, string name) {
         var nodes = new[] { new ChartNode("north", "North"), new ChartNode("south", "South") };
         var links = new[] { new ChartFlowLink("flow", "north", "south", 7) };
-        var chart = Chart.Create().Size(560, 300).ShowHeader(false).Legend(false);
-        return seriesId is null ? chart.AddSankey(name, nodes, links)
-            : chart.AddSeries(ChartSeries.CreateSankey(new ChartSeriesId(seriesId), name, nodes, links));
+        var chart = new Chart().Size(560, 300).ShowHeader(false).Legend(false);
+        return seriesId is null ? chart.Sankey(name, nodes, links)
+            : chart.Series(ChartSeries.CreateSankey(new ChartSeriesId(seriesId), name, nodes, links));
     }
 }

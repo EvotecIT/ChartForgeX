@@ -31,7 +31,7 @@ public sealed class PngRenderPathTests {
 
     [Fact]
     public void DirectGridPngMatchesThePreparedVisualWithAllItsMetadata() {
-        var grid = ChartGrid.Create().Columns(2).Title("Panels").Add(Create("box-plot")).Add(Create("scatter-states"));
+        var grid = new ChartGrid().Columns(2).Title("Panels").Add(Create("box-plot")).Add(Create("scatter-states"));
         var request = VisualExportRequest.ForGrid(grid);
         Assert.Equal(grid.Prepare(request.Context).ToPng(request.RasterOptions), grid.ToPng());
     }
@@ -69,41 +69,41 @@ public sealed class PngRenderPathTests {
     }
 
     private static Chart Create(string name) {
-        var chart = Chart.Create().Size(480, 300).Title("Requests");
+        var chart = new Chart().Size(480, 300).Title("Requests");
         var points = Enumerable.Range(0, 24).Select(i => new ChartPoint(i, 20 + i * 7 % 13)).ToArray();
         switch (name) {
             case "line":
-                return chart.AddLine("First", points).AddLine("Second", points.Select(point => new ChartPoint(point.X, 40 - point.Y)));
+                return chart.Line("First", points).Line("Second", points.Select(point => new ChartPoint(point.X, 40 - point.Y)));
             case "line-states":
                 points[3] = points[3].WithMarkOptions(new ChartMarkOptions(selected: true));
-                chart.AddLine("Marked", points);
+                chart.Line("Marked", points);
                 chart.Series[0].PointColor(5, ChartColor.FromRgb(200, 30, 30));
                 return chart;
             case "dense-line":
-                return chart.AddLine("Dense", Enumerable.Range(0, 9_000).Select(i => new ChartPoint(i, 20 + i * 7 % 13)));
+                return chart.Line("Dense", Enumerable.Range(0, 9_000).Select(i => new ChartPoint(i, 20 + i * 7 % 13)));
             case "scatter-states":
                 points[3] = points[3].WithMarkOptions(new ChartMarkOptions(selected: true));
                 points[9] = points[9].WithMarkOptions(new ChartMarkOptions(current: true, href: "https://example.com/"));
-                chart.AddScatter("Samples", points);
+                chart.Scatter("Samples", points);
                 chart.Series[0].PointColor(5, ChartColor.FromRgb(200, 30, 30));
                 return chart;
             case "scatter-color-scale":
-                chart.AddScatter("Samples", points.Select(point => point.X == 4 ? point : point.WithColorValue(point.Y)));
+                chart.Scatter("Samples", points.Select(point => point.X == 4 ? point : point.WithColorValue(point.Y)));
                 chart.Series[0].ColorScale(ChartColorScale.Sequential(ChartColor.FromRgb(220, 230, 250), ChartColor.FromRgb(20, 40, 120)));
                 return chart;
             case "crowded-scatter":
-                return chart.AddScatter("Dense", Crowd(400));
+                return chart.Scatter("Dense", Crowd(400));
             case "stacked-bars":
-                return chart.AddBar("First", points).AddBar("Other", points).Bars(bars => bars.Mode(ChartBarMode.Stacked));
+                return chart.Bar("First", points).Bar("Other", points).Bars(bars => bars.Mode(ChartBarMode.Stacked));
             case "histogram":
-                return chart.AddHistogram("Latency", points.Select(point => point.Y), 5);
+                return chart.Histogram("Latency", points.Select(point => point.Y), 5);
             case "box-plot":
-                return chart.AddBoxPlot("Groups", new[] {
+                return chart.BoxPlot("Groups", new[] {
                     new ChartBoxPlotSampleGroup(1, new[] { 8d, 9, 10, 11, 12, 13, 14, 15, 16, 80 }), new ChartBoxPlotSampleGroup(2, new[] { 1d, 4, 7, 10 }) });
             case "gantt":
-                return chart.AddGanttTask("Plan", 1, 4, .5).AddGanttTask("Build", 3, 9);
+                return chart.GanttTask("Plan", 1, 4, .5).GanttTask("Build", 3, 9);
             default:
-                return chart.AddPie("Share", points.Take(5));
+                return chart.Pie("Share", points.Take(5));
         }
     }
 

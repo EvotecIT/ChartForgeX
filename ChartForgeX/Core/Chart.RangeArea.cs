@@ -13,7 +13,7 @@ public sealed partial class Chart {
     /// <param name="color">An optional series color.</param>
     /// <param name="smooth">A value indicating whether interval boundaries should be smoothed.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddRangeArea(string name, IEnumerable<ChartRangeBand> ranges, ChartColor? color = null, bool smooth = true) {
+    public Chart RangeArea(string name, IEnumerable<ChartRangeBand> ranges, ChartColor? color = null, bool smooth = true) {
         var series = ChartSeries.CreateRangeArea(name, ranges, color, smooth);
         AppendSeries(series);
         return this;

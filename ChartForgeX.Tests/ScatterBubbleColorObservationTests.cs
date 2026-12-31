@@ -52,10 +52,10 @@ public sealed class ScatterBubbleColorObservationTests {
             new { X = 2d, Y = 10d, Size = 100d, Color = (double?)-20 },
             new { X = 3d, Y = 40d, Size = 25d, Color = (double?)null }
         };
-        var chart = Chart.Create()
-            .AddScatter("Samples", rows.Select(row => new ChartPoint(row.X, row.Y).WithColorValue(row.Color)))
-            .AddBubble("Assets", rows.Select(row => new ChartBubble(row.X, row.Y, row.Size).WithColorValue(row.Color)))
-            .AddScatter("Existing mapping", rows, row => row.X, row => row.Y);
+        var chart = new Chart()
+            .Scatter("Samples", rows.Select(row => new ChartPoint(row.X, row.Y).WithColorValue(row.Color)))
+            .Bubble("Assets", rows.Select(row => new ChartBubble(row.X, row.Y, row.Size).WithColorValue(row.Color)))
+            .Scatter("Existing mapping", rows, row => row.X, row => row.Y);
         Assert.Equal(rows.Select(row => row.Color), chart.Series[0].Points.Select(point => point.ColorValue));
         Assert.All(chart.Series[2].Points, point => Assert.Null(point.ColorValue));
         Assert.All(ChartBubbles.FromXYSize(rows.Select(row => row.X), rows.Select(row => row.Y), rows.Select(row => row.Size)),
@@ -105,9 +105,9 @@ public sealed class ScatterBubbleColorObservationTests {
     [InlineData(ChartSeriesKind.Line)]
     [InlineData(ChartSeriesKind.Bar)]
     public void PreparationRejectsColorFactsOnUnsupportedDisplayedFamilies(ChartSeriesKind kind) {
-        var chart = Chart.Create();
+        var chart = new Chart();
         var series = new ChartSeries(new ChartSeriesId("fixture-series"), "Unsupported", kind, new[] { new ChartPoint(1, 2).WithColorValue(0) });
-        chart.AddSeries(series);
+        chart.Series(series);
         Assert.Throws<InvalidOperationException>(() => chart.Prepare(Context()));
         series.Points[0] = series.Points[0].WithColorValue(null);
         chart.Prepare(Context());
@@ -115,7 +115,7 @@ public sealed class ScatterBubbleColorObservationTests {
 
     [Fact]
     public void BubbleColorMeasurementRemainsIndependentOfSizeDuringTypedUpdates() {
-        var chart = Chart.Create().AddBubble("Bubble", new[] { new ChartBubble(1, 2, 25).WithColorValue(-10) });
+        var chart = new Chart().Bubble("Bubble", new[] { new ChartBubble(1, 2, 25).WithColorValue(-10) });
         var series = chart.Series[0];
         series.UpdateBubble(0, series.Bubbles[0].WithColorValue(0));
         Assert.Equal(25, series.Bubbles[0].Size);
@@ -138,10 +138,10 @@ public sealed class ScatterBubbleColorObservationTests {
         var policy = new ChartResolutionPolicy {
             MinimumPointCount = budget, MaximumPointCount = budget, PointsPerPixel = 1, DecimationMode = mode
         };
-        var chart = Chart.Create()
-            .AddDecimatedScatter("Bounded", source, budget, mode)
-            .AddAdaptiveScatter("Adaptive", source, 3, policy)
-            .AddAdaptiveScatter("Intact", source, 100);
+        var chart = new Chart()
+            .DecimatedScatter("Bounded", source, budget, mode)
+            .AdaptiveScatter("Adaptive", source, 3, policy)
+            .AdaptiveScatter("Intact", source, 100);
         foreach (var series in chart.Series.Take(2)) {
             Assert.True(series.IsDecimated);
             Assert.Equal(source.Length, series.SourcePointCount);
@@ -160,8 +160,8 @@ public sealed class ScatterBubbleColorObservationTests {
             new ChartPoint(3, 2).WithColorValue(-5)
         };
         var expected = source.ToArray();
-        var chart = Chart.Create().AddTrendLine("Trend", source)
-            .AddHistogram("Histogram", source, ChartHistogramBinLayout.FromCount(0, 4, 2), ChartHistogramAggregation.Sum);
+        var chart = new Chart().TrendLine("Trend", source)
+            .Histogram("Histogram", source, ChartHistogramBinLayout.FromCount(0, 4, 2), ChartHistogramAggregation.Sum);
         source[0] = new ChartPoint(1, 100).WithColorValue(100);
         Assert.Equal(expected, chart.Series[0].TrendLineSourcePoints);
         Assert.Equal(expected, chart.Series[1].HistogramSourcePoints);

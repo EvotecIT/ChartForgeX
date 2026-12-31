@@ -15,11 +15,11 @@ public sealed class CartesianNumericCaptionIntegrityTests {
     [InlineData(ChartSeriesKind.DifferenceArea)]
     public void NonfittingGeneratedNumbersAreOmittedWholeAndRemainAvailableAsExactSourceFacts(ChartSeriesKind kind) {
         const string number = "123456789012345678901234567890.123456789";
-        var chart = Chart.Create().Size(230, 150).ShowHeader(false).Legend(false).Axes(false).ShowGrid(false).DataLabels()
+        var chart = new Chart().Size(230, 150).ShowHeader(false).Legend(false).Axes(false).ShowGrid(false).DataLabels()
             .ValueFormat(ChartValueFormat.Custom(_ => number));
-        if (kind == ChartSeriesKind.RangeBar) chart.AddRangeBar("Range", new[] { new ChartInterval(1, 1, 2), new ChartInterval(2, 2, 3) });
-        else if (kind == ChartSeriesKind.DifferenceArea) chart.AddDifferenceArea("Compared", new[] { new ChartDifferencePoint(1, 1, 2), new ChartDifferencePoint(2, 3, 2) });
-        else chart.AddSeries(new ChartSeries(new ChartSeriesId("facts"), "Observed", kind, new[] { new ChartPoint(1, 1), new ChartPoint(2, 2) }));
+        if (kind == ChartSeriesKind.RangeBar) chart.RangeBar("Range", new[] { new ChartInterval(1, 1, 2), new ChartInterval(2, 2, 3) });
+        else if (kind == ChartSeriesKind.DifferenceArea) chart.DifferenceArea("Compared", new[] { new ChartDifferencePoint(1, 1, 2), new ChartDifferencePoint(2, 3, 2) });
+        else chart.Series(new ChartSeries(new ChartSeriesId("facts"), "Observed", kind, new[] { new ChartPoint(1, 1), new ChartPoint(2, 2) }));
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         Assert.DoesNotContain(prepared.Scene.Nodes, node => node.Role == "data-label");
         Assert.Contains(prepared.Diagnostics, diagnostic => diagnostic.Code == "cartesian.data-label-overflow");
@@ -34,11 +34,11 @@ public sealed class CartesianNumericCaptionIntegrityTests {
     [InlineData(true)]
     public void NonfittingStackTotalsKeepTheCompleteFactWithoutPaintingNumericFragments(bool horizontal) {
         const string number = "123456789012345678901234567890.123456789";
-        var chart = Chart.Create().Size(230, 150).ShowHeader(false).Legend(false).Axes(false).ShowGrid(false)
+        var chart = new Chart().Size(230, 150).ShowHeader(false).Legend(false).Axes(false).ShowGrid(false)
             .Bars(b => b.Stacked().ShowTotals()).DataLabels(false).ValueFormat(ChartValueFormat.Custom(_ => number));
         var first = new[] { new ChartPoint(1, 1) }; var second = new[] { new ChartPoint(1, 2) };
-        if (horizontal) chart.AddHorizontalBar("First", first).AddHorizontalBar("Second", second);
-        else chart.AddBar("First", first).AddBar("Second", second);
+        if (horizontal) chart.HorizontalBar("First", first).HorizontalBar("Second", second);
+        else chart.Bar("First", first).Bar("Second", second);
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         Assert.DoesNotContain(prepared.Scene.Nodes, node => node.Role == "stack-total-label");
         Assert.Contains(prepared.Diagnostics, diagnostic => diagnostic.Code == "cartesian.data-label-overflow");

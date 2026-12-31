@@ -23,9 +23,9 @@ public static partial class TopologyIconPackJson {
     /// <param name="catalog">The target catalog.</param>
     /// <param name="json">The JSON manifest.</param>
     /// <returns>The current catalog.</returns>
-    public static TopologyIconCatalog AddJsonPack(this TopologyIconCatalog catalog, string json) {
+    public static TopologyIconCatalog JsonPack(this TopologyIconCatalog catalog, string json) {
         if (catalog == null) throw new ArgumentNullException(nameof(catalog));
-        return catalog.AddPack(FromJson(json));
+        return catalog.Pack(FromJson(json));
     }
 
     /// <summary>
@@ -34,9 +34,9 @@ public static partial class TopologyIconPackJson {
     /// <param name="catalog">The target catalog.</param>
     /// <param name="reader">The source text reader.</param>
     /// <returns>The current catalog.</returns>
-    public static TopologyIconCatalog AddJsonPack(this TopologyIconCatalog catalog, TextReader reader) {
+    public static TopologyIconCatalog JsonPack(this TopologyIconCatalog catalog, TextReader reader) {
         if (catalog == null) throw new ArgumentNullException(nameof(catalog));
-        return catalog.AddPack(LoadJsonManifest(reader));
+        return catalog.Pack(LoadJsonManifest(reader));
     }
 
     /// <summary>
@@ -45,9 +45,9 @@ public static partial class TopologyIconPackJson {
     /// <param name="catalog">The target catalog.</param>
     /// <param name="path">The manifest file path.</param>
     /// <returns>The current catalog.</returns>
-    public static TopologyIconCatalog AddJsonPackFile(this TopologyIconCatalog catalog, string path) {
+    public static TopologyIconCatalog JsonPackFile(this TopologyIconCatalog catalog, string path) {
         if (catalog == null) throw new ArgumentNullException(nameof(catalog));
-        return catalog.AddPack(LoadJsonManifest(path));
+        return catalog.Pack(LoadJsonManifest(path));
     }
 
     /// <summary>
@@ -58,9 +58,9 @@ public static partial class TopologyIconPackJson {
     /// <param name="searchPattern">The file search pattern.</param>
     /// <param name="recursive">Whether child directories should be searched.</param>
     /// <returns>The current catalog.</returns>
-    public static TopologyIconCatalog AddJsonPacksFromDirectory(this TopologyIconCatalog catalog, string directoryPath, string searchPattern = "*.json", bool recursive = false) {
+    public static TopologyIconCatalog JsonPacksFromDirectory(this TopologyIconCatalog catalog, string directoryPath, string searchPattern = "*.json", bool recursive = false) {
         if (catalog == null) throw new ArgumentNullException(nameof(catalog));
-        foreach (var pack in LoadJsonManifestsFromDirectory(directoryPath, searchPattern, recursive)) catalog.AddPack(pack);
+        foreach (var pack in LoadJsonManifestsFromDirectory(directoryPath, searchPattern, recursive)) catalog.Pack(pack);
         return catalog;
     }
 
@@ -91,7 +91,7 @@ public static partial class TopologyIconPackJson {
         var id = root.RequiredString("id");
         var label = root.RequiredString("label");
         var pack = new TopologyIconPack(id, label, root.OptionalString("vendor"), root.OptionalString("packVersion") ?? root.OptionalString("version"), root.OptionalBool("builtIn") ?? root.OptionalBool("isBuiltIn") ?? false);
-        foreach (var tag in root.OptionalStringArray("tags")) pack.AddTags(tag);
+        foreach (var tag in root.OptionalStringArray("tags")) pack.Tags(tag);
         foreach (var pair in root.OptionalStringMap("metadata")) pack.Metadata(pair.Key, pair.Value);
 
         foreach (var iconNode in root.RequiredArray("icons")) {
@@ -109,9 +109,9 @@ public static partial class TopologyIconPackJson {
                 Artwork = ParseArtwork(iconObject.OptionalObject("artwork"))
             };
 
-            foreach (var tag in iconObject.OptionalStringArray("tags")) icon.AddTags(tag);
+            foreach (var tag in iconObject.OptionalStringArray("tags")) icon.Tags(tag);
             foreach (var pair in iconObject.OptionalStringMap("metadata")) icon.Metadata(pair.Key, pair.Value);
-            pack.AddIcon(icon);
+            pack.Icon(icon);
         }
 
         if (!string.IsNullOrWhiteSpace(manifestDirectory)) ResolvePackArtworkFiles(pack, manifestDirectory!);
@@ -343,21 +343,21 @@ public static partial class TopologyIconPackJson {
 
     private static void AddPackWithConflictBehavior(TopologyIconCatalog catalog, TopologyIconPack pack, string path, TopologyIconPackConflictBehavior conflictBehavior, List<TopologyIconPackLoadResult> results) {
         if (!catalog.ContainsPack(pack.Id)) {
-            catalog.AddPack(pack);
+            catalog.Pack(pack);
             results.Add(new TopologyIconPackLoadResult(path, pack));
             return;
         }
 
         switch (conflictBehavior) {
             case TopologyIconPackConflictBehavior.ReportError:
-                catalog.AddPack(pack);
+                catalog.Pack(pack);
                 results.Add(new TopologyIconPackLoadResult(path, pack));
                 break;
             case TopologyIconPackConflictBehavior.Skip:
                 results.Add(new TopologyIconPackLoadResult(path, pack, "Topology icon pack '" + pack.Id + "' was skipped because it is already registered."));
                 break;
             case TopologyIconPackConflictBehavior.Replace:
-                catalog.AddOrReplacePack(pack);
+                catalog.ReplacePack(pack);
                 results.Add(new TopologyIconPackLoadResult(path, pack));
                 break;
             default:

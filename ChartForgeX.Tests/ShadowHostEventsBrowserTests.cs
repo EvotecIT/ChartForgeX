@@ -15,12 +15,12 @@ public sealed class ShadowHostEventsBrowserTests {
     [InlineData("closed")]
     public async Task NativeCommandsBrushAndUpdateReachOuterShadowHosts(string mode) {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(660, 360).ShowHeader(false)
+        var chart = new Chart().Size(660, 360).ShowHeader(false)
             .XAxis(x => x.Bounds(0, 2)).YAxis(y => y.Bounds(0, 30))
-            .AddSeries(ChartSeries.CreateLine(new ChartSeriesId("readings"), "Readings",
+            .Series(ChartSeries.CreateLine(new ChartSeriesId("readings"), "Readings",
                 new[] { new ChartPoint(0, 10), new ChartPoint(1, 20), new ChartPoint(2, 15) })
                 .ObservationIds(new[] { new ChartObservationId("north"), new ChartObservationId("central"), new ChartObservationId("south") }));
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => {
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => {
             options.Interaction.ChartId = "shadow-native";
             options.Interaction.Features = ChartInteractionFeatures.Selection | ChartInteractionFeatures.Brush
                 | ChartInteractionFeatures.SynchronizedCharts | ChartInteractionFeatures.CompareMarkers;
@@ -92,13 +92,13 @@ public sealed class ShadowHostEventsBrowserTests {
     [InlineData("closed")]
     public async Task GraphSelectionAndCancelableChangesReachOuterShadowHosts(string mode) {
         if (!Enabled) return;
-        var graph = GraphScene.Create("shadow-graph", "Service connections")
-            .AddNode("api", "API", node => { node.Fixed = true; node.X = 180; node.Y = 180; })
-            .AddNode("worker", "Worker", node => { node.Fixed = true; node.X = 460; node.Y = 180; })
-            .AddEdge("work", "api", "worker", "Work");
+        var graph = new GraphScene("shadow-graph", "Service connections")
+            .Node("api", "API", node => { node.Fixed = true; node.X = 180; node.Y = 180; })
+            .Node("worker", "Worker", node => { node.Fixed = true; node.X = 460; node.Y = 180; })
+            .Edge("work", "api", "worker", "Work");
         graph.Options.Enable(GraphSceneFeatures.IncrementalUpdates | GraphSceneFeatures.Manipulation | GraphSceneFeatures.History);
         graph.Options.Manipulation.EnableEditing();
-        await using var session = await OpenAsync(graph.ToGraphExplorerHtmlPage(options => {
+        await using var session = await OpenAsync(graph.ToGraphExplorerHtml(options => {
             options.PersistThemePreference = false;
             options.ThemeMode = mode == "closed" ? ThemeMode.Dark : ThemeMode.Light;
         }), 900, 700);

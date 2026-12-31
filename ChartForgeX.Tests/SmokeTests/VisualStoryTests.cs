@@ -12,32 +12,32 @@ namespace ChartForgeX.Tests;
 
 internal static partial class SmokeTests {
     internal static void VisualStoriesRejectUnrevealedOutcomesAndInvalidSyntaxSpans() {
-        var noOutcome = VisualStory.Create("Missing outcome").Size(480, 320);
+        var noOutcome = new VisualStory("Missing outcome").Size(480, 320);
         noOutcome.Scene("only", "Only scene").Panel("text", new VisualStoryTextSurface("Nothing promised"));
         AssertThrows<InvalidOperationException>(() => noOutcome.ToSvg(), "Visual stories should require a declared outcome.");
 
-        var hiddenOutcome = VisualStory.Create("Hidden outcome").Size(480, 320);
+        var hiddenOutcome = new VisualStory("Hidden outcome").Size(480, 320);
         hiddenOutcome.Scene("start", "Start").Panel("result", new VisualStoryTextSurface("visible early"));
         hiddenOutcome.Scene("end", "End").Panel("summary", new VisualStoryTextSurface("missing result"));
         hiddenOutcome.Outcome("result", "Visible result", "result");
         AssertThrows<InvalidOperationException>(() => hiddenOutcome.ToPng(), "Completed scenes should reveal every promised outcome.");
 
         var source = StorySourceText.Create("😀 value");
-        AssertThrows<ArgumentException>(() => source.AddSpan(1, 1, StorySyntaxKind.Variable), "Syntax spans should not split surrogate pairs.");
-        source.AddSpan(3, 5, StorySyntaxKind.Variable);
-        AssertThrows<ArgumentException>(() => source.AddSpan(2, 2, StorySyntaxKind.Keyword), "Syntax spans should be ordered and non-overlapping.");
+        AssertThrows<ArgumentException>(() => source.Span(1, 1, StorySyntaxKind.Variable), "Syntax spans should not split surrogate pairs.");
+        source.Span(3, 5, StorySyntaxKind.Variable);
+        AssertThrows<ArgumentException>(() => source.Span(2, 2, StorySyntaxKind.Keyword), "Syntax spans should be ordered and non-overlapping.");
         var combiningSource = StorySourceText.Create("e\u0301 value");
         AssertThrows<ArgumentException>(
-            () => combiningSource.AddSpan(0, 1, StorySyntaxKind.Keyword),
+            () => combiningSource.Span(0, 1, StorySyntaxKind.Keyword),
             "Syntax spans should not split a base character from its combining marks.");
-        combiningSource.AddSpan(0, 2, StorySyntaxKind.Keyword);
+        combiningSource.Span(0, 2, StorySyntaxKind.Keyword);
         var joinedEmojiSource = StorySourceText.Create("👩‍💻 value");
         AssertThrows<ArgumentException>(
-            () => joinedEmojiSource.AddSpan(0, 2, StorySyntaxKind.Type),
+            () => joinedEmojiSource.Span(0, 2, StorySyntaxKind.Type),
             "Syntax spans should not split emoji ZWJ sequences.");
-        joinedEmojiSource.AddSpan(0, 5, StorySyntaxKind.Type);
-        StorySourceText.Create("\u0600\nvalue").AddSpan(0, 1, StorySyntaxKind.Keyword);
-        StorySourceText.Create("\u0600\rvalue").AddSpan(0, 1, StorySyntaxKind.Keyword);
+        joinedEmojiSource.Span(0, 5, StorySyntaxKind.Type);
+        StorySourceText.Create("\u0600\nvalue").Span(0, 1, StorySyntaxKind.Keyword);
+        StorySourceText.Create("\u0600\rvalue").Span(0, 1, StorySyntaxKind.Keyword);
 
         var whitespaceSource = StorySourceText.Create("  indented source  ", "text");
         var whitespaceSurface = new VisualStorySourceSurface(whitespaceSource);
@@ -51,9 +51,9 @@ internal static partial class SmokeTests {
             "Source accessibility text should reflect language metadata mutations visible in the retained source presentation.");
 
         AssertThrows<ArgumentException>(
-            () => VisualStory.Create("First line\nSecond line"),
+            () => new VisualStory("First line\nSecond line"),
             "Story titles should reject line breaks because renderers present them as one-line headings.");
-        var headingStory = VisualStory.Create("Single-line headings").Size(480, 320);
+        var headingStory = new VisualStory("Single-line headings").Size(480, 320);
         AssertThrows<ArgumentException>(
             () => headingStory.Scene("invalid", "First line\nSecond line"),
             "Scene titles should reject line breaks because renderers present them as one-line headings.");
@@ -64,7 +64,7 @@ internal static partial class SmokeTests {
         AssertThrows<ArgumentException>(
             () => headingStory.Outcome("invalid", "First line\nSecond line", "valid"),
             "Outcome labels should reject line breaks because renderers present them as one-line badges.");
-        var accessibleTerminal = TerminalStory.Create()
+        var accessibleTerminal = new TerminalStory()
             .ShowFinalPrompt(false)
             .Command("Get-Widget")
             .Output("Widget is ready");
@@ -185,7 +185,7 @@ internal static partial class SmokeTests {
                tabColumn == 12,
             "Raster source layout should expand tabs to deterministic four-column stops.");
 
-        var invalidXmlStory = VisualStory.Create("XML-safe transcript").Size(480, 320);
+        var invalidXmlStory = new VisualStory("XML-safe transcript").Size(480, 320);
         invalidXmlStory.Scene("result", "Completed")
             .Panel("result", new VisualStorySourceSurface(StorySourceText.Create("before\u000Cafter", "text")));
         invalidXmlStory.Outcome("safe", "The source remains available", "result");
@@ -194,7 +194,7 @@ internal static partial class SmokeTests {
         Assert(invalidXmlSvg.Contains("before\uFFFDafter", StringComparison.Ordinal),
             "SVG text should replace XML-invalid controls while retaining the surrounding accessible transcript.");
 
-        var normalizedIdentifiers = VisualStory.Create("Normalized identifiers").Size(480, 320);
+        var normalizedIdentifiers = new VisualStory("Normalized identifiers").Size(480, 320);
         normalizedIdentifiers.Scene("result", "Completed")
             .Panel("output", new VisualStoryTextSurface("ready"));
         AssertThrows<ArgumentException>(
@@ -208,7 +208,7 @@ internal static partial class SmokeTests {
             () => normalizedIdentifiers.Outcome(" ready ", "Duplicate", "output"),
             "Whitespace-equivalent outcome identifiers should be rejected.");
 
-        var unicodeStory = VisualStory.Create("Unicode clipping").Size(480, 320);
+        var unicodeStory = new VisualStory("Unicode clipping").Size(480, 320);
         unicodeStory.Scene("result", "Completed")
             .Panel("result", new VisualStorySourceSurface(
                 StorySourceText.Create("😀😀😀😀😀😀😀😀😀😀 result", "text"),
@@ -218,7 +218,7 @@ internal static partial class SmokeTests {
         Assert(unicodePng.Length > 8 && unicodePng[0] == 137,
             "Source clipping should preserve complete Unicode text elements.");
 
-        var crowded = VisualStory.Create("Crowded stack").Size(480, 320);
+        var crowded = new VisualStory("Crowded stack").Size(480, 320);
         var crowdedScene = crowded.Scene("result", "Completed", 0.25, VisualStorySceneLayout.Stacked);
         for (var index = 0; index < 4; index++) {
             crowdedScene.Panel(
@@ -231,7 +231,7 @@ internal static partial class SmokeTests {
             () => crowded.ToPng(),
             "Stories should reject stacked layouts that cannot provide a positive panel content area.");
 
-        var sourceTooShort = VisualStory.Create("Crowded source stack").Size(480, 480);
+        var sourceTooShort = new VisualStory("Crowded source stack").Size(480, 480);
         var sourceScene = sourceTooShort.Scene("result", "Completed", 0.25, VisualStorySceneLayout.Stacked);
         for (var index = 0; index < 4; index++) {
             sourceScene.Panel(
@@ -244,13 +244,13 @@ internal static partial class SmokeTests {
             () => sourceTooShort.ToPng(),
             "Stories should reject positive source-panel content areas that are too short to render one source line.");
 
-        var lightStory = VisualStory.Create("Light documentation")
+        var lightStory = new VisualStory("Light documentation")
             .Size(480, 320)
             .Theme(VisualStoryThemes.Premium()).ThemeMode(ThemeMode.Light);
         lightStory.Scene("result", "Completed", 0.25)
             .Panel("result", new VisualStoryTextSurface("ready", emphasized: true));
         lightStory.Outcome("ready", "The result is visible", "result");
-        var lightHtml = lightStory.ToHtmlPage();
+        var lightHtml = lightStory.ToHtml();
         Assert(lightHtml.Contains("color-scheme:light", StringComparison.Ordinal) &&
                lightHtml.Contains("background:#E9EEF5", StringComparison.Ordinal) &&
                lightHtml.Contains("linear-gradient(180deg", StringComparison.Ordinal) &&
@@ -260,13 +260,13 @@ internal static partial class SmokeTests {
                lightHtml.Contains("width:min(480px,100%)", StringComparison.Ordinal),
             "Complete visual-story pages should honor light themes and the configured story width.");
 
-        var retainedScenes = VisualStory.Create("Retained-scene memory").Size(1500, 1000);
+        var retainedScenes = new VisualStory("Retained-scene memory").Size(1500, 1000);
         for (var index = 0; index < 24; index++) {
             retainedScenes.Scene("scene-" + index, "Scene " + index, 0.25)
                 .Panel("result", new VisualStoryTextSurface("ready"));
         }
         retainedScenes.Outcome("ready", "Ready", "result");
-        var constrainedAnimation = VisualStoryAnimationOptions.Create()
+        var constrainedAnimation = new VisualStoryAnimationOptions()
             .FramesPerSecond(4)
             .EndHoldSeconds(0)
             .MaximumFrames(30);
@@ -275,7 +275,7 @@ internal static partial class SmokeTests {
         Assert(producer.FrameCount == 24 && producer.AdditionalWorkingBytes < 1500L * 1000 * 4 * 24,
             "Story export should reserve bounded producer memory rather than retaining an RGBA frame for every scene.");
 
-        var encoderBuffers = VisualStory.Create("Encoder memory").Size(3840, 2160);
+        var encoderBuffers = new VisualStory("Encoder memory").Size(3840, 2160);
         encoderBuffers.Scene("first", "First", 2.8)
             .Panel("result", new VisualStoryTextSurface("first"));
         encoderBuffers.Scene("second", "Second", 2.8)
@@ -283,7 +283,7 @@ internal static partial class SmokeTests {
         encoderBuffers.Outcome("ready", "Ready", "result");
         AssertThrows<InvalidOperationException>(
             () => encoderBuffers.ToApng(
-                VisualStoryAnimationOptions.Create()
+                new VisualStoryAnimationOptions()
                     .FramesPerSecond(4)
                     .EndHoldSeconds(0)
                     .MaximumFrames(30)),
@@ -330,7 +330,7 @@ internal static partial class SmokeTests {
 
         var sharedTranscriptSource = new VisualStorySourceSurface(
             StorySourceText.Create(new string('x', 1024 * 1024), "text"));
-        var oversizedTranscript = VisualStory.Create("Bounded transcript").Size(480, 320);
+        var oversizedTranscript = new VisualStory("Bounded transcript").Size(480, 320);
         for (var index = 0; index < 24; index++) {
             oversizedTranscript.Scene("scene-" + index, "Scene " + index, 0.25)
                 .Panel("source", sharedTranscriptSource);
@@ -340,17 +340,17 @@ internal static partial class SmokeTests {
             () => oversizedTranscript.ToTranscript(),
             "Visual-story transcripts should reject aggregate accessible content before allocating the output builder.");
 
-        var skippedScene = VisualStory.Create("Every scene sampled").Size(480, 320);
+        var skippedScene = new VisualStory("Every scene sampled").Size(480, 320);
         for (var index = 0; index < 3; index++) {
             skippedScene.Scene("scene-" + index, "Scene " + index, 0.25)
                 .Panel("result", new VisualStoryTextSurface("state " + index));
         }
         skippedScene.Outcome("ready", "Ready", "result");
         AssertThrows<InvalidOperationException>(
-            () => skippedScene.ToGif(VisualStoryAnimationOptions.Create().FramesPerSecond(2)),
+            () => skippedScene.ToGif(new VisualStoryAnimationOptions().FramesPerSecond(2)),
             "Raster visual stories should reject a frame interval that can skip valid scenes.");
 
-        var nearlyHiddenScene = VisualStory.Create("Every scene visible").Size(480, 320);
+        var nearlyHiddenScene = new VisualStory("Every scene visible").Size(480, 320);
         nearlyHiddenScene.Scene("first", "First", 0.251)
             .Panel("result", new VisualStoryTextSurface("first"));
         nearlyHiddenScene.Scene("middle", "Middle", 0.25)
@@ -360,17 +360,17 @@ internal static partial class SmokeTests {
         nearlyHiddenScene.Outcome("ready", "Ready", "result");
         AssertThrows<InvalidOperationException>(
             () => nearlyHiddenScene.ToGif(
-                VisualStoryAnimationOptions.Create()
+                new VisualStoryAnimationOptions()
                     .FramesPerSecond(2)
                     .EndHoldSeconds(0)),
             "Raster visual stories should reject scenes sampled only at effectively invisible transition opacity.");
 
-        var singleShortScene = VisualStory.Create("One short scene").Size(480, 320);
+        var singleShortScene = new VisualStory("One short scene").Size(480, 320);
         singleShortScene.Scene("only", "Only", 0.25)
             .Panel("result", new VisualStoryTextSurface("ready"));
         singleShortScene.Outcome("ready", "Ready", "result");
         Assert(singleShortScene.ToGif(
-                VisualStoryAnimationOptions.Create()
+                new VisualStoryAnimationOptions()
                     .FramesPerSecond(2)
                     .EndHoldSeconds(0)
                     .MaximumFrames(2)).Length > 8,
@@ -391,16 +391,16 @@ internal static partial class SmokeTests {
         var denseText = new string('x', 8192);
         var denseSource = StorySourceText.Create(denseText, "text");
         for (var index = 0; index < 4096; index++) {
-            denseSource.AddSpan(index * 2, 1, index % 2 == 0 ? StorySyntaxKind.Keyword : StorySyntaxKind.Variable);
+            denseSource.Span(index * 2, 1, index % 2 == 0 ? StorySyntaxKind.Keyword : StorySyntaxKind.Variable);
         }
-        var denseStory = VisualStory.Create("Dense syntax").Size(480, 320);
+        var denseStory = new VisualStory("Dense syntax").Size(480, 320);
         denseStory.Scene("result", "Completed")
             .Panel("result", new VisualStorySourceSurface(denseSource));
         denseStory.Outcome("ready", "Ready", "result");
         Assert(denseStory.ToPng().Length > 8,
             "Source rendering should remain bounded for the maximum supported syntax-span count.");
 
-        var narrowSource = VisualStory.Create("Narrow source").Size(480, 320);
+        var narrowSource = new VisualStory("Narrow source").Size(480, 320);
         var narrowScene = narrowSource.Scene("result", "Completed", layout: VisualStorySceneLayout.Split);
         narrowScene.Panel("source", new VisualStorySourceSurface(StorySourceText.Create("x", "text")), weight: 0.12);
         narrowScene.Panel("result", new VisualStoryTextSurface("ready"), weight: 1);
@@ -409,7 +409,7 @@ internal static partial class SmokeTests {
             () => narrowSource.ToPng(),
             "Source panels should reject positive but too-narrow content areas that cannot draw a source line.");
 
-        var narrowText = VisualStory.Create("Narrow text").Size(480, 320);
+        var narrowText = new VisualStory("Narrow text").Size(480, 320);
         var narrowTextScene = narrowText.Scene("result", "Completed", layout: VisualStorySceneLayout.Split);
         narrowTextScene.Panel("text", new VisualStoryTextSurface("W", emphasized: true), weight: 0.2);
         narrowTextScene.Panel("result", new VisualStoryTextSurface("ready"), weight: 1);
@@ -418,7 +418,7 @@ internal static partial class SmokeTests {
             () => narrowText.ToPng(),
             "Text panels should reject positive but too-narrow content areas that cannot contain a rendered glyph.");
 
-        var narrowTerminal = VisualStory.Create("Narrow terminal").Size(480, 320);
+        var narrowTerminal = new VisualStory("Narrow terminal").Size(480, 320);
         var narrowTerminalScene = narrowTerminal.Scene("result", "Completed", layout: VisualStorySceneLayout.Split);
         narrowTerminalScene.Panel(
             "result",
@@ -427,7 +427,7 @@ internal static partial class SmokeTests {
         narrowTerminalScene.Panel(
             "terminal",
             new VisualStoryTerminalSurface(
-                TerminalStory.Create()
+                new TerminalStory()
                     .ShowFinalPrompt(false)
                     .Command("Get-Widget")
                     .Output("ready")),
@@ -437,7 +437,7 @@ internal static partial class SmokeTests {
             () => narrowTerminal.ToPng(),
             "Terminal panels should reject positive but unreadably narrow content areas.");
 
-        var narrowMedia = VisualStory.Create("Narrow media").Size(480, 320);
+        var narrowMedia = new VisualStory("Narrow media").Size(480, 320);
         var narrowMediaScene = narrowMedia.Scene("result", "Completed", layout: VisualStorySceneLayout.Split);
         narrowMediaScene.Panel(
             "text",
@@ -456,7 +456,7 @@ internal static partial class SmokeTests {
 
         var truncatedTheme = VisualStoryThemes.Premium();
         var truncatedStyle = new VisualStoryStyleOptions { Syntax = new StorySyntaxPalette { Plain = ChartColor.FromRgb(255, 0, 128) } };
-        var truncatedStory = VisualStory.Create("Visible truncation")
+        var truncatedStory = new VisualStory("Visible truncation")
             .Size(480, 320)
             .Theme(truncatedTheme).Style(truncatedStyle);
         truncatedStory.Scene("result", "Completed")
@@ -479,7 +479,7 @@ internal static partial class SmokeTests {
         Assert(!truncationBounds.IsEmpty && truncatedStory.Prepare().ToSvg().Contains("source-scroll-position", StringComparison.Ordinal),
             "Vertically clipped source should retain readable text and indicate continuation in the fixed viewport.");
 
-        var denseLinesStory = VisualStory.Create("Bounded source lines")
+        var denseLinesStory = new VisualStory("Bounded source lines")
             .Size(480, 320)
             .Theme(truncatedTheme).Style(truncatedStyle);
         denseLinesStory.Scene("result", "Completed")
@@ -496,9 +496,9 @@ internal static partial class SmokeTests {
         horizontalStyle.Syntax!.Keyword = ChartColor.FromRgb(0, 255, 0);
         horizontalStyle.Syntax!.Type = ChartColor.FromRgb(0, 128, 255);
         var horizontalSource = StorySourceText.Create(new string('W', 37) + "tail", "text")
-            .AddSpan(0, 37, StorySyntaxKind.Keyword)
-            .AddSpan(37, 4, StorySyntaxKind.Type);
-        var horizontalStory = VisualStory.Create("Run-boundary truncation")
+            .Span(0, 37, StorySyntaxKind.Keyword)
+            .Span(37, 4, StorySyntaxKind.Type);
+        var horizontalStory = new VisualStory("Run-boundary truncation")
             .Size(480, 320)
             .Theme(horizontalTheme).Style(horizontalStyle);
         horizontalStory.Scene("result", "Completed")

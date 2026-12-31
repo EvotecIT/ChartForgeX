@@ -64,10 +64,10 @@ internal static partial class Program {
     }
 
     private static void ReversedStackCaptionLanes() {
-        var chart = Chart.Create().Size(360, 360).ShowHeader(false).Legend(false)
+        var chart = new Chart().Size(360, 360).ShowHeader(false).Legend(false)
             .XLabels("North", "South", "East", "West").Bars(b => b.ShowTotals()).DataLabels(false);
         for (var index = 0; index < 4; index++) {
-            chart.AddSeries(ChartSeries.CreateBar(new ChartSeriesId("stack-" + index), "Measure " + index,
+            chart.Series(ChartSeries.CreateBar(new ChartSeriesId("stack-" + index), "Measure " + index,
                 ChartPoints.FromValues(40 + index, 50 + index, 60 + index, 70 + index))
                 .StackGroup(index < 2 ? "first" : "second").NormalizedTo(100));
         }
@@ -120,7 +120,7 @@ internal static partial class Program {
         var actual = ChartSeries.CreateBubble(new ChartSeriesId("actual"), "Reading", input)
             .ObservationId(0, new ChartObservationId("row-a")).PointColor(0, ChartColor.FromHex("#123456"));
         var forecast = ChartSeries.CreateBubble(new ChartSeriesId("forecast"), "Reading", new[] { new ChartBubble(2, 6, 8) });
-        var chart = Chart.Create().Size(320, 200).Legend(false).AddSeries(actual).AddSeries(forecast);
+        var chart = new Chart().Size(320, 200).Legend(false).Series(actual).Series(forecast);
         input[0] = new ChartBubble(9, 9, 9);
         PackageAssertions.Require(actual.Bubbles[0].Y == 3 && actual.ObservationCount == 1 && actual.SourcePointCount == 1
             && actual.Points.Count == 0 && actual.Points.IsReadOnly, "Typed bubble ingestion leaked numeric slots or retained the input array.");
@@ -152,8 +152,8 @@ internal static partial class Program {
         readings.Points.Insert(0, new ChartPoint(origin - 1, 1));
         PackageAssertions.Require(readings.SourcePointCount == 3 && readings.ObservationIds[2].Value == "last"
             && readings.Points[2].X == origin + 10, "Packed numeric insertion detached an identity or source count.");
-        var chart = Chart.Create().Size(420, 280).XAxis(x => x.Scale(ChartScaleKind.Time)).AddSeries(readings)
-            .AddSeries(ChartSeries.CreateBubble(new ChartSeriesId("volume"), "Volume", new[] { new ChartBubble(origin + 5, 4, 9) })
+        var chart = new Chart().Size(420, 280).XAxis(x => x.Scale(ChartScaleKind.Time)).Series(readings)
+            .Series(ChartSeries.CreateBubble(new ChartSeriesId("volume"), "Volume", new[] { new ChartBubble(origin + 5, 4, 9) })
                 .Markers(markers => markers.Shape = ChartMarkerShape.Star))
             .Bubble(options => options.SizeEncoding = ChartBubbleSizeEncoding.Area);
         var prepared = chart.Prepare(new VisualRenderContext(new VisualLayoutOptions(new VisualSize(420, 280))), new ChartCartesianViewport(x: new ChartAxisWindow(origin + 2, origin + 8)));
@@ -162,8 +162,8 @@ internal static partial class Program {
         PackageAssertions.Png(prepared.ToPng());
         var derived = ChartSeries.CreateTrendLine(new ChartSeriesId("fit"), "Fit", readings.Points);
         PackageAssertions.Require(derived.Points.IsReadOnly, "Packed derived points permit provenance-changing mutation.");
-        var radar = Chart.Create().AddRadar("Categories", new[] { new ChartPoint(1, 3), new ChartPoint(2, 3), new ChartPoint(3, 3) })
-            .AddRadar("Observed", new[] { new ChartPoint(1, 2), new ChartPoint(3, 4) })
+        var radar = new Chart().Radar("Categories", new[] { new ChartPoint(1, 3), new ChartPoint(2, 3), new ChartPoint(3, 3) })
+            .Radar("Observed", new[] { new ChartPoint(1, 2), new ChartPoint(3, 4) })
             .XLabels("First", "Missing", "Third");
         radar.Series[1].Radar(options => options.MissingCategoryPolicy = ChartRadarMissingCategoryPolicy.Gap);
         PackageAssertions.Png(radar.ToPng());
@@ -191,8 +191,8 @@ internal static partial class Program {
     }
     private static void PolarPaint() {
         var red = ChartColor.FromHex("#DC2626");
-        var chart = Chart.Create().Size(520, 380).ShowHeader(false).Legend(true)
-            .AddRadar("Signal", new[] { new ChartPoint(1, 20), new ChartPoint(2, 40), new ChartPoint(3, 30) });
+        var chart = new Chart().Size(520, 380).ShowHeader(false).Legend(true)
+            .Radar("Signal", new[] { new ChartPoint(1, 20), new ChartPoint(2, 40), new ChartPoint(3, 30) });
         chart.Options.Polar.AxisStroke = new ChartStrokeStyle(width: 3);
         chart.Options.Polar.GridStroke = new ChartStrokeStyle(width: 0);
         chart.Options.Polar.GridFill = ChartColor.FromHex("#64748B");

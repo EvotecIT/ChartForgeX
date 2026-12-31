@@ -57,10 +57,10 @@ public sealed partial class InteractiveTooltipPositionBrowserTests {
     }
 
     private static string PlacementClipChart(bool dark) {
-        var chart = Chart.Create().Size(596, 338).Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
+        var chart = new Chart().Size(596, 338).Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
             .Title("Readout inside a clipped host").Legend(false).XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 10))
-            .AddSeries(ChartSeries.CreateScatter(new ChartSeriesId("placement-reading"), "Reading", new[] { new ChartPoint(1, 9), new ChartPoint(5, 5), new ChartPoint(9, 1) }));
-        return chart.ToInteractiveHtmlPage(options => {
+            .Series(ChartSeries.CreateScatter(new ChartSeriesId("placement-reading"), "Reading", new[] { new ChartPoint(1, 9), new ChartPoint(5, 5), new ChartPoint(9, 1) }));
+        return chart.ToInteractiveHtml(options => {
             options.ResponsiveLayout = HtmlChartResponsiveLayout.Fit;
             options.Tooltip.Position.Anchor = HtmlChartTooltipAnchor.Node;
             options.Tooltip.Position.Placements = new[] { HtmlChartTooltipPlacement.BottomRight };

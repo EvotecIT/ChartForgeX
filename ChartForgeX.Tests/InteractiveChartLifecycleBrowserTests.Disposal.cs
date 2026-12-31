@@ -13,7 +13,7 @@ public sealed partial class InteractiveChartLifecycleBrowserTests {
     [InlineData(true)]
     public async Task DisposalClearsComparisonBrushAndResetPresentationBeforeFreshMount(bool brushSelection) {
         if (!Enabled) return;
-        var html = Readings(dark: brushSelection).ToInteractiveHtmlPage(options => {
+        var html = Readings(dark: brushSelection).ToInteractiveHtml(options => {
             Fit(options); options.Interaction.Enable(ChartInteractionFeatures.Brush);
         });
         await using var session = await OpenAsync(html, brushSelection ? 420 : 820, 680);

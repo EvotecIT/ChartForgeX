@@ -28,11 +28,11 @@ public sealed class MermaidAllocatedTypographyClosureTests {
     [InlineData(TopologyNodeDisplayMode.Tile, false, TopologyEdgeRouting.Straight)]
     [InlineData(TopologyNodeDisplayMode.Tile, true, TopologyEdgeRouting.Straight)]
     public async Task AutomaticActorRoutesAvoidThePaintedCaption(TopologyNodeDisplayMode mode, bool incoming, TopologyEdgeRouting routing) {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(320, 280, 16))
-            .AddNode("actor", "API", 80, 40, width: 64, height: 46)
-            .AddNode("target", "Store", 80, 135, width: 64, height: 46)
-            .UpdateNode("actor", n => n.DisplayMode(mode).Badge(null))
-            .AddEdge("link", incoming ? "target" : "actor", incoming ? "actor" : "target");
+        var chart = new TopologyChart().Viewport(new TopologyViewport(320, 280, 16))
+            .Node("actor", "API", 80, 40, nodeOptions => nodeOptions.Width(64).Height(46))
+            .Node("target", "Store", 80, 135, nodeOptions => nodeOptions.Width(64).Height(46))
+            .UpdateNode("actor", n => n.DisplayMode(mode).Badge((string?)null))
+            .Edge("link", incoming ? "target" : "actor", incoming ? "actor" : "target");
         chart.Nodes[0].Shape = TopologyNodeShape.Actor;
         foreach (var node in chart.Nodes) node.ShowStatusBadge = false;
         chart.Edges[0].Routing = routing;
@@ -58,11 +58,11 @@ public sealed class MermaidAllocatedTypographyClosureTests {
     [InlineData(360, 32, 90, false)]
     [InlineData(760, 256, 45, true)]
     public async Task AxisCaptionsRetainACompleteMonth(int width, int size, double angle, bool dark) {
-        var chart = Chart.Create().Size(width, 420).Legend(false).ShowHeader(false)
+        var chart = new Chart().Size(width, 420).Legend(false).ShowHeader(false)
             .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
             .XLabels("September", "October", "November")
             .TickLabelStyle(style => style.FontFamily("Arial").FontSize(size))
-            .AddLine("Readings", new[] { new ChartPoint(1, 10), new ChartPoint(2, 20), new ChartPoint(3, 15) });
+            .Line("Readings", new[] { new ChartPoint(1, 10), new ChartPoint(2, 20), new ChartPoint(3, 15) });
         chart.Options.XAxis.LabelAngle = angle;
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         var labels = XDocument.Parse(prepared.ToSvg()).Descendants().Where(element => element.Name.LocalName == "text").Select(element => element.Value).ToArray();
@@ -76,11 +76,11 @@ public sealed class MermaidAllocatedTypographyClosureTests {
     [InlineData(TopologyNodeDisplayMode.Icon)]
     [InlineData(TopologyNodeDisplayMode.CompactCard)]
     public async Task CompactActorDisplayModesPaintAndRouteTheSameFigure(TopologyNodeDisplayMode mode) {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(360, 240, 16))
-            .AddNode("actor", "API", 60, 70, width: 64, height: 46)
-            .AddNode("target", "Store", 240, 70, width: 64, height: 46)
-            .UpdateNode("actor", n => n.DisplayMode(mode).Badge(null)).UpdateNode("target", n => n.DisplayMode(TopologyNodeDisplayMode.Tile).Badge(null))
-            .AddEdge("link", "actor", "target");
+        var chart = new TopologyChart().Viewport(new TopologyViewport(360, 240, 16))
+            .Node("actor", "API", 60, 70, nodeOptions => nodeOptions.Width(64).Height(46))
+            .Node("target", "Store", 240, 70, nodeOptions => nodeOptions.Width(64).Height(46))
+            .UpdateNode("actor", n => n.DisplayMode(mode).Badge((string?)null)).UpdateNode("target", n => n.DisplayMode(TopologyNodeDisplayMode.Tile).Badge((string?)null))
+            .Edge("link", "actor", "target");
         chart.Nodes[0].Shape = TopologyNodeShape.Actor;
         foreach (var node in chart.Nodes) node.ShowStatusBadge = false;
         chart.Edges[0].SourcePort = TopologyEdgePort.Right;
@@ -168,8 +168,8 @@ public sealed class MermaidAllocatedTypographyClosureTests {
     [InlineData(true)]
     public async Task OrdinaryGroupTitlesKeepTheirWidthPolicyWhenSubtitleNeedsFitting(bool subtitle) {
         const string label = "An ordinary group title that needs shortening";
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(600, 400, 0)).Legend((TopologyLegend?)null)
-            .AddGroup("group", label, 40, 40, 160, 120, subtitle: subtitle ? "Description" : null);
+        var chart = new TopologyChart().Viewport(new TopologyViewport(600, 400, 0)).Legend((TopologyLegend?)null)
+            .Group("group", label, 40, 40, 160, 120, n => n.Subtitle(subtitle ? "Description" : null));
         var fontPath = Path.Combine(AppContext.BaseDirectory, "Fixtures", "Fonts", "Carlito", "Carlito-Regular.ttf");
         var font = FontSpec.FromFile(fontPath); font.Family = "Carlito";
         var context = new VisualRenderContext(new VisualLayoutOptions(new VisualSize(600, 400), 0),

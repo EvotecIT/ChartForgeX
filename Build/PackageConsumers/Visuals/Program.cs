@@ -26,13 +26,13 @@ internal static partial class Program {
             .DrawText(12, 12, 150, "Packed composition", 12, ChartColors.DarkGreen);
         PackageAssertions.Png(composition.ToPng());
         PackageAssertions.Require(composition.ToRgbaImage().Pixels[3] == 0, "Composition lost its transparent edge.");
-        var canvas = VisualCanvas.Create(340, 220).BackgroundTop(ChartColor.Transparent).BackgroundBottom(ChartColor.Transparent)
-            .AddText(12, 14, 300, "Packed canvas", 20, ChartColors.DarkGreen);
+        var canvas = new VisualCanvas(340, 220).BackgroundTop(ChartColor.Transparent).BackgroundBottom(ChartColor.Transparent)
+            .Text(12, 14, 300, "Packed canvas", 20, ChartColors.DarkGreen);
         PackageAssertions.Require(PackageAssertions.Contains(canvas.ToSvg(), "Packed canvas"), "Canvas text is missing.");
         PackageAssertions.Png(canvas.ToPng());
         var shared = VisualTheme.Graphite().Configure(builder => builder.Dark.Foreground = ChartColor.FromHex("#00FE7F"));
-        var themedCanvas = VisualCanvas.Create(340, 120).Theme(shared).ThemeMode(ThemeMode.Dark)
-            .BackdropStyle(VisualCanvasBackdropStyle.Transparent).AddText(12, 14, 300, "Shared theme", 24);
+        var themedCanvas = new VisualCanvas(340, 120).Theme(shared).ThemeMode(ThemeMode.Dark)
+            .BackdropStyle(VisualCanvasBackdropStyle.Transparent).Text(12, 14, 300, "Shared theme", 24);
         PackageAssertions.Require(ReferenceEquals(shared, themedCanvas.Theme)
             && PackageAssertions.Contains(themedCanvas.ToSvg(), "#00FE7F"), "Canvas lost its shared dark foreground.");
         var darkPixels = themedCanvas.RenderRgba().Pixels;
@@ -42,15 +42,15 @@ internal static partial class Program {
         PackageAssertions.Require(foundForeground, "Canvas native text did not paint the shared foreground.");
         themedCanvas.ThemeMode(ThemeMode.Light);
         PackageAssertions.Require(!PackageAssertions.Contains(themedCanvas.ToSvg(), "#00FE7F"), "Canvas did not switch to the explicit light mode.");
-        var metric = MetricCard.Create().Metric("Ready", 98, "P0").Size(320, 170);
+        var metric = new MetricCard().Metric("Ready", 98, "P0").Size(320, 170);
         PackageAssertions.Png(metric.ToPng());
-        var list = ChartList.Create().AddItem("Ready");
+        var list = new ChartList().Item("Ready");
         PackageAssertions.Png(list.ToPng());
-        var table = TableArtifact.Create("packed-table").AddColumn("state", "State").AddRow("one", "Ready");
+        var table = new TableArtifact("packed-table").Column("state", "State").Row("one", "Ready");
         var artifact = table.ToVisualArtifact();
         var text = VisualWatermark.FromText("First");
         var artwork = VisualWatermark.FromImage(new RgbaImage(1, 1, new byte[] { 20, 80, 120, 128 }).ToPng(), "image/png");
-        artifact.AddWatermarks(text, artwork);
+        artifact.Watermarks(text, artwork);
         var svg = artifact.ToSvg();
         PackageAssertions.Require(PackageAssertions.Contains(svg, "First"), "Text watermark is missing.");
         PackageAssertions.Require(PackageAssertions.Contains(svg, "data:image/png"), "Image watermark is missing.");

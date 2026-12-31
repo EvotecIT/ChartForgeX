@@ -23,9 +23,9 @@ public static class ScatterColorScaleRecipe {
         var target = ChartSeries.CreateLine(new ChartSeriesId("target-duration"), "Target duration", new[] { new ChartPoint(0, 30), new ChartPoint(100, 30) })
             .Markers(markers => markers.Enabled = false);
         return NumericAxes().Labels(labels => { labels.Color = "Temperature (°C)"; labels.NoData = "Not sampled"; })
-            .AddSeries(recorded).AddSeries(target);
+            .Series(recorded).Series(target);
     }
 
-    private static Chart NumericAxes() => Chart.Create().XAxis(x => x.Title("Batch size (items)")).YAxis(y => y.Title("Processing time (minutes)"))
+    private static Chart NumericAxes() => new Chart().XAxis(x => x.Title("Batch size (items)")).YAxis(y => y.Title("Processing time (minutes)"))
         .XAxis(x => x.Bounds(0, 100)).YAxis(y => y.Bounds(0, 60)).DataLabels(false);
 }

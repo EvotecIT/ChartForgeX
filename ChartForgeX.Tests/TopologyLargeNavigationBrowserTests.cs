@@ -173,17 +173,17 @@ public sealed class TopologyLargeNavigationBrowserTests {
     private static TopologyChart DenseEstate() {
         var roles = new[] { ("Gateway", TopologyNodeKind.Gateway), ("API", TopologyNodeKind.Service), ("Worker", TopologyNodeKind.Process),
             ("Queue", TopologyNodeKind.Queue), ("Database", TopologyNodeKind.Database), ("Cache", TopologyNodeKind.Storage) };
-        var chart = TopologyChart.Create().Id("dense-estate").Title("Service estate")
+        var chart = new TopologyChart().Id("dense-estate").Title("Service estate")
             .Viewport(new TopologyViewport(1600, 900, 24)).LayoutMode(TopologyLayoutMode.DenseGrouped).LayoutDirection(TopologyLayoutDirection.LeftToRight);
         for (var site = 1; site <= 12; site++) {
             var group = "site-" + site.ToString("00", CultureInfo.InvariantCulture);
-            chart.AddAutoGroup(group, "Site " + site.ToString(CultureInfo.InvariantCulture), TopologyHealthStatus.Healthy);
+            chart.Group(group, "Site " + site.ToString(CultureInfo.InvariantCulture), n => n.Status(TopologyHealthStatus.Healthy));
             for (var node = 0; node < 6; node++) {
                 var (name, kind) = roles[node];
-                chart.AddAutoNode(group + "-" + node.ToString("00", CultureInfo.InvariantCulture), name + " " + site.ToString("00", CultureInfo.InvariantCulture), kind, TopologyHealthStatus.Healthy, group, width: 96, height: 40);
-                if (node > 0) chart.AddEdge(group + "-call-" + node.ToString(CultureInfo.InvariantCulture), group + "-00", group + "-" + node.ToString("00", CultureInfo.InvariantCulture));
+                chart.Node(group + "-" + node.ToString("00", CultureInfo.InvariantCulture), name + " " + site.ToString("00", CultureInfo.InvariantCulture), n => n.Kind(kind).Status(TopologyHealthStatus.Healthy).GroupId(group).Width(96).Height(40));
+                if (node > 0) chart.Edge(group + "-call-" + node.ToString(CultureInfo.InvariantCulture), group + "-00", group + "-" + node.ToString("00", CultureInfo.InvariantCulture));
             }
-            if (site > 1) chart.AddEdge(group + "-uplink", group + "-00", "site-01-00");
+            if (site > 1) chart.Edge(group + "-uplink", group + "-00", "site-01-00");
         }
         return chart;
     }

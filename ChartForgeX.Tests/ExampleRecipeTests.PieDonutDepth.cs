@@ -46,7 +46,7 @@ public sealed partial class ExampleRecipeTests {
             Assert.Equal(3, facts.RootElement.GetArrayLength());
             Assert.Equal("subscriptions", facts.RootElement[0].GetProperty("observationId").GetString());
         }
-        Assert.DoesNotContain("<script", artifact.ToHtmlPage(), StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("<script", artifact.ToHtml(), StringComparison.OrdinalIgnoreCase);
         NumericRadialEncodedGeometryTests.Capture(chart, "recipe-" + kind + "-" + variant + "-" + mode);
     }
 }

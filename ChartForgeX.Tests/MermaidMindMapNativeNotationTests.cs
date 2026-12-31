@@ -74,7 +74,7 @@ public sealed class MermaidMindMapNativeNotationTests {
         Assert.Equal("fa fa-database", chart.Nodes[0].Metadata["mermaid.icons"]);
         var xml = XDocument.Parse(result.Artifact.ToSvg());
         Assert.DoesNotContain(xml.Descendants(), item => item.Name.LocalName is "script" or "foreignObject" or "image");
-        Assert.All(xml.Descendants().Where(item => item.Name.LocalName == "style"), item =>
+        Assert.All(xml.Descendants().Where(item => item.Name.LocalName == "style" && !item.Value.StartsWith("@media (forced-colors:", StringComparison.Ordinal)), item =>
             Assert.Equal(ChartForgeX.Typography.ChartFontAssets.ForFamily(ChartForgeX.Themes.ChartFontStacks.ProductSans), item.Value));
         Assert.DoesNotContain(xml.Descendants().Attributes("class"), item => item.Value.Split(' ').Contains("external"));
         Assert.NotEmpty(result.Artifact.ToPng());

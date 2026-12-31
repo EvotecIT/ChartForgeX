@@ -63,11 +63,11 @@ public sealed class TopologyHiddenNodeRoutingTests {
     }
 
     private static TopologyChart Chart(TopologyEdgeRouting routing) {
-        var chart = TopologyChart.Create().Id("hidden-node-route").Viewport(new TopologyViewport(760, 320, 24)).LayoutMode(TopologyLayoutMode.Manual).Legend((TopologyLegend?)null)
-            .AddNode("source", "Source", 60, 120, width: 140, height: 72)
-            .AddNode("hidden", "Hidden", 310, 110, width: 140, height: 92)
-            .AddNode("target", "Target", 560, 120, width: 140, height: 72)
-            .AddEdge("link", "source", "target", routing: routing);
+        var chart = new TopologyChart().Id("hidden-node-route").Viewport(new TopologyViewport(760, 320, 24)).LayoutMode(TopologyLayoutMode.Manual).Legend((TopologyLegend?)null)
+            .Node("source", "Source", 60, 120, n => n.Width(140).Height(72))
+            .Node("hidden", "Hidden", 310, 110, n => n.Width(140).Height(92))
+            .Node("target", "Target", 560, 120, n => n.Width(140).Height(72))
+            .Edge("link", "source", "target", n => n.Routing(routing));
         foreach (var node in chart.Nodes) { node.PreserveDisplayModeSize = true; node.ShowStatusBadge = false; }
         return chart;
     }

@@ -13,8 +13,8 @@ public sealed class WrappedCaptionDiagnosticTests {
     [InlineData(ThemeMode.Light)]
     [InlineData(ThemeMode.Dark)]
     public void CompletePyramidRailCaptionsDoNotReportTextLossWhenTheyWrap(ThemeMode mode) {
-        var chart = Chart.Create().DataLabels().XLabels("Regional platform services in North America", "Regional platform services in South America", "Regional platform services in Western Europe")
-            .AddPyramid("Allocation", new[] { new ChartPoint(1, 50), new ChartPoint(2, 30), new ChartPoint(3, 20) });
+        var chart = new Chart().DataLabels().XLabels("Regional platform services in North America", "Regional platform services in South America", "Regional platform services in Western Europe")
+            .Pyramid("Allocation", new[] { new ChartPoint(1, 50), new ChartPoint(2, 30), new ChartPoint(3, 20) });
         chart.Options.DataLabels.Placement = ChartDataLabelPlacement.Right;
         var prepared = chart.Prepare(new VisualRenderContext(new VisualLayoutOptions(new VisualSize(390, 420), 14),
             VisualTheme.Graphite(), mode, new VisualFrame("", "", showLegend: false), Font()));
@@ -58,9 +58,9 @@ public sealed class WrappedCaptionDiagnosticTests {
     [InlineData(12, ThemeMode.Dark)]
     public void MatrixRowsRetainCompleteMultilineNamesAndDiagnoseOmittedCaptions(int count, ThemeMode mode) {
         const string source = "North\nAmerica\nservices";
-        var chart = Chart.Create().Legend(false).TickLabelStyle(style => style.FontSize(13.5));
+        var chart = new Chart().Legend(false).TickLabelStyle(style => style.FontSize(13.5));
         chart.Options.XAxis.Visible = false;
-        for (var index = 0; index < count; index++) chart.AddHeatmapRow(source, new[] { new ChartPoint(1, index + 1) });
+        for (var index = 0; index < count; index++) chart.HeatmapRow(source, new[] { new ChartPoint(1, index + 1) });
         var prepared = chart.Prepare(Context(mode));
         ScatterBubbleColorRenderingTests.Capture(prepared, "matrix-caption-diagnostics-" + count + "-" + mode);
         var regions = prepared.Regions.Where(region => region.Role == "heatmap-row-label").ToArray();
@@ -86,9 +86,9 @@ public sealed class WrappedCaptionDiagnosticTests {
     [InlineData(ChartSeriesKind.StateTimeline, ThemeMode.Dark)]
     public void ScheduleRowsKeepFullSourceNamesWhenTheirVisibleCaptionsWrapOrShorten(ChartSeriesKind kind, ThemeMode mode) {
         const string source = "North America regional platform services and infrastructure ownership";
-        var chart = Chart.Create().Legend(false);
-        if (kind == ChartSeriesKind.GanttLane) chart.AddGanttLane(source, new[] { new ChartGanttLaneItem(1, 3, "active") });
-        else chart.AddStateTimelineLane(source, new[] { new ChartStateTimelineSegment(1, 3, "active") });
+        var chart = new Chart().Legend(false);
+        if (kind == ChartSeriesKind.GanttLane) chart.GanttLane(source, new[] { new ChartGanttLaneItem(1, 3, "active") });
+        else chart.StateTimelineLane(source, new[] { new ChartStateTimelineSegment(1, 3, "active") });
         var prepared = chart.Prepare(Context(mode));
         ScatterBubbleColorRenderingTests.Capture(prepared, "schedule-caption-diagnostics-" + kind + "-" + mode);
         var caption = Assert.Single(Captions(prepared, "schedule-row-label"));

@@ -114,10 +114,10 @@ public sealed class MermaidFlowchartLengthTests {
     [InlineData(VisualLinkDirection.Bidirectional)]
     [InlineData(VisualLinkDirection.None)]
     public void NativeRankHintsFollowTheRelationshipDirection(VisualLinkDirection direction) {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(600, 300)).Legend((TopologyLegend?)null)
+        var chart = new TopologyChart().Viewport(new TopologyViewport(600, 300)).Legend((TopologyLegend?)null)
             .LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(TopologyLayoutDirection.LeftToRight)
-            .AddAutoNode("A", "A").AddAutoNode("B", "B")
-            .AddEdge("link", "A", "B", direction: direction)
+            .Node("A", "A").Node("B", "B")
+            .Edge("link", "A", "B", n => n.Direction(direction))
             .UpdateEdge("link", e => e.PreferredLength(null).MinimumRankSpan(3).RoutingPriority(0));
         var prepared = TopologyLayoutEngine.Prepare(chart, options: new TopologyRenderOptions { IncludeLegend = false });
         var first = prepared.Nodes.Single(node => node.Id == (direction == VisualLinkDirection.Backward ? "B" : "A"));
@@ -229,7 +229,7 @@ public sealed class MermaidFlowchartLengthTests {
         var htmlOptions = new VisualArtifactRenderOptions {
             HtmlSizing = preserveSize ? VisualArtifactHtmlSizing.PreserveSize : VisualArtifactHtmlSizing.FitToWidth
         };
-        await using var session = await InteractiveChartBrowser.OpenAsync(artifact.ToHtmlPage(htmlOptions), width, 620);
+        await using var session = await InteractiveChartBrowser.OpenAsync(artifact.ToHtml(htmlOptions), width, 620);
         Assert.Equal(0, await session.Page.Locator("script").CountAsync());
         Assert.True(await session.Page.EvaluateAsync<bool>("() => document.documentElement.scrollWidth <= innerWidth"));
         if (preserveSize) {

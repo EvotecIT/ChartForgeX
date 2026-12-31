@@ -63,9 +63,6 @@ public sealed class VisualStoryAnimationOptions {
         }
     }
 
-    /// <summary>Creates options with documentation and Discord-friendly defaults.</summary>
-    public static VisualStoryAnimationOptions Create() => new();
-
     private static void FiniteRange(double value, double minimum, double maximum, string name) {
         if (double.IsNaN(value) || double.IsInfinity(value) || value < minimum || value > maximum) throw new ArgumentOutOfRangeException(name);
     }

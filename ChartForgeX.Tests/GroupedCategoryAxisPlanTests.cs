@@ -8,7 +8,7 @@ namespace ChartForgeX.Tests;
 public sealed class GroupedCategoryAxisPlanTests {
     [Fact]
     public void FlatNumericAliasesKeepTheirExistingUnboundFastPath() {
-        var chart = Chart.Create().AddLine("Observed", new[] { new ChartPoint(1, 2), new ChartPoint(2, 3) });
+        var chart = new Chart().Line("Observed", new[] { new ChartPoint(1, 2), new ChartPoint(2, 3) });
         chart.Options.XAxis.Labels.Add(new ChartAxisLabel(0, "Origin"));
         chart.Options.XAxis.LabelFormatter = _ => throw new InvalidOperationException("A plan must not evaluate a formatter.");
         Assert.Null(ChartCategoryGroupPlan.TryCreate(chart));
@@ -21,7 +21,7 @@ public sealed class GroupedCategoryAxisPlanTests {
         var values = new[] { 1.5, 8.5, 10.5, 12.5, 14.5 };
         var series = ChartSeries.CreateBar(new ChartSeriesId("observations"), "Observed", values.Select(value => new ChartPoint(value, value + 1)));
         series.ObservationId(0, new ChartObservationId("jan"));
-        var chart = Chart.Create().AddSeries(series).XLabels(new[] {
+        var chart = new Chart().Series(series).XLabels(new[] {
             new ChartAxisLabel(14.5, "Jan", "2027", "Q1"), new ChartAxisLabel(3.5, "Feb", "2026", "Q1"),
             new ChartAxisLabel(1.5, "Jan", "2026", "Q1"), new ChartAxisLabel(8.5, "Mar", "2026", "Q2"),
             new ChartAxisLabel(10.5, "Gap"), new ChartAxisLabel(12.5, "Apr", "2026", "Q1")
@@ -48,7 +48,7 @@ public sealed class GroupedCategoryAxisPlanTests {
     public void PlansAndObservedBindingPathsDetachWithoutReplacingCapturedFormatterText() {
         var source = BitConverter.Int64BitsToDouble(BitConverter.DoubleToInt64Bits(1.5) + 3);
         var parents = new[] { "North" };
-        var chart = Chart.Create().AddBar("Observed", new[] { new ChartPoint(source, 7) })
+        var chart = new Chart().Bar("Observed", new[] { new ChartPoint(source, 7) })
             .XLabels(new[] { new ChartAxisLabel(1.5, "Central", parents) });
         var calls = 0;
         var plan = Assert.IsType<ChartCategoryGroupPlan>(ChartCategoryGroupPlan.TryCreate(chart));
@@ -78,10 +78,10 @@ public sealed class GroupedCategoryAxisPlanTests {
     [InlineData("step-y")]
     public void HorizontalBindingsUseTheExistingPhysicalCategoryRouting(string route) {
         var points = new[] { new ChartPoint(1.5, 2), new ChartPoint(3.5, 3) };
-        var chart = Chart.Create();
-        if (route.StartsWith("bar", StringComparison.Ordinal)) chart.AddHorizontalBar("Observed", points);
+        var chart = new Chart();
+        if (route.StartsWith("bar", StringComparison.Ordinal)) chart.HorizontalBar("Observed", points);
         else {
-            if (route == "line-y") chart.AddLine("Observed", points); else chart.AddStepLine("Observed", points);
+            if (route == "line-y") chart.Line("Observed", points); else chart.StepLine("Observed", points);
             chart.Options.Lines.Orientation = ChartOrientation.Horizontal;
         }
         var catalog = new[] { new ChartAxisLabel(1.5, "Central", "North"), new ChartAxisLabel(3.5, "Central", "South") };
@@ -115,11 +115,11 @@ public sealed class GroupedCategoryAxisPlanTests {
             case "secondary": chart.Options.SecondaryYAxis.Labels.Add(new ChartAxisLabel(7, "Value", "Group")); break;
             case "time": chart.Options.XAxis.Scale = ChartScaleKind.Time; break;
             case "logarithmic": chart.Options.XAxis.Scale = ChartScaleKind.Logarithmic; break;
-            case "radial": chart = Chart.Create().AddPie("Share", new[] { new ChartPoint(1, 7) }).XLabels(chart.Options.XAxis.Labels); break;
+            case "radial": chart = new Chart().Pie("Share", new[] { new ChartPoint(1, 7) }).XLabels(chart.Options.XAxis.Labels); break;
             case "sparkline": chart.Sparkline(); break;
-            case "histogram": chart = Chart.Create().AddHistogram("Counts", new[] { 1d, 2, 3 }, 2).XLabels(chart.Options.XAxis.Labels); break;
+            case "histogram": chart = new Chart().Histogram("Counts", new[] { 1d, 2, 3 }, 2).XLabels(chart.Options.XAxis.Labels); break;
             case "ignored-legacy":
-                chart = Chart.Create().AddHorizontalBar("Observed", new[] { new ChartPoint(1, 7) }).XLabels(chart.Options.XAxis.Labels);
+                chart = new Chart().HorizontalBar("Observed", new[] { new ChartPoint(1, 7) }).XLabels(chart.Options.XAxis.Labels);
                 chart.Options.YAxis.Labels.Add(new ChartAxisLabel(1, "Physical label")); break;
         }
         Assert.Throws<NotSupportedException>(() => ChartGuards.RenderCompatibility(chart, preparing: true));
@@ -160,7 +160,7 @@ public sealed class GroupedCategoryAxisPlanTests {
     public void SourceCellMidpointsRemainFiniteAcrossExtremeNumericCatalogs(bool oppositeSigns) {
         var left = oppositeSigns ? -double.MaxValue : double.MaxValue / 2;
         var right = double.MaxValue;
-        var chart = Chart.Create().AddBar("Observed", new[] { new ChartPoint(left, 1), new ChartPoint(right, 2) })
+        var chart = new Chart().Bar("Observed", new[] { new ChartPoint(left, 1), new ChartPoint(right, 2) })
             .XLabels(new[] { new ChartAxisLabel(left, "First", "A"), new ChartAxisLabel(right, "Second", "B") });
         var plan = Assert.IsType<ChartCategoryGroupPlan>(ChartCategoryGroupPlan.TryCreate(chart));
         var spans = plan.CreateSpans(left, right);
@@ -189,6 +189,6 @@ public sealed class GroupedCategoryAxisPlanTests {
         Assert.Throws<ArgumentOutOfRangeException>(() => plan.CreateSpans(double.NaN, 2));
     }
 
-    private static Chart Single() => Chart.Create().AddBar("Observed", new[] { new ChartPoint(1, 7) })
+    private static Chart Single() => new Chart().Bar("Observed", new[] { new ChartPoint(1, 7) })
         .XLabels(new[] { new ChartAxisLabel(1, "Leaf", "Group") });
 }

@@ -10,10 +10,10 @@ public sealed class NativeBlockPaddingInterchangeTests {
     [InlineData(false)]
     [InlineData(true)]
     public void RailroadConfiguredPaddingSurvivesSerializationAndLaterFrameOwnershipChanges(bool hostOwnsFrame) {
-        var original = RailroadDiagramBlock.Create().Title("Portable grammar").Padding(31, 17, 47, 13)
+        var original = new RailroadDiagramBlock().Title("Portable grammar").Padding(31, 17, 47, 13)
             .Theme(VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family)).HostOwnsFrame(hostOwnsFrame)
-            .AddRule("root", RailroadExpression.Terminal("Literal")).NaturalSize();
-        var envelope = VisualArtifact.Create("railroad-padding", VisualArtifactKind.VisualBlock, original).ToInterchangeEnvelope();
+            .Rule("root", RailroadExpression.Terminal("Literal")).NaturalSize();
+        var envelope = new VisualArtifact("railroad-padding", VisualArtifactKind.VisualBlock, original).ToInterchangeEnvelope();
         var imported = VisualArtifactInterchangeEnvelope.FromJson(envelope.ToJson()).ToRailroadDiagramBlock();
         Assert.Equal(original.Options.HostOwnsFrame, imported.Options.HostOwnsFrame);
         Assert.Equal(original.RenderSvg("portable"), imported.RenderSvg("portable"));

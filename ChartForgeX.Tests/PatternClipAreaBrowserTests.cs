@@ -30,7 +30,7 @@ public sealed class PatternClipAreaBrowserTests {
         Assert.Equal(chart.ToPng(), png);
         if (Enabled) {
             chart.Series[0].FillPattern(ChartFillPattern.Crosshatch);
-            await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(), 700, 520);
+            await using var session = await OpenAsync(chart.ToInteractiveHtml(), 700, 520);
             var page = session.Page;
             var source = kind == ChartSeriesKind.Radar ? 1 : 0;
             var target = page.Locator("[data-cfx-target-kind='point'][data-cfx-point='" + source + "']");
@@ -97,7 +97,7 @@ public sealed class PatternClipAreaBrowserTests {
         Assert.NotEqual(chart.ToPng(), png);
         if (!Enabled) return;
         chart.Series[0].FillPattern(ChartFillPattern.Crosshatch);
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(), 700, 520);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(), 700, 520);
         var page = session.Page;
         var target = page.Locator("[data-cfx-target-kind='point'][data-cfx-point='1']");
         var screen = await target.EvaluateAsync<float[]>("""
@@ -128,7 +128,7 @@ public sealed class PatternClipAreaBrowserTests {
         var rgba = prepared.ToRgbaImage();
         Assert.Contains(Enumerable.Range(0, rgba.Width * rgba.Height), pixel => rgba.Pixels[pixel * 4 + 3] != 0);
         if (!Enabled) return;
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(), 700, 520);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(), 700, 520);
         var page = session.Page; var target = page.Locator("[data-cfx-target-kind='point'][data-cfx-point='1']");
         await FocusWithKeyboardAsync(page, target); Assert.Contains("70", await TooltipTextAsync(page));
         await page.Keyboard.PressAsync("Space"); Assert.Equal("true", await target.GetAttributeAsync("aria-selected"));
@@ -140,13 +140,13 @@ public sealed class PatternClipAreaBrowserTests {
     }
 
     internal static Chart Create(ChartSeriesKind kind, bool collapsed, bool smooth = false) {
-        var chart = Chart.Create().Size(600, 440).ShowHeader(false).Legend(false).Axes(false).ShowGrid(false)
+        var chart = new Chart().Size(600, 440).ShowHeader(false).Legend(false).Axes(false).ShowGrid(false)
             .DataLabels(false).TransparentBackground().ShowCard(false).ShowPlotBackground(false).YAxis(y => y.Bounds(0, 100));
         var ranges = new[] { new ChartRangeBand(1, collapsed ? 30 : 20, collapsed ? 30 : 40),
             new ChartRangeBand(2, collapsed ? 70 : 60, collapsed ? 70 : 80), new ChartRangeBand(3, collapsed ? 50 : 40, collapsed ? 50 : 60) };
-        if (kind == ChartSeriesKind.RangeBand) chart.AddRangeBand("Observed", ranges);
-        else if (kind == ChartSeriesKind.RangeArea) chart.AddRangeArea("Observed", ranges, smooth: smooth);
-        else chart.AddRadar("Observed", collapsed ? new[] { new ChartPoint(1, 0), new ChartPoint(2, 70), new ChartPoint(3, 0) }
+        if (kind == ChartSeriesKind.RangeBand) chart.RangeBand("Observed", ranges);
+        else if (kind == ChartSeriesKind.RangeArea) chart.RangeArea("Observed", ranges, smooth: smooth);
+        else chart.Radar("Observed", collapsed ? new[] { new ChartPoint(1, 0), new ChartPoint(2, 70), new ChartPoint(3, 0) }
             : new[] { new ChartPoint(1, 30), new ChartPoint(2, 70), new ChartPoint(3, 50) });
         chart.Series[0].Color(ChartColor.White.WithAlpha(0)).Markers(markers => markers.Radius = 0).FillPattern(ChartFillPattern.Crosshatch);
         return chart;

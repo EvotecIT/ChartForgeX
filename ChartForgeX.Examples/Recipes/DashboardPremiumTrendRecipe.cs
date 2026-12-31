@@ -3,7 +3,7 @@ public static class DashboardPremiumTrendRecipe {
     /// <summary>Creates the 920-pixel gallery chart or the 840-pixel standalone snippet.</summary>
     public static Chart Create(string variant = "wide", ThemeMode mode = ThemeMode.Light) {
         if (variant is not ("wide" or "snippet")) throw new ArgumentOutOfRangeException(nameof(variant));
-        return Chart.Create()
+        return new Chart()
             .ShowHeader(false)
             .TransparentBackground(false)
             .Theme(VisualTheme.Graphite()
@@ -18,8 +18,8 @@ public static class DashboardPremiumTrendRecipe {
             .XLabels("Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday")
             .YAxis(y => y.Bounds(0, 100))
             .HighlightXAxisLabel(4, paletteIndex: 0)
-            .AddSmoothArea("Saved", Points(24, 36, 48, 58, 46, 68, 76))
-            .AddSmoothLine("Outreach", Points(18, 28, 36, 48, 40, 58, 66));
+            .SmoothArea("Saved", Points(24, 36, 48, 58, 46, 68, 76))
+            .SmoothLine("Outreach", Points(18, 28, 36, 48, 40, 58, 66));
     }
 
     private static IEnumerable<ChartPoint> Points(params double[] values) =>

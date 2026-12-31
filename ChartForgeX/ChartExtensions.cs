@@ -106,7 +106,7 @@ public static partial class ChartExtensions {
     /// </summary>
     /// <param name="chart">The chart to render.</param>
     /// <returns>An HTML page.</returns>
-    public static string ToHtmlPage(this Chart chart) => new HtmlChartRenderer().RenderPage(chart);
+    public static string ToHtml(this Chart chart) => new HtmlChartRenderer().RenderPage(chart);
 
     /// <summary>
     /// Renders a chart to PNG bytes.
@@ -121,27 +121,6 @@ public static partial class ChartExtensions {
     /// <param name="chart">The chart to inspect.</param>
     /// <returns>The PNG font resolution details.</returns>
     public static RasterFontInfo GetRasterFontInfo(this Chart chart) { var font = VisualExportRequest.ForChart(chart).Context.Font; return TrueTypeFont.ResolveInfo(font.FilePath, font.CollectionIndex, font.FaceName, font.Family); }
-
-    /// <summary>
-    /// Saves a chart as an SVG file.
-    /// </summary>
-    /// <param name="chart">The chart to render.</param>
-    /// <param name="path">The output file path.</param>
-    public static void SaveSvg(this Chart chart, string path) => File.WriteAllText(path, chart.ToSvg(), Encoding.UTF8);
-
-    /// <summary>
-    /// Saves a chart as a complete HTML file.
-    /// </summary>
-    /// <param name="chart">The chart to render.</param>
-    /// <param name="path">The output file path.</param>
-    public static void SaveHtml(this Chart chart, string path) => File.WriteAllText(path, chart.ToHtmlPage(), Encoding.UTF8);
-
-    /// <summary>
-    /// Saves a chart as a PNG file.
-    /// </summary>
-    /// <param name="chart">The chart to render.</param>
-    /// <param name="path">The output file path.</param>
-    public static void SavePng(this Chart chart, string path) => File.WriteAllBytes(path, chart.ToPng());
 
     /// <summary>
     /// Renders a chart grid to SVG markup.
@@ -178,7 +157,7 @@ public static partial class ChartExtensions {
     /// </summary>
     /// <param name="grid">The chart grid to render.</param>
     /// <returns>An HTML page.</returns>
-    public static string ToHtmlPage(this ChartGrid grid) => new HtmlChartGridRenderer().RenderPage(grid);
+    public static string ToHtml(this ChartGrid grid) => new HtmlChartGridRenderer().RenderPage(grid);
 
     /// <summary>
     /// Renders a chart grid to PNG bytes.
@@ -186,27 +165,6 @@ public static partial class ChartExtensions {
     /// <param name="grid">The chart grid to render.</param>
     /// <returns>A PNG image.</returns>
     public static byte[] ToPng(this ChartGrid grid) => RasterRenderer.RenderPng(grid);
-
-    /// <summary>
-    /// Saves a chart grid as an SVG file.
-    /// </summary>
-    /// <param name="grid">The chart grid to render.</param>
-    /// <param name="path">The output file path.</param>
-    public static void SaveSvg(this ChartGrid grid, string path) => File.WriteAllText(path, grid.ToSvg(), Encoding.UTF8);
-
-    /// <summary>
-    /// Saves a chart grid as a complete HTML file.
-    /// </summary>
-    /// <param name="grid">The chart grid to render.</param>
-    /// <param name="path">The output file path.</param>
-    public static void SaveHtml(this ChartGrid grid, string path) => File.WriteAllText(path, grid.ToHtmlPage(), Encoding.UTF8);
-
-    /// <summary>
-    /// Saves a chart grid as a PNG file.
-    /// </summary>
-    /// <param name="grid">The chart grid to render.</param>
-    /// <param name="path">The output file path.</param>
-    public static void SavePng(this ChartGrid grid, string path) => File.WriteAllBytes(path, grid.ToPng());
 
     /// <summary>
     /// Sets the default palette on the current visual block theme.
@@ -256,7 +214,7 @@ public static partial class ChartExtensions {
     /// </summary>
     /// <param name="block">The visual block to render.</param>
     /// <returns>An HTML page.</returns>
-    public static string ToHtmlPage(this IVisualBlock block) => new HtmlVisualBlockRenderer().RenderPage(block);
+    public static string ToHtml(this IVisualBlock block) => new HtmlVisualBlockRenderer().RenderPage(block);
 
     /// <summary>
     /// Renders a visual block to PNG bytes.
@@ -264,26 +222,5 @@ public static partial class ChartExtensions {
     /// <param name="block">The visual block to render.</param>
     /// <returns>A PNG image.</returns>
     public static byte[] ToPng(this IVisualBlock block) => PngWriter.WriteRgba(block.RenderRgba());
-
-    /// <summary>
-    /// Saves a visual block as an SVG file.
-    /// </summary>
-    /// <param name="block">The visual block to render.</param>
-    /// <param name="path">The output file path.</param>
-    public static void SaveSvg(this IVisualBlock block, string path) => File.WriteAllText(path, block.ToSvg(), Encoding.UTF8);
-
-    /// <summary>
-    /// Saves a visual block as a complete HTML file.
-    /// </summary>
-    /// <param name="block">The visual block to render.</param>
-    /// <param name="path">The output file path.</param>
-    public static void SaveHtml(this IVisualBlock block, string path) => File.WriteAllText(path, block.ToHtmlPage(), Encoding.UTF8);
-
-    /// <summary>
-    /// Saves a visual block as a PNG file.
-    /// </summary>
-    /// <param name="block">The visual block to render.</param>
-    /// <param name="path">The output file path.</param>
-    public static void SavePng(this IVisualBlock block, string path) => File.WriteAllBytes(path, block.ToPng());
 
 }

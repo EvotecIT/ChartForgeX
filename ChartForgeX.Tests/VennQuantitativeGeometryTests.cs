@@ -19,7 +19,7 @@ public sealed class VennQuantitativeGeometryTests {
     [InlineData(10, 10, 10)]
     [InlineData(1e300, 1e298, 1e297)]
     public void TwoSetsPreserveAreaRatiosAndDeclaredOverlapIncludingContainmentAndDisjointCases(double first, double second, double overlap) {
-        var block = VennDiagramBlock.Create().Size(800, 500).AddSet("A", "First", first).AddSet("B", "Second", second).AddIntersection(new[] { "A", "B" }, "Shared", overlap);
+        var block = new VennDiagramBlock().Size(800, 500).Set("A", "First", first).Set("B", "Second", second).Intersection(new[] { "A", "B" }, "Shared", overlap);
         var layout = block.MeasureLayout(); Assert.True(layout.IsAreaAccurate);
         var a = layout.Circles[0]; var b = layout.Circles[1]; var region = Assert.Single(layout.Regions);
         Assert.InRange(Math.Abs(a.Radius * a.Radius / (b.Radius * b.Radius) - first / second), 0, 1e-8);
@@ -58,12 +58,12 @@ public sealed class VennQuantitativeGeometryTests {
 
     [Fact]
     public void ZeroAreaSetsRemainFiniteAndAFeasibleNestedThreeSetLayoutCanBeExact() {
-        var empty = VennDiagramBlock.Create().AddSet("A", "Empty", 0).AddSet("B", "Also empty", 0).AddIntersection(new[] { "A", "B" }, "", 0);
+        var empty = new VennDiagramBlock().Set("A", "Empty", 0).Set("B", "Also empty", 0).Intersection(new[] { "A", "B" }, "", 0);
         var zero = empty.MeasureLayout(); Assert.All(zero.Circles, circle => { Assert.Equal(0, circle.Radius); Assert.True(double.IsFinite(circle.Center.X)); Assert.True(double.IsFinite(circle.Center.Y)); });
         Assert.Empty(Assert.Single(zero.Regions).Path); Assert.NotEmpty(empty.ToPng());
-        var nested = VennDiagramBlock.Create().AddSet("A", "A", 100).AddSet("B", "B", 60).AddSet("C", "C", 20)
-            .AddIntersection(new[] { "A", "B" }, "", 60).AddIntersection(new[] { "A", "C" }, "", 20)
-            .AddIntersection(new[] { "B", "C" }, "", 20).AddIntersection(new[] { "A", "B", "C" }, "", 20);
+        var nested = new VennDiagramBlock().Set("A", "A", 100).Set("B", "B", 60).Set("C", "C", 20)
+            .Intersection(new[] { "A", "B" }, "", 60).Intersection(new[] { "A", "C" }, "", 20)
+            .Intersection(new[] { "B", "C" }, "", 20).Intersection(new[] { "A", "B", "C" }, "", 20);
         Assert.True(nested.MeasureLayout().IsAreaAccurate);
     }
 

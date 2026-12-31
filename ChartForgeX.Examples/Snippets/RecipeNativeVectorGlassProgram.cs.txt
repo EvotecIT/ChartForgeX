@@ -9,6 +9,6 @@ using ChartForgeX.Themes;
 var canvas = NativeVectorGlassExample.Create({{VARIANT}}, ThemeMode.{{MODE}});
 File.WriteAllText("glass.svg", canvas.ToSvg());
 File.WriteAllBytes("glass.png", canvas.ToPng());
-File.WriteAllText("glass.html", canvas.ToHtmlPage());
+File.WriteAllText("glass.html", canvas.ToHtml());
 
 {{SOURCE}}

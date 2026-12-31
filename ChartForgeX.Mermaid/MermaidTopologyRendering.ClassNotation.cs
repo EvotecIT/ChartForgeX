@@ -12,7 +12,7 @@ public static partial class MermaidTopologyRendering {
         var declared = new HashSet<string>(StringComparer.Ordinal);
         foreach (var item in document.Namespaces) {
             var caption = MermaidInlineCaption.OrIdentity(item.Label, item.Id);
-            chart.AddAutoGroup(item.Id, MermaidLabelText.DisplayCaption(caption));
+            chart.Group(item.Id, MermaidLabelText.DisplayCaption(caption));
             chart.Groups[chart.Groups.Count - 1].LabelContent = MermaidInlineCaption.Content(caption);
             chart.Groups[chart.Groups.Count - 1].Metadata["mermaid.source.label"] = item.Label;
             chart.Groups[chart.Groups.Count - 1].ParentGroupId = item.ParentId;
@@ -25,7 +25,7 @@ public static partial class MermaidTopologyRendering {
             foreach (var segment in item.Namespace.Split('.')) {
                 var id = parent == null ? segment : parent + "." + segment;
                 if (declared.Add(id)) {
-                    chart.AddAutoGroup(id, segment);
+                    chart.Group(id, segment);
                     chart.Groups[chart.Groups.Count - 1].ParentGroupId = parent;
                 }
                 parent = id;
@@ -72,8 +72,7 @@ public static partial class MermaidTopologyRendering {
             var identity = relation.SourceIsInterface ? relation.SourceIdentity : relation.TargetIdentity;
             var label = identity != null && identity.Length > 0 && identity[0] != '`' && identity[0] != '"'
                 ? MermaidNotationText.Generics(identity) : rawId;
-            chart.AddAutoNode(id, label, TopologyNodeKind.Generic, TopologyHealthStatus.Unknown,
-                groupId: concrete?.GroupId, width: 20, height: 20, cssClass: "cfx-mermaid-class-interface");
+            chart.Node(id, label, n => n.Kind(TopologyNodeKind.Generic).Status(TopologyHealthStatus.Unknown).GroupId(concrete?.GroupId).Width(20).Height(20).CssClass("cfx-mermaid-class-interface"));
             var target = chart.Nodes[chart.Nodes.Count - 1];
             target.Shape = TopologyNodeShape.Circle;
             target.ShowLabel = false;

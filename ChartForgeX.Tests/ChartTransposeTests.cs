@@ -13,23 +13,23 @@ public sealed class ChartTransposeTests {
 
     [Fact]
     public void ATransposedBarChartMatchesTheAuthoredHorizontalOne() {
-        var transposed = Base().AddBar("Requests", Data).XAxis(axis => axis.Title("Region")).YAxis(axis => axis.Title("Requests").Reversed())
-            .XLabels("North", "South", "West").AddHorizontalLine(50, "Limit").Transpose();
-        var authored = Base().AddHorizontalBar("Requests", Data).YAxis(axis => axis.Title("Region")).XAxis(axis => axis.Title("Requests").Reversed());
+        var transposed = Base().Bar("Requests", Data).XAxis(axis => axis.Title("Region")).YAxis(axis => axis.Title("Requests").Reversed())
+            .XLabels("North", "South", "West").HorizontalLine(50, "Limit").Transpose();
+        var authored = Base().HorizontalBar("Requests", Data).YAxis(axis => axis.Title("Region")).XAxis(axis => axis.Title("Requests").Reversed());
         authored.Options.YAxis.Labels.AddRange(new[] { new ChartAxisLabel(1, "North"), new ChartAxisLabel(2, "South"), new ChartAxisLabel(3, "West") });
-        authored.AddVerticalLine(50, "Limit");
+        authored.VerticalLine(50, "Limit");
         Assert.Equal(authored.ToSvg(), transposed.ToSvg());
     }
 
     public static TheoryData<string, Func<Chart>> Families() => new() {
-        { "bar", () => Base().AddBar("A", Data).AddBar("B", Data) },
-        { "bar and line", () => Base().AddBar("A", Data).AddLine("B", Data) },
-        { "category grid", () => Base().AddBar("A", Data).GridLineStyle(grid => grid.ShowHorizontalLines(false).ShowVerticalLines()) },
-        { "theme grid", () => Base().Theme(VisualTheme.Graphite().Configure(theme => theme.GridStrokeWidth = 3)).AddBar("A", Data).GridLineStyle(grid => grid.ShowVerticalLines()) },
-        { "broken", () => Base().AddBar("A", new[] { new ChartPoint(1, 20), new ChartPoint(2, 900) }).YAxis(axis => axis.Break(40, 860)) },
-        { "waterfall", () => Base().AddWaterfall("A", Data) },
-        { "lollipop", () => Base().AddLollipop("A", Data) },
-        { "region", () => Base().AddBar("A", Data).AddPlotRegion(new ChartPlotRegion(0, yMinimum: 10, yMaximum: 30, label: "Normal")) }
+        { "bar", () => Base().Bar("A", Data).Bar("B", Data) },
+        { "bar and line", () => Base().Bar("A", Data).Line("B", Data) },
+        { "category grid", () => Base().Bar("A", Data).GridLineStyle(grid => grid.ShowHorizontalLines(false).ShowVerticalLines()) },
+        { "theme grid", () => Base().Theme(VisualTheme.Graphite().Configure(theme => theme.GridStrokeWidth = 3)).Bar("A", Data).GridLineStyle(grid => grid.ShowVerticalLines()) },
+        { "broken", () => Base().Bar("A", new[] { new ChartPoint(1, 20), new ChartPoint(2, 900) }).YAxis(axis => axis.Break(40, 860)) },
+        { "waterfall", () => Base().Waterfall("A", Data) },
+        { "lollipop", () => Base().Lollipop("A", Data) },
+        { "region", () => Base().Bar("A", Data).PlotRegion(new ChartPlotRegion(0, yMinimum: 10, yMaximum: 30, label: "Normal")) }
     };
 
     [Theory]
@@ -42,25 +42,25 @@ public sealed class ChartTransposeTests {
 
     [Fact]
     public void CategoryNamesWrittenOnTheHorizontalValueAxisMoveToTheCategories() {
-        var chart = Base().AddHorizontalBar("A", Data).XLabels("North", "South", "West").Transpose();
+        var chart = Base().HorizontalBar("A", Data).XLabels("North", "South", "West").Transpose();
         Assert.Equal(new[] { "North", "South", "West" }, chart.Options.XAxis.Labels.Select(label => label.Text));
         Assert.Empty(chart.Options.YAxis.Labels);
     }
 
     [Fact]
     public void AnUnsupportedFamilyIsNamedAndTheChartStaysUnchanged() {
-        var chart = Base().AddBar("A", Data).AddArea("Coverage", Data); var before = chart.ToSvg();
+        var chart = Base().Bar("A", Data).Area("Coverage", Data); var before = chart.ToSvg();
         var error = Assert.Throws<NotSupportedException>(() => chart.Transpose());
         Assert.Contains("Area", error.Message, StringComparison.Ordinal); Assert.Contains("Coverage", error.Message, StringComparison.Ordinal);
         Assert.Equal(before, chart.ToSvg());
         Assert.Throws<InvalidOperationException>(() => Base().Transpose());
-        Assert.Throws<InvalidOperationException>(() => Base().AddHorizontalBar("A", Data).AddBar("B", Data).Transpose());
+        Assert.Throws<InvalidOperationException>(() => Base().HorizontalBar("A", Data).Bar("B", Data).Transpose());
     }
 
     public static TheoryData<string, Func<Chart>> OneDirection() => new() {
         { "time buckets", Buckets },
-        { "time spacing", () => Base().AddHorizontalBar("A", new[] { new ChartPoint(45000, 4), new ChartPoint(45004, 6) }).YAxis(axis => axis.TimeScale().TimeSpacing(ChartTimeSpacing.Ordinal)) },
-        { "logarithmic", () => Base().AddLine("A", new[] { new ChartPoint(1, 4), new ChartPoint(100, 6) }).XAxis(axis => axis.Scale(ChartScaleKind.Logarithmic)) }
+        { "time spacing", () => Base().HorizontalBar("A", new[] { new ChartPoint(45000, 4), new ChartPoint(45004, 6) }).YAxis(axis => axis.TimeScale().TimeSpacing(ChartTimeSpacing.Ordinal)) },
+        { "logarithmic", () => Base().Line("A", new[] { new ChartPoint(1, 4), new ChartPoint(100, 6) }).XAxis(axis => axis.Scale(ChartScaleKind.Logarithmic)) }
     };
 
     [Theory]
@@ -75,7 +75,7 @@ public sealed class ChartTransposeTests {
     [Fact]
     public void NamesOfTheValueAxisStayOnTheValues() {
         static Chart Levels() {
-            var chart = Base().AddBar("Risk", new[] { new ChartPoint(1, 3), new ChartPoint(2, 1), new ChartPoint(3, 2) }).YAxis(axis => axis.Bounds(0, 3).TickStep(1));
+            var chart = Base().Bar("Risk", new[] { new ChartPoint(1, 3), new ChartPoint(2, 1), new ChartPoint(3, 2) }).YAxis(axis => axis.Bounds(0, 3).TickStep(1));
             chart.Options.YAxis.Labels.AddRange(new[] { new ChartAxisLabel(1, "Low"), new ChartAxisLabel(2, "Medium"), new ChartAxisLabel(3, "High") });
             return chart;
         }
@@ -95,7 +95,7 @@ public sealed class ChartTransposeTests {
     [InlineData(2, true)]
     public void ACaptionOnTheValuesNeverNamesACategory(double value, bool named) {
         Chart Load() {
-            var chart = Base().AddBar("A", new[] { new ChartPoint(1, 42), new ChartPoint(2, 88), new ChartPoint(3, 61) }).YAxis(axis => axis.Labels.Add(new ChartAxisLabel(value, "Target")));
+            var chart = Base().Bar("A", new[] { new ChartPoint(1, 42), new ChartPoint(2, 88), new ChartPoint(3, 61) }).YAxis(axis => axis.Labels.Add(new ChartAxisLabel(value, "Target")));
             return named ? chart.XLabels("North", "South", "West") : chart;
         }
         static string[] Captions(Chart chart, string role) => chart.Prepare(VisualExportRequest.ForChart(chart).Context).Regions.Where(region => region.Role == role).Select(region => region.Label!).ToArray();
@@ -114,7 +114,7 @@ public sealed class ChartTransposeTests {
     [InlineData(false, true)]
     [InlineData(true, true)]
     public void LinesAskedForByOneAxisKeepTheirStrength(bool horizontal, bool defaultGrid) {
-        var chart = (horizontal ? Base().AddHorizontalBar("A", Data) : Base().AddBar("A", Data)).GridLineStyle(grid => grid.ShowHorizontalLines(defaultGrid).ShowVerticalLines(false))
+        var chart = (horizontal ? Base().HorizontalBar("A", Data) : Base().Bar("A", Data)).GridLineStyle(grid => grid.ShowHorizontalLines(defaultGrid).ShowVerticalLines(false))
             .XAxis(axis => axis.Grid = new ChartAxisGridStyle { ShowLines = true }).YAxis(axis => axis.Grid = new ChartAxisGridStyle { ShowLines = true });
         // Value and category lines, wherever their axis stands.
         static (byte, byte) Strengths(Chart chart, bool across) {
@@ -127,10 +127,10 @@ public sealed class ChartTransposeTests {
     }
 
     private static Chart Buckets() {
-        var chart = Base().AddBar("A", new[] { new ChartPoint(45000, 4), new ChartPoint(45001, 6) }).XAxis(axis => axis.TimeScale());
+        var chart = Base().Bar("A", new[] { new ChartPoint(45000, 4), new ChartPoint(45001, 6) }).XAxis(axis => axis.TimeScale());
         chart.Series[0].TimeBuckets(new ChartTimeTickInterval(ChartTimeTickUnit.Day));
         return chart;
     }
 
-    private static Chart Base() => Chart.Create().Size(640, 360);
+    private static Chart Base() => new Chart().Size(640, 360);
 }

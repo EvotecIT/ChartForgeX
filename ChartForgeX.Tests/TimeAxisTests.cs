@@ -16,8 +16,8 @@ public sealed class TimeAxisTests {
     public void ValueAxis_OutOfRangeCaptionPreservesSubsecondFormatting(bool horizontal) {
         var start = Day.AddHours(12).ToOADate();
         var end = start + 200.0 / 86400000;
-        var chart = Chart.Create().Size(900, 450).ShowHeader(false).Legend(false)
-            .AddLine("Readings", new[] { new ChartPoint(1, start), new ChartPoint(2, end) });
+        var chart = new Chart().Size(900, 450).ShowHeader(false).Legend(false)
+            .Line("Readings", new[] { new ChartPoint(1, start), new ChartPoint(2, end) });
         if (horizontal) chart.Options.Lines.Orientation = ChartOrientation.Horizontal;
         var axis = horizontal ? chart.Options.XAxis : chart.Options.YAxis;
         axis.TimeScale().Bounds(start, end);
@@ -40,7 +40,7 @@ public sealed class TimeAxisTests {
     public void RadialScale_SubSecondRange_PreservesFallbackAndInteriorTicks() {
         var start = Day.AddHours(12).ToOADate();
         var end = start + 200.0 / 86400000;
-        var chart = Chart.Create().AddRadar("Fast", new[] { new ChartPoint(0, start), new ChartPoint(1, end), new ChartPoint(2, start) });
+        var chart = new Chart().Radar("Fast", new[] { new ChartPoint(0, start), new ChartPoint(1, end), new ChartPoint(2, start) });
         var axis = chart.Options.YAxis.TimeScale().Bounds(start, end);
         var scale = RadialValueScale.Create(axis, chart.Series, "Radar");
         Assert.True(ChartTicks.IsNumericTimeFallback(scale.Ticks));
@@ -58,9 +58,9 @@ public sealed class TimeAxisTests {
         var start = Day.AddHours(12).ToOADate();
         var end = start + 200.0 / 86400000;
         var values = new[] { new ChartPoint(0, start), new ChartPoint(1, end), new ChartPoint(2, start) };
-        var chart = Chart.Create().Size(900, 700).ShowHeader(false).Legend(false).DataLabels(false);
-        if (radar) chart.AddRadar("Fast", values);
-        else chart.AddPolar("Fast", values);
+        var chart = new Chart().Size(900, 700).ShowHeader(false).Legend(false).DataLabels(false);
+        if (radar) chart.Radar("Fast", values);
+        else chart.Polar("Fast", values);
         var axis = chart.Options.YAxis.TimeScale().Bounds(start, end);
         axis.Reversed = reversed;
         chart.Options.Polar.GridRingCount = 3;
@@ -83,8 +83,8 @@ public sealed class TimeAxisTests {
     public void Render_VerticalSubSecondRange_PreservesNumericFallback(bool secondary) {
         var start = Day.AddHours(12).ToOADate();
         var end = start + 200.0 / 86400000;
-        var chart = Chart.Create().Size(900, 450).Legend(false)
-            .AddLine("Fast", new[] { new ChartPoint(1, start), new ChartPoint(2, end) });
+        var chart = new Chart().Size(900, 450).Legend(false)
+            .Line("Fast", new[] { new ChartPoint(1, start), new ChartPoint(2, end) });
         if (secondary) chart.Series[0].SecondaryAxis();
         var axis = secondary ? chart.Options.SecondaryYAxis : chart.Options.YAxis;
         axis.TimeScale().Bounds(start, end);
@@ -105,8 +105,8 @@ public sealed class TimeAxisTests {
     public void Render_SubSecondRange_UsesDistinctNumericFallbackLabels(double milliseconds) {
         var start = Day.AddHours(12).ToOADate();
         var end = start + milliseconds / 86400000;
-        var chart = Chart.Create().Size(900, 300).Legend(false).XAxis(x => x.TimeScale())
-            .AddLine("Fast", new[] { new ChartPoint(start, 1), new ChartPoint(end, 2) });
+        var chart = new Chart().Size(900, 300).Legend(false).XAxis(x => x.TimeScale())
+            .Line("Fast", new[] { new ChartPoint(start, 1), new ChartPoint(end, 2) });
         chart.Options.XAxis.Bounds(start, end);
         var svg = XDocument.Parse(chart.ToSvg());
         var labels = svg.Descendants().Where(element => (string?)element.Attribute("data-cfx-role") == "axis-x-label")
@@ -125,8 +125,8 @@ public sealed class TimeAxisTests {
     public void Render_ClassicDateSchedules_ApplyRequestedTimeZoneAndTitleLabel(bool gantt) {
         var zone = TimeZoneInfo.CreateCustomTimeZone("Test/Plus5", TimeSpan.FromHours(5), "Test +05", "Test +05");
         Chart Create(bool show) {
-            var chart = Chart.Create().Size(640, 300).XAxis(x => x.Title("Window").TimeScale(timeZone: zone, showTimeZone: show, label: "UTC+05"));
-            return gantt ? chart.AddGanttTask("Maintenance", Day, Day.AddDays(2)) : chart.AddTimelineItem("Maintenance", Day, Day.AddDays(2));
+            var chart = new Chart().Size(640, 300).XAxis(x => x.Title("Window").TimeScale(timeZone: zone, showTimeZone: show, label: "UTC+05"));
+            return gantt ? chart.GanttTask("Maintenance", Day, Day.AddDays(2)) : chart.TimelineItem("Maintenance", Day, Day.AddDays(2));
         }
         var chart = Create(true);
         var svg = XDocument.Parse(chart.ToSvg());
@@ -140,8 +140,8 @@ public sealed class TimeAxisTests {
     public void Render_ExplicitSubsecondLabels_PreserveBothMappings() {
         var start = Day.AddHours(12).ToOADate();
         var end = start + 20.0 / 86400000;
-        var chart = Chart.Create().Size(900, 300).Legend(false).XAxis(x => x.TimeScale())
-            .AddLine("Fast", new[] { new ChartPoint(start, 1), new ChartPoint(end, 2) });
+        var chart = new Chart().Size(900, 300).Legend(false).XAxis(x => x.TimeScale())
+            .Line("Fast", new[] { new ChartPoint(start, 1), new ChartPoint(end, 2) });
         chart.Options.XAxis.Bounds(start, end);
         chart.Options.XAxis.Labels.Add(new ChartAxisLabel(start, "Start"));
         chart.Options.XAxis.Labels.Add(new ChartAxisLabel(end, "End"));
@@ -159,9 +159,9 @@ public sealed class TimeAxisTests {
     [InlineData(false)]
     [InlineData(true)]
     public void Render_ClassicSchedules_KeepTickPositionsDistinct(bool gantt) {
-        var chart = Chart.Create().Size(1000, 340).TickCount(3);
-        chart = gantt ? chart.AddGanttTask("Work", Day, Day.AddDays(2))
-            : chart.AddTimelineItem("Work", Day, Day.AddDays(2));
+        var chart = new Chart().Size(1000, 340).TickCount(3);
+        chart = gantt ? chart.GanttTask("Work", Day, Day.AddDays(2))
+            : chart.TimelineItem("Work", Day, Day.AddDays(2));
         var svg = XDocument.Parse(chart.ToSvg());
         var labels = svg.Descendants().Where(element => (string?)element.Attribute("data-cfx-role") == "schedule-tick-label").ToArray();
         Assert.NotEmpty(labels);
@@ -176,19 +176,19 @@ public sealed class TimeAxisTests {
     [InlineData(false)]
     [InlineData(true)]
     public void DateScheduleDefaults_PreserveExplicitScaleConfigurationAndNumericOverloads(bool gantt) {
-        var numeric = Chart.Create();
-        if (gantt) numeric.AddGanttTask("Numeric", 1d, 3d); else numeric.AddTimelineItem("Numeric", 1d, 3d);
+        var numeric = new Chart();
+        if (gantt) numeric.GanttTask("Numeric", 1d, 3d); else numeric.TimelineItem("Numeric", 1d, 3d);
         Assert.Equal(ChartScaleKind.Linear, numeric.Options.XAxis.Scale);
 
-        var authored = Chart.Create();
+        var authored = new Chart();
         authored.Options.XAxis.Scale(ChartScaleKind.Linear).Bounds(Day.ToOADate(), Day.AddDays(2).ToOADate());
         authored.Options.XAxis.LabelFormatter = _ => "Authored numeric tick";
-        if (gantt) authored.AddGanttTask("Date", Day, Day.AddDays(2)); else authored.AddTimelineItem("Date", Day, Day.AddDays(2));
+        if (gantt) authored.GanttTask("Date", Day, Day.AddDays(2)); else authored.TimelineItem("Date", Day, Day.AddDays(2));
         Assert.Equal(ChartScaleKind.Linear, authored.Options.XAxis.Scale);
         Assert.Equal(Day.ToOADate(), authored.Options.XAxis.Min);
         Assert.Contains("Authored numeric tick", authored.ToSvg(), StringComparison.Ordinal);
 
-        var milestone = Chart.Create().AddGanttMilestone("Date milestone", Day);
+        var milestone = new Chart().GanttMilestone("Date milestone", Day);
         Assert.Equal(ChartScaleKind.Time, milestone.Options.XAxis.Scale);
     }
 
@@ -320,27 +320,27 @@ public sealed class TimeAxisTests {
 
     [Fact]
     public void Render_ShowTimeZone_DecoratesAxisTitleInSvgAndPng() {
-        Chart Create(bool show, string? label = null) => Chart.Create().Size(640, 300).Legend(false)
+        Chart Create(bool show, string? label = null) => new Chart().Size(640, 300).Legend(false)
             .XAxis(x => x.Title("Observed").TimeScale(timeZone: (TimeZoneInfo?)null, showTimeZone: show, label: label))
-            .AddLine("Latency", HourlyPoints(24));
+            .Line("Latency", HourlyPoints(24));
 
         Assert.Contains(">Observed (UTC)</text>", Create(true).ToSvg(), StringComparison.Ordinal);
         Assert.Contains(">Observed (Europe/Warsaw)</text>", Create(true, "Europe/Warsaw").ToSvg(), StringComparison.Ordinal);
         Assert.DoesNotContain("(UTC)", Create(false).ToSvg(), StringComparison.Ordinal);
         Assert.False(Create(true).ToPng().SequenceEqual(Create(false).ToPng()), "The PNG axis title should include the zone designator.");
 
-        var untitled = Chart.Create().Size(640, 300).Legend(false).XAxis(x => x.TimeScale(showTimeZone: true)).AddLine("Latency", HourlyPoints(24));
+        var untitled = new Chart().Size(640, 300).Legend(false).XAxis(x => x.TimeScale(showTimeZone: true)).Line("Latency", HourlyPoints(24));
         Assert.Contains(">UTC</text>", untitled.ToSvg(), StringComparison.Ordinal);
 
-        var timeline = Chart.Create().Size(640, 300).XAxis(x => x.Title("Window").TimeScale(showTimeZone: true))
-            .AddTimelineItem("Maintenance", Day.AddHours(2), Day.AddHours(5));
+        var timeline = new Chart().Size(640, 300).XAxis(x => x.Title("Window").TimeScale(showTimeZone: true))
+            .TimelineItem("Maintenance", Day.AddHours(2), Day.AddHours(5));
         Assert.Contains(">Window (UTC)</text>", timeline.ToSvg(), StringComparison.Ordinal);
     }
 
     [Fact]
     public void Render_TimeAxisWithBreakBefore_KeepsGapAndHourLabelsDeterministic() {
         var points = HourlyPoints(24).Select((point, index) => index == 12 ? new ChartPoint(point.X, point.Y, true) : point).ToArray();
-        Chart Create() => Chart.Create().Size(720, 320).Legend(false).XAxis(x => x.TimeScale()).AddLine("Availability", points);
+        Chart Create() => new Chart().Size(720, 320).Legend(false).XAxis(x => x.TimeScale()).Line("Availability", points);
 
         var svgText = Create().ToSvg();
         var svg = XDocument.Parse(svgText);
@@ -358,16 +358,16 @@ public sealed class TimeAxisTests {
 
     [Fact]
     public void Render_UnrepresentableTimeRange_FallsBackToNumericTicks() {
-        var chart = Chart.Create().Size(480, 240).XAxis(x => x.TimeScale())
-            .AddLine("Out of range", new[] { new ChartPoint(3_000_000, 1), new ChartPoint(3_000_100, 2) });
+        var chart = new Chart().Size(480, 240).XAxis(x => x.TimeScale())
+            .Line("Out of range", new[] { new ChartPoint(3_000_000, 1), new ChartPoint(3_000_100, 2) });
         Assert.Contains("data-cfx-role=\"axis-x-label\"", chart.ToSvg(), StringComparison.Ordinal);
         Assert.True(chart.ToPng().Length > 200);
     }
 
     [Fact]
     public void Render_LabelFormatter_OverridesTimeDefaults() {
-        var chart = Chart.Create().Size(640, 300).XAxis(x => x.TimeScale())
-            .AddLine("Latency", HourlyPoints(24));
+        var chart = new Chart().Size(640, 300).XAxis(x => x.TimeScale())
+            .Line("Latency", HourlyPoints(24));
         chart.Options.XAxis.LabelFormatter = value => "T" + DateTime.FromOADate(value).Hour.ToString(CultureInfo.InvariantCulture);
         var svg = chart.ToSvg();
         Assert.Contains(">T6</text>", svg, StringComparison.Ordinal);
@@ -397,9 +397,9 @@ public sealed class TimeAxisTests {
         Assert.Equal(secondPoint.X, new ChartAxisLabel(second, "second").Value);
         Assert.True(firstPoint.X < secondPoint.X);
 
-        var chart = Chart.Create().Size(640, 300).XAxis(x => x.TimeScale())
+        var chart = new Chart().Size(640, 300).XAxis(x => x.TimeScale())
             .XDateLabels(new[] { first, second }, "HH:mm:ss.ffff")
-            .AddLine("Submillisecond", new[] { firstPoint, secondPoint });
+            .Line("Submillisecond", new[] { firstPoint, secondPoint });
         string svg = chart.ToSvg();
         Assert.Contains("00:00:00.0001", svg, StringComparison.Ordinal);
         Assert.Contains("00:00:00.0002", svg, StringComparison.Ordinal);
@@ -410,11 +410,11 @@ public sealed class TimeAxisTests {
     public void DateTimeInputs_DateBasedCharts_KeepWallClockDates() {
         var localDay = new DateTime(2026, 3, 1, 0, 0, 0, DateTimeKind.Local);
         var wallClock = DateTime.SpecifyKind(localDay, DateTimeKind.Unspecified).ToOADate();
-        var calendar = Chart.Create().AddCalendarHeatmap("Days", new[] { new ChartCalendarHeatmapItem(localDay, 3) });
+        var calendar = new Chart().CalendarHeatmap("Days", new[] { new ChartCalendarHeatmapItem(localDay, 3) });
         Assert.Equal(DateTime.SpecifyKind(localDay, DateTimeKind.Unspecified), calendar.Series[0].CalendarItems[0].Date);
         Assert.Equal(DateTimeKind.Unspecified, new ChartCalendarHeatmapItem(localDay, 1).Date.Kind);
-        Assert.Equal(wallClock, Chart.Create().GanttToday(localDay).Options.Gantt.Today!.Value, 9);
-        Assert.Equal(wallClock, Chart.Create().AddGanttTask("Task", localDay, localDay.AddDays(1)).Series[0].GanttItems[0].Start, 9);
+        Assert.Equal(wallClock, new Chart().GanttToday(localDay).Options.Gantt.Today!.Value, 9);
+        Assert.Equal(wallClock, new Chart().GanttTask("Task", localDay, localDay.AddDays(1)).Series[0].GanttItems[0].Start, 9);
     }
 
     [Fact]
@@ -423,7 +423,7 @@ public sealed class TimeAxisTests {
         var utcPoints = HourlyPoints(6);
         var localPoints = Enumerable.Range(0, 7).Select(hour => new ChartPoint(Day.AddHours(hour).ToLocalTime(), 10 + hour)).ToArray();
         Assert.Equal(utcPoints.Select(point => point.X), localPoints.Select(point => point.X));
-        var chart = Chart.Create().Size(640, 300).XAxis(x => x.TimeScale(timeZone: zone)).AddLine("UTC", utcPoints).AddLine("Local", localPoints);
+        var chart = new Chart().Size(640, 300).XAxis(x => x.TimeScale(timeZone: zone)).Line("UTC", utcPoints).Line("Local", localPoints);
         var labels = XDocument.Parse(chart.ToSvg()).Descendants().Where(element => (string?)element.Attribute("data-cfx-role") == "axis-x-label").Select(element => element.Value).ToArray();
         Assert.Contains("06:00", labels);
         Assert.All(labels, label => Assert.Matches(@"^\d{2}:(00|30)$", label));

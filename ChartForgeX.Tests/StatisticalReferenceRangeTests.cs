@@ -14,13 +14,13 @@ public sealed class StatisticalReferenceRangeTests {
     [InlineData(true, false)]
     [InlineData(true, true)]
     public async Task ThickStatisticsFitTheResolvedValueAxisWithoutCompressingCategories(bool horizontal, bool reversed) {
-        var chart = Chart.Create().Size(640, 360).Padding(0, 0, 0, 0)
+        var chart = new Chart().Size(640, 360).Padding(0, 0, 0, 0)
             .ShowHeader(false).Legend(false).Axes(false).ShowGrid(false)
             .Lines(l => l.MarkerMode(ChartLineMarkerMode.None))
-            .AddLine("Readings", new[] { new ChartPoint(1, 10), new ChartPoint(2, 20), new ChartPoint(3, 30), new ChartPoint(4, 40) });
+            .Line("Readings", new[] { new ChartPoint(1, 10), new ChartPoint(2, 20), new ChartPoint(3, 30), new ChartPoint(4, 40) });
         chart.Options.Lines.Orientation = horizontal ? ChartOrientation.Horizontal : ChartOrientation.Vertical;
         (horizontal ? chart.Options.XAxis : chart.Options.YAxis).Reversed = reversed;
-        chart.AddMeanLine("", new[] { new ChartPoint(1, 40) }, ChartColor.FromHex("#FF00FF"));
+        chart.MeanLine("", new[] { new ChartPoint(1, 40) }, ChartColor.FromHex("#FF00FF"));
         chart.Annotations[0].StrokeStyle = new ChartStrokeStyle(width: 40, dash: Array.Empty<double>());
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         var guide = Assert.Single(prepared.Scene.Nodes.OfType<VisualScenePath>(), node => node.Role == "annotation-line");

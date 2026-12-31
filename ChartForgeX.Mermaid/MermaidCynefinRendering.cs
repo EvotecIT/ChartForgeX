@@ -28,12 +28,12 @@ public static partial class MermaidCynefinRendering {
         // A large requested padding cannot invert the authored region or create invalid native node bounds.
         width = Math.Max(width, padding * 2 + 240);
         var regionWidth = width - padding * 2;
-        var chart = TopologyChart.Create().Id(options.Id ?? "mermaid-cynefin")
+        var chart = new TopologyChart().Id(options.Id ?? "mermaid-cynefin")
             .Title(MermaidHeading.Title(document, options.Title, document.Title)).Viewport(new TopologyViewport(width, height, padding));
         MermaidPresentation.Apply(chart, document, options.Presentation);
         settings = settings?.WithRoles(MermaidFamilyPaints.Resolve(document, chart.ThemeMode, options.Presentation));
         chart.DefaultRenderOptions!.AllowMultilineNodeLabels = true;
-        if (settings?.UseMaxWidth is bool responsive) chart.DefaultRenderOptions.UseResponsiveSvg = responsive;
+        if (settings?.UseMaxWidth is bool responsive) chart.DefaultRenderOptions.ResponsiveSvg = responsive;
         var colors = chart.Theme.Resolve(chart.ThemeMode);
         settings?.ApplyTitleColor(chart);
         ApplyTitleTypography(chart, settings, options);
@@ -47,8 +47,7 @@ public static partial class MermaidCynefinRendering {
             var nodeHeight = regionHeight * (center ? .30 : .34);
             var cx = padding + regionWidth * (center ? .50 : i % 2 == 0 ? .25 : .75);
             var cy = 100 + padding + regionHeight * (center ? .50 : i / 2 == 0 ? .23 : .77);
-            chart.AddNode(name, char.ToUpperInvariant(name[0]) + name.Substring(1), cx - nodeWidth / 2, cy - nodeHeight / 2,
-                width: nodeWidth, height: nodeHeight);
+            chart.Node(name, char.ToUpperInvariant(name[0]) + name.Substring(1), cx - nodeWidth / 2, cy - nodeHeight / 2, n => n.Width(nodeWidth).Height(nodeHeight));
             var node = chart.Nodes[chart.Nodes.Count - 1];
             node.ShowStatusBadge = false;
             node.Shape = center ? TopologyNodeShape.Ellipse : TopologyNodeShape.Rectangle;
@@ -67,7 +66,7 @@ public static partial class MermaidCynefinRendering {
         foreach (var node in chart.Nodes) ApplyDomainTypography(chart, node, settings, options);
         for (var i = 0; i < document.Transitions.Count; i++) {
             var transition = document.Transitions[i];
-            chart.AddEdge("transition-" + i, transition.SourceId, transition.TargetId, transition.Label, direction: VisualLinkDirection.Forward);
+            chart.Edge("transition-" + i, transition.SourceId, transition.TargetId, transition.Label, n => n.Direction(VisualLinkDirection.Forward));
             var edge = chart.Edges[chart.Edges.Count - 1];
             edge.Color = settings?.Color("arrowColor", colors.Axis) ?? colors.Axis;
             edge.LabelColor = settings?.Color("textColor", colors.Foreground) ?? colors.Foreground;

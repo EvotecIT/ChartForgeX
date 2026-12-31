@@ -19,7 +19,7 @@ public sealed partial class MermaidArchitectureCaptionTests {
     }
 
     private static async Task ObserveBrowserAsync(VisualArtifact artifact, bool dark, int width, string surface) {
-        await using var session = await BrowserProofFonts.OpenAsync(artifact.ToHtmlPage(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.PreserveSize }), width, 800);
+        await using var session = await BrowserProofFonts.OpenAsync(artifact.ToHtml(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.PreserveSize }), width, 800);
         var name = "architecture-captions-" + surface + "-" + width + (dark ? "-dark" : "-light"); Capture(artifact, name);
         var host = session.Page.Locator("[data-cfx-html-sizing='preserve-size']"); var output = Environment.GetEnvironmentVariable("CFX_BROWSER_CAPTURE_DIRECTORY");
         if (!string.IsNullOrWhiteSpace(output)) {

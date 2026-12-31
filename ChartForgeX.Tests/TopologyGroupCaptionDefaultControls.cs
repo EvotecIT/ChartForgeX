@@ -10,9 +10,9 @@ public sealed class TopologyGroupCaptionDefaultControls {
     [InlineData(TopologyLayoutMode.DenseGrouped)]
     [InlineData(TopologyLayoutMode.Layered)]
     public void ExistingDefaultCaptionSceneProvidesBeforeAfterSvgPngAndJsonBytes(TopologyLayoutMode mode) {
-        var chart = TopologyChart.Create().Title("").Viewport(new TopologyViewport(600, 400, 24)).LayoutMode(mode).LayoutDirection(TopologyLayoutDirection.LeftToRight)
-            .AddAutoGroup("scope", "Scope", subtitle: "Default detail", iconId: "common:server")
-            .AddAutoNode("node", "Node", groupId: "scope", width: 144, height: 64);
+        var chart = new TopologyChart().Title("").Viewport(new TopologyViewport(600, 400, 24)).LayoutMode(mode).LayoutDirection(TopologyLayoutDirection.LeftToRight)
+            .Group("scope", "Scope", n => n.Subtitle("Default detail").IconId("common:server"))
+            .Node("node", "Node", n => n.GroupId("scope").Width(144).Height(64));
         chart.Groups[0].LayoutDirection = TopologyLayoutDirection.LeftToRight;
         chart.Groups[0].LayoutPolicy = TopologyGroupLayoutPolicy.VerticalStack;
         chart.Nodes[0].DisplayMode = TopologyNodeDisplayMode.Card; chart.Nodes[0].PreserveDisplayModeSize = true;

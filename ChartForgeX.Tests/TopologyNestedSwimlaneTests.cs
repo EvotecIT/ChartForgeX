@@ -8,17 +8,17 @@ namespace ChartForgeX.Tests;
 
 public sealed class TopologyNestedSwimlaneTests {
     private static TopologyChart Chart(TopologyLayoutDirection direction) {
-        var chart = TopologyChart.Create().Title("").Viewport(new TopologyViewport(800, 600, 24)).Legend((TopologyLegend?)null).LayoutMode(TopologyLayoutMode.Swimlane).LayoutDirection(direction)
-            .AddAutoGroup("parent", "Product\nDelivery", subtitle: "Authored\nresponsibility", iconId: "common:server")
-            .AddAutoGroup("first", "API", iconId: "common:server").AddAutoGroup("deep", "Storage")
-            .AddAutoGroup("second", "Operations").AddAutoGroup("peer", "Partner");
+        var chart = new TopologyChart().Title("").Viewport(new TopologyViewport(800, 600, 24)).Legend((TopologyLegend?)null).LayoutMode(TopologyLayoutMode.Swimlane).LayoutDirection(direction)
+            .Group("parent", "Product\nDelivery", n => n.Subtitle("Authored\nresponsibility").IconId("common:server"))
+            .Group("first", "API", n => n.IconId("common:server")).Group("deep", "Storage")
+            .Group("second", "Operations").Group("peer", "Partner");
         chart.Groups[1].ParentGroupId = "parent"; chart.Groups[2].ParentGroupId = "first"; chart.Groups[3].ParentGroupId = "parent";
-        chart.AddAutoNode("p", "Plan", groupId: "parent", width: 144, height: 64)
-            .AddAutoNode("a", "Accept", groupId: "first", width: 144, height: 64)
-            .AddAutoNode("b", "Build", groupId: "deep", width: 144, height: 64)
-            .AddAutoNode("q", "Observe", groupId: "peer", width: 144, height: 64)
-            .AddAutoNode("c", "Check", groupId: "second", width: 144, height: 64)
-            .AddAutoNode("free", "External", width: 144, height: 64);
+        chart.Node("p", "Plan", n => n.GroupId("parent").Width(144).Height(64))
+            .Node("a", "Accept", n => n.GroupId("first").Width(144).Height(64))
+            .Node("b", "Build", n => n.GroupId("deep").Width(144).Height(64))
+            .Node("q", "Observe", n => n.GroupId("peer").Width(144).Height(64))
+            .Node("c", "Check", n => n.GroupId("second").Width(144).Height(64))
+            .Node("free", "External", n => n.Width(144).Height(64));
         for (var index = 0; index < chart.Nodes.Count; index++) {
             chart.Nodes[index].Metadata["layer"] = new[] { "0", "1", "2", "2", "3", "0" }[index];
             chart.Nodes[index].DisplayMode = TopologyNodeDisplayMode.Card; chart.Nodes[index].PreserveDisplayModeSize = true;
@@ -52,10 +52,10 @@ public sealed class TopologyNestedSwimlaneTests {
     [Theory]
     [InlineData(TopologyLayoutDirection.LeftToRight)] [InlineData(TopologyLayoutDirection.TopToBottom)]
     public void ParentWithOnlyChildBandsGetsNoFabricatedEmptyLaneAndEmptyDescendantRetainsItsRealShell(TopologyLayoutDirection direction) {
-        var chart = TopologyChart.Create().Title("").Viewport(new TopologyViewport(800, 600, 24)).LayoutMode(TopologyLayoutMode.Swimlane).LayoutDirection(direction)
-            .AddAutoGroup("parent", "Parent").AddAutoGroup("child", "Child").AddAutoGroup("empty", "Empty");
+        var chart = new TopologyChart().Title("").Viewport(new TopologyViewport(800, 600, 24)).LayoutMode(TopologyLayoutMode.Swimlane).LayoutDirection(direction)
+            .Group("parent", "Parent").Group("child", "Child").Group("empty", "Empty");
         chart.Groups[1].ParentGroupId = "parent"; chart.Groups[2].ParentGroupId = "parent";
-        chart.AddAutoNode("node", "Node", groupId: "child", width: 144, height: 64); chart.Nodes[0].DisplayMode = TopologyNodeDisplayMode.Card; chart.Nodes[0].PreserveDisplayModeSize = true;
+        chart.Node("node", "Node", n => n.GroupId("child").Width(144).Height(64)); chart.Nodes[0].DisplayMode = TopologyNodeDisplayMode.Card; chart.Nodes[0].PreserveDisplayModeSize = true;
         var prepared = chart.Prepare(new TopologyRenderOptions { IncludeTitle = false, IncludeLegend = false }); MermaidNestedSwimlaneTests.Capture(prepared, "swimlane-no-fabricated-parent-band-" + direction);
         var saved = prepared.ToInterchangeEnvelope(); MermaidNestedSwimlaneTests.AssertContainment(saved); Assert.Single(saved.Nodes); Assert.Equal(3, saved.Groups.Count);
         var parent = saved.Groups.Single(group => group.Id == "parent"); var child = saved.Groups.Single(group => group.Id == "child");
@@ -70,7 +70,7 @@ public sealed class TopologyNestedSwimlaneTests {
     [InlineData(TopologyLayoutDirection.TopToBottom, TopologyEdgePort.Right, TopologyEdgePort.Top)]
     [InlineData(TopologyLayoutDirection.BottomToTop, TopologyEdgePort.Right, TopologyEdgePort.Bottom)]
     public void ExistingMirrorOwnerRetainsAuthoredPortsAndWaypointOffsetsAcrossNestedBands(TopologyLayoutDirection direction, TopologyEdgePort source, TopologyEdgePort target) {
-        var chart = Chart(direction).AddEdge("link", "b", "c", routing: TopologyEdgeRouting.Orthogonal);
+        var chart = Chart(direction).Edge("link", "b", "c", n => n.Routing(TopologyEdgeRouting.Orthogonal));
         chart.Edges[0].SourcePort = TopologyEdgePort.Right; chart.Edges[0].TargetPort = TopologyEdgePort.Top;
         chart.Edges[0].Waypoints.Add(new ChartPoint(500, 500)); chart.Edges[0].Waypoints.Add(new ChartPoint(600, 550));
         var prepared = chart.Prepare(new TopologyRenderOptions { IncludeTitle = false, IncludeLegend = false });
@@ -101,7 +101,7 @@ public sealed class TopologyNestedSwimlaneTests {
     [Theory]
     [InlineData(false)] [InlineData(true)]
     public void MissingParentsAndCyclesUseTheExistingHierarchyDiagnosticBeforeRecursivePlacement(bool cycle) {
-        var chart = TopologyChart.Create().LayoutMode(TopologyLayoutMode.Swimlane).AddAutoGroup("a", "A").AddAutoGroup("b", "B");
+        var chart = new TopologyChart().LayoutMode(TopologyLayoutMode.Swimlane).Group("a", "A").Group("b", "B");
         chart.Groups[0].ParentGroupId = "b"; chart.Groups[1].ParentGroupId = cycle ? "a" : "missing";
         var error = Assert.Throws<TopologyValidationException>(() => chart.Prepare());
         Assert.Contains(error.Result.Errors, issue => issue.Code == (cycle ? "group-parent-cycle" : "missing-parent-group"));

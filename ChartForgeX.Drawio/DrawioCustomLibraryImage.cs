@@ -32,7 +32,7 @@ internal static class DrawioCustomLibraryImage
         int height = Math.Max(1, (int)Math.Round(entry.Height * scale));
         if (scale < 1)
             diagnostics.Add(new DrawioDiagnostic("LibraryPreviewFitted", "The palette image was fitted to the preview size limit.",
-                VisualDiagnosticSeverity.Information, null, null));
+                VisualDiagnosticSeverity.Info, null, null));
 
         string media = source.Substring(5, comma - 5);
         bool base64 = media.EndsWith(";base64", StringComparison.OrdinalIgnoreCase);
@@ -100,7 +100,7 @@ internal static class DrawioCustomLibraryImage
         string title = string.IsNullOrWhiteSpace(entry.Title) ? "Library image " + ordinal : entry.Title!;
         var scene = new VisualScene(size, new VisualSceneNode[] { new VisualSceneImage(image, bounds, "drawio-library-image", null) },
             Array.Empty<VisualDiagnostic>(), Array.Empty<VisualSemanticRegion>());
-        var artifact = VisualArtifact.Create("drawio-library-image-" + ordinal, VisualArtifactKind.VisualCanvas, new PreparedVisual(scene));
+        var artifact = new VisualArtifact("drawio-library-image-" + ordinal, VisualArtifactKind.VisualCanvas, new PreparedVisual(scene));
         artifact.SourceLanguage = VisualArtifactSourceLanguage.Drawio;
         artifact.Title = title;
         artifact.Accessibility.Name = title;
@@ -121,7 +121,7 @@ internal static class DrawioCustomLibraryImage
             {
                 foreach (var diagnostic in report)
                 {
-                    if (diagnostic.Severity != VisualDiagnosticSeverity.Information)
+                    if (diagnostic.Severity != VisualDiagnosticSeverity.Info)
                         throw new DrawioFidelityException(diagnostic, report);
                 }
             }

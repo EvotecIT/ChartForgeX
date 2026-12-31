@@ -46,7 +46,7 @@ public sealed class OfficeImoAssetTests {
 
     [Fact]
     public void ChartPagesDoNotLoadTheAdapterByDefault() {
-        var html = SampleChart().ToInteractiveHtmlPage(Options);
+        var html = SampleChart().ToInteractiveHtml(Options);
         // The runtime only looks for OfficeIMO.exportChartForgeX; the writers stay out of the page.
         Assert.DoesNotContain("@evotecit/officeimo/modules", html, StringComparison.Ordinal);
         Assert.DoesNotContain(HtmlOfficeImoAssets.Core.FileName, html, StringComparison.Ordinal);
@@ -85,7 +85,7 @@ public sealed class OfficeImoAssetTests {
     private static HtmlExternalPage OfficePage(params HtmlAssetFile[] scripts) {
         var tags = string.Concat(scripts.Select(file =>
             $"<script src=\"{ExternalCspBrowserHarness.AssetPath}{file.FileName}\" integrity=\"{file.Integrity}\" crossorigin=\"anonymous\"></script>"));
-        var html = SampleChart().ToInteractiveHtmlPage(Options);
+        var html = SampleChart().ToInteractiveHtml(Options);
         var page = ExternalCspBrowserHarness.Split(html.Replace("</body>", tags + "</body>", StringComparison.Ordinal));
         ExternalCspBrowserHarness.AssertSourceLoadsFilesOnly(page);
         return page;
@@ -194,8 +194,8 @@ public sealed class OfficeImoAssetTests {
 
     private static Chart SampleChart() {
         var start = new DateTime(2026, 3, 1, 0, 0, 0, DateTimeKind.Utc).ToOADate();
-        var chart = Chart.Create().Size(640, 360).Title("Readings by day")
-            .AddLine("Readings", new[] { new ChartPoint(start, 4), new ChartPoint(start + 1, 5.5), new ChartPoint(start + 2, 7) });
+        var chart = new Chart().Size(640, 360).Title("Readings by day")
+            .Line("Readings", new[] { new ChartPoint(start, 4), new ChartPoint(start + 1, 5.5), new ChartPoint(start + 2, 7) });
         chart.Options.XAxis.Scale = ChartScaleKind.Time;
         return chart;
     }

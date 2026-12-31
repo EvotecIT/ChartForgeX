@@ -32,8 +32,8 @@ public sealed class QuadrantPointMarkerTests {
 
     [Fact]
     public void PointColorPrecedesPointMarkerFillAndPointLegendsUseTheActualOutline() {
-        var chart = Chart.Create().Size(640, 400).DataLabels(false).Legend(l => l.ShowPoints()).Legend()
-            .XAxis(x => x.Bounds(0, 4)).YAxis(y => y.Bounds(0, 40)).AddSeries(Series());
+        var chart = new Chart().Size(640, 400).DataLabels(false).Legend(l => l.ShowPoints()).Legend()
+            .XAxis(x => x.Bounds(0, 4)).YAxis(y => y.Bounds(0, 40)).Series(Series());
         var series = chart.Series[0];
         series.Markers(marker => { marker.Radius = 4; marker.Fill = ChartColor.White; marker.Stroke = ChartColor.Black; marker.StrokeWidth = 1; });
         var red = ChartColor.FromHex("#B91C1C"); var blue = ChartColor.FromHex("#1D4ED8"); var green = ChartColor.FromHex("#047857");
@@ -60,7 +60,7 @@ public sealed class QuadrantPointMarkerTests {
     [InlineData(320, 240)]
     [InlineData(800, 460)]
     public void EnabledPointOverridesDriveAutomaticBoundsAndSemanticFootprints(int width, int height) {
-        var chart = Chart.Create().Size(width, height).ShowHeader(false).Legend(false).DataLabels(false).AddSeries(Series());
+        var chart = new Chart().Size(width, height).ShowHeader(false).Legend(false).DataLabels(false).Series(Series());
         var series = chart.Series[0];
         series.Markers(marker => { marker.Enabled = false; marker.Radius = 3; });
         series.PointMarkers(0, marker => { marker.Enabled = true; marker.Radius = 7; marker.Stroke = ChartColor.Black; marker.StrokeWidth = 2; });
@@ -122,7 +122,7 @@ public sealed class QuadrantPointMarkerTests {
 
     [Fact]
     public void PreparedStaticOutputDoesNotObserveLaterPointOrSeriesMarkerEdits() {
-        var chart = Chart.Create().Size(640, 400).DataLabels(false).AddSeries(Series());
+        var chart = new Chart().Size(640, 400).DataLabels(false).Series(Series());
         var series = chart.Series[0]; series.PointMarkers(1, marker => { marker.Radius = 13; marker.Fill = ChartColor.Black; });
         var prepared = Prepare(chart); var svg = prepared.ToSvg(); var png = prepared.ToPng();
         series.PointMarkers(1, marker => { marker.Radius = 30; marker.Fill = ChartColor.White; });

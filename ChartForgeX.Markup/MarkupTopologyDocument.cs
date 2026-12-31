@@ -45,7 +45,7 @@ public sealed class MarkupTopologyDocument {
     /// </summary>
     /// <returns>The topology chart.</returns>
     public TopologyChart ToTopologyChart() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Viewport(new TopologyViewport(Width, Height, Padding))
             .LayoutMode(LayoutMode).LayoutDirection(LayoutDirection);
 
@@ -54,17 +54,17 @@ public sealed class MarkupTopologyDocument {
         if (!string.IsNullOrWhiteSpace(Subtitle)) chart.Subtitle(Subtitle!);
 
         foreach (var group in Groups) {
-            chart.AddGroup(group.Id, group.Label, 0, 0, group.Width, group.Height, group.Status, group.Subtitle, color: ChartColorText.Parse(group.Color), iconId: group.Icon);
+            chart.Group(group.Id, group.Label, 0, 0, group.Width, group.Height, nodeOptions => nodeOptions.Status(group.Status).Subtitle(group.Subtitle).IconId(group.Icon).Color(ChartColorText.Parse(group.Color)));
         }
 
         foreach (var node in Nodes) {
-            chart.AddAutoNode(node.Id, node.Label, node.Kind, node.Status, node.Group, node.Subtitle, width: node.Width, height: node.Height, symbol: node.Symbol, color: ChartColorText.Parse(node.Color), iconId: node.Icon);
+            chart.Node(node.Id, node.Label, nodeOptions => nodeOptions.Kind(node.Kind).Status(node.Status).GroupId(node.Group).Subtitle(node.Subtitle).Width(node.Width).Height(node.Height).Symbol(node.Symbol).IconId(node.Icon).Color(ChartColorText.Parse(node.Color)));
             if (!string.IsNullOrWhiteSpace(node.Badge)) chart.UpdateNode(node.Id, n => n.Badge(node.Badge));
-            if (node.Display.HasValue) chart.UpdateNode(node.Id, n => n.DisplayMode(node.Display.Value).Badge(null));
+            if (node.Display.HasValue) chart.UpdateNode(node.Id, n => n.DisplayMode(node.Display.Value).Badge((string?)null));
         }
 
         foreach (var edge in Edges) {
-            chart.AddEdge(edge.Id, edge.Source, edge.Target, edge.Label, edge.Kind, edge.Status, edge.Direction, edge.Routing);
+            chart.Edge(edge.Id, edge.Source, edge.Target, edge.Label, nodeOptions => nodeOptions.Kind(edge.Kind).Status(edge.Status).Direction(edge.Direction).Routing(edge.Routing));
         }
 
         return chart;

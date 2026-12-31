@@ -39,7 +39,7 @@ public sealed class RailroadInterchangeTests {
         Assert.Equal(original.RenderSvg("portable-railroad"), imported.RenderSvg("portable-railroad"));
         Assert.Equal(original.ToPng(), imported.ToPng());
         var before = imported.RenderSvg("portable-railroad");
-        imported.AddRule("additional", RailroadExpression.Terminal("added"), "Additional rule").NaturalSize();
+        imported.Rule("additional", RailroadExpression.Terminal("added"), "Additional rule").NaturalSize();
         var edited = imported.RenderSvg("portable-railroad"); Assert.NotEqual(before, edited); Assert.Contains("Additional rule", edited);
         Assert.Equal(2, original.Rules.Count); Assert.Equal(2, envelope.Railroad!.Rules.Count);
         var image = RasterImageDecoder.Decode(imported.ToPng());
@@ -71,12 +71,12 @@ public sealed class RailroadInterchangeTests {
             RailroadExpression.Lookahead(RailroadExpression.CharacterRange(0x1f600, 0x1f64f)),
             RailroadExpression.Lookahead(RailroadExpression.Terminal("blocked"), positive: false),
             RailroadExpression.Except(RailroadExpression.AnyCharacter(), RailroadExpression.Special("host-defined condition")));
-        var block = RailroadDiagramBlock.Create().Title("Native grammar").Subtitle("Semantic portable form").Padding(23, 17, 29, 19)
+        var block = new RailroadDiagramBlock().Title("Native grammar").Subtitle("Semantic portable form").Padding(23, 17, 29, 19)
             .TransparentBackground().ShowCard(false).RasterScale(2);
-        block.RuleComparison = RailroadRuleComparison.OrdinalIgnoreCase; block.AddRule("recursive", expression, "Displayed heading");
-        block.AddRule("labelled", RailroadExpression.Terminal("<&\"😀"), "A separate label");
-        var artifact = VisualArtifact.Create("native-grammar", VisualArtifactKind.VisualBlock, block);
-        var envelope = artifact.ToInterchangeEnvelope(); block.AddRule("later", RailroadExpression.Empty());
+        block.RuleComparison = RailroadRuleComparison.OrdinalIgnoreCase; block.Rule("recursive", expression, "Displayed heading");
+        block.Rule("labelled", RailroadExpression.Terminal("<&\"😀"), "A separate label");
+        var artifact = new VisualArtifact("native-grammar", VisualArtifactKind.VisualBlock, block);
+        var envelope = artifact.ToInterchangeEnvelope(); block.Rule("later", RailroadExpression.Empty());
         Assert.Equal(2, envelope.Railroad!.Rules.Count);
         var imported = VisualArtifactInterchangeEnvelope.FromJson(envelope.ToJson()).ToRailroadDiagramBlock();
         Assert.Equal("Native grammar", imported.Title); Assert.Equal("Semantic portable form", imported.Subtitle);
@@ -151,7 +151,7 @@ public sealed class RailroadInterchangeTests {
     }
 
     private static VisualArtifactInterchangeEnvelope Native(RailroadExpression expression) =>
-        VisualArtifact.Create("grammar", VisualArtifactKind.VisualBlock, RailroadDiagramBlock.Create().AddRule("root", expression, "Root")).ToInterchangeEnvelope();
+        new VisualArtifact("grammar", VisualArtifactKind.VisualBlock, new RailroadDiagramBlock().Rule("root", expression, "Root")).ToInterchangeEnvelope();
     private static void Equal(RailroadExpression expected, RailroadExpression actual) {
         Assert.Equal((expected.Kind, expected.Value, expected.CaseSensitive, expected.OrderedChoice, expected.MinimumOccurrences, expected.MaximumOccurrences,
             expected.FirstCodePoint, expected.LastCodePoint), (actual.Kind, actual.Value, actual.CaseSensitive, actual.OrderedChoice,

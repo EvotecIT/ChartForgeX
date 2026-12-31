@@ -22,8 +22,8 @@ public sealed class CartesianLabelLaneTests {
         var chart = Frame().Bars(b => b.Stacked().ShowTotals()).DataLabels(false);
         var first = Enumerable.Range(1, 4).Select(x => new ChartPoint(x, 10 * sign));
         var second = Enumerable.Range(1, 4).Select(x => new ChartPoint(x, 20 * sign));
-        if (horizontal) chart.AddHorizontalBar("Completed", first).AddHorizontalBar("Remaining", second);
-        else chart.AddBar("Completed", first).AddBar("Remaining", second);
+        if (horizontal) chart.HorizontalBar("Completed", first).HorizontalBar("Remaining", second);
+        else chart.Bar("Completed", first).Bar("Remaining", second);
         (horizontal ? chart.Options.XAxis : chart.Options.YAxis)
             .Bounds(sign > 0 ? 0 : -30, sign > 0 ? 30 : 0).Reversed(reversed);
         var prepared = Prepare(chart);
@@ -69,11 +69,11 @@ public sealed class CartesianLabelLaneTests {
             var series = ChartSeries.CreateBar(new ChartSeriesId("measure-" + index), "Measure " + index,
                 Enumerable.Range(1, 4).Select(x => new ChartPoint(x, index % 2 == 0 ? 10 : 20)));
             if (index >= 2) series.SecondaryAxis();
-            chart.AddSeries(series);
+            chart.Series(series);
         }
         chart.Options.YAxis.Bounds(0, 30);
         chart.Options.SecondaryYAxis.Bounds(0, 30).Reversed();
-        chart.AddHorizontalLine(15, "Capacity").AddHorizontalBand(5, 8, "Review window");
+        chart.HorizontalLine(15, "Capacity").HorizontalBand(5, 8, "Review window");
         var prepared = Prepare(chart);
         AssertLanes(prepared, "stack-total-label", 8);
         Assert.Equal(2, prepared.Scene.Nodes.OfType<VisualSceneText>().Count(text => text.Role == "axis-x-category-group-label"));
@@ -88,7 +88,7 @@ public sealed class CartesianLabelLaneTests {
     [InlineData(true, 1)]
     public void OrdinaryLowerBarCaptionsDoNotUseTheCategoryCaptionStrip(bool reversed, int sign) {
         var chart = Frame().DataLabels().DataLabels(d => d.Placement(ChartDataLabelPlacement.Below))
-            .AddBar("Completed", Enumerable.Range(1, 4).Select(x => new ChartPoint(x, 30 * sign)));
+            .Bar("Completed", Enumerable.Range(1, 4).Select(x => new ChartPoint(x, 30 * sign)));
         chart.Options.YAxis.Bounds(sign > 0 ? 0 : -30, sign > 0 ? 30 : 0).Reversed(reversed);
         var prepared = Prepare(chart);
         AssertLanes(prepared, "data-label", 4);
@@ -99,7 +99,7 @@ public sealed class CartesianLabelLaneTests {
         });
     }
 
-    private static Chart Frame() => Chart.Create().Size(360, 360).Legend(false).ShowHeader(false)
+    private static Chart Frame() => new Chart().Size(360, 360).Legend(false).ShowHeader(false)
         .XAxis(x => x.Title("Region")).YAxis(y => y.Title("Orders")).XLabels("North", "South", "East", "West")
         .Raster(p => p.FontPath(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Fonts", "Carlito", "Carlito-Regular.ttf")));
 

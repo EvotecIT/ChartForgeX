@@ -13,35 +13,35 @@ namespace ChartForgeX.Tests;
 public sealed class GraphBadgeLayoutTests {
     [Fact]
     public void OverviewKeepsItsCompleteHiddenCountInAPaddedBadge() {
-        var graph = GraphScene.Create("badge-stage", "Estate").AddNode("root", "Global estate", node => node.Size = 20);
+        var graph = new GraphScene("badge-stage", "Estate").Node("root", "Global estate", node => node.Size = 20);
         for (var index = 0; index < 2000; index++)
-            graph.AddNode("child-" + index, "Service " + index, node => node.ParentId = "root");
+            graph.Node("child-" + index, "Service " + index, node => node.ParentId = "root");
         var stage = graph.CreateStages(options => options.Depths.Add(0)).First();
-        var svg = graph.ToGraphSvg(stage);
+        var svg = graph.ToSvg(stage);
         var document = XDocument.Parse(svg);
         var root = document.Descendants().Single(element => (string?)element.Attribute("data-node-id") == "root");
         Assert.Equal("+2000", (string?)root.Attribute("data-node-badge"));
         AssertPaddedBadge(document.Root!, "+2000");
-        var image = RasterImageDecoder.Decode(graph.ToGraphPng(stage, options => { options.Width = 960; options.Height = 560; }));
+        var image = RasterImageDecoder.Decode(graph.ToPng(stage, options => { options.Width = 960; options.Height = 560; }));
         Assert.Equal(960, image.Width); Assert.Equal(560, image.Height);
     }
 
     [Fact]
     public void ExplicitLongBadgeRetainsEveryDigitInStaticOutput() {
-        var graph = GraphScene.Create("long-badge", "Counts")
-            .AddNode("root", "R", node => node.BadgeText = "+1234567890");
-        AssertPaddedBadge(XDocument.Parse(graph.ToGraphSvg()).Root!, "+1234567890");
+        var graph = new GraphScene("long-badge", "Counts")
+            .Node("root", "R", node => node.BadgeText = "+1234567890");
+        AssertPaddedBadge(XDocument.Parse(graph.ToSvg()).Root!, "+1234567890");
     }
 
     [Fact]
     public void PreparedCardBadgeKeepsTheFullCountAboveItsTitleWhileCircleAnchorStaysOutside() {
-        var graph = GraphScene.Create("card-badge", "Counts")
-            .AddNode("card", "KERBEROS.MICROSOFTONLINE.COM😀", node => {
+        var graph = new GraphScene("card-badge", "Counts")
+            .Node("card", "KERBEROS.MICROSOFTONLINE.COM😀", node => {
                 node.Shape = GraphNodeShape.Box; node.Size = 62; node.Metadata["topology.card"] = "true";
                 node.BadgeText = "+1234567890"; node.SecondaryLabel = "Domain";
             })
-            .AddNode("circle", "Circle", node => { node.Size = 30; node.BadgeText = "+2"; });
-        var svg = XDocument.Parse(graph.ToGraphSvg());
+            .Node("circle", "Circle", node => { node.Size = 30; node.BadgeText = "+2"; });
+        var svg = XDocument.Parse(graph.ToSvg());
         var card = svg.Descendants().Single(element => (string?)element.Attribute("data-node-details-for") == "card");
         var badge = card.Elements().Single(element => (string?)element.Attribute("class") == "cfx-graph-node-badge");
         var coordinates = badge.Attribute("transform")!.Value.Replace("translate(", "", StringComparison.Ordinal).TrimEnd(')').Split(' ');
@@ -60,18 +60,18 @@ public sealed class GraphBadgeLayoutTests {
     [InlineData(HtmlGraphRenderBackend.Canvas, true)]
     public async Task LiveUpdatesAndReconstructedExportsKeepCompleteBadges(HtmlGraphRenderBackend backend, bool dark) {
         if (!Enabled) return;
-        var graph = GraphScene.Create("badge-live", "Service counts")
-            .AddNode("root", "Service", node => { node.Fixed = true; node.X = 480; node.Y = 280; node.Size = 20; node.BadgeText = "+2000"; node.IconText = "A"; })
-            .AddNode("target", "Preference", node => { node.Fixed = true; node.X = 700; node.Y = 280; })
-            .AddNode("member", "Member", node => { node.Fixed = true; node.X = 200; node.Y = 150; })
-            .AddEdge("route", "root", "target", "replication")
-            .AddCluster("region", "Region", new[] { "member" }, cluster => cluster.Collapsed = true);
+        var graph = new GraphScene("badge-live", "Service counts")
+            .Node("root", "Service", node => { node.Fixed = true; node.X = 480; node.Y = 280; node.Size = 20; node.BadgeText = "+2000"; node.IconText = "A"; })
+            .Node("target", "Preference", node => { node.Fixed = true; node.X = 700; node.Y = 280; })
+            .Node("member", "Member", node => { node.Fixed = true; node.X = 200; node.Y = 150; })
+            .Edge("route", "root", "target", "replication")
+            .Cluster("region", "Region", new[] { "member" }, cluster => cluster.Collapsed = true);
         graph.Options.Features = GraphSceneFeatures.Viewport | GraphSceneFeatures.Export | GraphSceneFeatures.IncrementalUpdates | GraphSceneFeatures.Clustering;
         if (backend == HtmlGraphRenderBackend.Canvas) {
             graph.Options.Features |= GraphSceneFeatures.LevelOfDetail;
             graph.Options.LevelOfDetail.CanvasPreferredNodeThreshold = 1;
         }
-        await using var session = await OpenAsync(graph.ToGraphExplorerHtmlPage(options => {
+        await using var session = await OpenAsync(graph.ToGraphExplorerHtml(options => {
             options.RenderBackend = backend; options.ThemeMode = dark ? ThemeMode.Dark : ThemeMode.Light;
             options.PersistThemePreference = false;
         }), 1000, 720, configurePageAsync: page => page.EvaluateAsync("""

@@ -17,7 +17,7 @@ public sealed class TopologyScenarioPlaybackBrowserTests {
     public async Task DownloadedSvg_ExcludesPayloadButKeepsRouteAndLivePlayer() {
         var chart = TopologyScenarioPlaybackTests.ReplicationChart();
         var options = new TopologyRenderOptions { ActiveScenarioId = "replicate", Html = { ExportControls = true, ScenarioPanel = true, ScenarioControls = true } };
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options), 1024, 800);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options), 1024, 800);
         var page = session.Page;
         var metadata = page.Locator("svg [data-cfx-scenarios], svg[data-cfx-scenarios]").First;
         var live = await metadata.GetAttributeAsync("data-cfx-scenarios");
@@ -44,15 +44,15 @@ public sealed class TopologyScenarioPlaybackBrowserTests {
     // the step's interaction is named by the host's localized catalog.
     [BrowserFact]
     public async Task ResponseStep_PointsTheActiveArrowBackAndNamesItsInteractionInTheLocalizedCatalog() {
-        var chart = TopologyChart.Create().Id("notes").Title("Save a note")
+        var chart = new TopologyChart().Id("notes").Title("Save a note")
             .LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(TopologyLayoutDirection.LeftToRight)
-            .AddNode("app", "Notes app", 0, 0, TopologyNodeKind.Person)
-            .AddNode("api", "Notes API", 0, 0, TopologyNodeKind.Server)
-            .AddEdge("http", "app", "api", "HTTPS", direction: VisualLinkDirection.Forward)
-            .AddScenario("save", "Save a note", scenario => scenario
-                .AddMessageStep("http", TopologyScenarioInteraction.Request, "POST /notes")
-                .AddMessageStep("http", TopologyScenarioInteraction.Response, "201 Created", reverse: true));
-        var html = chart.ToInteractiveHtmlPage(new TopologyRenderOptions { ActiveScenarioId = "save" }.Html(html => html.ScenarioPanel()),
+            .Node("app", "Notes app", 0, 0, n => n.Kind(TopologyNodeKind.Person))
+            .Node("api", "Notes API", 0, 0, n => n.Kind(TopologyNodeKind.Server))
+            .Edge("http", "app", "api", "HTTPS", n => n.Direction(VisualLinkDirection.Forward))
+            .Scenario("save", "Save a note", scenario => scenario
+                .MessageStep("http", TopologyScenarioInteraction.Request, "POST /notes")
+                .MessageStep("http", TopologyScenarioInteraction.Response, "201 Created", reverse: true));
+        var html = chart.ToInteractiveHtml(new TopologyRenderOptions { ActiveScenarioId = "save" }.Html(html => html.ScenarioPanel()),
             configureLocalization: ui => { ui.Language = "pl"; ui[HtmlChartText.ScenarioRequest] = "żądanie"; ui[HtmlChartText.ScenarioResponse] = "odpowiedź"; });
         await using var session = await OpenAsync(html, 1024, 800);
         var page = session.Page;
@@ -104,7 +104,7 @@ public sealed class TopologyScenarioPlaybackBrowserTests {
         chart.Scenarios[0].Color = color;
         // Playback must still be running when its captions are checked, so each step gets the longest delay.
         chart.Scenarios[0].PlaybackDelayMilliseconds = 60_000;
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(
             new TopologyRenderOptions { ActiveScenarioId = "replicate" }.Html(html => html.ScenarioPanel())), 390, 900);
         var page = session.Page;
         await page.Locator("[data-cfx-topology-scenario='']").ClickAsync();
@@ -147,7 +147,7 @@ public sealed class TopologyScenarioPlaybackBrowserTests {
         chart.Nodes[1].Label = "Primary directory service";
         chart.Nodes[2].Label = "Secondary directory service";
         chart.Title = "   ";
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(
             new TopologyRenderOptions { ActiveScenarioId = "replicate" }.Html(html => html.ScenarioPanel()).Html(html => html.ScenarioSequence())), 390, 1000);
         foreach (var selector in new[] { ".cfx-topology-viewport", "[data-cfx-scenario-sequence=replicate]" }) {
             var region = session.Page.Locator(selector);

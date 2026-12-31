@@ -69,9 +69,9 @@ public sealed partial class StandaloneAdapterLifecycleBrowserTests {
 
     private static string[] RepeatedImageGraphFragments() {
         var image = "data:image/svg+xml," + Uri.EscapeDataString("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\"><rect width=\"16\" height=\"16\" fill=\"green\"/></svg>");
-        var graph = GraphScene.Create("fragment-image-a", "Shared graph runtime")
-            .AddNode("a", "Image", node => { node.Shape = GraphNodeShape.Image; node.ImageUrl = image; node.Fixed = true; node.X = 200; node.Y = 180; node.Size = 32; })
-            .AddNode("b", "Peer", node => { node.Fixed = true; node.X = 500; node.Y = 180; });
+        var graph = new GraphScene("fragment-image-a", "Shared graph runtime")
+            .Node("a", "Image", node => { node.Shape = GraphNodeShape.Image; node.ImageUrl = image; node.Fixed = true; node.X = 200; node.Y = 180; node.Size = 32; })
+            .Node("b", "Peer", node => { node.Fixed = true; node.X = 500; node.Y = 180; });
         graph.Options.Features = GraphSceneFeatures.Selection | GraphSceneFeatures.Viewport | GraphSceneFeatures.LevelOfDetail
             | GraphSceneFeatures.IncrementalUpdates | GraphSceneFeatures.Export;
         graph.Options.LevelOfDetail.CanvasPreferredNodeThreshold = 2;

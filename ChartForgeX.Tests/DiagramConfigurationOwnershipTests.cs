@@ -8,7 +8,7 @@ namespace ChartForgeX.Tests;
 public sealed class DiagramConfigurationOwnershipTests {
     [Fact]
     public void TopologyMetadataCallbacksDetachCandidatesAndRollBackBeforeRendering() {
-        var chart = TopologyChart.Create().AddNode("service", "Service", 100, 100);
+        var chart = new TopologyChart().Node("service", "Service", 100, 100);
         var previousAccessibility = chart.Accessibility;
         var previousLabels = chart.Labels;
         VisualAccessibility? accessibilityCandidate = null;
@@ -44,10 +44,10 @@ public sealed class DiagramConfigurationOwnershipTests {
 
     [Fact]
     public void FlowCallbacksPreserveFactsAndDetachStepConnectorMetadata() {
-        var flow = FlowArtifact.Create("workflow").AddLane("team", "Team")
-            .AddStep("start", "Original step", FlowArtifactStepKind.Start, "team")
-            .AddStep("end", "End", FlowArtifactStepKind.End, "team")
-            .AddConnector("start", "end", "Original connector");
+        var flow = new FlowArtifact("workflow").Lane("team", "Team")
+            .Step("start", "Original step", FlowArtifactStepKind.Start, "team")
+            .Step("end", "End", FlowArtifactStepKind.End, "team")
+            .Connector("start", "end", "Original connector");
         var previousStep = flow.Steps[0];
         previousStep.Subtitle = "Original subtitle";
         previousStep.Metadata["source"] = "Original fact";
@@ -89,7 +89,7 @@ public sealed class DiagramConfigurationOwnershipTests {
 
     [Fact]
     public void TableRowCallbacksDetachNestedCellsAndPreserveExportAfterFailure() {
-        var table = TableArtifact.Create("table").AddColumn("service", "Service").AddRow("row", "Original cell");
+        var table = new TableArtifact("table").Column("service", "Service").Row("row", "Original cell");
         var previous = table.Rows[0];
         previous.Metadata["source"] = "Row fact";
         previous.Cells[0].SortText = "Original sort";

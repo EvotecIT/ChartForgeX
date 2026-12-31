@@ -48,10 +48,10 @@ public static partial class VisualArtifactRendering {
     /// </summary>
     /// <param name="artifact">The artifact envelope.</param>
     /// <returns>HTML markup.</returns>
-    public static string ToHtmlPage(this VisualArtifact artifact) => ToHtmlPage(artifact, null);
+    public static string ToHtml(this VisualArtifact artifact) => ToHtml(artifact, null);
 
     /// <summary>Renders a supported visual artifact model to a standalone HTML page with artifact-wide options.</summary>
-    public static string ToHtmlPage(this VisualArtifact artifact, VisualArtifactRenderOptions? options) {
+    public static string ToHtml(this VisualArtifact artifact, VisualArtifactRenderOptions? options) {
         if (artifact == null) throw new ArgumentNullException(nameof(artifact));
         return ExportWithResourceTranslation(artifact, () => {
             artifact.ExportPolicy?.BeforeExport(artifact, VisualArtifactExportFormat.Html, options);
@@ -68,12 +68,12 @@ public static partial class VisualArtifactRendering {
             return WrapSvgPage(artifact.Title.Length == 0 ? artifact.Id : artifact.Title, artifact.ToSvg(options), artifact.Accessibility.Language,
                 clipSvgViewport: artifact.RenderSource != null || artifact.Model is IStaticVisualSource, sizing: HtmlSizing(artifact, options));
         var html = artifact.Model switch {
-            Chart chart => chart.ToHtmlPage(),
-            ChartGrid grid => grid.ToHtmlPage(),
+            Chart chart => chart.ToHtml(),
+            ChartGrid grid => grid.ToHtml(),
             TopologyChart topology => RenderTopologyHtml(artifact, topology, options),
-            FlowArtifact flow => flow.ToHtmlPage(),
+            FlowArtifact flow => flow.ToHtml(),
             SequenceArtifact sequence => WrapSvgPage(sequence.Title.Length == 0 ? sequence.Id : sequence.Title, sequence.ToSvg(), artifact.Accessibility.Language, sizing: HtmlSizing(artifact, options)),
-            IVisualBlock block => block.ToHtmlPage(),
+            IVisualBlock block => block.ToHtml(),
             _ => throw new InvalidOperationException("Artifact '" + artifact.Id + "' does not expose a supported HTML render model.")
         };
         return WithDocumentLanguage(html, artifact.Accessibility.Language);
@@ -89,40 +89,10 @@ public static partial class VisualArtifactRendering {
     /// <summary>Renders a supported visual artifact model to PNG with artifact-wide options.</summary>
     public static byte[] ToPng(this VisualArtifact artifact, VisualArtifactRenderOptions? options) {
         if (artifact == null) throw new ArgumentNullException(nameof(artifact));
-        var bytes = RasterImageEncoder.Encode(artifact.ToRgbaImage(options), RasterImageFormat.Png, options?.Raster);
+        var bytes = RasterImageEncoder.Encode(artifact.ToRgbaImage(options), OutputFormat.Png, options?.Raster);
         artifact.ExportPolicy?.ValidateOutput(VisualArtifactExportFormat.Png, bytes.LongLength);
         return bytes;
     }
-
-    /// <summary>
-    /// Saves a supported visual artifact model to SVG.
-    /// </summary>
-    /// <param name="artifact">The artifact envelope.</param>
-    /// <param name="path">The target SVG path.</param>
-    public static void SaveSvg(this VisualArtifact artifact, string path) => File.WriteAllText(path, artifact.ToSvg(StandaloneFile(null)), Encoding.UTF8);
-
-    /// <summary>
-    /// Saves a supported visual artifact model to a standalone HTML page.
-    /// </summary>
-    /// <param name="artifact">The artifact envelope.</param>
-    /// <param name="path">The target HTML path.</param>
-    public static void SaveHtml(this VisualArtifact artifact, string path) => File.WriteAllText(path, artifact.ToHtmlPage(), Encoding.UTF8);
-
-    /// <summary>
-    /// Saves a supported visual artifact model to PNG.
-    /// </summary>
-    /// <param name="artifact">The artifact envelope.</param>
-    /// <param name="path">The target PNG path.</param>
-    public static void SavePng(this VisualArtifact artifact, string path) => File.WriteAllBytes(path, artifact.ToPng());
-
-    /// <summary>Saves a supported visual artifact model to SVG with artifact-wide options.</summary>
-    public static void SaveSvg(this VisualArtifact artifact, string path, VisualArtifactRenderOptions? options) => File.WriteAllText(path, artifact.ToSvg(StandaloneFile(options)), Encoding.UTF8);
-
-    /// <summary>Saves a supported visual artifact model to standalone HTML with artifact-wide options.</summary>
-    public static void SaveHtml(this VisualArtifact artifact, string path, VisualArtifactRenderOptions? options) => File.WriteAllText(path, artifact.ToHtmlPage(options), Encoding.UTF8);
-
-    /// <summary>Saves a supported visual artifact model to PNG with artifact-wide options.</summary>
-    public static void SavePng(this VisualArtifact artifact, string path, VisualArtifactRenderOptions? options) => File.WriteAllBytes(path, artifact.ToPng(options));
 
     private static string WithDocumentLanguage(string html, string? language) {
         var safeLanguage = string.IsNullOrWhiteSpace(language) ? "en" : language!.Trim();
@@ -163,7 +133,7 @@ public static partial class VisualArtifactRendering {
     }
 
     /// <summary>Standalone SVG files and HTML pages carry the product fonts used by their scenes.</summary>
-    private static VisualArtifactRenderOptions StandaloneFile(VisualArtifactRenderOptions? options) => new() {
+    internal static VisualArtifactRenderOptions StandaloneFile(VisualArtifactRenderOptions? options) => new() {
         HtmlSizing = options?.HtmlSizing ?? VisualArtifactHtmlSizing.Automatic, Topology = options?.Topology, Raster = options?.Raster,
         EmbedProductFonts = true
     };

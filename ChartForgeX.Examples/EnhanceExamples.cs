@@ -150,7 +150,7 @@ public static class EnhanceExamples {
         var records = EnhanceRecipe.Records();
         PreparedVisual Prepared(Chart chart) => chart.Prepare(new VisualRenderContext(new VisualLayoutOptions(new VisualSize(600, 300), 8),
             VisualTheme.Graphite(), ThemeMode.Light, new VisualFrame("", "", showLegend: true), FontSpec.FromFamily("system-ui, sans-serif")));
-        var story = VisualStory.Create("Charts and a CanopyX grid that follow each other")
+        var story = new VisualStory("Charts and a CanopyX grid that follow each other")
             .Description("Four chart families and one data grid of the same illustrative records, wired with one call per pair.")
             .Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Light).Size(800, 480);
         var code = Asset("linked-views.js").TrimEnd();
@@ -161,7 +161,7 @@ public static class EnhanceExamples {
         story.Outcome("linked", "Each chart and the grid follow each other with one connect call per pair", "output-heatmap");
         ExampleArtifactWriter.WriteText(Path.Combine(directory, "enhance-story.svg"), story.ToSvg("enhance-story"));
         File.WriteAllBytes(Path.Combine(directory, "enhance-story.png"), story.ToPng());
-        ExampleArtifactWriter.WriteText(Path.Combine(directory, "enhance-story.html"), story.ToHtmlPage());
+        ExampleArtifactWriter.WriteText(Path.Combine(directory, "enhance-story.html"), story.ToHtml());
         ExampleArtifactWriter.WriteText(Path.Combine(directory, "enhance-story.txt"), story.ToTranscript());
 
         void Scene(string id, string title, PreparedVisual visual, string description) {

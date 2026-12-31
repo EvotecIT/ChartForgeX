@@ -7,7 +7,7 @@ internal static class PagedFacetExamples {
         var samples = ChartDataset<Sample>.From(Enumerable.Range(1, 13).SelectMany(site =>
             Enumerable.Range(0, 24).Select(hour => new Sample(site, hour,
                 25 + site * 2 + Math.Sin(hour * 0.4 + site) * 12))));
-        var report = ChartGrid.FromFacets(samples, sample => sample.Site, (site, rows) => Chart.Create()
+        var report = ChartGrid.FromFacets(samples, sample => sample.Site, (site, rows) => new Chart()
                 .Title("Site " + site.ToString("00"))
                 .Size(600, 382)
                 .Theme(VisualTheme.Graphite())
@@ -15,7 +15,7 @@ internal static class PagedFacetExamples {
                 .TitleStyle(style => style.FontSize(20))
                 .XAxis(x => x.Title("Hour"))
                 .YAxis(y => y.Title("CPU (%)"))
-                .AddLine("CPU", rows, sample => sample.Hour, sample => sample.Cpu), columns: 2)
+                .Line("CPU", rows, sample => sample.Hour, sample => sample.Cpu), columns: 2)
             .Title("Fleet utilization")
             .PanelSize(600, 382)
             .ShareAxes();

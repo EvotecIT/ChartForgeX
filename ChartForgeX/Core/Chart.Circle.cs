@@ -13,7 +13,7 @@ public sealed partial class Chart {
     /// <param name="max">The maximum circle value.</param>
     /// <param name="color">An optional circle accent color.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddCircle(string name, double value, double min = 0, double max = 100, ChartColor? color = null) {
+    public Chart Circle(string name, double value, double min = 0, double max = 100, ChartColor? color = null) {
         AppendSeries(ChartSeries.CreateCircle(name, new ChartGaugeValue(value, min, max), color));
         return this;
     }

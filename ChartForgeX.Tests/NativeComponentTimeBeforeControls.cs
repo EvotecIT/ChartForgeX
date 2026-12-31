@@ -28,7 +28,7 @@ public sealed class NativeComponentTimeBeforeControls {
     }
     internal static Chart Model(string family, string policy, double value, int width = 760, bool dark = false) {
         var first = new DateTime(2026, 1, 10, 12, 0, 0, DateTimeKind.Utc); var later = new DateTime(2026, 3, 10, 12, 0, 0, DateTimeKind.Utc);
-        var chart = Chart.Create().Title("Captured time categories").Size(width, 420).Theme(VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family)).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light).Legend(true).DataLabels(true);
+        var chart = new Chart().Title("Captured time categories").Size(width, 420).Theme(VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family)).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light).Legend(true).DataLabels(true);
         var id = new ChartSeriesId("delivery"); ChartSeries series;
         if (family == "bubble") {
             series = ChartSeries.CreateBubble(id, family, new[] { new ChartBubble(first, value, 20), new ChartBubble(later, 45, 30) });
@@ -39,7 +39,7 @@ public sealed class NativeComponentTimeBeforeControls {
             var prices = new[] { new ChartCandlestick(first, 40, 80, 10, value), new ChartCandlestick(later, 45, 70, 20, 50) };
             series = family == "ohlc" ? ChartSeries.CreateOhlc(id, family, prices) : ChartSeries.CreateCandlestick(id, family, prices);
         }
-        chart.AddSeries(series.ObservationIds(new[] { new ChartObservationId("current"), new ChartObservationId("later") })); chart.YAxis(axis => { axis.Min = 0; axis.Max = 100; });
+        chart.Series(series.ObservationIds(new[] { new ChartObservationId("current"), new ChartObservationId("later") })); chart.YAxis(axis => { axis.Min = 0; axis.Max = 100; });
         chart.XAxis(x => x.TimeScale(timeZone: TimeZoneInfo.Utc).Bounds(new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc).ToOADate(), new DateTime(2026, 4, 1, 0, 0, 0, DateTimeKind.Utc).ToOADate()));
         chart.XAxis(axis => {
             if (policy == "sessions") axis.TimeSessions(new ChartTimeSessionDomain(new[] { new ChartTimeSession(first.AddDays(-1), first.AddDays(1)), new ChartTimeSession(later.AddDays(-1), later.AddDays(1)) }));

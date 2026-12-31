@@ -24,7 +24,7 @@ public sealed partial class InteractiveChartLifecycleBrowserTests {
         if (!Enabled) return;
         var initial = NativeKindChart(family, dark, 7);
         var updated = NativeKindChart(family, dark, 11).ToInteractiveHtmlFragmentWithoutAssets(NativeKindOptions);
-        await using var session = await OpenAsync(initial.ToInteractiveHtmlPage(NativeKindOptions), dark ? 390 : 800, 620);
+        await using var session = await OpenAsync(initial.ToInteractiveHtml(NativeKindOptions), dark ? 390 : 800, 620);
         var page = session.Page;
         var kind = family is "sankey" or "chord" ? "link" : family == "gauge" ? "point" : "series";
         var selector = "[data-cfx-target-kind='" + kind + "'][data-cfx-value='7']";
@@ -79,12 +79,12 @@ public sealed partial class InteractiveChartLifecycleBrowserTests {
     [InlineData(true)]
     public async Task PublicAnnotationSelectionAndLassoContainNativeFactsWithoutSeriesWrappersOrPassiveGuidance(bool dark) {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(640, 360).Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
+        var chart = new Chart().Size(640, 360).Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
             .Legend(false).XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 10))
-            .AddSeries(ChartSeries.CreateScatter(new ChartSeriesId("observations"), "Observed", new[] { new ChartPoint(3, 4), new ChartPoint(7, 7) }))
-            .AddHorizontalLine(6, "Reference guide")
-            .AddPlotRegion(new(ChartColor.FromHex("#5c9e75"), label: "Background guide", opacity: .2));
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(NativeKindOptions), dark ? 390 : 800, 620);
+            .Series(ChartSeries.CreateScatter(new ChartSeriesId("observations"), "Observed", new[] { new ChartPoint(3, 4), new ChartPoint(7, 7) }))
+            .HorizontalLine(6, "Reference guide")
+            .PlotRegion(new(ChartColor.FromHex("#5c9e75"), label: "Background guide", opacity: .2));
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(NativeKindOptions), dark ? 390 : 800, 620);
         var page = session.Page;
         await page.Locator(Root).EvaluateAsync("""
             root=>{window.chartController=ChartForgeXCharts.get(root);window.kindEvents=[];
@@ -134,8 +134,8 @@ public sealed partial class InteractiveChartLifecycleBrowserTests {
             _ => ChartSeries.CreateBullet(id, "Capacity", value, 20)
         };
         if (family == "gauge") series.ObservationId(0, new ChartObservationId("capacity"));
-        return Chart.Create().Size(640, 360).Legend()
-            .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light).AddSeries(series);
+        return new Chart().Size(640, 360).Legend()
+            .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light).Series(series);
     }
 
     private static void NativeKindOptions(HtmlChartInteractionOptions options) {

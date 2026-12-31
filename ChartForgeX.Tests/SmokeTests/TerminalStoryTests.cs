@@ -12,12 +12,12 @@ namespace ChartForgeX.Tests;
 
 internal static partial class SmokeTests {
     private static void TerminalStoriesRenderAccessibleScriptFreePresentations() {
-        var table = TerminalTable.Create()
+        var table = new TerminalTable()
             .Columns("Project", "Stack", "Stars")
             .AlignColumn(2, TerminalColumnAlignment.Right)
-            .AddRow("OfficeIMO", ".NET", 1200)
-            .AddRow("PSWriteHTML", "PowerShell", 9800);
-        var story = TerminalStory.Create()
+            .Row("OfficeIMO", ".NET", 1200)
+            .Row("PSWriteHTML", "PowerShell", 9800);
+        var story = new TerminalStory()
             .Title(@"pwsh — C:\OpenSource")
             .Dialect(TerminalDialect.PowerShell)
             .WorkingDirectory(@"C:\OpenSource")
@@ -54,7 +54,7 @@ internal static partial class SmokeTests {
         Assert(svg.Contains("@media (prefers-reduced-motion:reduce)", StringComparison.Ordinal) && svg.Contains("@media print", StringComparison.Ordinal), "Terminal stories should expose completed reduced-motion and print states.");
         Assert(!svg.Contains("<script", StringComparison.OrdinalIgnoreCase), "Terminal stories should remain script-free.");
 
-        var html = story.ToHtmlPage();
+        var html = story.ToHtml();
         Assert(html.Contains("<!doctype html>", StringComparison.OrdinalIgnoreCase) && html.Contains("chartforgex-terminal-story", StringComparison.Ordinal), "Terminal stories should render responsive complete HTML pages.");
         Assert(html.Contains("linear-gradient(180deg", StringComparison.Ordinal) && html.Contains("-webkit-font-smoothing:antialiased", StringComparison.Ordinal), "Terminal HTML should use the shared premium surface and text-polish contract.");
         Assert(html.Contains("text-rendering:geometricPrecision", StringComparison.Ordinal) && html.Contains("overflow:visible", StringComparison.Ordinal), "Terminal HTML should preserve crisp text and visible SVG overflow.");
@@ -63,14 +63,14 @@ internal static partial class SmokeTests {
         var png = story.ToPng();
         Assert(png.Length > 8 && png[0] == 137 && png[1] == 80 && png[2] == 78 && png[3] == 71, "Terminal PNG output should render the completed terminal state.");
 
-        var animatedStory = TerminalStory.Create()
+        var animatedStory = new TerminalStory()
             .Width(480)
             .RasterScale(1)
             .InitialDelaySeconds(0).CharactersPerSecond(200).LineDelaySeconds(0)
             .ShowFinalPrompt(false)
             .Command("dotnet run", 0.05)
             .Output("Chart saved", Tone.Success);
-        var animationOptions = TerminalStoryAnimationOptions.Create()
+        var animationOptions = new TerminalStoryAnimationOptions()
             .FramesPerSecond(4)
             .EndHoldSeconds(0.1)
             .Loop(false);
@@ -86,7 +86,7 @@ internal static partial class SmokeTests {
                ReadApngFrameControls(apng).Length >= 2,
             "Terminal APNG output should preserve multiple full-color timeline frames.");
         AssertThrows<InvalidOperationException>(
-            () => animatedStory.ToGif(TerminalStoryAnimationOptions.Create().FramesPerSecond(30).MaximumFrames(2)),
+            () => animatedStory.ToGif(new TerminalStoryAnimationOptions().FramesPerSecond(30).MaximumFrames(2)),
             "Animated terminal export should enforce its explicit frame budget.");
         Assert(TerminalStoryAnimatedRasterRenderer.QuantizedDelayCentiseconds(30) == 4 &&
                TerminalStoryAnimatedRasterRenderer.QuantizedDelayCentiseconds(26) == 4 &&
@@ -94,7 +94,7 @@ internal static partial class SmokeTests {
             "Animated raster timing should never quantize above the requested frame rate.");
 
         var cursorLayout = TerminalStoryLayout.Build(
-            TerminalStory.Create().InitialDelaySeconds(0).CharactersPerSecond(200).LineDelaySeconds(0).Output("ready"));
+            new TerminalStory().InitialDelaySeconds(0).CharactersPerSecond(200).LineDelaySeconds(0).Output("ready"));
         var cursorLine = cursorLayout.Lines[cursorLayout.Lines.Count - 1];
         Assert(PngTerminalStoryRenderer.CursorVisible(cursorLayout, cursorLine, cursorLine.StartSeconds + 2) &&
                !PngTerminalStoryRenderer.CursorVisible(cursorLayout, cursorLine, cursorLine.StartSeconds + 2.5),
@@ -111,7 +111,7 @@ internal static partial class SmokeTests {
             "Raster prompts should preserve the same visual emphasis as SVG prompts.");
 
         var captured = "prefix " + new string('x', 120) + " suffix";
-        var transcriptStory = TerminalStory.Create()
+        var transcriptStory = new TerminalStory()
             .Width(480)
             .ShowFinalPrompt(false)
             .Output("\u001B[31m" + captured + "\u001B[0m\u0001");
@@ -120,12 +120,12 @@ internal static partial class SmokeTests {
         SvgDocument.Parse(transcriptStory.ToSvg());
 
         var unicodeTranscript = new string('x', 48) + "😀tail";
-        var unicodeStory = TerminalStory.Create().Width(480).ShowFinalPrompt(false).Output(unicodeTranscript);
+        var unicodeStory = new TerminalStory().Width(480).ShowFinalPrompt(false).Output(unicodeTranscript);
         Assert(string.Concat(TerminalStoryLayout.Build(unicodeStory).Lines.Select(line => line.Text)) == unicodeTranscript, "Transcript wrapping should preserve supplementary Unicode characters at line boundaries.");
         SvgDocument.Parse(unicodeStory.ToSvg());
 
         var wideTranscript = new string('界', 28) + "😀";
-        var wideLayout = TerminalStoryLayout.Build(TerminalStory.Create().Width(480).Typography(24, 30).ShowFinalPrompt(false).Output(wideTranscript));
+        var wideLayout = TerminalStoryLayout.Build(new TerminalStory().Width(480).Typography(24, 30).ShowFinalPrompt(false).Output(wideTranscript));
         var wideColumns = (int)Math.Floor((wideLayout.Width - wideLayout.ContentX * 2) / wideLayout.ColumnWidth);
         Assert(wideLayout.Lines.Count == (int)Math.Ceiling(TerminalStoryLayout.DisplayWidth(wideTranscript) / (double)(wideColumns - wideColumns % 2)) &&
                string.Concat(wideLayout.Lines.Select(line => line.Text)) == wideTranscript &&
@@ -135,7 +135,7 @@ internal static partial class SmokeTests {
         var proportionalTheme = TerminalThemes.Default();
         proportionalTheme = proportionalTheme.Configure(builder => builder.Typography = new VisualTypography(monospaceFamily: "Arial, sans-serif"));
         var proportionalText = new string('W', 20);
-        var proportionalStory = TerminalStory.Create()
+        var proportionalStory = new TerminalStory()
             .Width(480)
             .Typography(24, 30)
             .Theme(proportionalTheme)
@@ -148,7 +148,7 @@ internal static partial class SmokeTests {
                string.Concat(proportionalLayout.Lines.Select(line => line.Text)) == proportionalText,
             "SVG terminal layout should use a deterministic conservative width for proportional fonts instead of host font discovery.");
 
-        var mixedWidthStory = TerminalStory.Create()
+        var mixedWidthStory = new TerminalStory()
             .Dialect(TerminalDialect.Custom, "> ")
             .ShowFinalPrompt(false)
             .Command("A界", 3);
@@ -160,14 +160,14 @@ internal static partial class SmokeTests {
             "Mixed-width SVG commands should reveal each complete grapheme instead of clipping through wide glyphs.");
 
         var longCommand = "Invoke-LongRunningAudit -" + new string('x', 96);
-        var longCommandLayout = TerminalStoryLayout.Build(TerminalStory.Create().Width(480).Typography(24, 30).ShowFinalPrompt(false).Command(longCommand));
+        var longCommandLayout = TerminalStoryLayout.Build(new TerminalStory().Width(480).Typography(24, 30).ShowFinalPrompt(false).Command(longCommand));
         Assert(longCommandLayout.Lines.Count > 1 &&
                string.Concat(longCommandLayout.Lines.Select(line => line.Text)) == @"PS C:\> " + longCommand &&
                longCommandLayout.Lines.All(line => !line.Text.Contains("…", StringComparison.Ordinal)),
             "Long terminal commands should wrap without losing transcript content.");
 
         var longTitle = "PowerShell terminal title that is deliberately much wider than the minimum terminal chrome";
-        var longTitleStory = TerminalStory.Create().Width(480).Title(longTitle).Output("ready");
+        var longTitleStory = new TerminalStory().Width(480).Title(longTitle).Output("ready");
         var fittedTitle = TerminalStoryLayout.FitTitle(longTitle, 480, TerminalWindowStyle.MacOS);
         var longTitleSvg = longTitleStory.ToSvg();
         Assert(fittedTitle.EndsWith("…", StringComparison.Ordinal) &&
@@ -176,7 +176,7 @@ internal static partial class SmokeTests {
             "Visible terminal titles should fit the chrome while retaining the full accessible title.");
         Assert(longTitleStory.ToPng().Length > 8, "PNG terminal titles should use the same fitted display text.");
 
-        var windowsStory = TerminalStory.Create()
+        var windowsStory = new TerminalStory()
             .WindowStyle(TerminalWindowStyle.WindowsTerminal)
             .Title("Administrator: PowerShell")
             .Command("Get-Process")
@@ -197,7 +197,7 @@ internal static partial class SmokeTests {
         windowsPowerShellTabTheme = windowsPowerShellTabTheme.Configure(builder => builder.Typography = new VisualTypography(monospaceFamily: "'Segoe UI', sans-serif"));
         var ubuntuTabTheme = TerminalThemes.Ubuntu();
         ubuntuTabTheme = ubuntuTabTheme.Configure(builder => builder.Typography = new VisualTypography(monospaceFamily: "'Courier New', monospace"));
-        var tabbedStory = TerminalStory.Create()
+        var tabbedStory = new TerminalStory()
             .WindowStyle(TerminalWindowStyle.WindowsTerminal)
             .Title("PowerShell")
             .Theme(TerminalThemes.Campbell())
@@ -221,7 +221,7 @@ internal static partial class SmokeTests {
                tabbedLayout.FinalTabId == "main",
             "Each terminal tab should preserve its own buffer while the final prompt belongs to the completed active tab.");
         var wrappedFinalPromptLayout = TerminalStoryLayout.Build(
-            TerminalStory.Create()
+            new TerminalStory()
                 .Width(480)
                 .WorkingDirectory(@"C:\" + new string('x', 120))
                 .Output("ready"));
@@ -255,7 +255,7 @@ internal static partial class SmokeTests {
             });
         Assert(transformedTabIds.SetEquals(new[] { "main", "windows-powershell", "ubuntu" }),
             "Raster layout transformations should receive each owning tab so mixed-font stories preserve and measure text with the correct session font.");
-        var perTabWrappingStory = TerminalStory.Create()
+        var perTabWrappingStory = new TerminalStory()
             .Width(480)
             .Typography(24, 30)
             .ShowFinalPrompt(false)
@@ -274,10 +274,10 @@ internal static partial class SmokeTests {
             "Static and animated tab selection should resolve deterministic active-session opacity.");
         SvgDocument.Parse(tabbedSvg);
         Assert(tabbedStory.ToPng().Length > 8 &&
-               tabbedStory.ToGif(TerminalStoryAnimationOptions.Create().FramesPerSecond(4).MaximumFrames(80)).Length > 800,
+               tabbedStory.ToGif(new TerminalStoryAnimationOptions().FramesPerSecond(4).MaximumFrames(80)).Length > 800,
             "Persistent tab stories should render through completed and animated raster paths.");
 
-        var pacedTabStory = TerminalStory.Create()
+        var pacedTabStory = new TerminalStory()
             .InitialTab("PowerShell", "PowerShell", TerminalDialect.PowerShell, @"C:\Work", TerminalThemes.Campbell(), TerminalTabIcons.PowerShell)
             .InitialDelaySeconds(0).CharactersPerSecond(200).LineDelaySeconds(0)
             .TabHoldSeconds(1.5)
@@ -293,16 +293,16 @@ internal static partial class SmokeTests {
                pacedTabLayout.TabVisible("Ubuntu", pacedTabLayout.Transitions[0].StartSeconds),
             "Opening a tab should reveal it atomically with its activation instead of exposing it during the previous tab's reading dwell.");
 
-        var slowStory = TerminalStory.Create().PlaybackSpeed(TerminalStoryPlaybackSpeed.Slow);
-        var normalStory = TerminalStory.Create().PlaybackSpeed(TerminalStoryPlaybackSpeed.Normal);
-        var fastStory = TerminalStory.Create().PlaybackSpeed(TerminalStoryPlaybackSpeed.Fast);
+        var slowStory = new TerminalStory().PlaybackSpeed(TerminalStoryPlaybackSpeed.Slow);
+        var normalStory = new TerminalStory().PlaybackSpeed(TerminalStoryPlaybackSpeed.Normal);
+        var fastStory = new TerminalStory().PlaybackSpeed(TerminalStoryPlaybackSpeed.Fast);
         Assert(slowStory.CharactersPerSecond < normalStory.CharactersPerSecond &&
                normalStory.CharactersPerSecond < fastStory.CharactersPerSecond &&
                slowStory.TabHoldSeconds > normalStory.TabHoldSeconds &&
                normalStory.TabHoldSeconds > fastStory.TabHoldSeconds,
             "Playback speed presets should adjust typing and tab reading time in the expected direction.");
 
-        var declaredTabStory = TerminalStory.Create()
+        var declaredTabStory = new TerminalStory()
             .InitialTab("PowerShell", "PowerShell", TerminalDialect.PowerShell, @"C:\Work", TerminalThemes.Campbell(), TerminalTabIcons.PowerShell)
             .InitialDelaySeconds(0).CharactersPerSecond(200).LineDelaySeconds(0)
             .TabHoldSeconds(1)
@@ -327,7 +327,7 @@ internal static partial class SmokeTests {
                defaultWidthWindowsTitle == maximumWidthWindowsTitle &&
                TerminalTextWidth.Measure(defaultWidthWindowsTitle) * 8 <= TerminalWindowChrome.WindowsTitleAvailableWidth(886),
             "Windows Terminal titles should keep the same cell-budget ceiling at capped tab widths.");
-        var longWindowsTitleStory = TerminalStory.Create()
+        var longWindowsTitleStory = new TerminalStory()
             .Width(1800)
             .Theme(proportionalTheme)
             .WindowStyle(TerminalWindowStyle.WindowsTerminal)
@@ -345,7 +345,7 @@ internal static partial class SmokeTests {
             "Windows Terminal rendering should fit the configured face and keep the complete accessible title at maximum width.");
         Assert(longWindowsTitleStory.ToPng().Length > 8, "Windows Terminal raster rendering should preserve the capped-tab title fit at maximum width.");
 
-        var minimalStory = TerminalStory.Create().WindowStyle(TerminalWindowStyle.Minimal).Title("Portable shell").Output("ready");
+        var minimalStory = new TerminalStory().WindowStyle(TerminalWindowStyle.Minimal).Title("Portable shell").Output("ready");
         var minimalSvg = minimalStory.ToSvg();
         Assert(minimalSvg.Contains("data-cfx-window-style=\"Minimal\"", StringComparison.Ordinal) &&
                minimalSvg.Contains("data-cfx-role=\"terminal-title\"", StringComparison.Ordinal) &&
@@ -353,7 +353,7 @@ internal static partial class SmokeTests {
                !minimalSvg.Contains("data-cfx-role=\"terminal-tab\"", StringComparison.Ordinal),
             "Minimal chrome should retain a title without platform-specific controls.");
 
-        var chromeFreeStory = TerminalStory.Create().WindowStyle(TerminalWindowStyle.None).Title("Accessible title").Output("ready");
+        var chromeFreeStory = new TerminalStory().WindowStyle(TerminalWindowStyle.None).Title("Accessible title").Output("ready");
         var chromeFreeSvg = chromeFreeStory.ToSvg();
         Assert(chromeFreeSvg.Contains("data-cfx-window-style=\"None\"", StringComparison.Ordinal) &&
                !chromeFreeSvg.Contains("data-cfx-role=\"terminal-titlebar\"", StringComparison.Ordinal) &&
@@ -366,26 +366,26 @@ internal static partial class SmokeTests {
                TerminalStoryLayout.Build(chromeFreeStory).HeaderHeightValue == 0,
             "Each window style should own its header geometry so transcript content starts below the selected chrome.");
 
-        var timedLayout = TerminalStoryLayout.Build(TerminalStory.Create().InitialDelaySeconds(0).CharactersPerSecond(42).LineDelaySeconds(0).ShowFinalPrompt(false).Output("ready"));
+        var timedLayout = TerminalStoryLayout.Build(new TerminalStory().InitialDelaySeconds(0).CharactersPerSecond(42).LineDelaySeconds(0).ShowFinalPrompt(false).Output("ready"));
         Assert(Math.Abs(timedLayout.DurationSeconds - 0.22) < 0.001, "Terminal duration metadata should include the final output reveal.");
 
-        var progressStory = TerminalStory.Create().Progress("Ready", 0.5, 8);
+        var progressStory = new TerminalStory().Progress("Ready", 0.5, 8);
         Assert(progressStory.Steps[0].Text.Contains("####----", StringComparison.Ordinal) &&
                !progressStory.Steps[0].Text.Contains("█", StringComparison.Ordinal) &&
                !progressStory.Steps[0].Text.Contains("░", StringComparison.Ordinal),
             "Terminal progress should use glyphs supported by the dependency-free raster font.");
 
-        var narrowTable = TerminalTable.Create()
+        var narrowTable = new TerminalTable()
             .Columns("ColumnOne", "ColumnTwo", "ColumnThree", "ColumnFour", "ColumnFive", "ColumnSix", "ColumnSeven", "ColumnEight")
-            .AddRow("abcdefghij", "abcdefghij", "abcdefghij", "abcdefghij", "abcdefghij", "abcdefghij", "abcdefghij", "abcdefghij");
-        var narrowLayout = TerminalStoryLayout.Build(TerminalStory.Create().Width(480).Typography(24, 30).ShowFinalPrompt(false).Table(narrowTable));
+            .Row("abcdefghij", "abcdefghij", "abcdefghij", "abcdefghij", "abcdefghij", "abcdefghij", "abcdefghij", "abcdefghij");
+        var narrowLayout = TerminalStoryLayout.Build(new TerminalStory().Width(480).Typography(24, 30).ShowFinalPrompt(false).Table(narrowTable));
         Assert(narrowLayout.Lines.All(line => TerminalStoryLayout.DisplayWidth(line.Text) <= Math.Floor((narrowLayout.Width - narrowLayout.ContentX * 2) / narrowLayout.ColumnWidth)), "Tables should compact separators and columns enough to remain inside the narrowest supported terminal at maximum font size.");
 
-        var unicodeTable = TerminalTable.Create()
+        var unicodeTable = new TerminalTable()
             .Columns("N", "V")
-            .AddRow("é", "one")
-            .AddRow("e\u0301", "two");
-        var unicodeTableRows = TerminalStoryLayout.Build(TerminalStory.Create().ShowFinalPrompt(false).Table(unicodeTable)).Lines.Skip(2).ToArray();
+            .Row("é", "one")
+            .Row("e\u0301", "two");
+        var unicodeTableRows = TerminalStoryLayout.Build(new TerminalStory().ShowFinalPrompt(false).Table(unicodeTable)).Lines.Skip(2).ToArray();
         var firstSeparator = unicodeTableRows[0].Text.IndexOf('|');
         var secondSeparator = unicodeTableRows[1].Text.IndexOf('|');
         Assert(TerminalStoryLayout.DisplayWidth(unicodeTableRows[0].Text.Substring(0, firstSeparator)) ==
@@ -393,11 +393,11 @@ internal static partial class SmokeTests {
             "Table columns should align equivalent precomposed and combining-character cells by rendered text elements.");
 
         var completeCell = "complete-table-value-" + new string('z', 72);
-        var losslessTableStory = TerminalStory.Create()
+        var losslessTableStory = new TerminalStory()
             .Width(480)
             .Typography(24, 30)
             .ShowFinalPrompt(false)
-            .Table(TerminalTable.Create().Columns("Name", "Value").AddRow("row", completeCell));
+            .Table(new TerminalTable().Columns("Name", "Value").Row("row", completeCell));
         var losslessTableLayout = TerminalStoryLayout.Build(losslessTableStory);
         Assert(losslessTableLayout.Lines.Any(line => line.Text.Contains("…", StringComparison.Ordinal)) &&
                losslessTableLayout.TranscriptLines.Any(line => line.Contains(completeCell, StringComparison.Ordinal)) &&
@@ -423,7 +423,7 @@ internal static partial class SmokeTests {
                fontlessText.Contains("[U+1F600]", StringComparison.Ordinal) &&
                !fontlessText.Contains("?", StringComparison.Ordinal),
             "Fontless PNG text should retain unsupported Unicode as explicit scalar escapes.");
-        var fontlessStory = TerminalStory.Create()
+        var fontlessStory = new TerminalStory()
             .Title("pwsh 😀")
             .Dialect(TerminalDialect.Custom, "demo » ")
             .ShowFinalPrompt(false)
@@ -439,7 +439,7 @@ internal static partial class SmokeTests {
             "Fontless terminal layout should preserve unsupported prompt, command, and output scalars instead of replacing them with question marks.");
         Assert(new PngTerminalStoryRenderer().Render(fontlessStory, null).Length > 8, "Fontless terminal PNG output should render the preserved scalar escapes.");
 
-        var fallbackHeavyStory = TerminalStory.Create()
+        var fallbackHeavyStory = new TerminalStory()
             .Width(480)
             .Typography(24, 30)
             .ShowFinalPrompt(false)
@@ -449,7 +449,7 @@ internal static partial class SmokeTests {
                new PngTerminalStoryRenderer().Render(fallbackHeavyStory, null).Length > 8,
             "Fontless scalar preservation should not inflate valid logical stories beyond the expanded-line limit.");
         var flagLine = string.Concat(Enumerable.Repeat("🇵🇱", 14));
-        var flagStory = TerminalStory.Create()
+        var flagStory = new TerminalStory()
             .Width(480)
             .Typography(24, 30)
             .ShowFinalPrompt(false)
@@ -497,7 +497,7 @@ internal static partial class SmokeTests {
                TerminalStoryLayout.DisplayWidth(preservedArabicWord) == TerminalStoryLayout.DisplayWidth(arabicWord),
             "PNG terminal text should fit contextual shaping runs as one fallback unit instead of drawing disconnected nominal glyphs.");
         var decomposedLine = string.Concat(Enumerable.Repeat("e\u0301", 28));
-        var decomposedStory = TerminalStory.Create()
+        var decomposedStory = new TerminalStory()
             .Width(480)
             .Typography(24, 30)
             .ShowFinalPrompt(false)
@@ -540,7 +540,7 @@ internal static partial class SmokeTests {
                TerminalStoryLayout.DisplayWidth("1️⃣") == 2,
             "Emoji-presentation and keycap clusters should reserve two display columns.");
         var emojiPresentationLine = string.Concat(Enumerable.Repeat("©️", 14));
-        var emojiPresentationStory = TerminalStory.Create()
+        var emojiPresentationStory = new TerminalStory()
             .Width(480)
             .Typography(24, 30)
             .ShowFinalPrompt(false)
@@ -550,7 +550,7 @@ internal static partial class SmokeTests {
             "Fontless emoji-presentation clusters should retain their two-column layout identity.");
         var sentinelLiteral = "\uE000[U+1F600]\uE001";
         var repeatedSentinelLiteral = string.Concat(Enumerable.Repeat(sentinelLiteral, 3));
-        var sentinelStory = TerminalStory.Create().Width(480).Typography(24, 30).ShowFinalPrompt(false).Output(repeatedSentinelLiteral);
+        var sentinelStory = new TerminalStory().Width(480).Typography(24, 30).ShowFinalPrompt(false).Output(repeatedSentinelLiteral);
         var sentinelLayout = TerminalStoryLayout.Build(sentinelStory);
         Assert(TerminalStoryLayout.DisplayWidth(sentinelLiteral) == TerminalStoryLayout.TextElementCount(sentinelLiteral) &&
                sentinelLayout.Lines.Count == 2 &&
@@ -559,18 +559,18 @@ internal static partial class SmokeTests {
                TerminalTextSanitizer.Transcript(TerminalPngTextPreserver.EscapeStart + "[U+1F600]" + TerminalPngTextPreserver.EscapeEnd) == "[U+1F600]",
             "Caller text shaped like an internal scalar token should remain literal and renderer-independent.");
 
-        var asciiTiming = TerminalStoryLayout.Build(TerminalStory.Create().ShowFinalPrompt(false).Command(new string('x', 20))).DurationSeconds;
-        var emojiTiming = TerminalStoryLayout.Build(TerminalStory.Create().ShowFinalPrompt(false).Command(string.Concat(Enumerable.Repeat("😀", 20)))).DurationSeconds;
+        var asciiTiming = TerminalStoryLayout.Build(new TerminalStory().ShowFinalPrompt(false).Command(new string('x', 20))).DurationSeconds;
+        var emojiTiming = TerminalStoryLayout.Build(new TerminalStory().ShowFinalPrompt(false).Command(string.Concat(Enumerable.Repeat("😀", 20)))).DurationSeconds;
         Assert(Math.Abs(asciiTiming - emojiTiming) < 0.001, "Automatic command timing should count user-visible text elements instead of UTF-16 code units.");
-        var visibleCommandTiming = TerminalStoryLayout.Build(TerminalStory.Create().ShowFinalPrompt(false).Command("x")).DurationSeconds;
+        var visibleCommandTiming = TerminalStoryLayout.Build(new TerminalStory().ShowFinalPrompt(false).Command("x")).DurationSeconds;
         var controlPaddedCommand = new string('\u200E', 64) + "x" + new string('\u2066', 64);
-        var controlPaddedTiming = TerminalStoryLayout.Build(TerminalStory.Create().ShowFinalPrompt(false).Command(controlPaddedCommand)).DurationSeconds;
+        var controlPaddedTiming = TerminalStoryLayout.Build(new TerminalStory().ShowFinalPrompt(false).Command(controlPaddedCommand)).DurationSeconds;
         Assert(Math.Abs(visibleCommandTiming - controlPaddedTiming) < 0.001 &&
                TerminalTextWidth.VisibleElements(controlPaddedCommand).Count() == 1 &&
                string.Concat(TerminalTextWidth.VisibleElements(controlPaddedCommand)) == controlPaddedCommand,
             "Automatic typing time and reveal units should ignore retained zero-width controls without dropping them.");
 
-        var widePromptStory = TerminalStory.Create()
+        var widePromptStory = new TerminalStory()
             .Dialect(TerminalDialect.Custom, "界 ")
             .Output("ready");
         var widePromptSvg = SvgDocument.Parse(widePromptStory.ToSvg());
@@ -581,7 +581,7 @@ internal static partial class SmokeTests {
 
         var proportionalPromptTheme = TerminalThemes.Default();
         proportionalPromptTheme = proportionalPromptTheme.Configure(builder => builder.Typography = new VisualTypography(monospaceFamily: "Arial, sans-serif"));
-        var proportionalPromptStory = TerminalStory.Create()
+        var proportionalPromptStory = new TerminalStory()
             .Dialect(TerminalDialect.Custom, "WWWW ")
             .Theme(proportionalPromptTheme)
             .Output("ready");
@@ -593,10 +593,10 @@ internal static partial class SmokeTests {
                proportionalPromptCursor.GetAttribute("x") == null,
             "SVG terminal cursors should use browser text flow without coupling deterministic layout to an installed font.");
 
-        var proportionalTableStory = TerminalStory.Create()
+        var proportionalTableStory = new TerminalStory()
             .Theme(proportionalPromptTheme)
             .ShowFinalPrompt(false)
-            .Table(TerminalTable.Create().Columns("Glyph", "Value").AddRow("WW", 1).AddRow("ii", 2));
+            .Table(new TerminalTable().Columns("Glyph", "Value").Row("WW", 1).Row("ii", 2));
         var proportionalTableLayout = TerminalStoryLayout.Build(proportionalTableStory);
         var proportionalTableSvg = SvgDocument.Parse(proportionalTableStory.ToSvg());
         var tableText = proportionalTableSvg.Root.FindByTag("text")
@@ -610,10 +610,10 @@ internal static partial class SmokeTests {
 
         var explicitMonoTableTheme = TerminalThemes.Default();
         explicitMonoTableTheme = explicitMonoTableTheme.Configure(builder => builder.Typography = new VisualTypography(monospaceFamily: "'Courier New', monospace"));
-        var explicitMonoTableSvg = SvgDocument.Parse(TerminalStory.Create()
+        var explicitMonoTableSvg = SvgDocument.Parse(new TerminalStory()
             .Theme(explicitMonoTableTheme)
             .ShowFinalPrompt(false)
-            .Table(TerminalTable.Create().Columns("State").AddRow("ready"))
+            .Table(new TerminalTable().Columns("State").Row("ready"))
             .ToSvg());
         Assert(explicitMonoTableSvg.Root.FindByTag("text")
                 .Where(element => element.GetAttribute("data-cfx-role") == "terminal-output")
@@ -622,16 +622,16 @@ internal static partial class SmokeTests {
 
         var oversizedCapture = string.Join("\n", Enumerable.Repeat("captured", 121));
         AssertThrows<InvalidOperationException>(
-            () => TerminalStoryLayout.Build(TerminalStory.Create().ShowFinalPrompt(false).Output(oversizedCapture)),
+            () => TerminalStoryLayout.Build(new TerminalStory().ShowFinalPrompt(false).Output(oversizedCapture)),
             "Terminal layout should reject the 121st expanded line while materializing captured output.");
 
-        var invariantTable = TerminalTable.Create().Columns("Value").AddRow(1234.5m);
+        var invariantTable = new TerminalTable().Columns("Value").Row(1234.5m);
         Assert(invariantTable.Rows[0][0] == "1234.5", "Object-valued table cells should use invariant formatting.");
     }
 
     private static void TerminalStoryContentOwnsMotionIdentity() {
-        var first = TerminalStory.Create().Command("Get-First").Output("one");
-        var second = TerminalStory.Create().Command("Get-Second").Output("two");
+        var first = new TerminalStory().Command("Get-First").Output("one");
+        var second = new TerminalStory().Command("Get-Second").Output("two");
         var firstSvg = first.ToSvg();
         var secondSvg = second.ToSvg();
         var firstId = SvgDocument.Parse(firstSvg).Root.GetAttribute("id")!;
@@ -643,9 +643,9 @@ internal static partial class SmokeTests {
     }
 
     private static void TerminalDialectsProduceExpectedPrompts() {
-        var bash = TerminalStory.Create().Dialect(TerminalDialect.Bash).WorkingDirectory("~/src").Command("dotnet test").ToSvg();
-        var python = TerminalStory.Create().Dialect(TerminalDialect.Python).Command("print('ready')").ToSvg();
-        var custom = TerminalStory.Create().Dialect(TerminalDialect.Custom, "demo » ").Command("ship").ToSvg();
+        var bash = new TerminalStory().Dialect(TerminalDialect.Bash).WorkingDirectory("~/src").Command("dotnet test").ToSvg();
+        var python = new TerminalStory().Dialect(TerminalDialect.Python).Command("print('ready')").ToSvg();
+        var custom = new TerminalStory().Dialect(TerminalDialect.Custom, "demo » ").Command("ship").ToSvg();
 
         Assert(bash.Contains("~/src $ ", StringComparison.Ordinal), "Bash stories should use shell-style prompts.");
         Assert(python.Contains("&gt;&gt;&gt; ", StringComparison.Ordinal), "Python stories should use interactive prompts.");
@@ -653,29 +653,29 @@ internal static partial class SmokeTests {
     }
 
     private static void TerminalStoriesRejectUnsafeOrAmbiguousContracts() {
-        var dialectStory = TerminalStory.Create();
+        var dialectStory = new TerminalStory();
         try {
             dialectStory.Dialect(TerminalDialect.Custom);
         } catch (ArgumentException) {
         }
         Assert(dialectStory.Dialect == TerminalDialect.PowerShell && dialectStory.CustomPrompt.Length == 0, "Rejected custom prompts should not partially mutate the terminal story.");
 
-        AssertThrows<InvalidOperationException>(() => TerminalStory.Create().ToSvg(), "Empty terminal stories should be rejected.");
-        AssertThrows<ArgumentException>(() => TerminalStory.Create().Dialect(TerminalDialect.Custom), "Custom dialects should require an explicit prompt.");
-        AssertThrows<ArgumentException>(() => TerminalStory.Create().Command("one\ntwo"), "Commands should stay single-line typed events.");
-        AssertThrows<ArgumentException>(() => TerminalStory.Create().Title("one\u2028two"), "Titles should reject Unicode line separators.");
-        AssertThrows<ArgumentException>(() => TerminalStory.Create().Command("one\u2029two"), "Commands should reject Unicode paragraph separators.");
-        AssertThrows<ArgumentException>(() => TerminalTable.Create().Columns("One", "Two").AddRow("one"), "Terminal table rows should match their column count.");
-        AssertThrows<ArgumentOutOfRangeException>(() => TerminalStory.Create().Progress("bad", 1.1), "Terminal progress values should stay within the unit interval.");
-        AssertThrows<ArgumentOutOfRangeException>(() => TerminalStory.Create().WindowStyle((TerminalWindowStyle)99), "Unknown terminal window styles should be rejected before mutation.");
-        AssertThrows<ArgumentException>(() => TerminalStory.Create().Output("ready").OpenTab("bad id", "Bad", TerminalDialect.Bash, "~", TerminalThemes.Ubuntu()), "Terminal tab identifiers should remain safe deterministic keys.");
-        AssertThrows<ArgumentException>(() => TerminalStory.Create().OpenTab("tools", "Tools", TerminalDialect.Bash, "~", TerminalThemes.Ubuntu()).OpenTab("TOOLS", "Duplicate", TerminalDialect.Bash, "~", TerminalThemes.Ubuntu()), "Terminal tab identifiers should be unique without case ambiguity.");
-        AssertThrows<ArgumentException>(() => TerminalStory.Create().Output("ready").SelectTab("missing"), "Tab switching should reject undeclared sessions.");
-        var atomicTabStory = TerminalStory.Create().Output("ready");
+        AssertThrows<InvalidOperationException>(() => new TerminalStory().ToSvg(), "Empty terminal stories should be rejected.");
+        AssertThrows<ArgumentException>(() => new TerminalStory().Dialect(TerminalDialect.Custom), "Custom dialects should require an explicit prompt.");
+        AssertThrows<ArgumentException>(() => new TerminalStory().Command("one\ntwo"), "Commands should stay single-line typed events.");
+        AssertThrows<ArgumentException>(() => new TerminalStory().Title("one\u2028two"), "Titles should reject Unicode line separators.");
+        AssertThrows<ArgumentException>(() => new TerminalStory().Command("one\u2029two"), "Commands should reject Unicode paragraph separators.");
+        AssertThrows<ArgumentException>(() => new TerminalTable().Columns("One", "Two").Row("one"), "Terminal table rows should match their column count.");
+        AssertThrows<ArgumentOutOfRangeException>(() => new TerminalStory().Progress("bad", 1.1), "Terminal progress values should stay within the unit interval.");
+        AssertThrows<ArgumentOutOfRangeException>(() => new TerminalStory().WindowStyle((TerminalWindowStyle)99), "Unknown terminal window styles should be rejected before mutation.");
+        AssertThrows<ArgumentException>(() => new TerminalStory().Output("ready").OpenTab("bad id", "Bad", TerminalDialect.Bash, "~", TerminalThemes.Ubuntu()), "Terminal tab identifiers should remain safe deterministic keys.");
+        AssertThrows<ArgumentException>(() => new TerminalStory().OpenTab("tools", "Tools", TerminalDialect.Bash, "~", TerminalThemes.Ubuntu()).OpenTab("TOOLS", "Duplicate", TerminalDialect.Bash, "~", TerminalThemes.Ubuntu()), "Terminal tab identifiers should be unique without case ambiguity.");
+        AssertThrows<ArgumentException>(() => new TerminalStory().Output("ready").SelectTab("missing"), "Tab switching should reject undeclared sessions.");
+        var atomicTabStory = new TerminalStory().Output("ready");
         AssertThrows<ArgumentOutOfRangeException>(() => atomicTabStory.OpenTab("ubuntu", "Ubuntu", TerminalDialect.Bash, "~", TerminalThemes.Ubuntu(), transitionSeconds: 3), "Invalid tab transitions should be rejected before mutating story tabs.");
         Assert(atomicTabStory.Tabs.Count == 1 && atomicTabStory.ActiveTabId == "main", "Rejected tab steps should leave tab declarations and active state unchanged.");
         AssertThrows<InvalidOperationException>(
-            () => TerminalStory.Create()
+            () => new TerminalStory()
                 .Width(480)
                 .WindowStyle(TerminalWindowStyle.WindowsTerminal)
                 .OpenTab("one", "One", TerminalDialect.Bash, "~", TerminalThemes.Ubuntu())
@@ -684,22 +684,22 @@ internal static partial class SmokeTests {
                 .Output("ready")
                 .ToSvg(),
             "Windows Terminal stories should reject tab strips that cannot preserve a readable minimum tab width.");
-        AssertThrows<InvalidOperationException>(() => TerminalStory.Create().Output("ready").Title("Too late"), "Initial tab configuration should be frozen after timeline authoring starts.");
-        var throwingTranscriptStory = TerminalStory.Create().Output("existing");
+        AssertThrows<InvalidOperationException>(() => new TerminalStory().Output("ready").Title("Too late"), "Initial tab configuration should be frozen after timeline authoring starts.");
+        var throwingTranscriptStory = new TerminalStory().Output("existing");
         AssertThrows<InvalidOperationException>(() => throwingTranscriptStory.Transcript(ThrowingTranscript()), "Transcript enumeration failures should reject the complete batch.");
         Assert(throwingTranscriptStory.Steps.Count == 1 && throwingTranscriptStory.Steps[0].Text == "existing", "A failed transcript enumeration should leave the story unchanged.");
-        var capacityTranscriptStory = TerminalStory.Create();
+        var capacityTranscriptStory = new TerminalStory();
         for (var index = 0; index < 119; index++) {
             capacityTranscriptStory.Output("line");
         }
         AssertThrows<InvalidOperationException>(() => capacityTranscriptStory.Transcript(new[] { "line 120", "line 121" }), "Transcript batches should validate their complete step capacity before mutating the story.");
         Assert(capacityTranscriptStory.Steps.Count == 119, "A capacity-rejected transcript batch should leave the story unchanged.");
-        AssertThrows<ArgumentOutOfRangeException>(() => TerminalStory.Create().InitialDelaySeconds(0).CharactersPerSecond(1).LineDelaySeconds(0), "Typing speed should remain within usable presentation bounds.");
-        AssertThrows<ArgumentOutOfRangeException>(() => TerminalStory.Create().PlaybackSpeed((TerminalStoryPlaybackSpeed)99), "Unknown playback speed presets should be rejected before mutation.");
-        AssertThrows<ArgumentOutOfRangeException>(() => TerminalStory.Create().TabHoldSeconds(11), "Tab reading dwell should remain within the bounded story timeline.");
-        AssertThrows<InvalidOperationException>(() => TerminalStory.Create().Command("ready").InitialTab("late", "Late", TerminalDialect.Bash, "~", TerminalThemes.Ubuntu()), "Initial tab identity should be configured before timeline authoring starts.");
-        AssertThrows<ArgumentOutOfRangeException>(() => TerminalStoryAnimationOptions.Create().FramesPerSecond(31), "Animated terminal frame rates should remain bounded.");
-        AssertThrows<ArgumentOutOfRangeException>(() => TerminalStoryAnimationOptions.Create().OutputScale(5), "Animated terminal output scale should remain bounded.");
+        AssertThrows<ArgumentOutOfRangeException>(() => new TerminalStory().InitialDelaySeconds(0).CharactersPerSecond(1).LineDelaySeconds(0), "Typing speed should remain within usable presentation bounds.");
+        AssertThrows<ArgumentOutOfRangeException>(() => new TerminalStory().PlaybackSpeed((TerminalStoryPlaybackSpeed)99), "Unknown playback speed presets should be rejected before mutation.");
+        AssertThrows<ArgumentOutOfRangeException>(() => new TerminalStory().TabHoldSeconds(11), "Tab reading dwell should remain within the bounded story timeline.");
+        AssertThrows<InvalidOperationException>(() => new TerminalStory().Command("ready").InitialTab("late", "Late", TerminalDialect.Bash, "~", TerminalThemes.Ubuntu()), "Initial tab identity should be configured before timeline authoring starts.");
+        AssertThrows<ArgumentOutOfRangeException>(() => new TerminalStoryAnimationOptions().FramesPerSecond(31), "Animated terminal frame rates should remain bounded.");
+        AssertThrows<ArgumentOutOfRangeException>(() => new TerminalStoryAnimationOptions().OutputScale(5), "Animated terminal output scale should remain bounded.");
     }
 
     private static IEnumerable<string> ThrowingTranscript() {

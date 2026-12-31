@@ -13,7 +13,7 @@ public sealed class TrendLineSourceChangesTests {
     [Fact]
     public void CompleteReplacementRefitsSameSeriesCapturesSourceAndKeepsPreparedExportsDetached() {
         var series = Series().PointLabel(1, "Derived end");
-        var chart = Chart.Create().AddSeries(series); var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
+        var chart = new Chart().Series(series); var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         var svg = prepared.ToSvg(); var png = prepared.ToPng();
         var replacement = new[] { new ChartPoint(0, 10), new ChartPoint(1, 12), new ChartPoint(2, 18), new ChartPoint(3, 28) };
         Assert.Same(series, series.ReplaceTrendLineSourcePoints(replacement));
@@ -45,7 +45,7 @@ public sealed class TrendLineSourceChangesTests {
 
     [Fact]
     public void RankInvalidThrowingOversizedAndCanceledChangesRollBackSourceFitConfigurationAndIds() {
-        var series = Series(); var chart = Chart.Create().AddSeries(series); var before = chart.ToSvg();
+        var series = Series(); var chart = new Chart().Series(series); var before = chart.ToSvg();
         var source = series.TrendLineSourcePoints.ToArray(); var samples = series.TrendLineSamples.ToArray();
         var ids = series.ObservationIds.OrderBy(pair => pair.Key).ToArray();
         Assert.Throws<ArgumentException>(() => series.ApplyTrendLineSourceChanges(new[] { ChartObservationChange<ChartPoint>.Remove(Id("a")) }));
@@ -64,11 +64,11 @@ public sealed class TrendLineSourceChangesTests {
 
     [Fact]
     public void ChartConfigurationOverloadValidatesTheCompleteCandidateBeforeAppendingIt() {
-        var chart = Chart.Create().AddLine("Retained", new[] { new ChartPoint(0, 1), new ChartPoint(1, 2) });
-        Assert.Throws<ArgumentException>(() => chart.AddTrendLine("Invalid positive domain", new[] { new ChartPoint(0, 1), new ChartPoint(1, 2) },
+        var chart = new Chart().Line("Retained", new[] { new ChartPoint(0, 1), new ChartPoint(1, 2) });
+        Assert.Throws<ArgumentException>(() => chart.TrendLine("Invalid positive domain", new[] { new ChartPoint(0, 1), new ChartPoint(1, 2) },
             null, options => options.Model = ChartTrendLineModel.Logarithmic));
         Assert.Single(chart.Series);
-        chart.AddTrendLine("Log model", new[] { new ChartPoint(1, 2), new ChartPoint(2, 3), new ChartPoint(4, 4) },
+        chart.TrendLine("Log model", new[] { new ChartPoint(1, 2), new ChartPoint(2, 3), new ChartPoint(4, 4) },
             null, options => options.Model = ChartTrendLineModel.Logarithmic);
         Assert.Equal(2, chart.Series.Count); Assert.Equal(ChartTrendLineModel.Logarithmic, chart.Series[1].TrendLineConfiguration!.Model);
     }

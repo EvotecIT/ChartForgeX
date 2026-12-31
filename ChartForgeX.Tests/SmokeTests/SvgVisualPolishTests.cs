@@ -13,12 +13,12 @@ namespace ChartForgeX.Tests;
 
 internal static partial class SmokeTests {
     private static void SvgSurfaceAndGuideStrokesStayPremiumAtAnyScale() {
-        var chart = Chart.Create().Theme(VisualTheme.Graphite())
+        var chart = new Chart().Theme(VisualTheme.Graphite())
             .Size(420, 260)
             .ShowPlotBackground()
             .Title("Premium scale")
             .Subtitle("Crisp at small and large sizes")
-            .AddSmoothLine("Values", Points(10, 30, 20), ChartColor.FromRgb(37, 99, 235));
+            .SmoothLine("Values", Points(10, 30, 20), ChartColor.FromRgb(37, 99, 235));
         var prepared = PreparedFamily(chart);
         var svg = prepared.ToSvg();
 
@@ -39,63 +39,63 @@ internal static partial class SmokeTests {
             && element.Attribute("font-size") != null && element.Attribute("font-weight") != null),
             "Native text should carry its resolved typography independently of the embedding page.");
 
-        var html = Chart.Create().Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Light)
+        var html = new Chart().Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Light)
             .Size(420, 260)
             .Title("Premium HTML")
-            .AddSmoothLine("Values", Points(10, 30, 20), ChartColor.FromRgb(37, 99, 235))
-            .ToHtmlPage();
+            .SmoothLine("Values", Points(10, 30, 20), ChartColor.FromRgb(37, 99, 235))
+            .ToHtml();
         AssertFlatHtmlBackground(html, VisualTheme.Graphite().Resolve(ThemeMode.Light).ElevatedSurface, "Standalone chart pages");
         Assert(html.Contains("min-height:100svh", StringComparison.Ordinal), "Standalone HTML pages should use modern viewport sizing for browser previews.");
         Assert(html.Contains("@media print", StringComparison.Ordinal), "Standalone HTML pages should include print-friendly chart framing.");
     }
 
     private static void StaticHtmlShellsSharePremiumPreviewPolish() {
-        var chart = Chart.Create().Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Light)
+        var chart = new Chart().Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Light)
             .Size(360, 220)
             .Title("Shell chart")
-            .AddSmoothLine("Values", Points(12, 22, 18), ChartColor.FromRgb(37, 99, 235));
-        AssertPremiumHtmlShell(chart.ToHtmlPage(), chart.Options.Theme.Resolve(chart.Options.ThemeMode).ElevatedSurface, centered: true, "chart HTML page");
+            .SmoothLine("Values", Points(12, 22, 18), ChartColor.FromRgb(37, 99, 235));
+        AssertPremiumHtmlShell(chart.ToHtml(), chart.Options.Theme.Resolve(chart.Options.ThemeMode).ElevatedSurface, centered: true, "chart HTML page");
 
-        var grid = ChartGrid.Create()
+        var grid = new ChartGrid()
             .Title("Shell grid")
             .Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Light)
             .Columns(2)
             .Add(chart)
-            .Add(Chart.Create().Size(360, 220).Title("Bars").AddBar("Values", Points(4, 7, 5)));
-        AssertPremiumHtmlShell(grid.ToHtmlPage(), grid.Theme.Resolve(grid.ThemeMode).Background, centered: true, "chart grid HTML page");
+            .Add(new Chart().Size(360, 220).Title("Bars").Bar("Values", Points(4, 7, 5)));
+        AssertPremiumHtmlShell(grid.ToHtml(), grid.Theme.Resolve(grid.ThemeMode).Background, centered: true, "chart grid HTML page");
 
-        var table = ChartTable.Create()
+        var table = new ChartTable()
             .Title("Shell visual block")
             .Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Light)
-            .AddColumn("Name")
-            .AddColumn("Value")
-            .AddRow("Coverage", "98%");
-        AssertPremiumHtmlShell(table.ToHtmlPage(), table.Options.Theme.Resolve(table.Options.ThemeMode).Background, centered: true, "visual block HTML page");
+            .Column("Name")
+            .Column("Value")
+            .Row("Coverage", "98%");
+        AssertPremiumHtmlShell(table.ToHtml(), table.Options.Theme.Resolve(table.Options.ThemeMode).Background, centered: true, "visual block HTML page");
 
-        var visualGrid = VisualGrid.Create()
+        var visualGrid = new VisualGrid()
             .Title("Shell visual grid")
             .Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Dark)
             .Columns(2)
             .Add(chart)
             .Add(table);
-        AssertPremiumHtmlShell(visualGrid.ToHtmlPage(), visualGrid.Theme.Resolve(visualGrid.ThemeMode).Background, centered: false, "visual grid HTML page");
+        AssertPremiumHtmlShell(visualGrid.ToHtml(), visualGrid.Theme.Resolve(visualGrid.ThemeMode).Background, centered: false, "visual grid HTML page");
     }
 
     private static void SpecializedChartLayoutsKeepContentInsidePlotFrame() {
-        var bulletChart = Chart.Create()
+        var bulletChart = new Chart()
             .Size(920, 560)
             .Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Dark)
-            .AddBullet("DMARC enforcement", 88, 95, 0, 100, new[] { 60d, 80d }, ChartColor.FromRgb(52, 211, 153))
-            .AddBullet("DNSSEC coverage", 74, 90, 0, 100, new[] { 55d, 78d }, ChartColor.FromRgb(96, 165, 250));
+            .Bullet("DMARC enforcement", 88, 95, 0, 100, new[] { 60d, 80d }, ChartColor.FromRgb(52, 211, 153))
+            .Bullet("DNSSEC coverage", 74, 90, 0, 100, new[] { 55d, 78d }, ChartColor.FromRgb(96, 165, 250));
         var bulletPrepared = PreparedFamily(bulletChart);
         var bulletPadding = ChartForgeX.Rendering.VisualExportRequest.ForChart(bulletChart).Context.Layout.PaddingEdges;
         Assert(FamilyLabels(bulletPrepared, "bullet-row-label").All(label => label.Text.Lines.All(line => label.LineLeft(line) >= bulletPadding.Left)), "Bullet row labels should honor the common frame padding.");
 
-        var narrowBulletChart = Chart.Create()
+        var narrowBulletChart = new Chart()
             .Size(180, 140)
             .Legend(false)
             .Padding(24, 24, 24, 24)
-            .AddBullet("Compact control posture label", 74, 90, 0, 100, new[] { 45d, 70d }, ChartColor.FromRgb(96, 165, 250));
+            .Bullet("Compact control posture label", 74, 90, 0, 100, new[] { 45d, 70d }, ChartColor.FromRgb(96, 165, 250));
         narrowBulletChart.Series[0].ShowDataLabels(false);
         var narrowBullet = narrowBulletChart.ToSvg("narrow-bullet");
         var valueX = double.Parse(GetStringAttribute(narrowBullet, "data-cfx-role=\"bullet-value\"", "x"), CultureInfo.InvariantCulture);
@@ -103,11 +103,11 @@ internal static partial class SmokeTests {
         Assert(valueX >= 0 && valueX + valueWidth <= 180, "Narrow bullet charts should keep bars inside the chart viewport after internal padding.");
         Assert(narrowBulletChart.ToPng().Length > 64, "Narrow bullet chart bounds should render in PNG output.");
 
-        var treeChart = Chart.Create()
+        var treeChart = new Chart()
             .DataLabels()
             .Size(1040, 600)
             .Theme(VisualTheme.Graphite())
-            .AddTree("Control hierarchy", new[] { new ChartNode("Security posture", "Security posture"), new ChartNode("Mail authentication", "Mail authentication"), new ChartNode("Certificate lifecycle", "Certificate lifecycle"), new ChartNode("DNS hygiene", "DNS hygiene"), new ChartNode("SPF alignment", "SPF alignment"), new ChartNode("DKIM rotation", "DKIM rotation"), new ChartNode("Expiry monitoring", "Expiry monitoring"), new ChartNode("SAN inventory", "SAN inventory"), new ChartNode("DNSSEC rollout", "DNSSEC rollout"), new ChartNode("Stale record cleanup", "Stale record cleanup") }, new[] {
+            .Tree("Control hierarchy", new[] { new ChartNode("Security posture", "Security posture"), new ChartNode("Mail authentication", "Mail authentication"), new ChartNode("Certificate lifecycle", "Certificate lifecycle"), new ChartNode("DNS hygiene", "DNS hygiene"), new ChartNode("SPF alignment", "SPF alignment"), new ChartNode("DKIM rotation", "DKIM rotation"), new ChartNode("Expiry monitoring", "Expiry monitoring"), new ChartNode("SAN inventory", "SAN inventory"), new ChartNode("DNSSEC rollout", "DNSSEC rollout"), new ChartNode("Stale record cleanup", "Stale record cleanup") }, new[] {
                 new ChartTreeLink("Security posture", "Mail authentication", 3),
                 new ChartTreeLink("Security posture", "Certificate lifecycle", 2),
                 new ChartTreeLink("Security posture", "DNS hygiene", 2),
@@ -144,11 +144,11 @@ internal static partial class SmokeTests {
         Assert(floatingText.Length > 0 && floatingText.All(element => element.Attribute("stroke") != null && (string?)element.Attribute("paint-order") == "stroke"), "Topology floating edge labels should paint readable glyph outlines.");
         Assert(CreateSampleTopologyChart().ToPng().Length > 64, "Premium topology route polish should render in PNG output.");
 
-        var mapChart = Chart.Create()
+        var mapChart = new Chart()
             .Size(520, 320)
             .Map(m => m.Viewport(ChartMapViewport.Europe()))
             .DataLabels()
-            .AddDottedMap("Revenue", new[] {
+            .DottedMap("Revenue", new[] {
                 new ChartMapPoint("Poland", 19.1451, 51.9194, 142, ChartColor.FromHex("#DC2626")),
                 new ChartMapPoint("Germany", 10.4515, 51.1657, 214, ChartColor.FromHex("#22C55E")),
                 new ChartMapPoint("Spain", -3.7038, 40.4168, 96, ChartColor.FromHex("#F59E0B"))
@@ -160,7 +160,7 @@ internal static partial class SmokeTests {
     }
 
     private static void MetricStatusBarsRespectRoundedCards() {
-        var metric = MetricCard.Create()
+        var metric = new MetricCard()
             .Metric("Monthly Recurring Revenue", "$120,400")
             .Tone(Tone.Success)
             .Theme(VisualTheme.Graphite().Configure(builder => { builder.CardRadius = 26; builder.PlotRadius = builder.BarRadius = 12; }))
@@ -179,14 +179,14 @@ internal static partial class SmokeTests {
         Assert(metricPng[corner] == background.R && metricPng[corner + 1] == background.G && metricPng[corner + 2] == background.B,
             "The status accent must remain inside the rounded card rather than covering the page-background corner.");
 
-        var translucentMetric = MetricCard.Create().Metric("Translucent", "Ready")
+        var translucentMetric = new MetricCard().Metric("Translucent", "Ready")
             .Theme(metric.Options.Theme.Configure(builder => builder.Light.Background = ChartColor.FromRgba(15, 23, 42, 96)))
             .Size(420, 190);
         var translucentPng = ReadPngRgba(translucentMetric.ToPng(), out var translucentWidth, out var translucentHeight);
         Assert(AlphaAt(translucentPng, translucentWidth, 1, translucentHeight - 2) == 96,
             "The native mark scene must paint a translucent page background once behind a rounded card.");
 
-        var transparentMetric = MetricCard.Create()
+        var transparentMetric = new MetricCard()
             .Metric("Monthly Recurring Revenue", "$120,400")
             .Tone(Tone.Success)
             .TransparentBackground()
@@ -196,7 +196,7 @@ internal static partial class SmokeTests {
         var transparentPng = ReadPngRgba(transparentMetric.ToPng(), out var transparentPngWidth, out var transparentPngHeight);
         Assert(AlphaAt(transparentPng, transparentPngWidth, 1, transparentPngHeight - 2) == 0, "Transparent visual block PNG output should leave the outside of rounded card corners transparent.");
 
-        var noCard = MetricCard.Create()
+        var noCard = new MetricCard()
             .Metric("Monthly Recurring Revenue", "$120,400")
             .Tone(Tone.Success)
             .ShowCard(false)
@@ -212,33 +212,33 @@ internal static partial class SmokeTests {
     }
 
     private static void TransparentSurfacesKeepTheirAlphaContract() {
-        var overlayChart = Chart.Create()
+        var overlayChart = new Chart()
             .Size(360, 220)
             .Theme(VisualTheme.TransparentOverlay()).ThemeMode(ThemeMode.Dark)
             .ShowPlotBackground()
-            .AddLine("Signal", Points(12, 24, 18), ChartColor.FromRgb(96, 165, 250));
+            .Line("Signal", Points(12, 24, 18), ChartColor.FromRgb(96, 165, 250));
         Assert(!overlayChart.ToSvg().Contains("data-cfx-role=\"plot-inner-highlight\"", StringComparison.Ordinal), "Transparent plot backgrounds should not receive a visible SVG inner highlight.");
         Assert(overlayChart.ToPng().Length > 64, "Transparent plot backgrounds should still render PNG output.");
 
         var transparentCardTheme = VisualTheme.Graphite().Configure(builder => { builder.Light.Background = builder.Dark.Background = ChartColor.Transparent; builder.Light.ElevatedSurface = builder.Dark.ElevatedSurface = ChartColor.Transparent; builder.Light.Surface = builder.Dark.Surface = ChartColor.Transparent; builder.Light.Border = builder.Dark.Border = ChartColor.Transparent; builder.Light.PlotBorder = builder.Dark.PlotBorder = ChartColor.Transparent; });
-        var transparentCardChart = Chart.Create()
+        var transparentCardChart = new Chart()
             .Size(360, 220)
             .Theme(transparentCardTheme)
-            .AddLine("Signal", Points(12, 24, 18), ChartColor.FromRgb(96, 165, 250));
+            .Line("Signal", Points(12, 24, 18), ChartColor.FromRgb(96, 165, 250));
         Assert(!transparentCardChart.ToSvg().Contains("data-cfx-role=\"card-inner-highlight\"", StringComparison.Ordinal), "Transparent card backgrounds should not receive a visible SVG inner highlight.");
         Assert(transparentCardChart.ToPng().Length > 64, "Transparent card backgrounds should still render PNG output.");
 
-        var transparentCardMetric = MetricCard.Create()
+        var transparentCardMetric = new MetricCard()
             .Metric("MRR", "$120K")
             .Theme(transparentCardTheme)
             .Size(260, 140);
         Assert(!transparentCardMetric.ToSvg("transparent-card-metric").Contains("data-cfx-role=\"visual-card-highlight\"", StringComparison.Ordinal), "Transparent visual block cards should not receive a visible SVG inner highlight.");
         Assert(transparentCardMetric.ToPng().Length > 64, "Transparent visual block cards should still render PNG output.");
 
-        var transparentGrid = VisualGrid.CreateMetricStrip("Transparent", new[] {
-                MetricCard.Create().Metric("Patch Rate", "94%").Tone(Tone.Success).Theme(transparentCardTheme),
-                MetricCard.Create().Metric("Warnings", "18").Tone(Tone.Warning).Theme(transparentCardTheme)
-            }, columns: 2)
+        var transparentGrid = Visual.MetricStrip("Transparent", new[] {
+                new MetricCard().Metric("Patch Rate", "94%").Tone(Tone.Success).Theme(transparentCardTheme),
+                new MetricCard().Metric("Warnings", "18").Tone(Tone.Warning).Theme(transparentCardTheme)
+            }, grid => grid.Columns(2))
             .Theme(transparentCardTheme);
         var transparentGridSvg = transparentGrid.ToSvg("transparent-grid");
         Assert(!transparentGridSvg.Contains("data-cfx-role=\"visual-grid-frame-highlight\"", StringComparison.Ordinal), "Transparent visual-grid sections should render only their outer frame, without an extra inner highlight line.");
@@ -248,29 +248,29 @@ internal static partial class SmokeTests {
         var translucentTheme = VisualTheme.Graphite().Configure(builder => { builder.CardShadowOpacity = 0; });
         translucentTheme = translucentTheme.Configure(builder => { builder.Light.Background = builder.Dark.Background = ChartColor.FromRgba(15, 23, 42, 96); });
         translucentTheme = translucentTheme.Configure(builder => { builder.Light.ElevatedSurface = builder.Dark.ElevatedSurface = ChartColor.Transparent; });
-        var chartGrid = ChartGrid.Create()
+        var chartGrid = new ChartGrid()
             .Theme(translucentTheme)
             .Columns(1)
             .Padding(32)
-            .Add(Chart.Create().Size(160, 90).TransparentBackground().AddLine("Values", Points(1, 2, 3)));
+            .Add(new Chart().Size(160, 90).TransparentBackground().Line("Values", Points(1, 2, 3)));
         var chartGridPixels = ReadPngRgba(chartGrid.ToPng(), out var chartGridWidth, out _);
         Assert(AlphaAt(chartGridPixels, chartGridWidth, 16, 16) == 96, "PNG chart grids should not compound translucent background alpha when adding polish.");
 
-        var visualGrid = VisualGrid.Create()
+        var visualGrid = new VisualGrid()
             .Theme(translucentTheme)
             .Columns(1)
             .Padding(32)
-            .Add(ChartList.Create().Theme(VisualTheme.Graphite()).Size(160, 90).AddItem("Ready"));
+            .Add(new ChartList().Theme(VisualTheme.Graphite()).Size(160, 90).Item("Ready"));
         var visualGridPixels = ReadPngRgba(visualGrid.ToPng(), out var visualGridWidth, out _);
         Assert(AlphaAt(visualGridPixels, visualGridWidth, 16, 16) == 96, "PNG visual grids should not compound translucent background alpha when adding polish.");
     }
 
     private static void FunnelZeroStageAvoidsFakeDropoffGuide() {
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Size(920, 560)
             .Theme(VisualTheme.Graphite())
             .XLabels("Opened", "Deferred", "Closed")
-            .AddFunnel("Review flow", Points(100, 0, 18)).DataLabels();
+            .Funnel("Review flow", Points(100, 0, 18)).DataLabels();
         var svg = chart.ToSvg("zero-stage-funnel");
         var prepared = PreparedFamily(chart);
         Assert(FamilyLabels(prepared, "funnel-label").Any(label => FamilyContent(label) == "Deferred: 0"), "Zero-value funnel stages should retain a visible inline label.");

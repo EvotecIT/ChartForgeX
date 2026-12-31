@@ -15,16 +15,16 @@ public sealed class GraphReadabilityBrowserTests {
     [InlineData(HtmlGraphRenderBackend.Canvas, true)]
     [InlineData(HtmlGraphRenderBackend.WebGl, false)]
     public async Task CompactFitUsesScreenSpaceAndResizePreservesTouchedCamera(HtmlGraphRenderBackend backend, bool dark) {
-        var scene = GraphScene.Create("readable-fit", "Regional services")
-            .AddNode("global", "Global", n => { Place(n, 480, 190); n.BadgeText = "42"; })
-            .AddNode("europe", "Europe", n => { Place(n, 380, 280); n.SecondaryLabel = "4 sites · 18 workloads"; })
-            .AddNode("americas", "Americas", n => Place(n, 580, 280))
-            .AddNode("apac", "Asia Pacific", n => Place(n, 480, 370))
-            .AddEdge("eu", "global", "europe")
-            .AddEdge("us", "global", "americas")
-            .AddEdge("ap", "global", "apac");
+        var scene = new GraphScene("readable-fit", "Regional services")
+            .Node("global", "Global", n => { Place(n, 480, 190); n.BadgeText = "42"; })
+            .Node("europe", "Europe", n => { Place(n, 380, 280); n.SecondaryLabel = "4 sites · 18 workloads"; })
+            .Node("americas", "Americas", n => Place(n, 580, 280))
+            .Node("apac", "Asia Pacific", n => Place(n, 480, 370))
+            .Edge("eu", "global", "europe")
+            .Edge("us", "global", "americas")
+            .Edge("ap", "global", "apac");
         scene.Options.Features = GraphSceneFeatures.Viewport | GraphSceneFeatures.Selection | GraphSceneFeatures.Export;
-        await using var session = await OpenAsync(scene.ToGraphExplorerHtmlPage(o => {
+        await using var session = await OpenAsync(scene.ToGraphExplorerHtml(o => {
             o.RenderBackend = backend; o.ThemeMode = dark ? ThemeMode.Dark : ThemeMode.Light;
             o.PersistThemePreference = false;
         }), 390, 844);
@@ -85,7 +85,7 @@ public sealed class GraphReadabilityBrowserTests {
     [InlineData(HtmlGraphRenderBackend.WebGl, true)]
     public async Task FitMeasuresUntruncatedPrimaryAndSecondaryCaptionsInPhysicalAndVirtualScenes(HtmlGraphRenderBackend backend, bool secondary) {
         const string caption = "north-europe-production-authentication-service.example.internal — retained complete hostname and service description";
-        var scene = GraphScene.Create("long-fit", "Complete service captions").AddNode("service", secondary ? "Worker" : caption, n => {
+        var scene = new GraphScene("long-fit", "Complete service captions").Node("service", secondary ? "Worker" : caption, n => {
             Place(n, 480, 280); if (secondary) n.SecondaryLabel = caption;
         });
         scene.Options.Features = GraphSceneFeatures.Viewport | GraphSceneFeatures.Export;
@@ -96,7 +96,7 @@ public sealed class GraphReadabilityBrowserTests {
             scene.Options.LevelOfDetail.DetailScaleThreshold = .02;
         }
         var errors = new List<string>();
-        await using var session = await OpenAsync(scene.ToGraphExplorerHtmlPage(o => o.RenderBackend = backend), 390, 844,
+        await using var session = await OpenAsync(scene.ToGraphExplorerHtml(o => o.RenderBackend = backend), 390, 844,
             configurePage: page => page.PageError += (_, error) => errors.Add(error));
         var page = session.Page;
         var snapshot = await page.EvaluateAsync<string>("""
@@ -120,12 +120,12 @@ public sealed class GraphReadabilityBrowserTests {
     [InlineData(true)]
     public async Task NativeStaticFitIncludesTheSameCompletePrimaryAndSecondaryCaptions(bool secondary) {
         const string caption = "north-europe-production-authentication-service.example.internal — retained complete hostname and service description";
-        var scene = GraphScene.Create("native-long-fit", "Complete service captions").AddNode("service", secondary ? "Worker" : caption, n => {
+        var scene = new GraphScene("native-long-fit", "Complete service captions").Node("service", secondary ? "Worker" : caption, n => {
             Place(n, 480, 280); if (secondary) n.SecondaryLabel = caption;
         });
         void Options(GraphSceneStaticRenderOptions options) { options.Width = 390; options.Height = 280; }
-        var svg = scene.ToGraphSvg(configure: Options);
-        var png = scene.ToGraphPng(configure: Options);
+        var svg = scene.ToSvg(configure: Options);
+        var png = scene.ToPng(configure: Options);
         await using var session = await OpenAsync("<html><body style='margin:0'><section id='native-long-fit'>" + svg +
             "</section><img alt='Native PNG' width='390' height='280' src='data:image/png;base64," + Convert.ToBase64String(png) + "'></body></html>", 430, 700);
         var facts = await FitFacts(session.Page, "#native-long-fit");
@@ -136,11 +136,11 @@ public sealed class GraphReadabilityBrowserTests {
 
     [BrowserFact]
     public async Task TallCompactFitKeepsPaintClearOfFloatingControls() {
-        var scene = GraphScene.Create("tall-fit", "Service chain");
-        for (var i = 0; i < 5; i++) scene.AddNode("node-" + i, "Service " + i, n => Place(n, 480, 100 + i * 100));
-        for (var i = 0; i < 4; i++) scene.AddEdge("edge-" + i, "node-" + i, "node-" + (i + 1));
+        var scene = new GraphScene("tall-fit", "Service chain");
+        for (var i = 0; i < 5; i++) scene.Node("node-" + i, "Service " + i, n => Place(n, 480, 100 + i * 100));
+        for (var i = 0; i < 4; i++) scene.Edge("edge-" + i, "node-" + i, "node-" + (i + 1));
         scene.Options.Features = GraphSceneFeatures.Viewport;
-        await using var session = await OpenAsync(scene.ToGraphExplorerHtmlPage(), 390, 844);
+        await using var session = await OpenAsync(scene.ToGraphExplorerHtml(), 390, 844);
         var overlaps = await session.Page.EvaluateAsync<string[]>("""
             ()=>{const root=document.querySelector('.cfx-graph-explorer'),controls=root.querySelector('.cfx-graph-command-rail').getBoundingClientRect();
                 return [...root.querySelectorAll('[data-cfx-role=graph-node],.cfx-graph-node-label')].filter(n=>{const b=n.getBoundingClientRect();return Math.min(b.right,controls.right)>Math.max(b.left,controls.left)&&Math.min(b.bottom,controls.bottom)>Math.max(b.top,controls.top);}).map(n=>n.textContent||n.dataset.nodeId);}
@@ -154,14 +154,14 @@ public sealed class GraphReadabilityBrowserTests {
     [InlineData(false)]
     [InlineData(true)]
     public async Task PreparedAndLiveCaptionsUseClearSpaceAlongTheirRoute(bool curved) {
-        var scene = GraphScene.Create("near-route", "Route with a middle obstruction")
-            .AddNode("source", "Source", n => Place(n, 100, 280))
-            .AddNode("target", "Target", n => Place(n, 860, 280))
-            .AddNode("middle", "Unrelated service", n => { Place(n, 480, curved ? 410 : 280); n.Shape = GraphNodeShape.Box; n.Size = 65; })
-            .AddEdge("transfer", "source", "target", "replication", e => { e.Curvature = curved ? 260 : 0; });
+        var scene = new GraphScene("near-route", "Route with a middle obstruction")
+            .Node("source", "Source", n => Place(n, 100, 280))
+            .Node("target", "Target", n => Place(n, 860, 280))
+            .Node("middle", "Unrelated service", n => { Place(n, 480, curved ? 410 : 280); n.Shape = GraphNodeShape.Box; n.Size = 65; })
+            .Edge("transfer", "source", "target", "replication", e => { e.Curvature = curved ? 260 : 0; });
         scene.Options.Features = GraphSceneFeatures.Viewport | GraphSceneFeatures.Export;
-        var svg = scene.ToGraphSvg();
-        var png = scene.ToGraphPng();
+        var svg = scene.ToSvg();
+        var png = scene.ToPng();
         await using (var prepared = await OpenAsync("<html><body><section id='proof'>" + svg + "</section><img width='960' alt='Native PNG' src='data:image/png;base64," + Convert.ToBase64String(png) + "'></body></html>", 1000, 1200)) {
             var facts = await CaptionFacts(prepared.Page, "#proof");
             AssertCaption(facts);
@@ -169,7 +169,7 @@ public sealed class GraphReadabilityBrowserTests {
             await Capture(prepared.Page, "near-route-prepared-" + curved, facts);
             AssertNoConsoleErrors(prepared);
         }
-        await using var session = await OpenAsync(scene.ToGraphExplorerHtmlPage(o => o.PersistThemePreference = false), 980, 760);
+        await using var session = await OpenAsync(scene.ToGraphExplorerHtml(o => o.PersistThemePreference = false), 980, 760);
         var live = await CaptionFacts(session.Page, ".cfx-graph-explorer");
         AssertCaption(live);
         await Capture(session.Page, "near-route-live-" + curved, live);
@@ -184,15 +184,15 @@ public sealed class GraphReadabilityBrowserTests {
     [InlineData(HtmlGraphRenderBackend.Canvas, true)]
     [InlineData(HtmlGraphRenderBackend.WebGl, true)]
     public async Task ShortRelationshipUsesEmptySpaceBetweenPaintedNodeDetails(HtmlGraphRenderBackend backend, bool moved) {
-        var scene = GraphScene.Create("short-caption", "Regional services")
-            .AddNode("global", "Global", n => { Place(n, 479.47, 190.73); n.BadgeText = "42"; })
-            .AddNode("europe", "Europe", n => { Place(n, 606.12, 267.10); n.SecondaryLabel = "4 sites · 18 workloads"; n.Status = "warning"; })
-            .AddNode("americas", "Americas", n => { Place(n, 341.25, 266.80); n.SecondaryLabel = "3 sites · 14 workloads"; })
-            .AddNode("apac", "Asia Pacific", n => { Place(n, 493.57, 277.66); n.SecondaryLabel = "2 sites · 10 workloads"; })
-            .AddEdge("eu", "global", "europe", configure: e => e.Directed = true)
-            .AddEdge("us", "global", "americas", configure: e => e.Directed = true)
-            .AddEdge("ap", "global", "apac", configure: e => e.Directed = true)
-            .AddEdge("transfer", "europe", "apac", "replication");
+        var scene = new GraphScene("short-caption", "Regional services")
+            .Node("global", "Global", n => { Place(n, 479.47, 190.73); n.BadgeText = "42"; })
+            .Node("europe", "Europe", n => { Place(n, 606.12, 267.10); n.SecondaryLabel = "4 sites · 18 workloads"; n.Status = "warning"; })
+            .Node("americas", "Americas", n => { Place(n, 341.25, 266.80); n.SecondaryLabel = "3 sites · 14 workloads"; })
+            .Node("apac", "Asia Pacific", n => { Place(n, 493.57, 277.66); n.SecondaryLabel = "2 sites · 10 workloads"; })
+            .Edge("eu", "global", "europe", configure: e => e.Directed = true)
+            .Edge("us", "global", "americas", configure: e => e.Directed = true)
+            .Edge("ap", "global", "apac", configure: e => e.Directed = true)
+            .Edge("transfer", "europe", "apac", "replication");
         if (moved) {
             var positions = new[] { (472.929, 222.855), (566.219, 249.577), (373.954, 248.593), (508.383, 286.183) };
             for (var i = 0; i < positions.Length; i++) { scene.Nodes[i].X = positions[i].Item1; scene.Nodes[i].Y = positions[i].Item2; }
@@ -202,12 +202,12 @@ public sealed class GraphReadabilityBrowserTests {
         var maximumDistance = moved ? 55 : 35;
         scene.Options.Features = GraphSceneFeatures.Viewport | GraphSceneFeatures.Export;
         if (backend == HtmlGraphRenderBackend.Svg) {
-            await using var prepared = await OpenAsync("<html><body><section id='proof'>" + scene.ToGraphSvg() + "</section><img alt='Native PNG' src='data:image/png;base64," + Convert.ToBase64String(scene.ToGraphPng()) + "'></body></html>", 1000, 1200);
+            await using var prepared = await OpenAsync("<html><body><section id='proof'>" + scene.ToSvg() + "</section><img alt='Native PNG' src='data:image/png;base64," + Convert.ToBase64String(scene.ToPng()) + "'></body></html>", 1000, 1200);
             var native = await CaptionFacts(prepared.Page, "#proof");
             await Capture(prepared.Page, "short-caption-native-" + moved, native);
             AssertCaption(native, maximumDistance);
         }
-        await using var session = await OpenAsync(scene.ToGraphExplorerHtmlPage(o => o.RenderBackend = backend), 390, 844);
+        await using var session = await OpenAsync(scene.ToGraphExplorerHtml(o => o.RenderBackend = backend), 390, 844);
         var live = await CaptionFacts(session.Page, ".cfx-graph-explorer");
         await Capture(session.Page, "short-caption-live-" + backend + "-" + moved, live);
         AssertCaption(live, maximumDistance);
@@ -226,18 +226,18 @@ public sealed class GraphReadabilityBrowserTests {
     [InlineData(HtmlGraphRenderBackend.WebGl)]
     public async Task ShortCurvedCardsKeepTheCaptionInTheirPaintedGap(HtmlGraphRenderBackend backend) {
         const string caption = "Forest / Bidirectional";
-        var scene = GraphScene.Create("short-card-route", "Short card route")
-            .AddNode("source", "Source", node => { node.X = 600; node.Y = 386; node.Size = 90; node.Shape = GraphNodeShape.Box; node.Metadata["topology.card"] = "true"; })
-            .AddNode("target", "Target", node => { node.X = 380; node.Y = 513; node.Size = 90; node.Shape = GraphNodeShape.Box; node.Metadata["topology.card"] = "true"; })
-            .AddEdge("transfer", "source", "target", caption, edge => { edge.Shape = GraphEdgeShape.Curve; edge.Directed = true; edge.SourceArrow = true; });
+        var scene = new GraphScene("short-card-route", "Short card route")
+            .Node("source", "Source", node => { node.X = 600; node.Y = 386; node.Size = 90; node.Shape = GraphNodeShape.Box; node.Metadata["topology.card"] = "true"; })
+            .Node("target", "Target", node => { node.X = 380; node.Y = 513; node.Size = 90; node.Shape = GraphNodeShape.Box; node.Metadata["topology.card"] = "true"; })
+            .Edge("transfer", "source", "target", caption, edge => { edge.Shape = GraphEdgeShape.Curve; edge.Directed = true; edge.SourceArrow = true; });
         scene.Options.Features = GraphSceneFeatures.Viewport | GraphSceneFeatures.Export;
         if (backend == HtmlGraphRenderBackend.Svg) {
-            await using var prepared = await OpenAsync("<html><body><section id='proof'>" + scene.ToGraphSvg() + "</section><img alt='Native PNG' src='data:image/png;base64," + Convert.ToBase64String(scene.ToGraphPng()) + "'></body></html>", 1000, 1200);
+            await using var prepared = await OpenAsync("<html><body><section id='proof'>" + scene.ToSvg() + "</section><img alt='Native PNG' src='data:image/png;base64," + Convert.ToBase64String(scene.ToPng()) + "'></body></html>", 1000, 1200);
             var native = await CaptionFacts(prepared.Page, "#proof");
             await Capture(prepared.Page, "card-gap-native", native);
             AssertCaption(native, expectedCaption: caption);
         }
-        await using var session = await OpenAsync(scene.ToGraphExplorerHtmlPage(o => o.RenderBackend = backend), 980, 760);
+        await using var session = await OpenAsync(scene.ToGraphExplorerHtml(o => o.RenderBackend = backend), 980, 760);
         var live = await CaptionFacts(session.Page, ".cfx-graph-explorer");
         await Capture(session.Page, "card-gap-live-" + backend, live);
         AssertCaption(live, expectedCaption: caption);

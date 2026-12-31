@@ -11,6 +11,6 @@ public static partial class ExampleRecipeSource {
         return "using System;\nusing System.IO;\nusing ChartForgeX;\nusing ChartForgeX.Core;\nusing ChartForgeX.Primitives;\nusing ChartForgeX.Themes;\nusing ChartForgeX.Typography;\nusing ChartForgeX.Interactivity.Html;\n"
             + setup + "var chart=HtmlOwnedFontRecipe.Create(\"" + variant + "\",ThemeMode." + mode + (galleryTypography ? ",\"Report text\"" : "") + ");\n"
             + "Directory.CreateDirectory(\"output\");File.WriteAllText(\"output/report.svg\",chart.ToSvg());File.WriteAllBytes(\"output/report.png\",chart.ToPng());\n"
-            + "File.WriteAllText(\"output/report.html\",chart.ToInteractiveHtmlPage(options=>options.TextPresentation=HtmlChartTextPresentation.Automatic));\n" + recipe.Substring(split);
+            + "File.WriteAllText(\"output/report.html\",chart.ToInteractiveHtml(options=>options.TextPresentation=HtmlChartTextPresentation.Automatic));\n" + recipe.Substring(split);
     }
 }

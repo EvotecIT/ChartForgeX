@@ -12,11 +12,11 @@ public sealed class PreparedHierarchySankeyTests {
     private static VisualRenderContext Context(double width = 720, double height = 460, ThemeMode mode = ThemeMode.Light) =>
         new(new VisualLayoutOptions(new VisualSize(width, height)), themeMode: mode, frame: new VisualFrame("Shared frame", showLegend: false));
     private static Chart Hierarchy(ChartSeriesKind kind) {
-        var chart = Chart.Create();
-        if (kind == ChartSeriesKind.Treemap) return chart.AddTreemap("Budget", new[] { new ChartHierarchyItem("Large", "Large", value: 9), new ChartHierarchyItem("Small", "Small", value: 1), new ChartHierarchyItem("Equal A", "Equal A", value: 2), new ChartHierarchyItem("Equal B", "Equal B", value: 2) });
+        var chart = new Chart();
+        if (kind == ChartSeriesKind.Treemap) return chart.Treemap("Budget", new[] { new ChartHierarchyItem("Large", "Large", value: 9), new ChartHierarchyItem("Small", "Small", value: 1), new ChartHierarchyItem("Equal A", "Equal A", value: 2), new ChartHierarchyItem("Equal B", "Equal B", value: 2) });
         var links = new[] { new ChartTreeLink("Root with a long measured label", "First branch", 9), new ChartTreeLink("Root with a long measured label", "Second branch", 1),
             new ChartTreeLink("First branch", "First leaf", 6), new ChartTreeLink("First branch", "Second leaf", 3) };
-        return kind == ChartSeriesKind.Tree ? chart.AddTree("Structure", new[] { new ChartNode("Root with a long measured label", "Root with a long measured label"), new ChartNode("First branch", "First branch"), new ChartNode("Second branch", "Second branch"), new ChartNode("First leaf", "First leaf"), new ChartNode("Second leaf", "Second leaf") }, links) : chart.AddSunburst("Structure", new[] { new ChartHierarchyItem("Root with a long measured label", "Root with a long measured label"), new ChartHierarchyItem("First branch", "First branch", "Root with a long measured label", 9), new ChartHierarchyItem("Second branch", "Second branch", "Root with a long measured label", 1), new ChartHierarchyItem("First leaf", "First leaf", "First branch", 6), new ChartHierarchyItem("Second leaf", "Second leaf", "First branch", 3) });
+        return kind == ChartSeriesKind.Tree ? chart.Tree("Structure", new[] { new ChartNode("Root with a long measured label", "Root with a long measured label"), new ChartNode("First branch", "First branch"), new ChartNode("Second branch", "Second branch"), new ChartNode("First leaf", "First leaf"), new ChartNode("Second leaf", "Second leaf") }, links) : chart.Sunburst("Structure", new[] { new ChartHierarchyItem("Root with a long measured label", "Root with a long measured label"), new ChartHierarchyItem("First branch", "First branch", "Root with a long measured label", 9), new ChartHierarchyItem("Second branch", "Second branch", "Root with a long measured label", 1), new ChartHierarchyItem("First leaf", "First leaf", "First branch", 6), new ChartHierarchyItem("Second leaf", "Second leaf", "First branch", 3) });
     }
     private static IEnumerable<XElement> Role(XDocument xml, string role) => xml.Descendants().Where(e => (string?)e.Attribute("data-cfx-role") == role);
     private static double Number(XElement element, string name) => double.Parse(element.Attribute(name)!.Value, CultureInfo.InvariantCulture);
@@ -44,7 +44,7 @@ public sealed class PreparedHierarchySankeyTests {
 
     [Fact]
     public void SunburstUsesLeafWeightsAndPreservesTheFullCircleRoot() {
-        var chart = Chart.Create().AddSunburst("Weights", new[] { new ChartHierarchyItem("Root", "Root"), new ChartHierarchyItem("Small", "Small", "Root", 1), new ChartHierarchyItem("Large", "Large", "Root", 9) });
+        var chart = new Chart().Sunburst("Weights", new[] { new ChartHierarchyItem("Root", "Root"), new ChartHierarchyItem("Small", "Small", "Root", 1), new ChartHierarchyItem("Large", "Large", "Root", 9) });
         var xml = XDocument.Parse(chart.Prepare(Context()).ToSvg());
         var root = Role(xml, "sunburst-segment").Single(e => (string?)e.Attribute("data-cfx-label") == "Root");
         var small = Role(xml, "sunburst-segment").Single(e => (string?)e.Attribute("data-cfx-label") == "Small");
@@ -56,7 +56,7 @@ public sealed class PreparedHierarchySankeyTests {
 
     [Fact]
     public void SunburstRetainsPositiveCollapsedValuesWithoutInventingSliceGeometry() {
-        var chart = Chart.Create().DataLabels(false).AddSeries(ChartSeries.CreateSunburst(new ChartSeriesId("allocation-source"), "Allocation", new[] { new ChartHierarchyItem("root", "All work"), new ChartHierarchyItem("tiny", "Small allocation", "root", 1e-20), new ChartHierarchyItem("visible", "Main allocation", "root", 1) }));
+        var chart = new Chart().DataLabels(false).Series(ChartSeries.CreateSunburst(new ChartSeriesId("allocation-source"), "Allocation", new[] { new ChartHierarchyItem("root", "All work"), new ChartHierarchyItem("tiny", "Small allocation", "root", 1e-20), new ChartHierarchyItem("visible", "Main allocation", "root", 1) }));
         chart.Series[0].ShowDataLabels(false);
         var prepared = chart.Prepare(Context());
         var nodes = Role(XDocument.Parse(prepared.ToSvg()), "sunburst-segment").ToArray();
@@ -81,7 +81,7 @@ public sealed class PreparedHierarchySankeyTests {
 
     [Fact]
     public void TreemapKeepsSourceIdsAfterWeightOrderingAndZeroValuesRemainSemantic() {
-        var chart = Chart.Create().AddTreemap("Tiles", new[] { new ChartHierarchyItem("Small", "Small", value: 1), new ChartHierarchyItem("Large", "Large", value: 3), new ChartHierarchyItem("Zero", "Zero", value: 0), new ChartHierarchyItem("Equal", "Equal", value: 1) });
+        var chart = new Chart().Treemap("Tiles", new[] { new ChartHierarchyItem("Small", "Small", value: 1), new ChartHierarchyItem("Large", "Large", value: 3), new ChartHierarchyItem("Zero", "Zero", value: 0), new ChartHierarchyItem("Equal", "Equal", value: 1) });
         var prepared = chart.Prepare(Context()); var xml = XDocument.Parse(prepared.ToSvg());
         var tiles = Role(xml, "treemap-tile").ToArray();
         Assert.Equal("Large", (string?)tiles[0].Attribute("data-cfx-target-id"));
@@ -95,7 +95,7 @@ public sealed class PreparedHierarchySankeyTests {
     [InlineData(ThemeMode.Light)]
     [InlineData(ThemeMode.Dark)]
     public void SankeyFractionalRibbonsAndNodesShareOneExactWeightScale(ThemeMode mode) {
-        var chart = Chart.Create().AddSankey("Flows", new[] { new ChartNode("Source", "Source"), new ChartNode("Tiny", "Tiny"), new ChartNode("Large", "Large") }, new[] { new ChartFlowLink("flow-1", "Source", "Tiny", .001), new ChartFlowLink("flow-2", "Source", "Large", 1) });
+        var chart = new Chart().Sankey("Flows", new[] { new ChartNode("Source", "Source"), new ChartNode("Tiny", "Tiny"), new ChartNode("Large", "Large") }, new[] { new ChartFlowLink("flow-1", "Source", "Tiny", .001), new ChartFlowLink("flow-2", "Source", "Large", 1) });
         chart.Series[0].NodeState(chart.Series[0].Nodes[0].Id, ChartSeriesState.Danger);
         var prepared = chart.Prepare(Context(mode: mode)); var xml = XDocument.Parse(prepared.ToSvg());
         var links = Role(xml, "sankey-link").OrderBy(e => Number(e, "data-cfx-value")).ToArray();
@@ -112,7 +112,7 @@ public sealed class PreparedHierarchySankeyTests {
     [Fact]
     public void WeightedFamiliesDetachGeometryFormattingAndStateFromMutableInputs() {
         foreach (var chart in new[] { Hierarchy(ChartSeriesKind.Tree), Hierarchy(ChartSeriesKind.Sunburst), Hierarchy(ChartSeriesKind.Treemap),
-            Chart.Create().AddSankey("Flows", new[] { new ChartNode("Input", "Input"), new ChartNode("Output", "Output") }, new[] { new ChartFlowLink("flow-3", "Input", "Output", 4) }) }) {
+            new Chart().Sankey("Flows", new[] { new ChartNode("Input", "Input"), new ChartNode("Output", "Output") }, new[] { new ChartFlowLink("flow-3", "Input", "Output", 4) }) }) {
             chart.Options.ValueFormatter = value => "value " + value.ToString("0.0", CultureInfo.InvariantCulture);
             chart.Series[0].FillPattern = ChartFillPattern.DiagonalForward;
             var prepared = chart.Prepare(Context()); string svg = prepared.ToSvg(); byte[] png = prepared.ToPng(new VisualRenderOptions(supersampling: 1));
@@ -128,7 +128,7 @@ public sealed class PreparedHierarchySankeyTests {
         var tree = Hierarchy(ChartSeriesKind.Tree);
         Assert.Throws<NotSupportedException>(() => tree.Series[0].Points.Add(new ChartPoint(1, 0)));
         Assert.NotEmpty(tree.Prepare(Context()).Scene.Nodes);
-        var sankey = Chart.Create().AddSankey("Flows", new[] { new ChartNode("A", "A"), new ChartNode("B", "B"), new ChartNode("C", "C") }, new[] { new ChartFlowLink("flow-4", "A", "B", 1), new ChartFlowLink("flow-5", "B", "C", 1) });
+        var sankey = new Chart().Sankey("Flows", new[] { new ChartNode("A", "A"), new ChartNode("B", "B"), new ChartNode("C", "C") }, new[] { new ChartFlowLink("flow-4", "A", "B", 1), new ChartFlowLink("flow-5", "B", "C", 1) });
         Assert.Throws<NotSupportedException>(() => sankey.Series[0].Points.Add(new ChartPoint(1, 0)));
         Assert.NotEmpty(sankey.Prepare(Context()).Scene.Nodes);
         var treemap = Hierarchy(ChartSeriesKind.Treemap);

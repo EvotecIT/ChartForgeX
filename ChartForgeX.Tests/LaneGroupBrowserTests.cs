@@ -44,7 +44,7 @@ public sealed class LaneGroupBrowserTests {
     public async Task NestedGroupsCollapseWithPointerAndTreeKeysAndKeepStateAcrossUpdates() {
         if (!Enabled) return;
         var chart = LaneGroupTests.SiteServiceHosts();
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(Options), 760, 520);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(Options), 760, 520);
         var page = session.Page;
         await page.EvaluateAsync("() => { window.laneEvents = []; document.body.addEventListener('cfxlanegroup', event => laneEvents.push(event.detail)); window.lanes = ChartForgeXCharts.get(document.querySelector('.cfx-interactive-chart')); }");
 
@@ -123,21 +123,21 @@ public sealed class LaneGroupBrowserTests {
     [InlineData(true)]
     public async Task MixedRowsAndRepeatedHeaderOccurrencesStayAligned(bool reversed) {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(780, 570).AddLaneGroup("a", "Site").AddLaneGroup("c", "Service", "a")
+        var chart = new Chart().Size(780, 570).LaneGroup("a", "Site").LaneGroup("c", "Service", "a")
             .StateCategories(new ChartStateCategory("up", "Up", ChartColor.FromHex("#218A63")));
         chart.Options.GridLineStyle = new ChartGridLineStyle { ShowHorizontalLines = true };
         chart.Options.YAxis.Reversed = reversed;
         var first = ChartSeries.CreateGanttTask(new ChartSeriesId("first"), "Start", 1, 3);
         var last = ChartSeries.CreateGanttTask(new ChartSeriesId("last"), "Finish", 7, 9);
-        chart.AddSeries(first)
-            .AddStateTimelineLane("", new[] { new ChartStateTimelineSegment(2, 5, "up") }, group: "c", id: new ChartSeriesId("blank"))
-            .AddGanttLane("Operations", new[] { new ChartGanttLaneItem(2, 4, "up") }, group: "legacy", id: new ChartSeriesId("legacy"))
-            .AddGanttLane("Site only", new[] { new ChartGanttLaneItem(3, 4, "up") }, group: "a")
-            .AddGanttLane("Ungrouped", new[] { new ChartGanttLaneItem(2, 4, "up") })
-            .AddGanttLane("Repeated", new[] { new ChartGanttLaneItem(2, 5, "up") }, group: "c", id: new ChartSeriesId("repeat"))
-            .AddSeries(last).AddGanttDependency(first, last);
+        chart.Series(first)
+            .StateTimelineLane("", new[] { new ChartStateTimelineSegment(2, 5, "up") }, group: "c", id: new ChartSeriesId("blank"))
+            .GanttLane("Operations", new[] { new ChartGanttLaneItem(2, 4, "up") }, group: "legacy", id: new ChartSeriesId("legacy"))
+            .GanttLane("Site only", new[] { new ChartGanttLaneItem(3, 4, "up") }, group: "a")
+            .GanttLane("Ungrouped", new[] { new ChartGanttLaneItem(2, 4, "up") })
+            .GanttLane("Repeated", new[] { new ChartGanttLaneItem(2, 5, "up") }, group: "c", id: new ChartSeriesId("repeat"))
+            .Series(last).GanttDependency(first, last);
         chart.Series.Single(series => series.Id.Value == "repeat").RowOptions(new ChartMarkOptions(href: "/repeated-lane"));
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(Options), 820, 640);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(Options), 820, 640);
         var page = session.Page;
         await page.EvaluateAsync("() => { window.lanes = ChartForgeXCharts.get(document.querySelector('.cfx-interactive-chart')); }");
         Assert.Equal(new[] { "a", "a>c", "a", "a", "a>c" }, await TreeOrderAsync(page));
@@ -187,7 +187,7 @@ public sealed class LaneGroupBrowserTests {
     [BrowserFact]
     public async Task CollapsedLaneGroupsUseOnlyFilesUnderStrictCsp() {
         if (!Enabled) return;
-        var html = LaneGroupTests.SiteServiceHosts().ToInteractiveHtmlPage(options => options.Interaction.Features = ChartInteractionFeatures.Export);
+        var html = LaneGroupTests.SiteServiceHosts().ToInteractiveHtml(options => options.Interaction.Features = ChartInteractionFeatures.Export);
         var split = ExternalCspBrowserHarness.Split(html);
         ExternalCspBrowserHarness.AssertSourceLoadsFilesOnly(split);
         await using var session = await ExternalCspBrowserHarness.OpenAsync(split);
@@ -216,9 +216,9 @@ public sealed class LaneGroupBrowserTests {
             section Handoff
             Finish :last, 2026-01-06, 2d
             """).Document!;
-        var initial = gantt.ToChart().Size(780, 480).AddTimelineItem("Review", new DateTime(2026, 1, 3), new DateTime(2026, 1, 5));
-        initial.AddGanttDependency(initial.Series[0], initial.Series[1]);
-        var html = initial.ToInteractiveHtmlPage(options => {
+        var initial = gantt.ToChart().Size(780, 480).TimelineItem("Review", new DateTime(2026, 1, 3), new DateTime(2026, 1, 5));
+        initial.GanttDependency(initial.Series[0], initial.Series[1]);
+        var html = initial.ToInteractiveHtml(options => {
             options.ExternalAssets = new HtmlAssetReferences("https://chartforgex.test/assets") { IncludeIntegrity = true };
             options.Nonce = "lane-group-browser";
         });
@@ -234,7 +234,7 @@ public sealed class LaneGroupBrowserTests {
             });
         });
         await page.SetContentAsync(html, new() { WaitUntil = WaitUntilState.DOMContentLoaded });
-        initial.AddLaneGroup("Implementation", "Implementation");
+        initial.LaneGroup("Implementation", "Implementation");
         var result = await page.EvaluateAsync<bool>("""
             html => {
                 const lanes = ChartForgeXCharts.get(document.querySelector('.cfx-interactive-chart'));

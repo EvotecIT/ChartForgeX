@@ -17,12 +17,12 @@ public sealed class GraphiteGalleryTests {
         var output = Path.Combine(Path.GetTempPath(), "ChartForgeX-host-gallery-test-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(output);
         try {
-            var chart = Chart.Create().Size(596, 338).Title("Host frame").HostOwnsFrame()
+            var chart = new Chart().Size(596, 338).Title("Host frame").HostOwnsFrame()
                 .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light).Raster(p => p.OutputScale(scale))
-                .XLabels("One", "Two", "Three").AddBar("Counts", new[] { new ChartPoint(1, 50), new ChartPoint(2, 30), new ChartPoint(3, 20) });
+                .XLabels("One", "Two", "Three").Bar("Counts", new[] { new ChartPoint(1, 50), new ChartPoint(2, 30), new ChartPoint(3, 20) });
             foreach (var name in new[] { "normal", "edge-mark" }) {
                 File.WriteAllText(Path.Combine(output, name + ".svg"), chart.ToSvg());
-                File.WriteAllText(Path.Combine(output, name + ".html"), chart.ToHtmlPage());
+                File.WriteAllText(Path.Combine(output, name + ".html"), chart.ToHtml());
                 var canvas = RenderCanvas(chart);
                 if (name == "edge-mark") canvas.FillRect(0, 20 * scale, 3 * scale, 20 * scale, ChartColor.Black);
                 File.WriteAllBytes(Path.Combine(output, name + ".png"), PngWriter.WriteRgba(canvas.ToRgbaImage()));
@@ -51,15 +51,15 @@ public sealed class GraphiteGalleryTests {
         var output=Path.Combine(Path.GetTempPath(),"ChartForgeX-graphite-gallery-test-"+Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(output);
         try {
-            var chart=Chart.Create().Size(320,220).Title("Graphite frame").Raster(p => p.OutputScale(scale))
+            var chart=new Chart().Size(320,220).Title("Graphite frame").Raster(p => p.OutputScale(scale))
                 .Theme(translucent ? TranslucentBorderTheme() : VisualTheme.Graphite())
-                .AddBar("Counts",new[]{new ChartPoint(1,20),new ChartPoint(2,50)});
+                .Bar("Counts",new[]{new ChartPoint(1,20),new ChartPoint(2,50)});
             if(framed) chart.Theme(builder => builder.CardRadius = 8);
             var names=new List<string>{"normal","edge-mark"};
             if(translucent) names.Add(framed?"edge-border-color":"edge-translucent-mark");
             foreach(var name in names) {
                 File.WriteAllText(Path.Combine(output,name+".svg"),chart.ToSvg());
-                File.WriteAllText(Path.Combine(output,name+".html"),chart.ToHtmlPage());
+                File.WriteAllText(Path.Combine(output,name+".html"),chart.ToHtml());
                 var canvas=RenderCanvas(chart);
                 if(name=="edge-mark") canvas.FillRect(0,50*scale,3*scale,20*scale,ChartColor.Black);
                 if(name=="edge-border-color") canvas.FillRect(0,50*scale,3*scale,20*scale,chart.Options.Theme.Resolve(chart.Options.ThemeMode).Border.WithAlpha(255));

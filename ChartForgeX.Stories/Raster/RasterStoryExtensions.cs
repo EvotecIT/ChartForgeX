@@ -6,8 +6,6 @@ namespace ChartForgeX.Raster;
 
 /// <summary>Encodes static or animated pixel inputs using the core GIF and APNG encoders.</summary>
 public static class RasterStoryExtensions {
-    /// <summary>Encodes one RGBA image as a single-frame GIF.</summary>
-    public static byte[] ToGif(this RgbaImage image) => GifWriter.WriteRgba(new[] { image }, 10, false);
     /// <summary>Encodes ordered, equally sized frames as GIF.</summary>
     /// <param name="frames">One or more complete RGBA canvases with matching dimensions.</param>
     /// <param name="delayCentiseconds">A nonnegative delay applied to every frame, up to 65,535 centiseconds. Zero is preserved.</param>
@@ -20,17 +18,6 @@ public static class RasterStoryExtensions {
     /// <param name="loop">Repeats indefinitely when true; otherwise plays once.</param>
     public static byte[] ToApng(this IReadOnlyList<RgbaImage> frames, int delayCentiseconds = 10, bool loop = true) =>
         EncodeFrames(frames, delayCentiseconds, loop, RasterAnimationFormat.Apng);
-    /// <summary>Writes one RGBA image as a single-frame GIF.</summary>
-    public static void WriteGif(this RgbaImage image, Stream stream) {
-        if (stream == null) throw new ArgumentNullException(nameof(stream));
-        GifWriter.WriteRgba(stream, new[] { image }, 10, false);
-    }
-    /// <summary>Saves one RGBA image as a single-frame GIF.</summary>
-    public static void SaveGif(this RgbaImage image, string path) {
-        if (path == null) throw new ArgumentNullException(nameof(path));
-        var bytes = image.ToGif();
-        File.WriteAllBytes(path, bytes);
-    }
 
     private static byte[] EncodeFrames(IReadOnlyList<RgbaImage> frames, int delayCentiseconds, bool loop, RasterAnimationFormat format) {
         if (frames == null) throw new ArgumentNullException(nameof(frames));

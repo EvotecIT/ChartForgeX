@@ -28,10 +28,10 @@ public sealed class TopologyTranslatedContourCausalTests {
     }
 
     internal static TopologyChart Source(TopologyNodeShape shape = TopologyNodeShape.Rounded, bool heading = true) {
-        var chart = TopologyChart.Create().Id("translated-native-contour").Title(heading ? "Projection heading" : "")
+        var chart = new TopologyChart().Id("translated-native-contour").Title(heading ? "Projection heading" : "")
             .Legend((TopologyLegend?)null).Viewport(new TopologyViewport(692, 440, 28)).LayoutMode(TopologyLayoutMode.Manual)
             .Theme(VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family))
-            .AddNode("node", "Node", 56, 199.95, width: 160, height: 64);
+            .Node("node", "Node", 56, 199.95, n => n.Width(160).Height(64));
         var node = chart.Nodes[0]; node.Shape = shape; node.PreserveDisplayModeSize = true;
         node.ShowLabel = false; node.ShowStatusBadge = false; node.BackgroundColor = ChartColor.FromHex("#ececff"); node.BorderColor = ChartColor.FromHex("#9370db");
         chart.DefaultRenderOptions(new TopologyRenderOptions { IncludeTitle = heading, IncludeLegend = false, FitContentToViewport = false });

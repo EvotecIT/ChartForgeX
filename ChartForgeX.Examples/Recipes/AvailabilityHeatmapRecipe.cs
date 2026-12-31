@@ -5,7 +5,7 @@ public static class AvailabilityHeatmapRecipe {
         if (variant is not ("availability" or "compact-availability")) throw new ArgumentOutOfRangeException(nameof(variant));
         var colors = VisualTheme.Graphite().Resolve(mode);
         var start = new DateTime(2026, 10, 14);
-        var chart = Chart.Create().Labels(labels => labels.NoData = "No measurements")
+        var chart = new Chart().Labels(labels => labels.NoData = "No measurements")
             .XLabels(Enumerable.Range(0, 14).Select(day => start.AddDays(day).ToString("d MMM", CultureInfo.InvariantCulture)).ToArray())
             .Heatmap(h => h.CellGap(2)).ValueUnit("%").ValueFormat(ChartValueFormat.Number("0.#", CultureInfo.InvariantCulture));
         var targets = new[] { "dc1", "dc2", "dc3", "dc4", "dc5", "adfs", "dns", "exchange", "1.1.1.1", "8.8.8.8" };
@@ -16,7 +16,7 @@ public static class AvailabilityHeatmapRecipe {
                 var loss = (row * 7 + day * 3) % 23 == 0 ? 6.5 : (row + day) % 11 == 0 ? 1.2 : (row * day) % 17 == 5 ? .4 : 0;
                 days[day] = row == 7 && day < 3 ? null : Math.Round(100 - loss, 1);
             }
-            chart.AddHeatmapRow(targets[row], days, id: new ChartSeriesId("availability-" + targets[row]));
+            chart.HeatmapRow(targets[row], days, id: new ChartSeriesId("availability-" + targets[row]));
         }
         // Named bands read faster than a gradient: a complete day, a short loss, and an outage.
         return chart.Heatmap(h => h.ColorScale(ChartColorScale.Discrete(new[] {

@@ -10,11 +10,11 @@ namespace ChartForgeX.Tests;
 
 internal static partial class SmokeTests {
     private static void PolarUsesAngleRadiusCoordinates() {
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Size(520, 360)
             .Axes(false)
             .ShowGrid(false)
-            .AddPolar("Sweep", new[] {
+            .Polar("Sweep", new[] {
                 new ChartPoint(0, 80),
                 new ChartPoint(Math.PI / 2, 80),
                 new ChartPoint(Math.PI, 80)
@@ -33,11 +33,11 @@ internal static partial class SmokeTests {
         Assert(svg.Contains("data-cfx-role=\"polar-line\"", StringComparison.Ordinal), "Polar charts should render an ordered polar line.");
         Assert(!svg.Contains("data-cfx-role=\"radar-area\"", StringComparison.Ordinal), "Polar charts must not silently render radar geometry.");
 
-        var movedAngles = Chart.Create()
+        var movedAngles = new Chart()
             .Size(520, 360)
             .Axes(false)
             .ShowGrid(false)
-            .AddPolar("Sweep", new[] {
+            .Polar("Sweep", new[] {
                 new ChartPoint(0.2, 80),
                 new ChartPoint(0.55, 80),
                 new ChartPoint(2.8, 80)
@@ -80,16 +80,16 @@ internal static partial class SmokeTests {
         Assert(belowLabel.Top > belowPoint.Cy, "Series-level polar label placement should override the chart-level placement.");
         Assert(!centered.ToPng().SequenceEqual(below.ToPng()), "PNG polar labels should honor the same placement override as SVG.");
 
-        AssertThrows<InvalidOperationException>(() => Chart.Create().AddPolar("Negative", new[] { new ChartPoint(0, -1) }).ToSvg(), "Polar charts should reject negative radii instead of folding them across the origin.");
-        var zero = PreparedFamily(Chart.Create().AddPolar("Zero", new[] { new ChartPoint(0, 0) }));
+        AssertThrows<InvalidOperationException>(() => new Chart().Polar("Negative", new[] { new ChartPoint(0, -1) }).ToSvg(), "Polar charts should reject negative radii instead of folding them across the origin.");
+        var zero = PreparedFamily(new Chart().Polar("Zero", new[] { new ChartPoint(0, 0) }));
         Assert(FamilyGroups(zero, "polar-point-source").Single().Metadata["data-cfx-value"] == "0", "Zero radius remains a truthful observation at the origin.");
         Assert(zero.ToPng().Length > 64, "Zero-radius data remains exportable.");
-        AssertThrows<InvalidOperationException>(() => Chart.Create().YAxis(axis => axis.Min = -10).AddPolar("Bad axis", new[] { new ChartPoint(0, 0), new ChartPoint(1, 10) }).ToSvg(), "Polar charts should reject negative radial-axis minima so zero remains at the origin.");
+        AssertThrows<InvalidOperationException>(() => new Chart().YAxis(axis => axis.Min = -10).Polar("Bad axis", new[] { new ChartPoint(0, 0), new ChartPoint(1, 10) }).ToSvg(), "Polar charts should reject negative radial-axis minima so zero remains at the origin.");
     }
 
-    private static Chart PolarSample() => Chart.Create()
+    private static Chart PolarSample() => new Chart()
         .Size(520, 360)
-        .AddPolar("Observed", new[] {
+        .Polar("Observed", new[] {
             new ChartPoint(0, 84),
             new ChartPoint(0.7, 56),
             new ChartPoint(1.9, 92),

@@ -16,7 +16,7 @@ public sealed class CartesianLollipopLabelBrowserTests {
         if (!Enabled) return;
         var chart = CartesianLollipopLabelTests.Create(secondary, true, sign)
             .Size(dark ? 360 : 640, 360).Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light);
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(), dark ? 390 : 700, 520);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(), dark ? 390 : 700, 520);
         var page = session.Page; var point = page.Locator(Point(0, 0));
         var marker = await point.Locator("[data-cfx-role='lollipop-marker']").BoundingBoxAsync() ?? throw new InvalidOperationException("No native endpoint marker.");
         await page.Mouse.MoveAsync((float)(marker.X + marker.Width / 2), (float)(marker.Y + marker.Height / 2));

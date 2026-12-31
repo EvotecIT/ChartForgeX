@@ -141,12 +141,12 @@ public sealed partial class StandaloneViewportBrowserTests {
         for (var index = 0; index < points.Length; index++) series.ObservationId(index, new ChartObservationId("sample-" + index));
         if (kind is ChartSeriesKind.Line or ChartSeriesKind.Area or ChartSeriesKind.Scatter)
             series.Markers(markers => { markers.Enabled = true; markers.Radius = 4; });
-        var chart = Chart.Create().Size(800, 440).Title("Inspect saved measurements")
+        var chart = new Chart().Size(800, 440).Title("Inspect saved measurements")
             .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
-            .XAxis(x => x.Bounds(0, 12)).YAxis(y => y.Bounds(0, 100)).Legend().DataLabels(false).AddSeries(series);
-        if (reference) chart.AddSeries(new ChartSeries(new ChartSeriesId("reference"), "Reference", ChartSeriesKind.Line,
+            .XAxis(x => x.Bounds(0, 12)).YAxis(y => y.Bounds(0, 100)).Legend().DataLabels(false).Series(series);
+        if (reference) chart.Series(new ChartSeries(new ChartSeriesId("reference"), "Reference", ChartSeriesKind.Line,
             new[] { new ChartPoint(0, 95), new ChartPoint(12, 95) }));
-        return chart.ToInteractiveHtmlPage(options => {
+        return chart.ToInteractiveHtml(options => {
             options.Runtime = runtime;
             options.Interaction.ChartId = "standalone-readings";
             options.Interaction.Enable(ChartInteractionFeatures.Zoom | ChartInteractionFeatures.Pan | ChartInteractionFeatures.Brush | ChartInteractionFeatures.LegendToggles);

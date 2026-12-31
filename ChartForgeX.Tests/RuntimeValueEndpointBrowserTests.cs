@@ -17,8 +17,8 @@ public sealed class RuntimeValueEndpointBrowserTests {
         var chart = ChartLinkedValueEndpointContractsTests.CreateChart("waterfall", horizontal: false, secondary: true);
         chart.Options.SecondaryYAxis.Min = -5;
         chart.Options.SecondaryYAxis.Max = 35;
-        if (primaryReference) chart.AddHorizontalLine(1, "Primary reference");
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => {
+        if (primaryReference) chart.HorizontalLine(1, "Primary reference");
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => {
             options.Interaction.Enable(ChartInteractionFeatures.Brush);
             options.Interaction.BrushAxis = ChartBrushAxis.XY;
         }), 1000, 700);
@@ -88,7 +88,7 @@ public sealed class RuntimeValueEndpointBrowserTests {
         if (!Enabled) return;
         var chart = ChartLinkedValueEndpointContractsTests.CreateChart(family, horizontal, secondary)
             .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light);
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => {
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => {
             options.Interaction.Enable(ChartInteractionFeatures.Selection | ChartInteractionFeatures.KeyboardNavigation | ChartInteractionFeatures.Tooltips);
             options.Tooltip.Mode = HtmlChartTooltipMode.Single;
             options.ResponsiveLayout = HtmlChartResponsiveLayout.Adaptive;

@@ -39,11 +39,15 @@ public sealed class FishboneDiagramBlock : VisualBlock<FishboneDiagramBlock> {
     /// <summary>Gets a concise accessibility label.</summary>
     public override string AccessibleName => Options.Accessibility.Name ?? (Title.Length == 0 ? (Effect.Length == 0 ? "Fishbone diagram" : Effect) : Title);
 
-    /// <summary>Creates a fishbone diagram.</summary>
-    public static FishboneDiagramBlock Create(string effect) => new() { Effect = effect };
+    /// <summary>Creates an empty instance to fill in.</summary>
+    public FishboneDiagramBlock() { }
+
+    /// <summary>Creates a diagram of the causes of one effect.</summary>
+    /// <param name="effect">The effect at the head of the fishbone.</param>
+    public FishboneDiagramBlock(string effect) { Effect = effect; }
 
     /// <summary>Adds a top-level cause.</summary>
-    public FishboneCause AddCause(string label) {
+    public FishboneCause Cause(string label) {
         var cause = new FishboneCause(label);
         _causes.Add(cause);
         return cause;
@@ -69,7 +73,7 @@ public sealed class FishboneCause {
     public IReadOnlyList<FishboneCause> Children => _children;
 
     /// <summary>Adds a nested sub-cause.</summary>
-    public FishboneCause AddChild(string label) {
+    public FishboneCause Child(string label) {
         var child = new FishboneCause(label);
         _children.Add(child);
         return child;

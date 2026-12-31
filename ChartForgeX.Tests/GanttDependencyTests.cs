@@ -69,12 +69,12 @@ public sealed class GanttDependencyTests {
 
     [Fact]
     public void NativeLinksCombineWithInlineDependenciesWithoutDuplicationOrRescheduling() {
-        var chart = Chart.Create().AddGanttTask("First", 1, 3);
+        var chart = new Chart().GanttTask("First", 1, 3);
         var first = chart.Series[0];
-        chart.AddGanttTask("Last", 4, 6, dependsOn: first).AddGanttTask("Other", 1, 4);
+        chart.GanttTask("Last", 4, 6, dependsOn: first).GanttTask("Other", 1, 4);
         var last = chart.Series[1]; var other = chart.Series[2];
         var before = chart.Series.Select(series => series.GanttItems[0]).ToArray();
-        chart.AddGanttDependency(first, last).AddGanttDependency(other, last).AddGanttDependency(other, last);
+        chart.GanttDependency(first, last).GanttDependency(other, last).GanttDependency(other, last);
         var links = chart.GanttDependencies;
         Assert.Equal(new[] { (first.Id, last.Id), (other.Id, last.Id) }, links.Select(link => (link.PredecessorId, link.SuccessorId)));
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
@@ -82,7 +82,7 @@ public sealed class GanttDependencyTests {
         Assert.Equal(2, prepared.Regions.Count(region => region.Role == "gantt-dependency"));
         Assert.Equal(2, prepared.Scene.Nodes.OfType<VisualScenePath>().Count(path => path.Role == "gantt-dependency-line"));
         Assert.NotEmpty(prepared.ToPng());
-        chart.AddGanttDependency(first, other);
+        chart.GanttDependency(first, other);
         Assert.Equal(2, links.Count);
         Assert.Equal(svg, prepared.ToSvg());
         Assert.Equal(before, chart.Series.Select(series => series.GanttItems[0]));
@@ -90,39 +90,39 @@ public sealed class GanttDependencyTests {
 
     [Fact]
     public void NativeLinksRequireDistinctOwnedGanttHandlesAndFailedSugarDoesNotAppend() {
-        var chart = Chart.Create().AddGanttTask("A", 1, 2).AddGanttTask("B", 2, 3);
+        var chart = new Chart().GanttTask("A", 1, 2).GanttTask("B", 2, 3);
         var first = chart.Series[0]; var second = chart.Series[1];
         var foreign = ChartSeries.CreateGanttTask(new ChartSeriesId("foreign"), "A", 1, 2);
-        Assert.Throws<ArgumentNullException>(() => chart.AddGanttDependency(null!, second));
-        Assert.Throws<ArgumentNullException>(() => chart.AddGanttDependency(first, null!));
-        Assert.Throws<ArgumentException>(() => chart.AddGanttDependency(first, first));
-        Assert.Throws<ArgumentException>(() => chart.AddGanttDependency(foreign, second));
-        Chart.Create().AddSeries(foreign);
-        Assert.Throws<ArgumentException>(() => chart.AddGanttDependency(first, foreign));
-        Assert.Throws<ArgumentException>(() => chart.AddGanttTask("Rejected", 3, 4, dependsOn: foreign));
+        Assert.Throws<ArgumentNullException>(() => chart.GanttDependency(null!, second));
+        Assert.Throws<ArgumentNullException>(() => chart.GanttDependency(first, null!));
+        Assert.Throws<ArgumentException>(() => chart.GanttDependency(first, first));
+        Assert.Throws<ArgumentException>(() => chart.GanttDependency(foreign, second));
+        new Chart().Series(foreign);
+        Assert.Throws<ArgumentException>(() => chart.GanttDependency(first, foreign));
+        Assert.Throws<ArgumentException>(() => chart.GanttTask("Rejected", 3, 4, dependsOn: foreign));
         Assert.Equal(2, chart.Series.Count);
         Assert.Empty(chart.GanttDependencies);
     }
 
     [Fact]
     public void NativeRemovalPrunesIncidentLinksWithoutResurrectingThemOnReattachment() {
-        var chart = Chart.Create().AddGanttTask("A", 1, 2).AddGanttTask("B", 2, 3);
+        var chart = new Chart().GanttTask("A", 1, 2).GanttTask("B", 2, 3);
         var removed = chart.Series[1];
-        chart.AddGanttDependency(removed, chart.Series[0]).RemoveSeries(removed);
+        chart.GanttDependency(removed, chart.Series[0]).RemoveSeries(removed);
         Assert.Empty(chart.GanttDependencies);
         Assert.NotEmpty(chart.ToSvg()); Assert.NotEmpty(chart.ToPng());
-        chart.AddSeries(removed);
+        chart.Series(removed);
         Assert.Empty(chart.GanttDependencies);
     }
 
     [Fact]
     public void NativeLinksRejectOtherChartFamiliesAndRevalidateAfterReplacement() {
-        var chart = Chart.Create().AddGanttTask("A", 1, 2).AddGanttTask("B", 2, 3);
-        chart.AddGanttDependency(chart.Series[1], chart.Series[0]).RemoveSeries(chart.Series[1]);
-        chart.AddBar("Counts", new[] { new ChartForgeX.Primitives.ChartPoint(1, 2) });
-        Assert.Throws<ArgumentException>(() => chart.AddGanttDependency(chart.Series[0], chart.Series[1]));
+        var chart = new Chart().GanttTask("A", 1, 2).GanttTask("B", 2, 3);
+        chart.GanttDependency(chart.Series[1], chart.Series[0]).RemoveSeries(chart.Series[1]);
+        chart.Bar("Counts", new[] { new ChartForgeX.Primitives.ChartPoint(1, 2) });
+        Assert.Throws<ArgumentException>(() => chart.GanttDependency(chart.Series[0], chart.Series[1]));
         Assert.Throws<InvalidOperationException>(() => chart.ToSvg());
-        chart.ClearSeries().AddLine("Reused", new[] { new ChartForgeX.Primitives.ChartPoint(1, 2) });
+        chart.ClearSeries().Line("Reused", new[] { new ChartForgeX.Primitives.ChartPoint(1, 2) });
         Assert.Empty(chart.GanttDependencies); Assert.NotEmpty(chart.ToSvg()); Assert.NotEmpty(chart.ToPng());
     }
 

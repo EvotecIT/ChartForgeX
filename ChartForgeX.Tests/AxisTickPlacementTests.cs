@@ -11,7 +11,7 @@ public sealed class AxisTickPlacementTests {
     [Fact]
     public void FractionalPlotMapsExactYEndpointsAndPreservesExtrapolation() {
         var chart = Create(320, 220).XAxis(x => x.Bounds(0, 100)).YAxis(y => y.Bounds(0, 100))
-            .AddLine("Values", new[] { new ChartPoint(0, 0), new ChartPoint(100, 100) });
+            .Line("Values", new[] { new ChartPoint(0, 0), new ChartPoint(100, 100) });
         var range = ChartRange.FromChart(chart);
         var plot = new ChartRect(40, 6.6, 200, 176);
         foreach (var reversed in new[] { false, true }) {
@@ -101,7 +101,7 @@ public sealed class AxisTickPlacementTests {
     public void ValueLabelsStayCenteredOnTheirGridLinesWithoutGapsOrEllipsis(int width, int height, double minimum, double maximum, bool reversed) {
         var chart = Create(width, height).YAxis(y => y.Bounds(minimum, maximum))
             .XLabels("Mon", "Tue", "Wed", "Thu", "Fri", "Sat")
-            .AddLine("Load", Enumerable.Range(1, 6).Select(index => new ChartPoint(index, minimum + (maximum - minimum) * index / 7)));
+            .Line("Load", Enumerable.Range(1, 6).Select(index => new ChartPoint(index, minimum + (maximum - minimum) * index / 7)));
         chart.Options.YAxis.Reversed = reversed;
         chart.Options.YAxis.TickCount = height == 160 ? 12 : 6;
         var prepared = Prepare(chart);
@@ -122,11 +122,11 @@ public sealed class AxisTickPlacementTests {
     public void TimeAndHorizontalValueLabelsKeepTickCentersInsideTheViewport(bool horizontal, int width, int height) {
         var chart = Create(width, height);
         if (horizontal) {
-            chart.AddHorizontalBar("Orders", new[] { new ChartPoint(1, 30), new ChartPoint(2, 80), new ChartPoint(3, 100) });
+            chart.HorizontalBar("Orders", new[] { new ChartPoint(1, 30), new ChartPoint(2, 80), new ChartPoint(3, 100) });
             chart.Options.XAxis.Bounds(0, 100);
         } else {
             var first = new DateTime(2026, 9, 1, 0, 0, 0, DateTimeKind.Utc);
-            chart.XAxis(x => x.TimeScale()).AddBar("Orders", Enumerable.Range(0, 19).Select(index => new ChartPoint(first.AddDays(index), 40 + index % 5)));
+            chart.XAxis(x => x.TimeScale()).Bar("Orders", Enumerable.Range(0, 19).Select(index => new ChartPoint(first.AddDays(index), 40 + index % 5)));
         }
         var prepared = Prepare(chart);
         AssertAxis(prepared, "axis-x-label", "grid-x", horizontal: true);
@@ -136,7 +136,7 @@ public sealed class AxisTickPlacementTests {
     [Fact]
     public void CrowdedCategoryLabelsUseARegularStrideWithoutShrinking() {
         var chart = Create(420, 240).XLabels(Enumerable.Range(0, 24).Select(hour => hour.ToString("00", CultureInfo.InvariantCulture) + ":00").ToArray())
-            .AddBar("Load", Enumerable.Range(1, 24).Select(index => new ChartPoint(index, index % 5 + 20)));
+            .Bar("Load", Enumerable.Range(1, 24).Select(index => new ChartPoint(index, index % 5 + 20)));
         var prepared = Prepare(chart); var labels = Texts(prepared, "axis-x-label");
         Assert.InRange(labels.Length, 2, 23);
         Assert.All(labels, label => Assert.Equal(VisualExportRequest.ForChart(chart).Context.Theme.Typography.AxisSize, label.Text.Size));
@@ -148,8 +148,8 @@ public sealed class AxisTickPlacementTests {
 
     [Fact]
     public void DurationAndSecondaryCaptionsKeepCompleteAnchoredEndValues() {
-        var chart = Create(640, 300).YAxis(y => y.Bounds(0, 100)).AddLine("Latency", new[] { new ChartPoint(0, 20), new ChartPoint(5, 90) });
-        chart.AddLine("Other", new[] { new ChartPoint(0, 80), new ChartPoint(5, 20) });
+        var chart = Create(640, 300).YAxis(y => y.Bounds(0, 100)).Line("Latency", new[] { new ChartPoint(0, 20), new ChartPoint(5, 90) });
+        chart.Line("Other", new[] { new ChartPoint(0, 80), new ChartPoint(5, 20) });
         chart.Series[1].SecondaryAxis(); chart.Options.SecondaryYAxis.Bounds(0, 100);
         chart.Options.YAxis.LabelBy(value => value == 100 ? "1 min 40 s" : value.ToString("0", CultureInfo.InvariantCulture) + " s");
         var prepared = Prepare(chart);
@@ -163,7 +163,7 @@ public sealed class AxisTickPlacementTests {
     public void CrowdedGeneratedTicksCaptureEachFormattedValueOnceAndKeepDetachedSourceFacts() {
         var calls = new Dictionary<double, int>();
         var chart = Create(420, 160).YAxis(y => y.Bounds(0, 100))
-            .AddLine("Latency", new[] { new ChartPoint(0, 20), new ChartPoint(5, 90) });
+            .Line("Latency", new[] { new ChartPoint(0, 20), new ChartPoint(5, 90) });
         chart.Options.YAxis.TickCount = 30;
         chart.Options.YAxis.LabelBy(value => {
             calls[value] = calls.TryGetValue(value, out var count) ? count + 1 : 1;
@@ -198,11 +198,11 @@ public sealed class AxisTickPlacementTests {
         var chart = Create(420, 170);
         ChartAxis axis;
         if (mode == "horizontal-category") {
-            chart.AddLine("Latency", new[] { new ChartPoint(20, 0), new ChartPoint(90, 5) });
+            chart.Line("Latency", new[] { new ChartPoint(20, 0), new ChartPoint(90, 5) });
             chart.Options.Lines.Orientation = ChartOrientation.Horizontal;
             axis = chart.Options.YAxis;
         } else {
-            chart.AddLine("Latency", new[] { new ChartPoint(0, 20), new ChartPoint(5, 90) });
+            chart.Line("Latency", new[] { new ChartPoint(0, 20), new ChartPoint(5, 90) });
             axis = mode == "secondary" ? chart.Options.SecondaryYAxis : chart.Options.YAxis;
             if (mode == "secondary") { chart.Series[0].SecondaryAxis(); chart.Options.YAxis.Visible = false; }
         }
@@ -248,7 +248,7 @@ public sealed class AxisTickPlacementTests {
         Assert.All(calls.Values, count => Assert.Equal(1, count));
     }
 
-    private static Chart Create(int width, int height) => Chart.Create().Size(width, height).ShowHeader(false).Legend(false)
+    private static Chart Create(int width, int height) => new Chart().Size(width, height).ShowHeader(false).Legend(false)
         .Padding(14, 14, 14, 14).GridLineStyle(style => { style.ShowHorizontalLines = true; style.ShowVerticalLines = true; })
         .Raster(p => p.FontPath(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Fonts", "Carlito", "Carlito-Regular.ttf")));
     private static PreparedVisual Prepare(Chart chart) => chart.Prepare(VisualExportRequest.ForChart(chart).Context);

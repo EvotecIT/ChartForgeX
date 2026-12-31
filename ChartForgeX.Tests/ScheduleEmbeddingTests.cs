@@ -14,7 +14,7 @@ public sealed class ScheduleEmbeddingTests {
     public void OpenTaskFadesTowardTheUnknownEndInSvgAndRaster(bool reversed) {
         var series = ChartSeries.CreateGanttTask(new ChartSeriesId("support"), "Support", 2, 3);
         series.ReplaceGanttItems(new[] { ChartGanttItem.OpenEnded(2) });
-        var chart = Chart.Create().AddSeries(series).XAxis(xAxis => xAxis.Bounds(0, 10))
+        var chart = new Chart().Series(series).XAxis(xAxis => xAxis.Bounds(0, 10))
             .Gantt(g => g.OpenEndStyle(ChartGanttOpenEndStyle.Fade));
         var scale = new ChartStripScale(new ChartAxis { Min = 0, Max = 10, Reversed = reversed });
         var prepared = chart.PrepareStrip(new VisualRenderContext(new VisualLayoutOptions(new VisualSize(600, 40), 0)), scale);
@@ -43,13 +43,13 @@ public sealed class ScheduleEmbeddingTests {
     [InlineData(true)]
     public void ScheduleBandsPaintBehindMarksAndTodayRemainsVisible(bool lanes) {
         var day = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
-        var chart = Chart.Create().Size(600, 200)
+        var chart = new Chart().Size(600, 200)
             .StateCategories(new ChartStateCategory("supported", "Supported", ChartColor.FromHex("#2468AC")));
-        if (lanes) chart.AddGanttLane("Version", new[] { new ChartGanttLaneItem(day, day.AddDays(8), "supported") });
-        else chart.AddGanttTask("Version", day, day.AddDays(8));
+        if (lanes) chart.GanttLane("Version", new[] { new ChartGanttLaneItem(day, day.AddDays(8), "supported") });
+        else chart.GanttTask("Version", day, day.AddDays(8));
         chart.XAxis(x => x.Bounds(day.ToOADate(), day.AddDays(10).ToOADate()))
             .GanttToday(day.AddDays(5))
-            .AddVerticalBand(day.AddDays(2).ToOADate(), day.AddDays(4).ToOADate(), color: ChartColor.FromHex("#2468AC"));
+            .VerticalBand(day.AddDays(2).ToOADate(), day.AddDays(4).ToOADate(), color: ChartColor.FromHex("#2468AC"));
         var svg = XDocument.Parse(chart.ToSvg());
         var nodes = svg.Descendants().ToArray();
         var band = Assert.Single(nodes, element => Role(element) == "annotation-band");
@@ -63,13 +63,13 @@ public sealed class ScheduleEmbeddingTests {
     public void ClassicOpenTaskRequiresAnExplicitDisplayEnd() {
         var series = ChartSeries.CreateGanttTask(new ChartSeriesId("support"), "Support", 2, 3)
             .ReplaceGanttItems(new[] { ChartGanttItem.OpenEnded(2) });
-        var error = Assert.Throws<InvalidOperationException>(() => Chart.Create().AddSeries(series).ToSvg());
+        var error = Assert.Throws<InvalidOperationException>(() => new Chart().Series(series).ToSvg());
         Assert.Contains("explicit X-axis maximum", error.Message, StringComparison.Ordinal);
     }
 
     [Fact]
     public void ScheduleLinksAndStateHitAreasStayInsideTheSharedDisplayWindow() {
-        var chart = Chart.Create().AddGanttTask("Partly visible", -5, 2).AddGanttTask("Outside", -5, -2);
+        var chart = new Chart().GanttTask("Partly visible", -5, 2).GanttTask("Outside", -5, -2);
         for (var index = 0; index < chart.Series.Count; index++) {
             chart.Series[index].MarkOptions(new ChartMarkOptions(href: "/task/" + index, current: true));
             chart.Series[index].RowOptions(new ChartMarkOptions(href: "/row/" + index, current: true));

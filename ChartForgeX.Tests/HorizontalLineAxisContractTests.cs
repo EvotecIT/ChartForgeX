@@ -88,7 +88,7 @@ public sealed class HorizontalLineAxisContractTests {
         var first = time ? new DateTime(2026, 10, 11).ToOADate() : 1d;
         var last = first + (time ? 1d / 86400000 : 1e-8);
         var points = new[] { new ChartPoint(first, 20), new ChartPoint(last, 40) };
-        var chart = horizontal ? Chart.Create().AddHorizontalBar("Readings", points) : Chart.Create().AddBar("Readings", points);
+        var chart = horizontal ? new Chart().HorizontalBar("Readings", points) : new Chart().Bar("Readings", points);
         (horizontal ? chart.Options.YAxis : chart.Options.XAxis).Scale = time ? ChartScaleKind.Time : ChartScaleKind.Linear;
         var range = ChartRange.FromChart(chart);
         var minimum = horizontal ? range.MinY : range.MinX; var maximum = horizontal ? range.MaxY : range.MaxX;
@@ -106,7 +106,7 @@ public sealed class HorizontalLineAxisContractTests {
         var last = first + 6;
         var chart = Model(new[] { new ChartPoint(first + .25, 20) });
         chart.Options.Lines.Orientation = ChartOrientation.Horizontal;
-        if (emptyBar) chart.AddHorizontalBar("Empty", Array.Empty<ChartPoint>());
+        if (emptyBar) chart.HorizontalBar("Empty", Array.Empty<ChartPoint>());
         chart.YAxis(y => y.Bounds(first, last));
         var axis = chart.Options.YAxis;
         axis.Scale = time ? ChartScaleKind.Time : ChartScaleKind.Linear;
@@ -199,7 +199,7 @@ public sealed class HorizontalLineAxisContractTests {
     }
 
     private static Chart Model(ChartPoint[] points, bool step = false) {
-        var chart = Chart.Create().Size(700, 450).Legend(false).ShowHeader(false).Lines(l => l.MarkerMode(ChartLineMarkerMode.None));
-        return step ? chart.AddStepLine("Readings", points) : chart.AddLine("Readings", points);
+        var chart = new Chart().Size(700, 450).Legend(false).ShowHeader(false).Lines(l => l.MarkerMode(ChartLineMarkerMode.None));
+        return step ? chart.StepLine("Readings", points) : chart.Line("Readings", points);
     }
 }

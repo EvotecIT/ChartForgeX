@@ -45,9 +45,9 @@ public sealed class TopologyTableContentTests {
     [InlineData(null, false)]
     [InlineData(80d, true)]
     public void ShortenedCells_AreReportedOnlyWhenTextIsLost(double? columnWidth, bool lost) {
-        var table = TableArtifact.Create("facts").AddColumn("comment", "Note"); table.ShowGridLines = true; table.Columns[0].Width = columnWidth;
-        table.AddRow("one", lost ? "Anunbrokenidentifierthatneedsmuchmoreroomthanitscolumn" : "The identifier of the customer in the external billing system, which is stable across imports");
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(700, 400, 20)).AddNode("node", "Node", 40, 40);
+        var table = new TableArtifact("facts").Column("comment", "Note"); table.ShowGridLines = true; table.Columns[0].Width = columnWidth;
+        table.Row("one", lost ? "Anunbrokenidentifierthatneedsmuchmoreroomthanitscolumn" : "The identifier of the customer in the external billing system, which is stable across imports");
+        var chart = new TopologyChart().Viewport(new TopologyViewport(700, 400, 20)).Node("node", "Node", 40, 40);
         chart.Nodes[0].Shape = TopologyNodeShape.Rectangle; chart.Nodes[0].FitLabelToContent = true; chart.Nodes[0].TableContent = table;
         Assert.Equal(lost, chart.Prepare().Visual.Diagnostics.Any(item => item.Code == "topology.table-cell-truncated"));
     }
@@ -57,7 +57,7 @@ public sealed class TopologyTableContentTests {
     public void TextOnAVariableNodeFill_FollowsTheHostLikeTheCaption() {
         var chart = Source(1000, false); var node = chart.Nodes.Single(item => item.Id == "Details");
         node.BackgroundColor = ChartColorText.Parse("var(--node-fill, #111111)");
-        var svg = XDocument.Parse(chart.ToSvg(new TopologyRenderOptions { SvgColorVariables = new SvgColorVariables().AddThemeToken(VisualThemeColorToken.Surface, "--theme-card") }));
+        var svg = XDocument.Parse(chart.ToSvg(new TopologyRenderOptions { SvgColorVariables = new SvgColorVariables().ThemeToken(VisualThemeColorToken.Surface, "--theme-card") }));
         string? Fill(string text) => (string?)svg.Descendants().Last(element => element.Name.LocalName == "text" && element.Value == text).Attribute("fill");
         Assert.Contains("var(", Fill(node.Label)); Assert.Contains("var(", Fill("Property")); Assert.Contains("var(", Fill("Aster"));
     }
@@ -89,9 +89,9 @@ public sealed class TopologyTableContentTests {
         Assert.Equal(table.Capabilities, loaded.Capabilities); Assert.False(loaded.Columns[0].Copyable); Assert.Equal("version = 1.00", loaded.Rows[0].Cells[1].CopyText);
         loaded.Rows[0].Cells[1].DisplayText = "2.00"; Assert.Contains("2.00", imported.ToSvg()); Assert.Equal(json, envelope.ToJson());
         var node = imported.Nodes.Single(node => node.Id == "Details"); node.FitLabelToContent = true;
-        node.TableContent = TableArtifact.Create(loaded.Id).AddColumn("property", "Property").AddColumn("value", "Value");
+        node.TableContent = new TableArtifact(loaded.Id).Column("property", "Property").Column("value", "Value");
         Assert.Empty(node.TableContent.Rows); Assert.DoesNotContain(imported.Prepare().Visual.Scene.Regions, region => region.Role == "table-cell");
-        node.TableContent.AddRow("/version", "version", "3.00"); var refilled = imported.Prepare();
+        node.TableContent.Row("/version", "version", "3.00"); var refilled = imported.Prepare();
         Assert.Equal(2, refilled.Visual.Scene.Regions.Count(region => region.Role == "table-cell")); Assert.Contains("3.00", refilled.ToSvg());
         Assert.Equal("/version", refilled.ToInterchangeEnvelope().Nodes.Single(item => item.Id == "Details").Topology!.TableContent!.Rows[0].Key);
     }

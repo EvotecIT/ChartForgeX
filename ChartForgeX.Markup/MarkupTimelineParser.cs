@@ -89,7 +89,7 @@ public sealed class MarkupTimelineParser {
     }
 
     private static Chart BuildChart(TimelineState state) {
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Title(state.Title)
             .Subtitle(state.Subtitle)
             .Size(state.Width, state.Height);
@@ -108,22 +108,22 @@ public sealed class MarkupTimelineParser {
             var predecessor = item.DependsOn >= 0 && IsGanttItem(state, item) ? ganttItems[item.DependsOn] : null;
             if (item.Kind == TimelineItemKind.Milestone) {
                 if (state.Mode == TimelineMode.Gantt) {
-                    if (dates) chart.AddGanttMilestone(item.Label, item.Start.Date, predecessor, color, item.Section);
-                    else chart.AddGanttMilestone(item.Label, start, predecessor, color, item.Section);
+                    if (dates) chart.GanttMilestone(item.Label, item.Start.Date, predecessor, color, item.Section);
+                    else chart.GanttMilestone(item.Label, start, predecessor, color, item.Section);
                     ganttItems.Add(chart.Series[chart.Series.Count - 1]);
                 }
-                else if (dates) chart.AddTimelineItem(item.Label, item.Start.Date, item.Start.Date, color);
-                else chart.AddTimelineItem(item.Label, start, start, color);
+                else if (dates) chart.TimelineItem(item.Label, item.Start.Date, item.Start.Date, color);
+                else chart.TimelineItem(item.Label, start, start, color);
                 continue;
             }
 
             if (state.Mode == TimelineMode.Gantt || item.Kind == TimelineItemKind.Task) {
-                if (dates) chart.AddGanttTask(item.Label, item.Start.Date, item.End.Date, item.Progress, predecessor, color, item.Section);
-                else chart.AddGanttTask(item.Label, start, end, item.Progress, predecessor, color, item.Section);
+                if (dates) chart.GanttTask(item.Label, item.Start.Date, item.End.Date, item.Progress, predecessor, color, item.Section);
+                else chart.GanttTask(item.Label, start, end, item.Progress, predecessor, color, item.Section);
                 ganttItems.Add(chart.Series[chart.Series.Count - 1]);
             }
-            else if (dates) chart.AddTimelineItem(item.Label, item.Start.Date, item.End.Date, color);
-            else chart.AddTimelineItem(item.Label, start, end, color);
+            else if (dates) chart.TimelineItem(item.Label, item.Start.Date, item.End.Date, color);
+            else chart.TimelineItem(item.Label, start, end, color);
         }
 
         return chart;

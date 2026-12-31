@@ -14,7 +14,7 @@ public sealed class DashedMarkerOutlineTests {
     [InlineData(ChartSeriesKind.Scatter)]
     public void DashedOutlinesUseTheNativePathAndKeepSeriesLinePaintIndependent(ChartSeriesKind kind) {
         var chart = Bare(); var points = new[] { new ChartPoint(3, 5), new ChartPoint(7, 5) };
-        if (kind == ChartSeriesKind.Line) chart.AddLine("Series", points); else chart.AddScatter("Series", points);
+        if (kind == ChartSeriesKind.Line) chart.Line("Series", points); else chart.Scatter("Series", points);
         var dash = new[] { 5d, 3d };
         var series = chart.Series[0];
         series.Markers(options => {
@@ -42,7 +42,7 @@ public sealed class DashedMarkerOutlineTests {
 
     [Fact]
     public void RasterOutlinesContainActualDashGapsRatherThanOnlySvgAttributes() {
-        var chart = Bare().AddScatter("Glyph", new[] { new ChartPoint(5, 5) });
+        var chart = Bare().Scatter("Glyph", new[] { new ChartPoint(5, 5) });
         chart.Series[0].Markers(options => {
             options.Radius = 35; options.Fill = ChartColor.Transparent;
             options.OutlineStroke = new ChartStrokeStyle(ChartColor.Black, 4, dash: new[] { 6d, 6d });
@@ -55,7 +55,7 @@ public sealed class DashedMarkerOutlineTests {
 
     private static double Ink(byte[] png) => RasterImageDecoder.Decode(png).Pixels.Where((_, index) => index % 4 == 3).Sum(alpha => (double)alpha);
     private static Chart Bare() {
-        var chart = Chart.Create().Size(400, 300).ShowHeader(false).Legend(false).DataLabels(false)
+        var chart = new Chart().Size(400, 300).ShowHeader(false).Legend(false).DataLabels(false)
             .Axes(false).ShowGrid(false).XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 10));
         chart.Options.ShowCard = false; chart.Options.ShowPlotBackground = false; chart.Options.TransparentBackground = true;
         return chart;

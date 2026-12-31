@@ -73,7 +73,7 @@ public sealed partial class HtmlOwnedFontDeliveryTests {
         Assert.Equal(path != "graph-page", html.Contains("@font-face{font-family:'JetBrains Mono'", StringComparison.Ordinal));
         if (fragment != null) {
             Assert.DoesNotContain("@font-face", fragment, StringComparison.Ordinal);
-            Assert.DoesNotContain("<style", fragment, StringComparison.Ordinal);
+            Assert.DoesNotContain("font-face", string.Concat(System.Text.RegularExpressions.Regex.Matches(fragment, "<style.*?</style>", System.Text.RegularExpressions.RegexOptions.Singleline)), StringComparison.Ordinal);
         }
     }
 
@@ -187,14 +187,14 @@ public sealed partial class HtmlOwnedFontDeliveryTests {
 
     private static (string Html, string? Fragment) ProductHost(string path) {
         var chart = Model().Title("Product font delivery");
-        var topology = TopologyChart.Create().Title("Product font delivery").Viewport(new TopologyViewport(720, 420, 24))
-            .AddNode("node", "Bundled face", 40, 60, width: 180, height: 72);
+        var topology = new TopologyChart().Title("Product font delivery").Viewport(new TopologyViewport(720, 420, 24))
+            .Node("node", "Bundled face", 40, 60, n => n.Width(180).Height(72));
         if (path == "topology-page") return (new TopologyHtmlRenderer().RenderPage(topology), null);
-        if (path == "graph-page") return (GraphScene.Create("product-graph", "Product font delivery")
-            .AddNode("node", "Bundled face").ToGraphExplorerHtmlPage(), null);
+        if (path == "graph-page") return (new GraphScene("product-graph", "Product font delivery")
+            .Node("node", "Bundled face").ToGraphExplorerHtml(), null);
         if (path == "sequence-page") {
-            var sequence = SequenceArtifact.Create("product-navigation").AddParticipant("reader", "Reader")
-                .AddParticipant("archive", "Archive").AddMessage("reader", "archive", "Save");
+            var sequence = new SequenceArtifact("product-navigation").Participant("reader", "Reader")
+                .Participant("archive", "Archive").Message("reader", "archive", "Save");
             sequence.Participants[0].NavigationLinks = new[] { new VisualNavigationLink("Guide", "#guide") };
             return (sequence.ToNavigationHtmlPage(), null);
         }

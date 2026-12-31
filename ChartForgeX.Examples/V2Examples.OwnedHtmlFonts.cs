@@ -8,7 +8,7 @@ public static partial class V2Examples {
             var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
             ExampleArtifactWriter.WriteText(Path.Combine(output, id + ".svg"), ExampleArtifactWriter.Svg(prepared));
             File.WriteAllBytes(Path.Combine(output, id + ".png"), prepared.ToPng());
-            ExampleArtifactWriter.WriteText(Path.Combine(output, id + ".interactive.html"), chart.ToInteractiveHtmlPage(options => options.TextPresentation = HtmlChartTextPresentation.Automatic));
+            ExampleArtifactWriter.WriteText(Path.Combine(output, id + ".interactive.html"), chart.ToInteractiveHtml(options => options.TextPresentation = HtmlChartTextPresentation.Automatic));
             ExampleArtifactWriter.WriteText(Path.Combine(output, id + ".csharp.txt"), ExampleRecipeSource.EmitHtmlOwnedFonts(variant, mode));
             ExampleArtifactWriter.WriteText(Path.Combine(output, id + ".gallery.csharp.txt"), ExampleRecipeSource.EmitHtmlOwnedFonts(variant, mode, galleryTypography:true));
             WriteThumbnail(output, chart, id, "Review progress", "cartesian", mode, legend:true);

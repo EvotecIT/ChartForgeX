@@ -9,32 +9,32 @@ namespace ChartForgeX.Tests;
 public sealed class V2ModelValidationTests {
     [Fact]
     public void EveryExportRejectsSpecializedCardinalityAndMixedKinds() {
-        Reject(Chart.Create().AddGauge("First", 70).AddGauge("Second", 80));
-        Reject(Chart.Create().AddGauge("Score", 70).AddLine("Trend", new[] { new ChartPoint(1, 2) }));
-        Reject(Chart.Create().AddPie("First", new[] { new ChartPoint(1, 2) }).AddDonut("Second", new[] { new ChartPoint(1, 2) }));
+        Reject(new Chart().Gauge("First", 70).Gauge("Second", 80));
+        Reject(new Chart().Gauge("Score", 70).Line("Trend", new[] { new ChartPoint(1, 2) }));
+        Reject(new Chart().Pie("First", new[] { new ChartPoint(1, 2) }).Donut("Second", new[] { new ChartPoint(1, 2) }));
     }
 
     [Theory]
     [InlineData(0d)]
     [InlineData(4e-16)]
     public void RadarRejectsEquivalentCategoriesWithinOneSeriesBeforeAnyExport(double offset) {
-        Reject(Chart.Create().AddRadar("Ambiguous", new[] {
+        Reject(new Chart().Radar("Ambiguous", new[] {
             new ChartPoint(1, 10), new ChartPoint(1 + offset, 90), new ChartPoint(2, 40), new ChartPoint(3, 60)
         }));
     }
 
     [Fact]
     public void RadarMinimumCountsSharedCoordinateGroupsRatherThanDistinctDoubleSpellings() {
-        Reject(Chart.Create().AddRadar("First", new[] { new ChartPoint(1, 20), new ChartPoint(2, 40) })
-            .AddRadar("Second", new[] { new ChartPoint(1 + 4e-16, 30), new ChartPoint(2 + 8e-16, 50) }));
+        Reject(new Chart().Radar("First", new[] { new ChartPoint(1, 20), new ChartPoint(2, 40) })
+            .Radar("Second", new[] { new ChartPoint(1 + 4e-16, 30), new ChartPoint(2 + 8e-16, 50) }));
     }
 
     [Fact]
     public void OwnedAnnotationsAndMutableLayersAreValidatedForSpecializedFamilies() {
-        var gauge = Chart.Create().AddGauge("Score", 70);
-        Assert.Throws<ArgumentNullException>(() => gauge.AddAnnotation(null!));
+        var gauge = new Chart().Gauge("Score", 70);
+        Assert.Throws<ArgumentNullException>(() => gauge.Annotation(null!));
         Assert.Empty(gauge.Annotations);
-        var radial = Chart.Create().AddLayeredRadial("Layer", new[] { new ChartRadialLayer("Value", 40) });
+        var radial = new Chart().LayeredRadial("Layer", new[] { new ChartRadialLayer("Value", 40) });
         radial.Series[0].RadialLayers[0].Maximum = 0;
         Reject(radial);
     }
@@ -100,23 +100,23 @@ public sealed class V2ModelValidationTests {
 
     [Fact]
     public void GridSharedAxisPreparationAcceptsZeroWeightSpecializedSiblings() {
-        var grid = ChartGrid.Create().Add(Raw(ChartSeriesKind.Pie, new ChartPoint(1, 0)))
-            .Add(Chart.Create().AddLine("Trend", new[] { new ChartPoint(1, 2), new ChartPoint(2, 4) }));
+        var grid = new ChartGrid().Add(Raw(ChartSeriesKind.Pie, new ChartPoint(1, 0)))
+            .Add(new Chart().Line("Trend", new[] { new ChartPoint(1, 2), new ChartPoint(2, 4) }));
         grid.ShareXAxis().ShareYAxis();
         Assert.NotEmpty(grid.ToSvg());
     }
 
     [Fact]
     public void ExplicitHostFrameControlsLegendIndependentlyOfConvenienceAutoPolicy() {
-        var chart = Chart.Create().AddBar("Only source", new[] { new ChartPoint(1, 2) });
+        var chart = new Chart().Bar("Only source", new[] { new ChartPoint(1, 2) });
         Assert.DoesNotContain(chart.Prepare(VisualExportRequest.ForChart(chart).Context).Scene.Nodes, node => node.Role == "legend-entry");
         Assert.Contains(chart.Prepare(new VisualRenderContext(frame: new VisualFrame(showLegend: true))).Scene.Nodes, node => node.Role == "legend-entry");
         Assert.DoesNotContain(chart.Prepare(new VisualRenderContext(frame: new VisualFrame(showLegend: false))).Scene.Nodes, node => node.Role == "legend-entry");
     }
 
     private static Chart Raw(ChartSeriesKind kind, params ChartPoint[] points) {
-        var chart = Chart.Create();
-        chart.AddSeries(new ChartSeries(new ChartSeriesId("fixture-series"), "Source", kind, points));
+        var chart = new Chart();
+        chart.Series(new ChartSeries(new ChartSeriesId("fixture-series"), "Source", kind, points));
         return chart;
     }
 

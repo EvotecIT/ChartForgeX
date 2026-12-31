@@ -105,10 +105,10 @@ public sealed class TopologyOrgPortraitTests {
     }
 
     private static TopologyChart Model(bool team, TopologyIconArtwork artwork) {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(900, 320)).Legend((TopologyLegend?)null);
-        if (team) chart.AddTeam("team", "Example team", new[] { new TopologyTeamMember("person", "Avery Quinn", "Example role") { Artwork = artwork } },
+        var chart = new TopologyChart().Viewport(new TopologyViewport(900, 320)).Legend((TopologyLegend?)null);
+        if (team) chart.Team("team", "Example team", new[] { new TopologyTeamMember("person", "Avery Quinn", "Example role") { Artwork = artwork } },
             new TopologyTeamOptions { IncludeTeamNode = false });
-        else chart.AddHierarchy(new[] { new TopologyHierarchyItem("person", "Avery Quinn") { Kind = TopologyNodeKind.Person, Artwork = artwork, Width = 164, Height = 64 } });
+        else chart.Hierarchy(new[] { new TopologyHierarchyItem("person", "Avery Quinn") { Kind = TopologyNodeKind.Person, Artwork = artwork, Width = 164, Height = 64 } });
         return chart;
     }
     internal static RgbaImage Stripes() {

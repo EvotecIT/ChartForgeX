@@ -91,8 +91,8 @@ public sealed class CartesianPhysicalAxesTests {
     [InlineData(false)]
     [InlineData(true)]
     public void VisibleCategoryPolicyKeepsDisconnectedEmptyWindowsAndAuthoredAxisBounds(bool horizontal) {
-        var chart = Chart.Create().ShowHeader(false).Legend(false).XAxis(x => x.Bounds(0, 100)).YAxis(y => y.Bounds(0, 100))
-            .AddLine("Gaps", new[] { new ChartPoint(0, 10), new ChartPoint(10, 20), new ChartPoint(90, 80, true), new ChartPoint(100, 90) });
+        var chart = new Chart().ShowHeader(false).Legend(false).XAxis(x => x.Bounds(0, 100)).YAxis(y => y.Bounds(0, 100))
+            .Line("Gaps", new[] { new ChartPoint(0, 10), new ChartPoint(10, 20), new ChartPoint(90, 80, true), new ChartPoint(100, 90) });
         if (horizontal) chart.Options.Lines.Orientation = ChartOrientation.Horizontal;
         var full = chart.Prepare(Context());
         var request = horizontal ? new ChartCartesianViewport(y: new ChartAxisWindow(40, 60), valueDomain: ChartValueDomain.VisibleCategories)
@@ -107,8 +107,8 @@ public sealed class CartesianPhysicalAxesTests {
     [Fact]
     public void SecondaryTimeFactsUseTheirOwnCapturedAxisEvenWhenTheGenericYBrushIsAmbiguous() {
         var date = new DateTime(2026, 10, 22, 12, 0, 0, DateTimeKind.Utc);
-        var chart = Chart.Create().Legend(false).AddLine("Counts", new[] { new ChartPoint(0, 10), new ChartPoint(1, 20) })
-            .AddLine("Instants", new[] { new ChartPoint(0, date.ToOADate()), new ChartPoint(1, date.AddDays(1).ToOADate()) });
+        var chart = new Chart().Legend(false).Line("Counts", new[] { new ChartPoint(0, 10), new ChartPoint(1, 20) })
+            .Line("Instants", new[] { new ChartPoint(0, date.ToOADate()), new ChartPoint(1, date.AddDays(1).ToOADate()) });
         chart.Series[1].SecondaryAxis(); chart.SecondaryYAxis(axis => axis.TimeScale());
         var prepared = chart.Prepare(Context());
         Assert.Null(prepared.Scene.DataProjection!.Y); Assert.Equal(ChartScaleKind.Time, prepared.SecondaryYProjection!.Scale);
@@ -129,17 +129,17 @@ public sealed class CartesianPhysicalAxesTests {
     }
 
     private static Chart Horizontal() {
-        var chart = Chart.Create().Size(800, 440).ShowHeader(false).Legend(false)
-            .AddHorizontalBar("Counts", new[] { new ChartPoint(1, 10), new ChartPoint(2, 20), new ChartPoint(3, 30) })
-            .AddLine("Duration", new[] { new ChartPoint(1, 100), new ChartPoint(2, 300), new ChartPoint(3, 500) });
+        var chart = new Chart().Size(800, 440).ShowHeader(false).Legend(false)
+            .HorizontalBar("Counts", new[] { new ChartPoint(1, 10), new ChartPoint(2, 20), new ChartPoint(3, 30) })
+            .Line("Duration", new[] { new ChartPoint(1, 100), new ChartPoint(2, 300), new ChartPoint(3, 500) });
         chart.Options.Lines.Orientation = ChartOrientation.Horizontal; chart.Series[1].SecondaryAxis();
         for (var index = 0; index < 3; index++) chart.Series[1].ObservationId(index, new ChartObservationId("secondary-" + index));
         return chart;
     }
     private static Chart Vertical() {
-        var chart = Chart.Create().Size(800, 440).ShowHeader(false).Legend(false)
-            .AddLine("Counts", new[] { new ChartPoint(0, 0), new ChartPoint(10, 100) })
-            .AddLine("Duration", new[] { new ChartPoint(0, 100), new ChartPoint(10, 200) });
+        var chart = new Chart().Size(800, 440).ShowHeader(false).Legend(false)
+            .Line("Counts", new[] { new ChartPoint(0, 0), new ChartPoint(10, 100) })
+            .Line("Duration", new[] { new ChartPoint(0, 100), new ChartPoint(10, 200) });
         chart.Series[1].SecondaryAxis(); return chart;
     }
     private static VisualRenderContext Context() => new(new VisualLayoutOptions(new VisualSize(800, 440)));

@@ -32,8 +32,8 @@ public sealed class ChartViewportPresentationIsolationTests {
     [InlineData(false)]
     [InlineData(true)]
     public void LogarithmicFullEndpointWindowsCannotLeakIntoLaterFullPreparation(bool reversed) {
-        var chart = Chart.Create().Size(640, 400).Legend(false).DataLabels(false)
-            .AddLine("Logarithmic", new[] { new ChartPoint(1, 10), new ChartPoint(2, 20), new ChartPoint(4, 30) })
+        var chart = new Chart().Size(640, 400).Legend(false).DataLabels(false)
+            .Line("Logarithmic", new[] { new ChartPoint(1, 10), new ChartPoint(2, 20), new ChartPoint(4, 30) })
             .XAxis(x => x.Bounds(1, 4));
         chart.Options.XAxis.LogarithmicScale(2).Reversed(reversed);
         chart.Options.XAxis.Labels.Add(new ChartAxisLabel(2, "Two"));
@@ -50,8 +50,8 @@ public sealed class ChartViewportPresentationIsolationTests {
             new ChartTimeSession(friday, friday.AddHours(8)),
             new ChartTimeSession(monday, monday.AddHours(8)) });
         var dates = new[] { friday, friday.AddHours(4), monday, monday.AddHours(8) };
-        var chart = Chart.Create().Size(640, 400).Legend(false).DataLabels(false)
-            .AddLine("Included time", dates.Select((date, index) => new ChartPoint(ChartDateTime.ToOADate(date), index + 1)))
+        var chart = new Chart().Size(640, 400).Legend(false).DataLabels(false)
+            .Line("Included time", dates.Select((date, index) => new ChartPoint(ChartDateTime.ToOADate(date), index + 1)))
             .XAxis(x => x.Bounds(ChartDateTime.ToOADate(friday), ChartDateTime.ToOADate(monday.AddHours(8))));
         chart.Options.XAxis.TimeSessions(domain).Reversed(reversed);
         chart.Options.XAxis.Labels.Add(new ChartAxisLabel(friday, "Open"));
@@ -116,8 +116,8 @@ public sealed class ChartViewportPresentationIsolationTests {
     }
     private static Chart Numeric(bool horizontal) {
         var points = new[] { new ChartPoint(1, 10), new ChartPoint(2, 20), new ChartPoint(3, 100) };
-        var chart = Chart.Create().Size(640, 400).Legend(false).DataLabels(false)
-            .AddLine("Primary", points).AddLine("Secondary", points);
+        var chart = new Chart().Size(640, 400).Legend(false).DataLabels(false)
+            .Line("Primary", points).Line("Secondary", points);
         chart.Series[1].SecondaryAxis();
         if (horizontal) chart.Options.Lines.Orientation = ChartOrientation.Horizontal;
         return chart;

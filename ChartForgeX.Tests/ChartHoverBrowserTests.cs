@@ -135,11 +135,11 @@ public sealed class ChartHoverBrowserTests {
     public async Task GapsAreEmptyReversedAxesFollowTheArrowsAndLogAxesSnapWhereTheyAreDrawn() {
         if (!Enabled) return;
         var x = Enumerable.Range(0, 4).Select(index => Start.AddHours(index).ToOADate()).ToArray();
-        var gaps = Chart.Create().Title("Gaps").AddLine("Full", x.Select((value, index) => new ChartPoint(value, index + 1)))
-            .AddLine("Gap", ChartPoints.FromXY(x, new double?[] { 5, null, 6, 7 }));
+        var gaps = new Chart().Title("Gaps").Line("Full", x.Select((value, index) => new ChartPoint(value, index + 1)))
+            .Line("Gap", ChartPoints.FromXY(x, new double?[] { 5, null, 6, 7 }));
         gaps.Options.XAxis.TimeScale();
         gaps.Options.XAxis.Reversed = true;
-        var log = Chart.Create().Title("Log").AddLine("Latency", new[] { 1d, 10, 100, 1000 }.Select((value, index) => new ChartPoint(value, index + 1)));
+        var log = new Chart().Title("Log").Line("Latency", new[] { 1d, 10, 100, 1000 }.Select((value, index) => new ChartPoint(value, index + 1)));
         log.Options.XAxis.Scale = ChartScaleKind.Logarithmic;
         await using var session = await OpenAsync(Page(Section(gaps) + Section(log, "b")), 1000, 1200);
         var page = session.Page;
@@ -157,7 +157,7 @@ public sealed class ChartHoverBrowserTests {
     [BrowserFact]
     public async Task KeyboardUsesOnlyVisibleSamplesAndTheReaderKeepsTheRest() {
         if (!Enabled) return;
-        var chart = Chart.Create().AddLine("Log", ChartPoints.FromXY(new[] { 0d, 1, 10, 100, 1000, 10000 }, new double?[] { null, 1, 2, 3, 4, 5 }));
+        var chart = new Chart().Line("Log", ChartPoints.FromXY(new[] { 0d, 1, 10, 100, 1000, 10000 }, new double?[] { null, 1, 2, 3, 4, 5 }));
         chart.Options.XAxis.Scale = ChartScaleKind.Logarithmic;
         chart.Options.XAxis.Min = 10;
         chart.Options.XAxis.Max = 1000;
@@ -184,7 +184,7 @@ public sealed class ChartHoverBrowserTests {
         if (!Enabled) return;
         var chart = ChartDataBlockTests.Render(Lines(1, 5));
         var body = Section(Lines(1, 5)) + "<template id=\"t\">" + chart + "</template><section id=\"late\" style=\"width:900px\"></section>"
-            + "<section id=\"pie\">" + ChartDataBlockTests.Render(Chart.Create().AddPie("Share", new[] { new ChartPoint(1, 1), new ChartPoint(2, 2) })) + "</section>"
+            + "<section id=\"pie\">" + ChartDataBlockTests.Render(new Chart().Pie("Share", new[] { new ChartPoint(1, 1), new ChartPoint(2, 2) })) + "</section>"
             + "<section id=\"plain\">" + new HtmlChartRenderer().RenderWidths(Lines(1, 5), "plain") + "</section>"
             + "<section id=\"data\">" + ChartDataBlockTests.Render(Lines(1, 5), hover: false) + "</section>";
         await using var session = await OpenAsync(Page(body), 1000, 900);

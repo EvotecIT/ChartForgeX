@@ -61,7 +61,7 @@ public sealed class NativeTopologyGeometryTests {
 
     [Fact]
     public void GeographicCalloutRetainsSelectableGroupCountsAndExactNativeAnchor() {
-        var chart = TopologyChart.Create().Id("regions").Viewport(new TopologyViewport(900, 560)).Legend((TopologyLegend?)null);
+        var chart = new TopologyChart().Id("regions").Viewport(new TopologyViewport(900, 560)).Legend((TopologyLegend?)null);
         chart.LayoutMode = TopologyLayoutMode.Geographic;
         chart.Groups.Add(new TopologyGroup { Id = "region", Label = "Region", Longitude = 20, Latitude = 50, Href = "/region", Tooltip = "Regional state" });
         var statuses = new[] { TopologyHealthStatus.Healthy, TopologyHealthStatus.Warning, TopologyHealthStatus.Critical, TopologyHealthStatus.Unknown, TopologyHealthStatus.Disabled };
@@ -177,10 +177,10 @@ public sealed class NativeTopologyGeometryTests {
                 System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!;
             chart = Assert.IsType<TopologyChart>(factory.Invoke(null, null));
         } else {
-            chart = TopologyChart.Create().Viewport(new TopologyViewport(400, 300, 16)).Legend((TopologyLegend?)null)
-                .AddNode("a", "A", 130, 70, width: 80, height: 40)
-                .AddNode("b", "B", 136, 171, width: 80, height: 40)
-                .AddEdge("stair", "a", "b", "LDAP fail", routing: TopologyEdgeRouting.Orthogonal, secondaryLabel: "DNS OK")
+            chart = new TopologyChart().Viewport(new TopologyViewport(400, 300, 16)).Legend((TopologyLegend?)null)
+                .Node("a", "A", 130, 70, n => n.Width(80).Height(40))
+                .Node("b", "B", 136, 171, n => n.Width(80).Height(40))
+                .Edge("stair", "a", "b", "LDAP fail", n => n.Routing(TopologyEdgeRouting.Orthogonal).SecondaryLabel("DNS OK"))
                 .UpdateEdge("stair", e => e.SourcePort(TopologyEdgePort.Bottom).TargetPort(TopologyEdgePort.Top));
         }
         var edgeId = example ? "na-dc01-na-dc04" : "stair";
@@ -236,7 +236,7 @@ public sealed class NativeTopologyGeometryTests {
     }
 
     private static TopologyChart InterGroup(TopologyEdgeRouting routing) {
-        var chart = TopologyChart.Create().Id("inter-group").Viewport(new TopologyViewport(960, 600)).Legend((TopologyLegend?)null);
+        var chart = new TopologyChart().Id("inter-group").Viewport(new TopologyViewport(960, 600)).Legend((TopologyLegend?)null);
         chart.Groups.Add(new TopologyGroup { Id = "primary", Label = "Primary", X = 0, Y = 0, Width = 340, Height = 300 });
         chart.Groups.Add(new TopologyGroup { Id = "secondary", Label = "Secondary", X = 440, Y = 0, Width = 340, Height = 300 });
         chart.Nodes.Add(new TopologyNode { Id = "client", Label = "Client", GroupId = "primary", X = 30, Y = 65, Width = 240, Height = 85 });

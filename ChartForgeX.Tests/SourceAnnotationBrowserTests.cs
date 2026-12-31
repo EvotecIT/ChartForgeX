@@ -44,15 +44,15 @@ public sealed partial class SourceAnnotationBrowserTests {
     }
 
     private static Chart Model(int width, ThemeMode mode, bool updated) {
-        var chart = Chart.Create().Size(width, 520).Theme(VisualTheme.Graphite()).ThemeMode(mode)
+        var chart = new Chart().Size(width, 520).Theme(VisualTheme.Graphite()).ThemeMode(mode)
             .FontFamily(BrowserProofFonts.Family)
             .Raster(p => p.FontPath(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Fonts", "Carlito", "Carlito-Regular.ttf")))
-            .Title("Source drawings").AddLine("Observed", new[] { new ChartPoint(0, 10), new ChartPoint(3, 40), new ChartPoint(10, 70) });
+            .Title("Source drawings").Line("Observed", new[] { new ChartPoint(0, 10), new ChartPoint(3, 40), new ChartPoint(10, 70) });
         chart.Options.XAxis.Bounds(0, 10); chart.Options.YAxis.Bounds(0, 100);
-        chart.AddNote(new ChartPoint(updated ? 6 : 3, 40), updated ? "Reviewed" : "Review", id: new ChartAnnotationId("note"))
-            .AddLineSegment(new ChartPoint(2, 20), new ChartPoint(8, updated ? 50 : 30), "Plan", id: new ChartAnnotationId("plan"))
-            .AddParallelChannel(new ChartPoint(2, 65), new ChartPoint(8, 75), 10, "Target", id: new ChartAnnotationId("channel"));
-        if (updated) { var note = chart.Annotations[0]; chart.RemoveAnnotation(note).AddAnnotation(note); }
+        chart.Note(new ChartPoint(updated ? 6 : 3, 40), updated ? "Reviewed" : "Review", id: new ChartAnnotationId("note"))
+            .LineSegment(new ChartPoint(2, 20), new ChartPoint(8, updated ? 50 : 30), "Plan", id: new ChartAnnotationId("plan"))
+            .ParallelChannel(new ChartPoint(2, 65), new ChartPoint(8, 75), 10, "Target", id: new ChartAnnotationId("channel"));
+        if (updated) { var note = chart.Annotations[0]; chart.RemoveAnnotation(note).Annotation(note); }
         return chart;
     }
     private static void Options(HtmlChartInteractionOptions options) {

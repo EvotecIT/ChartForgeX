@@ -41,17 +41,17 @@ public sealed class AreaMarkerLegendPatternTests {
     }
 
     private static Chart Family(ChartSeriesKind kind) {
-        var chart = Chart.Create().Size(320, 220).ShowHeader(false).Legend().DataLabels(false).YAxis(y => y.Bounds(0, 100));
+        var chart = new Chart().Size(320, 220).ShowHeader(false).Legend().DataLabels(false).YAxis(y => y.Bounds(0, 100));
         chart.Options.ShowAxes = false; chart.Options.ShowGrid = false;
         var points = new[] { new ChartPoint(1, 20), new ChartPoint(3, 70), new ChartPoint(5, 40) };
         var ranges = new[] { new ChartRangeBand(1, 10, 30), new ChartRangeBand(3, 20, 60), new ChartRangeBand(5, 30, 80) };
         return kind switch {
-            ChartSeriesKind.Area => chart.AddArea("Samples", points),
-            ChartSeriesKind.StepArea => chart.AddStepArea("Samples", points),
-            ChartSeriesKind.StackedArea => chart.AddStackedArea("Samples", points),
-            ChartSeriesKind.RangeArea => chart.AddRangeArea("Samples", ranges, smooth: false),
-            ChartSeriesKind.RangeBand => chart.AddRangeBand("Samples", ranges),
-            ChartSeriesKind.Radar => chart.AddRadar("Samples", points),
+            ChartSeriesKind.Area => chart.Area("Samples", points),
+            ChartSeriesKind.StepArea => chart.StepArea("Samples", points),
+            ChartSeriesKind.StackedArea => chart.StackedArea("Samples", points),
+            ChartSeriesKind.RangeArea => chart.RangeArea("Samples", ranges, smooth: false),
+            ChartSeriesKind.RangeBand => chart.RangeBand("Samples", ranges),
+            ChartSeriesKind.Radar => chart.Radar("Samples", points),
             _ => throw new ArgumentOutOfRangeException(nameof(kind))
         };
     }

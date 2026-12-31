@@ -85,12 +85,12 @@ public sealed class ChordOrderingTests {
 
     [Fact]
     public void EmptyAndAllZeroInputsStillValidateOrdersAndRefillUsesAnExplicitNewPermutation() {
-        var raw = Chart.Create().AddSeries(new ChartSeries(new ChartSeriesId("raw-empty"), "Raw empty", ChartSeriesKind.Chord, Array.Empty<ChartPoint>()));
+        var raw = new Chart().Series(new ChartSeries(new ChartSeriesId("raw-empty"), "Raw empty", ChartSeriesKind.Chord, Array.Empty<ChartPoint>()));
         raw.Options.Chord.Ordering = new ChartChordOrdering(new[] { "ghost" });
         Assert.Throws<InvalidOperationException>(() => raw.Prepare(Context()));
         raw.Options.Chord.Ordering = null;
         Assert.Contains(raw.Prepare(Context()).Diagnostics, item => item.Code == "chord.no-positive-flow");
-        var chart = Chart.Create().AddChord("Empty", Array.Empty<ChartNode>(), Array.Empty<ChartFlowLink>())
+        var chart = new Chart().Chord("Empty", Array.Empty<ChartNode>(), Array.Empty<ChartFlowLink>())
             .Chord(options => options.Ordering = new ChartChordOrdering(Array.Empty<string>(), Array.Empty<string>(), Array.Empty<string>()));
         Assert.Contains(chart.Prepare(Context()).Diagnostics, item => item.Code == "chord.no-positive-flow");
         var source = chart.Series[0]; source.ReplaceFlowData(new[] { new ChartNode("a", "A"), new ChartNode("b", "B") }, new[] { new ChartFlowLink("zero", "a", "b", 0) });

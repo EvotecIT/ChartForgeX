@@ -24,7 +24,7 @@ public static partial class MermaidTopologyRendering {
             var label = KanbanCaption(column.Label ?? column.Title);
             var subtitle = column.Tasks.Count.ToString(CultureInfo.InvariantCulture) + " tasks";
             foreach (var field in KanbanFields(column.Metadata)) subtitle += "\n" + field;
-            chart.AddAutoGroup(column.Id, label, TopologyHealthStatus.Unknown, subtitle: subtitle, cssClass: "cfx-mermaid-kanban-column");
+            chart.Group(column.Id, label, n => n.Status(TopologyHealthStatus.Unknown).Subtitle(subtitle).CssClass("cfx-mermaid-kanban-column"));
             var group = chart.Groups[chart.Groups.Count - 1]; group.LayoutPolicy = TopologyGroupLayoutPolicy.VerticalStack;
             group.LabelContent = MermaidInlineCaption.Content(column.Label ?? column.Title, markdownByDefault: true);
             if (settings?.SectionWidth is double requestedWidth) {
@@ -39,8 +39,7 @@ public static partial class MermaidTopologyRendering {
             foreach (var task in column.Tasks) {
                 var caption = KanbanCaption(task.Label ?? task.Title);
                 render.MaxNodeLabelLines = Math.Max(render.MaxNodeLabelLines, caption.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n').Length);
-                chart.AddAutoNode(task.Id, caption, TopologyNodeKind.Generic, TopologyHealthStatus.Unknown, groupId: column.Id,
-                    width: taskWidth, height: 64, cssClass: "cfx-mermaid-kanban-task");
+                chart.Node(task.Id, caption, n => n.Kind(TopologyNodeKind.Generic).Status(TopologyHealthStatus.Unknown).GroupId(column.Id).Width(taskWidth).Height(64).CssClass("cfx-mermaid-kanban-task"));
                 var node = chart.Nodes[chart.Nodes.Count - 1]; node.Shape = TopologyNodeShape.Rounded;
                 node.LabelContent = MermaidInlineCaption.Content(task.Label ?? task.Title, markdownByDefault: true);
                 node.DisplayMode = TopologyNodeDisplayMode.Card; node.FitLabelToContent = true; node.PreserveDisplayModeSize = true;

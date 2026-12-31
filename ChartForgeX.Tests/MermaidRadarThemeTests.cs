@@ -105,7 +105,7 @@ public sealed class MermaidRadarThemeTests {
             Radar = new MermaidRadarRenderOptions { Width = viewport, Height = 520 }
         }); Assert.Empty(rendered.Diagnostics);
         var artifact = rendered.Artifact!;
-        await using var session = await InteractiveChartBrowser.OpenAsync(artifact.ToHtmlPage(), viewport, 520);
+        await using var session = await InteractiveChartBrowser.OpenAsync(artifact.ToHtml(), viewport, 520);
         Assert.Equal(2, await session.Page.Locator("[data-cfx-role=radar-outline]").CountAsync());
         Assert.Equal(4, await session.Page.Locator("[data-cfx-role=radar-axis-label]").CountAsync());
         Assert.Equal(0, await session.Page.Locator("script").CountAsync());

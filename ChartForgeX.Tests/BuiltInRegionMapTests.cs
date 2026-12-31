@@ -165,13 +165,13 @@ public sealed class BuiltInRegionMapTests {
     [InlineData("us-states-lambert", "united-states-lambert")]
     public void MarkersAndRoutesComposeOnBuiltInMaps(string id, string projection) {
         var definition = ChartMapCatalog.Get(id);
-        var chart = Chart.Create().Size(800, 500)
-            .AddRegionMap("Coverage", definition, new[] { new ChartRegionMapItem(definition.Regions[0].Code, 40), new ChartRegionMapItem(definition.Regions[1].Code, 80) })
-            .AddDottedMap("Offices", new[] {
+        var chart = new Chart().Size(800, 500)
+            .RegionMap("Coverage", definition, new[] { new ChartRegionMapItem(definition.Regions[0].Code, 40), new ChartRegionMapItem(definition.Regions[1].Code, 80) })
+            .DottedMap("Offices", new[] {
                 new ChartMapPoint("Denver", -104.99, 39.74, 20),
                 new ChartMapPoint("New York", -74.0, 40.71, 80, ChartColor.FromHex("#DC2626"))
             })
-            .AddMapConnector("Denver to New York", -104.99, 39.74, -74.0, 40.71);
+            .MapConnector("Denver to New York", -104.99, 39.74, -74.0, 40.71);
 
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         var nodes = prepared.Scene.Nodes;

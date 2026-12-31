@@ -50,7 +50,7 @@ public sealed class SequenceParticipantViewsTests {
     }
     [Fact]
     public void ParticipantGroupsUseOnlyVisibleMembersWithoutChangingPortableMembership() {
-        var model=SequenceViewFixture.Basic();model.AddParticipant("Empty","Empty group member");model.AddParticipantGroup("live","Handlers",0,2);model.AddParticipantGroup("empty","Empty",3,3);
+        var model=SequenceViewFixture.Basic();model.Participant("Empty","Empty group member");model.ParticipantGroup("live","Handlers",0,2);model.ParticipantGroup("empty","Empty",3,3);
         model.Layout=new SequenceLayoutPolicy(hideUnusedParticipants:true,mirrorParticipants:true);var prepared=model.Prepare(SequenceViewFixture.Context());SequenceViewFixture.Capture("sequence-view-compressed-groups",prepared);
         var group=Assert.Single(prepared.Regions,item=>item.Role=="sequence-participant-group");Assert.Equal("live",group.Id);
         foreach(var member in prepared.Regions.Where(item=>(item.Role=="sequence-participant"||item.Role=="sequence-participant-footer")&&(item.Id=="A"||item.Id=="B"))) {
@@ -61,19 +61,19 @@ public sealed class SequenceParticipantViewsTests {
     }
     [Fact]
     public void EmptyVisibleViewRetainsSourceAndCanBeRefilledWithoutMutatingAnEarlierCapture() {
-        var model=SequenceArtifact.Create("view-empty").Width(700).Height(600).AddParticipant("A","Review").AddParticipant("B","Archive");model.AddParticipantGroup("empty","Empty",0,1);
+        var model=new SequenceArtifact("view-empty").Width(700).Height(600).Participant("A","Review").Participant("B","Archive");model.ParticipantGroup("empty","Empty",0,1);
         model.Layout=new SequenceLayoutPolicy(hideUnusedParticipants:true,mirrorParticipants:true);var empty=model.Prepare(SequenceViewFixture.Context());var svg=empty.ToSvg();SequenceViewFixture.Capture("sequence-view-empty",empty);
         Assert.DoesNotContain(empty.Regions,item=>item.Role.StartsWith("sequence-participant",StringComparison.Ordinal));Assert.Equal(2,empty.ToArtifact(model.Id,VisualArtifactKind.Sequence).ToInterchangeEnvelope().Nodes.Count);
-        model.AddMessage("A","B","Save");var filled=model.Prepare(SequenceViewFixture.Context());SequenceViewFixture.Capture("sequence-view-refilled",filled);
+        model.Message("A","B","Save");var filled=model.Prepare(SequenceViewFixture.Context());SequenceViewFixture.Capture("sequence-view-refilled",filled);
         Assert.Equal(2,filled.Regions.Count(item=>item.Role=="sequence-participant"));Assert.Equal(svg,empty.ToSvg());Assert.Equal(new[]{"A","B"},model.Participants.Select(item=>item.Id));
     }
     [Theory]
     [InlineData("note")] [InlineData("activation")] [InlineData("reference")]
     public void NonArrowReferencesCountAsActualParticipantUse(string usage) {
-        var model=SequenceArtifact.Create("view-"+usage).Width(700).Height(700).AddParticipant("Unused","Unused").AddParticipant("B","Archive");
-        if(usage=="note")model.AddNote(SequenceArtifactNotePlacement.Over,new[]{"B"},"Note-only use");
-        if(usage=="activation")model.AddActivation("B",true,0);
-        if(usage=="reference"){model.AddBlock(SequenceArtifactBlockKind.Reference,"Audit",0,0,true);model.Blocks[0].ParticipantIds.Add("B");}
+        var model=new SequenceArtifact("view-"+usage).Width(700).Height(700).Participant("Unused","Unused").Participant("B","Archive");
+        if(usage=="note")model.Note(SequenceArtifactNotePlacement.Over,new[]{"B"},"Note-only use");
+        if(usage=="activation")model.Activation("B",true,0);
+        if(usage=="reference"){model.Block(SequenceArtifactBlockKind.Reference,"Audit",0,0,true);model.Blocks[0].ParticipantIds.Add("B");}
         model.Layout=new SequenceLayoutPolicy(hideUnusedParticipants:true,mirrorParticipants:true);var prepared=model.Prepare(SequenceViewFixture.Context());SequenceViewFixture.Capture("sequence-view-only-"+usage,prepared);
         Assert.Equal("B",Assert.Single(prepared.Regions,item=>item.Role=="sequence-participant").Id);Assert.Single(prepared.Regions,item=>item.Role=="sequence-participant-footer");
         Assert.Equal(new[]{"Unused","B"},prepared.ToArtifact(model.Id,VisualArtifactKind.Sequence).ToInterchangeEnvelope().Nodes.Select(item=>item.Id));
@@ -81,8 +81,8 @@ public sealed class SequenceParticipantViewsTests {
     [Theory]
     [InlineData("source")] [InlineData("target")] [InlineData("self")]
     public void DestroyedFooterAndLifelineEndAtTheSameMeasuredTerminalOccurrence(string endpoint) {
-        var model=SequenceArtifact.Create("view-death").Width(1200).Height(800).AddParticipant("A","Review").AddParticipant("B","Archive");
-        model.AddMessage(endpoint=="target"?"A":"B",endpoint=="source"?"A":"B","Close");model.Participants[1].DestroyedAtMessageIndex=0;
+        var model=new SequenceArtifact("view-death").Width(1200).Height(800).Participant("A","Review").Participant("B","Archive");
+        model.Message(endpoint=="target"?"A":"B",endpoint=="source"?"A":"B","Close");model.Participants[1].DestroyedAtMessageIndex=0;
         model.Layout=new SequenceLayoutPolicy(mirrorParticipants:true);var prepared=model.Prepare(SequenceViewFixture.Context(1500));SequenceViewFixture.Capture("sequence-view-terminal-"+endpoint,prepared);
         var footer=prepared.Regions.Single(item=>item.Role=="sequence-participant-footer"&&item.Id=="B");var facts=prepared.ToArtifact(model.Id,VisualArtifactKind.Sequence).ToInterchangeEnvelope();var route=facts.Edges[0].ResolvedRoute;
         var terminal=endpoint=="source"?route[0]:route[route.Count-1];Assert.Equal(footer.Bounds.Y+footer.Bounds.Height/2,terminal.Y);Assert.Equal(endpoint=="source"?footer.Bounds.Left: endpoint=="self"?footer.Bounds.Right:footer.Bounds.Left,terminal.X);
@@ -94,7 +94,7 @@ public sealed class SequenceParticipantViewsTests {
     }
     [Fact]
     public void TerminalActivationClosesAtTheFooterTopInsteadOfPaintingThroughItsCaption() {
-        var model=SequenceViewFixture.Basic();model.Participants[2].DestroyedAtMessageIndex=1;model.AddActivation("B",true,0);
+        var model=SequenceViewFixture.Basic();model.Participants[2].DestroyedAtMessageIndex=1;model.Activation("B",true,0);
         model.Layout=new SequenceLayoutPolicy(mirrorParticipants:true);var prepared=model.Prepare(SequenceViewFixture.Context());SequenceViewFixture.Capture("sequence-view-terminal-activation",prepared);
         var footer=prepared.Regions.Single(item=>item.Role=="sequence-participant-footer"&&item.Id=="B");
         var bar=Assert.Single(prepared.Regions,item=>item.Role=="sequence-activation");Assert.Equal(footer.Bounds.Top,bar.Bounds.Bottom);
@@ -118,7 +118,7 @@ public sealed class SequenceParticipantViewsTests {
     }
     [Fact]
     public void ActivationStartingAtTheDestroyingOccurrenceRejectsTheContradictoryFooterPresentation() {
-        var model=SequenceViewFixture.Basic();model.Participants[2].DestroyedAtMessageIndex=1;model.AddActivation("B",true,1);model.Layout=new SequenceLayoutPolicy(mirrorParticipants:true);
+        var model=SequenceViewFixture.Basic();model.Participants[2].DestroyedAtMessageIndex=1;model.Activation("B",true,1);model.Layout=new SequenceLayoutPolicy(mirrorParticipants:true);
         Assert.Throws<NotSupportedException>(()=>model.Prepare(SequenceViewFixture.Context()));
     }
     [Fact]
@@ -133,8 +133,8 @@ public sealed class SequenceParticipantViewsTests {
 }
 
 internal static class SequenceViewFixture {
-    internal static SequenceArtifact Basic()=>SequenceArtifact.Create("sequence-view").Width(1000).Height(800).AddParticipant("A","Review").AddParticipant("Unused","Unused").AddParticipant("B","Archive")
-        .AddMessage("A","B","Save").AddMessage("B","A","Ready",SequenceArtifactMessageLineStyle.Dashed,SequenceArtifactMessageKind.Return);
+    internal static SequenceArtifact Basic()=>new SequenceArtifact("sequence-view").Width(1000).Height(800).Participant("A","Review").Participant("Unused","Unused").Participant("B","Archive")
+        .Message("A","B","Save").Message("B","A","Ready",SequenceArtifactMessageLineStyle.Dashed,SequenceArtifactMessageKind.Return);
     internal static VisualRenderContext Context(double width=1000)=>new(new VisualLayoutOptions(new VisualSize(width,1000),24));
     internal static XElement Lifeline(PreparedVisual prepared,double x)=>XDocument.Parse(prepared.ToSvg()).Descendants().Last(item=>(string?)item.Attribute("data-cfx-role")=="sequence-lifeline"&&item.Attribute("x1")!.Value==x.ToString("0.###",CultureInfo.InvariantCulture));
     internal static void Capture(string stem,SequenceArtifact model) {var output=Output();if(output==null)return;Directory.CreateDirectory(output);File.WriteAllText(Path.Combine(output,stem+".svg"),model.ToSvg());File.WriteAllBytes(Path.Combine(output,stem+".png"),model.ToPng());File.WriteAllText(Path.Combine(output,stem+".json"),model.ToVisualArtifact().ToInterchangeJson());}

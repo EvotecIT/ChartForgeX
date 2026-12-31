@@ -99,7 +99,7 @@ internal static class VisualChartCompiler {
     internal static VisualDiagnostic PaletteReused(int count, int slots, string items) => new("palette.extended",
         count.ToString(System.Globalization.CultureInfo.InvariantCulture) + " " + items + " use automatic colours but the palette has "
         + slots.ToString(System.Globalization.CultureInfo.InvariantCulture) + " base slots, so distinct shade extensions are used. Group the rest into Other or use small multiples for easier comparison.",
-        ChartForgeX.Diagnostics.VisualDiagnosticSeverity.Information);
+        ChartForgeX.Diagnostics.VisualDiagnosticSeverity.Info);
 }
 
 internal enum VisualChartFamily { Cartesian, Radial, Gauge, RadialProgress, Polar, Scalar, Matrix, Schedule, Map, Hierarchy, Sankey, Chord, Specialty, NumericRadial }

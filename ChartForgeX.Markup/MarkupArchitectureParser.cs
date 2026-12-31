@@ -233,7 +233,7 @@ public sealed partial class MarkupArchitectureParser {
         }
 
         if (!state.DeclareId(id, line, tokens[1].Column)) return;
-        state.Chart.AddAutoNode(id, label, kind, status, state.CurrentGroupId, subtitle, href, tooltip, symbol: symbol, color: ChartColorText.Parse(color), iconId: icon);
+        state.Chart.Node(id, label, n => n.Kind(kind).Status(status).GroupId(state.CurrentGroupId).Subtitle(subtitle).Symbol(symbol).IconId(icon).Color(ChartColorText.Parse(color)).Href(href).Tooltip(tooltip));
         var node = state.Chart.Nodes[state.Chart.Nodes.Count - 1];
         if (badge != null) node.Badge = badge;
         if (display.HasValue) node.DisplayMode = display.Value;

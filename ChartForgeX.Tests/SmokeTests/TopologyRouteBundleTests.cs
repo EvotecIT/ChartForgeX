@@ -6,17 +6,17 @@ namespace ChartForgeX.Tests;
 
 internal static partial class SmokeTests {
     private static void TopologySharedPortsSpreadFanRoutes() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("port-fan")
             .Viewport(new TopologyViewport(360, 220, 20))
             .Legend((TopologyLegend?)null)
-            .AddNode("hub", "Inter-Forest", 88, 86, TopologyNodeKind.Cloud, TopologyHealthStatus.Healthy, width: 56, height: 56, symbol: "CL")
-            .AddNode("a", "Site A", 244, 42, TopologyNodeKind.Server, TopologyHealthStatus.Healthy, width: 44, height: 44, symbol: "DC")
-            .AddNode("b", "Site B", 244, 92, TopologyNodeKind.Server, TopologyHealthStatus.Warning, width: 44, height: 44, symbol: "DC")
-            .AddNode("c", "Site C", 244, 142, TopologyNodeKind.Server, TopologyHealthStatus.Critical, width: 44, height: 44, symbol: "DC")
-            .AddEdge("hub-a", "hub", "a", null, TopologyEdgeKind.Replication, TopologyHealthStatus.Healthy, VisualLinkDirection.Forward, TopologyEdgeRouting.Straight)
-            .AddEdge("hub-b", "hub", "b", null, TopologyEdgeKind.Replication, TopologyHealthStatus.Warning, VisualLinkDirection.Forward, TopologyEdgeRouting.Straight)
-            .AddEdge("hub-c", "hub", "c", null, TopologyEdgeKind.Replication, TopologyHealthStatus.Critical, VisualLinkDirection.Forward, TopologyEdgeRouting.Straight)
+            .Node("hub", "Inter-Forest", 88, 86, n => n.Kind(TopologyNodeKind.Cloud).Status(TopologyHealthStatus.Healthy).Width(56).Height(56).Symbol("CL"))
+            .Node("a", "Site A", 244, 42, n => n.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Healthy).Width(44).Height(44).Symbol("DC"))
+            .Node("b", "Site B", 244, 92, n => n.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Warning).Width(44).Height(44).Symbol("DC"))
+            .Node("c", "Site C", 244, 142, n => n.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Critical).Width(44).Height(44).Symbol("DC"))
+            .Edge("hub-a", "hub", "a", n => n.Kind(TopologyEdgeKind.Replication).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.Straight))
+            .Edge("hub-b", "hub", "b", n => n.Kind(TopologyEdgeKind.Replication).Status(TopologyHealthStatus.Warning).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.Straight))
+            .Edge("hub-c", "hub", "c", n => n.Kind(TopologyEdgeKind.Replication).Status(TopologyHealthStatus.Critical).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.Straight))
             .UpdateEdge("hub-a", e => e.SourcePort(TopologyEdgePort.Right).TargetPort(TopologyEdgePort.Left))
             .UpdateEdge("hub-b", e => e.SourcePort(TopologyEdgePort.Right).TargetPort(TopologyEdgePort.Left))
             .UpdateEdge("hub-c", e => e.SourcePort(TopologyEdgePort.Right).TargetPort(TopologyEdgePort.Left));
@@ -33,14 +33,14 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyOrthogonalReciprocalRoutesKeepPortAnchors() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("reciprocal-orthogonal")
             .Viewport(new TopologyViewport(360, 260, 20))
             .Legend((TopologyLegend?)null)
-            .AddNode("top", "Top", 150, 56, TopologyNodeKind.Server, TopologyHealthStatus.Healthy, width: 56, height: 44, symbol: "DC")
-            .AddNode("bottom", "Bottom", 150, 176, TopologyNodeKind.Server, TopologyHealthStatus.Warning, width: 56, height: 44, symbol: "DC")
-            .AddEdge("top-bottom", "top", "bottom", "105 ms", TopologyEdgeKind.Replication, TopologyHealthStatus.Healthy, VisualLinkDirection.Forward, TopologyEdgeRouting.Orthogonal)
-            .AddEdge("bottom-top", "bottom", "top", "112 ms", TopologyEdgeKind.Replication, TopologyHealthStatus.Warning, VisualLinkDirection.Forward, TopologyEdgeRouting.Orthogonal)
+            .Node("top", "Top", 150, 56, n => n.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Healthy).Width(56).Height(44).Symbol("DC"))
+            .Node("bottom", "Bottom", 150, 176, n => n.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Warning).Width(56).Height(44).Symbol("DC"))
+            .Edge("top-bottom", "top", "bottom", "105 ms", n => n.Kind(TopologyEdgeKind.Replication).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.Orthogonal))
+            .Edge("bottom-top", "bottom", "top", "112 ms", n => n.Kind(TopologyEdgeKind.Replication).Status(TopologyHealthStatus.Warning).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.Orthogonal))
             .UpdateEdge("top-bottom", e => e.SourcePort(TopologyEdgePort.Bottom).TargetPort(TopologyEdgePort.Top))
             .UpdateEdge("bottom-top", e => e.SourcePort(TopologyEdgePort.Top).TargetPort(TopologyEdgePort.Bottom))
             .UpdateEdge("top-bottom", edge => edge.RouteLane(-18))
@@ -58,16 +58,16 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyEdgeRouteBundlesAssignCenteredLanes() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("route-bundle")
             .Viewport(new TopologyViewport(380, 260, 20))
             .Legend((TopologyLegend?)null)
-            .AddNode("a", "A", 80, 66, TopologyNodeKind.Server, TopologyHealthStatus.Healthy, width: 44, height: 44, symbol: "DC")
-            .AddNode("b", "B", 256, 66, TopologyNodeKind.Server, TopologyHealthStatus.Healthy, width: 44, height: 44, symbol: "DC")
-            .AddNode("c", "C", 168, 176, TopologyNodeKind.Server, TopologyHealthStatus.Warning, width: 44, height: 44, symbol: "DC")
-            .AddEdge("a-c", "a", "c", "105 ms", TopologyEdgeKind.Replication, TopologyHealthStatus.Healthy, VisualLinkDirection.Forward, TopologyEdgeRouting.Orthogonal)
-            .AddEdge("b-c", "b", "c", "112 ms", TopologyEdgeKind.Replication, TopologyHealthStatus.Warning, VisualLinkDirection.Forward, TopologyEdgeRouting.Orthogonal)
-            .AddEdge("c-a", "c", "a", "107 ms", TopologyEdgeKind.Replication, TopologyHealthStatus.Healthy, VisualLinkDirection.Forward, TopologyEdgeRouting.Orthogonal)
+            .Node("a", "A", 80, 66, n => n.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Healthy).Width(44).Height(44).Symbol("DC"))
+            .Node("b", "B", 256, 66, n => n.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Healthy).Width(44).Height(44).Symbol("DC"))
+            .Node("c", "C", 168, 176, n => n.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Warning).Width(44).Height(44).Symbol("DC"))
+            .Edge("a-c", "a", "c", "105 ms", n => n.Kind(TopologyEdgeKind.Replication).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.Orthogonal))
+            .Edge("b-c", "b", "c", "112 ms", n => n.Kind(TopologyEdgeKind.Replication).Status(TopologyHealthStatus.Warning).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.Orthogonal))
+            .Edge("c-a", "c", "a", "107 ms", n => n.Kind(TopologyEdgeKind.Replication).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.Orthogonal))
             .UpdateEdge("a-c", e => e.SourcePort(TopologyEdgePort.Bottom).TargetPort(TopologyEdgePort.Top))
             .UpdateEdge("b-c", e => e.SourcePort(TopologyEdgePort.Bottom).TargetPort(TopologyEdgePort.Top))
             .UpdateEdge("c-a", e => e.SourcePort(TopologyEdgePort.Top).TargetPort(TopologyEdgePort.Bottom))
@@ -83,14 +83,14 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyReciprocalEdgeRouteBundlesInferCenteredLanes() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("reciprocal-route-bundle")
             .Viewport(new TopologyViewport(340, 220, 20))
             .Legend((TopologyLegend?)null)
-            .AddNode("a", "A", 82, 86, TopologyNodeKind.Server, TopologyHealthStatus.Healthy, width: 44, height: 44, symbol: "DC")
-            .AddNode("b", "B", 228, 86, TopologyNodeKind.Server, TopologyHealthStatus.Warning, width: 44, height: 44, symbol: "DC")
-            .AddEdge("a-b", "a", "b", "105 ms", TopologyEdgeKind.Replication, TopologyHealthStatus.Healthy, VisualLinkDirection.Forward, TopologyEdgeRouting.Orthogonal)
-            .AddEdge("b-a", "b", "a", "107 ms", TopologyEdgeKind.Replication, TopologyHealthStatus.Warning, VisualLinkDirection.Forward, TopologyEdgeRouting.Orthogonal)
+            .Node("a", "A", 82, 86, n => n.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Healthy).Width(44).Height(44).Symbol("DC"))
+            .Node("b", "B", 228, 86, n => n.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Warning).Width(44).Height(44).Symbol("DC"))
+            .Edge("a-b", "a", "b", "105 ms", n => n.Kind(TopologyEdgeKind.Replication).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.Orthogonal))
+            .Edge("b-a", "b", "a", "107 ms", n => n.Kind(TopologyEdgeKind.Replication).Status(TopologyHealthStatus.Warning).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.Orthogonal))
             .UpdateEdge("a-b", e => e.SourcePort(TopologyEdgePort.Right).TargetPort(TopologyEdgePort.Left))
             .UpdateEdge("b-a", e => e.SourcePort(TopologyEdgePort.Left).TargetPort(TopologyEdgePort.Right))
             .ReciprocalEdgeRouteBundles(20);

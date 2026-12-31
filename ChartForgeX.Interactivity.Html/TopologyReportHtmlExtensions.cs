@@ -14,20 +14,20 @@ public static partial class TopologyReportHtmlExtensions {
     internal const string PageMarkupAttribute = "data-cfx-report-page-markup";
 
     /// <summary>Renders page navigation, bounded object search, and cross-page relationship links. Only the active SVG is mounted.</summary>
-    public static string ToInteractiveHtmlPage(this TopologyReport report) => RenderReport(report, new HtmlChartLocalization());
+    public static string ToInteractiveHtml(this TopologyReport report) => RenderReport(report, new HtmlChartLocalization());
 
     /// <summary>Renders localized report controls while preserving authored object labels, identities and source-language search.</summary>
     /// <param name="report">The detached topology report.</param>
     /// <param name="configureLocalization">Configuration for control messages and chrome language/direction.</param>
-    public static string ToInteractiveHtmlPage(this TopologyReport report, Action<HtmlChartLocalization> configureLocalization) =>
-        ToInteractiveHtmlPage(report, configureLocalization, null);
+    public static string ToInteractiveHtml(this TopologyReport report, Action<HtmlChartLocalization> configureLocalization) =>
+        ToInteractiveHtml(report, configureLocalization, null);
 
     /// <summary>Renders localized report controls and omits the bundled fonts the page host already supplies.</summary>
     /// <param name="report">The detached topology report.</param>
     /// <param name="configureLocalization">Configuration for control messages and chrome language/direction.</param>
     /// <param name="hostFontHashes">WOFF2 file names and SHA-256 hex digests the host registers. Only faces matching
     /// <see cref="ChartForgeX.Typography.ChartFontAssets.WebFontHashes"/> are omitted.</param>
-    public static string ToInteractiveHtmlPage(this TopologyReport report, Action<HtmlChartLocalization> configureLocalization,
+    public static string ToInteractiveHtml(this TopologyReport report, Action<HtmlChartLocalization> configureLocalization,
         IReadOnlyDictionary<string, string>? hostFontHashes) {
         if (report == null) throw new ArgumentNullException(nameof(report));
         if (configureLocalization == null) throw new ArgumentNullException(nameof(configureLocalization));

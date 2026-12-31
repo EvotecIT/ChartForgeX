@@ -87,8 +87,8 @@ public sealed class TopologyExactNodeProjectionTests {
 
     [Fact]
     public void UntranslatedOrdinaryNativeOutputKeepsItsAbsentBasisAndLegacyWireAdmission() {
-        var chart = TopologyChart.Create().Title("").Legend((TopologyLegend?)null).Viewport(new TopologyViewport(480, 360, 24))
-            .LayoutMode(TopologyLayoutMode.Manual).AddNode("node", "Node", 60, 100, width: 160, height: 64);
+        var chart = new TopologyChart().Title("").Legend((TopologyLegend?)null).Viewport(new TopologyViewport(480, 360, 24))
+            .LayoutMode(TopologyLayoutMode.Manual).Node("node", "Node", 60, 100, n => n.Width(160).Height(64));
         chart.Nodes[0].Shape = TopologyNodeShape.Rounded; chart.Nodes[0].PreserveDisplayModeSize = true;
         chart.Nodes[0].ShowLabel = false; chart.Nodes[0].ShowStatusBadge = false;
         chart.DefaultRenderOptions(new TopologyRenderOptions { IncludeTitle = false, IncludeLegend = false, FitContentToViewport = false });

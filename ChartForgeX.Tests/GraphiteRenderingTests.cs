@@ -15,8 +15,8 @@ public sealed class GraphiteRenderingTests {
     [InlineData(true, true)]
     public void InsideBarLabelsHaveReadablePairedInkAndRespectExplicitColours(bool dark, bool semantic) {
         var tokens = dark ? VisualDesignTokens.GraphiteDark() : VisualDesignTokens.GraphiteLight();
-        var chart = Chart.Create().Theme(new VisualTheme(tokens, tokens)).DataLabels().DataLabels(d => d.Placement(ChartDataLabelPlacement.Inside))
-            .AddBar("Counts", new[] { new ChartPoint(1, 80), new ChartPoint(2, 60) });
+        var chart = new Chart().Theme(new VisualTheme(tokens, tokens)).DataLabels().DataLabels(d => d.Placement(ChartDataLabelPlacement.Inside))
+            .Bar("Counts", new[] { new ChartPoint(1, 80), new ChartPoint(2, 60) });
         if (semantic) chart.Series[0].StateRole(ChartSeriesState.Danger);
         var prepared = Prepare(chart);
         var labels = prepared.Scene.Nodes.OfType<VisualSceneText>().Where(node => node.Role == "data-label").ToArray();
@@ -36,8 +36,8 @@ public sealed class GraphiteRenderingTests {
     [InlineData(45)]
     public void AxisFontStacksSurviveXmlEncodingOnce(double rotation) {
         const string family = "Calibri, \"Segoe UI\", \"Sample & Family\", sans-serif";
-        var chart = Chart.Create().Size(600, 360).XLabels("One", "Two").DataLabels()
-            .AddBar("Counts", new[] { new ChartPoint(1, 12), new ChartPoint(2, 24) });
+        var chart = new Chart().Size(600, 360).XLabels("One", "Two").DataLabels()
+            .Bar("Counts", new[] { new ChartPoint(1, 12), new ChartPoint(2, 24) });
         chart.Options.Theme = chart.Options.Theme.WithFontFamily(family); chart.Options.XAxis.LabelAngle = rotation;
         var nodes = XDocument.Parse(chart.ToSvg()).Descendants().ToArray();
         Assert.Contains(nodes, node => (string?)node.Attribute("data-cfx-role") == "axis-x-label");
@@ -51,10 +51,10 @@ public sealed class GraphiteRenderingTests {
     [InlineData(260)]
     [InlineData(300)]
     public void CompactInlineLegendsRetainShortSeriesNames(int width) {
-        var chart = Chart.Create().Size(width, 320).Title("Panel").Subtitle("Current status")
-            .AddLine("Passed", new[] { new ChartPoint(1, 100), new ChartPoint(2, 110) })
-            .AddLine("Warnings", new[] { new ChartPoint(1, 10), new ChartPoint(2, 12) })
-            .AddLine("Failed", new[] { new ChartPoint(1, 1), new ChartPoint(2, 2) });
+        var chart = new Chart().Size(width, 320).Title("Panel").Subtitle("Current status")
+            .Line("Passed", new[] { new ChartPoint(1, 100), new ChartPoint(2, 110) })
+            .Line("Warnings", new[] { new ChartPoint(1, 10), new ChartPoint(2, 12) })
+            .Line("Failed", new[] { new ChartPoint(1, 1), new ChartPoint(2, 2) });
         var prepared = Prepare(chart);
         Assert.Equal(chart.Series.Select(series => series.Name), prepared.Regions.Where(region => region.Role == "legend").Select(region => region.Label));
         Assert.All(prepared.Scene.Nodes.OfType<VisualSceneText>().Where(node => node.Role == "legend-label"),
@@ -63,7 +63,7 @@ public sealed class GraphiteRenderingTests {
 
     [Fact]
     public void DefaultFrameIsFlatAndTheHostCanOwnItsPresentation() {
-        var chart = Chart.Create().Title("Readiness").AddBar("Checks", new[] { new ChartPoint(0, 8), new ChartPoint(1, 12) });
+        var chart = new Chart().Title("Readiness").Bar("Checks", new[] { new ChartPoint(0, 8), new ChartPoint(1, 12) });
         var prepared = Prepare(chart);
         Assert.Single(prepared.Scene.Nodes, node => node.Role == "frame-card");
         Assert.DoesNotContain(prepared.Scene.Nodes, node => node is VisualSceneGradient);
@@ -78,7 +78,7 @@ public sealed class GraphiteRenderingTests {
             new[] { new ChartPoint(0, 3), new ChartPoint(1, 4), new ChartPoint(2, 2) }).StateRole(ChartSeriesState.Danger);
         var healthy = new ChartSeries(new ChartSeriesId("healthy"), "Healthy", ChartSeriesKind.Line,
             new[] { new ChartPoint(0, 8), new ChartPoint(1, 9), new ChartPoint(2, 10) }).StateRole(ChartSeriesState.Quiet);
-        var chart = Chart.Create().AddSeries(failures).AddSeries(healthy);
+        var chart = new Chart().Series(failures).Series(healthy);
         var prepared = Prepare(chart);
         var series = prepared.Scene.Nodes.OfType<VisualSceneGroup>().Where(group => group.Role == "series").ToArray();
         Assert.Equal("1", series[0].Metadata["data-cfx-series"]);

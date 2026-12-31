@@ -27,7 +27,7 @@ public sealed partial class ScheduleEditBrowserTests {
     [BrowserFact]
     public async Task HostApprovedPointerAndKeyboardEditsExportAStateThatCSharpRendersBack() {
         if (!Enabled) return;
-        var html = ScheduleEditStateTests.Plan().ToInteractiveHtmlPage(options => { options.ScheduleEditing.Enabled = true; options.ScheduleEditing.SnapMinutes = 60; });
+        var html = ScheduleEditStateTests.Plan().ToInteractiveHtml(options => { options.ScheduleEditing.Enabled = true; options.ScheduleEditing.SnapMinutes = 60; });
         await using var session = await OpenAsync(html, 760, 420);
         var page = session.Page;
         await page.EvaluateAsync("() => { window.editor = ChartForgeXCharts.get(document.querySelector('.cfx-interactive-chart')); window.edits = []; window.changes = []; window.rejected = [];"
@@ -142,9 +142,9 @@ public sealed partial class ScheduleEditBrowserTests {
         if (!Enabled) return;
         var day = new DateTime(2026, 10, 27, 0, 0, 0, DateTimeKind.Utc);
         var item = new ChartGanttLaneItem(day.AddHours(1), day.AddHours(4), "planned", "Patch").WithMarkOptions(new ChartMarkOptions(accessibleLabel: "Patch window, owned by Ops"));
-        var chart = Chart.Create().Size(720, 300).AddGanttLane("DC1", new[] { item }, id: new ChartSeriesId("dc1"))
-            .AddGanttLane("DC2", new[] { new ChartGanttLaneItem(day.AddHours(6), day.AddHours(9), "planned") }, id: new ChartSeriesId("dc2"));
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => options.ScheduleEditing.Enabled = true), 980, 560);
+        var chart = new Chart().Size(720, 300).GanttLane("DC1", new[] { item }, id: new ChartSeriesId("dc1"))
+            .GanttLane("DC2", new[] { new ChartGanttLaneItem(day.AddHours(6), day.AddHours(9), "planned") }, id: new ChartSeriesId("dc2"));
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => options.ScheduleEditing.Enabled = true), 980, 560);
         var mark = session.Page.GetByRole(AriaRole.Img, new() { NameRegex = new System.Text.RegularExpressions.Regex("^Patch window, owned by Ops") });
         await mark.FocusAsync();
         await session.Page.Keyboard.PressAsync("Alt+ArrowDown");
@@ -161,7 +161,7 @@ public sealed partial class ScheduleEditBrowserTests {
         chart.Series[0].UpdateGanttLaneItem(0, new ChartGanttLaneItem(precise, day.AddHours(4).ToOADate(), "planned", "Patch"));
         chart.Options.YAxis.Visible = false;
         chart.Options.XAxis.Max = day.AddHours(5.5).ToOADate();
-        var html = chart.ToInteractiveHtmlPage(options => options.ScheduleEditing.Enabled = true);
+        var html = chart.ToInteractiveHtml(options => options.ScheduleEditing.Enabled = true);
         await using var session = await OpenAsync(html, 760, 420);
         var page = session.Page;
         await page.EvaluateAsync("() => { window.editor = ChartForgeXCharts.get(document.querySelector('.cfx-interactive-chart')); }");
@@ -195,7 +195,7 @@ public sealed partial class ScheduleEditBrowserTests {
     [BrowserFact]
     public async Task RegroupedMarkFollowsTheDestinationGroupAndSkipsCollapsedLanes() {
         if (!Enabled) return;
-        var html = LaneGroupTests.SiteServiceHosts().ToInteractiveHtmlPage(options => options.ScheduleEditing.Enabled = true);
+        var html = LaneGroupTests.SiteServiceHosts().ToInteractiveHtml(options => options.ScheduleEditing.Enabled = true);
         await using var session = await OpenAsync(html, 760, 480);
         var page = session.Page;
         await page.EvaluateAsync("() => { window.editor = ChartForgeXCharts.get(document.querySelector('.cfx-interactive-chart')); }");
@@ -217,9 +217,9 @@ public sealed partial class ScheduleEditBrowserTests {
     public async Task DoubleClickOnAStateTimelineRowDoesNotAddToTheAdjacentGanttLane() {
         if (!Enabled) return;
         var day = new DateTime(2026, 10, 27, 0, 0, 0, DateTimeKind.Utc);
-        var chart = ScheduleEditStateTests.Plan().AddStateTimelineLane("Service",
+        var chart = ScheduleEditStateTests.Plan().StateTimelineLane("Service",
             new[] { new ChartStateTimelineSegment(day, day.AddHours(1), "planned") }, id: new ChartSeriesId("service"));
-        var html = chart.ToInteractiveHtmlPage(options => {
+        var html = chart.ToInteractiveHtml(options => {
             options.ScheduleEditing.Enabled = true;
             options.ScheduleEditing.Targets = HtmlChartScheduleEditingTargets.GanttLanes;
         });
@@ -241,7 +241,7 @@ public sealed partial class ScheduleEditBrowserTests {
     [BrowserFact]
     public async Task AddedBarStaysInThePlotAndNavigableWhileAdaptiveDrawingsKeepAcceptedState() {
         if (!Enabled) return;
-        var html = ScheduleEditStateTests.Plan().ToInteractiveHtmlPage(options => {
+        var html = ScheduleEditStateTests.Plan().ToInteractiveHtml(options => {
             options.ScheduleEditing.Enabled = true;
             options.ScheduleEditing.NewItemMinutes = 240;
             options.ResponsiveLayout = HtmlChartResponsiveLayout.Adaptive;
@@ -300,7 +300,7 @@ public sealed partial class ScheduleEditBrowserTests {
     [BrowserFact]
     public async Task BrushOwnsItsDragAndDeletingAnItemUpdatesSelectionAndComparison() {
         if (!Enabled) return;
-        var html = ScheduleEditStateTests.Plan().ToInteractiveHtmlPage(options => {
+        var html = ScheduleEditStateTests.Plan().ToInteractiveHtml(options => {
             options.ScheduleEditing.Enabled = true;
             options.Interaction.Enable(ChartInteractionFeatures.Brush);
         });
@@ -336,7 +336,7 @@ public sealed partial class ScheduleEditBrowserTests {
     [BrowserFact]
     public async Task ReentrantCallbacksCannotPublishAnEditAheadOfTheCurrentChange() {
         if (!Enabled) return;
-        var html = ScheduleEditStateTests.Plan().ToInteractiveHtmlPage(options => options.ScheduleEditing.Enabled = true);
+        var html = ScheduleEditStateTests.Plan().ToInteractiveHtml(options => options.ScheduleEditing.Enabled = true);
         await using var session = await OpenAsync(html, 760, 420);
         var page = session.Page;
         var item = page.Locator(Item("dc1", 0));
@@ -377,7 +377,7 @@ public sealed partial class ScheduleEditBrowserTests {
             options.ScheduleEditing.Enabled = true;
             options.Tooltip.PinOnSelect = true;
         }
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(Configure), 760, 420);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(Configure), 760, 420);
         var page = session.Page;
         await page.EvaluateAsync("""
             () => {
@@ -430,10 +430,10 @@ public sealed partial class ScheduleEditBrowserTests {
     public async Task MovingAnAuthoredBarKeepsTheClipFixedAndUpdatesItsTimeReadouts() {
         if (!Enabled) return;
         var day = new DateTime(2026, 10, 27, 0, 0, 0, DateTimeKind.Utc);
-        var chart = Chart.Create().Size(720, 300).XAxis(axis => axis.Bounds(day.ToOADate(), day.AddHours(8).ToOADate()))
-            .AddGanttLane("Maintenance", new[] { new ChartGanttLaneItem(day.AddHours(2), day.AddHours(11), "planned", "Patch") },
+        var chart = new Chart().Size(720, 300).XAxis(axis => axis.Bounds(day.ToOADate(), day.AddHours(8).ToOADate()))
+            .GanttLane("Maintenance", new[] { new ChartGanttLaneItem(day.AddHours(2), day.AddHours(11), "planned", "Patch") },
                 id: new ChartSeriesId("maintenance"));
-        var html = chart.ToInteractiveHtmlPage(options => {
+        var html = chart.ToInteractiveHtml(options => {
             options.ScheduleEditing.Enabled = true;
             options.ScheduleEditing.SnapMinutes = 60;
         });
@@ -467,12 +467,12 @@ public sealed partial class ScheduleEditBrowserTests {
     public async Task ResizeKeepsAnAuthoredOutlineWithItsBarAndAddUsesAnUnusedRegisteredColor() {
         if (!Enabled) return;
         var day = new DateTime(2026, 10, 27, 0, 0, 0, DateTimeKind.Utc);
-        var chart = Chart.Create().Size(720, 300).XAxis(axis => axis.Bounds(day.ToOADate(), day.AddHours(8).ToOADate()))
+        var chart = new Chart().Size(720, 300).XAxis(axis => axis.Bounds(day.ToOADate(), day.AddHours(8).ToOADate()))
             .StateCategories(new ChartStateCategory("planned", "Planned", ChartColor.FromHex("#2563eb"), ChartStatePattern.Outlined),
                 new ChartStateCategory("queued", "Queued", ChartColor.FromHex("#a65016")))
-            .AddGanttLane("Maintenance", new[] { new ChartGanttLaneItem(day.AddHours(2), day.AddHours(6), "planned") },
+            .GanttLane("Maintenance", new[] { new ChartGanttLaneItem(day.AddHours(2), day.AddHours(6), "planned") },
                 id: new ChartSeriesId("maintenance"));
-        var html = chart.ToInteractiveHtmlPage(options => {
+        var html = chart.ToInteractiveHtml(options => {
             options.ScheduleEditing.Enabled = true;
             options.ScheduleEditing.SnapMinutes = 60;
             options.ScheduleEditing.NewItemCategory = "queued";
@@ -505,7 +505,7 @@ public sealed partial class ScheduleEditBrowserTests {
             new ChartStateCategory("planned", "Planned", ChartColor.FromHex("#2563eb")),
             new ChartStateCategory("new", "New", ChartColor.FromHex("#a65016"), pattern),
             new ChartStateCategory("risky", "Risky", ChartColor.FromHex("#d4302f")));
-        var html = chart.ToInteractiveHtmlPage(options => {
+        var html = chart.ToInteractiveHtml(options => {
             options.ScheduleEditing.Enabled = true;
             options.ScheduleEditing.NewItemCategory = "new";
         });
@@ -542,7 +542,7 @@ public sealed partial class ScheduleEditBrowserTests {
         var options = new HtmlChartInteractionOptions();
         Configure(options);
         var assets = HtmlInteractiveAssetFiles.Charts(chart, options).ToDictionary(file => file.FileName);
-        var html = chart.ToInteractiveHtmlPage(page => {
+        var html = chart.ToInteractiveHtml(page => {
             Configure(page);
             page.ScheduleEditing.Enabled = initiallyEditable;
         });
@@ -587,7 +587,7 @@ public sealed partial class ScheduleEditBrowserTests {
     public async Task AddedBarsFollowSeriesIsolationWhenCreatedAndRegrouped() {
         if (!Enabled) return;
         await using var session = await OpenAsync(
-            ScheduleEditStateTests.Plan().ToInteractiveHtmlPage(options => options.ScheduleEditing.Enabled = true), 760, 420);
+            ScheduleEditStateTests.Plan().ToInteractiveHtml(options => options.ScheduleEditing.Enabled = true), 760, 420);
         var page = session.Page;
         var root = page.Locator(".cfx-interactive-chart");
         var backup = page.Locator(Item("dc2", 0));
@@ -618,12 +618,12 @@ public sealed partial class ScheduleEditBrowserTests {
     public async Task RegroupingFromAPackedLaneCentersTheBarOnItsDestination() {
         if (!Enabled) return;
         var day = new DateTime(2026, 10, 27, 0, 0, 0, DateTimeKind.Utc);
-        var chart = Chart.Create().Size(720, 420)
-            .AddGanttLane("Packed", Enumerable.Repeat(new ChartGanttLaneItem(day.AddHours(1), day.AddHours(4), "planned"), 5),
+        var chart = new Chart().Size(720, 420)
+            .GanttLane("Packed", Enumerable.Repeat(new ChartGanttLaneItem(day.AddHours(1), day.AddHours(4), "planned"), 5),
                 id: new ChartSeriesId("packed"))
-            .AddGanttLane("Destination", new[] { new ChartGanttLaneItem(day.AddHours(5), day.AddHours(6), "planned") },
+            .GanttLane("Destination", new[] { new ChartGanttLaneItem(day.AddHours(5), day.AddHours(6), "planned") },
                 id: new ChartSeriesId("destination"));
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => options.ScheduleEditing.Enabled = true), 760, 540);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => options.ScheduleEditing.Enabled = true), 760, 540);
         var page = session.Page;
         var item = page.Locator(Item("packed", 0));
         await item.FocusAsync();
@@ -647,12 +647,12 @@ public sealed partial class ScheduleEditBrowserTests {
     public async Task ClosingAnOpenItemRemovesItsContinuationInk(ChartGanttOpenEndStyle style) {
         if (!Enabled) return;
         var day = new DateTime(2026, 10, 27, 0, 0, 0, DateTimeKind.Utc);
-        var chart = Chart.Create().Size(720, 300).XAxis(axis => axis.Bounds(day.ToOADate(), day.AddHours(8).ToOADate()))
+        var chart = new Chart().Size(720, 300).XAxis(axis => axis.Bounds(day.ToOADate(), day.AddHours(8).ToOADate()))
             .StateCategories(new ChartStateCategory("planned", "Planned", ChartColor.FromHex("#2563eb")))
             .GanttLaneNow(day.AddHours(5))
-            .AddGanttLane("Window", new[] { new ChartGanttLaneItem(day.AddHours(1), null, "planned") }, id: new ChartSeriesId("window"));
+            .GanttLane("Window", new[] { new ChartGanttLaneItem(day.AddHours(1), null, "planned") }, id: new ChartSeriesId("window"));
         chart.Options.Gantt.OpenEndStyle = style;
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => options.ScheduleEditing.Enabled = true), 760, 420);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => options.ScheduleEditing.Enabled = true), 760, 420);
         var page = session.Page;
         var item = page.Locator(Item("window", 0));
         var arrow = item.Locator("[data-cfx-role=\"gantt-lane-open-end\"]");
@@ -673,7 +673,7 @@ public sealed partial class ScheduleEditBrowserTests {
         var day = new DateTime(2026, 10, 27, 0, 0, 0, DateTimeKind.Utc);
         var chart = ScheduleEditStateTests.Plan().XAxis(axis => axis.TimeScale());
         chart.Series[0].UpdateGanttLaneItem(0, new ChartGanttLaneItem(day.AddHours(1).AddTicks(12000), day.AddHours(4), "planned"));
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => {
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => {
             options.ScheduleEditing.Enabled = true;
             options.Interaction.Enable(ChartInteractionFeatures.Export);
         }), 760, 420);
@@ -710,7 +710,7 @@ public sealed partial class ScheduleEditBrowserTests {
     public async Task DataDownloadsReflectAcceptedEditsAndRetainCollapsedLaneData() {
         if (!Enabled) return;
         var chart = LaneGroupTests.SiteServiceHosts();
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => {
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => {
             options.ScheduleEditing.Enabled = true;
             options.Interaction.Enable(ChartInteractionFeatures.Export);
         }), 760, 480);

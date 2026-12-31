@@ -12,8 +12,8 @@ public sealed class HistogramNormalizationTests {
     [Fact]
     public void AutomaticLayoutCanNormalizeProbabilityWithoutChangingDefaultCounts() {
         var values = new[] { .25, .75, 1.25, 2d };
-        var ordinary = Chart.Create().AddHistogram("Count", values, 2);
-        var probability = Chart.Create().AddHistogram("Probability", values, 2, ChartHistogramEncoding.Probability);
+        var ordinary = new Chart().Histogram("Count", values, 2);
+        var probability = new Chart().Histogram("Probability", values, 2, ChartHistogramEncoding.Probability);
         Assert.Equal(ordinary.Series[0].Points, probability.Series[0].Points);
         Assert.Equal(ChartHistogramEncoding.Value, ordinary.Series[0].HistogramEncoding);
         Assert.Equal(1, probability.Series[0].HistogramBins.Sum(bin => bin.RenderedValue), 12);
@@ -25,8 +25,8 @@ public sealed class HistogramNormalizationTests {
     [InlineData(ChartHistogramEncoding.ProbabilityDensity)]
     public void NormalizationRetainsRawCountsAndUsesTheActualUnequalBinWidths(ChartHistogramEncoding encoding) {
         var layout = ChartHistogramBinLayout.FromBoundaries(new[] { 0d, 1d, 4d, 8d });
-        var chart = Chart.Create().Axes(false).ShowGrid(false)
-            .AddHistogram("Samples", new[] { .25, .75, 2d, 4d, 8d }, layout, encoding);
+        var chart = new Chart().Axes(false).ShowGrid(false)
+            .Histogram("Samples", new[] { .25, .75, 2d, 4d, 8d }, layout, encoding);
         var bins = chart.Series[0].HistogramBins;
         Assert.Equal(new[] { 2d, 1d, 2d }, bins.Select(bin => bin.Value!.Value));
         Assert.Equal(new[] { 2, 1, 2 }, bins.Select(bin => bin.Count));
@@ -48,8 +48,8 @@ public sealed class HistogramNormalizationTests {
     public void ProbabilityDensityPaintsFullIntervalsWhoseNativeAreasRepresentProbability() {
         var layout = ChartHistogramBinLayout.FromBoundaries(new[] { 0d, 1d, 4d });
         var red = ChartColor.FromHex("#C52E3C");
-        var chart = Chart.Create().Axes(false).ShowGrid(false).Bars(b => b.Style(ChartBarStyle.SegmentedCapsule))
-            .AddHistogram("Equal mass", new[] { .25, .75, 2d, 3d }, layout, ChartHistogramEncoding.ProbabilityDensity, red);
+        var chart = new Chart().Axes(false).ShowGrid(false).Bars(b => b.Style(ChartBarStyle.SegmentedCapsule))
+            .Histogram("Equal mass", new[] { .25, .75, 2d, 3d }, layout, ChartHistogramEncoding.ProbabilityDensity, red);
         chart.Options.XAxis.Bounds(0, 4); chart.Options.YAxis.Bounds(0, .5);
         var prepared = Prepare(chart);
         var narrow = Bounds(prepared, 0); var wide = Bounds(prepared, 1);
@@ -68,10 +68,10 @@ public sealed class HistogramNormalizationTests {
     [Fact]
     public void SumProbabilityAvoidsOverflowingTheTotalAndRejectsNegativeMassAtomically() {
         var layout = ChartHistogramBinLayout.FromBoundaries(new[] { 0d, 1d, 2d });
-        var chart = Chart.Create().AddHistogram("Large mass", new[] { new ChartPoint(.5, 1e308), new ChartPoint(1.5, 1e308) },
+        var chart = new Chart().Histogram("Large mass", new[] { new ChartPoint(.5, 1e308), new ChartPoint(1.5, 1e308) },
             layout, ChartHistogramAggregation.Sum, ChartHistogramEncoding.Probability);
         Assert.All(chart.Series[0].HistogramBins, bin => { Assert.Equal(1e308, bin.Value); Assert.Equal(.5, bin.RenderedValue); });
-        Assert.Throws<ArgumentException>(() => chart.AddHistogram("Negative", new[] { new ChartPoint(.5, 2), new ChartPoint(.5, -1) },
+        Assert.Throws<ArgumentException>(() => chart.Histogram("Negative", new[] { new ChartPoint(.5, 2), new ChartPoint(.5, -1) },
             layout, ChartHistogramAggregation.Sum, ChartHistogramEncoding.Probability));
         Assert.Single(chart.Series);
     }
@@ -125,8 +125,8 @@ public sealed class HistogramNormalizationTests {
     [InlineData(ChartHistogramEncoding.ProbabilityDensity)]
     public void EmptyAndZeroMassRetainTheirIntervalsWithoutInventingProbability(ChartHistogramEncoding encoding) {
         var layout = ChartHistogramBinLayout.FromBoundaries(new[] { 0d, 1d, 4d });
-        var empty = Chart.Create().AddHistogram("Empty", Array.Empty<double>(), layout, encoding);
-        var zero = Chart.Create().AddHistogram("Zero", new[] { new ChartPoint(.5, 0), new ChartPoint(2, 0) }, layout,
+        var empty = new Chart().Histogram("Empty", Array.Empty<double>(), layout, encoding);
+        var zero = new Chart().Histogram("Zero", new[] { new ChartPoint(.5, 0), new ChartPoint(2, 0) }, layout,
             ChartHistogramAggregation.Sum, encoding);
         foreach (var chart in new[] { empty, zero }) {
             Assert.Equal(2, chart.Series[0].HistogramBins.Count);
@@ -134,7 +134,7 @@ public sealed class HistogramNormalizationTests {
             Assert.True(Prepare(chart).ToPng().Length > 64);
         }
         var typed = ChartDataset<double>.From(new[] { .25, 2d }).Bin(value => value, layout);
-        Assert.All(Chart.Create().AddHistogram("Typed", typed, encoding).Series[0].HistogramBins,
+        Assert.All(new Chart().Histogram("Typed", typed, encoding).Series[0].HistogramBins,
             bin => Assert.Equal(encoding == ChartHistogramEncoding.ProbabilityDensity ? .5 / bin.Width : .5, bin.RenderedValue, 12));
     }
 
@@ -144,14 +144,14 @@ public sealed class HistogramNormalizationTests {
     public void ProbabilityRequiresAdditiveCountOrNonnegativeSumMass(ChartHistogramAggregation aggregation) {
         var layout = ChartHistogramBinLayout.FromBoundaries(new[] { 0d, 1d });
         foreach (var encoding in new[] { ChartHistogramEncoding.Probability, ChartHistogramEncoding.ProbabilityDensity })
-            Assert.Throws<ArgumentException>(() => Chart.Create().AddHistogram("Not a distribution", new[] { new ChartPoint(.5, 2) }, layout, aggregation, encoding));
+            Assert.Throws<ArgumentException>(() => new Chart().Histogram("Not a distribution", new[] { new ChartPoint(.5, 2) }, layout, aggregation, encoding));
     }
 
     [Theory]
     [InlineData(ChartHistogramEncoding.Probability)]
     [InlineData(ChartHistogramEncoding.ProbabilityDensity)]
     public void ProbabilityRejectsASecondStackNormalization(ChartHistogramEncoding encoding) {
-        var chart = Chart.Create().Bars(b => b.Stacked()).AddHistogram("Probability", new[] { .25, .75 },
+        var chart = new Chart().Bars(b => b.Stacked()).Histogram("Probability", new[] { .25, .75 },
             ChartHistogramBinLayout.FromBoundaries(new[] { 0d, 1d }), encoding);
         chart.Series[0].NormalizedTo(100);
         Assert.Throws<InvalidOperationException>(() => Prepare(chart));
@@ -166,17 +166,17 @@ public sealed class HistogramNormalizationTests {
     [InlineData(ChartHistogramEncoding.Density, ChartHistogramEncoding.ProbabilityDensity)]
     public void StacksRejectIncompatibleHistogramUnitsInEitherSeriesOrder(ChartHistogramEncoding first, ChartHistogramEncoding second) {
         var layout = ChartHistogramBinLayout.FromBoundaries(new[] { 0d, 1d, 3d });
-        var chart = Chart.Create().Bars(b => b.Stacked()).AddHistogram("First", new[] { .25, 2d }, layout, first)
-            .AddHistogram("Second", new[] { .25, 2d }, layout, second);
+        var chart = new Chart().Bars(b => b.Stacked()).Histogram("First", new[] { .25, 2d }, layout, first)
+            .Histogram("Second", new[] { .25, 2d }, layout, second);
         Assert.Throws<InvalidOperationException>(() => Prepare(chart));
     }
 
     [Fact]
     public void CompatibleProbabilityStacksKeepEachSeriesOwnNormalizationAndRawCounts() {
         var layout = ChartHistogramBinLayout.FromBoundaries(new[] { 0d, 1d, 3d });
-        var chart = Chart.Create().Bars(b => b.Stacked())
-            .AddHistogram("First", new[] { .25, 2d }, layout, ChartHistogramEncoding.Probability)
-            .AddHistogram("Second", new[] { .25, .75, 2d }, layout, ChartHistogramEncoding.Probability);
+        var chart = new Chart().Bars(b => b.Stacked())
+            .Histogram("First", new[] { .25, 2d }, layout, ChartHistogramEncoding.Probability)
+            .Histogram("Second", new[] { .25, .75, 2d }, layout, ChartHistogramEncoding.Probability);
         Assert.All(chart.Series, series => Assert.Equal(1, series.HistogramBins.Sum(bin => bin.RenderedValue), 12));
         var prepared = Prepare(chart);
         Assert.Equal("0.5", Point(prepared, 1, 0).Metadata["data-cfx-base"]);

@@ -14,8 +14,8 @@ public static class HtmlChartLifecycleExamples {
         var name = Path.Combine(output, "graphite-" + (dark ? "dark" : "light") + "-chart-lifecycle");
         File.WriteAllText(name + ".html", CreatePage(dark));
         var preview = CreateChart(false, dark);
-        preview.SaveSvg(name + ".svg");
-        preview.SavePng(name + ".png");
+        preview.Save(name + ".svg");
+        preview.Save(name + ".png");
     }
 
     /// <summary>Creates an example with source-backed updates and explicit browser disposal/remounting.</summary>
@@ -48,7 +48,7 @@ public static class HtmlChartLifecycleExamples {
             mount.addEventListener('click',()=>{controller=ChartForgeXCharts.mount(chartRoot);update.disabled=false;dispose.hidden=false;mount.hidden=true;status.textContent='Chart mounted';});
             </script>
             """;
-        return initial.ToInteractiveHtmlPage(Configure).Replace("<section class=\"cfx-interactive-chart\"", "<div class='cfx-lifecycle-demo'>" + controls + "<section class=\"cfx-interactive-chart\"", StringComparison.Ordinal)
+        return initial.ToInteractiveHtml(Configure).Replace("<section class=\"cfx-interactive-chart\"", "<div class='cfx-lifecycle-demo'>" + controls + "<section class=\"cfx-interactive-chart\"", StringComparison.Ordinal)
             .Replace("</main>", "</div></main>", StringComparison.Ordinal).Replace("</head>", style + "</head>", StringComparison.Ordinal)
             .Replace("</body>", script + "</body>", StringComparison.Ordinal);
     }
@@ -61,10 +61,10 @@ public static class HtmlChartLifecycleExamples {
             .ObservationId(updated ? 0 : 1, new ChartObservationId("south"));
         var reference = ChartSeries.CreateLine(new ChartSeriesId("reference"), "Reference",
             new[] { new ChartPoint(0, 20), new ChartPoint(3, 20) });
-        var chart = Chart.Create().Size(800, 440).Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
+        var chart = new Chart().Size(800, 440).Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
             .Title("Measurements that keep their identity")
             .Subtitle("Select a bubble or mute Reference, then update the measurements")
             .XAxis(x => x.Bounds(0, 3)).YAxis(y => y.Bounds(0, 25)).Legend().DataLabels(false);
-        return updated ? chart.AddSeries(reference).AddSeries(samples) : chart.AddSeries(samples).AddSeries(reference);
+        return updated ? chart.Series(reference).Series(samples) : chart.Series(samples).Series(reference);
     }
 }

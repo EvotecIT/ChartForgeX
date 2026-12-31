@@ -6,8 +6,8 @@ public static class CombinedGaugeRecipe {
         var series = ChartSeries.CreateGauge(new ChartSeriesId("pressure"), "Pressure",
             new ChartGaugeValue(3.25, 2, 3, new[] { new ChartGaugeTarget(2.4, "Minimum"), new ChartGaugeTarget(2.8, "Target") }), ChartColor.FromHex("#176B88"))
             .ObservationId(0, new ChartObservationId("current"));
-        return Chart.Create().Size(compact ? 390 : 760, compact ? 360 : 440).Title("Pressure against operating bands")
-            .Theme(VisualTheme.Graphite()).ThemeMode(mode).Legend(false).AddSeries(series)
+        return new Chart().Size(compact ? 390 : 760, compact ? 360 : 440).Title("Pressure against operating bands")
+            .Theme(VisualTheme.Graphite()).ThemeMode(mode).Legend(false).Series(series)
             .ValueFormat(ChartValueFormat.Number("0.00' MPa'"))
             .Gauge(options => {
                 options.Form = ChartGaugeForm.ArcWithNeedle; options.StartAngleDegrees = 180; options.SweepAngleDegrees = 180;

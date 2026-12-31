@@ -7,7 +7,7 @@ using ChartForgeX.VisualArtifacts;
 namespace ChartForgeX.Topology;
 
 /// <summary>A detached topology presentation that adds script-free motion to resolved static geometry.</summary>
-public sealed class TopologyMotionPresentation : IStaticVisualSource {
+public sealed partial class TopologyMotionPresentation : IStaticVisualSource {
     private readonly PreparedTopology _basis;
     private readonly TopologyMotionOptions _motion;
     private readonly ResolvedTopologyMotionVisual _visual;
@@ -45,7 +45,7 @@ public sealed class TopologyMotionPresentation : IStaticVisualSource {
                 accessibility.Language, accessibility.IsDecorative,
                 new VisualSvgOptions(colorVariables: geometry.Options.SvgColorVariables,
                     linkTarget: geometry.Options.OpenLinksInNewTab ? VisualSvgLinkTarget.NewContext : VisualSvgLinkTarget.SameContext,
-                    responsive: geometry.Options.UseResponsiveSvg)) + "-" + _animation.PolicyIdentity;
+                    responsive: geometry.Options.ResponsiveSvg)) + "-" + _animation.PolicyIdentity;
         return _animation.Compose(StaticVisual.ToSvg(accessibility, prefix));
     }
 
@@ -53,7 +53,7 @@ public sealed class TopologyMotionPresentation : IStaticVisualSource {
     public string ToSvg(string idScope) => _animation.Compose(StaticVisual.ToSvg(
         new VisualSvgOptions(VisualSvgOptions.NamespaceFromExternalId(idScope), _basis.Geometry.Options.SvgColorVariables,
             _basis.Geometry.Options.OpenLinksInNewTab ? VisualSvgLinkTarget.NewContext : VisualSvgLinkTarget.SameContext,
-            responsive: _basis.Geometry.Options.UseResponsiveSvg)));
+            responsive: _basis.Geometry.Options.ResponsiveSvg)));
 
     /// <summary>Samples the same resolved route into a detached static scene without mutating the base scene.</summary>
     /// <param name="progress">Progress from zero to one. One retains the completed route for non-looping motion,
@@ -65,7 +65,7 @@ public sealed class TopologyMotionPresentation : IStaticVisualSource {
         return StaticVisual.WithScene(TopologyMotionSceneAdapter.Sample(StaticVisual.Scene, geometry, _visual, progress),
             new VisualSvgOptions(VisualSvgOptions.NamespaceFromExternalId(geometry.Options.IdScope),
                 geometry.Options.SvgColorVariables, geometry.Options.OpenLinksInNewTab
-                    ? VisualSvgLinkTarget.NewContext : VisualSvgLinkTarget.SameContext, responsive: geometry.Options.UseResponsiveSvg));
+                    ? VisualSvgLinkTarget.NewContext : VisualSvgLinkTarget.SameContext, responsive: geometry.Options.ResponsiveSvg));
     }
 
     /// <summary>Exports the configured progress sample as RGBA pixels.</summary>
@@ -79,11 +79,11 @@ public sealed class TopologyMotionPresentation : IStaticVisualSource {
     /// <summary>Exports the animated SVG inside an embeddable HTML wrapper.</summary>
     public string ToHtmlFragment() => "<div class=\"chartforgex-topology-motion\">" + ToSvg() + "</div>";
     /// <summary>Exports a complete HTML document containing the animated SVG.</summary>
-    public string ToHtmlPage() => VisualArtifactRendering.WrapSvgPage(_basis.Title ?? "Topology motion", ToSvg(), _basis.Language);
+    public string ToHtml() => VisualArtifactRendering.WrapSvgPage(_basis.Title ?? "Topology motion", ToSvg(), _basis.Language);
 
     /// <summary>Exports animated HTML after a caller-owned transformation of the trusted SVG presentation.</summary>
     /// <remarks>Use this to compose optional SVG decorators without coupling the Stories package to them.</remarks>
-    public string ToHtmlPage(Func<string, string> svgDecorator) {
+    public string ToHtml(Func<string, string> svgDecorator) {
         if (svgDecorator == null) throw new ArgumentNullException(nameof(svgDecorator));
         var svg = svgDecorator(ToSvg());
         if (string.IsNullOrWhiteSpace(svg)) throw new InvalidOperationException("The SVG decorator returned no presentation.");
@@ -93,7 +93,7 @@ public sealed class TopologyMotionPresentation : IStaticVisualSource {
     string IStaticVisualSource.RenderSvg(string idScope) => Sample(_motion.Progress).ToSvg(
         new VisualSvgOptions(VisualSvgOptions.NamespaceFromExternalId(idScope), _basis.Geometry.Options.SvgColorVariables,
             _basis.Geometry.Options.OpenLinksInNewTab ? VisualSvgLinkTarget.NewContext : VisualSvgLinkTarget.SameContext,
-            responsive: _basis.Geometry.Options.UseResponsiveSvg));
+            responsive: _basis.Geometry.Options.ResponsiveSvg));
     RgbaImage IStaticVisualSource.RenderRgba() => ToRgbaImage();
 
     private byte[] Encode(AnimatedRasterFormat format) {

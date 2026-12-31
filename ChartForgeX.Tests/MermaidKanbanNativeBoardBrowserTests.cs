@@ -17,7 +17,7 @@ public sealed class MermaidKanbanNativeBoardBrowserTests {
         var result = MermaidRenderer.Render(MermaidKanbanNativeBoardTests.Source, MermaidKanbanNativeBoardTests.Options(dark, width));
         Assert.False(result.HasErrors); var artifact = result.Artifact!;
         var svg = artifact.ToSvg(); var png = artifact.ToPng();
-        var html = artifact.ToHtmlPage(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.PreserveSize });
+        var html = artifact.ToHtml(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.PreserveSize });
         await using var session = await BrowserProofFonts.OpenAsync(html, width, 800);
         Assert.Equal(0, await session.Page.Locator("script, image, foreignObject").CountAsync());
         Assert.Equal(4, await session.Page.Locator("[data-cfx-role=topology-group-surface]").CountAsync());

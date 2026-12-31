@@ -34,7 +34,7 @@ public sealed partial class MermaidCommonNotationFidelityTests {
         var artifact = rendered.Artifact!;
         var svg = artifact.ToSvg();
         var png = artifact.ToPng();
-        var html = artifact.ToHtmlPage(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.PreserveSize });
+        var html = artifact.ToHtml(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.PreserveSize });
         await using var session = await BrowserProofFonts.OpenAsync(html, width, 720);
         InteractiveChartBrowser.AssertNoConsoleErrors(session);
         Assert.Equal(0, await session.Page.Locator("script").CountAsync());

@@ -14,12 +14,12 @@ namespace ChartForgeX.Tests;
 public sealed class GanttLanePointTests {
     private static readonly DateTime Day = new(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc);
 
-    private static Chart History(int width = 960) => Chart.Create().Title("Incidents and changes").Size(width, 420)
+    private static Chart History(int width = 960) => new Chart().Title("Incidents and changes").Size(width, 420)
         .StateCategories(new ChartStateCategory("critical", "Critical", ChartColor.FromHex("#d6336c")), new ChartStateCategory("change", "Change", ChartColor.FromHex("#4263eb"), ChartStatePattern.Outlined))
-        .AddLaneGroup("eu", "Europe").AddLaneGroup("dc", "Domain controllers", "eu").GanttLaneNow(Day.AddHours(30))
-        .AddGanttLane("DC1", new[] { ChartGanttLaneItem.At(Day.AddHours(3), "change", "Firmware", "By operations"), new ChartGanttLaneItem(Day.AddHours(8), Day.AddHours(16), "critical", "Replication") },
+        .LaneGroup("eu", "Europe").LaneGroup("dc", "Domain controllers", "eu").GanttLaneNow(Day.AddHours(30))
+        .GanttLane("DC1", new[] { ChartGanttLaneItem.At(Day.AddHours(3), "change", "Firmware", "By operations"), new ChartGanttLaneItem(Day.AddHours(8), Day.AddHours(16), "critical", "Replication") },
             "dc", id: new ChartSeriesId("dc1"))
-        .AddGanttLane("DC2", new[] { ChartGanttLaneItem.At(Day, "change"), ChartGanttLaneItem.At(Day.AddHours(30), "change") }, "dc", id: new ChartSeriesId("dc2"));
+        .GanttLane("DC2", new[] { ChartGanttLaneItem.At(Day, "change"), ChartGanttLaneItem.At(Day.AddHours(30), "change") }, "dc", id: new ChartSeriesId("dc2"));
 
     private static XElement[] Items(string svg) => XDocument.Parse(svg).Descendants().Where(node => (string?)node.Attribute("data-cfx-role") == "gantt-lane-item").ToArray();
 
@@ -27,8 +27,8 @@ public sealed class GanttLanePointTests {
     [InlineData("#0000001A", "#000000")] // a tenth of black on a light card is pale
     [InlineData("#000000", "#FFFFFF")]
     public void TheArrowOfAnOpenItemIsReadableOnATranslucentColour(string color, string ink) {
-        var svg = Chart.Create().Size(600, 200).StateCategories(new ChartStateCategory("busy", "Busy", ChartColor.FromHex(color)))
-            .AddGanttLane("DC1", new[] { new ChartGanttLaneItem(Day, null, "busy") }).GanttLaneNow(Day.AddHours(5)).ToSvg();
+        var svg = new Chart().Size(600, 200).StateCategories(new ChartStateCategory("busy", "Busy", ChartColor.FromHex(color)))
+            .GanttLane("DC1", new[] { new ChartGanttLaneItem(Day, null, "busy") }).GanttLaneNow(Day.AddHours(5)).ToSvg();
         var arrow = Assert.Single(XDocument.Parse(svg).Descendants(), node => (string?)node.Attribute("data-cfx-role") == "gantt-lane-open-end");
         Assert.Equal(ink, (string?)arrow.Attribute("stroke"));
     }
@@ -85,8 +85,8 @@ public sealed class GanttLanePointTests {
     // Beside tasks the diamond on the first instant has the same room as in lanes alone.
     [Fact]
     public void APointOnTheFirstInstantStaysWholeBesideTasks() {
-        var chart = Chart.Create().Size(800, 300).AddGanttLane("Changes", new[] { ChartGanttLaneItem.At(Day, "change") })
-            .AddGanttTask("Patch", Day.AddDays(2), Day.AddDays(4));
+        var chart = new Chart().Size(800, 300).GanttLane("Changes", new[] { ChartGanttLaneItem.At(Day, "change") })
+            .GanttTask("Patch", Day.AddDays(2), Day.AddDays(4));
         var svg = XDocument.Parse(chart.ToSvg());
         var plot = chart.PrepareNamingTimeZoneOnce().Scene.Regions.Single(region => region.Id == "schedule-plot").Bounds;
         var shape = svg.Descendants().First(node => (string?)node.Attribute("data-cfx-role") == "gantt-lane-item-shape");
@@ -97,7 +97,7 @@ public sealed class GanttLanePointTests {
     [BrowserFact]
     public async Task EditingMovesAPointButNeverStretchesIt() {
         if (!Enabled) return;
-        var html = History(760).ToInteractiveHtmlPage(options => { options.ScheduleEditing.Enabled = true; options.ScheduleEditing.SnapMinutes = 60; });
+        var html = History(760).ToInteractiveHtml(options => { options.ScheduleEditing.Enabled = true; options.ScheduleEditing.SnapMinutes = 60; });
         await using var session = await OpenAsync(html, 820, 520);
         var page = session.Page;
         await page.EvaluateAsync("()=>{window.editor=ChartForgeXCharts.get(document.querySelector('.cfx-interactive-chart'));window.first=()=>{const item=editor.getScheduleState().lanes.find(lane=>lane.id==='dc1').items.find(item=>item.source===0);return [item.start,item.end];};}");
@@ -125,7 +125,7 @@ public sealed class GanttLanePointTests {
     [BrowserFact]
     public async Task APointsTooltipNamesItsTimeOnce() {
         if (!Enabled) return;
-        await using var session = await OpenAsync(History(760).ToInteractiveHtmlPage(), 820, 520);
+        await using var session = await OpenAsync(History(760).ToInteractiveHtml(), 820, 520);
         await session.Page.Locator("[data-cfx-role=\"gantt-lane-item\"][data-cfx-lane-id=\"dc1\"][data-cfx-point=\"0\"] [data-cfx-role=\"gantt-lane-item-shape\"]").First.HoverAsync();
         var tooltip = await session.Page.Locator(".cfx-tooltip").First.InnerTextAsync();
         Assert.Equal(2, tooltip.Split("2026-12-01").Length);
@@ -138,9 +138,9 @@ public sealed class GanttLanePointTests {
     [BrowserFact]
     public async Task ASmallPointFollowsThePointerAndDisappearsOutsideThePlot() {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(760, 220).StateCategories(new ChartStateCategory("change", "Change", ChartColor.FromHex("#4263eb")));
-        for (var lane = 0; lane < 14; lane++) chart.AddGanttLane("DC" + lane, new[] { ChartGanttLaneItem.At(Day.AddHours(12), "change"), new ChartGanttLaneItem(Day.AddHours(20), Day.AddHours(24), "change"), ChartGanttLaneItem.At(Day, "change") }, id: new ChartSeriesId("dc" + lane));
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => { options.ScheduleEditing.Enabled = true; options.ScheduleEditing.SnapMinutes = 1; }), 820, 400);
+        var chart = new Chart().Size(760, 220).StateCategories(new ChartStateCategory("change", "Change", ChartColor.FromHex("#4263eb")));
+        for (var lane = 0; lane < 14; lane++) chart.GanttLane("DC" + lane, new[] { ChartGanttLaneItem.At(Day.AddHours(12), "change"), new ChartGanttLaneItem(Day.AddHours(20), Day.AddHours(24), "change"), ChartGanttLaneItem.At(Day, "change") }, id: new ChartSeriesId("dc" + lane));
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => { options.ScheduleEditing.Enabled = true; options.ScheduleEditing.SnapMinutes = 1; }), 820, 400);
         var page = session.Page;
         var shape = page.Locator("[data-cfx-role=\"gantt-lane-item\"][data-cfx-lane-id=\"dc3\"][data-cfx-point=\"0\"] [data-cfx-role=\"gantt-lane-item-shape\"]").First;
         var box = await shape.BoundingBoxAsync();

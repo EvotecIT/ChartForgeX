@@ -57,7 +57,7 @@ public sealed class InteractiveBundleTests {
         Assert.True(bytes.Length <= rawBudget, $"{runtime}/{features}: {bytes.Length} raw bytes exceeds {rawBudget}.");
         Assert.True(output.Length <= gzipBudget, $"{runtime}/{features}: {output.Length} gzip bytes exceeds {gzipBudget}.");
 
-        var page = Chart.Create().AddLine("Requests", ChartPoints.FromValues(2, 7, 4)).ToInteractiveHtmlPage(options => {
+        var page = new Chart().Line("Requests", ChartPoints.FromValues(2, 7, 4)).ToInteractiveHtml(options => {
             options.Runtime = runtime;
             options.Interaction.Features = features;
         });
@@ -92,23 +92,23 @@ public sealed class InteractiveBundleTests {
         Assert.True(output.Length <= gzipBudget, $"{name}: {output.Length} gzip bytes exceeds {gzipBudget}.");
         Assert.DoesNotContain(asset.Content, HtmlInteractiveAssetFiles.ChartScript.Content);
 
-        var line = Chart.Create().AddLine("Requests", ChartPoints.FromValues(2, 7, 4));
-        var core = line.ToInteractiveHtmlPage(options => {
+        var line = new Chart().Line("Requests", ChartPoints.FromValues(2, 7, 4));
+        var core = line.ToInteractiveHtml(options => {
             options.Runtime = HtmlChartRuntime.Standalone;
             options.Interaction.Features = ChartInteractionFeatures.Tooltips;
         });
         Assert.DoesNotContain("data-cfx-feature=", core);
-        var declared = name == "shared-legend" ? new[] { line }.ToInteractiveHtmlDashboardPage(options => options.SharedLegend = true)
-            : (name == "hierarchy" ? Chart.Create().AddTreemap("Spend", new[] { new ChartHierarchyItem("ops", "Ops", value: 3), new ChartHierarchyItem("dev", "Dev", value: 5) })
-                : name == "drilldown" ? Chart.Create().XLabels("Mon", "Tue", "Wed").AddLine("Requests", ChartPoints.FromValues(2, 7, 4))
+        var declared = name == "shared-legend" ? new[] { line }.ToInteractiveHtmlDashboard(options => options.SharedLegend = true)
+            : (name == "hierarchy" ? new Chart().Treemap("Spend", new[] { new ChartHierarchyItem("ops", "Ops", value: 3), new ChartHierarchyItem("dev", "Dev", value: 5) })
+                : name == "drilldown" ? new Chart().XLabels("Mon", "Tue", "Wed").Line("Requests", ChartPoints.FromValues(2, 7, 4))
                 : name == "schedule" ? LaneGroupTests.SiteServiceHosts() : name == "schedule-edit" ? ScheduleEditStateTests.Plan() : line)
-            .ToInteractiveHtmlPage(options => {
+            .ToInteractiveHtml(options => {
                 options.Interaction.Enable(ChartInteractionFeatures.Export);
                 options.IncludeContextMenu = name == "data";
                 options.Motion.Enabled = name == "motion";
                 if (name == "sonification") options.Interaction.Enable(ChartInteractionFeatures.Sonification);
                 options.ScheduleEditing.Enabled = name == "schedule-edit";
-                if (name == "drilldown") options.Drilldown.AddOnDemand("Tue");
+                if (name == "drilldown") options.Drilldown.OnDemand("Tue");
             });
         Assert.Contains("data-cfx-feature=\"" + name + "\"", declared);
         Assert.Contains(asset.Content, declared);
@@ -123,8 +123,8 @@ public sealed class InteractiveBundleTests {
         using (var gzip = new GZipStream(output, CompressionLevel.Optimal, leaveOpen: true)) gzip.Write(bytes);
         Assert.True(bytes.Length <= 43 * 1024, $"diagram: {bytes.Length} raw bytes exceeds the budget.");
         Assert.True(output.Length <= 13 * 1024, $"diagram: {output.Length} gzip bytes exceeds the budget.");
-        Assert.Contains(HtmlDiagramAssets.Script, FlowRecipe.Create().ToInteractiveHtmlPage());
-        Assert.DoesNotContain("ChartForgeX.diagramInteraction", Chart.Create().AddLine("Requests", ChartPoints.FromValues(2, 7, 4)).ToInteractiveHtmlPage());
+        Assert.Contains(HtmlDiagramAssets.Script, FlowRecipe.Create().ToInteractiveHtml());
+        Assert.DoesNotContain("ChartForgeX.diagramInteraction", new Chart().Line("Requests", ChartPoints.FromValues(2, 7, 4)).ToInteractiveHtml());
     }
 
     // Topology and graph Explorer pages inline their own runtimes, so each gets a budget that makes growth a deliberate change.
@@ -133,10 +133,10 @@ public sealed class InteractiveBundleTests {
     [InlineData("topology", 104 * 1024, 30 * 1024)]
     [InlineData("explorer", 256 * 1024, 78 * 1024)]
     public void TopologyAndExplorerRuntimesFitRawAndGzipBudgetsAsShipped(string runtime, int rawBudget, int gzipBudget) {
-        var topology = TopologyChart.Create().Id("budget").AddAutoNode("a", "Edge").AddAutoNode("b", "Core").AddEdge("a-b", "a", "b");
+        var topology = new TopologyChart().Id("budget").Node("a", "Edge").Node("b", "Core").Edge("a-b", "a", "b");
         var (script, page) = runtime == "topology"
-            ? (HtmlInteractiveTopologyRenderer.Script(), topology.ToInteractiveHtmlPage())
-            : (HtmlGraphExplorerRenderer.Script, topology.ToGraphExplorerHtmlPage());
+            ? (HtmlInteractiveTopologyRenderer.Script(), topology.ToInteractiveHtml())
+            : (HtmlGraphExplorerRenderer.Script, topology.ToGraphExplorerHtml());
         var bytes = Encoding.UTF8.GetBytes(script);
         using var output = new MemoryStream();
         using (var gzip = new GZipStream(output, CompressionLevel.Optimal, leaveOpen: true)) gzip.Write(bytes);
@@ -147,7 +147,7 @@ public sealed class InteractiveBundleTests {
 
     [Fact]
     public void ExternalPagesNameFeatureBundlesForLazyLoadingInsteadOfEmbeddingThem() {
-        var page = Chart.Create().AddLine("Requests", ChartPoints.FromValues(2, 7, 4)).ToInteractiveHtmlPage(options => {
+        var page = new Chart().Line("Requests", ChartPoints.FromValues(2, 7, 4)).ToInteractiveHtml(options => {
             options.IncludeContextMenu = true;
             options.ExternalAssets = new HtmlAssetReferences("assets");
         });
@@ -162,9 +162,9 @@ public sealed class InteractiveBundleTests {
 
     [Fact]
     public void ExternalReferencesAndFragmentsUseTheSameDeclaredRuntime() {
-        var chart = Chart.Create().AddLine("Requests", ChartPoints.FromValues(2, 7, 4));
+        var chart = new Chart().Line("Requests", ChartPoints.FromValues(2, 7, 4));
         var core = HtmlInteractiveAssetFiles.ChartScriptFor(HtmlChartRuntime.Standalone, ChartInteractionFeatures.Tooltips);
-        var page = chart.ToInteractiveHtmlPage(options => {
+        var page = chart.ToInteractiveHtml(options => {
             options.Runtime = HtmlChartRuntime.Standalone;
             options.Interaction.Features = ChartInteractionFeatures.Tooltips;
             options.ExternalAssets = new HtmlAssetReferences("assets");
@@ -194,7 +194,7 @@ public sealed class InteractiveBundleTests {
         var shared = new HtmlChartInteractionOptions();
         Configure(shared);
         var assets = HtmlInteractiveAssetFiles.Charts(chart, shared);
-        var page = chart.ToInteractiveHtmlPage(Configure);
+        var page = chart.ToInteractiveHtml(Configure);
         var feature = assets.Single(file => file.FileName.StartsWith("cfx-feature-schedule-edit.", StringComparison.Ordinal));
         Assert.Contains("assets/" + HtmlInteractiveAssetFiles.ChartScript.FileName, page);
         Assert.Contains("assets/" + feature.FileName, page);
@@ -211,10 +211,10 @@ public sealed class InteractiveBundleTests {
     [InlineData(true)]
     public async Task SavedStandalonePageRunsDeclaredInteractionsWithNetworkBlocked(bool review) {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(600, 360).XLabels("Mon", "Tue", "Wed")
-            .AddLine("Requests", ChartPoints.FromValues(2, 7, 4))
-            .AddLine("Previous", ChartPoints.FromValues(1, 3, 2));
-        var html = chart.ToInteractiveHtmlPage(options => {
+        var chart = new Chart().Size(600, 360).XLabels("Mon", "Tue", "Wed")
+            .Line("Requests", ChartPoints.FromValues(2, 7, 4))
+            .Line("Previous", ChartPoints.FromValues(1, 3, 2));
+        var html = chart.ToInteractiveHtml(options => {
             options.Runtime = HtmlChartRuntime.Standalone;
             options.Interaction.Features = review ? ChartInteractionFeatures.ReportReview : ChartInteractionFeatures.Tooltips;
             options.TextPresentation = HtmlChartTextPresentation.Browser;
@@ -240,10 +240,10 @@ public sealed class InteractiveBundleTests {
     }
 
     private static Task<HtmlBrowserSession> OpenCoreReaderAsync() {
-        var html = Chart.Create().Size(600, 360).XLabels("Mon", "Tue", "Wed")
-            .AddLine("Requests", ChartPoints.FromValues(2, 7, 4))
-            .AddLine("Previous", ChartPoints.FromValues(1, 3, 2))
-            .ToInteractiveHtmlPage(options => {
+        var html = new Chart().Size(600, 360).XLabels("Mon", "Tue", "Wed")
+            .Line("Requests", ChartPoints.FromValues(2, 7, 4))
+            .Line("Previous", ChartPoints.FromValues(1, 3, 2))
+            .ToInteractiveHtml(options => {
                 options.Runtime = HtmlChartRuntime.Standalone;
                 options.Interaction.Features = ChartInteractionFeatures.Tooltips | ChartInteractionFeatures.KeyboardNavigation | ChartInteractionFeatures.Crosshair;
                 options.TextPresentation = HtmlChartTextPresentation.Browser;
@@ -328,7 +328,7 @@ public sealed class InteractiveBundleTests {
     [BrowserFact]
     public async Task MixedFragmentRuntimesUpgradeReadersAndKeepOneOwnerPerRoot() {
         if (!Enabled) return;
-        var html = Chart.Create().Size(600, 360).AddLine("Requests", ChartPoints.FromValues(2, 7, 4))
+        var html = new Chart().Size(600, 360).Line("Requests", ChartPoints.FromValues(2, 7, 4))
             .ToInteractiveHtmlFragment(options => {
                 options.Runtime = HtmlChartRuntime.Standalone;
                 options.Interaction.Features = ChartInteractionFeatures.Tooltips;

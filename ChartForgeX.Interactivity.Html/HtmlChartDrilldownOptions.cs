@@ -46,7 +46,7 @@ public sealed class HtmlChartDrilldownOptions {
     /// <param name="category">The exact text of a label on the chart's category axis.</param>
     /// <param name="label">The breadcrumb label. Null uses the category.</param>
     /// <returns>The current options.</returns>
-    public HtmlChartDrilldownOptions AddOnDemand(string category, string? label = null) {
+    public HtmlChartDrilldownOptions OnDemand(string category, string? label = null) {
         _targets.Add(new HtmlChartDrilldownTarget(NextId(category), category, label, null, null));
         return this;
     }

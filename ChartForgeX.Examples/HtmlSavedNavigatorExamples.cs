@@ -12,14 +12,14 @@ public static class HtmlSavedNavigatorExamples {
         var first = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
         var readings = Enumerable.Range(0, 24 * 90).Select(hour => new ChartPoint(first.AddHours(hour),
             120 + 40 * Math.Sin(hour / 24.0 * Math.PI * 2) + 25 * Math.Sin(hour / 700.0))).ToArray();
-        var chart = Chart.Create().Size(900, 440).Title("Domain controller replication latency")
+        var chart = new Chart().Size(900, 440).Title("Domain controller replication latency")
             .Subtitle("Hourly readings for one quarter; use the range controls below the chart")
             .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
             .XAxis(x => x.TimeScale()).YAxis(y => y.Bounds(0, 220).Title("Latency (ms)")).DataLabels(false)
-            .AddLine("Latency", readings);
+            .Line("Latency", readings);
         var issues = HtmlChartXNavigationSupport.DiagnoseStandalone(chart);
         if (issues.Count != 0) throw new InvalidOperationException("The saved navigator example must be supported: " + string.Join("; ", issues));
-        return chart.ToInteractiveHtmlPage(options => {
+        return chart.ToInteractiveHtml(options => {
             options.Runtime = HtmlChartRuntime.Standalone;
             options.Interaction.Features = ChartInteractionFeatures.Tooltips | ChartInteractionFeatures.KeyboardNavigation
                 | ChartInteractionFeatures.Crosshair | ChartInteractionFeatures.Export;

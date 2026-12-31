@@ -560,24 +560,6 @@ public enum TopologyLegendItemKind {
 }
 
 /// <summary>
-/// Describes topology severity for legends and future adapters.
-/// </summary>
-public enum TopologySeverity {
-    /// <summary>No severity.</summary>
-    None,
-    /// <summary>Informational severity.</summary>
-    Info,
-    /// <summary>Low severity.</summary>
-    Low,
-    /// <summary>Medium severity.</summary>
-    Medium,
-    /// <summary>High severity.</summary>
-    High,
-    /// <summary>Critical severity.</summary>
-    Critical
-}
-
-/// <summary>
 /// Describes reusable SVG marker kinds.
 /// </summary>
 public enum TopologyMarkerKind {

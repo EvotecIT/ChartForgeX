@@ -37,10 +37,10 @@ public sealed class ChartTypographyV2Tests {
     [InlineData(ChartSeriesKind.ProgressRing)]
     [InlineData(ChartSeriesKind.LayeredRadial)]
     public void RadialCentresUseTheSharedRadiusScaleAndKeepAuthoredTypography(ChartSeriesKind kind) {
-        var chart = Chart.Create().Size(600, 600).ShowHeader(false).Legend(false).DataLabels();
-        if (kind == ChartSeriesKind.Donut) chart.AddDonut("Done", new[] { new ChartPoint(1, 25), new ChartPoint(2, 75) });
-        else if (kind == ChartSeriesKind.ProgressRing) chart.AddProgressRing("Done", new[] { new ChartPoint(1, 75) });
-        else chart.AddLayeredRadial("Done", new[] { ChartRadialLayer.Create("Progress", 75).RadiusRatio(1).StrokeRatio(.12) });
+        var chart = new Chart().Size(600, 600).ShowHeader(false).Legend(false).DataLabels();
+        if (kind == ChartSeriesKind.Donut) chart.Donut("Done", new[] { new ChartPoint(1, 25), new ChartPoint(2, 75) });
+        else if (kind == ChartSeriesKind.ProgressRing) chart.ProgressRing("Done", new[] { new ChartPoint(1, 75) });
+        else chart.LayeredRadial("Done", new[] { ChartRadialLayer.Create("Progress", 75).RadiusRatio(1).StrokeRatio(.12) });
         var role = kind == ChartSeriesKind.Donut ? "donut-total-label" : kind == ChartSeriesKind.ProgressRing ? "progress-ring-value" : "layered-radial-value";
         var captionRole = kind == ChartSeriesKind.Donut ? "donut-title" : kind == ChartSeriesKind.ProgressRing ? "progress-ring-title" : "layered-radial-title";
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
@@ -60,8 +60,8 @@ public sealed class ChartTypographyV2Tests {
     [InlineData(ThemeMode.Light)]
     [InlineData(ThemeMode.Dark)]
     public void PublicChartPaintsSemanticWeightsAndKeepsAuthoredWeights(ThemeMode mode) {
-        var chart = Chart.Create().Size(800, 520).Theme(VisualTheme.Graphite()).ThemeMode(mode).Title("Typography")
-            .XLabels("First", "Second").AddPie("Allocation", new[] { new ChartPoint(1, 40), new ChartPoint(2, 60) });
+        var chart = new Chart().Size(800, 520).Theme(VisualTheme.Graphite()).ThemeMode(mode).Title("Typography")
+            .XLabels("First", "Second").Pie("Allocation", new[] { new ChartPoint(1, 40), new ChartPoint(2, 60) });
         var document = XDocument.Parse(chart.ToSvg());
         var text = document.Descendants().Where(element => element.Name.LocalName == "text").ToArray();
         Assert.Equal("600", text.Single(element => element.Value == "Typography").Attribute("font-weight")!.Value);
@@ -99,9 +99,9 @@ public sealed class ChartTypographyV2Tests {
     [InlineData(ThemeMode.Light)]
     [InlineData(ThemeMode.Dark)]
     public void SubMinimumAuthoredChartTextIsHiddenButItsSemanticTitleSurvives(ThemeMode mode) {
-        var chart = Chart.Create().Size(390, 320).Theme(VisualTheme.Graphite()).ThemeMode(mode)
+        var chart = new Chart().Size(390, 320).Theme(VisualTheme.Graphite()).ThemeMode(mode)
             .Title("Revenue forecast").TitleStyle(style => style.FontSize = 9)
-            .AddLine("Revenue", new[] { new ChartPoint(1, 12), new ChartPoint(2, 18) });
+            .Line("Revenue", new[] { new ChartPoint(1, 12), new ChartPoint(2, 18) });
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         var document = XDocument.Parse(prepared.ToSvg());
         var text = document.Descendants().Where(element => element.Name.LocalName == "text").ToArray();

@@ -76,8 +76,8 @@ public sealed partial class MermaidSequenceRectNumberingTests {
     [InlineData(false)]
     [InlineData(true)]
     public void NativeBackgroundOptionPreservesNullDefaultsAndTypedSnapshotIsolation(bool dark) {
-        var sequence = SequenceArtifact.Create("native-rect").AddParticipant("A").AddParticipant("B").AddMessage("A", "B", "Message")
-            .AddBlock(SequenceArtifactBlockKind.Rect, "Native highlight", 0, 0);
+        var sequence = new SequenceArtifact("native-rect").Participant("A").Participant("B").Message("A", "B", "Message")
+            .Block(SequenceArtifactBlockKind.Rect, "Native highlight", 0, 0);
         sequence.ThemeMode = dark ? ThemeMode.Dark : ThemeMode.Light;
         Assert.Null(sequence.Blocks[0].BackgroundColor);
         var baseline = sequence.ToSvg();

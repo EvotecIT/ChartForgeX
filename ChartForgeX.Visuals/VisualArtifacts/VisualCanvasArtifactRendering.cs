@@ -11,7 +11,7 @@ public static class VisualCanvasArtifactRendering {
     public static VisualArtifact ToVisualArtifact(this VisualCanvas canvas, string? id = null,
         VisualArtifactSourceLanguage sourceLanguage = VisualArtifactSourceLanguage.Native) {
         if (canvas == null) throw new ArgumentNullException(nameof(canvas));
-        var artifact = VisualArtifact.Create(string.IsNullOrWhiteSpace(id) ? "visual-canvas" : id!.Trim(),
+        var artifact = new VisualArtifact(string.IsNullOrWhiteSpace(id) ? "visual-canvas" : id!.Trim(),
             VisualArtifactKind.VisualCanvas, canvas);
         artifact.SourceLanguage = sourceLanguage;
         artifact.Title = canvas.Title;

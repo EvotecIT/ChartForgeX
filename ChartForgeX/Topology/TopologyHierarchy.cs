@@ -229,7 +229,7 @@ public sealed class TopologyTeamOptions {
 /// </summary>
 public static class TopologyHierarchyExtensions {
     /// <summary>Adds parent-child hierarchy items to a topology chart.</summary>
-    public static TopologyChart AddHierarchy(this TopologyChart chart, IEnumerable<TopologyHierarchyItem> items, TopologyHierarchyOptions? options = null) {
+    public static TopologyChart Hierarchy(this TopologyChart chart, IEnumerable<TopologyHierarchyItem> items, TopologyHierarchyOptions? options = null) {
         if (chart == null) throw new ArgumentNullException(nameof(chart));
         if (items == null) throw new ArgumentNullException(nameof(items));
         options ??= new TopologyHierarchyOptions();
@@ -254,7 +254,7 @@ public static class TopologyHierarchyExtensions {
 
         foreach (var item in visible) {
             if (!existing.Add(item.Id)) throw new ArgumentException("Topology node '" + item.Id + "' already exists.", nameof(items));
-            chart.AddAutoNode(item.Id, item.Label, item.Kind, item.Status, item.GroupId, item.Subtitle, width: item.Width ?? options.NodeWidth, height: item.Height ?? options.NodeHeight, symbol: item.Symbol, color: item.Color, iconId: item.IconId);
+            chart.Node(item.Id, item.Label, n => n.Kind(item.Kind).Status(item.Status).GroupId(item.GroupId).Subtitle(item.Subtitle).Width(item.Width ?? options.NodeWidth).Height(item.Height ?? options.NodeHeight).Symbol(item.Symbol).IconId(item.IconId).Color(item.Color));
             var node = chart.Nodes[chart.Nodes.Count - 1];
             node.BackgroundColor = item.BackgroundColor;
             node.Artwork = item.Artwork?.Clone();
@@ -272,9 +272,7 @@ public static class TopologyHierarchyExtensions {
 
         foreach (var item in visible) {
             if (string.IsNullOrWhiteSpace(item.ParentId) || !visibleIds.Contains(item.ParentId!)) continue;
-            chart.AddEdge(EdgeId(options.EdgeIdPrefix, item.ParentId!, item.Id), item.ParentId!, item.Id,
-                label: item.ParentEdgeLabel, kind: options.EdgeKind, status: item.ParentEdgeStatus ?? options.EdgeStatus,
-                direction: options.EdgeDirection, routing: options.EdgeRouting);
+            chart.Edge(EdgeId(options.EdgeIdPrefix, item.ParentId!, item.Id), item.ParentId!, item.Id, item.ParentEdgeLabel, n => n.Kind(options.EdgeKind).Status(item.ParentEdgeStatus ?? options.EdgeStatus).Direction(options.EdgeDirection).Routing(options.EdgeRouting));
             var edge = chart.Edges[chart.Edges.Count - 1];
             ApplyHierarchyPorts(edge, options.LayoutDirection, options.ApplyLayeredLayout);
             edge.Metadata["hierarchy.relationship"] = "parent-child";
@@ -285,7 +283,7 @@ public static class TopologyHierarchyExtensions {
     }
 
     /// <summary>Adds a reusable team or org diagram to a topology chart.</summary>
-    public static TopologyChart AddTeam(this TopologyChart chart, string teamId, string teamLabel, IEnumerable<TopologyTeamMember> members, TopologyTeamOptions? options = null) {
+    public static TopologyChart Team(this TopologyChart chart, string teamId, string teamLabel, IEnumerable<TopologyTeamMember> members, TopologyTeamOptions? options = null) {
         if (members == null) throw new ArgumentNullException(nameof(members));
         options ??= new TopologyTeamOptions();
         ValidateOptions(options);
@@ -299,7 +297,7 @@ public static class TopologyHierarchyExtensions {
             hierarchy.Add(item);
         }
 
-        return chart.AddHierarchy(hierarchy, new TopologyHierarchyOptions { MinLevel = options.MinLevel, MaxLevel = options.MaxLevel, IncludeAncestorContext = options.IncludeAncestorContext, NodeDisplayMode = options.NodeDisplayMode, LayoutDirection = options.LayoutDirection, LayoutPolicy = options.LayoutPolicy, EdgeKind = options.EdgeKind, EdgeStatus = TopologyHealthStatus.Healthy, EdgeDirection = VisualLinkDirection.Forward, NodeWidth = 164, NodeHeight = 64 });
+        return chart.Hierarchy(hierarchy, new TopologyHierarchyOptions { MinLevel = options.MinLevel, MaxLevel = options.MaxLevel, IncludeAncestorContext = options.IncludeAncestorContext, NodeDisplayMode = options.NodeDisplayMode, LayoutDirection = options.LayoutDirection, LayoutPolicy = options.LayoutPolicy, EdgeKind = options.EdgeKind, EdgeStatus = TopologyHealthStatus.Healthy, EdgeDirection = VisualLinkDirection.Forward, NodeWidth = 164, NodeHeight = 64 });
     }
 
     private static void ValidateOptions(TopologyHierarchyOptions options) {

@@ -112,11 +112,11 @@ public sealed class TopologyReplicationBudgetTests {
     }
 
     private static int Crossings(TopologyEdgeRouting routing, double middleX, double middleY) {
-        var chart = TopologyChart.Create().Id("crossing").Viewport(new TopologyViewport(600, 240, 0)).Legend((TopologyLegend?)null)
-            .AddNode("a", "A", 10, 80, width: 60, height: 40)
-            .AddNode("b", "B", middleX, middleY, width: 60, height: 40)
-            .AddNode("c", "C", 530, 80, width: 60, height: 40)
-            .AddEdge("a-c", "a", "c", routing: routing);
+        var chart = new TopologyChart().Id("crossing").Viewport(new TopologyViewport(600, 240, 0)).Legend((TopologyLegend?)null)
+            .Node("a", "A", 10, 80, n => n.Width(60).Height(40))
+            .Node("b", "B", middleX, middleY, n => n.Width(60).Height(40))
+            .Node("c", "C", 530, 80, n => n.Width(60).Height(40))
+            .Edge("a-c", "a", "c", n => n.Routing(routing));
         return ReplicationTopologyFixture.NodeCardCrossings(chart.Prepare(new TopologyRenderOptions { ReadableDenseLayout = true, IncludeLegend = false }).Analyze());
     }
 

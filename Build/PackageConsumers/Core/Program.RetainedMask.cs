@@ -7,8 +7,8 @@ using ChartForgeX.VisualArtifacts;
 
 internal static partial class Program {
     private static void RetainedMaskContracts() {
-        var model = SequenceArtifact.Create("package-retained-mask").Width(320).Height(500)
-            .AddParticipant("A", "Review").AddParticipant("B", "Archive").AddMessage("A", "B", "Save");
+        var model = new SequenceArtifact("package-retained-mask").Width(320).Height(500)
+            .Participant("A", "Review").Participant("B", "Archive").Message("A", "B", "Save");
         model.Participants[0].Href = "#guide";
         var source = model.Prepare(new VisualRenderContext(new VisualLayoutOptions(new VisualSize(320, 500), 20)));
         var pixels = Enumerable.Repeat((byte)255, 320 * 500 * 4).ToArray();

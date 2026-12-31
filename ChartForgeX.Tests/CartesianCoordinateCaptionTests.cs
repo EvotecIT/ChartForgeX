@@ -12,7 +12,7 @@ public sealed class CartesianCoordinateCaptionTests {
     [InlineData(1e-10, -1e-12, "1E-10", "-1E-12")]
     [InlineData(.10000000000000002, .10000000000000003, "0.10000000000000002", "0.10000000000000003")]
     public void HumanCoordinateCaptionsKeepReadableRoundtripValuesAndCompleteSourceFacts(double x, double y, string exactX, string exactY) {
-        var chart = Chart.Create().AddScatter("Reading", new[] { new ChartPoint(x, y) });
+        var chart = new Chart().Scatter("Reading", new[] { new ChartPoint(x, y) });
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         var group = prepared.Scene.Nodes.OfType<VisualSceneGroup>().Single(node => node.Role == "point");
         var description = group.Metadata["aria-label"];

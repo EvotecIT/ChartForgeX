@@ -21,10 +21,10 @@ public sealed partial class StaticExportNativeFontBrowserTests {
         var label = fixture.StartsWith("bitmap", StringComparison.Ordinal) ? "A" : "😀";
         var chart = HtmlNativeLineInkTests.Model(fixture).Axes(false).ShowHeader(false).Legend(owner == "legend");
         chart.ClearSeries();
-        if (owner == "word") chart.AddWordCloud(label, new[] { new ChartWordCloudItem(label, 100) });
+        if (owner == "word") chart.WordCloud(label, new[] { new ChartWordCloudItem(label, 100) });
         else {
-            chart.AddLine(label, new[] { new ChartPoint(1, 2), new ChartPoint(2, 4) });
-            if (owner == "annotation") chart.AddAnnotation(new ChartAnnotation(ChartAnnotationKind.HorizontalBand,
+            chart.Line(label, new[] { new ChartPoint(1, 2), new ChartPoint(2, 4) });
+            if (owner == "annotation") chart.Annotation(new ChartAnnotation(ChartAnnotationKind.HorizontalBand,
                 2, 3, label, ChartColor.FromHex("#ef4444"), 0));
         }
         var selector = owner switch {
@@ -96,7 +96,7 @@ public sealed partial class StaticExportNativeFontBrowserTests {
         var label = fixture.StartsWith("bitmap", StringComparison.Ordinal) ? "A" : "😀";
         var chart = HtmlNativeLineInkTests.Model(fixture).Axes(false).ShowHeader(false).Legend(false).DataLabels();
         chart.ClearSeries();
-        chart.AddSunburst("Items", new[] { new ChartHierarchyItem("root", label),
+        chart.Sunburst("Items", new[] { new ChartHierarchyItem("root", label),
             new ChartHierarchyItem("a", label, "root", 60), new ChartHierarchyItem("b", label, "root", 40) });
         await using var session = await OpenAsync(OwnedPage(chart.ToInteractiveHtmlFragment(OwnedOptions), "window.FontFace=undefined;"), 760, 700);
         var page = session.Page; var target = page.Locator("[data-cfx-node=a]");

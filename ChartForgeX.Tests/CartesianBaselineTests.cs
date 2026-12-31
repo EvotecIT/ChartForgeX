@@ -17,10 +17,10 @@ public sealed class CartesianBaselineTests {
     [InlineData(true, false, -1)]
     [InlineData(true, true, -1)]
     public void StandaloneBarsClampTheirZeroOriginAndRetainInsideLabels(bool horizontal, bool clipping, int sign) {
-        var chart = Chart.Create().Axes(false).ShowGrid(false).Legend(false).DataLabels()
+        var chart = new Chart().Axes(false).ShowGrid(false).Legend(false).DataLabels()
             .DataLabels(d => d.Placement(ChartDataLabelPlacement.Inside));
         var points = new[] { new ChartPoint(0, 9 * sign) };
-        if (horizontal) chart.AddHorizontalBar("Observed", points); else chart.AddBar("Observed", points);
+        if (horizontal) chart.HorizontalBar("Observed", points); else chart.Bar("Observed", points);
         var axis = horizontal ? chart.Options.XAxis : chart.Options.YAxis;
         axis.Bounds(sign > 0 ? 5 : -15, sign > 0 ? 15 : -5);
         (horizontal ? chart.Options.YAxis : chart.Options.XAxis).Bounds(-.5, .5);
@@ -43,9 +43,9 @@ public sealed class CartesianBaselineTests {
     [InlineData(false)]
     [InlineData(true)]
     public void SingleCategoryBarsUseACenteredAutomaticCategoryDomain(bool horizontal) {
-        var chart = Chart.Create().Axes(false).ShowGrid(false).Legend(false);
-        if (horizontal) chart.AddHorizontalBar("Observed", new[] { new ChartPoint(0, 9) });
-        else chart.AddBar("Observed", new[] { new ChartPoint(0, 9) });
+        var chart = new Chart().Axes(false).ShowGrid(false).Legend(false);
+        if (horizontal) chart.HorizontalBar("Observed", new[] { new ChartPoint(0, 9) });
+        else chart.Bar("Observed", new[] { new ChartPoint(0, 9) });
         chart.Options.Bars.Style = ChartBarStyle.Flat;
         var prepared = chart.Prepare(new VisualRenderContext(new VisualLayoutOptions(new VisualSize(400, 260)),
             VisualTheme.Graphite(), frame: new VisualFrame(showLegend: false)));

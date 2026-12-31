@@ -4,9 +4,9 @@ public static class CalendarHeatmapColorDimensionRecipe {
     public static Chart Create(string variant = "color-dimension", ThemeMode mode = ThemeMode.Light) {
         if (variant is not ("color-dimension" or "compact-color-dimension")) throw new ArgumentOutOfRangeException(nameof(variant));
         var colors = VisualTheme.Graphite().Resolve(mode);
-        return Chart.Create().Labels(labels => labels.NoData = "Not sampled")
+        return new Chart().Labels(labels => labels.NoData = "Not sampled")
             .Calendar(options => options.FirstDayOfWeek = DayOfWeek.Monday)
-            .AddCalendarHeatmap("Daily mean", Enumerable.Range(0, 120)
+            .CalendarHeatmap("Daily mean", Enumerable.Range(0, 120)
                 .Where(index => index % 7 != 0 && index % 9 != 0)
                 .Select(index => new ChartCalendarHeatmapItem(new DateTime(2026, 1, 1).AddDays(index), index * 2.5 % 13)),
                 id: new ChartSeriesId("daily-mean"))

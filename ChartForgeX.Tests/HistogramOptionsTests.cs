@@ -16,7 +16,7 @@ public sealed class HistogramOptionsTests {
         var layout = ChartHistogramBinLayout.FromBoundaries(boundaries);
         boundaries[1] = 9;
         var belowOne = BitConverter.Int64BitsToDouble(BitConverter.DoubleToInt64Bits(1d) - 1);
-        var chart = Chart.Create().AddHistogram("Observations", new[] { 0, belowOne, 1, 4, 10 }, layout);
+        var chart = new Chart().Histogram("Observations", new[] { 0, belowOne, 1, 4, 10 }, layout);
         var bins = chart.Series[0].HistogramBins;
         Assert.Equal(new[] { 2, 1, 2 }, bins.Select(bin => bin.Count));
         Assert.Equal(new[] { 1d, 3d, 6d }, Enumerable.Range(0, layout.Count).Select(layout.GetWidth));
@@ -30,12 +30,12 @@ public sealed class HistogramOptionsTests {
     [Fact]
     public void GapsOutsideValuesAndInvalidIntervalsFailWithoutChangingChart() {
         var layout = ChartHistogramBinLayout.FromIntervals(new[] { (0d, 1d), (3d, 5d) });
-        var chart = Chart.Create().AddLine("Existing", new[] { new ChartPoint(0, 1) });
+        var chart = new Chart().Line("Existing", new[] { new ChartPoint(0, 1) });
         foreach (var outside in new[] { -1d, 1d, 2d, 5.1 }) {
-            Assert.Throws<ArgumentOutOfRangeException>(() => chart.AddHistogram("Rejected", new[] { 0.5, outside }, layout));
+            Assert.Throws<ArgumentOutOfRangeException>(() => chart.Histogram("Rejected", new[] { 0.5, outside }, layout));
             Assert.Single(chart.Series);
         }
-        var accepted = Chart.Create().AddHistogram("Endpoints", new[] { 0d, 3d, 5d }, layout);
+        var accepted = new Chart().Histogram("Endpoints", new[] { 0d, 3d, 5d }, layout);
         Assert.Equal(new[] { 1d, 2d }, accepted.Series[0].Points.Select(point => point.Y));
         foreach (var intervals in new[] { new[] { (0d, 0d) }, new[] { (2d, 3d), (0d, 1d) }, new[] { (0d, 3d), (2d, 4d) }, new[] { (0d, double.PositiveInfinity) } })
             Assert.ThrowsAny<ArgumentException>(() => ChartHistogramBinLayout.FromIntervals(intervals));
@@ -50,7 +50,7 @@ public sealed class HistogramOptionsTests {
     public void AggregatesPreserveCountsSourceQuantitiesAndUndefinedEmptyMeans(ChartHistogramAggregation aggregation, double first, double second) {
         var observations = new[] { new ChartPoint(.25, 6), new ChartPoint(.75, -6), new ChartPoint(2, -9) };
         var layout = ChartHistogramBinLayout.FromBoundaries(new[] { 0d, 1d, 3d, 5d });
-        var chart = Chart.Create().Axes(false).DataLabels().AddHistogram("Quantity", observations, layout, aggregation);
+        var chart = new Chart().Axes(false).DataLabels().Histogram("Quantity", observations, layout, aggregation);
         var bins = chart.Series[0].HistogramBins;
         Assert.Equal(new[] { 2, 1, 0 }, bins.Select(bin => bin.Count));
         Assert.Equal(first, bins[0].Value); Assert.Equal(second, bins[1].Value);
@@ -81,22 +81,22 @@ public sealed class HistogramOptionsTests {
     [Fact]
     public void ExplicitEmptyInputRetainsBinsAndAutomaticLayoutsStillRequireMeasurements() {
         var layout = ChartHistogramBinLayout.FromBoundaries(new[] { 0d, 1d, 4d });
-        var emptyCount = Chart.Create().AddHistogram("No rows", Array.Empty<double>(), layout);
+        var emptyCount = new Chart().Histogram("No rows", Array.Empty<double>(), layout);
         Assert.Equal(2, emptyCount.Series[0].Points.Count);
         Assert.Equal(0, emptyCount.Series[0].SourcePointCount);
         Assert.All(emptyCount.Series[0].HistogramBins, bin => { Assert.Equal(0, bin.Count); Assert.Equal(0, bin.Value); });
-        var emptyMean = Chart.Create().AddHistogram("No means", Array.Empty<ChartPoint>(), layout, ChartHistogramAggregation.Mean);
+        var emptyMean = new Chart().Histogram("No means", Array.Empty<ChartPoint>(), layout, ChartHistogramAggregation.Mean);
         Assert.All(emptyMean.Series[0].HistogramBins, bin => Assert.Null(bin.Value));
         Assert.Equal(2, Prepare(emptyMean).Scene.Nodes.Count(node => node.Role == "bar"));
-        Assert.Throws<ArgumentException>(() => Chart.Create().AddHistogram("Cannot infer", Array.Empty<double>()));
+        Assert.Throws<ArgumentException>(() => new Chart().Histogram("Cannot infer", Array.Empty<double>()));
     }
 
     [Fact]
     public void DensityRectanglesUseActualWidthsAndEqualAreasAcrossSvgAndNativeRaster() {
         var layout = ChartHistogramBinLayout.FromBoundaries(new[] { 0d, 1d, 4d });
         var red = ChartColor.FromHex("#C52E3C");
-        var chart = Chart.Create().Axes(false).Bars(b => b.Style(ChartBarStyle.SegmentedCapsule))
-            .AddHistogram("Equal quantity", new[] { .25, .75, 2d, 3d }, layout, ChartHistogramEncoding.Density, red);
+        var chart = new Chart().Axes(false).Bars(b => b.Style(ChartBarStyle.SegmentedCapsule))
+            .Histogram("Equal quantity", new[] { .25, .75, 2d, 3d }, layout, ChartHistogramEncoding.Density, red);
         chart.Options.ShowGrid = false;
         chart.Options.XAxis.Bounds(0, 4); chart.Options.YAxis.Bounds(0, 2);
         var prepared = Prepare(chart);
@@ -128,8 +128,8 @@ public sealed class HistogramOptionsTests {
     [InlineData(-1, true)]
     public void DensityRetainsItsZeroOriginWhenAuthoredBoundsCropTheRepresentedArea(int sign, bool clipping) {
         var layout = ChartHistogramBinLayout.FromBoundaries(new[] { 0d, 2d });
-        var chart = Chart.Create().Axes(false).ShowGrid(false)
-            .AddHistogram("Quantity", new[] { new ChartPoint(1, 6 * sign) }, layout,
+        var chart = new Chart().Axes(false).ShowGrid(false)
+            .Histogram("Quantity", new[] { new ChartPoint(1, 6 * sign) }, layout,
                 ChartHistogramAggregation.Sum, ChartHistogramEncoding.Density);
         chart.Options.YAxis.Bounds(sign > 0 ? 1 : -4, sign > 0 ? 4 : -1);
         chart.Options.ClipMarksToPlot = clipping;
@@ -148,9 +148,9 @@ public sealed class HistogramOptionsTests {
     [Fact]
     public void DensityStacksAndRangesUseEncodedHeightWhileTotalsRetainSignedRawAggregates() {
         var layout = ChartHistogramBinLayout.FromBoundaries(new[] { 0d, 2d, 5d });
-        var chart = Chart.Create().Bars(b => b.Stacked().ShowTotals())
-            .AddHistogram("A", new[] { new ChartPoint(1, 6), new ChartPoint(3, -9) }, layout, ChartHistogramAggregation.Sum, ChartHistogramEncoding.Density)
-            .AddHistogram("B", new[] { new ChartPoint(1, 2), new ChartPoint(3, -3) }, layout, ChartHistogramAggregation.Sum, ChartHistogramEncoding.Density);
+        var chart = new Chart().Bars(b => b.Stacked().ShowTotals())
+            .Histogram("A", new[] { new ChartPoint(1, 6), new ChartPoint(3, -9) }, layout, ChartHistogramAggregation.Sum, ChartHistogramEncoding.Density)
+            .Histogram("B", new[] { new ChartPoint(1, 2), new ChartPoint(3, -3) }, layout, ChartHistogramAggregation.Sum, ChartHistogramEncoding.Density);
         var prepared = Prepare(chart);
         Assert.Equal("3", Point(prepared, 1, 0).Metadata["data-cfx-base"]);
         Assert.Equal("4", Point(prepared, 1, 0).Metadata["data-cfx-stack-end"]);
@@ -167,7 +167,7 @@ public sealed class HistogramOptionsTests {
 
     [Fact]
     public void DensityRejectsNonlinearScalesNormalizationSubdivisionAndIncompatibleStacks() {
-        Chart Density() => Chart.Create().AddHistogram("Density", new[] { .5 }, ChartHistogramBinLayout.FromBoundaries(new[] { 0d, 1d }), ChartHistogramEncoding.Density);
+        Chart Density() => new Chart().Histogram("Density", new[] { .5 }, ChartHistogramBinLayout.FromBoundaries(new[] { 0d, 1d }), ChartHistogramEncoding.Density);
         foreach (var scale in new[] { ChartScaleKind.Logarithmic, ChartScaleKind.SymmetricLogarithmic }) {
             var chart = Density(); chart.Options.XAxis.Scale = scale;
             Assert.Throws<InvalidOperationException>(() => Prepare(chart));
@@ -176,27 +176,27 @@ public sealed class HistogramOptionsTests {
         }
         var normalized = Density().Bars(b => b.Stacked()); normalized.Series[0].NormalizedTo(100);
         Assert.Throws<InvalidOperationException>(() => Prepare(normalized));
-        var grouped = Density().AddHistogram("Other", new[] { .5 }, ChartHistogramBinLayout.FromBoundaries(new[] { 0d, 1d }), ChartHistogramEncoding.Density);
+        var grouped = Density().Histogram("Other", new[] { .5 }, ChartHistogramBinLayout.FromBoundaries(new[] { 0d, 1d }), ChartHistogramEncoding.Density);
         Assert.Throws<InvalidOperationException>(() => Prepare(grouped));
-        var mixed = Density().Bars(b => b.Stacked()).AddBar("Count", new[] { new ChartPoint(.5, 2) });
+        var mixed = Density().Bars(b => b.Stacked()).Bar("Count", new[] { new ChartPoint(.5, 2) });
         Assert.Throws<InvalidOperationException>(() => Prepare(mixed));
-        var overlapping = Density().Bars(b => b.Stacked()).AddHistogram("Other bounds", new[] { .5 }, ChartHistogramBinLayout.FromBoundaries(new[] { 0d, 2d }), ChartHistogramEncoding.Density);
+        var overlapping = Density().Bars(b => b.Stacked()).Histogram("Other bounds", new[] { .5 }, ChartHistogramBinLayout.FromBoundaries(new[] { 0d, 2d }), ChartHistogramEncoding.Density);
         Assert.Throws<InvalidOperationException>(() => Prepare(overlapping));
         var degenerate = ChartHistogramBinLayout.FromCount(1, 1, 1, roundBounds: false);
-        Assert.Throws<ArgumentException>(() => Chart.Create().AddHistogram("No area", new[] { 1d }, degenerate, ChartHistogramEncoding.Density));
+        Assert.Throws<ArgumentException>(() => new Chart().Histogram("No area", new[] { 1d }, degenerate, ChartHistogramEncoding.Density));
     }
 
     [Fact]
     public void DifferentIntervalsWithIdenticalCentersNeverCollapseIntoOneStackCoordinate() {
         var left = ChartHistogramBinLayout.FromBoundaries(new[] { 0d, 1d, 3d, 7d, 8d, 10d });
         var right = ChartHistogramBinLayout.FromBoundaries(new[] { 0d, 1d, 4d, 6d, 8d, 10d });
-        var chart = Chart.Create().Bars(b => b.Stacked()).AddHistogram("Wide", new[] { 5d }, left).AddHistogram("Narrow", new[] { 5d }, right);
+        var chart = new Chart().Bars(b => b.Stacked()).Histogram("Wide", new[] { 5d }, left).Histogram("Narrow", new[] { 5d }, right);
         var prepared = Prepare(chart);
         Assert.Equal("0", Point(prepared, 1, 2).Metadata["data-cfx-base"]);
         Assert.Equal("1", Point(prepared, 1, 2).Metadata["data-cfx-stack-end"]);
         Assert.Equal(2, Footprint(prepared, 0, 2) / Footprint(prepared, 1, 2), 8);
-        var equivalent = Chart.Create().Bars(b => b.Stacked()).AddHistogram("First", new[] { 5d }, left)
-            .AddHistogram("Same bins", new[] { 5d }, ChartHistogramBinLayout.FromBoundaries(new[] { 0d, 1d, 3d, 7d, 8d, 10d }));
+        var equivalent = new Chart().Bars(b => b.Stacked()).Histogram("First", new[] { 5d }, left)
+            .Histogram("Same bins", new[] { 5d }, ChartHistogramBinLayout.FromBoundaries(new[] { 0d, 1d, 3d, 7d, 8d, 10d }));
         Assert.Equal("1", Point(Prepare(equivalent), 1, 2).Metadata["data-cfx-base"]);
     }
 
@@ -207,7 +207,7 @@ public sealed class HistogramOptionsTests {
         var bins = rows.Bin(value => value, layout);
         Assert.Equal(new[] { 1 }, bins[0].SourceIndices);
         Assert.Equal(new[] { 0, 2, 3 }, bins[1].SourceIndices);
-        var chart = Chart.Create().AddHistogram("Typed", bins);
+        var chart = new Chart().Histogram("Typed", bins);
         Assert.Same(layout, chart.Series[0].HistogramBinLayout);
         Assert.Equal(new[] { 1d, 3d }, chart.Series[0].HistogramBins.Select(bin => bin.Value!.Value));
         var prepared = Prepare(chart);
@@ -217,22 +217,22 @@ public sealed class HistogramOptionsTests {
         Assert.Equal("0,2,3", Point(prepared, 0, 1).Metadata["data-cfx-source-points"]);
         var empty = ChartDataset<double>.Empty.Bin(value => value, layout);
         Assert.Equal(layout.Count, empty.Count);
-        Assert.Equal(layout.Count, Chart.Create().AddHistogram("Empty typed", empty).Series[0].Points.Count);
-        Assert.Throws<ArgumentException>(() => Chart.Create().AddHistogram("Partial", bins.Filter(bin => bin.Index == 0)));
+        Assert.Equal(layout.Count, new Chart().Histogram("Empty typed", empty).Series[0].Points.Count);
+        Assert.Throws<ArgumentException>(() => new Chart().Histogram("Partial", bins.Filter(bin => bin.Index == 0)));
         var differentSource = ChartDataset<double>.From(new[] { .5, 2d }).Bin(value => value, layout);
-        Assert.Throws<ArgumentException>(() => Chart.Create().AddHistogram("Mixed provenance", ChartDataset<ChartDataBin<double>>.From(new[] { bins[0], differentSource[1] })));
-        var raw = Chart.Create().AddHistogram("Raw", rows, 2);
-        var automatic = Chart.Create().AddHistogram("Typed default", rows.Bin(value => value, 2));
+        Assert.Throws<ArgumentException>(() => new Chart().Histogram("Mixed provenance", ChartDataset<ChartDataBin<double>>.From(new[] { bins[0], differentSource[1] })));
+        var raw = new Chart().Histogram("Raw", rows, 2);
+        var automatic = new Chart().Histogram("Typed default", rows.Bin(value => value, 2));
         Assert.Equal(raw.Series[0].Points.Select(point => point.X), automatic.Series[0].Points.Select(point => point.X));
         Assert.Equal(raw.Series[0].Points.Select(point => point.Y), automatic.Series[0].Points.Select(point => point.Y));
     }
 
     [Fact]
     public void HistogramConstructionPreservesAuthoredAxisLabelsAndRejectsStaleAggregateEdits() {
-        var chart = Chart.Create(); var label = new ChartAxisLabel(1, "Authored measurement label");
+        var chart = new Chart(); var label = new ChartAxisLabel(1, "Authored measurement label");
         chart.Options.XAxis.Labels.Add(label);
-        chart.AddHistogram("First", new[] { 1d, 2d }, ChartHistogramBinLayout.FromBoundaries(new[] { 0d, 1d, 4d }));
-        chart.AddHistogram("Second", new[] { 1d }, ChartHistogramBinLayout.FromBoundaries(new[] { 0d, 2d, 4d }));
+        chart.Histogram("First", new[] { 1d, 2d }, ChartHistogramBinLayout.FromBoundaries(new[] { 0d, 1d, 4d }));
+        chart.Histogram("Second", new[] { 1d }, ChartHistogramBinLayout.FromBoundaries(new[] { 0d, 2d, 4d }));
         Assert.Equal(label, Assert.Single(chart.Options.XAxis.Labels));
         Assert.Throws<NotSupportedException>(() => chart.Series[0].Points[0] = new ChartPoint(.5, 99));
         Assert.NotNull(Prepare(chart));
@@ -242,11 +242,11 @@ public sealed class HistogramOptionsTests {
     public void FiniteMeansDoNotOverflowAndNonfiniteSumsOrDensitiesAreRejected() {
         var layout = ChartHistogramBinLayout.FromBoundaries(new[] { 0d, 1d });
         var large = new[] { new ChartPoint(.5, 1e308), new ChartPoint(.5, 1e308) };
-        Assert.Equal(1e308, Chart.Create().AddHistogram("Mean", large, layout, ChartHistogramAggregation.Mean).Series[0].HistogramBins[0].Value);
-        Assert.Throws<ArgumentOutOfRangeException>(() => Chart.Create().AddHistogram("Sum", large, layout, ChartHistogramAggregation.Sum));
+        Assert.Equal(1e308, new Chart().Histogram("Mean", large, layout, ChartHistogramAggregation.Mean).Series[0].HistogramBins[0].Value);
+        Assert.Throws<ArgumentOutOfRangeException>(() => new Chart().Histogram("Sum", large, layout, ChartHistogramAggregation.Sum));
         var cancelled = new[] { new ChartPoint(.5, 1e308), new ChartPoint(.5, 1), new ChartPoint(.5, -1e308) };
-        Assert.Equal(1, Chart.Create().AddHistogram("Cancellation", cancelled, layout, ChartHistogramAggregation.Sum).Series[0].HistogramBins[0].Value!.Value, 8);
-        Assert.Throws<ArgumentOutOfRangeException>(() => Chart.Create().AddHistogram("Overflow density", new[] { new ChartPoint(double.Epsilon, 1) },
+        Assert.Equal(1, new Chart().Histogram("Cancellation", cancelled, layout, ChartHistogramAggregation.Sum).Series[0].HistogramBins[0].Value!.Value, 8);
+        Assert.Throws<ArgumentOutOfRangeException>(() => new Chart().Histogram("Overflow density", new[] { new ChartPoint(double.Epsilon, 1) },
             ChartHistogramBinLayout.FromBoundaries(new[] { 0d, double.Epsilon }), ChartHistogramAggregation.Sum, ChartHistogramEncoding.Density));
     }
 
@@ -254,8 +254,8 @@ public sealed class HistogramOptionsTests {
     public void DensitySupportsLinearTimeMeasurementsAndIndependentDisjointLayouts() {
         var first = ChartHistogramBinLayout.FromBoundaries(new[] { 45000d, 45001d });
         var second = ChartHistogramBinLayout.FromBoundaries(new[] { 45002d, 45004d });
-        var chart = Chart.Create().AddHistogram("First day", new[] { 45000.5 }, first, ChartHistogramEncoding.Density)
-            .AddHistogram("Later days", new[] { 45003d }, second, ChartHistogramEncoding.Density);
+        var chart = new Chart().Histogram("First day", new[] { 45000.5 }, first, ChartHistogramEncoding.Density)
+            .Histogram("Later days", new[] { 45003d }, second, ChartHistogramEncoding.Density);
         chart.Options.XAxis.Scale = ChartScaleKind.Time;
         var prepared = Prepare(chart);
         Assert.Equal(2, Bounds(prepared, 1, 0).Width / Bounds(prepared, 0, 0).Width, 8);

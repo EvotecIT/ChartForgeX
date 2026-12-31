@@ -119,7 +119,7 @@ public sealed class FallbackWeightTests {
         } finally { FontRegistry.Clear(); Directory.Delete(root, true); }
     }
     private static RgbaImage Draw(FontSpec font, string text) {
-        var style = TextStyle.Create(40, ChartColor.Black); style.Font = font;
+        var style = new TextStyle(40, ChartColor.Black); style.Font = font;
         return ImageComposition.CreateTransparent(100, 60).DrawText(20, 8, 70, text, style, TextWrapMode.NoWrap, null, TextTrimming.None).ToRgbaImage();
     }
     private static long Alpha(RgbaImage image) => Enumerable.Range(0, image.Pixels.Length / 4).Sum(i => (long)image.Pixels[i * 4 + 3]);

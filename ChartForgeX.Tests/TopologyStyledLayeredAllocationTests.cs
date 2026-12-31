@@ -53,20 +53,20 @@ public sealed class TopologyStyledLayeredAllocationTests {
     private static TopologyChart Source(string pose) {
         var direction = pose == "mirrored" ? TopologyLayoutDirection.BottomToTop
             : pose is "horizontal" or "long-lane" ? TopologyLayoutDirection.LeftToRight : TopologyLayoutDirection.TopToBottom;
-        var chart = TopologyChart.Create().Id("styled-layered-" + pose).Viewport(new TopologyViewport(1600, 1400, 24)).Legend((TopologyLegend?)null)
+        var chart = new TopologyChart().Id("styled-layered-" + pose).Viewport(new TopologyViewport(1600, 1400, 24)).Legend((TopologyLegend?)null)
             .Theme(VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family)).LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(direction)
-            .AddAutoNode("first", "First", width: 100, height: 80).AddAutoNode("second", "Second", width: 100, height: 80)
-            .AddEdge("advance", "first", "second");
+            .Node("first", "First", n => n.Width(100).Height(80)).Node("second", "Second", n => n.Width(100).Height(80))
+            .Edge("advance", "first", "second");
         chart.Nodes[0].Metadata["layer"] = "0"; chart.Nodes[1].Metadata["layer"] = "1";
         if (pose is "horizontal" or "group" or "bucket") {
-            chart.AddAutoNode("peer", "Peer", width: 100, height: 80).AddEdge("branch", "first", "peer");
+            chart.Node("peer", "Peer", n => n.Width(100).Height(80)).Edge("branch", "first", "peer");
             chart.Nodes[2].Metadata["layer"] = "1";
         }
         if (pose == "group") {
-            chart.AddAutoGroup("alpha", "Team"); chart.Nodes[0].GroupId = "alpha"; chart.Nodes[1].GroupId = "alpha";
+            chart.Group("alpha", "Team"); chart.Nodes[0].GroupId = "alpha"; chart.Nodes[1].GroupId = "alpha";
         }
         if (pose == "compound") {
-            chart.AddAutoGroup("outside", "Outer").AddAutoGroup("inside", "Inner");
+            chart.Group("outside", "Outer").Group("inside", "Inner");
             chart.Groups[1].ParentGroupId = "outside"; chart.Groups[1].LayoutDirection = TopologyLayoutDirection.TopToBottom;
             chart.Nodes[0].GroupId = "inside"; chart.Nodes[1].GroupId = "inside";
         }
@@ -76,9 +76,9 @@ public sealed class TopologyStyledLayeredAllocationTests {
         }
         if (pose == "long-lane") {
             chart.Edges[0].Id = "skip"; chart.Nodes[1].Metadata["layer"] = "2";
-            chart.AddAutoNode("middle", "Middle", width: 100, height: 80).AddAutoNode("peer", "Peer", width: 100, height: 80)
-                .AddEdge("via-middle", "first", "middle").AddEdge("from-middle", "middle", "second")
-                .AddEdge("via-peer", "first", "peer").AddEdge("from-peer", "peer", "second");
+            chart.Node("middle", "Middle", n => n.Width(100).Height(80)).Node("peer", "Peer", n => n.Width(100).Height(80))
+                .Edge("via-middle", "first", "middle").Edge("from-middle", "middle", "second")
+                .Edge("via-peer", "first", "peer").Edge("from-peer", "peer", "second");
             chart.Nodes[2].Metadata["layer"] = "1"; chart.Nodes[3].Metadata["layer"] = "1";
         }
         foreach (var node in chart.Nodes) { node.Subtitle = "Standby"; node.ShowStatusBadge = false; }

@@ -34,7 +34,7 @@ public sealed class ChartLinkedSourceContractsTests {
         var start = new DateTime(2026, 1, 31, 12, 0, 0, DateTimeKind.Utc);
         var series = ChartSeries.CreateBar(new ChartSeriesId("months"), "Months", new[] { new ChartPoint(start.ToOADate(), 5) })
             .TimeBuckets(new ChartTimeTickInterval(ChartTimeTickUnit.Month));
-        var chart = Chart.Create().AddSeries(series);
+        var chart = new Chart().Series(series);
         chart.Options.XAxis.Scale = ChartScaleKind.Time;
         var prepared = chart.Prepare(new VisualRenderContext());
         var svg = prepared.ToSvg();
@@ -56,7 +56,7 @@ public sealed class ChartLinkedSourceContractsTests {
         var start = new DateTime(2026, 3, 8, 5, 0, 0, DateTimeKind.Utc);
         var series = ChartSeries.CreateBar(new ChartSeriesId("days"), "Days", new[] { new ChartPoint(start.ToOADate(), 5) })
             .TimeBuckets(new ChartTimeTickInterval(ChartTimeTickUnit.Day));
-        var chart = Chart.Create().AddSeries(series);
+        var chart = new Chart().Series(series);
         chart.Options.XAxis.Scale = ChartScaleKind.Time; chart.Options.XAxis.TimeZone = zone;
         var mark = XDocument.Parse(chart.Prepare(new VisualRenderContext()).ToSvg()).Descendants()
             .Single(node => (string?)node.Attribute("data-cfx-role") == "point");
@@ -68,7 +68,7 @@ public sealed class ChartLinkedSourceContractsTests {
     public void TimeBucketsPreserveAuthoredSubmillisecondInstantsWhenReplacingValues() {
         var start = new DateTime(2026, 1, 31, 12, 0, 0, DateTimeKind.Utc).AddTicks(1_000);
         var series = ChartSeries.CreateBar(new ChartSeriesId("precise"), "Precise", new[] { new ChartPoint(start, 5) });
-        var chart = Chart.Create().XAxis(x => x.TimeScale()).AddSeries(series);
+        var chart = new Chart().XAxis(x => x.TimeScale()).Series(series);
         foreach (var unit in new[] { ChartTimeTickUnit.Hour, ChartTimeTickUnit.Month }) {
             var interval = new ChartTimeTickInterval(unit);
             series.TimeBuckets(interval);
@@ -88,13 +88,13 @@ public sealed class ChartLinkedSourceContractsTests {
             .TimeBuckets(new ChartTimeTickInterval(ChartTimeTickUnit.Day)));
         var series = ChartSeries.CreateBar(new ChartSeriesId("bars"), "Bars", new[] { new ChartPoint(1, 2) })
             .TimeBuckets(new ChartTimeTickInterval(ChartTimeTickUnit.Day));
-        Assert.Throws<InvalidOperationException>(() => Chart.Create().AddSeries(series).Prepare(new VisualRenderContext()));
+        Assert.Throws<InvalidOperationException>(() => new Chart().Series(series).Prepare(new VisualRenderContext()));
     }
 
     [Fact]
     public void BrushAndNativeProjectionCaptureTheSameFinalScale() {
-        var chart = Chart.Create().Size(640, 360).XAxis(x => x.Bounds(1, 100)).YAxis(yAxis => yAxis.Bounds(-10, 10))
-            .AddBar("Readings", new[] { new ChartPoint(1, -5), new ChartPoint(100, 5) });
+        var chart = new Chart().Size(640, 360).XAxis(x => x.Bounds(1, 100)).YAxis(yAxis => yAxis.Bounds(-10, 10))
+            .Bar("Readings", new[] { new ChartPoint(1, -5), new ChartPoint(100, 5) });
         chart.Options.XAxis.Scale = ChartScaleKind.Logarithmic;
         chart.Options.YAxis.Scale = ChartScaleKind.SymmetricLogarithmic;
         chart.Options.YAxis.Reversed = true;

@@ -17,18 +17,18 @@ public sealed partial class RuntimeSelectionCueBrowserTests {
     public async Task NativeTextOnlySelectionKeepsItsPaintedCueAndIdentityWithoutFilters(bool annotation, string? fixture) {
         if (!Enabled) return;
         var chart = fixture is null
-            ? Chart.Create().Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Dark)
+            ? new Chart().Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Dark)
             : HtmlNativeLineInkTests.Model(fixture);
         chart.Size(640, 360).Title("Native text selection");
         if (fixture is not null) chart.ClearSeries();
         var caption = fixture is null ? "Authored caption" : fixture.StartsWith("bitmap", StringComparison.Ordinal) ? "A" : "😀";
         var selector = "[data-cfx-role=word-cloud-term][data-cfx-point='0']";
         if (annotation) {
-            chart.AddBar("Readings", new[] { new ChartPoint(1, 4), new ChartPoint(2, 10) });
-            chart.AddAnnotation(new ChartAnnotation(ChartAnnotationKind.HorizontalBand, 6, 8, caption, ChartColor.FromHex("#ef4444"), 0));
+            chart.Bar("Readings", new[] { new ChartPoint(1, 4), new ChartPoint(2, 10) });
+            chart.Annotation(new ChartAnnotation(ChartAnnotationKind.HorizontalBand, 6, 8, caption, ChartColor.FromHex("#ef4444"), 0));
             selector = "[data-cfx-role=annotation]";
-        } else chart.AddWordCloud("Topics", new[] { new ChartWordCloudItem("Visible", 100), new ChartWordCloudItem("Companion", 50) });
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => Options(options, false, true)), 390, 680);
+        } else chart.WordCloud("Topics", new[] { new ChartWordCloudItem("Visible", 100), new ChartWordCloudItem("Companion", 50) });
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => Options(options, false, true)), 390, 680);
         var page = session.Page;
         await page.AddStyleTagAsync(new() { Content = ".cfx-stage svg,.cfx-stage svg *{filter:none!important}" });
         if (annotation) await page.AddStyleTagAsync(new() { Content = "[data-cfx-role=annotation-label-backplate]{display:none}" });

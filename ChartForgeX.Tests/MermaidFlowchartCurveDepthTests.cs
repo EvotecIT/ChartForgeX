@@ -32,7 +32,7 @@ public sealed class MermaidFlowchartCurveDepthTests {
         Assert.Equal(13, chart.Theme.Typography.DataLabelSize); Assert.Equal(2, envelope.Version);
         Assert.Equal(artifact.ToSvg(), fenced!.ToSvg()); Assert.Equal(artifact.ToPng(), fenced.ToPng());
         Assert.Equal(EdgeInk(artifact.ToSvg()), EdgeInk(restored.ToSvg())); Assert.NotEmpty(restored.ToPng());
-        Assert.DoesNotContain("<script", artifact.ToHtmlPage(), StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("<script", artifact.ToHtml(), StringComparison.OrdinalIgnoreCase);
     }
 
     [Theory]
@@ -69,7 +69,7 @@ public sealed class MermaidFlowchartCurveDepthTests {
         Assert.Contains(result.Diagnostics, item => item.Span.Equals(edge.PropertySpans["animate"])); Assert.Contains(result.Diagnostics, item => item.Span.Equals(edge.PropertySpans["animation"]));
         Assert.Equal("true", chart.Edges[0].Metadata["mermaid.property.animate"]);
         Assert.Null(MermaidRenderer.Render(source, Options(reject: true)).Artifact);
-        Assert.DoesNotContain("<script", result.Artifact!.ToHtmlPage(), StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("<script", result.Artifact!.ToHtml(), StringComparison.OrdinalIgnoreCase);
     }
 
     [Theory] [InlineData(false)] [InlineData(true)]
@@ -88,7 +88,7 @@ public sealed class MermaidFlowchartCurveDepthTests {
         if (lane) host.Swimlane!.Presentation = presentation; else host.Flowchart!.Presentation = presentation;
         var explicitResult = MermaidRenderer.Render(Body(lane), host); Capture("implicit-" + lane + "-host14", explicitResult.Artifact!);
         Assert.Equal(14, Assert.IsType<TopologyChart>(explicitResult.Artifact!.Model).Theme.Typography.DataLabelSize);
-        var native = TopologyChart.Create(); Assert.Equal(12, native.Theme.Typography.DataLabelSize);
+        var native = new TopologyChart(); Assert.Equal(12, native.Theme.Typography.DataLabelSize);
     }
 
     [Fact]
@@ -120,7 +120,7 @@ public sealed class MermaidFlowchartCurveDepthTests {
     private static string[] EdgeInk(string svg) => XDocument.Parse(svg).Descendants().Where(element => (string?)element.Attribute("data-cfx-role") is "topology-edge-line" or "topology-marker")
         .Select(element => string.Join("|", element.Attributes().Where(attribute => attribute.Name.LocalName is "d" or "stroke" or "fill" or "stroke-width" or "stroke-dasharray").Select(attribute => attribute.Name.LocalName + "=" + attribute.Value))).ToArray();
     private static void Capture(string name, VisualArtifact artifact) {
-        Write(name + ".svg", artifact.ToSvg()); Write(name + ".json", artifact.ToInterchangeJson()); Write(name + ".html", artifact.ToHtmlPage());
+        Write(name + ".svg", artifact.ToSvg()); Write(name + ".json", artifact.ToInterchangeJson()); Write(name + ".html", artifact.ToHtml());
         var output = Output(); if (output != null) File.WriteAllBytes(Path.Combine(output, "source-curve-depth-" + name + ".native.png"), artifact.ToPng());
     }
     private static void Write(string name, string value) { var output = Output(); if (output != null) File.WriteAllText(Path.Combine(output, "source-curve-depth-" + name), value); }

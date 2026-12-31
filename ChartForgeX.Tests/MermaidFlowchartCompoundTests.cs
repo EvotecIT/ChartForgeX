@@ -186,10 +186,10 @@ public sealed class MermaidFlowchartCompoundTests {
 
     [Fact]
     public void NativeCompoundItemsKeepSeparateGroupAndNodeIdentitySpaces() {
-        var chart = TopologyChart.Create().LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(TopologyLayoutDirection.LeftToRight)
-            .AddAutoGroup("nested", "Nested").AddAutoGroup("A", "Parent")
-            .AddAutoNode("A", "Request").AddAutoNode("B", "Work", groupId: "nested")
-            .AddEdge("go", "A", "B");
+        var chart = new TopologyChart().LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(TopologyLayoutDirection.LeftToRight)
+            .Group("nested", "Nested").Group("A", "Parent")
+            .Node("A", "Request").Node("B", "Work", n => n.GroupId("nested"))
+            .Edge("go", "A", "B");
         chart.Groups[0].ParentGroupId = "A";
         chart.Groups[1].LayoutDirection = TopologyLayoutDirection.TopToBottom;
         var prepared = chart.Prepare();
@@ -207,10 +207,10 @@ public sealed class MermaidFlowchartCompoundTests {
     [InlineData("missing")]
     [InlineData("depth")]
     public void NativeCompoundHierarchyRejectsUnsafeParentGraphsBeforeRecursiveLayout(string invalid) {
-        var chart = TopologyChart.Create().LayoutMode(TopologyLayoutMode.Layered);
+        var chart = new TopologyChart().LayoutMode(TopologyLayoutMode.Layered);
         var count = invalid == "depth" ? 129 : 2;
         for (var index = 0; index < count; index++) {
-            chart.AddAutoGroup("g" + index, "Group " + index);
+            chart.Group("g" + index, "Group " + index);
             if (index > 0) chart.Groups[index].ParentGroupId = "g" + (index - 1);
         }
         if (invalid == "cycle") chart.Groups[0].ParentGroupId = "g1";
@@ -230,7 +230,7 @@ public sealed class MermaidFlowchartCompoundTests {
         Assert.Empty(result.Diagnostics);
         var artifact = result.Artifact!;
         var svg = artifact.ToSvg(); var png = artifact.ToPng();
-        await using var session = await BrowserProofFonts.OpenAsync(artifact.ToHtmlPage(), width, 760);
+        await using var session = await BrowserProofFonts.OpenAsync(artifact.ToHtml(), width, 760);
         InteractiveChartBrowser.AssertNoConsoleErrors(session);
         Assert.Equal(0, await session.Page.Locator("script").CountAsync());
         Assert.True(await session.Page.EvaluateAsync<bool>("() => document.documentElement.scrollWidth <= innerWidth"));

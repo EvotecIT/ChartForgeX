@@ -22,7 +22,7 @@ public sealed class GraphCardNodeBrowserTests {
     [InlineData(HtmlGraphRenderBackend.WebGl)]
     public async Task CardNodesShowImageTitleSubtitleAndBadge(HtmlGraphRenderBackend backend) {
         var scene = CardScene();
-        await using var session = await OpenAsync(scene.ToGraphExplorerHtmlPage(o => { o.RenderBackend = backend; o.PersistThemePreference = false; }), 960, 640);
+        await using var session = await OpenAsync(scene.ToGraphExplorerHtml(o => { o.RenderBackend = backend; o.PersistThemePreference = false; }), 960, 640);
         var page = session.Page;
         await page.WaitForFunctionAsync("()=>+document.querySelector('.cfx-graph-explorer').dataset.cfxGraphFitScale>0");
 
@@ -104,7 +104,7 @@ public sealed class GraphCardNodeBrowserTests {
         scene.Options.Physics.MinVelocity = 1e-12;
         // A pinned node stays under the pointer while the rest of the layout moves; pinned nodes can still be dragged.
         scene.Nodes.Single(node => node.Id == "n0").Fixed = true;
-        var html = scene.ToGraphExplorerHtmlPage(o => { o.RenderBackend = HtmlGraphRenderBackend.Svg; o.PersistThemePreference = false; });
+        var html = scene.ToGraphExplorerHtml(o => { o.RenderBackend = HtmlGraphRenderBackend.Svg; o.PersistThemePreference = false; });
         var head = html.IndexOf("<head>", StringComparison.OrdinalIgnoreCase);
         await using var session = await OpenAsync(html.Insert(head + "<head>".Length, Recorder), 960, 640);
         var page = session.Page;
@@ -129,7 +129,7 @@ public sealed class GraphCardNodeBrowserTests {
     [InlineData(HtmlGraphRenderBackend.WebGl)]
     public async Task InitialLayoutReportsProgressAndHidesWhenSettled(HtmlGraphRenderBackend backend) {
         var scene = RingScene(180);
-        var html = scene.ToGraphExplorerHtmlPage(o => { o.RenderBackend = backend; o.PersistThemePreference = false; });
+        var html = scene.ToGraphExplorerHtml(o => { o.RenderBackend = backend; o.PersistThemePreference = false; });
         var head = html.IndexOf("<head>", StringComparison.OrdinalIgnoreCase);
         Assert.True(head >= 0);
         await using var session = await OpenAsync(html.Insert(head + "<head>".Length, Recorder), 960, 640);
@@ -171,7 +171,7 @@ public sealed class GraphCardNodeBrowserTests {
         var scene = RingScene(180);
         scene.Options.Physics.Stabilization.Iterations = 1_000_000;
         scene.Options.Physics.MinVelocity = 1e-12;
-        var html = scene.ToGraphExplorerHtmlPage(o => { o.RenderBackend = HtmlGraphRenderBackend.Svg; o.PersistThemePreference = false; });
+        var html = scene.ToGraphExplorerHtml(o => { o.RenderBackend = HtmlGraphRenderBackend.Svg; o.PersistThemePreference = false; });
         var head = html.IndexOf("<head>", StringComparison.OrdinalIgnoreCase);
         await using var session = await OpenAsync(html.Insert(head + "<head>".Length, Recorder), 960, 640);
         var page = session.Page;
@@ -195,19 +195,19 @@ public sealed class GraphCardNodeBrowserTests {
 
     [Fact]
     public void ProgressMarkupFollowsOptionsAndGraphSize() {
-        Assert.DoesNotContain(Markup, RingScene(40).ToGraphExplorerHtmlPage(), StringComparison.Ordinal);
-        Assert.Contains(Markup, RingScene(40).ToGraphExplorerHtmlPage(o => o.LayoutProgressMinimumNodes = 10), StringComparison.Ordinal);
-        Assert.DoesNotContain(Markup, RingScene(180).ToGraphExplorerHtmlPage(o => o.IncludeLayoutProgress = false), StringComparison.Ordinal);
+        Assert.DoesNotContain(Markup, RingScene(40).ToGraphExplorerHtml(), StringComparison.Ordinal);
+        Assert.Contains(Markup, RingScene(40).ToGraphExplorerHtml(o => o.LayoutProgressMinimumNodes = 10), StringComparison.Ordinal);
+        Assert.DoesNotContain(Markup, RingScene(180).ToGraphExplorerHtml(o => o.IncludeLayoutProgress = false), StringComparison.Ordinal);
         var withoutPhysics = RingScene(180);
         withoutPhysics.Options.Disable(GraphSceneFeatures.RuntimePhysics);
-        Assert.DoesNotContain(Markup, withoutPhysics.ToGraphExplorerHtmlPage(), StringComparison.Ordinal);
-        var html = RingScene(180).ToGraphExplorerHtmlPage(o => o.Localization[HtmlChartText.GraphLayoutProgress] = "Układanie grafu");
+        Assert.DoesNotContain(Markup, withoutPhysics.ToGraphExplorerHtml(), StringComparison.Ordinal);
+        var html = RingScene(180).ToGraphExplorerHtml(o => o.Localization[HtmlChartText.GraphLayoutProgress] = "Układanie grafu");
         Assert.Contains("aria-label=\"Układanie grafu\"", html, StringComparison.Ordinal);
     }
 
     [Fact]
     public void CardShapeRendersAsAnAccessibleBoxCardWithItsImage() {
-        var html = CardScene().ToGraphExplorerHtmlPage();
+        var html = CardScene().ToGraphExplorerHtml();
         Assert.Contains("data-node-card=\"true\"", html, StringComparison.Ordinal);
         Assert.Contains("class=\"cfx-graph-node-card-image\"", html, StringComparison.Ordinal);
         Assert.Contains("cfx-graph-node-card-label", html, StringComparison.Ordinal);
@@ -216,22 +216,22 @@ public sealed class GraphCardNodeBrowserTests {
     }
 
     private static GraphScene CardScene() {
-        var scene = GraphScene.Create("cards", "Directory estate")
-            .AddNode("dc1", "DC01", node => {
+        var scene = new GraphScene("cards", "Directory estate")
+            .Node("dc1", "DC01", node => {
                 node.Shape = GraphNodeShape.Card; node.ImageUrl = Avatar; node.ImageAlt = "Domain controller";
                 node.SecondaryLabel = "Warsaw · 4 roles"; node.BadgeText = "3"; node.Status = "warning"; node.IconText = "D";
                 node.X = 300; node.Y = 280;
             })
-            .AddNode("site", "Warsaw", node => { node.Shape = GraphNodeShape.Card; node.IconText = "S"; node.SecondaryLabel = "Site"; node.X = 620; node.Y = 280; })
-            .AddEdge("link", "dc1", "site");
+            .Node("site", "Warsaw", node => { node.Shape = GraphNodeShape.Card; node.IconText = "S"; node.SecondaryLabel = "Site"; node.X = 620; node.Y = 280; })
+            .Edge("link", "dc1", "site");
         scene.Options.Features = GraphSceneFeatures.Viewport | GraphSceneFeatures.Selection | GraphSceneFeatures.Export | GraphSceneFeatures.IncrementalUpdates;
         return scene;
     }
 
     private static GraphScene RingScene(int count) {
-        var scene = GraphScene.Create("layout-progress", "Layout progress");
-        for (var i = 0; i < count; i++) scene.AddNode("n" + i, "Node " + i);
-        for (var i = 0; i < count; i++) scene.AddEdge("e" + i, "n" + i, "n" + ((i + 1) % count));
+        var scene = new GraphScene("layout-progress", "Layout progress");
+        for (var i = 0; i < count; i++) scene.Node("n" + i, "Node " + i);
+        for (var i = 0; i < count; i++) scene.Edge("e" + i, "n" + i, "n" + ((i + 1) % count));
         scene.Options.Enable(GraphSceneFeatures.RuntimePhysics | GraphSceneFeatures.Stabilization | GraphSceneFeatures.IncrementalUpdates);
         scene.Options.Physics.Solver = GraphPhysicsSolver.BarnesHut;
         scene.Options.Physics.Stabilization.Iterations = 120;

@@ -12,14 +12,14 @@ namespace ChartForgeX.Tests;
 
 internal static partial class SmokeTests {
     private static void DefaultStaticRenderersStayDeterministic() {
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Title("Deterministic chart")
             .Size(360, 220)
-            .AddLine("Values", Points(10, 20, 15));
-        var block = MetricCard.Create()
+            .Line("Values", Points(10, 20, 15));
+        var block = new MetricCard()
             .Metric("Coverage", "98.2%")
             .Size(280, 150);
-        var grid = VisualGrid.Create()
+        var grid = new VisualGrid()
             .Title("Deterministic grid")
             .Add(chart)
             .Add(block);
@@ -33,15 +33,15 @@ internal static partial class SmokeTests {
         AssertNoDuplicateIds(block.ToHtmlFragment("block-a") + block.ToHtmlFragment("block-b"), "Explicitly scoped visual block fragments");
         AssertNoDuplicateIds(grid.ToHtmlFragment("grid-a") + grid.ToHtmlFragment("grid-b"), "Explicitly scoped visual grid fragments");
 
-        var lightBlock = MetricCard.Create()
+        var lightBlock = new MetricCard()
             .Metric("Visual identity", "98.2%")
             .Size(280, 150)
             .Theme(VisualTheme.Graphite());
-        var darkBlock = MetricCard.Create()
+        var darkBlock = new MetricCard()
             .Metric("Visual identity", "98.2%")
             .Size(280, 150)
             .Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Dark);
-        var contentVariant = MetricCard.Create()
+        var contentVariant = new MetricCard()
             .Metric("Visual identity", "76.4%")
             .Size(280, 150)
             .Theme(VisualTheme.Graphite());
@@ -50,12 +50,12 @@ internal static partial class SmokeTests {
         Assert(deterministicBlockSvg == lightBlock.ToSvg(), "Content-derived visual block IDs should remain deterministic.");
         Assert(!deterministicBlockSvg.Contains("cfx-visual-seed-", StringComparison.Ordinal), "Provisional visual block IDs should not leak into rendered SVG.");
 
-        var chartGridA = ChartGrid.Create().Title("Same grid").Add(Chart.Create().AddLine("Values", Points(1, 2, 3)));
-        var chartGridB = ChartGrid.Create().Title("Same grid").Add(Chart.Create().AddLine("Values", Points(3, 2, 1)));
-        var visualGridA = VisualGrid.Create().Title("Same visual grid").Add(MetricCard.Create().Metric("Coverage", "98%"));
-        var visualGridB = VisualGrid.Create().Title("Same visual grid").Add(MetricCard.Create().Metric("Coverage", "76%"));
-        var canvasA = VisualCanvas.Create(320, 180).Title("Same canvas").BackgroundTop(ChartColor.FromHex("#071A35")).BackgroundBottom(ChartColor.FromHex("#071A35"));
-        var canvasB = VisualCanvas.Create(320, 180).Title("Same canvas").BackgroundTop(ChartColor.FromHex("#34120A")).BackgroundBottom(ChartColor.FromHex("#34120A"));
+        var chartGridA = new ChartGrid().Title("Same grid").Add(new Chart().Line("Values", Points(1, 2, 3)));
+        var chartGridB = new ChartGrid().Title("Same grid").Add(new Chart().Line("Values", Points(3, 2, 1)));
+        var visualGridA = new VisualGrid().Title("Same visual grid").Add(new MetricCard().Metric("Coverage", "98%"));
+        var visualGridB = new VisualGrid().Title("Same visual grid").Add(new MetricCard().Metric("Coverage", "76%"));
+        var canvasA = new VisualCanvas(320, 180).Title("Same canvas").BackgroundTop(ChartColor.FromHex("#071A35")).BackgroundBottom(ChartColor.FromHex("#071A35"));
+        var canvasB = new VisualCanvas(320, 180).Title("Same canvas").BackgroundTop(ChartColor.FromHex("#34120A")).BackgroundBottom(ChartColor.FromHex("#34120A"));
         AssertNoDuplicateIds(chartGridA.ToSvg() + chartGridB.ToSvg(), "Unscoped chart grids with distinct content");
         AssertNoDuplicateIds(visualGridA.ToSvg() + visualGridB.ToSvg(), "Unscoped visual grids with distinct content");
         AssertNoDuplicateIds(canvasA.ToSvg() + canvasB.ToSvg(), "Unscoped visual canvases with distinct themes");
@@ -64,9 +64,9 @@ internal static partial class SmokeTests {
     }
 
     private static void RasterRenderingRejectsUnsafeAllocationsEarly() {
-        var oversized = Chart.Create()
+        var oversized = new Chart()
             .Size(int.MaxValue, 1)
-            .AddLine("Values", Points(1, 2));
+            .Line("Values", Points(1, 2));
 
         AssertThrows<ArgumentOutOfRangeException>(
             () => oversized.ToPng(),
@@ -74,10 +74,10 @@ internal static partial class SmokeTests {
     }
 
     private static void ExtremeFiniteAxisBoundsRenderWithoutInvalidNumbers() {
-        var extreme = Chart.Create()
+        var extreme = new Chart()
             .Size(420, 260)
             .YAxis(y => y.Bounds(-double.MaxValue, double.MaxValue))
-            .AddLine("Values", new[] {
+            .Line("Values", new[] {
                 new ChartPoint(1, -double.MaxValue),
                 new ChartPoint(2, 0),
                 new ChartPoint(3, double.MaxValue)
@@ -86,10 +86,10 @@ internal static partial class SmokeTests {
         var extremeMarkup = NumericMarkup(extreme);
         Assert(!extremeMarkup.Contains("NaN", StringComparison.Ordinal) && !extremeMarkup.Contains("Infinity", StringComparison.Ordinal), "Extreme finite bounds should not produce invalid SVG numeric values.");
 
-        var subnormal = Chart.Create()
+        var subnormal = new Chart()
             .Size(420, 260)
             .YAxis(y => y.Bounds(0, double.Epsilon))
-            .AddLine("Values", new[] { new ChartPoint(1, 0), new ChartPoint(2, double.Epsilon) })
+            .Line("Values", new[] { new ChartPoint(1, 0), new ChartPoint(2, double.Epsilon) })
             .ToSvg();
         var subnormalMarkup = NumericMarkup(subnormal);
         Assert(!subnormalMarkup.Contains("NaN", StringComparison.Ordinal) && !subnormalMarkup.Contains("Infinity", StringComparison.Ordinal), "Subnormal finite bounds should fall back to stable endpoint ticks.");

@@ -18,9 +18,9 @@ public sealed class ChartItemStylingTests {
         }).SemanticRole("sample-glyph").ItemStyleBy<ChartPoint>(item => item.Index == 1
             ? new ChartItemStyle(stroke: new ChartStrokeStyle(width: 40, opacity: .5, dash: new[] { 6d, 3d })) : null);
         series.Markers(options => { options.Radius = 4; options.Stroke = ink; });
-        var chart = Chart.Create().Size(440, 320).ShowHeader(false).Legend(false).DataLabels(false)
-            .Axes(false).ShowGrid(false).AddSeries(series);
-        if (labeledBand) chart.AddHorizontalBand(19, 21, "Working range");
+        var chart = new Chart().Size(440, 320).ShowHeader(false).Legend(false).DataLabels(false)
+            .Axes(false).ShowGrid(false).Series(series);
+        if (labeledBand) chart.HorizontalBand(19, 21, "Working range");
         chart.Options.ShowCard = false; chart.Options.ShowPlotBackground = false; chart.Options.TransparentBackground = true;
         var prepared = Prepare(chart);
         var mark = Assert.Single(prepared.Scene.Nodes.OfType<VisualScenePath>(), node => node.Role == "sample-glyph");
@@ -50,7 +50,7 @@ public sealed class ChartItemStylingTests {
                 return context.Datum.Y >= 8 ? new ChartItemStyle(color: pink,
                     stroke: new ChartStrokeStyle(ChartColor.Black, 3, dash: new[] { 5d, 2d })) : null;
             });
-        var chart = Bare().AddSeries(series);
+        var chart = Bare().Series(series);
         var prepared = Prepare(chart); var svg = prepared.ToSvg(); var png = prepared.ToPng();
         Assert.Equal(new[] { (4d, "orders", 0, false), (8d, "orders", 1, true) }, calls);
         var target = XDocument.Parse(svg).Descendants().Where(node => (string?)node.Attribute("data-cfx-point") == "1")
@@ -75,7 +75,7 @@ public sealed class ChartItemStylingTests {
                 Assert.Equal(42, context.Datum.Size); Assert.Equal(0, context.Index);
                 Assert.Equal(ChartSeriesKind.Bubble, context.Series.Kind); return style;
             });
-        var prepared = Prepare(Bare().AddSeries(series));
+        var prepared = Prepare(Bare().Series(series));
         var marker = Assert.Single(prepared.Scene.Nodes.OfType<VisualScenePath>(), node => node.Role == "bubble");
         Assert.Equal(4, marker.Commands.Count);
         Assert.True(ContainsColor(prepared.ToPng(), ChartColor.FromHex("#0BBC84")));
@@ -92,7 +92,7 @@ public sealed class ChartItemStylingTests {
             return new ChartItemStyle(color: context.Datum.Id == "b" ? ChartColor.FromHex("#F20B83") : ChartColor.Black);
         });
         Assert.Throws<ArgumentException>(() => series.ItemStyleBy<ChartPoint>(_ => null));
-        var prepared = Prepare(Bare().AddSeries(series));
+        var prepared = Prepare(Bare().Series(series));
         Assert.Equal(new[] { "a", "b" }, seen);
         Assert.True(ContainsColor(prepared.ToPng(), ChartColor.FromHex("#F20B83")));
     }
@@ -101,7 +101,7 @@ public sealed class ChartItemStylingTests {
     public void ClearedStylerRestoresOrdinalSugarAndExceptionDoesNotInstallResolvedPaint() {
         var series = ChartSeries.CreateBar(new ChartSeriesId("bars"), "Bars", new[] { new ChartPoint(2, 4), new ChartPoint(6, 8) })
             .PointColor(0, ChartColor.Black);
-        var chart = Bare().AddSeries(series); var before = chart.ToSvg();
+        var chart = Bare().Series(series); var before = chart.ToSvg();
         series.ItemStyleBy<ChartPoint>(context => context.Index == 0 ? new ChartItemStyle(color: ChartColor.White)
             : throw new InvalidOperationException("formatter failed"));
         Assert.Throws<InvalidOperationException>(() => Prepare(chart));
@@ -130,7 +130,7 @@ public sealed class ChartItemStylingTests {
         if (kind == ChartSeriesKind.Tree)
             series.ItemStyleBy<ChartTreeLink>(item => { Assert.Equal("b", item.Datum.ChildId); return LinkStyle(); });
         else series.ItemStyleBy<ChartFlowLink>(item => { Assert.Equal("ab", item.Datum.Id); Assert.Equal(4, item.Datum.Value); return LinkStyle(); });
-        var prepared = Prepare(Bare().AddSeries(series));
+        var prepared = Prepare(Bare().Series(series));
         Assert.Equal(2, nodeCalls); Assert.Equal(1, linkCalls);
         var linkRole = kind == ChartSeriesKind.Tree ? "tree-link-path" : kind == ChartSeriesKind.Sankey ? "sankey-ribbon" : "chord-ribbon";
         var path = Assert.Single(prepared.Scene.Nodes.OfType<VisualScenePath>(), node => node.Role == linkRole);
@@ -158,7 +158,7 @@ public sealed class ChartItemStylingTests {
                 return new ChartItemStyle(stroke: new ChartStrokeStyle(ChartColor.Black, item.Index == 0 ? hiddenWidth : 4,
                     dash: new[] { 5d, 2d }), markers: new ChartMarkerOptions { Shape = ChartMarkerShape.Square, Radius = 8, Enabled = true });
             });
-        var chart = Bare().AddSeries(series);
+        var chart = Bare().Series(series);
         var view = new ChartVisibilityView(new[] { ChartVisibilityTarget.Observation(id, new ChartObservationId("a")) }, ChartVisibilityLayout.Reflow);
         var context = VisualExportRequest.ForChart(chart).Context;
         var first = chart.PrepareVisibility(context, view);
@@ -176,7 +176,7 @@ public sealed class ChartItemStylingTests {
         Assert.NotEmpty(retained.ToPng());
     }
     private static Chart Bare() {
-        var chart = Chart.Create().Size(440, 320).ShowHeader(false).Legend(false).DataLabels(false)
+        var chart = new Chart().Size(440, 320).ShowHeader(false).Legend(false).DataLabels(false)
             .Axes(false).ShowGrid(false).XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 10));
         chart.Options.ShowCard = false; chart.Options.ShowPlotBackground = false; chart.Options.TransparentBackground = true;
         return chart;

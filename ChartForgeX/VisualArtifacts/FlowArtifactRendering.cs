@@ -17,7 +17,7 @@ public static class FlowArtifactRendering {
     /// <returns>A topology chart preview model.</returns>
     public static TopologyChart ToTopologyChart(this FlowArtifact flow) {
         if (flow == null) throw new ArgumentNullException(nameof(flow));
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id(flow.Id)
             .Title(flow.Title)
             .Subtitle(flow.Subtitle)
@@ -27,23 +27,23 @@ public static class FlowArtifactRendering {
 
         for (var i = 0; i < flow.Lanes.Count; i++) {
             var lane = flow.Lanes[i];
-            chart.AddGroup(lane.Id, lane.Label, 0, 0, 280, 180, ToTopologyStatus(lane.Tone), color: lane.Color);
+            chart.Group(lane.Id, lane.Label, 0, 0, 280, 180, node => node.Status(ToTopologyStatus(lane.Tone)).Color(lane.Color));
         }
 
         for (var i = 0; i < flow.Steps.Count; i++) {
             var step = flow.Steps[i];
-            chart.AddAutoNode(step.Id, step.Label, ToTopologyKind(step.Kind), ToTopologyStatus(step.Tone), step.LaneId, step.Subtitle, width: step.Width, height: step.Height, symbol: step.Symbol, color: step.Color, iconId: step.Icon);
+            chart.Node(step.Id, step.Label, node => node.Kind(ToTopologyKind(step.Kind)).Status(ToTopologyStatus(step.Tone)).GroupId(step.LaneId).Subtitle(step.Subtitle).Width(step.Width).Height(step.Height).Symbol(step.Symbol).IconId(step.Icon).Color(step.Color));
             chart.Nodes[i].FitLabelToContent = step.FitLabelToContent;
             // Flow declaration order is the progression contract. Infrastructure node-kind ranks
             // would put starts, decisions and ends in one layer and then reorder them by id.
             chart.Nodes[i].Metadata["layer"] = i.ToString(CultureInfo.InvariantCulture);
-            chart.UpdateNode(step.Id, n => n.DisplayMode(ToDisplay(step.Kind)).Badge(null));
+            chart.UpdateNode(step.Id, n => n.DisplayMode(ToDisplay(step.Kind)).Badge((string?)null));
             if (!string.IsNullOrWhiteSpace(step.Badge)) chart.UpdateNode(step.Id, n => n.Badge(step.Badge));
         }
 
         for (var i = 0; i < flow.Connectors.Count; i++) {
             var connector = flow.Connectors[i];
-            chart.AddEdge(connector.Id, connector.SourceId, connector.TargetId, connector.Label, ToTopologyKind(connector.Kind), ToTopologyStatus(connector.Tone), ToVisualLinkDirection(connector.Direction), TopologyEdgeRouting.Orthogonal, color: connector.Color);
+            chart.Edge(connector.Id, connector.SourceId, connector.TargetId, connector.Label, node => node.Kind(ToTopologyKind(connector.Kind)).Status(ToTopologyStatus(connector.Tone)).Direction(ToVisualLinkDirection(connector.Direction)).Routing(TopologyEdgeRouting.Orthogonal).Color(connector.Color));
         }
 
         return chart;
@@ -57,7 +57,7 @@ public static class FlowArtifactRendering {
     /// <returns>A visual artifact envelope.</returns>
     public static VisualArtifact ToVisualArtifact(this FlowArtifact flow, VisualArtifactSourceLanguage sourceLanguage = VisualArtifactSourceLanguage.Native) {
         if (flow == null) throw new ArgumentNullException(nameof(flow));
-        var artifact = VisualArtifact.Create(flow.Id, VisualArtifactKind.Flow, flow);
+        var artifact = new VisualArtifact(flow.Id, VisualArtifactKind.Flow, flow);
         artifact.SourceLanguage = sourceLanguage;
         artifact.Title = flow.Title;
         artifact.Subtitle = flow.Subtitle;
@@ -90,7 +90,7 @@ public static class FlowArtifactRendering {
     /// </summary>
     /// <param name="flow">The flow artifact.</param>
     /// <returns>HTML markup.</returns>
-    public static string ToHtmlPage(this FlowArtifact flow) => flow.Prepare(VisualExportRequest.ForFlow(flow).Context).ToArtifact(flow.Id, VisualArtifactKind.Flow).ToHtmlPage();
+    public static string ToHtml(this FlowArtifact flow) => flow.Prepare(VisualExportRequest.ForFlow(flow).Context).ToArtifact(flow.Id, VisualArtifactKind.Flow).ToHtml();
 
     /// <summary>
     /// Renders a flow artifact static preview to PNG.

@@ -11,22 +11,22 @@ namespace ChartForgeX.Tests;
 internal static partial class SmokeTests {
     private static void PngFontDiagnosticsDescribeFallbackDecisions() {
         var collectionPath = "/System/Library/Fonts/HelveticaNeue.ttc";
-        var automatic = Chart.Create().GetRasterFontInfo();
+        var automatic = new Chart().GetRasterFontInfo();
         Assert(automatic.Source == RasterFontSource.Automatic || automatic.Source == RasterFontSource.BuiltIn, "PNG font diagnostics should report automatic or built-in fallback for default charts.");
         Assert(automatic.UsesOutlineFont == (automatic.Source != RasterFontSource.BuiltIn), "PNG font diagnostics should describe outline font usage consistently.");
 
         var missingFont = Path.Combine(Path.GetTempPath(), "ChartForgeX-missing-font-" + Guid.NewGuid().ToString("N", System.Globalization.CultureInfo.InvariantCulture) + ".ttf");
-        var missing = Chart.Create().Raster(p => p.FontPath(missingFont)).GetRasterFontInfo();
+        var missing = new Chart().Raster(p => p.FontPath(missingFont)).GetRasterFontInfo();
         Assert(missing.RequestedPath == Path.GetFullPath(missingFont), "PNG font diagnostics should include the requested font path.");
         Assert(missing.Source != RasterFontSource.Requested, "PNG font diagnostics should not report requested source when the configured font cannot be loaded.");
 
         if (File.Exists(collectionPath)) {
-            var requested = Chart.Create().Raster(p => p.FontPath(collectionPath).FontFaceName("Helvetica Neue")).GetRasterFontInfo();
+            var requested = new Chart().Raster(p => p.FontPath(collectionPath).FontFaceName("Helvetica Neue")).GetRasterFontInfo();
             Assert(requested.Source == RasterFontSource.Requested, "PNG font diagnostics should report requested source when a configured font loads.");
             Assert(string.Equals(requested.ResolvedPath, Path.GetFullPath(collectionPath), StringComparison.OrdinalIgnoreCase), "PNG font diagnostics should include the resolved requested path.");
             Assert(requested.ResolvedCollectionIndex.HasValue, "PNG font diagnostics should include the resolved collection index for TrueType collections.");
             Assert(!string.IsNullOrWhiteSpace(requested.ResolvedFaceName), "PNG font diagnostics should include a resolved face name when available.");
-            var indexed = Chart.Create().Raster(p => p.FontPath(collectionPath).FontCollectionIndex(0)).GetRasterFontInfo();
+            var indexed = new Chart().Raster(p => p.FontPath(collectionPath).FontCollectionIndex(0)).GetRasterFontInfo();
             Assert(indexed.ResolvedCollectionIndex == 0, "PNG font diagnostics should preserve explicitly selected collection indexes.");
         }
     }
@@ -36,8 +36,8 @@ internal static partial class SmokeTests {
         serifTheme = serifTheme.WithFontFamily(ChartFontStacks.Serif);
         var monoTheme = VisualTheme.Graphite();
         monoTheme = monoTheme.WithFontFamily(ChartFontStacks.Mono);
-        var serifChart = Chart.Create().Theme(serifTheme).Size(420, 240).Title("Typography 012345").AddLine("Values", Points(10, 20, 30));
-        var monoChart = Chart.Create().Theme(monoTheme).Size(420, 240).Title("Typography 012345").AddLine("Values", Points(10, 20, 30));
+        var serifChart = new Chart().Theme(serifTheme).Size(420, 240).Title("Typography 012345").Line("Values", Points(10, 20, 30));
+        var monoChart = new Chart().Theme(monoTheme).Size(420, 240).Title("Typography 012345").Line("Values", Points(10, 20, 30));
         var serif = serifChart.GetRasterFontInfo();
         var mono = monoChart.GetRasterFontInfo();
 
@@ -54,8 +54,8 @@ internal static partial class SmokeTests {
         if (explicitSerifPath != null && genericSerifPath != null) Assert(string.Equals(explicitSerifPath, genericSerifPath, StringComparison.OrdinalIgnoreCase), "Explicit serif family names should select the serif PNG font category.");
         if (explicitMonoPath != null && genericMonoPath != null) Assert(string.Equals(explicitMonoPath, genericMonoPath, StringComparison.OrdinalIgnoreCase), "Explicit monospace family names should select the monospace PNG font category.");
         if (explicitSerifPath != null) {
-            var requestedFont = Chart.Create().Size(420, 240).Title("Requested font wins").Raster(p => p.FontPath(explicitSerifPath)).AddLine("Values", Points(10, 20, 30)).ToPng();
-            var requestedFontWithRoleFamily = Chart.Create().Size(420, 240).Title("Requested font wins").Raster(p => p.FontPath(explicitSerifPath)).TitleStyle(style => style.FontFamily(ChartFontStacks.Mono)).AddLine("Values", Points(10, 20, 30)).ToPng();
+            var requestedFont = new Chart().Size(420, 240).Title("Requested font wins").Raster(p => p.FontPath(explicitSerifPath)).Line("Values", Points(10, 20, 30)).ToPng();
+            var requestedFontWithRoleFamily = new Chart().Size(420, 240).Title("Requested font wins").Raster(p => p.FontPath(explicitSerifPath)).TitleStyle(style => style.FontFamily(ChartFontStacks.Mono)).Line("Values", Points(10, 20, 30)).ToPng();
             Assert(requestedFont.SequenceEqual(requestedFontWithRoleFamily), "An explicit PNG font file should retain precedence over role-specific family discovery.");
         }
     }

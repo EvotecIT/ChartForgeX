@@ -18,14 +18,14 @@ internal static class StoryPlaybackExamples {
             File.WriteAllText(Path.Combine(output, name + ".txt"), prepared.ToTranscript());
             File.WriteAllBytes(Path.Combine(output, name + "-write.png"), prepared.ToPng(TimeSpan.FromSeconds(3)));
             File.WriteAllBytes(Path.Combine(output, name + "-fix.png"), prepared.ToPng(TimeSpan.FromSeconds(10.75)));
-            using (var apng = File.Create(Path.Combine(output, name + ".apng"))) prepared.WriteAnimation(apng, ChartForgeX.Raster.RasterAnimationFormat.Apng, new VisualStoryFrameOptions(6));
-            using (var gif = File.Create(Path.Combine(output, name + ".gif"))) prepared.WriteAnimation(gif, ChartForgeX.Raster.RasterAnimationFormat.Gif, new VisualStoryFrameOptions(6));
+            using (var apng = File.Create(Path.Combine(output, name + ".apng"))) prepared.Save(apng, OutputFormat.Apng, new VisualStoryFrameOptions(6));
+            using (var gif = File.Create(Path.Combine(output, name + ".gif"))) prepared.Save(gif, OutputFormat.Gif, new VisualStoryFrameOptions(6));
             File.WriteAllText(Path.Combine(output, name + ".html"), new HtmlMotionPlayerRenderer().RenderPage(animatedSvg, prepared.Title));
         }
     }
 
     internal static VisualStory Create(VisualStoryFormat format) {
-        const string wrong = "var chart = Chart.Create()\n    .Title(\"Build results\")\n    .XLabels(\"Mon\", \"Tue\", \"Wed\")\n    .AddBars(\"Passed\", new[] {\n        new ChartPoint(1, 12),\n        new ChartPoint(2, 18),\n        new ChartPoint(3, 24)\n    });\nchart.SavePng(\"builds.png\");";
+        const string wrong = "var chart = new Chart()\n    .Title(\"Build results\")\n    .XLabels(\"Mon\", \"Tue\", \"Wed\")\n    .AddBars(\"Passed\", new[] {\n        new ChartPoint(1, 12),\n        new ChartPoint(2, 18),\n        new ChartPoint(3, 24)\n    });\nchart.Save(\"builds.png\");";
         var offset = wrong.IndexOf("AddBars", StringComparison.Ordinal);
         var correct = wrong.Replace("AddBars", "AddBar", StringComparison.Ordinal);
         var fontSize = format == VisualStoryFormat.Portrait ? 14 : 18;
@@ -34,17 +34,17 @@ internal static class StoryPlaybackExamples {
             .Type(wrong, TimeSpan.FromSeconds(4)).Pause(TimeSpan.FromSeconds(2));
         var fix = StorySourceTimeline.Create(StorySourceText.Create(wrong, "csharp"))
             .Select(offset, 7, TimeSpan.FromSeconds(1))
-            .Edit(offset, 7, StorySourceText.Create("AddBar", "csharp").AddSpan(0, 6, StorySyntaxKind.Command), TimeSpan.FromSeconds(1.5))
+            .Edit(offset, 7, StorySourceText.Create("AddBar", "csharp").Span(0, 6, StorySyntaxKind.Command), TimeSpan.FromSeconds(1.5))
             .Pause(TimeSpan.FromSeconds(1.5));
-        var failed = TerminalStory.Create().Width(480).Theme(VisualTheme.Graphite()).Title("dotnet run")
+        var failed = new TerminalStory().Width(480).Theme(VisualTheme.Graphite()).Title("dotnet run")
             .ShowFinalPrompt(false).Command("dotnet run", 0.75)
             .Output("error CS1061: Chart has no\nmethod named 'AddBars'.", Tone.Danger);
-        var succeeded = TerminalStory.Create().Width(480).Theme(VisualTheme.Graphite()).Title("dotnet run")
+        var succeeded = new TerminalStory().Width(480).Theme(VisualTheme.Graphite()).Title("dotnet run")
             .ShowFinalPrompt(false).Command("dotnet run", 0.75).Output("Saved builds.png", Tone.Success);
-        var chart = Chart.Create().Title("Build results").XLabels("Mon", "Tue", "Wed").Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Dark)
+        var chart = new Chart().Title("Build results").XLabels("Mon", "Tue", "Wed").Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Dark)
             .Size(format == VisualStoryFormat.Portrait ? 412 : 1040, 500)
-            .AddBar("Passed", new[] { new ChartPoint(1, 12), new ChartPoint(2, 18), new ChartPoint(3, 24) });
-        var story = VisualStory.Create("Write. Fix. Reveal.").Description("An authored source-editing demonstration with a resolved build-error transcript and a real chart outcome.")
+            .Bar("Passed", new[] { new ChartPoint(1, 12), new ChartPoint(2, 18), new ChartPoint(3, 24) });
+        var story = new VisualStory("Write. Fix. Reveal.").Description("An authored source-editing demonstration with a resolved build-error transcript and a real chart outcome.")
             .Theme(VisualTheme.Graphite()).Format(format, format == VisualStoryFormat.Portrait ? 480 : 720);
         story.Scene("write", "01  Write the example", 6).Panel("code", new VisualStorySourceSurface(write, "C# source", editorOptions));
         story.Scene("fail", "02  Read the build error", 3, VisualStorySceneLayout.Split)

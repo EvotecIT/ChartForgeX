@@ -103,7 +103,7 @@ public sealed class AntimeridianMapViewportTests {
         var chart = DatelineMapRecipe.Create();
         var definition = new ChartMapDefinition("old-context", "Old context", 20, 20, new[] { new ChartMapRegion("A", "Alpha", "M0 0H20V20H0Z") });
         if (kind == "geographic-region") definition = definition.WithGeographicProjection(ChartMapGeoJsonProjection.Equirectangular);
-        if (kind.EndsWith("region", StringComparison.Ordinal)) chart.AddSeries(ChartSeries.CreateRegionMap(new ChartSeriesId("old-regions"), "Old regions", definition, new[] { new ChartRegionMapItem("A", 1) }));
+        if (kind.EndsWith("region", StringComparison.Ordinal)) chart.Series(ChartSeries.CreateRegionMap(new ChartSeriesId("old-regions"), "Old regions", definition, new[] { new ChartRegionMapItem("A", 1) }));
         else if (kind == "base") chart.Options.Map.BaseLayers.Add(new ChartMapLayer(definition, null, ChartColor.Black, 1, "old-context"));
         else if (kind == "overlay") chart.Options.Map.OverlayLayers.Add(new ChartMapLayer(definition, null, ChartColor.Black, 1, "old-context"));
         else chart.Options.Map.RegionBounds = new ChartRect(170, -10, 20, 40);
@@ -115,7 +115,7 @@ public sealed class AntimeridianMapViewportTests {
     public void IndependentTilesStillComposeAndPreparedRawIdentitiesSurviveUpdatesAndFullWorldReset() {
         var chart = DatelineMapRecipe.Create();
         var tiles = ChartSeries.CreateTileMap(new ChartSeriesId("inset"), "Inset", new ChartTileMapDefinition("inset", "Inset", new[] { new ChartTileMapRegion("A", "Alpha", 0, 0) }), new[] { new ChartRegionMapItem("A", 7) }).MapInset(new ChartRect(.02, .02, .25, .2));
-        chart.AddSeries(tiles); var prepared = MapLabelClusterDepthTests.Prepare(chart); var svg = prepared.ToSvg(); var png = prepared.ToPng();
+        chart.Series(tiles); var prepared = MapLabelClusterDepthTests.Prepare(chart); var svg = prepared.ToSvg(); var png = prepared.ToPng();
         Assert.Single(MapLabelClusterDepthTests.Groups(prepared, "tile-map-region-source"));
         chart.Series[0].UpdateMapPoint(0, new ChartMapPoint("Fiji moved", -179, -18, 70));
         var updated = MapLabelClusterDepthTests.Prepare(chart);
@@ -147,8 +147,8 @@ public sealed class AntimeridianMapViewportTests {
 
     [Fact]
     public void ExistingFixedProjectionTopologyRejectsTheNewUnsupportedWindowAndKeepsItsOrderedControl() {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(520, 360)).LayoutMode(TopologyLayoutMode.Geographic)
-            .AddNode("site", "Site", 0, 0).UpdateNode("site", n => n.Longitude(178).Latitude(-18));
+        var chart = new TopologyChart().Viewport(new TopologyViewport(520, 360)).LayoutMode(TopologyLayoutMode.Geographic)
+            .Node("site", "Site", 0, 0).UpdateNode("site", n => n.Longitude(178).Latitude(-18));
         chart.MapViewport(ChartMapViewport.AcrossAntimeridian("Pacific", 170, -170, -30, 10));
         Assert.Contains("ordered", Assert.Throws<NotSupportedException>(() => chart.ToSvg()).Message);
         chart.MapViewport(ChartMapViewport.World()); Assert.Contains("topology", chart.ToSvg());

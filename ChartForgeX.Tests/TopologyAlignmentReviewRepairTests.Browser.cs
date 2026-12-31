@@ -38,7 +38,7 @@ public sealed partial class TopologyAlignmentReviewRepairTests {
         chart.Theme = chart.Theme.WithFontFamily(BrowserProofFonts.Family);
         var artifact = chart.ToVisualArtifact(); var name = "alignment-review-inherited-browser-" + width;
         TopologyAlignmentReviewCausalTests.Capture(artifact, name);
-        await using var session = await BrowserProofFonts.OpenAsync(artifact.ToHtmlPage(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.PreserveSize }), width, 800);
+        await using var session = await BrowserProofFonts.OpenAsync(artifact.ToHtml(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.PreserveSize }), width, 800);
         await CaptureBrowserAsync(session.Page, name);
         var observed = await session.Page.EvaluateAsync<JsonElement>("""
             () => {
@@ -82,7 +82,7 @@ public sealed partial class TopologyAlignmentReviewRepairTests {
 
     private static async Task ObserveClearanceAsync(VisualArtifact artifact, int width, string name, bool alignedSource) {
         TopologyAlignmentReviewCausalTests.Capture(artifact, name);
-        await using var session = await BrowserProofFonts.OpenAsync(artifact.ToHtmlPage(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.PreserveSize }), width, 800);
+        await using var session = await BrowserProofFonts.OpenAsync(artifact.ToHtml(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.PreserveSize }), width, 800);
         await CaptureBrowserAsync(session.Page, name);
         var observed = await session.Page.EvaluateAsync<JsonElement>("""
             () => {

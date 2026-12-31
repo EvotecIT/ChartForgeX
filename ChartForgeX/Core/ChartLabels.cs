@@ -64,7 +64,7 @@ public sealed class ChartLabels {
 
     /// <summary>
     /// Gets or sets the default x-axis title of hour-by-weekday heatmaps, followed by the zone designator in parentheses.
-    /// Set it before calling <see cref="Chart.AddHourWeekdayHeatmap"/>. Default <c>Hour of day</c>.
+    /// Set it before calling <see cref="Chart.HourWeekdayHeatmap"/>. Default <c>Hour of day</c>.
     /// </summary>
     public string HourOfDay { get => _hourOfDay; set => _hourOfDay = Required(value, nameof(value)); }
 

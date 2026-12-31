@@ -17,7 +17,7 @@ public sealed class V2RadialScalarVisualDefaultsTests {
         var context = new VisualRenderContext(themeMode: mode);
         var colors = context.Theme.Resolve(mode);
         foreach (var raw in new[] { 35d, 76d, 92d }) {
-            var scene = Compile(Chart.Create().AddGauge("Observed capacity", raw), context);
+            var scene = Compile(new Chart().Gauge("Observed capacity", raw), context);
             var value = Assert.Single(scene.Nodes.OfType<VisualSceneSlice>(), mark => mark.Role == "gauge-value");
             Assert.Equal(colors.Palette[0], value.Fill);
             Assert.Equal(context.Theme.GaugeStrokeWidth, value.Outer - value.Inner, 8);
@@ -34,7 +34,7 @@ public sealed class V2RadialScalarVisualDefaultsTests {
     [InlineData(ChartSeriesState.Danger)]
     public void GaugeBandsReserveAttentionForWarningsAndDangersWhileExplicitStateAndPaintWin(ChartSeriesState state) {
         var context = new VisualRenderContext(); var colors = context.Theme.Resolve(context.ThemeMode);
-        var chart = Chart.Create().AddGauge("Declared bands", 40).Gauge(options => options.Bands.Add(new ChartGaugeBand(0, 100, state)));
+        var chart = new Chart().Gauge("Declared bands", 40).Gauge(options => options.Bands.Add(new ChartGaugeBand(0, 100, state)));
         var scene = Compile(chart, context);
         // Bands carry the status; the value arc stays the measurement unless the series itself declares a state (design rule 10).
         var expected = colors.Palette[0];
@@ -55,7 +55,7 @@ public sealed class V2RadialScalarVisualDefaultsTests {
     public void ResolvedCarlitoGaugeRowsPaintTheScalarAndCaptionWithoutOverlapping(ChartGaugeForm form, ThemeMode mode) {
         var path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "Fonts", "Carlito", "Carlito-Regular.ttf");
         Assert.True(File.Exists(path), "The gallery's Carlito fixture must be available.");
-        var chart = Chart.Create().AddSeries(ChartSeries.CreateGauge(new ChartSeriesId("capacity"), "Capacity",
+        var chart = new Chart().Series(ChartSeries.CreateGauge(new ChartSeriesId("capacity"), "Capacity",
             new ChartGaugeValue(76, targets: new[] { new ChartGaugeTarget(85) }))).Gauge(options => {
             options.Form = form; options.Caption = "Available capacity";
             options.Bands.Add(new ChartGaugeBand(0, 50, ChartSeriesState.Danger));
@@ -88,14 +88,14 @@ public sealed class V2RadialScalarVisualDefaultsTests {
         var theme = new VisualTheme(graphite.Resolve(ThemeMode.Light).ToTokens(), graphite.Resolve(ThemeMode.Dark).ToTokens(),
             new VisualTypography(scalarValueSize: 40, centerValueSize: 24), gaugeStrokeWidth: 8, gaugeBandWidth: 2);
         var context = new VisualRenderContext(theme: theme);
-        var gauge = Chart.Create().AddGauge("Capacity", 75);
+        var gauge = new Chart().Gauge("Capacity", 75);
         var scene = Compile(gauge, context);
         var arc = Assert.Single(scene.Nodes.OfType<VisualSceneSlice>(), mark => mark.Role == "gauge-value");
         Assert.Equal(8, arc.Outer - arc.Inner, 8);
         Assert.Equal(40, Assert.Single(scene.Nodes.OfType<VisualSceneText>(), text => text.Role == "gauge-label").Text.Size);
         gauge.Series[0].DataLabelStyle.FontSize = 18;
         Assert.Equal(18, Assert.Single(Compile(gauge, context).Nodes.OfType<VisualSceneText>(), text => text.Role == "gauge-label").Text.Size);
-        var donut = Chart.Create().AddDonut("Total", new[] { new ChartPoint(1, 30), new ChartPoint(2, 70) });
+        var donut = new Chart().Donut("Total", new[] { new ChartPoint(1, 30), new ChartPoint(2, 70) });
         Assert.Equal(24, Assert.Single(Compile(donut, context).Nodes.OfType<VisualSceneText>(), text => text.Role == "donut-total-label").Text.Size);
     }
 
@@ -104,7 +104,7 @@ public sealed class V2RadialScalarVisualDefaultsTests {
     [InlineData(ThemeMode.Dark)]
     public void BulletRowsShareNeutralBandsAndForegroundMeasuresWithAlignedValueAndTargetText(ThemeMode mode) {
         var context = new VisualRenderContext(themeMode: mode); var colors = context.Theme.Resolve(mode);
-        var chart = Chart.Create().AddBullet("Below", 60, 80).AddBullet("Reached", 90, 80);
+        var chart = new Chart().Bullet("Below", 60, 80).Bullet("Reached", 90, 80);
         var scene = Compile(chart, context);
         var ranges = scene.Nodes.OfType<VisualSceneRectangle>().Where(mark => mark.Role == "bullet-range").ToArray();
         // Qualitative bands run darkest (poor) to lightest (good) in secondary ink, so the target reads on every band.
@@ -131,7 +131,7 @@ public sealed class V2RadialScalarVisualDefaultsTests {
     [Fact]
     public void DonutDescendingLayoutAndNumericLegendKeepAuthoredSourceIdentityAndPaint() {
         var points = new[] { new ChartPoint(1, 20), new ChartPoint(2, 200), new ChartPoint(3, 80) };
-        var chart = Chart.Create().AddDonut("Findings", points).XLabels("Small", "Largest", "Middle");
+        var chart = new Chart().Donut("Findings", points).XLabels("Small", "Largest", "Middle");
         chart.Options.ValueFormatter = value => value.ToString("0", CultureInfo.InvariantCulture) + " units";
         var authored = ChartColor.FromHex("#123456"); chart.Series[0].PointColor(0, authored).PointSliceOffset(0, .1);
         var context = new VisualRenderContext(); var colors = context.Theme.Resolve(context.ThemeMode);

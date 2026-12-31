@@ -28,8 +28,8 @@ public sealed class GalleryPngSurfaceTests {
     [InlineData("variable-frame", 1)]
     [InlineData("variable-frame", 2)]
     public void DeclaredSurfacesRemainHealthyAndExtraEdgeMarksRemainObservable(string surface, int scale) {
-        var chart = Chart.Create().Size(320, 220).Title("Perimeter health")
-            .AddBar("Observed", new[] { new ChartPoint(1, 20), new ChartPoint(2, 50) });
+        var chart = new Chart().Size(320, 220).Title("Perimeter health")
+            .Bar("Observed", new[] { new ChartPoint(1, 20), new ChartPoint(2, 50) });
         string svg;
         byte[] png;
         if (surface is "block-card" or "block-source-dark" or "block-contrasting-backdrop") {
@@ -39,8 +39,8 @@ public sealed class GalleryPngSurfaceTests {
                 Assert.False(result.HasErrors);
                 block = Assert.IsType<BlockLayoutBlock>(result.Artifact?.Model).Size(320, 220);
             } else {
-                block = BlockLayoutBlock.Create().Size(320, 220).Title("Block card")
-                    .Theme(VisualTheme.Graphite()).AddItem("a", "A");
+                block = new BlockLayoutBlock().Size(320, 220).Title("Block card")
+                    .Theme(VisualTheme.Graphite()).Item("a", "A");
                 if (surface=="block-contrasting-backdrop") block.Theme(builder=> {
                     builder.Light.Background=ChartColor.White;
                     builder.Light.ElevatedSurface=ChartColor.FromHex("#FFFFDE");
@@ -68,9 +68,9 @@ public sealed class GalleryPngSurfaceTests {
             svg = chart.ToSvg(); png = chart.ToPng();
             Assert.Contains("frame-card-shadow", svg);
         } else {
-            var grid = ChartGrid.Create().Columns(2).Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Light)
-                .RasterScale(scale).Add(chart).Add(Chart.Create().Size(320, 220)
-                    .AddLine("Trend", new[] { new ChartPoint(1, 10), new ChartPoint(2, 30) }));
+            var grid = new ChartGrid().Columns(2).Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Light)
+                .RasterScale(scale).Add(chart).Add(new Chart().Size(320, 220)
+                    .Line("Trend", new[] { new ChartPoint(1, 10), new ChartPoint(2, 30) }));
             svg = grid.ToSvg(); png = grid.ToPng();
             Assert.True(svg.Split("data-cfx-role=\"frame-card\"").Length > 2);
         }

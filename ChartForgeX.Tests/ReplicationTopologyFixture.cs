@@ -13,7 +13,7 @@ internal static class ReplicationTopologyFixture {
 
     /// <summary>Creates a fixture with the given branch sites per region and domain controllers per hub site.</summary>
     public static TopologyChart Create(int branchSitesPerRegion, int hubDomainControllers, double width = 1600, double height = 1000) {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("replication-" + branchSitesPerRegion.ToString(CultureInfo.InvariantCulture) + "-" + hubDomainControllers.ToString(CultureInfo.InvariantCulture))
             .Title("Replication topology")
             .Viewport(new TopologyViewport(width, height, 24))
@@ -28,15 +28,15 @@ internal static class ReplicationTopologyFixture {
                 var controllers = 2 + (branch + regionIndex) % 3;
                 AddSite(chart, site, region + " Branch " + branch.ToString(CultureInfo.InvariantCulture), controllers, regionIndex);
                 var status = (branch * 7 + regionIndex) % 11 == 0 ? TopologyHealthStatus.Warning : TopologyHealthStatus.Healthy;
-                chart.AddEdge(site + "-link", DcId(site, 0), DcId(hubSite, 0), "cost 100", TopologyEdgeKind.Link, status, VisualLinkDirection.Bidirectional, TopologyEdgeRouting.ObstacleAvoidingOrthogonal);
-                chart.AddEdge(site + "-inbound", DcId(hubSite, 1), DcId(site, 0), null, TopologyEdgeKind.Replication, status, VisualLinkDirection.Forward, TopologyEdgeRouting.ObstacleAvoidingOrthogonal);
+                chart.Edge(site + "-link", DcId(site, 0), DcId(hubSite, 0), "cost 100", n => n.Kind(TopologyEdgeKind.Link).Status(status).Direction(VisualLinkDirection.Bidirectional).Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal));
+                chart.Edge(site + "-inbound", DcId(hubSite, 1), DcId(site, 0), n => n.Kind(TopologyEdgeKind.Replication).Status(status).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal));
             }
         }
 
         for (var regionIndex = 0; regionIndex < Regions.Length; regionIndex++) {
             var from = SiteId(Regions[regionIndex], 0);
             var to = SiteId(Regions[(regionIndex + 1) % Regions.Length], 0);
-            chart.AddEdge(from + "-core-link", DcId(from, 0), DcId(to, 0), "cost 20", TopologyEdgeKind.Link, TopologyHealthStatus.Healthy, VisualLinkDirection.Bidirectional, TopologyEdgeRouting.ObstacleAvoidingOrthogonal);
+            chart.Edge(from + "-core-link", DcId(from, 0), DcId(to, 0), "cost 20", n => n.Kind(TopologyEdgeKind.Link).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Bidirectional).Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal));
         }
 
         return chart;
@@ -91,16 +91,16 @@ internal static class ReplicationTopologyFixture {
         Math.Abs(ax - bx) * 2 < aw + bw && Math.Abs(ay - by) * 2 < ah + bh;
 
     private static void AddSite(TopologyChart chart, string site, string label, int controllers, int regionIndex) {
-        chart.AddAutoGroup(site, label, TopologyHealthStatus.Healthy, controllers.ToString(CultureInfo.InvariantCulture) + " DCs", symbol: "site");
+        chart.Group(site, label, n => n.Status(TopologyHealthStatus.Healthy).Subtitle(controllers.ToString(CultureInfo.InvariantCulture) + " DCs").Symbol("site"));
         for (var i = 0; i < controllers; i++) {
             var status = (i * 5 + regionIndex + controllers) % 17 == 0 ? TopologyHealthStatus.Critical : TopologyHealthStatus.Healthy;
-            chart.AddAutoNode(DcId(site, i), site.ToUpperInvariant() + "-DC" + (i + 1).ToString("00", CultureInfo.InvariantCulture), TopologyNodeKind.Server, status, site, width: 88, height: 40, symbol: "DC");
+            chart.Node(DcId(site, i), site.ToUpperInvariant() + "-DC" + (i + 1).ToString("00", CultureInfo.InvariantCulture), n => n.Kind(TopologyNodeKind.Server).Status(status).GroupId(site).Width(88).Height(40).Symbol("DC"));
         }
 
         for (var i = 0; controllers > 1 && i < controllers; i++) {
             var next = (i + 1) % controllers;
             if (controllers == 2 && i == 1) break;
-            chart.AddEdge(DcId(site, i) + "-repl", DcId(site, i), DcId(site, next), null, TopologyEdgeKind.Replication, TopologyHealthStatus.Healthy, VisualLinkDirection.Bidirectional, TopologyEdgeRouting.ObstacleAvoidingOrthogonal);
+            chart.Edge(DcId(site, i) + "-repl", DcId(site, i), DcId(site, next), n => n.Kind(TopologyEdgeKind.Replication).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Bidirectional).Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal));
         }
     }
 

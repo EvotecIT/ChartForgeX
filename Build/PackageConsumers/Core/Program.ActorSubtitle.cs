@@ -8,11 +8,11 @@ using ChartForgeX.Typography;
 
 internal static partial class Program {
     private static void NativeActorSubtitleContracts() {
-        var chart = TopologyChart.Create().Theme(VisualTheme.Graphite().WithFontFamily(PackageAssertions.OutlineFontFamily)).Id("package-actor-caption").Viewport(new TopologyViewport(700, 520, 24))
+        var chart = new TopologyChart().Theme(VisualTheme.Graphite().WithFontFamily(PackageAssertions.OutlineFontFamily)).Id("package-actor-caption").Viewport(new TopologyViewport(700, 520, 24))
             .LayoutMode(TopologyLayoutMode.Layered)
-            .AddAutoNode("author", "Release coordinator", width: 180, height: 110, subtitle: "primary actor")
-            .AddAutoNode("publish", "Publish documents", width: 180, height: 80)
-            .AddEdge("request", "author", "publish", "requests", routing: TopologyEdgeRouting.Straight);
+            .Node("author", "Release coordinator", n => n.Subtitle("primary actor").Width(180).Height(110))
+            .Node("publish", "Publish documents", n => n.Width(180).Height(80))
+            .Edge("request", "author", "publish", "requests", n => n.Routing(TopologyEdgeRouting.Straight));
         var actor = chart.Nodes[0]; actor.Shape = TopologyNodeShape.Actor; actor.ShowStatusBadge = false;
         actor.PreserveDisplayModeSize = true; actor.DisplayMode = TopologyNodeDisplayMode.Card;
         actor.TextStyle = new TextStyleOverride { FontSize = 16, FontWeight = 500 };

@@ -13,15 +13,15 @@ public static class DeploymentHealthWebsiteRecipe {
     /// <summary>Creates the same chart in either website theme.</summary>
     public static Chart Create(ThemeMode mode = ThemeMode.Light) {
 #region chart
-        var chart = Chart.Create()
+        var chart = new Chart()
             .ThemeMode(mode)
             .Title("Deployment health")
             .XAxis(x => x.Title("Run"))
             .YAxis(y => y.Title("Checks"))
             .Size(800, 434)
             .XLabels("Mon", "Tue", "Wed", "Thu", "Fri")
-            .AddSmoothArea("Passed", Points(820, 940, 980, 1040, 1120))
-            .AddSmoothLine("Failed", Points(22, 30, 28, 21, 18),
+            .SmoothArea("Passed", Points(820, 940, 980, 1040, 1120))
+            .SmoothLine("Failed", Points(22, 30, 28, 21, 18),
                 ChartColor.FromRgb(248, 113, 113));
 #endregion
         return chart;
@@ -30,9 +30,9 @@ public static class DeploymentHealthWebsiteRecipe {
     /// <summary>Writes the ordinary standalone example outputs.</summary>
     public static void Save(Chart chart) {
 #region save
-        chart.SaveSvg("deployment-health.svg");
-        chart.SaveHtml("deployment-health.html");
-        chart.SavePng("deployment-health.png");
+        chart.Save("deployment-health.svg");
+        chart.Save("deployment-health.html");
+        chart.Save("deployment-health.png");
 #endregion
     }
 

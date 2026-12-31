@@ -18,7 +18,7 @@ public sealed class NumericRadialEncodedGeometryBrowserTests {
         var stem = donut ? "donut-rounded" : "pie-rounded";
         NumericRadialEncodedGeometryTests.Capture(chart, stem);
         var mark = chart.Prepare(VisualExportRequest.ForChart(chart).Context).Scene.Nodes.OfType<VisualSceneSlice>().Last();
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(), 700, 520);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(), 700, 520);
         var page = session.Page;
         await RecordEventsAsync(page);
         const string smallSelector = "[data-cfx-point='1'][data-cfx-target-kind='point']";

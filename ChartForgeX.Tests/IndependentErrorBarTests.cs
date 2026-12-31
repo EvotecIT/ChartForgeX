@@ -135,8 +135,8 @@ public sealed class IndependentErrorBarTests {
     }
 
     private static Chart ChartFor(ChartErrorBar source) => ChartFor(new[] { source });
-    private static Chart ChartFor(IEnumerable<ChartErrorBar> sources) => Chart.Create().Size(720, 420).Legend(false)
-        .AddSeries(ChartSeries.CreateErrorBar(new ChartSeriesId("measurements"), "Measurements", sources)
+    private static Chart ChartFor(IEnumerable<ChartErrorBar> sources) => new Chart().Size(720, 420).Legend(false)
+        .Series(ChartSeries.CreateErrorBar(new ChartSeriesId("measurements"), "Measurements", sources)
             .ObservationId(0, new ChartObservationId("sample")));
     private static PreparedVisual Prepare(Chart chart) => chart.Prepare(VisualExportRequest.ForChart(chart).Context);
     private static VisualSceneGroup Point(PreparedVisual prepared) => Assert.Single(prepared.Scene.Nodes.OfType<VisualSceneGroup>(), node => node.Role == "point");

@@ -22,26 +22,26 @@ public static class TopologyHierarchyExamples {
         var chart = Frame("service-regions", "Service topology", "Two regions · five services · six links", width, dark)
             .Theme(RegionTheme()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
             .Viewport(new TopologyViewport(width - 48, 500, 20)).LayoutMode(TopologyLayoutMode.Regions)
-            .AddAutoGroup("north", "North region", TopologyHealthStatus.Healthy, "Primary processing · zone A")
-            .AddAutoGroup("south", "South region", TopologyHealthStatus.Warning, "Recovery processing · zone B")
-            .AddAutoNode("gateway", "GATE", status: TopologyHealthStatus.Healthy, groupId: "north", subtitle: "Primary gateway")
-            .AddAutoNode("worker", "WORK", status: TopologyHealthStatus.Warning, groupId: "north", subtitle: "Queue growing")
-            .AddAutoNode("replica", "REPL", status: TopologyHealthStatus.Healthy, groupId: "south", subtitle: "Recovery leader")
-            .AddAutoNode("archive", "ARCH", status: TopologyHealthStatus.Critical, groupId: "south", subtitle: "Archive unavailable")
-            .AddAutoNode("cache", "MEM", status: TopologyHealthStatus.Healthy, groupId: "south", subtitle: "Read cache")
-            .AddEdge("process", "gateway", "worker", status: TopologyHealthStatus.Healthy)
-            .AddEdge("mirror", "gateway", "replica", "Scheduled · 47 min", status: TopologyHealthStatus.Warning)
-            .AddEdge("recovery", "worker", "replica", "4 min", status: TopologyHealthStatus.Healthy)
-            .AddEdge("checkpoint", "replica", "archive", "Failing 6 h", status: TopologyHealthStatus.Critical)
-            .AddEdge("cache-feed", "replica", "cache", status: TopologyHealthStatus.Healthy)
-            .AddEdge("overlay", "gateway", "replica", "Shared control plane", direction: VisualLinkDirection.Bidirectional)
+            .Group("north", "North region", n => n.Status(TopologyHealthStatus.Healthy).Subtitle("Primary processing · zone A"))
+            .Group("south", "South region", n => n.Status(TopologyHealthStatus.Warning).Subtitle("Recovery processing · zone B"))
+            .Node("gateway", "GATE", n => n.Status(TopologyHealthStatus.Healthy).GroupId("north").Subtitle("Primary gateway"))
+            .Node("worker", "WORK", n => n.Status(TopologyHealthStatus.Warning).GroupId("north").Subtitle("Queue growing"))
+            .Node("replica", "REPL", n => n.Status(TopologyHealthStatus.Healthy).GroupId("south").Subtitle("Recovery leader"))
+            .Node("archive", "ARCH", n => n.Status(TopologyHealthStatus.Critical).GroupId("south").Subtitle("Archive unavailable"))
+            .Node("cache", "MEM", n => n.Status(TopologyHealthStatus.Healthy).GroupId("south").Subtitle("Read cache"))
+            .Edge("process", "gateway", "worker", n => n.Status(TopologyHealthStatus.Healthy))
+            .Edge("mirror", "gateway", "replica", "Scheduled · 47 min", n => n.Status(TopologyHealthStatus.Warning))
+            .Edge("recovery", "worker", "replica", "4 min", n => n.Status(TopologyHealthStatus.Healthy))
+            .Edge("checkpoint", "replica", "archive", "Failing 6 h", n => n.Status(TopologyHealthStatus.Critical))
+            .Edge("cache-feed", "replica", "cache", n => n.Status(TopologyHealthStatus.Healthy))
+            .Edge("overlay", "gateway", "replica", "Shared control plane", n => n.Direction(VisualLinkDirection.Bidirectional))
             .UpdateEdge("mirror", e => e.LineStyle(TopologyEdgeLineStyle.Dashed))
-            .Legend(TopologyLegend.Create().AddStatus("Current < 15 min", TopologyHealthStatus.Healthy)
-                .AddStatus("Scheduled, 15–60 min", TopologyHealthStatus.Warning).AddStatus("Failing", TopologyHealthStatus.Critical));
+            .Legend(new TopologyLegend().Status("Current < 15 min", TopologyHealthStatus.Healthy)
+                .Status("Scheduled, 15–60 min", TopologyHealthStatus.Warning).Status("Failing", TopologyHealthStatus.Critical));
         chart.Nodes.Single(node => node.Id == "gateway").Weight = TopologyNodeWeight.Primary;
         chart.Groups[1].StatusText = "Attention";
         chart.Nodes.Single(node => node.Id == "replica").Weight = TopologyNodeWeight.Primary;
-        chart.Nodes.Single(node => node.Id == "gateway").AddBadge(new TopologyNodeBadge("crown", "Primary role"));
+        chart.Nodes.Single(node => node.Id == "gateway").Badge(new TopologyNodeBadge("crown", "Primary role"));
         chart.Nodes.Single(node => node.Id == "cache").Weight = TopologyNodeWeight.Minor;
         chart.Edges.Single(edge => edge.Id == "overlay").IsOverlay = true;
         chart.Edges.Single(edge => edge.Id == "mirror").Metadata["schedule"] = "Every 15 minutes";
@@ -52,11 +52,11 @@ public static class TopologyHierarchyExamples {
     /// <summary>Creates a timing tree whose incoming edge labels are ordinary caller-supplied strings.</summary>
     public static TopologyChart CreateHierarchy(int width, bool dark) =>
         Frame("timing-hierarchy", "Timing hierarchy", "Reference → coordinator → regional clocks · illustrative offsets", width, dark)
-            .Legend(TopologyLegend.Create("Health")
-                .AddStatus("Healthy", TopologyHealthStatus.Healthy)
-                .AddStatus("Needs attention", TopologyHealthStatus.Warning))
+            .Legend(new TopologyLegend("Health")
+                .Status("Healthy", TopologyHealthStatus.Healthy)
+                .Status("Needs attention", TopologyHealthStatus.Warning))
             .Viewport(new TopologyViewport(width - 48, width < 640 ? 820 : 580, 24))
-            .AddHierarchy(new[] {
+            .Hierarchy(new[] {
                 new TopologyHierarchyItem("reference", "Reference clock") { Subtitle = "Independent source", Badge = "REF", Status = TopologyHealthStatus.Healthy },
                 new TopologyHierarchyItem("coordinator", "Coordinator", "reference") { Subtitle = "Level 2 · last sync 15 s", ParentEdgeLabel = "+0.2 ms", Status = TopologyHealthStatus.Healthy },
                 new TopologyHierarchyItem("north-clock", "North clock", "coordinator") { Subtitle = "Level 3 · last sync 21 s", ParentEdgeLabel = "+0.7 ms", Status = TopologyHealthStatus.Healthy },
@@ -65,12 +65,12 @@ public static class TopologyHierarchyExamples {
                 EdgeStatus = TopologyHealthStatus.Healthy, EdgeKind = TopologyEdgeKind.Dependency });
 
     private static TopologyChart Frame(string id, string title, string subtitle, int width, bool dark) =>
-        TopologyChart.Create().Id(id).Title(title).Subtitle(subtitle)
+        new TopologyChart().Id(id).Title(title).Subtitle(subtitle)
             .Theme(VisualTheme.Graphite().WithFontFamily(ExampleTypography.FontFamily)).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
-            .Legend(TopologyLegend.Create("Health and relationships")
-                .AddStatus("Healthy", TopologyHealthStatus.Healthy)
-                .AddStatus("Needs attention", TopologyHealthStatus.Warning)
-                .AddEdgeKind("Scheduled", TopologyEdgeKind.DataFlow, lineStyle: TopologyEdgeLineStyle.Dashed));
+            .Legend(new TopologyLegend("Health and relationships")
+                .Status("Healthy", TopologyHealthStatus.Healthy)
+                .Status("Needs attention", TopologyHealthStatus.Warning)
+                .EdgeKind("Scheduled", TopologyEdgeKind.DataFlow, lineStyle: TopologyEdgeLineStyle.Dashed));
 
     // All directory vocabulary and mapping stays in the example, outside the rendering library.
     private static TopologyChart CreateDirectoryExample(int width, bool dark) {

@@ -72,7 +72,7 @@ public sealed class MapCompositionDepthTests {
         var chart = GeographicMapCompositionTests.Fixture(projection, 800, ThemeMode.Light).Legend(false);
         var before = Prepare(chart).Scene.Nodes.OfType<VisualSceneEllipse>().Where(node => node.Role == "dotted-map-point").ToArray();
         var tile = Tiles().MapInset(new ChartRect(.65, .65, .3, .3));
-        chart.AddSeries(tile);
+        chart.Series(tile);
         var prepared = Prepare(chart);
         var after = prepared.Scene.Nodes.OfType<VisualSceneEllipse>().Where(node => node.Role == "dotted-map-point").ToArray();
         Assert.Equal(before.Select(node => (node.Cx, node.Cy, node.Rx, node.Ry)), after.Select(node => (node.Cx, node.Cy, node.Rx, node.Ry)));
@@ -95,7 +95,7 @@ public sealed class MapCompositionDepthTests {
         var retained = tile.MapInset;
         Assert.Throws<ArgumentOutOfRangeException>(() => tile.MapInset(new ChartRect(.9, 0, .2, .5)));
         Assert.Equal(retained, tile.MapInset); tile.MapInset(null);
-        var standalone = Chart.Create().Size(520, 300).AddSeries(tile);
+        var standalone = new Chart().Size(520, 300).Series(tile);
         var original = Prepare(standalone);
         tile.MapInset(new ChartRect(0, 0, 1, 1));
         Assert.Throws<InvalidOperationException>(() => Prepare(standalone));
@@ -106,10 +106,10 @@ public sealed class MapCompositionDepthTests {
         Assert.Equal(original.ToSvg(), Prepare(standalone).ToSvg()); Assert.Equal(original.ToPng(), Prepare(standalone).ToPng());
         var points = ChartSeries.CreateDottedMap(new ChartSeriesId("sites"), "Sites", new[] { new ChartMapPoint("Site", 0, 0) });
         Assert.Throws<InvalidOperationException>(() => points.MapInset(new ChartRect(0, 0, 1, 1)));
-        var unplaced = Chart.Create().AddSeries(points).AddSeries(Tiles());
+        var unplaced = new Chart().Series(points).Series(Tiles());
         Assert.Throws<InvalidOperationException>(() => Prepare(unplaced));
         var arbitrary = MapCompositionDepthRecipe.Create("arbitrary");
-        arbitrary.AddSeries(ChartSeries.CreateDottedMap(new ChartSeriesId("mixed"), "Mixed", new[] { new ChartMapPoint("Site", 0, 0) }));
+        arbitrary.Series(ChartSeries.CreateDottedMap(new ChartSeriesId("mixed"), "Mixed", new[] { new ChartMapPoint("Site", 0, 0) }));
         Assert.Contains("projection", Assert.Throws<InvalidOperationException>(() => Prepare(arbitrary)).Message);
         var viewport = MapCompositionDepthRecipe.Create("arbitrary").Map(m => m.Viewport(ChartMapViewport.World()));
         Assert.Throws<InvalidOperationException>(() => Prepare(viewport));
@@ -123,8 +123,8 @@ public sealed class MapCompositionDepthTests {
     public void EmptyPublicMapConstructorWithoutGeometryFailsClearlyBeforeLegendOrComposition(ChartSeriesKind kind, bool mixed) {
         var missing = new ChartSeries(new ChartSeriesId("missing"), "Missing", kind, Array.Empty<ChartPoint>());
         if (mixed && kind == ChartSeriesKind.TileMap) missing.MapInset(new ChartRect(.1, .1, .3, .3));
-        var chart = Chart.Create().AddSeries(missing);
-        if (mixed) chart.AddDottedMap("Peer", new[] { new ChartMapPoint("Site", 0, 0) });
+        var chart = new Chart().Series(missing);
+        if (mixed) chart.DottedMap("Peer", new[] { new ChartMapPoint("Site", 0, 0) });
         var error = Assert.Throws<InvalidOperationException>(() => Prepare(chart));
         Assert.Contains(kind == ChartSeriesKind.RegionMap ? "geometry definition" : "tile definition", error.Message);
     }
@@ -132,9 +132,9 @@ public sealed class MapCompositionDepthTests {
     [Fact]
     public void TypedEmptyRegionAndTileDefinitionsRetainTheirSupportedNoDataScenes() {
         var region = new ChartMapDefinition("empty-area", "Empty area", 100, 50, new[] { new ChartMapRegion("A", "Alpha", "M0 0H100V50H0Z") });
-        var regionChart = Chart.Create().AddRegionMap("Empty", region, Array.Empty<ChartRegionMapItem>());
+        var regionChart = new Chart().RegionMap("Empty", region, Array.Empty<ChartRegionMapItem>());
         Assert.NotEmpty(Prepare(regionChart).ToSvg()); Assert.NotEmpty(Prepare(regionChart).ToPng());
-        var tileChart = Chart.Create().AddTileMap("Empty", new ChartTileMapDefinition("empty-tiles", "Empty tiles", new[] {
+        var tileChart = new Chart().TileMap("Empty", new ChartTileMapDefinition("empty-tiles", "Empty tiles", new[] {
             new ChartTileMapRegion("A", "Alpha", 0, 0)
         }), Array.Empty<ChartRegionMapItem>());
         Assert.NotEmpty(Prepare(tileChart).ToSvg()); Assert.NotEmpty(Prepare(tileChart).ToPng());

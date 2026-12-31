@@ -37,7 +37,7 @@ public sealed class MermaidAnnotationMarginTests {
             foreach (var (name, item) in new[] { ("direct", artifact), ("fenced", fenceArtifact) }) {
                 File.WriteAllText(Path.Combine(output, name + ".svg"), item.ToSvg());
                 File.WriteAllBytes(Path.Combine(output, name + ".png"), item.ToPng());
-                File.WriteAllText(Path.Combine(output, name + ".html"), item.ToHtmlPage());
+                File.WriteAllText(Path.Combine(output, name + ".html"), item.ToHtml());
             }
             GalleryWriter.Write(output);
             var manifestText = File.ReadAllText(Path.Combine(output, "svg-png-comparison.json"));
@@ -67,8 +67,8 @@ public sealed class MermaidAnnotationMarginTests {
     [InlineData(TopologyAnnotationSide.Left)]
     [InlineData(TopologyAnnotationSide.Right)]
     public void NativeAnnotationsRetainFramePaddingOnEitherSide(TopologyAnnotationSide side) {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(640, 300, 24)).LayoutMode(TopologyLayoutMode.Manual)
-            .AddNode("a", "Source", 80, 100).AddNode("b", "Other", 420, 100);
+        var chart = new TopologyChart().Viewport(new TopologyViewport(640, 300, 24)).LayoutMode(TopologyLayoutMode.Manual)
+            .Node("a", "Source", 80, 100).Node("b", "Other", 420, 100);
         chart.Annotations.Add(new TopologyAnnotation("note", "An independent note", "a", side));
         var prepared = chart.Prepare(new TopologyRenderOptions { IncludeLegend = false });
         AssertAnnotationMargins(prepared.ToSvg(), chart.Viewport.Padding);

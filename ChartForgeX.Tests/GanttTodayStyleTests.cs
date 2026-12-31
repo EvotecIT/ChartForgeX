@@ -97,15 +97,15 @@ public sealed class GanttTodayStyleTests {
         var authoredDash = new[] { 5d, 2d };
         var style = new ChartStrokeStyle(ChartColor.FromHex("#336699"), 3, .5, authoredDash);
         authoredDash[0] = 99;
-        var chart = Chart.Create().Legend(false).AddLine("Work", new[] { new ChartPoint(0, 1), new ChartPoint(10, 2) }).AddVerticalLine(4, "Reference");
+        var chart = new Chart().Legend(false).Line("Work", new[] { new ChartPoint(0, 1), new ChartPoint(10, 2) }).VerticalLine(4, "Reference");
         chart.Annotations[0].StrokeStyle = style;
         var reference = Assert.Single(chart.Prepare(VisualExportRequest.ForChart(chart).Context).Scene.Nodes.OfType<VisualScenePath>(), node => node.Role == "annotation-line");
         Assert.Equal(3, reference.StrokeWidth);
         Assert.Equal(ChartColor.FromRgba(51, 102, 153, 128), reference.Stroke);
         Assert.Equal(new[] { 5d, 2d }, reference.Dash);
-        var lane = Chart.Create().GanttLaneNow(DateTime.SpecifyKind(Start.AddDays(2), DateTimeKind.Utc))
+        var lane = new Chart().GanttLaneNow(DateTime.SpecifyKind(Start.AddDays(2), DateTimeKind.Utc))
             .StateCategories(new ChartStateCategory("work", "Work", ChartColor.Black))
-            .AddGanttLane("Service", new[] { new ChartGanttLaneItem(DateTime.SpecifyKind(Start, DateTimeKind.Utc), null, "work") });
+            .GanttLane("Service", new[] { new ChartGanttLaneItem(DateTime.SpecifyKind(Start, DateTimeKind.Utc), null, "work") });
         lane.Options.Gantt.TodayStyle = style;
         Assert.Equal(reference.Stroke, Today(lane).Stroke);
         Assert.Equal(reference.StrokeWidth, Today(lane).StrokeWidth);

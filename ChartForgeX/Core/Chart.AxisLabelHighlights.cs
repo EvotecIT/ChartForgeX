@@ -68,7 +68,7 @@ public sealed partial class Chart {
         ChartGuards.UnitInterval(opacity, nameof(opacity));
         var rangeColor = color ?? Options.ResolvedTheme.Palette[0];
         var annotation = new ChartAnnotation(ChartAnnotationKind.VerticalBand, start, end, label, rangeColor, opacity);
-        AddAnnotation(annotation);
+        Annotation(annotation);
         Options.XAxisFocusGuideAnnotations.Add(annotation);
 
         var minimum = Math.Min(start, end);
@@ -107,7 +107,7 @@ public sealed partial class Chart {
 
     private void AddXAxisFocusGuideLine(double value, ChartColor color) {
         var annotation = new ChartAnnotation(ChartAnnotationKind.VerticalLine, value, null, "", color, 1);
-        AddAnnotation(annotation);
+        Annotation(annotation);
         Options.XAxisFocusGuideAnnotations.Add(annotation);
     }
 

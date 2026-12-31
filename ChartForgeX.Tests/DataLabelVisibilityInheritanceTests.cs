@@ -84,15 +84,15 @@ public sealed class DataLabelVisibilityInheritanceTests {
     }
 
     private static Chart Create(string kind) {
-        var chart = Chart.Create().Theme(VisualTheme.Graphite()).Size(390, 300).ShowHeader(false).Legend(false);
+        var chart = new Chart().Theme(VisualTheme.Graphite()).Size(390, 300).ShowHeader(false).Legend(false);
         var nodes = new[] { new ChartNode("A", "Alpha"), new ChartNode("B", "Bravo"), new ChartNode("C", "Charlie") };
         var links = new[] { new ChartFlowLink("AB", "A", "B", 5), new ChartFlowLink("AC", "A", "C", 3), new ChartFlowLink("BC", "B", "C", 2) };
-        if (kind == "chord") chart.AddChord("Processing", nodes, links);
-        else if (kind == "sankey") chart.AddSankey("Processing", nodes, links);
+        if (kind == "chord") chart.Chord("Processing", nodes, links);
+        else if (kind == "sankey") chart.Sankey("Processing", nodes, links);
         else if (kind.StartsWith("gauge", StringComparison.Ordinal)) {
             var targets = kind == "gauge-needle-configured" ? new[] { new ChartGaugeTarget(20, "Low"), new ChartGaugeTarget(60, "High") }
                 : new[] { new ChartGaugeTarget(60, "Target") };
-            chart.AddSeries(ChartSeries.CreateGauge(new ChartSeriesId("reading"), "Measured", new ChartGaugeValue(37, -20, 80, targets)));
+            chart.Series(ChartSeries.CreateGauge(new ChartSeriesId("reading"), "Measured", new ChartGaugeValue(37, -20, 80, targets)));
             if (kind == "gauge-needle-configured") chart.Gauge(options => {
                 options.Form = ChartGaugeForm.Needle; options.StartAngleDegrees = 120; options.SweepAngleDegrees = 300; options.TickCount = 5;
             });
@@ -100,15 +100,15 @@ public sealed class DataLabelVisibilityInheritanceTests {
                 options.Form = ChartGaugeForm.Linear;
                 options.Orientation = kind.EndsWith("vertical", StringComparison.Ordinal) ? ChartOrientation.Vertical : ChartOrientation.Horizontal;
             });
-        } else if (kind == "circle") chart.AddCircle("Completion", 73);
-        else if (kind == "progress-ring") chart.AddProgressRing("Completion", new[] { new ChartPoint(1, 73), new ChartPoint(2, 45) });
-        else if (kind == "layered-radial") chart.AddLayeredRadial("Completion", new[] {
+        } else if (kind == "circle") chart.Circle("Completion", 73);
+        else if (kind == "progress-ring") chart.ProgressRing("Completion", new[] { new ChartPoint(1, 73), new ChartPoint(2, 45) });
+        else if (kind == "layered-radial") chart.LayeredRadial("Completion", new[] {
             new ChartRadialLayer("Reviewed", 73) { RadiusRatio = 1, StrokeRatio = .13 },
             new ChartRadialLayer("Verified", 45) { RadiusRatio = .6, StrokeRatio = .13 }
         });
-        else if (kind == "progress-bar") chart.AddProgressBars("Completion", new[] { new ChartProgressItem("Reviewed", 73), new ChartProgressItem("Verified", 45) });
-        else if (kind == "bullet") chart.AddBullet("Reviewed", 37, 60, -20, 80, new[] { 20d, 50, 80 });
-        else if (kind == "donut-center") chart.AddDonut("Distribution", new[] { new ChartPoint(1, 25), new ChartPoint(2, 45), new ChartPoint(3, 30) }).XLabels("Alpha", "Bravo", "Charlie");
+        else if (kind == "progress-bar") chart.ProgressBars("Completion", new[] { new ChartProgressItem("Reviewed", 73), new ChartProgressItem("Verified", 45) });
+        else if (kind == "bullet") chart.Bullet("Reviewed", 37, 60, -20, 80, new[] { 20d, 50, 80 });
+        else if (kind == "donut-center") chart.Donut("Distribution", new[] { new ChartPoint(1, 25), new ChartPoint(2, 45), new ChartPoint(3, 30) }).XLabels("Alpha", "Bravo", "Charlie");
         else throw new ArgumentException(kind, nameof(kind));
         RoundedRadialSeriesTests.UseFixtureFont(chart);
         return chart;

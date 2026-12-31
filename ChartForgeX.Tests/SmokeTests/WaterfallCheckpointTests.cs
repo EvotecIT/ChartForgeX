@@ -12,7 +12,7 @@ public sealed class WaterfallCheckpointTests {
     [Fact]
     public void TypedInputKeepsImmutableItemsWithoutInventingCheckpointSourceValues() {
         var items = Items();
-        var chart = Chart.Create().AddWaterfall("Movement", items);
+        var chart = new Chart().Waterfall("Movement", items);
         var series = chart.Series[0];
         items[0] = ChartWaterfallItem.Delta(40, 999);
         Assert.Empty(series.Points);
@@ -27,7 +27,7 @@ public sealed class WaterfallCheckpointTests {
 
     [Fact]
     public void CheckpointsPreserveRunningBalanceAuthoredOrderAndOnlyTheirContributingDeltas() {
-        var chart = Chart.Create().AddWaterfall("Movement", Items());
+        var chart = new Chart().Waterfall("Movement", Items());
         var steps = ChartWaterfallSteps.Create(chart.Series[0]);
         Assert.Equal(new[] { 40d, 10, 30, 20, 50, 60, 70, 80 }, steps.Select(step => step.X));
         Assert.Equal(new[] { 0d, 0, 100, 100, -40, -40, 0, -15 }, steps.Select(step => step.Start));
@@ -42,7 +42,7 @@ public sealed class WaterfallCheckpointTests {
         var range = ChartRange.FromChart(chart);
         Assert.True(range.MinY <= -40); Assert.True(range.MaxY >= 100);
 
-        var continuation = Chart.Create().AddWaterfall("Continuation", new[] {
+        var continuation = new Chart().Waterfall("Continuation", new[] {
             ChartWaterfallItem.Delta(1, 100), ChartWaterfallItem.Total(2), ChartWaterfallItem.Total(3),
             ChartWaterfallItem.Delta(4, -20), ChartWaterfallItem.Subtotal(5), ChartWaterfallItem.Delta(6, 5)
         });
@@ -57,8 +57,8 @@ public sealed class WaterfallCheckpointTests {
     [InlineData(false)]
     [InlineData(true)]
     public void PreparedMarksLegendsAndLabelsShareTypedFactsAndExistingPointOverrides(bool secondary) {
-        var chart = Chart.Create().Size(900, 500).Legend(l => l.ShowPoints()).DataLabels().Bars(b => b.Style(ChartBarStyle.Flat))
-            .AddWaterfall("Movement", Items());
+        var chart = new Chart().Size(900, 500).Legend(l => l.ShowPoints()).DataLabels().Bars(b => b.Style(ChartBarStyle.Flat))
+            .Waterfall("Movement", Items());
         chart.Options.Labels.Subtotal = "Stage sum"; chart.Options.Labels.Total = "Balance"; chart.Options.Labels.Change = "Movement";
         chart.Options.XAxis.Labels.Add(new ChartAxisLabel(20, "Costs"));
         var series = chart.Series[0];
@@ -102,8 +102,8 @@ public sealed class WaterfallCheckpointTests {
     [Fact]
     public void TypedAndLegacyRoutesShareMathAndPreparedArtifactsDetachFromLaterChanges() {
         var raw = new[] { new ChartPoint(10, 100), new ChartPoint(20, -40), new ChartPoint(40, 80) };
-        var legacy = Chart.Create().AddWaterfall("Movement", raw);
-        var typed = Chart.Create().AddWaterfall("Movement", new[] {
+        var legacy = new Chart().Waterfall("Movement", raw);
+        var typed = new Chart().Waterfall("Movement", new[] {
             ChartWaterfallItem.Delta(10, 100), ChartWaterfallItem.Delta(20, -40), ChartWaterfallItem.Delta(40, 80), ChartWaterfallItem.Total(50)
         });
         var legacySteps = ChartWaterfallSteps.Create(legacy.Series[0]); var typedSteps = ChartWaterfallSteps.Create(typed.Series[0]);
@@ -124,20 +124,20 @@ public sealed class WaterfallCheckpointTests {
 
     [Fact]
     public void ExplicitZeroCheckpointsAreDataAndInvalidInputsRejectWithoutAddingASeries() {
-        var chart = Chart.Create();
-        Assert.Throws<ArgumentException>(() => chart.AddWaterfall("Duplicate", new[] { ChartWaterfallItem.Delta(1, 2), ChartWaterfallItem.Total(1) }));
-        Assert.Throws<ArgumentException>(() => chart.AddWaterfall("Null", new ChartWaterfallItem[] { null! }));
+        var chart = new Chart();
+        Assert.Throws<ArgumentException>(() => chart.Waterfall("Duplicate", new[] { ChartWaterfallItem.Delta(1, 2), ChartWaterfallItem.Total(1) }));
+        Assert.Throws<ArgumentException>(() => chart.Waterfall("Null", new ChartWaterfallItem[] { null! }));
         Assert.Throws<ArgumentOutOfRangeException>(() => ChartWaterfallItem.Delta(1, double.NaN));
         Assert.Throws<ArgumentOutOfRangeException>(() => ChartWaterfallItem.Total(double.PositiveInfinity));
         Assert.Empty(chart.Series);
-        chart.AddWaterfall("Zero", new[] { ChartWaterfallItem.Subtotal(1), ChartWaterfallItem.Total(2) });
+        chart.Waterfall("Zero", new[] { ChartWaterfallItem.Subtotal(1), ChartWaterfallItem.Total(2) });
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         Assert.Equal(0, chart.Series[0].SourcePointCount);
         Assert.DoesNotContain(prepared.Diagnostics, diagnostic => diagnostic.Code == "cartesian.no-data");
         Assert.Equal(2, prepared.Scene.Nodes.OfType<VisualSceneGroup>().Count(group => group.Role is "waterfall-subtotal" or "waterfall-total"));
-        var overflow = Chart.Create().AddWaterfall("Overflow", new[] { ChartWaterfallItem.Delta(1, double.MaxValue), ChartWaterfallItem.Delta(2, double.MaxValue) });
+        var overflow = new Chart().Waterfall("Overflow", new[] { ChartWaterfallItem.Delta(1, double.MaxValue), ChartWaterfallItem.Delta(2, double.MaxValue) });
         Assert.Throws<InvalidOperationException>(() => overflow.Prepare(new VisualRenderContext()));
-        var subtotalOverflow = Chart.Create().AddWaterfall("Subtotal overflow", new[] {
+        var subtotalOverflow = new Chart().Waterfall("Subtotal overflow", new[] {
             ChartWaterfallItem.Delta(1, 1e308), ChartWaterfallItem.Total(2), ChartWaterfallItem.Delta(3, -1e308),
             ChartWaterfallItem.Delta(4, -1e308), ChartWaterfallItem.Subtotal(5)
         });

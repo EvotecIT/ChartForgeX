@@ -78,7 +78,7 @@ public sealed class MermaidBlockTypographyTests {
         Assert.True(enlargedSizes.Max() > originalSizes.Max());
         Assert.False(small.ToPng().SequenceEqual(large.ToPng()), "Changing body typography must change native raster ink without a heading or family change.");
         if (!InteractiveChartBrowser.Enabled) return;
-        await using var session = await InteractiveChartBrowser.OpenAsync(large.ToHtmlPage(), 960, 720);
+        await using var session = await InteractiveChartBrowser.OpenAsync(large.ToHtml(), 960, 720);
         Assert.True(await session.Page.EvaluateAsync<bool>("() => document.documentElement.scrollWidth <= innerWidth"));
         InteractiveChartBrowser.AssertNoConsoleErrors(session);
         var captures = Environment.GetEnvironmentVariable("CFX_BROWSER_CAPTURE_DIRECTORY");

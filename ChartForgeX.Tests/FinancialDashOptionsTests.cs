@@ -13,8 +13,8 @@ namespace ChartForgeX.Tests;
 public sealed class FinancialDashOptionsTests {
     [Fact]
     public void NonrepeatingSubpixelPatternUsesTheSameHighDpiResolutionAcrossRasterPaths() {
-        var chart = Chart.Create().Size(1200, 100).ShowHeader(false).Legend(false).DataLabels(false);
-        chart.AddOhlc("Price", new[] { new ChartCandlestick(1, 4, 9, 1, 7), new ChartCandlestick(2, 7, 9, 1, 4) });
+        var chart = new Chart().Size(1200, 100).ShowHeader(false).Legend(false).DataLabels(false);
+        chart.Ohlc("Price", new[] { new ChartCandlestick(1, 4, 9, 1, 7), new ChartCandlestick(2, 7, 9, 1, 4) });
         var pattern = Enumerable.Repeat(.0001, 65).ToArray(); pattern[64] = .0002;
         chart.Series[0].Financial.Rising.DashPattern = pattern;
         chart.Series[0].Financial.Rising.StrokeWidth = 2;
@@ -78,7 +78,7 @@ public sealed class FinancialDashOptionsTests {
 
     [Fact]
     public void DashOptionsUseTheExistingFinancialKindBoundary() {
-        var line = Chart.Create().AddLine("Line", new[] { new ChartPoint(1, 2) });
+        var line = new Chart().Line("Line", new[] { new ChartPoint(1, 2) });
         line.Series[0].Financial.Rising.DashOffset = 0;
         Assert.Contains("does not support financial options", Assert.Throws<InvalidOperationException>(() => line.ToSvg()).Message);
         var ohlc = FinancialMarkOptionsTests.Prices(ChartSeriesKind.Ohlc);

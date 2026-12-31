@@ -31,7 +31,7 @@ public sealed class InteractiveTreemapBrowserTests {
             new ChartHierarchyItem("reserve", "Reserve", parentId: "south-services", value: 0)
         }));
         if (variant == "options") chart.Series[0].NodeState("south-support", ChartSeriesState.Warning);
-        var html = chart.ToInteractiveHtmlPage(options => options.ResponsiveLayout = HtmlChartResponsiveLayout.Fit);
+        var html = chart.ToInteractiveHtml(options => options.ResponsiveLayout = HtmlChartResponsiveLayout.Fit);
         await using var session = await OpenAsync(html, width + 24, width < 500 ? 490 : 610);
         var page = session.Page; var errors = new List<string>(); page.PageError += (_, error) => errors.Add(error);
         var name = "treemap-" + variant + "-" + width + "-" + (dark ? "dark" : "light");
@@ -84,8 +84,8 @@ public sealed class InteractiveTreemapBrowserTests {
         if (!Enabled) return;
         var items = TreemapHierarchyTests.ForestItems().AsEnumerable().Reverse().Select(item => new ChartHierarchyItem(item.Id,
             item.Id == "south-support" ? "Customer care" : item.Label, item.ParentId, item.Value, item.ColorValue));
-        var chart = Chart.Create().Size(640, 400).Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light).AddTreemap("Allocation", items);
-        var html = chart.ToInteractiveHtmlPage(); await using var session = await OpenAsync(html, 680, 520);
+        var chart = new Chart().Size(640, 400).Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light).Treemap("Allocation", items);
+        var html = chart.ToInteractiveHtml(); await using var session = await OpenAsync(html, 680, 520);
         await session.Page.EvaluateAsync("() => document.querySelector('.cfx-interactive-chart').addEventListener('cfxselect', event => window.selection = event.detail.target)");
         var target = session.Page.Locator("[data-cfx-node=south-support]"); await target.FocusAsync(); await session.Page.Keyboard.PressAsync("Space");
         Assert.Equal("south-support", await session.Page.EvaluateAsync<string>("() => window.selection.targetId"));
@@ -101,10 +101,10 @@ public sealed class InteractiveTreemapBrowserTests {
     public async Task MissingColorSingletonUsesNoDataPaintWithoutZeroScaleReadout(bool dark) {
         if (!Enabled) return;
         var missing = ChartColor.FromRgb(81, 124, 148);
-        var chart = Chart.Create().Size(360, 320).Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
-            .Title("One independent team").AddTreemap("Team", new[] { new ChartHierarchyItem("support", "Support", value: 8) })
+        var chart = new Chart().Size(360, 320).Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
+            .Title("One independent team").Treemap("Team", new[] { new ChartHierarchyItem("support", "Support", value: 8) })
             .Treemap(options => options.ColorScale = ChartColorScale.Sequential(ChartColor.Black, ChartColor.White).WithNoDataColor(missing));
-        var html = chart.ToInteractiveHtmlPage(); await using var session = await OpenAsync(html, 400, 440);
+        var html = chart.ToInteractiveHtml(); await using var session = await OpenAsync(html, 400, 440);
         Assert.Equal(0, await session.Page.Locator("[data-cfx-role=treemap-color-scale-step]").CountAsync());
         Assert.Null(await session.Page.Locator("[data-cfx-role=treemap-color-scale]").GetAttributeAsync("data-cfx-min-value"));
         Assert.Equal(missing.ToCss(), await session.Page.Locator("[data-cfx-role=treemap-tile-mark]").GetAttributeAsync("fill"));

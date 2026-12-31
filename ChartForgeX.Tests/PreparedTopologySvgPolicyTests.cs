@@ -38,7 +38,7 @@ public sealed class PreparedTopologySvgPolicyTests {
         var context = new VisualRenderContext(new VisualLayoutOptions(new VisualSize(560, 310)), themeMode: mode,
             frame: new VisualFrame(showLegend: false, transparentBackground: true));
         var colors = context.Theme.Resolve(mode);
-        var chart = TopologyChart.Create(); chart.Id = "policy"; chart.Title = "Source title"; chart.Subtitle = "Source description";
+        var chart = new TopologyChart(); chart.Id = "policy"; chart.Title = "Source title"; chart.Subtitle = "Source description";
         chart.Nodes.Add(new TopologyNode { Id = "node", Label = "Server", X = 24, Y = 48, Width = 160, Height = 80,
             Status = TopologyHealthStatus.Healthy, Href = "https://example.org/server" });
         var variables = new SvgColorVariables().Add("--series", colors.Status.Pass.Fill, SvgColorRole.Series)

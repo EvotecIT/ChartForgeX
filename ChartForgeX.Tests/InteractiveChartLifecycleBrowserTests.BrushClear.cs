@@ -15,7 +15,7 @@ public sealed partial class InteractiveChartLifecycleBrowserTests {
     [InlineData("escape")]
     public async Task PublicBrushClearRemovesCommittedRangeAndModeWithoutEcho(string command) {
         if (!Enabled) return;
-        await using var session = await OpenAsync(Readings().ToInteractiveHtmlPage(options => {
+        await using var session = await OpenAsync(Readings().ToInteractiveHtml(options => {
             Fit(options); options.Interaction.Enable(ChartInteractionFeatures.Brush);
         }), 820, 700);
         var page = session.Page;
@@ -59,7 +59,7 @@ public sealed partial class InteractiveChartLifecycleBrowserTests {
     [BrowserFact]
     public async Task ClearingAnActiveBrushPreventsPointerReleaseFromRecommittingItsRange() {
         if (!Enabled) return;
-        await using var session = await OpenAsync(Readings().ToInteractiveHtmlPage(options => {
+        await using var session = await OpenAsync(Readings().ToInteractiveHtml(options => {
             Fit(options); options.Interaction.Enable(ChartInteractionFeatures.Brush);
             options.Interaction.Disable(ChartInteractionFeatures.Selection);
         }), 820, 700);
@@ -83,7 +83,7 @@ public sealed partial class InteractiveChartLifecycleBrowserTests {
     [InlineData(true, 1440, false)]
     public async Task LinkedSelectionKeepsHostHeightAndToolbarBandAligned(bool dark, int width, bool compare) {
         if (!Enabled) return;
-        await using var session = await OpenAsync(Readings(dark).ToInteractiveHtmlPage(options => {
+        await using var session = await OpenAsync(Readings(dark).ToInteractiveHtml(options => {
             options.Toolbar = HtmlChartToolbarLayout.Band;
             Fit(options); options.Interaction.Enable(ChartInteractionFeatures.Brush);
             if (!compare) options.Interaction.Disable(ChartInteractionFeatures.CompareMarkers);

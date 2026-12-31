@@ -6,8 +6,8 @@ public static class LollipopHorizontalRecipe {
         var points = Enumerable.Range(1, 6).Select(index => new ChartPoint(index, 20 + index * 7 % 29));
         var orders = new ChartSeries(new ChartSeriesId("orders"), "Orders", ChartSeriesKind.Lollipop, points)
             .ObservationIds(new[] { "received", "packed", "shipped", "transit", "delivered", "reviewed" }.Select(id => new ChartObservationId(id)));
-        var chart = Chart.Create().XLabels("Received", "Packed", "Shipped", "In transit", "Delivered", "Reviewed")
-            .XAxis(x => x.Title("Orders")).YAxis(y => y.Title("Delivery stage")).Legend(false).AddSeries(orders)
+        var chart = new Chart().XLabels("Received", "Packed", "Shipped", "In transit", "Delivered", "Reviewed")
+            .XAxis(x => x.Title("Orders")).YAxis(y => y.Title("Delivery stage")).Legend(false).Series(orders)
             .ValueFormat(ChartValueFormat.Number("0", CultureInfo.InvariantCulture));
         chart.Options.LollipopOrientation = ChartOrientation.Horizontal;
         return chart;

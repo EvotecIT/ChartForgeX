@@ -18,19 +18,18 @@ public sealed class TopologyAccentBrowserTests {
     public async Task ImplicitSurfacesFollowThemeWhileExplicitPaintAndIconFallbackSurvivePatches(HtmlGraphRenderBackend backend, TopologyAccentSource source) {
         if (!Enabled) return;
         var render = TopologyAccentSourceTests.Options(source);
-        var chart = TopologyChart.Create().Theme(VisualTheme.Graphite()).LayoutMode(TopologyLayoutMode.Manual);
+        var chart = new TopologyChart().Theme(VisualTheme.Graphite()).LayoutMode(TopologyLayoutMode.Manual);
         var displays = new[] { TopologyNodeDisplayMode.Dot, TopologyNodeDisplayMode.Icon, TopologyNodeDisplayMode.Tile, TopologyNodeDisplayMode.Card };
         for (var index = 0; index < displays.Length; index++) {
-            chart.AddNode("implicit-" + index, displays[index].ToString(), 80 + index * 160, 100, status: TopologyHealthStatus.Critical,
-                iconId: "accent-proof:certificate").UpdateNode("implicit-" + index, n => n.DisplayMode(displays[index]).Badge(null));
+            chart.Node("implicit-" + index, displays[index].ToString(), 80 + index * 160, 100, nodeOptions => nodeOptions.Status(TopologyHealthStatus.Critical).IconId("accent-proof:certificate")).UpdateNode("implicit-" + index, n => n.DisplayMode(displays[index]).Badge((string?)null));
             chart.Nodes[index].Color = ChartColorText.Parse(index % 2 == 0 ? "" : "   ");
         }
-        chart.AddNode("explicit", "Authored white", 80, 300, color: ChartColor.FromHex("#713CA6"), backgroundColor: ChartColor.FromHex("#ffffff"))
-            .UpdateNode("explicit", n => n.DisplayMode(TopologyNodeDisplayMode.Dot).Badge(null));
+        chart.Node("explicit", "Authored white", 80, 300, nodeOptions => nodeOptions.Color(ChartColor.FromHex("#713CA6")).BackgroundColor(ChartColor.FromHex("#ffffff")))
+            .UpdateNode("explicit", n => n.DisplayMode(TopologyNodeDisplayMode.Dot).Badge((string?)null));
         var graph = chart.ToGraphScene(o => { o.AccentSource = source; o.IconCatalog = render.IconCatalog; });
         graph.Options.Enable(GraphSceneFeatures.LevelOfDetail);
         if (backend == HtmlGraphRenderBackend.Canvas) graph.Options.LevelOfDetail.CanvasPreferredNodeThreshold = 1;
-        string Html(ThemeMode theme) => graph.ToGraphExplorerHtmlPage(o => {
+        string Html(ThemeMode theme) => graph.ToGraphExplorerHtml(o => {
             o.RenderBackend = backend; o.AllowCanvasFallback = true; o.ThemeMode = theme; o.PersistThemePreference = false;
         });
         await using var session = await OpenAsync(Html(ThemeMode.Light), 1100, 720);
@@ -131,10 +130,10 @@ public sealed class TopologyAccentBrowserTests {
         var render = TopologyAccentSourceTests.Options(TopologyAccentSource.Status);
         var chart = TopologyAccentSourceTests.Chart();
         var graph = statusSource ? chart.ToGraphScene(o => { o.AccentSource = render.AccentSource; o.IconCatalog = render.IconCatalog; })
-            : GraphScene.Create("ordinary", "Ordinary graph").AddNode("node", "Service", node => node.Style.BorderColor = "#2468AC");
+            : new GraphScene("ordinary", "Ordinary graph").Node("node", "Service", node => node.Style.BorderColor = "#2468AC");
         graph.Options.Enable(GraphSceneFeatures.LevelOfDetail);
         graph.Options.LevelOfDetail.CanvasPreferredNodeThreshold = 1;
-        await using var session = await OpenAsync(graph.ToGraphExplorerHtmlPage(o => {
+        await using var session = await OpenAsync(graph.ToGraphExplorerHtml(o => {
             o.RenderBackend = HtmlGraphRenderBackend.Canvas; o.AllowCanvasFallback = true;
             o.ThemeMode = ThemeMode.Light; o.PersistThemePreference = false;
         }), 390, 700);
@@ -159,7 +158,7 @@ public sealed class TopologyAccentBrowserTests {
         var render = TopologyAccentSourceTests.Options(ChartForgeX.Topology.TopologyAccentSource.Status);
         var graph = chart.ToGraphScene(options => { options.AccentSource = render.AccentSource; options.IconCatalog = render.IconCatalog; });
         Assert.Contains("var(--cfx-topology-status-accent,", graph.Nodes[0].Style.BorderColor);
-        await using var session = await OpenAsync(graph.ToGraphExplorerHtmlPage(options => {
+        await using var session = await OpenAsync(graph.ToGraphExplorerHtml(options => {
             options.RenderBackend = backend; options.PersistThemePreference = false; options.ThemeMode = ThemeMode.Light;
         }), width, 700);
         var page = session.Page;

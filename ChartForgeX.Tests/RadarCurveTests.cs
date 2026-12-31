@@ -151,7 +151,7 @@ public sealed class RadarCurveTests {
         if (!InteractiveChartBrowser.Enabled) return;
         var source = "---\nconfig:\n  radar:\n    curveTension: " + tension.ToString(System.Globalization.CultureInfo.InvariantCulture) + "\n---\n" + Body + (polygon ? "graticule polygon\n" : "graticule circle\n");
         var artifact = new MermaidParser().ParseRadar(source).Document!.ToVisualArtifact();
-        await using var session = await InteractiveChartBrowser.OpenAsync(artifact.ToHtmlPage(), width, 620);
+        await using var session = await InteractiveChartBrowser.OpenAsync(artifact.ToHtml(), width, 620);
         Assert.Equal(1, await session.Page.Locator("[data-cfx-role=radar-outline]").CountAsync());
         var path = await session.Page.Locator("[data-cfx-role=radar-outline]").GetAttributeAsync("d");
         if (polygon) Assert.DoesNotContain("C", path); else Assert.Contains("C", path);
@@ -168,8 +168,8 @@ public sealed class RadarCurveTests {
     }
 
     private static Chart Native(int width, int height, ChartLineAreaForm form) {
-        var chart = Chart.Create().Size(width, height).ShowHeader(false).Legend(false).Axes(false).ShowGrid(false).DataLabels(false).YAxis(y => y.Bounds(0, 100))
-            .AddRadar("Current", new[] { new ChartPoint(1, 90), new ChartPoint(2, 45), new ChartPoint(3, 80), new ChartPoint(4, 60) });
+        var chart = new Chart().Size(width, height).ShowHeader(false).Legend(false).Axes(false).ShowGrid(false).DataLabels(false).YAxis(y => y.Bounds(0, 100))
+            .Radar("Current", new[] { new ChartPoint(1, 90), new ChartPoint(2, 45), new ChartPoint(3, 80), new ChartPoint(4, 60) });
         chart.Series[0].Radar.Form = form; chart.Series[0].Markers.Enabled = false;
         return chart;
     }

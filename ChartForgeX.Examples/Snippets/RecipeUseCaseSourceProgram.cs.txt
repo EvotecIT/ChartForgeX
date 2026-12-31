@@ -21,5 +21,5 @@ var artifact = result.Artifact;
 File.WriteAllText("usecase.mmd", source);
 File.WriteAllText("usecase.svg", artifact.ToSvg());
 File.WriteAllBytes("usecase.png", artifact.ToPng());
-File.WriteAllText("usecase.html", artifact.ToHtmlPage(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.PreserveSize }));
+File.WriteAllText("usecase.html", artifact.ToHtml(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.PreserveSize }));
 File.WriteAllText("usecase.json", artifact.ToInterchangeJson());

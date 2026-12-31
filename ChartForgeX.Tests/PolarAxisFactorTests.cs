@@ -77,16 +77,16 @@ public sealed class PolarAxisFactorTests {
     }
 
     private static Chart Native(bool polar) {
-        var chart = Chart.Create().Size(420, 360).ShowHeader(false).Legend(false).DataLabels(false)
+        var chart = new Chart().Size(420, 360).ShowHeader(false).Legend(false).DataLabels(false)
             .YAxis(y => y.Bounds(0, 100)).XLabels("North", "East", "South", "West").Polar(p => p.GridShape(ChartPolarGridShape.Circle));
         chart.Options.YAxis.Visible = false;
         var values = new[] { 90d, 45, 80, 60 };
         if (polar) {
             chart.Options.XAxis.TickCount = 4;
             chart.XLabels(new[] { "East", "North", "West", "South" }.Select((label, i) => new ChartAxisLabel(i * Math.PI / 2, label)));
-            chart.AddPolar("Current", values.Select((v, i) => new ChartPoint(i * Math.PI / 2, v)));
+            chart.Polar("Current", values.Select((v, i) => new ChartPoint(i * Math.PI / 2, v)));
         }
-        else chart.AddRadarLine("Current", values.Select((v, i) => new ChartPoint(i + 1, v)));
+        else chart.RadarLine("Current", values.Select((v, i) => new ChartPoint(i + 1, v)));
         return chart;
     }
     private static IEnumerable<VisualSceneLine> Spokes(PreparedVisual prepared) => prepared.Scene.Nodes.OfType<VisualSceneLine>().Where(n => n.Role?.EndsWith("-spoke") == true);

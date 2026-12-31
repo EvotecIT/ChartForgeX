@@ -6,9 +6,9 @@ internal static partial class MermaidExamples {
                 var result = SequenceSurfaceShadowSourceRecipe.Parse(source, variant, mode, ExampleTypography.FontFamily);
                 var artifact = result.Artifact!;
                 var stem = Path.Combine(output, "mermaid-sequence-surface-shadows-" + variant + "-" + mode.ToString().ToLowerInvariant());
-                artifact.SaveSvg(stem + ".svg");
+                artifact.Save(stem + ".svg");
                 File.WriteAllBytes(stem + ".png", artifact.ToPng());
-                File.WriteAllText(stem + ".html", ExampleTypography.EmbedInHtml(artifact.ToHtmlPage()));
+                File.WriteAllText(stem + ".html", ExampleTypography.EmbedInHtml(artifact.ToHtml()));
                 File.WriteAllText(stem + ".json", artifact.ToInterchangeJson());
                 File.WriteAllText(stem + ".mmd", source);
                 File.WriteAllText(stem + ".diagnostics.txt", string.Join("\n", result.Diagnostics.Select(item => item.Code + ": " + item.Message)));

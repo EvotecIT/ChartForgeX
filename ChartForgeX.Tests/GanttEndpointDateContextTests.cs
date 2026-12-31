@@ -71,8 +71,8 @@ public sealed class GanttEndpointDateContextTests {
         if (policy == "value-format") chart.XAxis(axis => axis.ValueFormat(ChartValueFormat.Custom(clock)));
         if (policy == "fixed") chart.Gantt(g => g.TickInterval(new ChartTimeTickInterval(ChartTimeTickUnit.Hour, 12)));
         if (policy == "all") chart.XAxis(axis => axis.LabelDensity = ChartLabelDensity.All);
-        if (policy == "subday") chart = Chart.Create().Size(400, 300).ShowHeader(false).Legend(false).Raster(p => p.FontPath(Font()))
-            .AddGanttTask("Project", Start, Start.AddHours(6));
+        if (policy == "subday") chart = new Chart().Size(400, 300).ShowHeader(false).Legend(false).Raster(p => p.FontPath(Font()))
+            .GanttTask("Project", Start, Start.AddHours(6));
         var prepared = Prepare(chart);
         var text = Captions(prepared).Select(label => label.Text.Lines.Single().Text).ToArray();
         if (policy is "formatter" or "value-format" or "subday") {
@@ -103,9 +103,9 @@ public sealed class GanttEndpointDateContextTests {
         Assert.Equal(Start.ToOADate(), chart.Series[0].GanttItems[0].Start);
     }
 
-    private static Chart Fixture(ThemeMode mode) => Chart.Create().Size(400, 300).ShowHeader(false).Legend(false)
+    private static Chart Fixture(ThemeMode mode) => new Chart().Size(400, 300).ShowHeader(false).Legend(false)
         .Raster(p => p.FontPath(Font())).Theme(VisualTheme.Graphite()).ThemeMode(mode).GridLineStyle(style => style.ShowVerticalLines = true)
-        .AddGanttTask("Project", Start, Finish);
+        .GanttTask("Project", Start, Finish);
     private static PreparedVisual Prepare(Chart chart) => chart.Prepare(VisualExportRequest.ForChart(chart).Context);
     private static VisualSceneText[] Captions(PreparedVisual prepared) => prepared.Scene.Nodes.OfType<VisualSceneText>()
         .Where(text => text.Role == "schedule-tick-label").ToArray();

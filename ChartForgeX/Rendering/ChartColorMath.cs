@@ -60,12 +60,7 @@ internal static partial class ChartColorMath {
     }
 
     private static double WcagLuminance(ChartColor color) =>
-        0.2126 * LinearChannel(color.R) + 0.7152 * LinearChannel(color.G) + 0.0722 * LinearChannel(color.B);
-
-    private static double LinearChannel(byte value) {
-        var channel = value / 255.0;
-        return channel <= 0.03928 ? channel / 12.92 : Math.Pow((channel + 0.055) / 1.055, 2.4);
-    }
+        0.2126 * Raster.RasterColorTransfer.Linear(color.R) + 0.7152 * Raster.RasterColorTransfer.Linear(color.G) + 0.0722 * Raster.RasterColorTransfer.Linear(color.B);
 
     private static double Clamp01(double value) {
         if (double.IsNaN(value)) return 0;

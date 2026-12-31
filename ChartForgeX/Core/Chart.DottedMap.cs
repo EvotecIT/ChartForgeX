@@ -11,8 +11,8 @@ public sealed partial class Chart {
     /// <param name="color">An optional default point color.</param>
     /// <param name="id">Optional stable identity assigned before attachment.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddDottedMap(string name, IEnumerable<ChartMapPoint> points, ChartColor? color = null, ChartSeriesId? id = null) {
+    public Chart DottedMap(string name, IEnumerable<ChartMapPoint> points, ChartColor? color = null, ChartSeriesId? id = null) {
         var series = id.HasValue ? ChartSeries.CreateDottedMap(id.Value, name, points, color) : ChartSeries.CreateDottedMap(name, points, color);
-        return AddSeries(series);
+        return SetSeries(series);
     }
 }

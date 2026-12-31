@@ -15,13 +15,13 @@ public sealed partial class InteractiveChartLifecycleBrowserTests {
     public async Task HorizontalCategoryRangeReplaysTheAuthoredNumericOrTimeDomain(bool time) {
         if (!Enabled) return;
         var start = time ? new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc).ToOADate() : 0;
-        var chart = Chart.Create().Size(640, 360).XAxis(x => x.Bounds(0, 100)).YAxis(y => y.Bounds(start, start + 10))
-            .AddSeries(ChartSeries.CreateLine(new ChartSeriesId("horizontal-readings"), "Readings",
+        var chart = new Chart().Size(640, 360).XAxis(x => x.Bounds(0, 100)).YAxis(y => y.Bounds(start, start + 10))
+            .Series(ChartSeries.CreateLine(new ChartSeriesId("horizontal-readings"), "Readings",
                 new[] { new ChartPoint(start, 0), new ChartPoint(start + 5, 50), new ChartPoint(start + 10, 100) })
                 .ObservationIds(new[] { new ChartObservationId("first"), new ChartObservationId("middle"), new ChartObservationId("last") }));
         chart.Options.Lines.Orientation = ChartOrientation.Horizontal;
         if (time) chart.Options.YAxis.Scale = ChartScaleKind.Time;
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(ConfigureProjectionBrush), 820, 650);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(ConfigureProjectionBrush), 820, 650);
         await BindLinkedEventsAsync(session.Page);
         await session.Page.Locator(Root).EvaluateAsync("root=>{window.categoryLasso=null;root.addEventListener('cfxlasso',event=>categoryLasso=event.detail)}");
         var brush = await NativeProjectionBrushAsync(session.Page);
@@ -56,7 +56,7 @@ public sealed partial class InteractiveChartLifecycleBrowserTests {
     public async Task ABrushWithoutADataProjectionOmitsCategoryRangeOnBothPublicEvents() {
         if (!Enabled) return;
         var chart = ChartLinkedProjectionContractsTests.OverflowChart(false);
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(ConfigureProjectionBrush), 820, 650);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(ConfigureProjectionBrush), 820, 650);
         var positions = await session.Page.Locator(Root).EvaluateAsync<double[]>("""
             root=>{window.unprojectedBrush=null;window.unprojectedLasso=null;
                 root.addEventListener('cfxbrush',event=>unprojectedBrush=event.detail);root.addEventListener('cfxlasso',event=>unprojectedLasso=event.detail);

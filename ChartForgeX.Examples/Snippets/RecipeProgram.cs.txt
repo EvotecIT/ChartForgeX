@@ -23,7 +23,7 @@ var model = {{FACTORY}}.Create({{VARIANT}}, mode);
 var prepared = model.Prepare(context{{VIEWPORT}});
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.{{ARTIFACT_KIND}}).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.{{ARTIFACT_KIND}}).ToHtml());
 #endregion
 
 {{SOURCE}}

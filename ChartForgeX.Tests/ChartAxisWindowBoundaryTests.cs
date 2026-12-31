@@ -32,10 +32,10 @@ public sealed class ChartAxisWindowBoundaryTests {
     [InlineData("secondaryY", true)]
     public void EveryPhysicalAxisRetainsItsExclusiveEndpointAndDetachedMetadata(string slot, bool reversed) {
         var horizontal = slot is "y" or "secondaryX";
-        var chart = Chart.Create().Legend(false);
+        var chart = new Chart().Legend(false);
         var points = new[] { new ChartPoint(1, 10), new ChartPoint(2, 20), new ChartPoint(3, 100) };
-        if (horizontal) chart.AddHorizontalBar("Primary", points); else chart.AddLine("Primary", points);
-        chart.AddLine("Secondary", points).Series[1].SecondaryAxis();
+        if (horizontal) chart.HorizontalBar("Primary", points); else chart.Line("Primary", points);
+        chart.Line("Secondary", points).Series[1].SecondaryAxis();
         if (horizontal) chart.Options.Lines.Orientation = ChartOrientation.Horizontal;
         var axis = slot == "x" ? chart.Options.XAxis : slot == "y" ? chart.Options.YAxis
             : slot == "secondaryX" ? chart.Options.SecondaryXAxis : chart.Options.SecondaryYAxis;
@@ -65,7 +65,7 @@ public sealed class ChartAxisWindowBoundaryTests {
     [InlineData(false)]
     [InlineData(true)]
     public void NumericAndLogarithmicFullBoundsWithAnExcludedLastPointAreNotAFullReset(bool logarithmic) {
-        var chart = Chart.Create().Legend(false).AddScatter("Points", new[] { new ChartPoint(1, 1), new ChartPoint(2, 2), new ChartPoint(4, 40) })
+        var chart = new Chart().Legend(false).Scatter("Points", new[] { new ChartPoint(1, 1), new ChartPoint(2, 2), new ChartPoint(4, 40) })
             .XAxis(x => x.Bounds(1, 4));
         if (logarithmic) chart.Options.XAxis.LogarithmicScale(2);
         var context = new VisualRenderContext(new VisualLayoutOptions(new VisualSize(640, 400)));
@@ -90,7 +90,7 @@ public sealed class ChartAxisWindowBoundaryTests {
     public void OrdinalExclusiveMaximumRetainsRawDatesAndExcludesOnlyItsEndpointObservation() {
         var january = new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Utc);
         var values = new[] { january, january.AddDays(1), january.AddDays(11) }.Select(ChartDateTime.ToOADate).ToArray();
-        var chart = Chart.Create().Legend(false).AddScatter("Ordinal", values.Select((value, index) => new ChartPoint(value, index + 1)));
+        var chart = new Chart().Legend(false).Scatter("Ordinal", values.Select((value, index) => new ChartPoint(value, index + 1)));
         chart.Options.XAxis.TimeSpacing(ChartTimeSpacing.Ordinal);
         var context = new VisualRenderContext(new VisualLayoutOptions(new VisualSize(640, 400)));
         var request = new ChartAxisWindow(values[0], values[2], maximumInclusive: false);
@@ -106,9 +106,9 @@ public sealed class ChartAxisWindowBoundaryTests {
 
     [Fact]
     public void ExclusiveCategoryEndpointCannotInflateScatterValueFitOrPaintAnEndpointAnnotation() {
-        var chart = Chart.Create().Legend(false).AddScatter("Observed", new[] { new ChartPoint(1, 10), new ChartPoint(2, 12), new ChartPoint(3, 1000) });
-        chart.AddVerticalLine(3, "Excluded edge").AddNote(new ChartPoint(3, 11), "Excluded note")
-            .AddLineSegment(new ChartPoint(2, 11), new ChartPoint(3, 11), "Crossing line");
+        var chart = new Chart().Legend(false).Scatter("Observed", new[] { new ChartPoint(1, 10), new ChartPoint(2, 12), new ChartPoint(3, 1000) });
+        chart.VerticalLine(3, "Excluded edge").Note(new ChartPoint(3, 11), "Excluded note")
+            .LineSegment(new ChartPoint(2, 11), new ChartPoint(3, 11), "Crossing line");
         var context = new VisualRenderContext(new VisualLayoutOptions(new VisualSize(640, 400)));
         var included = chart.Prepare(context, new ChartCartesianViewport(x: new ChartAxisWindow(1, 3), valueDomain: ChartValueDomain.VisibleCategories));
         var excluded = chart.Prepare(context, new ChartCartesianViewport(x: new ChartAxisWindow(1, 3, maximumInclusive: false), valueDomain: ChartValueDomain.VisibleCategories));
@@ -128,7 +128,7 @@ public sealed class ChartAxisWindowBoundaryTests {
     [Fact]
     public void CalendarExclusiveMaximumMustBeACapturedBoundaryWhileInclusiveRawBoundsRemainExact() {
         var january = new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Utc);
-        var chart = Chart.Create().Legend(false).AddLine("Monthly", new[] {
+        var chart = new Chart().Legend(false).Line("Monthly", new[] {
             new ChartPoint(ChartDateTime.ToOADate(january.AddDays(2)), 1),
             new ChartPoint(ChartDateTime.ToOADate(january.AddMonths(1).AddDays(9)), 2),
             new ChartPoint(ChartDateTime.ToOADate(january.AddMonths(2).AddDays(9)), 3) });

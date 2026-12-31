@@ -15,8 +15,8 @@ public sealed class PaletteV2CategoryTests {
         if (kind == ChartSeriesKind.Sunburst) items.Add(new ChartHierarchyItem("all", "All", value: 12));
         items.AddRange(Enumerable.Range(0, 12).Select(index => new ChartHierarchyItem("branch-" + index, "Branch " + index,
             kind == ChartSeriesKind.Sunburst ? "all" : null, 1)));
-        var chart = Chart.Create().Size(800, 600).Legend(false).DataLabels(false).SvgColorVariables(SvgColorVariables.SharedRoles().Clone());
-        if (kind == ChartSeriesKind.Sunburst) chart.AddSunburst("Branches", items); else chart.AddTreemap("Branches", items);
+        var chart = new Chart().Size(800, 600).Legend(false).DataLabels(false).SvgColorVariables(SvgColorVariables.SharedRoles().Clone());
+        if (kind == ChartSeriesKind.Sunburst) chart.Sunburst("Branches", items); else chart.Treemap("Branches", items);
         var document = XDocument.Parse(chart.ToSvg());
         var branch = document.Descendants().Single(element => element.Name.LocalName == "g" && (string?)element.Attribute("data-cfx-node") == "branch-10");
         var fill = branch.Descendants().First(element => element.Name.LocalName is "path" or "rect" && element.Attribute("fill") != null).Attribute("fill")!.Value;
@@ -31,8 +31,8 @@ public sealed class PaletteV2CategoryTests {
     public void InheritedPaintStaysBoundedForADeepValidHierarchy(ChartSeriesKind kind) {
         var items = Enumerable.Range(0, 20).Select(index => new ChartHierarchyItem("node-" + index, "Node " + index,
             index == 0 ? null : "node-" + (index - 1), index == 19 ? 1 : null)).ToArray();
-        var chart = Chart.Create().Size(800, 800).Legend(false).DataLabels(false);
-        if (kind == ChartSeriesKind.Sunburst) chart.AddSunburst("Depth", items); else chart.AddTreemap("Depth", items);
+        var chart = new Chart().Size(800, 800).Legend(false).DataLabels(false);
+        if (kind == ChartSeriesKind.Sunburst) chart.Sunburst("Depth", items); else chart.Treemap("Depth", items);
         var literal = chart.ToSvg(); Assert.NotEmpty(chart.ToPng());
         chart.SvgColorVariables(SvgColorVariables.SharedRoles());
         var bound = chart.ToSvg();
@@ -46,8 +46,8 @@ public sealed class PaletteV2CategoryTests {
     [InlineData(ThemeMode.Dark)]
     public void PartToWholeUsesValueRankAndKeepsOtherNeutralAndLast(ThemeMode mode) {
         var theme = VisualTheme.Graphite();
-        var chart = Chart.Create().Size(800, 520).Theme(theme).ThemeMode(mode)
-            .AddPie("Allocation", new[] { new ChartPoint(1, 2), new ChartPoint(2, 20), new ChartPoint(3, 40),
+        var chart = new Chart().Size(800, 520).Theme(theme).ThemeMode(mode)
+            .Pie("Allocation", new[] { new ChartPoint(1, 2), new ChartPoint(2, 20), new ChartPoint(3, 40),
                 new ChartPoint(4, 10), new ChartPoint(5, 30), new ChartPoint(6, 6), new ChartPoint(7, 1) });
         var document = XDocument.Parse(chart.ToSvg());
         var slices = document.Descendants().Where(element => (string?)element.Attribute("data-cfx-role") == "radial-point").ToArray();
@@ -72,8 +72,8 @@ public sealed class PaletteV2CategoryTests {
         items.AddRange(new[] { new ChartHierarchyItem("north", "North", parent, kind == ChartSeriesKind.Sunburst ? 60 : null), new ChartHierarchyItem("south", "South", parent, kind == ChartSeriesKind.Sunburst ? 40 : null),
             new ChartHierarchyItem("north-a", "North A", "north", 25), new ChartHierarchyItem("north-b", "North B", "north", 35),
             new ChartHierarchyItem("south-a", "South A", "south", 15), new ChartHierarchyItem("south-b", "South B", "south", 25) });
-        var chart = Chart.Create().Size(800, 520).Theme(VisualTheme.Graphite()).ThemeMode(mode);
-        if (kind == ChartSeriesKind.Sunburst) chart.AddSunburst("Allocation", items); else chart.AddTreemap("Allocation", items);
+        var chart = new Chart().Size(800, 520).Theme(VisualTheme.Graphite()).ThemeMode(mode);
+        if (kind == ChartSeriesKind.Sunburst) chart.Sunburst("Allocation", items); else chart.Treemap("Allocation", items);
         var document = XDocument.Parse(chart.ToSvg());
         var nodes = document.Descendants().Where(element => element.Name.LocalName == "g" && element.Attribute("data-cfx-node") != null)
             .ToDictionary(element => element.Attribute("data-cfx-node")!.Value, Fill);

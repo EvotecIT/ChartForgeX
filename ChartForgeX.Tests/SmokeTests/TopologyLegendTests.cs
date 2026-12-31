@@ -5,13 +5,13 @@ namespace ChartForgeX.Tests;
 
 internal static partial class SmokeTests {
     private static void TopologyNodesCanBeStyledByKindAndReflectedInLegends() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("styled-node-kind-map")
             .Viewport(new TopologyViewport(560, 340, 24))
-            .AddNode("cert-a", "Certificate A", 90, 120, TopologyNodeKind.Certificate, TopologyHealthStatus.Healthy, symbol: "TLS")
-            .AddNode("cert-b", "Certificate B", 300, 120, TopologyNodeKind.Certificate, TopologyHealthStatus.Warning, symbol: "TLS")
-            .AddNode("risk", "Risk", 300, 220, TopologyNodeKind.Process, TopologyHealthStatus.Critical, symbol: "!")
-            .AddEdge("cert-risk", "cert-a", "risk", "flags", TopologyEdgeKind.Mapping, TopologyHealthStatus.Critical, VisualLinkDirection.Forward)
+            .Node("cert-a", "Certificate A", 90, 120, node => node.Kind(TopologyNodeKind.Certificate).Status(TopologyHealthStatus.Healthy).Symbol("TLS"))
+            .Node("cert-b", "Certificate B", 300, 120, node => node.Kind(TopologyNodeKind.Certificate).Status(TopologyHealthStatus.Warning).Symbol("TLS"))
+            .Node("risk", "Risk", 300, 220, node => node.Kind(TopologyNodeKind.Process).Status(TopologyHealthStatus.Critical).Symbol("!"))
+            .Edge("cert-risk", "cert-a", "risk", "flags", node => node.Kind(TopologyEdgeKind.Mapping).Status(TopologyHealthStatus.Critical).Direction(VisualLinkDirection.Forward))
             .UpdateNodes(TopologyNodeKind.Certificate, n => n.Color(ChartColor.FromHex("#2563EB")).BackgroundColor(ChartColor.FromHex("#EFF6FF")));
 
         var svg = chart.ToSvg(new TopologyRenderOptions { LegendMode = TopologyLegendMode.Auto });
@@ -28,15 +28,15 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyInferredLegendsUseSharedEdgeKindStyling() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("styled-relationship-map")
             .Title("Styled Relationship Map")
             .Viewport(new TopologyViewport(560, 340, 24))
-            .AddNode("app", "Application", 80, 110, TopologyNodeKind.Service, TopologyHealthStatus.Healthy, symbol: "APP")
-            .AddNode("db", "Database", 300, 90, TopologyNodeKind.Database, TopologyHealthStatus.Healthy, symbol: "SQL")
-            .AddNode("queue", "Queue", 300, 180, TopologyNodeKind.Service, TopologyHealthStatus.Warning, symbol: "Q")
-            .AddEdge("app-db", "app", "db", "reads", TopologyEdgeKind.Dependency, TopologyHealthStatus.Healthy, VisualLinkDirection.Forward)
-            .AddEdge("app-queue", "app", "queue", "publishes", TopologyEdgeKind.Dependency, TopologyHealthStatus.Warning, VisualLinkDirection.Forward)
+            .Node("app", "Application", 80, 110, n => n.Kind(TopologyNodeKind.Service).Status(TopologyHealthStatus.Healthy).Symbol("APP"))
+            .Node("db", "Database", 300, 90, n => n.Kind(TopologyNodeKind.Database).Status(TopologyHealthStatus.Healthy).Symbol("SQL"))
+            .Node("queue", "Queue", 300, 180, n => n.Kind(TopologyNodeKind.Service).Status(TopologyHealthStatus.Warning).Symbol("Q"))
+            .Edge("app-db", "app", "db", "reads", n => n.Kind(TopologyEdgeKind.Dependency).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Forward))
+            .Edge("app-queue", "app", "queue", "publishes", n => n.Kind(TopologyEdgeKind.Dependency).Status(TopologyHealthStatus.Warning).Direction(VisualLinkDirection.Forward))
             .UpdateEdges(TopologyEdgeKind.Dependency, e => e.LineStyle(TopologyEdgeLineStyle.Dotted).Color(ChartColor.FromHex("#64748B")));
 
         var svg = chart.ToSvg(new TopologyRenderOptions { LegendMode = TopologyLegendMode.Auto });
@@ -49,17 +49,17 @@ internal static partial class SmokeTests {
 
     private static void TopologyMergedLegendsEnrichExplicitItems() {
         var catalog = TopologyIconCatalog.Default();
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("merged-legend-style")
             .Viewport(new TopologyViewport(560, 340, 24))
-            .Legend(TopologyLegend.Create("Focused Legend")
-                .AddNodeKind("Certificates", TopologyNodeKind.Certificate)
-                .AddEdgeKind("Ownership path", TopologyEdgeKind.Ownership)
-                .AddEdgeKind("Observed path", TopologyEdgeKind.Mapping))
-            .AddNode("cert-a", "Certificate A", 90, 120, TopologyNodeKind.Certificate, TopologyHealthStatus.Healthy)
-            .AddNode("cert-b", "Certificate B", 300, 120, TopologyNodeKind.Certificate, TopologyHealthStatus.Warning)
-            .AddNode("owner", "Owner", 300, 220, TopologyNodeKind.Person, TopologyHealthStatus.Healthy)
-            .AddEdge("cert-owner", "cert-a", "owner", "owned by", TopologyEdgeKind.Ownership, TopologyHealthStatus.Healthy, VisualLinkDirection.Forward)
+            .Legend(new TopologyLegend("Focused Legend")
+                .NodeKind("Certificates", TopologyNodeKind.Certificate)
+                .EdgeKind("Ownership path", TopologyEdgeKind.Ownership)
+                .EdgeKind("Observed path", TopologyEdgeKind.Mapping))
+            .Node("cert-a", "Certificate A", 90, 120, node => node.Kind(TopologyNodeKind.Certificate).Status(TopologyHealthStatus.Healthy))
+            .Node("cert-b", "Certificate B", 300, 120, node => node.Kind(TopologyNodeKind.Certificate).Status(TopologyHealthStatus.Warning))
+            .Node("owner", "Owner", 300, 220, node => node.Kind(TopologyNodeKind.Person).Status(TopologyHealthStatus.Healthy))
+            .Edge("cert-owner", "cert-a", "owner", "owned by", node => node.Kind(TopologyEdgeKind.Ownership).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Forward))
             .UpdateNodes(TopologyNodeKind.Certificate, n => n.Color(ChartColor.FromHex("#2563EB")).BackgroundColor(ChartColor.FromHex("#EFF6FF")))
             .NodesOfKindIcon(TopologyNodeKind.Certificate, "common:certificate", catalog)
             .UpdateEdges(TopologyEdgeKind.Ownership, e => e.LineStyle(TopologyEdgeLineStyle.Dashed).Color(ChartColor.FromHex("#7C3AED")));

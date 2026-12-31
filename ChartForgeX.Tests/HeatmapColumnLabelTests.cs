@@ -115,9 +115,9 @@ public sealed class HeatmapColumnLabelTests {
 
     [Fact]
     public void ToSvg_ShortRotatedLabels_AreNotThinned() {
-        var chart = Chart.Create().Size(520, 300).XAxis(x => x.LabelAngle(-20))
+        var chart = new Chart().Size(520, 300).XAxis(x => x.LabelAngle(-20))
             .XLabels("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
-            .AddHeatmapRow("Changes", Enumerable.Range(0, 12).Select(i => (double)i).ToArray());
+            .HeatmapRow("Changes", Enumerable.Range(0, 12).Select(i => (double)i).ToArray());
         Assert.Equal(12, ByRole(XDocument.Parse(chart.ToSvg()), "heatmap-column-label").Length);
     }
 
@@ -159,9 +159,9 @@ public sealed class HeatmapColumnLabelTests {
     [Fact]
     public void ToSvg_RotatedLabelsOnANumericHeatmap_PutTheScaleBelowThem() {
         // Leave space for the label band measured from the installed font, including wider Linux/macOS fallbacks.
-        var chart = Chart.Create().Size(520, 380).XAxis(x => x.LabelAngle(60)).XLabels(Checks)
-            .AddHeatmapRow("DC01", Enumerable.Range(0, Checks.Length).Select(i => (double)(i * 7 % 10)).ToArray())
-            .AddHeatmapRow("DC02", Enumerable.Range(0, Checks.Length).Select(i => (double)(i * 3 % 10)).ToArray());
+        var chart = new Chart().Size(520, 380).XAxis(x => x.LabelAngle(60)).XLabels(Checks)
+            .HeatmapRow("DC01", Enumerable.Range(0, Checks.Length).Select(i => (double)(i * 7 % 10)).ToArray())
+            .HeatmapRow("DC02", Enumerable.Range(0, Checks.Length).Select(i => (double)(i * 3 % 10)).ToArray());
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         var svg = XDocument.Parse(prepared.ToSvg());
         var labels = ByRole(svg, "heatmap-column-label");
@@ -177,9 +177,9 @@ public sealed class HeatmapColumnLabelTests {
 
     [Fact]
     public void ToSvg_ManyColumnsRotated_ThinsLabelsSoTheyDoNotOverlap() {
-        var chart = Chart.Create().Size(480, 320).XAxis(x => x.LabelAngle(-30))
+        var chart = new Chart().Size(480, 320).XAxis(x => x.LabelAngle(-30))
             .XLabels(Enumerable.Range(1, 60).Select(i => "Check " + i.ToString(CultureInfo.InvariantCulture)).ToArray())
-            .AddHeatmapRow("DC01", Enumerable.Range(0, 60).Select(i => (double)(i % 10)).ToArray());
+            .HeatmapRow("DC01", Enumerable.Range(0, 60).Select(i => (double)(i % 10)).ToArray());
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         var labels = ByRole(XDocument.Parse(prepared.ToSvg()), "heatmap-column-label");
         Assert.InRange(labels.Length, 2, 59);
@@ -200,10 +200,10 @@ public sealed class HeatmapColumnLabelTests {
     [InlineData(80)] [InlineData(-80)]
     public void ToSvg_LongRotatedLabels_PreserveReadableCellsAndFitBothCanvasDimensions(double angle) {
         var longLabel = new string('W', 100);
-        var chart = Chart.Create().Size(520, 380).XAxis(x => x.LabelAngle(angle))
+        var chart = new Chart().Size(520, 380).XAxis(x => x.LabelAngle(angle))
             .TickLabelStyle(style => style.FontWeight(700))
             .XLabels(longLabel, longLabel, longLabel)
-            .AddHeatmapRow("Row", new[] { 1d, 2d, 3d });
+            .HeatmapRow("Row", new[] { 1d, 2d, 3d });
         var svg = XDocument.Parse(chart.ToSvg());
         var cells = ByRole(svg, "heatmap-cell");
         Assert.Equal(3, cells.Length);
@@ -230,8 +230,8 @@ public sealed class HeatmapColumnLabelTests {
         // stride with the first and last day, because thinning ordered captions hides no column.
         string[] targets = { "dc1", "dc2", "dc3", "dc4", "dc5", "adfs", "dns", "exchange", "1.1.1.1", "8.8.8.8" };
         var days = Enumerable.Range(0, 14).Select(day => new DateTime(2026, 10, 14).AddDays(day).ToString("d MMM", CultureInfo.InvariantCulture)).ToArray();
-        var chart = Chart.Create().Size(360, 480).Title("Daily availability per target").XLabels(days);
-        foreach (var target in targets) chart.AddHeatmapRow(target, days.Select((_, day) => (double?)(day % 5 == 0 ? 97 : 100)).ToArray());
+        var chart = new Chart().Size(360, 480).Title("Daily availability per target").XLabels(days);
+        foreach (var target in targets) chart.HeatmapRow(target, days.Select((_, day) => (double?)(day % 5 == 0 ? 97 : 100)).ToArray());
         chart = chart.Raster(p => p.FontPath(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Fonts", "Carlito", "Carlito-Regular.ttf")));
 
         var svg = XDocument.Parse(chart.ToSvg());
@@ -245,10 +245,10 @@ public sealed class HeatmapColumnLabelTests {
 
     [Fact]
     public void NumericMissingPositionsHaveOutlinesAndOneNoDataKeyWithoutInventedValues() {
-        var chart = Chart.Create().Size(520, 380).XLabels("One", "Two")
-            .AddHeatmapRow("Complete", new[] { 1d, 2d })
-            .AddHeatmapRow("Partial", new[] { 3d })
-            .AddHeatmapRow("Empty", Array.Empty<double>());
+        var chart = new Chart().Size(520, 380).XLabels("One", "Two")
+            .HeatmapRow("Complete", new[] { 1d, 2d })
+            .HeatmapRow("Partial", new[] { 3d })
+            .HeatmapRow("Empty", Array.Empty<double>());
         var svg = XDocument.Parse(chart.ToSvg());
         Assert.Equal(3, ByRole(svg, "heatmap-cell").Length);
         Assert.Equal(3, ByRole(svg, "heatmap-missing-cell").Length);
@@ -257,15 +257,15 @@ public sealed class HeatmapColumnLabelTests {
         Assert.NotEmpty(ByRole(svg, "heatmap-key-missing-hatch"));
         Assert.NotEmpty(chart.ToPng());
 
-        var complete = Chart.Create().Size(520, 380).AddHeatmapRow("Complete", new[] { 1d, 2d });
+        var complete = new Chart().Size(520, 380).HeatmapRow("Complete", new[] { 1d, 2d });
         Assert.Empty(ByRole(XDocument.Parse(complete.ToSvg()), "heatmap-key-missing-swatch"));
     }
 
     [Fact]
     public void ShortFrameReportsRowDensityAndKeepsSomeNamesVisibleWithCompleteSemantics() {
-        var chart = Chart.Create().Size(360, 180).XLabels("One", "Two");
+        var chart = new Chart().Size(360, 180).XLabels("One", "Two");
         var names = Enumerable.Range(1, 20).Select(i => "Target " + i).ToArray();
-        foreach (var name in names) chart.AddHeatmapRow(name, new[] { 1d, 2d });
+        foreach (var name in names) chart.HeatmapRow(name, new[] { 1d, 2d });
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         var visible = ByRole(XDocument.Parse(prepared.ToSvg()), "heatmap-row-label");
         Assert.InRange(visible.Length, 1, names.Length - 1);
@@ -279,8 +279,8 @@ public sealed class HeatmapColumnLabelTests {
 
     [Fact]
     public void NaturalHeightGrowsShortHeatmapToFitEveryRow() {
-        var chart = Chart.Create().Size(360, 180).Heatmap(h => h.NaturalHeight()).XLabels("One", "Two");
-        for (var row = 0; row < 20; row++) chart.AddHeatmapRow("Target " + row, new[] { 1d, 2d });
+        var chart = new Chart().Size(360, 180).Heatmap(h => h.NaturalHeight()).XLabels("One", "Two");
+        for (var row = 0; row < 20; row++) chart.HeatmapRow("Target " + row, new[] { 1d, 2d });
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         Assert.True(prepared.Size.Height > 180);
         Assert.DoesNotContain(prepared.Diagnostics, diagnostic => diagnostic.Code == "matrix.row-label-density");
@@ -295,8 +295,8 @@ public sealed class HeatmapColumnLabelTests {
     [InlineData(390)]
     public void NarrowStaticHeatmapKeepsLatestColumnsAtReadableWidth(int width) {
         var days = Enumerable.Range(0, 30).Select(day => new DateTime(2026, 9, 29).AddDays(day).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)).ToArray();
-        var chart = Chart.Create().Size(width, 360).XLabels(days);
-        for (var row = 0; row < 12; row++) chart.AddHeatmapRow("dc" + row + ".ad.evotec.xyz · LDAP bind", Enumerable.Range(1, 30).Select(i => (double)i).ToArray());
+        var chart = new Chart().Size(width, 360).XLabels(days);
+        for (var row = 0; row < 12; row++) chart.HeatmapRow("dc" + row + ".ad.evotec.xyz · LDAP bind", Enumerable.Range(1, 30).Select(i => (double)i).ToArray());
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         var svg = XDocument.Parse(prepared.ToSvg());
         var cells = ByRole(svg, "heatmap-cell");
@@ -315,11 +315,11 @@ public sealed class HeatmapColumnLabelTests {
     }
 
     private static Chart Matrix(string rowPrefix = "DC0") {
-        var chart = Chart.Create().Size(520, 380).Legend(l => l.Position(ChartLegendPosition.Bottom))
+        var chart = new Chart().Size(520, 380).Legend(l => l.Position(ChartLegendPosition.Bottom))
             .StateCategories(new ChartStateCategory("pass", "Passed", ChartColor.FromHex("#1d8a52")), new ChartStateCategory("fail", "Failed", ChartColor.FromHex("#d4302f")))
             .XLabels(Checks);
         for (var row = 0; row < 4; row++) {
-            chart.AddHeatmapCategoryRow(rowPrefix + (row + 1).ToString(CultureInfo.InvariantCulture), Checks.Select((_, column) => (ChartHeatmapCell?)new ChartHeatmapCell((row + column) % 5 == 0 ? "fail" : "pass")).ToArray());
+            chart.HeatmapCategoryRow(rowPrefix + (row + 1).ToString(CultureInfo.InvariantCulture), Checks.Select((_, column) => (ChartHeatmapCell?)new ChartHeatmapCell((row + column) % 5 == 0 ? "fail" : "pass")).ToArray());
         }
 
         return chart;

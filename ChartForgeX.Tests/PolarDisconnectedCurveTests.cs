@@ -71,8 +71,8 @@ public sealed class PolarDisconnectedCurveTests {
     [Fact]
     public void ExplicitAreaPaintReachesNativePixelsWithSourceAlphaAndOpacityAppliedOnce() {
         var points = Enumerable.Range(0, 3).Select(index => new ChartPoint(index * Math.PI * 2 / 3, 80)).ToArray();
-        var chart = Chart.Create().Size(400, 320).ShowHeader(false).Legend(false).Axes(false).ShowGrid(false)
-            .DataLabels(false).YAxis(y => y.Bounds(0, 100)).AddPolar("Signal", points, ChartColor.FromRgba(36, 104, 172, 128));
+        var chart = new Chart().Size(400, 320).ShowHeader(false).Legend(false).Axes(false).ShowGrid(false)
+            .DataLabels(false).YAxis(y => y.Bounds(0, 100)).Polar("Signal", points, ChartColor.FromRgba(36, 104, 172, 128));
         chart.Options.TransparentBackground = true; chart.Options.ShowPlotBackground = false; chart.Options.ShowCard = false;
         chart.Series[0].Polar(options => { options.Form = ChartLineAreaForm.Area; options.FillOpacity = .5; options.OutlineStroke = new ChartStrokeStyle(width: 0); });
         chart.Series[0].Markers.Enabled = false;
@@ -90,7 +90,7 @@ public sealed class PolarDisconnectedCurveTests {
     [Fact]
     public void RepeatedAndMultiTurnAnglesRemainDistinctAcrossDisconnectedSourceRuns() {
         var points = new[] { new ChartPoint(0, 30), new ChartPoint(Math.PI * 2, 40), new ChartPoint(-Math.PI / 2, 50, true), new ChartPoint(Math.PI * 4, 60) };
-        var chart = Chart.Create().ShowHeader(false).Legend(false).DataLabels(false).YAxis(y => y.Bounds(0, 100)).AddPolar("Signal", points);
+        var chart = new Chart().ShowHeader(false).Legend(false).DataLabels(false).YAxis(y => y.Bounds(0, 100)).Polar("Signal", points);
         chart.Series[0].Polar(options => options.CurveTension = .4);
         var prepared = PolarDepthContractTests.Prepare(chart);
         Assert.Equal(2, prepared.Scene.Nodes.Count(node => node.Role == "polar-line"));
@@ -104,8 +104,8 @@ public sealed class PolarDisconnectedCurveTests {
     [InlineData(ChartLineAreaForm.Line)] [InlineData(ChartLineAreaForm.Area)]
     public void MaximumTensionFitsActualCurveExtremaInsideTheNativeViewport(ChartLineAreaForm form) {
         var points = new[] { new ChartPoint(0, 100), new ChartPoint(.1, 20), new ChartPoint(2.4, 100), new ChartPoint(5, 70) };
-        var chart = Chart.Create().Size(360, 320).ShowHeader(false).Legend(false).Axes(false).ShowGrid(false)
-            .DataLabels(false).YAxis(y => y.Bounds(0, 100)).AddPolar("Signal", points);
+        var chart = new Chart().Size(360, 320).ShowHeader(false).Legend(false).Axes(false).ShowGrid(false)
+            .DataLabels(false).YAxis(y => y.Bounds(0, 100)).Polar("Signal", points);
         chart.Series[0].Polar(options => { options.Form = form; options.ClosePath = true; options.CurveTension = 1; });
         var prepared = PolarDepthContractTests.Prepare(chart);
         var outline = Assert.Single(prepared.Scene.Nodes.OfType<VisualScenePath>(), path => path.Role == "polar-line");
@@ -125,8 +125,8 @@ public sealed class PolarDisconnectedCurveTests {
             .Polar(options => { options.Form = ChartLineAreaForm.Area; options.CurveTension = .2; options.FillOpacity = .25;
                 options.OutlineStroke = new ChartStrokeStyle(width: 2, dash: new[] { 5d, 3d }); });
         for (var index = 0; index < points.Length; index++) series.ObservationId(index, new ChartObservationId("observation-" + index));
-        var chart = Chart.Create().Size(width, 380).ShowHeader(false).Legend().DataLabels(false).YAxis(y => y.Bounds(0, 100))
-            .Axes(false).ShowGrid(false).Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light).AddSeries(series);
+        var chart = new Chart().Size(width, 380).ShowHeader(false).Legend().DataLabels(false).YAxis(y => y.Bounds(0, 100))
+            .Axes(false).ShowGrid(false).Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light).Series(series);
         chart.Options.Polar.RotationDegrees = 25; return chart;
     }
 

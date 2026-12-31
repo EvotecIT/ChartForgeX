@@ -19,14 +19,14 @@ public sealed class CartesianStackTotalLayoutTests {
     public void DenseVerticalTotalsReserveMeasuredSpaceAboveAndBelowExactValueBounds(int sign, bool reversed) {
         var font = Path.Combine(AppContext.BaseDirectory, "Fixtures", "Fonts", "Carlito", "Carlito-Regular.ttf");
         Assert.True(File.Exists(font));
-        var chart = Chart.Create().Size(300, 220).Axes(false).Legend(false).ShowHeader(false)
+        var chart = new Chart().Size(300, 220).Axes(false).Legend(false).ShowHeader(false)
             .Raster(p => p.FontPath(font)).Bars(b => b.Stacked().ShowTotals()).DataLabelStyle(style => style.FontSize(18))
             .YAxis(y => y.Bounds(sign < 0 ? -16 : sign > 0 ? 0 : -16, sign < 0 ? 0 : 16));
         chart.Options.YAxis.Reversed(reversed);
         var signs = sign == 0 ? new[] { 1, -1 } : new[] { sign };
         foreach (var direction in signs) {
-            chart.AddBar("Passed " + direction, Enumerable.Range(1, 16).Select(x => new ChartPoint(x, 13 * direction)).ToArray());
-            chart.AddBar("Warnings " + direction, Enumerable.Range(1, 16).Select(x => new ChartPoint(x, 3 * direction)).ToArray());
+            chart.Bar("Passed " + direction, Enumerable.Range(1, 16).Select(x => new ChartPoint(x, 13 * direction)).ToArray());
+            chart.Bar("Warnings " + direction, Enumerable.Range(1, 16).Select(x => new ChartPoint(x, 3 * direction)).ToArray());
         }
         foreach (var series in chart.Series)
             for (var point = 0; point < series.Points.Count; point++) series.PointLabel(point, "Observation");
@@ -91,7 +91,7 @@ public sealed class CartesianStackTotalLayoutTests {
     public void OppositeTotalGuttersReuseTheResolvedFormatterSnapshot(bool reversed) {
         var chart = DashboardRows(1).Axes(false);
         chart.Options.XAxis.Reversed(reversed);
-        chart.AddHorizontalBar("Negative", new[] { new ChartPoint(1, -18), new ChartPoint(2, -22), new ChartPoint(3, -16) });
+        chart.HorizontalBar("Negative", new[] { new ChartPoint(1, -18), new ChartPoint(2, -22), new ChartPoint(3, -16) });
         foreach (var series in chart.Series)
             for (var point = 0; point < series.Points.Count; point++) series.PointLabel(point, "Observation");
         var calls = 0;
@@ -120,13 +120,13 @@ public sealed class CartesianStackTotalLayoutTests {
         var font = Path.Combine(AppContext.BaseDirectory, "Fixtures", "Fonts", "Carlito", "Carlito-Regular.ttf");
         Assert.True(File.Exists(font), "The existing Carlito fixture must make full-caption lane measurements repeatable.");
         // Every caption fits with this face; wider system fonts may correctly keep a readable subset.
-        var chart = Chart.Create().Size(300, 220).Axes(false).Legend(false).ShowHeader(false)
+        var chart = new Chart().Size(300, 220).Axes(false).Legend(false).ShowHeader(false)
             .Raster(p => p.FontPath(font)).Bars(b => b.Style(ChartBarStyle.Flat).Stacked().ShowTotals()).DataLabels(false);
         var categories = horizontal ? new[] { 1 } : Enumerable.Range(1, 12).ToArray();
         var first = categories.Select(category => new ChartPoint(category, 10 * sign));
         var second = categories.Select(category => new ChartPoint(category, 20 * sign));
-        if (horizontal) chart.AddHorizontalBar("First", first).AddHorizontalBar("Second", second);
-        else chart.AddBar("First", first).AddBar("Second", second);
+        if (horizontal) chart.HorizontalBar("First", first).HorizontalBar("Second", second);
+        else chart.Bar("First", first).Bar("Second", second);
         (horizontal ? chart.Options.XAxis : chart.Options.YAxis)
             .Bounds(sign > 0 ? 0 : -30, sign > 0 ? 30 : 0).Reversed(reversed);
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
@@ -165,10 +165,10 @@ public sealed class CartesianStackTotalLayoutTests {
 
     [Fact]
     public void OppositeAxisReversalsKeepPrimaryAndSecondaryTotalGutters() {
-        var chart = Chart.Create().Size(620, 260).Axes(false).Legend(false).ShowHeader(false)
+        var chart = new Chart().Size(620, 260).Axes(false).Legend(false).ShowHeader(false)
             .Bars(b => b.Stacked().ShowTotals()).DataLabels(false).Bars(b => b.Style(ChartBarStyle.Flat));
-        chart.AddBar("Primary first", new[] { new ChartPoint(1, 10) }).AddBar("Primary second", new[] { new ChartPoint(1, 20) });
-        chart.AddBar("Secondary first", new[] { new ChartPoint(1, 10) }).AddBar("Secondary second", new[] { new ChartPoint(1, 20) });
+        chart.Bar("Primary first", new[] { new ChartPoint(1, 10) }).Bar("Primary second", new[] { new ChartPoint(1, 20) });
+        chart.Bar("Secondary first", new[] { new ChartPoint(1, 10) }).Bar("Secondary second", new[] { new ChartPoint(1, 20) });
         chart.Series[2].ValueAxis = ChartAxisSide.Secondary; chart.Series[3].ValueAxis = ChartAxisSide.Secondary;
         chart.Options.YAxis.Bounds(0, 30);
         chart.Options.SecondaryYAxis.Bounds(0, 30).Reversed();
@@ -184,11 +184,11 @@ public sealed class CartesianStackTotalLayoutTests {
         Assert.DoesNotContain(prepared.Diagnostics, diagnostic => diagnostic.Code == "cartesian.data-label-overflow");
     }
 
-    private static Chart DashboardRows(int sign) => Chart.Create().Size(640, 300).Theme(VisualTheme.Graphite())
+    private static Chart DashboardRows(int sign) => new Chart().Size(640, 300).Theme(VisualTheme.Graphite())
         .DashboardStackedRowStyle(showTotals: true).XLabels("Engineering", "Maintenance", "HSEQ")
-        .AddHorizontalBar("All employee", Points(68, 62, 74, sign), ChartColor.FromHex("#7057E6"))
-        .AddHorizontalBar("Terminated", Points(25, 28, 24, sign), ChartColor.FromHex("#5FD3D9"))
-        .AddHorizontalBar("New hires", Points(14, 12, 15, sign), ChartColor.FromHex("#FFB05C"));
+        .HorizontalBar("All employee", Points(68, 62, 74, sign), ChartColor.FromHex("#7057E6"))
+        .HorizontalBar("Terminated", Points(25, 28, 24, sign), ChartColor.FromHex("#5FD3D9"))
+        .HorizontalBar("New hires", Points(14, 12, 15, sign), ChartColor.FromHex("#FFB05C"));
 
     private static ChartPoint[] Points(double first, double second, double third, int sign) =>
         new[] { new ChartPoint(1, first * sign), new ChartPoint(2, second * sign), new ChartPoint(3, third * sign) };

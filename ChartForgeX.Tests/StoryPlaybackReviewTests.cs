@@ -29,7 +29,7 @@ public sealed class StoryPlaybackReviewTests {
     [InlineData(.4, true)]
     [InlineData(.2, false)]
     public void IncomingCrossFadeVisibilityUsesBothOpacityAndDisplayDuration(double transition, bool readable) {
-        var story = VisualStory.Create("Incoming chapter").Size(480, 320);
+        var story = new VisualStory("Incoming chapter").Size(480, 320);
         story.Scene("first", "First", .6).Panel("first", new VisualStoryTextSurface("First"));
         story.Scene("middle", "Middle", .35).Panel("middle", new VisualStoryTextSurface("Middle"));
         story.Scene("last", "Last", .5).Panel("last", new VisualStoryTextSurface("Last"));
@@ -54,13 +54,13 @@ public sealed class StoryPlaybackReviewTests {
             chapters[1].SetAttributeValue("data-cfx-chapter-frame-time", "0.6");
             Assert.Throws<ArgumentException>(() => new HtmlMotionPlayerRenderer().RenderPage(svg.ToString()));
         }
-        foreach (var format in new[] { RasterAnimationFormat.Gif, RasterAnimationFormat.Apng }) {
+        foreach (var format in new[] { OutputFormat.Gif, OutputFormat.Apng }) {
             using var stream = new MemoryStream();
             if (readable) {
-                prepared.WriteAnimation(stream, format, sampling);
+                prepared.Save(stream, format, sampling);
                 Assert.True(stream.Length > 64);
             } else {
-                Assert.Throws<InvalidOperationException>(() => prepared.WriteAnimation(stream, format, sampling));
+                Assert.Throws<InvalidOperationException>(() => prepared.Save(stream, format, sampling));
                 Assert.Equal(0, stream.Length);
             }
         }
@@ -83,7 +83,7 @@ public sealed class StoryPlaybackReviewTests {
 
     [Fact]
     public void AOneMillisecondCompletedChapterFailsEverySampledExportBeforeWriting() {
-        var story = VisualStory.Create("Readable duration").Size(480, 320);
+        var story = new VisualStory("Readable duration").Size(480, 320);
         story.Scene("first", "First", .251).Panel("first", new VisualStoryTextSurface("First"));
         story.Scene("last", "Last", .25).Panel("last", new VisualStoryTextSurface("Last"));
         story.Outcome("last", "Last", "last");
@@ -91,9 +91,9 @@ public sealed class StoryPlaybackReviewTests {
         var sampling = new VisualStoryFrameOptions(2);
         Assert.Throws<InvalidOperationException>(() => prepared.Frames(sampling).First());
         Assert.Throws<InvalidOperationException>(() => prepared.ToAnimatedSvg(sampling));
-        foreach (var format in new[] { RasterAnimationFormat.Gif, RasterAnimationFormat.Apng }) {
+        foreach (var format in new[] { OutputFormat.Gif, OutputFormat.Apng }) {
             using var stream = new MemoryStream();
-            Assert.Throws<InvalidOperationException>(() => prepared.WriteAnimation(stream, format, sampling));
+            Assert.Throws<InvalidOperationException>(() => prepared.Save(stream, format, sampling));
             Assert.Equal(0, stream.Length);
         }
         var held = story.Prepare(new VisualStoryPlaybackOptions(TimeSpan.FromSeconds(.25), TimeSpan.Zero));
@@ -127,9 +127,9 @@ public sealed class StoryPlaybackReviewTests {
     [InlineData(false)]
     [InlineData(true)]
     public void RetainedTerminalPanelsAndCrossFadesAreRejectedBeforeAllocatingOrWriting(bool crossFade) {
-        var terminal = TerminalStory.Create().Width(1800).Typography(24, 40).ShowFinalPrompt(false);
+        var terminal = new TerminalStory().Width(1800).Typography(24, 40).ShowFinalPrompt(false);
         for (var i = 0; i < 104; i++) terminal.Output("line " + i);
-        var story = VisualStory.Create("Retained terminal images").Size(1400, 788);
+        var story = new VisualStory("Retained terminal images").Size(1400, 788);
         var surface = new VisualStoryTerminalSurface(terminal);
         if (crossFade) {
             story.Scene("first", "First", 1).Panel("result", surface);
@@ -146,9 +146,9 @@ public sealed class StoryPlaybackReviewTests {
         var prepared = story.Prepare();
         Assert.Throws<InvalidOperationException>(() => prepared.RenderAt(TimeSpan.FromSeconds(.9), 2));
         Assert.Throws<InvalidOperationException>(() => prepared.ToPng(outputScale: 2));
-        foreach (var format in new[] { RasterAnimationFormat.Gif, RasterAnimationFormat.Apng }) {
+        foreach (var format in new[] { OutputFormat.Gif, OutputFormat.Apng }) {
             using var stream = new MemoryStream();
-            Assert.Throws<InvalidOperationException>(() => prepared.WriteAnimation(stream, format, new VisualStoryFrameOptions(2, 2)));
+            Assert.Throws<InvalidOperationException>(() => prepared.Save(stream, format, new VisualStoryFrameOptions(2, 2)));
             Assert.Equal(0, stream.Length);
         }
     }
@@ -177,7 +177,7 @@ public sealed class StoryPlaybackReviewTests {
 
     [Fact]
     public void SvgDensityScalesEmbeddedTerminalPixels() {
-        var prepared = Basic(new VisualStoryTerminalSurface(TerminalStory.Create().Width(480).ShowFinalPrompt(false).Output("Ready"))).Prepare();
+        var prepared = Basic(new VisualStoryTerminalSurface(new TerminalStory().Width(480).ShowFinalPrompt(false).Output("Ready"))).Prepare();
         var one = TerminalPixels(prepared.ToAnimatedSvg(new VisualStoryFrameOptions(2, 1)));
         var two = TerminalPixels(prepared.ToAnimatedSvg(new VisualStoryFrameOptions(2, 2)));
         Assert.Equal(one.Width * 2, two.Width);
@@ -194,7 +194,7 @@ public sealed class StoryPlaybackReviewTests {
         var surface = highlighted < 0
             ? new VisualStorySourceSurface(StorySourceTimeline.Create(source).Select(6, 0, TimeSpan.Zero).Pause(TimeSpan.FromSeconds(1)), options: options)
             : new VisualStorySourceSurface(source, options: options);
-        var story = VisualStory.Create("One visible row").Size(600, 400);
+        var story = new VisualStory("One visible row").Size(600, 400);
         story.Scene("edit", "Edit", 1, VisualStorySceneLayout.Stacked).Panel("source", surface).Panel("result", new VisualStoryTextSurface("Ready"));
         story.Outcome("result", "Ready", "result");
         var svg = XDocument.Parse(story.Prepare().ToSvg());
@@ -205,7 +205,7 @@ public sealed class StoryPlaybackReviewTests {
 
     [Fact]
     public void DefaultSvgSamplingCoversShortChaptersAndExplicitSamplingStaysExplicit() {
-        var story = VisualStory.Create("Short chapters").Size(480, 320);
+        var story = new VisualStory("Short chapters").Size(480, 320);
         story.Scene("first", "First", .501).Panel("first", new VisualStoryTextSurface("First"));
         story.Scene("last", "Last", .25).Panel("last", new VisualStoryTextSurface("Last"));
         story.Outcome("last", "Last", "last");
@@ -220,16 +220,16 @@ public sealed class StoryPlaybackReviewTests {
     [InlineData(60, 1.5)]
     [InlineData(2, .26)]
     public void GifRejectsViewerClampedDelaysBeforeWriting(int rate, double hold) {
-        var story = VisualStory.Create("GIF delays").Size(480, 320);
+        var story = new VisualStory("GIF delays").Size(480, 320);
         story.Scene("result", "Result", .25).Panel("result", new VisualStoryTextSurface("Ready"));
         story.Outcome("ready", "Ready", "result");
         var prepared = story.Prepare(new VisualStoryPlaybackOptions(TimeSpan.FromSeconds(hold), TimeSpan.Zero, 1));
         using var stream = new MemoryStream();
         if (rate > 50) {
-            Assert.Throws<ArgumentOutOfRangeException>(() => prepared.WriteAnimation(stream, RasterAnimationFormat.Gif, new VisualStoryFrameOptions(rate)));
+            Assert.Throws<ArgumentOutOfRangeException>(() => prepared.Save(stream, OutputFormat.Gif, new VisualStoryFrameOptions(rate)));
             Assert.Throws<ArgumentOutOfRangeException>(() => prepared.FrameSource(RasterAnimationFormat.Gif, new VisualStoryFrameOptions(rate)));
         } else {
-            Assert.Throws<InvalidOperationException>(() => prepared.WriteAnimation(stream, RasterAnimationFormat.Gif, new VisualStoryFrameOptions(rate)));
+            Assert.Throws<InvalidOperationException>(() => prepared.Save(stream, OutputFormat.Gif, new VisualStoryFrameOptions(rate)));
             Assert.Throws<InvalidOperationException>(() => prepared.FrameSource(RasterAnimationFormat.Gif, new VisualStoryFrameOptions(rate)));
         }
         Assert.Equal(0, stream.Length);
@@ -237,7 +237,7 @@ public sealed class StoryPlaybackReviewTests {
     }
 
     private static VisualStory Basic(VisualStorySurface surface) {
-        var story = VisualStory.Create("Review contract").Size(480, 320);
+        var story = new VisualStory("Review contract").Size(480, 320);
         story.Scene("result", "Result", 1).Panel("result", surface);
         return story.Outcome("first", "First result", "result");
     }

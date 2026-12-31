@@ -31,7 +31,7 @@ public sealed class NumericRadialLabelTests {
     [InlineData(true)]
     [InlineData(false)]
     public void BroadInsideCaptionsKeepTheirFullValueAndResolveTranslucentMarkInk(bool bars) {
-        var chart = NumericRadialSeriesTests.Add(Chart.Create(), bars, "Observed", new ChartPoint(1, 500))
+        var chart = NumericRadialSeriesTests.Add(new Chart(), bars, "Observed", new ChartPoint(1, 500))
             .YAxis(y => y.Bounds(0, 1000)).RadialGeometry(new(-90, 90, .25, 0, 0))
             .DataLabels().DataLabels(d => d.Placement(ChartDataLabelPlacement.Inside));
         var fill = ChartColor.FromHex("#2468AC").WithAlpha(60);
@@ -54,7 +54,7 @@ public sealed class NumericRadialLabelTests {
     [InlineData(true)]
     [InlineData(false)]
     public void ThinMarksOmitUnfittingInsideInkButKeepOutsideCaptionsAndSourceFacts(bool bars) {
-        var chart = NumericRadialSeriesTests.Add(Chart.Create(), bars, "Observed", new ChartPoint(1, 500))
+        var chart = NumericRadialSeriesTests.Add(new Chart(), bars, "Observed", new ChartPoint(1, 500))
             .YAxis(y => y.Bounds(0, 1000)).RadialGeometry(new(-90, 90, .95, 0, 0))
             .DataLabels().DataLabels(d => d.Placement(ChartDataLabelPlacement.Inside));
         chart.Options.ShowAxes = false; chart.Options.ShowGrid = false;
@@ -77,7 +77,7 @@ public sealed class NumericRadialLabelTests {
     [InlineData(true)]
     [InlineData(false)]
     public void ZeroInsideCaptionsRetainTheirDescriptionWithoutInventingPaintedArea(bool bars) {
-        var chart = NumericRadialSeriesTests.Add(Chart.Create(), bars, "Observed", new ChartPoint(1, 0))
+        var chart = NumericRadialSeriesTests.Add(new Chart(), bars, "Observed", new ChartPoint(1, 0))
             .YAxis(y => y.Bounds(0, 1000)).DataLabels().DataLabels(d => d.Placement(ChartDataLabelPlacement.Inside));
         chart.Options.ShowAxes = false; chart.Options.ShowGrid = false;
         var scene = Prepare(chart, 600, 440);
@@ -114,11 +114,11 @@ public sealed class NumericRadialLabelTests {
             new[] { new ChartPoint(1, 500) }).StackGroup("work");
         var second = new ChartSeries(new ChartSeriesId("follow-ups"), "Follow-ups", ChartSeriesKind.RadialColumn,
             new[] { new ChartPoint(1, 450) }).StackGroup("work");
-        var chart = Chart.Create().Size(800, 440).ShowHeader(false).Legend(false)
+        var chart = new Chart().Size(800, 440).ShowHeader(false).Legend(false)
             .Axes(false).ShowGrid(false).DataLabels(false).XLabels("North")
             .RadialGeometry(new(-90, 90, .25, 0, 0)).YAxis(y => y.Bounds(0, 1500))
             .ValueFormat(ChartValueFormat.Number("0.##", System.Globalization.CultureInfo.InvariantCulture))
-            .AddSeries(first).AddSeries(second);
+            .Series(first).Series(second);
         chart.Options.Bars.ShowTotals = true;
         var scene = Prepare(chart, 800, 440);
         var label = Assert.Single(scene.Nodes.OfType<VisualSceneText>(), text => text.Role == "stack-total");

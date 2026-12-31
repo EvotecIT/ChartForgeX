@@ -19,10 +19,10 @@ public sealed partial class InteractiveTooltipPaintBrowserTests {
     [InlineData(true, 340)]
     public async Task VisibleWordCloudTextRetainsNativePointerSelectionFocusAndPins(bool dark, int width) {
         if (!Enabled) return;
-        var chart = Frame(dark).Title("Visible text terms").AddWordCloud("Topics", new[] {
+        var chart = Frame(dark).Title("Visible text terms").WordCloud("Topics", new[] {
             new ChartWordCloudItem("Visible", 100), new ChartWordCloudItem("Companion", 50)
         });
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(ExactFeatures), width, 720);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(ExactFeatures), width, 720);
         var page = session.Page;
         var target = page.Locator(Term);
         var id = await target.GetAttributeAsync("data-cfx-target-id");
@@ -68,10 +68,10 @@ public sealed partial class InteractiveTooltipPaintBrowserTests {
     [BrowserFact]
     public async Task TouchTapSelectsAndPinsPartlyVisibleWordCloudTextWithoutScrolling() {
         if (!Enabled) return;
-        var chart = Frame(true).Title("Native touch terms").AddWordCloud("Topics", new[] {
+        var chart = Frame(true).Title("Native touch terms").WordCloud("Topics", new[] {
             new ChartWordCloudItem("Visible", 100), new ChartWordCloudItem("Companion", 50)
         });
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(ExactFeatures), 340, 720, touch: true);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(ExactFeatures), 340, 720, touch: true);
         var page = session.Page;
         var target = page.Locator(Term);
         var id = await target.GetAttributeAsync("data-cfx-target-id");
@@ -95,8 +95,8 @@ public sealed partial class InteractiveTooltipPaintBrowserTests {
     [BrowserFact]
     public async Task WordCloudUsesActualTextPaintAndHonoursChildVisibilityOverrides() {
         if (!Enabled) return;
-        var chart = Frame(false).AddWordCloud("Topics", new[] { new ChartWordCloudItem("Visible", 100) });
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => {
+        var chart = Frame(false).WordCloud("Topics", new[] { new ChartWordCloudItem("Visible", 100) });
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => {
             ExactFeatures(options); options.TextPresentation = HtmlChartTextPresentation.Browser;
         }), 950, 720);
         var page = session.Page;
@@ -135,8 +135,8 @@ public sealed partial class InteractiveTooltipPaintBrowserTests {
     public async Task UnpaintedBandsDoNotAcquireOrPinFromTheirRetainedBounds(ChartAnnotationKind kind) {
         if (!Enabled) return;
         var chart = AnnotationChart(false);
-        chart.AddAnnotation(new ChartAnnotation(kind, 6, 8, "Unpainted interval", ChartColor.FromHex("#ef4444"), 0, showLabel: false));
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(ExactFeatures), 950, 720);
+        chart.Annotation(new ChartAnnotation(kind, 6, 8, "Unpainted interval", ChartColor.FromHex("#ef4444"), 0, showLabel: false));
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(ExactFeatures), 950, 720);
         var page = session.Page;
         var selector = "[data-cfx-role='annotation'][data-cfx-kind='" + kind + "']";
         var annotationId = await page.Locator(selector).GetAttributeAsync("data-cfx-target-id");
@@ -170,8 +170,8 @@ public sealed partial class InteractiveTooltipPaintBrowserTests {
     public async Task AnnotationCaptionAndLegendCaptionRemainRealNativeTargetsWithoutShapePaint(HtmlChartResponsiveLayout layout) {
         if (!Enabled) return;
         var chart = AnnotationChart(true).Legend(true);
-        chart.AddAnnotation(new ChartAnnotation(ChartAnnotationKind.HorizontalBand, 6, 8, "Caption", ChartColor.FromHex("#ef4444"), 0));
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => { ExactFeatures(options); options.ResponsiveLayout = layout; options.Interaction.Enable(ChartInteractionFeatures.LegendToggles); }), 340, 720);
+        chart.Annotation(new ChartAnnotation(ChartAnnotationKind.HorizontalBand, 6, 8, "Caption", ChartColor.FromHex("#ef4444"), 0));
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => { ExactFeatures(options); options.ResponsiveLayout = layout; options.Interaction.Enable(ChartInteractionFeatures.LegendToggles); }), 340, 720);
         var page = session.Page;
         const string annotation = "[data-cfx-role='annotation']";
         await page.Locator(annotation + " rect").EvaluateAllAsync<object?>("nodes => nodes.forEach(n => { n.style.fill = 'none'; n.style.stroke = 'none'; })");
@@ -242,9 +242,9 @@ public sealed partial class InteractiveTooltipPaintBrowserTests {
         options.Tooltip.Range = HtmlChartTooltipRange.Exact;
     }
 
-    private static Chart Frame(bool dark) => Chart.Create().Size(800, 540).Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light);
+    private static Chart Frame(bool dark) => new Chart().Size(800, 540).Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light);
     private static Chart AnnotationChart(bool dark) => Frame(dark).XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 10))
-        .AddLine("Measured", new[] { new ChartPoint(2, 2), new ChartPoint(8, 2) });
+        .Line("Measured", new[] { new ChartPoint(2, 2), new ChartPoint(8, 2) });
 
     private static async Task TabToNativeTargetAsync(IPage page, ILocator target) {
         for (var attempt = 0; attempt < 12; attempt++) {

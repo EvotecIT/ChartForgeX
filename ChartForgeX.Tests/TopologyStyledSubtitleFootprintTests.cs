@@ -45,11 +45,11 @@ public sealed class TopologyStyledSubtitleFootprintTests {
     }
 
     private static TopologyChart Source() {
-        var chart = TopologyChart.Create().Id("service-tiles").Viewport(new TopologyViewport(1200, 1000, 24)).Legend((TopologyLegend?)null)
+        var chart = new TopologyChart().Id("service-tiles").Viewport(new TopologyViewport(1200, 1000, 24)).Legend((TopologyLegend?)null)
             .Theme(VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family)).LayoutMode(TopologyLayoutMode.Layered)
-            .AddAutoNode("gateway", "Gateway", width: 100, height: 80)
-            .AddAutoNode("worker", "Worker", width: 100, height: 80)
-            .AddEdge("dispatch", "gateway", "worker", "Dispatch");
+            .Node("gateway", "Gateway", n => n.Width(100).Height(80))
+            .Node("worker", "Worker", n => n.Width(100).Height(80))
+            .Edge("dispatch", "gateway", "worker", "Dispatch");
         chart.LayoutDirection = TopologyLayoutDirection.TopToBottom;
         chart.Nodes[0].Metadata["layer"] = "0"; chart.Nodes[1].Metadata["layer"] = "1";
         foreach (var node in chart.Nodes) { node.Subtitle = "Platform standby"; node.ShowStatusBadge = false; }

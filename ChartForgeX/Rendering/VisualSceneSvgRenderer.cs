@@ -80,6 +80,10 @@ internal static partial class VisualSceneSvgRenderer {
             if (!string.IsNullOrEmpty(description)) writer.Attribute("aria-describedby", prefix + "-description");
         }
         var enhancePlan = WriteEnhanceRootAttributes(writer, scene, options, prefix);
+        var colorScopes = ColorScopeOptions(scene, options);
+        // Reduced markup moves paints off the marks the rules would select.
+        var textures = compact || capturePngText || options?.ForWidthSet == true ? null : PlanTextures(scene, options, colorScopes, prefix);
+        if (textures != null) writer.Attribute(TextureScope, TextureScopeId(prefix));
         if (options?.Responsive != true) writer.Attribute("style", layoutStyle);
         writer.EndStartElement();
         if (options?.IncludeProductFonts != false && options?.PageOwnsFonts != true
@@ -89,7 +93,7 @@ internal static partial class VisualSceneSvgRenderer {
         if (!decorative && !string.IsNullOrEmpty(description)) writer.StartElement("desc").Attribute("id", prefix + "-description").Text(description!).EndElement();
         WriteEnhanceData(writer, scene, options);
         if (!compact) WriteThemeEffectFallback(writer, scene);
-        var colorScopes = ColorScopeOptions(scene, options);
+        if (textures != null) WriteTextures(writer, textures, prefix);
         var inertClips = fluid == null && options?.OmitsInertClips == true && !capturePngText ? PlanInertClips(scene, options, fittedText, fittedLegend) : null;
         var clipAliases = fluid == null ? WriteClips(writer, scene, prefix, options, colorScopes, inertClips, responsive)
             : WriteFluidClips(writer, scene, prefix, options, colorScopes, fluid);

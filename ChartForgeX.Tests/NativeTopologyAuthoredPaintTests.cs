@@ -15,9 +15,9 @@ public sealed class NativeTopologyAuthoredPaintTests {
     [InlineData(TopologyNodeDisplayMode.Tile, false, true)]
     public void AuthoredNodeTextPaintIncludesSubtitlesAcrossCardsShapesAndChips(TopologyNodeDisplayMode display, bool shape, bool chip) {
         foreach (var mode in new[] { ThemeMode.Light, ThemeMode.Dark }) {
-            var chart = TopologyChart.Create().Theme(VisualTheme.Graphite()).ThemeMode(mode).Viewport(new TopologyViewport(720, 400, 20)).Legend((TopologyLegend?)null)
-                .AddNode("styled", "Title", 70, 80, subtitle: "Subcaption", width: 240, height: 160)
-                .AddNode("focus", "Focus", 470, 80);
+            var chart = new TopologyChart().Theme(VisualTheme.Graphite()).ThemeMode(mode).Viewport(new TopologyViewport(720, 400, 20)).Legend((TopologyLegend?)null)
+                .Node("styled", "Title", 70, 80, n => n.Subtitle("Subcaption").Width(240).Height(160))
+                .Node("focus", "Focus", 470, 80);
             var node = chart.Nodes[0];
             node.BackgroundColor = ChartColor.FromHex("#123456");
             node.LabelColor = ChartColorText.Parse("var(--node-text, #FEF3C780)");
@@ -57,12 +57,12 @@ public sealed class NativeTopologyAuthoredPaintTests {
     [InlineData(ThemeMode.Dark, "#FFFFFF", 1d, false)]
     public void EdgeLabels_ReadOnTheFillTheirGroupShows(ThemeMode mode, string fill, double opacity, bool plates) {
         foreach (var nested in new[] { false, true }) {
-            var chart = TopologyChart.Create().Theme(VisualTheme.Graphite()).ThemeMode(mode).Viewport(new TopologyViewport(760, 360, 20)).Legend((TopologyLegend?)null)
-                .AddGroup("outer", "Outer", 40, 40, 680, 280);
+            var chart = new TopologyChart().Theme(VisualTheme.Graphite()).ThemeMode(mode).Viewport(new TopologyViewport(760, 360, 20)).Legend((TopologyLegend?)null)
+                .Group("outer", "Outer", 40, 40, 680, 280);
             chart.Groups[0].BackgroundColor = ChartColor.FromHex(fill); chart.Groups[0].SurfaceOpacity = opacity;
-            if (nested) { chart.AddGroup("inner", "Inner", 60, 80, 640, 220); chart.Groups[1].ParentGroupId = "outer"; }
+            if (nested) { chart.Group("inner", "Inner", 60, 80, 640, 220); chart.Groups[1].ParentGroupId = "outer"; }
             var owner = nested ? "inner" : "outer";
-            chart.AddNode("a", "A", 100, 160, groupId: owner).AddNode("b", "B", 520, 160, groupId: owner).AddEdge("ab", "a", "b", "carries");
+            chart.Node("a", "A", 100, 160, n => n.GroupId(owner)).Node("b", "B", 520, 160, n => n.GroupId(owner)).Edge("ab", "a", "b", "carries");
             var scene = chart.Prepare(new TopologyRenderOptions { IncludeLegend = false, IncludeEdgeLabelBackplates = plates }).Visual.Scene;
             var label = Assert.Single(scene.Nodes.OfType<VisualSceneText>(), item => item.Role == "topology-edge-label-text");
             var canvas = chart.Theme.Resolve(mode).Background;
@@ -75,10 +75,10 @@ public sealed class NativeTopologyAuthoredPaintTests {
     [Fact]
     public void AnEdgeLabelPlateFollowsAGroupFillTheHostSuppliesThroughAVariable() {
         string? Plate(string fill) {
-            var chart = TopologyChart.Create().Theme(VisualTheme.Graphite()).Viewport(new TopologyViewport(760, 360, 20)).Legend((TopologyLegend?)null)
-                .AddGroup("group", "Group", 40, 40, 680, 280);
+            var chart = new TopologyChart().Theme(VisualTheme.Graphite()).Viewport(new TopologyViewport(760, 360, 20)).Legend((TopologyLegend?)null)
+                .Group("group", "Group", 40, 40, 680, 280);
             chart.Groups[0].BackgroundColor = ChartColorText.Parse(fill);
-            chart.AddNode("a", "A", 100, 160, groupId: "group").AddNode("b", "B", 520, 160, groupId: "group").AddEdge("ab", "a", "b", "carries");
+            chart.Node("a", "A", 100, 160, n => n.GroupId("group")).Node("b", "B", 520, 160, n => n.GroupId("group")).Edge("ab", "a", "b", "carries");
             return (string?)XDocument.Parse(chart.ToSvg(new TopologyRenderOptions { IncludeLegend = false })).Descendants()
                 .Single(item => (string?)item.Attribute("data-cfx-role") is "topology-edge-label-clearance" or "topology-edge-label-surface").Attribute("fill");
         }
@@ -94,7 +94,7 @@ public sealed class NativeTopologyAuthoredPaintTests {
         var variable = Diagram(mode, true);
         var literal = Diagram(mode, false);
         var options = new TopologyRenderOptions { IncludeLegend = false, IncludeGroupStatusDots = false, DimmedOpacity = .5,
-            SvgColorVariables = new SvgColorVariables().AddThemeToken(VisualThemeColorToken.Surface, "--theme-card") };
+            SvgColorVariables = new SvgColorVariables().ThemeToken(VisualThemeColorToken.Surface, "--theme-card") };
         options.HighlightNodeIds.Add("focus");
         var prepared = variable.Prepare(options);
         var svg = XDocument.Parse(prepared.ToSvg());
@@ -130,12 +130,12 @@ public sealed class NativeTopologyAuthoredPaintTests {
 
     [Fact]
     public void CompartmentsDoNotPaintDuplicateSurfacesOrOverrideTheirContainersClearance() {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(660, 400, 20)).Legend((TopologyLegend?)null)
-            .AddGroup("container", "Container", 10, 10, 610, 350)
-            .AddGroup("region", "Region", 20, 60, 590, 290)
-            .AddNode("a", "A", 60, 160, groupId: "region")
-            .AddNode("b", "B", 380, 160, groupId: "region")
-            .AddEdge("link", "a", "b", "Owns", routing: TopologyEdgeRouting.Straight);
+        var chart = new TopologyChart().Viewport(new TopologyViewport(660, 400, 20)).Legend((TopologyLegend?)null)
+            .Group("container", "Container", 10, 10, 610, 350)
+            .Group("region", "Region", 20, 60, 590, 290)
+            .Node("a", "A", 60, 160, n => n.GroupId("region"))
+            .Node("b", "B", 380, 160, n => n.GroupId("region"))
+            .Edge("link", "a", "b", "Owns", n => n.Routing(TopologyEdgeRouting.Straight));
         chart.Groups[0].BackgroundColor = ChartColor.FromHex("#BAE6FD");
         var compartment = chart.Groups[1];
         compartment.ParentGroupId = "container";
@@ -155,11 +155,11 @@ public sealed class NativeTopologyAuthoredPaintTests {
 
     [Fact]
     public void EdgeTextPaintIsIndependentOfLinePaintAcrossAllLabelRowsAndEndpoints() {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(780, 420, 20)).Legend((TopologyLegend?)null)
-            .AddNode("a", "A", 60, 80).AddNode("b", "B", 500, 80)
-            .AddNode("c", "C", 60, 270).AddNode("d", "D", 500, 270)
-            .AddEdge("focus", "c", "d", "Focus", routing: TopologyEdgeRouting.Straight)
-            .AddEdge("styled", "a", "b", "Primary", routing: TopologyEdgeRouting.Straight, color: ChartColor.FromHex("#123456"));
+        var chart = new TopologyChart().Viewport(new TopologyViewport(780, 420, 20)).Legend((TopologyLegend?)null)
+            .Node("a", "A", 60, 80).Node("b", "B", 500, 80)
+            .Node("c", "C", 60, 270).Node("d", "D", 500, 270)
+            .Edge("focus", "c", "d", "Focus", n => n.Routing(TopologyEdgeRouting.Straight))
+            .Edge("styled", "a", "b", "Primary", n => n.Routing(TopologyEdgeRouting.Straight).Color(ChartColor.FromHex("#123456")));
         var edge = chart.Edges.Single(item => item.Id == "styled");
         edge.LabelColor = ChartColorText.Parse("var(--relationship-text, #7C2D1280)");
         edge.SecondaryLabel = "Secondary"; edge.TertiaryLabel = "Tertiary";
@@ -181,10 +181,10 @@ public sealed class NativeTopologyAuthoredPaintTests {
 
     private static TopologyChart Diagram(ThemeMode mode, bool variables) {
         string Paint(string name, string fallback) => variables ? "var(--" + name + ", " + fallback + ")" : fallback;
-        var chart = TopologyChart.Create().Theme(VisualTheme.Graphite()).ThemeMode(mode).Viewport(new TopologyViewport(780, 380, 20)).Legend((TopologyLegend?)null)
-            .AddGroup("domain", "Domain", 20, 20, 520, 310, subtitle: "Native paints", color: ChartColor.FromHex("#A855F7"))
-            .AddNode("member", "Member", 80, 130, groupId: "domain")
-            .AddNode("focus", "Focus", 590, 130);
+        var chart = new TopologyChart().Theme(VisualTheme.Graphite()).ThemeMode(mode).Viewport(new TopologyViewport(780, 380, 20)).Legend((TopologyLegend?)null)
+            .Group("domain", "Domain", 20, 20, 520, 310, n => n.Subtitle("Native paints").Color(ChartColor.FromHex("#A855F7")))
+            .Node("member", "Member", 80, 130, n => n.GroupId("domain"))
+            .Node("focus", "Focus", 590, 130);
         chart.Groups[0].BackgroundColor = ChartColorText.Parse(Paint("group-fill", "#BAE6FD80"));
         chart.Groups[0].BorderColor = ChartColorText.Parse(Paint("group-border", "#07598580"));
         chart.Groups[0].LabelColor = ChartColorText.Parse(Paint("group-text", "#082F4980"));

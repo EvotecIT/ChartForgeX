@@ -47,7 +47,7 @@ public sealed class MarkupTableParser {
     }
 
     private static MarkupParseResult<TableArtifact> ParseBlockCore(VisualMarkupBlock block, MarkupParseResult<TableArtifact> result) {
-        result.Document = TableArtifact.Create("table");
+        result.Document = new TableArtifact("table");
         if (block.SchemaVersion != 1) Add(result, block.FenceLine, MarkupDiagnosticSeverity.Error, "ChartForgeX table markup requires schema version v1.");
         ApplyFenceAttributes(result, result.Document, block);
         var lines = block.Payload.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
@@ -143,7 +143,7 @@ public sealed class MarkupTableParser {
             var normalized = cells.Select(cell => NormalizeKey(cell)).ToList();
             if (section.Length == 0) {
                 try {
-                    foreach (var cell in cells) table.AddColumn(MakeColumnId(cell, table.Columns.Count), cell);
+                    foreach (var cell in cells) table.Column(MakeColumnId(cell, table.Columns.Count), cell);
                 } catch (Exception ex) when (ex is ArgumentException || ex is InvalidOperationException) {
                     Add(result, lineNumber, MarkupDiagnosticSeverity.Error, ex.Message);
                 }
@@ -155,7 +155,7 @@ public sealed class MarkupTableParser {
         try {
             if (section == "columns") {
                 var row = Row(headers, cells);
-                table.AddColumn(
+                table.Column(
                     Required(row, "id"),
                     Value(row, "label", Required(row, "id")),
                     ParseColumnType(Value(row, "type", "text")),
@@ -182,7 +182,7 @@ public sealed class MarkupTableParser {
             values[i] = sourceIndex >= 0 && sourceIndex < cells.Count ? cells[sourceIndex] : string.Empty;
         }
 
-        table.AddRow(rowKey, values);
+        table.Row(rowKey, values);
         var row = table.Rows[table.Rows.Count - 1];
         for (var i = 0; i < row.Cells.Count; i++) {
             if (table.Columns[i].Type == TableArtifactColumnType.Status) row.Cells[i].Tone = ParseStatus(row.Cells[i].DisplayText);

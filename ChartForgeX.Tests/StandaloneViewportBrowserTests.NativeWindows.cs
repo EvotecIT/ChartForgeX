@@ -21,7 +21,7 @@ public sealed partial class StandaloneViewportBrowserTests {
         var id = new ChartSeriesId("samples");
         var points = Enumerable.Range(0, 13).Select(index => new ChartPoint(index, 10 + index * 6)).ToArray();
         Chart Base(IReadOnlyDictionary<string, (double Minimum, double Maximum)>? bounds) {
-            var chart = Chart.Create().Size(800, 440).Title("Saved " + name).Legend().DataLabels(false);
+            var chart = new Chart().Size(800, 440).Title("Saved " + name).Legend().DataLabels(false);
             if (bounds == null) return chart;
             foreach (var (axis, (minimum, maximum)) in bounds) _ = axis switch {
                 "x" => chart.XAxis(x => x.Bounds(minimum, maximum)), "y" => chart.YAxis(y => y.Bounds(minimum, maximum)),
@@ -32,25 +32,25 @@ public sealed partial class StandaloneViewportBrowserTests {
         Dictionary<string, (double, double)> Window(params (string Axis, double Minimum, double Maximum)[] axes) => axes.ToDictionary(axis => axis.Axis, axis => (axis.Minimum, axis.Maximum));
         const string Point = "[data-cfx-series-key=samples][data-cfx-point='4'] ";
         return name switch {
-            "lollipop" => new(bounds => Base(bounds).AddSeries(new ChartSeries(id, "Samples", ChartSeriesKind.Lollipop, points)),
+            "lollipop" => new(bounds => Base(bounds).Series(new ChartSeries(id, "Samples", ChartSeriesKind.Lollipop, points)),
                 Window(("x", 2, 10), ("y", 20, 80)), Point + "ellipse"),
-            "dumbbell" => new(bounds => Base(bounds).AddSeries(ChartSeries.CreateDumbbell(id, "Samples", points.Take(7).Select(point => new ChartDumbbell(point.X, point.Y, point.Y + 20)))),
+            "dumbbell" => new(bounds => Base(bounds).Series(ChartSeries.CreateDumbbell(id, "Samples", points.Take(7).Select(point => new ChartDumbbell(point.X, point.Y, point.Y + 20)))),
                 Window(("x", 0.5, 5.5), ("y", 20, 70)), Point + "ellipse"),
-            "range-bar" => new(bounds => Base(bounds).AddSeries(ChartSeries.CreateRangeBar(id, "Samples", points.Take(7).Select(point => new ChartInterval(point.X, point.Y, point.Y + 20)))),
+            "range-bar" => new(bounds => Base(bounds).Series(ChartSeries.CreateRangeBar(id, "Samples", points.Take(7).Select(point => new ChartInterval(point.X, point.Y, point.Y + 20)))),
                 Window(("x", 1.5, 5.5), ("y", 20, 70)), Point + "rect"),
             "horizontal-lollipop" => new(bounds => {
-                    var chart = Base(bounds).AddSeries(new ChartSeries(id, "Samples", ChartSeriesKind.Lollipop, points));
+                    var chart = Base(bounds).Series(new ChartSeries(id, "Samples", ChartSeriesKind.Lollipop, points));
                     chart.Options.LollipopOrientation = ChartOrientation.Horizontal;
                     return chart;
                 }, Window(("x", 20, 80), ("y", 1.5, 7.5)), Point + "ellipse"),
             "horizontal-secondary" => new(bounds => Base(bounds).SecondaryYAxis(s => s.Title("Throughput"))
-                    .AddSeries(new ChartSeries(id, "Samples", ChartSeriesKind.HorizontalBar, points.Take(6)))
-                    .AddSeries(new ChartSeries(new ChartSeriesId("throughput"), "Throughput", ChartSeriesKind.HorizontalBar,
+                    .Series(new ChartSeries(id, "Samples", ChartSeriesKind.HorizontalBar, points.Take(6)))
+                    .Series(new ChartSeries(new ChartSeriesId("throughput"), "Throughput", ChartSeriesKind.HorizontalBar,
                         points.Take(6).Select(point => new ChartPoint(point.X, point.Y * 1000))).SecondaryAxis()),
                 // Grouped bars keep their drawn share of the band, while a native window re-fits the slots to within a quarter pixel.
                 Window(("x", 0, 30), ("secondaryX", 0, 30000), ("y", 0.5, 4.5)), "[data-cfx-series-key=throughput][data-cfx-point='2'] path", CategoryDigits: 2),
             "symmetric-log" => new(bounds => Base(bounds).YAxis(y => y.Scale(ChartScaleKind.SymmetricLogarithmic))
-                    .AddSeries(ChartSeries.CreateLine(id, "Samples", points.Select(point => new ChartPoint(point.X, (point.X - 6) * Math.Abs(point.X - 6) * 40)))
+                    .Series(ChartSeries.CreateLine(id, "Samples", points.Select(point => new ChartPoint(point.X, (point.X - 6) * Math.Abs(point.X - 6) * 40)))
                         .Markers(markers => { markers.Enabled = true; markers.Radius = 4; })),
                 Window(("x", 2, 10), ("y", -100, 1000)), "[data-cfx-series-key=samples][data-cfx-point='7'] :is(circle,ellipse,path)"),
             _ => throw new ArgumentOutOfRangeException(nameof(name))

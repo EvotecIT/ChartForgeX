@@ -31,7 +31,7 @@ public sealed class MixedNumericRadialBrowserTests {
         var cx = bounds.Left - relative.Left; var cy = bounds.Top - relative.Top;
         var angle = start + sweep * .45;
         var radius = (inner + outer) / 2;
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(), compact ? 390 : 880, compact ? 520 : 560);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(), compact ? 390 : 880, compact ? 520 : 560);
         var page = session.Page;
         await page.EvaluateAsync("() => { window.mixedSelections = []; document.querySelector('.cfx-interactive-chart').addEventListener('cfxselect', event => window.mixedSelections.push(event.detail)); }");
         var columnPosition = await ScreenAsync(page, cx + Math.Cos(angle) * radius, cy + Math.Sin(angle) * radius);

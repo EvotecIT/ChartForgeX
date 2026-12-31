@@ -239,12 +239,12 @@ public sealed class FontVariationTests {
     [Fact]
     public void ChartGridAndRadialRolesCarryAxisControlsToStaticAndHtmlOutput() {
         WithRegisteredFont(_ => {
-            var grid = new ChartGrid { Title = "HHHH" }; grid.Add(Chart.Create());
+            var grid = new ChartGrid { Title = "HHHH" }; grid.Add(new Chart());
             grid.TitleStyle.FontFamily("CFX Variation").Variation("wght", 650).OpenTypeLanguageTag("TRK");
             var svg = grid.ToSvg(); Assert.Contains("font-variation-settings:", svg); Assert.Contains("font-language-override:", svg);
             Assert.Contains("font-variation-settings:", new HtmlChartGridRenderer().RenderFragment(grid));
             Assert.NotEmpty(grid.ToPng());
-            var chart = Chart.Create().Size(360, 260).DataLabels().DataLabelStyle(s => s.FontFamily("CFX Variation").Variation("wdth", 125)).AddProgressRing("HHHH", new[] { new ChartPoint(0, 40) });
+            var chart = new Chart().Size(360, 260).DataLabels().DataLabelStyle(s => s.FontFamily("CFX Variation").Variation("wdth", 125)).ProgressRing("HHHH", new[] { new ChartPoint(0, 40) });
             Assert.Contains("font-variation-settings:", chart.ToSvg()); Assert.NotEmpty(chart.ToPng());
         });
     }

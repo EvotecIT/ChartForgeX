@@ -22,7 +22,7 @@ public sealed class TopologyGraphSceneOptions {
     public bool IncludeGroupsAsClusters { get; set; } = true;
 
     /// <summary>Gets or sets whether topology groups should also create graph cluster membership through node <c>GroupId</c>.</summary>
-    public bool UseGroupsAsClusterIds { get; set; } = true;
+    public bool GroupsAsClusterIds { get; set; } = true;
 
     /// <summary>Gets or sets the node count at which declared topology groups start collapsed for a readable overview; set to zero to keep groups expanded.</summary>
     public int CollapseGroupsOnLoadThreshold { get; set; } = 32;
@@ -49,7 +49,7 @@ public sealed class TopologyGraphSceneOptions {
     public bool StabilizePreparedLayoutOnLoad { get; set; }
 
     /// <summary>Gets or sets whether large-topology graph exploration defaults should be applied to the resulting graph scene.</summary>
-    public bool UseSuperTopologyDefaults { get; set; } = true;
+    public bool SuperTopologyDefaults { get; set; } = true;
 
     /// <summary>Gets or sets whether opt-in manipulation capabilities should be advertised by the resulting graph scene.</summary>
     public bool EnableManipulation { get; set; }

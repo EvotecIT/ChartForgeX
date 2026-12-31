@@ -10,7 +10,7 @@ public sealed partial class Chart {
     /// <param name="points">Finite category/value observations, in source units.</param>
     /// <param name="color">An optional series color.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddRadialBar(string name, IEnumerable<ChartPoint> points, ChartColor? color = null) =>
+    public Chart RadialBar(string name, IEnumerable<ChartPoint> points, ChartColor? color = null) =>
         Add(name, ChartSeriesKind.RadialBar, points, color);
 
     /// <summary>Adds numeric radial columns arranged in angular category bands. X identifies a category; Y is the signed value.</summary>
@@ -18,6 +18,6 @@ public sealed partial class Chart {
     /// <param name="points">Finite category/value observations, in source units.</param>
     /// <param name="color">An optional series color.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddRadialColumn(string name, IEnumerable<ChartPoint> points, ChartColor? color = null) =>
+    public Chart RadialColumn(string name, IEnumerable<ChartPoint> points, ChartColor? color = null) =>
         Add(name, ChartSeriesKind.RadialColumn, points, color);
 }

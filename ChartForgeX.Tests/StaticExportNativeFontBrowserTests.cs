@@ -70,7 +70,7 @@ public sealed partial class StaticExportNativeFontBrowserTests : IDisposable {
     [BrowserFact]
     public async Task TopologyProducerCallbackUsesTheSameCapturedFontAndExportOwner() {
         if (!Enabled) return;
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(800, 420)).Theme(VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family));
+        var chart = new TopologyChart().Viewport(new TopologyViewport(800, 420)).Theme(VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family));
         chart.Title = "Topology captured font";
         chart.Nodes.Add(new TopologyNode { Id = "node", Label = "Received Reviewed", X = 60, Y = 90, Width = 260, Height = 90 });
         var calls = 0;
@@ -116,7 +116,7 @@ public sealed partial class StaticExportNativeFontBrowserTests : IDisposable {
         if (!Enabled) return;
         string html;
         if (topology) {
-            var chart = TopologyChart.Create().Viewport(new TopologyViewport(800, 420)).Theme(VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family));
+            var chart = new TopologyChart().Viewport(new TopologyViewport(800, 420)).Theme(VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family));
             chart.Title = "Decoration captured font";
             chart.Nodes.Add(new TopologyNode { Id = "node", Label = DecorationCorridorCaption, X = 60, Y = 90, Width = 260, Height = 90 });
             html = new HtmlInteractiveTopologyRenderer().RenderPresentationFragment(chart, prepared => prepared.ToSvg(), new TopologyRenderOptions { Html = { ExportControls = true } });

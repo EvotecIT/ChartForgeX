@@ -5,7 +5,7 @@ public sealed partial class VisualTheme {
     internal bool HasTopologyDefaultExtras() {
         var ordinary = Graphite();
         if (ReferenceEquals(this, ordinary)) return true;
-        return _lightEffects.IsEmpty && _darkEffects.IsEmpty && Spacing.Equals(ordinary.Spacing)
+        return BarStyle == ordinary.BarStyle && SeriesStyles.Count == 0 && _lightEffects.IsEmpty && _darkEffects.IsEmpty && Spacing.Equals(ordinary.Spacing)
             && SeriesStrokeWidth.Equals(ordinary.SeriesStrokeWidth)
             && MarkerRadius.Equals(ordinary.MarkerRadius)
             && AreaOpacity.Equals(ordinary.AreaOpacity)

@@ -5,6 +5,6 @@ public static class CircleRecipe {
         if (variant is not ("wide" or "compact" or "sparse" or "options" or "compact-options"))
             throw new ArgumentOutOfRangeException(nameof(variant));
         var completed = ChartSeries.CreateCircle(new ChartSeriesId("completed"), "Completed", 76);
-        return Chart.Create().XLabels("North", "South", "East", "West", "Central", "Online").AddSeries(completed);
+        return new Chart().XLabels("North", "South", "East", "West", "Central", "Online").Series(completed);
     }
 }

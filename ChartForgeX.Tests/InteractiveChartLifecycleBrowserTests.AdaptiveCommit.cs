@@ -20,7 +20,7 @@ public sealed partial class InteractiveChartLifecycleBrowserTests {
         if (!Enabled) return;
         var pageErrors = new List<string>();
         await using var session = await OpenAsync(SupportedCombinationRecipe.Create(layout, ThemeMode.Dark)
-            .ToInteractiveHtmlPage(options => ConfigureAdaptiveCommit(options)), 390, 760,
+            .ToInteractiveHtml(options => ConfigureAdaptiveCommit(options)), 390, 760,
             configurePage: page => page.PageError += (_, error) => pageErrors.Add(error));
         var page = session.Page;
         await BeginAdaptiveCommitProofAsync(page, "narrow");
@@ -58,7 +58,7 @@ public sealed partial class InteractiveChartLifecycleBrowserTests {
         if (!Enabled) return;
         var pageErrors = new List<string>();
         await using var session = await OpenAsync(SupportedCombinationRecipe.Create("horizontal")
-            .ToInteractiveHtmlPage(options => ConfigureAdaptiveCommit(options)), 980, 760,
+            .ToInteractiveHtml(options => ConfigureAdaptiveCommit(options)), 980, 760,
             configurePage: page => page.PageError += (_, error) => pageErrors.Add(error));
         var page = session.Page;
         await BeginAdaptiveCommitProofAsync(page, "wide");

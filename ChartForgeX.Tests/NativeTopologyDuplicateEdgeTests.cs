@@ -43,7 +43,7 @@ public sealed class NativeTopologyDuplicateEdgeTests {
         var motion = TopologyMotionOptions.RoutePulseForEdges("dup"); motion.Loop = loop;
         var options = new TopologyRenderOptions { IncludeLegend = false, IdScope = "animation" };
         var prepared = chart.Prepare(options);
-        var presentation = prepared.WithMotion(motion);
+        var presentation = prepared.Motion(motion);
         var svg = presentation.ToSvg(); var xml = XDocument.Parse(svg);
         var routes = xml.Descendants().Where(element => (string?)element.Attribute("data-cfx-role") == "topology-motion-route").ToArray();
         var envelope = prepared.ToInterchangeEnvelope();
@@ -79,8 +79,8 @@ public sealed class NativeTopologyDuplicateEdgeTests {
         var chart = Diagram();
         var looping = TopologyMotionOptions.RoutePulseForEdges("dup");
         var once = looping.Clone(); once.Loop = false;
-        var first = chart.WithMotion(looping, new TopologyRenderOptions { IncludeLegend = false });
-        var second = chart.WithMotion(once, new TopologyRenderOptions { IncludeLegend = false });
+        var first = chart.Motion(looping, new TopologyRenderOptions { IncludeLegend = false });
+        var second = chart.Motion(once, new TopologyRenderOptions { IncludeLegend = false });
         var firstSvg = first.ToSvg(); var secondSvg = second.ToSvg();
         Assert.Equal(firstSvg, first.ToSvg());
         Assert.Equal(secondSvg, second.ToSvg());
@@ -98,7 +98,7 @@ public sealed class NativeTopologyDuplicateEdgeTests {
         var chart = Diagram().Theme(theme);
         var variables = new SvgColorVariables().Add("--background", theme.Resolve(ThemeMode.Light).Background, SvgColorRole.Surface)
             .Add("--neutral", theme.Resolve(ThemeMode.Light).Status.Neutral.Fill, SvgColorRole.Status);
-        var prepared = chart.WithMotion(TopologyMotionOptions.RoutePulseForEdges("dup"), new TopologyRenderOptions { IncludeLegend = false, SvgColorVariables = variables });
+        var prepared = chart.Motion(TopologyMotionOptions.RoutePulseForEdges("dup"), new TopologyRenderOptions { IncludeLegend = false, SvgColorVariables = variables });
         var svg = prepared.ToSvg(); var xml = XDocument.Parse(svg);
         var marker = Assert.Single(xml.Descendants(), element => (string?)element.Attribute("data-cfx-role") == "topology-motion-marker");
         Assert.StartsWith("var(--neutral,", (string?)marker.Attribute("fill"), StringComparison.Ordinal);
@@ -116,11 +116,11 @@ public sealed class NativeTopologyDuplicateEdgeTests {
         Assert.Throws<ArgumentException>(() => prepared.ToInterchangeEnvelope());
     }
 
-    private static TopologyChart Diagram() => TopologyChart.Create().Id("duplicate-native").Viewport(new TopologyViewport(700, 300, 20)).Legend((TopologyLegend?)null)
-        .AddNode("a", "A", 40, 80, width: 80, height: 48)
-        .AddNode("b", "B", 280, 80, width: 80, height: 48)
-        .AddNode("c", "C", 520, 80, width: 80, height: 48)
-        .AddEdge("dup", "a", "b", "First leg", routing: TopologyEdgeRouting.Straight)
-        .AddEdge("dup", "b", "c", "Second leg", routing: TopologyEdgeRouting.Straight)
-        .AddScenario("both", "Both legs", scenario => scenario.AddEdgeStep("dup"));
+    private static TopologyChart Diagram() => new TopologyChart().Id("duplicate-native").Viewport(new TopologyViewport(700, 300, 20)).Legend((TopologyLegend?)null)
+        .Node("a", "A", 40, 80, n => n.Width(80).Height(48))
+        .Node("b", "B", 280, 80, n => n.Width(80).Height(48))
+        .Node("c", "C", 520, 80, n => n.Width(80).Height(48))
+        .Edge("dup", "a", "b", "First leg", n => n.Routing(TopologyEdgeRouting.Straight))
+        .Edge("dup", "b", "c", "Second leg", n => n.Routing(TopologyEdgeRouting.Straight))
+        .Scenario("both", "Both legs", scenario => scenario.EdgeStep("dup"));
 }

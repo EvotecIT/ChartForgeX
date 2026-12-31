@@ -17,7 +17,7 @@ public sealed class BoxPlotDistributionRenderingTests {
         var samples = noInliers ? new[] { 0d, 100 } : new[] { 0d, 100, 101, 102 };
         var series = ChartSeries.CreateBoxPlot(new ChartSeriesId("sparse"), "Latency", 1, samples)
             .BoxPlotStatistics(options => { options.WhiskerPolicy = policy; options.IqrMultiplier = noInliers ? .0001 : 1.5; });
-        var chart = Chart.Create().Size(520, 320).ShowHeader(false).Legend(false).DataLabels(false).XLabels("Service B").AddSeries(series);
+        var chart = new Chart().Size(520, 320).ShowHeader(false).Legend(false).DataLabels(false).XLabels("Service B").Series(series);
         if (localized) chart.Labels(labels => {
             labels.LowerWhisker = "Dolny wąs"; labels.UpperWhisker = "Górny wąs";
             labels.SourceMinimum = "Minimum próbek"; labels.SourceMaximum = "Maksimum próbek";
@@ -55,8 +55,8 @@ public sealed class BoxPlotDistributionRenderingTests {
         var series = ChartSeries.CreateBoxPlot(new ChartSeriesId("edges"), "Measurements", 1,
             new[] { -100d, 0, 1, 2, 3, 4, 5, 6, 7, 8, 100 })
             .BoxPlotStatistics(options => options.WhiskerPolicy = ChartBoxPlotWhiskerPolicy.Iqr);
-        var chart = Chart.Create().Size(360, 300).ShowHeader(false).Legend(false).DataLabels(false)
-            .BoxPlot(options => options.Orientation = horizontal ? ChartOrientation.Horizontal : ChartOrientation.Vertical).AddSeries(series);
+        var chart = new Chart().Size(360, 300).ShowHeader(false).Legend(false).DataLabels(false)
+            .BoxPlot(options => options.Orientation = horizontal ? ChartOrientation.Horizontal : ChartOrientation.Vertical).Series(series);
         (horizontal ? chart.Options.XAxis : chart.Options.YAxis).Reversed(reverse);
         var doc = XDocument.Parse(chart.Prepare(VisualExportRequest.ForChart(chart).Context).ToSvg());
         var outliers = doc.Descendants().Where(element => (string?)element.Attribute("data-cfx-role") == "boxplot-outlier").ToArray();
@@ -144,7 +144,7 @@ public sealed class BoxPlotDistributionRenderingTests {
     public void EmptyInliersRemainAbsentAndExplicitValueBoundsKeepOutliersClipped() {
         var series = ChartSeries.CreateBoxPlot(new ChartSeriesId("none"), "None", new[] { new ChartBoxPlotSampleGroup(1, new[] { 0d, 10 }) })
             .BoxPlotStatistics(options => { options.WhiskerPolicy = ChartBoxPlotWhiskerPolicy.Iqr; options.IqrMultiplier = double.Epsilon; });
-        var chart = Chart.Create().Legend(false).ShowHeader(false).AddSeries(series);
+        var chart = new Chart().Legend(false).ShowHeader(false).Series(series);
         chart.Options.YAxis.Bounds(2, 8);
         var prepared = chart.Prepare(new VisualRenderContext()); var document = XDocument.Parse(prepared.ToSvg());
         var summary = Assert.Single(prepared.Scene.Nodes.OfType<VisualSceneGroup>(), group => group.Metadata.ContainsKey("data-cfx-derived") && group.Role == "point");
@@ -159,7 +159,7 @@ public sealed class BoxPlotDistributionRenderingTests {
     public void VerticalSecondaryProjectionIncludesSourceExtremaAndHorizontalRestrictionsStayExplicit() {
         var chart = Create(800, ThemeMode.Light);
         chart.Series[0].ValueAxis = ChartAxisSide.Secondary;
-        chart.AddLine("Primary", new[] { new ChartPoint(1, 1), new ChartPoint(2, 2) });
+        chart.Line("Primary", new[] { new ChartPoint(1, 1), new ChartPoint(2, 2) });
         var prepared = chart.Prepare(new VisualRenderContext());
         var points = prepared.Scene.Nodes.OfType<VisualSceneGroup>().Where(group => group.Role == "point" && group.Metadata.TryGetValue("data-cfx-kind", out var kind) && kind == "BoxPlotOutlier");
         Assert.All(points, group => Assert.Equal("secondary", group.Metadata["data-cfx-axis"]));
@@ -174,8 +174,8 @@ public sealed class BoxPlotDistributionRenderingTests {
         }).BoxPlotStatistics(options => options.WhiskerPolicy = ChartBoxPlotWhiskerPolicy.Iqr)
             .BoxPlotGroupIds(new[] { new ChartObservationId("group-\"a"), new ChartObservationId("group-b") })
             .ObservationIds(Enumerable.Range(0, 14).Select(index => new ChartObservationId("sample-" + index)));
-        return Chart.Create().Size(width, 420).Title("Measurement distributions").XLabels("Service A", "Service B")
-            .Theme(VisualTheme.Graphite()).ThemeMode(mode).DataLabels(false).Legend(false).AddSeries(series);
+        return new Chart().Size(width, 420).Title("Measurement distributions").XLabels("Service A", "Service B")
+            .Theme(VisualTheme.Graphite()).ThemeMode(mode).DataLabels(false).Legend(false).Series(series);
     }
 
     private static void Capture(PreparedVisual prepared, string name) {

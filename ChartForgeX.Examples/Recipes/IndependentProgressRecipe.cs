@@ -9,7 +9,7 @@ public static class IndependentProgressRecipe {
         }).ObservationId(0, new ChartObservationId("reviewed"))
             .ObservationId(1, new ChartObservationId("verified"))
             .ObservationId(2, new ChartObservationId("temperature"));
-        return Chart.Create().Size(variant == "compact" ? 390 : 760, 340).Title("Progress in each row's units")
-            .Theme(VisualTheme.Graphite()).ThemeMode(mode).Legend(false).AddSeries(rows);
+        return new Chart().Size(variant == "compact" ? 390 : 760, 340).Title("Progress in each row's units")
+            .Theme(VisualTheme.Graphite()).ThemeMode(mode).Legend(false).Series(rows);
     }
 }

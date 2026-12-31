@@ -22,7 +22,7 @@ public sealed partial class StandaloneAdapterLifecycleBrowserTests {
         if (!Enabled) return;
         if (!dark) await AssertGraphEnvironmentHostSizingAsync(backend);
         var graph = GraphEnvironmentFixture(backend);
-        await using var session = await OpenAsync(Instrument(graph.ToGraphExplorerHtmlPage(options => {
+        await using var session = await OpenAsync(Instrument(graph.ToGraphExplorerHtml(options => {
             options.RenderBackend = backend;
             options.ThemeMode = dark ? ThemeMode.Dark : ThemeMode.Light;
             options.PersistThemePreference = false;
@@ -173,13 +173,13 @@ public sealed partial class StandaloneAdapterLifecycleBrowserTests {
     }
 
     private static GraphScene GraphEnvironmentFixture(HtmlGraphRenderBackend backend) {
-        var graph = GraphScene.Create("environment-graph", "Graph controls and source facts")
-            .AddNode("a", GraphEnvironmentLabel, node => { node.Fixed = true; node.X = 220; node.Y = 180; node.Size = 30; node.SecondaryLabel = "Measured input"; })
-            .AddNode("b", "Processing", node => { node.Fixed = true; node.X = 580; node.Y = 180; node.Size = 30; })
-            .AddNode("c", "Independent reference", node => { node.Fixed = true; node.X = 220; node.Y = 380; node.Size = 30; })
-            .AddNode("d", "Storage", node => { node.Fixed = true; node.X = 580; node.Y = 380; node.Size = 30; })
-            .AddEdge("ab", "a", "b", "Receives", edge => edge.Directed = true)
-            .AddEdge("bd", "b", "d", "Writes", edge => edge.Directed = true);
+        var graph = new GraphScene("environment-graph", "Graph controls and source facts")
+            .Node("a", GraphEnvironmentLabel, node => { node.Fixed = true; node.X = 220; node.Y = 180; node.Size = 30; node.SecondaryLabel = "Measured input"; })
+            .Node("b", "Processing", node => { node.Fixed = true; node.X = 580; node.Y = 180; node.Size = 30; })
+            .Node("c", "Independent reference", node => { node.Fixed = true; node.X = 220; node.Y = 380; node.Size = 30; })
+            .Node("d", "Storage", node => { node.Fixed = true; node.X = 580; node.Y = 380; node.Size = 30; })
+            .Edge("ab", "a", "b", "Receives", edge => edge.Directed = true)
+            .Edge("bd", "b", "d", "Writes", edge => edge.Directed = true);
         graph.Options.Features = GraphSceneFeatures.Selection | GraphSceneFeatures.MultiSelection | GraphSceneFeatures.Search
             | GraphSceneFeatures.Filtering | GraphSceneFeatures.Viewport | GraphSceneFeatures.Export
             | GraphSceneFeatures.StateSnapshots | GraphSceneFeatures.NeighborhoodFocus;

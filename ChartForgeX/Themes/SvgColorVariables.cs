@@ -133,7 +133,7 @@ public sealed partial class SvgColorVariables {
     /// <returns>The same instance.</returns>
     /// <exception cref="ArgumentException">The property name is invalid.</exception>
     /// <exception cref="ArgumentOutOfRangeException">The role is not defined.</exception>
-    public SvgColorVariables AddInk(string name, ChartColor fill, ChartColor ink, SvgColorRole fillRole) {
+    public SvgColorVariables Ink(string name, ChartColor fill, ChartColor ink, SvgColorRole fillRole) {
         if (name == null || !VariableName.IsMatch(name)) throw new ArgumentException("Invalid CSS custom property name.", nameof(name));
         if (!Enum.IsDefined(typeof(SvgColorRole), fillRole)) throw new ArgumentOutOfRangeException(nameof(fillRole));
         var variable = new SvgColorVariable(name, ink, SvgColorRole.Text);

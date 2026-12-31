@@ -10,9 +10,9 @@ public sealed class FactTableLayoutOwnershipTests {
     [InlineData(false)]
     [InlineData(true)]
     public void FittedTableHeaderAndLastCaptionRemainVisibleOnLargeLogicalCanvases(bool dark) {
-        var table = ChartTable.Create().Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
+        var table = new ChartTable().Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
             .Size(6790, 3772).Padding(6).ShowCard(false).TransparentBackground().Columns("Service");
-        for (var i = 0; i < 120; i++) table.AddRow(i == 119 ? "XXXXXXXXXXXXXXXXXXXX" : "service " + i);
+        for (var i = 0; i < 120; i++) table.Row(i == 119 ? "XXXXXXXXXXXXXXXXXXXX" : "service " + i);
 
         var svg = table.ToSvg("fitted-table");
         foreach (var scene in new[] { svg, new SvgFactBlockRenderer().RenderLabelScene(table).ToSvg() }) {

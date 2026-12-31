@@ -15,7 +15,7 @@ public sealed class MermaidUseCaseJsonTableBrowserTests {
         var source = UseCaseJsonTableFixture.Read(width == 390);
         var result = MermaidRenderer.Render(source, MermaidUseCaseJsonTableTests.Options(width, dark));
         var artifact = result.Artifact!;
-        await using var session = await BrowserProofFonts.OpenAsync(artifact.ToHtmlPage(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.PreserveSize }), width + 24, 1200);
+        await using var session = await BrowserProofFonts.OpenAsync(artifact.ToHtml(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.PreserveSize }), width + 24, 1200);
         var errors = new List<string>(); session.Page.PageError += (_, error) => errors.Add(error);
         var observed = await session.Page.EvaluateAsync<JsonElement>("""
             () => {

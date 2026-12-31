@@ -5,12 +5,12 @@ namespace ChartForgeX.Tests;
 
 internal static partial class SmokeTests {
     private static void SharedYAxisHandlesSecondaryOnlyCharts() {
-        var secondaryOnlyA = Chart.Create().Size(300, 200).SecondaryYAxis(s => s.Title("Rate")).AddLine("Rate A", Points(82, 88, 94));
-        var secondaryOnlyB = Chart.Create().Size(300, 200).SecondaryYAxis(s => s.Title("Rate")).AddLine("Rate B", Points(70, 76, 81));
+        var secondaryOnlyA = new Chart().Size(300, 200).SecondaryYAxis(s => s.Title("Rate")).Line("Rate A", Points(82, 88, 94));
+        var secondaryOnlyB = new Chart().Size(300, 200).SecondaryYAxis(s => s.Title("Rate")).Line("Rate B", Points(70, 76, 81));
         secondaryOnlyA.Series[0].SecondaryAxis();
         secondaryOnlyB.Series[0].SecondaryAxis();
 
-        ChartGrid.Create().Add(secondaryOnlyA).Add(secondaryOnlyB).ShareYAxis();
+        new ChartGrid().Add(secondaryOnlyA).Add(secondaryOnlyB).ShareYAxis();
 
         Assert(!secondaryOnlyA.Options.YAxis.Min.HasValue && !secondaryOnlyB.Options.YAxis.Min.HasValue, "Secondary-only shared y-axis grids should not apply fallback primary-axis bounds.");
         Assert(secondaryOnlyA.Options.SecondaryYAxis.Min == secondaryOnlyB.Options.SecondaryYAxis.Min && secondaryOnlyA.Options.SecondaryYAxis.Max == secondaryOnlyB.Options.SecondaryYAxis.Max, "Secondary-only shared y-axis grids should share secondary-axis bounds.");
@@ -18,17 +18,17 @@ internal static partial class SmokeTests {
     }
 
     private static void SharedAxesIgnoreProgressBars() {
-        var cartesian = Chart.Create()
+        var cartesian = new Chart()
             .Size(300, 200)
-            .AddLine("Values", Points(1, 2, 3));
-        var progress = Chart.Create()
+            .Line("Values", Points(1, 2, 3));
+        var progress = new Chart()
             .Size(300, 200)
-            .AddProgressBars("Completion", new[] {
+            .ProgressBars("Completion", new[] {
                 new ChartProgressItem("Build", 90),
                 new ChartProgressItem("Test", 80)
             });
 
-        ChartGrid.Create().Add(cartesian).Add(progress).ShareAxes();
+        new ChartGrid().Add(cartesian).Add(progress).ShareAxes();
 
         Assert(cartesian.Options.XAxis.Max < 10, "Shared x-axis grids should not include progress row indexes.");
         Assert(cartesian.Options.YAxis.Max < 10, "Shared y-axis grids should not include progress-bar values.");

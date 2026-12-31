@@ -71,8 +71,9 @@ public sealed class SegmentedMetricBlock : FactualVisualBlock<SegmentedMetricBlo
 
 
 
-    /// <summary>Creates a new segmented metric block.</summary>
-    public static SegmentedMetricBlock Create(SegmentedMetricStyle style = SegmentedMetricStyle.ProgressRows) => new() { Style = style };
+    /// <summary>Creates a segmented metric in one of its styles.</summary>
+    /// <param name="style">How the segments are drawn.</param>
+    public SegmentedMetricBlock(SegmentedMetricStyle style = SegmentedMetricStyle.ProgressRows) { Style = style; }
 
     /// <summary>Sets the card metric label and value.</summary>
     public SegmentedMetricBlock Metric(string label, object? value, string? unit = null, string? caption = null, string? format = null) {
@@ -84,7 +85,7 @@ public sealed class SegmentedMetricBlock : FactualVisualBlock<SegmentedMetricBlo
     }
 
     /// <summary>Adds a generic segmented metric item.</summary>
-    public SegmentedMetricBlock AddItem(
+    public SegmentedMetricBlock Item(
         string label,
         double value,
         double maximum = 100,
@@ -110,7 +111,7 @@ public sealed class SegmentedMetricBlock : FactualVisualBlock<SegmentedMetricBlo
     }
 
     /// <summary>Adds a preconfigured segmented metric item.</summary>
-    public SegmentedMetricBlock AddItem(SegmentedMetricItem item) {
+    public SegmentedMetricBlock Item(SegmentedMetricItem item) {
         if (item == null) throw new ArgumentNullException(nameof(item));
         _items.Add(item);
         return this;
@@ -118,9 +119,9 @@ public sealed class SegmentedMetricBlock : FactualVisualBlock<SegmentedMetricBlo
 
     /// <summary>Adds an independent segmented metric item after successful configuration.</summary>
     /// <remarks>Callback exceptions leave the item collection unchanged. Retained callback values remain independent of the installed item.</remarks>
-    public SegmentedMetricBlock AddItem(string label, double value, Action<SegmentedMetricItem> configure) {
+    public SegmentedMetricBlock Item(string label, double value, Action<SegmentedMetricItem> configure) {
         if (configure == null) throw new ArgumentNullException(nameof(configure));
-        return AddItem(ChartOptionConfiguration.Configure(new SegmentedMetricItem(label, value), configure, item => item.Clone()));
+        return Item(ChartOptionConfiguration.Configure(new SegmentedMetricItem(label, value), configure, item => item.Clone()));
     }
 
 

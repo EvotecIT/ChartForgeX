@@ -35,7 +35,7 @@ public sealed class MapObservationIdentityTests {
 
     [Fact]
     public void DottedObservationOutsideTheViewportKeepsItsAuthoredIdentity() {
-        var chart = Chart.Create().Map(m => m.Viewport(ChartMapViewport.Europe())).AddDottedMap("Locations", new[] {
+        var chart = new Chart().Map(m => m.Viewport(ChartMapViewport.Europe())).DottedMap("Locations", new[] {
             new ChartMapPoint("New York", -74, 41, 7)
         });
         chart.Series[0].ObservationId(0, new ChartObservationId("new-york"));
@@ -46,19 +46,19 @@ public sealed class MapObservationIdentityTests {
     }
 
     private static Chart Sample(ChartSeriesKind kind) {
-        var chart = Chart.Create().Size(640, 360);
+        var chart = new Chart().Size(640, 360);
         var id = new ChartSeriesId("source");
         var regions = new[] { new ChartRegionMapItem("A", 3), new ChartRegionMapItem("Alpha", 4) };
         return kind switch {
-            ChartSeriesKind.CalendarHeatmap => chart.AddCalendarHeatmap("Activity", new[] {
+            ChartSeriesKind.CalendarHeatmap => chart.CalendarHeatmap("Activity", new[] {
                 new ChartCalendarHeatmapItem(new DateTime(2026, 1, 5), 3),
                 new ChartCalendarHeatmapItem(new DateTime(2026, 1, 5), 4)
             }, id: id),
-            ChartSeriesKind.DottedMap => chart.AddDottedMap("Locations", new[] { new ChartMapPoint("Warsaw", 21, 52, 7) }),
-            ChartSeriesKind.RegionMap => chart.AddRegionMap("Values", new ChartMapDefinition("regions", "Regions", 100, 50, new[] {
+            ChartSeriesKind.DottedMap => chart.DottedMap("Locations", new[] { new ChartMapPoint("Warsaw", 21, 52, 7) }),
+            ChartSeriesKind.RegionMap => chart.RegionMap("Values", new ChartMapDefinition("regions", "Regions", 100, 50, new[] {
                 new ChartMapRegion("A", "Alpha", "M0 0H50V50H0Z"), new ChartMapRegion("B", "Beta", "M50 0H100V50H50Z")
             }), regions, id: id),
-            ChartSeriesKind.TileMap => chart.AddTileMap("Values", new ChartTileMapDefinition("tiles", "Tiles", new[] {
+            ChartSeriesKind.TileMap => chart.TileMap("Values", new ChartTileMapDefinition("tiles", "Tiles", new[] {
                 new ChartTileMapRegion("A", "Alpha", 0, 0), new ChartTileMapRegion("B", "Beta", 1, 0)
             }), regions, id: id),
             _ => throw new ArgumentOutOfRangeException(nameof(kind))

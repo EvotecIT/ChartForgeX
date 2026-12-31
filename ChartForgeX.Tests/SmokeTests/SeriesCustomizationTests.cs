@@ -10,9 +10,9 @@ namespace ChartForgeX.Tests;
 
 internal static partial class SmokeTests {
     private static void SeriesFluentStylingControlsColorStrokeAndSmoothing() {
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Size(520, 320)
-            .AddLine("Styled", Points(10, 40, 22, 58));
+            .Line("Styled", Points(10, 40, 22, 58));
         chart.Series[0]
             .Color(ChartColor.FromRgb(236, 72, 153))
             .StrokeWidth(6)
@@ -30,9 +30,9 @@ internal static partial class SmokeTests {
     }
 
     private static void SeriesFillPatternsRenderForFilledMarks() {
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Size(540, 320)
-            .AddBar("Patterned", Points(12, 44, 26), ChartColor.FromHex("#F97316"));
+            .Bar("Patterned", Points(12, 44, 26), ChartColor.FromHex("#F97316"));
         chart.Series[0]
             .FillPattern(ChartFillPattern.DiagonalBackward)
             .PointFillPattern(1, ChartFillPattern.Crosshatch);
@@ -40,23 +40,23 @@ internal static partial class SmokeTests {
         Assert(svg.Contains("data-cfx-role=\"bar-pattern\"", StringComparison.Ordinal), "Bar fill patterns should render SVG pattern overlays.");
         Assert(svg.Contains("data-cfx-fill-pattern=\"Crosshatch\"", StringComparison.Ordinal), "Point fill patterns should override the series pattern in SVG metadata.");
         Assert(chart.ToPng().Length > 64, "Bar fill patterns should render PNG output.");
-        var segmented = Chart.Create()
+        var segmented = new Chart()
             .Size(540, 320)
             .Bars(b => b.Style(ChartBarStyle.SegmentedCapsule))
-            .AddBar("Patterned", Points(12, 44, 26), ChartColor.FromHex("#F97316"));
+            .Bar("Patterned", Points(12, 44, 26), ChartColor.FromHex("#F97316"));
         segmented.Series[0].FillPattern(ChartFillPattern.DiagonalBackward);
         Assert(segmented.ToSvg().Contains("data-cfx-role=\"bar-pattern\"", StringComparison.Ordinal), "Segmented bar styles should preserve SVG fill pattern overlays.");
-        var segmentedPlainPng = Chart.Create()
+        var segmentedPlainPng = new Chart()
             .Size(540, 320)
             .Bars(b => b.Style(ChartBarStyle.SegmentedCapsule))
-            .AddBar("Patterned", Points(12, 44, 26), ChartColor.FromHex("#F97316"))
+            .Bar("Patterned", Points(12, 44, 26), ChartColor.FromHex("#F97316"))
             .ToPng();
         Assert(!segmented.ToPng().SequenceEqual(segmentedPlainPng), "Segmented bar styles should preserve PNG fill pattern rendering.");
 
-        var horizontal = Chart.Create()
+        var horizontal = new Chart()
             .Size(540, 320)
             .XLabels("A", "B", "C")
-            .AddHorizontalBar("Patterned", Points(12, 44, 26), ChartColor.FromHex("#14B8A6"));
+            .HorizontalBar("Patterned", Points(12, 44, 26), ChartColor.FromHex("#14B8A6"));
         horizontal.Series[0].FillPattern(ChartFillPattern.DiagonalForward);
         Assert(horizontal.ToSvg().Contains("data-cfx-role=\"horizontal-bar-pattern\"", StringComparison.Ordinal), "Horizontal bars should render fill pattern overlays.");
         Assert(horizontal.ToPng().Length > 64, "Horizontal bar fill patterns should render PNG output.");
@@ -64,9 +64,9 @@ internal static partial class SmokeTests {
         Assert(horizontal.ToSvg().Contains("data-cfx-role=\"horizontal-bar-pattern\"", StringComparison.Ordinal), "Segmented horizontal bars should preserve SVG fill pattern overlays.");
         Assert(horizontal.ToPng().Length > 64, "Segmented horizontal bar fill patterns should render PNG output.");
 
-        var range = Chart.Create()
+        var range = new Chart()
             .Size(540, 320)
-            .AddRangeBar("Patterned", new[] {
+            .RangeBar("Patterned", new[] {
                 new ChartInterval(1, 20, 42),
                 new ChartInterval(2, 30, 55)
             }, ChartColor.FromHex("#8B5CF6"));
@@ -75,10 +75,10 @@ internal static partial class SmokeTests {
         Assert(range.ToPng().Length > 64, "Range-bar fill patterns should render PNG output.");
         range.Bars(b => b.Style(ChartBarStyle.SegmentedCapsule));
         Assert(range.ToSvg().Contains("data-cfx-role=\"range-bar-pattern\"", StringComparison.Ordinal), "Segmented range bars should preserve SVG fill pattern overlays.");
-        var segmentedRangePlainPng = Chart.Create()
+        var segmentedRangePlainPng = new Chart()
             .Size(540, 320)
             .Bars(b => b.Style(ChartBarStyle.SegmentedCapsule))
-            .AddRangeBar("Patterned", new[] {
+            .RangeBar("Patterned", new[] {
                 new ChartInterval(1, 20, 42),
                 new ChartInterval(2, 30, 55)
             }, ChartColor.FromHex("#8B5CF6"))
@@ -93,11 +93,11 @@ internal static partial class SmokeTests {
     }
 
     private static void SeriesDataLabelStylesOverrideChartDefaults() {
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Size(520, 320)
             .DataLabels()
             .DataLabelStyle(style => style.Color(ChartColor.FromHex("#64748b")))
-            .AddBar("Styled labels", Points(10, 40, 22, 58));
+            .Bar("Styled labels", Points(10, 40, 22, 58));
         chart.Series[0].DataLabelStyle(style => style.Color(ChartColor.FromHex("#dc2626")).FontWeight(900).Underline().FontSize(13));
         var svg = chart.ToSvg();
         Assert(svg.Contains("data-cfx-role=\"data-label\"", StringComparison.Ordinal), "Series data-label styling should still render labels.");
@@ -111,11 +111,11 @@ internal static partial class SmokeTests {
     }
 
     private static void SpecializedSeriesDataLabelStylesOverrideChartDefaults() {
-        var pie = Chart.Create().Theme(VisualTheme.Graphite())
+        var pie = new Chart().Theme(VisualTheme.Graphite())
             .Size(420, 280)
             .DataLabels()
             .DataLabelStyle(style => style.Color(ChartColor.FromHex("#64748b")))
-            .AddPie("Slices", Points(70, 30));
+            .Pie("Slices", Points(70, 30));
         pie.Series[0].DataLabelStyle(style => style.Color(ChartColor.FromHex("#0f766e")).FontWeight(900).Underline().FontSize(14));
         var pieSvg = PreparedFamily(pie).ToSvg(new ChartForgeX.Rendering.VisualSvgOptions());
         Assert(pieSvg.Contains("data-cfx-role=\"data-label\"", StringComparison.Ordinal), "Pie data labels should render with series styles enabled.");
@@ -123,58 +123,58 @@ internal static partial class SmokeTests {
         Assert(pieLabels.Length == 2 && pieLabels.All(label => label.Text.Style.Color.Equals(ChartColor.FromHex("#0F766E")) && label.Text.Style.Font.Weight == 900 && label.Text.Style.Underline), "Pie labels should honor per-series color, weight and underline in the shared text snapshot.");
         Assert(pie.ToPng().Length > 64, "Pie series data-label styles should render PNG output.");
 
-        var heatmap = Chart.Create().Theme(VisualTheme.Graphite())
+        var heatmap = new Chart().Theme(VisualTheme.Graphite())
             .Size(460, 300)
             .DataLabels()
             .DataLabelStyle(style => style.Color(ChartColor.FromHex("#64748b")))
-            .AddHeatmapRow("Styled", Points(95, 86, 72));
+            .HeatmapRow("Styled", Points(95, 86, 72));
         heatmap.Series[0].DataLabelStyle(style => style.Color(ChartColor.FromHex("#dc2626")).FontWeight(900));
         var heatmapSvg = heatmap.ToSvg();
         Assert(heatmapSvg.Contains("fill=\"#DC2626\"", StringComparison.Ordinal) && heatmapSvg.Contains("font-weight=\"900\"", StringComparison.Ordinal), "Heatmap cell labels should honor per-series data-label style overrides.");
         Assert(heatmap.ToPng().Length > 64, "Heatmap series data-label styles should render PNG output.");
 
-        var radar = Chart.Create().Theme(VisualTheme.Graphite())
+        var radar = new Chart().Theme(VisualTheme.Graphite())
             .Size(460, 320)
             .XLabels("Reach", "Depth", "Trust")
             .DataLabels()
             .DataLabelStyle(style => style.Color(ChartColor.FromHex("#64748b")))
-            .AddRadar("Current", Points(92, 74, 88));
+            .Radar("Current", Points(92, 74, 88));
         radar.Series[0].DataLabelStyle(style => style.Color(ChartColor.FromHex("#7c3aed")).FontWeight(900));
         Assert(FamilyLabels(PreparedFamily(radar), "radar-data-label").Any(label => label.Text.Style.Color.Equals(ChartColor.FromHex("#7C3AED"))), "Radar data labels should honor per-series data-label color overrides.");
         Assert(radar.ToPng().Length > 64, "Radar series data-label styles should render PNG output.");
 
-        var regularPolarArea = Chart.Create().Theme(VisualTheme.Graphite())
+        var regularPolarArea = new Chart().Theme(VisualTheme.Graphite())
             .Size(460, 320)
             .Legend(false)
             .DataLabels()
-            .AddPolarArea("Polar", Points(92, 74, 88))
+            .PolarArea("Polar", Points(92, 74, 88))
             .ToPng();
-        var polarArea = Chart.Create().Theme(VisualTheme.Graphite())
+        var polarArea = new Chart().Theme(VisualTheme.Graphite())
             .Size(460, 320)
             .Legend(false)
             .DataLabels()
-            .AddPolarArea("Polar", Points(92, 74, 88));
+            .PolarArea("Polar", Points(92, 74, 88));
         polarArea.Series[0].DataLabelStyle(style => style.Color(ChartColor.FromHex("#0f766e")).FontFamily("monospace").FontWeight(400).Italic().Underline().FontSize(16));
         var polarAreaSvg = PreparedFamily(polarArea).ToSvg(new ChartForgeX.Rendering.VisualSvgOptions());
         var polarAreaPng = polarArea.ToPng();
         Assert(polarAreaSvg.Contains("fill=\"#0F766E\"", StringComparison.Ordinal) && polarAreaSvg.Contains("font-style=\"italic\"", StringComparison.Ordinal), "Polar-area labels should honor per-series data-label style overrides.");
         Assert(!regularPolarArea.SequenceEqual(polarAreaPng), "Polar-area PNG labels should render and position with resolved series text styling.");
 
-        var waterfall = Chart.Create().Theme(VisualTheme.Graphite())
+        var waterfall = new Chart().Theme(VisualTheme.Graphite())
             .Size(480, 320)
             .DataLabels()
             .DataLabelStyle(style => style.Color(ChartColor.FromHex("#64748b")))
-            .AddWaterfall("Delta", Points(18, -7, 12));
+            .Waterfall("Delta", Points(18, -7, 12));
         waterfall.Series[0].DataLabelStyle(style => style.Color(ChartColor.FromHex("#b45309")).FontWeight(900));
         Assert(waterfall.ToSvg().Contains("fill=\"#B45309\"", StringComparison.Ordinal), "Waterfall data labels should honor per-series data-label color overrides.");
         Assert(waterfall.ToPng().Length > 64, "Waterfall series data-label styles should render PNG output.");
     }
 
     private static void PointDataLabelStylesOverrideSeriesDefaults() {
-        var chart = Chart.Create().Theme(VisualTheme.Graphite())
+        var chart = new Chart().Theme(VisualTheme.Graphite())
             .Size(540, 320)
             .DataLabels()
-            .AddBar("Styled labels", Points(12, 44, 26));
+            .Bar("Styled labels", Points(12, 44, 26));
         chart.Series[0]
             .DataLabelStyle(style => style.Color(ChartColor.FromHex("#654321")).FontWeight(700))
             .PointDataLabelStyle(1, style => style.Color(ChartColor.FromHex("#123456")).FontWeight(900).Underline().FontSize(14));
@@ -190,10 +190,10 @@ internal static partial class SmokeTests {
         chart.Series[0].ResetPointDataLabelStyle(1);
         Assert(!chart.ToSvg().Contains("fill=\"#123456\"", StringComparison.Ordinal), "Clearing a point label style should restore series-level label styling.");
 
-        var pie = Chart.Create().Theme(VisualTheme.Graphite())
+        var pie = new Chart().Theme(VisualTheme.Graphite())
             .Size(420, 280)
             .DataLabels()
-            .AddPie("Slices", Points(70, 30));
+            .Pie("Slices", Points(70, 30));
         pie.Series[0].PointDataLabelStyle(1, style => style.Color(ChartColor.FromHex("#0f3d5e")).FontWeight(900));
         Assert(FamilyLabels(PreparedFamily(pie), "data-label").Any(label => label.Text.Style.Color.Equals(ChartColor.FromHex("#0F3D5E"))), "Pie slice labels should honor point-level data-label style overrides.");
         Assert(pie.ToPng().Length > 64, "Pie point data-label styles should render PNG output.");
@@ -205,9 +205,9 @@ internal static partial class SmokeTests {
     }
 
     private static void PointColorsOverrideSeriesColorForBars() {
-        var chart = Chart.Create().Theme(VisualTheme.Graphite())
+        var chart = new Chart().Theme(VisualTheme.Graphite())
             .Size(540, 320)
-            .AddBar("Scores", Points(12, 44, 26), ChartColor.FromHex("#14B8A6"));
+            .Bar("Scores", Points(12, 44, 26), ChartColor.FromHex("#14B8A6"));
         chart.Series[0].PointColor(1, ChartColor.FromHex("#F97316"));
         var svg = chart.ToSvg();
         Assert(svg.Contains("data-cfx-role=\"bar\"", StringComparison.Ordinal), "Bar points should still render when point colors are configured.");
@@ -218,10 +218,10 @@ internal static partial class SmokeTests {
             "The orange point override should determine that native flat bar rather than the teal series color.");
         Assert(chart.ToPng().Length > 64, "Bar point colors should render PNG output.");
 
-        var horizontal = Chart.Create().Theme(VisualTheme.Graphite())
+        var horizontal = new Chart().Theme(VisualTheme.Graphite())
             .Size(540, 320)
             .XLabels("A", "B", "C")
-            .AddHorizontalBar("Scores", Points(12, 44, 26), ChartColor.FromHex("#14B8A6"));
+            .HorizontalBar("Scores", Points(12, 44, 26), ChartColor.FromHex("#14B8A6"));
         horizontal.Series[0].PointColor(2, ChartColor.FromHex("#8B5CF6"));
         var horizontalSvg = horizontal.ToSvg();
         Assert(CartesianPoint(horizontalSvg, 0, 2).Descendants().Any(element => (string?)element.Attribute("data-cfx-role") == "horizontal-bar" && element.Attribute("fill") != null),
@@ -231,10 +231,10 @@ internal static partial class SmokeTests {
             "The purple horizontal point override should determine that native flat observation.");
         Assert(horizontal.ToPng().Length > 64, "Horizontal bar point colors should render PNG output.");
 
-        var funnel = Chart.Create().Theme(VisualTheme.Graphite())
+        var funnel = new Chart().Theme(VisualTheme.Graphite())
             .Size(540, 320)
             .XLabels("Visit", "Qualify", "Close")
-            .AddFunnel("Pipeline", Points(120, 74, 32));
+            .Funnel("Pipeline", Points(120, 74, 32));
         funnel.Series[0].PointColor(1, ChartColor.FromHex("#E11D48"));
         var funnelSvg = funnel.ToSvg();
         var funnelPoint = System.Xml.Linq.XDocument.Parse(funnelSvg).Descendants().Single(element => (string?)element.Attribute("data-cfx-role") == "funnel-stage"
@@ -245,9 +245,9 @@ internal static partial class SmokeTests {
             "The same funnel stage should retain its point-specific color for native raster rendering.");
         Assert(funnel.ToPng().Length > 64, "Funnel point colors should render PNG output.");
 
-        var treemap = Chart.Create().Theme(VisualTheme.Graphite())
+        var treemap = new Chart().Theme(VisualTheme.Graphite())
             .Size(540, 320)
-            .AddTreemap("Spend", new[] {
+            .Treemap("Spend", new[] {
                 new ChartHierarchyItem("Core", "Core", value: 48),
                 new ChartHierarchyItem("Edge", "Edge", value: 28),
                 new ChartHierarchyItem("Long tail", "Long tail", value: 12)
@@ -261,16 +261,16 @@ internal static partial class SmokeTests {
             "Native treemap geometry should retain the authored purple point color.");
         Assert(treemap.ToPng().Length > 64, "Treemap point colors should render PNG output.");
 
-        var scatter = Chart.Create().Theme(VisualTheme.Graphite())
+        var scatter = new Chart().Theme(VisualTheme.Graphite())
             .Size(540, 320)
-            .AddScatter("Observed", Points(12, 44, 26), ChartColor.FromHex("#14B8A6"));
+            .Scatter("Observed", Points(12, 44, 26), ChartColor.FromHex("#14B8A6"));
         scatter.Series[0].PointColor(1, ChartColor.FromHex("#0EA5E9"));
         Assert(scatter.ToSvg().Contains("fill=\"#0EA5E9\"", StringComparison.Ordinal), "Scatter markers should honor point-specific colors in SVG.");
         Assert(scatter.ToPng().Length > 64, "Scatter point colors should render PNG output.");
 
-        var line = Chart.Create().Theme(VisualTheme.Graphite())
+        var line = new Chart().Theme(VisualTheme.Graphite())
             .Size(540, 320)
-            .AddLine("Trend", Points(12, 44, 26), ChartColor.FromHex("#14B8A6"));
+            .Line("Trend", Points(12, 44, 26), ChartColor.FromHex("#14B8A6"));
         line.Series[0].PointColor(2, ChartColor.FromHex("#DB2777"));
         Assert(CartesianPoint(line.ToSvg(), 0, 2).Descendants().Any(element => (string?)element.Attribute("data-cfx-role") == "marker"
             && (string?)element.Attribute("fill") == "#DB2777"), "The authored line observation should retain its point-specific marker color in SVG.");
@@ -278,17 +278,17 @@ internal static partial class SmokeTests {
             "The same line observation should retain its point-specific color for native raster rendering.");
         Assert(line.ToPng().Length > 64, "Line marker point colors should render PNG output.");
 
-        var lollipop = Chart.Create().Theme(VisualTheme.Graphite())
+        var lollipop = new Chart().Theme(VisualTheme.Graphite())
             .Size(540, 320)
-            .AddLollipop("Coverage", Points(12, 44, 26), ChartColor.FromHex("#14B8A6"));
+            .Lollipop("Coverage", Points(12, 44, 26), ChartColor.FromHex("#14B8A6"));
         lollipop.Series[0].PointColor(1, ChartColor.FromHex("#F59E0B"));
         var lollipopSvg = lollipop.ToSvg();
         Assert(lollipopSvg.Contains("data-cfx-role=\"lollipop-marker\"", StringComparison.Ordinal) && lollipopSvg.Contains("fill=\"#F59E0B\"", StringComparison.Ordinal), "Lollipop markers should honor point-specific colors in SVG.");
         Assert(lollipop.ToPng().Length > 64, "Lollipop point colors should render PNG output.");
 
-        var bubble = Chart.Create().Theme(VisualTheme.Graphite())
+        var bubble = new Chart().Theme(VisualTheme.Graphite())
             .Size(540, 320)
-            .AddBubble("Risk", new[] {
+            .Bubble("Risk", new[] {
                 new ChartBubble(1, 18, 8),
                 new ChartBubble(2, 34, 22),
                 new ChartBubble(3, 26, 14)
@@ -304,9 +304,9 @@ internal static partial class SmokeTests {
             "Native bubble paint should use the authored point color for both translucent fill and stroke.");
         Assert(bubble.ToPng().Length > 64, "Bubble point colors should render PNG output.");
 
-        var errorBar = Chart.Create().Theme(VisualTheme.Graphite())
+        var errorBar = new Chart().Theme(VisualTheme.Graphite())
             .Size(540, 320)
-            .AddErrorBar("Confidence", new[] {
+            .ErrorBar("Confidence", new[] {
                 new ChartErrorBar(1, 42, yBounds: new ChartErrorBounds(35, 51)),
                 new ChartErrorBar(2, 58, yBounds: new ChartErrorBounds(49, 66))
             }, ChartColor.FromHex("#14B8A6"));
@@ -314,9 +314,9 @@ internal static partial class SmokeTests {
         Assert(errorBar.ToSvg().Contains("stroke=\"#DC2626\"", StringComparison.Ordinal) && errorBar.ToSvg().Contains("fill=\"#DC2626\"", StringComparison.Ordinal), "Error-bar marks should honor point-specific colors in SVG.");
         Assert(errorBar.ToPng().Length > 64, "Error-bar point colors should render PNG output.");
 
-        var rangeBar = Chart.Create().Theme(VisualTheme.Graphite())
+        var rangeBar = new Chart().Theme(VisualTheme.Graphite())
             .Size(540, 320)
-            .AddRangeBar("Observed", new[] {
+            .RangeBar("Observed", new[] {
                 new ChartInterval(1, 20, 42),
                 new ChartInterval(2, 30, 55)
             }, ChartColor.FromHex("#14B8A6"));
@@ -324,9 +324,9 @@ internal static partial class SmokeTests {
         Assert(rangeBar.ToSvg().Contains("data-cfx-role=\"range-bar\"", StringComparison.Ordinal) && rangeBar.ToSvg().Contains("fill=\"#F97316\"", StringComparison.Ordinal), "Range-bar intervals should honor point-specific colors in SVG.");
         Assert(rangeBar.ToPng().Length > 64, "Range-bar point colors should render PNG output.");
 
-        var dumbbell = Chart.Create().Theme(VisualTheme.Graphite())
+        var dumbbell = new Chart().Theme(VisualTheme.Graphite())
             .Size(540, 320)
-            .AddDumbbell("Before/after", new[] {
+            .Dumbbell("Before/after", new[] {
                 new ChartDumbbell(1, 32, 44),
                 new ChartDumbbell(2, 38, 58)
             }, ChartColor.FromHex("#14B8A6"));
@@ -334,9 +334,9 @@ internal static partial class SmokeTests {
         Assert(dumbbell.ToSvg().Contains("data-cfx-role=\"dumbbell-end\"", StringComparison.Ordinal) && dumbbell.ToSvg().Contains("fill=\"#0EA5E9\"", StringComparison.Ordinal), "Dumbbell comparison marks should honor point-specific colors in SVG.");
         Assert(dumbbell.ToPng().Length > 64, "Dumbbell point colors should render PNG output.");
 
-        var boxPlot = Chart.Create().Theme(VisualTheme.Graphite())
+        var boxPlot = new Chart().Theme(VisualTheme.Graphite())
             .Size(540, 320)
-            .AddBoxPlot("Latency", new[] {
+            .BoxPlot("Latency", new[] {
                 new ChartBoxPlot(1, 18, 24, 31, 38, 48),
                 new ChartBoxPlot(2, 42, 56, 64, 82, 104)
             }, ChartColor.FromHex("#14B8A6"));
@@ -351,33 +351,33 @@ internal static partial class SmokeTests {
             new ChartCandlestick(1, 42, 51, 35, 48),
             new ChartCandlestick(2, 58, 66, 49, 54)
         };
-        var candlestick = Chart.Create().Theme(VisualTheme.Graphite())
+        var candlestick = new Chart().Theme(VisualTheme.Graphite())
             .Size(540, 320)
-            .AddCandlestick("Windows", candles);
+            .Candlestick("Windows", candles);
         candlestick.Series[0].PointColor(1, ChartColor.FromHex("#DB2777"));
         Assert(candlestick.ToSvg().Contains("data-cfx-role=\"candlestick-body\"", StringComparison.Ordinal) && candlestick.ToSvg().Contains("stroke=\"#DB2777\"", StringComparison.Ordinal), "Candlestick windows should allow point colors to override semantic rising/falling colors in SVG.");
         Assert(candlestick.ToPng().Length > 64, "Candlestick point colors should render PNG output.");
 
-        var ohlc = Chart.Create().Theme(VisualTheme.Graphite())
+        var ohlc = new Chart().Theme(VisualTheme.Graphite())
             .Size(540, 320)
-            .AddOhlc("Windows", candles);
+            .Ohlc("Windows", candles);
         ohlc.Series[0].PointColor(1, ChartColor.FromHex("#9333EA"));
         Assert(ohlc.ToSvg().Contains("data-cfx-role=\"ohlc-stem\"", StringComparison.Ordinal) && ohlc.ToSvg().Contains("stroke=\"#9333EA\"", StringComparison.Ordinal), "OHLC windows should allow point colors to override semantic rising/falling colors in SVG.");
         Assert(ohlc.ToPng().Length > 64, "OHLC point colors should render PNG output.");
 
-        var slope = Chart.Create().Theme(VisualTheme.Graphite())
+        var slope = new Chart().Theme(VisualTheme.Graphite())
             .Size(540, 320)
-            .AddSlope("Before/after", 24, 52, ChartColor.FromHex("#14B8A6"));
+            .Slope("Before/after", 24, 52, ChartColor.FromHex("#14B8A6"));
         slope.Series[0].PointColor(1, ChartColor.FromHex("#E11D48"));
         Assert(CartesianPoint(slope.ToSvg(), 0, 1).Descendants().Any(element => (string?)element.Attribute("data-cfx-role") == "slope-marker"
             && (string?)element.Attribute("fill") == "#E11D48"), "Slope endpoint markers should honor point-specific colors in SVG.");
         Assert(slope.ToPng().Length > 64, "Slope endpoint point colors should render PNG output.");
 
-        var pointLegend = Chart.Create().Theme(VisualTheme.Graphite())
+        var pointLegend = new Chart().Theme(VisualTheme.Graphite())
             .Size(520, 320)
             .Legend(l => l.ShowPoints().Position(ChartLegendPosition.Right))
             .XLabels("Critical", "High", "Medium")
-            .AddBar("Severity", Points(8, 32, 84), ChartColor.FromHex("#2563EB"));
+            .Bar("Severity", Points(8, 32, 84), ChartColor.FromHex("#2563EB"));
         pointLegend.Series[0].PointColor(1, ChartColor.FromHex("#F97316"));
         var pointLegendSvg = pointLegend.ToSvg();
         Assert(System.Xml.Linq.XDocument.Parse(pointLegendSvg).Descendants().Any(element => (string?)element.Attribute("data-cfx-role") == "legend-entry"
@@ -386,11 +386,11 @@ internal static partial class SmokeTests {
         Assert(pointLegendSvg.Contains(">High</text>", StringComparison.Ordinal) && pointLegendSvg.Contains("fill=\"#F97316\"", StringComparison.Ordinal), "Point legends should use x-axis labels and point colors.");
         Assert(pointLegend.ToPng().Length > 64, "Point legends should render PNG output.");
 
-        var aggregateLineLegend = Chart.Create().Theme(VisualTheme.Graphite())
+        var aggregateLineLegend = new Chart().Theme(VisualTheme.Graphite())
             .Legend(true)
             .Size(520, 320)
             .Legend(l => l.ShowPoints())
-            .AddLine("Latency", Points(12, 18, 15), ChartColor.FromHex("#2563EB"));
+            .Line("Latency", Points(12, 18, 15), ChartColor.FromHex("#2563EB"));
         var aggregateLineLegendSvg = aggregateLineLegend.ToSvg();
         var lineLegendEntry = System.Xml.Linq.XDocument.Parse(aggregateLineLegendSvg).Descendants().Single(element => (string?)element.Attribute("data-cfx-role") == "legend-entry");
         Assert((string?)lineLegendEntry.Attribute("data-cfx-source-id") == "legend-series-0"
@@ -408,9 +408,9 @@ internal static partial class SmokeTests {
     }
 
     private static void MapPointColorsOverrideSeriesColor() {
-        var dotted = Chart.Create()
+        var dotted = new Chart()
             .Size(520, 320)
-            .AddDottedMap("Visited", new[] {
+            .DottedMap("Visited", new[] {
                 new ChartMapPoint("Spain", -3.7038, 40.4168),
                 new ChartMapPoint("Indonesia", 113.9213, -0.7893)
             }, ChartColor.FromHex("#14B8A6"));
@@ -419,9 +419,9 @@ internal static partial class SmokeTests {
         Assert(MapMarkers(PreparedFamily(dotted))[1].Fill.Equals(ChartColor.FromHex("#E11D48")) && dottedSvg.Contains("#E11D48", StringComparison.Ordinal), "Dotted map points should honor point-specific colors in both prepared paint and SVG.");
         Assert(dotted.ToPng().Length > 64, "Dotted map point colors should render PNG output.");
 
-        var calendar = Chart.Create()
+        var calendar = new Chart()
             .Size(520, 320)
-            .AddCalendarHeatmap("Commits", new[] {
+            .CalendarHeatmap("Commits", new[] {
                 new ChartCalendarHeatmapItem(new DateTime(2026, 1, 1), 0),
                 new ChartCalendarHeatmapItem(new DateTime(2026, 1, 2), 100)
             }, ChartColor.FromHex("#14B8A6"));
@@ -430,9 +430,9 @@ internal static partial class SmokeTests {
         Assert(calendarSvg.Contains("data-cfx-date=\"2026-01-02\"", StringComparison.Ordinal) && calendarSvg.Contains("fill=\"#7C3AED\"", StringComparison.Ordinal), "Calendar heatmap cells should honor point-specific colors in SVG.");
         Assert(calendar.ToPng().Length > 64, "Calendar heatmap point colors should render PNG output.");
 
-        var tile = Chart.Create()
+        var tile = new Chart()
             .Size(520, 320)
-            .AddTileMap("Revenue", ChartTileMapCatalog.Get("us-states"), new[] {
+            .TileMap("Revenue", ChartTileMapCatalog.Get("us-states"), new[] {
                 new ChartRegionMapItem("CA", 10),
                 new ChartRegionMapItem("NY", 100)
             }, ChartColor.FromHex("#14B8A6"));
@@ -441,10 +441,10 @@ internal static partial class SmokeTests {
         Assert(tileSvg.Contains("data-cfx-region=\"NY\"", StringComparison.Ordinal) && tileSvg.Contains("fill=\"#F97316\"", StringComparison.Ordinal), "Tile map regions should honor point-specific colors in SVG.");
         Assert(tile.ToPng().Length > 64, "Tile map point colors should render PNG output.");
 
-        var geo = Chart.Create()
+        var geo = new Chart()
             .Size(520, 320)
             .Map(m => m.ShowLabels(false))
-            .AddRegionMap("Revenue", ChartMapCatalog.Get("us-states"), new[] {
+            .RegionMap("Revenue", ChartMapCatalog.Get("us-states"), new[] {
                 new ChartRegionMapItem("CA", 10),
                 new ChartRegionMapItem("NY", 100)
             }, ChartColor.FromHex("#14B8A6"));
@@ -455,11 +455,11 @@ internal static partial class SmokeTests {
     }
 
     private static void DataLabelPlacementCanBeConfigured() {
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Size(520, 320)
             .DataLabels()
             .DataLabels(d => d.Placement(ChartDataLabelPlacement.Center))
-            .AddBar("Centered", Points(24, 58, 36));
+            .Bar("Centered", Points(24, 58, 36));
 
         Assert(chart.Options.DataLabels.Placement == ChartDataLabelPlacement.Center, "Chart-level data-label placement should be configurable.");
         Assert(chart.ToSvg().Contains("data-cfx-role=\"data-label\"", StringComparison.Ordinal), "Configured data-label placement should still render SVG labels.");
@@ -476,93 +476,93 @@ internal static partial class SmokeTests {
     }
 
     private static void SpecializedDataLabelPlacementCanBeConfigured() {
-        var pie = Chart.Create().Theme(VisualTheme.Graphite())
+        var pie = new Chart().Theme(VisualTheme.Graphite())
             .Size(420, 280)
             .DataLabels()
             .DataLabels(d => d.Placement(ChartDataLabelPlacement.Outside))
-            .AddPie("Slices", Points(70, 30));
+            .Pie("Slices", Points(70, 30));
         var pieSvg = pie.ToSvg();
         Assert(pieSvg.Contains("data-cfx-role=\"data-label\"", StringComparison.Ordinal), "Pie labels should render when outside placement is configured.");
         Assert(pieSvg.Contains("data-cfx-role=\"data-label-connector\"", StringComparison.Ordinal), "Pie outside labels should render connector lines.");
         Assert(pie.ToPng().Length > 64, "Pie outside label placement should render PNG output.");
 
-        var heatmap = Chart.Create().Theme(VisualTheme.Graphite())
+        var heatmap = new Chart().Theme(VisualTheme.Graphite())
             .Size(460, 300)
             .DataLabels()
             .DataLabels(d => d.Placement(ChartDataLabelPlacement.Right))
-            .AddHeatmapRow("Styled", Points(95, 86, 72));
+            .HeatmapRow("Styled", Points(95, 86, 72));
         var heatmapSvg = heatmap.ToSvg();
         Assert(heatmapSvg.Contains("data-cfx-role=\"data-label\"", StringComparison.Ordinal), "Heatmap labels should render when side placement is configured.");
         Assert(heatmapSvg.Contains("data-cfx-role=\"data-label-connector\"", StringComparison.Ordinal), "Heatmap side labels should render connector lines.");
         Assert(heatmapSvg.Contains(">Styled</text>", StringComparison.Ordinal), "Heatmap side label lanes should not steal space from row labels.");
         Assert(heatmap.ToPng().Length > 64, "Heatmap side label placement should render PNG output.");
 
-        var radar = Chart.Create().Theme(VisualTheme.Graphite())
+        var radar = new Chart().Theme(VisualTheme.Graphite())
             .Size(460, 320)
             .XLabels("Reach", "Depth", "Trust")
             .DataLabels()
             .DataLabels(d => d.Placement(ChartDataLabelPlacement.Below))
-            .AddRadar("Current", Points(92, 74, 88));
+            .Radar("Current", Points(92, 74, 88));
         Assert(FamilyLabels(PreparedFamily(radar), "radar-data-label").Length == 3, "Radar labels should render for each point when below placement is configured.");
         Assert(radar.ToPng().Length > 64, "Radar below label placement should render PNG output.");
 
-        var bubble = Chart.Create().Theme(VisualTheme.Graphite())
+        var bubble = new Chart().Theme(VisualTheme.Graphite())
             .Size(480, 320)
             .DataLabels()
             .DataLabels(d => d.Placement(ChartDataLabelPlacement.Center))
-            .AddBubble("Risk", new[] {
+            .Bubble("Risk", new[] {
                 new ChartBubble(1, 18, 8),
                 new ChartBubble(2, 34, 22)
             });
         Assert(bubble.ToSvg().Contains("data-cfx-role=\"data-label\"", StringComparison.Ordinal), "Bubble labels should render when center placement is configured.");
         Assert(bubble.ToPng().Length > 64, "Bubble center label placement should render PNG output.");
 
-        var errorBar = Chart.Create().Theme(VisualTheme.Graphite())
+        var errorBar = new Chart().Theme(VisualTheme.Graphite())
             .Size(480, 320)
             .DataLabels()
             .DataLabels(d => d.Placement(ChartDataLabelPlacement.Right))
-            .AddErrorBar("Confidence", new[] {
+            .ErrorBar("Confidence", new[] {
                 new ChartErrorBar(1, 42, yBounds: new ChartErrorBounds(35, 51)),
                 new ChartErrorBar(2, 58, yBounds: new ChartErrorBounds(49, 66))
             });
         Assert(errorBar.ToSvg().Contains("data-cfx-role=\"data-label\"", StringComparison.Ordinal), "Error-bar labels should render when side placement is configured.");
         Assert(errorBar.ToPng().Length > 64, "Error-bar side label placement should render PNG output.");
 
-        var rangeBand = Chart.Create().Theme(VisualTheme.Graphite())
+        var rangeBand = new Chart().Theme(VisualTheme.Graphite())
             .Size(480, 320)
             .DataLabels()
             .DataLabels(d => d.Placement(ChartDataLabelPlacement.Below))
-            .AddRangeBand("Forecast", new[] {
+            .RangeBand("Forecast", new[] {
                 new ChartRangeBand(1, 32, 44),
                 new ChartRangeBand(2, 38, 58)
             });
         Assert(rangeBand.ToSvg().Contains("data-cfx-role=\"data-label\"", StringComparison.Ordinal), "Range-band labels should render when below placement is configured.");
         Assert(rangeBand.ToPng().Length > 64, "Range-band below label placement should render PNG output.");
 
-        var rangeArea = Chart.Create().Theme(VisualTheme.Graphite())
+        var rangeArea = new Chart().Theme(VisualTheme.Graphite())
             .Size(480, 320)
             .DataLabels()
             .DataLabels(d => d.Placement(ChartDataLabelPlacement.Left))
-            .AddRangeArea("Prediction", new[] {
+            .RangeArea("Prediction", new[] {
                 new ChartRangeBand(1, 32, 44),
                 new ChartRangeBand(2, 38, 58)
             });
         Assert(rangeArea.ToSvg().Contains("data-cfx-role=\"data-label\"", StringComparison.Ordinal), "Range-area labels should render when side placement is configured.");
         Assert(rangeArea.ToPng().Length > 64, "Range-area side label placement should render PNG output.");
 
-        var waterfall = Chart.Create().Theme(VisualTheme.Graphite())
+        var waterfall = new Chart().Theme(VisualTheme.Graphite())
             .Size(480, 320)
             .DataLabels()
             .DataLabels(d => d.Placement(ChartDataLabelPlacement.Inside))
-            .AddWaterfall("Delta", Points(18, -7, 12));
+            .Waterfall("Delta", Points(18, -7, 12));
         Assert(waterfall.ToSvg().Contains("data-cfx-role=\"data-label\"", StringComparison.Ordinal), "Waterfall labels should render when inside placement is configured.");
         Assert(waterfall.ToPng().Length > 64, "Waterfall inside label placement should render PNG output.");
 
-        var rangeBar = Chart.Create().Theme(VisualTheme.Graphite())
+        var rangeBar = new Chart().Theme(VisualTheme.Graphite())
             .Size(480, 320)
             .DataLabels()
             .DataLabels(d => d.Placement(ChartDataLabelPlacement.Center))
-            .AddRangeBar("Observed", new[] {
+            .RangeBar("Observed", new[] {
                 new ChartInterval(1, 20, 42),
                 new ChartInterval(2, 30, 55)
             });
@@ -581,22 +581,22 @@ internal static partial class SmokeTests {
         ScatterBubbleColorRenderingTests.Capture(centered, "smoke-rangebar-centered-authored-captions");
         Assert(rangeBar.ToPng().Length > 64, "Range-bar center label placement should render PNG output.");
 
-        var dumbbell = Chart.Create().Theme(VisualTheme.Graphite())
+        var dumbbell = new Chart().Theme(VisualTheme.Graphite())
             .Size(480, 320)
             .DataLabels()
             .DataLabels(d => d.Placement(ChartDataLabelPlacement.Right))
-            .AddDumbbell("Before/after", new[] {
+            .Dumbbell("Before/after", new[] {
                 new ChartDumbbell(1, 32, 44),
                 new ChartDumbbell(2, 38, 58)
             });
         Assert(dumbbell.ToSvg().Contains("data-cfx-role=\"data-label\"", StringComparison.Ordinal), "Dumbbell labels should render when side placement is configured.");
         Assert(dumbbell.ToPng().Length > 64, "Dumbbell side label placement should render PNG output.");
 
-        var boxPlot = Chart.Create().Theme(VisualTheme.Graphite())
+        var boxPlot = new Chart().Theme(VisualTheme.Graphite())
             .Size(480, 320)
             .DataLabels()
             .DataLabels(d => d.Placement(ChartDataLabelPlacement.Left))
-            .AddBoxPlot("Latency", new[] {
+            .BoxPlot("Latency", new[] {
                 new ChartBoxPlot(1, 18, 24, 31, 38, 48),
                 new ChartBoxPlot(2, 42, 56, 64, 82, 104)
             });
@@ -607,19 +607,19 @@ internal static partial class SmokeTests {
             new ChartCandlestick(1, 42, 51, 35, 48),
             new ChartCandlestick(2, 58, 66, 49, 54)
         };
-        var candlestick = Chart.Create().Theme(VisualTheme.Graphite())
+        var candlestick = new Chart().Theme(VisualTheme.Graphite())
             .Size(480, 320)
             .DataLabels()
             .DataLabels(d => d.Placement(ChartDataLabelPlacement.Right))
-            .AddCandlestick("Windows", candles);
+            .Candlestick("Windows", candles);
         Assert(candlestick.ToSvg().Contains("data-cfx-role=\"data-label\"", StringComparison.Ordinal), "Candlestick labels should render when side placement is configured.");
         Assert(candlestick.ToPng().Length > 64, "Candlestick side label placement should render PNG output.");
 
-        var ohlc = Chart.Create().Theme(VisualTheme.Graphite())
+        var ohlc = new Chart().Theme(VisualTheme.Graphite())
             .Size(480, 320)
             .DataLabels()
             .DataLabels(d => d.Placement(ChartDataLabelPlacement.Above))
-            .AddOhlc("Windows", candles);
+            .Ohlc("Windows", candles);
         Assert(ohlc.ToSvg().Contains("data-cfx-role=\"data-label\"", StringComparison.Ordinal), "OHLC labels should render when vertical placement is configured.");
         Assert(ohlc.ToPng().Length > 64, "OHLC vertical label placement should render PNG output.");
     }

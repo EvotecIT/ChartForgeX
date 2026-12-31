@@ -18,7 +18,7 @@ public sealed class ChartAxisLabelIndexTests {
 
     [Fact]
     public void ALongLineWithALabelPerValueIsWrittenAsData() {
-        var chart = Chart.Create().XLabels(Enumerable.Range(0, 100_000).Select(index => "P" + index).ToArray()).AddLine("Load", ChartPoints.FromValues(new double[100_000]));
+        var chart = new Chart().XLabels(Enumerable.Range(0, 100_000).Select(index => "P" + index).ToArray()).Line("Load", ChartPoints.FromValues(new double[100_000]));
         Assert.True(new HtmlChartRenderer().TryRenderData(chart, new HtmlWidthSetOptions(), "chart", out var html));
         Assert.Contains("P99999", html, StringComparison.Ordinal);
     }

@@ -12,16 +12,16 @@ public sealed class TopologyVerticalStackTests {
     [InlineData(TopologyLayoutDirection.TopToBottom, false)]
     [InlineData(TopologyLayoutDirection.BottomToTop, true)]
     public void GenericStackKeepsFortyCardsAndEmptyPanelsWithoutAutomaticCollapseOrRowOverlap(TopologyLayoutDirection direction, bool dark) {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(700, 800, 16)).Legend((TopologyLegend?)null)
+        var chart = new TopologyChart().Viewport(new TopologyViewport(700, 800, 16)).Legend((TopologyLegend?)null)
             .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light);
         chart.LayoutMode = TopologyLayoutMode.DenseGrouped; chart.LayoutDirection = direction;
         for (var column = 0; column < 5; column++) {
             var id = "column-" + column;
-            chart.AddAutoGroup(id, column == 0 ? "A very long explicit\ncolumn caption" : "Column " + column, subtitle: "Task facts\nremain visible");
+            chart.Group(id, column == 0 ? "A very long explicit\ncolumn caption" : "Column " + column, n => n.Subtitle("Task facts\nremain visible"));
             chart.Groups[column].LayoutPolicy = TopologyGroupLayoutPolicy.VerticalStack;
             var count = column == 0 ? 40 : column == 1 ? 0 : 2;
             for (var row = 0; row < count; row++) {
-                chart.AddAutoNode(id + "-" + row, "Card " + row, TopologyNodeKind.Generic, groupId: id, width: 180, height: 64);
+                chart.Node(id + "-" + row, "Card " + row, n => n.Kind(TopologyNodeKind.Generic).GroupId(id).Width(180).Height(64));
                 chart.Nodes[chart.Nodes.Count - 1].DisplayMode = TopologyNodeDisplayMode.Card;
             }
         }

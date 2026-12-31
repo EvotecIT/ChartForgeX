@@ -285,8 +285,8 @@ public sealed class HeatmapColorScaleLegendTests {
     public void NoDataKeyPaintsLikeTheMissingCellsItExplains(bool authored, bool dark) {
         var mode = dark ? ThemeMode.Dark : ThemeMode.Light;
         var scale = ChartColorScale.Discrete(new[] { new ChartColorBand(95, High, "Outage"), new ChartColorBand(null, Low, "Complete") });
-        var chart = Chart.Create().Size(640, 320).Theme(VisualTheme.Graphite()).ThemeMode(mode).XLabels("Mon", "Tue", "Wed")
-            .AddHeatmapRow("dc1", new double?[] { 100, 99, 100 }).AddHeatmapRow("dc2", new double?[] { null, 90, 100 })
+        var chart = new Chart().Size(640, 320).Theme(VisualTheme.Graphite()).ThemeMode(mode).XLabels("Mon", "Tue", "Wed")
+            .HeatmapRow("dc1", new double?[] { 100, 99, 100 }).HeatmapRow("dc2", new double?[] { null, 90, 100 })
             .Heatmap(h => h.ColorScale(authored ? scale.WithNoDataColor(Middle) : scale));
         var nodes = chart.Prepare(VisualExportRequest.ForChart(chart).Context).Scene.Nodes;
         var cell = Assert.Single(nodes.OfType<VisualSceneRectangle>(), node => node.Role == "heatmap-missing-cell");

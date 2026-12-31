@@ -50,7 +50,7 @@ public static partial class MermaidEventModelingRendering {
                 MermaidResourceGuard.Checkpoint();
                 MermaidEventModelingData.CheckPortableFactLength((long)prefix.Length + row.Key.Length, frame.Span);
                 MermaidEventModelingData.CheckPortableFactLength((long)prefix.Length + row.Cells[0].DisplayText.Length, frame.Span);
-                table.AddRow(prefix + row.Key, prefix + row.Cells[0].DisplayText, row.Cells[1].DisplayText, row.Cells[2].DisplayText);
+                table.Row(prefix + row.Key, prefix + row.Cells[0].DisplayText, row.Cells[1].DisplayText, row.Cells[2].DisplayText);
                 var copy = table.Rows[table.Rows.Count - 1];
                 foreach (var pair in row.Metadata) copy.Metadata[pair.Key] = pair.Value;
                 for (var index = 0; index < row.Cells.Count; index++)

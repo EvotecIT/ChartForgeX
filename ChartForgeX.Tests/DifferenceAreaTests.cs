@@ -58,9 +58,9 @@ public sealed partial class DifferenceAreaTests {
         Assert.Throws<ArgumentOutOfRangeException>(() => new ChartDifferencePoint(0, double.NaN, 1));
         Assert.Throws<ArgumentOutOfRangeException>(() => new ChartDifferencePoint(0, 1, double.PositiveInfinity));
         Assert.Throws<ArgumentOutOfRangeException>(() => new ChartRangeBand(0, 8, 2));
-        var range = Chart.Create().AddRangeArea("Interval", new[] { new ChartRangeBand(0, 2, 8) });
+        var range = new Chart().RangeArea("Interval", new[] { new ChartRangeBand(0, 2, 8) });
         Assert.Throws<ArgumentOutOfRangeException>(() => range.Series[0].UpdateRange(0, new ChartRangeBand(0, 9, 8)));
-        var line = Chart.Create().AddLine("Line", new[] { new ChartPoint(0, 1) });
+        var line = new Chart().Line("Line", new[] { new ChartPoint(0, 1) });
         line.Series[0].DifferenceArea.FirstName = "Actual";
         Assert.Throws<InvalidOperationException>(() => Prepare(line));
         var options = new ChartDifferenceAreaOptions();
@@ -96,8 +96,8 @@ public sealed partial class DifferenceAreaTests {
     private static readonly ChartColor Red = ChartColor.FromHex("#DF3040");
     private static readonly ChartColor Blue = ChartColor.FromHex("#305CDF");
     private static Chart Model(params ChartDifferencePoint[] pairs) {
-        var chart = Chart.Create().Size(600, 420).ShowHeader(false).Axes(false).ShowGrid(false).Legend(false)
-            .DataLabels(false).Lines(l => l.VisualStyle(ChartLineVisualStyle.Plain())).AddDifferenceArea("Comparison", pairs);
+        var chart = new Chart().Size(600, 420).ShowHeader(false).Axes(false).ShowGrid(false).Legend(false)
+            .DataLabels(false).Lines(l => l.VisualStyle(ChartLineVisualStyle.Plain())).DifferenceArea("Comparison", pairs);
         chart.Series[0].StrokeWidth(1).DifferenceArea(options => {
             options.PositiveFill = Red; options.NegativeFill = Blue;
             options.PositiveFillOpacity = .5; options.NegativeFillOpacity = .5;

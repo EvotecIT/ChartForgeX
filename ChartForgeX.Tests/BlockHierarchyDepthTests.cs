@@ -126,8 +126,8 @@ public sealed class BlockHierarchyDepthTests {
     [InlineData(false)]
     [InlineData(true)]
     public void AncestorConnectorsTerminateOnTheFacingChildSurfaceRatherThanCrossingItsInterior(bool reverse) {
-        var block = BlockLayoutBlock.Create().Size(640, 360).Columns(1).AddComposite("parent", columns: 1)
-            .AddItem("child", "Child", "parent", shape: BlockLayoutShape.Circle).AddEdge(reverse ? "child" : "parent", reverse ? "parent" : "child");
+        var block = new BlockLayoutBlock().Size(640, 360).Columns(1).Composite("parent", columns: 1)
+            .Item("child", "Child", "parent", shape: BlockLayoutShape.Circle).Edge(reverse ? "child" : "parent", reverse ? "parent" : "child");
         var svg = XDocument.Parse(block.ToSvg()); var cells = Cells(svg); var child = cells["child"];
         var edge = Assert.Single(svg.Descendants(), node => Role(node) == "block-layout-edge");
         var cx = Number(child, "data-x") + Number(child, "data-width") / 2; var cy = Number(child, "data-y") + Number(child, "data-height") / 2;
@@ -142,9 +142,9 @@ public sealed class BlockHierarchyDepthTests {
     [InlineData(390, false)]
     [InlineData(1100, true)]
     public void NestedCircleConnectorsRetainTheAnalyticPaintedBoundary(int width, bool reverse) {
-        var block = BlockLayoutBlock.Create().Size(width, 420).Columns(2)
-            .AddComposite("group", columns: 1).AddItem("round", "Round", "group", shape: BlockLayoutShape.Circle)
-            .AddItem("outside", "Outside", shape: BlockLayoutShape.Hexagon).AddEdge(reverse ? "outside" : "round", reverse ? "round" : "outside");
+        var block = new BlockLayoutBlock().Size(width, 420).Columns(2)
+            .Composite("group", columns: 1).Item("round", "Round", "group", shape: BlockLayoutShape.Circle)
+            .Item("outside", "Outside", shape: BlockLayoutShape.Hexagon).Edge(reverse ? "outside" : "round", reverse ? "round" : "outside");
         var svg = XDocument.Parse(block.ToSvg()); var circle = Cells(svg)["round"];
         var edge = Assert.Single(svg.Descendants(), node => Role(node) == "block-layout-edge");
         var cx = Number(circle, "data-x") + Number(circle, "data-width") / 2; var cy = Number(circle, "data-y") + Number(circle, "data-height") / 2;
@@ -197,19 +197,19 @@ public sealed class BlockHierarchyDepthTests {
 
     [Fact]
     public void NativeHierarchyRejectsUnknownParentsCyclesAndLocalSpanOverflowBeforePaint() {
-        var unknown = BlockLayoutBlock.Create().AddItem("a", "A", "missing");
+        var unknown = new BlockLayoutBlock().Item("a", "A", "missing");
         Assert.Throws<InvalidOperationException>(() => unknown.ToSvg());
-        var cycle = BlockLayoutBlock.Create().AddComposite("a", parentId: "b").AddComposite("b", parentId: "a");
+        var cycle = new BlockLayoutBlock().Composite("a", parentId: "b").Composite("b", parentId: "a");
         Assert.Throws<InvalidOperationException>(() => cycle.RenderRgba());
-        var overflow = BlockLayoutBlock.Create().AddComposite("parent", columns: 1).AddItem("a", "A", "parent", 2);
+        var overflow = new BlockLayoutBlock().Composite("parent", columns: 1).Item("a", "A", "parent", 2);
         Assert.Throws<InvalidOperationException>(() => overflow.ToSvg());
-        var malformed = BlockLayoutBlock.Create().AddItem("a", "A"); malformed.Items[0].Columns = 2;
+        var malformed = new BlockLayoutBlock().Item("a", "A"); malformed.Items[0].Columns = 2;
         Assert.Throws<InvalidOperationException>(() => malformed.ToSvg());
     }
 
     [Fact]
     public void UnsupportedCaptionDecorationIsRejectedRatherThanSilentlyPaintedAsPlainText() {
-        var block = BlockLayoutBlock.Create().AddItem("a", "A"); block.Items[0].TextStyle.Underline();
+        var block = new BlockLayoutBlock().Item("a", "A"); block.Items[0].TextStyle.Underline();
         Assert.Throws<NotSupportedException>(() => block.ToSvg());
     }
 
@@ -223,8 +223,8 @@ public sealed class BlockHierarchyDepthTests {
 
     [Fact]
     public void EmptyParentAndOmittedOptionsKeepTheIncumbentFlatSvgAndPngBytes() {
-        var first = BlockLayoutBlock.Create().Size(640, 320).Columns(2).AddItem("a", "A").AddItem("b", "B", shape: BlockLayoutShape.Circle).AddEdge("a", "b");
-        var second = BlockLayoutBlock.Create().Size(640, 320).Columns(2).AddItem("a", "A", "").AddItem("b", "B", "", shape: BlockLayoutShape.Circle).AddEdge("a", "b");
+        var first = new BlockLayoutBlock().Size(640, 320).Columns(2).Item("a", "A").Item("b", "B", shape: BlockLayoutShape.Circle).Edge("a", "b");
+        var second = new BlockLayoutBlock().Size(640, 320).Columns(2).Item("a", "A", "").Item("b", "B", "", shape: BlockLayoutShape.Circle).Edge("a", "b");
         second.Items[0].TextStyle.FontSize = null;
         Assert.Equal(first.RenderSvg("same-default"), second.RenderSvg("same-default")); Assert.Equal(first.ToPng(), second.ToPng());
     }

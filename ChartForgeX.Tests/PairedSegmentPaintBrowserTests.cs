@@ -43,7 +43,7 @@ public sealed class PairedSegmentPaintBrowserTests {
         if (transparent && kind == ChartSeriesKind.DifferenceArea) chart.Series[0].DifferenceArea(options => {
             options.PositiveFillOpacity = 0; options.NegativeFillOpacity = 0;
         });
-        var html = chart.ToInteractiveHtmlPage();
+        var html = chart.ToInteractiveHtml();
         if (transparent && kind != ChartSeriesKind.DifferenceArea)
             html = html.Replace("</head>", "<style>[data-cfx-role=range-area],[data-cfx-role=range-band]{fill-opacity:0}[data-cfx-role=range-midline]{stroke-dasharray:none}</style></head>", StringComparison.Ordinal);
         var name = "local-boundary-" + kind + "-" + scenario;
@@ -113,7 +113,7 @@ public sealed class PairedSegmentPaintBrowserTests {
             await File.WriteAllTextAsync(Path.Combine(directory, "paired-segment-" + name + ".svg"), prepared.ToSvg());
             await File.WriteAllBytesAsync(Path.Combine(directory, "paired-segment-" + name + ".native.png"), prepared.ToPng());
         }
-        var html = chart.ToInteractiveHtmlPage();
+        var html = chart.ToInteractiveHtml();
         if (kind != ChartSeriesKind.DifferenceArea && ink != "boundary") {
             // A public host stylesheet can hide boundary ink while retaining the independently painted envelope.
             html = html.Replace("</head>", "<style>[data-cfx-role=range-upper],[data-cfx-role=range-lower],[data-cfx-role=range-midline]{stroke:transparent}</style></head>", StringComparison.Ordinal);
@@ -163,18 +163,18 @@ public sealed class PairedSegmentPaintBrowserTests {
     }
 
     private static Chart Create(ChartSeriesKind kind, bool markers, bool boundary) {
-        var chart = Chart.Create().Size(600, 380).Title("Disconnected paired observations")
+        var chart = new Chart().Size(600, 380).Title("Disconnected paired observations")
             .Theme(VisualTheme.Graphite()).Legend(false).DataLabels(false)
             .XAxis(xAxis => xAxis.Bounds(0, 4)).YAxis(y => y.Bounds(0, 10)).Lines(l => l.VisualStyle(ChartLineVisualStyle.Plain()));
         if (kind == ChartSeriesKind.DifferenceArea) {
-            chart.AddSeries(ChartSeries.CreateDifferenceArea(new ChartSeriesId("paired"), "Pair", Enumerable.Range(0, 5).Select(x => new ChartDifferencePoint(x, 8, 2, x is 2 or 3))));
+            chart.Series(ChartSeries.CreateDifferenceArea(new ChartSeriesId("paired"), "Pair", Enumerable.Range(0, 5).Select(x => new ChartDifferencePoint(x, 8, 2, x is 2 or 3))));
             chart.Series[0].Color(boundary ? ChartColor.FromHex("#DF3040") : ChartColor.Transparent).DifferenceArea(options => {
                 options.PositiveFill = ChartColor.FromHex("#DF3040"); options.PositiveFillOpacity = .6;
             });
         } else {
             var pairs = Enumerable.Range(0, 5).Select(x => new ChartRangeBand(x, 2, 8, x is 2 or 3));
-            if (kind == ChartSeriesKind.RangeArea) chart.AddSeries(ChartSeries.CreateRangeArea(new ChartSeriesId("paired"), "Pair", pairs));
-            else chart.AddSeries(ChartSeries.CreateRangeBand(new ChartSeriesId("paired"), "Pair", pairs));
+            if (kind == ChartSeriesKind.RangeArea) chart.Series(ChartSeries.CreateRangeArea(new ChartSeriesId("paired"), "Pair", pairs));
+            else chart.Series(ChartSeries.CreateRangeBand(new ChartSeriesId("paired"), "Pair", pairs));
         }
         chart.Series[0].PointColor(2, ChartColor.FromHex("#DF3040"))
             .Markers(options => options.Enabled = markers);

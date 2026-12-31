@@ -16,7 +16,7 @@ public sealed class KeyedTypedObservationChangesTests {
             .PointColor(1, ChartColor.FromHex("#123456")).PointFillPattern(1, ChartFillPattern.Crosshatch)
             .PointDataLabelStyle(1, options => options.FontSize = 13);
         series.PointSliceOffsets.AddRange(new[] { 0d, .2 });
-        var chart = Chart.Create().Size(640, 360).AddSeries(series);
+        var chart = new Chart().Size(640, 360).Series(series);
         var frozen = Prepare(chart); var svg = frozen.ToSvg(); var png = frozen.ToPng();
         var oldValues = series.Bubbles;
         series.ApplyBubbleChanges(new[] {
@@ -78,14 +78,14 @@ public sealed class KeyedTypedObservationChangesTests {
         });
         Assert.Equal((-9d, 12d, true), (differences.DifferencePoints[0].First, differences.DifferencePoints[0].Second, differences.DifferencePoints[0].BreakBefore));
         Assert.Equal(new[] { "b", "c" }, Keys(ranges)); Assert.Equal(new[] { "a", "b" }, Keys(differences));
-        Assert.NotEmpty(Prepare(Chart.Create().AddSeries(ranges).AddSeries(differences)).ToPng());
+        Assert.NotEmpty(Prepare(new Chart().Series(ranges).Series(differences)).ToPng());
     }
 
     [Fact]
     public void InvalidThrowingOverlongAndCanceledTypedBatchesDoNotInstallPartialData() {
         var series = ChartSeries.CreateBubble(new ChartSeriesId("live"), "Live", new[] { new ChartBubble(1, 2, 3) })
             .ObservationIds(new[] { Id("a") }).PointLabel(0, "Stable");
-        var chart = Chart.Create().AddSeries(series); var before = Prepare(chart).ToSvg(); var values = series.Bubbles;
+        var chart = new Chart().Series(series); var before = Prepare(chart).ToSvg(); var values = series.Bubbles;
         Assert.Throws<ArgumentException>(() => series.ApplyBubbleChanges(new[] {
             ChartObservationChange<ChartBubble>.Replace(Id("a"), new ChartBubble(2, 9, 4)),
             ChartObservationChange<ChartBubble>.Remove(Id("a"))
@@ -116,7 +116,7 @@ public sealed class KeyedTypedObservationChangesTests {
         empty.ApplyBubbleChanges(new[] { ChartObservationChange<ChartBubble>.Remove(Id("first")) });
         Assert.Empty(empty.Bubbles); Assert.Equal(0, empty.SourcePointCount); Assert.Empty(empty.ObservationIds);
         empty.ApplyBubbleChanges(new[] { ChartObservationChange<ChartBubble>.Append(Id("refill"), new ChartBubble(2, 5, 3)) });
-        Assert.NotEmpty(Prepare(Chart.Create().AddSeries(empty)).ToPng());
+        Assert.NotEmpty(Prepare(new Chart().Series(empty)).ToPng());
         var anonymous = ChartSeries.CreateBubble(new ChartSeriesId("anonymous"), "Anonymous", new[] { new ChartBubble(1, 2, 3) });
         Assert.Throws<InvalidOperationException>(() => anonymous.ApplyBubbleChanges(Array.Empty<ChartObservationChange<ChartBubble>>()));
         Assert.Throws<InvalidOperationException>(() => empty.ApplyFinancialChanges(Array.Empty<ChartObservationChange<ChartCandlestick>>()));

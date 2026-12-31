@@ -20,10 +20,10 @@ public sealed class PreparedCartesianCalloutTests {
             FontRegistry.Register(family, OpenTypeTestFonts.NameKeyed(extraGlyphs: new Dictionary<int, int> {
                 ['A'] = OpenTypeTestFonts.Flex, ['p'] = OpenTypeTestFonts.Flex, ['r'] = OpenTypeTestFonts.Flex
             }));
-            var chart = Chart.Create().Size(520, 300).Theme(VisualTheme.Graphite()).FontFamily(family)
+            var chart = new Chart().Size(520, 300).Theme(VisualTheme.Graphite()).FontFamily(family)
                 .DashboardTrendPanelStyle(showLegend: true).XLabels("Jan", "Feb", "Mar", "Apr")
-                .AddSmoothLine("On-time", Points(21, 23, 25, 37), ChartColor.FromHex("#7057E6"))
-                .AddSmoothLine("Absent", Points(18, 22, 17, 14), ChartColor.FromHex("#5FD3D9"))
+                .SmoothLine("On-time", Points(21, 23, 25, 37), ChartColor.FromHex("#7057E6"))
+                .SmoothLine("Absent", Points(18, 22, 17, 14), ChartColor.FromHex("#5FD3D9"))
                 .DashboardTrendFocus(4, 37, "Apr", ChartColor.FromHex("#7057E6"), ChartDataLabelPlacement.Right);
             chart.Series[2].DataLabelStyle.FontSize = fontSize;
             var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
@@ -58,8 +58,8 @@ public sealed class PreparedCartesianCalloutTests {
 
     [Fact]
     public void OrdinaryAnnotationPaintsItsCaptionByDefault() {
-        var chart = Chart.Create().Size(520, 300).DataLabels(false)
-            .AddLine("Observed", Points(10, 20, 30)).AddVerticalLine(2, "Milestone");
+        var chart = new Chart().Size(520, 300).DataLabels(false)
+            .Line("Observed", Points(10, 20, 30)).VerticalLine(2, "Milestone");
         Assert.True(Assert.Single(chart.Annotations).ShowLabel);
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         var label = Assert.Single(prepared.Scene.Nodes.OfType<VisualSceneText>(), node => node.Role == "annotation-label");

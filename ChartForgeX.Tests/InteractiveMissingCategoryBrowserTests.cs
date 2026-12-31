@@ -17,7 +17,7 @@ public sealed class InteractiveMissingCategoryBrowserTests {
     public async Task ImputedRadarCategoriesHaveIndependentRegionIdentityAndSynchronizeByCategory(bool compactDark, bool hiddenMarkers) {
         if (!Enabled) return;
         var charts = new[] { Create(false, compactDark, hiddenMarkers), Create(true, compactDark, hiddenMarkers) };
-        var html = charts.ToInteractiveHtmlDashboardPage(options => {
+        var html = charts.ToInteractiveHtmlDashboard(options => {
             options.Columns = 1;
             options.ResponsiveLayout = HtmlChartResponsiveLayout.Fit;
             options.Interaction.Features = ChartInteractionFeatures.Tooltips | ChartInteractionFeatures.Selection
@@ -114,11 +114,11 @@ public sealed class InteractiveMissingCategoryBrowserTests {
             peer ? observed.Concat(new[] { new ChartPoint(1.5, 6) }) : observed);
         var targetSeries = new ChartSeries(new ChartSeriesId("target-source"), "Target", ChartSeriesKind.Radar,
             peer ? target.AsEnumerable().Reverse() : target).Radar(options => options.Form = ChartLineAreaForm.Line);
-        var chart = Chart.Create().Size(620, 430).YAxis(y => y.Bounds(0, 10))
+        var chart = new Chart().Size(620, 430).YAxis(y => y.Bounds(0, 10))
             .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
             .Title(peer ? "Peer with another category" : "Imputed Radar categories")
             .Subtitle("Missing categories retain distinct identities without source observations")
-            .AddSeries(actualSeries).AddSeries(targetSeries);
+            .Series(actualSeries).Series(targetSeries);
         if (hiddenMarkers) targetSeries.Markers(markers => markers.Enabled = false);
         return chart;
     }

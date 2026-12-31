@@ -36,7 +36,7 @@ internal static partial class Program {
                 Write(output, RenderText(chart, resolved, steps, args));
                 return 0;
             case "html":
-                Write(output, chart != null && chart.Scenarios.Count > 0 ? RenderInteractivePage(chart, resolved) : ArtifactsToHtmlPage(new[] { artifact }));
+                Write(output, chart != null && chart.Scenarios.Count > 0 ? RenderInteractivePage(chart, resolved) : ArtifactsToHtml(new[] { artifact }));
                 return 0;
             case "svg":
                 if (chart == null || resolved == null || steps.Length == 0) { Write(output, artifact.ToSvg()); return 0; }
@@ -121,7 +121,7 @@ internal static partial class Program {
 
     private static string RenderInteractivePage(TopologyChart chart, TopologyResolvedScenario? scenario) {
         var options = new TopologyRenderOptions { Html = { ScenarioUrlState = true }, ActiveScenarioId = scenario?.Id ?? chart.Scenarios[0].Id }.Html(html => html.ScenarioPanel()).Html(html => html.ScenarioSequence());
-        return chart.ToInteractiveHtmlPage(options);
+        return chart.ToInteractiveHtml(options);
     }
 
     private static bool IsAll(string? step) => string.Equals(step, "all", StringComparison.OrdinalIgnoreCase);

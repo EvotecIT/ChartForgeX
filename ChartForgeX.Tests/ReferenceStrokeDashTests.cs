@@ -12,10 +12,10 @@ public sealed class ReferenceStrokeDashTests {
     [InlineData(false)]
     [InlineData(true)]
     public async Task ExplicitSolidLineOverridesInheritedHostDashForLinesAndPaths(bool annotation) {
-        var chart = Chart.Create().Size(640, 320).Legend(false).AddGanttTask("Work", 1, 9);
+        var chart = new Chart().Size(640, 320).Legend(false).GanttTask("Work", 1, 9);
         var role = annotation ? "annotation-line" : "gantt-now-line";
         if (annotation) {
-            chart.AddVerticalLine(4, "Reference");
+            chart.VerticalLine(4, "Reference");
             chart.Annotations[0].StrokeStyle = new ChartStrokeStyle(width: 4, dash: Array.Empty<double>());
         } else {
             var parsed = new MermaidParser().ParseGantt("gantt\ntodayMarker stroke-width:4px,stroke-dasharray:none\nTask :2026-01-01,6d");

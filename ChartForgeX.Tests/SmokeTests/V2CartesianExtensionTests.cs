@@ -43,10 +43,10 @@ public sealed class V2CartesianExtensionTests {
 
     [Fact]
     public void MixedFinancialRanges_UseSharedExtentsAndRetainCompleteObservationTuples() {
-        var chart = Chart.Create().AddLine("Observed", new[] { new ChartPoint(1, 4), new ChartPoint(2, 8) })
-            .AddErrorBar("Uncertainty", new[] { new ChartErrorBar(1, 4, yBounds: new ChartErrorBounds(-20, 80)) })
-            .AddCandlestick("Trade", new[] { new ChartCandlestick(2, 8, 110, -30, 12) })
-            .AddRangeBar("Interval", new[] { new ChartInterval(1.5, -10, 95) });
+        var chart = new Chart().Line("Observed", new[] { new ChartPoint(1, 4), new ChartPoint(2, 8) })
+            .ErrorBar("Uncertainty", new[] { new ChartErrorBar(1, 4, yBounds: new ChartErrorBounds(-20, 80)) })
+            .Candlestick("Trade", new[] { new ChartCandlestick(2, 8, 110, -30, 12) })
+            .RangeBar("Interval", new[] { new ChartInterval(1.5, -10, 95) });
         var range = ChartRange.FromChart(chart);
         Assert.True(range.MinY <= -30); Assert.True(range.MaxY >= 110);
         var prepared = chart.Prepare(new VisualRenderContext());
@@ -65,8 +65,8 @@ public sealed class V2CartesianExtensionTests {
     [InlineData(ChartBarStyle.Solid)]
     [InlineData(ChartBarStyle.SegmentedCapsule)]
     public void HorizontalNegativeStacks_PreserveIndependentSignsTreatmentsLabelsAndCategoryMappings(ChartBarStyle style) {
-        var chart = Chart.Create().AddHorizontalBar("A", new[] { new ChartPoint(1, 8), new ChartPoint(2, -6) })
-            .AddHorizontalBar("B", new[] { new ChartPoint(1, 4), new ChartPoint(2, -3) }).Bars(b => b.Stacked());
+        var chart = new Chart().HorizontalBar("A", new[] { new ChartPoint(1, 8), new ChartPoint(2, -6) })
+            .HorizontalBar("B", new[] { new ChartPoint(1, 4), new ChartPoint(2, -3) }).Bars(b => b.Stacked());
         chart.Options.Bars.Style = style; chart.Options.Bars.ShowTotals = true;
         chart.Options.XAxis.Labels.Add(new ChartAxisLabel(1, "Category one"));
         chart.Options.XAxis.Labels.Add(new ChartAxisLabel(2, "Category two"));
@@ -86,7 +86,7 @@ public sealed class V2CartesianExtensionTests {
 
     [Fact]
     public void Waterfall_CumulativeBoundsCoordinatesTotalAndRawDeltasAreConsistent() {
-        var chart = Chart.Create().AddWaterfall("Movement", new[] { new ChartPoint(10, 100), new ChartPoint(20, -40), new ChartPoint(40, 80) });
+        var chart = new Chart().Waterfall("Movement", new[] { new ChartPoint(10, 100), new ChartPoint(20, -40), new ChartPoint(40, 80) });
         var range = ChartRange.FromChart(chart);
         Assert.True(range.MaxY >= 140); Assert.True(range.MaxX > 50);
         var prepared = chart.Prepare(new VisualRenderContext());
@@ -124,7 +124,7 @@ public sealed class V2CartesianExtensionTests {
     public void RegressionAndBoxSummary_PreserveTypedInputSnapshotsAndDetachedMarkFacts() {
         var points = new[] { new ChartPoint(1, 3), new ChartPoint(2, 8), new ChartPoint(3, 7) };
         var samples = new[] { 8d, 1d, 3d, 9d, 6d, 2d };
-        var trend = Chart.Create().AddTrendLine("Trend", points); var box = Chart.Create().AddBoxPlot("Distribution", 1, samples);
+        var trend = new Chart().TrendLine("Trend", points); var box = new Chart().BoxPlot("Distribution", 1, samples);
         points[1] = new ChartPoint(2, 999); samples[0] = 999;
         Assert.Equal(3, trend.Series[0].SourcePointCount); Assert.Equal(6, box.Series[0].SourcePointCount);
         var preparedTrend = trend.Prepare(new VisualRenderContext()); var preparedBox = box.Prepare(new VisualRenderContext());
@@ -159,9 +159,9 @@ public sealed class V2CartesianExtensionTests {
 
     [Fact]
     public void SecondaryErrorAndFinancialMarks_UseTheirOwnExtentsAndLogarithmicMapper() {
-        var chart = Chart.Create().AddLine("Primary", new[] { new ChartPoint(1, 2), new ChartPoint(2, 3) })
-            .AddErrorBar("Secondary", new[] { new ChartErrorBar(1, 100, yBounds: new ChartErrorBounds(10, 1000)) })
-            .AddOhlc("Price", new[] { new ChartCandlestick(2, 20, 2000, 5, 90) });
+        var chart = new Chart().Line("Primary", new[] { new ChartPoint(1, 2), new ChartPoint(2, 3) })
+            .ErrorBar("Secondary", new[] { new ChartErrorBar(1, 100, yBounds: new ChartErrorBounds(10, 1000)) })
+            .Ohlc("Price", new[] { new ChartCandlestick(2, 20, 2000, 5, 90) });
         chart.Series[1].ValueAxis = ChartAxisSide.Secondary; chart.Series[2].ValueAxis = ChartAxisSide.Secondary;
         chart.Options.SecondaryYAxis.Scale = ChartScaleKind.Logarithmic;
         var primary = ChartRange.FromChart(chart); var secondary = ChartRange.FromSecondaryValueAxis(chart, primary);
@@ -174,7 +174,7 @@ public sealed class V2CartesianExtensionTests {
     [Fact]
     public void HorizontalTimeValues_PreserveCalendarTickAlignmentDisplayZoneAndCategoryLabels() {
         var date = new DateTime(2026, 10, 7, 12, 0, 0, DateTimeKind.Utc).ToOADate();
-        var chart = Chart.Create().AddHorizontalBar("Schedule", new[] { new ChartPoint(1, date), new ChartPoint(2, date + .25) });
+        var chart = new Chart().HorizontalBar("Schedule", new[] { new ChartPoint(1, date), new ChartPoint(2, date + .25) });
         chart.Options.XAxis.TimeScale(TimeZoneInfo.CreateCustomTimeZone("TestPlusTwo", TimeSpan.FromHours(2), "TestPlusTwo", "TestPlusTwo"), true, "UTC+02");
         chart.Options.YAxis.Labels.Add(new ChartAxisLabel(1, "First event"));
         chart.Options.YAxis.Labels.Add(new ChartAxisLabel(2, "Second event"));
@@ -188,20 +188,20 @@ public sealed class V2CartesianExtensionTests {
     }
 
     private static Chart Fixture(ChartSeriesKind kind) => kind switch {
-        ChartSeriesKind.Bubble => Chart.Create().AddBubble("Bubbles", new[] { new ChartBubble(1, 3, 2), new ChartBubble(2, 6, 8) }),
-        ChartSeriesKind.ErrorBar => Chart.Create().AddErrorBar("Errors", new[] { new ChartErrorBar(1, 3, yBounds: new ChartErrorBounds(1, 5)), new ChartErrorBar(2, 6, yBounds: new ChartErrorBounds(4, 8)) }),
-        ChartSeriesKind.Candlestick => Chart.Create().AddCandlestick("Trades", new[] { new ChartCandlestick(1, 3, 6, 2, 5), new ChartCandlestick(2, 6, 8, 3, 4) }),
-        ChartSeriesKind.Ohlc => Chart.Create().AddOhlc("Trades", new[] { new ChartCandlestick(1, 3, 6, 2, 5), new ChartCandlestick(2, 6, 8, 3, 4) }),
-        ChartSeriesKind.RangeBand => Chart.Create().AddRangeBand("Band", new[] { new ChartRangeBand(1, 2, 5), new ChartRangeBand(2, 3, 7) }),
-        ChartSeriesKind.RangeArea => Chart.Create().AddRangeArea("Envelope", new[] { new ChartRangeBand(1, 2, 5), new ChartRangeBand(2, 3, 7) }),
-        ChartSeriesKind.Lollipop => Chart.Create().AddLollipop("Values", new[] { new ChartPoint(1, 3), new ChartPoint(2, -2) }),
-        ChartSeriesKind.Dumbbell => Chart.Create().AddDumbbell("Change", new[] { new ChartDumbbell(1, 2, 5), new ChartDumbbell(2, 7, 3) }),
-        ChartSeriesKind.RangeBar => Chart.Create().AddRangeBar("Intervals", new[] { new ChartInterval(1, 2, 5), new ChartInterval(2, 7, 3) }),
-        ChartSeriesKind.BoxPlot => Chart.Create().AddBoxPlot("Distribution", new[] { new ChartBoxPlot(1, 1, 2, 3, 4, 5), new ChartBoxPlot(2, 2, 4, 5, 7, 8) }),
-        ChartSeriesKind.HorizontalBar => Chart.Create().AddHorizontalBar("Values", new[] { new ChartPoint(1, 3), new ChartPoint(2, -2) }),
-        ChartSeriesKind.Waterfall => Chart.Create().AddWaterfall("Movement", new[] { new ChartPoint(1, 3), new ChartPoint(2, -2) }),
-        ChartSeriesKind.Slope => Chart.Create().AddSlope("Change", 3, 7),
-        ChartSeriesKind.TrendLine => Chart.Create().AddTrendLine("Trend", new[] { new ChartPoint(1, 3), new ChartPoint(2, 5), new ChartPoint(3, 8) }),
+        ChartSeriesKind.Bubble => new Chart().Bubble("Bubbles", new[] { new ChartBubble(1, 3, 2), new ChartBubble(2, 6, 8) }),
+        ChartSeriesKind.ErrorBar => new Chart().ErrorBar("Errors", new[] { new ChartErrorBar(1, 3, yBounds: new ChartErrorBounds(1, 5)), new ChartErrorBar(2, 6, yBounds: new ChartErrorBounds(4, 8)) }),
+        ChartSeriesKind.Candlestick => new Chart().Candlestick("Trades", new[] { new ChartCandlestick(1, 3, 6, 2, 5), new ChartCandlestick(2, 6, 8, 3, 4) }),
+        ChartSeriesKind.Ohlc => new Chart().Ohlc("Trades", new[] { new ChartCandlestick(1, 3, 6, 2, 5), new ChartCandlestick(2, 6, 8, 3, 4) }),
+        ChartSeriesKind.RangeBand => new Chart().RangeBand("Band", new[] { new ChartRangeBand(1, 2, 5), new ChartRangeBand(2, 3, 7) }),
+        ChartSeriesKind.RangeArea => new Chart().RangeArea("Envelope", new[] { new ChartRangeBand(1, 2, 5), new ChartRangeBand(2, 3, 7) }),
+        ChartSeriesKind.Lollipop => new Chart().Lollipop("Values", new[] { new ChartPoint(1, 3), new ChartPoint(2, -2) }),
+        ChartSeriesKind.Dumbbell => new Chart().Dumbbell("Change", new[] { new ChartDumbbell(1, 2, 5), new ChartDumbbell(2, 7, 3) }),
+        ChartSeriesKind.RangeBar => new Chart().RangeBar("Intervals", new[] { new ChartInterval(1, 2, 5), new ChartInterval(2, 7, 3) }),
+        ChartSeriesKind.BoxPlot => new Chart().BoxPlot("Distribution", new[] { new ChartBoxPlot(1, 1, 2, 3, 4, 5), new ChartBoxPlot(2, 2, 4, 5, 7, 8) }),
+        ChartSeriesKind.HorizontalBar => new Chart().HorizontalBar("Values", new[] { new ChartPoint(1, 3), new ChartPoint(2, -2) }),
+        ChartSeriesKind.Waterfall => new Chart().Waterfall("Movement", new[] { new ChartPoint(1, 3), new ChartPoint(2, -2) }),
+        ChartSeriesKind.Slope => new Chart().Slope("Change", 3, 7),
+        ChartSeriesKind.TrendLine => new Chart().TrendLine("Trend", new[] { new ChartPoint(1, 3), new ChartPoint(2, 5), new ChartPoint(3, 8) }),
         _ => throw new ArgumentOutOfRangeException(nameof(kind))
     };
 }

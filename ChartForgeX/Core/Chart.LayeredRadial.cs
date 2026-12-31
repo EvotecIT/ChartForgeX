@@ -11,7 +11,7 @@ public sealed partial class Chart {
     /// <param name="name">The layered radial group name.</param>
     /// <param name="layers">The radial layers to render, ordered back to front.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddLayeredRadial(string name, IEnumerable<ChartRadialLayer> layers) {
+    public Chart LayeredRadial(string name, IEnumerable<ChartRadialLayer> layers) {
         if (name == null) throw new ArgumentNullException(nameof(name));
         if (layers == null) throw new ArgumentNullException(nameof(layers));
         var materialized = new List<ChartRadialLayer>();
@@ -31,9 +31,9 @@ public sealed partial class Chart {
     /// <param name="name">The layered radial group name.</param>
     /// <param name="configure">Configures the radial layers to render, ordered back to front.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddLayeredRadial(string name, Func<ChartRadialLayers, ChartRadialLayers> configure) {
+    public Chart LayeredRadial(string name, Func<ChartRadialLayers, ChartRadialLayers> configure) {
         if (configure == null) throw new ArgumentNullException(nameof(configure));
-        var layers = configure(ChartRadialLayers.Create()) ?? throw new InvalidOperationException("Layered radial configuration cannot return null.");
-        return AddLayeredRadial(name, layers);
+        var layers = configure(new ChartRadialLayers()) ?? throw new InvalidOperationException("Layered radial configuration cannot return null.");
+        return LayeredRadial(name, layers);
     }
 }

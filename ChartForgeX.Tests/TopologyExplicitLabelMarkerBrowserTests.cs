@@ -15,7 +15,7 @@ public sealed class TopologyExplicitLabelMarkerBrowserTests {
         var source = TopologyExplicitLabelMarkerTests.Source().Theme(VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family)).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light);
         var saved = source.Prepare().ToInterchangeEnvelope(); var restored = VisualArtifactInterchangeEnvelope.FromJson(saved.ToJson()).ToTopologyChart();
         var artifact = restored.ToVisualArtifact();
-        await using var session = await BrowserProofFonts.OpenAsync(artifact.ToHtmlPage(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.FitToWidth }), width, 720);
+        await using var session = await BrowserProofFonts.OpenAsync(artifact.ToHtml(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.FitToWidth }), width, 720);
         var y = await session.Page.Locator("[data-cfx-role=topology-edge-label-text] text").GetAttributeAsync("y");
         Assert.Equal(SvgMarkupWriter.FormatNumber(saved.Edges[0].Topology!.LabelPosition!.Point.Y), y);
         Assert.Equal(2, await session.Page.Locator("[data-cfx-role=topology-marker][stroke-width='0']").CountAsync());

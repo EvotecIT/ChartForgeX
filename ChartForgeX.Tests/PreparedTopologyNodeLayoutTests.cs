@@ -184,10 +184,9 @@ public sealed class PreparedTopologyNodeLayoutTests {
     }
 
     private static TopologyChart NodeChart(TopologyNodeDisplayMode mode, TopologyNodeKind kind) =>
-        TopologyChart.Create().Viewport(new TopologyViewport(300, 240, 20)).Legend((TopologyLegend?)null)
-            .AddNode("node", "AMER", 100, 100, kind, TopologyHealthStatus.Healthy,
-                width: mode == TopologyNodeDisplayMode.Dot ? 22 : 104, height: mode == TopologyNodeDisplayMode.Pill ? 34 : mode == TopologyNodeDisplayMode.Dot ? 22 : 80)
-            .UpdateNode("node", n => n.DisplayMode(mode).Badge(null));
+        new TopologyChart().Viewport(new TopologyViewport(300, 240, 20)).Legend((TopologyLegend?)null)
+            .Node("node", "AMER", 100, 100, nodeOptions => nodeOptions.Kind(kind).Status(TopologyHealthStatus.Healthy).Width(mode == TopologyNodeDisplayMode.Dot ? 22 : 104).Height(mode == TopologyNodeDisplayMode.Pill ? 34 : mode == TopologyNodeDisplayMode.Dot ? 22 : 80))
+            .UpdateNode("node", n => n.DisplayMode(mode).Badge((string?)null));
 
     private static PreparedVisual Prepare(TopologyChart chart) => chart.Prepare(
         new VisualRenderContext(new VisualLayoutOptions(new VisualSize(300, 240), 20), frame: new VisualFrame(showLegend: false)),

@@ -15,7 +15,7 @@ public sealed partial class Chart {
     /// <param name="color">An optional high-intensity cell color.</param>
     /// <param name="id">Optional stable identity assigned before attachment. Omit for chart-local automatic identity.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddHeatmapRow(string name, IEnumerable<ChartPoint> points, ChartColor? color = null, ChartSeriesId? id = null) {
+    public Chart HeatmapRow(string name, IEnumerable<ChartPoint> points, ChartColor? color = null, ChartSeriesId? id = null) {
         EnsureCanAddSeries();
         var materialized = ChartGuards.Points(points, nameof(points));
         return Add(name, ChartSeriesKind.Heatmap, materialized, color, id: id);
@@ -29,7 +29,7 @@ public sealed partial class Chart {
     /// <param name="color">An optional high-intensity cell color.</param>
     /// <param name="id">Optional stable identity assigned before attachment. Omit for chart-local automatic identity.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddHeatmapRow(string name, IEnumerable<double> values, ChartColor? color = null, ChartSeriesId? id = null) => AddHeatmapRow(name, ChartGuards.Values(values, nameof(values)), color, id);
+    public Chart HeatmapRow(string name, IEnumerable<double> values, ChartColor? color = null, ChartSeriesId? id = null) => HeatmapRow(name, ChartGuards.Values(values, nameof(values)), color, id);
 
     /// <summary>
     /// Adds a heatmap row series from one-based optional cell values.
@@ -39,9 +39,9 @@ public sealed partial class Chart {
     /// <param name="color">An optional high-intensity cell color.</param>
     /// <param name="id">Optional stable identity assigned before attachment. Omit for chart-local automatic identity.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddHeatmapRow(string name, IEnumerable<double?> values, ChartColor? color = null, ChartSeriesId? id = null) {
+    public Chart HeatmapRow(string name, IEnumerable<double?> values, ChartColor? color = null, ChartSeriesId? id = null) {
         var points = OptionalValues(values, nameof(values), out var columnCount);
-        AddHeatmapRow(name, points, color, id);
+        HeatmapRow(name, points, color, id);
         Series[Series.Count - 1].HeatmapColumnCount = columnCount;
         return this;
     }
@@ -53,7 +53,7 @@ public sealed partial class Chart {
     /// <param name="rows">The row values. Each inner sequence is assigned to columns one through N.</param>
     /// <param name="color">An optional high-intensity cell color.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddHeatmapRows(IEnumerable<string> rowNames, IEnumerable<IEnumerable<double>> rows, ChartColor? color = null) => AddValueRows(rowNames, rows, color, ChartSeriesKind.Heatmap);
+    public Chart HeatmapRows(IEnumerable<string> rowNames, IEnumerable<IEnumerable<double>> rows, ChartColor? color = null) => AddValueRows(rowNames, rows, color, ChartSeriesKind.Heatmap);
 
     /// <summary>
     /// Adds multiple heatmap rows from reusable row models.
@@ -61,7 +61,7 @@ public sealed partial class Chart {
     /// <param name="rows">The heatmap rows.</param>
     /// <param name="color">An optional high-intensity cell color.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddHeatmapRows(IEnumerable<ChartHeatmapRow> rows, ChartColor? color = null) => AddMatrixRows(rows, color, ChartSeriesKind.Heatmap);
+    public Chart HeatmapRows(IEnumerable<ChartHeatmapRow> rows, ChartColor? color = null) => AddMatrixRows(rows, color, ChartSeriesKind.Heatmap);
 
     /// <summary>
     /// Adds a hexbin heatmap row series. Empty rows retain their position without inventing observations.
@@ -71,7 +71,7 @@ public sealed partial class Chart {
     /// <param name="color">An optional high-intensity hexagon color.</param>
     /// <param name="id">Optional stable identity assigned before attachment. Omit for chart-local automatic identity.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddHexbinHeatmapRow(string name, IEnumerable<ChartPoint> points, ChartColor? color = null, ChartSeriesId? id = null) {
+    public Chart HexbinHeatmapRow(string name, IEnumerable<ChartPoint> points, ChartColor? color = null, ChartSeriesId? id = null) {
         EnsureCanAddSeries();
         var materialized = ChartGuards.Points(points, nameof(points));
         return Add(name, ChartSeriesKind.HexbinHeatmap, materialized, color, id: id);
@@ -85,7 +85,7 @@ public sealed partial class Chart {
     /// <param name="color">An optional high-intensity hexagon color.</param>
     /// <param name="id">Optional stable identity assigned before attachment. Omit for chart-local automatic identity.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddHexbinHeatmapRow(string name, IEnumerable<double> values, ChartColor? color = null, ChartSeriesId? id = null) => AddHexbinHeatmapRow(name, ChartGuards.Values(values, nameof(values)), color, id);
+    public Chart HexbinHeatmapRow(string name, IEnumerable<double> values, ChartColor? color = null, ChartSeriesId? id = null) => HexbinHeatmapRow(name, ChartGuards.Values(values, nameof(values)), color, id);
 
     /// <summary>
     /// Adds a hexbin heatmap row series from one-based optional cell values.
@@ -95,9 +95,9 @@ public sealed partial class Chart {
     /// <param name="color">An optional high-intensity hexagon color.</param>
     /// <param name="id">Optional stable identity assigned before attachment. Omit for chart-local automatic identity.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddHexbinHeatmapRow(string name, IEnumerable<double?> values, ChartColor? color = null, ChartSeriesId? id = null) {
+    public Chart HexbinHeatmapRow(string name, IEnumerable<double?> values, ChartColor? color = null, ChartSeriesId? id = null) {
         var points = OptionalValues(values, nameof(values), out var columnCount);
-        AddHexbinHeatmapRow(name, points, color, id);
+        HexbinHeatmapRow(name, points, color, id);
         Series[Series.Count - 1].HeatmapColumnCount = columnCount;
         return this;
     }
@@ -109,7 +109,7 @@ public sealed partial class Chart {
     /// <param name="rows">The row values. Each inner sequence is assigned to columns one through N.</param>
     /// <param name="color">An optional high-intensity hexagon color.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddHexbinHeatmapRows(IEnumerable<string> rowNames, IEnumerable<IEnumerable<double>> rows, ChartColor? color = null) => AddValueRows(rowNames, rows, color, ChartSeriesKind.HexbinHeatmap);
+    public Chart HexbinHeatmapRows(IEnumerable<string> rowNames, IEnumerable<IEnumerable<double>> rows, ChartColor? color = null) => AddValueRows(rowNames, rows, color, ChartSeriesKind.HexbinHeatmap);
 
     /// <summary>
     /// Adds multiple hexbin heatmap rows from reusable row models.
@@ -117,7 +117,7 @@ public sealed partial class Chart {
     /// <param name="rows">The heatmap rows.</param>
     /// <param name="color">An optional high-intensity hexagon color.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddHexbinHeatmapRows(IEnumerable<ChartHeatmapRow> rows, ChartColor? color = null) => AddMatrixRows(rows, color, ChartSeriesKind.HexbinHeatmap);
+    public Chart HexbinHeatmapRows(IEnumerable<ChartHeatmapRow> rows, ChartColor? color = null) => AddMatrixRows(rows, color, ChartSeriesKind.HexbinHeatmap);
 
     private Chart AddValueRows(IEnumerable<string> rowNames, IEnumerable<IEnumerable<double>> rows, ChartColor? color, ChartSeriesKind kind) {
         if (rowNames == null) throw new ArgumentNullException(nameof(rowNames));
@@ -127,8 +127,8 @@ public sealed partial class Chart {
         if (names.Length != values.Length) throw new ArgumentException("Row name count must match row value count.", nameof(rows));
         if (names.Length == 0) throw new ArgumentException("At least one row is required.", nameof(rows));
         for (var i = 0; i < names.Length; i++) {
-            if (kind == ChartSeriesKind.Heatmap) AddHeatmapRow(names[i], values[i], color);
-            else AddHexbinHeatmapRow(names[i], values[i], color);
+            if (kind == ChartSeriesKind.Heatmap) HeatmapRow(names[i], values[i], color);
+            else HexbinHeatmapRow(names[i], values[i], color);
         }
 
         return this;
@@ -140,8 +140,8 @@ public sealed partial class Chart {
         if (materialized.Length == 0) throw new ArgumentException("At least one row is required.", nameof(rows));
         foreach (var row in materialized) {
             if (row == null) throw new ArgumentException("Heatmap row collection must not contain null entries.", nameof(rows));
-            if (kind == ChartSeriesKind.Heatmap) AddHeatmapRow(row.Name, row.Cells, color);
-            else AddHexbinHeatmapRow(row.Name, row.Cells, color);
+            if (kind == ChartSeriesKind.Heatmap) HeatmapRow(row.Name, row.Cells, color);
+            else HexbinHeatmapRow(row.Name, row.Cells, color);
             Series[Series.Count - 1].RowOptions(row.MarkOptions);
         }
 

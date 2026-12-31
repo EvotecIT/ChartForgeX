@@ -18,11 +18,11 @@ public sealed class TopologyHtmlEnvironmentBrowserTests {
     public async Task InteractiveTopologyKeepsNativeLanguageAndPrintsTheCompleteSceneBeforeRestoringItsCamera(
         bool dark, bool externalAssets, int width, string prefix) {
         if (!Enabled) return;
-        var chart = TopologyChart.Create().Id("environment-topology").Viewport(new TopologyViewport(840, 420, 20))
+        var chart = new TopologyChart().Id("environment-topology").Viewport(new TopologyViewport(840, 420, 20))
             .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
             .Title("Trasa przetwarzania").Legend((TopologyLegend?)null).Accessibility(options => options.Language = "pl-PL")
-            .AddNode("api", "Odbiór", 60, 150).AddNode("worker", "Przetwarzanie", 330, 150).AddNode("store", "Zapis", 620, 150)
-            .AddEdge("request", "api", "worker", "Żądanie").AddEdge("result", "worker", "store", "Wynik");
+            .Node("api", "Odbiór", 60, 150).Node("worker", "Przetwarzanie", 330, 150).Node("store", "Zapis", 620, 150)
+            .Edge("request", "api", "worker", "Żądanie").Edge("result", "worker", "store", "Wynik");
         var options = new TopologyRenderOptions { Html = { ViewportControls = true, ExportControls = true, SelectionPanel = true, NarrowMinimumHeight = 288 }, CssClassPrefix = prefix };
         options.SelectedNodeIds.Add("worker");
         var asset = HtmlInteractiveAssetFiles.TopologyScript(options);

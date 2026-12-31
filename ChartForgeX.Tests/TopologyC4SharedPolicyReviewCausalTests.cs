@@ -20,7 +20,7 @@ public sealed class TopologyC4SharedPolicyReviewCausalTests {
         var source = File.ReadAllText(Path.Combine(TestRepository.Root, "tests", "mermaid-conformance", "fixtures", "c4-layout-config-native.mmd"));
         var chart = MermaidC4ConfigurationDepthTests.Parse(source).ToTopologyChart(
             MermaidC4ConfigurationDepthTests.Options(false, 390).C4);
-        if (sourceId == "b") chart.AddEdge("review-node-route", sourceId, targetId, "Copies");
+        if (sourceId == "b") chart.Edge("review-node-route", sourceId, targetId, "Copies");
         var prepared = chart.Prepare();
         var facts = prepared.Visual.CapturedSemanticSnapshot!;
         Capture(prepared, "c4-review-bounded-route-" + sourceId + "-" + targetId);
@@ -87,9 +87,9 @@ public sealed class TopologyC4SharedPolicyReviewCausalTests {
     }
 
     private static TopologyChart IconChart(string label) {
-        var chart = TopologyChart.Create().Theme(VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family))
+        var chart = new TopologyChart().Theme(VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family))
             .Viewport(new TopologyViewport(600, 300, 28)).LayoutMode(TopologyLayoutMode.GroupGrid)
-            .AddAutoNode("icon", label, width: 80, height: 70);
+            .Node("icon", label, n => n.Width(80).Height(70));
         chart.Nodes[0].DisplayMode = TopologyNodeDisplayMode.Icon;
         chart.Nodes[0].PreserveDisplayModeSize = true;
         chart.Nodes[0].ShowStatusBadge = false;

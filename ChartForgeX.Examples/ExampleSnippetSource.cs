@@ -86,7 +86,7 @@ public static class ExampleSnippetSource {
         if (last.Expression is IdentifierNameSyntax returned && locals.Contains(returned.Identifier.Text)) {
             name = returned.Identifier.Text;
         } else if (Root(last.Expression) is { } builder && locals.Contains(builder)) {
-            // return chart.AddSeries(...): the builders return the same chart, so the call stays a statement on that local.
+            // return chart.Series(...): the builders return the same chart, so the call stays a statement on that local.
             name = builder;
             text.Append(Dedent(last.GetLeadingTrivia().ToFullString() + last.Expression.ToFullString().Trim() + ";")).Append('\n');
         } else {
@@ -99,7 +99,7 @@ public static class ExampleSnippetSource {
         return (Regex.Replace(text.ToString(), @"\n{3,}", "\n\n").Trim('\n') + "\n", Helpers(type.Identifier.Text, members, body), name, declared);
     }
 
-    // The local a fluent call chain starts from (chart in chart.AddSeries(a).Title(b)), or null.
+    // The local a fluent call chain starts from (chart in chart.Series(a).Title(b)), or null.
     private static string? Root(ExpressionSyntax expression) {
         if (expression is not InvocationExpressionSyntax) return null;
         while (true) {

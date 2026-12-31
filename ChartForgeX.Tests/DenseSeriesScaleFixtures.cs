@@ -32,17 +32,17 @@ internal static class DenseSeriesScaleFixtures {
     }
 
     internal static Chart Create(Family family, Path path, int count) {
-        var chart = Chart.Create().Size(Width, Height).Legend(false);
+        var chart = new Chart().Size(Width, Height).Legend(false);
         var points = Signal(count);
         return (family, path) switch {
-            (Family.Line, Path.Raw) => chart.AddLine("Signal", points),
-            (Family.Line, Path.Decimated) => chart.AddAdaptiveLine("Signal", points, Width),
-            (Family.Scatter, Path.Raw) => chart.AddScatter("Signal", points),
-            _ => chart.AddAdaptiveScatter("Signal", points, Width)
+            (Family.Line, Path.Raw) => chart.Line("Signal", points),
+            (Family.Line, Path.Decimated) => chart.AdaptiveLine("Signal", points, Width),
+            (Family.Scatter, Path.Raw) => chart.Scatter("Signal", points),
+            _ => chart.AdaptiveScatter("Signal", points, Width)
         };
     }
 
     internal static string Page(Family family, Path path, int count) => Create(family, path, count)
-        .ToInteractiveHtmlPage(options => options.Interaction.Features =
+        .ToInteractiveHtml(options => options.Interaction.Features =
             ChartInteractionFeatures.ReportReview | ChartInteractionFeatures.Zoom | ChartInteractionFeatures.Pan);
 }

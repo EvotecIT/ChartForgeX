@@ -22,10 +22,10 @@ public sealed class MermaidAxisTypographyBoundsTests {
     [InlineData(true, true, 900)]
     [InlineData(true, true, 320)]
     public async Task MaximumFontsRetainAuthoredCategoriesAndNumericScale(bool horizontal, bool dark, int width) {
-        var chart = horizontal ? Chart.Create().Theme(VisualTheme.Graphite().Configure(builder => builder.Typography = new VisualTypography(builder.Typography.Family, titleSize: 480, subtitleSize: 320, axisTitleSize: 256, axisSize: 256, legendSize: 256, dataLabelSize: 256))).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
+        var chart = horizontal ? new Chart().Theme(VisualTheme.Graphite().Configure(builder => builder.Typography = new VisualTypography(builder.Typography.Family, titleSize: 480, subtitleSize: 320, axisTitleSize: 256, axisSize: 256, legendSize: 256, dataLabelSize: 256))).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
             .Title("Horizontal bars").Size(width, 520).XLabels("Jan", "Feb", "Mar")
             .XAxis(x => x.Title("Count")).YAxis(y => y.Title("Month")).XAxis(x => x.Bounds(0, 100))
-            .AddHorizontalBar("Values", new[] { new ChartPoint(1, 20), new ChartPoint(2, 50), new ChartPoint(3, 80) })
+            .HorizontalBar("Values", new[] { new ChartPoint(1, 20), new ChartPoint(2, 50), new ChartPoint(3, 80) })
             : MermaidVerticalChart(width, dark);
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         var svg = prepared.ToSvg();

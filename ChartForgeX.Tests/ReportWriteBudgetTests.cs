@@ -17,15 +17,15 @@ public sealed class ReportWriteBudgetTests {
 
     private static Chart Create(string kind) => kind switch {
         "line" => ChartDataFixtures.Lines(2, 96),
-        "limit" => ChartDataFixtures.Lines(2, 96).AddHorizontalLine(30, "Limit"),
+        "limit" => ChartDataFixtures.Lines(2, 96).HorizontalLine(30, "Limit"),
         "states" => States(8),
         "many-states" => States(60),
-        _ => Chart.Create().Title("Share").Size(800, 300).AddDonut("Checks", ChartPoints.FromValues(60, 30, 10))
+        _ => new Chart().Title("Share").Size(800, 300).Donut("Checks", ChartPoints.FromValues(60, 30, 10))
     };
 
     private static Chart States(int lanes) {
-        var chart = Chart.Create().Title("Status").Size(800, 80 + lanes * 22).StateCategories(ChartDataFormTests.States);
-        for (var lane = 0; lane < lanes; lane++) chart.AddStateTimelineLane("server-" + lane, Enumerable.Range(0, 24).Select(hour =>
+        var chart = new Chart().Title("Status").Size(800, 80 + lanes * 22).StateCategories(ChartDataFormTests.States);
+        for (var lane = 0; lane < lanes; lane++) chart.StateTimelineLane("server-" + lane, Enumerable.Range(0, 24).Select(hour =>
             new ChartStateTimelineSegment(ChartDataFixtures.Start.AddHours(hour), ChartDataFixtures.Start.AddHours(hour + 1), (hour + lane) % 7 == 0 ? "down" : "up")));
         return chart;
     }

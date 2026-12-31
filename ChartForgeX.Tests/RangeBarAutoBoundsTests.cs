@@ -83,9 +83,9 @@ public sealed class RangeBarAutoBoundsTests {
     [InlineData(true, 0)]
     [InlineData(false, .000001)]
     public void ZeroOrTinyFlatIntervalsKeepTheirMinimumBodyInsideAutomaticBounds(bool reversed, double delta) {
-        var chart = Chart.Create().RangeBar(options => options.Orientation = ChartOrientation.Horizontal)
+        var chart = new Chart().RangeBar(options => options.Orientation = ChartOrientation.Horizontal)
             .Bars(b => b.Style(ChartBarStyle.Flat)).XLabels("Minimum", "Maximum")
-            .AddRangeBar("Range", new[] { new ChartInterval(1, 10, 10 + delta), new ChartInterval(2, 55, 55 + delta) });
+            .RangeBar("Range", new[] { new ChartInterval(1, 10, 10 + delta), new ChartInterval(2, 55, 55 + delta) });
         chart.Series[0].StrokeWidth = .1; chart.Options.XAxis.Reversed = reversed;
         var prepared = chart.Prepare(Context(360, 360, ThemeMode.Dark)); var groups = PointGroups(prepared);
         Assert.Equal(2, groups.Length);

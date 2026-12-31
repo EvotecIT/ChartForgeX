@@ -18,7 +18,7 @@ public sealed class GanttMarkerPaintTests {
     public void ExplicitStateUsesCanonicalStatusInk(ChartSeriesState state) {
         var marker = ChartSeries.CreateGanttMarker(new ChartSeriesId("deadline"), "Deadline", 4);
         marker.StateRole = state;
-        var chart = Chart.Create().Legend(false).AddGanttTask("Work", 1, 9).AddSeries(marker);
+        var chart = new Chart().Legend(false).GanttTask("Work", 1, 9).Series(marker);
         var context = new VisualRenderContext();
         var prepared = chart.Prepare(context);
         var line = Assert.Single(prepared.Scene.Nodes.OfType<VisualScenePath>(), node => node.Role == "annotation-line");
@@ -44,8 +44,8 @@ public sealed class GanttMarkerPaintTests {
         var tokens = new VisualDesignTokens { MutedForeground = shared };
         tokens.Status.Critical = new VisualTokenColor(shared, ChartColor.White);
         var context = new VisualRenderContext(theme: new VisualTheme(tokens, tokens));
-        var chart = Chart.Create().Size(640, 320).AddGanttTask("Work", 1, 9).AddGanttMarker("Deadline", 4)
-            .AddVerticalLine(7, "Reference", shared);
+        var chart = new Chart().Size(640, 320).GanttTask("Work", 1, 9).GanttMarker("Deadline", 4)
+            .VerticalLine(7, "Reference", shared);
         var marker = chart.Series[1];
         marker.ShowInLegend();
         if (source != "neutral") marker.StateRole = ChartSeriesState.Danger;

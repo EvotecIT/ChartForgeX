@@ -17,7 +17,7 @@ public static class MermaidRequirementRendering {
         if (document == null) throw new ArgumentNullException(nameof(document));
         options ??= new MermaidTopologyRenderOptions();
         var direction = ToLayoutDirection(document.Direction);
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id(string.IsNullOrWhiteSpace(options.Id) ? "mermaid-requirement" : options.Id!.Trim())
             .Title(MermaidHeading.Title(document, options.Title, null))
             .Subtitle(MermaidHeading.Subtitle(options.Subtitle))
@@ -26,7 +26,7 @@ public static class MermaidRequirementRendering {
 
         var definitions = MermaidStyleParser.Definitions(document.ClassDefinitions);
         foreach (var requirement in document.Requirements) {
-            chart.AddAutoNode(requirement.Name, RequirementLabel(requirement), TopologyNodeKind.Certificate, RiskStatus(requirement.Risk), subtitle: RequirementSubtitle(requirement), width: 170, height: 82, symbol: "R", cssClass: CssClass("cfx-mermaid-requirement", requirement.Classes));
+            chart.Node(requirement.Name, RequirementLabel(requirement), n => n.Kind(TopologyNodeKind.Certificate).Status(RiskStatus(requirement.Risk)).Subtitle(RequirementSubtitle(requirement)).Width(170).Height(82).Symbol("R").CssClass(CssClass("cfx-mermaid-requirement", requirement.Classes)));
             var node = chart.Nodes[chart.Nodes.Count - 1];
             var nameContent = MermaidInlineCaption.Content(requirement.Name, markdownByDefault: true);
             if (nameContent.IsStructured) node.LabelContent = nameContent;
@@ -41,7 +41,7 @@ public static class MermaidRequirementRendering {
         }
 
         foreach (var element in document.Elements) {
-            chart.AddAutoNode(element.Name, element.Name, TopologyNodeKind.Application, TopologyHealthStatus.Unknown, subtitle: ElementSubtitle(element), width: 160, height: 72, symbol: "E", cssClass: CssClass("cfx-mermaid-requirement-element", element.Classes));
+            chart.Node(element.Name, element.Name, n => n.Kind(TopologyNodeKind.Application).Status(TopologyHealthStatus.Unknown).Subtitle(ElementSubtitle(element)).Width(160).Height(72).Symbol("E").CssClass(CssClass("cfx-mermaid-requirement-element", element.Classes)));
             var node = chart.Nodes[chart.Nodes.Count - 1];
             var nameContent = MermaidInlineCaption.Content(element.Name, markdownByDefault: true);
             if (nameContent.IsStructured) node.LabelContent = nameContent;
@@ -56,7 +56,7 @@ public static class MermaidRequirementRendering {
 
         for (var index = 0; index < document.Relationships.Count; index++) {
             var relationship = document.Relationships[index];
-            chart.AddEdge("mermaid-requirement-edge-" + index.ToString(CultureInfo.InvariantCulture), relationship.SourceName, relationship.TargetName, "«" + relationship.RelationshipType + "»", ToEdgeKind(relationship.RelationshipType), TopologyHealthStatus.Unknown, VisualLinkDirection.Forward, TopologyEdgeRouting.Orthogonal);
+            chart.Edge("mermaid-requirement-edge-" + index.ToString(CultureInfo.InvariantCulture), relationship.SourceName, relationship.TargetName, "«" + relationship.RelationshipType + "»", n => n.Kind(ToEdgeKind(relationship.RelationshipType)).Status(TopologyHealthStatus.Unknown).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.Orthogonal));
             if (string.Equals(relationship.RelationshipType, "contains", StringComparison.OrdinalIgnoreCase)) {
                 chart.Edges[chart.Edges.Count - 1].Direction = VisualLinkDirection.None;
                 chart.Edges[chart.Edges.Count - 1].SourceMarker = TopologyMarkerKind.Containment;

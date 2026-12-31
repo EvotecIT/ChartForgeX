@@ -126,5 +126,5 @@ public sealed partial class ChartOptions {
 
 public sealed partial class Chart {
     /// <summary>Adds a linear gauge with a value, range and optional explicit colour.</summary>
-    public Chart AddLinearGauge(string name, double value, double min = 0, double max = 100, ChartForgeX.Primitives.ChartColor? color = null) { AddGauge(name, value, min, max, color); Options.Gauge.Form = ChartGaugeForm.Linear; return this; }
+    public Chart LinearGauge(string name, double value, double min = 0, double max = 100, ChartForgeX.Primitives.ChartColor? color = null) { Gauge(name, value, min, max, color); Options.Gauge.Form = ChartGaugeForm.Linear; return this; }
 }

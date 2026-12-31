@@ -28,7 +28,7 @@ public sealed class RadialLabelTargetBrowserTests {
     public async Task PaintedCaptionUsesItsNativeObservationWithoutAddingAnObservationOrInferringEmptySpace(ChartSeriesKind kind, bool outside) {
         if (!Enabled) return;
         var chart = Create(kind, outside);
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(), outside ? 720 : 430, 510);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(), outside ? 720 : 430, 510);
         var page = session.Page;
         await page.EvaluateAsync("() => { window.cfxLabelEvents=[]; const root=document.querySelector('.cfx-interactive-chart'); for(const type of ['cfxhover','cfxselect']) root.addEventListener(type,event=>window.cfxLabelEvents.push({type,detail:event.detail})); }");
         var (x, y, markId) = await PaintedPointAsync(page.Locator(".cfx-interactive-chart"), "[data-cfx-role='data-label'],[data-cfx-role='radial-data-label'],[data-cfx-role='polar-data-label'],[data-cfx-role='radar-data-label']");
@@ -75,7 +75,7 @@ public sealed class RadialLabelTargetBrowserTests {
         var first = Create(ChartSeriesKind.Pie, true).Title("First chart");
         var second = Create(ChartSeriesKind.Pie, true).Title("Second chart");
         second.Series[0].Points[0] = new ChartPoint(1, 850);
-        var html = new[] { first, second }.ToInteractiveHtmlDashboardPage(options => {
+        var html = new[] { first, second }.ToInteractiveHtmlDashboard(options => {
             options.IdScope = "caption-dashboard";
             options.ResponsiveLayout = HtmlChartResponsiveLayout.Fit;
         });
@@ -119,7 +119,7 @@ public sealed class RadialLabelTargetBrowserTests {
     }
 
     internal static Chart Create(ChartSeriesKind kind, bool outside) {
-        var chart = Chart.Create().Size(outside ? 640 : 360, outside ? 420 : 360)
+        var chart = new Chart().Size(outside ? 640 : 360, outside ? 420 : 360)
             .Theme(VisualTheme.Graphite()).ThemeMode(outside ? ThemeMode.Light : ThemeMode.Dark)
             .FontFamily("Carlito").Legend(false).XLabels("North", "South", "East")
             .DataLabels().DataLabels(d => d.Placement(outside ? ChartDataLabelPlacement.Outside : ChartDataLabelPlacement.Inside));
@@ -128,7 +128,7 @@ public sealed class RadialLabelTargetBrowserTests {
         // A full column's radial end can leave no collision-free room for a centred Outside candidate.
         if (outside && kind == ChartSeriesKind.RadialColumn) chart.DataLabels(d => d.Placement(ChartDataLabelPlacement.Right));
         var points = new[] { new ChartPoint(1, 1200), new ChartPoint(2, 300), new ChartPoint(3, 750) };
-        chart.AddSeries(new ChartSeries(new ChartSeriesId("requests"), "Requests", kind, points));
+        chart.Series(new ChartSeries(new ChartSeriesId("requests"), "Requests", kind, points));
         return chart.YAxis(y => y.Bounds(0, 1500));
     }
 
@@ -176,7 +176,7 @@ public sealed class RadialLabelTargetBrowserTests {
     public async Task PointerBetweenCaptionGlyphsShowsTheSameHoverAsAGlyph(ChartSeriesKind kind) {
         if (!Enabled) return;
         // Native contours keep the glyph ink on screen; an owned font would replace it with browser text.
-        var html = Create(kind, true).ToInteractiveHtmlPage(options => options.TextPresentation = HtmlChartTextPresentation.NativeContours);
+        var html = Create(kind, true).ToInteractiveHtml(options => options.TextPresentation = HtmlChartTextPresentation.NativeContours);
         await using var session = await OpenAsync(html, 720, 510);
         var page = session.Page; var root = page.Locator(".cfx-interactive-chart");
         var points = await GlyphAndGapPointsAsync(page);
@@ -204,9 +204,9 @@ public sealed class RadialLabelTargetBrowserTests {
         if (!Enabled) return;
         var chart = Create(ChartSeriesKind.Radar, true).DataLabels(labels => labels.Placement(ChartDataLabelPlacement.Auto));
         chart.Options.ShowGrid = true;
-        chart.AddRadar("Nearby", new[] { new ChartPoint(1, 1140), new ChartPoint(2, 340), new ChartPoint(3, 710) });
+        chart.Radar("Nearby", new[] { new ChartPoint(1, 1140), new ChartPoint(2, 340), new ChartPoint(3, 710) });
         chart.Series[1].ShowDataLabels(false);
-        var html = chart.ToInteractiveHtmlPage(options => options.TextPresentation = HtmlChartTextPresentation.NativeContours);
+        var html = chart.ToInteractiveHtml(options => options.TextPresentation = HtmlChartTextPresentation.NativeContours);
         await using var session = await OpenAsync(html, 720, 510);
         var page = session.Page;
         var root = page.Locator(".cfx-interactive-chart");

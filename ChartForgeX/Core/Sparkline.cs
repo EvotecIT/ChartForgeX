@@ -45,7 +45,7 @@ public sealed class Sparkline : IVisualRenderable {
     public PreparedVisual Prepare(VisualRenderContext context) {
         if (context == null) throw new ArgumentNullException(nameof(context));
         if (Style == SparklineStyle.Bars && Smooth) throw new InvalidOperationException("Bar sparklines do not use curve interpolation.");
-        var chart = Chart.Create().Sparkline().ValueFormat(ValueFormat);
+        var chart = new Chart().Sparkline().ValueFormat(ValueFormat);
         if (Style == SparklineStyle.Bars) {
             // Sample coordinates are one-based centres. Reserve a complete slot on both ends,
             // and keep the original slot count even when missing observations produce no points.
@@ -61,7 +61,7 @@ public sealed class Sparkline : IVisualRenderable {
             for (var index = 0; index < points.Length; index++) points[index] = new ChartPoint(points[index].X, points[index].Y).WithMarkOptions(points[index].MarkOptions);
         }
         var series = new ChartSeries("Trend", kind, points) { Color = Color, Smooth = Smooth, ShowInLegend = false };
-        chart.AddSeries(series);
+        chart.Series(series);
         return chart.Prepare(context);
     }
 }

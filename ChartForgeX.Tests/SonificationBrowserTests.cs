@@ -45,10 +45,10 @@ public sealed class SonificationBrowserTests {
             await page.EvaluateAsync(FakeAudio);
         });
 
-    private static Chart Two() => Chart.Create().Size(640, 380).Title("Requests").XLabels("Mon", "Tue", "Wed", "Thu")
-        .AddLine("Warsaw", ChartPoints.FromValues(10, 40, 20, 30)).AddLine("Berlin", ChartPoints.FromValues(5, 15, 25, 35));
+    private static Chart Two() => new Chart().Size(640, 380).Title("Requests").XLabels("Mon", "Tue", "Wed", "Thu")
+        .Line("Warsaw", ChartPoints.FromValues(10, 40, 20, 30)).Line("Berlin", ChartPoints.FromValues(5, 15, 25, 35));
 
-    private static string Page(Chart chart, HtmlChartRuntime runtime = HtmlChartRuntime.Standalone) => chart.ToInteractiveHtmlPage(options => {
+    private static string Page(Chart chart, HtmlChartRuntime runtime = HtmlChartRuntime.Standalone) => chart.ToInteractiveHtml(options => {
         options.Runtime = runtime;
         options.Interaction.Enable(ChartInteractionFeatures.Sonification).Enable(ChartInteractionFeatures.Zoom);
     });
@@ -141,9 +141,9 @@ public sealed class SonificationBrowserTests {
         if (!Enabled) return;
         const int count = 20_000, spike = 12_345;
         // The spike is the only value in the upper half of the axis.
-        var chart = Chart.Create().Size(640, 380).YAxis(axis => axis.Bounds(0, 100))
-            .AddLine("Load", Enumerable.Range(0, count).Select(index => new ChartPoint(index, index == spike ? 100 : 20 + 10 * Math.Sin(index / 40d))))
-            .AddLine("Limit", new[] { new ChartPoint(0, 30), new ChartPoint(10_000, 40), new ChartPoint(19_999, 35) });
+        var chart = new Chart().Size(640, 380).YAxis(axis => axis.Bounds(0, 100))
+            .Line("Load", Enumerable.Range(0, count).Select(index => new ChartPoint(index, index == spike ? 100 : 20 + 10 * Math.Sin(index / 40d))))
+            .Line("Limit", new[] { new ChartPoint(0, 30), new ChartPoint(10_000, 40), new ChartPoint(19_999, 35) });
         var html = Page(chart);
         Assert.Contains($"data-cfx-marks=\"{count}\"", html);
         await using var session = await OpenPageAsync(html);
@@ -280,8 +280,8 @@ public sealed class SonificationBrowserTests {
     [BrowserFact]
     public async Task EachSeriesFollowsItsOwnValueAxis() {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(640, 380).YAxis(axis => axis.Bounds(0, 100)).SecondaryYAxis(axis => axis.Bounds(0, 1))
-            .AddLine("Requests", ChartPoints.FromValues(0, 50, 100)).AddLine("Rate", ChartPoints.FromValues(1, .5, 0));
+        var chart = new Chart().Size(640, 380).YAxis(axis => axis.Bounds(0, 100)).SecondaryYAxis(axis => axis.Bounds(0, 1))
+            .Line("Requests", ChartPoints.FromValues(0, 50, 100)).Line("Rate", ChartPoints.FromValues(1, .5, 0));
         chart.Series[1].SecondaryAxis();
         await using var session = await OpenPageAsync(Page(chart));
         await PressListenAsync(session.Page);
@@ -293,8 +293,8 @@ public sealed class SonificationBrowserTests {
     public async Task HidingOnePointEndsThePlaybackAndLeavesThePointOut() {
         if (!Enabled) return;
         // The hidden value lies between the others, so the axis does not change.
-        var chart = Chart.Create().Size(640, 380).XLabels("North", "South", "East", "West").Legend().Legend(legend => legend.ShowPoints())
-            .AddScatter("Regions", ChartPoints.FromValues(0, 4, 5, 10));
+        var chart = new Chart().Size(640, 380).XLabels("North", "South", "East", "West").Legend().Legend(legend => legend.ShowPoints())
+            .Scatter("Regions", ChartPoints.FromValues(0, 4, 5, 10));
         await using var session = await OpenPageAsync(Page(chart));
         var page = session.Page;
         var legend = page.Locator("[data-cfx-role^=legend][data-cfx-point]");
@@ -313,8 +313,8 @@ public sealed class SonificationBrowserTests {
         static Chart Sites(bool reversed) {
             var sites = new[] { new ChartSeries(new ChartSeriesId("warsaw"), "Warsaw", ChartSeriesKind.Line, ChartPoints.FromValues(10, 40, 20, 30)),
                 new ChartSeries(new ChartSeriesId("berlin"), "Berlin", ChartSeriesKind.Line, ChartPoints.FromValues(5, 15, 25)) };
-            var chart = Chart.Create().Size(640, 380);
-            foreach (var site in reversed ? sites.Reverse() : sites) chart.AddSeries(site);
+            var chart = new Chart().Size(640, 380);
+            foreach (var site in reversed ? sites.Reverse() : sites) chart.Series(site);
             return chart;
         }
         await using var session = await OpenPageAsync(Page(Sites(false), HtmlChartRuntime.Full));
@@ -364,7 +364,7 @@ public sealed class SonificationBrowserTests {
     [BrowserFact]
     public async Task ZoomedWindowIsWhatPlaysAndZoomingEndsThePlayback() {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(640, 380).AddLine("Load", ChartPoints.FromValues(Enumerable.Range(0, 30).Select(value => (double)value)));
+        var chart = new Chart().Size(640, 380).Line("Load", ChartPoints.FromValues(Enumerable.Range(0, 30).Select(value => (double)value)));
         await using var session = await OpenPageAsync(Page(chart));
         var page = session.Page;
         await PressListenAsync(page);
@@ -383,11 +383,11 @@ public sealed class SonificationBrowserTests {
     [BrowserFact]
     public async Task AChartThatStartsEmptyCanPlayOnceAnUpdateFillsIt() {
         if (!Enabled) return;
-        await using var session = await OpenPageAsync(Page(Chart.Create().Size(640, 380).AddLine("Requests", Array.Empty<ChartPoint>()), HtmlChartRuntime.Full));
+        await using var session = await OpenPageAsync(Page(new Chart().Size(640, 380).Line("Requests", Array.Empty<ChartPoint>()), HtmlChartRuntime.Full));
         var page = session.Page;
         Assert.Equal(0, await page.Locator(Listen).CountAsync());
         await page.Locator(".cfx-interactive-chart").EvaluateAsync("(root, html) => ChartForgeXCharts.get(root).update(html)",
-            Chart.Create().Size(640, 380).AddLine("Requests", ChartPoints.FromValues(2, 7, 4))
+            new Chart().Size(640, 380).Line("Requests", ChartPoints.FromValues(2, 7, 4))
                 .ToInteractiveHtmlFragmentWithoutAssets(options => options.Interaction.Enable(ChartInteractionFeatures.Sonification)));
         await PressListenAsync(page);
         await page.WaitForFunctionAsync("() => tones().length === 3");
@@ -400,11 +400,11 @@ public sealed class SonificationBrowserTests {
     public async Task ANormalizedStackAnnouncesTheSharesThatSound(bool area, string language) {
         if (!Enabled) return;
         // The larger value is the smaller share: 100 of 1000 against 2 of 2.
-        var chart = Chart.Create().Size(640, 380).XLabels("Mon", "Tue");
-        if (area) chart.AddStackedArea("A", ChartPoints.FromValues(100, 2)).AddStackedArea("B", ChartPoints.FromValues(900, 0));
-        else chart.AddBar("A", ChartPoints.FromValues(100, 2)).AddBar("B", ChartPoints.FromValues(900, 0)).Bars(bars => bars.Mode = ChartBarMode.Stacked);
+        var chart = new Chart().Size(640, 380).XLabels("Mon", "Tue");
+        if (area) chart.StackedArea("A", ChartPoints.FromValues(100, 2)).StackedArea("B", ChartPoints.FromValues(900, 0));
+        else chart.Bar("A", ChartPoints.FromValues(100, 2)).Bar("B", ChartPoints.FromValues(900, 0)).Bars(bars => bars.Mode = ChartBarMode.Stacked);
         foreach (var series in chart.Series) series.NormalizedTo = 100;
-        await using var session = await OpenPageAsync(chart.ToInteractiveHtmlPage(options => {
+        await using var session = await OpenPageAsync(chart.ToInteractiveHtml(options => {
             options.Localization.Language = language; // Intl rejects the underscore.
             options.Interaction.Enable(ChartInteractionFeatures.Sonification);
         }));
@@ -449,8 +449,8 @@ public sealed class SonificationBrowserTests {
     [BrowserFact]
     public async Task AnotherChartTakesOverAndUnsupportedChartsOfferNothing() {
         if (!Enabled) return;
-        var pie = Chart.Create().Size(420, 280).XLabels("Open", "Closed").AddPie("Tickets", ChartPoints.FromValues(3, 7));
-        await using var session = await OpenPageAsync(new[] { Two(), Two(), pie }.ToInteractiveHtmlDashboardPage(options =>
+        var pie = new Chart().Size(420, 280).XLabels("Open", "Closed").Pie("Tickets", ChartPoints.FromValues(3, 7));
+        await using var session = await OpenPageAsync(new[] { Two(), Two(), pie }.ToInteractiveHtmlDashboard(options =>
             options.Interaction.Enable(ChartInteractionFeatures.Sonification)), 1200);
         var page = session.Page;
         var buttons = page.Locator(Listen);
@@ -492,7 +492,7 @@ public sealed class SonificationBrowserTests {
     [InlineData(true)]
     public async Task HorizontalAndReversedChartsReadTheirOwnAxes(bool reversed) {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(640, 380).XLabels("North", "East", "South").AddHorizontalBar("Change", ChartPoints.FromValues(12, -7, 4));
+        var chart = new Chart().Size(640, 380).XLabels("North", "East", "South").HorizontalBar("Change", ChartPoints.FromValues(12, -7, 4));
         if (reversed) chart.XAxis(axis => axis.Reversed = true).YAxis(axis => axis.Reversed = true);
         await using var session = await OpenPageAsync(Page(chart));
         var page = session.Page;
@@ -531,7 +531,7 @@ public sealed class SonificationBrowserTests {
     public async Task AHostReplyThatReplacesTheDrawingEndsThePlaybackAndKeepsThePickedSeries() {
         if (!Enabled) return;
         static HtmlChartSection Section(ChartCartesianViewport? window) => new HtmlInteractiveChartRenderer().PrepareSection(
-            Chart.Create().Size(640, 380).AddLine("Warsaw", ChartPoints.FromValues(10, 40, 20, 30, 15, 35, 25, 5)).AddLine("Berlin", ChartPoints.FromValues(5, 15, 25, 35, 30, 20, 10, 0)),
+            new Chart().Size(640, 380).Line("Warsaw", ChartPoints.FromValues(10, 40, 20, 30, 15, 35, 25, 5)).Line("Berlin", ChartPoints.FromValues(5, 15, 25, 35, 30, 20, 10, 0)),
             window, options => {
                 options.IdScope = "listen-host"; options.Interaction.ChartId = "listen-host";
                 options.Interaction.Enable(ChartInteractionFeatures.Zoom | ChartInteractionFeatures.Sonification);

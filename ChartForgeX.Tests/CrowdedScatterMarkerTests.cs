@@ -32,7 +32,7 @@ public sealed class CrowdedScatterMarkerTests {
 
     [Fact]
     public void CrowdedScatterDropsTheRingsOfEverySeriesTogether() {
-        var chart = Scatter(Cloud(3_000)).AddScatter("Few", new[] { new ChartPoint(50, 50), new ChartPoint(52, 51) });
+        var chart = Scatter(Cloud(3_000)).Scatter("Few", new[] { new ChartPoint(50, 50), new ChartPoint(52, 51) });
         Assert.DoesNotContain(Ring, chart.ToSvg(), StringComparison.Ordinal);
     }
 
@@ -66,7 +66,7 @@ public sealed class CrowdedScatterMarkerTests {
         Assert.Contains(Ring, chart.ToSvg(), StringComparison.Ordinal);
     }
 
-    private static Chart Scatter(IEnumerable<ChartPoint> points) => Chart.Create().Size(600, 400).AddScatter("Samples", points, Ink);
+    private static Chart Scatter(IEnumerable<ChartPoint> points) => new Chart().Size(600, 400).Scatter("Samples", points, Ink);
 
     private static IEnumerable<ChartPoint> Cloud(int count) {
         var random = new Random(7);

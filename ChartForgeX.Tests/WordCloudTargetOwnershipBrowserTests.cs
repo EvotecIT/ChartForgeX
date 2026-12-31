@@ -17,10 +17,10 @@ public sealed partial class WordCloudTargetOwnershipBrowserTests {
     [InlineData(true)]
     public async Task PublicSelectionResolvesOnePaintedOwnerPerTermInMultipleAndSingleModes(bool single) {
         if (!Enabled) return;
-        var chart = Frame().AddWordCloud("Topics", new[] {
+        var chart = Frame().WordCloud("Topics", new[] {
             new ChartWordCloudItem("Visible", 100), new ChartWordCloudItem("Companion", 50)
         });
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => Options(options, single)), 800, 600);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => Options(options, single)), 800, 600);
         var page = session.Page;
         await BrowserProofCaptions.InstallNativeAsync(page);
         await page.AddStyleTagAsync(new() { Content = ".cfx-stage svg,.cfx-stage svg *{filter:none!important}" });
@@ -60,10 +60,10 @@ public sealed partial class WordCloudTargetOwnershipBrowserTests {
     [BrowserFact]
     public async Task LimitedAndZeroWeightTermsRetainExactInventoryWithoutBecomingInteractiveDuplicates() {
         if (!Enabled) return;
-        var chart = Frame().WordCloud(w => w.MaxTerms(1)).AddWordCloud("Topics", new[] {
+        var chart = Frame().WordCloud(w => w.MaxTerms(1)).WordCloud("Topics", new[] {
             new ChartWordCloudItem("Visible", 100), new ChartWordCloudItem("Limited", 50), new ChartWordCloudItem("Zero", 0)
         });
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => Options(options, false)), 800, 600);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => Options(options, false)), 800, 600);
         var page = session.Page;
         var inventory = await page.EvaluateAsync<JsonElement>("""
             ()=>{
@@ -95,7 +95,7 @@ public sealed partial class WordCloudTargetOwnershipBrowserTests {
         AssertNoConsoleErrors(session);
     }
 
-    private static Chart Frame() => Chart.Create().Size(640, 360).Title("Word-cloud target ownership")
+    private static Chart Frame() => new Chart().Size(640, 360).Title("Word-cloud target ownership")
         .Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Dark);
 
     private static void Options(HtmlChartInteractionOptions options, bool single) {

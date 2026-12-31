@@ -14,7 +14,7 @@ public sealed partial class Chart {
     /// <param name="barColor">An optional bar color.</param>
     /// <param name="cumulativeColor">An optional cumulative line color.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddPareto(string name, IEnumerable<ChartParetoItem> items, ChartColor? barColor = null, ChartColor? cumulativeColor = null) {
+    public Chart Pareto(string name, IEnumerable<ChartParetoItem> items, ChartColor? barColor = null, ChartColor? cumulativeColor = null) {
         EnsureCanAddSeries();
         if (items == null) throw new ArgumentNullException(nameof(items));
         var materialized = items.ToArray();

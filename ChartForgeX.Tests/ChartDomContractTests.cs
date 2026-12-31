@@ -12,22 +12,22 @@ namespace ChartForgeX.Tests;
 public sealed class ChartDomContractTests {
     private static readonly DateTime Day = new(2026, 10, 27, 0, 0, 0, DateTimeKind.Utc);
 
-    private static Chart StateTimeline() => Chart.Create().Size(720, 260)
+    private static Chart StateTimeline() => new Chart().Size(720, 260)
         .StateCategories(new ChartStateCategory("up", "Up", ChartColor.FromHex("#1d8a52")), new ChartStateCategory("down", "Down", ChartColor.FromHex("#d4302f")))
-        .AddStateTimelineLane("DC1.ad.evotec.pl", new[] { new ChartStateTimelineSegment(Day, Day.AddHours(10), "up"), new ChartStateTimelineSegment(Day.AddHours(10), Day.AddHours(12), "down") },
+        .StateTimelineLane("DC1.ad.evotec.pl", new[] { new ChartStateTimelineSegment(Day, Day.AddHours(10), "up"), new ChartStateTimelineSegment(Day.AddHours(10), Day.AddHours(12), "down") },
             summary: "83%", group: "Warsaw", id: new ChartSeriesId("dc/DC1.ad.evotec.pl"))
-        .AddStateTimelineLane("DC2.ad.evotec.pl", new[] { new ChartStateTimelineSegment(Day, Day.AddHours(12), "up") },
+        .StateTimelineLane("DC2.ad.evotec.pl", new[] { new ChartStateTimelineSegment(Day, Day.AddHours(12), "up") },
             summary: "100%", group: "Warsaw", id: new ChartSeriesId("dc/DC2.ad.evotec.pl"))
-        .AddStateTimelineLane("1.1.1.1", new[] { new ChartStateTimelineSegment(Day, Day.AddHours(12), "up") }, summary: "100%", id: new ChartSeriesId("host/1.1.1.1"));
+        .StateTimelineLane("1.1.1.1", new[] { new ChartStateTimelineSegment(Day, Day.AddHours(12), "up") }, summary: "100%", id: new ChartSeriesId("host/1.1.1.1"));
 
-    private static Chart GanttLanes() => Chart.Create().Size(720, 260)
+    private static Chart GanttLanes() => new Chart().Size(720, 260)
         .StateCategories(new ChartStateCategory("planned", "Planned", ChartColor.FromHex("#2563eb")))
-        .AddGanttLane("Patching", new[] { new ChartGanttLaneItem(Day, Day.AddHours(4), "planned", "Window") }, group: "Operations", id: new ChartSeriesId("lane-patching"));
+        .GanttLane("Patching", new[] { new ChartGanttLaneItem(Day, Day.AddHours(4), "planned", "Window") }, group: "Operations", id: new ChartSeriesId("lane-patching"));
 
-    private static Chart MixedSchedule() => Chart.Create().Size(720, 260)
+    private static Chart MixedSchedule() => new Chart().Size(720, 260)
         .StateCategories(new ChartStateCategory("up", "Up", ChartColor.FromHex("#1d8a52")))
-        .AddStateTimelineLane("DC1", new[] { new ChartStateTimelineSegment(Day, Day.AddHours(12), "up") }, group: "Warsaw", id: new ChartSeriesId("dc/DC1"))
-        .AddGanttLane("Patching", new[] { new ChartGanttLaneItem(Day, Day.AddHours(4), "up", "Window") }, group: "Operations", id: new ChartSeriesId("lane-patching"));
+        .StateTimelineLane("DC1", new[] { new ChartStateTimelineSegment(Day, Day.AddHours(12), "up") }, group: "Warsaw", id: new ChartSeriesId("dc/DC1"))
+        .GanttLane("Patching", new[] { new ChartGanttLaneItem(Day, Day.AddHours(4), "up", "Window") }, group: "Operations", id: new ChartSeriesId("lane-patching"));
 
     private static XElement[] ByRole(XDocument svg, string role) =>
         svg.Descendants().Where(element => (string?)element.Attribute(ChartDomRoles.RoleAttribute) == role).ToArray();
@@ -78,10 +78,10 @@ public sealed class ChartDomContractTests {
 
     [Fact]
     public void ContractRoles_AreAllEmittedByRepresentativeCharts() {
-        var line = Chart.Create().Size(640, 320).Legend(true)
-            .AddLine("Latency", new[] { new ChartPoint(1, 20), new ChartPoint(2, 35), new ChartPoint(3, 28) })
-            .AddLine("Baseline", new[] { new ChartPoint(1, 18), new ChartPoint(2, 22), new ChartPoint(3, 24) });
-        var topology = TopologyChart.Create().Viewport(new TopologyViewport(640, 360)).AddAutoNode("A", "Receive").AddAutoNode("B", "Store").AddEdge("link", "A", "B");
+        var line = new Chart().Size(640, 320).Legend(true)
+            .Line("Latency", new[] { new ChartPoint(1, 20), new ChartPoint(2, 35), new ChartPoint(3, 28) })
+            .Line("Baseline", new[] { new ChartPoint(1, 18), new ChartPoint(2, 22), new ChartPoint(3, 24) });
+        var topology = new TopologyChart().Viewport(new TopologyViewport(640, 360)).Node("A", "Receive").Node("B", "Store").Edge("link", "A", "B");
         var stripAxis = new ChartStripScale(new ChartAxis { Min = 0, Max = 100 }).PrepareAxis(new VisualRenderContext()).ToSvg("strip-axis");
         var emitted = new[] { line.ToSvg(), StateTimeline().ToSvg(), GanttLanes().ToSvg(), MixedSchedule().ToSvg(), topology.ToSvg(), stripAxis }
             .SelectMany(svg => XDocument.Parse(svg).Descendants())

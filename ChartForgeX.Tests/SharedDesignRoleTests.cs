@@ -47,7 +47,7 @@ public sealed class SharedDesignRoleTests {
         Assert.Equal(gray, colors.Other.ToHex());
         Assert.DoesNotContain(colors.Other, colors.Palette);
         foreach (var preserve in new[] { false, true }) {
-            var chart = Chart.Create().ThemeMode(mode).AddPie("Share", Enumerable.Range(0, 9).Select(i => new ChartPoint(i, 9 - i)));
+            var chart = new Chart().ThemeMode(mode).Pie("Share", Enumerable.Range(0, 9).Select(i => new ChartPoint(i, 9 - i)));
             chart.Options.Pie.PreserveSourceOrder = preserve;
             var prepared = chart.Prepare(new VisualRenderContext(theme: chart.Options.Theme, themeMode: mode));
             var legend = prepared.Regions.Where(region => region.Role == "legend").Select(region => region.Label).ToArray();
@@ -64,13 +64,13 @@ public sealed class SharedDesignRoleTests {
 
     [Fact]
     public void EleventhAutomaticSeries_ExtendsThePaletteWithoutRepeatingPaint() {
-        var chart = Chart.Create();
-        for (var i = 0; i < 11; i++) chart.AddLine("S" + i, new[] { new ChartPoint(0, i), new ChartPoint(1, i + 1) });
+        var chart = new Chart();
+        for (var i = 0; i < 11; i++) chart.Line("S" + i, new[] { new ChartPoint(0, i), new ChartPoint(1, i + 1) });
         var prepared = chart.Prepare(new VisualRenderContext());
         var reuse = Assert.Single(prepared.Diagnostics, d => d.Code == "palette.extended");
-        Assert.Equal(ChartForgeX.Diagnostics.VisualDiagnosticSeverity.Information, reuse.Severity);
-        var six = Chart.Create();
-        for (var i = 0; i < 10; i++) six.AddLine("S" + i, new[] { new ChartPoint(0, i), new ChartPoint(1, i + 1) });
+        Assert.Equal(ChartForgeX.Diagnostics.VisualDiagnosticSeverity.Info, reuse.Severity);
+        var six = new Chart();
+        for (var i = 0; i < 10; i++) six.Line("S" + i, new[] { new ChartPoint(0, i), new ChartPoint(1, i + 1) });
         Assert.DoesNotContain(six.Prepare(new VisualRenderContext()).Diagnostics, d => d.Code == "palette.extended");
     }
 
@@ -89,7 +89,7 @@ public sealed class SharedDesignRoleTests {
 
     [Fact]
     public void SharedRoles_WriteHfxPropertiesWithTheThemeAsFallback_AndFontsInheritThePage() {
-        var chart = Chart.Create().AddBar("A", Points(3, 5)).AddBar("B", Points(4, 2)).Title("Roles");
+        var chart = new Chart().Bar("A", Points(3, 5)).Bar("B", Points(4, 2)).Title("Roles");
         var svg = chart.Prepare(new VisualRenderContext()).ToSvg(new VisualSvgOptions("roles").WithSharedDesignRoles());
         Assert.Contains("var(--hfx-color-chart-series-1, #2A78D6)", svg, StringComparison.Ordinal);
         Assert.Contains("var(--hfx-color-chart-series-2, #0F9F8C)", svg, StringComparison.Ordinal);
@@ -107,7 +107,7 @@ public sealed class SharedDesignRoleTests {
         var tokens = VisualDesignTokens.GraphiteLight();
         tokens.Palette = new[] { twin, ChartColor.FromHex("#0F9F8C"), twin };
         var theme = new VisualTheme(tokens, tokens);
-        var chart = Chart.Create().Theme(theme).AddBar("One", Points(1, 2)).AddBar("Two", Points(2, 3)).AddBar("Three", Points(3, 4))
+        var chart = new Chart().Theme(theme).Bar("One", Points(1, 2)).Bar("Two", Points(2, 3)).Bar("Three", Points(3, 4))
             .SvgColorVariables(SvgColorVariables.SharedRoles(theme));
         // Bars and legend swatches draw series in order; by colour alone the third would name slot 1.
         var fills = XDocument.Parse(chart.ToSvg()).Descendants().Where(e => (string?)e.Attribute("data-cfx-role") is "bar" or "legend-swatch")
@@ -118,7 +118,7 @@ public sealed class SharedDesignRoleTests {
         Assert.Equal(fills.Count(fill => fill.Contains("series-1,", StringComparison.Ordinal)), fills.Count(fill => fill.Contains("series-3,", StringComparison.Ordinal)));
         // A caller can use a ramp step as a series colour without losing the series role.
         var rampTheme = VisualTheme.Graphite().WithPalette(VisualTheme.Graphite().Resolve(ThemeMode.Light).SequentialRamp[2]);
-        var graphite = Chart.Create().Theme(rampTheme).AddBar("A", Points(1, 2)).SvgColorVariables(SvgColorVariables.SharedRoles(rampTheme)).ToSvg();
+        var graphite = new Chart().Theme(rampTheme).Bar("A", Points(1, 2)).SvgColorVariables(SvgColorVariables.SharedRoles(rampTheme)).ToSvg();
         Assert.Contains("var(--hfx-color-chart-series-1, " + rampTheme.Resolve(ThemeMode.Light).Palette[0].ToHex() + ")", graphite, StringComparison.Ordinal);
         Assert.DoesNotContain("--hfx-ramp-sequential-3", graphite, StringComparison.Ordinal);
     }
@@ -160,63 +160,63 @@ public sealed class SharedDesignRoleTests {
         var theme = VisualTheme.Graphite();
         var variables = SvgColorVariables.SharedRoles(theme, mode);
         if (family == "topology")
-            return TopologyChart.Create().Id("roles").Viewport(new TopologyViewport(640, 360)).Theme(theme).ThemeMode(mode)
-                .AddAutoGroup("waw", "Warsaw", TopologyHealthStatus.Healthy)
-                .AddAutoNode("dc1", "DC01", TopologyNodeKind.Server, TopologyHealthStatus.Healthy, groupId: "waw")
-                .AddAutoNode("dc2", "DC02", TopologyNodeKind.Server, TopologyHealthStatus.Warning, groupId: "waw")
-                .AddAutoNode("dc3", "DC03", TopologyNodeKind.Server, TopologyHealthStatus.Critical)
-                .AddEdge("a", "dc1", "dc2").AddEdge("b", "dc2", "dc3")
+            return new TopologyChart().Id("roles").Viewport(new TopologyViewport(640, 360)).Theme(theme).ThemeMode(mode)
+                .Group("waw", "Warsaw", n => n.Status(TopologyHealthStatus.Healthy))
+                .Node("dc1", "DC01", n => n.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Healthy).GroupId("waw"))
+                .Node("dc2", "DC02", n => n.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Warning).GroupId("waw"))
+                .Node("dc3", "DC03", n => n.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Critical))
+                .Edge("a", "dc1", "dc2").Edge("b", "dc2", "dc3")
                 .ToSvg(new TopologyRenderOptions { IdScope = "roles", SvgColorVariables = variables });
         if (family == "sparkline")
             return new Sparkline(SparklineData.FromValues(new[] { 1d, 3, 2, 5, 4 })).Prepare(new VisualRenderContext(theme: theme, themeMode: mode))
                 .ToSvg(new VisualSvgOptions("roles").WithSharedDesignRoles(theme, mode));
         if (family == "venn")
-            return ChartForgeX.VisualBlocks.VennDiagramBlock.Create().Theme(theme).ThemeMode(mode).AddSet("A", "Alpha", 60).AddSet("B", "Beta", 50)
-                .AddIntersection(new[] { "A", "B" }, "Both", 10).SvgColorVariables(variables).ToSvg();
+            return new ChartForgeX.VisualBlocks.VennDiagramBlock().Theme(theme).ThemeMode(mode).Set("A", "Alpha", 60).Set("B", "Beta", 50)
+                .Intersection(new[] { "A", "B" }, "Both", 10).SvgColorVariables(variables).ToSvg();
         if (family == "git-graph")
-            return ChartForgeX.VisualBlocks.GitGraphBlock.Create().Theme(theme).ThemeMode(mode).AddBranch("main").AddCommit("base", "main", tag: "v1")
+            return new ChartForgeX.VisualBlocks.GitGraphBlock().Theme(theme).ThemeMode(mode).Branch("main").Commit("base", "main", tag: "v1")
                 .SvgColorVariables(variables).ToSvg();
         return Build(family, mode).Theme(theme).ThemeMode(mode).SvgColorVariables(variables).ToSvg();
     }
 
     private static Chart Build(string family, ThemeMode mode) {
         var start = new DateTime(2026, 9, 1);
-        var chart = Chart.Create().Size(640, 360).Title("Roles");
+        var chart = new Chart().Size(640, 360).Title("Roles");
         switch (family) {
-            case "line": return chart.AddLine("A", Points(1, 3, 2)).AddLine("B", Points(2, 1, 3));
-            case "area": return chart.AddArea("A", Points(1, 3, 2)).AddArea("B", Points(2, 1, 3));
-            case "stacked-area": return chart.AddStackedArea("A", Points(1, 3, 2)).AddStackedArea("B", Points(2, 1, 3));
-            case "bars": return chart.AddBar("A", Points(3, 5)).AddBar("B", Points(4, 2));
-            case "stacked-bars": return chart.AddBar("A", Points(3, 5)).AddBar("B", Points(4, 2)).AddBar("C", Points(1, 2)).Bars(b => b.Stacked());
-            case "scatter": return chart.AddScatter("A", Points(1, 3, 2)).AddScatter("B", Points(2, 1, 3));
-            case "waterfall": return chart.AddWaterfall("Bridge", Points(10, -3, 5, -2));
-            case "box-plot": return chart.AddBoxPlot("Latency", 1, new[] { 1d, 2, 3, 4, 5, 9 });
-            case "candlestick": return chart.AddCandlestick("Price", new[] { new ChartCandlestick(1, 10, 12, 9, 11), new ChartCandlestick(2, 11, 13, 8, 9) });
-            case "pie": return chart.AddPie("Share", Points(5, 3, 2, 1, 1, 1, 1, 1));
-            case "donut": return chart.AddDonut("Share", Points(5, 3, 2));
-            case "polar-area": return chart.AddPolarArea("Share", Points(5, 3, 2, 4));
-            case "radar": return chart.AddRadar("A", Points(3, 4, 2, 5)).AddRadar("B", Points(2, 3, 4, 1));
-            case "radial-bar": return chart.AddRadialBar("A", Points(3, 4, 2));
-            case "gauge": return chart.AddGauge("Readiness", 74);
-            case "progress-ring": return chart.AddProgressRing("Done", Points(70, 40));
-            case "bullet": return chart.AddBullet("Coverage", 74, 90).AddBullet("TLS", 92, 80);
-            case "progress-bar": return chart.AddProgressBars("Done", new[] { new ChartProgressItem("Build", 64), new ChartProgressItem("Ship", 30) });
-            case "treemap": return chart.AddTreemap("Files", new[] { new ChartHierarchyItem("One", "One", value: 50), new ChartHierarchyItem("Two", "Two", value: 30), new ChartHierarchyItem("Three", "Three", value: 20) });
-            case "sunburst": return chart.AddSunburst("Files", new[] { new ChartHierarchyItem("root", "All"), new ChartHierarchyItem("One", "One", "root", 50), new ChartHierarchyItem("Two", "Two", "root", 30), new ChartHierarchyItem("Three", "Three", "root", 20) });
-            case "tree": return chart.AddTree("Org", new[] { new ChartNode("a", "A"), new ChartNode("b", "B"), new ChartNode("c", "C") }, new[] { new ChartTreeLink("a", "b"), new ChartTreeLink("a", "c") });
-            case "sankey": return chart.AddSankey("Flow", new[] { new ChartNode("a", "A"), new ChartNode("b", "B"), new ChartNode("c", "C") }, new[] { new ChartFlowLink("l1", "a", "b", 5), new ChartFlowLink("l2", "c", "b", 2) });
-            case "chord": return chart.AddChord("Flow", new[] { new ChartNode("a", "A"), new ChartNode("b", "B"), new ChartNode("c", "C") }, new[] { new ChartFlowLink("l1", "a", "b", 5), new ChartFlowLink("l2", "c", "b", 2) });
-            case "funnel": return chart.XLabels("A", "B", "C").AddFunnel("Steps", Points(100, 70, 40));
-            case "pyramid": return chart.XLabels("A", "B", "C").AddPyramid("Steps", Points(100, 70, 40));
-            case "word-cloud": return chart.AddWordCloud("Words", new[] { new ChartWordCloudItem("charts", 9), new ChartWordCloudItem("tokens", 5), new ChartWordCloudItem("roles", 3) });
-            case "heatmap": return chart.XLabels("A", "B", "C").AddHeatmapRow("R1", new[] { 0d, 3, 7 }).AddHeatmapRow("R2", new[] { 5d, 1, 2 });
-            case "calendar": return chart.AddCalendarHeatmap("Days", Enumerable.Range(0, 40).Select(i => new ChartCalendarHeatmapItem(start.AddDays(i), i % 5)).ToArray());
+            case "line": return chart.Line("A", Points(1, 3, 2)).Line("B", Points(2, 1, 3));
+            case "area": return chart.Area("A", Points(1, 3, 2)).Area("B", Points(2, 1, 3));
+            case "stacked-area": return chart.StackedArea("A", Points(1, 3, 2)).StackedArea("B", Points(2, 1, 3));
+            case "bars": return chart.Bar("A", Points(3, 5)).Bar("B", Points(4, 2));
+            case "stacked-bars": return chart.Bar("A", Points(3, 5)).Bar("B", Points(4, 2)).Bar("C", Points(1, 2)).Bars(b => b.Stacked());
+            case "scatter": return chart.Scatter("A", Points(1, 3, 2)).Scatter("B", Points(2, 1, 3));
+            case "waterfall": return chart.Waterfall("Bridge", Points(10, -3, 5, -2));
+            case "box-plot": return chart.BoxPlot("Latency", 1, new[] { 1d, 2, 3, 4, 5, 9 });
+            case "candlestick": return chart.Candlestick("Price", new[] { new ChartCandlestick(1, 10, 12, 9, 11), new ChartCandlestick(2, 11, 13, 8, 9) });
+            case "pie": return chart.Pie("Share", Points(5, 3, 2, 1, 1, 1, 1, 1));
+            case "donut": return chart.Donut("Share", Points(5, 3, 2));
+            case "polar-area": return chart.PolarArea("Share", Points(5, 3, 2, 4));
+            case "radar": return chart.Radar("A", Points(3, 4, 2, 5)).Radar("B", Points(2, 3, 4, 1));
+            case "radial-bar": return chart.RadialBar("A", Points(3, 4, 2));
+            case "gauge": return chart.Gauge("Readiness", 74);
+            case "progress-ring": return chart.ProgressRing("Done", Points(70, 40));
+            case "bullet": return chart.Bullet("Coverage", 74, 90).Bullet("TLS", 92, 80);
+            case "progress-bar": return chart.ProgressBars("Done", new[] { new ChartProgressItem("Build", 64), new ChartProgressItem("Ship", 30) });
+            case "treemap": return chart.Treemap("Files", new[] { new ChartHierarchyItem("One", "One", value: 50), new ChartHierarchyItem("Two", "Two", value: 30), new ChartHierarchyItem("Three", "Three", value: 20) });
+            case "sunburst": return chart.Sunburst("Files", new[] { new ChartHierarchyItem("root", "All"), new ChartHierarchyItem("One", "One", "root", 50), new ChartHierarchyItem("Two", "Two", "root", 30), new ChartHierarchyItem("Three", "Three", "root", 20) });
+            case "tree": return chart.Tree("Org", new[] { new ChartNode("a", "A"), new ChartNode("b", "B"), new ChartNode("c", "C") }, new[] { new ChartTreeLink("a", "b"), new ChartTreeLink("a", "c") });
+            case "sankey": return chart.Sankey("Flow", new[] { new ChartNode("a", "A"), new ChartNode("b", "B"), new ChartNode("c", "C") }, new[] { new ChartFlowLink("l1", "a", "b", 5), new ChartFlowLink("l2", "c", "b", 2) });
+            case "chord": return chart.Chord("Flow", new[] { new ChartNode("a", "A"), new ChartNode("b", "B"), new ChartNode("c", "C") }, new[] { new ChartFlowLink("l1", "a", "b", 5), new ChartFlowLink("l2", "c", "b", 2) });
+            case "funnel": return chart.XLabels("A", "B", "C").Funnel("Steps", Points(100, 70, 40));
+            case "pyramid": return chart.XLabels("A", "B", "C").Pyramid("Steps", Points(100, 70, 40));
+            case "word-cloud": return chart.WordCloud("Words", new[] { new ChartWordCloudItem("charts", 9), new ChartWordCloudItem("tokens", 5), new ChartWordCloudItem("roles", 3) });
+            case "heatmap": return chart.XLabels("A", "B", "C").HeatmapRow("R1", new[] { 0d, 3, 7 }).HeatmapRow("R2", new[] { 5d, 1, 2 });
+            case "calendar": return chart.CalendarHeatmap("Days", Enumerable.Range(0, 40).Select(i => new ChartCalendarHeatmapItem(start.AddDays(i), i % 5)).ToArray());
             case "state-timeline":
                 var states = VisualTheme.Graphite().Resolve(mode).Status.OperationalStateCategories().ToArray();
-                return chart.StateCategories(states).AddStateTimelineLane("DC01", new[] {
+                return chart.StateCategories(states).StateTimelineLane("DC01", new[] {
                     new ChartStateTimelineSegment(start, start.AddHours(6), "up"), new ChartStateTimelineSegment(start.AddHours(6), start.AddHours(8), "down") });
-            case "gantt": return chart.AddGanttTask("Build", start, start.AddDays(3), 0.5).AddGanttTask("Ship", start.AddDays(3), start.AddDays(5));
-            case "timeline": return chart.AddTimelineItem("Preview", start, start.AddDays(10)).AddTimelineItem("GA", start.AddDays(10), start.AddDays(30));
+            case "gantt": return chart.GanttTask("Build", start, start.AddDays(3), 0.5).GanttTask("Ship", start.AddDays(3), start.AddDays(5));
+            case "timeline": return chart.TimelineItem("Preview", start, start.AddDays(10)).TimelineItem("GA", start.AddDays(10), start.AddDays(30));
             default: throw new ArgumentOutOfRangeException(nameof(family));
         }
     }

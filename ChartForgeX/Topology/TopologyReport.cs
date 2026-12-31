@@ -127,7 +127,7 @@ public static partial class TopologyChartExtensions {
             if (page == null || page.Nodes.Count >= options.MaximumNodesPerPage ||
                 (page.Nodes.Count > 0 && pageEdgeCount + addedEdges > options.MaximumEdgesPerPage) || (y + node.Height > options.PageHeight - margin && page.Nodes.Count > 0)) {
                 string pageSuffix = " — " + (pages.Count + 1).ToString(CultureInfo.InvariantCulture);
-                page = TopologyChart.Create().Id((chart.Id ?? "topology") + "-page-" + (pages.Count + 1).ToString(CultureInfo.InvariantCulture))
+                page = new TopologyChart().Id((chart.Id ?? "topology") + "-page-" + (pages.Count + 1).ToString(CultureInfo.InvariantCulture))
                     .Title(VisualArtifactInterchangeMapping.BoundedGeneratedText(source.Title!, pageSuffix))
                     .Viewport(new TopologyViewport(options.PageWidth, options.PageHeight, margin));
                 page.Theme = source.Theme; page.ThemeMode = source.ThemeMode;
@@ -174,7 +174,7 @@ public static partial class TopologyChartExtensions {
 
     private static TopologyChart BuildReportOverview(TopologyChart source, List<TopologyChart> pages,
         List<TopologyReportLink> links, TopologyReportOptions options) {
-        var overview = TopologyChart.Create().Id((source.Id ?? "topology") + "-overview")
+        var overview = new TopologyChart().Id((source.Id ?? "topology") + "-overview")
             .Title(source.Title ?? source.Labels.UntitledReport)
             .Subtitle(source.Nodes.Count.ToString(CultureInfo.InvariantCulture) + " objects across " + pages.Count.ToString(CultureInfo.InvariantCulture) + " detail pages")
             .Viewport(new TopologyViewport(options.PageWidth, options.PageHeight))
@@ -186,13 +186,12 @@ public static partial class TopologyChartExtensions {
         overview.Accessibility.IsDecorative = source.Accessibility.IsDecorative;
         overview.Labels = source.Labels.Clone();
         for (int i = 0; i < pages.Count; i++) {
-            overview.AddAutoNode(ReportPageNodeId(i + 1, pages.Count), "Page " + (i + 1).ToString(CultureInfo.InvariantCulture),
-                subtitle: pages[i].Nodes.Count.ToString(CultureInfo.InvariantCulture) + " objects", width: 160, height: 72);
+            overview.Node(ReportPageNodeId(i + 1, pages.Count), "Page " + (i + 1).ToString(CultureInfo.InvariantCulture), n => n.Subtitle(pages[i].Nodes.Count.ToString(CultureInfo.InvariantCulture) + " objects").Width(160).Height(72));
         }
         foreach (var group in links.GroupBy(link => (SourcePage: Math.Min(link.SourcePage, link.TargetPage), TargetPage: Math.Max(link.SourcePage, link.TargetPage)))) {
             string from = ReportPageNodeId(group.Key.SourcePage, pages.Count);
             string to = ReportPageNodeId(group.Key.TargetPage, pages.Count);
-            overview.AddEdge(from + "-" + to, from, to, group.Count().ToString(CultureInfo.InvariantCulture) + " relationships");
+            overview.Edge(from + "-" + to, from, to, group.Count().ToString(CultureInfo.InvariantCulture) + " relationships");
         }
         return overview;
     }

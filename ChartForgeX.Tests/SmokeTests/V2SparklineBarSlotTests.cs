@@ -72,7 +72,7 @@ public sealed class V2SparklineBarSlotTests {
     public void CanvasBarEmbeddingAlsoReservesMissingSlotsWithoutMovingNeighbours(double?[] slots) {
         var tile = new VisualCanvasInfoTileLayer(20, 20, 500, 150, "CPU", "Load", "2")
             .Sparkline(new SparklineData(slots, 0, 4), SparklineStyle.Bars);
-        var canvas = VisualCanvas.Create(560, 210).AddLayer(tile);
+        var canvas = new VisualCanvas(560, 210).Layer(tile);
         XElement MiniChart() => Assert.Single(XDocument.Parse(canvas.ToSvg()).Descendants(),
             element => (string?)element.Attribute("data-cfx-role") == "visual-canvas-info-tile-mini-chart");
         var sparse = MiniChart().Elements().Where(element => element.Name.LocalName == "rect").Skip(1).ToArray();
@@ -91,7 +91,7 @@ public sealed class V2SparklineBarSlotTests {
         var slots = new double?[10000]; slots[0] = 2; slots[slots.Length - 1] = 2;
         var tile = new VisualCanvasInfoTileLayer(20, 20, 500, 150, "CPU", "Load", "2")
             .Sparkline(new SparklineData(slots, 0, 4), SparklineStyle.Bars);
-        var canvas = VisualCanvas.Create(560, 210).AddLayer(tile);
+        var canvas = new VisualCanvas(560, 210).Layer(tile);
         var group = Assert.Single(XDocument.Parse(canvas.ToSvg()).Descendants(),
             element => (string?)element.Attribute("data-cfx-role") == "visual-canvas-info-tile-mini-chart");
         var rectangles = group.Elements().Where(element => element.Name.LocalName == "rect").ToArray();

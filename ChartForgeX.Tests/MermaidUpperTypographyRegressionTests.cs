@@ -17,12 +17,12 @@ public sealed class MermaidUpperTypographyRegressionTests {
     [InlineData(true, 3)]
     public async Task NativeVennLongSetAndRegionCaptionsShareMeasuredSpace(bool dark, int count) {
         var theme = VisualTheme.Graphite().WithFontFamily("Arial"); theme = theme.Configure(builder => { builder.Typography = new VisualTypography(family: builder.Typography.Family, titleSize: builder.Typography.TitleSize, subtitleSize: builder.Typography.SubtitleSize, axisSize: builder.Typography.AxisSize, legendSize: builder.Typography.LegendSize, dataLabelSize: 256, axisTitleSize: builder.Typography.AxisTitleSize, scalarValueSize: builder.Typography.ScalarValueSize, centerValueSize: builder.Typography.CenterValueSize, monospaceFamily: builder.Typography.MonospaceFamily); });
-        var block = VennDiagramBlock.Create().Size(320, 460).Theme(theme).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
-            .AddSet("A", "A collection", 60).AddSet("B", "B collection", 55)
-            .AddIntersection(new[] { "A", "B" }, "Both", 18).AddText(new[] { "A" }, "note", "Data");
+        var block = new VennDiagramBlock().Size(320, 460).Theme(theme).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
+            .Set("A", "A collection", 60).Set("B", "B collection", 55)
+            .Intersection(new[] { "A", "B" }, "Both", 18).Text(new[] { "A" }, "note", "Data");
         var expected = new List<string> { "A collection", "B collection", "Both", "Data" };
         if (count == 3) {
-            block.AddSet("C", "C collection", 40).AddIntersection(new[] { "A", "B", "C" }, "All", 10);
+            block.Set("C", "C collection", 40).Intersection(new[] { "A", "B", "C" }, "All", 10);
             expected.AddRange(new[] { "C collection", "All" });
         }
         var svg = block.ToSvg(); var png = block.ToPng();

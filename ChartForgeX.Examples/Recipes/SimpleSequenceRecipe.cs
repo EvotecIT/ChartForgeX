@@ -7,10 +7,10 @@ public static class SimpleSequenceRecipe {
         if (variant is not ("wide" or "feasibility"))
             throw new ArgumentOutOfRangeException(nameof(variant), variant, "Use wide or feasibility.");
 
-        return SequenceArtifact.Create("session").Width(600).Height(375)
-            .AddParticipant("client", "Client")
-            .AddParticipant("server", "Server")
-            .AddMessage("client", "server", "Request\npayload")
-            .AddMessage("server", "client", "Response", SequenceArtifactMessageLineStyle.Dashed, SequenceArtifactMessageKind.Return);
+        return new SequenceArtifact("session").Width(600).Height(375)
+            .Participant("client", "Client")
+            .Participant("server", "Server")
+            .Message("client", "server", "Request\npayload")
+            .Message("server", "client", "Response", SequenceArtifactMessageLineStyle.Dashed, SequenceArtifactMessageKind.Return);
     }
 }

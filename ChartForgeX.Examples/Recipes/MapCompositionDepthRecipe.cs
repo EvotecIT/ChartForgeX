@@ -11,11 +11,11 @@ public static class MapCompositionDepthRecipe {
             var east = new ChartMapDefinition("east-plan", "East plan", new ChartRect(200, 200, 100, 100), new[] {
                 new ChartMapRegion("E", "East work area", "M200 200H300V300H200Z")
             });
-            return Chart.Create().Size(width, 520).Theme(VisualTheme.Graphite()).ThemeMode(mode).Title("Two work areas, one coordinate frame")
+            return new Chart().Size(width, 520).Theme(VisualTheme.Graphite()).ThemeMode(mode).Title("Two work areas, one coordinate frame")
                 .Subtitle("Independent values and keys; shared authored plan coordinates").Legend().Map(m => m.ShowLabels())
-                .AddSeries(ChartSeries.CreateRegionMap(new ChartSeriesId("west"), "West coverage", west, new[] { new ChartRegionMapItem("W", 82) })
+                .Series(ChartSeries.CreateRegionMap(new ChartSeriesId("west"), "West coverage", west, new[] { new ChartRegionMapItem("W", 82) })
                     .ColorScale(ChartColorScale.Sequential(ChartColor.FromHex("#DBEAFE"), ChartColor.FromHex("#2563EB")).WithValueRange(0, 100)))
-                .AddSeries(ChartSeries.CreateRegionMap(new ChartSeriesId("east"), "East coverage", east, new[] { new ChartRegionMapItem("E", 64) })
+                .Series(ChartSeries.CreateRegionMap(new ChartSeriesId("east"), "East coverage", east, new[] { new ChartRegionMapItem("E", 64) })
                     .ColorScale(ChartColorScale.Sequential(ChartColor.FromHex("#CCFBF1"), ChartColor.FromHex("#0D9488")).WithValueRange(0, 100)));
         }
         var region = new ChartMapDefinition("service-zones", "Service zones", new ChartRect(-10, -65, 40, 30), new[] {
@@ -31,9 +31,9 @@ public static class MapCompositionDepthRecipe {
             .ColorScale(ChartColorScale.Sequential(ChartColor.FromHex("#CCFBF1"), ChartColor.FromHex("#0D9488")).WithValueRange(-10, 30))
             .ReplaceMapConnectors(new[] { new ChartMapConnector("Depot route", -3.7, 40.4, 21, 52.2)
                 .WithFeature(new ChartMapFeature("route-1", "{\"service\":\"regional\",\"active\":true}")) });
-        var chart = Chart.Create().Size(width, 600).Theme(VisualTheme.Graphite()).ThemeMode(mode).Legend().Map(m => m.ShowLabels()).DataLabels()
+        var chart = new Chart().Size(width, 600).Theme(VisualTheme.Graphite()).ThemeMode(mode).Legend().Map(m => m.ShowLabels()).DataLabels()
             .Title("Geographic service zones and tile summary").Subtitle("The tile inset is an independent layout, not a geographic overlay")
-            .AddSeries(coverage).AddSeries(depots);
+            .Series(coverage).Series(depots);
         var tiles = new ChartTileMapDefinition("service-summary", "Service summary", new[] {
             new ChartTileMapRegion("W", "West", 0, 0), new ChartTileMapRegion("C", "Central", 1, 0), new ChartTileMapRegion("N", "North", 2, 0)
         });
@@ -42,7 +42,7 @@ public static class MapCompositionDepthRecipe {
         }).MapInset(new ChartRect(.02, .73, .48, .24))
             .ColorScale(ChartColorScale.Sequential(ChartColor.FromHex("#FEF3C7"), ChartColor.FromHex("#D97706")).WithValueRange(0, 100));
         inset.ColorDimension(options => { options.Name = "Tile coverage"; options.ValueFormat = ChartValueFormat.Number("0 '%'", CultureInfo.InvariantCulture); });
-        chart.AddSeries(inset);
+        chart.Series(inset);
         var depot = chart.Series[1];
         depot.UpdateMapPoint(0, depot.MapPoints[0].WithFeature(new ChartMapFeature("depot-madrid", "{\"operator\":\"Example Logistics\",\"priority\":2,\"active\":true}")));
         return chart;

@@ -22,21 +22,21 @@ public sealed partial class StandaloneAdapterLifecycleBrowserTests {
         var secondary = "Secondary evidence " + string.Concat(Enumerable.Repeat("UnabridgedCaption_", 12));
         var badge = "Badge " + string.Concat(Enumerable.Repeat("Contribution_", 8));
         var caption = "Relationship " + new string('W', 110);
-        var graph = GraphScene.Create("print-detail-bounds", "Complete printed details");
-        graph.AddNode("boundary", singleton ? label : "Boundary", node => {
+        var graph = new GraphScene("print-detail-bounds", "Complete printed details");
+        graph.Node("boundary", singleton ? label : "Boundary", node => {
             node.Fixed = true; node.X = 100; node.Y = 100; node.Size = 16;
             if (singleton) { node.SecondaryLabel = secondary; node.BadgeText = badge; }
         });
         if (!singleton) {
-            graph.AddNode("peer", "Peer", node => { node.Fixed = true; node.X = 300; node.Y = 100; node.Size = 16; });
-            graph.AddEdge("caption", "boundary", "peer", caption, edge => edge.Directed = true);
+            graph.Node("peer", "Peer", node => { node.Fixed = true; node.X = 300; node.Y = 100; node.Size = 16; });
+            graph.Edge("caption", "boundary", "peer", caption, edge => edge.Directed = true);
         }
         graph.Options.Features = GraphSceneFeatures.Selection | GraphSceneFeatures.Viewport | GraphSceneFeatures.Export;
         if (backend != HtmlGraphRenderBackend.Svg) {
             graph.Options.Features |= GraphSceneFeatures.LevelOfDetail;
             graph.Options.LevelOfDetail.CanvasPreferredNodeThreshold = 1;
         }
-        await using var session = await OpenAsync(Instrument(graph.ToGraphExplorerHtmlPage(options => {
+        await using var session = await OpenAsync(Instrument(graph.ToGraphExplorerHtml(options => {
             options.RenderBackend = backend; options.ThemeMode = dark ? ThemeMode.Dark : ThemeMode.Light;
             options.PersistThemePreference = false; options.FillAvailableHeight = true;
         })), width, 720);

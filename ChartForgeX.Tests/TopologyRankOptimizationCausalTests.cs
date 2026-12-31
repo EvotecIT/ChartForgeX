@@ -27,9 +27,9 @@ public sealed class TopologyRankOptimizationCausalTests {
     }
     internal static string Source(string direction)=>"---\nconfig:\n  swimlane:\n    optimizeRanksByCrossings: true\n    automaticLaneOrdering: false\n    lineHops: false\n---\nswimlane-beta "+direction+"\nA[Accept] --> D[Deliver]\nB[Build] --> C[Check]\nE[Existing rank anchor]";
     internal static TopologyChart Chart(TopologyLayoutDirection direction,TopologyLayoutMode mode) {
-        var chart=TopologyChart.Create().Title("").Viewport(new TopologyViewport(1100, 900, 24)).LayoutMode(mode).LayoutDirection(direction);
-        foreach(var id in new[]{"A","B","C","D","E"})chart.AddAutoNode(id,id,width:120,height:56);
-        chart.AddEdge("ad","A","D").AddEdge("bc","B","C");SetMinima(chart);return chart;
+        var chart=new TopologyChart().Title("").Viewport(new TopologyViewport(1100, 900, 24)).LayoutMode(mode).LayoutDirection(direction);
+        foreach(var id in new[]{"A","B","C","D","E"})chart.Node(id, id, n => n.Width(120).Height(56));
+        chart.Edge("ad", "A", "D").Edge("bc", "B", "C");SetMinima(chart);return chart;
     }
     internal static void SetMinima(TopologyChart chart) {
         foreach(var node in chart.Nodes){node.Metadata["layer"]=node.Id is "A" or "B"?"0":node.Id=="E"?"2":"1";node.DisplayMode=TopologyNodeDisplayMode.Card;node.PreserveDisplayModeSize=true;}

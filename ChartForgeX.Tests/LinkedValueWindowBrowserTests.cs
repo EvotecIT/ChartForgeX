@@ -84,9 +84,9 @@ public sealed class LinkedValueWindowBrowserTests {
         if (!Enabled) return;
         var lines = Lines(60); var bars = Bars(80);
         if (horizontal) {
-            lines = Chart.Create().Size(680, 340).XAxis(x => x.Bounds(0, 60)).AddLine("Lines", Points(Low));
+            lines = new Chart().Size(680, 340).XAxis(x => x.Bounds(0, 60)).Line("Lines", Points(Low));
             lines.Options.Lines.Orientation = ChartOrientation.Horizontal;
-            bars = Chart.Create().Size(680, 340).XAxis(x => x.Bounds(0, 80)).AddHorizontalBar("Bars", Points(High));
+            bars = new Chart().Size(680, 340).XAxis(x => x.Bounds(0, 80)).HorizontalBar("Bars", Points(High));
         }
         await using var session = fromBars ? await OpenPairAsync(bars, lines, runtime) : await OpenPairAsync(lines, bars, runtime);
         var page = session.Page; var category = horizontal ? "y" : "x";
@@ -131,7 +131,7 @@ public sealed class LinkedValueWindowBrowserTests {
     [BrowserFact]
     public async Task AValueAxisFittedToTheRemainingSeriesIsNotSharedAsAZoom() {
         if (!Enabled) return;
-        await using var session = await OpenPairAsync(Lines(80).AddLine("Large", Points(70, 75, 78, 71, 79, 74, 72, 76)), Bars(80), HtmlChartRuntime.Standalone);
+        await using var session = await OpenPairAsync(Lines(80).Line("Large", Points(70, 75, 78, 71, 79, 74, 72, 76)), Bars(80), HtmlChartRuntime.Standalone);
         var page = session.Page;
         await page.EvaluateAsync("()=>roots[0].querySelector('[data-cfx-role=legend-item][data-cfx-series=\"1\"]').dispatchEvent(new MouseEvent('click',{bubbles:true}))");
         await page.WaitForFunctionAsync("()=>span(0,'y')<79");
@@ -215,8 +215,8 @@ public sealed class LinkedValueWindowBrowserTests {
     [BrowserFact]
     public async Task PanningAFullLogarithmicAxisKeepsTheLinkedChartsFit() {
         if (!Enabled) return;
-        Chart Logarithmic() => Chart.Create().Size(680, 340).YAxis(y => y.Scale(ChartScaleKind.Logarithmic).Bounds(2, 90))
-            .AddLine("Low", Points(7, 20, 33, 38, 41, 25, 27, 32)).AddLine("High", Points(52, 67, 60, 76, 64, 61, 55, 70));
+        Chart Logarithmic() => new Chart().Size(680, 340).YAxis(y => y.Scale(ChartScaleKind.Logarithmic).Bounds(2, 90))
+            .Line("Low", Points(7, 20, 33, 38, 41, 25, 27, 32)).Line("High", Points(52, 67, 60, 76, 64, 61, 55, 70));
         await using var session = await OpenPairAsync(Logarithmic(), Logarithmic(), HtmlChartRuntime.Standalone);
         var page = session.Page;
         await ToggleHighAsync(page, 1);
@@ -244,7 +244,7 @@ public sealed class LinkedValueWindowBrowserTests {
     }
 
     private static async Task<HtmlTinkerX.HtmlBrowserSession> OpenPairAsync(Chart first, Chart second, HtmlChartRuntime runtime) {
-        var session = await OpenAsync(new[] { first, second }.ToInteractiveHtmlDashboardPage(options => {
+        var session = await OpenAsync(new[] { first, second }.ToInteractiveHtmlDashboard(options => {
             options.Runtime = runtime; options.Columns = 1; options.Interaction.GroupName = "linked-values";
             options.Interaction.Features = Enum.GetValues<ChartInteractionFeatures>().Aggregate((all, feature) => all | feature);
         }), 980, 1400);
@@ -303,16 +303,16 @@ public sealed class LinkedValueWindowBrowserTests {
     }
 
     private static Chart Fitted(bool horizontal, bool low) {
-        var chart = Chart.Create().Size(680, 340);
+        var chart = new Chart().Size(680, 340);
         chart = horizontal ? chart.XAxis(x => x.Bounds(0, 80)) : chart.YAxis(y => y.Bounds(0, 80));
-        if (low) chart = chart.AddLine("Low", Points(7, 20, 33, 38, 41, 25, 27, 32));
-        chart = chart.AddLine("High", Points(52, 67, 60, 76, 64, 61, 55, 70));
+        if (low) chart = chart.Line("Low", Points(7, 20, 33, 38, 41, 25, 27, 32));
+        chart = chart.Line("High", Points(52, 67, 60, 76, 64, 61, 55, 70));
         if (horizontal) chart.Options.Lines.Orientation = ChartOrientation.Horizontal;
         return chart;
     }
 
-    private static Chart Lines(double top) => Frame(top).AddLine("Lines", Points(Low));
-    private static Chart Bars(double top) => Frame(top).AddBar("Bars", Points(High));
-    private static Chart Frame(double top) => Chart.Create().Size(680, 340).YAxis(y => y.Bounds(0, top));
+    private static Chart Lines(double top) => Frame(top).Line("Lines", Points(Low));
+    private static Chart Bars(double top) => Frame(top).Bar("Bars", Points(High));
+    private static Chart Frame(double top) => new Chart().Size(680, 340).YAxis(y => y.Bounds(0, top));
     private static ChartPoint[] Points(params double[] values) => values.Select((value, index) => new ChartPoint(index + 1, value)).ToArray();
 }

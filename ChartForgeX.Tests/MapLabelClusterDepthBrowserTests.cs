@@ -21,7 +21,7 @@ public sealed class MapLabelClusterDepthBrowserTests {
     public async Task DerivedCountSelectionExposesContributorsWhileRawClusteredSourcesStayNonTargetable(int width, ThemeMode mode) {
         if (!Enabled) return;
         var chart = MapNavigationDepthRecipe.Create(width == 390 ? "compact" : "wide", mode);
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(Options), width + 24, 900);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(Options), width + 24, 900);
         var page = session.Page; var errors = new List<string>(); page.PageError += (_, error) => errors.Add(error);
         await page.EvaluateAsync("() => { window.mapDepth = ChartForgeXCharts.get(document.querySelector('.cfx-interactive-chart')); }");
         var cluster = page.Locator("[data-cfx-role='dotted-map-cluster-source']"); Assert.Equal(1, await cluster.CountAsync());

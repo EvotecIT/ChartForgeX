@@ -12,11 +12,11 @@ public sealed class InteractiveStableSeriesIdentityBrowserTests {
         if (!Enabled) return;
         var numeric = ChartSeries.CreateLine(new ChartSeriesId("0"), "Reading", new[] { new ChartPoint(1, 5), new ChartPoint(2, 8) });
         var other = ChartSeries.CreateLine(new ChartSeriesId("other"), "0", new[] { new ChartPoint(1, 2), new ChartPoint(2, 3) });
-        var chart = Chart.Create().Size(600, 360).AddSeries(numeric).AddSeries(other).MoveSeries(numeric, 1);
-        var html = chart.ToInteractiveHtmlPage(options => {
-            options.Interaction.AddScenario("numeric-id", "Numeric ID", scenario => scenario
-                .AddSeriesStep(numeric.Id, "Typed ID")
-                .AddSeriesStep("0", "String ID"));
+        var chart = new Chart().Size(600, 360).Series(numeric).Series(other).MoveSeries(numeric, 1);
+        var html = chart.ToInteractiveHtml(options => {
+            options.Interaction.Scenario("numeric-id", "Numeric ID", scenario => scenario
+                .SeriesStep(numeric.Id, "Typed ID")
+                .SeriesStep("0", "String ID"));
         });
         await using var session = await OpenAsync(html, 700, 700);
         var page = session.Page;
@@ -37,19 +37,19 @@ public sealed class InteractiveStableSeriesIdentityBrowserTests {
     [InlineData(false)]
     public async Task ExplicitSourceIdsSynchronizeAcrossNamesAndOrderingWhileAutomaticIdsStayLocal(bool explicitIds) {
         if (!Enabled) return;
-        var first = Chart.Create().Size(500, 300).Title("Source").Legend(l => l.ShowPoints());
-        var second = Chart.Create().Size(500, 300).Title("Peer").Legend(l => l.ShowPoints());
+        var first = new Chart().Size(500, 300).Title("Source").Legend(l => l.ShowPoints());
+        var second = new Chart().Size(500, 300).Title("Peer").Legend(l => l.ShowPoints());
         var points = new[] { new ChartPoint(1, 5), new ChartPoint(2, 8) };
         if (explicitIds) {
-            first.AddSeries(ChartSeries.CreateScatter(new ChartSeriesId("readings"), "Reading", points));
-            second.AddSeries(ChartSeries.CreateScatter(new ChartSeriesId("readings"), "Localized reading", System.Linq.Enumerable.Reverse(points)));
+            first.Series(ChartSeries.CreateScatter(new ChartSeriesId("readings"), "Reading", points));
+            second.Series(ChartSeries.CreateScatter(new ChartSeriesId("readings"), "Localized reading", System.Linq.Enumerable.Reverse(points)));
         } else {
-            first.AddScatter("Reading", points);
-            second.AddScatter("Localized reading", System.Linq.Enumerable.Reverse(points));
+            first.Scatter("Reading", points);
+            second.Scatter("Localized reading", System.Linq.Enumerable.Reverse(points));
         }
         first.Series[0].ObservationId(0, new ChartObservationId("north")).ObservationId(1, new ChartObservationId("south"));
         second.Series[0].ObservationId(0, new ChartObservationId("south")).ObservationId(1, new ChartObservationId("north"));
-        var html = new[] { first, second }.ToInteractiveHtmlDashboardPage(options => {
+        var html = new[] { first, second }.ToInteractiveHtmlDashboard(options => {
             options.Columns = 1;
             options.Interaction.Features = ChartInteractionFeatures.Tooltips | ChartInteractionFeatures.Selection
                 | ChartInteractionFeatures.KeyboardNavigation | ChartInteractionFeatures.SynchronizedCharts;

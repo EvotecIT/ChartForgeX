@@ -12,8 +12,8 @@ namespace ChartForgeX.Tests;
 public sealed class GanttStyledGuideBoundaryTests {
     [Fact]
     public void OversizedCurrentTimeGuideKeepsTheNarrowReferenceAndTaskProjection() {
-        var chart = Chart.Create().Size(640, 360).Legend(false).AddGanttTask("Task", 1, 4)
-            .Gantt(g => g.Today(2.5)).AddVerticalLine(1, "");
+        var chart = new Chart().Size(640, 360).Legend(false).GanttTask("Task", 1, 4)
+            .Gantt(g => g.Today(2.5)).VerticalLine(1, "");
         chart.Options.Gantt.TodayStyle = new ChartStrokeStyle(width: 0);
         chart.Annotations[0].StrokeStyle = new ChartStrokeStyle(width: 20);
         var control = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
@@ -31,10 +31,10 @@ public sealed class GanttStyledGuideBoundaryTests {
     [InlineData(true)]
     public async Task CenteredGuideThatAlreadyFitsDoesNotCompressTasks(bool lanes) {
         var start = new DateTime(2026, 1, 2);
-        var chart = Chart.Create().Size(640, 360).Legend(false).GanttToday(start.AddDays(1.5));
+        var chart = new Chart().Size(640, 360).Legend(false).GanttToday(start.AddDays(1.5));
         if (lanes) chart.StateCategories(new ChartStateCategory("work", "Work", ChartColor.FromHex("#3291CC")))
-            .AddGanttLane("Task", new[] { new ChartGanttLaneItem(start, start.AddDays(3), "work") });
-        else chart.AddGanttTask("Task", start, start.AddDays(3));
+            .GanttLane("Task", new[] { new ChartGanttLaneItem(start, start.AddDays(3), "work") });
+        else chart.GanttTask("Task", start, start.AddDays(3));
         chart.Options.Gantt.TodayStyle = new ChartStrokeStyle(width: 2);
         var control = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         var axis = Assert.Single(control.Scene.Nodes.OfType<VisualSceneLine>(), node => node.Role == "schedule-axis");
@@ -54,8 +54,8 @@ public sealed class GanttStyledGuideBoundaryTests {
 
     [Fact]
     public void OppositeReferenceReservationsKeepEachGuidesOwnWidthInsideThePlot() {
-        var chart = Chart.Create().Size(320, 360).Legend(false).AddGanttTask("Task", 1, 4)
-            .Gantt(g => g.Today(1.001)).AddVerticalLine(3.999, "");
+        var chart = new Chart().Size(320, 360).Legend(false).GanttTask("Task", 1, 4)
+            .Gantt(g => g.Today(1.001)).VerticalLine(3.999, "");
         chart.Options.Gantt.TodayStyle = new ChartStrokeStyle(width: 20);
         chart.Annotations[0].StrokeStyle = new ChartStrokeStyle(width: 50);
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
@@ -79,14 +79,14 @@ public sealed class GanttStyledGuideBoundaryTests {
     public async Task NearBoundaryScheduleGuidesKeepTheirCompletePaintedWidth(int family, bool maximum) {
         var start = new DateTime(2026, 1, 2); var end = start.AddDays(3);
         var value = (maximum ? end.AddDays(-.001) : start.AddDays(.001)).ToOADate();
-        var chart = Chart.Create().Size(320, 360).Legend(false);
+        var chart = new Chart().Size(320, 360).Legend(false);
         if (family == 1) chart.StateCategories(new ChartStateCategory("work", "Work", ChartColor.FromHex("#3291CC")))
-            .AddGanttLane("Task", new[] { new ChartGanttLaneItem(start, end, "work") });
-        else if (family == 3) chart.AddTimelineItem("Task", start, end);
-        else chart.AddGanttTask("Task", start, end);
+            .GanttLane("Task", new[] { new ChartGanttLaneItem(start, end, "work") });
+        else if (family == 3) chart.TimelineItem("Task", start, end);
+        else chart.GanttTask("Task", start, end);
         var style = new ChartStrokeStyle(ChartColor.FromHex("#FF00FF"), 20, dash: Array.Empty<double>());
         if (family < 2) { chart.Gantt(g => g.Today(value)); chart.Options.Gantt.TodayStyle = style; }
-        else { chart.AddVerticalLine(value, ""); chart.Annotations[0].StrokeStyle = style; }
+        else { chart.VerticalLine(value, ""); chart.Annotations[0].StrokeStyle = style; }
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         var axis = Assert.Single(prepared.Scene.Nodes.OfType<VisualSceneLine>(), node => node.Role == "schedule-axis");
         var coordinate = family < 2
@@ -113,10 +113,10 @@ public sealed class GanttStyledGuideBoundaryTests {
     [InlineData(true, 2)]
     public void InvisibleCurrentTimeGuidesDoNotCompressTaskGeometry(bool lanes, int hiddenBy) {
         var start = new DateTime(2026, 1, 2);
-        var chart = Chart.Create().Size(320, 360).Legend(false).GanttToday(start.AddDays(-1));
+        var chart = new Chart().Size(320, 360).Legend(false).GanttToday(start.AddDays(-1));
         if (lanes) chart.StateCategories(new ChartStateCategory("work", "Work", ChartColor.FromHex("#3291CC")))
-            .AddGanttLane("Task", new[] { new ChartGanttLaneItem(start, start.AddDays(3), "work") });
-        else chart.AddGanttTask("Task", start, start.AddDays(3));
+            .GanttLane("Task", new[] { new ChartGanttLaneItem(start, start.AddDays(3), "work") });
+        else chart.GanttTask("Task", start, start.AddDays(3));
         chart.Options.Gantt.TodayStyle = new ChartStrokeStyle(width: 0);
         var control = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         chart.Options.Gantt.TodayStyle = new ChartStrokeStyle(hiddenBy == 0 ? ChartColor.Transparent : null,
@@ -130,7 +130,7 @@ public sealed class GanttStyledGuideBoundaryTests {
     [InlineData(1)]
     [InlineData(2)]
     public void InvisibleReferenceAnnotationsDoNotCompressTaskGeometry(int hiddenBy) {
-        var chart = Chart.Create().Size(320, 360).Legend(false).AddGanttTask("Task", 1, 4).AddVerticalLine(0, "Reference");
+        var chart = new Chart().Size(320, 360).Legend(false).GanttTask("Task", 1, 4).VerticalLine(0, "Reference");
         chart.Annotations[0].StrokeStyle = new ChartStrokeStyle(width: 0);
         var control = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         chart.Annotations[0].StrokeStyle = new ChartStrokeStyle(hiddenBy == 0 ? ChartColor.Transparent : null,
@@ -153,7 +153,7 @@ public sealed class GanttStyledGuideBoundaryTests {
 
     [Fact]
     public void MaximumNativeReferenceStyleStillPaintsRasterInk() {
-        var chart = Chart.Create().Size(320, 360).Legend(false).Gantt(g => g.Today(2)).AddGanttTask("Task", 1, 4);
+        var chart = new Chart().Size(320, 360).Legend(false).Gantt(g => g.Today(2)).GanttTask("Task", 1, 4);
         chart.Options.Gantt.TodayStyle = new ChartStrokeStyle(ChartColor.FromHex("#FF00FF"), 1024, dash: new[] { 1024d, .25d });
         var pixels = chart.Prepare(VisualExportRequest.ForChart(chart).Context).ToRgbaImage().Pixels;
         Assert.Contains(Enumerable.Range(0, pixels.Length / 4), pixel => pixels[pixel * 4] == 255 && pixels[pixel * 4 + 1] == 0 && pixels[pixel * 4 + 2] == 255);
@@ -167,12 +167,12 @@ public sealed class GanttStyledGuideBoundaryTests {
     [InlineData(true, true)]
     public async Task WideCurrentTimeGuidesRemainInsideAutomaticClassicAndLaneWindows(bool lanes, bool after) {
         var start = new DateTime(2026, 1, 2);
-        var chart = Chart.Create().Size(320, 360).Legend(false).DataLabels(false)
+        var chart = new Chart().Size(320, 360).Legend(false).DataLabels(false)
             .Theme(VisualTheme.Graphite()).ThemeMode(after ? ThemeMode.Dark : ThemeMode.Light)
             .GanttToday(after ? start.AddDays(5) : start.AddDays(-1));
         if (lanes) chart.StateCategories(new ChartStateCategory("work", "Work", ChartColor.FromHex("#3291CC")))
-            .AddGanttLane("Task", new[] { new ChartGanttLaneItem(start, start.AddDays(3), "work") });
-        else chart.AddGanttTask("Task", start, start.AddDays(3));
+            .GanttLane("Task", new[] { new ChartGanttLaneItem(start, start.AddDays(3), "work") });
+        else chart.GanttTask("Task", start, start.AddDays(3));
         chart.Options.Gantt.TodayStyle = new ChartStrokeStyle(ChartColor.FromHex("#FF00FF"), 20, dash: new[] { 12d, 16d });
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         var guide = Assert.Single(prepared.Scene.Nodes.OfType<VisualSceneLine>(), line => line.Role == "gantt-now-line");
@@ -210,7 +210,7 @@ public sealed class GanttStyledGuideBoundaryTests {
     [InlineData(false)]
     [InlineData(true)]
     public void WideReferenceAnnotationsReserveTheirOwnWidthAtAutomaticWindowSides(bool after) {
-        var chart = Chart.Create().Legend(false).AddGanttTask("Task", 1, 4).AddVerticalLine(after ? 5 : 0, "Reference");
+        var chart = new Chart().Legend(false).GanttTask("Task", 1, 4).VerticalLine(after ? 5 : 0, "Reference");
         chart.Annotations[0].StrokeStyle = new ChartStrokeStyle(width: 20);
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         var line = Assert.Single(prepared.Scene.Nodes.OfType<VisualScenePath>(), path => path.Role == "annotation-line");

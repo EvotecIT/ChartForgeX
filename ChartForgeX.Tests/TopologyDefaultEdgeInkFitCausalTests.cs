@@ -11,9 +11,9 @@ public sealed class TopologyDefaultEdgeInkFitCausalTests {
     [Theory]
     [InlineData(false)] [InlineData(true)]
     public void ExistingDefaultLineLayersKeepTheirFittedNativeInkThroughPortableRestore(bool fit) {
-        var chart = TopologyChart.Create().Id("default-edge-ink-before").Viewport(new TopologyViewport(760, 440, 24)).LayoutMode(TopologyLayoutMode.Manual).Legend((TopologyLegend?)null)
-            .AddNode("a", "A", 50, 160, width: 150, height: 70).AddNode("b", "B", 540, 160, width: 150, height: 70)
-            .AddEdge("handoff", "a", "b", direction: VisualLinkDirection.None);
+        var chart = new TopologyChart().Id("default-edge-ink-before").Viewport(new TopologyViewport(760, 440, 24)).LayoutMode(TopologyLayoutMode.Manual).Legend((TopologyLegend?)null)
+            .Node("a", "A", 50, 160, n => n.Width(150).Height(70)).Node("b", "B", 540, 160, n => n.Width(150).Height(70))
+            .Edge("handoff", "a", "b", n => n.Direction(VisualLinkDirection.None));
         foreach (var node in chart.Nodes) { node.DisplayMode = TopologyNodeDisplayMode.Hidden; node.ShowStatusBadge = false; }
         chart.Edges[0].PathGeometry = new TopologyPathGeometry("M200 195L540 195"); chart.Edges[0].StrokeWidth = 2;
         chart.Edges[0].Status = TopologyHealthStatus.Healthy; chart.Edges[0].LineStyle = TopologyEdgeLineStyle.Solid;

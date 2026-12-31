@@ -17,7 +17,7 @@ public sealed partial class StandaloneAdapterLifecycleBrowserTests {
     public async Task GraphPrintHiddenExitRepaintsOnSameSizeRevealUnlessDisposed(HtmlGraphRenderBackend backend, bool disposeBeforeReveal) {
         if (!Enabled) return;
         var graph = GraphPrintRevealFixture(backend);
-        await using var session = await OpenAsync(Instrument(graph.ToGraphExplorerHtmlPage(options => {
+        await using var session = await OpenAsync(Instrument(graph.ToGraphExplorerHtml(options => {
             options.RenderBackend = backend; options.ThemeMode = ThemeMode.Light;
             options.PersistThemePreference = false; options.FillAvailableHeight = true;
         })), 980, 720);
@@ -131,7 +131,7 @@ public sealed partial class StandaloneAdapterLifecycleBrowserTests {
     public async Task GraphPrintHiddenExitKeepsNormalChangedSizeCameraPolicy(HtmlGraphRenderBackend backend, bool touchedCamera) {
         if (!Enabled) return;
         var graph = GraphPrintRevealFixture(backend);
-        await using var session = await OpenAsync(Instrument(graph.ToGraphExplorerHtmlPage(options => {
+        await using var session = await OpenAsync(Instrument(graph.ToGraphExplorerHtml(options => {
             options.RenderBackend = backend; options.ThemeMode = ThemeMode.Light;
             options.PersistThemePreference = false; options.FillAvailableHeight = true;
         })), 980, 720);
@@ -192,10 +192,10 @@ public sealed partial class StandaloneAdapterLifecycleBrowserTests {
     }
 
     private static GraphScene GraphPrintRevealFixture(HtmlGraphRenderBackend backend) {
-        var graph = GraphScene.Create("graph-print-hidden-exit", "Services");
+        var graph = new GraphScene("graph-print-hidden-exit", "Services");
         for (var index = 0; index < 3; index++) {
             var position = index;
-            graph.AddNode("n" + index, "Service " + index, node => {
+            graph.Node("n" + index, "Service " + index, node => {
                 node.Fixed = true; node.X = 100 + position * 150; node.Y = 100; node.Size = 16;
                 if (position == 1) node.Style.BackgroundColor = "#16a34a";
             });

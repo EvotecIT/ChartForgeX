@@ -5,7 +5,7 @@ public static class MermaidXYChartDepthRecipe {
         if (variant is not ("wide-vertical" or "compact-vertical" or "wide-horizontal" or "compact-horizontal"))
             throw new ArgumentOutOfRangeException(nameof(variant));
         var horizontal = variant.EndsWith("-horizontal", StringComparison.Ordinal);
-        var chart = Chart.Create().Title("Intake and completed work").Subtitle(string.Empty)
+        var chart = new Chart().Title("Intake and completed work").Subtitle(string.Empty)
             .Size(variant.StartsWith("compact-", StringComparison.Ordinal) ? 390 : 1100, 520)
             .Theme(VisualTheme.Graphite()).ThemeMode(mode).Legend();
         chart.Options.Lines.Orientation = horizontal ? ChartOrientation.Horizontal : ChartOrientation.Vertical;
@@ -18,9 +18,9 @@ public static class MermaidXYChartDepthRecipe {
         valueAxis.Min = 0; valueAxis.Max = 100;
         categoryAxis.ShowLine = true; valueAxis.ShowLine = true; categoryAxis.LabelAngle = 0;
         var intake = new[] { new ChartPoint(1, 18), new ChartPoint(2, 70), new ChartPoint(3, 44), new ChartPoint(4, 85) };
-        if (horizontal) chart.AddHorizontalBar("Intake", intake); else chart.AddBar("Intake", intake);
+        if (horizontal) chart.HorizontalBar("Intake", intake); else chart.Bar("Intake", intake);
         chart.Series[0].ShowDataLabels(false).DataLabelPlacement(ChartDataLabelPlacement.Outside);
-        chart.AddLine("Completed", new[] { new ChartPoint(1, 12), new ChartPoint(2, 60), new ChartPoint(3, 33), new ChartPoint(4, 75) });
+        chart.Line("Completed", new[] { new ChartPoint(1, 12), new ChartPoint(2, 60), new ChartPoint(3, 33), new ChartPoint(4, 75) });
         var line = chart.Series[1];
         var captions = new[] { "Opened", "", "Reviewed, ready", "Released" };
         for (var index = 0; index < captions.Length; index++) line.PointLabel(index, captions[index]);

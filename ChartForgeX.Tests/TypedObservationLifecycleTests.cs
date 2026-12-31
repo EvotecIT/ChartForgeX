@@ -37,7 +37,7 @@ public sealed class TypedObservationLifecycleTests {
 
     [Fact]
     public void AnEmptyCollectionOfRawBoxGroupsCanBeFilledWithoutInventingSamples() {
-        var chart = Chart.Create().AddBoxPlot("Raw", Array.Empty<ChartBoxPlotSampleGroup>());
+        var chart = new Chart().BoxPlot("Raw", Array.Empty<ChartBoxPlotSampleGroup>());
         var series = Assert.Single(chart.Series); var empty = chart.Prepare(Context());
         Assert.Empty(series.BoxPlotSourceGroups); Assert.Equal(0, series.SourcePointCount);
         Assert.DoesNotContain(empty.Scene.Nodes, node => node.Role == "point");
@@ -57,7 +57,7 @@ public sealed class TypedObservationLifecycleTests {
         Assert.Empty(series.Points); Assert.True(series.Points.IsReadOnly);
         Assert.Throws<NotSupportedException>(() => series.Points.Add(new ChartPoint(1, 2)));
         Assert.Throws<ArgumentException>(() => new ChartSeries(new ChartSeriesId("invalid"), "Invalid", kind, new[] { new ChartPoint(1, 2) }));
-        var chart = Chart.Create().AddSeries(series);
+        var chart = new Chart().Series(series);
         var prepared = chart.Prepare(Context());
         var point = Assert.Single(prepared.Scene.Nodes.OfType<VisualSceneGroup>(), node => node.Role == "point");
         Assert.Equal("1", point.Metadata["data-cfx-source-count"]);
@@ -73,7 +73,7 @@ public sealed class TypedObservationLifecycleTests {
         var series = Create(kind).ObservationId(0, new ChartObservationId("row-a"))
             .PointLabel(0, "Original label").PointColor(0, ChartColor.FromHex("#B34C89"));
         series.PointFillPattern(0, ChartFillPattern.Crosshatch);
-        var chart = Chart.Create().AddSeries(series);
+        var chart = new Chart().Series(series);
         var prepared = chart.Prepare(Context()); var svg = prepared.ToSvg(); var png = prepared.ToPng(new VisualRenderOptions(supersampling: 1));
         var id = series.Id;
         Update(series, 20);
@@ -104,7 +104,7 @@ public sealed class TypedObservationLifecycleTests {
     [Fact]
     public void RawBoxSamplesRemainIndependentUntilAnAuthoredSummaryReplacesTheirDerivation() {
         var samples = new[] { 8d, 2d, 6d, 4d };
-        var chart = Chart.Create().AddBoxPlot("Raw", 1, samples); var series = chart.Series[0];
+        var chart = new Chart().BoxPlot("Raw", 1, samples); var series = chart.Series[0];
         Assert.Equal(1, series.ObservationCount); Assert.Equal(4, series.SourcePointCount);
         var prepared = chart.Prepare(Context());
         var facts = Assert.Single(prepared.Scene.Nodes.OfType<VisualSceneGroup>(), node => node.Role == "point").Metadata;
@@ -120,7 +120,7 @@ public sealed class TypedObservationLifecycleTests {
     public void TypedRowSelectorsRunOnceAndRangeBreaksReachPreparedMetadata() {
         var rows = new[] { new { X = 1d, Low = 2d, High = 5d }, new { X = 2d, Low = 3d, High = 6d } };
         var calls = 0;
-        var chart = Chart.Create().AddRangeArea("Range", rows, row => { calls++; return new ChartRangeBand(row.X, row.Low, row.High, true); }, smooth: false);
+        var chart = new Chart().RangeArea("Range", rows, row => { calls++; return new ChartRangeBand(row.X, row.Low, row.High, true); }, smooth: false);
         Assert.Equal(2, calls); Assert.Equal(2, chart.Series[0].Ranges.Count);
         var prepared = chart.Prepare(Context());
         Assert.Equal(2, calls);
@@ -129,18 +129,18 @@ public sealed class TypedObservationLifecycleTests {
 
     private static VisualRenderContext Context() => new(new VisualLayoutOptions(new VisualSize(320, 240)), VisualTheme.Graphite(), frame: new VisualFrame(showLegend: false));
     private static Chart CreateEmpty(ChartSeriesKind kind) {
-        var chart = Chart.Create();
+        var chart = new Chart();
         return kind switch {
-            ChartSeriesKind.Bubble => chart.AddBubble("Typed", Array.Empty<ChartBubble>()),
-            ChartSeriesKind.Candlestick => chart.AddCandlestick("Typed", Array.Empty<ChartCandlestick>()),
-            ChartSeriesKind.Ohlc => chart.AddOhlc("Typed", Array.Empty<ChartCandlestick>()),
-            ChartSeriesKind.RangeBand => chart.AddRangeBand("Typed", Array.Empty<ChartRangeBand>()),
-            ChartSeriesKind.RangeArea => chart.AddRangeArea("Typed", Array.Empty<ChartRangeBand>()),
-            ChartSeriesKind.RangeBar => chart.AddRangeBar("Typed", Array.Empty<ChartInterval>()),
-            ChartSeriesKind.ErrorBar => chart.AddErrorBar("Typed", Array.Empty<ChartErrorBar>()),
-            ChartSeriesKind.BoxPlot => chart.AddBoxPlot("Typed", Array.Empty<ChartBoxPlot>()),
-            ChartSeriesKind.Dumbbell => chart.AddDumbbell("Typed", Array.Empty<ChartDumbbell>()),
-            _ => chart.AddDifferenceArea("Typed", Array.Empty<ChartDifferencePoint>())
+            ChartSeriesKind.Bubble => chart.Bubble("Typed", Array.Empty<ChartBubble>()),
+            ChartSeriesKind.Candlestick => chart.Candlestick("Typed", Array.Empty<ChartCandlestick>()),
+            ChartSeriesKind.Ohlc => chart.Ohlc("Typed", Array.Empty<ChartCandlestick>()),
+            ChartSeriesKind.RangeBand => chart.RangeBand("Typed", Array.Empty<ChartRangeBand>()),
+            ChartSeriesKind.RangeArea => chart.RangeArea("Typed", Array.Empty<ChartRangeBand>()),
+            ChartSeriesKind.RangeBar => chart.RangeBar("Typed", Array.Empty<ChartInterval>()),
+            ChartSeriesKind.ErrorBar => chart.ErrorBar("Typed", Array.Empty<ChartErrorBar>()),
+            ChartSeriesKind.BoxPlot => chart.BoxPlot("Typed", Array.Empty<ChartBoxPlot>()),
+            ChartSeriesKind.Dumbbell => chart.Dumbbell("Typed", Array.Empty<ChartDumbbell>()),
+            _ => chart.DifferenceArea("Typed", Array.Empty<ChartDifferencePoint>())
         };
     }
     private static void Refill(ChartSeries series) {

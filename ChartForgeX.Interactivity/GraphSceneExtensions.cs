@@ -14,7 +14,7 @@ public static class GraphSceneExtensions {
     /// <param name="label">Node label.</param>
     /// <param name="configure">Optional node configuration callback.</param>
     /// <returns>The current graph scene.</returns>
-    public static GraphScene AddNode(this GraphScene scene, string id, string label, Action<GraphSceneNode>? configure = null) {
+    public static GraphScene Node(this GraphScene scene, string id, string label, Action<GraphSceneNode>? configure = null) {
         if (scene == null) throw new ArgumentNullException(nameof(scene));
         var node = new GraphSceneNode { Id = id, Label = label };
         configure?.Invoke(node);
@@ -32,7 +32,7 @@ public static class GraphSceneExtensions {
     /// <param name="label">Optional edge label.</param>
     /// <param name="configure">Optional edge configuration callback.</param>
     /// <returns>The current graph scene.</returns>
-    public static GraphScene AddEdge(this GraphScene scene, string id, string sourceNodeId, string targetNodeId, string? label = null, Action<GraphSceneEdge>? configure = null) {
+    public static GraphScene Edge(this GraphScene scene, string id, string sourceNodeId, string targetNodeId, string? label = null, Action<GraphSceneEdge>? configure = null) {
         if (scene == null) throw new ArgumentNullException(nameof(scene));
         var edge = new GraphSceneEdge { Id = id, SourceNodeId = sourceNodeId, TargetNodeId = targetNodeId, Label = label };
         configure?.Invoke(edge);
@@ -49,7 +49,7 @@ public static class GraphSceneExtensions {
     /// <param name="nodeIds">Node ids contained by the cluster.</param>
     /// <param name="configure">Optional cluster configuration callback.</param>
     /// <returns>The current graph scene.</returns>
-    public static GraphScene AddCluster(this GraphScene scene, string id, string label, string[] nodeIds, Action<GraphSceneCluster>? configure = null) {
+    public static GraphScene Cluster(this GraphScene scene, string id, string label, string[] nodeIds, Action<GraphSceneCluster>? configure = null) {
         if (scene == null) throw new ArgumentNullException(nameof(scene));
         if (nodeIds == null) throw new ArgumentNullException(nameof(nodeIds));
         var cluster = new GraphSceneCluster { Id = id, Label = label };

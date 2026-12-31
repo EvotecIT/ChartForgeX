@@ -35,8 +35,8 @@ public sealed class TreeViewNativeRowsTests {
 
     [Fact]
     public void NaturalHeightKeepsReadableRowsAndRejectsAnUndersizedExplicitFrame() {
-        var block = TreeViewBlock.Create().Title("Source inventory");
-        for (var i = 0; i < 40; i++) block.AddItem("row-" + i, "Document " + i);
+        var block = new TreeViewBlock().Title("Source inventory");
+        for (var i = 0; i < 40; i++) block.Item("row-" + i, "Document " + i);
         Assert.Throws<InvalidOperationException>(() => block.Size(390, 100).ToSvg());
         var measured = block.MeasureNaturalSize(390);
         block.NaturalSize(390); Assert.Equal(measured.Height, block.Options.Size.Height);
@@ -45,23 +45,23 @@ public sealed class TreeViewNativeRowsTests {
         Assert.Throws<ArgumentOutOfRangeException>(() => block.NaturalSize(8193));
         Assert.Throws<ArgumentOutOfRangeException>(() => block.NaturalSize(390, 8193));
         block.RowPadding = 64;
-        for (var i = 40; i < 80; i++) block.AddItem("row-" + i, "Document " + i);
+        for (var i = 40; i < 80; i++) block.Item("row-" + i, "Document " + i);
         Assert.Throws<InvalidOperationException>(() => block.NaturalSize(390));
     }
 
     [Fact]
     public void ParentOrderingAndFileMembershipRejectBeforeRenderingRows() {
-        Assert.Throws<InvalidOperationException>(() => TreeViewBlock.Create().AddItem("same", "One").AddItem("same", "Two").MeasureNaturalSize());
-        Assert.Throws<InvalidOperationException>(() => TreeViewBlock.Create().AddItem("child", "Child", "missing").MeasureNaturalSize());
-        var reopened = TreeViewBlock.Create().AddItem("a", "A").AddItem("b", "B").AddItem("child", "Child", "a");
+        Assert.Throws<InvalidOperationException>(() => new TreeViewBlock().Item("same", "One").Item("same", "Two").MeasureNaturalSize());
+        Assert.Throws<InvalidOperationException>(() => new TreeViewBlock().Item("child", "Child", "missing").MeasureNaturalSize());
+        var reopened = new TreeViewBlock().Item("a", "A").Item("b", "B").Item("child", "Child", "a");
         Assert.Throws<InvalidOperationException>(() => reopened.MeasureNaturalSize());
-        var file = TreeViewBlock.Create().AddItem(new TreeViewItem("file", "File", kind: TreeViewItemKind.File)).AddItem("child", "Child", "file");
+        var file = new TreeViewBlock().Item(new TreeViewItem("file", "File", kind: TreeViewItemKind.File)).Item("child", "Child", "file");
         Assert.Throws<InvalidOperationException>(() => file.MeasureNaturalSize());
-        var deep = TreeViewBlock.Create();
-        for (var i = 0; i < 129; i++) deep.AddItem("d" + i, "D", i == 0 ? null : "d" + (i - 1));
+        var deep = new TreeViewBlock();
+        for (var i = 0; i < 129; i++) deep.Item("d" + i, "D", i == 0 ? null : "d" + (i - 1));
         Assert.Throws<InvalidOperationException>(() => deep.MeasureNaturalSize(8192));
-        var full = TreeViewBlock.Create(); for (var i = 0; i < 10000; i++) full.AddItem("r" + i, "Row");
-        Assert.Throws<InvalidOperationException>(() => full.AddItem("extra", "Row")); Assert.Equal(10000, full.Items.Count);
+        var full = new TreeViewBlock(); for (var i = 0; i < 10000; i++) full.Item("r" + i, "Row");
+        Assert.Throws<InvalidOperationException>(() => full.Item("extra", "Row")); Assert.Equal(10000, full.Items.Count);
     }
 
     [Fact]
@@ -69,7 +69,7 @@ public sealed class TreeViewNativeRowsTests {
         var names = new List<string> { "custom" }; var label = "Document " + new string('W', 160);
         var item = new TreeViewItem("long", label, description: "Source description", classes: names, icon: Icon.Named("pack:unknown"), iconReference: "pack:unknown");
         names.Clear(); Assert.Equal(new[] { "custom" }, item.Classes);
-        var block = TreeViewBlock.Create().AddItem(item).NaturalSize(220);
+        var block = new TreeViewBlock().Item(item).NaturalSize(220);
         var xml = XDocument.Parse(block.ToSvg()); var row = Assert.Single(Roles(xml, "treeview-row"));
         Assert.Equal(label + ": Source description", row.Elements().First(value => value.Name.LocalName == "title").Value);
         Assert.EndsWith("...", Assert.Single(Roles(xml, "treeview-label")).Value);
@@ -81,11 +81,11 @@ public sealed class TreeViewNativeRowsTests {
     }
 
     private static TreeViewBlock Sample() {
-        var block = TreeViewBlock.Create(); block.ShowIcons = true;
-        return block.AddItem("root", "package/").AddItem("src", "Source/", "root")
-            .AddItem(new TreeViewItem("file", "ChartRenderer.cs", "src", "Native render entry", highlighted: true))
-            .AddItem(new TreeViewItem("empty", "fixtures/", "root", kind: TreeViewItemKind.Directory))
-            .AddItem("readme", "DeliveryNotes.md", "root", "Release history and migration instructions");
+        var block = new TreeViewBlock(); block.ShowIcons = true;
+        return block.Item("root", "package/").Item("src", "Source/", "root")
+            .Item(new TreeViewItem("file", "ChartRenderer.cs", "src", "Native render entry", highlighted: true))
+            .Item(new TreeViewItem("empty", "fixtures/", "root", kind: TreeViewItemKind.Directory))
+            .Item("readme", "DeliveryNotes.md", "root", "Release history and migration instructions");
     }
     private static XElement[] Roles(XDocument xml, string role) => xml.Descendants().Where(item => (string?)item.Attribute("data-cfx-role") == role).ToArray();
     private static double Number(XElement item, string name) => double.Parse(item.Attribute(name)!.Value, CultureInfo.InvariantCulture);

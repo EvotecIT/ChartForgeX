@@ -15,7 +15,7 @@ public sealed class DetachedVisualArtifactTests {
     [Fact]
     public void CloneSeparatesEditableHostStateAndBorrowsTheProducer() {
         var producer = new CountingSource();
-        var source = VisualArtifact.Create("host", VisualArtifactKind.VisualBlock, producer);
+        var source = new VisualArtifact("host", VisualArtifactKind.VisualBlock, producer);
         source.RenderSource = producer;
         source.SourceLanguage = VisualArtifactSourceLanguage.Markdown;
         source.Title = "Original";
@@ -126,7 +126,7 @@ public sealed class DetachedVisualArtifactTests {
         Assert.DoesNotContain("FIRST", second.ToSvg(options));
         Assert.Contains("aria-label=\"Updated model name\"", firstSvg);
         Assert.Contains("Updated model description", firstSvg);
-        Assert.Contains("<html lang=\"pl-PL\">", first.ToHtmlPage(options));
+        Assert.Contains("<html lang=\"pl-PL\">", first.ToHtml(options));
         Assert.Equal(PaintWithoutWatermarks(originalSvg), PaintWithoutWatermarks(firstSvg));
         Assert.NotEqual(originalPng, firstPng);
         var decoratedEnvelope = VisualArtifactInterchangeEnvelope.FromJson(originalJson);
@@ -159,7 +159,7 @@ public sealed class DetachedVisualArtifactTests {
         motionOptions.EdgeIds.Add("request");
         motionOptions.DurationSeconds = 2.5;
         motionOptions.Loop = false;
-        var motion = CreateTopology().WithMotion(motionOptions);
+        var motion = CreateTopology().Motion(motionOptions);
         string svg = motion.ToSvg("detached-motion");
         var artifact = new VisualArtifact {
             Id = "motion", Title = "Motion <preview>", Kind = VisualArtifactKind.Topology,
@@ -216,19 +216,19 @@ public sealed class DetachedVisualArtifactTests {
     [Fact]
     public void MutatingWatermarkApiStillReturnsAndAppendsToTheOriginalArtifact() {
         var source = CreateTopology().ToVisualArtifact();
-        Assert.Same(source, source.AddWatermarks());
-        Assert.Same(source, source.AddWatermarks(VisualWatermark.FromText("FIRST")));
-        Assert.Same(source, source.AddWatermarks(VisualWatermark.FromText("SECOND")));
+        Assert.Same(source, source.Watermarks());
+        Assert.Same(source, source.Watermarks(VisualWatermark.FromText("FIRST")));
+        Assert.Same(source, source.Watermarks(VisualWatermark.FromText("SECOND")));
         string svg = source.ToSvg();
         Assert.Contains("FIRST", svg);
         Assert.Contains("SECOND", svg);
         Assert.Equal(2, XDocument.Parse(svg).Descendants().Count(element => (string?)element.Attribute("data-cfx-role") == "watermarks"));
     }
 
-    private static TopologyChart CreateTopology() => TopologyChart.Create().Viewport(new TopologyViewport(320, 180)).Legend((TopologyLegend?)null)
+    private static TopologyChart CreateTopology() => new TopologyChart().Viewport(new TopologyViewport(320, 180)).Legend((TopologyLegend?)null)
         .LayoutMode(TopologyLayoutMode.Matrix).Title("Detached topology")
-        .AddAutoNode("api", "API").AddAutoNode("worker", "Worker").AddAutoNode("data", "Data")
-        .AddEdge("request", "api", "worker").AddEdge("storage", "worker", "data");
+        .Node("api", "API").Node("worker", "Worker").Node("data", "Data")
+        .Edge("request", "api", "worker").Edge("storage", "worker", "data");
 
     private static string PaintWithoutWatermarks(string svg) {
         var root = XDocument.Parse(svg);

@@ -11,7 +11,7 @@ public static partial class MermaidZenUmlRendering {
     public static SequenceArtifact ToSequenceArtifact(this MermaidZenUmlDocument document, MermaidSequenceRenderOptions? options = null) {
         if (document == null) throw new ArgumentNullException(nameof(document));
         MermaidZenUmlModel.Validate(document); options ??= new MermaidSequenceRenderOptions();
-        var sequence = SequenceArtifact.Create(options.Id ?? "mermaid-zenuml")
+        var sequence = new SequenceArtifact(options.Id ?? "mermaid-zenuml")
             .Title(MermaidHeading.Title(document, options.Title, document.Title))
             .Subtitle(MermaidHeading.Subtitle(options.Subtitle)).Width(options.Width).Height(options.Height);
         sequence.Padding = options.Padding;
@@ -19,12 +19,12 @@ public static partial class MermaidZenUmlRendering {
         var participants = new Dictionary<string, SequenceArtifactParticipant>(StringComparer.Ordinal);
         var external = ExternalId(document);
         if (RequiresExternal(document.Statements)) {
-            sequence.AddParticipant(external, "Starter");
+            sequence.Participant(external, "Starter");
             var starter = sequence.Participants[0]; starter.IsImplicit = true;
             starter.Metadata["mermaid.zenuml.external"] = "true"; participants.Add(external, starter);
         }
         foreach (var participant in document.Participants) {
-            MermaidResourceGuard.Checkpoint(); sequence.AddParticipant(participant.Id, participant.Alias ?? participant.Id, participant.Kind);
+            MermaidResourceGuard.Checkpoint(); sequence.Participant(participant.Id, participant.Alias ?? participant.Id, participant.Kind);
             var target = sequence.Participants[sequence.Participants.Count - 1]; target.IsImplicit = participant.IsImplicit;
             MermaidZenUmlPresentation.Apply(participant,target);
             Source(target.Metadata, participant.Span); target.Metadata["mermaid.id"] = participant.Id;
@@ -34,7 +34,7 @@ public static partial class MermaidZenUmlRendering {
         for (var index = 0; index < document.ParticipantGroups.Count; index++) {
             var group = document.ParticipantGroups[index];
             var first = Index(sequence, group.ParticipantIds[0]); var last = Index(sequence, group.ParticipantIds[group.ParticipantIds.Count - 1]);
-            sequence.AddParticipantGroup("zenuml-group-" + (index + 1).ToString(CultureInfo.InvariantCulture), group.Label, first, last);
+            sequence.ParticipantGroup("zenuml-group-" + (index + 1).ToString(CultureInfo.InvariantCulture), group.Label, first, last);
             Source(sequence.ParticipantGroups[sequence.ParticipantGroups.Count - 1].Metadata, group.Span);
         }
         var lowering = new Lowering(sequence, participants, external, document); lowering.Statements(document.Statements, 0);
@@ -119,7 +119,7 @@ public static partial class MermaidZenUmlRendering {
             }
         }
         private void Message(MermaidZenUmlStatement statement, SequenceArtifactMessageKind kind) {
-            _sequence.AddMessage(statement.CallerId ?? _external, statement.TargetId ?? _external, statement.Text,
+            _sequence.Message(statement.CallerId ?? _external, statement.TargetId ?? _external, statement.Text,
                 kind == SequenceArtifactMessageKind.Return ? SequenceArtifactMessageLineStyle.Dashed : SequenceArtifactMessageLineStyle.Solid, kind);
             var message = _sequence.Messages[_sequence.Messages.Count - 1]; Source(message.Metadata, statement.Span);
             message.Metadata["mermaid.zenuml.kind"] = statement.Kind.ToString();
@@ -129,7 +129,7 @@ public static partial class MermaidZenUmlRendering {
             var targets = new List<string>();
             foreach (var id in _participants.Keys) if (!_notCreated.Contains(id) && (target == null || id == target)) targets.Add(id);
             if (targets.Count == 0) return;
-            _sequence.AddNote(SequenceArtifactNotePlacement.Over, targets, text);
+            _sequence.Note(SequenceArtifactNotePlacement.Over, targets, text);
             var note = _sequence.Notes[_sequence.Notes.Count - 1]; note.StepIndex = _sequence.Messages.Count; note.SourceOrder=NextOrder();
             Source(_sequence.Metadata, "mermaid.zenuml.note." + _sequence.Notes.Count.ToString(CultureInfo.InvariantCulture), span);
         }

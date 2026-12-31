@@ -37,7 +37,7 @@ public sealed class PreparedSvgPolicyTests {
         var series = ChartColor.Parse("#204080"); var surface = ChartColor.White;
         var blended = ChartForgeX.Rendering.ChartColorMath.Blend(series, surface, .5);
         var variables = new SvgColorVariables().Add("--series", series, SvgColorRole.Series)
-            .Add("--surface", surface, SvgColorRole.Surface).AddInk("--series-ink", series, ChartColor.White, SvgColorRole.Series);
+            .Add("--surface", surface, SvgColorRole.Surface).Ink("--series-ink", series, ChartColor.White, SvgColorRole.Series);
         var child = Builder();
         child.Rect(new ChartRect(5, 5, 60, 30), blended, role: "mix", paint: new VisualScenePaintBinding(fill: SvgPaint.Mix(blended, series, SvgColorRole.Series, surface, SvgColorRole.Surface, .5)));
         child.Text("Ink", 10, 25, 12, ChartColor.White, role: "ink", paint: SvgPaint.Contrast(series, SvgColorRole.Series));

@@ -18,7 +18,7 @@ public sealed partial class ResponsiveHeatmapMarkupBudgetTests {
         var days = Enumerable.Range(0, 30).Select(day => new DateTime(2026, 9, 29).AddDays(day).ToString("yyyy-MM-dd")).ToArray();
         string[] groups = { "Domain controllers", "DNS", "Certificates" };
         // The budget covers the literal markup of an explicit mode; Auto adds its scoped colour properties.
-        var chart = Chart.Create().ThemeMode(ThemeMode.Light).Size(1100, 240 + rows * 48 + 3 * 30).Axes().YAxis(y => y.Visible()).Padding(24, 40, 20, 70)
+        var chart = new Chart().ThemeMode(ThemeMode.Light).Size(1100, 240 + rows * 48 + 3 * 30).Axes().YAxis(y => y.Visible()).Padding(24, 40, 20, 70)
             .StateCategories(new ChartStateCategory("up", "Up", colors.Status.Pass.Fill), new ChartStateCategory("degraded", "Degraded", colors.Status.Medium.Fill, ChartStatePattern.Hatched),
                 new ChartStateCategory("down", "Down", colors.Status.Critical.Fill, ChartStatePattern.CrossHatched), new ChartStateCategory("maintenance", "Maintenance", colors.Status.Info.Fill))
             .XLabels(days);
@@ -27,7 +27,7 @@ public sealed partial class ResponsiveHeatmapMarkupBudgetTests {
             var cells = Enumerable.Range(0, 30).Select(day => (row * 7 + day) % 13 == 0 ? (ChartHeatmapCell?)null
                 : new ChartHeatmapCell((row + day) % 11 == 0 ? "down" : (row * day) % 9 == 4 ? "degraded" : day == 17 ? "maintenance" : "up",
                     tooltip: $"{days[day]} \u00b7 {((row + day) % 11 == 0 ? "42.0" : "100.0")}% available", href: $"#target-{row}-day-{day}"));
-            chart.AddHeatmapCategoryRow(target, cells, groups[(row * 3 / rows) % 3]);
+            chart.HeatmapCategoryRow(target, cells, groups[(row * 3 / rows) % 3]);
         }
         return chart;
     }

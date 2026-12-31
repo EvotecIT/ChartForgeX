@@ -42,12 +42,6 @@ public sealed partial class Chart {
     public ChartOptions Options { get; private set; } = new();
 
     /// <summary>
-    /// Creates a new chart.
-    /// </summary>
-    /// <returns>A new chart instance.</returns>
-    public static Chart Create() => new();
-
-    /// <summary>
     /// Sets the rendered chart size.
     /// </summary>
     /// <param name="width">The width in pixels.</param>
@@ -156,7 +150,7 @@ public sealed partial class Chart {
     /// <param name="points">The series data points.</param>
     /// <param name="color">An optional series color.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddLine(string name, IEnumerable<ChartPoint> points, ChartColor? color = null) => Add(name, ChartSeriesKind.Line, points, color);
+    public Chart Line(string name, IEnumerable<ChartPoint> points, ChartColor? color = null) => Add(name, ChartSeriesKind.Line, points, color);
 
     /// <summary>
     /// Adds a smoothed line series.
@@ -165,7 +159,7 @@ public sealed partial class Chart {
     /// <param name="points">The series data points.</param>
     /// <param name="color">An optional series color.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddSmoothLine(string name, IEnumerable<ChartPoint> points, ChartColor? color = null) => Add(name, ChartSeriesKind.Line, points, color, true);
+    public Chart SmoothLine(string name, IEnumerable<ChartPoint> points, ChartColor? color = null) => Add(name, ChartSeriesKind.Line, points, color, true);
 
     /// <summary>
     /// Adds a stepped line series.
@@ -174,7 +168,7 @@ public sealed partial class Chart {
     /// <param name="points">The series data points.</param>
     /// <param name="color">An optional series color.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddStepLine(string name, IEnumerable<ChartPoint> points, ChartColor? color = null) => Add(name, ChartSeriesKind.StepLine, points, color);
+    public Chart StepLine(string name, IEnumerable<ChartPoint> points, ChartColor? color = null) => Add(name, ChartSeriesKind.StepLine, points, color);
 
     /// <summary>
     /// Adds an area series.
@@ -183,7 +177,7 @@ public sealed partial class Chart {
     /// <param name="points">The series data points.</param>
     /// <param name="color">An optional series color.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddArea(string name, IEnumerable<ChartPoint> points, ChartColor? color = null) => Add(name, ChartSeriesKind.Area, points, color);
+    public Chart Area(string name, IEnumerable<ChartPoint> points, ChartColor? color = null) => Add(name, ChartSeriesKind.Area, points, color);
 
     /// <summary>
     /// Adds a stepped area series.
@@ -192,7 +186,7 @@ public sealed partial class Chart {
     /// <param name="points">The series data points.</param>
     /// <param name="color">An optional series color.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddStepArea(string name, IEnumerable<ChartPoint> points, ChartColor? color = null) => Add(name, ChartSeriesKind.StepArea, points, color);
+    public Chart StepArea(string name, IEnumerable<ChartPoint> points, ChartColor? color = null) => Add(name, ChartSeriesKind.StepArea, points, color);
 
     /// <summary>
     /// Adds a smoothed area series.
@@ -201,7 +195,7 @@ public sealed partial class Chart {
     /// <param name="points">The series data points.</param>
     /// <param name="color">An optional series color.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddSmoothArea(string name, IEnumerable<ChartPoint> points, ChartColor? color = null) => Add(name, ChartSeriesKind.Area, points, color, true);
+    public Chart SmoothArea(string name, IEnumerable<ChartPoint> points, ChartColor? color = null) => Add(name, ChartSeriesKind.Area, points, color, true);
 
     /// <summary>
     /// Adds an area series stacked on top of earlier stacked area series at matching x values.
@@ -210,7 +204,7 @@ public sealed partial class Chart {
     /// <param name="points">The series data points.</param>
     /// <param name="color">An optional series color.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddStackedArea(string name, IEnumerable<ChartPoint> points, ChartColor? color = null) => Add(name, ChartSeriesKind.StackedArea, points, color);
+    public Chart StackedArea(string name, IEnumerable<ChartPoint> points, ChartColor? color = null) => Add(name, ChartSeriesKind.StackedArea, points, color);
 
     /// <summary>
     /// Adds a smoothed area series stacked on top of earlier stacked area series at matching x values.
@@ -219,7 +213,7 @@ public sealed partial class Chart {
     /// <param name="points">The series data points.</param>
     /// <param name="color">An optional series color.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddSmoothStackedArea(string name, IEnumerable<ChartPoint> points, ChartColor? color = null) => Add(name, ChartSeriesKind.StackedArea, points, color, true);
+    public Chart SmoothStackedArea(string name, IEnumerable<ChartPoint> points, ChartColor? color = null) => Add(name, ChartSeriesKind.StackedArea, points, color, true);
 
     /// <summary>
     /// Adds a scatter series.
@@ -228,7 +222,7 @@ public sealed partial class Chart {
     /// <param name="points">The series data points.</param>
     /// <param name="color">An optional series color.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddScatter(string name, IEnumerable<ChartPoint> points, ChartColor? color = null) => Add(name, ChartSeriesKind.Scatter, points, color);
+    public Chart Scatter(string name, IEnumerable<ChartPoint> points, ChartColor? color = null) => Add(name, ChartSeriesKind.Scatter, points, color);
 
     /// <summary>
     /// Adds a bar series.
@@ -237,7 +231,7 @@ public sealed partial class Chart {
     /// <param name="points">The series data points.</param>
     /// <param name="color">An optional series color.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddBar(string name, IEnumerable<ChartPoint> points, ChartColor? color = null) => Add(name, ChartSeriesKind.Bar, points, color);
+    public Chart Bar(string name, IEnumerable<ChartPoint> points, ChartColor? color = null) => Add(name, ChartSeriesKind.Bar, points, color);
 
     /// <summary>
     /// Adds a lollipop series.
@@ -246,7 +240,7 @@ public sealed partial class Chart {
     /// <param name="points">The series data points.</param>
     /// <param name="color">An optional series color.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddLollipop(string name, IEnumerable<ChartPoint> points, ChartColor? color = null) => Add(name, ChartSeriesKind.Lollipop, points, color);
+    public Chart Lollipop(string name, IEnumerable<ChartPoint> points, ChartColor? color = null) => Add(name, ChartSeriesKind.Lollipop, points, color);
 
     /// <summary>
     /// Adds a horizontal bar series.
@@ -255,7 +249,7 @@ public sealed partial class Chart {
     /// <param name="points">The category/value points. The x values identify categories and the y values set bar length.</param>
     /// <param name="color">An optional series color.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddHorizontalBar(string name, IEnumerable<ChartPoint> points, ChartColor? color = null) => Add(name, ChartSeriesKind.HorizontalBar, points, color);
+    public Chart HorizontalBar(string name, IEnumerable<ChartPoint> points, ChartColor? color = null) => Add(name, ChartSeriesKind.HorizontalBar, points, color);
 
     /// <summary>
     /// Adds a single-value gauge series.
@@ -266,7 +260,7 @@ public sealed partial class Chart {
     /// <param name="max">The maximum gauge value.</param>
     /// <param name="color">An optional gauge accent color.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddGauge(string name, double value, double min = 0, double max = 100, ChartColor? color = null) {
+    public Chart Gauge(string name, double value, double min = 0, double max = 100, ChartColor? color = null) {
         AppendSeries(ChartSeries.CreateGauge(name, new ChartGaugeValue(value, min, max), color));
         return this;
     }
@@ -282,7 +276,7 @@ public sealed partial class Chart {
     /// <param name="rangeEnds">Optional qualitative range end values. Values are clamped to the scale.</param>
     /// <param name="color">An optional value accent color.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddBullet(string name, double value, double target, double min = 0, double max = 100, IEnumerable<double>? rangeEnds = null, ChartColor? color = null) {
+    public Chart Bullet(string name, double value, double target, double min = 0, double max = 100, IEnumerable<double>? rangeEnds = null, ChartColor? color = null) {
         AppendSeries(ChartSeries.CreateBullet(name, new ChartBulletValue(value, target, min, max, rangeEnds), color));
         return this;
     }
@@ -294,7 +288,7 @@ public sealed partial class Chart {
     /// <param name="points">The category/value points. The x values identify radial categories and the y values set distance from center.</param>
     /// <param name="color">An optional series color.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddRadar(string name, IEnumerable<ChartPoint> points, ChartColor? color = null) => Add(name, ChartSeriesKind.Radar, points, color);
+    public Chart Radar(string name, IEnumerable<ChartPoint> points, ChartColor? color = null) => Add(name, ChartSeriesKind.Radar, points, color);
 
     /// <summary>
     /// Adds a polar line series using angle/radius coordinates.
@@ -303,7 +297,7 @@ public sealed partial class Chart {
     /// <param name="points">The ordered polar points. X values are angles in radians and Y values are non-negative radii.</param>
     /// <param name="color">An optional series color.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddPolar(string name, IEnumerable<ChartPoint> points, ChartColor? color = null) => Add(name, ChartSeriesKind.Polar, points, color);
+    public Chart Polar(string name, IEnumerable<ChartPoint> points, ChartColor? color = null) => Add(name, ChartSeriesKind.Polar, points, color);
 
     /// <summary>
     /// Adds a funnel series for descending stage or conversion values.
@@ -312,7 +306,7 @@ public sealed partial class Chart {
     /// <param name="points">The stage/value points. The x values identify stages and the y values set segment width.</param>
     /// <param name="color">An optional base color. When null, the theme palette colors the segments.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddFunnel(string name, IEnumerable<ChartPoint> points, ChartColor? color = null) => Add(name, ChartSeriesKind.Funnel, points, color);
+    public Chart Funnel(string name, IEnumerable<ChartPoint> points, ChartColor? color = null) => Add(name, ChartSeriesKind.Funnel, points, color);
 
     /// <summary>
     /// Adds a timeline range item with date/time bounds.
@@ -322,8 +316,8 @@ public sealed partial class Chart {
     /// <param name="end">The range end date/time.</param>
     /// <param name="color">An optional item color.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddTimelineItem(string name, DateTime start, DateTime end, ChartColor? color = null) {
-        AddTimelineItem(name, start.ToOADate(), end.ToOADate(), color);
+    public Chart TimelineItem(string name, DateTime start, DateTime end, ChartColor? color = null) {
+        TimelineItem(name, start.ToOADate(), end.ToOADate(), color);
         Options.XAxis.UseTimeScaleByDefault();
         return this;
     }
@@ -336,7 +330,7 @@ public sealed partial class Chart {
     /// <param name="end">The range end value.</param>
     /// <param name="color">An optional item color.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddTimelineItem(string name, double start, double end, ChartColor? color = null) {
+    public Chart TimelineItem(string name, double start, double end, ChartColor? color = null) {
         ChartGuards.Finite(start, nameof(start));
         ChartGuards.Finite(end, nameof(end));
         if (end < start) throw new ArgumentOutOfRangeException(nameof(end), end, "Timeline end must be greater than or equal to start.");
@@ -350,7 +344,7 @@ public sealed partial class Chart {
     /// <param name="name">The series name.</param>
     /// <param name="points">The slice values. The x values are used for optional slice labels.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddPie(string name, IEnumerable<ChartPoint> points) => Add(name, ChartSeriesKind.Pie, points, null);
+    public Chart Pie(string name, IEnumerable<ChartPoint> points) => Add(name, ChartSeriesKind.Pie, points, null);
 
     /// <summary>
     /// Adds a donut series.
@@ -358,7 +352,7 @@ public sealed partial class Chart {
     /// <param name="name">The series name.</param>
     /// <param name="points">The slice values. The x values are used for optional slice labels.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddDonut(string name, IEnumerable<ChartPoint> points) => Add(name, ChartSeriesKind.Donut, points, null);
+    public Chart Donut(string name, IEnumerable<ChartPoint> points) => Add(name, ChartSeriesKind.Donut, points, null);
 
     private Chart Add(string name, ChartSeriesKind kind, IEnumerable<ChartPoint> points, ChartColor? color, bool smooth = false, ChartSeriesId? id = null) {
         var series = id.HasValue ? new ChartSeries(id.Value, name, kind, points) : new ChartSeries(name, kind, points);
@@ -370,6 +364,6 @@ public sealed partial class Chart {
     }
 
     private void AppendSeries(ChartSeries series) {
-        AddSeries(series);
+        SetSeries(series);
     }
 }

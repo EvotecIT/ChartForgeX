@@ -12,9 +12,9 @@ namespace ChartForgeX.Tests;
 public sealed class V2ExportRequestTests {
     [Fact]
     public void CompactConvenienceExportsMeasureAxesInsideTheSameDefaultFrame() {
-        var chart = Chart.Create().Size(240, 160)
+        var chart = new Chart().Size(240, 160)
             .Theme(VisualTheme.Graphite())
-            .AddBar("Capacity", new[] { new ChartPoint(1, 2), new ChartPoint(2, 5), new ChartPoint(3, 3) });
+            .Bar("Capacity", new[] { new ChartPoint(1, 2), new ChartPoint(2, 5), new ChartPoint(3, 3) });
         chart.Options.ShowHeader = false; chart.Options.Legend.Visible = false;
         var svg = XDocument.Parse(chart.ToSvg());
         Assert.Equal(3, svg.Descendants().Count(node => (string?)node.Attribute("data-cfx-role") == "point"));
@@ -37,7 +37,7 @@ public sealed class V2ExportRequestTests {
 
     [Fact]
     public void WallpaperExportPreservesTransparencyDensityThemeAndHiddenHeadings() {
-        var chart = Chart.Create().Title("Host-owned metric").AddBar("Capacity", new[] {
+        var chart = new Chart().Title("Host-owned metric").Bar("Capacity", new[] {
             new ChartPoint(1, 2), new ChartPoint(2, 5), new ChartPoint(3, 3)
         });
         chart.Options.Size = new ChartSize(240, 150);

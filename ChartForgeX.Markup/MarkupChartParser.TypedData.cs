@@ -127,15 +127,15 @@ public sealed partial class MarkupChartParser {
         switch (NormalizeKey(state.Type)) {
             case "chord": BuildChord(chart, state); return true;
             case "candlestick":
-                chart.AddCandlestick(state.SeriesName, state.Candles);
+                chart.Candlestick(state.SeriesName, state.Candles);
                 if (state.CandleDates == true) chart.XAxis(x => x.TimeScale());
                 return true;
             case "ohlc":
-                chart.AddOhlc(state.SeriesName, state.Candles);
+                chart.Ohlc(state.SeriesName, state.Candles);
                 if (state.CandleDates == true) chart.XAxis(x => x.TimeScale());
                 return true;
-            case "treemap": chart.AddTreemap(state.SeriesName, state.Items.Select(item => item.Value)); return true;
-            case "sankey": chart.AddSankey(state.SeriesName, state.ChordNodes.Select(row => row.Value), state.ChordFlows.Select(row => row.Value)); return true;
+            case "treemap": chart.Treemap(state.SeriesName, state.Items.Select(item => item.Value)); return true;
+            case "sankey": chart.Sankey(state.SeriesName, state.ChordNodes.Select(row => row.Value), state.ChordFlows.Select(row => row.Value)); return true;
             default: return false;
         }
     }

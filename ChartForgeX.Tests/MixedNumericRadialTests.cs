@@ -18,8 +18,8 @@ public sealed class MixedNumericRadialTests {
         var chart = Bare();
         var column = new[] { new ChartPoint(1, 60), new ChartPoint(2, 60), new ChartPoint(3, 60) };
         var radar = new[] { new ChartPoint(3, 60), new ChartPoint(1, 60), new ChartPoint(2, 60), new ChartPoint(4, 100) };
-        if (radarFirst) chart.AddRadarLine("Target", radar).AddRadialColumn("Observed", column);
-        else chart.AddRadialColumn("Observed", column).AddRadarLine("Target", radar);
+        if (radarFirst) chart.RadarLine("Target", radar).RadialColumn("Observed", column);
+        else chart.RadialColumn("Observed", column).RadarLine("Target", radar);
         chart.Options.YAxis.Max = null;
         var prepared = Prepare(chart); var columnIndex = radarFirst ? 1 : 0; var radarIndex = 1 - columnIndex;
         var mark = prepared.Scene.Nodes.OfType<VisualSceneSlice>().First(node => node.Role == "radial-column");
@@ -38,13 +38,13 @@ public sealed class MixedNumericRadialTests {
 
     [Fact]
     public void RadarOverlaysConsumeNeitherColumnSlotsNorNormalizedStackTotals() {
-        var chart = Bare().AddRadialColumn("First", Values(20)).AddRadialColumn("Second", Values(30))
-            .AddRadialColumn("Independent", Values(70));
+        var chart = Bare().RadialColumn("First", Values(20)).RadialColumn("Second", Values(30))
+            .RadialColumn("Independent", Values(70));
         chart.Series[0].StackGroup("work").NormalizedTo(100);
         chart.Series[1].StackGroup("work").NormalizedTo(100);
         chart.Options.Bars.ShowTotals = true;
         var before = Prepare(chart);
-        chart.AddRadar("Reference", Values(40)).AddRadarLine("Target", Values(90));
+        chart.Radar("Reference", Values(40)).RadarLine("Target", Values(90));
         var after = Prepare(chart);
         var prior = before.Scene.Nodes.OfType<VisualSceneSlice>().Where(node => node.Role == "radial-column").ToArray();
         var current = after.Scene.Nodes.OfType<VisualSceneSlice>().Where(node => node.Role == "radial-column").ToArray();
@@ -68,7 +68,7 @@ public sealed class MixedNumericRadialTests {
     public void EachOverlayUsesItsSelectedScaleAndReversal(ChartScaleKind kind, double minimum, double maximum, double primary,
         double secondaryMinimum, double secondaryMaximum, double secondary, bool reversed) {
         var chart = Bare().YAxis(y => y.Bounds(minimum, maximum)).SecondaryYAxis(s => s.Bounds(secondaryMinimum, secondaryMaximum))
-            .AddRadialColumn("Counts", Values(primary)).AddRadarLine("Count reference", Values(primary)).AddRadarLine("Rate", Values(secondary));
+            .RadialColumn("Counts", Values(primary)).RadarLine("Count reference", Values(primary)).RadarLine("Rate", Values(secondary));
         chart.Options.YAxis.Scale = kind; chart.Options.SecondaryYAxis.Scale(kind).Reversed(reversed);
         chart.Series[2].SecondaryAxis();
         var prepared = Prepare(chart);
@@ -84,8 +84,8 @@ public sealed class MixedNumericRadialTests {
         var color = ChartColor.FromHex("#AB1234");
         var reference = new ChartSeries(new ChartSeriesId("reference"), "Reference", ChartSeriesKind.Radar,
             new[] { new ChartPoint(3, 80), new ChartPoint(1, 0), new ChartPoint(2, 50) });
-        var chart = Bare().AddSeries(reference)
-            .AddRadialColumn("Observed", new[] { new ChartPoint(1, 0), new ChartPoint(4, 20) });
+        var chart = Bare().Series(reference)
+            .RadialColumn("Observed", new[] { new ChartPoint(1, 0), new ChartPoint(4, 20) });
         reference.PointColor(0, color).PointLabel(0, "Source caption");
         var prepared = Prepare(chart); var svg = prepared.ToSvg(); var png = prepared.ToPng();
         Assert.Equal("3", Point(prepared, 0, 0)["data-cfx-category"]);
@@ -110,7 +110,7 @@ public sealed class MixedNumericRadialTests {
     [InlineData(ChartFillPattern.DiagonalForward)]
     public void RadarAreaPatternsAndMarkerStrokesLeaveTheAnnularHoleTransparent(ChartFillPattern pattern) {
         var chart = Bare().RadialGeometry(new ChartRadialGeometryOptions(innerRadiusRatio: .3))
-            .AddRadialColumn("Observed", Values(20)).AddRadar("Reference", Values(80), ChartColor.FromHex("#2468AC"));
+            .RadialColumn("Observed", Values(20)).Radar("Reference", Values(80), ChartColor.FromHex("#2468AC"));
         chart.Series[1].Radar.FillOpacity = .4; chart.Series[1].FillPattern = pattern;
         var prepared = Prepare(chart); var mark = prepared.Scene.Nodes.OfType<VisualSceneSlice>().First(node => node.Role == "radial-column");
         var image = RasterImageDecoder.Decode(prepared.ToPng());
@@ -126,7 +126,7 @@ public sealed class MixedNumericRadialTests {
 
     [Fact]
     public void MixedProjectionRejectsAmbiguousOrUnsupportedCategoryGeometry() {
-        Chart Mixed() => Bare().AddRadialColumn("Observed", Values(40)).AddRadarLine("Target", Values(70));
+        Chart Mixed() => Bare().RadialColumn("Observed", Values(40)).RadarLine("Target", Values(70));
         var chart = Mixed().RadialGeometry(new ChartRadialGeometryOptions(-90, 180));
         var partial = Prepare(chart);
         Assert.Equal(4, partial.Scene.Nodes.Count(node => node.Role == "radial-column"));
@@ -136,22 +136,22 @@ public sealed class MixedNumericRadialTests {
         Assert.Throws<InvalidOperationException>(() => Prepare(chart));
         chart = Mixed(); chart.Series[1].Points.Add(new ChartPoint(1 + 4e-16, 10));
         Assert.Throws<InvalidOperationException>(() => Prepare(chart));
-        chart = Bare().AddRadialColumn("Observed", new[] { new ChartPoint(1, 40) }).AddRadarLine("Target", new[] { new ChartPoint(2, 70) });
+        chart = Bare().RadialColumn("Observed", new[] { new ChartPoint(1, 40) }).RadarLine("Target", new[] { new ChartPoint(2, 70) });
         Assert.Throws<InvalidOperationException>(() => Prepare(chart));
         foreach (var kind in new[] { ChartSeriesKind.RadialBar, ChartSeriesKind.Polar, ChartSeriesKind.PolarArea }) {
-            chart = Mixed(); chart.AddSeries(new ChartSeries(new ChartSeriesId("other"), "Other", kind, Values(20)));
+            chart = Mixed(); chart.Series(new ChartSeries(new ChartSeriesId("other"), "Other", kind, Values(20)));
             Assert.Throws<InvalidOperationException>(() => Prepare(chart));
         }
-        var empty = Bare().AddRadialColumn("Observed", Array.Empty<ChartPoint>()).AddRadarLine("Target", Array.Empty<ChartPoint>());
+        var empty = Bare().RadialColumn("Observed", Array.Empty<ChartPoint>()).RadarLine("Target", Array.Empty<ChartPoint>());
         Assert.Contains(Prepare(empty).Diagnostics, item => item.Code == "numeric-radial.no-data");
-        Assert.NotEmpty(Prepare(Bare().AddRadialColumn("Observed", new[] { new ChartPoint(1, 20) }).AddRadarLine("Target", Array.Empty<ChartPoint>())).ToSvg());
+        Assert.NotEmpty(Prepare(Bare().RadialColumn("Observed", new[] { new ChartPoint(1, 20) }).RadarLine("Target", Array.Empty<ChartPoint>())).ToSvg());
     }
 
     [Fact]
     public void EmptyOverlayPreservesStandaloneColumnGeometryAndSecondaryOnlyChartsRetainGrid() {
-        var chart = Bare().AddRadialColumn("Observed", Values(60));
+        var chart = Bare().RadialColumn("Observed", Values(60));
         var before = Prepare(chart).Scene.Nodes.OfType<VisualSceneSlice>().First(node => node.Role == "radial-column");
-        chart.AddRadarLine("Missing target", Array.Empty<ChartPoint>());
+        chart.RadarLine("Missing target", Array.Empty<ChartPoint>());
         var after = Prepare(chart).Scene.Nodes.OfType<VisualSceneSlice>().First(node => node.Role == "radial-column");
         Assert.Equal(before.Inner, after.Inner); Assert.Equal(before.Outer, after.Outer);
         Assert.Equal(before.Start, after.Start); Assert.Equal(before.Sweep, after.Sweep);
@@ -163,7 +163,7 @@ public sealed class MixedNumericRadialTests {
     [Fact]
     public void ColumnAndRadarCaptionsShareCollisionPlacementAndRetainOmittedDescriptions() {
         var chart = Bare().DataLabels().DataLabels(d => d.Placement(ChartDataLabelPlacement.Inside))
-            .AddRadialColumn("Observed", Values(40)).AddRadarLine("Target", Values(80));
+            .RadialColumn("Observed", Values(40)).RadarLine("Target", Values(80));
         chart.Series[1].DataLabelPlacement = ChartDataLabelPlacement.Above;
         var prepared = Prepare(chart);
         var captions = prepared.Scene.Nodes.OfType<VisualSceneText>().Where(text => text.Role is "radial-data-label" or "radar-data-label")
@@ -199,7 +199,7 @@ public sealed class MixedNumericRadialTests {
     }
 
     private static Chart Bare() {
-        var chart = Chart.Create().Size(400, 360).ShowHeader(false).Legend(false).DataLabels(false).YAxis(y => y.Bounds(0, 100));
+        var chart = new Chart().Size(400, 360).ShowHeader(false).Legend(false).DataLabels(false).YAxis(y => y.Bounds(0, 100));
         chart.Options.ShowAxes = false; chart.Options.ShowGrid = false; return chart;
     }
     private static ChartPoint[] Values(double value) => Enumerable.Range(1, 4).Select(index => new ChartPoint(index, value)).ToArray();

@@ -12,7 +12,7 @@ public sealed partial class Chart {
     /// <param name="points">The ring values. The x values identify labels and y values must be between zero and 100.</param>
     /// <param name="color">An optional shared ring color. When null, the theme palette colors rings independently.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddProgressRing(string name, IEnumerable<ChartPoint> points, ChartColor? color = null) {
+    public Chart ProgressRing(string name, IEnumerable<ChartPoint> points, ChartColor? color = null) {
         if (points == null) throw new ArgumentNullException(nameof(points));
         var materialized = ChartGuards.Points(points, nameof(points));
         for (var i = 0; i < materialized.Count; i++) {

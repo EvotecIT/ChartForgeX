@@ -69,8 +69,8 @@ public sealed partial class TopologyPaletteSelectionTests {
 
     [Fact]
     public void ResolvedIconColorsTakePrecedenceOverAPaletteSlot() {
-        var catalog = TopologyIconCatalog.Default().AddPack(new TopologyIconPack("palette", "Palette")
-            .AddIcon(new TopologyIconDefinition("palette", "owner", "Owner", TopologyNodeKind.Service, TopologyIconShape.Application) { Color = ChartColor.FromHex("#0F766E") }));
+        var catalog = TopologyIconCatalog.Default().Pack(new TopologyIconPack("palette", "Palette")
+            .Icon(new TopologyIconDefinition("palette", "owner", "Owner", TopologyNodeKind.Service, TopologyIconShape.Application) { Color = ChartColor.FromHex("#0F766E") }));
         var chart = Diagram(ThemeMode.Light);
         chart.Nodes[0].IconId = "palette:owner";
         chart.Nodes[0].PaletteIndex = 2;
@@ -138,11 +138,11 @@ public sealed partial class TopologyPaletteSelectionTests {
         builder.Dark.Palette = ChartPalettes.FromHex("#FDA4AF", "#5EEAD4", "#A5B4FC");
     });
 
-    private static TopologyChart Diagram(ThemeMode mode) => TopologyChart.Create().Id("palette-selection")
+    private static TopologyChart Diagram(ThemeMode mode) => new TopologyChart().Id("palette-selection")
         .Theme(Theme()).ThemeMode(mode).Viewport(new TopologyViewport(500, 240, 20)).Legend((TopologyLegend?)null).LayoutMode(TopologyLayoutMode.Manual)
-        .AddNode("first", "First", 40, 80, width: 130, height: 60)
-        .AddNode("second", "Second", 320, 80, width: 130, height: 60)
-        .AddEdge("route", "first", "second", routing: TopologyEdgeRouting.Straight);
+        .Node("first", "First", 40, 80, n => n.Width(130).Height(60))
+        .Node("second", "Second", 320, 80, n => n.Width(130).Height(60))
+        .Edge("route", "first", "second", n => n.Routing(TopologyEdgeRouting.Straight));
 
     private static TopologyRenderOptions Options() => new TopologyRenderOptions {
         IncludeLegend = false, IncludeTitle = false, IncludeStatusBadges = false, NodeSurfaceStyle = TopologyNodeSurfaceStyle.Tinted

@@ -29,7 +29,7 @@ public sealed class NativeSeriesVisibilityDefaultControls {
         Assert.Equal(html, new HtmlInteractiveChartRenderer().PrepareSection(model).Html);
     }
     internal static Chart Model(string family, int width = 760, bool dark = false) {
-        var chart = Chart.Create().Title("Native retained visibility").Size(width, 400)
+        var chart = new Chart().Title("Native retained visibility").Size(width, 400)
             .XLabels("Opened", "Reviewed", "Released").DataLabels(family.EndsWith("labels", StringComparison.Ordinal));
         chart.Options.Theme = VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family);
         chart.Options.ThemeMode = dark ? ThemeMode.Dark : ThemeMode.Light;
@@ -38,9 +38,9 @@ public sealed class NativeSeriesVisibilityDefaultControls {
             return (bar ? ChartSeries.CreateBar(new ChartSeriesId(id), id, points) : ChartSeries.CreateLine(new ChartSeriesId(id), id, points))
                 .ObservationIds(new[] { new ChartObservationId("opened"), new ChartObservationId("reviewed"), new ChartObservationId("released") });
         }
-        if (family == "line") chart.AddSeries(Add("observed", false, new[] { 18d, 70, 44 }));
-        else if (family == "bar") chart.AddSeries(Add("observed", true, new[] { 18d, 70, 44 }));
-        else chart.AddSeries(Add("observed", true, new[] { 18d, 70, 44 })).AddSeries(Add("planned", false, new[] { 40d, 52, 76 }));
+        if (family == "line") chart.Series(Add("observed", false, new[] { 18d, 70, 44 }));
+        else if (family == "bar") chart.Series(Add("observed", true, new[] { 18d, 70, 44 }));
+        else chart.Series(Add("observed", true, new[] { 18d, 70, 44 })).Series(Add("planned", false, new[] { 40d, 52, 76 }));
         return chart;
     }
     internal static void Save(string name, PreparedVisual native, string? html = null, object? source = null) {

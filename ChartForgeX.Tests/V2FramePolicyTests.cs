@@ -50,7 +50,7 @@ public sealed class V2FramePolicyTests {
 
     [Fact]
     public void DottedMapUsesCategoricalEntryPolicyWithoutAnAutomaticNumericKey() {
-        var chart = Chart.Create().AddDottedMap("Locations", new[] { new ChartMapPoint("Warsaw", 21, 52) });
+        var chart = new Chart().DottedMap("Locations", new[] { new ChartMapPoint("Warsaw", 21, 52) });
         Assert.False(HasLegend(XDocument.Parse(chart.ToSvg())));
         Assert.True(HasLegend(XDocument.Parse(chart.Legend().ToSvg())));
         chart.Series[0].ShowInLegend = false;
@@ -155,32 +155,32 @@ public sealed class V2FramePolicyTests {
     }
 
     private static Chart Bars(int seriesCount) {
-        var chart = Chart.Create().Size(640, 400).Title("Assessment results").Subtitle("Current reporting period")
+        var chart = new Chart().Size(640, 400).Title("Assessment results").Subtitle("Current reporting period")
             .XLabels("First", "Second", "Third");
-        for (var index = 0; index < seriesCount; index++) chart.AddBar(index == 0 ? "Reviewed" : "Verified", new[] {
+        for (var index = 0; index < seriesCount; index++) chart.Bar(index == 0 ? "Reviewed" : "Verified", new[] {
             new ChartPoint(1, 30 + index * 4), new ChartPoint(2, 45 + index * 4), new ChartPoint(3, 38 + index * 4)
         });
         return chart;
     }
 
     private static Chart KeyChart(string family) {
-        var chart = Chart.Create().Size(640, 400);
+        var chart = new Chart().Size(640, 400);
         var states = new[] {
             new ChartStateCategory("pass", "Passed", ChartColor.FromHex("#1D8A52")),
             new ChartStateCategory("fail", "Failed", ChartColor.FromHex("#D4302F"))
         };
         return family switch {
             "categorical" => chart.StateCategories(states).XLabels("First", "Second")
-                .AddHeatmapCategoryRow("Checks", new ChartHeatmapCell("pass"), new ChartHeatmapCell("fail")),
-            "numeric" => chart.XLabels("First", "Second", "Third").AddHeatmapRow("Count", new[] { 0d, 20, 100 }),
-            "calendar" => chart.Calendar(options => options.FirstDayOfWeek = DayOfWeek.Monday).AddCalendarHeatmap("Activity", new[] {
+                .HeatmapCategoryRow("Checks", new ChartHeatmapCell("pass"), new ChartHeatmapCell("fail")),
+            "numeric" => chart.XLabels("First", "Second", "Third").HeatmapRow("Count", new[] { 0d, 20, 100 }),
+            "calendar" => chart.Calendar(options => options.FirstDayOfWeek = DayOfWeek.Monday).CalendarHeatmap("Activity", new[] {
                 new ChartCalendarHeatmapItem(new DateTime(2026, 1, 5), 0), new ChartCalendarHeatmapItem(new DateTime(2026, 1, 7), 5)
             }),
-            "map" => chart.AddTileMap("Count", new ChartTileMapDefinition("frame-policy", "Regions", new[] {
+            "map" => chart.TileMap("Count", new ChartTileMapDefinition("frame-policy", "Regions", new[] {
                 new ChartTileMapRegion("A", "First", 0, 0), new ChartTileMapRegion("B", "Second", 1, 0)
             }), new[] { new ChartRegionMapItem("A", 30), new ChartRegionMapItem("B", 80) }),
-            "schedule" => chart.AddTimelineItem("Plan", 1, 3).AddTimelineItem("Build", 2, 4),
-            "state-schedule" => chart.StateCategories(states).AddStateTimelineLane("Service", new[] {
+            "schedule" => chart.TimelineItem("Plan", 1, 3).TimelineItem("Build", 2, 4),
+            "state-schedule" => chart.StateCategories(states).StateTimelineLane("Service", new[] {
                 new ChartStateTimelineSegment(1, 2, "pass"), new ChartStateTimelineSegment(2, 3, "fail")
             }),
             _ => throw new ArgumentOutOfRangeException(nameof(family))

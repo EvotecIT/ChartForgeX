@@ -22,7 +22,7 @@ public sealed class HighlightObservationOwnershipBrowserTests {
         var id = "reading-" + omittedIndex;
         foreach (var local in new[] { false, true }) {
             var initial = Model(full: false, local, referenceArrived: false);
-            await using var session = await OpenAsync(initial.ToInteractiveHtmlPage(Options), local ? 414 : 1000, 660);
+            await using var session = await OpenAsync(initial.ToInteractiveHtml(Options), local ? 414 : 1000, 660);
             var page = session.Page;
             var catalog = await page.Locator(".cfx-interactive-chart").EvaluateAsync<JsonElement>("root=>JSON.parse(root.dataset.cfxPreparedChart).series[0]");
             Assert.Equal(local, catalog.GetProperty("local").GetBoolean());
@@ -61,17 +61,17 @@ public sealed class HighlightObservationOwnershipBrowserTests {
         }
 
         Chart Model(bool full, bool local, bool referenceArrived) {
-            var chart = Chart.Create().Size(900, 390).Legend().DataLabels(false)
+            var chart = new Chart().Size(900, 390).Legend().DataLabels(false)
                 .Title("Source identity through decimation").Theme(VisualTheme.Graphite()).ThemeMode(local ? ThemeMode.Dark : ThemeMode.Light);
             if (local) {
-                if (full) chart.AddLine("Measured", source);
-                else chart.AddDecimatedLine("Measured", source, 6);
+                if (full) chart.Line("Measured", source);
+                else chart.DecimatedLine("Measured", source, 6);
             } else {
-                chart.AddSeries(full ? ChartSeries.CreateLine(new ChartSeriesId("primary"), "Measured", source)
+                chart.Series(full ? ChartSeries.CreateLine(new ChartSeriesId("primary"), "Measured", source)
                     : ChartSeries.CreateDecimated(new ChartSeriesId("primary"), "Measured", ChartSeriesKind.Line, source, 6));
             }
             chart.Series[0].ObservationIds(Enumerable.Range(0, source.Length).Select(index => new ChartObservationId("reading-" + index)));
-            return chart.AddSeries(ChartSeries.CreateLine(new ChartSeriesId("reference"), "Independent reference",
+            return chart.Series(ChartSeries.CreateLine(new ChartSeriesId("reference"), "Independent reference",
                 new[] { new ChartPoint(omittedIndex, 55) }).ObservationId(0, new ChartObservationId(referenceArrived ? id : "reference-only")));
         }
         static void Options(HtmlChartInteractionOptions options) { options.IdScope = "catalog-owner"; }

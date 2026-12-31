@@ -27,11 +27,11 @@ internal static partial class Program {
             prices.FinancialValues.Select(value => new ChartRangeBand(value.X, 98, 118)));
         var reference = ChartSeries.CreateLine(new ChartSeriesId("103"), "Reference",
             prices.FinancialValues.Select(value => new ChartPoint(value.X, value.Close)));
-        var chart = Chart.Create().Size(520, 340).ShowHeader(false).Legend()
+        var chart = new Chart().Size(520, 340).ShowHeader(false).Legend()
             .YAxis(y => y.Bounds(95, 125)).XAxis(x => x.TimeScale(timeZone: TimeZoneInfo.Utc).Bounds(friday.ToOADate(), monday.AddHours(8).ToOADate()))
             .XAxis(axis => axis.TimeSessions(new ChartTimeSessionDomain(new[] {
                 new ChartTimeSession(friday, friday.AddHours(8)), new ChartTimeSession(monday, monday.AddHours(8))
-            }))).AddSeries(range).AddSeries(prices).AddSeries(reference);
+            }))).Series(range).Series(prices).Series(reference);
         var prepared = chart.Prepare(DepthContext(chart, showLegend: true));
         var svg = prepared.ToSvg(); var png = prepared.ToPng();
         var projection = prepared.XProjection!;
@@ -58,17 +58,17 @@ internal static partial class Program {
     }
 
     private static void NativeCoordinateDrawings() {
-        var chart = Chart.Create().Size(520, 340).ShowHeader(false).Legend(false)
+        var chart = new Chart().Size(520, 340).ShowHeader(false).Legend(false)
             .XAxis(xAxis => xAxis.Bounds(0, 10)).YAxis(yAxis => yAxis.Bounds(0, 100))
-            .AddLine("Measurements", new[] { new ChartPoint(0, 10), new ChartPoint(3, 40), new ChartPoint(6, 60), new ChartPoint(10, 90) });
+            .Line("Measurements", new[] { new ChartPoint(0, 10), new ChartPoint(3, 40), new ChartPoint(6, 60), new ChartPoint(10, 90) });
         var readings = chart.Series[0].ObservationIds(new[] { DepthId("first"), DepthId("middle"), DepthId("later"), DepthId("last") })
             .PointLabel(1, "Retained measurement").PointColor(1, ChartColor.FromHex("#3987E5"));
         readings.Markers(options => options.Enabled = true);
-        chart.AddNote(new ChartPoint(3, 40), "Review", id: new ChartAnnotationId("review"))
-            .AddLineSegment(new ChartPoint(3, 40), new ChartPoint(6, 60), "Plan", id: new ChartAnnotationId("plan"))
-            .AddParallelChannel(new ChartPoint(2, 50), new ChartPoint(7, 65), 8, "Target", id: new ChartAnnotationId("target"));
+        chart.Note(new ChartPoint(3, 40), "Review", id: new ChartAnnotationId("review"))
+            .LineSegment(new ChartPoint(3, 40), new ChartPoint(6, 60), "Plan", id: new ChartAnnotationId("plan"))
+            .ParallelChannel(new ChartPoint(2, 50), new ChartPoint(7, 65), 8, "Target", id: new ChartAnnotationId("target"));
         var anonymous = new ChartAnnotation(ChartAnnotationKind.HorizontalLine, 50, null, "Anonymous guide", ChartColor.FromHex("#64748B"), 1, showLabel: false);
-        chart.AddAnnotation(anonymous);
+        chart.Annotation(anonymous);
         var context = DepthContext(chart, showLegend: false);
         Func<VisualRenderContext, PreparedVisual> prepare = chart.Prepare;
         var full = chart.Prepare(context, null);
@@ -162,7 +162,7 @@ internal static partial class Program {
         PackageAssertions.Require(ReferenceEquals(view[0], reviewed) && ReferenceEquals(view[3], replacementGuide) && !replacementGuide.Id.HasValue,
             "Packed keyed or anonymous replacement lost its identity, paint order or retained view.");
         rejected = false;
-        try { chart.AddAnnotation(ChartAnnotation.Note(new ChartPoint(5, 50), "Duplicate", reviewed.Color, reviewed.Id)); }
+        try { chart.Annotation(ChartAnnotation.Note(new ChartPoint(5, 50), "Duplicate", reviewed.Color, reviewed.Id)); }
         catch (InvalidOperationException) { rejected = true; }
         PackageAssertions.Require(rejected && view.Count == 4 && ReferenceEquals(view[0], reviewed) && ReferenceEquals(view[3], replacementGuide),
             "Packed duplicate annotation ID rejection changed installed membership or order.");
@@ -216,8 +216,8 @@ internal static partial class Program {
             size.SizeDomain(0, 50); size.MinimumRadius = 3; size.MaximumRadius = 9;
             size.SizeDimension.Name = "Traffic"; size.SizeDimension.ShowLegend = true;
         });
-        var chart = Chart.Create().Size(640, 500).ShowHeader(false).Legend().Map(m => m.ShowLabels(false)).DataLabels()
-            .AddSeries(coverage).AddSeries(depots);
+        var chart = new Chart().Size(640, 500).ShowHeader(false).Legend().Map(m => m.ShowLabels(false)).DataLabels()
+            .Series(coverage).Series(depots);
         var prepared = chart.Prepare(DepthContext(chart, showLegend: true));
         var svg = prepared.ToSvg(); var png = prepared.ToPng(); var xml = XDocument.Parse(svg);
         var source = xml.Descendants().Single(node => (string?)node.Attribute("data-cfx-role") == "dotted-map-point-source"

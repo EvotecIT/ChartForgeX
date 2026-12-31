@@ -23,19 +23,17 @@ internal static class DirectoryScaleTopologyFixture {
         var edge = 0;
         for (var d = 0; d < domains; d++) {
             var domain = "domain-" + d.ToString(CultureInfo.InvariantCulture);
-            chart.AddAutoGroup(domain, "ad" + d.ToString(CultureInfo.InvariantCulture) + ".contoso.example");
+            chart.Group(domain, "ad" + d.ToString(CultureInfo.InvariantCulture) + ".contoso.example");
             for (var r = 0; r < RootGroups.Length; r++) {
                 var root = domain + "-root-" + r.ToString(CultureInfo.InvariantCulture);
                 var nested = root + "-nested";
-                chart.AddAutoNode(root, RootGroups[r], TopologyNodeKind.Group, TopologyHealthStatus.Unknown, domain, "Security group", width: 120, height: 40, symbol: "G");
-                chart.AddAutoNode(nested, "Tier " + r.ToString(CultureInfo.InvariantCulture) + " operators", TopologyNodeKind.Group, TopologyHealthStatus.Unknown, domain, "Security group", width: 120, height: 40, symbol: "G");
-                chart.AddEdge("membership-" + (edge++).ToString(CultureInfo.InvariantCulture), root, nested, null, TopologyEdgeKind.Mapping, TopologyHealthStatus.Unknown,
-                    VisualLinkDirection.Forward, TopologyEdgeRouting.ObstacleAvoidingOrthogonal);
+                chart.Node(root, RootGroups[r], n => n.Kind(TopologyNodeKind.Group).Status(TopologyHealthStatus.Unknown).GroupId(domain).Subtitle("Security group").Width(120).Height(40).Symbol("G"));
+                chart.Node(nested, "Tier " + r.ToString(CultureInfo.InvariantCulture) + " operators", n => n.Kind(TopologyNodeKind.Group).Status(TopologyHealthStatus.Unknown).GroupId(domain).Subtitle("Security group").Width(120).Height(40).Symbol("G"));
+                chart.Edge("membership-" + (edge++).ToString(CultureInfo.InvariantCulture), root, nested, n => n.Kind(TopologyEdgeKind.Mapping).Status(TopologyHealthStatus.Unknown).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal));
                 for (var u = 0; u < 3; u++) {
                     var user = nested + "-user-" + u.ToString(CultureInfo.InvariantCulture);
-                    chart.AddAutoNode(user, "adm.user" + (r * 3 + u).ToString(CultureInfo.InvariantCulture), TopologyNodeKind.Person, TopologyHealthStatus.Unknown, domain, "User", width: 120, height: 40);
-                    chart.AddEdge("membership-" + (edge++).ToString(CultureInfo.InvariantCulture), nested, user, null, TopologyEdgeKind.Mapping, TopologyHealthStatus.Unknown,
-                        VisualLinkDirection.Forward, TopologyEdgeRouting.ObstacleAvoidingOrthogonal);
+                    chart.Node(user, "adm.user" + (r * 3 + u).ToString(CultureInfo.InvariantCulture), n => n.Kind(TopologyNodeKind.Person).Status(TopologyHealthStatus.Unknown).GroupId(domain).Subtitle("User").Width(120).Height(40));
+                    chart.Edge("membership-" + (edge++).ToString(CultureInfo.InvariantCulture), nested, user, n => n.Kind(TopologyEdgeKind.Mapping).Status(TopologyHealthStatus.Unknown).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal));
                 }
             }
         }
@@ -50,16 +48,15 @@ internal static class DirectoryScaleTopologyFixture {
         chart.DefaultRenderOptions(new TopologyRenderOptions {
             ReadableDenseLayout = true, NodeDisplayMode = TopologyNodeDisplayMode.Tile, IncludeTileSubtitles = true, IncludeEdgeLabels = false
         });
-        chart.Legend(TopologyLegend.Create("Legend")
-            .AddStatus("Healthy", TopologyHealthStatus.Healthy).AddStatus("Delayed", TopologyHealthStatus.Warning)
-            .AddStatus("Failing", TopologyHealthStatus.Critical).AddStatus("Not observed", TopologyHealthStatus.Unknown)
-            .AddNodeKind("Site", TopologyNodeKind.Location).AddEdgeKind("Replication", TopologyEdgeKind.Replication));
+        chart.Legend(new TopologyLegend("Legend")
+            .Status("Healthy", TopologyHealthStatus.Healthy).Status("Delayed", TopologyHealthStatus.Warning)
+            .Status("Failing", TopologyHealthStatus.Critical).Status("Not observed", TopologyHealthStatus.Unknown)
+            .NodeKind("Site", TopologyNodeKind.Location).EdgeKind("Replication", TopologyEdgeKind.Replication));
         for (var r = 0; r < regions.Length; r++)
-            chart.AddAutoGroup("region-" + r.ToString(CultureInfo.InvariantCulture), regions[r], subtitle: (sites / regions.Length).ToString(CultureInfo.InvariantCulture));
+            chart.Group("region-" + r.ToString(CultureInfo.InvariantCulture), regions[r], n => n.Subtitle((sites / regions.Length).ToString(CultureInfo.InvariantCulture)));
         for (var s = 0; s < sites; s++) {
             var status = s % 23 == 7 ? TopologyHealthStatus.Critical : s % 17 == 3 ? TopologyHealthStatus.Warning : TopologyHealthStatus.Healthy;
-            chart.AddAutoNode(Site(s), regions[s * regions.Length / sites] + "-Site" + s.ToString("00", CultureInfo.InvariantCulture), TopologyNodeKind.Location, status,
-                "region-" + (s * regions.Length / sites).ToString(CultureInfo.InvariantCulture), (2 + s % 4).ToString(CultureInfo.InvariantCulture) + " domain controllers", width: 132, height: 48);
+            chart.Node(Site(s), regions[s * regions.Length / sites] + "-Site" + s.ToString("00", CultureInfo.InvariantCulture), n => n.Kind(TopologyNodeKind.Location).Status(status).GroupId("region-" + (s * regions.Length / sites).ToString(CultureInfo.InvariantCulture)).Subtitle((2 + s % 4).ToString(CultureInfo.InvariantCulture) + " domain controllers").Width(132).Height(48));
         }
         var random = new Random(60170);
         var seen = new HashSet<(int, int)>();
@@ -80,8 +77,7 @@ internal static class DirectoryScaleTopologyFixture {
             var index = seen.Count - 1;
             var status = index % 29 == 11 ? TopologyHealthStatus.Critical : index % 19 == 5 ? TopologyHealthStatus.Warning : index % 37 == 2 ? TopologyHealthStatus.Unknown : TopologyHealthStatus.Healthy;
             var label = "Links: " + (1 + index % 4).ToString(CultureInfo.InvariantCulture);
-            chart.AddEdge("link-" + index.ToString(CultureInfo.InvariantCulture), Site(a), Site(b), label, TopologyEdgeKind.Replication, status,
-                VisualLinkDirection.None, TopologyEdgeRouting.ObstacleAvoidingOrthogonal, tooltip: label);
+            chart.Edge("link-" + index.ToString(CultureInfo.InvariantCulture), Site(a), Site(b), label, n => n.Kind(TopologyEdgeKind.Replication).Status(status).Direction(VisualLinkDirection.None).Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal).Tooltip(label));
         }
     }
 
@@ -104,15 +100,13 @@ internal static class DirectoryScaleTopologyFixture {
         }).ToArray();
         for (var s = 0; s < sites; s++) {
             var count = siteOf.Count(site => site == s);
-            chart.AddAutoGroup(Site(s), regions[s * regions.Length / sites] + "-Site" + s.ToString("00", CultureInfo.InvariantCulture), TopologyHealthStatus.Healthy,
-                count.ToString(CultureInfo.InvariantCulture) + " domain controllers");
+            chart.Group(Site(s), regions[s * regions.Length / sites] + "-Site" + s.ToString("00", CultureInfo.InvariantCulture), n => n.Status(TopologyHealthStatus.Healthy).Subtitle(count.ToString(CultureInfo.InvariantCulture) + " domain controllers"));
         }
         var serial = new int[domains.Length];
         for (var c = 0; c < controllers; c++) {
             var status = c % 41 == 9 ? TopologyHealthStatus.Critical : c % 31 == 4 ? TopologyHealthStatus.Warning : TopologyHealthStatus.Healthy;
             var domain = domains[domainOf[c]].Item1;
-            chart.AddAutoNode(Controller(c), domain + "-DC" + (++serial[domainOf[c]]).ToString("000", CultureInfo.InvariantCulture), TopologyNodeKind.Server, status, Site(siteOf[c]),
-                domain.ToLowerInvariant() + ".contoso.example", width: 108, height: 40, symbol: "DC");
+            chart.Node(Controller(c), domain + "-DC" + (++serial[domainOf[c]]).ToString("000", CultureInfo.InvariantCulture), n => n.Kind(TopologyNodeKind.Server).Status(status).GroupId(Site(siteOf[c])).Subtitle(domain.ToLowerInvariant() + ".contoso.example").Width(108).Height(40).Symbol("DC"));
         }
         var edge = 0;
         for (var d = 0; d < domains.Length; d++) {
@@ -120,14 +114,13 @@ internal static class DirectoryScaleTopologyFixture {
             for (var i = 0; i < members.Length; i++) {
                 var a = members[i]; var b = members[(i + 1) % members.Length];
                 var status = edge % 23 == 4 ? TopologyHealthStatus.Critical : edge % 17 == 9 ? TopologyHealthStatus.Warning : TopologyHealthStatus.Healthy;
-                chart.AddEdge("replication-" + (edge++).ToString(CultureInfo.InvariantCulture), Controller(a), Controller(b), null, TopologyEdgeKind.Replication, status,
-                    VisualLinkDirection.Bidirectional, TopologyEdgeRouting.ObstacleAvoidingOrthogonal);
+                chart.Edge("replication-" + (edge++).ToString(CultureInfo.InvariantCulture), Controller(a), Controller(b), n => n.Kind(TopologyEdgeKind.Replication).Status(status).Direction(VisualLinkDirection.Bidirectional).Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal));
             }
         }
         return chart;
     }
 
-    private static TopologyChart Create(string id, string title, double height) => TopologyChart.Create().Id("directory-scale-" + id).Title(title)
+    private static TopologyChart Create(string id, string title, double height) => new TopologyChart().Id("directory-scale-" + id).Title(title)
         .Viewport(new TopologyViewport(ReportWidth, height, 24)).LayoutMode(TopologyLayoutMode.DenseGrouped).LayoutDirection(TopologyLayoutDirection.LeftToRight);
 
     private static double Height(double baseHeight, int items, double minimum, double maximum) =>

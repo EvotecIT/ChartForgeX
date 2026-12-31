@@ -70,10 +70,10 @@ public sealed class GanttVerticalMarkerTests {
     public void IncomingMarkerLinksRemainInSvgMetadataWithoutInventingConnectors(bool mermaid) {
         var chart = mermaid
             ? new MermaidParser().ParseGantt("gantt\nDesign :design,2026-01-01,2d\nOther :other,2026-01-01,3d\nDeadline :vert,deadline,after design other,1d\nAfter :aftermark,after deadline,1d").Document!.ToChart()
-            : Chart.Create().AddGanttTask("Design", 1, 3).AddGanttTask("Other", 1, 4).AddSeries(ChartSeries.CreateGanttMarker(new ChartSeriesId("deadline-source"), "Deadline", 4, 5))
-                .AddGanttTask("After", 5, 6);
-        if (!mermaid) chart.AddGanttDependency(chart.Series[0], chart.Series[2]).AddGanttDependency(chart.Series[1], chart.Series[2]).AddGanttDependency(chart.Series[2], chart.Series[3]);
-        chart.AddGanttDependency(chart.Series[0], chart.Series[1]);
+            : new Chart().GanttTask("Design", 1, 3).GanttTask("Other", 1, 4).Series(ChartSeries.CreateGanttMarker(new ChartSeriesId("deadline-source"), "Deadline", 4, 5))
+                .GanttTask("After", 5, 6);
+        if (!mermaid) chart.GanttDependency(chart.Series[0], chart.Series[2]).GanttDependency(chart.Series[1], chart.Series[2]).GanttDependency(chart.Series[2], chart.Series[3]);
+        chart.GanttDependency(chart.Series[0], chart.Series[1]);
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         var svg = XDocument.Parse(prepared.ToSvg());
         var marker = Assert.Single(svg.Descendants(), element => (string?)element.Attribute("data-cfx-role") == "gantt-vertical-marker");
@@ -91,8 +91,8 @@ public sealed class GanttVerticalMarkerTests {
     public void MarkerPointColorOverridesSeriesInkInSvgAndNativePixels(bool pointOverride) {
         var seriesColor = ChartColor.FromHex("#d83b19");
         var pointColor = ChartColor.FromHex("#19d871");
-        var chart = Chart.Create().Size(640, 320).Legend(false).DataLabels(false)
-            .AddGanttTask("Work", 1, 9).AddSeries(ChartSeries.CreateGanttMarker(new ChartSeriesId("deadline-source"), "Deadline", 4, color: seriesColor));
+        var chart = new Chart().Size(640, 320).Legend(false).DataLabels(false)
+            .GanttTask("Work", 1, 9).Series(ChartSeries.CreateGanttMarker(new ChartSeriesId("deadline-source"), "Deadline", 4, color: seriesColor));
         if (pointOverride) chart.Series[1].PointColor(0, pointColor);
         var expected = pointOverride ? pointColor : seriesColor;
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
@@ -123,7 +123,7 @@ public sealed class GanttVerticalMarkerTests {
     [InlineData(false)]
     [InlineData(true)]
     public void MarkerOnlySchedulesHaveNoTaskRowsAndKeepTheirAuthoredWindow(bool explicitBounds) {
-        var chart = Chart.Create().Legend(false).AddGanttMarker("Begin", Start, Start.AddDays(9)).AddGanttMarker("End", Start.AddDays(9));
+        var chart = new Chart().Legend(false).GanttMarker("Begin", Start, Start.AddDays(9)).GanttMarker("End", Start.AddDays(9));
         if (explicitBounds) chart.XAxis(axis => axis.Bounds(Start.AddDays(2).ToOADate(), Start.AddDays(7).ToOADate()));
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         Assert.DoesNotContain(prepared.Regions, region => region.Role == "gantt-task");
@@ -139,12 +139,12 @@ public sealed class GanttVerticalMarkerTests {
 
     [Fact]
     public void NativeAnnotationsShareGuideRenderingAndMarkerInputsAreValidated() {
-        var chart = Chart.Create().Legend(false).AddGanttTask("Work", 1, 9).AddVerticalLine(4, "Checkpoint");
+        var chart = new Chart().Legend(false).GanttTask("Work", 1, 9).VerticalLine(4, "Checkpoint");
         Assert.Contains("annotation-line", chart.ToSvg());
         Assert.Contains("Checkpoint", chart.ToSvg());
         Assert.NotEmpty(chart.ToPng());
-        Assert.Throws<ArgumentOutOfRangeException>(() => Chart.Create().AddGanttMarker("Invalid", double.NaN));
-        Assert.Throws<ArgumentOutOfRangeException>(() => Chart.Create().AddGanttMarker("Invalid", 3, 2));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new Chart().GanttMarker("Invalid", double.NaN));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new Chart().GanttMarker("Invalid", 3, 2));
     }
 
     [Fact]
@@ -179,17 +179,17 @@ public sealed class GanttVerticalMarkerTests {
     [InlineData(false, 960)]
     [InlineData(true, 320)]
     public async Task MarkerLineAndCaptionSelectTheAuthoredSeriesWhileOrdinaryAnnotationsRemainIndependent(bool dark, int width) {
-        var chart = Chart.Create().Size(width, 360).Legend(false)
+        var chart = new Chart().Size(width, 360).Legend(false)
             .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
-            .AddGanttTask("Work", Start, Start.AddDays(8)).AddSeries(ChartSeries.CreateGanttMarker(new ChartSeriesId("deadline-source"), "Deadline", Start.AddDays(3), Start.AddDays(5)))
-            .AddVerticalLine(Start.AddDays(6).ToOADate(), "Reference");
+            .GanttTask("Work", Start, Start.AddDays(8)).Series(ChartSeries.CreateGanttMarker(new ChartSeriesId("deadline-source"), "Deadline", Start.AddDays(3), Start.AddDays(5)))
+            .VerticalLine(Start.AddDays(6).ToOADate(), "Reference");
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         Assert.Single(prepared.Regions, region => region.Role == "gantt-vertical-marker");
         if (!InteractiveChartBrowser.Enabled) {
             Assert.Single(prepared.Regions, region => region.Role == "annotation");
             return;
         }
-        await using var session = await InteractiveChartBrowser.OpenAsync(chart.ToInteractiveHtmlPage(), width, 500);
+        await using var session = await InteractiveChartBrowser.OpenAsync(chart.ToInteractiveHtml(), width, 500);
         var page = session.Page;
         await page.EvaluateAsync("() => { window.cfxSelections = []; document.querySelector('.cfx-interactive-chart').addEventListener('cfxselect', event => window.cfxSelections.push(event.detail)); }");
         var marker = page.Locator("[data-cfx-role='gantt-vertical-marker']");

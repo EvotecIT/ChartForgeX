@@ -17,8 +17,8 @@ public sealed class VisualGridArtifactTests {
     [InlineData(" \t\r\n", "ChartForgeX visual grid")]
     [InlineData("Service summary", "Service summary")]
     public void EnvelopesPreserveAnAccessibleNameForBlankAndAuthoredTitles(string title, string expectedName) {
-        var child = MetricCard.Create().Metric("Ready", "12").Size(120, 70);
-        var grid = VisualGrid.Create().Title(title).Add(child);
+        var child = new MetricCard().Metric("Ready", "12").Size(120, 70);
+        var grid = new VisualGrid().Title(title).Add(child);
         var artifact = grid.ToVisualArtifact();
 
         var envelope = VisualArtifactInterchangeEnvelope.FromJson(artifact.ToInterchangeJson());
@@ -33,7 +33,7 @@ public sealed class VisualGridArtifactTests {
     [Fact]
     public void CreatingAnEnvelopeMeasuresLogicalSizeWithoutRenderingChildren() {
         var child = new DeferredBlock();
-        var grid = VisualGrid.Create().Columns(1).Padding(10).RasterScale(3).Add(child);
+        var grid = new VisualGrid().Columns(1).Padding(10).RasterScale(3).Add(child);
 
         var artifact = grid.ToVisualArtifact("  report-grid  ", VisualArtifactSourceLanguage.Markdown);
 
@@ -54,14 +54,14 @@ public sealed class VisualGridArtifactTests {
     [InlineData(false)]
     [InlineData(true)]
     public void MixedSpanningGridsPreserveLogicalSizeAndPortableExports(bool adaptiveRows) {
-        var chart = Chart.Create().Size(180, 110).Title("Requests");
-        chart.AddLine("Completed", ChartPoints.FromValues(3, 7, 5));
-        var grid = VisualGrid.Create().Title("Service summary").Subtitle("Charts and facts")
+        var chart = new Chart().Size(180, 110).Title("Requests");
+        chart.Line("Completed", ChartPoints.FromValues(3, 7, 5));
+        var grid = new VisualGrid().Title("Service summary").Subtitle("Charts and facts")
             .Columns(2).Padding(12).Gap(9).AdaptiveRowHeights(adaptiveRows)
             .Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Dark).RasterScale(2)
             .Add("requests", chart, columnSpan: 2)
-            .Add("ready", MetricCard.Create().Metric("Ready", "12").Size(120, 70))
-            .Add("waiting", MetricCard.Create().Metric("Waiting", "3").Size(150, 90));
+            .Add("ready", new MetricCard().Metric("Ready", "12").Size(120, 70))
+            .Add("waiting", new MetricCard().Metric("Waiting", "3").Size(150, 90));
         var artifact = grid.ToVisualArtifact();
 
         var svg = XDocument.Parse(artifact.ToSvg()).Root!;
@@ -86,16 +86,17 @@ public sealed class VisualGridArtifactTests {
         Assert.Contains("Completed", svg.Value);
         Assert.Contains("Ready", svg.Value);
         Assert.Contains("Waiting", svg.Value);
-        Assert.Contains("<!doctype html>", artifact.ToHtmlPage(), StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("<!doctype html>", artifact.ToHtml(), StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
     public void InvalidGridsFailBeforeAnEnvelopeCanClaimANaturalSize() {
         Assert.Throws<ArgumentNullException>(() => VisualGridArtifactRendering.ToVisualArtifact(null!));
-        Assert.Throws<InvalidOperationException>(() => VisualGrid.Create().ToVisualArtifact());
+        Assert.Throws<InvalidOperationException>(() => new VisualGrid().ToVisualArtifact());
     }
 
     private sealed class DeferredBlock : IVisualBlock {
+        public RenderedOutput Render(OutputFormat format, RasterImageOptions? options = null) => VisualBlockOutput.Render(this, format, options);
         public string Title => "Deferred";
         public string Subtitle => string.Empty;
         public string AccessibleName => Title;

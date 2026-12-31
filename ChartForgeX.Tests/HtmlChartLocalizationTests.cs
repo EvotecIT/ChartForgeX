@@ -8,9 +8,9 @@ namespace ChartForgeX.Tests;
 public sealed class HtmlChartLocalizationTests {
     [Fact]
     public void ChartsInheritNativeLanguageAndDashboardsCopyConfiguredTranslationsToChildren() {
-        var chart = Chart.Create().AddLine("Observations", new[] { new ChartPoint(0, 2), new ChartPoint(1, 3) })
+        var chart = new Chart().Line("Observations", new[] { new ChartPoint(0, 2), new ChartPoint(1, 3) })
             .Accessibility(options => options.Language = "pl-PL");
-        Assert.Contains("<html lang=\"pl-PL\"", chart.ToInteractiveHtmlPage());
+        Assert.Contains("<html lang=\"pl-PL\"", chart.ToInteractiveHtml());
         var html = new HtmlInteractiveDashboardRenderer().RenderPage(new[] { chart, chart }, options => {
             options.Localization.Language = "de-DE";
             options.Localization[HtmlChartText.ResetView] = "Ansicht zurücksetzen";

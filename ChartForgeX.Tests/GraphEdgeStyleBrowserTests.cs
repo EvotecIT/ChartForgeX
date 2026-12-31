@@ -19,7 +19,7 @@ public sealed class GraphEdgeStyleBrowserTests {
     public async Task HoveringANodeAndAnEdgeShowsTheirAuthoredTextBesideThePointerInsideTheViewport(HtmlGraphRenderBackend backend) {
         if (!Enabled) return;
         var graph = Scene();
-        await using var session = await OpenAsync(graph.ToGraphExplorerHtmlPage(options => options.RenderBackend = backend), 760, 520);
+        await using var session = await OpenAsync(graph.ToGraphExplorerHtml(options => options.RenderBackend = backend), 760, 520);
         var page = session.Page;
         var active = await page.Locator(".cfx-graph-explorer").GetAttributeAsync("data-cfx-graph-renderer-active");
         Assert.Equal(backend.ToString().ToLowerInvariant(), active);
@@ -66,7 +66,7 @@ public sealed class GraphEdgeStyleBrowserTests {
     public async Task LiveSvgArrowsAndValueWidthsMatchTheStaticExport() {
         if (!Enabled) return;
         var graph = Scene();
-        var exported = XDocument.Parse(graph.ToGraphSvg());
+        var exported = XDocument.Parse(graph.ToSvg());
         XNamespace svg = "http://www.w3.org/2000/svg";
         var staticArrows = exported.Descendants(svg + "g").Where(group => (string?)group.Attribute("data-cfx-role") == "graph-edge-arrows")
             .ToDictionary(group => (string)group.Attribute("data-edge-arrows-for")!, group => group.Elements(svg + "polygon").Select(Polygon).ToArray());
@@ -75,7 +75,7 @@ public sealed class GraphEdgeStyleBrowserTests {
         Assert.Equal(new[] { "a-b", "loop", "middle", "route" }, staticArrows.Keys.OrderBy(id => id, StringComparer.Ordinal));
         Assert.Equal(new[] { "1", "2.5", "4" }, new[] { "value-1", "value-2", "value-3" }.Select(id => staticWidths[id]));
 
-        await using var session = await OpenAsync(graph.ToGraphExplorerHtmlPage(options => options.RenderBackend = HtmlGraphRenderBackend.Svg), 760, 520);
+        await using var session = await OpenAsync(graph.ToGraphExplorerHtml(options => options.RenderBackend = HtmlGraphRenderBackend.Svg), 760, 520);
         var live = await session.Page.EvaluateAsync<JsonElement>("""
             ()=>({runtimePainted:[...document.querySelectorAll('[data-cfx-role=graph-edge-arrows]')].every(group=>[...group.querySelectorAll('polygon')].every(polygon=>!/var\(/.test(polygon.getAttribute('style')))),
               arrows:Object.fromEntries([...document.querySelectorAll('[data-cfx-role=graph-edge-arrows]')].map(group=>[group.dataset.edgeArrowsFor,
@@ -99,7 +99,7 @@ public sealed class GraphEdgeStyleBrowserTests {
     public async Task ARoutePatchKeepsRuntimeSvgEdgePaint() {
         var graph = Scene();
         graph.Options.Enable(GraphSceneFeatures.IncrementalUpdates);
-        await using var session = await OpenAsync(graph.ToGraphExplorerHtmlPage(options => options.RenderBackend = HtmlGraphRenderBackend.Svg));
+        await using var session = await OpenAsync(graph.ToGraphExplorerHtml(options => options.RenderBackend = HtmlGraphRenderBackend.Svg));
         Assert.True(await session.Page.EvaluateAsync<bool>("""
             () => {
               const root = document.querySelector('.cfx-graph-explorer'), api = ChartForgeXGraphExplorer;
@@ -115,35 +115,35 @@ public sealed class GraphEdgeStyleBrowserTests {
     }
 
     private static GraphScene Scene() {
-        var graph = GraphScene.Create("edge-style-proof", "Edge style proof");
+        var graph = new GraphScene("edge-style-proof", "Edge style proof");
         graph.Options.Features = GraphSceneFeatures.Selection;
         graph.Options.EdgeWidthScale.MinimumWidth = 1;
         graph.Options.EdgeWidthScale.MaximumWidth = 4;
-        void Node(string id, double x, double y, string? tooltip = null) => graph.AddNode(id, id, node => { node.X = x; node.Y = y; node.Fixed = true; node.Size = 9; node.Tooltip = tooltip; });
+        void Node(string id, double x, double y, string? tooltip = null) => graph.Node(id, id, node => { node.X = x; node.Y = y; node.Fixed = true; node.Size = 9; node.Tooltip = tooltip; });
         Node("a", 120, 120, "Source\nOwns the relationship."); Node("b", 420, 120);
         Node("c", 120, 220); Node("d", 420, 260);
         Node("loop-node", 620, 140); Node("e", 120, 330); Node("f", 420, 380);
         Node("escape", 900, 460, Markup);
-        graph.AddEdge("a-b", "a", "b", configure: edge => {
+        graph.Edge("a-b", "a", "b", configure: edge => {
             edge.SourceArrow = true; edge.TargetArrow = true;
             edge.Style.SourceArrowShape = GraphEdgeArrowShape.Bar; edge.Style.TargetArrowShape = GraphEdgeArrowShape.Diamond; edge.Style.ArrowScale = 1.5;
             edge.Style.Width = 3; edge.Style.HoverWidth = 6; edge.Style.SelectionWidth = 9;
             edge.Tooltip = "Bar to diamond.\nScaled by 1.5.";
         });
-        graph.AddEdge("middle", "c", "d", configure: edge => {
+        graph.Edge("middle", "c", "d", configure: edge => {
             edge.Shape = GraphEdgeShape.Curve; edge.Curvature = -40; edge.MiddleArrow = true; edge.TargetArrow = true;
             edge.Style.MiddleArrowShape = GraphEdgeArrowShape.Circle; edge.Style.TargetArrowShape = GraphEdgeArrowShape.Triangle;
         });
-        graph.AddEdge("loop", "loop-node", "loop-node", configure: edge => { edge.Shape = GraphEdgeShape.SelfReference; edge.MiddleArrow = true; edge.Style.MiddleArrowShape = GraphEdgeArrowShape.Vee; });
-        graph.AddEdge("route", "e", "f", configure: edge => {
+        graph.Edge("loop", "loop-node", "loop-node", configure: edge => { edge.Shape = GraphEdgeShape.SelfReference; edge.MiddleArrow = true; edge.Style.MiddleArrowShape = GraphEdgeArrowShape.Vee; });
+        graph.Edge("route", "e", "f", configure: edge => {
             edge.Shape = GraphEdgeShape.Polyline; edge.MiddleArrow = true; edge.Directed = true;
             foreach (var (x, y) in new[] { (120d, 330d), (260d, 330d), (260d, 380d), (420d, 380d) }) edge.RoutePoints.Add(new GraphScenePoint(x, y));
         });
         for (var index = 1; index <= 3; index++) {
             var value = 4 * index - 3;
-            graph.AddNode("value-" + index + "-a", "v" + index, node => { node.X = 560; node.Y = 260 + index * 50; node.Fixed = true; node.Size = 6; });
-            graph.AddNode("value-" + index + "-b", "w" + index, node => { node.X = 760; node.Y = 260 + index * 50; node.Fixed = true; node.Size = 6; });
-            graph.AddEdge("value-" + index, "value-" + index + "-a", "value-" + index + "-b", configure: edge => edge.Style.Value = value);
+            graph.Node("value-" + index + "-a", "v" + index, node => { node.X = 560; node.Y = 260 + index * 50; node.Fixed = true; node.Size = 6; });
+            graph.Node("value-" + index + "-b", "w" + index, node => { node.X = 760; node.Y = 260 + index * 50; node.Fixed = true; node.Size = 6; });
+            graph.Edge("value-" + index, "value-" + index + "-a", "value-" + index + "-b", configure: edge => edge.Style.Value = value);
         }
         return graph;
     }

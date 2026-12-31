@@ -29,37 +29,37 @@ internal static class WellnessDashboardExamples {
     }
 
     public static void WritePowerBgInfoSocialPreview(string output, int outputScale) {
-        var canvas = VisualCanvas.CreateSocialPreview()
+        var canvas = new VisualCanvas(1200, 630)
             .Title("PowerBGInfo social preview")
             .BackgroundTop(ChartColor.FromHex("#020713")).BackgroundBottom(ChartColor.FromHex("#071A35"))
             .BackdropStyle(VisualCanvasBackdropStyle.TechHorizon)
             .RasterScale(outputScale)
-            .AddInfoTile(48, 92, 300, 82, "PC", "HOSTNAME", "DEV-WKS-01", accent: ChartColor.FromHex("#2F80FF"))
-            .AddInfoTile(48, 190, 300, 82, "IP", "IP ADDRESS", "10.0.0.42", "192.168.1.42", ChartColor.FromHex("#2F80FF"))
-            .AddInfoTile(48, 288, 300, 82, "OS", "OS", "Windows 11", "24H2", ChartColor.FromHex("#2F80FF"))
-            .AddInfoTile(852, 70, 300, 96, "CPU", "CPU", "Intel Core i7", accent: ChartColor.FromHex("#60A5FA"), progress: 0.23)
-            .AddInfoTile(852, 184, 300, 96, "RAM", "RAM", "32.0 GB", accent: ChartColor.FromHex("#60A5FA"), progress: 0.41)
-            .AddInfoTile(852, 298, 300, 82, "USR", "USER", "jdoe", accent: ChartColor.FromHex("#60A5FA"))
-            .AddHeroBadge(538, 157, 124, 88, ">_", ChartColor.FromHex("#22A7FF"))
-            .AddHeroTitle(312, 296, 576, 82, new[] {
+            .InfoTile(48, 92, 300, 82, "PC", "HOSTNAME", "DEV-WKS-01", accent: ChartColor.FromHex("#2F80FF"))
+            .InfoTile(48, 190, 300, 82, "IP", "IP ADDRESS", "10.0.0.42", "192.168.1.42", ChartColor.FromHex("#2F80FF"))
+            .InfoTile(48, 288, 300, 82, "OS", "OS", "Windows 11", "24H2", ChartColor.FromHex("#2F80FF"))
+            .InfoTile(852, 70, 300, 96, "CPU", "CPU", "Intel Core i7", accent: ChartColor.FromHex("#60A5FA"), progress: 0.23)
+            .InfoTile(852, 184, 300, 96, "RAM", "RAM", "32.0 GB", accent: ChartColor.FromHex("#60A5FA"), progress: 0.41)
+            .InfoTile(852, 298, 300, 82, "USR", "USER", "jdoe", accent: ChartColor.FromHex("#60A5FA"))
+            .HeroBadge(538, 157, 124, 88, ">_", ChartColor.FromHex("#22A7FF"))
+            .HeroTitle(312, 296, 576, 82, new[] {
                 new VisualCanvasTextRun("Power", ChartColor.FromHex("#F8FAFC")),
                 new VisualCanvasTextRun("BGInfo", ChartColor.FromHex("#2F80FF"))
             })
-            .AddText(240, 402, 720, "Desktop background insights for Windows and PowerShell", 24, ChartColor.FromHex("#C6D3EA"), TextAlignment.Center)
-            .AddFeatureStrip(290, 522, 620, 62, new[] {
+            .Text(240, 402, 720, "Desktop background insights for Windows and PowerShell", 24, ChartColor.FromHex("#C6D3EA"), TextAlignment.Center)
+            .FeatureStrip(290, 522, 620, 62, new[] {
                 new VisualCanvasFeatureItem("PS", "LIGHTWEIGHT"),
                 new VisualCanvasFeatureItem("OK", "SECURE"),
                 new VisualCanvasFeatureItem("UI", "CUSTOMIZABLE"),
                 new VisualCanvasFeatureItem("OS", "OPEN SOURCE")
             });
 
-        canvas.SaveSvg(Path.Combine(output, "powerbginfo-social-preview-canvas.svg"));
-        canvas.SaveHtml(Path.Combine(output, "powerbginfo-social-preview-canvas.html"));
-        canvas.SavePng(Path.Combine(output, "powerbginfo-social-preview-canvas.png"));
+        canvas.Save(Path.Combine(output, "powerbginfo-social-preview-canvas.svg"));
+        canvas.Save(Path.Combine(output, "powerbginfo-social-preview-canvas.html"));
+        canvas.Save(Path.Combine(output, "powerbginfo-social-preview-canvas.png"));
     }
 
     private static void SaveLayeredRadial(string output, ChartRasterScale pngOutputScale) {
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Title("Layered Radial Progress")
             .Subtitle("Generic radial layers with independent radius, stroke, color, and value scale.")
             .Size(600, 600)
@@ -69,7 +69,7 @@ internal static class WellnessDashboardExamples {
             .Legend(false)
             .Raster(p => p.OutputScale((int)pngOutputScale))
             .FormatValuesBy(value => value.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + " kcal")
-            .AddLayeredRadial("Calories left", layers => layers
+            .LayeredRadial("Calories left", layers => layers
                 .Add("Available area", 100, color: Track, configure: layer => layer
                     .RadiusRatio(1.00).StrokeRatio(0.18)
                     .LineCap(ChartRadialLayerCap.Butt))
@@ -80,50 +80,50 @@ internal static class WellnessDashboardExamples {
                     .RadiusRatio(0.93).StrokeRatio(0.14)
                     .StartAngleDegrees(-90).SweepAngleDegrees(360)));
 
-        chart.SaveSvg(Path.Combine(output, "wellness-layered-radial-progress.svg"));
-        chart.SaveHtml(Path.Combine(output, "wellness-layered-radial-progress.html"));
-        chart.SavePng(Path.Combine(output, "wellness-layered-radial-progress.png"));
+        chart.Save(Path.Combine(output, "wellness-layered-radial-progress.svg"));
+        chart.Save(Path.Combine(output, "wellness-layered-radial-progress.html"));
+        chart.Save(Path.Combine(output, "wellness-layered-radial-progress.png"));
     }
 
     private static void SaveWeightCard(string output, int outputScale) {
-        var card = RadialMetricCard.Create()
+        var card = new RadialMetricCard()
             .Title("Weight Data")
             .Subtitle("Goal progress as reusable radial metric layers.")
             .Size(600, 450)
             .Theme(WellnessTheme())
             .RasterScale(outputScale)
             .Metric("Current Weight", "78 kg")
-            .AddLayer("Current weight progress", 100, color: Orange, configure: layer => layer
+            .Layer("Current weight progress", 100, color: Orange, configure: layer => layer
                 .RadiusRatio(1.00).StrokeRatio(0.265)
                 .StartAngleDegrees(184).SweepAngleDegrees(74))
-            .AddLayer("Remaining weight range", 100, color: Yellow, configure: layer => layer
+            .Layer("Remaining weight range", 100, color: Yellow, configure: layer => layer
                 .RadiusRatio(1.00).StrokeRatio(0.265)
                 .StartAngleDegrees(279).SweepAngleDegrees(77)
                 .SeparatorCount(8).SeparatorColor(Card).SeparatorStrokeWidth(3).SeparatorInsetRatio(0));
 
-        card.SaveSvg(Path.Combine(output, "wellness-weight-data-gauge.svg"));
-        card.SaveHtml(Path.Combine(output, "wellness-weight-data-gauge.html"));
-        card.SavePng(Path.Combine(output, "wellness-weight-data-gauge.png"));
+        card.Save(Path.Combine(output, "wellness-weight-data-gauge.svg"));
+        card.Save(Path.Combine(output, "wellness-weight-data-gauge.html"));
+        card.Save(Path.Combine(output, "wellness-weight-data-gauge.png"));
     }
 
     private static void SaveCaloriesCard(string output, int outputScale) {
-        var radial = RadialMetricCard.Create()
+        var radial = new RadialMetricCard()
             .Title("Calories left")
             .Size(360, 438)
             .Theme(WellnessTheme())
             .Icon(MetricCardIcons.Lightning)
             .Metric("Calories left", "1240 kcal")
-            .AddLayer("Available area", 100, color: Track, configure: layer => layer
+            .Layer("Available area", 100, color: Track, configure: layer => layer
                 .RadiusRatio(1.00).StrokeRatio(0.18)
                 .LineCap(ChartRadialLayerCap.Butt))
-            .AddLayer("Target ring", 100, color: Yellow, configure: layer => layer
+            .Layer("Target ring", 100, color: Yellow, configure: layer => layer
                 .RadiusRatio(0.93).StrokeRatio(0.035)
                 .LineCap(ChartRadialLayerCap.Butt))
-            .AddLayer("Current", 1240, maximum: 2700, color: Orange, configure: layer => layer
+            .Layer("Current", 1240, maximum: 2700, color: Orange, configure: layer => layer
                 .RadiusRatio(0.93).StrokeRatio(0.14)
                 .StartAngleDegrees(-90).SweepAngleDegrees(360));
 
-        var eaten = MetricCard.Create()
+        var eaten = new MetricCard()
             .Size(360, 210)
             .Theme(WellnessTheme())
             .Icon(MetricCardIcons.ForkKnife)
@@ -131,7 +131,7 @@ internal static class WellnessDashboardExamples {
             .MiniBars(new[] { 42d, 56d, 49d, 64d, 71d }, maximum: 100, color: Orange, mutedColor: Muted.WithAlpha(72))
             .Caption("Logged intake");
 
-        var burned = MetricCard.Create()
+        var burned = new MetricCard()
             .Size(360, 210)
             .Theme(WellnessTheme())
             .Icon(MetricCardIcons.Flame)
@@ -139,20 +139,20 @@ internal static class WellnessDashboardExamples {
             .MiniBars(new[] { 22d, 34d, 39d, 32d, 46d }, maximum: 60, color: Green, mutedColor: Muted.WithAlpha(72))
             .Caption("Activity estimate");
 
-        var macros = Chart.Create()
+        var macros = new Chart()
             .Title("Macro Balance")
             .Size(800, 228)
             .Padding(26, 48, 26, 24)
             .Theme(WellnessTheme())
             .Legend(false)
             .Progress(p => p.ShowValues(true).ShowHandles(false).BarThicknessRatio(0.46))
-            .AddProgressBars("Macros", new[] {
+            .ProgressBars("Macros", new[] {
                 new ChartProgressItem("Carbohydrates", 37, Green),
                 new ChartProgressItem("Proteins", 93, Orange),
                 new ChartProgressItem("Fats", 45, Yellow)
             });
 
-        var grid = VisualGrid.Create()
+        var grid = new VisualGrid()
             .Title("Calories Intake")
             .Subtitle("Built from public visual blocks, icons, radial layers, and progress bars.")
             .Columns(3)
@@ -166,9 +166,9 @@ internal static class WellnessDashboardExamples {
             .Add(burned)
             .Add(macros, columnSpan: 2);
 
-        grid.SaveSvg(Path.Combine(output, "wellness-calories-intake-dashboard.svg"));
-        grid.SaveHtml(Path.Combine(output, "wellness-calories-intake-dashboard.html"));
-        grid.SavePng(Path.Combine(output, "wellness-calories-intake-dashboard.png"));
+        grid.Save(Path.Combine(output, "wellness-calories-intake-dashboard.svg"));
+        grid.Save(Path.Combine(output, "wellness-calories-intake-dashboard.html"));
+        grid.Save(Path.Combine(output, "wellness-calories-intake-dashboard.png"));
     }
 
     private static void SavePowerBgInfoStatsSection(string output, int outputScale) {
@@ -186,7 +186,7 @@ internal static class WellnessDashboardExamples {
         });
 
         MetricCard Card(string label, string value, string trend, string caption, string symbol, Tone status, double[] history, ChartColor color) =>
-            MetricCard.Create()
+            new MetricCard()
                 .Size(320, 176)
                 .Theme(theme)
                 .Metric(label, value)
@@ -198,7 +198,7 @@ internal static class WellnessDashboardExamples {
                 .MiniBars(history, maximum: 100, color: color, mutedColor: ChartColor.FromHex("#64748B").WithAlpha(112));
 
         MetricCard SparkCard(string label, string value, string trend, string caption, string symbol, Tone status, double[] history, ChartColor color) =>
-            MetricCard.Create()
+            new MetricCard()
                 .Size(320, 176)
                 .Theme(theme)
                 .Metric(label, value)
@@ -216,14 +216,14 @@ internal static class WellnessDashboardExamples {
             SparkCard("Network", "842 Mbps", "+18%", "active adapter", "LAN", Tone.Info, new[] { 24d, 48d, 37d, 64d, 82d }, Orange)
         };
 
-        var grid = VisualGrid.CreateMetricStrip("Endpoint Snapshot", cards)
+        var grid = Visual.MetricStrip("Endpoint Snapshot", cards)
             .Subtitle("PowerBGInfo-style reusable metric cards with embedded micro visuals.")
             .Theme(theme)
             .RasterScale(outputScale);
 
-        grid.SaveSvg(Path.Combine(output, "powerbginfo-endpoint-snapshot.svg"));
-        grid.SaveHtml(Path.Combine(output, "powerbginfo-endpoint-snapshot.html"));
-        grid.SavePng(Path.Combine(output, "powerbginfo-endpoint-snapshot.png"));
+        grid.Save(Path.Combine(output, "powerbginfo-endpoint-snapshot.svg"));
+        grid.Save(Path.Combine(output, "powerbginfo-endpoint-snapshot.html"));
+        grid.Save(Path.Combine(output, "powerbginfo-endpoint-snapshot.png"));
     }
 
     private static void SaveReportMetricStrip(string output, int outputScale) {
@@ -241,7 +241,7 @@ internal static class WellnessDashboardExamples {
         });
 
         MetricCard Card(string label, string value, string trend, string caption, string symbol, Tone status, double[] history, ChartColor color, bool sparkline) {
-            var card = MetricCard.Create()
+            var card = new MetricCard()
                 .Size(300, 170)
                 .Theme(theme)
                 .Metric(label, value)
@@ -261,14 +261,14 @@ internal static class WellnessDashboardExamples {
             Card("Coverage", "1,284", "+96", "assets scanned", "INV", Tone.Info, new[] { 44d, 58d, 63d, 77d, 86d }, ChartColor.FromHex("#14B8A6"), true)
         };
 
-        var grid = VisualGrid.CreateMetricStrip("Report Summary", cards, columns: 3, panelWidth: 300, panelHeight: 170)
+        var grid = Visual.MetricStrip("Report Summary", cards, g => g.Columns(3).PanelSize(300, 170))
             .Subtitle("Light-theme metric strip for generated reports, email, and document surfaces.")
             .Theme(theme)
             .RasterScale(outputScale);
 
-        grid.SaveSvg(Path.Combine(output, "report-summary-metric-strip.svg"));
-        grid.SaveHtml(Path.Combine(output, "report-summary-metric-strip.html"));
-        grid.SavePng(Path.Combine(output, "report-summary-metric-strip.png"));
+        grid.Save(Path.Combine(output, "report-summary-metric-strip.svg"));
+        grid.Save(Path.Combine(output, "report-summary-metric-strip.html"));
+        grid.Save(Path.Combine(output, "report-summary-metric-strip.png"));
     }
 
     private static void SaveTransparentReportMetricStrip(string output, int outputScale) {
@@ -287,7 +287,7 @@ internal static class WellnessDashboardExamples {
         });
 
         MetricCard Card(string label, string value, string trend, string caption, string symbol, Tone status, double[] history, ChartColor color, bool sparkline) {
-            var card = MetricCard.Create()
+            var card = new MetricCard()
                 .Size(300, 170)
                 .Theme(theme)
                 .Metric(label, value)
@@ -307,14 +307,14 @@ internal static class WellnessDashboardExamples {
             Card("Coverage", "1,284", "+96", "assets scanned", "INV", Tone.Info, new[] { 44d, 58d, 63d, 77d, 86d }, ChartColor.FromHex("#2DD4BF"), true)
         };
 
-        var grid = VisualGrid.CreateMetricStrip("Transparent Report Summary", cards, columns: 3, panelWidth: 300, panelHeight: 170)
+        var grid = Visual.MetricStrip("Transparent Report Summary", cards, g => g.Columns(3).PanelSize(300, 170))
             .Subtitle("Section and cards render as overlay chrome with transparent surfaces.")
             .Theme(theme)
             .RasterScale(outputScale);
 
-        grid.SaveSvg(Path.Combine(output, "transparent-report-summary-metric-strip.svg"));
-        grid.SaveHtml(Path.Combine(output, "transparent-report-summary-metric-strip.html"));
-        grid.SavePng(Path.Combine(output, "transparent-report-summary-metric-strip.png"));
+        grid.Save(Path.Combine(output, "transparent-report-summary-metric-strip.svg"));
+        grid.Save(Path.Combine(output, "transparent-report-summary-metric-strip.html"));
+        grid.Save(Path.Combine(output, "transparent-report-summary-metric-strip.png"));
     }
 
     private static void SaveWeeklyProgressDashboard(string output, int outputScale) {
@@ -342,20 +342,20 @@ internal static class WellnessDashboardExamples {
         var blue = ChartColor.FromHex("#0F83F7");
         var orange = ChartColor.FromHex("#FF7A1A");
 
-        var week = DateStripBlock.Create()
+        var week = new DateStripBlock()
             .Size(800, 166)
             .Theme(theme)
             .Padding(18)
             .Header("May 9, 2026")
-            .AddItem("s", "9", selected: true, color: blue)
-            .AddItem("s", "10")
-            .AddItem("m", "10")
-            .AddItem("t", "12")
-            .AddItem("w", "13")
-            .AddItem("t", "14")
-            .AddItem("f", "15");
+            .Item("s", "9", selected: true, color: blue)
+            .Item("s", "10")
+            .Item("m", "10")
+            .Item("t", "12")
+            .Item("w", "13")
+            .Item("t", "14")
+            .Item("f", "15");
 
-        var water = MetricCard.Create()
+        var water = new MetricCard()
             .Size(360, 140)
             .Theme(theme)
             .Icon(MetricCardIcons.Droplet)
@@ -363,7 +363,7 @@ internal static class WellnessDashboardExamples {
             .MicroVisualSurface(MetricCardMicroVisualSurface.Inset)
             .Metric("Litres of water", "4.5", unit: "Litres");
 
-        var calories = MetricCard.Create()
+        var calories = new MetricCard()
             .Size(360, 140)
             .Theme(warmTheme)
             .Icon(MetricCardIcons.Flame)
@@ -371,7 +371,7 @@ internal static class WellnessDashboardExamples {
             .MicroVisualSurface(MetricCardMicroVisualSurface.Inset)
             .Metric("Calories", "2.3k", unit: "Kcal");
 
-        var running = MetricCard.Create()
+        var running = new MetricCard()
             .Size(360, 300)
             .Theme(coolActivityTheme)
             .Metric("Running", "30 mins")
@@ -382,7 +382,7 @@ internal static class WellnessDashboardExamples {
             .MicroVisualSurface(MetricCardMicroVisualSurface.Inset)
             .Caption("7-day trend");
 
-        var cycling = MetricCard.Create()
+        var cycling = new MetricCard()
             .Size(360, 300)
             .Theme(warmTheme)
             .Metric("Cycling", "40 mins")
@@ -393,7 +393,7 @@ internal static class WellnessDashboardExamples {
             .MicroVisualSurface(MetricCardMicroVisualSurface.Inset)
             .Caption("7-day trend");
 
-        var goalsHeader = SectionHeaderBlock.Create()
+        var goalsHeader = new SectionHeaderBlock()
             .Title("Today's Goals")
             .Size(800, 46)
             .Theme(theme)
@@ -401,18 +401,18 @@ internal static class WellnessDashboardExamples {
             .TransparentBackground()
             .ShowCard(false);
 
-        var friends = EntityStripBlock.Create()
+        var friends = new EntityStripBlock()
             .Title("Duel with friends")
             .Size(800, 152)
             .Theme(theme)
             .Padding(18)
-            .AddItem("Karrem", color: blue)
-            .AddItem("Peter", color: orange)
-            .AddItem("Pasel", color: ChartColor.FromHex("#E72CEB"))
-            .AddItem("Libura", color: ChartColor.FromHex("#52C7E9"))
-            .AddItem("Hakem", color: ChartColor.FromHex("#C98A52"));
+            .Item("Karrem", color: blue)
+            .Item("Peter", color: orange)
+            .Item("Pasel", color: ChartColor.FromHex("#E72CEB"))
+            .Item("Libura", color: ChartColor.FromHex("#52C7E9"))
+            .Item("Hakem", color: ChartColor.FromHex("#C98A52"));
 
-        var grid = VisualGrid.Create()
+        var grid = new VisualGrid()
             .Title("Your Weekly Progress")
             .Columns(2)
             .AdaptiveRowHeights()
@@ -428,9 +428,9 @@ internal static class WellnessDashboardExamples {
             .Add(cycling)
             .Add(friends, columnSpan: 2);
 
-        grid.SaveSvg(Path.Combine(output, "wellness-weekly-progress-dashboard.svg"));
-        grid.SaveHtml(Path.Combine(output, "wellness-weekly-progress-dashboard.html"));
-        grid.SavePng(Path.Combine(output, "wellness-weekly-progress-dashboard.png"));
+        grid.Save(Path.Combine(output, "wellness-weekly-progress-dashboard.svg"));
+        grid.Save(Path.Combine(output, "wellness-weekly-progress-dashboard.html"));
+        grid.Save(Path.Combine(output, "wellness-weekly-progress-dashboard.png"));
     }
 
     private static VisualTheme WellnessTheme() => VisualTheme.Graphite().Configure(builder => {

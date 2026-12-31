@@ -14,7 +14,7 @@ public sealed class ChartTimeSpacingTests {
     private static double Oa(DateTime value) => ChartDateTime.ToOADate(value);
     private static VisualRenderContext Context() => new(new VisualLayoutOptions(new VisualSize(800, 440)));
     private static Chart ChartOf(params DateTime[] instants) {
-        var chart = Chart.Create().XAxis(x => x.Scale(ChartScaleKind.Time)).AddLine("Observations", instants.Select((instant, index) => new ChartPoint(Oa(instant), index + 1)));
+        var chart = new Chart().XAxis(x => x.Scale(ChartScaleKind.Time)).Line("Observations", instants.Select((instant, index) => new ChartPoint(Oa(instant), index + 1)));
         chart.Series[0].Markers.Enabled = false;
         return chart;
     }
@@ -43,9 +43,9 @@ public sealed class ChartTimeSpacingTests {
     [InlineData(false)]
     [InlineData(true)]
     public void CalendarMonthsKeepMissingBandsCenterRawInstantsAndBoundBarFootprints(bool horizontal) {
-        var chart = Chart.Create().Bars(b => b.MaxWidth(1000));
+        var chart = new Chart().Bars(b => b.MaxWidth(1000));
         var points = new[] { new ChartPoint(Oa(January.AddDays(9)), 3), new ChartPoint(Oa(January.AddMonths(2).AddDays(29)), 7) };
-        if (horizontal) chart.AddHorizontalBar("Monthly", points); else chart.AddBar("Monthly", points);
+        if (horizontal) chart.HorizontalBar("Monthly", points); else chart.Bar("Monthly", points);
         var authored = horizontal ? chart.Options.YAxis : chart.Options.XAxis;
         authored.TimeSpacing(ChartTimeSpacing.Unit(new ChartTimeTickInterval(ChartTimeTickUnit.Month)));
         var prepared = chart.Prepare(Context()); var axis = horizontal ? prepared.YProjection! : prepared.XProjection!;
@@ -73,14 +73,14 @@ public sealed class ChartTimeSpacingTests {
     [InlineData(ChartSeriesKind.Waterfall, false)]
     [InlineData(ChartSeriesKind.Waterfall, true)]
     public void IntervalCategoryCaptionsCannotEraseMissingCalendarBandsOrOverrideAuthoredTicks(ChartSeriesKind kind, bool horizontal) {
-        var chart = Chart.Create().Legend(false); var first = January.AddDays(9); var last = January.AddMonths(2).AddDays(29);
+        var chart = new Chart().Legend(false); var first = January.AddDays(9); var last = January.AddMonths(2).AddDays(29);
         var orientation = horizontal ? ChartOrientation.Horizontal : ChartOrientation.Vertical;
         if (kind == ChartSeriesKind.RangeBar) chart.RangeBar(options => options.Orientation = orientation)
-            .AddRangeBar("Ranges", new[] { new ChartInterval(first, 2, 4), new ChartInterval(last, 5, 8) });
+            .RangeBar("Ranges", new[] { new ChartInterval(first, 2, 4), new ChartInterval(last, 5, 8) });
         else if (kind == ChartSeriesKind.BoxPlot) chart.BoxPlot(options => options.Orientation = orientation)
-            .AddBoxPlot("Boxes", new[] { new ChartBoxPlot(first, 1, 2, 3, 4, 5), new ChartBoxPlot(last, 4, 5, 6, 7, 8) });
+            .BoxPlot("Boxes", new[] { new ChartBoxPlot(first, 1, 2, 3, 4, 5), new ChartBoxPlot(last, 4, 5, 6, 7, 8) });
         else chart.Waterfall(options => options.Orientation = orientation)
-            .AddWaterfall("Changes", new[] { ChartWaterfallItem.OpeningBalance(first, 3), ChartWaterfallItem.Delta(last, 4) });
+            .Waterfall("Changes", new[] { ChartWaterfallItem.OpeningBalance(first, 3), ChartWaterfallItem.Delta(last, 4) });
         var axis = horizontal ? chart.Options.YAxis : chart.Options.XAxis;
         axis.TimeSpacing(ChartTimeSpacing.Unit(new ChartTimeTickInterval(ChartTimeTickUnit.Month)));
         var prepared = chart.Prepare(Context());
@@ -104,8 +104,8 @@ public sealed class ChartTimeSpacingTests {
         var instants = new[] { January.AddDays(9), January.AddMonths(2).AddDays(9), January.AddMonths(3).AddDays(9), January.AddMonths(4).AddDays(9) };
         var items = new[] { ChartWaterfallItem.OpeningBalance(instants[0], 3), ChartWaterfallItem.Delta(instants[1], 4),
             ChartWaterfallItem.Subtotal(instants[2]), ChartWaterfallItem.Total(instants[3]) };
-        var chart = Chart.Create().Legend(false).Waterfall(options => options.Orientation = horizontal ? ChartOrientation.Horizontal : ChartOrientation.Vertical)
-            .AddWaterfall("Changes", items);
+        var chart = new Chart().Legend(false).Waterfall(options => options.Orientation = horizontal ? ChartOrientation.Horizontal : ChartOrientation.Vertical)
+            .Waterfall("Changes", items);
         var axis = horizontal ? chart.Options.YAxis : chart.Options.XAxis;
         axis.TimeSpacing(ChartTimeSpacing.Ordinal).Reversed = reversed;
         var prepared = chart.Prepare(Context()); var projection = horizontal ? prepared.YProjection! : prepared.XProjection!;
@@ -131,8 +131,8 @@ public sealed class ChartTimeSpacingTests {
     [InlineData(true)]
     public void TypedWaterfallUnitBandsRejectMultipleAuthoredItemsIncludingCheckpointsWithoutChangingSources(bool horizontal) {
         var items = new[] { ChartWaterfallItem.OpeningBalance(January.AddDays(2), 3), ChartWaterfallItem.Total(January.AddDays(19)) };
-        var chart = Chart.Create().Legend(false).Waterfall(options => options.Orientation = horizontal ? ChartOrientation.Horizontal : ChartOrientation.Vertical)
-            .AddWaterfall("Changes", items);
+        var chart = new Chart().Legend(false).Waterfall(options => options.Orientation = horizontal ? ChartOrientation.Horizontal : ChartOrientation.Vertical)
+            .Waterfall("Changes", items);
         var axis = horizontal ? chart.Options.YAxis : chart.Options.XAxis;
         axis.TimeSpacing(ChartTimeSpacing.Unit(new ChartTimeTickInterval(ChartTimeTickUnit.Month)));
         var error = Assert.Throws<InvalidOperationException>(() => chart.Prepare(Context()));
@@ -150,7 +150,7 @@ public sealed class ChartTimeSpacingTests {
         var error = Assert.Throws<InvalidOperationException>(() => chart.Prepare(Context()));
         Assert.Contains("more than one observation", error.Message); Assert.Equal(saved, chart.Series[0].Points);
         var shared = ChartOf(January, January.AddMonths(1));
-        shared.AddLine("Same bands, different source instants", new[] { new ChartPoint(Oa(January.AddDays(12)), 8), new ChartPoint(Oa(January.AddMonths(1).AddDays(8)), 9) });
+        shared.Line("Same bands, different source instants", new[] { new ChartPoint(Oa(January.AddDays(12)), 8), new ChartPoint(Oa(January.AddMonths(1).AddDays(8)), 9) });
         shared.Options.XAxis.TimeSpacing(ChartTimeSpacing.Unit(new ChartTimeTickInterval(ChartTimeTickUnit.Month)));
         var prepared = shared.Prepare(Context());
         Assert.Equal(4, XDocument.Parse(prepared.ToSvg()).Descendants().Count(node => (string?)node.Attribute("data-cfx-role") == "point"));
@@ -200,7 +200,7 @@ public sealed class ChartTimeSpacingTests {
         var chart = ChartOf(January, January.AddDays(1), January.AddDays(11));
         var elapsed = chart.Prepare(Context()); chart.Options.XAxis.TimeSpacing = null;
         Assert.Equal(elapsed.ToSvg(), chart.Prepare(Context()).ToSvg()); Assert.Equal(elapsed.ToPng(), chart.Prepare(Context()).ToPng());
-        chart.AddLine("Secondary dates", new[] { new ChartPoint(Oa(January), Oa(January)), new ChartPoint(Oa(January.AddDays(1)), Oa(January.AddDays(1))), new ChartPoint(Oa(January.AddDays(11)), Oa(January.AddDays(11))) });
+        chart.Line("Secondary dates", new[] { new ChartPoint(Oa(January), Oa(January)), new ChartPoint(Oa(January.AddDays(1)), Oa(January.AddDays(1))), new ChartPoint(Oa(January.AddDays(11)), Oa(January.AddDays(11))) });
         chart.Series[1].SecondaryAxis(); chart.Options.SecondaryYAxis.TimeSpacing(ChartTimeSpacing.Ordinal);
         chart.Options.XAxis.TimeSpacing(ChartTimeSpacing.Ordinal);
         var section = new HtmlInteractiveChartRenderer().PrepareSection(chart);
@@ -218,11 +218,11 @@ public sealed class ChartTimeSpacingTests {
 
     [Fact]
     public void SecondaryThresholdsDoNotContributeToTheOrdinalPrimaryValueDomain() {
-        var chart = Chart.Create().YAxis(axis => axis.TimeSpacing(ChartTimeSpacing.Ordinal))
-            .AddLine("Dates", new[] { new ChartPoint(1, Oa(January)), new ChartPoint(2, Oa(January.AddDays(11))) })
-            .AddLine("Latency", new[] { new ChartPoint(1, -10), new ChartPoint(2, 10) });
+        var chart = new Chart().YAxis(axis => axis.TimeSpacing(ChartTimeSpacing.Ordinal))
+            .Line("Dates", new[] { new ChartPoint(1, Oa(January)), new ChartPoint(2, Oa(January.AddDays(11))) })
+            .Line("Latency", new[] { new ChartPoint(1, -10), new ChartPoint(2, 10) });
         chart.Series[1].SecondaryAxis();
-        chart.AddHorizontalLine(-5, ChartAxisSide.Secondary, "Anomaly");
+        chart.HorizontalLine(-5, ChartAxisSide.Secondary, "Anomaly");
 
         var prepared = chart.Prepare(Context());
         var projection = Assert.IsType<ChartAxisProjection>(prepared.SecondaryYProjection);
@@ -242,7 +242,7 @@ public sealed class ChartTimeSpacingTests {
         var tooMany = ChartOf(January, January.AddDays(1));
         tooMany.Options.XAxis.TimeSpacing(ChartTimeSpacing.Unit(new ChartTimeTickInterval(ChartTimeTickUnit.Millisecond)));
         Assert.Contains("100,000", Assert.Throws<InvalidOperationException>(() => tooMany.Prepare(Context())).Message);
-        var invalid = Chart.Create().XAxis(x => x.Scale(ChartScaleKind.Time)).AddLine("Unordered OLE", new[] { new ChartPoint(-2, 2), new ChartPoint(-1, 3) });
+        var invalid = new Chart().XAxis(x => x.Scale(ChartScaleKind.Time)).Line("Unordered OLE", new[] { new ChartPoint(-2, 2), new ChartPoint(-1, 3) });
         invalid.Options.XAxis.TimeSpacing(ChartTimeSpacing.Ordinal);
         Assert.Throws<InvalidOperationException>(() => invalid.Prepare(Context()));
     }

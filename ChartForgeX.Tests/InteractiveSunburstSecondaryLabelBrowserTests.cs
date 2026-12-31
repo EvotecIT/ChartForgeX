@@ -32,7 +32,7 @@ public sealed class InteractiveSunburstSecondaryLabelBrowserTests {
             options.SecondaryLabelFormatter = context => { calls++; return descriptions.TryGetValue(context.Item.Id, out var text) ? text : null; };
         });
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
-        var html = chart.ToInteractiveHtmlPage(options => options.ResponsiveLayout = HtmlChartResponsiveLayout.Fit);
+        var html = chart.ToInteractiveHtml(options => options.ResponsiveLayout = HtmlChartResponsiveLayout.Fit);
         Assert.Equal(14, calls);
         var font = Convert.ToBase64String(await File.ReadAllBytesAsync(chart.Options.Raster.FontPath!));
         html = html.Replace("</head>", "<style>@font-face{font-family:'Carlito';src:url(data:font/ttf;base64," + font + ")}</style></head>", StringComparison.Ordinal);
@@ -99,7 +99,7 @@ public sealed class InteractiveSunburstSecondaryLabelBrowserTests {
             : string.Concat(Enumerable.Repeat("tenant_2a3c7e91_environment_", 5)));
         var chart = SunburstSecondaryLabelTests.Gallery(360, false, 6);
         chart.Sunburst(options => options.SecondaryLabelFormatter = context => context.Item.Id == "engineering" ? text : null);
-        var html = chart.ToInteractiveHtmlPage(options => options.ResponsiveLayout = HtmlChartResponsiveLayout.Fit);
+        var html = chart.ToInteractiveHtml(options => options.ResponsiveLayout = HtmlChartResponsiveLayout.Fit);
         await using var session = await OpenAsync(html, 384, 510);
         var page = session.Page; var errors = new List<string>(); page.PageError += (_, error) => errors.Add(error);
         var engineering = page.Locator("[data-cfx-node=engineering]");

@@ -11,7 +11,7 @@ public sealed class PlotClippingTests {
     [InlineData(false)]
     [InlineData(true)]
     public void OutOfDomainSeriesInkStaysInThePlot(bool svg) {
-        var chart = CreateChart().AddArea("outside", new[] { new ChartPoint(-5, -5), new ChartPoint(5, 15), new ChartPoint(15, -5) }, ChartColors.Red);
+        var chart = CreateChart().Area("outside", new[] { new ChartPoint(-5, -5), new ChartPoint(5, 15), new ChartPoint(15, -5) }, ChartColors.Red);
         var image = svg ? SvgRasterizer.ToRgbaImage(chart.ToSvg()) : chart.ToRgbaImage();
         for (var y = 0; y < image.Height; y++) for (var x = 0; x < image.Width; x++) {
             if (x >= 40 && x < 200 && y >= 40 && y < 160) continue;
@@ -26,7 +26,7 @@ public sealed class PlotClippingTests {
     [InlineData(false)]
     [InlineData(true)]
     public void EdgeMarkersSurviveButOutsideCentersAreDropped(bool svg) {
-        var chart = CreateChart().AddScatter("edge", new[] { new ChartPoint(0, 5), new ChartPoint(-1, 5) }, ChartColors.Red);
+        var chart = CreateChart().Scatter("edge", new[] { new ChartPoint(0, 5), new ChartPoint(-1, 5) }, ChartColors.Red);
         chart.Series[0].Markers(markers => markers.Radius = 3);
         var image = svg ? SvgRasterizer.ToRgbaImage(chart.ToSvg()) : chart.ToRgbaImage();
         Assert.True(image.Pixels[(100 * image.Width + 38) * 4 + 3] > 0);
@@ -36,7 +36,7 @@ public sealed class PlotClippingTests {
     }
 
     private static Chart CreateChart() {
-        var chart = Chart.Create().Size(240, 200).Padding(40, 40, 40, 40)
+        var chart = new Chart().Size(240, 200).Padding(40, 40, 40, 40)
             .ShowHeader(false).ShowCard(false).ShowPlotBackground(false).Legend(false)
             .TransparentBackground().XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 10));
         chart.Options.ShowAxes = false; chart.Options.ShowGrid = false; chart.Options.Theme = chart.Options.Theme.Configure(builder => { builder.MarkerRadius = 0; });

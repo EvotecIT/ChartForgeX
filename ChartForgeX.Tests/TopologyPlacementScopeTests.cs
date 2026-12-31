@@ -77,7 +77,7 @@ public sealed class TopologyPlacementScopeTests {
         if (!InteractiveChartBrowser.Enabled) return;
         var options = new TopologyRenderOptions { IdScope = "left", ActiveScenarioId = authored }.Html(html => html.ScenarioPanel());
         options.Html.ScenarioUrlState = true; options.Html.ScenarioControls = true;
-        var page = TopologyScenarioPlaybackTests.ReplicationChart().ToInteractiveHtmlPage(options);
+        var page = TopologyScenarioPlaybackTests.ReplicationChart().ToInteractiveHtml(options);
         var session = await HtmlTinkerX.HtmlBrowser.OpenSessionForNavigationAsync(new HtmlTinkerX.HtmlBrowserLaunchOptions {
             Browser = InteractiveChartBrowser.Engine, Headless = true, Timeout = 15000, ViewportWidth = 1000, ViewportHeight = 700,
             BrowserExecutablePath = Environment.GetEnvironmentVariable("CFX_TEST_BROWSER_EXECUTABLE")
@@ -106,7 +106,7 @@ public sealed class TopologyPlacementScopeTests {
         var options = new TopologyRenderOptions().Html(html => html.ScenarioPanel());
         options.Html.ScenarioUrlState = true; options.Html.ScenarioControls = true;
         static string Older(string html) => Regex.Replace(html, "\\sdata-cfx-key=\"[^\"]*\"", string.Empty);
-        string body = Older(TopologyScenarioPlaybackTests.ReplicationChart().Id("first").ToInteractiveHtmlPage(options));
+        string body = Older(TopologyScenarioPlaybackTests.ReplicationChart().Id("first").ToInteractiveHtml(options));
         string second = Older(TopologyScenarioPlaybackTests.ReplicationChart().Id("second").ToInteractiveHtmlFragment(options));
         string page = body.Replace("</body>", second + "</body>", StringComparison.Ordinal);
         Assert.DoesNotContain("data-cfx-key=", page, StringComparison.Ordinal);
@@ -139,7 +139,7 @@ public sealed class TopologyPlacementScopeTests {
             options.Html.ScenarioUrlState = true; options.Html.ScenarioControls = true;
             return options;
         }
-        string body = TopologyScenarioPlaybackTests.ReplicationChart().ToInteractiveHtmlPage(Scoped("left"));
+        string body = TopologyScenarioPlaybackTests.ReplicationChart().ToInteractiveHtml(Scoped("left"));
         string second = TopologyScenarioPlaybackTests.ReplicationChart().ToInteractiveHtmlFragment(Scoped("right"));
         string page = body.Replace("</body>", second + "</body>", StringComparison.Ordinal);
         var session = await HtmlTinkerX.HtmlBrowser.OpenSessionForNavigationAsync(new HtmlTinkerX.HtmlBrowserLaunchOptions {
@@ -171,7 +171,7 @@ public sealed class TopologyPlacementScopeTests {
             options.Html.ScenarioUrlState = true;
             return options;
         }
-        string body = TopologyScenarioPlaybackTests.ReplicationChart().ToInteractiveHtmlPage(UrlOptions("left"));
+        string body = TopologyScenarioPlaybackTests.ReplicationChart().ToInteractiveHtml(UrlOptions("left"));
         string second = TopologyScenarioPlaybackTests.ReplicationChart().Id("s.left.replication").ToInteractiveHtmlFragment(UrlOptions(null));
         string page = body.Replace("</body>", second + "</body>", StringComparison.Ordinal);
         var session = await HtmlTinkerX.HtmlBrowser.OpenSessionForNavigationAsync(new HtmlTinkerX.HtmlBrowserLaunchOptions {

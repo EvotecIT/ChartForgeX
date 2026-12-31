@@ -35,16 +35,16 @@ public sealed class TopologyCellContractTests {
         if (contract == "group-labels") chart = OfficeGroups();
         const string wideCaption = "東京東京東京東京東京東京";
         if (contract == "wide-caption") chart.Groups.Single(group => group.Id == "berlin").Label = wideCaption;
-        if (contract is "diagonal" or "view") chart = TopologyChart.Create().LayoutMode(TopologyLayoutMode.ForceDirected)
-            .AddAutoNode("a", "First").AddAutoNode("b", "Second");
-        if (contract == "same-id") chart = TopologyChart.Create().LayoutMode(TopologyLayoutMode.Layered)
-            .AddAutoGroup("g", "Shell").AddAutoNode("g", "Authored node", status: TopologyHealthStatus.Warning)
-            .AddAutoNode("b", "Outside").AddAutoNode("a", "Member", groupId: "g")
-            .AddEdge("e", "g", "b", direction: ChartForgeX.Primitives.VisualLinkDirection.Forward);
+        if (contract is "diagonal" or "view") chart = new TopologyChart().LayoutMode(TopologyLayoutMode.ForceDirected)
+            .Node("a", "First").Node("b", "Second");
+        if (contract == "same-id") chart = new TopologyChart().LayoutMode(TopologyLayoutMode.Layered)
+            .Group("g", "Shell").Node("g", "Authored node", n => n.Status(TopologyHealthStatus.Warning))
+            .Node("b", "Outside").Node("a", "Member", n => n.GroupId("g"))
+            .Edge("e", "g", "b", n => n.Direction(ChartForgeX.Primitives.VisualLinkDirection.Forward));
         if (contract == "group-ends") {
-            chart.AddEdge("region-outside", "region", "outside", "egress", direction: ChartForgeX.Primitives.VisualLinkDirection.Forward);
-            chart.AddEdge("outside-other", "outside", "other", "ingress", direction: ChartForgeX.Primitives.VisualLinkDirection.Forward);
-            chart.AddEdge("region-other", "region", "other", "link", direction: ChartForgeX.Primitives.VisualLinkDirection.Forward);
+            chart.Edge("region-outside", "region", "outside", "egress", n => n.Direction(ChartForgeX.Primitives.VisualLinkDirection.Forward));
+            chart.Edge("outside-other", "outside", "other", "ingress", n => n.Direction(ChartForgeX.Primitives.VisualLinkDirection.Forward));
+            chart.Edge("region-other", "region", "other", "link", n => n.Direction(ChartForgeX.Primitives.VisualLinkDirection.Forward));
         }
         if (contract == "manual") {
             chart.LayoutMode = TopologyLayoutMode.Manual;
@@ -59,7 +59,7 @@ public sealed class TopologyCellContractTests {
         var baseline = contract is "resized" or "scenario" ? TopologyCellLayout.Create(prepared, projection) : null;
         if (contract == "resized") prepared = prepared.WithOutputSize(300, 200);
         if (contract == "scenario") {
-            chart.AddScenario("reply", "Reply", scenario => scenario.AddMessageStep(chart.Edges[0].Id, TopologyScenarioInteraction.Response, "Return", true));
+            chart.Scenario("reply", "Reply", scenario => scenario.MessageStep(chart.Edges[0].Id, TopologyScenarioInteraction.Response, "Return", true));
             prepared = chart.PrepareScenarioStep("reply", 0);
         }
         var layout = TopologyCellLayout.Create(prepared, projection);
@@ -181,20 +181,20 @@ public sealed class TopologyCellContractTests {
         }
     }
 
-    private static TopologyChart OfficeGroups() => TopologyChart.Create().Title("Small office")
+    private static TopologyChart OfficeGroups() => new TopologyChart().Title("Small office")
         .LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(TopologyLayoutDirection.LeftToRight).Viewport(new TopologyViewport(480, 240, 28))
-        .AddAutoGroup("group-0", "Office LAN").AddAutoGroup("group-1", "DMZ").AddAutoGroup("group-2", "Cloud")
-        .AddAutoNode("12 PCs", "12 PCs", TopologyNodeKind.Endpoint, groupId: "group-0")
-        .AddAutoNode("File server", "File server", TopologyNodeKind.Storage, groupId: "group-0", subtitle: "FS01")
-        .AddAutoNode("Printer", "Printer", TopologyNodeKind.Generic, groupId: "group-0")
-        .AddAutoNode("Web server", "Web server", TopologyNodeKind.Server, groupId: "group-1", subtitle: "WEB01")
-        .AddAutoNode("Microsoft 365", "Microsoft 365", TopologyNodeKind.Cloud, groupId: "group-2")
-        .AddAutoNode("Backup", "Backup", TopologyNodeKind.Storage, groupId: "group-2", subtitle: "Offsite")
-        .AddAutoNode("Firewall", "Firewall", TopologyNodeKind.Gateway, subtitle: "FW01")
-        .AddEdge("link-0", "12 PCs", "Firewall", "HTTPS", direction: ChartForgeX.Primitives.VisualLinkDirection.Forward)
-        .AddEdge("link-1", "File server", "Backup", "nightly", direction: ChartForgeX.Primitives.VisualLinkDirection.Forward)
-        .AddEdge("link-2", "Firewall", "Web server", "443", direction: ChartForgeX.Primitives.VisualLinkDirection.Forward)
-        .AddEdge("link-3", "Firewall", "Microsoft 365", "443", direction: ChartForgeX.Primitives.VisualLinkDirection.Forward);
+        .Group("group-0", "Office LAN").Group("group-1", "DMZ").Group("group-2", "Cloud")
+        .Node("12 PCs", "12 PCs", n => n.Kind(TopologyNodeKind.Endpoint).GroupId("group-0"))
+        .Node("File server", "File server", n => n.Kind(TopologyNodeKind.Storage).GroupId("group-0").Subtitle("FS01"))
+        .Node("Printer", "Printer", n => n.Kind(TopologyNodeKind.Generic).GroupId("group-0"))
+        .Node("Web server", "Web server", n => n.Kind(TopologyNodeKind.Server).GroupId("group-1").Subtitle("WEB01"))
+        .Node("Microsoft 365", "Microsoft 365", n => n.Kind(TopologyNodeKind.Cloud).GroupId("group-2"))
+        .Node("Backup", "Backup", n => n.Kind(TopologyNodeKind.Storage).GroupId("group-2").Subtitle("Offsite"))
+        .Node("Firewall", "Firewall", n => n.Kind(TopologyNodeKind.Gateway).Subtitle("FW01"))
+        .Edge("link-0", "12 PCs", "Firewall", "HTTPS", n => n.Direction(ChartForgeX.Primitives.VisualLinkDirection.Forward))
+        .Edge("link-1", "File server", "Backup", "nightly", n => n.Direction(ChartForgeX.Primitives.VisualLinkDirection.Forward))
+        .Edge("link-2", "Firewall", "Web server", "443", n => n.Direction(ChartForgeX.Primitives.VisualLinkDirection.Forward))
+        .Edge("link-3", "Firewall", "Microsoft 365", "443", n => n.Direction(ChartForgeX.Primitives.VisualLinkDirection.Forward));
 
     private const string Manual = """
         direction down

@@ -81,7 +81,7 @@ internal static partial class NativeVisualStoryRenderer {
         effects.TextHalo is { Width: > 0, Opacity: > 0 } halo
             ? ((halo.Color ?? style.Background.WithAlpha(255)).WithOpacity(halo.Opacity * (halo.Color?.A ?? 255) / 255d), halo.Width * 2) : null;
     private static void DrawProse(VisualSceneBuilder builder, VisualStory story, VisualStoryTextSurface surface, ChartRect bounds) {
-        var style = TextStyle.Create(surface.Emphasized ? 28 : 21, surface.Emphasized ? story.ResolvedStyle.Text : story.ResolvedStyle.Muted);
+        var style = new TextStyle(surface.Emphasized ? 28 : 21, surface.Emphasized ? story.ResolvedStyle.Text : story.ResolvedStyle.Muted);
         style.Font = FontSpec.FromFamily(story.ResolvedStyle.FontFamily); style.Font.Weight = surface.Emphasized ? 700 : 400;
         style.LineHeight = 1.35;
         var lineHeight = TextLayoutEngine.Measure("Ag", style).LineHeight;

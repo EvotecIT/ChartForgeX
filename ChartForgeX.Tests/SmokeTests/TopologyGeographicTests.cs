@@ -10,21 +10,21 @@ namespace ChartForgeX.Tests;
 
 internal static partial class SmokeTests {
     private static void TopologyGeographicLayoutProjectsCoordinates() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("geo-topology")
             .Viewport(new TopologyViewport(820, 420, 24))
             .Legend((TopologyLegend?)null)
             .LayoutMode(TopologyLayoutMode.Geographic)
             .MapViewport(ChartMapViewport.World())
-            .AddGroup("amer", "AMER", 0, 0, 0, 0, TopologyHealthStatus.Healthy, "2 sites", symbol: "region")
-            .AddGroup("emea", "EMEA", 0, 0, 0, 0, TopologyHealthStatus.Warning, "1 site", symbol: "region")
-            .AddNode("nyc", "New York", 0, 0, TopologyNodeKind.Location, TopologyHealthStatus.Healthy, "amer", width: 64, height: 46, symbol: "NY")
-            .AddNode("chi", "Chicago", 0, 0, TopologyNodeKind.Location, TopologyHealthStatus.Critical, "amer", width: 64, height: 46, symbol: "CHI")
-            .AddNode("lon", "London", 0, 0, TopologyNodeKind.Location, TopologyHealthStatus.Healthy, "emea", width: 64, height: 46, symbol: "LDN")
-            .AddNode("sin", "Singapore", 0, 0, TopologyNodeKind.Location, TopologyHealthStatus.Warning, width: 64, height: 46, symbol: "SIN")
-            .AddNode("south", "South Pole", 0, 0, TopologyNodeKind.Location, TopologyHealthStatus.Unknown, width: 64, height: 46, symbol: "SP")
-            .AddEdge("nyc-lon", "nyc", "lon", "72 ms", TopologyEdgeKind.Link, TopologyHealthStatus.Healthy, VisualLinkDirection.Bidirectional, TopologyEdgeRouting.Curved)
-            .AddEdge("lon-sin", "lon", "sin", "165 ms", TopologyEdgeKind.Link, TopologyHealthStatus.Warning, VisualLinkDirection.Bidirectional, TopologyEdgeRouting.Curved)
+            .Group("amer", "AMER", 0, 0, 0, 0, node => node.Status(TopologyHealthStatus.Healthy).Subtitle("2 sites").Symbol("region"))
+            .Group("emea", "EMEA", 0, 0, 0, 0, node => node.Status(TopologyHealthStatus.Warning).Subtitle("1 site").Symbol("region"))
+            .Node("nyc", "New York", 0, 0, node => node.Kind(TopologyNodeKind.Location).Status(TopologyHealthStatus.Healthy).GroupId("amer").Width(64).Height(46).Symbol("NY"))
+            .Node("chi", "Chicago", 0, 0, node => node.Kind(TopologyNodeKind.Location).Status(TopologyHealthStatus.Critical).GroupId("amer").Width(64).Height(46).Symbol("CHI"))
+            .Node("lon", "London", 0, 0, node => node.Kind(TopologyNodeKind.Location).Status(TopologyHealthStatus.Healthy).GroupId("emea").Width(64).Height(46).Symbol("LDN"))
+            .Node("sin", "Singapore", 0, 0, node => node.Kind(TopologyNodeKind.Location).Status(TopologyHealthStatus.Warning).Width(64).Height(46).Symbol("SIN"))
+            .Node("south", "South Pole", 0, 0, node => node.Kind(TopologyNodeKind.Location).Status(TopologyHealthStatus.Unknown).Width(64).Height(46).Symbol("SP"))
+            .Edge("nyc-lon", "nyc", "lon", "72 ms", node => node.Kind(TopologyEdgeKind.Link).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Bidirectional).Routing(TopologyEdgeRouting.Curved))
+            .Edge("lon-sin", "lon", "sin", "165 ms", node => node.Kind(TopologyEdgeKind.Link).Status(TopologyHealthStatus.Warning).Direction(VisualLinkDirection.Bidirectional).Routing(TopologyEdgeRouting.Curved))
             .UpdateGroup("amer", g => g.Longitude(-98.5795).Latitude(39.8283))
             .UpdateGroup("emea", g => g.Longitude(12.4964).Latitude(41.9028))
             .UpdateNode("nyc", n => n.Longitude(-74.006).Latitude(40.7128))
@@ -62,19 +62,19 @@ internal static partial class SmokeTests {
         Assert(svg.Contains("data-callout-critical-count=\"1\"", StringComparison.Ordinal), "Geographic callouts should expose status counts.");
         Assert(svg.Contains("data-cfx-role=\"topology-callout-status\"", StringComparison.Ordinal), "Geographic callouts should render status chips.");
 
-        var html = CompactAssetSources.Expand(chart.ToInteractiveHtmlPage(new TopologyRenderOptions { IncludeLegend = false, NodeDisplayMode = TopologyNodeDisplayMode.Tile, Geography = { IncludeCallouts = true } }));
+        var html = CompactAssetSources.Expand(chart.ToInteractiveHtml(new TopologyRenderOptions { IncludeLegend = false, NodeDisplayMode = TopologyNodeDisplayMode.Tile, Geography = { IncludeCallouts = true } }));
         Assert(html.Contains("longitude: attr(element, 'data-node-longitude')", StringComparison.Ordinal), "Topology HTML selection details should expose node longitude.");
         Assert(html.Contains("geoVisible: attr(element, 'data-group-geo-visible')", StringComparison.Ordinal), "Topology HTML selection details should expose group geographic visibility.");
         Assert(html.Contains("nodeCount: attr(element, 'data-callout-node-count')", StringComparison.Ordinal), "Topology HTML selection details should expose callout counts.");
         Assert(chart.ToPng(options).Length > 64, "Geographic topology should render as PNG.");
 
-        var europe = TopologyChart.Create()
+        var europe = new TopologyChart()
             .Id("geo-europe")
             .Viewport(new TopologyViewport(520, 320, 24))
             .Legend((TopologyLegend?)null)
             .LayoutMode(TopologyLayoutMode.Geographic)
             .MapViewport(ChartMapViewport.Europe())
-            .AddNode("warsaw", "Warsaw", 0, 0, TopologyNodeKind.Location, TopologyHealthStatus.Healthy, width: 54, height: 40)
+            .Node("warsaw", "Warsaw", 0, 0, node => node.Kind(TopologyNodeKind.Location).Status(TopologyHealthStatus.Healthy).Width(54).Height(40))
             .UpdateNode("warsaw", n => n.Longitude(21.0122).Latitude(52.2297));
         var europeSvg = europe.ToSvg(options);
         Assert(europeSvg.Contains("data-cfx-role=\"topology-map-boundary\"", StringComparison.Ordinal), "Regional geographic topology should render filled land areas.");
@@ -90,30 +90,30 @@ internal static partial class SmokeTests {
             && (string?)element.Attribute("fill") != "none" && element.RenderedColor("fill").A > 0 && element.RenderedColor("stroke").A > 0),
             "Soft regional maps should paint both land fill and visible outlines from the same native boundary geometry.");
 
-        var invalid = TopologyChart.Create()
-            .AddNode("partial", "Partial", 0, 0);
+        var invalid = new TopologyChart()
+            .Node("partial", "Partial", 0, 0);
         invalid.Nodes[0].Latitude = 12;
         var validation = new TopologyChartValidator().Validate(invalid);
         Assert(validation.Errors.Any(error => error.Code == "node-geo-coordinate-pair"), "Topology validator should reject partial geographic coordinates.");
     }
 
     private static void TopologyGeographicCalloutsIgnoreHiddenNodesAndDisabledLabels() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("geo-callout-hidden")
             .Viewport(new TopologyViewport(640, 340, 24))
             .Legend((TopologyLegend?)null)
             .LayoutMode(TopologyLayoutMode.Geographic)
             .MapViewport(ChartMapViewport.World())
-            .AddGroup("amer", "AMER", 0, 0, 0, 0, TopologyHealthStatus.Healthy, "1 site", symbol: "region")
-            .AddNode("visible", "Visible Site", 0, 0, TopologyNodeKind.Location, TopologyHealthStatus.Healthy, "amer", width: 58, height: 42, symbol: "S")
-            .AddNode("anchor", "Route Anchor", 0, 0, TopologyNodeKind.Location, TopologyHealthStatus.Critical, "amer", width: 24, height: 24, symbol: "A")
-            .AddNode("remote", "Remote", 0, 0, TopologyNodeKind.Location, TopologyHealthStatus.Warning, width: 58, height: 42, symbol: "R")
-            .AddEdge("visible-remote", "visible", "remote", "142 ms", TopologyEdgeKind.Link, TopologyHealthStatus.Warning, VisualLinkDirection.Bidirectional, TopologyEdgeRouting.Curved)
+            .Group("amer", "AMER", 0, 0, 0, 0, node => node.Status(TopologyHealthStatus.Healthy).Subtitle("1 site").Symbol("region"))
+            .Node("visible", "Visible Site", 0, 0, node => node.Kind(TopologyNodeKind.Location).Status(TopologyHealthStatus.Healthy).GroupId("amer").Width(58).Height(42).Symbol("S"))
+            .Node("anchor", "Route Anchor", 0, 0, node => node.Kind(TopologyNodeKind.Location).Status(TopologyHealthStatus.Critical).GroupId("amer").Width(24).Height(24).Symbol("A"))
+            .Node("remote", "Remote", 0, 0, node => node.Kind(TopologyNodeKind.Location).Status(TopologyHealthStatus.Warning).Width(58).Height(42).Symbol("R"))
+            .Edge("visible-remote", "visible", "remote", "142 ms", node => node.Kind(TopologyEdgeKind.Link).Status(TopologyHealthStatus.Warning).Direction(VisualLinkDirection.Bidirectional).Routing(TopologyEdgeRouting.Curved))
             .UpdateGroup("amer", g => g.Longitude(-98.5795).Latitude(39.8283))
             .UpdateNode("visible", n => n.Longitude(-96.797).Latitude(32.7767))
             .UpdateNode("anchor", n => n.Longitude(-92.0).Latitude(34.5))
             .UpdateNode("remote", n => n.Longitude(-0.1276).Latitude(51.5072))
-            .UpdateNode("anchor", n => n.DisplayMode(TopologyNodeDisplayMode.Hidden).Badge(null));
+            .UpdateNode("anchor", n => n.DisplayMode(TopologyNodeDisplayMode.Hidden).Badge((string?)null));
 
         var options = new TopologyRenderOptions { IncludeLegend = false, IncludeEdgeLabels = false, Geography = { IncludeCallouts = true }, NodeDisplayMode = TopologyNodeDisplayMode.Tile };
         var svg = chart.ToSvg(options);

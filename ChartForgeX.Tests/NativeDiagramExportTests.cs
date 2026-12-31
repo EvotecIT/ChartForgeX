@@ -63,16 +63,16 @@ public sealed class NativeDiagramExportTests {
         Assert.NotNull(json.Edges[0].ResolvedLabelBounds);
         var svg = XDocument.Parse(artifact.ToSvg());
         Assert.Equal("Host description", (string?)svg.Root!.Attribute("aria-label"));
-        Assert.Contains("data-node-id=\"first\"", artifact.ToHtmlPage());
+        Assert.Contains("data-node-id=\"first\"", artifact.ToHtml());
         var original = native.ToSvg(); chart.Nodes.Clear(); chart.Edges.Clear();
         Assert.Equal(original, native.ToSvg());
     }
 
     [Fact]
     public void FlowConvenienceAndMutableInterchangePreserveDecisionGeometryAndBoundedMetadata() {
-        var flow = FlowArtifact.Create("flow").AddLane("team", "Team")
-            .AddStep("start", "Start", FlowArtifactStepKind.Start, "team")
-            .AddStep("approve", "Approve", FlowArtifactStepKind.Decision, "team").AddConnector("start", "approve", "Review");
+        var flow = new FlowArtifact("flow").Lane("team", "Team")
+            .Step("start", "Start", FlowArtifactStepKind.Start, "team")
+            .Step("approve", "Approve", FlowArtifactStepKind.Decision, "team").Connector("start", "approve", "Review");
         var longKey = new string('k', 600); flow.Metadata[longKey] = "model-value";
         var native = flow.Prepare(VisualExportRequest.ForFlow(flow).Context);
         Assert.Equal(native.ToSvg(), flow.ToSvg()); Assert.Equal(native.ToPng(), flow.ToPng());
@@ -83,7 +83,7 @@ public sealed class NativeDiagramExportTests {
         Assert.Contains("host-value", envelope.Extensions.Values); Assert.DoesNotContain("model-value", envelope.Extensions.Values);
         Assert.All(envelope.Extensions.Keys, key => Assert.InRange(key.Length, 1, 512));
         Assert.Equal(native.Size.Width, envelope.Width); Assert.Equal(native.Size.Height, envelope.Height);
-        Assert.Contains("<svg", flow.ToHtmlPage());
+        Assert.Contains("<svg", flow.ToHtml());
     }
 
     [Fact]
@@ -93,7 +93,7 @@ public sealed class NativeDiagramExportTests {
         var options = new TopologyRenderOptions { IncludeLegend = false, FitContentToViewport = true };
         var prepared = chart.Prepare(options);
         var original = prepared.ToSvg();
-        var presentation = prepared.WithMotion(motion);
+        var presentation = prepared.Motion(motion);
         var start = presentation.ToSvg();
         var startPng = presentation.Sample(0).ToPng();
         var endPng = presentation.Sample(1).ToPng();
@@ -110,7 +110,7 @@ public sealed class NativeDiagramExportTests {
     }
 
     private static TopologyChart Sample() {
-        var chart = TopologyChart.Create().Id("native").Viewport(new TopologyViewport(560, 310)).Title("Network");
+        var chart = new TopologyChart().Id("native").Viewport(new TopologyViewport(560, 310)).Title("Network");
         chart.Nodes.Add(new TopologyNode { Id = "first", Label = "First", X = 24, Y = 70, Width = 140, Height = 70, Href = "/first" });
         chart.Nodes.Add(new TopologyNode { Id = "second", Label = "Second", X = 300, Y = 70, Width = 140, Height = 70 });
         chart.Edges.Add(new TopologyEdge { Id = "link", SourceNodeId = "first", TargetNodeId = "second", Label = "Connected" });

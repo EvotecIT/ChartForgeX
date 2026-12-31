@@ -40,8 +40,8 @@ internal static partial class SmokeTests {
         Assert(ReferenceEquals(bar.WithThemeDefaults(theme, options), bar), "A kind without defaults should keep the global theme values.");
 
         var barTheme = theme.Configure(builder => builder.Series(ChartSeriesKind.Bar, defaults => defaults.CornerRadius = 9));
-        var prepared = PreparedFamily(Chart.Create().Theme(barTheme).Size(480, 320)
-            .AddSeries(ChartSeries.CreateLine(new ChartSeriesId("plain"), "Plain", Points(1, 4, 2))).AddSeries(ChartSeries.CreateBar(new ChartSeriesId("bars"), "Bars", Points(5, 6, 7))));
+        var prepared = PreparedFamily(new Chart().Theme(barTheme).Size(480, 320)
+            .Series(ChartSeries.CreateLine(new ChartSeriesId("plain"), "Plain", Points(1, 4, 2))).Series(ChartSeries.CreateBar(new ChartSeriesId("bars"), "Bars", Points(5, 6, 7))));
         Assert(prepared.Scene.Nodes.OfType<VisualScenePath>().Any(path => path.StrokeWidth == 3.5 && path.Dash != null && path.Dash.SequenceEqual(new[] { 6d, 3d })),
             "Prepared lines should draw the theme's per-kind width and dash.");
         Assert(prepared.Scene.Nodes.OfType<VisualSceneRectangle>().Where(node => node.Role == "bar").All(node => node.Radius == 9)
@@ -53,22 +53,22 @@ internal static partial class SmokeTests {
     private static void ThemeCurvesReachSeriesAddedByChartHelpers() {
         var line = Points(1, 3, 2);
         var cases = new (string Helper, Func<Chart, Chart> Add, ChartSeriesKind Kind, ChartInterpolation Theme, ChartInterpolation Expected)[] {
-            ("AddLine", chart => chart.AddLine("Values", line), ChartSeriesKind.Line, ChartInterpolation.Smooth, ChartInterpolation.Smooth),
-            ("AddLine", chart => chart.AddLine("Values", line), ChartSeriesKind.Line, ChartInterpolation.Step, ChartInterpolation.Step),
-            ("typed AddLine", chart => chart.AddLine("Values", new[] { 1d, 3d, 2d }, value => value, value => value), ChartSeriesKind.Line, ChartInterpolation.Step, ChartInterpolation.Step),
-            ("AddStepLine", chart => chart.AddStepLine("Values", line), ChartSeriesKind.StepLine, ChartInterpolation.Linear, ChartInterpolation.Linear),
-            ("AddArea", chart => chart.AddArea("Values", line), ChartSeriesKind.Area, ChartInterpolation.Smooth, ChartInterpolation.Smooth),
-            ("AddStepArea", chart => chart.AddStepArea("Values", line), ChartSeriesKind.StepArea, ChartInterpolation.Smooth, ChartInterpolation.Smooth),
-            ("AddStackedArea", chart => chart.AddStackedArea("Values", line), ChartSeriesKind.StackedArea, ChartInterpolation.Step, ChartInterpolation.Step),
-            ("AddBarLineCombo", chart => chart.AddBarLineCombo("Bars", line, "Values", line), ChartSeriesKind.Line, ChartInterpolation.Smooth, ChartInterpolation.Smooth),
-            ("AddSmoothLine", chart => chart.AddSmoothLine("Values", line), ChartSeriesKind.Line, ChartInterpolation.Step, ChartInterpolation.Smooth),
-            ("AddSmoothArea", chart => chart.AddSmoothArea("Values", line), ChartSeriesKind.Area, ChartInterpolation.Linear, ChartInterpolation.Smooth),
-            ("AddSmoothStackedArea", chart => chart.AddSmoothStackedArea("Values", line), ChartSeriesKind.StackedArea, ChartInterpolation.Step, ChartInterpolation.Smooth),
-            ("AddLine with an authored curve", chart => { chart.AddLine("Values", line).Series[0].Interpolation = ChartInterpolation.Linear; return chart; }, ChartSeriesKind.Line, ChartInterpolation.Smooth, ChartInterpolation.Linear)
+            ("AddLine", chart => chart.Line("Values", line), ChartSeriesKind.Line, ChartInterpolation.Smooth, ChartInterpolation.Smooth),
+            ("AddLine", chart => chart.Line("Values", line), ChartSeriesKind.Line, ChartInterpolation.Step, ChartInterpolation.Step),
+            ("typed AddLine", chart => chart.Line("Values", new[] { 1d, 3d, 2d }, value => value, value => value), ChartSeriesKind.Line, ChartInterpolation.Step, ChartInterpolation.Step),
+            ("AddStepLine", chart => chart.StepLine("Values", line), ChartSeriesKind.StepLine, ChartInterpolation.Linear, ChartInterpolation.Linear),
+            ("AddArea", chart => chart.Area("Values", line), ChartSeriesKind.Area, ChartInterpolation.Smooth, ChartInterpolation.Smooth),
+            ("AddStepArea", chart => chart.StepArea("Values", line), ChartSeriesKind.StepArea, ChartInterpolation.Smooth, ChartInterpolation.Smooth),
+            ("AddStackedArea", chart => chart.StackedArea("Values", line), ChartSeriesKind.StackedArea, ChartInterpolation.Step, ChartInterpolation.Step),
+            ("AddBarLineCombo", chart => chart.BarLineCombo("Bars", line, "Values", line), ChartSeriesKind.Line, ChartInterpolation.Smooth, ChartInterpolation.Smooth),
+            ("AddSmoothLine", chart => chart.SmoothLine("Values", line), ChartSeriesKind.Line, ChartInterpolation.Step, ChartInterpolation.Smooth),
+            ("AddSmoothArea", chart => chart.SmoothArea("Values", line), ChartSeriesKind.Area, ChartInterpolation.Linear, ChartInterpolation.Smooth),
+            ("AddSmoothStackedArea", chart => chart.SmoothStackedArea("Values", line), ChartSeriesKind.StackedArea, ChartInterpolation.Step, ChartInterpolation.Smooth),
+            ("AddLine with an authored curve", chart => { chart.Line("Values", line).Series[0].Interpolation = ChartInterpolation.Linear; return chart; }, ChartSeriesKind.Line, ChartInterpolation.Smooth, ChartInterpolation.Linear)
         };
         foreach (var (helper, add, kind, curve, expected) in cases) {
             var theme = VisualTheme.Graphite().Configure(builder => builder.Series(kind, defaults => defaults.Interpolation = curve));
-            var chart = add(Chart.Create());
+            var chart = add(new Chart());
             var series = chart.Series[chart.Series.Count - 1];
             var unthemed = series.Interpolation;
             Assert(series.WithThemeDefaults(theme, chart.Options).Interpolation == expected,
@@ -76,8 +76,8 @@ internal static partial class SmokeTests {
             Assert(series.WithThemeDefaults(VisualTheme.Graphite(), chart.Options).Interpolation == unthemed,
                 helper + " without a curve theme should keep its own curve.");
         }
-        Assert(Chart.Create().AddLine("Values", line).Series[0].Interpolation == ChartInterpolation.Linear
-            && Chart.Create().AddStepLine("Values", line).Series[0].Interpolation == ChartInterpolation.Step,
+        Assert(new Chart().Line("Values", line).Series[0].Interpolation == ChartInterpolation.Linear
+            && new Chart().StepLine("Values", line).Series[0].Interpolation == ChartInterpolation.Step,
             "Helpers without a curve should still draw straight lines and steps.");
     }
 
@@ -96,10 +96,10 @@ internal static partial class SmokeTests {
         Assert(theme.SeriesDefaults[ChartSeriesKind.HorizontalBar].CornerRadius == 7 && !theme.SeriesDefaults.ContainsKey(ChartSeriesKind.Bar),
             "Theme JSON should key defaults by camel-case series kind.");
 
-        var svg = Chart.Create().Theme(theme).AddLine("Values", Points(1, 3, 2)).ToSvg();
+        var svg = new Chart().Theme(theme).Line("Values", Points(1, 3, 2)).ToSvg();
         Assert(svg.Contains("stroke-width=\"4\"", StringComparison.Ordinal) && svg.Contains("stroke-dasharray=\"5 2\"", StringComparison.Ordinal),
             "A theme file should restyle a line chart that carries no styling code.");
-        var plainSvg = Chart.Create().AddLine("Values", Points(1, 3, 2)).ToSvg();
+        var plainSvg = new Chart().Line("Values", Points(1, 3, 2)).ToSvg();
         Assert(LineCurves(svg) && !LineCurves(plainSvg), "A theme file's curve should reach a line chart that carries no styling code.");
         var reloaded = VisualTheme.FromJson(theme.ToJson());
         Assert(reloaded.ToJson() == theme.ToJson() && reloaded.SeriesDefaults.Keys.OrderBy(kind => kind).SequenceEqual(new[] { ChartSeriesKind.Line, ChartSeriesKind.HorizontalBar }),

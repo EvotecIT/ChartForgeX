@@ -56,9 +56,9 @@ public sealed class MermaidGitGraphPolicyCausalTests {
     public void OrdinaryUnconfiguredGitGraphKeepsItsActualDefaultNativeExports(bool mermaid) {
         const string source = "gitGraph\ncommit id:\"base\" tag:\"v1\"\nbranch work\ncommit id:\"work\"\ncheckout main\nmerge work id:\"joined\"";
         var graph = mermaid ? new MermaidParser().ParseGitGraph(source).Document!.ToGitGraphBlock()
-            : GitGraphBlock.Create().Size(960, 420).AddBranch("main", 0).AddBranch("work")
-                .AddCommit("base", "main", tag: "v1").AddCommit("work", "work", new[] { "base" })
-                .AddCommit("joined", "main", new[] { "base", "work" }, GitGraphCommitType.Merge);
+            : new GitGraphBlock().Size(960, 420).Branch("main", 0).Branch("work")
+                .Commit("base", "main", tag: "v1").Commit("work", "work", new[] { "base" })
+                .Commit("joined", "main", new[] { "base", "work" }, GitGraphCommitType.Merge);
         var svg = graph.ToSvg(); var png = graph.ToPng();
         if (Environment.GetEnvironmentVariable("CFX_BROWSER_CAPTURE_DIRECTORY") is { Length: > 0 } output) {
             Directory.CreateDirectory(output); var stem = Path.Combine(output, "gitgraph-unconfigured-default-" + (mermaid ? "source" : "core"));

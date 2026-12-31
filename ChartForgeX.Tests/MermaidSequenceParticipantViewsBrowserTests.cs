@@ -20,7 +20,7 @@ public sealed class MermaidSequenceParticipantViewsBrowserTests {
         var fence=new MermaidVisualMarkupParser(options).Parse("```mermaid\n"+source+"\n```");Assert.Empty(fence.Diagnostics);
         await Observe(direct.Artifact!,"direct");await Observe(Assert.Single(fence.Artifacts),"fence");
         async Task Observe(VisualArtifact artifact,string surface) {
-            var html=artifact.ToHtmlPage(new VisualArtifactRenderOptions{HtmlSizing=VisualArtifactHtmlSizing.PreserveSize});
+            var html=artifact.ToHtml(new VisualArtifactRenderOptions{HtmlSizing=VisualArtifactHtmlSizing.PreserveSize});
             await using var session=await BrowserProofFonts.OpenAsync(html,width,900);var page=session.Page;
             var observed=await page.EvaluateAsync<JsonElement>("""
                 () => {

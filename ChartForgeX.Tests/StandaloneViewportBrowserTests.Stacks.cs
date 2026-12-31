@@ -22,7 +22,7 @@ public sealed partial class StandaloneViewportBrowserTests {
     // optionally without one series and inside fixed native windows.
     private static Chart StackedChart(string family, string? omit = null, (double, double)? category = null, (double, double)? value = null) {
         var kind = family switch { "horizontal" => ChartSeriesKind.HorizontalBar, "area" => ChartSeriesKind.StackedArea, _ => ChartSeriesKind.Bar };
-        var chart = Chart.Create().Size(800, 440).Title("Saved " + family + " stack").Legend().DataLabels(family == "column");
+        var chart = new Chart().Size(800, 440).Title("Saved " + family + " stack").Legend().DataLabels(family == "column");
         if (kind != ChartSeriesKind.StackedArea) chart.Bars(b => b.Stacked());
         // Columns also caption their segments and stack totals.
         if (family == "column") chart.Bars(b => b.ShowTotals());
@@ -31,7 +31,7 @@ public sealed partial class StandaloneViewportBrowserTests {
             var values = family == "column" ? StackValues[index] : StackValues[index].Select(Math.Abs).ToArray();
             var series = new ChartSeries(new ChartSeriesId("s" + index), "S" + index, kind, values.Select((y, x) => new ChartPoint(x, y)));
             if (family == "percent") series.NormalizedTo(100);
-            chart.AddSeries(series);
+            chart.Series(series);
         }
         // Axis bounds name the physical axes, so a horizontal chart's categories run on Y.
         var horizontal = kind == ChartSeriesKind.HorizontalBar;

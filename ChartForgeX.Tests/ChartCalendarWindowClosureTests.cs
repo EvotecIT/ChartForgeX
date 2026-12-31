@@ -131,8 +131,8 @@ public sealed class ChartCalendarWindowClosureTests {
 
     private static Chart MonthlyChart(bool horizontal, bool reversed) {
         var points = new[] { new ChartPoint(Oa(January.AddDays(2)), 2), new ChartPoint(Oa(January.AddMonths(1).AddDays(9)), 4), new ChartPoint(Oa(January.AddMonths(2).AddDays(9)), 6) };
-        var chart = Chart.Create().Legend(false);
-        if (horizontal) chart.AddHorizontalBar("Monthly", points); else chart.AddLine("Monthly", points);
+        var chart = new Chart().Legend(false);
+        if (horizontal) chart.HorizontalBar("Monthly", points); else chart.Line("Monthly", points);
         if (!horizontal) chart.Series[0].Markers.Enabled = false;
         var axis = horizontal ? chart.Options.YAxis : chart.Options.XAxis;
         axis.TimeSpacing(ChartTimeSpacing.Unit(new ChartTimeTickInterval(ChartTimeTickUnit.Month))).Reversed = reversed;
@@ -141,7 +141,7 @@ public sealed class ChartCalendarWindowClosureTests {
 
     private static ChartAxisProjection Axis(PreparedVisual prepared, bool horizontal) => horizontal ? prepared.YProjection! : prepared.XProjection!;
     private static Chart DstChart(params DateTime[] instants) {
-        var chart = Chart.Create().Legend(false).AddLine("Observed instants", instants.Select((instant, index) => new ChartPoint(Oa(instant), index + 1)));
+        var chart = new Chart().Legend(false).Line("Observed instants", instants.Select((instant, index) => new ChartPoint(Oa(instant), index + 1)));
         chart.Series[0].Markers.Enabled = false;
         chart.Options.XAxis.TimeScale(DstZone()).TimeSpacing(ChartTimeSpacing.Unit(new ChartTimeTickInterval(ChartTimeTickUnit.Minute, 30)));
         return chart;

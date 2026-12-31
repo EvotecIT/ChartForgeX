@@ -27,7 +27,7 @@ public sealed class MermaidXYOrientationBrowserTests {
         chart.Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light).Lines(l => l.MarkerMode(ChartLineMarkerMode.All));
         if (kind == "bar") chart.Legend().Legend(l => l.ShowPoints());
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
-        var html = chart.ToInteractiveHtmlPage();
+        var html = chart.ToInteractiveHtml();
         await using var session = await OpenAsync(html, width, 580);
         var page = session.Page;
         await page.WaitForSelectorAsync(Point(0, 0));

@@ -10,10 +10,10 @@ public sealed class TopologySwimlaneLayoutDepthTests {
     [InlineData(false)] [InlineData(true)]
     public void ExplicitRankMinimaOuterResponsibilitiesFreeActorsAndRealEdgesSurviveFilteredRanking(bool local) {
         var chart=TopologySwimlaneLayoutDepthCausalTests.Chart(TopologyLayoutDirection.LeftToRight,true);
-        chart.AddAutoGroup("other","Other").AddAutoGroup("other-child","Other child");chart.Groups.Last().ParentGroupId="other";
-        chart.AddAutoNode("d","Deliver",groupId:"other-child",width:120,height:56).AddAutoNode("free","External",width:120,height:56);
+        chart.Group("other", "Other").Group("other-child", "Other child");chart.Groups.Last().ParentGroupId="other";
+        chart.Node("d", "Deliver", n => n.GroupId("other-child").Width(120).Height(56)).Node("free", "External", n => n.Width(120).Height(56));
         chart.Nodes.Single(node=>node.Id=="d").Metadata["layer"]="7";chart.Nodes.Last().Metadata["layer"]="0";
-        chart.AddEdge("within","a","c").AddEdge("cross","c","d").AddEdge("external","free","d");
+        chart.Edge("within", "a", "c").Edge("cross", "c", "d").Edge("external", "free", "d");
         chart.Edges[2].MinimumRankSpan=3;
         if(local)chart.Groups.Single(group=>group.Id=="work").LayoutDirection=TopologyLayoutDirection.TopToBottom;
         var options=new TopologyRenderOptions {IncludeTitle=false,IncludeLegend=false,SwimlaneIgnoreCrossLaneRankConstraints=true,LayeredNodeSpacing=70,LayeredRankSpacing=130};
@@ -50,11 +50,11 @@ public sealed class TopologySwimlaneLayoutDepthTests {
     [InlineData(TopologyLayoutDirection.TopToBottom)] [InlineData(TopologyLayoutDirection.BottomToTop)]
     public void LocalCompositionKeepsCrossBoundaryNamedPortsAuthoredWaypointsAndMembership(TopologyLayoutDirection local) {
         var chart=TopologySwimlaneLayoutDepthCausalTests.Chart(TopologyLayoutDirection.LeftToRight,true);
-        chart.Groups.Single(group=>group.Id=="work").LayoutDirection=local;chart.AddAutoGroup("peer","Partner").AddAutoNode("d","Deliver",groupId:"peer",width:120,height:56);
+        chart.Groups.Single(group=>group.Id=="work").LayoutDirection=local;chart.Group("peer", "Partner").Node("d", "Deliver", n => n.GroupId("peer").Width(120).Height(56));
         chart.Nodes.Single(node=>node.Id=="a").Ports.Add(new TopologyNodePort {Id="out",Side=TopologyEdgePort.Right,Offset=.25});
         chart.Nodes.Last().Ports.Add(new TopologyNodePort {Id="in",Side=TopologyEdgePort.Left,Offset=.75});
-        chart.AddEdge("handoff","a","d");chart.Edges[0].SourcePortId="out";chart.Edges[0].TargetPortId="in";
-        chart.AddEdge("authored","b","d");chart.Edges[1].Waypoints.Add(new ChartPoint(700,700));
+        chart.Edge("handoff", "a", "d");chart.Edges[0].SourcePortId="out";chart.Edges[0].TargetPortId="in";
+        chart.Edge("authored", "b", "d");chart.Edges[1].Waypoints.Add(new ChartPoint(700,700));
         var prepared=chart.Prepare(new TopologyRenderOptions {IncludeTitle=false,IncludeLegend=false,SwimlaneIgnoreCrossLaneRankConstraints=true,LayeredRankSpacing=150,LayeredNodeSpacing=80});
         MermaidNestedSwimlaneTests.Capture(prepared,"swimlane-local-cross-boundary-"+local);var saved=prepared.ToInterchangeEnvelope();MermaidNestedSwimlaneTests.AssertContainment(saved);
         var edge=saved.Edges.Single(item=>item.Id=="handoff");Assert.Equal("a",edge.SourceId);Assert.Equal("d",edge.TargetId);
@@ -66,9 +66,9 @@ public sealed class TopologySwimlaneLayoutDepthTests {
 
     [Fact]
     public void TrueFilterUsesOutermostResponsibilityRetainsIntraHierarchyEdgesAndTerminatesCycles() {
-        var chart=TopologySwimlaneLayoutDepthCausalTests.Chart(TopologyLayoutDirection.LeftToRight,true).AddAutoGroup("sibling","Sibling");
+        var chart=TopologySwimlaneLayoutDepthCausalTests.Chart(TopologyLayoutDirection.LeftToRight,true).Group("sibling", "Sibling");
         chart.Groups.Last().ParentGroupId="parent";chart.Nodes.Single(node=>node.Id=="c").GroupId="sibling";
-        chart.AddEdge("one","a","c").AddEdge("cycle","c","a");chart.Edges[0].MinimumRankSpan=3;
+        chart.Edge("one", "a", "c").Edge("cycle", "c", "a");chart.Edges[0].MinimumRankSpan=3;
         var saved=chart.Prepare(new TopologyRenderOptions {IncludeTitle=false,IncludeLegend=false,SwimlaneIgnoreCrossLaneRankConstraints=true}).ToInterchangeEnvelope();
         Assert.Equal(saved.Nodes.Single(node=>node.Id=="a").X,saved.Nodes.Single(node=>node.Id=="c").X);Assert.Equal(2,saved.Edges.Count);
         MermaidNestedSwimlaneTests.AssertContainment(saved);

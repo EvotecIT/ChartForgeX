@@ -16,7 +16,7 @@ public sealed class ScalarBarCapacityTests {
     [InlineData(false)]
     [InlineData(true)]
     public void NearAdjacentNumericCategoriesRetainMinimumThicknessAndBothPublicExports(bool horizontal) {
-        var chart = Chart.Create().Size(480, 300).Bars(b => b.Style(ChartBarStyle.Flat));
+        var chart = new Chart().Size(480, 300).Bars(b => b.Style(ChartBarStyle.Flat));
         Add(chart, horizontal, "Observations", 3);
 
         var document = XDocument.Parse(chart.ToSvg());
@@ -39,7 +39,7 @@ public sealed class ScalarBarCapacityTests {
     [InlineData(false, true)]
     [InlineData(true, true)]
     public void DenseGroupedAndStackedBarsKeepSlotOwnershipAndTotals(bool horizontal, bool stacked) {
-        var chart = Chart.Create().ShowHeader(false).Axes(false).Legend(false).DataLabels(false)
+        var chart = new Chart().ShowHeader(false).Axes(false).Legend(false).DataLabels(false)
             .Bars(b => b.Style(ChartBarStyle.Flat));
         Add(chart, horizontal, "First", 2); Add(chart, horizontal, "Second", 5);
         var categoryAxis = horizontal ? chart.Options.YAxis : chart.Options.XAxis;
@@ -78,7 +78,7 @@ public sealed class ScalarBarCapacityTests {
 
     private static void Add(Chart chart, bool horizontal, string name, double initialValue) {
         var points = Categories.Select((category, point) => new ChartPoint(category, initialValue + point));
-        if (horizontal) chart.AddHorizontalBar(name, points); else chart.AddBar(name, points);
+        if (horizontal) chart.HorizontalBar(name, points); else chart.Bar(name, points);
     }
 
     private static string? Role(XElement element) => (string?)element.Attribute("data-cfx-role");

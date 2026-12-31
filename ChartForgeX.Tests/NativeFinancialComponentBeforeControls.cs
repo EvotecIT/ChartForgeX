@@ -27,7 +27,7 @@ public sealed class NativeFinancialComponentBeforeControls {
         Assert.False(NativeRawValueSourceMotionTests.Metadata(first).TryGetProperty("nativeValueSource", out _)); Assert.Equal(2, chart.Series[0].FinancialValues.Count);
     }
     internal static Chart Model(bool ohlc, bool labels, double open = 40, double high = 70, double low = 20, double close = 60, int width = 760, bool dark = false, bool styled = true) {
-        var chart = Chart.Create().Title("Actual financial components").Size(width, 420).Theme(VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family)).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light).Legend(true).DataLabels(labels);
+        var chart = new Chart().Title("Actual financial components").Size(width, 420).Theme(VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family)).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light).Legend(true).DataLabels(labels);
         foreach (var key in new[] { "delivery", "comparison" }) {
             var changed = key == "delivery"; var values = new[] { new ChartCandlestick(1, changed ? open : 40, changed ? high : 70, changed ? low : 20, changed ? close : 60), new ChartCandlestick(3, 50, 75, 25, 45) };
             var series = (ohlc ? ChartSeries.CreateOhlc(new ChartSeriesId(key), key, values) : ChartSeries.CreateCandlestick(new ChartSeriesId(key), key, values))
@@ -41,7 +41,7 @@ public sealed class NativeFinancialComponentBeforeControls {
                 series.FinancialValue(0, options => { options.StrokeWidth = 4; if (!ohlc) options.Wick.Stroke = ChartColor.FromHex("#3987E5"); });
                 series.PointColor(1, ChartColor.FromHex("#729BB7"));
             }
-            chart.AddSeries(series);
+            chart.Series(series);
         }
         chart.XAxis(axis => { axis.Min = 0; axis.Max = 4; }); chart.YAxis(axis => { axis.Min = 0; axis.Max = 100; }); return chart;
     }

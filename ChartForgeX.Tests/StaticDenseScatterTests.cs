@@ -115,7 +115,7 @@ public sealed class StaticDenseScatterTests {
 
     [Fact]
     public void CaptionsStillAvoidTheMarkers() {
-        var chart = Scatter(Cloud(Dense)).AddNote(new ChartPoint(2_000, 20), "Release").AddHorizontalLine(10, "Target");
+        var chart = Scatter(Cloud(Dense)).Note(new ChartPoint(2_000, 20), "Release").HorizontalLine(10, "Target");
         static string[] Captions(string svg) => XDocument.Parse(svg).Descendants()
             .Where(element => element.Name.LocalName == "text" && element.Value is "Release" or "Target")
             .Select(text => text.Value + " " + (string?)text.Attribute("x") + " " + (string?)text.Attribute("y")).ToArray();
@@ -140,7 +140,7 @@ public sealed class StaticDenseScatterTests {
         Assert.Equal(Dense - 1, Subpaths(Assert.Single(Role(Scatter(points).ToSvg(), "marker"))).Length);
     }
 
-    private static Chart Scatter(ChartPoint[] points) => Chart.Create().Size(800, 400).Legend(false).AddScatter("Signal", points);
+    private static Chart Scatter(ChartPoint[] points) => new Chart().Size(800, 400).Legend(false).Scatter("Signal", points);
 
     private static ChartPoint[] Cloud(int count) => Enumerable.Range(0, count)
         .Select(index => new ChartPoint(index, Math.Sin(index * .013) * 40 + index % 17)).ToArray();

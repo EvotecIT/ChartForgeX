@@ -13,5 +13,5 @@ public sealed class MarkupChartDocument {
     public string Id { get => _id; set => _id = value ?? throw new ArgumentNullException(nameof(value)); }
 
     /// <summary>Gets or sets the parsed chart model.</summary>
-    public Chart Chart { get; set; } = Chart.Create();
+    public Chart Chart { get; set; } = new Chart();
 }

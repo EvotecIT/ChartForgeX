@@ -23,11 +23,11 @@ public sealed class ChartOfficeExportBrowserTests {
     public async Task ExcelAndPdfAppearOnlyWithTheAdapterAndSendTypedSeriesCaptionsAndSvg() {
         if (!Enabled) return;
         var start = new DateTime(2026, 3, 1, 0, 0, 0, DateTimeKind.Utc).ToOADate();
-        var chart = Chart.Create().Size(640, 360).Title("Readings by day")
-            .AddLine("Readings", new[] { new ChartPoint(start, 4), new ChartPoint(start + 1, 5.5), new ChartPoint(start + 2, 7) })
-            .AddLine("Baseline", new[] { new ChartPoint(start, 3), new ChartPoint(start + 2, 6) });
+        var chart = new Chart().Size(640, 360).Title("Readings by day")
+            .Line("Readings", new[] { new ChartPoint(start, 4), new ChartPoint(start + 1, 5.5), new ChartPoint(start + 2, 7) })
+            .Line("Baseline", new[] { new ChartPoint(start, 3), new ChartPoint(start + 2, 6) });
         chart.Options.XAxis.Scale = ChartScaleKind.Time;
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => {
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => {
             Options(options);
             options.Localization[HtmlChartText.DownloadXlsx] = "Pobierz Excel";
             options.Localization[HtmlChartText.DownloadPdf] = "Pobierz PDF";
@@ -88,7 +88,7 @@ public sealed class ChartOfficeExportBrowserTests {
             new ChartAxisLabel(4, "003"),
             new ChartAxisLabel(5, "004")
         });
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(Options), 900, 720);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(Options), 900, 720);
         var page = session.Page;
         await page.EvaluateAsync(StubAdapter);
         var capture = await ExcelCaptureAsync(page);
@@ -117,12 +117,12 @@ public sealed class ChartOfficeExportBrowserTests {
     [BrowserFact]
     public async Task NumericAxesKeepRawCoordinatesAndCaptionsWithoutReferenceLines() {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(640, 360)
+        var chart = new Chart().Size(640, 360)
             .XAxis(axis => axis.LabelFormatter = x => x.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + " ms")
-            .AddSeries(new ChartSeries(new ChartSeriesId("observed"), "Latency", ChartSeriesKind.Scatter,
+            .Series(new ChartSeries(new ChartSeriesId("observed"), "Latency", ChartSeriesKind.Scatter,
                 new[] { new ChartPoint(1.25, 4), new ChartPoint(2.5, 7) }))
-            .AddHorizontalLine(5, "Service target");
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(Options));
+            .HorizontalLine(5, "Service target");
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(Options));
         await session.Page.EvaluateAsync(StubAdapter);
         var capture = await ExcelCaptureAsync(session.Page);
         Assert.Equal("number", capture.GetProperty("x").GetProperty("kind").GetString());
@@ -135,8 +135,8 @@ public sealed class ChartOfficeExportBrowserTests {
     [BrowserFact]
     public async Task FamiliesWithoutAWorkbookLayoutOfferPdfOnly() {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(640, 360).AddBullet("Coverage", 60, 80);
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(Options));
+        var chart = new Chart().Size(640, 360).Bullet("Coverage", 60, 80);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(Options));
         var page = session.Page;
         await page.EvaluateAsync(StubAdapter);
         await OpenMenuAsync(page);
@@ -150,11 +150,11 @@ public sealed class ChartOfficeExportBrowserTests {
     [BrowserFact]
     public async Task PieSlicesKeepRenderedValueCaptionsBesideNumericValues() {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(640, 360).XLabels("North", "South").DataLabels()
+        var chart = new Chart().Size(640, 360).XLabels("North", "South").DataLabels()
             .FormatValuesBy(value => value.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + " ms")
             .Pie(options => options.SliceLabelContent(ChartPieSliceLabelContent.Value))
-            .AddPie("Latency", ChartPoints.FromValues(7, 3));
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(Options));
+            .Pie("Latency", ChartPoints.FromValues(7, 3));
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(Options));
         await session.Page.EvaluateAsync(StubAdapter);
         var capture = await ExcelCaptureAsync(session.Page);
         var points = Assert.Single(capture.GetProperty("series").EnumerateArray()).GetProperty("points").EnumerateArray().ToArray();
@@ -165,7 +165,7 @@ public sealed class ChartOfficeExportBrowserTests {
     [BrowserFact]
     public async Task DisposingAConnectedChartCancelsItsPendingOfficeDownload() {
         if (!Enabled) return;
-        await using var session = await OpenAsync(SeverityBars(false).ToInteractiveHtmlPage(Options), 900, 720);
+        await using var session = await OpenAsync(SeverityBars(false).ToInteractiveHtml(Options), 900, 720);
         var result = await session.Page.EvaluateAsync<JsonElement>("""
             async () => {
                 let started, finish;
@@ -189,7 +189,7 @@ public sealed class ChartOfficeExportBrowserTests {
         if (!Enabled) return;
         var before = SeverityBars(false);
         var after = SeverityBars(false).Title("Updated findings").ToInteractiveHtmlFragmentWithoutAssets(Options);
-        await using var session = await OpenAsync(before.ToInteractiveHtmlPage(Options), 900, 720);
+        await using var session = await OpenAsync(before.ToInteractiveHtml(Options), 900, 720);
         await session.Page.EvaluateAsync(StubAdapter);
         var result = await session.Page.EvaluateAsync<JsonElement>("""
             async replacement => {

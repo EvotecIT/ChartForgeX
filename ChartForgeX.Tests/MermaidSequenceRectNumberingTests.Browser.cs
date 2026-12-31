@@ -28,7 +28,7 @@ public sealed partial class MermaidSequenceRectNumberingTests {
 
     private static async Task ObserveAsync(VisualArtifact artifact, bool dark, int width, string surface) {
         var svg = artifact.ToSvg(); var png = artifact.ToPng();
-        var html = artifact.ToHtmlPage(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.PreserveSize });
+        var html = artifact.ToHtml(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.PreserveSize });
         await using var session = await BrowserProofFonts.OpenAsync(html, width, 800);
         var host = session.Page.Locator("[data-cfx-html-sizing='preserve-size']");
         var output = Environment.GetEnvironmentVariable("CFX_BROWSER_CAPTURE_DIRECTORY");

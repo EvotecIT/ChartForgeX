@@ -7,12 +7,12 @@ namespace ChartForgeX.Tests;
 
 public sealed class TopologyPreparedSceneRestorationCausalTests {
     internal static TopologyChart Source(bool subtitle) {
-        var chart = TopologyChart.Create().Title("Saved title").Viewport(new TopologyViewport(900, 650, 24)).Legend((TopologyLegend?)null).LayoutMode(TopologyLayoutMode.Manual);
+        var chart = new TopologyChart().Title("Saved title").Viewport(new TopologyViewport(900, 650, 24)).Legend((TopologyLegend?)null).LayoutMode(TopologyLayoutMode.Manual);
         chart.Subtitle = subtitle ? "Saved subtitle" : null;
         chart.Groups.Add(new TopologyGroup { Id = "scope", Label = "Scope", X = 24, Y = 100, Width = 700, Height = 240 });
         chart.Nodes.Add(new TopologyNode { Id = "a", Label = "Accept", GroupId = "scope", X = 60, Y = 170, Width = 144, Height = 64, DisplayMode = TopologyNodeDisplayMode.Card, PreserveDisplayModeSize = true });
         chart.Nodes.Add(new TopologyNode { Id = "b", Label = "Build", GroupId = "scope", X = 400, Y = 170, Width = 144, Height = 64, DisplayMode = TopologyNodeDisplayMode.Card, PreserveDisplayModeSize = true });
-        chart.AddEdge("link", "a", "b"); chart.Edges[0].Waypoints.Add(new ChartPoint(260, 202)); chart.Edges[0].Waypoints.Add(new ChartPoint(340, 202));
+        chart.Edge("link", "a", "b"); chart.Edges[0].Waypoints.Add(new ChartPoint(260, 202)); chart.Edges[0].Waypoints.Add(new ChartPoint(340, 202));
         return chart;
     }
 

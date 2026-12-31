@@ -60,6 +60,4 @@ public sealed class TerminalStoryAnimationOptions {
         }
     }
 
-    /// <summary>Creates animation options with Discord-friendly defaults.</summary>
-    public static TerminalStoryAnimationOptions Create() => new();
 }

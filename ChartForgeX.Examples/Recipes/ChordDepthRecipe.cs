@@ -16,7 +16,7 @@ public static class ChordDepthRecipe {
             new ChartFlowLink("data-self", "data", "data", 2, 0),
             new ChartFlowLink("zero", "ops", "api", 0, null)
         });
-        var chart = Chart.Create().AddSeries(source).Title("Directed service transfers")
+        var chart = new Chart().Series(source).Title("Directed service transfers")
             .Size(compact ? 390 : 800, compact ? 460 : 520).Legend(false)
             .Theme(VisualTheme.Graphite()).ThemeMode(mode);
         source.FlowStyle("api-priority", new ChartFlowStyle(stroke: ChartColor.FromHex("#A56421"),

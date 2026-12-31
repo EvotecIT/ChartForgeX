@@ -237,7 +237,7 @@ public sealed partial class ManagedNativeConnectionBrowserTests {
             lock (_snapshots) {
                 var previous = _snapshots[request.GetProperty("basis").GetString()!];
                 var chart = Model().ClearAnnotations();
-                foreach (var annotation in previous.Annotations) chart.AddAnnotation(annotation);
+                foreach (var annotation in previous.Annotations) chart.Annotation(annotation);
                 var xProjection = previous.Section.PreparedVisual.XProjection!;
                 var yProjection = previous.Section.PreparedVisual.YProjection!;
                 ChartAxisWindow? x = xProjection.Minimum != xProjection.FullMinimum || xProjection.Maximum != xProjection.FullMaximum || !xProjection.MaximumInclusive
@@ -260,7 +260,7 @@ public sealed partial class ManagedNativeConnectionBrowserTests {
                         var start = drawing.GetProperty("start");
                         var annotation = ChartAnnotation.Note(new ChartPoint(start.GetProperty("x").GetDouble(), start.GetProperty("y").GetDouble()),
                             drawing.GetProperty("label").GetString()!, Ink, id);
-                        if (operation == "add") chart.AddAnnotation(annotation);
+                        if (operation == "add") chart.Annotation(annotation);
                         else chart.ReplaceAnnotation(annotation);
                     }
                 }
@@ -274,7 +274,7 @@ public sealed partial class ManagedNativeConnectionBrowserTests {
             return new { html = section.Html, basis };
         }
         private Chart Model() {
-            var chart = Chart.Create().Size(_width, 480).Theme(VisualTheme.Graphite()).ThemeMode(_mode)
+            var chart = new Chart().Size(_width, 480).Theme(VisualTheme.Graphite()).ThemeMode(_mode)
                 .FontFamily(BrowserProofFonts.Family)
                 .Raster(p => p.FontPath(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Fonts", "Carlito", "Carlito-Regular.ttf")))
                 .Title("Native host edits").Legend(false).XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 100));
@@ -284,9 +284,9 @@ public sealed partial class ManagedNativeConnectionBrowserTests {
                     .ObservationIds(Enumerable.Range(0, 11).Select(value => new ChartObservationId("reading-" + value)))
                 : new ChartSeries(new ChartSeriesId("readings"), "Readings", ChartSeriesKind.Line,
                     Enumerable.Range(0, 11).Select(value => new ChartPoint(value, 20 + value * 5 + _producerOffset)));
-            return chart.AddSeries(source)
-                .AddVerticalLine(new ChartAnnotationId("guide"), 4, "Review threshold")
-                .AddNote(new ChartPoint(3, 40), "Review", Ink, new ChartAnnotationId("note"));
+            return chart.Series(source)
+                .VerticalLine(new ChartAnnotationId("guide"), 4, "Review threshold")
+                .Note(new ChartPoint(3, 40), "Review", Ink, new ChartAnnotationId("note"));
         }
         private void ConfigureForHost(HtmlChartInteractionOptions options) { Configure(options); if (_navigation) options.XNavigation.Enabled = true; }
         private static readonly ChartColor Ink = ChartColor.FromHex("#278C74");

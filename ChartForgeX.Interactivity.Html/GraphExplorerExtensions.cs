@@ -13,7 +13,7 @@ public static class GraphExplorerExtensions {
     /// <param name="scene">The graph scene to render.</param>
     /// <param name="configure">Optional adapter configuration callback.</param>
     /// <returns>A complete HTML document.</returns>
-    public static string ToGraphExplorerHtmlPage(this GraphScene scene, Action<HtmlGraphExplorerOptions>? configure = null) {
+    public static string ToGraphExplorerHtml(this GraphScene scene, Action<HtmlGraphExplorerOptions>? configure = null) {
         return new HtmlGraphExplorerRenderer().RenderPage(scene, configure);
     }
 

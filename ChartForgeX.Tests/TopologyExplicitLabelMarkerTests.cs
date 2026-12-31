@@ -14,9 +14,9 @@ namespace ChartForgeX.Tests;
 [Trait("BrowserSuite", "Compatibility")]
 public sealed class TopologyExplicitLabelMarkerTests {
     internal static TopologyChart Source(TopologyLabelVerticalAnchor anchor = TopologyLabelVerticalAnchor.TextBaseline) {
-        var chart = TopologyChart.Create().Id("pinned-handoff").Viewport(new TopologyViewport(760, 440, 24));
-        chart.AddNode("a", "Accept", 50, 160, width: 150, height: 70); chart.AddNode("b", "Build", 540, 160, width: 150, height: 70);
-        chart.AddEdge("handoff", "a", "b", "Review", direction: VisualLinkDirection.Bidirectional);
+        var chart = new TopologyChart().Id("pinned-handoff").Viewport(new TopologyViewport(760, 440, 24));
+        chart.Node("a", "Accept", 50, 160, n => n.Width(150).Height(70)); chart.Node("b", "Build", 540, 160, n => n.Width(150).Height(70));
+        chart.Edge("handoff", "a", "b", "Review", n => n.Direction(VisualLinkDirection.Bidirectional));
         var edge = chart.Edges[0]; edge.PathGeometry = new TopologyPathGeometry("M 200 195 C 300 25 440 25 540 195");
         edge.LabelPosition = new TopologyLabelPosition(new ChartPoint(370, 70), anchor);
         edge.LabelAnchor = new ChartPoint(370, 100);

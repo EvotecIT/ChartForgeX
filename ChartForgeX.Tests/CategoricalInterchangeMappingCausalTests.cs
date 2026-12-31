@@ -12,13 +12,13 @@ public sealed class CategoricalInterchangeMappingCausalTests {
     [InlineData(false)] [InlineData(true)]
     public void ExistingNativeCategoricalProducerKeepsEditableFactsAtTheCommonPortableBoundary(bool timeline) {
         IVisualBlock source = timeline
-            ? TimelineDiagramBlock.Create().Title("Timeline facts").Size(800, 500).AddSection("phase", "Delivery")
-                .AddPeriod("p", "Before launch", new[] { "Review", "Document" }, "phase")
-            : JourneyDiagramBlock.Create().Title("Journey facts").Size(800, 500).AddSection("phase", "Review")
-                .AddTask("t", "Read", 3, new[] { "Author", "Reviewer" }, "phase");
+            ? new TimelineDiagramBlock().Title("Timeline facts").Size(800, 500).Section("phase", "Delivery")
+                .Period("p", "Before launch", new[] { "Review", "Document" }, "phase")
+            : new JourneyDiagramBlock().Title("Journey facts").Size(800, 500).Section("phase", "Review")
+                .Task("t", "Read", 3, new[] { "Author", "Reviewer" }, "phase");
         source.Options.Theme = VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family);
         var svg = source.RenderSvg("categorical-boundary"); var png = source.ToPng();
-        var envelope = VisualArtifact.Create("categorical-boundary", VisualArtifactKind.VisualBlock, source).ToInterchangeEnvelope();
+        var envelope = new VisualArtifact("categorical-boundary", VisualArtifactKind.VisualBlock, source).ToInterchangeEnvelope();
         var output = Environment.GetEnvironmentVariable("CFX_NATIVE_CAPTURE_DIRECTORY");
         if (!string.IsNullOrWhiteSpace(output)) {
             Directory.CreateDirectory(output); var stem = Path.Combine(output, timeline ? "timeline-boundary" : "journey-boundary");
@@ -32,8 +32,8 @@ public sealed class CategoricalInterchangeMappingCausalTests {
     [Fact]
     public void ExistingNativeRowsCaptureBorrowedActorsAndEventsBeforePortableProjection() {
         var actors = new List<string> { "Reviewer" }; var events = new List<string> { "Reviewed" };
-        var journey = JourneyDiagramBlock.Create().AddTask("task", "Review", 3, actors);
-        var timeline = TimelineDiagramBlock.Create().AddPeriod("period", "Before launch", events);
+        var journey = new JourneyDiagramBlock().Task("task", "Review", 3, actors);
+        var timeline = new TimelineDiagramBlock().Period("period", "Before launch", events);
         actors.Clear(); events.Clear();
         Assert.Equal("Reviewer", Assert.Single(journey.Tasks[0].Actors));
         Assert.Equal("Reviewed", Assert.Single(timeline.Periods[0].Events));

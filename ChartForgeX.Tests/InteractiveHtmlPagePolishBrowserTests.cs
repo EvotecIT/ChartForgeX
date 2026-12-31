@@ -18,7 +18,7 @@ public sealed class InteractiveHtmlPagePolishBrowserTests {
     [InlineData(980, true)]
     public async Task EveryColorFollowsAThemeSwitchWhileThePageIsOpen(int width, bool byHost) {
         if (!Enabled) return;
-        var html = StatusLines(dark: false).ThemeMode(ThemeMode.Auto).ToInteractiveHtmlPage(options =>
+        var html = StatusLines(dark: false).ThemeMode(ThemeMode.Auto).ToInteractiveHtml(options =>
             options.Interaction.Enable(ChartInteractionFeatures.Zoom | ChartInteractionFeatures.Pan));
         const string hostDark = """
             :root { --hfx-color-surface-card: #102030; --hfx-color-surface-line: #405060;
@@ -54,7 +54,7 @@ public sealed class InteractiveHtmlPagePolishBrowserTests {
     [BrowserFact]
     public async Task TheFrameMatchesACardWhoseColorsAreDefinedOnlyInsideTheDrawing() {
         if (!Enabled) return;
-        var html = StatusLines(dark: false).ThemeMode(ThemeMode.Auto).ToInteractiveHtmlPage(options =>
+        var html = StatusLines(dark: false).ThemeMode(ThemeMode.Auto).ToInteractiveHtml(options =>
             options.Interaction.Enable(ChartInteractionFeatures.Zoom | ChartInteractionFeatures.Pan));
         html = html.Replace("</head>", "<style>.cfx-stage svg { --cfx-auto-color-surface-card: #102030; --cfx-auto-color-surface-line: #405060; }</style></head>", StringComparison.Ordinal);
         await using var session = await OpenAsync(html, 380, 620);
@@ -69,7 +69,7 @@ public sealed class InteractiveHtmlPagePolishBrowserTests {
     [BrowserFact]
     public async Task CopiedColorsKeepWhatAHostStylesheetSetsOnTheDrawing() {
         if (!Enabled) return;
-        var html = StatusLines(dark: false).ThemeMode(ThemeMode.Auto).ToInteractiveHtmlPage(options =>
+        var html = StatusLines(dark: false).ThemeMode(ThemeMode.Auto).ToInteractiveHtml(options =>
             options.Interaction.Enable(ChartInteractionFeatures.Zoom | ChartInteractionFeatures.Pan));
         html = html.Replace("</head>", """
             <style>.cfx-stage svg { --cfx-auto-color-surface-line: #405060; } [data-cfx-role="line"] { stroke: #7b61e8; }
@@ -87,7 +87,7 @@ public sealed class InteractiveHtmlPagePolishBrowserTests {
     [BrowserFact]
     public async Task APointMarkerMatchesALineWhoseColorIsDefinedOnlyOnTheLine() {
         if (!Enabled) return;
-        var html = StatusLines(dark: false).ThemeMode(ThemeMode.Auto).ToInteractiveHtmlPage();
+        var html = StatusLines(dark: false).ThemeMode(ThemeMode.Auto).ToInteractiveHtml();
         var line = System.Text.RegularExpressions.Regex.Match(html, "<[^>]*data-cfx-role=\"line\"[^>]*>").Value;
         var variable = System.Text.RegularExpressions.Regex.Match(line, "stroke=\"var\\((--[\\w-]+)").Groups[1].Value;
         Assert.NotEmpty(variable);
@@ -111,7 +111,7 @@ public sealed class InteractiveHtmlPagePolishBrowserTests {
         bool externalAssets, bool dark, int width, HtmlChartResponsiveLayout layout) {
         if (!Enabled) return;
         var chart = StatusLines(dark);
-        var html = chart.ToInteractiveHtmlPage(options => {
+        var html = chart.ToInteractiveHtml(options => {
             options.ResponsiveLayout = layout;
             options.Interaction.Enable(ChartInteractionFeatures.Zoom | ChartInteractionFeatures.Pan);
             if (externalAssets) options.ExternalAssets = new HtmlAssetReferences("https://assets.example.test/");
@@ -233,7 +233,7 @@ public sealed class InteractiveHtmlPagePolishBrowserTests {
         if (!Enabled) return;
         var charts = new[] { StatusLines(true), StatusLines(false), SeverityBars(false) };
         foreach (var chart in charts) chart.Size(800, 440);
-        await using var session = await OpenAsync(charts.ToInteractiveHtmlDashboardPage(options => options.Columns = 2), 1024, 900);
+        await using var session = await OpenAsync(charts.ToInteractiveHtmlDashboard(options => options.Columns = 2), 1024, 900);
         var page = session.Page;
         var panels = await page.EvaluateAsync<JsonElement>("""
             ()=>{const rgb=text=>{const c=document.createElement('canvas').getContext('2d');c.fillStyle=text;c.fillRect(0,0,1,1);return [...c.getImageData(0,0,1,1).data].slice(0,3);};

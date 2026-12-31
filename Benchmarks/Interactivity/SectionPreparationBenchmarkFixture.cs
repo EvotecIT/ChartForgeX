@@ -43,8 +43,8 @@ public class SectionPreparationBenchmarkFixture {
         var series = ChartSeries.CreateScatter(new ChartSeriesId("samples"), "Samples", _points)
             .ObservationIds(Enumerable.Range(0, count).Select(index => new ChartObservationId("row-" + index.ToString(CultureInfo.InvariantCulture))));
         series.Markers(markers => { markers.Enabled = true; markers.Radius = radius; });
-        SourceChart = Chart.Create().Size(800, 440).Padding(24, 24, 24, 24).ShowHeader(false).Legend(false).DataLabels(false)
-            .Theme(theme).ThemeMode(ThemeMode.Light).AddSeries(series);
+        SourceChart = new Chart().Size(800, 440).Padding(24, 24, 24, 24).ShowHeader(false).Legend(false).DataLabels(false)
+            .Theme(theme).ThemeMode(ThemeMode.Light).Series(series);
         SourceChart.Options.Raster.FontPath = fontPath;
         if (parts[1] == "explicit") SourceChart.XAxis(x => x.Bounds(0, 12)).YAxis(y => y.Bounds(0, 40));
         _authoredXMinimum = SourceChart.Options.XAxis.Min; _authoredXMaximum = SourceChart.Options.XAxis.Max;

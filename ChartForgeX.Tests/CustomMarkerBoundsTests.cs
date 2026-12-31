@@ -42,7 +42,7 @@ public sealed class CustomMarkerBoundsTests {
 
     [Fact]
     public void AsymmetricCubicExtremaAndEndpointOverridesResolveThroughOneGeometryOwner() {
-        var chart = Chart.Create().AddDumbbell("Endpoints", new[] { new ChartDumbbell(1, 20, 40) });
+        var chart = new Chart().Dumbbell("Endpoints", new[] { new ChartDumbbell(1, 20, 40) });
         var right = ChartMarkerPath.Start(.2, -.25).LineTo(.6, -.25).LineTo(.6, .5).LineTo(.2, .5);
         chart.Series[0].Markers(options => { options.CustomPath = right; options.Radius = 20; options.StrokeWidth = 2; });
         chart.Series[0].Dumbbell(options => { options.StartMarker.Radius = 10; options.EndMarker.StrokeWidth = 4; });
@@ -55,8 +55,8 @@ public sealed class CustomMarkerBoundsTests {
     }
 
     private static Chart Bubbles(ChartMarkerPath shape, bool labels, bool automatic) {
-        var chart = Chart.Create().Size(400, 300).ShowHeader(false).Legend(false).DataLabels(labels).Axes(false).ShowGrid(false)
-            .DataLabels(d => d.Placement(ChartDataLabelPlacement.Above)).AddBubble("Area", new[] { new ChartBubble(5, 5, 100) })
+        var chart = new Chart().Size(400, 300).ShowHeader(false).Legend(false).DataLabels(labels).Axes(false).ShowGrid(false)
+            .DataLabels(d => d.Placement(ChartDataLabelPlacement.Above)).Bubble("Area", new[] { new ChartBubble(5, 5, 100) })
             .Bubble(options => { options.SizeDomain(0, 100); options.MinimumRadius = 0; options.MaximumRadius = 20; options.SizeEncoding = ChartBubbleSizeEncoding.Area; });
         if (!automatic) chart.XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 10));
         chart.Series[0].PointLabel(0, "Area").Markers(options => { options.CustomPath = shape; options.Fill = ChartColor.Black; options.StrokeWidth = 0; });

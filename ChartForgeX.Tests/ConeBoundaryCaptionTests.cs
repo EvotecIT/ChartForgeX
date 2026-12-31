@@ -13,10 +13,10 @@ public sealed class ConeBoundaryCaptionTests {
     [InlineData(800, ThemeMode.Light)]
     [InlineData(800, ThemeMode.Dark)]
     public void CombinedConeValuesAndRatiosStayBesideVisibleStageBoundaries(int width, ThemeMode mode) {
-        var chart = Chart.Create().Size(width, 440).ThemeMode(mode).Legend(false).DataLabels()
+        var chart = new Chart().Size(width, 440).ThemeMode(mode).Legend(false).DataLabels()
             .XLabels("Visits", "Qualified", "Reviewed", "Won", "Renewed")
             .Funnel(options => options.Form = ChartFunnelForm.Cone)
-            .AddFunnel("Stages", new[] { 1000d, 410, 162.36, 14, 2 }.Select((value, index) => new ChartPoint(index + 1, value)));
+            .Funnel("Stages", new[] { 1000d, 410, 162.36, 14, 2 }.Select((value, index) => new ChartPoint(index + 1, value)));
         RoundedRadialSeriesTests.UseFixtureFont(chart);
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         var text = prepared.Scene.Nodes.OfType<VisualSceneText>().Where(node => node.Role == "funnel-label").ToArray();
@@ -41,10 +41,10 @@ public sealed class ConeBoundaryCaptionTests {
         chart.ValueFormat(ChartValueFormat.Number("0.00"));
         Assert.Contains(chart.Prepare(VisualExportRequest.ForChart(chart).Context).Scene.Nodes.OfType<VisualSceneText>(),
             node => node.Role == "funnel-label" && node.Text.Lines.Single().Text == "Reviewed: 162.36");
-        var large = Chart.Create().Size(width, 440).ThemeMode(mode).Legend(false).DataLabels()
+        var large = new Chart().Size(width, 440).ThemeMode(mode).Legend(false).DataLabels()
             .XLabels("Visits", "Qualified", "Reviewed", "Won", "Renewed")
             .Funnel(options => options.Form = ChartFunnelForm.Cone)
-            .AddFunnel("Stages", new[] { 12400d, 5270, 2130, 860, 610 }.Select((value, index) => new ChartPoint(index + 1, value)));
+            .Funnel("Stages", new[] { 12400d, 5270, 2130, 860, 610 }.Select((value, index) => new ChartPoint(index + 1, value)));
         RoundedRadialSeriesTests.UseFixtureFont(large);
         var grouped = large.Prepare(VisualExportRequest.ForChart(large).Context);
         Assert.Equal(new[] { "Visits: 12,400", "Qualified: 5,270", "Reviewed: 2,130", "Won: 860", "Renewed: 610" },

@@ -17,7 +17,7 @@ namespace ChartForgeX.Tests;
 public sealed class PyramidGeometryTests {
     [Fact]
     public void OptionsAreExplicitAndInvalidInputDoesNotMutateTheChart() {
-        var chart = Chart.Create();
+        var chart = new Chart();
         Assert.Equal(ChartPyramidValueEncoding.Height, chart.Options.Pyramid.ValueEncoding);
         Assert.Equal(ChartOrientation.Vertical, chart.Options.Pyramid.Orientation);
         Assert.False(chart.Options.Pyramid.Reversed); Assert.Null(chart.Options.Pyramid.AspectRatio);
@@ -27,11 +27,11 @@ public sealed class PyramidGeometryTests {
         foreach (var ratio in new[] { 0d, -1, double.NaN, double.PositiveInfinity })
             Assert.Throws<ArgumentOutOfRangeException>(() => chart.Options.Pyramid.AspectRatio = ratio);
         foreach (var values in new[] { new[] { 1d, -1 }, new[] { 1d, double.NaN }, new[] { double.PositiveInfinity }, new[] { double.MaxValue, double.MaxValue } }) {
-            Assert.Throws<ArgumentOutOfRangeException>(() => chart.AddPyramid("Invalid", Points(values)));
+            Assert.Throws<ArgumentOutOfRangeException>(() => chart.Pyramid("Invalid", Points(values)));
             Assert.Empty(chart.Series);
         }
         Assert.True(ChartSeriesKindCapabilities.IsExclusive(ChartSeriesKind.Pyramid));
-        chart.AddPyramid("Valid", Points(1));
+        chart.Pyramid("Valid", Points(1));
         chart.Series[0].Points[0] = new ChartPoint(1, -1);
         Assert.Throws<ArgumentOutOfRangeException>(() => chart.Prepare(new VisualRenderContext()));
     }
@@ -147,7 +147,7 @@ public sealed class PyramidGeometryTests {
         var chart = Pyramid(7, 8);
         var existingSeries = Assert.Single(chart.Series);
         var existingPoints = existingSeries.Points.ToArray();
-        Assert.Throws<ArgumentOutOfRangeException>(() => chart.AddPyramid("Overflow", Points(values)));
+        Assert.Throws<ArgumentOutOfRangeException>(() => chart.Pyramid("Overflow", Points(values)));
         Assert.Same(existingSeries, Assert.Single(chart.Series));
         Assert.Equal(existingPoints, existingSeries.Points);
         for (var index = 0; index < values.Length; index++) existingSeries.Points[index] = new ChartPoint(index + 1, values[index]);
@@ -203,8 +203,8 @@ public sealed class PyramidGeometryTests {
         Assert.Contains(prepared.Regions, region => region.Role == "pyramid-label" && region.Label == "Complete");
         var artifact = prepared.ToArtifact("pyramid", VisualArtifactKind.Chart);
         Assert.Contains("data-cfx-value-encoding=\"area\"", artifact.ToSvg());
-        Assert.Contains("data-cfx-value=\"50\"", artifact.ToHtmlPage());
-        Assert.DoesNotContain("<script", artifact.ToHtmlPage());
+        Assert.Contains("data-cfx-value=\"50\"", artifact.ToHtml());
+        Assert.DoesNotContain("<script", artifact.ToHtml());
         var json = artifact.ToInterchangeJson();
         chart.Series[0].PointColor(0, ChartColor.FromHex("#000000")); chart.Series[0].Points.Clear();
         chart.Options.Pyramid.ValueEncoding = ChartPyramidValueEncoding.Height; chart.Options.Pyramid.Reversed = false;
@@ -233,7 +233,7 @@ public sealed class PyramidGeometryTests {
         var chart = Pyramid(50, 30, 20, 0).Size(596, 338).DataLabels()
             .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
             .Pyramid(options => { options.Orientation = ChartOrientation.Horizontal; options.Reversed = true; });
-        await using var session = await InteractiveChartBrowser.OpenAsync(chart.ToInteractiveHtmlPage());
+        await using var session = await InteractiveChartBrowser.OpenAsync(chart.ToInteractiveHtml());
         var page = session.Page;
         var stage = page.Locator("g[data-cfx-role='pyramid-stage'][data-cfx-point='1']");
         Assert.Equal("allocation:1", await stage.GetAttributeAsync("data-cfx-target-id"));
@@ -257,7 +257,7 @@ public sealed class PyramidGeometryTests {
 
     private static Chart Pyramid(params double[] values) {
         // Geometry is measured without the default stage captions, which take plot space.
-        var chart = Chart.Create().DataLabels(false).XLabels(values.Select((_, index) => "Stage " + index).ToArray()).AddSeries(new ChartSeries(new ChartSeriesId("allocation"), "Allocation", ChartSeriesKind.Pyramid, Points(values)));
+        var chart = new Chart().DataLabels(false).XLabels(values.Select((_, index) => "Stage " + index).ToArray()).Series(new ChartSeries(new ChartSeriesId("allocation"), "Allocation", ChartSeriesKind.Pyramid, Points(values)));
         var colors = new[] { "#2468AC", "#BA7542", "#34957A", "#8762A3", "#7297AA" };
         for (var index = 0; index < values.Length; index++) chart.Series[0].PointColor(index, ChartColor.FromHex(colors[index % colors.Length]));
         return chart;

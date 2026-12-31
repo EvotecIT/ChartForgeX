@@ -8,13 +8,13 @@ using ChartForgeX.Rendering;
 
 internal static partial class Program {
     private static void MixedScheduleContracts() {
-        var chart = Chart.Create().Size(800, 520).ShowHeader(false).Legend(false).XAxis(x => x.Bounds(0, 10))
+        var chart = new Chart().Size(800, 520).ShowHeader(false).Legend(false).XAxis(x => x.Bounds(0, 10))
             .StateCategories(new ChartStateCategory("up", "Up", ChartColor.FromHex("#218A63")));
-        chart.AddSeries(new ChartSeries(new ChartSeriesId("window"), "Window", ChartSeriesKind.Timeline, new[] { new ChartPoint(1, 9) }));
-        var first = ChartSeries.CreateGanttTask(new ChartSeriesId("first"), "First", 2, 4, .5); chart.AddSeries(first);
-        chart.AddSeries(ChartSeries.CreateStateTimelineLane(new ChartSeriesId("state"), "State", new[] { new ChartStateTimelineSegment(2, 8, "up") }));
-        chart.AddSeries(ChartSeries.CreateGanttLane(new ChartSeriesId("resource"), "Resource", new[] { new ChartGanttLaneItem(3, 7, "up") }));
-        var last = ChartSeries.CreateGanttMilestone(new ChartSeriesId("last"), "Last", 8); chart.AddSeries(last).AddGanttDependency(first, last);
+        chart.Series(new ChartSeries(new ChartSeriesId("window"), "Window", ChartSeriesKind.Timeline, new[] { new ChartPoint(1, 9) }));
+        var first = ChartSeries.CreateGanttTask(new ChartSeriesId("first"), "First", 2, 4, .5); chart.Series(first);
+        chart.Series(ChartSeries.CreateStateTimelineLane(new ChartSeriesId("state"), "State", new[] { new ChartStateTimelineSegment(2, 8, "up") }));
+        chart.Series(ChartSeries.CreateGanttLane(new ChartSeriesId("resource"), "Resource", new[] { new ChartGanttLaneItem(3, 7, "up") }));
+        var last = ChartSeries.CreateGanttMilestone(new ChartSeriesId("last"), "Last", 8); chart.Series(last).GanttDependency(first, last);
         chart.Options.XAxis.Reversed = chart.Options.YAxis.Reversed = true;
         var prepared = chart.Prepare(DepthContext(chart, showLegend: false)); var svg = prepared.ToSvg(); var png = prepared.ToPng();
         var xml = XDocument.Parse(svg);

@@ -25,7 +25,7 @@ internal static class ReportHostExamples {
             .Select(state => state.Key == "up" ? new ChartStateCategory(state.Key, state.Label, state.Color, state.Pattern, ChartStateEmphasis.Quiet) : state)
             .ToArray();
         string[] checks = { "Replication", "DNS", "Time", "SYSVOL", "LDAP", "Backup" };
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Title("Checks per site")
             .Subtitle("Counts take the card or text colour by role, not a fixed contrast colour")
             .Theme(new VisualTheme(tokens, tokens))
@@ -44,12 +44,12 @@ internal static class ReportHostExamples {
                 cells[column] = new ChartHeatmapCell(state.Key, ((row * 7 + column * 3) % 12 + 1).ToString(System.Globalization.CultureInfo.InvariantCulture));
             }
 
-            chart.AddHeatmapCategoryRow(sites[row], cells);
+            chart.HeatmapCategoryRow(sites[row], cells);
         }
 
-        chart.SaveSvg(Path.Combine(output, "report-host-themed-status-counts.svg"));
-        chart.SaveHtml(Path.Combine(output, "report-host-themed-status-counts.html"));
-        chart.SavePng(Path.Combine(output, "report-host-themed-status-counts.png"));
+        chart.Save(Path.Combine(output, "report-host-themed-status-counts.svg"));
+        chart.Save(Path.Combine(output, "report-host-themed-status-counts.html"));
+        chart.Save(Path.Combine(output, "report-host-themed-status-counts.png"));
     }
 
     private static void WriteThemedCalendar(string output, ChartRasterScale pngOutputScale) {
@@ -57,24 +57,24 @@ internal static class ReportHostExamples {
         // color-mix() of the properties, so a host page switching themes recolours the same SVG.
         var tokens = VisualDesignTokens.Dark();
         var items = Enumerable.Range(0, 70).Select(day => new ChartCalendarHeatmapItem(new DateTime(2026, 7, 6).AddDays(day), day % 5 == 0 ? 0 : (day * 7) % 11)).ToArray();
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Title("Changes per day")
             .Subtitle("SVG colours are the custom properties of the design tokens")
             .Theme(new VisualTheme(tokens, tokens))
             .Size(800, 316)
             .Raster(p => p.OutputScale((int)pngOutputScale))
             .SvgColorVariables(tokens.ToSvgColorVariables())
-            .AddCalendarHeatmap("Changes", items);
+            .CalendarHeatmap("Changes", items);
 
-        chart.SaveSvg(Path.Combine(output, "report-host-themed-calendar.svg"));
-        chart.SaveHtml(Path.Combine(output, "report-host-themed-calendar.html"));
-        chart.SavePng(Path.Combine(output, "report-host-themed-calendar.png"));
+        chart.Save(Path.Combine(output, "report-host-themed-calendar.svg"));
+        chart.Save(Path.Combine(output, "report-host-themed-calendar.html"));
+        chart.Save(Path.Combine(output, "report-host-themed-calendar.png"));
     }
 
     private static void WriteFlatHistogram(string output, ChartRasterScale pngOutputScale) {
         // A histogram in a report card: flat bars are exactly the series colour, with no derived gradient or highlight.
         var latencies = Enumerable.Range(0, 400).Select(i => 18 + (i * 37 % 23) + (i * 11 % 7) * 1.5 + (i % 41 == 0 ? 28 : 0)).ToArray();
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Title("LDAP bind latency")
             .Subtitle("Flat bars: one colour per bar")
             .Theme(VisualTheme.Graphite())
@@ -83,11 +83,11 @@ internal static class ReportHostExamples {
             .Bars(b => b.Style(ChartBarStyle.Flat))
             .XAxis(x => x.Title("Latency (ms)"))
             .YAxis(y => y.Title("Samples"))
-            .AddHistogram("Samples", latencies, 14, ChartColor.FromHex("#2a78d6"));
+            .Histogram("Samples", latencies, 14, ChartColor.FromHex("#2a78d6"));
 
-        chart.SaveSvg(Path.Combine(output, "report-host-flat-histogram.svg"));
-        chart.SaveHtml(Path.Combine(output, "report-host-flat-histogram.html"));
-        chart.SavePng(Path.Combine(output, "report-host-flat-histogram.png"));
+        chart.Save(Path.Combine(output, "report-host-flat-histogram.svg"));
+        chart.Save(Path.Combine(output, "report-host-flat-histogram.html"));
+        chart.Save(Path.Combine(output, "report-host-flat-histogram.png"));
     }
 
     private static void WriteShortCardCalendar(string output, ChartRasterScale pngOutputScale) {
@@ -97,7 +97,7 @@ internal static class ReportHostExamples {
         var items = Enumerable.Range(0, 91)
             .Select(day => new ChartCalendarHeatmapItem(new DateTime(2026, 7, 1).AddDays(day), (day * 7 + day / 7) % 6 == 0 ? 0 : (day * 5) % 9))
             .ToArray();
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Title("Changements par jour")
             .ShowHeader(false)
             .Theme(VisualTheme.Graphite())
@@ -115,11 +115,11 @@ internal static class ReportHostExamples {
                 labels.NoData = "Aucune donnée";
                 labels.DateFormatter = day => day.ToString("D", french);
             })
-            .AddCalendarHeatmap("Changements", items, ChartColor.FromHex("#2a78d6"));
+            .CalendarHeatmap("Changements", items, ChartColor.FromHex("#2a78d6"));
 
-        chart.SaveSvg(Path.Combine(output, "report-host-short-calendar.svg"));
-        chart.SaveHtml(Path.Combine(output, "report-host-short-calendar.html"));
-        chart.SavePng(Path.Combine(output, "report-host-short-calendar.png"));
+        chart.Save(Path.Combine(output, "report-host-short-calendar.svg"));
+        chart.Save(Path.Combine(output, "report-host-short-calendar.html"));
+        chart.Save(Path.Combine(output, "report-host-short-calendar.png"));
     }
 
     private static void WriteRotatedStatusMatrix(string output, ChartRasterScale pngOutputScale) {
@@ -128,7 +128,7 @@ internal static class ReportHostExamples {
             "Replication health", "SYSVOL sharing", "DNS scavenging", "Time source", "LDAP signing", "Kerberos armoring",
             "Certificate expiry", "Backup age", "Service accounts", "Disk space", "Event log size", "Secure channel"
         };
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Title("Checks by domain controller")
             .Subtitle("Column labels follow the x-axis label angle")
             .Theme(VisualTheme.Graphite())
@@ -145,11 +145,11 @@ internal static class ReportHostExamples {
         for (var row = 0; row < 5; row++) {
             var cells = new ChartHeatmapCell?[checks.Length];
             for (var column = 0; column < checks.Length; column++) cells[column] = new ChartHeatmapCell(states[(row * 5 + column * 3) % states.Length]);
-            chart.AddHeatmapCategoryRow("DC0" + (row + 1).ToString(System.Globalization.CultureInfo.InvariantCulture), cells);
+            chart.HeatmapCategoryRow("DC0" + (row + 1).ToString(System.Globalization.CultureInfo.InvariantCulture), cells);
         }
 
-        chart.SaveSvg(Path.Combine(output, "report-host-rotated-matrix.svg"));
-        chart.SaveHtml(Path.Combine(output, "report-host-rotated-matrix.html"));
-        chart.SavePng(Path.Combine(output, "report-host-rotated-matrix.png"));
+        chart.Save(Path.Combine(output, "report-host-rotated-matrix.svg"));
+        chart.Save(Path.Combine(output, "report-host-rotated-matrix.html"));
+        chart.Save(Path.Combine(output, "report-host-rotated-matrix.png"));
     }
 }

@@ -45,7 +45,7 @@ public sealed class MermaidNotationArtifactTests {
         var rendered = MermaidRenderer.Render(source);
         Assert.Empty(rendered.Diagnostics);
         var artifact = rendered.Artifact!;
-        await using var session = await InteractiveChartBrowser.OpenAsync(artifact.ToHtmlPage(), width, 620);
+        await using var session = await InteractiveChartBrowser.OpenAsync(artifact.ToHtml(), width, 620);
         var first = await session.Page.Locator("[data-cfx-role=\"topology-node\"][data-node-id=\"A\"]").BoundingBoxAsync();
         var second = await session.Page.Locator("[data-cfx-role=\"topology-node\"][data-node-id=\"B\"]").BoundingBoxAsync();
         Assert.NotNull(first);

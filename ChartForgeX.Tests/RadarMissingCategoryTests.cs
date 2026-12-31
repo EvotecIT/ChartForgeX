@@ -77,17 +77,17 @@ public sealed class RadarMissingCategoryTests {
 
     private static Chart Create(bool mixed, ChartRadarMissingCategoryPolicy policy) {
         var all = Enumerable.Range(1, 6).Select(index => new ChartPoint(index, 80)).ToArray();
-        var chart = Chart.Create().Size(600, 420).ShowHeader(false).Legend().Axes(false).ShowGrid(false)
+        var chart = new Chart().Size(600, 420).ShowHeader(false).Legend().Axes(false).ShowGrid(false)
             .DataLabels(false).YAxis(y => y.Bounds(0, 100));
-        if (mixed) chart.AddRadialColumn("Categories", all);
-        else chart.AddRadarLine("Categories", all);
+        if (mixed) chart.RadialColumn("Categories", all);
+        else chart.RadarLine("Categories", all);
         chart.Series[0].ShowInLegend(false);
         if (!mixed) chart.Series[0].Markers(options => options.Enabled = false);
         var sample = new ChartSeries(new ChartSeriesId("sample"), "Observed", ChartSeriesKind.Radar, new[] {
             new ChartPoint(1, 0), new ChartPoint(2, 70), new ChartPoint(4, 60), new ChartPoint(6, 50)
         }).ObservationId(0, new ChartObservationId("observed-zero"))
             .Radar(options => { options.MissingCategoryPolicy = policy; options.CurveTension = .2; options.FillOpacity = .2; });
-        return chart.AddSeries(sample);
+        return chart.Series(sample);
     }
 
     private static PreparedVisual Prepare(Chart chart) => chart.Prepare(VisualExportRequest.ForChart(chart).Context);

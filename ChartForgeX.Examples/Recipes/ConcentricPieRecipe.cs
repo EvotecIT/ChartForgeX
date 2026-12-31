@@ -14,8 +14,8 @@ public static class ConcentricPieRecipe {
         prior.DataLabelPlacement = ChartDataLabelPlacement.Inside;
         current.DataLabelPlacement = ChartDataLabelPlacement.Inside;
         // The legend retains each period's values; keep these small concentric holes free of center text.
-        return Chart.Create().XLabels("Subscriptions", "Consulting").DataLabels()
+        return new Chart().XLabels("Subscriptions", "Consulting").DataLabels()
             .Pie(p => p.SliceLabelContent(ChartPieSliceLabelContent.Percent).ShowCenterLabel(false))
-            .AddSeries(prior).AddSeries(current);
+            .Series(prior).Series(current);
     }
 }

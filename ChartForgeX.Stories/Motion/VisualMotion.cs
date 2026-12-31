@@ -126,9 +126,6 @@ public sealed class VisualMotionTimeline {
     /// <summary>Gets the configured motion cues.</summary>
     public IReadOnlyList<VisualMotionCue> Cues => _cues;
 
-    /// <summary>Creates an empty visual motion timeline.</summary>
-    public static VisualMotionTimeline Create() => new();
-
     /// <summary>Adds a configured motion cue.</summary>
     public VisualMotionTimeline Add(VisualMotionCue cue) {
         if (cue == null) throw new ArgumentNullException(nameof(cue));

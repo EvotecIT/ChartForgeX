@@ -143,6 +143,6 @@ public sealed class MermaidRemainingCaptionRolesTests {
         .Concat(chart.Edges.Where(edge => edge.LabelContent != null).Select(edge => edge.LabelContent!));
     private static string[] Signatures(TopologyChart chart) => Contents(chart).Where(content => content.IsStructured)
         .Select(content => content.PlainText + ":" + string.Join(";", content.Runs.Select(run => run.Text + "=" + run.Emphasis))).OrderBy(value => value, StringComparer.Ordinal).ToArray();
-    internal static TopologyChart Model() => TopologyChart.Create().Viewport(new TopologyViewport(800, 500)).Theme(VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family))
-        .AddAutoGroup("scope", "Scope").AddAutoNode("a", "First", groupId: "scope").AddAutoNode("b", "Second", groupId: "scope").AddEdge("link", "a", "b", "Relationship");
+    internal static TopologyChart Model() => new TopologyChart().Viewport(new TopologyViewport(800, 500)).Theme(VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family))
+        .Group("scope", "Scope").Node("a", "First", n => n.GroupId("scope")).Node("b", "Second", n => n.GroupId("scope")).Edge("link", "a", "b", "Relationship");
 }

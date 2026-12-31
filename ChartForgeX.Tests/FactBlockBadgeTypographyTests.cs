@@ -24,17 +24,17 @@ public sealed class FactBlockBadgeTypographyTests {
         IVisualBlock block;
         string role;
         if (family == "table") {
-            var table = ChartTable.Create().Theme(theme).ThemeMode(mode).Size(480, 180).Columns("Name", "Status", "History")
-                .Dense(dense).AddRow("Configured", "Status", "History");
+            var table = new ChartTable().Theme(theme).ThemeMode(mode).Size(480, 180).Columns("Name", "Status", "History")
+                .Dense(dense).Row("Configured", "Status", "History");
             table.UpdateRow(0, row => row.Cells[1].Badge(caption, Tone.Success));
             block = table;
             role = "visual-badge";
         } else if (family == "activity") {
-            block = ActivityTimelineBlock.Create().Theme(theme).ThemeMode(mode).Size(480, 180).AddEvent("Configured", badge: caption);
+            block = new ActivityTimelineBlock().Theme(theme).ThemeMode(mode).Size(480, 180).Event("Configured", badge: caption);
             role = "activity-badge";
         } else {
-            block = ScheduleTimelineBlock.Create().Theme(theme).ThemeMode(mode).Size(480, 180)
-                .Start(8).End(17).TickInterval(1).AddEvent("Configured", 9, 16, badge: caption);
+            block = new ScheduleTimelineBlock().Theme(theme).ThemeMode(mode).Size(480, 180)
+                .Start(8).End(17).TickInterval(1).Event("Configured", 9, 16, badge: caption);
             role = "schedule-event-badge";
         }
         var badge = Assert.Single(XDocument.Parse(block.ToSvg()).Descendants(), element =>
@@ -55,7 +55,7 @@ public sealed class FactBlockBadgeTypographyTests {
 
     [Fact]
     public void ConstrainedTableBadgesFitInsideTheCellAtTheirReadableFontSize() {
-        var table = ChartTable.Create().Size(180, 120).AddColumn("Status", width: 76).AddRow("Status");
+        var table = new ChartTable().Size(180, 120).Column("Status", width: 76).Row("Status");
         table.UpdateRow(0, row => row.Cells[0].Badge("WWWWWW", Tone.Success));
         var badge = Assert.Single(XDocument.Parse(table.ToSvg()).Descendants(), element =>
             (string?)element.Attribute("data-cfx-role") == "visual-badge");

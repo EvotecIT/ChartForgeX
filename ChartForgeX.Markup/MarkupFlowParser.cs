@@ -48,7 +48,7 @@ public sealed class MarkupFlowParser {
     }
 
     private static MarkupParseResult<FlowArtifact> ParseBlockCore(VisualMarkupBlock block, MarkupParseResult<FlowArtifact> result, string defaultId = "flow") {
-        var flow = FlowArtifact.Create(defaultId);
+        var flow = new FlowArtifact(defaultId);
         result.Document = flow;
         if (block.SchemaVersion != 1) Add(result, block.FenceLine, MarkupDiagnosticSeverity.Error, "ChartForgeX flow markup requires schema version v1.");
         ApplyFenceAttributes(result, flow, block);
@@ -213,14 +213,14 @@ public sealed class MarkupFlowParser {
             var row = Row(headers, cells);
             if (section == "lanes") {
                 var id = Required(row, "id");
-                flow.AddLane(id, Value(row, "label", id), ParseStatus(Value(row, "status", string.Empty)), ChartColorText.Parse(ValidatedColorOrNull(row, "Flow lane color")));
+                flow.Lane(id, Value(row, "label", id), ParseStatus(Value(row, "status", string.Empty)), ChartColorText.Parse(ValidatedColorOrNull(row, "Flow lane color")));
                 return headers;
             }
 
             if (section == "steps") {
                 var id = Required(row, "id");
                 var kind = row.TryGetValue("kind", out var kindValue) || row.TryGetValue("type", out kindValue) ? ParseStepKind(kindValue) : FlowArtifactStepKind.Step;
-                flow.AddStep(id, Value(row, "label", Value(row, "name", id)), kind, ValueOrNull(row, "lane"), ParseStatus(Value(row, "status", string.Empty)));
+                flow.Step(id, Value(row, "label", Value(row, "name", id)), kind, ValueOrNull(row, "lane"), ParseStatus(Value(row, "status", string.Empty)));
                 ConfigureStep(flow.Steps[flow.Steps.Count - 1], row);
                 return headers;
             }
@@ -244,7 +244,7 @@ public sealed class MarkupFlowParser {
         var label = tokens.Count > 2 && !IsAttribute(tokens[2]) ? tokens[2] : id;
         var attributeStart = label == id ? 2 : 3;
         var attributes = Attributes(tokens, attributeStart);
-        flow.AddLane(id, label, ParseStatus(Value(attributes, "status", string.Empty)), ChartColorText.Parse(ValidatedColorOrNull(attributes, "Flow lane color")));
+        flow.Lane(id, label, ParseStatus(Value(attributes, "status", string.Empty)), ChartColorText.Parse(ValidatedColorOrNull(attributes, "Flow lane color")));
     }
 
     private static void ParseStep(FlowArtifact flow, List<string> tokens, FlowArtifactStepKind defaultKind) {
@@ -254,7 +254,7 @@ public sealed class MarkupFlowParser {
         var attributeStart = label == id ? 2 : 3;
         var attributes = Attributes(tokens, attributeStart);
         var kind = attributes.TryGetValue("kind", out var kindValue) || attributes.TryGetValue("type", out kindValue) ? ParseStepKind(kindValue) : defaultKind;
-        flow.AddStep(id, label, kind, ValueOrNull(attributes, "lane"), ParseStatus(Value(attributes, "status", string.Empty)));
+        flow.Step(id, label, kind, ValueOrNull(attributes, "lane"), ParseStatus(Value(attributes, "status", string.Empty)));
         ConfigureStep(flow.Steps[flow.Steps.Count - 1], attributes);
     }
 
@@ -288,7 +288,7 @@ public sealed class MarkupFlowParser {
         var kind = attributes.TryGetValue("kind", out var kindValue) || attributes.TryGetValue("type", out kindValue) ? ParseConnectorKind(kindValue) : FlowArtifactConnectorKind.Flow;
         var direction = attributes.TryGetValue("direction", out var directionValue) ? ParseConnectorDirection(directionValue) : VisualLinkDirection.Forward;
         var status = ParseStatus(Value(attributes, "status", string.Empty));
-        flow.AddConnector(source, target, label, kind, direction, status, ChartColorText.Parse(ValidatedColorOrNull(attributes, "Flow connector color")));
+        flow.Connector(source, target, label, kind, direction, status, ChartColorText.Parse(ValidatedColorOrNull(attributes, "Flow connector color")));
     }
 
     private static void ParseViewport(FlowArtifact flow, List<string> tokens) {

@@ -15,7 +15,7 @@ public sealed class MarkerGeometryTests {
 
     [Fact]
     public void RadiusAliasesShareOneOwnerAndInvalidMarkerOptionsFailAtTheirPublicBoundary() {
-        var series = Chart.Create().AddScatter("Samples", new[] { new ChartPoint(1, 2) }).Series[0];
+        var series = new Chart().Scatter("Samples", new[] { new ChartPoint(1, 2) }).Series[0];
         Assert.Equal(ChartMarkerShape.Circle, series.Markers.Shape);
         Assert.Null(series.Markers.Enabled); Assert.Null(series.Markers.Radius);
         series.Markers(markers => markers.Radius = 12);
@@ -34,10 +34,10 @@ public sealed class MarkerGeometryTests {
 
     [Fact]
     public void UnsupportedMarkerOptionsFailInsteadOfBeingSilentlyIgnoredAndExistingMapRadiusRemainsSupported() {
-        var bar = Bare().AddBar("Samples", new[] { new ChartPoint(1, 2) });
+        var bar = Bare().Bar("Samples", new[] { new ChartPoint(1, 2) });
         bar.Series[0].Markers.Enabled = false;
         Assert.Throws<InvalidOperationException>(() => Prepare(bar));
-        var map = Bare().AddDottedMap("Places", new[] { new ChartMapPoint("Origin", 0, 0) });
+        var map = Bare().DottedMap("Places", new[] { new ChartMapPoint("Origin", 0, 0) });
         map.Series[0].Markers(markers => markers.Radius = 9);
         Assert.NotEmpty(Prepare(map).ToPng());
         map.Series[0].Markers.Shape = ChartMarkerShape.Diamond;
@@ -57,7 +57,7 @@ public sealed class MarkerGeometryTests {
     public void BuiltInShapesHaveDistinctNativeSilhouettesAndMatchingFixedSizeLegendContours(ChartMarkerShape shape,
         double inkX, double inkY, double emptyX, double emptyY) {
         const double radius = 20;
-        var chart = Bare().Legend().AddScatter("Sample", new[] { new ChartPoint(1, 1) }, Blue);
+        var chart = Bare().Legend().Scatter("Sample", new[] { new ChartPoint(1, 1) }, Blue);
         chart.Series[0].Markers(marker => { marker.Shape = shape; marker.Radius = radius; marker.StrokeWidth = 0; });
         var prepared = Prepare(chart);
         var mark = Assert.Single(prepared.Scene.Nodes.OfType<VisualSceneMark>(), node => node.Role == "marker");
@@ -145,7 +145,7 @@ public sealed class MarkerGeometryTests {
 
     [Fact]
     public void PointColorPatternAndDecimatedSourceIdsSurviveShapeVisibilityChangesAndPreparation() {
-        var chart = Bare().AddDecimatedLine("Signal", Enumerable.Range(0, 20).Select(index => new ChartPoint(index, index % 5)), 6, color: Blue);
+        var chart = Bare().DecimatedLine("Signal", Enumerable.Range(0, 20).Select(index => new ChartPoint(index, index % 5)), 6, color: Blue);
         var series = chart.Series[0];
         series.Markers(marker => { marker.Shape = ChartMarkerShape.Square; marker.Enabled = true; marker.Fill = Ink; marker.Radius = 8; });
         series.PointColor(0, Blue).PointFillPattern(0, ChartFillPattern.Crosshatch);
@@ -167,7 +167,7 @@ public sealed class MarkerGeometryTests {
     [Fact]
     public void BubbleSourceSizeControlsTheSameRadiusScaleForDifferentShapes() {
         var samples = new[] { new ChartBubble(1, 20, 2), new ChartBubble(3, 30, 10), new ChartBubble(5, 40, 40) };
-        var chart = Bare().AddBubble("Circles", samples, Blue).AddBubble("Diamonds", samples, Ink);
+        var chart = Bare().Bubble("Circles", samples, Blue).Bubble("Diamonds", samples, Ink);
         chart.Series[1].Markers.Shape = ChartMarkerShape.Diamond;
         var prepared = Prepare(chart);
         var circles = prepared.Scene.Nodes.OfType<VisualSceneEllipse>().Where(node => node.Role == "bubble").ToArray();
@@ -185,7 +185,7 @@ public sealed class MarkerGeometryTests {
     [InlineData(0)]
     [InlineData(2)]
     public void BubbleMarkerWidthOverridesTheFamilyOutlineInSourceLegendAndBounds(double markerWidth) {
-        var chart = Bare().Legend().AddBubble("Samples", new[] { new ChartBubble(1, 20, 2) }, Blue);
+        var chart = Bare().Legend().Bubble("Samples", new[] { new ChartBubble(1, 20, 2) }, Blue);
         chart.Series[0].StrokeWidth(5).Markers(marker => { marker.Stroke = Ink; marker.StrokeWidth = markerWidth; });
         var prepared = Prepare(chart);
         var source = Assert.Single(prepared.Scene.Nodes.OfType<VisualSceneEllipse>(), node => node.Role == "bubble");
@@ -222,27 +222,27 @@ public sealed class MarkerGeometryTests {
     private static Chart Family(ChartSeriesKind kind) {
         var chart = Bare(); var points = new[] { new ChartPoint(1, 20), new ChartPoint(3, 30), new ChartPoint(5, 40) };
         return kind switch {
-            ChartSeriesKind.Line => chart.AddLine("Samples", points),
-            ChartSeriesKind.StepLine => chart.AddStepLine("Samples", points),
-            ChartSeriesKind.Area => chart.AddArea("Samples", points),
-            ChartSeriesKind.StepArea => chart.AddStepArea("Samples", points),
-            ChartSeriesKind.StackedArea => chart.AddStackedArea("Samples", points),
-            ChartSeriesKind.Scatter => chart.AddScatter("Samples", points),
-            ChartSeriesKind.Bubble => chart.AddBubble("Samples", new[] { new ChartBubble(1, 20, 2), new ChartBubble(3, 30, 10) }),
-            ChartSeriesKind.ErrorBar => chart.AddErrorBar("Samples", new[] { new ChartErrorBar(1, 20, yBounds: new ChartErrorBounds(10, 30)) }),
-            ChartSeriesKind.Dumbbell => chart.AddDumbbell("Samples", new[] { new ChartDumbbell(1, 10, 30) }),
-            ChartSeriesKind.Lollipop => chart.AddLollipop("Samples", points),
-            ChartSeriesKind.Slope => chart.AddSlope("Samples", 20, 40),
-            ChartSeriesKind.RangeBand => chart.AddRangeBand("Samples", new[] { new ChartRangeBand(1, 10, 30), new ChartRangeBand(3, 20, 40) }),
-            ChartSeriesKind.RangeArea => chart.AddRangeArea("Samples", new[] { new ChartRangeBand(1, 10, 30), new ChartRangeBand(3, 20, 40) }, smooth: false),
-            ChartSeriesKind.Radar => chart.AddRadar("Samples", points),
-            ChartSeriesKind.Polar => chart.AddPolar("Samples", points),
+            ChartSeriesKind.Line => chart.Line("Samples", points),
+            ChartSeriesKind.StepLine => chart.StepLine("Samples", points),
+            ChartSeriesKind.Area => chart.Area("Samples", points),
+            ChartSeriesKind.StepArea => chart.StepArea("Samples", points),
+            ChartSeriesKind.StackedArea => chart.StackedArea("Samples", points),
+            ChartSeriesKind.Scatter => chart.Scatter("Samples", points),
+            ChartSeriesKind.Bubble => chart.Bubble("Samples", new[] { new ChartBubble(1, 20, 2), new ChartBubble(3, 30, 10) }),
+            ChartSeriesKind.ErrorBar => chart.ErrorBar("Samples", new[] { new ChartErrorBar(1, 20, yBounds: new ChartErrorBounds(10, 30)) }),
+            ChartSeriesKind.Dumbbell => chart.Dumbbell("Samples", new[] { new ChartDumbbell(1, 10, 30) }),
+            ChartSeriesKind.Lollipop => chart.Lollipop("Samples", points),
+            ChartSeriesKind.Slope => chart.Slope("Samples", 20, 40),
+            ChartSeriesKind.RangeBand => chart.RangeBand("Samples", new[] { new ChartRangeBand(1, 10, 30), new ChartRangeBand(3, 20, 40) }),
+            ChartSeriesKind.RangeArea => chart.RangeArea("Samples", new[] { new ChartRangeBand(1, 10, 30), new ChartRangeBand(3, 20, 40) }, smooth: false),
+            ChartSeriesKind.Radar => chart.Radar("Samples", points),
+            ChartSeriesKind.Polar => chart.Polar("Samples", points),
             _ => throw new ArgumentOutOfRangeException(nameof(kind))
         };
     }
 
     private static Chart Bare() {
-        var chart = Chart.Create().Size(320, 220).ShowHeader(false).Legend(false).DataLabels(false);
+        var chart = new Chart().Size(320, 220).ShowHeader(false).Legend(false).DataLabels(false);
         chart.Options.ShowAxes = false; chart.Options.ShowGrid = false; return chart;
     }
 

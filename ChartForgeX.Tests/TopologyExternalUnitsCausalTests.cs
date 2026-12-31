@@ -56,7 +56,7 @@ public sealed class TopologyExternalUnitsCausalTests {
     }
 
     private static TopologyChart Chart(TopologyNodeDisplayMode mode, TopologyIconShape glyph, bool shrink) {
-        var chart = TopologyChart.Create().Id("external-native-units").Title("").Legend((TopologyLegend?)null)
+        var chart = new TopologyChart().Id("external-native-units").Title("").Legend((TopologyLegend?)null)
             .Viewport(new TopologyViewport(shrink ? 320 : 640, shrink ? 240 : 360, 0)).LayoutMode(TopologyLayoutMode.Layered);
         chart.Nodes.Add(new TopologyNode { Id = "node", Label = "Native participant", Subtitle = "A native caption", X = 40, Y = 30,
             Width = shrink ? 920 : 220, Height = shrink ? 720 : 140, Shape = TopologyNodeShape.Rounded, IconShape = glyph,

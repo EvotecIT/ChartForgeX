@@ -25,11 +25,11 @@ public sealed class GitGraphLayoutPolicyTests {
     [Theory]
     [InlineData(GitGraphDirection.LeftToRight)] [InlineData(GitGraphDirection.TopToBottom)] [InlineData(GitGraphDirection.BottomToTop)]
     public void ParallelAncestryUsesFurthestParentAndKeepsSameLaneRootsDistinct(GitGraphDirection direction) {
-        var graph = GitGraphBlock.Create().Direction(direction).ParallelCommits().Size(760, 500).ShowBranchLabels(false).ShowCommitLabels(false)
-            .AddBranch("main").AddBranch("work").AddCommit("root", "main")
-            .AddCommit("work1", "work", new[] { "root" }).AddCommit("work2", "work", new[] { "work1" })
-            .AddCommit("main1", "main", new[] { "root" }).AddCommit("merged", "main", new[] { "main1", "work2" }, GitGraphCommitType.Merge)
-            .AddCommit("unrelated", "main");
+        var graph = new GitGraphBlock().Direction(direction).ParallelCommits().Size(760, 500).ShowBranchLabels(false).ShowCommitLabels(false)
+            .Branch("main").Branch("work").Commit("root", "main")
+            .Commit("work1", "work", new[] { "root" }).Commit("work2", "work", new[] { "work1" })
+            .Commit("main1", "main", new[] { "root" }).Commit("merged", "main", new[] { "main1", "work2" }, GitGraphCommitType.Merge)
+            .Commit("unrelated", "main");
         var xml = XDocument.Parse(graph.ToSvg()); var time = direction == GitGraphDirection.LeftToRight ? "cx" : "cy";
         double Position(string id) => MermaidGitGraphDepthTests.Number(MermaidGitGraphDepthTests.Marker(xml, id), time);
         var sign = direction == GitGraphDirection.BottomToTop ? -1 : 1;
@@ -40,7 +40,7 @@ public sealed class GitGraphLayoutPolicyTests {
 
     [Fact]
     public void ParallelParentOrderGuardRejectsCyclicOrForwardInputWithoutChangingOrdinaryExports() {
-        var graph = GitGraphBlock.Create().AddBranch("main").AddCommit("child", "main", new[] { "parent" }).AddCommit("parent", "main");
+        var graph = new GitGraphBlock().Branch("main").Commit("child", "main", new[] { "parent" }).Commit("parent", "main");
         var ordinary = graph.ToSvg(); graph.ParallelCommits = true;
         Assert.Contains("precede", Assert.Throws<InvalidOperationException>(() => graph.ToSvg()).Message);
         graph.ParallelCommits = false; Assert.Equal(ordinary, graph.ToSvg());

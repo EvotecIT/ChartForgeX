@@ -25,7 +25,7 @@ public sealed class StaticDenseSeriesTests {
         Assert.Empty(Points(chart.ToSvg(new VisualSvgOptions("policy"), null)));
         Assert.Empty(Points(Svg(chart.ToHtmlFragment())));
         Assert.Empty(Points(chart.ToVisualArtifact().ToSvg()));
-        var grid = ChartGrid.Create().Add(chart);
+        var grid = new ChartGrid().Add(chart);
         Assert.Empty(Points(grid.ToSvg()));
         Assert.Empty(Points(Svg(new HtmlChartGridRenderer().RenderFragment(grid))));
 
@@ -59,7 +59,7 @@ public sealed class StaticDenseSeriesTests {
     public void DenseLineKeepsAPointWithOnlyMarkOptions() {
         var points = Signal(Dense);
         points[700] = points[700].WithMarkOptions(new ChartMarkOptions(href: "/incident"));
-        var kept = Assert.Single(Points(Chart.Create().Size(800, 400).Legend(false).AddLine("Signal", points).ToSvg()));
+        var kept = Assert.Single(Points(new Chart().Size(800, 400).Legend(false).Line("Signal", points).ToSvg()));
         Assert.Equal("700", (string?)kept.Attribute("data-cfx-point"));
     }
 
@@ -76,7 +76,7 @@ public sealed class StaticDenseSeriesTests {
         var points = Signal(Dense);
         points[700] = points[700].WithMarkOptions(new ChartMarkOptions(href: "/incident", tooltip: "Outage"));
         points[900] = points[900].WithMarkOptions(new ChartMarkOptions(keys: new[] { "row-9" }));
-        var chart = Chart.Create().Size(800, 400).Legend(false).AddLine("Signal", points);
+        var chart = new Chart().Size(800, 400).Legend(false).Line("Signal", points);
         chart.Series[0].PointColor(1_200, ChartColor.FromHex("#cc4048"));
         while (chart.Series[0].PointLabels.Count <= 1_500) chart.Series[0].PointLabels.Add(null);
         chart.Series[0].PointLabels[1_500] = "Deployed";
@@ -146,9 +146,9 @@ public sealed class StaticDenseSeriesTests {
     [InlineData("dashed", false)]
     [InlineData("smooth", false)]
     public void DrawnContourThinsOnlyWhereTheStrokeAllowsIt(string form, bool thins) {
-        var chart = Chart.Create().Size(600, 300).Legend(false);
+        var chart = new Chart().Size(600, 300).Legend(false);
         var points = Signal(40_000);
-        if (form == "area") chart.AddArea("Signal", points); else chart.AddLine("Signal", points);
+        if (form == "area") chart.Area("Signal", points); else chart.Line("Signal", points);
         var series = chart.Series[0];
         if (form == "horizontal") chart.Options.Lines.Orientation = ChartOrientation.Horizontal;
         if (form == "step") series.Interpolation = ChartInterpolation.Step;
@@ -173,7 +173,7 @@ public sealed class StaticDenseSeriesTests {
     private static ChartPoint[] Signal(int count) => Enumerable.Range(0, count)
         .Select(index => new ChartPoint(index, Math.Sin(index * .013) * 40 + index % 17 + (index == count * 3 / 7 ? 160 : 0))).ToArray();
 
-    private static Chart Line(int count) => Chart.Create().Size(800, 400).Legend(false).AddLine("Signal", Signal(count));
+    private static Chart Line(int count) => new Chart().Size(800, 400).Legend(false).Line("Signal", Signal(count));
 
     private static string Svg(string html) {
         var start = html.IndexOf("<svg", StringComparison.Ordinal);

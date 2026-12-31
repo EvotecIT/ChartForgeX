@@ -11,7 +11,7 @@ public sealed class NoWrapTrimmingTests {
 
     [Fact]
     public void EllipsisEndsAnOverlongLineWithinTheWidth() {
-        var style = TextStyle.Create(24, ChartColor.White);
+        var style = new TextStyle(24, ChartColor.White);
         var layout = TextLayoutEngine.Layout(Long, 200, style, TextWrapMode.NoWrap, 1, TextTrimming.Ellipsis);
 
         Assert.True(layout.Trimmed);
@@ -22,7 +22,7 @@ public sealed class NoWrapTrimmingTests {
 
     [Fact]
     public void NoneKeepsTheTextAndReportsTheOverflow() {
-        var style = TextStyle.Create(24, ChartColor.White);
+        var style = new TextStyle(24, ChartColor.White);
         var layout = TextLayoutEngine.Layout(Long, 200, style, TextWrapMode.NoWrap, 1, TextTrimming.None);
 
         Assert.True(layout.Trimmed);
@@ -32,7 +32,7 @@ public sealed class NoWrapTrimmingTests {
 
     [Fact]
     public void CompositionDrawsTheEllipsizedLineInsideItsRegion() {
-        var style = TextStyle.Create(24, ChartColor.White);
+        var style = new TextStyle(24, ChartColor.White);
         var image = ImageComposition.CreateTransparent(400, 40).DrawText(0, 4, 200, Long, style, TextWrapMode.NoWrap, 1, TextTrimming.Ellipsis).ToRgbaImage();
         for (var y = 0; y < image.Height; y++) {
             for (var x = 204; x < image.Width; x++) Assert.Equal(0, image.Pixels[(y * image.Width + x) * 4 + 3]);
@@ -43,7 +43,7 @@ public sealed class NoWrapTrimmingTests {
     [InlineData(TextTrimming.None)]
     [InlineData(TextTrimming.Ellipsis)]
     public void HorizontalOverflowPreservesFollowingExplicitLines(TextTrimming trimming) {
-        var style = TextStyle.Create(24, ChartColor.White);
+        var style = new TextStyle(24, ChartColor.White);
         foreach (int? maximumLines in new int?[] { null, 2 }) {
             var layout = TextLayoutEngine.Layout(Long + "\nShort", 200, style, TextWrapMode.NoWrap, maximumLines, trimming);
             Assert.True(layout.Trimmed);
@@ -59,7 +59,7 @@ public sealed class NoWrapTrimmingTests {
         var path = Path.Combine(Path.GetTempPath(), "cfx-ellipsis-" + Guid.NewGuid().ToString("N") + ".otf");
         File.WriteAllBytes(path, OpenTypeTestFonts.NameKeyed(extraGlyphs: new Dictionary<int, int> { [0x2026] = OpenTypeTestFonts.Box }));
         try {
-            var style = TextStyle.Create(20, ChartColor.White);
+            var style = new TextStyle(20, ChartColor.White);
             style.Font = FontSpec.FromFile(path);
             var layout = TextLayoutEngine.Layout("FFF\nH", 21, style, TextWrapMode.NoWrap, 1, TextTrimming.Ellipsis);
             Assert.True(layout.Trimmed);

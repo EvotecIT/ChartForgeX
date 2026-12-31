@@ -12,7 +12,7 @@ public static class ChordRecipe {
             new ChartFlowLink("support-return", "south-support", "north", 4), new ChartFlowLink("support-internal", "south-support", "south-support", 3),
             new ChartFlowLink("zero-transfer", "north-support", "south-support", 0)
         });
-        var chart = Chart.Create().AddSeries(transfers);
+        var chart = new Chart().Series(transfers);
         if (configured) {
             chart.Chord(options => {
                 options.StartAngleDegrees = -120; options.SweepAngleDegrees = 300;

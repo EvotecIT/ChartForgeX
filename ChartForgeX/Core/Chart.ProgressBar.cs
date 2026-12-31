@@ -14,7 +14,7 @@ public sealed partial class Chart {
     /// <param name="color">An optional base color. When null, the theme palette colors each row.</param>
     /// <returns>The current chart. The added series owns ProgressItems; update/refill through UpdateProgressItem or ReplaceProgressItems.</returns>
     /// <remarks>Shared-maximum item output is unchanged. Typed progress handles expose an empty Points collection; direct numeric ProgressBar construction remains a shared-domain workflow.</remarks>
-    public Chart AddProgressBars(string name, IEnumerable<ChartProgressItem> items, double maximum = 100, ChartColor? color = null) {
+    public Chart ProgressBars(string name, IEnumerable<ChartProgressItem> items, double maximum = 100, ChartColor? color = null) {
         EnsureCanAddSeries();
         if (items == null) throw new ArgumentNullException(nameof(items));
         ChartGuards.Finite(maximum, nameof(maximum));
@@ -24,7 +24,7 @@ public sealed partial class Chart {
         Options.XAxis.Labels.Clear();
         for (var index = 0; index < series.ProgressItems.Count; index++)
             Options.XAxis.Labels.Add(new ChartAxisLabel(index + 1, series.ProgressItems[index].Label));
-        AddSeries(series);
+        SetSeries(series);
         return this;
     }
 }

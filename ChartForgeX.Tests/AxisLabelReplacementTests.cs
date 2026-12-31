@@ -61,7 +61,7 @@ public sealed class AxisLabelReplacementTests {
         Assert.Equal(before, chart.Options.XAxis.Labels);
     }
 
-    private static Chart Create() => Chart.Create().XLabels("North", "South");
+    private static Chart Create() => new Chart().XLabels("North", "South");
 
     private static IEnumerable<T> FailAfter<T>(T first) {
         yield return first;

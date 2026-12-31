@@ -20,8 +20,8 @@ internal static partial class MermaidExamples {
                 chart.Theme(VisualTheme.Graphite().WithFontFamily(ExampleTypography.FontFamily)).ThemeMode(mode);
                 var id = "mermaid-xy-source-depth-" + variant + "-" + mode.ToString().ToLowerInvariant();
                 File.WriteAllText(Path.Combine(output, id + ".mmd"), source);
-                chart.SaveSvg(Path.Combine(output, id + ".svg")); chart.SavePng(Path.Combine(output, id + ".png"));
-                File.WriteAllText(Path.Combine(output, id + ".html"), chart.ToHtmlPage().Replace("</head>", ExampleTypography.EmbeddedStyle + "</head>", StringComparison.Ordinal));
+                chart.Save(Path.Combine(output, id + ".svg")); chart.Save(Path.Combine(output, id + ".png"));
+                File.WriteAllText(Path.Combine(output, id + ".html"), chart.ToHtml().Replace("</head>", ExampleTypography.EmbeddedStyle + "</head>", StringComparison.Ordinal));
                 File.WriteAllText(Path.Combine(output, id + ".csharp.txt"), ExampleRecipeSource.EmitXYChart(variant, mode));
             }
     }

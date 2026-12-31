@@ -23,7 +23,7 @@ public sealed class SunburstColorTests {
             ChartColorScale.Sequential(Red, Blue).WithValueRange(0, 100).WithNoDataColor(Missing),
             ChartColorScale.Discrete(new[] { new ChartColorBand(50, Red, "Lower"), new ChartColorBand(null, Blue, "Upper") }).WithNoDataColor(Missing)
         }) {
-            var chart = Chart.Create().DataLabels(false).AddSunburst("Work", new[] {
+            var chart = new Chart().DataLabels(false).Sunburst("Work", new[] {
                 new ChartHierarchyItem("root", "All", colorValue: 100),
                 new ChartHierarchyItem("low", "Same", "root", 9, 0),
                 new ChartHierarchyItem("high", "Same", "root", 1, 100),
@@ -51,7 +51,7 @@ public sealed class SunburstColorTests {
 
     [Fact]
     public void InferredDomainUsesGroupAndLeafFactsWithoutInheritanceOrAggregation() {
-        var chart = Chart.Create().DataLabels(false).AddSunburst("Colors", new[] {
+        var chart = new Chart().DataLabels(false).Sunburst("Colors", new[] {
             new ChartHierarchyItem("root", "All", value: 100, colorValue: -10),
             new ChartHierarchyItem("group", "Group", "root"),
             new ChartHierarchyItem("leaf", "Leaf", "group", 7, 15),
@@ -67,7 +67,7 @@ public sealed class SunburstColorTests {
 
     [Fact]
     public void MissingOnlyScaleHasNoInventedDomainAndLegendVisibilityUsesSharedPolicy() {
-        var chart = Chart.Create().AddSunburst("Unknown", new[] { new ChartHierarchyItem("one", "One", value: 2) })
+        var chart = new Chart().Sunburst("Unknown", new[] { new ChartHierarchyItem("one", "One", value: 2) })
             .Sunburst(options => options.ColorScale = ChartColorScale.Sequential(Red, Blue).WithNoDataColor(Missing));
         var prepared = Prepare(chart, true); var xml = XDocument.Parse(prepared.ToSvg());
         var scale = xml.Descendants().Single(element => (string?)element.Attribute("data-cfx-role") == "sunburst-color-scale");
@@ -82,7 +82,7 @@ public sealed class SunburstColorTests {
 
     [Fact]
     public void OrdinalPaintPatternsLabelsAndStateKeepTheirMeaningAndScaleProvenance() {
-        var chart = Chart.Create().DataLabels().AddSunburst("Styles", new[] {
+        var chart = new Chart().DataLabels().Sunburst("Styles", new[] {
             new ChartHierarchyItem("root", "All", colorValue: 0), new ChartHierarchyItem("band", "Band", "root", 5, 50), new ChartHierarchyItem("custom", "Custom", "root", 5, 100)
         }).Sunburst(options => options.ColorScale = ChartColorScale.Discrete(new[] { new ChartColorBand(50, Red), new ChartColorBand(null, Blue) }));
         chart.Series[0].NodeState("band", ChartSeriesState.Warning);

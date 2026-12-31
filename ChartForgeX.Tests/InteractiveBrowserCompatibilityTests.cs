@@ -22,7 +22,7 @@ public sealed class InteractiveBrowserCompatibilityTests {
     [InlineData(true, 1000)]
     public async Task OrdinaryChartKeepsPointerKeyboardAndUpdateStateAcrossItsLifetime(bool dark, int width) {
         if (!Enabled) return;
-        await using var session = await OpenAsync(Observations(dark).ToInteractiveHtmlPage(Configure), width, 720);
+        await using var session = await OpenAsync(Observations(dark).ToInteractiveHtml(Configure), width, 720);
         Assert.Equal(Engine.ToString().ToLowerInvariant(), session.Browser?.BrowserType.Name);
         var page = session.Page;
         await page.Locator(Root).EvaluateAsync("""
@@ -88,9 +88,9 @@ public sealed class InteractiveBrowserCompatibilityTests {
     [InlineData(true, 1000)]
     public async Task ConnectedWindowExportsItsCommittedSceneAndResetsWithoutChromiumCommands(bool dark, int width) {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(700, 400).Title("Connected window compatibility").Legend(false)
+        var chart = new Chart().Size(700, 400).Title("Connected window compatibility").Legend(false)
             .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
-            .AddSeries(ChartSeries.CreateLine(new ChartSeriesId("measurements"), "Measurements",
+            .Series(ChartSeries.CreateLine(new ChartSeriesId("measurements"), "Measurements",
                 Enumerable.Range(0, 13).Select(index => new ChartPoint(index, 4 + index % 5))));
         var renderer = new HtmlInteractiveChartRenderer();
         void WindowOptions(HtmlChartInteractionOptions options) {
@@ -148,10 +148,10 @@ public sealed class InteractiveBrowserCompatibilityTests {
         AssertNoConsoleErrors(session);
     }
 
-    private static Chart Observations(bool dark, bool updated = false) => Chart.Create().Size(700, 380)
+    private static Chart Observations(bool dark, bool updated = false) => new Chart().Size(700, 380)
         .Title("Browser observations").Legend().DataLabels(false)
         .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
-        .AddSeries(ChartSeries.CreateLine(new ChartSeriesId("observations"), "Observations",
+        .Series(ChartSeries.CreateLine(new ChartSeriesId("observations"), "Observations",
                 new[] { new ChartPoint(0, 12), new ChartPoint(1, updated ? 17 : 8), new ChartPoint(2, 10) })
             .ObservationId(0, new ChartObservationId("north")).ObservationId(1, new ChartObservationId("south")));
 

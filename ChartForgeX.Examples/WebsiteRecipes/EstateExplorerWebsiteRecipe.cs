@@ -9,30 +9,30 @@ public static class EstateExplorerWebsiteRecipe {
     /// <summary>Creates the estate and its initial hierarchical navigation state.</summary>
     public static GraphScene Create() {
 #region estate
-        var graph = GraphScene.Create("estate", "Global estate")
-            .AddNode("global", "Global", node => node.BadgeText = "42")
-            .AddNode("europe", "Europe", node => {
+        var graph = new GraphScene("estate", "Global estate")
+            .Node("global", "Global", node => node.BadgeText = "42")
+            .Node("europe", "Europe", node => {
                 node.ParentId = "global";
                 node.SecondaryLabel = "4 sites · 18 workloads";
                 node.Status = "warning";
             })
-            .AddNode("americas", "Americas", node => {
+            .Node("americas", "Americas", node => {
                 node.ParentId = "global";
                 node.SecondaryLabel = "3 sites · 14 workloads";
                 node.Status = "healthy";
             })
-            .AddNode("apac", "Asia Pacific", node => {
+            .Node("apac", "Asia Pacific", node => {
                 node.ParentId = "global";
                 node.SecondaryLabel = "2 sites · 10 workloads";
                 node.Status = "healthy";
             })
-            .AddEdge("global-europe", "global", "europe",
+            .Edge("global-europe", "global", "europe",
                 configure: edge => edge.Directed = true)
-            .AddEdge("global-americas", "global", "americas",
+            .Edge("global-americas", "global", "americas",
                 configure: edge => edge.Directed = true)
-            .AddEdge("global-apac", "global", "apac",
+            .Edge("global-apac", "global", "apac",
                 configure: edge => edge.Directed = true)
-            .AddEdge("europe-apac", "europe", "apac", "replication",
+            .Edge("europe-apac", "europe", "apac", "replication",
                 edge => edge.Status = "warning");
 #endregion
 #region sites
@@ -42,8 +42,8 @@ public static class EstateExplorerWebsiteRecipe {
             ("toronto", "Toronto", "americas"), ("sydney", "Sydney", "apac"),
             ("singapore", "Singapore", "apac")
         }) {
-            graph.AddNode(id, label, node => node.ParentId = region)
-                .AddEdge(region + "-" + id, region, id,
+            graph.Node(id, label, node => node.ParentId = region)
+                .Edge(region + "-" + id, region, id,
                     configure: edge => edge.Directed = true);
         }
 #endregion
@@ -59,7 +59,7 @@ public static class EstateExplorerWebsiteRecipe {
     /// <summary>Writes the ordinary self-contained explorer page.</summary>
     public static void Save(GraphScene graph) {
 #region save
-        var html = graph.ToGraphExplorerHtmlPage(options => {
+        var html = graph.ToGraphExplorerHtml(options => {
             options.RenderBackend = HtmlGraphRenderBackend.Svg;
             options.ThemeMode = ThemeMode.Auto;
             options.IncludeThemeToggle = true;

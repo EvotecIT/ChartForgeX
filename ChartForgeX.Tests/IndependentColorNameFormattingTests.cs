@@ -12,13 +12,13 @@ public sealed class IndependentColorNameFormattingTests {
     [InlineData(ChartSeriesKind.Treemap)]
     [InlineData(ChartSeriesKind.Sunburst)]
     public void RenamingAnIndependentColorMeasurementPreservesItsUnformattedReadout(ChartSeriesKind kind) {
-        var chart = Chart.Create().Size(640, 440).DataLabels(false)
+        var chart = new Chart().Size(640, 440).DataLabels(false)
             .ValueFormat(ChartValueFormat.Number("0.0 'items'"));
         var items = new[] { new ChartHierarchyItem("measured", "Measured", value: 9, colorValue: 7.125) };
-        if (kind == ChartSeriesKind.Scatter) chart.AddScatter("Samples", new[] { new ChartPoint(1, 9).WithColorValue(7.125) });
-        else if (kind == ChartSeriesKind.Bubble) chart.AddBubble("Samples", new[] { new ChartBubble(1, 9, 4).WithColorValue(7.125) });
-        else if (kind == ChartSeriesKind.Treemap) chart.AddTreemap("Samples", items);
-        else chart.AddSunburst("Samples", items);
+        if (kind == ChartSeriesKind.Scatter) chart.Scatter("Samples", new[] { new ChartPoint(1, 9).WithColorValue(7.125) });
+        else if (kind == ChartSeriesKind.Bubble) chart.Bubble("Samples", new[] { new ChartBubble(1, 9, 4).WithColorValue(7.125) });
+        else if (kind == ChartSeriesKind.Treemap) chart.Treemap("Samples", items);
+        else chart.Sunburst("Samples", items);
         var options = kind == ChartSeriesKind.Treemap ? chart.Options.Treemap.ColorDimension
             : kind == ChartSeriesKind.Sunburst ? chart.Options.Sunburst.ColorDimension : chart.Series[0].ColorDimension;
         var before = Readout(chart);

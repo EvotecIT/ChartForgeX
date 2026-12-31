@@ -17,29 +17,29 @@ internal static class PremiumSurfaceExamples {
 
     private static void SaveDesktopWallpaper(string output, int outputScale) {
         var blue = ChartColor.FromHex("#38BDF8");
-        var canvas = VisualCanvas.CreateDesktopWallpaper()
+        var canvas = new VisualCanvas(1920, 1080)
             .Title("Premium endpoint desktop wallpaper")
             .BackgroundTop(ChartColor.FromHex("#020617")).BackgroundBottom(ChartColor.FromHex("#0B2447"))
             .BackdropStyle(VisualCanvasBackdropStyle.TechHorizon)
             .RasterScale(outputScale)
-            .AddText(70, 58, 1780, "ENDPOINT OVERVIEW", 18, ChartColor.FromHex("#7DD3FC"), emphasized: true)
-            .AddHeroTitle(520, 354, 880, 78, new[] {
+            .Text(70, 58, 1780, "ENDPOINT OVERVIEW", 18, ChartColor.FromHex("#7DD3FC"), emphasized: true)
+            .HeroTitle(520, 354, 880, 78, new[] {
                 new VisualCanvasTextRun("DEV-WKS-", ChartColor.FromHex("#F8FAFC")),
                 new VisualCanvasTextRun("01", blue)
             })
-            .AddText(520, 456, 880, "Secure, connected, and ready for work", 27, ChartColor.FromHex("#C6D3EA"), TextAlignment.Center)
-            .AddInfoTile(70, 146, 390, 118, "OS", "OPERATING SYSTEM", "Windows 11 Enterprise", "24H2 / build 26100", blue)
-            .AddInfoTile(70, 286, 390, 118, "IP", "PRIMARY NETWORK", "10.0.0.42", "Corporate LAN", ChartColor.FromHex("#2DD4BF"))
-            .AddInfoTile(70, 426, 390, 118, "UP", "UPTIME", "8 days 14 hours", "Last restart: planned", ChartColor.FromHex("#A78BFA"), 0.71)
-            .AddInfoTile(1460, 146, 390, 118, "CPU", "PROCESSOR", "Intel Core i7", "Average load 23%", blue, 0.23, miniChartKind: VisualCanvasInfoTileMiniChartKind.Sparkline, miniChartValues: new[] { 18d, 25d, 21d, 30d, 23d })
-            .AddInfoTile(1460, 286, 390, 118, "RAM", "MEMORY", "22.7 / 32 GB", "71% in use", ChartColor.FromHex("#FBBF24"), 0.71, miniChartKind: VisualCanvasInfoTileMiniChartKind.Bars, miniChartValues: new[] { 54d, 61d, 65d, 68d, 71d }, miniChartMaximum: 100)
-            .AddInfoTile(1460, 426, 390, 118, "SEC", "SECURITY", "Protected", "No action required", ChartColor.FromHex("#34D399"), 1)
-            .AddKeyValueBlock(650, 608, 620, new[] {
+            .Text(520, 456, 880, "Secure, connected, and ready for work", 27, ChartColor.FromHex("#C6D3EA"), TextAlignment.Center)
+            .InfoTile(70, 146, 390, 118, "OS", "OPERATING SYSTEM", "Windows 11 Enterprise", "24H2 / build 26100", blue)
+            .InfoTile(70, 286, 390, 118, "IP", "PRIMARY NETWORK", "10.0.0.42", "Corporate LAN", ChartColor.FromHex("#2DD4BF"))
+            .InfoTile(70, 426, 390, 118, "UP", "UPTIME", "8 days 14 hours", "Last restart: planned", ChartColor.FromHex("#A78BFA"), 0.71)
+            .InfoTile(1460, 146, 390, 118, "CPU", "PROCESSOR", "Intel Core i7", "Average load 23%", blue, 0.23, miniChartKind: VisualCanvasInfoTileMiniChartKind.Sparkline, miniChartValues: new[] { 18d, 25d, 21d, 30d, 23d })
+            .InfoTile(1460, 286, 390, 118, "RAM", "MEMORY", "22.7 / 32 GB", "71% in use", ChartColor.FromHex("#FBBF24"), 0.71, miniChartKind: VisualCanvasInfoTileMiniChartKind.Bars, miniChartValues: new[] { 54d, 61d, 65d, 68d, 71d }, miniChartMaximum: 100)
+            .InfoTile(1460, 426, 390, 118, "SEC", "SECURITY", "Protected", "No action required", ChartColor.FromHex("#34D399"), 1)
+            .KeyValueBlock(650, 608, 620, new[] {
                 new VisualCanvasKeyValueItem("User", "CONTOSO\\jdoe"),
                 new VisualCanvasKeyValueItem("Device", "Managed / compliant"),
                 new VisualCanvasKeyValueItem("Support", "support.example.net / +1 555 0100")
             }, labelFontSize: 17, valueFontSize: 17, labelWidth: 110, valueWrapWidth: 450)
-            .AddFeatureStrip(540, 906, 840, 70, new[] {
+            .FeatureStrip(540, 906, 840, 70, new[] {
                 new VisualCanvasFeatureItem("OK", "COMPLIANT"),
                 new VisualCanvasFeatureItem("VPN", "CONNECTED"),
                 new VisualCanvasFeatureItem("EDR", "HEALTHY"),
@@ -63,7 +63,7 @@ internal static class PremiumSurfaceExamples {
             builder.PlotRadius = builder.BarRadius = 8;
         });
 
-        MetricCard Card(string label, string value, string caption, string symbol, Tone status, ChartColor color, params double[] history) => MetricCard.Create()
+        MetricCard Card(string label, string value, string caption, string symbol, Tone status, ChartColor color, params double[] history) => new MetricCard()
             .Size(260, 142)
             .Theme(theme)
             .Metric(label, value)
@@ -79,14 +79,14 @@ internal static class PremiumSurfaceExamples {
             Card("Resolved", "146", "last 30 days", "OK", Tone.Info, ChartColor.FromHex("#2563EB"), 82, 96, 111, 129, 146)
         };
 
-        var grid = VisualGrid.CreateMetricStrip("Monthly Security Summary", cards, columns: 2, panelWidth: 260, panelHeight: 142)
+        var grid = Visual.MetricStrip("Monthly Security Summary", cards, g => g.Columns(2).PanelSize(260, 142))
             .Subtitle("Compact 584 px visual for email and narrow report columns.")
             .Theme(theme)
             .RasterScale(outputScale);
 
-        grid.SaveSvg(Path.Combine(output, "premium-email-summary-grid.svg"));
-        grid.SaveHtml(Path.Combine(output, "premium-email-summary-grid.html"));
-        grid.SavePng(Path.Combine(output, "premium-email-summary-grid.png"));
+        grid.Save(Path.Combine(output, "premium-email-summary-grid.svg"));
+        grid.Save(Path.Combine(output, "premium-email-summary-grid.html"));
+        grid.Save(Path.Combine(output, "premium-email-summary-grid.png"));
     }
 
     private static void WriteManifest(string output) {
@@ -105,8 +105,8 @@ internal static class PremiumSurfaceExamples {
     }
 
     private static void Save(VisualCanvas canvas, string output, string name) {
-        canvas.SaveSvg(Path.Combine(output, name + ".svg"));
-        canvas.SaveHtml(Path.Combine(output, name + ".html"));
-        canvas.SavePng(Path.Combine(output, name + ".png"));
+        canvas.Save(Path.Combine(output, name + ".svg"));
+        canvas.Save(Path.Combine(output, name + ".html"));
+        canvas.Save(Path.Combine(output, name + ".png"));
     }
 }

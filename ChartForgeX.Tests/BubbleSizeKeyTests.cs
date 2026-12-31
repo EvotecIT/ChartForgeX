@@ -14,7 +14,7 @@ namespace ChartForgeX.Tests;
 public sealed class BubbleSizeKeyTests {
     [Fact]
     public void SizeKeyVisibilityIsIndependentOfCategoricalEntriesAndEmptySourcesHaveNoInventedDomain() {
-        var chart = Bare().AddBubble("Requests", new[] { new ChartBubble(2, 20, 25), new ChartBubble(8, 80, 100) });
+        var chart = Bare().Bubble("Requests", new[] { new ChartBubble(2, 20, 25), new ChartBubble(8, 80, 100) });
         Assert.Empty(Groups(Prepare(chart), "bubble-size-key"));
         chart.Bubble(options => options.SizeDimension.ShowLegend = true);
         chart.Series[0].ShowInLegend = false;
@@ -34,13 +34,13 @@ public sealed class BubbleSizeKeyTests {
 
     [Fact]
     public void OneKeyUsesEverySeriesSourceDomainIncludingHiddenSecondaryObservations() {
-        var chart = Bare().AddBubble("First", new[] { new ChartBubble(1, 20, 1), new ChartBubble(3, 40, 200.5) })
-            .AddBubble("Second", new[] { new ChartBubble(5, 60, 200.5) })
-            .AddBubble("Hidden extent", new[] { new ChartBubble(7, 80, 400) });
+        var chart = Bare().Bubble("First", new[] { new ChartBubble(1, 20, 1), new ChartBubble(3, 40, 200.5) })
+            .Bubble("Second", new[] { new ChartBubble(5, 60, 200.5) })
+            .Bubble("Hidden extent", new[] { new ChartBubble(7, 80, 400) });
         chart.Series[2].SecondaryAxis().Markers(options => options.Enabled = false);
         chart.Series[2].ShowInLegend = false;
         chart.Options.SecondaryYAxis.Bounds(0, 100);
-        chart.AddSeries(ChartSeries.CreateBubble(new ChartSeriesId("empty"), "Empty", Array.Empty<ChartBubble>()));
+        chart.Series(ChartSeries.CreateBubble(new ChartSeriesId("empty"), "Empty", Array.Empty<ChartBubble>()));
         chart.Bubble(options => {
             options.MinimumRadius = 2; options.MaximumRadius = 30; options.SizeDimension.ShowLegend = true;
         });
@@ -64,7 +64,7 @@ public sealed class BubbleSizeKeyTests {
         var series = ChartSeries.CreateBubble(new ChartSeriesId("service-requests"), "Service", new[] {
             new ChartBubble(2, 12.5, 25).WithColorValue(3.125)
         }).ObservationId(0, new ChartObservationId("request-batch"));
-        var chart = Bare().AddSeries(series).DataLabels()
+        var chart = Bare().Series(series).DataLabels()
             .ValueFormat(ChartValueFormat.Number("0.00 'ms'"));
         chart.Bubble(options => {
             options.SizeDimension.Name = "Requests";
@@ -97,7 +97,7 @@ public sealed class BubbleSizeKeyTests {
 
     [Fact]
     public void NullNameAndFormatRestoreLocalizedDefaultsWithoutChangingSourceFacts() {
-        var chart = Bare().AddBubble("Service", new[] { new ChartBubble(2, 20, 25) })
+        var chart = Bare().Bubble("Service", new[] { new ChartBubble(2, 20, 25) })
             .ValueFormat(ChartValueFormat.Number("0.00 'items'"))
             .Labels(labels => labels.Size = "Wielkość");
         chart.Bubble(options => {
@@ -120,8 +120,8 @@ public sealed class BubbleSizeKeyTests {
     [InlineData(true)]
     public void CloseSizesShareDistinctDefaultCaptionsWhileExplicitPrecisionRemainsAuthoritative(bool explicitFormat) {
         var chart = Bare().DataLabels()
-            .AddBubble("First", new[] { new ChartBubble(2, 20, 1.001) })
-            .AddBubble("Second", new[] { new ChartBubble(8, 80, 1.002) })
+            .Bubble("First", new[] { new ChartBubble(2, 20, 1.001) })
+            .Bubble("Second", new[] { new ChartBubble(8, 80, 1.002) })
             .Bubble(options => {
                 options.SizeDimension.ShowLegend = true;
                 if (explicitFormat) options.SizeDimension.ValueFormat = ChartValueFormat.Number("0");
@@ -146,7 +146,7 @@ public sealed class BubbleSizeKeyTests {
 
     [Fact]
     public void AtomicBubbleConfigurationClonesNestedPresentationAndPreparedExportsStayDetached() {
-        var chart = Bare().AddBubble("Service", new[] { new ChartBubble(2, 20, 25), new ChartBubble(8, 80, 100) });
+        var chart = Bare().Bubble("Service", new[] { new ChartBubble(2, 20, 25), new ChartBubble(8, 80, 100) });
         var original = chart.Options.Bubble;
         ChartBubbleOptions? retainedCandidate = null;
         chart.Bubble(options => {
@@ -179,8 +179,8 @@ public sealed class BubbleSizeKeyTests {
 
     [Fact]
     public void FormatterSideEffectsCannotChangeCapturedKeyAndEachSizeIsFormattedOnce() {
-        var chart = Bare().DataLabels().AddBubble("First", new[] { new ChartBubble(2, 20, 25), new ChartBubble(4, 40, 100) })
-            .AddBubble("Second", new[] { new ChartBubble(6, 60, 25) });
+        var chart = Bare().DataLabels().Bubble("First", new[] { new ChartBubble(2, 20, 25), new ChartBubble(4, 40, 100) })
+            .Bubble("Second", new[] { new ChartBubble(6, 60, 25) });
         var calls = new Dictionary<double, int>();
         chart.Bubble(options => {
             options.SizeDimension.Name = "Requests"; options.SizeDimension.ShowLegend = true;
@@ -207,7 +207,7 @@ public sealed class BubbleSizeKeyTests {
     [InlineData(false)]
     [InlineData(true)]
     public void AuthoredDomainKeyUsesClampedLogicalRadiiWithoutChangingRawFacts(bool reversed) {
-        var chart = Bare().AddBubble("Service", new[] {
+        var chart = Bare().Bubble("Service", new[] {
             new ChartBubble(2, 20, 5), new ChartBubble(5, 50, 30), new ChartBubble(8, 80, 100)
         }).Bubble(options => {
             options.SizeDomain(10, 50); options.MinimumRadius = 2; options.MaximumRadius = 18;
@@ -227,7 +227,7 @@ public sealed class BubbleSizeKeyTests {
     [InlineData(false)]
     [InlineData(true)]
     public void ConstantAndZeroRadiusKeysKeepHonestCaptionsWithoutDataTargets(bool zeroRadius) {
-        var chart = Bare().AddBubble("Service", new[] { new ChartBubble(2, 20, 40), new ChartBubble(8, 80, 40) })
+        var chart = Bare().Bubble("Service", new[] { new ChartBubble(2, 20, 40), new ChartBubble(8, 80, 40) })
             .Bubble(options => {
                 options.MinimumRadius = zeroRadius ? 0 : 2; options.MaximumRadius = zeroRadius ? 0 : 30;
                 options.SizeDimension.Name = "Requests"; options.SizeDimension.ShowLegend = true;
@@ -254,7 +254,7 @@ public sealed class BubbleSizeKeyTests {
         FontRegistry.Register(family, Path.Combine(fonts, "Carlito-Regular.ttf"), 400);
         FontRegistry.Register(family, Path.Combine(fonts, "Carlito-Bold.ttf"), 700);
         var chart = Bare().Size(width, height).FontFamily(fallbackFont ? "CFX Missing Bubble Size Key Font" : family)
-            .AddBubble("Service", new[] {
+            .Bubble("Service", new[] {
                 new ChartBubble(2, 20, 10).WithColorValue(0), new ChartBubble(5, 50, 55).WithColorValue(5),
                 new ChartBubble(8, 80, 100).WithColorValue(10)
             }).Bubble(options => { options.SizeDimension.Name = "Requests"; options.SizeDimension.ShowLegend = true; });
@@ -287,7 +287,7 @@ public sealed class BubbleSizeKeyTests {
 
     [Fact]
     public void OversizedExplicitKeyIsDiagnosedAndOmittedWithoutShrinkingTheScale() {
-        var chart = Bare().Size(360, 360).AddBubble("Service", new[] { new ChartBubble(5, 50, 100) })
+        var chart = Bare().Size(360, 360).Bubble("Service", new[] { new ChartBubble(5, 50, 100) })
             .Bubble(options => {
                 options.SizeDomain(0, 100); options.MinimumRadius = 2; options.MaximumRadius = 320;
                 options.SizeDimension.Name = "Requests"; options.SizeDimension.ShowLegend = true;
@@ -303,7 +303,7 @@ public sealed class BubbleSizeKeyTests {
     }
 
     private static Chart Bare() {
-        var chart = Chart.Create().Size(960, 600).ShowHeader(false).Legend().DataLabels(false)
+        var chart = new Chart().Size(960, 600).ShowHeader(false).Legend().DataLabels(false)
             .XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 100));
         chart.Options.ShowAxes = false; chart.Options.ShowGrid = false;
         chart.Options.ShowCard = false; chart.Options.ShowPlotBackground = false; chart.Options.TransparentBackground = false;

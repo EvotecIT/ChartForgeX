@@ -27,7 +27,7 @@ public sealed class RadarCurveMarkupHostTests {
         var path = XDocument.Parse(artifact.ToSvg()).Descendants().Single(element => (string?)element.Attribute("data-cfx-role") == "radar-outline");
         Assert.Equal(tension > 0, path.Attribute("d")!.Value.Contains("C"));
         if (!InteractiveChartBrowser.Enabled) return;
-        await using var session = await InteractiveChartBrowser.OpenAsync(artifact.ToHtmlPage(), 520, 420);
+        await using var session = await InteractiveChartBrowser.OpenAsync(artifact.ToHtml(), 520, 420);
         var observed = await session.Page.Locator("[data-cfx-role=radar-outline]").GetAttributeAsync("d");
         Assert.Equal(tension > 0, observed!.Contains("C"));
         var captures = Environment.GetEnvironmentVariable("CFX_BROWSER_CAPTURE_DIRECTORY");

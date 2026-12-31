@@ -30,27 +30,27 @@ public sealed class ChartDataReaderBrowserTests {
             yield return (culture, chart);
         }
         var x = Enumerable.Range(0, 8).Select(index => Start.AddMinutes(index * 7).ToOADate()).ToArray();
-        var gaps = Chart.Create().AddLine("Gap", ChartPoints.FromXY(x, new double?[] { null, 1, null, null, 3, 4, 1e-12, null }))
-            .AddLine("Break", new[] { new ChartPoint(x[0], 1), new ChartPoint(x[3], 2, breakBefore: true), new ChartPoint(x[6], 1e21), new ChartPoint(x[6], -0.04) });
+        var gaps = new Chart().Line("Gap", ChartPoints.FromXY(x, new double?[] { null, 1, null, null, 3, 4, 1e-12, null }))
+            .Line("Break", new[] { new ChartPoint(x[0], 1), new ChartPoint(x[3], 2, breakBefore: true), new ChartPoint(x[6], 1e21), new ChartPoint(x[6], -0.04) });
         gaps.Options.XAxis.TimeScale();
         yield return ("gaps", gaps);
-        var breaks = Chart.Create().AddLine("Breaks", Enumerable.Range(0, 50).Select(index => new ChartPoint(index * 2, index, index % 3 == 2)))
-            .AddLine("Other times", Enumerable.Range(0, 50).Select(index => new ChartPoint(index * 2 + 1, index)));
+        var breaks = new Chart().Line("Breaks", Enumerable.Range(0, 50).Select(index => new ChartPoint(index * 2, index, index % 3 == 2)))
+            .Line("Other times", Enumerable.Range(0, 50).Select(index => new ChartPoint(index * 2 + 1, index)));
         yield return ("packed-breaks", breaks);
-        var sparse = Chart.Create()
-            .AddLine("Break spanning the window", new[] { new ChartPoint(Start, 4), new ChartPoint(Start.AddHours(10), 5, breakBefore: true) })
-            .AddLine("Other times", Enumerable.Range(1, 9).Select(index => new ChartPoint(Start.AddHours(index), index)));
+        var sparse = new Chart()
+            .Line("Break spanning the window", new[] { new ChartPoint(Start, 4), new ChartPoint(Start.AddHours(10), 5, breakBefore: true) })
+            .Line("Other times", Enumerable.Range(1, 9).Select(index => new ChartPoint(Start.AddHours(index), index)));
         sparse.Options.XAxis.TimeScale();
         yield return ("sliced-breaks", sparse);
-        var unavailable = Chart.Create().AddLine("Unavailable", ChartPoints.FromXY(new[] { 2d, 4 }, new double?[] { null, null }))
-            .AddLine("Observed", new[] { new ChartPoint(1, 3), new ChartPoint(2, 4), new ChartPoint(3, 5) });
+        var unavailable = new Chart().Line("Unavailable", ChartPoints.FromXY(new[] { 2d, 4 }, new double?[] { null, null }))
+            .Line("Observed", new[] { new ChartPoint(1, 3), new ChartPoint(2, 4), new ChartPoint(3, 5) });
         yield return ("unavailable", unavailable);
-        var rounding = Chart.Create().AddLine("Half", Enumerable.Range(0, 60).Select(index => new ChartPoint(index / 3d, (index - 30) * .05)));
+        var rounding = new Chart().Line("Half", Enumerable.Range(0, 60).Select(index => new ChartPoint(index / 3d, (index - 30) * .05)));
         rounding.Options.ValueFormat = ChartValueFormat.Number("0.0");
         yield return ("rounding", rounding);
-        var mixedPrecision = Chart.Create().AddLine("Wide range", new[] { new ChartPoint(1, 1e10), new ChartPoint(2, 1e-9) });
+        var mixedPrecision = new Chart().Line("Wide range", new[] { new ChartPoint(1, 1e10), new ChartPoint(2, 1e-9) });
         yield return ("mixed-precision", mixedPrecision);
-        yield return ("empty", Chart.Create().AddLine("None", Array.Empty<ChartPoint>()));
+        yield return ("empty", new Chart().Line("None", Array.Empty<ChartPoint>()));
     }
 
     [Fact]
@@ -101,7 +101,7 @@ public sealed class ChartDataReaderBrowserTests {
     public async Task HostileTextIsReadAsTextAndNothingRuns() {
         if (!InteractiveChartBrowser.Enabled) return;
         const string hostile = "</script><script>window.pwned=1</script><img src=x onerror=\"window.pwned=2\">\u2028'\"&amp;";
-        var chart = Chart.Create().Title(hostile).AddLine(hostile, new[] { new ChartPoint(1, 1), new ChartPoint(2, 2) });
+        var chart = new Chart().Title(hostile).Line(hostile, new[] { new ChartPoint(1, 1), new ChartPoint(2, 2) });
         chart.Options.YAxis.LabelFormatter = value => hostile + value;
         chart.Options.XAxis.Labels.Add(new ChartAxisLabel(1, hostile));
         await using var session = await InteractiveChartBrowser.OpenAsync("<!doctype html><html><head><meta charset=\"utf-8\"></head><body>" + ChartDataBlockTests.Render(chart) + HtmlChartDataAssets.InlineMarkup() + "</body></html>", 900, 700);

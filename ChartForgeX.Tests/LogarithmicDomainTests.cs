@@ -116,9 +116,9 @@ public sealed class LogarithmicDomainTests {
     [InlineData(false)]
     [InlineData(true)]
     public void NegativeBarBaselinesStayNearestZeroForEachPhysicalValueAxis(bool horizontal) {
-        var chart = Chart.Create().Size(600, 360).Legend(false).Bars(b => b.Style(ChartBarStyle.Flat));
+        var chart = new Chart().Size(600, 360).Legend(false).Bars(b => b.Style(ChartBarStyle.Flat));
         var points = new[] { new ChartPoint(1, -4), new ChartPoint(2, -16) };
-        if (horizontal) chart.AddHorizontalBar("Losses", points); else chart.AddBar("Losses", points);
+        if (horizontal) chart.HorizontalBar("Losses", points); else chart.Bar("Losses", points);
         var axis = horizontal ? chart.Options.XAxis : chart.Options.YAxis;
         axis.LogarithmicScale(2, ChartLogarithmicDomain.Negative).Bounds(-32, -1);
         var prepared = Prepare(chart);
@@ -149,17 +149,17 @@ public sealed class LogarithmicDomainTests {
 
     [Fact]
     public void NegativeXScaleAndSourceAnnotationsShareTheSelectedDomain() {
-        var chart = Chart.Create().Size(600, 360).Legend(false).Lines(l => l.MarkerMode(ChartLineMarkerMode.All))
-            .AddLine("Negative X", new[] { new ChartPoint(-16, -16), new ChartPoint(-4, -4), new ChartPoint(-1, -1) });
+        var chart = new Chart().Size(600, 360).Legend(false).Lines(l => l.MarkerMode(ChartLineMarkerMode.All))
+            .Line("Negative X", new[] { new ChartPoint(-16, -16), new ChartPoint(-4, -4), new ChartPoint(-1, -1) });
         chart.Options.XAxis.LogarithmicScale(2, ChartLogarithmicDomain.Negative).Bounds(-16, -1);
         chart.Options.YAxis.LogarithmicScale(2, ChartLogarithmicDomain.Negative).Bounds(-16, -1);
-        chart.AddLineSegment(new ChartPoint(-16, -16), new ChartPoint(-1, -1), "Trend")
-            .AddPlotRegion(new ChartPlotRegion(0, xMinimum:-8, xMaximum:-2, yMinimum:-8, yMaximum:-2));
+        chart.LineSegment(new ChartPoint(-16, -16), new ChartPoint(-1, -1), "Trend")
+            .PlotRegion(new ChartPlotRegion(0, xMinimum:-8, xMaximum:-2, yMinimum:-8, yMaximum:-2));
         var prepared = Prepare(chart); var markers = Markers(prepared);
         Assert.Equal((markers[0].Cx + markers[2].Cx) / 2, markers[1].Cx, 8);
         Assert.Single(prepared.Scene.Nodes.OfType<VisualSceneLine>(), node => node.Role == "annotation-source-line");
         Assert.NotEmpty(prepared.ToPng());
-        chart.AddNote(new ChartPoint(-4, 0), "Invalid");
+        chart.Note(new ChartPoint(-4, 0), "Invalid");
         Assert.Throws<InvalidOperationException>(() => Prepare(chart));
         chart.ClearAnnotations(); chart.PlotRegions.Add(new ChartPlotRegion(0, yMinimum:-2, yMaximum:1));
         Assert.Throws<InvalidOperationException>(() => Prepare(chart));
@@ -169,9 +169,9 @@ public sealed class LogarithmicDomainTests {
     [InlineData(false)]
     [InlineData(true)]
     public void RadialValueOwnersUseNegativeLogarithmsWithoutChangingSourceMagnitudes(bool radar) {
-        var chart = Chart.Create().Size(600, 440).Legend(false);
+        var chart = new Chart().Size(600, 440).Legend(false);
         var points = new[] { new ChartPoint(1, -16), new ChartPoint(2, -4), new ChartPoint(3, -1) };
-        if (radar) chart.AddRadarLine("Losses", points); else chart.AddRadialColumn("Losses", points);
+        if (radar) chart.RadarLine("Losses", points); else chart.RadialColumn("Losses", points);
         chart.Options.YAxis.LogarithmicScale(2, ChartLogarithmicDomain.Negative).Bounds(-32, -.5);
         var prepared = Prepare(chart);
         Assert.Contains("-16", prepared.ToSvg(), StringComparison.Ordinal); Assert.NotEmpty(prepared.ToPng());
@@ -182,7 +182,7 @@ public sealed class LogarithmicDomainTests {
 
     [Fact]
     public void PolarRadiusKeepsItsExistingNonnegativeSourceConstraint() {
-        var chart = Chart.Create().AddPolar("Polar", new[] { new ChartPoint(0, -8), new ChartPoint(1, -1) });
+        var chart = new Chart().Polar("Polar", new[] { new ChartPoint(0, -8), new ChartPoint(1, -1) });
         chart.Options.YAxis.LogarithmicScale(2, ChartLogarithmicDomain.Negative);
         Assert.Throws<InvalidOperationException>(() => Prepare(chart));
     }
@@ -200,9 +200,9 @@ public sealed class LogarithmicDomainTests {
         Assert.Equal(ticks.OrderBy(value => value), ticks);
     }
 
-    private static Chart Line(IEnumerable<double> values) => Chart.Create().Size(600, 360).Legend(false)
+    private static Chart Line(IEnumerable<double> values) => new Chart().Size(600, 360).Legend(false)
         .Lines(l => l.MarkerMode(ChartLineMarkerMode.All)).XAxis(x => x.Bounds(0, 2))
-        .AddSeries(ChartSeries.CreateLine(new ChartSeriesId("source"), "Values", values.Select((value, index) => new ChartPoint(index, value))));
+        .Series(ChartSeries.CreateLine(new ChartSeriesId("source"), "Values", values.Select((value, index) => new ChartPoint(index, value))));
     private static PreparedVisual Prepare(Chart chart) => chart.Prepare(VisualExportRequest.ForChart(chart).Context);
     private static VisualSceneEllipse[] Markers(PreparedVisual prepared) => prepared.Scene.Nodes.OfType<VisualSceneEllipse>().Where(node => node.Role == "marker").ToArray();
 }

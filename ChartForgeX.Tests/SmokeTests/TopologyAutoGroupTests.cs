@@ -5,13 +5,13 @@ namespace ChartForgeX.Tests;
 
 internal static partial class SmokeTests {
     private static void TopologyAutoSizedGroupsEncloseExplicitMemberBounds() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("auto-sized-explicit-origin")
             .Viewport(new TopologyViewport(520, 360, 24))
             .Legend((TopologyLegend?)null)
             .LayoutMode(TopologyLayoutMode.Manual)
-            .AddGroup("region", "Region", 300, 200, 0, 0, TopologyHealthStatus.Healthy)
-            .AddNode("site", "Site", 100, 80, TopologyNodeKind.Branch, TopologyHealthStatus.Healthy, "region", width: 120, height: 64);
+            .Group("region", "Region", 300, 200, 0, 0, n => n.Status(TopologyHealthStatus.Healthy))
+            .Node("site", "Site", 100, 80, n => n.Kind(TopologyNodeKind.Branch).Status(TopologyHealthStatus.Healthy).GroupId("region").Width(120).Height(64));
 
         var prepared = TopologyLayoutEngine.Prepare(chart, options: new TopologyRenderOptions { IncludeLegend = false });
         var group = prepared.Groups[0];

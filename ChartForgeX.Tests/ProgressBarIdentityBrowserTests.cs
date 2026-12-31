@@ -18,7 +18,7 @@ public sealed class ProgressBarIdentityBrowserTests {
         if (!Enabled) return;
         var chart = Progress(dark, false);
         Assert.Contains("data-cfx-observation-id=\"north\"", chart.ToSvg(), StringComparison.Ordinal);
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(Options), 720, 540);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(Options), 720, 540);
         var page = session.Page;
         await page.EvaluateAsync("""
             () => {
@@ -66,8 +66,8 @@ public sealed class ProgressBarIdentityBrowserTests {
         var series = new ChartSeries(new ChartSeriesId("progress"), "Tasks", ChartSeriesKind.ProgressBar, points);
         series.ObservationId(updated ? 1 : 0, new ChartObservationId("north"))
             .ObservationId(updated ? 0 : 1, new ChartObservationId("south"));
-        return Chart.Create().Size(640, 360).Title("Progress by region").XLabels("North", "South")
-            .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light).AddSeries(series);
+        return new Chart().Size(640, 360).Title("Progress by region").XLabels("North", "South")
+            .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light).Series(series);
     }
     private static void Options(HtmlChartInteractionOptions options) {
         options.ResponsiveLayout = HtmlChartResponsiveLayout.Fit; options.Tooltip.PinOnSelect = false;

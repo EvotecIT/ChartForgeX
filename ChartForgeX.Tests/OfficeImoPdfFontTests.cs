@@ -66,11 +66,11 @@ public sealed class OfficeImoPdfFontTests {
 
     [Fact]
     public void ChartMarkupOnlyNamesExplicitPdfFontOverrides() {
-        var plain = SampleChart().ToInteractiveHtmlPage(options => Options(options));
+        var plain = SampleChart().ToInteractiveHtml(options => Options(options));
         Assert.DoesNotContain("data-cfx-pdf-font=", plain, StringComparison.Ordinal);
         Assert.DoesNotContain("data-cfx-pdf-font-bold=", plain, StringComparison.Ordinal);
 
-        var html = SampleChart().ToInteractiveHtmlPage(options => Options(options, "assets/a.ttf", "assets/b.ttf"));
+        var html = SampleChart().ToInteractiveHtml(options => Options(options, "assets/a.ttf", "assets/b.ttf"));
         Assert.Contains("data-cfx-pdf-font=\"assets/a.ttf\"", html, StringComparison.Ordinal);
         Assert.Contains("data-cfx-pdf-font-bold=\"assets/b.ttf\"", html, StringComparison.Ordinal);
     }
@@ -501,7 +501,7 @@ public sealed class OfficeImoPdfFontTests {
     public async Task InlineOfficeScriptsReportMissingFontAssets() {
         if (!InteractiveChartBrowser.Enabled) return;
         var scripts = string.Concat(HtmlOfficeImoAssets.Files().Select(file => "<script>" + file.Content + "</script>"));
-        var html = SampleChart("Readings by day").ToInteractiveHtmlPage(options => Options(options));
+        var html = SampleChart("Readings by day").ToInteractiveHtml(options => Options(options));
         await using var session = await InteractiveChartBrowser.OpenAsync(html.Replace("</body>", scripts + "</body>", StringComparison.Ordinal));
         await ObserveExportAsync(session.Page);
         Assert.False(await ExportPdfAsync(session.Page));
@@ -512,7 +512,7 @@ public sealed class OfficeImoPdfFontTests {
     public async Task SplitInlineOfficeScriptsRetainTheDefaultFontAssets() {
         if (!InteractiveChartBrowser.Enabled) return;
         var scripts = string.Concat(HtmlOfficeImoAssets.Files().Select(file => "<script>" + file.Content + "</script>"));
-        var html = SampleChart().ToInteractiveHtmlPage(options => Options(options));
+        var html = SampleChart().ToInteractiveHtml(options => Options(options));
         var page = ExternalCspBrowserHarness.Split(html.Replace("</body>", scripts + "</body>", StringComparison.Ordinal));
         ExternalCspBrowserHarness.AssertSourceLoadsFilesOnly(page);
         await using var session = await ExternalCspBrowserHarness.OpenAsync(page);
@@ -584,7 +584,7 @@ public sealed class OfficeImoPdfFontTests {
     private static async Task<HtmlBrowserSession> OpenAsync(string? regular = null, string? bold = null, string title = Title, string? fontRequired = null,
         Chart? chart = null, int width = 1100, bool externalAssets = false, string? extraCss = null,
         HtmlChartTextPresentation? textPresentation = null, HtmlBinaryAssetFile? additionalFont = null) {
-        var html = (chart ?? SampleChart(title)).ToInteractiveHtmlPage(options => {
+        var html = (chart ?? SampleChart(title)).ToInteractiveHtml(options => {
             Options(options, regular, bold);
             if (externalAssets) options.ExternalAssets = new HtmlAssetReferences(ExternalCspBrowserHarness.AssetPath);
             if (textPresentation.HasValue) options.TextPresentation = textPresentation.Value;
@@ -707,8 +707,8 @@ public sealed class OfficeImoPdfFontTests {
 
     // Polish labels unless the title is Windows-1252 text, which keeps the whole chart within it.
     private static Chart SampleChart(string title = Title) => title == Title
-        ? Chart.Create().Size(640, 360).Title(title).XLabels("Kraków", "Gdańsk").AddBar("Średnia", ChartPoints.FromValues(4, 7))
-        : Chart.Create().Size(640, 360).Title(title).XLabels("North", "South").AddBar("Average", ChartPoints.FromValues(4, 7));
+        ? new Chart().Size(640, 360).Title(title).XLabels("Kraków", "Gdańsk").Bar("Średnia", ChartPoints.FromValues(4, 7))
+        : new Chart().Size(640, 360).Title(title).XLabels("North", "South").Bar("Average", ChartPoints.FromValues(4, 7));
 
     private static void Options(HtmlChartInteractionOptions options, string? regular = null, string? bold = null) {
         options.IncludeContextMenu = true; options.ResponsiveLayout = HtmlChartResponsiveLayout.Fit;

@@ -10,7 +10,7 @@ namespace ChartForgeX.Tests;
 public sealed class HeatmapNiceKeyTests {
     [Fact]
     public void ZeroAndMissingEntriesStayInsideThePlotWidth() {
-        var chart = Chart.Create().Size(390, 300).AddHeatmapRow("Events", new double?[] { 0, null });
+        var chart = new Chart().Size(390, 300).HeatmapRow("Events", new double?[] { 0, null });
         RoundedRadialSeriesTests.UseFixtureFont(chart);
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         var right = prepared.Regions.Single(region => region.Role == "matrix-plot").Bounds.Right;
@@ -25,8 +25,8 @@ public sealed class HeatmapNiceKeyTests {
     [InlineData(800, ThemeMode.Light)]
     [InlineData(800, ThemeMode.Dark)]
     public void DefaultKeyUsesNamedRoundedStepsWithTrueEndpointsAndMeasuredGaps(int width, ThemeMode mode) {
-        var chart = Chart.Create().Size(width, 440).ThemeMode(mode).DataLabels(false)
-            .AddHeatmapRow("Service score", new[] { 41d, 55, 70, 92 });
+        var chart = new Chart().Size(width, 440).ThemeMode(mode).DataLabels(false)
+            .HeatmapRow("Service score", new[] { 41d, 55, 70, 92 });
         RoundedRadialSeriesTests.UseFixtureFont(chart);
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         Assert.Contains(prepared.Scene.Nodes.OfType<VisualSceneText>(), node => node.Role == "heatmap-scale-title"

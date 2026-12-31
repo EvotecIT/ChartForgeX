@@ -72,7 +72,7 @@ public sealed class PolarViewportContractTests {
     [InlineData(false, false)] [InlineData(false, true)] [InlineData(true, false)] [InlineData(true, true)]
     public void PrimaryAndSecondaryRadiusWindowsUseTheirCapturedTransformAndReversal(bool primaryReversed, bool secondaryReversed) {
         var chart = Create(new[] { new ChartPoint(0, 20), new ChartPoint(1, 50), new ChartPoint(2, 80) })
-            .SecondaryYAxis(s => s.Bounds(1, 1000)).AddPolar("Log radius", new[] { new ChartPoint(0, 1), new ChartPoint(1, 10), new ChartPoint(2, 100), new ChartPoint(3, 1000) });
+            .SecondaryYAxis(s => s.Bounds(1, 1000)).Polar("Log radius", new[] { new ChartPoint(0, 1), new ChartPoint(1, 10), new ChartPoint(2, 100), new ChartPoint(3, 1000) });
         chart.Series[1].SecondaryAxis(); chart.Options.SecondaryYAxis.Scale = ChartScaleKind.Logarithmic;
         chart.Options.YAxis.Reversed = primaryReversed; chart.Options.SecondaryYAxis.Reversed = secondaryReversed;
         var request = new ChartPolarViewport(radius: new ChartAxisWindow(20, 80), secondaryRadius: new ChartAxisWindow(10, 100));
@@ -129,7 +129,7 @@ public sealed class PolarViewportContractTests {
         Assert.Throws<ArgumentOutOfRangeException>(() => Prepare(chart, new ChartPolarViewport(radius: new ChartAxisWindow(-1, 50))));
         Assert.Throws<NotSupportedException>(() => Prepare(chart, new ChartPolarViewport(secondaryRadius: new ChartAxisWindow(1, 2))));
         Assert.Throws<ArgumentOutOfRangeException>(() => Prepare(chart, new ChartPolarViewport(radius: new ChartAxisWindow(1e-200, 2e-200))));
-        var radar = Chart.Create().AddRadar("Categories", new[] { new ChartPoint(0, 1), new ChartPoint(1, 2), new ChartPoint(2, 3) });
+        var radar = new Chart().Radar("Categories", new[] { new ChartPoint(0, 1), new ChartPoint(1, 2), new ChartPoint(2, 3) });
         Assert.Throws<NotSupportedException>(() => radar.PreparePolar(VisualExportRequest.ForChart(radar).Context));
         chart.Series[0].Points.Clear(); Assert.Throws<InvalidOperationException>(() => Prepare(chart, new ChartPolarViewport(angle: new ChartAxisWindow(0, 1))));
         Assert.Equal(0, chart.Options.YAxis.Min); Assert.Equal(100, chart.Options.YAxis.Max);
@@ -140,8 +140,8 @@ public sealed class PolarViewportContractTests {
         var series = new ChartSeries(new ChartSeriesId("readings"), "Readings", ChartSeriesKind.Polar, points).Color(ChartColor.FromHex("#2563EB"));
         for (var index = 0; index < points.Length; index++) series.ObservationId(index, new ChartObservationId("reading-" + index));
         series.Markers(options => { options.Enabled = true; options.Radius = 5; });
-        return Chart.Create().Size(600, 380).ShowHeader(false).Legend(false).Axes(false).ShowGrid(false).DataLabels(false)
-            .YAxis(y => y.Bounds(0, 100)).AddSeries(series);
+        return new Chart().Size(600, 380).ShowHeader(false).Legend(false).Axes(false).ShowGrid(false).DataLabels(false)
+            .YAxis(y => y.Bounds(0, 100)).Series(series);
     }
     internal static PreparedVisual Prepare(Chart chart, ChartPolarViewport? viewport = null) => chart.PreparePolar(VisualExportRequest.ForChart(chart).Context, viewport);
     internal static VisualSceneGroup[] Sources(PreparedVisual prepared) => prepared.Scene.Nodes.OfType<VisualSceneGroup>().Where(group => group.Role == "polar-point-source").ToArray();

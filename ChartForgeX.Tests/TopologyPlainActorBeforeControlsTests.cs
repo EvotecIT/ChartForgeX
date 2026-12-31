@@ -12,12 +12,12 @@ public sealed class TopologyPlainActorBeforeControlsTests {
     [Theory]
     [InlineData(390, false)] [InlineData(900, false)] [InlineData(390, true)] [InlineData(900, true)]
     public void OrdinaryActorKeepsItsNativeFigureCaptionRouteIdentityAndStaticExports(int width, bool dark) {
-        var chart = TopologyChart.Create().Id("plain-actor-before").Title("An ordinary external actor")
+        var chart = new TopologyChart().Id("plain-actor-before").Title("An ordinary external actor")
             .Theme(VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family)).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
             .Viewport(new TopologyViewport(width, 420, 24)).LayoutMode(TopologyLayoutMode.Manual)
-            .AddNode("operator", "External operator", 50, 50, width: 180, height: 120)
-            .AddNode("submit", "Submit request", 320, 65, width: 190, height: 90)
-            .AddEdge("request", "operator", "submit", "requests");
+            .Node("operator", "External operator", 50, 50, n => n.Width(180).Height(120))
+            .Node("submit", "Submit request", 320, 65, n => n.Width(190).Height(90))
+            .Edge("request", "operator", "submit", "requests");
         chart.Nodes[0].Kind = TopologyNodeKind.Generic; chart.Nodes[0].Shape = TopologyNodeShape.Actor;
         chart.Nodes[1].Kind = TopologyNodeKind.Generic; chart.Nodes[1].Shape = TopologyNodeShape.Ellipse;
         foreach (var node in chart.Nodes) { node.ShowStatusBadge = false; node.PreserveDisplayModeSize = true; }

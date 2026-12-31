@@ -68,7 +68,7 @@ public sealed partial class SustainedUpdateBenchmarkFixture : IDisposable {
     /// <summary>Recreates source/input plans and installs the untimed starting scene; the browser remains owned by HtmlTinkerX.</summary>
     public void Reset() {
         _last = null; _lastBrowserSvg = null; _committed = 0; _validated = false;
-        var source = Chart.Create().Size(900, 500).ShowHeader(false).Legend(false).DataLabels(false)
+        var source = new Chart().Size(900, 500).ShowHeader(false).Legend(false).DataLabels(false)
             .Padding(24, 24, 24, 24).Theme(_theme).ThemeMode(ThemeMode.Light).YAxis(y => y.Bounds(0, 60));
         _source = source; source.Options.Raster.FontPath = _font;
         _series = Enumerable.Range(0, _secondary ? 2 : 1).Select(series => {
@@ -77,7 +77,7 @@ public sealed partial class SustainedUpdateBenchmarkFixture : IDisposable {
                 .ObservationIds(Enumerable.Range(0, _count).Select(Id)).PointColor(_count / 2, ChartColor.FromHex("#7c3aed"));
             data.Markers(markers => { markers.Enabled = true; markers.Radius = _count == 32 ? 3 : 2; });
             if (series > 0) data.SecondaryAxis();
-            source.AddSeries(data); return data;
+            source.Series(data); return data;
         }).ToArray();
         if (_secondary) source.SecondaryYAxis(s => s.Bounds(0, 500));
         _plans = Enumerable.Range(0, _updates).Select(step => Enumerable.Range(0, _series.Length).Select(series => new[] {

@@ -60,7 +60,7 @@ public static partial class VisualArtifactInterchangeMapping {
         if (envelope == null) throw new ArgumentNullException(nameof(envelope)); envelope.Validate();
         RequireEditableSourcePresentation(envelope);
         var hierarchy = envelope.Topology?.Hierarchy ?? throw new NotSupportedException("The envelope does not retain a raw topology hierarchy source.");
-        var source = hierarchy.Source; var chart = TopologyChart.Create();
+        var source = hierarchy.Source; var chart = new TopologyChart();
         chart.SourceLanguage = source.SourceLanguage;
         chart.Id = hierarchy.SourceId; chart.Title = source.Title; chart.Subtitle = source.Subtitle;
         chart.LayoutMode = source.Topology!.LayoutMode; chart.LayoutDirection = source.Topology.LayoutDirection;

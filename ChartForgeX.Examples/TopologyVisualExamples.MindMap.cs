@@ -16,12 +16,12 @@ internal static partial class TopologyVisualExamples {
         const string purple = "#7A35C7";
         const string purpleSoft = "#EAD8FF";
 
-        return TopologyChart.Create()
+        return new TopologyChart()
             .Id("visual-identity-mind-map")
             .Title("Identity Mind Map")
             .Viewport(new TopologyViewport(1600, 900, 38))
             .Theme(VisualTheme.Graphite())
-            .AddMindMap(new[] {
+            .MindMap(new[] {
                 Item("identity", "Cloud Identity", null, TopologyNodeKind.Cloud, "cloud:cloud", navy, navySoft, "central service"),
                 Item("users", "Users", "identity", TopologyNodeKind.Person, "people:person", yellow, yellowSoft, "accounts").Metadata("mindmap.side", "right").Metadata("mindmap.order", "10"),
                 Item("groups", "Groups", "identity", TopologyNodeKind.Team, "people:team", blue, blueSoft, "membership").Metadata("mindmap.side", "right").Metadata("mindmap.order", "20"),

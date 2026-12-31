@@ -10,10 +10,10 @@ public static class HeatmapCategoryRecipe {
         var secondary = ChartSeries.CreateHeatmapCategoryRow(new ChartSeriesId("secondary"), "Secondary", new ChartHeatmapCell?[] {
             new("pass"), new("pass"), new("warning"), new("pass")
         }, "Production");
-        return Chart.Create().StateCategories(new ChartStateCategory("pass", "Available", colors.Status.Pass.Fill),
+        return new Chart().StateCategories(new ChartStateCategory("pass", "Available", colors.Status.Pass.Fill),
                 new ChartStateCategory("warning", "Review", colors.Status.Medium.Fill, ChartStatePattern.Hatched),
                 new ChartStateCategory("critical", "Unavailable", colors.Status.Critical.Fill, ChartStatePattern.CrossHatched))
             .XLabels("Identity", "Network", "Storage", "Backup")
-            .AddSeries(primary).AddSeries(secondary);
+            .Series(primary).Series(secondary);
     }
 }

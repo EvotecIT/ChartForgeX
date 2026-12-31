@@ -51,7 +51,7 @@ public sealed class PieDonutAutomaticBandTests {
         chart.Series[0].RadialBand((ChartRadialBand?)null); chart.RadialBandAllocation(new ChartRadialBandAllocation(.5, .3));
         Assert.Contains("positive-width", Assert.Throws<InvalidOperationException>(() => PieDonutRadiusDepthTests.Prepare(chart)).Message);
         Assert.All(chart.Series, series => Assert.Null(series.RadialBand));
-        var wrong = Chart.Create().RadialBandAllocation(new ChartRadialBandAllocation()).AddLine("Line", new[] { new ChartPoint(1, 2) });
+        var wrong = new Chart().RadialBandAllocation(new ChartRadialBandAllocation()).Line("Line", new[] { new ChartPoint(1, 2) });
         Assert.Throws<InvalidOperationException>(() => PieDonutRadiusDepthTests.Prepare(wrong));
     }
 
@@ -112,11 +112,11 @@ public sealed class PieDonutAutomaticBandTests {
     public void PortableSourceFactsFailExistingTextAndEntryBudgetsWithoutPartialSourceChanges() {
         var source = new ChartSeries(new ChartSeriesId("dense"), "Dense", ChartSeriesKind.Pie,
             Enumerable.Range(0, 2000).Select(index => new ChartPoint(index, 1))).PointSliceRadiusRatio(0, .5);
-        var chart = Chart.Create().AddSeries(source);
+        var chart = new Chart().Series(source);
         Assert.Contains("text budget", Assert.Throws<ArgumentException>(() => chart.ToVisualArtifact()).Message);
         Assert.Equal(2000, source.ObservationCount); Assert.Equal(.5, source.PointSliceRadiusRatios[0]);
-        var many = Chart.Create().RadialBandAllocation(new ChartRadialBandAllocation(.2));
-        for (var index = 0; index < 110; index++) many.AddSeries(new ChartSeries(new ChartSeriesId("s" + index), "S", ChartSeriesKind.Pie, new[] { new ChartPoint(1, 1) }));
+        var many = new Chart().RadialBandAllocation(new ChartRadialBandAllocation(.2));
+        for (var index = 0; index < 110; index++) many.Series(new ChartSeries(new ChartSeriesId("s" + index), "S", ChartSeriesKind.Pie, new[] { new ChartPoint(1, 1) }));
         Assert.Contains("entry budget", Assert.Throws<ArgumentException>(() => many.ToVisualArtifact()).Message);
         Assert.Equal(110, many.Series.Count); Assert.All(many.Series, series => Assert.Null(series.RadialBand));
     }
@@ -128,7 +128,7 @@ public sealed class PieDonutAutomaticBandTests {
         Assert.Contains("identity budget", Assert.Throws<ArgumentException>(() => chart.ToVisualArtifact()).Message);
         Assert.Equal(oversized, series.ObservationIds[0].Value);
         var oversizedSeries = PieDonutRadiusDepthTests.Source(oversized, ChartSeriesKind.Pie).PointSliceRadiusRatio(0, .5);
-        Assert.Contains("identity budget", Assert.Throws<ArgumentException>(() => Chart.Create().AddSeries(oversizedSeries).ToVisualArtifact()).Message);
+        Assert.Contains("identity budget", Assert.Throws<ArgumentException>(() => new Chart().Series(oversizedSeries).ToVisualArtifact()).Message);
         series.ObservationId(0, new ChartObservationId("broken-\ud800"));
         Assert.Contains("UTF-16", Assert.Throws<ArgumentException>(() => chart.ToVisualArtifact()).Message);
         series.ObservationId(0, new ChartObservationId("fixed"));
@@ -142,12 +142,12 @@ public sealed class PieDonutAutomaticBandTests {
         var count = VisualArtifactInterchangeEnvelope.MaximumJsonValues / 6 + 1;
         var series = new ChartSeries(new ChartSeriesId("aggregate-budget"), "Budget", ChartSeriesKind.Pie,
             Enumerable.Range(0, count).Select(index => new ChartPoint(index, 1))).PointSliceRadiusRatio(0, .5);
-        Assert.Contains("aggregate value budget", Assert.Throws<ArgumentException>(() => Chart.Create().AddSeries(series).ToVisualArtifact()).Message);
+        Assert.Contains("aggregate value budget", Assert.Throws<ArgumentException>(() => new Chart().Series(series).ToVisualArtifact()).Message);
         Assert.Equal(count, series.ObservationCount); Assert.Equal(.5, series.PointSliceRadiusRatios[0]);
     }
 
     internal static Chart Fixture(bool dark, int width) {
-        var chart = Chart.Create().Size(width, width < 500 ? 500 : 560).ShowHeader(false).Legend(false)
+        var chart = new Chart().Size(width, width < 500 ? 500 : 560).ShowHeader(false).Legend(false)
             .Pie(p => p.ShowCenterLabel(false)).Theme(VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family)).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
             .RadialBandAllocation(new ChartRadialBandAllocation(.2, .04)).XLabels("Alpha", "Beta", "Gamma");
         for (var index = 0; index < 3; index++) {
@@ -155,7 +155,7 @@ public sealed class PieDonutAutomaticBandTests {
             for (var point = 0; point < series.Points.Count; point++)
                 series.Points[point] = new ChartPoint(series.Points[point].X, series.Points[point].Y * (index + 1));
             if (index == 2) series.PointSliceRadiusRatio(0, .35).PointSliceRadiusRatio(1, .7).PointSliceRadiusRatio(2, 1);
-            chart.AddSeries(series);
+            chart.Series(series);
         }
         return chart;
     }

@@ -69,10 +69,10 @@ public sealed class WaterfallInterchangeTests {
         Assert.Null(legacy.Options.XAxis.Culture);
         Assert.ThrowsAny<ArgumentException>(() => VisualArtifactInterchangeEnvelope.FromJson(json.Replace("de-DE", "bad_culture!")));
 
-        var chart = Chart.Create().Size(600, 320).XAxis(x => x.TimeScale(timeZone: TimeZoneInfo.Utc));
+        var chart = new Chart().Size(600, 320).XAxis(x => x.TimeScale(timeZone: TimeZoneInfo.Utc));
         VisualArtifactInterchangeMapping.RestoreVisibilityPresentation(chart, VisualArtifactInterchangeMapping.CaptureVisibilityPresentation(imported));
         chart.XAxis(x => x.TimeScale(timeZone: TimeZoneInfo.Utc));
-        chart.AddSeries(ChartSeries.CreateLine(new ChartSeriesId("requests"), "Requests", new[] {
+        chart.Series(ChartSeries.CreateLine(new ChartSeriesId("requests"), "Requests", new[] {
             new ChartPoint(new DateTime(2026, 10, 21, 0, 0, 0, DateTimeKind.Utc), 50),
             new ChartPoint(new DateTime(2026, 10, 21, 1, 0, 0, DateTimeKind.Utc), 60) }));
         var context = VisualExportRequest.ForChart(chart).Context;
@@ -127,7 +127,7 @@ public sealed class WaterfallInterchangeTests {
 
     [Fact]
     public void NumericAppendedTotalKeepsDerivedContributorsAndPresentationWithoutBecomingSourceData() {
-        var chart = Chart.Create().Legend(false).AddWaterfall("Changes", new[] { new ChartPoint(1, 10), new ChartPoint(3, -2) });
+        var chart = new Chart().Legend(false).Waterfall("Changes", new[] { new ChartPoint(1, 10), new ChartPoint(3, -2) });
         chart.Series[0].ObservationId(0, new ChartObservationId("first"));
         chart.Series[0].PointColors.AddRange(new ChartColor?[] { null, null, ChartColor.FromHex("#AB1234") });
         chart.Series[0].PointLabels.AddRange(new string?[] { null, null, "Calculated balance" });
@@ -146,20 +146,20 @@ public sealed class WaterfallInterchangeTests {
 
     [Fact]
     public void AutomaticIdsStayChartLocalAndTheirNativeAllocationSequenceContinuesAfterImport() {
-        var chart = Chart.Create().AddWaterfall("Old", new[] { new ChartPoint(1, 1) }); chart.ClearSeries();
-        chart.AddWaterfall("Current", new[] { new ChartPoint(1, 2) }); var id = chart.Series[0].Id;
+        var chart = new Chart().Waterfall("Old", new[] { new ChartPoint(1, 1) }); chart.ClearSeries();
+        chart.Waterfall("Current", new[] { new ChartPoint(1, 2) }); var id = chart.Series[0].Id;
         var imported = chart.ToVisualArtifact().ToInterchangeEnvelope().ToWaterfallChart();
         Assert.Equal(id, imported.Series[0].Id); Assert.True(imported.Series[0].Id.IsAutomatic);
         var detached = imported.Series[0]; imported.RemoveSeries(detached);
-        Assert.Throws<InvalidOperationException>(() => Chart.Create().AddSeries(detached));
-        imported.AddWaterfall("Later", new[] { new ChartPoint(1, 3) });
+        Assert.Throws<InvalidOperationException>(() => new Chart().Series(detached));
+        imported.Waterfall("Later", new[] { new ChartPoint(1, 3) });
         Assert.True(imported.Series[0].Id.IsAutomatic); Assert.NotEqual(id, imported.Series[0].Id);
         Assert.Equal("cfx:auto:3", imported.Series[0].Id.Value);
     }
 
     [Fact]
     public void DefaultAxisPolicyRoundTripsWithoutMakingTheDefaultScaleExplicit() {
-        var automatic = Chart.Create().AddWaterfall("Default", new[] { new ChartPoint(1, 3), new ChartPoint(2, -1) });
+        var automatic = new Chart().Waterfall("Default", new[] { new ChartPoint(1, 3), new ChartPoint(2, -1) });
         var saved = automatic.ToSvg(); var imported = VisualArtifactInterchangeEnvelope.FromJson(automatic.ToVisualArtifact().ToInterchangeJson()).ToWaterfallChart();
         Assert.Equal(saved, imported.ToSvg()); Assert.Equal(automatic.ToPng(), imported.ToPng());
         Assert.False(imported.Options.XAxis.HasExplicitScale);
@@ -195,7 +195,7 @@ public sealed class WaterfallInterchangeTests {
     [Fact]
     public void PreparedHandoffAndEmptyAuthoringModesRemainDetachedAndEditable() {
         foreach (var typed in new[] { false, true }) {
-            var empty = typed ? Chart.Create().AddWaterfall("Empty", Array.Empty<ChartWaterfallItem>()) : Chart.Create().AddWaterfall("Empty", Array.Empty<ChartPoint>());
+            var empty = typed ? new Chart().Waterfall("Empty", Array.Empty<ChartWaterfallItem>()) : new Chart().Waterfall("Empty", Array.Empty<ChartPoint>());
             var imported = empty.ToVisualArtifact("empty").ToInterchangeEnvelope().ToWaterfallChart();
             Assert.Equal(typed, imported.Series[0].IsTypedWaterfall); Assert.Empty(ChartWaterfallSteps.Create(imported.Series[0]));
             Assert.NotEmpty(imported.ToSvg()); Assert.NotEmpty(imported.ToPng());
@@ -218,9 +218,9 @@ public sealed class WaterfallInterchangeTests {
         series.PointColor(typed ? 4 : 1, new ChartColor(137, 51, 177, 187)).PointFillPattern(0, ChartFillPattern.Crosshatch)
             .PointLabel(0, "Opening <balance>").PointDataLabelStyle(0, style => { style.FontSize = 13; style.Italic = true; })
             .DataLabelStyle(style => style.FontWeight = 600);
-        var chart = Chart.Create().Size(width, 440).Title("Running balance").Subtitle("Portable authoring")
+        var chart = new Chart().Size(width, 440).Title("Running balance").Subtitle("Portable authoring")
             .Padding(18, 14, 18, 12).Theme(VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family)).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
-            .ValueFormat(ChartValueFormat.Number("0.00", CultureInfo.InvariantCulture)).DataLabels().Legend(false).AddSeries(series)
+            .ValueFormat(ChartValueFormat.Number("0.00", CultureInfo.InvariantCulture)).DataLabels().Legend(false).Series(series)
             .Waterfall(options => options.Orientation = horizontal ? ChartOrientation.Horizontal : ChartOrientation.Vertical);
         chart.Options.StateTimeline.PinColorsInForcedColors = true;
         chart.Options.Bars.Style = ChartBarStyle.SegmentedCapsule; chart.Options.Bars.VisualStyle.CapThickness = 5;

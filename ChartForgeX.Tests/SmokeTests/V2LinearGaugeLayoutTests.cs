@@ -15,9 +15,9 @@ public sealed class V2LinearGaugeLayoutTests {
     [InlineData(false, true)]
     [InlineData(true, true)]
     public void FramedLinearGaugeMeasuresItsSummaryAboveThePointerAndKeepsScaleRowsSeparate(bool dark, bool carlito) {
-        var chart = Chart.Create().Size(596, 230).Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
+        var chart = new Chart().Size(596, 230).Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
             .Title("Linear readiness").Subtitle("Explicit target and bands")
-            .AddSeries(ChartSeries.CreateGauge(new ChartSeriesId("readiness"), "Readiness", new ChartGaugeValue(87, targets: new[] { new ChartGaugeTarget(90) })))
+            .Series(ChartSeries.CreateGauge(new ChartSeriesId("readiness"), "Readiness", new ChartGaugeValue(87, targets: new[] { new ChartGaugeTarget(90) })))
             .Gauge(options => {
                 options.Form = ChartGaugeForm.Linear;
                 options.Bands.Add(new ChartGaugeBand(0, 60, ChartSeriesState.Danger));
@@ -58,7 +58,7 @@ public sealed class V2LinearGaugeLayoutTests {
     [InlineData(70, true)]
     [InlineData(58, false)]
     public void HeightConstrainedLinearGaugeRetainsItsMeasurementInsteadOfPaintingAMicroscopicDefault(double height, bool trackFits) {
-        var chart = Chart.Create().AddSeries(ChartSeries.CreateGauge(new ChartSeriesId("readiness"), "Readiness",
+        var chart = new Chart().Series(ChartSeries.CreateGauge(new ChartSeriesId("readiness"), "Readiness",
             new ChartGaugeValue(87, targets: new[] { new ChartGaugeTarget(90) }))).Gauge(options => options.Form = ChartGaugeForm.Linear);
         var font = Path.Combine(AppContext.BaseDirectory, "Fixtures", "Fonts", "Carlito", "Carlito-Regular.ttf");
         Assert.True(File.Exists(font), "A controlled face distinguishes a missing summary row from an entirely insufficient viewport.");
@@ -91,7 +91,7 @@ public sealed class V2LinearGaugeLayoutTests {
 
     [Fact]
     public void LinearSummaryKeepsAuthoredLabelsAndExplicitFontSizesAuthoritative() {
-        var chart = Chart.Create().Size(596, 230).AddSeries(ChartSeries.CreateGauge(new ChartSeriesId("readiness"), "Readiness",
+        var chart = new Chart().Size(596, 230).Series(ChartSeries.CreateGauge(new ChartSeriesId("readiness"), "Readiness",
             new ChartGaugeValue(87, targets: new[] { new ChartGaugeTarget(90) }))).Gauge(options => options.Form = ChartGaugeForm.Linear);
         chart.Series[0].PointLabel(0, "Observed 87");
         chart.Series[0].DataLabelStyle.FontSize = 10;

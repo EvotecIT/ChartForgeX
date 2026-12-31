@@ -13,9 +13,9 @@ public sealed class InteractiveTooltipAcquisitionBrowserTests {
     [BrowserFact]
     public async Task DefaultAutoUses120CssPixelCategoryLimitIndependentlyOfValueDistance() {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(800, 540).Legend(true).Theme(VisualTheme.Graphite())
-            .XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 10)).AddLine("Reading", new[] { new ChartPoint(5, 5) });
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => options.Interaction.Features = ChartInteractionFeatures.Tooltips), 950, 720);
+        var chart = new Chart().Size(800, 540).Legend(true).Theme(VisualTheme.Graphite())
+            .XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 10)).Line("Reading", new[] { new ChartPoint(5, 5) });
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => options.Interaction.Features = ChartInteractionFeatures.Tooltips), 950, 720);
         var page = session.Page;
         Assert.Equal("auto", await page.Locator(".cfx-interactive-chart").GetAttributeAsync("data-cfx-tooltip-range"));
         Assert.Equal("120", await page.Locator(".cfx-interactive-chart").GetAttributeAsync("data-cfx-tooltip-distance"));
@@ -36,7 +36,7 @@ public sealed class InteractiveTooltipAcquisitionBrowserTests {
     [InlineData("foreignObject", true)]
     public async Task HostSvgSurfaceCannotAcquireAnOccludedObservation(string element, bool nearest) {
         if (!Enabled) return;
-        await using var session = await OpenAsync(Observation(false, graphite: true).ToInteractiveHtmlPage(options => {
+        await using var session = await OpenAsync(Observation(false, graphite: true).ToInteractiveHtml(options => {
             options.Tooltip.Range = nearest ? HtmlChartTooltipRange.Nearest : HtmlChartTooltipRange.WithinDistance(60);
         }), 950, 720);
         var page = session.Page;
@@ -74,19 +74,19 @@ public sealed class InteractiveTooltipAcquisitionBrowserTests {
     public async Task PaintedCartesianCaptionUsesItsDeclaredObservationAndNativeEligibility(ChartSeriesKind kind) {
         if (!Enabled) return;
         var horizontal = kind == ChartSeriesKind.HorizontalBar;
-        var chart = Chart.Create().Size(700, 430).ShowHeader(false).Legend(false).DataLabels()
+        var chart = new Chart().Size(700, 430).ShowHeader(false).Legend(false).DataLabels()
             .Theme(VisualTheme.Graphite()).XAxis(x => x.Bounds(0, horizontal ? 50 : 5)).YAxis(y => y.Bounds(0, horizontal ? 5 : 50));
         var points = new[] { new ChartPoint(1, 10), new ChartPoint(3, 30) };
         chart = kind switch {
-            ChartSeriesKind.Bar => chart.AddBar("Reading", points),
-            ChartSeriesKind.HorizontalBar => chart.AddHorizontalBar("Reading", points),
-            ChartSeriesKind.Line => chart.AddLine("Reading", points),
-            ChartSeriesKind.Scatter => chart.AddScatter("Reading", points),
-            ChartSeriesKind.Bubble => chart.AddBubble("Reading", new[] { new ChartBubble(1, 10, 9), new ChartBubble(3, 30, 36) }),
-            ChartSeriesKind.Lollipop => chart.AddLollipop("Reading", points),
+            ChartSeriesKind.Bar => chart.Bar("Reading", points),
+            ChartSeriesKind.HorizontalBar => chart.HorizontalBar("Reading", points),
+            ChartSeriesKind.Line => chart.Line("Reading", points),
+            ChartSeriesKind.Scatter => chart.Scatter("Reading", points),
+            ChartSeriesKind.Bubble => chart.Bubble("Reading", new[] { new ChartBubble(1, 10, 9), new ChartBubble(3, 30, 36) }),
+            ChartSeriesKind.Lollipop => chart.Lollipop("Reading", points),
             _ => throw new InvalidOperationException("Unsupported caption fixture.")
         };
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => {
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => {
             options.Tooltip.Range = HtmlChartTooltipRange.Exact;
             options.Tooltip.Mode = HtmlChartTooltipMode.Single;
         }), 740, 620);
@@ -123,7 +123,7 @@ public sealed class InteractiveTooltipAcquisitionBrowserTests {
     public async Task BoundedAcquisitionUsesCssPixelsAndDoesNotDependOnGuideOrPalette(HtmlChartResponsiveLayout layout, int width, bool dark, bool guide, bool label) {
         if (!Enabled) return;
         var chart = Observation(dark, graphite: width == 340);
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => {
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => {
             options.ResponsiveLayout = layout;
             options.Tooltip.Range = HtmlChartTooltipRange.WithinDistance(60);
             options.Crosshair.ShowLabel = label;
@@ -155,7 +155,7 @@ public sealed class InteractiveTooltipAcquisitionBrowserTests {
     public async Task ExactAndNearestRangesKeepNativeHitsKeyboardAndPinsWithIndependentGuides(bool nearest, bool guide) {
         if (!Enabled) return;
         var chart = Observation(nearest, graphite: true);
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => {
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => {
             options.Tooltip.Range = nearest ? HtmlChartTooltipRange.Nearest : HtmlChartTooltipRange.Exact;
             options.Tooltip.Mode = HtmlChartTooltipMode.Single;
             if (!guide) options.Interaction.Disable(ChartInteractionFeatures.Crosshair);
@@ -193,7 +193,7 @@ public sealed class InteractiveTooltipAcquisitionBrowserTests {
     [InlineData("opacity", "0", HtmlChartTooltipMode.SharedX, 0)]
     public async Task HiddenPrimaryDataCannotBecomeDirectInferredOrPinnedReadouts(string property, string value, HtmlChartTooltipMode mode, int range) {
         if (!Enabled) return;
-        await using var session = await OpenAsync(Observation(false).ToInteractiveHtmlPage(options => {
+        await using var session = await OpenAsync(Observation(false).ToInteractiveHtml(options => {
             options.Tooltip.Mode = mode;
             options.Tooltip.Range = range == 0 ? HtmlChartTooltipRange.Exact : range == 2 ? HtmlChartTooltipRange.Nearest : HtmlChartTooltipRange.WithinDistance(120);
         }), 950, 720);
@@ -229,10 +229,10 @@ public sealed class InteractiveTooltipAcquisitionBrowserTests {
     public async Task RestoredChildAndMarkerFreePaintRemainEligibleUntilTheirActualSurfaceIsHidden(bool markerFree) {
         if (!Enabled) return;
         var chart = Observation(markerFree, graphite: true);
-        if (markerFree) chart = Chart.Create().Size(800, 540).Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Dark).Legend(true)
+        if (markerFree) chart = new Chart().Size(800, 540).Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Dark).Legend(true)
             .Lines(l => l.MarkerMode(ChartLineMarkerMode.None)).XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 10))
-            .AddLine("Reading", new[] { new ChartPoint(3, 5), new ChartPoint(5, 5), new ChartPoint(7, 5) });
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => {
+            .Line("Reading", new[] { new ChartPoint(3, 5), new ChartPoint(5, 5), new ChartPoint(7, 5) });
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => {
             options.Tooltip.Range = HtmlChartTooltipRange.Nearest;
             options.Interaction.Disable(ChartInteractionFeatures.Crosshair);
         }), 950, 720);
@@ -264,9 +264,9 @@ public sealed class InteractiveTooltipAcquisitionBrowserTests {
         AssertNoConsoleErrors(session);
     }
 
-    private static Chart Observation(bool dark, bool graphite = false) => Chart.Create().Size(800, 540).Legend(true)
+    private static Chart Observation(bool dark, bool graphite = false) => new Chart().Size(800, 540).Legend(true)
         .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
-        .XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 10)).AddScatter("Reading", new[] { new ChartPoint(5, 5) });
+        .XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 10)).Scatter("Reading", new[] { new ChartPoint(5, 5) });
 
     private static async Task CaptureAsync(IPage page, string name, object observations) {
         var directory = Environment.GetEnvironmentVariable("CFX_BROWSER_CAPTURE_DIRECTORY");

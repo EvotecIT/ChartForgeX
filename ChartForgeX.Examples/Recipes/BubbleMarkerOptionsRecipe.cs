@@ -21,8 +21,8 @@ public static class BubbleMarkerOptionsRecipe {
             markers.OutlineStroke = new ChartStrokeStyle(outline, 2, dash: new[] { 4d, 3d });
             markers.StrokeDashOffset = 1;
         });
-        return Chart.Create().XAxis(x => x.Title("Workload batches")).YAxis(y => y.Title("Time (minutes)"))
-            .AddSeries(standard).AddSeries(priority)
+        return new Chart().XAxis(x => x.Title("Workload batches")).YAxis(y => y.Title("Time (minutes)"))
+            .Series(standard).Series(priority)
             .Bubble(bubble => {
                 bubble.SizeDomain(0, 100); bubble.MinimumRadius = 0; bubble.MaximumRadius = 24;
                 bubble.SizeEncoding = ChartBubbleSizeEncoding.Area;

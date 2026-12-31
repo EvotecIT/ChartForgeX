@@ -99,7 +99,7 @@ public sealed class TextLanguageTests {
 
     [Fact]
     public void ChartAndPaginatedGridExportTheExplicitLanguage() {
-        var chart = Chart.Create().Title("бб").TitleStyle(s => s.OpenTypeLanguageTag("SRB"));
+        var chart = new Chart().Title("бб").TitleStyle(s => s.OpenTypeLanguageTag("SRB"));
         var svg = chart.ToSvg();
         Assert.Contains("font-language-override:'SRB '", svg);
         var grid = new ChartGrid { Title = "бб" }; grid.TitleStyle.OpenTypeLanguageTag("BGR"); grid.Add(chart);
@@ -115,9 +115,9 @@ public sealed class TextLanguageTests {
         try {
             FontRegistry.Register("CFX Language Fitting", path);
             const string sourceLabel = "бббббб";
-            var chart = Chart.Create().Size(360, 600).XLabels(sourceLabel).XAxis(x => x.LabelAngle(0))
+            var chart = new Chart().Size(360, 600).XLabels(sourceLabel).XAxis(x => x.LabelAngle(0))
                 .TickLabelStyle(s => s.FontFamily("CFX Language Fitting").FontSize(100).FontWeight(400))
-                .AddBar("Value", new[] { new ChartPoint(1, 1) });
+                .Bar("Value", new[] { new ChartPoint(1, 1) });
             chart.Options.YAxis.Visible = false;
             chart.Options.TickLabelStyle.OpenTypeLanguageTag("BGR");
             var prepared = chart.Prepare(new VisualRenderContext(new VisualLayoutOptions(new VisualSize(360, 600))));
@@ -144,7 +144,7 @@ public sealed class TextLanguageTests {
 
     [Fact]
     public void HtmlGridHeadersPreserveLanguageAndExplicitDefaultReset() {
-        var grid = new ChartGrid { Title = "бб", Subtitle = "HH" }; grid.Add(Chart.Create());
+        var grid = new ChartGrid { Title = "бб", Subtitle = "HH" }; grid.Add(new Chart());
         grid.TitleStyle.OpenTypeLanguageTag("SRB"); grid.SubtitleStyle.OpenTypeLanguageTag("normal");
         var renderer = new HtmlChartGridRenderer();
         foreach (var html in new[] { renderer.RenderFragment(grid), renderer.RenderPage(grid) }) {
@@ -160,7 +160,7 @@ public sealed class TextLanguageTests {
         File.WriteAllBytes(path, Bytes());
         try {
             FontRegistry.Register("CFX Language Grid", path);
-            var grid = new ChartGrid { Title = "бббббб" }; grid.Add(Chart.Create().Size(400, 300));
+            var grid = new ChartGrid { Title = "бббббб" }; grid.Add(new Chart().Size(400, 300));
             grid.TitleStyle.FontFamily("CFX Language Grid").FontSize(100).FontWeight(400).OpenTypeLanguageTag("BGR");
             var doc = XDocument.Parse(grid.ToSvg());
             var header = doc.Descendants().First(e => (string?)e.Attribute("data-cfx-role") == "frame-heading");
@@ -179,7 +179,7 @@ public sealed class TextLanguageTests {
         File.WriteAllBytes(path, Bytes());
         try {
             FontRegistry.Register("CFX Language Radial", path);
-            var chart = Chart.Create().AddProgressRing("бб", new[] { new ChartPoint(0, 40) });
+            var chart = new Chart().ProgressRing("бб", new[] { new ChartPoint(0, 40) });
             chart.Options.Progress.ShowRingCenterLabel = true;
             var style = new TextStyleOverride().FontFamily("CFX Language Radial").FontWeight(400).OpenTypeLanguageTag("BGR");
             var radius = ProgressRingLayout.RequestedCenterRadius(chart, chart.Series[0], 300, "бб", 100, 1, style);
@@ -193,13 +193,13 @@ public sealed class TextLanguageTests {
     [InlineData(1000, "SRB")]
     [InlineData(650, "normal")]
     public void NumericRoleWeightsRemainSupportedWhenLanguageIsExplicit(int weight, string language) {
-        var grid = new ChartGrid { Title = "Language", Subtitle = "Forms" }; grid.Add(Chart.Create());
+        var grid = new ChartGrid { Title = "Language", Subtitle = "Forms" }; grid.Add(new Chart());
         grid.TitleStyle.FontWeight(weight).OpenTypeLanguageTag(language);
         grid.SubtitleStyle.FontWeight(weight).OpenTypeLanguageTag(language);
         Assert.Contains("font-weight=\"" + weight + "\"", grid.ToSvg());
-        var chart = Chart.Create().Size(360, 260).DataLabels()
+        var chart = new Chart().Size(360, 260).DataLabels()
             .DataLabelStyle(s => s.FontWeight(weight).OpenTypeLanguageTag(language))
-            .AddProgressRing("Language", new[] { new ChartPoint(0, 40) });
+            .ProgressRing("Language", new[] { new ChartPoint(0, 40) });
         Assert.Contains("font-weight=\"" + weight + "\"", chart.ToSvg());
         Assert.NotEmpty(chart.ToPng());
     }

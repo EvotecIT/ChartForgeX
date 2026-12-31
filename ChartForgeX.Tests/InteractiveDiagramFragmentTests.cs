@@ -60,8 +60,8 @@ public sealed class InteractiveDiagramFragmentTests {
 
     [Fact]
     public void ASequenceTallerThanItsAuthoredHeightGrows() {
-        var sequence = SequenceArtifact.Create("tall").AddParticipant("a", "A").AddParticipant("b", "B");
-        for (var index = 1; index <= 20; index++) sequence.AddMessage("a", "b", "Message " + index);
+        var sequence = new SequenceArtifact("tall").Participant("a", "A").Participant("b", "B");
+        for (var index = 1; index <= 20; index++) sequence.Message("a", "b", "Message " + index);
         sequence.Height = 200;
         var context = new VisualRenderContext(new VisualLayoutOptions(new VisualSize(900, 300)));
         foreach (var html in new[] { sequence.ToInteractiveHtmlFragment(), sequence.ToInteractiveHtmlFragment(context) }) {
@@ -177,14 +177,14 @@ public sealed class InteractiveDiagramFragmentTests {
     }
 
     private static SequenceArtifact Reset() {
-        var sequence = SequenceArtifact.Create("reset").AddParticipant("user", "User").AddParticipant("portal", "Portal").AddParticipant("mail", "Mail")
-            .AddMessage("user", "portal", "Forgot password").AddMessage("portal", "mail", "Send link").AddMessage("mail", "user", "Reset link");
+        var sequence = new SequenceArtifact("reset").Participant("user", "User").Participant("portal", "Portal").Participant("mail", "Mail")
+            .Message("user", "portal", "Forgot password").Message("portal", "mail", "Send link").Message("mail", "user", "Reset link");
         sequence.Title = "Password reset";
         return sequence;
     }
 
     private static FlowArtifact Release() {
-        var flow = FlowArtifact.Create("release").AddStep("write", "Write").AddStep("publish", "Publish").AddConnector("write", "publish", "Approved");
+        var flow = new FlowArtifact("release").Step("write", "Write").Step("publish", "Publish").Connector("write", "publish", "Approved");
         flow.Title = "Release";
         return flow;
     }

@@ -17,10 +17,10 @@ public sealed class InteractiveHeatmapColorScaleBrowserTests {
         if (!Enabled) return;
         var theme = VisualTheme.Graphite();
         Chart Ramp(bool diverging, ThemeMode mode) {
-            var chart = Chart.Create().Size(600, 200).Theme(theme).ThemeMode(mode).DataLabels();
+            var chart = new Chart().Size(600, 200).Theme(theme).ThemeMode(mode).DataLabels();
             if (diverging) chart.Heatmap(h => h.ColorScale(theme.Resolve(mode).DivergingRamp!.ToColorScale(0)))
-                .AddHeatmapRow("Change", new double?[] { -3, -2, -1, 0, 1, 2, 3 });
-            else chart.AddHeatmapRow("Intensity", new double?[] { 0, 1, 2, 3, 4 });
+                .HeatmapRow("Change", new double?[] { -3, -2, -1, 0, 1, 2, 3 });
+            else chart.HeatmapRow("Intensity", new double?[] { 0, 1, 2, 3, 4 });
             return chart;
         }
         var light = SvgColorVariables.SharedRoles(theme, ThemeMode.Light);
@@ -80,21 +80,21 @@ public sealed class InteractiveHeatmapColorScaleBrowserTests {
     [InlineData(ChartSeriesKind.CalendarHeatmap, 800, false, false)]
     public async Task PointerKeyboardAndSelectionKeepObservedValuesAndMissingIdentities(ChartSeriesKind kind, int width, bool dark, bool explicitScale) {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(width, 400).DataLabels(false)
+        var chart = new Chart().Size(width, 400).DataLabels(false)
             .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
             .Heatmap(h => h.ColorScale(explicitScale ? ChartColorScale.Discrete(new[] {
                 new ChartColorBand(10, ChartColor.FromHex("#DAE8F8"), "Low"),
                 new ChartColorBand(20, ChartColor.FromHex("#6F9ECE"), "Middle"),
                 new ChartColorBand(null, ChartColor.FromHex("#1C5CAB"), "High")
             }) : null));
-        if (kind == ChartSeriesKind.CalendarHeatmap) chart.AddCalendarHeatmap("Observed", new[] {
+        if (kind == ChartSeriesKind.CalendarHeatmap) chart.CalendarHeatmap("Observed", new[] {
             new ChartCalendarHeatmapItem(new DateTime(2026, 1, 5), 0), new ChartCalendarHeatmapItem(new DateTime(2026, 1, 7), 10),
             new ChartCalendarHeatmapItem(new DateTime(2026, 1, 8), 20)
         });
-        else if (kind == ChartSeriesKind.Heatmap) chart.AddHeatmapRow("Observed", new double?[] { 0, null, 10, 20 });
-        else chart.AddHexbinHeatmapRow("Observed", new double?[] { 0, null, 10, 20 });
+        else if (kind == ChartSeriesKind.Heatmap) chart.HeatmapRow("Observed", new double?[] { 0, null, 10, 20 });
+        else chart.HexbinHeatmapRow("Observed", new double?[] { 0, null, 10, 20 });
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(), width + 24, 500);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(), width + 24, 500);
         var page = session.Page; var errors = new List<string>(); page.PageError += (_, error) => errors.Add(error);
         var role = kind == ChartSeriesKind.Heatmap ? "heatmap-cell" : kind == ChartSeriesKind.HexbinHeatmap ? "hexbin-cell" : "calendar-cell";
         var cells = "[data-cfx-role='" + role + "'][data-cfx-value]";

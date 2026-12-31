@@ -19,17 +19,17 @@ public sealed class RuntimeBrushScaleBrowserTests {
         if (!Enabled) return;
         var minimum = symmetric ? -18d : 10;
         var maximum = symmetric ? 18d : 100;
-        var chart = Chart.Create().Size(reversed ? 330 : 700, 360).ShowHeader(false).Legend(false).DataLabels(false)
+        var chart = new Chart().Size(reversed ? 330 : 700, 360).ShowHeader(false).Legend(false).DataLabels(false)
             .Theme(VisualTheme.Graphite()).ThemeMode(reversed ? ThemeMode.Dark : ThemeMode.Light)
             .XAxis(x => x.Bounds(minimum, maximum)).YAxis(y => y.Bounds(0, 10))
             .XAxis(x => x.Scale(symmetric ? ChartScaleKind.SymmetricLogarithmic : ChartScaleKind.Logarithmic))
-            .AddLine("Measurements", new[] {new ChartPoint(minimum, 2), new ChartPoint(symmetric ? 0 : 30, 5), new ChartPoint(maximum, 8)});
+            .Line("Measurements", new[] {new ChartPoint(minimum, 2), new ChartPoint(symmetric ? 0 : 30, 5), new ChartPoint(maximum, 8)});
         chart.Options.XAxis.SymmetricLogarithmThreshold = 2;
         chart.Options.XAxis.Reversed = reversed;
         chart.Options.XAxis.Labels.Add(new ChartAxisLabel(minimum, "Lower"));
         if (symmetric) chart.Options.XAxis.Labels.Add(new ChartAxisLabel(0, "Zero"));
         chart.Options.XAxis.Labels.Add(new ChartAxisLabel(maximum, "Upper"));
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => {
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => {
             options.Interaction.Enable(ChartInteractionFeatures.Brush);
             options.Interaction.BrushAxis = ChartBrushAxis.X;
         }), reversed ? 390 : 900, 560);

@@ -17,7 +17,7 @@ public sealed partial class Chart {
     /// label of the lane group registered under this ID. Interactive HTML can collapse the section.</param>
     /// <param name="id">Optional stable series identity. When omitted, the chart assigns a local ID.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddGanttTask(string name, DateTime start, DateTime end, double progress = 0, ChartSeries? dependsOn = null, ChartColor? color = null,
+    public Chart GanttTask(string name, DateTime start, DateTime end, double progress = 0, ChartSeries? dependsOn = null, ChartColor? color = null,
         string? group = null, ChartSeriesId? id = null) {
         AddGanttRange(name, start.ToOADate(), end.ToOADate(), progress, dependsOn, false, color, group: group, id: id);
         Options.XAxis.UseTimeScaleByDefault();
@@ -37,7 +37,7 @@ public sealed partial class Chart {
     /// label of the lane group registered under this ID. Interactive HTML can collapse the section.</param>
     /// <param name="id">Optional stable series identity. When omitted, the chart assigns a local ID.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddGanttTask(string name, double start, double end, double progress = 0, ChartSeries? dependsOn = null, ChartColor? color = null,
+    public Chart GanttTask(string name, double start, double end, double progress = 0, ChartSeries? dependsOn = null, ChartColor? color = null,
         string? group = null, ChartSeriesId? id = null) =>
         AddGanttRange(name, start, end, progress, dependsOn, false, color, group: group, id: id);
 
@@ -52,7 +52,7 @@ public sealed partial class Chart {
     /// label of the lane group registered under this ID. Interactive HTML can collapse the section.</param>
     /// <param name="id">Optional stable series identity. When omitted, the chart assigns a local ID.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddGanttMilestone(string name, DateTime when, ChartSeries? dependsOn = null, ChartColor? color = null,
+    public Chart GanttMilestone(string name, DateTime when, ChartSeries? dependsOn = null, ChartColor? color = null,
         string? group = null, ChartSeriesId? id = null) {
         AddGanttRange(name, when.ToOADate(), when.ToOADate(), 1, dependsOn, true, color, group: group, id: id);
         Options.XAxis.UseTimeScaleByDefault();
@@ -70,7 +70,7 @@ public sealed partial class Chart {
     /// label of the lane group registered under this ID. Interactive HTML can collapse the section.</param>
     /// <param name="id">Optional stable series identity. When omitted, the chart assigns a local ID.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddGanttMilestone(string name, double when, ChartSeries? dependsOn = null, ChartColor? color = null,
+    public Chart GanttMilestone(string name, double when, ChartSeries? dependsOn = null, ChartColor? color = null,
         string? group = null, ChartSeriesId? id = null) =>
         AddGanttRange(name, when, when, 1, dependsOn, true, color, group: group, id: id);
 
@@ -83,7 +83,7 @@ public sealed partial class Chart {
         if (dependsOn != null) { ValidateGanttEndpoint(dependsOn, nameof(dependsOn)); RequireGanttDependencyRows(); }
         var added = ChartSeries.CreateGantt(name, start, end, progress, milestone, color, verticalMarker, group, id);
         AppendSeries(added);
-        if (dependsOn != null) AddGanttDependency(dependsOn, added);
+        if (dependsOn != null) GanttDependency(dependsOn, added);
         return this;
     }
 }

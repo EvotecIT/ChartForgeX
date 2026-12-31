@@ -38,7 +38,7 @@ internal static class PixelBaseline {
         if (result.DifferingRatio <= MaximumDifferingRatio) return result;
         if (diff != null) {
             Directory.CreateDirectory(diffDirectory!);
-            File.WriteAllBytes(Path.Combine(diffDirectory!, name + ".diff.png"), RasterImageEncoder.Encode(new RgbaImage(actual.Width, actual.Height, diff), RasterImageFormat.Png));
+            File.WriteAllBytes(Path.Combine(diffDirectory!, name + ".diff.png"), RasterImageEncoder.Encode(new RgbaImage(actual.Width, actual.Height, diff), OutputFormat.Png));
             File.WriteAllBytes(Path.Combine(diffDirectory!, name + ".actual.png"), actualPng);
         }
         return result with { Failure = $"{differing} of {actual.Width * (long)actual.Height} pixels ({result.DifferingRatio:P3}) exceed ΔE {MaximumDeltaE}; worst ΔE {worst:0.0}" };

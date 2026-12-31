@@ -19,10 +19,10 @@ internal static partial class SmokeTests {
             var image = RasterImageDecoder.Decode(bytes);
             var width = Math.Min(360, image.Width);
             var height = Math.Max(1, (int)Math.Round(width * image.Height / (double)image.Width));
-            var canvas = VisualCanvas.Create(width, height)
+            var canvas = new VisualCanvas(width, height)
                 .BackdropStyle(VisualCanvasBackdropStyle.Transparent)
-                .AddRasterImage(0, 0, width, height, image, VisualCanvasImageFit.Cover)
-                .AddKeyValueBlock(
+                .Image(image, 0, 0, width, height, fit: VisualCanvasImageFit.Cover)
+                .KeyValueBlock(
                     VisualCanvasPlacement.At(VisualCanvasAnchor.BottomLeft, 10, 10),
                     Math.Min(260, width - 20),
                     new[] {

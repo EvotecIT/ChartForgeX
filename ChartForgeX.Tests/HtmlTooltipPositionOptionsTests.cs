@@ -26,7 +26,7 @@ public sealed class HtmlTooltipPositionOptionsTests {
         chart.Gap = 0;
         Assert.Equal(HtmlChartTooltipAnchor.Pointer, dashboard.Anchor);
         Assert.Equal(12, dashboard.Gap);
-        var html = new[] { Chart(), Chart() }.ToInteractiveHtmlDashboardPage();
+        var html = new[] { Chart(), Chart() }.ToInteractiveHtmlDashboard();
         var children = Regex.Matches(html, "<section[^>]*class=\"cfx-interactive-chart\"[^>]*>");
         Assert.Equal(2, children.Count);
         Assert.All(children.Cast<Match>(), child => {
@@ -87,8 +87,8 @@ public sealed class HtmlTooltipPositionOptionsTests {
             }
             void ConfigureChart(HtmlChartInteractionOptions options) { Configure(options.Tooltip.Position); options.Interaction.Features = ChartInteractionFeatures.None; }
             var surfaces = new[] {
-                Chart().ToInteractiveHtmlPage(ConfigureChart), Chart().ToInteractiveHtmlFragment(ConfigureChart), Chart().ToInteractiveHtmlFragmentWithoutAssets(ConfigureChart),
-                new[] { Chart(), Chart() }.ToInteractiveHtmlDashboardPage(options => { Configure(options.Tooltip.Position); options.Interaction.Features = ChartInteractionFeatures.None; })
+                Chart().ToInteractiveHtml(ConfigureChart), Chart().ToInteractiveHtmlFragment(ConfigureChart), Chart().ToInteractiveHtmlFragmentWithoutAssets(ConfigureChart),
+                new[] { Chart(), Chart() }.ToInteractiveHtmlDashboard(options => { Configure(options.Tooltip.Position); options.Interaction.Features = ChartInteractionFeatures.None; })
             };
             foreach (var html in surfaces) {
                 var roots = Regex.Matches(html, "<section[^>]*class=\"cfx-interactive-chart\"[^>]*>");
@@ -110,7 +110,7 @@ public sealed class HtmlTooltipPositionOptionsTests {
         var chart = Chart();
         var svg = chart.ToSvg();
         var png = chart.ToPng();
-        chart.ToInteractiveHtmlPage(options => {
+        chart.ToInteractiveHtml(options => {
             options.Tooltip.Position.Anchor = HtmlChartTooltipAnchor.Chart;
             options.Tooltip.Position.Placements = new[] { HtmlChartTooltipPlacement.Top, HtmlChartTooltipPlacement.Bottom };
             options.Tooltip.Position.Gap = 12;
@@ -126,5 +126,5 @@ public sealed class HtmlTooltipPositionOptionsTests {
         File.WriteAllBytes(Path.Combine(directory, "native-position-default.png"), png);
     }
 
-    private static Chart Chart() => ChartForgeX.Core.Chart.Create().Size(520, 320).AddLine("Readings", ChartPoints.FromValues(1, 3, 2));
+    private static Chart Chart() => new ChartForgeX.Core.Chart().Size(520, 320).Line("Readings", ChartPoints.FromValues(1, 3, 2));
 }

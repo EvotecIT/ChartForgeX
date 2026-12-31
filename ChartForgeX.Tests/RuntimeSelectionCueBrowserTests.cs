@@ -25,7 +25,7 @@ public sealed partial class RuntimeSelectionCueBrowserTests {
         var initial = Model(kind, graphite, dark);
         var replacement = Model(kind, graphite, dark, reordered: true);
         void Configure(HtmlChartInteractionOptions options) => Options(options, dim, keyboard);
-        await using var session = await OpenAsync(initial.ToInteractiveHtmlPage(Configure), width, 680);
+        await using var session = await OpenAsync(initial.ToInteractiveHtml(Configure), width, 680);
         var page = session.Page;
         // A supported host can suppress decorative effects; the per-mark cue must still paint.
         await page.AddStyleTagAsync(new() { Content = ".cfx-stage svg,.cfx-stage svg *{filter:none!important}" });
@@ -70,7 +70,7 @@ public sealed partial class RuntimeSelectionCueBrowserTests {
     public async Task CollapsedFilledMarksHaveNoCueWhileNativeStrokesAndConnectedPointCuesRemainAvailable() {
         if (!Enabled) return;
         var bar = Model(ChartSeriesKind.Bar, true, true, zero: true);
-        await using var session = await OpenAsync(bar.ToInteractiveHtmlPage(options => Options(options, false, true)), 740, 600);
+        await using var session = await OpenAsync(bar.ToInteractiveHtml(options => Options(options, false, true)), 740, 600);
         var page = session.Page;
         await Bind(page);
         await page.EvaluateAsync("()=>cueController.select({observationIds:['c']})");
@@ -98,9 +98,9 @@ public sealed partial class RuntimeSelectionCueBrowserTests {
             values.Select((value, index) => new ChartPoint(index + 1, horizontal ? 3 : value)))
             .ObservationIds(ids.Select(id => new ChartObservationId(id)).ToArray())
             .PointColor(1, ChartColor.FromRgb(40, 120, 200).WithOpacity(.65));
-        var chart = Chart.Create().Size(640, 360).Title("Persistent observation cues")
+        var chart = new Chart().Size(640, 360).Title("Persistent observation cues")
             .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
-            .XLabels(reordered ? new[] { "C", "B", "A" } : new[] { "A", "B", "C" }).AddSeries(series);
+            .XLabels(reordered ? new[] { "C", "B", "A" } : new[] { "A", "B", "C" }).Series(series);
         return kind == ChartSeriesKind.Bar ? chart.Bars(b => b.Style(ChartBarStyle.Flat)) : chart;
     }
 

@@ -4,7 +4,7 @@ public static class HistogramRecipe {
     public static Chart Create(string variant = "wide", ThemeMode mode = ThemeMode.Light) {
         var aggregation = variant.StartsWith("compact-", StringComparison.Ordinal) ? variant.Substring(8) : variant;
         if (aggregation == "compact") aggregation = "wide";
-        var chart = Chart.Create().DataLabels();
+        var chart = new Chart().DataLabels();
         ChartSeries observations;
         if (aggregation is "wide" or "density" or "probability" or "probability-density") {
             var encoding = aggregation switch {
@@ -28,7 +28,7 @@ public static class HistogramRecipe {
             }));
             chart.Options.XAxis.Bounds(0, 24);
             foreach (var bin in observations.HistogramBins) observations.PointLabel(bin.Index, bin.Count.ToString(CultureInfo.InvariantCulture));
-            return chart.AddSeries(observations);
+            return chart.Series(observations);
         }
         var layout = ChartHistogramBinLayout.FromBoundaries(new[] { 0d, 1, 3, 6, 10 });
         chart.XAxis(x => x.Title("Measurement")).Options.XAxis.Bounds(0, 10);
@@ -46,6 +46,6 @@ public static class HistogramRecipe {
                 aggregation == "sum" ? ChartHistogramAggregation.Sum : ChartHistogramAggregation.Mean);
             chart.YAxis(y => y.Title(aggregation == "sum" ? "Total quantity" : "Mean quantity"));
         } else throw new ArgumentOutOfRangeException(nameof(variant));
-        return chart.AddSeries(observations);
+        return chart.Series(observations);
     }
 }

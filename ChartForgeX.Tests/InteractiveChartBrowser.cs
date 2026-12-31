@@ -82,7 +82,7 @@ internal static partial class InteractiveChartBrowser {
         var passed = new ChartSeries(new ChartSeriesId("passed"), "Passed", ChartSeriesKind.Line, Points(820, 940, 980, 1041, 1120, 1180, 1230)).StateRole(ChartSeriesState.Quiet);
         var warnings = new ChartSeries(new ChartSeriesId("warnings"), "Warnings", ChartSeriesKind.Line, Points(120, 138, 131, 112, 98, 86, 72)).StateRole(ChartSeriesState.Warning);
         var failed = new ChartSeries(new ChartSeriesId("failed"), "Failed", ChartSeriesKind.Line, Points(22, 30, 27, 31, 18, 14, 11)).StateRole(ChartSeriesState.Danger);
-        chart.AddSeries(passed).AddSeries(warnings).AddSeries(failed);
+        chart.Series(passed).Series(warnings).Series(failed);
         chart.Options.YAxis.Max = 1400;
         chart.Options.YAxis.TickCount = 8;
         return chart;
@@ -90,8 +90,8 @@ internal static partial class InteractiveChartBrowser {
 
     internal static Chart SeverityBars(bool dark) => Frame(dark, "Findings by severity", "Current and previous run")
         .XLabels("Critical", "High", "Medium", "Low", "Info")
-        .AddBar("Current", Points(6, 30, 82, 124, 208))
-        .AddBar("Previous", Points(9, 39, 95, 116, 186));
+        .Bar("Current", Points(6, 30, 82, 124, 208))
+        .Bar("Previous", Points(9, 39, 95, 116, 186));
 
     internal static string Legend(int series) => "[data-cfx-role=\"legend-item\"][data-cfx-series=\"" + series + "\"]";
 
@@ -157,7 +157,7 @@ internal static partial class InteractiveChartBrowser {
         Xunit.Assert.DoesNotContain(session.ConsoleLog, entry => entry.Type == HtmlConsoleMessageType.Error);
     }
 
-    private static Chart Frame(bool dark, string title, string subtitle) => Chart.Create()
+    private static Chart Frame(bool dark, string title, string subtitle) => new Chart()
         .Size(596, 338)
         .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
         .Title(title)

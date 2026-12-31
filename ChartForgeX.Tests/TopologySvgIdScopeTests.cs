@@ -61,9 +61,9 @@ public sealed class TopologySvgIdScopeTests {
     public void ImportedIconArtworkIsIsolatedFromTheHostIdNamespace() {
         // The SVG pack importer rewrites artwork ids to cfxi-<pack>-<icon>-<id>; this body has that shape.
         var artwork = TopologyIconArtwork.InlineSvg("<defs><linearGradient id=\"cfxi-vendor-service-fill\"><stop offset=\"0\" stop-color=\"#2a78d6\"/></linearGradient></defs><rect width=\"24\" height=\"24\" fill=\"url(#cfxi-vendor-service-fill)\"/>", "0 0 24 24");
-        var catalog = new TopologyIconCatalog().AddPack(new TopologyIconPack("vendor", "Vendor")
-            .AddIcon(new TopologyIconDefinition("vendor", "service", "Service", TopologyNodeKind.Service).Artwork(artwork)));
-        var chart = TopologyChart.Create().Id("icons").AddIconNode("a", "Service", "vendor:service", 100, 100, catalog: catalog);
+        var catalog = new TopologyIconCatalog().Pack(new TopologyIconPack("vendor", "Vendor")
+            .Icon(new TopologyIconDefinition("vendor", "service", "Service", TopologyNodeKind.Service).Artwork(artwork)));
+        var chart = new TopologyChart().Id("icons").Node("a", "Service", 100, 100, n => n.Icon("vendor:service", catalog));
         var options = new TopologyRenderOptions { IconCatalog = catalog };
 
         var plain = chart.ToSvg(options);
@@ -78,17 +78,17 @@ public sealed class TopologySvgIdScopeTests {
 
     [Fact]
     public void MotionPathsAndGeographicCallouts_AreScoped() {
-        var motion = Chart().WithMotion(TopologyMotionOptions.RoutePulseForEdges("a", "b")).ToSvg("panel-a");
+        var motion = Chart().Motion(TopologyMotionOptions.RoutePulseForEdges("a", "b")).ToSvg("panel-a");
         Assert.Contains("data-cfx-role=\"topology-motion-marker\"", motion, StringComparison.Ordinal);
         AssertScopedAndResolved(motion, "panel-a-");
 
-        var map = TopologyChart.Create()
+        var map = new TopologyChart()
             .Id("map")
             .LayoutMode(TopologyLayoutMode.Geographic)
             .MapViewport(ChartMapViewport.World())
-            .AddGroup("EMEA", "EMEA", 0, 0, 100, 80, TopologyHealthStatus.Warning, "56 sites")
+            .Group("EMEA", "EMEA", 0, 0, 100, 80, node => node.Status(TopologyHealthStatus.Warning).Subtitle("56 sites"))
             .UpdateGroup("EMEA", g => g.Longitude(10).Latitude(50))
-            .AddNode("emea-hub", "EMEA Hub", 0, 0, TopologyNodeKind.Hub, TopologyHealthStatus.Warning, "EMEA", width: 56, height: 44, symbol: "H")
+            .Node("emea-hub", "EMEA Hub", 0, 0, node => node.Kind(TopologyNodeKind.Hub).Status(TopologyHealthStatus.Warning).GroupId("EMEA").Width(56).Height(44).Symbol("H"))
             .UpdateNode("emea-hub", n => n.Longitude(0.1276).Latitude(51.5072));
         var callouts = map.ToSvg("panel-b", new TopologyRenderOptions { IncludeLegend = false, IncludeGroups = false, Geography = { IncludeCallouts = true } });
         Assert.Contains("data-cfx-visual-role=\"topology-geographic-callout\"", callouts, StringComparison.Ordinal);
@@ -99,10 +99,10 @@ public sealed class TopologySvgIdScopeTests {
     [Fact]
     public void IconScoping_TouchesOnlyArtworkIdsAndTheirReferences() {
         var artwork = TopologyIconArtwork.InlineSvg("<defs><linearGradient id=\"cfxi-vendor-service-fill\"><stop offset=\"0\" stop-color=\"#2a78d6\"/></linearGradient></defs><rect width=\"24\" height=\"24\" fill=\"url(#cfxi-vendor-service-fill)\"/>", "0 0 24 24");
-        var catalog = new TopologyIconCatalog().AddPack(new TopologyIconPack("vendor", "Vendor")
-            .AddIcon(new TopologyIconDefinition("vendor", "service", "Service", TopologyNodeKind.Service).Artwork(artwork)));
-        var chart = TopologyChart.Create().Id("icons")
-            .AddIconNode("cfxi-x", "Service", "vendor:service", 100, 100, catalog: catalog, tooltip: "See #cfxi-notes");
+        var catalog = new TopologyIconCatalog().Pack(new TopologyIconPack("vendor", "Vendor")
+            .Icon(new TopologyIconDefinition("vendor", "service", "Service", TopologyNodeKind.Service).Artwork(artwork)));
+        var chart = new TopologyChart().Id("icons")
+            .Node("cfxi-x", "Service", 100, 100, n => n.Icon("vendor:service", catalog).Tooltip("See #cfxi-notes"));
         var svg = chart.ToSvg("cfxi", new TopologyRenderOptions { IconCatalog = catalog });
 
         Assert.Contains("data-node-id=\"cfxi-x\"", svg, StringComparison.Ordinal);
@@ -118,15 +118,15 @@ public sealed class TopologySvgIdScopeTests {
     }
 
     private static TopologyChart Chart() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("sites")
-            .AddAutoGroup("north", "North")
-            .AddAutoGroup("south", "South")
-            .AddAutoNode("dc1", "DC1", groupId: "north")
-            .AddAutoNode("dc2", "DC2", groupId: "north")
-            .AddAutoNode("dc3", "DC3", groupId: "south")
-            .AddEdge("a", "dc1", "dc2", direction: VisualLinkDirection.Forward)
-            .AddEdge("b", "dc2", "dc3", direction: VisualLinkDirection.Forward);
+            .Group("north", "North")
+            .Group("south", "South")
+            .Node("dc1", "DC1", n => n.GroupId("north"))
+            .Node("dc2", "DC2", n => n.GroupId("north"))
+            .Node("dc3", "DC3", n => n.GroupId("south"))
+            .Edge("a", "dc1", "dc2", n => n.Direction(VisualLinkDirection.Forward))
+            .Edge("b", "dc2", "dc3", n => n.Direction(VisualLinkDirection.Forward));
         chart.Edges[1].SourceMarker = TopologyMarkerKind.Circle;
         return chart;
     }

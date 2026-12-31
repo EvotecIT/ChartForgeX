@@ -26,18 +26,18 @@ public sealed partial class InteractiveChartLifecycleBrowserTests {
     [InlineData("native-lasso-append-compare")]
     public async Task SharedToLocalTransitionsRetireSharedPeerSelectionWithoutTransportingLocalFacts(string profile) {
         if (!Enabled) return;
-        var source = Chart.Create().Size(640, 360).Legend(false)
-            .AddSeries(ChartSeries.CreateLine(new ChartSeriesId("shared"), "Shared", new[] { new ChartPoint(1, 4) })
+        var source = new Chart().Size(640, 360).Legend(false)
+            .Series(ChartSeries.CreateLine(new ChartSeriesId("shared"), "Shared", new[] { new ChartPoint(1, 4) })
                 .ObservationId(0, new ChartObservationId("shared-a")))
-            .AddLine("PRIVATE LOCAL SERIES", new[] { new ChartPoint(987654, 876543) });
+            .Line("PRIVATE LOCAL SERIES", new[] { new ChartPoint(987654, 876543) });
         source.Series[1].ObservationId(0, new ChartObservationId("local-b")).PointLabel(0, "PRIVATE LOCAL CAPTION");
-        var peer = Chart.Create().Size(640, 360).Legend(false)
-            .AddSeries(ChartSeries.CreateLine(new ChartSeriesId("shared"), "Shared", new[] { new ChartPoint(1, 4) })
+        var peer = new Chart().Size(640, 360).Legend(false)
+            .Series(ChartSeries.CreateLine(new ChartSeriesId("shared"), "Shared", new[] { new ChartPoint(1, 4) })
                 .ObservationId(0, new ChartObservationId("shared-a")))
-            .AddSeries(ChartSeries.CreateLine(new ChartSeriesId("unrelated"), "Unrelated", new[] { new ChartPoint(3, 8) })
+            .Series(ChartSeries.CreateLine(new ChartSeriesId("unrelated"), "Unrelated", new[] { new ChartPoint(3, 8) })
                 .ObservationId(0, new ChartObservationId("unrelated")));
         var mode = profile == "native-single" ? ChartSelectionMode.Single : profile == "native-replace" ? ChartSelectionMode.Replace : ChartSelectionMode.Toggle;
-        var html = new[] { source, peer }.ToInteractiveHtmlDashboardPage(options => {
+        var html = new[] { source, peer }.ToInteractiveHtmlDashboard(options => {
             options.Columns = 1; options.Interaction.GroupName = "shared-local-transition";
             options.Interaction.SelectionMode = mode;
             options.Interaction.Features = ChartInteractionFeatures.Selection | ChartInteractionFeatures.KeyboardNavigation | ChartInteractionFeatures.SynchronizedCharts;

@@ -60,7 +60,7 @@ public sealed class TopologyOrdinaryPortFanTests {
         var chart = Fan(true, false);
         var edge = chart.Edges[0];
         if (attachment == "explicit") { edge.SourcePort = TopologyEdgePort.Bottom; edge.TargetPort = TopologyEdgePort.Top; }
-        if (attachment == "named") { chart.AddNodePort("source", "exit", TopologyEdgePort.Right, .3); edge.SourcePortId = "exit"; }
+        if (attachment == "named") { chart.NodePort("source", "exit", TopologyEdgePort.Right, .3); edge.SourcePortId = "exit"; }
         if (attachment == "waypoint") edge.Waypoints.AddRange(new[] { new ChartPoint(300, 100), new ChartPoint(300, 175) });
         var authoredWaypoints = edge.Waypoints.ToArray();
         var prepared = TopologyLayoutEngine.Prepare(chart);
@@ -97,14 +97,12 @@ public sealed class TopologyOrdinaryPortFanTests {
     }
 
     private static TopologyChart Fan(bool horizontal, bool reversed) {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(horizontal ? 850 : 500, horizontal ? 500 : 850, 0))
+        var chart = new TopologyChart().Viewport(new TopologyViewport(horizontal ? 850 : 500, horizontal ? 500 : 850, 0))
             .LayoutMode(TopologyLayoutMode.Manual).Legend((TopologyLegend?)null);
-        chart.AddNode("source", horizontal ? "Source" : "S", horizontal && reversed ? 600 : 0, !horizontal && reversed ? 600 : 0,
-            width: horizontal ? 200 : 50, height: horizontal ? 50 : 200);
+        chart.Node("source", horizontal ? "Source" : "S", horizontal && reversed ? 600 : 0, !horizontal && reversed ? 600 : 0, n => n.Width(horizontal ? 200 : 50).Height(horizontal ? 50 : 200));
         for (var index = 0; index < 4; index++) {
-            chart.AddNode("target-" + index, horizontal ? "Target " + (index + 1) : (index + 1).ToString(CultureInfo.InvariantCulture), horizontal ? reversed ? 0 : 400 : 150 + index * 50,
-                horizontal ? 150 + index * 50 : reversed ? 0 : 400, width: horizontal ? 200 : 50, height: horizontal ? 50 : 200);
-            chart.AddEdge("edge-" + index, "source", "target-" + index, routing: TopologyEdgeRouting.Orthogonal);
+            chart.Node("target-" + index, horizontal ? "Target " + (index + 1) : (index + 1).ToString(CultureInfo.InvariantCulture), horizontal ? reversed ? 0 : 400 : 150 + index * 50, horizontal ? 150 + index * 50 : reversed ? 0 : 400, n => n.Width(horizontal ? 200 : 50).Height(horizontal ? 50 : 200));
+            chart.Edge("edge-" + index, "source", "target-" + index, n => n.Routing(TopologyEdgeRouting.Orthogonal));
         }
         return chart;
     }

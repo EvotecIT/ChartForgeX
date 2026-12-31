@@ -10,7 +10,7 @@ public sealed partial class Chart {
     /// <param name="rangeEnd">An optional scheduling endpoint included in the automatic time window. The line stays at <paramref name="when"/>.</param>
     /// <param name="color">Optional marker ink.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddGanttMarker(string name, DateTime when, DateTime? rangeEnd = null, ChartColor? color = null) {
+    public Chart GanttMarker(string name, DateTime when, DateTime? rangeEnd = null, ChartColor? color = null) {
         AddGanttRange(name, when.ToOADate(), (rangeEnd ?? when).ToOADate(), 0, null, false, color, verticalMarker: true);
         Options.XAxis.UseTimeScaleByDefault();
         return this;
@@ -22,6 +22,6 @@ public sealed partial class Chart {
     /// <param name="rangeEnd">An optional scheduling endpoint included in the automatic window. The line stays at <paramref name="when"/>.</param>
     /// <param name="color">Optional marker ink.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddGanttMarker(string name, double when, double? rangeEnd = null, ChartColor? color = null) =>
+    public Chart GanttMarker(string name, double when, double? rangeEnd = null, ChartColor? color = null) =>
         AddGanttRange(name, when, rangeEnd ?? when, 0, null, false, color, verticalMarker: true);
 }

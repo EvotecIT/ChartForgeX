@@ -25,7 +25,7 @@ public sealed class GroupedCategoryAxisBrowserTests {
     [InlineData(true)]
     public async Task GroupedCategoryContextStaysDetachedPassiveAndCurrentAcrossResizeAndReplacement(bool horizontal) {
         if (!Enabled) return;
-        await using var session = await OpenAsync(Model(horizontal).ToInteractiveHtmlPage(Configure), horizontal ? 390 : 980, 780);
+        await using var session = await OpenAsync(Model(horizontal).ToInteractiveHtml(Configure), horizontal ? 390 : 980, 780);
         var page = session.Page;
         await Bind(page);
         var targets = await page.EvaluateAsync<JsonElement>("()=>groupedController.resolveTargets()");
@@ -128,7 +128,7 @@ public sealed class GroupedCategoryAxisBrowserTests {
             line ? ChartSeriesKind.Line : horizontal ? ChartSeriesKind.HorizontalBar : ChartSeriesKind.Bar, points)
             .ObservationIds(new[] { "first", "middle", "last" }.Select(id => new ChartObservationId(id)));
         if (line) series.Markers(markers => { markers.Enabled = true; markers.Radius = 4; });
-        var chart = Chart.Create().Size(760, 460).ShowHeader(false).Legend(false).AddSeries(series)
+        var chart = new Chart().Size(760, 460).ShowHeader(false).Legend(false).Series(series)
             .XAxis(x => x.Bounds(0, horizontal ? 10 : 8)).YAxis(y => y.Bounds(0, horizontal ? 8 : 10));
         var labels = new[] {
             new ChartAxisLabel(1.5, "Central", grouped ? new[] { north, "Operations" } : Array.Empty<string>()),

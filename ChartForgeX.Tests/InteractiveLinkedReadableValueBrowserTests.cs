@@ -20,7 +20,7 @@ public sealed class InteractiveLinkedReadableValueBrowserTests {
         if (!Enabled) return;
         var chart = ChartLinkedReadableValueContractsTests.ZonedTimeChart(zone)
             .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light);
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => {
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => {
             options.ResponsiveLayout = HtmlChartResponsiveLayout.Fit;
             options.Tooltip.Mode = HtmlChartTooltipMode.Single;
             options.Tooltip.PinOnSelect = false;
@@ -47,7 +47,7 @@ public sealed class InteractiveLinkedReadableValueBrowserTests {
         var chart = ChartLinkedReadableValueContractsTests.ZonedTimeChart("Europe/Warsaw");
         var expected = empty ? string.Empty : "Authored clock";
         chart.Options.XAxis.LabelFormatter = _ => expected;
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => options.Tooltip.Mode = HtmlChartTooltipMode.Single), 1100, 650);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => options.Tooltip.Mode = HtmlChartTooltipMode.Single), 1100, 650);
         await session.Page.Locator(Point(0, 0)).FocusAsync();
         Assert.Equal(expected, await session.Page.Locator(".cfx-tooltip__title").InnerTextAsync());
         Assert.Equal(0, await session.Page.Locator(".cfx-tooltip dt").Filter(new LocatorFilterOptions { HasTextRegex = new System.Text.RegularExpressions.Regex("^X$") }).CountAsync());
@@ -89,9 +89,9 @@ public sealed class InteractiveLinkedReadableValueBrowserTests {
     public async Task ScatterValueReadoutsAreFormattedWhileSelectionNumbersStayExact(HtmlChartTooltipMode mode) {
         if (!Enabled) return;
         const double x = 66.09458950219, y = 2.6130852767327268;
-        var chart = Chart.Create().Size(640, 360).XAxis(xAxis => xAxis.Bounds(0, 100)).YAxis(yAxis => yAxis.Bounds(0, 50))
-            .AddSeries(ChartSeries.CreateScatter(new ChartSeriesId("samples"), "Samples", new[] { new ChartPoint(x, y) }));
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => {
+        var chart = new Chart().Size(640, 360).XAxis(xAxis => xAxis.Bounds(0, 100)).YAxis(yAxis => yAxis.Bounds(0, 50))
+            .Series(ChartSeries.CreateScatter(new ChartSeriesId("samples"), "Samples", new[] { new ChartPoint(x, y) }));
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => {
             options.Tooltip.Mode = mode;
             options.Tooltip.PinOnSelect = false;
         }), 820, 650);

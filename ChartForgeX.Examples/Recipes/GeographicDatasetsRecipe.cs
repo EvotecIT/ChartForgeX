@@ -26,10 +26,10 @@ public static class GeographicDatasetsRecipe {
             options.SizeDimension.Name = "Traffic"; options.SizeDimension.ShowLegend = true;
             options.SizeDimension.ValueFormat = ChartValueFormat.Number("0 'routes'", CultureInfo.InvariantCulture);
         });
-        return Chart.Create().Size(variant.StartsWith("compact", StringComparison.Ordinal) ? 390 : 800, 600)
+        return new Chart().Size(variant.StartsWith("compact", StringComparison.Ordinal) ? 390 : 800, 600)
             .Theme(VisualTheme.Graphite()).ThemeMode(mode).Title("Coverage and delivery routes")
             .Subtitle("Regions show coverage; depot color shows delay and size shows traffic")
-            .Legend().Map(m => m.ShowLabels(false)).DataLabels().AddSeries(coverage).AddSeries(depots);
+            .Legend().Map(m => m.ShowLabels(false)).DataLabels().Series(coverage).Series(depots);
     }
 
     // The rectangles are authored service zones rather than administrative borders. Every importer reads the same source facts.

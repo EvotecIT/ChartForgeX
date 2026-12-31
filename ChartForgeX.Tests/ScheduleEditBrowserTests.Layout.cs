@@ -9,7 +9,7 @@ public sealed partial class ScheduleEditBrowserTests {
     [BrowserFact]
     public async Task AcceptingOverlappingIntervalsRepacksOnlyTheAffectedLane() {
         if (!Enabled) return;
-        await using var session = await OpenAsync(ScheduleEditStateTests.Plan().ToInteractiveHtmlPage(options => {
+        await using var session = await OpenAsync(ScheduleEditStateTests.Plan().ToInteractiveHtml(options => {
             options.ScheduleEditing.Enabled = true;
             options.ScheduleEditing.SnapMinutes = 60;
         }), 760, 420);
@@ -39,7 +39,7 @@ public sealed partial class ScheduleEditBrowserTests {
         chart.Options.DataLabels.Placement = ChartDataLabelPlacement.Inside;
         var original = chart.Series[0].GanttLaneItems[0];
         chart.Series[0].UpdateGanttLaneItem(0, new ChartGanttLaneItem(original.Start, original.End, original.Category, "Planned service maintenance"));
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => options.ScheduleEditing.Enabled = true), 760, 420);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => options.ScheduleEditing.Enabled = true), 760, 420);
         var page = session.Page;
         var item = page.Locator(Item("dc1", 0));
         var caption = item.Locator("[data-cfx-role='data-label']");
@@ -59,14 +59,14 @@ public sealed partial class ScheduleEditBrowserTests {
     public async Task RepackingHidesAnOutsideCaptionThatWouldCoverAnotherBar() {
         if (!Enabled) return;
         var day = new DateTime(2026, 10, 27, 0, 0, 0, DateTimeKind.Utc);
-        var chart = Chart.Create().Size(720, 300).XAxis(axis => axis.Bounds(day.ToOADate(), day.AddHours(8).ToOADate()))
-            .AddGanttLane("Maintenance", new[] {
+        var chart = new Chart().Size(720, 300).XAxis(axis => axis.Bounds(day.ToOADate(), day.AddHours(8).ToOADate()))
+            .GanttLane("Maintenance", new[] {
                 new ChartGanttLaneItem(day.AddHours(1), day.AddHours(2), "planned", "Patch"),
                 new ChartGanttLaneItem(day.AddHours(6), day.AddHours(7), "planned", "Backup")
             }, id: new ChartSeriesId("maintenance"))
-            .AddGanttLane("On call", Array.Empty<ChartGanttLaneItem>());
+            .GanttLane("On call", Array.Empty<ChartGanttLaneItem>());
         chart.Options.DataLabels.Placement = ChartDataLabelPlacement.Below;
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => {
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => {
             options.ScheduleEditing.Enabled = true;
             options.ScheduleEditing.SnapMinutes = 60;
         }), 760, 420);

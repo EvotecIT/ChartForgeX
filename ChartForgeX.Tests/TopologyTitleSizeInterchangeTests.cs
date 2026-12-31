@@ -44,7 +44,7 @@ public sealed class TopologyTitleSizeInterchangeTests {
     public void HierarchyRetainsAuthoredTitleSizeAndPreparedContextCapturesItsOwnTitleSizeWithoutScalingItWithContent() {
         var chart = Source(VisualTheme.Graphite().WithTypography(new VisualTypography(titleSize: 23)));
         chart.Nodes.Clear();
-        chart.AddHierarchy(new[] { new TopologyHierarchyItem("lead", "Avery Quinn"), new TopologyHierarchyItem("team", "Engineering", "lead") });
+        chart.Hierarchy(new[] { new TopologyHierarchyItem("lead", "Avery Quinn"), new TopologyHierarchyItem("team", "Engineering", "lead") });
         var theme = VisualTheme.Graphite().WithTypography(new VisualTypography(titleSize: 31));
         var saved = chart.Prepare(new VisualRenderContext(new VisualLayoutOptions(new VisualSize(420, 300), 16), theme),
             new TopologyRenderOptions { IncludeLegend = false, FitContentToViewport = true, HierarchyView = new TopologyHierarchyView() }).ToArtifact().ToInterchangeEnvelope();
@@ -60,6 +60,6 @@ public sealed class TopologyTitleSizeInterchangeTests {
         envelope.Presentation!.Theme!.TitleSize = value;
         Assert.ThrowsAny<ArgumentException>(() => envelope.ToJson());
     }
-    private static TopologyChart Source(VisualTheme theme) => TopologyChart.Create().Id("title-size").Title("Topology title")
-        .Viewport(new TopologyViewport(1000, 650, 24)).Theme(theme).Legend((TopologyLegend?)null).AddNode("service", "Service", 100, 130, width: 220, height: 100);
+    private static TopologyChart Source(VisualTheme theme) => new TopologyChart().Id("title-size").Title("Topology title")
+        .Viewport(new TopologyViewport(1000, 650, 24)).Theme(theme).Legend((TopologyLegend?)null).Node("service", "Service", 100, 130, n => n.Width(220).Height(100));
 }

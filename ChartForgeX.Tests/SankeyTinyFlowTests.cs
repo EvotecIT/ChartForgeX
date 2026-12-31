@@ -75,8 +75,8 @@ public sealed class SankeyTinyFlowTests {
         Assert.Same(original, chart.Options.Sankey); Assert.Equal(0, original.RibbonVisibilityThreshold);
     }
 
-    private static Chart Model(double large, double small) => Chart.Create().Size(800, 400).ShowHeader(false).Legend(false).DataLabels(false)
-        .AddSankey("Requests", new[] { new ChartNode("r", "Received"), new ChartNode("large", "Automatic"), new ChartNode("small", "Manual") },
+    private static Chart Model(double large, double small) => new Chart().Size(800, 400).ShowHeader(false).Legend(false).DataLabels(false)
+        .Sankey("Requests", new[] { new ChartNode("r", "Received"), new ChartNode("large", "Automatic"), new ChartNode("small", "Manual") },
             new[] { new ChartFlowLink("large", "r", "large", large, -5), new ChartFlowLink("small", "r", "small", small, 100) })
         .Sankey(options => { options.FlowColorMode = ChartSankeyFlowColorMode.Quantitative;
             options.ColorScale = ChartColorScale.Sequential(SankeyFlowColorTests.Low, SankeyFlowColorTests.High); });

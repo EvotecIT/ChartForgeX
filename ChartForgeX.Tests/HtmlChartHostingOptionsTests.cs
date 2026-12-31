@@ -9,8 +9,8 @@ namespace ChartForgeX.Tests;
 public sealed class HtmlChartHostingOptionsTests {
     [Fact]
     public void AdaptivePreparationCapturesDetachedNativeDrawingsWithoutMutatingTheChart() {
-        var chart = Chart.Create().Size(640, 360).Title("Requests by region").XLabels("North", "South")
-            .AddBar("Requests", new[] { new ChartPoint(0, 12), new ChartPoint(1, 24) });
+        var chart = new Chart().Size(640, 360).Title("Requests by region").XLabels("North", "South")
+            .Bar("Requests", new[] { new ChartPoint(0, 12), new ChartPoint(1, 24) });
         var section = new HtmlInteractiveChartRenderer().PrepareSection(chart, configure: options => {
             options.ResponsiveLayout = HtmlChartResponsiveLayout.Adaptive;
             options.Adaptive.NarrowWidth = 360;
@@ -39,7 +39,7 @@ public sealed class HtmlChartHostingOptionsTests {
         Assert.Equal(HtmlChartToolbarLayout.Compact, defaults.Toolbar);
         Assert.Equal(HtmlChartResponsiveLayout.Readable, defaults.ResponsiveLayout);
         Assert.Equal(HtmlChartWheelZoom.Always, defaults.WheelZoom);
-        var chart = Chart.Create().AddLine("Measurements", new[] { new ChartPoint(0, 1), new ChartPoint(1, 2) });
+        var chart = new Chart().Line("Measurements", new[] { new ChartPoint(0, 1), new ChartPoint(1, 2) });
         var renderer = new HtmlInteractiveChartRenderer();
         Assert.Null(renderer.PrepareSection(chart).NarrowPreparedVisual);
         Assert.DoesNotContain("data-cfx-wheel-zoom", renderer.PrepareSection(chart).Html, StringComparison.Ordinal);
@@ -56,8 +56,8 @@ public sealed class HtmlChartHostingOptionsTests {
     [Fact]
     // A drill-down child opens with its parent's wheel and compare tray policies, so they behave the same at every level.
     public void WheelAndCompareTrayPoliciesAreWrittenForTheChartAndItsDrilldownChildren() {
-        var child = Chart.Create().XLabels("SRV1", "SRV2").AddBar("Updates", new[] { new ChartPoint(0, 3), new ChartPoint(1, 5) });
-        var chart = Chart.Create().XLabels("Warsaw", "Berlin").AddBar("Servers", new[] { new ChartPoint(0, 6), new ChartPoint(1, 4) });
+        var child = new Chart().XLabels("SRV1", "SRV2").Bar("Updates", new[] { new ChartPoint(0, 3), new ChartPoint(1, 5) });
+        var chart = new Chart().XLabels("Warsaw", "Berlin").Bar("Servers", new[] { new ChartPoint(0, 6), new ChartPoint(1, 4) });
         var html = new HtmlInteractiveChartRenderer().PrepareSection(chart, configure: options => {
             options.WheelZoom = HtmlChartWheelZoom.WithModifier;
             options.CompareTray = HtmlChartCompareTray.Collapse;
@@ -74,8 +74,8 @@ public sealed class HtmlChartHostingOptionsTests {
 
     [Fact]
     public void DashboardChildrenReceiveTheConfiguredHostingPolicies() {
-        var chart = Chart.Create().AddLine("Measurements", new[] { new ChartPoint(0, 1), new ChartPoint(1, 2) });
-        var html = new[] { chart, chart }.ToInteractiveHtmlDashboardPage(options => {
+        var chart = new Chart().Line("Measurements", new[] { new ChartPoint(0, 1), new ChartPoint(1, 2) });
+        var html = new[] { chart, chart }.ToInteractiveHtmlDashboard(options => {
             options.ResponsiveLayout = HtmlChartResponsiveLayout.Adaptive;
             options.Adaptive.NarrowWidth = 380; options.Adaptive.NarrowHeight = 420; options.Adaptive.Breakpoint = 600;
             options.Toolbar = HtmlChartToolbarLayout.Compact; options.Tooltip.PinOnSelect = false;
@@ -95,7 +95,7 @@ public sealed class HtmlChartHostingOptionsTests {
     [InlineData(360, 0, 640)]
     [InlineData(360, 360, 0)]
     public void AdaptivePreparationRejectsNonPositiveDrawingAndBreakpoint(int width, int height, int breakpoint) {
-        var chart = Chart.Create().AddLine("Measurements", new[] { new ChartPoint(0, 1) });
+        var chart = new Chart().Line("Measurements", new[] { new ChartPoint(0, 1) });
         Assert.Throws<ArgumentOutOfRangeException>(() => new HtmlInteractiveChartRenderer().PrepareSection(chart, configure: options => {
             options.ResponsiveLayout = HtmlChartResponsiveLayout.Adaptive;
             options.Adaptive.NarrowWidth = width; options.Adaptive.NarrowHeight = height; options.Adaptive.Breakpoint = breakpoint;

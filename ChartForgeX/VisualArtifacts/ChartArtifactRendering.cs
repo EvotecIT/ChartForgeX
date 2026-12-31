@@ -19,7 +19,7 @@ public static partial class ChartArtifactRendering {
     /// <returns>A visual artifact envelope backed by the chart model.</returns>
     public static VisualArtifact ToVisualArtifact(this Chart chart, string? id = null, VisualArtifactKind kind = VisualArtifactKind.Chart, VisualArtifactSourceLanguage sourceLanguage = VisualArtifactSourceLanguage.Native) {
         if (chart == null) throw new ArgumentNullException(nameof(chart));
-        var artifact = VisualArtifact.Create(string.IsNullOrWhiteSpace(id) ? "chart" : id!.Trim(), kind, chart);
+        var artifact = new VisualArtifact(string.IsNullOrWhiteSpace(id) ? "chart" : id!.Trim(), kind, chart);
         artifact.SourceLanguage = sourceLanguage;
         artifact.Title = chart.Title ?? string.Empty;
         artifact.Subtitle = chart.Subtitle ?? string.Empty;

@@ -16,7 +16,7 @@ public sealed class InteractiveKeyboardMixedTargetsBrowserTests {
     [InlineData(true)]
     public async Task MixedCartesianAnnotationsAreReachableWithinOneDataTabStop(bool compactDark) {
         if (!Enabled) return;
-        var html = MixedChart(compactDark).ToInteractiveHtmlPage()
+        var html = MixedChart(compactDark).ToInteractiveHtml()
             .Replace("<main ", "<button id='before-chart'>Before chart</button><main ", StringComparison.Ordinal)
             .Replace("</main>", "</main><button id='after-chart'>After chart</button>", StringComparison.Ordinal);
         await using var session = await OpenAsync(html, compactDark ? 390 : 700, compactDark ? 620 : 550);
@@ -66,8 +66,8 @@ public sealed class InteractiveKeyboardMixedTargetsBrowserTests {
     [BrowserFact]
     public async Task StandaloneAnnotationsUseSequentialArrowsAndHomeEndWithinOneComponent() {
         if (!Enabled) return;
-        var chart = Frame(false).AddHorizontalLine(6, "Warning threshold").AddVerticalLine(2, "Review window");
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage());
+        var chart = Frame(false).HorizontalLine(6, "Warning threshold").VerticalLine(2, "Review window");
+        await using var session = await OpenAsync(chart.ToInteractiveHtml());
         var page = session.Page;
         Assert.Equal(1, await page.Locator(DataStop).CountAsync());
         Assert.Equal(0, await page.Locator(LegendStop).CountAsync());
@@ -90,7 +90,7 @@ public sealed class InteractiveKeyboardMixedTargetsBrowserTests {
     [BrowserFact]
     public async Task MutingCartesianDataRecoversToAnnotationsAndUnmuteRestoresCrossGroupTraversal() {
         if (!Enabled) return;
-        await using var session = await OpenAsync(MixedChart(true).ToInteractiveHtmlPage());
+        await using var session = await OpenAsync(MixedChart(true).ToInteractiveHtml());
         var page = session.Page;
         await page.Locator(Point(1, 1)).FocusAsync();
         await ActivateLegendAsync(page, 0);
@@ -119,7 +119,7 @@ public sealed class InteractiveKeyboardMixedTargetsBrowserTests {
     [BrowserFact]
     public async Task SingleCartesianSeriesKeepsVerticalArrowsWithinItsCurrentObservation() {
         if (!Enabled) return;
-        await using var session = await OpenAsync(Frame(false).AddLine("Actual", ChartPoints.FromValues(3, 5, 7)).ToInteractiveHtmlPage());
+        await using var session = await OpenAsync(Frame(false).Line("Actual", ChartPoints.FromValues(3, 5, 7)).ToInteractiveHtml());
         var page = session.Page;
         await page.Locator(Point(0, 1)).FocusAsync();
         await page.Keyboard.PressAsync("ArrowDown");
@@ -131,11 +131,11 @@ public sealed class InteractiveKeyboardMixedTargetsBrowserTests {
     }
 
     private static Chart MixedChart(bool dark) => Frame(dark)
-        .AddLine("Actual", ChartPoints.FromValues(3, 5, 7))
-        .AddLine("Target", ChartPoints.FromValues(4, 6, 8))
-        .AddHorizontalLine(6, "Warning threshold").AddVerticalLine(2, "Review window");
+        .Line("Actual", ChartPoints.FromValues(3, 5, 7))
+        .Line("Target", ChartPoints.FromValues(4, 6, 8))
+        .HorizontalLine(6, "Warning threshold").VerticalLine(2, "Review window");
 
-    private static Chart Frame(bool dark) => Chart.Create().Size(596, 420).Title("Observed values with reference guides")
+    private static Chart Frame(bool dark) => new Chart().Size(596, 420).Title("Observed values with reference guides")
         .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
         .XLabels("A", "B", "C").XAxis(x => x.Bounds(1, 3)).YAxis(y => y.Bounds(0, 10));
 

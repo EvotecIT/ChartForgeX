@@ -156,7 +156,7 @@ public sealed class MermaidConfigurationBoundaryTests {
         if (!InteractiveChartBrowser.Enabled) return;
         var rendered = MermaidRenderer.Render("%%{init: {'fontFamily': 'Arial;position:fixed;background-color:rgb(1,2,3)'}}%%\n" + body);
         Assert.Empty(rendered.Diagnostics);
-        await using var session = await InteractiveChartBrowser.OpenAsync(rendered.Artifact!.ToHtmlPage(), 640, 460);
+        await using var session = await InteractiveChartBrowser.OpenAsync(rendered.Artifact!.ToHtml(), 640, 460);
         Assert.Equal("static", await session.Page.EvaluateAsync<string>("() => getComputedStyle(document.body).position"));
         Assert.NotEqual("rgb(1, 2, 3)", await session.Page.EvaluateAsync<string>("() => getComputedStyle(document.body).backgroundColor"));
         Assert.Equal(0, await session.Page.Locator("script").CountAsync());

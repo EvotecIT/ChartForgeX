@@ -9,15 +9,15 @@ namespace ChartForgeX.Tests;
 
 internal static partial class SmokeTests {
     private static void RasterFormatsIncludeCommonWebExports() {
-        Assert(RasterImageFormat.Png.GetFileExtension() == ".png", "Generic raster format metadata should include PNG.");
-        Assert(RasterImageFormat.Jpeg.GetMimeType() == "image/jpeg", "Generic raster format metadata should include JPEG.");
-        Assert(RasterImageFormatExtensions.TryFromFileExtension("wallpaper.jpeg", out var jpeg) && jpeg == RasterImageFormat.Jpeg, "JPEG extension inference should support .jpeg paths.");
-        Assert(RasterImageFormatExtensions.TryFromFileExtension(".png", out var png) && png == RasterImageFormat.Png, "PNG extension inference should support direct extension values.");
+        Assert(OutputFormat.Png.GetFileExtension() == ".png", "Generic raster format metadata should include PNG.");
+        Assert(OutputFormat.Jpeg.GetMediaType() == "image/jpeg", "Generic raster format metadata should include JPEG.");
+        Assert(OutputFormatExtensions.TryFromFileExtension("wallpaper.jpeg", out var jpeg) && jpeg == OutputFormat.Jpeg, "JPEG extension inference should support .jpeg paths.");
+        Assert(OutputFormatExtensions.TryFromFileExtension(".png", out var png) && png == OutputFormat.Png, "PNG extension inference should support direct extension values.");
     }
 
     private static void JpegWriterRoundTripsReadablePixels() {
         var image = GradientImage(24, 18);
-        var jpeg = image.ToJpeg(new RasterImageOptions { JpegQuality = 92, Background = ChartColors.White });
+        var jpeg = image.Render(OutputFormat.Jpeg, new RasterImageOptions { JpegQuality = 92, Background = ChartColors.White }).ToBytes();
         Assert(jpeg.Length > 128 && jpeg[0] == 0xFF && jpeg[1] == 0xD8 && jpeg[jpeg.Length - 2] == 0xFF && jpeg[jpeg.Length - 1] == 0xD9, "JPEG writer should emit a complete baseline JPEG stream.");
 
         var decoded = RasterImageDecoder.Decode(jpeg);
@@ -80,7 +80,7 @@ internal static partial class SmokeTests {
             .StrokeRectangle(1, 1, 16, 10, ChartColors.Red, 2)
             .DrawText(3, 3, 12, "G", 8, ChartColors.White, emphasized: true);
 
-        var gif = composition.ToRgbaImage().ToGif();
+        var gif = composition.ToRgbaImage().Render(OutputFormat.Gif).ToBytes();
         Assert(IsGif(gif), "Composed image output should encode GIF bytes through Stories.");
         var decoded = RasterImageDecoder.Decode(gif);
         Assert(decoded.Width == 18 && decoded.Height == 12, "Stories GIF encoding should preserve the composition artboard dimensions.");
@@ -95,13 +95,13 @@ internal static partial class SmokeTests {
         Assert(!ImageComposition.TryFromBytes(new byte[] { 1, 2, 3, 4 }, out var invalid) && invalid == null, "ImageComposition.TryFromBytes should reject unsupported image data without throwing.");
 
         using var stream = new MemoryStream();
-        loadedComposition.Write(stream, RasterImageFormat.Png, new RasterImageOptions { PngCompressionLevel = 0 });
+        loadedComposition.Save(stream, OutputFormat.Png, new RasterImageOptions { PngCompressionLevel = 0 });
         Assert(stream.ToArray().Length > 64 && stream.ToArray()[0] == 137, "ImageComposition.Write should support explicit stream raster output.");
 
         var explicitPath = Path.Combine(Path.GetTempPath(), "chartforgex-composition-explicit-" + Guid.NewGuid().ToString("N") + ".ignored");
         var sourcePath = Path.Combine(Path.GetTempPath(), "chartforgex-composition-source-" + Guid.NewGuid().ToString("N") + ".png");
         try {
-            loadedComposition.Save(explicitPath, RasterImageFormat.Png);
+            loadedComposition.Save(explicitPath, OutputFormat.Png);
             AssertPngHeader(File.ReadAllBytes(explicitPath));
 
             File.WriteAllBytes(sourcePath, sourcePng);
@@ -136,17 +136,17 @@ internal static partial class SmokeTests {
         }
         Assert(filled >= sampled * 0.6, "Screenshot-style annotation should render a filled callout box.");
 
-        Assert(IsGif(composition.ToRgbaImage().ToGif()), "Screenshot-style annotation should export GIF bytes through Stories.");
+        Assert(IsGif(composition.ToRgbaImage().Render(OutputFormat.Gif).ToBytes()), "Screenshot-style annotation should export GIF bytes through Stories.");
         Assert(composition.ToPng(new RasterImageOptions { PngCompressionLevel = 9 }).Length > 64, "Screenshot-style annotation should export PNG bytes.");
-        Assert(composition.ToJpeg(new RasterImageOptions { JpegQuality = 86, Background = ChartColors.White }).Length > 128, "Screenshot-style annotation should export JPEG bytes.");
-        Assert(composition.ToRasterImage(RasterImageFormat.Bmp).Length > 128, "Screenshot-style annotation should export BMP bytes.");
+        Assert(composition.Render(OutputFormat.Jpeg, new RasterImageOptions { JpegQuality = 86, Background = ChartColors.White }).ToBytes().Length > 128, "Screenshot-style annotation should export JPEG bytes.");
+        Assert(composition.Render(OutputFormat.Bmp).ToBytes().Length > 128, "Screenshot-style annotation should export BMP bytes.");
     }
 
     private static void VisualCanvasTileFitRepeatsAcrossSvgAndPng() {
         var tile = SolidImage(4, 4, 240, 20, 40, 255);
-        var canvas = VisualCanvas.Create(12, 4)
+        var canvas = new VisualCanvas(12, 4)
             .BackdropStyle(VisualCanvasBackdropStyle.Transparent)
-            .AddRasterImage(0, 0, 12, 4, tile, VisualCanvasImageFit.Tile);
+            .Image(tile, 0, 0, 12, 4, fit: VisualCanvasImageFit.Tile);
 
         var svg = canvas.ToSvg();
         Assert(svg.Contains("<pattern", StringComparison.Ordinal) && svg.Contains("visual-canvas-image", StringComparison.Ordinal), "SVG visual canvas tile fit should emit a reusable image pattern.");
@@ -157,10 +157,10 @@ internal static partial class SmokeTests {
 
     private static void VisualCanvasImageIdsStayDeterministicForFixedScope() {
         var tile = SolidImage(4, 4, 240, 20, 40, 255);
-        var canvas = VisualCanvas.Create(12, 8)
+        var canvas = new VisualCanvas(12, 8)
             .BackdropStyle(VisualCanvasBackdropStyle.Transparent)
-            .AddRasterImage(0, 0, 12, 4, tile, VisualCanvasImageFit.Tile)
-            .AddRasterImage(2, 4, 6, 4, tile, VisualCanvasImageFit.Center);
+            .Image(tile, 0, 0, 12, 4, fit: VisualCanvasImageFit.Tile)
+            .Image(tile, 2, 4, 6, 4, fit: VisualCanvasImageFit.Center);
 
         var first = canvas.ToSvg("fixed-scope");
         var second = canvas.ToSvg("fixed-scope");

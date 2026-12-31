@@ -12,8 +12,8 @@ namespace ChartForgeX.Tests;
 public sealed class TopologyNoteRoutingViewportTests {
     [Theory] [InlineData(false)] [InlineData(true)]
     public void GroupTargetNotesRetainTheirActualProjectedRoutingDomainAndRecomputeAfterEdits(bool left) {
-        var chart=TopologyChart.Create().Id("group-note-routing").Title("").Viewport(new TopologyViewport(320, 240, 24)).LayoutMode(TopologyLayoutMode.Manual)
-            .AddGroup("group","Group",100,100,900,500);
+        var chart=new TopologyChart().Id("group-note-routing").Title("").Viewport(new TopologyViewport(320, 240, 24)).LayoutMode(TopologyLayoutMode.Manual)
+            .Group("group", "Group", 100, 100, 900, 500);
         chart.Theme=VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family);
         chart.Groups[0].ShowLabel=false;
         chart.Annotations.Add(new TopologyAnnotation("note","Group note","group",left?TopologyAnnotationSide.Left:TopologyAnnotationSide.Right));
@@ -36,8 +36,8 @@ public sealed class TopologyNoteRoutingViewportTests {
 
     [Fact]
     public void MalformedOrDetachedRoutingViewportsFailThroughTheExistingPortableBoundary() {
-        var chart=TopologyChart.Create().Id("invalid-note-domain").Title("").Viewport(new TopologyViewport(640, 400, 24))
-            .AddNode("node","Node",100,100,width:150,height:80);
+        var chart=new TopologyChart().Id("invalid-note-domain").Title("").Viewport(new TopologyViewport(640, 400, 24))
+            .Node("node", "Node", 100, 100, n => n.Width(150).Height(80));
         chart.Annotations.Add(new TopologyAnnotation("note","Note","node"));
         var saved=chart.Prepare(new TopologyRenderOptions{IncludeLegend=false,FitContentToViewport=true}).ToInterchangeEnvelope();
         saved.Annotations[0].TopologyDefaultUnits=2;
@@ -62,9 +62,9 @@ public sealed class TopologyNoteRoutingViewportTests {
     }
     [Theory] [InlineData(false)] [InlineData(true)]
     public void ActualSmallTitledAndLegendRoutingKeepsTheLegacyConstantClampDomain(bool legend) {
-        var chart=TopologyChart.Create().Id("constant-router-domain").Title("Actual heading").Subtitle("Actual subtitle").Viewport(new TopologyViewport(90, 90, 24))
-            .AddNode("from","From",25,25,width:10,height:10).AddNode("to","To",45,45,width:10,height:10)
-            .AddEdge("edge","from","to",routing:TopologyEdgeRouting.ObstacleAvoidingOrthogonal);
+        var chart=new TopologyChart().Id("constant-router-domain").Title("Actual heading").Subtitle("Actual subtitle").Viewport(new TopologyViewport(90, 90, 24))
+            .Node("from", "From", 25, 25, n => n.Width(10).Height(10)).Node("to", "To", 45, 45, n => n.Width(10).Height(10))
+            .Edge("edge", "from", "to", n => n.Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal));
         chart.Legend=legend?TopologyLegend.Default():null;
         var maximum=chart.Viewport.Height-chart.Viewport.Padding-TopologyRenderPrimitives.LegendReservedHeight(chart.Legend,chart.Viewport);
         var domain=TopologyEdgeRouter.RoutingViewport(chart);var edge=chart.Edges[0];edge.SourcePort=TopologyEdgePort.Top;edge.TargetPort=TopologyEdgePort.Top;

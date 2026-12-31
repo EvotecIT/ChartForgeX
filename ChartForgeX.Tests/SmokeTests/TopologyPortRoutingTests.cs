@@ -6,17 +6,17 @@ namespace ChartForgeX.Tests;
 
 internal static partial class SmokeTests {
     private static void TopologyPortSpreadingPreservesOrthogonalEndpointLegs() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("orthogonal-port-fan")
             .Viewport(new TopologyViewport(420, 300, 20))
             .Legend((TopologyLegend?)null)
-            .AddNode("hub", "Hub", 180, 52, TopologyNodeKind.Hub, TopologyHealthStatus.Healthy, width: 60, height: 44, symbol: "H")
-            .AddNode("left", "Left", 92, 196, TopologyNodeKind.Server, TopologyHealthStatus.Healthy, width: 54, height: 40, symbol: "DC")
-            .AddNode("middle", "Middle", 183, 196, TopologyNodeKind.Server, TopologyHealthStatus.Warning, width: 54, height: 40, symbol: "DC")
-            .AddNode("right", "Right", 274, 196, TopologyNodeKind.Server, TopologyHealthStatus.Critical, width: 54, height: 40, symbol: "DC")
-            .AddEdge("hub-left", "hub", "left", "105 ms", TopologyEdgeKind.Replication, TopologyHealthStatus.Healthy, VisualLinkDirection.Forward, TopologyEdgeRouting.Orthogonal)
-            .AddEdge("hub-middle", "hub", "middle", "112 ms", TopologyEdgeKind.Replication, TopologyHealthStatus.Warning, VisualLinkDirection.Forward, TopologyEdgeRouting.Orthogonal)
-            .AddEdge("hub-right", "hub", "right", "142 ms", TopologyEdgeKind.Replication, TopologyHealthStatus.Critical, VisualLinkDirection.Forward, TopologyEdgeRouting.Orthogonal)
+            .Node("hub", "Hub", 180, 52, n => n.Kind(TopologyNodeKind.Hub).Status(TopologyHealthStatus.Healthy).Width(60).Height(44).Symbol("H"))
+            .Node("left", "Left", 92, 196, n => n.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Healthy).Width(54).Height(40).Symbol("DC"))
+            .Node("middle", "Middle", 183, 196, n => n.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Warning).Width(54).Height(40).Symbol("DC"))
+            .Node("right", "Right", 274, 196, n => n.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Critical).Width(54).Height(40).Symbol("DC"))
+            .Edge("hub-left", "hub", "left", "105 ms", n => n.Kind(TopologyEdgeKind.Replication).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.Orthogonal))
+            .Edge("hub-middle", "hub", "middle", "112 ms", n => n.Kind(TopologyEdgeKind.Replication).Status(TopologyHealthStatus.Warning).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.Orthogonal))
+            .Edge("hub-right", "hub", "right", "142 ms", n => n.Kind(TopologyEdgeKind.Replication).Status(TopologyHealthStatus.Critical).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.Orthogonal))
             .UpdateEdge("hub-left", e => e.SourcePort(TopologyEdgePort.Bottom).TargetPort(TopologyEdgePort.Top))
             .UpdateEdge("hub-middle", e => e.SourcePort(TopologyEdgePort.Bottom).TargetPort(TopologyEdgePort.Top))
             .UpdateEdge("hub-right", e => e.SourcePort(TopologyEdgePort.Bottom).TargetPort(TopologyEdgePort.Top));

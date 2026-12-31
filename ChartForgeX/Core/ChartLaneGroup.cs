@@ -6,7 +6,7 @@ namespace ChartForgeX.Core;
 /// Describes one level of a nested lane hierarchy for state timelines and Gantt lanes, such as a site, a service
 /// under that site, or a host role under that service. A lane joins the group whose <see cref="Id"/> it passes as
 /// its <c>group</c> and is listed under every ancestor of that group. Register groups through
-/// <see cref="Chart.AddLaneGroup(string, string, string, bool)"/>.
+/// <see cref="Chart.LaneGroup(string, string, string, bool)"/>.
 /// </summary>
 public sealed class ChartLaneGroup {
     /// <summary>Initializes a lane group.</summary>

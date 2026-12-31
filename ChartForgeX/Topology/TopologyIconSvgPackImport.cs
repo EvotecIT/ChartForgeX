@@ -193,12 +193,12 @@ public static partial class TopologyIconSvgPackImporter {
                     DisplayMode = TopologyNodeDisplayMode.Tile,
                     Symbol = SymbolFromLabel(Path.GetFileNameWithoutExtension(path)),
                     Artwork = TopologyIconArtwork.InlineSvg(PrefixSvgIds(imported.SvgBody, pack.Id, id), imported.ViewBox)
-                }.AddTags(TagsFor(relativePath, category).ToArray())
+                }.Tags(TagsFor(relativePath, category).ToArray())
                     .Metadata("source.path", relativePath)
                     .Metadata("source.fileName", Path.GetFileName(path))
                     .Metadata("source.viewBox", imported.ViewBox);
                 if (!string.IsNullOrWhiteSpace(options.SourceRevision)) icon.Metadata("source.revision", options.SourceRevision!);
-                pack.AddIcon(icon);
+                pack.Icon(icon);
                 files.Add(new TopologyIconSvgPackImportFile(path, relativePath, id, category, imported: true, null));
             } catch (Exception exception) when (exception is XmlException || exception is InvalidOperationException || exception is ArgumentException) {
                 files.Add(new TopologyIconSvgPackImportFile(path, relativePath, null, category, imported: false, exception.Message));
@@ -216,7 +216,7 @@ public static partial class TopologyIconSvgPackImporter {
         var id = string.IsNullOrWhiteSpace(options.PackId) ? StableToken(sourceName) : StableToken(options.PackId!);
         var label = string.IsNullOrWhiteSpace(options.PackLabel) ? Humanize(sourceName) : options.PackLabel!.Trim();
         var pack = new TopologyIconPack(id, label, options.Vendor, options.Version)
-            .AddTags("svg", "imported", "stencil")
+            .Tags("svg", "imported", "stencil")
             .Metadata("import.kind", "svg-folder")
             .Metadata("import.sourceDirectory", root);
         AddOptional(pack, "source.url", options.SourceUrl);

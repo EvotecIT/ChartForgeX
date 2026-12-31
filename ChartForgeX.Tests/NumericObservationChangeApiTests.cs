@@ -11,7 +11,7 @@ public sealed class NumericObservationChangeApiTests {
     [Fact]
     public void GenericPointPayloadCapturesCompleteValuesAndKeepsPreparedOutputDetached() {
         var series = Series().PointLabel(1, "Retained observation");
-        var chart = Chart.Create().Size(640, 360).AddSeries(series);
+        var chart = new Chart().Size(640, 360).Series(series);
         var prepared = Prepare(chart);
         var originalSvg = prepared.ToSvg();
         var originalPng = prepared.ToPng();
@@ -42,7 +42,7 @@ public sealed class NumericObservationChangeApiTests {
     [InlineData(true)]
     public void SinglePassGenericBatchFinishesDisposalBeforeInstallingAnyChanges(bool cancelOnDisposal) {
         var series = Series().PointLabel(1, "Stable");
-        var chart = Chart.Create().AddSeries(series);
+        var chart = new Chart().Series(series);
         var originalSvg = Prepare(chart).ToSvg();
         using var cancellation = new CancellationTokenSource();
         var enumerations = 0;

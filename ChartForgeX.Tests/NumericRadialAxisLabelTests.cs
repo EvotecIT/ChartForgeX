@@ -66,10 +66,10 @@ public sealed class NumericRadialAxisLabelTests {
     }
 
     internal static Chart DualAxes(int width, bool reversed, int minimum = 0) {
-        var chart = Chart.Create().Size(width, width == 360 ? 360 : 440).ShowHeader(false).Legend(false).DataLabels(false)
+        var chart = new Chart().Size(width, width == 360 ? 360 : 440).ShowHeader(false).Legend(false).DataLabels(false)
             .XLabels("North", "South", "East").RadialGeometry(new(-75, 195, .2, .25, .1))
-            .AddRadialBar("Count", new[] { new ChartPoint(1, minimum + 60), new ChartPoint(2, minimum + 70), new ChartPoint(3, minimum + 80) })
-            .AddRadialBar("Rate", new[] { new ChartPoint(1, (minimum + 50) / 10d), new ChartPoint(2, (minimum + 65) / 10d), new ChartPoint(3, (minimum + 75) / 10d) });
+            .RadialBar("Count", new[] { new ChartPoint(1, minimum + 60), new ChartPoint(2, minimum + 70), new ChartPoint(3, minimum + 80) })
+            .RadialBar("Rate", new[] { new ChartPoint(1, (minimum + 50) / 10d), new ChartPoint(2, (minimum + 65) / 10d), new ChartPoint(3, (minimum + 75) / 10d) });
         chart.Series[1].SecondaryAxis();
         chart.Options.YAxis.Bounds(minimum, minimum + 100).Reversed(reversed);
         chart.Options.SecondaryYAxis.Bounds(minimum / 10d, (minimum + 100) / 10d).Reversed(reversed);
@@ -82,9 +82,9 @@ public sealed class NumericRadialAxisLabelTests {
     }
 
     internal static Chart Categories(int start, int width, bool reversed) {
-        var chart = Chart.Create().Size(width, width == 360 ? 360 : 440).ShowHeader(false).Legend(false).DataLabels(false).ShowGrid(false)
+        var chart = new Chart().Size(width, width == 360 ? 360 : 440).ShowHeader(false).Legend(false).DataLabels(false).ShowGrid(false)
             .XLabels("North", "South", "East").YAxis(y => y.Bounds(0, 100)).RadialGeometry(new(start, start + 270, .1, .25, .1))
-            .AddRadialBar("Observed", new[] { new ChartPoint(1, 80), new ChartPoint(2, 70), new ChartPoint(3, 60) });
+            .RadialBar("Observed", new[] { new ChartPoint(1, 80), new ChartPoint(2, 70), new ChartPoint(3, 60) });
         chart.Options.YAxis.Visible = false; chart.Options.XAxis.Reversed(reversed);
         return chart;
     }

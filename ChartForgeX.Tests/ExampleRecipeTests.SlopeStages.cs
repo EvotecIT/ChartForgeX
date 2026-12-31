@@ -22,7 +22,7 @@ public sealed partial class ExampleRecipeTests {
         Assert.Contains(selection, ExampleRecipes.StandaloneFamilySelections());
         var source = Source(selection.Recipe, variant);
         Assert.Equal(nameof(SlopeStagesRecipe), selection.Recipe.Factory);
-        Assert.Contains("public static class SlopeStagesRecipe", source); Assert.Contains(".AddSlope(\"Standard\"", source);
+        Assert.Contains("public static class SlopeStagesRecipe", source); Assert.Contains(".Slope(\"Standard\"", source);
         Assert.Equal(1, source.Split("public static class ", StringSplitOptions.None).Length - 1);
         Assert.DoesNotContain("ChartForgeX.Examples", source); Assert.DoesNotContain("{{", source);
         var chart = Assert.IsType<Chart>(selection.Recipe.Create(variant, mode)); Assert.Equal(mode, chart.Options.ThemeMode); Assert.Equal(2, chart.Series.Count);

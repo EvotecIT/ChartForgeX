@@ -36,10 +36,8 @@ public sealed class RailroadDiagramBlock : VisualBlock<RailroadDiagramBlock> {
     public ChartColor? LineColor { get; set; }
     /// <summary>Gets a concise accessible grammar name.</summary>
     public override string AccessibleName => Options.Accessibility.Name ?? (Title.Length == 0 ? "Railroad grammar" : Title);
-    /// <summary>Creates an empty grammar diagram.</summary>
-    public static RailroadDiagramBlock Create() => new();
     /// <summary>Adds a rule without expanding references or repeat counts.</summary>
-    public RailroadDiagramBlock AddRule(string id, RailroadExpression expression, string? label = null) { _rules.Add(new RailroadRule(id, label ?? id, expression)); return this; }
+    public RailroadDiagramBlock Rule(string id, RailroadExpression expression, string? label = null) { _rules.Add(new RailroadRule(id, label ?? id, expression)); return this; }
     /// <summary>Measures the complete natural frame before any raster allocation.</summary>
     public ChartSize MeasureNaturalSize() => VisualBlockRendering.RailroadLayout(this).Size;
     /// <summary>Sets the complete natural frame, retaining optional minimum dimensions.</summary>

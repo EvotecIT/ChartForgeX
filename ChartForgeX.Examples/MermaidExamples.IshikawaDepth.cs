@@ -16,9 +16,9 @@ internal static partial class MermaidExamples {
                 var block = IshikawaDepthRecipe.Create(variant, mode).Theme(VisualTheme.Graphite().WithFontFamily(ExampleTypography.FontFamily)).ThemeMode(mode)
                     .NaturalSize(variant == "compact" ? 390 : 1100, 520);
                 var name = "native-ishikawa-depth-" + variant + "-" + mode.ToString().ToLowerInvariant();
-                block.SaveSvg(Path.Combine(output, name + ".svg")); block.SavePng(Path.Combine(output, name + ".png"));
-                var artifact = VisualArtifact.Create(name, VisualArtifactKind.VisualBlock, block); artifact.HtmlSizing = VisualArtifactHtmlSizing.PreserveSize;
-                File.WriteAllText(Path.Combine(output, name + ".html"), artifact.ToHtmlPage().Replace("</head>", ExampleTypography.EmbeddedStyle + "</head>", StringComparison.Ordinal));
+                block.Save(Path.Combine(output, name + ".svg")); block.Save(Path.Combine(output, name + ".png"));
+                var artifact = new VisualArtifact(name, VisualArtifactKind.VisualBlock, block); artifact.HtmlSizing = VisualArtifactHtmlSizing.PreserveSize;
+                File.WriteAllText(Path.Combine(output, name + ".html"), artifact.ToHtml().Replace("</head>", ExampleTypography.EmbeddedStyle + "</head>", StringComparison.Ordinal));
                 File.WriteAllText(Path.Combine(output, name + ".csharp.txt"), ExampleRecipeSource.EmitIshikawa(variant, mode));
                 File.WriteAllText(Path.Combine(output, name + ".gallery.csharp.txt"), ExampleRecipeSource.EmitIshikawa(variant, mode, galleryTypography: true));
             }

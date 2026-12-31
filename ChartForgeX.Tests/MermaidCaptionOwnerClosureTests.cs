@@ -20,14 +20,14 @@ public sealed class MermaidCaptionOwnerClosureTests {
     [InlineData(80, 108, false)]
     [InlineData(80, 108, true)]
     public async Task ActorPaintRetainsTheCanonicalAttachmentAndCaptionGeometry(int width, int height, bool compact) {
-        var chart = TopologyChart.Create().Id("actor-canonical-geometry").Viewport(new TopologyViewport(420, 280, 16))
-            .AddNode("actor", "API", 80, 70, width: width, height: height)
-            .AddNode("target", "UI", 280, 90, width: 80, height: 48)
-            .AddEdge("association", "actor", "target");
+        var chart = new TopologyChart().Id("actor-canonical-geometry").Viewport(new TopologyViewport(420, 280, 16))
+            .Node("actor", "API", 80, 70, nodeOptions => nodeOptions.Width(width).Height(height))
+            .Node("target", "UI", 280, 90, nodeOptions => nodeOptions.Width(80).Height(48))
+            .Edge("association", "actor", "target");
         var actor = chart.Nodes[0]; actor.Shape = TopologyNodeShape.Actor;
-        chart.UpdateNode("target", n => n.DisplayMode(TopologyNodeDisplayMode.Tile).Badge(null));
+        chart.UpdateNode("target", n => n.DisplayMode(TopologyNodeDisplayMode.Tile).Badge((string?)null));
         actor.PreserveDisplayModeSize = !compact;
-        if (compact) chart.UpdateNode("actor", n => n.DisplayMode(TopologyNodeDisplayMode.CompactCard).Badge(null));
+        if (compact) chart.UpdateNode("actor", n => n.DisplayMode(TopologyNodeDisplayMode.CompactCard).Badge((string?)null));
         foreach (var node in chart.Nodes) node.ShowStatusBadge = false;
         chart.Edges[0].SourcePort = TopologyEdgePort.Right;
         var svg = chart.ToSvg(new TopologyRenderOptions { IncludeLegend = false });
@@ -80,9 +80,9 @@ public sealed class MermaidCaptionOwnerClosureTests {
     [InlineData(true, true, 960)]
     public async Task MaximumFontKeepsLabelFreeEndpointMarkersInsideContent(bool graphite, bool branches, int width) {
         var theme = VisualTheme.Graphite().WithFontFamily("Arial"); theme = theme.Configure(builder => { builder.Typography = new VisualTypography(family: builder.Typography.Family, titleSize: builder.Typography.TitleSize, subtitleSize: builder.Typography.SubtitleSize, axisSize: builder.Typography.AxisSize, legendSize: builder.Typography.LegendSize, dataLabelSize: 256, axisTitleSize: builder.Typography.AxisTitleSize, scalarValueSize: builder.Typography.ScalarValueSize, centerValueSize: builder.Typography.CenterValueSize, monospaceFamily: builder.Typography.MonospaceFamily); });
-        var block = GitGraphBlock.Create().Size(width, 460).Theme(theme).ShowCard(false).ShowCommitLabels(false)
-            .AddBranch("main").AddCommit("base", "main")
-            .AddCommit("pick", "main", new[] { "base" }, GitGraphCommitType.CherryPick, sourceCommitId: "base");
+        var block = new GitGraphBlock().Size(width, 460).Theme(theme).ShowCard(false).ShowCommitLabels(false)
+            .Branch("main").Commit("base", "main")
+            .Commit("pick", "main", new[] { "base" }, GitGraphCommitType.CherryPick, sourceCommitId: "base");
         block.ShowBranchLabels = branches;
         var svg = block.ToSvg(); var png = block.ToPng();
         var circles = XDocument.Parse(svg).Descendants().Where(e => (string?)e.Attribute("data-cfx-role") == "git-commit").ToArray();

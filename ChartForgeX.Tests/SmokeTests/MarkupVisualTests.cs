@@ -270,7 +270,7 @@ note rightOf api ""Accepted""
         Assert(result.Artifacts[0].SourceLanguage == VisualArtifactSourceLanguage.ChartForgeX, "Native sequence markup should preserve ChartForgeX as the artifact source language.");
         Assert(result.Artifacts[0].SupportsExport(VisualArtifactExportFormat.Html), "Sequence visual artifacts should support standalone HTML export.");
         Assert(result.Artifacts[0].Metadata["render.model"] == nameof(SequenceArtifact), "Sequence visual artifacts should expose the sequence render model.");
-        Assert(result.Artifacts[0].ToHtmlPage().Contains("<!doctype html>", StringComparison.OrdinalIgnoreCase), "Sequence visual artifacts should render through deterministic standalone HTML output.");
+        Assert(result.Artifacts[0].ToHtml().Contains("<!doctype html>", StringComparison.OrdinalIgnoreCase), "Sequence visual artifacts should render through deterministic standalone HTML output.");
         Assert(result.Artifacts[0].ToSvg().Contains("data-cfx-role=\"sequence-message\"", StringComparison.Ordinal), "Sequence visual artifacts should render through deterministic sequence SVG output.");
     }
 

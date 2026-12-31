@@ -45,7 +45,7 @@ public sealed class MarkupSequenceParser {
     }
 
     private static MarkupParseResult<SequenceArtifact> ParseBlockCore(VisualMarkupBlock block, MarkupParseResult<SequenceArtifact> result) {
-        var sequence = SequenceArtifact.Create("sequence");
+        var sequence = new SequenceArtifact("sequence");
         result.Document = sequence;
         if (block.SchemaVersion != 1) Add(result, block.FenceLine, MarkupDiagnosticSeverity.Error, "ChartForgeX sequence markup requires schema version v1.");
         ApplyFenceAttributes(result, sequence, block);
@@ -207,7 +207,7 @@ public sealed class MarkupSequenceParser {
             if (section == "participants") {
                 var id = Required(row, "id");
                 var kind = row.TryGetValue("kind", out var kindValue) || row.TryGetValue("type", out kindValue) ? ParseParticipantKind(kindValue) : SequenceArtifactParticipantKind.Participant;
-                sequence.AddParticipant(id, Value(row, "label", Value(row, "name", id)), kind);
+                sequence.Participant(id, Value(row, "label", Value(row, "name", id)), kind);
                 return headers;
             }
 
@@ -222,7 +222,7 @@ public sealed class MarkupSequenceParser {
             }
 
             if (section == "blocks") {
-                sequence.AddBlock(ParseBlockKind(Value(row, "kind", Value(row, "type", "loop"))), Value(row, "text", Value(row, "label", string.Empty)), Int(row, "start", 0), Int(row, "end", 0));
+                sequence.Block(ParseBlockKind(Value(row, "kind", Value(row, "type", "loop"))), Value(row, "text", Value(row, "label", string.Empty)), Int(row, "start", 0), Int(row, "end", 0));
                 return headers;
             }
 
@@ -241,7 +241,7 @@ public sealed class MarkupSequenceParser {
         var attributeStart = label == id ? 2 : 3;
         var attributes = Attributes(tokens, attributeStart);
         var kind = attributes.TryGetValue("kind", out var kindValue) || attributes.TryGetValue("type", out kindValue) ? ParseParticipantKind(kindValue) : defaultKind;
-        sequence.AddParticipant(id, label, kind);
+        sequence.Participant(id, label, kind);
     }
 
     private static void ParseMessage(SequenceArtifact sequence, List<string> tokens) {
@@ -263,7 +263,7 @@ public sealed class MarkupSequenceParser {
     private static void AddMessage(SequenceArtifact sequence, string source, string target, string text, Dictionary<string, string> attributes) {
         var lineStyle = attributes.TryGetValue("style", out var style) || attributes.TryGetValue("line", out style) ? ParseLineStyle(style) : SequenceArtifactMessageLineStyle.Solid;
         var kind = attributes.TryGetValue("kind", out var kindToken) ? ParseMessageKind(kindToken) : SequenceArtifactMessageKind.Call;
-        sequence.AddMessage(source, target, text, lineStyle, kind);
+        sequence.Message(source, target, text, lineStyle, kind);
         var message = sequence.Messages[sequence.Messages.Count - 1];
         if (attributes.TryGetValue("activate", out var activate)) message.ActivatesTarget = VisualMarkupFenceOptions.ParseBoolean(activate, "activate");
         if (attributes.TryGetValue("deactivate", out var deactivate)) message.Deactivates = VisualMarkupFenceOptions.ParseBoolean(deactivate, "deactivate");
@@ -280,13 +280,13 @@ public sealed class MarkupSequenceParser {
 
     private static void AddNote(SequenceArtifact sequence, string placement, string participants, string text, int? stepIndex) {
         var ids = SplitIds(participants);
-        sequence.AddNote(ParseNotePlacement(placement), ids, text);
+        sequence.Note(ParseNotePlacement(placement), ids, text);
         if (stepIndex.HasValue) sequence.Notes[sequence.Notes.Count - 1].StepIndex = stepIndex.Value;
     }
 
     private static void ParseBlock(SequenceArtifact sequence, List<string> tokens) {
         RequireTokenCount(tokens, 5, "block");
-        sequence.AddBlock(ParseBlockKind(tokens[1]), tokens[2], int.Parse(tokens[3], CultureInfo.InvariantCulture), int.Parse(tokens[4], CultureInfo.InvariantCulture));
+        sequence.Block(ParseBlockKind(tokens[1]), tokens[2], int.Parse(tokens[3], CultureInfo.InvariantCulture), int.Parse(tokens[4], CultureInfo.InvariantCulture));
     }
 
     private static void ParseViewport(SequenceArtifact sequence, List<string> tokens) {

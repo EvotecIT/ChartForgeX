@@ -17,11 +17,11 @@ public sealed partial class StandaloneAdapterLifecycleBrowserTests {
     public async Task GraphPrintMaterializesTheCommittedSceneAndReleasesItsSnapshotWithoutChangingTheCamera(
         HtmlGraphRenderBackend backend, bool dark, int width) {
         if (!Enabled) return;
-        var graph = GraphScene.Create("graph-print", "Service map");
+        var graph = new GraphScene("graph-print", "Service map");
         graph.Subtitle = "Committed services and their relationships";
         for (var index = 0; index < 24; index++) {
             var position = index;
-            graph.AddNode("n" + index, "Service " + index, node => {
+            graph.Node("n" + index, "Service " + index, node => {
                 node.Fixed = true; node.X = position == 23 ? 1350 : 100 + position % 6 * 150;
                 node.Y = position == 23 ? 650 : 100 + position / 6 * 110; node.Size = 16;
                 if (position == 0) { node.Status = "HeAlThY"; node.BadgeText = "3"; node.SecondaryLabel = "Selected service"; }
@@ -30,7 +30,7 @@ public sealed partial class StandaloneAdapterLifecycleBrowserTests {
                 if (position == 1) node.Status = "CrItIcAl";
                 if (position == 1) { node.Style.BackgroundColor = "#16a34a"; node.Style.BorderColor = "#0f766e"; }
             });
-            if (index > 0) graph.AddEdge("e" + index, "n" + (index - 1), "n" + index, configure: edge => {
+            if (index > 0) graph.Edge("e" + index, "n" + (index - 1), "n" + index, configure: edge => {
                 edge.Directed = true;
                 if (position is 1 or 2) edge.Weight = 2;
                 if (position == 8) edge.Weight = 3;
@@ -47,7 +47,7 @@ public sealed partial class StandaloneAdapterLifecycleBrowserTests {
             graph.Options.LevelOfDetail.CanvasPreferredNodeThreshold = 1;
         }
         var consoleEntries = new ConcurrentQueue<object>();
-        await using var session = await OpenAsync(Instrument(graph.ToGraphExplorerHtmlPage(options => {
+        await using var session = await OpenAsync(Instrument(graph.ToGraphExplorerHtml(options => {
             options.RenderBackend = backend; options.ThemeMode = dark ? ThemeMode.Dark : ThemeMode.Light;
             options.PersistThemePreference = false; options.FillAvailableHeight = true;
         })).Replace("<head>", "<head><script>" + GraphPrintContextProbe + "</script>", StringComparison.Ordinal), width, 720,

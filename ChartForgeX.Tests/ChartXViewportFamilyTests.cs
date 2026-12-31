@@ -26,7 +26,7 @@ public sealed class ChartAxisWindowFamilyTests {
             : new ChartSeries(new ChartSeriesId("observations"), "Observations", kind, points);
         if (smooth) series.Smooth();
         for (var index = 0; index < 3; index++) series.ObservationId(index, new ChartObservationId("reading-" + index));
-        var chart = Chart.Create().Legend(false).XAxis(x => x.Scale(ChartScaleKind.Time).Bounds(first, first + 10)).AddSeries(series);
+        var chart = new Chart().Legend(false).XAxis(x => x.Scale(ChartScaleKind.Time).Bounds(first, first + 10)).Series(series);
         chart.Options.XAxis.Reversed = true;
         var context = new VisualRenderContext(new VisualLayoutOptions(new VisualSize(640, 380)), VisualTheme.Graphite());
         var full = chart.Prepare(context);
@@ -57,9 +57,9 @@ public sealed class ChartAxisWindowFamilyTests {
 
     [Fact]
     public void MixedSmoothAreaAndScatterKeepCrossingPaintWithoutInventingObservations() {
-        var chart = Chart.Create().Legend(false).Axes(false).ShowGrid(false).XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 10))
-            .AddArea("Area", new[] { new ChartPoint(0, 2), new ChartPoint(10, 8) })
-            .AddScatter("Readings", new[] { new ChartPoint(0, 3), new ChartPoint(10, 7) });
+        var chart = new Chart().Legend(false).Axes(false).ShowGrid(false).XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 10))
+            .Area("Area", new[] { new ChartPoint(0, 2), new ChartPoint(10, 8) })
+            .Scatter("Readings", new[] { new ChartPoint(0, 3), new ChartPoint(10, 7) });
         chart.Series[0].Smooth();
         var context = new VisualRenderContext(new VisualLayoutOptions(new VisualSize(420, 280)), VisualTheme.Graphite());
         var prepared = chart.Prepare(context, new ChartCartesianViewport(x: new ChartAxisWindow(4, 6)));

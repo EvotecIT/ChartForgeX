@@ -28,7 +28,7 @@ internal sealed class HtmlVisualStoryRenderer {
     /// <summary>Renders a complete dependency-free HTML document.</summary>
     public string RenderPage(VisualStory story) {
         if (story == null) throw new ArgumentNullException(nameof(story));
-        return story.Prepare().ToHtmlPage();
+        return story.Prepare().ToHtml();
     }
 
     internal string RenderPage(VisualStory story, string animatedSvg) {

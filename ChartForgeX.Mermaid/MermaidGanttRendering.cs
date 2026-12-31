@@ -17,7 +17,7 @@ public static class MermaidGanttRendering {
     public static Chart ToChart(this MermaidGanttDocument document, MermaidGanttRenderOptions? options = null) {
         if (document == null) throw new ArgumentNullException(nameof(document));
         options ??= new MermaidGanttRenderOptions();
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Title(ResolveTitle(document, options))
             .Subtitle(MermaidHeading.Subtitle(options.Subtitle))
             .Size(options.Width, options.Height);
@@ -31,9 +31,9 @@ public static class MermaidGanttRendering {
         foreach (var task in document.Tasks) {
             // The section is named once beside its band; the row keeps the task's own title.
             var name = task.Title;
-            if (task.IsVerticalMarker) chart.AddGanttMarker(name, task.Start, task.End);
-            else if (task.IsMilestone) chart.AddGanttMilestone(name, task.Start.AddTicks((task.End.Ticks - task.Start.Ticks) / 2));
-            else chart.AddGanttTask(name, task.Start, task.RenderEnd, task.Progress);
+            if (task.IsVerticalMarker) chart.GanttMarker(name, task.Start, task.End);
+            else if (task.IsMilestone) chart.GanttMilestone(name, task.Start.AddTicks((task.End.Ticks - task.Start.Ticks) / 2));
+            else chart.GanttTask(name, task.Start, task.RenderEnd, task.Progress);
             chart.Series[chart.Series.Count - 1].LaneGroup = string.IsNullOrWhiteSpace(task.Section) ? null : task.Section;
         }
         var ids = new Dictionary<string, int>(StringComparer.Ordinal);
@@ -45,10 +45,10 @@ public static class MermaidGanttRendering {
         }
         for (var index = 0; index < document.Tasks.Count; index++) {
             var task = document.Tasks[index];
-            if (task.DependencyIndex >= 0) chart.AddGanttDependency(chart.Series[task.DependencyIndex], chart.Series[index]);
+            if (task.DependencyIndex >= 0) chart.GanttDependency(chart.Series[task.DependencyIndex], chart.Series[index]);
             foreach (var id in task.DependencyIds) {
                 if (!ids.TryGetValue(id, out var predecessor)) throw new ArgumentException("Gantt dependency id '" + id + "' is not declared.", nameof(document));
-                chart.AddGanttDependency(chart.Series[predecessor], chart.Series[index]);
+                chart.GanttDependency(chart.Series[predecessor], chart.Series[index]);
             }
         }
 
@@ -73,7 +73,7 @@ public static class MermaidGanttRendering {
             var final = end.AddTicks(-1).Date;
             var label = "Excluded " + start.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
                 + (final > start ? " to " + final.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : string.Empty);
-            chart.AddAnnotation(new ChartAnnotation(ChartAnnotationKind.VerticalBand, start.ToOADate(), end.ToOADate(), label,
+            chart.Annotation(new ChartAnnotation(ChartAnnotationKind.VerticalBand, start.ToOADate(), end.ToOADate(), label,
                 color ?? ChartColor.Black, color.HasValue ? 1 : ExcludedDayOpacity, showLabel: false) { UsesThemeColor = !color.HasValue });
         }
     }

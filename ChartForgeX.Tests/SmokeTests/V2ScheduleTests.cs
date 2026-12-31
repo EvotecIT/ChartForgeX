@@ -26,8 +26,8 @@ public sealed class V2ScheduleTests {
 
     [Fact]
     public void StateLanesCoalesceAdjacentBucketsButPreserveGapProvenanceAndSummaries() {
-        var chart = Chart.Create().StateCategories(new ChartStateCategory("up", "Available", ChartColor.FromHex("#1d8a52")))
-            .AddStateTimelineLane("API", new[] { new ChartStateTimelineSegment(1, 2, "up"), new ChartStateTimelineSegment(2, 3, "up"), new ChartStateTimelineSegment(4, 5, "pending") }, "Production", "99%");
+        var chart = new Chart().StateCategories(new ChartStateCategory("up", "Available", ChartColor.FromHex("#1d8a52")))
+            .StateTimelineLane("API", new[] { new ChartStateTimelineSegment(1, 2, "up"), new ChartStateTimelineSegment(2, 3, "up"), new ChartStateTimelineSegment(4, 5, "pending") }, "Production", "99%");
         chart.Options.StateTimeline.SummaryHeader = "Availability";
         var prepared = chart.Prepare(Context()); var document = XDocument.Parse(prepared.ToSvg());
         var segments = ByRole(document, "state-timeline-segment"); Assert.Equal(2, segments.Length);
@@ -40,9 +40,9 @@ public sealed class V2ScheduleTests {
 
     [Fact]
     public void GanttLanePackingUsesPreparedWidthAndOpenItemsEndAtSnapshottedNow() {
-        var chart = Chart.Create().Size(4000, 400).Gantt(g => g.Today(4d))
+        var chart = new Chart().Size(4000, 400).Gantt(g => g.Today(4d))
             .StateCategories(new ChartStateCategory("high", "High", ChartColor.FromHex("#d4302f")))
-            .AddGanttLane("API", new[] { new ChartGanttLaneItem(1, 3, "high", "first"), new ChartGanttLaneItem(2, null, "high", "ongoing") }, "Production", "2");
+            .GanttLane("API", new[] { new ChartGanttLaneItem(1, 3, "high", "first"), new ChartGanttLaneItem(2, null, "high", "ongoing") }, "Production", "2");
         chart.Options.XAxis.Bounds(0, 5);
         var prepared = chart.Prepare(Context()); var document = XDocument.Parse(prepared.ToSvg());
         var bars = prepared.Regions.Where(region => region.Role == "gantt-lane-item").ToArray(); Assert.Equal(2, bars.Length);
@@ -57,7 +57,7 @@ public sealed class V2ScheduleTests {
     [Fact]
     public void ClassicGanttPreservesMilestoneDependencyProgressAndExplicitWindow() {
         var chart = Fixture(ChartSeriesKind.Gantt);
-        chart.AddGanttMilestone("Ship", 4, dependsOn: chart.Series[1]).Gantt(g => g.Today(2.5));
+        chart.GanttMilestone("Ship", 4, dependsOn: chart.Series[1]).Gantt(g => g.Today(2.5));
         chart.Options.XAxis.Bounds(1.5, 4.5);
         var prepared = chart.Prepare(Context()); var document = XDocument.Parse(prepared.ToSvg());
         Assert.Single(ByRole(document, "gantt-milestone")); Assert.Equal(2, ByRole(document, "gantt-dependency").Length);
@@ -72,7 +72,7 @@ public sealed class V2ScheduleTests {
 
     [Fact]
     public void CompactLanesKeepPlotAndMarksInsideFixedViewport() {
-        var chart = Chart.Create().AddGanttLane("Long service name", new[] { new ChartGanttLaneItem(1, 3, "high") }, summary: "Long summary");
+        var chart = new Chart().GanttLane("Long service name", new[] { new ChartGanttLaneItem(1, 3, "high") }, summary: "Long summary");
         chart.Options.StateTimeline.SummaryHeader = "Summary";
         var prepared = chart.Prepare(new VisualRenderContext(new VisualLayoutOptions(new VisualSize(120, 80), 2),
             frame: new VisualFrame(showLegend: false)));
@@ -87,8 +87,8 @@ public sealed class V2ScheduleTests {
     public void TimeLanesRetainDisplayTimezoneAndExplicitTickLabels() {
         var start = new DateTime(2026, 10, 7, 0, 0, 0, DateTimeKind.Utc);
         var zone = TimeZoneInfo.CreateCustomTimeZone("Test/Plus2", TimeSpan.FromHours(2), "Plus2", "Plus2");
-        var chart = Chart.Create().XAxis(x => x.TimeScale(timeZone: zone, showTimeZone: true, label: "TEST"))
-            .AddStateTimelineLane("API", new[] { new ChartStateTimelineSegment(start, start.AddHours(2), "up", "Full detail") });
+        var chart = new Chart().XAxis(x => x.TimeScale(timeZone: zone, showTimeZone: true, label: "TEST"))
+            .StateTimelineLane("API", new[] { new ChartStateTimelineSegment(start, start.AddHours(2), "up", "Full detail") });
         chart.Options.XAxis.Labels.Add(new ChartAxisLabel(start.ToOADate(), "Start"));
         chart.Options.XAxis.Labels.Add(new ChartAxisLabel(start.AddHours(2).ToOADate(), "Finish"));
         var prepared = chart.Prepare(Context()); var svg = prepared.ToSvg();
@@ -98,7 +98,7 @@ public sealed class V2ScheduleTests {
     [Fact]
     public void GanttProgressRetainsExplicitSourceColorWhenItMatchesAStateToken() {
         var context = Context(); var same = context.Theme.Resolve(context.ThemeMode).Status.Medium.Fill;
-        var chart = Chart.Create().AddGanttTask("Task", 1, 3, .5).Bars(b => b.Style(ChartBarStyle.Flat));
+        var chart = new Chart().GanttTask("Task", 1, 3, .5).Bars(b => b.Style(ChartBarStyle.Flat));
         chart.Series[0].StateRole = ChartSeriesState.Warning; chart.Series[0].PointColors.Add(same);
         var variables = new SvgColorVariables().Add("--source", same, SvgColorRole.Series).Add("--state", same, SvgColorRole.Status);
         var svg = XDocument.Parse(chart.Prepare(context).ToSvg(new VisualSvgOptions(colorVariables: variables)));
@@ -114,8 +114,8 @@ public sealed class V2ScheduleTests {
     [InlineData(ThemeMode.Light, ChartBarStyle.Solid)]
     [InlineData(ThemeMode.Dark, ChartBarStyle.Solid)]
     public void GanttTaskBodiesRemainReadableAtEveryCompletion(ThemeMode mode, ChartBarStyle style) {
-        var chart = Chart.Create().AddGanttTask("Completed", 1, 3, 1)
-            .AddGanttTask("In progress", 2, 4, .5).AddGanttTask("Planned", 3, 5).Bars(b => b.Style(style));
+        var chart = new Chart().GanttTask("Completed", 1, 3, 1)
+            .GanttTask("In progress", 2, 4, .5).GanttTask("Planned", 3, 5).Bars(b => b.Style(style));
         var color = ChartColor.FromHex("#3478E5");
         foreach (var series in chart.Series) series.PointColors.Add(color);
         var context = new VisualRenderContext(new VisualLayoutOptions(new VisualSize(640, 400)), themeMode: mode);
@@ -136,14 +136,14 @@ public sealed class V2ScheduleTests {
     }
 
     private static Chart Fixture(ChartSeriesKind kind) => kind switch {
-        ChartSeriesKind.Timeline => Chart.Create().AddTimelineItem("Plan", 1, 3).AddTimelineItem("Build", 2, 4),
+        ChartSeriesKind.Timeline => new Chart().TimelineItem("Plan", 1, 3).TimelineItem("Build", 2, 4),
         ChartSeriesKind.Gantt => GanttFixture(),
-        ChartSeriesKind.StateTimeline => Chart.Create().AddStateTimelineLane("API", new[] { new ChartStateTimelineSegment(1, 3, "up") }),
-        _ => Chart.Create().AddGanttLane("API", new[] { new ChartGanttLaneItem(1, 3, "high") })
+        ChartSeriesKind.StateTimeline => new Chart().StateTimelineLane("API", new[] { new ChartStateTimelineSegment(1, 3, "up") }),
+        _ => new Chart().GanttLane("API", new[] { new ChartGanttLaneItem(1, 3, "high") })
     };
     private static Chart GanttFixture() {
-        var chart = Chart.Create().AddGanttTask("Plan", 1, 3, .5);
-        return chart.AddGanttTask("Build", 2, 4, .25, chart.Series[0]);
+        var chart = new Chart().GanttTask("Plan", 1, 3, .5);
+        return chart.GanttTask("Build", 2, 4, .25, chart.Series[0]);
     }
     private static VisualRenderContext Context() => new(new VisualLayoutOptions(new VisualSize(640, 400)), themeMode: ThemeMode.Dark,
         frame: new VisualFrame("Schedule", "Native scene", showLegend: false));

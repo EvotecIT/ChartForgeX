@@ -8,10 +8,10 @@ using ChartForgeX.VisualBlocks;
 internal static partial class Program {
     private static void GitGraphDepthContracts() {
         foreach (var direction in new[] { GitGraphDirection.LeftToRight, GitGraphDirection.TopToBottom, GitGraphDirection.BottomToTop }) {
-            var graph = GitGraphBlock.Create().Size(390, 460).Direction(direction).ParallelCommits()
-                .AddBranch("main").AddBranch("work").AddCommit("base", "main")
-                .AddCommit("work", "work", new[] { "base" }).AddCommit("next", "main", new[] { "base" })
-                .AddCommit("joined", "main", new[] { "next", "work" }, GitGraphCommitType.Merge, tag: "v2");
+            var graph = new GitGraphBlock().Size(390, 460).Direction(direction).ParallelCommits()
+                .Branch("main").Branch("work").Commit("base", "main")
+                .Commit("work", "work", new[] { "base" }).Commit("next", "main", new[] { "base" })
+                .Commit("joined", "main", new[] { "next", "work" }, GitGraphCommitType.Merge, tag: "v2");
             var xml = XDocument.Parse(graph.ToSvg()); var time = direction == GitGraphDirection.LeftToRight ? "cx" : "cy";
             double Position(string id) => double.Parse(xml.Descendants().Single(node => (string?)node.Attribute("data-cfx-role") == "git-commit" && (string?)node.Attribute("data-commit-id") == id).Attribute(time)!.Value, CultureInfo.InvariantCulture);
             PackageAssertions.Require(Position("work") == Position("next") && (direction == GitGraphDirection.BottomToTop ? Position("joined") < Position("next") : Position("joined") > Position("next")),

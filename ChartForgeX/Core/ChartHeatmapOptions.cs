@@ -129,7 +129,7 @@ public sealed class ChartHeatmapOptions {
     /// <summary>
     /// Gets or sets a value indicating whether heatmap intensity is relative to the observed value range (from zero for
     /// non-negative data). By default, heatmaps whose values all fall between 0 and 100 are read as percentages; enable
-    /// this for counts and other magnitudes. <see cref="Chart.AddHourWeekdayHeatmap"/> enables it. Relative heatmaps are
+    /// this for counts and other magnitudes. <see cref="Chart.HourWeekdayHeatmap"/> enables it. Relative heatmaps are
     /// drawn with the neutral sequential scale; combining this with <see cref="ChartHeatmapScale.Semantic"/> is rejected
     /// unless <see cref="ChartHeatmapOptions.ColorScale"/> supplies the coloring instead.
     /// </summary>

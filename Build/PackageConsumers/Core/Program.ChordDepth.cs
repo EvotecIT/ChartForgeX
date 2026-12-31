@@ -10,7 +10,7 @@ internal static partial class Program {
         var series = ChartSeries.CreateChord(new ChartSeriesId("package-transfers"), "Transfers",
             new[] { new ChartNode("a", "Support"), new ChartNode("b", "Support"), new ChartNode("idle", "Standby") },
             new[] { new ChartFlowLink("ab", "a", "b", 7), new ChartFlowLink("parallel", "a", "b", 2), new ChartFlowLink("self", "a", "a", 1), new ChartFlowLink("zero", "b", "a", 0) });
-        var chart = Chart.Create().AddSeries(series).Size(390, 360).Legend(false).Chord(options => {
+        var chart = new Chart().Series(series).Size(390, 360).Legend(false).Chord(options => {
             options.Ordering = new ChartChordOrdering(new[] { "b", "a", "idle" }, new[] { "parallel", "ab", "self", "zero" }, new[] { "self", "zero", "ab", "parallel" });
             options.RibbonTension = 1;
         });

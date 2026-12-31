@@ -13,9 +13,9 @@ public sealed class LegendControlTests {
 
     [Fact]
     public void ReferenceLineItemFollowsTheSeriesAsADashedKeyWithoutASeriesIdentity() {
-        var plain = Revenue().AddHorizontalLine(1_200_000, color: Target);
-        var chart = Revenue().AddHorizontalLine(1_200_000, color: Target)
-            .AddLegendItem(ChartLegendItem.Line("Target", Target, ChartLegendItem.ReferenceDash));
+        var plain = Revenue().HorizontalLine(1_200_000, color: Target);
+        var chart = Revenue().HorizontalLine(1_200_000, color: Target)
+            .Legend(n => n.Item(ChartLegendItem.Line("Target", Target, ChartLegendItem.ReferenceDash)));
         var entries = Entries(chart);
         // One series alone hides its legend; the reference entry makes the legend worth showing.
         Assert.Empty(Entries(plain));
@@ -32,8 +32,8 @@ public sealed class LegendControlTests {
 
     [Fact]
     public void FormatterRewritesEntryTextFromSeriesValuesAndNullKeepsTheDefault() {
-        var chart = Revenue().AddLine("Cost", new[] { new ChartPoint(1, 600_000), new ChartPoint(2, 700_000) })
-            .AddLegendItem(ChartLegendItem.Band("Tolerance", Target))
+        var chart = Revenue().Line("Cost", new[] { new ChartPoint(1, 600_000), new ChartPoint(2, 700_000) })
+            .Legend(n => n.Item(ChartLegendItem.Band("Tolerance", Target)))
             .ValueFormat(ChartValueFormat.Compact())
             .Legend(l => l.LabelBy(item => item.SeriesIndex == 0 ? item.Label + " — " + item.FormatValue(item.Total) + " total" : null));
         var entries = Entries(chart);
@@ -43,9 +43,9 @@ public sealed class LegendControlTests {
 
     [Fact]
     public void KeyShapeAndSizeReplaceTheFamilyKeyAndAnItemKeepsItsOwnSize() {
-        var chart = Revenue().AddBar("Orders", new[] { new ChartPoint(1, 400_000), new ChartPoint(2, 500_000) })
+        var chart = Revenue().Bar("Orders", new[] { new ChartPoint(1, 400_000), new ChartPoint(2, 500_000) })
             .Legend(l => l.KeyShape(ChartLegendKeyShape.Circle).KeySize(16))
-            .AddLegendItem(ChartLegendItem.Marker("Review", Target, ChartMarkerShape.Diamond).WithKeySize(8));
+            .Legend(n => n.Item(ChartLegendItem.Marker("Review", Target, ChartMarkerShape.Diamond).WithKeySize(8)));
         var entries = Entries(chart);
         foreach (var entry in entries.Take(2)) {
             var dot = Assert.Single(entry.Descendants(), e => (string?)e.Attribute("data-cfx-role") == "legend-swatch");
@@ -59,10 +59,10 @@ public sealed class LegendControlTests {
 
     [Fact]
     public void NativeReflowKeepsCustomItemsAndRejectsTheFormatterCallback() {
-        var chart = Chart.Create().Size(480, 300)
-            .AddSeries(new ChartSeries(new ChartSeriesId("revenue"), "Revenue", ChartSeriesKind.Line, new[] { new ChartPoint(1, 4), new ChartPoint(2, 6) }))
-            .AddSeries(new ChartSeries(new ChartSeriesId("cost"), "Cost", ChartSeriesKind.Line, new[] { new ChartPoint(1, 2), new ChartPoint(2, 3) }))
-            .AddLegendItem(ChartLegendItem.Line("Target", Target, ChartLegendItem.ReferenceDash));
+        var chart = new Chart().Size(480, 300)
+            .Series(new ChartSeries(new ChartSeriesId("revenue"), "Revenue", ChartSeriesKind.Line, new[] { new ChartPoint(1, 4), new ChartPoint(2, 6) }))
+            .Series(new ChartSeries(new ChartSeriesId("cost"), "Cost", ChartSeriesKind.Line, new[] { new ChartPoint(1, 2), new ChartPoint(2, 3) }))
+            .Legend(n => n.Item(ChartLegendItem.Line("Target", Target, ChartLegendItem.ReferenceDash)));
         var renderer = new HtmlInteractiveChartRenderer();
         var view = new ChartVisibilityView(new[] { ChartVisibilityTarget.Series(new ChartSeriesId("cost")) }, ChartVisibilityLayout.Reflow);
         var svg = XDocument.Parse(renderer.PrepareVisibilitySection(chart, view).PreparedVisual.ToSvg());
@@ -71,8 +71,8 @@ public sealed class LegendControlTests {
         Assert.Throws<NotSupportedException>(() => renderer.PrepareVisibilitySection(chart, view));
     }
 
-    private static Chart Revenue() => Chart.Create().Size(560, 320)
-        .AddLine("Revenue", new[] { new ChartPoint(1, 1_000_000), new ChartPoint(2, 1_100_000) });
+    private static Chart Revenue() => new Chart().Size(560, 320)
+        .Line("Revenue", new[] { new ChartPoint(1, 1_000_000), new ChartPoint(2, 1_100_000) });
 
     private static XElement[] Entries(Chart chart) => XDocument.Parse(chart.ToSvg()).Descendants().Where(IsEntry).ToArray();
 

@@ -18,7 +18,7 @@ public static class TableArtifactRendering {
     /// <returns>A static table preview block.</returns>
     public static ChartTable ToPreviewBlock(this TableArtifact table) {
         if (table == null) throw new ArgumentNullException(nameof(table));
-        var preview = ChartTable.Create()
+        var preview = new ChartTable()
             .Title(table.Title)
             .Subtitle(table.Subtitle)
             .Size(PreviewWidth, PreviewHeight)
@@ -28,7 +28,7 @@ public static class TableArtifactRendering {
         int? statusColumnIndex = null;
         for (var columnIndex = 0; columnIndex < table.Columns.Count; columnIndex++) {
             var column = table.Columns[columnIndex];
-            preview.AddColumn(column.Label, column.Alignment, column.Width);
+            preview.Column(column.Label, column.Alignment, column.Width);
             if (!statusColumnIndex.HasValue && column.Type == TableArtifactColumnType.Status) statusColumnIndex = columnIndex;
         }
 
@@ -37,7 +37,7 @@ public static class TableArtifactRendering {
             var row = table.Rows[rowIndex];
             var values = new object?[row.Cells.Count];
             for (var cellIndex = 0; cellIndex < row.Cells.Count; cellIndex++) values[cellIndex] = row.Cells[cellIndex].DisplayText;
-            preview.AddRow(values);
+            preview.Row(values);
             preview.UpdateRow(rowIndex, targetRow => {
                 for (var cellIndex = 0; cellIndex < row.Cells.Count; cellIndex++) {
                     targetRow.Cells[cellIndex].Tone = row.Cells[cellIndex].Tone == Tone.None ? row.Tone : row.Cells[cellIndex].Tone;
@@ -55,7 +55,7 @@ public static class TableArtifactRendering {
     /// <returns>A visual artifact envelope.</returns>
     public static VisualArtifact ToVisualArtifact(this TableArtifact table) {
         if (table == null) throw new ArgumentNullException(nameof(table));
-        var artifact = VisualArtifact.Create(table.Id, VisualArtifactKind.Table, table);
+        var artifact = new VisualArtifact(table.Id, VisualArtifactKind.Table, table);
         artifact.RenderSource = new TablePreviewSource(table);
         artifact.Title = table.Title;
         artifact.Subtitle = table.Subtitle;
@@ -80,7 +80,7 @@ public static class TableArtifactRendering {
     /// </summary>
     /// <param name="table">The table artifact.</param>
     /// <returns>HTML markup.</returns>
-    public static string ToHtmlPage(this TableArtifact table) => table.ToPreviewBlock().ToHtmlPage();
+    public static string ToHtml(this TableArtifact table) => table.ToPreviewBlock().ToHtml();
 
     /// <summary>
     /// Renders a table artifact static preview to PNG.

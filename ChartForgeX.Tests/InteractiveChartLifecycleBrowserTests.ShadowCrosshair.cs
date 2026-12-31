@@ -13,7 +13,7 @@ public sealed partial class InteractiveChartLifecycleBrowserTests {
     [InlineData("closed")]
     public async Task DeferredShadowCrosshairKeepsLocalTransportAndPeerSeriesEmphasisCoherent(string shadowMode) {
         if (!Enabled) return;
-        var html = new[] { StatusLines(false), StatusLines(false) }.ToInteractiveHtmlDashboardPage(options => {
+        var html = new[] { StatusLines(false), StatusLines(false) }.ToInteractiveHtmlDashboard(options => {
             options.Columns = 1;
             options.Interaction.GroupName = "shadow-crosshair-coherence";
             options.Interaction.Features = ChartInteractionFeatures.Tooltips | ChartInteractionFeatures.Crosshair

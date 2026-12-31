@@ -36,13 +36,13 @@ public sealed class HeatmapColorScaleTests {
     [InlineData(true, false)]
     [InlineData(true, true)]
     public void BatchRowsShareTheirWholeObservedDomainIncludingZero(bool hex, bool typedRows) {
-        var chart = Chart.Create(); var scale = ChartColorScale.Sequential(Low, High);
+        var chart = new Chart(); var scale = ChartColorScale.Sequential(Low, High);
         var rows = new[] { ChartHeatmapRow.CreateMasked("First", 10, null, 30), ChartHeatmapRow.Create("Second", 0, 20) };
-        if (typedRows) { if (hex) chart.AddHexbinHeatmapRows(rows); else chart.AddHeatmapRows(rows); }
+        if (typedRows) { if (hex) chart.HexbinHeatmapRows(rows); else chart.HeatmapRows(rows); }
         else {
             var values = new[] { new[] { 10d, 30 }, new[] { 0d, 20 } };
-            if (hex) chart.AddHexbinHeatmapRows(new[] { "First", "Second" }, values);
-            else chart.AddHeatmapRows(new[] { "First", "Second" }, values);
+            if (hex) chart.HexbinHeatmapRows(new[] { "First", "Second" }, values);
+            else chart.HeatmapRows(new[] { "First", "Second" }, values);
         }
         chart.Options.Heatmap.ColorScale = scale;
         chart.Series[0].PointColor(1, ChartColor.Black);
@@ -90,7 +90,7 @@ public sealed class HeatmapColorScaleTests {
 
     [Fact]
     public void ExplicitScaleOverridesLegacyCountAndSemanticOptionsUntilCleared() {
-        var chart = Chart.Create().AddHourWeekdayHeatmap(new[] { new ChartTimedValue(new DateTime(2026, 1, 5, 10, 0, 0, DateTimeKind.Utc)) })
+        var chart = new Chart().HourWeekdayHeatmap(new[] { new ChartTimedValue(new DateTime(2026, 1, 5, 10, 0, 0, DateTimeKind.Utc)) })
             .Heatmap(h => h.Scale(ChartHeatmapScale.Semantic).ColorScale(ChartColorScale.Sequential(Low, High).WithValueRange(0, 1)));
         Assert.True(chart.Options.Heatmap.RelativeScale);
         var cells = Cells(chart);
@@ -106,8 +106,8 @@ public sealed class HeatmapColorScaleTests {
     [Fact]
     public void NumericScaleRejectsCategoricalAndUnrelatedFamiliesWithoutChangingTheirDefaults() {
         var scale = ChartColorScale.Sequential(Low, High);
-        var categorical = Chart.Create().StateCategories(new ChartStateCategory("ready", "Ready", Low))
-            .AddHeatmapCategoryRow("States", new ChartHeatmapCell?[] { new("ready"), null });
+        var categorical = new Chart().StateCategories(new ChartStateCategory("ready", "Ready", Low))
+            .HeatmapCategoryRow("States", new ChartHeatmapCell?[] { new("ready"), null });
         var before = categorical.ToSvg();
         Assert.Null(categorical.Options.Heatmap.ColorScale);
         categorical.Heatmap(h => h.ColorScale(scale));
@@ -115,7 +115,7 @@ public sealed class HeatmapColorScaleTests {
         Assert.Throws<InvalidOperationException>(() => categorical.ToPng());
         categorical.Heatmap(h => h.ColorScale((ChartColorScale?)null));
         Assert.Equal(before, categorical.ToSvg());
-        var line = Chart.Create().AddLine("Unrelated", new[] { new ChartPoint(1, 1), new ChartPoint(2, 2) }).Heatmap(h => h.ColorScale(scale));
+        var line = new Chart().Line("Unrelated", new[] { new ChartPoint(1, 1), new ChartPoint(2, 2) }).Heatmap(h => h.ColorScale(scale));
         Assert.Throws<InvalidOperationException>(() => line.Prepare(VisualExportRequest.ForChart(line).Context));
         var calendar = Create(ChartSeriesKind.CalendarHeatmap, 1, 2).Heatmap(h => h.ColorScale(scale));
         var calendarBefore = calendar.ToSvg();
@@ -124,10 +124,10 @@ public sealed class HeatmapColorScaleTests {
     }
 
     internal static Chart Create(ChartSeriesKind kind, params double[] values) {
-        var chart = Chart.Create().DataLabels(false).Raster(p => p.SupersamplingScale(1));
+        var chart = new Chart().DataLabels(false).Raster(p => p.SupersamplingScale(1));
         if (kind == ChartSeriesKind.CalendarHeatmap)
-            return chart.AddCalendarHeatmap("Observed", values.Select((value, index) => new ChartCalendarHeatmapItem(new DateTime(2026, 1, 5).AddDays(index), value)));
-        return kind == ChartSeriesKind.Heatmap ? chart.AddHeatmapRow("Observed", values) : chart.AddHexbinHeatmapRow("Observed", values);
+            return chart.CalendarHeatmap("Observed", values.Select((value, index) => new ChartCalendarHeatmapItem(new DateTime(2026, 1, 5).AddDays(index), value)));
+        return kind == ChartSeriesKind.Heatmap ? chart.HeatmapRow("Observed", values) : chart.HexbinHeatmapRow("Observed", values);
     }
     internal static XElement[] Cells(Chart chart) => Cells(XDocument.Parse(chart.ToSvg()));
     internal static XElement[] Cells(XDocument document) => document.Descendants().Where(element =>

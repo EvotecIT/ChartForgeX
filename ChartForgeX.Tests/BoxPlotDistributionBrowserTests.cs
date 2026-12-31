@@ -26,7 +26,7 @@ public sealed class BoxPlotDistributionBrowserTests {
             labels.SampleCount = "Próbki"; labels.SourceMinimum = "Minimum próbek"; labels.OutlierCount = "Odstające";
             labels.Outlier = "Pomiar odstający";
         });
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(), width + 24, 600);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(), width + 24, 600);
         var page = session.Page; var errors = new List<string>(); page.PageError += (_, error) => errors.Add(error);
         await page.EvaluateAsync("() => { window.distributionSelections=[]; document.querySelector('.cfx-interactive-chart').addEventListener('cfxselect', e => distributionSelections.push(e.detail.target)); }");
         var summary = page.Locator(Summary + "[data-cfx-group-index='0']");
@@ -76,9 +76,9 @@ public sealed class BoxPlotDistributionBrowserTests {
         var series = ChartSeries.CreateBoxPlot(new ChartSeriesId("sparse"), "Sparse measurements", new[] {
             new ChartBoxPlotSampleGroup(1, new[] { 0d, 100, 101, 102 }), new ChartBoxPlotSampleGroup(2, new[] { 0d, 100 })
         }).BoxPlotStatistics(options => { options.WhiskerPolicy = ChartBoxPlotWhiskerPolicy.Iqr; options.IqrMultiplier = 0.0001; });
-        var chart = Chart.Create().Size(700, 400).XLabels("Sparse", "No inliers").DataLabels(false).AddSeries(series);
+        var chart = new Chart().Size(700, 400).XLabels("Sparse", "No inliers").DataLabels(false).Series(series);
         chart.Labels(labels => { labels.SourceMinimum = "Minimum źródła"; labels.InlierMinimum = "Minimum wewnętrzne"; labels.NoInliers = "Brak"; });
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(), 740, 600);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(), 740, 600);
         var page = session.Page;
         await FocusWithKeyboardAsync(page, page.Locator(Summary + "[data-cfx-group-index='0']"));
         var rows = await RowsAsync(page);
@@ -100,7 +100,7 @@ public sealed class BoxPlotDistributionBrowserTests {
     [BrowserFact]
     public async Task PreparedReplacementRetainsGroupAndSampleKeysIndependentlyAndClearsInliersRemovedGroupsAndOrdinals() {
         if (!Enabled) return;
-        await using var session = await OpenAsync(Model(false, 700).ToInteractiveHtmlPage(), 740, 600);
+        await using var session = await OpenAsync(Model(false, 700).ToInteractiveHtml(), 740, 600);
         var page = session.Page;
         await page.EvaluateAsync("() => { window.distributionController=ChartForgeXCharts.get(document.querySelector('.cfx-interactive-chart')); }");
         await FocusWithKeyboardAsync(page, page.Locator(Summary + "[data-cfx-group-id='A']")); await page.Keyboard.PressAsync("Space");
@@ -138,8 +138,8 @@ public sealed class BoxPlotDistributionBrowserTests {
             series.ObservationIds(groups.SelectMany(group => group.Samples.Select((_, index) =>
                 new ChartObservationId(group.X == 1 && index == 9 ? "A" : (group.X == 1 ? "a-" : "b-") + index))));
         }
-        return Chart.Create().Size(width, 400).Title("Service latency").XLabels("Service A", "Service B")
-            .Legend(l => l.ShowPoints()).DataLabels(false).Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light).AddSeries(series);
+        return new Chart().Size(width, 400).Title("Service latency").XLabels("Service A", "Service B")
+            .Legend(l => l.ShowPoints()).DataLabels(false).Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light).Series(series);
     }
 
     private static Task<string[]> RowsAsync(IPage page) => page.Locator(".cfx-tooltip__meta").EvaluateAsync<string[]>("node => Array.from(node.children).map(child => child.textContent)");

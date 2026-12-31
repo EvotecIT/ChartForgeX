@@ -19,24 +19,24 @@ public sealed class MapObservationIdentityBrowserTests {
         var signedMap = kind is ChartSeriesKind.RegionMap or ChartSeriesKind.TileMap;
         var expectedRaw = signedMap ? "-7" : "7";
         var expectedDisplay = signedMap ? "-7.0 °C" : "7";
-        var chart = Chart.Create().Size(640, 360).Title("Observed activity");
+        var chart = new Chart().Size(640, 360).Title("Observed activity");
         switch (kind) {
             case ChartSeriesKind.CalendarHeatmap:
-                chart.AddCalendarHeatmap("Days", new[] {
+                chart.CalendarHeatmap("Days", new[] {
                     new ChartCalendarHeatmapItem(new DateTime(2026, 1, 5), 1),
                     new ChartCalendarHeatmapItem(new DateTime(2026, 1, 5), 2)
                 }, id: new ChartSeriesId("activity"));
                 break;
             case ChartSeriesKind.DottedMap:
-                chart.AddDottedMap("Locations", new[] { new ChartMapPoint("Warsaw", 21, 52, 3) });
+                chart.DottedMap("Locations", new[] { new ChartMapPoint("Warsaw", 21, 52, 3) });
                 break;
             case ChartSeriesKind.RegionMap:
-                chart.AddRegionMap("Regions", new ChartMapDefinition("regions", "Regions", 100, 50, new[] {
+                chart.RegionMap("Regions", new ChartMapDefinition("regions", "Regions", 100, 50, new[] {
                     new ChartMapRegion("A", "Alpha", "M0 0H50V50H0Z"), new ChartMapRegion("B", "Beta", "M50 0H100V50H50Z")
                 }), new[] { new ChartRegionMapItem("A", 3) }, id: new ChartSeriesId("activity"));
                 break;
             default:
-                chart.AddTileMap("Tiles", new ChartTileMapDefinition("tiles", "Tiles", new[] {
+                chart.TileMap("Tiles", new ChartTileMapDefinition("tiles", "Tiles", new[] {
                     new ChartTileMapRegion("A", "Alpha", 0, 0), new ChartTileMapRegion("B", "Beta", 1, 0)
                 }), new[] { new ChartRegionMapItem("A", 3) }, id: new ChartSeriesId("activity"));
                 break;
@@ -59,7 +59,7 @@ public sealed class MapObservationIdentityBrowserTests {
                 options.Name = "Temperature";
                 options.ValueFormat = ChartValueFormat.Number("0.0 '°C'", System.Globalization.CultureInfo.InvariantCulture);
             }));
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(), 700, 540);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(), 700, 540);
         var page = session.Page; var errors = new List<string>(); page.PageError += (_, error) => errors.Add(error);
         var target = page.Locator("[data-cfx-observation-id='observed-a']");
         Assert.Equal(1, await target.CountAsync());

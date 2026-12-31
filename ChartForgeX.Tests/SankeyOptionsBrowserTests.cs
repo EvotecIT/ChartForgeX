@@ -24,7 +24,7 @@ public sealed class SankeyOptionsBrowserTests {
             .Title("Requests across processing stages").Subtitle("Aligned and ordered weighted flows");
         chart.Raster(p => p.FontPath(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Fonts", "Carlito", "Carlito-Regular.ttf")));
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
-        var html = chart.ToInteractiveHtmlPage(options => options.ResponsiveLayout = HtmlChartResponsiveLayout.Fit);
+        var html = chart.ToInteractiveHtml(options => options.ResponsiveLayout = HtmlChartResponsiveLayout.Fit);
         await using var session = await OpenAsync(html, width + 24, width < 500 ? 630 : 640);
         var page = session.Page;
         string name = "sankey-styled-" + variant + "-" + (dark ? "dark" : "light");

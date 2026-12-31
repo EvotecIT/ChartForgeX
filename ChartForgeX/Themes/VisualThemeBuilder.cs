@@ -21,6 +21,7 @@ public sealed class VisualThemeBuilder {
         GaugeStrokeWidth = theme.GaugeStrokeWidth; GaugeBandWidth = theme.GaugeBandWidth;
         MaximumBarWidth = theme.MaximumBarWidth;
         LightEffects = theme.ResolveEffects(ThemeMode.Light); DarkEffects = theme.ResolveEffects(ThemeMode.Dark);
+        BarStyle = theme.BarStyle; SeriesStyles = theme.SeriesStyles;
         foreach (var pair in theme.CopySeriesDefaults()) _series[pair.Key] = pair.Value;
     }
 
@@ -62,6 +63,10 @@ public sealed class VisualThemeBuilder {
     public double BarRadius { get; set; }
     /// <summary>Gets or sets the maximum regular bar thickness in drawing pixels, default 64.</summary>
     public double MaximumBarWidth { get; set; }
+    /// <summary>Gets or sets the surface of bars, flat by default.</summary>
+    public ChartBarStyle BarStyle { get; set; }
+    /// <summary>Gets or sets the texture, marker shape and dash of each palette slot; the list repeats. Empty by default.</summary>
+    public IReadOnlyList<VisualSeriesStyle> SeriesStyles { get; set; }
     /// <summary>Gets or sets the plot-guide width.</summary>
     public double GridStrokeWidth { get; set; }
     /// <summary>Gets or sets the axis width.</summary>
@@ -95,5 +100,6 @@ public sealed class VisualThemeBuilder {
         Spacing, SeriesStrokeWidth, MarkerRadius, AreaOpacity, BarRadius, GridStrokeWidth, AxisStrokeWidth,
         CardRadius, CardShadowOpacity, CardShadowColor, GaugeStrokeWidth, GaugeBandWidth, PlotRadius, MaximumBarWidth)
         .AttachSeriesDefaults(_series)
-        .AttachEffects(LightEffects ?? throw new ArgumentNullException(nameof(LightEffects)), DarkEffects ?? throw new ArgumentNullException(nameof(DarkEffects)));
+        .AttachEffects(LightEffects ?? throw new ArgumentNullException(nameof(LightEffects)), DarkEffects ?? throw new ArgumentNullException(nameof(DarkEffects)))
+        .AttachCharacter(BarStyle, SeriesStyles ?? throw new ArgumentNullException(nameof(SeriesStyles)));
 }

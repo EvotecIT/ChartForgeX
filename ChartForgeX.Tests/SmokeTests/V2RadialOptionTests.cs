@@ -10,7 +10,7 @@ namespace ChartForgeX.Tests;
 public sealed class V2RadialOptionTests {
     [Fact]
     public void PatternsRespectTheDonutHoleAndChangeOnlyTheFilledMark() {
-        var chart = Chart.Create().AddDonut("Load", new[] { new ChartPoint(1, 100) }).Pie(p => p.ShowCenterLabel(false));
+        var chart = new Chart().Donut("Load", new[] { new ChartPoint(1, 100) }).Pie(p => p.ShowCenterLabel(false));
         chart.Series[0].ShowDataLabels = false;
         var plain = Compile(chart);
         chart.Series[0].FillPattern(ChartFillPattern.Crosshatch);
@@ -34,7 +34,7 @@ public sealed class V2RadialOptionTests {
 
     [Fact]
     public void StateAndPointPaintResolveBeforeAggregationAndLegendLayout() {
-        var chart = Chart.Create().AddPie("Load", new[] { new ChartPoint(1, 60), new ChartPoint(2, 40) });
+        var chart = new Chart().Pie("Load", new[] { new ChartPoint(1, 60), new ChartPoint(2, 40) });
         chart.Series[0].StateRole = ChartSeriesState.Danger;
         var explicitColor = ChartColor.FromHex("#123456"); chart.Series[0].PointColor(1, explicitColor);
         var scene = Compile(chart); var colors = new VisualRenderContext().Theme.Resolve(ThemeMode.Light);
@@ -48,7 +48,7 @@ public sealed class V2RadialOptionTests {
     [Fact]
     public void FormattingRunsOncePerSliceAndMixedAggregatePatternsRemainExplicit() {
         var calls = 0; var contexts = new List<ChartPieSliceLabelContext>();
-        var chart = Chart.Create().AddDonut("Load", new[] { new ChartPoint(1, 70), new ChartPoint(2, 20), new ChartPoint(3, 10) })
+        var chart = new Chart().Donut("Load", new[] { new ChartPoint(1, 70), new ChartPoint(2, 20), new ChartPoint(3, 10) })
             .Pie(p => p.ShowCenterLabel(false)).DataLabels().Pie(p => p.SliceLabelBy(context => { contexts.Add(context); return context.FormattedValue; }));
         chart.Options.Pie.MaxSlices = 2;
         chart.Options.ValueFormatter = value => "Resolved " + (++calls) + ": " + value;

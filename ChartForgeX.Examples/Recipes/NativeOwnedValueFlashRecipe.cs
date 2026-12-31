@@ -12,7 +12,7 @@ internal static class NativeOwnedValueFlashRecipe {
                 .ObservationIds(values.Select((_,index)=>new ChartObservationId("part-"+index)));
             series.FillPattern=ChartFillPattern.DiagonalForward;
         }
-        var chart=Chart.Create().Title("Captured native value ink").Size(width,420).Theme(VisualTheme.Graphite().WithFontFamily(family)).ThemeMode(mode).Legend(false).DataLabels(false).AddSeries(series);
+        var chart=new Chart().Title("Captured native value ink").Size(width,420).Theme(VisualTheme.Graphite().WithFontFamily(family)).ThemeMode(mode).Legend(false).DataLabels(false).Series(series);
         if(kind=="line")chart.Lines(l => l.MarkerMode(ChartLineMarkerMode.All).LuminousStyle());
         if(kind=="bar-gradient")chart.Bars(b => b.VisualStyle(ChartBarVisualStyle.Solid()));if(kind=="bar-capsule")chart.Bars(b => b.VisualStyle(ChartBarVisualStyle.DashboardCapsule()));
         if(kind is "line" or "scatter" or "bar-gradient" or "bar-capsule") {chart.XAxis(axis=>{axis.Min=.5;axis.Max=3.5;});chart.YAxis(axis=>{axis.Min=0;axis.Max=100;});}

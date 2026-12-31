@@ -13,9 +13,9 @@ public sealed partial class Chart {
     /// <param name="color">An optional callout color.</param>
     /// <param name="placement">The label placement around the point.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddPointCallout(string label, ChartPoint point, ChartColor? color = null, ChartDataLabelPlacement placement = ChartDataLabelPlacement.Above) {
+    public Chart PointCallout(string label, ChartPoint point, ChartColor? color = null, ChartDataLabelPlacement placement = ChartDataLabelPlacement.Above) {
         if (label == null) throw new ArgumentNullException(nameof(label));
-        AddScatter(label, new[] { point }, color);
+        Scatter(label, new[] { point }, color);
         Series[Series.Count - 1]
             .ShowDataLabels(true)
             .DataLabelPlacement(placement)
@@ -34,6 +34,6 @@ public sealed partial class Chart {
     /// <param name="color">An optional callout color.</param>
     /// <param name="placement">The label placement around the point.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddPointCallout(string label, double x, double y, ChartColor? color = null, ChartDataLabelPlacement placement = ChartDataLabelPlacement.Above) =>
-        AddPointCallout(label, new ChartPoint(x, y), color, placement);
+    public Chart PointCallout(string label, double x, double y, ChartColor? color = null, ChartDataLabelPlacement placement = ChartDataLabelPlacement.Above) =>
+        PointCallout(label, new ChartPoint(x, y), color, placement);
 }

@@ -93,7 +93,7 @@ public sealed class TopologyAutomaticIconResolutionCausalTests {
     }
 
     private static TopologyChart Chart(TopologyNodeDisplayMode mode, TopologyIconShape? shape, string? iconId) {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(600, 300, 20)).LayoutMode(TopologyLayoutMode.Manual);
+        var chart = new TopologyChart().Viewport(new TopologyViewport(600, 300, 20)).LayoutMode(TopologyLayoutMode.Manual);
         chart.Nodes.Add(new TopologyNode { Id = "service", Label = "Service", X = 80, Y = 80, Width = 180, Height = 90,
             IconId = iconId, IconShape = shape, DisplayMode = mode });
         return chart;
@@ -101,7 +101,7 @@ public sealed class TopologyAutomaticIconResolutionCausalTests {
 
     private static TopologyRenderOptions StrictOptions() => new() {
         RequireResolvedIcons = true,
-        IconCatalog = new TopologyIconCatalog().AddPack(new TopologyIconPack("owned", "Owned").AddIcon(
+        IconCatalog = new TopologyIconCatalog().Pack(new TopologyIconPack("owned", "Owned").Icon(
             new TopologyIconDefinition("owned", "service", "Service", TopologyNodeKind.Service) { Shape = TopologyIconShape.Server }))
     };
 }

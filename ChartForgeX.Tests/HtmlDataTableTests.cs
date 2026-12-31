@@ -12,7 +12,7 @@ public sealed class HtmlDataTableTests {
     [Fact]
     public void DefaultModeRetainsTheExistingFragmentBytesAndSvgPolicy() {
         // An explicit mode writes literal colours; Auto adds its scoped stylesheet (see AutoThemeHtmlTests).
-        var chart = Chart.Create().ThemeMode(ThemeMode.Light).Size(640, 360).Title("Requests").AddBar("Count", new[] { new ChartPoint(1, 12) });
+        var chart = new Chart().ThemeMode(ThemeMode.Light).Size(640, 360).Title("Requests").Bar("Count", new[] { new ChartPoint(1, 12) });
         var renderer = new HtmlChartRenderer();
         var options = new VisualSvgOptions("requests", chart.Options.SvgColorVariables, responsive: true);
         var html = renderer.RenderFragment(chart, options);
@@ -32,14 +32,14 @@ public sealed class HtmlDataTableTests {
     [InlineData("sparkline")]
     public void NumericTablesPreserveAuthoredValuesFormattingLabelsAndSafeMarkup(string family) {
         var points = new[] { new ChartPoint(1, 12.5), new ChartPoint(3, -2) };
-        var chart = Chart.Create().Title("Load <today> & yesterday").XLabels("One <1>", "Absent", "Three")
+        var chart = new Chart().Title("Load <today> & yesterday").XLabels("One <1>", "Absent", "Three")
             .ValueFormat(ChartValueFormat.Number("0.00", CultureInfo.InvariantCulture)).ValueUnit("ms");
         switch (family) {
-            case "bar": chart.AddBar("Service & API", points); break;
-            case "horizontal-bar": chart.AddHorizontalBar("Service & API", points); break;
-            case "stacked": chart.AddStackedArea("Service & API", points).AddStackedArea("Other", new[] { new ChartPoint(1, 5), new ChartPoint(3, 4) }); break;
-            case "scatter": chart.AddScatter("Service & API", points); break;
-            default: chart.AddLine("Service & API", points).Sparkline(); break;
+            case "bar": chart.Bar("Service & API", points); break;
+            case "horizontal-bar": chart.HorizontalBar("Service & API", points); break;
+            case "stacked": chart.StackedArea("Service & API", points).StackedArea("Other", new[] { new ChartPoint(1, 5), new ChartPoint(3, 4) }); break;
+            case "scatter": chart.Scatter("Service & API", points); break;
+            default: chart.Line("Service & API", points).Sparkline(); break;
         }
         chart.Series[0].PointLabel(0, "<script>unsafe & text</script>");
         var html = new HtmlChartRenderer().RenderFragment(chart, new VisualSvgOptions("data"), ChartDataTableMode.Details);
@@ -61,7 +61,7 @@ public sealed class HtmlDataTableTests {
 
     [Fact]
     public void HiddenTablesStayAccessibleAndAreHiddenOnlyInScreenMedia() {
-        var chart = Chart.Create().AddBar("Requests", new[] { new ChartPoint(1, 7) });
+        var chart = new Chart().Bar("Requests", new[] { new ChartPoint(1, 7) });
         var html = new HtmlChartRenderer().RenderFragment(chart, new VisualSvgOptions(), ChartDataTableMode.VisuallyHidden);
         var root = XDocument.Parse(html).Root!;
         var wrapper = Assert.Single(root.Elements("div"));
@@ -78,10 +78,10 @@ public sealed class HtmlDataTableTests {
 
     [Fact]
     public void GanttTablesExposeTaskMilestoneMarkerAndOpenEndWithoutProjectionValues() {
-        var chart = Chart.Create().XAxis(x => x.Bounds(0, 12).LabelBy(value => "Day " + value.ToString(CultureInfo.InvariantCulture)))
-            .AddGanttTask("Build", 1, 5, .5).AddGanttMilestone("Launch", 6).AddGanttTask("Support", 7, 10);
+        var chart = new Chart().XAxis(x => x.Bounds(0, 12).LabelBy(value => "Day " + value.ToString(CultureInfo.InvariantCulture)))
+            .GanttTask("Build", 1, 5, .5).GanttMilestone("Launch", 6).GanttTask("Support", 7, 10);
         chart.Series[2].ReplaceGanttItems(new[] { ChartGanttItem.OpenEnded(7, .25) });
-        chart.AddGanttTask("Review marker", 4, 4);
+        chart.GanttTask("Review marker", 4, 4);
         chart.Series[3].ReplaceGanttItems(new[] { new ChartGanttItem(4, 4, isVerticalMarker: true) });
         var tables = Tables(chart);
         Assert.Equal(new[] { "Day 1", "Day 5", "50 %", "Task", "" }, Cells(tables[0].Element("tbody")!.Elements("tr").Single()));
@@ -94,21 +94,21 @@ public sealed class HtmlDataTableTests {
     public void LaneAndTimelineTablesRetainStateLabelsDetailsAndUnknownEnds() {
         var from = new DateTime(2026, 1, 2);
         var until = from.AddDays(2);
-        var chart = Chart.Create().StateCategories(new ChartStateCategory("warn", "Warning & review", ChartColor.FromHex("#C00000")))
+        var chart = new Chart().StateCategories(new ChartStateCategory("warn", "Warning & review", ChartColor.FromHex("#C00000")))
             .XAxis(x => x.LabelBy(value => DateTime.FromOADate(value).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)))
             .GanttLaneNow(until)
-            .AddGanttLane("Service", new[] { new ChartGanttLaneItem(from, null, "warn", "Incident <7>", "Still & investigating"),
+            .GanttLane("Service", new[] { new ChartGanttLaneItem(from, null, "warn", "Incident <7>", "Still & investigating"),
                 new ChartGanttLaneItem(from, until, "warn", "Closed") }, group: "Production", summary: "Two incidents");
         var lane = Assert.Single(Tables(chart));
         Assert.Equal("ChartForgeX chart — Service — Production — Two incidents", lane.Element("caption")!.Value);
         var items = lane.Element("tbody")!.Elements("tr").ToArray();
         Assert.Equal(new[] { "2026-01-02", "2026-01-04", "Warning & review", "Closed", "" }, Cells(items[0]));
         Assert.Equal(new[] { "2026-01-02", "ongoing", "Warning & review", "Incident <7>", "Still & investigating" }, Cells(items[1]));
-        var state = Chart.Create().StateCategories(new ChartStateCategory("warn", "Warning & review", ChartColor.FromHex("#C00000")))
+        var state = new Chart().StateCategories(new ChartStateCategory("warn", "Warning & review", ChartColor.FromHex("#C00000")))
             .XAxis(x => x.LabelBy(value => "T" + value.ToString(CultureInfo.InvariantCulture)))
-            .AddStateTimelineLane("State", new[] { new ChartStateTimelineSegment(1, 4, "warn", "Check <source>") });
+            .StateTimelineLane("State", new[] { new ChartStateTimelineSegment(1, 4, "warn", "Check <source>") });
         Assert.Equal(new[] { "T1", "T4", "Warning & review", "Check <source>", "" }, OnlyRow(state));
-        var timeline = Chart.Create().XAxis(x => x.LabelBy(value => "T" + value.ToString(CultureInfo.InvariantCulture))).AddTimelineItem("Release", 2, 9);
+        var timeline = new Chart().XAxis(x => x.LabelBy(value => "T" + value.ToString(CultureInfo.InvariantCulture))).TimelineItem("Release", 2, 9);
         Assert.Equal(new[] { "T2", "T9", "" }, OnlyRow(timeline));
     }
 
@@ -118,12 +118,12 @@ public sealed class HtmlDataTableTests {
     [InlineData("band", "Lower", "Upper")]
     [InlineData("area", "Lower", "Upper")]
     public void PairedTablesReadBothAuthoredBoundsRatherThanEncodedRenderPoints(string family, string lower, string upper) {
-        var chart = Chart.Create().XLabels("North").FormatValuesBy(value => value.ToString("0.0", CultureInfo.InvariantCulture));
+        var chart = new Chart().XLabels("North").FormatValuesBy(value => value.ToString("0.0", CultureInfo.InvariantCulture));
         switch (family) {
-            case "interval": chart.AddRangeBar("Window", new[] { new ChartInterval(1, 2, 8) }); break;
-            case "dumbbell": chart.AddDumbbell("Window", new[] { new ChartDumbbell(1, 2, 8) }); break;
-            case "area": chart.AddRangeArea("Window", new[] { new ChartRangeBand(1, 2, 8), new ChartRangeBand(2, 3, 9) }); break;
-            default: chart.AddRangeBand("Window", new[] { new ChartRangeBand(1, 2, 8), new ChartRangeBand(2, 3, 9) }); break;
+            case "interval": chart.RangeBar("Window", new[] { new ChartInterval(1, 2, 8) }); break;
+            case "dumbbell": chart.Dumbbell("Window", new[] { new ChartDumbbell(1, 2, 8) }); break;
+            case "area": chart.RangeArea("Window", new[] { new ChartRangeBand(1, 2, 8), new ChartRangeBand(2, 3, 9) }); break;
+            default: chart.RangeBand("Window", new[] { new ChartRangeBand(1, 2, 8), new ChartRangeBand(2, 3, 9) }); break;
         }
         var table = Assert.Single(Tables(chart));
         Assert.Equal(new[] { "Category", lower, upper, "Label" }, table.Element("thead")!.Descendants("th").Select(cell => cell.Value));
@@ -132,8 +132,8 @@ public sealed class HtmlDataTableTests {
 
     [Fact]
     public void CalendarTablesUseAuthoredDatesAndDateFormatterWithoutInventingMissingDays() {
-        var chart = Chart.Create().FormatValuesBy(value => value.ToString("0.0", CultureInfo.InvariantCulture))
-            .AddCalendarHeatmap("Daily", new[] { new ChartCalendarHeatmapItem(new DateTime(2026, 1, 1), 0), new ChartCalendarHeatmapItem(new DateTime(2026, 1, 3), 8) });
+        var chart = new Chart().FormatValuesBy(value => value.ToString("0.0", CultureInfo.InvariantCulture))
+            .CalendarHeatmap("Daily", new[] { new ChartCalendarHeatmapItem(new DateTime(2026, 1, 1), 0), new ChartCalendarHeatmapItem(new DateTime(2026, 1, 3), 8) });
         chart.Options.Labels.DateFormatter = day => day.ToString("dd MMM yyyy", CultureInfo.InvariantCulture);
         var rows = Assert.Single(Tables(chart)).Element("tbody")!.Elements("tr").ToArray();
         Assert.Equal(2, rows.Length);
@@ -143,13 +143,13 @@ public sealed class HtmlDataTableTests {
 
     [Fact]
     public void MaskedHeatmapTablesKeepColumnPositionsAndDistinguishMissingFromZero() {
-        var chart = Chart.Create().XLabels("First", "Missing", "Third").AddHeatmapRow("Checks", new double?[] { 0, null, 3 });
+        var chart = new Chart().XLabels("First", "Missing", "Third").HeatmapRow("Checks", new double?[] { 0, null, 3 });
         var rows = Assert.Single(Tables(chart)).Element("tbody")!.Elements("tr").ToArray();
         Assert.Equal(new[] { "First", "0", "" }, Cells(rows[0]));
         Assert.Equal(new[] { "Missing", "No data", "" }, Cells(rows[1]));
         Assert.Equal(new[] { "Third", "3", "" }, Cells(rows[2]));
-        var states = Chart.Create().XLabels("First", "Second").StateCategories(new ChartStateCategory("ok", "Healthy", ChartColor.FromHex("#008000")))
-            .AddHeatmapCategoryRow("Checks", new ChartHeatmapCell?[] { null, new("ok", "3/3", "Complete <pass>") });
+        var states = new Chart().XLabels("First", "Second").StateCategories(new ChartStateCategory("ok", "Healthy", ChartColor.FromHex("#008000")))
+            .HeatmapCategoryRow("Checks", new ChartHeatmapCell?[] { null, new("ok", "3/3", "Complete <pass>") });
         var stateRows = Assert.Single(Tables(states)).Element("tbody")!.Elements("tr").ToArray();
         Assert.Equal(new[] { "First", "No data", "", "" }, Cells(stateRows[0]));
         Assert.Equal(new[] { "Second", "Healthy", "3/3", "Complete <pass>" }, Cells(stateRows[1]));
@@ -157,12 +157,12 @@ public sealed class HtmlDataTableTests {
 
     [Fact]
     public void EmptySeriesAreNamedAndUnsupportedTypedDataIsNotSilentlyLost() {
-        var empty = Chart.Create().Title("Empty").AddLine("Readings", Array.Empty<ChartPoint>());
+        var empty = new Chart().Title("Empty").Line("Readings", Array.Empty<ChartPoint>());
         var table = Assert.Single(Tables(empty));
         Assert.Equal("Empty — Readings", table.Element("caption")!.Value);
         Assert.Equal("No data", table.Element("tbody")!.Value);
         Assert.Equal("3", table.Descendants("td").Single().Attribute("colspan")!.Value);
-        var unsupported = Chart.Create().AddBubble("Bubble", new[] { new ChartBubble(1, 2, 3) });
+        var unsupported = new Chart().Bubble("Bubble", new[] { new ChartBubble(1, 2, 3) });
         var renderer = new HtmlChartRenderer();
         Assert.Throws<NotSupportedException>(() => renderer.RenderFragment(unsupported, new VisualSvgOptions(), ChartDataTableMode.Details));
         Assert.DoesNotContain("<table", renderer.RenderFragment(unsupported), StringComparison.Ordinal);
@@ -208,17 +208,17 @@ public sealed class HtmlDataTableTests {
     [InlineData(1e18, "1E+18")]
     [InlineData(1234567890123456789d, "1.23456789012346E+18")]
     public void AutomaticTableValuesWriteEveryWholeDigitBelowTenToTheFifteenth(double value, string expected) {
-        var chart = Chart.Create().XLabels("Total").AddBar("Bytes", new[] { new ChartPoint(1, value) });
+        var chart = new Chart().XLabels("Total").Bar("Bytes", new[] { new ChartPoint(1, value) });
         Assert.Equal(expected, chart.ToDataTable().Rows[0].Cells[0].Text);
     }
 
     internal static Chart LargeCategoryBars(string family) {
         var points = new[] { new ChartPoint(1, 15618), new ChartPoint(2, 512), new ChartPoint(3, 1234567) };
-        var chart = Chart.Create().Title("Visits").XLabels("Chrome", "Edge", "Firefox").Labels(labels => labels.Category = "Browser");
-        if (family == "horizontal-bar") return chart.AddHorizontalBar("Visits", points);
-        chart.AddBar("Visits", points);
+        var chart = new Chart().Title("Visits").XLabels("Chrome", "Edge", "Firefox").Labels(labels => labels.Category = "Browser");
+        if (family == "horizontal-bar") return chart.HorizontalBar("Visits", points);
+        chart.Bar("Visits", points);
         if (family == "bar") return chart;
-        chart.AddBar("Returning", points);
+        chart.Bar("Returning", points);
         if (family == "stacked") chart.Options.Bars.Mode = ChartBarMode.Stacked;
         return chart;
     }

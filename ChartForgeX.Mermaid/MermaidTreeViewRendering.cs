@@ -12,7 +12,7 @@ public static class MermaidTreeViewRendering {
     /// <summary>Creates measured rows in source order without turning filenames into network nodes.</summary>
     public static TreeViewBlock ToTreeViewBlock(this MermaidTreeViewDocument document, MermaidTreeViewRenderOptions? options = null) {
         if (document == null) throw new ArgumentNullException(nameof(document)); options ??= new MermaidTreeViewRenderOptions();
-        var block = TreeViewBlock.Create().Title(MermaidHeading.Title(document, options.Title, null))
+        var block = new TreeViewBlock().Title(MermaidHeading.Title(document, options.Title, null))
             .Subtitle(MermaidHeading.Subtitle(options.Subtitle));
         block.ShowIcons = options.ShowIcons ?? document.Configuration.TreeView?.ShowIcons ?? false;
         var seen = new HashSet<MermaidTreeViewNode>();
@@ -23,7 +23,7 @@ public static class MermaidTreeViewRendering {
                 : node.IconReference == "file" ? TreeViewIcons.File : node.IconReference == "folder" ? TreeViewIcons.Folder
                 : Icon.TryParse(node.IconReference, out var key) && !key.IsEmpty ? key : Icon.Named("unknown");
             var highlight = false; foreach (var name in node.Classes) if (name == "highlight") highlight = true;
-            block.AddItem(new TreeViewItem(node.Id, node.Label, node.Parent?.Id, node.Description,
+            block.Item(new TreeViewItem(node.Id, node.Label, node.Parent?.Id, node.Description,
                 node.IsDirectory ? TreeViewItemKind.Directory : TreeViewItemKind.Auto, icon, highlight, node.IconReference, node.Classes));
         }
         MermaidPresentation.Apply(block, document, options.Presentation);
@@ -34,7 +34,7 @@ public static class MermaidTreeViewRendering {
     public static VisualArtifact ToVisualArtifact(this MermaidTreeViewDocument document, MermaidTreeViewRenderOptions? options = null) {
         if (document == null) throw new ArgumentNullException(nameof(document)); options ??= new MermaidTreeViewRenderOptions();
         var block = document.ToTreeViewBlock(options);
-        var artifact = VisualArtifact.Create(string.IsNullOrWhiteSpace(options.Id) ? "mermaid-treeview" : options.Id!.Trim(), VisualArtifactKind.Mermaid, block);
+        var artifact = new VisualArtifact(string.IsNullOrWhiteSpace(options.Id) ? "mermaid-treeview" : options.Id!.Trim(), VisualArtifactKind.Mermaid, block);
         artifact.Title = block.Title; artifact.Subtitle = block.Subtitle; artifact.SourceLanguage = VisualArtifactSourceLanguage.Mermaid;
         artifact.ExportFormats = VisualArtifactExportFormat.Svg | VisualArtifactExportFormat.Png;
         artifact.NaturalSize = new VisualSize(block.Options.Size.Width, block.Options.Size.Height);

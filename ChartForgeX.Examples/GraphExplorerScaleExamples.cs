@@ -7,7 +7,7 @@ internal static class GraphExplorerScaleExamples {
     public static void Write(string output) {
         foreach (var nodeCount in ScaleCounts) {
             var graph = Build(nodeCount);
-            graph.ToGraphExplorerHtmlPage(options => {
+            graph.ToGraphExplorerHtml(options => {
                 options.PageTitle = "Graph Explorer " + nodeCount.ToString("N0") + " Node Scale Baseline";
                 options.RenderBackend = HtmlGraphRenderBackend.WebGl;
             }).SaveText(Path.Combine(output, FileName(nodeCount)));
@@ -15,7 +15,7 @@ internal static class GraphExplorerScaleExamples {
     }
 
     private static GraphScene Build(int nodeCount) {
-        var graph = GraphScene.Create("graph-scale-" + nodeCount, nodeCount.ToString("N0") + " Node WebGL Scale Baseline");
+        var graph = new GraphScene("graph-scale-" + nodeCount, nodeCount.ToString("N0") + " Node WebGL Scale Baseline");
         graph.Subtitle = nodeCount.ToString("N0") + " fixed-position nodes and " + (nodeCount * 2).ToString("N0") + " edges for repeatable browser startup, interaction, and frame-budget review.";
         graph.Options.Features = GraphSceneFeatures.Explorer | GraphSceneFeatures.IncrementalUpdates | GraphSceneFeatures.Export | GraphSceneFeatures.PerformanceTelemetry;
         graph.Options.LevelOfDetail.ClusterNodeThreshold = 500;
@@ -41,9 +41,9 @@ internal static class GraphExplorerScaleExamples {
             var end = Math.Min(nodeCount, clusterStart + clusterSize);
             var clusterId = "zone-" + (clusterStart / clusterSize).ToString("D3");
             var nodeIds = Enumerable.Range(clusterStart, end - clusterStart).Select(NodeId).ToArray();
-            graph.AddCluster(clusterId, "Zone " + (clusterStart / clusterSize + 1).ToString("D3"), nodeIds, cluster => cluster.Kind = "scale-zone");
+            graph.Cluster(clusterId, "Zone " + (clusterStart / clusterSize + 1).ToString("D3"), nodeIds, cluster => cluster.Kind = "scale-zone");
             for (var index = clusterStart; index < end; index++) {
-                graph.AddNode(NodeId(index), "Service " + index.ToString("D5"), node => {
+                graph.Node(NodeId(index), "Service " + index.ToString("D5"), node => {
                     node.ClusterId = clusterId;
                     node.GroupId = clusterId;
                     node.Kind = index % 7 == 0 ? "database" : index % 5 == 0 ? "identity" : "service";
@@ -66,7 +66,7 @@ internal static class GraphExplorerScaleExamples {
     }
 
     private static void AddEdge(GraphScene graph, int source, int target, string kind) {
-        graph.AddEdge(kind + "-" + source.ToString("D5"), NodeId(source), NodeId(target), null, edge => {
+        graph.Edge(kind + "-" + source.ToString("D5"), NodeId(source), NodeId(target), null, edge => {
             edge.Kind = kind;
             edge.Status = source % 97 == 0 ? "critical" : "healthy";
             edge.ShowLabel = false;

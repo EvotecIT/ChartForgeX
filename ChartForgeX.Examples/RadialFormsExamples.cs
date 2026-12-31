@@ -9,7 +9,7 @@ internal static class RadialFormsExamples {
             var chart = radar ? RadialFormsRecipe.CreateRadar(width, mode) : RadialFormsRecipe.CreatePolar(width, mode);
             var name = "radial-forms-" + (radar ? "radar-" : "polar-") + mode.ToString().ToLowerInvariant() + "-" + width;
             ExampleArtifactWriter.SaveChart(chart, output, name, scale);
-            File.WriteAllText(Path.Combine(output, name + ".interactive.html"), chart.ToInteractiveHtmlPage(options => {
+            File.WriteAllText(Path.Combine(output, name + ".interactive.html"), chart.ToInteractiveHtml(options => {
                 options.ResponsiveLayout = HtmlChartResponsiveLayout.Adaptive; options.Adaptive.NarrowWidth = 360;
             }));
         }

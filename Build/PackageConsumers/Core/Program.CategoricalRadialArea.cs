@@ -14,10 +14,10 @@ internal static partial class Program {
             new[] { new ChartPoint(1, 30), new ChartPoint(2, 10) }).ObservationId(0, new ChartObservationId("north"));
         var reference = new ChartSeries(new ChartSeriesId("reference"), "Reference", ChartSeriesKind.RadialColumn,
             new[] { new ChartPoint(1, 75) }).SecondaryAxis();
-        var chart = Chart.Create().Size(520, 400).ShowHeader(false).Legend(false).DataLabels(false)
+        var chart = new Chart().Size(520, 400).ShowHeader(false).Legend(false).DataLabels(false)
             .XLabels("North", "South").YAxis(y => y.Bounds(0, 100))
             .RadialGeometry(new(valueEncoding: ChartRadialValueEncoding.Area))
-            .AddSeries(first).AddSeries(second).AddSeries(reference);
+            .Series(first).Series(second).Series(reference);
         chart.Options.SecondaryYAxis.Bounds(50, 150).Reversed();
         var grouped = XDocument.Parse(chart.ToSvg());
         PackageAssertions.Require(grouped.Descendants().Count(IsPoint) == 5,
@@ -44,8 +44,8 @@ internal static partial class Program {
         PackageAssertions.Require(prepared.ToSvg() == svg && prepared.ToPng().SequenceEqual(png),
             "Later source or encoding edits changed a prepared categorical area artifact.");
         PackageAssertions.Png(png); PackageAssertions.Png(chart.ToPng());
-        var defaults = Chart.Create().Size(320, 280).ShowHeader(false).Legend(false)
-            .AddRadialColumn("Radius default", new[] { new ChartPoint(1, 25), new ChartPoint(2, 100) });
+        var defaults = new Chart().Size(320, 280).ShowHeader(false).Legend(false)
+            .RadialColumn("Radius default", new[] { new ChartPoint(1, 25), new ChartPoint(2, 100) });
         var radiusSvg = defaults.ToSvg(); var radiusPng = defaults.ToPng();
         defaults.RadialGeometry(new(valueEncoding: ChartRadialValueEncoding.Radius));
         PackageAssertions.Require(defaults.ToSvg() == radiusSvg && defaults.ToPng().SequenceEqual(radiusPng),

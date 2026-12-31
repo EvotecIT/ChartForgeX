@@ -9,8 +9,8 @@ namespace ChartForgeX.Tests;
 public sealed class CartesianHorizontalFormatterTests {
     [Fact]
     public void ProjectedAxesCaptureTheirDistinctFormattersOnceBeforeDetachedExports() {
-        var chart = Chart.Create().Size(700, 400).Legend(false)
-            .AddHorizontalBar("Work", new[] { new ChartPoint(1, 20), new ChartPoint(2, 40) });
+        var chart = new Chart().Size(700, 400).Legend(false)
+            .HorizontalBar("Work", new[] { new ChartPoint(1, 20), new ChartPoint(2, 40) });
         var values = new Dictionary<double, int>(); var categories = new Dictionary<double, int>();
         chart.Options.XAxis.LabelBy(value => Capture(values, value, "Value "));
         chart.Options.YAxis.LabelBy(value => Capture(categories, value, "Department "));

@@ -120,7 +120,7 @@ public sealed class V2DiagramTests {
         Assert.Contains("data-kind=\"Actor\"", actor.Prepare(Context()).ToSvg());
         var self = Sequence(); self.Messages[0].TargetId = self.Messages[0].SourceId;
         Assert.Equal(4, self.Prepare(Context()).ToArtifact("self", VisualArtifactKind.Sequence).ToInterchangeEnvelope().Edges[0].ResolvedRoute.Count);
-        var tall = Sequence(); for (var i = 0; i < 12; i++) tall.AddMessage("client", "server", "More");
+        var tall = Sequence(); for (var i = 0; i < 12; i++) tall.Message("client", "server", "More");
         Assert.Contains("enlarge", Assert.Throws<NotSupportedException>(() => tall.Prepare(Context())).Message);
     }
 
@@ -138,7 +138,7 @@ public sealed class V2DiagramTests {
         frame: new VisualFrame("Shared diagrams", "Prepared static output", showLegend: false));
 
     private static TopologyChart Topology() {
-        var chart = TopologyChart.Create(); chart.Id = "topology";
+        var chart = new TopologyChart(); chart.Id = "topology";
         chart.Viewport = new TopologyViewport { Width = 640, Height = 400 };
         chart.Nodes.Add(new TopologyNode { Id = "source", Label = "Source\nservice", X = 24, Y = 70, Width = 140, Height = 64, Status = TopologyHealthStatus.Healthy });
         chart.Nodes.Add(new TopologyNode { Id = "target", Label = "Target", X = 300, Y = 70, Width = 140, Height = 64 });
@@ -146,10 +146,10 @@ public sealed class V2DiagramTests {
         return chart;
     }
 
-    private static SequenceArtifact Sequence() => SequenceArtifact.Create("session").Width(640).Height(400)
-        .AddParticipant("client", "Client").AddParticipant("server", "Server")
-        .AddMessage("client", "server", "Request\npayload")
-        .AddMessage("server", "client", "Response", SequenceArtifactMessageLineStyle.Dashed, SequenceArtifactMessageKind.Return);
+    private static SequenceArtifact Sequence() => new SequenceArtifact("session").Width(640).Height(400)
+        .Participant("client", "Client").Participant("server", "Server")
+        .Message("client", "server", "Request\npayload")
+        .Message("server", "client", "Response", SequenceArtifactMessageLineStyle.Dashed, SequenceArtifactMessageKind.Return);
 
     private static XElement Find(XDocument document, string role) => document.Descendants().First(element => (string?)element.Attribute("data-cfx-role") == role);
 }

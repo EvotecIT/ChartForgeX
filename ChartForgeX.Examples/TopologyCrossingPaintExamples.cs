@@ -18,8 +18,8 @@ internal static class TopologyCrossingPaintExamples {
             }
         }
         void Save(VisualArtifact artifact, string name) {
-            var stem = Path.Combine(output, name); artifact.SaveSvg(stem + ".svg"); File.WriteAllBytes(stem + ".png", artifact.ToPng());
-            File.WriteAllText(stem + ".html", artifact.ToHtmlPage()); File.WriteAllText(stem + ".json", artifact.ToInterchangeJson());
+            var stem = Path.Combine(output, name); artifact.Save(stem + ".svg"); File.WriteAllBytes(stem + ".png", artifact.ToPng());
+            File.WriteAllText(stem + ".html", artifact.ToHtml()); File.WriteAllText(stem + ".json", artifact.ToInterchangeJson());
         }
     }
 }

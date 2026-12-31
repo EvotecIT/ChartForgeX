@@ -34,7 +34,7 @@ internal static class ArchitectureExamples {
         var options = new TopologyRenderOptions { Html = { ScenarioUrlState = true }, ActiveScenarioId = chart.Scenarios.FirstOrDefault()?.Id }
             .Html(html => html.ScenarioPanel())
             .Html(html => html.ScenarioSequence());
-        File.WriteAllText(Path.Combine(output, name + ".html"), ExampleTypography.EmbedInHtml(chart.ToInteractiveHtmlPage(options)), Encoding.UTF8);
+        File.WriteAllText(Path.Combine(output, name + ".html"), ExampleTypography.EmbedInHtml(chart.ToInteractiveHtml(options)), Encoding.UTF8);
         File.WriteAllText(Path.Combine(output, name + ".cfx.md"), source.Replace("\r\n", "\n"), Encoding.UTF8);
         var layout = TopologyCellLayout.Create(prepared, new TopologyCellLayoutOptions { MaximumColumns = 110 });
         File.WriteAllText(Path.Combine(output, name + ".txt"), layout.Paint().ToText() + "\n", new UTF8Encoding(false));
@@ -43,7 +43,7 @@ internal static class ArchitectureExamples {
             File.WriteAllText(Path.Combine(output, name + "-" + scenario.Id + "-sequence.svg"), sequence.ToSvg(), Encoding.UTF8);
             File.WriteAllBytes(Path.Combine(output, name + "-" + scenario.Id + "-sequence.png"), sequence.ToPng());
             var htmlPath = Path.Combine(output, name + "-" + scenario.Id + "-sequence.html");
-            sequence.ToVisualArtifact().SaveHtml(htmlPath);
+            sequence.ToVisualArtifact().Save(htmlPath, OutputFormat.Html);
             File.WriteAllText(htmlPath, ExampleTypography.EmbedInHtml(File.ReadAllText(htmlPath)), Encoding.UTF8);
         }
     }

@@ -14,10 +14,10 @@ public sealed class VisualCanvasTextThemeTests {
     [InlineData(true)]
     public void UncoloredTextUsesCanonicalForegroundInSvgAndPng(bool dark) {
         var tokens = dark ? VisualDesignTokens.GraphiteDark() : VisualDesignTokens.GraphiteLight();
-        var canvas = VisualCanvas.Create(320, 100).Theme(new VisualTheme(tokens, tokens))
-            .AddText(12, 12, 296, "Theme text", 36);
-        var control = VisualCanvas.Create(320, 100).Theme(new VisualTheme(tokens, tokens))
-            .AddText(12, 12, 296, "Theme text", 36, tokens.Foreground);
+        var canvas = new VisualCanvas(320, 100).Theme(new VisualTheme(tokens, tokens))
+            .Text(12, 12, 296, "Theme text", 36);
+        var control = new VisualCanvas(320, 100).Theme(new VisualTheme(tokens, tokens))
+            .Text(12, 12, 296, "Theme text", 36, tokens.Foreground);
 
         Assert.Equal(tokens.Foreground.ToCss(), TextFill(canvas.ToSvg()));
         var raster = canvas.RenderRgba();
@@ -27,17 +27,17 @@ public sealed class VisualCanvasTextThemeTests {
 
     [Fact]
     public void BorrowedCanvasArtifactKeepsInheritedTextWhenItsThemeChanges() {
-        var canvas = VisualCanvas.Create(320, 100).Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Light)
-            .AddLayer(new VisualCanvasTextLayer(12, 12, 296, "Theme text", 36));
+        var canvas = new VisualCanvas(320, 100).Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Light)
+            .Layer(new VisualCanvasTextLayer(12, 12, 296, "Theme text", 36));
         var borrowed = canvas.ToVisualArtifact().Clone();
         var dark = VisualDesignTokens.GraphiteDark();
         canvas.Theme(new VisualTheme(dark, dark));
-        var control = VisualCanvas.Create(320, 100).Theme(new VisualTheme(dark, dark))
-            .AddText(12, 12, 296, "Theme text", 36, dark.Foreground);
+        var control = new VisualCanvas(320, 100).Theme(new VisualTheme(dark, dark))
+            .Text(12, 12, 296, "Theme text", 36, dark.Foreground);
 
         Assert.Equal(dark.Foreground.ToCss(), TextFill(borrowed.ToSvg()));
         Assert.Equal(control.RenderRgba().Pixels, borrowed.ToRgbaImage().Pixels);
-        Assert.Contains("fill=\"" + dark.Foreground.ToCss() + "\"", borrowed.ToHtmlPage());
+        Assert.Contains("fill=\"" + dark.Foreground.ToCss() + "\"", borrowed.ToHtml());
     }
 
     [Theory]
@@ -59,8 +59,8 @@ public sealed class VisualCanvasTextThemeTests {
         var layer = assignProperty
             ? new VisualCanvasTextLayer(12, 12, 296, "Explicit text", 36) { Color = color }
             : new VisualCanvasTextLayer(12, 12, 296, "Explicit text", 36, color);
-        var canvas = VisualCanvas.Create(320, 100).Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Light)
-            .BackdropStyle(VisualCanvasBackdropStyle.Transparent).AddLayer(layer);
+        var canvas = new VisualCanvas(320, 100).Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Light)
+            .BackdropStyle(VisualCanvasBackdropStyle.Transparent).Layer(layer);
         foreach (var tokens in new[] { VisualDesignTokens.GraphiteLight(), VisualDesignTokens.GraphiteDark() }) {
             canvas.Theme(new VisualTheme(tokens, tokens));
             Assert.Equal(color.ToCss(), TextFill(canvas.ToSvg()));

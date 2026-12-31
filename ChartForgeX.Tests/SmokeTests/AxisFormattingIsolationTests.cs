@@ -9,25 +9,25 @@ namespace ChartForgeX.Tests;
 
 internal static partial class SmokeTests {
     private static void YAxisFormattingStaysIsolatedFromGenericValues() {
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Size(420, 280)
             .FormatValuesBy(_ => "generic-value")
             .YAxis(axis => axis.LabelFormatter = _ => "axis-only")
             .DataLabels()
-            .AddLine("Values", Points(10, 20, 30));
+            .Line("Values", Points(10, 20, 30));
 
         var svg = chart.ToSvg();
         Assert(svg.Contains(">axis-only</text>", StringComparison.Ordinal), "Primary y-axis ticks should use their axis formatter.");
         Assert(svg.Contains(">generic-value</text>", StringComparison.Ordinal), "Cartesian data labels should keep the generic value formatter.");
         Assert(chart.ToPng().Length > 64, "Independent y-axis and generic value formatters should render through the PNG path.");
 
-        var secondary = Chart.Create()
+        var secondary = new Chart()
             .Size(700, 280)
             .FormatValuesBy(_ => "generic-secondary")
             .YAxis(axis => axis.LabelFormatter = _ => "primary-fixed")
             .TickLabelStyle(style => style.FontWeight(650).Italic())
             .SecondaryYAxis(s => s.Title("Rate"))
-            .AddLine("Rate", Points(20, 40, 60));
+            .Line("Rate", Points(20, 40, 60));
         secondary.Series[0].SecondaryAxis();
         var secondaryPrepared = PreparedFamily(secondary);
         Assert(secondaryPrepared.Regions.Any(region => region.Role == "axis-secondary-y-label" && region.Label!.StartsWith("generic-secondary (", StringComparison.Ordinal)),
@@ -39,12 +39,12 @@ internal static partial class SmokeTests {
         secondary.FormatValuesBy(_ => "changed-secondary");
         Assert(!secondaryPng.AsSpan().SequenceEqual(secondary.ToPng()), "Secondary PNG ticks should use the same generic formatter fallback as SVG output.");
 
-        var pieSvg = Chart.Create()
+        var pieSvg = new Chart()
             .FormatValuesBy(_ => "generic-pie-value")
             .YAxis(axis => axis.LabelFormatter = _ => "axis-only")
             .DataLabels()
             .Pie(p => p.SliceLabelContent(ChartPieSliceLabelContent.Value))
-            .AddPie("Share", Points(70, 30))
+            .Pie("Share", Points(70, 30))
             .ToSvg();
         Assert(pieSvg.Contains("generic-pie-value", StringComparison.Ordinal), "Non-axis chart values should keep the generic formatter.");
         Assert(!pieSvg.Contains("axis-only", StringComparison.Ordinal), "Y-axis-only formatting should not leak into non-axis chart values.");
@@ -83,13 +83,13 @@ internal static partial class SmokeTests {
     private static Chart FormattedAxisChart(Func<double, string> formatter) {
         var theme = VisualTheme.Graphite();
         theme = theme.Configure(builder => { builder.Light.Axis = builder.Dark.Axis = ChartColor.FromHex("#FF00FF"); });
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Size(420, 280)
             .Theme(theme)
             .ShowGrid(false)
             .Legend(false)
             .YAxis(axis => axis.LabelFormatter = formatter)
-            .AddLine("Latency", Points(1000000, 1120000, 1080000));
+            .Line("Latency", Points(1000000, 1120000, 1080000));
         chart.Options.XAxis.ShowLine = false;
         return chart;
     }

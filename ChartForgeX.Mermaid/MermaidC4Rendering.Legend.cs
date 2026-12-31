@@ -18,13 +18,13 @@ public static partial class MermaidC4Rendering {
                 TopologyNodeShape.HorizontalCylinder => TopologyNodeKind.Queue,
                 _ => node.Kind
             };
-            (legend ??= TopologyLegend.Create("Legend")).AddNodeKind(element.LegendText!, kind, node.Color, node.Symbol, node.BackgroundColor,
+            (legend ??= new TopologyLegend("Legend")).NodeKind(element.LegendText!, kind, node.Color, node.Symbol, node.BackgroundColor,
                 sprite.HasValue ? null : node.IconId);
         }
         foreach (var boundary in document.Boundaries) {
             if (string.IsNullOrWhiteSpace(boundary.LegendText)) continue;
             var group = chart.Groups.First(item => item.Id == boundary.Id);
-            (legend ??= TopologyLegend.Create("Legend")).AddNodeKind(boundary.LegendText!, TopologyNodeKind.Generic, group.BorderColor ?? group.Color, group.Symbol, group.BackgroundColor);
+            (legend ??= new TopologyLegend("Legend")).NodeKind(boundary.LegendText!, TopologyNodeKind.Generic, group.BorderColor ?? group.Color, group.Symbol, group.BackgroundColor);
         }
         if (legend != null) chart.Legend = legend;
     }

@@ -10,10 +10,10 @@ namespace ChartForgeX.Tests;
 
 internal static partial class SmokeTests {
     private static void PictorialItemsRenderSymbolRows() {
-        var chart = Chart.Create().Theme(VisualTheme.Graphite())
+        var chart = new Chart().Theme(VisualTheme.Graphite())
             .Size(760, 430)
             .Theme(VisualTheme.Graphite())
-            .AddPictorial("Audience", new[] {
+            .Pictorial("Audience", new[] {
                 new ChartPictorialItem("New users", 84),
                 new ChartPictorialItem("Returning users", 62),
                 new ChartPictorialItem("Advocates", 29)
@@ -28,10 +28,10 @@ internal static partial class SmokeTests {
         Assert(source.Metadata["data-cfx-point"] == "0" && source.Metadata["data-cfx-label"] == "New users" && source.Metadata["data-cfx-value"] == "84", "Pictorial rows should retain their label, source identity and raw value.");
         Assert(svg.Contains("data-cfx-role=\"pictorial-label\"", StringComparison.Ordinal), "Pictorial charts should render item labels.");
         Assert(chart.ToPng().Length > 64, "Pictorial charts should render PNG output.");
-        var fiveStar = Chart.Create().Theme(VisualTheme.Graphite())
+        var fiveStar = new Chart().Theme(VisualTheme.Graphite())
             .Size(520, 260)
             .Pictorial(p => p.Columns(5).Max(5))
-            .AddPictorial("Rating", new[] {
+            .Pictorial("Rating", new[] {
                 new ChartPictorialItem("Product", 3.5),
                 new ChartPictorialItem("Support", 5)
             }, ChartPictorialShape.Star);
@@ -47,26 +47,26 @@ internal static partial class SmokeTests {
         Assert(fiveStarSvg.Contains("data-cfx-empty-opacity=\"0.22\"", StringComparison.Ordinal), "Pictorial charts should expose empty-symbol opacity metadata.");
         Assert(CountOccurrences(fiveStarSvg, "data-cfx-role=\"pictorial-symbol\"") == 10, "Pictorial column settings should control symbol density.");
         Assert(fiveStar.ToPng().Length > 64, "Pictorial column settings should render PNG output.");
-        var tenStar = Chart.Create().Theme(VisualTheme.Graphite())
+        var tenStar = new Chart().Theme(VisualTheme.Graphite())
             .Size(520, 260)
             .Pictorial(p => p.Columns(5).Max(10))
-            .AddPictorial("Rating", new[] {
+            .Pictorial("Rating", new[] {
                 new ChartPictorialItem("Product", 3.5),
                 new ChartPictorialItem("Support", 5)
             }, ChartPictorialShape.Star);
         AssertNoDuplicateIds(fiveStarSvg + tenStar.ToSvg(), "Unscoped pictorial charts with distinct scaling options");
-        var styledPictorial = Chart.Create().Theme(VisualTheme.Graphite())
+        var styledPictorial = new Chart().Theme(VisualTheme.Graphite())
             .Size(520, 260)
             .Pictorial(p => p.Columns(5).Max(5).SymbolScale(1.2).EmptyOpacity(0.08))
-            .AddPictorial("Rating", new[] { new ChartPictorialItem("Product", 3) }, ChartPictorialShape.Star);
+            .Pictorial("Rating", new[] { new ChartPictorialItem("Product", 3) }, ChartPictorialShape.Star);
         var styledPictorialSvg = styledPictorial.ToSvg();
         Assert(styledPictorialSvg.Contains("data-cfx-symbol-scale=\"1.2\"", StringComparison.Ordinal), "Pictorial symbol scale should be configurable.");
         Assert(styledPictorialSvg.Contains("data-cfx-empty-opacity=\"0.08\"", StringComparison.Ordinal), "Pictorial empty-symbol opacity should be configurable.");
         Assert(styledPictorial.ToPng().Length > 64, "Pictorial styling options should render PNG output.");
-        var customColors = Chart.Create().Theme(VisualTheme.Graphite())
+        var customColors = new Chart().Theme(VisualTheme.Graphite())
             .Size(520, 260)
             .Pictorial(p => p.Columns(5).Max(5))
-            .AddPictorial("Rating", new[] {
+            .Pictorial("Rating", new[] {
                 new ChartPictorialItem("Product", 3.5, ChartColor.FromRgb(14, 165, 233)),
                 new ChartPictorialItem("Support", 4.5, ChartColor.FromRgb(236, 72, 153))
         }, ChartPictorialShape.Heart);
@@ -79,10 +79,10 @@ internal static partial class SmokeTests {
         Assert(FamilyGroups(pointLegend, "pictorial-item").All(item => item.Metadata["data-cfx-series-key"] == customColors.Series[0].Id.Value), "Pictorial sources should retain their semantic series identity independently of the shared legend markup.");
         Assert(pointLegendSvg.Contains("#EC4899", StringComparison.Ordinal), "Pictorial point legends should match item colors.");
         Assert(customColors.ToPng().Length > 64, "Pictorial item colors should render PNG output.");
-        var isotype = Chart.Create().Theme(VisualTheme.Graphite())
+        var isotype = new Chart().Theme(VisualTheme.Graphite())
             .Size(520, 260)
             .Pictorial(p => p.Columns(25).ValuePerSymbol(1).ShowValues(false))
-            .AddPictorial("People", new[] {
+            .Pictorial("People", new[] {
                 new ChartPictorialItem("A", 24, ChartColor.FromRgb(239, 68, 68)),
                 new ChartPictorialItem("B", 4, ChartColor.FromRgb(239, 68, 68)),
                 new ChartPictorialItem("C", 1, ChartColor.FromRgb(239, 68, 68))
@@ -94,10 +94,10 @@ internal static partial class SmokeTests {
         Assert(CountOccurrences(isotypeSvg, "data-cfx-role=\"pictorial-symbol\"") == 75, "Pictorial value-per-symbol charts should still render the configured symbol grid.");
         Assert(CountOccurrences(isotypeSvg, "data-cfx-fill=\"1\"") == 29, "Pictorial value-per-symbol charts should render one filled symbol per unit when values are integral.");
         Assert(isotype.ToPng().Length > 64, "Isotype-style pictorial charts should render PNG output.");
-        var wrappedIsotype = Chart.Create().Theme(VisualTheme.Graphite())
+        var wrappedIsotype = new Chart().Theme(VisualTheme.Graphite())
             .Size(560, 300)
             .Pictorial(p => p.Columns(20).ValuePerSymbol(1).ShowValues(false))
-            .AddPictorial("People", new[] {
+            .Pictorial("People", new[] {
                 new ChartPictorialItem("A", 50, ChartColor.FromRgb(239, 68, 68)),
                 new ChartPictorialItem("B", 25, ChartColor.FromRgb(239, 68, 68))
             }, ChartPictorialShape.Person);
@@ -107,10 +107,10 @@ internal static partial class SmokeTests {
         Assert(CountOccurrences(wrappedIsotypeSvg, "data-cfx-fill=\"1\"") == 75, "Wrapped pictorial rows should preserve the represented value count.");
         Assert(wrappedIsotype.ToPng().Length > 64, "Wrapped Isotype pictorial rows should render PNG output.");
         const string SparkPath = "M12 2 L15 9 L22 9 L17 14 L19 22 L12 17 L5 22 L7 14 L2 9 L9 9 Z";
-        var customSymbol = Chart.Create().Theme(VisualTheme.Graphite())
+        var customSymbol = new Chart().Theme(VisualTheme.Graphite())
             .Size(520, 260)
             .Pictorial(p => p.Columns(5).SvgPath(SparkPath))
-            .AddPictorial("Custom", new[] { new ChartPictorialItem("Spark", 4) }, ChartPictorialShape.Circle);
+            .Pictorial("Custom", new[] { new ChartPictorialItem("Spark", 4) }, ChartPictorialShape.Circle);
         var customSymbolSvg = customSymbol.ToSvg();
         Assert(customSymbolSvg.Contains("data-cfx-custom-symbol=\"true\"", StringComparison.Ordinal), "Pictorial SVG output should expose custom symbol metadata.");
         var customPrepared = PreparedFamily(customSymbol);
@@ -119,10 +119,10 @@ internal static partial class SmokeTests {
         var customPng = customPrepared.ToPng();
         customSymbol.Pictorial(p => p.Shape(ChartPictorialShape.Circle).SvgPathData(null));
         Assert(customPng.Length > 64 && !customPng.SequenceEqual(customSymbol.ToPng()), "The native painter should render the custom contour rather than substituting a built-in shape.");
-        var resetSymbol = Chart.Create().Theme(VisualTheme.Graphite())
+        var resetSymbol = new Chart().Theme(VisualTheme.Graphite())
             .Size(520, 260)
             .Pictorial(p => p.SvgPath(SparkPath))
-            .AddPictorial("Built-in", new[] { new ChartPictorialItem("Diamond", 4) }, ChartPictorialShape.Circle)
+            .Pictorial("Built-in", new[] { new ChartPictorialItem("Diamond", 4) }, ChartPictorialShape.Circle)
             .Pictorial(p => p.Shape(ChartPictorialShape.Diamond).SvgPathData(null));
         var resetSymbolSvg = resetSymbol.ToSvg();
         Assert(resetSymbolSvg.Contains("data-cfx-custom-symbol=\"false\"", StringComparison.Ordinal), "Pictorial shape selection should clear custom symbol paths.");
@@ -130,21 +130,21 @@ internal static partial class SmokeTests {
         Assert(!resetSymbolSvg.Contains("d=\"" + SparkPath + "\"", StringComparison.Ordinal), "Built-in pictorial symbols should not retain custom path data.");
         Assert(resetSymbol.ToPng().Length > 64, "Reset pictorial symbols should render PNG output.");
         foreach (var shape in new[] { ChartPictorialShape.Circle, ChartPictorialShape.Square, ChartPictorialShape.Diamond, ChartPictorialShape.Triangle, ChartPictorialShape.Star, ChartPictorialShape.Heart, ChartPictorialShape.Shield, ChartPictorialShape.Check, ChartPictorialShape.Person, ChartPictorialShape.PersonDress }) {
-            var shaped = Chart.Create().Theme(VisualTheme.Graphite())
+            var shaped = new Chart().Theme(VisualTheme.Graphite())
                 .Size(420, 260)
-                .AddPictorial("Shape", new[] { new ChartPictorialItem(shape.ToString(), 10) }, shape);
+                .Pictorial("Shape", new[] { new ChartPictorialItem(shape.ToString(), 10) }, shape);
             Assert(shaped.ToSvg().Contains("data-cfx-shape=\"" + shape + "\"", StringComparison.Ordinal), "Pictorial SVG output should support the " + shape + " shape.");
             Assert(shaped.ToPng().Length > 64, "Pictorial PNG output should support the " + shape + " shape.");
         }
     }
 
     private static void ProgressBarsRenderSliderRows() {
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Size(560, 320)
             .Theme(VisualTheme.Graphite())
             .Progress(p => p.BarThicknessRatio(0.34).TrackOpacity(0.18).ShowHandles())
             .FormatValuesBy(value => value.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + "%")
-            .AddProgressBars("Preference", new[] {
+            .ProgressBars("Preference", new[] {
                 new ChartProgressItem("Male", 40, ChartColor.FromRgb(6, 182, 212)),
                 new ChartProgressItem("Female", 60, ChartColor.FromRgb(219, 39, 119))
             });
@@ -162,10 +162,10 @@ internal static partial class SmokeTests {
         Assert(svg.Contains("40%", StringComparison.Ordinal) && svg.Contains("60%", StringComparison.Ordinal), "Progress-bar charts should render formatted value labels.");
         Assert(chart.ToPng().Length > 64, "Progress-bar charts should render PNG output.");
 
-        var hiddenValues = Chart.Create()
+        var hiddenValues = new Chart()
             .Size(560, 320)
             .Progress(p => p.ShowValues(false).ShowHandles(false))
-            .AddProgressBars("Completion", new[] { new ChartProgressItem("Done", 75) });
+            .ProgressBars("Completion", new[] { new ChartProgressItem("Done", 75) });
         var hiddenSvg = hiddenValues.ToSvg();
         Assert(hiddenSvg.Contains("data-cfx-show-values=\"false\"", StringComparison.Ordinal), "Progress-bar charts should expose hidden value label metadata.");
         Assert(hiddenSvg.Contains("data-cfx-show-handles=\"false\"", StringComparison.Ordinal), "Progress-bar charts should expose hidden handle metadata.");
@@ -173,12 +173,12 @@ internal static partial class SmokeTests {
         Assert(!hiddenSvg.Contains("data-cfx-role=\"progress-handle\"", StringComparison.Ordinal), "Progress-bar handles should be optional.");
         Assert(hiddenValues.ToPng().Length > 64, "Progress-bar hidden value labels should render PNG output.");
 
-        AssertThrows<ArgumentOutOfRangeException>(() => Chart.Create().Progress(p => p.Max(0)), "Progress-bar charts should reject zero maximums.");
-        AssertThrows<ArgumentOutOfRangeException>(() => Chart.Create().Progress(p => p.BarThicknessRatio(0.1)), "Progress-bar thickness should reject tiny ratios.");
-        AssertThrows<ArgumentOutOfRangeException>(() => Chart.Create().Progress(p => p.TrackOpacity(1.2)), "Progress-bar track opacity should reject values above one.");
-        AssertThrows<ArgumentOutOfRangeException>(() => Chart.Create().Pictorial(p => p.SymbolScale(0.3)), "Pictorial symbol scale should reject tiny values.");
-        AssertThrows<ArgumentOutOfRangeException>(() => Chart.Create().Pictorial(p => p.EmptyOpacity(1.1)), "Pictorial empty opacity should reject values above one.");
-        AssertThrows<ArgumentOutOfRangeException>(() => Chart.Create().AddProgressBars("Bad", new[] { new ChartProgressItem("A", 1) }, double.NaN), "Progress-bar charts should reject non-finite maximums.");
+        AssertThrows<ArgumentOutOfRangeException>(() => new Chart().Progress(p => p.Max(0)), "Progress-bar charts should reject zero maximums.");
+        AssertThrows<ArgumentOutOfRangeException>(() => new Chart().Progress(p => p.BarThicknessRatio(0.1)), "Progress-bar thickness should reject tiny ratios.");
+        AssertThrows<ArgumentOutOfRangeException>(() => new Chart().Progress(p => p.TrackOpacity(1.2)), "Progress-bar track opacity should reject values above one.");
+        AssertThrows<ArgumentOutOfRangeException>(() => new Chart().Pictorial(p => p.SymbolScale(0.3)), "Pictorial symbol scale should reject tiny values.");
+        AssertThrows<ArgumentOutOfRangeException>(() => new Chart().Pictorial(p => p.EmptyOpacity(1.1)), "Pictorial empty opacity should reject values above one.");
+        AssertThrows<ArgumentOutOfRangeException>(() => new Chart().ProgressBars("Bad", new[] { new ChartProgressItem("A", 1) }, double.NaN), "Progress-bar charts should reject non-finite maximums.");
         AssertThrows<ArgumentOutOfRangeException>(() => new ChartProgressItem("Bad", -1), "Progress-bar items should reject negative values.");
     }
 }

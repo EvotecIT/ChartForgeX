@@ -8,17 +8,17 @@ namespace ChartForgeX.Tests;
 
 internal static partial class SmokeTests {
     private static void TopologyAdvancedEdgesPreserveSvgPngAndDiagnosticParity() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("advanced-edge-contract")
             .Viewport(new TopologyViewport(720, 360, 24))
             .Legend((TopologyLegend?)null)
-            .AddNode("api", "API", 70, 120, TopologyNodeKind.Service, TopologyHealthStatus.Healthy, width: 170, height: 96, subtitle: "Public endpoint")
-            .AddNode("db", "Database", 470, 120, TopologyNodeKind.Database, TopologyHealthStatus.Warning, width: 170, height: 96, subtitle: "Primary")
-            .AddNodePort("api", "grpc", TopologyEdgePort.Right, 0.3, "gRPC")
-            .AddNodePort("db", "writer", TopologyEdgePort.Left, 0.72, "Writer")
-            .AddNodeDetail("api", "Region", "EU", TopologyHealthStatus.Healthy)
-            .AddNodeDetail("api", "Latency", "24 ms", TopologyHealthStatus.Warning, color: ChartColorText.Parse("red"))
-            .AddEdge("api-db", "api", "db", "Queries", TopologyEdgeKind.DataFlow, TopologyHealthStatus.Warning, VisualLinkDirection.Forward, TopologyEdgeRouting.Orthogonal)
+            .Node("api", "API", 70, 120, n => n.Kind(TopologyNodeKind.Service).Status(TopologyHealthStatus.Healthy).Subtitle("Public endpoint").Width(170).Height(96))
+            .Node("db", "Database", 470, 120, n => n.Kind(TopologyNodeKind.Database).Status(TopologyHealthStatus.Warning).Subtitle("Primary").Width(170).Height(96))
+            .NodePort("api", "grpc", TopologyEdgePort.Right, 0.3, "gRPC")
+            .NodePort("db", "writer", TopologyEdgePort.Left, 0.72, "Writer")
+            .NodeDetail("api", "Region", "EU", TopologyHealthStatus.Healthy)
+            .NodeDetail("api", "Latency", "24 ms", TopologyHealthStatus.Warning, color: ChartColorText.Parse("red"))
+            .Edge("api-db", "api", "db", "Queries", n => n.Kind(TopologyEdgeKind.DataFlow).Status(TopologyHealthStatus.Warning).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.Orthogonal))
             .UpdateEdge("api-db", e => e.SourcePortId("grpc").TargetPortId("writer"))
             .EdgeStroke("api-db", width: 4, opacity: 0.58, dashPattern: new[] { 11.0, 3.0, 2.0, 3.0 })
             .UpdateEdge("api-db", e => e.SourceMarker(TopologyMarkerKind.Circle).TargetMarker(TopologyMarkerKind.Diamond))
@@ -50,14 +50,14 @@ internal static partial class SmokeTests {
         var artifactApiBounds = artifact.Regions.Single(region => region.Id == "api").Bounds!.Value;
         Assert(Math.Abs(artifactApiBounds.Left - source.Bounds.Left) < 0.001 && Math.Abs(artifactApiBounds.Top - source.Bounds.Top) < 0.001 && Math.Abs(artifactApiBounds.Width - source.Bounds.Width) < 0.001 && Math.Abs(artifactApiBounds.Height - source.Bounds.Height) < 0.001, "Topology artifact regions should use the same default prepared geometry as static renderers.");
 
-        var autoChart = TopologyChart.Create()
+        var autoChart = new TopologyChart()
             .Id("auto-regions")
             .Viewport(new TopologyViewport(600, 300, 24))
             .Legend((TopologyLegend?)null)
             .LayoutMode(TopologyLayoutMode.Layered)
-            .AddAutoNode("left", "Left")
-            .AddAutoNode("right", "Right")
-            .AddEdge("left-right", "left", "right");
+            .Node("left", "Left")
+            .Node("right", "Right")
+            .Edge("left-right", "left", "right");
         var autoArtifact = autoChart.ToVisualArtifact();
         var leftBounds = autoArtifact.Regions.Single(region => region.Id == "left").Bounds!.Value;
         var rightBounds = autoArtifact.Regions.Single(region => region.Id == "right").Bounds!.Value;
@@ -79,13 +79,13 @@ internal static partial class SmokeTests {
         autoChart.Nodes[0].Href = "java\tscript:alert(1)";
         Assert(autoChart.ToVisualArtifact().Regions.Single(region => region.Id == "left").Href == null, "Topology artifact regions should reject control-character-obfuscated script schemes.");
 
-        var orderingChart = TopologyChart.Create()
+        var orderingChart = new TopologyChart()
             .Viewport(new TopologyViewport(420, 220))
             .Legend((TopologyLegend?)null)
-            .AddNode("a", "A", 30, 70)
-            .AddNode("b", "B", 260, 70)
-            .AddEdge("high", "a", "b", "High priority", TopologyEdgeKind.Dependency)
-            .AddEdge("low", "a", "b", kind: TopologyEdgeKind.Connectivity)
+            .Node("a", "A", 30, 70)
+            .Node("b", "B", 260, 70)
+            .Edge("high", "a", "b", "High priority", n => n.Kind(TopologyEdgeKind.Dependency))
+            .Edge("low", "a", "b", n => n.Kind(TopologyEdgeKind.Connectivity))
             .UpdateEdge("high", e => e.SourceLabel("high-source").TargetLabel("high-target"))
             .UpdateEdge("low", e => e.SourceLabel("low-source").TargetLabel("low-target"))
             .UpdateEdge("high", e => e.PreferredLength(null).MinimumRankSpan(1).RoutingPriority(50))
@@ -120,12 +120,12 @@ internal static partial class SmokeTests {
         byte[] mutedInferredDashPng = chart.ToPng(options);
         Assert(!mutedCustomDashPng.SequenceEqual(mutedInferredDashPng), "Muted PNG edges should preserve explicit dash patterns while suppressing only inferred status dashes.");
 
-        var explicitMarkerChart = TopologyChart.Create()
+        var explicitMarkerChart = new TopologyChart()
             .Viewport(new TopologyViewport(360, 180))
             .Legend((TopologyLegend?)null)
-            .AddNode("left", "Left", 30, 55, width: 90, height: 54)
-            .AddNode("right", "Right", 240, 55, width: 90, height: 54)
-            .AddEdge("explicit", "left", "right", direction: VisualLinkDirection.None)
+            .Node("left", "Left", 30, 55, n => n.Width(90).Height(54))
+            .Node("right", "Right", 240, 55, n => n.Width(90).Height(54))
+            .Edge("explicit", "left", "right", n => n.Direction(VisualLinkDirection.None))
             .UpdateEdge("explicit", e => e.SourceMarker(TopologyMarkerKind.Circle).TargetMarker(TopologyMarkerKind.Diamond));
         var markersHidden = new TopologyRenderOptions { IncludeLegend = false, IncludeDirectionMarkers = false };
         var explicitMarkerSvg = explicitMarkerChart.ToSvg(markersHidden);
@@ -143,11 +143,11 @@ internal static partial class SmokeTests {
             "Disabling direction markers should suppress only markers inferred from edge direction.");
         Assert(!explicitMarkerPng.SequenceEqual(inferredMarkerPng), "PNG output should preserve explicit endpoint markers independently of direction-marker visibility.");
 
-        var wrapped = TopologyChart.Create()
+        var wrapped = new TopologyChart()
             .Viewport(new TopologyViewport(360, 260))
             .Legend((TopologyLegend?)null)
-            .AddNode("wrapped", "Primary service\nwith a wrapped title\nthird line", 40, 40, width: 184, height: 80, subtitle: "First subtitle\nsecond subtitle")
-            .AddNodeDetail("wrapped", "Status", "Ready");
+            .Node("wrapped", "Primary service\nwith a wrapped title\nthird line", 40, 40, n => n.Subtitle("First subtitle\nsecond subtitle").Width(184).Height(80))
+            .NodeDetail("wrapped", "Status", "Ready");
         var wrappedOptions = new TopologyRenderOptions { IncludeLegend = false, WrapNodeLabels = true, MaxNodeLabelLines = 3, MaxNodeSubtitleLines = 3 };
         var wrappedDiagnostics = TopologyLayoutDiagnostics.Analyze(wrapped, wrappedOptions);
         Assert(wrappedDiagnostics.Nodes.Single().Bounds.Height > 82, "Detailed card layout should grow to reserve space for wrapped header text.");
@@ -164,16 +164,16 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyLayoutHintsAndPresetsAffectPreparedGeometry() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("layout-hints")
             .Viewport(new TopologyViewport(700, 300, 24))
             .Legend((TopologyLegend?)null)
             .LayoutMode(TopologyLayoutMode.Layered)
-            .AddAutoNode("source", "Source", TopologyNodeKind.Service)
-            .AddAutoNode("middle", "Middle", TopologyNodeKind.Service)
-            .AddAutoNode("target", "Target", TopologyNodeKind.Database)
-            .AddEdge("source-middle", "source", "middle")
-            .AddEdge("middle-target", "middle", "target")
+            .Node("source", "Source", n => n.Kind(TopologyNodeKind.Service))
+            .Node("middle", "Middle", n => n.Kind(TopologyNodeKind.Service))
+            .Node("target", "Target", n => n.Kind(TopologyNodeKind.Database))
+            .Edge("source-middle", "source", "middle")
+            .Edge("middle-target", "middle", "target")
             .UpdateEdge("source-middle", e => e.PreferredLength(null).MinimumRankSpan(2).RoutingPriority(0));
 
         var dense = TopologyLayoutDiagnostics.Analyze(chart, new TopologyRenderOptions { IncludeLegend = false }.ApplyLayoutPreset(TopologyLayoutPreset.Dense));
@@ -192,28 +192,28 @@ internal static partial class SmokeTests {
         var wideMiddle = wideSpan.Nodes.Single(item => item.Id == "middle").Bounds;
         Assert(wideMiddle.Top - wideSource.Bottom > denseMiddle.Top - denseSource.Bottom + 100, "Larger minimum-rank hints should preserve empty physical ranks instead of compacting them.");
 
-        var cyclic = TopologyChart.Create()
+        var cyclic = new TopologyChart()
             .Viewport(new TopologyViewport(640, 420, 24))
             .Legend((TopologyLegend?)null)
             .LayoutMode(TopologyLayoutMode.Layered)
-            .AddAutoNode("a", "A")
-            .AddAutoNode("b", "B")
-            .AddAutoNode("c", "C")
-            .AddEdge("a-b", "a", "b")
-            .AddEdge("b-a", "b", "a")
-            .AddEdge("b-c", "b", "c")
+            .Node("a", "A")
+            .Node("b", "B")
+            .Node("c", "C")
+            .Edge("a-b", "a", "b")
+            .Edge("b-a", "b", "a")
+            .Edge("b-c", "b", "c")
             .UpdateEdge("b-c", e => e.PreferredLength(null).MinimumRankSpan(3).RoutingPriority(0));
         var preparedCycle = TopologyLayoutEngine.Prepare(cyclic, options: new TopologyRenderOptions { IncludeLegend = false });
         var bRank = int.Parse(preparedCycle.Nodes.Single(node => node.Id == "b").Metadata["layer"], System.Globalization.CultureInfo.InvariantCulture);
         var cRank = int.Parse(preparedCycle.Nodes.Single(node => node.Id == "c").Metadata["layer"], System.Globalization.CultureInfo.InvariantCulture);
         Assert(cRank >= bRank + 3, "Rank hints should propagate from cyclic components into their acyclic descendants.");
 
-        var detailed = TopologyChart.Create()
+        var detailed = new TopologyChart()
             .Viewport(new TopologyViewport(360, 220))
             .Legend((TopologyLegend?)null)
-            .AddNode("detail", "Detailed", 60, 60, width: 120, height: 60)
-            .AddNodeDetail("detail", "Region", "EU")
-            .AddNodeDetail("detail", "State", "Ready");
+            .Node("detail", "Detailed", 60, 60, n => n.Width(120).Height(60))
+            .NodeDetail("detail", "Region", "EU")
+            .NodeDetail("detail", "State", "Ready");
         var hiddenDetails = TopologyLayoutEngine.Prepare(detailed, options: new TopologyRenderOptions { IncludeLegend = false, IncludeNodeLabels = false }).Nodes.Single();
         var visibleDetails = TopologyLayoutEngine.Prepare(detailed, options: new TopologyRenderOptions { IncludeLegend = false, IncludeNodeLabels = true }).Nodes.Single();
         Assert(hiddenDetails.Width < visibleDetails.Width && hiddenDetails.Height < visibleDetails.Height, "Hidden node labels should not reserve card width or height for detail rows that are not rendered.");
@@ -235,13 +235,13 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyAdvancedEdgeContractsRejectInvalidValues() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("invalid-advanced-edge")
             .Viewport(new TopologyViewport(500, 280))
             .Legend((TopologyLegend?)null)
-            .AddNode("a", "A", 40, 80)
-            .AddNode("b", "B", 300, 80)
-            .AddEdge("a-b", "a", "b")
+            .Node("a", "A", 40, 80)
+            .Node("b", "B", 300, 80)
+            .Edge("a-b", "a", "b")
             .EdgeStroke("a-b", dashPattern: new[] { 6.0, 3.0, 2.0 });
 
         AssertThrows<TopologyValidationException>(() => chart.ToSvg(new TopologyRenderOptions { IncludeLegend = false }), "Odd custom dash patterns should fail topology validation.");

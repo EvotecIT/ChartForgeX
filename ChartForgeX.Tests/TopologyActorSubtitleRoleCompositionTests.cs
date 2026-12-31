@@ -10,8 +10,8 @@ namespace ChartForgeX.Tests;
 public sealed class TopologyActorSubtitleRoleCompositionTests {
     [Fact]
     public void ActorSubtitleUsesItsExplicitSharedRoleWhileTheTitleKeepsItsBasePolicy() {
-        var chart = TopologyChart.Create().Theme(ChartForgeX.Themes.VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family)).Viewport(new TopologyViewport(700, 500, 24)).LayoutMode(TopologyLayoutMode.Manual)
-            .AddNode("actor", "Coordinator", 200, 50, width: 220, height: 120);
+        var chart = new TopologyChart().Theme(ChartForgeX.Themes.VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family)).Viewport(new TopologyViewport(700, 500, 24)).LayoutMode(TopologyLayoutMode.Manual)
+            .Node("actor", "Coordinator", 200, 50, n => n.Width(220).Height(120));
         var node = chart.Nodes[0]; node.Shape = TopologyNodeShape.Actor; node.Subtitle = "Primary reviewer";
         node.ShowStatusBadge = false; node.DisplayMode = TopologyNodeDisplayMode.Card; node.PreserveDisplayModeSize = true;
         node.TextStyle = new TextStyleOverride { FontSize = 12, FontFamily = BrowserProofFonts.Family, FontWeight = 600 };

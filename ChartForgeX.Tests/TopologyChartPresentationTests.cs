@@ -67,7 +67,7 @@ public sealed class TopologyChartPresentationTests {
     [InlineData(TopologyEdgeLineStyle.Dashed, TopologyEdgeLineStyle.Solid, "8 5")]
     [InlineData(TopologyEdgeLineStyle.Solid, TopologyEdgeLineStyle.Dashed, "none")]
     public void LegendEdgeSample_FollowsTheEdgesOfItsKind(TopologyEdgeLineStyle itemStyle, TopologyEdgeLineStyle edgeStyle, string expectedDash) {
-        var chart = Chart().Legend(TopologyLegend.Create("Legend").AddEdgeKind("Replication", TopologyEdgeKind.Replication, lineStyle: itemStyle));
+        var chart = Chart().Legend(new TopologyLegend("Legend").EdgeKind("Replication", TopologyEdgeKind.Replication, lineStyle: itemStyle));
         foreach (var edge in chart.Edges) edge.LineStyle = edgeStyle;
 
         var sample = XDocument.Parse(chart.ToSvg()).Descendants()
@@ -79,7 +79,7 @@ public sealed class TopologyChartPresentationTests {
 
     [Fact]
     public void LegendEdgeSample_IsDashedWhenEveryEdgeHasADashPattern() {
-        var chart = Chart().Legend(TopologyLegend.Create("Legend").AddEdgeKind("Replication", TopologyEdgeKind.Replication));
+        var chart = Chart().Legend(new TopologyLegend("Legend").EdgeKind("Replication", TopologyEdgeKind.Replication));
         foreach (var edge in chart.Edges) chart.EdgeStroke(edge.Id, dashPattern: new[] { 6.0, 3.0 });
 
         var sample = XDocument.Parse(chart.ToSvg()).Descendants()
@@ -104,7 +104,7 @@ public sealed class TopologyChartPresentationTests {
 
     [Fact]
     public void LegendEdgeSample_IsSolidWhenEdgesOfTheKindDiffer() {
-        var chart = Chart().Legend(TopologyLegend.Create("Legend").AddEdgeKind("Replication", TopologyEdgeKind.Replication));
+        var chart = Chart().Legend(new TopologyLegend("Legend").EdgeKind("Replication", TopologyEdgeKind.Replication));
         chart.Edges[0].Status = TopologyHealthStatus.Critical;
 
         var sample = XDocument.Parse(chart.ToSvg()).Descendants()
@@ -115,9 +115,9 @@ public sealed class TopologyChartPresentationTests {
 
     [Fact]
     public void ReadableTileCaption_WrapsAtSeparatorsBeforeItIsShortened() {
-        var chart = TopologyChart.Create().Id("captions").Viewport(new TopologyViewport(520, 260, 24)).Legend((TopologyLegend?)null)
-            .AddNode("a", "REGION-SouthEastAsia", 80, 80, width: 64, height: 40)
-            .AddNode("b", "Short", 300, 80, width: 64, height: 40);
+        var chart = new TopologyChart().Id("captions").Viewport(new TopologyViewport(520, 260, 24)).Legend((TopologyLegend?)null)
+            .Node("a", "REGION-SouthEastAsia", 80, 80, n => n.Width(64).Height(40))
+            .Node("b", "Short", 300, 80, n => n.Width(64).Height(40));
 
         var readable = NodeCaption(chart.ToSvg(Tiles), "a");
         Assert.Equal(new[] { "REGION-", "SouthEastAsia" }, readable);
@@ -134,8 +134,8 @@ public sealed class TopologyChartPresentationTests {
 
     [Fact]
     public void ReadableTileCaption_ShortensOnlyTheLastAllowedLine() {
-        var chart = TopologyChart.Create().Id("long-caption").Viewport(new TopologyViewport(520, 260, 24)).Legend((TopologyLegend?)null)
-            .AddNode("a", "Alpha-Bravo-Charlie-Delta-Echo-Foxtrot-Golf-Hotel", 200, 80, width: 64, height: 40);
+        var chart = new TopologyChart().Id("long-caption").Viewport(new TopologyViewport(520, 260, 24)).Legend((TopologyLegend?)null)
+            .Node("a", "Alpha-Bravo-Charlie-Delta-Echo-Foxtrot-Golf-Hotel", 200, 80, n => n.Width(64).Height(40));
         chart.Nodes[0].MaximumLabelCharacters = 64;
 
         var lines = NodeCaption(chart.ToSvg(Tiles), "a");
@@ -149,8 +149,8 @@ public sealed class TopologyChartPresentationTests {
     [InlineData(2)]
     [InlineData(3)]
     public void ReadableTileCaption_OverTheCharacterLimit_EndsWithOneEllipsisOnTheLastLine(int maxLines) {
-        var chart = TopologyChart.Create().Id("limit-caption").Viewport(new TopologyViewport(640, 280, 24)).Legend((TopologyLegend?)null)
-            .AddNode("a", "Alpha.Bravo.Charlie.Delta.Echo.Foxtrot.Golf.Hotel.India.Juliet.Kilo.Lima.Mike", 240, 80, width: 150, height: 40);
+        var chart = new TopologyChart().Id("limit-caption").Viewport(new TopologyViewport(640, 280, 24)).Legend((TopologyLegend?)null)
+            .Node("a", "Alpha.Bravo.Charlie.Delta.Echo.Foxtrot.Golf.Hotel.India.Juliet.Kilo.Lima.Mike", 240, 80, n => n.Width(150).Height(40));
         chart.Nodes[0].MaximumLabelCharacters = 10;
         var options = Tiles.Clone();
         options.MaxNodeLabelLines = maxLines;
@@ -170,14 +170,14 @@ public sealed class TopologyChartPresentationTests {
             .ToArray();
     }
 
-    private static TopologyChart Chart() => TopologyChart.Create().Id("presentation").Title("Presentation").Viewport(new TopologyViewport(720, 420, 24))
+    private static TopologyChart Chart() => new TopologyChart().Id("presentation").Title("Presentation").Viewport(new TopologyViewport(720, 420, 24))
         .LayoutMode(TopologyLayoutMode.DenseGrouped).LayoutDirection(TopologyLayoutDirection.LeftToRight)
-        .Legend(TopologyLegend.Create("Legend").AddStatus("Healthy", TopologyHealthStatus.Healthy))
-        .AddAutoGroup("left", "Left", TopologyHealthStatus.Healthy)
-        .AddAutoGroup("right", "Right", TopologyHealthStatus.Healthy)
-        .AddAutoNode("a", "Server A", TopologyNodeKind.Server, TopologyHealthStatus.Healthy, "left", width: 100, height: 40)
-        .AddAutoNode("b", "Server B", TopologyNodeKind.Server, TopologyHealthStatus.Healthy, "left", width: 100, height: 40)
-        .AddAutoNode("c", "Server C", TopologyNodeKind.Server, TopologyHealthStatus.Healthy, "right", width: 100, height: 40)
-        .AddEdge("a-c", "a", "c", null, TopologyEdgeKind.Replication, TopologyHealthStatus.Healthy, routing: TopologyEdgeRouting.ObstacleAvoidingOrthogonal)
-        .AddEdge("b-c", "b", "c", null, TopologyEdgeKind.Replication, TopologyHealthStatus.Healthy, routing: TopologyEdgeRouting.ObstacleAvoidingOrthogonal);
+        .Legend(new TopologyLegend("Legend").Status("Healthy", TopologyHealthStatus.Healthy))
+        .Group("left", "Left", n => n.Status(TopologyHealthStatus.Healthy))
+        .Group("right", "Right", n => n.Status(TopologyHealthStatus.Healthy))
+        .Node("a", "Server A", n => n.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Healthy).GroupId("left").Width(100).Height(40))
+        .Node("b", "Server B", n => n.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Healthy).GroupId("left").Width(100).Height(40))
+        .Node("c", "Server C", n => n.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Healthy).GroupId("right").Width(100).Height(40))
+        .Edge("a-c", "a", "c", n => n.Kind(TopologyEdgeKind.Replication).Status(TopologyHealthStatus.Healthy).Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal))
+        .Edge("b-c", "b", "c", n => n.Kind(TopologyEdgeKind.Replication).Status(TopologyHealthStatus.Healthy).Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal));
 }

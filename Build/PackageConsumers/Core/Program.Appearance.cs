@@ -8,9 +8,9 @@ internal static partial class Program {
     private static void NativeAppearanceContracts() {
         PackageAssertions.Owner(typeof(VisualOutline), "ChartForgeX");
         PackageAssertions.Owner(typeof(VisualBloom), "ChartForgeX");
-        var model = SequenceArtifact.Create("package-appearance").Width(320).Height(320)
-            .AddParticipant("review", "Review").AddParticipant("archive", "Archive")
-            .AddMessage("review", "archive", "Save");
+        var model = new SequenceArtifact("package-appearance").Width(320).Height(320)
+            .Participant("review", "Review").Participant("archive", "Archive")
+            .Message("review", "archive", "Save");
         var prepared = model.Prepare(new VisualRenderContext(new VisualLayoutOptions(new VisualSize(320, 320), 20)));
         var outline = prepared.CaptureLayer(new VisualOutline(ChartForgeX.Primitives.ChartColor.Black, 1));
         var noBright = prepared.CaptureLayer(new VisualBloom(2, 1, 1));

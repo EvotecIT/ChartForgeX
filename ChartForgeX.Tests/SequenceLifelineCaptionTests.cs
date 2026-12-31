@@ -58,7 +58,7 @@ public sealed class SequenceLifelineCaptionTests {
         var labels = Red(width: 2, sequence => sequence.Paint.MessageLabelFill = ChartColor.FromRgba(255, 255, 255, alpha));
         // Messages between grouped participants take the theme's surface as their fill.
         var groups = Red(width: 2, sequence => {
-            sequence.AddParticipantGroup("all", "All", 0, 2);
+            sequence.ParticipantGroup("all", "All", 0, 2);
             sequence.Theme = sequence.Theme.Configure(theme => theme.Light.Surface = theme.Dark.Surface = ChartColor.FromRgba(255, 255, 255, alpha));
         });
 
@@ -100,9 +100,9 @@ public sealed class SequenceLifelineCaptionTests {
         return count;
     }
 
-    private static SequenceArtifact Reset() => SequenceArtifact.Create("reset")
-        .AddParticipant("user", "User").AddParticipant("portal", "Portal").AddParticipant("mail", "Mail")
-        .AddMessage("user", "portal", "Forgot password").AddMessage("portal", "mail", "Send link").AddMessage("mail", "user", "Reset link");
+    private static SequenceArtifact Reset() => new SequenceArtifact("reset")
+        .Participant("user", "User").Participant("portal", "Portal").Participant("mail", "Mail")
+        .Message("user", "portal", "Forgot password").Message("portal", "mail", "Send link").Message("mail", "user", "Reset link");
 
     private static VisualSceneLine[] Lifelines(PreparedVisual visual) => visual.Scene.Nodes.OfType<VisualSceneLine>().Where(line => line.Role == "sequence-lifeline").ToArray();
 }

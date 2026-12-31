@@ -41,8 +41,8 @@ public sealed class SequenceParticipantCaptionInkTests {
     }
 
     private static SequenceArtifact Model(SequenceArtifactParticipantKind kind,bool bands,bool dark) {
-        var model=SequenceArtifact.Create("caption-surface").Width(900).Height(600)
-            .AddParticipant("A","Caption contrast",kind).AddParticipant("B","Archive").AddMessage("A","B","Save");
+        var model=new SequenceArtifact("caption-surface").Width(900).Height(600)
+            .Participant("A","Caption contrast",kind).Participant("B","Archive").Message("A","B","Save");
         model.Participants[0].Stereotype="service";
         model.Theme=VisualTheme.Graphite().Configure(theme=>{
             theme.Light.Background=ChartColor.White;theme.Light.Foreground=ChartColor.FromHex("#172133");

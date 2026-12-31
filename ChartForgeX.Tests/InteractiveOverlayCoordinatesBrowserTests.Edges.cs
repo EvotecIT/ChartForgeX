@@ -17,10 +17,10 @@ public sealed partial class InteractiveOverlayCoordinatesBrowserTests {
     public async Task ExplicitPlotEdgesRetainGuideInkAndRejectOffPlotObservationAnchors(bool graphite, int width, double scale) {
         if (!Enabled) return;
         // Use the public chart path that exposed the three-decimal SVG/full-precision plot mismatch.
-        var chart = Chart.Create().Size(600, 440).Title("Explicit plot edges").Legend(false).DataLabels(false)
+        var chart = new Chart().Size(600, 440).Title("Explicit plot edges").Legend(false).DataLabels(false)
             .Theme(VisualTheme.Graphite()).ThemeMode(graphite ? ThemeMode.Dark : ThemeMode.Light)
             .XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 10))
-            .AddSeries(ChartSeries.CreateScatter(new ChartSeriesId("boundary-source"), "Boundary", new[] {
+            .Series(ChartSeries.CreateScatter(new ChartSeriesId("boundary-source"), "Boundary", new[] {
                 new ChartPoint(0, 5), new ChartPoint(10, 5), new ChartPoint(5, 0),
                 new ChartPoint(5, 10), new ChartPoint(5, 5), new ChartPoint(10.01, 2)
             }));

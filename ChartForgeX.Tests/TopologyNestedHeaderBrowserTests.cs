@@ -19,7 +19,7 @@ public sealed class TopologyNestedHeaderBrowserTests {
         var result = MermaidRenderer.Render(MermaidClassErCaptionTests.Source("er"), MermaidClassErCaptionTests.Options(dark, width));
         Assert.False(result.HasErrors); var artifact = result.Artifact!;
         var svg = artifact.ToSvg(); var png = artifact.ToPng();
-        var html = artifact.ToHtmlPage(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.PreserveSize });
+        var html = artifact.ToHtml(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.PreserveSize });
         await using var session = await BrowserProofFonts.OpenAsync(html, width, 720);
         Assert.Equal(0, await session.Page.Locator("script, image, foreignObject").CountAsync());
         var group = session.Page.Locator("[data-cfx-role=topology-group][data-group-id='Order group']");

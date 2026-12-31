@@ -87,7 +87,7 @@ public sealed class BoxPlotLayoutTests {
     [Fact]
     public void RawQuartilesInterpolateAtNMinusOneAndRetainDerivedSampleIdentity() {
         var samples = new[] { 30d, 0, 20, 10 };
-        var chart = Chart.Create().Axes(false).Legend(false).AddBoxPlot("Raw", 1, samples);
+        var chart = new Chart().Axes(false).Legend(false).BoxPlot("Raw", 1, samples);
         var summary = chart.Series[0].BoxPlots[0];
         Assert.Equal(new[] { 0d, 7.5, 15, 22.5, 30 }, new[] { summary.Minimum, summary.Q1, summary.Median, summary.Q3, summary.Maximum });
         var prepared = chart.Prepare(new VisualRenderContext()); var svg = prepared.ToSvg();
@@ -99,7 +99,7 @@ public sealed class BoxPlotLayoutTests {
         Assert.Equal(new[] { 30d, 0, 20, 10 }, chart.Series[0].BoxPlotSourceSamples);
         chart.Series[0].UpdateBoxPlot(0, new ChartBoxPlot(1, 0, 7.5, 16, 22.5, 30));
         Assert.Empty(chart.Series[0].BoxPlotSourceSamples); Assert.Equal(svg, prepared.ToSvg());
-        var singleton = Chart.Create().AddBoxPlot("One", 1, new[] { 4d });
+        var singleton = new Chart().BoxPlot("One", 1, new[] { 4d });
         var one = Assert.Single(singleton.Series[0].BoxPlots);
         Assert.All(new[] { one.Minimum, one.Q1, one.Median, one.Q3, one.Maximum }, value => Assert.Equal(4, value));
         singleton.BoxPlot(options => options.Orientation = ChartOrientation.Horizontal);
@@ -108,8 +108,8 @@ public sealed class BoxPlotLayoutTests {
 
     [Fact]
     public void HorizontalDomainsUseAllStatisticsAndLogValuesWithoutAnInventedBaseline() {
-        var chart = Chart.Create().BoxPlot(options => options.Orientation = ChartOrientation.Horizontal)
-            .AddBoxPlot("Summary", new[] { new ChartBoxPlot(2, 10, 20, 30, 50, 100), new ChartBoxPlot(5, 20, 25, 30, 35, 40) });
+        var chart = new Chart().BoxPlot(options => options.Orientation = ChartOrientation.Horizontal)
+            .BoxPlot("Summary", new[] { new ChartBoxPlot(2, 10, 20, 30, 50, 100), new ChartBoxPlot(5, 20, 25, 30, 35, 40) });
         var range = ChartRange.FromChart(chart);
         Assert.Equal(10, range.MinX); Assert.Equal(100, range.MaxX); Assert.Equal(.5, range.MinY); Assert.Equal(6.5, range.MaxY);
         chart.Options.XAxis.Scale(ChartScaleKind.Logarithmic);
@@ -120,9 +120,9 @@ public sealed class BoxPlotLayoutTests {
 
     [Fact]
     public void VerticalAndHorizontalSecondaryProjectionsKeepMixedOrientationConstraints() {
-        var chart = Chart.Create().Axes(false).Legend(false)
-            .AddBoxPlot("Primary", new[] { new ChartBoxPlot(1, 1, 2, 5, 8, 9) })
-            .AddBoxPlot("Secondary", new[] { new ChartBoxPlot(1, 100, 200, 300, 400, 500) });
+        var chart = new Chart().Axes(false).Legend(false)
+            .BoxPlot("Primary", new[] { new ChartBoxPlot(1, 1, 2, 5, 8, 9) })
+            .BoxPlot("Secondary", new[] { new ChartBoxPlot(1, 100, 200, 300, 400, 500) });
         chart.Series[1].SecondaryAxis();
         chart.Options.YAxis.Bounds(0, 10); chart.Options.SecondaryYAxis.Bounds(100, 500);
         var bodies = Scene(chart).Nodes.OfType<VisualSceneRectangle>().Where(node => node.Role == "boxplot-body").ToArray();
@@ -132,18 +132,18 @@ public sealed class BoxPlotLayoutTests {
         chart.BoxPlot(options => options.Orientation = ChartOrientation.Horizontal);
         var horizontal = chart.Prepare(new VisualRenderContext());
         Assert.NotNull(horizontal.SecondaryXProjection); Assert.NotEmpty(horizontal.ToPng());
-        chart.Series[1].ValueAxis = ChartAxisSide.Primary; chart.AddRangeBar("Interval", new[] { new ChartInterval(1, 2, 8) });
+        chart.Series[1].ValueAxis = ChartAxisSide.Primary; chart.RangeBar("Interval", new[] { new ChartInterval(1, 2, 8) });
         Assert.Contains("horizontal orientation", Assert.Throws<NotSupportedException>(() => chart.Prepare(new VisualRenderContext())).Message);
         chart.BoxPlot(options => options.Orientation = ChartOrientation.Vertical);
-        chart.AddLine("Target", new[] { new ChartPoint(1, 5), new ChartPoint(2, 6) });
+        chart.Line("Target", new[] { new ChartPoint(1, 5), new ChartPoint(2, 6) });
         Assert.NotEmpty(chart.Prepare(new VisualRenderContext()).Regions);
     }
 
     [Fact]
     public void HorizontalCategoryCaptionsAgreeAcrossAxisPointLegendAndSummaryReadoutWithoutRepeatedFormatting() {
-        var chart = Chart.Create().Legend(l => l.ShowPoints()).XLabels("Fallback", "Other")
+        var chart = new Chart().Legend(l => l.ShowPoints()).XLabels("Fallback", "Other")
             .BoxPlot(options => options.Orientation = ChartOrientation.Horizontal)
-            .AddBoxPlot("Summary", new[] { new ChartBoxPlot(1, 1, 2, 3, 4, 5), new ChartBoxPlot(2, 2, 3, 4, 5, 6) });
+            .BoxPlot("Summary", new[] { new ChartBoxPlot(1, 1, 2, 3, 4, 5), new ChartBoxPlot(2, 2, 3, 4, 5, 6) });
         chart.Options.YAxis.Labels.Add(new ChartAxisLabel(1, "First")); var calls = 0;
         chart.Options.YAxis.LabelBy(value => { calls++; return "Category " + value; });
         chart.Series[0].PointLabel(1, "Custom median").PointColor(1, ChartColor.FromHex("#123456")).PointFillPattern(1, ChartFillPattern.DiagonalForward);
@@ -175,9 +175,9 @@ public sealed class BoxPlotLayoutTests {
         Assert.Subset(new HashSet<string>(new[] { "15", "22", "25", "28", "30", "32", "35", "40" }), new HashSet<string>(labels.Select(node => string.Concat(node.Text.Lines.Select(line => line.Text)))));
     }
 
-    private static Chart Fixture() => Chart.Create().Axes(false).Legend(false)
-        .AddBoxPlot("Expected", new[] { new ChartBoxPlot(3, -8, -4, 0, 4, 12), new ChartBoxPlot(1, -12, -8, -2, 6, 10), new ChartBoxPlot(2, -3, 1, 4, 9, 14) })
-        .AddBoxPlot("Observed", new[] { new ChartBoxPlot(3, -5, 2, 5, 10, 16), new ChartBoxPlot(1, -10, -6, 2, 8, 12) });
+    private static Chart Fixture() => new Chart().Axes(false).Legend(false)
+        .BoxPlot("Expected", new[] { new ChartBoxPlot(3, -8, -4, 0, 4, 12), new ChartBoxPlot(1, -12, -8, -2, 6, 10), new ChartBoxPlot(2, -3, 1, 4, 9, 14) })
+        .BoxPlot("Observed", new[] { new ChartBoxPlot(3, -5, 2, 5, 10, 16), new ChartBoxPlot(1, -10, -6, 2, 8, 12) });
 
     private static VisualScene Scene(Chart chart) {
         var context = new VisualRenderContext(); var builder = new VisualSceneBuilder(new VisualSize(800, 400), context.Font);

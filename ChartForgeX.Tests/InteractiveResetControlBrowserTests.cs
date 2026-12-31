@@ -15,7 +15,7 @@ public sealed class InteractiveResetControlBrowserTests {
     [InlineData(true)]
     public async Task ResetControl_SelectionOnly_ShowsUntilDeselectedClearedOrReset(bool dark) {
         if (!Enabled) return;
-        await using var session = await OpenAsync(StatusLines(dark).ToInteractiveHtmlPage());
+        await using var session = await OpenAsync(StatusLines(dark).ToInteractiveHtml());
         var page = session.Page;
         var target = page.Locator(Point(1, 2));
         var reset = page.Locator("[data-cfx-reset]");
@@ -45,7 +45,7 @@ public sealed class InteractiveResetControlBrowserTests {
     [BrowserFact]
     public async Task ResetControl_SynchronizedSelectionOnly_TracksBothChartsWithoutCompareMarkers() {
         if (!Enabled) return;
-        var html = new[] { StatusLines(false), StatusLines(false) }.ToInteractiveHtmlDashboardPage(options => {
+        var html = new[] { StatusLines(false), StatusLines(false) }.ToInteractiveHtmlDashboard(options => {
             options.Columns = 1;
             options.Interaction.Features = ChartInteractionFeatures.Tooltips | ChartInteractionFeatures.Selection | ChartInteractionFeatures.SynchronizedCharts;
         });
@@ -71,7 +71,7 @@ public sealed class InteractiveResetControlBrowserTests {
     [InlineData(true)]
     public async Task ResetControl_ViewChanges_ShowsContextualButtonOnlyUntilReset(bool dark) {
         if (!Enabled) return;
-        var html = StatusLines(dark).ToInteractiveHtmlPage(options => options.Interaction.Enable(ChartInteractionFeatures.Zoom | ChartInteractionFeatures.Pan | ChartInteractionFeatures.Brush));
+        var html = StatusLines(dark).ToInteractiveHtml(options => options.Interaction.Enable(ChartInteractionFeatures.Zoom | ChartInteractionFeatures.Pan | ChartInteractionFeatures.Brush));
         await using var session = await OpenAsync(html);
         var page = session.Page;
         var reset = page.Locator("[data-cfx-reset]");
@@ -143,7 +143,7 @@ public sealed class InteractiveResetControlBrowserTests {
     [InlineData(true)]
     public async Task ResetControl_CompactReportReview_HasNoToolbarAndStaysInView(bool dark) {
         if (!Enabled) return;
-        await using var session = await OpenAsync(StatusLines(dark).ToInteractiveHtmlPage(), 380, 560);
+        await using var session = await OpenAsync(StatusLines(dark).ToInteractiveHtml(), 380, 560);
         var page = session.Page;
         Assert.Equal(0, await page.Locator(".cfx-toolbar").CountAsync());
         Assert.False(await page.Locator("[data-cfx-reset]").IsVisibleAsync());
@@ -174,7 +174,7 @@ public sealed class InteractiveResetControlBrowserTests {
         var chart = V2GalleryModels.Create(ChartSeriesKind.Sankey, "compact-options", dark ? ThemeMode.Dark : ThemeMode.Light)
             .Size(360, 360).Title("Requests across processing stages").Subtitle("Aligned and ordered weighted flows")
             .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light);
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => options.ResponsiveLayout = layout), width, 650);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => options.ResponsiveLayout = layout), width, 650);
         var page = session.Page;
         var target = page.Locator("[data-cfx-target-kind='node'][data-cfx-target-id='south-support']");
         var reset = page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Reset view", Exact = true });

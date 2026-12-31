@@ -100,7 +100,7 @@ public sealed class PackedMarksTests {
     [InlineData("time", 390)]
     public async Task ThePackedChartBehavesLikeItsLiteralMarkup(string fixture, int width) {
         if (!InteractiveChartBrowser.Enabled) return;
-        var page = Fixture(fixture).ToInteractiveHtmlPage(options => {
+        var page = Fixture(fixture).ToInteractiveHtml(options => {
             options.Interaction.Features |= ChartInteractionFeatures.Zoom | ChartInteractionFeatures.Pan | ChartInteractionFeatures.Export;
             options.ResponsiveLayout = HtmlChartResponsiveLayout.Adaptive;
         });
@@ -174,23 +174,23 @@ public sealed class PackedMarksTests {
         });
 
     private static double Wave(int index) => Math.Round(50 + 30 * Math.Sin(index / 9d) + index * 37 % 11, 2);
-    private static Chart Frame() => Chart.Create().Title("Latency").Size(800, 320);
-    private static Chart Line(int count) => Frame().AddLine("dc1", Enumerable.Range(0, count).Select(index => new ChartPoint(index, Wave(index))));
-    private static Chart Lines(int count) => Line(count).AddLine("dc2", Enumerable.Range(0, count).Select(index => new ChartPoint(index, Wave(index * 3 + 5))));
+    private static Chart Frame() => new Chart().Title("Latency").Size(800, 320);
+    private static Chart Line(int count) => Frame().Line("dc1", Enumerable.Range(0, count).Select(index => new ChartPoint(index, Wave(index))));
+    private static Chart Lines(int count) => Line(count).Line("dc2", Enumerable.Range(0, count).Select(index => new ChartPoint(index, Wave(index * 3 + 5))));
 
     private static Chart Fixture(string name) {
         var start = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc).ToOADate();
         IEnumerable<ChartPoint> Points(Func<int, double> x, Func<int, double> y) => Enumerable.Range(0, 60).Select(index => new ChartPoint(x(index), y(index)));
         switch (name) {
             case "line": return Lines(60);
-            case "time": return Frame().XAxis(axis => axis.TimeScale()).AddLine("dc1", Points(index => start + index / 288d, Wave));
+            case "time": return Frame().XAxis(axis => axis.TimeScale()).Line("dc1", Points(index => start + index / 288d, Wave));
             // Values with all 17 digits, negative values and a crossing of zero.
-            case "precise": return Frame().AddLine("dc1", Points(index => index / 7d, index => Math.Sin(index / 5d) / 3));
-            case "scatter": return Frame().AddScatter("dc1", Points(index => index * index % 97 / 4d, Wave));
+            case "precise": return Frame().Line("dc1", Points(index => index / 7d, index => Math.Sin(index / 5d) / 3));
+            case "scatter": return Frame().Scatter("dc1", Points(index => index * index % 97 / 4d, Wave));
             // Labels that carry the column separators, markup, and pairs that share half a character.
             case "bars": return Frame().XLabels(Enumerable.Range(0, 40).Select(index => (index % 2 == 0 ? "\U0001F600|a<b> & \"" : "\U0001F601\u017C'") + index).ToArray())
-                .AddBar("dc1", Enumerable.Range(0, 40).Select(index => new ChartPoint(index + 1, Wave(index))));
-            case "log": return Frame().YAxis(axis => axis.Scale(ChartScaleKind.Logarithmic)).AddLine("dc1", Points(index => index, index => Math.Pow(10, index % 13 / 3d)));
+                .Bar("dc1", Enumerable.Range(0, 40).Select(index => new ChartPoint(index + 1, Wave(index))));
+            case "log": return Frame().YAxis(axis => axis.Scale(ChartScaleKind.Logarithmic)).Line("dc1", Points(index => index, index => Math.Pow(10, index % 13 / 3d)));
             case "identified":
                 var chart = Lines(60);
                 chart.Series[0].ObservationIds(Enumerable.Range(0, 60).Select(index => new ChartObservationId("host-" + index * 7 % 60)));

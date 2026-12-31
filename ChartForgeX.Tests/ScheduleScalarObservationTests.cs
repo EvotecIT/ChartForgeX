@@ -20,7 +20,7 @@ public sealed class ScheduleScalarObservationTests {
         Assert.Empty(series.Points); Assert.True(series.Points.IsReadOnly);
         Assert.Throws<NotSupportedException>(() => series.Points.Add(new ChartPoint(1, 2)));
         Assert.Throws<ArgumentException>(() => new ChartSeries(new ChartSeriesId("raw"), "Raw", kind, new[] { new ChartPoint(1, 2) }));
-        var chart = Chart.Create().AddSeries(series);
+        var chart = new Chart().Series(series);
         var prepared = chart.Prepare(Context());
         var group = Assert.Single(prepared.Scene.Nodes.OfType<VisualSceneGroup>(), node => node.Role == role);
         Assert.Equal("1", group.Metadata["data-cfx-source-count"]);
@@ -51,7 +51,7 @@ public sealed class ScheduleScalarObservationTests {
         var value = Assert.Single(bullet.BulletValues);
         Assert.Equal(new[] { 80d, 20d, 120d }, value.RangeEnds);
         Assert.Throws<NotSupportedException>(() => ((IList<double>)value.RangeEnds)[0] = 1);
-        var metadata = Assert.Single(Chart.Create().AddSeries(bullet).Prepare(Context()).Scene.Nodes.OfType<VisualSceneGroup>(), group => group.Role == "bullet-row").Metadata;
+        var metadata = Assert.Single(new Chart().Series(bullet).Prepare(Context()).Scene.Nodes.OfType<VisualSceneGroup>(), group => group.Role == "bullet-row").Metadata;
         Assert.Equal("130", metadata["data-cfx-value"]); Assert.Equal("105", metadata["data-cfx-target"]);
         Assert.Equal("80,20,120", metadata["data-cfx-source-range-ends"]);
         var first = new ChartRadialLayer("First", 20); var second = new ChartRadialLayer("Second", 80);
@@ -61,7 +61,7 @@ public sealed class ScheduleScalarObservationTests {
         Assert.Equal(20, radial.RadialLayers[0].Value); Assert.Equal(80, radial.RadialLayers[1].Value);
         Assert.Equal(2, radial.ObservationCount); Assert.Equal(2, radial.SourcePointCount);
         Assert.Throws<NotSupportedException>(() => ((IList<ChartRadialLayer>)radial.RadialLayers).Add(first));
-        Assert.Equal(2, Chart.Create().AddSeries(radial).Prepare(Context()).Scene.Nodes.Count(node => node.Role == "layered-radial-point"));
+        Assert.Equal(2, new Chart().Series(radial).Prepare(Context()).Scene.Nodes.Count(node => node.Role == "layered-radial-point"));
     }
 
     [Fact]
@@ -77,7 +77,7 @@ public sealed class ScheduleScalarObservationTests {
         Assert.Equal(start.ToOADate(), task.GanttItems[0].Start); Assert.Equal(.4, task.GanttItems[0].Progress);
         Assert.Equal(start.AddDays(3).ToOADate(), marker.GanttItems[0].End); Assert.True(marker.GanttItems[0].IsVerticalMarker);
         Assert.True(milestone.GanttItems[0].IsMilestone);
-        var chart = Chart.Create().AddSeries(task).AddSeries(marker).AddSeries(milestone).AddGanttDependency(task, milestone);
+        var chart = new Chart().Series(task).Series(marker).Series(milestone).GanttDependency(task, milestone);
         Assert.Single(chart.GanttDependencies); Assert.NotEmpty(chart.Prepare(Context()).ToSvg());
         milestone.UpdateGanttItem(0, new ChartGanttItem(start.ToOADate(), start.ToOADate(), 1, isMilestone: true));
         Assert.Equal(task.Id, Assert.Single(chart.GanttDependencies).PredecessorId);

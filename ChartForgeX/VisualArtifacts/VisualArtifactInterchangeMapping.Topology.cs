@@ -27,7 +27,7 @@ public static partial class VisualArtifactInterchangeMapping {
         RequireEditableSourcePresentation(envelope);
         if (envelope.Family != VisualArtifactInterchangeFamily.Topology || envelope.Topology == null)
             throw new NotSupportedException("Only a typed Topology-family envelope can restore an editable topology.");
-        var chart = TopologyChart.Create();
+        var chart = new TopologyChart();
         chart.SourceLanguage = envelope.SourceLanguage;
         // The page name describes the document. Painting it as a title clips
         // the first row of the already prepared drawing.

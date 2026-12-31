@@ -10,13 +10,13 @@ public sealed partial class StandaloneAdapterLifecycleBrowserTests {
     [BrowserFact]
     public async Task PendingPngImageCompletesAcrossDocumentMutationsWithoutItsTimeoutFallback() {
         if (!Enabled) return;
-        var graph = GraphScene.Create("pending-image", "Pending image export")
-            .AddNode("a", "API", node => { node.Fixed = true; node.X = 200; node.Y = 180; node.Size = 32; })
-            .AddNode("b", "Database", node => { node.Fixed = true; node.X = 500; node.Y = 180; });
+        var graph = new GraphScene("pending-image", "Pending image export")
+            .Node("a", "API", node => { node.Fixed = true; node.X = 200; node.Y = 180; node.Size = 32; })
+            .Node("b", "Database", node => { node.Fixed = true; node.X = 500; node.Y = 180; });
         graph.Options.Features = GraphSceneFeatures.Selection | GraphSceneFeatures.Viewport | GraphSceneFeatures.LevelOfDetail
             | GraphSceneFeatures.IncrementalUpdates | GraphSceneFeatures.Export;
         graph.Options.LevelOfDetail.CanvasPreferredNodeThreshold = 2;
-        await using var session = await OpenAsync(graph.ToGraphExplorerHtmlPage(options => {
+        await using var session = await OpenAsync(graph.ToGraphExplorerHtml(options => {
             options.RenderBackend = HtmlGraphRenderBackend.Canvas; options.PersistThemePreference = false;
         }), 900, 720);
         var page = session.Page;

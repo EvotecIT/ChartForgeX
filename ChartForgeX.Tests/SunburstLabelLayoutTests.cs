@@ -14,7 +14,7 @@ public sealed class SunburstLabelLayoutTests {
     [InlineData(ThemeMode.Light, 3)]
     [InlineData(ThemeMode.Dark, 3)]
     public void NarrowSectorKeepsCaptionWhenAngularEdgesRequireOuterRadialLane(ThemeMode mode, double cornerRadius) {
-        var chart = Chart.Create().DataLabels().AddSunburst("Teams", new[] {
+        var chart = new Chart().DataLabels().Sunburst("Teams", new[] {
             new ChartHierarchyItem("root", "All"),
             new ChartHierarchyItem("before", "Before", "root", 21),
             new ChartHierarchyItem("team", "Team", "root"),
@@ -112,5 +112,5 @@ public sealed class SunburstLabelLayoutTests {
         Assert.DoesNotContain(prepared.Diagnostics, diagnostic => diagnostic.Code == "hierarchy.label-overflow");
     }
 
-    private static Chart Teams() => Chart.Create().DataLabels().AddSunburst("Teams", new[] { new ChartHierarchyItem("All teams", "All teams"), new ChartHierarchyItem("Engineering", "Engineering", "All teams", 60), new ChartHierarchyItem("Operations", "Operations", "All teams", 40), new ChartHierarchyItem("Platform", "Platform", "Engineering", 35), new ChartHierarchyItem("Services", "Services", "Engineering", 25), new ChartHierarchyItem("Support", "Support", "Operations", 40) });
+    private static Chart Teams() => new Chart().DataLabels().Sunburst("Teams", new[] { new ChartHierarchyItem("All teams", "All teams"), new ChartHierarchyItem("Engineering", "Engineering", "All teams", 60), new ChartHierarchyItem("Operations", "Operations", "All teams", 40), new ChartHierarchyItem("Platform", "Platform", "Engineering", 35), new ChartHierarchyItem("Services", "Services", "Engineering", 25), new ChartHierarchyItem("Support", "Support", "Operations", 40) });
 }

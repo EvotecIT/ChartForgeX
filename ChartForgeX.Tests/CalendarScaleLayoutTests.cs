@@ -19,11 +19,11 @@ public sealed class CalendarScaleLayoutTests {
             .Select(day => new ChartCalendarHeatmapItem(first.AddDays(day), day % 13)).ToArray();
         var font = Path.Combine(AppContext.BaseDirectory, "Fixtures", "Fonts", "Carlito", "Carlito-Regular.ttf");
         Assert.True(File.Exists(font), "The existing Carlito example fixture must be available.");
-        var chart = Chart.Create().Size(width, height).Raster(p => p.FontPath(font))
+        var chart = new Chart().Size(width, height).Raster(p => p.FontPath(font))
             .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
             .Title("Daily activity").Subtitle("Observations across four months")
             .Calendar(options => options.FirstDayOfWeek = DayOfWeek.Monday)
-            .AddCalendarHeatmap("Observations", items);
+            .CalendarHeatmap("Observations", items);
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         var document = XDocument.Parse(prepared.ToSvg());
         var days = prepared.Regions.Where(region => region.Role == "calendar-cell").ToArray();

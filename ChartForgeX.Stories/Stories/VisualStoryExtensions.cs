@@ -17,7 +17,7 @@ public static class VisualStoryExtensions {
     public static string ToHtmlFragment(this VisualStory story) => new HtmlVisualStoryRenderer().RenderFragment(story);
 
     /// <summary>Renders a visual story as a complete HTML document.</summary>
-    public static string ToHtmlPage(this VisualStory story) => new HtmlVisualStoryRenderer().RenderPage(story);
+    public static string ToHtml(this VisualStory story) => new HtmlVisualStoryRenderer().RenderPage(story);
 
     /// <summary>Renders the completed visual-story scene to PNG.</summary>
     public static byte[] ToPng(this VisualStory story) => new PngVisualStoryRenderer().Render(story);
@@ -33,33 +33,18 @@ public static class VisualStoryExtensions {
     /// <summary>Renders a portable plain-text transcript.</summary>
     public static string ToTranscript(this VisualStory story) => new VisualStoryTranscriptRenderer().Render(story);
 
-    /// <summary>Saves a visual story as SVG.</summary>
-    public static void SaveSvg(this VisualStory story, string path) {
-        if (path == null) throw new ArgumentNullException(nameof(path));
-        File.WriteAllText(path, story.ToSvg(), Encoding.UTF8);
-    }
+    /// <summary>Writes the story in the format its file extension names, with explicit animation settings.</summary>
+    /// <param name="story">The story to write.</param>
+    /// <param name="path">The file to create or replace. A missing folder is created.</param>
+    /// <param name="animation">Cadence, scale and loop settings.</param>
+    public static void Save(this VisualStory story, string path, VisualStoryAnimationOptions? animation) =>
+        story.Save(path, OutputFormatExtensions.FromFileExtension(path), animation);
 
-    /// <summary>Saves the completed visual-story scene as PNG.</summary>
-    public static void SavePng(this VisualStory story, string path) {
-        if (path == null) throw new ArgumentNullException(nameof(path));
-        File.WriteAllBytes(path, story.ToPng());
-    }
-
-    /// <summary>Saves a visual story as animated GIF.</summary>
-    public static void SaveGif(this VisualStory story, string path, VisualStoryAnimationOptions? options = null) {
-        if (path == null) throw new ArgumentNullException(nameof(path));
-        File.WriteAllBytes(path, story.ToGif(options));
-    }
-
-    /// <summary>Saves a visual story as animated PNG.</summary>
-    public static void SaveApng(this VisualStory story, string path, VisualStoryAnimationOptions? options = null) {
-        if (path == null) throw new ArgumentNullException(nameof(path));
-        File.WriteAllBytes(path, story.ToApng(options));
-    }
-
-    /// <summary>Saves a portable plain-text transcript.</summary>
-    public static void SaveTranscript(this VisualStory story, string path) {
-        if (path == null) throw new ArgumentNullException(nameof(path));
-        File.WriteAllText(path, story.ToTranscript(), Encoding.UTF8);
-    }
+    /// <summary>Saves the story as an animation with explicit sampling settings.</summary>
+    /// <param name="story">The story to render.</param>
+    /// <param name="path">The file to create or replace. Its folder is created when needed.</param>
+    /// <param name="format"><see cref="OutputFormat.Gif"/> or <see cref="OutputFormat.Apng"/>.</param>
+    /// <param name="animation">The cadence, scale and timing of the frames.</param>
+    public static void Save(this VisualStory story, string path, OutputFormat format, VisualStoryAnimationOptions? animation) =>
+        (story ?? throw new ArgumentNullException(nameof(story))).Render(format, animation).Save(path);
 }

@@ -39,8 +39,8 @@ public sealed class SeamPolygonPaintTests {
         const string json = """{"type":"Feature","id":"one-feature","properties":{"code":"A"},"geometry":{"type":"Polygon","coordinates":[[[165,-25],[-160,-25],[-160,-5],[165,-5],[165,-25]],[[170,-20],[-165,-20],[-165,-10],[170,-10],[170,-20]]]}}""";
         var definition = ChartMapGeoJson.ToMapDefinition("two-pieces", "Two edge pieces", json, new ChartMapGeoJsonOptions { PolygonViewport = viewport, MaximumObservations = 20 });
         var region = Assert.Single(definition.Regions); Assert.Equal(4, region.Path.Count(character => character == 'M'));
-        var chart = Chart.Create().Size(800, 360).Legend(false).Map(m => m.ShowLabels(false).Viewport(viewport))
-            .AddSeries(ChartSeries.CreateRegionMap(new ChartSeriesId("one-region"), "One region", definition, new[] { new ChartRegionMapItem("A", 1) }));
+        var chart = new Chart().Size(800, 360).Legend(false).Map(m => m.ShowLabels(false).Viewport(viewport))
+            .Series(ChartSeries.CreateRegionMap(new ChartSeriesId("one-region"), "One region", definition, new[] { new ChartRegionMapItem("A", 1) }));
         var prepared = MapLabelClusterDepthTests.Prepare(chart); var source = Assert.Single(MapLabelClusterDepthTests.Groups(prepared, "region-map-region-source"));
         Assert.Equal("\"one-feature\"", source.Metadata["data-cfx-feature-id-json"]); Assert.Equal("true", source.Metadata["data-cfx-visible"]);
         Assert.Equal(2, System.Text.Json.JsonDocument.Parse(source.Metadata["data-cfx-geojson-geometry"]).RootElement.GetProperty("coordinates").GetArrayLength());
@@ -89,7 +89,7 @@ public sealed class SeamPolygonPaintTests {
     [InlineData(true)]
     public void StandaloneDottedContextCannotBypassTheRequiredMatchingPolygonView(bool overlay) {
         var definition = SeamPolygonMapRecipe.Create().Series[0].RegionMapDefinition!;
-        var chart = Chart.Create().Size(480, 320).AddSeries(ChartSeries.CreateDottedMap(new ChartSeriesId("points"), "Points", new[] { new ChartMapPoint("Site", 178, -18) }));
+        var chart = new Chart().Size(480, 320).Series(ChartSeries.CreateDottedMap(new ChartSeriesId("points"), "Points", new[] { new ChartMapPoint("Site", 178, -18) }));
         var layer = new ChartMapLayer(definition, null, ChartColor.Black, 1, "seam-context");
         (overlay ? chart.Options.Map.OverlayLayers : chart.Options.Map.BaseLayers).Add(layer);
         Assert.Contains("PolygonViewport", Assert.Throws<NotSupportedException>(() => MapLabelClusterDepthTests.Prepare(chart)).Message);
@@ -103,8 +103,8 @@ public sealed class SeamPolygonPaintTests {
         var viewport = ChartMapViewport.AcrossAntimeridian("Hole only", 170, -170, -20, -10);
         const string json = """{"type":"Feature","id":"hole-context","properties":{"code":"A"},"geometry":{"type":"Polygon","coordinates":[[[150,-30],[-140,-30],[-140,0],[150,0],[150,-30]],[[160,-25],[-150,-25],[-150,-5],[160,-5],[160,-25]]]}}""";
         var definition = ChartMapGeoJson.ToMapDefinition("hole-only", "Hole only", json, new ChartMapGeoJsonOptions { PolygonViewport = viewport });
-        var chart = Chart.Create().Size(480, 320).Legend(false).Map(m => m.ShowLabels(false).Viewport(viewport))
-            .AddSeries(ChartSeries.CreateRegionMap(new ChartSeriesId("hole-only"), "Hole only", definition, new[] { new ChartRegionMapItem("A", 1) }));
+        var chart = new Chart().Size(480, 320).Legend(false).Map(m => m.ShowLabels(false).Viewport(viewport))
+            .Series(ChartSeries.CreateRegionMap(new ChartSeriesId("hole-only"), "Hole only", definition, new[] { new ChartRegionMapItem("A", 1) }));
         var prepared = MapLabelClusterDepthTests.Prepare(chart);
         Assert.Equal("false", Assert.Single(MapLabelClusterDepthTests.Groups(prepared, "region-map-region-source")).Metadata["data-cfx-visible"]);
         Assert.DoesNotContain(prepared.Scene.Nodes, node => node.Role == "region-map-region");

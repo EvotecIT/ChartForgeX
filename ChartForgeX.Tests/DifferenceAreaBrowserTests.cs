@@ -28,8 +28,8 @@ public sealed class DifferenceAreaBrowserTests {
         var chart = V2GalleryModels.Create(ChartSeriesKind.DifferenceArea, stepped ? "step-middle" : "wide")
             .Size(compact ? 360 : 800, compact ? 360 : 440).Legend().Title("Actual and forecast")
             .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light);
-        chart.AddLine("Reference", new[] { new ChartPoint(3, 55) });
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => options.Tooltip.Mode = mode),
+        chart.Line("Reference", new[] { new ChartPoint(3, 55) });
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => options.Tooltip.Mode = mode),
             compact ? 390 : 880, compact ? 560 : 600);
         var page = session.Page; var point = page.Locator(Point(0, 2));
         var first = stepped ? "78" : "48"; var second = stepped ? "62" : "60";
@@ -74,7 +74,7 @@ public sealed class DifferenceAreaBrowserTests {
     [BrowserFact]
     public async Task TransparentDirectionDoesNotBorrowTheOtherDirectionsPaint() {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(600, 380).AddDifferenceArea("Pair", new[] {
+        var chart = new Chart().Size(600, 380).DifferenceArea("Pair", new[] {
             new ChartDifferencePoint(0, 8, 2), new ChartDifferencePoint(1, 2, 8)
         }).Lines(l => l.VisualStyle(ChartLineVisualStyle.Plain()));
         chart.Series[0].Color(ChartColor.Transparent).StrokeWidth(1).Markers(markers => markers.Enabled = false)
@@ -82,7 +82,7 @@ public sealed class DifferenceAreaBrowserTests {
                 options.PositiveFill = ChartColor.FromHex("#DF3040"); options.NegativeFill = ChartColor.FromHex("#305CDF");
                 options.PositiveFillOpacity = 0; options.NegativeFillOpacity = .8;
             });
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage());
+        await using var session = await OpenAsync(chart.ToInteractiveHtml());
         var page = session.Page;
         var unavailable = page.Locator(Point(0, 0)); var available = page.Locator(Point(0, 1));
         Assert.Equal("-1", await unavailable.GetAttributeAsync("tabindex"));

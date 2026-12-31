@@ -112,22 +112,22 @@ public sealed partial class MarkupChartFamiliesTests {
     }
 
     private static Chart NativeNumeric(string family) {
-        var chart = Chart.Create();
+        var chart = new Chart();
         if (family is "gauge" or "lineargauge") {
-            if (family == "lineargauge") return chart.AddLinearGauge("Actual", 125, -20, 200);
-            return chart.AddGauge("Actual", 125, -20, 200);
+            if (family == "lineargauge") return chart.LinearGauge("Actual", 125, -20, 200);
+            return chart.Gauge("Actual", 125, -20, 200);
         }
         chart.XLabels("North East", "Zero", "South");
         var actual = new[] { new ChartPoint(1, 20), new ChartPoint(2, 0), new ChartPoint(3, 10) };
         var budget = new[] { new ChartPoint(1, 5), new ChartPoint(2, 0), new ChartPoint(3, 30) };
         switch (family) {
             case "stackedbar":
-            case "percentstackedbar": chart.Bars(b => b.Stacked()).AddBar("Actual", actual).AddBar("Budget", budget); break;
+            case "percentstackedbar": chart.Bars(b => b.Stacked()).Bar("Actual", actual).Bar("Budget", budget); break;
             case "stackedhorizontalbar":
-            case "percentstackedhorizontalbar": chart.Bars(b => b.Stacked()).AddHorizontalBar("Actual", actual).AddHorizontalBar("Budget", budget); break;
-            case "percentstackedarea": chart.AddStackedArea("Actual", actual).AddStackedArea("Budget", budget); break;
-            case "smoothpercentstackedarea": chart.AddSmoothStackedArea("Actual", actual).AddSmoothStackedArea("Budget", budget); break;
-            case "heatmap": chart.AddHeatmapRow("Actual", actual).AddHeatmapRow("Budget", budget); break;
+            case "percentstackedhorizontalbar": chart.Bars(b => b.Stacked()).HorizontalBar("Actual", actual).HorizontalBar("Budget", budget); break;
+            case "percentstackedarea": chart.StackedArea("Actual", actual).StackedArea("Budget", budget); break;
+            case "smoothpercentstackedarea": chart.SmoothStackedArea("Actual", actual).SmoothStackedArea("Budget", budget); break;
+            case "heatmap": chart.HeatmapRow("Actual", actual).HeatmapRow("Budget", budget); break;
             default: throw new ArgumentOutOfRangeException(nameof(family));
         }
         if (family.Contains("percent", StringComparison.Ordinal)) foreach (var series in chart.Series) series.NormalizedTo(100);

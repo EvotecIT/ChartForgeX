@@ -6,14 +6,14 @@ namespace ChartForgeX.Tests;
 
 internal static partial class SmokeTests {
     private static void VennDiagramBlockRendersStaticSvgAndPng() {
-        var block = VennDiagramBlock.Create()
+        var block = new VennDiagramBlock()
             .Title("Capability Overlap")
             .Size(720, 420)
-            .AddSet("API", "API", 60)
-            .AddSet("UI", "UI", 55)
-            .AddSet("Ops", "Ops", 45)
-            .AddIntersection(new[] { "API", "UI" }, "Shared UX", 18)
-            .AddIntersection(new[] { "API", "UI", "Ops" }, "Platform", 5);
+            .Set("API", "API", 60)
+            .Set("UI", "UI", 55)
+            .Set("Ops", "Ops", 45)
+            .Intersection(new[] { "API", "UI" }, "Shared UX", 18)
+            .Intersection(new[] { "API", "UI", "Ops" }, "Platform", 5);
 
         var svg = block.ToSvg();
         var png = block.ToPng();
@@ -25,9 +25,9 @@ internal static partial class SmokeTests {
     }
 
     private static void VennDiagramBlockRejectsUnknownIntersections() {
-        var block = VennDiagramBlock.Create()
-            .AddSet("A", "A")
-            .AddIntersection(new[] { "A", "B" }, "Missing");
+        var block = new VennDiagramBlock()
+            .Set("A", "A")
+            .Intersection(new[] { "A", "B" }, "Missing");
 
         AssertThrows<InvalidOperationException>(() => block.ToSvg(), "Venn diagram intersections should reject unknown set ids instead of silently dropping labels.");
     }

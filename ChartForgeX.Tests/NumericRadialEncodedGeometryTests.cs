@@ -59,7 +59,7 @@ public sealed class NumericRadialEncodedGeometryTests {
     }
 
     internal static Chart Create(bool bars) {
-        var chart = Chart.Create().Size(600, 440).ShowHeader(false).Axes(false).ShowGrid(false)
+        var chart = new Chart().Size(600, 440).ShowHeader(false).Axes(false).ShowGrid(false)
             .Legend(false).DataLabels(false).FontFamily("Carlito");
         chart.Options.Raster.FontPath = Path.Combine(AppContext.BaseDirectory, "Fixtures", "Fonts", "Carlito", "Carlito-Regular.ttf");
         return NumericRadialSeriesTests.Add(chart, bars, "Observed", new ChartPoint(1, 1), new ChartPoint(2, 100000000));
@@ -68,7 +68,7 @@ public sealed class NumericRadialEncodedGeometryTests {
     internal static Chart SharedStrokedSlice(bool donut) {
         var chart = Create(true); chart.ClearSeries();
         var points = new[] { new ChartPoint(1, 100000000), new ChartPoint(2, 1) };
-        if (donut) chart.AddDonut("Observed", points); else chart.AddPie("Observed", points);
+        if (donut) chart.Donut("Observed", points); else chart.Pie("Observed", points);
         return chart.DataLabels().DataLabels(d => d.Placement(ChartDataLabelPlacement.Right));
     }
 

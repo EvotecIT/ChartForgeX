@@ -34,7 +34,7 @@ public sealed class ColorDimensionCaptureTests {
     [Fact]
     public void ReusedExplicitPolicyCapturesNamesAndFormatsEachDistinctValueOncePerPreparation() {
         var chart = Create(false, 7.125, 0, 7.125, null).Legend(false);
-        chart.AddBubble("Other", new[] { new ChartBubble(1, 12, 9).WithColorValue(7.125), new ChartBubble(2, 18, 36).WithColorValue(0), new ChartBubble(3, 24, 81) });
+        chart.Bubble("Other", new[] { new ChartBubble(1, 12, 9).WithColorValue(7.125), new ChartBubble(2, 18, 36).WithColorValue(0), new ChartBubble(3, 24, 81) });
         var calls = new Dictionary<double, int>();
         var replacement = ChartValueFormat.Custom(_ => throw new InvalidOperationException("Late policy must not be observed."));
         var policy = ChartValueFormat.Custom(value => {
@@ -82,8 +82,8 @@ public sealed class ColorDimensionCaptureTests {
         Assert.All(calls.Values, count => Assert.Equal(1, count));
         if (bubble) chart.Series[0].ReplaceBubbles(Array.Empty<ChartBubble>());
         else chart.Series[0].Points.Clear();
-        if (bubble) chart.AddBubble("Missing", new[] { new ChartBubble(1, 10, 9) });
-        else chart.AddScatter("Missing", new[] { new ChartPoint(1, 10) });
+        if (bubble) chart.Bubble("Missing", new[] { new ChartBubble(1, 10, 9) });
+        else chart.Scatter("Missing", new[] { new ChartPoint(1, 10) });
         var missingSeries = chart.Series[1];
         missingSeries.ColorScale(ChartColorScale.Sequential(Low, High))
             .ColorDimension(options => options.ValueFormat = ChartValueFormat.Custom(_ => throw new InvalidOperationException("Missing has no numeric caption.")));
@@ -119,10 +119,10 @@ public sealed class ColorDimensionCaptureTests {
     [InlineData(false)]
     [InlineData(true)]
     public void HierarchyColorAndKeyShareOneExplicitPolicyPerDistinctValue(bool sunburst) {
-        var chart = Chart.Create().Size(800, 500).DataLabels(false);
+        var chart = new Chart().Size(800, 500).DataLabels(false);
         var items = new[] { new ChartHierarchyItem("root", "Root"), new ChartHierarchyItem("a", "A", "root", 9, 7.125),
             new ChartHierarchyItem("b", "B", "root", 4, 7.125), new ChartHierarchyItem("missing", "Missing", "root", 2) };
-        if (sunburst) chart.AddSunburst("Samples", items); else chart.AddTreemap("Samples", items);
+        if (sunburst) chart.Sunburst("Samples", items); else chart.Treemap("Samples", items);
         var calls = new Dictionary<double, int>();
         var options = sunburst ? chart.Options.Sunburst.ColorDimension : chart.Options.Treemap.ColorDimension;
         options.Name = "Temperature";

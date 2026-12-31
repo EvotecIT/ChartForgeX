@@ -5,7 +5,7 @@ public static class TileMapOptionsRecipe {
         if (variant != "options") throw new ArgumentOutOfRangeException(nameof(variant));
 
         var colors = VisualTheme.Graphite().Resolve(mode);
-        return Chart.Create().AddTileMap("Observations", ChartTileMapCatalog.Get("us-states"), new[] {
+        return new Chart().TileMap("Observations", ChartTileMapCatalog.Get("us-states"), new[] {
                 new ChartRegionMapItem("CA", 82), new ChartRegionMapItem("TX", 64),
                 new ChartRegionMapItem("NY", 91), new ChartRegionMapItem("FL", 47),
                 new ChartRegionMapItem("WA", 74), new ChartRegionMapItem("IL", 58),

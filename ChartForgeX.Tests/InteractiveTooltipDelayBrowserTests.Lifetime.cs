@@ -15,7 +15,7 @@ public sealed partial class InteractiveTooltipDelayBrowserTests {
     [InlineData("exact")]
     public async Task ExternalOverlayCannotPublishAReadoutAtExpiry(string range) {
         if (!Enabled) return;
-        await using var session = await OpenAsync(Observations(false).ToInteractiveHtmlPage(options => ConfigureDelay(options, range)), 950, 760);
+        await using var session = await OpenAsync(Observations(false).ToInteractiveHtml(options => ConfigureDelay(options, range)), 950, 760);
         var page = session.Page;
         await TraceAsync(page);
         await page.EvaluateAsync("""
@@ -59,7 +59,7 @@ public sealed partial class InteractiveTooltipDelayBrowserTests {
     [InlineData("features")]
     public async Task HostInvalidationCannotReviveAQueuedReadout(string change) {
         if (!Enabled) return;
-        await using var session = await OpenAsync(Observations(false).ToInteractiveHtmlPage(options => ConfigureDelay(options, "exact")), 950, 760);
+        await using var session = await OpenAsync(Observations(false).ToInteractiveHtml(options => ConfigureDelay(options, "exact")), 950, 760);
         var page = session.Page;
         await MountFragmentAsync(page, "light");
         await RecordHostExpiryAsync(page);
@@ -87,7 +87,7 @@ public sealed partial class InteractiveTooltipDelayBrowserTests {
     [BrowserFact]
     public async Task BriefHostDetachCancelsBeforeReattachmentAndFreshAcquisitionCanRecover() {
         if (!Enabled) return;
-        await using var session = await OpenAsync(Observations(false).ToInteractiveHtmlPage(options => ConfigureDelay(options, "exact")), 950, 760);
+        await using var session = await OpenAsync(Observations(false).ToInteractiveHtml(options => ConfigureDelay(options, "exact")), 950, 760);
         var page = session.Page;
         await MountFragmentAsync(page, "light");
         await RecordHostExpiryAsync(page);
@@ -112,7 +112,7 @@ public sealed partial class InteractiveTooltipDelayBrowserTests {
     [BrowserFact]
     public async Task ResetFromKeyboardCancelsPointerWorkWithoutPointerLeave() {
         if (!Enabled) return;
-        await using var session = await OpenAsync(Observations(false).ToInteractiveHtmlPage(options => { ConfigureDelay(options, "exact"); options.Interaction.Enable(ChartInteractionFeatures.Zoom); }), 950, 760);
+        await using var session = await OpenAsync(Observations(false).ToInteractiveHtml(options => { ConfigureDelay(options, "exact"); options.Interaction.Enable(ChartInteractionFeatures.Zoom); }), 950, 760);
         var page = session.Page;
         var pageErrors = new List<string>();
         page.PageError += (_, error) => pageErrors.Add(error);
@@ -202,8 +202,8 @@ public sealed partial class InteractiveTooltipDelayBrowserTests {
     public async Task SynchronizedMuteInvalidatesPendingDataWhileLegendAccessStaysImmediate() {
         if (!Enabled) return;
         var source = Observations(false);
-        var peer = Chart.Create().Size(800, 540).Legend(true).AddSeries(ChartSeries.CreateScatter(new ChartSeriesId("readings"), "Different label", new[] { new ChartPoint(3, 5), new ChartPoint(7, 6) }));
-        var html = new[] { source, peer }.ToInteractiveHtmlDashboardPage(options => {
+        var peer = new Chart().Size(800, 540).Legend(true).Series(ChartSeries.CreateScatter(new ChartSeriesId("readings"), "Different label", new[] { new ChartPoint(3, 5), new ChartPoint(7, 6) }));
+        var html = new[] { source, peer }.ToInteractiveHtmlDashboard(options => {
             options.Columns = 1; options.ResponsiveLayout = HtmlChartResponsiveLayout.Fit;
             options.Tooltip.DelayMilliseconds = Delay; options.Tooltip.Range = HtmlChartTooltipRange.Exact;
             options.Interaction.Enable(ChartInteractionFeatures.SynchronizedCharts);

@@ -156,9 +156,9 @@ public sealed class RetainedMaskTests {
 
     [Fact]
     public void NativeProjectionFactsAndUnsnapshottedCommonExportCannotSilentlyLoseMaskPresentation() {
-        var chart = Chart.Create().ShowHeader(false).Legend(false)
+        var chart = new Chart().ShowHeader(false).Legend(false)
             .XAxis(x => x.Bounds(0, 3)).YAxis(y => y.Bounds(0, 4))
-            .AddSeries(ChartSeries.CreateLine(new ChartSeriesId("series"), "Values", new[] {
+            .Series(ChartSeries.CreateLine(new ChartSeriesId("series"), "Values", new[] {
                 new ChartPoint(0, 1), new ChartPoint(1, 3), new ChartPoint(3, 2)
             }));
         var source = chart.Prepare(new VisualRenderContext(new VisualLayoutOptions(new VisualSize(320, 240), 24)));
@@ -237,8 +237,8 @@ internal static class RetainedMaskFixture {
     }
 
     internal static SequenceArtifact Sequence(bool dark) {
-        var model = SequenceArtifact.Create("mask-sequence").Width(800).Height(600)
-            .AddParticipant("A", "Review").AddParticipant("B", "Archive").AddMessage("A", "B", "Save");
+        var model = new SequenceArtifact("mask-sequence").Width(800).Height(600)
+            .Participant("A", "Review").Participant("B", "Archive").Message("A", "B", "Save");
         model.Participants[0].Href = "#guide";
         model.ThemeMode = dark ? ThemeMode.Dark : ThemeMode.Light;
         return model;

@@ -37,8 +37,8 @@ public sealed class CartesianInteriorAxisTests {
     public void SecondaryCompleteAxesUseTheirOwnTicksButTheOppositePrimaryCrossingCoordinate(bool horizontal, bool reversed) {
         var chart = CartesianAxisRuleCrossingTests.Fixture(horizontal);
         var points = new[] { new ChartPoint(2, 100), new ChartPoint(8, 900) };
-        if (horizontal) chart.AddHorizontalBar("Auxiliary", points).SecondaryXAxis(s => s.Bounds(0, 1000).Title("Auxiliary scale"));
-        else chart.AddLine("Auxiliary", points).SecondaryYAxis(s => s.Bounds(0, 1000).Title("Auxiliary scale"));
+        if (horizontal) chart.HorizontalBar("Auxiliary", points).SecondaryXAxis(s => s.Bounds(0, 1000).Title("Auxiliary scale"));
+        else chart.Line("Auxiliary", points).SecondaryYAxis(s => s.Bounds(0, 1000).Title("Auxiliary scale"));
         chart.Series[1].SecondaryAxis(); chart.Options.XAxis.Reversed = reversed; chart.Options.YAxis.Reversed = reversed;
         var before = Prepare(chart); var axis = horizontal ? chart.Options.SecondaryXAxis : chart.Options.SecondaryYAxis;
         axis.CrossAt = horizontal ? 4 : 3; var prepared = Prepare(chart); var role = horizontal ? "axis-secondary-x" : "axis-secondary-y";
@@ -68,8 +68,8 @@ public sealed class CartesianInteriorAxisTests {
     [Theory]
     [InlineData(false)] [InlineData(true)]
     public void NegativeLogarithmicCompleteAxesUseTheSameCapturedSignAndReversal(bool reversed) {
-        var chart = Chart.Create().Size(600, 400).ShowHeader(false).Legend(false).ShowGrid(false).DataLabels(false)
-            .AddScatter("Negative", new[] { new ChartPoint(-80, -80), new ChartPoint(-2, -2) });
+        var chart = new Chart().Size(600, 400).ShowHeader(false).Legend(false).ShowGrid(false).DataLabels(false)
+            .Scatter("Negative", new[] { new ChartPoint(-80, -80), new ChartPoint(-2, -2) });
         chart.Options.XAxis.LogarithmicScale(10, ChartLogarithmicDomain.Negative).Bounds(-100, -1).Reversed(reversed);
         chart.Options.YAxis.LogarithmicScale(10, ChartLogarithmicDomain.Negative).Bounds(-100, -1).Reversed(reversed);
         chart.Options.XAxis.CrossAt = -10; chart.Options.YAxis.CrossAt = -10;
@@ -83,7 +83,7 @@ public sealed class CartesianInteriorAxisTests {
     public void CompleteAxisCrossingSharesIncludedTimeProjectionAndRejectsClosedAliases() {
         var start = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc).ToOADate();
         var chart = CartesianAxisRuleCrossingTests.Fixture(false).XAxis(x => x.Bounds(start, start + 4));
-        chart.ClearSeries(); chart.AddLine("Included time", new[] { new ChartPoint(start, 2), new ChartPoint(start + 4, 8) });
+        chart.ClearSeries(); chart.Line("Included time", new[] { new ChartPoint(start, 2), new ChartPoint(start + 4, 8) });
         chart.Options.XAxis.TimeSessions(new ChartTimeSessionDomain(new[] { new ChartTimeSession(start, start + 1), new ChartTimeSession(start + 3, start + 4) }));
         chart.Options.YAxis.CrossAt = start + 1;
         var prepared = Prepare(chart); Assert.Equal(prepared.XProjection!.Project(start + 1), Rule(prepared, "axis-y").Start.X, 7);
@@ -108,7 +108,7 @@ public sealed class CartesianInteriorAxisTests {
 
     [Fact]
     public void ActualMarksCanOmitConflictingTickInkWhileCompleteCaptionsRemainSemanticFacts() {
-        var chart = CartesianAxisRuleCrossingTests.Fixture(false); chart.ClearSeries(); chart.AddScatter("Blocking mark", new[] { new ChartPoint(5, 5) });
+        var chart = CartesianAxisRuleCrossingTests.Fixture(false); chart.ClearSeries(); chart.Scatter("Blocking mark", new[] { new ChartPoint(5, 5) });
         chart.Series[0].MarkerRadius(50); chart.Options.YAxis.Labels.Add(new ChartAxisLabel(5, "CENTER")); chart.Options.YAxis.CrossAt = 5;
         var prepared = Prepare(chart);
         Assert.DoesNotContain(Ink(prepared, "axis-y-label"), text => string.Join("", text.Text.Lines.Select(line => line.Text)) == "CENTER");

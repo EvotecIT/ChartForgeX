@@ -93,7 +93,7 @@ public sealed class VisualBlockOptions {
 /// <summary>
 /// Common contract for renderable non-chart visual blocks.
 /// </summary>
-public interface IVisualBlock : ChartForgeX.Rendering.IStaticVisualSource {
+public interface IVisualBlock : ChartForgeX.Rendering.IStaticVisualSource, IOutputSource {
     /// <summary>Gets the block title.</summary>
     string Title { get; }
 
@@ -112,7 +112,7 @@ public interface IVisualBlock : ChartForgeX.Rendering.IStaticVisualSource {
 /// </summary>
 /// <typeparam name="TSelf">The concrete visual block type.</typeparam>
 [Fluent]
-public abstract class VisualBlock<TSelf> : IVisualBlock where TSelf : VisualBlock<TSelf> {
+public abstract partial class VisualBlock<TSelf> : IVisualBlock where TSelf : VisualBlock<TSelf> {
     private string _title = string.Empty;
     private string _subtitle = string.Empty;
 

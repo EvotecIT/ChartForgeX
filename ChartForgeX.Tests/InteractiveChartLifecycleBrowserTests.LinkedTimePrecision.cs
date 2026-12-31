@@ -19,7 +19,7 @@ public sealed partial class InteractiveChartLifecycleBrowserTests {
         if (!Enabled) return;
         var start = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddTicks(phaseTicks);
         var boundary = start.AddDays(1);
-        await using var session = await OpenAsync(ChartLinkedProjectionContractsTests.PreciseTimeIntervalsChart(family, start).ToInteractiveHtmlPage(Fit), 820, 650);
+        await using var session = await OpenAsync(ChartLinkedProjectionContractsTests.PreciseTimeIntervalsChart(family, start).ToInteractiveHtml(Fit), 820, 650);
         await BindLinkedEventsAsync(session.Page);
         var result = await session.Page.EvaluateAsync<JsonElement>("""
             facts=>{
@@ -53,10 +53,10 @@ public sealed partial class InteractiveChartLifecycleBrowserTests {
         if (!Enabled) return;
         var start = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
         var instants = new[] { start, start.AddTicks(1_000), start.AddTicks(9_000) };
-        var chart = Chart.Create().Size(640, 360).XAxis(x => x.TimeScale())
-            .AddSeries(ChartSeries.CreateLine(new ChartSeriesId("precise-points"), "Readings", instants.Select((instant, index) => new ChartPoint(instant, index + 1)))
+        var chart = new Chart().Size(640, 360).XAxis(x => x.TimeScale())
+            .Series(ChartSeries.CreateLine(new ChartSeriesId("precise-points"), "Readings", instants.Select((instant, index) => new ChartPoint(instant, index + 1)))
                 .ObservationIds(new[] { new ChartObservationId("zero"), new ChartObservationId("one"), new ChartObservationId("nine") }));
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(Fit), 820, 650);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(Fit), 820, 650);
         await BindLinkedEventsAsync(session.Page);
         var result = await session.Page.EvaluateAsync<JsonElement>("""
             facts=>{const selections=facts.map(instant=>{chartController.select({ranges:[[instant,instant]]});return chartController.getSelection().map(target=>target.observationId)});

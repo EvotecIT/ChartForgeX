@@ -10,6 +10,6 @@ var model = {{FACTORY}}.Create({{VARIANT}}, mode);
 model.Theme(VisualTheme.Graphite(){{FONT_THEME}}).ThemeMode(mode);
 File.WriteAllText("visual.svg", model.ToSvg());
 File.WriteAllBytes("visual.png", model.ToPng());
-File.WriteAllText("visual.html", model.ToHtmlPage());
+File.WriteAllText("visual.html", model.ToHtml());
 
 {{SOURCE}}

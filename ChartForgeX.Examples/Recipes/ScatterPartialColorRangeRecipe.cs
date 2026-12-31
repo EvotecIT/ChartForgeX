@@ -18,9 +18,9 @@ public static class ScatterPartialColorRangeRecipe {
                 options.Name = "Completion"; options.ValueFormat = ChartValueFormat.Number("0'%'", CultureInfo.InvariantCulture);
                 options.LegendStyle = ChartColorLegendStyle.Swatches;
             });
-        return NumericAxes().Labels(labels => labels.NoData = "Not reported").AddSeries(recorded);
+        return NumericAxes().Labels(labels => labels.NoData = "Not reported").Series(recorded);
     }
 
-    private static Chart NumericAxes() => Chart.Create().XAxis(x => x.Title("Batch size (items)")).YAxis(y => y.Title("Processing time (minutes)"))
+    private static Chart NumericAxes() => new Chart().XAxis(x => x.Title("Batch size (items)")).YAxis(y => y.Title("Processing time (minutes)"))
         .XAxis(x => x.Bounds(0, 100)).YAxis(y => y.Bounds(0, 60)).DataLabels(false);
 }

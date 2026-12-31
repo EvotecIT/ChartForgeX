@@ -5,8 +5,8 @@ public static class PieRecipe {
         if (variant is not ("wide" or "compact" or "sparse" or "options" or "compact-options"))
             throw new ArgumentOutOfRangeException(nameof(variant));
         var revenue = new ChartSeries(new ChartSeriesId("revenue"), "Revenue", ChartSeriesKind.Pie, Observations(variant));
-        var chart = Chart.Create().XLabels("Subscriptions", "Consulting", "Support", "Licenses", "Training", "Other")
-            .AddSeries(revenue);
+        var chart = new Chart().XLabels("Subscriptions", "Consulting", "Support", "Licenses", "Training", "Other")
+            .Series(revenue);
         if (variant == "options") {
             chart.DataLabels().Pie(p => p.SliceLabelContent(ChartPieSliceLabelContent.Label));
             revenue.PointSliceOffset(0, .12).PointFillPattern(1, ChartFillPattern.Crosshatch);

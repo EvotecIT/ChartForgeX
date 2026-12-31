@@ -16,11 +16,11 @@ public sealed class ScatterBubbleColorLegendTests {
     [InlineData(false)]
     [InlineData(true)]
     public void OffsetPlotKeepsFullEdgeMarkersAndClippedLineInkAboveTheNumericKey(bool withLine) {
-        var chart = Chart.Create().XAxis(xAxis => xAxis.Bounds(0, 3)).YAxis(yAxis => yAxis.Bounds(0, 100))
-            .AddScatter("Samples", new[] { new ChartPoint(1, 0).WithColorValue(0), new ChartPoint(2, 100).WithColorValue(10) });
+        var chart = new Chart().XAxis(xAxis => xAxis.Bounds(0, 3)).YAxis(yAxis => yAxis.Bounds(0, 100))
+            .Scatter("Samples", new[] { new ChartPoint(1, 0).WithColorValue(0), new ChartPoint(2, 100).WithColorValue(10) });
         chart.Series[0].ColorScale(ChartColorScale.Sequential(Low, High));
         if (withLine) {
-            chart.AddLine("Outside", new[] { new ChartPoint(.5, -100), new ChartPoint(1.5, 200), new ChartPoint(2.5, -100) }, ChartColor.FromHex("#FF00FF"));
+            chart.Line("Outside", new[] { new ChartPoint(.5, -100), new ChartPoint(1.5, 200), new ChartPoint(2.5, -100) }, ChartColor.FromHex("#FF00FF"));
             chart.Series[1].Markers(markers => markers.Enabled = false);
         }
         var context = new VisualRenderContext(new VisualLayoutOptions(new VisualSize(640, 320)));
@@ -79,7 +79,7 @@ public sealed class ScatterBubbleColorLegendTests {
             Assert.Equal("2E-07", (string?)steps[1].Attribute("data-cfx-lower-bound"));
             Assert.Equal("true", (string?)steps[1].Attribute("data-cfx-upper-exclusive"));
         }
-        var matrix = Chart.Create().AddHeatmapRow("Samples", new[] { 1d, 2, 3 })
+        var matrix = new Chart().HeatmapRow("Samples", new[] { 1d, 2, 3 })
             .Heatmap(h => h.ColorScale(ChartColorScale.Sequential(Low, High))).FormatValuesBy(value => value + " kWh");
         Assert.Contains("kWh", Role(XDocument.Parse(Prepare(matrix).ToSvg()), "heatmap-scale").Single().Value);
     }
@@ -161,7 +161,7 @@ public sealed class ScatterBubbleColorLegendTests {
     [Fact]
     public void SeveralKeysShareABoundedLaneAndRetainCompleteSemanticDomainsOnOverflow() {
         var chart = Create(false, -10, 10).Size(360, 360);
-        for (var index = 1; index < 3; index++) chart.AddScatter("Samples " + index, new[] { new ChartPoint(1, index).WithColorValue(index * 100) });
+        for (var index = 1; index < 3; index++) chart.Scatter("Samples " + index, new[] { new ChartPoint(1, index).WithColorValue(index * 100) });
         foreach (var series in chart.Series) series.ColorScale(ChartColorScale.Sequential(Low, High).WithLabels(null, "Target", null));
         var prepared = Prepare(chart);
         Assert.Contains(prepared.Diagnostics, diagnostic => diagnostic.Code == "cartesian.color-scale-overflow");

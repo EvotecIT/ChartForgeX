@@ -6,8 +6,8 @@ public static class BulletRecipe {
             throw new ArgumentOutOfRangeException(nameof(variant));
         if (variant is "dense" or "compact-dense") {
             var values = new[] { 0d, 2611.111, 3722.222, 4833.333, 5944.444, 7055.555, 8166.666, 12345.6789 };
-            var chart = Chart.Create().Title("Service completion against target").DataLabels();
-            for (var index = 0; index < values.Length; index++) chart.AddBullet("Regional service " + (index + 1), values[index], 9500.125,
+            var chart = new Chart().Title("Service completion against target").DataLabels();
+            for (var index = 0; index < values.Length; index++) chart.Bullet("Regional service " + (index + 1), values[index], 9500.125,
                 0, 10000, new[] { 4000d, 8000 });
             return chart;
         }
@@ -17,9 +17,9 @@ public static class BulletRecipe {
             ("north", "North", 86, 90, 60, 80), ("south", "South", 74, 85, 55, 75), ("east", "East", 91, 90, 60, 80),
             ("west", "West", 68, 80, 50, 70), ("central", "Central", 79, 85, 55, 75), ("online", "Online", 95, 92, 70, 85)
         };
-        var review = Chart.Create().ValueFormat(ChartValueFormat.Number("0'%'", CultureInfo.InvariantCulture));
+        var review = new Chart().ValueFormat(ChartValueFormat.Number("0'%'", CultureInfo.InvariantCulture));
         foreach (var region in variant == "sparse" ? regions.Take(2) : regions)
-            review.AddSeries(ChartSeries.CreateBullet(new ChartSeriesId(region.Id), region.Name, region.Reviewed, region.Target,
+            review.Series(ChartSeries.CreateBullet(new ChartSeriesId(region.Id), region.Name, region.Reviewed, region.Target,
                 rangeEnds: new[] { region.Poor, region.Acceptable }));
         return review;
     }

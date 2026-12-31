@@ -10,11 +10,11 @@ namespace ChartForgeX.Tests;
 public sealed class GalleryInteractiveHtmlHealthTests {
     [Fact]
     public void GeneratedLifecyclePagesAndBoundedInteractiveHostsQualifyWhileBrokenHostContractsFail() {
-        var chart = Chart.Create().Size(320, 220).Title("Counts")
-            .AddBar("Counts", new[] { new ChartPoint(1, 20), new ChartPoint(2, 50) });
-        var fit = chart.ToInteractiveHtmlPage(options => options.ResponsiveLayout = HtmlChartResponsiveLayout.Fit);
-        var readable = chart.ToInteractiveHtmlPage();
-        var adaptive = chart.ToInteractiveHtmlPage(options => {
+        var chart = new Chart().Size(320, 220).Title("Counts")
+            .Bar("Counts", new[] { new ChartPoint(1, 20), new ChartPoint(2, 50) });
+        var fit = chart.ToInteractiveHtml(options => options.ResponsiveLayout = HtmlChartResponsiveLayout.Fit);
+        var readable = chart.ToInteractiveHtml();
+        var adaptive = chart.ToInteractiveHtml(options => {
             options.ResponsiveLayout = HtmlChartResponsiveLayout.Adaptive;
             options.Adaptive.NarrowWidth = 240; options.Adaptive.NarrowHeight = 260;
         });

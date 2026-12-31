@@ -23,7 +23,7 @@ public static partial class MermaidSequenceRendering {
             ChartColor? fill = null;
             if (string.Equals(box.Color, "transparent", StringComparison.OrdinalIgnoreCase)) fill = ChartColor.Transparent;
             else if (SvgRasterColor.TryParse(box.Color, out var color)) fill = color;
-            sequence.AddParticipantGroup("participant-box-" + (i + 1).ToString(CultureInfo.InvariantCulture), MermaidLabelText.DisplayCaption(box.Label ?? string.Empty),
+            sequence.ParticipantGroup("participant-box-" + (i + 1).ToString(CultureInfo.InvariantCulture), MermaidLabelText.DisplayCaption(box.Label ?? string.Empty),
                 first, first + box.ParticipantIds.Count - 1, fill);
             var group = sequence.ParticipantGroups[sequence.ParticipantGroups.Count - 1];
             group.Metadata["mermaid.source.line"] = box.Span.Line.ToString(CultureInfo.InvariantCulture);

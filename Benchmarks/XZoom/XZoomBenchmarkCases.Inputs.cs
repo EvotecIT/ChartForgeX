@@ -55,7 +55,7 @@ public static partial class XZoomBenchmarkCases {
         input.Count = shape[1] switch { "small" => 8, "regular" => 256, "default" => 256, "dense" => 2048, "labeled" => 128, "references" => 64,
             _ => throw new ArgumentOutOfRangeException(nameof(descriptor)) };
         var labeled = shape[1] is "labeled" or "references";
-        var chart = Chart.Create().Legend(false).XAxis(x => x.Title("Sample")).YAxis(y => y.Title("Primary"))
+        var chart = new Chart().Legend(false).XAxis(x => x.Title("Sample")).YAxis(y => y.Title("Primary"))
             .XAxis(x => x.Bounds(0, input.Count - 1)).YAxis(y => y.Bounds(0, 100));
         if (labeled) chart.DataLabels();
         AddSeries(chart, shape[0] == "step", "Primary", Points(input.Count, false), Blue, labeled || shape[1] == "small");
@@ -63,11 +63,11 @@ public static partial class XZoomBenchmarkCases {
             AddSeries(chart, shape[0] == "step", "Secondary", Points(input.Count, true), Purple, true);
             chart.Series[1].SecondaryAxis();
             chart.SecondaryYAxis(s => s.Title("Secondary").Bounds(1, 1000).Scale(ChartScaleKind.Logarithmic));
-            chart.AddHorizontalLine(40, "Fixed Y reference").AddVerticalLine((input.Count - 1) * .37, "Moving X reference")
-                .AddHorizontalBand(10, 20, "Fixed Y band").AddVerticalBand((input.Count - 1) * .55, (input.Count - 1) * .7, "Moving X band")
-                .AddPlotRegion(new ChartPlotRegion(new ChartColor(200, 160, 45), xMinimum: (input.Count - 1) * .2, xMaximum: (input.Count - 1) * .4,
+            chart.HorizontalLine(40, "Fixed Y reference").VerticalLine((input.Count - 1) * .37, "Moving X reference")
+                .HorizontalBand(10, 20, "Fixed Y band").VerticalBand((input.Count - 1) * .55, (input.Count - 1) * .7, "Moving X band")
+                .PlotRegion(new ChartPlotRegion(new ChartColor(200, 160, 45), xMinimum: (input.Count - 1) * .2, xMaximum: (input.Count - 1) * .4,
                     yMinimum: 60, yMaximum: 90, label: "Moving X region"))
-                .AddPlotRegion(new ChartPlotRegion(new ChartColor(65, 170, 100), yMinimum: 5, yMaximum: 15, label: "Fixed Y region"));
+                .PlotRegion(new ChartPlotRegion(new ChartColor(65, 170, 100), yMinimum: 5, yMaximum: 15, label: "Fixed Y region"));
         }
         chart.Options.XAxis.Reversed = input.Reversed;
         chart.Options.XAxis.LabelFormatter = value => {
@@ -87,7 +87,7 @@ public static partial class XZoomBenchmarkCases {
     }).ToArray();
 
     private static void AddSeries(Chart chart, bool step, string name, ChartPoint[] points, ChartColor color, bool markers) {
-        if (step) chart.AddStepLine(name, points, color); else chart.AddLine(name, points, color);
+        if (step) chart.StepLine(name, points, color); else chart.Line(name, points, color);
         var series = chart.Series[^1];
         if (step) series.Interpolation(ChartInterpolation.Step, ChartStepPosition.Middle);
         series.StrokeWidth = 1.5;

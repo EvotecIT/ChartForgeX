@@ -6,12 +6,12 @@ namespace ChartForgeX.Tests;
 
 internal static partial class SmokeTests {
     private static void GraphHierarchyContractValidatesAndRendersNavigation() {
-        var scene = GraphScene.Create("hierarchy", "Service hierarchy")
-            .AddNode("platform", "Platform", node => node.Level = 0)
-            .AddNode("identity", "Identity", node => { node.ParentId = "platform"; node.Level = 1; node.SecondaryLabel = "Core capability"; })
-            .AddNode("api", "API", node => { node.ParentId = "identity"; node.Level = 2; node.BadgeText = "12"; node.Status = "healthy"; })
-            .AddEdge("platform-identity", "platform", "identity")
-            .AddEdge("identity-api", "identity", "api");
+        var scene = new GraphScene("hierarchy", "Service hierarchy")
+            .Node("platform", "Platform", node => node.Level = 0)
+            .Node("identity", "Identity", node => { node.ParentId = "platform"; node.Level = 1; node.SecondaryLabel = "Core capability"; })
+            .Node("api", "API", node => { node.ParentId = "identity"; node.Level = 2; node.BadgeText = "12"; node.Status = "healthy"; })
+            .Edge("platform-identity", "platform", "identity")
+            .Edge("identity-api", "identity", "api");
         scene.Options.Enable(GraphSceneFeatures.HierarchyNavigation | GraphSceneFeatures.IncrementalUpdates);
         scene.Options.Hierarchy.InitialRootNodeId = "identity";
         scene.Options.Hierarchy.InitialDepth = 1;
@@ -27,12 +27,12 @@ internal static partial class SmokeTests {
         Assert(html.Contains("visibleMemberCount < 2", StringComparison.Ordinal) && html.Contains("circle.setAttribute('r', metrics.radius.toFixed(3))", StringComparison.Ordinal), "Expanded hierarchy clusters should suppress orphan hulls and resize surviving hulls to the active drill view.");
         Assert(html.Contains("window.ChartForgeXGraphExplorer", StringComparison.Ordinal) && html.Contains("applyGraphRuntimePatch", StringComparison.Ordinal), "IncrementalUpdates should expose a callable browser document API.");
 
-        var missingParent = GraphScene.Create("missing-parent", "Missing parent").AddNode("child", "Child", node => node.ParentId = "missing");
+        var missingParent = new GraphScene("missing-parent", "Missing parent").Node("child", "Child", node => node.ParentId = "missing");
         AssertThrows<InvalidOperationException>(() => missingParent.Validate(), "Graph hierarchy validation should reject missing parents before adapters render inconsistent views.");
 
-        var cycle = GraphScene.Create("cycle", "Cycle")
-            .AddNode("a", "A", node => node.ParentId = "b")
-            .AddNode("b", "B", node => node.ParentId = "a");
+        var cycle = new GraphScene("cycle", "Cycle")
+            .Node("a", "A", node => node.ParentId = "b")
+            .Node("b", "B", node => node.ParentId = "a");
         AssertThrows<InvalidOperationException>(() => cycle.Validate(), "Graph hierarchy validation should reject parent cycles.");
     }
 }

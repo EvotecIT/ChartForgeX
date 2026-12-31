@@ -49,8 +49,8 @@ public sealed class FunnelGeometryTests {
     [InlineData(ChartSeriesKind.Pyramid, "pyramid-label")]
     public void StageCaptionsAreShownByDefaultAndRemainAnOptOut(ChartSeriesKind kind, string role) {
         // A funnel or pyramid has no legend or axis, so its captions are what name the stages.
-        Chart Create() => Chart.Create().Size(640, 400).XLabels("Visited", "Signed up", "Activated")
-            .AddSeries(new ChartSeries(new ChartSeriesId("stages"), "Stages", kind, new[] { new ChartPoint(1, 900), new ChartPoint(2, 400), new ChartPoint(3, 120) }));
+        Chart Create() => new Chart().Size(640, 400).XLabels("Visited", "Signed up", "Activated")
+            .Series(new ChartSeries(new ChartSeriesId("stages"), "Stages", kind, new[] { new ChartPoint(1, 900), new ChartPoint(2, 400), new ChartPoint(3, 120) }));
         int Captions(Chart chart) => chart.Prepare(VisualExportRequest.ForChart(chart).Context).Scene.Nodes
             .OfType<VisualSceneText>().Count(node => node.Role == role);
         Assert.Equal(3, Captions(Create()));
@@ -61,7 +61,7 @@ public sealed class FunnelGeometryTests {
 
     [Fact]
     public void OptionsDefaultToVerticalStageBarsAndRejectUnknownSelectors() {
-        var chart = Chart.Create();
+        var chart = new Chart();
         Assert.Equal(ChartFunnelForm.StageBars, chart.Options.Funnel.Form);
         Assert.Equal(ChartOrientation.Vertical, chart.Options.Funnel.Orientation);
         Assert.Throws<ArgumentOutOfRangeException>(() => chart.Options.Funnel.Form = (ChartFunnelForm)99);
@@ -259,10 +259,10 @@ public sealed class FunnelGeometryTests {
     public void DenseConeKeepsUsefulRailCaptionsWithoutLosingStageValuesOrFullDescriptions(int width, double fontSize) {
         var values = Enumerable.Range(1, 16).Select(x => 105d - x * 5).ToArray();
         var names = Enumerable.Range(1, 24).Select(x => $"Region {x}: international distribution").ToArray();
-        var chart = Chart.Create().Size(width, 420).Title("Sixteen ordered stages").Legend(false).DataLabels()
+        var chart = new Chart().Size(width, 420).Title("Sixteen ordered stages").Legend(false).DataLabels()
             .DataLabelStyle(style => style.FontSize(fontSize)).XLabels(names)
             .Funnel(options => options.Form = ChartFunnelForm.Cone)
-            .AddFunnel("Ordered stages", values.Select((value, i) => new ChartPoint(i + 1, value)));
+            .Funnel("Ordered stages", values.Select((value, i) => new ChartPoint(i + 1, value)));
         chart.Series[0].ObservationIds(Enumerable.Range(0, values.Length).Select(i => new ChartObservationId("stage-" + i)));
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         var captions = prepared.Scene.Nodes.OfType<VisualSceneText>().Where(node => node.Role == "funnel-label").ToArray();
@@ -287,10 +287,10 @@ public sealed class FunnelGeometryTests {
     public void DenseConeKeepsCaptionsWhenTwoRatioLinesFitTheSharedRail() {
         var values = Enumerable.Range(1, 16).Select(index => 105d - index * 5).ToArray();
         var names = values.Select((_, index) => "Region " + (index + 1) + ": international distribution").ToArray();
-        var chart = Chart.Create().DataLabels().XLabels(names)
+        var chart = new Chart().DataLabels().XLabels(names)
             .DataLabelStyle(style => style.FontSize(8))
             .Funnel(options => options.Form = ChartFunnelForm.Cone)
-            .AddFunnel("Ordered stages", values.Select((value, index) => new ChartPoint(index + 1, value)));
+            .Funnel("Ordered stages", values.Select((value, index) => new ChartPoint(index + 1, value)));
         RoundedRadialSeriesTests.UseFixtureFont(chart);
         var context = VisualExportRequest.ForChart(chart).Context;
         var style = new TextStyle { Font = context.Font, FontSize = 8 };
@@ -336,9 +336,9 @@ public sealed class FunnelGeometryTests {
 
     private static Chart Funnel(double[] values, ChartFunnelForm form, ChartOrientation orientation) {
         // Geometry is measured without the default stage captions, which take plot space.
-        var chart = Chart.Create().DataLabels(false).XLabels(values.Select((_, index) => "Stage " + index).ToArray())
+        var chart = new Chart().DataLabels(false).XLabels(values.Select((_, index) => "Stage " + index).ToArray())
             .Funnel(options => { options.Form = form; options.Orientation = orientation; })
-            .AddFunnel("Stages", values.Select((value, index) => new ChartPoint(index + 1, value)), ChartColor.FromHex("#2468AC"));
+            .Funnel("Stages", values.Select((value, index) => new ChartPoint(index + 1, value)), ChartColor.FromHex("#2468AC"));
         return chart;
     }
 

@@ -20,7 +20,7 @@ public static class MarkupTopologyCSharpEmitter {
         sb.AppendLine("using ChartForgeX.Primitives;");
         sb.AppendLine("using ChartForgeX.Topology;");
         sb.AppendLine();
-        sb.AppendLine("var topology = TopologyChart.Create()");
+        sb.AppendLine("var topology = new TopologyChart()");
         sb.Append("    .Viewport(new TopologyViewport(").Append(Number(document.Width)).Append(", ").Append(Number(document.Height)).Append(", ").Append(Number(document.Padding)).AppendLine("))");
         sb.Append("    .LayoutMode(TopologyLayoutMode.").Append(document.LayoutMode).AppendLine(")");
         sb.Append("    .LayoutDirection(TopologyLayoutDirection.").Append(document.LayoutDirection).AppendLine(")");
@@ -29,35 +29,24 @@ public static class MarkupTopologyCSharpEmitter {
         if (!string.IsNullOrWhiteSpace(document.Subtitle)) sb.Append("    .Subtitle(").Append(Literal(document.Subtitle!)).AppendLine(")");
 
         foreach (var group in document.Groups) {
-            sb.Append("    .AddGroup(").Append(Literal(group.Id)).Append(", ").Append(Literal(group.Label)).Append(", 0, 0, ").Append(Number(group.Width)).Append(", ").Append(Number(group.Height)).Append(", TopologyHealthStatus.").Append(group.Status);
-            AppendNamed(sb, "subtitle", group.Subtitle);
-            AppendNamed(sb, "color", group.Color);
-            AppendNamed(sb, "iconId", group.Icon);
-            sb.AppendLine(")");
+            sb.Append("    .Group(").Append(Literal(group.Id)).Append(", ").Append(Literal(group.Label)).Append(", 0, 0, ").Append(Number(group.Width)).Append(", ").Append(Number(group.Height));
+            AppendSettings(sb, "g", Status(group.Status), Setting("Subtitle", group.Subtitle), Setting("Color", group.Color), Setting("IconId", group.Icon));
         }
 
         foreach (var node in document.Nodes) {
-            sb.Append("    .AddAutoNode(").Append(Literal(node.Id)).Append(", ").Append(Literal(node.Label)).Append(", TopologyNodeKind.").Append(node.Kind).Append(", TopologyHealthStatus.").Append(node.Status);
-            AppendNamed(sb, "groupId", node.Group);
-            AppendNamed(sb, "subtitle", node.Subtitle);
-            AppendNamed(sb, "width", node.Width, 120);
-            AppendNamed(sb, "height", node.Height, 64);
-            AppendNamed(sb, "symbol", node.Symbol);
-            AppendNamed(sb, "color", node.Color);
-            AppendNamed(sb, "iconId", node.Icon);
-            sb.AppendLine(")");
-            if (!string.IsNullOrWhiteSpace(node.Badge) || node.Display.HasValue) {
-                sb.Append("    .UpdateNode(").Append(Literal(node.Id)).Append(", n => n");
-                if (!string.IsNullOrWhiteSpace(node.Badge)) sb.Append(".Badge(").Append(Literal(node.Badge!)).Append(')');
-                if (node.Display.HasValue) sb.Append(".DisplayMode(TopologyNodeDisplayMode.").Append(node.Display.Value).Append(')');
-                sb.AppendLine(")");
-            }
+            sb.Append("    .Node(").Append(Literal(node.Id)).Append(", ").Append(Literal(node.Label));
+            AppendSettings(sb, "n",
+                node.Kind == TopologyNodeKind.Generic ? null : ".Kind(TopologyNodeKind." + node.Kind + ")", Status(node.Status),
+                Setting("GroupId", node.Group), Setting("Subtitle", node.Subtitle), Setting("Width", node.Width, 120), Setting("Height", node.Height, 64),
+                Setting("Symbol", node.Symbol), Setting("Color", node.Color), Setting("IconId", node.Icon), Setting("Badge", node.Badge),
+                node.Display.HasValue ? ".DisplayMode(TopologyNodeDisplayMode." + node.Display.Value + ")" : null);
         }
 
         foreach (var edge in document.Edges) {
-            sb.Append("    .AddEdge(").Append(Literal(edge.Id)).Append(", ").Append(Literal(edge.Source)).Append(", ").Append(Literal(edge.Target)).Append(", ");
-            sb.Append(edge.Label == null ? "null" : Literal(edge.Label)).Append(", TopologyEdgeKind.").Append(edge.Kind).Append(", TopologyHealthStatus.").Append(edge.Status);
-            sb.Append(", VisualLinkDirection.").Append(edge.Direction).Append(", TopologyEdgeRouting.").Append(edge.Routing).AppendLine(")");
+            sb.Append("    .Edge(").Append(Literal(edge.Id)).Append(", ").Append(Literal(edge.Source)).Append(", ").Append(Literal(edge.Target));
+            if (edge.Label != null) sb.Append(", ").Append(Literal(edge.Label));
+            AppendSettings(sb, "e", ".Kind(TopologyEdgeKind." + edge.Kind + ")", Status(edge.Status),
+                ".Direction(VisualLinkDirection." + edge.Direction + ")", ".Routing(TopologyEdgeRouting." + edge.Routing + ")");
         }
 
         sb.Length -= Environment.NewLine.Length;
@@ -65,16 +54,16 @@ public static class MarkupTopologyCSharpEmitter {
         return sb.ToString();
     }
 
-    private static void AppendNamed(StringBuilder sb, string name, string? value) {
-        if (string.IsNullOrWhiteSpace(value)) return;
-        sb.Append(", ").Append(name).Append(": ").Append(Literal(value!));
+    // Closes the child call, with a callback when anything beyond its identity is set.
+    private static void AppendSettings(StringBuilder sb, string variable, params string?[] settings) {
+        var written = string.Concat(settings);
+        if (written.Length > 0) sb.Append(", ").Append(variable).Append(" => ").Append(variable).Append(written);
+        sb.AppendLine(")");
     }
 
-    private static void AppendNamed(StringBuilder sb, string name, double value, double defaultValue) {
-        if (Math.Abs(value - defaultValue) < 0.000001) return;
-        sb.Append(", ").Append(name).Append(": ").Append(Number(value));
-    }
-
+    private static string? Status(TopologyHealthStatus status) => status == TopologyHealthStatus.Unknown ? null : ".Status(TopologyHealthStatus." + status + ")";
+    private static string? Setting(string name, string? value) => string.IsNullOrWhiteSpace(value) ? null : "." + name + "(" + Literal(value!) + ")";
+    private static string? Setting(string name, double value, double defaultValue) => Math.Abs(value - defaultValue) < 0.000001 ? null : "." + name + "(" + Number(value) + ")";
     private static string Literal(string value) => "\"" + value.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
     private static string Number(double value) => value.ToString("0.########", CultureInfo.InvariantCulture);
 }

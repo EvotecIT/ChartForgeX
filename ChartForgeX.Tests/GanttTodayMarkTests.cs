@@ -17,11 +17,11 @@ public sealed class GanttTodayMarkTests {
     [InlineData(true, true, 320)]
     public async Task TodayLinePaintsVisibleInkAcrossClassicAndPackedTaskFills(bool dark, bool lanes, int width) {
         var start = new DateTime(2026, 1, 1);
-        var chart = Chart.Create().Size(width, 360).Legend(false).DataLabels(false)
+        var chart = new Chart().Size(width, 360).Legend(false).DataLabels(false)
             .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light).GanttToday(start.AddDays(2));
         if (lanes) chart.StateCategories(new ChartStateCategory("work", "Work", ChartColor.FromHex("#3291CC")))
-            .AddGanttLane("Task", new[] { new ChartGanttLaneItem(start, start.AddDays(4), "work") });
-        else chart.AddGanttTask("Task", start, start.AddDays(4));
+            .GanttLane("Task", new[] { new ChartGanttLaneItem(start, start.AddDays(4), "work") });
+        else chart.GanttTask("Task", start, start.AddDays(4));
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         var scene = prepared.Scene;
         var marker = Assert.Single(scene.Nodes.OfType<VisualSceneLine>(), line => line.Role == "gantt-now-line");

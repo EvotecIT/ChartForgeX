@@ -12,14 +12,14 @@ public sealed class RadialValueTickTests {
     [InlineData(ChartSeriesKind.RadialBar, "radial-value-label")]
     [InlineData(ChartSeriesKind.RadialColumn, "radial-value-label")]
     public void PartialValueLabelsRetainGeneratedTicksAndFormatting(ChartSeriesKind kind, string role) {
-        var chart = Chart.Create().Size(700, 480).Legend(false).DataLabels(false)
+        var chart = new Chart().Size(700, 480).Legend(false).DataLabels(false)
             .XLabels("Coverage", "Policy", "Alerts", "Response");
         var values = new[] { new ChartPoint(1, 92), new ChartPoint(2, 74), new ChartPoint(3, 88), new ChartPoint(4, 81) };
         switch (kind) {
-            case ChartSeriesKind.Radar: chart.AddRadar("Current", values); break;
-            case ChartSeriesKind.Polar: chart.AddPolar("Current", values); break;
-            case ChartSeriesKind.RadialBar: chart.AddRadialBar("Current", values); break;
-            case ChartSeriesKind.RadialColumn: chart.AddRadialColumn("Current", values); break;
+            case ChartSeriesKind.Radar: chart.Radar("Current", values); break;
+            case ChartSeriesKind.Polar: chart.Polar("Current", values); break;
+            case ChartSeriesKind.RadialBar: chart.RadialBar("Current", values); break;
+            case ChartSeriesKind.RadialColumn: chart.RadialColumn("Current", values); break;
         }
         chart.Options.YAxis.Bounds(0, 100); chart.Options.YAxis.TickCount = 6;
         chart.Options.YAxis.Labels.Add(new ChartAxisLabel(20, "explicit-ring"));

@@ -158,10 +158,10 @@ internal static class RetainedSurfaceFixture {
     internal static readonly VisualRenderOptions Pixels = new(supersampling: 1);
 
     internal static SequenceArtifact Model(int width, bool dark) {
-        var sequence = SequenceArtifact.Create("retained-surfaces").Width(width).Height(900)
-            .AddParticipant("A", "Review", SequenceArtifactParticipantKind.Actor)
-            .AddParticipant("B", "Archive", SequenceArtifactParticipantKind.Control)
-            .AddMessage("A", "B", "Save").AddMessage("B", "A", "Stored");
+        var sequence = new SequenceArtifact("retained-surfaces").Width(width).Height(900)
+            .Participant("A", "Review", SequenceArtifactParticipantKind.Actor)
+            .Participant("B", "Archive", SequenceArtifactParticipantKind.Control)
+            .Message("A", "B", "Save").Message("B", "A", "Stored");
         sequence.ThemeMode = dark ? ThemeMode.Dark : ThemeMode.Light;
         sequence.Layout = new SequenceLayoutPolicy(participantBands: new SequenceParticipantBands(),
             participantMinimumWidth: width == 390 ? 64 : 150, participantSpacing: width == 390 ? 8 : 50,
@@ -173,10 +173,10 @@ internal static class RetainedSurfaceFixture {
         sequence.Paint.NoteShadow = style;
         sequence.Paint.FragmentTabShadow = style;
         sequence.Paint.BackgroundShadow = style;
-        sequence.AddNote(SequenceArtifactNotePlacement.Over, new[] { "A", "B" }, "Retain facts");
+        sequence.Note(SequenceArtifactNotePlacement.Over, new[] { "A", "B" }, "Retain facts");
         sequence.Notes[0].StepIndex = 1;
-        sequence.AddBlock(SequenceArtifactBlockKind.Loop, "Audit", 0, 1);
-        sequence.AddBlock(SequenceArtifactBlockKind.Rect, "", 0, 1);
+        sequence.Block(SequenceArtifactBlockKind.Loop, "Audit", 0, 1);
+        sequence.Block(SequenceArtifactBlockKind.Rect, "", 0, 1);
         sequence.Blocks[1].BackgroundColor = ChartColor.FromRgba(150, 160, 170, 30);
         return sequence;
     }
