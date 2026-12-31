@@ -58,6 +58,7 @@ internal static partial class VisualNumericRadialCompiler {
                 ["data-cfx-x"] = N(total.Coordinate), ["data-cfx-y"] = N(total.Value), ["data-cfx-source-total"] = N(total.SourceValue),
                 ["data-cfx-stack-group"] = total.Group ?? string.Empty, ["data-cfx-axis"] = total.Axis.ToString().ToLowerInvariant()
             };
+            ChartStackLayout.AddPosition(facts, total.Position);
             AddLabel(builder, labels, text, mark.End, style, id, "stack-total", plot,
                 OutsideCandidate(mark.Offset, context.Theme.Spacing), 60, facts,
                 new LabelCandidate(mark.Offset.X * context.Theme.Spacing, mark.Offset.Y * context.Theme.Spacing, .5, .5));

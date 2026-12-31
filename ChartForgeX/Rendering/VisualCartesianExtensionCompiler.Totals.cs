@@ -62,11 +62,13 @@ internal static partial class VisualCartesianCompiler {
             var point = new ChartPoint(map.X(total.Value), map.Y(total.Total.Coordinate) + layout.Offset);
             builder.AddRegion(new VisualSemanticRegion(total.Id, "stack-total", new ChartRect(point.X, point.Y, 0, 0),
                 total.Text + " category=" + Number(total.Total.Coordinate) + " value=" + Number(total.Value)));
-            using (builder.PushGroup(total.Id, "stack-total", new Dictionary<string, string> {
+            var facts = new Dictionary<string, string> {
                 ["data-cfx-x"] = Number(total.Total.Coordinate), ["data-cfx-y"] = Number(total.Value), ["data-cfx-label"] = total.Text,
                 ["data-cfx-source-total"] = Number(total.Total.SourceValue), ["data-cfx-stack-group"] = total.Total.Group ?? string.Empty,
                 ["data-cfx-axis"] = total.Total.Axis.ToString().ToLowerInvariant()
-            })) { }
+            };
+            ChartStackLayout.AddPosition(facts, total.Total.Position);
+            using (builder.PushGroup(total.Id, "stack-total", facts)) { }
             labels.Add(new LabelPlacementRequest(total.Text, point, total.Style, new[] {
                 new LabelCandidate(positive ? Math.Max(2, context.Theme.Spacing) : -Math.Max(2, context.Theme.Spacing), 0, positive ? 0 : 1, .5)
             }, priority: 1) { AssociatedMarkId = total.Id, MeasuredSize = total.Metrics, Fallback = LabelFallbackRule.Drop });

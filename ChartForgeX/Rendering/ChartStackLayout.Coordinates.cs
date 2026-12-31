@@ -42,6 +42,24 @@ internal sealed partial class ChartStackLayout {
         return domain?.Unit == true ? domain.Inverse(domain.Forward(source)) : source;
     }
 
+    /// <summary>
+    /// Finds the positions a raw X cannot name: 0.3 and 0.1 + 0.2 share one position, while a repeated X in one series makes two.
+    /// </summary>
+    private sealed class PositionNames {
+        private readonly Dictionary<(ChartSeriesKind Kind, int Id), double> _coordinates = new();
+        private readonly Dictionary<(ChartSeriesKind Kind, double Coordinate), int> _ids = new();
+        private readonly HashSet<(ChartSeriesKind Kind, int Id)> _named = new();
+
+        internal void Add(ChartSeriesKind kind, int id, double coordinate) {
+            if (!_coordinates.TryGetValue((kind, id), out var known)) _coordinates.Add((kind, id), coordinate);
+            else if (known != coordinate) _named.Add((kind, id));
+            if (!_ids.TryGetValue((kind, coordinate), out var owner)) _ids.Add((kind, coordinate), id);
+            else if (owner != id) { _named.Add((kind, id)); _named.Add((kind, owner)); }
+        }
+
+        internal int? Find(ChartSeriesKind kind, int id) => _named.Contains((kind, id)) ? id : null;
+    }
+
     private sealed class CoordinateGroup {
         internal CoordinateGroup(int id) { Id = id; }
         internal int Id { get; }
