@@ -52,7 +52,7 @@ internal static partial class SmokeTests {
 
         var chartGridA = new ChartGrid().Title("Same grid").Add(new Chart().Line("Values", Points(1, 2, 3)));
         var chartGridB = new ChartGrid().Title("Same grid").Add(new Chart().Line("Values", Points(3, 2, 1)));
-        var visualGridA = new VisualGrid().Title("Same visual grid").Add(new MetricCard().Metric("Coverage", "98%"));
+        var visualGridA = new VisualGrid().Title("Same visual grid").Add(new MetricCard().Metric("Coverage", "98%")).Add(new Chart().Line("Values", Points(1, 2, 3)));
         var visualGridB = new VisualGrid().Title("Same visual grid").Add(new MetricCard().Metric("Coverage", "76%"));
         var canvasA = new VisualCanvas(320, 180).Title("Same canvas").BackgroundTop(ChartColor.FromHex("#071A35")).BackgroundBottom(ChartColor.FromHex("#071A35"));
         var canvasB = new VisualCanvas(320, 180).Title("Same canvas").BackgroundTop(ChartColor.FromHex("#34120A")).BackgroundBottom(ChartColor.FromHex("#34120A"));

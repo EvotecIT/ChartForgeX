@@ -17,7 +17,7 @@ namespace ChartForgeX.Rendering;
 /// Ramps and colours of no role keep their paint, because there the colour is the value. No script is involved and equal drawings give equal markup.
 /// </summary>
 internal static partial class VisualSceneSvgRenderer {
-    private const string TextureScope = "data-cfx-textures";
+    internal const string TextureScope = "data-cfx-textures";
     private const string TrackSuffix = "-track";
     // The plate behind a caption: painted like a mark it would hide the text it carries.
     private static readonly string[] PlateSuffixes = { "label-surface", "chip-surface", "badge-surface" };
