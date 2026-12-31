@@ -24,7 +24,7 @@ public sealed partial class Chart {
     /// <returns>The current chart.</returns>
     public Chart MeanLine(string label, IEnumerable<ChartPoint> points, ChartAxisSide valueAxis, ChartColor? color = null) {
         var values = StatisticalValues(points, nameof(points));
-        return AddStatisticalAnnotation(values.Average(), null, label, color, 1, valueAxis);
+        return AddStatisticalAnnotation(ChartStatistics.Mean(values), null, label, color, 1, valueAxis);
     }
 
     /// <summary>
@@ -45,15 +45,13 @@ public sealed partial class Chart {
     /// <returns>The current chart.</returns>
     public Chart MedianLine(string label, IEnumerable<ChartPoint> points, ChartAxisSide valueAxis, ChartColor? color = null) {
         var values = StatisticalValues(points, nameof(points));
-        values.Sort();
-        var middle = values.Count / 2;
-        var median = values.Count % 2 == 0 ? (values[middle - 1] + values[middle]) / 2.0 : values[middle];
-        return AddStatisticalAnnotation(median, null, label, color, 1, valueAxis);
+        return AddStatisticalAnnotation(ChartStatistics.Median(values), null, label, color, 1, valueAxis);
     }
 
     /// <summary>
     /// Adds a band around the mean source Y value using population standard deviation and the chart's value-axis orientation.
     /// </summary>
+    /// <remarks>Equal values have no spread, so they draw a line at the mean.</remarks>
     /// <param name="label">The annotation label.</param>
     /// <param name="points">The source points used to compute the band.</param>
     /// <param name="deviations">The number of standard deviations above and below the mean.</param>
@@ -64,6 +62,7 @@ public sealed partial class Chart {
         StandardDeviationBand(label, points, ChartAxisSide.Primary, deviations, color, opacity);
 
     /// <summary>Adds a band around the mean source Y value, in the units of the selected value axis, using population standard deviation.</summary>
+    /// <remarks>Equal values have no spread, so they draw a line at the mean.</remarks>
     /// <param name="label">The annotation label.</param>
     /// <param name="points">The source points used to compute the statistic.</param>
     /// <param name="valueAxis">The Y axis whose units the points use. Secondary requires a series on the secondary axis.</param>
@@ -76,10 +75,13 @@ public sealed partial class Chart {
         if (deviations <= 0) throw new ArgumentOutOfRangeException(nameof(deviations), deviations, "Deviation count must be greater than zero.");
         var values = StatisticalValues(points, nameof(points));
         if (values.Count < 2) throw new ArgumentException("Standard deviation bands require at least two points.", nameof(points));
-        var mean = values.Average();
-        var variance = values.Sum(value => (value - mean) * (value - mean)) / values.Count;
-        var distance = Math.Sqrt(variance) * deviations;
-        return AddStatisticalAnnotation(mean - distance, mean + distance, label, color, opacity, valueAxis);
+        var mean = ChartStatistics.Mean(values);
+        var distance = ChartStatistics.StandardDeviation(values, mean) * deviations;
+        var lower = Math.Max(-double.MaxValue, mean - distance);
+        var upper = Math.Min(double.MaxValue, mean + distance);
+        // Values without a representable spread have no band to fill, so the mean stands alone.
+        return lower < upper ? AddStatisticalAnnotation(lower, upper, label, color, opacity, valueAxis)
+            : AddStatisticalAnnotation(mean, null, label, color, 1, valueAxis);
     }
 
     private Chart AddStatisticalAnnotation(double value, double? endValue, string label, ChartColor? color, double opacity, ChartAxisSide valueAxis) {
